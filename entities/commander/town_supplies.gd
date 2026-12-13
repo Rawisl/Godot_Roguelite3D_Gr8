@@ -23,9 +23,6 @@ var potions: int = 0
 var scrolls: int = 0
 ## One full repair per wave; the next wave start opens it again.
 var repair_used: bool = false
-## Only the market replay carries a repair kit to the staged attack.
-var practice_kit := false
-var kit_ready := false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0
 
@@ -83,7 +80,7 @@ func block_reason(item: StringName) -> StringName:
 		var fortress := _fortress()
 		if fortress != null and fortress.is_destroyed():
 			return BLOCK_UNAVAILABLE
-		if not practice_kit and not _has_damage():
+		if not _has_damage():
 			return BLOCK_NOTHING
 	if not gold.can_afford(price(item)):
 		return BLOCK_NO_GOLD
@@ -103,18 +100,9 @@ func buy(item: StringName) -> bool:
 			scrolls += 1
 		FULL_REPAIR:
 			repair_used = true
-			if practice_kit:
-				kit_ready = true
-			else:
-				_repair_everything()
+			_repair_everything()
 	_changed()
 	return true
-
-
-func use_practice_kit() -> void:
-	if kit_ready:
-		kit_ready = false
-		_repair_everything()
 
 
 func give_practice_supplies() -> void:
@@ -143,7 +131,7 @@ func _repair_everything() -> void:
 
 #region Use
 func use_potion() -> bool:
-	if practice_kit and BeginnerRun.holds(get_tree(), ACTION_POTION):
+	if RunLoader.lesson == &"trade" and BeginnerRun.holds(get_tree(), ACTION_POTION):
 		return false
 	var health: HealthComponent = _commander.health
 	if potions <= 0 or not _can_use() or health.hp >= health.max_hp:

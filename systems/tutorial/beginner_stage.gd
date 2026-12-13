@@ -39,6 +39,7 @@ var _roam := INF
 var _frozen: Dictionary[Node, ProcessMode] = {}
 ## Goes up when the scenes are cleared, so a scene still waiting stops there.
 var _take := 0
+var _shown_walls: Array[FortressOccluder] = []
 
 
 #region Parts of the run
@@ -345,7 +346,7 @@ func play_spawn_view(wave: int, glide: float) -> bool:
 	if zone == null or rig == null:
 		return true
 	var take := _take
-	if wave == 1 and rig.is_third_person_chosen():
+	if rig.is_third_person_chosen():
 		rig.toggle_view()
 	rig.show_spot(zone.global_position, 1.0, GLIDE_OUT)
 	if not await _wait(GLIDE_OUT + SPAWN_REST, take):
@@ -413,25 +414,39 @@ func play_gate_walk() -> bool:
 
 ## The siege: the units appear in front of the walls and run in, the Fortress falls to siege_hp_left
 ## of its max HP over siege_time, and the view goes back to the commander. False when cleared meanwhile.
-func play_siege() -> bool:
+func play_siege(hp_left: float, dismiss: bool) -> bool:
 	var target := fortress()
 	if target == null:
 		return true
 	var take := _take
+	dismiss_siege()
 	_spawn_siege(target)
+	# During the scroll lesson the real wave remains frozen behind the demonstration.
+	if _frozen.has(wave_manager.enemy_container):
+		for unit in siege_units:
+			unit.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var rig := _rig()
 	if rig != null:
-		rig.show_spot(_siege_center(), SIEGE_VIEW_SCALE, GLIDE_OUT)
+		# The wall is the subject of the shot, even when it hides the commander.
+		for node in get_tree().get_nodes_in_group(OcclusionManager.OCCLUDER_GROUP):
+			if node is FortressOccluder and town().in_town:
+				_shown_walls.append(node)
+				node.remove_from_group(OcclusionManager.OCCLUDER_GROUP)
+		var impact := _siege_center() - target.global_basis.x.normalized() * SIEGE_RUN_UP
+		rig.show_wall_spot(impact + Vector3.UP, GLIDE_OUT, SIEGE_VIEW_SCALE)
 	if not await _wait(GLIDE_OUT, take):
 		return false
 	var start := target.get_hp()
-	var loss := maxi(0, start - roundi(target.get_max_hp() * data.siege_hp_left))
+	var loss := maxi(0, start - roundi(target.get_max_hp() * hp_left))
 	for i in SIEGE_TICKS:
 		if not await _wait(data.siege_time / SIEGE_TICKS, take):
 			return false
 		var goal := start - roundi(float(loss) * (i + 1) / SIEGE_TICKS)
 		if target.get_hp() > goal:
 			target.health.take_damage(DamageInfo.true_damage(target.get_hp() - goal))
+	_restore_walls()
+	if dismiss:
+		dismiss_siege()
 	if rig != null:
 		rig.release_spot(data.siege_glide)
 	return await _wait(data.siege_glide, take)
@@ -552,9 +567,17 @@ func _rig() -> CameraRig:
 #endregion
 
 
+func _restore_walls() -> void:
+	for wall in _shown_walls:
+		if is_instance_valid(wall):
+			wall.add_to_group(OcclusionManager.OCCLUDER_GROUP)
+	_shown_walls.clear()
+
+
 ## Ends a scene that still runs, and the walk it led.
 func stop_scene() -> void:
 	_take += 1
+	_restore_walls()
 	if commander() != null:
 		(commander().get(&"_cmd_input") as CommanderInput).guided_move = Vector2.ZERO
 

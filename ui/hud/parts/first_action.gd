@@ -199,7 +199,7 @@ func _show_once(key: StringName) -> void:
 	_seen[key] = true
 	if _save_individually(key):
 		SaveManager.mark_guide_page_seen("intro_%s" % key)
-	open()
+	open(true)
 
 
 func _process(_delta: float) -> void:
@@ -212,7 +212,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		if step == S.COUNTDOWN:
 			_offer_camera(step)
-		elif step != S.ATTACK and BeginnerHint.KEYS.has(step) and not _known(step):
+		elif step not in [S.DASH, S.ATTACK, S.CLEAR_SIEGE] and BeginnerHint.KEYS.has(step) and not _known(step):
 			if step == S.BUILD_REST and _run.stage.builds().get_placements_left() == 0:
 				return
 			_show_step(step)
@@ -224,16 +224,19 @@ func _process(_delta: float) -> void:
 		_health.hide()
 		%Kicker.hide()
 		%Title.text = tr("practice.%s.title" % note)
-		var suffix := "phone" if PhoneInput.enabled and note in [&"gold", &"prepare", &"stock"] else "body"
+		var suffix := "phone" if PhoneInput.enabled and note in [&"gold", &"prepare", &"stock", &"mithril"] else "body"
 		_lead.text = tr("practice.%s.%s" % [note, suffix])
-		_button.text = tr(&"practice.return" if note in [&"done", &"retry"] else &"practice.go")
+		var returning := note in [&"done", &"retry"]
+		_button.text = tr(&"practice.return" if returning else &"practice.go")
 		if note == &"new_weapon":
 			var weapon := load(RunState.WEAPON_DATA_PATH % _run.get_boss_weapon()) as WeaponData
 			_lead.text = _lead.text.format({"name": tr(weapon.name_key)})
 			_art(note, weapon.icon)
 		else:
 			_art(note)
-		open()
+		if note == &"mithril" and not PhoneInput.enabled:
+			_emphasize("{key}", TutorialHint.cap_text(&"emergency_repair"))
+		open(not returning)
 		return
 	_button.text = tr(&"practice.go")
 	# Explain the objective while the first group approaches, before the dodge prompt.
@@ -243,7 +246,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	var already_explained := (_run.practice == &"skills" and step == S.SWAP_PICK) or (
-			_run.practice == &"trade" and step == S.SMITHY)
+			_run.practice == &"trade" and step in [S.SMITHY, S.REPAIR])
 	var early := _run.practice == &"combat" and step == S.COUNTDOWN
 	if (early or BeginnerHint.KEYS.has(step)) and step != S.VIEW_BACK and not already_explained and not _known(step):
 		_show_step(step)

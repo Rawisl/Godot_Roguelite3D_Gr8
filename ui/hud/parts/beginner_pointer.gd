@@ -116,9 +116,9 @@ func _is_frame_due() -> bool:
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + 1.0) < frame_time
-	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.USE_KIT, BeginnerSteps.CARD_RISE]:
+	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT, BeginnerSteps.CARD_RISE]:
 		return true
-	if _run.practice == &"combat" and _run.step == BeginnerSteps.COUNTDOWN:
+	if _run.wave_manager.wait_for_early_call:
 		return true
 	return fmod(since, frame_time + frame_pause) < frame_time
 
@@ -251,16 +251,12 @@ func find_places() -> void:
 			_buys_from = Vector2.DOWN if rect.get_center().y < size.y * 0.5 else Vector2.UP
 			_buys.append(rect)
 			_light_hp_bar()
-		BeginnerSteps.USE_KIT:
-			_light_cell(fortress_repair)
+		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
 			_light_fortress_bar()
-			_buys_from = Vector2.DOWN
-			_buys.append(_rect_of(fortress_repair))
-			_clicks.append(_rect_of(fortress_repair))
 		BeginnerSteps.LURE, BeginnerSteps.TAUNT:
 			_light_cell(get_parent().get_node(^"BattleCryCell") as Control)
-		BeginnerSteps.COUNTDOWN:
-			if _run.practice == &"combat":
+		BeginnerSteps.COUNTDOWN, BeginnerSteps.COUNTDOWN2:
+			if _run.wave_manager.wait_for_early_call:
 				_light_cell(start_button)
 				_buys_from = Vector2.DOWN
 				_buys.append(_rect_of(start_button))
@@ -268,6 +264,8 @@ func find_places() -> void:
 			if PhoneInput.enabled and active_slots.get_child_count() > 0:
 				_light_cell(active_slots.get_child(0) as Control)
 		BeginnerSteps.REPAIR:
+			_buys_from = Vector2.DOWN
+			_buys.append(_rect_of(fortress_repair))
 			_light_cell(fortress_repair)
 			_light_fortress_bar()
 		BeginnerSteps.READ_SCROLL:
@@ -451,7 +449,6 @@ func _on_character_panel() -> void:
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
 	if _run.practice == &"trade":
-		fortress_repair.call(&"show_practice_kit", step == BeginnerSteps.USE_KIT)
 		if _run.market_target() != TownArea.STALL_SHOP:
 			shop_panel.hide()
 		if _run.market_target() != TownArea.STALL_SMITHY:
@@ -470,7 +467,7 @@ func _on_beginner_step(step: StringName) -> void:
 		BeginnerSteps.CAST:
 			if _run.practice == &"skills":
 				reward_pick.call(&"collapse")
-		BeginnerSteps.DRINK, BeginnerSteps.LEAVE_AGAIN:
+		BeginnerSteps.DRINK, BeginnerSteps.FULL_HP, BeginnerSteps.LEAVE_AGAIN:
 			shop_panel.hide()
 		BeginnerSteps.CALL_WAVE:
 			smithy_panel.hide()

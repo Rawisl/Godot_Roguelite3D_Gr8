@@ -19,7 +19,7 @@ const SCENES := {
 const TRANSITIONS := {
 	AppState.BOOT: [AppState.MAIN_MENU],
 	AppState.MAIN_MENU: [AppState.RUN, AppState.RUN_LOADING, AppState.META_SHOP, AppState.SETTINGS, AppState.LEADERBOARD],
-	AppState.RUN_LOADING: [AppState.RUN],
+	AppState.RUN_LOADING: [AppState.RUN, AppState.MAIN_MENU],
 	# The tutorial run has no run end screen: it goes on to the real run, or back to the menu.
 	AppState.RUN: [AppState.RUN_END, AppState.RUN_LOADING, AppState.MAIN_MENU],
 	AppState.RUN_END: [AppState.RUN_LOADING, AppState.META_SHOP, AppState.MAIN_MENU],

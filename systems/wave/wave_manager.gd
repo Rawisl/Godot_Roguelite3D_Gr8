@@ -107,6 +107,8 @@ var guided_boss_wave: int = 0
 var guided_boss_hp_mult: float = 1.0
 ## Stops the clock and refuses the next wave button; start_guided_wave still starts the wave.
 var clock_held: bool = false
+## Keep the call button usable while the tutorial waits for a deliberate early start.
+var wait_for_early_call := false
 
 ## What wave_timer counts down to the next wave; NONE during a boss wave.
 enum Clock { NONE, OPENING, WAVE, POST_BOSS }
@@ -853,7 +855,7 @@ func _tick_clock(delta: float) -> void:
 		return
 	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
-	var held: bool = clock_held or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
+	var held: bool = clock_held or wait_for_early_call or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
 		if _clock == Clock.WAVE:
 			wave_elapsed += delta
@@ -1068,6 +1070,7 @@ func _end_boss_intro() -> void:
 ## Starts the upcoming spawns of wave current_wave. A boss wave opens like any other: its boss
 ## waits for its escorts, which all spawn at once.
 func start_combat() -> void:
+	wait_for_early_call = false
 	var old_state := wave_state
 	var is_boss: bool = is_boss_wave(current_wave)
 	var is_new_wave := _mark_wave_started(current_wave)

@@ -34,10 +34,14 @@ const ENTER_TOWN := &"enter_town"
 const BUY_POTIONS := &"buy_potions"
 const BUY_SCROLL := &"buy_scroll"
 const DRINK := &"drink"
-# Practice-only steps, outside the first run's order.
+# Extra pauses for the practice lessons and the two repair sequences.
 const DRINK_PAUSE := &"drink_pause"
 const SECOND_DRINK := &"second_drink"
-const USE_KIT := &"use_kit"
+const SMITHY_DONE := &"smithy_done"
+const WEAPON_ARRIVAL := &"weapon_arrival"
+const SHOP_SIEGE := &"shop_siege"
+const FULL_HP := &"full_hp"
+const REPAIR_RESULT := &"repair_result"
 const CLOSE_CARDS := &"close_cards"
 const WATCH_SIEGE := &"watch_siege"
 const DEFEND_OUT := &"defend_out"
@@ -97,7 +101,7 @@ const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, L
 	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
 	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
-	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN, FREE,
+	WALK_TO_GATE, READ_SCROLL, SHOP_SIEGE, FULL_REPAIR, FULL_HP, LEAVE_AGAIN, FREE,
 	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
 
 ## What the guide can hold back. Pause is never held.
@@ -137,7 +141,11 @@ const KEYS := {
 	DRINK: [&"use_potion"],
 	DRINK_PAUSE: [],
 	SECOND_DRINK: [&"use_potion"],
-	USE_KIT: [],
+	SMITHY_DONE: [],
+	WEAPON_ARRIVAL: [],
+	SHOP_SIEGE: [],
+	FULL_HP: [],
+	REPAIR_RESULT: [],
 	CLOSE_CARDS: [],
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
@@ -146,7 +154,7 @@ const KEYS := {
 	CLEAR_SIEGE: _FIGHT + _SKILLS + [&"battle_cry"],
 	GO_REPAIR: _WALK,
 	REPAIR: [&"emergency_repair"],
-	COUNTDOWN2: _FIGHT,
+	COUNTDOWN2: [],
 	WATCH_WAVE2: [],
 	WALK_TO_GATE: [],
 	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
@@ -167,7 +175,7 @@ const KEYS := {
 
 ## Steps that only take a click on the place they light.
 const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
-	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, USE_KIT, WATCH_SIEGE, WATCH_WAVE2,
+	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, SHOP_SIEGE, FULL_HP, REPAIR_RESULT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
 	SPEED_DOWN]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
@@ -176,13 +184,13 @@ const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
 ## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
-const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK, DRINK_PAUSE, SECOND_DRINK, USE_KIT,
+const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, SHOP_SIEGE, FULL_HP, REPAIR_RESULT,
 	WATCH_SIEGE, DEFEND_OUT, LEAVE_AGAIN]
 ## Steps that only show something; they end by themselves.
-const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WATCH_WAVE2,
+const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, SHOP_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, WHEEL_DONE, TAP_DONE, CARD_RISE]
 ## Steps of wave 2, played while its enemies stand still; dropped should the wave be cleared anyway.
-const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN]
+const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, SHOP_SIEGE, FULL_REPAIR, FULL_HP, LEAVE_AGAIN]
 ## Steps that walk through the gate: an arrow leads there.
 const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE_AGAIN, LOOT_TOWN]
 
@@ -194,7 +202,7 @@ const CHAPTERS: Array[Array] = [
 	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
 	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
 	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
-	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN],
+	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, SHOP_SIEGE, FULL_REPAIR, FULL_HP, LEAVE_AGAIN],
 	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
 ]
 

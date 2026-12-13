@@ -42,8 +42,11 @@ var overlay: StringName = BeginnerSteps.OFF
 var practice: StringName = &""
 var notice: StringName = &""
 var preparing_hazard := false
+var _show_health_until := INF
+var _repair_prompt_at := INF
 var _cast_finished := INF
 var _pulled_siege := false
+var _smithy_done_at := INF
 var _drink_again_at := INF
 var _combat_free := false
 var _view_until := INF
@@ -262,7 +265,8 @@ static func notice_swap_shut(tree: SceneTree) -> void:
 func _input(event: InputEvent) -> void:
 	if TimeManager.is_paused or not is_active() or event is InputEventMouse:
 		return
-	var lock_view := step == BeginnerSteps.WATCH_WAVE1 or (practice == &"combat" and step == BeginnerSteps.VIEW_BACK)
+	var lock_view := step in [BeginnerSteps.WATCH_WAVE1, BeginnerSteps.WATCH_WAVE2, BeginnerSteps.COUNTDOWN2] \
+			or (practice == &"combat" and step in [BeginnerSteps.VIEW_BACK, BeginnerSteps.COUNTDOWN])
 	if lock_view and event is InputEventKey and event.pressed:
 		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 		if rig != null and event.physical_keycode == rig.view_toggle_key:
@@ -291,7 +295,6 @@ func _begin_practice() -> void:
 	match practice:
 		&"trade":
 			stage.put_in_town()
-			stage.supplies().practice_kit = true
 			_go(BeginnerSteps.BUY_POTIONS)
 		&"skills":
 			# The upgrade card needs a live arrow tower for the same camera shot as the run.
@@ -341,7 +344,7 @@ func acknowledge_notice() -> void:
 		&"sword":
 			_go(BeginnerSteps.SMITHY)
 		&"mithril":
-			_finish_practice()
+			_go(BeginnerSteps.REPAIR)
 		&"afford":
 			# Keep the castable opening hand, then reuse the real upgrade and passive offers.
 			var offers := data.card_offers.duplicate()
@@ -358,7 +361,7 @@ func acknowledge_notice() -> void:
 			run_state.grant_weapon(_weapon)
 			_announce(&"new_weapon")
 		&"new_weapon":
-			_go(BeginnerSteps.WHEEL_SWAP)
+			_go(BeginnerSteps.WEAPON_ARRIVAL)
 		&"done", &"retry":
 			RunLoader.lesson_to_lobby = true
 			run_state.end_run(GameState.TUTORIAL_DONE if id == &"done" else &"ABANDONED")
@@ -424,16 +427,22 @@ func _advance_practice() -> bool:
 				run_state.reset_weapon_change()
 			_announce(&"sword")
 		[&"trade", BeginnerSteps.SMITHY]:
-			_go(BeginnerSteps.FULL_REPAIR)
-		[&"trade", BeginnerSteps.FULL_REPAIR]:
-			stage.town().leave()
-			stage.hold_gate(true)
+			_smithy_done_at = TimeManager.pausable_real_time + 1.0
+			_go(BeginnerSteps.SMITHY_DONE)
+		[&"trade", BeginnerSteps.SMITHY_DONE]:
+			_go(BeginnerSteps.SHOP_SIEGE)
+		[&"trade", BeginnerSteps.FULL_HP]:
 			_go(BeginnerSteps.WATCH_SIEGE)
 		[&"trade", BeginnerSteps.WATCH_SIEGE]:
-			stage.dismiss_siege()
-			_go(BeginnerSteps.USE_KIT)
-		[&"trade", BeginnerSteps.USE_KIT]:
+			stage.town().leave()
+			stage.hold_gate(true)
+			stage.commander().global_position = stage.repair_spot()
+			stage.ready_repair()
 			_announce(&"mithril")
+		[&"trade", BeginnerSteps.REPAIR]:
+			_go(BeginnerSteps.REPAIR_RESULT)
+		[&"trade", BeginnerSteps.REPAIR_RESULT]:
+			_finish_practice()
 		[&"combat", BeginnerSteps.LURE_APPROACH]:
 			_go(BeginnerSteps.LURE)
 		[&"combat", BeginnerSteps.LURE]:
@@ -446,6 +455,8 @@ func _advance_practice() -> bool:
 			_announce(&"gold")
 		[&"combat", BeginnerSteps.CARD_RISE]:
 			_go(BeginnerSteps.CLOSE_CARDS)
+		[&"combat", BeginnerSteps.WEAPON_ARRIVAL]:
+			_go(BeginnerSteps.WHEEL_SWAP)
 		[&"combat", BeginnerSteps.TAP_SWAP]:
 			stage.teach_swap(&"")
 			_combat_free = true
@@ -760,8 +771,13 @@ func _is_done() -> bool:
 				_drawer_opened = true
 				return false
 			return _drawer_opened
-		BeginnerSteps.USE_KIT:
-			return not bag.kit_ready and stage.fortress().is_full()
+		BeginnerSteps.SMITHY_DONE:
+			return TimeManager.pausable_real_time >= _smithy_done_at
+		BeginnerSteps.WEAPON_ARRIVAL:
+			var cell := get_tree().get_first_node_in_group(WeaponSwapCell.GROUP) as WeaponSwapCell
+			return cell == null or not cell.is_card_shown()
+		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
+			return TimeManager.pausable_real_time >= _show_health_until
 		BeginnerSteps.DRINK_PAUSE:
 			return TimeManager.pausable_real_time >= _drink_again_at
 		BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK:
@@ -784,10 +800,16 @@ func _is_done() -> bool:
 				return TimeManager.pausable_real_time - _cast_finished >= 2.0
 			return _cast or stage.living_siege().is_empty()
 		BeginnerSteps.CLEAR_SIEGE:
-			return stage.living_siege().is_empty()
+			if not stage.living_siege().is_empty():
+				return false
+			if _repair_prompt_at == INF:
+				_repair_prompt_at = TimeManager.pausable_real_time + 2.0
+			return TimeManager.pausable_real_time >= _repair_prompt_at
 		BeginnerSteps.GO_REPAIR:
 			return stage.is_on_repair_spot()
 		BeginnerSteps.REPAIR:
+			if practice == &"trade":
+				return _repaired
 			return _repaired or stage.fortress().is_full() or not stage.is_on_repair_spot()
 		BeginnerSteps.READ_SCROLL:
 			# Back in the quarter by a revive does as well.
@@ -858,6 +880,8 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.COUNTDOWN:
 			# In combat practice the commander must be able to leave town after reviving.
 			stage.hold_gate(practice != &"combat")
+			if practice == &"combat":
+				_wait_for_wave_button()
 			wave_manager.clock_held = false
 			wave_manager.restart_prep_clock(7.0 if practice == &"combat" else data.first_wave_countdown)
 		BeginnerSteps.WATCH_WAVE1:
@@ -892,8 +916,10 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.DRINK:
 			_drunk = 0
 			stage.ready_to_drink()
-		BeginnerSteps.WATCH_SIEGE:
+		BeginnerSteps.SHOP_SIEGE, BeginnerSteps.WATCH_SIEGE:
 			_play_siege()
+		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
+			_show_health_until = TimeManager.pausable_real_time + 2.0
 		BeginnerSteps.TAUNT:
 			_pulled_siege = false
 			stage.hold_gate(true)
@@ -916,6 +942,7 @@ func _go(next: StringName) -> void:
 			stage.ready_repair()
 		BeginnerSteps.COUNTDOWN2:
 			stage.marks.hide_gate()
+			_wait_for_wave_button()
 			wave_manager.clock_held = false
 			wave_manager.restart_prep_clock(data.second_wave_countdown)
 		BeginnerSteps.WATCH_WAVE2:
@@ -935,6 +962,7 @@ func _go(next: StringName) -> void:
 			stage.free_roam()
 			stage.gold().add(data.full_repair_gold, true, false)
 		BeginnerSteps.FREE:
+			stage.dismiss_siege()
 			# From here on the waves are called as in a real run, and everything can be lost.
 			stage.stop_scene()
 			stage.free_roam()
@@ -979,6 +1007,13 @@ func _go(next: StringName) -> void:
 	step_changed.emit(step)
 
 
+func _wait_for_wave_button() -> void:
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null and rig.is_third_person_chosen():
+		rig.toggle_view()
+	wave_manager.wait_for_early_call = true
+
+
 func _play_wave(wave: int, glide: float) -> void:
 	wave_manager.start_guided_wave()
 	if await stage.play_spawn_view(wave, glide):
@@ -1011,7 +1046,9 @@ func _play_swap_back() -> void:
 
 
 func _play_siege() -> void:
-	if await stage.play_siege():
+	var demo := step == BeginnerSteps.SHOP_SIEGE or practice == &"trade"
+	var partial := practice == &"trade" and step == BeginnerSteps.WATCH_SIEGE
+	if await stage.play_siege(0.7 if partial else data.siege_hp_left, demo):
 		_scene_over = true
 
 
@@ -1096,6 +1133,7 @@ func _let_go() -> void:
 	step = BeginnerSteps.OFF
 	if is_inside_tree():
 		stage.clear_all()
+	wave_manager.wait_for_early_call = false
 	wave_manager.clock_held = false
 
 

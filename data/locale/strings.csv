@@ -1566,8 +1566,8 @@ beginner.watch_wave2.action,Đợt 2 bắt đầu
 beginner.watch_wave2.where,Còn địch ngoài kia thì cổng thành đóng.
 phone.beginner.watch_wave2,Còn địch ngoài kia thì cổng thành đóng.
 beginner.read_scroll.action,Dùng cuộn phép biến về
-beginner.read_scroll.where,"Cổng khóa khi còn địch, bạn thử tới cổng mà xem.\nCuộn phép biến về đưa bạn vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
-phone.beginner.read_scroll,"Cổng khóa khi còn địch, bạn thử tới cổng mà xem.\nChạm ô cuộn phép để vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
+beginner.read_scroll.where,"Cổng khóa khi đợt quái xuất hiện.\nCuộn phép biến về đưa bạn vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
+phone.beginner.read_scroll,"Cổng khóa khi đợt quái xuất hiện.\nChạm ô cuộn phép để vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
 beginner.leave_again.action,"Tự khám phá"
 beginner.leave_again.where,"Hướng dẫn cơ bản đã xong.\nCầm kiếm lên và bảo vệ thành của bạn."
 phone.beginner.leave_again,"Hướng dẫn cơ bản đã xong.\nCầm kiếm lên và bảo vệ thành của bạn."
@@ -1614,8 +1614,8 @@ beginner.walk_to_gate.action,Cổng thành đã khóa
 beginner.walk_to_gate.where,Còn địch ngoài kia thì bạn không tự vào thành được.
 phone.beginner.walk_to_gate,Còn địch ngoài kia thì bạn không tự vào thành được.
 beginner.full_repair.action,Mua Sửa chữa toàn bộ
-beginner.full_repair.where,Là vật phẩm sửa chữa toàn bộ độ bền của thành.
-phone.beginner.full_repair,Là vật phẩm sửa chữa toàn bộ độ bền của thành.
+beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
+phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
 beginner.key.hold_swap,Giữ để mở vòng chọn
 beginner.key.tap_swap,Bấm để đổi ngay
 beginner.wheel_swap.action,Đổi vũ khí: giữ để mở vòng chọn
@@ -1639,9 +1639,9 @@ phone.beginner.buy_potions,"Tới gần cửa hàng và chạm vào nó, rồi m
 beginner.buy_scroll.action,Mua một cuộn phép biến về
 beginner.buy_scroll.where,"Vẫn ở cửa hàng, mua thêm một cuộn phép.\nNó đưa bạn về thành khi cổng đã khóa."
 phone.beginner.buy_scroll,"Vẫn ở cửa hàng, mua thêm một cuộn phép.\nNó đưa bạn về thành khi cổng đã khóa."
-beginner.countdown2.action,Đợt 2 sắp bắt đầu
-beginner.countdown2.where,Đứng trước thành và sẵn sàng đón địch.
-phone.beginner.countdown2,Đứng trước thành và sẵn sàng đón địch.
+beginner.countdown2.action,Bắt đầu wave sớm
+beginner.countdown2.where,Bấm nút hai thanh kiếm để gọi đợt quái tiếp theo ngay.
+phone.beginner.countdown2,Chạm nút hai thanh kiếm để gọi đợt quái tiếp theo ngay.
 beginner.card_rise.action,Bạn đủ vàng mua thẻ rồi
 beginner.card_rise.where,Đủ vàng mua thẻ nào thì thẻ đó bay lên để báo cho bạn.\nTrận đấu đang dừng chờ bạn.
 phone.beginner.card_rise,Đủ vàng mua thẻ nào thì thẻ đó bay lên để báo cho bạn.\nTrận đấu đang dừng chờ bạn.
@@ -1713,9 +1713,9 @@ practice.need_event,"Cần gặp sự kiện này trong lần chơi chính."
 practice.cast.phone,"Chạm vào ô kỹ năng vừa mua để tung chiêu.\nĐể tự ngắm, nhấn giữ rồi kéo và thả tay."
 practice.sword.title,"Nhận được Xích Tiêu Kiếm"
 practice.sword.body,"Bạn đã nhận được thanh kiếm của lửa, nhưng nó đã bị hỏng. Bạn cần khôi phục độ bền của kiếm để sử dụng."
-practice.kit.buy,"Tới cửa hàng theo mũi tên màu vàng và mua Sửa chữa toàn bộ."
-practice.mithril.title,"Mithril"
-practice.mithril.body,"Bạn cũng có thể dùng Mithril để sửa 1 phần độ bền của thành."
+practice.mithril.title,"Sửa thành khẩn cấp bằng Mithril"
+practice.mithril.phone,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nĐứng gần thành và chạm nút sửa bên cạnh thanh độ bền."
+practice.mithril.body,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nĐứng gần thành và nhấn {key} để sửa."
 practice.done.title,"Chúc mừng!"
 practice.done.body,"Bạn đã hoàn thành bài học."
 practice.retry.title,"Thử thách kết thúc"
@@ -1730,14 +1730,19 @@ practice.stock.body,"Dùng bình máu để hồi phục hoặc cuộn biến v�
 beginner.second_drink.action,"Uống bình máu thứ hai"
 beginner.second_drink.where,"Dùng thêm một bình máu để hồi đầy máu."
 phone.beginner.second_drink,"Chạm vào bình máu lần nữa để hồi đầy máu."
-beginner.use_kit.action,"Sửa chữa toàn bộ"
-beginner.use_kit.where,"Bấm vào biểu tượng đang sáng để sửa toàn bộ độ bền của thành."
-phone.beginner.use_kit,"Chạm vào biểu tượng đang sáng để sửa toàn bộ độ bền của thành."
+beginner.shop_siege.action,Thành đang bị tấn công!
+beginner.shop_siege.where,Quan sát thanh độ bền của thành.
+phone.beginner.shop_siege,Quan sát thanh độ bền của thành.
+beginner.full_hp.action,Thành đã được sửa toàn bộ
+beginner.full_hp.where,Thanh độ bền của thành đã đầy.
+phone.beginner.full_hp,Thanh độ bền của thành đã đầy.
+beginner.repair_result.action,Đã sửa thành khẩn cấp
+beginner.repair_result.where,Thành đã hồi một phần độ bền.
+phone.beginner.repair_result,Thành đã hồi một phần độ bền.
 beginner.close_cards.action,"Mua kỹ năng rồi đóng ngăn thẻ"
 beginner.close_cards.where,"Bấm vào thanh đang sáng để đóng ngăn thẻ và bắt đầu đợt 2."
 phone.beginner.close_cards,"Chạm vào thanh đang sáng để đóng ngăn thẻ và bắt đầu đợt 2."
 practice.swap.phone,"Hãy chạm vào kỹ năng mà bạn muốn chọn.\nChạm vào 1 trong 3 kỹ năng đã chọn trước đó để thay bằng kỹ năng mới."
-practice.kit.phone,"Đi theo mũi tên vàng, chạm vào cửa hàng rồi mua Sửa chữa toàn bộ."
 practice.prepare.phone,"Chọn ít nhất một kỹ năng rồi chạm vào thanh ở dưới để đóng ngăn thẻ. Boss sẽ kéo bạn vào Hazard.\nMua, nâng cấp và đổi thẻ đều miễn phí trong bài này."
 practice.gold.phone,"Chạm vào ngăn thẻ ở cạnh dưới màn hình để mua một vài kỹ năng."
 practice.stock.phone,"Chạm vào bình máu để hồi phục hoặc cuộn biến về để trở lại thành khi cần."

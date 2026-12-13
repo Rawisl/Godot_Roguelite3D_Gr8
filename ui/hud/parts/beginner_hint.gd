@@ -37,6 +37,7 @@ const KEYS := {
 	BeginnerSteps.CARD_MORE: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
 	BeginnerSteps.SPEED_UP: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
 	BeginnerSteps.SPEED_DOWN: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
+	BeginnerSteps.COUNTDOWN2: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.CALL_WAVE: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.SWAP_AGAIN: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
 	BeginnerSteps.SWAP_PICK: [[&"tutorial.key.mouse", &"beginner.key.give_up"]],
@@ -73,7 +74,8 @@ func _refresh() -> void:
 
 
 func show_step(step: StringName) -> void:
-	visible = step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.DRINK_PAUSE, BeginnerSteps.LURE_APPROACH]
+	visible = step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.DRINK_PAUSE, BeginnerSteps.LURE_APPROACH,
+			BeginnerSteps.SMITHY_DONE, BeginnerSteps.WEAPON_ARRIVAL]
 	if step == BeginnerSteps.VIEW_BACK and _run.practice == &"combat":
 		visible = false
 	_clear_stalls.call_deferred()
@@ -88,8 +90,6 @@ func show_step(step: StringName) -> void:
 				keys = [[&"tutorial.key.mouse", &"tutorial.key.buy"]]
 		BeginnerSteps.SECOND_DRINK:
 			keys = KEYS[BeginnerSteps.DRINK]
-		BeginnerSteps.USE_KIT:
-			keys = [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]]
 		BeginnerSteps.LURE_WAIT:
 			keys = KEYS[BeginnerSteps.MOVE]
 		BeginnerSteps.COUNTDOWN:
@@ -160,8 +160,6 @@ static func where_text(step: StringName, run: BeginnerRun) -> String:
 			return TranslationServer.translate(&"practice.swap.phone" if PhoneInput.enabled else &"practice.swap.body")
 		if step == BeginnerSteps.CAST:
 			return TranslationServer.translate(&"practice.cast.phone" if PhoneInput.enabled else &"practice.cast.body")
-	if run.practice == &"trade" and step == BeginnerSteps.FULL_REPAIR:
-		return TranslationServer.translate(&"practice.kit.phone" if PhoneInput.enabled else &"practice.kit.buy")
 	if not run.practice.is_empty():
 		if PhoneInput.enabled and step == BeginnerSteps.BUY_SCROLL:
 			return TranslationServer.translate(&"practice.buy_scroll.phone")

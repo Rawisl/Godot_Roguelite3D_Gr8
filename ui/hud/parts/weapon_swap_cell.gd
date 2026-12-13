@@ -7,6 +7,7 @@ extends Control
 ## by a boss shows as a card under the wave number that then flies into the cell as a spark;
 ## clicking the card skips the wait. Nothing here pauses the game.
 
+const GROUP := &"weapon_swap_cell"
 const ACTION := &"weapon_swap"
 
 ## Every weapon a run can own, base sword first.
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_card.pressed.connect(_fly_card)
 	visibility_changed.connect(_sync_card_layer)
 	_reset()
+	add_to_group(GROUP)
 	add_to_group(ShaderWarmup.UI_GROUP)
 	EventBus.run_started.connect(_reset)
 	EventBus.weapon_equipped.connect(_on_equipped)

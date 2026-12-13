@@ -196,7 +196,14 @@ func _update_key_marks(shown: bool, with_hand: bool) -> void:
 	var zoom := 0.0
 	if _key_mark_start != -INF and not GameState.get_setting(&"reduced_motion", false):
 		# Start wide, settle on the cap, then hold still before the next reminder.
-		var phase := fmod((TimeManager.real_time - _key_mark_start) * key_ring_speed, 1.0)
+		var elapsed := TimeManager.real_time - _key_mark_start
+		var phase := fmod(elapsed * key_ring_speed, 1.0)
+		if not with_hand:
+			# One pulse, then leave the shortcut unobstructed for five seconds.
+			var cycle := 1.0 / maxf(key_ring_speed, 0.01)
+			var since := fmod(elapsed, cycle + 5.0)
+			shown = since < cycle
+			phase = since / cycle
 		zoom = pow(maxf(0.0, 1.0 - phase / 0.35), 2.0)
 	for i in _key_rings.size():
 		var ring := _key_rings[i]

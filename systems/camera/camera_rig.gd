@@ -333,11 +333,11 @@ func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -
 
 ## As show_spot, for something on the walls: it comes to the middle of the screen at its own height,
 ## past the limits of the arena.
-func show_wall_spot(point: Vector3, duration: float = 0.8) -> void:
+func show_wall_spot(point: Vector3, duration: float = 0.8, size_scale: float = 1.0) -> void:
 	var view := -global_basis.z if _camera == null else -_camera.global_basis.z
 	var drop := (_home.y - point.y) / view.y if absf(view.y) > 0.001 else 0.0
 	var focus := point + view * drop
-	_glide_to_spot(Vector3(focus.x, _home.y, focus.z), 1.0, duration)
+	_glide_to_spot(Vector3(focus.x, _home.y, focus.z), size_scale, duration)
 
 
 func _glide_to_spot(spot: Vector3, size_scale: float, duration: float) -> void:
