@@ -152,6 +152,8 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
 	for path: String in shader_paths:
+		if warm_list.skips(path):
+			continue
 		var resource := load(path)
 		var material := _material_from(resource, Shader.MODE_SPATIAL)
 		var key := "materials"
