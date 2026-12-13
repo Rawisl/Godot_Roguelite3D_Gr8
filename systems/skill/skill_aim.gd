@@ -18,6 +18,9 @@ var reach := 0.0
 ## Radius of the area at the landing spot (POINT), the half width of the line (LINE), the radius
 ## around the commander (AROUND).
 var area := 0.0
+## Metres the skill really goes along its way (LINE), for the marker: a blade flies past its range,
+## dashes add up.
+var length := 0.0
 
 
 ## The aim of the skill in a slot, null when the slot is empty.
@@ -36,22 +39,25 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 		&"gravity_well":
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
-			aim.area = data.get_value(&"radius", level)
+			aim.area = data.get_tier_value(&"radius", level, high)
 		&"sky_blade":
 			aim.shape = Shape.POINT
 			aim.reach = SkyLeap.MAX_RANGE
-			aim.area = data.get_value(&"radius", level)
+			aim.area = data.get_tier_value(&"radius", level, high)
 		&"sword_wave":
 			aim.shape = Shape.LINE
 			aim.reach = data.get_value(&"range", level)
-			aim.area = data.get_value(&"width", level) * 0.5
+			aim.area = data.get_tier_value(&"width", level, high) * 0.5
+			aim.length = SwordWaveSkill.reach(data.get_tier_value(&"range", level, high))
 		&"triple_dash":
 			aim.shape = Shape.LINE
 			aim.reach = data.get_value(&"reach", level)
 			aim.area = 1.0
+			for i in TripleDashSkill.DASH_COUNT:
+				aim.length += TripleDashSkill.dash_length(i)
 		_:
 			aim.shape = Shape.AROUND
-			aim.reach = data.get_value(&"radius", level)
+			aim.reach = data.get_tier_value(&"radius", level, high)
 			aim.area = aim.reach
 	return aim
 
