@@ -9,6 +9,8 @@ extends NecroSpell
 ## glowing cylinder with a burst at its origin (the Hazard pillars' laser shader) that fades out over
 ## FLASH_TIME once it is whole.
 
+signal fired
+
 const FLASH_TIME := 0.3
 ## Body radius added to the beam's half width for a target without a better measure.
 const BODY_RADIUS := 0.4
@@ -114,6 +116,7 @@ func tick(delta: float) -> bool:
 		_fired = true
 		_shot.visible = true
 		_burst.visible = true
+		fired.emit()
 	_shot_t += delta
 	var reach := current_length()
 	_hit_along(reach)

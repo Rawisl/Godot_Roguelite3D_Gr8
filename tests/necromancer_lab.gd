@@ -5,6 +5,7 @@ extends "res://tests/skill_lab.gd"
 ## every area its moves really hurt in (Boss hitbox), and has shortcuts to the stage change and the
 ## last shield. The dummy mode: Idle (only the buttons), Attack only (its brain, no steps) and Free.
 
+const NECRO_SFX := preload("res://audio/necromancer_sfx.gd")
 const FORTRESS_HP := 1000
 const FORTRESS_SPOT := Vector3(-30.0, 0.0, 0.0)
 const BOSS_SPAWN_SPOT := Vector3(30.0, 0.0, 0.0)
@@ -24,12 +25,14 @@ var _fortress: FortressStandIn
 var _boss_hit_on := true
 var _boss_hit_material: StandardMaterial3D
 var _boss_status: Label
+var _necro_sfx := NECRO_SFX.new()
 
 
 func _ready() -> void:
 	_dummy_type = DUMMY_TYPES.find(&"necromancer")
 	_dummy_mode = DummyMode.IDLE
 	_build_stand_ins()
+	add_child(_necro_sfx)
 	super._ready()
 	_boss_hit_material = _enemy_hit_material.duplicate()
 	_boss_hit_material.albedo_color = boss_hit_color
@@ -88,10 +91,61 @@ func _boss() -> Necromancer:
 	return _dummy as Necromancer if is_instance_valid(_dummy) else null
 
 
+func _spawn_dummy() -> void:
+	var previous := _boss()
+	if previous != null and previous.sound_cue.is_connected(_necro_sfx.play_cue):
+		previous.sound_cue.disconnect(_necro_sfx.play_cue)
+	# The lab respawns a defeated dummy after one second, before the death sound ends.
+	_necro_sfx.stop_all(DUMMY_TYPES[_dummy_type] == &"necromancer" and (previous == null or previous.is_dead))
+	super._spawn_dummy()
+	var boss := _boss()
+	if boss != null:
+		boss.sound_cue.connect(_necro_sfx.play_cue)
+
+
+func _build_boss_sfx_row() -> void:
+	var row := HBoxContainer.new()
+	var enabled := CheckButton.new()
+	enabled.text = "SFX boss"
+	enabled.button_pressed = true
+	enabled.tooltip_text = "Bật hoặc tắt riêng âm thanh của Necromancer"
+	row.add_child(enabled)
+	var volume := HSlider.new()
+	volume.focus_mode = Control.FOCUS_NONE
+	volume.custom_minimum_size.x = 96
+	volume.tooltip_text = "Âm lượng của Necromancer"
+	volume.value = NECRO_SFX.DEFAULT_VOLUME * 100.0
+	row.add_child(volume)
+	var percent := Label.new()
+	percent.custom_minimum_size.x = 65
+	percent.text = "%d%%" % volume.value
+	row.add_child(percent)
+	var pick := OptionButton.new()
+	pick.fit_to_longest_item = false
+	pick.clip_text = true
+	pick.custom_minimum_size.x = 210
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cues := NECRO_SFX.CUES.keys()
+	for cue in cues:
+		pick.add_item(NECRO_SFX.CUES[cue].label)
+	row.add_child(pick)
+	var play := Button.new()
+	play.text = "Nghe thử"
+	play.pressed.connect(func() -> void: _necro_sfx.preview(cues[pick.selected]))
+	row.add_child(play)
+	_tool(row, "Dừng", _necro_sfx.stop_all)
+	enabled.toggled.connect(func(on: bool) -> void:
+		_necro_sfx.set_muted(not on)
+		play.disabled = not on or volume.value == 0)
+	volume.value_changed.connect(func(value: float) -> void:
+		_necro_sfx.set_volume(value / 100.0)
+		percent.text = "%d%%" % value
+		play.disabled = not enabled.button_pressed or value == 0)
+	_rows.add_child(row)
+
+
 func _build_boss_rows() -> void:
-	var title := Label.new()
-	title.text = "Boss:"
-	_rows.add_child(title)
+	_build_boss_sfx_row()
 	var flow := HFlowContainer.new()
 	for action: StringName in NecromancerBrain.ACTIONS:
 		var b := Button.new()
@@ -112,13 +166,15 @@ func _build_boss_rows() -> void:
 			boss.take_damage(DamageInfo.true_damage(boss.health.hp + 1)))
 	_tool(tools, "Khiên 50%", func() -> void:
 		var boss := _boss()
-		if boss != null and boss.stage >= 2 and not boss.last_stand_used:
-			boss.health.hp = int(boss.health.max_hp * 0.52)
+		if boss != null and boss.stage >= 2 and not boss.is_holding() and not boss.last_stand_used:
+			# Last stand reads core HP. Clear any active shield before crossing 50%.
+			boss.cancel_all_moves()
+			boss.import_hp_state({"core": int(boss.max_core_hp * 0.52)})
 			boss.take_damage(DamageInfo.true_damage(int(boss.health.max_hp * 0.03))))
 	_tool(tools, "Đầy máu", func() -> void:
 		var boss := _boss()
 		if boss != null:
-			boss.health.hp = boss.health.max_hp
+			boss.import_hp_state({"core": boss.max_core_hp})
 		_fortress.health.hp = FORTRESS_HP)
 	_tool(tools, "Boss mới", _spawn_dummy)
 	var hits := CheckButton.new()

@@ -7,6 +7,8 @@ extends Node3D
 ## - Puts a muzzle marker at the tip of the barrel or bolt and hands it to the Tower, so
 ##   projectiles leave from the right place at every level and angle.
 ## Reads Tower.target only; the Tower's own aim node is not used (aim_node_name stays empty).
+## - Before its first target it faces away from the fortress, so a tower on the walls points its
+##   barrel or bolt out at the field instead of into the courtyard.
 
 enum PitchMode {
 	## Barrel or bolt points straight at the target (Arrow tower).
@@ -53,6 +55,9 @@ var _yaw := 0.0
 var _pitch := 0.0
 ## Angles the skeleton was last posed with; INF forces the next pose.
 var _posed := Vector2.INF
+## False until the idle aim away from the fortress has been worked out.
+var _faced_out := false
+var _first_shot := true
 
 
 func _ready() -> void:
@@ -69,6 +74,21 @@ func _ready() -> void:
 	if _tower == null:
 		return
 	_tower.model_tier_changed.connect(_show_level)
+	_tower.shot_started.connect(_on_shot_started)
+
+
+## The idle pose can face directly away from the first target. Align the new
+## rig during the first windup, then track normally without changing fire rate.
+func _on_shot_started(target: Node3D) -> void:
+	if not _first_shot or _shown < 0 or _rigs[_shown].yaw < 0:
+		return
+	_first_shot = false
+	_faced_out = true
+	var rig := _rigs[_shown]
+	var angles := _aim_angles(rig, target.global_position + Vector3.UP * aim_height)
+	_yaw = angles.x
+	_pitch = angles.y
+	_pose(rig)
 
 
 func _build_rig(lv: Node3D) -> Rig:
@@ -142,6 +162,8 @@ func _process(delta: float) -> void:
 	if r.yaw < 0:
 		return
 	var target := _tower.target
+	if not _faced_out:
+		_face_out(r)
 	# The Tower drops a dying target on its next scan; stop following it now.
 	if target != null and is_instance_valid(target) 			and (not target.has_method(&"can_be_targeted") or target.can_be_targeted()):
 		var want := _aim_angles(r, target.global_position + Vector3.UP * aim_height)
@@ -150,6 +172,23 @@ func _process(delta: float) -> void:
 	# An idle tower keeps its pose, so its skeleton is left alone.
 	if Vector2(_yaw, _pitch) != _posed:
 		_pose(r)
+
+
+## Turns the barrel away from the fortress, level with the horizon: straight away from the
+## fortress's middle, or along the tower's own facing when there is no fortress.
+func _face_out(r: Rig) -> void:
+	_faced_out = true
+	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
+	var away := -global_basis.z
+	if fortress != null:
+		away = global_position - fortress.global_position
+	away.y = 0.0
+	if away.length_squared() < 0.0001:
+		return
+	var sk := r.skeleton
+	var pivot := sk.global_transform * sk.get_bone_global_rest(r.pitch).origin
+	_yaw = _aim_angles(r, pivot + away.normalized() * 10.0).x
+	_pitch = 0.0
 
 
 ## x: yaw from rest_forward around up, y: pitch above the horizon, both in radians.
