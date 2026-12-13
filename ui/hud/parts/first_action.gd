@@ -172,7 +172,7 @@ func _offer_camera(step: StringName) -> void:
 
 func _changed(_step: StringName) -> void:
 	set_process(true)
-	# Show the instruction before the next frame can accept the requested action.
+	# Read the latest objective again when the delay ends, even if the player moved on.
 	_process(0.0)
 
 
@@ -207,9 +207,13 @@ func _process(_delta: float) -> void:
 		return
 	var step := _run.overlay if _run.overlay != S.OFF else _run.step
 	if _run.practice.is_empty():
+		if _run.prompt_pending():
+			return
 		# One message for the actual action on the left. No practice intros,
 		# rewards, enemy encounters or extra objectives in the live run.
 		set_process(false)
+		if _run.battle_cry_spent():
+			return
 		if step == S.COUNTDOWN:
 			_offer_camera(step)
 		elif step not in [S.DASH, S.ATTACK, S.CLEAR_SIEGE] and BeginnerHint.KEYS.has(step) and not _known(step):

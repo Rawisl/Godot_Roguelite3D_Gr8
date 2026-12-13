@@ -18,6 +18,8 @@ signal overlay_changed(overlay: StringName)
 signal gate_tried
 
 const GROUP := &"beginner_run"
+const ACTION_REST := 1.0
+const HEALTH_FOCUS := 2.0
 ## Real seconds between two answers to a try at the shut gate.
 const TRY_COOLDOWN := 2.0
 ## Real seconds the card about the waiting buff stays before the boss weapon may take its place.
@@ -42,6 +44,7 @@ var overlay: StringName = BeginnerSteps.OFF
 var practice: StringName = &""
 var notice: StringName = &""
 var preparing_hazard := false
+var _prompt_at := 0.0
 var _show_health_until := INF
 var _repair_prompt_at := INF
 var _cast_finished := INF
@@ -151,7 +154,24 @@ func is_late() -> bool:
 	return _is_over
 
 
+## The current step owns the delay. Completing it early cancels its pending prompt.
+func prompt_pending() -> bool:
+	return practice.is_empty() and overlay == BeginnerSteps.OFF and TimeManager.pausable_real_time < _prompt_at
+
+
+func waiting_for_health_focus() -> bool:
+	return step == BeginnerSteps.FULL_HP and practice.is_empty() and TimeManager.pausable_real_time < _show_health_until - HEALTH_FOCUS
+
+
+func battle_cry_spent() -> bool:
+	return step == BeginnerSteps.TAUNT and (_pulled_siege or stage.commander().get(&"_battle_cry_cd_timer") > 0.0)
+
+
 func allows(action: StringName) -> bool:
+	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH):
+		return false
+	if step == BeginnerSteps.FULL_HP and practice.is_empty() and action == &"interact":
+		return TownStallPanel.is_any_open(get_tree())
 	if practice == &"trade" and step == BeginnerSteps.DRINK and action == &"use_potion" and _drunk > 0:
 		return false
 	if practice == &"combat" and stage.town().in_town and action == &"interact":
@@ -166,7 +186,7 @@ func allows(action: StringName) -> bool:
 
 
 func holds_clicks() -> bool:
-	return overlay == BeginnerSteps.OFF and BeginnerSteps.CLICKS_HELD.has(step)
+	return overlay == BeginnerSteps.OFF and BeginnerSteps.CLICKS_HELD.has(step) and not waiting_for_health_focus()
 
 
 ## The weapon the guided boss left, empty before that.
@@ -431,6 +451,8 @@ func _advance_practice() -> bool:
 			_go(BeginnerSteps.SMITHY_DONE)
 		[&"trade", BeginnerSteps.SMITHY_DONE]:
 			_go(BeginnerSteps.SHOP_SIEGE)
+		[&"trade", BeginnerSteps.SHOP_SIEGE]:
+			_go(BeginnerSteps.FULL_REPAIR)
 		[&"trade", BeginnerSteps.FULL_HP]:
 			_go(BeginnerSteps.WATCH_SIEGE)
 		[&"trade", BeginnerSteps.WATCH_SIEGE]:
@@ -777,6 +799,8 @@ func _is_done() -> bool:
 			var cell := get_tree().get_first_node_in_group(WeaponSwapCell.GROUP) as WeaponSwapCell
 			return cell == null or not cell.is_card_shown()
 		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
+			if _show_health_until == INF and not TownStallPanel.is_any_open(get_tree()):
+				_show_health_until = TimeManager.pausable_real_time + ACTION_REST + HEALTH_FOCUS
 			return TimeManager.pausable_real_time >= _show_health_until
 		BeginnerSteps.DRINK_PAUSE:
 			return TimeManager.pausable_real_time >= _drink_again_at
@@ -853,6 +877,10 @@ func _go(next: StringName) -> void:
 	if step == BeginnerSteps.LEAVE_AGAIN and next == BeginnerSteps.FREE and not stage.town().in_town and practice.is_empty():
 		_mark_learned(BeginnerSteps.LESSON_BASICS)
 	step = next
+	_prompt_at = 0.0
+	if practice.is_empty() and step in BeginnerSteps.AFTER_ACTION:
+		if step != BeginnerSteps.COUNTDOWN or (not PhoneInput.enabled and data.first_wave_countdown > ACTION_REST):
+			_prompt_at = TimeManager.pausable_real_time + ACTION_REST
 	_scene_over = false
 	if not _allows_speed():
 		TimeManager.reset_time_scale()
@@ -919,7 +947,8 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.SHOP_SIEGE, BeginnerSteps.WATCH_SIEGE:
 			_play_siege()
 		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
-			_show_health_until = TimeManager.pausable_real_time + 2.0
+			# In a run the player closes the shop themselves before the bar is highlighted.
+			_show_health_until = INF if practice.is_empty() else TimeManager.pausable_real_time + HEALTH_FOCUS
 		BeginnerSteps.TAUNT:
 			_pulled_siege = false
 			stage.hold_gate(true)
@@ -1046,7 +1075,7 @@ func _play_swap_back() -> void:
 
 
 func _play_siege() -> void:
-	var demo := step == BeginnerSteps.SHOP_SIEGE or practice == &"trade"
+	var demo := practice == &"trade"
 	var partial := practice == &"trade" and step == BeginnerSteps.WATCH_SIEGE
 	if await stage.play_siege(0.7 if partial else data.siege_hp_left, demo):
 		_scene_over = true
@@ -1131,6 +1160,7 @@ func _let_go() -> void:
 	_is_over = true
 	_set_overlay(BeginnerSteps.OFF)
 	step = BeginnerSteps.OFF
+	_prompt_at = 0.0
 	if is_inside_tree():
 		stage.clear_all()
 	wave_manager.wait_for_early_call = false

@@ -119,7 +119,8 @@ func show_step(step: StringName) -> void:
 
 func _process(_delta: float) -> void:
 	if _run != null:
-		_update_key_marks(visible and _key_box.visible and not TimeManager.is_paused, false)
+		var settled := not _run.prompt_pending() and not _run.battle_cry_spent()
+		_update_key_marks(visible and _key_box.visible and not TimeManager.is_paused and settled, false)
 	for panel in stall_panels:
 		if visible and panel.visible:
 			_clear_stall(panel)

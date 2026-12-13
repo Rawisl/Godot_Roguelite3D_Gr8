@@ -68,16 +68,38 @@ func _ready() -> void:
 	add_child(_arrows)
 	add_child(_guide_arrow)
 	_run.step_changed.connect(_on_beginner_step)
+	if _run.practice.is_empty():
+		EventBus.pause_changed.connect(_on_pause_changed)
 	_run.gate_tried.connect(_light_again)
 	EventBus.potion_used.connect(_light_again)
 	character_panel.visibility_changed.connect(_on_character_panel)
 
 
+## A guide card can pause the tree before the next HUD frame. Never leave a second
+## dark layer under it or fade the previous target back in when the card closes.
+func _on_pause_changed(paused: bool) -> void:
+	if paused:
+		_clear_light()
+
+
+func _clear_light() -> void:
+	hide()
+	_has_target = false
+	_strength = 0.0
+	_lit.clear()
+	_clicks.clear()
+	_buys.clear()
+	_place = &""
+
+
 func _process(delta: float) -> void:
+	if _run.practice.is_empty() and (TimeManager.is_paused or _run.battle_cry_spent() or _run.waiting_for_health_focus()):
+		_clear_light()
+		return
 	visible = _run.is_active() and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
 	var shapes := _lit
 	find_places()
-	_has_target = visible and not _lit.is_empty()
+	_has_target = visible and not _lit.is_empty() and not _run.prompt_pending()
 	var step_time := delta / maxf(Engine.time_scale, 0.001)
 	_strength = move_toward(_strength, 1.0 if _has_target and _is_frame_due() else 0.0, step_time * fade_speed)
 	# The last shapes stay while the light fades out with nothing new to show.
@@ -448,6 +470,8 @@ func _on_character_panel() -> void:
 ## The drawer has done its part once a tower is raised or the last card is taken, the shop once
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
+	if _run.practice.is_empty():
+		_clear_light()
 	if _run.practice == &"trade":
 		if _run.market_target() != TownArea.STALL_SHOP:
 			shop_panel.hide()
@@ -467,7 +491,7 @@ func _on_beginner_step(step: StringName) -> void:
 		BeginnerSteps.CAST:
 			if _run.practice == &"skills":
 				reward_pick.call(&"collapse")
-		BeginnerSteps.DRINK, BeginnerSteps.FULL_HP, BeginnerSteps.LEAVE_AGAIN:
+		BeginnerSteps.DRINK, BeginnerSteps.LEAVE_AGAIN:
 			shop_panel.hide()
 		BeginnerSteps.CALL_WAVE:
 			smithy_panel.hide()

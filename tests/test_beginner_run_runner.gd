@@ -54,10 +54,13 @@ func _ready() -> void:
 	# Run the same real scene with touch controls using -- --phone.
 	var phone := PhoneInput.enabled
 	PhoneInput.enabled = "--phone" in OS.get_cmdline_user_args()
+	await test_live_prompt_spacing()
 	await test_order_to_the_repair()
 	await test_opening_checkpoint()
 	await test_cast_freeze()
 	await test_shop()
+	await test_dodge_before_its_lesson()
+	await test_wave_two()
 	if PhoneInput.enabled:
 		await test_cards()
 		await test_card_rises()
@@ -90,7 +93,6 @@ func _test_desktop(siege_time: float) -> void:
 	await test_countdown()
 	await test_drawer_in_chase_view()
 	await test_frozen_swing()
-	await test_dodge_before_its_lesson()
 	await test_cards()
 	await test_wave_one_health()
 	await test_wave_one_cleared_before_the_dash()
@@ -102,7 +104,6 @@ func _test_desktop(siege_time: float) -> void:
 	await test_siege_gone_early()
 	await test_clock_stands_still()
 	await test_real_run_is_left_alone()
-	await test_wave_two()
 	await test_wave_two_cleared_early()
 	await test_low_hp_reminder()
 	await test_card_rises()
@@ -306,20 +307,50 @@ func _play(step: StringName) -> void:
 
 ## Plays until this step begins, or one after it: a skill may kill the whole siege at once. False when
 ## a step never ends.
-func _play_to(goal: StringName) -> bool:
+func _play_to(goal: StringName, read_prompts := false) -> bool:
 	while S.is_before(_run.step, goal):
 		var at := _run.step
 		if at == S.OFF:
 			return false
 		var stop := Time.get_ticks_msec() + 12000
 		while _run.step == at:
-			_play(at)
+			if not read_prompts or not _run.prompt_pending():
+				_play(at)
 			await _frames(3)
 			if Time.get_ticks_msec() > stop:
 				printerr("    stuck at %s" % at)
 				return false
 	return true
 #endregion
+
+
+func test_live_prompt_spacing() -> void:
+	print("\n[CASE] test_live_prompt_spacing")
+	await _open(true, true)
+	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
+	var pointer := _pointer()
+	guide._button.pressed.emit()
+	assert_true(not guide.visible and not guide._countdown.visible and not TimeManager.is_paused, "Early acknowledgement stops the live timer and resumes play")
+	if not await _play_to(S.BUILD_ARROW):
+		assert_true(false, "Reach the first tower slot")
+		await _close()
+		return
+	await _wait_unpaused(0.55)
+	assert_true(_run.step == S.BUILD_ARROW and not guide.visible and not pointer._has_target, "First build waits for the movement to finish")
+	await _until(func() -> bool: return guide.visible, 3.0)
+	assert_true(guide.visible and not pointer.visible and TimeManager.is_paused and guide._countdown.visible, "A single dim layer and a fresh countdown")
+	var opened := TimeManager.real_time
+	assert_true(await _until(func() -> bool: return not guide.visible, 6.0), "Live prompt closes automatically")
+	assert_true(absf(TimeManager.real_time - opened - 4.0) < 0.15 and not TimeManager.is_paused, "Four real seconds after the prompt appears, play resumes")
+	await _wait_unpaused(0.6)
+	assert_true(pointer._has_target and pointer._strength == 1.0, "The arrow slot lights after dismissal")
+	await _play_to(S.BUILD_CANNON)
+	assert_true(not pointer._has_target and not guide.visible, "Previous target clears immediately")
+	await _play_to(S.LEAVE_TOWN)
+	await _until(func() -> bool: return guide.visible, 3.0)
+	assert_true(not guide._seen.has(S.BUILD_CANNON) and guide._seen.has(S.LEAVE_TOWN), "An action finished early cannot open a stale prompt")
+	guide.close()
+	await _close()
 
 
 func test_order_to_the_repair() -> void:
@@ -338,7 +369,7 @@ func test_order_to_the_repair() -> void:
 	var clocks := get_tree().current_scene.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.has_method(&"show_time"))
 	assert_true(not _pointer().stall_prompt.visible, "Nothing leads to the market yet")
 	assert_true(clocks.size() == 1 and clocks[0]._shown == 0, "No countdown shows while it is held")
-	assert_true(await _play_to(S.FREE), "Every step can be done")
+	assert_true(await _play_to(S.FREE, true), "Every step can be done")
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	for key: StringName in [S.CAST, S.FULL_REPAIR, S.LEAVE_AGAIN]:
 		assert_true(not SaveManager.has_seen_guide_page("intro_%s" % key), "No separate opening flag: %s" % key)
@@ -381,7 +412,7 @@ func test_opening_checkpoint() -> void:
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	assert_true(_run.step == S.MOVE and guide._seen.has(S.MOVE), "An interrupted opening starts again with movement")
 	assert_true(guide._known(S.REVIVE_PICK) and SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY), "Separate condition flags survive a retry")
-	await _play_to(S.LEAVE_AGAIN)
+	await _play_to(S.LEAVE_AGAIN, true)
 	assert_true(guide._seen.has(S.CAST) and guide._seen.has(S.FULL_REPAIR) and guide._seen.has(S.LEAVE_AGAIN), "The full opening replays despite old page flags")
 	assert_true(not RunLoader.beginner_done(), "The final gate is still required on retry")
 	_gate()
@@ -434,6 +465,7 @@ func test_countdown() -> void:
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	assert_true(not hint._where.is_visible_in_tree() and not hint._dots.is_visible_in_tree() and guide.visible and TimeManager.is_paused, "The first action opens over a compact objective")
 	assert_true(guide._lead.text == tr(&"beginner.move.where") and hint._action.text == tr(&"beginner.move.action"), "Original description moves into the popup while the step title stays on the left")
+	assert_true(guide._countdown.visible and not _pointer().visible, "Opening prompt shows its timer without a second dim layer")
 	guide.close()
 	await _frames(2)
 	var wide := hint._key_rings[0].size.y
@@ -443,16 +475,18 @@ func test_countdown() -> void:
 		if guide.visible:
 			guide.close.call_deferred())
 	await _play_to(S.COUNTDOWN)
-	await _frames(3)
+	await _wait_unpaused(0.6)
+	assert_true(not guide.visible and not guide._seen.has(S.VIEW), "Time to see the gate exit before the camera card")
+	await _wait_unpaused(0.5)
 	assert_true(guide._seen.has(S.VIEW) and not guide._seen.has(S.COUNTDOWN), "Only the optional camera tip appears on leaving town")
-	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer > 4.0 and _wm.wave_timer <= 5.0, "Five seconds are counted outside the gate")
+	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer > 3.5 and _wm.wave_timer < 4.0, "The wait is part of the five seconds outside the gate")
 	var left := _wm.wave_timer
 	await _wait_unpaused(0.6)
 	_play(S.VIEW)
-	await _wait_unpaused(3.2)
+	await _wait_unpaused(2.4)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	assert_true(rig.is_third_person() and not guide.visible and _run.step == S.COUNTDOWN, "The chosen view stays in the main run without another prompt")
-	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.COMBAT, 7.0) and left > 4.0, "Then wave 1 starts by itself")
+	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.COMBAT, 7.0) and left > 3.5, "Then wave 1 starts by itself")
 	await _frames(2)
 	assert_true(_run.step == S.WATCH_WAVE1, "And the view goes to it")
 	assert_true(not rig.is_third_person_chosen() and not rig.is_third_person(), "Wave preview forces top-down")
@@ -505,14 +539,16 @@ func test_frozen_swing() -> void:
 	await _close()
 
 
-## The player dodges while the enemies are still on their way.
+## Early presses cannot consume the dodge needed for the frozen swing.
 func test_dodge_before_its_lesson() -> void:
 	print("\n[CASE] test_dodge_before_its_lesson")
 	await _open()
+	assert_true(not _run.allows(&"dodge"), "No dodge in town before the lesson")
 	await _play_to(S.WAIT_ENEMY)
 	_send_action(&"dodge")
-	assert_true(await _until(func() -> bool: return _hero.is_dodging, 2.0), "The commander can dodge while waiting")
-	await _until(func() -> bool: return not _hero.is_dodging, 2.0)
+	_press(&"dodge")
+	await _frames(4)
+	assert_true(not _hero.is_dodging and _hero._dodge_cooldown_timer == 0.0 and not _run.allows(&"dodge"), "Early dodge input is ignored")
 	_spawn_wave()
 	_bring_striker()
 	await _until(func() -> bool: return _run.stage.is_fight_frozen(), 3.0)
@@ -712,7 +748,7 @@ func test_siege(siege_time: float) -> void:
 	assert_true(not _run.stage.marks._outlined.is_empty(), "The gate model is highlighted for repair")
 	assert_true(_gold.gold == gold_before and _wm.waves_cleared == 1, "They pay nothing and are no wave")
 	await _play_to(S.COUNTDOWN2)
-	await _frames(5)
+	await _wait_unpaused(1.2)
 	var prep_time := _wm.wave_timer
 	_wm._tick_clock(15.0)
 	assert_true(_wm.wave_timer == prep_time and _run.step == S.COUNTDOWN2 and _pointer()._has_target, "Wave two waits for the highlighted button after repairing")
@@ -766,7 +802,9 @@ func test_cast_freeze() -> void:
 	_play(S.TAUNT)
 	await _until(func() -> bool: return _run.stage.is_siege_taunted())
 	var zone: BattleCryZone = _hero._battle_cry_zone
-	await _wait_unpaused(1.7)
+	await _frames(2)
+	assert_true(not _pointer().visible and _pointer()._strength == 0.0, "Battlecry releases the highlight as soon as it pulls")
+	await _wait_unpaused(1.6)
 	assert_true(zone.is_taunting() and _run.step == S.TAUNT, "No skill prompt while the circle is pulling enemies")
 	await _until(func() -> bool: return _run.step == S.CAST)
 	assert_true(is_instance_valid(zone) and not zone.is_taunting() and not zone.visible and zone.elapsed < zone.zone_time + 0.1, "Prompt at the end of the two-second circle, without a frozen ring")
@@ -774,8 +812,11 @@ func test_cast_freeze() -> void:
 	var unit := _run.stage.living_siege()[0]
 	var at := unit.global_position
 	var hero_at: Vector3 = _hero.global_position
+	var cry := _pointer().get_parent().get_node(^"BattleCryCell")
+	var cd_text: String = cry.get_node(^"%CooldownLabel").text
 	_press(&"skill_3")
 	await _wait_unpaused(2.5)
+	assert_true(not cd_text.is_empty() and cd_text == cry.get_node(^"%CooldownLabel").text and cd_text == SkillRound.format_seconds(_hero._battle_cry_cd_timer), "Battlecry display stays on the frozen cooldown")
 	assert_true(_run.step == S.CAST and _run.stage.is_fight_frozen() and unit.global_position == at and _hero.global_position == hero_at, "Empty slot leaves the fight frozen after closing the prompt")
 	if PhoneInput.enabled:
 		var controls := get_tree().current_scene.find_child("PhoneControls", true, false)
@@ -932,8 +973,22 @@ func test_wave_two() -> void:
 	_hero.global_position += Vector3(30.0, 0.0, 0.0)
 	await _until(func() -> bool: return false, 0.2)
 	assert_true((_hero.global_position - gate).x <= 12.1 and _run.allows(&"move_up"), "It walks freely, but no further than 12 m from the gate")
+	var hp_before := _run.stage.fortress().get_hp()
 	assert_true(await _play_to(S.FULL_REPAIR) and _hero.town_state.in_town, "The scroll brings the commander back in")
+	assert_true(S.SHOP_SIEGE not in _steps and _run.stage.fortress().get_hp() == hp_before, "No extra siege or damage after returning")
 	assert_true(_gold.gold >= 800, "800 gold are handed over")
+	await _wait_unpaused(1.2)
+	await _open_practice_stall(TownArea.STALL_SHOP)
+	var shop := _pointer().shop_panel as TownStallPanel
+	shop.get_button(TownSupplies.FULL_REPAIR, &"Buy").pressed.emit()
+	await _wait_unpaused(1.2)
+	assert_true(shop.visible and _run.step == S.FULL_HP and _run.stage.fortress().is_full(), "The real shop stays open after restoring the wall")
+	assert_true(not _pointer().visible and not _run.holds_clicks() and _run.allows(&"interact"), "Shop remains usable without an HP overlay")
+	shop.get_node(^"%Close").pressed.emit()
+	await _wait_unpaused(0.6)
+	assert_true(not shop.visible and not _pointer()._has_target, "No instant highlight after closing the shop")
+	await _wait_unpaused(0.6)
+	assert_true(_pointer()._has_target and _run.step == S.FULL_HP, "Delayed HP focus after closing the shop")
 	assert_true(await _play_to(S.LEAVE_AGAIN) and _run.stage.fortress().is_full(), "The full repair fills the Fortress")
 	assert_true(_hero.town_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "It works once a wave")
 	assert_true(_enemies().map(func(unit: Node3D) -> Vector3: return unit.global_position) == foes, "Nothing outside has moved meanwhile")
@@ -1002,6 +1057,7 @@ func test_boss_armor_card() -> void:
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card stops the fight")
+	assert_true(card._countdown.visible, "The armour explanation also shows the four-second timer")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
 	assert_true(card._sign.damage_type == resisted and card._full_sign.damage_type != resisted, "It names what this boss resists")
 	var actives := _active_ids(99).size()
@@ -1308,6 +1364,10 @@ func test_every_click_step_has_a_place() -> void:
 	var drawer := pointer.reward_pick
 	for step: StringName in [S.BUILD_ARROW, S.BUILD_CANNON, S.CARD_SKILL, S.CARD_TOWER, S.CARD_PASSIVE, S.CHARACTER, S.BUY_POTIONS, S.DRINK]:
 		await _play_to(step)
+		if _run.prompt_pending():
+			assert_true(not pointer._has_target and pointer._strength == 0.0, "%s: no dimming during the gap" % step)
+			await _until(func() -> bool: return not _run.prompt_pending() and not TimeManager.is_paused)
+			await _frames(3)
 		if S.CARD_STEPS.has(step) and not drawer.get(&"opened"):
 			await _wait_unpaused(1.0)
 			assert_true(pointer._lit[0].box.has_point((drawer.get(&"tab") as Control).get_global_rect().get_center()), "%s: first the drawer's tab is lit" % step)
@@ -1332,6 +1392,9 @@ func test_light_comes_in_turns() -> void:
 	var pointer := _pointer()
 	pointer.frame_pause = 2.0
 	await _play_to(S.BUILD_ARROW)
+	await _wait_unpaused(0.6)
+	assert_true(pointer._strength == 0.0, "No lingering light before the build prompt")
+	await _until(func() -> bool: return pointer._has_target and not TimeManager.is_paused)
 	await _wait_unpaused(1.2)
 	assert_true(pointer._strength == 1.0, "The place is lit at first")
 	await _wait_unpaused(2.0)
