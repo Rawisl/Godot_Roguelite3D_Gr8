@@ -6,6 +6,7 @@ const ACTION := &"battle_cry"
 var _cooldown_end := 0.0
 var _cooldown_total := 0.0
 
+@onready var _guide := BeginnerRun.find(get_tree())
 @onready var _sweep: CooldownSweep = %Sweep
 @onready var _countdown: Label = %CooldownLabel
 @onready var _title: Label = %Title
@@ -38,6 +39,10 @@ func _on_cooldown_changed(action: StringName, remaining: float, total: float) ->
 
 
 func _process(_delta: float) -> void:
+	# The HUD clock keeps running while the skill lesson stops only the combat nodes.
+	if _cooldown_total > 0.0 and is_instance_valid(_guide) and _guide.practice.is_empty() and _guide.stage.is_fight_frozen():
+		var left_on_hero: float = _guide.stage.commander().get(&"_battle_cry_cd_timer")
+		_cooldown_end = TimeManager.game_time + left_on_hero
 	var left := maxf(0.0, _cooldown_end - TimeManager.game_time)
 	_sweep.ratio = left / _cooldown_total if _cooldown_total > 0.0 else 0.0
 	_countdown.visible = left > 0.0

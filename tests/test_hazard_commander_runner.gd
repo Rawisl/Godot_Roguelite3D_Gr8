@@ -27,6 +27,7 @@ func _ready() -> void:
 		child.set_physics_process(false)
 	await get_tree().process_frame
 	test_snapshot_and_locks()
+	test_intro_hold()
 	test_max_hp_pick_in_room()
 	await test_room_death()
 	test_outside_recovery_and_level()
@@ -110,6 +111,53 @@ func test_snapshot_and_locks() -> void:
 	_commander._apply_weapon(&"sword_base")
 	assert_true(not _commander.hazard_trial_state.is_in_room() and _run_state.hazard_session.is_empty(), "room exit clears the session")
 	health.restore_state(100.0, 100, 0.0)
+
+
+## While the pillars rise the commander is held: no walk, attack, dodge or skill (keys or touch),
+## nothing left over from the arena pushes it, and a scroll cast is dropped at the fall.
+func test_intro_hold() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.global_position = _commander.global_position + Vector3(0.0, 10.0, 6.0)
+	camera.look_at(_commander.global_position)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	_commander._knockback_velocity = Vector3(5.0, 0.0, 0.0)
+	_commander._knockback_decay = 1.0
+	_commander._pull_velocity = Vector3(0.0, 0.0, 4.0)
+	_commander.town_supplies.cast_left = 1.0
+	EventBus.hazard_trial_entered.emit(1, [&"bulwark"])
+	var state: HazardTrialState = _commander.hazard_trial_state
+	assert_true(state.is_held() and _commander.is_hazard_held(), "the fall holds the commander")
+	assert_true(_commander._knockback_velocity.is_zero_approx() and _commander._pull_velocity.is_zero_approx(),
+		"the fall drops the arena push and pull")
+	assert_true(not _commander.town_supplies.is_casting(), "the fall drops a scroll cast")
+	var start := _commander.global_position
+	var cooldown: float = _commander.skill_runner.get_cooldown_left(0)
+	_commander._cmd_input.aiming = &"skill_1"
+	_commander._cmd_input.register_press(&"attack")
+	_commander._cmd_input.register_press(&"dodge")
+	_commander._knockback_velocity = Vector3(5.0, 0.0, 0.0)
+	_commander.is_stunned = true
+	Input.action_press(&"move_up")
+	for _i in 5:
+		_commander._physics_process(1.0 / 60.0)
+	Input.action_release(&"move_up")
+	_commander.is_stunned = false
+	var flat := Vector2(_commander.global_position.x - start.x, _commander.global_position.z - start.z)
+	assert_true(flat.length() < 0.01, "the held commander does not walk and is not pushed, stunned or not")
+	assert_true(not _commander.is_attacking and not _commander.is_dodging and not _commander.is_using_skill,
+		"the held commander neither attacks, dodges nor casts from keys")
+	assert_true(_commander._cmd_input.aiming == &"" and not _commander._cmd_input.cast_locked,
+		"a skill key held while waiting aims at nothing")
+	_commander.cast_phone_skill(0, _commander.global_position + Vector3(0.0, 0.0, -3.0))
+	assert_true(not _commander.is_using_skill and is_equal_approx(_commander.skill_runner.get_cooldown_left(0), cooldown),
+		"a touch skill is refused while held")
+	state.set_hold(false)
+	assert_true(not _commander.is_hazard_held() and state.is_in_room(), "set_hold(false) lets the commander go and it stays in the room")
+	_leave()
+	assert_true(not state.is_held(), "leaving the room clears the hold")
+	camera.queue_free()
 
 
 func test_max_hp_pick_in_room() -> void:

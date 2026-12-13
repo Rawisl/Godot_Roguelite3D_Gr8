@@ -19,7 +19,7 @@ const SCENES := {
 const TRANSITIONS := {
 	AppState.BOOT: [AppState.MAIN_MENU],
 	AppState.MAIN_MENU: [AppState.RUN, AppState.RUN_LOADING, AppState.META_SHOP, AppState.SETTINGS, AppState.LEADERBOARD],
-	AppState.RUN_LOADING: [AppState.RUN],
+	AppState.RUN_LOADING: [AppState.RUN, AppState.MAIN_MENU],
 	# The tutorial run has no run end screen: it goes on to the real run, or back to the menu.
 	AppState.RUN: [AppState.RUN_END, AppState.RUN_LOADING, AppState.MAIN_MENU],
 	AppState.RUN_END: [AppState.RUN_LOADING, AppState.META_SHOP, AppState.MAIN_MENU],
@@ -178,6 +178,12 @@ func _on_gui_focus_changed(control: Control) -> void:
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():
 			control.release_focus()).call_deferred()
+
+## Exit a replay without marking the lesson complete or settling a scored run.
+func exit_lesson() -> void:
+	var rs := _get_run_state()
+	if rs != null and rs.is_tutorial:
+		rs.end_run(&"TUTORIAL_EXIT")
 
 ## Concludes the active run as abandoned and transitions to run end.
 func abandon_run() -> void:

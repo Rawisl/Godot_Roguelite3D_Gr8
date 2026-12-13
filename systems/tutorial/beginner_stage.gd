@@ -29,6 +29,7 @@ const TOWER_MIDDLE := 2.5
 @export var marks: BeginnerMarks
 
 var data: BeginnerData
+var lure_struck := false
 var siege_units: Array[Enemy] = []
 ## Siege units told to fight back; one swing may cut several at once.
 var _turned: Array[Enemy] = []
@@ -38,6 +39,7 @@ var _roam := INF
 var _frozen: Dictionary[Node, ProcessMode] = {}
 ## Goes up when the scenes are cleared, so a scene still waiting stops there.
 var _take := 0
+var _shown_walls: Array[FortressOccluder] = []
 
 
 #region Parts of the run
@@ -228,6 +230,19 @@ func freeze_fight() -> void:
 	freeze_enemies()
 
 
+## Keep skill press, aim and release working while the character and its animations stand still.
+func freeze_for_skill() -> void:
+	# The zone has ended. Do not freeze its fade-out over the aiming marker.
+	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
+	if zone != null:
+		zone.hide()
+	freeze_fight()
+	var reader := commander().get(&"_cmd_input") as CommanderInput
+	reader.clear_held()
+	_stop_node(reader)
+	reader.process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
 ## Stops the wave and the towers; the commander goes on.
 func freeze_enemies() -> void:
 	_stop_node(wave_manager)
@@ -273,7 +288,7 @@ func repair_spot() -> Vector3:
 
 
 func show_repair_spot() -> void:
-	marks.show_circle(repair_spot(), data.repair_spot_radius)
+	marks.show_gate(fortress())
 
 
 func is_on_repair_spot() -> bool:
@@ -331,6 +346,8 @@ func play_spawn_view(wave: int, glide: float) -> bool:
 	if zone == null or rig == null:
 		return true
 	var take := _take
+	if rig.is_third_person_chosen():
+		rig.toggle_view()
 	rig.show_spot(zone.global_position, 1.0, GLIDE_OUT)
 	if not await _wait(GLIDE_OUT + SPAWN_REST, take):
 		return false
@@ -363,7 +380,10 @@ func teach_swap(way: StringName) -> void:
 	if swap == null:
 		return
 	swap.only_way = way
-	if way != &"":
+	if way in [WeaponSwap.WAY_TAP, WeaponSwap.WAY_PRESS]:
+		# The run has already switched back. Combat practice leaves the new sword in hand.
+		run_state.clear_weapon_swap_cooldown()
+	elif way == WeaponSwap.WAY_WHEEL:
 		run_state.reset_weapon_change()
 
 
@@ -394,38 +414,96 @@ func play_gate_walk() -> bool:
 
 ## The siege: the units appear in front of the walls and run in, the Fortress falls to siege_hp_left
 ## of its max HP over siege_time, and the view goes back to the commander. False when cleared meanwhile.
-func play_siege() -> bool:
+func play_siege(hp_left: float) -> bool:
 	var target := fortress()
 	if target == null:
 		return true
 	var take := _take
+	dismiss_siege()
 	_spawn_siege(target)
+	# During the scroll lesson the real wave remains frozen behind the demonstration.
+	if _frozen.has(wave_manager.enemy_container):
+		for unit in siege_units:
+			unit.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var rig := _rig()
 	if rig != null:
-		rig.show_spot(_siege_center(), SIEGE_VIEW_SCALE, GLIDE_OUT)
+		# The wall is the subject of the shot, even when it hides the commander.
+		for node in get_tree().get_nodes_in_group(OcclusionManager.OCCLUDER_GROUP):
+			if node is FortressOccluder and town().in_town:
+				_shown_walls.append(node)
+				node.remove_from_group(OcclusionManager.OCCLUDER_GROUP)
+		var impact := _siege_center() - target.global_basis.x.normalized() * SIEGE_RUN_UP
+		rig.show_wall_spot(impact + Vector3.UP, GLIDE_OUT, SIEGE_VIEW_SCALE)
 	if not await _wait(GLIDE_OUT, take):
 		return false
+	if not await _drain_wall(target, hp_left, take):
+		return false
+	_restore_walls()
+	if rig != null:
+		rig.release_spot(data.siege_glide)
+	return await _wait(data.siege_glide, take)
+
+
+## Trade practice stays in town. The HUD highlights the bar before and after the drop.
+func show_wall_damage(hp_left: float) -> bool:
+	var take := _take
+	if not await _wait(0.6, take) or not await _drain_wall(fortress(), hp_left, take):
+		return false
+	return await _wait(1.0, take)
+
+
+func _drain_wall(target: Fortress, hp_left: float, take: int) -> bool:
 	var start := target.get_hp()
-	var loss := maxi(0, start - roundi(target.get_max_hp() * data.siege_hp_left))
+	var loss := maxi(0, start - roundi(target.get_max_hp() * hp_left))
 	for i in SIEGE_TICKS:
 		if not await _wait(data.siege_time / SIEGE_TICKS, take):
 			return false
 		var goal := start - roundi(float(loss) * (i + 1) / SIEGE_TICKS)
 		if target.get_hp() > goal:
 			target.health.take_damage(DamageInfo.true_damage(target.get_hp() - goal))
-	if rig != null:
-		rig.release_spot(data.siege_glide)
-	return await _wait(data.siege_glide, take)
+	return true
 
 
 ## Outside the wave: not counted by it, no reward. In PREP the Fortress takes nothing from them, so
 ## it only loses what play_siege takes.
-func _spawn_siege(target: Fortress) -> void:
+func start_lure() -> void:
+	freeze_towers()
+	ready_battle_cry()
+	hero_health().invulnerable = true
+	lure_struck = false
+	fortress().struck.connect(_on_wall_struck)
+	_spawn_siege(fortress(), true)
+
+
+func _on_wall_struck(source: Node) -> void:
+	if source in siege_units:
+		lure_struck = true
+
+
+## Play each practice skeleton's death instead of deleting it. Besiegers pay no rewards.
+func defeat_lure() -> void:
+	for unit in living_siege():
+		unit.health.min_hp = 0
+		unit.health.take_damage(DamageInfo.true_damage(unit.health.max_hp))
+	finish_lure()
+
+
+func finish_lure() -> void:
+	var wall := fortress()
+	if wall != null and wall.struck.is_connected(_on_wall_struck):
+		wall.struck.disconnect(_on_wall_struck)
+	dismiss_siege()
+	hero_health().invulnerable = false
+	ready_battle_cry()
+	unfreeze()
+
+
+func _spawn_siege(target: Fortress, lure := false) -> void:
 	var scene := wave_manager.get_enemy_scene(data.siege_enemy)
 	if scene == null:
 		return
 	var out := target.global_basis.x.normalized()
-	for i in data.siege_count:
+	for i in (3 if lure else data.siege_count):
 		var unit := scene.instantiate() as Enemy
 		unit.besieging = true
 		wave_manager.apply_wave_scale_to(unit, 1)
@@ -435,7 +513,10 @@ func _spawn_siege(target: Fortress) -> void:
 		unit.is_in_spawn_zone = false
 		unit.health.min_hp = 1
 		target.claim_melee_slot(unit)
-		unit.global_position = target.get_melee_slot_position(unit) + out * SIEGE_RUN_UP
+		if lure:
+			unit.global_position = commander().global_position + out * 3.0 + target.global_basis.z.normalized() * (i - 1) * 1.5
+		else:
+			unit.global_position = target.get_melee_slot_position(unit) + out * SIEGE_RUN_UP
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		siege_units.append(unit)
 		EventBus.enemy_spawned.emit(unit)
@@ -506,26 +587,38 @@ func _rig() -> CameraRig:
 #endregion
 
 
+func _restore_walls() -> void:
+	for wall in _shown_walls:
+		if is_instance_valid(wall):
+			wall.add_to_group(OcclusionManager.OCCLUDER_GROUP)
+	_shown_walls.clear()
+
+
 ## Ends a scene that still runs, and the walk it led.
 func stop_scene() -> void:
 	_take += 1
+	_restore_walls()
 	if commander() != null:
 		(commander().get(&"_cmd_input") as CommanderInput).guided_move = Vector2.ZERO
 
 
-func clear_all() -> void:
-	stop_scene()
+func dismiss_siege() -> void:
 	for unit in living_siege():
 		if fortress() != null:
 			fortress().release_melee_slot(unit)
 		unit.queue_free()
 	siege_units.clear()
 	_turned.clear()
+
+
+func clear_all() -> void:
+	stop_scene()
+	dismiss_siege()
 	unfreeze()
 	if builds() != null:
 		builds().clear_guided_placement()
 	drop_limits()
-	marks.hide_circle()
+	marks.hide_gate()
 	free_roam()
 	if builds() != null:
 		builds().apply_held_upgrades()

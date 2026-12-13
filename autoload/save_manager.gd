@@ -357,11 +357,15 @@ func mark_update_section_read(key: String) -> void:
 func has_seen_guide_page(key: String) -> bool:
 	return get_section(FLAGS).get("guide_seen", {}).has(key)
 
-func mark_guide_page_seen(key: String) -> void:
+## Persist a completion checkpoint even if the player exits before combat ends.
+func mark_guide_page_seen(key: String, immediate := false) -> void:
 	if has_seen_guide_page(key):
 		return
 	get_section(FLAGS).get_or_add("guide_seen", {})[key] = true
-	request_save()
+	if immediate:
+		save_now()
+	else:
+		request_save()
 
 ## Version the player ticked "do not show again" for in the update log. Empty = not skipped.
 func get_update_log_skipped() -> String:

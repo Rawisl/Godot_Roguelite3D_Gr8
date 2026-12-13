@@ -186,7 +186,7 @@ func _build_swap_layer() -> void:
 
 ## A click outside the open drawer closes it; while the swap choice is up its own catcher decides.
 func _input(event: InputEvent) -> void:
-	if not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
+	if TimeManager.is_paused or not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
 		return
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
@@ -282,8 +282,8 @@ func _remember_payable() -> void:
 
 ## The card at index rises alone out of the shut drawer over its place, turns round show_turns times
 ## while it shines, then sinks back. A copy is shown, so the card in the drawer is left as it is.
-func _show_off(index: int, delay: float) -> void:
-	if BeginnerRun.is_leading(get_tree()):
+func _show_off(index: int, delay: float, guided := false) -> void:
+	if not guided and BeginnerRun.is_leading(get_tree()):
 		return
 	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _showing_off.has(index):
 		return
@@ -330,7 +330,7 @@ func show_payable() -> void:
 	var shown := 0
 	for i in mini(CARDS, _offer.size()):
 		if int(_offer[i].get("price", 0)) <= _gold:
-			_show_off(i, shown * show_stagger)
+			_show_off(i, shown * show_stagger, true)
 			shown += 1
 
 
@@ -453,7 +453,6 @@ func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
 	BeginnerRun.notice_swap_open(get_tree(), card)
-	var held := BeginnerRun.holds_swap(get_tree())
 	for child in _swap_row.get_children():
 		child.queue_free()
 	var active: bool = card.get("kind", &"") == ACTIVE
@@ -463,7 +462,7 @@ func _open_swap(i: int) -> void:
 		var data := pool.find_skill(ids[slot]) if pool != null else null
 		var locked: bool = active and runner != null and runner.has_method(&"is_effect_running") \
 				and runner.is_effect_running(slot)
-		var button := _swap_choice(data, locked or held)
+		var button := _swap_choice(data, locked)
 		button.pressed.connect(_on_swap_slot.bind(slot))
 		_swap_row.add_child(button)
 	var width := ids.size() * swap_icon_size.x + maxi(0, ids.size() - 1) * swap_icon_gap

@@ -21,6 +21,7 @@ const ANY_ACTIVE := &"ANY_ACTIVE"
 ## empty in a normal run.
 var _guided: Array[Dictionary] = []
 var _guided_rerolls := 0
+var free_practice := false
 var _guided_seen: Array[StringName] = []
 
 func _ready() -> void:
@@ -57,7 +58,7 @@ func get_odds() -> PackedFloat32Array:
 
 ## The reroll price of the commander level.
 func get_reroll_price() -> int:
-	return config.reroll_price(get_level()) if config != null else 0
+	return config.reroll_price(get_level()) if config != null and not free_practice else 0
 
 ## Shows these sets one after the other, then goes back to the usual draw.
 func start_guided_offers(offers: Array[Dictionary]) -> void:
@@ -116,6 +117,9 @@ func refresh_offer() -> Array[Dictionary]:
 	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
 	_offer = _draw_guided(rng) if not _guided.is_empty() \
 			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
+	if free_practice:
+		for card in _offer:
+			card.price = 0
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
 	EventBus.reward_odds_changed.emit(get_odds())
@@ -283,6 +287,8 @@ func _find_card(card_id: StringName) -> Dictionary:
 
 ## True when price is 0, or the gold manager had it and took it.
 func _try_pay(price: int) -> bool:
+	if free_practice:
+		return true
 	if price <= 0:
 		return true
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager if is_inside_tree() else null
@@ -298,6 +304,9 @@ func _on_offer_requested() -> void:
 	if _offer.is_empty():
 		refresh_offer()
 		return
+	if free_practice:
+		for card in _offer:
+			card.price = 0
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
 	EventBus.reward_odds_changed.emit(get_odds())

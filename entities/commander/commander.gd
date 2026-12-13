@@ -363,6 +363,11 @@ func is_in_hazard_room() -> bool:
 	return hazard_trial_state != null and hazard_trial_state.is_in_room()
 
 
+## True while the commander waits in the Hazard room for the pillars to rise: no move, no action.
+func is_hazard_held() -> bool:
+	return hazard_trial_state != null and hazard_trial_state.is_held()
+
+
 func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
@@ -650,6 +655,12 @@ func _physics_process(delta: float) -> void:
 		_physics_in_town(camera, delta)
 		return
 
+	# Hazard room: the commander waits with the boss until the pillars are up. Checked before the
+	# stun so nothing pushes or pulls it while it waits.
+	if is_hazard_held():
+		_physics_hazard_held(camera, delta)
+		return
+
 	if is_stunned:
 		_cmd_input.discard()
 		velocity.x = 0.0
@@ -711,6 +722,30 @@ func _physics_process(delta: float) -> void:
 
 	if debug_print_speed:
 		_debug_report_speed(delta)
+
+
+## Stands still in the Hazard room while the pillars rise. Held keys stay held, so the walk
+## resumes at once on release; a skill key held now aims at nothing and casts nothing.
+func _physics_hazard_held(camera: Camera3D, delta: float) -> void:
+	_cmd_input.discard()
+	_cmd_input.aiming = &""
+	_cmd_input.cast_locked = false
+	_knockback_velocity = Vector3.ZERO
+	_pull_velocity = Vector3.ZERO
+	_dodge_trail.set_active(false)
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+	_update_aim(camera)
+	var face := Vector3.ZERO
+	if hazard_trial_state.hold_face.is_finite():
+		face = hazard_trial_state.hold_face - global_position
+		face.y = 0.0
+	_turn_model(delta, face.normalized() if not face.is_zero_approx() else Vector3.ZERO)
+	if _anim_player != null and _anim_player.current_animation != ANIM_IDLE and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.2)
 
 
 ## In the fortress quarter the commander walks and dodges.
@@ -936,6 +971,24 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 				_try_skill(slot)
 
 
+## Do not freeze in the middle of a dodge, stun or Battlecry cast that would block all skills.
+func can_wait_for_skill() -> bool:
+	if is_instance_valid(_battle_cry_zone) and _battle_cry_zone.is_taunting():
+		return false
+	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
+
+
+## The siege lesson stops physics. Consume only a released skill using the usual aim and slot checks.
+func poll_frozen_skill() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or ScreenManager.has_dialog():
+		return
+	_update_aim(camera)
+	var command := _cmd_input.next_command(_command_busy_left)
+	if _is_skill_command(command):
+		_execute_command(command, camera)
+
+
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
 ## or no enemy is within reach (the skill then goes toward the mouse as before).
 func auto_skill_spot(slot: int) -> Vector3:
@@ -951,7 +1004,7 @@ func auto_skill_spot(slot: int) -> Vector3:
 ## A phone skill button let go: the skill goes toward point on the ground (the phone works out
 ## the spot with SkillAim, so it lands where the marker showed).
 func cast_phone_skill(slot: int, point: Vector3) -> void:
-	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
+	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog() or is_hazard_held():
 		return
 	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
 		return

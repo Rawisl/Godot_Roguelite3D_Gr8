@@ -67,7 +67,8 @@ func _show_boss(data: BossData) -> void:
 	_layer_tag.text = "x2"
 	_name.text = tr(data.display_name_key) if data != null else ""
 	# The bar is full as soon as it shows, before the boss reports its numbers at the end of the intro.
-	var armored := data == null or data.armor_hp > 0
+	var practice := RunLoader.lesson == &"combat"
+	var armored := not practice and (data == null or data.armor_hp > 0)
 	for bar: ProgressBar in [_armor, _core]:
 		_stop_drain(bar)
 		bar.max_value = 1
@@ -79,7 +80,7 @@ func _show_boss(data: BossData) -> void:
 	# Only the types the boss resists.
 	for icon in _resist_row.get_children():
 		icon.visible = data != null and data.resists(icon.damage_type)
-	_resist_row.show()
+	_resist_row.visible = not practice
 	visible = true
 
 ## The first values after a spawn are the full ones, so the largest value seen is the segment size.

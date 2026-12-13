@@ -3,7 +3,7 @@ extends Control
 ## The window of one stall of the fortress quarter. The shop sells the run's items for gold; the
 ## smithy repairs weapons for Mithril. It closes on its close button, the pause key (the hint in the
 ## footer), the interact key (not shown, players find it on their own), and when the commander is no
-## longer in the stall's reach.
+## longer in the quarter. A nearby interaction also ends when walking out of reach.
 ## In the tutorial a stall stays open until its parts are done (the close button greys out) and does
 ## not open again once they are (TutorialService.holds_stall, stall_finished).
 
@@ -42,6 +42,8 @@ const KEY_SHORT := {"Escape": "Esc"}
 
 @export var stall: StringName = TownArea.STALL_SHOP
 
+var _opened_from_afar := false
+
 var _rows: Array[TownStallRow] = []
 
 @onready var _crest_icon: TextureRect = %CrestIcon
@@ -61,23 +63,28 @@ var _rows: Array[TownStallRow] = []
 func _ready() -> void:
 	add_to_group(GROUP)
 	var shop := stall == TownArea.STALL_SHOP
+	var trade_lesson := RunLoader.lesson == &"trade"
 	var coin: Texture2D = GOLD_ICON if shop else MITHRIL_ICON
 	_crest_icon.texture = coin
 	_purse_icon.texture = coin
 	_title.text = tr(TownStallPrompt.NAME_KEYS[stall])
-	_subtitle.text = "" if shop else tr(&"hud.smithy.subtitle")
+	_subtitle.text = "" if shop or trade_lesson else tr(&"hud.smithy.subtitle")
 	_empty_title.text = tr(&"hud.smithy.none_title")
 	_empty_text.text = tr(&"hud.smithy.none")
 	_close_key.text = key_text(&"pause")
 	_close_hint.text = tr(&"hud.stall.close_hint")
 	_close.pressed.connect(_try_close)
-	# A phone has no Esc key to point at: the close button is there.
-	if PhoneInput.enabled:
+	# This lesson hands out the sword itself and holds each window until the task is done.
+	if trade_lesson:
+		_empty_text.hide()
+		_close.hide()
+	if PhoneInput.enabled or trade_lesson:
 		_close_hint.get_parent().hide()
 	if shop:
 		for item in TownSupplies.ITEMS:
 			var row := _add_row(item, [&"Buy"])
-			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key_text(ITEM_KEYS.get(item, &"")))
+			var key := "" if trade_lesson and PhoneInput.enabled else key_text(ITEM_KEYS.get(item, &""))
+			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key)
 			row.show_tag(tr(&"hud.shop.once_per_wave") if item == TownSupplies.FULL_REPAIR else "")
 	else:
 		for id in GameConfig.boss_drop_weapons:
@@ -110,22 +117,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	# A pause keeps the panel; walking away or leaving closes it.
-	if visible and not TimeManager.is_paused and not ScreenManager.has_dialog() \
-			and TownStallPrompt.stall_in_reach(get_tree()) != stall and not _held():
-		hide()
+	if visible and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _held():
+		if not TownStallPrompt.usable_inside(get_tree()) \
+				or (not _opened_from_afar and TownStallPrompt.stall_in_reach(get_tree()) != stall):
+			hide()
 	if visible:
 		_close.disabled = _held()
 		refresh()
 
 
 func _on_requested(id: StringName) -> void:
+	var guide := BeginnerRun.find(get_tree())
+	if guide != null and not guide.allows_stall(id):
+		return
 	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	# A stall the tutorial keeps shut opens nothing and closes nothing.
 	if tutorial != null and tutorial.stall_locked(id):
 		return
 	visible = id == stall
 	if visible:
+		_opened_from_afar = TownStallPrompt.stall_in_reach(get_tree()) != stall
 		refresh()
 
 
@@ -150,6 +161,9 @@ func _try_close() -> void:
 
 ## True while the tutorial keeps this stall open.
 func _held() -> bool:
+	var guide := BeginnerRun.find(get_tree())
+	if guide != null and guide.market_target() == stall:
+		return true
 	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	return tutorial != null and tutorial.holds_stall(stall)
 
@@ -209,6 +223,11 @@ func _refresh_shop() -> void:
 		var block := supplies.block_reason(row.id)
 		var price := TownSupplies.price(row.id)
 		var buy := row.main_button
+		var guide := BeginnerRun.find(get_tree())
+		if guide != null and guide.market_target() == stall and guide.needs(row.id) == 0:
+			buy.show_offer("", GOLD_ICON, price, false)
+			row.show_notes("")
+			continue
 		match block:
 			TownSupplies.BLOCK_NONE:
 				buy.show_offer("", GOLD_ICON, price, true)
@@ -266,6 +285,9 @@ func _on_button(id: StringName, button: StringName) -> void:
 	match button:
 		&"Buy":
 			var supplies := _supplies()
+			var guide := BeginnerRun.find(get_tree())
+			if guide != null and guide.market_target() == stall and guide.needs(id) == 0:
+				return
 			if supplies != null:
 				supplies.buy(id)
 		&"Repair":

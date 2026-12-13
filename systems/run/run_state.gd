@@ -232,10 +232,9 @@ func init_from_config(config: RunConfig) -> void:
 	wave_index = config.start_wave
 	start_wave = config.start_wave
 	start_mult = config.start_mult
-	# Only the tutorial scene runs the tutorial (config.tutorial picks that scene); main.tscn is
-	# always the real run, also when opened straight from the editor.
-	is_tutorial = is_inside_tree() and get_tree().current_scene != null \
-			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE
+	# Chapter replays use the real arena but must never count as a scored run.
+	is_tutorial = (config.tutorial and config.beginner) or (is_inside_tree() and get_tree().current_scene != null \
+			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE)
 	is_training = is_inside_tree() and get_tree().current_scene != null \
 			and get_tree().current_scene.scene_file_path == RunLoader.TRAINING_SCENE
 	is_beginner = config.beginner
@@ -370,10 +369,14 @@ func equip_weapon(id: StringName) -> bool:
 	return true
 
 
-## Takes the base sword back at once and makes the next change free, for the beginner run.
-func reset_weapon_change() -> void:
+func clear_weapon_swap_cooldown() -> void:
 	weapon_swap_cd = 0.0
 	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, 0.0, GameConfig.weapon_swap_cooldown)
+
+
+## Takes the base sword back at once and makes the next change free, for the beginner run.
+func reset_weapon_change() -> void:
+	clear_weapon_swap_cooldown()
 	if equipped_weapon != BASE_WEAPON:
 		_set_equipped(BASE_WEAPON)
 

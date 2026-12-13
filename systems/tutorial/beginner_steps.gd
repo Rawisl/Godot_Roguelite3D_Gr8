@@ -13,6 +13,14 @@ const BUILD_CANNON := &"build_cannon"
 const BUILD_REST := &"build_rest"
 const LEAVE_TOWN := &"leave_town"
 # Wave 1.
+const VIEW := &"view"
+const VIEW_BACK := &"view_back"
+const LURE_APPROACH := &"lure_approach"
+const LURE := &"lure"
+const LURE_WAIT := &"lure_wait"
+const LURE_CLEAR := &"lure_clear"
+const SUPPLY_FLIGHT := &"supply_flight"
+const SUPPLY_REST := &"supply_rest"
 const COUNTDOWN := &"countdown"
 const WATCH_WAVE1 := &"watch_wave1"
 const WAIT_ENEMY := &"wait_enemy"
@@ -29,6 +37,17 @@ const ENTER_TOWN := &"enter_town"
 const BUY_POTIONS := &"buy_potions"
 const BUY_SCROLL := &"buy_scroll"
 const DRINK := &"drink"
+# Extra pauses for the practice lessons and the two repair sequences.
+const DRINK_PAUSE := &"drink_pause"
+const SECOND_DRINK := &"second_drink"
+const SMITHY_DONE := &"smithy_done"
+const WEAPON_ARRIVAL := &"weapon_arrival"
+const WALL_DAMAGE := &"wall_damage"
+const PARTIAL_DAMAGE := &"partial_damage"
+const VISIT_SMITHY := &"visit_smithy"
+const FULL_HP := &"full_hp"
+const REPAIR_RESULT := &"repair_result"
+const CLOSE_CARDS := &"close_cards"
 const WATCH_SIEGE := &"watch_siege"
 const DEFEND_OUT := &"defend_out"
 const TAUNT := &"taunt"
@@ -59,8 +78,7 @@ const CALL_WAVE := &"call_wave"
 ## The first card the gold can pay rises out of the drawer, then one is bought.
 const CARD_RISE := &"card_rise"
 const CARD_MORE := &"card_more"
-## A fourth active skill: how to back out, then the card again and the skill to give up.
-const SWAP_CANCEL := &"swap_cancel"
+## Practice offers the fourth card. Real runs start at the slot choice.
 const SWAP_AGAIN := &"swap_again"
 const SWAP_PICK := &"swap_pick"
 ## The rest of wave 1 is far away: speed the walk up, and slow down as they come near.
@@ -68,7 +86,10 @@ const SPEED_UP := &"speed_up"
 const SPEED_WAIT := &"speed_wait"
 const SPEED_DOWN := &"speed_down"
 const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
-const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, SWAP_CANCEL, SWAP_AGAIN, SWAP_PICK]
+const ASIDES: Array[StringName] = SPEED_STEPS + [SWAP_PICK]
+
+# One checkpoint for the whole opening, earned by leaving town after the full repair.
+const LESSON_BASICS := &"basics"
 
 # Lessons that wait for something to happen. One an account never came to stays open after the
 # guided waves and shows up in a later run.
@@ -82,11 +103,20 @@ const REVIVE_PICK := &"revive_pick"
 const REVIVE_BUFF := &"revive_buff"
 
 const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
-	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
+	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
 	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
-	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN, FREE,
+	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN, FREE,
 	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
+
+## Leave a moment to see the result before the next instruction. Cinematics, the Battlecry
+## zone, the last siege kill and the HP highlight already have their own timing.
+const AFTER_ACTION: Array[StringName] = [
+	BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	CARD_TOWER, CHARACTER, ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK,
+	TAUNT, REPAIR, COUNTDOWN2, FULL_REPAIR, FREE, WHEEL_SWAP, LOOT_TOWN, SMITHY, CALL_WAVE,
+]
+
 
 ## What the guide can hold back. Pause is never held.
 const HELD: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right", &"dodge",
@@ -104,6 +134,14 @@ const KEYS := {
 	BUILD_CANNON: [],
 	BUILD_REST: _WALK + [&"slot_highlight_toggle", &"show_ranges"],
 	LEAVE_TOWN: _WALK + [&"interact"],
+	VIEW: _WALK,
+	VIEW_BACK: _WALK,
+	LURE_APPROACH: _WALK,
+	LURE: _WALK + [&"battle_cry"],
+	LURE_WAIT: _WALK,
+	LURE_CLEAR: _WALK,
+	SUPPLY_FLIGHT: _WALK,
+	SUPPLY_REST: _WALK,
 	COUNTDOWN: _FIGHT,
 	WATCH_WAVE1: [],
 	WAIT_ENEMY: _FIGHT,
@@ -118,6 +156,16 @@ const KEYS := {
 	BUY_POTIONS: _WALK + [&"interact"],
 	BUY_SCROLL: _WALK + [&"interact"],
 	DRINK: [&"use_potion"],
+	DRINK_PAUSE: [],
+	SECOND_DRINK: [&"use_potion"],
+	SMITHY_DONE: [],
+	WEAPON_ARRIVAL: [],
+	WALL_DAMAGE: [],
+	PARTIAL_DAMAGE: [],
+	VISIT_SMITHY: _WALK + [&"interact"],
+	FULL_HP: [],
+	REPAIR_RESULT: [],
+	CLOSE_CARDS: [],
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
 	TAUNT: _FIGHT + [&"battle_cry"],
@@ -125,7 +173,7 @@ const KEYS := {
 	CLEAR_SIEGE: _FIGHT + _SKILLS + [&"battle_cry"],
 	GO_REPAIR: _WALK,
 	REPAIR: [&"emergency_repair"],
-	COUNTDOWN2: _FIGHT,
+	COUNTDOWN2: [],
 	WATCH_WAVE2: [],
 	WALK_TO_GATE: [],
 	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
@@ -140,14 +188,13 @@ const KEYS := {
 	SPEED_DOWN: [],
 	CARD_RISE: [],
 	CARD_MORE: [],
-	SWAP_CANCEL: [],
 	SWAP_AGAIN: [],
 	SWAP_PICK: [],
 }
 
 ## Steps that only take a click on the place they light.
-const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
-	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, WATCH_WAVE2,
+const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
+	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
 	SPEED_DOWN]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
@@ -156,13 +203,13 @@ const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
 ## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
-const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK,
+const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT,
 	WATCH_SIEGE, DEFEND_OUT, LEAVE_AGAIN]
 ## Steps that only show something; they end by themselves.
-const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WATCH_WAVE2,
+const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WALL_DAMAGE, PARTIAL_DAMAGE, WATCH_WAVE2,
 	WALK_TO_GATE, WHEEL_DONE, TAP_DONE, CARD_RISE]
 ## Steps of wave 2, played while its enemies stand still; dropped should the wave be cleared anyway.
-const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN]
+const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN]
 ## Steps that walk through the gate: an arrow leads there.
 const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE_AGAIN, LOOT_TOWN]
 
@@ -171,10 +218,10 @@ const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE
 const CHAPTERS: Array[Array] = [
 	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
 	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, SPEED_UP, SPEED_WAIT, SPEED_DOWN],
-	[CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
+	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
 	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
 	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
-	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN],
+	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN],
 	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
 ]
 
@@ -185,6 +232,12 @@ static func chapter_of(step: StringName) -> int:
 		if CHAPTERS[i].has(step):
 			return i
 	return -1
+
+
+## The camera tip and the speed controls are part of the opening but outside ORDER.
+static func is_basic(step: StringName) -> bool:
+	var index := ORDER.find(step)
+	return step == VIEW or step in SPEED_STEPS or (index >= 0 and index <= ORDER.find(LEAVE_AGAIN))
 
 
 static func next(step: StringName) -> StringName:
