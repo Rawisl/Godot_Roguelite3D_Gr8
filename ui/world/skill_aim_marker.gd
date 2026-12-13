@@ -68,7 +68,8 @@ func _process(_delta: float) -> void:
 		return
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	var input := commander.get(&"_cmd_input") as CommanderInput if commander != null else null
-	if input == null or input.aiming == &"" or TimeManager.is_paused:
+	if input == null or input.aiming == &"" or TimeManager.is_paused \
+			or (commander.has_method(&"is_hazard_held") and commander.is_hazard_held()):
 		if visible:
 			hide_aim()
 		return

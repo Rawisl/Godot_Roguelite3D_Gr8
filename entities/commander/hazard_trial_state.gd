@@ -11,6 +11,8 @@ var _run_state: RunState
 var _in_room := false
 ## True from the fall until the pillars are up: the commander stands still like the room boss.
 var _held := false
+## Where the held commander turns to face: the room boss. INF when nothing is set.
+var hold_face := Vector3.INF
 
 
 func _ready() -> void:
@@ -70,6 +72,12 @@ func restore_outside() -> void:
 
 
 func _cut_actions() -> void:
+	if _commander.town_supplies != null:
+		_commander.town_supplies.cancel_cast()
+	_commander._knockback_velocity = Vector3.ZERO
+	_commander._knockback_decay = 0.0
+	_commander._pull_velocity = Vector3.ZERO
+	_commander._pull_decay = 0.0
 	if _commander.is_dodging:
 		_commander._end_dodge()
 	_commander._interrupt_attack()
@@ -85,3 +93,4 @@ func _clear() -> void:
 		_run_state.hazard_session.clear()
 	_in_room = false
 	_held = false
+	hold_face = Vector3.INF
