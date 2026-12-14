@@ -319,7 +319,7 @@ func entry_refusal() -> StringName:
 	return &""
 
 
-## Starts the fall: the camera captures the arena for one frame, then the pair is moved.
+## Starts the fall: the camera captures the arena, then the pair is moved once that frame is drawn.
 func request_entry() -> void:
 	if _entry_pending or entry_refusal() != &"":
 		return
@@ -327,8 +327,10 @@ func request_entry() -> void:
 	var wave := event_wave
 	var room := _room()
 	EventBus.hazard_trial_crossing_started.emit(_find_commander().global_position)
-	# The version that reveals the other world needs one frame to capture the arena.
+	# The version that reveals the other world needs one drawn frame to capture the arena. The next
+	# process_frame still comes before this frame is drawn, and entering hides the arena.
 	if room.reveal_arena_during_entry:
+		await get_tree().process_frame
 		await get_tree().process_frame
 	if not _entry_pending:
 		return
@@ -405,6 +407,7 @@ func _end_intro_hold() -> void:
 	var state := _commander_state()
 	if state != null:
 		state.set_hold(false)
+	EventBus.hazard_trial_intro_finished.emit()
 
 
 func _commander_state() -> HazardTrialState:
