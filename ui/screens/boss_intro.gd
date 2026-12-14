@@ -13,6 +13,9 @@ const CENTIPEDE_ART := "res://ui/screens/bulwark_intro/centipede.png"
 const CENTIPEDE_TITLE := "res://ui/screens/bulwark_intro/centipede_title.png"
 const NECROMANCER_ART := "res://ui/screens/bulwark_intro/necromancer.png"
 const NECROMANCER_TITLE := "res://ui/screens/bulwark_intro/necromancer_title.png"
+## The Necromancer stands larger and higher: its staff reaches over the red band at the top.
+const NECROMANCER_AT := Vector2(745, -92)
+const NECROMANCER_WIDTH := 1290.0
 
 var _splash: Control
 var _boss_id := &""
@@ -40,7 +43,9 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)
 			var art := splash_art(boss_id)
-			if art.size() == 2:
+			if boss_id == &"necromancer":
+				_splash.use_centipede_art(load(art[0]), load(art[1]), NECROMANCER_AT, NECROMANCER_WIDTH)
+			elif art.size() == 2:
 				_splash.use_centipede_art(load(art[0]), load(art[1]))
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
