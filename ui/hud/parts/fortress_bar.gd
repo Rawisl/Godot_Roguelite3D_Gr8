@@ -59,5 +59,5 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 		_refresh_low()
 
 func _refresh_hint() -> void:
-	_hint_box.visible = _low and _prep and _mithril > 0
+	_hint_box.visible = _low and _prep and _mithril > 0 and not BeginnerRun.is_leading(get_tree())
 	_hint.text = tr(&"hud.fortress_hint")

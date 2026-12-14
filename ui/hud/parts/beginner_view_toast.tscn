@@ -1,0 +1,64 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_view_toast.gd" id="s_toast"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="f_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="f_semi"]
+
+[sub_resource type="StyleBoxFlat" id="plate"]
+content_margin_left = 40.0
+content_margin_top = 18.0
+content_margin_right = 40.0
+content_margin_bottom = 20.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 10
+
+[node name="BeginnerViewToast" type="PanelContainer"]
+process_mode = 3
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_top = 0.6
+anchor_right = 0.5
+anchor_bottom = 0.6
+offset_left = -260.0
+offset_right = 260.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("plate")
+script = ExtResource("s_toast")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 34
+text = "beginner.view_toast.title"
+horizontal_alignment = 1
+
+[node name="Try" type="RichTextLabel" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/normal_font = ExtResource("f_semi")
+theme_override_fonts/bold_font = ExtResource("f_bold")
+theme_override_font_sizes/normal_font_size = 30
+bbcode_enabled = true
+text = "[center]beginner.view_toast.try[/center]"
+fit_content = true
+autowrap_mode = 0

@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_move_keys.gd" id="s_keys"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="f_bold"]
+
+[sub_resource type="StyleBoxFlat" id="cap"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.1098, 0.1216, 0.149, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.9098, 0.7608, 0.3529, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="lit"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 0.7843, 0.2392, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.9294, 0.7216, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+corner_detail = 6
+shadow_color = Color(1, 0.7843, 0.2392, 0.45)
+shadow_size = 10
+
+[node name="BeginnerMoveKeys" type="VBoxContainer"]
+process_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("s_keys")
+cap_style = SubResource("cap")
+lit_style = SubResource("lit")
+
+[node name="Top" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Up" type="PanelContainer" parent="Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cap")
+
+[node name="Text" type="Label" parent="Top/Up"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bottom" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Left" type="PanelContainer" parent="Bottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cap")
+
+[node name="Text" type="Label" parent="Bottom/Left"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Down" type="PanelContainer" parent="Bottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cap")
+
+[node name="Text" type="Label" parent="Bottom/Down"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Right" type="PanelContainer" parent="Bottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cap")
+
+[node name="Text" type="Label" parent="Bottom/Right"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1

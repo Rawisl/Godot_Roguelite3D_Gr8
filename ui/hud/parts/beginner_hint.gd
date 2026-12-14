@@ -27,6 +27,8 @@ const KEYS := {
 	BeginnerSteps.CLEAR_SIEGE: [[&"tutorial.key.mouse", &"tutorial.key.attack"], [&"skill_1", &"tutorial.key.skills"]],
 	BeginnerSteps.GO_REPAIR: [[[&"move_up", &"move_left", &"move_down", &"move_right"], &"tutorial.key.move"]],
 	BeginnerSteps.REPAIR: [[&"emergency_repair", &"tutorial.key.repair"]],
+	BeginnerSteps.GIFT_MITHRIL: [[&"emergency_repair", &"tutorial.key.repair"]],
+	BeginnerSteps.WAIT_CRY: [[&"tutorial.key.mouse", &"tutorial.key.attack"], [&"dodge", &"tutorial.key.dodge"]],
 	BeginnerSteps.READ_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
 	BeginnerSteps.FULL_REPAIR: [[&"interact", &"tutorial.key.stall"], [&"tutorial.key.mouse", &"tutorial.key.buy"]],
 	BeginnerSteps.LEAVE_AGAIN: [[&"interact", &"beginner.key.leave"]],
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_keys.columns = 1
 	_run.step_changed.connect(_refresh.unbind(1))
 	_run.overlay_changed.connect(_refresh.unbind(1))
+	_run.gift_changed.connect(_refresh.unbind(1))
 	_refresh()
 
 
@@ -77,9 +80,12 @@ func _refresh() -> void:
 func show_step(step: StringName) -> void:
 	# Keep the smithy window in place while the reward flies in and the repaired sword is shown.
 	var at_smithy := _run != null and _run.practice == &"trade" and step in [BeginnerSteps.WEAPON_ARRIVAL, BeginnerSteps.SMITHY_DONE]
-	visible = at_smithy or step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.DRINK_PAUSE,
+	visible = at_smithy or step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DRINK_PAUSE,
 			BeginnerSteps.LURE_APPROACH, BeginnerSteps.LURE_CLEAR, BeginnerSteps.SUPPLY_FLIGHT,
 			BeginnerSteps.SUPPLY_REST, BeginnerSteps.WEAPON_ARRIVAL]
+	if _run != null and _run.practice.is_empty():
+		# The beginner run teaches with the lights, the arrows and the cards; only the lessons keep this card.
+		visible = false
 	_clear_stalls.call_deferred()
 	if not visible:
 		return
@@ -100,13 +106,13 @@ func show_step(step: StringName) -> void:
 		BeginnerSteps.COUNTDOWN:
 			if _run.practice == &"combat":
 				keys = KEYS[BeginnerSteps.CALL_WAVE]
-			elif _run.practice.is_empty():
-				var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
-				if rig != null and rig.corridor_chase != null:
-					keys = KEYS[BeginnerSteps.VIEW]
 		BeginnerSteps.WAIT_ENEMY:
 			if _run.practice == &"combat":
 				keys = [[&"tutorial.key.mouse", &"tutorial.key.attack"]]
+		BeginnerSteps.TAUNT:
+			if _run.practice.is_empty():
+				# The fight stands still for the key alone.
+				keys = [keys[0]]
 	_key_mark_start = -INF
 	_ringed_caps.clear()
 	var chips := _keys.get_children()
@@ -124,6 +130,8 @@ func show_step(step: StringName) -> void:
 
 func _process(_delta: float) -> void:
 	if _run != null:
+		if _run.step == BeginnerSteps.VIEW_BACK:
+			visible = not _run.prompt_pending()
 		if _run.step == BeginnerSteps.VISIT_SMITHY and _key_box.visible and TownStallPanel.is_any_open(get_tree()):
 			_key_box.hide()
 			reset_size.call_deferred()

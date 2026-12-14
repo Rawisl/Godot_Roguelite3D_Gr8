@@ -45,6 +45,8 @@ var _suppress_mouse := false
 var _stick := Vector2.ZERO
 var _attack := Vector2.ZERO
 var _dash := Vector2.ZERO
+## The beginner run keeps the dash off screen until it hands it over.
+var _dash_hidden := false
 var _drawer := Control.new()
 var _panel_bodies: Dictionary[Control, ScrollContainer] = {}
 var _body: ScrollContainer
@@ -71,8 +73,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for slot: SkillCell in _skills.get_children():
 		slot.set_key("")
-	# The dash button here is drawn by _draw, so the PC cell stays out of the way.
-	$"../DashCell".hide()
+	# The dash button here is drawn by _draw, so the PC cell stays out of the way. Its own
+	# process would show it again when the beginner run hands the dash over.
+	var dash_cell := $"../DashCell" as Control
+	dash_cell.hide()
+	dash_cell.set_process(false)
 	_weapon.get_node("KeyCap").hide()
 	_weapon.get_node("Divider").hide()
 	var motion := _dock.get_parent()
@@ -256,7 +261,8 @@ func _draw() -> void:
 	draw_arc(_attack, radius, 0, TAU, 64, RIM, 5 * _factor, true)
 	var icon_size := Vector2.ONE * radius * 1.45
 	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
-	_disc(_dash, 69, &"dodge")
+	if not _dash_hidden:
+		_disc(_dash, 69, &"dodge")
 	if not _interact_label.is_empty():
 		_disc(_interact, 66, &"interact")
 		var label_size := maxi(1, roundi(30 * _factor))
@@ -279,7 +285,8 @@ func _draw() -> void:
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
 			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
-	_draw_dash(font)
+	if not _dash_hidden:
+		_draw_dash(font)
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
@@ -321,7 +328,7 @@ func _region(point: Vector2) -> StringName:
 		return &"pause"
 	if point.distance_to(_more) <= 61 * _factor:
 		return &"character_status"
-	if point.distance_to(_dash) <= 70 * _factor:
+	if not _dash_hidden and point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
 	if _battle_cry.is_visible_in_tree() and _inside_cell(_battle_cry, point):
 		return &"battle_cry"
@@ -542,6 +549,10 @@ func _process(_delta: float) -> void:
 	if label != _interact_label:
 		_interact_label = label
 		queue_redraw()
+	var dash_hidden := BeginnerRun.hides_action(get_tree(), &"dodge")
+	if dash_hidden != _dash_hidden:
+		_dash_hidden = dash_hidden
+		queue_redraw()
 
 
 ## A skill button pressed: the nearest enemy in reach is picked at once (in front of the commander
@@ -632,10 +643,20 @@ func _interact_now() -> StringName:
 	return &""
 
 
-## The interact button on screen, empty while it is hidden; the tutorial lights it.
+## Tutorial cutouts follow the same positions and scale as the two drawn controls.
+func attack_rect() -> Rect2:
+	var half := Vector2.ONE * 106 * _factor
+	return get_global_transform() * Rect2(_attack - half, half * 2)
+
+
 func dash_rect() -> Rect2:
 	var half := Vector2.ONE * 72 * _factor
 	return get_global_transform() * Rect2(_dash - half, half * 2)
+
+
+func stick_rect() -> Rect2:
+	var half := Vector2.ONE * 138 * _factor
+	return get_global_transform() * Rect2(_stick - half, half * 2)
 
 
 func interact_rect() -> Rect2:

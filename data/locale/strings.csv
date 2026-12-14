@@ -1575,6 +1575,9 @@ phone.beginner.build_cannon,"Chạm vào ô đang sáng trên tường, rồi ch
 beginner.build_rest.action,Xây nốt các trụ còn lại
 beginner.build_rest.where,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
 phone.beginner.build_rest,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
+beginner.first_attack.action,Đánh thường
+beginner.first_attack.where,Chuột trái để đánh
+phone.beginner.first_attack,Chạm nút kiếm để đánh
 beginner.countdown.action,Đợt 1 sắp bắt đầu
 beginner.countdown.where,Đứng trước thành và sẵn sàng đón địch.
 phone.beginner.countdown,Đứng trước thành và sẵn sàng đón địch.
@@ -1600,6 +1603,8 @@ beginner.full_repair.action,Mua Sửa chữa toàn bộ
 beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
 phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
 beginner.key.hold_swap,Giữ để mở vòng chọn
+beginner.hold_swap_key,Giữ {key}
+phone.beginner.hold_swap_key,Nhấn giữ
 beginner.key.tap_swap,Bấm để đổi ngay
 beginner.wheel_swap.action,Đổi vũ khí: giữ để mở vòng chọn
 beginner.wheel_swap.where,"Boss để lại một vũ khí mới. Cách thứ nhất:\nGiữ phím đổi vũ khí, rê chuột tới vũ khí mới trên vòng, rồi thả phím.\nBấm nhanh lúc này chưa đổi được."
@@ -1653,6 +1658,26 @@ beginner.call_wave.action,Gọi sớm đợt tiếp theo
 beginner.call_wave.where,"Bấm nút Gọi sớm để gọi sớm wave tiếp theo."
 phone.beginner.call_wave,"Chạm nút Gọi sớm để gọi sớm wave tiếp theo."
 beginner.key.call_wave,Gọi đợt sau
+beginner.wait_cry.action,Chặn đợt 2 ngoài thành
+beginner.gift_mithril.action,Sửa thành bằng Mithril
+beginner.gift.caption,Bạn nhận được
+beginner.gift.dodge,Lướt
+beginner.gift.battle_cry,Khiêu khích
+beginner.gift.mithril,Mithril
+beginner.gift.potion,Bình máu
+beginner.gift.mithril_pack,{count} Mithril
+beginner.gift.broken_caption,Vũ khí đã hỏng
+beginner.broken_weapon.title,Kiếm đã hỏng
+beginner.broken_weapon.body,Về thành để sửa chữa kiếm
+phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
+beginner.gift.scroll,Cuộn biến về
+beginner.kinds.lead,Bao gồm:
+beginner.kinds.active,Kỹ năng chủ động
+beginner.kinds.passive,Kỹ năng bị động
+beginner.kinds.stat,Chỉ số
+beginner.more_potions.title,Muốn thêm bình máu?
+beginner.more_potions.body,Vào shop trong thành để có thể mua thêm bình máu
+phone.beginner.more_potions,Vào shop trong thành để có thể mua thêm bình máu
 beginner.key.back_out,Bấm ra ngoài để thoát
 beginner.key.give_up,Chọn kỹ năng để bỏ
 boss_armor.kicker,Boss còn giáp
@@ -1665,15 +1690,6 @@ boss_armor.resisted.body,"Các kỹ năng này đánh vào giáp rất yếu.\nV
 boss_armor.full.title,"{other}: đủ sát thương"
 boss_armor.full.body,"Dùng các kỹ năng này để phá giáp nhanh.\nTháp không thuộc loại nào nên luôn gây đủ sát thương."
 boss_armor.go,Đã hiểu
-beginner_loot.title,Hạ địch để mạnh lên
-beginner_loot.lead,Mỗi kẻ địch gục xuống đều để lại thứ có ích cho bạn.
-beginner_loot.xp.title,Kinh nghiệm
-beginner_loot.xp.body,Đủ kinh nghiệm thì chỉ huy lên cấp.\nMỗi cấp tăng máu và các chỉ số khác.
-beginner_loot.gold.title,Vàng
-beginner_loot.gold.body,Dùng để mua đồ ở cửa hàng và mua thẻ kỹ năng.\nTự tay kết liễu thì nhận đủ vàng.
-beginner_loot.mithril.title,Mithril
-beginner_loot.mithril.body,Dùng để sửa thành khẩn cấp và sửa vũ khí của boss.\nCách sửa vũ khí sẽ chỉ ở đợt 5.
-beginner_loot.go,Vào trận
 intro_film.farewell,[Hãy]............[bảo]........[trọng]...[!]
 intro_film.skip,Giữ để bỏ qua
 winning_outro.farewell,Làm tốt lắm nhưng [thử thách lớn hơn] vẫn còn phía trước...
@@ -1739,6 +1755,8 @@ phone.beginner.view,"Góc nhìn từ trên xuống."
 beginner.view_back.action,"Trở lại góc nhìn từ trên xuống"
 beginner.view_back.where,"Nhấn {key} lần nữa để trở lại góc nhìn từ trên xuống."
 phone.beginner.view_back,"Góc nhìn từ trên xuống."
+beginner.view_toast.title,Muốn chuyển đổi góc nhìn?
+beginner.view_toast.try,Hãy thử bấm {key}
 beginner.lure.action,"Khiêu khích quái vật"
 beginner.lure.where,"Sử dụng kỹ năng khiêu khích để dẫn dụ quái vật không đánh vào thành của bạn."
 phone.beginner.lure,"Chạm vào nút Khiêu khích để dẫn dụ quái vật không đánh vào thành của bạn."

@@ -139,15 +139,11 @@ func weaken_hero() -> void:
 	health.max_hit = data.hero_hit_cap
 
 
-## Takes back the heal of the PREP after wave 1: both potions must have something to heal.
-func lower_to_start_hp() -> void:
-	var health := hero_health()
-	if health != null and health.get_health_ratio() > data.hero_start_hp:
-		health.restore_state(ceilf(health.max_hp * data.hero_start_hp), health.max_hp, 0.0)
-
-
+## Puts the commander at drink_hp before a potion lesson, so the potions have something to heal.
 func ready_to_drink() -> void:
-	lower_to_start_hp()
+	var health := hero_health()
+	if health != null and health.get_health_ratio() > data.drink_hp:
+		health.restore_state(ceilf(health.max_hp * data.drink_hp), health.max_hp, 0.0)
 	if hero_health() != null:
 		hero_health().max_hit = 0
 
@@ -234,7 +230,7 @@ func freeze_fight() -> void:
 func freeze_for_skill() -> void:
 	# The zone has ended. Do not freeze its fade-out over the aiming marker.
 	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
-	if zone != null:
+	if zone != null and float(commander().get(&"_battle_cry_active_timer")) <= 0.0:
 		zone.hide()
 	freeze_fight()
 	var reader := commander().get(&"_cmd_input") as CommanderInput

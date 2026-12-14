@@ -60,7 +60,9 @@ func _run() -> void:
 	_check("Frontline focuses the commander", _near(_focus(), _flat(bounds.clamp_focus(_commander.global_position)), 0.5))
 	var reach := _ground_half_width()
 	print("[test] Frontline shows %.1f m left and %.1f m right of the focus along the corridor" % [reach.x, reach.y])
-	_check("Frontline shows about 12-14 m each side", reach.x >= 12.0 and reach.y >= 12.0 and reach.x <= 14.0 and reach.y <= 14.0)
+	# At 16:9 the 14 m frame intersects the corridor at 34 degrees of yaw.
+	var half_width := 7.0 * (16.0 / 9.0) / cos(deg_to_rad(34.0))
+	_check("Frontline covers the corridor at the arena angle", absf(reach.x - half_width) < NEAR and absf(reach.y - half_width) < NEAR)
 	var before := _focus()
 	await _hold(&"move_up", 0.3)
 	_check("WASD moved the commander, so the camera moved with it", _focus().distance_to(before) > 0.3)

@@ -135,6 +135,8 @@ func get_mithril() -> int:
 
 ## Asks the commander's DeployLocator.
 func is_near_fortress() -> bool:
+	if BeginnerRun.lets_repair_anywhere(get_tree()):
+		return true
 	var commander := get_parent()
 	var locator: Node = commander.get_node_or_null("DeployLocator") if commander != null else null
 	if locator != null and locator.has_method(&"is_near_fortress"):

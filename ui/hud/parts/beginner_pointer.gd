@@ -12,6 +12,7 @@ extends TutorialSpotlight
 ## The shader takes this many points and shapes at most.
 const MAX_POINTS := 96
 const MAX_SHAPES := 8
+const CURSOR_FREE_GROUP := &"frees_cursor"
 
 ## Half width on the ground, and height, of the light round a wall slot with its column.
 @export var slot_reach := 1.0
@@ -34,6 +35,10 @@ const MAX_SHAPES := 8
 @export var weapon_cell: Control
 @export var weapon_wheel: Control
 @export var status_plate: Control
+## The PREP clock under the wave counter, lit with the button that calls the wave early.
+@export var wave_clock: Control
+## The card that names the kinds of card while the first ones are taken (BeginnerCardKinds).
+@export var kinds_card: Control
 
 var _run: BeginnerRun
 ## The lit shapes of this frame: points, rounding, glowing edge, and the box round them.
@@ -42,6 +47,8 @@ var _lit: Array[Dictionary] = []
 var _clicks: Array[Rect2] = []
 ## The Buy buttons that get an arrow this frame.
 var _buys: Array[Rect2] = []
+## True once the step's light has shown: its arrows stay from then on.
+var _arrows_on := false
 ## The side of the buttons the arrows come from.
 var _buys_from := Vector2.LEFT
 ## What is lit, and the pausable real time it was first lit: another place starts over.
@@ -50,6 +57,8 @@ var _place_at := 0.0
 var _step_before: StringName = &""
 var _arrows := Control.new()
 var _guide_arrow := TownArrow.new()
+## The words over the weapon cell while the swap is taught: the key to hold.
+@onready var _hold_key := %HoldKey as Label
 
 
 func _ready() -> void:
@@ -83,10 +92,21 @@ func _on_pause_changed(paused: bool) -> void:
 		_clear_light()
 
 
+## While a lit place waits for a click the third-person view lets the cursor go, as it does for a panel.
+func _free_cursor(free: bool) -> void:
+	if free != is_in_group(CURSOR_FREE_GROUP):
+		if free:
+			add_to_group(CURSOR_FREE_GROUP)
+		else:
+			remove_from_group(CURSOR_FREE_GROUP)
+
+
 func _clear_light() -> void:
+	_free_cursor(false)
 	hide()
 	_has_target = false
 	_strength = 0.0
+	_arrows_on = false
 	_lit.clear()
 	_clicks.clear()
 	_buys.clear()
@@ -94,7 +114,8 @@ func _clear_light() -> void:
 
 
 func _process(delta: float) -> void:
-	if _run.practice.is_empty() and (TimeManager.is_paused or _run.battle_cry_spent() or _run.waiting_for_health_focus()):
+	if _run.practice.is_empty() and (TimeManager.is_paused or _run.gift != &"" or _run.battle_cry_spent()
+			or _run.waiting_for_health_focus()):
 		_clear_light()
 		return
 	visible = _run.is_active() and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
@@ -103,13 +124,31 @@ func _process(delta: float) -> void:
 	_has_target = visible and not _lit.is_empty() and not _run.prompt_pending()
 	var step_time := delta / maxf(Engine.time_scale, 0.001)
 	_strength = move_toward(_strength, 1.0 if _has_target and _is_frame_due() else 0.0, step_time * fade_speed)
+	_arrows_on = _arrows_on or _strength > 0.0
 	# The last shapes stay while the light fades out with nothing new to show.
 	_hand_to_shader(_lit if _has_target else shapes)
 	if not _has_target and _strength > 0.0:
 		_lit = shapes
 	_arrows.queue_redraw()
+	_show_hold_key()
+	_free_cursor(_has_target and _run.holds_clicks())
 	if visible:
 		_lead_the_way(delta)
+
+
+## Over the lit weapon cell, as bright as the light.
+func _show_hold_key() -> void:
+	# Gone once the key is held: the wheel is open.
+	_hold_key.visible = _run.practice.is_empty() and _run.step == BeginnerSteps.WHEEL_SWAP and _strength > 0.0 \
+			and not weapon_wheel.visible and not Input.is_action_pressed(&"weapon_swap")
+	if not _hold_key.visible:
+		return
+	var key := &"phone.beginner.hold_swap_key" if PhoneInput.enabled else &"beginner.hold_swap_key"
+	_hold_key.text = tr(key).format({"key": TutorialHint.cap_text(&"weapon_swap")})
+	_hold_key.reset_size()
+	var cell := _rect_of(weapon_cell)
+	_hold_key.position = Vector2(cell.get_center().x - _hold_key.size.x * 0.5, cell.position.y - _hold_key.size.y - 12.0)
+	_hold_key.modulate.a = _strength
 
 
 func _hand_to_shader(lit: Array[Dictionary]) -> void:
@@ -137,6 +176,9 @@ func _is_frame_due() -> bool:
 		_place = place
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
+	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.SPEED_UP, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
+			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
+		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + 1.0) < frame_time
 	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.WALL_DAMAGE, BeginnerSteps.PARTIAL_DAMAGE, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT, BeginnerSteps.CARD_RISE]:
@@ -247,20 +289,29 @@ func find_places() -> void:
 	if _run.overlay == BeginnerSteps.REVIVE_BUFF:
 		# The glow ring round the commander is the buff.
 		_light_circle(_hero_on_canvas(), revive_ring_radius)
-	if _run.overlay != BeginnerSteps.OFF:
+	if _run.overlay != BeginnerSteps.OFF or _run.is_quiet():
 		return
 	match _run.step:
+		BeginnerSteps.MOVE:
+			# The phone's joystick until the first steps; a PC has its keys beside the commander.
+			if PhoneInput.enabled and not _run.has_moved():
+				_light_phone(&"stick_rect")
 		BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON:
 			_light_slot()
-		BeginnerSteps.DASH:
-			_light_swing()
+		BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH:
+			var attack := _run.step == BeginnerSteps.FIRST_ATTACK
+			if attack:
+				_light_circle(_hero_on_canvas(), freeze_radius)
+			else:
+				_light_swing()
+				if not PhoneInput.enabled:
+					_light_cell(get_parent().get_node(^"DashCell") as Control)
 			if PhoneInput.enabled:
-				var controls := get_parent().get_node_or_null(^"PhoneControls") as Control
-				if controls != null:
-					var rect: Rect2 = controls.call(&"dash_rect")
-					_light_circle(rect.get_center(), rect.size.x * 0.5)
+				_light_phone(&"attack_rect" if attack else &"dash_rect")
 		BeginnerSteps.CARD_SKILL, BeginnerSteps.CARD_TOWER, BeginnerSteps.CARD_PASSIVE:
 			_light_cards()
+			if _run.practice.is_empty() and bool(reward_pick.get(&"opened")) and _shown(kinds_card):
+				_light_box(kinds_card.call(&"row_of", _run.step) as Control, 8.0, 3.0)
 		BeginnerSteps.CHARACTER:
 			if _shown(character_panel):
 				_light_box(character_panel, 18.0)
@@ -284,9 +335,22 @@ func find_places() -> void:
 				_light_cell(start_button)
 				_buys_from = Vector2.DOWN
 				_buys.append(_rect_of(start_button))
+				if _run.practice.is_empty() and _run.step == BeginnerSteps.COUNTDOWN2 and _shown(wave_clock):
+					_light_box(wave_clock, 10.0)
+		BeginnerSteps.GIFT_MITHRIL:
+			if _run.mithril_repaired():
+				return
+			_buys_from = Vector2.DOWN
+			_buys.append(_rect_of(fortress_repair))
+			_light_cell(fortress_repair)
+			_light_fortress_bar()
 		BeginnerSteps.CAST:
-			if PhoneInput.enabled and active_slots.get_child_count() > 0:
-				_light_cell(active_slots.get_child(0) as Control)
+			if (PhoneInput.enabled or _run.practice.is_empty()) and active_slots.get_child_count() > 0:
+				var slot := active_slots.get_child(0) as Control
+				_light_cell(slot)
+				if _run.practice.is_empty():
+					_buys_from = Vector2.UP
+					_buys.append(_rect_of(slot))
 		BeginnerSteps.REPAIR:
 			_buys_from = Vector2.DOWN
 			_buys.append(_rect_of(fortress_repair))
@@ -299,21 +363,33 @@ func find_places() -> void:
 			_light_cell(weapon_wheel)
 		BeginnerSteps.SMITHY:
 			_light_smithy()
+		BeginnerSteps.GIFT_SMITHY:
+			if _run.gift == &"":
+				_light_smithy()
 		BeginnerSteps.CARD_RISE:
 			_light_risen_cards()
 		BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_AGAIN:
 			_light_wanted_cards()
 		BeginnerSteps.SPEED_UP:
+			# The fight stands still until the button is pressed up to the highest speed.
+			_light_box(speed_buttons, 10.0)
 			_buys.append(_rect_of(speed_buttons))
+			_clicks.append(_rect_of(speed_buttons))
 		BeginnerSteps.SPEED_DOWN:
-			_light_box(speed_buttons, 18.0)
-		BeginnerSteps.CALL_WAVE:
-			# Only an arrow: the fight goes on, so nothing dims.
-			_buys_from = Vector2.DOWN
-			_buys.append(_rect_of(start_button))
+			# Only an arrow, as for speeding up; the fight stands still meanwhile.
+			_buys.append(_rect_of(speed_buttons))
+			_clicks.append(_rect_of(speed_buttons))
 		BeginnerSteps.SWAP_PICK:
 			for choice in reward_pick.call(&"get_swap_choices"):
 				_light_cell(choice as Control)
+
+
+## A round control of the phone, by the PhoneControls method that gives its rect.
+func _light_phone(rect_of: StringName) -> void:
+	var controls := get_parent().get_node_or_null(^"PhoneControls") as Control
+	if controls != null:
+		var rect: Rect2 = get_global_transform().affine_inverse() * (controls.call(rect_of) as Rect2)
+		_light_circle(rect.get_center(), rect.size.x * 0.5)
 
 
 ## The slot with its column of light, then the only tower of the open panel that can be picked.
@@ -342,7 +418,7 @@ func _light_swing() -> void:
 
 
 func _show_affordable_cards() -> void:
-	reward_pick.call(&"hop_again")
+	reward_pick.call(&"nag_now")
 	reward_pick.call(&"show_payable")
 
 
@@ -412,12 +488,12 @@ func _light_smithy() -> void:
 	if not _shown(smithy_panel):
 		_clicks.append(Rect2(Vector2.ZERO, size))
 		return
-	var press := smithy_panel.call(&"get_button", _run.get_boss_weapon(), &"RepairFull") as Control
+	var press := smithy_panel.call(&"get_button", _run.smithy_weapon(), &"RepairFull") as Control
 	if press != null and press.is_visible_in_tree():
 		# The button left of it mends only a part, so the arrow comes from below.
 		_buys_from = Vector2.DOWN
 		_buys.append(_rect_of(press))
-		if _run.practice == &"trade":
+		if _run.practice == &"trade" or _run.step == BeginnerSteps.GIFT_SMITHY:
 			_clicks.append_array(_buys)
 			_light_box(press, 10.0)
 			_light_box(smithy_panel.get_node(^"%PurseValue").get_parent() as Control, 10.0)
@@ -428,6 +504,9 @@ func _light_smithy() -> void:
 ## Each arrow lies beside its button and breathes toward it, like the one that shows the way.
 func _draw_buy_arrows() -> void:
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
+	if _run.step == BeginnerSteps.FIRST_ATTACK and _has_target:
+		_draw_attack_cue(push)
+		return
 	var stall := TownArea.STALL_SHOP if _run.guides_to_shop() else _run.market_target()
 	if stall != TownArea.STALL_NONE and not _shown(shop_panel) and not _shown(smithy_panel):
 		var front := stall_prompt.stall_front(stall)
@@ -435,9 +514,25 @@ func _draw_buy_arrows() -> void:
 		if front.is_finite() and camera != null and TownMarkers.on_screen(camera, front, _stall_margin()):
 			var tip := _on_canvas(front) + Vector2.UP * (18.0 + push)
 			TownArrow.draw_head(_arrows, tip, Vector2.DOWN, buy_arrow_length * 1.5, guide_color, _guide_arrow.outline)
+	# Beside a light the arrows wait for it to come the first time.
+	if not _lit.is_empty() and not _arrows_on or _run.prompt_pending():
+		return
 	for button in _buys:
 		var tip := button.get_center() + _buys_from * (button.size * 0.5 + Vector2.ONE * (buy_arrow_gap - push))
 		TownArrow.draw_head(_arrows, tip, -_buys_from, buy_arrow_length, guide_color, _guide_arrow.outline)
+
+
+## The arrow and caption draw on the foreground canvas, above the dim shader.
+func _draw_attack_cue(push: float) -> void:
+	var origin := _hero_on_canvas() + Vector2.UP * (freeze_radius + buy_arrow_gap)
+	var font := get_theme_default_font()
+	var px := 38 if PhoneInput.enabled else 34
+	var caption := tr(&"phone.beginner.first_attack" if PhoneInput.enabled else &"beginner.first_attack.where")
+	var extent := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+	var at := origin - Vector2(extent.x * 0.5, buy_arrow_length + 24.0)
+	_arrows.draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 10, Color("#20130b"))
+	_arrows.draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("#ffe8ac"))
+	TownArrow.draw_head(_arrows, origin + Vector2.DOWN * push, Vector2.DOWN, buy_arrow_length, guide_color, _guide_arrow.outline)
 
 
 # Leave room above the shop for the whole arrow before switching from the compass.
@@ -478,6 +573,7 @@ func _on_character_panel() -> void:
 ## The drawer has done its part once a tower is raised or the last card is taken, the shop once
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
+	_shader.set_shader_parameter(&"highlight_only", _run.practice.is_empty() and step == BeginnerSteps.CAST)
 	if _run.practice.is_empty() or _run.practice == &"trade" or _step_before in [BeginnerSteps.LURE, BeginnerSteps.TAP_SWAP]:
 		_clear_light()
 	stall_prompt.visible = not BeginnerSteps.NO_STALLS.has(step)
@@ -493,6 +589,13 @@ func _on_beginner_step(step: StringName) -> void:
 	match step:
 		BeginnerSteps.WATCH_TOWER, BeginnerSteps.CHARACTER, BeginnerSteps.WHEEL_SWAP:
 			reward_pick.call(&"collapse")
+		BeginnerSteps.CARD_PASSIVE:
+			# The drawer comes back by itself after the look at the tower.
+			if _run.practice.is_empty():
+				reward_pick.call(&"expand")
+		BeginnerSteps.WATCH_SIEGE, BeginnerSteps.COUNTDOWN2:
+			if _step_before == BeginnerSteps.CARD_PASSIVE:
+				reward_pick.call(&"collapse")
 		BeginnerSteps.CARD_RISE:
 			_show_affordable_cards()
 		BeginnerSteps.FREE, BeginnerSteps.OFF:

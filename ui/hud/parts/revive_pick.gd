@@ -2,10 +2,12 @@ class_name RevivePick
 extends Control
 ## The three revive buffs while the commander is down, shown revive_pick_delay seconds after the
 ## fall over a greyed world, under a ring counting down to the revive. A click or the skill keys
-## 1-3 pick one; the countdown does not wait for the choice.
+## 1-3 pick one; the countdown does not wait for the choice. Until one is picked the cards ask for
+## the mouse cursor, which the third-person view takes back afterwards.
 ## Talks to CommanderRevive through EventBus only.
 
 const KEYS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
+const CURSOR_FREE_GROUP := &"frees_cursor"
 const ICONS := {
 	CommanderRevive.BUFF_NORMAL: preload("res://art/icons/skills/sharpness_icon.png"),
 	CommanderRevive.BUFF_BOSS: preload("res://art/icons/boss_icon.png"),
@@ -109,6 +111,14 @@ func _on_countdown_changed(seconds_left: float) -> void:
 func _on_picked(id: StringName) -> void:
 	_picked = id
 	_show_picked()
+	_free_cursor(false)
+
+
+func _free_cursor(free: bool) -> void:
+	if free and not is_in_group(CURSOR_FREE_GROUP):
+		add_to_group(CURSOR_FREE_GROUP)
+	elif not free and is_in_group(CURSOR_FREE_GROUP):
+		remove_from_group(CURSOR_FREE_GROUP)
 
 
 func _show_picked() -> void:
@@ -123,6 +133,7 @@ func _close() -> void:
 	_shade.hide()
 	_picked = &""
 	_total = 0.0
+	_free_cursor(false)
 	hide()
 
 
@@ -186,3 +197,4 @@ func _reveal_cards() -> void:
 	$Top.show()
 	$Hint.show()
 	_choices.show()
+	_free_cursor(_picked == &"")

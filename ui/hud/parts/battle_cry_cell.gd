@@ -13,6 +13,8 @@ const COOLING_TINT := Color(1.0, 1.0, 1.0, 0.3)
 
 var _cooldown_end := 0.0
 var _cooldown_total := 0.0
+## Hidden by the beginner run until it hands the action over. A cell another part hides stays hidden.
+var _held_back := false
 
 @onready var _guide := BeginnerRun.find(get_tree())
 @onready var _sweep: CooldownSweep = %Sweep
@@ -46,6 +48,13 @@ func _on_cooldown_changed(id: StringName, remaining: float, total: float) -> voi
 
 
 func _process(_delta: float) -> void:
+	var hidden := BeginnerRun.hides_action(get_tree(), action)
+	if hidden and visible:
+		_held_back = true
+		hide()
+	elif not hidden and _held_back:
+		_held_back = false
+		show()
 	# The HUD clock keeps running while the skill lesson stops only the combat nodes.
 	if _cooldown_total > 0.0 and is_instance_valid(_guide) and _guide.practice.is_empty() and _guide.stage.is_fight_frozen():
 		var left_on_hero: float = _guide.stage.commander().get(hero_timer)

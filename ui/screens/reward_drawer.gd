@@ -27,12 +27,16 @@ extends Control
 @export var tab_shadow_color := Color(0, 0, 0, 0.5)
 @export var tab_shadow_width := 14.0
 @export var tab_shadow_layers := 3
-## While the drawer is shut and a card can be paid, the tab hops up and down over and over until the
-## player opens it: seconds between hops, how long a hop shakes and how high (tray pixels) it starts.
-## Reduced motion keeps it still.
-@export var hop_period := 1.1
-@export var hop_time := 0.45
-@export var hop_height := 12.0
+## While the drawer is shut and a card can be paid, the tab shakes hard once every hop_period once
+## the drawer has stayed shut nag_after seconds, or hop_period seconds while the gold is over nag_gold.
+## How long a shake lasts, how high it hops and how far it sways (tray pixels). Reduced motion keeps
+## it still.
+@export var nag_after := 20.0
+@export var nag_gold := 500
+@export var hop_period := 7.5
+@export var hop_time := 0.9
+@export var hop_height := 22.0
+@export var hop_sway := 14.0
 ## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
 @export var wallet_font_size := 36
 @export var wallet_icon_size := Vector2(40, 40)
@@ -70,9 +74,10 @@ var available := false
 ## Every card on the table can be paid: the red mark shows.
 var all_available := false
 var reduced_motion := false
-## The player opened the drawer while a card could be paid: the tab stops hopping until no card can
-## be paid or a new set is offered.
-var _hop_seen := false
+## Since when (pausable real time) the drawer has been shut with a card it can pay, and since when
+## the tab has been shaking; INF while it is still.
+var _shut_since := 0.0
+var _nag_from := INF
 var _tab_rest := Vector2.ZERO
 
 func _ready() -> void:
@@ -210,12 +215,16 @@ func collapse() -> void:
 	if opened:
 		_toggle(false)
 
+## Opens the drawer as a click on its tab does.
+func expand() -> void:
+	if not opened:
+		_toggle(true)
+
 func _toggle(value: bool) -> void:
 	if value and (TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree())):
 		return
 	opened = value
-	if opened and available:
-		_hop_seen = true
+	_shut_since = TimeManager.pausable_real_time
 	tab.queue_redraw()
 	if _bar_reach != null:
 		_bar_reach.visible = not opened
@@ -290,25 +299,42 @@ func _draw_tab() -> void:
 func beat_alert() -> void:
 	if available and not reduced_motion and is_visible_in_tree():
 		tab.queue_redraw()
-	if not available:
-		_hop_seen = false
-	tab.position = _tab_rest + Vector2(0, _hop_offset())
+	if not available or opened:
+		_shut_since = TimeManager.pausable_real_time
+	var due := _nag_due()
+	if due and _nag_from == INF:
+		_nag_from = TimeManager.pausable_real_time
+	elif not due:
+		_nag_from = INF
+	tab.position = _tab_rest + _hop_offset()
 
-## Lets the tab hop again (a new set of cards came while one can be paid).
-func hop_again() -> void:
-	_hop_seen = false
+## Shakes the tab now and every hop_period after, as if the drawer had been left shut too long.
+func nag_now() -> void:
+	_shut_since = TimeManager.pausable_real_time - nag_after
+	_nag_from = TimeManager.pausable_real_time
 
-## How far the tab sits from its place now: a shake up and down that dies out, once per hop_period.
-func _hop_offset() -> float:
-	if not available or opened or _hop_seen or reduced_motion or not is_visible_in_tree():
-		return 0.0
+## The gold the player holds; the reward pick knows it.
+func gold_held() -> int:
+	return 0
+
+func _nag_due() -> bool:
+	if not available or opened or reduced_motion or not is_visible_in_tree():
+		return false
 	if TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree()):
-		return 0.0
-	var t := fmod(TimeManager.real_time, hop_period)
+		return false
+	var shut_for := TimeManager.pausable_real_time - _shut_since
+	return shut_for >= nag_after or (gold_held() > nag_gold and shut_for >= hop_period)
+
+## How far the tab sits from its place now: a hop with a sway that dies out, once per hop_period.
+func _hop_offset() -> Vector2:
+	if _nag_from == INF:
+		return Vector2.ZERO
+	var t := fmod(TimeManager.pausable_real_time - _nag_from, hop_period)
 	if t >= hop_time:
-		return 0.0
+		return Vector2.ZERO
 	var share := t / hop_time
-	return -sin(share * TAU * 2.0) * hop_height * (1.0 - share)
+	var fade := 1.0 - share
+	return Vector2(sin(share * TAU * 5.0) * hop_sway * fade, -absf(sin(share * TAU * 2.0)) * hop_height * fade)
 
 ## The tab's outline in tab pixels: up the left slant, along the top, down the right slant. While
 ## the drawer is shut the slants run on past the bottom of the screen, so a hopping tab still meets

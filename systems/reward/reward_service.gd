@@ -96,7 +96,10 @@ func _draw_guided(rng: RandomNumberGenerator) -> Array[Dictionary]:
 		if data == null:
 			continue
 		taken.append(data.id)
-		cards.append(RewardOfferGenerator.make_card(state, data, config.tier_of(data.id), config))
+		var card := RewardOfferGenerator.make_card(state, data, config.tier_of(data.id), config)
+		if _guided[0].get("free", false):
+			card.price = 0
+		cards.append(card)
 	return cards
 
 func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> SkillData:

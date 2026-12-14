@@ -13,6 +13,7 @@ const BUILD_CANNON := &"build_cannon"
 const BUILD_REST := &"build_rest"
 const LEAVE_TOWN := &"leave_town"
 # Wave 1.
+const FIRST_ATTACK := &"first_attack"
 const VIEW := &"view"
 const VIEW_BACK := &"view_back"
 const LURE_APPROACH := &"lure_approach"
@@ -26,7 +27,7 @@ const WATCH_WAVE1 := &"watch_wave1"
 const WAIT_ENEMY := &"wait_enemy"
 const DASH := &"dash"
 const ATTACK := &"attack"
-# Cards: any skill, then a tower upgrade, then a passive and where to read it.
+# Cards: any skill, then a tower upgrade, then a passive.
 const CARD_SKILL := &"card_skill"
 const CARD_TOWER := &"card_tower"
 const WATCH_TOWER := &"watch_tower"
@@ -58,6 +59,8 @@ const REPAIR := &"repair"
 # Wave 2.
 const COUNTDOWN2 := &"countdown2"
 const WATCH_WAVE2 := &"watch_wave2"
+## The first enemy of wave 2 comes within reach of the Battlecry, which is then handed over.
+const WAIT_CRY := &"wait_cry"
 const WALK_TO_GATE := &"walk_to_gate"
 const READ_SCROLL := &"read_scroll"
 const FULL_REPAIR := &"full_repair"
@@ -86,7 +89,31 @@ const SPEED_UP := &"speed_up"
 const SPEED_WAIT := &"speed_wait"
 const SPEED_DOWN := &"speed_down"
 const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
-const ASIDES: Array[StringName] = SPEED_STEPS + [SWAP_PICK]
+## Lessons that come when something happens in the run, whatever step runs, once for an account: the
+## Mithril handed over once the Fortress has lost a fifth of its HP, used on the emergency repair; the
+## potion handed over once the commander is under half HP; and the word that a weapon broke and is
+## mended at the smithy.
+const GIFT_MITHRIL := &"gift_mithril"
+const GIFT_POTION := &"gift_potion"
+const BROKEN_WEAPON := &"broken_weapon"
+## The first time the smithy opens with a weapon to mend: Mithril, then its full repair is lit.
+const GIFT_SMITHY := &"gift_smithy"
+## The Recall Scroll handed over after the weapon broke, to go back to the market with.
+const GIFT_SCROLL := &"gift_scroll"
+const TRIGGERS: Array[StringName] = [GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
+## The account has mended a weapon at the smithy once: a broken weapon needs no card about the smithy.
+const LESSON_REPAIRED := &"weapon_repaired"
+const ASIDES: Array[StringName] = SPEED_STEPS + TRIGGERS + [SWAP_PICK]
+
+## What flies from the middle of the screen to its place on the HUD as it is handed over.
+const GIFT_DASH := &"dodge"
+const GIFT_BATTLE_CRY := &"battle_cry"
+const GIFT_ITEM_MITHRIL := &"mithril"
+const GIFT_ITEM_POTION := &"potion"
+## Not handed over: the weapon that broke shows in the middle of the screen, then flies to its cell.
+const GIFT_BROKEN := &"broken"
+const GIFT_ITEM_SCROLL := &"scroll"
+const GIFT_ITEM_MITHRIL_PACK := &"mithril_pack"
 
 # One checkpoint for the whole opening, earned by leaving town after the full repair.
 const LESSON_BASICS := &"basics"
@@ -102,19 +129,25 @@ const LATE_LESSONS: Array[StringName] = [LESSON_FALL, LESSON_SWAP, LESSON_WEAPON
 const REVIVE_PICK := &"revive_pick"
 const REVIVE_BUFF := &"revive_buff"
 
-const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE,
+	COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, FREE,
+	WHEEL_SWAP, TAP_DONE, CALL_WAVE]
+## The practice lessons replay parts of the longer opening they were made from.
+const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
 	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
 	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN, FREE,
 	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
+## The step the opening is learned at: once it is done, a new run does not play the opening again.
+const OPENING_END := CAST
 
 ## Leave a moment to see the result before the next instruction. Cinematics, the Battlecry
 ## zone, the last siege kill and the HP highlight already have their own timing.
 const AFTER_ACTION: Array[StringName] = [
-	BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
 	CARD_TOWER, CHARACTER, ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK,
-	TAUNT, REPAIR, COUNTDOWN2, FULL_REPAIR, FREE, WHEEL_SWAP, LOOT_TOWN, SMITHY, CALL_WAVE,
+	REPAIR, COUNTDOWN2, FULL_REPAIR, FREE, WHEEL_SWAP, LOOT_TOWN, SMITHY, CALL_WAVE,
 ]
 
 
@@ -142,6 +175,7 @@ const KEYS := {
 	LURE_CLEAR: _WALK,
 	SUPPLY_FLIGHT: _WALK,
 	SUPPLY_REST: _WALK,
+	FIRST_ATTACK: [&"attack"],
 	COUNTDOWN: _FIGHT,
 	WATCH_WAVE1: [],
 	WAIT_ENEMY: _FIGHT,
@@ -168,13 +202,19 @@ const KEYS := {
 	CLOSE_CARDS: [],
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
-	TAUNT: _FIGHT + [&"battle_cry"],
+	TAUNT: [&"battle_cry"],
 	CAST: _FIGHT + _SKILLS,
-	CLEAR_SIEGE: _FIGHT + _SKILLS + [&"battle_cry"],
+	CLEAR_SIEGE: _FIGHT + _SKILLS,
 	GO_REPAIR: _WALK,
 	REPAIR: [&"emergency_repair"],
 	COUNTDOWN2: [],
 	WATCH_WAVE2: [],
+	WAIT_CRY: _FIGHT + _SKILLS,
+	GIFT_MITHRIL: [&"emergency_repair"],
+	GIFT_POTION: [],
+	BROKEN_WEAPON: [],
+	GIFT_SMITHY: [],
+	GIFT_SCROLL: [],
 	WALK_TO_GATE: [],
 	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
 	FULL_REPAIR: _WALK + [&"interact"],
@@ -183,7 +223,7 @@ const KEYS := {
 	WHEEL_DONE: _FIGHT,
 	TAP_SWAP: _WALK + [&"weapon_swap"],
 	TAP_DONE: _FIGHT,
-	SPEED_UP: _FIGHT,
+	SPEED_UP: [],
 	SPEED_WAIT: _FIGHT,
 	SPEED_DOWN: [],
 	CARD_RISE: [],
@@ -196,10 +236,18 @@ const KEYS := {
 const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
 	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
-	SPEED_DOWN]
+	SPEED_UP, SPEED_DOWN, COUNTDOWN2, TAUNT, GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
 ## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
 const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
+## Steps of the beginner run each account sees once. Done in an earlier run, a step only keeps the run
+## going: nothing is shown, lit, frozen or held back.
+const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK,
+	COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE,
+	COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, CALL_WAVE]
+## Of those, the ones that end at once when done before; the others wait for the fight.
+const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, DASH, TAUNT,
+	CAST, CALL_WAVE, CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
 ## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
@@ -217,12 +265,11 @@ const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE
 ## The parts of the progress bar on the hint card.
 const CHAPTERS: Array[Array] = [
 	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
-	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, SPEED_UP, SPEED_WAIT, SPEED_DOWN],
-	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
-	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
-	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
-	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN],
-	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
+	[FIRST_ATTACK, COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, SPEED_UP, SPEED_WAIT, SPEED_DOWN],
+	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE],
+	[WATCH_SIEGE, CLEAR_SIEGE, GIFT_MITHRIL],
+	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST],
+	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, CALL_WAVE],
 ]
 
 
@@ -237,12 +284,13 @@ static func chapter_of(step: StringName) -> int:
 ## The camera tip and the speed controls are part of the opening but outside ORDER.
 static func is_basic(step: StringName) -> bool:
 	var index := ORDER.find(step)
-	return step == VIEW or step in SPEED_STEPS or (index >= 0 and index <= ORDER.find(LEAVE_AGAIN))
+	return step == VIEW or step in SPEED_STEPS or (index >= 0 and index <= ORDER.find(OPENING_END))
 
 
-static func next(step: StringName) -> StringName:
-	var index := ORDER.find(step) + 1
-	return ORDER[index] if index < ORDER.size() else OFF
+static func next(step: StringName, in_practice := false) -> StringName:
+	var order := PRACTICE_ORDER if in_practice else ORDER
+	var index := order.find(step) + 1
+	return order[index] if index < order.size() else OFF
 
 
 ## True when step comes before other in the run. A lesson in a fight counts as the step it stops.

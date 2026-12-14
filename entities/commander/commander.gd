@@ -978,11 +978,21 @@ func can_wait_for_skill() -> bool:
 	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
 
 
+## Ends a swing or a dodge the beginner run froze halfway: it would never end while the commander
+## stands still, and would hold back the key that lets the fight go on.
+func settle_frozen_action() -> void:
+	if is_attacking:
+		_interrupt_attack()
+	if is_dodging:
+		_end_dodge()
+
+
 ## The siege lesson stops physics. Consume only a released skill using the usual aim and slot checks.
 func poll_frozen_skill() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or ScreenManager.has_dialog():
 		return
+	settle_frozen_action()
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
 	if _is_skill_command(command):

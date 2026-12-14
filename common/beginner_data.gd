@@ -24,8 +24,12 @@ extends Resource
 @export var hero_start_hp: float
 @export var hero_floor_hp: float
 @export var hero_hit_cap: int
-## Metres walked that count as having learned to move.
+## Share of max HP the commander is put at before a potion lesson of the practice.
+@export var drink_hp: float
+## Metres walked that count as the first steps, and seconds the commander walks around after them
+## before the tower lesson.
 @export var move_distance: float
+@export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
 ## The speed button is taught once some of the wave are dead and the nearest of the rest is further
@@ -35,7 +39,8 @@ extends Resource
 
 @export_group("Skill cards")
 ## The card sets in order, one for each card step: the ids shown (RewardService.ANY_ACTIVE draws an
-## active skill), the only one that can be taken (allow; none for any) and how many rerolls it allows.
+## active skill), the only one that can be taken (allow; none for any), how many rerolls it allows and
+## whether its cards cost nothing (free).
 @export var card_offers: Array[Dictionary] = []
 ## Seconds the fight stands still while the first card that can be paid rises out of the drawer.
 @export var card_rise_time: float
@@ -52,6 +57,18 @@ extends Resource
 ## Share of max HP the Fortress is left with, after this many seconds.
 @export var siege_hp_left: float
 @export var siege_time: float
+
+@export_group("Handed over")
+## Real seconds a thing handed over stays in the middle of the screen, then takes to fly to its place
+## on the HUD, while the fight stands still.
+@export var gift_hold: float
+@export var gift_flight: float
+## The Mithril comes once the Fortress is at this share of its max HP or under, the potion once the
+## commander is under this share of its own.
+@export var mithril_at: float
+@export var potion_under: float
+## Real seconds a HUD bar stays enlarged while its HP changes after a repair or a potion.
+@export var bar_zoom_time: float
 
 @export_group("Places")
 ## Radius of the circle the commander must stand in for the emergency repair.

@@ -10,6 +10,7 @@ uniform vec4 shapes[MAX_SHAPES];
 uniform int shape_count = 0;
 uniform vec2 size = vec2(1920.0, 1080.0);
 uniform vec4 dim : source_color = vec4(0.05, 0.06, 0.075, 0.74);
+uniform bool highlight_only = false;
 uniform vec4 line_color : source_color = vec4(1.0, 0.784, 0.239, 1.0);
 uniform float line_width = 3.0;
 uniform float glow_width = 9.0;
@@ -51,7 +52,7 @@ void fragment() {
 			line = max(line, max(core, 0.45 * exp(-abs(d) / glow_width)));
 		}
 	}
-	float dark = dim.a * strength * smoothstep(0.0, feather, outside);
+	float dark = highlight_only ? 0.0 : dim.a * strength * smoothstep(0.0, feather, outside);
 	float glow = line * strength * line_color.a;
 	float alpha = dark + glow * (1.0 - dark);
 	COLOR = vec4(mix(dim.rgb, line_color.rgb, alpha > 0.0 ? glow / max(alpha, 0.0001) : 0.0), alpha);

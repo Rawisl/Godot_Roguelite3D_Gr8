@@ -824,6 +824,16 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 | --- | --- | --- | --- |
 | beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
 | beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |
+| beginner_gift_disc | nền `#3F342C`, viền và quầng `#FFC83D` (quầng 40%) | Đĩa tròn giữa màn hình khi nhận Lướt, Khiêu khích, Mithril, bình máu, rồi bay về chỗ của nó; vòng tỏa ra ở chỗ đó dùng `beginner_light` | `ui/hud/parts/beginner_gift.tscn` (`disc`), `beginner_gift.gd` (`ring_color`) |
+| beginner_gift_dim | `#0D0F13`, độ đục 0,62 | Nền tối sau đĩa nhận đồ | `beginner_gift.tscn` (node `Dim`) |
+| beginner_zoom_dim | `#0D0F13`, độ đục 0,7 | Nền tối khi thanh máu thành hoặc thanh máu chỉ huy được phóng to giữa màn hình; vòng thở quanh thanh không phóng to dùng `beginner_light` | `ui/hud/parts/beginner_zoom.tscn` (node `Dim`), `beginner_zoom.gd` (`ring_color`) |
+| beginner_kind_active | `#FF6B5E` | Chữ "Kỹ năng chủ động" trên thẻ loại thẻ, sáng hơn dải đỏ `#C72924` của thẻ để đọc được trên nền nâu | `ui/hud/parts/beginner_card_kinds.tscn` (`Active/Kind`) |
+| beginner_kind_passive | `#6BD475` | Chữ "Kỹ năng bị động", sáng hơn dải xanh lá `#2A7A3A` của thẻ | `beginner_card_kinds.tscn` (`Passive/Kind`) |
+| beginner_kind_stat | `#121214`, viền chữ `#FFFFFF` 9 px | Chữ "Chỉ số", đen như khung thẻ chỉ số, viền trắng để đọc được trên nền nâu | `beginner_card_kinds.tscn` (`Stat/Kind`) |
+| beginner_move_keys | phím nhả: nền `#1C1F26` 92%, viền `#E8C25A` (đáy dày 5 px), chữ `#FFEDB8`, bóng đen 35%; phím đang giữ: nền `#FFC83D`, viền `#FFEDB8`, chữ `#1C1F26`, quầng `#FFC83D` 45% | Cụm phím W A S D bên trái chỉ huy ở bước đi lại đầu run (PC), lần lượt từng phím được nhấn xuống; trên điện thoại cần điều khiển được làm sáng bằng `beginner_light` | `ui/hud/parts/beginner_move_keys.tscn` (`cap`, `lit`), `beginner_move_keys.gd` (`cap_text`, `lit_text`) |
+| beginner_broken | icon vũ khí nhuộm `#666666`, vết nứt `#1A120B` dày 7 px | Vũ khí vừa hỏng hiện giữa màn hình trên đĩa `beginner_gift_disc` rồi bay về ô vũ khí | `ui/hud/parts/beginner_gift.gd` (`broken_tint`), `beginner_gift.tscn` (node `Disc/Crack`) |
+| beginner_hold_key | chữ `#FFEDB8`, viền chữ `#1A120B` 10 px | Dòng "Giữ F" (điện thoại: "Nhấn giữ") trên ô vũ khí ở bài đổi vũ khí | `ui/hud/parts/beginner_pointer.tscn` (node `HoldKey`) |
+| beginner_view_toast | nền `#3F342C` 96%, viền và chữ `#F7E4BF`, phím `#FF4444` | Toast "Muốn chuyển đổi góc nhìn?" ở wave 3, cùng nền nâu với toast thường | `ui/hud/parts/beginner_view_toast.tscn`, `beginner_view_toast.gd` (`key_color`) |
 
 ## Phim mở đầu
 
