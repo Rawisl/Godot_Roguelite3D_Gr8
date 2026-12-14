@@ -17,8 +17,8 @@ extends Node3D
 ## of the room turns the rig so the pads sit at the top middle of the screen, pulls out to the
 ## room's top_down_size and looks a little past the commander toward the pads; the rig turns back
 ## on the way out.
-## The fortress quarter has its own camera angle (town_pitch, town_yaw); the arena keeps the one the
-## scene gives the camera, low enough to see the enemies coming.
+## Walking into the fortress quarter changes nothing: the angle, the size and the view stay as they
+## were, and only the focus limits reach far enough to take the quarter in.
 
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const NO_BODIES: Array[RID] = []
@@ -61,11 +61,6 @@ const PHONE_ZOOM := 1.12
 ## Turns the third-person view on and off.
 @export var view_toggle_key: Key = DEFAULT_VIEW_TOGGLE_KEY
 
-@export_group("Fortress quarter")
-## Camera angle in degrees inside the fortress quarter, at the same distance as the arena camera.
-@export var town_pitch: float = -45.0
-@export var town_yaw: float = 20.0
-
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
 @export var boss_spawn_point: Node3D
@@ -81,8 +76,6 @@ const PHONE_ZOOM := 1.12
 @export var crosshair_thickness: float = 2.0
 
 var _home: Vector3
-## The commander is inside the fortress quarter.
-var _town: bool = false
 var _state: StringName = &""
 var _glide_from: Vector3
 var _glide_to: Vector3
@@ -94,8 +87,6 @@ var _size_total: float = 0.0
 var _size_left: float = 0.0
 var _last_real_time: float = 0.0
 var _camera: Camera3D
-## The camera's place under the rig as the scene sets it: the arena angle.
-var _arena_camera := Transform3D.IDENTITY
 var _trauma: float = 0.0
 var _shake_time: float = 0.0
 ## True while the state is BOSS_INTRO: the camera holds still and its input is blocked.
@@ -142,8 +133,8 @@ var _yaw_to: float = 0.0
 var _yaw_left: float = 0.0
 ## A spot the view was sent to (show_spot), held instead of following the commander; INF when none.
 var _spot := Vector3.INF
-## True while a glide to or back from a spot runs: it crosses from the quarter to the arena, so the
-## quarter's limits must not hold it.
+## True while a glide to or back from a spot runs: it may cross the walls, so the limits must not
+## hold it.
 var _spot_glide := false
 
 
@@ -155,8 +146,6 @@ func _ready() -> void:
 	_home = position
 	_home_yaw = rotation.y
 	_camera = find_child("*", true, false) as Camera3D
-	if _camera != null:
-		_arena_camera = _camera.transform
 	_make_chase_camera()
 	_make_crosshair()
 	_last_real_time = TimeManager.real_time
@@ -179,17 +168,6 @@ func _ready() -> void:
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	_update_frame()
 	_update_view()
-
-
-## The quarter's angle inside it, the scene's angle in the arena; the distance stays the same.
-func _apply_angle() -> void:
-	if _camera == null:
-		return
-	if not _town:
-		_camera.transform = _arena_camera
-		return
-	var basis := Basis.from_euler(Vector3(deg_to_rad(town_pitch), deg_to_rad(town_yaw), 0.0))
-	_camera.transform = Transform3D(basis, basis.z * _arena_camera.origin.length())
 
 
 ## Never leaves the cursor captured behind, for example when the run scene is freed.
@@ -245,7 +223,7 @@ func toggle_view() -> void:
 		return
 	if corridor_chase == null or _room_intro:
 		return
-	if _intro or _run_over or _town:
+	if _intro or _run_over:
 		return
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
@@ -330,7 +308,7 @@ func _is_view_toggle(event: InputEvent) -> bool:
 ## Glides the view to a spot of the arena and widens it, then holds it there instead of following
 ## the commander until release_spot(). The tutorial shows the Fortress under attack this way.
 func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -> void:
-	# The arena's limits, even from inside the quarter: the spot may lie outside the walls.
+	# The arena's limits alone: the spot is out on the field, wherever the commander is.
 	var focus := Vector3(point.x, _home.y, point.z)
 	_glide_to_spot(bounds.clamp_focus(focus, true) if bounds != null else focus, size_scale, duration)
 
@@ -522,39 +500,31 @@ func _glide_size_to(target: float) -> void:
 
 
 func _target_size() -> float:
-	return _active_bounds().camera_size_frontline * (PHONE_ZOOM if PhoneInput.enabled else 1.0)
+	return bounds.camera_size_frontline * (PHONE_ZOOM if PhoneInput.enabled else 1.0)
 
 
+## The arena's limits, stretched over the fortress quarter so the follow carries on through the gate.
 func _clamped(focus: Vector3) -> Vector3:
-	var limits := _active_bounds()
-	return limits.clamp_focus(focus, true) if limits != null else focus
+	if bounds == null:
+		return focus
+	var rect := bounds.get_rect(true)
+	var area := TownArea.find(get_tree()) if is_inside_tree() else null
+	if area != null and area.camera_bounds != null:
+		rect = rect.merge(area.camera_bounds.get_rect(true))
+	return Vector3(clampf(focus.x, rect.position.x, rect.end.x), focus.y,
+			clampf(focus.z, rect.position.y, rect.end.y))
 
 
-## The fortress quarter has its own limits and a closer size.
-func _active_bounds() -> CameraBounds:
-	if bounds != null and _town and is_inside_tree():
-		var area := TownArea.find(get_tree())
-		if area != null and area.camera_bounds != null:
-			return area.camera_bounds
-	return bounds
-
-
-## Going through the gate cuts to the other side.
-func _on_town_state_changed(inside: bool) -> void:
-	var moved := inside != _town
-	_town = inside
-	if moved:
-		_apply_angle()
-	if _intro or _hazard or not moved:
+## A walk through the gate is followed like any step. A commander set down somewhere else (the
+## scroll, a revive) is cut to; the chase view does that by itself.
+func _on_town_state_changed(_inside: bool) -> void:
+	if _intro or _hazard or _chase_on or _spot.is_finite():
 		return
-	_sync_corridor_chase()
-	if not _chase_on:
-		_glide_left = 0.0
-		_size_left = 0.0
-		position = _commander_focus()
-		if _camera != null and bounds != null:
-			_camera.size = _target_size()
-	_update_frame()
+	var focus := _commander_focus()
+	if _flat_distance(position, focus) <= _teleport_snap_distance:
+		return
+	_glide_left = 0.0
+	position = focus
 
 
 ## Wave phases never move the camera or change its view. BOSS_INTRO only holds it still.
@@ -830,10 +800,10 @@ func _wants_third_person() -> bool:
 	return _third_person_chosen and not _room_intro
 
 
-## The corridor view may be on outside the Hazard Trial and the Town. The
-## boss intro keeps whichever view was on.
+## The corridor view may be on anywhere but the Hazard Trial, which has its own. The boss intro keeps
+## whichever view was on.
 func _can_use_corridor_chase() -> bool:
-	return corridor_chase != null and not _hazard and not _town
+	return corridor_chase != null and not _hazard
 
 
 ## Brings the corridor view in line with the player's choice and where it is allowed. Starting it
@@ -982,6 +952,9 @@ func _wants_captured_cursor() -> bool:
 	if _run_over:
 		return false
 	if _has_selection():
+		return false
+	# A stall of the quarter is bought from with the cursor.
+	if TownStallPanel.is_any_open(get_tree()):
 		return false
 	# The drawer may already be open when the player switches to chase view.
 	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray

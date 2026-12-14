@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_clock_and_steps()
 	_test_sounds()
 	_test_who_sees_it()
+	_test_lines()
 	await _test_film()
 	await _test_skip()
 	await _test_two_held()
@@ -150,6 +151,23 @@ func _test_who_sees_it() -> void:
 	SaveManager.mark_guide_page_seen(IntroFilm.SEEN_KEY)
 	_check(not RunLoader.wants_intro_film(), "nor one that has seen it")
 	flags.erase("guide_seen")
+
+
+func _test_lines() -> void:
+	var taken: Array[Vector2] = [Vector2(IntroFilmOverlay.FAREWELL_FROM, IntroFilmOverlay.FAREWELL_TO)]
+	for bubble in IntroFilmOverlay.BUBBLES:
+		taken.append(Vector2(bubble[1], bubble[2]))
+	var written := true
+	var alone := true
+	var last := 0.0
+	for line in IntroFilmOverlay.LINES:
+		var text := tr(line[0])
+		var full: float = line[1] + text.length() / LoopNumber.LINE_WRITING
+		written = written and text != line[0] and full <= line[2] - LoopNumber.LINE_OUT
+		alone = alone and line[1] >= last and not taken.any(func(span: Vector2) -> bool: return line[1] < span.y and line[2] > span.x)
+		last = line[2]
+	_check(written, "every line is translated and written out before it goes")
+	_check(alone, "no line runs into another, a bubble or the farewell")
 
 
 func _test_film() -> void:

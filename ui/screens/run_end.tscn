@@ -1,52 +1,15 @@
 [gd_scene format=3 uid="uid://ne4b4ktg8jsp"]
 
 [ext_resource type="Script" uid="uid://kektgv000ide" path="res://ui/screens/run_end.gd" id="1_v82ie"]
+[ext_resource type="Texture2D" path="res://ui/screens/arena_loading/fallen.png" id="9_arena"]
 [ext_resource type="PackedScene" path="res://ui/screens/parts/stat_tile.tscn" id="2_tile"]
 [ext_resource type="Script" uid="uid://cyibtupjty33k" path="res://ui/screens/parts/ink_rank.gd" id="3_rank"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5_bold"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="6_castle"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="7_regular"]
 [ext_resource type="Script" path="res://ui/screens/parts/rolling_number.gd" id="8_roll"]
-
-[sub_resource type="StyleBoxEmpty" id="ribbon_room"]
-content_margin_left = 24.0
-content_margin_top = 10.0
-content_margin_right = 24.0
-content_margin_bottom = 10.0
-
-[sub_resource type="StyleBoxFlat" id="stats"]
-content_margin_left = 12.0
-content_margin_top = 14.0
-content_margin_right = 12.0
-content_margin_bottom = 14.0
-bg_color = Color(0.1216, 0.0941, 0.0745, 0.92)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.078, 0.051, 0.035, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-corner_detail = 1
-
-[sub_resource type="StyleBoxFlat" id="gold_strip"]
-content_margin_left = 30.0
-content_margin_top = 14.0
-content_margin_right = 30.0
-content_margin_bottom = 18.0
-bg_color = Color(0.2902, 0.2, 0.1216, 0.95)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.851, 0.663, 0.29, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-corner_detail = 1
+[ext_resource type="Script" path="res://ui/screens/parts/run_board.gd" id="10_board"]
+[ext_resource type="Script" path="res://ui/screens/parts/result_swords.gd" id="11_swords"]
 
 [sub_resource type="StyleBoxLine" id="divider"]
 color = Color(0.9686, 0.8941, 0.749, 0.18)
@@ -67,24 +30,24 @@ corner_detail = 1
 
 [sub_resource type="StyleBoxFlat" id="tip"]
 content_margin_left = 4.0
-content_margin_top = 20.0
+content_margin_top = 4.0
 content_margin_right = 4.0
-content_margin_bottom = 14.0
+content_margin_bottom = 4.0
 bg_color = Color(0, 0, 0, 0)
 border_width_bottom = 0
 border_color = Color(0.9686, 0.8941, 0.749, 0.2)
 
 [sub_resource type="StyleBoxFlat" id="formula"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
-bg_color = Color(0.1216, 0.0941, 0.0745, 0.9)
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.056, 0.048, 0.085, 0.76)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.078, 0.051, 0.035, 1)
+border_color = Color(0.12, 0.09, 0.13, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
@@ -103,7 +66,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_v82ie")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -111,79 +74,102 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05098, 0.05882, 0.07451, 1)
+texture = ExtResource("9_arena")
+expand_mode = 1
+stretch_mode = 6
+self_modulate = Color(0.18, 0.185, 0.24, 1)
 
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(1120, 0)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -560.0
-offset_right = 560.0
 grow_horizontal = 2
 grow_vertical = 2
+custom_minimum_size = Vector2(1260, 0)
+offset_left = -630
+offset_right = 630
+theme_override_styles/panel = SubResource("none")
+
+[node name="RunBoard" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("10_board")
 
 [node name="Body" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="Ribbon" type="PanelContainer" parent="Panel/Body"]
+[node name="Header" type="MarginContainer" parent="Panel/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 148
+theme_override_constants/margin_right = 56
+
+[node name="Ribbon" type="PanelContainer" parent="Panel/Body/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("ribbon_room")
+custom_minimum_size = Vector2(0, 132)
+theme_override_styles/panel = SubResource("none")
 
-[node name="RibbonBox" type="VBoxContainer" parent="Panel/Body/Ribbon"]
+[node name="RibbonBox" type="VBoxContainer" parent="Panel/Body/Header/Ribbon"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+size_flags_vertical = 4
+theme_override_constants/separation = -6
 
-[node name="Result" type="Label" parent="Panel/Body/Ribbon/RibbonBox"]
+[node name="Result" type="Label" parent="Panel/Body/Header/Ribbon/RibbonBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_colors/font_shadow_color = Color(0.102, 0.04314, 0.03137, 0.85)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 4
 theme_override_fonts/font = ExtResource("6_castle")
-theme_override_font_sizes/font_size = 70
 horizontal_alignment = 1
+theme_override_font_sizes/font_size = 76
+theme_override_colors/font_color = Color(1, 0.886, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 8
 
-[node name="CauseHolder" type="CenterContainer" parent="Panel/Body/Ribbon/RibbonBox"]
+[node name="CauseHolder" type="CenterContainer" parent="Panel/Body/Header/Ribbon/RibbonBox"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Cause" type="PanelContainer" parent="Panel/Body/Ribbon/RibbonBox/CauseHolder"]
+[node name="Cause" type="PanelContainer" parent="Panel/Body/Header/Ribbon/RibbonBox/CauseHolder"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("none")
 
-[node name="CauseText" type="Label" parent="Panel/Body/Ribbon/RibbonBox/CauseHolder/Cause"]
+[node name="CauseText" type="Label" parent="Panel/Body/Header/Ribbon/RibbonBox/CauseHolder/Cause"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 0.78)
 theme_override_fonts/font = ExtResource("7_regular")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1, 0.945, 0.842, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 3
 
 [node name="Content" type="MarginContainer" parent="Panel/Body"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 54
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Body/Content"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 13
 
 [node name="Hero" type="HBoxContainer" parent="Panel/Body/Content/Rows"]
 unique_name_in_owner = true
@@ -192,31 +178,36 @@ mouse_filter = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="HeroText" type="VBoxContainer" parent="Panel/Body/Content/Rows/Hero"]
+[node name="HeroText" type="HBoxContainer" parent="Panel/Body/Content/Rows/Hero"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = -18
+theme_override_constants/separation = 24
 
 [node name="HeroLabel" type="Label" parent="Panel/Body/Content/Rows/Hero/HeroText"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1, 0.945, 0.842, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 4
 
 [node name="HeroWave" type="Label" parent="Panel/Body/Content/Rows/Hero/HeroText"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_colors/font_shadow_color = Color(0.102, 0.04314, 0.03137, 0.85)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_fonts/font = ExtResource("6_castle")
-theme_override_font_sizes/font_size = 116
 text = "7"
 horizontal_alignment = 1
+theme_override_font_sizes/font_size = 84
+theme_override_colors/font_color = Color(1, 0.886, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 6
 
 [node name="RankRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/Hero"]
 unique_name_in_owner = true
@@ -231,6 +222,8 @@ custom_minimum_size = Vector2(170, 170)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_rank")
+ring_colour = Color(0.878, 0.65, 0.335, 1)
+letter_colour = Color(1, 0.886, 0.53, 1)
 
 [node name="RankSide" type="VBoxContainer" parent="Panel/Body/Content/Rows/Hero/RankRow"]
 layout_mode = 2
@@ -242,10 +235,12 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("7_regular")
-theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.91, 0.835, 0.715, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 3
 
 [node name="Record" type="PanelContainer" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide"]
 unique_name_in_owner = true
@@ -261,22 +256,23 @@ theme_override_constants/separation = 0
 [node name="RecordTitle" type="Label" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide/Record/RecordText"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.886, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 3
 
 [node name="RecordValue" type="Label" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide/Record/RecordText"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.945, 0.842, 1)
 
 [node name="StatsBar" type="PanelContainer" parent="Panel/Body/Content/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("stats")
 
 [node name="Tiles" type="HBoxContainer" parent="Panel/Body/Content/Rows/StatsBar"]
 layout_mode = 2
@@ -315,41 +311,43 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("gold_strip")
 
 [node name="PrestigeBox" type="VBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="PrestigeTop" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="PrestigeTitle" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 0.886, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 2
 
-[node name="Balance" type="VBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop"]
+[node name="Balance" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 18
 
 [node name="BalanceLabel" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("7_regular")
-theme_override_font_sizes/font_size = 21
 horizontal_alignment = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.91, 0.835, 0.715, 1)
+size_flags_vertical = 4
 
 [node name="BalanceRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance"]
 layout_mode = 2
@@ -630,18 +628,22 @@ theme_override_constants/separation = 18
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.886, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 3
 
 [node name="TipText" type="Label" parent="Panel/Body/Content/Rows/Tip/TipRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 0.82)
 theme_override_fonts/font = ExtResource("7_regular")
-theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.945, 0.842, 1)
+theme_override_colors/font_outline_color = Color(0.087, 0.048, 0.025, 1)
+theme_override_constants/outline_size = 3
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/Body/Content/Rows"]
 unique_name_in_owner = true
@@ -654,15 +656,28 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 text = "Play again"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
 
 [node name="MetaShop" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 text = "MetaShop"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
 
 [node name="MainMenu" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 text = "MainMenu"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="ResultSwords" type="Control" parent="Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11_swords")

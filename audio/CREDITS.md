@@ -50,8 +50,23 @@ a little under -12 rather than distort).
 | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` | Slingshot Fly by 2 | saturdaysoundguy | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/394186](https://freesound.org/s/394186/) |
 | `boss_stomp_windup.wav` | Placeholder made for this project | Team | - | - |
 | `565954__algoto__monster-cry.wav` | Monster Cry (boss enrage cue) | Algoto | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/565954](https://freesound.org/s/565954/) |
+| `result_clash_left.wav`, `result_clash_right.wav` | Two metal strikes for the result screen, synthesized with `tools/audio/result_clashes.py` | Team | - | - |
 | `wave_deck_draw.wav` | Wave deck draw: a riffle of cards and a soft rising shimmer, made with `tools/audio/wave_deck_sound.py` | Team | - | - |
 | `film_*.wav` (11 files) | Placeholders for the intro film and the end of a run, AI-generated for this project | Team | - | - |
+
+## The fall of the fortress (`audio/sfx/defeat/`)
+
+Made by the team with `tools/audio/defeat_sounds.py`: synthesized in Python (numpy) from filtered
+noise, sine partials and a noise reverb. No licence to credit, except that `horde_roar.wav` layers the
+CC0 monster cry listed above (565954, Algoto).
+
+| File | Used for |
+|---|---|
+| `wall_crumble.wav` | Stone coming off the wall at half HP and below |
+| `war_horn.wav` | The start of the defeat, only |
+| `gate_ram.wav`, `gate_break.wav` | The two blows on the gate and the doors bursting |
+| `horde_march.wav`, `horde_roar.wav` | The enemy running in |
+| `defeat_drums.wav` | War drums and a low drone from the breach to the end |
 
 ## Skill sounds (`audio/sfx/skills/`)
 

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode specular_disabled;
 
+#include "res://art/shaders/fortress_wear.gdshaderinc"
+
 uniform vec4 stone_color : source_color = vec4(0.53, 0.515, 0.465, 1.0);
 uniform vec4 mortar_color : source_color = vec4(0.29, 0.286, 0.262, 1.0);
 uniform vec2 block_size = vec2(1.02, 0.48);
@@ -28,6 +30,8 @@ float cell_hash(vec2 cell) {
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
+	wear_position = world_position;
+	wear_normal = world_normal;
 }
 
 void fragment() {
@@ -53,5 +57,8 @@ void fragment() {
 
 	vec3 ashlar = stone_color.rgb * (block_tone + grain * 0.035 - tooled_edge * 0.09);
 	ALBEDO = mix(mortar_color.rgb, ashlar, block);
+	if (shows_wear && fortress_wear > 0.0) {
+		ALBEDO = wear_surface(ALBEDO, wear_position, wear_normal);
+	}
 	ROUGHNESS = 1.0;
 }

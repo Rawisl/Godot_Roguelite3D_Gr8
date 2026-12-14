@@ -175,7 +175,7 @@ depth = 4.71
 material = ExtResource("masonry")
 
 [node name="RecessedTimberDoors" parent="Gatehouse" unique_id=450384216 instance=ExtResource("gate")]
-transform = Transform3D(1, 0, 0, 0, 0.7820461, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0.7820461, 0, 0, 0, 1, 1.8, 0, 0)
 
 [node name="Threshold" type="MeshInstance3D" parent="Gatehouse" unique_id=596387750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -0.01, 0)
