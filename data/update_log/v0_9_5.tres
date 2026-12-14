@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UpdateLogEntry" format=3]
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://byqjt5wnusecs"]
 
 [ext_resource type="Script" path="res://common/update_log_item.gd" id="1"]
 [ext_resource type="Script" path="res://common/update_log_entry.gd" id="2"]
@@ -6,38 +6,30 @@
 [sub_resource type="Resource" id="new1"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.1"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.1.sub1", &"update_log.v0_9_5.new.1.sub2"])
 
 [sub_resource type="Resource" id="new2"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.2"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.2.sub1", &"update_log.v0_9_5.new.2.sub2", &"update_log.v0_9_5.new.2.sub3"])
 
 [sub_resource type="Resource" id="new3"]
 script = ExtResource("1")
-count = 6
 text_key = &"update_log.v0_9_5.new.3"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.3.sub1"])
 
 [sub_resource type="Resource" id="new4"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.4"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.4.sub1", &"update_log.v0_9_5.new.4.sub2", &"update_log.v0_9_5.new.4.sub3"])
 
 [sub_resource type="Resource" id="new5"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.5"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.5.sub1"])
 
 [sub_resource type="Resource" id="new6"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.6"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.6.sub1", &"update_log.v0_9_5.new.6.sub2"])
 
 [sub_resource type="Resource" id="new7"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.7"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.new.7.sub1", &"update_log.v0_9_5.new.7.sub2", &"update_log.v0_9_5.new.7.sub3"])
 
 [sub_resource type="Resource" id="new8"]
 script = ExtResource("1")
@@ -46,6 +38,14 @@ text_key = &"update_log.v0_9_5.new.8"
 [sub_resource type="Resource" id="new9"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.new.9"
+
+[sub_resource type="Resource" id="new10"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9_5.new.10"
+
+[sub_resource type="Resource" id="new11"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9_5.new.11"
 
 [sub_resource type="Resource" id="qol1"]
 script = ExtResource("1")
@@ -87,14 +87,9 @@ text_key = &"update_log.v0_9_5.qol.9"
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.qol.10"
 
-[sub_resource type="Resource" id="qol11"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.qol.11"
-
 [sub_resource type="Resource" id="bug1"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.bug.1"
-sub_keys = Array[StringName]([&"update_log.v0_9_5.bug.1.sub1", &"update_log.v0_9_5.bug.1.sub2"])
 
 [sub_resource type="Resource" id="bug2"]
 script = ExtResource("1")
@@ -116,14 +111,6 @@ text_key = &"update_log.v0_9_5.bug.5"
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.bug.6"
 
-[sub_resource type="Resource" id="bug7"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.bug.7"
-
-[sub_resource type="Resource" id="bug8"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.bug.8"
-
 [sub_resource type="Resource" id="gfx1"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.gfx.1"
@@ -144,32 +131,12 @@ text_key = &"update_log.v0_9_5.gfx.4"
 script = ExtResource("1")
 text_key = &"update_log.v0_9_5.gfx.5"
 
-[sub_resource type="Resource" id="gfx6"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.gfx.6"
-
-[sub_resource type="Resource" id="gfx7"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.gfx.7"
-
-[sub_resource type="Resource" id="gfx8"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.gfx.8"
-
-[sub_resource type="Resource" id="gfx9"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.gfx.9"
-
-[sub_resource type="Resource" id="gfx10"]
-script = ExtResource("1")
-text_key = &"update_log.v0_9_5.gfx.10"
-
 [resource]
 script = ExtResource("2")
 version = "0.9.5"
 name_key = &"update_log.v0_9_5.name"
-date = "09/12/2026"
-new_features = Array[ExtResource("1")]([SubResource("new1"), SubResource("new2"), SubResource("new3"), SubResource("new4"), SubResource("new5"), SubResource("new6"), SubResource("new7"), SubResource("new8"), SubResource("new9")])
-qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2"), SubResource("qol3"), SubResource("qol4"), SubResource("qol5"), SubResource("qol6"), SubResource("qol7"), SubResource("qol8"), SubResource("qol9"), SubResource("qol10"), SubResource("qol11")])
-bug_fixes = Array[ExtResource("1")]([SubResource("bug1"), SubResource("bug2"), SubResource("bug3"), SubResource("bug4"), SubResource("bug5"), SubResource("bug6"), SubResource("bug7"), SubResource("bug8")])
-graphics = Array[ExtResource("1")]([SubResource("gfx1"), SubResource("gfx2"), SubResource("gfx3"), SubResource("gfx4"), SubResource("gfx5"), SubResource("gfx6"), SubResource("gfx7"), SubResource("gfx8"), SubResource("gfx9"), SubResource("gfx10")])
+date = "11/12/2026"
+new_features = Array[ExtResource("1")]([SubResource("new1"), SubResource("new2"), SubResource("new3"), SubResource("new4"), SubResource("new5"), SubResource("new6"), SubResource("new7"), SubResource("new8"), SubResource("new9"), SubResource("new10"), SubResource("new11")])
+qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2"), SubResource("qol3"), SubResource("qol4"), SubResource("qol5"), SubResource("qol6"), SubResource("qol7"), SubResource("qol8"), SubResource("qol9"), SubResource("qol10")])
+bug_fixes = Array[ExtResource("1")]([SubResource("bug1"), SubResource("bug2"), SubResource("bug3"), SubResource("bug4"), SubResource("bug5"), SubResource("bug6")])
+graphics = Array[ExtResource("1")]([SubResource("gfx1"), SubResource("gfx2"), SubResource("gfx3"), SubResource("gfx4"), SubResource("gfx5")])

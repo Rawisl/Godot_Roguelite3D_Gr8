@@ -665,149 +665,133 @@ update_log.section.new,New Feature
 update_log.section.qol,QoL
 update_log.section.bug,Bugs Fix
 update_log.section.gfx,Graphic Quality
-update_log.v0_9.name,Alpha Test
-update_log.v0_9.new.1,"[b]Wave nối liền nhau[/b], không còn màn tổng kết và màn chọn thưởng giữa các wave"
-update_log.v0_9.new.1.sub1,"Mỗi wave chạy theo [b]đồng hồ[/b], wave sau có thể [b]chồng lên[/b] wave trước, và có thể [b]gọi sớm[/b]"
-update_log.v0_9.new.1.sub2,Chỉ có [b]thời gian chuẩn bị[/b] khi map đã sạch quân
-update_log.v0_9.new.2,"lá [b]thẻ thưởng[/b] để chọn ngay khi đang đánh, game [b]không dừng[/b]"
-update_log.v0_9.new.3,"[b]Xây, nâng, bán và thu hồi trụ[/b] giữa trận"
-update_log.v0_9.new.3.sub1,"Bán hoàn [b]90%[/b] vàng, thu hồi trong 30 giây hoàn [b]100%[/b]"
-update_log.v0_9.new.3.sub2,[b]Ấn B[/b] gần ô để xây khi ở chế độ Frontline
-update_log.v0_9.new.5,"kiểu [b]thời tiết[/b]: mưa, sương mù, bão cát và trăng máu, đổi từ wave 6"
-update_log.v0_9.new.6,[b]Thẻ nguyền rủa[/b] từ wave 21: [b]Linh hoạt[/b] (quân chạy nhanh hơn) và [b]Bền bỉ[/b] (quân chịu đòn hơn)
-update_log.v0_9.new.7,[b]Xấp bài wave[/b]: mỗi wave rút thẻ giới thiệu loại quân sắp đánh
-update_log.v0_9.new.7.sub1,"Xấp bài trên HUD đếm [b]số quân còn lại[/b] của từng loại, rê chuột để xem danh sách"
-update_log.v0_9.new.7.sub2,"[b]Thẻ boss[/b] viền đỏ, báo còn boss thì còn cơ hội rơi vũ khí"
-update_log.v0_9.new.16,Quân và boss rơi [b]Mithril[/b]
-update_log.v0_9.new.8,"Vũ khí có [b]độ bền[/b], sửa bằng [b]Mithril[/b], [b]đổi vũ khí[/b] ngay trong trận (phím F)"
-update_log.v0_9.new.9,[b]Hazard Trial[/b] luật mới: trận ngoài vẫn tiếp diễn khi bạn ở trong phòng
-update_log.v0_9.new.9.sub1,"Phần thưởng nhân từ [b]x2 đến x5[/b], rời phòng bị [b]trừ máu[/b] theo sát thương đã nhận"
-update_log.v0_9.new.10,"Hiệu ứng [b]làm chậm và choáng[/b]: vũng độc làm chậm chỉ huy, Sniper làm trụ bắn chậm"
-update_log.v0_9.new.13,"[b]Toàn tri thư[/b] tra cứu trụ, quân, boss, kỹ năng và vũ khí, mở từ menu hoặc khi tạm dừng"
-update_log.v0_9.new.14,"[b]Boss ra giữa wave[/b], có đoạn giới thiệu 2 giây"
-update_log.v0_9.new.14.sub1,Boss còn sống thì không có [b]đồng hồ wave[/b] và không gọi sớm được wave sau
-update_log.v0_9.new.15,"Mỗi wave thường chọn một trong [b]3 lối quân ra[/b], từ wave 4"
-update_log.v0_9.qol.1,Đổi phím góc nhìn thứ ba từ F5 sang T
-update_log.v0_9.qol.2,"Kinh tế mới: vàng trả ngay khi quân chết, chỉ huy kết liễu được trọn vàng, trụ được 35%"
-update_log.v0_9.qol.4,"Hướng dẫn lần đầu viết lại theo luật mới, tự mở Toàn tri thư khi gặp cơ chế mới"
-update_log.v0_9.qol.5,Vòng tầm tối thiểu của trụ Cannon
-update_log.v0_9.qol.6,"Trạm hồi phục [b]tự hồi máu[/b] khi chỉ huy đứng gần, bị đánh thì ngừng 3 giây"
-update_log.v0_9.qol.7,"Bỏ qua được đoạn cáo đi ra cửa"
-update_log.v0_9.qol.8,Bật tắt vòng sáng ô xây dựng bằng phím G
-update_log.v0_9.qol.9,"Cân bằng lại: quân và Bulwark yếu hơn, kỹ năng và thẻ bị động mạnh hơn, nhiều vàng đầu trận hơn"
-update_log.v0_9.qol.10,Đòn chém và đâm của Bulwark được báo trước trên mặt đất
-update_log.v0_9.qol.11,"Sửa Thành bằng phím R: cần còn lượt, 1 Mithril và chỉ huy ở gần"
-update_log.v0_9.qol.12,"Cân bằng chỉ huy và trụ: trụ Arrow yếu hơn, Cannon và trạm hồi phục rẻ hơn"
-update_log.v0_9.qol.13,"Camera giữ nguyên góc nhìn qua các wave, chỉ phím T mới đổi"
-update_log.v0_9.qol.14,"Thêm [b]đồng hồ wave[/b] dưới số wave, viền đồng hồ nháy đỏ khi sắp hết giờ"
-update_log.v0_9.qol.15,"Ở Frontline, [b]ấn B một lần[/b] gần ô: góc nhìn trên xuống mở bảng xây dựng, góc nhìn thứ ba mở vòng chọn"
-update_log.v0_9.qol.16,"Ô trong tầm sáng viền trắng, ô sẽ mở sáng [b]vàng nâu[/b] kèm nhắc phím"
-update_log.v0_9.qol.17,"Vòng chọn ghi [b]lý do[/b] ở ô đang khóa"
-update_log.v0_9.qol.18,"Ở Frontline, rê chuột vào trụ không còn viền vàng"
-update_log.v0_9.bug.1,Trạm hồi phục bị phá không còn báo là cạn máu
-update_log.v0_9.bug.2,Đòn đầu tiên lên quân nhiều máu không còn hiện thành hồi máu
-update_log.v0_9.bug.3,Giảm tình trạng giật khung hình khi chơi game
-update_log.v0_9.gfx.1,"Hiệu ứng nổ của Suicide Squad và Captain, cú đập đất của Bulwark"
-update_log.v0_9.gfx.2,Lõi tinh thể của Skeletal Centipede nhô ra và phát sáng khi vỡ giáp
-update_log.v0_9.gfx.3,"Cửa hàng chuyển vào trong quán rượu, có chủ quán cáo"
-update_log.v0_9.gfx.4,Màn Ghi công kiểu bảng lâu đài
-update_log.v0_9.gfx.5,"Làm lại màn thắng, thua và kết thúc endless"
-update_log.v0_9.gfx.6,"Tên game, icon và logo mới"
-update_log.v0_9.gfx.7,"Âm thanh nền theo thời tiết, nhạc theo luồng wave mới"
-update_log.v0_9.gfx.8,"HUD trong trận mới: ô kỹ năng tròn, vòng chọn vũ khí, thanh máu boss"
-update_log.v0_9.gfx.9,"Viền quân tồn đọng, hào quang quân mang thẻ nguyền rủa, dấu trụ bị bắn chậm"
+update_log.v1_0.name,Phiên bản 1.0
+update_log.v1_0.new.1,[b]Boss ẩn Necromancer:[/b] Một thử thách bí mật dành cho người chơi đã hoàn thành wave 30
+update_log.v1_0.new.2,"[b]Hướng dẫn cho người mới:[/b] Người chơi mới được đưa vào một lượt chơi hướng dẫn, làm quen với game trong 5 wave đầu"
+update_log.v1_0.new.3,"[b]4 bài hướng dẫn riêng:[/b] Bao gồm khu chợ và vật phẩm, kỹ năng, chiến đấu với quái và Hazard Trial. Có thể chơi lại các bài hướng dẫn đã mở"
+update_log.v1_0.new.4,[b]Phim mở đầu và kết thúc lượt chơi:[/b] Bổ sung đoạn mở đầu dành cho người chơi mới và cảnh kết khi Thành thất thủ hoặc người chơi rời lượt chơi
+update_log.v1_0.new.5,[b]Quân tinh nhuệ:[/b] Một số wave thường xuất hiện thêm kẻ địch mạnh hơn ở cuối đợt
+update_log.v1_0.new.6,[b]Combo kiếm 7 đòn:[/b] Mở rộng chuỗi tấn công cận chiến của chỉ huy
+update_log.v1_0.new.7,[b]Vật phẩm khởi đầu mới:[/b] Thêm lựa chọn hỗ trợ người chơi chuẩn bị tốt hơn trước khi bắt đầu run tại Cửa hàng Uy tín
+update_log.v1_0.qol.1,"[b]Điều chỉnh độ khó wave thường:[/b] Tăng số lượng quái; từ wave 4, quái có thể tiến công từ nhiều hướng hơn"
+update_log.v1_0.qol.2,"[b]Điều chỉnh độ khó boss:[/b] Tăng máu boss ở các mốc wave 15, 20, 25 và 30; sát thương boss được giảm nhẹ để cân bằng trận đấu"
+update_log.v1_0.qol.3,[b]Phần thưởng boss:[/b] Boss đang nổi giận vẫn trao đầy đủ vàng và Uy tín khi bị đánh bại
+update_log.v1_0.qol.4,[b]Hazard Trial:[/b] Phá hủy toàn bộ cột trong phòng thử thách sẽ làm boss mất 30% lượng máu hiện tại
+update_log.v1_0.qol.5,[b]Boss trong Endless:[/b] Necromancer có cơ hội xuất hiện thay cho boss ở một số wave của chế độ Endless
+update_log.v1_0.qol.6,[b]Vàng khởi đầu:[/b] Người chơi bắt đầu run với 250 vàng; thẻ đầu tiên và lần đổi thẻ đầu tiên không còn miễn phí
+update_log.v1_0.qol.7,[b]Thời gian và hồi chiêu:[/b] Thời gian run được tính theo thời gian thực; hồi chiêu của một số kỹ năng bắt đầu ngay khi kích hoạt
+update_log.v1_0.qol.8,"[b]Thông tin chiến trường rõ ràng hơn:[/b] Hiển thị hướng quái tiến đến, thông báo khi có thẻ đủ vàng để mua và giải thích khả năng kháng sát thương của boss khi gặp lần đầu"
+update_log.v1_0.qol.9,[b]Ngắm kỹ năng dễ kiểm soát hơn:[/b] Vị trí ngắm được giữ cố định khi người chơi giữ phím ngắm
+update_log.v1_0.qol.10,[b]Dấu ngắm kỹ năng:[/b] Đổi màu để phân biệt kỹ năng đã sẵn sàng và đang hồi chiêu; kỹ năng bay thẳng có thêm đường chỉ hướng
+update_log.v1_0.qol.11,[b]Hazard Trial dễ quan sát hơn:[/b] Camera giữ góc nhìn từ trên xuống trong lúc các cột thử thách dựng lên; biểu tượng bình máu và cuộn dịch chuyển được làm mờ trong phòng
+update_log.v1_0.qol.12,[b]Thao tác thuận tiện hơn:[/b] Có thể tương tác trực tiếp với quầy hàng đang hiển thị trên màn hình; giao diện điện thoại được điều chỉnh để dễ quan sát và thao tác
+update_log.v1_0.qol.13,[b]Nhắc nhở trong trận:[/b] Bổ sung cảnh báo khi chỉ huy còn ít máu
+update_log.v1_0.bug.1,Khắc phục lỗi trang game tự tải lại trên iPhone khi bắt đầu wave hoặc chuyển thời tiết
+update_log.v1_0.bug.2,"Sửa lỗi hiển thị dòng sông và sương mù trên một số thiết bị, trình duyệt"
+update_log.v1_0.bug.3,Sửa lỗi nút bỏ qua màn chiến thắng không hoạt động trong góc nhìn thứ ba
+update_log.v1_0.bug.4,Khắc phục một số lỗi hiển thị vùng báo đòn của boss và hiệu ứng combo kiếm
+update_log.v1_0.bug.5,Sửa lỗi chỉ huy có thể tấn công ngoài ý muốn khi bắt đầu Hazard Trial
+update_log.v1_0.gfx.1,"[b]Âm thanh chiến đấu mới:[/b] Bổ sung âm thanh riêng cho kỹ năng, đòn chém, né tránh và các đòn tấn công của boss"
+update_log.v1_0.gfx.2,"[b]Đấu trường được làm mới:[/b] Bổ sung chất liệu và chi tiết môi trường như đất, cỏ, đá, sỏi và xương"
+update_log.v1_0.gfx.3,[b]Hiệu ứng chiến đấu:[/b] Làm mới vệt chém của chỉ huy và hiệu ứng tấn công của Bulwark
+update_log.v1_0.gfx.4,"[b]Công trình phòng thủ:[/b] Điều chỉnh kích thước và hình ảnh của Tháp cung, Tháp pháo"
+update_log.v1_0.gfx.5,"[b]Giao diện ghi công:[/b] Bổ sung nhận diện UIT, ZPS và ZPS x UIT"
 update_log.v0_9_5.name,Hazard Trial
-update_log.v0_9_5.new.1,[b]Vòng wave 5 phút[/b]: mỗi vòng có [b]4 đợt cờ[/b] rồi tới [b]boss[/b]
-update_log.v0_9_5.new.1.sub1,"Đợt cờ sau tới sớm khi đã hạ [b]90%[/b] quân đợt trước; giữa các đợt, quân vẫn ra rải rác"
-update_log.v0_9_5.new.1.sub2,Dọn xong đợt cờ được [b]hồi máu[/b] và cộng danh vọng; dọn sớm đợt cuối được thêm [b]vàng và Mithril[/b]
-update_log.v0_9_5.new.2,"[b]Thẻ thưởng mới[/b]: luôn có 3 thẻ trên HUD, [b]mua bằng vàng[/b] thay cho chọn miễn phí"
-update_log.v0_9_5.new.2.sub1,"Thẻ có [b]4 bậc C, B, A, S[/b], cấp chỉ huy càng cao càng dễ ra bậc cao; giá từ 100 đến 1000 vàng, thẻ đầu tiên mỗi run miễn phí"
-update_log.v0_9_5.new.2.sub2,[b]Đổi bài[/b] tốn vàng theo cấp chỉ huy; ô kỹ năng đã đầy thì chọn kỹ năng để thay
-update_log.v0_9_5.new.2.sub3,Bỏ thẻ ghép kỹ năng
-update_log.v0_9_5.new.3,"[b]kỹ năng chủ động mới[/b]: Chấn Địa, Lốc Hút, Trọng Lực Cầu, Thiên Đao Giáng, Tam Liên Đột và Kiếm Vũ"
-update_log.v0_9_5.new.3.sub1,"Kỹ năng chủ động có [b]bậc thấp và bậc cao[/b], bậc cao đánh mạnh và rộng hơn"
-update_log.v0_9_5.new.4,"[b]Đặt trụ ở đầu run[/b]: chỉ trên [b]4 ô tường[/b], miễn phí, trong lúc chuẩn bị trước đợt 1 (mặc định [b]2 lượt[/b])"
-update_log.v0_9_5.new.4.sub1,"Trụ lên cấp bằng thẻ thưởng: Tháp cung mỗi cấp thêm một mũi tên mỗi loạt, Tháp pháo đạn to và nổ rộng hơn"
-update_log.v0_9_5.new.4.sub2,Thẻ [b]Trọng thương[/b] cho Tháp cung và [b]Băng giá[/b] cho Tháp pháo
-update_log.v0_9_5.new.4.sub3,"Bỏ bán và thu hồi trụ, bỏ [b]Rào chắn[/b] và [b]Trạm hồi phục[/b]"
-update_log.v0_9_5.new.5,"[b]Hồi sinh trong thành[/b]: chỉ huy gục không còn thua ngay, Thành mất [b]25%[/b] máu"
-update_log.v0_9_5.new.5.sub1,"Sau 5 giây chỉ huy trở lại ở thành, chọn 1 buff trong 15 giây: sát thương lên quái thường, lên boss hoặc giáp"
-update_log.v0_9_5.new.6,"[b]Khu chợ trong thành[/b], vào qua cổng (phím E) khi sạch quái"
-update_log.v0_9_5.new.6.sub1,"Cửa hàng bán [b]bình máu[/b] (hồi 40% máu) và [b]cuộn dịch chuyển[/b] (niệm 1 giây để về thành), sửa đầy Thành và trụ 1 lần mỗi wave"
-update_log.v0_9_5.new.6.sub2,[b]Lò rèn[/b] sửa vũ khí nhận từ boss bằng Mithril
-update_log.v0_9_5.new.7,"[b]Hazard Trial[/b] thành sự kiện của [b]wave boss[/b]: [b]20%[/b] wave boss có sự kiện, đánh trúng boss [b]6 lần[/b] ở gần thì chỉ huy cùng boss rơi vào phòng"
-update_log.v0_9_5.new.7.sub1,Trận ngoài [b]chậm còn 1/5[/b] trong lúc bạn đánh trong phòng
-update_log.v0_9_5.new.7.sub2,"[b]5 cột laser xương[/b] trồi lên, bắn tia ngang sàn sau vạch cảnh báo; phá cột từ thấp đến cao, hết cột thì boss mất [b]40%[/b] máu và [b]choáng 5 giây[/b]"
-update_log.v0_9_5.new.7.sub3,Đoạn [b]cinematic[/b] khi trận trong phòng kết thúc
-update_log.v0_9_5.new.8,"Cửa hàng ngoài menu: [b]Túi tiền khởi hành[/b] (thêm vàng đầu run) và [b]Thêm trụ[/b] (thêm lượt đặt trụ, tối đa 4) thay cho Hoàn vốn"
-update_log.v0_9_5.new.9,Đoạn [b]truyện tranh giới thiệu[/b] Bulwark và Skeletal Centipede
-update_log.v0_9_5.qol.1,Bỏ [b]chế độ Chỉ huy[/b] (phím Tab): chỉ huy luôn đánh ở Tiền tuyến
-update_log.v0_9_5.qol.2,"Quân chọn mục tiêu mới: [b]70%[/b] đuổi chỉ huy khi vào tầm, [b]30%[/b] đổi sang chỉ huy khi bị đánh; quân không còn nhắm trụ mặt đất"
-update_log.v0_9_5.qol.3,"Tăng tầm trụ, bỏ [b]tầm tối thiểu[/b] của Tháp pháo; giữ [b]Shift[/b] để xem tầm mọi trụ"
-update_log.v0_9_5.qol.4,"[b]Cân bằng lại[/b] lần nữa: chỉ số quân, wave, XP, vàng và boss tính theo mục tiêu độ khó mới"
-update_log.v0_9_5.qol.5,Đòn của quân lên Thành và trụ có [b]đường sát thương riêng[/b]
-update_log.v0_9_5.qol.6,"Đổi tên kỹ năng: Lốc xoáy thành [b]Toàn Phong Trảm[/b], Bão Kiếm thành [b]Toàn Phong Bạo[/b]"
-update_log.v0_9_5.qol.7,"Ngăn thẻ thưởng [b]mở sẵn[/b] đầu trận, tab báo khi có thẻ mua được; thanh thi triển hiện trên đầu chỉ huy"
-update_log.v0_9_5.qol.8,Khách và mỗi tài khoản có [b]bản lưu riêng[/b]
-update_log.v0_9_5.qol.9,Kỷ lục cá nhân chuyển từ menu sang [b]bảng xếp hạng[/b]
-update_log.v0_9_5.qol.10,"Đầu trận chỉ đường tới cổng và khu chợ, camera đấu trường hạ thấp"
-update_log.v0_9_5.qol.11,"Gửi số liệu lượt chơi để cân bằng game khi có mạng, kể cả khi chơi khách; không hiện gì và không cần đăng nhập"
-update_log.v0_9_5.bug.1,[b]Giảm giật khung hình[/b]: nạp sẵn tài nguyên và làm nóng shader lúc mở game
-update_log.v0_9_5.bug.1.sub1,"Bớt khựng khi vào trận, khi boss rơi vũ khí, khi bắt đầu wave và khi vào Hazard"
-update_log.v0_9_5.bug.1.sub2,"Sương gần, bụi cột và hiệu ứng vũ khí dùng hạt nhẹ hơn trên bản web"
-update_log.v0_9_5.bug.2,Quân không còn nhấp nháy khi bị dời chỗ; quân kẹt chìm xuống rồi biến mất
-update_log.v0_9_5.bug.3,Quân thường giữ hướng trong suốt cú vung; đòn chém của Bulwark ra đúng lúc vạch báo hết
-update_log.v0_9_5.bug.4,"Skeletal Centipede không còn đổi ý liên tục, càng đánh trúng đúng vùng"
-update_log.v0_9_5.bug.5,Boss đi lại bình thường sau khi rời phòng Hazard
-update_log.v0_9_5.bug.6,Ngắm theo chuột trong phòng Hazard ở góc nhìn trên xuống
-update_log.v0_9_5.bug.7,Không còn đi xuyên qua tháp cổng thành
-update_log.v0_9_5.bug.8,Bản lưu có kỷ lục đồng bộ được lên máy chủ
-update_log.v0_9_5.gfx.1,"Đấu trường làm lại địa hình và hai lối bên, khu thành có chợ"
-update_log.v0_9_5.gfx.2,"Hoạt ảnh kỹ năng mới cho cáo chỉ huy, hiệu ứng uống bình máu và niệm cuộn, vòng lửa khi đang có buff hồi sinh"
-update_log.v0_9_5.gfx.3,Màn kết thúc trận và màn thắng có bảng chi tiết [b]Uy tín[/b]
-update_log.v0_9_5.gfx.4,"Giao diện mới cho cửa hàng, lò rèn và màn chọn buff hồi sinh"
-update_log.v0_9_5.gfx.5,"Thẻ thưởng có [b]hình thoi bậc[/b], nhãn NEW, viền và dải màu theo loại, giá trong khung tròn; thẻ chưa đủ vàng tối màu kèm khóa"
-update_log.v0_9_5.gfx.6,"Viền icon kỹ năng trên HUD theo [b]màu độ hiếm[/b], icon mới cho 6 kỹ năng chủ động"
-update_log.v0_9_5.gfx.7,Các bảng ngăn kéo đổi sang khung gỗ nâu với icon tròn
-update_log.v0_9_5.gfx.8,"Sao xoay trên đầu boss bị choáng: Bulwark ngã, Centipede gục"
-update_log.v0_9_5.gfx.9,Vàng nổi lên kèm tiếng khi quân chết; thẻ ảnh minh họa trong lúc chờ vào trận
-update_log.v0_9_5.gfx.10,"Vùng báo đòn boss gọn hơn, càng Centipede bỏ ánh sáng"
+update_log.v0_9_5.new.1,"[b]Wave 5 phút:[/b] Mỗi vòng gồm 4 đợt quái, sau đó là một trận boss. Đợt tiếp theo có thể bắt đầu sớm khi phần lớn quái của đợt trước đã bị tiêu diệt"
+update_log.v0_9_5.new.2,"[b]Thẻ thưởng mua bằng vàng:[/b] Thay cho việc chọn thẻ miễn phí giữa trận. Thẻ có 4 bậc, mang đến nhiều lựa chọn nâng cấp khác nhau"
+update_log.v0_9_5.new.3,[b]6 kỹ năng chủ động mới:[/b] Bổ sung thêm lựa chọn chiến đấu và cách kết hợp kỹ năng
+update_log.v0_9_5.new.4,[b]Đặt trụ trước wave:[/b] Cho phép bố trí trụ trên các ô tường trước khi đợt quái đầu tiên bắt đầu; trụ có thể được nâng cấp bằng thẻ thưởng
+update_log.v0_9_5.new.5,"[b]Hồi sinh chỉ huy:[/b] Khi chỉ huy gục ngã, người chơi có thể quay lại trận đấu, đổi lại Thành sẽ mất một phần máu"
+update_log.v0_9_5.new.6,"[b]Khu chợ trong Thành:[/b] Mở thêm nơi mua vật phẩm hồi phục, dịch chuyển và sửa chữa công trình"
+update_log.v0_9_5.new.7,[b]Lò rèn:[/b] Cho phép sửa vũ khí nhận được từ boss bằng Mithril
+update_log.v0_9_5.new.8,"[b]Hazard Trial trong trận boss:[/b] Một sự kiện thử thách đặc biệt đưa chỉ huy vào phòng riêng để phá các cột laser, trong khi trận chiến bên ngoài vẫn tiếp tục"
+update_log.v0_9_5.new.9,[b]Phòng tập:[/b] Cho phép thử nghiệm kỹ năng và làm quen với cách chiến đấu
+update_log.v0_9_5.new.10,[b]Điều khiển cảm ứng:[/b] Bổ sung hỗ trợ thao tác trên thiết bị di động
+update_log.v0_9_5.new.11,[b]Truyện tranh giới thiệu boss:[/b] Bổ sung phần giới thiệu Bulwark và Skeletal Centipede
+update_log.v0_9_5.qol.1,"[b]Điều chỉnh nhịp độ trận đấu:[/b] Cân bằng lại số lượng quái, sức mạnh của quái và boss theo cấu trúc wave mới"
+update_log.v0_9_5.qol.2,"[b]Hành vi của quái:[/b] Điều chỉnh cách quái lựa chọn mục tiêu, khiến chỉ huy phải chủ động tham gia phòng thủ hơn"
+update_log.v0_9_5.qol.3,[b]Boss có đặc tính kháng sát thương:[/b] Làm rõ sự khác biệt giữa sát thương Vật lý và Phép khi đối đầu với từng boss
+update_log.v0_9_5.qol.4,[b]Boss nguy hiểm hơn khi trận đấu kéo dài:[/b] Bổ sung trạng thái nổi giận để tăng áp lực trong các trận boss
+update_log.v0_9_5.qol.5,[b]Hazard Trial xuất hiện linh hoạt hơn:[/b] Cơ hội gặp thử thách tăng lên sau những trận boss không kích hoạt sự kiện
+update_log.v0_9_5.qol.6,[b]Trụ phòng thủ:[/b] Tăng tầm hoạt động và cải thiện cách xem phạm vi tấn công
+update_log.v0_9_5.qol.7,"[b]Thẻ và kỹ năng:[/b] Hiển thị rõ hơn thông tin thẻ thưởng, cấp độ kỹ năng và thời gian thi triển"
+update_log.v0_9_5.qol.8,[b]Lưu tiến trình:[/b] Tách dữ liệu chơi khách và dữ liệu theo tài khoản; đưa kỷ lục cá nhân lên bảng xếp hạng
+update_log.v0_9_5.qol.9,"[b]Hướng dẫn trong game:[/b] Bổ sung chỉ dẫn đến cổng và khu chợ, giúp người chơi dễ làm quen với các khu vực quan trọng"
+update_log.v0_9_5.qol.10,[b]Chỉ huy ở tiền tuyến:[/b] Bỏ chế độ Chỉ huy; người chơi luôn trực tiếp điều khiển chỉ huy chiến đấu
+update_log.v0_9_5.bug.1,"Giảm tình trạng giật, khựng hình khi vào trận, bắt đầu wave, boss xuất hiện hoặc tham gia Hazard Trial"
+update_log.v0_9_5.bug.2,"Sửa lỗi quái bị kẹt, nhấp nháy hoặc di chuyển bất thường"
+update_log.v0_9_5.bug.3,Khắc phục một số lỗi về hành vi chiến đấu và vùng va chạm của boss
+update_log.v0_9_5.bug.4,Sửa lỗi boss không hoạt động bình thường sau khi rời phòng Hazard
+update_log.v0_9_5.bug.5,Khắc phục lỗi điều khiển và ngắm mục tiêu trong phòng Hazard
+update_log.v0_9_5.bug.6,Sửa lỗi di chuyển xuyên qua công trình và lỗi đồng bộ kỷ lục
+update_log.v0_9_5.gfx.1,"[b]Đấu trường và Thành:[/b] Làm mới địa hình, các lối tiến công và khu chợ trong Thành"
+update_log.v0_9_5.gfx.2,"[b]Hoạt ảnh chỉ huy:[/b] Bổ sung hoạt ảnh cho kỹ năng, sử dụng bình máu và cuộn dịch chuyển"
+update_log.v0_9_5.gfx.3,[b]Hiệu ứng trạng thái:[/b] Bổ sung hiệu ứng trực quan choáng boss và buff hồi sinh
+update_log.v0_9_5.gfx.4,"[b]Giao diện:[/b] Làm mới cửa hàng, lò rèn, thẻ thưởng, màn hình thắng/thua và bảng tổng kết Uy tín"
+update_log.v0_9_5.gfx.5,"[b]Hiệu ứng trong trận:[/b] Cải thiện hiệu ứng kỹ năng, vũ khí, phần thưởng rơi ra và cảnh báo đòn boss"
+update_log.v0_9.name,Alpha Test
+update_log.v0_9.new.1,"[b]Wave nối tiếp liên tục:[/b] Các wave diễn ra liền mạch, không còn màn hình tổng kết và chọn thưởng giữa từng wave"
+update_log.v0_9.new.2,[b]Thẻ thưởng trong trận:[/b] Người chơi có thể chọn thẻ ngay khi đang chiến đấu mà không cần dừng game
+update_log.v0_9.new.3,"[b]Xây dựng công trình trong trận:[/b] Bổ sung khả năng xây, nâng cấp, bán và thu hồi trụ"
+update_log.v0_9.new.4,"[b]Thời tiết:[/b] Thêm mưa, sương mù, bão cát và trăng máu trong các wave về sau"
+update_log.v0_9.new.5,[b]Thẻ nguyền rủa:[/b] Bổ sung hiệu ứng khiến quái nhanh hơn hoặc bền bỉ hơn ở các wave khó
+update_log.v0_9.new.6,[b]Bộ thẻ wave:[/b] Cho phép theo dõi loại quái sắp xuất hiện và số lượng quái còn lại
+update_log.v0_9.new.7,[b]Mithril và độ bền vũ khí:[/b] Quái và boss có thể rơi Mithril; vũ khí cần được sửa chữa khi độ bền giảm
+update_log.v0_9.new.8,[b]Hazard Trial:[/b] Thay đổi cách vận hành để trận chiến bên ngoài vẫn tiếp diễn khi người chơi tham gia thử thách
+update_log.v0_9.new.9,[b]Hiệu ứng trạng thái:[/b] Bổ sung làm chậm và choáng trong chiến đấu
+update_log.v0_9.new.10,"[b]Toàn tri thư:[/b] Thêm nơi tra cứu thông tin về trụ, quái, boss, kỹ năng và vũ khí"
+update_log.v0_9.new.11,[b]Boss xuất hiện giữa wave:[/b] Boss có thể tham chiến trước khi wave kết thúc
+update_log.v0_9.new.12,[b]Nhiều hướng xuất quân:[/b] Quái có thể tiến vào đấu trường từ nhiều lối khác nhau
+update_log.v0_9.qol.1,[b]Thời gian wave:[/b] Bổ sung đồng hồ đếm ngược và cảnh báo khi wave sắp hết giờ
+update_log.v0_9.qol.2,[b]Gọi wave sớm:[/b] Cho phép người chơi chủ động gọi wave tiếp theo khi muốn tăng nhịp độ trận đấu
+update_log.v0_9.qol.3,"[b]Xây trụ thuận tiện hơn:[/b] Cải thiện thao tác chọn vị trí, hiển thị ô có thể xây và giải thích lý do vị trí bị khóa"
+update_log.v0_9.qol.4,[b]Sửa chữa Thành:[/b] Bổ sung thao tác sửa Thành khi người chơi ở gần và đáp ứng điều kiện cần thiết
+update_log.v0_9.qol.5,[b]Hướng dẫn theo tình huống:[/b] Tự mở thông tin hướng dẫn khi người chơi lần đầu gặp một cơ chế mới
+update_log.v0_9.qol.6,"[b]Điều chỉnh gameplay:[/b] Cân bằng lại sức mạnh của quái, boss, chỉ huy, kỹ năng, thẻ thưởng và công trình phòng thủ"
+update_log.v0_9.qol.7,[b]Trạm hồi phục:[/b] Có thể hồi máu cho chỉ huy khi đứng gần; quá trình hồi phục tạm dừng khi trạm bị tấn công
+update_log.v0_9.qol.8,"[b]Điều khiển và camera:[/b] Cải thiện thao tác xây dựng, chuyển góc nhìn và khả năng giữ nguyên góc nhìn giữa các wave"
+update_log.v0_9.bug.1,Sửa lỗi hiển thị trạng thái của trạm hồi phục sau khi bị phá hủy
+update_log.v0_9.bug.2,Khắc phục lỗi đòn đánh đầu tiên lên quái nhiều máu hiển thị sai
+update_log.v0_9.bug.3,"Cải thiện độ ổn định, giảm tình trạng giật khung hình trong quá trình chơi"
+update_log.v0_9.gfx.1,"[b]Hiệu ứng chiến đấu:[/b] Bổ sung hiệu ứng nổ, đòn đập đất và hiệu ứng vỡ giáp của boss"
+update_log.v0_9.gfx.2,[b]Đấu trường và cửa hàng:[/b] Làm mới cửa hàng trong quán rượu và khu vực chiến đấu
+update_log.v0_9.gfx.3,"[b]Giao diện:[/b] Thiết kế lại HUD, vòng chọn vũ khí, thanh máu boss và màn hình tổng kết"
+update_log.v0_9.gfx.4,"[b]Hình ảnh trạng thái:[/b] Cải thiện cách hiển thị quái còn sót lại, quái bị nguyền rủa và trụ bị làm chậm"
+update_log.v0_9.gfx.5,[b]Âm thanh:[/b] Bổ sung nhạc và âm thanh phù hợp với từng kiểu thời tiết và nhịp độ wave
+update_log.v0_9.gfx.6,"[b]Nhận diện game:[/b] Cập nhật tên game, biểu tượng và logo"
+update_log.v0_8_1.name,Hotfix
+update_log.v0_8_1.qol.1,[b]Tải game ổn định hơn:[/b] Chuẩn bị tài nguyên trước khi vào trận để giảm khựng hình ở lần chơi đầu
+update_log.v0_8_1.qol.2,[b]Hướng dẫn góc nhìn:[/b] Bổ sung nhắc phím chuyển góc nhìn khi bắt đầu wave
+update_log.v0_8_1.bug.1,Khắc phục lỗi đọc dữ liệu máy chủ trên phiên bản web
+update_log.v0_8_1.bug.2,Sửa lỗi một số kỹ năng diện rộng không va chạm chính xác với boss có kích thước lớn
+update_log.v0_8_1.gfx.1,Bổ sung hiệu ứng chờ trong quá trình tải và vào trận
 update_log.v0_8.name,Demo
-update_log.v0_8.new.1,boss mới
-update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
-update_log.v0_8.new.2,loại quái mới
-update_log.v0_8.new.2.sub1,"Có quái tàng hình, quái miễn sát thương tạm thời, quái hồi sinh và quái tự nổ"
-update_log.v0_8.new.3,kỹ năng mới
-update_log.v0_8.new.4,công thức ghép kỹ năng
-update_log.v0_8.new.5,"thanh kiếm cho chỉ huy, mỗi thanh có hiệu ứng riêng"
-update_log.v0_8.new.6,"Trụ nâng được tới 36 cấp, đổi model theo bậc"
-update_log.v0_8.new.7,Chế độ Hazard Trial
-update_log.v0_8.new.8,30 wave theo kịch bản và màn chiến thắng
-update_log.v0_8.new.9,"Tài khoản, bảng xếp hạng và lưu tiến trình lên mạng"
-update_log.v0_8.new.10,Cửa hàng danh vọng để nâng cấp giữa các lượt chơi
-update_log.v0_8.qol.1,"Hướng dẫn cho lần chơi đầu, có thể bỏ qua"
-update_log.v0_8.qol.2,Xem trước wave và đặc tính của quái trong lượt chuẩn bị
-update_log.v0_8.qol.3,"Tự bấm Start wave để bắt đầu wave, thay cho đếm ngược"
-update_log.v0_8.qol.4,Camera góc thứ ba (F5)
-update_log.v0_8.qol.5,Lượt chơi bị gián đoạn được tự động kết thúc khi mở lại game
-update_log.v0_8.qol.6,"Cài đặt đồ họa, âm thanh và tùy chọn giảm nhấp nháy"
-update_log.v0_8.bug.1,Sửa quái bị kẹt trên đường đi
-update_log.v0_8.bug.2,Thua đúng lúc khi Thành vỡ ở wave cuối
-update_log.v0_8.bug.3,Giữ được bản lưu khi hai máy ghi đè lên nhau
-update_log.v0_8.bug.4,Tiền bán trụ không còn bị tính vào vàng kiếm được
-update_log.v0_8.bug.5,Khóa WASD khi đang mở hộp thoại
-update_log.v0_8.bug.6,Trạm hồi phục giữ lại kho máu khi nâng cấp
-update_log.v0_8.gfx.1,Model mới cho 7 loại quái và boss
-update_log.v0_8.gfx.2,"Model trụ theo bậc, rào chắn và trạm hồi phục 3 bậc"
-update_log.v0_8.gfx.3,"Hiệu ứng kỹ năng theo màu kiếm, vệt chém của chỉ huy"
-update_log.v0_8.gfx.4,Hiệu ứng vỡ giáp và nổi giận của boss
-update_log.v0_8.gfx.5,"Giao diện gỗ cho menu, tạm dừng, cài đặt và phòng menu quán rượu"
+update_log.v0_8.new.1,[b]Boss và quái mới:[/b] Bổ sung 1 boss cùng 7 loại quái với các đặc điểm chiến đấu khác nhau
+update_log.v0_8.new.2,"[b]Kỹ năng và vũ khí:[/b] Thêm 5 kỹ năng, 1 công thức kết hợp kỹ năng và 6 thanh kiếm có hiệu ứng riêng"
+update_log.v0_8.new.3,[b]Nâng cấp trụ:[/b] Trụ có thể phát triển qua nhiều cấp và thay đổi ngoại hình theo cấp độ
+update_log.v0_8.new.4,[b]Hazard Trial:[/b] Ra mắt chế độ thử thách đặc biệt
+update_log.v0_8.new.5,[b]Hành trình 30 wave:[/b] Bổ sung chuỗi 30 wave cùng màn hình chiến thắng
+update_log.v0_8.new.6,"[b]Tài khoản và bảng xếp hạng:[/b] Hỗ trợ đăng nhập, lưu tiến trình trực tuyến và cạnh tranh thành tích"
+update_log.v0_8.new.7,[b]Cửa hàng Uy tín:[/b] Cho phép mở khóa nâng cấp để sử dụng trong các lượt chơi tiếp theo
+update_log.v0_8.qol.1,[b]Hướng dẫn người mới:[/b] Bổ sung hướng dẫn ban đầu và tùy chọn bỏ qua
+update_log.v0_8.qol.2,[b]Xem trước wave:[/b] Cho phép kiểm tra loại quái và đặc điểm của chúng trong thời gian chuẩn bị
+update_log.v0_8.qol.3,[b]Chủ động bắt đầu wave:[/b] Người chơi có thể tự bắt đầu wave thay vì chờ đếm ngược
+update_log.v0_8.qol.4,[b]Góc nhìn thứ ba:[/b] Bổ sung lựa chọn góc nhìn để thay đổi cách quan sát trận đấu
+update_log.v0_8.qol.5,"[b]Cài đặt:[/b] Thêm tùy chọn đồ họa, âm thanh và giảm hiệu ứng nhấp nháy"
+update_log.v0_8.qol.6,[b]Lượt chơi bị gián đoạn:[/b] Tự động kết thúc lượt chơi nếu game được mở lại sau khi phiên chơi bị gián đoạn
+update_log.v0_8.bug.1,Khắc phục lỗi quái bị kẹt trên đường di chuyển
+update_log.v0_8.bug.2,Sửa lỗi xử lý kết quả khi Thành bị phá hủy ở wave cuối
+update_log.v0_8.bug.3,Cải thiện độ ổn định của dữ liệu lưu khi chơi trên nhiều thiết bị
+update_log.v0_8.bug.4,"Sửa lỗi liên quan đến vàng, điều khiển và nâng cấp trạm hồi phục"
+update_log.v0_8.gfx.1,"[b]Model mới:[/b] Cập nhật hình ảnh cho quái, boss và các công trình phòng thủ"
+update_log.v0_8.gfx.2,"[b]Hiệu ứng chiến đấu:[/b] Bổ sung hiệu ứng kỹ năng, vệt chém, vỡ giáp và trạng thái nổi giận của boss"
+update_log.v0_8.gfx.3,"[b]Giao diện:[/b] Làm mới menu, màn hình tạm dừng, cài đặt và khu vực quán rượu"
 update_log.v0_7.name,Prototype
-update_log.v0_7.new.1,Hành lang phòng thủ với Thành và chỉ huy cáo
-update_log.v0_7.new.2,loại quái và 1 boss
-update_log.v0_7.new.3,loại trụ và trạm hồi phục
-update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các wave
-update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng wave
+update_log.v0_7.new.1,[b]Lối chơi phòng thủ Thành:[/b] Người chơi điều khiển chỉ huy cáo chiến đấu và bảo vệ Thành trước các đợt quái
+update_log.v0_7.new.2,[b]Kẻ địch:[/b] Có 4 loại quái và 1 boss
+update_log.v0_7.new.3,[b]Công trình phòng thủ:[/b] Có 3 loại trụ và một trạm hồi phục
+update_log.v0_7.new.4,"[b]Phát triển sức mạnh:[/b] Bổ sung kỹ năng chủ động, thẻ thưởng, vàng và kinh nghiệm qua từng wave"
+update_log.v0_7.gfx.1,"Đây là phiên bản nền tảng, đặt cơ sở cho hình ảnh nhân vật, quái, boss và công trình trong game"
 update_log.banner,UPDATE V{version}!
 update_log.page_title,UPDATE LOG V{version}
 update_log.game_en,UNYIELDING TWILIGHT

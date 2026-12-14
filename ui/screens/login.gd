@@ -8,6 +8,8 @@ const MODE_SIGN_IN := &"SIGN_IN"
 const MODE_REGISTER := &"REGISTER"
 const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
 const CAPTION := Color("#efd7a6")
+## Frames the containers need to place a view before its height can be read.
+const LAYOUT_FRAMES := 3
 ## Placeholder icons until the shared icon set has an eye.
 const EYE_OPEN: Texture2D = preload("res://ui/icons/eye.svg")
 const EYE_CLOSED: Texture2D = preload("res://ui/icons/eye_off.svg")
@@ -322,13 +324,22 @@ func _show_message(text: String, is_error: bool) -> void:
 	_message.text = text
 	_message.theme_type_variation = &"ErrorLabel" if is_error else &"DimLabel"
 
+## Both views get the height of the taller one. The board stays hidden until it is measured.
 func _match_view_heights() -> void:
+	_panel.modulate.a = 0.0
 	_set_mode(MODE_REGISTER)
-	await get_tree().process_frame
-	var register_height := _panel.size.y
+	var register_height := await _settled_height()
 	_set_mode(MODE_SIGN_IN)
-	await get_tree().process_frame
-	_panel.custom_minimum_size.y = maxf(register_height, _panel.size.y)
+	var sign_in_height := await _settled_height()
+	_panel.custom_minimum_size.y = maxf(register_height, sign_in_height)
+	_panel.modulate.a = 1.0
+
+## A wrapping label is 1 px wide, so very tall, until the containers have placed it. A form opened by
+## a key or a click can get its first frame before that, so one frame is not enough.
+func _settled_height() -> float:
+	for i in LAYOUT_FRAMES:
+		await get_tree().process_frame
+	return _panel.size.y
 
 func _on_eye_toggled(shown: bool, eye: Button, edit: LineEdit) -> void:
 	edit.secret = not shown

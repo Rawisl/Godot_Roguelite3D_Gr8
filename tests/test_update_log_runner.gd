@@ -1,5 +1,5 @@
 extends Node
-## Update log: the newest three versions load in order, empty sections drop out and every text
+## Update log: the shipped versions load in order, empty sections drop out and every text
 ## key of the shipped log has a text. The dialog opens on the newest version, the arrows page
 ## through older ones and lock at each end, counts are drawn bold, the scroll bar stays hidden and
 ## the tick stores the skipped version. The menu button names the newest version and opens the
@@ -8,6 +8,15 @@ extends Node
 
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const MAIN_MENU_SCENE := preload("res://ui/screens/main_menu.tscn")
+## Lines of each shipped version, newest first: New Feature, QoL, Bugs Fix, Graphic Quality.
+const COUNTS := [
+	[7, 13, 5, 5],
+	[11, 10, 6, 5],
+	[12, 8, 3, 6],
+	[0, 2, 2, 1],
+	[7, 6, 4, 3],
+	[4, 0, 0, 1],
+]
 
 var _pass := 0
 var _fail := 0
@@ -33,6 +42,8 @@ func _ready() -> void:
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
 	SaveManager.can_write = true
+	# The menu only opens the log by itself once the beginner run is behind the player.
+	SaveManager.get_section(SaveManager.FLAGS)["beginner_done"] = true
 
 	_check_entries()
 	await _check_dialog()
@@ -77,8 +88,8 @@ func _check_dialog() -> void:
 	_check("the banner names the newest version by number only", (dialog.get_node("%Banner") as Label).text == "UPDATE V1.0!")
 
 	var counted := _entry("1.4")
-	var subs: Array[StringName] = [&"update_log.v0_8.new.1.sub1"]
-	counted.new_features = [_item(2, &"update_log.v0_8.new.1", subs)]
+	var subs: Array[StringName] = [&"update_log.v0_8.bug.3"]
+	counted.new_features = [_item(2, &"update_log.v0_8.bug.1", subs)]
 	dialog.show_entries([counted])
 	var paper = dialog.get_node("%Sections").get_child(0).get_node("SectionTitle")
 	_check("visiting a page leaves its papers unread", paper.unread and not paper.button_pressed)
@@ -89,9 +100,9 @@ func _check_dialog() -> void:
 	dialog.get_node("%More").button_pressed = true
 	_check("extra details expand on request", dialog.get_node("%DetailLines").get_child(1).visible)
 	var rows := _rows_text(dialog)
-	_check("a count is drawn bold before the text", rows.contains("[b]") and rows.contains("2[/color][/b] " + tr(&"update_log.v0_8.new.1")))
+	_check("a count is drawn bold before the text", rows.contains("[b]") and rows.contains("2[/color][/b] " + tr(&"update_log.v0_8.bug.1")))
 	_check("a main line starts with -", rows.contains("- [b]"))
-	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v0_8.new.1.sub1")))
+	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v0_8.bug.3")))
 	dialog.cancel()
 	_check("Esc returns to the same paper", dialog.get_node("%Panel").visible and paper.has_focus() and not paper.unread)
 	await get_tree().create_timer(0.18).timeout
@@ -286,19 +297,13 @@ func _check_entries() -> void:
 		partial.sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new", &"bug"])
 	var shipped := UpdateLogEntry.load_latest()
 	_check("shipped entries load newest first",
-		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["0.9.5", "0.9", "0.8", "0.7"])
-	if shipped.size() == 4:
-		_check("0.9.5 Hazard Trial has all four sections", tr(shipped[0].name_key) == "Hazard Trial"
-			and shipped[0].sections().size() == 4 and shipped[0].new_features.size() == 9
-			and shipped[0].qol.size() == 11 and shipped[0].bug_fixes.size() == 8 and shipped[0].graphics.size() == 10)
-		_check("0.9 records the new key and 0.8 keeps the original key",
-			tr(shipped[1].name_key) == "Alpha Test" and shipped[1].new_features.size() == 13
-			and shipped[1].qol.size() == 17 and shipped[1].graphics.size() == 9 and shipped[1].bug_fixes.size() == 3
-			and tr(shipped[1].qol[0].text_key).ends_with("F5 sang T")
-			and tr(shipped[2].name_key) == "Demo" and tr(&"update_log.v0_8.qol.4").ends_with("(F5)"))
-		_check("0.8 has all four sections", shipped[2].sections().size() == 4)
-		_check("0.7 Prototype only has New Feature", tr(shipped[3].name_key) == "Prototype"
-			and shipped[3].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
+		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["1.0", "0.9.5", "0.9", "0.8.1", "0.8", "0.7"])
+	if shipped.size() == 6:
+		var counts := shipped.map(func(entry: UpdateLogEntry) -> Array:
+			return [entry.new_features.size(), entry.qol.size(), entry.bug_fixes.size(), entry.graphics.size()])
+		_check("every shipped version keeps its lines", counts == COUNTS)
+		_check("the 0.8 hotfix has no New Feature section",
+			shipped[3].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"qol", &"bug", &"gfx"])
 	_check("a missing folder gives no entries", UpdateLogEntry.load_latest("res://no_such_dir/").is_empty())
 	var keys_ok := true
 	for entry in shipped:
