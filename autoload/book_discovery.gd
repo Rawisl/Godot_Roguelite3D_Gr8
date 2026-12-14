@@ -2,6 +2,12 @@ extends Node
 ## Discoveries belong to the active save profile and survive the end of a run.
 signal changed
 
+## Test cheat: every page reads as known. Never saved.
+var reveal_all := false:
+	set(value):
+		reveal_all = value
+		changed.emit()
+
 ## Always available, including for profiles created before the encyclopedia existed.
 const STARTING_PAGES := [
 	"encyclopedia.tien_te/summary.row.gold",
@@ -28,6 +34,8 @@ func _counts(key: String) -> bool:
 	return not _is_given(key) and (not key.begins_with("controls.group.build/") or _build_tutorial_done())
 
 func known(group: String, entry: String) -> bool:
+	if reveal_all:
+		return true
 	if group == "controls.group.build" and not _build_tutorial_done():
 		return false
 	var key := group + "/" + entry

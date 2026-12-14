@@ -48,6 +48,7 @@ const AI_BOSS_LABEL_HEIGHT := 5.0
 @onready var near_check: CheckButton = %NearCheck
 @onready var crowd_button: Button = %CrowdButton
 @onready var ai_debug_check: CheckButton = %AiDebugCheck
+@onready var reveal_book_check: CheckButton = %RevealBookCheck
 
 var _invincible := false
 var _instant_kill := false
@@ -73,6 +74,7 @@ func _ready() -> void:
 	near_check.text = tr(&"debug.cheat.summon_near")
 	crowd_button.text = tr(&"debug.cheat.summon_crowd").format({"value": crowd_size})
 	ai_debug_check.text = tr(&"debug.cheat.ai_debug")
+	reveal_book_check.text = tr(&"debug.cheat.reveal_book")
 	_disable_focus()
 
 	_refresh_timer = Timer.new()
@@ -92,6 +94,7 @@ func _ready() -> void:
 	jump_button.pressed.connect(_on_jump_pressed)
 	crowd_button.pressed.connect(summon_crowd)
 	ai_debug_check.toggled.connect(set_ai_debug)
+	reveal_book_check.toggled.connect(set_reveal_book)
 	set_process(false)
 
 	_build_summon_list()
@@ -104,6 +107,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	BookDiscovery.reveal_all = false
 	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
 		EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	if EventBus.run_ended.is_connected(_on_run_ended):
@@ -182,6 +186,12 @@ func summon_crowd() -> int:
 		if summon(scene, TAU * i / crowd_size) != null:
 			added += 1
 	return added
+
+
+## Shows every encyclopedia page until switched off or the cheat scene closes. The save is untouched.
+func set_reveal_book(on: bool) -> void:
+	reveal_book_check.set_pressed_no_signal(on)
+	BookDiscovery.reveal_all = on
 
 
 ## Makes the Fortress, the commander and every tower take no damage until switched off.
@@ -355,7 +365,7 @@ func _step_tier(skill_id: StringName) -> void:
 func get_clickable_controls() -> Array[Control]:
 	return [invincible_check, heal_button, gold_button, hazard_button, level_button, instant_kill_check,
 		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button,
-		near_check, crowd_button, ai_debug_check]
+		near_check, crowd_button, ai_debug_check, reveal_book_check]
 
 
 func get_summon_scenes() -> Array[PackedScene]:

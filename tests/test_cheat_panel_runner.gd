@@ -80,6 +80,7 @@ func _ready() -> void:
 	test_panel_and_input()
 	test_gold_and_level()
 	test_skill_picker()
+	test_reveal_book()
 	test_jump_and_phase_gating()
 	await test_combat_cheats()
 	await test_ai_tools()
@@ -465,7 +466,21 @@ func _catch_boss_spawned() -> void:
 	_boss_events.append(&"spawned")
 
 
+func test_reveal_book() -> void:
+	print("\n[GROUP H] Encyclopedia reveal")
+	var group := "encyclopedia.quan_dich"
+	var entry := "enemy.never_met"
+	assert_true(not BookDiscovery.known(group, entry), "test_h1_unmet_page_locked")
+	_panel.reveal_book_check.button_pressed = true
+	assert_true(BookDiscovery.known(group, entry), "test_h2_toggle_reveals_page")
+	_panel.set_reveal_book(false)
+	assert_true(not BookDiscovery.known(group, entry), "test_h3_toggle_off_locks_again")
+	# Left on, so leaving the scene has to switch it off.
+	_panel.set_reveal_book(true)
+
+
 func test_leave_scene() -> void:
 	print("\n[GROUP G] Leaving the scene")
 	assert_true(SaveManager.can_write, "test_g1_can_write_restored")
 	assert_true(SyncService.api == _real_sync_api, "test_g1b_sync_api_restored")
+	assert_true(not BookDiscovery.reveal_all, "test_g1c_book_reveal_off")

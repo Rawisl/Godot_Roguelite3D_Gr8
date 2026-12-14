@@ -630,6 +630,7 @@ debug.cheat.hint_ended,Run đã kết thúc
 debug.cheat.summon_near,Triệu hồi cạnh chỉ huy
 debug.cheat.summon_crowd,Thả {value} Grunt quanh chỉ huy
 debug.cheat.ai_debug,Hiện trạng thái AI
+debug.cheat.reveal_book,Mở hết toàn trí thư
 menu.credits,Ghi công
 credits.title,Ghi công
 credits.subtitle,Đồ án SE116

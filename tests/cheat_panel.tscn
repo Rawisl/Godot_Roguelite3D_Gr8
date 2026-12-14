@@ -80,6 +80,10 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="RevealBookCheck" type="CheckButton" parent="Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="SkillRow" type="HBoxContainer" parent="Panel/Box"]
 layout_mode = 2
 
