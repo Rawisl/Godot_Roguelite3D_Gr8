@@ -41,6 +41,7 @@ func _ready() -> void:
 	await test_endless_is_unchanged()
 	await test_rewards()
 	await test_damage()
+	await test_commander_fall()
 	await test_how_a_won_run_ends()
 	await test_mode_page()
 	RunLoader.mode_id = GameModeData.CAMPAIGN
@@ -271,6 +272,24 @@ func test_damage() -> void:
 	assert_true(full[0] > 0 and absi(half[0] * 2 - full[0]) <= 2, "The Fortress takes half in the campaign (%d of %d)" % [half[0], full[0]])
 	assert_true(full[1] > 0 and absi(half[1] * 2 - full[1]) <= 2, "The commander takes half (%d of %d)" % [half[1], full[1]])
 	assert_true(half[2] == full[2], "A fall is no attack and hurts as much as before")
+
+
+func test_commander_fall() -> void:
+	print("\n[CASE] test_commander_fall")
+	for row: Array in [[&"campaign", 0.05], [&"endless", GameConfig.revive_fortress_cost_pct], [&"nightmare", GameConfig.revive_fortress_cost_pct]]:
+		await _setup(row[0])
+		var fortress := (load("res://entities/fortress/fortress.tscn") as PackedScene).instantiate() as Fortress
+		add_child(fortress)
+		var commander := (load("res://entities/commander/commander.tscn") as PackedScene).instantiate() as Node3D
+		add_child(commander)
+		await get_tree().process_frame
+		var before := fortress.health.hp
+		commander.is_dead = true
+		commander.revive_state._on_commander_died()
+		assert_true(before - fortress.health.hp == roundi(fortress.health.max_hp * float(row[1])), "%s: a fall costs the Fortress %s of its max HP" % row)
+		commander.free()
+		fortress.free()
+		await _teardown()
 
 
 func test_how_a_won_run_ends() -> void:

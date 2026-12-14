@@ -28,6 +28,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var enemy_hp_mult: float = 1.0
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
+## Share of its max HP the Fortress loses when the commander falls; below 0 keeps
+## GameConfig.revive_fortress_cost_pct.
+@export var commander_fall_cost_pct: float = -1.0
 ## Ground speed of the Grunt next to its usual one.
 @export var grunt_speed_mult: float = 1.0
 ## Fastest any other unit walks, as a share of the Grunt's speed in this mode; 0 sets no limit.
@@ -58,6 +61,11 @@ func speed_limit(unit_id: StringName, grunt_speed: float) -> float:
 	if unit_id == &"grunt":
 		return grunt if grunt_speed_mult < 1.0 else 0.0
 	return grunt * speed_cap_over_grunt
+
+
+## Share of its max HP the Fortress loses when the commander falls.
+func get_fall_cost() -> float:
+	return commander_fall_cost_pct if commander_fall_cost_pct >= 0.0 else GameConfig.revive_fortress_cost_pct
 
 
 ## A hit of an enemy scaled for its target. True damage only counts when a unit dealt it: a fall or a

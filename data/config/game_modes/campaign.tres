@@ -13,5 +13,6 @@ prestige_mult = 0.4
 enemy_hp_mult = 0.7
 damage_to_commander_mult = 0.5
 damage_to_fortress_mult = 0.5
+commander_fall_cost_pct = 0.05
 grunt_speed_mult = 0.9
 speed_cap_over_grunt = 1.1
