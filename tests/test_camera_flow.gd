@@ -73,6 +73,10 @@ func _run() -> void:
 	# stays in the bounds.
 	var walk_back := _commander.global_position
 	var front_rect := bounds.get_rect(true)
+	# The follow reaches over the fortress quarter too, so the walk through the gate never stops it.
+	var town := TownArea.find(get_tree())
+	if town != null and town.camera_bounds != null:
+		front_rect = front_rect.merge(town.camera_bounds.get_rect(true))
 	var nav_map := _commander.get_world_3d().navigation_map
 	for side in [1.0, -1.0]:
 		var far := NavigationServer3D.map_get_closest_point(nav_map, Vector3(side * 60.0, 0.0, walk_back.z))
@@ -80,7 +84,8 @@ func _run() -> void:
 		await _wait(1.0)
 		var f := _focus()
 		_check("commander at the %s end (x %.1f): the camera follows and stops at the bounds" % ["spawn" if side > 0.0 else "Fortress", far.x],
-			front_rect.grow(NEAR).has_point(Vector2(f.x, f.z)) and _near(f, _flat(bounds.clamp_focus(_commander.global_position, true)), 0.3))
+			front_rect.grow(NEAR).has_point(Vector2(f.x, f.z)) and _near(f, _flat(_commander.global_position.clamp(
+					Vector3(front_rect.position.x, -INF, front_rect.position.y), Vector3(front_rect.end.x, INF, front_rect.end.y))), 0.3))
 	_commander.global_position = walk_back
 	await _wait(0.8)
 	# Reduced motion turning glides into cuts is covered by test_camera_rig.
