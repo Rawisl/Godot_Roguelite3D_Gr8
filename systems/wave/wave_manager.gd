@@ -145,6 +145,12 @@ var spawn_queue: Array[PackedScene] = []
 var _spawn_delays: Array[float] = []
 ## Wave label of each spawn_queue entry, in the same order.
 var _spawn_waves: Array[int] = []
+## True for each spawn_queue entry that opens a spawn group, in the same order. A group comes out of
+## one spawn zone, drawn when its first unit spawns; an entry without a flag opens its own group.
+var _spawn_group_starts: Array[bool] = []
+## Spawn zone of the group coming out now, and the wave it was drawn for.
+var _group_zone: Area3D = null
+var _group_zone_wave: int = -1
 ## Main map units this manager spawned that may still be alive.
 var _wave_units: Array[Enemy] = []
 var _latest_started_wave: int = 0
@@ -346,6 +352,7 @@ func _end_victory_wave_units() -> void:
 	spawn_queue.clear()
 	_spawn_delays.clear()
 	_spawn_waves.clear()
+	_spawn_group_starts.clear()
 	_spawn_delay_armed = false
 	for enemy in _wave_units.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead:
@@ -567,9 +574,19 @@ func _zone_half_extents(zone: Area3D) -> Vector3:
 
 ## A random point inside the spawn zone of `wave_num`, rolled on the wave RNG.
 func _random_point_in_wave_zone(wave_num: int) -> Vector3:
+	return _random_point_in_zone(_pick_wave_zone(wave_num))
+
+
+## One of the wave's spawn zones, drawn on the wave RNG when it has more than one.
+func _pick_wave_zone(wave_num: int) -> Area3D:
 	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var zones := get_wave_zones(wave_num)
-	var zone: Area3D = zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
+	return zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
+
+
+## A random point inside `zone`, rolled on the wave RNG; around spawn_point without a zone.
+func _random_point_in_zone(zone: Area3D) -> Vector3:
+	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var centre := spawn_point
 	var half := spawn_zone_half_extents
 	if zone != null:
@@ -1621,6 +1638,7 @@ func _build_spawn_queue_for_wave(wave_num: int) -> void:
 	spawn_queue.clear()
 	_spawn_delays.clear()
 	_spawn_waves.clear()
+	_spawn_group_starts.clear()
 	_spawn_delay_armed = false
 	_append_wave_to_queue(wave_num)
 
@@ -1631,12 +1649,16 @@ func _append_wave_to_queue(wave_num: int) -> void:
 	_wave_rng.seed = hash([run_seed, wave_num])
 
 	var queued := 0
+	var last_group := -1
 	for item in generate_wave_composition(wave_num, run_seed):
 		var scene := item.scene as PackedScene
 		if scene != null:
+			var group: int = int(item.get("group_index", 0))
 			spawn_queue.append(scene)
 			_spawn_waves.append(wave_num)
 			_spawn_delays.append(float(item.delay))
+			_spawn_group_starts.append(queued == 0 or group != last_group)
+			last_group = group
 			queued += 1
 	_elite_slots[wave_num] = get_elite_slots(wave_num, queued)
 
@@ -1782,9 +1804,14 @@ func _try_spawn_next_enemy() -> void:
 	if spawn_queue.is_empty():
 		return
 
-	# The whole wave comes out of its own lane.
+	# The whole wave comes out of its own lanes, each group out of one of them: the zone is drawn
+	# when a group's first unit comes up (not again while it waits for room) and kept for the rest.
 	var next_label: int = _spawn_waves[0] if not _spawn_waves.is_empty() else _latest_started_wave
-	var candidate_pos: Vector3 = _random_point_in_wave_zone(next_label)
+	var opens_group: bool = _spawn_group_starts[0] if not _spawn_group_starts.is_empty() else true
+	if _retry_elapsed <= 0.0 and (opens_group or _group_zone_wave != next_label or not is_instance_valid(_group_zone)):
+		_group_zone = _pick_wave_zone(next_label)
+		_group_zone_wave = next_label
+	var candidate_pos: Vector3 = _random_point_in_zone(_group_zone if is_instance_valid(_group_zone) else null)
 	_last_candidate_pos = candidate_pos
 
 	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
@@ -1818,7 +1845,10 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	var label: int = _latest_started_wave
 	if not _spawn_waves.is_empty():
 		label = _spawn_waves.pop_front()
+	if not _spawn_group_starts.is_empty():
+		_spawn_group_starts.pop_front()
 	if spawn_queue.is_empty():
+		_spawn_group_starts.clear()
 		_spawn_delays.clear()
 		_spawn_delay_armed = false
 	if scene == null:

@@ -870,6 +870,30 @@ func test_endless_lanes() -> void:
 	assert_true(inside, "Every endless spawn point lies in one of the wave's zones and the unit takes that zone")
 	assert_true(hits.size() == wm.get_wave_zones(31).size(), "Units of one endless wave come out of every zone it uses")
 
+	# Each group comes out of one zone: every unit of it takes the zone its first unit drew.
+	wm._build_spawn_queue_for_wave(31)
+	var group_zones: Array = []
+	var one_zone_per_group := true
+	var spawned: Array[Enemy] = []
+	var on_spawn := func(e: Node) -> void:
+		spawned.append(e as Enemy)
+	EventBus.enemy_spawned.connect(on_spawn)
+	while not wm.spawn_queue.is_empty():
+		var opens: bool = wm._spawn_group_starts[0]
+		var before := spawned.size()
+		for attempt in 100:
+			wm._try_spawn_next_enemy()
+			if spawned.size() > before:
+				break
+		var zone: Area3D = spawned[spawned.size() - 1].spawn_zone_area
+		if opens:
+			group_zones.append(zone)
+		elif group_zones.is_empty() or group_zones[group_zones.size() - 1] != zone:
+			one_zone_per_group = false
+	EventBus.enemy_spawned.disconnect(on_spawn)
+	for e in spawned:
+		e.free()
+	assert_true(one_zone_per_group and group_zones.size() >= 2, "Every unit of a group comes out of its group's zone (%d groups)" % group_zones.size())
 
 	var lit := {}
 	var on_lane := func(wave: int, lane: StringName) -> void:
