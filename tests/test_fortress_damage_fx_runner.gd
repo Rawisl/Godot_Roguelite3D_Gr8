@@ -30,6 +30,7 @@ func _ready() -> void:
 	await test_defences(fx)
 	await test_defences_off_the_paths(fx)
 	await test_wear_moves(fx)
+	test_gate_is_few_meshes(model)
 	test_gate(model)
 	await test_breach(fx)
 	test_invaders(model)
@@ -154,6 +155,11 @@ func test_defences(fx: FortressDamageFx) -> void:
 		wrecked = wrecked and piece.mesh != whole[i] and is_zero_approx(piece.rotation.z)
 		wrecked = wrecked and piece.material_override != null and piece.mesh.get_aabb().end.y < 1.0
 	assert_true(wrecked, "Near the end they all lie charred and low")
+	var shown := pieces.filter(func(piece: MeshInstance3D) -> bool: return piece.visible).size()
+	var surfaces := 0
+	for drawn: MeshInstance3D in defences.get_node(^"Drawn").get_children():
+		surfaces += drawn.mesh.get_surface_count()
+	assert_true(shown == 0 and surfaces > 0 and surfaces <= 6, "At rest a flank is one mesh (%d surfaces)" % surfaces)
 	_hp(100)
 	var restored := true
 	for i in pieces.size():
@@ -214,6 +220,18 @@ func _walks_into(path: PackedVector3Array, footprints: Array[Rect2]) -> bool:
 			if footprints.any(func(area: Rect2) -> bool: return area.has_point(at)):
 				return true
 	return false
+
+
+## The leaves are built of dozens of parts; drawn, each is one mesh and the planks that come askew.
+func test_gate_is_few_meshes(model: Node3D) -> void:
+	for side: String in ["NorthLeaf", "SouthLeaf"]:
+		var leaf := model.get_node("%s/%s" % [GateDoors.DOORS, side])
+		var draws := 0
+		for node in leaf.find_children("*", "GeometryInstance3D", true, false):
+			var geo := node as GeometryInstance3D
+			if geo.visible:
+				draws += (geo as MeshInstance3D).mesh.get_surface_count() if geo is MeshInstance3D else 1
+		assert_true(leaf.has_node(^"Merged") and draws <= 9, "%s draws in a few calls (%d)" % [side, draws])
 
 
 func _leaf(model: Node3D, name: String) -> Node3D:

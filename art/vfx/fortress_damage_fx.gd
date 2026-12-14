@@ -84,14 +84,19 @@ var _breached := false
 var _stone_left := STONE_FALL_SECONDS
 ## Share of the particles the Graphics tab's limit leaves.
 var _density := 1.0
+## Radius -> the puff every emitter of that size shares.
+var _puffs: Dictionary = {}
 
 
 ## model: the fortress model, already set up by its FortressOccluder. quarter: the houses behind it.
 func setup(model: Node3D, quarter: Node3D = null) -> void:
 	transform = model.transform
-	_density = 0.5 if ParticleBudget.limit <= 500 else 1.0
+	# On the lowest limit the fires must leave the budget to the fight.
+	_density = 0.3 if ParticleBudget.limit <= 500 else 1.0
 	_show_wear_on(model)
 	gate = GateDoors.find(model)
+	if gate != null:
+		gate.merge.call_deferred()
 	defences = OuterDefences.new()
 	add_child(defences)
 	defences.build()
@@ -398,6 +403,8 @@ func _block_mesh(size: Vector3) -> BoxMesh:
 
 ## A faceted ball, coloured by the particle, as in the tower's destroy burst.
 func _puff_mesh(radius: float) -> SphereMesh:
+	if _puffs.has(radius):
+		return _puffs[radius]
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -409,6 +416,7 @@ func _puff_mesh(radius: float) -> SphereMesh:
 	mesh.radial_segments = 6
 	mesh.rings = 3
 	mesh.material = material
+	_puffs[radius] = mesh
 	return mesh
 
 

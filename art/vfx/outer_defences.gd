@@ -23,8 +23,11 @@ const LEAN := 11.0
 
 var stage := 0
 
-## Each: {node, whole, broken, breaks_at, chars_at, leans, line, tween}.
+## Each: {node, whole, broken, breaks_at, chars_at, leans, line, flank, tween}. A node at rest is
+## hidden and drawn by its flank's mesh; it shows itself only while it falls.
 var _pieces: Array[Dictionary] = []
+## Flank (-1 or 1) -> the one mesh that draws its pieces, a surface per material.
+var _drawn: Dictionary = {}
 ## Line -> the dust thrown up when something of it goes down.
 var _dust: Dictionary = {}
 var _wood: ShaderMaterial
@@ -38,7 +41,14 @@ func build() -> void:
 	_charred = _tinted(CHAR_COLOR)
 	var random := RandomNumberGenerator.new()
 	random.seed = 8128
+	# Apart from the pieces, so a flank off the screen is culled as a whole.
+	var holder := Node3D.new()
+	holder.name = "Drawn"
+	add_child(holder)
 	for side: float in [-1.0, 1.0]:
+		var drawn := MeshInstance3D.new()
+		holder.add_child(drawn)
+		_drawn[int(side)] = drawn
 		for i in PALISADE_Z.size():
 			var at := Vector3(PALISADE_X + (0.2 if i % 2 == 0 else -0.2), 0.0, side * PALISADE_Z[i])
 			var breaks := 3 if i % 3 == 0 else 2
@@ -48,6 +58,7 @@ func build() -> void:
 			var at := Vector3(SPIKES_X + (0.3 if i % 2 == 0 else -0.3), 0.0, side * SPIKES_Z[i])
 			_add_piece(at, random.randf_range(-0.2, 0.2), _spikes_mesh(random, false), _spikes_mesh(random, true),
 					2 if i % 3 == 0 else 1, 2 if i % 2 == 0 else 3, false, "spikes%d" % int(side))
+	_redraw()
 
 
 func set_damage(next: int) -> void:
@@ -62,6 +73,7 @@ func set_damage(next: int) -> void:
 		var tween := piece["tween"] as Tween
 		if tween != null:
 			tween.kill()
+			piece["tween"] = null
 		node.rotation.z = 0.0
 		node.material_override = _charred if stage >= int(piece["chars_at"]) else null
 		if not broken:
@@ -77,8 +89,9 @@ func set_damage(next: int) -> void:
 		var falling := create_tween().set_ignore_time_scale(true)
 		falling.tween_property(node, "rotation:z", deg_to_rad(75.0), FALL_SECONDS).set_trans(Tween.TRANS_QUAD) \
 				.set_ease(Tween.EASE_IN)
-		falling.tween_callback(_smash.bind(node, piece["broken"]))
+		falling.tween_callback(_smash.bind(piece))
 		piece["tween"] = falling
+	_redraw()
 	for line: String in fallen:
 		(_dust[line] as CPUParticles3D).restart()
 	if not fallen.is_empty():
@@ -98,9 +111,37 @@ func active_particles() -> int:
 	return total
 
 
-func _smash(node: MeshInstance3D, wreck: Mesh) -> void:
+func _smash(piece: Dictionary) -> void:
+	var node := piece["node"] as MeshInstance3D
 	node.rotation.z = 0.0
-	node.mesh = wreck
+	node.mesh = piece["broken"]
+	piece["tween"] = null
+	_redraw()
+
+
+## Some ten pieces in two or three surfaces instead of a draw call each, in every pass.
+func _redraw() -> void:
+	for flank: int in _drawn:
+		var tools: Dictionary = {}  # Material -> SurfaceTool
+		for piece in _pieces:
+			if int(piece["flank"]) != flank:
+				continue
+			var node := piece["node"] as MeshInstance3D
+			node.visible = piece["tween"] != null
+			if node.visible:
+				continue
+			for surface in node.mesh.get_surface_count():
+				var material := node.material_override if node.material_override != null \
+						else node.mesh.surface_get_material(surface)
+				if not tools.has(material):
+					tools[material] = SurfaceTool.new()
+				(tools[material] as SurfaceTool).append_from(node.mesh, surface, node.transform)
+		var whole := ArrayMesh.new()
+		for material: Material in tools:
+			var tool := tools[material] as SurfaceTool
+			tool.set_material(material)
+			tool.commit(whole)
+		(_drawn[flank] as MeshInstance3D).mesh = whole
 
 
 func _add_piece(at: Vector3, yaw: float, whole: Mesh, broken: Mesh, breaks_at: int, chars_at: int,
@@ -111,7 +152,7 @@ func _add_piece(at: Vector3, yaw: float, whole: Mesh, broken: Mesh, breaks_at: i
 	node.rotation.y = yaw
 	add_child(node)
 	_pieces.append({"node": node, "whole": whole, "broken": broken, "breaks_at": breaks_at,
-			"chars_at": chars_at, "leans": leans, "line": line, "tween": null})
+			"chars_at": chars_at, "leans": leans, "line": line, "flank": int(signf(at.z)), "tween": null})
 	if not _dust.has(line):
 		_dust[line] = _dust_burst(Vector3(at.x, 0.4, at.z + signf(at.z) * 3.5))
 
