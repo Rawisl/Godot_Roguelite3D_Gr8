@@ -46,7 +46,7 @@ func test_pages_render() -> void:
 		var items: Array = INDEX[group]
 		for item: String in (items if not items.is_empty() else [group]):
 			sheet.set_page(group, item)
-			var views: int = 3 if group == "hud.offscreen.boss" else content.tutorial_titles().size() if group == "encyclopedia.huong_dan_choi" else 1
+			var views: int = 3 if group == "hud.offscreen.boss" else 1
 			for view in views:
 				if view > 0:
 					content.show_view(view)

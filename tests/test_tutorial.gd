@@ -229,15 +229,15 @@ func _check_guide_pages() -> void:
 	var app_state := GameState.current
 	GameState.current = GameState.AppState.RUN
 	_new_run(true)
-	EventBus.hazard_trial_entered.emit(2, [&"grunt"])
-	_expect(guide.queue.size() == 1, "guide: the Hazard Trial page is queued the first time")
-	EventBus.hazard_trial_entered.emit(3, [&"grunt"])
+	EventBus.weapon_gained.emit(&"burn")
+	_expect(guide.queue.size() == 1, "guide: the Burn weapon page is queued the first time")
+	EventBus.weapon_gained.emit(&"burn")
 	_expect(guide.queue.size() == 1, "guide: the same page is queued once")
 	await _frames(3)
 	_expect(not guide.is_open(), "guide: it waits while the tutorial asks for its tower")
 	_build(&"W1", &"arrow")
 	await _frames(3)
-	_expect(guide.is_open() and TimeManager.is_paused and SaveManager.has_seen_guide_page("encyclopedia.huong_dan_choi/hud.hazard.title"),
+	_expect(guide.is_open() and TimeManager.is_paused and SaveManager.has_seen_guide_page("panel.weapon.title/weapon.burn.name"),
 		"guide: the page opens, pauses the game and is marked as seen")
 	EventBus.weapon_gained.emit(&"frost")
 	await _frames(3)
@@ -254,7 +254,7 @@ func _check_guide_pages() -> void:
 	_expect(not guide.is_open() and TimeManager.is_paused, "guide: closing the page keeps the pause menu's pause")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	_expect(not TimeManager.is_paused, "guide: closing the last page lets the game run again")
-	_expect(not guide.request("encyclopedia.huong_dan_choi", "hud.hazard.title"), "guide: a page seen once never opens by itself again")
+	_expect(not guide.request("panel.weapon.title", "weapon.burn.name"), "guide: a page seen once never opens by itself again")
 	_expect(not guide.request("panel.weapon.title", "weapon.missing.name"), "guide: a page the encyclopedia does not have is ignored")
 	EventBus.weapon_gained.emit(&"sword_base")
 	_expect(guide.queue.is_empty(), "guide: the starting sword has no page of its own")

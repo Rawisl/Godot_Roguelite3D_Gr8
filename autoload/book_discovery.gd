@@ -4,13 +4,6 @@ signal changed
 
 ## Always available, including for profiles created before the encyclopedia existed.
 const STARTING_PAGES := [
-	"encyclopedia.huong_dan_choi/encyclopedia.muc_tieu",
-	"encyclopedia.huong_dan_choi/encyclopedia.vong_mot_dot",
-	"encyclopedia.huong_dan_choi/panel.build.title",
-	"encyclopedia.huong_dan_choi/encyclopedia.bang_phim",
-	"encyclopedia.huong_dan_choi/hud.hazard.title",
-	"encyclopedia.huong_dan_choi/encyclopedia.boss_va_cuong_no",
-	"encyclopedia.huong_dan_choi/encyclopedia.loai_sat_thuong",
 	"encyclopedia.tien_te/summary.row.gold",
 	"encyclopedia.tien_te/encyclopedia.xp",
 	"encyclopedia.tien_te/summary.row.prestige",

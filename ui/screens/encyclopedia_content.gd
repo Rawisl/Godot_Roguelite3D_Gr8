@@ -9,7 +9,6 @@ const INK := Color("#382318")
 const RED := Color("#772e23")
 ## Ink for emphasized phrases and values on each paper category.
 const HIGHLIGHT_INK: Dictionary[String, Color] = {
-	"encyclopedia.huong_dan_choi": Color("#1f6fa8"),
 	"encyclopedia.tien_te": Color("#b06d00"),
 	"controls.group.build": Color("#3f7d2a"),
 	"encyclopedia.quan_dich": Color("#c0431f"),
@@ -82,9 +81,6 @@ const PICTURE := "res://contents/assets/encyclopedia/%s.png"
 const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "encyclopedia.uy_tin": "reputation",
 	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
-const GUIDE_IDS := {"encyclopedia.muc_tieu": "goal", "encyclopedia.vong_mot_dot": "wave",
-	"panel.build.title": "build", "hud.hazard.title": "hazard",
-	"encyclopedia.boss_va_cuong_no": "boss", "encyclopedia.loai_sat_thuong": "damage", "encyclopedia.bang_phim": "keys"}
 ## Pages without entries: their blocks, read from bestiary.world.<page>.<block>.title and .text.
 const WORLD := {
 	"encyclopedia.thoi_tiet": ["weather", ["intro", "rain", "fog", "sandstorm", "blood_moon", "note"]],
@@ -100,15 +96,6 @@ const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
 const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
 	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
-## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
-@export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
-	"controls.group.character", "controls.group.build", "controls.group.other"]
-
-@export var guide_pages: Dictionary[String, Array] = {
-	"encyclopedia.vong_mot_dot": ["bestiary.page.clock","hud.state.prep","bestiary.page.reward","bestiary.page.deck"],
-	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
-	"encyclopedia.loai_sat_thuong": ["damage.physical","damage.magic"],
-}
 var category := ""
 var entry := ""
 var view_index := 0
@@ -132,9 +119,6 @@ func _render() -> void:
 	if not preview_all_pages and not BookDiscovery.known(category, entry):
 		_label(self,"???",52,INK,true)
 		_unknown_page()
-		return
-	if category == "encyclopedia.huong_dan_choi":
-		_tutorial()
 		return
 	_label(self, category if category != entry else "encyclopedia.bach_khoa_toan_thu", 22, RED, true)
 	_label(self, entry, 47, INK, true)
@@ -208,73 +192,6 @@ func _badge(caption: String, color: Color, icon: Texture2D = null) -> void:
 	mark.offset_top = -BADGE_ICON_SIZE * 0.5
 	mark.offset_bottom = BADGE_ICON_SIZE * 0.5
 	badge.add_child(mark)
-
-func tutorial_titles() -> Array:
-	return tutorial_pages if entry == "encyclopedia.bang_phim" else guide_pages.get(entry, [entry])
-
-func _tutorial() -> void:
-	var titles := tutorial_titles()
-	if titles.is_empty():
-		_label(self, entry, 48, INK, true)
-		return
-	_label(self, titles[view_index], 48, INK, true)
-	var row := HBoxContainer.new()
-	row.name = "TutorialCarousel"
-	row.add_theme_constant_override("separation", 22)
-	add_child(row)
-	if titles.size() > 1:
-		_tutorial_button(row, "‹", posmod(view_index - 1, titles.size()), false)
-	var image := _cell(row, "encyclopedia.minh_hoa", OCHRE)
-	image.custom_minimum_size.y = 275
-	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if titles.size() > 1:
-		_tutorial_button(row, "›", (view_index + 1) % titles.size(), false)
-	var dots := HBoxContainer.new()
-	dots.name = "TutorialDots"
-	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(dots)
-	for i in titles.size():
-		_tutorial_button(dots, "", i, true)
-	var description := DRAG_SCROLL.new()
-	description.name = "TutorialDescription"
-	description.size_flags_vertical = SIZE_EXPAND_FILL
-	description.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Drag or the wheel still scroll it; the bar stays hidden so only the frame shows.
-	description.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	var frame := StrokeBox.new()
-	frame.size_flags_vertical = SIZE_EXPAND_FILL
-	add_child(frame)
-	frame.add_child(description)
-	frame.watch(description)
-	var page := _section(description, "")
-	page.add_theme_constant_override("separation", 12)
-	_text(page, _fmt("bestiary.guide.%s.%d" % [GUIDE_IDS.get(entry, ""), view_index + 1]))
-
-func _tutorial_button(parent: Control, glyph: String, destination: int, dot: bool) -> void:
-	var button := Button.new()
-	button.text = glyph
-	button.flat = true
-	button.set_meta("view", destination)
-	button.tooltip_text = tr(tutorial_titles()[destination])
-	button.accessibility_name = button.tooltip_text
-	button.custom_minimum_size.x = 40 if dot else 58
-	button.size_flags_vertical = SIZE_SHRINK_CENTER
-	button.add_theme_color_override("font_color", RED if dot and destination == view_index else INK)
-	button.add_theme_font_size_override("font_size", 27 if dot else 46)
-	button.toggle_mode = dot
-	if dot:
-		var current := destination == view_index
-		button.icon = DOT_ICON if current else RING_ICON
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.add_theme_constant_override("icon_max_width", DOT_SIZE)
-		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
-			button.add_theme_color_override(state, RED if current else INK)
-	button.button_pressed = dot and destination == view_index
-	parent.add_child(button)
-	button.pressed.connect(func():
-		button.set_pressed_no_signal(dot and destination == view_index)
-		view_requested.emit(destination)
-	)
 
 func _currency() -> void:
 	var icon := _texture(CURRENCY_ICONS.get(_entry_id().trim_prefix("currency."), ""))
@@ -732,7 +649,7 @@ func _stroke(parent: Control) -> void:
 	rest.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(rest)
 
-## Only the guide adds a blank gap between paragraphs; numbered lists count their lines from 1.
+## Numbered lists count their lines from 1.
 func _text(parent: Control, text: String, px := 21, numbered := false) -> void:
 	var lines := text.replace("\r", "").split("\n", false)
 	var count := 0
@@ -745,9 +662,6 @@ func _text(parent: Control, text: String, px := 21, numbered := false) -> void:
 		paragraph.size_flags_horizontal = SIZE_EXPAND_FILL
 		if parent.has_meta(&"indent_body"):
 			paragraph.add_theme_constant_override("margin_left", BODY_INDENT)
-		var guide := category == "encyclopedia.huong_dan_choi"
-		if guide and i > 0:
-			paragraph.add_theme_constant_override("margin_top", 12)
 		parent.add_child(paragraph)
 		_accent_body(paragraph, line, px, "%d. " % count if numbered else "", parent.has_meta(&"story"))
 
@@ -845,8 +759,6 @@ func _patterns() -> Array[RegEx]:
 		return _pattern_cache
 	var names: Array[String] = TERMS_EXACT.duplicate()
 	for group in BookIndex.INDEX:
-		if group == "encyclopedia.huong_dan_choi":
-			continue
 		for key in BookIndex.INDEX[group]:
 			var title := tr(key)
 			if title != key and not names.has(title):
