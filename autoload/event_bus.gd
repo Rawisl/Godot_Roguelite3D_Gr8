@@ -148,6 +148,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
+signal weapons_lent(owned: Array[StringName])  # RunState -> HUD: the training room's weapons, without a gain
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat. enemy_types: the boss id
 signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
 signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer

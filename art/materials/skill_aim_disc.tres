@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://y1b8vwj6r4x8"]
+
+[ext_resource type="Shader" uid="uid://cu10xyt4ususx" path="res://art/shaders/skill_aim_disc.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_aim_disc"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/aim_color = Color(0, 0.898, 1, 1)
+shader_parameter/radius = 4.0
+shader_parameter/rim_alpha = 0.6
+shader_parameter/center_alpha = 0.03
+shader_parameter/falloff = 2.2
+shader_parameter/line_alpha = 0.85
+shader_parameter/line_width = 0.05
+shader_parameter/spin = 0.03
+shader_parameter/inner_ring = 0.88
+shader_parameter/arc_ring = 0.6
+shader_parameter/tick_count = 48.0
+shader_parameter/arrow_size = 0.2
