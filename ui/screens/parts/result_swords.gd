@@ -1,5 +1,12 @@
 extends Control
 ## Both results share the entrance. Landing sounds, flashes and the fall use one clock.
+## The screens drop their boxes FRAME_GAP apart, each over FRAME_TIME, and start the words after
+## the wait start() returns, so the words follow the second impact on either screen.
+
+## Every sound the entrance asks for, as it asks for it.
+signal cue_played(id: StringName)
+
+const DEFEAT_CUE := &"defeat_sting"
 const BLADE := preload("res://contents/assets/encyclopedia/weapon_sword_base.png")
 const SKULL := preload("res://art/ui/hud/hud_parts/white_skull.png")
 const FIRST := 0.50
@@ -7,18 +14,28 @@ const SECOND := FIRST + 0.46
 const FALL := SECOND + 0.36
 const FLIGHT := 0.44
 const END := FALL + 1.0
+## The boxes of the opening: how long each one falls, and the wait between two of them.
+const FRAME_TIME := 0.32
+const FRAME_GAP := 0.1
 
 var _won := false
 var _time := 0.0
 var _motion: Tween
 
 
-func start(won: bool) -> void:
+## Starts the entrance once the screen has dropped its first box, and returns how long the words
+## wait after the last box: until the second impact, or one box fall with reduced motion.
+func start(won: bool, frame_count: int) -> float:
+	settle()
 	_won = won
 	_time = 0.0
 	show()
+	if GameState.get_setting(&"reduced_motion", false) == true:
+		_land()
+		return FRAME_TIME
 	_motion = create_tween().set_ignore_time_scale()
 	_motion.tween_method(_advance, 0.0, END, END)
+	return maxf(FRAME_TIME, SECOND - frame_count * FRAME_GAP)
 
 
 ## A skip settles the crest immediately. Never play a pair of late impacts over the buttons.
@@ -27,21 +44,34 @@ func settle() -> void:
 		return
 	_motion.kill()
 	_motion = null
+	_land()
+
+
+## The crest as it ends. A loss that has not heard its cue yet hears it now, once.
+func _land() -> void:
 	if not _won and _time < FALL:
-		AudioManager.play_defeat_sting()
+		_cue(DEFEAT_CUE)
 	_time = END
 	queue_redraw()
 
 
 func _advance(t: float) -> void:
 	if _time < FIRST and t >= FIRST:
-		AudioManager.play(&"result_clash_left")
+		_cue(&"result_clash_left")
 	if _time < SECOND and t >= SECOND:
-		AudioManager.play(&"result_clash_right")
+		_cue(&"result_clash_right")
 	if not _won and _time < FALL and t >= FALL:
-		AudioManager.play_defeat_sting()
+		_cue(DEFEAT_CUE)
 	_time = t
 	queue_redraw()
+
+
+func _cue(id: StringName) -> void:
+	cue_played.emit(id)
+	if id == DEFEAT_CUE:
+		AudioManager.play_defeat_sting()
+	else:
+		AudioManager.play(id)
 
 
 func _draw() -> void:

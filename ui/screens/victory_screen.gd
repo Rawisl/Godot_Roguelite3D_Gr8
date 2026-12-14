@@ -14,9 +14,9 @@ const BOARD := preload("res://ui/screens/parts/run_board.gd")
 const CURSOR_FREE_GROUP := &"frees_cursor"
 const FADE_TIME := 0.35
 ## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
+## The boxes keep the time of the swords, which both results share.
+const SWORDS := preload("res://ui/screens/parts/result_swords.gd")
 const FRAME_DROP := 60.0
-const FRAME_TIME := 0.32
-const FRAME_GAP := 0.1
 const TEXT_DROP := 26.0
 const TEXT_TIME := 0.26
 const TEXT_GAP := 0.07
@@ -39,7 +39,7 @@ var _intro_tweens: Array[Tween] = []
 var _open_pending := false
 
 @onready var _panel: PanelContainer = %Panel
-@onready var _swords: Control = %ResultSwords
+@onready var _swords: SWORDS = %ResultSwords
 @onready var _stats_bar: Control = %StatsBar
 ## True while the panel shows the fake victory before the hidden boss.
 var _fake: bool = false
@@ -202,12 +202,12 @@ func _play_intro() -> void:
 	for node: Control in frames + words:
 		_intro_rests[node] = node.position
 	_intro_running = true
-	_swords.start(true)
+	var words_after := _swords.start(true, frames.size())
 	for node in frames:
-		_drop(node, FRAME_DROP, FRAME_TIME)
-		if not await _wait(FRAME_GAP, id):
+		_drop(node, FRAME_DROP, SWORDS.FRAME_TIME)
+		if not await _wait(SWORDS.FRAME_GAP, id):
 			return
-	if not await _wait(maxf(FRAME_TIME, _swords.SECOND - frames.size() * FRAME_GAP), id):
+	if not await _wait(words_after, id):
 		return
 	for node in words:
 		_drop(node, TEXT_DROP, TEXT_TIME)

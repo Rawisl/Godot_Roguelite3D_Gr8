@@ -15,9 +15,9 @@ const RECORD_LINE := Color("#E8C25A")
 const RECORD_PLAIN := Color(0, 0, 0, 0.22)
 
 ## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
+## The boxes keep the time of the swords, which both results share.
+const SWORDS := preload("res://ui/screens/parts/result_swords.gd")
 const FRAME_DROP := 60.0
-const FRAME_TIME := 0.32
-const FRAME_GAP := 0.1
 const TEXT_DROP := 26.0
 const TEXT_TIME := 0.26
 const TEXT_GAP := 0.07
@@ -38,7 +38,7 @@ var _from_balance := -1
 var _to_balance := -1
 
 @onready var _board: BOARD = %RunBoard
-@onready var _swords: Control = %ResultSwords
+@onready var _swords: SWORDS = %ResultSwords
 @onready var _result: Label = %Result
 @onready var _hero_label: Label = %HeroLabel
 @onready var _hero_wave: Label = %HeroWave
@@ -228,12 +228,12 @@ func _play_intro() -> void:
 	for node: Control in frames + words + [_gain_label]:
 		_intro_rests[node] = node.position
 	_intro_running = true
-	_swords.start(_board.won)
+	var words_after := _swords.start(_board.won, frames.size())
 	for node in frames:
-		_drop(node, FRAME_DROP, FRAME_TIME)
-		if not await _wait(FRAME_GAP, id):
+		_drop(node, FRAME_DROP, SWORDS.FRAME_TIME)
+		if not await _wait(SWORDS.FRAME_GAP, id):
 			return
-	if not await _wait(maxf(FRAME_TIME, _swords.SECOND - frames.size() * FRAME_GAP), id):
+	if not await _wait(words_after, id):
 		return
 	for node in words:
 		_drop(node, TEXT_DROP, TEXT_TIME)
