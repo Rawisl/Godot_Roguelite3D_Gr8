@@ -1906,14 +1906,17 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bo
 	EventBus.enemy_count_changed.emit(enemies_alive, _queued_count(), total_wave_enemies)
 
 
-## The cycle's background stream: keeps units walking in between the flag surges, so the map is
-## never empty while the next flag waits for its time. Stops at cycle_spawn_stop, on boss waves and
-## once the running flag is cleared, so the player can empty the map before the next flag.
+## The cycle's background stream: lone units walking in after the flag's groups. Only a share of
+## the flags has one (has_cycle_stream, GameConfig.cycle_trickle_chance); the rest come out in
+## groups only. Stops at cycle_spawn_stop, on boss waves and once the running flag is cleared, so
+## the player can empty the map before the next flag.
 func _tick_cycle_stream(delta: float) -> void:
 	if not uses_wave_cycle() or not _cycle_active or _clock != Clock.WAVE:
 		return
 	var w := _latest_started_wave
 	if w <= 0 or is_boss_wave(w) or cycle_elapsed >= GameConfig.cycle_spawn_stop:
+		return
+	if not has_cycle_stream(w):
 		return
 	if _is_flag_cleared(w):
 		_stream_timer = 0.0
@@ -1936,6 +1939,14 @@ func _tick_cycle_stream(delta: float) -> void:
 	enemy.set_meta(&"cycle_stream", true)
 	total_wave_enemies += 1
 	_place_spawned_unit(enemy, pos, w)
+
+
+## True when flag wave_num sends lone stream units after its groups: a roll of
+## GameConfig.cycle_trickle_chance seeded from run_seed and the wave, so a run replays the same.
+func has_cycle_stream(wave_num: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "stream_roll", wave_num])
+	return rng.randf() < GameConfig.cycle_trickle_chance
 
 
 ## A random unit of the flag's own composition, so the stream matches the flag in kind and power.

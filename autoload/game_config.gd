@@ -39,7 +39,9 @@ extends Node
 @export var cycle_bonus_mithril_cap: int = 3
 ## Background stream between the flags: one unit of the running flag every interval while fewer
 ## than max_alive units are on the map, until spawn_stop seconds into the cycle or until the flag is
-## cleared (cycle_clear_ratio). These units do not count toward that ratio.
+## cleared (cycle_clear_ratio). These units do not count toward that ratio. Only a cycle_trickle_chance
+## share of the flags has a stream (drawn from the run seed); the others come out in groups only.
+@export var cycle_trickle_chance: float = 0.2
 @export var cycle_trickle_interval: float = 5.0
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 270.0
