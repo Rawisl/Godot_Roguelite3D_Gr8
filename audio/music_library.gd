@@ -13,6 +13,8 @@ extends Resource
 @export var boss: AudioStream
 ## RunEnd, after the lose sting.
 @export var run_end: AudioStream
+## The film of a won run (WinningOutro).
+@export var winning_outro: AudioStream
 ## Win sting for a cleared wave; nothing plays it at the moment.
 @export var win_sting: AudioStream
 ## Played once when the run is lost (RunEnd).

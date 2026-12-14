@@ -77,6 +77,8 @@ var _away := false
 var _leaving := 0.0
 ## From the first picture until the battle is given back.
 var _busy := false
+## The track of the battle, to go back to.
+var _battle_music: AudioStream
 var _still := false
 var _ink: Color
 
@@ -136,6 +138,9 @@ func open(fortress: Node3D) -> void:
 	_dialogs_were_held = ScreenManager.dialogs_held
 	ScreenManager.dialogs_held = true
 	_busy = true
+	_battle_music = AudioManager.current_music()
+	if AudioManager.music != null:
+		AudioManager.play_music(AudioManager.music.winning_outro)
 	_clear_the_view()
 	_set_stage()
 	_set_camera()
@@ -297,6 +302,8 @@ func _end() -> void:
 	for node: CanvasItem in [_dawn, _dark, _screen, _number, _words]:
 		node.visible = false
 	_home.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# Not when it is freed in the middle: leaving the battlefield picks its own music.
+	AudioManager.play_music(_battle_music)
 	_restore()
 	var lift := create_tween().set_ignore_time_scale(true)
 	lift.tween_property(_black, "color:a", 0.0, lift_seconds)
@@ -351,7 +358,8 @@ func _set_stage() -> void:
 		if model != null:
 			_stand = model.global_transform
 		else:
-			_stand.origin = commander.global_position
+			_stand = Transform3D(Basis(Vector3.UP, commander.global_rotation.y).scaled(Vector3.ONE * IntroFilmFigure.FOX_SIZE),
+					commander.global_position)
 		commander.hide()
 	_hero = IntroFilmFigure.create(IntroFilmFigure.FOX, 1.0, "Idle_A", 1.0, null)
 	_stage.add_child(_hero)

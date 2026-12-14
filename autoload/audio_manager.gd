@@ -71,6 +71,8 @@ const VOLUME_BUSES := {
 ## Added to the run's tracks (prep, combat, boss), so the skills and hits are heard over them;
 ## the menu, the run end and the stings keep their volume.
 @export var run_music_db: float = -20.0
+## Level of the film of a won run, a little over the battle's: nothing else is heard under it for long.
+@export var outro_music_db: float = -14.0
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
 ## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
@@ -351,17 +353,23 @@ func play_defeat_sting() -> void:
 		play_sting(music.lose_sting, music.run_end)
 
 func _update_music_volume() -> void:
-	# The boss intro freezes the battle but its music plays at full volume.
-	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
+	# The boss intro and the film of a won run freeze the battle but their music plays at full volume.
+	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) \
+			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO)
 	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
+		# The film of a won run shares its track with RunEnd, where it keeps its own level.
+		if music != null and _decks[i].stream == music.winning_outro and GameState.current == GameState.AppState.RUN:
+			run_db = outro_music_db
 		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset + run_db
 	_sting.volume_db = offset
 
 
 func _is_run_track(stream: AudioStream) -> bool:
-	return music != null and stream != null and (stream == music.prep or stream == music.combat or stream == music.boss)
+	if music == null or stream == null:
+		return false
+	return stream == music.prep or stream == music.combat or stream == music.boss
 #endregion
 
 #region Ducking
