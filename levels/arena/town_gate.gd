@@ -15,14 +15,15 @@ const SHADER := preload("res://art/shaders/town_barrier.gdshader")
 ## The arch hides what of the sheet lies outside its curve.
 const BARRIER_HEIGHT := 4.3
 const BARRIER_THICKNESS := 0.3
-## Past the line, so a commander caught against a closing barrier is pushed back out, not in.
+## Just past the line: a commander stopped from the arena side never gets across it.
 const BARRIER_DEPTH := 0.2
+## How far from the line a commander still counts as in the gateway.
+const REACH := 2.0
+## Kept between a commander set back and the barrier.
+const BARRIER_GAP := 0.01
 
 ## Half the width of the gateway.
 @export var half_width: float = 1.82
-## A commander that just walked out goes through enemies until it is this far from the line, so a
-## crowd at the gate cannot keep it in.
-@export var leave_clearance: float = 1.5
 
 var _commander: CharacterBody3D
 var _barrier_shape: CollisionShape3D
@@ -45,15 +46,37 @@ func is_barred() -> bool:
 	return _barrier_mesh.visible
 
 
+## Puts a commander the barrier closed on back on its own side: the arena, or the quarter for one
+## that was inside. Run after the commander has moved.
+func keep_to_side(commander: CharacterBody3D, inside: bool) -> void:
+	var offset := offset_of(commander.global_position)
+	if absf(offset.y) > half_width or absf(offset.x) > REACH:
+		return
+	var clearance := BARRIER_THICKNESS * 0.5 + _body_radius(commander) + BARRIER_GAP
+	var limit := BARRIER_DEPTH + clearance if inside else BARRIER_DEPTH - clearance
+	if (inside and offset.x >= limit) or (not inside and offset.x <= limit):
+		return
+	var local := to_local(commander.global_position)
+	local.x = -limit
+	commander.global_position = to_global(local)
+
+
 func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(_commander):
 		_adopt_commander()
 		return
+	_update_barrier()
 	var town: TownState = _commander.get(&"town_state")
-	var barred := not town.in_town and not town.is_gate_open()
+	_update_enemy_collision(town.in_town)
+
+
+func _update_barrier() -> void:
+	if not is_instance_valid(_commander):
+		return
+	var town: TownState = _commander.get(&"town_state")
+	var barred := not town.is_gate_open()
 	_barrier_mesh.visible = barred
 	_barrier_shape.disabled = not barred
-	_update_enemy_collision(town.in_town)
 
 
 func _update_enemy_collision(inside: bool) -> void:
@@ -62,10 +85,40 @@ func _update_enemy_collision(inside: bool) -> void:
 		_leaving = not inside
 		if inside:
 			_commander.collision_mask &= ~ENEMY_LAYER
-	if _leaving and offset_of(_commander.global_position).x < -leave_clearance:
+	if _leaving and _is_past_crowd():
 		_leaving = false
 	if not inside and not _leaving:
 		_commander.collision_mask |= ENEMY_LAYER
+
+
+## True once a commander that walked out is beyond the line enemies stand on to hit the Fortress
+## (or far off it) and no enemy is inside its body.
+func _is_past_crowd() -> bool:
+	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
+	var radius := _body_radius(_commander)
+	var offset := offset_of(_commander.global_position)
+	# Called by name: naming the Fortress class here closes a cycle of script dependencies.
+	var slot: Vector3 = fortress.call(&"get_melee_slot_position", self)
+	var melee_line := maxf(0.0, -offset_of(slot).x)
+	# Their line, then an enemy's radius and its own.
+	var clear := melee_line + radius * 2.0
+	if -offset.x < clear and offset.length() < clear * 2.0:
+		return false
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as CharacterBody3D
+		if enemy == null or enemy.collision_layer & ENEMY_LAYER == 0:
+			continue
+		var apart := enemy.global_position - _commander.global_position
+		if Vector2(apart.x, apart.z).length() < radius + _body_radius(enemy):
+			return false
+	return true
+
+
+static func _body_radius(body: Node3D) -> float:
+	var node := body.get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if node == null or not node.shape is CapsuleShape3D:
+		return 0.0
+	return (node.shape as CapsuleShape3D).radius * node.global_basis.get_scale().x
 
 
 ## Takes the Fortress body out of the commander's way and the barrier into it.
@@ -77,6 +130,9 @@ func _adopt_commander() -> void:
 	commander.add_collision_exception_with(fortress)
 	commander.collision_mask |= LAYER
 	_commander = commander
+	# The barrier moves with the wave the moment it changes, ahead of the commander's next step.
+	# Connected after the commander's own handler, so it reads the new wave state.
+	EventBus.state_changed.connect(_update_barrier.unbind(2))
 
 
 func _build_barrier() -> void:

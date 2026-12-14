@@ -40,6 +40,9 @@ func _walk_through_gate() -> void:
 	var area := TownArea.find(get_tree())
 	if area == null or area.gate == null:
 		return
+	if not is_gate_open():
+		area.gate.keep_to_side(_commander, in_town)
+		return
 	var offset := area.gate.offset_of(_commander.global_position)
 	var past := -offset.x if in_town else offset.x
 	if past <= CROSS_MARGIN or past > CROSS_REACH or absf(offset.y) > area.gate.half_width:
