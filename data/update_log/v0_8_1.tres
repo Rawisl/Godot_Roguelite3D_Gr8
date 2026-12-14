@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://bp6q2v7n8uh4a"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="qol1"]
+script = ExtResource("1")
+text_key = &"update_log.v0_8_1.qol.1"
+
+[sub_resource type="Resource" id="qol2"]
+script = ExtResource("1")
+text_key = &"update_log.v0_8_1.qol.2"
+
+[sub_resource type="Resource" id="bug1"]
+script = ExtResource("1")
+text_key = &"update_log.v0_8_1.bug.1"
+
+[sub_resource type="Resource" id="bug2"]
+script = ExtResource("1")
+text_key = &"update_log.v0_8_1.bug.2"
+
+[sub_resource type="Resource" id="gfx1"]
+script = ExtResource("1")
+text_key = &"update_log.v0_8_1.gfx.1"
+
+[resource]
+script = ExtResource("2")
+version = "0.8.1"
+name_key = &"update_log.v0_8_1.name"
+date = "30/11/2026"
+qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2")])
+bug_fixes = Array[ExtResource("1")]([SubResource("bug1"), SubResource("bug2")])
+graphics = Array[ExtResource("1")]([SubResource("gfx1")])
