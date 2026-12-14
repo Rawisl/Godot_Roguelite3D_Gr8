@@ -4,7 +4,7 @@ extends Node
 
 #-----------------------Run and Wave-----------------------#
 signal run_started
-signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | ABANDONED
+signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | ABANDONED | VICTORY
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int, is_boss: bool)
 signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled

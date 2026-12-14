@@ -1,0 +1,68 @@
+class_name GameModeData
+extends Resource
+## Rules of one game mode, read from data/config/game_modes/. The defaults are the endless mode: every
+## factor at 1, so a run or a test with no mode plays by the plain numbers of the game.
+
+const CAMPAIGN := &"campaign"
+const ENDLESS := &"endless"
+const NIGHTMARE := &"nightmare"
+const PATH := "res://data/config/game_modes/%s.tres"
+
+@export var id: StringName = ENDLESS
+@export var name_key: StringName = &"mode.endless"
+## Locked until the campaign was won once.
+@export var needs_campaign: bool = false
+## The guided first waves can be played in this mode.
+@export var has_tutorial: bool = false
+## The run is over once it is won; otherwise it goes on past the victory wave.
+@export var ends_at_victory: bool = false
+
+@export_group("Rewards")
+## Gold of kills, bosses and early clear bonuses.
+@export var gold_mult: float = 1.0
+@export var xp_mult: float = 1.0
+## Prestige the run is turned into at its end.
+@export var prestige_mult: float = 1.0
+
+@export_group("Enemies")
+@export var enemy_hp_mult: float = 1.0
+@export var damage_to_commander_mult: float = 1.0
+@export var damage_to_fortress_mult: float = 1.0
+## Ground speed of the Grunt next to its usual one.
+@export var grunt_speed_mult: float = 1.0
+## Fastest any other unit walks, as a share of the Grunt's speed in this mode; 0 sets no limit.
+@export var speed_cap_over_grunt: float = 0.0
+## Every unit but the bosses comes out elite.
+@export var all_elite: bool = false
+
+@export_group("Curse cards")
+## First wave that can draw a card; 0 keeps GameConfig.curse_min_wave.
+@export var curse_min_wave: int = 0
+## The same chance on every normal wave; below 0 keeps the climbing chance of GameConfig.
+@export var curse_flat_chance: float = -1.0
+
+
+static func load_mode(mode_id: StringName) -> GameModeData:
+	return load(PATH % mode_id) as GameModeData
+
+
+## The mode of the run being played in this tree; the plain rules when there is none.
+static func of_run(tree: SceneTree) -> GameModeData:
+	var rs := tree.get_first_node_in_group(&"run_state") as RunState if tree != null else null
+	return rs.mode if rs != null else load_mode(ENDLESS)
+
+
+## Ground speed limit of a unit in this mode, 0 for none. grunt_speed is the Grunt's usual speed.
+func speed_limit(unit_id: StringName, grunt_speed: float) -> float:
+	var grunt := grunt_speed * grunt_speed_mult
+	if unit_id == &"grunt":
+		return grunt if grunt_speed_mult < 1.0 else 0.0
+	return grunt * speed_cap_over_grunt
+
+
+## A hit of an enemy scaled for its target. True damage only counts when a unit dealt it: a fall or a
+## death penalty is no attack.
+static func scale_hit(info: DamageInfo, mult: float) -> int:
+	if info.amount <= 0 or (info.is_true and not info.source is Enemy):
+		return info.amount
+	return maxi(1, roundi(float(info.amount) * mult))

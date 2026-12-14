@@ -30,6 +30,8 @@ const TRANSITIONS := {
 
 ## End type of the tutorial run once it is finished or skipped.
 const TUTORIAL_DONE := &"TUTORIAL_DONE"
+## End type of a won run in a mode that ends at the victory wave.
+const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
@@ -240,7 +242,8 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
 	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
-	if current == AppState.RUN and battlefield != null and (fortress_falls or has_summary):
+	# A won run has had its own film.
+	if end_type != VICTORY and current == AppState.RUN and battlefield != null and (fortress_falls or has_summary):
 		TimeManager.reset_time_scale()
 		TimeManager.request_pause(TimeManager.REASON_DEFEAT_OUTRO)
 		# Abandon is pressed in the pause menu, which would stay over the outro.

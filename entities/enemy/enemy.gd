@@ -128,6 +128,8 @@ var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
 ## Speed scale of the wave, times the speed factor of the curse card once one is applied.
 var wave_speed_mult: float = 1.0
+## Ground speed limit of the game mode, under the wave, frenzy and slow factors; 0 for none.
+var mode_speed_limit: float = 0.0
 var scaled_damage: int = 0
 var scale_config: ScaleConfig = null
 
@@ -1458,7 +1460,10 @@ func _is_charger() -> bool:
 ## Ground speed with every factor: wave, frenzy, slow and the spawn rush.
 func _move_speed() -> float:
 	var rush: float = data.spawn_rush_speed_mult if (data != null and rush_active) else 1.0
-	return (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor() * rush
+	var speed: float = (data.move_speed if data else 3.5) * rush
+	if mode_speed_limit > 0.0:
+		speed = minf(speed, mode_speed_limit)
+	return speed * speed_multiplier * get_slow_factor()
 
 
 ## The rush ends at the first contact with the hero or the Fortress; the unit then walks and fights
@@ -3156,7 +3161,7 @@ func _grant_kill_rewards() -> void:
 			rs.add_prestige(_scaled_prestige())
 			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance() * reward_scale.w)
 			rs.add_mithril(mithril)
-		xp = _get_kill_xp(tree) * reward_scale.y
+		xp = _get_kill_xp(tree) * reward_scale.y * GameModeData.of_run(tree).xp_mult
 	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
 			global_position, source, hit_by_commander, false)
 
@@ -3175,7 +3180,8 @@ func _get_kill_gold() -> float:
 	if not in_hazard_room and killer_source == &"OTHER":
 		return 0.0
 	var hero := in_hazard_room or killer_source == &"HERO"
-	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x
+	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x \
+			* GameModeData.of_run(get_tree() if is_inside_tree() else null).gold_mult
 
 
 ## Prestige this unit pays on death. Bosses pay theirs through boss_defeated.

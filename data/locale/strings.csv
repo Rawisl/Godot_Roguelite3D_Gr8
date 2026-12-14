@@ -3,6 +3,15 @@ hud.wave,Wave
 hud.gold,Vàng
 hud.cast_bar,Thi triển
 menu.play,Chơi
+mode.title,Chọn chế độ
+mode.campaign,Chiến dịch
+mode.endless,Thử thách vô tận
+mode.nightmare,Thảm họa ác mộng tử linh
+mode.locked,Hoàn thành chế độ Chiến dịch (30 wave) để mở khóa.
+mode.skip_tutorial.title,Hướng dẫn
+mode.skip_tutorial.body,Bạn có muốn bỏ qua phần hướng dẫn không?
+mode.skip_tutorial.skip,Bỏ qua
+mode.skip_tutorial.play,Chơi hướng dẫn
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -421,6 +430,7 @@ run_end.result.defeat,Thất bại
 run_end.hero.defeat,Dừng chân ở wave
 run_end.result.survived,Hành trình kết thúc
 run_end.hero.survived,Sống sót tới wave
+run_end.hero.won,Hoàn thành wave
 run_end.value.collected,{pending} + {buffer} × {ratio}%
 victory.title,Chiến thắng!
 victory.subtitle,"Chúc mừng bạn đã thành công đẩy lùi được làn sóng quái vật. Bóng tối ngủ yên sẽ được đánh thức, những thử thách lớn hơn đang chờ đợi phía trước, chúc bạn may mắn o(^_^)o"
@@ -977,7 +987,7 @@ run_end.tile.level,Cấp độ
 run_end.tile.prestige,Danh vọng nhận được
 run_end.prestige.collected,Uy tín thu được
 run_end.prestige.rate,Tỉ lệ đổi
-run_end.prestige.mult,Hệ số khởi đầu
+run_end.prestige.mult,Hệ số chế độ
 run_end.prestige.mult_value,×{mult}
 run_end.prestige.result,Danh vọng
 run_end.prestige.balance,Số dư
