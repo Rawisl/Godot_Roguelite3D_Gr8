@@ -608,7 +608,7 @@ func _show_aim() -> void:
 	if idle:
 		var ahead: Vector3 = commander.global_position + commander.aim_dir * _aim.reach
 		spot = _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, ahead, commander.aim_dir)
-	var state := SkillAimMarker.state_of(commander.skill_runner, _aim_slot)
+	var state := SkillAimMarker.state_of(commander, _aim_slot)
 	if idle or _cancel_skill:
 		state = SkillAimMarker.State.CANCEL
 	marker.show_aim(_aim, commander.global_position, spot, state)

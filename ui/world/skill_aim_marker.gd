@@ -7,7 +7,7 @@ extends Node3D
 ## the skill key held to aim (CommanderInput.aiming) and the mouse; on phones PhoneControls drives it.
 
 ## READY: letting go casts. COOLDOWN: the skill still waits. CANCEL: letting go does nothing for
-## another reason (finger on the cancel button, no enemy in reach, commander stunned).
+## another reason (finger on the cancel button, no enemy in reach, commander busy or stunned).
 enum State { READY, COOLDOWN, CANCEL }
 
 ## Palette `skill_aim_ready`, `skill_aim_cooldown` and `skill_aim_cancel`, one colour for the whole
@@ -88,14 +88,16 @@ func _process(_delta: float) -> void:
 		if not wish.is_finite():
 			wish = commander.global_position + facing * aim.reach
 		spot = aim.landing(runner.get_skill_id(slot), commander, wish, facing)
-	show_aim(aim, commander.global_position, spot, state_of(runner, slot))
+	show_aim(aim, commander.global_position, spot, state_of(commander, slot, input.buffer_time))
 
 
-## How the aim of the skill in a slot looks now: red on cooldown, grey when the commander cannot act.
-static func state_of(runner: SkillRunner, slot: int) -> State:
-	if runner.get_cooldown_left(slot) > 0.0:
+## How the aim of the skill in a slot looks now: red on cooldown, grey when letting go would not
+## cast (commander.can_cast_skill, which the cast itself asks too). early_by: see there.
+static func state_of(commander: Node3D, slot: int, early_by := 0.0) -> State:
+	var runner := commander.get(&"skill_runner") as SkillRunner
+	if runner != null and runner.get_cooldown_left(slot) > 0.0:
 		return State.COOLDOWN
-	return State.READY if runner.can_use(slot) else State.CANCEL
+	return State.READY if commander.call(&"can_cast_skill", slot, early_by) else State.CANCEL
 
 
 func _color_of(state: State) -> Color:
