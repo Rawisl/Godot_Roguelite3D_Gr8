@@ -37,14 +37,15 @@ func _update(delta: float) -> void:
 		return
 	if not TownMarkers.park(_beacon, area):
 		return
-	var spot_marker := area.inside_gate if town.in_town else area.outside_gate
-	if spot_marker == null:
+	if area.gate == null:
 		return
-	# The gate only opens in PREP or after a flag called early, so otherwise nothing points at it.
-	if town.gate_refusal() != TownState.REASON_NONE or town.is_near_gate():
-		return
-	var spot := spot_marker.global_position
+	var spot := area.gate.global_position
 	var feet := commander.global_position
+	var reach := area.inside_gate_range if town.in_town else area.outside_gate_range
+	# The gate only opens in PREP or after a flag called early, so otherwise nothing points at it.
+	# Close by, the gate is in view and needs no pointer.
+	if town.gate_refusal() != TownState.REASON_NONE or Vector2(spot.x - feet.x, spot.z - feet.z).length() <= reach:
+		return
 	var height := beacon_height_inside if town.in_town else beacon_height_outside
 	_beacon.visible = true
 	TownMarkers.place_beacon(_beacon, spot, height, 0.0)
