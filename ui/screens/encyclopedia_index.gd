@@ -4,7 +4,7 @@ const INDEX := {
 	"encyclopedia.tien_te": ["summary.row.gold", "hud.mithril", "encyclopedia.uy_tin", "summary.row.prestige", "encyclopedia.xp", "menu.meta_shop"],
 	"controls.group.build": ["tower.arrow", "tower.cannon"],
 	"encyclopedia.quan_dich": ["enemy.grunt", "enemy.archer", "enemy.sniper", "enemy.rider", "enemy.assassin", "enemy.suicide_squad", "enemy.captain", "enemy.knight", "enemy.undead", "enemy.brute", "encyclopedia.chua_gap"],
-	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede"],
+	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede", "enemy.necromancer"],
 	# Active skills by rarity tier (C, B, A), then passive, stat and tower cards.
 	"encyclopedia.ky_nang": ["skill.whirlwind.name", "skill.sword_wave.name", "skill.firebomb.name", "skill.ground_pound.name",
 		"skill.sky_blade.name", "skill.blade_tempest.name", "skill.vortex_pull.name", "skill.triple_dash.name",

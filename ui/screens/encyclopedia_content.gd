@@ -399,8 +399,11 @@ func _boss_attacks() -> void:
 		i += 1
 
 func _boss_tactics() -> void:
-	_text(_section(self,"bestiary.section.phase_two"),_lore("phase_two"))
-	_text(_section(self,"encyclopedia.cuong_no"),tr("bestiary.boss.enrage"))
+	# A boss can name its second phase and replace the shared Enrage note with its own.
+	var phase_title := _lore("phase_two.title")
+	_text(_section(self,phase_title if not phase_title.is_empty() else "bestiary.section.phase_two"),_lore("phase_two"))
+	var enrage := _lore("enrage")
+	_text(_section(self,"encyclopedia.cuong_no"),enrage if not enrage.is_empty() else tr("bestiary.boss.enrage"))
 	_text(_section(self,"encyclopedia.chien_thuat"),_lore("tactics"))
 
 func _weapon() -> void:
