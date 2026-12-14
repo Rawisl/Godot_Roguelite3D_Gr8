@@ -42,6 +42,11 @@ func _ready() -> void:
 	# The fortress entity keeps its hit box but the arena model is what you see.
 	(%Fortress.get_node(^"Model") as Node3D).visible = false
 	_arena.get_node(^"Fortress").add_to_group(&"fortress_model")
+	# Under the arena, so it is hidden with it while the Hazard room is in use.
+	var damage := FortressDamageFx.new()
+	damage.name = "FortressDamageFx"
+	_arena.add_child(damage)
+	damage.setup(_arena.get_node(^"Fortress"), _arena.get_node_or_null(^"FortressQuarter"))
 	var slots := %Slots
 	for i in WALL_PADS.size():
 		var slot := slots.get_node("W%d" % (i + 1)) as Node3D
