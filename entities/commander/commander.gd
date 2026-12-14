@@ -2312,7 +2312,9 @@ func take_damage(damage_input: Variant) -> void:
 	var final_amount: int = info.amount
 	if not info.is_true and stats != null and info.amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
-		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
+		# The revive buff lifts the cap to its own size while it runs.
+		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0,
+				maxf(GameConfig.commander_armor_cap, buff_armor))
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
 		if _skill_guard_left > 0.0:

@@ -240,14 +240,15 @@ func test_buff() -> void:
 	_revive_with(CommanderRevive.BUFF_ARMOR)
 	_walk_out()
 	var base: float = _commander.stat_block.get_value(&"armor_pct")
-	var armor := minf(base + GameConfig.revive_buff_armor_pct, GameConfig.commander_armor_cap)
+	var cap := maxf(GameConfig.commander_armor_cap, GameConfig.revive_buff_armor_pct)
+	var armor := minf(base + GameConfig.revive_buff_armor_pct, cap)
 	var before: int = _commander.health.hp
 	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL))
 	assert_true(before - _commander.health.hp == maxi(1, ceili(50.0 * (1.0 - armor))), "armor buff adds to the armor")
 	_commander.stat_block.set_add(&"armor_pct", &"test", 1.0)
 	before = _commander.health.hp
 	_commander.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL))
-	assert_true(before - _commander.health.hp == maxi(1, ceili(40.0 * (1.0 - GameConfig.commander_armor_cap))), "armor stays under the cap")
+	assert_true(before - _commander.health.hp == maxi(1, ceili(40.0 * (1.0 - cap))), "armor stays under the buff's cap")
 	_commander.stat_block.clear_source(&"test")
 	_teardown()
 
