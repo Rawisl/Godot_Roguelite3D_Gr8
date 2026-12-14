@@ -96,6 +96,9 @@ const FALLBACK_ENEMY_ID := &"grunt"
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
 @export var enable_victory_screen: bool = true
+## The film of the win before its panel (WinningOutro). The game scene turns it on; it shows only with
+## the victory screen.
+@export var enable_winning_outro: bool = false
 ## Off: no wave starts on a timer and the next wave button only shows in PREP.
 @export var wave_clock_enabled: bool = true
 
@@ -2056,10 +2059,25 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 
 func _announce_victory() -> void:
 	_victory_handled = true
+	# Taken now, so the seconds before the film do not count into the time of the win.
+	var snapshot := GameState.run_snapshot()
 	if enable_victory_screen:
 		_waiting_victory_continue = true
 		_refresh_next_wave_available()
-	EventBus.run_victory.emit(GameConfig.victory_wave, GameState.run_snapshot())
+		if enable_winning_outro:
+			await _play_winning_outro()
+	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
+
+
+## Loaded here, so a scene without the film does not pull its models in.
+func _play_winning_outro() -> void:
+	var battlefield := get_tree().current_scene
+	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	if fortress == null:
+		return
+	var outro := (load("res://ui/screens/winning_outro.tscn") as PackedScene).instantiate() as WinningOutro
+	battlefield.add_child(outro)
+	await outro.play(fortress)
 
 
 func _on_victory_continue_requested() -> void:
