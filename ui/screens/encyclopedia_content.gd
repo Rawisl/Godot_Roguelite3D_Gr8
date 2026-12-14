@@ -12,6 +12,7 @@ const HIGHLIGHT_INK: Dictionary[String, Color] = {
 	"encyclopedia.tien_te": Color("#b06d00"),
 	"controls.group.build": Color("#3f7d2a"),
 	"encyclopedia.quan_dich": Color("#c0431f"),
+	"encyclopedia.quai_tinh_anh": Color("#7b3fa6"),
 	"hud.offscreen.boss": Color("#b02a63"),
 	"encyclopedia.ky_nang": Color("#7a45b8"),
 	"panel.weapon.title": Color("#3a5fb0"),
@@ -83,6 +84,7 @@ const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "en
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
 ## Pages without entries: their blocks, read from bestiary.world.<page>.<block>.title and .text.
 const WORLD := {
+	"encyclopedia.quai_tinh_anh": ["elite", ["intro", "look", "stats", "endless", "tips"]],
 	"encyclopedia.thoi_tiet": ["weather", ["intro", "rain", "fog", "sandstorm", "blood_moon", "note"]],
 	"encyclopedia.modifier_dot": ["curse", ["intro", "swift", "armored", "note"]],
 	"encyclopedia.debuff": ["status", ["intro", "slow", "stun", "tower_slow"]],
@@ -560,6 +562,14 @@ func _world_values() -> Dictionary:
 	if armored != null:
 		values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
 		values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+	var scale := load("res://data/config/scale_config.tres") as ScaleConfig
+	if scale != null:
+		values.merge({"elite_min": scale.elite_per_wave_min, "elite_max": scale.elite_per_wave_max,
+			"elite_tail": roundi(scale.elite_tail_share*100.0), "elite_victory": GameConfig.victory_wave,
+			"elite_hp": UiFormat.num(scale.elite_hp_mult), "elite_dmg": UiFormat.num(scale.elite_damage_mult),
+			"elite_size": UiFormat.num(scale.elite_size), "elite_fortress": roundi((scale.elite_fortress_damage_mult-1.0)*100.0),
+			"endless_min": roundi(scale.endless_elite_chance_min*100.0), "endless_max": roundi(scale.endless_elite_chance_max*100.0),
+			"endless_hp": UiFormat.num(scale.endless_elite_hp_mult), "endless_dmg": UiFormat.num(scale.endless_elite_damage_mult)})
 	return values
 
 ## Key of the open entry inside bestiary.*: grunt, tower.arrow, weapon.frost, skill.whirlwind,

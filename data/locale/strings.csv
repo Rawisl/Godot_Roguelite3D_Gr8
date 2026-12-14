@@ -1351,6 +1351,17 @@ bestiary.world.curse.armored.title,Bền bỉ
 bestiary.world.curse.armored.text,Quân của wave đó nhận ít hơn {tower}% sát thương từ tháp và {hero}% từ Chỉ huy.
 bestiary.world.curse.note.title,Lưu ý
 bestiary.world.curse.note.text,Thẻ chỉ áp lên quân của đúng wave đó. Không bao giờ áp lên boss hay wave boss.
+encyclopedia.quai_tinh_anh,Quái tinh anh
+bestiary.world.elite.intro.title,Là gì
+bestiary.world.elite.intro.text,"Mỗi wave thường từ 1 tới {elite_victory} có {elite_min} tới {elite_max} quái tinh anh, luôn nằm trong {elite_tail}% quân cuối của wave để chốt sổ. Có hai con thì chúng không đi liền nhau."
+bestiary.world.elite.look.title,Nhận diện
+bestiary.world.elite.look.text,"To gấp {elite_size} lần quân cùng loại, có cột hào quang tím bốc lên quanh người. Cột hào quang khác vòng tím dưới chân của thẻ nguyền rủa Bền bỉ."
+bestiary.world.elite.stats.title,Sức mạnh
+bestiary.world.elite.stats.text,"Máu gấp {elite_hp} lần, sát thương lên Chỉ huy và công trình gấp {elite_dmg} lần. Đánh vào Tường thành chỉ đau hơn quân thường {elite_fortress}%. Phần thưởng khi hạ vẫn như quân thường."
+bestiary.world.elite.endless.title,Endless
+bestiary.world.elite.endless.text,"Từ Endless, mỗi wave có {endless_min}-{endless_max}% quân là tinh anh. Vì đông hơn nên yếu hơn: máu gấp {endless_hp} lần, sát thương gấp {endless_dmg} lần."
+bestiary.world.elite.tips.title,Lưu ý
+bestiary.world.elite.tips.text,"Không có tinh anh ở wave boss và Hazard Trial. Giữ kỹ năng mạnh cho cuối wave, lúc tinh anh xuất hiện."
 bestiary.world.status.intro.text,"HUD hiển thị hiệu ứng và thời gian còn lại. Lướt né, hồi máu hoặc đổi vũ khí đều không xóa hiệu ứng."
 bestiary.world.status.slow.title,Làm chậm
 bestiary.world.status.slow.text,Đứng trong vũng độc của Skeletal Centipede thì Chỉ huy chậm đi. Hiệu ứng còn kéo dài thêm một lúc sau khi rời vũng.

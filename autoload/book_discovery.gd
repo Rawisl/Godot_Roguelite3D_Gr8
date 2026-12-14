@@ -93,7 +93,9 @@ func _ready() -> void:
 		record("controls.group.build", "tower." + id))
 	EventBus.enemy_spawned.connect(func(unit):
 		if unit is Enemy and unit.data != null:
-			record("encyclopedia.quan_dich", "enemy.%s" % unit.data.id))
+			record("encyclopedia.quan_dich", "enemy.%s" % unit.data.id)
+		if unit.get("is_elite") == true:
+			world("encyclopedia.quai_tinh_anh"))
 	EventBus.boss_intro_started.connect(func(id, _wave):
 		record("hud.offscreen.boss", "enemy.%s" % id))
 	EventBus.gold_changed.connect(func(value):
