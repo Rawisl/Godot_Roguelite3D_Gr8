@@ -13,6 +13,18 @@ const BUBBLES: Array[Array] = [
 	[&"family", 41.0, 44.3, 2.9, 10, 3], [&"guard", 51.8, 55.0, 1.9, 7, 2], [&"necromancer", 65.0, 67.7, 6.4, 13, 1],
 	[&"figure", 83.0, 85.5, 1.9, 9, 0], [&"figure", 85.6, 88.1, 1.9, 12, 0], [&"figure", 88.2, 90.7, 1.9, 10, 0],
 ]
+## The lines under the picture: [key, from, to], one who went before talking to the new one.
+## None runs while a bubble is up.
+const LINES: Array[Array] = [
+	["intro_film.line.wake", 7.5, 13.4],
+	["intro_film.line.parents", 16.8, 20.6],
+	["intro_film.line.children", 25.6, 31.1],
+	["intro_film.line.village", 34.5, 39.4],
+	["intro_film.line.siege", 44.8, 49.8],
+	["intro_film.line.guard", 55.4, 60.8],
+	["intro_film.line.army", 68.0, 73.8],
+	["intro_film.line.foxes", 74.2, 79.8],
+]
 const FAREWELL_FROM := 93.5
 const FAREWELL_TO := 96.6
 const FAREWELL_SIZE := 40
@@ -53,6 +65,8 @@ func _draw() -> void:
 	_draw_number(time)
 	for index in range(BUBBLES.size()):
 		_draw_bubble(index, time)
+	if farewell_font != null:
+		_draw_lines(farewell_font, LINES, time, farewell_white, farewell_red)
 	_draw_farewell(time)
 	_draw_skip_hint()
 
@@ -114,7 +128,7 @@ func _draw_bubble(index: int, time: float) -> void:
 	_draw_speech(_bubble_style, box, point, tone, alpha, letters, index, int((time - from) * WRITING) + 1, time)
 
 
-## The only words a player can read. In the text, [ and ] hold the parts in red.
+## The last words, larger than the lines before them. In the text, [ and ] hold the parts in red.
 func _draw_farewell(time: float) -> void:
 	if time < FAREWELL_FROM or time > FAREWELL_TO or farewell_font == null:
 		return
