@@ -112,7 +112,8 @@ func _run() -> void:
 	var shipped: Node = AM_SCENE.instantiate()
 	add_child(shipped)
 	for id in [&"ui_click", &"alert_t1", &"commander_hit", &"boss_stomp_windup", &"tower_arrow_shot", &"enemy_hit", &"boss_enraged",
-			&"level_up", &"reward_cards", &"tower_destroyed", &"fortress_heavy_hit", &"low_hp_heartbeat"]:
+			&"level_up", &"reward_cards", &"tower_destroyed", &"fortress_heavy_hit", &"low_hp_heartbeat",
+			&"result_clash_left", &"result_clash_right"]:
 		_check("shipped library has %s" % id, shipped._entries.has(id) and shipped._entries[id].stream != null)
 	_check("pool has 32 voices", shipped._voices.size() == 32)
 	# every state has a track; loops loop, stings play once.
@@ -246,7 +247,9 @@ func _run_music() -> void:
 	_am._on_wave_state_changed(&"SUMMARY")
 	_check("SUMMARY no longer changes the music or plays a sting", _am.current_music() == lib.prep and not _am._sting.playing)
 	_am._on_app_state_changed(GameState.AppState.RUN_END, GameState.AppState.RUN)
-	_check("RunEnd plays the lose sting", _am.current_music() == null and _am._sting.stream == lib.lose_sting)
+	_check("RunEnd waits for the swords before the loss cue", _am.current_music() == null and not _am._sting.playing)
+	_am.play_defeat_sting()
+	_check("The falling swords play the lose sting", _am.current_music() == null and _am._sting.stream == lib.lose_sting)
 	var saved_summary := GameState.last_run_summary
 	GameState.last_run_summary = {"victory_reached": true}
 	_am._on_app_state_changed(GameState.AppState.RUN_END, GameState.AppState.RUN)

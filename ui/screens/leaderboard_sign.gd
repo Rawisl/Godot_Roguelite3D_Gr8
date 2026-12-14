@@ -3,6 +3,8 @@ extends Control
 const OAK := preload("res://ui/icons/wood/settings_oak.png")
 
 @export_group("Colours")
+## Tint the oak independently of the trim and hanging chains.
+@export var plank_tint := Color.WHITE
 ## Dark outer frame of the sign.
 @export var plank_frame := Color("#39281d")
 ## Inner trim line of the sign.
@@ -19,7 +21,7 @@ const OAK := preload("res://ui/icons/wood/settings_oak.png")
 
 func _draw() -> void:
 	var plank := Rect2(Vector2.ZERO, size)
-	draw_texture_rect(OAK, plank, false)
+	draw_texture_rect(OAK, plank, false, plank_tint)
 	draw_rect(plank.grow(-2), plank_frame, false, 4)
 	draw_rect(plank.grow(-6), plank_trim, false, 2)
 	for x: float in [34.0, size.x - 34.0]:
