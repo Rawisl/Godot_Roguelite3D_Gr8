@@ -207,6 +207,7 @@ locale/fallback="vi"
 3d_physics/layer_5="proj_player"
 3d_physics/layer_6="proj_enemy"
 3d_physics/layer_7="click"
+3d_physics/layer_9="town_gate"
 
 [physics]
 

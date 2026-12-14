@@ -511,7 +511,7 @@ func get_buff_dealt_mult(is_boss: bool) -> float:
 
 
 ## Ends every action in progress, its effects and its push, without spending anything.
-func drop_actions() -> void:
+func drop_actions(keep_dodge: bool = false) -> void:
 	if town_supplies != null:
 		town_supplies.cancel_cast()
 	_cmd_input.discard()
@@ -524,7 +524,7 @@ func drop_actions() -> void:
 	status.clear()
 	_battle_cry_active_timer = 0.0
 	_end_battle_cry_zone()
-	if is_dodging:
+	if is_dodging and not keep_dodge:
 		_end_dodge()
 	if is_attacking:
 		_interrupt_attack()
