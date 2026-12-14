@@ -33,6 +33,10 @@ func _ready() -> void:
 	await test_approaches()
 	await test_held_gate()
 	test_enemies()
+	await test_closing_on_commander()
+	await test_held_gate_inside()
+	await test_crowded_exit()
+	await test_guide()
 	await test_camera()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -175,6 +179,78 @@ func test_enemies() -> void:
 	var enemy: CharacterBody3D = preload("res://entities/enemy/enemy.tscn").instantiate()
 	assert_true(enemy.collision_mask & fortress.collision_layer != 0 and enemy.collision_mask & TownGate.LAYER == 0, "enemies still meet the whole Fortress")
 	enemy.free()
+
+
+## PREP ends while the commander is in the gateway, past where the barrier stops it.
+func test_closing_on_commander() -> void:
+	print("[CASE] closing on the commander")
+	for x: float in [-19.8, -20.02, -20.29]:
+		_state(PREP)
+		await _set_down(OUTSIDE)
+		_commander.global_position = Vector3(x, 0.1, 0)
+		_state(COMBAT)
+		await _frames(5)
+		assert_true(not _commander.is_in_town() and _commander.global_position.x > -19.7, "caught at %.2f, it stays on the arena side (%s)" % [x, _commander.global_position])
+		await _hold_keys(Vector3.RIGHT, 90)
+		assert_true(_commander.global_position.x > -17.0, "and walks away (%s)" % _commander.global_position)
+
+
+func test_held_gate_inside() -> void:
+	print("[CASE] held gate from inside")
+	var town: TownState = _commander.town_state
+	_state(PREP)
+	await _set_down(OUTSIDE)
+	await _walk_to(INSIDE)
+	_state(COMBAT)
+	town.gate_held = true
+	await _walk_to(OUTSIDE, 150)
+	assert_true(_gate.is_barred() and _commander.is_in_town() and _commander.global_position.x < -20.3, "a held gate keeps the commander in (%s)" % _commander.global_position)
+	town.gate_held = false
+	await _frames(10)
+	assert_true(_commander.is_in_town(), "unlocking does not move a standing commander out")
+	await _walk_to(OUTSIDE)
+	assert_true(not _commander.is_in_town(), "normal exit is open during a wave")
+
+
+## Enemies stand on the Fortress's melee line, right in front of the gate.
+func test_crowded_exit() -> void:
+	print("[CASE] crowded exit")
+	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
+	var line := fortress.get_melee_slot_position(_gate)
+	_state(PREP)
+	await _set_down(OUTSIDE)
+	await _walk_to(INSIDE)
+	_state(COMBAT)
+	var crowd: Array[Node3D] = []
+	for i in 12:
+		var enemy: CharacterBody3D = preload("res://entities/enemy/enemy.tscn").instantiate()
+		add_child(enemy)
+		enemy.set_physics_process(false)
+		enemy.global_position = Vector3(line.x, 0.1, lerpf(-2.0, 2.0, i / 11.0))
+		crowd.append(enemy)
+	await _frames(3)
+	await _hold_keys(Vector3.RIGHT, 180)
+	assert_true(_commander.global_position.x > -15.0, "walks out through the crowd (%s)" % _commander.global_position)
+	assert_true(_commander.collision_mask & TownGate.ENEMY_LAYER != 0, "and meets enemies again")
+	for enemy in crowd:
+		enemy.queue_free()
+	await _frames(3)
+
+
+func test_guide() -> void:
+	print("[CASE] guide")
+	var prompt: TownGatePrompt = preload("res://ui/hud/parts/town_gate_prompt.tscn").instantiate()
+	add_child(prompt)
+	_state(PREP)
+	await _set_down(Vector3(-19, 0.1, 0))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(not prompt._beacon.visible, "no pointer a step from the gate")
+	await _set_down(OUTSIDE)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(prompt._beacon.visible and absf(prompt._beacon.global_position.x - _gate.global_position.x) < 0.1, "farther off, the beacon stands over the gate")
+	prompt.queue_free()
 
 
 func test_camera() -> void:
