@@ -98,6 +98,18 @@ func _exit_tree() -> void:
 	_spells.clear()
 
 
+## The spells hurt over a bigger area too. What spreads them out grows with them, so the gaps to stand
+## in stay; the distances it keeps and casts from do not.
+func _sized_fields() -> Array[StringName]:
+	return [&"staff_laser_width", &"staff_laser_overshoot", &"staff_laser_min_length", &"staff_laser_range",
+		&"shield_radius", &"meteor_radius", &"meteor_scatter", &"meteor_portal_height", &"meteor_portal_spread",
+		&"meteor_portal_spacing", &"meteor_portal_radius", &"star_hit_radius", &"star_orb_height",
+		&"teleport_blast_radius", &"teleport_wave_width", &"vortex_radius", &"vortex_stop_distance",
+		&"cloud_radius", &"cloud_pool_radius", &"phantom_scale_mult", &"slam_small_radius", &"slam_large_radius",
+		&"last_stand_blast_radius", &"last_stand_wave_width", &"revive_portal_radius", &"revive_beam_radius", &"revive_beam_height",
+		&"revive_strike_radius", &"revive_column_splash_radius", &"revive_column_spacing"]
+
+
 func _nd() -> NecromancerBossData:
 	return data as NecromancerBossData
 
@@ -310,7 +322,7 @@ func _begin_revive() -> void:
 	sound_cue.emit(&"teleport")
 	_revive_left = d.revive_fall_time
 	var hole := NecroRing.new()
-	hole.setup(PackedFloat32Array([1.6]), d.revive_fall_time + 0.3, black_hole_material)
+	hole.setup(PackedFloat32Array([1.6 * scale.x]), d.revive_fall_time + 0.3, black_hole_material)
 	_add_spell(hole, global_position)
 	_play_fit(CLIP_SPAWN_GROUND, d.revive_fall_time, true)
 	stage_changed.emit(stage)
@@ -448,6 +460,7 @@ func _drop_column(spot: Vector3) -> void:
 	var d := _nd()
 	spot.y = global_position.y
 	var column := NecroColumn.new()
+	column.size = scale.x
 	column.setup(d.revive_column_fall_time, d.revive_column_splash_radius, column_material, telegraph_material)
 	column.on_land = func(centre: Vector3, radius: float) -> void:
 		sound_cue.emit(&"column")
@@ -557,6 +570,14 @@ func summons_alive() -> int:
 
 
 #region Update
+## The elite column goes where the model goes: into the ground, away, and down from the portal.
+func _process(_delta: float) -> void:
+	var model := _model()
+	if _markers != null and model != null:
+		_markers.visible = model.visible
+		_markers.position.y = model.position.y
+
+
 func _update_state(delta: float) -> void:
 	if current_state == Enums.EnemyState.SPAWN:
 		spawn_grace = false
@@ -1000,7 +1021,7 @@ func _fortress() -> Node3D:
 
 ## A point in front of the boss at chest height, where its lasers start.
 func _cast_point() -> Vector3:
-	var sc := _nd().model_scale / 1.5
+	var sc := _nd().model_scale / 1.5 * scale.x
 	return global_position + _facing() * 1.2 * sc + Vector3.UP * 1.5 * sc
 
 
@@ -1014,7 +1035,7 @@ func _staff_beam_origin() -> Vector3:
 	to_cmd.y = 0.0
 	if to_cmd.length_squared() < 0.0001:
 		return _cast_point()
-	var sc := _nd().model_scale / 1.5
+	var sc := _nd().model_scale / 1.5 * scale.x
 	return global_position + to_cmd.limit_length(minf(1.2 * sc, to_cmd.length() * 0.5)) + Vector3.UP * 1.5 * sc
 
 
@@ -1115,7 +1136,7 @@ func _start_shield() -> void:
 		sound_cue.emit(&"shield")
 		var bubble := NecroOrb.new()
 		bubble.setup(d.shield_radius * d.model_scale / 1.5, d.shield_duration, shield_material)
-		bubble.follow_fn = func() -> Vector3: return global_position + Vector3.UP * 1.3 * d.model_scale / 1.5
+		bubble.follow_fn = func() -> Vector3: return global_position + Vector3.UP * 1.3 * scale.x * d.model_scale / 1.5
 		_add_spell(bubble, global_position), 0.3, false)
 #endregion
 
@@ -1145,6 +1166,7 @@ func _start_meteor() -> void:
 		portals.append(Vector3(portal.x, global_position.y, portal.z))
 		var scatter := i > 0
 		var meteor := NecroMeteor.new()
+		meteor.size = scale.x
 		meteor.setup(d.meteor_radius, d.meteor_windup + interval * float(i), d.meteor_speed, d.meteor_portal_radius,
 				black_hole_material, rock_material)
 		meteor.grow_distance = d.meteor_grow_distance
@@ -1186,7 +1208,7 @@ func _start_star_rain() -> void:
 	_stars_thrown = 0
 	_star_clock = 0.0
 	var orb := NecroOrb.new()
-	orb.setup(0.8, d.star_windup + _star_channel(), star_material)
+	orb.setup(0.8 * scale.x, d.star_windup + _star_channel(), star_material)
 	orb.follow_fn = func() -> Vector3: return global_position + Vector3.UP * d.star_orb_height
 	_add_spell(orb, global_position + Vector3.UP * d.star_orb_height)
 	_begin_cast(d.star_windup, CLIP_RAISE, Callable(), _star_channel())
@@ -1220,6 +1242,7 @@ func _tick_star_rain(delta: float) -> void:
 		var ang := _ai_roll() * TAU
 		var dir := (Vector3(cos(ang), 1.2, sin(ang))).normalized()
 		var star := NecroStar.new()
+		star.size = scale.x
 		star.setup(cmd, d, dir, speed * d.star_speed_mult, star_material)
 		star.on_hit = func(t: Node3D) -> void:
 			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self))
@@ -1245,12 +1268,12 @@ func _start_teleport() -> void:
 	sound_cue.emit(&"teleport")
 	_teleport_from = global_position
 	var hole := NecroRing.new()
-	hole.setup(PackedFloat32Array([1.4]), d.teleport_windup + 0.2, black_hole_material)
+	hole.setup(PackedFloat32Array([1.4 * scale.x]), d.teleport_windup + 0.2, black_hole_material)
 	_add_spell(hole, global_position)
 	_begin_cast(d.teleport_windup, CLIP_IDLE, func() -> void:
 		global_position = teleport_destination()
 		var exit := NecroRing.new()
-		exit.setup(PackedFloat32Array([1.4]), d.teleport_rise_time + 0.2, black_hole_material)
+		exit.setup(PackedFloat32Array([1.4 * scale.x]), d.teleport_rise_time + 0.2, black_hole_material)
 		_add_spell(exit, global_position)
 		_play_fit(CLIP_SPAWN_GROUND, d.teleport_rise_time)
 		_teleport_blast(_teleport_from), d.teleport_rise_time + 0.2, false)
@@ -1354,7 +1377,7 @@ func _body_fits(space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
 		return true
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = body.shape
-	query.transform = Transform3D(Basis.IDENTITY, spot + body.position + Vector3.UP * 0.05)
+	query.transform = Transform3D(Basis.from_scale(scale), spot + body.position * scale + Vector3.UP * 0.05)
 	query.collision_mask = WORLD_MASK
 	query.exclude = [get_rid()]
 	return space.intersect_shape(query, 1).is_empty()
@@ -1363,7 +1386,7 @@ func _body_fits(space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
 func _body_radius() -> float:
 	var body := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 	if body != null and body.shape is CapsuleShape3D:
-		return (body.shape as CapsuleShape3D).radius
+		return (body.shape as CapsuleShape3D).radius * scale.x
 	return 0.6
 
 
@@ -1703,6 +1726,7 @@ func _start_poison_cloud() -> void:
 			t.call(&"apply_slow_status")
 	_add_spell(trail, Vector3(global_position.x, global_position.y, global_position.z))
 	var cloud := NecroCloud.new()
+	cloud.size = scale.x
 	cloud.setup(target, _commander_base_speed(target) * speed_mult, d.cloud_duration, d.cloud_pool_spacing,
 			d.cloud_height, d.cloud_drip_time, radius, pool, cloud_material, cloud_material)
 	cloud.gather_time = d.cloud_windup

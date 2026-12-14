@@ -21,6 +21,20 @@ class QuietRunState extends RunState:
 	func end_run(end_type: StringName = &"DEFEAT") -> void:
 		ended.append(end_type)
 
+## Something the swings can hurt, as small as a point next to them.
+class StandIn extends StaticBody3D:
+	var health := HealthComponent.new()
+	func _init() -> void:
+		var node := CollisionShape3D.new()
+		node.shape = SphereShape3D.new()
+		node.shape.radius = 0.01
+		add_child(node)
+		add_child(health)
+		add_to_group(&"tower")
+		collision_layer = HitboxQuery.STRUCTURE_LAYER
+	func take_damage(_info: DamageInfo) -> void:
+		pass
+
 var passes: int = 0
 var fails: int = 0
 var _rs: QuietRunState
@@ -38,6 +52,7 @@ func _ready() -> void:
 	test_recovered_run_keeps_its_mode()
 	await test_campaign_enemies()
 	await test_nightmare_enemies()
+	await test_nightmare_bosses()
 	await test_endless_is_unchanged()
 	await test_rewards()
 	await test_damage()
@@ -203,6 +218,90 @@ func test_nightmare_enemies() -> void:
 				first += int(w == 1)
 	assert_true(flat and absf(drawn / 5000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 5000.0))
 	await _teardown()
+
+
+func test_nightmare_bosses() -> void:
+	print("\n[CASE] test_nightmare_bosses")
+	var plain := await _boss_stats(&"endless")
+	var campaign := await _boss_stats(&"campaign")
+	var nightmare := await _boss_stats(&"nightmare")
+	for id: StringName in plain:
+		assert_true(absi(nightmare[id][0] - plain[id][0] * 2) <= 2, "%s has twice the HP (%d of %d)" % [id, nightmare[id][0], plain[id][0]])
+		assert_true(is_equal_approx(nightmare[id][1], plain[id][1] * 1.5), "And is as much bigger as an elite")
+		assert_true(is_equal_approx(campaign[id][1], plain[id][1]), "The campaign keeps its size")
+		assert_true(nightmare[id][3] and not plain[id][3] and not campaign[id][3], "It wears the purple column only there")
+		for part: String in plain[id][2]:
+			var grown: float = nightmare[id][2][part] / plain[id][2][part]
+			assert_true(absf(grown - 1.5) < 0.02, "%s: its %s grows with it (x%.2f)" % [id, part, grown])
+
+
+## [max HP, size] of each boss of a run in this mode, the hidden one included, by id.
+func _boss_stats(mode: StringName) -> Dictionary:
+	await _setup(mode)
+	var stats := {}
+	for wave: int in [5, 10, GameConfig.victory_wave]:
+		if wave == GameConfig.victory_wave:
+			_wm.hidden_wave = WaveManager.HiddenWave.FIGHT
+		_wm._spawn_boss(wave)
+		var boss := _wm._boss_instance as BossEnemy
+		boss.set_physics_process(false)
+		var body := boss.get_node(^"Model") as Node3D
+		# The column is made at the end of the frame the boss came in.
+		await get_tree().process_frame
+		# The hurt boxes settle on their bones first.
+		boss._update_hurt_parts()
+		var parts := {"body box": _box_of(boss), "hurt box": _box_of(boss.get_node(^"HurtBox"))}
+		parts.merge(await _attack_sizes(boss))
+		stats[boss.data.id] = [boss.health.max_hp, body.global_basis.get_scale().x, parts, boss._markers.is_elite_aura_visible()]
+	await _teardown()
+	return stats
+
+
+## Volume edge of the collision shapes right under a node, in the world.
+func _box_of(owner: Node) -> float:
+	var total := 0.0
+	for child in owner.get_children():
+		var node := child as CollisionShape3D
+		if node != null and node.shape != null and not node.disabled:
+			var size := node.shape.get_debug_mesh().get_aabb().size * node.global_basis.get_scale()
+			total += size.x * size.y * size.z
+	return pow(total, 1.0 / 3.0)
+
+
+## The reach of a boss's attacks in the world. The Bulwark's and the centipede's are found by moving a
+## body away until the swing no longer touches it.
+func _attack_sizes(boss: BossEnemy) -> Dictionary:
+	if boss is Necromancer:
+		var sizes := {}
+		for field: StringName in [&"staff_laser_width", &"meteor_radius", &"star_hit_radius", &"vortex_radius", &"slam_small_radius",
+				&"slam_large_radius", &"cloud_pool_radius", &"last_stand_blast_radius", &"revive_beam_radius", &"revive_column_splash_radius"]:
+			sizes[String(field)] = float(boss.data.get(field))
+		return sizes
+	var swings := {}
+	if boss is Bulwark:
+		swings = {"slash": func() -> Array: return boss._query_swing(Bulwark.ComboStep.SLASH),
+			"stab": func() -> Array: return boss._query_swing(Bulwark.ComboStep.STAB),
+			"stomp": func() -> Array: return boss._query_stomp(boss.get_stomp_center(), boss.stomp_radius)}
+	else:
+		swings = {"claws": func() -> Array: return boss._claw_hits(SkeletalCentipede.ARMS_BOTH, boss.global_transform)}
+	boss.in_hazard_room = false
+	var mark := StandIn.new()
+	add_child(mark)
+	var forward := boss.global_basis.z.normalized()
+	var reach := {}
+	for swing: String in swings:
+		reach[swing] = 0.0
+	for step in 400:
+		mark.global_position = boss.global_position + forward * (0.05 * step) + Vector3.UP
+		await get_tree().physics_frame
+		for swing: String in swings:
+			if mark in swings[swing].call():
+				reach[swing] = 0.05 * step
+	mark.free()
+	if boss is SkeletalCentipede:
+		reach["poison pool"] = (boss.data as CentipedeBossData).pool_radius
+		reach["roll"] = boss._roll_shape.radius
+	return reach
 
 
 func test_endless_is_unchanged() -> void:

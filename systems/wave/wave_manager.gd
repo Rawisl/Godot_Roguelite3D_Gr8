@@ -2135,6 +2135,11 @@ func _spawn_boss(wave_num: int) -> void:
 
 	if practice_combat and boss_inst is BossEnemy:
 		boss_inst.practice_boss = true
+	if boss_inst is BossEnemy:
+		if not is_equal_approx(_mode().boss_size, 1.0):
+			(boss_inst as BossEnemy).set_size(_mode().boss_size)
+		if _mode().all_elite:
+			(boss_inst as BossEnemy).mark_elite()
 	var boss_hp_factor: float = boss_hp_scale(wave_num)
 	if is_big_boss(wave_num):
 		var cfg := _scale_config()
@@ -2160,9 +2165,9 @@ func _spawn_boss(wave_num: int) -> void:
 	EventBus.boss_spawned.emit()
 
 
-## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order and the game mode.
 func boss_hp_scale(wave_num: int) -> float:
-	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num)
+	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num) * _mode().boss_hp_mult
 	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 

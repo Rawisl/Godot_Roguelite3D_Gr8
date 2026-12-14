@@ -67,8 +67,8 @@ func setup(p_target: Node3D, p_speed: float, p_lifetime: float, p_spacing: float
 	ShaderParams.set_param(_ring, &"progress", 1.0)
 	ShaderParams.set_param(_ring, &"fade", 1.0)
 	_drip_mesh = SphereMesh.new()
-	_drip_mesh.radius = 0.15
-	_drip_mesh.height = 0.3
+	_drip_mesh.radius = 0.15 * size
+	_drip_mesh.height = 0.3 * size
 	_drip_mesh.material = drip_material
 
 

@@ -35,8 +35,11 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var grunt_speed_mult: float = 1.0
 ## Fastest any other unit walks, as a share of the Grunt's speed in this mode; 0 sets no limit.
 @export var speed_cap_over_grunt: float = 0.0
-## Every unit but the bosses comes out elite.
+## Every unit comes out elite. A boss only wears the purple column: its HP and size are below.
 @export var all_elite: bool = false
+## HP and size of the bosses, the hidden one included.
+@export var boss_hp_mult: float = 1.0
+@export var boss_size: float = 1.0
 
 @export_group("Curse cards")
 ## First wave that can draw a card; 0 keeps GameConfig.curse_min_wave.

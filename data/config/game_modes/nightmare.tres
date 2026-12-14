@@ -11,5 +11,7 @@ ends_at_victory = true
 xp_mult = 1.2
 prestige_mult = 1.4
 all_elite = true
+boss_hp_mult = 2.0
+boss_size = 1.5
 curse_min_wave = 1
 curse_flat_chance = 0.3

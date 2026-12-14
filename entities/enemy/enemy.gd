@@ -1330,6 +1330,11 @@ func make_elite(size: float) -> void:
 	if _markers != null:
 		_markers.refresh()
 
+## Radius and height of the elite column around this unit, in its own space.
+func elite_aura_size() -> Vector2:
+	return Vector2(UnitMarkers.ELITE_AURA_RADIUS, UnitMarkers.ELITE_AURA_HEIGHT)
+
+
 ## Puts a curse card on a unit about to spawn, after its wave scale. Bosses never carry one and a
 ## unit keeps the first card it got. The speed factor goes into wave_speed_mult so every later
 ## speed recalculation keeps it.
