@@ -18,7 +18,10 @@ func _ready() -> void:
 	_value.horizontal_alignment = align
 	_name.horizontal_alignment = align
 	_value.add_theme_color_override(&"font_color", value_color)
-	if value_size > 0:
+	if PhoneInput.enabled:
+		_name.add_theme_font_size_override(&"font_size", 30)
+		_value.add_theme_font_size_override(&"font_size", 40 if value_size > 0 else 52)
+	elif value_size > 0:
 		_value.add_theme_font_size_override(&"font_size", value_size)
 
 

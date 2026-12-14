@@ -21,7 +21,7 @@ extends Node
 ##   Fortress (one hit taking fortress_heavy_hit_pct of its max HP or more), the T1 alert siren
 ##   and a heartbeat when the commander falls to low HP.
 ## - Stings: victory_sting when the victory panel shows, then the track of the wave state the run
-##   is in; lose_sting at RunEnd, or endless_end_sting when the run had already passed the victory
+##   is in; lose_sting when the swords fall at RunEnd, or endless_end_sting when the run had already passed the victory
 ##   wave. Waves follow on without a summary, so no sting plays between them.
 ## - Skill sounds are played by the SkillSfx child, fitted to each skill's length.
 ## - Leaving the Hazard Trial room goes back to the track of the wave state still running.
@@ -339,8 +339,16 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 		GameState.AppState.RUN_END:
 			# A run that already passed the victory wave ended in endless: its own sting.
 			var endless: bool = GameState.last_run_summary.get("victory_reached", false) == true
-			var sting := music.endless_end_sting if endless and music.endless_end_sting != null else music.lose_sting
-			play_sting(sting, music.run_end)
+			if endless:
+				var sting := music.endless_end_sting if music.endless_end_sting != null else music.lose_sting
+				play_sting(sting, music.run_end)
+			else:
+				# Let the two blade impacts land before the defeat jingle.
+				play_music(null)
+
+func play_defeat_sting() -> void:
+	if music != null:
+		play_sting(music.lose_sting, music.run_end)
 
 func _update_music_volume() -> void:
 	# The boss intro freezes the battle but its music plays at full volume.
