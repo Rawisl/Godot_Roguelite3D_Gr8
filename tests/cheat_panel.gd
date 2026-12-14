@@ -44,6 +44,9 @@ const AI_BOSS_LABEL_HEIGHT := 5.0
 @onready var jump_label: Label = %JumpLabel
 @onready var jump_spin: SpinBox = %JumpSpin
 @onready var jump_button: Button = %JumpButton
+@onready var jump_back_button: Button = %JumpBackButton
+@onready var jump_ahead_button: Button = %JumpAheadButton
+@onready var fight_button: Button = %FightButton
 @onready var hint_label: Label = %Hint
 @onready var near_check: CheckButton = %NearCheck
 @onready var crowd_button: Button = %CrowdButton
@@ -71,6 +74,9 @@ func _ready() -> void:
 	skill_button.text = tr(&"debug.cheat.add_skill")
 	jump_label.text = tr(&"debug.cheat.jump_label")
 	jump_button.text = tr(&"debug.cheat.jump_wave")
+	fight_button.text = tr(&"debug.cheat.jump_fight")
+	# Typing needs focus, which the panel never takes, so it starts at the last wave of a run.
+	jump_spin.value = GameConfig.victory_wave
 	near_check.text = tr(&"debug.cheat.summon_near")
 	crowd_button.text = tr(&"debug.cheat.summon_crowd").format({"value": crowd_size})
 	ai_debug_check.text = tr(&"debug.cheat.ai_debug")
@@ -92,6 +98,9 @@ func _ready() -> void:
 	summon_button.pressed.connect(_on_summon_pressed)
 	skill_button.pressed.connect(_on_skill_pressed)
 	jump_button.pressed.connect(_on_jump_pressed)
+	jump_back_button.pressed.connect(func() -> void: jump_spin.value -= 10)
+	jump_ahead_button.pressed.connect(func() -> void: jump_spin.value += 10)
+	fight_button.pressed.connect(func() -> void: fight_wave(int(jump_spin.value)))
 	crowd_button.pressed.connect(summon_crowd)
 	ai_debug_check.toggled.connect(set_ai_debug)
 	reveal_book_check.toggled.connect(set_reveal_book)
@@ -324,6 +333,14 @@ func jump_to_wave(wave: int) -> bool:
 	return true
 
 
+## Jumps to a wave and starts it at once, without waiting for the PREP clock.
+func fight_wave(wave: int) -> bool:
+	if not jump_to_wave(wave):
+		return false
+	_wave_manager().start_guided_wave()
+	return true
+
+
 ## Asks the reward service to give a card as if it were picked, without using a pick: it goes into
 ## slot_index of its group (0..2, replacing what sits there) and levels up by one. Stat cards ignore
 ## the slot. An active skill already at the top level of its low rarity tier moves to its high tier
@@ -365,7 +382,8 @@ func _step_tier(skill_id: StringName) -> void:
 func get_clickable_controls() -> Array[Control]:
 	return [invincible_check, heal_button, gold_button, hazard_button, level_button, instant_kill_check,
 		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button,
-		near_check, crowd_button, ai_debug_check, reveal_book_check]
+		jump_back_button, jump_ahead_button, fight_button,
+		near_check, crowd_button, ai_debug_check]
 
 
 func get_summon_scenes() -> Array[PackedScene]:
@@ -398,6 +416,8 @@ func refresh() -> void:
 	slot_option.disabled = skill_button.disabled or _selected_is_stat()
 	jump_button.disabled = ended or not prep
 	jump_spin.editable = not ended and prep
+	for button: Button in [jump_back_button, jump_ahead_button, fight_button]:
+		button.disabled = jump_button.disabled
 	hint_label.text = tr(_hint_key(ended, prep, combat))
 
 

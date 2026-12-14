@@ -271,8 +271,10 @@ func _still_in(battlefield: Node) -> bool:
 	return is_instance_valid(battlefield) and get_tree().current_scene == battlefield and current == AppState.RUN
 
 
+## True while a film over the battlefield, of a run won or lost, keeps the pause menu away.
 func _in_outro() -> bool:
-	return TimeManager.has_pause_reason(TimeManager.REASON_DEFEAT_OUTRO)
+	return TimeManager.has_pause_reason(TimeManager.REASON_DEFEAT_OUTRO) \
+			or TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO)
 
 ## A tutorial lesson leaves no result: however it ends (finished, skipped, lost, left from the pause
 ## menu) the game goes back to the menu, which opens on the lesson board.

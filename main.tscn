@@ -47,6 +47,7 @@ script = ExtResource("4_dg77c")
 script = ExtResource("run_stats_recorder")
 
 [node name="WaveManager" parent="Gameplay" unique_id=782194630 instance=ExtResource("3_wave_mgr")]
+enable_winning_outro = true
 
 [node name="Enemy" type="Node3D" parent="Gameplay" unique_id=936214685]
 

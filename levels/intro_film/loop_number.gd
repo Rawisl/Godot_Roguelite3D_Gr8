@@ -27,6 +27,111 @@ const MARGIN := 24.0
 @export var gold := Color(0.949, 0.757, 0.306)
 
 
+## Words written over the picture, [ and ] holding the parts in red, one letter after another until
+## written of them are there. Now and then a letter slips aside, as from a bad signal.
+func _draw_words(font: Font, text: String, font_size: int, baseline: float, written: int, time: float,
+		alpha: float, white: Color, red: Color) -> void:
+	var pen := Vector2(640.0 - _words_width(font, text, font_size) / 2.0, baseline)
+	var in_red := false
+	var tick := int(time * 14.0)
+	for letter in text:
+		if letter == "[" or letter == "]":
+			in_red = letter == "["
+			continue
+		if written <= 0:
+			return
+		written -= 1
+		var color := red if in_red else white
+		var slip := Vector2.ZERO
+		if _random(tick * 1.3) > 0.55 and _random(tick + pen.x * 0.37) > 0.86:
+			slip.x = (_random(tick + pen.x) - 0.5) * 14.0
+			draw_char(font, pen - slip, letter, font_size, Color(color, alpha * 0.35))
+		draw_char_outline(font, pen + slip, letter, font_size, 8, Color(0.024, 0.024, 0.039, alpha * 0.85))
+		draw_char(font, pen + slip, letter, font_size, Color(color, alpha))
+		pen.x += font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## Smaller letters where the line would not fit a narrow screen.
+func _words_size(font: Font, text: String, largest: int) -> int:
+	return mini(largest, int(largest * (_seen_width() - 2.0 * MARGIN) / _words_width(font, text, largest)))
+
+
+func _words_width(font: Font, text: String, font_size: int) -> float:
+	return font.get_string_size(text.replace("[", "").replace("]", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## How to skip, in the corner of the screen, with a ring that fills while a key or finger is held.
+func _draw_skip_ring(font: Font, text: String, alpha: float, held: float, white: Color) -> void:
+	var font_size := 18
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	# Kept to the corner of the screen, not of the picture.
+	var right := (PICTURE.x + _seen_width()) / 2.0 - 36.0
+	var ring := Vector2(right - 12.0, 682.0)
+	var at := Vector2(ring.x - 26.0 - width, 688.0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color(0.0, 0.0, 0.0, alpha * 0.8))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(white, alpha))
+	draw_arc(ring, 11.0, 0.0, TAU, 40, Color(ink, alpha * 0.35), 3.0, true)
+	if held > 0.0:
+		draw_arc(ring, 11.0, -PI / 2.0, -PI / 2.0 + TAU * held, 40, Color(gold, alpha), 3.0, true)
+
+
+func _random(value: float) -> float:
+	return fposmod(sin(value * 127.1 + 11.7) * 43758.5453, 1.0)
+
+
+## A bubble of letters of no alphabet, the first written of them there, with its tail to the point.
+## tone is [fill, edge, letters]; the same index writes the same words.
+func _draw_speech(style: StyleBoxFlat, box: Rect2, point: Vector2, tone: PackedColorArray, alpha: float,
+		letters: int, index: int, written: int, time: float) -> void:
+	style.bg_color = Color(tone[0], tone[0].a * alpha)
+	style.border_color = Color(tone[1], alpha)
+	draw_style_box(style, box)
+	var tip := clampf(point.x, box.position.x + 14.0, box.end.x - 14.0)
+	var tail := PackedVector2Array([Vector2(tip - 7.0, box.end.y - 2.0), Vector2(tip, box.end.y + 11.0), Vector2(tip + 7.0, box.end.y - 2.0)])
+	draw_colored_polygon(tail, Color(tone[0], alpha))
+	draw_polyline(tail, Color(tone[1], alpha), 1.5, true)
+	for letter in range(mini(letters, written)):
+		# Now and then a gap, as between words.
+		if letter > 0 and _random(index * 31 + letter * 7.7) < 0.12:
+			continue
+		var corner := box.position + Vector2(14.0 + letter * 19.0, 13.0 + sin(time * 5.0 + letter) * 0.8)
+		_draw_rune(index * 57 + letter * 13 + 1, corner, Vector2(13.0, 17.0), Color(tone[2], alpha))
+
+
+## Above the point it speaks from, inside the picture and the screen.
+func _bubble_box(letters: int, point: Vector2) -> Rect2:
+	var wide := letters * 19.0 + 24.0
+	var side := maxf((PICTURE.x - _seen_width()) / 2.0, 0.0) + 12.0
+	return Rect2(clampf(point.x - wide * 0.3, side, PICTURE.x - side - wide), maxf(84.0, point.y - 58.0), wide, 42.0)
+
+
+## A letter of no alphabet: a few strokes between the nine points of a 3 x 3 grid.
+func _draw_rune(letter: int, corner: Vector2, box: Vector2, color: Color) -> void:
+	var line := PackedVector2Array([corner + _rune_point(letter) * box])
+	for index in range(3 + int(_random(letter + 9) * 3.0)):
+		var from := corner + _rune_point(letter + index * 2.3) * box
+		var to := corner + _rune_point(letter + index * 3.7 + 1.0) * box
+		var start := line[line.size() - 1]
+		if to == start:
+			continue
+		if _random(letter + index * 5) > 0.5:
+			var bend := Vector2(to.x, from.y)
+			for part in range(1, 5):
+				line.append(start.bezier_interpolate(start.lerp(bend, 0.667), to.lerp(bend, 0.667), to, part / 4.0))
+		else:
+			line.append(to)
+	if line.size() > 1:
+		draw_polyline(line, color, 1.7, true)
+	if _random(letter + 3) > 0.6:
+		draw_circle(corner + Vector2(_random(letter + 4) * box.x, -box.y * 0.18), 1.3, color, true, -1.0, true)
+
+
+func _rune_point(value: float) -> Vector2:
+	var cell := int(_random(value) * 9.0)
+	@warning_ignore("integer_division")
+	return Vector2(cell % 3, cell / 3) / 2.0
+
+
 ## Everything drawn after this is in the measures of the picture.
 func _fit_picture() -> void:
 	var zoom := size.y / PICTURE.y

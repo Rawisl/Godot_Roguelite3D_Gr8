@@ -1,7 +1,7 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
-## and Confirm. A notice keeps only the confirm button. Centred, it is the low-poly war board of
-## war_board_art.gd, with Cancel on an oak plank and Confirm on a crimson one.
+## and Confirm. A notice keeps only the confirm button. Run results use the castle frame,
+## other centred dialogs use the war board.
 ## Transaction dialogs (Sell, Reclaim) sit in the dock and never pause the game: the run keeps
 ## going while they are open. They close as a cancel when the commander enters the Hazard Trial
 ## and re-check the action at the moment Confirm is pressed.
@@ -85,6 +85,8 @@ func _ready() -> void:
 	if _is_transaction:
 		_dock_transaction()
 		EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
+	elif _title_key in [&"dialog.abandon.title", &"dialog.quit_run.title", &"dialog.run_recovered.title"]:
+		_dress_as_run_dialog()
 	else:
 		_dress_as_war_board()
 	if is_notice():
@@ -96,6 +98,96 @@ func _show_result(label_key: StringName, value: int) -> void:
 	%ResultName.text = tr(label_key)
 	%Amount.text = tr(&"dialog.result.signed_value") % value
 	%Result.show()
+
+## Match the hanging sign and oak buttons of the other castle screens.
+func _dress_as_run_dialog() -> void:
+	const FRAME_INSET := 86
+	# Use native font sizes so small phone displays don't stretch rasterised glyphs.
+	var factor := PHONE_SCALE if PhoneInput.enabled else 1.0
+	var card: PanelContainer = %Panel
+	card.custom_minimum_size.x = 856 * factor
+	card.clip_contents = true
+	card.theme = preload("res://ui/screens/wood_theme_vi.tres")
+	card.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	var frame := preload("res://ui/screens/castle_frame.gd").new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.wall_tint = Color("#584838")
+	frame.plank_text = Color("#fff7d5")
+	frame.plank_text_halo = Color("#170a04")
+	frame.plank_text_halo_size = roundi(8 * factor)
+	frame.plank_normal = Color("#997c68")
+	frame.plank_hover = Color("#af9075")
+	frame.plank_pressed = Color("#795e50")
+	frame.focus_border = Color("#a0845f")
+	card.add_child(frame)
+	card.move_child(frame, 0)
+	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
+		%Margin.add_theme_constant_override(side, FRAME_INSET)
+	_body.get_parent().add_theme_constant_override(&"separation", roundi(24 * factor))
+	%Glyph.hide()
+	_title.custom_minimum_size.y = 90 * factor
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	BOARD_ART.write(_title, BOARD_ART.TITLE_FONT, roundi(48 * factor), Color("#ffe287"), roundi(8 * factor))
+	var sign_board := preload("res://ui/screens/leaderboard_sign.gd").new()
+	sign_board.plank_tint = Color("#a58478")
+	sign_board.plank_trim = Color("#c89a55")
+	sign_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign_board.show_behind_parent = true
+	_title.add_child(sign_board)
+	sign_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_left = 132 * factor - FRAME_INSET
+	inset.content_margin_right = inset.content_margin_left
+	_body.add_theme_stylebox_override(&"normal", inset)
+	BOARD_ART.write(_body, BODY_FONT, roundi(31 * factor), BOARD_ART.CREAM, roundi(4 * factor))
+	if %Result.visible:
+		_dress_prestige(factor)
+
+	var buttons: HBoxContainer = _cancel_button.get_parent()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override(&"separation", roundi(32 * factor))
+	var focus := _cancel_button.get_theme_stylebox(&"focus").duplicate() as StyleBoxFlat
+	focus.set_border_width_all(roundi(3 * factor))
+	for button: Button in [_cancel_button, _confirm_button]:
+		button.custom_minimum_size = Vector2(308, 92) * factor
+		button.add_theme_font_size_override(&"font_size", roundi(44 * factor))
+		button.add_theme_stylebox_override(&"focus", focus)
+	if not is_notice():
+		# The destructive action keeps its own red stain, independent of the darker oak.
+		var stain := {
+			&"normal": Color(1.18, 0.53, 0.47), &"hover": Color(1.30, 0.59, 0.50),
+			&"pressed": Color("#eb604d"), &"hover_pressed": Color("#eb604d")}
+		for state: StringName in stain:
+			var plank := _confirm_button.get_theme_stylebox(state).duplicate() as StyleBoxTexture
+			plank.modulate_color = stain[state]
+			_confirm_button.add_theme_stylebox_override(state, plank)
+
+func _dress_prestige(factor: float) -> void:
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color("#241811e8")
+	plate.border_color = Color("#a47845")
+	plate.set_border_width_all(2)
+	plate.set_corner_radius_all(10)
+	plate.corner_detail = 1
+	plate.content_margin_left = 16 * factor
+	plate.content_margin_right = 24 * factor
+	plate.content_margin_top = 10 * factor
+	plate.content_margin_bottom = 10 * factor
+	%Result.add_theme_stylebox_override(&"panel", plate)
+	var row: HBoxContainer = %ResultName.get_parent()
+	row.add_theme_constant_override(&"separation", roundi(14 * factor))
+	var medal := TextureRect.new()
+	medal.texture = preload("res://ui/icons/medal.png")
+	medal.custom_minimum_size = Vector2(60, 60) * factor
+	medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(medal)
+	row.move_child(medal, 0)
+	BOARD_ART.write(%ResultName, BODY_FONT, roundi(30 * factor), BOARD_ART.CREAM, 2)
+	BOARD_ART.write(%Amount, BOARD_ART.TITLE_FONT, roundi(44 * factor), Color("#ffda75"), 3)
 
 ## Puts the centred dialog on the war board.
 func _dress_as_war_board() -> void:

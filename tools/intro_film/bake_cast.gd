@@ -93,6 +93,18 @@ var _foxes: Array[Dictionary] = [
 	{"model": FOX, "size": FOX_SIZE * 1.3, "clip": "Skill_BladeRain_Point", "at": 0.4, "x": 0.0, "z": 0.0, "turn": PI * 0.8},
 ]
 
+## For the winning outro: clips any figure of the Medium rig may play there, and the props it hands out.
+const DEEDS := {
+	"General": ["Death_A", "Death_B", "Hit_A", "Idle_A", "Idle_B", "Interact", "PickUp", "Throw"],
+	"MovementBasic": ["Running_A", "Running_B", "Walking_A", "Jump_Full_Short", "Jump_Full_Long"],
+	"Simulation": ["Cheering", "Waving", "Sit_Floor_Idle", "Sit_Floor_StandUp", "Sit_Chair_Idle"],
+	"Tools": ["Hammering", "Chopping", "Digging"],
+	"Special": ["Skeletons_Death", "Skeletons_Awaken_Floor"],
+	"CombatMelee": ["Melee_1H_Attack_Chop", "Melee_Blocking"],
+	"CombatRanged": ["Ranged_Bow_Draw", "Ranged_2H_Aiming", "Ranged_Magic_Summon", "Ranged_Magic_Raise"],
+}
+const HELD := {"sword": "sword_1handed", "shield": "shield_square", "axe": "axe_1handed", "mug": "mug_full", "blade": "sword_2handed"}
+
 ## The people of the quarter: the parts that stay off and the clips to keep, as "Library/Clip".
 var _people := {
 	"barbarian": {"model": "Barbarian.glb", "without": ["BearHat"], "clips": ["MovementBasic/Running_A", "Tools/Hammering"]},
@@ -100,6 +112,7 @@ var _people := {
 	"ranger": {"model": "Ranger.glb", "without": ["Quiver", "Cape"], "clips": ["Tools/Holding_A"]},
 	"rogue": {"model": "Rogue.glb", "without": ["Cape"], "clips": ["MovementBasic/Running_A", "General/Idle_B"]},
 	"rogue_hooded": {"model": "Rogue_Hooded.glb", "without": ["Mask"], "clips": ["Tools/Holding_B"]},
+	"knight": {"model": "Knight.glb", "without": ["Cape"], "clips": []},
 }
 
 
@@ -115,7 +128,33 @@ func _ready() -> void:
 	await _bake("army_necromancer", _necromancer)
 	for file: String in _people:
 		_pack_person(file, _people[file])
+	_pack_deeds()
+	for file: String in HELD:
+		_pack_prop(file, HELD[file])
 	get_tree().quit()
+
+
+func _pack_deeds() -> void:
+	var deeds := AnimationLibrary.new()
+	for part: String in DEEDS:
+		# Some are imported as libraries and some as scenes with a player.
+		var source: Resource = load(CLIPS + "Rig_Medium/Rig_Medium_%s.glb" % part)
+		var scene: Node = (source as PackedScene).instantiate() if source is PackedScene else null
+		var clips: Object = source if scene == null else scene.find_children("*", "AnimationPlayer", true, false)[0]
+		for clip: String in DEEDS[part]:
+			deeds.add_animation(clip, (clips.call(&"get_animation", clip) as Animation).duplicate(true))
+		if scene != null:
+			scene.free()
+	var path := OUT + "deeds.res"
+	print("%s: save %s" % [path, error_string(ResourceSaver.save(deeds, path, ResourceSaver.FLAG_COMPRESS))])
+
+
+func _pack_prop(file: String, prop: String) -> void:
+	var body := (load(PROPS + prop + ".gltf") as PackedScene).instantiate() as Node3D
+	var part := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var path := OUT + file + ".res"
+	print("%s: save %s" % [path, error_string(ResourceSaver.save(_bare_mesh(part.mesh), path, ResourceSaver.FLAG_COMPRESS))])
+	body.free()
 
 
 func _pack_person(file: String, person: Dictionary) -> void:

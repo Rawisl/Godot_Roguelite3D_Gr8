@@ -323,6 +323,10 @@ func test_jump_and_phase_gating() -> void:
 	assert_true(not _wm.is_boss_wave(3), "test_e0_wave_3_is_not_boss")
 	assert_true(not _panel.jump_button.disabled and _panel.summon_button.disabled,
 		"test_e1_prep_buttons")
+	assert_true(int(_panel.jump_spin.value) == GameConfig.victory_wave, "test_e1b_box_starts_at_the_last_wave")
+	_panel.jump_back_button.pressed.emit()
+	assert_true(int(_panel.jump_spin.value) == GameConfig.victory_wave - 10, "test_e1c_ten_back")
+	_panel.jump_ahead_button.pressed.emit()
 	var jumped: bool = _panel.jump_to_wave(3)
 	assert_true(jumped and _wm.current_wave == 3 and _rs.waves_cleared == 2
 		and _wm.wave_state == Enums.WaveState.PREP and not _wm.spawn_queue.is_empty(),
