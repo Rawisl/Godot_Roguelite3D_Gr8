@@ -19,6 +19,8 @@ const STALL_SMITHY := &"SMITHY"
 ## Where the gate is used from inside, and from the arena.
 @export var inside_gate: Marker3D
 @export var outside_gate: Marker3D
+## The open gateway the commander walks through.
+@export var gate: TownGate
 ## Horizontal reach of the gate key around each of those two spots.
 @export var inside_gate_range: float = 2.0
 @export var outside_gate_range: float = 3.0
