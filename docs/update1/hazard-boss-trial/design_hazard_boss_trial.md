@@ -19,7 +19,7 @@ Hazard Trial **không còn là phòng tùy chọn mỗi wave** (cổng E, nhóm 
    - Tốc độ được căn sao cho người chơi **buộc phải né (Dodge) hoặc tận dụng iframe của skill**.
    - Mỗi tia trúng Hero mất **10% máu tối đa**.
    - Mỗi cọc **1 chém là vỡ**, nhưng phải phá **đúng thứ tự** 1→5.
-   - Phá đủ 5 cọc: boss **mất 40% máu** và **choáng 5 s**.
+   - Phá đủ 5 cọc: boss **mất 30% máu còn lại** và **choáng 5 s**.
 6. **Kết thúc chỉ khi một bên chết:**
    - **Boss chết:** Hero dịch chuyển về đúng chỗ đứng trên arena trước khi rơi. Boss tính là bị hạ như ở arena.
    - **Hero chết:** đi qua luồng hồi sinh có sẵn (`CommanderRevive`). Boss quay về arena với **đúng lượng máu đã bị đánh mất** trong phòng.
@@ -37,7 +37,7 @@ Mặc định chọn sao cho dễ làm và dễ test. Cột "Mặc định" là 
 | Q1 | "Lại gần đánh boss một lúc" đo thế nào? (**Đã chốt:** trận trong phòng kéo tới khi một trong hai chết; điều kiện kích giữ mặc định) | Hero ở Frontline, cách boss ≤ `hazard_trigger_range` (8 m), và đã đánh trúng boss **đủ `hazard_trigger_hits` (6) đòn** kể từ khi boss ra. Chỉ kích **một lần** mỗi wave. Không kích lúc intro boss, Pause, Hero đang chết hoặc đang trong vòng chọn/panel. |
 | Q2 | Rút 20% lúc nào, RNG nào? | Lúc wave boss bắt đầu spawn, RNG `hash(run_seed, "hazard", wave)` (giữ luồng RNG riêng của wave như SRS, đảm bảo tái lập). Áp cho mọi wave boss kể cả endless. |
 | Q3 | Boss "mạnh hơn" bao nhiêu? | Sát thương ×`hazard_boss_damage_mult` (1.3), khoảng nghỉ giữa đòn ×`hazard_boss_attack_interval_mult` (0.8), quay nhanh theo `hazard_turn_rate_mult` đã có. **Không** đổi máu (giữ % máu). |
-| Q4 | 40% máu là 40% của gì? Có giết được boss không? | 40% **máu tối đa tổng** (giáp + lõi). Không phải sát thương: bỏ qua kháng, miễn nhiễm theo pha. Trừ vào giáp trước rồi tràn sang lõi; nếu giáp về 0 thì chạy chuyển pha như thường. **Giết được** boss nếu máu còn ≤ 40%. |
+| Q4 | 30% máu là 30% của gì? Có giết được boss không? | 30% **máu còn lại** của boss (giáp + lõi). Không phải sát thương: bỏ qua kháng, miễn nhiễm theo pha. Trừ vào giáp trước rồi tràn sang lõi; nếu giáp về 0 thì chạy chuyển pha như thường. **Không giết được** boss, vì luôn còn 70% máu đang có. |
 | Q5 | Choáng 5 s với boss (boss đang miễn choáng) | Dùng đường riêng `apply_hazard_stun(5.0)`, không qua `apply_stun()` (hàm này chặn boss và kẹp `enemy_stun_max_time`). |
 | Q6 | Sau khi phá 5 cọc và boss hết choáng thì sao? | **Đã chốt (07/12):** cọc **không mọc lại** trong lượt đó; trận tiếp tục chỉ còn Hero và boss tới khi một bên chết. Lượt Hazard sau (wave boss khác) mới có 5 cọc mới, thứ tự mới. |
 | Q7 | Chém nhầm thứ tự thì sao? | Không vỡ, cọc nháy đỏ + âm "sai". Không phạt, không reset tiến độ. |
@@ -104,7 +104,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 | File | Việc | Phụ trách |
 | --- | --- | --- |
 | `systems/hazard/hazard_trial.gd` | Viết lại thành bộ điều khiển sự kiện: rút 20%, theo dõi điều kiện kích (Q1), vào phòng, kết thúc (BOSS_DIED / HERO_DIED), dọn dẹp | TV2 |
-| `systems/hazard/pillar_sequence.gd` *(mới)* | Gán thứ tự ngẫu nhiên, vòng bắn 3/2/1 s, kiểm phá đúng thứ tự, khi đủ 5 thì phạt boss 40% + choáng 5 s, mọc lại cọc | TV2 |
+| `systems/hazard/pillar_sequence.gd` *(mới)* | Gán thứ tự ngẫu nhiên, vòng bắn 3/2/1 s, kiểm phá đúng thứ tự, khi đủ 5 thì phạt boss 30% máu còn lại + choáng 5 s, mọc lại cọc | TV2 |
 | `entities/hazard/hazard_pillar.gd` + `.tscn` *(mới)* | Cọc: độ cao theo số thứ tự, hurtbox nhận 1 đòn chém của Hero, trạng thái IDLE / CHARGING / FIRING / BROKEN, phản hồi chém sai | TV2 (logic) + art |
 | `entities/hazard/hazard_laser.gd` *(mới)* | Tia ngắm, khóa hướng, bắn, kiểm trúng bằng raycast/shape cast, gây 10% max HP (Q9) | TV2 |
 | `entities/enemy/boss_enemy.gd` | `apply_hazard_stun()`, `lose_max_hp_pct()`, `copy_hp_from()/to()`, hệ số sát thương và tốc đòn khi `in_hazard_trial`, cờ "vắng mặt khỏi arena" | TV2 |
@@ -123,7 +123,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 - `hazard_trial_entered(wave_index, enemy_types)`: **giữ nguyên chữ ký** (hơn 15 chỗ đang nghe); `enemy_types` = `[id boss]`.
 - `hazard_trial_exited(reason, kills, gold, xp, mithril)`: **giữ nguyên chữ ký**; `reason` ∈ `BOSS_DIED`, `HERO_DIED`, `RUN_ENDED`; các số còn lại luôn 0.
 - `hazard_pillar_charging(order: int, charge_time: float)`, `hazard_pillar_fired(order: int, hit: bool)`, `hazard_pillar_broken(order: int)`, `hazard_pillar_wrong_hit(order: int)`.
-- `hazard_pillars_cleared()`: khi đủ 5 (boss mất 40%, choáng).
+- `hazard_pillars_cleared()`: khi đủ 5 (boss mất 30% máu còn lại, choáng).
 
 ### 4.3 Tham số (GameConfig, giá trị khởi điểm)
 
@@ -145,7 +145,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 | `hazard_laser_damage_pct` | 0.10 | 10% max HP Hero |
 | `hazard_laser_width` | 2.0 m | Căn cùng tốc chạy và Dodge; 1.0 m chạy bộ vẫn né được (playtest Karth) |
 | `hazard_pillar_height_min`, `hazard_pillar_height_step` | 2.0 m, 1.2 m | Cọc k cao `min + (k−1)·step`, chênh đủ rõ để nhìn |
-| `hazard_pillars_boss_hp_pct` | 0.40 | Q4 |
+| `hazard_pillars_boss_hp_pct` | 0.30 | Q4, tính trên máu còn lại của boss |
 | `hazard_pillars_boss_stun` | 5.0 s | Q5 |
 
 ### 4.4 Căn tốc độ laser (phải né được)
@@ -160,7 +160,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 1. **PR 1 – Hợp đồng chung:** signal mới, tham số GameConfig, cập nhật SRS mục 3.15 (viết lại theo bản này, lên v3.1). Báo TV1, TV4, Kim trước khi merge vì đổi tham số `hazard_trial_entered/exited`.
 2. **PR 2 – Đồng hồ arena 1/5:** `TimeManager.arena_scale` + nhân vào wave, enemy, tower, projectile, boss timer. Test: đặt scale 0.2, đo đồng hồ wave, quãng đường quân đi, nhịp bắn của tháp đều bằng 1/5 so với scale 1.
 3. **PR 3 – Sự kiện và chuyển boss:** rút 20%, điều kiện kích, vào phòng, ẩn boss arena, spawn boss phòng với máu chép sang, hai đường kết thúc (BOSS_DIED, HERO_DIED + hồi sinh), chép máu ngược. Cheat panel. Chưa có cọc.
-4. **PR 4 – Cọc và laser:** `HazardPillar`, `HazardLaser`, `PillarSequence`, phạt 40% + choáng 5 s, mọc lại. Art tạm bằng primitive.
+4. **PR 4 – Cọc và laser:** `HazardPillar`, `HazardLaser`, `PillarSequence`, phạt 30% máu còn lại + choáng 5 s, mọc lại. Art tạm bằng primitive.
 5. **PR 5 – UI và phản hồi:** thanh máu boss trong phòng, toast vào/ra, âm nạp/bắn/vỡ/sai (Khang + audio).
 6. **PR 6 – Cân bằng:** chỉnh tốc laser, độ rộng tia, hệ số boss sau playtest.
 
@@ -172,7 +172,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 - Điều kiện kích: không kích ở Commander mode, lúc Pause, lúc intro boss, khi Hero chết; kích đúng một lần.
 - Máu: % máu Hero và boss (giáp, lõi, pha) giống nhau trước và sau khi vào.
 - Arena 1/5: đồng hồ wave, quân, tháp chạy 1/5; phòng chạy đủ tốc; tua x2/x3 áp cả hai; Pause dừng cả hai.
-- Cọc: chém sai thứ tự không vỡ; chém đúng 1→5 thì boss mất đúng 40% max HP và choáng 5 s; cọc mọc lại với thứ tự mới; vòng nạp 3 → 2 → 1 s.
+- Cọc: chém sai thứ tự không vỡ; chém đúng 1→5 thì boss mất đúng 30% máu còn lại và choáng 5 s; cọc mọc lại với thứ tự mới; vòng nạp 3 → 2 → 1 s.
 - Laser: trúng trừ đúng 10% max HP; Dodge và skill có `iframe` chặn được; không gây Stun/knockback ngoài ý muốn.
 - Boss chết trong phòng: Hero về đúng chỗ cũ, boss tính là bị hạ, rơi vũ khí, wave boss đi tiếp như bình thường.
 - Hero chết trong phòng: hồi sinh qua `CommanderRevive`, boss về arena đúng máu, `BossTimer` chạy tiếp, arena về tốc 1.0.

@@ -464,15 +464,16 @@ func test_pillars() -> void:
 	assert_true(not seq.get_pillar(3).broken and seq.next_to_break == 1, "A cut out of order breaks nothing")
 	_hit(seq.get_pillar(1), 1)
 	assert_true(seq.get_pillar(1).broken and seq.next_to_break == 2, "Pillar 1 breaks with one cut")
-	var max_total := room_boss.max_armor_hp + room_boss.max_core_hp
+	# A hurt boss, so a share of its HP left is not the same as a share of its max HP.
+	room_boss.current_core_hp -= room_boss.max_core_hp / 4
 	var before_total := room_boss.current_armor_hp + room_boss.current_core_hp
 	_cleared = 0
 	for order in range(2, GameConfig.hazard_pillar_count + 1):
 		_hit(seq.get_pillar(order), 1)
 	var after_total := room_boss.current_armor_hp + room_boss.current_core_hp
 	assert_true(seq.done and _cleared == 1, "Breaking all pillars in order clears them once")
-	assert_true(before_total - after_total == roundi(max_total * GameConfig.hazard_pillars_boss_hp_pct),
-		"The boss loses %d%% of its max HP" % roundi(GameConfig.hazard_pillars_boss_hp_pct * 100.0))
+	assert_true(before_total - after_total == roundi(before_total * GameConfig.hazard_pillars_boss_hp_pct),
+		"The boss loses %d%% of the HP it had left" % roundi(GameConfig.hazard_pillars_boss_hp_pct * 100.0))
 	assert_true(is_equal_approx(room_boss.hazard_stun_left, GameConfig.hazard_pillars_boss_stun), "The boss is stunned")
 	await get_tree().physics_frame
 	assert_true(seq.charging_order == 0, "No pillar charges once they are all broken; they do not come back this fight")

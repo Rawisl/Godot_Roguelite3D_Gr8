@@ -73,8 +73,8 @@ var _stream_rng: RandomNumberGenerator = null
 	&"skeletal_centipede": preload("res://entities/enemy/skeletal_centipede.tscn"),
 }
 ## The hidden boss that comes after the wave 30 victory (WAVE ???). Not in boss_scenes, so no
-## WaveScript row or endless wave sends it. An empty hidden_boss_id keeps the old flow: the
-## victory screen of wave 30 is the real one and PREP follows.
+## WaveScript row sends it; an endless boss wave can roll it (is_hidden_boss_wave). An empty
+## hidden_boss_id keeps the old flow: the victory screen of wave 30 is the real one and PREP follows.
 @export var hidden_boss_id: StringName = &"necromancer"
 @export var hidden_boss_scene: PackedScene = preload("res://entities/enemy/necromancer/necromancer.tscn")
 ## Game seconds of the screen glitch between the fake victory and the hidden boss's intro.
@@ -1199,6 +1199,8 @@ func get_boss_scene(w: int = -1) -> PackedScene:
 	var wave_num: int = current_wave if w < 0 else w
 	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
 		return hidden_boss_scene
+	if is_hidden_boss_wave(wave_num):
+		return hidden_boss_scene
 	var scene: PackedScene = boss_scenes.get(get_boss_id(w))
 	return scene if scene != null else bulwark_scene
 
@@ -1440,8 +1442,31 @@ func _spend_endless_budget(types: Array[WaveGroup], amount: int, wave_num: int, 
 	return amount
 
 
-## The boss an endless boss wave sends: one of endless_boss_ids, each equally likely.
+## True when the hidden boss takes the place of the boss of an endless boss wave: the first boss wave
+## of its block whose roll falls under endless_hidden_boss_chance. Worked out from the run seed, so
+## the preview, the spawn and a resumed run agree.
+func is_hidden_boss_wave(wave_num: int) -> bool:
+	if not _hidden_wave_enabled() or wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num):
+		return false
+	var block: int = maxi(1, _scale_config().endless_hidden_boss_block)
+	var first: int = wave_num - (wave_num - GameConfig.victory_wave - 1) % block
+	for w in range(first, wave_num):
+		if is_boss_wave(w) and _rolls_hidden_boss(w):
+			return false
+	return _rolls_hidden_boss(wave_num)
+
+
+func _rolls_hidden_boss(wave_num: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "endless_hidden_boss"])
+	return rng.randf() < _scale_config().endless_hidden_boss_chance
+
+
+## The boss an endless boss wave sends: the hidden boss when the wave rolled it, else one of
+## endless_boss_ids, each equally likely.
 func _endless_boss_id(wave_num: int) -> StringName:
+	if is_hidden_boss_wave(wave_num):
+		return hidden_boss_id
 	var ids: Array[StringName] = []
 	for id in _scale_config().endless_boss_ids:
 		if boss_scenes.has(id):
@@ -1453,9 +1478,10 @@ func _endless_boss_id(wave_num: int) -> StringName:
 	return ids[rng.randi_range(0, ids.size() - 1)]
 
 
-## True when the boss of an endless boss wave comes out big.
+## True when the boss of an endless boss wave comes out big. Never the hidden boss: its hit boxes do
+## not follow its size.
 func is_big_boss(wave_num: int) -> bool:
-	if wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num):
+	if wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num) or is_hidden_boss_wave(wave_num):
 		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, wave_num, "endless_boss_big"])
@@ -1821,9 +1847,11 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bo
 	var cfg := _scale_config()
 	if elite:
 		apply_wave_scale_to(enemy, label, cfg.elite_hp_mult, cfg.elite_damage_mult)
+		enemy.elite_fortress_factor = cfg.elite_fortress_damage_mult / maxf(0.01, cfg.elite_damage_mult)
 		enemy.make_elite(cfg.elite_size)
 	elif _rolls_elite(label, _spawn_serial + 1):
 		apply_wave_scale_to(enemy, label, cfg.endless_elite_hp_mult, cfg.endless_elite_damage_mult)
+		enemy.elite_fortress_factor = cfg.elite_fortress_damage_mult / maxf(0.01, cfg.endless_elite_damage_mult)
 		enemy.make_elite(cfg.endless_elite_size)
 	else:
 		apply_wave_scale_to(enemy, label)
@@ -2195,9 +2223,12 @@ func _finish_hidden_wave() -> void:
 
 
 ## Units the hidden boss summons, spawned where it asks and fighting at once: they did not walk in, so
-## no spawn grace, even when the spot lies in a spawn zone. Ignored outside its fight.
+## no spawn grace, even when the spot lies in a spawn zone. Ignored outside its fight, after the
+## wave 30 victory or on an endless boss wave.
 func _on_boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3]) -> void:
-	if hidden_wave != HiddenWave.FIGHT:
+	var endless_fight := is_hidden_boss_wave(current_wave) and is_instance_valid(_boss_instance) \
+			and not _boss_defeated_this_wave
+	if hidden_wave != HiddenWave.FIGHT and not endless_fight:
 		return
 	for i in enemy_ids.size():
 		var scene := get_enemy_scene(enemy_ids[i])

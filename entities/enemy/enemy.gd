@@ -119,6 +119,9 @@ var reward_scale: Vector4 = Vector4.ONE
 static var _prestige_carry: float = 0.0
 ## True for a unit the spawner sent out elite: bigger, stronger, with a purple aura (UnitMarkers).
 var is_elite: bool = false
+## Extra factor of an elite's hits on the Fortress (StructureDamage), set by the spawner so the elite
+## damage bonus does not carry over to the walls; 1 for every other unit.
+var elite_fortress_factor: float = 1.0
 ## Straggler outline, curse aura and elite aura.
 var _markers: UnitMarkers = null
 var wave_hp_mult: float = 1.0

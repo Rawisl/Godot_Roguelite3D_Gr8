@@ -44,13 +44,13 @@ extends Node
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 270.0
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
-## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
+## A boss past the end of the list (endless) uses the last one. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.4145, 0.4932, 0.7448, 0.8095, 0.9714, 0.9067]
+@export var boss_hp_scale: Array[float] = [0.4145, 0.4932, 1.1171, 1.2143, 1.9428, 1.8133]
 ## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
-@export var boss_dmg_scale: Array[float] = [0.7096, 0.7575, 0.6603, 0.6386, 1.0, 1.0]
+@export var boss_dmg_scale: Array[float] = [0.6386, 0.6817, 0.5942, 0.5747, 0.9, 0.9]
 ## Boss waves that fight without the armour phase: no armour layer, no resist, and the armour's
 ## health (counted past its sword resist) is added to the core instead.
 @export var armorless_boss_waves: Array[int] = [5, 10]
@@ -131,8 +131,8 @@ extends Node
 @export var hazard_pillar_rise_stagger: float = 0.35
 @export var hazard_pillar_rise_time: float = 0.55
 @export var hazard_pillar_rise_hold: float = 0.4
-## Breaking every pillar in order takes this share of the boss's max HP and stuns it.
-@export var hazard_pillars_boss_hp_pct: float = 0.40
+## Breaking every pillar in order takes this share of the HP the boss has left and stuns it.
+@export var hazard_pillars_boss_hp_pct: float = 0.30
 @export var hazard_pillars_boss_stun: float = 5.0
 ## Plays the cinematic (glitch, grey island, black flood, white-out) when the room fight ends.
 @export var hazard_exit_cinematic: bool = true
@@ -274,8 +274,8 @@ extends Node
 @export var enrage_speed_mult: float = 1.3
 @export var enrage_attack_rate_mult: float = 1.3
 @export var enrage_damage_mult: float = 1.5
-## Boss gold and boss prestige multiplier when the boss dies after Enrage.
-@export var enrage_reward_mult: float = 0.5
+## Boss gold and boss prestige multiplier when the boss dies after Enrage; 1 pays them in full.
+@export var enrage_reward_mult: float = 1.0
 
 @export_group("Online")
 ## Ranking this build writes to and reads from: raise it when balance or rules change.

@@ -1017,7 +1017,7 @@ repair.reason.full,Thành đang đầy máu
 repair.reason.broken,Thành đã vỡ
 repair.reason.paused,Không sửa được khi tạm dừng
 bestiary.section.phase_two,Pha lõi
-bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
+bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó vẫn nhận đủ vàng và uy tín."
 bestiary.target.melee,Rào chắn › Tháp mặt đất › Thành
 bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
 bestiary.target.ranged,Tháp › Chỉ huy › Rào chắn › Thành
@@ -1206,7 +1206,7 @@ bestiary.currency.reputation.sources,"Diệt quái, hạ boss và dọn sạch c
 bestiary.currency.reputation.uses,Quy đổi thành Danh vọng khi hết lượt chơi.
 bestiary.currency.reputation.tips,"Uy tín từ quân và boss cộng ngay, ai kết liễu cũng được.
 Lính cảm tử tự nổ thì không cho uy tín.
-Hạ boss đã Cuồng nộ chỉ được một nửa."
+Hạ boss đã Cuồng nộ vẫn được đủ."
 bestiary.currency.prestige.desc,Danh vọng tích lũy qua các trận để mua nâng cấp vĩnh viễn.
 bestiary.currency.prestige.scope,"Vĩnh viễn, lưu trong hồ sơ."
 bestiary.currency.prestige.sources,"Quy đổi từ Uy tín khi lượt chơi kết thúc. Thua, bỏ cuộc hay sống sót đều như nhau."
@@ -1275,7 +1275,7 @@ bestiary.guide.boss.3,"Hết choáng, lõi boss phát sáng. Boss di chuyển nh
 Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né, phím Space, tránh được mọi đòn."
 bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm, bắt đầu đếm khi boss mất máu lần đầu. Trước khi hết giờ sẽ có cảnh báo.
 Hết giờ mà boss còn sống thì boss Cuồng nộ: nhanh hơn, đánh nhanh hơn và mạnh hơn tới khi chết.
-Hạ boss đã Cuồng nộ vẫn qua được wave, nhưng vàng và uy tín từ boss chỉ còn một nửa.
+Hạ boss đã Cuồng nộ vẫn qua được wave và nhận đủ vàng, uy tín từ boss.
 Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss wave 5 đến 25 còn rơi một thanh kiếm mới."
 bestiary.guide.damage.1,"Vật lý là sát thương của Kiếm thường, Nộ Kiếm, các kỹ năng Kiếm khí, Toàn Phong Trảm, Thiên Đao Giáng, Toàn Phong Bạo, Tam Liên Đột, Kiếm Vũ, và đòn đánh của quân địch.
 Skeletal Centipede kháng Vật lý."

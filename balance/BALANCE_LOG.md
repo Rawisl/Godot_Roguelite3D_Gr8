@@ -358,3 +358,26 @@ Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B,
 
 ### Số liệu
 - Chưa đo: lần balance lại sau đổi cần chạy bot và `check_targets.py`; thời gian hạ boss sẽ đổi nhiều (kiếm thường lên giáp Bulwark từ ×0.6 thành ×1.0, Rết bị kiếm thường đánh ×0.3, tower đánh boss còn giáp; sau giáp bỏ ×1.25).
+
+## 2026-12-14: máu và damage boss, damage tinh anh, phạt phá cọc, Necromancer ở endless
+
+### Lý do
+- Boss cuối run ngã quá nhanh, đòn boss và tinh anh lại quá đau; tinh anh không nên phá thành nhanh hơn quân thường nhiều.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 15, 20 | `balance.xlsx` sheet `target_boss` (`hp_tune`), `GameConfig.boss_hp_scale` | 1.15 / 1.25; 0.7448 / 0.8095 | x1.5: 1.725 / 1.875; 1.1171 / 1.2143 |
+| Máu boss wave 25, 30 (boss endless theo hệ số wave 30) | như trên | 1.5 / 1.4; 0.9714 / 0.9067 | x2: 3.0 / 2.8; 1.9428 / 1.8133 |
+| Máu Necromancer | `data/bosses/necromancer_boss.tres` (`core_hp`) | 1400 | 2100, cùng hệ số wave 30 x2 thành x3 |
+| Damage mọi boss | cột mới `dmg_tune` ở `target_boss`, `GameConfig.boss_dmg_scale` | 0.7096 / 0.7575 / 0.6603 / 0.6386 / 1 / 1 | x0.9: 0.6386 / 0.6817 / 0.5942 / 0.5747 / 0.9 / 0.9 |
+| Đại pháo Necromancer lên thành | `necromancer_boss.tres` (`big_laser_fortress_share`) | 0.25 | 0.225 |
+| Damage tinh anh wave 1-30 lên chỉ huy và tower | `common/scale_config.gd` (`elite_damage_mult`) | 2.5 | 1.5 (endless giữ 1.25) |
+| Damage tinh anh lên thành | `common/scale_config.gd` (`elite_fortress_damage_mult`, mới) | 2.5, endless 1.25 | 1.07 mọi wave |
+| Gold và uy tín boss chết sau khi nổi giận | `GameConfig.enrage_reward_mult` | 0.5 | 1.0 (không giảm) |
+| Phạt boss khi phá đủ cọc | `GameConfig.hazard_pillars_boss_hp_pct` | 40% máu tối đa | 30% máu còn lại |
+| Necromancer ở endless | `common/scale_config.gd` (`endless_hidden_boss_chance`, `endless_hidden_boss_block`, mới) | không có | 25% mỗi wave boss, tối đa một lần mỗi 20 wave |
+
+### Số liệu
+- Mô hình sau đổi: người chơi trung bình hạ boss wave 15 / 20 / 25 / 30 trong 64.7 / 63.3 / 112.5 / 94.5 s (trước: 43.1 / 42.2 / 56.3 / 47.3 s).
+- Chưa chạy bot sau đổi.
