@@ -120,7 +120,7 @@ func _fire_mark(mark: int) -> void:
 
 
 func _on_wave_started(wave_index: int) -> void:
-	if wave_index % GameConfig.boss_wave_interval != 0:
+	if wave_index % GameConfig.boss_wave_interval != 0 or _is_hidden_boss_wave(wave_index):
 		_stop_and_clear()
 		return
 	start_for_wave(wave_index)
@@ -130,6 +130,12 @@ func _on_wave_started(wave_index: int) -> void:
 		_begin_combat()
 	else:
 		EventBus.boss_timer_changed.emit(time_left)
+
+
+## The hidden boss has no Enrage timer on an endless boss wave either.
+func _is_hidden_boss_wave(wave_index: int) -> bool:
+	var manager := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	return manager != null and manager.is_hidden_boss_wave(wave_index)
 
 
 func _on_state_changed(new_state: StringName) -> void:

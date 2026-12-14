@@ -2,6 +2,10 @@ extends Control
 
 const SLOPE := 0.32
 const DESIGN := Vector2(1920, 1080)
+## Where the swapped-in portrait stands in DESIGN and how wide it is drawn.
+const PORTRAIT_AT := Vector2(850, 30)
+const PORTRAIT_WIDTH := 1140.0
+
 @onready var artwork: Node2D = %Artwork
 @onready var upper: Sprite2D = %UpperPanel
 @onready var lower: Sprite2D = %LowerPanel
@@ -43,10 +47,10 @@ func _process(_delta: float) -> void:
 			return
 	sequence.play()
 
-func use_centipede_art(portrait: Texture2D, lettering: Texture2D) -> void:
+func use_centipede_art(portrait: Texture2D, lettering: Texture2D, at := PORTRAIT_AT, width := PORTRAIT_WIDTH) -> void:
 	boss.texture = portrait
-	boss.position = Vector2(850, 30)
-	boss.scale = Vector2.ONE * 1140.0 / portrait.get_width()
+	boss.position = at
+	boss.scale = Vector2.ONE * width / portrait.get_width()
 	title.texture = lettering
 	title.position = Vector2(85, 325)
 	title.scale = Vector2.ONE * 760.0 / lettering.get_width()

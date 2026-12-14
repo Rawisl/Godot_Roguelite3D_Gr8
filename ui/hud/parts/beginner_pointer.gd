@@ -18,6 +18,8 @@ const MAX_SHAPES := 8
 @export var slot_light_height := 3.6
 ## Radius of the light round the commander and the frozen swing.
 @export var freeze_radius := 190.0
+## Radius of the light on the commander's buff ring after the first revive.
+@export var revive_ring_radius := 80.0
 ## Colour of the arrows that lead somewhere, the one of the marks on the ground: it stands out from
 ## the sand. Palette `beginner_guide`.
 @export var guide_color := Color("#12deff")
@@ -29,7 +31,6 @@ const MAX_SHAPES := 8
 ## Real seconds the light stays on a place, and stays away before it reminds again.
 @export var frame_time := 2.0
 @export var frame_pause := 5.0
-@export var revive_icon: Control
 @export var weapon_cell: Control
 @export var weapon_wheel: Control
 @export var status_plate: Control
@@ -244,7 +245,8 @@ func find_places() -> void:
 	if not _run.is_active() or get_viewport().get_camera_3d() == null:
 		return
 	if _run.overlay == BeginnerSteps.REVIVE_BUFF:
-		_light_box(revive_icon, 6.0)
+		# The glow ring round the commander is the buff.
+		_light_circle(_hero_on_canvas(), revive_ring_radius)
 	if _run.overlay != BeginnerSteps.OFF:
 		return
 	match _run.step:

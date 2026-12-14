@@ -2,6 +2,7 @@ extends Node3D
 ## Integration checks for entering and leaving the chase view, camera motion and cursor ownership.
 
 const ROOM_SCENE := preload("res://levels/corridor/hazard_room.tscn")
+const ROOM_BUILDER := preload("res://levels/corridor/hazard_room_builder.gd")
 
 var passes := 0
 var fails := 0
@@ -27,8 +28,8 @@ func _ready() -> void:
 	_test_cursor_and_zoom()
 	_test_exit_orders()
 	_test_walls_do_not_pull_camera()
-	_test_crossing_keeps_view(false)
-	_test_crossing_keeps_view(true)
+	_test_crossing_keeps_view()
+	_test_room_intro_is_top_down()
 	_test_chase_blend()
 	_clear_rig()
 	room.free()
@@ -74,13 +75,10 @@ func _check(ok: bool, label: String) -> void:
 		printerr("[test] FAIL %s" % label)
 
 
-func _test_crossing_keeps_view(third_person: bool) -> void:
+func _test_crossing_keeps_view() -> void:
 	_new_rig()
 	commander.position = Vector3.ZERO
 	rig.reduced_motion = true
-	if third_person:
-		rig.toggle_view()
-		rig._orbit.turn(Vector2(45, 18), rig.mouse_sensitivity, rig.global_position)
 	var view := get_viewport().get_camera_3d()
 	var before := view.global_transform
 	var origin := commander.global_position
@@ -89,22 +87,58 @@ func _test_crossing_keeps_view(third_person: bool) -> void:
 	_check(view.global_transform.is_equal_approx(before), "the crossing holds the active camera pose")
 	commander.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
-	if third_person:
-		var expected := before.translated(commander.global_position - origin)
-		_check(get_viewport().get_camera_3d() == view and view.global_transform.is_equal_approx(expected),
-			"the room inherits the active camera and its angle")
-	else:
-		var forward := -view.global_basis.z
-		forward.y = 0.0
-		_check(get_viewport().get_camera_3d() == view
-				and forward.normalized().dot(room.get_far_direction()) > 0.999
-				and is_equal_approx(view.global_basis.z.y, before.basis.z.y),
-			"the top-down room keeps the camera's pitch and turns it to face the pads")
-		_check(is_equal_approx(corridor_camera.size, maxf(room.top_down_size, bounds.camera_size_frontline)),
-			"after the crossing the top-down room pulls out to the room's top-down size")
+	var forward := -view.global_basis.z
+	forward.y = 0.0
+	_check(get_viewport().get_camera_3d() == view
+			and forward.normalized().dot(room.get_far_direction()) > 0.999
+			and is_equal_approx(view.global_basis.z.y, before.basis.z.y),
+		"the top-down room keeps the camera's pitch and turns it to face the pads")
+	_check(is_equal_approx(corridor_camera.size, maxf(room.top_down_size, bounds.camera_size_frontline)),
+		"after the crossing the top-down room pulls out to the room's top-down size")
+	EventBus.hazard_trial_intro_finished.emit()
+	_check(get_viewport().get_camera_3d() == view, "the pillars up, a top-down player stays top-down")
 	commander.global_position = origin
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check(get_viewport().get_camera_3d() == view, "leaving keeps the player's camera choice")
+
+
+## A third-person player sees the fall and the rising pillars top-down, then gets the chase back.
+func _test_room_intro_is_top_down() -> void:
+	_new_rig()
+	commander.position = Vector3.ZERO
+	rig.toggle_view()
+	EventBus.hazard_trial_crossing_started.emit(commander.global_position)
+	_check(get_viewport().get_camera_3d() == corridor_camera and rig.get_view() == &"TOP_DOWN",
+			"intro: the fall starts from the top-down camera")
+	EventBus.hazard_trial_crossing_cancelled.emit()
+	_check(rig.is_third_person(), "intro: a cancelled fall gives third person back")
+	EventBus.hazard_trial_crossing_started.emit(commander.global_position)
+	commander.global_position = room.get_commander_spawn().global_position
+	EventBus.hazard_trial_entered.emit(5, [])
+	_step(1.0)
+	rig.toggle_view()
+	_check(not rig.is_third_person() and rig.is_third_person_chosen(),
+			"intro: the room stays top-down while the pillars rise, and the view key waits")
+	var shown := corridor_camera.global_transform
+	EventBus.hazard_trial_intro_finished.emit()
+	_check(rig.is_third_person() and rig._blend_left > 0.0
+			and _chase().global_transform.is_equal_approx(shown),
+			"intro: the pillars up, third person eases in from the framing on screen")
+	var farthest := 0.0
+	for spawn in room.get_enemy_spawns():
+		farthest = maxf(farthest, _chase().global_position.distance_to(spawn.global_position))
+	_check(farthest < ROOM_BUILDER.SKY_RADIUS, "intro: the ease starts near enough for the sky not to hide the pads")
+	_step(1.5)
+	var forward := -_chase().global_basis.z
+	forward.y = 0.0
+	_check(forward.normalized().dot(room.get_far_direction()) > 0.999, "intro: third person faces the pads")
+	EventBus.hazard_trial_exited.emit(&"BOSS_DIED", 0, 0, 0.0, 0)
+	_check(rig.is_third_person(), "intro: leaving keeps third person")
+	commander.position = Vector3.ZERO
+	EventBus.hazard_trial_crossing_started.emit(commander.global_position)
+	EventBus.hazard_trial_entered.emit(5, [])
+	EventBus.hazard_trial_exited.emit(&"RUN_ENDED", 0, 0, 0.0, 0)
+	_check(rig.is_third_person(), "intro: a room dropped before the pillars are up gives third person back")
 
 
 ## After a crossing seen from the isometric camera, third person eases in instead of cutting.

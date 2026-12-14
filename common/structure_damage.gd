@@ -13,7 +13,20 @@ static func apply(info: DamageInfo, tree: SceneTree) -> DamageInfo:
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:
 		return info
-	var factor := factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit)
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit))
+
+
+## The same for the Fortress, where an elite hits for Enemy.elite_fortress_factor of its damage.
+static func apply_fortress(info: DamageInfo, tree: SceneTree) -> DamageInfo:
+	if info == null or info.is_true:
+		return info
+	var unit := info.source as Enemy
+	if unit == null or unit.in_hazard_room:
+		return info
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * unit.elite_fortress_factor)
+
+
+static func _scale(info: DamageInfo, factor: float) -> DamageInfo:
 	if is_equal_approx(factor, 1.0):
 		return info
 	info.amount = maxi(1, roundi(float(info.amount) * factor))

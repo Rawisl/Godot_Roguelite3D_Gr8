@@ -296,7 +296,7 @@ func test_n11_big_laser_true_quarter() -> void:
 	_step(boss, d.big_laser_charge_time + d.staff_laser_lock_time - 0.05)
 	assert_eq(_fortress.health.hp, _fortress.health.max_hp, "N11 nothing before the charge is over")
 	_step(boss, 0.15 + d.big_laser_extend_time)
-	assert_eq(_fortress.health.max_hp - _fortress.health.hp, 250, "N11 the big laser takes 25% of the Fortress")
+	assert_eq(_fortress.health.max_hp - _fortress.health.hp, ceili(_fortress.health.max_hp * d.big_laser_fortress_share), "N11 the big laser takes its share of the Fortress")
 	assert_true(_fortress.last_info != null and _fortress.last_info.is_true, "N11 as true damage")
 	assert_eq(_commander.health.hp, _commander.health.max_hp, "N11 a commander out of its path is not hurt")
 	boss.cancel_all_moves()

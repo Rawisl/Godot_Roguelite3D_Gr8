@@ -15,7 +15,7 @@ Sheet trong `balance.xlsx` (`generate.py` không đọc các sheet này):
 | `target_groups` | Nhóm C/B/A của từng quân, vị trí trong nhóm (`hp_factor`), trần damage một đòn theo % máu chỉ huy |
 | `target_roster` | Quân của từng khối 5 wave và wave quân mới ra lần đầu |
 | `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
-| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave |
+| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave; `dmg_tune` nhân vào damage boss sau khi đã hạ theo trần (thiếu thì là 1) |
 | `target_skills` | Mỗi rank C, B, A, S một dòng: `cooldown` của skill chủ động giữ ở rank đó, `dps` ở cấp 1, cỡ vùng đánh `radius` (hoặc `width`, `range` cho vệt chém) |
 
 Khóa chính trong `targets`:
@@ -24,14 +24,14 @@ Khóa chính trong `targets`:
 | --- | --- | --- |
 | `kill_share_commander` | 1.0 | Phần quân chỉ huy đánh trúng (nhận XP ×`xp_commander_pct`) và kết liễu (nhận đủ gold). 1.0 là người chơi tự tay đánh gần hết quân, đúng như bot đo |
 | `hit_uptime` | 0.6 | Phần thời gian người chơi trung bình chém trúng boss |
-| `boss_avg_seconds` | 37.5 | Thời gian người chơi trung bình hạ boss trước `hp_tune`; người mạnh khoảng 30 s, người yếu khoảng 60 s. Boss nổi giận sau 30 s đánh (`GameConfig.boss_timer_base`, mọi wave boss như nhau) và gold boss còn ×0.5 |
+| `boss_avg_seconds` | 37.5 | Thời gian người chơi trung bình hạ boss trước `hp_tune`; người mạnh khoảng 30 s, người yếu khoảng 60 s. Boss nổi giận sau 30 s đánh (`GameConfig.boss_timer_base`, mọi wave boss như nhau), gold boss vẫn trả đủ (`enrage_reward_mult` 1.0) |
 | `group_center_C/B/A` | 3 / 5 / 7.5 | Máu tâm nhóm tính theo damage một nhát kiếm trần ở cấp đầu wave: chết ở nhát 3 / 5 / 7 của combo |
 | `damage_fill_C/B/A` | 1.0 / 0.9 / 0.9 | Damage một đòn đặt bằng bao nhiêu phần trần của nhóm (C 4%, B 10%, A 6% máu chỉ huy; Suicide Squad 10%, Assassin 20%) |
 | `structure_dmg_linear/quadratic` | 0.045 / 0.0015 | Đường damage quân đánh Fortress và tower, riêng với đường đánh chỉ huy |
 | `xp_smooth_from/to` | 21 / 29 | Khối wave rải XP đều để wave "+0 cấp" vẫn có XP |
 | `damage_scale_from/to`, `damage_scale` | 5 / 20 / 0.8 | Waves 5-20 nhân damage quân (lên chỉ huy và công trình) với hệ số này |
 | `damage_scale2_from/to`, `damage_scale2` | 21 / 30 / 0.75 | Khoảng thứ hai, thay khoảng đầu ở waves 21-30; không để damage nhảy vọt khi khoảng đầu hết. Damage không bao giờ thấp hơn wave trước |
-| `boss_gold_factor` | 1.3 | Gold mục tiêu của wave boss nhân hệ số này (wave boss không có thưởng dọn sớm, và boss nổi giận trả nửa gold) |
+| `boss_gold_factor` | 1.3 | Gold mục tiêu của wave boss nhân hệ số này (wave boss không có thưởng dọn sớm) |
 | `level_cap_default` | 50 | Trần cấp mặc định (`data/config/meta_shop/cmd_level_cap.tres`) |
 | `reroll_price_max` | 200 | Không mốc giá reroll nào vượt số này |
 
@@ -49,7 +49,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Roster: giữ tổng `spawn_cost` mỗi wave như kịch bản cũ, quân mới ra 2 con ở wave đầu, các loại khác xoay vòng trong khối, tối đa 5 loại mỗi wave.
 - XP và gold mỗi wave: `xp_mult`, `gold_mult` sao cho người chơi mẫu đi đúng đường cấp và đủ gold cho số reroll và thẻ của `target_gold`. Wave thường tính thêm dòng quân nhả nền của chu kỳ wave: 1 con mỗi `cycle_trickle_interval` giây trong `spawn_duration` của wave. Thưởng dọn sớm (tối đa 200 gold và 3 Mithril mỗi chu kỳ, không XP) cố ý không tính.
 - Máu boss: `boss_hp_scale` sao cho người chơi trung bình hạ boss trong `boss_avg_seconds`, nhân `hp_tune` của wave đó trong `target_boss` và cỡ của boss (giáp + lõi so với Bulwark; Rết 0.9). `check_targets.py` dời khoảng `boss_seconds_min/max` theo cùng hệ số.
-- Damage boss: `boss_dmg_scale` hạ đòn mạnh nhất của boss (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho 4 boss đầu (wave 5-20). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
+- Damage boss: `boss_dmg_scale` hạ đòn mạnh nhất của boss (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho 4 boss đầu (wave 5-20). Sau đó nhân `dmg_tune` của wave trong `target_boss` (hiện 0.9 cho mọi boss). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
 - Wave boss: không dùng `budget`, chỉ có boss và `GameConfig.boss_escort_count` (4) quân hộ tống, mỗi loại một con theo vòng, loại mới trước. Trong game cả 4 ra cùng lúc (không chia nhóm, không giãn theo `spawn_duration`) và boss ra ngay sau con cuối; wave boss sinh ngẫu nhiên sau wave 30 cũng cắt còn 4.
 - Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`), không theo cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (cấp 2 ×`skill_growth_level2`, cấp 3 ×`skill_growth_level3`, sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh mọi cấp bằng cỡ của rank. Chấn Địa rank B dùng chung dòng `damage` với bản C cho cú đập, `wave_damage` của shockwave bù phần còn lại (`SHARED_KEYS` trong `skill_model.py`). Thiêu đốt của Bom lửa rank B (`burn_damage` trong `burn_duration` giây mỗi nhịp cháy) là phần cộng thêm, không tính vào dps chuẩn. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
@@ -59,7 +59,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 Ba luật này chạy trong game từ `ScaleConfig` (`data/config/scale_config.tres`), `model.py` không biết tới:
 
 - Số quân: wave thường gửi `enemy_count_mult` (1.4) lần số quân của `wave_script.tres`, làm tròn; wave boss giữ nguyên. Mỗi con của flag chỉ trả một phần thưởng (gold, XP, Danh vọng, tỉ lệ rơi Mithril) sao cho tổng thưởng cả wave bằng lúc 1x, nên các cột `xp_mult`, `gold_mult` của model vẫn đúng. Dòng quân nhả nền không đổi.
-- Tinh anh: mỗi wave thường có `elite_per_wave_min`-`elite_per_wave_max` (1-2) con tinh anh, nằm trong `elite_tail_share` (25%) quân cuối wave. Máu và damage x`elite_hp_mult`/`elite_damage_mult` (2.5), to x`elite_size` (1.5), có cột sáng tím. Wave boss không có.
+- Tinh anh: mỗi wave thường có `elite_per_wave_min`-`elite_per_wave_max` (1-2) con tinh anh, nằm trong `elite_tail_share` (25%) quân cuối wave. Máu x`elite_hp_mult` (2.5), damage lên chỉ huy và tower x`elite_damage_mult` (1.5), damage lên thành x`elite_fortress_damage_mult` (1.07, cả endless), to x`elite_size` (1.5), có cột sáng tím. Wave boss không có.
 - Đường: từ wave `multi_lane_from_wave` (4) mỗi wave thường ra ở ít nhất `wave_min_lanes` (2) điểm spawn; wave 1-3 và wave boss một đường.
 
 ### Endless (wave 31 trở đi)
@@ -69,7 +69,7 @@ Không đi qua `model.py`; sinh trong game bằng `ScaleConfig` (`data/config/sc
 - Mỗi wave thường có 1 loại quân C, 2 loại B, 1-2 loại A (tối đa 5 loại), ngân sách chia theo `endless_share_a/b/c`; quân C tối đa `endless_c_max_units` con nên Grunt và Suicide Squad hiếm. Ngân sách là công thức thường nhân `endless_budget_mult`.
 - Máu và damage không theo luật số nhát: bắt đầu từ hệ số wave 30 rồi tăng mỗi wave theo `endless_hp_*`, `endless_dmg_*`.
 - Mỗi wave tự chọn 30-50% quân tinh anh (to hơn, máu và damage cao hơn: `endless_elite_*`).
-- Wave boss chọn Bulwark hoặc Centipede 50-50, một phần boss to hơn và nhiều máu hơn (`endless_boss_big_*`).
+- Wave boss chọn Bulwark hoặc Centipede 50-50, một phần boss to hơn và nhiều máu hơn (`endless_boss_big_*`). Mỗi wave boss có `endless_hidden_boss_chance` (25%) ra Necromancer thay boss đó, tối đa một lần trong mỗi `endless_hidden_boss_block` (20) wave: 31-50, 51-70, 71-90...; Necromancer không có bản to, không có giờ nổi giận và không kéo vào Hazard Trial.
 
 ## 3. Lệnh
 

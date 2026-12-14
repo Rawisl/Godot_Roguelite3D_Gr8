@@ -36,6 +36,9 @@ func _ready() -> void:
 	EventBus.run_started.connect(_reset)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
+	EventBus.weapons_lent.connect(func(owned: Array[StringName]) -> void:
+		for id in owned:
+			_on_gained(id))
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 	EventBus.weapon_swap_denied.connect(_on_swap_denied.unbind(2))
 

@@ -1,0 +1,134 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://d3td7565up2qg"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="new1"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.1"
+
+[sub_resource type="Resource" id="new2"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.2"
+
+[sub_resource type="Resource" id="new3"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.3"
+
+[sub_resource type="Resource" id="new4"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.4"
+
+[sub_resource type="Resource" id="new5"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.5"
+
+[sub_resource type="Resource" id="new6"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.6"
+
+[sub_resource type="Resource" id="new7"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.new.7"
+
+[sub_resource type="Resource" id="qol1"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.1"
+
+[sub_resource type="Resource" id="qol2"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.2"
+
+[sub_resource type="Resource" id="qol3"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.3"
+
+[sub_resource type="Resource" id="qol4"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.4"
+
+[sub_resource type="Resource" id="qol5"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.5"
+
+[sub_resource type="Resource" id="qol6"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.6"
+
+[sub_resource type="Resource" id="qol7"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.7"
+
+[sub_resource type="Resource" id="qol8"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.8"
+
+[sub_resource type="Resource" id="qol9"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.9"
+
+[sub_resource type="Resource" id="qol10"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.10"
+
+[sub_resource type="Resource" id="qol11"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.11"
+
+[sub_resource type="Resource" id="qol12"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.12"
+
+[sub_resource type="Resource" id="qol13"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.qol.13"
+
+[sub_resource type="Resource" id="bug1"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.bug.1"
+
+[sub_resource type="Resource" id="bug2"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.bug.2"
+
+[sub_resource type="Resource" id="bug3"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.bug.3"
+
+[sub_resource type="Resource" id="bug4"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.bug.4"
+
+[sub_resource type="Resource" id="bug5"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.bug.5"
+
+[sub_resource type="Resource" id="gfx1"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.gfx.1"
+
+[sub_resource type="Resource" id="gfx2"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.gfx.2"
+
+[sub_resource type="Resource" id="gfx3"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.gfx.3"
+
+[sub_resource type="Resource" id="gfx4"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.gfx.4"
+
+[sub_resource type="Resource" id="gfx5"]
+script = ExtResource("1")
+text_key = &"update_log.v1_0.gfx.5"
+
+[resource]
+script = ExtResource("2")
+version = "1.0"
+name_key = &"update_log.v1_0.name"
+date = "14/12/2026"
+new_features = Array[ExtResource("1")]([SubResource("new1"), SubResource("new2"), SubResource("new3"), SubResource("new4"), SubResource("new5"), SubResource("new6"), SubResource("new7")])
+qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2"), SubResource("qol3"), SubResource("qol4"), SubResource("qol5"), SubResource("qol6"), SubResource("qol7"), SubResource("qol8"), SubResource("qol9"), SubResource("qol10"), SubResource("qol11"), SubResource("qol12"), SubResource("qol13")])
+bug_fixes = Array[ExtResource("1")]([SubResource("bug1"), SubResource("bug2"), SubResource("bug3"), SubResource("bug4"), SubResource("bug5")])
+graphics = Array[ExtResource("1")]([SubResource("gfx1"), SubResource("gfx2"), SubResource("gfx3"), SubResource("gfx4"), SubResource("gfx5")])

@@ -86,6 +86,32 @@ func _check_run_end() -> void:
 	for case: Array in [[1320.0, "A"], [1321.0, "B"], [1680.0, "B"], [1681.0, "C"]]:
 		_expect(RunRank.victory_rank(case[0]) == case[1], "rank: victory at %d s is %s" % [case[0], case[1]])
 
+## A real click during a run, where GameState takes the focus away from HUD buttons.
+func _check_skip_click() -> void:
+	var state := GameState.current
+	_only(_victory)
+	# The run end opening takes every press, and here it still runs from the check before.
+	_run_end._finish_intro()
+	GameState.current = GameState.AppState.RUN
+	_victory.show_stats(_victory_stats())
+	_victory._finish_intro()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = _victory._skip.get_global_rect().get_center()
+		click.global_position = click.position
+		get_viewport().push_input(click, true)
+		await get_tree().process_frame
+	_expect(_victory._closing, "victory: a click on |>> during a run closes the screen")
+	_victory.close()
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	GameState.current = state
+	_continue_count = 1
+
+
 func _check_victory() -> void:
 	_continue_count = 0
 	_victory.show_stats(_victory_stats())
@@ -96,6 +122,7 @@ func _check_victory() -> void:
 	_victory._skip.pressed.emit()
 	await _frames(60)
 	_expect(_continue_count == 1 and not _victory.visible, "victory: |>> fades out and continues once")
+	await _check_skip_click()
 	EventBus.run_victory.emit(30, _victory_stats())
 	await get_tree().process_frame
 	_expect(_victory.visible, "victory: run_victory opens the screen")

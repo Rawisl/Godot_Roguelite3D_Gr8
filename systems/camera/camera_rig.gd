@@ -11,9 +11,9 @@ extends Node3D
 ## the enemies with the numbers of corridor_chase. Switching is a hard cut both ways;
 ## Every view change is sent on
 ## EventBus.camera_view_changed.
-## The Hazard Trial crossing holds the active view and moves the same camera into the room, far
-## out to show the fall. When it ends the room takes the view the arena had (top-down, or
-## third-person with the room's settings), and view_toggle_key works there too. The top-down view
+## The Hazard Trial crossing is always shown top-down, far out to show the fall, and the room stays
+## top-down until its pillars are up. Then it takes the view the arena had: third-person eases in
+## with the room's settings, and view_toggle_key works there too. The top-down view
 ## of the room turns the rig so the pads sit at the top middle of the screen, pulls out to the
 ## room's top_down_size and looks a little past the commander toward the pads; the rig turns back
 ## on the way out.
@@ -128,6 +128,9 @@ var _crosshair: CanvasLayer
 ## True once the player turned the third-person view on in the corridor; kept through PREP and the
 ## boss intro, which show the top-down view meanwhile.
 var _third_person_chosen: bool = false
+## True from the start of the Hazard Trial crossing until the pillars are up: the view is top-down
+## whatever the player chose, so the fall and the rising pillars are seen whole.
+var _room_intro: bool = false
 ## The view sent last on camera_view_changed.
 var _view: StringName = &""
 ## True after the run ended: the end screens need the cursor.
@@ -170,8 +173,9 @@ func _ready() -> void:
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_crossing_started.connect(_on_crossing_started)
-	EventBus.hazard_trial_crossing_cancelled.connect(_finish_crossing)
+	EventBus.hazard_trial_crossing_cancelled.connect(_on_crossing_cancelled)
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
+	EventBus.hazard_trial_intro_finished.connect(_on_hazard_intro_finished)
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	_update_frame()
 	_update_view()
@@ -234,12 +238,12 @@ func get_view() -> StringName:
 
 
 ## Turns the corridor third-person view on or off. Does nothing where it is not allowed: no
-## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
-## else ever changes the view.
+## settings, the Hazard Trial until its pillars are up, the boss intro, the end of the run, pause or
+## a dialog.
 func toggle_view() -> void:
 	if PhoneInput.enabled:
 		return
-	if corridor_chase == null or _crossing_origin.is_finite():
+	if corridor_chase == null or _room_intro:
 		return
 	if _intro or _run_over or _town:
 		return
@@ -569,6 +573,10 @@ func _on_state_changed(new_state: StringName) -> void:
 
 
 func _on_crossing_started(origin: Vector3) -> void:
+	# Before the capture: the arena frame has to come from the camera that shows the fall.
+	_room_intro = true
+	_sync_corridor_chase()
+	reset_physics_interpolation()
 	_crossing_origin = origin
 	_room = get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
 	var view := _view_camera()
@@ -618,16 +626,6 @@ func _enter_from_current_view() -> void:
 		reset_physics_interpolation()
 		_last_chase_focus = _chase_focus(commander)
 	_update_frame()
-	if _chase_on and _crossing != null and commander != null:
-		# The arena frame was captured in third person; the fall itself is shown from the far
-		# isometric camera, and finish_crossing eases back into the chase.
-		var room := _room
-		_stop_chase()
-		_room = room
-		position = _chase_focus(commander)
-		reset_physics_interpolation()
-		if _camera != null and bounds != null:
-			_camera.size = bounds.camera_size_frontline
 	if _crossing != null and commander != null:
 		_crossing.reveal(_view_camera(), commander.global_position, _room).finished.connect(_finish_crossing)
 	else:
@@ -644,10 +642,25 @@ func _finish_crossing() -> void:
 			_room.set_backdrop_sweep()
 		_crossing.stop()
 		_crossing = null
-	# The far framing was only for the fall; the room then uses the view the arena had.
+	# The far framing was only for the fall; the pillars rise in the room's own top-down view.
 	if _hazard and not _run_over and is_instance_valid(_room):
 		_apply_hazard_view(true)
 	EventBus.hazard_trial_crossing_finished.emit()
+
+
+func _on_crossing_cancelled() -> void:
+	_room_intro = false
+	_finish_crossing()
+	_sync_corridor_chase()
+
+
+## The pillars are up: third person comes back if the player had it on in the arena.
+func _on_hazard_intro_finished() -> void:
+	if not _room_intro:
+		return
+	_room_intro = false
+	if _third_person_chosen and _hazard and not _run_over and is_instance_valid(_room):
+		_apply_hazard_view(true)
 
 
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
@@ -683,16 +696,16 @@ func _enter_hazard() -> void:
 	_update_frame()
 
 
-## Puts the room on the view the player had in the arena: third-person when chosen, else the
-## top-down camera at the Frontline size. After the crossing the top-down size glides from the far
-## framing used for the fall.
+## Puts the room on the view the player had in the arena: third-person when chosen and the pillars
+## are up, else the top-down camera. With glide the view eases in from the framing on screen.
 func _apply_hazard_view(glide: bool) -> void:
-	if _third_person_chosen:
-		# After a crossing made in third person the chase already runs; a restart would jump it.
-		if not (glide and _chase_on):
-			_start_room_chase()
-			if glide:
-				_begin_chase_blend()
+	if _wants_third_person():
+		# Read before the chase moves the rig, or the ease would start with a jump.
+		var start := _camera.global_transform if _camera != null else global_transform
+		var focus := global_position
+		_start_room_chase()
+		if glide:
+			_begin_chase_blend(start, focus)
 		return
 	if _chase_on:
 		_stop_room_chase()
@@ -750,17 +763,17 @@ func _update_yaw(real_delta: float) -> void:
 	rotation.y = lerp_angle(_yaw_from, _yaw_to, _ease_out(progress))
 
 
-## Starts the chase from the far isometric framing of the fall: the chase camera first stands where
-## the ortho camera does, pulled back with a narrow field of view so it looks about the same, then
-## its pose and field of view ease to the orbit's own. Mouse turning waits until it ends.
-func _begin_chase_blend() -> void:
+## Starts the chase from the top-down framing (start, looking at focus): the chase camera first
+## stands where the ortho camera does, with the field of view that shows the same width of ground,
+## then its pose and field of view ease to the orbit's own. It never stands further out: the room's
+## sky is a sphere around the camera and would hide the room. Mouse turning waits until it ends.
+func _begin_chase_blend(start: Transform3D, focus: Vector3) -> void:
 	if _camera == null or _chase == null or reduced_motion or not _chase_on:
 		return
-	var start := _camera.global_transform
 	var forward := -start.basis.z
-	var depth := maxf((start.origin - global_position).dot(-forward), 1.0)
-	_blend_from = Transform3D(start.basis, start.origin - forward * depth * 2.0)
-	_blend_fov_from = clampf(rad_to_deg(2.0 * atan(_camera.size * 0.5 / (depth * 3.0))), 5.0, 120.0)
+	var depth := maxf((start.origin - focus).dot(-forward), 1.0)
+	_blend_from = start
+	_blend_fov_from = clampf(rad_to_deg(2.0 * atan(_camera.size * 0.5 / depth)), 5.0, 120.0)
 	_blend_fov_to = _chase.fov
 	_blend_total = CHASE_BLEND_TIME
 	_blend_left = CHASE_BLEND_TIME
@@ -812,6 +825,11 @@ func _start_chase(settings: Dictionary, start_yaw: float) -> void:
 	_update_view()
 
 
+## The player's choice, held back while the room is being shown.
+func _wants_third_person() -> bool:
+	return _third_person_chosen and not _room_intro
+
+
 ## The corridor view may be on outside the Hazard Trial and the Town. The
 ## boss intro keeps whichever view was on.
 func _can_use_corridor_chase() -> bool:
@@ -825,12 +843,12 @@ func _sync_corridor_chase() -> void:
 	if _hazard:
 		if not is_instance_valid(_room):
 			return
-		if _third_person_chosen and not _chase_on:
+		if _wants_third_person() and not _chase_on:
 			_start_room_chase()
-		elif not _third_person_chosen and _chase_on:
+		elif not _wants_third_person() and _chase_on:
 			_stop_room_chase()
 		return
-	var want := _third_person_chosen and _can_use_corridor_chase()
+	var want := _wants_third_person() and _can_use_corridor_chase()
 	if want and not _chase_on:
 		_glide_left = 0.0
 		_size_left = 0.0
@@ -1054,6 +1072,7 @@ func _make_chase_camera() -> void:
 ## other state: that state's default frame. Either way the view goes back to the corridor camera.
 func _leave_hazard() -> void:
 	_hazard = false
+	_room_intro = false
 	_finish_crossing()
 	_glide_left = 0.0
 	_size_left = 0.0

@@ -21,6 +21,7 @@ func _ready() -> void:
 	test_tower_takes_the_structure_hit()
 	test_other_hits_are_left_alone()
 	test_assassin_hits_walls_softer()
+	test_elite_hits()
 	test_fortress_softer_without_commander()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -121,6 +122,41 @@ func test_assassin_hits_walls_softer() -> void:
 	assassin.queue_free()
 	grunt.queue_free()
 	fortress.queue_free()
+
+
+## The real spawner path: an elite hits the commander for its damage factor and the Fortress for
+## elite_fortress_damage_mult of a normal unit, in waves 1-30 and in endless.
+func test_elite_hits() -> void:
+	var cfg := _wm.scale_config
+	for wave in [20, 32]:
+		var endless: bool = wave > GameConfig.victory_wave
+		var normal := ASSASSIN_SCENE.instantiate() as Enemy
+		_wm.apply_wave_scale_to(normal, wave)
+		add_child(normal)
+		normal.set_physics_process(false)
+		var elite := ASSASSIN_SCENE.instantiate() as Enemy
+		if endless:
+			while not _wm._rolls_elite(wave, _wm._spawn_serial + 1):
+				_wm._spawn_serial += 1
+		_wm._place_spawned_unit(elite, Vector3(30, 0, 30), wave, not endless)
+		elite.set_physics_process(false)
+		assert_true(elite.is_elite, "Wave %d elite is out" % wave)
+		var hero_mult: float = cfg.endless_elite_damage_mult if endless else cfg.elite_damage_mult
+		assert_true(absf(float(elite.scaled_damage) / normal.scaled_damage - hero_mult) < 0.02,
+			"Wave %d elite hits the commander for %d, %.2f times the normal %d" % [wave, elite.scaled_damage, hero_mult, normal.scaled_damage])
+		var normal_hit := StructureDamage.apply_fortress(DamageInfo.new(normal.scaled_damage, normal.data.damage_type, normal), get_tree()).amount
+		var fortress := FORTRESS_SCENE.instantiate()
+		add_child(fortress)
+		EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+		var health := fortress.get(&"health") as HealthComponent
+		var before := health.hp
+		fortress.take_damage(DamageInfo.new(elite.scaled_damage, elite.data.damage_type, elite))
+		var elite_hit := before - health.hp
+		assert_true(absi(elite_hit - roundi(normal_hit * cfg.elite_fortress_damage_mult)) <= 1 and elite_hit >= normal_hit,
+			"Wave %d elite takes %d off the Fortress, a normal one %d" % [wave, elite_hit, normal_hit])
+		fortress.queue_free()
+		normal.queue_free()
+		elite.queue_free()
 
 
 func test_fortress_softer_without_commander() -> void:

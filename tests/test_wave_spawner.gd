@@ -42,6 +42,7 @@ func _ready() -> void:
 	test_endless_elites()
 	test_wave_elites()
 	test_endless_boss()
+	test_endless_hidden_boss()
 	test_endless_lanes()
 
 	print("=======================================================")
@@ -720,7 +721,8 @@ func test_wave_elites() -> void:
 	add_child(normal)
 	add_child(elite)
 	assert_true(elite.is_elite and elite.health.max_hp >= normal.health.max_hp * 2
-			and elite.scaled_damage >= normal.scaled_damage * 2, "A wave elite has 2.5x HP and damage")
+			and elite.scaled_damage == normal.data.get_scaled_damage(wm.get_wave_mults(3).y * cfg.elite_damage_mult)
+			and elite.scaled_damage > normal.scaled_damage, "A wave elite has elite_hp_mult HP and elite_damage_mult damage")
 	assert_true(is_equal_approx(elite.scale.x, normal.scale.x * cfg.elite_size), "A wave elite is 1.5x bigger")
 	normal.queue_free()
 	elite.queue_free()
@@ -730,6 +732,8 @@ func test_wave_elites() -> void:
 func test_endless_boss() -> void:
 	print("\n[GROUP 18] Endless bosses: Bulwark or Centipede 50-50, some come out big")
 	var wm := WaveManager.new()
+	# Only the two map bosses here; GROUP 19 covers the hidden boss.
+	wm.hidden_boss_id = &""
 	add_child(wm)
 	var bulwark := 0
 	var centipede := 0
@@ -753,6 +757,51 @@ func test_endless_boss() -> void:
 	assert_true(wm.get_boss_id(30) == wm.get_boss_id(30) and not wm.is_big_boss(30), "Wave 30 keeps its scripted boss and is never big")
 	assert_true(wm.boss_hp_scale(35) > 0.0 and is_equal_approx(wm.boss_hp_scale(35), GameConfig.boss_hp_scale[GameConfig.boss_hp_scale.size() - 1]),
 		"Endless bosses keep the last boss health factor")
+	wm.queue_free()
+
+
+func test_endless_hidden_boss() -> void:
+	print("\n[GROUP 19] Endless hidden boss: a 25% roll per boss wave, once per block of 20 waves")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var cfg := wm.scale_config
+	var first_wave := 0
+	var blocks_hit := 0
+	var once := true
+	var same_boss := true
+	var early := false
+	var runs := 800
+	for s in range(1, runs + 1):
+		wm.run_seed = s
+		for block_start in [31, 51, 71]:
+			var count := 0
+			for w in range(block_start, block_start + cfg.endless_hidden_boss_block):
+				if not wm.is_hidden_boss_wave(w):
+					continue
+				count += 1
+				if not wm.is_boss_wave(w) or wm.get_boss_id(w) != wm.hidden_boss_id \
+						or wm.get_boss_scene(w) != wm.hidden_boss_scene or wm.is_big_boss(w) \
+						or not wm.get_wave_plan(w).has(wm.hidden_boss_id):
+					same_boss = false
+			once = once and count <= 1
+			blocks_hit += count
+		first_wave += int(wm.is_hidden_boss_wave(35))
+		for w in range(1, GameConfig.victory_wave + 1):
+			early = early or wm.is_hidden_boss_wave(w)
+	var chance := cfg.endless_hidden_boss_chance
+	var rate := float(first_wave) / float(runs)
+	assert_true(absf(rate - chance) < 0.05, "The first boss wave of a block rolls it %.2f of the time" % rate)
+	var block_rate := float(blocks_hit) / float(runs * 3)
+	assert_true(absf(block_rate - (1.0 - pow(1.0 - chance, 4))) < 0.05, "About two blocks in three bring it (%.2f)" % block_rate)
+	assert_true(once, "It never comes twice in waves 31-50, 51-70 or 71-90")
+	assert_true(same_boss, "Its wave names, previews and spawns the hidden boss, never big")
+	assert_true(not early, "Waves 1-30 never roll it")
+	wm.hidden_boss_id = &""
+	var off := true
+	for s in range(1, 60):
+		wm.run_seed = s
+		off = off and not wm.is_hidden_boss_wave(35)
+	assert_true(off, "Without a hidden boss id the endless boss waves never roll it")
 	wm.queue_free()
 
 

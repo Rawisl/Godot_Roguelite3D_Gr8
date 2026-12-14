@@ -203,6 +203,17 @@ class WaveModelTests(unittest.TestCase):
         self.assertAlmostEqual(tuned[1], plain[1] * 2.0, places=3)
         self.assertEqual(tuned[2:], plain[2:])
 
+    def test_boss_dmg_tune_scales_the_damage(self):
+        run = model.load_run(self.book_path)
+        run.targets.boss_dmg_tune = {}
+        plain = model.boss_dmg_scale(run)
+        self.assertEqual(plain[5], 1.0)
+        run.targets.boss_dmg_tune = {5: 0.5, 30: 0.9}
+        tuned = model.boss_dmg_scale(run)
+        self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
+        self.assertAlmostEqual(tuned[5], 0.9)
+        self.assertEqual(tuned[1:5], plain[1:5])
+
     def test_boss_strongest_hit_under_cap(self):
         run = self.result
         scales = model.boss_dmg_scale(run)
@@ -212,13 +223,14 @@ class WaveModelTests(unittest.TestCase):
         self.assertAlmostEqual(model.boss_size(run, 10), 0.9)
         for index, wave in enumerate(range(5, 31, 5)):
             cap = model.boss_hit_cap(run, wave)
+            tune = run.targets.boss_dmg_tune.get(wave, 1.0)
             if cap is None:
-                self.assertEqual(scales[index], 1.0, f"wave {wave}")
+                self.assertEqual(scales[index], tune, f"wave {wave}")
                 continue
             hit = model.boss_hit(run, wave, scales[index])
             self.assertLessEqual(hit, cap, f"wave {wave}")
-            # The factor only goes as low as the cap needs.
-            self.assertGreaterEqual(hit, math.floor(cap) - 1, f"wave {wave}")
+            # The factor only goes as low as the cap needs, then dmg_tune lowers it by its own share.
+            self.assertGreaterEqual(hit, math.floor(cap * tune) - 1, f"wave {wave}")
 
     def test_boss_hit_cap_uses_measured_health(self):
         run = model.load_run(self.book_path)

@@ -156,10 +156,9 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | gold | `#FFC83D` | Gold, phần thưởng |
 | enemy_route | `#B07FE0` 80% alpha | Đường quái của wave vừa bắt đầu, một đường cho mỗi điểm spawn, vạch đứt bò dần về Fortress, hiện 5 giây đầu wave (`color`, `show_time` ở `ui/world/enemy_route.gd`, nạp `range_ring.tres`). Tím nhạt cùng họ `enemy_primary` để đọc là của phe địch |
 | spawn_arrow | `#E0302A` | Tam giác nhỏ ở mép màn hình chỉ về từng điểm spawn của wave vừa bắt đầu khi điểm đó ngoài khung hình, không chữ, hiện 5 giây đầu wave (`spawn_color`, `spawn_arrow_scale`, `spawn_show_time` ở `ui/hud/parts/offscreen_indicators.gd`) |
-| skill_aim_range | `#E5C381` 55% alpha | Vòng tầm skill quanh chỉ huy khi giữ nút skill trên điện thoại, cùng màu viền nút cảm ứng (`range_color` ở `ui/world/skill_aim_marker.gd`) |
-| skill_aim_fill | `#E5C381` 28% alpha | Nền vùng ảnh hưởng ở điểm rơi, làn của skill bắn theo hướng (`fill_color`) |
-| skill_aim_edge | `#E5C381` 90% alpha | Viền vùng ảnh hưởng ở điểm rơi (`edge_color`) |
-| skill_aim_cancel | `#9A9A9A` 50% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill: ngón tay đặt lên nút hủy, hoặc chạm mà không có quân trong tầm (`cancel_color`) |
+| skill_aim_ready | `#00E5FF` | Vòng ngắm skill (vòng tầm và đĩa có họa tiết của skill ném, làn mũi tên của skill bay thẳng, đĩa quanh chỉ huy) khi skill sẵn sàng (`ready_color` ở `ui/world/skill_aim_marker.gd`). Nền đậm ở viền, mờ dần vào tâm (`rim_alpha`, `center_alpha`, `falloff`) và họa tiết chỉnh ở `art/materials/skill_aim_disc.tres`, `skill_aim_lane.tres` |
+| skill_aim_cooldown | `#FF2D2D` | Cả bộ vòng ngắm khi skill đang hồi chiêu (`cooldown_color`). Nền trơn, không vạch chéo, và chỉ hiện khi đang giữ nút skill nên không lẫn với telegraph của boss |
+| skill_aim_cancel | `#9A9A9A` 55% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill vì lý do khác: ngón tay đặt lên nút hủy, không có quân trong tầm, hoặc chỉ huy bị choáng (`cancel_color`) |
 
 ## Skill chỉ huy (VFX)
 

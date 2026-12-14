@@ -14,16 +14,18 @@ extends BaseButton
 
 
 func _ready() -> void:
-	focus_mode = Control.FOCUS_ALL
+	# GameState takes the focus away from HUD buttons during a run, and a button that loses it while
+	# held drops the press.
+	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for signal_name in [&"mouse_entered", &"mouse_exited", &"focus_entered", &"focus_exited"]:
+	for signal_name in [&"mouse_entered", &"mouse_exited"]:
 		connect(signal_name, queue_redraw)
 
 
 func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.5
 	var c := size * 0.5
-	var lit := is_hovered() or has_focus()
+	var lit := is_hovered()
 	draw_circle(c, r * 0.9, fill.lightened(0.12) if lit else fill, true, -1.0, true)
 	draw_arc(c, r * 0.9, 0.0, TAU, 48, Color(ring, 0.25), r * 0.1, true)
 	if progress > 0.0:
