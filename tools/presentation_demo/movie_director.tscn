@@ -1,7 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" uid="uid://og55jctucxje" path="res://main.tscn" id="1_main"]
-[ext_resource type="Script" path="res://tools/presentation_demo/movie_director.gd" id="2_dir"]
-
-[node name="Main" instance=ExtResource("1_main")]
-script = ExtResource("2_dir")
