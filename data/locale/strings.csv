@@ -11,10 +11,10 @@ training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy d�
 Bạn muốn quay về sảnh hay tiếp tục khám phá?"
 training.unlocked.explore,Tiếp tục khám phá
 training.unlocked.lobby,Về sảnh
-training.skills,Chọn kỹ năng
+training.skills,Kỹ năng và vũ khí
 training.leave,Rời phòng tập
-training.board.title,Thử kỹ năng
-training.board.lead,"Bấm một kỹ năng để mở các cấp, chọn cấp rồi chọn ô để đặt vào."
+training.board.title,Thử trang bị
+training.board.lead,"Bấm một kỹ năng để chọn cấp rồi chọn ô. Bấm một vũ khí để cầm ngay."
 training.skill_level,{name} · cấp {level}
 training.ask,Đặt {name} cấp {level} vào ô nào?
 training.slot,Ô {slot}
@@ -1402,11 +1402,6 @@ hud.revive.card_boss,sát thương lên boss
 hud.revive.card_armor,giáp
 hud.revive.picked,Đã chọn
 hud.revive.hint,Bấm phím số hoặc nhấn vào thẻ để chọn
-hud.revive.buff_normal,+{pct}% sát thương lên quái thường
-hud.revive.buff_boss,+{pct}% sát thương lên boss
-hud.revive.buff_armor,+{pct}% giáp
-hud.revive.waiting,{buff} (đếm khi ra cổng)
-hud.revive.running,{buff}: {seconds}s
 panel.build.free_left,"Miễn phí, còn {n} lượt"
 panel.build.window_closed,Đã hết thời gian đặt trụ
 panel.build.no_placements,Đã dùng hết lượt đặt trụ
@@ -1584,8 +1579,8 @@ beginner.revive_pick.action,Chọn một buff khi hồi sinh
 beginner.revive_pick.where,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff."
 phone.beginner.revive_pick,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff."
 beginner.revive_buff.action,Buff đang chờ bạn
-beginner.revive_buff.where,"Buff bạn chọn hiện ở giữa phía trên.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
-phone.beginner.revive_buff,"Buff bạn chọn hiện ở giữa phía trên.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
+beginner.revive_buff.where,"Vòng sáng quanh chỉ huy là buff bạn chọn.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
+phone.beginner.revive_buff,"Vòng sáng quanh chỉ huy là buff bạn chọn.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
 beginner.build_arrow.action,Xây Tháp cung
 beginner.build_arrow.where,"Bấm vào ô đang sáng trên tường, rồi chọn Tháp cung.\nTháp cung bắn nhanh, từng mục tiêu một."
 phone.beginner.build_arrow,"Chạm vào ô đang sáng trên tường, rồi chọn Tháp cung.\nTháp cung bắn nhanh, từng mục tiêu một."

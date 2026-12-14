@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://ui/hud/parts/supplies_bar.tscn" id="60_supbar"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/battle_cry_cell.tscn" id="60_battle_cry"]
+[ext_resource type="Texture2D" path="res://art/icons/dash_icon.png" id="60_dash_icon"]
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
@@ -31,7 +32,6 @@
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/town_gate_prompt.tscn" id="42_tgate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/revive_pick.tscn" id="43_rvpick"]
-[ext_resource type="Script" path="res://ui/hud/parts/revive_buff_icon.gd" id="44_rvicon"]
 [ext_resource type="Script" path="res://ui/hud/parts/low_hp_vignette.gd" id="45_lowhp"]
 [ext_resource type="Script" path="res://ui/hud/parts/town_stall_prompt.gd" id="46_stallp"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/town_stall_panel.tscn" id="47_stallw"]
@@ -263,6 +263,22 @@ offset_right = 652.0
 offset_bottom = -36.0
 grow_vertical = 0
 
+[node name="DashCell" parent="Root" instance=ExtResource("60_battle_cry")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 676.0
+offset_top = -132.0
+offset_right = 772.0
+offset_bottom = -36.0
+grow_vertical = 0
+action = &"dodge"
+hero_timer = &"_dodge_cooldown_timer"
+icon = ExtResource("60_dash_icon")
+title_key = &"controls.dodge"
+
 [node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
 layout_mode = 1
 anchors_preset = 3
@@ -364,16 +380,6 @@ layout_mode = 0
 layout_mode = 0
 script = ExtResource("46_stallp")
 
-[node name="ReviveBuffIcon" type="PanelContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_top = 220.0
-offset_bottom = 260.0
-grow_horizontal = 2
-script = ExtResource("44_rvicon")
-
 [node name="ShopPanel" parent="Root" instance=ExtResource("47_stallw")]
 layout_mode = 1
 stall = &"SHOP"
@@ -419,7 +425,7 @@ offset_right = 498.0
 offset_bottom = 456.0
 stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
 
-[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "revive_icon", "weapon_cell", "weapon_wheel", "status_plate") instance=ExtResource("66_bpointer")]
+[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "weapon_cell", "weapon_wheel", "status_plate") instance=ExtResource("66_bpointer")]
 layout_mode = 1
 speed_buttons = NodePath("../SpeedButtons")
 start_button = NodePath("../StartWaveButton")
@@ -430,7 +436,6 @@ fortress_bar = NodePath("../FortressBar")
 commander_status = NodePath("../CommanderStatus")
 avatar = NodePath("../XpBar")
 character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
-revive_icon = NodePath("../ReviveBuffIcon")
 reward_pick = NodePath("../RewardPick")
 supplies_bar = NodePath("../SuppliesBar")
 build_panel = NodePath("../DrawerMotion/Dock/BuildPanel")

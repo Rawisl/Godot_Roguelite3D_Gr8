@@ -1,7 +1,8 @@
 class_name TrainingHud
 extends CanvasLayer
 ## The training room's own HUD over the run HUD. Top right, a button opens the skill board: every
-## active and passive skill of the reward pool, with its level now. Picking an active skill first asks
+## active and passive skill of the reward pool with its level now, then every weapon, which is in
+## hand as soon as it is picked. Picking an active skill first asks
 ## which tier of its pair it takes (the low or the high one), in the same window as the slot question;
 ## then picking asks which of the three slots of its kind it goes into (each slot shows what sits there); RewardService.grant puts it
 ## there, and picking the skill already in that slot raises its level. The run pauses while the board
@@ -22,6 +23,11 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 ## Icon size on the board's skill buttons and the slot buttons.
 @export var icon_size := 64
 @export var slot_icon_size := 72
+## Icon and font size on the board's weapon buttons, smaller than the skills': three to a row.
+@export var weapon_icon_size := 40
+@export var weapon_font_size := 17
+## On phones the weapon buttons are this tall, so a finger can hit them.
+@export var phone_weapon_height := 72
 ## Font size on the board's skill buttons and the slot buttons.
 @export var card_font_size := 22
 ## Font size on the tier buttons, larger than the slot buttons' to fill their bigger face.
@@ -39,6 +45,7 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 @onready var _leave_button: StallButton = %Leave
 @onready var _board: Control = %Board
 @onready var _close_board: Button = %CloseBoard
+@onready var _weapon_grid: GridContainer = %WeaponGrid
 @onready var _active_grid: GridContainer = %ActiveGrid
 @onready var _passive_grid: GridContainer = %PassiveGrid
 @onready var _ask: Control = %SlotAsk
@@ -141,6 +148,7 @@ func _close_all() -> void:
 func _fill_board() -> void:
 	_fill_grid(_active_grid, _cards(SkillData.Kind.ACTIVE))
 	_fill_grid(_passive_grid, _cards(SkillData.Kind.PASSIVE))
+	_fill_weapons()
 
 
 func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
@@ -183,6 +191,44 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 		cell.add_child(levels)
 		button.pressed.connect(_toggle_levels.bind(levels))
 		grid.add_child(cell)
+
+
+## Every weapon of the game, the base sword first; the one in hand is greyed out. The effect is in
+## the tooltip, so a button stays small.
+func _fill_weapons() -> void:
+	for child in _weapon_grid.get_children():
+		_weapon_grid.remove_child(child)
+		child.queue_free()
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run_state == null:
+		return
+	for id: StringName in [RunState.BASE_WEAPON] + GameConfig.boss_drop_weapons:
+		var data := load(RunState.WEAPON_DATA_PATH % id) as WeaponData
+		if data == null:
+			continue
+		var button := Button.new()
+		_dress(button)
+		button.add_theme_font_size_override(&"font_size", weapon_font_size)
+		button.custom_minimum_size = Vector2(0, phone_weapon_height if PhoneInput.enabled else weapon_icon_size + 12)
+		button.clip_text = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.icon = data.icon
+		button.expand_icon = false
+		button.add_theme_constant_override(&"icon_max_width", weapon_icon_size)
+		button.text = tr(data.name_key)
+		button.tooltip_text = tr(StringName("weapon.effect." + str(data.effect_id)))
+		button.disabled = id == run_state.equipped_weapon
+		button.focus_mode = Control.FOCUS_ALL
+		button.pressed.connect(_take_weapon.bind(id))
+		_weapon_grid.add_child(button)
+
+
+func _take_weapon(id: StringName) -> void:
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run_state != null:
+		run_state.equip_weapon(id)
+	_close_all()
 
 
 ## Opens the levels of one skill and closes the others.

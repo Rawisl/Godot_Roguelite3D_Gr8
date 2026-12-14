@@ -25,6 +25,7 @@ func _ready() -> void:
 	test_buying()
 	test_potion()
 	test_scroll()
+	test_locked_in_hazard_room()
 	test_full_repair()
 	test_smithy()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -124,6 +125,29 @@ func test_scroll() -> void:
 	assert_true(_supplies.is_casting() and not _commander.is_in_town(), "still casting just before the end")
 	_supplies.tick_cast(0.1)
 	assert_true(_commander.is_in_town() and _commander.global_position.is_equal_approx(_area.revive_point.global_position) and _supplies.scrolls == 1, "the finished cast lands in the quarter and spends the scroll")
+
+
+func test_locked_in_hazard_room() -> void:
+	var bar := preload("res://ui/hud/parts/supplies_bar.tscn").instantiate() as SuppliesBar
+	add_child(bar)
+	var potion := bar.get_slot(TownSupplies.POTION)
+	var scroll := bar.get_slot(TownSupplies.SCROLL)
+	_go_outside()
+	_supplies.give_practice_supplies()
+	_commander.health.hp = 1
+	assert_true(not potion.disabled and not scroll.disabled, "carried items light their slots")
+	EventBus.hazard_trial_entered.emit(5, [])
+	var count := _supplies.potions
+	assert_true(potion.disabled and scroll.disabled, "both slots are grey in the Hazard room")
+	assert_true(not _supplies.use_potion() and not _supplies.start_cast() and _supplies.potions == count, "neither item works in the Hazard room")
+	EventBus.supplies_changed.emit(_supplies.potions, _supplies.scrolls)
+	assert_true(potion.disabled and scroll.disabled, "a new count does not light them there")
+	EventBus.hazard_trial_exited.emit(&"BOSS_DIED", 0, 0, 0.0, 0)
+	assert_true(not potion.disabled and not scroll.disabled, "they light up again outside")
+	EventBus.supplies_changed.emit(0, 0)
+	assert_true(potion.disabled and scroll.disabled, "with none carried they stay grey")
+	bar.free()
+	_supplies.reset()
 
 
 func test_full_repair() -> void:
