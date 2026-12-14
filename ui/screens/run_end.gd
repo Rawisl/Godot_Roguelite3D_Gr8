@@ -1,8 +1,6 @@
 extends Control
-## Run end for both results in one war board. A defeat (crimson banner) names the reason and adds a
-## random tactical tip. Survived after the victory wave (green banner, endless) is not a loss: it
-## shows the endless rank and the record box instead. Both lead with the wave in large type, then a
-## row of stats, the prestige earned on a gold strip, and the three buttons, Play again first.
+## The last wave, battle stats and prestige for defeat and endless runs.
+## Defeat shows the cause and a tactical tip. Endless shows rank and record instead.
 ## It opens in steps: the panel and its boxes drop in first, then the words fall into place one by
 ## one in reading order. On the balance line the old balance shows with the gain beside it; the gain
 ## fades and every digit that changes drops out for the new one. A click or key skips to the end.
@@ -10,12 +8,9 @@ extends Control
 const SURVIVED := &"SURVIVED"
 const TIP_COUNT := 8
 
-const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
-## Banner colour behind the title for each result.
-const DEFEAT_RIBBON := Color("#8b231c")
-const SURVIVED_RIBBON := Color("#2f6b3c")
+const BOARD := preload("res://ui/screens/parts/run_board.gd")
 ## Record box: fill and line for a new record; an old record sits on a plain dark box.
-const RECORD_FILL := Color("#5A4A12")
+const RECORD_FILL := Color("#393022")
 const RECORD_LINE := Color("#E8C25A")
 const RECORD_PLAIN := Color(0, 0, 0, 0.22)
 
@@ -41,9 +36,9 @@ var _intro_tweens: Array[Tween] = []
 ## Balance before and after this run, below 0 when the save gave none.
 var _from_balance := -1
 var _to_balance := -1
-var _board: Control
 
-@onready var _ribbon: PanelContainer = %Ribbon
+@onready var _board: BOARD = %RunBoard
+@onready var _swords: Control = %ResultSwords
 @onready var _result: Label = %Result
 @onready var _hero_label: Label = %HeroLabel
 @onready var _hero_wave: Label = %HeroWave
@@ -59,7 +54,7 @@ var _board: Control
 @onready var _time: StatTile = %TimeTile
 @onready var _kills: StatTile = %KillsTile
 @onready var _level: StatTile = %LevelTile
-@onready var _panel: Control = %Panel
+@onready var _panel: PanelContainer = %Panel
 @onready var _prestige_title: Label = %PrestigeTitle
 @onready var _balance: Control = %Balance
 @onready var _balance_number: RollingNumber = %BalanceNumber
@@ -88,10 +83,7 @@ func _ready() -> void:
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
-	_board = BOARD_ART.dress(_panel as PanelContainer, _ribbon, BOARD_ART.MARK_DEFEAT, Vector4(30, 58, 30, 26))
-	BOARD_ART.plank_button(_play_again, BOARD_ART.Plank.CRIMSON, 34, 52.0)
-	BOARD_ART.plank_button(_meta_shop, BOARD_ART.Plank.OAK, 30, 52.0)
-	BOARD_ART.plank_button(_main_menu, BOARD_ART.Plank.OAK, 30, 52.0)
+	_style_summary()
 	# The save has already added this run when the screen opens, so the balance and the best wave
 	# are the new ones.
 	var profile := SaveManager.get_section(&"profile")
@@ -103,13 +95,32 @@ func _ready() -> void:
 	show_summary(GameState.last_run_end_type, summary, int(profile.get("prestige_balance", -1)), best)
 
 
+func _style_summary() -> void:
+	var phone := PhoneInput.enabled
+	_panel.custom_minimum_size.x = 1680.0 if phone else 1260.0
+	%StatsBar.add_theme_stylebox_override(&"panel", BOARD.plate(18, 10))
+	var strip := BOARD.plate(24, 12)
+	strip.bg_color = Color("#342532")
+	strip.border_color = Color("#a47c48")
+	%PrestigeStrip.add_theme_stylebox_override(&"panel", strip)
+	BOARD.add_medal(_prestige_title.get_parent(), 66 if phone else 56)
+	for button: Button in [_play_again, _meta_shop, _main_menu]:
+		BOARD.button_style(button, button == _play_again)
+	if phone:
+		_cause_text.add_theme_font_size_override(&"font_size", 34)
+		_hero_label.add_theme_font_size_override(&"font_size", 36)
+		_prestige_title.add_theme_font_size_override(&"font_size", 40)
+		%BalanceLabel.add_theme_font_size_override(&"font_size", 32)
+		for label: Label in [_tip_text, _tip_title, _rank_label, _record_title, _record_value]:
+			label.add_theme_font_size_override(&"font_size", 30)
+
+
 ## Kept apart from _ready so the test scene can draw any summary. A balance below 0 leaves it out
 ## of the prestige line; best is the saved best wave for this start wave, below 0 when unknown.
 func show_summary(end_type: StringName, summary: Dictionary, balance: int, best := -1) -> void:
 	var survived: bool = StringName(summary.get("run_result", &"")) == SURVIVED
 	var wave := int(summary.get("wave_index", summary.get("waves_cleared", 0)))
-	_board.banner_color = SURVIVED_RIBBON if survived else DEFEAT_RIBBON
-	_board.mark = BOARD_ART.MARK_VICTORY if survived else BOARD_ART.MARK_DEFEAT
+	_board.won = survived
 	_result.text = UiFormat.tr_fmt(&"run_end.result.survived" if survived else &"run_end.result.defeat", {"wave": wave})
 	_hero_label.text = tr(&"run_end.hero.survived" if survived else &"run_end.hero.defeat")
 	_hero_wave.text = str(wave)
@@ -177,7 +188,7 @@ func _show_prestige(summary: Dictionary, balance: int) -> void:
 	_collected.set_tile(_collected_text(int(summary.prestige_pending), int(summary.get("wave_prestige_buffer", 0))),
 		tr(&"run_end.prestige.collected"))
 	_rate.set_tile(UiFormat.num(GameConfig.conversion_rate * 100.0) + "%", tr(&"run_end.prestige.rate"))
-	_mult.set_tile(UiFormat.tr_fmt(&"run_end.prestige.mult_value", {"mult": UiFormat.num(float(summary.get("start_mult", 1.0)), 2)}),
+	_mult.set_tile(UiFormat.num(float(summary.get("start_mult", 1.0)), 2),
 		tr(&"run_end.prestige.mult"))
 	_gain.set_tile(gain, tr(&"run_end.prestige.result"))
 
@@ -217,11 +228,12 @@ func _play_intro() -> void:
 	for node: Control in frames + words + [_gain_label]:
 		_intro_rests[node] = node.position
 	_intro_running = true
+	_swords.start(_board.won)
 	for node in frames:
 		_drop(node, FRAME_DROP, FRAME_TIME)
 		if not await _wait(FRAME_GAP, id):
 			return
-	if not await _wait(FRAME_TIME, id):
+	if not await _wait(maxf(FRAME_TIME, _swords.SECOND - frames.size() * FRAME_GAP), id):
 		return
 	for node in words:
 		_drop(node, TEXT_DROP, TEXT_TIME)
@@ -302,6 +314,7 @@ func _wait(seconds: float, id: int) -> bool:
 
 ## Puts everything where it rests at once: the skip, and the start of a newer opening.
 func _finish_intro() -> void:
+	_swords.settle()
 	_intro_id += 1
 	for tween in _intro_tweens:
 		if tween.is_valid():

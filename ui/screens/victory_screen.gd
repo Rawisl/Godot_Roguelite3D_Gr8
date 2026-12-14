@@ -10,6 +10,7 @@ extends Control
 ## drop every box from the wrong place.
 ## While shown it asks for the mouse cursor, so the third-person view lets go of it and |>> can be clicked.
 
+const BOARD := preload("res://ui/screens/parts/run_board.gd")
 const CURSOR_FREE_GROUP := &"frees_cursor"
 const FADE_TIME := 0.35
 ## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
@@ -37,7 +38,8 @@ var _intro_tweens: Array[Tween] = []
 ## Shown but not opened yet: the HUD was hidden when the victory came.
 var _open_pending := false
 
-@onready var _panel: Control = %Panel
+@onready var _panel: PanelContainer = %Panel
+@onready var _swords: Control = %ResultSwords
 @onready var _stats_bar: Control = %StatsBar
 ## True while the panel shows the fake victory before the hidden boss.
 var _fake: bool = false
@@ -55,6 +57,13 @@ var _fake: bool = false
 
 func _ready() -> void:
 	visible = false
+	_stats_bar.add_theme_stylebox_override(&"panel", BOARD.plate(18, 18))
+	if PhoneInput.enabled:
+		_panel.custom_minimum_size.x = 1580
+		_subtitle.add_theme_font_size_override(&"font_size", 36)
+		_rank_label.add_theme_font_size_override(&"font_size", 32)
+		_skip.custom_minimum_size = Vector2(124, 124)
+		%FooterLeft.custom_minimum_size.x = _skip.custom_minimum_size.x
 	_title.text = tr(&"victory.title")
 	_subtitle.text = tr(&"victory.subtitle")
 	_rank_label.text = tr(&"victory.rank_label")
@@ -67,6 +76,7 @@ func _ready() -> void:
 
 func _on_run_started() -> void:
 	_open_pending = false
+	_finish_intro()
 	_release_cursor()
 	hide()
 
@@ -192,11 +202,12 @@ func _play_intro() -> void:
 	for node: Control in frames + words:
 		_intro_rests[node] = node.position
 	_intro_running = true
+	_swords.start(true)
 	for node in frames:
 		_drop(node, FRAME_DROP, FRAME_TIME)
 		if not await _wait(FRAME_GAP, id):
 			return
-	if not await _wait(FRAME_TIME, id):
+	if not await _wait(maxf(FRAME_TIME, _swords.SECOND - frames.size() * FRAME_GAP), id):
 		return
 	for node in words:
 		_drop(node, TEXT_DROP, TEXT_TIME)
@@ -232,6 +243,7 @@ func _wait(seconds: float, id: int) -> bool:
 
 ## Puts everything where it rests at once: the end of the opening, the close, a newer opening.
 func _finish_intro() -> void:
+	_swords.settle()
 	_intro_id += 1
 	for tween in _intro_tweens:
 		if tween.is_valid():
