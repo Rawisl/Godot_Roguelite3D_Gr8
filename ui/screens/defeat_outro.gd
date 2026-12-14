@@ -86,6 +86,10 @@ func play(fortress: Node3D) -> void:
 	# A run abandoned from the Hazard room left the arena hidden.
 	(_model.get_parent() as Node3D).show()
 	_gate = (_damage_fx[0] as FortressDamageFx).gate if not _damage_fx.is_empty() else GateDoors.find(_model)
+	# The film starts on a shut gate, wherever the commander left it.
+	if _gate != null:
+		_gate.open = 0.0
+		_gate.apply()
 	_add_camera()
 	_add_skip_button()
 	_events = [
@@ -157,8 +161,8 @@ func _burst() -> void:
 	_sound(&"defeat_drums")
 	for fx: FortressDamageFx in _damage_fx:
 		fx.breach()
-	_spray(Vector3(-2.2, 1.6, 0.0), _dust_mesh(), 90, 6.0, Vector3(0.0, -2.0, 0.0))
-	_spray(Vector3(-2.2, 2.0, 0.0), _chip_mesh(Vector3(0.5, 0.09, 0.14), Color(0.36, 0.23, 0.13)), 34, 8.0,
+	_spray(Vector3(-0.4, 1.6, 0.0), _dust_mesh(), 90, 6.0, Vector3(0.0, -2.0, 0.0))
+	_spray(Vector3(-0.4, 2.0, 0.0), _chip_mesh(Vector3(0.5, 0.09, 0.14), Color(0.36, 0.23, 0.13)), 34, 8.0,
 			Vector3(0.0, -12.0, 0.0))
 	_spray(Vector3(-0.6, 3.4, 0.0), _chip_mesh(Vector3(0.34, 0.24, 0.3), Color(0.47, 0.45, 0.4)), 18, 4.0,
 			Vector3(0.0, -12.0, 0.0))
