@@ -8,13 +8,11 @@
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Regular.ttf"); font-weight: 400; }
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-SemiBold.ttf"); font-weight: 600; }
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Bold.ttf"); font-weight: 700; }
-    @font-face { font-family: "CSC"; src: url("assets/fonts/CormorantSC-Bold.ttf"); font-weight: 700; }
 
     :root {
       --ink: #130e1d; --dusk: #2a1b3d; --ember: #ff7a3c; --gold: #ffc65c;
       --bone: #f6eee0; --mute: #c9bdd1; --crimson: #d2263a; --soul: #6fe3e8;
       --sans: "BVP", "Segoe UI", sans-serif;
-      --disp: "CSC", "Times New Roman", serif;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,7 +33,7 @@
     .slide.is-active .d5 { transition-delay: .40s; }
     .slide.is-active .d6 { transition-delay: .48s; }
 
-    .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(2px); scale: 1.02; }
     .shade { position: absolute; inset: 0; }
 
     /* Headline with the game's warning tape as its underline */
@@ -56,7 +54,7 @@
     .cover .shade { background: linear-gradient(90deg, var(--ink) 26%, rgba(19,14,29,.82) 40%, rgba(19,14,29,0) 66%), linear-gradient(0deg, rgba(19,14,29,.7), transparent 30%); }
     .cover-body { position: absolute; left: 70px; top: 84px; z-index: 3; }
     .cover-logo { width: 290px; display: block; margin-bottom: 40px; }
-    .cover h1 { font-family: var(--disp); font-size: 118px; line-height: 1; text-shadow: 0 8px 30px rgba(0,0,0,.7); }
+    .cover h1 { font-size: 98px; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.7); }
     .cover h1 span { display: block; color: var(--gold); }
     .cover-en { font-size: 24px; color: var(--mute); margin-top: 16px; }
     .cover .tape { width: 320px; margin-top: 24px; }
@@ -64,7 +62,7 @@
 
     /* 2. Contents */
     .toc-title { position: absolute; left: 64px; top: 34px; z-index: 4; }
-    .toc-title h2 { font-family: var(--disp); font-size: 62px; }
+    .toc-title h2 { font-size: 62px; }
     .toc { position: absolute; left: 40px; right: 40px; top: 138px; height: 500px; display: flex; gap: 6px; }
     .toc-col { position: relative; flex: 1; border: 0; padding: 0; cursor: pointer; background: #000; color: var(--bone); font-family: var(--sans); text-align: left; overflow: hidden;
       clip-path: polygon(34px 0, 100% 0, calc(100% - 34px) 100%, 0 100%); margin-right: -26px; }
@@ -73,12 +71,19 @@
     .toc-col:hover img, .toc-col:focus-visible img { scale: 1.08; }
     .toc-col::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.97) 14%, rgba(19,14,29,.55) 42%, rgba(19,14,29,.05) 70%); }
     .toc-txt { position: absolute; z-index: 2; left: 32px; right: 34px; bottom: 24px; }
-    .toc-txt b { display: block; font-family: var(--disp); font-size: 76px; line-height: 1; color: var(--ember); }
+    .toc-txt b { display: block; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1; color: var(--ember); }
     .toc-txt span { display: block; font-size: 21px; font-weight: 700; line-height: 1.3; min-height: 56px; margin-top: 8px; }
     .toc-acts { position: absolute; left: 44px; right: 44px; top: 654px; display: grid; grid-template-columns: 1fr 4fr 1fr; gap: 14px; }
     .toc-acts div { border-top: 3px solid var(--crimson); padding-top: 7px; text-align: center; font-size: 15px; font-weight: 700; }
 
     /* 3. The game */
+    .classics .examples { position: absolute; inset: 151px 64px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .classics figure { margin: 0; }
+    .classics img { display: block; width: 100%; height: 315px; object-fit: cover; background: #100e18; }
+    .classics h3 { font-size: 26px; margin: 14px 0 6px; }
+    .classics figcaption p { font-size: 19px; color: var(--mute); }
+    .classics .question { position: absolute; top: 592px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
+
     .game .art { opacity: .2; }
     .panels { position: absolute; left: 52px; right: 52px; top: 208px; height: 234px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .panel { position: relative; overflow: hidden; clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); margin-right: -14px; }
@@ -90,12 +95,12 @@
     .horde { position: absolute; left: 52px; right: 52px; top: 486px; height: 130px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 3px solid rgba(246,238,224,.25); }
     .horde img { height: 94px; width: auto; max-width: 92px; object-fit: contain; object-position: bottom; }
     .horde img.boss { height: 128px; max-width: 150px; filter: drop-shadow(0 0 14px rgba(210,38,58,.9)); }
-    .horde .unknown { font-family: var(--disp); font-size: 108px; line-height: 1; color: var(--soul); text-shadow: 0 0 24px var(--soul); padding: 0 10px; }
+    .horde .unknown { font-size: 108px; line-height: 1; color: var(--soul); text-shadow: 0 0 24px var(--soul); padding: 0 10px; }
     .horde-label { position: absolute; left: 52px; top: 462px; z-index: 2; font-size: 17px; font-weight: 700; color: var(--gold); }
     .loop { position: absolute; left: 52px; right: 52px; bottom: 34px; display: flex; align-items: center; gap: 8px; }
     .loop div { flex: 1; padding: 11px 0; text-align: center; font-size: 18px; font-weight: 700; background: rgba(246,238,224,.13);
       clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); }
-    .loop strong { font-family: var(--disp); font-size: 46px; line-height: 1; color: var(--ember); margin-left: 16px; white-space: nowrap; }
+    .loop strong { font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1; color: var(--ember); margin-left: 16px; white-space: nowrap; }
 
     /* 4. Demo */
     .slide.demo { background: #0b0812; }
@@ -117,7 +122,7 @@
     /* 5. Timeline */
     .time .art { opacity: .24; }
     .commits { position: absolute; right: 64px; top: 84px; text-align: right; }
-    .commits b { display: block; font-family: var(--disp); font-size: 112px; line-height: .95; color: var(--ember); }
+    .commits b { display: block; font-family: var(--sans); font-weight: 700; font-size: 112px; line-height: .95; color: var(--ember); }
     .commits span { font-size: 18px; font-weight: 600; }
     .stairs { position: absolute; left: 52px; right: 52px; bottom: 50px; height: 400px; display: flex; align-items: flex-end; gap: 10px; }
     .step { flex: 1; position: relative; padding: 62px 18px 0; border-top: 6px solid var(--ember); background: linear-gradient(180deg, rgba(255,122,60,.34), rgba(42,27,61,.55)); }
@@ -135,12 +140,12 @@
     .member p { font-size: 15px; font-weight: 600; color: var(--gold); }
     .mentor { position: absolute; right: 64px; top: 72px; text-align: right; z-index: 3; }
     .mentor small { display: block; font-size: 15px; color: var(--mute); }
-    .mentor b { font-family: var(--disp); font-size: 42px; color: var(--gold); }
+    .mentor b { font-size: 42px; color: var(--gold); }
 
     /* 7. Draw calls */
     .draw .art { opacity: .16; }
     .giant { position: absolute; left: 60px; top: 170px; width: 500px; }
-    .giant b { display: block; font-family: var(--disp); font-size: 190px; line-height: 1; color: var(--ember); text-shadow: 0 0 50px rgba(255,122,60,.45); }
+    .giant b { display: block; font-family: var(--sans); font-weight: 700; font-size: 160px; line-height: 1; color: var(--ember); text-shadow: 0 0 50px rgba(255,122,60,.45); }
     .giant h3 { font-size: 27px; margin-bottom: 14px; }
     .giant p { font-size: 19px; line-height: 1.6; color: var(--mute); }
     .charts { position: absolute; left: 620px; right: 56px; top: 204px; }
@@ -157,7 +162,7 @@
     .perf .art { opacity: .35; }
     .nums { position: absolute; left: 52px; right: 52px; top: 162px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .num { background: rgba(19,14,29,.84); border-top: 5px solid var(--soul); padding: 20px 20px 22px; }
-    .num b { display: block; font-family: var(--disp); font-size: 56px; line-height: 1.05; color: var(--soul); white-space: nowrap; }
+    .num b { display: block; font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1.05; color: var(--soul); white-space: nowrap; }
     .num h3 { font-size: 18px; margin: 10px 0 6px; }
     .num p { font-size: 15px; line-height: 1.5; color: var(--mute); }
     .warm { position: absolute; left: 52px; right: 52px; top: 426px; height: 236px; background: rgba(19,14,29,.84); }
@@ -177,7 +182,7 @@
     .fixes { position: absolute; left: 52px; right: 52px; top: 168px; bottom: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .fix { background: rgba(246,238,224,.07); overflow: hidden; }
     .fix-art { height: 260px; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 60%, #7a2f43, #1d1330 75%); }
-    .fix-art .x3 { font-family: var(--disp); font-size: 176px; color: var(--gold); line-height: 1; }
+    .fix-art .x3 { font-family: var(--sans); font-weight: 700; font-size: 176px; color: var(--gold); line-height: 1; }
     .file { width: 112px; padding: 40px 0; text-align: center; font-weight: 700; font-size: 20px; background: var(--bone); color: var(--ink); clip-path: polygon(0 0, 74% 0, 100% 20%, 100% 100%, 0 100%); }
     .file.excel { background: #2f8f5b; color: #fff; }
     .flow { font-size: 46px; font-weight: 700; color: var(--gold); }
@@ -208,7 +213,7 @@
     .outro .art { left: 20%; width: 80%; }
     .outro .shade { background: linear-gradient(90deg, var(--ink) 24%, rgba(19,14,29,.7) 42%, transparent 62%); }
     .outro-body { position: absolute; left: 70px; top: 166px; z-index: 3; }
-    .outro h2 { font-family: var(--disp); font-size: 128px; line-height: 1; color: var(--gold); }
+    .outro h2 { font-size: 112px; line-height: 1.15; color: var(--gold); }
     .outro h3 { font-size: 32px; margin-top: 16px; }
     .outro .tape { width: 300px; margin-top: 24px; }
     .outro p { font-size: 20px; margin-top: 26px; color: var(--mute); line-height: 1.6; }
@@ -267,13 +272,30 @@
           <div class="toc-title reveal d1"><h2>Nội dung</h2></div>
           <div class="toc">
             <button class="toc-col reveal d1" type="button" data-jump="2"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
-            <button class="toc-col reveal d2" type="button" data-jump="3"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
-            <button class="toc-col reveal d3" type="button" data-jump="4"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình và nhóm</span></span></button>
-            <button class="toc-col reveal d4" type="button" data-jump="6"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
-            <button class="toc-col reveal d5" type="button" data-jump="9"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
-            <button class="toc-col reveal d6" type="button" data-jump="10"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
+            <button class="toc-col reveal d2" type="button" data-jump="4"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
+            <button class="toc-col reveal d3" type="button" data-jump="5"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình và nhóm</span></span></button>
+            <button class="toc-col reveal d4" type="button" data-jump="7"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
+            <button class="toc-col reveal d5" type="button" data-jump="10"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
+            <button class="toc-col reveal d6" type="button" data-jump="11"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
           </div>
           <div class="toc-acts reveal d6"><div>Mở</div><div>Thân</div><div>Kết</div></div>
+        </section>
+
+        <section class="slide classics" data-section="Mở" data-chapter="1" data-title="Thủ thành truyền thống">
+          <div class="head reveal d1"><h2>Bạn đã từng chơi game thủ thành?</h2><span class="tape"></span></div>
+          <div class="examples">
+            <!-- https://store.steampowered.com/app/3590/ -->
+            <figure class="reveal d2">
+              <img src="assets/art/shot/td_3590.jpg" alt="Sân vườn trong Plants vs. Zombies">
+              <figcaption><h3>Plants vs. Zombies</h3><p>Trồng cây theo từng hàng để chặn zombie vào nhà.</p></figcaption>
+            </figure>
+            <!-- https://store.steampowered.com/app/960090/ -->
+            <figure class="reveal d3">
+              <img src="assets/art/shot/td_960090.jpg" alt="Bản đồ phòng thủ trong Bloons TD 6">
+              <figcaption><h3>Bloons TD 6</h3><p>Đặt và nâng cấp tháp dọc đường để bắn vỡ bóng bay.</p></figcaption>
+            </figure>
+          </div>
+          <p class="question reveal d4">Nếu ngoài việc xây tháp, bạn còn có thể trực tiếp ra trận thì sao?</p>
         </section>
 
         <section class="slide game" data-section="Mở" data-chapter="1" data-title="Trò chơi">
@@ -329,7 +351,7 @@
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
           <img class="art" src="assets/art/shot/aerial.jpg" alt="">
           <div class="head reveal d1"><h2>Giảm tải đồ họa cho máy yếu</h2><span class="tape"></span></div>
-          <div class="giant reveal d2"><b>−54%</b><h3>lượt vẽ bóng đổ</h3><p>Arena nhiều chi tiết làm máy yếu tụt khung hình. Nhóm gộp cây, đá, hàng rào lặp lại thành một mesh và tắt bóng ở vật thấp dưới 2 m.</p></div>
+          <div class="giant reveal d2"><b>−54%</b><h3>lượt vẽ bóng đổ</h3><p>Nhóm dùng MultiMeshInstance3D của Godot để gom các vật cùng mẫu và vật liệu. Nhờ đó, GPU có thể vẽ nhiều cây cùng mẫu bằng một lệnh thay vì mỗi cây một lệnh. Nhóm cũng tắt bóng đổ cho vật thấp hơn 2 m.</p></div>
           <div class="charts reveal d3">
             <h4>Lượt vẽ mỗi khung hình</h4>
             <div class="bar"><div class="track"><i style="--w:100%"></i></div><span>717</span></div>
@@ -344,7 +366,7 @@
         <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
           <img class="art" src="assets/art/shot/sand.jpg" alt="">
           <div class="head reveal d1"><h2>Hiệu năng trên web và desktop</h2><span class="tape"></span></div>
-          <div class="nums"><div class="num reveal d2"><b>20 s → 0</b><h3>Khựng vì shader bão cát</h3><p>Bỏ hiệu ứng xoáy nặng và nạp sẵn khi mở game.</p></div><div class="num reveal d3"><b>86 → 54 s</b><h3>Nạp shader lúc mở</h3><p>Rút hơn nửa phút chờ ban đầu.</p></div><div class="num reveal d4"><b>+0,23%</b><h3>Bộ nhớ sau 10 trận</h3><p>Mức trần đặt ra là 5%, không rò rỉ node.</p></div><div class="num reveal d5"><b>6,8 ms</b><h3>Khung hình có sương</h3><p>Khoảng 147 FPS trên RTX 3050, 1280×720.</p></div></div>
+          <div class="nums"><div class="num reveal d2"><b>20 s → 0</b><h3>Khựng vì shader bão cát</h3><p>Bỏ hiệu ứng xoáy nặng và nạp sẵn khi mở game.</p></div><div class="num reveal d3"><b>86 → 54 s</b><h3>Nạp shader lúc mở</h3><p>Rút hơn nửa phút chờ ban đầu.</p></div><div class="num reveal d4"><b>+0,23%</b><h3>Bộ nhớ chỉ tăng nhẹ sau 10 trận</h3><p>Thấp hơn nhiều so với giới hạn 5% nhóm đặt ra.</p></div><div class="num reveal d5"><b>147 FPS</b><h3>Chơi mượt khi bật sương mù</h3><p>Thử nghiệm trên RTX 3050 ở độ phân giải 1280×720.</p></div></div>
           <div class="warm reveal d6">
             <h4>Khung hình nặng nhất khi tung kỹ năng lần đầu</h4>
             <div class="row"><span>Chưa làm nóng</span><div class="track"><i style="--w:100%"></i></div><b>25 ms</b></div>
@@ -397,11 +419,11 @@
 
     <div class="section-pills" role="group" aria-label="Cấu trúc Mở Thân Kết">
       <button class="section-pill is-active" data-jump="0" data-sec="Mở">Mở</button>
-      <button class="section-pill" data-jump="3" data-sec="Thân">Thân</button>
-      <button class="section-pill" data-jump="10" data-sec="Kết">Kết</button>
+      <button class="section-pill" data-jump="4" data-sec="Thân">Thân</button>
+      <button class="section-pill" data-jump="11" data-sec="Kết">Kết</button>
     </div>
 
-    <span class="slide-counter" id="slideCounter">01 / 12</span>
+    <span class="slide-counter" id="slideCounter">01 / 13</span>
 
     <button class="ctrl-btn" id="btnNext" title="Trang sau (→)">Sau →</button>
     <button class="ctrl-btn" id="btnGrid" title="Xem toàn bộ slide (G)">Danh sách</button>
