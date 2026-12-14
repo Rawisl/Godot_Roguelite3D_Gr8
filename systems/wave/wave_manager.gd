@@ -1553,10 +1553,11 @@ func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator, endle
 	return groups[groups.size() - 1]
 
 
-## Splits the units into clamp(2 + floor(w/5), 2, 6) groups, melee before ranged in each group,
-## 0.4-0.8 s between units and group_pause between groups. When the last unit would spawn before
-## the wave's spawn duration, the pauses between groups grow evenly so it spawns right at it; a
-## single group moves only its last unit. A longer schedule is kept. A boss wave's escorts all have
+## Splits the units into groups of 4-5 (WaveTable.get_group_count), melee before ranged in each
+## group, group_spawn_delay_min/max (0.2 s) between units and group_pause between groups. When the
+## last unit would spawn before the wave's spawn duration, the pauses between groups grow evenly so
+## it spawns right at it. A single group is not stretched: it comes out together, with no unit held
+## back to walk alone at the end. A longer schedule is kept. A boss wave's escorts all have
 ## no delay, so they come out together, melee first.
 func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -1608,14 +1609,11 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 			})
 
 	var missing: float = get_spawn_duration(wave_num) - total
-	if missing > 0.0:
-		if group_count > 1:
-			var extra: float = missing / float(group_count - 1)
-			for i in range(1, result.size()):
-				if result[i].group_index != result[i - 1].group_index:
-					result[i].delay += extra
-		else:
-			result[result.size() - 1].delay += missing
+	if missing > 0.0 and group_count > 1:
+		var extra: float = missing / float(group_count - 1)
+		for i in range(1, result.size()):
+			if result[i].group_index != result[i - 1].group_index:
+				result[i].delay += extra
 	return result
 
 
