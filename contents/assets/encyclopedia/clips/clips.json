@@ -1,21 +1,21 @@
 {
 	"blade_rain_high": {
-		"frames": 86,
+		"frames": 44,
 		"columns": 8,
 		"fps": 15
 	},
 	"blade_rain_low": {
-		"frames": 46,
+		"frames": 47,
 		"columns": 8,
 		"fps": 15
 	},
 	"blade_tempest_high": {
-		"frames": 15,
+		"frames": 16,
 		"columns": 8,
 		"fps": 15
 	},
 	"blade_tempest_low": {
-		"frames": 12,
+		"frames": 13,
 		"columns": 8,
 		"fps": 15
 	},
@@ -30,12 +30,12 @@
 		"fps": 15
 	},
 	"gravity_well_high": {
-		"frames": 49,
+		"frames": 48,
 		"columns": 8,
 		"fps": 15
 	},
 	"gravity_well_low": {
-		"frames": 49,
+		"frames": 48,
 		"columns": 8,
 		"fps": 15
 	},
@@ -45,17 +45,17 @@
 		"fps": 15
 	},
 	"ground_pound_low": {
-		"frames": 20,
+		"frames": 10,
 		"columns": 8,
 		"fps": 15
 	},
 	"sky_blade_high": {
-		"frames": 16,
+		"frames": 22,
 		"columns": 8,
 		"fps": 15
 	},
 	"sky_blade_low": {
-		"frames": 16,
+		"frames": 14,
 		"columns": 8,
 		"fps": 15
 	},
@@ -65,17 +65,17 @@
 		"fps": 15
 	},
 	"sword_wave_low": {
-		"frames": 7,
+		"frames": 5,
 		"columns": 8,
 		"fps": 15
 	},
 	"triple_dash_high": {
-		"frames": 29,
+		"frames": 28,
 		"columns": 8,
 		"fps": 15
 	},
 	"triple_dash_low": {
-		"frames": 29,
+		"frames": 23,
 		"columns": 8,
 		"fps": 15
 	},
@@ -110,7 +110,7 @@
 		"fps": 15
 	},
 	"weapon_swift": {
-		"frames": 36,
+		"frames": 34,
 		"columns": 8,
 		"fps": 15
 	},
@@ -120,12 +120,12 @@
 		"fps": 15
 	},
 	"whirlwind_high": {
-		"frames": 13,
+		"frames": 17,
 		"columns": 8,
 		"fps": 15
 	},
 	"whirlwind_low": {
-		"frames": 9,
+		"frames": 8,
 		"columns": 8,
 		"fps": 15
 	}
