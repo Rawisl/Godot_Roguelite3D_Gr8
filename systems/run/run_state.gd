@@ -315,6 +315,19 @@ func grant_weapon(id: StringName) -> bool:
 	return true
 
 
+## Puts weapons in the pack without a gain: no drop card, alert or guide page. For the training
+## room.
+func lend_weapons(ids: Array[StringName]) -> void:
+	for id in ids:
+		if id == &"" or owned_weapons.has(id):
+			continue
+		owned_weapons.append(id)
+		var max_value := get_max_durability(id)
+		if max_value > 0:
+			weapon_durability[id] = max_value
+	EventBus.weapons_lent.emit(owned_weapons.duplicate())
+
+
 ## 0 when the weapon never wears out (the base sword) or has no data.
 func get_max_durability(id: StringName) -> int:
 	var path := WEAPON_DATA_PATH % id
@@ -393,9 +406,9 @@ func next_usable_weapon() -> StringName:
 
 
 ## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
-## back at once, without the change cooldown. Nothing wears in the Hazard Trial room.
+## back at once, without the change cooldown. Nothing wears in the Hazard Trial or training room.
 func wear_equipped_weapon() -> void:
-	if _run_is_ended or _is_in_hazard():
+	if _run_is_ended or is_training or _is_in_hazard():
 		return
 	var id := equipped_weapon
 	var max_value := get_max_durability(id)

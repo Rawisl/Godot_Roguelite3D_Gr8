@@ -1,6 +1,6 @@
 extends Control
-## Run end for both results in one panel. A defeat (deep red ribbon) names the reason and adds a
-## random tactical tip. Survived after the victory wave (green ribbon, endless) is not a loss: it
+## Run end for both results in one war board. A defeat (crimson banner) names the reason and adds a
+## random tactical tip. Survived after the victory wave (green banner, endless) is not a loss: it
 ## shows the endless rank and the record box instead. Both lead with the wave in large type, then a
 ## row of stats, the prestige earned on a gold strip, and the three buttons, Play again first.
 ## It opens in steps: the panel and its boxes drop in first, then the words fall into place one by
@@ -10,9 +10,10 @@ extends Control
 const SURVIVED := &"SURVIVED"
 const TIP_COUNT := 8
 
-## Ribbon colour under the title for each result.
-const DEFEAT_RIBBON := Color("#5E1A16")
-const SURVIVED_RIBBON := Color("#24492D")
+const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
+## Banner colour behind the title for each result.
+const DEFEAT_RIBBON := Color("#8b231c")
+const SURVIVED_RIBBON := Color("#2f6b3c")
 ## Record box: fill and line for a new record; an old record sits on a plain dark box.
 const RECORD_FILL := Color("#5A4A12")
 const RECORD_LINE := Color("#E8C25A")
@@ -40,6 +41,7 @@ var _intro_tweens: Array[Tween] = []
 ## Balance before and after this run, below 0 when the save gave none.
 var _from_balance := -1
 var _to_balance := -1
+var _board: Control
 
 @onready var _ribbon: PanelContainer = %Ribbon
 @onready var _result: Label = %Result
@@ -86,6 +88,10 @@ func _ready() -> void:
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
+	_board = BOARD_ART.dress(_panel as PanelContainer, _ribbon, BOARD_ART.MARK_DEFEAT, Vector4(30, 58, 30, 26))
+	BOARD_ART.plank_button(_play_again, BOARD_ART.Plank.CRIMSON, 34, 52.0)
+	BOARD_ART.plank_button(_meta_shop, BOARD_ART.Plank.OAK, 30, 52.0)
+	BOARD_ART.plank_button(_main_menu, BOARD_ART.Plank.OAK, 30, 52.0)
 	# The save has already added this run when the screen opens, so the balance and the best wave
 	# are the new ones.
 	var profile := SaveManager.get_section(&"profile")
@@ -102,9 +108,8 @@ func _ready() -> void:
 func show_summary(end_type: StringName, summary: Dictionary, balance: int, best := -1) -> void:
 	var survived: bool = StringName(summary.get("run_result", &"")) == SURVIVED
 	var wave := int(summary.get("wave_index", summary.get("waves_cleared", 0)))
-	var ribbon := _ribbon.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	ribbon.bg_color = SURVIVED_RIBBON if survived else DEFEAT_RIBBON
-	_ribbon.add_theme_stylebox_override(&"panel", ribbon)
+	_board.banner_color = SURVIVED_RIBBON if survived else DEFEAT_RIBBON
+	_board.mark = BOARD_ART.MARK_VICTORY if survived else BOARD_ART.MARK_DEFEAT
 	_result.text = UiFormat.tr_fmt(&"run_end.result.survived" if survived else &"run_end.result.defeat", {"wave": wave})
 	_hero_label.text = tr(&"run_end.hero.survived" if survived else &"run_end.hero.defeat")
 	_hero_wave.text = str(wave)

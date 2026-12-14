@@ -6,6 +6,8 @@ extends Control
 
 const MODE_SIGN_IN := &"SIGN_IN"
 const MODE_REGISTER := &"REGISTER"
+const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
+const CAPTION := Color("#efd7a6")
 ## Placeholder icons until the shared icon set has an eye.
 const EYE_OPEN: Texture2D = preload("res://ui/icons/eye.svg")
 const EYE_CLOSED: Texture2D = preload("res://ui/icons/eye_off.svg")
@@ -84,7 +86,52 @@ func _ready() -> void:
 	_resend.visible = false
 	_resend.pressed.connect(_on_resend_pressed)
 	_guest.pressed.connect(close)
+	_dress_as_war_board()
 	_match_view_heights()
+
+## The form on the war board: planks for buttons and dark slots cut into the stone for fields.
+func _dress_as_war_board() -> void:
+	BOARD_ART.dress(_panel as PanelContainer, _title, BOARD_ART.MARK_ACCOUNT, Vector4(56, 64, 56, 48))
+	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
+		_panel.get_node(^"Margin").add_theme_constant_override(side, 0)
+	_title.custom_minimum_size.y = 64
+	# The banner reaches past the title, so the rows above and below keep clear of it.
+	_title.get_parent().add_theme_constant_override(&"separation", 22)
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	BOARD_ART.write(_title, BOARD_ART.TITLE_FONT, 44, BOARD_ART.CREAM, 8)
+	for label: Label in [%NameCaption, %EmailCaption, %PasswordCaption, %ConfirmCaption, _no_account, _guest_hint]:
+		BOARD_ART.write(label, null, label.get_theme_font_size(&"font_size"), CAPTION, 5)
+	_message.add_theme_color_override(&"font_outline_color", BOARD_ART.HALO)
+	_message.add_theme_constant_override(&"outline_size", 6)
+	for edit in _all_fields():
+		edit.add_theme_stylebox_override(&"normal", _slot_box(BOARD_ART.OUTLINE))
+		edit.add_theme_stylebox_override(&"read_only", _slot_box(BOARD_ART.OUTLINE))
+		edit.add_theme_stylebox_override(&"focus", _slot_box(BOARD_ART.GOLD, false))
+		edit.add_theme_color_override(&"font_color", BOARD_ART.CREAM)
+	BOARD_ART.plank_button(_submit, BOARD_ART.Plank.CRIMSON, 30)
+	BOARD_ART.plank_button(_guest, BOARD_ART.Plank.OAK, 30)
+	BOARD_ART.plank_button(_back, BOARD_ART.Plank.OAK, 22, 22.0, false)
+	BOARD_ART.plank_button(_open_register, BOARD_ART.Plank.OAK, 24, 26.0, false)
+	BOARD_ART.plank_button(_resend, BOARD_ART.Plank.OAK, 22, 26.0, false)
+	BOARD_ART.plank_button(_close, BOARD_ART.Plank.CRIMSON, 22, 18.0, false)
+	_resend.flat = false
+	for button: Button in [_back, _close]:
+		button.flat = false
+	for colour: StringName in [&"icon_normal_color", &"icon_focus_color", &"icon_hover_color",
+			&"icon_pressed_color", &"icon_hover_pressed_color"]:
+		_close.add_theme_color_override(colour, BOARD_ART.CREAM)
+
+func _slot_box(edge: Color, filled := true) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("#1f1813")
+	box.draw_center = filled
+	box.border_color = edge
+	box.set_border_width_all(3)
+	box.set_corner_radius_all(10)
+	box.corner_detail = 1
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	return box
 
 ## Esc, sent by ScreenManager to the top dialog: Register goes back to Sign in,
 ## Sign in closes the form.

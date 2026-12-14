@@ -1,12 +1,21 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
-## and Confirm. A notice keeps only the confirm button.
+## and Confirm. A notice keeps only the confirm button. Centred, it is the low-poly war board of
+## war_board_art.gd, with Cancel on an oak plank and Confirm on a crimson one.
 ## Transaction dialogs (Sell, Reclaim) sit in the dock and never pause the game: the run keeps
 ## going while they are open. They close as a cancel when the commander enters the Hazard Trial
 ## and re-check the action at the moment Confirm is pressed.
 
 signal confirmed
 signal cancelled
+
+const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
+const BODY_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
+## The parchment slip of the reward, as the credits' section bands.
+const PARCHMENT := Color("#efd7a6")
+const PARCHMENT_INK := Color("#4a2108")
+## The one layout serves the phone too, drawn this much larger.
+const PHONE_SCALE := 1.45
 
 var _title_key: StringName
 var _body_key: StringName
@@ -66,15 +75,6 @@ func _ready() -> void:
 	elif _title_key == &"dialog.run_recovered.title":
 		_show_result(&"dialog.run_recovered.gain", int(_params.get("value", 0)))
 		_body.hide()
-	elif _title_key == &"dialog.exit_lesson.title" and PhoneInput.enabled:
-		# Use the same 1080-unit short edge as the touch HUD.
-		%Panel.custom_minimum_size.x = 1120
-		_title.add_theme_font_size_override(&"font_size", 50)
-		_body.add_theme_font_size_override(&"font_size", 40)
-		_cancel_button.get_parent().add_theme_constant_override(&"separation", 24)
-		for button: Button in [_cancel_button, _confirm_button]:
-			button.add_theme_font_size_override(&"font_size", 42)
-			button.custom_minimum_size = Vector2(400, 120)
 	elif _result_key != &"":
 		_show_result(_result_key, _result_value)
 	_cancel_button.pressed.connect(cancel)
@@ -85,6 +85,8 @@ func _ready() -> void:
 	if _is_transaction:
 		_dock_transaction()
 		EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
+	else:
+		_dress_as_war_board()
 	if is_notice():
 		_confirm_button.grab_focus()
 	else:
@@ -94,6 +96,57 @@ func _show_result(label_key: StringName, value: int) -> void:
 	%ResultName.text = tr(label_key)
 	%Amount.text = tr(&"dialog.result.signed_value") % value
 	%Result.show()
+
+## Puts the centred dialog on the war board.
+func _dress_as_war_board() -> void:
+	var card: PanelContainer = %Panel
+	card.custom_minimum_size.x = 760
+	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
+		%Margin.add_theme_constant_override(side, 0)
+	_body.get_parent().add_theme_constant_override(&"separation", 30)
+
+	# The crest carries the warning or notice mark.
+	%Glyph.hide()
+	var heading: Control = _title.get_parent()
+	heading.custom_minimum_size.y = 68
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	BOARD_ART.write(_title, BOARD_ART.TITLE_FONT, 44, BOARD_ART.CREAM, 8)
+	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	BOARD_ART.write(_body, BODY_FONT, 27, BOARD_ART.CREAM, 5)
+
+	var slip := StyleBoxFlat.new()
+	slip.bg_color = PARCHMENT
+	slip.border_color = BOARD_ART.HALO
+	slip.set_border_width_all(3)
+	slip.set_corner_radius_all(8)
+	slip.corner_detail = 1
+	slip.content_margin_left = 22
+	slip.content_margin_right = 22
+	slip.content_margin_top = 10
+	slip.content_margin_bottom = 10
+	%Result.add_theme_stylebox_override(&"panel", slip)
+	BOARD_ART.write(%ResultName, BODY_FONT, 24, PARCHMENT_INK, 0)
+	BOARD_ART.write(%Amount, BOARD_ART.TITLE_FONT, 36, PARCHMENT_INK, 0)
+
+	var buttons: HBoxContainer = _cancel_button.get_parent()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override(&"separation", 40)
+	for button: Button in [_cancel_button, _confirm_button]:
+		button.custom_minimum_size = Vector2(270, 82)
+		# A notice's only button ends nothing, so it stays oak.
+		var danger := button == _confirm_button and not is_notice()
+		BOARD_ART.plank_button(button, BOARD_ART.Plank.CRIMSON if danger else BOARD_ART.Plank.OAK, 30)
+
+	BOARD_ART.dress(card, heading, BOARD_ART.MARK_NOTICE if is_notice() else BOARD_ART.MARK_WARNING)
+
+	if PhoneInput.enabled:
+		var holder: CenterContainer = $Center
+		var enlarge := func() -> void:
+			holder.pivot_offset = holder.size * 0.5
+			holder.scale = Vector2.ONE * PHONE_SCALE
+		holder.resized.connect(enlarge)
+		enlarge.call()
 
 ## The transaction stays in the dock next to the selected structure, without dimming the game.
 func _dock_transaction() -> void:
