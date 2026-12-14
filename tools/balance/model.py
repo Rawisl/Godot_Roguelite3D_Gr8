@@ -15,11 +15,12 @@ Target sheets (generate.py does not read them):
   target_roster  wave_from, wave_to, enemy_id, first_wave (0 when the unit came in an earlier block)
   target_gold    wave_from, wave_to, rerolls, cards, rerolls_min, rerolls_max, cards_min, cards_max:
                  what the gold of one wave should buy (the model aims at rerolls and cards)
-  target_boss    wave, hp_tune, max_hit_pct, commander_hp: hp_tune is a factor on the boss health the
+  target_boss    wave, hp_tune, max_hit_pct, commander_hp, dmg_tune: hp_tune is a factor on the boss health the
                  model works out for that boss wave, set from measured kill times where the average-player
                  model is off (1 when missing); max_hit_pct caps the boss's strongest hit at that share of
                  commander_hp, the commander's max health measured on that wave (no cap when empty; the
-                 model's health at the start of the wave when commander_hp is empty)
+                 model's health at the start of the wave when commander_hp is empty); dmg_tune is a factor
+                 on the boss damage left after that cap (1 when missing)
 
   target_skills  rank, cooldown, dps, radius, width, range: cooldown and damage per second (level 1) of an
                  active skill held at that rank and the size of its hit area; skill_model.py fits the
@@ -104,6 +105,7 @@ class Targets:
     roster: list[RosterRow] = field(default_factory=list)
     gold: list[GoldRow] = field(default_factory=list)
     boss_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> hp_tune
+    boss_dmg_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> dmg_tune
     boss_hit_cap: dict[int, float] = field(default_factory=dict)  # boss wave -> max_hit_pct
     boss_hero_hp: dict[int, int] = field(default_factory=dict)  # boss wave -> measured commander max health
 
@@ -145,6 +147,8 @@ def read_targets(book) -> Targets:
     if "target_boss" in book.sheetnames:
         rows = _rows(book, "target_boss")
         targets.boss_tune = {int(row["wave"]): float(row["hp_tune"]) for row in rows}
+        targets.boss_dmg_tune = {int(row["wave"]): float(row["dmg_tune"]) for row in rows
+                                 if row.get("dmg_tune") is not None}
         targets.boss_hit_cap = {int(row["wave"]): float(row["max_hit_pct"]) for row in rows
                                 if row.get("max_hit_pct") is not None}
         targets.boss_hero_hp = {int(row["wave"]): int(row["commander_hp"]) for row in rows
@@ -717,13 +721,16 @@ def boss_hit(run: Run, wave: int, scale: float) -> int:
 
 def boss_dmg_scale(run: Run) -> list[float]:
     """GameConfig.boss_dmg_scale: one factor per boss wave that brings the boss's strongest hit down to
-    max_hit_pct of the commander's health; 1 where there is no cap or the hit is already under it."""
+    max_hit_pct of the commander's health (1 where there is no cap or the hit is already under it),
+    times the wave's dmg_tune."""
     result = []
     for wave in _boss_waves(run):
         cap = boss_hit_cap(run, wave)
         raw = run.boss_hits[boss_of_wave(wave, run.config)] * boss_wave_dmg_mult(run, wave)
         # The game rounds the hit, so aim at the whole number under the cap.
-        result.append(1.0 if cap is None or raw <= math.floor(cap) else math.floor(math.floor(cap) / raw * 10000) / 10000)
+        scale = 1.0 if cap is None or raw <= math.floor(cap) else math.floor(math.floor(cap) / raw * 10000) / 10000
+        tune = run.targets.boss_dmg_tune.get(wave, 1.0)
+        result.append(math.floor(scale * tune * 10000 + 1e-6) / 10000)
     return result
 
 

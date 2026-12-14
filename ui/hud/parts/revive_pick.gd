@@ -53,18 +53,6 @@ func _ready() -> void:
 	_close()
 
 
-## The name of a buff with its numbers from GameConfig.
-static func buff_text(id: StringName) -> String:
-	match id:
-		CommanderRevive.BUFF_NORMAL:
-			return UiFormat.tr_fmt(&"hud.revive.buff_normal", {"pct": _pct(id)})
-		CommanderRevive.BUFF_BOSS:
-			return UiFormat.tr_fmt(&"hud.revive.buff_boss", {"pct": _pct(id)})
-		CommanderRevive.BUFF_ARMOR:
-			return UiFormat.tr_fmt(&"hud.revive.buff_armor", {"pct": _pct(id)})
-	return ""
-
-
 ## The size of a buff alone, as the card writes it large.
 static func buff_value(id: StringName) -> String:
 	return UiFormat.tr_fmt(&"hud.revive.value", {"pct": _pct(id)})

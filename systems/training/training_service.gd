@@ -4,7 +4,8 @@ extends Node
 ## front yard before the Fortress, where no wave ever starts. The commander is kept inside a square
 ## (the yard, drawn on the ground in the scene) and cannot be hurt; skeleton dummies stand in a row
 ## at its far side, never move or swing, and are healed and put back in place every refill_time
-## seconds. The training HUD picks any skill into any slot (RewardService.grant); this node counts
+## seconds. Every weapon is lent for the visit, changes with no cooldown and never wears. The
+## training HUD picks any skill into any slot (RewardService.grant) or takes a weapon; this node counts
 ## the damage the commander's hits do to the dummies: sword hits apart, everything else on the
 ## skill cast last, both for its last cast and in total.
 
@@ -60,6 +61,7 @@ func _ready() -> void:
 	process_physics_priority = 100
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 
 
 func is_active() -> bool:
@@ -82,6 +84,9 @@ func _set_up() -> void:
 		var health := commander.get(&"health") as HealthComponent
 		if health != null:
 			health.invulnerable = true
+	var run_state := _run_state()
+	if run_state != null:
+		run_state.lend_weapons(GameConfig.boss_drop_weapons)
 	for i in mini(dummy_types.size(), dummy_spots.size()):
 		_spawn_dummy(i)
 	_refill_left = refill_time
@@ -169,6 +174,13 @@ func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vect
 	if _damage.has(skill_id):
 		_damage[skill_id]["last"] = 0
 		damage_changed.emit(damage_rows())
+
+
+## The change cooldown starts after this signal, so it is cleared once the change is done.
+func _on_weapon_equipped(_weapon_id: StringName) -> void:
+	var run_state := _run_state()
+	if _active and run_state != null:
+		run_state.clear_weapon_swap_cooldown.call_deferred()
 
 
 func _on_dummy_damaged(amount: int, info: DamageInfo) -> void:
@@ -267,6 +279,10 @@ func _hide_hud() -> void:
 	for route in _routes:
 		if is_instance_valid(route) and (route as Node3D).visible:
 			(route as Node3D).visible = false
+
+
+func _run_state() -> RunState:
+	return get_tree().get_first_node_in_group(&"run_state") as RunState
 
 
 func _commander() -> Node3D:

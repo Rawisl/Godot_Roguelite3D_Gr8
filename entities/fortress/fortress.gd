@@ -92,7 +92,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	struck.emit(info.source)
 	if not _can_take_damage():
 		return
-	StructureDamage.apply(info, get_tree())
+	StructureDamage.apply_fortress(info, get_tree())
 	if not info.is_true and _commander_away():
 		info.amount = maxi(1, roundi(float(info.amount) * GameConfig.fortress_unmanned_damage_taken))
 

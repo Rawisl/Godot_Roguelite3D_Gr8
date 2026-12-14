@@ -73,7 +73,10 @@ extends Resource
 @export var elite_per_wave_max: int = 2
 @export var elite_tail_share: float = 0.25
 @export var elite_hp_mult: float = 2.5
-@export var elite_damage_mult: float = 2.5
+@export var elite_damage_mult: float = 1.5
+## What an elite hits the Fortress for, next to a normal unit of its type, on every wave (endless
+## included). It replaces elite_damage_mult and endless_elite_damage_mult there.
+@export var elite_fortress_damage_mult: float = 1.07
 @export var elite_size: float = 1.5
 ## Endless elites: each endless wave rolls its elite share in this range instead of a fixed count;
 ## so many of them come out that they are weaker than the elites above.
@@ -83,8 +86,12 @@ extends Resource
 @export var endless_elite_damage_mult: float = 1.25
 @export var endless_elite_size: float = 1.3
 ## Endless boss waves pick one of these at random, each equally likely. A big boss has more HP and
-## is bigger.
+## is bigger. The hidden boss of the WaveManager can take the place of the pick: each boss wave rolls
+## endless_hidden_boss_chance until it has come once in its block of endless_hidden_boss_block waves
+## (31-50, 51-70, ...). It never comes out big.
 @export var endless_boss_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
+@export var endless_hidden_boss_chance: float = 0.25
+@export var endless_hidden_boss_block: int = 20
 @export var endless_boss_big_chance: float = 0.35
 @export var endless_boss_big_hp_mult: float = 1.5
 @export var endless_boss_big_size: float = 1.25

@@ -1001,12 +1001,20 @@ func auto_skill_spot(slot: int) -> Vector3:
 	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
 
 
+## True when letting go of the skill in slot now casts it. The aim marker shows the same answer.
+## early_by: seconds the commander may still be busy, for a key press that is kept and cast late.
+func can_cast_skill(slot: int, early_by := 0.0) -> bool:
+	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog() or is_hazard_held():
+		return false
+	if skill_runner == null or not skill_runner.can_use(slot):
+		return false
+	return _command_busy_left(SkillRunner.SLOT_IDS[slot]) <= early_by
+
+
 ## A phone skill button let go: the skill goes toward point on the ground (the phone works out
 ## the spot with SkillAim, so it lands where the marker showed).
 func cast_phone_skill(slot: int, point: Vector3) -> void:
-	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog() or is_hazard_held():
-		return
-	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
+	if not can_cast_skill(slot):
 		return
 	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 

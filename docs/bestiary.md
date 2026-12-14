@@ -192,7 +192,7 @@ Luật chung của mọi boss:
 - **Xuất hiện giữa wave:** wave boss mở đầu bằng quân hộ tống, boss ra ngay sau khi một nửa số hộ tống đã xuất hiện, luôn ở lối chính. Lúc boss ra, dải tên boss chạy 2 s và cả trận đóng băng trong 2 s đó (không bỏ qua được).
 - **Không chồng wave:** boss còn sống thì wave kế không ra, nút wave kế tiếp ẩn. Boss chết thì chờ dọn sạch map rồi có 30 s Chuẩn bị bảo đảm.
 - **Hai thanh máu:** Giáp (pha 1, ARMORED) rồi Lõi. Giáp vỡ thì boss choáng 2.5 s (TRANSITION), sau đó lộ lõi (EXPOSED, nhanh hơn 20% và đánh nhanh hơn 30%). Sát thương dư lúc vỡ giáp bị bỏ, giáp không hồi.
-- **Đồng hồ Cuồng nộ:** hết giờ mà boss còn sống thì Cuồng nộ vĩnh viễn: nhanh ×1.3, đánh nhanh ×1.3, sát thương ×1.5, lõi đỏ rực. Hạ boss sau Cuồng nộ chỉ được nửa vàng và nửa uy tín.
+- **Đồng hồ Cuồng nộ:** hết giờ mà boss còn sống thì Cuồng nộ vĩnh viễn: nhanh ×1.3, đánh nhanh ×1.3, sát thương ×1.5, lõi đỏ rực. Hạ boss sau Cuồng nộ vẫn được đủ vàng và uy tín.
 - **Thưởng** (nhận ngay lúc boss chết, không chờ hết wave): 100 vàng × hệ số wave (luôn đủ 100% dù ai kết liễu), 15 uy tín, 30 XP, **5 Mithril**, +1 lượt Sửa thành, và (wave 5-25) một vũ khí mới được tự cầm lên tay ngay.
 - Biểu tượng loại sát thương boss kháng hiện ngay dưới thanh máu boss.
 - Miễn đẩy lùi, khiêu khích, hồi máu. Mọi đòn có thời gian vung báo trước, Dodge né được.
@@ -876,7 +876,7 @@ Nguồn: SRS v3.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Phạm vi:** Trong run. Bắt đầu mỗi run với 0 vàng (đã có sẵn hai trụ Arrow và Cannon). Hết run thì mất, không mang sang run sau, không quy đổi.
 - **Kiếm từ đâu:**
   - Diệt quân: vàng theo loại quân × hệ số wave. **Chỉ huy kết liễu** (đòn kiếm, skill, hiệu ứng vũ khí, vùng cháy) được đủ 100%; tháp, Rào chắn hay nguồn khác kết liễu chỉ được 35%. Quân tự nổ hay bị dọn không cho vàng.
-  - Diệt boss: 100 × hệ số wave, luôn đủ 100% dù ai kết liễu (giảm một nửa nếu boss đã Cuồng nộ).
+  - Diệt boss: 100 × hệ số wave, luôn đủ 100% dù ai kết liễu (kể cả khi boss đã Cuồng nộ).
   - Hazard Trial: vàng từng quân nhân hệ số thưởng của wave (x2 đến x5).
   - Bán công trình: hoàn 90% tổng đã đầu tư (tới 95% với mục Hoàn vốn). Thu hồi trong 30 s đầu: hoàn 100%.
 - **Công dụng:** Xây, nâng cấp công trình, ngay trong trận.
@@ -911,7 +911,7 @@ Nguồn: SRS v3.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Phạm vi:** Trong run, chờ quy đổi khi run kết thúc.
 - **Kiếm từ đâu:**
   - Diệt quân: cố định theo loại (Lính bộ 1, Cung thủ 2, Kỵ binh 2, Xạ thủ 2, Lính cảm tử 2, Sát thủ 3, Đội trưởng cảm tử 4, Xác sống 4, Lực sĩ 5, Hiệp sĩ 6).
-  - Diệt boss: 15 (giảm một nửa nếu boss đã Cuồng nộ).
+  - Diệt boss: 15 (kể cả khi boss đã Cuồng nộ).
   - Hoàn thành wave: 2 + (số wave / 5, làm tròn xuống), chỉ nhận khi dọn sạch map trước lúc wave sau ra (lúc vào giai đoạn Chuẩn bị). Wave chồng lên nhau mà không sạch map thì không có khoản này.
   - Không có uy tín từ Hazard Trial, bán, Thu hồi, sửa Thành hay sửa vũ khí.
 - **Công dụng:** Quy đổi thành Danh vọng khi run kết thúc (30%).
@@ -1162,7 +1162,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Hết giờ mà boss còn sống, boss Cuồng nộ: nhanh hơn 30%, đánh nhanh hơn 30% và mạnh hơn 50% tới khi chết.
 
-  Hạ boss đã Cuồng nộ vẫn qua được đợt, nhưng vàng và uy tín từ boss chỉ còn một nửa.
+  Hạ boss đã Cuồng nộ vẫn qua được đợt và nhận đủ vàng, uy tín từ boss.
 
   Hạ boss nhận ngay 5 Mithril và thêm 1 lượt Sửa thành. Boss ở đợt 5 đến 25 còn rơi một thanh kiếm mới, chỉ huy tự cầm lên ngay.
 

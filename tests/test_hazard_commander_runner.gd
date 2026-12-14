@@ -36,6 +36,7 @@ func _ready() -> void:
 	test_weapon_effects_outside_hazard()
 	test_direct_skill_damage_at_commander_level()
 	await test_cooldowns_at_each_speed()
+	test_aim_marker_matches_phone_cast()
 	test_cleanup()
 	_commander.free()
 	_run_state.free()
@@ -158,6 +159,53 @@ func test_intro_hold() -> void:
 	_leave()
 	assert_true(not state.is_held(), "leaving the room clears the hold")
 	camera.queue_free()
+
+
+## The aim marker shows cyan only when letting go of a phone skill button really casts: grey during
+## a dodge, cyan once it is over, red on cooldown.
+func test_aim_marker_matches_phone_cast() -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var marker := preload("res://ui/world/skill_aim_marker.tscn").instantiate() as SkillAimMarker
+	add_child(marker)
+	marker.set_process(false)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	var runner: SkillRunner = _commander.skill_runner
+	var slot := runner.set_skill_level(&"firebomb", 1)
+	assert_true(slot >= 0, "Firebomb takes a slot for the aim check")
+	if slot < 0:
+		return
+	runner.reset_cooldowns()
+	var aim := SkillAim.of(runner, slot)
+	var spot := _commander.global_position + Vector3(0.0, 0.0, -3.0)
+	var shown := func() -> Color:
+		marker.show_aim(aim, _commander.global_position, spot, SkillAimMarker.state_of(_commander, slot))
+		return (marker.get_node("Edge").material_override as StandardMaterial3D).albedo_color
+
+	_commander._dodge_cooldown_timer = 0.0
+	_commander._start_dodge(camera)
+	assert_true(_commander.is_dodging and runner.can_use(slot), "the skill is off cooldown while the commander dodges")
+	assert_true(shown.call() == marker.cancel_color, "the marker is grey during the dodge")
+	_commander.cast_phone_skill(slot, spot)
+	assert_true(not _commander.is_using_skill and runner.get_cooldown_left(slot) == 0.0, "letting go during the dodge casts nothing")
+	assert_true(SkillAimMarker.state_of(_commander, slot, _commander._dodge_timer) == SkillAimMarker.State.READY,
+		"a key press that is kept until the dodge ends still shows ready")
+
+	_commander._end_dodge()
+	assert_true(shown.call() == marker.ready_color, "the marker turns cyan once the dodge is over")
+	_commander.cast_phone_skill(slot, spot)
+	assert_true(_commander.is_using_skill and runner.get_cooldown_left(slot) > 0.0, "letting go then casts")
+	assert_true(shown.call() == marker.cooldown_color, "the marker is red on cooldown, even while the cast still plays")
+
+	_commander._end_skill()
+	_commander._dodge_cooldown_timer = 0.0
+	runner.reset_cooldowns()
+	var zone := get_node_or_null(^"FirebombZone")
+	if zone != null:
+		zone.free()
+	marker.free()
+	camera.free()
 
 
 func test_max_hp_pick_in_room() -> void:

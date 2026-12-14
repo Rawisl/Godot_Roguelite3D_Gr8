@@ -464,13 +464,13 @@ func import_hp_state(state: Dictionary) -> void:
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
 
 
-## Takes a share of max HP (armor plus core) without a hit: no resist, no armor, no phase immunity.
+## Takes a share of the HP left (armor plus core) without a hit: no resist, no armor, no phase immunity.
 ## Armor goes first; breaking it starts the armor break as a hit would. Can kill the boss, as the
 ## commander's kill.
-func lose_max_hp_share(share: float) -> int:
+func lose_current_hp_share(share: float) -> int:
 	if is_dead or share <= 0.0:
 		return 0
-	var left := roundi(share * float(max_armor_hp + max_core_hp))
+	var left := roundi(share * float((current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0) + current_core_hp))
 	var taken := 0
 	if current_phase == Enums.BossPhase.ARMORED and current_armor_hp > 0:
 		var from_armor := mini(left, current_armor_hp)
