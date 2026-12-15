@@ -1,5 +1,6 @@
 extends Control
-## The last wave, battle stats and prestige for defeat and endless runs.
+## The last wave, battle stats and prestige for defeat, endless and won runs.
+## A won run (a mode that ends at the victory wave) is ranked by its time.
 ## Defeat shows the cause and a tactical tip. Endless shows rank and record instead.
 ## It opens in steps: the panel and its boxes drop in first, then the words fall into place one by
 ## one in reading order. On the balance line the old balance shows with the gain beside it; the gain
@@ -88,10 +89,9 @@ func _ready() -> void:
 	# are the new ones.
 	var profile := SaveManager.get_section(&"profile")
 	var summary := GameState.last_run_summary
-	var best_by_start: Variant = profile.get("best_by_start", {})
 	var best := -1
-	if best_by_start is Dictionary and summary.has("start_wave"):
-		best = int((best_by_start as Dictionary).get(str(summary.start_wave), -1))
+	if summary.has("start_wave"):
+		best = SaveManager.best_wave(StringName(summary.get("mode", GameModeData.ENDLESS)), int(summary.start_wave))
 	show_summary(GameState.last_run_end_type, summary, int(profile.get("prestige_balance", -1)), best)
 
 
@@ -119,10 +119,13 @@ func _style_summary() -> void:
 ## of the prestige line; best is the saved best wave for this start wave, below 0 when unknown.
 func show_summary(end_type: StringName, summary: Dictionary, balance: int, best := -1) -> void:
 	var survived: bool = StringName(summary.get("run_result", &"")) == SURVIVED
+	var won := end_type == GameState.VICTORY
 	var wave := int(summary.get("wave_index", summary.get("waves_cleared", 0)))
 	_board.won = survived
 	_result.text = UiFormat.tr_fmt(&"run_end.result.survived" if survived else &"run_end.result.defeat", {"wave": wave})
-	_hero_label.text = tr(&"run_end.hero.survived" if survived else &"run_end.hero.defeat")
+	if won:
+		_result.text = tr(&"victory.title")
+	_hero_label.text = tr(&"run_end.hero.won" if won else &"run_end.hero.survived" if survived else &"run_end.hero.defeat")
 	_hero_wave.text = str(wave)
 
 	_cause_holder.visible = not survived and end_type != &""
@@ -131,7 +134,8 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 
 	_rank_row.visible = survived
 	if survived:
-		_rank.rank = RunRank.endless_rank(wave)
+		_rank.rank = RunRank.victory_rank(float(summary.get("run_elapsed", 0.0))) if won else RunRank.endless_rank(wave)
+		_rank_label.text = tr(&"victory.rank_label" if won else &"run_end.rank_label")
 		_show_record(summary, best)
 
 	_waves.set_tile(str(int(summary.get("waves_cleared", 0))), tr(&"run_end.tile.waves"))

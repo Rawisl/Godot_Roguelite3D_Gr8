@@ -44,7 +44,7 @@ def read_config(root: Path) -> dict:
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
                  "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
-                 "boss_escort_count"):
+                 "cycle_trickle_chance", "boss_escort_count"):
         config[name] = float(exports[name][1])
     for name in ("boss_hp_scale", "boss_dmg_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])

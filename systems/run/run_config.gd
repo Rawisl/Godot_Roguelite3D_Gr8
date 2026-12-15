@@ -29,6 +29,8 @@ var beginner: bool = false
 ## A run the player started: the lessons of the beginner run this account never came to still show
 ## up in it (BeginnerRun).
 var late_lessons: bool = false
+## The game mode of the run; its prestige factor is already in start_mult.
+var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 
 
 static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfig:

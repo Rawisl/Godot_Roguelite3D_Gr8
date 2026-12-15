@@ -20,14 +20,15 @@ var _geometry := ImmediateMesh.new()
 var _opacity := 1.0
 
 
-func setup(mode: Kind, origin: Vector3, forward: Vector3, stats: BossData, enraged: bool) -> void:
+## size is the boss's own scale: ribbons, heights and flecks are drawn for a boss of size 1.
+func setup(mode: Kind, origin: Vector3, forward: Vector3, stats: BossData, enraged: bool, size: float) -> void:
 	kind = mode
 	_tint = HOT if enraged else GOLD
-	_reach = stats.combo_slash_range if mode == Kind.SWEEP else stats.combo_stab_range
+	_reach = (stats.combo_slash_range if mode == Kind.SWEEP else stats.combo_stab_range) / size
 	_arc = deg_to_rad(stats.combo_slash_arc_deg) * stats.combo_slash_sweep_sign
-	_width = stats.combo_stab_width
+	_width = stats.combo_stab_width / size
 	top_level = true
-	global_transform = Transform3D(Basis.looking_at(forward, Vector3.UP, true), origin)
+	global_transform = Transform3D(Basis.looking_at(forward, Vector3.UP, true).scaled(Vector3.ONE * size), origin)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh = _geometry
 	var mat := StandardMaterial3D.new()
@@ -47,7 +48,7 @@ func trace(fraction: float) -> void:
 
 
 func trace_slam(fraction: float, landing: Vector3) -> void:
-	_reach = landing.distance_to(global_position)
+	_reach = landing.distance_to(global_position) / global_basis.get_scale().x
 	trace(fraction)
 
 

@@ -30,6 +30,8 @@ const TRANSITIONS := {
 
 ## End type of the tutorial run once it is finished or skipped.
 const TUTORIAL_DONE := &"TUTORIAL_DONE"
+## End type of a won run in a mode that ends at the victory wave.
+const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
@@ -37,6 +39,9 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "settings"
 
 var current: AppState = AppState.BOOT
+## The game was opened on the project's main scene in a window, as the editor's F5 does, and not on a
+## single scene (F6, test runners) or headless.
+var opened_from_main_scene := false
 ## Set by a screen that sends the player to the shop (RunEnd): the shop lives in the menu room, so
 ## the menu opens it there on arrival and clears this. The old shop screen is not used.
 var open_shop_in_menu := false
@@ -240,7 +245,8 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
 	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
-	if current == AppState.RUN and battlefield != null and (fortress_falls or has_summary):
+	# A won run has had its own film.
+	if end_type != VICTORY and current == AppState.RUN and battlefield != null and (fortress_falls or has_summary):
 		TimeManager.reset_time_scale()
 		TimeManager.request_pause(TimeManager.REASON_DEFEAT_OUTRO)
 		# Abandon is pressed in the pause menu, which would stay over the outro.
@@ -290,6 +296,8 @@ func _sync_with_current_scene() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
+	var main_scene := ResourceUID.ensure_path(ProjectSettings.get_setting("application/run/main_scene", ""))
+	opened_from_main_scene = scene.scene_file_path == main_scene and DisplayServer.get_name() != "headless"
 	if RunLoader.is_run_scene(scene.scene_file_path):
 		current = AppState.RUN
 		return

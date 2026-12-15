@@ -440,6 +440,17 @@ func _sample_root_yaw(clip: Animation) -> PackedFloat32Array:
 	return table
 
 
+## The boss's own model scale grows instead of the node: its body, its reach, its moves and its effects
+## all follow it. The poison is given in metres, so it grows beside it.
+func set_size(size: float) -> void:
+	var sized := data.duplicate() as CentipedeBossData
+	sized.model_scale *= size
+	sized.pool_radius *= size
+	sized.spit_hit_height *= size
+	data = sized
+	roll_zone_length *= size
+
+
 func _apply_model_scale() -> void:
 	var s := cdata.model_scale
 	if _model != null:
@@ -448,6 +459,10 @@ func _apply_model_scale() -> void:
 	_size_hurt_box()
 	nav.radius = maxf(cdata.agent_radius, cdata.body(cdata.body_box_size.z * 0.5))
 	nav.target_desired_distance = get_attack_range()
+
+
+func elite_aura_size() -> Vector2:
+	return super.elite_aura_size() * cdata.model_scale
 
 
 ## One query per attack, each with the shapes it reuses: the two scythe blades (sized for the model

@@ -280,6 +280,7 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		"recorded_at": Time.get_datetime_string_from_system(true),
 		"seed": int(summary.get("run_seed", 0)),
 		"result": String(end_type),
+		"mode": String(summary.get("mode", GameModeData.ENDLESS)),
 		"beginner": bool(summary.get("beginner", false)),
 		"waves_cleared": int(summary.get("waves_cleared", 0)),
 		"fortress_taken_by": _taken_by["fortress_taken_by"],

@@ -27,8 +27,8 @@ func setup(p_target: Node3D, p_data: NecromancerBossData, start_dir: Vector3, p_
 	add_to_group(&"necro_projectile")
 	velocity = start_dir.normalized() * speed
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.25
-	sphere.height = 0.5
+	sphere.radius = 0.25 * size
+	sphere.height = 0.5 * size
 	sphere.radial_segments = 12
 	sphere.rings = 6
 	_mesh = MeshInstance3D.new()

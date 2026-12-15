@@ -80,6 +80,13 @@ func _ready() -> void:
 		_finish(false, "The run was not warming before Play")
 		return
 	_press("%Play")
+	_press("%Campaign")
+	await get_tree().process_frame
+	var question := ScreenManager.find_child("WoodConfirm", true, false) as WoodConfirm
+	if question == null:
+		_finish(false, "The campaign did not ask about the tutorial")
+		return
+	question.get_node("%No").pressed.emit()
 	if not await _wait_for_scene(RUN_SCENE):
 		_finish(false, "The tavern door did not open the production run")
 		return

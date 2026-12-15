@@ -52,10 +52,10 @@ tonemap_mode = 3
 size = Vector3(67.5, 1, 50)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_causeway"]
-size = Vector3(4.4, 1, 10)
+size = Vector3(6.8, 1, 10)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_glade"]
-size = Vector3(10, 1, 8)
+size = Vector3(14, 1, 11)
 
 [sub_resource type="Curve3D" id="Curve3D_lane"]
 _data = {

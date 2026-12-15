@@ -17,6 +17,12 @@ const BEGINNER_DATA := "res://data/config/beginner_run.tres"
 const INTRO_FILM_SEEN := "intro_film"
 
 static var _pending: RunConfig = null
+## The mode picked on the menu's mode page (GameModeData id). Kept, so Play again starts the same one.
+static var mode_id: StringName = GameModeData.CAMPAIGN
+## The answer to the tutorial question of the campaign. NONE: the guided waves play until this account
+## has learned them. PLAY is used up by the next run; SKIP stays for Play again.
+enum TutorialChoice { NONE, PLAY, SKIP }
+static var tutorial_choice := TutorialChoice.NONE
 ## The tutorial lesson picked on the menu's lesson board (TutorialService.LESSONS id): the next run
 ## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
 ## when it ends.
@@ -70,6 +76,16 @@ static func wants_tutorial() -> bool:
 	return lesson != &""
 
 
+## The campaign is always open; the other modes open once it was won. An account that cleared the
+## victory wave before the modes existed has them open too: only endless runs count there now.
+static func mode_unlocked(id: StringName) -> bool:
+	if not GameModeData.load_mode(id).needs_campaign:
+		return true
+	if bool(SaveManager.get_section(SaveManager.FLAGS).get("campaign_done", false)):
+		return true
+	return int(SaveManager.get_section(SaveManager.PROFILE).get("max_wave_cleared", 0)) >= GameConfig.victory_wave
+
+
 static func tutorial_done() -> bool:
 	return bool(SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false))
 
@@ -80,8 +96,8 @@ static func beginner_done() -> bool:
 		return true
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("beginner_done", false)):
 		return true
-	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_by_start", {})
-	return best is Dictionary and int((best as Dictionary).get("1", 0)) >= beginner_data().last_wave
+	var best := maxi(SaveManager.best_wave(GameModeData.ENDLESS, 1), SaveManager.best_wave(GameModeData.CAMPAIGN, 1))
+	return best >= beginner_data().last_wave
 
 
 ## True for a player who has never played: no run behind them, none cut short, and the film not seen.
@@ -126,8 +142,9 @@ static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfi
 	return config
 
 
-## The config of a run the player starts from a screen: build_config for this save, as the beginner
-## run while the account has not finished it. Tools and tests that call build_config get a real run.
+## The config of a run the player starts from a screen: build_config for this save in the picked mode,
+## as the beginner run when the mode has the tutorial and it is wanted. Tools and tests that call
+## build_config get a real run by the endless rules.
 static func build_player_config() -> RunConfig:
 	if lesson in PRACTICE and not start_training:
 		var practice := build_config({})
@@ -137,8 +154,13 @@ static func build_player_config() -> RunConfig:
 	var config := build_config(saved_meta_levels())
 	if config.training or config.tutorial:
 		return config
-	config.late_lessons = true
-	if beginner_done():
+	config.mode = GameModeData.load_mode(mode_id)
+	config.start_mult *= config.mode.prestige_mult
+	var choice := tutorial_choice if config.mode.has_tutorial else TutorialChoice.NONE
+	config.late_lessons = choice != TutorialChoice.SKIP
+	if choice == TutorialChoice.PLAY:
+		tutorial_choice = TutorialChoice.NONE
+	elif choice == TutorialChoice.SKIP or beginner_done() or not config.mode.has_tutorial:
 		return config
 	config.beginner = true
 	# The gold bought in the meta shop stays on top.

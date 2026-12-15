@@ -7,7 +7,7 @@ extends Node
 ## - Archer <= 40% of total wave composition
 ## - Brute cap: Brute count <= floor(w / 4)
 ## - Wave 0 fallback: forces exactly 1 Grunt
-## - Grouping: WaveTable.get_group_count (2 + floor(w/5) groups, at most 8, at least 4 units each), melee first and ranged after in each group
+## - Grouping: WaveTable.get_group_count (groups of at most 5 units, dealt evenly), melee first and ranged after in each group
 ## - Delays: 0.2s within group, 3.0s between groups
 ## - Queue Throttling: surplus enemies remain in queue when enemies_alive >= max_alive (70)
 ## - Candidate position in spawn_zone, overlap check (1m), 0.2s retry, 3s force spawn
@@ -219,10 +219,11 @@ func test_grouping_and_melee_first() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	# Every normal wave comes out in the groups the table asks for: at most 8, none under 4 units.
+	# Every normal wave comes out in groups of at most 5 units, dealt evenly.
 	var table := wm.wave_table
-	assert_true(table.get_group_count(1, 40) == 2 and table.get_group_count(30, 100) == 8 and table.get_group_count(30, 20) == 5
-			and table.get_group_count(10, 3) == 1, "the table grows the groups with the wave, caps them at 8 and keeps 4 units in each")
+	assert_true(table.get_group_count(1, 40) == 8 and table.get_group_count(30, 100) == 20 and table.get_group_count(30, 12) == 3
+			and table.get_group_count(10, 3) == 1 and table.get_group_count(1, 5) == 1 and table.get_group_count(1, 6) == 2,
+			"the table makes as few groups as keep each at most 5 units")
 	var within_group_gap := true
 	for u in wm.generate_wave_composition(7, 42):
 		if u.delay > 0.0 and u.delay < table.group_pause and not is_equal_approx(u.delay, 0.2):
@@ -238,12 +239,14 @@ func test_grouping_and_melee_first() -> void:
 		for u in comp:
 			sizes[u.group_index] = int(sizes.get(u.group_index, 0)) + 1
 		widest = maxi(widest, sizes.size())
-		if sizes.size() != table.get_group_count(w, comp.size()) or sizes.size() > 8:
+		if sizes.size() != table.get_group_count(w, comp.size()):
 			group_rule_holds = false
-		if comp.size() >= 4 and sizes.values().any(func(n: int) -> bool: return n < 4):
+		var low: int = sizes.values().min()
+		var high: int = sizes.values().max()
+		if high > 5 or high - low > 1 or (comp.size() >= 6 and low < 3):
 			group_rule_holds = false
-			printerr("Wave %d has a group under 4 units: %s" % [w, sizes])
-	assert_true(group_rule_holds and widest >= 4, "every normal wave splits into the table's group count, each group with at least 4 units (widest %d groups)" % widest)
+			printerr("Wave %d has uneven groups: %s" % [w, sizes])
+	assert_true(group_rule_holds and widest >= 4, "every normal wave splits into the table's group count, 3-5 units in each, mostly 4-5 (widest %d groups)" % widest)
 
 	# Verify melee-first ordering within every single group
 	var all_melee_first := true
@@ -451,11 +454,13 @@ func test_schedule_lasts_spawn_duration() -> void:
 	assert_true(is_equal_approx(wm.get_spawn_duration(1), wm.wave_script.get_spawn_duration(1)), "Scripted spawn_duration comes from the WaveScript")
 	assert_true(is_equal_approx(wm.get_spawn_duration(35), wm.scale_config.get_spawn_duration(35)), "Generated waves use the ScaleConfig spawn_duration")
 
-	# A single group only moves its last unit.
-	var units: Array[Dictionary] = [{"id": &"grunt", "scene": null, "is_ranged": false}]
+	# A single group is not stretched: no unit is held back to walk alone at the end.
+	var units: Array[Dictionary] = []
+	for i in range(4):
+		units.append({"id": &"grunt", "scene": null, "is_ranged": false})
 	var rng := RandomNumberGenerator.new()
 	var single := wm._schedule_units(units, 1, rng)
-	assert_true(single.size() == 1 and is_equal_approx(single[0].delay, wm.get_spawn_duration(1)), "One unit spawns right at spawn_duration")
+	assert_true(single.size() == 4 and _last_spawn_time(single) < 1.0, "A single group of 4 comes out together, not stretched to spawn_duration")
 	wm.queue_free()
 
 
@@ -864,6 +869,31 @@ func test_endless_lanes() -> void:
 			hits[zone.name] = true
 	assert_true(inside, "Every endless spawn point lies in one of the wave's zones and the unit takes that zone")
 	assert_true(hits.size() == wm.get_wave_zones(31).size(), "Units of one endless wave come out of every zone it uses")
+
+	# Each group comes out of one zone: every unit of it takes the zone its first unit drew.
+	wm._build_spawn_queue_for_wave(31)
+	var group_zones: Array = []
+	var one_zone_per_group := true
+	var spawned: Array[Enemy] = []
+	var on_spawn := func(e: Node) -> void:
+		spawned.append(e as Enemy)
+	EventBus.enemy_spawned.connect(on_spawn)
+	while not wm.spawn_queue.is_empty():
+		var opens: bool = wm._spawn_group_starts[0]
+		var before := spawned.size()
+		for attempt in 100:
+			wm._try_spawn_next_enemy()
+			if spawned.size() > before:
+				break
+		var zone: Area3D = spawned[spawned.size() - 1].spawn_zone_area
+		if opens:
+			group_zones.append(zone)
+		elif group_zones.is_empty() or group_zones[group_zones.size() - 1] != zone:
+			one_zone_per_group = false
+	EventBus.enemy_spawned.disconnect(on_spawn)
+	for e in spawned:
+		e.free()
+	assert_true(one_zone_per_group and group_zones.size() >= 2, "Every unit of a group comes out of its group's zone (%d groups)" % group_zones.size())
 
 	var lit := {}
 	var on_lane := func(wave: int, lane: StringName) -> void:

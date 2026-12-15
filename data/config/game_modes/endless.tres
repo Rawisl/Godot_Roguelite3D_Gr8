@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://b88h7s77f7eyy"]
+
+[ext_resource type="Script" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+needs_campaign = true
