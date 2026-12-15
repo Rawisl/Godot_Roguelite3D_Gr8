@@ -80,6 +80,8 @@ func _ready() -> void:
 
 	test_navmesh_bounds()
 	test_nav_paths()
+	test_old_walls()
+	test_supply_obstacles()
 	test_spawn_zone()
 	test_spawn_lanes()
 	test_markers()
@@ -152,6 +154,57 @@ func test_nav_paths() -> void:
 		var into := _path(c, water, NAV_LAYER_NORMAL)
 		dry = dry and (into.is_empty() or _flat(into[-1]).distance_to(_flat(water)) > 1.5)
 	assert_true(dry, "the river beside the causeways cannot be walked")
+
+
+func test_old_walls() -> void:
+	var space := _level.get_world_3d().direct_space_state
+	for side in [-1, 1]:
+		var gap := 13.0 if side < 0 else 15.3
+		for depth in [11.0, 17.5, 19.7, gap]:
+			var start := Vector3(23, 0.7, side * depth)
+			var end := Vector3(33, 0.7, side * depth)
+			var ray := PhysicsRayQueryParameters3D.create(start, end, 1)
+			assert_true(space.intersect_ray(ray).is_empty() == (depth == gap),
+				"old wall collision matches rubble at z %.1f" % start.z)
+			for layer in [NAV_LAYER_NORMAL, NAV_LAYER_LARGE]:
+				var path := _path(start, end, layer)
+				var clear := true
+				var through_gap := false
+				for i in range(1, path.size()):
+					var a := Vector3(path[i - 1].x, 0.7, path[i - 1].z)
+					var b := Vector3(path[i].x, 0.7, path[i].z)
+					if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty():
+						clear = false
+					if a.x < 28.0 and b.x >= 28.0:
+						var crossing := lerpf(a.z, b.z, inverse_lerp(a.x, b.x, 28.0))
+						through_gap = absf(crossing - side * gap) < 1.0
+				assert_true(not path.is_empty() and _flat(path[-1]).distance_to(_flat(end)) < 0.6
+					and clear and (depth != gap or through_gap == (layer == NAV_LAYER_NORMAL)),
+					"old wall route at z %.1f layer %d" % [start.z, layer])
+
+
+func test_supply_obstacles() -> void:
+	var space := _level.get_world_3d().direct_space_state
+	for prop in ["GateRepairs", "GateSupplies", "WreckedCart"]:
+		var body: StaticBody3D = _level.get_node("Arena/Dressing/" + prop + "/Body")
+		for shape in body.get_children():
+			var center: Vector3 = shape.global_position
+			var ray := PhysicsRayQueryParameters3D.create(center + Vector3.UP * 3.0, center, 1)
+			assert_true(space.intersect_ray(ray).get("collider") == body, "%s blocks movement" % shape.name)
+		# Cross the footprint from the river side towards the centre lane.
+		var origin := body.global_position
+		var offset := Vector3.BACK * signf(origin.z)
+		var start := origin + offset * 4.0
+		var end := origin - offset * 5.0
+		for layer in [NAV_LAYER_NORMAL, NAV_LAYER_LARGE]:
+			var path := _path(start, end, layer)
+			var clear := not path.is_empty() and _flat(path[-1]).distance_to(_flat(end)) < 0.6
+			for i in range(1, path.size()):
+				var a := Vector3(path[i - 1].x, 0.4, path[i - 1].z)
+				var b := Vector3(path[i].x, 0.4, path[i].z)
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty():
+					clear = false
+			assert_true(clear, "%s detour on navigation layer %d" % [prop, layer])
 
 
 func test_spawn_zone() -> void:
