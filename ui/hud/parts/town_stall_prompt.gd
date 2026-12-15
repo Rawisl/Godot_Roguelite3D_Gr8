@@ -1,8 +1,8 @@
 class_name TownStallPrompt
 extends Control
 ## The fortress quarter's stalls. Inside the quarter a beacon floats on the roof of every stall
-## that is not open, and while neither building is on screen an arrow points at the market. In reach
-## of one, its key hint is written on the ground in front of it.
+## that is not open. In reach of one, its key hint is written on the ground in front of it. In the
+## trade lesson an arrow in the guide's colour points at the stall it asks for while that is off screen.
 ## Click or tap a visible stall from anywhere inside the quarter. The key and the phone's
 ## extra tap ring still target the stall in walking reach.
 
@@ -15,6 +15,8 @@ const STALLS: Array[StringName] = [TownArea.STALL_SHOP, TownArea.STALL_SMITHY]
 
 ## Beacon height over the roof spot of each stall's building.
 @export var beacon_height := 0.5
+## The trade lesson's arrow, in the colour of the beginner run's guide (palette `beginner_guide`).
+@export var guide_color := Color("#12deff")
 
 var _stall: StringName = TownArea.STALL_NONE
 var _text := TownMarkers.make_ground_text()
@@ -23,12 +25,14 @@ var _beacons: Dictionary[StringName, MeshInstance3D] = {}
 ## Each stall's building and the roof spot its beacon sits on, found once.
 var _buildings: Dictionary[StringName, MeshInstance3D] = {}
 var _roofs: Dictionary[StringName, Vector3] = {}
-@onready var _arrow: TownArrow = %Arrow
+var _arrow := TownArrow.new()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arrow.fill = guide_color
+	add_child(_arrow)
 	for id in STALLS:
 		_beacons[id] = TownMarkers.make_beacon()
 
@@ -137,9 +141,6 @@ func _process(delta: float) -> void:
 		var target := area.get_stall_point(guide.market_target())
 		if target != null and not TownMarkers.on_screen(camera, target.global_position):
 			_arrow.point_at(guide.stage.commander().global_position, target.global_position, camera, delta)
-	elif guide == null or not guide.guides_to_shop():
-		# BeginnerPointer already leads to the shop during guided purchases.
-		_lead_to_market(area, camera, delta)
 
 
 func _allowed(id: StringName) -> bool:
@@ -169,23 +170,7 @@ func tap_rect() -> Rect2:
 	return TownMarkers.tap_rect(camera, _buildings[_stall], _ring)
 
 
-## While neither stall's building is on screen, an arrow points at the market between them.
-func _lead_to_market(area: TownArea, camera: Camera3D, delta: float) -> void:
-	if _stall != TownArea.STALL_NONE:
-		return
-	var market := Vector3.ZERO
-	for id in STALLS:
-		var point := area.get_stall_point(id)
-		if point == null:
-			return
-		if TownMarkers.on_screen(camera, _middle(id, point.global_position)):
-			return
-		market += point.global_position / STALLS.size()
-	var feet := (get_tree().get_first_node_in_group(&"commander") as Node3D).global_position
-	_arrow.point_at(feet, market, camera, delta)
-
-
-## Where the arrow to the market is on screen this frame, empty while it is hidden.
+## Where the trade lesson's arrow is on screen this frame, empty while it is hidden.
 func arrow_rect() -> Rect2:
 	return _arrow.shown_rect()
 
