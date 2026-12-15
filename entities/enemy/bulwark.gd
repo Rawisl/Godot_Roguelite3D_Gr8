@@ -530,7 +530,7 @@ func _trace_slam(time: float, impact: float) -> void:
 	if not is_instance_valid(_strike_fx):
 		_strike_fx = STRIKE_FX.new()
 		add_child(_strike_fx)
-		_strike_fx.setup(STRIKE_FX.Kind.SLAM, global_position, _combo_forward(), data, is_enraged)
+		_strike_fx.setup(STRIKE_FX.Kind.SLAM, global_position, _combo_forward(), data, is_enraged, scale.x)
 		EventBus.bulwark_sfx.emit(get_instance_id(), &"downswing")
 	# Retaliation centres the damage on the boss, but the mace still lands in front.
 	var landing := get_stomp_center() if _retaliating else _locked_stomp_center
@@ -934,7 +934,7 @@ func _swing_tick(step: ComboStep) -> void:
 			_strike_fx = STRIKE_FX.new()
 			add_child(_strike_fx)
 			var mode := STRIKE_FX.Kind.SWEEP if step == ComboStep.SLASH else STRIKE_FX.Kind.THRUST
-			_strike_fx.setup(mode, _swing_origin, _swing_forward, boss_data, is_enraged)
+			_strike_fx.setup(mode, _swing_origin, _swing_forward, boss_data, is_enraged, scale.x)
 			EventBus.bulwark_sfx.emit(get_instance_id(), &"slash" if step == ComboStep.SLASH else &"stab")
 		var window := _combo_step_window(step)
 		var fraction := inverse_lerp(window.x, window.y, _combo_step_time) if window.y > window.x else 1.0
@@ -973,6 +973,11 @@ func _strike_combo_step(step: ComboStep) -> void:
 func _lock_swing_area() -> void:
 	_swing_origin = global_position
 	_swing_forward = _combo_forward()
+
+
+func _sized_fields() -> Array[StringName]:
+	return [&"attack_range", &"stomp_radius", &"stomp_forward_offset_heights", &"retaliate_stomp_radius", &"stomp_hit_height", &"swing_hit_height",
+		&"combo_slash_range", &"combo_stab_range", &"combo_stab_width"]
 
 
 ## Nodes the slash sector or the stab box touches, laid out from the locked origin and facing
@@ -1355,7 +1360,7 @@ func _on_died() -> void:
 		EventBus.bulwark_sfx.emit(get_instance_id(), &"death")
 		var burst := STRIKE_FX.new()
 		get_parent().add_child(burst)
-		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged)
+		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged, scale.x)
 	super._on_died()
 
 

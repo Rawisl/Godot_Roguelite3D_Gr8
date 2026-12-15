@@ -395,7 +395,7 @@ func _pay_boss_reward() -> void:
 func _boss_gold_amount(wave_num: int = -1) -> int:
 	var wave: int = current_wave if wave_num < 0 else wave_num
 	var boss_gold: float = GameConfig.wave_rewards.get_boss_gold(wave)
-	return WaveRewardTable.floor_gold(boss_gold * _boss_reward_mult() * (1.0 + _gold_pct_total()))
+	return WaveRewardTable.floor_gold(boss_gold * _boss_reward_mult() * (1.0 + _gold_pct_total()) * _mode().gold_mult)
 
 
 ## Boss prestige added when the boss dies, rounded down after the Enrage cut.
@@ -660,11 +660,14 @@ func get_wave_mults(wave_num: int) -> Vector3:
 	return Vector3(cfg.get_hp_mult(wave_num), cfg.get_dmg_mult(wave_num), cfg.get_speed_mult(wave_num))
 
 
-## Applies the scale of a wave to a unit about to spawn. Immutable while it lives.
+## Applies the scale of a wave and of the game mode to a unit about to spawn. Immutable while it lives.
 func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, damage_factor: float = 1.0) -> void:
 	var mults := get_wave_mults(wave_num)
-	mults.x *= hp_factor
+	var mode := _mode()
+	mults.x *= hp_factor * mode.enemy_hp_mult
 	mults.y *= damage_factor
+	if enemy.data != null and mode.limits_speed():
+		enemy.mode_speed_limit = mode.speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)
 	enemy.apply_wave_scale(mults.x, mults.y, mults.z, wave_num, _scale_config())
 
 
@@ -746,9 +749,11 @@ func is_boss_wave(w: int = -1) -> bool:
 ## The curse card of a wave, or null. It depends only on the run seed and the wave number, so it
 ## is fixed before the wave spawns and stays the same after a load. Its own RNG stream leaves the
 ## spawn positions and compositions untouched. Boss waves never draw one. The chance climbs on
-## every normal wave that drew none (get_curse_chance).
+## every normal wave that drew none (get_curse_chance). A game mode can open them earlier at a flat chance.
 func get_wave_curse(wave_num: int) -> WaveModifierData:
-	if wave_num < GameConfig.curse_min_wave or is_boss_wave(wave_num) or curse_cards.is_empty():
+	var mode := _mode()
+	var first: int = mode.curse_min_wave if mode.curse_min_wave > 0 else GameConfig.curse_min_wave
+	if wave_num < first or is_boss_wave(wave_num) or curse_cards.is_empty():
 		return null
 	var rng := _curse_rng(wave_num)
 	if rng.randf() >= get_curse_chance(wave_num):
@@ -760,6 +765,9 @@ func get_wave_curse(wave_num: int) -> WaveModifierData:
 ## after a wave that drew one; each normal wave that drew none adds a step drawn from its own RNG,
 ## up to curse_chance_max. Worked out again from the run seed, so nothing needs saving.
 func get_curse_chance(wave_num: int) -> float:
+	var flat := _mode().curse_flat_chance
+	if flat >= 0.0:
+		return flat
 	var chance: float = GameConfig.curse_chance
 	for w in range(GameConfig.curse_min_wave, wave_num):
 		if is_boss_wave(w):
@@ -856,7 +864,7 @@ func _record_run_progress() -> void:
 		return
 	var start_wave: int = rs.start_wave if rs != null else 1
 	var start_mult: float = rs.start_mult if rs != null else 1.0
-	SaveManager.record_run_progress(waves_cleared, _prestige_pending, start_wave, start_mult)
+	SaveManager.record_run_progress(waves_cleared, _prestige_pending, start_wave, start_mult, _mode().id)
 
 
 func _set_clock(clock: Clock, seconds: float) -> void:
@@ -1027,6 +1035,7 @@ func _pay_cycle_bonus(seconds_left: float, boss_wave: int) -> void:
 	var cycle_no: int = floori(float(boss_wave) / float(maxi(1, GameConfig.boss_wave_interval)))
 	var gold: int = mini(GameConfig.cycle_bonus_gold_cap,
 			floori(GameConfig.cycle_bonus_gold_per_sec * float(maxi(1, cycle_no)) * seconds_left))
+	gold = WaveRewardTable.floor_gold(float(gold) * _mode().gold_mult)
 	var mithril: int = mini(GameConfig.cycle_bonus_mithril_cap,
 			floori(GameConfig.cycle_bonus_mithril_per_min * seconds_left / 60.0))
 	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
@@ -1854,7 +1863,7 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 
 
 ## Spawner setup shared by the queue and the cycle stream: lane, wave scale, elite, curse,
-## bookkeeping. elite is true for a flag unit get_elite_slots picked.
+## bookkeeping. elite is true for a flag unit get_elite_slots picked; a mode can make every unit one.
 func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bool = false) -> void:
 	enemy.position = spawn_pos
 	enemy.spawn_grace = true
@@ -1865,7 +1874,7 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bo
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
 	var cfg := _scale_config()
-	if elite:
+	if elite or _mode().all_elite:
 		apply_wave_scale_to(enemy, label, cfg.elite_hp_mult, cfg.elite_damage_mult)
 		enemy.elite_fortress_factor = cfg.elite_fortress_damage_mult / maxf(0.01, cfg.elite_damage_mult)
 		enemy.make_elite(cfg.elite_size)
@@ -2108,6 +2117,11 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 
 func _announce_victory() -> void:
 	_victory_handled = true
+	if _mode().id == GameModeData.CAMPAIGN:
+		SaveManager.mark_campaign_done()
+	if _mode().ends_at_victory:
+		_end_won_run()
+		return
 	# Taken now, so the seconds before the film do not count into the time of the win.
 	var snapshot := GameState.run_snapshot()
 	if enable_victory_screen:
@@ -2116,6 +2130,17 @@ func _announce_victory() -> void:
 		if enable_winning_outro:
 			await _play_winning_outro()
 	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
+
+
+## A mode without endless waves: the film, then the run is over and RunEnd shows the win.
+func _end_won_run() -> void:
+	_waiting_victory_continue = true
+	_refresh_next_wave_available()
+	if enable_winning_outro:
+		await _play_winning_outro()
+	var rs := _get_run_state()
+	if rs != null:
+		rs.end_run(GameState.VICTORY)
 
 
 ## Loaded here, so a scene without the film does not pull its models in.
@@ -2161,6 +2186,12 @@ func _spawn_boss(wave_num: int) -> void:
 
 	if practice_combat and boss_inst is BossEnemy:
 		boss_inst.practice_boss = true
+	if boss_inst is BossEnemy:
+		var boss_mode := _mode()
+		if not is_equal_approx(boss_mode.boss_size, 1.0):
+			(boss_inst as BossEnemy).set_size(boss_mode.boss_size)
+		if boss_mode.all_elite:
+			(boss_inst as BossEnemy).mark_elite()
 	var boss_hp_factor: float = boss_hp_scale(wave_num)
 	if is_big_boss(wave_num):
 		var cfg := _scale_config()
@@ -2186,9 +2217,9 @@ func _spawn_boss(wave_num: int) -> void:
 	EventBus.boss_spawned.emit()
 
 
-## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order and the game mode.
 func boss_hp_scale(wave_num: int) -> float:
-	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num)
+	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num) * _mode().boss_hp_mult
 	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 
@@ -2218,6 +2249,10 @@ func _get_run_state() -> RunState:
 	if not is_inside_tree():
 		return null
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+func _mode() -> GameModeData:
+	return GameModeData.of_run(get_tree() if is_inside_tree() else null)
 
 
 #region Hidden boss (WAVE ???)

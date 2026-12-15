@@ -2309,14 +2309,15 @@ func take_damage(damage_input: Variant) -> void:
 	if (is_dodging or _cast_iframe) and not info.is_true:
 		return
 
-	var final_amount: int = info.amount
-	if not info.is_true and stats != null and info.amount > 0:
+	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_commander_mult)
+	var final_amount: int = amount
+	if not info.is_true and stats != null and amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
 		# The revive buff lifts the cap to its own size while it runs.
 		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0,
 				maxf(GameConfig.commander_armor_cap, buff_armor))
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
-		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
+		final_amount = maxi(1, ceili(float(amount) * (1.0 - effective_armor) * skill_mult))
 		if _skill_guard_left > 0.0:
 			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
 		if is_using_skill:

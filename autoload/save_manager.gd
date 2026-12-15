@@ -43,6 +43,8 @@ const DEFAULT_DATA := {
 		"prestige_balance": 0,
 		"max_wave_cleared": 0,
 		"best_by_start": {},
+		# Best wave of the modes that are not ranked, by GameModeData id. The fields around it are the endless mode's.
+		"best_by_mode": {},
 		# Best run from wave 1 (waves_cleared, run_elapsed, run_seed). Lets a guest's record reach the leaderboard after sign-in.
 		"best_run": {},
 		"stats": {"total_runs": 0, "total_kills": 0, "bosses_defeated": 0},
@@ -54,12 +56,13 @@ const DEFAULT_DATA := {
 	},
 	"run_flag": {
 		"run_in_progress": false,
+		"mode": "endless",
 		"start_wave": 1,
 		"start_mult": 1.0,
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "beginner_done": false, "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "beginner_done": false, "campaign_done": false, "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -201,19 +204,20 @@ func save_now() -> Error:
 	return error
 
 ## Run flag at the start of a run. Called by RunLoading.
-func record_run_start(start_wave: int, start_mult: float) -> Error:
+func record_run_start(start_wave: int, start_mult: float, mode: StringName = GameModeData.ENDLESS) -> Error:
 	_run_end_summary = {}
 	_saved_run_end_summary = {}
-	_mark_run_in_progress(start_wave, start_mult, start_wave - 1, 0)
+	_mark_run_in_progress(start_wave, start_mult, start_wave - 1, 0, mode)
 	_run_recorded = false
 	return save()
 
 ## Wave start and boss death: writes the run flag right away, even though combat has not ended.
 ## Refused once the run is recorded, so a late event cannot mark a finished run as in progress.
-func record_run_progress(waves_cleared: int, prestige_pending: int, start_wave: int, start_mult: float) -> Error:
+func record_run_progress(waves_cleared: int, prestige_pending: int, start_wave: int, start_mult: float,
+		mode: StringName = GameModeData.ENDLESS) -> Error:
 	if _run_recorded:
 		return ERR_ALREADY_EXISTS
-	_mark_run_in_progress(start_wave, start_mult, waves_cleared, prestige_pending)
+	_mark_run_in_progress(start_wave, start_mult, waves_cleared, prestige_pending, mode)
 	if not can_write:
 		# The data stays in memory; a blocked save is not reported again on every wave.
 		return ERR_UNAVAILABLE
@@ -228,7 +232,8 @@ func record_run_end(summary: Dictionary) -> Error:
 		return ERR_ALREADY_EXISTS
 	var profile := get_section(PROFILE)
 	var stats: Dictionary = profile["stats"]
-	_add_run_to_profile(int(summary.get("start_wave", 1)), int(summary.get("waves_cleared", 0)), int(summary.get("prestige_gain", 0)))
+	_add_run_to_profile(int(summary.get("start_wave", 1)), int(summary.get("waves_cleared", 0)), int(summary.get("prestige_gain", 0)),
+			StringName(summary.get("mode", GameModeData.ENDLESS)))
 	_update_best_run(profile, summary)
 	stats["total_runs"] = int(stats["total_runs"]) + 1
 	stats["total_kills"] = int(stats["total_kills"]) + int(summary.get("run_kills", 0))
@@ -257,7 +262,7 @@ func recover_interrupted_run() -> int:
 	var waves_cleared := int(run_flag["waves_cleared"])
 	var pending := int(run_flag["prestige_pending"])
 	var gain := PrestigeCalc.prestige_gain(pending, 0, start_mult)
-	_add_run_to_profile(start_wave, waves_cleared, gain)
+	_add_run_to_profile(start_wave, waves_cleared, gain, StringName(run_flag.get("mode", GameModeData.ENDLESS)))
 	run_flag["run_in_progress"] = false
 	# A failed write is reported by _write(); the result stays in memory for the next successful save.
 	save_now()
@@ -266,18 +271,30 @@ func recover_interrupted_run() -> int:
 	return gain
 
 ## Adds a finished or settled run to the profile records: prestige, best wave overall and per start wave.
-func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int) -> void:
+## A mode with its own rules keeps its best wave apart, so it never passes for an endless record.
+func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int, mode: StringName) -> void:
 	var profile := get_section(PROFILE)
 	var best_by_start: Dictionary = profile["best_by_start"]
 	var start_key := str(start_wave)
 	profile["prestige_balance"] = int(profile["prestige_balance"]) + maxi(0, prestige_gain)
+	if mode != GameModeData.ENDLESS:
+		profile.get_or_add("best_by_mode", {})[String(mode)] = maxi(best_wave(mode, start_wave), waves_cleared)
+		return
 	profile["max_wave_cleared"] = maxi(int(profile["max_wave_cleared"]), waves_cleared)
 	best_by_start[start_key] = maxi(int(best_by_start.get(start_key, 0)), waves_cleared)
 
-## Keeps the best run that began at wave 1: more waves first, then the shorter time. The time is kept
+## Saved best wave of a mode, 0 without one. Only the endless mode keeps it per start wave.
+func best_wave(mode: StringName, start_wave: int) -> int:
+	var endless := mode == GameModeData.ENDLESS
+	var best: Variant = get_section(PROFILE).get("best_by_start" if endless else "best_by_mode", {})
+	return int((best as Dictionary).get(str(start_wave) if endless else String(mode), 0)) if best is Dictionary else 0
+
+## Keeps the best endless run that began at wave 1: more waves first, then the shorter time. The time is kept
 ## in whole milliseconds (run_elapsed_ms): the server reads every number of a save as a whole count.
 ## A best run of another game_version was measured by other rules and counts as none.
 func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
+	if StringName(summary.get("mode", GameModeData.ENDLESS)) != GameModeData.ENDLESS:
+		return
 	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		return
 	var waves := int(summary["waves_cleared"])
@@ -339,6 +356,15 @@ func mark_beginner_done() -> Error:
 	mark_training_unlocked()
 	mark_tutorial_done()
 	return save()
+
+## The campaign was won: the other modes open. Written at once, so closing the game during the
+## closing film does not lose it.
+func mark_campaign_done() -> Error:
+	var flags := get_section(FLAGS)
+	if bool(flags.get("campaign_done", false)):
+		return OK
+	flags["campaign_done"] = true
+	return save_now()
 
 func is_lesson_done(id: StringName) -> bool:
 	var done: Variant = get_section(FLAGS).get("lessons_done", [])
@@ -553,9 +579,10 @@ func _refuse_save(reason: StringName, message: String) -> Error:
 	save_loaded.emit()
 	return ERR_INVALID_DATA
 
-func _mark_run_in_progress(start_wave: int, start_mult: float, waves_cleared: int, prestige_pending: int) -> void:
+func _mark_run_in_progress(start_wave: int, start_mult: float, waves_cleared: int, prestige_pending: int, mode: StringName) -> void:
 	var run_flag := get_section(RUN_FLAG)
 	run_flag["run_in_progress"] = true
+	run_flag["mode"] = String(mode)
 	run_flag["start_wave"] = start_wave
 	run_flag["start_mult"] = start_mult
 	run_flag["waves_cleared"] = waves_cleared
@@ -654,6 +681,7 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 	var profile: Variant = d.get("profile")
 	if profile is Dictionary:
 		_clamp_negative_numbers(profile.get("best_by_start"), "profile.best_by_start", changed)
+		_clamp_negative_numbers(profile.get("best_by_mode"), "profile.best_by_mode", changed)
 		_best_run_to_milliseconds(profile, changed)
 	var meta: Variant = d.get("meta")
 	if meta is Dictionary:

@@ -44,8 +44,8 @@ func setup(p_radius: float, p_windup: float, p_speed: float, portal_radius: floa
 	_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_portal)
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.6
-	sphere.height = 1.2
+	sphere.radius = 0.6 * size
+	sphere.height = 1.2 * size
 	sphere.radial_segments = 16
 	sphere.rings = 8
 	_rock = MeshInstance3D.new()

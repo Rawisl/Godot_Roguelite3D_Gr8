@@ -135,6 +135,8 @@ var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
 ## Speed scale of the wave, times the speed factor of the curse card once one is applied.
 var wave_speed_mult: float = 1.0
+## Ground speed limit of the game mode, under the wave, frenzy and slow factors; 0 for none.
+var mode_speed_limit: float = 0.0
 var scaled_damage: int = 0
 var scale_config: ScaleConfig = null
 
@@ -248,6 +250,7 @@ var _hero_unreachable_time: float = 0.0
 var _march_mult: float = 1.0
 var _march_jitter: float = NAN
 var _march_fortress: Node3D = null
+var _march_hero: Node3D = null
 var _fall_count: int = 0
 var wait_timer: float = 0.0
 var _wait_phase: WaitPhase = WaitPhase.NOT_MOVED
@@ -1362,6 +1365,11 @@ func make_elite(size: float) -> void:
 	if _markers != null:
 		_markers.refresh()
 
+## Radius and height of the elite column around this unit, in its own space.
+func elite_aura_size() -> Vector2:
+	return Vector2(UnitMarkers.ELITE_AURA_RADIUS, UnitMarkers.ELITE_AURA_HEIGHT)
+
+
 ## Puts a curse card on a unit about to spawn, after its wave scale. Bosses never carry one and a
 ## unit keeps the first card it got. The speed factor goes into wave_speed_mult so every later
 ## speed recalculation keeps it.
@@ -1493,7 +1501,10 @@ func _is_charger() -> bool:
 ## Ground speed with every factor: wave, frenzy, slow, the spawn rush and the lane march.
 func _move_speed() -> float:
 	var rush: float = data.spawn_rush_speed_mult if (data != null and rush_active) else 1.0
-	return (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor() * rush * _march_mult
+	var speed: float = (data.move_speed if data else 3.5) * rush
+	if mode_speed_limit > 0.0:
+		speed = minf(speed, mode_speed_limit)
+	return speed * speed_multiplier * get_slow_factor() * _march_mult
 
 
 ## Eases _march_mult toward the speed factor the lane march asks for now (1.0 off the march), so a
@@ -1519,8 +1530,9 @@ func _march_target_mult() -> float:
 		_march_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if _march_fortress != null and _flat_distance_to(_march_fortress) <= GameConfig.lane_march_end_distance:
 		return 1.0
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero != null and _flat_distance_to(hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
+	if not is_instance_valid(_march_hero):
+		_march_hero = get_tree().get_first_node_in_group(&"commander") as Node3D
+	if _march_hero != null and _flat_distance_to(_march_hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
 		return 1.0
 	return maxf(1.0, GameConfig.lane_march_mult * (1.0 + _march_jitter_value()))
 
@@ -3251,7 +3263,7 @@ func _grant_kill_rewards() -> void:
 			rs.add_prestige(_scaled_prestige())
 			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance() * reward_scale.w)
 			rs.add_mithril(mithril)
-		xp = _get_kill_xp(tree) * reward_scale.y
+		xp = _get_kill_xp(tree) * reward_scale.y * GameModeData.of_run(tree).xp_mult
 	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
 			global_position, source, hit_by_commander, false)
 
@@ -3270,7 +3282,8 @@ func _get_kill_gold() -> float:
 	if not in_hazard_room and killer_source == &"OTHER":
 		return 0.0
 	var hero := in_hazard_room or killer_source == &"HERO"
-	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x
+	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x \
+			* GameModeData.of_run(get_tree() if is_inside_tree() else null).gold_mult
 
 
 ## Prestige this unit pays on death. Bosses pay theirs through boss_defeated.
