@@ -19,7 +19,7 @@ const vec2 SOUTH_RIVER[9] = vec2[](vec2(-21.0, 25.2), vec2(-8.05, 26.9), vec2(2.
 		vec2(74.45, 27.5), vec2(105.95, 26.3));
 // Earth causeways across both rivers at this x, where the side spawn lanes come out of the woods.
 uniform float crossing_x = 24.0;
-uniform float crossing_half_width = 2.2;
+uniform float crossing_half_width = 3.4;
 uniform vec2 cave_origin = vec2(45.275, -0.8);
 uniform vec2 cave_outward = vec2(-0.999796, 0.020197);
 uniform vec4 soil : source_color = vec4(0.54, 0.40, 0.25, 1.0);
@@ -93,14 +93,14 @@ float dirt_distance(vec2 point) {
 	// The side approaches fan out toward the fortress and taper into the causeways.
 	vec2 side = vec2(point.x, abs(point.y));
 	vec2 bank = vec2(crossing_x - 0.75, 22.0);
-	float crossing = trail_segment(side, vec2(crossing_x, 32.0), bank, vec2(crossing_half_width, 2.65));
+	float crossing = trail_segment(side, vec2(crossing_x, 32.0), bank, vec2(crossing_half_width, crossing_half_width + 1.0));
 	float to_river = clamp((point.x + 21.0) / (crossing_x + 21.0), 0.0, 1.0);
 	float outer_edge = mix(point.y < 0.0 ? 11.1 : 12.5, 23.0, to_river);
 	outer_edge += 0.55 * sin(to_river * 3.14159);
 	float inner_edge = mix(3.1, 22.2, smoothstep(-1.0, crossing_x + 6.5, point.x));
 	float approach = max(side.y - outer_edge, inner_edge - side.y);
 	approach = max(approach, max(-21.0 - point.x, point.x - crossing_x - crossing_half_width));
-	float glade = length((side - vec2(crossing_x, 33.0)) / vec2(1.22, 1.0)) - 4.0;
+	float glade = length((side - vec2(crossing_x, 33.0)) / vec2(1.22, 1.0)) - 5.5;
 	float branch = min(min(crossing, glade), approach);
 
 	// Round the inside corners where the side trails meet the main lane.

@@ -53,7 +53,7 @@ var _rng := RandomNumberGenerator.new()
 var _north := PackedVector2Array()
 var _south := PackedVector2Array()
 var _crossing_x := 24.0
-var _crossing_half := 2.2
+var _crossing_half := 3.4
 var _river_half := 2.7
 var _cave := Vector2(45.275, -0.8)
 var _slots: Array[Vector2] = []
@@ -235,13 +235,13 @@ func _dirt_distance(point: Vector2) -> float:
 	var main_lane := _main_lane(point)
 	var side := Vector2(point.x, absf(point.y))
 	var bank := Vector2(_crossing_x - 0.75, 22.0)
-	var crossing := _segment(side, Vector2(_crossing_x, 32.0), bank, Vector2(_crossing_half, 2.65))
+	var crossing := _segment(side, Vector2(_crossing_x, 32.0), bank, Vector2(_crossing_half, _crossing_half + 1.0))
 	var to_river := clampf((point.x + 21.0) / (_crossing_x + 21.0), 0.0, 1.0)
 	var outer_edge := lerpf(11.1 if point.y < 0.0 else 12.5, 23.0, to_river) + 0.55 * sin(to_river * PI)
 	var inner_edge := lerpf(3.1, 22.2, smoothstep(-1.0, _crossing_x + 6.5, point.x))
 	var approach := maxf(side.y - outer_edge, inner_edge - side.y)
 	approach = maxf(approach, maxf(-21.0 - point.x, point.x - _crossing_x - _crossing_half))
-	var glade := ((side - Vector2(_crossing_x, 33.0)) / Vector2(1.22, 1.0)).length() - 4.0
+	var glade := ((side - Vector2(_crossing_x, 33.0)) / Vector2(1.22, 1.0)).length() - 5.5
 	var branch := minf(minf(crossing, glade), approach)
 	var junction := maxf(1.6 - absf(main_lane - branch), 0.0) / 1.6
 	return minf(main_lane, branch) - junction * junction * 0.4
