@@ -55,7 +55,7 @@ func _ready() -> void:
 			child.pressed.connect(_pick_leaf.bind(group, item))
 	BookDiscovery.changed.connect(_update_index)
 	_update_index()
-	groups["encyclopedia.huong_dan_choi"].grab_focus()
+	groups[INDEX.keys()[0]].grab_focus()
 	# open_page() right after opening wins; otherwise the sheet comes up on the first page.
 	_open_first_page.call_deferred()
 
