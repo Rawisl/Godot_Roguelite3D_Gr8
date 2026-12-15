@@ -192,9 +192,19 @@ var _weather_read_at := INF
 var _speed_wave := 1
 var _wave_peak := 0
 var _peak_wave := 0
+## The account got past the first swing in an earlier run (read as the run starts): the wait before
+## wave 1 runs as in any run, from the start of the run and with the gate open.
+var _opens_as_usual := false
+## The Battlecry is learned and no skill was ever used: the skill lesson comes in the fight once a skill
+## is in its slot and the enemies are close, in this run or a later one.
+var _cast_due := false
+## The skill lesson that runs came as a lesson in the fight, so the run goes back to _back after it.
+var _cast_aside := false
 
 
 func _enter_tree() -> void:
+	# Before the wave manager answers the press, so _can_call still says whether the call goes through.
+	EventBus.next_wave_requested.connect(_on_wave_called)
 	# Before the wave manager is ready: it builds wave 1 from its script there.
 	if not run_state.is_beginner:
 		return
@@ -202,7 +212,8 @@ func _enter_tree() -> void:
 	wave_manager.guided_last_wave = data.own_waves
 	wave_manager.guided_boss_wave = data.last_wave
 	wave_manager.guided_boss_hp_mult = data.boss_hp_mult
-	wave_manager.clock_held = true
+	_opens_as_usual = not run_state.is_tutorial and is_learned(_once_key(BeginnerSteps.FIRST_ATTACK))
+	wave_manager.clock_held = not _opens_as_usual
 	if run_state.is_tutorial and RunLoader.lesson == &"combat":
 		wave_manager.practice_combat = true
 		wave_manager.wave_script = preload("res://data/waves/practice_combat.tres")
@@ -255,6 +266,9 @@ func _ready() -> void:
 	_smithy_told = is_learned(BeginnerSteps.GIFT_SMITHY)
 	_speed_told = is_learned(BeginnerSteps.SPEED_UP)
 	_weather_told = is_learned(BeginnerSteps.WEATHER)
+	# The beginner run comes to it in order, after the Battlecry; a later run as soon as it can.
+	_cast_due = practice.is_empty() and not run_state.is_beginner and is_learned(_once_key(BeginnerSteps.TAUNT)) \
+			and not is_learned(_once_key(BeginnerSteps.CAST))
 
 
 ## True while the step was done in an earlier run: the HUD shows nothing for it.
@@ -268,7 +282,21 @@ static func _once_key(at: StringName) -> StringName:
 
 func _set_quiet() -> void:
 	_quiet = practice.is_empty() and run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS \
-			and (is_learned(_once_key(step)) or (step == BeginnerSteps.CAST and (_cast_before or _kept_skill != &"")))
+			and (is_learned(_once_key(step)) or (step == BeginnerSteps.CAST and (_cast_before or _kept_skill != &""
+				or not _has_skill())))
+
+
+## A skill is in the first slot, the one the skill lesson lights.
+func _has_skill() -> bool:
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	return runner != null and runner.get_skill_id(0) != &""
+
+
+## A wave called early, in any run of the account, teaches the call: its lesson does not come again.
+func _on_wave_called() -> void:
+	if _can_call and practice.is_empty() and not run_state.is_tutorial and not run_state.is_training \
+			and not is_learned(_once_key(BeginnerSteps.COUNTDOWN2)):
+		mark_learned(_once_key(BeginnerSteps.COUNTDOWN2))
 
 
 ## True while a skill is held to aim: its key on a PC, its button on a phone (the aim marker shows).
@@ -284,6 +312,13 @@ func _on_skill_cast() -> void:
 	_cast = true
 	if step != BeginnerSteps.CAST:
 		_cast_before = true
+		# A skill used before its lesson, in any run of the account, teaches it: no run stops the fight
+		# for it after the Battlecry again.
+		if practice.is_empty() and not run_state.is_tutorial and not is_learned(_once_key(BeginnerSteps.CAST)):
+			mark_learned(_once_key(BeginnerSteps.CAST))
+			SaveManager.mark_lesson_done(&"skills")
+			_cast_done = true
+			_cast_due = false
 
 
 func is_active() -> bool:
@@ -878,6 +913,8 @@ func _begin() -> void:
 	for handed: Array in [[BeginnerSteps.DASH, BeginnerSteps.GIFT_DASH], [BeginnerSteps.TAUNT, BeginnerSteps.GIFT_BATTLE_CRY]]:
 		if is_learned(_once_key(handed[0])):
 			_handed.append(handed[1])
+	# A skill used in an earlier run counts towards the opening.
+	_cast_done = is_learned(_once_key(BeginnerSteps.CAST))
 	_go(BeginnerSteps.MOVE)
 	set_process(true)
 
@@ -945,6 +982,7 @@ func _process(_delta: float) -> void:
 			_back = next
 			_back_set_up = false
 			stage.freeze_fight()
+			_cast_aside = _due_trigger() == BeginnerSteps.CAST
 			_go(_due_trigger())
 		else:
 			_go(next)
@@ -1024,6 +1062,7 @@ func _allows_speed() -> bool:
 
 func _start_aside(lesson: StringName) -> void:
 	_back = step
+	_cast_aside = lesson == BeginnerSteps.CAST
 	stage.freeze_fight()
 	# Between waves the clock would run on under a lesson that stands the fight still.
 	_aside_held_clock = wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held
@@ -1036,12 +1075,16 @@ func _start_aside(lesson: StringName) -> void:
 func _end_aside(done := true) -> void:
 	if done:
 		_finish_step(step, _back)
+	elif step == BeginnerSteps.CAST and _cast_aside:
+		# Cut short: it comes again the next time a skill is there to use.
+		_cast_due = true
 	elif practice.is_empty() and BeginnerSteps.CARD_LESSON.has(step):
 		# The cards lesson starts again the next time the gold pays for a card.
 		stage.rewards().stop_guided_offers()
 		stage.builds().holds_upgrades = false
 		_cards_told = false
 	stage.unfreeze()
+	_cast_aside = false
 	if _aside_held_clock:
 		_aside_held_clock = false
 		wave_manager.clock_held = false
@@ -1052,6 +1095,9 @@ func _end_aside(done := true) -> void:
 		return
 	step = _back
 	_set_quiet()
+	# A speed the lesson let the player pick holds no further where the step it goes back to keeps it off.
+	if not _allows_speed():
+		TimeManager.reset_time_scale()
 	if step == BeginnerSteps.COUNTDOWN2 and practice.is_empty():
 		# The call is a lesson of its own: a pause first, not one lesson straight after the other.
 		_prompt_at = TimeManager.pausable_real_time + data.call_after
@@ -1061,7 +1107,8 @@ func _end_aside(done := true) -> void:
 ## A lesson in the middle of the fight, the run going back to _back after it. In the beginner run
 ## the cards lesson is one too.
 func _is_aside(at: StringName) -> bool:
-	return BeginnerSteps.ASIDES.has(at) or (practice.is_empty() and BeginnerSteps.CARD_LESSON.has(at))
+	return BeginnerSteps.ASIDES.has(at) or (practice.is_empty() and BeginnerSteps.CARD_LESSON.has(at)) \
+			or (at == BeginnerSteps.CAST and _cast_aside)
 
 
 ## True once the account has learned the cards; an account that took them under the older steps too.
@@ -1083,7 +1130,8 @@ func _cards_due() -> bool:
 		return false
 	if not _is_over and (step == BeginnerSteps.OFF or BeginnerSteps.is_before(step, BeginnerSteps.COUNTDOWN)):
 		return false
-	if _is_over and wave_manager.waves_cleared == 0 and wave_manager.wave_state == Enums.WaveState.PREP:
+	# Never in the wait before wave 1: the first break after a wave, as in the first run.
+	if wave_manager.waves_cleared == 0 and wave_manager.wave_state == Enums.WaveState.PREP:
 		return false
 	var rewards := stage.rewards()
 	if rewards == null or rewards.config == null or stage.gold() == null \
@@ -1126,7 +1174,7 @@ func _next_card_step() -> StringName:
 func _triggers_left() -> bool:
 	return practice.is_empty() and (run_state.is_beginner or _is_over) and not _is_gone \
 			and not (_mithril_given and _potion_given and _broken_told and _smithy_told and _weather_told
-				and not _card_due and _scroll_at == INF and not _scroll_at_wave_end and not _cards_left())
+				and not _card_due and _scroll_at == INF and not _scroll_at_wave_end and not _cards_left() and not _cast_due)
 
 
 ## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the commander half,
@@ -1152,9 +1200,18 @@ func _due_trigger() -> StringName:
 			return BeginnerSteps.GIFT_SMITHY
 	if _cards_due():
 		return BeginnerSteps.CARD_RISE
+	if _cast_lesson_due():
+		return BeginnerSteps.CAST
 	if _weather_due():
 		return BeginnerSteps.WEATHER
 	return &""
+
+
+## The skill lesson left for later has a skill to use now, with enemies within the Battlecry's reach.
+func _cast_lesson_due() -> bool:
+	if not _cast_due or wave_manager.wave_state not in [Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT]:
+		return false
+	return _has_skill() and stage.nearest_enemy_distance() <= _battle_cry_reach()
 
 
 ## The first weather of the account started a moment ago, its icon shows, and no boss is coming on:
@@ -1184,7 +1241,7 @@ func _on_weather_changed(id: StringName, _wave: int) -> void:
 func _can_trigger(at: StringName) -> bool:
 	if not _triggers_left() or gift != &"" or overlay != BeginnerSteps.OFF or _pick_at != INF:
 		return false
-	if BeginnerSteps.ASIDES.has(at) or BeginnerSteps.SCENES.has(at) or BeginnerSteps.CARD_STEPS.has(at) \
+	if _is_aside(at) or BeginnerSteps.SCENES.has(at) or BeginnerSteps.CARD_STEPS.has(at) \
 			or at in [BeginnerSteps.CARD_RISE, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.FIRST_ATTACK,
 				BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
 		return false
@@ -1636,6 +1693,10 @@ func _finish_step(left: StringName, next: StringName) -> void:
 			if _cast or _cast_before:
 				SaveManager.mark_lesson_done(&"skills")
 			_cast_done = _cast or _cast_before
+			if _cast_done:
+				mark_learned(_once_key(BeginnerSteps.CAST))
+			# With no skill to use yet, the lesson waits for one, once the Battlecry is learned.
+			_cast_due = not _cast_done and is_learned(_once_key(BeginnerSteps.TAUNT))
 		BeginnerSteps.CALL_WAVE:
 			if _weapon != &"":
 				mark_learned(BeginnerSteps.LESSON_WEAPON)
@@ -1645,8 +1706,12 @@ func _finish_step(left: StringName, next: StringName) -> void:
 	if run_state.is_beginner and left in BeginnerSteps.ONCE_STEPS and (not _quiet or left == BeginnerSteps.CAST) \
 			and (left != BeginnerSteps.CAST or _cast_done):
 		mark_learned(_once_key(left))
-	if left in [BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_POTION, BeginnerSteps.GIFT_SMITHY, BeginnerSteps.BROKEN_WEAPON]:
+	if left in [BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_POTION, BeginnerSteps.GIFT_SMITHY]:
 		mark_learned(left)
+	# The broken weapon is learned with the rest of its chain, the card about the smithy and the Recall
+	# Scroll: a run left before the scroll tells it all again the next time a weapon breaks.
+	if left == BeginnerSteps.GIFT_SCROLL:
+		mark_learned(BeginnerSteps.BROKEN_WEAPON)
 	if left == BeginnerSteps.GIFT_MITHRIL:
 		stage.marks.hide_gate()
 	# Learned once its effects showed, not when the icon went away first.
@@ -1657,7 +1722,8 @@ func _finish_step(left: StringName, next: StringName) -> void:
 	if BeginnerSteps.CARD_LESSON.has(left) and not BeginnerSteps.CARD_LESSON.has(next):
 		mark_learned(BeginnerSteps.LESSON_CARDS)
 	# The opening is done once the skill was used and the cards are learned, whichever came last.
-	if _cast_done and cards_learned() and run_state.is_beginner and not is_learned(BeginnerSteps.LESSON_BASICS):
+	if _cast_done and cards_learned() and is_learned(_once_key(BeginnerSteps.TAUNT)) and run_state.is_beginner \
+			and not is_learned(BeginnerSteps.LESSON_BASICS):
 		mark_learned(BeginnerSteps.LESSON_BASICS)
 
 
@@ -1705,17 +1771,19 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.SUPPLY_FLIGHT:
 			_combat_resume_at = TimeManager.pausable_real_time + SUPPLY_FLIGHT_TIME
 		BeginnerSteps.FIRST_ATTACK:
-			stage.hold_gate(true)
 			if not _quiet:
+				stage.hold_gate(true)
 				stage.commander().command_input().clear_held()
 				stage.freeze_fight()
 		BeginnerSteps.COUNTDOWN:
-			# In combat practice the commander must be able to leave town after reviving.
-			stage.hold_gate(practice != &"combat")
-			if practice == &"combat":
-				_wait_for_wave_button()
 			wave_manager.clock_held = false
-			wave_manager.restart_prep_clock(7.0 if practice == &"combat" else data.first_wave_countdown)
+			# Got this far in an earlier run: the opening clock runs on as in any run, the gate stays open.
+			if not (practice.is_empty() and _opens_as_usual):
+				# In combat practice the commander must be able to leave town after reviving.
+				stage.hold_gate(practice != &"combat")
+				if practice == &"combat":
+					_wait_for_wave_button()
+				wave_manager.restart_prep_clock(7.0 if practice == &"combat" else data.first_wave_countdown)
 		BeginnerSteps.WATCH_WAVE1:
 			wave_manager.clock_held = true
 			_play_wave(1, data.wave1_glide)
@@ -1792,6 +1860,7 @@ func _go(next: StringName) -> void:
 			_weather_read_at = INF
 		BeginnerSteps.CAST:
 			_cast = false
+			_cast_due = false
 			if not _quiet:
 				stage.ready_skills()
 			if practice.is_empty() and not _quiet:

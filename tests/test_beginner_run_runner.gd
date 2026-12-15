@@ -292,6 +292,10 @@ func _play(step: StringName) -> void:
 		S.FIRST_ATTACK:
 			if _run.stage.is_fight_frozen():
 				_opening_press(&"attack")
+		S.COUNTDOWN:
+			# A later run waits as long as any run does: the guide starts the wave instead of waiting.
+			if _wm.wave_timer > 5.0:
+				_wm.start_guided_wave()
 		S.WAIT_ENEMY:
 			_spawn_wave()
 			_bring_striker()
@@ -536,10 +540,23 @@ func test_opening_checkpoint() -> void:
 	await _open(true, false, profile)
 	assert_true(_run.step == S.MOVE and _run.is_quiet(), "An interrupted opening starts again, quiet where it was learned")
 	assert_true(SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY), "Separate flags survive a retry")
-	assert_true(await _play_to(S.CAST, true), "The learned steps only keep the run going")
-	assert_true(_run.step == S.CAST and not _run.is_quiet(), "The step not learned yet is taught")
+	assert_true(await _play_to(S.COUNTDOWN, true), "The learned steps only keep the run going")
+	assert_true(not _wm.clock_held and _wm.wave_timer > GameConfig.opening_countdown - 5.0 and not _run.stage.town().gate_held,
+			"Past the first swing before, the wait before wave 1 runs as in any run, with the gate open")
+	assert_true(await _play_to(S.CAST, true), "And on to the skill")
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	assert_true(_run.step == S.CAST and _run.is_quiet() == (runner.get_skill_id(0) == &""), "The step not learned yet is taught, once a skill is in its slot")
 	assert_true(not RunLoader.beginner_done(), "The skill is still required on retry")
 	assert_true(await _play_to(S.CARD_PASSIVE, true) and await _play_to(S.FREE, true), "And the rest of the opening goes on")
+	if not BeginnerRun.is_learned(S.LESSON_BASICS):
+		# No skill at its step: the lesson comes in the fight once the cards gave one and enemies are near.
+		if _wm.wave_state == Enums.WaveState.PREP:
+			_wm.start_guided_wave()
+		_spawn_wave()
+		_bring_near(2.0)
+		assert_true(await _until(func() -> bool: return _run.step == S.CAST and _run.stage.is_fight_frozen(), 6.0), "The skill lesson comes in the fight")
+		_press(&"skill_1")
+		await _until(func() -> bool: return _run.step != S.CAST, 4.0)
 	assert_true(BeginnerRun.is_learned(S.LESSON_BASICS) and RunLoader.practice_lock(&"combat").is_empty(), "The skill saves the whole opening and unlocks combat")
 	await _close()
 	await _open(true, false, profile)

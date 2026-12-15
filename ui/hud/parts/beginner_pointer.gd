@@ -343,11 +343,15 @@ func find_places() -> void:
 				if _run.practice.is_empty() and _run.step == BeginnerSteps.COUNTDOWN2 and _shown(wave_clock):
 					_light_box(wave_clock, 10.0)
 		BeginnerSteps.GIFT_MITHRIL:
+			# The fight goes on through the lesson, so the speed buttons always take their clicks.
+			if _run.gift == &"":
+				_clicks.append(_rect_of(speed_buttons))
 			# On the way to the gate nothing is lit: the arrow leads there (_lead_the_way).
 			if _run.mithril_repaired() or _run.walks_to_repair():
 				return
 			_buys_from = Vector2.DOWN
 			_buys.append(_rect_of(fortress_repair))
+			_clicks.append(_rect_of(fortress_repair))
 			_light_cell(fortress_repair)
 			_light_fortress_bar()
 		BeginnerSteps.CAST:
@@ -620,8 +624,9 @@ func _lead_the_way(delta: float) -> void:
 		return
 	if _run.step == BeginnerSteps.GO_REPAIR or _run.walks_to_repair():
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
-	# The trail on the ground leads the way out.
-	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.leads_out():
+	# The trail on the ground leads the way out. A step done in an earlier run shows nothing: the beacon
+	# over the gate is enough.
+	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.leads_out() or _run.is_quiet():
 		return
 	var gate := area.inside_gate if bool(hero.call(&"is_in_town")) else area.outside_gate
 	if hero.global_position.distance_to(gate.global_position) > gate_arrow_from:
