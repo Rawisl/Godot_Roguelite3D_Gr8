@@ -415,6 +415,7 @@ func refresh() -> void:
 	skill_option.disabled = skill_button.disabled
 	slot_option.disabled = skill_button.disabled or _selected_is_stat()
 	jump_button.disabled = ended or not prep
+	reveal_book_check.disabled = ended
 	jump_spin.editable = not ended and prep
 	for button: Button in [jump_back_button, jump_ahead_button, fight_button]:
 		button.disabled = jump_button.disabled
