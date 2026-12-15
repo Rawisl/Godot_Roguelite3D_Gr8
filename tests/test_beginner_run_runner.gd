@@ -401,7 +401,9 @@ func _play_step(at: StringName, read_prompts: bool) -> void:
 		if _run.gift == &"" and _run.stage.is_fight_frozen():
 			await _press_cry()
 	elif at == S.GIFT_MITHRIL:
-		if _run.gift == &"" and not _run.mithril_repaired():
+		if _run.walks_to_repair():
+			_hero.global_position = _run.stage.repair_spot()
+		elif _run.gift == &"" and not _run.mithril_repaired():
 			await _press_repair()
 	elif not read_prompts or not _run.prompt_pending():
 		_play(at)
@@ -820,23 +822,42 @@ func test_potions() -> void:
 	await _close()
 
 
-## The Fortress down to its Mithril mark: the Mithril is handed over and the repair is lit.
+## The Fortress down to its Mithril mark in a wave: the lesson waits for the break after that wave,
+## hands the Mithril over, leads the commander to the gate and lights the repair there.
 func test_mithril() -> void:
 	print("\n[CASE] test_mithril")
 	await _open()
 	await _play_to(S.FREE)
 	var wall := _run.stage.fortress()
 	wall.health.take_damage(DamageInfo.true_damage(ceili(wall.get_max_hp() * (1.0 - _run.data.mithril_at)) + 1))
-	assert_true(await _until(func() -> bool: return _run.step == S.GIFT_MITHRIL, 3.0), "The Fortress at the mark brings the Mithril lesson")
+	await _wait_unpaused(1.0)
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT and _run.step != S.GIFT_MITHRIL, "In the wave the Mithril lesson waits")
+	var came := await _until(func() -> bool:
+		if _wm.wave_state == Enums.WaveState.COMBAT:
+			_spawn_wave()
+			_kill_all()
+		return _run.step == S.GIFT_MITHRIL, 12.0)
+	assert_true(came, "The break after it brings the Mithril lesson")
+	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.clock_held, "The break's clock waits for it")
 	assert_true(_run.allows(&"emergency_repair") == (_run.gift == &""), "The repair waits for the Mithril to land")
 	await _until(func() -> bool: return _run.gift == &"", 4.0)
-	var lit := await _until(func() -> bool: return _pointer()._has_target, 2.0)
-	assert_true(_rs.mithril >= GameConfig.repair_mithril_cost and _run.stage.is_fight_frozen() and lit, "Then the repair is lit while the fight stands still")
+	var spot := _run.stage.repair_spot()
+	var out := (spot - _run.stage.fortress().global_position) * Vector3(1, 0, 1)
+	_hero.global_position = spot + out.normalized() * 12.0
+	await _frames(5)
+	assert_true(_run.walks_to_repair() and not _run.stage.is_fight_frozen() and _run.allows(&"move_up"), "Away from the gate the commander walks there")
+	assert_true(not _pointer()._has_target and _pointer()._guide_arrow.shown_rect() != Rect2(), "Nothing is lit, an arrow leads to the gate")
 	var hp := wall.get_hp()
+	await _press_repair()
+	await _frames(5)
+	assert_true(wall.get_hp() == hp and _rs.mithril >= GameConfig.repair_mithril_cost, "Away from the gate the repair is refused")
+	_hero.global_position = spot
+	var lit := await _until(func() -> bool: return _pointer()._has_target, 2.0)
+	assert_true(not _run.walks_to_repair() and lit, "At the gate the repair is lit")
 	await _press_repair()
 	assert_true(await _until(func() -> bool: return _run.mithril_repaired(), 3.0) and wall.get_hp() > hp, "The repair mends the Fortress")
 	assert_true(await _until(func() -> bool: return not _pointer()._has_target, 1.0), "Nothing stays lit once it is mended")
-	assert_true(await _until(func() -> bool: return _run.step == S.FREE, 3.0) and not _run.stage.is_fight_frozen(), "The fight goes on")
+	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_MITHRIL, 3.0) and not _wm.clock_held, "The break goes on")
 	await _close()
 
 

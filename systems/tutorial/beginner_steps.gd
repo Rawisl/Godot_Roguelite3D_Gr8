@@ -218,7 +218,7 @@ const KEYS := {
 	COUNTDOWN2: [],
 	WATCH_WAVE2: [],
 	WAIT_CRY: _FIGHT + _SKILLS,
-	GIFT_MITHRIL: [&"emergency_repair"],
+	GIFT_MITHRIL: _WALK + [&"emergency_repair"],
 	GIFT_POTION: [],
 	BROKEN_WEAPON: [],
 	GIFT_SMITHY: [],

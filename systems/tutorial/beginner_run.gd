@@ -303,10 +303,13 @@ func _keeps_hidden(action: StringName) -> bool:
 	return practice.is_empty() and run_state.is_beginner and not _is_over and not _handed.has(action)
 
 
-## The emergency repair of the Mithril lesson works wherever the commander stands.
-static func lets_repair_anywhere(tree: SceneTree) -> bool:
-	var run := find(tree)
-	return run != null and run.step == BeginnerSteps.GIFT_MITHRIL and run.gift == &""
+## True while the Mithril lesson waits for the commander to reach a place the repair works from
+## (EmergencyRepair.is_near_fortress): the gate is lit and an arrow leads to the spot in front of it.
+func walks_to_repair() -> bool:
+	if step != BeginnerSteps.GIFT_MITHRIL or gift != &"" or _repair_done_at != INF:
+		return false
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	return repair != null and not repair.is_near_fortress()
 
 
 ## True once only the late lessons are left, in this run or from its start.
@@ -924,6 +927,11 @@ func _process(_delta: float) -> void:
 	if step == BeginnerSteps.SMITHY:
 		# Mithril also pays the Fortress repair, so it may be spent before the weapon is mended.
 		stage.ensure_mithril(run_state.repair_full_cost(_weapon))
+	if step == BeginnerSteps.GIFT_MITHRIL and practice.is_empty():
+		if walks_to_repair():
+			stage.show_repair_spot()
+		else:
+			stage.marks.hide_gate()
 	_look_for_lesson()
 	_look_for_trigger()
 	while step != BeginnerSteps.OFF and _is_done():
@@ -1122,11 +1130,13 @@ func _triggers_left() -> bool:
 
 
 ## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the commander half,
-## and so on down the list.
+## and so on down the list. The Mithril lesson waits for the break after the wave that brought the
+## Fortress down to its mark, as the cards do: the commander walks to the gate for the repair.
 func _due_trigger() -> StringName:
 	var wall := stage.fortress()
 	if not _mithril_given and wall != null and not wall.is_destroyed() \
-			and wall.health.get_health_ratio() <= data.mithril_at:
+			and wall.health.get_health_ratio() <= data.mithril_at \
+			and wave_manager.wave_state == Enums.WaveState.PREP:
 		return BeginnerSteps.GIFT_MITHRIL
 	var health := stage.hero_health()
 	if not _potion_given and health != null and health.hp > 0 and health.get_health_ratio() < data.potion_under:
@@ -1234,6 +1244,8 @@ func _land_gift() -> void:
 			_handed.append(landed)
 		BeginnerSteps.GIFT_ITEM_MITHRIL:
 			stage.ready_repair()
+			# The break has no enemies: the commander is free to walk to where the repair works from.
+			stage.unfreeze()
 		BeginnerSteps.GIFT_ITEM_POTION:
 			stage.supplies().give_potion()
 		BeginnerSteps.GIFT_ITEM_SCROLL:
@@ -1473,6 +1485,10 @@ func _is_done() -> bool:
 			return stage.nearest_enemy_distance() <= _battle_cry_reach() or _is_wave_over(maxi(1, _dash_wave) + 1) \
 					or stage.fortress().health.hp < _wall_hp
 		BeginnerSteps.GIFT_MITHRIL:
+			# A Fortress mended or lost some other way has nothing left to repair.
+			var wall := stage.fortress()
+			if _repair_done_at == INF and gift == &"" and (wall.is_full() or wall.is_destroyed()):
+				return true
 			return TimeManager.pausable_real_time >= _repair_done_at
 		BeginnerSteps.GIFT_POTION:
 			return gift == &""
@@ -1488,6 +1504,9 @@ func _is_done() -> bool:
 				return true
 			if _weather_read_at == INF and chip.is_tip_shown():
 				_weather_read_at = TimeManager.pausable_real_time
+			# A phone opens the list with a tap, which stays open: the fight moves on at once.
+			if PhoneInput.enabled:
+				return _weather_read_at != INF
 			return TimeManager.pausable_real_time >= _weather_read_at + data.weather_read
 		BeginnerSteps.ATTACK:
 			return _is_wave_over(1)
@@ -1628,6 +1647,8 @@ func _finish_step(left: StringName, next: StringName) -> void:
 		mark_learned(_once_key(left))
 	if left in [BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_POTION, BeginnerSteps.GIFT_SMITHY, BeginnerSteps.BROKEN_WEAPON]:
 		mark_learned(left)
+	if left == BeginnerSteps.GIFT_MITHRIL:
+		stage.marks.hide_gate()
 	# Learned once its effects showed, not when the icon went away first.
 	if left == BeginnerSteps.WEATHER and _weather_read_at != INF:
 		mark_learned(left)

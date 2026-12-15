@@ -343,7 +343,8 @@ func find_places() -> void:
 				if _run.practice.is_empty() and _run.step == BeginnerSteps.COUNTDOWN2 and _shown(wave_clock):
 					_light_box(wave_clock, 10.0)
 		BeginnerSteps.GIFT_MITHRIL:
-			if _run.mithril_repaired():
+			# On the way to the gate nothing is lit: the arrow leads there (_lead_the_way).
+			if _run.mithril_repaired() or _run.walks_to_repair():
 				return
 			_buys_from = Vector2.DOWN
 			_buys.append(_rect_of(fortress_repair))
@@ -525,6 +526,11 @@ func _draw_buy_arrows() -> void:
 	if _run.step == BeginnerSteps.FIRST_ATTACK and _has_target:
 		_draw_attack_cue(push)
 		return
+	if _run.walks_to_repair():
+		# Over the commander, where to go for the repair.
+		_draw_caption(_hero_on_canvas() - Vector2(0.0, freeze_radius * 0.5),
+				tr(&"phone.beginner.go_repair" if PhoneInput.enabled else &"beginner.go_repair.where"))
+		return
 	var stall := TownArea.STALL_SHOP if _run.guides_to_shop() else _run.market_target()
 	# Once the smithy is in sight an arrow hangs over it too, beside the one that leads there.
 	if stall == TownArea.STALL_NONE and _run.leads_to_smithy():
@@ -612,7 +618,7 @@ func _lead_the_way(delta: float) -> void:
 		if not _shown(shop_panel) and not _shown(smithy_panel):
 			_guide_arrow.point_at(hero.global_position, area.smithy_point.global_position, camera, delta)
 		return
-	if _run.step == BeginnerSteps.GO_REPAIR:
+	if _run.step == BeginnerSteps.GO_REPAIR or _run.walks_to_repair():
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
 	# The trail on the ground leads the way out.
 	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.leads_out():

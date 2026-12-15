@@ -85,7 +85,8 @@ extends Resource
 
 @export_group("Weather")
 ## Real seconds from the first weather of an account to its lesson, and how long the fight stays still,
-## counted from the first time the pointer goes over the weather's icon, to read what it does.
+## counted from the first time the pointer goes over the weather's icon, to read what it does. A phone
+## does not wait: the tap that opens the list ends the lesson.
 @export var weather_wait: float
 @export var weather_read: float
 
