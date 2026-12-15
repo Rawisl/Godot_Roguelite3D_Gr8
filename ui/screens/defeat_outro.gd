@@ -190,7 +190,9 @@ func _add_camera() -> void:
 	_from_size = GATE_SIZE
 	if previous != null:
 		_from_transform = previous.global_transform
-		_from_size = previous.size
+		# A chase camera is in perspective and has no size to start from.
+		if previous.projection == Camera3D.PROJECTION_ORTHOGONAL:
+			_from_size = previous.size
 		_camera.environment = previous.environment
 		_camera.far = previous.far
 	_camera.global_transform = _from_transform
