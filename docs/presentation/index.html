@@ -192,6 +192,10 @@
     .giant b { display: block; font-family: var(--sans); font-weight: 700; font-size: 160px; line-height: 1; color: var(--ember); text-shadow: 0 0 50px rgba(255,122,60,.45); }
     .giant h3 { font-size: 27px; margin-bottom: 14px; }
     .giant p { font-size: 19px; line-height: 1.6; color: var(--mute); }
+    .why { margin-top: 12px; padding: 10px 16px 8px; background: rgba(19,14,29,.82); border-left: 4px solid var(--soul); }
+    .why h4 { margin: 0 0 8px; font-size: 18px; color: var(--soul); }
+    .why ul { margin: 0; padding-left: 18px; }
+    .why li { font-size: 15px; line-height: 1.5; color: var(--mute); margin-bottom: 4px; }
     .charts { position: absolute; left: 620px; right: 56px; top: 204px; }
     .charts h4 { font-size: 20px; margin: 0 0 14px; }
     .bar { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
@@ -218,6 +222,19 @@
     .slide.is-active .warm .track i { width: var(--w); }
     .warm .row.after i { background: var(--soul); }
     .warm .row b { position: absolute; right: 0; }
+    .sols .sol { position: absolute; top: 50px; width: 350px; }
+    .sols .sol:nth-of-type(1) { left: 28px; }
+    .sols .sol:nth-of-type(2) { left: 408px; }
+    .sols .sol:nth-of-type(3) { left: 788px; }
+    .sols .sol b { display: block; font-size: 17px; color: var(--soul); margin-bottom: 4px; }
+    .sols .sol p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mute); }
+    .tl .tl-line { position: absolute; left: 28px; right: 28px; top: 58px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    .tl .tl-line::before { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; height: 2px; background: rgba(110,231,240,.35); }
+    .tl .tl-line li { position: relative; padding-top: 22px; }
+    .tl .tl-line li::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--soul); box-shadow: 0 0 10px rgba(110,231,240,.6); }
+    .tl .tl-line b { display: block; font-size: 16px; color: var(--soul); margin-bottom: 4px; }
+    .tl .tl-line p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+    .warm .note { position: absolute; left: 28px; right: 28px; bottom: 12px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
     /* 16.7 ms on a 25 ms = 780px scale */
     .limit { position: absolute; left: 759px; top: 60px; height: 116px; border-left: 3px dashed var(--gold); }
     .limit span { position: absolute; top: 100%; left: 0; translate: -50% 8px; white-space: nowrap; font-size: 14px; color: var(--gold); }
@@ -670,7 +687,12 @@
 
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
           <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
-          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="54" data-delay="500" data-dur="1400">54</span>%</b><h3>lượt vẽ bóng đổ</h3><p>Gom cây cùng mẫu bằng MultiMeshInstance3D và tắt bóng đổ cho vật thấp hơn 2 m.</p></div>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="54" data-delay="500" data-dur="1400">54</span>%</b><h3>lượt vẽ bóng đổ</h3><p>Gom cây cùng mẫu bằng MultiMeshInstance3D và tắt bóng đổ cho vật thấp hơn 2 m.</p>
+            <div class="why stepped" data-step="3"><h4>Vì sao mượt hơn</h4><ul>
+              <li>Mỗi lượt vẽ là một lệnh CPU gửi GPU; bản web chạy một luồng nên càng ít lệnh, khung hình càng nhanh.</li>
+              <li>Cây cùng mẫu đi chung một lệnh thay vì mỗi cây một lệnh.</li>
+              <li>Bóng đổ vẽ lại cảnh thêm một lần; vật thấp gần như không có bóng thấy được.</li>
+            </ul></div></div>
           <div class="charts reveal d3">
             <div class="grp stepped" data-step="1">
               <h4>Lượt vẽ mỗi khung hình <b>717 → <span class="count" data-from="717" data-to="519">519</span></b></h4>
@@ -685,12 +707,17 @@
 
         <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
           <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
-          <div class="nums"><div class="num stepped" data-step="1" style="--p:0.0"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>20 s → <span class="count" data-from="20" data-to="0">0</span></b><h3>Khựng vì shader bão cát</h3></div><div class="num stepped" data-step="2" style="--p:0.63"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>86 → <span class="count" data-from="86" data-to="54">54</span> s</b><h3>Nạp shader lúc mở</h3></div><div class="num stepped" data-step="3" style="--p:0.046"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.23" data-dec="2">0,23</span>%</b><h3>Bộ nhớ chỉ tăng nhẹ sau 10 trận</h3></div><div class="num stepped" data-step="4" style="--p:1.0"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b><span class="count" data-from="0" data-to="147">147</span> FPS</b><h3>Chơi mượt khi bật sương mù</h3></div></div>
-          <div class="warm stepped" data-step="5">
-            <h4>Khung hình nặng nhất khi tung kỹ năng lần đầu</h4>
-            <div class="row"><span>Chưa làm nóng</span><div class="track"><i style="--w:100%"></i></div><b><span class="count" data-from="0" data-to="25">25</span> ms</b></div>
-            <div class="row after"><span>Đã làm nóng sẵn</span><div class="track"><i style="--w:88%"></i></div><b><span class="count" data-from="0" data-to="22">22</span> ms</b></div>
-            <div class="limit"><span>16,7 ms = 60 FPS</span></div>
+          <div class="nums" style="grid-template-columns: repeat(3, 1fr)"><div class="num stepped" data-step="1" style="--p:0.6"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>125 → <span class="count" data-from="125" data-to="50">50</span> s</b><h3>Mở game lần đầu trên web</h3><p>Từ lúc mở trang đến khi nạp xong shader; không còn đứng hình liền 70 s</p></div><div class="num stepped" data-step="2" style="--p:0.032"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.16" data-dec="2">0,16</span>%</b><h3>Bộ nhớ sau 10 trận liên tiếp</h3><p>Không còn node nào bị bỏ sót</p></div><div class="num stepped" data-step="3" style="--p:0.8"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>150 → <span class="count" data-from="150" data-to="30">30</span> ms</b><h3>Khựng mỗi lần wave bắt đầu</h3><p>Wave 2–5 trên bản web</p></div></div>
+          <div class="warm tl stepped" data-step="4">
+            <h4>Chiến lược chạy trước: làm lúc người chơi đang chờ, để lúc đánh nhau khỏi phải làm</h4>
+            <ol class="tl-line">
+              <li><b>Màn tải</b><p>Dịch shader theo đợt nhỏ, dựng sẵn phòng menu</p></li>
+              <li><b>Menu</b><p>Dịch nốt shader nhẹ khi người chơi đang chọn</p></li>
+              <li><b>Màn chờ vào trận</b><p>Shader nặng, tạo sẵn pool đạn và hiệu ứng, diễn tập cú chém</p></li>
+              <li><b>Trong trận</b><p>Chỉ lấy lại từ pool, không tạo mới; nhạc phát dạng stream</p></li>
+              <li><b>Giới thiệu boss</b><p>Dịch shader quân wave tới khi màn hình đứng yên</p></li>
+            </ol>
+            <p class="note">Số web đo trên Edge chưa có cache, RTX 3050, 1920×1080.</p>
           </div>
         </section>
 
