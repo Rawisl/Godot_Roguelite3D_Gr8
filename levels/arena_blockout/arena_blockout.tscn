@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://du1lcv8jo3gj5"]
 
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/abandoned_relics.res" id="abandoned_relics"]
 [ext_resource type="Script" uid="uid://bpoo2ndso8fgd" path="res://levels/arena_blockout/arena_blockout.gd" id="arena"]
 [ext_resource type="Texture2D" uid="uid://c6m764dqiirxk" path="res://contents/assets/environment/sky/arena_cloud_panorama.png" id="arena_cloud_panorama"]
 [ext_resource type="Shader" uid="uid://cviw5eeqifgfc" path="res://levels/arena_blockout/arena_sky.gdshader" id="arena_sky"]
@@ -16,11 +17,14 @@
 [ext_resource type="PackedScene" uid="uid://bwq6e1mt7rtnt" path="res://contents/assets/characters/enemy and boss/assets/gltf/Skeleton_Axe.gltf" id="fallen_axe"]
 [ext_resource type="PackedScene" uid="uid://by1tas46lmeml" path="res://contents/assets/characters/enemy and boss/assets/gltf/Skeleton_Blade.gltf" id="fallen_blade"]
 [ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/skeleton_arm_bones.res" id="fallen_bones"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/fallen_line.res" id="fallen_line"]
 [ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/skeleton_skull.res" id="fallen_skull"]
 [ext_resource type="PackedScene" uid="uid://bq6ijsi6teog7" path="res://contents/assets/fortress/arena_fortress_model.tscn" id="fortress"]
 [ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
 [ext_resource type="PackedScene" uid="uid://kl7j86a3mmsq" path="res://levels/arena_blockout/fortress_quarter.tscn" id="fortress_quarter"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_rock_bands.tscn" id="fortress_rock_bands"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/gate_repairs.res" id="gate_repairs"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/gate_supplies.res" id="gate_supplies"]
 [ext_resource type="PackedScene" uid="uid://qx8s2u15mq1" path="res://contents/assets/environment/bush/Grass_temp_climate/Fbx/Grass_007.fbx" id="grass"]
 [ext_resource type="Texture2D" uid="uid://c7mma1wup1a30" path="res://contents/assets/environment/bush/Grass_temp_climate/Textures/T_Grass.png" id="grass_atlas"]
 [ext_resource type="Shader" uid="uid://drdimf3vjbnl2" path="res://levels/arena_blockout/arena_ground.gdshader" id="ground"]
@@ -36,15 +40,20 @@
 [ext_resource type="PackedScene" uid="uid://d2kh1vgl84cfw" path="res://contents/assets/environment/stone/Fbx/Stone_mid_005.fbx" id="mid5"]
 [ext_resource type="PackedScene" uid="uid://bqviyhw3um65t" path="res://contents/assets/environment/stone/Fbx/Stone_mid_008.fbx" id="mid8"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/mountain_ranges.tscn" id="mountain_ranges"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/old_hearth_0.res" id="north_home"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/old_forest.tscn" id="old_forest"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/old_wall_north.res" id="old_wall_north"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/old_wall_south.res" id="old_wall_south"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/preview_player.tscn" id="player"]
 [ext_resource type="PackedScene" uid="uid://xpgba7ex0dvx" path="res://contents/assets/environment/stone/Fbx/Stone_big_003.fbx" id="rock3"]
 [ext_resource type="PackedScene" uid="uid://llglnr2ih2b5" path="res://contents/assets/environment/stone/Fbx/Stone_big_004.fbx" id="rock4"]
 [ext_resource type="PackedScene" uid="uid://b68tvk8jvhyrj" path="res://contents/assets/environment/stone/Fbx/Stone_big_008.fbx" id="rock8"]
 [ext_resource type="PackedScene" uid="uid://bvbeqhxy0tprv" path="res://contents/assets/environment/stone/Fbx/Stone_big_009.fbx" id="rock9"]
 [ext_resource type="PackedScene" uid="uid://ba5n2nn40orik" path="res://contents/assets/environment/rubble/rubble.glb" id="rubble"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/old_hearth_1.res" id="south_home"]
 [ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
 [ext_resource type="Script" uid="uid://dqr1nb4xu71f5" path="res://levels/arena_blockout/wall_slot_plinths.gd" id="wall_slot_plinths"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/wrecked_cart.res" id="wrecked_cart"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
 shader = ExtResource("arena_sky")
@@ -100,8 +109,11 @@ shader_parameter/grass_map = ExtResource("ground_grass_map")
 shader_parameter/grass_normal = ExtResource("ground_grass_normal")
 shader_parameter/cobble_map = ExtResource("ground_cobble_map")
 shader_parameter/cobble_normal = ExtResource("ground_cobble_normal")
+shader_parameter/dirt_mean = Color(0.3961, 0.3294, 0.2039, 1)
 shader_parameter/dirt_tile = 6.0
+shader_parameter/grass_mean = Color(0.4471, 0.3804, 0.1373, 1)
 shader_parameter/grass_tile = 6.0
+shader_parameter/cobble_mean = Color(0.5725, 0.5451, 0.498, 1)
 shader_parameter/cobble_tile = 3.0
 shader_parameter/detail_strength = 0.45
 shader_parameter/color_amount = 0.1
@@ -156,6 +168,51 @@ albedo_texture = ExtResource("bush_atlas")
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
 cull_mode = 2
 albedo_texture = ExtResource("grass_atlas")
+
+[sub_resource type="BoxShape3D" id="Box_Scaffold"]
+size = Vector3(1.24, 2, 3.1)
+
+[sub_resource type="BoxShape3D" id="Box_Masonry"]
+size = Vector3(0.91, 0.94, 1.44)
+
+[sub_resource type="BoxShape3D" id="Box_RepairCrate"]
+size = Vector3(0.95, 0.88, 0.95)
+
+[sub_resource type="BoxShape3D" id="Box_Stack"]
+size = Vector3(1, 1.72, 2.04)
+
+[sub_resource type="BoxShape3D" id="Box_SideCrate"]
+size = Vector3(0.97, 0.87, 0.97)
+
+[sub_resource type="BoxShape3D" id="Box_TimberAndSacks"]
+size = Vector3(1.6, 0.84, 2.32)
+
+[sub_resource type="BoxShape3D" id="Box_NorthInnerWall"]
+size = Vector3(1.15, 1.2, 2.35)
+
+[sub_resource type="BoxShape3D" id="Box_NorthOuterWall"]
+size = Vector3(1.15, 2.5, 3.8)
+
+[sub_resource type="BoxShape3D" id="Box_NorthTower"]
+size = Vector3(3.2, 3.5, 3.2)
+
+[sub_resource type="BoxShape3D" id="Box_SouthInnerWall"]
+size = Vector3(1.15, 1.95, 4)
+
+[sub_resource type="BoxShape3D" id="Box_SouthOuterWall"]
+size = Vector3(1.15, 1.2, 1.55)
+
+[sub_resource type="BoxShape3D" id="Box_SouthTower"]
+size = Vector3(3.2, 2.6, 3.2)
+
+[sub_resource type="BoxShape3D" id="Box_CartBed"]
+size = Vector3(2.62, 1.38, 2.1)
+
+[sub_resource type="BoxShape3D" id="Box_Shafts"]
+size = Vector3(1.56, 0.76, 1.04)
+
+[sub_resource type="BoxShape3D" id="Box_BrokenCrate"]
+size = Vector3(0.94, 0.79, 0.94)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fallen_bones"]
 albedo_color = Color(0.86, 0.8, 0.71, 1)
@@ -249,7 +306,7 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2, -14.4)
 shape = SubResource("BoxShape3D_west_wall")
 
-[node name="CityWallSouth" type="CollisionShape3D" parent="Terrain/LandBoundaries"]
+[node name="CityWallSouth" type="CollisionShape3D" parent="Terrain/LandBoundaries" unique_id=623897709]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2, 14.4)
 shape = SubResource("BoxShape3D_west_wall")
 
@@ -840,6 +897,116 @@ transform = Transform3D(0.7573035, 0, 0.07109507, 0, 0.2684, 0, -0.08886884, 0, 
 material_override = ExtResource("stone")
 
 [node name="Dressing" type="Node3D" parent="." unique_id=139868061]
+
+[node name="AbandonedRelics" type="MeshInstance3D" parent="Dressing" unique_id=224794373]
+mesh = ExtResource("abandoned_relics")
+
+[node name="GateRepairs" type="MeshInstance3D" parent="Dressing" unique_id=839547162 groups=["occluder"]]
+transform = Transform3D(0.4695155, 0, -0.88292426, 0, 1, 0, 0.88292426, 0, 0.4695155, -11.526562, 0, -14.5369625)
+mesh = ExtResource("gate_repairs")
+
+[node name="Body" type="StaticBody3D" parent="Dressing/GateRepairs" unique_id=826931832 groups=["nav_source"]]
+collision_mask = 0
+
+[node name="Scaffold" type="CollisionShape3D" parent="Dressing/GateRepairs/Body" unique_id=257765771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Box_Scaffold")
+
+[node name="Masonry" type="CollisionShape3D" parent="Dressing/GateRepairs/Body" unique_id=487556015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.11, 0.47, -0.57)
+shape = SubResource("Box_Masonry")
+
+[node name="RepairCrate" type="CollisionShape3D" parent="Dressing/GateRepairs/Body" unique_id=1150274417]
+transform = Transform3D(0.9820042, 0, 0.1888589, 0, 1, 0, -0.1888589, 0, 0.9820042, 0.64, 0.44, 1.87)
+shape = SubResource("Box_RepairCrate")
+
+[node name="GateSupplies" type="MeshInstance3D" parent="Dressing" unique_id=1123091246 groups=["occluder"]]
+transform = Transform3D(0.4817135, 0, 0.87632877, 0, 1, 0, -0.87632877, 0, 0.4817135, -13.074784, 0, 16.66825)
+mesh = ExtResource("gate_supplies")
+
+[node name="Body" type="StaticBody3D" parent="Dressing/GateSupplies" unique_id=1914148868 groups=["nav_source"]]
+collision_mask = 0
+
+[node name="Stack" type="CollisionShape3D" parent="Dressing/GateSupplies/Body" unique_id=1815161882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.86, -0.29)
+shape = SubResource("Box_Stack")
+
+[node name="SideCrate" type="CollisionShape3D" parent="Dressing/GateSupplies/Body" unique_id=337568241]
+transform = Transform3D(0.96638995, 0, -0.25708055, 0, 1, 0, 0.25708055, 0, 0.96638995, 0.65, 0.435, -0.56)
+shape = SubResource("Box_SideCrate")
+
+[node name="TimberAndSacks" type="CollisionShape3D" parent="Dressing/GateSupplies/Body" unique_id=1728122044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.42, 1.53)
+shape = SubResource("Box_TimberAndSacks")
+
+[node name="NorthHouse" type="MeshInstance3D" parent="Dressing" unique_id=1129893130 groups=["occluder"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -16.9)
+mesh = ExtResource("north_home")
+
+[node name="SouthHouse" type="MeshInstance3D" parent="Dressing" unique_id=1122964193 groups=["occluder"]]
+transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, -2, 0, 17.7)
+mesh = ExtResource("south_home")
+
+[node name="OldWallNorth" type="MeshInstance3D" parent="Dressing" unique_id=51366642 groups=["occluder"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -15)
+mesh = ExtResource("old_wall_north")
+
+[node name="Ruins" type="StaticBody3D" parent="Dressing/OldWallNorth" unique_id=328826486 groups=["nav_source"]]
+collision_mask = 0
+
+[node name="InnerWall" type="CollisionShape3D" parent="Dressing/OldWallNorth/Ruins" unique_id=970236424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 4.35)
+shape = SubResource("Box_NorthInnerWall")
+
+[node name="OuterWall" type="CollisionShape3D" parent="Dressing/OldWallNorth/Ruins" unique_id=1543334433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -1.3)
+shape = SubResource("Box_NorthOuterWall")
+
+[node name="Tower" type="CollisionShape3D" parent="Dressing/OldWallNorth/Ruins" unique_id=784090030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -4.72)
+shape = SubResource("Box_NorthTower")
+
+[node name="OldWallSouth" type="MeshInstance3D" parent="Dressing" unique_id=1204378100 groups=["occluder"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 15)
+mesh = ExtResource("old_wall_south")
+
+[node name="Ruins" type="StaticBody3D" parent="Dressing/OldWallSouth" unique_id=1675319780 groups=["nav_source"]]
+collision_mask = 0
+
+[node name="InnerWall" type="CollisionShape3D" parent="Dressing/OldWallSouth/Ruins" unique_id=58408511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, -3)
+shape = SubResource("Box_SouthInnerWall")
+
+[node name="OuterWall" type="CollisionShape3D" parent="Dressing/OldWallSouth/Ruins" unique_id=971532099]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.55)
+shape = SubResource("Box_SouthOuterWall")
+
+[node name="Tower" type="CollisionShape3D" parent="Dressing/OldWallSouth/Ruins" unique_id=1189127520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 4.72)
+shape = SubResource("Box_SouthTower")
+
+[node name="WreckedCart" type="MeshInstance3D" parent="Dressing" unique_id=390107661]
+transform = Transform3D(0.971338, 0, -0.23770262, 0, 1, 0, 0.23770262, 0, 0.971338, 19, 0, -8.6)
+mesh = ExtResource("wrecked_cart")
+
+[node name="Body" type="StaticBody3D" parent="Dressing/WreckedCart" unique_id=1975885939 groups=["nav_source"]]
+collision_mask = 0
+
+[node name="CartBed" type="CollisionShape3D" parent="Dressing/WreckedCart/Body" unique_id=411806214]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.69, -0.04)
+shape = SubResource("Box_CartBed")
+
+[node name="Shafts" type="CollisionShape3D" parent="Dressing/WreckedCart/Body" unique_id=883943964]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.07, 0.38, 0)
+shape = SubResource("Box_Shafts")
+
+[node name="BrokenCrate" type="CollisionShape3D" parent="Dressing/WreckedCart/Body" unique_id=691523161]
+transform = Transform3D(0.90896577, 0, -0.4168708, 0, 1, 0, 0.4168708, 0, 0.90896577, -1.78, 0.395, 0.92)
+shape = SubResource("Box_BrokenCrate")
+
+[node name="FallenLine" type="MeshInstance3D" parent="Dressing" unique_id=1550182833]
+transform = Transform3D(0.94923544, 0, -0.31456655, 0, 1, 0, 0.31456655, 0, 0.94923544, 13, 0, 7.6)
+mesh = ExtResource("fallen_line")
 
 [node name="RubbleWest" parent="Dressing" unique_id=903123695 instance=ExtResource("rubble")]
 transform = Transform3D(0.38517413, 0, 0.4871587, 0, 0.52, 0, -0.5111173, 0, 0.3671191, -14.8, -0.18, -16.2)

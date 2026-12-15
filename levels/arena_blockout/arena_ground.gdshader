@@ -108,6 +108,17 @@ float dirt_distance(vec2 point) {
 	return min(main_lane, branch) - junction * junction * 0.4;
 }
 
+vec3 street_stones(vec2 point, float grit, out float block_tone) {
+	vec2 grid = point / vec2(0.72, 0.44);
+	grid.x += mod(floor(grid.y), 2.0) * 0.5;
+	vec2 joint_distance = 0.5 - abs(fract(grid) - 0.5);
+	float block = smoothstep(0.025, 0.118, min(joint_distance.x, joint_distance.y));
+	block_tone = hash_cell(floor(grid));
+	vec3 stone = mix(vec3(0.35, 0.32, 0.28), vec3(0.53, 0.48, 0.38), block_tone);
+	vec3 mortar = vec3(0.25, 0.23, 0.20);
+	return mix(mortar, stone, block) * (0.88 + 0.2 * grit);
+}
+
 // The fortress ground; paving is set to how much of it is stone paving (for its texture).
 vec3 fortress_ground(vec2 point, float patches, float grit, out float paving_out) {
 	vec3 yard = mix(vec3(0.25, 0.28, 0.18), vec3(0.4, 0.345, 0.27), patches);
@@ -121,14 +132,8 @@ vec3 fortress_ground(vec2 point, float patches, float grit, out float paving_out
 	float paving = max(plaza, roads);
 	paving_out = paving;
 
-	vec2 grid = point / vec2(0.72, 0.44);
-	grid.x += mod(floor(grid.y), 2.0) * 0.5;
-	vec2 joint_distance = 0.5 - abs(fract(grid) - 0.5);
-	float block = smoothstep(0.025, 0.118, min(joint_distance.x, joint_distance.y));
-	float block_tone = hash_cell(floor(grid));
-	vec3 stone = mix(vec3(0.35, 0.32, 0.28), vec3(0.53, 0.48, 0.38), block_tone);
-	vec3 mortar = vec3(0.25, 0.23, 0.20);
-	vec3 street = mix(mortar, stone, block) * (0.88 + 0.2 * grit);
+	float tone;
+	vec3 street = street_stones(point, grit, tone);
 	// A stone border marks the round plaza, with openings at the streets.
 	float plaza_border = smoothstep(8.56, 8.74, plaza_radius) * plaza * (1.0 - roads);
 	street *= 1.0 - 0.18 * plaza_border;
@@ -194,6 +199,7 @@ void vertex() {
 void fragment() {
 	vec2 point = ground_position;
 	float patches = value_noise(point * 0.21);
+	float grain = hash_cell(floor(point * 8.0));
 	float grit = value_noise(point * 2.4);
 	float edge_noise = (patches - 0.5) * 0.9 + (grit - 0.5) * 0.34;
 	float dirt = 1.0 - smoothstep(-0.38, 0.78, dirt_distance(point) + edge_noise);
@@ -210,6 +216,26 @@ void fragment() {
 	woods *= 1.0 - smoothstep(22.8, 32.1, abs(point.y));
 	turf = mix(turf, forest_floor.rgb * (0.74 + patches * 0.39), woods);
 	vec3 earth = mix(soil.rgb, silt.rgb, patches * 0.8 + grit * 0.2);
+	// Broken wagon ruts with pale raised edges. Reuse the lane noise for erosion.
+	if (abs(point.y) < 9.0 && point.x > -21.0 && point.x < 44.0) {
+		float track = point.y + 0.72 * sin(point.x * 0.23) + 0.025 * point.x + edge_noise * 0.16;
+		float rut = abs(abs(track) - 0.86);
+		float wear = smoothstep(0.15, 0.69, patches * 0.55 + grit * 0.45);
+		wear *= 1.0 - smoothstep(28.0, 43.0, point.x);
+		float lip = 1.0 - smoothstep(0.08, 0.31, rut);
+		float groove = 1.0 - smoothstep(0.03, 0.155, rut);
+		earth *= 1.0 + wear * (0.13 * lip - 0.53 * groove * (0.55 + grain * 0.55));
+
+		// Uneven ash patches along the shoulders, clear of the central path.
+		vec2 scar = point - vec2(-10.5, 3.4);
+		if (point.x > -5.0) scar = point - vec2(1.8, -3.3);
+		if (point.x > 8.0) scar = point - vec2(14.6, 3.25);
+		if (point.x > 21.0) scar = point - vec2(28.0, -4.3);
+		if (point.x > 33.0) scar = point - vec2(37.4, 3.7);
+		scar.x = scar.x * 0.69 + scar.y * sign(scar.y - point.y) * 0.32;
+		float ash = 1.0 - smoothstep(0.12, 1.95, length(scar) + edge_noise * 1.7 + (grit - 0.5) * 0.78);
+		earth = mix(earth, vec3(0.047, 0.038, 0.032), ash * (0.65 - grain * 0.24));
+	}
 	vec3 ground = mix(turf, earth, dirt);
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
@@ -220,6 +246,34 @@ void fragment() {
 	}
 	// How much of each texture lies here; the river below takes it away again over the water.
 	float w_cobble = paving * quarter;
+	// The old street continues through the gate, then disappears under the dirt.
+	if (point.x > -21.55 && point.x < 1.0 && abs(point.y) < 3.0) {
+		float tone;
+		vec3 street = street_stones(point, grit, tone);
+		float erosion = smoothstep(-16.5, 1.0, point.x);
+		float shoulder = smoothstep(1.45, 2.6, abs(point.y + 0.15) + edge_noise);
+		float buried = erosion * 1.28 + shoulder + edge_noise * 0.5;
+		float exposed = smoothstep(buried - 0.16, buried + 0.16, 0.21 + tone * 0.76);
+		exposed *= (1.0 - quarter) * (1.0 - smoothstep(-5.0, 1.0, point.x));
+		ground = mix(ground, street, exposed);
+		w_cobble += exposed;
+	}
+	// Short remnants of the old streets leading to the two river crossings.
+	if (point.x > -4.0 && point.x < 12.0 && abs(point.y) > 5.0 && abs(point.y) < 17.0) {
+		bool north = point.y < 0.0;
+		vec2 offset = point - (north ? vec2(4.8, -10.2) : vec2(3.0, 11.8));
+		vec2 axis = north ? vec2(0.91, -0.415) : vec2(0.924, 0.382);
+		vec2 local = vec2(dot(offset, axis), dot(offset, vec2(-axis.y, axis.x)));
+		float tone;
+		vec3 street = street_stones(local + vec2(north ? 12.0 : 27.0, 0.0), grit, tone);
+		float ends = smoothstep(2.2, 6.4, abs(local.x));
+		float sides = smoothstep(0.72, 1.95, abs(local.y));
+		float burial = (north ? 0.36 : 0.26) + ends + sides + edge_noise * 0.74;
+		float stones = smoothstep(burial - 0.13, burial + 0.13, tone) * dirt;
+		stones *= 1.0 - max(ends, sides);
+		ground = mix(ground, street, stones);
+		w_cobble = stones;
+	}
 	float w_dirt = dirt * (1.0 - w_cobble);
 	float w_grass = (1.0 - dirt) * (1.0 - w_cobble);
 	float no_detail = 0.0;
@@ -254,7 +308,6 @@ void fragment() {
 	cave_shadow *= 1.0 - smoothstep(1.9, 3.05, abs(cave_side));
 	ground = mix(ground, forest_floor.rgb * 0.15, cave_shadow * 0.96);
 
-	float grain = hash_cell(floor(point * 8.0));
 	ground *= 0.97 + grain * 0.06;
 
 	// Texture detail: parallax along the view, faded out with distance; only the textures that show
