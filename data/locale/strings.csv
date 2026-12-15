@@ -8,10 +8,6 @@ mode.campaign,Chiến dịch
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
 mode.locked,Hoàn thành chế độ Chiến dịch (30 wave) để mở khóa.
-mode.skip_tutorial.title,Hướng dẫn
-mode.skip_tutorial.body,Bạn có muốn bỏ qua phần hướng dẫn không?
-mode.skip_tutorial.skip,Bỏ qua
-mode.skip_tutorial.play,Chơi hướng dẫn
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập

@@ -8,7 +8,6 @@ const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
-const SKIP_TUTORIAL_DIALOG := preload("res://ui/screens/wood_confirm.tscn")
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
@@ -193,7 +192,8 @@ func _close_modes() -> void:
 	_play.grab_focus()
 
 
-## A locked mode says what opens it. The campaign asks about its tutorial first.
+## A locked mode says what opens it. The campaign plays the guided waves until the account has learned
+## them, and the conditional lessons come in every mode (RunLoader.build_player_config).
 func _pick_mode(id: StringName) -> void:
 	if _leaving_menu or ScreenManager.has_dialog():
 		return
@@ -201,27 +201,7 @@ func _pick_mode(id: StringName) -> void:
 	if not RunLoader.mode_unlocked(id):
 		ScreenManager.show_notice(mode.name_key, &"mode.locked")
 		return
-	if mode.has_tutorial:
-		_ask_skip_tutorial(id)
-		return
-	_start_mode(id, RunLoader.TutorialChoice.NONE)
-
-
-## Esc closes the question and starts nothing.
-func _ask_skip_tutorial(id: StringName) -> void:
-	var dialog := SKIP_TUTORIAL_DIALOG.instantiate() as WoodConfirm
-	dialog.setup("mode.skip_tutorial.title", "mode.skip_tutorial.body", "mode.skip_tutorial.skip", "mode.skip_tutorial.play",
-		preload("res://ui/icons/open_book.svg"))
-	dialog.confirmed.connect(_start_mode.bind(id, RunLoader.TutorialChoice.SKIP))
-	dialog.cancelled.connect(_start_mode.bind(id, RunLoader.TutorialChoice.PLAY))
-	dialog.dismissed.connect(_campaign.grab_focus)
-	if ScreenManager.open_dialog(dialog) and not RunLoader.beginner_done():
-		dialog.focus_no()
-
-
-func _start_mode(id: StringName, tutorial: RunLoader.TutorialChoice) -> void:
 	RunLoader.mode_id = id
-	RunLoader.tutorial_choice = tutorial
 	_start_run()
 #endregion
 
@@ -274,7 +254,7 @@ func _start_lesson(id: StringName) -> void:
 		_board.close()
 
 ## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
-## The mode page sets the mode and the tutorial answer first (RunLoader.build_player_config).
+## The mode page sets the mode first (RunLoader.build_player_config).
 func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return

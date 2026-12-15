@@ -46,7 +46,7 @@ func _ready() -> void:
 	var real_repo := SaveManager.repository
 	_fresh_save()
 	test_locks()
-	test_tutorial_choice()
+	test_guided_waves()
 	test_prestige_factor()
 	test_records_stay_apart()
 	test_recovered_run_keeps_its_mode()
@@ -60,7 +60,6 @@ func _ready() -> void:
 	await test_how_a_won_run_ends()
 	await test_mode_page()
 	RunLoader.mode_id = GameModeData.CAMPAIGN
-	RunLoader.tutorial_choice = RunLoader.TutorialChoice.NONE
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -81,9 +80,8 @@ func _fresh_save() -> void:
 	SaveManager.load_save()
 
 
-func _config(id: StringName, choice := RunLoader.TutorialChoice.NONE) -> RunConfig:
+func _config(id: StringName) -> RunConfig:
 	RunLoader.mode_id = id
-	RunLoader.tutorial_choice = choice
 	return RunLoader.build_player_config()
 
 
@@ -132,17 +130,18 @@ func test_locks() -> void:
 	assert_true(RunLoader.mode_unlocked(&"endless") and RunLoader.mode_unlocked(&"nightmare"), "An older save with wave 30 cleared has both open")
 
 
-func test_tutorial_choice() -> void:
-	print("\n[CASE] test_tutorial_choice")
+func test_guided_waves() -> void:
+	print("\n[CASE] test_guided_waves")
 	_fresh_save()
-	var skipped := _config(&"campaign", RunLoader.TutorialChoice.SKIP)
-	assert_true(not skipped.beginner and not skipped.late_lessons, "Skipping it leaves no lesson in the run")
-	assert_true(not RunLoader.build_player_config().beginner, "Play again keeps it skipped")
+	var first := _config(&"campaign")
+	assert_true(first.beginner and first.late_lessons, "A new account's campaign plays the guided waves")
 	SaveManager.mark_beginner_done()
-	assert_true(_config(&"campaign", RunLoader.TutorialChoice.PLAY).beginner, "An account that has learned it can play it again")
-	assert_true(not RunLoader.build_player_config().beginner, "Play again after that starts without it")
+	var later := _config(&"campaign")
+	assert_true(not later.beginner and later.late_lessons, "Once learned, the campaign runs without them and keeps the conditional lessons")
 	_fresh_save()
-	assert_true(not _config(&"endless").beginner and not _config(&"nightmare").beginner, "The other modes have no guided waves")
+	for id: StringName in [&"endless", &"nightmare"]:
+		var other := _config(id)
+		assert_true(not other.beginner and other.late_lessons, "%s has no guided waves but keeps the conditional lessons" % id)
 
 
 func test_prestige_factor() -> void:
@@ -438,20 +437,11 @@ func test_mode_page() -> void:
 	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "A locked mode only says what opens it")
 	ScreenManager.close_all_dialogs()
 	await get_tree().process_frame
+	RunLoader.mode_id = GameModeData.ENDLESS
 	menu._campaign.pressed.emit()
 	await get_tree().process_frame
-	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "The campaign asks about the tutorial first")
-	RunLoader.tutorial_choice = RunLoader.TutorialChoice.NONE
-	ScreenManager.close_top_dialog()
-	await get_tree().process_frame
-	assert_true(not ScreenManager.has_dialog() and RunLoader.tutorial_choice == RunLoader.TutorialChoice.NONE and menu._mode_page.visible, "Esc closes the question and starts nothing")
-	for row: Array in [["%Yes", RunLoader.TutorialChoice.SKIP], ["%No", RunLoader.TutorialChoice.PLAY]]:
-		menu._campaign.pressed.emit()
-		await get_tree().process_frame
-		# The menu is not the running screen here, so the answer is kept and no run starts.
-		ScreenManager.find_child("WoodConfirm", true, false).get_node(row[0]).pressed.emit()
-		await get_tree().process_frame
-		assert_true(RunLoader.mode_id == GameModeData.CAMPAIGN and RunLoader.tutorial_choice == row[1], "%s is the answer of the run" % row[0])
+	# The menu is not the running screen here, so no run starts.
+	assert_true(not ScreenManager.has_dialog() and RunLoader.mode_id == GameModeData.CAMPAIGN, "The campaign starts with no question about the tutorial")
 	menu.go_back()
 	assert_true(menu._menu_page.visible and menu._play.has_focus(), "Back returns to the menu")
 	menu.queue_free()
