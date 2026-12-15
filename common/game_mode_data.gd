@@ -48,14 +48,29 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var curse_flat_chance: float = -1.0
 
 
+## Modes already read, so a hit, a kill or a spawn does not build the path and ask the loader again.
+static var _loaded: Dictionary[StringName, GameModeData] = {}
+
+
 static func load_mode(mode_id: StringName) -> GameModeData:
-	return load(PATH % mode_id) as GameModeData
+	var mode: GameModeData = _loaded.get(mode_id)
+	if mode == null:
+		mode = load(PATH % mode_id) as GameModeData
+		if mode != null:
+			_loaded[mode_id] = mode
+	return mode
 
 
 ## The mode of the run being played in this tree; the plain rules when there is none.
 static func of_run(tree: SceneTree) -> GameModeData:
 	var rs := tree.get_first_node_in_group(&"run_state") as RunState if tree != null else null
 	return rs.mode if rs != null else load_mode(ENDLESS)
+
+
+## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip
+## looking up the Grunt's speed.
+func limits_speed() -> bool:
+	return grunt_speed_mult < 1.0 or speed_cap_over_grunt > 0.0
 
 
 ## Ground speed limit of a unit in this mode, 0 for none. grunt_speed is the Grunt's usual speed.

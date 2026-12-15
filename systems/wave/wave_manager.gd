@@ -663,10 +663,11 @@ func get_wave_mults(wave_num: int) -> Vector3:
 ## Applies the scale of a wave and of the game mode to a unit about to spawn. Immutable while it lives.
 func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, damage_factor: float = 1.0) -> void:
 	var mults := get_wave_mults(wave_num)
-	mults.x *= hp_factor * _mode().enemy_hp_mult
+	var mode := _mode()
+	mults.x *= hp_factor * mode.enemy_hp_mult
 	mults.y *= damage_factor
-	if enemy.data != null:
-		enemy.mode_speed_limit = _mode().speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)
+	if enemy.data != null and mode.limits_speed():
+		enemy.mode_speed_limit = mode.speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)
 	enemy.apply_wave_scale(mults.x, mults.y, mults.z, wave_num, _scale_config())
 
 
@@ -764,8 +765,9 @@ func get_wave_curse(wave_num: int) -> WaveModifierData:
 ## after a wave that drew one; each normal wave that drew none adds a step drawn from its own RNG,
 ## up to curse_chance_max. Worked out again from the run seed, so nothing needs saving.
 func get_curse_chance(wave_num: int) -> float:
-	if _mode().curse_flat_chance >= 0.0:
-		return _mode().curse_flat_chance
+	var flat := _mode().curse_flat_chance
+	if flat >= 0.0:
+		return flat
 	var chance: float = GameConfig.curse_chance
 	for w in range(GameConfig.curse_min_wave, wave_num):
 		if is_boss_wave(w):
@@ -2185,9 +2187,10 @@ func _spawn_boss(wave_num: int) -> void:
 	if practice_combat and boss_inst is BossEnemy:
 		boss_inst.practice_boss = true
 	if boss_inst is BossEnemy:
-		if not is_equal_approx(_mode().boss_size, 1.0):
-			(boss_inst as BossEnemy).set_size(_mode().boss_size)
-		if _mode().all_elite:
+		var boss_mode := _mode()
+		if not is_equal_approx(boss_mode.boss_size, 1.0):
+			(boss_inst as BossEnemy).set_size(boss_mode.boss_size)
+		if boss_mode.all_elite:
 			(boss_inst as BossEnemy).mark_elite()
 	var boss_hp_factor: float = boss_hp_scale(wave_num)
 	if is_big_boss(wave_num):
