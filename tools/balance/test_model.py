@@ -351,10 +351,22 @@ class WaveModelTests(unittest.TestCase):
         interval = run.config["cycle_trickle_interval"]
         rows = run.rows_of(1)
         count = sum(row["count"] for row in rows)
-        want = 1.0 + rows[0]["spawn_duration"] / interval / count
+        chance = run.config["cycle_trickle_chance"]
+        self.assertGreater(chance, 0.0)
+        self.assertLess(chance, 1.0)
+        want = 1.0 + chance * rows[0]["spawn_duration"] / interval / count
         self.assertAlmostEqual(model.stream_factor(rows, run.config), want)
         self.assertGreater(model.stream_factor(rows, run.config), 1.0)
         self.assertEqual(model.stream_factor(run.rows_of(5), run.config), 1.0)
+
+    def test_stream_follows_trickle_chance(self):
+        run = self.result
+        rows = run.rows_of(1)
+        every_flag = dict(run.config, cycle_trickle_chance=1.0)
+        no_flag = dict(run.config, cycle_trickle_chance=0.0)
+        full = model.stream_factor(rows, every_flag) - 1.0
+        self.assertEqual(model.stream_factor(rows, no_flag), 1.0)
+        self.assertAlmostEqual(model.stream_factor(rows, run.config) - 1.0, full * run.config["cycle_trickle_chance"])
 
     def test_model_is_idempotent(self):
         second = Path(self.tmp.name) / "again.xlsx"
