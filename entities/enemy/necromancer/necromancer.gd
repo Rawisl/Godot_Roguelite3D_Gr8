@@ -572,9 +572,13 @@ func summons_alive() -> int:
 #region Update
 ## The elite column goes where the model goes: into the ground, away, and down from the portal.
 func _process(_delta: float) -> void:
+	if not is_elite or _markers == null:
+		return
 	var model := _model()
-	if _markers != null and model != null:
-		_markers.visible = model.visible
+	if model == null:
+		return
+	_markers.visible = model.visible
+	if not is_equal_approx(_markers.position.y, model.position.y):
 		_markers.position.y = model.position.y
 
 
