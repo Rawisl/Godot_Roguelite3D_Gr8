@@ -141,7 +141,11 @@ var current_wave: int:
 
 var wave_state: Enums.WaveState = Enums.WaveState.PREP
 
+## The queued units. spawn_queue, _spawn_delays, _spawn_waves and _spawn_group_starts run in parallel:
+## only _append_wave_to_queue adds to them, _clear_spawn_queue empties them and _pop_spawn_entry takes the
+## front unit, so the four stay in step. Tests may fill spawn_queue alone; the others then fall back.
 var spawn_queue: Array[PackedScene] = []
+## Delay before each queued unit. The front one is taken when its unit comes up, one ahead of the pop.
 var _spawn_delays: Array[float] = []
 ## Wave label of each spawn_queue entry, in the same order.
 var _spawn_waves: Array[int] = []
@@ -349,11 +353,7 @@ func _gold_pct_total() -> float:
 ## Killing the boss of the victory wave wins the run: every other unit is removed without reward
 ## and nothing more spawns. The dying boss refuses the cull and ends the wave with its own death.
 func _end_victory_wave_units() -> void:
-	spawn_queue.clear()
-	_spawn_delays.clear()
-	_spawn_waves.clear()
-	_spawn_group_starts.clear()
-	_spawn_delay_armed = false
+	_clear_spawn_queue()
 	for enemy in _wave_units.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.cull(&"VICTORY")
@@ -1635,11 +1635,7 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 
 
 func _build_spawn_queue_for_wave(wave_num: int) -> void:
-	spawn_queue.clear()
-	_spawn_delays.clear()
-	_spawn_waves.clear()
-	_spawn_group_starts.clear()
-	_spawn_delay_armed = false
+	_clear_spawn_queue()
 	_append_wave_to_queue(wave_num)
 
 
@@ -1841,16 +1837,9 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	if spawn_queue.is_empty():
 		return
 
-	var scene := spawn_queue.pop_front() as PackedScene
-	var label: int = _latest_started_wave
-	if not _spawn_waves.is_empty():
-		label = _spawn_waves.pop_front()
-	if not _spawn_group_starts.is_empty():
-		_spawn_group_starts.pop_front()
-	if spawn_queue.is_empty():
-		_spawn_group_starts.clear()
-		_spawn_delays.clear()
-		_spawn_delay_armed = false
+	var entry := _pop_spawn_entry()
+	var scene := entry.scene as PackedScene
+	var label: int = entry.wave
 	if scene == null:
 		return
 
@@ -1990,6 +1979,27 @@ func _prune_wave_units() -> void:
 	for i in range(_wave_units.size() - 1, -1, -1):
 		if not is_instance_valid(_wave_units[i]) or _wave_units[i].is_dead:
 			_wave_units.remove_at(i)
+
+
+## Empties the queue and every list that runs beside it.
+func _clear_spawn_queue() -> void:
+	spawn_queue.clear()
+	_spawn_delays.clear()
+	_spawn_waves.clear()
+	_spawn_group_starts.clear()
+	_spawn_delay_armed = false
+
+
+## Takes the front unit off the queue with its wave label. The lists beside it lose their front entry
+## too; once the queue is empty they are cleared, so nothing stale is left for the next wave.
+func _pop_spawn_entry() -> Dictionary:
+	var scene := spawn_queue.pop_front() as PackedScene
+	var label: int = _spawn_waves.pop_front() if not _spawn_waves.is_empty() else _latest_started_wave
+	if not _spawn_group_starts.is_empty():
+		_spawn_group_starts.pop_front()
+	if spawn_queue.is_empty():
+		_clear_spawn_queue()
+	return {"scene": scene, "wave": label}
 
 
 ## Keeps one label per queued unit; entries put into spawn_queue directly get wave_num.
