@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://d2xbw1sp7svxh" path="res://ui/hud/parts/alert_sources.gd" id="9_sources"]
 [ext_resource type="Script" uid="uid://bi5iq5fi8c3ov" path="res://ui/screens/notice_glyph.gd" id="10_glyph"]
 [ext_resource type="Texture2D" uid="uid://djtairjebg7rw" path="res://ui/icons/wood/plank_normal.svg" id="11_plank"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="12_semi"]
 
 [sub_resource type="StyleBoxTexture" id="toast_orange"]
 content_margin_left = 30.0
@@ -15,7 +16,7 @@ texture_margin_left = 26.0
 texture_margin_top = 18.0
 texture_margin_right = 26.0
 texture_margin_bottom = 22.0
-modulate_color = Color(0.86, 0.52, 0.4, 1)
+modulate_color = Color(0.62, 0.34, 0.27, 1)
 
 [sub_resource type="StyleBoxTexture" id="toast_yellow"]
 content_margin_left = 30.0
@@ -27,7 +28,7 @@ texture_margin_left = 26.0
 texture_margin_top = 18.0
 texture_margin_right = 26.0
 texture_margin_bottom = 22.0
-modulate_color = Color(0.6, 0.486, 0.408, 1)
+modulate_color = Color(0.42, 0.34, 0.29, 1)
 
 [sub_resource type="StyleBoxFlat" id="banner"]
 content_margin_left = 28.0
@@ -146,36 +147,40 @@ theme_override_constants/separation = 0
 
 [node name="Text" type="Label" parent="ToastColumn/Toast1/Row/Texts"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 
 [node name="Sub" type="Label" parent="ToastColumn/Toast1/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub2" type="Label" parent="ToastColumn/Toast1/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub3" type="Label" parent="ToastColumn/Toast1/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
@@ -208,36 +213,40 @@ theme_override_constants/separation = 0
 
 [node name="Text" type="Label" parent="ToastColumn/Toast2/Row/Texts"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 
 [node name="Sub" type="Label" parent="ToastColumn/Toast2/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub2" type="Label" parent="ToastColumn/Toast2/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub3" type="Label" parent="ToastColumn/Toast2/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
@@ -270,36 +279,40 @@ theme_override_constants/separation = 0
 
 [node name="Text" type="Label" parent="ToastColumn/Toast3/Row/Texts"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 
 [node name="Sub" type="Label" parent="ToastColumn/Toast3/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub2" type="Label" parent="ToastColumn/Toast3/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Sub3" type="Label" parent="ToastColumn/Toast3/Row/Texts"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9686, 0.8353, 1)
+theme_override_colors/font_color = Color(1, 0.9843, 0.9098, 1)
 theme_override_colors/font_outline_color = Color(0.0902, 0.0392, 0.0157, 1)
 theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("12_semi")
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 

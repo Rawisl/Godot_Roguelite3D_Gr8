@@ -738,8 +738,8 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hud_xp | `#E8B04A` | Màu dự phòng của vòng XP khi không có texture (đang lấy từ texture) | `xp_bar.gd` |
 | hud_back | `#0D0F13`, độ đục 0,77 | Nền các khối HUD | các phần HUD |
 | toast_orange | `#F59A3F` | Viền và dấu của banner nhắc việc (prompt) | `alert_layer.gd` |
-| toast_plank_t2 | nhân `(0.86, 0.52, 0.4)` lên ván sồi | Ván toast cần chú ý (T2), nhuộm đỏ | `alert_layer.tscn` (`toast_orange`) |
-| toast_plank_t3 | nhân `(0.6, 0.486, 0.408)` lên ván sồi | Ván toast tin thường (T3), sồi sẫm | `alert_layer.tscn` (`toast_yellow`) |
+| toast_plank_t2 | nhân `(0.62, 0.34, 0.27)` lên ván sồi | Ván toast cần chú ý (T2), nhuộm đỏ sẫm để chữ kem nổi (tương phản khoảng 8:1) | `alert_layer.tscn` (`toast_orange`) |
+| toast_plank_t3 | nhân `(0.42, 0.34, 0.29)` lên ván sồi | Ván toast tin thường (T3), sồi sẫm (tương phản khoảng 10:1) | `alert_layer.tscn` (`toast_yellow`) |
 | toast_mark | `#FFF7D5` | Dấu cảnh báo / dấu tin trên ván toast | `AlertLayer.toast_mark` |
 | wheel_back | `#1C1F26`, độ đục 0,86; ô hỏng 0,55; hub `#12141A` | Nền vòng chọn vũ khí (cùng màu vòng chọn slot) | `weapon_wheel.gd` |
 | wheel_hover | `#453821`; viền ô đang rê `#E8C25A`, viền vòng `#474D5A` | Ô đang rê trong vòng chọn | `weapon_wheel.gd` |
@@ -751,7 +751,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
 | weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
-| toast_text | `#FFF7D5`, viền `#170A04` dày 6 (dòng phụ 5) | Chữ trên ván toast | `alert_layer.tscn` |
+| toast_text | `#FFFBE8` Be Vietnam Pro SemiBold, viền `#170A04` dày 6 (dòng phụ 5) | Chữ trên ván toast | `alert_layer.tscn` |
 | toast_banner | `#E5484D` | Viền và dấu của banner, trên nền nâu wave plate (chữ phụ `#FA8C8C`) | `alert_layer.tscn` |
 | emg_dot | `#F2EFE6`, viền `#0F1116` | Chấm lượt sửa dưới nút sửa thành | `emergency_repair.gd` (`dot_color`, `dot_outline_color`) |
 | emg_fan | `#000000`, độ đục 0,65 | Quạt hồi chiêu của nút sửa thành | `emergency_repair.gd` (`fan_color`) |
