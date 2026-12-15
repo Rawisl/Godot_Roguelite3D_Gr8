@@ -210,6 +210,10 @@ func _place_bar_reach() -> void:
 func _target() -> float:
 	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
 
+## Canvas height of the tray's top edge once the drawer is open, wherever its slide is now.
+func open_top() -> float:
+	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - tray.size.y * tray.scale.y)).y
+
 ## Slides the tray down if it is open, as the tab would.
 func collapse() -> void:
 	if opened:

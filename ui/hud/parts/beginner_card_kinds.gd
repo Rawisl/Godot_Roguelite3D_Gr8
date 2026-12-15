@@ -11,9 +11,10 @@ const STEPS: Array[StringName] = [BeginnerSteps.CARD_SKILL, BeginnerSteps.CARD_T
 
 ## The objective card, whose place this one takes.
 @export var hint_card: Control
-## A phone draws the HUD smaller: the card grows by this much there.
+## A phone draws the HUD smaller: the card grows by this much there, as far as the room above the
+## open drawer allows.
 @export var phone_scale := 1.35
-## Room left between the card and the drawer's cards on a phone.
+## Room left between the card and the open drawer on a phone.
 @export var drawer_gap := 12.0
 ## Scale of the middle card of the preview and of the two beside it, and how far apart they stand.
 @export var front_scale := 0.3
@@ -73,16 +74,16 @@ func _place() -> void:
 		return
 	position = hint_card.position
 	scale = hint_card.scale * (phone_scale if PhoneInput.enabled else 1.0)
-	var tray := _drawer.get(&"tray") as Control if _drawer != null else null
-	if not PhoneInput.enabled or tray == null:
+	if not PhoneInput.enabled or _drawer == null or not _drawer.has_method(&"open_top"):
 		return
-	# On a phone the drawer reaches far to the left: the card shrinks to end before its cards.
+	# On a phone the open drawer spans most of the width: the card stands above it, as tall as the
+	# room between the objective card's place and the drawer's top lets it.
 	var to_here := (get_parent() as CanvasItem).get_global_transform_with_canvas().affine_inverse()
-	var tray_left := (to_here * tray.get_global_transform_with_canvas()).origin.x
-	var width := get_combined_minimum_size().x * scale.x
-	var room := tray_left - drawer_gap - position.x
-	if width > room and room > 0.0:
-		scale *= room / width
+	var drawer_top := (to_here * Vector2(0.0, float(_drawer.call(&"open_top")))).y
+	var height := get_combined_minimum_size().y * scale.y
+	var room := drawer_top - drawer_gap - position.y
+	if height > room and room > 0.0:
+		scale *= room / height
 
 
 ## The cards in the drawer now, the middle one in front, as the card of the first lesson showed them.
