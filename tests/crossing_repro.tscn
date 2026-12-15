@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://main.tscn" id="1_main"]
+[ext_resource type="Script" path="res://tests/crossing_repro.gd" id="2_repro"]
+
+[node name="Main" unique_id=595182352 instance=ExtResource("1_main")]
+script = ExtResource("2_repro")
