@@ -4,3 +4,4 @@
 
 [resource]
 shader = ExtResource("masonry")
+shader_parameter/shows_wear = true

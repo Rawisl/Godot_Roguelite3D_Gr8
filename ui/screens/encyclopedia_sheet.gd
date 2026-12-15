@@ -21,10 +21,6 @@ var pins := [0.0, 0.0]
 func set_page(category: String, caption: String) -> void:
 	group = category
 	page = caption
-	var guide := group == "encyclopedia.huong_dan_choi"
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if guide else ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.set_process_input(not guide)
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL if guide else Control.SIZE_FILL
 	content.populate(group, page)
 	scroll.scroll_vertical = 0
 	queue_redraw()

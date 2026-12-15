@@ -102,7 +102,12 @@ func _flag_called_early() -> bool:
 func is_gate_open() -> bool:
 	if gate_held:
 		return false
-	return in_town or _commander.get_wave_state() == STATE_PREP or _flag_called_early()
+	return in_town or is_open_to_arena()
+
+
+## True while anyone may walk in from the arena: between waves, or once a flag is called early.
+func is_open_to_arena() -> bool:
+	return not gate_held and (_commander.get_wave_state() == STATE_PREP or _flag_called_early())
 
 
 ## True when the commander stands where the gate can be used from its side.
