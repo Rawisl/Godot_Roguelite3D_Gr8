@@ -38,6 +38,7 @@ func _ready() -> void:
 	_auth = FakeAuth.new()
 	add_child(_auth)
 	await test_guest_off_sends_nothing()
+	await test_guest_run_goes_out_from_the_main_scene()
 	await test_guest_run_goes_out()
 	await test_install_id_stays()
 	await test_guest_run_goes_out_under_any_account()
@@ -89,7 +90,24 @@ func test_guest_off_sends_nothing() -> void:
 	var upload := _upload(false)
 	assert_true(not upload.queue(_run(10)), "With guests off a guest's run is not queued")
 	assert_true(upload.pending_count() == 0, "Nothing waits for a guest with guests off")
-	assert_true(not BalanceLogUpload.new(_auth).send_guests, "Guests are off in a game run from the editor")
+	assert_true(not BalanceLogUpload.new(_auth).send_guests, "Guests are off in a single scene run from the editor")
+
+
+func test_guest_run_goes_out_from_the_main_scene() -> void:
+	_reset("")
+	assert_true(not GameState.opened_from_main_scene, "A test scene does not count as the main scene")
+	GameState.opened_from_main_scene = true
+	var upload := BalanceLogUpload.new(_auth)
+	GameState.opened_from_main_scene = false
+	upload.pending_path = PENDING
+	upload.install_id_path = INSTALL_ID
+	var run := _run(7)
+	assert_true(upload.queue(run), "A guest's run is queued in a game opened on the main scene")
+	var sent: int = await upload.flush()
+	var body: Dictionary = _auth.posts[0]["body"] if not _auth.posts.is_empty() else {}
+	var row: Dictionary = body.get("p_row", {})
+	assert_true(sent == 1 and JSON.stringify(row.get("run")) == JSON.stringify(JSON.parse_string(JSON.stringify(run))),
+		"It goes out with the whole run")
 
 
 func test_guest_run_goes_out() -> void:

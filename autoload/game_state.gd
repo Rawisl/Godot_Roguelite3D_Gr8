@@ -39,6 +39,9 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "settings"
 
 var current: AppState = AppState.BOOT
+## The game was opened on the project's main scene in a window, as the editor's F5 does, and not on a
+## single scene (F6, test runners) or headless.
+var opened_from_main_scene := false
 ## Set by a screen that sends the player to the shop (RunEnd): the shop lives in the menu room, so
 ## the menu opens it there on arrival and clears this. The old shop screen is not used.
 var open_shop_in_menu := false
@@ -293,6 +296,8 @@ func _sync_with_current_scene() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
+	var main_scene := ResourceUID.ensure_path(ProjectSettings.get_setting("application/run/main_scene", ""))
+	opened_from_main_scene = scene.scene_file_path == main_scene and DisplayServer.get_name() != "headless"
 	if RunLoader.is_run_scene(scene.scene_file_path):
 		current = AppState.RUN
 		return
