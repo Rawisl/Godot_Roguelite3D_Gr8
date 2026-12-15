@@ -103,8 +103,12 @@ var entry := ""
 var view_index := 0
 ## Set by the encyclopedia for a temporary reading-layout preview. Does not write discoveries.
 var preview_all_pages := false
-var _pattern_cache: Array[RegEx] = []
-var _marked_font: FontVariation
+## Shared by every page and every opening of the book; built again only when the language changes.
+static var _pattern_cache: Array[RegEx] = []
+static var _pattern_locale := ""
+static var _marked_font: FontVariation
+## Numbers a world page quotes, read once per page from its resources.
+static var _world_cache: Dictionary = {}
 
 func populate(group: String, page: String) -> void:
 	category = group
@@ -519,7 +523,7 @@ func _world() -> void:
 	if not WORLD.has(entry):
 		return
 	var page: String = WORLD[entry][0]
-	var values := _world_values()
+	var values := _world_values(page)
 	for block: String in WORLD[entry][1]:
 		var key := "bestiary.world.%s.%s" % [page,block]
 		var title := tr(key + ".title")
@@ -536,41 +540,53 @@ func _world() -> void:
 			row.add_child(column)
 		_text(column,_fmt(key + ".text",values))
 
-## Numbers the world pages quote, read from GameConfig and the weather and curse data.
-func _world_values() -> Dictionary:
-	var values := {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval,
-		"min_wave": GameConfig.curse_min_wave, "chance": roundi(GameConfig.curse_chance*100.0)}
-	var rain := load("res://data/weather/rain.tres") as WeatherData
-	var fog := load("res://data/weather/fog.tres") as WeatherData
-	var sand := load("res://data/weather/sandstorm.tres") as WeatherData
-	var moon := load("res://data/weather/blood_moon.tres") as WeatherData
-	var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
-	var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
+## Numbers the world page quotes, read from GameConfig and only the resources that page needs.
+static func _world_values(page: String) -> Dictionary:
+	if _world_cache.has(page):
+		return _world_cache[page]
+	var values := {}
 	# A missing resource leaves its placeholders as they are instead of stopping the page.
-	if rain != null:
-		values["burn"] = roundi(rain.burn_duration_mult*100.0)
-	if fog != null:
-		values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
-	if sand != null:
-		values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
-		values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
-	if moon != null:
-		values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
-		values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
-	if swift != null:
-		values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
-	if armored != null:
-		values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
-		values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
-	var scale := load("res://data/config/scale_config.tres") as ScaleConfig
-	if scale != null:
-		values.merge({"elite_min": scale.elite_per_wave_min, "elite_max": scale.elite_per_wave_max,
-			"elite_tail": roundi(scale.elite_tail_share*100.0), "elite_victory": GameConfig.victory_wave,
-			"elite_hp": UiFormat.num(scale.elite_hp_mult), "elite_dmg": UiFormat.num(scale.elite_damage_mult),
-			"elite_size": UiFormat.num(scale.elite_size), "elite_fortress": roundi((scale.elite_fortress_damage_mult-1.0)*100.0),
-			"endless_min": roundi(scale.endless_elite_chance_min*100.0), "endless_max": roundi(scale.endless_elite_chance_max*100.0),
-			"endless_hp": UiFormat.num(scale.endless_elite_hp_mult), "endless_dmg": UiFormat.num(scale.endless_elite_damage_mult)})
+	match page:
+		"weather":
+			values = {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval}
+			var rain := load("res://data/weather/rain.tres") as WeatherData
+			var fog := load("res://data/weather/fog.tres") as WeatherData
+			var sand := load("res://data/weather/sandstorm.tres") as WeatherData
+			var moon := load("res://data/weather/blood_moon.tres") as WeatherData
+			if rain != null:
+				values["burn"] = roundi(rain.burn_duration_mult*100.0)
+			if fog != null:
+				values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
+			if sand != null:
+				values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
+				values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
+			if moon != null:
+				values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
+				values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
+		"curse":
+			values = {"min_wave": GameConfig.curse_min_wave, "chance": roundi(GameConfig.curse_chance*100.0)}
+			var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
+			var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
+			if swift != null:
+				values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
+			if armored != null:
+				values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
+				values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+		"elite":
+			var scale := _scale_config()
+			if scale != null:
+				values = {"elite_min": scale.elite_per_wave_min, "elite_max": scale.elite_per_wave_max,
+					"elite_tail": roundi(scale.elite_tail_share*100.0), "elite_victory": GameConfig.victory_wave,
+					"elite_hp": UiFormat.num(scale.elite_hp_mult), "elite_dmg": UiFormat.num(scale.elite_damage_mult),
+					"elite_size": UiFormat.num(scale.elite_size), "elite_fortress": roundi((scale.elite_fortress_damage_mult-1.0)*100.0),
+					"endless_min": roundi(scale.endless_elite_chance_min*100.0), "endless_max": roundi(scale.endless_elite_chance_max*100.0),
+					"endless_hp": UiFormat.num(scale.endless_elite_hp_mult), "endless_dmg": UiFormat.num(scale.endless_elite_damage_mult),
+					"endless_size": UiFormat.num(scale.endless_elite_size)}
+	_world_cache[page] = values
 	return values
+
+static func _scale_config() -> ScaleConfig:
+	return load("res://data/config/scale_config.tres") as ScaleConfig
 
 ## Key of the open entry inside bestiary.*: grunt, tower.arrow, weapon.frost, skill.whirlwind,
 ## currency.gold. The Heal Station is both a building and a skill, so the group decides.
@@ -604,7 +620,13 @@ func _fmt(key: String, values := {}) -> String:
 		"xp_tower": roundi(GameConfig.xp_tower_only_pct*100.0),
 		"countdown": UiFormat.num(GameConfig.opening_countdown),
 		"clock_extra": UiFormat.num(GameConfig.wave_clock_extra),
+		"victory_wave": GameConfig.victory_wave,
 	}
+	if key.begins_with("bestiary.necromancer."):
+		var scale := _scale_config()
+		if scale != null:
+			shared["hidden_chance"] = roundi(scale.endless_hidden_boss_chance*100.0)
+			shared["hidden_block"] = scale.endless_hidden_boss_block
 	shared.merge(values,true)
 	return UiFormat.tr_fmt(StringName(key),shared)
 
@@ -768,8 +790,10 @@ func _sentence_break(caption: String, from: int, to: int) -> bool:
 
 ## Compiled once: game nouns with their quantity words, entry names, numbers with units, effects, and limits.
 func _patterns() -> Array[RegEx]:
-	if not _pattern_cache.is_empty():
+	if not _pattern_cache.is_empty() and _pattern_locale == TranslationServer.get_locale():
 		return _pattern_cache
+	_pattern_cache.clear()
+	_pattern_locale = TranslationServer.get_locale()
 	var names: Array[String] = TERMS_EXACT.duplicate()
 	for group in BookIndex.INDEX:
 		for key in BookIndex.INDEX[group]:
