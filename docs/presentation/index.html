@@ -84,6 +84,46 @@
     .classics figcaption p { font-size: 19px; color: var(--mute); }
     .classics .question { position: absolute; top: 592px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
 
+    .genres .genre-cols { position: absolute; left: 56px; right: 56px; top: 150px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+    .genre-head { display: flex; align-items: baseline; gap: 14px; padding-bottom: 10px; border-bottom: 3px solid var(--crimson); margin-bottom: 14px; }
+    .genre-head b { font-size: 28px; color: var(--gold); white-space: nowrap; }
+    .genre-head span { font-size: 16px; color: var(--mute); }
+    .genre-games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .genre-games figure { margin: 0; }
+    .genre-games img { display: block; width: 100%; height: 236px; object-fit: cover; background: #100e18; }
+    .genre-games figcaption { margin-top: 8px; font-size: 18px; font-weight: 700; }
+    .genre-games figcaption small { font-size: 13px; font-weight: 400; color: var(--mute); }
+    .genre-gap { margin-top: 12px; font-size: 17px; color: var(--soul); }
+    .genres .question { position: absolute; top: 604px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
+    .idea .art { opacity: .14; }
+    .fw { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); background: var(--gold); padding: 3px 10px; }
+    .mix { position: absolute; left: 56px; top: 146px; width: 520px; height: 360px; }
+    .mix .fw { position: absolute; left: 0; top: 0; }
+    .donut { position: absolute; left: 30px; top: 44px; width: 280px; height: 280px; border-radius: 50%;
+      background: conic-gradient(var(--ember) 0 180deg, var(--soul) 180deg 270deg, var(--gold) 270deg 360deg); }
+    .donut .cut { position: absolute; left: 50%; top: 0; width: 4px; height: 50%; margin-left: -2px; background: var(--ink); transform-origin: 50% 100%; }
+    .donut::after { content: ""; position: absolute; inset: 82px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 24px rgba(0,0,0,.6); }
+    .donut .core { position: absolute; inset: 82px; z-index: 1; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .donut .core img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .legend { position: absolute; left: 340px; right: 0; top: 44px; height: 280px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+    .legend div { padding-left: 14px; border-left: 6px solid; }
+    .legend b { display: block; font-size: 20px; }
+    .legend p { font-size: 15px; line-height: 1.5; color: var(--mute); margin-top: 2px; }
+    .legend .hd { border-color: var(--ember); } .legend .hd b { color: var(--ember); font-size: 24px; }
+    .legend .pb { border-color: var(--soul); } .legend .pb b { color: var(--soul); }
+    .legend .rl { border-color: var(--gold); } .legend .rl b { color: var(--gold); }
+    .mix .mix-note { position: absolute; left: 0; right: 0; top: 392px; font-size: 16px; color: var(--mute); }
+    .mix .mix-note strong { color: var(--bone); }
+    .scqa { position: absolute; left: 612px; right: 56px; top: 166px; display: flex; flex-direction: column; gap: 14px; }
+    .scqa .fw { align-self: flex-start; margin-bottom: 2px; }
+    .scqa > div { display: flex; gap: 14px; align-items: flex-start; }
+    .scqa b { flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 20px; background: rgba(246,238,224,.12); color: var(--gold); }
+    .scqa p { font-size: 15px; line-height: 1.4; color: var(--mute); padding-top: 2px; }
+    .scqa p strong { display: block; font-size: 19px; line-height: 1.35; color: var(--bone); padding-top: 5px; }
+    .scqa .answer { padding: 12px 14px; background: rgba(255,122,60,.16); border-left: 4px solid var(--ember); }
+    .scqa .answer b { background: var(--ember); color: var(--ink); }
+    .scqa .answer p { color: var(--bone); }
+    .scqa .answer p strong { color: var(--gold); }
     .game .art { opacity: .2; }
     .panels { position: absolute; left: 52px; right: 52px; top: 208px; height: 234px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .panel { position: relative; overflow: hidden; clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); margin-right: -14px; }
@@ -103,6 +143,33 @@
     .loop strong { font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1; color: var(--ember); margin-left: 16px; white-space: nowrap; }
 
     /* 4. Demo */
+    .hooks { position: absolute; left: 56px; right: 56px; top: 522px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-top: 16px; border-top: 1px solid rgba(246,238,224,.18); }
+    .hooks > div { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: start; }
+    .hooks i { grid-row: span 2; width: 44px; height: 44px; color: var(--gold); }
+    .hooks svg { width: 100%; height: 100%; }
+    .hooks b { font-size: 18px; }
+    .hooks p { font-size: 14px; line-height: 1.45; color: var(--mute); margin-top: 3px; }
+    .mda .art { opacity: .12; }
+    .mda-dir { position: absolute; left: 64px; right: 56px; top: 146px; display: flex; align-items: center; gap: 22px; font-size: 15px; color: var(--mute); }
+    .mda-dir b { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 14px; color: var(--ink); margin-right: 4px; }
+    .tm { background: var(--soul); } .td { background: var(--gold); } .ta { background: var(--ember); }
+    .mda-cards { position: absolute; left: 64px; right: 56px; top: 186px; bottom: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .mda-card { display: flex; flex-direction: column; background: rgba(19,14,29,.9); border: 1px solid rgba(246,238,224,.16); overflow: hidden; }
+    .mda-card > img { width: 100%; height: 200px; object-fit: cover; display: block; flex: none; }
+    .mda-ph { height: 200px; flex: none; background: rgba(246,238,224,.05); border-bottom: 1px solid rgba(246,238,224,.12); }
+    .mda-split { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; }
+    .mda-point { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-content: center; padding: 10px 14px; }
+    .mda-point + .mda-point { border-top: 1px solid rgba(246,238,224,.2); }
+    .mda-point .mda-tag { display: grid; place-items: center; width: 28px; height: 28px; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .mda-point.m .mda-tag { background: var(--soul); }
+    .mda-point.d .mda-tag { background: var(--gold); }
+    .mda-point h3 { font-size: 17px; line-height: 1.25; font-weight: 700; color: var(--bone); margin-bottom: 4px; }
+    .mda-point p { font-size: 14px; line-height: 1.35; color: #d8cfda; }
+    .mda-aes { margin-top: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(255,122,60,.18); border-top: 3px solid var(--ember); }
+    .mda-aes i { width: 40px; height: 40px; color: var(--ember); flex: none; }
+    .mda-aes svg { width: 100%; height: 100%; }
+    .mda-aes span { font-size: 22px; font-weight: 700; line-height: 1.1; }
+    .mda-aes small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ember); margin-top: 3px; }
     .slide.demo { background: #0b0812; }
     .demo-title { position: absolute; left: 36px; top: 24px; font-size: 30px; font-weight: 700; }
     .demo-tools { position: absolute; left: 700px; top: 32px; width: 280px; justify-content: flex-end; display: flex; gap: 6px; }
@@ -272,44 +339,97 @@
           <div class="toc-title reveal d1"><h2>Nội dung</h2></div>
           <div class="toc">
             <button class="toc-col reveal d1" type="button" data-jump="2"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
-            <button class="toc-col reveal d2" type="button" data-jump="4"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
-            <button class="toc-col reveal d3" type="button" data-jump="5"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình và nhóm</span></span></button>
-            <button class="toc-col reveal d4" type="button" data-jump="7"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
-            <button class="toc-col reveal d5" type="button" data-jump="10"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
-            <button class="toc-col reveal d6" type="button" data-jump="11"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
+            <button class="toc-col reveal d2" type="button" data-jump="5"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
+            <button class="toc-col reveal d3" type="button" data-jump="6"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình và nhóm</span></span></button>
+            <button class="toc-col reveal d4" type="button" data-jump="8"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
+            <button class="toc-col reveal d5" type="button" data-jump="11"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
+            <button class="toc-col reveal d6" type="button" data-jump="12"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
           </div>
           <div class="toc-acts reveal d6"><div>Mở</div><div>Thân</div><div>Kết</div></div>
         </section>
 
-        <section class="slide classics" data-section="Mở" data-chapter="1" data-title="Thủ thành truyền thống">
+        <section class="slide genres" data-section="Mở" data-chapter="1" data-title="Thể loại thủ thành">
           <div class="head reveal d1"><h2>Bạn đã từng chơi game thủ thành?</h2><span class="tape"></span></div>
-          <div class="examples">
-            <!-- https://store.steampowered.com/app/3590/ -->
-            <figure class="reveal d2">
-              <img src="assets/art/shot/td_3590.jpg" alt="Sân vườn trong Plants vs. Zombies">
-              <figcaption><h3>Plants vs. Zombies</h3><p>Trồng cây theo từng hàng để chặn zombie vào nhà.</p></figcaption>
-            </figure>
-            <!-- https://store.steampowered.com/app/960090/ -->
-            <figure class="reveal d3">
-              <img src="assets/art/shot/td_960090.jpg" alt="Bản đồ phòng thủ trong Bloons TD 6">
-              <figcaption><h3>Bloons TD 6</h3><p>Đặt và nâng cấp tháp dọc đường để bắn vỡ bóng bay.</p></figcaption>
-            </figure>
+          <div class="genre-cols">
+            <div class="genre reveal d2">
+              <div class="genre-head"><b>Path-based</b><span>Đặt tháp dọc đường cố định, quái tự đi vào</span></div>
+              <div class="genre-games">
+                <!-- https://store.steampowered.com/app/3590/ -->
+                <figure><img src="assets/art/shot/td_3590.jpg" alt="Sân vườn trong Plants vs. Zombies"><figcaption>Plants vs. Zombies</figcaption></figure>
+                <!-- https://store.steampowered.com/app/246420/ -->
+                <figure><img src="assets/art/shot/td_kingdom_rush.jpg" alt="Đường đi và ô đặt tháp trong Kingdom Rush"><figcaption>Kingdom Rush</figcaption></figure>
+              </div>
+              <p class="genre-gap">Mạnh về tính toán phòng tuyến</p>
+            </div>
+            <div class="genre reveal d3">
+              <div class="genre-head"><b>Hero Defense</b><span>Điều khiển một anh hùng ra trận cùng tháp</span></div>
+              <div class="genre-games">
+                <!-- https://store.steampowered.com/app/65800/ -->
+                <figure><img src="assets/art/shot/td_dungeon_defenders.jpg" alt="Anh hùng chiến đấu giữa các tháp trong Dungeon Defenders"><figcaption>Dungeon Defenders</figcaption></figure>
+                <figure><img src="assets/art/shot/td_x_hero_siege.jpg" alt="Anh hùng giữ lâu đài trong bản đồ X Hero Siege"><figcaption>X Hero Siege <small>(bản đồ Warcraft III)</small></figcaption></figure>
+              </div>
+              <p class="genre-gap">Mạnh về hành động trực tiếp</p>
+            </div>
           </div>
-          <p class="question reveal d4">Nếu ngoài việc xây tháp, bạn còn có thể trực tiếp ra trận thì sao?</p>
+          <p class="question reveal d4">Nếu cả hai kiểu chơi nằm trong cùng một trận thì sao?</p>
         </section>
 
-        <section class="slide game" data-section="Mở" data-chapter="1" data-title="Trò chơi">
+        <section class="slide idea" data-section="Mở" data-chapter="1" data-title="Ý tưởng cốt lõi">
           <img class="art" src="assets/art/shot/aerial.jpg" alt="">
-          <div class="head reveal d1"><h2>Tự tay cầm kiếm giữ cổng thành</h2><span class="tape"></span><p>Thủ thành quen thuộc là xây trụ rồi đứng chờ. Ở đây bạn là cáo chỉ huy, vừa dựng tháp vừa ra tuyến đầu.</p></div>
-          <div class="panels">
-            <div class="panel reveal d2"><img src="assets/art/shot/skills.jpg" alt="Hố đen và mưa kiếm"><div class="skill-icons"><img src="assets/art/gravity_well.png" alt=""><img src="assets/art/blade_rain.png" alt=""><img src="assets/art/ground_pound.png" alt=""></div><b>Kỹ năng tự chọn</b></div>
-            <div class="panel reveal d3"><img src="assets/art/shot/towers.jpg" alt="Tường thành và tháp"><b>Xây tháp giữ thành</b></div>
-            <div class="panel reveal d4"><img src="assets/art/shot/blood.jpg" alt="Huyết nguyệt"><b>Thời tiết đổi luật</b></div>
-            <div class="panel reveal d5"><img src="assets/art/shot/hazard.jpg" alt="Phòng thử thách"><b>Thử thách Hazard</b></div>
+          <div class="head reveal d1"><h2>Từ hai thể loại tới một ý tưởng</h2><span class="tape"></span></div>
+          <div class="mix reveal d2" aria-label="Thành phần của game">
+            <span class="fw">Thành phần của game</span>
+            <div class="donut"><i class="cut"></i><i class="cut" style="rotate:180deg"></i><i class="cut" style="rotate:270deg"></i><div class="core"><img src="assets/art/fox.png" alt="Tàn Dương Bất Diệt"></div></div>
+            <div class="legend">
+              <div class="hd"><b>Hero Defense</b></div>
+              <div class="pb"><b>Path-based</b></div>
+              <div class="rl"><b>Roguelite</b></div>
+            </div>
           </div>
-          <div class="horde-label reveal d5">10 loại quái và 3 boss</div>
-          <div class="horde reveal d5"><img src="assets/art/foe/grunt.png" alt=""><img src="assets/art/foe/archer.png" alt=""><img src="assets/art/foe/brute.png" alt=""><img src="assets/art/foe/knight.png" alt=""><img src="assets/art/foe/assassin.png" alt=""><img src="assets/art/foe/captain.png" alt=""><img src="assets/art/foe/rider.png" alt=""><img src="assets/art/foe/sniper.png" alt=""><img src="assets/art/foe/suicide_squad.png" alt=""><img src="assets/art/foe/undead.png" alt=""><img class="boss" src="assets/art/foe/bulwark.png" alt="Boss Bulwark"><img class="boss" src="assets/art/foe/skeletal_centipede.png" alt="Boss Rết xương"><span class="unknown" title="Boss ẩn">?</span></div>
-          <div class="loop reveal d6"><div>Chuẩn bị</div><div>Giao tranh</div><div>Chọn thẻ</div><div>Đợt mới</div><strong>30 đợt</strong></div>
+          <div class="scqa">
+            <span class="fw">SCQA</span>
+            <div class="reveal d2"><b>S</b><p><strong>Thủ thành có hai hướng phổ biến</strong></p></div>
+            <div class="reveal d3"><b>C</b><p><strong>Mỗi hướng tập trung vào một khía cạnh</strong></p></div>
+            <div class="reveal d4"><b>Q</b><p><strong>Làm sao kết hợp cả hai mà vẫn tạo ra những quyết định thú vị trong mỗi đợt quái?</strong></p></div>
+            <div class="answer reveal d5"><b>A</b><p><strong>Kết hợp chiến đấu trực tiếp với hệ thống tháp phòng thủ.</strong></p></div>
+          </div>
+          <div class="hooks reveal d6">
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>Nhịp chiến đấu dồn dập</b><p>Liên tục chiến đấu, sử dụng combo và kỹ năng để chống lại từng đợt quái.</p></div>
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>Hành động kết hợp thủ thành</b><p>Người chơi trực tiếp chiến đấu ở tuyến đầu, phối hợp cùng các tháp phòng thủ để chống lại những đợt quái tấn công từ nhiều hướng.</p></div>
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>Roguelite</b><p>Lựa chọn thẻ thưởng kỹ năng, tạo nên những hướng phát triển khác nhau. Nâng cấp nhân vật sau mỗi lần chơi.</p></div>
+          </div>
+        </section>
+
+        <section class="slide mda" data-section="Mở" data-chapter="1" data-title="Thiết kế theo MDA">
+          <img class="art" src="assets/art/shot/fight.jpg" alt="">
+          <div class="head reveal d1"><h2>Ý tưởng thành trải nghiệm</h2><span class="tape"></span></div>
+          <div class="mda-dir reveal d1"><span class="fw">MDA</span><span><b class="tm">M</b> Mechanics · luật và hệ thống</span><span><b class="td">D</b> Dynamics · hành vi khi chơi</span><span><b class="ta">A</b> Aesthetics · cảm giác mang lại</span></div>
+          <div class="mda-cards">
+            <div class="mda-card reveal d2">
+              <div class="mda-ph"></div>
+              <div class="mda-split">
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Chiến đấu + tháp phòng thủ</h3><p>Chỉ huy trực tiếp chiến đấu; tháp tự động yểm trợ.</p></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Phối hợp tác chiến</h3><p>Kết hợp đòn đánh, kỹ năng và hỏa lực tháp để diệt quái.</p></div></div>
+                </div>
+              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i><span>Hành động<small>Action</small></span></div>
+            </div>
+            <div class="mda-card reveal d3">
+              <img src="assets/art/shot/cards.jpg" style="object-fit: contain; background: #0b0812" alt="Bảng thẻ thưởng mua bằng vàng">
+              <div class="mda-split">
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Thẻ thưởng & nâng cấp</h3><p>Dùng vàng kiếm được để mở kỹ năng, tăng chỉ số.</p></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Định hình lối chơi</h3><p>Chọn nâng cấp phù hợp, cân đối sức mạnh và chi phí.</p></div></div>
+                </div>
+              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i><span>Phát triển<small>Progression</small></span></div>
+            </div>
+            <div class="mda-card reveal d4">
+              <div class="mda-ph"></div>
+              <div class="mda-split">
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Đợt quái đa hướng</h3><p>Thủ lĩnh có kỹ năng riêng, mạnh dần qua mỗi lần tái đấu.</p></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Ưu tiên & ứng biến</h3><p>Chọn mục tiêu, đổi chiến thuật để bảo vệ thành trì.</p></div></div>
+                </div>
+              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></i><span>Thử thách<small>Challenge</small></span></div>
+            </div>
+          </div>
         </section>
 
         <section class="slide demo" data-section="Thân" data-chapter="2" data-title="Demo gameplay">
@@ -419,8 +539,8 @@
 
     <div class="section-pills" role="group" aria-label="Cấu trúc Mở Thân Kết">
       <button class="section-pill is-active" data-jump="0" data-sec="Mở">Mở</button>
-      <button class="section-pill" data-jump="4" data-sec="Thân">Thân</button>
-      <button class="section-pill" data-jump="11" data-sec="Kết">Kết</button>
+      <button class="section-pill" data-jump="5" data-sec="Thân">Thân</button>
+      <button class="section-pill" data-jump="12" data-sec="Kết">Kết</button>
     </div>
 
     <span class="slide-counter" id="slideCounter">01 / 13</span>
