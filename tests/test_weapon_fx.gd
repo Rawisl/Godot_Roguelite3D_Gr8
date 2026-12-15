@@ -136,20 +136,20 @@ func _ready() -> void:
 	commander.add_child(rampage)
 	await _frames(2)
 	var glow := rampage._blade_material
-	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and glow.emission_energy_multiplier > 0.0 and (rampage.get_node("BladeParticles") as CPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
+	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and float(glow.get_shader_parameter(&"glow_energy")) > 0.0 and (rampage.get_node("BladeParticles") as CPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
 	var energies: Array[float] = []
 	var marks_ok := true
 	for hp in [70, 40, 20]:
 		health.hp = hp
 		await _frames(1)
-		energies.append(glow.emission_energy_multiplier)
+		energies.append(float(glow.get_shader_parameter(&"glow_energy")))
 		var mark := rampage.get_mark()
 		marks_ok = marks_ok and mark != null and mark.visible and mark.text.length() == rampage.get_band()
 	_check("Rampage glows brighter at each lower HP band", energies[0] > 0.0 and energies[1] > energies[0] and energies[2] > energies[1])
 	_check("Rampage shows one, two, three chevrons, not colour alone", marks_ok)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	await _frames(1)
-	_check("Reduce flashing: the Rampage glow is lower", glow.emission_energy_multiplier < energies[2])
+	_check("Reduce flashing: the Rampage glow is lower", float(glow.get_shader_parameter(&"glow_energy")) < energies[2])
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	rampage.free()
 

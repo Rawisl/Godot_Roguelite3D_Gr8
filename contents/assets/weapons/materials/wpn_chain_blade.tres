@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="1_toon"]
+
+[resource]
+resource_name = "wpn_chain_blade"
+render_priority = 0
+shader = ExtResource("1_toon")
+shader_parameter/albedo_color = Color(0.7674, 0.6262, 1, 1)
+shader_parameter/glow = Color(0.5321, 0.476, 0.6262, 1)
+shader_parameter/glow_energy = 1.0

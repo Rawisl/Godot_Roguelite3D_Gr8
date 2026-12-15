@@ -9,13 +9,13 @@
 [ext_resource type="AnimationLibrary" uid="uid://cxakfu6km2wxl" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_General.glb" id="6_svjbg"]
 [ext_resource type="AnimationLibrary" uid="uid://b46gkfvyibuc6" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb" id="7_8nvdr"]
 [ext_resource type="AnimationLibrary" uid="uid://c63mxs8l5dr14" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb" id="8_4ngvd"]
+[ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="9_toon"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dem56"]
+[sub_resource type="ShaderMaterial" id="StandardMaterial3D_dem56"]
 resource_name = "rogue"
-cull_mode = 2
-albedo_texture = ExtResource("4_q1rwf")
-roughness = 0.5
-metadata/_gltf_primary_texture_coord = 0
+render_priority = 0
+shader = ExtResource("9_toon")
+shader_parameter/albedo_texture = ExtResource("4_q1rwf")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_4pbu6"]
 _surfaces = [{

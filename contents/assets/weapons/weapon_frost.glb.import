@@ -39,7 +39,25 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"materials": {
+"skeleton.002": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://contents/assets/weapons/materials/wpn_skeleton_002.tres",
+"use_external/path": "res://contents/assets/weapons/materials/wpn_skeleton_002.tres"
+},
+"wpn_frost_blade": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://contents/assets/weapons/materials/wpn_frost_blade.tres",
+"use_external/path": "res://contents/assets/weapons/materials/wpn_frost_blade.tres"
+},
+"wpn_guard_silver": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://contents/assets/weapons/materials/wpn_guard_silver.tres",
+"use_external/path": "res://contents/assets/weapons/materials/wpn_guard_silver.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1
