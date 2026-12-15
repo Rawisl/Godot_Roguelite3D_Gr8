@@ -147,8 +147,9 @@ func _ready() -> void:
 	for player in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
 		# A browser plays a sample by decoding all of it first: the 9-minute combat track is about
-		# 200 MB of sound, past what Safari lets a phone tab hold. Streamed, it decodes as it plays.
-		if OS.has_feature("phone_hud_preview") or RunPreload.is_phone_web():
+		# 200 MB of sound, past what Safari lets a phone tab hold, and decoding it stalls the frame
+		# the track starts in (over a second at the first wave). Streamed, it decodes as it plays.
+		if OS.has_feature("phone_hud_preview") or OS.has_feature("web"):
 			player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_update_music_volume()
 	set_library(library)
