@@ -107,6 +107,7 @@ func get_move_vector() -> Vector2:
 ## returns how many game seconds until the commander can start it (0 when ready).
 func next_command(busy_left: Callable) -> StringName:
 	_unblock_released()
+	_catch_lost_release()
 	var fresh := _highest_priority(_presses)
 	_presses.clear()
 
@@ -207,6 +208,17 @@ func _unblock_released() -> void:
 	for action in _blocked.keys():
 		if not Input.is_action_pressed(action):
 			_blocked.erase(action)
+
+## A frozen commander hears no keys, so a skill key let go while it stood still (a gift of the
+## beginner run over the fight) never reached _unhandled_input. Once it moves again the skill is
+## cast as if the key went up now, instead of aiming on forever.
+func _catch_lost_release() -> void:
+	if aiming == &"" or Input.is_action_pressed(aiming):
+		return
+	var action := aiming
+	cast_locked = aim_locked()
+	aiming = &""
+	register_press(action)
 
 func _highest_priority(actions: Array[StringName]) -> StringName:
 	for command in COMMANDS:

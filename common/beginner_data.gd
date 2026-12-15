@@ -84,8 +84,8 @@ extends Resource
 @export var card_to_scroll: float
 
 @export_group("Weather")
-## Real seconds from the first weather of an account to its lesson, and the fight stays still once the
-## pointer has gone over the weather's icon, to read what it does.
+## Real seconds from the first weather of an account to its lesson, and how long the fight stays still,
+## counted from the first time the pointer goes over the weather's icon, to read what it does.
 @export var weather_wait: float
 @export var weather_read: float
 

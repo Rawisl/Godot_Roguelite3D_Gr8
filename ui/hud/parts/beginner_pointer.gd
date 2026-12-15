@@ -526,6 +526,9 @@ func _draw_buy_arrows() -> void:
 		_draw_attack_cue(push)
 		return
 	var stall := TownArea.STALL_SHOP if _run.guides_to_shop() else _run.market_target()
+	# Once the smithy is in sight an arrow hangs over it too, beside the one that leads there.
+	if stall == TownArea.STALL_NONE and _run.leads_to_smithy():
+		stall = TownArea.STALL_SMITHY
 	if stall != TownArea.STALL_NONE and not _shown(shop_panel) and not _shown(smithy_panel):
 		var front := stall_prompt.stall_front(stall)
 		var camera := get_viewport().get_camera_3d()
