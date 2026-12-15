@@ -383,7 +383,7 @@ func get_clickable_controls() -> Array[Control]:
 	return [invincible_check, heal_button, gold_button, hazard_button, level_button, instant_kill_check,
 		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button,
 		jump_back_button, jump_ahead_button, fight_button,
-		near_check, crowd_button, ai_debug_check]
+		near_check, crowd_button, ai_debug_check, reveal_book_check]
 
 
 func get_summon_scenes() -> Array[PackedScene]:
