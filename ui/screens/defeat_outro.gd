@@ -150,7 +150,7 @@ func _advance(delta: float) -> void:
 func _ram() -> void:
 	_shake = 0.5
 	_sound(&"gate_ram")
-	_spray(Vector3(-1.6, 2.2, 0.0), _dust_mesh(), 24, 3.0, Vector3(0.0, -2.0, 0.0))
+	_spray(Vector3(-1.6, 2.2, 0.0), FortressFxParts.puff(0.32, FortressFxParts.GATE_DUST), 24, 3.0, Vector3(0.0, -2.0, 0.0))
 
 
 func _burst() -> void:
@@ -161,10 +161,10 @@ func _burst() -> void:
 	_sound(&"defeat_drums")
 	for fx: FortressDamageFx in _damage_fx:
 		fx.breach()
-	_spray(Vector3(-0.4, 1.6, 0.0), _dust_mesh(), 90, 6.0, Vector3(0.0, -2.0, 0.0))
-	_spray(Vector3(-0.4, 2.0, 0.0), _chip_mesh(Vector3(0.5, 0.09, 0.14), Color(0.36, 0.23, 0.13)), 34, 8.0,
+	_spray(Vector3(-0.4, 1.6, 0.0), FortressFxParts.puff(0.32, FortressFxParts.GATE_DUST), 90, 6.0, Vector3(0.0, -2.0, 0.0))
+	_spray(Vector3(-0.4, 2.0, 0.0), FortressFxParts.block(Vector3(0.5, 0.09, 0.14), FortressFxParts.GATE_TIMBER), 34, 8.0,
 			Vector3(0.0, -12.0, 0.0))
-	_spray(Vector3(-0.6, 3.4, 0.0), _chip_mesh(Vector3(0.34, 0.24, 0.3), Color(0.47, 0.45, 0.4)), 18, 4.0,
+	_spray(Vector3(-0.6, 3.4, 0.0), FortressFxParts.block(Vector3(0.34, 0.24, 0.3)), 18, 4.0,
 			Vector3(0.0, -12.0, 0.0))
 	_invaders = BreachInvaders.new()
 	_model.get_parent().add_child(_invaders)
@@ -190,7 +190,9 @@ func _add_camera() -> void:
 	_from_size = GATE_SIZE
 	if previous != null:
 		_from_transform = previous.global_transform
-		_from_size = previous.size
+		# A chase camera is in perspective and has no size to start from.
+		if previous.projection == Camera3D.PROJECTION_ORTHOGONAL:
+			_from_size = previous.size
 		_camera.environment = previous.environment
 		_camera.far = previous.far
 	_camera.global_transform = _from_transform
@@ -267,27 +269,3 @@ func _spray(at: Vector3, mesh: Mesh, amount: int, speed: float, gravity: Vector3
 	spray.process_mode = Node.PROCESS_MODE_ALWAYS
 	spray.global_position = _model.global_transform * at
 	spray.emitting = true
-
-
-func _dust_mesh() -> Mesh:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.66, 0.57, 0.46, 0.42)
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.32
-	mesh.height = 0.64
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	mesh.material = material
-	return mesh
-
-
-func _chip_mesh(size: Vector3, color: Color) -> Mesh:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = material
-	return mesh

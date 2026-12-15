@@ -248,23 +248,13 @@ func _tinted(color: Color) -> ShaderMaterial:
 
 
 func _dust_burst(at: Vector3) -> CPUParticles3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.64, 0.53, 0.38, 0.45)
-	var puff := SphereMesh.new()
-	puff.radius = 0.32
-	puff.height = 0.64
-	puff.radial_segments = 6
-	puff.rings = 3
-	puff.material = material
 	var dust := CPUParticles3D.new()
 	dust.emitting = false
 	dust.one_shot = true
 	dust.explosiveness = 0.85
 	dust.amount = 14
 	dust.lifetime = 1.0
-	dust.mesh = puff
+	dust.mesh = FortressFxParts.puff(0.32, FortressFxParts.FIELD_DUST)
 	dust.position = at
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

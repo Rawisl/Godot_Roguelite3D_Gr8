@@ -34,7 +34,7 @@ func _ready() -> void:
 	test_gate(model)
 	await test_breach(fx)
 	test_invaders(model)
-	test_low_particle_limit(model)
+	await test_particle_limit(model)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -317,20 +317,23 @@ func test_invaders(model: Node3D) -> void:
 	far.queue_free()
 
 
-func test_low_particle_limit(model: Node3D) -> void:
+## The fires keep to a share of the limit and follow it when it changes during a run.
+func test_particle_limit(model: Node3D) -> void:
 	var before := ParticleBudget.limit
+	ParticleBudget.limit = 1500
+	var fx := FortressDamageFx.new()
+	add_child(fx)
+	fx.setup(model)
+	await get_tree().process_frame
+	EventBus.fortress_hp_changed.emit(20, 100, 0)
+	var medium := fx.active_particles()
+	assert_true(medium <= 1500 * 0.25, "At 25%% HP the fires take about a fifth of a 1500 limit (%d)" % medium)
 	ParticleBudget.limit = 500
-	var low := FortressDamageFx.new()
-	add_child(low)
-	low.setup(model)
-	low.breach()
-	var half := low.active_particles()
+	await get_tree().process_frame
+	var low := fx.active_particles()
+	assert_true(low < medium and low <= 500 * 0.35, "A lower limit mid-run thins them (%d)" % low)
 	ParticleBudget.limit = 3000
-	var full := FortressDamageFx.new()
-	add_child(full)
-	full.setup(model)
-	full.breach()
-	assert_true(half < full.active_particles(), "A low particle limit thins the fires")
+	await get_tree().process_frame
+	assert_true(fx.active_particles() > low, "A higher limit mid-run thickens them (%d)" % fx.active_particles())
 	ParticleBudget.limit = before
-	low.queue_free()
-	full.queue_free()
+	fx.queue_free()
