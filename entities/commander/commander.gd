@@ -127,6 +127,10 @@ const POST_ACTION_DURATION: float = 0.1
 var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
+## Phones only: where the last tap on the open field (no button under it) met the ground, INF from
+## the start of each Blade Rain until such a tap. Its swords chase this instead of a cursor, so the
+## finger on the walking stick never steers them.
+var tap_point: Vector3 = Vector3.INF
 ## One cached sector prism per arc kind (0: normal swing, 1: wide finisher), rebuilt only when the reach or arc changes.
 var _sword_prisms: Array = [[], [], [], []]
 var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
@@ -1214,6 +1218,7 @@ func _start_held_skill(skill_id: StringName) -> void:
 	# Triple Dash takes no damage from its cast until it is over, between the dashes too.
 	_cast_iframe = skill_id == &"triple_dash"
 	if skill_id == &"blade_rain":
+		tap_point = Vector3.INF
 		_play_clip_over(ANIM_RAIN_SUMMON, BladeRainSkill.LIFT_TIME)
 
 
@@ -1903,8 +1908,9 @@ func _start_attack(hit_index: int) -> void:
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
 ## nearest the cursor within sword_lunge_cursor_radius of it, else the nearest one in the fan of
-## sword_lunge_cone_deg either side of the way the commander faces (a phone has no cursor, so only
-## this), all within sword_lunge_range. Null when there is none.
+## sword_lunge_cone_deg either side of the way the commander faces, all within sword_lunge_range.
+## A phone has no cursor: its attack button takes the one the auto_target setting picks in that
+## range, as a skill tapped on its button does (SkillAim.pick_among). Null when there is none.
 func _lunge_target() -> Enemy:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
 		return null
@@ -1917,6 +1923,8 @@ func _lunge_target() -> Enemy:
 		to.y = 0.0
 		if to.length() <= stats.sword_lunge_range and to.length() > 0.01:
 			candidates.append(enemy)
+	if PhoneInput.enabled:
+		return SkillAim.pick_among(candidates, global_position, aim_dir) as Enemy
 	var best: Enemy = null
 	if aim_point != Vector3.INF:
 		best = _lunge_lane_target(candidates)

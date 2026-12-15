@@ -824,7 +824,7 @@ shop.coming_soon,Sắp ra mắt
 controls.group.play,Lối chơi
 controls.group.skill_aim,Kỹ năng
 controls.auto_target,Tự nhắm mục tiêu
-controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC"
+controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC. Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
 settings.auto_target.nearest,Gần nhất
 settings.auto_target.lowest_hp,Ít máu nhất
 settings.auto_target.lowest_hp_share,Ít % máu nhất

@@ -37,6 +37,8 @@ var _weapon_position := Vector2.ZERO
 var _weapon_scale := Vector2.ONE
 var _weapon_tween: Tween
 var _outside_fingers: Dictionary = {}
+## The finger that landed on the open field, -1 while none is down (_unhandled_input).
+var _field_finger := -1
 var _scroll_finger := -1
 var _scroll_start := Vector2.ZERO
 var _scroll_initial := 0
@@ -127,6 +129,10 @@ func _ready() -> void:
 var toast_scale := 0.9
 ## Share of the screen width the status plate (health, gold, mithril) takes in landscape.
 var status_share := 0.27
+## The wave's cards under the portrait: their gap to the left edge and to the plate above, in
+## shares of the button unit.
+var deck_edge := 0.1
+var deck_gap := 0.2
 
 func _layout() -> void:
 	_reset()
@@ -183,17 +189,19 @@ func _layout() -> void:
 	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
 	var plate := ($"../StatusPlate" as Control).get_global_rect()
 	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
-	# The wave's cards hang under the potion and the scroll, clear of the skill drawer at the bottom;
-	# their list opens downward over the field.
+	# The wave's cards hang under the commander's portrait against the left edge, clear of the skill
+	# drawer at the bottom; their list opens downward over the field.
 	_place(_deck, Vector2.ZERO, 0.84 * unit)
-	var deck_at := Vector2(supplies.get_global_rect().get_center().x, plate.end.y + 0.95 * unit)
-	_deck.global_position += deck_at - _deck.get_global_rect().get_center()
+	var deck_rect := _deck.get_global_rect()
+	var deck_at := area.position + Vector2(deck_edge * unit, plate.end.y - area.position.y + deck_gap * unit) + deck_rect.size * 0.5
+	_deck.global_position += deck_at - deck_rect.get_center()
 	for hint: Control in [$"../TutorialHint", $"../BeginnerHint"]:
 		hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 		# Under the status plate, and high enough that the card ends above the stick.
 		hint.position = at.call(0.012, 0.23 if portrait else 0.0)
 		if not portrait:
-			hint.position.y = plate.end.y + 0.25 * unit
+			# Right of the wave's cards, which sit under the portrait.
+			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + 0.25 * unit)
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)
@@ -408,6 +416,26 @@ func _press_action(action: StringName) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 
+## A finger that lands on the open field (no button took it) steers Blade Rain's swords: where it
+## lands and where it drags meet the ground at the commander's feet (Commander.tap_point).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if not event.pressed:
+			if event.index == _field_finger:
+				_field_finger = -1
+			return
+		_field_finger = event.index
+	elif not (event is InputEventScreenDrag and event.index == _field_finger):
+		return
+	var commander := _commander()
+	var camera := get_viewport().get_camera_3d()
+	if commander == null or camera == null:
+		return
+	var hit: Variant = Plane(Vector3.UP, commander.global_position.y).intersects_ray(
+			camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+	if hit is Vector3:
+		commander.tap_point = hit
+
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
 	if _handle_drawer_input(event):
@@ -538,6 +566,7 @@ func _reset() -> void:
 	if is_instance_valid(_swap):
 		_swap.cancel()
 	_fingers.clear()
+	_field_finger = -1
 	queue_redraw()
 
 ## Shows the interact button by a gate; one tap on it walks through. A stall is opened by tapping

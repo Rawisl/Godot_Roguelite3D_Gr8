@@ -91,16 +91,21 @@ const TARGET_MODES: Array[StringName] = [TARGET_NEAREST, TARGET_LOWEST_HP, TARGE
 ## auto_target setting: the nearest (in front of the commander first), the one with the least HP,
 ## or the one with the smallest share of its HP left; a tie goes to the nearer one.
 func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
+	return pick_among(_in_reach(caster), caster.global_position, facing)
+
+
+## The enemy among enemies that the auto_target setting picks for something at from facing that way
+## (pick_target, and the phone's attack button); null when enemies is empty.
+static func pick_among(enemies: Array, from: Vector3, facing: Vector3) -> Node3D:
 	var mode: StringName = StringName(str(GameState.get_setting(TARGET_SETTING, TARGET_NEAREST)))
 	if mode != TARGET_NEAREST:
-		return _pick_weakest(caster, mode == TARGET_LOWEST_SHARE)
-	var from := caster.global_position
+		return _pick_weakest(enemies, from, mode == TARGET_LOWEST_SHARE)
 	var ahead := Vector3(facing.x, 0.0, facing.z)
 	var best_front: Node3D = null
 	var best_back: Node3D = null
 	var front_d := INF
 	var back_d := INF
-	for enemy in _in_reach(caster):
+	for enemy: Node3D in enemies:
 		var offset := Vector3(enemy.global_position.x - from.x, 0.0, enemy.global_position.z - from.z)
 		var d := offset.length()
 		if ahead.is_zero_approx() or offset.dot(ahead) >= 0.0:
@@ -113,13 +118,12 @@ func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
 	return best_front if best_front != null else best_back
 
 
-## The enemy within reach with the least HP, or the smallest share of it.
-func _pick_weakest(caster: Node3D, by_share: bool) -> Node3D:
-	var from := caster.global_position
+## The enemy among enemies with the least HP, or the smallest share of it.
+static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node3D:
 	var best: Node3D = null
 	var best_hp := INF
 	var best_d := INF
-	for enemy in _in_reach(caster):
+	for enemy: Node3D in enemies:
 		var health := enemy.get(&"health") as HealthComponent
 		if health == null:
 			continue
