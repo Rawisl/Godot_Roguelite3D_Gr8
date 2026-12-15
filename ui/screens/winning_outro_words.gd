@@ -1,10 +1,20 @@
 extends LoopNumber
-## The words of the winning outro: the speech nobody can read, the one line at the end, and the word
-## about skipping.
+## The words of the winning outro: the speech nobody can read, the lines under the picture, the last
+## one at the end, and the word about skipping.
 
 const SIZE := 40
 ## Where the intro film writes its farewell, a little higher to stay clear of the word about skipping.
 const BASELINE := 660.0
+## The lines under the picture: [key, from, to], the voice of the intro film again, now that the way
+## has been walked. None runs while a bubble is up.
+const LINES: Array[Array] = [
+	["winning_outro.line.dawn", 0.8, 5.0],
+	["winning_outro.line.fallen", 5.8, 10.2],
+	["winning_outro.line.rise", 10.6, 16.0],
+	["winning_outro.line.together", 17.0, 22.0],
+	["winning_outro.line.fell", 22.4, 24.8],
+	["winning_outro.line.fading", 35.5, 41.0],
+]
 ## The bubble of the people: [fill, edge, letters].
 const TONE: Array[Color] = [Color(0.078, 0.090, 0.122, 0.92), Color(0.490, 0.529, 0.612), Color(0.902, 0.922, 0.969)]
 
@@ -36,6 +46,7 @@ func _draw() -> void:
 		_draw_speech(_bubble_style, _bubble_box(letters, bubble[0]), bubble[0], PackedColorArray(TONE), bubble[2], letters, bubble[3], bubble[4], time)
 	if font == null:
 		return
+	_draw_lines(font, LINES, time, white, red)
 	if alpha > 0.0:
 		var text := tr("winning_outro.farewell")
 		_draw_words(font, text, _words_size(font, text, SIZE), BASELINE, written, time, alpha, white, red)

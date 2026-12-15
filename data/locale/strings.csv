@@ -1647,9 +1647,23 @@ beginner_loot.gold.body,Dùng để mua đồ ở cửa hàng và mua thẻ kỹ
 beginner_loot.mithril.title,Mithril
 beginner_loot.mithril.body,Dùng để sửa thành khẩn cấp và sửa vũ khí của boss.\nCách sửa vũ khí sẽ chỉ ở đợt 5.
 beginner_loot.go,Vào trận
-intro_film.farewell,[Hãy]............[bảo]........[trọng]...[!]
+intro_film.farewell,[Hãy...bảo...trọng!]
 intro_film.skip,Giữ để bỏ qua
-winning_outro.farewell,Làm tốt lắm nhưng [thử thách lớn hơn] vẫn còn phía trước...
+intro_film.line.wake,Đi chậm một chút cũng được. Ở đây còn nhiều thứ đáng nhìn lắm.
+intro_film.line.parents,Hai người ấy hay thức chờ cửa.
+intro_film.line.children,"Lũ nhỏ chơi đuổi bắt, gọi mãi chẳng đứa nào chịu về. Cứ để chúng chơi."
+intro_film.line.village,"Ông thợ rèn kia nóng tính, nhưng nhờ gì ông cũng làm."
+intro_film.line.siege,Rồi chúng kéo đến.
+intro_film.line.guard,"Anh lính gác ấy run lắm, thấy không? Thế mà vẫn đứng chắn ở đó."
+intro_film.line.army,"Còn kẻ đứng tít đằng sau kia, hắn có gọi tên bạn thì làm ơn đừng trả lời."
+intro_film.line.foxes,"Mình cũng từng đi qua đây, cũng đã hứa với họ là sẽ quay về."
+winning_outro.line.dawn,Vẫn còn đi được chứ? Chỉ còn một đoạn này nữa thôi.
+winning_outro.line.fallen,Chỗ này mình nhớ. Lần đó mình chỉ đến được đây.
+winning_outro.line.rise,Cho mình đi cùng với. Lần này mình không làm vướng chân đâu.
+winning_outro.line.together,Đông đủ cả rồi đấy.
+winning_outro.line.fell,Hắn ngã thật rồi kìa.
+winning_outro.line.fading,Nhìn giúp mình cả đoạn này nữa. Hồi đó mình chưa được thấy.
+winning_outro.farewell,[Cảm] [ơn] [nhé][!]
 
 practice.trade,"Chợ, vật phẩm và thành"
 practice.skills,"Kỹ năng"
