@@ -61,6 +61,9 @@ func _ready() -> void:
 	_run = get_tree().get_first_node_in_group(BeginnerRun.GROUP) as BeginnerRun
 	set_process(_run != null)
 	if _run == null:
+		# Only added for the beginner run; otherwise they would stay behind, out of the tree.
+		_arrows.free()
+		_guide_arrow.free()
 		return
 	_arrows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_arrows.mouse_filter = Control.MOUSE_FILTER_IGNORE
