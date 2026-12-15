@@ -1,7 +1,7 @@
 class_name GuidePages
 extends Node
-## Opens the encyclopedia on the right page the first time the player meets a mechanic: the
-## Commander mode, the Hazard Trial room, each boss and each weapon gained. Each page opens by
+## Opens the encyclopedia on the right page the first time the player meets a boss or gains a
+## weapon. Each page opens by
 ## itself once per account (a flag in the save). The game pauses while the page is open, like
 ## the pause menu, and Esc or Back closes it. A page waits while the game is already paused (boss
 ## intro, weapon pick, pause menu), while another dialog is open, and while the tutorial still
@@ -9,7 +9,6 @@ extends Node
 
 const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const ENCYCLOPEDIA := preload("res://ui/screens/encyclopedia.gd")
-const HOW_TO_PLAY := "encyclopedia.huong_dan_choi"
 
 ## Off: request() queues nothing, so no page opens by itself. The HUD scene turns it off for now;
 ## the rest of the system stays as it was, ready to be switched back on.
@@ -24,8 +23,6 @@ var _hazard_crossing := false
 func _ready() -> void:
 	add_to_group(&"guide_pages")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void:
-		request(HOW_TO_PLAY, "hud.hazard.title"))
 	EventBus.hazard_trial_crossing_started.connect(func(_origin: Vector3) -> void: _hazard_crossing = true)
 	EventBus.hazard_trial_crossing_finished.connect(func() -> void: _hazard_crossing = false)
 	EventBus.hazard_trial_crossing_cancelled.connect(func() -> void: _hazard_crossing = false)

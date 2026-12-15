@@ -50,6 +50,22 @@ Màu phẳng theo từng mặt đá của `contents/assets/environment/rubble/to
 | rubble_roof | `#3D4C36` | Mảnh ngói xanh, mặt trên |
 | rubble_roof_dark | `#2B3625` | Mảnh ngói xanh, mặt bên và mặt dưới |
 
+### Hư hại Fortress
+
+Lửa, khói, bụi và đá vỡ khi Fortress mất máu và khi cổng bị phá (`art/vfx/fortress_damage_fx.gd`, `art/vfx/outer_defences.gd`, `art/vfx/fortress_fx_parts.gd`, `ui/screens/defeat_outro.gd`). Lửa và khói là chuỗi màu chạy theo đời hạt, từ trái sang phải.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| fortress_flame | `#FFE673`, `#FF851A`, `#B82B0D` 85% alpha, `#330F08` 0% alpha | Ngọn lửa trên tường, nhà và khu phố (`FLAME_COLORS`) |
+| fortress_smoke | `#332B26` 0% alpha, `#332E2B` 72% alpha, `#5C5754` 0% alpha | Khói theo lửa (`SMOKE_COLORS`) |
+| fortress_dust_fall | `#9E8C73` 60% alpha tan dần | Bụi khi đá rơi khỏi tường (`DUST_COLORS`) |
+| fortress_stone | `#787366` | Khối đá rơi dưới chân tường và mảnh đá của cổng vỡ (`FortressFxParts.STONE`) |
+| fortress_gate_timber | `#5C3B21` | Mảnh gỗ cổng vỡ (`GATE_TIMBER`) |
+| fortress_gate_dust | `#A89175` 42% alpha | Bụi khi cổng bị húc và vỡ (`GATE_DUST`) |
+| fortress_field_dust | `#A38761` 45% alpha | Bụi khi hàng rào và khung chông đổ (`FIELD_DUST`) |
+| fortress_stake_tip | `#C2A880` | Mũi nhọn của hàng rào và khung chông (`TIP_COLOR`) |
+| fortress_stake_char | `#29211C` | Gỗ hàng rào cháy sém (`CHAR_COLOR`) |
+
 ### Vòng thẻ tower
 
 Vòng sáng trên đất quanh mỗi tower có thẻ bị động (`art/vfx/tower_buff_fx_manager.gd`, shader `aura_ring.gdshader`).

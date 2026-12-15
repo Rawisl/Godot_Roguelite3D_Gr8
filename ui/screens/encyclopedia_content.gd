@@ -9,10 +9,10 @@ const INK := Color("#382318")
 const RED := Color("#772e23")
 ## Ink for emphasized phrases and values on each paper category.
 const HIGHLIGHT_INK: Dictionary[String, Color] = {
-	"encyclopedia.huong_dan_choi": Color("#1f6fa8"),
 	"encyclopedia.tien_te": Color("#b06d00"),
 	"controls.group.build": Color("#3f7d2a"),
 	"encyclopedia.quan_dich": Color("#c0431f"),
+	"encyclopedia.quai_tinh_anh": Color("#7b3fa6"),
 	"hud.offscreen.boss": Color("#b02a63"),
 	"encyclopedia.ky_nang": Color("#7a45b8"),
 	"panel.weapon.title": Color("#3a5fb0"),
@@ -82,11 +82,9 @@ const PICTURE := "res://contents/assets/encyclopedia/%s.png"
 const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "encyclopedia.uy_tin": "reputation",
 	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
-const GUIDE_IDS := {"encyclopedia.muc_tieu": "goal", "encyclopedia.vong_mot_dot": "wave",
-	"panel.build.title": "build", "hud.hazard.title": "hazard",
-	"encyclopedia.boss_va_cuong_no": "boss", "encyclopedia.loai_sat_thuong": "damage", "encyclopedia.bang_phim": "keys"}
 ## Pages without entries: their blocks, read from bestiary.world.<page>.<block>.title and .text.
 const WORLD := {
+	"encyclopedia.quai_tinh_anh": ["elite", ["intro", "look", "stats", "endless", "tips"]],
 	"encyclopedia.thoi_tiet": ["weather", ["intro", "rain", "fog", "sandstorm", "blood_moon", "note"]],
 	"encyclopedia.modifier_dot": ["curse", ["intro", "swift", "armored", "note"]],
 	"encyclopedia.debuff": ["status", ["intro", "slow", "stun", "tower_slow"]],
@@ -100,22 +98,17 @@ const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
 const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
 	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
-## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
-@export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
-	"controls.group.character", "controls.group.build", "controls.group.other"]
-
-@export var guide_pages: Dictionary[String, Array] = {
-	"encyclopedia.vong_mot_dot": ["bestiary.page.clock","hud.state.prep","bestiary.page.reward","bestiary.page.deck"],
-	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
-	"encyclopedia.loai_sat_thuong": ["damage.physical","damage.magic"],
-}
 var category := ""
 var entry := ""
 var view_index := 0
 ## Set by the encyclopedia for a temporary reading-layout preview. Does not write discoveries.
 var preview_all_pages := false
-var _pattern_cache: Array[RegEx] = []
-var _marked_font: FontVariation
+## Shared by every page and every opening of the book; built again only when the language changes.
+static var _pattern_cache: Array[RegEx] = []
+static var _pattern_locale := ""
+static var _marked_font: FontVariation
+## Numbers a world page quotes, read once per page from its resources.
+static var _world_cache: Dictionary = {}
 
 func populate(group: String, page: String) -> void:
 	category = group
@@ -132,9 +125,6 @@ func _render() -> void:
 	if not preview_all_pages and not BookDiscovery.known(category, entry):
 		_label(self,"???",52,INK,true)
 		_unknown_page()
-		return
-	if category == "encyclopedia.huong_dan_choi":
-		_tutorial()
 		return
 	_label(self, category if category != entry else "encyclopedia.bach_khoa_toan_thu", 22, RED, true)
 	_label(self, entry, 47, INK, true)
@@ -208,73 +198,6 @@ func _badge(caption: String, color: Color, icon: Texture2D = null) -> void:
 	mark.offset_top = -BADGE_ICON_SIZE * 0.5
 	mark.offset_bottom = BADGE_ICON_SIZE * 0.5
 	badge.add_child(mark)
-
-func tutorial_titles() -> Array:
-	return tutorial_pages if entry == "encyclopedia.bang_phim" else guide_pages.get(entry, [entry])
-
-func _tutorial() -> void:
-	var titles := tutorial_titles()
-	if titles.is_empty():
-		_label(self, entry, 48, INK, true)
-		return
-	_label(self, titles[view_index], 48, INK, true)
-	var row := HBoxContainer.new()
-	row.name = "TutorialCarousel"
-	row.add_theme_constant_override("separation", 22)
-	add_child(row)
-	if titles.size() > 1:
-		_tutorial_button(row, "‹", posmod(view_index - 1, titles.size()), false)
-	var image := _cell(row, "encyclopedia.minh_hoa", OCHRE)
-	image.custom_minimum_size.y = 275
-	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if titles.size() > 1:
-		_tutorial_button(row, "›", (view_index + 1) % titles.size(), false)
-	var dots := HBoxContainer.new()
-	dots.name = "TutorialDots"
-	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(dots)
-	for i in titles.size():
-		_tutorial_button(dots, "", i, true)
-	var description := DRAG_SCROLL.new()
-	description.name = "TutorialDescription"
-	description.size_flags_vertical = SIZE_EXPAND_FILL
-	description.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Drag or the wheel still scroll it; the bar stays hidden so only the frame shows.
-	description.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	var frame := StrokeBox.new()
-	frame.size_flags_vertical = SIZE_EXPAND_FILL
-	add_child(frame)
-	frame.add_child(description)
-	frame.watch(description)
-	var page := _section(description, "")
-	page.add_theme_constant_override("separation", 12)
-	_text(page, _fmt("bestiary.guide.%s.%d" % [GUIDE_IDS.get(entry, ""), view_index + 1]))
-
-func _tutorial_button(parent: Control, glyph: String, destination: int, dot: bool) -> void:
-	var button := Button.new()
-	button.text = glyph
-	button.flat = true
-	button.set_meta("view", destination)
-	button.tooltip_text = tr(tutorial_titles()[destination])
-	button.accessibility_name = button.tooltip_text
-	button.custom_minimum_size.x = 40 if dot else 58
-	button.size_flags_vertical = SIZE_SHRINK_CENTER
-	button.add_theme_color_override("font_color", RED if dot and destination == view_index else INK)
-	button.add_theme_font_size_override("font_size", 27 if dot else 46)
-	button.toggle_mode = dot
-	if dot:
-		var current := destination == view_index
-		button.icon = DOT_ICON if current else RING_ICON
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.add_theme_constant_override("icon_max_width", DOT_SIZE)
-		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
-			button.add_theme_color_override(state, RED if current else INK)
-	button.button_pressed = dot and destination == view_index
-	parent.add_child(button)
-	button.pressed.connect(func():
-		button.set_pressed_no_signal(dot and destination == view_index)
-		view_requested.emit(destination)
-	)
 
 func _currency() -> void:
 	var icon := _texture(CURRENCY_ICONS.get(_entry_id().trim_prefix("currency."), ""))
@@ -482,8 +405,11 @@ func _boss_attacks() -> void:
 		i += 1
 
 func _boss_tactics() -> void:
-	_text(_section(self,"bestiary.section.phase_two"),_lore("phase_two"))
-	_text(_section(self,"encyclopedia.cuong_no"),tr("bestiary.boss.enrage"))
+	# A boss can name its second phase and replace the shared Enrage note with its own.
+	var phase_title := _lore("phase_two.title")
+	_text(_section(self,phase_title if not phase_title.is_empty() else "bestiary.section.phase_two"),_lore("phase_two"))
+	var enrage := _lore("enrage")
+	_text(_section(self,"encyclopedia.cuong_no"),enrage if not enrage.is_empty() else tr("bestiary.boss.enrage"))
 	_text(_section(self,"encyclopedia.chien_thuat"),_lore("tactics"))
 
 func _weapon() -> void:
@@ -597,7 +523,7 @@ func _world() -> void:
 	if not WORLD.has(entry):
 		return
 	var page: String = WORLD[entry][0]
-	var values := _world_values()
+	var values := _world_values(page)
 	for block: String in WORLD[entry][1]:
 		var key := "bestiary.world.%s.%s" % [page,block]
 		var title := tr(key + ".title")
@@ -614,33 +540,53 @@ func _world() -> void:
 			row.add_child(column)
 		_text(column,_fmt(key + ".text",values))
 
-## Numbers the world pages quote, read from GameConfig and the weather and curse data.
-func _world_values() -> Dictionary:
-	var values := {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval,
-		"min_wave": GameConfig.curse_min_wave, "chance": roundi(GameConfig.curse_chance*100.0)}
-	var rain := load("res://data/weather/rain.tres") as WeatherData
-	var fog := load("res://data/weather/fog.tres") as WeatherData
-	var sand := load("res://data/weather/sandstorm.tres") as WeatherData
-	var moon := load("res://data/weather/blood_moon.tres") as WeatherData
-	var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
-	var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
+## Numbers the world page quotes, read from GameConfig and only the resources that page needs.
+static func _world_values(page: String) -> Dictionary:
+	if _world_cache.has(page):
+		return _world_cache[page]
+	var values := {}
 	# A missing resource leaves its placeholders as they are instead of stopping the page.
-	if rain != null:
-		values["burn"] = roundi(rain.burn_duration_mult*100.0)
-	if fog != null:
-		values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
-	if sand != null:
-		values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
-		values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
-	if moon != null:
-		values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
-		values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
-	if swift != null:
-		values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
-	if armored != null:
-		values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
-		values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+	match page:
+		"weather":
+			values = {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval}
+			var rain := load("res://data/weather/rain.tres") as WeatherData
+			var fog := load("res://data/weather/fog.tres") as WeatherData
+			var sand := load("res://data/weather/sandstorm.tres") as WeatherData
+			var moon := load("res://data/weather/blood_moon.tres") as WeatherData
+			if rain != null:
+				values["burn"] = roundi(rain.burn_duration_mult*100.0)
+			if fog != null:
+				values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
+			if sand != null:
+				values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
+				values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
+			if moon != null:
+				values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
+				values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
+		"curse":
+			values = {"min_wave": GameConfig.curse_min_wave, "chance": roundi(GameConfig.curse_chance*100.0)}
+			var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
+			var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
+			if swift != null:
+				values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
+			if armored != null:
+				values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
+				values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+		"elite":
+			var scale := _scale_config()
+			if scale != null:
+				values = {"elite_min": scale.elite_per_wave_min, "elite_max": scale.elite_per_wave_max,
+					"elite_tail": roundi(scale.elite_tail_share*100.0), "elite_victory": GameConfig.victory_wave,
+					"elite_hp": UiFormat.num(scale.elite_hp_mult), "elite_dmg": UiFormat.num(scale.elite_damage_mult),
+					"elite_size": UiFormat.num(scale.elite_size), "elite_fortress": roundi((scale.elite_fortress_damage_mult-1.0)*100.0),
+					"endless_min": roundi(scale.endless_elite_chance_min*100.0), "endless_max": roundi(scale.endless_elite_chance_max*100.0),
+					"endless_hp": UiFormat.num(scale.endless_elite_hp_mult), "endless_dmg": UiFormat.num(scale.endless_elite_damage_mult),
+					"endless_size": UiFormat.num(scale.endless_elite_size)}
+	_world_cache[page] = values
 	return values
+
+static func _scale_config() -> ScaleConfig:
+	return load("res://data/config/scale_config.tres") as ScaleConfig
 
 ## Key of the open entry inside bestiary.*: grunt, tower.arrow, weapon.frost, skill.whirlwind,
 ## currency.gold. The Heal Station is both a building and a skill, so the group decides.
@@ -674,7 +620,13 @@ func _fmt(key: String, values := {}) -> String:
 		"xp_tower": roundi(GameConfig.xp_tower_only_pct*100.0),
 		"countdown": UiFormat.num(GameConfig.opening_countdown),
 		"clock_extra": UiFormat.num(GameConfig.wave_clock_extra),
+		"victory_wave": GameConfig.victory_wave,
 	}
+	if key.begins_with("bestiary.necromancer."):
+		var scale := _scale_config()
+		if scale != null:
+			shared["hidden_chance"] = roundi(scale.endless_hidden_boss_chance*100.0)
+			shared["hidden_block"] = scale.endless_hidden_boss_block
 	shared.merge(values,true)
 	return UiFormat.tr_fmt(StringName(key),shared)
 
@@ -732,7 +684,7 @@ func _stroke(parent: Control) -> void:
 	rest.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(rest)
 
-## Only the guide adds a blank gap between paragraphs; numbered lists count their lines from 1.
+## Numbered lists count their lines from 1.
 func _text(parent: Control, text: String, px := 21, numbered := false) -> void:
 	var lines := text.replace("\r", "").split("\n", false)
 	var count := 0
@@ -745,9 +697,6 @@ func _text(parent: Control, text: String, px := 21, numbered := false) -> void:
 		paragraph.size_flags_horizontal = SIZE_EXPAND_FILL
 		if parent.has_meta(&"indent_body"):
 			paragraph.add_theme_constant_override("margin_left", BODY_INDENT)
-		var guide := category == "encyclopedia.huong_dan_choi"
-		if guide and i > 0:
-			paragraph.add_theme_constant_override("margin_top", 12)
 		parent.add_child(paragraph)
 		_accent_body(paragraph, line, px, "%d. " % count if numbered else "", parent.has_meta(&"story"))
 
@@ -841,12 +790,12 @@ func _sentence_break(caption: String, from: int, to: int) -> bool:
 
 ## Compiled once: game nouns with their quantity words, entry names, numbers with units, effects, and limits.
 func _patterns() -> Array[RegEx]:
-	if not _pattern_cache.is_empty():
+	if not _pattern_cache.is_empty() and _pattern_locale == TranslationServer.get_locale():
 		return _pattern_cache
+	_pattern_cache.clear()
+	_pattern_locale = TranslationServer.get_locale()
 	var names: Array[String] = TERMS_EXACT.duplicate()
 	for group in BookIndex.INDEX:
-		if group == "encyclopedia.huong_dan_choi":
-			continue
 		for key in BookIndex.INDEX[group]:
 			var title := tr(key)
 			if title != key and not names.has(title):

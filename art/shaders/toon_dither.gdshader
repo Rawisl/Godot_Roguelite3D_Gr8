@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://art/shaders/toon_common.gdshaderinc"
+#include "res://art/shaders/fortress_wear.gdshaderinc"
 
 // Độ đặc của vật che, OcclusionManager chỉnh qua DitherFade (model chỉ huy: ChaseCameraFade).
 // Dither theo ma trận Bayer 8x8 (discard), không dùng alpha blend.
@@ -21,6 +22,11 @@ const float BAYER_8X8[64] = float[](
 	15.0, 47.0, 7.0, 39.0, 13.0, 45.0, 5.0, 37.0,
 	63.0, 31.0, 55.0, 23.0, 61.0, 29.0, 53.0, 21.0);
 
+void vertex() {
+	wear_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wear_normal = MODEL_NORMAL_MATRIX * NORMAL;
+}
+
 void fragment() {
 	if (dither_alpha < 1.0) {
 		ivec2 p = ivec2(FRAGCOORD.xy) % 8;
@@ -29,4 +35,7 @@ void fragment() {
 		}
 	}
 	toon_surface(UV, ALBEDO, ROUGHNESS, AO, AO_LIGHT_AFFECT);
+	if (shows_wear && fortress_wear > 0.0) {
+		ALBEDO = wear_surface(ALBEDO, wear_position, wear_normal);
+	}
 }

@@ -36,6 +36,7 @@ func _ready() -> void:
 	# The root is still adding this runner.
 	await get_tree().process_frame
 	_test_moments()
+	_test_lines()
 	await _test_left_midway()
 	await _test_skip()
 	await _test_reduced_motion()
@@ -131,6 +132,22 @@ func _test_moments() -> void:
 	_check(longest < 0.6, "nobody jumps as it steps aside (%.2f m in a tenth of a second at most)" % longest)
 	outro.free()
 	_end_field()
+
+
+func _test_lines() -> void:
+	var words := preload("res://ui/screens/winning_outro_words.gd")
+	var written := true
+	var alone := true
+	var last := 0.0
+	for line in words.LINES:
+		var text := tr(line[0])
+		var full: float = line[1] + text.length() / LoopNumber.LINE_WRITING
+		written = written and text != line[0] and full <= line[2] - LoopNumber.LINE_OUT
+		alone = alone and line[1] >= last and line[2] <= WinningOutro.WORDS_FROM
+		alone = alone and not WinningOutro.BUBBLES.any(func(bubble: Array) -> bool: return line[1] < bubble[2] and line[2] > bubble[1])
+		last = line[2]
+	_check(written, "every line is translated and written out before it goes")
+	_check(alone, "no line runs into another, a bubble or the last words")
 
 
 func _test_left_midway() -> void:
