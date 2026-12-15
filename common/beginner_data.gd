@@ -113,6 +113,8 @@ extends Resource
 @export var first_pick_slow: float
 
 @export_group("Boss weapon")
+## Durability of the worn weapon the smithy practice hands over to mend. The beginner run's own boss
+## weapon comes full.
 @export var weapon_durability: int
 ## Seconds the new weapon stays in hand after each lesson about changing it, before the base sword
 ## comes back.

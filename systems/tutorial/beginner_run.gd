@@ -2061,14 +2061,14 @@ func _on_wave_cleared(wave: int) -> void:
 		SaveManager.mark_beginner_done()
 
 
-## The first boss weapon of the account comes worn, so there is something to mend.
+## The first boss weapon of the account is the one its lesson about changing weapons lights. It comes
+## at full durability, as in any run; only the smithy practice hands over a worn one.
 func _on_weapon_gained(id: StringName) -> void:
 	if _is_gone or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
 		return
 	if not _is_over and wave_manager.current_wave != data.last_wave:
 		return
 	_weapon = id
-	run_state.set_weapon_durability(id, data.weapon_durability)
 
 
 func _on_time_scale_changed(scale: int) -> void:
