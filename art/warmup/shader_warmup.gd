@@ -18,6 +18,8 @@ extends Node3D
 ## the see-through fade and fading effects draw meshes in the transparent pass.
 
 signal finished
+## A batch was drawn: done of total items (a mesh, material, sprite or particle node each).
+signal progress(done: int, total: int)
 
 ## Frames drawn before freeing: the first compiles, the second makes sure it reached the screen.
 const FRAMES := 2
@@ -46,6 +48,10 @@ const PARTICLE_AMOUNT := 8
 static var kept := {}
 
 var list: ShaderWarmupList
+## Items drawn in each batch of FRAMES frames; 0 draws them all in one batch. The web boot draws a
+## few at a time: WebGL compiles every new shader in the frame that first draws it, so one batch
+## of everything froze the page for over a minute with the bar standing still.
+var items_per_frame := 0
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
 var live_root: Node
 
@@ -58,35 +64,54 @@ func _ready() -> void:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
 	var found := collect(list, live_root)
 	keep(found)
-	var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
-	var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
-	var omni := OmniLight3D.new()
-	omni.omni_range = OMNI_RANGE
-	lit.add_child(omni)
-	for group in [plain, lit]:
-		for entry: Array in found["meshes"]:
-			_add_mesh(group, entry[0], entry[1], entry[2])
-		for material: Material in found["materials"]:
-			_add_mesh(group, QuadMesh.new(), [material], null)
-			if _reads_instance_color(material):
-				# GPU particles draw these instanced, which is another shader version.
-				_add_mesh(group, QuadMesh.new(), [material], [true, true])
+	var jobs: Array[Callable] = []
 	for entry: Array in found["meshes"]:
-		_add_mesh(plain, entry[0], entry[1], entry[2], FADE)
+		jobs.append(func(plain: Node3D, lit: Node3D) -> void:
+			_add_mesh(plain, entry[0], entry[1], entry[2])
+			_add_mesh(lit, entry[0], entry[1], entry[2])
+			_add_mesh(plain, entry[0], entry[1], entry[2], FADE))
+	for material: Material in found["materials"]:
+		jobs.append(func(plain: Node3D, lit: Node3D) -> void:
+			for group: Node3D in [plain, lit]:
+				_add_mesh(group, QuadMesh.new(), [material], null)
+				if _reads_instance_color(material):
+					# GPU particles draw these instanced, which is another shader version.
+					_add_mesh(group, QuadMesh.new(), [material], [true, true]))
 	for node: Node3D in found["sprites"]:
-		_add_sprite(lit, node.duplicate())
-		_add_sprite(plain, node)
+		jobs.append(func(plain: Node3D, lit: Node3D) -> void:
+			_add_sprite(lit, node.duplicate())
+			_add_sprite(plain, node))
 	for node: GPUParticles3D in found["particles"]:
-		_add_particles(lit, node.duplicate(0) as GPUParticles3D)
-		_add_particles(plain, node)
+		jobs.append(func(plain: Node3D, lit: Node3D) -> void:
+			_add_particles(lit, node.duplicate(0) as GPUParticles3D)
+			_add_particles(plain, node))
 	_add_canvas(found["canvas"])
 	_add_ui_scenes()
 	var ui_parts := _warm_ui_parts()
-	for i in FRAMES:
-		if DisplayServer.get_name() == "headless":
-			await get_tree().process_frame
-		else:
-			await RenderingServer.frame_post_draw
+	var per_batch := jobs.size() if items_per_frame <= 0 else items_per_frame
+	var done := 0
+	while true:
+		# A batch at a time, each in groups of its own that go once drawn, so no frame compiles
+		# much and a page waiting on the warm-up can still move its bar between batches.
+		var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
+		var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
+		var omni := OmniLight3D.new()
+		omni.omni_range = OMNI_RANGE
+		lit.add_child(omni)
+		var batch_end := mini(done + per_batch, jobs.size())
+		for i in range(done, batch_end):
+			jobs[i].call(plain, lit)
+		done = batch_end
+		for i in FRAMES:
+			if DisplayServer.get_name() == "headless":
+				await get_tree().process_frame
+			else:
+				await RenderingServer.frame_post_draw
+		progress.emit(done, jobs.size())
+		if done >= jobs.size():
+			break
+		plain.queue_free()
+		lit.queue_free()
 	for part in ui_parts:
 		if is_instance_valid(part):
 			part.end_warm_up()
@@ -131,6 +156,8 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 	for folder in warm_list.scene_folders:
 		scene_paths.append_array(_files_in(folder, ["tscn", "scn"]))
 	for path: String in scene_paths:
+		if warm_list.defers(path):
+			continue
 		var packed := load(path) as PackedScene
 		if packed == null:
 			continue
@@ -152,7 +179,7 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
 	for path: String in shader_paths:
-		if warm_list.skips(path):
+		if warm_list.skips(path) or warm_list.defers(path):
 			continue
 		var resource := load(path)
 		var material := _material_from(resource, Shader.MODE_SPATIAL)

@@ -6,10 +6,22 @@ extends CanvasLayer
 
 signal screen_changed(scene_path: String)
 signal dialog_context_changed
+## The boot warm-up drew a batch: the share of it done, 0 to 1. Boot moves its bar with it on the Web.
+signal boot_warm_progress(ratio: float)
+## The menu drew all of the boot's held-back list; for tests.
+signal menu_warm_finished
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
 const ARENA_LOADING_MINIMUM_SECONDS := 5.0
+## Items the Web boot warm-up draws in each batch, so no single frame compiles for long.
+const WEB_BOOT_ITEMS_PER_FRAME := 4
+## The main menu's room, warmed at the end of the Web boot (_warm_menu_room).
+const MENU_ROOM_SCENE := "res://levels/menu_room/menu_room.tscn"
+## Share of the Web boot bar the room's warm-up takes, from how long each took on WebGL.
+const MENU_ROOM_SHARE := 0.28
+## Items the menu draws of its list in each batch: one, so the menu only ever waits for a quick one.
+const MENU_ITEMS_PER_FRAME := 1
 const HAZARD_SHADERS := [
 	"res://art/shaders/hazard_realm_transition.gdshader",
 	"res://art/shaders/hazard_realm_rim.gdshader",
@@ -41,6 +53,13 @@ var _boot_warmed_shadow := -1
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
 var _hazard_shaders_warmed := false
+## Draws the list's deferred files (what only shows from wave 6 on) later in the run. See LateWarmup.
+var late_warmup: LateWarmup
+## On while the Web boot's menu list (ShaderWarmupList.menu_paths) is still to be drawn.
+var _menu_warm_left := false
+## On while the Web boot's card list (ShaderWarmupList.card_paths) waits for the first run's fade.
+var _card_warm_left := false
+var _menu_view: SubViewport
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 ## On from the start of the intro film until the player has woken up: no dialog opens, and notices
@@ -67,7 +86,12 @@ func _ready() -> void:
 	_dialog_holder.child_exiting_tree.connect(func(_node: Node) -> void:
 		dialog_context_changed.emit()
 		_open_next_notice.call_deferred())
+	if warm_shaders_on_first_run:
+		late_warmup = LateWarmup.new()
+		late_warmup.list = shader_warmup_list
+		add_child(late_warmup)
 	EventBus.save_failed.connect(_on_save_failed)
+	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.run_recovered.connect(_on_run_recovered)
 	_watch_startup_load_failure()
 
@@ -166,6 +190,30 @@ func _warm_shaders(scene_path: String) -> void:
 	warmup.live_root = get_tree().current_scene
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
+	if not boot_matches:
+		# The whole list was drawn again, the held-back parts with it.
+		_stop_menu_warm()
+		_menu_warm_left = false
+		_card_warm_left = false
+	if _card_warm_left or _menu_warm_left:
+		# The slow files the boot left to this fade, and what the menu did not get to. What the
+		# menu drew already costs only the draw.
+		_stop_menu_warm()
+		var rest := ShaderWarmupList.new()
+		for part: ShaderWarmupList in ([shader_warmup_list.card_list()] if _card_warm_left else []) \
+				+ ([shader_warmup_list.menu_list()] if _menu_warm_left else []):
+			rest.scenes.append_array(part.scenes)
+			rest.shader_files.append_array(part.shader_files)
+		var held := ShaderWarmup.new()
+		held.list = rest
+		get_tree().current_scene.add_child(held)
+		await held.finished
+		_card_warm_left = false
+		_menu_warm_left = false
+	# What the first fight shows the first time, played for real under the fade (RunRehearsal).
+	await RunRehearsal.play(get_tree().current_scene)
+	if late_warmup != null:
+		await late_warmup.on_run_opened()
 
 
 func _warm_hazard(scene_path: String) -> void:
@@ -193,9 +241,112 @@ func warm_at_boot() -> void:
 		return
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list
+	if OS.has_feature("web"):
+		# Quick files wait for the menu (_warm_in_menu), slow ones the run needs later for the first
+		# run's loading card (_warm_shaders).
+		stage.list = shader_warmup_list.boot_list()
+		stage.items_per_frame = WEB_BOOT_ITEMS_PER_FRAME
+		_menu_warm_left = true
+		_card_warm_left = true
+	var room_share := MENU_ROOM_SHARE if OS.has_feature("web") else 0.0
+	stage.progress.connect(func(done: int, total: int) -> void:
+		boot_warm_progress.emit((1.0 - room_share) * done / maxf(total, 1.0)))
 	get_tree().current_scene.add_child(stage)
 	await stage.finished
+	if OS.has_feature("web"):
+		await _warm_menu_room(func(ratio: float) -> void:
+			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
 	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+
+
+## Builds the main menu's room in a hidden view with a world of its own and shows its meshes a few
+## a frame, so the room's shaders compile under the boot screen in the room's own lights. Its many
+## lamps and its environment ask for shader versions no warm-up list gives, and the menu's first
+## frame froze the page for fifteen seconds and more compiling them. progress gets 0 to 1.
+func _warm_menu_room(progress: Callable) -> void:
+	var packed := load(MENU_ROOM_SCENE) as PackedScene
+	if packed == null:
+		return
+	var view := SubViewport.new()
+	view.name = "MenuRoomWarmupView"
+	view.size = get_viewport().size
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.process_mode = Node.PROCESS_MODE_ALWAYS
+	var main := get_viewport()
+	view.positional_shadow_atlas_size = main.positional_shadow_atlas_size
+	view.positional_shadow_atlas_16_bits = main.positional_shadow_atlas_16_bits
+	view.msaa_3d = main.msaa_3d
+	add_child(view)
+	var room := packed.instantiate()
+	room.set_process_unhandled_input(false)
+	view.add_child(room)
+	var shown: Array[GeometryInstance3D] = []
+	for node in room.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := node as GeometryInstance3D
+		if mesh.visible:
+			mesh.visible = false
+			shown.append(mesh)
+	var done := 0
+	while done < shown.size():
+		for i in range(done, mini(done + WEB_BOOT_ITEMS_PER_FRAME, shown.size())):
+			if is_instance_valid(shown[i]):
+				shown[i].visible = true
+		done = mini(done + WEB_BOOT_ITEMS_PER_FRAME, shown.size())
+		await _frame_drawn()
+		progress.call(float(done) / shown.size())
+	await _frame_drawn()
+	view.queue_free()
+
+
+func _frame_drawn() -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+
+## Draws the Web boot's held-back menu list (ShaderWarmupList.menu_paths) an item a frame while
+## the main menu is up, in a hidden view with a world of its own lit like the run (WarmupStage), so
+## the menu keeps its own 3D. A run started before it is done draws the rest under its fade.
+func _warm_in_menu() -> void:
+	if not _menu_warm_left or _menu_view != null or _shaders_warmed:
+		return
+	var view := SubViewport.new()
+	view.name = "MenuWarmupView"
+	view.size = Vector2i(64, 64)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.process_mode = Node.PROCESS_MODE_ALWAYS
+	var main := get_viewport()
+	view.positional_shadow_atlas_size = main.positional_shadow_atlas_size
+	view.positional_shadow_atlas_16_bits = main.positional_shadow_atlas_16_bits
+	view.msaa_3d = main.msaa_3d
+	add_child(view)
+	_menu_view = view
+	var stage := WarmupStage.new()
+	stage.list = shader_warmup_list.menu_list()
+	stage.items_per_frame = MENU_ITEMS_PER_FRAME
+	var done := [false]
+	stage.finished.connect(func() -> void: done[0] = true)
+	view.add_child(stage)
+	while not done[0] and is_instance_valid(view):
+		await get_tree().process_frame
+	if done[0]:
+		_menu_warm_left = false
+		menu_warm_finished.emit()
+	_stop_menu_warm()
+
+
+func _stop_menu_warm() -> void:
+	if is_instance_valid(_menu_view):
+		_menu_view.queue_free()
+	_menu_view = null
+
+
+func _on_app_state_changed(new_state: int, _old_state: int) -> void:
+	if new_state == GameState.AppState.MAIN_MENU:
+		_warm_in_menu()
+
 
 ## Starts RunPreload once per launch; boot calls it.
 func start_preload() -> void:
