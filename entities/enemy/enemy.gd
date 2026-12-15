@@ -250,6 +250,7 @@ var _hero_unreachable_time: float = 0.0
 var _march_mult: float = 1.0
 var _march_jitter: float = NAN
 var _march_fortress: Node3D = null
+var _march_hero: Node3D = null
 var _fall_count: int = 0
 var wait_timer: float = 0.0
 var _wait_phase: WaitPhase = WaitPhase.NOT_MOVED
@@ -1529,8 +1530,9 @@ func _march_target_mult() -> float:
 		_march_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if _march_fortress != null and _flat_distance_to(_march_fortress) <= GameConfig.lane_march_end_distance:
 		return 1.0
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero != null and _flat_distance_to(hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
+	if not is_instance_valid(_march_hero):
+		_march_hero = get_tree().get_first_node_in_group(&"commander") as Node3D
+	if _march_hero != null and _flat_distance_to(_march_hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
 		return 1.0
 	return maxf(1.0, GameConfig.lane_march_mult * (1.0 + _march_jitter_value()))
 
