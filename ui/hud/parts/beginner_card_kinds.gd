@@ -53,7 +53,7 @@ func row_of(step: StringName) -> Control:
 
 func _process(_delta: float) -> void:
 	var step := _run.step
-	if not _run.is_active() or BeginnerSteps.ORDER.find(step) > BeginnerSteps.ORDER.find(BeginnerSteps.CARD_PASSIVE):
+	if not _run.is_active() or BeginnerRun.cards_learned():
 		# The three cards are taken: the card is done for this run.
 		hide()
 		set_process(false)

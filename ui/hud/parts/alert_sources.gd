@@ -14,7 +14,6 @@ func _ready() -> void:
 	EventBus.wave_started.connect(func(_wave: int, _is_boss: bool) -> void: _potion_told = false)
 	EventBus.run_started.connect(func() -> void: _potion_told = false)
 	EventBus.boss_timer_milestone.connect(_on_boss_timer_milestone)
-	EventBus.weather_changed.connect(_on_weather_changed)
 	EventBus.boss_enraged.connect(func() -> void:
 		_alert(Enums.AlertTier.T1, &"alert.boss_enraged", {"sub_key": &"alert.boss_enraged_sub"}))
 	# The sender already spaces this signal out.
@@ -37,19 +36,6 @@ func _on_low_hp_changed(is_low: bool) -> void:
 	if bag.potions > 0:
 		sub = &"alert.low_hp_drink_phone" if PhoneInput.enabled else &"alert.low_hp_drink"
 	_alert(Enums.AlertTier.T2, &"alert.low_hp", {"sub_key": sub, "key": TutorialHint.cap_text(TownSupplies.ACTION_POTION), "repeat": true})
-
-## A new weather names itself and lists what it changes; nothing is sent when it clears.
-func _on_weather_changed(id: StringName, _wave: int) -> void:
-	var path := "res://data/weather/%s.tres" % id
-	if id == &"" or not ResourceLoader.exists(path):
-		return
-	var data := load(path) as WeatherData
-	var subs: Array = []
-	for effect in WeatherChip.effects(data):
-		subs.append({"key": &"alert.weather_line", "params": {"text": effect.text}})
-		if subs.size() == 3:
-			break
-	_alert(Enums.AlertTier.T2, &"alert.weather", {"name": tr(data.name_key), "subs": subs, "merge": &"weather"})
 
 func _on_boss_timer_milestone(t_mark: int) -> void:
 	if t_mark == int(GameConfig.enrage_warn_time):

@@ -100,7 +100,6 @@ func _ready() -> void:
 	_button.text = tr(&"practice.go")
 	closed.connect(_resume)
 	_run.step_changed.connect(_changed)
-	_run.broken_card_due.connect(show_broken_weapon)
 	_run.overlay_changed.connect(_changed)
 	if _run.practice == &"combat":
 		EventBus.enemy_spawned.connect(_enemy)
@@ -265,8 +264,8 @@ func _process(_delta: float) -> void:
 	if _run.prompt_pending():
 		return
 	if _run.practice.is_empty():
-		# The beginner run teaches on the HUD and in the world. Its cards say where more potions
-		# come from (show_more_potions) and where a broken weapon is mended (show_broken_weapon).
+		# The beginner run teaches on the HUD and in the world. Its card says where more potions come
+		# from (show_more_potions); where a broken weapon is mended comes the way gifts do.
 		set_process(false)
 		return
 	if _run.notice != &"":
@@ -331,18 +330,6 @@ func show_more_potions() -> void:
 	_button.text = tr(&"practice.go")
 	open(true)
 
-
-## A weapon broke: it is mended at the smithy of the quarter.
-func show_broken_weapon(_weapon: StringName) -> void:
-	if visible:
-		return
-	_health.hide()
-	%Kicker.hide()
-	_art(S.SMITHY)
-	%Title.text = tr(&"beginner.broken_weapon.title")
-	_lead.text = tr(&"phone.beginner.broken_weapon" if PhoneInput.enabled else &"beginner.broken_weapon.body")
-	_button.text = tr(&"practice.go")
-	open(true)
 
 
 func _show_enemy(index: int) -> void:

@@ -100,7 +100,10 @@ const BROKEN_WEAPON := &"broken_weapon"
 const GIFT_SMITHY := &"gift_smithy"
 ## The Recall Scroll handed over after the weapon broke, to go back to the market with.
 const GIFT_SCROLL := &"gift_scroll"
-const TRIGGERS: Array[StringName] = [GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
+## The first weather of an account: the fight stands still while an arrow points at the weather's icon
+## by the wave counter, until the pointer goes over it (a tap on a phone) and its effects show.
+const WEATHER := &"weather"
+const TRIGGERS: Array[StringName] = [GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL, WEATHER]
 ## The account has mended a weapon at the smithy once: a broken weapon needs no card about the smithy.
 const LESSON_REPAIRED := &"weapon_repaired"
 const ASIDES: Array[StringName] = SPEED_STEPS + TRIGGERS + [SWAP_PICK]
@@ -114,9 +117,14 @@ const GIFT_ITEM_POTION := &"potion"
 const GIFT_BROKEN := &"broken"
 const GIFT_ITEM_SCROLL := &"scroll"
 const GIFT_ITEM_MITHRIL_PACK := &"mithril_pack"
+## Not a thing handed over: the smithy that mends the weapon that broke, shown the same way.
+const GIFT_SMITHY_CARD := &"smithy_card"
 
-# One checkpoint for the whole opening, earned by leaving town after the full repair.
+# One checkpoint for the whole opening, earned once the skill after the Battlecry is used and the cards
+# are learned.
 const LESSON_BASICS := &"basics"
+## The cards lesson is done (CARD_LESSON).
+const LESSON_CARDS := &"cards"
 
 # Lessons that wait for something to happen. One an account never came to stays open after the
 # guided waves and shows up in a later run.
@@ -129,9 +137,9 @@ const LATE_LESSONS: Array[StringName] = [LESSON_FALL, LESSON_SWAP, LESSON_WEAPON
 const REVIVE_PICK := &"revive_pick"
 const REVIVE_BUFF := &"revive_buff"
 
+## The cards are not in it: they come as soon as the gold pays for one (CARD_LESSON).
 const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
-	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE,
-	COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, FREE,
+	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, FREE,
 	WHEEL_SWAP, TAP_DONE, CALL_WAVE]
 ## The practice lessons replay parts of the longer opening they were made from.
 const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
@@ -215,6 +223,7 @@ const KEYS := {
 	BROKEN_WEAPON: [],
 	GIFT_SMITHY: [],
 	GIFT_SCROLL: [],
+	WEATHER: [],
 	WALK_TO_GATE: [],
 	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
 	FULL_REPAIR: _WALK + [&"interact"],
@@ -236,18 +245,24 @@ const KEYS := {
 const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
 	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
-	SPEED_UP, SPEED_DOWN, COUNTDOWN2, TAUNT, GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
+	SPEED_UP, SPEED_DOWN, COUNTDOWN2, TAUNT, GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL, WEATHER]
+## Lessons of the opening the open reward drawer would hide: it shuts as they begin and stays shut
+## through them, as it does through a step that takes only the click it lights.
+const SHUTS_DRAWER: Array[StringName] = [FIRST_ATTACK, DASH, TAUNT, CAST]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
 ## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
 const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
+## The cards lesson of the beginner run, in order. It stops the fight the first time the gold pays for a
+## card in a break between waves, from the first countdown on, and is learned as a whole (LESSON_CARDS).
+const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE]
 ## Steps of the beginner run each account sees once. Done in an earlier run, a step only keeps the run
 ## going: nothing is shown, lit, frozen or held back.
+## A step is learned only once it is over: a run left in the middle of one teaches it again.
 const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK,
-	COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE,
-	COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, CALL_WAVE]
+	COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST, CALL_WAVE]
 ## Of those, the ones that end at once when done before; the others wait for the fight.
 const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, DASH, TAUNT,
-	CAST, CALL_WAVE, CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
+	CAST, CALL_WAVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
 ## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.

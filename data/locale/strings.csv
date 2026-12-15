@@ -1448,8 +1448,6 @@ weather.fx.tower_range,Tầm bắn mọi tháp {value}%
 weather.fx.arrow_range,Tầm Tháp cung {value}%
 weather.fx.burn_duration,Thời gian thiêu đốt {value}%
 weather.fx.scope,Áp lên cả boss. Không có trong Hazard Trial.
-alert.weather,Thời tiết: {name}
-alert.weather_line,{text}
 boot.status.loading,Đang nạp tài nguyên
 boot.status.compiling,Đang biên dịch
 boot.status.shading,Đang đổ bóng
@@ -1507,8 +1505,8 @@ beginner.move.action,Đi lại trong thành
 beginner.move.where,Giữ các phím di chuyển để đi.
 phone.beginner.move,Kéo cần bên trái để đi.
 beginner.leave_town.action,Ra khỏi thành
-beginner.leave_town.where,Đi tới cổng để ra ngoài.
-phone.beginner.leave_town,Đi tới cổng rồi chạm nút ra ngoài.
+beginner.leave_town.where,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
+phone.beginner.leave_town,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
 beginner.watch_wave1.action,Quân địch đang kéo tới
 beginner.watch_wave1.where,Chúng đi từ đây về phía thành.
 phone.beginner.watch_wave1,Chúng đi từ đây về phía thành.
@@ -1671,6 +1669,17 @@ beginner.broken_weapon.title,Kiếm đã hỏng
 beginner.broken_weapon.body,Về thành để sửa chữa kiếm
 phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
+beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
+phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
+beginner.weather.action,Xem thời tiết
+beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
+phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
+beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
+beginner.gift.smithy_word,lò rèn
+beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
+phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
+beginner.cast.key,Nhấn {key}
+phone.beginner.cast.key,Giữ và kéo để chọn vùng tung kỹ năng
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động

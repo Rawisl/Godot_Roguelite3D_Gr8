@@ -37,7 +37,8 @@ func _update(delta: float) -> void:
 		return
 	if not TownMarkers.park(_beacon, area):
 		return
-	if area.gate == null:
+	# The beginner run's trail on the ground leads the way out instead.
+	if area.gate == null or BeginnerRun.leads_way_out(get_tree()):
 		return
 	var spot := area.gate.global_position
 	var feet := commander.global_position

@@ -822,10 +822,14 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
+| beginner_guide | `#12DEFF` | Mũi tên chỉ đường (ra cổng, về lò rèn), mũi tên ở nút mua và ở icon thời tiết, vòng tròn chỗ đứng sửa thành, vệt tam giác trên mặt đất dẫn ra khỏi thành (nhấp nháy mỗi 1 giây, mờ xuống 35%); tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres`, `systems/tutorial/beginner_marks.gd` (`TRAIL_COLOR`) |
+| beginner_trail_band | nền `#1C1F26` 42%, viền `#D9DEE6` 35% | Dải nền chữ nhật nằm dưới vệt tam giác ra khỏi thành, ôm sát các tam giác | `systems/tutorial/beginner_marks.gd` (`BAND_COLOR`, `BAND_EDGE`) |
+| beginner_caption | chữ `#FFE8AC`, viền chữ `#20130B` 10 px | Dòng chữ cạnh mũi tên ở bài chém đầu tiên, bài xem thời tiết, bài gọi sớm wave và bài dùng kỹ năng sau Khiêu khích | `ui/hud/parts/beginner_pointer.gd` (`CAPTION_COLOR`, `CAPTION_OUTLINE`) |
 | beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |
 | beginner_gift_disc | nền `#3F342C`, viền và quầng `#FFC83D` (quầng 40%) | Đĩa tròn giữa màn hình khi nhận Lướt, Khiêu khích, Mithril, bình máu, rồi bay về chỗ của nó; vòng tỏa ra ở chỗ đó dùng `beginner_light` | `ui/hud/parts/beginner_gift.tscn` (`disc`), `beginner_gift.gd` (`ring_color`) |
 | beginner_gift_dim | `#0D0F13`, độ đục 0,62 | Nền tối sau đĩa nhận đồ | `beginner_gift.tscn` (node `Dim`) |
+| beginner_gift_smithy_word | chữ `#FF6B5E` (cùng `beginner_kind_active`), viền chữ `#1A120B` 10 px | Chữ "lò rèn" trong dòng "Về lò rèn trong thành để sửa kiếm" của thẻ kiếm hỏng; phần còn lại của dòng `#FFEDB8` | `beginner_gift.gd` (`smithy_word_color`), `beginner_gift.tscn` (node `Note`) |
+| beginner_gift_continue | chữ `#FFEDB8`, viền chữ `#1A120B` 8 px, thở từ 45% đến 100% mỗi 1,2 giây | Dòng "Ấn nút bất kỳ để tiếp tục" (điện thoại: "Chạm bất kỳ đâu để tiếp tục") dưới tên đồ được tặng | `beginner_gift.tscn` (node `Continue`), `beginner_gift.gd` (`breath_time`, `breath_low`) |
 | beginner_zoom_dim | `#0D0F13`, độ đục 0,7 | Nền tối khi thanh máu thành hoặc thanh máu chỉ huy được phóng to giữa màn hình; vòng thở quanh thanh không phóng to dùng `beginner_light` | `ui/hud/parts/beginner_zoom.tscn` (node `Dim`), `beginner_zoom.gd` (`ring_color`) |
 | beginner_kind_active | `#FF6B5E` | Chữ "Kỹ năng chủ động" trên thẻ loại thẻ, sáng hơn dải đỏ `#C72924` của thẻ để đọc được trên nền nâu | `ui/hud/parts/beginner_card_kinds.tscn` (`Active/Kind`) |
 | beginner_kind_passive | `#6BD475` | Chữ "Kỹ năng bị động", sáng hơn dải xanh lá `#2A7A3A` của thẻ | `beginner_card_kinds.tscn` (`Passive/Kind`) |

@@ -4,7 +4,7 @@ extends TutorialSpotlight
 ## gold edge, and the rest of the screen dims (beginner_light.gdshader). They are found the way the
 ## lessons' spotlight finds its places. The light stays for frame_time, goes, and comes back every
 ## frame_pause while the step is not done. No hand points: an arrow round the commander leads to the
-## gate or the highlighted fortress, and the Buy buttons still needed get an arrow each.
+## gate, the highlighted fortress or the smithy, and the Buy buttons still needed get an arrow each.
 ## While a step holds the clicks (BeginnerRun.holds_clicks) only the lit things take them; the hint
 ## card lies above this. Phones take every touch, the touch controls live
 ## outside: there the build service and the cards refuse what the step does not ask for.
@@ -13,6 +13,9 @@ extends TutorialSpotlight
 const MAX_POINTS := 96
 const MAX_SHAPES := 8
 const CURSOR_FREE_GROUP := &"frees_cursor"
+## The guide's words beside an arrow, and their outline. Palette `beginner_caption`.
+const CAPTION_COLOR := Color("#ffe8ac")
+const CAPTION_OUTLINE := Color("#20130b")
 
 ## Half width on the ground, and height, of the light round a wall slot with its column.
 @export var slot_reach := 1.0
@@ -31,7 +34,7 @@ const CURSOR_FREE_GROUP := &"frees_cursor"
 @export var gate_arrow_from := 4.0
 ## Real seconds the light stays on a place, and stays away before it reminds again.
 @export var frame_time := 2.0
-@export var frame_pause := 5.0
+@export var frame_pause := 2.0
 @export var weapon_cell: Control
 @export var weapon_wheel: Control
 @export var status_plate: Control
@@ -118,7 +121,8 @@ func _process(delta: float) -> void:
 			or _run.waiting_for_health_focus()):
 		_clear_light()
 		return
-	visible = _run.is_active() and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
+	# The arrow to the smithy shows between lessons too, with nothing lit.
+	visible = (_run.is_active() or _run.leads_to_smithy()) and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
 	var shapes := _lit
 	find_places()
 	_has_target = visible and not _lit.is_empty() and not _run.prompt_pending()
@@ -177,10 +181,11 @@ func _is_frame_due() -> bool:
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.SPEED_UP, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
+			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY,
+			BeginnerSteps.WEATHER, BeginnerSteps.CAST]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
-		return fmod(since, frame_time + 1.0) < frame_time
+		return fmod(since, frame_time + frame_pause) < frame_time
 	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.WALL_DAMAGE, BeginnerSteps.PARTIAL_DAMAGE, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT, BeginnerSteps.CARD_RISE]:
 		return true
 	if _run.wave_manager.wait_for_early_call:
@@ -345,6 +350,10 @@ func find_places() -> void:
 			_light_cell(fortress_repair)
 			_light_fortress_bar()
 		BeginnerSteps.CAST:
+			# Once the skill is held, the light and the arrow go: the aim is free over the whole map while
+			# the fight still stands.
+			if _run.practice.is_empty() and _run.is_aiming_skill():
+				return
 			if (PhoneInput.enabled or _run.practice.is_empty()) and active_slots.get_child_count() > 0:
 				var slot := active_slots.get_child(0) as Control
 				_light_cell(slot)
@@ -382,6 +391,15 @@ func find_places() -> void:
 		BeginnerSteps.SWAP_PICK:
 			for choice in reward_pick.call(&"get_swap_choices"):
 				_light_cell(choice as Control)
+		BeginnerSteps.WEATHER:
+			# The pointer goes over the icon through the light; an arrow from below and its words until
+			# the list of effects opens over them.
+			var chip := get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
+			if _shown(chip):
+				_light_cell(chip)
+				if not chip.is_tip_shown():
+					_buys_from = Vector2.DOWN
+					_buys.append(_rect_of(chip))
 
 
 ## A round control of the phone, by the PhoneControls method that gives its rect.
@@ -520,19 +538,54 @@ func _draw_buy_arrows() -> void:
 	for button in _buys:
 		var tip := button.get_center() + _buys_from * (button.size * 0.5 + Vector2.ONE * (buy_arrow_gap - push))
 		TownArrow.draw_head(_arrows, tip, -_buys_from, buy_arrow_length, guide_color, _guide_arrow.outline)
+	var caption := _arrow_caption()
+	if caption != "" and not _buys.is_empty():
+		# Past the arrow's tail, what to do with what it points at.
+		var reach := buy_arrow_gap + buy_arrow_length + 20.0
+		var button := _buys[0]
+		var centre := Vector2(button.get_center().x, button.end.y + reach + _caption_px())
+		if _buys_from == Vector2.UP:
+			centre.y = button.position.y - reach
+		_draw_caption(centre, caption)
+
+
+## The words that go with the arrow of this step, empty for none.
+func _arrow_caption() -> String:
+	if not _run.practice.is_empty():
+		return ""
+	match _run.step:
+		BeginnerSteps.WEATHER:
+			return tr(&"phone.beginner.weather" if PhoneInput.enabled else &"beginner.weather.where")
+		BeginnerSteps.COUNTDOWN2:
+			return tr(&"phone.beginner.countdown2.caption" if PhoneInput.enabled else &"beginner.countdown2.caption")
+		BeginnerSteps.CAST:
+			if PhoneInput.enabled:
+				return tr(&"phone.beginner.cast.key")
+			return tr(&"beginner.cast.key").format({"key": TutorialHint.cap_text(CommanderInput.SKILLS[0])})
+	return ""
 
 
 ## The arrow and caption draw on the foreground canvas, above the dim shader.
 func _draw_attack_cue(push: float) -> void:
 	var origin := _hero_on_canvas() + Vector2.UP * (freeze_radius + buy_arrow_gap)
-	var font := get_theme_default_font()
-	var px := 38 if PhoneInput.enabled else 34
 	var caption := tr(&"phone.beginner.first_attack" if PhoneInput.enabled else &"beginner.first_attack.where")
-	var extent := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
-	var at := origin - Vector2(extent.x * 0.5, buy_arrow_length + 24.0)
-	_arrows.draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 10, Color("#20130b"))
-	_arrows.draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("#ffe8ac"))
+	_draw_caption(origin - Vector2(0.0, buy_arrow_length + 24.0), caption)
 	TownArrow.draw_head(_arrows, origin + Vector2.DOWN * push, Vector2.DOWN, buy_arrow_length, guide_color, _guide_arrow.outline)
+
+
+func _caption_px() -> int:
+	return 38 if PhoneInput.enabled else 34
+
+
+## A line of the guide's words over the dim, its baseline centred on this point and kept on screen.
+func _draw_caption(centre: Vector2, caption: String) -> void:
+	var font := get_theme_default_font()
+	var px := _caption_px()
+	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var at := centre - Vector2(width * 0.5, 0.0)
+	at.x = clampf(at.x, 16.0, maxf(16.0, size.x - width - 16.0))
+	_arrows.draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 10, CAPTION_OUTLINE)
+	_arrows.draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, CAPTION_COLOR)
 
 
 # Leave room above the shop for the whole arrow before switching from the compass.
@@ -552,9 +605,14 @@ func _lead_the_way(delta: float) -> void:
 			if not front.is_finite() or not TownMarkers.on_screen(camera, front, _stall_margin()):
 				_guide_arrow.point_at(hero.global_position, area.shop_point.global_position, camera, delta)
 		return
+	if _run.leads_to_smithy():
+		if not _shown(shop_panel) and not _shown(smithy_panel):
+			_guide_arrow.point_at(hero.global_position, area.smithy_point.global_position, camera, delta)
+		return
 	if _run.step == BeginnerSteps.GO_REPAIR:
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
-	if not BeginnerSteps.GATE_STEPS.has(_run.step):
+	# The trail on the ground leads the way out.
+	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.leads_out():
 		return
 	var gate := area.inside_gate if bool(hero.call(&"is_in_town")) else area.outside_gate
 	if hero.global_position.distance_to(gate.global_position) > gate_arrow_from:
@@ -573,7 +631,6 @@ func _on_character_panel() -> void:
 ## The drawer has done its part once a tower is raised or the last card is taken, the shop once
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
-	_shader.set_shader_parameter(&"highlight_only", _run.practice.is_empty() and step == BeginnerSteps.CAST)
 	if _run.practice.is_empty() or _run.practice == &"trade" or _step_before in [BeginnerSteps.LURE, BeginnerSteps.TAP_SWAP]:
 		_clear_light()
 	stall_prompt.visible = not BeginnerSteps.NO_STALLS.has(step)
@@ -586,6 +643,12 @@ func _on_beginner_step(step: StringName) -> void:
 		if target != TownArea.STALL_SMITHY:
 			smithy_panel.hide()
 	reward_pick.call(&"refresh")
+	if BeginnerRun.holds_drawer(get_tree()):
+		# A lesson the cards would hide, such as the Battlecry coming while they are looked at.
+		reward_pick.call(&"collapse")
+	if _run.practice.is_empty() and _step_before in BeginnerSteps.CARD_STEPS and not BeginnerSteps.CARD_LESSON.has(step):
+		# The cards lesson is over: the fight comes back under the drawer.
+		reward_pick.call(&"collapse")
 	match step:
 		BeginnerSteps.WATCH_TOWER, BeginnerSteps.CHARACTER, BeginnerSteps.WHEEL_SWAP:
 			reward_pick.call(&"collapse")

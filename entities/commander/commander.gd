@@ -978,6 +978,29 @@ func can_wait_for_skill() -> bool:
 	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
 
 
+## The reader of the commander's keys, for a lesson that presses, keeps or clears them.
+func command_input() -> CommanderInput:
+	return _cmd_input
+
+
+## Seconds before the Battlecry can be used again, and seconds its circle still stands.
+func battle_cry_cooldown() -> float:
+	return _battle_cry_cd_timer
+
+
+func battle_cry_time_left() -> float:
+	return _battle_cry_active_timer
+
+
+## Makes the Battlecry and the dodge ready at once, as a lesson that hands them over needs.
+func ready_battle_cry_now() -> void:
+	_battle_cry_cd_timer = 0.0
+
+
+func ready_dodge_now() -> void:
+	_dodge_cooldown_timer = 0.0
+
+
 ## Ends a swing or a dodge the beginner run froze halfway: it would never end while the commander
 ## stands still, and would hold back the key that lets the fight go on.
 func settle_frozen_action() -> void:
