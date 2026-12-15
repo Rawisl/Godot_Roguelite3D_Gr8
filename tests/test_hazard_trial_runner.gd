@@ -182,7 +182,7 @@ func test_roll() -> void:
 		if trial.event_roll(boss_wave):
 			on += 1
 	_wm.run_seed = seed_before
-	assert_true(on > 250 and on < 350, "About three boss waves in ten roll the first event (%d / 1000)" % on)
+	assert_true(on > 150 and on < 250, "About two boss waves in ten roll the first event (%d / 1000)" % on)
 	_rolls.clear()
 	trial.roll_event(boss_wave - 1)
 	assert_true(_rolls.is_empty() and trial.event_wave == 0, "A normal wave never rolls the event")

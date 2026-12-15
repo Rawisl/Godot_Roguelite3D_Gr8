@@ -239,6 +239,8 @@ func test_boss_comes_at_cycle_end_with_leftovers() -> void:
 func test_background_stream() -> void:
 	print("
 [CASE] background stream between the flags")
+	var chance := GameConfig.cycle_trickle_chance
+	GameConfig.cycle_trickle_chance = 1.0
 	await _setup(2)
 	_wm._start_next_wave()
 	_spawn_all()
@@ -276,6 +278,28 @@ func test_background_stream() -> void:
 		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
 	assert_true(_spawned.size() == after_clear, "No stream unit after the flag is cleared")
 	await _teardown()
+
+	print("
+[CASE] a flag without the stream roll sends no lone units")
+	GameConfig.cycle_trickle_chance = 0.0
+	await _setup(2)
+	_wm._start_next_wave()
+	_spawn_all()
+	var grouped_only := _spawned.size()
+	for i in range(5):
+		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+	assert_true(_spawned.size() == grouped_only, "No stream unit on a flag that missed the roll")
+	await _teardown()
+	GameConfig.cycle_trickle_chance = 0.2
+	var rolled := 0
+	var probe := WaveManager.new()
+	for w in range(1, 201):
+		probe.run_seed = 7
+		if probe.has_cycle_stream(w):
+			rolled += 1
+	probe.free()
+	assert_true(rolled > 15 and rolled < 70, "About 20%% of the flags send the stream (%d of 200)" % rolled)
+	GameConfig.cycle_trickle_chance = chance
 
 
 func test_boss_hp_scale() -> void:

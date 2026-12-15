@@ -207,6 +207,7 @@ locale/fallback="vi"
 3d_physics/layer_5="proj_player"
 3d_physics/layer_6="proj_enemy"
 3d_physics/layer_7="click"
+3d_physics/layer_9="town_gate"
 
 [physics]
 
@@ -219,3 +220,10 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
+
+[shader_globals]
+
+fortress_wear={
+"type": "float",
+"value": 0.0
+}

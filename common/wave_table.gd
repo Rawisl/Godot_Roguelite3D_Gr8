@@ -13,12 +13,9 @@ extends Resource
 @export var spawn_overlap_radius: float = 1.0
 @export var spawn_retry_delay: float = 0.2
 @export var spawn_retry_timeout: float = 3.0
-## A normal wave comes out in groups: group_base_count groups, one more every group_step waves, at
-## most group_max, and never so many that a group holds fewer than group_min_size units.
-@export var group_base_count: int = 2
-@export var group_step: int = 5
-@export var group_max: int = 8
-@export var group_min_size: int = 4
+## A normal wave comes out in groups of at most group_size_max units (4-5 with the default 5),
+## each group out of one spawn zone, group_spawn_delay_min/max apart inside it.
+@export var group_size_max: int = 5
 
 @export_group("Composition Constraints")
 @export var archer_max_ratio: float = 0.40
@@ -33,12 +30,12 @@ func is_boss_wave(wave: int) -> bool:
 func get_boss_index(wave: int) -> int:
 	return (wave / boss_every) if is_boss_wave(wave) else 0
 
-## Groups a normal wave of unit_count units comes in: grows with the wave up to group_max, and each
-## group keeps at least group_min_size units (a wave with fewer units than that is one group).
-func get_group_count(wave: int, unit_count: int) -> int:
-	var wanted := group_base_count + int(floor(float(maxi(wave, 0)) / float(maxi(group_step, 1))))
-	var fit := unit_count / maxi(group_min_size, 1)
-	return maxi(1, mini(mini(wanted, group_max), fit))
+## Groups a normal wave of unit_count units comes in: as few as keep every group at most
+## group_size_max units. The units are dealt evenly, so the sizes differ by one at most (12 units
+## make 4 + 4 + 4, not 5 + 5 + 2). wave is kept for the callers; the size does not grow with it.
+func get_group_count(_wave: int, unit_count: int) -> int:
+	var size_max := maxi(group_size_max, 1)
+	return maxi(1, ceili(float(unit_count) / float(size_max)))
 
 func get_available_groups(wave: int) -> Array[WaveGroup]:
 	var result: Array[WaveGroup] = []

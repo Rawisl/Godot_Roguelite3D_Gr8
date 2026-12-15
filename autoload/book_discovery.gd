@@ -2,15 +2,14 @@ extends Node
 ## Discoveries belong to the active save profile and survive the end of a run.
 signal changed
 
+## Test cheat: every page reads as known. Never saved.
+var reveal_all := false:
+	set(value):
+		reveal_all = value
+		changed.emit()
+
 ## Always available, including for profiles created before the encyclopedia existed.
 const STARTING_PAGES := [
-	"encyclopedia.huong_dan_choi/encyclopedia.muc_tieu",
-	"encyclopedia.huong_dan_choi/encyclopedia.vong_mot_dot",
-	"encyclopedia.huong_dan_choi/panel.build.title",
-	"encyclopedia.huong_dan_choi/encyclopedia.bang_phim",
-	"encyclopedia.huong_dan_choi/hud.hazard.title",
-	"encyclopedia.huong_dan_choi/encyclopedia.boss_va_cuong_no",
-	"encyclopedia.huong_dan_choi/encyclopedia.loai_sat_thuong",
 	"encyclopedia.tien_te/summary.row.gold",
 	"encyclopedia.tien_te/encyclopedia.xp",
 	"encyclopedia.tien_te/summary.row.prestige",
@@ -35,6 +34,8 @@ func _counts(key: String) -> bool:
 	return not _is_given(key) and (not key.begins_with("controls.group.build/") or _build_tutorial_done())
 
 func known(group: String, entry: String) -> bool:
+	if reveal_all:
+		return true
 	if group == "controls.group.build" and not _build_tutorial_done():
 		return false
 	var key := group + "/" + entry
@@ -72,6 +73,9 @@ func unread_count() -> int:
 	return unread
 
 func mark_read(group: String, entry: String) -> void:
+	# The reveal cheat is a preview: reading a page there leaves the save as it was.
+	if reveal_all or not SaveManager.can_write:
+		return
 	var pages: Dictionary = SaveManager.get_section(SaveManager.PROFILE).get("book_discoveries", {})
 	var key := group + "/" + entry
 	if pages.get(key, true) == false:
@@ -93,14 +97,26 @@ func skill(id: StringName) -> void:
 	if id != &"":
 		record("encyclopedia.ky_nang", "skill.%s.name" % id)
 
+func _on_enemy_spawned(unit: Variant) -> void:
+	if not unit is Enemy or unit.data == null:
+		return
+	record("encyclopedia.quan_dich", "enemy.%s" % unit.data.id)
+	# The combat lesson turns its whole second wave elite; that is a drill, not a meeting.
+	if unit.get("is_elite") == true and not _in_tutorial():
+		world("encyclopedia.quai_tinh_anh")
+
+
+func _in_tutorial() -> bool:
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState if is_inside_tree() else null
+	return run_state != null and run_state.is_tutorial
+
+
 func _ready() -> void:
 	EventBus.tutorial_completed.connect(changed.emit)
 	EventBus.tower_built.connect(func(_slot, type):
 		var id := str(type).to_lower()
 		record("controls.group.build", "tower." + id))
-	EventBus.enemy_spawned.connect(func(unit):
-		if unit is Enemy and unit.data != null:
-			record("encyclopedia.quan_dich", "enemy.%s" % unit.data.id))
+	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.boss_intro_started.connect(func(id, _wave):
 		record("hud.offscreen.boss", "enemy.%s" % id))
 	EventBus.gold_changed.connect(func(value):

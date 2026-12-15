@@ -141,10 +141,20 @@ var current_wave: int:
 
 var wave_state: Enums.WaveState = Enums.WaveState.PREP
 
+## The queued units. spawn_queue, _spawn_delays, _spawn_waves and _spawn_group_starts run in parallel:
+## only _append_wave_to_queue adds to them, _clear_spawn_queue empties them and _pop_spawn_entry takes the
+## front unit, so the four stay in step. Tests may fill spawn_queue alone; the others then fall back.
 var spawn_queue: Array[PackedScene] = []
+## Delay before each queued unit. The front one is taken when its unit comes up, one ahead of the pop.
 var _spawn_delays: Array[float] = []
 ## Wave label of each spawn_queue entry, in the same order.
 var _spawn_waves: Array[int] = []
+## True for each spawn_queue entry that opens a spawn group, in the same order. A group comes out of
+## one spawn zone, drawn when its first unit spawns; an entry without a flag opens its own group.
+var _spawn_group_starts: Array[bool] = []
+## Spawn zone of the group coming out now, and the wave it was drawn for.
+var _group_zone: Area3D = null
+var _group_zone_wave: int = -1
 ## Main map units this manager spawned that may still be alive.
 var _wave_units: Array[Enemy] = []
 var _latest_started_wave: int = 0
@@ -343,10 +353,7 @@ func _gold_pct_total() -> float:
 ## Killing the boss of the victory wave wins the run: every other unit is removed without reward
 ## and nothing more spawns. The dying boss refuses the cull and ends the wave with its own death.
 func _end_victory_wave_units() -> void:
-	spawn_queue.clear()
-	_spawn_delays.clear()
-	_spawn_waves.clear()
-	_spawn_delay_armed = false
+	_clear_spawn_queue()
 	for enemy in _wave_units.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.cull(&"VICTORY")
@@ -567,9 +574,19 @@ func _zone_half_extents(zone: Area3D) -> Vector3:
 
 ## A random point inside the spawn zone of `wave_num`, rolled on the wave RNG.
 func _random_point_in_wave_zone(wave_num: int) -> Vector3:
+	return _random_point_in_zone(_pick_wave_zone(wave_num))
+
+
+## One of the wave's spawn zones, drawn on the wave RNG when it has more than one.
+func _pick_wave_zone(wave_num: int) -> Area3D:
 	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var zones := get_wave_zones(wave_num)
-	var zone: Area3D = zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
+	return zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
+
+
+## A random point inside `zone`, rolled on the wave RNG; around spawn_point without a zone.
+func _random_point_in_zone(zone: Area3D) -> Vector3:
+	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var centre := spawn_point
 	var half := spawn_zone_half_extents
 	if zone != null:
@@ -1560,10 +1577,11 @@ func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator, endle
 	return groups[groups.size() - 1]
 
 
-## Splits the units into clamp(2 + floor(w/5), 2, 6) groups, melee before ranged in each group,
-## 0.4-0.8 s between units and group_pause between groups. When the last unit would spawn before
-## the wave's spawn duration, the pauses between groups grow evenly so it spawns right at it; a
-## single group moves only its last unit. A longer schedule is kept. A boss wave's escorts all have
+## Splits the units into groups of 4-5 (WaveTable.get_group_count), melee before ranged in each
+## group, group_spawn_delay_min/max (0.2 s) between units and group_pause between groups. When the
+## last unit would spawn before the wave's spawn duration, the pauses between groups grow evenly so
+## it spawns right at it. A single group is not stretched: it comes out together, with no unit held
+## back to walk alone at the end. A longer schedule is kept. A boss wave's escorts all have
 ## no delay, so they come out together, melee first.
 func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -1615,22 +1633,16 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 			})
 
 	var missing: float = get_spawn_duration(wave_num) - total
-	if missing > 0.0:
-		if group_count > 1:
-			var extra: float = missing / float(group_count - 1)
-			for i in range(1, result.size()):
-				if result[i].group_index != result[i - 1].group_index:
-					result[i].delay += extra
-		else:
-			result[result.size() - 1].delay += missing
+	if missing > 0.0 and group_count > 1:
+		var extra: float = missing / float(group_count - 1)
+		for i in range(1, result.size()):
+			if result[i].group_index != result[i - 1].group_index:
+				result[i].delay += extra
 	return result
 
 
 func _build_spawn_queue_for_wave(wave_num: int) -> void:
-	spawn_queue.clear()
-	_spawn_delays.clear()
-	_spawn_waves.clear()
-	_spawn_delay_armed = false
+	_clear_spawn_queue()
 	_append_wave_to_queue(wave_num)
 
 
@@ -1640,12 +1652,16 @@ func _append_wave_to_queue(wave_num: int) -> void:
 	_wave_rng.seed = hash([run_seed, wave_num])
 
 	var queued := 0
+	var last_group := -1
 	for item in generate_wave_composition(wave_num, run_seed):
 		var scene := item.scene as PackedScene
 		if scene != null:
+			var group: int = int(item.get("group_index", 0))
 			spawn_queue.append(scene)
 			_spawn_waves.append(wave_num)
 			_spawn_delays.append(float(item.delay))
+			_spawn_group_starts.append(queued == 0 or group != last_group)
+			last_group = group
 			queued += 1
 	_elite_slots[wave_num] = get_elite_slots(wave_num, queued)
 
@@ -1791,9 +1807,14 @@ func _try_spawn_next_enemy() -> void:
 	if spawn_queue.is_empty():
 		return
 
-	# The whole wave comes out of its own lane.
+	# The whole wave comes out of its own lanes, each group out of one of them: the zone is drawn
+	# when a group's first unit comes up (not again while it waits for room) and kept for the rest.
 	var next_label: int = _spawn_waves[0] if not _spawn_waves.is_empty() else _latest_started_wave
-	var candidate_pos: Vector3 = _random_point_in_wave_zone(next_label)
+	var opens_group: bool = _spawn_group_starts[0] if not _spawn_group_starts.is_empty() else true
+	if _retry_elapsed <= 0.0 and (opens_group or _group_zone_wave != next_label or not is_instance_valid(_group_zone)):
+		_group_zone = _pick_wave_zone(next_label)
+		_group_zone_wave = next_label
+	var candidate_pos: Vector3 = _random_point_in_zone(_group_zone if is_instance_valid(_group_zone) else null)
 	_last_candidate_pos = candidate_pos
 
 	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
@@ -1823,13 +1844,9 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	if spawn_queue.is_empty():
 		return
 
-	var scene := spawn_queue.pop_front() as PackedScene
-	var label: int = _latest_started_wave
-	if not _spawn_waves.is_empty():
-		label = _spawn_waves.pop_front()
-	if spawn_queue.is_empty():
-		_spawn_delays.clear()
-		_spawn_delay_armed = false
+	var entry := _pop_spawn_entry()
+	var scene := entry.scene as PackedScene
+	var label: int = entry.wave
 	if scene == null:
 		return
 
@@ -1885,14 +1902,17 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bo
 	EventBus.enemy_count_changed.emit(enemies_alive, _queued_count(), total_wave_enemies)
 
 
-## The cycle's background stream: keeps units walking in between the flag surges, so the map is
-## never empty while the next flag waits for its time. Stops at cycle_spawn_stop, on boss waves and
-## once the running flag is cleared, so the player can empty the map before the next flag.
+## The cycle's background stream: lone units walking in after the flag's groups. Only a share of
+## the flags has one (has_cycle_stream, GameConfig.cycle_trickle_chance); the rest come out in
+## groups only. Stops at cycle_spawn_stop, on boss waves and once the running flag is cleared, so
+## the player can empty the map before the next flag.
 func _tick_cycle_stream(delta: float) -> void:
 	if not uses_wave_cycle() or not _cycle_active or _clock != Clock.WAVE:
 		return
 	var w := _latest_started_wave
 	if w <= 0 or is_boss_wave(w) or cycle_elapsed >= GameConfig.cycle_spawn_stop:
+		return
+	if not has_cycle_stream(w):
 		return
 	if _is_flag_cleared(w):
 		_stream_timer = 0.0
@@ -1915,6 +1935,14 @@ func _tick_cycle_stream(delta: float) -> void:
 	enemy.set_meta(&"cycle_stream", true)
 	total_wave_enemies += 1
 	_place_spawned_unit(enemy, pos, w)
+
+
+## True when flag wave_num sends lone stream units after its groups: a roll of
+## GameConfig.cycle_trickle_chance seeded from run_seed and the wave, so a run replays the same.
+func has_cycle_stream(wave_num: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "stream_roll", wave_num])
+	return rng.randf() < GameConfig.cycle_trickle_chance
 
 
 ## A random unit of the flag's own composition, so the stream matches the flag in kind and power.
@@ -1958,6 +1986,27 @@ func _prune_wave_units() -> void:
 	for i in range(_wave_units.size() - 1, -1, -1):
 		if not is_instance_valid(_wave_units[i]) or _wave_units[i].is_dead:
 			_wave_units.remove_at(i)
+
+
+## Empties the queue and every list that runs beside it.
+func _clear_spawn_queue() -> void:
+	spawn_queue.clear()
+	_spawn_delays.clear()
+	_spawn_waves.clear()
+	_spawn_group_starts.clear()
+	_spawn_delay_armed = false
+
+
+## Takes the front unit off the queue with its wave label. The lists beside it lose their front entry
+## too; once the queue is empty they are cleared, so nothing stale is left for the next wave.
+func _pop_spawn_entry() -> Dictionary:
+	var scene := spawn_queue.pop_front() as PackedScene
+	var label: int = _spawn_waves.pop_front() if not _spawn_waves.is_empty() else _latest_started_wave
+	if not _spawn_group_starts.is_empty():
+		_spawn_group_starts.pop_front()
+	if spawn_queue.is_empty():
+		_clear_spawn_queue()
+	return {"scene": scene, "wave": label}
 
 
 ## Keeps one label per queued unit; entries put into spawn_queue directly get wave_num.

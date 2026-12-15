@@ -22,6 +22,7 @@
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
 [ext_resource type="Script" uid="uid://orfh3cxbo0go" path="res://levels/arena/town_area.gd" id="23_townarea"]
+[ext_resource type="Script" path="res://levels/arena/town_gate.gd" id="24_towngate"]
 [ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
 [ext_resource type="PackedScene" uid="uid://bt87qdtqn0en0" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
 [ext_resource type="PackedScene" uid="uid://cqkchfwx0mmgx" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
@@ -51,10 +52,10 @@ tonemap_mode = 3
 size = Vector3(67.5, 1, 50)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_causeway"]
-size = Vector3(4.4, 1, 10)
+size = Vector3(6.8, 1, 10)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_glade"]
-size = Vector3(10, 1, 8)
+size = Vector3(14, 1, 11)
 
 [sub_resource type="Curve3D" id="Curve3D_lane"]
 _data = {
@@ -221,16 +222,21 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, 0)
 [node name="BossSpawnPoint" type="Marker3D" parent="Markers" unique_id=847261953 groups=["boss_spawn_point"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 34.5, 0, -0.75)
 
-[node name="TownArea" type="Node3D" parent="." unique_id=1863834283 node_paths=PackedStringArray("revive_point", "entry_point", "inside_gate", "outside_gate", "camera_bounds", "shop_point", "smithy_point")]
+[node name="TownArea" type="Node3D" parent="." unique_id=1863834283 node_paths=PackedStringArray("revive_point", "entry_point", "gate", "inside_gate", "outside_gate", "camera_bounds", "shop_point", "smithy_point")]
 script = ExtResource("23_townarea")
-boundary = PackedVector2Array(-26.63, 1.85, -26.88, 2.76, -27.24, 3.65, -27.69, 4.49, -28.22, 5.27, -28.83, 6, -29.52, 6.66, -30.27, 7.24, -31.08, 7.74, -31.93, 8.15, -32.83, 8.47, -33.75, 8.7, -34.69, 8.82, -35.64, 8.85, -36.59, 8.77, -37.53, 8.6, -38.44, 8.32, -39.31, 7.95, -40.15, 7.5, -40.93, 6.95, -41.65, 6.33, -42.29, 5.64, -42.87, 4.88, -43.35, 4.06, -43.75, 3.2, -44.06, 2.3, -44.27, 1.37, -44.38, 0.43, -44.39, -0.52, -44.3, -1.47, -44.11, -2.4, -43.83, -3.31, -43.45, -4.18, -45.4, -5.7, -45.6, -6.8, -44.6, -7.9, -42.5, -9.1, -40.4, -9.9, -37.9, -10.3, -36.81, -9.04, -35.85, -9.14, -34.88, -9.13, -33.92, -9.03, -32.98, -8.82, -32.06, -8.51, -31.19, -8.1, -30.36, -7.6, -29.59, -7.02, -28.88, -6.36, -28.26, -5.62, -27.71, -4.83, -27.25, -3.97, -26.89, -3.08, -26.63, -2.15)
+boundary = PackedVector2Array(-26.63, 1.85, -26.88, 2.76, -27.24, 3.65, -27.69, 4.49, -28.22, 5.27, -28.83, 6, -29.52, 6.66, -30.27, 7.24, -31.08, 7.74, -31.93, 8.15, -32.83, 8.47, -33.75, 8.7, -34.69, 8.82, -35.64, 8.85, -36.59, 8.77, -37.53, 8.6, -38.44, 8.32, -39.31, 7.95, -40.15, 7.5, -40.93, 6.95, -41.65, 6.33, -42.29, 5.64, -42.87, 4.88, -43.35, 4.06, -43.75, 3.2, -44.06, 2.3, -44.27, 1.37, -44.38, 0.43, -44.39, -0.52, -44.3, -1.47, -44.11, -2.4, -43.83, -3.31, -43.45, -4.18, -45.4, -5.7, -45.6, -6.8, -44.6, -7.9, -42.5, -9.1, -40.4, -9.9, -37.9, -10.3, -36.81, -9.04, -35.85, -9.14, -34.88, -9.13, -33.92, -9.03, -32.98, -8.82, -32.06, -8.51, -31.19, -8.1, -30.36, -7.6, -29.59, -7.02, -28.88, -6.36, -28.26, -5.62, -27.71, -4.83, -27.25, -3.97, -26.89, -3.08, -26.63, -2.15, -26.63, -1.75, -19, -1.75, -19, 1.75, -26.63, 1.75)
 revive_point = NodePath("RevivePoint")
 entry_point = NodePath("EntryPoint")
+gate = NodePath("Gate")
 inside_gate = NodePath("InsideGate")
 outside_gate = NodePath("../Markers/DeployPoint")
 camera_bounds = NodePath("CameraBounds")
 shop_point = NodePath("ShopPoint")
 smithy_point = NodePath("SmithyPoint")
+
+[node name="Gate" type="Node3D" parent="TownArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
+script = ExtResource("24_towngate")
 
 [node name="RevivePoint" type="Marker3D" parent="TownArea" unique_id=2110287551]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.4, 0, -0.15)

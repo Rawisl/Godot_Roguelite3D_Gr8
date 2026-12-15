@@ -37,6 +37,13 @@
 [ext_resource type="AudioStream" uid="uid://cjoemshdqqk7l" path="res://audio/sfx/film_portal.wav" id="film_portal"]
 [ext_resource type="AudioStream" uid="uid://clwmaaiubvqcm" path="res://audio/sfx/film_zero.wav" id="film_zero"]
 [ext_resource type="AudioStream" uid="uid://etg04r7xi1cn" path="res://audio/sfx/film_heartbeat.wav" id="film_heartbeat"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/gate_ram.wav" id="gate_ram"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/gate_break.wav" id="gate_break"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/horde_roar.wav" id="horde_roar"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/war_horn.wav" id="war_horn"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/horde_march.wav" id="horde_march"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/defeat_drums.wav" id="defeat_drums"]
+[ext_resource type="AudioStream" path="res://audio/sfx/defeat/wall_crumble.wav" id="wall_crumble"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
@@ -301,6 +308,62 @@ bus = &"UI"
 volume_db = -5.0
 priority = 3
 
+[sub_resource type="Resource" id="entry_gate_ram"]
+script = ExtResource("1_entry")
+id = &"gate_ram"
+stream = ExtResource("gate_ram")
+bus = &"UI"
+volume_db = -2.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_gate_burst"]
+script = ExtResource("1_entry")
+id = &"gate_burst"
+stream = ExtResource("gate_break")
+bus = &"UI"
+volume_db = -2.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_invader_roar"]
+script = ExtResource("1_entry")
+id = &"invader_roar"
+stream = ExtResource("horde_roar")
+bus = &"UI"
+volume_db = -6.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_war_horn"]
+script = ExtResource("1_entry")
+id = &"war_horn"
+stream = ExtResource("war_horn")
+bus = &"UI"
+volume_db = -5.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_horde_march"]
+script = ExtResource("1_entry")
+id = &"horde_march"
+stream = ExtResource("horde_march")
+bus = &"UI"
+volume_db = -7.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_defeat_drums"]
+script = ExtResource("1_entry")
+id = &"defeat_drums"
+stream = ExtResource("defeat_drums")
+bus = &"UI"
+volume_db = -5.0
+priority = 2
+
+[sub_resource type="Resource" id="entry_wall_crumble"]
+script = ExtResource("1_entry")
+id = &"wall_crumble"
+stream = ExtResource("wall_crumble")
+bus = &"SFX"
+volume_db = -5.0
+priority = 2
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble")])

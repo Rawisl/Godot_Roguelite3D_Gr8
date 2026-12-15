@@ -26,7 +26,7 @@ extends Node
 @export var cycle_flag_times: Array[float] = [0.0, 65.0, 130.0, 195.0]
 @export var cycle_clear_ratio: float = 0.9
 ## Warning before a flag that comes early, and before the boss once the last flag is cleared.
-@export var cycle_early_warning: float = 10.0
+@export var cycle_early_warning: float = 6.0
 @export var cycle_boss_warning: float = 5.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
@@ -39,7 +39,9 @@ extends Node
 @export var cycle_bonus_mithril_cap: int = 3
 ## Background stream between the flags: one unit of the running flag every interval while fewer
 ## than max_alive units are on the map, until spawn_stop seconds into the cycle or until the flag is
-## cleared (cycle_clear_ratio). These units do not count toward that ratio.
+## cleared (cycle_clear_ratio). These units do not count toward that ratio. Only a cycle_trickle_chance
+## share of the flags has a stream (drawn from the run seed); the others come out in groups only.
+@export var cycle_trickle_chance: float = 0.2
 @export var cycle_trickle_interval: float = 5.0
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 270.0
@@ -63,6 +65,15 @@ extends Node
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
 ## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.
 @export var lane_main_only_waves: int = 3
+## Lane march: a unit walking its lane far from any fight moves lane_march_mult times its own speed,
+## give or take lane_march_jitter (a share of it, drawn per unit from the run seed), so the lane takes
+## less of the wave while slower kinds still arrive behind faster ones. It drops back to its own speed
+## once it is within lane_march_end_distance of the Fortress, or within its aggro range plus
+## lane_march_hero_margin of the hero. A mult of 1 or less turns the march off.
+@export var lane_march_mult: float = 1.18
+@export var lane_march_jitter: float = 0.08
+@export var lane_march_end_distance: float = 20.0
+@export var lane_march_hero_margin: float = 4.0
 ## Countdown of the opening PREP.
 @export var opening_countdown: float = 45.0
 ## Wave clock = spawn_duration + this.
@@ -93,7 +104,7 @@ extends Node
 @export_group("Hazard Trial and Mithril")
 ## Chance of the first boss wave to roll the Hazard event (seeded per wave). Each boss wave that
 ## passes without a fall adds a random step to it; a fall puts it back to this value.
-@export var hazard_event_chance: float = 0.3
+@export var hazard_event_chance: float = 0.2
 @export var hazard_event_step_min: float = 0.15
 @export var hazard_event_step_max: float = 0.25
 ## After this many boss waves in a row without a fall, the next one has the event for certain.
@@ -332,10 +343,10 @@ extends Node
 ## Real seconds after the fall before the buff cards show, so clicks from the fight just before
 ## the fall cannot pick one. The countdown does not wait for it.
 @export var revive_pick_delay: float = 2.0
-@export var revive_buff_normal_damage_pct: float = 0.15
-@export var revive_buff_boss_damage_pct: float = 0.15
-## Added to the commander armor, still under commander_armor_cap.
-@export var revive_buff_armor_pct: float = 0.17
+@export var revive_buff_normal_damage_pct: float = 0.67
+@export var revive_buff_boss_damage_pct: float = 0.36
+## Added to the commander armor. While it runs the armor may reach this much, past commander_armor_cap.
+@export var revive_buff_armor_pct: float = 0.80
 ## Game seconds, counted from walking out through the gate.
 @export var revive_buff_duration: float = 15.0
 
