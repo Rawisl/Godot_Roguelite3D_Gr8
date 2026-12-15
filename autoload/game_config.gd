@@ -334,10 +334,10 @@ extends Node
 ## Real seconds after the fall before the buff cards show, so clicks from the fight just before
 ## the fall cannot pick one. The countdown does not wait for it.
 @export var revive_pick_delay: float = 2.0
-@export var revive_buff_normal_damage_pct: float = 0.15
-@export var revive_buff_boss_damage_pct: float = 0.15
-## Added to the commander armor, still under commander_armor_cap.
-@export var revive_buff_armor_pct: float = 0.17
+@export var revive_buff_normal_damage_pct: float = 0.67
+@export var revive_buff_boss_damage_pct: float = 0.36
+## Added to the commander armor. While it runs the armor may reach this much, past commander_armor_cap.
+@export var revive_buff_armor_pct: float = 0.80
 ## Game seconds, counted from walking out through the gate.
 @export var revive_buff_duration: float = 15.0
 

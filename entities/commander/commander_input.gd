@@ -50,7 +50,7 @@ func _ready() -> void:
 	for action in MOVE_ACTIONS + COMMANDS:
 		if InputMap.has_action(action):
 			_actions.append(action)
-	EventBus.town_state_changed.connect(_on_context_changed)
+	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.pause_changed.connect(_on_context_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(2))
 	ScreenManager.dialog_context_changed.connect(clear_held)
@@ -180,10 +180,24 @@ func get_blocked() -> Array:
 func _on_context_changed(_value: Variant) -> void:
 	clear_held()
 
+## A commander set down on the other side of the gate waits for new presses; one that walked through
+## it keeps running on the keys it holds.
+func _on_town_state_changed(_inside: bool) -> void:
+	var town: Variant = get_parent().get(&"town_state")
+	if town != null and town.crossed_on_foot:
+		aiming = &""
+		cast_locked = false
+		_hold_commands()
+	else:
+		clear_held()
+
 ## A wave state change (the wave starting, a boss intro, the prep ending) drops pending presses and makes
 ## held commands wait for a new press, but a held move key keeps moving: the wave deck drawing in must
 ## not stop a commander who is running.
 func _on_wave_state_changed() -> void:
+	_hold_commands()
+
+func _hold_commands() -> void:
 	discard()
 	for action in COMMANDS:
 		if _actions.has(action) and Input.is_action_pressed(action):

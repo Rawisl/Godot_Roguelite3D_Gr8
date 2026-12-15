@@ -22,6 +22,13 @@ const PLACES := 8
 const PLACE_WIDTH := 1.136
 ## Room kept at the sides of a narrow screen.
 const MARGIN := 24.0
+## The lines of a film: how large, where, and how many letters are written per second.
+const LINE_SIZE := 30
+const LINE_BASELINE := 660.0
+const LINE_WRITING := 17.0
+## Seconds a line takes to come and to go.
+const LINE_IN := 0.2
+const LINE_OUT := 0.35
 
 @export var ink := Color(0.851, 0.839, 0.796)
 @export var gold := Color(0.949, 0.757, 0.306)
@@ -49,6 +56,18 @@ func _draw_words(font: Font, text: String, font_size: int, baseline: float, writ
 		draw_char_outline(font, pen + slip, letter, font_size, 8, Color(0.024, 0.024, 0.039, alpha * 0.85))
 		draw_char(font, pen + slip, letter, font_size, Color(color, alpha))
 		pen.x += font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## Writes whichever of lines, each [key, from, to], is due at time.
+func _draw_lines(font: Font, lines: Array[Array], time: float, white: Color, red: Color) -> void:
+	for line in lines:
+		var from: float = line[1]
+		var to: float = line[2]
+		if time < from or time > to:
+			continue
+		var alpha := clampf(minf((time - from) / LINE_IN, (to - time) / LINE_OUT), 0.0, 1.0)
+		var text := tr(line[0])
+		_draw_words(font, text, _words_size(font, text, LINE_SIZE), LINE_BASELINE, int((time - from) * LINE_WRITING), time, alpha, white, red)
 
 
 ## Smaller letters where the line would not fit a narrow screen.
