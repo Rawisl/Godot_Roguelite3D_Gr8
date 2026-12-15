@@ -1,0 +1,70 @@
+// The whole toon family in one body: toon, toon_dither, toon_stealth and toon_cloth_tint are each
+// this file and nothing else, so they compile to the same program; the Hazard realm's floating
+// rocks use toon itself.
+// WebGL compiles every lit shader for over a second on the first page load (three versions each:
+// sun, omni light, faded), and they used to be separate programs. Each part does
+// nothing at its defaults, so a material only sets what its old shader had.
+
+#include "res://art/shaders/toon_common.gdshaderinc"
+#include "res://art/shaders/hazard_realm_light.gdshaderinc"
+
+// Dither (toon_dither): opacity of an occluder or the commander model, set through DitherFade or
+// ChaseCameraFade. A plain uniform: an instance uniform reads wrong on the Web build.
+uniform float dither_alpha : hint_range(0.0, 1.0) = 1.0;
+// Stealth (toon_stealth): opacity of a partly visible unit, set by stealth_model.gd.
+uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+// Light the surface gives off on its own (the assassin's eyes); black for none.
+uniform vec4 glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float glow_energy = 0.0;
+// Where the surface glows, multiplied in (the laser pillar's orb and eyes); white for all of it.
+uniform sampler2D glow_texture : source_color, hint_default_white, filter_linear_mipmap;
+// Cloth tint (toon_cloth_tint): multiplies everything but the bones (light, nearly grey texels of
+// the skeleton texture, in the texture's own sRGB values) by cloth_color; white for none.
+uniform vec4 cloth_color : source_color = vec4(1.0);
+uniform float bone_min_brightness : hint_range(0.0, 1.0) = 0.66;
+uniform float bone_max_saturation : hint_range(0.0, 1.0) = 0.32;
+// Hazard realm (the floating rocks, hazard_room.gd): how far the rock has risen into place, 1 when there, and
+// the colour the realm's light gives it (hazard_room.gd sets it); white for none.
+uniform float rock_rise = 1.0;
+uniform vec4 realm_tint = vec4(1.0);
+
+// Ordered dither (discard) so a fading mesh still sorts like a solid one.
+const float BAYER_8X8[64] = float[](
+	0.0, 32.0, 8.0, 40.0, 2.0, 34.0, 10.0, 42.0,
+	48.0, 16.0, 56.0, 24.0, 50.0, 18.0, 58.0, 26.0,
+	12.0, 44.0, 4.0, 36.0, 14.0, 46.0, 6.0, 38.0,
+	60.0, 28.0, 52.0, 20.0, 62.0, 30.0, 54.0, 22.0,
+	3.0, 35.0, 11.0, 43.0, 1.0, 33.0, 9.0, 41.0,
+	51.0, 19.0, 59.0, 27.0, 49.0, 17.0, 57.0, 25.0,
+	15.0, 47.0, 7.0, 39.0, 13.0, 45.0, 5.0, 37.0,
+	63.0, 31.0, 55.0, 23.0, 61.0, 29.0, 53.0, 21.0);
+
+void vertex() {
+	VERTEX.y -= 6.0 * (1.0 - rock_rise);
+}
+
+void fragment() {
+	float alpha = min(dither_alpha, opacity);
+	if (alpha < 1.0) {
+		ivec2 p = ivec2(FRAGCOORD.xy) % 8;
+		if (alpha <= (BAYER_8X8[p.y * 8 + p.x] + 0.5) / 64.0) {
+			discard;
+		}
+	}
+	toon_surface(UV, ALBEDO, ROUGHNESS, AO, AO_LIGHT_AFFECT);
+	if (cloth_color.rgb != vec3(1.0)) {
+		vec3 t = pow(texture(albedo_texture, UV).rgb, vec3(1.0 / 2.2));
+		float brightness = dot(t, vec3(0.2126, 0.7152, 0.0722));
+		float top = max(t.r, max(t.g, t.b));
+		float saturation = top > 0.0 ? (top - min(t.r, min(t.g, t.b))) / top : 0.0;
+		float bone = smoothstep(bone_min_brightness - 0.06, bone_min_brightness + 0.04, brightness)
+			* (1.0 - smoothstep(bone_max_saturation - 0.05, bone_max_saturation + 0.05, saturation));
+		ALBEDO *= mix(cloth_color.rgb, vec3(1.0), bone);
+	}
+	if (realm_tint.rgb != vec3(1.0)) {
+		ALBEDO *= realm_tint.rgb * hazard_light_amount(hazard_light_edge(SCREEN_UV));
+	}
+	if (glow_energy > 0.0) {
+		EMISSION = glow.rgb * glow_energy * texture(glow_texture, UV).rgb;
+	}
+}

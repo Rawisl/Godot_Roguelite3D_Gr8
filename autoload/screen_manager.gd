@@ -16,7 +16,6 @@ const HAZARD_SHADERS := [
 	"res://art/shaders/hazard_sky.gdshader",
 	"res://art/shaders/hazard_mountains.gdshader",
 	"res://art/shaders/hazard_cloud_ring.gdshader",
-	"res://art/shaders/hazard_floating_rock.gdshader",
 ]
 
 ## Fade duration of each half (out, then in), in real time

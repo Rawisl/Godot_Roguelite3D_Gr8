@@ -1,10 +1,7 @@
 // Toon / cel shading dùng chung cho nhân vật, quân địch, fortress, môi trường.
-// Không có dither: vật có thể bị làm mờ khi che (tower) dùng toon_dither.gdshader.
+// Thân shader nằm trong toon_family.gdshaderinc, dùng chung với toon_dither, toon_stealth,
+// toon_cloth_tint và hazard_floating_rock để cả họ biên dịch thành một chương trình.
 shader_type spatial;
 render_mode cull_disabled;
 
-#include "res://art/shaders/toon_common.gdshaderinc"
-
-void fragment() {
-	toon_surface(UV, ALBEDO, ROUGHNESS, AO, AO_LIGHT_AFFECT);
-}
+#include "res://art/shaders/toon_family.gdshaderinc"
