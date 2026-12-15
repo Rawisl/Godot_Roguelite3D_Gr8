@@ -7,8 +7,9 @@ extends RefCounted
 ## A signed-in player's run is tagged with the account and goes into the balance_logs table
 ## (backend/008_balance_logs.sql); it waits for that account to sign in. A guest's run goes out
 ## without an account through the GUEST_RPC function (backend/009_guest_balance_logs.sql), tagged with
-## a random id of this install so the server can limit how often one install sends. Guests send
-## nothing from a game started out of the editor, so the team's own test runs stay out of the table.
+## a random id of this install so the server can limit how often one install sends. In the editor
+## guests send only from a game opened on the main scene (F5); a scene opened on its own (F6), the
+## test runners and headless runs stay out of the table.
 
 const PENDING_PATH := "user://balance_logs/pending.jsonl"
 const INSTALL_ID_PATH := "user://balance_logs/install_id"
@@ -19,8 +20,8 @@ const MAX_PENDING := 20
 
 var pending_path: String = PENDING_PATH
 var install_id_path: String = INSTALL_ID_PATH
-## False keeps guests' runs off the server. Off in the editor; tests switch it on.
-var send_guests: bool = not OS.has_feature("editor")
+## False keeps guests' runs off the server. Off for a single scene run in the editor; tests switch it on.
+var send_guests: bool = not OS.has_feature("editor") or GameState.opened_from_main_scene
 var _auth: Node
 var _flushing: bool = false
 

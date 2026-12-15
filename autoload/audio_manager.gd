@@ -348,7 +348,9 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 		GameState.AppState.RUN_END:
 			# A run that already passed the victory wave ended in endless: its own sting.
 			var endless: bool = GameState.last_run_summary.get("victory_reached", false) == true
-			if endless:
+			if GameState.last_run_end_type == GameState.VICTORY:
+				play_sting(music.victory_sting, music.run_end)
+			elif endless:
 				var sting := music.endless_end_sting if music.endless_end_sting != null else music.lose_sting
 				play_sting(sting, music.run_end)
 			else:

@@ -316,6 +316,7 @@ def game_numbers() -> dict[str, float]:
         "boss_escort_count": generate.config_number("boss_escort_count", "int"),
         "victory_wave": generate.config_number("victory_wave", "int"),
         "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
+        "cycle_trickle_chance": generate.config_number("cycle_trickle_chance", "float"),
     }
 
 
@@ -484,16 +485,18 @@ def xp_targets(targets: Targets, stats: dict) -> list[float]:
 
 def stream_factor(rows: list[dict], config: dict) -> float:
     """Units of a normal wave counting the cycle's background stream: while its flag runs the game
-    adds one unit of the flag's own mix every cycle_trickle_interval seconds. The flag is taken to
-    run for its spawn duration. Boss waves have no stream."""
+    adds one unit of the flag's own mix every cycle_trickle_interval seconds, but only on a
+    cycle_trickle_chance share of the flags, so the average flag gets that share of the stream. The
+    flag is taken to run for its spawn duration. Boss waves have no stream."""
     if not rows or any(row["enemy_id"] in BOSS_IDS for row in rows):
         return 1.0
     count = sum(int(row["count"]) for row in rows)
     duration = float(rows[0].get("spawn_duration") or 0.0)
     interval = float(config.get("cycle_trickle_interval") or 0.0)
-    if count <= 0 or interval <= 0.0:
+    chance = min(max(float(config.get("cycle_trickle_chance", 1.0)), 0.0), 1.0)
+    if count <= 0 or interval <= 0.0 or chance <= 0.0:
         return 1.0
-    return 1.0 + duration / interval / count
+    return 1.0 + chance * duration / interval / count
 
 
 def _base_xp(rows: list[dict], enemies: dict, boss_xp: dict, config: dict) -> float:

@@ -17,6 +17,7 @@ last_stand_blast_damage = 40
 revive_column_damage = 5
 armor_hp = 0
 core_hp = 2100
+elite_aura_size = Vector2(1.2, 3.1)
 boss_timer = 0.0
 triple_stomp_radius_mults = PackedFloat32Array(1, 1.5, 2.2)
 triple_stomp_screen_shakes = PackedFloat32Array(0.5, 0.8, 1.2)

@@ -156,7 +156,17 @@ outline_size = 9
 outline_modulate = Color(0.045, 0.035, 0.025, 0.75)
 text = "menu.title"
 
-[node name="Play" type="Button" parent="Interface/Layout/Menu"]
+[node name="Rows" type="Control" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Play" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 40
@@ -164,7 +174,7 @@ text = "menu.play"
 script = ExtResource("6_text")
 focus_neighbor_bottom = NodePath("../ReplayTutorial")
 
-[node name="ReplayTutorial" type="Button" parent="Interface/Layout/Menu"]
+[node name="ReplayTutorial" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -173,7 +183,7 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Play")
 focus_neighbor_bottom = NodePath("../Training")
 
-[node name="Training" type="Button" parent="Interface/Layout/Menu"]
+[node name="Training" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -182,7 +192,7 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../ReplayTutorial")
 focus_neighbor_bottom = NodePath("../MetaShop")
 
-[node name="MetaShop" type="Button" parent="Interface/Layout/Menu"]
+[node name="MetaShop" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -191,7 +201,7 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Training")
 focus_neighbor_bottom = NodePath("../Leaderboard")
 
-[node name="Leaderboard" type="Button" parent="Interface/Layout/Menu"]
+[node name="Leaderboard" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -200,7 +210,7 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../MetaShop")
 focus_neighbor_bottom = NodePath("../Settings")
 
-[node name="Settings" type="Button" parent="Interface/Layout/Menu"]
+[node name="Settings" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -209,7 +219,7 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Leaderboard")
 focus_neighbor_bottom = NodePath("../Credits")
 
-[node name="Credits" type="Button" parent="Interface/Layout/Menu"]
+[node name="Credits" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
@@ -218,14 +228,61 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Settings")
 focus_neighbor_bottom = NodePath("../Quit")
 
-[node name="Quit" type="Button" parent="Interface/Layout/Menu"]
+[node name="Quit" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.quit"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Credits")
-focus_neighbor_bottom = NodePath("../../AccountCorner/Actions/Account")
+focus_neighbor_bottom = NodePath("../../../AccountCorner/Actions/Account")
+
+[node name="Modes" type="Control" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Campaign" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.campaign"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../ModeBack")
+focus_neighbor_bottom = NodePath("../Endless")
+
+[node name="Endless" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.endless"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Campaign")
+focus_neighbor_bottom = NodePath("../Nightmare")
+
+[node name="Nightmare" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.nightmare"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Endless")
+focus_neighbor_bottom = NodePath("../ModeBack")
+
+[node name="ModeBack" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.back"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Nightmare")
+focus_neighbor_bottom = NodePath("../Campaign")
 
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
 anchor_top = 1.0
@@ -250,7 +307,7 @@ size_flags_horizontal = 0
 custom_minimum_size = Vector2(189, 0)
 mouse_default_cursor_shape = 2
 focus_neighbor_right = NodePath("../../../UpdateLog")
-focus_neighbor_top = NodePath("../../../Menu/Quit")
+focus_neighbor_top = NodePath("../../../Menu/Rows/Quit")
 theme_override_colors/font_color = Color(0.95, 0.90, 0.80, 1)
 theme_override_colors/font_disabled_color = Color(0.95, 0.90, 0.80, 1)
 theme_override_colors/font_hover_color = Color(1, 0.83, 0.58, 1)

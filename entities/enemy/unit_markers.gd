@@ -22,7 +22,8 @@ const OUTLINE_MATERIALS: Array[Material] = [
 ]
 const CURSE_AURA_MATERIAL := preload("res://art/materials/curse_aura.tres")
 const ELITE_AURA_MATERIAL := preload("res://art/materials/elite_aura.tres")
-## Elite column in the unit's own space (the unit's elite scale grows it with the body).
+## Elite column in the unit's own space (the unit's elite scale grows it with the body). A boss gives
+## its own (Enemy.elite_aura_size).
 const ELITE_AURA_RADIUS := 0.6
 const ELITE_AURA_HEIGHT := 1.8
 const POISE_BREAK_MATERIAL := preload("res://art/materials/poise_break_icon.tres")
@@ -180,9 +181,10 @@ func _refresh_elite_aura() -> void:
 		_elite_aura = MeshInstance3D.new()
 		_elite_aura.name = "EliteAura"
 		var column := CylinderMesh.new()
-		column.top_radius = ELITE_AURA_RADIUS * 0.85
-		column.bottom_radius = ELITE_AURA_RADIUS
-		column.height = ELITE_AURA_HEIGHT
+		var size := _enemy.elite_aura_size()
+		column.top_radius = size.x * 0.85
+		column.bottom_radius = size.x
+		column.height = size.y
 		column.cap_top = false
 		column.cap_bottom = false
 		column.radial_segments = 24
@@ -190,7 +192,7 @@ func _refresh_elite_aura() -> void:
 		_elite_aura.mesh = column
 		_elite_aura.material_override = ELITE_AURA_MATERIAL
 		_elite_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_elite_aura.position = Vector3(0.0, ELITE_AURA_HEIGHT * 0.5, 0.0)
+		_elite_aura.position = Vector3(0.0, size.y * 0.5, 0.0)
 		add_child(_elite_aura)
 	_elite_aura.visible = true
 

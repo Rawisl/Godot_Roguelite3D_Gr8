@@ -7,6 +7,8 @@ extends Node3D
 
 ## The boss that cast it; cancel_all_moves only clears its own spells.
 var owner_boss: Node = null
+## Scale of that boss, for the parts whose size is not in its data. Set before setup().
+var size: float = 1.0
 
 
 ## Advances the spell by delta game seconds. Returns false once it is over (the boss then drops it).

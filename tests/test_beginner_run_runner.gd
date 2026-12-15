@@ -1080,7 +1080,7 @@ func test_lost_on_wave_three() -> void:
 	var summary := _rs.build_summary(&"FORTRESS_DESTROYED", _rs.get_run_result())
 	SaveManager.record_run_end(summary)
 	assert_true(RunLoader.beginner_done() and not RunLoader.build_player_config().beginner, "Losing after the final exit does not restart the opening")
-	assert_true(int(SaveManager.get_section(SaveManager.PROFILE)["best_by_start"]["1"]) == 2, "The two cleared waves are a record")
+	assert_true(int(SaveManager.get_section(SaveManager.PROFILE)["best_by_mode"]["campaign"]) == 2, "The two cleared waves are a campaign record")
 	await _close()
 
 

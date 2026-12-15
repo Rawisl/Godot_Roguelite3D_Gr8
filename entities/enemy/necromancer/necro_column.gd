@@ -24,7 +24,7 @@ func setup(p_fall_time: float, p_splash_radius: float, beam_material: Material, 
 	splash_radius = p_splash_radius
 	add_to_group(&"necro_hitzone")
 	var box := BoxMesh.new()
-	box.size = Vector3(BEAM_WIDTH, 1.0, BEAM_WIDTH)
+	box.size = Vector3(BEAM_WIDTH * size, 1.0, BEAM_WIDTH * size)
 	_beam = MeshInstance3D.new()
 	_beam.mesh = box
 	_beam.material_override = beam_material
