@@ -1,135 +1,271 @@
 extends CanvasLayer
-## The fortress falls on the frozen battlefield. RunOutro follows it before the run summary.
-const CAMERA_TRAVEL_SECONDS := 3.0
-const COLLAPSE_SECONDS := 1.35
-const BLACK_AT_COLLAPSE_DEPTH := 0.9
-## Metres everything sinks.
-const FALL_DEPTH := 10.0
+## The gate gives way on the frozen battlefield: two blows of a ram, the doors burst, the enemy runs
+## through and the quarter behind the wall burns. RunOutro follows it before the run summary. The skip
+## button, or Esc, Space or Enter, goes to the end.
+const SKIP_BUTTON := preload("res://ui/screens/parts/skip_button.gd")
+const SKIP_KEYS: Array[Key] = [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
+## Keys held in the fight do not skip what has only just begun.
+const SKIP_AFTER := 1.0
 
-## Whether the fall ends in black, for a run that leaves from here without a RunOutro.
+## Real seconds into the film.
+const TRAVEL_SECONDS := 2.0
+const RAMS: Array[float] = [2.1, 2.8]
+const RAM_SECONDS := 0.3
+const BURST_AT := 3.5
+const BURST_SECONDS := 0.75
+const HORN_AT := 0.2
+const MARCH_AT := 3.8
+## Sounds long enough to run into the result screen after a skip.
+const LONG_SOUNDS: Array[StringName] = [&"war_horn", &"horde_march", &"invader_roar", &"defeat_drums"]
+const ROAR_AT := 4.1
+const TOWN_FROM := 6.4
+const TOWN_SECONDS := 1.8
+const RAZE_AT := 7.6
+const END_SECONDS := 11.0
+const FADE_SECONDS := 0.9
+
+## Both shots in the model's space: what is looked at, from which way, and how much is in view.
+const GATE_TARGET := Vector3(-2.0, 1.4, 0.0)
+const GATE_FROM := Vector3(16.0, 9.5, 3.5)
+const GATE_SIZE := 14.0
+## The quarter from the angle its own camera takes (CameraRig town_pitch, town_yaw).
+const TOWN_TARGET := Vector3(-12.0, 0.8, 0.0)
+const TOWN_PITCH := -45.0
+const TOWN_YAW := 20.0
+const TOWN_SIZE := 20.0
+const CAMERA_DISTANCE := 34.0
+
+## Whether the film ends in black, for a run that leaves from here without a RunOutro.
 var ends_black := true
+## Real seconds played.
+var time := 0.0
+
+var _model: Node3D
+var _camera: Camera3D
+var _from_transform: Transform3D
+var _from_size := 22.0
+var _dim: ColorRect
+var _gate: GateDoors
+var _damage_fx: Array[Node] = []
+var _invaders: BreachInvaders
+var _events: Array[Array] = []
+var _shake := 0.0
+var _playing := false
+## A skipped film does not sound everything it jumped over at once.
+var _hushed := false
+
 
 func play(fortress: Node3D) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 60
 	var battlefield := get_parent()
+	# The fires go on burning over the paused battle.
+	_damage_fx = get_tree().get_nodes_in_group(FortressDamageFx.GROUP)
+	for fx: FortressDamageFx in _damage_fx:
+		fx.process_mode = Node.PROCESS_MODE_ALWAYS
 	for node in battlefield.find_children("*", "CanvasLayer", true, false):
 		if node != self:
 			(node as CanvasLayer).hide()
 	# It keeps running while paused and would fade the fortress for a commander standing behind it.
 	for manager in battlefield.find_children("*", "OcclusionManager", true, false):
 		(manager as OcclusionManager).enabled = false
-	var dim := ColorRect.new()
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0, 0.0, 0.0, 0.0)
+	_dim = ColorRect.new()
+	add_child(_dim)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.color = Color(0.0, 0.0, 0.0, 0.0)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var reduced_motion: bool = GameState.get_setting(&"reduced_motion", false) == true
-	var camera: Camera3D
-	if not reduced_motion and is_instance_valid(fortress):
-		var travel := create_tween().set_ignore_time_scale(true).set_parallel()
-		camera = _travel_to_fortress(fortress, travel)
-		await travel.finished
 	if reduced_motion or not is_instance_valid(fortress):
 		if not ends_black:
 			return
 		var fade := create_tween().set_ignore_time_scale(true)
-		fade.tween_property(dim, "color:a", 1.0, COLLAPSE_SECONDS)
+		fade.tween_property(_dim, "color:a", 1.0, FADE_SECONDS)
 		await fade.finished
 		return
-
-	var dust := CPUParticles3D.new()
-	fortress.get_parent().add_child(dust)
-	dust.process_mode = Node.PROCESS_MODE_ALWAYS
-	dust.global_position = fortress.global_position + Vector3.UP * 0.45
-	dust.emitting = false
-	dust.one_shot = true
-	dust.amount = 125
-	dust.lifetime = 1.3
-	dust.explosiveness = 0.75
-	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(2.5, 0.3, 13.0)
-	dust.direction = Vector3.UP
-	dust.spread = 76.0
-	dust.initial_velocity_min = 2.5
-	dust.initial_velocity_max = 7.0
-	dust.gravity = Vector3(0, -3.0, 0)
-	dust.scale_amount_min = 0.7
-	dust.scale_amount_max = 2.8
-
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(1.6, 1.6)
-	var puff := StandardMaterial3D.new()
-	puff.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	puff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color("ae93777a"), Color("ae937700")])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	puff.albedo_texture = texture
-	puff.vertex_color_use_as_albedo = true
-	var lifetime_color := Gradient.new()
-	lifetime_color.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	dust.color_ramp = lifetime_color
-	mesh.material = puff
-	dust.mesh = mesh
-	dust.emitting = true
-
-	var rest := Vector2.ZERO
-	var shake: float = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0)
-	var fall := create_tween().set_ignore_time_scale(true).set_parallel()
-	# The fortress uses cubic ease-in, so depth is the cube of elapsed progress.
-	var fade_duration := COLLAPSE_SECONDS * pow(BLACK_AT_COLLAPSE_DEPTH, 1.0 / 3.0)
-	if ends_black:
-		fall.tween_property(dim, "color:a", 1.0, fade_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for part in _falling_parts(fortress):
-		fall.tween_property(part, "position:y", part.position.y - FALL_DEPTH, COLLAPSE_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	if camera and shake > 0.0:
-		fall.tween_method(_shake.bind(camera, rest, shake), 0.0, 1.0, COLLAPSE_SECONDS)
-	await fall.finished
-	if is_instance_valid(camera):
-		camera.h_offset = rest.x
-		camera.v_offset = rest.y
+	_model = fortress
+	# A run abandoned from the Hazard room left the arena hidden.
+	(_model.get_parent() as Node3D).show()
+	_gate = (_damage_fx[0] as FortressDamageFx).gate if not _damage_fx.is_empty() else GateDoors.find(_model)
+	# The film starts on a shut gate, wherever the commander left it.
+	if _gate != null:
+		_gate.open = 0.0
+		_gate.apply()
+	_add_camera()
+	_add_skip_button()
+	_events = [
+		[HORN_AT, _sound.bind(&"war_horn")], [RAMS[0], _ram], [RAMS[1], _ram], [BURST_AT, _burst],
+		[MARCH_AT, _sound.bind(&"horde_march")], [ROAR_AT, _sound.bind(&"invader_roar")], [RAZE_AT, _raze],
+	]
+	_playing = true
+	while _playing and time < END_SECONDS:
+		await get_tree().process_frame
+		# The run was left while the film played.
+		if not is_inside_tree() or not is_instance_valid(_model):
+			return
+		_advance(get_process_delta_time() / maxf(Engine.time_scale, 0.001))
+	_playing = false
+	if is_instance_valid(_camera):
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0
 
 
-## The fortress, and what stands on its wall without being part of it: the wall slots with their
-## towers, and the masonry blocks under them.
-func _falling_parts(fortress: Node3D) -> Array[Node3D]:
-	var parts: Array[Node3D] = [fortress]
-	for node in get_tree().get_nodes_in_group(&"slot"):
-		var slot := node as Slot
-		if slot != null and slot.zone == Enums.SlotZone.WALL:
-			parts.append(slot)
-	for node in get_tree().get_nodes_in_group(&"wall_slot_plinths"):
-		parts.append(node as Node3D)
-	return parts
-
-
-func _shake(progress: float, camera: Camera3D, rest: Vector2, strength: float) -> void:
-	if not is_instance_valid(camera):
+## To the end: everything that was to happen has happened.
+func skip() -> void:
+	if not _playing:
 		return
-	var gain := (1.0 - progress) * strength
-	camera.h_offset = rest.x + sin(progress * 103.0) * 0.35 * gain
-	camera.v_offset = rest.y + sin(progress * 79.0) * 0.24 * gain
+	_hushed = true
+	for id in LONG_SOUNDS:
+		AudioManager.stop_sound(id)
+	time = maxf(time, END_SECONDS - FADE_SECONDS if ends_black else END_SECONDS)
+	_advance(0.0)
 
 
-func _travel_to_fortress(fortress: Node3D, travel: Tween) -> Camera3D:
+## The run is over: no key or pad reaches the battlefield. The pointer is left for the skip button.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and time >= SKIP_AFTER and key.physical_keycode in SKIP_KEYS:
+			skip()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+
+
+func _advance(delta: float) -> void:
+	time += delta
+	while not _events.is_empty() and time >= float(_events[0][0]):
+		(_events.pop_front()[1] as Callable).call()
+	if _gate != null:
+		_gate.jolt = 0.0
+		for at in RAMS:
+			if time >= at and time < at + RAM_SECONDS:
+				_gate.jolt = sin((time - at) / RAM_SECONDS * PI)
+		_gate.burst = clampf((time - BURST_AT) / BURST_SECONDS, 0.0, 1.0)
+		_gate.apply()
+	_move_camera(delta)
+	if ends_black:
+		_dim.color.a = smoothstep(END_SECONDS - FADE_SECONDS, END_SECONDS, time)
+
+
+func _ram() -> void:
+	_shake = 0.5
+	_sound(&"gate_ram")
+	_spray(Vector3(-1.6, 2.2, 0.0), FortressFxParts.puff(0.32, FortressFxParts.GATE_DUST), 24, 3.0, Vector3(0.0, -2.0, 0.0))
+
+
+func _burst() -> void:
+	_shake = 1.0
+	_sound(&"gate_burst")
+	# The battle's music gives way to the drums.
+	AudioManager.play_music(null)
+	_sound(&"defeat_drums")
+	for fx: FortressDamageFx in _damage_fx:
+		fx.breach()
+	_spray(Vector3(-0.4, 1.6, 0.0), FortressFxParts.puff(0.32, FortressFxParts.GATE_DUST), 90, 6.0, Vector3(0.0, -2.0, 0.0))
+	_spray(Vector3(-0.4, 2.0, 0.0), FortressFxParts.block(Vector3(0.5, 0.09, 0.14), FortressFxParts.GATE_TIMBER), 34, 8.0,
+			Vector3(0.0, -12.0, 0.0))
+	_spray(Vector3(-0.6, 3.4, 0.0), FortressFxParts.block(Vector3(0.34, 0.24, 0.3)), 18, 4.0,
+			Vector3(0.0, -12.0, 0.0))
+	_invaders = BreachInvaders.new()
+	_model.get_parent().add_child(_invaders)
+	_invaders.setup(_model, get_tree().get_nodes_in_group(&"enemy"))
+
+
+func _raze() -> void:
+	for fx: FortressDamageFx in _damage_fx:
+		fx.raze()
+
+
+func _sound(id: StringName) -> void:
+	if not _hushed:
+		EventBus.sfx_requested.emit(id, Vector3.ZERO, -1)
+
+
+func _add_camera() -> void:
 	var previous := get_viewport().get_camera_3d()
-	var camera := Camera3D.new()
-	fortress.get_parent().add_child(camera)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	var target := fortress.global_position + Vector3.UP * 2.5
-	var end_position := target + Vector3(16.0, 14.0, 11.0)
-	var end_transform := Transform3D(Basis.IDENTITY, end_position).looking_at(target)
-	camera.global_transform = previous.global_transform if previous else end_transform
-	camera.size = previous.size if previous else 22.0
-	if previous:
-		camera.environment = previous.environment
-		camera.far = previous.far
-	camera.make_current()
-	travel.tween_property(camera, "global_transform", end_transform, CAMERA_TRAVEL_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	travel.tween_property(camera, "size", 22.0, CAMERA_TRAVEL_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	return camera
+	_camera = Camera3D.new()
+	_model.get_parent().add_child(_camera)
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_from_transform = _gate_view()
+	_from_size = GATE_SIZE
+	if previous != null:
+		_from_transform = previous.global_transform
+		# A chase camera is in perspective and has no size to start from.
+		if previous.projection == Camera3D.PROJECTION_ORTHOGONAL:
+			_from_size = previous.size
+		_camera.environment = previous.environment
+		_camera.far = previous.far
+	_camera.global_transform = _from_transform
+	_camera.size = _from_size
+	_camera.make_current()
+
+
+func _gate_view() -> Transform3D:
+	return _view(GATE_TARGET, GATE_FROM.normalized())
+
+
+func _town_view() -> Transform3D:
+	var tilt := Basis.from_euler(Vector3(deg_to_rad(TOWN_PITCH), deg_to_rad(TOWN_YAW), 0.0))
+	return _view(TOWN_TARGET, tilt * Vector3.BACK)
+
+
+func _view(target: Vector3, from: Vector3) -> Transform3D:
+	var at := _model.global_transform * target
+	return Transform3D(Basis.IDENTITY, at + from * CAMERA_DISTANCE).looking_at(at)
+
+
+func _move_camera(delta: float) -> void:
+	if not is_instance_valid(_camera):
+		return
+	if time < TRAVEL_SECONDS:
+		var in_way := smoothstep(0.0, TRAVEL_SECONDS, time)
+		_camera.global_transform = _from_transform.interpolate_with(_gate_view(), in_way)
+		_camera.size = lerpf(_from_size, GATE_SIZE, in_way)
+	else:
+		var to_town := smoothstep(TOWN_FROM, TOWN_FROM + TOWN_SECONDS, time)
+		_camera.global_transform = _gate_view().interpolate_with(_town_view(), to_town)
+		# A slow push in on the gate, then back out over the quarter.
+		var pushed := GATE_SIZE - 1.5 * smoothstep(TRAVEL_SECONDS, TOWN_FROM, time)
+		_camera.size = lerpf(pushed, TOWN_SIZE, to_town)
+	_shake = maxf(0.0, _shake - delta * 1.6)
+	var strength: float = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0) * _shake
+	_camera.h_offset = sin(time * 71.0) * 0.3 * strength
+	_camera.v_offset = sin(time * 53.0) * 0.22 * strength
+
+
+func _add_skip_button() -> void:
+	var button: BaseButton = SKIP_BUTTON.new()
+	add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.offset_left = -104.0
+	button.offset_top = -104.0
+	button.offset_right = -32.0
+	button.offset_bottom = -32.0
+	button.pressed.connect(skip)
+
+
+## A one-off spray at a point of the model, mostly out into the quarter.
+func _spray(at: Vector3, mesh: Mesh, amount: int, speed: float, gravity: Vector3) -> void:
+	var spray := CPUParticles3D.new()
+	spray.emitting = false
+	spray.one_shot = true
+	spray.explosiveness = 0.92
+	spray.amount = amount
+	spray.lifetime = 1.2
+	spray.mesh = mesh
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	spray.emission_box_extents = Vector3(0.3, 1.0, 1.4)
+	spray.direction = Vector3(-1.0, 0.45, 0.0)
+	spray.spread = 55.0
+	spray.initial_velocity_min = speed * 0.35
+	spray.initial_velocity_max = speed
+	spray.gravity = gravity
+	spray.angle_min = -180.0
+	spray.angle_max = 180.0
+	spray.scale_amount_min = 0.6
+	spray.scale_amount_max = 1.5
+	_model.get_parent().add_child(spray)
+	spray.process_mode = Node.PROCESS_MODE_ALWAYS
+	spray.global_position = _model.global_transform * at
+	spray.emitting = true

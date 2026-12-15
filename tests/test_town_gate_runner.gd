@@ -1,6 +1,6 @@
 extends Node
 ## The open gateway on the real arena: the commander walks in and out on its own feet, the barrier
-## shuts it out while the gate is closed, the walls and the Fortress still stand, and the camera
+## shuts it out while the gate is closed and the timber doors swing with it, the walls and the Fortress still stand, and the camera
 ## keeps its angle and size through the gate.
 
 const PREP := &"PREP"
@@ -29,6 +29,7 @@ func _ready() -> void:
 	await test_walk_in_and_out()
 	await test_held_keys()
 	await test_closed_gate()
+	await test_doors()
 	await test_walls()
 	await test_approaches()
 	await test_held_gate()
@@ -137,6 +138,32 @@ func test_closed_gate() -> void:
 	assert_true(_gate.is_barred(), "the barrier is up during a wave")
 	await _walk_to(INSIDE, 120)
 	assert_true(not _commander.is_in_town() and _commander.global_position.x > -20.0, "and stops the commander (%s)" % _commander.global_position)
+
+
+## The doors are what shows the gate: open between waves, shut in one, opened from inside on the way out.
+func test_doors() -> void:
+	print("[CASE] doors")
+	var town: TownState = _commander.town_state
+	_state(PREP)
+	await _set_down(OUTSIDE)
+	await _frames(40)
+	var damage := get_tree().get_first_node_in_group(&"fortress_damage_fx") as FortressDamageFx
+	assert_true(_gate.opening() == 1.0 and damage.gate.open == 1.0, "the doors stand open in PREP")
+	_state(COMBAT)
+	await _frames(40)
+	assert_true(_gate.opening() == 0.0 and damage.gate.open == 0.0, "and shut when a wave starts")
+	_state(PREP)
+	await _walk_to(Vector3(-32, 0.1, 0), 360)
+	assert_true(town.in_town, "inside the quarter")
+	_state(COMBAT)
+	await _frames(40)
+	assert_true(_gate.opening() == 0.0, "shut behind a commander deep inside during a wave")
+	await _set_down(INSIDE)
+	await _frames(40)
+	assert_true(_gate.opening() == 1.0, "and open as it walks up to them")
+	await _walk_to(OUTSIDE)
+	await _frames(40)
+	assert_true(not town.in_town and _gate.opening() == 0.0, "shut again once it is out")
 
 
 func test_walls() -> void:

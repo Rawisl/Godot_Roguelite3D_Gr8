@@ -31,6 +31,10 @@ var fails := 0
 var _sounds: Array[StringName] = []
 
 
+## Longer than the defeat film and what follows it.
+const WAIT_MSEC := 40000
+
+
 func _ready() -> void:
 	GameState.settings_path = "user://_test_run_outro.cfg"
 	GameConfig.online_enabled = false
@@ -87,7 +91,8 @@ func _test_abandon() -> void:
 	_check(outro != null and GameState.current == GameState.AppState.RUN, "the outro follows before the summary")
 	if outro == null:
 		return
-	_check((battlefield.get_node("Fortress") as Node3D).position.y < -9.0, "the fortress is down by then")
+	_check(&"war_horn" in _sounds and &"gate_ram" in _sounds and &"defeat_drums" in _sounds, "horn, ram and drums are heard")
+	_check(&"gate_burst" in _sounds and (battlefield.get_node("Fortress") as Node3D).position.y == 0.0, "the gate has burst by then, the fortress standing")
 	_check(get_tree().paused and GameState._pause_menu == null and not hud.visible, "the battle stands still without pause menu and HUD")
 	_check(outro.runs_before == 0, "a new player starts at 0")
 	_press_pause()
@@ -110,12 +115,24 @@ func _test_abandon() -> void:
 
 func _test_defeat() -> void:
 	var battlefield := _start_run()
+	_sounds.clear()
 	EventBus.fortress_destroyed.emit()
 	for frame in 3:
 		await get_tree().process_frame
 	_check(_outro(battlefield) == null and get_tree().paused, "a lost run shows the fall of the fortress first")
+	_press_key(KEY_SPACE)
+	await get_tree().process_frame
+	_check(_outro(battlefield) == null, "a key held over from the fight does not skip at once")
+	var fall: Node = battlefield.get_child(battlefield.get_child_count() - 1)
+	for child in battlefield.get_children():
+		if child.has_method(&"skip"):
+			fall = child
+	await get_tree().create_timer(fall.SKIP_AFTER + 0.2).timeout
+	var skipped_at := Time.get_ticks_msec()
+	_press_key(KEY_SPACE)
 	var outro := await _wait_for_outro(battlefield)
-	_check(outro != null and (battlefield.get_node("Fortress") as Node3D).position.y < -9.0, "the outro follows once the fortress is down")
+	_check(outro != null and Time.get_ticks_msec() - skipped_at < 2000, "a key skips the film to its end")
+	_check(not (&"gate_ram" in _sounds or &"defeat_drums" in _sounds), "without sounding all it jumped over")
 	_check(outro != null and outro.runs_before == 1, "the second run goes on from 1")
 	_check(await _wait_for_summary(), "the summary opens after it")
 
@@ -134,7 +151,8 @@ func _test_tutorial() -> void:
 	(battlefield.get_node("RunState") as RunState).is_tutorial = true
 	EventBus.fortress_destroyed.emit()
 	var counted := false
-	for frame in 6000:
+	var deadline := Time.get_ticks_msec() + WAIT_MSEC
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		if GameState.current != GameState.AppState.RUN:
 			break
@@ -165,6 +183,14 @@ func _test_no_run_state() -> void:
 	_check(SaveManager.get_section(SaveManager.PROFILE)["stats"]["total_runs"] == runs, "the number of runs stays")
 
 
+func _press_key(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
 ## A battlefield with nothing but a fortress and the state of the run, as the current screen.
 func _start_run() -> Node3D:
 	var battlefield := Node3D.new()
@@ -193,7 +219,8 @@ func _outro(battlefield: Node) -> RunOutro:
 
 ## The outro, two frames after it came, once it has read how many runs were played.
 func _wait_for_outro(battlefield: Node) -> RunOutro:
-	for frame in 6000:
+	var deadline := Time.get_ticks_msec() + WAIT_MSEC
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		if _outro(battlefield) != null:
 			await get_tree().process_frame
@@ -210,7 +237,8 @@ func _press_pause() -> void:
 
 
 func _wait_for_summary() -> bool:
-	for frame in 6000:
+	var deadline := Time.get_ticks_msec() + WAIT_MSEC
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		var screen := get_tree().current_scene
 		if screen != null and screen.scene_file_path == SUMMARY_SCENE and not ScreenManager.is_fading():
