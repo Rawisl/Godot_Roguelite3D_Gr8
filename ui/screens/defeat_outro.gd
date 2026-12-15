@@ -92,6 +92,8 @@ func play(fortress: Node3D) -> void:
 		_gate.apply()
 	_add_camera()
 	_add_skip_button()
+	# The commander turns to the gate, lets the sword fall and kneels until the film ends.
+	CommanderDefeatKneel.play(get_tree(), _model.global_transform * GATE_TARGET)
 	_events = [
 		[HORN_AT, _sound.bind(&"war_horn")], [RAMS[0], _ram], [RAMS[1], _ram], [BURST_AT, _burst],
 		[MARCH_AT, _sound.bind(&"horde_march")], [ROAR_AT, _sound.bind(&"invader_roar")], [RAZE_AT, _raze],
