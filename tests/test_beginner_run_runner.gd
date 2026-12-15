@@ -25,6 +25,8 @@ var _steps: Array[StringName] = []
 var _run: BeginnerRun
 ## Leaves the card about the boss's armour to come up.
 var _shows_armor := false
+## False to leave what is handed over waiting for its click.
+var sends_gifts := true
 var _wm: WaveManager
 var _rs: RunState
 var _hero: CharacterBody3D
@@ -157,6 +159,10 @@ func _open(beginner := true, keep_cards := false, profile: SaveRepository = null
 	_hero = get_tree().get_first_node_in_group(&"commander")
 	_steps.append(_run.step)
 	_run.step_changed.connect(func(step: StringName) -> void: _steps.append(step))
+	# What is handed over waits for a click: it is sent on at once, as by a player who has read it.
+	_run.gift_changed.connect(func(gift: StringName) -> void:
+		if gift != &"" and sends_gifts:
+			_run.let_gift_go.call_deferred())
 	if keep_cards:
 		return
 	# Its card pauses the fight too.
@@ -195,6 +201,12 @@ func _gate() -> void:
 	_hero.global_position = (area.inside_gate if inside else area.outside_gate).global_position
 	_hero.town_state._landing_left = 0.0
 	EventBus.town_gate_requested.emit()
+
+
+## Out along the trail on the ground, to where it ends past the gate.
+func _walk_out() -> void:
+	var gate := TownArea.find(get_tree()).gate
+	_hero.global_position = gate.global_position + gate.global_basis.x.normalized() * (_run.data.leave_distance + 0.5)
 
 
 func _send_action(action: StringName) -> void:
@@ -270,10 +282,11 @@ func _play(step: StringName) -> void:
 			_view_key(true)
 			_view_key(false)
 		S.MOVE:
-			_hero.global_position += Vector3(0.0, 0.0, _run.data.move_distance + 0.5)
 			_run._moved_at = TimeManager.pausable_real_time - _run.data.move_time
 		S.BUILD_ARROW, S.BUILD_CANNON:
 			_run.stage.builds().build(_run.guided_slot().slot_id, S.BUILDS[step])
+		S.LEAVE_TOWN when not _hero.town_state.in_town:
+			_walk_out()
 		S.LEAVE_TOWN, S.ENTER_TOWN, S.DEFEND_OUT, S.LEAVE_AGAIN, S.LOOT_TOWN:
 			_gate()
 		S.FIRST_ATTACK:
@@ -326,6 +339,14 @@ func _play(step: StringName) -> void:
 				bag.start_cast()
 		S.WHEEL_SWAP, S.TAP_SWAP:
 			_rs.equip_weapon(_run.get_boss_weapon())
+		S.WEATHER:
+			(get_tree().get_first_node_in_group(WeatherChip.GROUP) as Control).mouse_entered.emit()
+		S.SPEED_UP:
+			TimeManager.set_time_scale(TimeManager.SCALE_MAX)
+		S.SPEED_WAIT:
+			_bring_near(_run.data.speed_down_at - 0.5)
+		S.SPEED_DOWN:
+			TimeManager.reset_time_scale()
 
 
 ## Puts the first enemy this far from the commander.
@@ -374,23 +395,52 @@ func _press_repair() -> void:
 		await _frames(2)
 
 
+## Does the step that runs once, as _play does, with the presses the beginner run needs.
+func _play_step(at: StringName, read_prompts: bool) -> void:
+	if at == S.TAUNT and _run.practice.is_empty() and _run.stage.living_siege().is_empty():
+		if _run.gift == &"" and _run.stage.is_fight_frozen():
+			await _press_cry()
+	elif at == S.GIFT_MITHRIL:
+		if _run.gift == &"" and not _run.mithril_repaired():
+			await _press_repair()
+	elif not read_prompts or not _run.prompt_pending():
+		_play(at)
+
+
+## The cards of the beginner run come when the gold pays for one: plays on, with that gold, until this
+## card step begins or the lesson is past it.
+func _play_to_cards(goal: StringName, read_prompts := false) -> bool:
+	if not await _play_to(S.COUNTDOWN, read_prompts):
+		return false
+	var price: int = _run.stage.rewards().config.card_price(0)
+	var stop := Time.get_ticks_msec() + 20000
+	while _run.step != goal:
+		var at := _run.step
+		if at in S.CARD_LESSON and S.CARD_LESSON.find(at) > S.CARD_LESSON.find(goal):
+			return true
+		if at == S.OFF or Time.get_ticks_msec() > stop:
+			printerr("    stuck at %s on the way to %s" % [at, goal])
+			return false
+		if at not in S.CARD_LESSON and _gold.gold < price:
+			_gold.add(price - _gold.gold, true, false)
+		await _play_step(at, read_prompts)
+		await _frames(3)
+	return true
+
+
 ## Plays until this step begins, or one after it: a skill may kill the whole siege at once. A lesson
 ## that comes up on the way is answered too. False when a step never ends.
 func _play_to(goal: StringName, read_prompts := false) -> bool:
-	while S.is_before(_run.step, goal) or (_run.step in S.ASIDES and not S.SPEED_STEPS.has(_run.step)):
+	if _run.practice.is_empty() and goal in S.CARD_LESSON:
+		return await _play_to_cards(goal, read_prompts)
+	while S.is_before(_run.step, goal) or (_run.step in S.ASIDES and not S.SPEED_STEPS.has(_run.step)) \
+			or (_run.practice.is_empty() and _run.step in S.CARD_LESSON):
 		var at := _run.step
 		if at == S.OFF:
 			return false
 		var stop := Time.get_ticks_msec() + 12000
 		while _run.step == at:
-			if at == S.TAUNT and _run.practice.is_empty() and _run.stage.living_siege().is_empty():
-				if _run.gift == &"" and _run.stage.is_fight_frozen():
-					await _press_cry()
-			elif at == S.GIFT_MITHRIL:
-				if _run.gift == &"" and not _run.mithril_repaired():
-					await _press_repair()
-			elif not read_prompts or not _run.prompt_pending():
-				_play(at)
+			await _play_step(at, read_prompts)
 			await _frames(3)
 			if Time.get_ticks_msec() > stop:
 				printerr("    stuck at %s" % at)
@@ -452,6 +502,7 @@ func test_opening_order() -> void:
 	# A lambda captures a copy of a bool: the array is shared.
 	var hint_shown: Array[bool] = [false]
 	_run.step_changed.connect(func(_step: StringName) -> void: hint_shown[0] = hint_shown[0] or hint.visible)
+	assert_true(await _play_to(S.CARD_PASSIVE, true), "The gold for a card brings the cards lesson")
 	assert_true(await _play_to(S.FREE, true), "Every step can be done")
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	assert_true(not hint_shown[0] and not hint.visible, "The beginner run teaches without the hint card")
@@ -459,9 +510,10 @@ func test_opening_order() -> void:
 	assert_true(S.VIEW not in _steps and S.VIEW_BACK not in _steps, "No camera lesson during the first two waves")
 	for step: StringName in [S.CHARACTER, S.ENTER_TOWN, S.BUY_POTIONS, S.DRINK, S.WATCH_SIEGE, S.REPAIR, S.WALK_TO_GATE, S.READ_SCROLL, S.FULL_REPAIR, S.LEAVE_AGAIN, S.WALL_DAMAGE, S.PARTIAL_DAMAGE, S.VISIT_SMITHY, S.SMITHY_DONE, S.WEAPON_ARRIVAL, S.REPAIR_RESULT, S.DRINK_PAUSE, S.SECOND_DRINK, S.LURE, S.LURE_WAIT, S.LURE_CLEAR, S.SUPPLY_FLIGHT, S.SUPPLY_REST, S.CLOSE_CARDS]:
 		assert_true(step not in _steps, "Practice step %s stays out of the run" % step)
-	var main_steps := _steps.filter(func(step: StringName) -> bool: return step not in S.ASIDES)
+	var main_steps := _steps.filter(func(step: StringName) -> bool: return step not in S.ASIDES and step not in S.CARD_LESSON)
 	assert_true(main_steps == S.ORDER.slice(0, S.ORDER.find(S.FREE) + 1), "They came in order, each once: %s" % [_steps])
-	assert_true(RunLoader.beginner_done() and BeginnerRun.is_learned(S.LESSON_BASICS), "The skill after the Battlecry finishes the opening")
+	assert_true(_steps.count(S.CARD_RISE) == 1 and BeginnerRun.cards_learned(), "The cards lesson came once")
+	assert_true(RunLoader.beginner_done() and BeginnerRun.is_learned(S.LESSON_BASICS), "The skill after the Battlecry, with the cards learned, finishes the opening")
 	assert_true(_hero.health.min_hp == 0 and _hero.health.max_hit == 0 and _run.stage.fortress().health.min_hp == 0, "On their own, the commander and the Fortress can be lost")
 	assert_true(get_tree().current_scene.find_children("*", "HandPointer", true, false).all(func(hand: HandPointer) -> bool: return not hand.visible), "No hand points at anything")
 	await _close()
@@ -485,7 +537,7 @@ func test_opening_checkpoint() -> void:
 	assert_true(await _play_to(S.CAST, true), "The learned steps only keep the run going")
 	assert_true(_run.step == S.CAST and not _run.is_quiet(), "The step not learned yet is taught")
 	assert_true(not RunLoader.beginner_done(), "The skill is still required on retry")
-	assert_true(await _play_to(S.FREE, true), "And the rest of the opening goes on")
+	assert_true(await _play_to(S.CARD_PASSIVE, true) and await _play_to(S.FREE, true), "And the rest of the opening goes on")
 	assert_true(BeginnerRun.is_learned(S.LESSON_BASICS) and RunLoader.practice_lock(&"combat").is_empty(), "The skill saves the whole opening and unlocks combat")
 	await _close()
 	await _open(true, false, profile)
@@ -705,8 +757,8 @@ func test_wave_one_cleared_before_the_dash() -> void:
 	_kill_all()
 	await _frames(5)
 	assert_true(_run.step == S.DASH, "The dash is still asked for")
-	await _play_to(S.CARD_SKILL)
-	assert_true(_run.step == S.CARD_SKILL, "One dash goes on to the cards")
+	await _play_to(S.COUNTDOWN2)
+	assert_true(_run.step == S.COUNTDOWN2, "One dash goes on to the wave 2 countdown")
 	await _close()
 
 
@@ -728,7 +780,7 @@ func test_speed() -> void:
 	assert_true(TimeManager.get_time_scale() == 1, "The speed stays at x1 before its lesson")
 	_leave_one(20.0)
 	await _frames(3)
-	assert_true(_run.step == S.SPEED_UP and not _run.stage.is_fight_frozen() and _run.allows(&"attack") and not _run.holds_clicks(), "The rest far away, the speed button is pointed at and the fight goes on")
+	assert_true(_run.step == S.SPEED_UP and _run.stage.is_fight_frozen() and not _run.allows(&"attack") and _run.holds_clicks(), "The rest far away, the fight stands still while the speed button is pointed at")
 	assert_true(BeginnerRun.holds_drawer(get_tree()), "The cards stay shut")
 	var button := _pointer().speed_buttons.get(&"_cycle") as Button
 	button.pressed.emit()
@@ -744,7 +796,7 @@ func test_speed() -> void:
 	await _frames(3)
 	assert_true(_run.step == S.ATTACK and TimeManager.get_time_scale() == 1 and not _run.stage.is_fight_frozen(), "Back at x1 the fight goes on")
 	_kill_all()
-	assert_true(await _play_to(S.CARD_SKILL), "And wave 1 ends as before")
+	assert_true(await _play_to(S.COUNTDOWN2), "And wave 1 ends as before")
 	await _close()
 
 
@@ -799,7 +851,7 @@ func test_cast_freeze() -> void:
 	assert_true(await _until(func() -> bool: return not _run.stage.is_fight_frozen(), 2.0), "The Battlecry lets the fight go on")
 	var cried := TimeManager.pausable_real_time
 	await _until(func() -> bool: return _run.step == S.CAST, 5.0)
-	assert_true(_run.step == S.CAST and TimeManager.pausable_real_time - cried >= BeginnerRun.CRY_TO_CAST - 0.1, "The skill lesson comes two seconds later")
+	assert_true(_run.step == S.CAST and TimeManager.pausable_real_time - cried >= _run.data.cry_to_cast - 0.1, "The skill lesson comes two seconds later")
 	await _frames(5)
 	var unit: Enemy = _enemies()[0]
 	var at := unit.global_position
@@ -810,7 +862,7 @@ func test_cast_freeze() -> void:
 	assert_true(not _run.allows(&"attack") and _run.allows(&"skill_1"), "Only the skills go through")
 	assert_true(not RunLoader.practice_lock(&"combat").is_empty(), "An empty skill slot cannot unlock combat")
 	var marker := get_tree().get_first_node_in_group(&"skill_aim_marker") as SkillAimMarker
-	assert_true(_pointer()._shader.get_shader_parameter(&"highlight_only") == true, "The slot outline leaves the targeting area bright")
+	assert_true(_pointer()._shader.get_shader_parameter(&"highlight_only") == false and _pointer()._has_target, "The slot is lit in the dark until the skill is held")
 	if PhoneInput.enabled:
 		var controls := get_tree().current_scene.find_child("PhoneControls", true, false)
 		var cell := (controls.get(&"_skills") as Control).get_child(0) as Control
@@ -818,6 +870,7 @@ func test_cast_freeze() -> void:
 		_touch(true, point)
 		await _frames(3)
 		assert_true(controls.get(&"_aim_slot") == 0 and marker.visible and _run.stage.is_fight_frozen(), "Touch can preview the skill before release")
+		assert_true(not _pointer()._has_target, "The light goes while the skill is aimed")
 		_touch(false, point)
 	else:
 		var key := InputEventAction.new()
@@ -826,11 +879,12 @@ func test_cast_freeze() -> void:
 		Input.parse_input_event(key)
 		await _frames(4)
 		assert_true(marker.visible and _run.stage.is_fight_frozen(), "Holding a skill previews the target while the fight remains frozen")
+		assert_true(not _pointer()._has_target, "The light goes while the skill is aimed")
 		key.pressed = false
 		Input.parse_input_event(key)
 	await _frames(5)
 	assert_true(not marker.visible and _run._cast and _run.step == S.FREE and not _run.stage.is_fight_frozen(), "A valid skill resumes combat")
-	assert_true(RunLoader.practice_lock(&"combat").is_empty() and RunLoader.beginner_done(), "Skill use unlocks combat and finishes the opening")
+	assert_true(RunLoader.practice_lock(&"combat").is_empty() and RunLoader.beginner_done() == BeginnerRun.cards_learned(), "Skill use unlocks combat; the opening is done once the cards are learned too")
 	await _close()
 
 
@@ -847,14 +901,10 @@ func test_clock_stands_still() -> void:
 			moved.append(_run.step)
 		if not await _play_to(S.next(_run.step)):
 			break
-	await _play_to(S.CARD_SKILL)
-	while S.is_before(_run.step, S.COUNTDOWN2):
-		_wm._tick_clock(300.0)
-		EventBus.next_wave_requested.emit()
-		if _wm.current_wave != 1:
-			moved.append(_run.step)
-		if not await _play_to(S.next(_run.step)):
-			break
+	await _play_to(S.COUNTDOWN2)
+	_wm._tick_clock(300.0)
+	if _wm.current_wave != 1 or _wm.wave_state != Enums.WaveState.PREP:
+		moved.append(_run.step)
 	assert_true(moved.is_empty() and _run.step == S.COUNTDOWN2, "No lesson before wave 2 can be overtaken by a wave %s" % [moved])
 	await _close()
 
@@ -934,7 +984,7 @@ func test_wave_two() -> void:
 	_spawn_wave()
 	_bring_near(2.0)
 	assert_true(await _until(func() -> bool: return _run.step == S.TAUNT, 3.0), "The first enemy within reach brings the Battlecry")
-	assert_true(await _play_to(S.FREE) and BeginnerRun.is_learned(S.LESSON_BASICS), "The skill after it ends the opening")
+	assert_true(await _play_to(S.FREE) and BeginnerRun.is_learned(S.LESSON_BASICS) == BeginnerRun.cards_learned(), "The skill after it ends the opening once the cards are learned")
 	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "The wave and its clock go on")
 	await _check_wave_three_view()
 	await _close()
@@ -1164,7 +1214,14 @@ func test_low_hp_reminder() -> void:
 func test_card_rises() -> void:
 	print("\n[CASE] test_card_rises")
 	await _open()
-	await _play_to(S.CARD_RISE)
+	await _play_to(S.COUNTDOWN)
+	var price: int = _run.stage.rewards().config.card_price(0)
+	_gold.try_spend(_gold.gold)
+	await _wait_unpaused(0.5)
+	assert_true(_run.step != S.CARD_RISE and BeginnerRun.holds_drawer(get_tree()), "Without the gold for a card, no cards lesson and no drawer")
+	_gold.add(price, true, false)
+	assert_true(await _until(func() -> bool: return _run.step == S.CARD_RISE, 3.0), "The gold for one card brings the cards lesson")
+	assert_true(_run.stage.is_fight_frozen(), "The fight stands still for it")
 	var tray := _pointer().reward_pick as RewardTray
 	assert_true(not tray.opened and BeginnerRun.holds_drawer(get_tree()), "The first hand spins before the drawer can open")
 	assert_true(tray.reduced_motion or tray.risen_rects().size() == 3, "All three real offers rise")
@@ -1193,7 +1250,8 @@ func _check_fourth_skill(how: String) -> void:
 	assert_true(_run.step == S.SWAP_PICK and _run.stage.is_fight_frozen(), "%s: the fourth skill stops the fight" % how)
 	await _frames(2)
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
-	assert_true(guide.get_node(^"%Title").text == tr("practice.swap.title") and _gold.gold == gold, "The practice instructions appear before spending gold")
+	# The real run teaches on the HUD: the slots to pick from are lit, with no card over them.
+	assert_true(not guide.visible and _pointer()._has_target and _gold.gold == gold, "The slots are lit before any gold is spent")
 	assert_true(not (tray.get_swap_choices()[1] as Button).disabled, "%s: choose a replacement directly" % how)
 	tray._on_swap_slot(1)
 	await _frames(2)
@@ -1337,7 +1395,7 @@ func test_one_lesson_at_a_time() -> void:
 func test_every_step_has_text() -> void:
 	print("\n[CASE] test_every_step_has_text")
 	var missing: Array[String] = []
-	for step: StringName in S.ORDER + S.ASIDES + [S.REVIVE_PICK, S.REVIVE_BUFF]:
+	for step: StringName in S.ORDER + S.CARD_LESSON + S.ASIDES + [S.REVIVE_PICK, S.REVIVE_BUFF]:
 		if step == S.FREE:
 			continue
 		for key: String in ["beginner.%s.action" % step, "beginner.%s.where" % step, "phone.beginner.%s" % step]:
@@ -1391,7 +1449,7 @@ func test_build_focus_persists() -> void:
 	assert_true(pointer._strength == 1.0 and pointer._has_target, "The build focus stays until the player places a tower")
 	assert_true(pointer._has_point(Vector2(5.0, 700.0)), "The wrong clicks are still held back")
 	var hud := (load("res://ui/hud/hud.tscn") as PackedScene).instantiate()
-	assert_true(hud.find_child("BeginnerPointer").frame_pause == 5.0, "The pause is 5 seconds")
+	assert_true(hud.find_child("BeginnerPointer").frame_pause == 2.0, "The pause is 2 seconds")
 	hud.free()
 	await _close()
 
