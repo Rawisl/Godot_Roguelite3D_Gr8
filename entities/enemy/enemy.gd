@@ -25,6 +25,13 @@ const STUCK_ARRIVE_MARGIN: float = 1.0
 const COMMANDER_BLOCK_RADIUS: float = 2.5
 ## Detections after which the unit goes straight to the spawn zone instead of a new path.
 const STUCK_DETECTIONS_TO_RECYCLE: int = 3
+## Game seconds a unit may run after a hero the navmesh has no way to (the hero stands on ground not
+## linked to the unit's, such as the strip beside a river bank) before it drops the chase.
+const HERO_UNREACHABLE_GIVE_UP: float = 1.5
+## How far ahead on its lane a unit leaving its spawn zone aims, in metres.
+const SPAWN_EXIT_LOOKAHEAD: float = 3.0
+## Per second the lane march factor moves toward its goal (a 0.6 rise takes 0.3 s).
+const MARCH_EASE_RATE: float = 2.0
 ## Below this height the unit has fallen off the map.
 const FALL_HEIGHT: float = -10.0
 ## A unit knocked further than this from the navmesh is put back on it.
@@ -128,6 +135,8 @@ var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
 ## Speed scale of the wave, times the speed factor of the curse card once one is applied.
 var wave_speed_mult: float = 1.0
+## Ground speed limit of the game mode, under the wave, frenzy and slow factors; 0 for none.
+var mode_speed_limit: float = 0.0
 var scaled_damage: int = 0
 var scale_config: ScaleConfig = null
 
@@ -235,6 +244,13 @@ var _stuck_window: float = 0.0
 var _stuck_anchor: float = INF
 var _stuck_target_id: int = 0
 var _normal_progress_time: float = 0.0
+## Game seconds the unit has been running after a hero it has no path to.
+var _hero_unreachable_time: float = 0.0
+## Factor of the lane march on the unit's speed now (1.0 off the march), and the Fortress it measures from.
+var _march_mult: float = 1.0
+var _march_jitter: float = NAN
+var _march_fortress: Node3D = null
+var _march_hero: Node3D = null
 var _fall_count: int = 0
 var wait_timer: float = 0.0
 var _wait_phase: WaitPhase = WaitPhase.NOT_MOVED
@@ -1043,6 +1059,8 @@ func _update_stuck_ladder(delta: float) -> void:
 func check_stuck(step: float) -> void:
 	if is_dead or is_boss() or _check_fall():
 		return
+	if _drop_unreachable_hero(step):
+		return
 	if not _is_stuck_tracked():
 		_reset_stuck_tracking()
 		return
@@ -1078,6 +1096,25 @@ func check_stuck(step: float) -> void:
 		cull(&"STUCK")
 	else:
 		recycle()
+
+
+## A unit running after a hero it has no path to walks to the nearest point of the mesh and stands
+## there pressed against whatever lies between, for the whole chase (the stuck ladder leaves a hero
+## chase alone, as a hero keeping its distance is not being stuck). Once the hero has been out of
+## reach for HERO_UNREACHABLE_GIVE_UP seconds the unit drops the chase and takes its lane again;
+## it is not moved or removed. True when it did.
+func _drop_unreachable_hero(step: float) -> bool:
+	var chasing := current_state == Enums.EnemyState.CHASE \
+			or (current_state == Enums.EnemyState.WAIT and _wait_phase == WaitPhase.WALKING_IN)
+	if not chasing or spawn_grace or not _is_hero(current_target) or not _has_navmesh() or nav.is_target_reachable():
+		_hero_unreachable_time = 0.0
+		return false
+	_hero_unreachable_time += step
+	if _hero_unreachable_time < HERO_UNREACHABLE_GIVE_UP:
+		return false
+	_hero_unreachable_time = 0.0
+	release_commander_aggro()
+	return true
 
 
 func _is_stuck_tracked() -> bool:
@@ -1328,6 +1365,11 @@ func make_elite(size: float) -> void:
 	if _markers != null:
 		_markers.refresh()
 
+## Radius and height of the elite column around this unit, in its own space.
+func elite_aura_size() -> Vector2:
+	return Vector2(UnitMarkers.ELITE_AURA_RADIUS, UnitMarkers.ELITE_AURA_HEIGHT)
+
+
 ## Puts a curse card on a unit about to spawn, after its wave scale. Bosses never carry one and a
 ## unit keeps the first card it got. The speed factor goes into wave_speed_mult so every later
 ## speed recalculation keeps it.
@@ -1419,6 +1461,7 @@ func _physics_process(delta: float) -> void:
  
 	_update_timers(delta)
 	_following_charge_lane = false
+	_update_march(delta)
 	_update_state(delta)
 	_update_stuck_ladder(delta)
 	_apply_avoidance(delta)
@@ -1455,10 +1498,59 @@ func _is_charger() -> bool:
 	return data != null and data.is_charger and rush_active
 
 
-## Ground speed with every factor: wave, frenzy, slow and the spawn rush.
+## Ground speed with every factor: wave, frenzy, slow, the spawn rush and the lane march.
 func _move_speed() -> float:
 	var rush: float = data.spawn_rush_speed_mult if (data != null and rush_active) else 1.0
-	return (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor() * rush
+	var speed: float = (data.move_speed if data else 3.5) * rush
+	if mode_speed_limit > 0.0:
+		speed = minf(speed, mode_speed_limit)
+	return speed * speed_multiplier * get_slow_factor() * _march_mult
+
+
+## Eases _march_mult toward the speed factor the lane march asks for now (1.0 off the march), so a
+## unit speeds up and slows down over a third of a second and does not jump.
+func _update_march(delta: float) -> void:
+	_march_mult = move_toward(_march_mult, _march_target_mult(), MARCH_EASE_RATE * delta)
+
+
+## Factor on the unit's own speed for the lane march: GameConfig.lane_march_mult with this unit's
+## jitter, for a unit walking its lane with no fight near.
+## Only units the wave manager put on a lane march; bosses, chargers, FRENZY, Hazard room units and units after the hero do not.
+func _march_target_mult() -> float:
+	if GameConfig.lane_march_mult <= 1.0 or data == null:
+		return 1.0
+	# A unit walking its lane is in ADVANCE, or in CHASE after the Fortress or a tower; one after the hero is not on the march.
+	var walking := current_state == Enums.EnemyState.ADVANCE \
+			or (current_state == Enums.EnemyState.CHASE and not _is_hero(current_target))
+	if not walking or spawn_grace or lane_path == null or is_boss() \
+			or rush_active or is_frenzied or in_hazard_room or besieging or breaking_through \
+			or provoked_by_player or taunted_by_player or hero_mode == HeroMode.CHASE:
+		return 1.0
+	if not is_instance_valid(_march_fortress):
+		_march_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
+	if _march_fortress != null and _flat_distance_to(_march_fortress) <= GameConfig.lane_march_end_distance:
+		return 1.0
+	if not is_instance_valid(_march_hero):
+		_march_hero = get_tree().get_first_node_in_group(&"commander") as Node3D
+	if _march_hero != null and _flat_distance_to(_march_hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
+		return 1.0
+	return maxf(1.0, GameConfig.lane_march_mult * (1.0 + _march_jitter_value()))
+
+
+## This unit's share of lane_march_jitter, drawn once from its own seed (set by the spawner from the
+## run seed), so a run replays the same.
+func _march_jitter_value() -> float:
+	if is_nan(_march_jitter):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([hero_rng.seed, "march"])
+		_march_jitter = rng.randf_range(-GameConfig.lane_march_jitter, GameConfig.lane_march_jitter)
+	return _march_jitter
+
+
+func _flat_distance_to(node: Node3D) -> float:
+	var d := node.global_position - global_position
+	d.y = 0.0
+	return d.length()
 
 
 ## The rush ends at the first contact with the hero or the Fortress; the unit then walks and fights
@@ -1667,6 +1759,21 @@ func _update_timers(delta: float) -> void:
 				provoked_timer = 0.0
 				_find_best_target()
  
+## Where a unit steps to leave its spawn zone: along its own lane, so a unit of a side zone walks onto
+## its causeway and not west into the river bank. West (the main lane's way) when it has no lane.
+func _spawn_exit_direction() -> Vector3:
+	var lane := _get_lane()
+	if lane != null:
+		var local := lane.to_local(global_position)
+		local.y = 0.0
+		var ahead := minf(lane.curve.get_closest_offset(local) + SPAWN_EXIT_LOOKAHEAD, lane.curve.get_baked_length())
+		var dir := lane.to_global(lane.curve.sample_baked(ahead)) - global_position
+		dir.y = 0.0
+		if dir.length_squared() > 0.01:
+			return dir
+	return Vector3(-1.0, 0.0, 0.0)
+
+
 func _update_state(delta: float) -> void:
 	match current_state:
 		Enums.EnemyState.SPAWN:
@@ -1681,7 +1788,7 @@ func _update_state(delta: float) -> void:
 				change_state(Enums.EnemyState.FRENZY if is_frenzied else Enums.EnemyState.ADVANCE)
 				return
  
-			_move_towards_direction(Vector3(-1.0, 0.0, 0.0))
+			_move_towards_direction(_spawn_exit_direction())
  
 		Enums.EnemyState.ADVANCE:
 			_retarget_timer += delta
@@ -3156,7 +3263,7 @@ func _grant_kill_rewards() -> void:
 			rs.add_prestige(_scaled_prestige())
 			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance() * reward_scale.w)
 			rs.add_mithril(mithril)
-		xp = _get_kill_xp(tree) * reward_scale.y
+		xp = _get_kill_xp(tree) * reward_scale.y * GameModeData.of_run(tree).xp_mult
 	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
 			global_position, source, hit_by_commander, false)
 
@@ -3175,7 +3282,8 @@ func _get_kill_gold() -> float:
 	if not in_hazard_room and killer_source == &"OTHER":
 		return 0.0
 	var hero := in_hazard_room or killer_source == &"HERO"
-	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x
+	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x \
+			* GameModeData.of_run(get_tree() if is_inside_tree() else null).gold_mult
 
 
 ## Prestige this unit pays on death. Bosses pay theirs through boss_defeated.

@@ -5,6 +5,10 @@ extends Node3D
 @onready var _player: CharacterBody3D = $PreviewPlayer
 @onready var _warning: PanelContainer = %ReturnWarning
 
+## Metres of the causeway wall at the arena end that lean outward, and how far outward they end up.
+const CAUSEWAY_FLARE := 1.2
+const CAUSEWAY_FLARE_SPREAD := 1.0
+
 var _center_origin: Vector2
 var _center_radii: Vector2
 
@@ -32,15 +36,22 @@ func _add_river_bank(course: PackedVector2Array, offset: float, crossing_x: floa
 			_add_barrier(start, _course_point(start, end, gap_start - 0.35), offset)
 			_add_barrier(_course_point(start, end, gap_end + 0.35), end, offset)
 			var centre := _course_point(start, end, crossing_x)
-			for x in [gap_start - 0.35, gap_end + 0.35]:
-				var shape := BoxShape3D.new()
-				shape.size = Vector3(0.7, 4.0, absf(offset) * 2.0 + 1.6)
-				var side := CollisionShape3D.new()
-				side.position = Vector3(x, 2.0, centre.y)
-				side.shape = shape
-				_river_banks.add_child(side)
+			_add_causeway_wall(gap_start - 0.35, -1.0, centre.y, offset)
+			_add_causeway_wall(gap_end + 0.35, 1.0, centre.y, offset)
 		else:
 			_add_barrier(start, end, offset)
+
+
+## One wall down a side of the causeway, from the far end of the river to the arena end, where its
+## last CAUSEWAY_FLARE metres lean away from the causeway so the mouth opens out into the arena. A
+## wall that ends square at the mouth catches a unit that cuts the corner toward a hero beside it.
+## outward is -1 for the wall on the low-x side and 1 for the other.
+func _add_causeway_wall(x: float, outward: float, centre_z: float, offset: float) -> void:
+	var half := absf(offset) + 0.2
+	var toward_arena := signf(offset)
+	var flare_start := centre_z + toward_arena * (half - CAUSEWAY_FLARE)
+	_add_barrier(Vector2(x, centre_z - toward_arena * half), Vector2(x, flare_start), 0.0)
+	_add_barrier(Vector2(x, flare_start), Vector2(x + outward * CAUSEWAY_FLARE_SPREAD, centre_z + toward_arena * half), 0.0)
 
 
 func _course_point(start: Vector2, end: Vector2, x: float) -> Vector2:

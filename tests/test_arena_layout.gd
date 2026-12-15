@@ -32,8 +32,8 @@ const RIVER_HALF_DEPTH := 25.0
 ## The causeways cross both rivers at this x; past the rivers the navmesh only covers them and
 ## their glades, which end at GLADE_FAR_Z.
 const CROSSING_X := 24.0
-const GLADE_HALF_WIDTH := 5.0
-const GLADE_FAR_Z := 37.5
+const GLADE_HALF_WIDTH := 7.0
+const GLADE_FAR_Z := 38.5
 ## The city wall behind the Fortress; nothing may walk past it.
 const CITY_WALL_X := -19.9
 ## The cave mouth is at x 42.6; the navmesh may reach a few metres into it, no further.

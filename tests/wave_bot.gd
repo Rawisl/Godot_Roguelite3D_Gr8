@@ -51,6 +51,8 @@ extends "res://tests/cheat_main.gd"
 ## HANG_MARGIN game seconds; the run then stops.
 
 const HANG_MARGIN := 60.0
+## A unit this close to the Fortress or the commander counts as near, for idle_s and peak_near.
+const NEAR_RANGE := 25.0
 const FRONTLINE_REACH := 1.8
 const FRONTLINE_SPEED := 5.0
 const SKILL_REACH := 4.0
@@ -221,6 +223,7 @@ func _read_args() -> void:
 			"keep-alive": keep_alive = true
 			"early": early = true
 			"no-early": early = false
+			"march": GameConfig.lane_march_mult = float(value)
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
 
@@ -262,6 +265,7 @@ func _physics_process(delta: float) -> void:
 				TimeManager.set_time_scale(speed)
 			_combat_time += delta
 			_combat_total += delta
+			_track_pressure(delta)
 			if mode == &"frontline":
 				if not _leave_town(delta):
 					_drink_if_low()
@@ -1033,6 +1037,29 @@ func _leave_town(delta: float) -> bool:
 	return true
 
 
+## Pace and pressure of a wave, to compare spawn changes: seconds in combat with no unit within
+## NEAR_RANGE of the Fortress or the commander (idle_s), and the most units there at once (peak_near).
+func _track_pressure(delta: float) -> void:
+	var near := 0
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Node3D
+		if enemy == null or bool(enemy.get(&"is_dead")):
+			continue
+		if _flat_dist(enemy, _fortress) <= NEAR_RANGE or _flat_dist(enemy, _commander) <= NEAR_RANGE:
+			near += 1
+	if near == 0:
+		_wave_row["idle_s"] = float(_wave_row.get("idle_s", 0.0)) + delta
+	_wave_row["peak_near"] = maxi(int(_wave_row.get("peak_near", 0)), near)
+
+
+func _flat_dist(a: Node3D, b: Node3D) -> float:
+	if b == null or not is_instance_valid(b):
+		return INF
+	var d := a.global_position - b.global_position
+	d.y = 0.0
+	return d.length()
+
+
 func _finish(result: StringName) -> void:
 	if _finished:
 		return
@@ -1047,6 +1074,8 @@ func _finish(result: StringName) -> void:
 		"hero_kills": _hero_kills, "tower_kills": _tower_kills,
 		"result": String(result), "waves_cleared": _waves.size(),
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
+		"idle_s": snappedf(_waves.reduce(func(sum: float, w: Dictionary) -> float: return sum + float(w.get("idle_s", 0.0)), 0.0), 0.1),
+		"peak_near": _waves.reduce(func(m: int, w: Dictionary) -> int: return maxi(m, int(w.get("peak_near", 0))), 0),
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
 		"commander_level": _levels_at, "top_tower_level": _tower_level_at,
 		"skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,

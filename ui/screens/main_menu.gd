@@ -8,11 +8,14 @@ const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
+const SKIP_TUTORIAL_DIALOG := preload("res://ui/screens/wood_confirm.tscn")
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
 var _rows: Array[TEXT_BUTTON] = []
+## Rows of the mode page, which takes the place of the menu rows after Play.
+var _mode_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
 var _run_started := 0.0
@@ -36,6 +39,12 @@ var _board: LessonBoard
 @onready var _room: ROOM_SCRIPT = $Room
 @onready var _layout: Control = %Layout
 @onready var _title: Label3D = %Title
+@onready var _menu_page: Control = %Rows
+@onready var _mode_page: Control = %Modes
+@onready var _campaign: Button = %Campaign
+@onready var _endless: Button = %Endless
+@onready var _nightmare: Button = %Nightmare
+@onready var _mode_back: Button = %ModeBack
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
@@ -68,10 +77,9 @@ func _ready() -> void:
 	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit])
 	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	for i in range(_rows.size()):
-		_rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
-		_rows[i].emphasis_changed.connect(_space_menu_rows)
-	_play.pressed.connect(_start_run)
+	_bind_rows(_rows)
+	_set_up_modes()
+	_play.pressed.connect(_open_modes)
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -112,13 +120,19 @@ func _ready() -> void:
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
 
-func _space_menu_rows() -> void:
+func _bind_rows(rows: Array[TEXT_BUTTON]) -> void:
+	for i in range(rows.size()):
+		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
+		rows[i].emphasis_changed.connect(_space_rows.bind(rows))
+
+
+func _space_rows(rows: Array[TEXT_BUTTON]) -> void:
 	var below := 0.0
-	for row in _rows:
+	for row in rows:
 		if row.visible:
 			below += row.extra_half_height
 	var above := 0.0
-	for row in _rows:
+	for row in rows:
 		if row.visible:
 			below -= row.extra_half_height
 			row.set_row_offset(below - above)
@@ -140,6 +154,77 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _room.can_skip:
 		_skip_hint.hide()
 	_room.skip()
+
+#region Mode page
+func _set_up_modes() -> void:
+	_mode_back.text = tr(&"menu.back")
+	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
+	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
+		_nightmare: GameModeData.NIGHTMARE}
+	for button: Button in modes:
+		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
+		button.pressed.connect(_pick_mode.bind(modes[button]))
+	for button: Button in _mode_rows:
+		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	_mode_back.pressed.connect(_close_modes)
+	_bind_rows(_mode_rows)
+	_refresh_mode_locks()
+	SaveManager.save_loaded.connect(_refresh_mode_locks)
+
+
+func _refresh_mode_locks() -> void:
+	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
+	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
+
+
+func _open_modes() -> void:
+	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	_menu_page.hide()
+	_mode_page.show()
+	_title.text = tr(&"mode.title").to_upper()
+	_campaign.grab_focus()
+
+
+func _close_modes() -> void:
+	_mode_page.hide()
+	_menu_page.show()
+	_title.text = tr(&"menu.title").to_upper()
+	_play.grab_focus()
+
+
+## A locked mode says what opens it. The campaign asks about its tutorial first.
+func _pick_mode(id: StringName) -> void:
+	if _leaving_menu or ScreenManager.has_dialog():
+		return
+	var mode := GameModeData.load_mode(id)
+	if not RunLoader.mode_unlocked(id):
+		ScreenManager.show_notice(mode.name_key, &"mode.locked")
+		return
+	if mode.has_tutorial:
+		_ask_skip_tutorial(id)
+		return
+	_start_mode(id, RunLoader.TutorialChoice.NONE)
+
+
+## Esc closes the question and starts nothing.
+func _ask_skip_tutorial(id: StringName) -> void:
+	var dialog := SKIP_TUTORIAL_DIALOG.instantiate() as WoodConfirm
+	dialog.setup("mode.skip_tutorial.title", "mode.skip_tutorial.body", "mode.skip_tutorial.skip", "mode.skip_tutorial.play",
+		preload("res://ui/icons/open_book.svg"))
+	dialog.confirmed.connect(_start_mode.bind(id, RunLoader.TutorialChoice.SKIP))
+	dialog.cancelled.connect(_start_mode.bind(id, RunLoader.TutorialChoice.PLAY))
+	dialog.dismissed.connect(_campaign.grab_focus)
+	if ScreenManager.open_dialog(dialog) and not RunLoader.beginner_done():
+		dialog.focus_no()
+
+
+func _start_mode(id: StringName, tutorial: RunLoader.TutorialChoice) -> void:
+	RunLoader.mode_id = id
+	RunLoader.tutorial_choice = tutorial
+	_start_run()
+#endregion
+
 
 ## The training room row stays dim until the account has played a real run to its end; pressing it
 ## then says when it opens.
@@ -189,7 +274,7 @@ func _start_lesson(id: StringName) -> void:
 		_board.close()
 
 ## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
-## A new account gets the beginner run (RunLoader.build_player_config).
+## The mode page sets the mode and the tutorial answer first (RunLoader.build_player_config).
 func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
@@ -272,10 +357,12 @@ func _close_shop() -> void:
 	_leaving_menu = false
 	_meta_shop.grab_focus()
 
-## Esc in the shop does what its Back button does.
+## Esc in the shop and on the mode page does what their Back button does.
 func go_back() -> void:
 	if _shop != null:
 		_shop.go_back()
+	elif _mode_page.visible and not _leaving_menu:
+		_close_modes()
 
 ## Opens over the menu on the dialog layer, so Esc and the dimmed backdrop work like a dialog.
 func _open_login() -> void:

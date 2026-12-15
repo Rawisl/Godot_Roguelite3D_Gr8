@@ -37,6 +37,8 @@ var run_seed: int = 0
 var start_wave: int = 1
 var start_mult: float = 1.0
 var victory_reached: bool = false
+## The rules of the mode being played (RunConfig.mode).
+var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 ## The guided first run (RunConfig.tutorial): it records nothing in the save.
 var is_tutorial: bool = false
 ## The beginner run: guided until its last guided wave, otherwise a real run.
@@ -180,7 +182,7 @@ func start_run() -> void:
 		return
 	_run_started = true
 	if not is_tutorial and not is_training:
-		SaveManager.record_run_start(start_wave, start_mult)
+		SaveManager.record_run_start(start_wave, start_mult, mode.id)
 	EventBus.run_started.emit()
 
 
@@ -232,6 +234,7 @@ func init_from_config(config: RunConfig) -> void:
 	wave_index = config.start_wave
 	start_wave = config.start_wave
 	start_mult = config.start_mult
+	mode = config.mode
 	# Chapter replays use the real arena but must never count as a scored run.
 	is_tutorial = (config.tutorial and config.beginner) or (is_inside_tree() and get_tree().current_scene != null \
 			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE)
@@ -567,18 +570,17 @@ func is_run_ended() -> bool:
 	return _run_is_ended
 
 
-## True when this run cleared more waves than the saved best for its start wave. Read before the
+## True when this run cleared more waves than the saved best of its mode and start wave. Read before the
 ## save adds this run, which happens when run_ended is sent.
 func is_new_record() -> bool:
-	var best: Variant = SaveManager.get_section(&"profile").get("best_by_start", {})
-	var saved_best := int((best as Dictionary).get(str(start_wave), 0)) if best is Dictionary else 0
-	return waves_cleared > saved_best
+	return waves_cleared > SaveManager.best_wave(mode.id, start_wave)
 
 
 func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 	return {
 		"end_type": end_type,
 		"run_result": run_result,
+		"mode": mode.id,
 		"wave_index": wave_index,
 		"waves_cleared": waves_cleared,
 		"run_elapsed": run_elapsed,

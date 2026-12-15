@@ -1,11 +1,13 @@
 class_name WoodConfirm
 extends Control
 ## A yes-or-no question in the wood of the forge and shop panels: the head band with a crest and the
-## title, the message, and two yellow stall buttons. Esc answers no. Frees itself once answered.
+## title, the message, and two yellow stall buttons. Esc leaves without an answer. Frees itself once closed.
 ## Open it with ScreenManager.open_dialog after setup.
 
 signal confirmed
 signal cancelled
+## Closed with Esc: neither button was pressed.
+signal dismissed
 
 var _done := false
 
@@ -35,9 +37,18 @@ func _ready() -> void:
 	_yes.grab_focus.call_deferred()
 
 
+## Puts the focus on the no button, for a question whose safe answer is no.
+func focus_no() -> void:
+	_no.grab_focus.call_deferred()
+
+
 ## Esc on the dialog layer (ScreenManager.close_top_dialog).
 func cancel() -> void:
-	_answer(false)
+	if _done:
+		return
+	_done = true
+	dismissed.emit()
+	queue_free()
 
 
 func _answer(yes: bool) -> void:

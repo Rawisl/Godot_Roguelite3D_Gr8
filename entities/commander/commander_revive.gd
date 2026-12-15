@@ -122,7 +122,7 @@ func _on_commander_died() -> void:
 	_clear_buff()
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
 	if fortress != null:
-		fortress.apply_death_penalty(GameConfig.revive_fortress_cost_pct)
+		fortress.apply_death_penalty(GameModeData.of_run(get_tree()).get_fall_cost())
 		# The price was the last of the Fortress: the run is over, nobody comes back.
 		if fortress.is_destroyed():
 			return
