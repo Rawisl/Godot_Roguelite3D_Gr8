@@ -25,6 +25,17 @@ const WEAR_PER_SECOND := 0.5
 const BLOCKS: Array[int] = [12, 20, 30]
 const CRACKLE_DB: Array[float] = [-80.0, -80.0, -16.0, -11.0, -9.0]
 const STONE_FALL_SECONDS := 2.8
+## The share of the particle limit the fires and smoke take when every spot burns, and the least
+## they thin down to. The rest is the fight's.
+const FIRE_SHARE := 0.2
+const MIN_DENSITY := 0.2
+
+## Colours of the flames, the smoke and the dust of falling stone, along each one's life.
+const FLAME_COLORS: Array[Color] = [Color(1.0, 0.9, 0.45), Color(1.0, 0.52, 0.1),
+		Color(0.72, 0.17, 0.05, 0.85), Color(0.2, 0.06, 0.03, 0.0)]
+const SMOKE_COLORS: Array[Color] = [Color(0.2, 0.17, 0.15, 0.0), Color(0.2, 0.18, 0.17, 0.72),
+		Color(0.36, 0.34, 0.33, 0.0)]
+const DUST_COLORS: Array[Color] = [Color(0.62, 0.55, 0.45, 0.6), Color(0.62, 0.55, 0.45, 0.0)]
 
 ## Spots in the fortress model's space, +X toward the enemy: from which stage, where, how big.
 ## Tower pads are left clear.
@@ -82,8 +93,9 @@ var _dust: CPUParticles3D
 var _crackle: AudioStreamPlayer
 var _breached := false
 var _stone_left := STONE_FALL_SECONDS
-## Share of the particles the Graphics tab's limit leaves.
+## Share of the particles the Graphics tab's limit leaves, and the limit it was worked out for.
 var _density := 1.0
+var _limit_seen := -1
 ## Radius -> the puff every emitter of that size shares.
 var _puffs: Dictionary = {}
 
@@ -91,8 +103,6 @@ var _puffs: Dictionary = {}
 ## model: the fortress model, already set up by its FortressOccluder. quarter: the houses behind it.
 func setup(model: Node3D, quarter: Node3D = null) -> void:
 	transform = model.transform
-	# On the lowest limit the fires must leave the budget to the fight.
-	_density = 0.3 if ParticleBudget.limit <= 500 else 1.0
 	_show_wear_on(model)
 	gate = GateDoors.find(model)
 	if gate != null:
@@ -118,7 +128,7 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 		_add_flames(RAZED, at, 1.2)
 		_add_smoke(RAZED, at + Vector3.UP * 0.5, 1.2)
 	_add_blocks()
-	_stones = _burst_emitter(_block_mesh(Vector3(0.34, 0.24, 0.3)), 14, 0.85)
+	_stones = _burst_emitter(FortressFxParts.block(Vector3(0.34, 0.24, 0.3)), 14, 0.85)
 	_stones.gravity = Vector3(0.0, -9.8, 0.0)
 	_stones.direction = Vector3(1.0, 0.2, 0.0)
 	_stones.initial_velocity_min = 0.4
@@ -130,13 +140,14 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 	_dust.initial_velocity_max = 2.2
 	_dust.scale_amount_min = 0.8
 	_dust.scale_amount_max = 1.8
-	_dust.color_ramp = _ramp([0.0, 1.0], [Color(0.62, 0.55, 0.45, 0.6), Color(0.62, 0.55, 0.45, 0.0)])
+	_dust.color_ramp = _ramp([0.0, 1.0], DUST_COLORS)
 	var stream := CRACKLE.duplicate() as AudioStreamOggVorbis
 	stream.loop = true
 	_crackle = AudioStreamPlayer.new()
 	_crackle.stream = stream
 	_crackle.bus = &"SFX"
 	add_child(_crackle)
+	_apply_density()
 
 
 func _ready() -> void:
@@ -157,6 +168,8 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if ParticleBudget.limit != _limit_seen:
+		_apply_density()
 	var target := WEAR[stage]
 	if not is_equal_approx(wear, target):
 		wear = move_toward(wear, target, WEAR_PER_SECOND * delta)
@@ -196,6 +209,23 @@ func raze() -> void:
 		for entry: Dictionary in spots.slice(i, i + 2):
 			catching.tween_callback((entry["emitter"] as CPUParticles3D).set_emitting.bind(true))
 		catching.tween_interval(RAZE_EVERY)
+
+
+## Thins every emitter to what the particle limit leaves for the fires, so a low limit keeps its
+## room for the fight and a change of the limit during a run is followed.
+func _apply_density() -> void:
+	_limit_seen = ParticleBudget.limit
+	var burning := 0
+	for entry in _emitters:
+		if int(entry["from"]) < RAZED:
+			burning += int((entry["emitter"] as CPUParticles3D).get_meta(&"base"))
+	_density = clampf(float(ParticleBudget.limit) * FIRE_SHARE / maxf(1.0, float(burning)), MIN_DENSITY, 1.0)
+	var all: Array[CPUParticles3D] = [_stones, _dust]
+	for entry in _emitters:
+		all.append(entry["emitter"])
+	for emitter in all:
+		if emitter != null:
+			emitter.amount = maxi(1, roundi(int(emitter.get_meta(&"base")) * _density))
 
 
 func active_particles() -> int:
@@ -308,7 +338,7 @@ func _roof_of(house: Node3D) -> Vector3:
 
 
 func _add_flames(from: int, at: Vector3, size: float) -> void:
-	var flames := _emitter(at, maxi(1, roundi(12 * _density)), 0.8)
+	var flames := _emitter(at, 12, 0.8)
 	flames.mesh = _puff_mesh(0.3)
 	flames.local_coords = true
 	flames.emission_sphere_radius = 0.45 * size
@@ -319,13 +349,12 @@ func _add_flames(from: int, at: Vector3, size: float) -> void:
 	flames.scale_amount_min = 0.8 * size
 	flames.scale_amount_max = 1.5 * size
 	flames.scale_amount_curve = _curve(Vector2(0.0, 0.7), Vector2(0.3, 1.0), Vector2(1.0, 0.1))
-	flames.color_ramp = _ramp([0.0, 0.35, 0.7, 1.0], [Color(1.0, 0.9, 0.45), Color(1.0, 0.52, 0.1),
-			Color(0.72, 0.17, 0.05, 0.85), Color(0.2, 0.06, 0.03, 0.0)])
+	flames.color_ramp = _ramp([0.0, 0.35, 0.7, 1.0], FLAME_COLORS)
 	_emitters.append({"emitter": flames, "from": from})
 
 
 func _add_smoke(from: int, at: Vector3, size: float) -> void:
-	var smoke := _emitter(at, maxi(1, roundi(9 * _density)), 3.4)
+	var smoke := _emitter(at, 9, 3.4)
 	smoke.mesh = _puff_mesh(0.45)
 	smoke.local_coords = false
 	smoke.emission_sphere_radius = 0.3 * size
@@ -336,8 +365,7 @@ func _add_smoke(from: int, at: Vector3, size: float) -> void:
 	smoke.scale_amount_min = 0.8 * size
 	smoke.scale_amount_max = 1.4 * size
 	smoke.scale_amount_curve = _curve(Vector2(0.0, 0.4), Vector2(0.4, 1.0), Vector2(1.0, 1.7))
-	smoke.color_ramp = _ramp([0.0, 0.2, 1.0],
-			[Color(0.2, 0.17, 0.15, 0.0), Color(0.2, 0.18, 0.17, 0.72), Color(0.36, 0.34, 0.33, 0.0)])
+	smoke.color_ramp = _ramp([0.0, 0.2, 1.0], SMOKE_COLORS)
 	_emitters.append({"emitter": smoke, "from": from})
 
 
@@ -346,6 +374,8 @@ func _emitter(at: Vector3, amount: int, lifetime: float) -> CPUParticles3D:
 	emitter.emitting = false
 	emitter.position = at
 	emitter.amount = amount
+	# What _apply_density() scales.
+	emitter.set_meta(&"base", amount)
 	emitter.lifetime = lifetime
 	emitter.randomness = 0.5
 	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -356,7 +386,7 @@ func _emitter(at: Vector3, amount: int, lifetime: float) -> CPUParticles3D:
 
 
 func _burst_emitter(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:
-	var burst := _emitter(Vector3.ZERO, maxi(1, roundi(amount * _density)), lifetime)
+	var burst := _emitter(Vector3.ZERO, amount, lifetime)
 	burst.mesh = mesh
 	burst.one_shot = true
 	burst.explosiveness = 0.85
@@ -371,7 +401,7 @@ func _burst_emitter(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:
 func _add_blocks() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 20260
-	var mesh := _block_mesh(Vector3(0.6, 0.32, 0.4))
+	var mesh := FortressFxParts.block(Vector3(0.6, 0.32, 0.4))
 	for count in BLOCKS:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -391,31 +421,11 @@ func _add_blocks() -> void:
 		_blocks.append(blocks)
 
 
-func _block_mesh(size: Vector3) -> BoxMesh:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.47, 0.45, 0.4)
-	material.roughness = 1.0
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = material
-	return mesh
-
-
 ## A faceted ball, coloured by the particle, as in the tower's destroy burst.
 func _puff_mesh(radius: float) -> SphereMesh:
 	if _puffs.has(radius):
 		return _puffs[radius]
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	mesh.material = material
+	var mesh := FortressFxParts.puff(radius, Color.WHITE, true)
 	_puffs[radius] = mesh
 	return mesh
 
