@@ -7,6 +7,8 @@
 
 #include "res://art/shaders/toon_common.gdshaderinc"
 #include "res://art/shaders/hazard_realm_light.gdshaderinc"
+// Cracks and soot on the fortress wall as it loses HP (toon_dither's wall materials, shows_wear).
+#include "res://art/shaders/fortress_wear.gdshaderinc"
 
 // Dither (toon_dither): opacity of an occluder or the commander model, set through DitherFade or
 // ChaseCameraFade. A plain uniform: an instance uniform reads wrong on the Web build.
@@ -41,6 +43,8 @@ const float BAYER_8X8[64] = float[](
 
 void vertex() {
 	VERTEX.y -= 6.0 * (1.0 - rock_rise);
+	wear_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wear_normal = MODEL_NORMAL_MATRIX * NORMAL;
 }
 
 void fragment() {
@@ -60,6 +64,9 @@ void fragment() {
 		float bone = smoothstep(bone_min_brightness - 0.06, bone_min_brightness + 0.04, brightness)
 			* (1.0 - smoothstep(bone_max_saturation - 0.05, bone_max_saturation + 0.05, saturation));
 		ALBEDO *= mix(cloth_color.rgb, vec3(1.0), bone);
+	}
+	if (shows_wear && fortress_wear > 0.0) {
+		ALBEDO = wear_surface(ALBEDO, wear_position, wear_normal);
 	}
 	if (realm_tint.rgb != vec3(1.0)) {
 		ALBEDO *= realm_tint.rgb * hazard_light_amount(hazard_light_edge(SCREEN_UV));

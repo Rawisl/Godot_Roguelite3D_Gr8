@@ -1,18 +1,18 @@
 class_name TownGate
 extends Node3D
-## The open gateway of the Fortress. The node stands in the arch, on the line the barrier closes, its
-## +X out to the arena: a commander past that line is inside the quarter.
+## The gateway of the Fortress. The node stands in the arch, on the line the doors close, its +X out
+## to the arena: a commander past that line is inside the quarter.
 ##
 ## The Fortress body stays whole, so enemies and their attacks meet the same wall as ever. It reaches
 ## a few metres out from the wall that is seen, so the commander ignores it: what stops it is the
-## level's own city wall, which leaves the gateway open, and the barrier across the gateway while
-## TownState.is_gate_open() says no.
+## level's own city wall, which leaves the gateway open, and the unseen barrier across the gateway
+## while TownState.is_gate_open() says no. What is seen is the timber doors: they stand open between
+## waves and shut when one starts, and during a wave they swing open only for a commander inside
+## walking up to them.
 
 ## Collision layer only the commander reads ("town_gate").
 const LAYER := 1 << 8
 const ENEMY_LAYER := 1 << 2
-const SHADER := preload("res://art/shaders/town_barrier.gdshader")
-## The arch hides what of the sheet lies outside its curve.
 const BARRIER_HEIGHT := 4.3
 const BARRIER_THICKNESS := 0.3
 ## Just past the line: a commander stopped from the arena side never gets across it.
@@ -21,13 +21,18 @@ const BARRIER_DEPTH := 0.2
 const REACH := 2.0
 ## Kept between a commander set back and the barrier.
 const BARRIER_GAP := 0.01
+## Game seconds the doors take to swing.
+const SWING_SECONDS := 0.45
+## How near the line a commander inside brings the doors open during a wave.
+const OPEN_REACH := 4.5
 
 ## Half the width of the gateway.
 @export var half_width: float = 1.82
 
 var _commander: CharacterBody3D
 var _barrier_shape: CollisionShape3D
-var _barrier_mesh: MeshInstance3D
+## 0 shut, 1 open.
+var _swing := 0.0
 var _was_inside := false
 var _leaving := false
 
@@ -43,7 +48,12 @@ func offset_of(point: Vector3) -> Vector2:
 
 
 func is_barred() -> bool:
-	return _barrier_mesh.visible
+	return not _barrier_shape.disabled
+
+
+## 0 while the doors are shut, 1 once they stand open.
+func opening() -> float:
+	return _swing
 
 
 ## Puts a commander the barrier closed on back on its own side: the arena, or the quarter for one
@@ -61,22 +71,38 @@ func keep_to_side(commander: CharacterBody3D, inside: bool) -> void:
 	commander.global_position = to_global(local)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_commander):
 		_adopt_commander()
 		return
 	_update_barrier()
 	var town: TownState = _commander.get(&"town_state")
 	_update_enemy_collision(town.in_town)
+	_swing_doors(town, delta)
 
 
 func _update_barrier() -> void:
 	if not is_instance_valid(_commander):
 		return
 	var town: TownState = _commander.get(&"town_state")
-	var barred := not town.is_gate_open()
-	_barrier_mesh.visible = barred
-	_barrier_shape.disabled = not barred
+	_barrier_shape.disabled = town.is_gate_open()
+
+
+func _swing_doors(town: TownState, delta: float) -> void:
+	# The doors belong to the fortress model, which the damage effects drive as well.
+	var damage := get_tree().get_first_node_in_group(&"fortress_damage_fx")
+	var doors := damage.get(&"gate") as GateDoors if damage != null else null
+	if doors == null:
+		return
+	var wanted := town.is_gate_open() and (town.is_open_to_arena()
+			or offset_of(_commander.global_position).length() <= OPEN_REACH)
+	var next := move_toward(_swing, 1.0 if wanted else 0.0, delta / SWING_SECONDS)
+	# Exactly, or the last sliver of a swing is skipped and the doors never quite shut.
+	if next == _swing:
+		return
+	_swing = next
+	doors.open = smoothstep(0.0, 1.0, _swing)
+	doors.apply()
 
 
 func _update_enemy_collision(inside: bool) -> void:
@@ -136,30 +162,15 @@ func _adopt_commander() -> void:
 
 
 func _build_barrier() -> void:
-	var size := Vector2(half_width * 2.0, BARRIER_HEIGHT)
 	var body := StaticBody3D.new()
 	body.collision_layer = LAYER
 	body.collision_mask = 0
 	body.position = Vector3(-BARRIER_DEPTH, BARRIER_HEIGHT * 0.5, 0.0)
 	var box := BoxShape3D.new()
-	box.size = Vector3(BARRIER_THICKNESS, BARRIER_HEIGHT, size.x)
+	box.size = Vector3(BARRIER_THICKNESS, BARRIER_HEIGHT, half_width * 2.0)
 	_barrier_shape = CollisionShape3D.new()
 	_barrier_shape.shape = box
 	body.add_child(_barrier_shape)
 	add_child(body)
-	var quad := QuadMesh.new()
-	quad.size = size
-	var material := ShaderMaterial.new()
-	material.shader = SHADER
-	material.set_shader_parameter(&"size", size)
-	_barrier_mesh = MeshInstance3D.new()
-	_barrier_mesh.name = "Barrier"
-	_barrier_mesh.mesh = quad
-	_barrier_mesh.material_override = material
-	_barrier_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_barrier_mesh.position = Vector3(0.0, BARRIER_HEIGHT * 0.5, 0.0)
 	# Down until the commander is there to be asked.
 	_barrier_shape.disabled = true
-	_barrier_mesh.visible = false
-	_barrier_mesh.rotation.y = PI * 0.5
-	add_child(_barrier_mesh)

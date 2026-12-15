@@ -13,8 +13,6 @@ const MASONRY := preload("res://contents/assets/fortress/texture/arena_fortress_
 
 
 func _ready() -> void:
-	# The defeat outro brings the blocks down with the fortress.
-	add_to_group(&"wall_slot_plinths")
 	_build.call_deferred()
 
 

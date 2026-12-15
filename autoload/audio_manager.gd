@@ -224,6 +224,12 @@ func playing_count(id: StringName = &"") -> int:
 			count += 1
 	return count
 
+## Cuts every copy of one sound, for the long ones of a film that was skipped.
+func stop_sound(id: StringName) -> void:
+	for voice in _voices:
+		if voice.id == id:
+			voice.player.stop()
+
 func set_music_volume_db(value: float) -> void:
 	_music_db = value
 	_update_music_volume()
