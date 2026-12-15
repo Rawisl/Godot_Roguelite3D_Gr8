@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.classList.add("js")</script>
+  <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
   <title>Tàn Dương Bất Diệt (Unyielding Twilight) — Slide Nhóm 8</title>
   <style>
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Regular.ttf"); font-weight: 400; }
@@ -20,10 +22,10 @@
     .stage-viewport { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
     .deck-frame { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; overflow: hidden; background: var(--ink); }
     .slides-layer { position: relative; width: 100%; height: 100%; }
-    .slide { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none;
+    .slide { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none; scale: 1.04; filter: blur(8px);
       background: radial-gradient(ellipse at 50% 115%, #6a2c3c 0%, var(--dusk) 38%, var(--ink) 82%);
-      transition: opacity .45s var(--ease), visibility 0s linear .45s; }
-    .slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; transition: opacity .45s var(--ease), visibility 0s; }
+      transition: opacity .6s var(--ease), scale .9s var(--ease), filter .6s var(--ease), visibility 0s linear .6s; }
+    .slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; scale: 1; filter: none; transition: opacity .7s var(--ease) .1s, scale 1s var(--ease), filter .7s var(--ease) .1s, visibility 0s; }
     .slide .reveal { opacity: 0; translate: 0 22px; transition: opacity .5s var(--ease), translate .7s var(--ease); }
     .slide.is-active .reveal { opacity: 1; translate: 0 0; }
     .slide.is-active .d1 { transition-delay: .08s; }
@@ -34,13 +36,14 @@
     .slide.is-active .d6 { transition-delay: .48s; }
 
     .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(2px); scale: 1.02; }
+    .art.bgloop { filter: none; scale: 1; }
     .shade { position: absolute; inset: 0; }
 
     /* Headline with the game's warning tape as its underline */
     .head { position: absolute; left: 64px; top: 46px; z-index: 3; }
     .head h2 { font-size: 44px; font-weight: 700; line-height: 1.18; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
     .head p { margin-top: 18px; font-size: 20px; line-height: 1.5; color: var(--mute); }
-    .tape { display: block; width: 150px; height: 12px; margin-top: 12px; transform: skewX(-28deg);
+    .tape { display: none; width: 150px; height: 12px; margin-top: 12px; transform: skewX(-28deg);
       background: repeating-linear-gradient(115deg, var(--crimson) 0 12px, #16050a 12px 20px); }
 
     /* Where we are in the talk */
@@ -57,7 +60,7 @@
     .cover h1 { font-size: 98px; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.7); }
     .cover h1 span { display: block; color: var(--gold); }
     .cover-en { font-size: 24px; color: var(--mute); margin-top: 16px; }
-    .cover .tape { width: 320px; margin-top: 24px; }
+    
     .cover-meta { margin-top: 26px; font-size: 18px; font-weight: 600; line-height: 1.6; }
 
     /* 2. Contents */
@@ -155,7 +158,7 @@
     .tm { background: var(--soul); } .td { background: var(--gold); } .ta { background: var(--ember); }
     .mda-cards { position: absolute; left: 64px; right: 56px; top: 186px; bottom: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
     .mda-card { display: flex; flex-direction: column; background: rgba(19,14,29,.9); border: 1px solid rgba(246,238,224,.16); overflow: hidden; }
-    .mda-card > img { width: 100%; height: 200px; object-fit: cover; display: block; flex: none; }
+    .mda-card > img, .mda-card > video { width: 100%; height: 200px; object-fit: cover; display: block; flex: none; background: #0b0812; }
     .mda-ph { height: 200px; flex: none; background: rgba(246,238,224,.05); border-bottom: 1px solid rgba(246,238,224,.12); }
     .mda-split { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; }
     .mda-point { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-content: center; padding: 10px 14px; }
@@ -163,28 +166,13 @@
     .mda-point .mda-tag { display: grid; place-items: center; width: 28px; height: 28px; font-size: 15px; font-weight: 700; color: var(--ink); }
     .mda-point.m .mda-tag { background: var(--soul); }
     .mda-point.d .mda-tag { background: var(--gold); }
-    .mda-point h3 { font-size: 20px; line-height: 1.25; font-weight: 700; color: var(--bone); margin-bottom: 4px; }
+    .mda-point h3 { font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--bone); }
     .mda-point p { font-size: 14px; line-height: 1.35; color: #d8cfda; }
     .mda-aes { margin-top: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(255,122,60,.18); border-top: 3px solid var(--ember); }
     .mda-aes i { width: 40px; height: 40px; color: var(--ember); flex: none; }
     .mda-aes svg { width: 100%; height: 100%; }
     .mda-aes span { font-size: 22px; font-weight: 700; line-height: 1.1; }
     .mda-aes small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ember); margin-top: 3px; }
-    .slide.demo { background: #0b0812; }
-    .demo-title { position: absolute; left: 36px; top: 24px; font-size: 30px; font-weight: 700; }
-    .demo-tools { position: absolute; left: 700px; top: 32px; width: 280px; justify-content: flex-end; display: flex; gap: 6px; }
-    .dock-chip { background: rgba(246,238,224,.1); border: 1px solid rgba(246,238,224,.25); color: var(--bone); font: 600 13px var(--sans); padding: 5px 12px; cursor: pointer; }
-    .dock-chip.is-active { background: var(--crimson); border-color: var(--crimson); }
-    .demo-viewport { position: absolute; left: 36px; top: 84px; width: 944px; height: 531px; background: #000; outline: 3px solid var(--crimson); }
-    .demo-video { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .demo-caption { position: absolute; left: 36px; top: 634px; width: 944px; font-size: 18px; line-height: 1.5; color: var(--mute); }
-    .demo-caption strong { color: var(--gold); margin-right: 10px; }
-    .demo-dock { position: absolute; right: 30px; top: 84px; width: 248px; display: flex; flex-direction: column; gap: 8px; }
-    .dock-btn { display: flex; align-items: center; gap: 10px; height: 69px; padding: 4px; background: rgba(246,238,224,.07); border: 2px solid transparent; color: var(--bone); font: 600 14px/1.3 var(--sans); text-align: left; cursor: pointer; }
-    .dock-btn img { width: 102px; height: 57px; object-fit: cover; flex: none; }
-    .dock-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
-    .dock-btn:hover { background: rgba(246,238,224,.16); }
-    .dock-btn.is-active { border-color: var(--ember); background: rgba(255,122,60,.22); }
 
     /* 5. Timeline */
     .time .art { opacity: .24; }
@@ -197,17 +185,6 @@
     .step h3 { font-size: 21px; margin-bottom: 8px; }
     .step p { font-size: 16px; line-height: 1.5; color: #e6dbea; }
 
-    /* 6. Team */
-    .team .banner { position: absolute; left: 0; bottom: 0; width: 100%; height: 300px; object-fit: cover; }
-    .team .shade { background: linear-gradient(180deg, var(--ink) 57%, rgba(19,14,29,0) 84%); }
-    .members { position: absolute; left: 52px; right: 52px; top: 184px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
-    .member { text-align: center; background: linear-gradient(180deg, rgba(58,42,78,.75), rgba(19,14,29,.94)); border-bottom: 5px solid var(--crimson); padding-bottom: 18px; }
-    .member img { width: 100%; height: 188px; object-fit: contain; object-position: bottom; }
-    .member h3 { font-size: 18px; margin: 14px 6px 4px; line-height: 1.35; }
-    .member p { font-size: 15px; font-weight: 600; color: var(--gold); }
-    .mentor { position: absolute; right: 64px; top: 72px; text-align: right; z-index: 3; }
-    .mentor small { display: block; font-size: 15px; color: var(--mute); }
-    .mentor b { font-size: 42px; color: var(--gold); }
 
     /* 7. Draw calls */
     .draw .art { opacity: .16; }
@@ -248,7 +225,7 @@
     /* 9. Three gameplay problems */
     .fixes { position: absolute; left: 52px; right: 52px; top: 168px; bottom: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .fix { background: rgba(246,238,224,.07); overflow: hidden; }
-    .fix-art { height: 260px; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 60%, #7a2f43, #1d1330 75%); }
+    .fix-art { position: relative; height: 260px; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 60%, #7a2f43, #1d1330 75%); }
     .fix-art .x3 { font-family: var(--sans); font-weight: 700; font-size: 176px; color: var(--gold); line-height: 1; }
     .file { width: 112px; padding: 40px 0; text-align: center; font-weight: 700; font-size: 20px; background: var(--bone); color: var(--ink); clip-path: polygon(0 0, 74% 0, 100% 20%, 100% 100%, 0 100%); }
     .file.excel { background: #2f8f5b; color: #fff; }
@@ -278,11 +255,12 @@
 
     /* 12. Thanks */
     .outro .art { left: 20%; width: 80%; }
+    .outro .art { filter: none; }
     .outro .shade { background: linear-gradient(90deg, var(--ink) 24%, rgba(19,14,29,.7) 42%, transparent 62%); }
     .outro-body { position: absolute; left: 70px; top: 166px; z-index: 3; }
     .outro h2 { font-size: 112px; line-height: 1.15; color: var(--gold); }
     .outro h3 { font-size: 32px; margin-top: 16px; }
-    .outro .tape { width: 300px; margin-top: 24px; }
+    
     .outro p { font-size: 20px; margin-top: 26px; color: var(--mute); line-height: 1.6; }
     .credits { position: absolute; left: 70px; bottom: 30px; z-index: 3; font-size: 13px; color: var(--mute); }
 
@@ -305,7 +283,7 @@
     .thumb-card.is-current { border-color: var(--ember); }
     .thumb-num { font-size: 12px; color: var(--gold); margin-bottom: 6px; }
     .thumb-title { font-size: 16px; font-weight: 700; }
-    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; transition-delay: 0s !important; } }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; } .plate, .mentor { opacity: 1 !important; } }
     .warm .row .track { top: 0; }
     .giant b { line-height: 1.12; margin-bottom: 8px; }
     .cover .art { left: 0; width: 100%; object-position: 50% 50%; }
@@ -315,7 +293,207 @@
     .draw .charts { background: rgba(19,14,29,.8); padding: 22px 26px; margin: -22px -26px; }
     .outro .art { left: 0; width: 100%; }
     .outro .shade { background: linear-gradient(90deg, var(--ink) 8%, rgba(19,14,29,.55) 40%, transparent 56%); }
-    .team .banner { object-position: 50% 38%; }
+
+    /* ================= Team: the party runs in ================= */
+    .team .art { opacity: .4; }
+    .team .shade { background: linear-gradient(180deg, rgba(19,14,29,.92) 0%, rgba(19,14,29,.15) 42%, rgba(19,14,29,.9) 100%); }
+    .mentor { position: absolute; right: 64px; top: 64px; text-align: right; z-index: 3; }
+    .mentor small { display: block; font-size: 15px; color: var(--mute); }
+    .mentor b { font-size: 42px; color: var(--gold); }
+    .roster { position: absolute; left: 40px; right: 40px; bottom: 54px; z-index: 3; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: start; }
+    .hero { position: relative; text-align: center; --arr: calc(.3s + var(--dur)); --from: calc(-1px * (1556 - var(--i) * 58)); }
+    .spr { position: relative; height: 330px; margin: 0 -34px -70px; filter: drop-shadow(0 14px 14px rgba(0,0,0,.6)); }
+    .spr i { position: absolute; inset: 0; background: var(--sheet) 0 0 / 3900px 330px no-repeat; }
+    .spr .s { background-position: -3600px 0; opacity: 0; scale: 0 1; }
+    .plate { margin: -4px 8px 0; padding: 11px 12px 13px; background: rgba(19,14,29,.94); border-top: 5px solid var(--crimson); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); opacity: 0; min-height: 96px; box-sizing: border-box; transform-origin: 0 50%; }
+    .plate h3 { font-size: 19px; line-height: 1.3; }
+    .plate p { margin-top: 3px; font-size: 16px; font-weight: 600; color: var(--gold); }
+    .mentor { opacity: 0; }
+    .slide.is-active .hero { animation: march var(--dur) linear .3s both; }
+    .slide.is-active .hero .w { animation: stride .65s steps(12) infinite, turnout .18s ease-in var(--arr) forwards; }
+    .slide.is-active .hero .s { animation: turnin .24s ease-out calc(var(--arr) + .16s) forwards, breathe 2.8s ease-in-out calc(var(--arr) + .5s) infinite; transform-origin: 50% 100%; }
+    .slide.is-active .hero .plate { animation: platein .55s var(--ease) calc(var(--arr) + .35s) both, spot 11s ease-in-out calc(var(--arr) + 2.4s + var(--i) * 2.2s) infinite; }
+    .slide.is-active .mentor { animation: slidein .9s var(--ease) 4.4s both; }
+    @keyframes march { from { translate: var(--from) 0; } to { translate: 0 0; } }
+    @keyframes stride { to { background-position: -3600px 0; } }
+    @keyframes turnout { to { scale: 0 1; opacity: 0; } }
+    @keyframes turnin { from { scale: 0 1; opacity: 1; } to { scale: 1 1; opacity: 1; } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.018, .982); } }
+    @keyframes platein { from { opacity: 0; scale: .5 1; } to { opacity: 1; scale: 1 1; } }
+    @keyframes spot { 0%, 20%, 100% { border-top-color: var(--crimson); translate: 0 0; } 6%, 14% { border-top-color: var(--gold); translate: 0 -8px; } }
+    @keyframes slidein { from { translate: 60px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+    /* ================= Motion shared by every slide ================= */
+    .slide.is-active .art:not(.bgloop) { animation: kb 20s ease-out both; }
+    @keyframes kb { from { scale: 1.02; translate: 0 0; } to { scale: 1.13; translate: -1.2% -.8%; } }
+    .slide.is-active .lesson.on img { animation: kb 14s ease-out both; }
+
+    .wipe { position: absolute; inset: 0; z-index: 45; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, rgba(255,198,92,.34), rgba(255,122,60,.14) 38%, rgba(19,14,29,0) 70%); }
+
+    .embers { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    .embers i { position: absolute; bottom: -14px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+      background: radial-gradient(circle, #ffe2a6 0, var(--ember) 55%, rgba(255,122,60,0) 72%);
+      animation: ember var(--t) linear var(--w) infinite; animation-play-state: paused; }
+    .slide.is-active .embers i { animation-play-state: running; }
+    @keyframes ember { 0% { translate: 0 0; opacity: 0; } 10% { opacity: .95; } 100% { translate: var(--dx) -780px; opacity: 0; } }
+
+    /* One idea per press */
+    .js .stepped { transition: opacity .55s var(--ease), translate .7s var(--ease), filter .55s var(--ease); }
+    .js .stepped:not(.on) { opacity: .12; filter: blur(3px); translate: 0 14px; }
+    .js .stepped.hide:not(.on) { opacity: 0; }
+    .js .stepped.on.focus { filter: drop-shadow(0 0 14px rgba(255,122,60,.38)); }
+    .js .lesson.stepped:not(.on) { opacity: .5; filter: grayscale(1) brightness(.5); translate: 0 0; }
+    .js .lesson.stepped.on.focus { filter: none; }
+    .js .stepped:not(.on) .bar i, .js .stepped:not(.on) .track i { width: 0 !important; }
+    .stepdots { position: absolute; right: 44px; bottom: 20px; z-index: 6; display: flex; gap: 8px; }
+    .stepdots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(246,238,224,.22); transition: background .3s, scale .3s var(--ease); }
+    .stepdots i.on { background: var(--ember); scale: 1.2; }
+
+    .hooks > div { transition: opacity .6s var(--ease), translate .7s var(--ease); }
+    .js .hooks:not(.on) > div { opacity: 0; translate: 0 22px; }
+    .js .hooks.on > div:nth-child(2) { transition-delay: .14s; }
+    .js .hooks.on > div:nth-child(3) { transition-delay: .28s; }
+    .slide.is-active .donut { animation: spinin 1.3s var(--ease) .15s both; }
+    .slide.is-active .donut .core { animation: spinout 1.3s var(--ease) .15s both; }
+    @keyframes spinin { from { rotate: -150deg; scale: .55; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
+    @keyframes spinout { from { rotate: 150deg; scale: 1.8; } to { rotate: 0deg; scale: 1; } }
+
+    /* Stairs rise one after another */
+    .time .step.reveal { translate: 0 170px; transition: opacity .6s var(--ease), translate 1s cubic-bezier(.2,.9,.25,1.12); }
+    .slide.is-active.time .step.reveal { translate: 0 0; }
+    .slide.is-active.time .step:nth-child(1) { transition-delay: .3s; }
+    .slide.is-active.time .step:nth-child(2) { transition-delay: .75s; }
+    .slide.is-active.time .step:nth-child(3) { transition-delay: 1.2s; }
+    .slide.is-active.time .step:nth-child(4) { transition-delay: 1.65s; }
+    .slide.is-active.time .step:nth-child(5) { transition-delay: 2.1s; }
+
+    /* Chat: the quote pops, then the fix answers */
+    .line > em, .line > p { transition: opacity .5s var(--ease) .5s, translate .6s var(--ease) .5s; }
+    .js .line:not(.on) > em, .js .line:not(.on) > p { opacity: 0; translate: -14px 0; }
+    .js .line.on > p { transition-delay: .85s; }
+    .js .line.on .quote { animation: pop .55s var(--ease) both; transform-origin: 0 50%; }
+    @keyframes pop { from { scale: .6; opacity: 0; } 60% { scale: 1.05; } to { scale: 1; opacity: 1; } }
+
+    /* The three gameplay problems, each with its own little loop */
+    .dial { position: absolute; width: 214px; height: 214px; border-radius: 50%; border: 4px dashed rgba(255,198,92,.4); }
+    .dial i { position: absolute; left: 50%; top: 50%; width: 5px; height: 98px; margin: -98px 0 0 -2px; border-radius: 3px; background: var(--ember); transform-origin: 50% 100%; }
+    .fix .x3 { position: relative; z-index: 1; }
+    .fix.on .dial i { animation: spin 1.1s linear infinite; }
+    .fix.on .x3 { animation: beat 1.1s ease-in-out infinite; }
+    @keyframes spin { to { rotate: 360deg; } }
+    @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+    .packet { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; background: var(--gold); rotate: 45deg; opacity: 0; box-shadow: 0 0 14px var(--gold); }
+    .fix.on .packet { animation: packet 1.7s ease-in-out infinite; }
+    @keyframes packet { 0% { translate: -78px 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { translate: 78px 0; opacity: 0; } }
+    .poof { position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 6px solid var(--soul); opacity: 0; }
+    .fix.on .fix-art img { animation: stuck 3.6s ease-in-out infinite; }
+    .fix.on .poof { animation: poof 3.6s ease-out infinite; }
+    @keyframes stuck {
+      0%, 6%, 14%, 22% { translate: -5px 0; } 10%, 18%, 26% { translate: 5px 0; } 30% { translate: 0 0; scale: 1; opacity: 1; }
+      40% { scale: .2; opacity: 0; translate: 0 0; } 52% { scale: .2; opacity: 0; translate: 64px 0; }
+      64% { scale: 1.08; opacity: 1; translate: 64px 0; } 72%, 94% { scale: 1; opacity: 1; translate: 64px 0; } 100% { translate: 0 0; opacity: 1; }
+    }
+    @keyframes poof { 0%, 36% { scale: .2; opacity: 0; } 42% { opacity: .95; } 58%, 100% { scale: 1.9; opacity: 0; } }
+
+    /* ================= Demo: a reel ================= */
+    .slide.demo { background: #000; }
+    .demo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; }
+    .demo-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(0,0,0,.8), transparent 36%), linear-gradient(180deg, rgba(0,0,0,.6), transparent 24%); }
+    .demo-title { position: absolute; left: 36px; top: 24px; z-index: 4; font-size: 30px; font-weight: 700; text-shadow: 0 2px 14px #000; }
+    .demo-tools { position: absolute; right: 44px; top: 76px; z-index: 6; display: flex; gap: 6px; }
+    .dock-chip { background: rgba(0,0,0,.55); border: 1px solid rgba(246,238,224,.3); color: var(--bone); font: 600 13px var(--sans); padding: 6px 12px; cursor: pointer; }
+    .dock-chip:hover { background: rgba(246,238,224,.18); }
+    .dock-chip.is-active, .dock-chip.reel { background: var(--crimson); border-color: var(--crimson); }
+    .dock-chip.reel.is-on { background: var(--ember); border-color: var(--ember); color: var(--ink); }
+    .demo-badge { position: absolute; left: 50%; top: 50%; z-index: 4; width: 104px; height: 104px; margin: -52px 0 0 -52px; display: grid; place-items: center; border-radius: 50%;
+      background: rgba(210,38,58,.88); box-shadow: 0 0 0 10px rgba(210,38,58,.25); pointer-events: none; opacity: 0; scale: .7; transition: opacity .3s, scale .4s var(--ease); }
+    .demo-badge svg { width: 56px; height: 56px; margin-left: 6px; color: #fff; }
+    .slide.demo.is-paused .demo-badge { opacity: 1; scale: 1; }
+    .demo-caption { position: absolute; left: 36px; right: 36px; bottom: 38px; z-index: 4; font-size: 21px; line-height: 1.45; color: var(--bone); text-shadow: 0 2px 12px #000; transition: bottom .4s var(--ease); pointer-events: none; }
+    .demo-caption strong { display: block; font-size: 32px; color: var(--gold); }
+    .demo-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: 6px; padding: 26px 36px 14px; background: linear-gradient(0deg, rgba(0,0,0,.94) 60%, rgba(0,0,0,0));
+      translate: 0 100%; opacity: 0; transition: translate .4s var(--ease), opacity .4s var(--ease); }
+    .slide.demo.ui-on .demo-dock { translate: 0 0; opacity: 1; }
+    .slide.demo.ui-on .demo-caption { bottom: 128px; }
+    .dock-btn { position: relative; flex: 1; min-width: 0; display: block; padding: 0; background: #000; border: 2px solid transparent; color: var(--bone); font: 600 13px/1.25 var(--sans); text-align: left; cursor: pointer; overflow: hidden; }
+    .dock-btn img { display: block; width: 100%; height: 58px; object-fit: cover; opacity: .7; transition: opacity .3s; }
+    .dock-btn span { display: block; padding: 5px 8px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dock-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
+    .dock-btn:hover img { opacity: 1; }
+    .dock-btn.is-active { border-color: var(--ember); }
+    .dock-btn.is-active img { opacity: 1; }
+    .dock-btn .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--ember); }
+
+    /* ================= Real-time 3D layers ================= */
+    .stage3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 1; touch-action: none; }
+    .slide.has3d .stage3d { display: block; }
+    .cover.has3d .art { opacity: 0; }
+    .cover.has3d .stage3d { cursor: grab; }
+    .cover.is-dragging .stage3d { cursor: grabbing; }
+    .cover .shade { z-index: 2; pointer-events: none; }
+    .cover .embers { display: none; }
+    .cover .cover-body { pointer-events: none; z-index: 4; }
+    .vignette { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 62% 52%, rgba(0,0,0,0) 40%, rgba(5,2,12,.78) 100%); }
+    .cover.has3d .vignette { display: block; }
+    .hint3d { display: none; position: absolute; right: 44px; bottom: 26px; z-index: 4; padding: 7px 14px; font-size: 14px; font-weight: 600; letter-spacing: .4px; color: var(--mute); background: rgba(19,14,29,.65); border: 1px solid rgba(246,238,224,.2); pointer-events: none; }
+    .cover.has3d .hint3d { display: block; }
+    .team.has3d .spr { display: none; }
+    .team .stage3d { z-index: 2; pointer-events: none; }
+    .team .roster { z-index: 3; }
+    .team .embers { z-index: 1; }
+
+    /* ================= Plain dark backdrops, one mood per slide ================= */
+    .slide.idea { background: radial-gradient(ellipse at 20% 0%, rgba(111,227,232,.13), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(255,122,60,.15), transparent 55%), var(--ink); }
+    .slide.mda { background: linear-gradient(180deg, #17102a 0%, var(--ink) 70%); }
+    .slide.time { background: linear-gradient(180deg, var(--ink) 0%, #2a1b3d 55%, rgba(255,122,60,.35) 100%); }
+    .slide.draw { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
+    .slide.perf { background-color: var(--ink); background-image: repeating-linear-gradient(0deg, rgba(111,227,232,.05) 0 2px, transparent 2px 6px), radial-gradient(ellipse at 15% 85%, rgba(111,227,232,.2), transparent 55%); }
+
+    .genres .art { opacity: .55; }
+    .genres-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,14,29,.55), rgba(19,14,29,.78)); pointer-events: none; }
+
+    /* ================= Second pass: no hazard tape, richer data slides ================= */
+    .head[data-eyebrow]::before { content: attr(data-eyebrow); display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--ember); }
+    .cover .cover-en { margin-top: 20px; }
+
+    .num { position: relative; padding-top: 18px; }
+    .num .ring { display: block; width: 92px; height: 92px; margin: 0 0 10px; rotate: -90deg; }
+    .num .ring circle { fill: none; stroke-width: 9; }
+    .num .ring .bg { stroke: rgba(246,238,224,.12); }
+    .num .ring .fg { stroke: var(--soul); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1.4s var(--ease) .25s; filter: drop-shadow(0 0 6px rgba(111,227,232,.6)); }
+    .num.on .ring .fg { stroke-dasharray: calc(var(--p) * 100 + .01) 100; }
+    .warm { top: 462px; height: 200px; }
+    .warm h4 { top: 16px; }
+    .warm .row { top: 56px; }
+    .warm .row.after { top: 108px; }
+
+    .draw .charts { top: 190px; left: 600px; right: 52px; padding: 0; margin: 0; background: none; }
+    .draw .grp { margin-bottom: 34px; padding: 20px 24px 22px; background: rgba(19,14,29,.78); border-left: 4px solid var(--ember); }
+    .draw .grp h4 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; font-size: 20px; }
+    .draw .grp h4 b { font-family: var(--sans); font-size: 34px; color: var(--ember); }
+    .dots { display: grid; grid-template-columns: repeat(52, 1fr); gap: 4px; }
+    .dots i { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--bone); opacity: .85; transition: background .5s, opacity .9s, scale .9s var(--ease); transition-delay: var(--d, 0s); }
+    .js .stepped:not(.on) .dots i { opacity: .12; }
+    .stepped.on .dots i.gone { background: var(--crimson); opacity: .1; scale: .5; transition-delay: calc(.6s + var(--d, 0s)); }
+
+    .fix[data-step="1"] .fix-art { background: radial-gradient(circle at 50% 55%, rgba(255,198,92,.3), transparent 62%), repeating-conic-gradient(from 0deg at 50% 55%, rgba(246,238,224,.08) 0 3deg, transparent 3deg 15deg), #1d1330; }
+    .fix[data-step="2"] .fix-art { background: linear-gradient(rgba(111,227,232,.13) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgba(111,227,232,.13) 1px, transparent 1px) 0 0 / 78px 100%, #14202b; }
+    .fix[data-step="3"] .fix-art { background: linear-gradient(0deg, rgba(210,38,58,.28), transparent 55%), repeating-linear-gradient(90deg, rgba(246,238,224,.28) 0 28px, transparent 28px 56px) 0 84% / 100% 5px no-repeat, #231326; }
+    .fix-art .x3, .fix-art .file, .fix-art .flow { text-shadow: 0 4px 22px rgba(0,0,0,.85); }
+
+    .line img { object-fit: contain; border: 0; border-radius: 0; background: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
+
+    /* ================= Trailer ================= */
+    .slide.trailer { background: #000; }
+    .trailer-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; }
+    .trailer-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55), transparent 22%), linear-gradient(0deg, rgba(0,0,0,.5), transparent 20%); }
+    .trailer-title { position: absolute; left: 44px; top: 30px; z-index: 4; pointer-events: none; text-shadow: 0 2px 16px #000; transition: opacity .5s; }
+    .trailer-title small { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--ember); }
+    .trailer-title h2 { font-size: 34px; }
+    .trailer-play { position: absolute; left: 50%; top: 50%; z-index: 4; width: 112px; height: 112px; margin: -56px 0 0 -56px; display: grid; place-items: center; border-radius: 50%; background: rgba(210,38,58,.88); box-shadow: 0 0 0 12px rgba(210,38,58,.25); color: #fff; pointer-events: none; transition: opacity .3s, scale .4s var(--ease); }
+    .trailer-play svg { width: 60px; height: 60px; margin-left: 7px; }
+    .slide.trailer.is-playing .trailer-play { opacity: 0; scale: .7; }
+    .slide.trailer.is-playing .trailer-title { opacity: 0; }
   </style>
 </head>
 <body>
@@ -324,32 +502,60 @@
       <div class="slides-layer" id="slidesLayer">
 
         <section class="slide cover is-active" data-section="Mở" data-chapter="0" data-title="Bìa">
-          <img class="art" src="assets/art/shot/cover.jpg" alt="Cáo chỉ huy giữ cổng thành lúc hoàng hôn">
+          <video class="art bgloop" src="assets/loops/cover.mp4" poster="assets/art/shot/cover.jpg" muted loop playsinline preload="auto" aria-label="Cáo chỉ huy giữ cổng thành"></video>
           <div class="shade"></div>
+          <canvas class="stage3d" id="cover3d"></canvas>
+          <div class="vignette"></div>
+          <div class="hint3d">Giữ chuột và kéo để xoay cảnh</div>
+          <div class="embers" data-embers></div>
           <div class="cover-body">
             <img class="cover-logo reveal d1" src="assets/art/zps_uit.png" alt="ZPS x UIT Mentorship Program 2026">
             <h1 class="reveal d2">Tàn Dương<span>Bất Diệt</span></h1>
             <div class="cover-en reveal d3">Unyielding Twilight</div>
-            <span class="tape reveal d3"></span>
             <div class="cover-meta reveal d4">Nhóm 8, đồ án SE116<br>Thủ thành hành động roguelite</div>
           </div>
+        </section>
+
+        <section class="slide team" data-section="Mở" data-chapter="0" data-title="Nhóm 8">
+          <img class="art" src="assets/art/shot/fight.jpg" alt="">
+          <div class="shade"></div>
+          <canvas class="stage3d" id="team3d"></canvas>
+          <div class="embers" data-embers></div>
+          <div class="head reveal d1" data-eyebrow="Mở đầu · Đội ngũ"><h2>Nhóm 8</h2></div>
+          <div class="mentor"><small>Mentor ZPS</small><b>Nguyễn Du Lịch</b></div>
+          <div class="roster">
+            <div class="hero" style="--i:0;--dur:3.11s"><div class="spr" style="--sheet:url(assets/art/walk/captain.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Trần Thị Hoài Ngọc</h3><p>Project Manager</p></div></div>
+            <div class="hero" style="--i:1;--dur:2.99s"><div class="spr" style="--sheet:url(assets/art/walk/knight.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Đức Mạnh</h3><p>Game Design</p></div></div>
+            <div class="hero" style="--i:2;--dur:2.88s"><div class="spr" style="--sheet:url(assets/art/walk/undead.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Trí Kiệt</h3><p>QA / Tester</p></div></div>
+            <div class="hero" style="--i:3;--dur:2.76s"><div class="spr" style="--sheet:url(assets/art/walk/archer.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Lê Nguyễn Hữu Khang</h3><p>UI / UX</p></div></div>
+            <div class="hero" style="--i:4;--dur:2.65s"><div class="spr" style="--sheet:url(assets/art/walk/sniper.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Vũ Hoàng Kim</h3><p>Art &amp; Asset</p></div></div>
+          </div>
+        </section>
+
+        <section class="slide trailer" data-section="Mở" data-chapter="0" data-title="Trailer">
+          <video class="trailer-video" id="trailerVideo" src="videos/clip_03_weather.mp4" poster="assets/art/clip/clip_03_weather.jpg" playsinline preload="metadata"></video>
+          <div class="trailer-shade"></div>
+          <div class="trailer-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></div>
+          <div class="trailer-title"><small>Trailer</small><h2>Tàn Dương Bất Diệt</h2></div>
         </section>
 
         <section class="slide contents" data-section="Mở" data-chapter="0" data-title="Mục lục">
           <div class="toc-title reveal d1"><h2>Nội dung</h2></div>
           <div class="toc">
-            <button class="toc-col reveal d1" type="button" data-jump="2"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
-            <button class="toc-col reveal d2" type="button" data-jump="5"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
-            <button class="toc-col reveal d3" type="button" data-jump="6"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình và nhóm</span></span></button>
-            <button class="toc-col reveal d4" type="button" data-jump="8"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
-            <button class="toc-col reveal d5" type="button" data-jump="11"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
-            <button class="toc-col reveal d6" type="button" data-jump="12"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
+            <button class="toc-col reveal d1" type="button" data-jump="4"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
+            <button class="toc-col reveal d2" type="button" data-jump="7"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
+            <button class="toc-col reveal d3" type="button" data-jump="8"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình phát triển</span></span></button>
+            <button class="toc-col reveal d4" type="button" data-jump="9"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
+            <button class="toc-col reveal d5" type="button" data-jump="12"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
+            <button class="toc-col reveal d6" type="button" data-jump="13"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
           </div>
           <div class="toc-acts reveal d6"><div>Mở</div><div>Thân</div><div>Kết</div></div>
         </section>
 
         <section class="slide genres" data-section="Mở" data-chapter="1" data-title="Thể loại thủ thành">
-          <div class="head reveal d1"><h2>Bạn đã từng chơi game thủ thành?</h2><span class="tape"></span></div>
+          <video class="art bgloop" src="assets/loops/env.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          <div class="genres-shade"></div>
+          <div class="head reveal d1" data-eyebrow="Mở đầu · Thể loại"><h2>Bạn đã từng chơi game thủ thành?</h2></div>
           <div class="genre-cols">
             <div class="genre reveal d2">
               <div class="genre-head"><b>Path-based</b><span>Đặt tháp dọc đường cố định, quái tự đi vào</span></div>
@@ -375,8 +581,8 @@
         </section>
 
         <section class="slide idea" data-section="Mở" data-chapter="1" data-title="Ý tưởng cốt lõi">
-          <img class="art" src="assets/art/shot/aerial.jpg" alt="">
-          <div class="head reveal d1"><h2>Từ hai thể loại tới một ý tưởng</h2><span class="tape"></span></div>
+          <div class="embers" data-embers></div>
+          <div class="head reveal d1" data-eyebrow="Mở đầu · Ý tưởng"><h2>Từ hai thể loại tới một ý tưởng</h2></div>
           <div class="mix reveal d2" aria-label="Thành phần của game">
             <span class="fw">Thành phần của game</span>
             <div class="donut"><i class="cut"></i><i class="cut" style="rotate:180deg"></i><i class="cut" style="rotate:270deg"></i><div class="core"><img src="assets/art/fox.png" alt="Tàn Dương Bất Diệt"></div></div>
@@ -388,44 +594,43 @@
           </div>
           <div class="scqa">
             <span class="fw">SCQA</span>
-            <div class="reveal d2"><b>S</b><p><strong>Thủ thành có hai hướng phổ biến</strong></p></div>
-            <div class="reveal d3"><b>C</b><p><strong>Mỗi hướng tập trung vào một khía cạnh</strong></p></div>
-            <div class="reveal d4"><b>Q</b><p><strong>Làm sao kết hợp cả hai mà vẫn tạo ra những quyết định thú vị trong mỗi đợt quái?</strong></p></div>
-            <div class="answer reveal d5"><b>A</b><p><strong>Kết hợp chiến đấu trực tiếp với hệ thống tháp phòng thủ.</strong></p></div>
+            <div class="stepped" data-step="1"><b>S</b><p><strong>Thủ thành có hai hướng phổ biến</strong></p></div>
+            <div class="stepped" data-step="2"><b>C</b><p><strong>Mỗi hướng tập trung vào một khía cạnh</strong></p></div>
+            <div class="stepped" data-step="3"><b>Q</b><p><strong>Làm sao kết hợp cả hai mà vẫn tạo ra những quyết định thú vị trong mỗi đợt quái?</strong></p></div>
+            <div class="answer stepped" data-step="4"><b>A</b><p><strong>Kết hợp chiến đấu trực tiếp với hệ thống tháp phòng thủ.</strong></p></div>
           </div>
-          <div class="hooks reveal d6">
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>Nhịp chiến đấu dồn dập</b><p>Liên tục chiến đấu, sử dụng combo và kỹ năng để chống lại từng đợt quái.</p></div>
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>Hành động kết hợp thủ thành</b><p>Người chơi trực tiếp chiến đấu ở tuyến đầu, phối hợp cùng các tháp phòng thủ để chống lại những đợt quái tấn công từ nhiều hướng.</p></div>
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>Roguelite</b><p>Lựa chọn thẻ thưởng kỹ năng, tạo nên những hướng phát triển khác nhau. Nâng cấp nhân vật sau mỗi lần chơi.</p></div>
+          <div class="hooks stepped" data-step="5">
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>Nhịp chiến đấu dồn dập</b><p>Combo và kỹ năng liên tục suốt đợt quái.</p></div>
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>Hành động kết hợp thủ thành</b><p>Chỉ huy ra tuyến đầu, tháp yểm trợ phía sau.</p></div>
+            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>Roguelite</b><p>Chọn thẻ thưởng, mỗi ván một lối chơi.</p></div>
           </div>
         </section>
 
         <section class="slide mda" data-section="Mở" data-chapter="1" data-title="Thiết kế theo MDA">
-          <img class="art" src="assets/art/shot/fight.jpg" alt="">
-          <div class="head reveal d1"><h2>Ý tưởng thành trải nghiệm</h2><span class="tape"></span></div>
+          <div class="head reveal d1" data-eyebrow="Thân bài · Thiết kế"><h2>Ý tưởng thành trải nghiệm</h2></div>
           <div class="mda-dir reveal d1"><span class="fw">MDA</span><span><b class="tm">M</b> Mechanics · luật và hệ thống</span><span><b class="td">D</b> Dynamics · hành vi khi chơi</span><span><b class="ta">A</b> Aesthetics · cảm giác mang lại</span></div>
           <div class="mda-cards">
-            <div class="mda-card reveal d2">
-              <img src="assets/art/shot/mda_action.jpg" style="object-fit: contain; background: #0b0812" alt="Chỉ huy đánh quái cạnh các tháp trên tường thành">
+            <div class="mda-card stepped" data-step="1">
+              <video class="bgloop" src="assets/loops/action.mp4" poster="assets/art/shot/mda_action.jpg" muted loop playsinline preload="metadata" aria-label="Chỉ huy đánh quái cạnh các tháp trên tường thành"></video>
               <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Chiến đấu + tháp phòng thủ</h3><p>Chỉ huy trực tiếp chiến đấu; tháp tự động yểm trợ.</p></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Phối hợp tác chiến</h3><p>Kết hợp đòn đánh, kỹ năng và hỏa lực tháp để diệt quái.</p></div></div>
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Chiến đấu + tháp phòng thủ</h3></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Phối hợp tác chiến</h3></div></div>
                 </div>
               <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i><span>Hành động<small>Action</small></span></div>
             </div>
-            <div class="mda-card reveal d3">
+            <div class="mda-card stepped" data-step="2">
               <img src="assets/art/shot/cards.jpg" style="object-fit: contain; background: #0b0812" alt="Bảng thẻ thưởng mua bằng vàng">
               <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Thẻ thưởng & nâng cấp</h3><p>Dùng vàng kiếm được để mở kỹ năng, tăng chỉ số.</p></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Định hình lối chơi</h3><p>Chọn nâng cấp phù hợp, cân đối sức mạnh và chi phí.</p></div></div>
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Thẻ thưởng & nâng cấp</h3></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Định hình lối chơi</h3></div></div>
                 </div>
               <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i><span>Phát triển<small>Progression</small></span></div>
             </div>
-            <div class="mda-card reveal d4">
-              <img src="assets/art/shot/mda_challenge.jpg" style="object-fit: contain; background: #0b0812" alt="Quái tiến vào từ nhiều lối trên đấu trường">
+            <div class="mda-card stepped" data-step="3">
+              <video class="bgloop" src="assets/loops/challenge.mp4" poster="assets/art/shot/mda_challenge.jpg" muted loop playsinline preload="metadata" aria-label="Boss rết xương tiến vào đấu trường"></video>
               <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Đợt quái</h3><p>Kẻ địch xuất hiện ngẫu nhiên, nhiều loại hình kẻ địch.</p></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Ưu tiên & ứng biến</h3><p>Chọn mục tiêu, đổi chiến thuật để bảo vệ thành trì.</p></div></div>
+                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Đợt quái</h3></div></div>
+                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Ưu tiên & ứng biến</h3></div></div>
                 </div>
               <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i><span>Thử thách<small>Challenge</small></span></div>
             </div>
@@ -433,20 +638,23 @@
         </section>
 
         <section class="slide demo" data-section="Thân" data-chapter="2" data-title="Demo gameplay">
+          <video class="demo-video" id="demoVideo" src="videos/clip_00_build.mp4" poster="assets/art/clip/clip_00_build.jpg" playsinline preload="auto"></video>
+          <div class="demo-shade"></div>
+          <div class="demo-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></div>
           <h2 class="demo-title">Demo gameplay</h2>
           <div class="demo-tools">
             <button class="dock-chip is-active" data-vid-rate="1" type="button">1x</button>
             <button class="dock-chip" data-vid-rate="1.5" type="button">1.5x</button>
             <button class="dock-chip" data-vid-rate="2" type="button">2x</button>
             <button class="dock-chip" id="btnClipReplay" type="button">Phát lại</button>
+            <button class="dock-chip reel" id="btnReel" type="button">▶ Phát cả bộ</button>
           </div>
-          <div class="demo-viewport"><video class="demo-video" id="demoVideo" src="videos/clip_00_build.mp4" poster="assets/art/clip/clip_00_build.jpg" controls playsinline preload="auto"></video></div>
           <div class="demo-caption"><strong id="clipCaptionTitle">Chuẩn bị</strong><span id="clipCaptionDesc">Đặt tháp lên tường thành, rồi đi qua cổng vào thành và trở ra trước khi quái tới.</span></div>
           <aside class="demo-dock" aria-label="Danh sách clip">
             <button class="dock-btn is-active" type="button" data-clip-src="videos/clip_00_build.mp4" data-clip-title="Chuẩn bị" data-clip-desc="Đặt tháp lên tường thành, rồi đi qua cổng vào thành và trở ra trước khi quái tới."><img src="assets/art/clip/clip_00_build.jpg" alt=""><span>Xây tháp và vào thành<small>0:16</small></span></button>
             <button class="dock-btn" type="button" data-clip-src="videos/clip_01_wave.mp4" data-clip-title="Đợt 1" data-clip-desc="Tháp trên thành yểm trợ, cáo ra giữ cửa trước đợt quái đầu và chém để gom vàng."><img src="assets/art/clip/clip_01_wave.jpg" alt=""><span>Đợt đầu tiên<small>0:13</small></span></button>
             <button class="dock-btn" type="button" data-clip-src="videos/clip_02_skills.mp4" data-clip-title="Kỹ năng" data-clip-desc="Kéo quái vào một điểm bằng Hố đen, dồn sát thương bằng Mưa kiếm và Chấn Địa."><img src="assets/art/clip/clip_02_skills.jpg" alt=""><span>Kỹ năng<small>0:21</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_03_weather.mp4" data-clip-title="Thời tiết" data-clip-desc="Mưa, sương mù, bão cát và huyết nguyệt lần lượt kéo tới, đổi cả ánh sáng lẫn chỉ số."><img src="assets/art/clip/clip_03_weather.jpg" alt=""><span>Thời tiết<small>0:17</small></span></button>
+            <button class="dock-btn" type="button" data-clip-src="videos/clip_03_weather.mp4" data-clip-title="Thời tiết" data-clip-desc="Mưa, sương mù, bão cát và huyết nguyệt lần lượt kéo qua đấu trường, đổi cả ánh sáng lẫn không khí."><img src="assets/art/clip/clip_03_weather.jpg" alt=""><span>Thời tiết<small>0:44</small></span></button>
             <button class="dock-btn" type="button" data-clip-src="videos/clip_04_bulwark.mp4" data-clip-title="Đợt 5" data-clip-desc="Bulwark bước ra cùng dàn hộ tống và đánh trước cổng thành."><img src="assets/art/clip/clip_04_bulwark.jpg" alt=""><span>Boss Bulwark<small>0:14</small></span></button>
             <button class="dock-btn" type="button" data-clip-src="videos/clip_05_centipede.mp4" data-clip-title="Đợt 10" data-clip-desc="Rết xương nhiều đốt phun độc, ép người chơi vừa né vừa tung kỹ năng."><img src="assets/art/clip/clip_05_centipede.jpg" alt=""><span>Boss Rết xương<small>0:17</small></span></button>
             <button class="dock-btn" type="button" data-clip-src="videos/clip_06_hazard.mp4" data-clip-title="Hazard Trial" data-clip-desc="Bị kéo vào phòng riêng cùng boss. Phá hết cọc theo thứ tự để boss mất máu và bị choáng."><img src="assets/art/clip/clip_06_hazard.jpg" alt=""><span>Hazard Trial<small>0:28</small></span></button>
@@ -454,73 +662,64 @@
         </section>
 
         <section class="slide time" data-section="Thân" data-chapter="3" data-title="Quá trình phát triển">
-          <img class="art" src="assets/art/shot/fortress.jpg" alt="">
-          <div class="head reveal d1"><h2>Từ blockout tới bản hoàn chỉnh</h2><span class="tape"></span></div>
-          <div class="commits reveal d6"><b>2.600+</b><span>commit trên nhánh main</span></div>
+          <div class="head reveal d1" data-eyebrow="Thân bài · Quá trình"><h2>Từ blockout tới bản hoàn chỉnh</h2></div>
+          <div class="commits reveal d6"><b><span class="count" data-from="0" data-to="2600" data-sep data-delay="300" data-dur="2300">2.600</span>+</b><span>commit trên nhánh main</span></div>
           <div class="stairs"><div class="step reveal d2" style="height:200px"><img src="assets/art/p_captain.png" alt=""><h3>Khởi động</h3><p>Chốt thể loại, chia 5 vai trò phụ trách</p></div><div class="step reveal d3" style="height:235px"><img src="assets/art/fox.png" alt=""><h3>Vòng lặp lõi</h3><p>Chỉ huy, quái và tháp chạy trên bản blockout</p></div><div class="step reveal d4" style="height:270px"><img src="assets/art/p_bulwark.png" alt=""><h3>Mở rộng</h3><p>Thêm boss, vũ khí, cửa hàng và Hazard Trial</p></div><div class="step reveal d5" style="height:305px"><img src="assets/art/gravity_well.png" alt=""><h3>Cập nhật 1</h3><p>Trận liền mạch, arena mới, thời tiết, HUD</p></div><div class="step reveal d6" style="height:340px"><img src="assets/art/p_undead.png" alt=""><h3>Hoàn thiện</h3><p>Phim mở đầu, boss ẩn, phòng tập, tối ưu web và mobile</p></div></div>
         </section>
 
-        <section class="slide team" data-section="Thân" data-chapter="3" data-title="Nhóm 8">
-          <img class="banner" src="assets/art/shot/fight.jpg" alt="">
-          <div class="shade"></div>
-          <div class="head reveal d1"><h2>Nhóm 8</h2><span class="tape"></span></div>
-          <div class="mentor reveal d1"><small>Mentor ZPS</small><b>Nguyễn Du Lịch</b></div>
-          <div class="members"><div class="member reveal d2"><img src="assets/art/p_captain.png" alt=""><h3>Trần Thị Hoài Ngọc</h3><p>Project Manager</p></div><div class="member reveal d3"><img src="assets/art/p_knight.png" alt=""><h3>Nguyễn Đức Mạnh</h3><p>Game Design</p></div><div class="member reveal d4"><img src="assets/art/p_undead.png" alt=""><h3>Nguyễn Trí Kiệt</h3><p>QA / Tester</p></div><div class="member reveal d5"><img src="assets/art/p_archer.png" alt=""><h3>Lê Nguyễn Hữu Khang</h3><p>UI / UX</p></div><div class="member reveal d6"><img src="assets/art/p_sniper.png" alt=""><h3>Vũ Hoàng Kim</h3><p>Art &amp; Asset</p></div></div>
-        </section>
 
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
-          <img class="art" src="assets/art/shot/aerial.jpg" alt="">
-          <div class="head reveal d1"><h2>Giảm tải đồ họa cho máy yếu</h2><span class="tape"></span></div>
-          <div class="giant reveal d2"><b>−54%</b><h3>lượt vẽ bóng đổ</h3><p>Nhóm dùng MultiMeshInstance3D của Godot để gom các vật cùng mẫu và vật liệu. Nhờ đó, GPU có thể vẽ nhiều cây cùng mẫu bằng một lệnh thay vì mỗi cây một lệnh. Nhóm cũng tắt bóng đổ cho vật thấp hơn 2 m.</p></div>
+          <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="54" data-delay="500" data-dur="1400">54</span>%</b><h3>lượt vẽ bóng đổ</h3><p>Gom cây cùng mẫu bằng MultiMeshInstance3D và tắt bóng đổ cho vật thấp hơn 2 m.</p></div>
           <div class="charts reveal d3">
-            <h4>Lượt vẽ mỗi khung hình</h4>
-            <div class="bar"><div class="track"><i style="--w:100%"></i></div><span>717</span></div>
-            <div class="bar after"><div class="track"><i style="--w:72.4%"></i></div><span>519</span></div>
-            <div class="gap"></div>
-            <h4>Lượt vẽ bóng đổ</h4>
-            <div class="bar"><div class="track"><i style="--w:97%"></i></div><span>695</span></div>
-            <div class="bar after"><div class="track"><i style="--w:44.6%"></i></div><span>320</span></div>
+            <div class="grp stepped" data-step="1">
+              <h4>Lượt vẽ mỗi khung hình <b>717 → <span class="count" data-from="717" data-to="519">519</span></b></h4>
+              <div class="dots" data-total="717" data-keep="519"></div>
+            </div>
+            <div class="grp stepped" data-step="2">
+              <h4>Lượt vẽ bóng đổ <b>695 → <span class="count" data-from="695" data-to="320">320</span></b></h4>
+              <div class="dots" data-total="695" data-keep="320"></div>
+            </div>
           </div>
         </section>
 
         <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
-          <img class="art" src="assets/art/shot/sand.jpg" alt="">
-          <div class="head reveal d1"><h2>Hiệu năng trên web và desktop</h2><span class="tape"></span></div>
-          <div class="nums"><div class="num reveal d2"><b>20 s → 0</b><h3>Khựng vì shader bão cát</h3><p>Bỏ hiệu ứng xoáy nặng và nạp sẵn khi mở game.</p></div><div class="num reveal d3"><b>86 → 54 s</b><h3>Nạp shader lúc mở</h3><p>Rút hơn nửa phút chờ ban đầu.</p></div><div class="num reveal d4"><b>+0,23%</b><h3>Bộ nhớ chỉ tăng nhẹ sau 10 trận</h3><p>Thấp hơn nhiều so với giới hạn 5% nhóm đặt ra.</p></div><div class="num reveal d5"><b>147 FPS</b><h3>Chơi mượt khi bật sương mù</h3><p>Thử nghiệm trên RTX 3050 ở độ phân giải 1280×720.</p></div></div>
-          <div class="warm reveal d6">
+          <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
+          <div class="nums"><div class="num stepped" data-step="1" style="--p:0.0"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>20 s → <span class="count" data-from="20" data-to="0">0</span></b><h3>Khựng vì shader bão cát</h3></div><div class="num stepped" data-step="2" style="--p:0.63"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>86 → <span class="count" data-from="86" data-to="54">54</span> s</b><h3>Nạp shader lúc mở</h3></div><div class="num stepped" data-step="3" style="--p:0.046"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.23" data-dec="2">0,23</span>%</b><h3>Bộ nhớ chỉ tăng nhẹ sau 10 trận</h3></div><div class="num stepped" data-step="4" style="--p:1.0"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b><span class="count" data-from="0" data-to="147">147</span> FPS</b><h3>Chơi mượt khi bật sương mù</h3></div></div>
+          <div class="warm stepped" data-step="5">
             <h4>Khung hình nặng nhất khi tung kỹ năng lần đầu</h4>
-            <div class="row"><span>Chưa làm nóng</span><div class="track"><i style="--w:100%"></i></div><b>25 ms</b></div>
-            <div class="row after"><span>Đã làm nóng sẵn</span><div class="track"><i style="--w:88%"></i></div><b>22 ms</b></div>
+            <div class="row"><span>Chưa làm nóng</span><div class="track"><i style="--w:100%"></i></div><b><span class="count" data-from="0" data-to="25">25</span> ms</b></div>
+            <div class="row after"><span>Đã làm nóng sẵn</span><div class="track"><i style="--w:88%"></i></div><b><span class="count" data-from="0" data-to="22">22</span> ms</b></div>
             <div class="limit"><span>16,7 ms = 60 FPS</span></div>
           </div>
         </section>
 
         <section class="slide fix3" data-section="Thân" data-chapter="4" data-title="Ba bài toán gameplay">
-          <div class="head reveal d1"><h2>Ba bài toán trong gameplay</h2><span class="tape"></span></div>
+          <div class="head reveal d1" data-eyebrow="Thân bài · Gameplay"><h2>Ba bài toán trong gameplay</h2></div>
           <div class="fixes">
-            <div class="fix reveal d2"><div class="fix-art"><span class="x3">×3</span></div><h3>Tua nhanh vẫn đồng bộ</h3><p>Mọi bộ đếm thời gian đi qua lớp TimeManager riêng thay vì bám nhịp mặc định của engine.</p></div>
-            <div class="fix reveal d3"><div class="fix-art"><span class="file excel">Excel</span><span class="flow">→</span><span class="file">Game</span></div><h3>Cân bằng không cần sửa code</h3><p>Thông số nằm trong bảng Excel, chạy một lệnh là sinh lại dữ liệu cho game.</p></div>
-            <div class="fix reveal d4"><div class="fix-art"><img src="assets/art/foe/rider.png" alt=""></div><h3>Quái kẹt đường đi</h3><p>Gỡ kẹt nhiều bậc. Kẹt quá lâu thì có hiệu ứng thoát rõ ràng thay vì tự nhiên dịch chuyển.</p></div>
+            <div class="fix stepped" data-step="1"><div class="fix-art"><div class="dial"><i></i></div><span class="x3">×3</span></div><h3>Tua nhanh vẫn đồng bộ</h3><p>Mọi bộ đếm đi qua một lớp TimeManager riêng.</p></div>
+            <div class="fix stepped" data-step="2"><div class="fix-art"><span class="file excel">Excel</span><span class="flow">→</span><span class="file">Game</span><i class="packet"></i></div><h3>Cân bằng không cần sửa code</h3><p>Thông số nằm trong Excel, một lệnh sinh lại dữ liệu.</p></div>
+            <div class="fix stepped" data-step="3"><div class="fix-art"><i class="poof"></i><img src="assets/art/foe/rider.png" alt=""></div><h3>Quái kẹt đường đi</h3><p>Gỡ kẹt nhiều bậc, kẹt quá lâu thì thoát bằng hiệu ứng rõ ràng.</p></div>
           </div>
         </section>
 
         <section class="slide play" data-section="Thân" data-chapter="5" data-title="Phản hồi playtest">
-          <div class="head reveal d1"><h2>Người chơi nói, nhóm sửa</h2><span class="tape"></span></div>
-          <div class="talk"><div class="line reveal d2"><img src="assets/art/p_grunt.png" alt=""><div class="quote">“Hết wave như bấm Esc”</div><em>➜</em><p>Trận chạy liền mạch, các wave gối đầu lên nhau</p></div><div class="line reveal d3"><img src="assets/art/p_brute.png" alt=""><div class="quote">“Quái giấy, boss trâu”</div><em>➜</em><p>Tách công thức tính máu riêng cho boss</p></div><div class="line reveal d4"><img src="assets/art/p_archer.png" alt=""><div class="quote">“Đứng xa vẫn dính đòn”</div><em>➜</em><p>Sửa kiểm tra cung đánh, đo sát mép hitbox</p></div><div class="line reveal d5"><img src="assets/art/p_rider.png" alt=""><div class="quote">“Quái biết dịch chuyển?”</div><em>➜</em><p>Thêm hiệu ứng gỡ kẹt và animation nhảy cho boss</p></div><div class="line reveal d6"><img src="assets/art/p_knight.png" alt=""><div class="quote">“Quái chỉ đánh khi bị chém”</div><em>➜</em><p>Luật 70/30: một phần quái chủ động tìm chỉ huy</p></div></div>
+          <div class="head reveal d1" data-eyebrow="Thân bài · Playtest"><h2>Người chơi nói, nhóm sửa</h2></div>
+          <div class="talk"><div class="line stepped hide" data-step="1"><img src="assets/art/p_grunt.png" alt=""><div class="quote">“Hết wave như bấm Esc”</div><em>➜</em><p>Trận chạy liền mạch, các wave gối đầu lên nhau</p></div><div class="line stepped hide" data-step="2"><img src="assets/art/p_brute.png" alt=""><div class="quote">“Quái giấy, boss trâu”</div><em>➜</em><p>Tách công thức tính máu riêng cho boss</p></div><div class="line stepped hide" data-step="3"><img src="assets/art/p_archer.png" alt=""><div class="quote">“Đứng xa vẫn dính đòn”</div><em>➜</em><p>Sửa kiểm tra cung đánh, đo sát mép hitbox</p></div><div class="line stepped hide" data-step="4"><img src="assets/art/p_rider.png" alt=""><div class="quote">“Quái biết dịch chuyển?”</div><em>➜</em><p>Thêm hiệu ứng gỡ kẹt và animation nhảy cho boss</p></div><div class="line stepped hide" data-step="5"><img src="assets/art/p_knight.png" alt=""><div class="quote">“Quái chỉ đánh khi bị chém”</div><em>➜</em><p>Luật 70/30: một phần quái chủ động tìm chỉ huy</p></div></div>
         </section>
 
         <section class="slide learn" data-section="Kết" data-chapter="6" data-title="Bài học">
-          <div class="head reveal d1"><h2>Bốn điều nhóm mang theo</h2><span class="tape"></span></div>
-          <div class="lessons"><div class="lesson reveal d2"><img src="assets/art/shot/duel.jpg" alt=""><div><h3>Cảm giác chơi phải đo bằng playtest</h3><p>Tài liệu chi tiết đến đâu, người ngoài chơi thử vẫn lộ ra chỗ cần chỉnh.</p></div></div><div class="lesson reveal d3"><img src="assets/art/shot/lineup.jpg" alt=""><div><h3>Tách số liệu khỏi mã nguồn</h3><p>Người không viết code cũng thử được thông số.</p></div></div><div class="lesson reveal d4"><img src="assets/art/shot/crowd.jpg" alt=""><div><h3>Hiệu năng quyết định nhịp chơi</h3><p>Khựng một nhịp lúc tung kỹ năng là mất độ mượt.</p></div></div><div class="lesson reveal d5"><img src="assets/art/shot/teamwork.jpg" alt=""><div><h3>Giữ kỷ luật làm việc nhóm</h3><p>PR nhỏ theo đầu việc, review chéo, không đẩy thẳng lên main.</p></div></div></div>
+          <div class="head reveal d1" data-eyebrow="Kết · Bài học"><h2>Bốn điều nhóm mang theo</h2></div>
+          <div class="lessons"><div class="lesson stepped" data-step="1"><img src="assets/art/shot/duel.jpg" alt=""><div><h3>Cảm giác chơi phải đo bằng playtest</h3><p>Tài liệu chi tiết đến đâu, người ngoài chơi thử vẫn lộ ra chỗ cần chỉnh.</p></div></div><div class="lesson stepped" data-step="2"><img src="assets/art/shot/lineup.jpg" alt=""><div><h3>Tách số liệu khỏi mã nguồn</h3><p>Người không viết code cũng thử được thông số.</p></div></div><div class="lesson stepped" data-step="3"><img src="assets/art/shot/crowd.jpg" alt=""><div><h3>Hiệu năng quyết định nhịp chơi</h3><p>Khựng một nhịp lúc tung kỹ năng là mất độ mượt.</p></div></div><div class="lesson stepped" data-step="4"><img src="assets/art/shot/teamwork.jpg" alt=""><div><h3>Giữ kỷ luật làm việc nhóm</h3><p>PR nhỏ theo đầu việc, review chéo, không đẩy thẳng lên main.</p></div></div></div>
         </section>
 
         <section class="slide outro" data-section="Kết" data-chapter="0" data-title="Cảm ơn và hỏi đáp">
           <img class="art" src="assets/art/shot/portal.jpg" alt="">
           <div class="shade"></div>
+          <div class="embers" data-embers></div>
           <div class="outro-body">
             <h2 class="reveal d1">Cảm ơn</h2>
             <h3 class="reveal d2">Mời thầy cô và các bạn đặt câu hỏi</h3>
-            <span class="tape reveal d3"></span>
             <p class="reveal d3">Tàn Dương Bất Diệt<br>Nhóm 8</p>
           </div>
           <div class="credits">Nhạc: Kevin MacLeod (CC BY 4.0). Asset: KayKit, Kenney, Poly Haven (CC0) và nhóm tự dựng. Engine: Godot và Blender.</div>
@@ -539,8 +738,8 @@
 
     <div class="section-pills" role="group" aria-label="Cấu trúc Mở Thân Kết">
       <button class="section-pill is-active" data-jump="0" data-sec="Mở">Mở</button>
-      <button class="section-pill" data-jump="5" data-sec="Thân">Thân</button>
-      <button class="section-pill" data-jump="12" data-sec="Kết">Kết</button>
+      <button class="section-pill" data-jump="7" data-sec="Thân">Thân</button>
+      <button class="section-pill" data-jump="13" data-sec="Kết">Kết</button>
     </div>
 
     <span class="slide-counter" id="slideCounter">01 / 13</span>
@@ -593,14 +792,134 @@
       window.addEventListener("resize", fitStage);
       fitStage();
 
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // One idea per press: elements with data-step appear one by one before the next slide
+      slides.forEach((sl) => {
+        sl._items = Array.from(sl.querySelectorAll("[data-step]"));
+        sl._max = sl._items.reduce((m, el) => Math.max(m, Number(el.dataset.step)), 0);
+        sl._step = 0;
+        if (sl._max) {
+          const dots = document.createElement("div");
+          dots.className = "stepdots";
+          dots.innerHTML = "<i></i>".repeat(sl._max);
+          sl.appendChild(dots);
+          sl._dots = Array.from(dots.children);
+        }
+      });
+
+      function setStep(slide, n) {
+        const before = slide._step;
+        slide._step = n;
+        slide._items.forEach((el) => {
+          const k = Number(el.dataset.step);
+          el.classList.toggle("on", k <= n);
+          el.classList.toggle("focus", k === n);
+          if (k <= n && k > before) runCounters(el);
+        });
+        if (slide._dots) slide._dots.forEach((d, i) => d.classList.toggle("on", i < n));
+      }
+
+      function advance() {
+        const sl = slides[currentIndex];
+        if (sl._step < sl._max) setStep(sl, sl._step + 1);
+        else goTo(currentIndex + 1);
+      }
+
+      function retreat() {
+        const sl = slides[currentIndex];
+        if (sl._step > 0) setStep(sl, sl._step - 1);
+        else goTo(currentIndex - 1);
+      }
+
+      // Numbers that count up (or down) when their slide or step appears
+      function countUp(el) {
+        const to = parseFloat(el.dataset.to);
+        const from = parseFloat(el.dataset.from || "0");
+        const dec = Number(el.dataset.dec || 0);
+        const sep = el.hasAttribute("data-sep");
+        const fmt = (v) => v.toLocaleString("vi-VN", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: sep });
+        const token = (el._count = (el._count || 0) + 1);
+        if (reduceMotion) { el.textContent = fmt(to); return; }
+        const delay = Number(el.dataset.delay || (el.closest("[data-step]") ? 250 : 350));
+        const dur = Number(el.dataset.dur || 1100);
+        el.textContent = fmt(from);
+        const t0 = performance.now() + delay;
+        (function tick(now) {
+          if (el._count !== token) return;
+          const k = Math.min(Math.max((now - t0) / dur, 0), 1);
+          el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) requestAnimationFrame(tick);
+        })(performance.now());
+      }
+
+      function runCounters(root, skipStepped) {
+        root.querySelectorAll(".count").forEach((el) => {
+          if (skipStepped && el.closest("[data-step]")) return;
+          countUp(el);
+        });
+      }
+
+      function syncLoops(active) {
+        document.querySelectorAll("video.bgloop").forEach((v) => {
+          if (active.contains(v)) v.play().catch(() => {});
+          else v.pause();
+        });
+      }
+
+      const trailerSlide = document.querySelector(".slide.trailer");
+      const trailerVideo = document.getElementById("trailerVideo");
+      function toggleTrailer() {
+        if (trailerVideo.paused) trailerVideo.play().catch(() => { trailerVideo.muted = true; trailerVideo.play().catch(() => {}); });
+        else trailerVideo.pause();
+      }
+      ["play", "pause", "ended"].forEach((ev) => trailerVideo.addEventListener(ev, () => trailerSlide.classList.toggle("is-playing", !trailerVideo.paused && !trailerVideo.ended)));
+      trailerVideo.addEventListener("click", (e) => { e.stopPropagation(); toggleTrailer(); });
+
+      function enterSlide(slide, full) {
+        if (slide !== trailerSlide && !trailerVideo.paused) trailerVideo.pause();
+        setStep(slide, full ? slide._max : 0);
+        runCounters(slide, true);
+        syncLoops(slide);
+        if (slide === demoSlide) showDemoUi();
+      }
+
+      // A warm bloom marks the move from one part of the talk to the next (Mở, Thân, Kết)
+      const wipe = document.createElement("div");
+      wipe.className = "wipe";
+      deckFrame.appendChild(wipe);
+      function playWipe() {
+        if (reduceMotion || !wipe.animate) return;
+        wipe.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 1100, easing: "ease-in-out" });
+      }
+
+      document.querySelectorAll(".dots").forEach((box) => {
+        const total = Number(box.dataset.total), keep = Number(box.dataset.keep);
+        box.style.gridTemplateColumns = "repeat(" + (total > 700 ? 52 : 50) + ", 1fr)";
+        for (let i = 0; i < total; i++) {
+          const d = document.createElement("i");
+          if (i >= keep) { d.className = "gone"; d.style.setProperty("--d", (Math.random() * 0.9).toFixed(2) + "s"); }
+          box.appendChild(d);
+        }
+      });
+
+      document.querySelectorAll("[data-embers]").forEach((box) => {
+        for (let i = 0; i < 26; i++) {
+          const e = document.createElement("i");
+          e.style.cssText = `--x:${Math.random() * 100}%;--s:${2 + Math.random() * 4}px;--t:${6 + Math.random() * 7}s;--w:${-Math.random() * 12}s;--dx:${(Math.random() - 0.5) * 160}px`;
+          box.appendChild(e);
+        }
+      });
+
       // Navigate to slide
-      function goTo(index) {
+      function goTo(index, opts) {
         const target = Math.max(0, Math.min(slides.length - 1, index));
         if (target === currentIndex && slides[target].classList.contains("is-active")) {
           return;
         }
 
         const goingForward = target >= currentIndex;
+        const wasIndex = currentIndex;
 
         slides.forEach((s, i) => {
           s.classList.remove("is-active", "is-prev", "is-next");
@@ -620,6 +939,8 @@
         nextSlide.classList.add("is-active");
 
         currentIndex = target;
+        enterSlide(nextSlide, opts && opts.full !== undefined ? opts.full : target < wasIndex);
+        if (target !== wasIndex && slides[target].dataset.section !== slides[wasIndex].dataset.section) playWipe();
         updateChrome();
         updateHash();
       }
@@ -643,8 +964,9 @@
         });
 
         const vid = document.getElementById("demoVideo");
-        if (vid && !slides[currentIndex].contains(vid) && !vid.paused) {
-          vid.pause();
+        if (vid && !slides[currentIndex].contains(vid)) {
+          if (!vid.paused) vid.pause();
+          setReel(false);
         }
       }
 
@@ -708,8 +1030,8 @@
       }
 
       // Button events
-      btnPrev.addEventListener("click", () => goTo(currentIndex - 1));
-      btnNext.addEventListener("click", () => goTo(currentIndex + 1));
+      btnPrev.addEventListener("click", retreat);
+      btnNext.addEventListener("click", advance);
       btnGrid.addEventListener("click", () => toggleOverview(true));
       btnCloseGrid.addEventListener("click", () => toggleOverview(false));
       btnFs.addEventListener("click", toggleFullscreen);
@@ -733,12 +1055,29 @@
           case "PageDown":
           case " ":
             e.preventDefault();
-            goTo(currentIndex + 1);
+            advance();
             break;
           case "ArrowLeft":
           case "PageUp":
             e.preventDefault();
-            goTo(currentIndex - 1);
+            retreat();
+            break;
+          case "r":
+          case "R":
+            if (slides[currentIndex] === demoSlide) {
+              e.preventDefault();
+              toggleReel();
+            }
+            break;
+          case "k":
+          case "K":
+            if (slides[currentIndex] === trailerSlide) {
+              e.preventDefault();
+              toggleTrailer();
+            } else if (slides[currentIndex] === demoSlide) {
+              e.preventDefault();
+              toggleDemoPlay();
+            }
             break;
           case "Home":
             e.preventDefault();
@@ -774,8 +1113,8 @@
           if (Math.abs(e.deltaY) < 18 && Math.abs(e.deltaX) < 18) return;
           wheelLock = true;
           const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-          if (delta > 0) goTo(currentIndex + 1);
-          else goTo(currentIndex - 1);
+          if (delta > 0) advance();
+          else retreat();
           setTimeout(() => {
             wheelLock = false;
           }, 420);
@@ -793,8 +1132,8 @@
         const dx = e.changedTouches[0].clientX - touchX;
         touchX = null;
         if (Math.abs(dx) > 45) {
-          if (dx < 0) goTo(currentIndex + 1);
-          else goTo(currentIndex - 1);
+          if (dx < 0) advance();
+          else retreat();
         }
       });
 
@@ -803,22 +1142,87 @@
         if (e.target.closest("button, a, video")) return;
         const rect = deckFrame.getBoundingClientRect();
         const relX = (e.clientX - rect.left) / rect.width;
-        if (relX < 0.14) goTo(currentIndex - 1);
-        else if (relX > 0.86) goTo(currentIndex + 1);
+        if (relX < 0.14) retreat();
+        else if (relX > 0.86) advance();
       });
 
-      // ==================== SLIDE 6 VIDEO DEMO PLAYER ====================
+      // ==================== DEMO REEL ====================
+      const demoSlide = document.querySelector(".slide.demo");
       const demoVideo = document.getElementById("demoVideo");
       const clipButtons = Array.from(document.querySelectorAll("[data-clip-src]"));
       const rateButtons = Array.from(document.querySelectorAll("[data-vid-rate]"));
       const btnClipReplay = document.getElementById("btnClipReplay");
+      const btnReel = document.getElementById("btnReel");
       const clipCaptionTitle = document.getElementById("clipCaptionTitle");
       const clipCaptionDesc = document.getElementById("clipCaptionDesc");
       let currentRate = 1;
+      let reel = false;
+      let activeClip = 0;
+      let uiTimer = null;
+
+      clipButtons.forEach((b) => b.insertAdjacentHTML("beforeend", '<i class="fill"></i>'));
+
+      // The strip and buttons show on movement and while paused, and get out of the picture otherwise
+      function showDemoUi() {
+        demoSlide.classList.add("ui-on");
+        clearTimeout(uiTimer);
+        if (!demoVideo.paused && !demoVideo.ended) {
+          uiTimer = setTimeout(() => demoSlide.classList.remove("ui-on"), 2600);
+        }
+      }
+      function syncPaused() {
+        demoSlide.classList.toggle("is-paused", demoVideo.paused);
+        if (demoVideo.paused) {
+          demoSlide.classList.add("ui-on");
+          clearTimeout(uiTimer);
+        } else {
+          showDemoUi();
+        }
+      }
+      ["play", "pause", "ended", "loadstart"].forEach((ev) => demoVideo.addEventListener(ev, syncPaused));
+      demoSlide.addEventListener("mousemove", showDemoUi);
+
+      function updateFills() {
+        const pct = demoVideo.duration ? demoVideo.currentTime / demoVideo.duration : 0;
+        clipButtons.forEach((b, i) => {
+          const done = i < activeClip && reel;
+          b.querySelector(".fill").style.width = (done ? 100 : i === activeClip ? pct * 100 : 0) + "%";
+        });
+      }
+      demoVideo.addEventListener("timeupdate", updateFills);
+
+      function setReel(on) {
+        reel = on;
+        btnReel.textContent = on ? "■ Dừng" : "▶ Phát cả bộ";
+        btnReel.classList.toggle("is-on", on);
+        updateFills();
+      }
+
+      function toggleReel() {
+        if (reel) {
+          setReel(false);
+          demoVideo.pause();
+        } else {
+          setReel(true);
+          playDemoClip(clipButtons[0], true);
+        }
+      }
+
+      function toggleDemoPlay() {
+        if (demoVideo.paused) {
+          demoVideo.play().catch(() => {
+            demoVideo.muted = true;
+            demoVideo.play().catch(() => {});
+          });
+        } else {
+          demoVideo.pause();
+        }
+      }
 
       function playDemoClip(btn, autoPlay = true) {
         clipButtons.forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
+        activeClip = clipButtons.indexOf(btn);
         const src = btn.dataset.clipSrc;
         clipCaptionTitle.textContent = btn.dataset.clipTitle || "";
         clipCaptionDesc.textContent = btn.dataset.clipDesc || "";
@@ -831,6 +1235,7 @@
           demoVideo.currentTime = 0;
         }
         demoVideo.playbackRate = currentRate;
+        updateFills();
 
         if (autoPlay) {
           demoVideo.play().catch(() => {
@@ -840,9 +1245,21 @@
         }
       }
 
-      clipButtons.forEach((btn) => {
-        btn.addEventListener("click", () => playDemoClip(btn, true));
+      demoVideo.addEventListener("loadeddata", () => { demoVideo.playbackRate = currentRate; });
+      demoVideo.addEventListener("ended", () => {
+        if (!reel) return;
+        if (activeClip < clipButtons.length - 1) playDemoClip(clipButtons[activeClip + 1], true);
+        else setReel(false);
       });
+      demoVideo.addEventListener("click", toggleDemoPlay);
+
+      clipButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setReel(false);
+          playDemoClip(btn, true);
+        });
+      });
+      btnReel.addEventListener("click", toggleReel);
 
       rateButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -865,7 +1282,7 @@
       });
 
       // Chapter marker on every chapter slide
-      const chapters = ["Trò chơi", "Demo gameplay", "Quá trình và nhóm", "Bài toán kỹ thuật", "Phản hồi playtest", "Bài học"];
+      const chapters = ["Trò chơi", "Demo gameplay", "Quá trình phát triển", "Bài toán kỹ thuật", "Phản hồi playtest", "Bài học"];
       slides.forEach((s) => {
         const c = Number(s.dataset.chapter);
         if (!c) return;
@@ -897,8 +1314,10 @@
         }
       }
 
+      enterSlide(slides[currentIndex], true);
       updateChrome();
     })();
   </script>
+  <script type="module" src="assets/scene3d.js"></script>
 </body>
 </html>
