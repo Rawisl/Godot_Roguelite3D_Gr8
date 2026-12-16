@@ -169,7 +169,6 @@
     .mda-row { display: flex; align-items: center; gap: 12px; padding: 4px 12px; min-height: 0; background: var(--bg); border-top: 3px solid var(--c); }
     .mda-row > b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; font-size: 20px; font-weight: 700; color: var(--ink); background: var(--c); }
     .mda-row h3 { flex: 1; min-width: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--bone); }
-    .mda-row small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--c); }
     .mda-row i { flex: none; width: 32px; height: 32px; color: var(--c); }
     .mda-row svg { display: block; width: 100%; height: 100%; }
 
@@ -230,22 +229,22 @@
     .fix p { font-size: 17px; line-height: 1.6; margin: 0 24px; color: var(--mute); }
 
     /* 10. Playtest */
-    .chat { position: absolute; left: 130px; right: 130px; top: 150px; height: 548px; display: flex; flex-direction: column; background: rgba(19,14,29,.86); border: 1px solid rgba(246,238,224,.16); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-    .chat-top { flex: none; display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 24px; font-size: 22px; font-weight: 700; color: var(--bone); background: rgba(246,238,224,.06); border-bottom: 1px solid rgba(246,238,224,.12); }
+    .chat { position: absolute; left: 130px; right: 130px; top: 136px; height: 440px; display: flex; flex-direction: column; background: rgba(19,14,29,.86); border: 1px solid rgba(246,238,224,.16); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .chat-top { flex: none; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 22px; font-size: 20px; font-weight: 700; color: var(--bone); background: rgba(246,238,224,.06); border-bottom: 1px solid rgba(246,238,224,.12); }
     .chat-top i { width: 13px; height: 13px; border-radius: 50%; background: #5fd17a; box-shadow: 0 0 10px rgba(95,209,122,.8); }
     .chat-body { position: relative; flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 34px); mask-image: linear-gradient(transparent, #000 34px); }
-    .chat-feed { position: absolute; left: 24px; right: 24px; bottom: 12px; }
+    .chat-feed { position: absolute; left: 22px; right: 22px; bottom: 6px; }
     .turn { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .55s var(--ease), opacity .4s var(--ease); }
     .js .turn.stepped, .js .turn.stepped:not(.on) { translate: none; filter: none; }
     .js .turn.stepped.on.focus { filter: none; }
     .js .turn:not(.on) { grid-template-rows: 0fr; }
     .turn-in { min-height: 0; overflow: hidden; }
-    .msg { display: flex; align-items: flex-end; gap: 14px; padding-top: 12px; }
+    .msg { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; }
     .msg.us { justify-content: flex-end; }
-    .msg img { flex: none; width: 66px; height: 66px; object-fit: contain; border-radius: 50%; background: rgba(246,238,224,.1); }
+    .msg img { flex: none; width: 50px; height: 50px; object-fit: contain; border-radius: 50%; background: rgba(246,238,224,.1); }
     .msg.them img { border: 2px solid var(--crimson); }
     .msg.us img { border: 2px solid var(--ember); }
-    .msg p { position: relative; margin: 0; max-width: 760px; padding: 13px 22px; font-size: 26px; line-height: 1.3; font-weight: 600; border-radius: 24px; color: var(--ink); }
+    .msg p { position: relative; margin: 0; max-width: 760px; padding: 10px 19px; font-size: 24px; line-height: 1.3; font-weight: 600; border-radius: 22px; color: var(--ink); }
     .msg.them p { background: var(--bone); border-bottom-left-radius: 6px; }
     .msg.us p { background: var(--ember); border-bottom-right-radius: 6px; }
     .typing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; opacity: 0; pointer-events: none; }
@@ -256,6 +255,10 @@
     .slide.is-active .turn.on .us { animation: msgin .5s var(--ease) .75s both; }
     .slide.is-active .turn.on.focus .us span { animation: msgtext .35s var(--ease) 1.75s both; }
     .slide.is-active .turn.on.focus .typing { animation: msgdots 1.75s linear both; }
+    .seen { display: none; align-items: center; justify-content: flex-end; gap: 7px; height: 22px; padding-right: 62px; font-size: 15px; font-weight: 600; color: var(--mute); }
+    .seen img { width: 19px; height: 19px; object-fit: contain; border-radius: 50%; background: var(--bone); }
+    .turn.on.focus .seen { display: flex; }
+    .slide.is-active .turn.on.focus .seen { animation: msgtext .4s var(--ease) 2.5s both; }
     @keyframes msgin { from { opacity: 0; translate: 0 18px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
     @keyframes msgtext { from { opacity: 0; } to { opacity: 1; } }
     @keyframes msgdots { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
@@ -572,7 +575,10 @@
     .drawlab { display: none; position: absolute; left: 590px; right: 52px; top: 160px; height: 524px; overflow: hidden; border: 1px solid rgba(246,238,224,.16); border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #241a3e, #0e0a17 75%); }
     .draw.has3d .drawlab { display: block; }
     .draw .giant { top: 160px; height: 524px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
-    .draw .giant h3 { font-size: 30px; line-height: 1.3; margin: 0; white-space: nowrap; }
+    .draw .giant h3 { font-size: 40px; line-height: 1.3; margin: 0; white-space: nowrap; }
+    .draw .from-to { display: flex; align-items: baseline; justify-content: center; gap: 20px; margin-top: 26px; font-variant-numeric: tabular-nums; }
+    .draw .from-to s, .draw .from-to i { font-size: 64px; font-weight: 700; font-style: normal; text-decoration: none; color: var(--mute); }
+    .draw .giant .from-to b { display: inline; margin: 0; font-size: 64px; line-height: 1; color: var(--gold); text-shadow: 0 0 30px rgba(255,198,92,.4); }
     .drawlab canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .dl-count { position: absolute; left: 18px; top: 12px; pointer-events: none; text-shadow: 0 2px 12px #000; }
     .dl-count b { display: block; font-size: 66px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -659,7 +665,7 @@
           <div class="toc">
             <button class="toc-col reveal d1" type="button" data-jump="4"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
             <button class="toc-col reveal d2" type="button" data-jump="7"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span class="one">Demo gameplay</span></span></button>
-            <button class="toc-col reveal d3" type="button" data-jump="8"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình phát triển</span></span></button>
+            <button class="toc-col reveal d3" type="button" data-jump="8"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình<br>phát triển</span></span></button>
             <button class="toc-col reveal d4" type="button" data-jump="9"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán<br>kỹ thuật</span></span></button>
             <button class="toc-col reveal d5" type="button" data-jump="12"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span class="one">Phản hồi playtest</span></span></button>
             <button class="toc-col reveal d6" type="button" data-jump="13"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
@@ -723,7 +729,7 @@
               <div class="mda-rows">
                 <div class="mda-row m"><b>M</b><h3>Chiến đấu trực tiếp<br>có tháp hỗ trợ</h3></div>
                 <div class="mda-row d"><b>D</b><h3>Phối hợp tác chiến</h3></div>
-                <div class="mda-row a"><b>A</b><h3>Hành động<small>Action</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i></div>
+                <div class="mda-row a"><b>A</b><h3>Hành động</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i></div>
               </div>
             </div>
             <div class="mda-card stepped" data-step="2">
@@ -731,7 +737,7 @@
               <div class="mda-rows">
                 <div class="mda-row m"><b>M</b><h3>Rút thẻ ngẫu nhiên</h3></div>
                 <div class="mda-row d"><b>D</b><h3>Định hình lối chơi</h3></div>
-                <div class="mda-row a"><b>A</b><h3>Phát triển<small>Progression</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i></div>
+                <div class="mda-row a"><b>A</b><h3>Phát triển</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i></div>
               </div>
             </div>
             <div class="mda-card stepped" data-step="3">
@@ -739,7 +745,7 @@
               <div class="mda-rows">
                 <div class="mda-row m"><b>M</b><h3>Đặc tính quái vật</h3></div>
                 <div class="mda-row d"><b>D</b><h3>Ưu tiên & ứng biến</h3></div>
-                <div class="mda-row a"><b>A</b><h3>Thử thách<small>Challenge</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i></div>
+                <div class="mda-row a"><b>A</b><h3>Thử thách</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i></div>
               </div>
             </div>
           </div>
@@ -796,10 +802,10 @@
 
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
           <div class="head reveal d1" data-eyebrow="Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
-          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="32" data-delay="500" data-dur="1400">32</span>%</b><h3>lượt vẽ mỗi khung hình draw call</h3></div>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="32" data-delay="500" data-dur="1400">32</span>%</b><h3>draw call</h3><div class="from-to"><s>926</s><i>→</i><b>630</b></div></div>
           <div class="drawlab" id="drawLab">
             <canvas id="draw3d"></canvas>
-            <div class="dl-count"><b id="drawCount">0</b><small>lượt vẽ mỗi khung hình draw call</small><em>cảnh minh họa, đếm trực tiếp</em></div>
+            <div class="dl-count"><b id="drawCount">0</b><em>cảnh minh họa, đếm trực tiếp</em></div>
             <div class="dl-ctrl">
               <button type="button" data-draw="paint"><b>1</b>Soi lượt vẽ</button>
               <button type="button" data-draw="noShadow"><b>2</b><span>Tắt bóng<br>vật nhỏ</span></button>
@@ -873,23 +879,28 @@
             <div class="chat-body"><div class="chat-feed">
                 <div class="turn stepped hide" data-step="1"><div class="turn-in">
                   <div class="msg them"><img src="assets/art/p_grunt.png" alt=""><p>Hết wave như bấm Esc</p></div>
-                  <div class="msg us"><p><span>Trận chạy liền mạch, các wave gối đầu lên nhau</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="msg us"><p><span>Ừ đứt mạch thật, giờ wave sau vào gối luôn nha</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_grunt.png" alt="">Đã xem</div>
                 </div></div>
                 <div class="turn stepped hide" data-step="2"><div class="turn-in">
                   <div class="msg them"><img src="assets/art/p_brute.png" alt=""><p>Quái giấy, boss trâu</p></div>
-                  <div class="msg us"><p><span>Tách công thức tính máu riêng cho boss</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="msg us"><p><span>Haha chuẩn, tụi mình tính máu boss riêng rồi đó</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_brute.png" alt="">Đã xem</div>
                 </div></div>
                 <div class="turn stepped hide" data-step="3"><div class="turn-in">
                   <div class="msg them"><img src="assets/art/p_archer.png" alt=""><p>Đứng xa vẫn dính đòn</p></div>
-                  <div class="msg us"><p><span>Sửa kiểm tra cung đánh, đo sát mép hitbox</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="msg us"><p><span>Oan cho bạn quá, giờ hitbox đo sát mép rồi nha</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_archer.png" alt="">Đã xem</div>
                 </div></div>
                 <div class="turn stepped hide" data-step="4"><div class="turn-in">
                   <div class="msg them"><img src="assets/art/p_rider.png" alt=""><p>Quái biết dịch chuyển?</p></div>
-                  <div class="msg us"><p><span>Thêm hiệu ứng gỡ kẹt và animation nhảy cho boss</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="msg us"><p><span>Tại nó kẹt á 😅 giờ có hiệu ứng, boss thì nhảy ra</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_rider.png" alt="">Đã xem</div>
                 </div></div>
                 <div class="turn stepped hide" data-step="5"><div class="turn-in">
                   <div class="msg them"><img src="assets/art/p_knight.png" alt=""><p>Quái chỉ đánh khi bị chém</p></div>
-                  <div class="msg us"><p><span>Luật 70/30: một phần quái chủ động tìm chỉ huy</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="msg us"><p><span>Lười ghê ha, giờ chia 70/30, có đứa tự đi kiếm bạn 😈</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_knight.png" alt="">Đã xem</div>
                 </div></div>
             </div></div>
           </div>
