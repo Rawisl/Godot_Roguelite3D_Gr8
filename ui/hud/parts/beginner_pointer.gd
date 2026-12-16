@@ -685,8 +685,9 @@ func _on_beginner_step(step: StringName) -> void:
 		BeginnerSteps.CARD_RISE:
 			_show_affordable_cards()
 		BeginnerSteps.FREE, BeginnerSteps.OFF:
-			# The fight moves again: the cards would hide it.
-			if _step_before in BeginnerSteps.ASIDES:
+			# The fight moves again: the cards would hide it. The skill swap is made in the drawer
+			# itself, which stays open as the player left it.
+			if _step_before in BeginnerSteps.ASIDES and _step_before != BeginnerSteps.SWAP_PICK:
 				reward_pick.call(&"collapse")
 		BeginnerSteps.CAST:
 			if _run.practice == &"skills":
