@@ -478,7 +478,7 @@
     .num .ring circle { fill: none; stroke-width: 9; }
     .num .ring .bg { stroke: rgba(246,238,224,.12); }
     .num .ring .fg { stroke: var(--soul); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1.4s var(--ease) .25s; filter: drop-shadow(0 0 6px rgba(111,227,232,.6)); }
-    .num.on .ring .fg { stroke-dasharray: calc(var(--p) * 100 + .01) 100; }
+    .num.on .ring .fg, .slide.is-active .num:not(.stepped) .ring .fg { stroke-dasharray: calc(var(--p) * 100 + .01) 100; }
     .warm { top: 462px; height: 200px; }
     .warm h4 { top: 16px; }
     .warm .row { top: 56px; }
@@ -491,6 +491,7 @@
     .dots { display: grid; grid-template-columns: repeat(52, 1fr); gap: 4px; }
     .dots i { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--bone); opacity: .85; transition: background .5s, opacity .9s, scale .9s var(--ease); transition-delay: var(--d, 0s); }
     .js .stepped:not(.on) .dots i { opacity: .12; }
+    .slide.is-active .grp:not(.stepped) .dots i.gone { background: var(--crimson); opacity: .1; scale: .5; transition-delay: calc(.6s + var(--d, 0s)); }
     .stepped.on .dots i.gone { background: var(--crimson); opacity: .1; scale: .5; transition-delay: calc(.6s + var(--d, 0s)); }
 
     .fix[data-step="1"] .fix-art { background: radial-gradient(circle at 50% 55%, rgba(255,198,92,.3), transparent 62%), repeating-conic-gradient(from 0deg at 50% 55%, rgba(246,238,224,.08) 0 3deg, transparent 3deg 15deg), #1d1330; }
@@ -687,18 +688,18 @@
 
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
           <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
-          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="54" data-delay="500" data-dur="1400">54</span>%</b><h3>lượt vẽ bóng đổ</h3><p>Gom cây cùng mẫu bằng MultiMeshInstance3D và tắt bóng đổ cho vật thấp hơn 2 m.</p>
-            <div class="why stepped" data-step="3"><h4>Vì sao mượt hơn</h4><ul>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="54" data-delay="500" data-dur="1400">54</span>%</b><h3>lượt vẽ bóng đổ</h3><p>Gom các vật trang trí cùng mẫu (cây, đá, cỏ, xương, gạch tường thành) bằng MultiMeshInstance3D và tắt bóng đổ cho vật nhỏ.</p>
+            <div class="why"><h4>Vì sao mượt hơn</h4><ul>
               <li>Mỗi lượt vẽ là một lệnh CPU gửi GPU; bản web chạy một luồng nên càng ít lệnh, khung hình càng nhanh.</li>
-              <li>Cây cùng mẫu đi chung một lệnh thay vì mỗi cây một lệnh.</li>
-              <li>Bóng đổ vẽ lại cảnh thêm một lần; vật thấp gần như không có bóng thấy được.</li>
+              <li>Vật cùng mẫu đi chung một lệnh thay vì mỗi vật một lệnh.</li>
+              <li>Bóng đổ vẽ lại cảnh thêm một lần; vật nhỏ gần như không có bóng thấy được.</li>
             </ul></div></div>
           <div class="charts reveal d3">
-            <div class="grp stepped" data-step="1">
+            <div class="grp">
               <h4>Lượt vẽ mỗi khung hình <b>717 → <span class="count" data-from="717" data-to="519">519</span></b></h4>
               <div class="dots" data-total="717" data-keep="519"></div>
             </div>
-            <div class="grp stepped" data-step="2">
+            <div class="grp">
               <h4>Lượt vẽ bóng đổ <b>695 → <span class="count" data-from="695" data-to="320">320</span></b></h4>
               <div class="dots" data-total="695" data-keep="320"></div>
             </div>
@@ -707,9 +708,9 @@
 
         <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
           <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
-          <div class="nums" style="grid-template-columns: repeat(3, 1fr)"><div class="num stepped" data-step="1" style="--p:0.6"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>125 → <span class="count" data-from="125" data-to="50">50</span> s</b><h3>Mở game lần đầu trên web</h3><p>Từ lúc mở trang đến khi nạp xong shader; không còn đứng hình liền 70 s</p></div><div class="num stepped" data-step="2" style="--p:0.032"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.16" data-dec="2">0,16</span>%</b><h3>Bộ nhớ sau 10 trận liên tiếp</h3><p>Không còn node nào bị bỏ sót</p></div><div class="num stepped" data-step="3" style="--p:0.8"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>150 → <span class="count" data-from="150" data-to="30">30</span> ms</b><h3>Khựng mỗi lần wave bắt đầu</h3><p>Wave 2–5 trên bản web</p></div></div>
-          <div class="warm tl stepped" data-step="4">
-            <h4>Chiến lược chạy trước: làm lúc người chơi đang chờ, để lúc đánh nhau khỏi phải làm</h4>
+          <div class="nums" style="grid-template-columns: repeat(3, 1fr)"><div class="num" style="--p:0.6"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>125 → <span class="count" data-from="125" data-to="50">50</span> s</b><h3>Mở game lần đầu trên web</h3></div><div class="num" style="--p:0.032"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.16" data-dec="2">0,16</span>%</b><h3>Bộ nhớ sau 10 trận liên tiếp</h3></div><div class="num" style="--p:0.8"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>150 → <span class="count" data-from="150" data-to="30">30</span> ms</b><h3>Khựng mỗi lần wave bắt đầu</h3></div></div>
+          <div class="warm tl">
+            <h4>Chạy trước, rồi chia nhỏ: làm sẵn lúc người chơi đang chờ, rải ra nhiều lúc thay vì dồn hết vào màn boot</h4>
             <ol class="tl-line">
               <li><b>Màn tải</b><p>Dịch shader theo đợt nhỏ, dựng sẵn phòng menu</p></li>
               <li><b>Menu</b><p>Dịch nốt shader nhẹ khi người chơi đang chọn</p></li>
