@@ -92,9 +92,39 @@ func _add_auto_target(list: VBoxContainer) -> void:
 	choice.item_selected.connect(func(index: int) -> void:
 		EventBus.settings_changed.emit(&"settings", SkillAim.TARGET_SETTING, SkillAim.TARGET_MODES[index]))
 	row.add_child(choice)
+	_add_sensitivity(list)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = HEADING_GAP
 	list.add_child(gap)
+
+
+## How far a push of the phone's skill stick aims, as a share of the normal (SkillAim.sensitivity).
+func _add_sensitivity(list: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 24)
+	list.add_child(row)
+	var label := Label.new()
+	label.text = tr(&"controls.aim_sensitivity")
+	label.tooltip_text = tr(&"controls.aim_sensitivity_tip")
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.custom_minimum_size = Vector2(256, 0)
+	slider.min_value = SkillAim.SENSITIVITY_MIN * 100.0
+	slider.max_value = SkillAim.SENSITIVITY_MAX * 100.0
+	slider.step = 10
+	slider.value = roundf(SkillAim.sensitivity() * 100.0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var value := Label.new()
+	value.custom_minimum_size = Vector2(80, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.text = UiFormat.tr_fmt(&"settings.audio.percent", {"value": int(slider.value)})
+	row.add_child(value)
+	slider.value_changed.connect(func(v: float) -> void:
+		value.text = UiFormat.tr_fmt(&"settings.audio.percent", {"value": int(v)})
+		EventBus.settings_changed.emit(&"settings", SkillAim.SENSITIVITY_SETTING, v / 100.0))
 
 
 func _binding(action: String) -> String:

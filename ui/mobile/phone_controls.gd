@@ -292,7 +292,7 @@ func _draw() -> void:
 		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
 		# The dead zone: lifting inside it is a tap on the nearest enemy.
 		draw_arc(_aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL * _factor, 0, TAU, 40, Color(RIM, 0.35), 2 * _factor, true)
-		var aim_knob := _aim_origin + (_aim_drag.limit_length(AIM_TRAVEL * _factor) if _aim_moved else Vector2.ZERO)
+		var aim_knob := _aim_origin + (_aim_axis() * AIM_TRAVEL * _factor if _aim_moved else Vector2.ZERO)
 		draw_circle(aim_knob, AIM_KNOB * _factor, Color("#665541d4"), true, -1, true)
 		draw_arc(aim_knob, AIM_KNOB * _factor, 0, TAU, 40, RIM, 3 * _factor, true)
 		_disc(_cancel_at, 65, &"cancel")
@@ -681,6 +681,11 @@ func _end_aim() -> void:
 		marker.hide_aim()
 
 
+## How far the finger pushed the skill stick, the rim at length 1, through the aim sensitivity setting.
+func _aim_axis() -> Vector2:
+	return (_aim_drag * SkillAim.sensitivity() / (AIM_TRAVEL * _factor)).limit_length(1.0)
+
+
 ## Where the held skill would land, through the skill's own clamps; null when the finger did not
 ## aim by hand and nothing is in reach (the skill is then not used).
 func _aim_spot() -> Variant:
@@ -693,7 +698,7 @@ func _aim_spot() -> Variant:
 		var camera := get_viewport().get_camera_3d()
 		if camera == null:
 			return null
-		var axis := (_aim_drag / (AIM_TRAVEL * _factor)).limit_length(1.0)
+		var axis := _aim_axis()
 		var forward := COMMANDER.flat_forward(camera.global_basis)
 		var way := (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
 		wish = from + way * axis.length() * _aim.reach

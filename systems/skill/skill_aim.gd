@@ -85,6 +85,16 @@ const TARGET_NEAREST := &"nearest"
 const TARGET_LOWEST_HP := &"lowest_hp"
 const TARGET_LOWEST_SHARE := &"lowest_hp_share"
 const TARGET_MODES: Array[StringName] = [TARGET_NEAREST, TARGET_LOWEST_HP, TARGET_LOWEST_SHARE]
+## Settings key of how far a skill aims for a push of the phone's skill stick: at 1 the rim of the
+## stick is the skill's full reach, at 2 half the push already is. Kept between these bounds.
+const SENSITIVITY_SETTING := &"aim_sensitivity"
+const SENSITIVITY_MIN := 0.5
+const SENSITIVITY_MAX := 2.0
+
+
+## The aim sensitivity the player chose, 1 until they did.
+static func sensitivity() -> float:
+	return clampf(float(GameState.get_setting(SENSITIVITY_SETTING, 1.0)), SENSITIVITY_MIN, SENSITIVITY_MAX)
 
 
 ## The enemy a skill aims at by itself, among those within reach; null when none is. By the
