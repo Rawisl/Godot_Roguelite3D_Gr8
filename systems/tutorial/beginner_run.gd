@@ -108,6 +108,13 @@ var _quiet := false
 var _view_ready := false
 ## Units wave 1 began with.
 var _wave_size := 0
+## Wave 1's units in the order they came out, and the horde (spawn group) each one belongs to, the
+## units still queued included: the speed lesson comes once the horde the dash was given against is
+## beaten and a later one is on its way.
+var _wave1_units: Array[Node] = []
+var _wave1_hordes: Array[int] = []
+## The horde the dash was given against, -1 before the fight went on after it.
+var _dash_horde := -1
 ## The next wave can be called early.
 var _can_call := false
 ## When the word about that goes, in pausable real time.
@@ -234,6 +241,7 @@ func _ready() -> void:
 	if not run_state.is_beginner and not run_state.has_late_lessons:
 		return
 	add_to_group(GROUP)
+	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	if run_state.is_beginner:
 		wave_manager.hazard_trial.guided_wave = data.last_wave
 	else:
@@ -1038,15 +1046,73 @@ func _look_for_lesson() -> void:
 		_go(BeginnerSteps.WHEEL_SWAP)
 
 
-## The first units of the wave are dead and the rest are still far away.
+## In wave 1 of the beginner run: the horde the dash was given against is beaten and another is
+## still to come, not yet at the commander. Later: the first units of the wave are dead and the rest
+## are still far away.
 func _is_speed_due() -> bool:
 	if _speed_told or overlay != BeginnerSteps.OFF or wave_manager.wave_state != Enums.WaveState.COMBAT:
 		return false
 	var foes := stage.living_enemies()
+	if step == BeginnerSteps.ATTACK and _dash_horde >= 0:
+		return _is_horde_beaten(_dash_horde) and _wave1_hordes.max() > _dash_horde and not foes.is_empty() \
+				and stage.nearest_enemy_distance() > data.speed_down_at
 	var size := _wave_size if step == BeginnerSteps.ATTACK else _wave_peak
 	if foes.is_empty() or foes.size() + wave_manager.spawn_queue.size() >= size:
 		return false
 	return stage.nearest_enemy_distance() > data.speed_up_from
+
+
+## Which horde each unit of wave 1 belongs to: those out already are the first, then a new one
+## starts at each queued unit that opens a spawn group.
+func _count_hordes() -> void:
+	_wave1_units = stage.living_enemies()
+	_wave1_hordes.clear()
+	var horde := 0
+	for i in _wave1_units.size():
+		_wave1_hordes.append(horde)
+	var starts: Array[bool] = wave_manager._spawn_group_starts
+	for i in wave_manager.spawn_queue.size():
+		if i < starts.size() and starts[i] and not (_wave1_units.is_empty() and i == 0):
+			horde += 1
+		_wave1_hordes.append(horde)
+
+
+func _on_enemy_spawned(unit: Node) -> void:
+	if _wave1_hordes.is_empty() or _wave1_units.size() >= _wave1_hordes.size() or not unit is Enemy:
+		return
+	if (unit as Enemy).spawn_wave == 1 and not (unit as Enemy).besieging:
+		_wave1_units.append(unit)
+
+
+## The horde of a unit of wave 1, -1 for none.
+func _horde_of(unit: Node) -> int:
+	var at := _wave1_units.find(unit)
+	return _wave1_hordes[at] if at >= 0 else -1
+
+
+func _nearest_foe() -> Node:
+	var hero := stage.commander()
+	var best: Node = null
+	var best_d := INF
+	for unit: Node in stage.living_enemies():
+		var d := (unit as Node3D).global_position.distance_to(hero.global_position)
+		if d < best_d:
+			best_d = d
+			best = unit
+	return best
+
+
+## Every unit of the horde has come out and fallen.
+func _is_horde_beaten(horde: int) -> bool:
+	for i in _wave1_hordes.size():
+		if _wave1_hordes[i] != horde:
+			continue
+		if i >= _wave1_units.size():
+			return false
+		var unit := _wave1_units[i]
+		if is_instance_valid(unit) and not (unit as Enemy).is_dead:
+			return false
+	return true
 
 
 ## The most units of the wave that runs seen at once, from its start.
@@ -1802,6 +1868,7 @@ func _go(next: StringName) -> void:
 			wave_manager.clock_held = true
 			_play_wave(1, data.wave1_glide)
 			_wave_size = wave_manager.spawn_queue.size() + stage.living_enemies().size()
+			_count_hordes()
 		BeginnerSteps.DASH:
 			_dashed = false
 			if not _quiet and stage.find_striker() != null:
@@ -1812,6 +1879,7 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.ATTACK:
 			# However the dodge came about, the fight never stays stopped.
 			stage.unfreeze()
+			_dash_horde = _horde_of(_striker if is_instance_valid(_striker) else _nearest_foe())
 		BeginnerSteps.CARD_RISE:
 			if practice.is_empty():
 				_start_cards()

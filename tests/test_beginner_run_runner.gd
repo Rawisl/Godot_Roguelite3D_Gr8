@@ -798,7 +798,18 @@ func test_speed() -> void:
 	TimeManager.set_time_scale(2)
 	await _frames(2)
 	assert_true(TimeManager.get_time_scale() == 1, "The speed stays at x1 before its lesson")
-	_leave_one(20.0)
+	_spawn_wave()
+	var later := _enemies().filter(func(unit: Enemy) -> bool: return _run._horde_of(unit) > _run._dash_horde)
+	assert_true(_run._dash_horde >= 0 and not later.is_empty(), "The dash came against one horde of wave 1, others follow")
+	(later[0] as Enemy).global_position = _hero.global_position + Vector3(20.0, 0.0, 0.0)
+	for unit: Enemy in _enemies():
+		if _run._horde_of(unit) == _run._dash_horde:
+			unit.health.take_damage(DamageInfo.true_damage(999999))
+	await _frames(3)
+	assert_true(_run.step == S.SPEED_UP, "The horde of the dash beaten, the speed lesson comes before the next one")
+	for unit: Enemy in _enemies():
+		if unit != later[0]:
+			unit.health.take_damage(DamageInfo.true_damage(999999))
 	await _frames(3)
 	assert_true(_run.step == S.SPEED_UP and _run.stage.is_fight_frozen() and not _run.allows(&"attack") and _run.holds_clicks(), "The rest far away, the fight stands still while the speed button is pointed at")
 	assert_true(BeginnerRun.holds_drawer(get_tree()), "The cards stay shut")
