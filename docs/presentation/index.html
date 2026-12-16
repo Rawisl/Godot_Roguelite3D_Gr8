@@ -67,18 +67,17 @@
     /* 2. Contents */
     .toc-title { position: absolute; left: 64px; top: 34px; z-index: 4; }
     .toc-title h2 { font-size: 62px; }
-    .toc { position: absolute; left: 40px; right: 40px; top: 138px; height: 500px; display: flex; gap: 6px; }
+    .toc { position: absolute; left: 40px; right: 40px; top: 138px; height: 550px; display: flex; gap: 6px; }
     .toc-col { position: relative; flex: 1; border: 0; padding: 0; cursor: pointer; background: #000; color: var(--bone); font-family: var(--sans); text-align: left; overflow: hidden;
       clip-path: polygon(34px 0, 100% 0, calc(100% - 34px) 100%, 0 100%); margin-right: -26px; }
     .toc-col:last-child { margin-right: 0; }
+    .toc-txt span.one { font-size: 18px; white-space: nowrap; }
     .toc-col img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
     .toc-col:hover img, .toc-col:focus-visible img { scale: 1.08; }
     .toc-col::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.97) 14%, rgba(19,14,29,.55) 42%, rgba(19,14,29,.05) 70%); }
-    .toc-txt { position: absolute; z-index: 2; left: 32px; right: 34px; bottom: 24px; }
-    .toc-txt b { display: block; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1; color: var(--ember); }
+    .toc-txt { position: absolute; z-index: 2; left: 4px; right: 31px; bottom: 24px; text-align: center; }
+    .toc-txt b { display: block; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1; color: var(--ember); translate: 5px 0; }
     .toc-txt span { display: block; font-size: 21px; font-weight: 700; line-height: 1.3; min-height: 56px; margin-top: 8px; }
-    .toc-acts { position: absolute; left: 44px; right: 44px; top: 654px; display: grid; grid-template-columns: 1fr 4fr 1fr; gap: 14px; }
-    .toc-acts div { border-top: 3px solid var(--crimson); padding-top: 7px; text-align: center; font-size: 15px; font-weight: 700; }
 
     /* 3. The game */
     .classics .examples { position: absolute; inset: 151px 64px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
@@ -88,46 +87,54 @@
     .classics figcaption p { font-size: 19px; color: var(--mute); }
     .classics .question { position: absolute; top: 592px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
 
-    .genres .genre-cols { position: absolute; left: 56px; right: 56px; top: 150px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
-    .genre-head { display: flex; align-items: baseline; gap: 14px; padding-bottom: 10px; border-bottom: 3px solid var(--crimson); margin-bottom: 14px; }
-    .genre-head b { font-size: 28px; color: var(--gold); white-space: nowrap; }
-    .genre-head span { font-size: 16px; color: var(--mute); }
+    .genres .where { font-size: 20px; }
+    .genres .head[data-eyebrow]::before { font-size: 16px; }
+    .genres .genre-cols { position: absolute; left: 40px; right: 40px; top: 182px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .genre-head { padding-bottom: 10px; border-bottom: 4px solid var(--crimson); margin-bottom: 18px; text-align: center; }
+    .genre-head b { font-size: 48px; line-height: 1.2; color: var(--gold); white-space: nowrap; }
     .genre-games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .genre-games figure { margin: 0; }
-    .genre-games img { display: block; width: 100%; height: 236px; object-fit: cover; background: #100e18; }
-    .genre-games figcaption { margin-top: 8px; font-size: 18px; font-weight: 700; }
-    .genre-games figcaption small { font-size: 13px; font-weight: 400; color: var(--mute); }
-    .genre-gap { margin-top: 12px; font-size: 17px; color: var(--soul); }
-    .genres .question { position: absolute; top: 604px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
+    .genre-games img { display: block; width: 100%; height: 318px; object-fit: cover; border-radius: 6px; background: #100e18; }
+    .genre-games figcaption { margin-top: 10px; font-size: 27px; line-height: 1.25; font-weight: 700; text-align: center; }
+    .genre-games figcaption small { display: block; margin-top: 2px; font-size: 21px; font-weight: 600; color: var(--mute); }
     .idea .art { opacity: .14; }
     .fw { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); background: var(--gold); padding: 3px 10px; }
-    .mix { position: absolute; left: 56px; top: 146px; width: 520px; height: 360px; }
-    .mix .fw { position: absolute; left: 0; top: 0; }
-    .donut { position: absolute; left: 30px; top: 44px; width: 280px; height: 280px; border-radius: 50%;
-      background: conic-gradient(var(--ember) 0 180deg, var(--soul) 180deg 270deg, var(--gold) 270deg 360deg); }
+    .mix { position: absolute; left: 430px; top: 215px; width: 420px; height: 420px; }
+    .call { position: absolute; inset: 0; pointer-events: none; }
+    .call.hd { --c: var(--ember); } .call.pb { --c: var(--soul); } .call.rl { --c: var(--gold); }
+    .js .call.stepped, .js .call.stepped:not(.on) { translate: none; }
+    .js .call.stepped.on.focus { filter: none; }
+    .call .lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .call .lead polyline { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .75s var(--ease); filter: drop-shadow(0 0 5px var(--c)); }
+    .call .lead circle { fill: var(--bone); stroke: var(--c); stroke-width: 4; filter: drop-shadow(0 0 7px var(--c)); }
+    .js .call:not(.on) .lead polyline { stroke-dashoffset: 1; }
+    .call-top { position: absolute; display: flex; align-items: center; gap: 14px; }
+    .call-top i { flex: none; width: 50px; height: 50px; color: var(--c); }
+    .call-top svg { display: block; width: 100%; height: 100%; }
+    .call-top b { font-size: 30px; line-height: 1.1; color: var(--c); white-space: nowrap; }
+    .call-sub { position: absolute; margin: 0; white-space: nowrap; font-size: 25px; line-height: 1.25; font-weight: 700; color: var(--bone); }
+    .call-top, .call-sub { transition: opacity .3s var(--ease), translate .3s var(--ease); }
+    .call.on .call-top, .call.on .call-sub { transition: opacity .5s var(--ease) .9s, translate .6s var(--ease) .9s; }
+    .call .lead circle { transition: opacity .3s var(--ease); }
+    .js .call:not(.on) .lead circle { opacity: 0; }
+    .call.on .lead polyline { transition-delay: .5s; }
+    .call.on .lead circle { transition-delay: .45s; }
+    .js .call:not(.on) .call-top, .js .call:not(.on) .call-sub { opacity: 0; translate: 0 10px; }
+    .donut { position: absolute; left: 0; top: 0; width: 420px; height: 420px; border-radius: 50%;
+      background-color: rgba(246,238,224,.08);
+      background-image: conic-gradient(var(--soul) 0 var(--f2), transparent var(--f2) 90deg, var(--gold) 90deg calc(90deg + var(--f3)), transparent calc(90deg + var(--f3)) 180deg, var(--ember) 180deg calc(180deg + var(--f1)), transparent calc(180deg + var(--f1)) 360deg);
+      transition: --f1 1s var(--ease), --f2 .8s var(--ease), --f3 .8s var(--ease); }
+    @property --f1 { syntax: "<angle>"; inherits: false; initial-value: 180deg; }
+    @property --f2 { syntax: "<angle>"; inherits: false; initial-value: 90deg; }
+    @property --f3 { syntax: "<angle>"; inherits: false; initial-value: 90deg; }
+    /* each slice fills with its own click */
+    .js .idea:not(:has(.call.hd.on)) .donut { --f1: 0deg; }
+    .js .idea:not(:has(.call.pb.on)) .donut { --f2: 0deg; }
+    .js .idea:not(:has(.call.rl.on)) .donut { --f3: 0deg; }
     .donut .cut { position: absolute; left: 50%; top: 0; width: 4px; height: 50%; margin-left: -2px; background: var(--ink); transform-origin: 50% 100%; }
-    .donut::after { content: ""; position: absolute; inset: 82px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 24px rgba(0,0,0,.6); }
-    .donut .core { position: absolute; inset: 82px; z-index: 1; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .donut::after { content: ""; position: absolute; inset: 122px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 24px rgba(0,0,0,.6); }
+    .donut .core { position: absolute; inset: 122px; z-index: 1; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; }
     .donut .core img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
-    .legend { position: absolute; left: 340px; right: 0; top: 44px; height: 280px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
-    .legend div { padding-left: 14px; border-left: 6px solid; }
-    .legend b { display: block; font-size: 20px; }
-    .legend p { font-size: 15px; line-height: 1.5; color: var(--mute); margin-top: 2px; }
-    .legend .hd { border-color: var(--ember); } .legend .hd b { color: var(--ember); font-size: 24px; }
-    .legend .pb { border-color: var(--soul); } .legend .pb b { color: var(--soul); }
-    .legend .rl { border-color: var(--gold); } .legend .rl b { color: var(--gold); }
-    .mix .mix-note { position: absolute; left: 0; right: 0; top: 392px; font-size: 16px; color: var(--mute); }
-    .mix .mix-note strong { color: var(--bone); }
-    .scqa { position: absolute; left: 612px; right: 56px; top: 166px; display: flex; flex-direction: column; gap: 14px; }
-    .scqa .fw { align-self: flex-start; margin-bottom: 2px; }
-    .scqa > div { display: flex; gap: 14px; align-items: flex-start; }
-    .scqa b { flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 20px; background: rgba(246,238,224,.12); color: var(--gold); }
-    .scqa p { font-size: 15px; line-height: 1.4; color: var(--mute); padding-top: 2px; }
-    .scqa p strong { display: block; font-size: 19px; line-height: 1.35; color: var(--bone); padding-top: 5px; }
-    .scqa .answer { padding: 12px 14px; background: rgba(255,122,60,.16); border-left: 4px solid var(--ember); }
-    .scqa .answer b { background: var(--ember); color: var(--ink); }
-    .scqa .answer p { color: var(--bone); }
-    .scqa .answer p strong { color: var(--gold); }
     .game .art { opacity: .2; }
     .panels { position: absolute; left: 52px; right: 52px; top: 208px; height: 234px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .panel { position: relative; overflow: hidden; clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); margin-right: -14px; }
@@ -147,33 +154,24 @@
     .loop strong { font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1; color: var(--ember); margin-left: 16px; white-space: nowrap; }
 
     /* 4. Demo */
-    .hooks { position: absolute; left: 56px; right: 56px; top: 522px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-top: 16px; border-top: 1px solid rgba(246,238,224,.18); }
-    .hooks > div { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: start; }
-    .hooks i { grid-row: span 2; width: 44px; height: 44px; color: var(--gold); }
-    .hooks svg { width: 100%; height: 100%; }
-    .hooks b { font-size: 18px; }
-    .hooks p { font-size: 14px; line-height: 1.45; color: var(--mute); margin-top: 3px; }
     .mda .art { opacity: .12; }
-    .mda-dir { position: absolute; left: 64px; right: 56px; top: 146px; display: flex; align-items: center; gap: 22px; font-size: 15px; color: var(--mute); }
-    .mda-dir b { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 14px; color: var(--ink); margin-right: 4px; }
-    .tm { background: var(--soul); } .td { background: var(--gold); } .ta { background: var(--ember); }
-    .mda-cards { position: absolute; left: 64px; right: 56px; top: 186px; bottom: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .mda-dir { position: absolute; left: 64px; right: 56px; top: 150px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 56px; }
+    .mda-dir .name { font-size: 38px; font-weight: 700; letter-spacing: 4px; line-height: 1; color: var(--bone); }
+    .mda-dir .m, .mda-dir .d, .mda-dir .a { display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 700; line-height: 1; color: var(--c); }
+    .mda-dir b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-size: 22px; color: var(--ink); background: var(--c); }
+    .mda .m { --c: var(--soul); --bg: rgba(111,227,232,.16); }
+    .mda .d { --c: var(--gold); --bg: rgba(255,198,92,.16); }
+    .mda .a { --c: var(--ember); --bg: rgba(255,122,60,.18); }
+    .mda-cards { position: absolute; left: 64px; right: 56px; top: 210px; bottom: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
     .mda-card { display: flex; flex-direction: column; background: rgba(19,14,29,.9); border: 1px solid rgba(246,238,224,.16); overflow: hidden; }
-    .mda-card > img, .mda-card > video { width: 100%; height: 200px; object-fit: cover; display: block; flex: none; background: #0b0812; }
-    .mda-ph { height: 200px; flex: none; background: rgba(246,238,224,.05); border-bottom: 1px solid rgba(246,238,224,.12); }
-    .mda-split { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; }
-    .mda-point { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-content: center; padding: 10px 14px; }
-    .mda-point + .mda-point { border-top: 1px solid rgba(246,238,224,.2); }
-    .mda-point .mda-tag { display: grid; place-items: center; width: 28px; height: 28px; font-size: 15px; font-weight: 700; color: var(--ink); }
-    .mda-point.m .mda-tag { background: var(--soul); }
-    .mda-point.d .mda-tag { background: var(--gold); }
-    .mda-point h3 { font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--bone); }
-    .mda-point p { font-size: 14px; line-height: 1.35; color: #d8cfda; }
-    .mda-aes { margin-top: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(255,122,60,.18); border-top: 3px solid var(--ember); }
-    .mda-aes i { width: 40px; height: 40px; color: var(--ember); flex: none; }
-    .mda-aes svg { width: 100%; height: 100%; }
-    .mda-aes span { font-size: 22px; font-weight: 700; line-height: 1.1; }
-    .mda-aes small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ember); margin-top: 3px; }
+    .mda-card > img, .mda-card > video { width: 100%; height: 214px; object-fit: cover; display: block; flex: none; background: #0b0812; }
+    .mda-rows { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, 1fr); }
+    .mda-row { display: flex; align-items: center; gap: 12px; padding: 4px 12px; min-height: 0; background: var(--bg); border-top: 3px solid var(--c); }
+    .mda-row > b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; font-size: 20px; font-weight: 700; color: var(--ink); background: var(--c); }
+    .mda-row h3 { flex: 1; min-width: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--bone); }
+    .mda-row small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--c); }
+    .mda-row i { flex: none; width: 32px; height: 32px; color: var(--c); }
+    .mda-row svg { display: block; width: 100%; height: 100%; }
 
     /* 5. Timeline */
     .time .art { opacity: .24; }
@@ -209,33 +207,12 @@
 
     /* 8. Performance */
     .perf .art { opacity: .35; }
-    .nums { position: absolute; left: 52px; right: 52px; top: 162px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .num { background: rgba(19,14,29,.84); border-top: 5px solid var(--soul); padding: 20px 20px 22px; }
-    .num b { display: block; font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1.05; color: var(--soul); white-space: nowrap; }
-    .num h3 { font-size: 18px; margin: 10px 0 6px; }
-    .num p { font-size: 15px; line-height: 1.5; color: var(--mute); }
-    .warm { position: absolute; left: 52px; right: 52px; top: 426px; height: 236px; background: rgba(19,14,29,.84); }
-    .warm h4 { position: absolute; left: 28px; top: 22px; font-size: 20px; }
-    .warm .row { position: absolute; left: 28px; right: 28px; top: 70px; height: 40px; font-size: 18px; font-weight: 600; line-height: 40px; }
-    .warm .row.after { top: 124px; }
-    .warm .row .track { position: absolute; left: 210px; width: 780px; height: 40px; }
-    .warm .track i { display: block; height: 100%; width: 0; transition: width .9s var(--ease) .25s; background: rgba(246,238,224,.3); }
-    .slide.is-active .warm .track i { width: var(--w); }
-    .warm .row.after i { background: var(--soul); }
-    .warm .row b { position: absolute; right: 0; }
     .sols .sol { position: absolute; top: 50px; width: 350px; }
     .sols .sol:nth-of-type(1) { left: 28px; }
     .sols .sol:nth-of-type(2) { left: 408px; }
     .sols .sol:nth-of-type(3) { left: 788px; }
     .sols .sol b { display: block; font-size: 17px; color: var(--soul); margin-bottom: 4px; }
     .sols .sol p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mute); }
-    .tl .tl-line { position: absolute; left: 28px; right: 28px; top: 58px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-    .tl .tl-line::before { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; height: 2px; background: rgba(110,231,240,.35); }
-    .tl .tl-line li { position: relative; padding-top: 22px; }
-    .tl .tl-line li::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--soul); box-shadow: 0 0 10px rgba(110,231,240,.6); }
-    .tl .tl-line b { display: block; font-size: 16px; color: var(--soul); margin-bottom: 4px; }
-    .tl .tl-line p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
-    .warm .note { position: absolute; left: 28px; right: 28px; bottom: 12px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
     /* 16.7 ms on a 25 ms = 780px scale */
     .limit { position: absolute; left: 759px; top: 60px; height: 116px; border-left: 3px dashed var(--gold); }
     .limit span { position: absolute; top: 100%; left: 0; translate: -50% 8px; white-space: nowrap; font-size: 14px; color: var(--gold); }
@@ -253,13 +230,35 @@
     .fix p { font-size: 17px; line-height: 1.6; margin: 0 24px; color: var(--mute); }
 
     /* 10. Playtest */
-    .talk { position: absolute; left: 52px; right: 52px; top: 158px; display: grid; gap: 14px; }
-    .line { display: grid; grid-template-columns: 84px 420px 56px 1fr; align-items: center; column-gap: 16px; height: 90px; }
-    .line img { width: 84px; height: 84px; object-fit: cover; border-radius: 50%; background: var(--dusk); border: 3px solid var(--crimson); }
-    .quote { position: relative; background: var(--bone); color: var(--ink); font-size: 21px; font-weight: 700; padding: 17px 22px; border-radius: 16px; }
-    .quote::before { content: ""; position: absolute; left: -13px; top: 50%; translate: 0 -50%; border: 9px solid transparent; border-right: 14px solid var(--bone); border-left: 0; }
-    .line em { font-style: normal; font-size: 32px; color: var(--ember); text-align: center; }
-    .line p { font-size: 19px; line-height: 1.45; }
+    .chat { position: absolute; left: 130px; right: 130px; top: 150px; height: 548px; display: flex; flex-direction: column; background: rgba(19,14,29,.86); border: 1px solid rgba(246,238,224,.16); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .chat-top { flex: none; display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 24px; font-size: 22px; font-weight: 700; color: var(--bone); background: rgba(246,238,224,.06); border-bottom: 1px solid rgba(246,238,224,.12); }
+    .chat-top i { width: 13px; height: 13px; border-radius: 50%; background: #5fd17a; box-shadow: 0 0 10px rgba(95,209,122,.8); }
+    .chat-body { position: relative; flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 34px); mask-image: linear-gradient(transparent, #000 34px); }
+    .chat-feed { position: absolute; left: 24px; right: 24px; bottom: 12px; }
+    .turn { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .55s var(--ease), opacity .4s var(--ease); }
+    .js .turn.stepped, .js .turn.stepped:not(.on) { translate: none; filter: none; }
+    .js .turn.stepped.on.focus { filter: none; }
+    .js .turn:not(.on) { grid-template-rows: 0fr; }
+    .turn-in { min-height: 0; overflow: hidden; }
+    .msg { display: flex; align-items: flex-end; gap: 14px; padding-top: 12px; }
+    .msg.us { justify-content: flex-end; }
+    .msg img { flex: none; width: 66px; height: 66px; object-fit: contain; border-radius: 50%; background: rgba(246,238,224,.1); }
+    .msg.them img { border: 2px solid var(--crimson); }
+    .msg.us img { border: 2px solid var(--ember); }
+    .msg p { position: relative; margin: 0; max-width: 760px; padding: 13px 22px; font-size: 26px; line-height: 1.3; font-weight: 600; border-radius: 24px; color: var(--ink); }
+    .msg.them p { background: var(--bone); border-bottom-left-radius: 6px; }
+    .msg.us p { background: var(--ember); border-bottom-right-radius: 6px; }
+    .typing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; opacity: 0; pointer-events: none; }
+    .typing b { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); animation: typingdot 1s infinite; }
+    .typing b:nth-child(2) { animation-delay: .15s; } .typing b:nth-child(3) { animation-delay: .3s; }
+    @keyframes typingdot { 0%, 60%, 100% { translate: 0 0; opacity: .4; } 30% { translate: 0 -7px; opacity: 1; } }
+    .slide.is-active .turn.on .them { animation: msgin .5s var(--ease) .15s both; }
+    .slide.is-active .turn.on .us { animation: msgin .5s var(--ease) .75s both; }
+    .slide.is-active .turn.on.focus .us span { animation: msgtext .35s var(--ease) 1.75s both; }
+    .slide.is-active .turn.on.focus .typing { animation: msgdots 1.75s linear both; }
+    @keyframes msgin { from { opacity: 0; translate: 0 18px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+    @keyframes msgtext { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes msgdots { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
 
     /* 11. Lessons */
     .lessons { position: absolute; left: 40px; right: 40px; top: 158px; bottom: 36px; display: flex; gap: 8px; }
@@ -268,8 +267,7 @@
     .lesson img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .lesson::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.98) 34%, rgba(19,14,29,.45) 62%, rgba(19,14,29,.1)); }
     .lesson div { position: absolute; z-index: 2; left: 34px; right: 40px; bottom: 30px; }
-    .lesson h3 { font-size: 22px; line-height: 1.35; margin-bottom: 12px; color: var(--gold); }
-    .lesson p { font-size: 16px; line-height: 1.55; }
+    .lesson h3 { font-size: 27px; line-height: 1.35; margin: 0; color: var(--gold); }
 
     /* 12. Thanks */
     .outro .art { left: 20%; width: 80%; }
@@ -302,7 +300,6 @@
     .thumb-num { font-size: 12px; color: var(--gold); margin-bottom: 6px; }
     .thumb-title { font-size: 16px; font-weight: 700; }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; } .plate, .mentor { opacity: 1 !important; } }
-    .warm .row .track { top: 0; }
     .giant b { line-height: 1.12; margin-bottom: 8px; }
     .cover .art { left: 0; width: 100%; object-position: 50% 50%; }
     .cover .shade { background: linear-gradient(90deg, rgba(19,14,29,.9) 16%, rgba(19,14,29,.62) 36%, rgba(19,14,29,0) 56%), linear-gradient(0deg, rgba(19,14,29,.55), transparent 28%); }
@@ -367,10 +364,6 @@
     .stepdots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(246,238,224,.22); transition: background .3s, scale .3s var(--ease); }
     .stepdots i.on { background: var(--ember); scale: 1.2; }
 
-    .hooks > div { transition: opacity .6s var(--ease), translate .7s var(--ease); }
-    .js .hooks:not(.on) > div { opacity: 0; translate: 0 22px; }
-    .js .hooks.on > div:nth-child(2) { transition-delay: .14s; }
-    .js .hooks.on > div:nth-child(3) { transition-delay: .28s; }
     .slide.is-active .donut { animation: spinin 1.3s var(--ease) .15s both; }
     .slide.is-active .donut .core { animation: spinout 1.3s var(--ease) .15s both; }
     @keyframes spinin { from { rotate: -150deg; scale: .55; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
@@ -386,10 +379,6 @@
     .slide.is-active.time .step:nth-child(5) { transition-delay: 2.1s; }
 
     /* Chat: the quote pops, then the fix answers */
-    .line > em, .line > p { transition: opacity .5s var(--ease) .5s, translate .6s var(--ease) .5s; }
-    .js .line:not(.on) > em, .js .line:not(.on) > p { opacity: 0; translate: -14px 0; }
-    .js .line.on > p { transition-delay: .85s; }
-    .js .line.on .quote { animation: pop .55s var(--ease) both; transform-origin: 0 50%; }
     @keyframes pop { from { scale: .6; opacity: 0; } 60% { scale: 1.05; } to { scale: 1; opacity: 1; } }
 
     /* The three gameplay problems, each with its own little loop */
@@ -469,7 +458,36 @@
     .slide.mda { background: linear-gradient(180deg, #17102a 0%, var(--ink) 70%); }
     .slide.time { background: linear-gradient(180deg, var(--ink) 0%, #2a1b3d 55%, rgba(255,122,60,.35) 100%); }
     .slide.draw { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
-    .slide.perf { background-color: var(--ink); background-image: repeating-linear-gradient(0deg, rgba(111,227,232,.05) 0 2px, transparent 2px 6px), radial-gradient(ellipse at 15% 85%, rgba(111,227,232,.2), transparent 55%); }
+    .slide.perf { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
+    .races { position: absolute; left: 48px; right: 48px; top: 160px; display: grid; grid-template-rows: 190px 190px 118px; gap: 10px; }
+    .race { display: grid; grid-template-columns: 272px 1fr 236px; gap: 18px; align-items: center; padding: 0 20px; background: rgba(19,14,29,.8); border: 1px solid rgba(246,238,224,.14); border-left: 4px solid var(--ember); border-radius: 12px; }
+    .race h3 { margin: 0; font-size: 27px; line-height: 1.3; color: var(--bone); }
+    .race h3 small { display: block; margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--mute); }
+    .lanes { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+    .lane { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: end; height: 82px; }
+    .lane > span { padding-bottom: 2px; font-size: 20px; font-weight: 700; color: var(--mute); }
+    .lane.new > span { color: var(--ember); }
+    .rail { position: relative; height: 82px; border-bottom: 2px solid rgba(246,238,224,.2); }
+    .rail .fill { position: absolute; left: 0; bottom: -2px; height: 4px; width: calc(var(--p, 1) * 100%); background: rgba(246,238,224,.45); border-radius: 2px; }
+    .lane.new .rail .fill { background: var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.7); }
+    .man { position: absolute; bottom: -20px; width: 100px; height: 110px; background: var(--sheet) calc(var(--f, 12) * -100px) 0 / 1300px 110px no-repeat; filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+    .race[data-race="load"] .man { left: calc(var(--p, 1) * (100% - 100px)); }
+    .lane.old .man { filter: grayscale(.85) brightness(.9) drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+    .march { overflow: hidden; }
+    .march .man { left: 0; bottom: -20px; translate: var(--x, 0px) 0; }
+    .march u { position: absolute; z-index: 2; right: 8px; top: 8px; padding: 4px 12px; font-size: 19px; font-weight: 700; text-decoration: none; color: var(--bone); background: var(--crimson); border-radius: 8px; opacity: 0; box-shadow: 0 0 18px rgba(210,38,58,.7); }
+    .march.stuck { box-shadow: inset 0 0 26px rgba(210,38,58,.55); }
+    .march.stuck u { opacity: 1; }
+    .res { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-variant-numeric: tabular-nums; }
+    .res s { font-size: 32px; font-weight: 700; color: var(--mute); text-decoration: none; }
+    .res b { font-size: 58px; line-height: 1; font-weight: 700; color: var(--ember); white-space: nowrap; text-shadow: 0 0 30px rgba(255,122,60,.45); }
+    .res em { font-style: normal; }
+    .mem { padding: 0 12px 0 72px; }
+    .mem-line { position: relative; height: 4px; background: rgba(246,238,224,.14); border-radius: 2px; }
+    .mem-line .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 1) * 100%); background: var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.7); border-radius: 2px; }
+    .mem-line .dot { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--ink); border: 4px solid rgba(246,238,224,.25); transition: border-color .25s, background .25s, scale .3s var(--ease); }
+    .mem-line .dot.lit { background: var(--bone); border-color: var(--ember); scale: 1.15; }
+    .mem-ends { display: flex; justify-content: space-between; margin-top: 18px; font-size: 19px; font-weight: 600; color: var(--mute); }
 
     .genres .art { opacity: .55; }
     .genres-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,14,29,.55), rgba(19,14,29,.78)); pointer-events: none; }
@@ -478,16 +496,6 @@
     .head[data-eyebrow]::before { content: attr(data-eyebrow); display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--ember); }
     .cover .cover-en { margin-top: 20px; }
 
-    .num { position: relative; padding-top: 18px; }
-    .num .ring { display: block; width: 92px; height: 92px; margin: 0 0 10px; rotate: -90deg; }
-    .num .ring circle { fill: none; stroke-width: 9; }
-    .num .ring .bg { stroke: rgba(246,238,224,.12); }
-    .num .ring .fg { stroke: var(--soul); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1.4s var(--ease) .25s; filter: drop-shadow(0 0 6px rgba(111,227,232,.6)); }
-    .num.on .ring .fg, .slide.is-active .num:not(.stepped) .ring .fg { stroke-dasharray: calc(var(--p) * 100 + .01) 100; }
-    .warm { top: 462px; height: 200px; }
-    .warm h4 { top: 16px; }
-    .warm .row { top: 56px; }
-    .warm .row.after { top: 108px; }
 
     .draw .charts { top: 190px; left: 600px; right: 52px; padding: 0; margin: 0; background: none; }
     .draw .grp { margin-bottom: 34px; padding: 20px 24px 22px; background: rgba(19,14,29,.78); border-left: 4px solid var(--ember); }
@@ -504,7 +512,6 @@
     .fix[data-step="3"] .fix-art { background: linear-gradient(0deg, rgba(210,38,58,.28), transparent 55%), repeating-linear-gradient(90deg, rgba(246,238,224,.28) 0 28px, transparent 28px 56px) 0 84% / 100% 5px no-repeat, #231326; }
     .fix-art .x3, .fix-art .file, .fix-art .flow { text-shadow: 0 4px 22px rgba(0,0,0,.85); }
 
-    .line img { object-fit: contain; border: 0; border-radius: 0; background: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
 
     /* ================= Trailer ================= */
     .slide.trailer { background: #000; }
@@ -562,26 +569,22 @@
     #fixReplay { position: absolute; right: 18px; bottom: 16px; padding: 10px 18px; font-size: 16px; }
 
     /* ================= Slide "Giảm tải đồ họa": 3D stage ================= */
-    .drawlab { display: none; position: absolute; left: 590px; right: 52px; top: 150px; height: 436px; overflow: hidden; border: 1px solid rgba(246,238,224,.16); border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #241a3e, #0e0a17 75%); }
+    .drawlab { display: none; position: absolute; left: 590px; right: 52px; top: 160px; height: 524px; overflow: hidden; border: 1px solid rgba(246,238,224,.16); border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #241a3e, #0e0a17 75%); }
     .draw.has3d .drawlab { display: block; }
+    .draw .giant { top: 160px; height: 524px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+    .draw .giant h3 { font-size: 30px; line-height: 1.3; margin: 0; white-space: nowrap; }
     .drawlab canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .dl-count { position: absolute; left: 18px; top: 12px; pointer-events: none; text-shadow: 0 2px 12px #000; }
     .dl-count b { display: block; font-size: 66px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
-    .dl-count small { display: block; font-size: 15px; font-weight: 600; }
-    .dl-count em { display: block; font-size: 12px; color: var(--mute); }
+    .dl-count small { display: block; white-space: nowrap; font-size: 19px; font-weight: 600; }
+    .dl-count em { display: block; font-size: 15px; color: var(--mute); }
     .dl-ctrl { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; }
-    .dl-ctrl button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--bone); cursor: pointer; border: 1px solid rgba(246,238,224,.22); background: rgba(19,14,29,.82); border-radius: 10px; transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
+    .dl-ctrl button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 6px; font: inherit; font-size: 16px; font-weight: 600; color: var(--bone); cursor: pointer; border: 1px solid rgba(246,238,224,.22); background: rgba(19,14,29,.82); border-radius: 10px; transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
     .dl-ctrl button:hover { border-color: var(--ember); }
     .dl-ctrl button b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(246,238,224,.14); font-size: 13px; }
     .dl-ctrl button.on { background: var(--ember); border-color: var(--ember); color: var(--ink); box-shadow: 0 0 22px rgba(255,122,60,.45); }
     .dl-ctrl button.on b { background: rgba(19,14,29,.25); }
     .dl-ctrl button.play { flex: .7; }
-    .draw.has3d .charts { left: 590px; right: 52px; top: 598px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .draw.has3d .grp { margin: 0; padding: 9px 14px 10px; }
-    .draw.has3d .grp h4 { display: block; margin: 0; font-size: 13px; line-height: 1.3; color: var(--mute); }
-    .draw.has3d .grp h4 b { display: block; margin-top: 2px; font-size: 25px; }
-    .draw.has3d .dots { display: none; }
-    .draw.has3d .charts::before { content: "Đo trong game"; position: absolute; right: 0; top: 80px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mute); }
 
     /* ================= Slide "Quá trình": time machine ================= */
     .eras { display: none; position: absolute; inset: 0; --p: 0; }
@@ -614,7 +617,7 @@
       <div class="slides-layer" id="slidesLayer">
 
         <section class="slide cover is-active" data-section="Mở" data-chapter="0" data-title="Bìa">
-          <video class="art bgloop" src="assets/loops/cover.mp4" poster="assets/art/shot/cover.jpg" muted loop playsinline preload="auto" aria-label="Cáo chỉ huy giữ cổng thành"></video>
+          <img class="art" src="assets/art/shot/cover.jpg" alt="Cáo chỉ huy giữ cổng thành">
           <div class="shade"></div>
           <canvas class="stage3d" id="cover3d"></canvas>
           <div class="vignette"></div>
@@ -628,22 +631,6 @@
           </div>
         </section>
 
-        <section class="slide team" data-section="Mở" data-chapter="0" data-title="Nhóm 8">
-          <img class="art" src="assets/art/shot/fight.jpg" alt="">
-          <div class="shade"></div>
-          <canvas class="stage3d" id="team3d"></canvas>
-          <div class="embers" data-embers></div>
-          <div class="head reveal d1" data-eyebrow="Mở đầu · Đội ngũ"><h2>Nhóm 8</h2></div>
-          <div class="mentor"><small>Mentor ZPS</small><b>Nguyễn Du Lịch</b></div>
-          <div class="roster">
-            <div class="hero" style="--i:0;--dur:3.11s"><div class="spr" style="--sheet:url(assets/art/walk/captain.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Trần Thị Hoài Ngọc</h3><p>Project Manager</p></div></div>
-            <div class="hero" style="--i:1;--dur:2.99s"><div class="spr" style="--sheet:url(assets/art/walk/knight.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Đức Mạnh</h3><p>Game Design</p></div></div>
-            <div class="hero" style="--i:2;--dur:2.88s"><div class="spr" style="--sheet:url(assets/art/walk/undead.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Trí Kiệt</h3><p>QA / Tester</p></div></div>
-            <div class="hero" style="--i:3;--dur:2.76s"><div class="spr" style="--sheet:url(assets/art/walk/archer.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Lê Nguyễn Hữu Khang</h3><p>UI / UX</p></div></div>
-            <div class="hero" style="--i:4;--dur:2.65s"><div class="spr" style="--sheet:url(assets/art/walk/sniper.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Vũ Hoàng Kim</h3><p>Art &amp; Asset</p></div></div>
-          </div>
-        </section>
-
         <section class="slide trailer" data-section="Mở" data-chapter="0" data-title="Trailer">
           <video class="trailer-video" id="trailerVideo" src="videos/trailer_en_gate.mp4" poster="assets/art/clip/trailer_en_gate.jpg" playsinline preload="metadata"></video>
           <div class="trailer-shade"></div>
@@ -651,100 +638,109 @@
           <div class="trailer-title"><small>Trailer</small><h2>Tàn Dương Bất Diệt</h2></div>
         </section>
 
+        <section class="slide team" data-section="Mở" data-chapter="0" data-title="Nhóm 8">
+          <img class="art" src="assets/art/shot/fight.jpg" alt="">
+          <div class="shade"></div>
+          <canvas class="stage3d" id="team3d"></canvas>
+          <div class="embers" data-embers></div>
+          <div class="head reveal d1" data-eyebrow="Đội ngũ"><h2>Nhóm 8</h2></div>
+          <div class="mentor"><small>Mentor ZPS</small><b>Nguyễn Du Lịch</b></div>
+          <div class="roster">
+            <div class="hero" style="--i:0;--dur:3.11s"><div class="spr" style="--sheet:url(assets/art/walk/captain.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Trần Thị Hoài Ngọc</h3><p>Project Manager</p></div></div>
+            <div class="hero" style="--i:1;--dur:2.99s"><div class="spr" style="--sheet:url(assets/art/walk/knight.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Đức Mạnh</h3><p>Game Design</p></div></div>
+            <div class="hero" style="--i:2;--dur:2.88s"><div class="spr" style="--sheet:url(assets/art/walk/undead.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Trí Kiệt</h3><p>QA / Tester</p></div></div>
+            <div class="hero" style="--i:3;--dur:2.76s"><div class="spr" style="--sheet:url(assets/art/walk/archer.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Lê Nguyễn<br>Hữu Khang</h3><p>UI / UX</p></div></div>
+            <div class="hero" style="--i:4;--dur:2.65s"><div class="spr" style="--sheet:url(assets/art/walk/sniper.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Vũ Hoàng Kim</h3><p>Art &amp; Asset</p></div></div>
+          </div>
+        </section>
+
         <section class="slide contents" data-section="Mở" data-chapter="0" data-title="Mục lục">
           <div class="toc-title reveal d1"><h2>Nội dung</h2></div>
           <div class="toc">
             <button class="toc-col reveal d1" type="button" data-jump="4"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
-            <button class="toc-col reveal d2" type="button" data-jump="7"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span>Demo gameplay</span></span></button>
+            <button class="toc-col reveal d2" type="button" data-jump="7"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span class="one">Demo gameplay</span></span></button>
             <button class="toc-col reveal d3" type="button" data-jump="8"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình phát triển</span></span></button>
-            <button class="toc-col reveal d4" type="button" data-jump="9"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán kỹ thuật</span></span></button>
-            <button class="toc-col reveal d5" type="button" data-jump="12"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span>Phản hồi playtest</span></span></button>
+            <button class="toc-col reveal d4" type="button" data-jump="9"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán<br>kỹ thuật</span></span></button>
+            <button class="toc-col reveal d5" type="button" data-jump="12"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span class="one">Phản hồi playtest</span></span></button>
             <button class="toc-col reveal d6" type="button" data-jump="13"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
           </div>
-          <div class="toc-acts reveal d6"><div>Mở</div><div>Thân</div><div>Kết</div></div>
         </section>
 
         <section class="slide genres" data-section="Mở" data-chapter="1" data-title="Thể loại thủ thành">
           <video class="art bgloop" src="assets/loops/env.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
           <div class="genres-shade"></div>
-          <div class="head reveal d1" data-eyebrow="Mở đầu · Thể loại"><h2>Bạn đã từng chơi game thủ thành?</h2></div>
+          <div class="head reveal d1" data-eyebrow="Thể loại"><h2>Bạn đã từng chơi game thủ thành?</h2></div>
           <div class="genre-cols">
             <div class="genre reveal d2">
-              <div class="genre-head"><b>Path-based</b><span>Đặt tháp dọc đường cố định, quái tự đi vào</span></div>
+              <div class="genre-head"><b>Path-based</b></div>
               <div class="genre-games">
                 <!-- https://store.steampowered.com/app/3590/ -->
                 <figure><img src="assets/art/shot/td_3590.jpg" alt="Sân vườn trong Plants vs. Zombies"><figcaption>Plants vs. Zombies</figcaption></figure>
                 <!-- https://store.steampowered.com/app/246420/ -->
                 <figure><img src="assets/art/shot/td_kingdom_rush.jpg" alt="Đường đi và ô đặt tháp trong Kingdom Rush"><figcaption>Kingdom Rush</figcaption></figure>
               </div>
-              <p class="genre-gap">Mạnh về tính toán phòng tuyến</p>
             </div>
             <div class="genre reveal d3">
-              <div class="genre-head"><b>Hero Defense</b><span>Điều khiển một anh hùng ra trận cùng tháp</span></div>
+              <div class="genre-head"><b>Hero Defense</b></div>
               <div class="genre-games">
                 <!-- https://store.steampowered.com/app/65800/ -->
                 <figure><img src="assets/art/shot/td_dungeon_defenders.jpg" alt="Anh hùng chiến đấu giữa các tháp trong Dungeon Defenders"><figcaption>Dungeon Defenders</figcaption></figure>
                 <figure><img src="assets/art/shot/td_x_hero_siege.jpg" alt="Anh hùng giữ lâu đài trong bản đồ X Hero Siege"><figcaption>X Hero Siege <small>(bản đồ Warcraft III)</small></figcaption></figure>
               </div>
-              <p class="genre-gap">Mạnh về hành động trực tiếp</p>
             </div>
           </div>
-          <p class="question reveal d4">Nếu cả hai kiểu chơi nằm trong cùng một trận thì sao?</p>
         </section>
 
         <section class="slide idea" data-section="Mở" data-chapter="1" data-title="Ý tưởng cốt lõi">
           <div class="embers" data-embers></div>
-          <div class="head reveal d1" data-eyebrow="Mở đầu · Ý tưởng"><h2>Từ hai thể loại tới một ý tưởng</h2></div>
+          <div class="head reveal d1" data-eyebrow="Ý tưởng"><h2>Từ hai thể loại tới một ý tưởng</h2></div>
           <div class="mix reveal d2" aria-label="Thành phần của game">
-            <span class="fw">Thành phần của game</span>
-            <div class="donut"><i class="cut"></i><i class="cut" style="rotate:180deg"></i><i class="cut" style="rotate:270deg"></i><div class="core"><img src="assets/art/fox.png" alt="Tàn Dương Bất Diệt"></div></div>
-            <div class="legend">
-              <div class="hd"><b>Hero Defense</b></div>
-              <div class="pb"><b>Path-based</b></div>
-              <div class="rl"><b>Roguelite</b></div>
-            </div>
+            <div class="donut"><i class="cut"></i><i class="cut" style="rotate:180deg"></i><i class="cut" style="rotate:90deg"></i><div class="core"><img src="assets/art/fox.png" alt="Tàn Dương Bất Diệt"></div></div>
           </div>
-          <div class="scqa">
-            <span class="fw">SCQA</span>
-            <div class="stepped" data-step="1"><b>S</b><p><strong>Thủ thành có hai hướng phổ biến</strong></p></div>
-            <div class="stepped" data-step="2"><b>C</b><p><strong>Mỗi hướng tập trung vào một khía cạnh</strong></p></div>
-            <div class="stepped" data-step="3"><b>Q</b><p><strong>Làm sao kết hợp cả hai mà vẫn tạo ra những quyết định thú vị trong mỗi đợt quái?</strong></p></div>
-            <div class="answer stepped" data-step="4"><b>A</b><p><strong>Kết hợp chiến đấu trực tiếp với hệ thống tháp phòng thủ.</strong></p></div>
+          <div class="call hd stepped hide" data-step="1">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="476,425 388,330 44,330"/><circle cx="476" cy="425" r="8"/></svg>
+            <div class="call-top" style="left:44px;width:344px;bottom:402px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>50% Hero Defense</b></div>
+            <p class="call-sub" style="left:44px;width:344px;top:342px">Nhịp chiến đấu dồn dập</p>
           </div>
-          <div class="hooks stepped" data-step="5">
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>Nhịp chiến đấu dồn dập</b><p>Combo và kỹ năng liên tục suốt đợt quái.</p></div>
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>Hành động kết hợp thủ thành</b><p>Chỉ huy ra tuyến đầu, tháp yểm trợ phía sau.</p></div>
-            <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>Roguelite</b><p>Chọn thẻ thưởng, mỗi ván một lối chơi.</p></div>
+          <div class="call pb stepped hide" data-step="2">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="755,310 852,246 1236,246"/><circle cx="755" cy="310" r="8"/></svg>
+            <div class="call-top" style="left:852px;width:384px;bottom:486px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>25% Path-based</b></div>
+            <p class="call-sub" style="left:852px;width:384px;top:258px">Hành động kết hợp thủ thành</p>
+          </div>
+          <div class="call rl stepped hide" data-step="3">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="755,540 852,596 1236,596"/><circle cx="755" cy="540" r="8"/></svg>
+            <div class="call-top" style="left:852px;width:384px;bottom:136px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>25% Roguelite</b></div>
+            <p class="call-sub" style="left:852px;width:384px;top:608px">Mỗi ván một lối chơi</p>
           </div>
         </section>
 
         <section class="slide mda" data-section="Mở" data-chapter="1" data-title="Thiết kế theo MDA">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Thiết kế"><h2>Ý tưởng thành trải nghiệm</h2></div>
-          <div class="mda-dir reveal d1"><span class="fw">MDA</span><span><b class="tm">M</b> Mechanics · luật và hệ thống</span><span><b class="td">D</b> Dynamics · hành vi khi chơi</span><span><b class="ta">A</b> Aesthetics · cảm giác mang lại</span></div>
+          <div class="head reveal d1" data-eyebrow="Thiết kế"><h2>Ý tưởng thành trải nghiệm</h2></div>
+          <div class="mda-dir reveal d1"><span class="m"><b>M</b>Mechanics</span><span class="d"><b>D</b>Dynamics</span><span class="a"><b>A</b>Aesthetics</span></div>
           <div class="mda-cards">
             <div class="mda-card stepped" data-step="1">
               <video class="bgloop" src="assets/loops/mda_fight.mp4" poster="assets/art/shot/mda_fight.jpg" muted loop playsinline preload="metadata" aria-label="Chỉ huy đánh quái trước cổng, tháp trên tường thành bắn yểm trợ"></video>
-              <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Chiến đấu trực tiếp có tháp hỗ trợ</h3></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Phối hợp tác chiến</h3></div></div>
-                </div>
-              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i><span>Hành động<small>Action</small></span></div>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Chiến đấu trực tiếp<br>có tháp hỗ trợ</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Phối hợp tác chiến</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Hành động<small>Action</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i></div>
+              </div>
             </div>
             <div class="mda-card stepped" data-step="2">
               <video class="bgloop" src="assets/loops/mda_cards.mp4" poster="assets/art/shot/mda_cards.jpg" muted loop playsinline preload="metadata" aria-label="Bảng thẻ đổi bài liên tục, mỗi lần ra ba thẻ khác nhau"></video>
-              <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Rút thẻ ngẫu nhiên</h3></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Định hình lối chơi</h3></div></div>
-                </div>
-              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i><span>Phát triển<small>Progression</small></span></div>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Rút thẻ ngẫu nhiên</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Định hình lối chơi</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Phát triển<small>Progression</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i></div>
+              </div>
             </div>
             <div class="mda-card stepped" data-step="3">
               <video class="bgloop" src="assets/loops/mda_foes.mp4" poster="assets/art/shot/mda_enemies.jpg" muted loop playsinline preload="metadata" aria-label="Mười loại quái và ba boss đứng thành nhóm trên đấu trường"></video>
-              <div class="mda-split">
-                  <div class="mda-point m"><b class="mda-tag">M</b><div><h3>Đặc tính quái vật</h3></div></div>
-                  <div class="mda-point d"><b class="mda-tag">D</b><div><h3>Ưu tiên & ứng biến</h3></div></div>
-                </div>
-              <div class="mda-aes"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i><span>Thử thách<small>Challenge</small></span></div>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Đặc tính quái vật</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Ưu tiên & ứng biến</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Thử thách<small>Challenge</small></h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i></div>
+              </div>
             </div>
           </div>
         </section>
@@ -774,7 +770,7 @@
         </section>
 
         <section class="slide time" data-section="Thân" data-chapter="3" data-title="Quá trình phát triển">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Quá trình"><h2>Từ blockout tới bản hoàn chỉnh</h2></div>
+          <div class="head reveal d1" data-eyebrow="Quá trình"><h2>Từ blockout tới bản hoàn chỉnh</h2></div>
           <div class="eras" id="eras">
             <div class="era-view">
               <video muted loop playsinline preload="auto" src="videos/eras/era_1.mp4?v=2" poster="videos/eras/era_1.jpg?v=2"></video>
@@ -783,11 +779,11 @@
               <video muted loop playsinline preload="auto" src="videos/eras/era_4.mp4?v=2" poster="videos/eras/era_4.jpg?v=2"></video>
               <i class="era-cut"></i>
             </div>
-            <div class="era-info"><b id="eraCommits">23</b><span>commit</span><p id="eraText">Tường xám, quân địch là mấy viên nhộng</p></div>
+            <div class="era-info"><b id="eraCommits">23</b><span>commit</span><p id="eraText" style="white-space:pre-line">Tường xám, quân địch là mấy viên nhộng</p></div>
             <div class="era-bar" id="eraBar">
               <div class="era-track"><i class="era-fill"></i><i class="era-knob"></i></div>
               <button type="button" class="era-stop" style="--at:0" data-text="Tường xám, quân địch là mấy viên nhộng"><b>04/10</b><small>Blockout</small></button>
-              <button type="button" class="era-stop" style="--at:1" data-text="Vẫn hành lang đó, quái và tháp đã có hình hài"><b>14/10</b><small>Có nhân vật</small></button>
+              <button type="button" class="era-stop" style="--at:1" data-text="Vẫn hành lang đó,&#10;quái và tháp đã có hình hài"><b>14/10</b><small>Có nhân vật</small></button>
               <button type="button" class="era-stop" style="--at:2" data-text="Bỏ hành lang, sang arena: sông, rừng, hang quái"><b>29/11</b><small>Dựng thế giới</small></button>
               <button type="button" class="era-stop" style="--at:3" data-text="Thành, ánh sáng, mặt đất và đủ dàn quái"><b>Hôm nay</b><small>Hoàn chỉnh</small></button>
             </div>
@@ -799,57 +795,53 @@
 
 
         <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
-          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="32" data-delay="500" data-dur="1400">32</span>%</b><h3>lượt vẽ mỗi khung hình</h3><p>Gom các vật trang trí cùng mẫu (cây, đá, cỏ, xương, gạch tường thành) bằng MultiMeshInstance3D và tắt bóng đổ cho vật nhỏ.</p>
-            <div class="why"><h4>Vì sao mượt hơn</h4><ul>
-              <li>Mỗi lượt vẽ là một lệnh CPU gửi GPU; bản web chạy một luồng nên càng ít lệnh, khung hình càng nhanh.</li>
-              <li>Vật cùng mẫu đi chung một lệnh thay vì mỗi vật một lệnh.</li>
-              <li>Bóng đổ vẽ lại cảnh thêm một lần; vật nhỏ gần như không có bóng thấy được.</li>
-            </ul></div></div>
+          <div class="head reveal d1" data-eyebrow="Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="32" data-delay="500" data-dur="1400">32</span>%</b><h3>lượt vẽ mỗi khung hình draw call</h3></div>
           <div class="drawlab" id="drawLab">
             <canvas id="draw3d"></canvas>
-            <div class="dl-count"><b id="drawCount">0</b><small>lượt vẽ mỗi khung hình</small><em>cảnh minh họa, đếm trực tiếp</em></div>
+            <div class="dl-count"><b id="drawCount">0</b><small>lượt vẽ mỗi khung hình draw call</small><em>cảnh minh họa, đếm trực tiếp</em></div>
             <div class="dl-ctrl">
               <button type="button" data-draw="paint"><b>1</b>Soi lượt vẽ</button>
-              <button type="button" data-draw="noShadow"><b>2</b>Tắt bóng vật nhỏ</button>
-              <button type="button" data-draw="batch"><b>3</b>Gom cùng mẫu</button>
+              <button type="button" data-draw="noShadow"><b>2</b><span>Tắt bóng<br>vật nhỏ</span></button>
+              <button type="button" data-draw="batch"><b>3</b><span>Gom<br>cùng mẫu</span></button>
               <button type="button" data-draw="slow" class="play">▶ Vẽ chậm</button>
-            </div>
-          </div>
-          <div class="charts reveal d3">
-            <div class="grp">
-              <h4>Lượt vẽ mỗi khung hình <b>926 → <span class="count" data-from="926" data-to="630">630</span></b></h4>
-              <div class="dots" data-total="926" data-keep="630"></div>
-            </div>
-            <div class="grp">
-              <h4>Lượt vẽ cỏ, sỏi, đá, xương <b>298 → <span class="count" data-from="298" data-to="14">14</span></b></h4>
-              <div class="dots" data-total="298" data-keep="14"></div>
             </div>
           </div>
         </section>
 
         <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
-          <div class="nums" style="grid-template-columns: repeat(3, 1fr)"><div class="num" style="--p:0.6"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>125 → <span class="count" data-from="125" data-to="50">50</span> s</b><h3>Mở game lần đầu trên web</h3></div><div class="num" style="--p:0.032"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>+<span class="count" data-from="0" data-to="0.16" data-dec="2">0,16</span>%</b><h3>Bộ nhớ sau 10 trận liên tiếp</h3></div><div class="num" style="--p:0.8"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>150 → <span class="count" data-from="150" data-to="30">30</span> ms</b><h3>Khựng mỗi lần wave bắt đầu</h3></div></div>
-          <div class="warm tl">
-            <h4>Chạy trước, rồi chia nhỏ: làm sẵn lúc người chơi đang chờ, rải ra nhiều lúc thay vì dồn hết vào màn boot</h4>
-            <ol class="tl-line">
-              <li><b>Màn tải</b><p>Dịch shader theo đợt nhỏ, dựng sẵn phòng menu</p></li>
-              <li><b>Menu</b><p>Dịch nốt shader nhẹ khi người chơi đang chọn</p></li>
-              <li><b>Màn chờ vào trận</b><p>Shader nặng, tạo sẵn pool đạn và hiệu ứng, diễn tập cú chém</p></li>
-              <li><b>Trong trận</b><p>Chỉ lấy lại từ pool, không tạo mới; nhạc phát dạng stream</p></li>
-              <li><b>Giới thiệu boss</b><p>Dịch shader quân wave tới khi màn hình đứng yên</p></li>
-            </ol>
-            <p class="note">Số web đo trên Edge chưa có cache, RTX 3050, 1920×1080.</p>
+          <div class="head reveal d1" data-eyebrow="Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
+          <div class="races">
+            <div class="race stepped" data-step="1" data-race="load">
+              <h3>Mở game lần đầu trên web</h3>
+              <div class="lanes">
+                <div class="lane old"><span>Trước</span><div class="rail"><i class="fill"></i><i class="man" style="--sheet:url(assets/art/walk/captain.webp)"></i></div></div>
+                <div class="lane new"><span>Sau</span><div class="rail"><i class="fill"></i><i class="man" style="--sheet:url(assets/art/walk/captain.webp)"></i></div></div>
+              </div>
+              <div class="res"><s><em data-v>125</em> s</s><b><em data-v>50</em> s</b></div>
+            </div>
+            <div class="race stepped" data-step="2" data-race="hitch">
+              <h3>Lag mỗi lần wave bắt đầu<small>tua chậm 5 lần</small></h3>
+              <div class="lanes">
+                <div class="lane old"><span>Trước</span><div class="rail march"><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/archer.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><u>Lag</u></div></div>
+                <div class="lane new"><span>Sau</span><div class="rail march"><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/archer.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><u>Lag</u></div></div>
+              </div>
+              <div class="res"><s>150 ms</s><b>30 ms</b></div>
+            </div>
+            <div class="race stepped" data-step="3" data-race="mem">
+              <h3>Bộ nhớ sau 10 trận liên tiếp</h3>
+              <div class="lanes"><div class="mem"><div class="mem-line"><i class="fill"></i><i class="dot" style="left:0.000%"></i><i class="dot" style="left:11.111%"></i><i class="dot" style="left:22.222%"></i><i class="dot" style="left:33.333%"></i><i class="dot" style="left:44.444%"></i><i class="dot" style="left:55.556%"></i><i class="dot" style="left:66.667%"></i><i class="dot" style="left:77.778%"></i><i class="dot" style="left:88.889%"></i><i class="dot" style="left:100.000%"></i></div><div class="mem-ends"><span>trận 1</span><span>trận 10</span></div></div></div>
+              <div class="res"><b>+0,16%</b></div>
+            </div>
           </div>
         </section>
 
         <section class="slide fix3" data-section="Thân" data-chapter="4" data-title="Ba bài toán gameplay">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Gameplay"><h2>Ba bài toán trong gameplay</h2></div>
+          <div class="head reveal d1" data-eyebrow="Gameplay"><h2>Ba bài toán trong gameplay</h2></div>
           <div class="fixes">
-            <div class="fix stepped" data-step="1"><div class="fix-art"><div class="dial"><i></i></div><span class="x3">×3</span></div><h3>Tua nhanh vẫn đồng bộ</h3><p>Mọi bộ đếm đi qua một lớp TimeManager riêng.</p></div>
-            <div class="fix stepped" data-step="2"><div class="fix-art"><span class="file excel">Excel</span><span class="flow">→</span><span class="file">Game</span><i class="packet"></i></div><h3>Cân bằng không cần sửa code</h3><p>Thông số nằm trong Excel, một lệnh sinh lại dữ liệu.</p></div>
-            <div class="fix stepped" data-step="3"><div class="fix-art"><i class="poof"></i><img src="assets/art/foe/rider.png" alt=""></div><h3>Quái kẹt đường đi</h3><p>Gỡ kẹt nhiều bậc, kẹt quá lâu thì thoát bằng hiệu ứng rõ ràng.</p></div>
+            <div class="fix stepped" data-step="1"><div class="fix-art"><div class="dial"><i></i></div><span class="x3">×3</span></div><h3>Tua nhanh vẫn đồng bộ</h3><p>Mọi bộ đếm đi qua<br>một lớp TimeManager riêng.</p></div>
+            <div class="fix stepped" data-step="2"><div class="fix-art"><span class="file excel">Excel</span><span class="flow">→</span><span class="file">Game</span><i class="packet"></i></div><h3>Cân bằng<br>không cần sửa code</h3><p>Thông số nằm trong Excel,<br>một lệnh sinh lại dữ liệu.</p></div>
+            <div class="fix stepped" data-step="3"><div class="fix-art"><i class="poof"></i><img src="assets/art/foe/rider.png" alt=""></div><h3>Quái kẹt đường đi</h3><p>Gỡ kẹt nhiều bậc, kẹt quá lâu<br>thì thoát bằng hiệu ứng rõ ràng.</p></div>
           </div>
           <div class="fixlab" id="fixLab" data-act="1">
             <canvas id="fix3d"></canvas>
@@ -875,13 +867,37 @@
         </section>
 
         <section class="slide play" data-section="Thân" data-chapter="5" data-title="Phản hồi playtest">
-          <div class="head reveal d1" data-eyebrow="Thân bài · Playtest"><h2>Người chơi nói, nhóm sửa</h2></div>
-          <div class="talk"><div class="line stepped hide" data-step="1"><img src="assets/art/p_grunt.png" alt=""><div class="quote">“Hết wave như bấm Esc”</div><em>➜</em><p>Trận chạy liền mạch, các wave gối đầu lên nhau</p></div><div class="line stepped hide" data-step="2"><img src="assets/art/p_brute.png" alt=""><div class="quote">“Quái giấy, boss trâu”</div><em>➜</em><p>Tách công thức tính máu riêng cho boss</p></div><div class="line stepped hide" data-step="3"><img src="assets/art/p_archer.png" alt=""><div class="quote">“Đứng xa vẫn dính đòn”</div><em>➜</em><p>Sửa kiểm tra cung đánh, đo sát mép hitbox</p></div><div class="line stepped hide" data-step="4"><img src="assets/art/p_rider.png" alt=""><div class="quote">“Quái biết dịch chuyển?”</div><em>➜</em><p>Thêm hiệu ứng gỡ kẹt và animation nhảy cho boss</p></div><div class="line stepped hide" data-step="5"><img src="assets/art/p_knight.png" alt=""><div class="quote">“Quái chỉ đánh khi bị chém”</div><em>➜</em><p>Luật 70/30: một phần quái chủ động tìm chỉ huy</p></div></div>
+          <div class="head reveal d1" data-eyebrow="Playtest"><h2>Người chơi nói, nhóm sửa</h2></div>
+          <div class="chat reveal d2">
+            <div class="chat-top"><i></i>Playtest</div>
+            <div class="chat-body"><div class="chat-feed">
+                <div class="turn stepped hide" data-step="1"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_grunt.png" alt=""><p>Hết wave như bấm Esc</p></div>
+                  <div class="msg us"><p><span>Trận chạy liền mạch, các wave gối đầu lên nhau</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                </div></div>
+                <div class="turn stepped hide" data-step="2"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_brute.png" alt=""><p>Quái giấy, boss trâu</p></div>
+                  <div class="msg us"><p><span>Tách công thức tính máu riêng cho boss</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                </div></div>
+                <div class="turn stepped hide" data-step="3"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_archer.png" alt=""><p>Đứng xa vẫn dính đòn</p></div>
+                  <div class="msg us"><p><span>Sửa kiểm tra cung đánh, đo sát mép hitbox</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                </div></div>
+                <div class="turn stepped hide" data-step="4"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_rider.png" alt=""><p>Quái biết dịch chuyển?</p></div>
+                  <div class="msg us"><p><span>Thêm hiệu ứng gỡ kẹt và animation nhảy cho boss</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                </div></div>
+                <div class="turn stepped hide" data-step="5"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_knight.png" alt=""><p>Quái chỉ đánh khi bị chém</p></div>
+                  <div class="msg us"><p><span>Luật 70/30: một phần quái chủ động tìm chỉ huy</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                </div></div>
+            </div></div>
+          </div>
         </section>
 
         <section class="slide learn" data-section="Kết" data-chapter="6" data-title="Bài học">
-          <div class="head reveal d1" data-eyebrow="Kết · Bài học"><h2>Bốn điều nhóm mang theo</h2></div>
-          <div class="lessons"><div class="lesson stepped" data-step="1"><img src="assets/art/shot/duel.jpg" alt=""><div><h3>Cảm giác chơi phải đo bằng playtest</h3><p>Tài liệu chi tiết đến đâu, người ngoài chơi thử vẫn lộ ra chỗ cần chỉnh.</p></div></div><div class="lesson stepped" data-step="2"><img src="assets/art/shot/lineup.jpg" alt=""><div><h3>Tách số liệu khỏi mã nguồn</h3><p>Người không viết code cũng thử được thông số.</p></div></div><div class="lesson stepped" data-step="3"><img src="assets/art/shot/crowd.jpg" alt=""><div><h3>Hiệu năng quyết định nhịp chơi</h3><p>Khựng một nhịp lúc tung kỹ năng là mất độ mượt.</p></div></div><div class="lesson stepped" data-step="4"><img src="assets/art/shot/teamwork.jpg" alt=""><div><h3>Giữ kỷ luật làm việc nhóm</h3><p>PR nhỏ theo đầu việc, review chéo, không đẩy thẳng lên main.</p></div></div></div>
+          <div class="head reveal d1" data-eyebrow="Bài học"><h2>Bốn điều nhóm mang theo</h2></div>
+          <div class="lessons"><div class="lesson stepped" data-step="1"><img src="assets/art/shot/duel.jpg" alt=""><div><h3>Cảm giác chơi<br>phải đo<br>bằng playtest</h3></div></div><div class="lesson stepped" data-step="2"><img src="assets/art/shot/lineup.jpg" alt=""><div><h3>Tách số liệu khỏi mã nguồn</h3></div></div><div class="lesson stepped" data-step="3"><img src="assets/art/shot/crowd.jpg" alt=""><div><h3>Hiệu năng<br>quyết định<br>nhịp chơi</h3></div></div><div class="lesson stepped" data-step="4"><img src="assets/art/shot/teamwork.jpg" alt=""><div><h3>Giữ kỷ luật<br>làm việc nhóm</h3></div></div></div>
         </section>
 
         <section class="slide outro" data-section="Kết" data-chapter="0" data-title="Cảm ơn và hỏi đáp">
@@ -1568,6 +1584,62 @@
 
       enterSlide(slides[currentIndex], true);
       updateChrome();
+    })();
+  </script>
+  <script>
+    // slide "Hiệu năng": each row plays its before/after when its click arrives
+    (() => {
+      const slide = document.querySelector(".slide.perf");
+      if (!slide) return;
+      const rows = [...slide.querySelectorAll(".race")].map((el) => ({ el, t0: null }));
+      const frame = (t) => Math.floor(t * 18) % 12;
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const play = {
+        load(el, t) {
+          [[".old", 125, 5, "s"], [".new", 50, 2, "b"]].forEach(([lane, secs, dur, out]) => {
+            const p = clamp(t / dur), track = el.querySelector(lane + " .rail");
+            track.style.setProperty("--p", p);
+            track.querySelector(".man").style.setProperty("--f", p > 0 && p < 1 ? frame(t) : 12);
+            el.querySelector(".res " + out + " em").textContent = Math.round(p * secs);
+          });
+        },
+        hitch(el, t) {
+          // both lanes hit a new wave every 2.8 s; the freeze is shown 5 times slower
+          const cycle = 2.8, at = 1.2;
+          [[".old", 0.75], [".new", 0.15]].forEach(([lane, hold]) => {
+            const n = Math.floor(t / cycle), c = t - n * cycle;
+            const lost = n * hold + Math.min(hold, Math.max(0, c - at));
+            const walk = t - lost, track = el.querySelector(lane + " .rail");
+            const men = track.querySelectorAll(".man"), span = track.clientWidth + 100, gap = span / men.length;
+            men.forEach((m, i) => {
+              m.style.setProperty("--x", ((i * gap + walk * 70) % span - 100) + "px");
+              m.style.setProperty("--f", (frame(walk * .8) + i * 3) % 12);
+            });
+            track.classList.toggle("stuck", c >= at && c < at + Math.max(hold, .3) && lane === ".old");
+          });
+        },
+        mem(el, t) {
+          const p = clamp(t / 2.6);
+          el.querySelector(".mem-line").style.setProperty("--p", p);
+          el.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("lit", t > 0 && p >= i / 9));
+        },
+      };
+      const tick = (now) => {
+        const live = slide.classList.contains("is-active");
+        rows.forEach((r) => {
+          const on = live && r.el.classList.contains("on");
+          if (on) {
+            if (r.t0 === null) r.t0 = now + 350;
+            play[r.el.dataset.race](r.el, Math.max(0, (now - r.t0) / 1000));
+          } else if (r.t0 !== null || !r.ready) {
+            r.t0 = null; r.ready = true;
+            play[r.el.dataset.race](r.el, 0);
+          }
+        });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      window.__race = { rows, play };
     })();
   </script>
   <script defer src="assets/vendor/three.js"></script>
