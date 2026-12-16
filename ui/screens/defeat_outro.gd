@@ -48,6 +48,8 @@ var _dim: ColorRect
 var _gate: GateDoors
 var _damage_fx: Array[Node] = []
 var _invaders: BreachInvaders
+## The commander kneeling on the field, which the runners go round; null for none.
+var _kneeling: Node3D
 var _events: Array[Array] = []
 var _shake := 0.0
 var _playing := false
@@ -93,7 +95,8 @@ func play(fortress: Node3D) -> void:
 	_add_camera()
 	_add_skip_button()
 	# The commander turns to the gate, lets the sword fall and kneels until the film ends.
-	CommanderDefeatKneel.play(get_tree(), _model.global_transform * GATE_TARGET)
+	var kneel := CommanderDefeatKneel.play(get_tree(), _model.global_transform * GATE_TARGET)
+	_kneeling = kneel.get_parent() as Node3D if kneel != null else null
 	_events = [
 		[HORN_AT, _sound.bind(&"war_horn")], [RAMS[0], _ram], [RAMS[1], _ram], [BURST_AT, _burst],
 		[MARCH_AT, _sound.bind(&"horde_march")], [ROAR_AT, _sound.bind(&"invader_roar")], [RAZE_AT, _raze],
@@ -170,7 +173,7 @@ func _burst() -> void:
 			Vector3(0.0, -12.0, 0.0))
 	_invaders = BreachInvaders.new()
 	_model.get_parent().add_child(_invaders)
-	_invaders.setup(_model, get_tree().get_nodes_in_group(&"enemy"))
+	_invaders.setup(_model, get_tree().get_nodes_in_group(&"enemy"), _kneeling)
 
 
 func _raze() -> void:
