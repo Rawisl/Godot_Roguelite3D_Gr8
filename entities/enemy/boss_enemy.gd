@@ -217,6 +217,34 @@ func _init_boss_stats() -> void:
 		EventBus.boss_phase_changed.emit(_get_phase_name())
 
 
+## Makes a boss about to spawn size times as big: its body and hurt boxes grow with the node, and the
+## reach of its attacks (_sized_fields) in a copy of its data, so the warnings on the ground follow.
+func set_size(size: float) -> void:
+	scale = Vector3.ONE * size
+	if data == null:
+		return
+	data = data.duplicate() as EnemyData
+	for field in _sized_fields():
+		data.set(field, float(data.get(field)) * size)
+
+
+## Marks a boss about to spawn as elite: only the purple column, its strength is set by the spawner.
+func mark_elite() -> void:
+	is_elite = true
+	if _markers != null:
+		_markers.refresh()
+
+
+func elite_aura_size() -> Vector2:
+	var boss_data := data as BossData
+	return boss_data.elite_aura_size if boss_data != null else super.elite_aura_size()
+
+
+## Distances in the data that belong to the boss's attacks, so they grow with it.
+func _sized_fields() -> Array[StringName]:
+	return []
+
+
 func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave_num: int = 1, p_scale_config: ScaleConfig = null) -> void:
 	super.apply_wave_scale(hp_mult, dmg_mult, p_speed_mult, wave_num, p_scale_config)
 	_init_boss_stats()

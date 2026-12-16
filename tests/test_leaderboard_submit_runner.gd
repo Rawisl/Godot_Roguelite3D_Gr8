@@ -95,11 +95,15 @@ func _run() -> void:
 	skipped = summary.duplicate()
 	skipped["interrupted"] = true
 	_queue_run_end(&"ABANDONED", skipped)
+	for mode: StringName in [GameModeData.CAMPAIGN, GameModeData.NIGHTMARE]:
+		skipped = summary.duplicate()
+		skipped["mode"] = mode
+		_queue_run_end(GameState.VICTORY, skipped)
 	_auth.user_id = ""
 	_queue_run_end(&"ABANDONED", summary)
 	_save_completed()
 	await _frames()
-	_check(_auth.calls.is_empty() and _auth._pending_scores.is_empty(), "guest, later start and interrupted runs are excluded")
+	_check(_auth.calls.is_empty() and _auth._pending_scores.is_empty(), "guest, later start, interrupted, campaign and nightmare runs are excluded")
 	_auth.user_id = "account-a"
 	_auth.offline = true
 	_queue_run_end(&"ABANDONED", summary)
@@ -393,6 +397,8 @@ func _test_run_loading_and_run_end() -> void:
 	_auth.use_real_saves = true
 	get_tree().set_current_scene(null)
 	GameState.current = GameState.AppState.MAIN_MENU
+	# Only the endless mode is ranked.
+	RunLoader.mode_id = GameModeData.ENDLESS
 	GameState.change_state(GameState.AppState.RUN_LOADING)
 	var loaded := await _wait_for_scene("res://main.tscn")
 	_check(loaded, "RunLoading opens the production run scene")

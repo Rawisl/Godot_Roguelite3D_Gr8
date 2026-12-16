@@ -129,7 +129,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 
 | Tham số | Giá trị | Ghi chú |
 | --- | --- | --- |
-| `hazard_event_chance` | 0.3 (khởi đầu) | Q2 |
+| `hazard_event_chance` | 0.2 (khởi đầu) | Q2 |
 | `hazard_event_step_min` / `_max` | 0.15 / 0.25 | Q2 |
 | `hazard_event_max_misses` | 3 | Q2 |
 | `hazard_pull_hp_min` / `_max` | 0.4 / 0.75 | Q1 |

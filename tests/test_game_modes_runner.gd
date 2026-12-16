@@ -1,0 +1,458 @@
+extends Node
+
+## The three game modes: which are open, what their rules do to a run, its rewards and its enemies,
+## how a run of each one ends, what it leaves in the save, and the mode page of the menu.
+
+const GRUNT_SPEED := 3.5
+
+class MemorySaveRepository extends SaveRepository:
+	var stored: Dictionary = {}
+	func has_data() -> bool: return not stored.is_empty()
+	func load_data() -> Dictionary:
+		last_error = OK if has_data() else ERR_FILE_NOT_FOUND
+		return stored.duplicate(true)
+	func save_data(envelope: Dictionary) -> Error:
+		stored = envelope.duplicate(true)
+		last_error = OK
+		return OK
+
+class QuietRunState extends RunState:
+	var ended: Array[StringName] = []
+	func end_run(end_type: StringName = &"DEFEAT") -> void:
+		ended.append(end_type)
+
+## Something the swings can hurt, as small as a point next to them.
+class StandIn extends StaticBody3D:
+	var health := HealthComponent.new()
+	func _init() -> void:
+		var node := CollisionShape3D.new()
+		node.shape = SphereShape3D.new()
+		node.shape.radius = 0.01
+		add_child(node)
+		add_child(health)
+		add_to_group(&"tower")
+		collision_layer = HitboxQuery.STRUCTURE_LAYER
+	func take_damage(_info: DamageInfo) -> void:
+		pass
+
+var passes: int = 0
+var fails: int = 0
+var _rs: QuietRunState
+var _gold: GoldManager
+var _wm: WaveManager
+
+
+func _ready() -> void:
+	var real_repo := SaveManager.repository
+	_fresh_save()
+	test_locks()
+	test_tutorial_choice()
+	test_prestige_factor()
+	test_records_stay_apart()
+	test_recovered_run_keeps_its_mode()
+	await test_campaign_enemies()
+	await test_nightmare_enemies()
+	await test_nightmare_bosses()
+	await test_endless_is_unchanged()
+	await test_rewards()
+	await test_damage()
+	await test_commander_fall()
+	await test_how_a_won_run_ends()
+	await test_mode_page()
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	RunLoader.tutorial_choice = RunLoader.TutorialChoice.NONE
+	SaveManager.set_repository(real_repo)
+	SaveManager.load_save()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func _fresh_save() -> void:
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+
+
+func _config(id: StringName, choice := RunLoader.TutorialChoice.NONE) -> RunConfig:
+	RunLoader.mode_id = id
+	RunLoader.tutorial_choice = choice
+	return RunLoader.build_player_config()
+
+
+func _setup(id: StringName) -> void:
+	_rs = QuietRunState.new()
+	_rs.mode = GameModeData.load_mode(id)
+	add_child(_rs)
+	_gold = GoldManager.new()
+	add_child(_gold)
+	_wm = WaveManager.new()
+	_wm.run_seed = 77
+	add_child(_wm)
+	_wm.set_physics_process(false)
+	await get_tree().process_frame
+
+
+func _teardown() -> void:
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		node.free()
+	_wm.free()
+	_gold.free()
+	_rs.free()
+	await get_tree().process_frame
+
+
+func _spawn(id: StringName, wave: int) -> Enemy:
+	var enemy := _wm.get_enemy_scene(id).instantiate() as Enemy
+	_wm._place_spawned_unit(enemy, Vector3(10, 0, 0), wave)
+	enemy.set_physics_process(false)
+	enemy.rush_active = false
+	return enemy
+
+
+#region Choosing a mode
+func test_locks() -> void:
+	print("\n[CASE] test_locks")
+	assert_true(RunLoader.mode_unlocked(&"campaign"), "The campaign is open from the start")
+	assert_true(not RunLoader.mode_unlocked(&"endless") and not RunLoader.mode_unlocked(&"nightmare"), "The other two are locked")
+	SaveManager.get_section(SaveManager.PROFILE)["best_by_mode"] = {"campaign": 30}
+	assert_true(not RunLoader.mode_unlocked(&"endless"), "Wave 30 cleared without beating the hidden boss is not a won campaign")
+	SaveManager.mark_campaign_done()
+	SaveManager.load_save()
+	assert_true(RunLoader.mode_unlocked(&"endless") and RunLoader.mode_unlocked(&"nightmare"), "Winning the campaign opens both, and it is in the save")
+	_fresh_save()
+	SaveManager.get_section(SaveManager.PROFILE)["max_wave_cleared"] = GameConfig.victory_wave
+	assert_true(RunLoader.mode_unlocked(&"endless") and RunLoader.mode_unlocked(&"nightmare"), "An older save with wave 30 cleared has both open")
+
+
+func test_tutorial_choice() -> void:
+	print("\n[CASE] test_tutorial_choice")
+	_fresh_save()
+	var skipped := _config(&"campaign", RunLoader.TutorialChoice.SKIP)
+	assert_true(not skipped.beginner and not skipped.late_lessons, "Skipping it leaves no lesson in the run")
+	assert_true(not RunLoader.build_player_config().beginner, "Play again keeps it skipped")
+	SaveManager.mark_beginner_done()
+	assert_true(_config(&"campaign", RunLoader.TutorialChoice.PLAY).beginner, "An account that has learned it can play it again")
+	assert_true(not RunLoader.build_player_config().beginner, "Play again after that starts without it")
+	_fresh_save()
+	assert_true(not _config(&"endless").beginner and not _config(&"nightmare").beginner, "The other modes have no guided waves")
+
+
+func test_prestige_factor() -> void:
+	print("\n[CASE] test_prestige_factor")
+	_fresh_save()
+	for row: Array in [[&"campaign", 0.4], [&"endless", 1.0], [&"nightmare", 1.4]]:
+		assert_true(is_equal_approx(_config(row[0]).start_mult, row[1]), "%s turns prestige in at %s" % row)
+	assert_true(RunLoader.build_config({}).mode.id == GameModeData.ENDLESS, "Tools and lessons play by the endless rules")
+
+
+func test_records_stay_apart() -> void:
+	print("\n[CASE] test_records_stay_apart")
+	_fresh_save()
+	for id: StringName in [&"campaign", &"nightmare", &"endless"]:
+		SaveManager.record_run_start(1, 1.0, id)
+		var waves := {&"campaign": 30, &"nightmare": 12, &"endless": 7}[id] as int
+		SaveManager.record_run_end({"mode": id, "start_wave": 1, "waves_cleared": waves, "prestige_gain": 5, "run_elapsed": 60.0, "run_seed": 1})
+	var profile := SaveManager.get_section(SaveManager.PROFILE)
+	assert_true(int(profile["max_wave_cleared"]) == 7 and int(profile["best_run"]["waves_cleared"]) == 7, "Only the endless run counts for the ranking")
+	assert_true(SaveManager.best_wave(&"campaign", 1) == 30 and SaveManager.best_wave(&"nightmare", 1) == 12, "The others keep their own best wave")
+	assert_true(int(profile["prestige_balance"]) == 15, "Every mode pays its prestige")
+
+
+func test_recovered_run_keeps_its_mode() -> void:
+	print("\n[CASE] test_recovered_run_keeps_its_mode")
+	_fresh_save()
+	SaveManager.record_run_start(1, 0.4, &"campaign")
+	SaveManager.record_run_progress(9, 100, 1, 0.4, &"campaign")
+	SaveManager._recovery_checked = false
+	var gain := SaveManager.recover_interrupted_run()
+	assert_true(gain == PrestigeCalc.prestige_gain(100, 0, 0.4), "A closed campaign is settled at its own factor")
+	assert_true(SaveManager.best_wave(&"campaign", 1) == 9 and int(SaveManager.get_section(SaveManager.PROFILE)["max_wave_cleared"]) == 0, "And stays a campaign record")
+#endregion
+
+
+#region Rules in the run
+func test_campaign_enemies() -> void:
+	print("\n[CASE] test_campaign_enemies")
+	await _setup(&"endless")
+	var plain := _spawn(&"grunt", 3).health.max_hp
+	await _teardown()
+	await _setup(&"campaign")
+	var grunt := _spawn(&"grunt", 3)
+	assert_true(absi(grunt.health.max_hp - roundi(plain * 0.7)) <= 1, "A Grunt has 30%% less HP (%d of %d)" % [grunt.health.max_hp, plain])
+	var wave := _wm.get_wave_mults(3).z
+	assert_true(is_equal_approx(grunt._move_speed(), GRUNT_SPEED * 0.9 * wave), "And walks 10% slower")
+	for id: StringName in [&"rider", &"assassin", &"suicide_squad"]:
+		assert_true(is_equal_approx(_spawn(id, 3)._move_speed(), GRUNT_SPEED * 0.9 * 1.1 * wave), "%s walks at most 10%% faster than it" % id)
+	var archer := _spawn(&"archer", 3)
+	assert_true(is_equal_approx(archer._move_speed(), archer.data.move_speed * wave), "A slower unit keeps its speed")
+	var brute := _spawn(&"brute", 3)
+	brute.rush_active = true
+	assert_true(brute._move_speed() <= GRUNT_SPEED * 0.9 * 1.1 * wave + 0.001, "The spawn rush does not pass the limit either")
+	assert_true(_wm.get_wave_curse(1) == null, "No early curse card")
+	await _teardown()
+
+
+func test_nightmare_enemies() -> void:
+	print("\n[CASE] test_nightmare_enemies")
+	await _setup(&"nightmare")
+	for id: StringName in [&"grunt", &"archer", &"rider"]:
+		assert_true(_spawn(id, 1).is_elite, "%s of wave 1 is elite" % id)
+	assert_true(is_equal_approx(_spawn(&"rider", 1)._move_speed(), 6.0 * _wm.get_wave_mults(1).z), "Speeds stay as they are")
+	var drawn := 0
+	var first := 0
+	var flat := true
+	for s in 1000:
+		_wm.run_seed = s
+		for w in [1, 2, 3, 4, 6]:
+			flat = flat and is_equal_approx(_wm.get_curse_chance(w), 0.3)
+			if _wm.get_wave_curse(w) != null:
+				drawn += 1
+				first += int(w == 1)
+	assert_true(flat and absf(drawn / 5000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 5000.0))
+	await _teardown()
+
+
+func test_nightmare_bosses() -> void:
+	print("\n[CASE] test_nightmare_bosses")
+	var plain := await _boss_stats(&"endless")
+	var campaign := await _boss_stats(&"campaign")
+	var nightmare := await _boss_stats(&"nightmare")
+	for id: StringName in plain:
+		assert_true(absi(nightmare[id][0] - plain[id][0] * 2) <= 2, "%s has twice the HP (%d of %d)" % [id, nightmare[id][0], plain[id][0]])
+		assert_true(is_equal_approx(nightmare[id][1], plain[id][1] * 1.5), "And is as much bigger as an elite")
+		assert_true(is_equal_approx(campaign[id][1], plain[id][1]), "The campaign keeps its size")
+		assert_true(nightmare[id][3] and not plain[id][3] and not campaign[id][3], "It wears the purple column only there")
+		for part: String in plain[id][2]:
+			var grown: float = nightmare[id][2][part] / plain[id][2][part]
+			assert_true(absf(grown - 1.5) < 0.02, "%s: its %s grows with it (x%.2f)" % [id, part, grown])
+
+
+## [max HP, size] of each boss of a run in this mode, the hidden one included, by id.
+func _boss_stats(mode: StringName) -> Dictionary:
+	await _setup(mode)
+	var stats := {}
+	for wave: int in [5, 10, GameConfig.victory_wave]:
+		if wave == GameConfig.victory_wave:
+			_wm.hidden_wave = WaveManager.HiddenWave.FIGHT
+		_wm._spawn_boss(wave)
+		var boss := _wm._boss_instance as BossEnemy
+		boss.set_physics_process(false)
+		var body := boss.get_node(^"Model") as Node3D
+		# The column is made at the end of the frame the boss came in.
+		await get_tree().process_frame
+		# The hurt boxes settle on their bones first.
+		boss._update_hurt_parts()
+		var parts := {"body box": _box_of(boss), "hurt box": _box_of(boss.get_node(^"HurtBox"))}
+		parts.merge(await _attack_sizes(boss))
+		stats[boss.data.id] = [boss.health.max_hp, body.global_basis.get_scale().x, parts, boss._markers.is_elite_aura_visible()]
+	await _teardown()
+	return stats
+
+
+## Volume edge of the collision shapes right under a node, in the world.
+func _box_of(owner: Node) -> float:
+	var total := 0.0
+	for child in owner.get_children():
+		var node := child as CollisionShape3D
+		if node != null and node.shape != null and not node.disabled:
+			var size := node.shape.get_debug_mesh().get_aabb().size * node.global_basis.get_scale()
+			total += size.x * size.y * size.z
+	return pow(total, 1.0 / 3.0)
+
+
+## The reach of a boss's attacks in the world. The Bulwark's and the centipede's are found by moving a
+## body away until the swing no longer touches it.
+func _attack_sizes(boss: BossEnemy) -> Dictionary:
+	if boss is Necromancer:
+		var sizes := {}
+		for field: StringName in [&"staff_laser_width", &"meteor_radius", &"star_hit_radius", &"vortex_radius", &"slam_small_radius",
+				&"slam_large_radius", &"cloud_pool_radius", &"last_stand_blast_radius", &"revive_beam_radius", &"revive_column_splash_radius"]:
+			sizes[String(field)] = float(boss.data.get(field))
+		return sizes
+	var swings := {}
+	if boss is Bulwark:
+		swings = {"slash": func() -> Array: return boss._query_swing(Bulwark.ComboStep.SLASH),
+			"stab": func() -> Array: return boss._query_swing(Bulwark.ComboStep.STAB),
+			"stomp": func() -> Array: return boss._query_stomp(boss.get_stomp_center(), boss.stomp_radius)}
+	else:
+		swings = {"claws": func() -> Array: return boss._claw_hits(SkeletalCentipede.ARMS_BOTH, boss.global_transform)}
+	boss.in_hazard_room = false
+	var mark := StandIn.new()
+	add_child(mark)
+	var forward := boss.global_basis.z.normalized()
+	var reach := {}
+	for swing: String in swings:
+		reach[swing] = 0.0
+	for step in 400:
+		mark.global_position = boss.global_position + forward * (0.05 * step) + Vector3.UP
+		await get_tree().physics_frame
+		for swing: String in swings:
+			if mark in swings[swing].call():
+				reach[swing] = 0.05 * step
+	mark.free()
+	if boss is SkeletalCentipede:
+		reach["poison pool"] = (boss.data as CentipedeBossData).pool_radius
+		reach["roll"] = boss._roll_shape.radius
+	return reach
+
+
+func test_endless_is_unchanged() -> void:
+	print("\n[CASE] test_endless_is_unchanged")
+	await _setup(&"endless")
+	var rider := _spawn(&"rider", 3)
+	assert_true(not rider.is_elite and is_zero_approx(rider.mode_speed_limit), "No forced elite and no speed limit")
+	assert_true(rider.health.max_hp == rider.data.get_scaled_hp(_wm.get_wave_mults(3).x), "The wave's own HP")
+	assert_true(_wm.get_wave_curse(GameConfig.curse_min_wave - 1) == null \
+			and is_equal_approx(_wm.get_curse_chance(GameConfig.curse_min_wave), GameConfig.curse_chance), "The curse cards of GameConfig")
+	await _teardown()
+
+
+func test_rewards() -> void:
+	print("\n[CASE] test_rewards")
+	var gold := {}
+	var boss_gold := {}
+	var xp := {}
+	var on_died := func(_t: StringName, _w: int, _g: int, amount: float, _m: int, _p: Vector3, _k: StringName, _c: bool, _h: bool) -> void:
+		xp[_rs.mode.id] = amount
+	EventBus.enemy_died.connect(on_died)
+	for id: StringName in [&"campaign", &"endless", &"nightmare"]:
+		await _setup(id)
+		var enemy := _spawn(&"grunt", 3)
+		enemy.killer_source = &"HERO"
+		enemy.hit_by_commander = true
+		gold[id] = enemy._get_kill_gold()
+		boss_gold[id] = _wm._boss_gold_amount(5)
+		enemy._grant_kill_rewards()
+		await _teardown()
+	EventBus.enemy_died.disconnect(on_died)
+	assert_true(is_equal_approx(gold[&"campaign"], gold[&"endless"] * 1.4) and gold[&"endless"] > 0.0, "The campaign pays 40% more kill gold")
+	assert_true(absf(boss_gold[&"campaign"] - boss_gold[&"endless"] * 1.4) <= 1.0, "And boss gold")
+	assert_true(is_equal_approx(gold[&"nightmare"], gold[&"endless"]), "The nightmare pays plain gold")
+	assert_true(is_equal_approx(xp[&"nightmare"], xp[&"endless"] * 1.2) and xp[&"endless"] > 0.0, "And 20% more XP")
+	assert_true(is_equal_approx(xp[&"campaign"], xp[&"endless"]), "The campaign pays plain XP")
+
+
+func test_damage() -> void:
+	print("\n[CASE] test_damage")
+	var taken := {}
+	for id: StringName in [&"campaign", &"endless"]:
+		await _setup(id)
+		var enemy := _spawn(&"grunt", 1)
+		var row: Array[int] = []
+		for path in ["res://entities/fortress/fortress.tscn", "res://entities/commander/commander.tscn"]:
+			var target := (load(path) as PackedScene).instantiate() as Node3D
+			add_child(target)
+			target.process_mode = Node.PROCESS_MODE_DISABLED
+			await get_tree().process_frame
+			var health := target.get(&"health") as HealthComponent
+			# The Fortress only takes hits during a fight.
+			EventBus.state_changed.emit(&"COMBAT", &"PREP")
+			health.max_hp = 100000
+			health.hp = 100000
+			target.take_damage(DamageInfo.new(1000, Enums.DamageType.PHYSICAL, enemy))
+			row.append(100000 - health.hp)
+			var after_hit := health.hp
+			if target.is_in_group(&"commander"):
+				target.take_damage(DamageInfo.true_damage(100))
+				row.append(after_hit - health.hp)
+			target.free()
+		taken[id] = row
+		await _teardown()
+	var half: Array = taken[&"campaign"]
+	var full: Array = taken[&"endless"]
+	assert_true(full[0] > 0 and absi(half[0] * 2 - full[0]) <= 2, "The Fortress takes half in the campaign (%d of %d)" % [half[0], full[0]])
+	assert_true(full[1] > 0 and absi(half[1] * 2 - full[1]) <= 2, "The commander takes half (%d of %d)" % [half[1], full[1]])
+	assert_true(half[2] == full[2], "A fall is no attack and hurts as much as before")
+
+
+func test_commander_fall() -> void:
+	print("\n[CASE] test_commander_fall")
+	for row: Array in [[&"campaign", 0.05], [&"endless", GameConfig.revive_fortress_cost_pct], [&"nightmare", GameConfig.revive_fortress_cost_pct]]:
+		await _setup(row[0])
+		var fortress := (load("res://entities/fortress/fortress.tscn") as PackedScene).instantiate() as Fortress
+		add_child(fortress)
+		var commander := (load("res://entities/commander/commander.tscn") as PackedScene).instantiate() as Node3D
+		add_child(commander)
+		await get_tree().process_frame
+		var before := fortress.health.hp
+		commander.is_dead = true
+		commander.revive_state._on_commander_died()
+		assert_true(before - fortress.health.hp == roundi(fortress.health.max_hp * float(row[1])), "%s: a fall costs the Fortress %s of its max HP" % row)
+		commander.free()
+		fortress.free()
+		await _teardown()
+
+
+func test_how_a_won_run_ends() -> void:
+	print("\n[CASE] test_how_a_won_run_ends")
+	var won := [0]
+	var on_victory := func(_w: int, _s: Dictionary) -> void: won[0] += 1
+	EventBus.run_victory.connect(on_victory)
+	for id: StringName in [&"campaign", &"nightmare", &"endless"]:
+		_fresh_save()
+		won[0] = 0
+		await _setup(id)
+		_rs.waves_cleared = GameConfig.victory_wave
+		_wm.hidden_wave = WaveManager.HiddenWave.FIGHT
+		_wm._finish_hidden_wave()
+		await get_tree().process_frame
+		if id == &"endless":
+			assert_true(_rs.ended.is_empty() and won[0] == 1, "Endless goes on behind the victory panel")
+		else:
+			assert_true(_rs.ended == [GameState.VICTORY] and won[0] == 0 and not _wm._can_call_next_wave(), "%s is over once the hidden boss falls" % id)
+		assert_true(bool(SaveManager.get_section(SaveManager.FLAGS)["campaign_done"]) == (id == &"campaign"), "%s: only the campaign opens the other modes" % id)
+		await _teardown()
+	EventBus.run_victory.disconnect(on_victory)
+	var screen := (load("res://ui/screens/run_end.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	screen.show_summary(GameState.VICTORY, {"run_result": &"SURVIVED", "wave_index": 30, "waves_cleared": 30, "run_elapsed": 60.0}, -1)
+	assert_true(screen._result.text == tr("victory.title") and screen.get_rank() == RunRank.victory_rank(60.0), "RunEnd shows the win, ranked by its time")
+	screen.free()
+#endregion
+
+
+func test_mode_page() -> void:
+	print("\n[CASE] test_mode_page")
+	# The settled run of an earlier case left its notice on screen.
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	_fresh_save()
+	SaveManager.mark_beginner_done()
+	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._play.pressed.emit()
+	assert_true(menu._mode_page.visible and not menu._menu_page.visible and menu._campaign.has_focus(), "Play opens the mode page")
+	assert_true(not menu._campaign._dimmed and menu._endless._dimmed and menu._nightmare._dimmed, "The locked modes are dim")
+	menu._endless.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "A locked mode only says what opens it")
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	menu._campaign.pressed.emit()
+	await get_tree().process_frame
+	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "The campaign asks about the tutorial first")
+	RunLoader.tutorial_choice = RunLoader.TutorialChoice.NONE
+	ScreenManager.close_top_dialog()
+	await get_tree().process_frame
+	assert_true(not ScreenManager.has_dialog() and RunLoader.tutorial_choice == RunLoader.TutorialChoice.NONE and menu._mode_page.visible, "Esc closes the question and starts nothing")
+	for row: Array in [["%Yes", RunLoader.TutorialChoice.SKIP], ["%No", RunLoader.TutorialChoice.PLAY]]:
+		menu._campaign.pressed.emit()
+		await get_tree().process_frame
+		# The menu is not the running screen here, so the answer is kept and no run starts.
+		ScreenManager.find_child("WoodConfirm", true, false).get_node(row[0]).pressed.emit()
+		await get_tree().process_frame
+		assert_true(RunLoader.mode_id == GameModeData.CAMPAIGN and RunLoader.tutorial_choice == row[1], "%s is the answer of the run" % row[0])
+	menu.go_back()
+	assert_true(menu._menu_page.visible and menu._play.has_focus(), "Back returns to the menu")
+	menu.queue_free()
+	await get_tree().process_frame

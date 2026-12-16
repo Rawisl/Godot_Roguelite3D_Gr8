@@ -31,6 +31,11 @@ const MAX_HURT_PARTS := 3
 ## measured to its surface.
 @export var hurt_parts: Array[HurtPart] = []
 
+@export_group("Elite Column")
+## Radius and height of the purple column of a boss in a mode where everything is elite, in the boss's
+## own space; the centipede gives them at model_scale 1.
+@export var elite_aura_size: Vector2 = Vector2(1.7, 3.4)
+
 @export_group("Navigation")
 ## Navigation layers of the navmesh baked for the large agent (agent_radius). 0 keeps the
 ## regular navmesh.

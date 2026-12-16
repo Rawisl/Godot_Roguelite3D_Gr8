@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://0ih4e1g6n4gx"]
+
+[ext_resource type="Script" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"nightmare"
+name_key = &"mode.nightmare"
+needs_campaign = true
+ends_at_victory = true
+xp_mult = 1.2
+prestige_mult = 1.4
+all_elite = true
+boss_hp_mult = 2.0
+boss_size = 1.5
+curse_min_wave = 1
+curse_flat_chance = 0.3
