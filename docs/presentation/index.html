@@ -1368,6 +1368,16 @@
               toggleDemoPlay();
             }
             break;
+          case "x":
+          case "X": {
+            // The slide's own action: draw slowly, or export the numbers to the game
+            const action = slides[currentIndex].querySelector('[data-draw="slow"], #fixExport');
+            if (action) {
+              e.preventDefault();
+              action.click();
+            }
+            break;
+          }
           case "Home":
             e.preventDefault();
             goTo(0);
