@@ -422,8 +422,7 @@
     .demo-tools { position: absolute; right: 44px; top: 76px; z-index: 6; display: flex; gap: 6px; }
     .dock-chip { background: rgba(0,0,0,.55); border: 1px solid rgba(246,238,224,.3); color: var(--bone); font: 600 13px var(--sans); padding: 6px 12px; cursor: pointer; }
     .dock-chip:hover { background: rgba(246,238,224,.18); }
-    .dock-chip.is-active, .dock-chip.reel { background: var(--crimson); border-color: var(--crimson); }
-    .dock-chip.reel.is-on { background: var(--ember); border-color: var(--ember); color: var(--ink); }
+    .dock-chip.is-active { background: var(--crimson); border-color: var(--crimson); }
     .demo-badge { position: absolute; left: 50%; top: 50%; z-index: 4; width: 104px; height: 104px; margin: -52px 0 0 -52px; display: grid; place-items: center; border-radius: 50%;
       background: rgba(210,38,58,.88); box-shadow: 0 0 0 10px rgba(210,38,58,.25); pointer-events: none; opacity: 0; scale: .7; transition: opacity .3s, scale .4s var(--ease); }
     .demo-badge svg { width: 56px; height: 56px; margin-left: 6px; color: #fff; }
@@ -435,6 +434,7 @@
     .slide.demo.ui-on .demo-dock { translate: 0 0; opacity: 1; }
     .slide.demo.ui-on .demo-caption { bottom: 128px; }
     .dock-btn { position: relative; flex: 1; min-width: 0; display: block; padding: 0; background: #000; border: 2px solid transparent; color: var(--bone); font: 600 13px/1.25 var(--sans); text-align: left; cursor: pointer; overflow: hidden; }
+    .dock-btn:last-child { flex: 1.35; }
     .dock-btn img { display: block; width: 100%; height: 58px; object-fit: cover; opacity: .7; transition: opacity .3s; }
     .dock-btn span { display: block; padding: 5px 8px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dock-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
@@ -442,6 +442,10 @@
     .dock-btn.is-active { border-color: var(--ember); }
     .dock-btn.is-active img { opacity: 1; }
     .dock-btn .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--ember); }
+    /* The demo carries its own signs and HUD: while it plays, only the picture stays */
+    .demo-shade, .demo-title, .demo-tools, .demo-caption { opacity: 0; transition: opacity .4s var(--ease), bottom .4s var(--ease); }
+    .slide.demo.ui-on :is(.demo-shade, .demo-title, .demo-tools, .demo-caption) { opacity: 1; }
+    .slide.demo:not(.ui-on) :is(.demo-tools, .demo-dock) { pointer-events: none; }
 
     /* ================= Real-time 3D layers ================= */
     .stage3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 1; touch-action: none; }
@@ -658,7 +662,7 @@
         </section>
 
         <section class="slide demo" data-section="Thân" data-chapter="2" data-title="Demo gameplay">
-          <video class="demo-video" id="demoVideo" src="videos/clip_00_build.mp4" poster="assets/art/clip/clip_00_build.jpg" playsinline preload="auto"></video>
+          <video class="demo-video" id="demoVideo" src="videos/demo_full.mp4" poster="assets/art/clip/demo_full.jpg" playsinline preload="auto"></video>
           <div class="demo-shade"></div>
           <div class="demo-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></div>
           <h2 class="demo-title">Demo gameplay</h2>
@@ -667,17 +671,17 @@
             <button class="dock-chip" data-vid-rate="1.5" type="button">1.5x</button>
             <button class="dock-chip" data-vid-rate="2" type="button">2x</button>
             <button class="dock-chip" id="btnClipReplay" type="button">Phát lại</button>
-            <button class="dock-chip reel" id="btnReel" type="button">▶ Phát cả bộ</button>
           </div>
-          <div class="demo-caption"><strong id="clipCaptionTitle">Chuẩn bị</strong><span id="clipCaptionDesc">Đặt tháp lên tường thành, rồi đi qua cổng vào thành và trở ra trước khi quái tới.</span></div>
-          <aside class="demo-dock" aria-label="Danh sách clip">
-            <button class="dock-btn is-active" type="button" data-clip-src="videos/clip_00_build.mp4" data-clip-title="Chuẩn bị" data-clip-desc="Đặt tháp lên tường thành, rồi đi qua cổng vào thành và trở ra trước khi quái tới."><img src="assets/art/clip/clip_00_build.jpg" alt=""><span>Xây tháp và vào thành<small>0:16</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_01_wave.mp4" data-clip-title="Đợt 1" data-clip-desc="Tháp trên thành yểm trợ, cáo ra giữ cửa trước đợt quái đầu và chém để gom vàng."><img src="assets/art/clip/clip_01_wave.jpg" alt=""><span>Đợt đầu tiên<small>0:13</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_02_skills.mp4" data-clip-title="Kỹ năng" data-clip-desc="Kéo quái vào một điểm bằng Hố đen, dồn sát thương bằng Mưa kiếm và Chấn Địa."><img src="assets/art/clip/clip_02_skills.jpg" alt=""><span>Kỹ năng<small>0:21</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_03_weather.mp4" data-clip-title="Thời tiết" data-clip-desc="Mưa, sương mù, bão cát và huyết nguyệt lần lượt kéo qua đấu trường, đổi cả ánh sáng lẫn không khí."><img src="assets/art/clip/clip_03_weather.jpg" alt=""><span>Thời tiết<small>0:44</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_04_bulwark.mp4" data-clip-title="Đợt 5" data-clip-desc="Bulwark bước ra cùng dàn hộ tống và đánh trước cổng thành."><img src="assets/art/clip/clip_04_bulwark.jpg" alt=""><span>Boss Bulwark<small>0:14</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_05_centipede.mp4" data-clip-title="Đợt 10" data-clip-desc="Rết xương nhiều đốt phun độc, ép người chơi vừa né vừa tung kỹ năng."><img src="assets/art/clip/clip_05_centipede.jpg" alt=""><span>Boss Rết xương<small>0:17</small></span></button>
-            <button class="dock-btn" type="button" data-clip-src="videos/clip_06_hazard.mp4" data-clip-title="Hazard Trial" data-clip-desc="Bị kéo vào phòng riêng cùng boss. Phá hết cọc theo thứ tự để boss mất máu và bị choáng."><img src="assets/art/clip/clip_06_hazard.jpg" alt=""><span>Hazard Trial<small>0:28</small></span></button>
+          <div class="demo-caption"><strong id="clipCaptionTitle">Chuẩn bị</strong><span id="clipCaptionDesc">Xuất hiện trong thành, mua hai thẻ kỹ năng rồi dựng tháp trên tường thành.</span></div>
+          <aside class="demo-dock" aria-label="Các cảnh trong video">
+            <button class="dock-btn is-active" type="button" data-clip-at="0" data-clip-desc="Xuất hiện trong thành, mua hai thẻ kỹ năng rồi dựng tháp trên tường thành."><img src="assets/art/clip/demo_00.jpg" alt=""><span>Chuẩn bị<small>0:00</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="17" data-clip-desc="Cáo ra trước cổng giữ chân quái, tháp trên thành bắn yểm trợ."><img src="assets/art/clip/demo_01.jpg" alt=""><span>Đợt đầu tiên<small>0:17</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="20.5" data-clip-desc="Dùng vàng kiếm được mua thẻ kỹ năng giữa các đợt."><img src="assets/art/clip/demo_02.jpg" alt=""><span>Mua thẻ<small>0:20</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="26" data-clip-desc="Làm quen đòn đánh của boss, né rồi phản công."><img src="assets/art/clip/demo_03.jpg" alt=""><span>Boss Bulwark<small>0:26</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="30.7" data-clip-desc="Bị kéo vào phòng riêng cùng boss, phá trụ theo thứ tự từ thấp đến cao."><img src="assets/art/clip/demo_04.jpg" alt=""><span>Hazard Trial<small>0:30</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="37.5" data-clip-desc="Mua bình máu, sửa và đổi vũ khí trước khi đợt kế tiếp bắt đầu."><img src="assets/art/clip/demo_05.jpg" alt=""><span>Về thành<small>0:37</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="42.5" data-clip-desc="Mưa, sương mù, bão cát và trăng máu, mỗi loại đổi luật chơi một kiểu."><img src="assets/art/clip/demo_06.jpg" alt=""><span>Thời tiết<small>0:42</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="47.9" data-clip-desc="Hạ Boss Rết xương, rồi đối đầu Necromancer, boss ẩn với hai giai đoạn."><img src="assets/art/clip/demo_07.jpg" alt=""><span>Thử thách cuối cùng<small>0:47</small></span><i class="fill"></i></button>
           </aside>
         </section>
 
@@ -752,7 +756,7 @@
             <h3 class="reveal d2">Mời thầy cô và các bạn đặt câu hỏi</h3>
             <p class="reveal d3">Tàn Dương Bất Diệt<br>Nhóm 8</p>
           </div>
-          <div class="credits">Nhạc: Kevin MacLeod (CC BY 4.0). Asset: KayKit, Kenney, Poly Haven (CC0) và nhóm tự dựng. Engine: Godot và Blender.</div>
+          <div class="credits">Nhạc: “Killers” và các bài khác của Kevin MacLeod (incompetech.com, CC BY 4.0). Asset: KayKit, Kenney, Poly Haven (CC0) và nhóm tự dựng. Engine: Godot và Blender.</div>
         </section>
 
       </div>
@@ -911,7 +915,7 @@
         setStep(slide, full ? slide._max : 0);
         runCounters(slide, true);
         syncLoops(slide);
-        if (slide === demoSlide) showDemoUi();
+        if (slide === demoSlide) syncPaused();
       }
 
       // A warm bloom marks the move from one part of the talk to the next (Mở, Thân, Kết)
@@ -996,7 +1000,6 @@
         const vid = document.getElementById("demoVideo");
         if (vid && !slides[currentIndex].contains(vid)) {
           if (!vid.paused) vid.pause();
-          setReel(false);
         }
       }
 
@@ -1096,7 +1099,7 @@
           case "R":
             if (slides[currentIndex] === demoSlide) {
               e.preventDefault();
-              toggleReel();
+              replayDemo();
             }
             break;
           case "k":
@@ -1176,23 +1179,19 @@
         else if (relX > 0.86) advance();
       });
 
-      // ==================== DEMO REEL ====================
+      // ==================== DEMO VIDEO ====================
       const demoSlide = document.querySelector(".slide.demo");
       const demoVideo = document.getElementById("demoVideo");
-      const clipButtons = Array.from(document.querySelectorAll("[data-clip-src]"));
       const rateButtons = Array.from(document.querySelectorAll("[data-vid-rate]"));
       const btnClipReplay = document.getElementById("btnClipReplay");
-      const btnReel = document.getElementById("btnReel");
+      let currentRate = 1;
+      const clipButtons = Array.from(document.querySelectorAll("[data-clip-at]"));
+      const clipStarts = clipButtons.map((b) => Number(b.dataset.clipAt));
       const clipCaptionTitle = document.getElementById("clipCaptionTitle");
       const clipCaptionDesc = document.getElementById("clipCaptionDesc");
-      let currentRate = 1;
-      let reel = false;
-      let activeClip = 0;
+
+      // The strip, buttons and captions show on movement and while paused, and get out of the picture otherwise
       let uiTimer = null;
-
-      clipButtons.forEach((b) => b.insertAdjacentHTML("beforeend", '<i class="fill"></i>'));
-
-      // The strip and buttons show on movement and while paused, and get out of the picture otherwise
       function showDemoUi() {
         demoSlide.classList.add("ui-on");
         clearTimeout(uiTimer);
@@ -1202,41 +1201,48 @@
       }
       function syncPaused() {
         demoSlide.classList.toggle("is-paused", demoVideo.paused);
-        if (demoVideo.paused) {
-          demoSlide.classList.add("ui-on");
-          clearTimeout(uiTimer);
-        } else {
-          showDemoUi();
-        }
+        showDemoUi();
       }
       ["play", "pause", "ended", "loadstart"].forEach((ev) => demoVideo.addEventListener(ev, syncPaused));
       demoSlide.addEventListener("mousemove", showDemoUi);
 
-      function updateFills() {
-        const pct = demoVideo.duration ? demoVideo.currentTime / demoVideo.duration : 0;
+      // The scene buttons follow the video: the running scene is lit and its bar fills
+      let activeClip = 0;
+      function syncClips() {
+        const now = demoVideo.currentTime, total = demoVideo.duration || 0;
+        let active = 0;
+        clipStarts.forEach((start, i) => { if (now >= start - 0.05) active = i; });
         clipButtons.forEach((b, i) => {
-          const done = i < activeClip && reel;
-          b.querySelector(".fill").style.width = (done ? 100 : i === activeClip ? pct * 100 : 0) + "%";
+          const end = i + 1 < clipStarts.length ? clipStarts[i + 1] : total;
+          const part = Math.min(1, Math.max(0, (now - clipStarts[i]) / Math.max(0.1, end - clipStarts[i])));
+          b.querySelector(".fill").style.width = (i === active ? part * 100 : 0) + "%";
         });
+        if (active === activeClip) return;
+        activeClip = active;
+        clipButtons.forEach((b, i) => b.classList.toggle("is-active", i === active));
+        clipCaptionTitle.textContent = clipButtons[active].querySelector("span").firstChild.textContent;
+        clipCaptionDesc.textContent = clipButtons[active].dataset.clipDesc;
       }
-      demoVideo.addEventListener("timeupdate", updateFills);
+      ["timeupdate", "seeking"].forEach((ev) => demoVideo.addEventListener(ev, syncClips));
 
-      function setReel(on) {
-        reel = on;
-        btnReel.textContent = on ? "■ Dừng" : "▶ Phát cả bộ";
-        btnReel.classList.toggle("is-on", on);
-        updateFills();
-      }
-
-      function toggleReel() {
-        if (reel) {
-          setReel(false);
-          demoVideo.pause();
-        } else {
-          setReel(true);
-          playDemoClip(clipButtons[0], true);
+      // Some local servers cannot serve a part of a file, and the video then jumps back to 0 on a seek:
+      // in that case the whole file is loaded into memory once.
+      let demoLoaded = null;
+      async function seekDemo(time) {
+        const canSeek = () => demoVideo.seekable.length > 0 && demoVideo.seekable.end(0) > 0;
+        if (demoVideo.readyState >= 1 && !canSeek()) {
+          demoLoaded = demoLoaded || fetch(demoVideo.currentSrc).then((res) => res.blob()).then((blob) => new Promise((done) => {
+            demoVideo.addEventListener("loadedmetadata", done, { once: true });
+            demoVideo.src = URL.createObjectURL(blob);
+          }));
+          await demoLoaded.catch(() => {});
         }
+        demoVideo.currentTime = time;
       }
+      clipButtons.forEach((btn, i) => btn.addEventListener("click", async () => {
+        await seekDemo(clipStarts[i]);
+        if (slides[currentIndex] === demoSlide && demoVideo.paused) toggleDemoPlay();
+      }));
 
       function toggleDemoPlay() {
         if (demoVideo.paused) {
@@ -1249,47 +1255,8 @@
         }
       }
 
-      function playDemoClip(btn, autoPlay = true) {
-        clipButtons.forEach((b) => b.classList.remove("is-active"));
-        btn.classList.add("is-active");
-        activeClip = clipButtons.indexOf(btn);
-        const src = btn.dataset.clipSrc;
-        clipCaptionTitle.textContent = btn.dataset.clipTitle || "";
-        clipCaptionDesc.textContent = btn.dataset.clipDesc || "";
-
-        if (demoVideo.getAttribute("src") !== src) {
-          demoVideo.setAttribute("src", src);
-          demoVideo.poster = btn.querySelector("img").src;
-          demoVideo.load();
-        } else {
-          demoVideo.currentTime = 0;
-        }
-        demoVideo.playbackRate = currentRate;
-        updateFills();
-
-        if (autoPlay) {
-          demoVideo.play().catch(() => {
-            demoVideo.muted = true;
-            demoVideo.play().catch(() => {});
-          });
-        }
-      }
-
       demoVideo.addEventListener("loadeddata", () => { demoVideo.playbackRate = currentRate; });
-      demoVideo.addEventListener("ended", () => {
-        if (!reel) return;
-        if (activeClip < clipButtons.length - 1) playDemoClip(clipButtons[activeClip + 1], true);
-        else setReel(false);
-      });
       demoVideo.addEventListener("click", toggleDemoPlay);
-
-      clipButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          setReel(false);
-          playDemoClip(btn, true);
-        });
-      });
-      btnReel.addEventListener("click", toggleReel);
 
       rateButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1300,11 +1267,12 @@
         });
       });
 
-      btnClipReplay.addEventListener("click", () => {
+      function replayDemo() {
         demoVideo.currentTime = 0;
         demoVideo.playbackRate = currentRate;
         demoVideo.play().catch(() => {});
-      });
+      }
+      btnClipReplay.addEventListener("click", replayDemo);
 
       // Contents columns jump to their chapter
       document.querySelectorAll(".toc-col").forEach((col) => {
