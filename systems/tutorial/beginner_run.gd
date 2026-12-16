@@ -123,6 +123,10 @@ var _gift_waits := false
 var _handed: Array[StringName] = []
 ## The lessons that come when something happens have come.
 var _mithril_given := false
+## The wave the Fortress first fell to BeginnerData.mithril_at in, 0 before that. The Mithril lesson
+## comes once that wave is over: in the break after it, or as the next wave starts when the clock brings
+## it on with enemies of the first still about.
+var _mithril_wave := 0
 var _potion_given := false
 var _broken_told := false
 ## The potion was handed over in this run.
@@ -922,6 +926,7 @@ func _begin() -> void:
 func _process(_delta: float) -> void:
 	_cast_kept_skill()
 	_watch_broken_weapon()
+	_watch_fortress()
 	if _combat_free and wave_manager.wave_state == Enums.WaveState.PREP and notice == &"":
 		if wave_manager.waves_cleared == 2 and not _stock_given:
 			wave_manager.clock_held = true
@@ -1177,6 +1182,15 @@ func _triggers_left() -> bool:
 				and not _card_due and _scroll_at == INF and not _scroll_at_wave_end and not _cards_left() and not _cast_due)
 
 
+## Notes the wave the Fortress first fell low in, for the Mithril lesson.
+func _watch_fortress() -> void:
+	if _mithril_given or _mithril_wave > 0:
+		return
+	var wall := stage.fortress()
+	if wall != null and not wall.is_destroyed() and wall.health.get_health_ratio() <= data.mithril_at:
+		_mithril_wave = maxi(wave_manager.current_wave, 1)
+
+
 ## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the commander half,
 ## and so on down the list. The Mithril lesson waits for the break after the wave that brought the
 ## Fortress down to its mark, as the cards do: the commander walks to the gate for the repair.
@@ -1184,7 +1198,7 @@ func _due_trigger() -> StringName:
 	var wall := stage.fortress()
 	if not _mithril_given and wall != null and not wall.is_destroyed() \
 			and wall.health.get_health_ratio() <= data.mithril_at \
-			and wave_manager.wave_state == Enums.WaveState.PREP:
+			and (wave_manager.wave_state == Enums.WaveState.PREP or (_mithril_wave > 0 and wave_manager.current_wave > _mithril_wave)):
 		return BeginnerSteps.GIFT_MITHRIL
 	var health := stage.hero_health()
 	if not _potion_given and health != null and health.hp > 0 and health.get_health_ratio() < data.potion_under:
