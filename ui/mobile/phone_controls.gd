@@ -63,6 +63,11 @@ var _fingers: Dictionary[int, StringName] = {}
 var _swap_origin := Vector2.ZERO
 var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
+## Fingers other than the first that came down on a button of the reward drawer, and where: only
+## the first finger is turned into a mouse click, so with it on the stick a card could not be bought.
+var _tray_taps: Dictionary[int, Vector2] = {}
+## The finger the engine turns into the mouse: the first one down while no other is (-1 for none).
+var _mouse_finger := -1
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
 @onready var _battle_cry: Control = $"../BattleCryCell"
@@ -71,6 +76,7 @@ var _swap: WeaponSwap
 @onready var _toasts: Control = $"../AlertLayer/ToastColumn"
 
 func _ready() -> void:
+	add_to_group(&"phone_controls")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for slot: SkillCell in _skills.get_children():
@@ -362,6 +368,10 @@ func _inside_cell(cell: Control, point: Vector2) -> bool:
 func _has_point(point: Vector2) -> bool:
 	return is_node_ready() and not _region(point).is_empty()
 
+## True when a press at this point of the viewport lands on one of the buttons or the stick.
+func takes_press(viewport_point: Vector2) -> bool:
+	return is_node_ready() and is_visible_in_tree() and _has_point(get_global_transform_with_canvas().affine_inverse() * viewport_point)
+
 func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventScreenTouch or not event.pressed or event.canceled:
 		return
@@ -438,7 +448,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
+	var clicks := _follow_mouse_finger(event)
 	if _handle_drawer_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if not clicks and _handle_tray_tap(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventScreenDrag or event is InputEventScreenTouch):
@@ -478,6 +492,60 @@ func _input(event: InputEvent) -> void:
 				_swap.release()
 		queue_redraw()
 	get_viewport().set_input_as_handled()
+
+## True for a touch of the finger the engine also turns into the mouse, as it does: the first one
+## down while no other is, until it lifts.
+func _follow_mouse_finger(event: InputEvent) -> bool:
+	var touch := event as InputEventScreenTouch
+	if touch == null:
+		return false
+	var clicks := touch.index == _mouse_finger or (touch.pressed and _mouse_finger == -1)
+	if touch.pressed and _mouse_finger == -1:
+		_mouse_finger = touch.index
+	elif not touch.pressed and touch.index == _mouse_finger:
+		_mouse_finger = -1
+	return clicks
+
+
+## A second finger tapping a card, the reroll, a skill to swap out or the tab of the reward drawer
+## presses it, while the first walks or aims (the first one is a click already).
+func _handle_tray_tap(event: InputEvent) -> bool:
+	var touch := event as InputEventScreenTouch
+	if touch == null or TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if touch.pressed:
+		if _fingers.has(touch.index):
+			return false
+		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * touch.position
+		if not _region(point).is_empty() or _tray_button_at(touch.position) == null:
+			return false
+		_tray_taps[touch.index] = touch.position
+		return true
+	if not _tray_taps.has(touch.index):
+		return false
+	var from: Vector2 = _tray_taps[touch.index]
+	_tray_taps.erase(touch.index)
+	if not touch.canceled and from.distance_to(touch.position) <= 24.0 * _factor:
+		var button := _tray_button_at(touch.position)
+		if button != null:
+			button.pressed.emit()
+	return true
+
+
+## The button of the reward drawer on top under a point of the screen, null for none.
+func _tray_button_at(screen_point: Vector2) -> BaseButton:
+	var tray := get_node_or_null(^"../RewardPick") as Control
+	if tray == null or not tray.is_visible_in_tree():
+		return null
+	var found: BaseButton = null
+	for node in tray.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		if not button.is_visible_in_tree() or button.disabled or button.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * screen_point):
+			found = button
+	return found
+
 
 func _handle_drawer_input(event: InputEvent) -> bool:
 	if not is_node_ready() or TimeManager.is_paused or ScreenManager.has_dialog():

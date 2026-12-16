@@ -191,8 +191,13 @@ func _input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if not tray.get_global_rect().has_point(press.position) and not tab.get_global_rect().has_point(press.position):
-		_toggle(false)
+	if tray.get_global_rect().has_point(press.position) or tab.get_global_rect().has_point(press.position):
+		return
+	# On a phone the stick and the buttons stay usable under the open drawer: walking does not shut it.
+	var controls := get_tree().get_first_node_in_group(&"phone_controls")
+	if controls != null and controls.call(&"takes_press", press.position):
+		return
+	_toggle(false)
 
 
 func _read_gold() -> void:
