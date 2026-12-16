@@ -298,8 +298,9 @@ func find_places() -> void:
 		return
 	match _run.step:
 		BeginnerSteps.MOVE:
-			# The phone's joystick until the first steps; a PC has its keys beside the commander.
-			if PhoneInput.enabled and not _run.has_moved():
+			# The phone's joystick until the first steps; a PC has its keys beside the commander. A stall
+			# opened meanwhile is left in full view.
+			if PhoneInput.enabled and not _run.has_moved() and not TownStallPanel.is_any_open(get_tree()):
 				_light_phone(&"stick_rect")
 		BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON:
 			_light_slot()
@@ -647,7 +648,15 @@ func _on_character_panel() -> void:
 func _on_beginner_step(step: StringName) -> void:
 	if _run.practice.is_empty() or _run.practice == &"trade" or _step_before in [BeginnerSteps.LURE, BeginnerSteps.TAP_SWAP]:
 		_clear_light()
-	stall_prompt.visible = not BeginnerSteps.NO_STALLS.has(step)
+	var no_stalls := BeginnerSteps.NO_STALLS.has(step)
+	if _run.practice.is_empty():
+		# The stalls are open from the start of the run. Only the build lesson shuts them, and the
+		# panel open as it begins, so the lit slot is not under a window.
+		no_stalls = step in [BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON] and not _run.is_quiet()
+		if no_stalls:
+			shop_panel.hide()
+			smithy_panel.hide()
+	stall_prompt.visible = not no_stalls
 	if _run.practice == &"trade":
 		var target := _run.market_target()
 		if target == TownArea.STALL_NONE:

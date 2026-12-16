@@ -502,7 +502,7 @@ func test_opening_order() -> void:
 	assert_true(_hero.health.hp == _hero.health.max_hp, "The commander starts with full HP")
 	assert_true(not _pointer().reward_pick.get(&"opened"), "The skill cards do not open over it")
 	var clocks := get_tree().current_scene.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.has_method(&"show_time"))
-	assert_true(not _pointer().stall_prompt.visible, "Nothing leads to the market")
+	assert_true(_pointer().stall_prompt.visible and _run.allows(TownStallPrompt.ACTION), "The stalls are open from the start")
 	assert_true(clocks.size() == 1 and clocks[0]._shown == 0, "No countdown shows while it is held")
 	var hint := get_tree().current_scene.find_child("BeginnerHint", true, false) as BeginnerHint
 	# A lambda captures a copy of a bool: the array is shared.
@@ -580,6 +580,7 @@ func test_guided_towers() -> void:
 	var at := camera.unproject_position(slots[1].global_position)
 	assert_true(picker._pick_at(at) == slots[1] and not _pointer()._has_point(at), "A click on the lit slot reaches it")
 	assert_true(slots[1].marker.visible and not slots[2].marker.visible and not slots[0].marker.visible, "Only that slot glows")
+	assert_true(not _pointer().stall_prompt.visible and not _pointer().shop_panel.visible, "The build lesson shuts the stalls")
 	picker._select_slot(slots[1])
 	await _until(func() -> bool: return false, 1.0)
 	var panel := _pointer().build_panel as BuildPanel

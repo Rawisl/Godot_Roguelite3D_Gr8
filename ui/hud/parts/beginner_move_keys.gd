@@ -71,6 +71,8 @@ func _process(_delta: float) -> void:
 	_place()
 	if not _shown:
 		return
+	# A stall opened over the lesson: the keys step aside until its window shuts.
+	visible = not TownStallPanel.is_any_open(get_tree())
 	if ACTIONS.any(Input.is_action_pressed):
 		# The player knows what to do.
 		_show(false)

@@ -170,10 +170,11 @@ const _SKILLS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 
 ## The keys a step lets through. A step that is not listed holds nothing back.
 const KEYS := {
-	MOVE: _WALK,
+	# The stalls take their key from the start.
+	MOVE: _WALK + [&"interact"],
 	BUILD_ARROW: [],
 	BUILD_CANNON: [],
-	BUILD_REST: _WALK + [&"slot_highlight_toggle", &"show_ranges"],
+	BUILD_REST: _WALK + [&"slot_highlight_toggle", &"show_ranges", &"interact"],
 	LEAVE_TOWN: _WALK + [&"interact"],
 	VIEW: _WALK,
 	VIEW_BACK: _WALK,
@@ -265,7 +266,8 @@ const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_
 	CAST, CALL_WAVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
-## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
+## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them. In the
+## beginner run only the build lesson shuts them (BeginnerPointer).
 const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT,
 	WATCH_SIEGE, DEFEND_OUT, LEAVE_AGAIN]
 ## Steps that only show something; they end by themselves.
