@@ -2,7 +2,7 @@ class_name BeginnerGift
 extends Control
 ## What the beginner run hands over (BeginnerRun.gift): its icon grows in the middle of the screen
 ## with its name, and after BeginnerData.gift_hold a line under it asks for any key, button or tap
-## (the dash and the Battlecry go on by themselves). Only then does it fly to its place on the HUD, where a ring goes out from it, so nothing goes by
+## (what is in GOES_ON goes on by itself). Only then does it fly to its place on the HUD, where a ring goes out from it, so nothing goes by
 ## unseen at a higher speed. The fight stands still meanwhile. A weapon that broke comes the same way,
 ## grey and cracked, and flies to the weapon cell; the smithy that mends it comes with a line on where
 ## it stands, and fades where it is.
@@ -16,6 +16,11 @@ const ICONS := {
 	BeginnerSteps.GIFT_ITEM_MITHRIL_PACK: preload("res://art/icons/mithril_icon.png"),
 	BeginnerSteps.GIFT_SMITHY_CARD: preload("res://art/icons/ui/anvil_icon.svg"),
 }
+
+## What flies to its place by itself once shown, with no press asked.
+const GOES_ON: Array[StringName] = [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY,
+	BeginnerSteps.GIFT_ITEM_POTION, BeginnerSteps.GIFT_ITEM_SCROLL, BeginnerSteps.GIFT_ITEM_MITHRIL,
+	BeginnerSteps.GIFT_ITEM_MITHRIL_PACK]
 
 ## Colour of the rings round the place the thing lands on. Palette `beginner_light`.
 @export var ring_color := Color("#ffc83d")
@@ -130,10 +135,10 @@ func _play(gift: StringName) -> void:
 	_motion.chain().tween_callback(_ask)
 
 
-## The line under the name comes, and the press is taken from now on. The dash and the Battlecry
-## ask for nothing: they fly straight to their buttons once they have been shown.
+## The line under the name comes, and the press is taken from now on. What is in GOES_ON asks for
+## nothing: it flies straight to its place once shown.
 func _ask() -> void:
-	if _run.gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY]:
+	if _run.gift in GOES_ON:
 		_run.let_gift_go()
 		return
 	_asking = true
