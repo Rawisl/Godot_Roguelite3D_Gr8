@@ -126,7 +126,7 @@ func _draw_trail(curve: Curve3D) -> void:
 		return
 	var space := get_world_3d().direct_space_state
 	# On at the start of each beat, then fading out until the next.
-	var beat := fmod(Time.get_ticks_msec() / 1000.0, BLINK_TIME) / BLINK_TIME
+	var beat := fmod(TimeManager.real_time, BLINK_TIME) / BLINK_TIME
 	var color := TRAIL_COLOR
 	color.a = lerpf(1.0, BLINK_LOW, ease(beat, 0.6))
 	var spots: Array[float] = []
