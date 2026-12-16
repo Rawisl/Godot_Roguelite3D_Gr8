@@ -205,6 +205,33 @@ func is_risen() -> bool:
 	return _rise >= 1.0
 
 
+## True while a cut can still land on it: up and not broken.
+func can_be_targeted() -> bool:
+	return is_risen() and not broken
+
+
+## The point of its side nearest from, on the ground: where a swing aimed at it lands.
+func get_flat_hit_point(from: Vector3) -> Vector3:
+	var to := Vector3(from.x - global_position.x, 0.0, from.z - global_position.z)
+	if to.length() <= RADIUS:
+		return Vector3(global_position.x, from.y, global_position.z)
+	return Vector3(global_position.x, from.y, global_position.z) + to.normalized() * RADIUS
+
+
+## The pillars of the Hazard room a cut can land on, within reach of from (flat distance to the side).
+static func standing(tree: SceneTree, from: Vector3, reach: float) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for node in tree.get_nodes_in_group(&"hazard_pillar"):
+		var pillar := node as HazardPillar
+		if pillar == null or not pillar.can_be_targeted():
+			continue
+		var to := pillar.get_flat_hit_point(from) - from
+		to.y = 0.0
+		if to.length() <= reach:
+			found.append(pillar)
+	return found
+
+
 ## Sword and skills land here. Only the commander counts; the pillar takes no HP.
 func take_damage(damage_input: Variant, _damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if broken or not is_risen():

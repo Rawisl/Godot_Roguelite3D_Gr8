@@ -1868,7 +1868,7 @@ func _start_attack(hit_index: int) -> void:
 	var target := _lunge_target()
 	var to_target := Vector3.ZERO
 	if target != null:
-		to_target = target.get_flat_hit_point(global_position) - global_position
+		to_target = (target.call(&"get_flat_hit_point", global_position) as Vector3) - global_position
 		to_target.y = 0.0
 		if to_target.length() > 0.01:
 			_attack_strike_dir = to_target.normalized()
@@ -1910,8 +1910,9 @@ func _start_attack(hit_index: int) -> void:
 ## nearest the cursor within sword_lunge_cursor_radius of it, else the nearest one in the fan of
 ## sword_lunge_cone_deg either side of the way the commander faces, all within sword_lunge_range.
 ## A phone has no cursor: its attack button takes the one the auto_target setting picks in that
-## range, as a skill tapped on its button does (SkillAim.pick_among). Null when there is none.
-func _lunge_target() -> Enemy:
+## range, as a skill tapped on its button does (SkillAim.pick_among); in the Hazard room the pillars
+## still standing are among them. Null when there is none.
+func _lunge_target() -> Node3D:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
 		return null
 	var candidates: Array[Enemy] = []
@@ -1924,7 +1925,11 @@ func _lunge_target() -> Enemy:
 		if to.length() <= stats.sword_lunge_range and to.length() > 0.01:
 			candidates.append(enemy)
 	if PhoneInput.enabled:
-		return SkillAim.pick_among(candidates, global_position, aim_dir) as Enemy
+		var all: Array[Node3D] = []
+		all.append_array(candidates)
+		if is_in_hazard_room():
+			all.append_array(HazardPillar.standing(get_tree(), global_position, stats.sword_lunge_range))
+		return SkillAim.pick_among(all, global_position, aim_dir)
 	var best: Enemy = null
 	if aim_point != Vector3.INF:
 		best = _lunge_lane_target(candidates)

@@ -106,7 +106,7 @@ static func pick_among(enemies: Array, from: Vector3, facing: Vector3) -> Node3D
 	var front_d := INF
 	var back_d := INF
 	for enemy: Node3D in enemies:
-		var offset := Vector3(enemy.global_position.x - from.x, 0.0, enemy.global_position.z - from.z)
+		var offset := _flat_offset(enemy, from)
 		var d := offset.length()
 		if ahead.is_zero_approx() or offset.dot(ahead) >= 0.0:
 			if d < front_d:
@@ -118,6 +118,12 @@ static func pick_among(enemies: Array, from: Vector3, facing: Vector3) -> Node3D
 	return best_front if best_front != null else best_back
 
 
+## From from to a target on the ground plane: to its centre, or for a Hazard pillar to the side a cut lands on.
+static func _flat_offset(target: Node3D, from: Vector3) -> Vector3:
+	var at := (target as HazardPillar).get_flat_hit_point(from) if target is HazardPillar else target.global_position
+	return Vector3(at.x - from.x, 0.0, at.z - from.z)
+
+
 ## The enemy among enemies with the least HP, or the smallest share of it.
 static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node3D:
 	var best: Node3D = null
@@ -125,12 +131,15 @@ static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node
 	var best_d := INF
 	for enemy: Node3D in enemies:
 		var health := enemy.get(&"health") as HealthComponent
-		if health == null:
+		# A Hazard pillar has no HP: one cut breaks it, so it is the weakest there is.
+		var hp := 0.0
+		if health != null:
+			hp = float(health.hp)
+			if by_share:
+				hp /= maxf(float(health.max_hp), 1.0)
+		elif not enemy is HazardPillar:
 			continue
-		var hp := float(health.hp)
-		if by_share:
-			hp /= maxf(float(health.max_hp), 1.0)
-		var d := Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length()
+		var d := _flat_offset(enemy, from).length()
 		if hp < best_hp or (is_equal_approx(hp, best_hp) and d < best_d):
 			best = enemy
 			best_hp = hp
@@ -150,6 +159,9 @@ func _in_reach(caster: Node3D) -> Array[Node3D]:
 			continue
 		if Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length() <= reach:
 			found.append(enemy)
+	# In the Hazard room the pillars to cut are targets too.
+	if caster.has_method(&"is_in_hazard_room") and caster.call(&"is_in_hazard_room"):
+		found.append_array(HazardPillar.standing(caster.get_tree(), from, reach))
 	return found
 
 
