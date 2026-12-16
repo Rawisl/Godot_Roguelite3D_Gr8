@@ -694,7 +694,10 @@ func _aim_spot() -> Variant:
 		return null
 	var from := commander.global_position
 	var wish: Vector3
-	if _aim_moved:
+	if _aim.shape == SkillAim.Shape.AROUND:
+		# A skill round the commander has no way to point: it is ready the moment the button is held.
+		wish = from
+	elif _aim_moved:
 		var camera := get_viewport().get_camera_3d()
 		if camera == null:
 			return null
