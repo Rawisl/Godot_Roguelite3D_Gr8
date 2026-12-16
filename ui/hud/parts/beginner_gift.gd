@@ -1,8 +1,8 @@
 class_name BeginnerGift
 extends Control
 ## What the beginner run hands over (BeginnerRun.gift): its icon grows in the middle of the screen
-## with its name, and after BeginnerData.gift_hold a line under it asks for any key, button or tap.
-## Only then does it fly to its place on the HUD, where a ring goes out from it, so nothing goes by
+## with its name, and after BeginnerData.gift_hold a line under it asks for any key, button or tap
+## (the dash and the Battlecry go on by themselves). Only then does it fly to its place on the HUD, where a ring goes out from it, so nothing goes by
 ## unseen at a higher speed. The fight stands still meanwhile. A weapon that broke comes the same way,
 ## grey and cracked, and flies to the weapon cell; the smithy that mends it comes with a line on where
 ## it stands, and fades where it is.
@@ -130,8 +130,12 @@ func _play(gift: StringName) -> void:
 	_motion.chain().tween_callback(_ask)
 
 
-## The line under the name comes, and the press is taken from now on.
+## The line under the name comes, and the press is taken from now on. The dash and the Battlecry
+## ask for nothing: they fly straight to their buttons once they have been shown.
 func _ask() -> void:
+	if _run.gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY]:
+		_run.let_gift_go()
+		return
 	_asking = true
 	set_process(true)
 
