@@ -1668,16 +1668,10 @@ beginner.more_potions.body,Vào shop trong thành để có thể mua thêm bìn
 phone.beginner.more_potions,Vào shop trong thành để có thể mua thêm bình máu
 beginner.key.back_out,Bấm ra ngoài để thoát
 beginner.key.give_up,Chọn kỹ năng để bỏ
-boss_armor.kicker,Boss còn giáp
-boss_armor.title,Đánh đúng loại để phá giáp
-boss_armor.lead,"Mỗi đòn của chỉ huy thuộc một trong hai loại: Vật lý hoặc Phép. Boss kháng một loại, loại kia thì không."
-boss_armor.sign.title,Nhìn biểu tượng này
-boss_armor.sign.body,"Nó nằm cạnh tên boss, trên thanh máu. Vòng đỏ nghĩa là boss kháng loại đó.\n{boss} kháng {type}."
-boss_armor.resisted.title,"{type}: mất {armor}% sát thương"
-boss_armor.resisted.body,"Các kỹ năng này đánh vào giáp rất yếu.\nVỡ giáp rồi thì chỉ còn mất {after}%."
-boss_armor.full.title,"{other}: đủ sát thương"
-boss_armor.full.body,"Dùng các kỹ năng này để phá giáp nhanh.\nTháp không thuộc loại nào nên luôn gây đủ sát thương."
-boss_armor.go,Đã hiểu
+boss_armor.title,Boss có giáp
+boss_armor.resisted.text,"Dùng sát thương {type} đánh vào giáp sẽ bị giảm {armor}% sát thương"
+boss_armor.full.text,"Sát thương {other} không bị giảm khi đánh vào giáp nên có thể dùng để {hot}phá giáp{/hot}"
+boss_armor.tower.text,"{hot}Tháp{/hot} {hot}luôn{/hot} gây sát thương lên giáp"
 intro_film.farewell,[Hãy...bảo...trọng!]
 intro_film.skip,Giữ để bỏ qua
 intro_film.line.wake,Đi chậm một chút cũng được. Ở đây còn nhiều thứ đáng nhìn lắm.
