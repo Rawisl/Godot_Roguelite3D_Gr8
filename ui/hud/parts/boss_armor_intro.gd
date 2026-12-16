@@ -4,7 +4,7 @@ extends CenterCard
 ## card explains the sign beside the boss's name: which damage type the boss resists, what that takes
 ## off, and which active skills are of each type. The first boss waves have no armour
 ## (GameConfig.armorless_boss_waves) and do not bring it up. Once per account (a guide flag in the save), only in
-## runs the player started. Looks like HazardIntro.
+## runs the player started. Looks like HazardIntro and, as it, has no timer: only its button closes it.
 
 const SEEN_KEY := "boss_armor_intro"
 const ICON_SIZE := 54.0
@@ -57,7 +57,8 @@ func _process(_delta: float) -> void:
 	set_process(false)
 	SaveManager.mark_guide_page_seen(SEEN_KEY)
 	show_boss(boss.data as BossData)
-	open(true)
+	# As the Hazard card: no timer, only its button closes it.
+	open()
 
 
 ## The boss on the field with armour left that resists something, null without one.

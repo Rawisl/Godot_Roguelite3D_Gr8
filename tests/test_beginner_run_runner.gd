@@ -1125,7 +1125,9 @@ func test_boss_armor_card() -> void:
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card stops the fight")
-	assert_true(card._countdown.visible, "The armour explanation also shows the four-second timer")
+	assert_true(card._countdown == null, "Like the Hazard card, it has no timer: only its button closes it")
+	await _until(func() -> bool: return false, 5.0)
+	assert_true(card.visible and TimeManager.is_paused, "It waits for the button")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
 	assert_true(card._sign.damage_type == resisted and card._full_sign.damage_type != resisted, "It names what this boss resists")
 	var actives := _active_ids(99).size()
