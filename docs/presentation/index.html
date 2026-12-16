@@ -10,6 +10,7 @@
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Regular.ttf"); font-weight: 400; }
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-SemiBold.ttf"); font-weight: 600; }
     @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Cormorant SC"; src: url("assets/fonts/CormorantSC-Bold.ttf"); font-weight: 700; }
 
     :root {
       --ink: #130e1d; --dusk: #2a1b3d; --ember: #ff7a3c; --gold: #ffc65c;
@@ -57,8 +58,9 @@
     .cover .shade { background: linear-gradient(90deg, var(--ink) 26%, rgba(19,14,29,.82) 40%, rgba(19,14,29,0) 66%), linear-gradient(0deg, rgba(19,14,29,.7), transparent 30%); }
     .cover-body { position: absolute; left: 70px; top: 84px; z-index: 3; }
     .cover-logo { width: 290px; display: block; margin-bottom: 40px; }
-    .cover h1 { font-size: 98px; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.7); }
-    .cover h1 span { display: block; color: var(--gold); }
+    .cover h1 { font-family: "Cormorant SC", var(--sans); font-weight: 700; font-size: 118px; line-height: 1.02; letter-spacing: 1px; color: var(--bone);
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,.75)) drop-shadow(0 0 28px rgba(255,122,60,.28)); }
+    .cover h1 span { display: block; padding-bottom: .08em; color: transparent; background: linear-gradient(180deg, #ffe7a3 18%, var(--gold) 48%, var(--ember) 88%); -webkit-background-clip: text; background-clip: text; }
     .cover-en { font-size: 24px; color: var(--mute); margin-top: 16px; }
     
     .cover-meta { margin-top: 26px; font-size: 18px; font-weight: 600; line-height: 1.6; }
@@ -530,7 +532,7 @@
             <img class="cover-logo reveal d1" src="assets/art/zps_uit.png" alt="ZPS x UIT Mentorship Program 2026">
             <h1 class="reveal d2">Tàn Dương<span>Bất Diệt</span></h1>
             <div class="cover-en reveal d3">Unyielding Twilight</div>
-            <div class="cover-meta reveal d4">Nhóm 8, đồ án SE116<br>Thủ thành hành động roguelite</div>
+            <div class="cover-meta reveal d4">Nhóm 8, đồ án SE116.R11<br>Thủ thành hành động roguelite</div>
           </div>
         </section>
 
