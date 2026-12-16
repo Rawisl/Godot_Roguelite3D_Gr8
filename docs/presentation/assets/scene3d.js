@@ -1,11 +1,22 @@
 // Two real-time 3D scenes for the deck: the cover (fox vs bulwark built from particles,
 // frozen at the best frame of the fight) and the team slide (five heroes walking in, turning to face you).
 // If WebGL or the module fails, the slides keep their video / sprite fallbacks.
-import * as THREE from 'three';
-import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
+(function () {
+"use strict";
+const THREE = window.THREE;
+const { GLTFLoader } = THREE;
 
 const loader = new GLTFLoader();
-const load = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej)).then(async (gltf) => {
+// models come from assets/models.js, because a page opened from disk may not fetch files
+const read = (url) => {
+  const data = (window.DECK_MODELS || {})[url.split('/').pop().replace(/\.glb$/, '')];
+  if (!data) return loader.loadAsync(url);
+  const bin = atob(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return loader.parseAsync(bytes.buffer, '');
+};
+const load = (url) => read(url).then(async (gltf) => {
   // the exporter marks some nodes hidden with KHR_node_visibility, which this loader does not read
   const nodes = (gltf.parser.json.nodes || []);
   for (let i = 0; i < nodes.length; i++) {
@@ -628,3 +639,6 @@ async function initCover() {
 
 initTeam().catch((e) => console.warn('team 3D unavailable', e));
 initCover().catch((e) => console.warn('cover 3D unavailable', e));
+
+window.Deck3D = { load, probe, whenActive, makeRenderer, fit };
+})();
