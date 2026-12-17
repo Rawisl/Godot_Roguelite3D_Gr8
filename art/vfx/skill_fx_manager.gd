@@ -30,13 +30,15 @@ extends Node
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
-## cursor on the floor; EventBus.skill_release_requested would send its swords off early. Triple
+## cursor on the floor, on a phone the last tap on the open field (_rain_aim);
+## EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
 ## sword when its first cut ends (get_sky_blade_cut_time), not at the cast. Nothing is added to the commander scene. A
 ## gathering skill cut during its cast (EventBus.skill_cast_interrupted) loses its effect at once.
 ## The manager is in the skill_fx group: Blade Rain's skill logic reads its swords from area_fx().
 
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
+const COMMANDER := preload("res://entities/commander/commander.gd")
 const SKILL_DIR := "res://data/skills/%s.tres"
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
@@ -274,7 +276,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 				_commander_aim.bind(origin.y), _value(skill_id, &"reach", level, -1.0, high),
 				_value(skill_id, &"cone", level, -1.0, high))
 		&"blade_rain":
-			_area.play_blade_rain(origin, radius, current_palette(), _cursor_on_floor.bind(origin.y),
+			_area.play_blade_rain(origin, radius, current_palette(), _rain_aim.bind(origin.y),
 				_get_commander(), high)
 
 
@@ -1138,6 +1140,18 @@ func _aim_dir() -> Vector3:
 		return Vector3.FORWARD
 	var aim: Variant = c.get(&"aim_dir")
 	return aim if aim is Vector3 else -c.global_basis.z
+
+
+## Where Blade Rain's swords chase: the cursor on the floor at height y, or on a phone the last tap
+## on the open field (Commander.tap_point). Null on a phone before any tap: the swords stay round the
+## spot they were cast at.
+func _rain_aim(y: float) -> Variant:
+	if not PhoneInput.enabled:
+		return _cursor_on_floor(y)
+	var c := _get_commander() as COMMANDER
+	if c == null or not c.tap_point.is_finite():
+		return null
+	return c.tap_point
 
 
 ## Where the mouse cursor points on the floor at height y, or the commander when it cannot tell.

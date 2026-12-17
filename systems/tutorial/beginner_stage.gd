@@ -85,11 +85,17 @@ func gold() -> GoldManager:
 
 
 #region Set-up of a step
-## By the gate, so the wall slots are in view.
-func put_in_town() -> void:
+## By the gate, so the wall slots are in view, or back metres deeper in the quarter.
+func put_in_town(back := 0.0) -> void:
 	var area := TownArea.find(get_tree())
-	if town() != null and area != null and area.entry_point != null:
-		town().enter(area.entry_point.global_position)
+	if town() == null or area == null or area.entry_point == null:
+		return
+	var spot := area.entry_point.global_position
+	if back > 0.0 and area.gate != null:
+		var out := area.gate.global_basis.x
+		out.y = 0.0
+		spot -= out.normalized() * back
+	town().enter(spot)
 
 
 func hold_gate(held: bool) -> void:
@@ -139,15 +145,11 @@ func weaken_hero() -> void:
 	health.max_hit = data.hero_hit_cap
 
 
-## Takes back the heal of the PREP after wave 1: both potions must have something to heal.
-func lower_to_start_hp() -> void:
-	var health := hero_health()
-	if health != null and health.get_health_ratio() > data.hero_start_hp:
-		health.restore_state(ceilf(health.max_hp * data.hero_start_hp), health.max_hp, 0.0)
-
-
+## Puts the commander at drink_hp before a potion lesson, so the potions have something to heal.
 func ready_to_drink() -> void:
-	lower_to_start_hp()
+	var health := hero_health()
+	if health != null and health.get_health_ratio() > data.drink_hp:
+		health.restore_state(ceilf(health.max_hp * data.drink_hp), health.max_hp, 0.0)
 	if hero_health() != null:
 		hero_health().max_hit = 0
 
@@ -171,7 +173,7 @@ func ensure_mithril(amount: int) -> void:
 
 func ready_battle_cry() -> void:
 	if commander() != null:
-		commander().set(&"_battle_cry_cd_timer", 0.0)
+		commander().ready_battle_cry_now()
 		EventBus.skill_cooldown_changed.emit(&"battle_cry", 0.0, 1.0)
 
 
@@ -219,7 +221,7 @@ func nearest_enemy_distance() -> float:
 ## Stops the whole fight while the HUD, the touch controls and the pause menu go on. The
 ## commander's dodge is ready for when it moves again.
 func freeze_fight() -> void:
-	commander().set(&"_dodge_cooldown_timer", 0.0)
+	commander().ready_dodge_now()
 	# It would not hear the key come up.
 	var swap := commander().get_node_or_null(^"WeaponSwap") as WeaponSwap
 	if swap != null:
@@ -234,10 +236,10 @@ func freeze_fight() -> void:
 func freeze_for_skill() -> void:
 	# The zone has ended. Do not freeze its fade-out over the aiming marker.
 	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
-	if zone != null:
+	if zone != null and commander().battle_cry_time_left() <= 0.0:
 		zone.hide()
 	freeze_fight()
-	var reader := commander().get(&"_cmd_input") as CommanderInput
+	var reader := commander().command_input() as CommanderInput
 	reader.clear_held()
 	_stop_node(reader)
 	reader.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -294,6 +296,24 @@ func show_repair_spot() -> void:
 func is_on_repair_spot() -> bool:
 	var off := commander().global_position - repair_spot()
 	return Vector2(off.x, off.z).length() <= data.repair_spot_radius
+
+
+## The chevrons on the ground from the commander into the gate's passage, while shown is true; called
+## every frame.
+func lead_out(shown: bool) -> void:
+	var area := TownArea.find(get_tree())
+	if not shown or area == null or area.gate == null or commander() == null:
+		marks.hide_way_out()
+		return
+	marks.show_way_out(commander().global_position, area)
+
+
+## Metres the commander stands past the gate on the field side, negative inside the quarter.
+func past_gate() -> float:
+	var area := TownArea.find(get_tree())
+	if area == null or area.gate == null or commander() == null:
+		return INF
+	return -area.gate.offset_of(commander().global_position).x
 
 
 ## Keeps the commander this near the gate.
@@ -391,7 +411,7 @@ func teach_swap(way: StringName) -> void:
 func play_gate_walk() -> bool:
 	var area := TownArea.find(get_tree())
 	var camera := get_viewport().get_camera_3d()
-	var input := commander().get(&"_cmd_input") as CommanderInput
+	var input := commander().command_input() as CommanderInput
 	if area == null or camera == null:
 		return true
 	var take := _take
@@ -599,7 +619,7 @@ func stop_scene() -> void:
 	_take += 1
 	_restore_walls()
 	if commander() != null:
-		(commander().get(&"_cmd_input") as CommanderInput).guided_move = Vector2.ZERO
+		(commander().command_input() as CommanderInput).guided_move = Vector2.ZERO
 
 
 func dismiss_siege() -> void:
@@ -619,6 +639,7 @@ func clear_all() -> void:
 		builds().clear_guided_placement()
 	drop_limits()
 	marks.hide_gate()
+	marks.hide_way_out()
 	free_roam()
 	if builds() != null:
 		builds().apply_held_upgrades()

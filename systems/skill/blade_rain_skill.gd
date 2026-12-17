@@ -1,6 +1,7 @@
 class_name BladeRainSkill
 extends TimedSkill
-## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor on
+## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor (a
+## phone's last tap on the open field, SkillFxManager._rain_aim) on
 ## their own while the commander is free, each going for an enemy near it (SkillAreaFx.rain_seek_radius;
 ## the high tier turns to the enemies nearest the caster at the end), until the chase ends, when
 ## they fly straight on. The swords

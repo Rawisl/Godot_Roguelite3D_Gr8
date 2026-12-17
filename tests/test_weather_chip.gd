@@ -1,7 +1,8 @@
 extends Node
 ## The weather chip: hidden in clear weather, names the weather, lists each effect with the right
 ## sign and good/bad colour, shows its panel at once on hover, hides in the Hazard Trial room, and
-## the weather change raises one alert. Press F6 or run headless.
+## the weather change raises no alert: the beginner run points at the chip instead. Press F6 or run
+## headless.
 
 var passes := 0
 var fails := 0
@@ -28,11 +29,11 @@ func _ready() -> void:
 	var slow: Dictionary = sand.filter(func(e): return e.text.begins_with("▼") and not e.bad).front() if not sand.filter(func(e): return not e.bad).is_empty() else {}
 	check(sand.size() == 2 and sand.any(func(e): return e.bad) and not slow.is_empty(), "sandstorm: slower enemies are good, shorter arrow range is bad")
 	check(WeatherChip.effects(load("res://data/weather/rain.tres")).size() == 1, "rain: only the burn")
-	check(not _alerts.is_empty() and _alerts[0][1] == &"alert.weather" and _alerts[0][2]["subs"].size() == 2, "one alert with a line per effect")
-	check(_alerts[0][0] == int(Enums.AlertTier.T2), "the alert is a toast, not a banner")
+	check(_alerts.is_empty(), "no alert: the chip itself tells the weather")
+	check(chip.is_in_group(WeatherChip.GROUP) and not chip.is_tip_shown(), "the beginner run can find the chip, its list shut")
 
 	chip.mouse_entered.emit()
-	check(chip._tip != null and chip._tip.visible and chip._tip_rows.get_child_count() == 4, "panel shows at once: title, two effects, scope note")
+	check(chip.is_tip_shown() and chip._tip_rows.get_child_count() == 4, "panel shows at once: title, two effects, scope note")
 	check(chip._tip.mouse_filter == Control.MOUSE_FILTER_IGNORE and chip._tip.top_level, "panel floats and never takes the mouse")
 	await get_tree().process_frame
 	check(chip._tip.size.y < 200.0, "panel is sized to its text, not stretched")

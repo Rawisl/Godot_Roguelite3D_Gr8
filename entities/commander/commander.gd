@@ -127,6 +127,10 @@ const POST_ACTION_DURATION: float = 0.1
 var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
+## Phones only: where the last tap on the open field (no button under it) met the ground, INF from
+## the start of each Blade Rain until such a tap. Its swords chase this instead of a cursor, so the
+## finger on the walking stick never steers them.
+var tap_point: Vector3 = Vector3.INF
 ## One cached sector prism per arc kind (0: normal swing, 1: wide finisher), rebuilt only when the reach or arc changes.
 var _sword_prisms: Array = [[], [], [], []]
 var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
@@ -978,11 +982,44 @@ func can_wait_for_skill() -> bool:
 	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
 
 
+## The reader of the commander's keys, for a lesson that presses, keeps or clears them.
+func command_input() -> CommanderInput:
+	return _cmd_input
+
+
+## Seconds before the Battlecry can be used again, and seconds its circle still stands.
+func battle_cry_cooldown() -> float:
+	return _battle_cry_cd_timer
+
+
+func battle_cry_time_left() -> float:
+	return _battle_cry_active_timer
+
+
+## Makes the Battlecry and the dodge ready at once, as a lesson that hands them over needs.
+func ready_battle_cry_now() -> void:
+	_battle_cry_cd_timer = 0.0
+
+
+func ready_dodge_now() -> void:
+	_dodge_cooldown_timer = 0.0
+
+
+## Ends a swing or a dodge the beginner run froze halfway: it would never end while the commander
+## stands still, and would hold back the key that lets the fight go on.
+func settle_frozen_action() -> void:
+	if is_attacking:
+		_interrupt_attack()
+	if is_dodging:
+		_end_dodge()
+
+
 ## The siege lesson stops physics. Consume only a released skill using the usual aim and slot checks.
 func poll_frozen_skill() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or ScreenManager.has_dialog():
 		return
+	settle_frozen_action()
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
 	if _is_skill_command(command):
@@ -1181,6 +1218,7 @@ func _start_held_skill(skill_id: StringName) -> void:
 	# Triple Dash takes no damage from its cast until it is over, between the dashes too.
 	_cast_iframe = skill_id == &"triple_dash"
 	if skill_id == &"blade_rain":
+		tap_point = Vector3.INF
 		_play_clip_over(ANIM_RAIN_SUMMON, BladeRainSkill.LIFT_TIME)
 
 
@@ -1830,7 +1868,7 @@ func _start_attack(hit_index: int) -> void:
 	var target := _lunge_target()
 	var to_target := Vector3.ZERO
 	if target != null:
-		to_target = target.get_flat_hit_point(global_position) - global_position
+		to_target = SkillAim.hit_point(target, global_position) - global_position
 		to_target.y = 0.0
 		if to_target.length() > 0.01:
 			_attack_strike_dir = to_target.normalized()
@@ -1870,9 +1908,11 @@ func _start_attack(hit_index: int) -> void:
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
 ## nearest the cursor within sword_lunge_cursor_radius of it, else the nearest one in the fan of
-## sword_lunge_cone_deg either side of the way the commander faces (a phone has no cursor, so only
-## this), all within sword_lunge_range. Null when there is none.
-func _lunge_target() -> Enemy:
+## sword_lunge_cone_deg either side of the way the commander faces, all within sword_lunge_range.
+## A phone has no cursor: its attack button takes the one the auto_target setting picks in that
+## range, as a skill tapped on its button does (SkillAim.pick_among); in the Hazard room the pillars
+## still standing are among them. Null when there is none.
+func _lunge_target() -> Node3D:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
 		return null
 	var candidates: Array[Enemy] = []
@@ -1884,6 +1924,12 @@ func _lunge_target() -> Enemy:
 		to.y = 0.0
 		if to.length() <= stats.sword_lunge_range and to.length() > 0.01:
 			candidates.append(enemy)
+	if PhoneInput.enabled:
+		var all: Array[Node3D] = []
+		all.append_array(candidates)
+		if is_in_hazard_room():
+			all.append_array(HazardPillar.standing(get_tree(), global_position, stats.sword_lunge_range))
+		return SkillAim.pick_among(all, global_position, aim_dir)
 	var best: Enemy = null
 	if aim_point != Vector3.INF:
 		best = _lunge_lane_target(candidates)

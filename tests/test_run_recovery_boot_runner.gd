@@ -94,6 +94,32 @@ func test_boot_shows_notice_after_fade() -> void:
 	var run_flag := _disk(&"run_flag")
 	assert_true(run_flag["run_in_progress"] == false, "run flag cleared on disk")
 	assert_true(int(_disk(&"profile")["max_wave_cleared"]) == 6, "max_wave_cleared from wave 6")
+	await _check_recovery_key(KEY_ENTER)
+
+
+func _check_recovery_key(key: Key) -> void:
+	var notices := _notices_in_holder()
+	if notices.size() != 1:
+		assert_true(false, "recovery key test needs the notice")
+		return
+	var notice: Control = notices[0]
+	var button := notice.get_node("%Confirm") as Button
+	assert_true(button.has_focus(), "recovery notice focuses its confirm button")
+	var confirmations: Array[bool] = []
+	notice.confirmed.connect(func() -> void: confirmations.append(true))
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	event.echo = true
+	get_viewport().push_input(event)
+	assert_true(confirmations.is_empty(), "held key does not dismiss the notice")
+	event.echo = false
+	get_viewport().push_input(event)
+	event.pressed = false
+	get_viewport().push_input(event)
+	await get_tree().process_frame
+	assert_true(confirmations.size() == 1 and not ScreenManager.has_dialog(), "Enter dismisses exactly once")
+	assert_true(not get_tree().current_scene.get("_leaving_menu"), "the key does not also start a run")
 
 
 func test_boot_without_flag_no_notice() -> void:
@@ -261,6 +287,7 @@ func test_new_player_wakes_in_the_menu() -> void:
 		for i in 3:
 			await get_tree().process_frame
 		assert_true(ScreenManager.has_dialog(), "the notice that waited opens then")
+		await _check_recovery_key(KEY_KP_ENTER)
 		ScreenManager.close_all_dialogs()
 	assert_true(not RunLoader.wants_intro_film(), "the film does not come again")
 

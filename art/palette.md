@@ -361,7 +361,8 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 |---|---|---|
 | EnemyBar | ProgressBar | phần đầy `enemy_primary` |
 | BossBar | ProgressBar | phần đầy `enemy_boss` |
-| AlertT1, AlertT2, AlertT3 | PanelContainer | nền `ui_bg` 92%, viền 3 px `ui_alert_t1/t2/t3` |
+| AlertT1 | PanelContainer | nền `ui_bg` 92%, viền 3 px `ui_alert_t1` |
+| AlertT2, AlertT3 | PanelContainer | tấm ván sồi `plank_normal.svg` (cùng ván nút của hộp Bỏ cuộc): T2 nhuộm `toast_plank_t2`, T3 nhuộm `toast_plank_t3` |
 | DrawerPanel | PanelContainer | nền `env_bark`, viền `enemy_leather` |
 | DimLabel | Label | `ui_text_dim`; trong vùng sáng là `struct_stone_dark` |
 | ErrorLabel | Label | `ui_error` |
@@ -736,8 +737,10 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hud_gold_frame | `#C99A3D` | Khung vàng của avatar, ô level, ô skill | các phần HUD |
 | hud_xp | `#E8B04A` | Màu dự phòng của vòng XP khi không có texture (đang lấy từ texture) | `xp_bar.gd` |
 | hud_back | `#0D0F13`, độ đục 0,77 | Nền các khối HUD | các phần HUD |
-| toast_orange | `#F59A3F` | Dấu và viền toast cần chú ý, trên nền nâu wave plate | `alert_layer.gd` |
-| toast_yellow | `#F5BD40` | Dấu toast tin thường (viền kem `#F7E4BF`), trên nền nâu wave plate | `alert_layer.gd` |
+| toast_orange | `#F59A3F` | Viền và dấu của banner nhắc việc (prompt) | `alert_layer.gd` |
+| toast_plank_t2 | nhân `(0.62, 0.34, 0.27)` lên ván sồi | Ván toast cần chú ý (T2), nhuộm đỏ sẫm để chữ kem nổi (tương phản khoảng 8:1) | `alert_layer.tscn` (`toast_orange`) |
+| toast_plank_t3 | nhân `(0.42, 0.34, 0.29)` lên ván sồi | Ván toast tin thường (T3), sồi sẫm (tương phản khoảng 10:1) | `alert_layer.tscn` (`toast_yellow`) |
+| toast_mark | `#FFF7D5` | Dấu cảnh báo / dấu tin trên ván toast | `AlertLayer.toast_mark` |
 | wheel_back | `#1C1F26`, độ đục 0,86; ô hỏng 0,55; hub `#12141A` | Nền vòng chọn vũ khí (cùng màu vòng chọn slot) | `weapon_wheel.gd` |
 | wheel_hover | `#453821`; viền ô đang rê `#E8C25A`, viền vòng `#474D5A` | Ô đang rê trong vòng chọn | `weapon_wheel.gd` |
 | slot_wheel_cell_locked | `#121419` 62%; rê chuột `#2B2E38` 75% | Ô khóa trong vòng chọn slot | `SlotWheel.cell_locked`, `cell_locked_hover` (`ui/world/slot_wheel.gd`) |
@@ -748,7 +751,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
 | weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
-| toast_text | `#F7E4BF` | Chữ trong toast (nền nâu wave plate) | `alert_layer.tscn` |
+| toast_text | `#FFFBE8` Be Vietnam Pro SemiBold, viền `#170A04` dày 6 (dòng phụ 5) | Chữ trên ván toast | `alert_layer.tscn` |
 | toast_banner | `#E5484D` | Viền và dấu của banner, trên nền nâu wave plate (chữ phụ `#FA8C8C`) | `alert_layer.tscn` |
 | emg_dot | `#F2EFE6`, viền `#0F1116` | Chấm lượt sửa dưới nút sửa thành | `emergency_repair.gd` (`dot_color`, `dot_outline_color`) |
 | emg_fan | `#000000`, độ đục 0,65 | Quạt hồi chiêu của nút sửa thành | `emergency_repair.gd` (`fan_color`) |
@@ -838,8 +841,23 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
+| beginner_guide | `#12DEFF` | Mũi tên chỉ đường (ra cổng, về lò rèn, tới quầy trong bài thực hành giao thương), mũi tên ở nút mua và ở icon thời tiết, vòng tròn chỗ đứng sửa thành, vệt tam giác trên mặt đất dẫn ra khỏi thành (nhấp nháy mỗi 1 giây, mờ xuống 35%); tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `town_stall_prompt.gd` (`guide_color`), `art/materials/beginner_mark.tres`, `systems/tutorial/beginner_marks.gd` (`TRAIL_COLOR`) |
+| beginner_trail_band | nền `#1C1F26` 42%, viền `#D9DEE6` 35% | Dải nền chữ nhật nằm dưới vệt tam giác ra khỏi thành, ôm sát các tam giác | `systems/tutorial/beginner_marks.gd` (`BAND_COLOR`, `BAND_EDGE`) |
+| beginner_caption | chữ `#FFE8AC`, viền chữ `#20130B` 10 px | Dòng chữ cạnh mũi tên ở bài chém đầu tiên, bài xem thời tiết, bài gọi sớm wave và bài dùng kỹ năng sau Khiêu khích | `ui/hud/parts/beginner_pointer.gd` (`CAPTION_COLOR`, `CAPTION_OUTLINE`) |
 | beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |
+| beginner_gift_disc | nền `#3F342C`, viền và quầng `#FFC83D` (quầng 40%) | Đĩa tròn giữa màn hình khi nhận Lướt, Khiêu khích, Mithril, bình máu, rồi bay về chỗ của nó; vòng tỏa ra ở chỗ đó dùng `beginner_light` | `ui/hud/parts/beginner_gift.tscn` (`disc`), `beginner_gift.gd` (`ring_color`) |
+| beginner_gift_dim | `#0D0F13`, độ đục 0,62 | Nền tối sau đĩa nhận đồ | `beginner_gift.tscn` (node `Dim`) |
+| beginner_gift_smithy_word | chữ `#FF6B5E` (cùng `beginner_kind_active`), viền chữ `#1A120B` 10 px | Chữ "lò rèn" trong dòng "Về lò rèn trong thành để sửa kiếm" của thẻ kiếm hỏng; phần còn lại của dòng `#FFEDB8` | `beginner_gift.gd` (`smithy_word_color`), `beginner_gift.tscn` (node `Note`) |
+| beginner_gift_continue | chữ `#FFEDB8`, viền chữ `#1A120B` 8 px, thở từ 45% đến 100% mỗi 1,2 giây | Dòng "Ấn nút bất kỳ để tiếp tục" (điện thoại: "Chạm bất kỳ đâu để tiếp tục") dưới tên đồ được tặng | `beginner_gift.tscn` (node `Continue`), `beginner_gift.gd` (`breath_time`, `breath_low`) |
+| beginner_zoom_dim | `#0D0F13`, độ đục 0,7 | Nền tối khi thanh máu thành hoặc thanh máu chỉ huy được phóng to giữa màn hình; vòng thở quanh thanh không phóng to dùng `beginner_light` | `ui/hud/parts/beginner_zoom.tscn` (node `Dim`), `beginner_zoom.gd` (`ring_color`) |
+| beginner_kind_active | `#FF6B5E` | Chữ "Kỹ năng chủ động" trên thẻ loại thẻ, sáng hơn dải đỏ `#C72924` của thẻ để đọc được trên nền nâu | `ui/hud/parts/beginner_card_kinds.tscn` (`Active/Kind`) |
+| boss_armor_hot | `#FF6B5E` (cùng `beginner_kind_active`) | Tiêu đề "Boss có giáp" và chữ "phá giáp", "Tháp", "luôn" trong thông báo boss còn giáp; phần còn lại `#FFEDB8`, viền chữ `#1A120B` 10 px, nền tối và viền sáng quanh thanh giáp và biểu tượng kháng dùng `beginner_light` | `ui/hud/parts/boss_armor_intro.gd` (`hot_color`) |
+| beginner_kind_passive | `#6BD475` | Chữ "Kỹ năng bị động", sáng hơn dải xanh lá `#2A7A3A` của thẻ | `beginner_card_kinds.tscn` (`Passive/Kind`) |
+| beginner_kind_stat | `#121214`, viền chữ `#FFFFFF` 9 px | Chữ "Chỉ số", đen như khung thẻ chỉ số, viền trắng để đọc được trên nền nâu | `beginner_card_kinds.tscn` (`Stat/Kind`) |
+| beginner_move_keys | phím nhả: nền `#1C1F26` 92%, viền `#E8C25A` (đáy dày 5 px), chữ `#FFEDB8`, bóng đen 35%; phím đang giữ: nền `#FFC83D`, viền `#FFEDB8`, chữ `#1C1F26`, quầng `#FFC83D` 45% | Cụm phím W A S D bên trái chỉ huy ở bước đi lại đầu run (PC), lần lượt từng phím được nhấn xuống; trên điện thoại cần điều khiển được làm sáng bằng `beginner_light` | `ui/hud/parts/beginner_move_keys.tscn` (`cap`, `lit`), `beginner_move_keys.gd` (`cap_text`, `lit_text`) |
+| beginner_broken | icon vũ khí nhuộm `#666666`, vết nứt `#1A120B` dày 7 px | Vũ khí vừa hỏng hiện giữa màn hình trên đĩa `beginner_gift_disc` rồi bay về ô vũ khí | `ui/hud/parts/beginner_gift.gd` (`broken_tint`), `beginner_gift.tscn` (node `Disc/Crack`) |
+| beginner_hold_key | chữ `#FFEDB8`, viền chữ `#1A120B` 10 px | Dòng "Giữ F" (điện thoại: "Nhấn giữ") trên ô vũ khí ở bài đổi vũ khí | `ui/hud/parts/beginner_pointer.tscn` (node `HoldKey`) |
+| beginner_view_toast | nền `#3F342C` 96%, viền và chữ `#F7E4BF`, phím `#FF4444` | Toast "Muốn chuyển đổi góc nhìn?" ở wave 3, cùng nền nâu với toast thường | `ui/hud/parts/beginner_view_toast.tscn`, `beginner_view_toast.gd` (`key_color`) |
 
 ## Phim mở đầu
 

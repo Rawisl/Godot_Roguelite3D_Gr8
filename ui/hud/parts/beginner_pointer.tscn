@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="1_spot"]
 [ext_resource type="Script" path="res://ui/hud/parts/beginner_pointer.gd" id="2_script"]
 [ext_resource type="Shader" path="res://ui/hud/parts/beginner_light.gdshader" id="3_light"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="4_semi"]
 
 [sub_resource type="ShaderMaterial" id="light"]
 shader = ExtResource("3_light")
@@ -10,3 +11,15 @@ shader = ExtResource("3_light")
 [node name="BeginnerPointer" instance=ExtResource("1_spot")]
 material = SubResource("light")
 script = ExtResource("2_script")
+
+[node name="HoldKey" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/outline_size = 10
+theme_override_fonts/font = ExtResource("4_semi")
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1

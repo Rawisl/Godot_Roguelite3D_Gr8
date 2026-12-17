@@ -227,6 +227,10 @@ func toggle_view() -> void:
 		return
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
+	# Practice can require a specific direction, even between two inputs in one frame.
+	var guide := BeginnerRun.find(get_tree())
+	if guide != null and guide.locks_view(_third_person_chosen):
+		return
 	_third_person_chosen = not _third_person_chosen
 	_sync_corridor_chase()
 

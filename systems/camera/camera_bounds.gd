@@ -15,7 +15,7 @@ extends Node3D
 	set(v):
 		frontline_depth = v
 		update_gizmos()
-## Orthographic size in Frontline: about 12-14 m visible each side of the commander along the corridor.
+## Orthographic height in Frontline: about 15 m each side along the corridor at 16:9 and 34° yaw.
 @export var camera_size_frontline: float = 14.0
 ## Camera position relative to its focus point on the ground (pitch -38, yaw -34): low enough to
 ## see the enemies coming.

@@ -34,6 +34,10 @@ var _portrait := TextureRect.new()
 var _health := ProgressBar.new()
 var _emphasis := RichTextLabel.new()
 var _preview := Control.new()
+## The commander's HP bar, as on the HUD, on the card about more potions.
+var _hero_bar := (preload("res://ui/hud/parts/commander_status.tscn") as PackedScene).instantiate() as Control
+var _hero_bar_box := Control.new()
+const HERO_BAR_SCALE := 0.9
 const SKILLS := [
 	preload("res://art/icons/skills/firebomb_icon.png"),
 	preload("res://art/icons/skills/blade_rain_icon.png"),
@@ -70,6 +74,19 @@ func _ready() -> void:
 	_rows.move_child(_health, _lead.get_index())
 	_rows.add_child(_portrait)
 	_rows.move_child(_portrait, _lead.get_index())
+	# The avatar hangs out past the bar's left and top edges, so the box holds both.
+	var avatar := _hero_bar.get_node(^"%Avatar") as Control
+	var drawn := Rect2(Vector2.ZERO, _hero_bar.custom_minimum_size).merge(
+			Rect2(avatar.position, avatar.size))
+	_hero_bar_box.custom_minimum_size = drawn.size * HERO_BAR_SCALE
+	_hero_bar_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hero_bar_box.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_hero_bar_box.add_child(_hero_bar)
+	_hero_bar.scale = Vector2.ONE * HERO_BAR_SCALE
+	_hero_bar.position = -drawn.position * HERO_BAR_SCALE
+	_rows.add_child(_hero_bar_box)
+	_rows.move_child(_hero_bar_box, _lead.get_index())
+	_hero_bar_box.hide()
 	_portrait.draw.connect(_draw_art)
 	_portrait.add_child(_preview)
 	_preview.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -104,6 +121,7 @@ func _art(key: StringName, image: Texture2D = null) -> void:
 	_custom_art = key
 	_lead.show()
 	_emphasis.hide()
+	_hero_bar_box.visible = key == &"more_potions"
 	_preview.visible = key == S.CARD_MORE
 	if _preview.visible:
 		_show_card_preview()
@@ -193,20 +211,6 @@ func _stop() -> void:
 	close()
 
 
-## The normal countdown continues after dismissal, regardless of the chosen view.
-func _offer_camera(step: StringName) -> void:
-	if step != S.COUNTDOWN or PhoneInput.enabled or _seen.has(S.VIEW):
-		return
-	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
-	if rig == null or rig.corridor_chase == null:
-		return
-	var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
-	if selection != null:
-		selection.clear_selection()
-	_show_step(S.VIEW)
-	_show_once(S.VIEW)
-
-
 func _changed(_step: StringName) -> void:
 	if _run.step == S.SUPPLY_FLIGHT and _flight == null and supplies_bar != null:
 		# A sibling remains visible after the modal and its dim layer close.
@@ -243,6 +247,8 @@ func _known(key: StringName) -> bool:
 
 func _show_once(key: StringName) -> void:
 	_seen[key] = true
+	if _run.practice == &"combat" and key in [S.VIEW, S.VIEW_BACK]:
+		closed.connect(_run.acknowledge_view.bind(key), CONNECT_ONE_SHOT)
 	if _save_individually(key):
 		SaveManager.mark_guide_page_seen("intro_%s" % key)
 	open(true)
@@ -255,21 +261,16 @@ func _process(_delta: float) -> void:
 		_flight.queue_redraw()
 		return
 	var step := _run.overlay if _run.overlay != S.OFF else _run.step
+	# The beginner run's camera tip is BeginnerViewToast, which stays until the view is switched.
+	if step == S.FREE and _run.practice.is_empty():
+		set_process(false)
+		return
 	if _run.prompt_pending():
 		return
 	if _run.practice.is_empty():
-		# One message for the actual action on the left. No practice intros,
-		# rewards, enemy encounters or extra objectives in the live run.
+		# The beginner run teaches on the HUD and in the world. Its card says where more potions come
+		# from (show_more_potions); where a broken weapon is mended comes the way gifts do.
 		set_process(false)
-		if _run.battle_cry_spent():
-			return
-		if step == S.COUNTDOWN:
-			_offer_camera(step)
-		elif step not in [S.DASH, S.ATTACK, S.CLEAR_SIEGE] and BeginnerHint.KEYS.has(step) and not _known(step):
-			if step == S.BUILD_REST and _run.stage.builds().get_placements_left() == 0:
-				return
-			_show_step(step)
-			_show_once(step)
 		return
 	if _run.notice != &"":
 		var note := _run.notice
@@ -316,6 +317,23 @@ func _process(_delta: float) -> void:
 		_show_once(FOES[index])
 		return
 	set_process(false)
+
+
+## The potion handed over was drunk: more are sold in the shop of the quarter.
+func show_more_potions() -> void:
+	if visible:
+		return
+	_health.hide()
+	%Kicker.hide()
+	_art(&"more_potions")
+	var health := _run.stage.hero_health()
+	if health != null:
+		(_hero_bar.get_node(^"%Bar") as HpBar).set_hp(health.hp, health.max_hp)
+	%Title.text = tr(&"beginner.more_potions.title")
+	_lead.text = tr(&"phone.beginner.more_potions" if PhoneInput.enabled else &"beginner.more_potions.body")
+	_button.text = tr(&"practice.go")
+	open(true)
+
 
 
 func _show_enemy(index: int) -> void:

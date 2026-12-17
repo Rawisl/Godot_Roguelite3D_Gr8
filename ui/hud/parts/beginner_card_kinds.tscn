@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_card_kinds.gd" id="s_kinds"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="f_semi"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="f_regular"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="f_castle"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+content_margin_left = 22.0
+content_margin_top = 16.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.9686, 0.8941, 0.749, 0.3)
+thickness = 2
+
+[node name="BeginnerCardKinds" type="PanelContainer"]
+offset_left = 28.0
+offset_top = 236.0
+offset_right = 488.0
+offset_bottom = 600.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("window")
+script = ExtResource("s_kinds")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = ExtResource("f_castle")
+theme_override_font_sizes/font_size = 38
+text = "beginner.card_skill.action"
+horizontal_alignment = 1
+
+[node name="Rule" type="HSeparator" parent="Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+theme_override_styles/separator = SubResource("rule")
+
+[node name="Preview" type="Control" parent="Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(416, 126)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Lead" type="Label" parent="Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 25
+text = "beginner.kinds.lead"
+
+[node name="Active" type="HBoxContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Kind" type="Label" parent="Rows/Active"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4196, 0.3686, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 25
+text = "beginner.kinds.active"
+
+[node name="Passive" type="HBoxContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Kind" type="Label" parent="Rows/Passive"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4196, 0.8314, 0.4588, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 25
+text = "beginner.kinds.passive"
+
+[node name="Stat" type="HBoxContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Kind" type="Label" parent="Rows/Stat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0706, 0.0706, 0.0784, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 9
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 25
+text = "beginner.kinds.stat"

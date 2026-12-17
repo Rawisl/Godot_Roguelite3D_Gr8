@@ -1,9 +1,9 @@
 class_name TownStallPanel
 extends Control
 ## The window of one stall of the fortress quarter. The shop sells the run's items for gold; the
-## smithy repairs weapons for Mithril. It closes on its close button, the pause key (the hint in the
-## footer), the interact key (not shown, players find it on their own), and when the commander is no
-## longer in the quarter. A nearby interaction also ends when walking out of reach.
+## smithy repairs weapons for Mithril. It closes on its close button, a click or tap outside the
+## window, the pause key (the hint in the footer), the interact key (not shown, players find it on
+## their own), and when the commander is no longer in the quarter. A nearby interaction also ends when walking out of reach.
 ## In the tutorial a stall stays open until its parts are done (the close button greys out) and does
 ## not open again once they are (TutorialService.holds_stall, stall_finished).
 
@@ -74,6 +74,7 @@ func _ready() -> void:
 	_close_key.text = key_text(&"pause")
 	_close_hint.text = tr(&"hud.stall.close_hint")
 	_close.pressed.connect(_try_close)
+	($Dim as Control).gui_input.connect(_on_dim_input)
 	# This lesson hands out the sword itself and holds each window until the task is done.
 	if trade_lesson:
 		_empty_text.hide()
@@ -154,6 +155,16 @@ func window_rect() -> Rect2:
 
 
 ## The window's own width, before any zoom from shift_window.
+## The dim round the window takes every click and touch: a press there closes the window, and nothing
+## under it gets the press (a phone sends the touch and a mouse press made from it).
+func _on_dim_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and event.pressed:
+		_try_close()
+
+
 func _try_close() -> void:
 	if not _held():
 		hide()

@@ -1,9 +1,7 @@
 class_name TownGatePrompt
 extends Control
 ## The fortress gate's guide, only while the gate lets the commander through. Away from the gate a
-## beacon floats over it and an arrow around the commander points at it: all along outside, and
-## inside the quarter only while the gate is off screen. The gate is walked through, so there is no
-## key to press at it.
+## beacon floats over it. The gate is walked through, so there is no key to press at it.
 
 ## Beacon height over the gate spot, outside (the arena) and inside (the quarter).
 @export var beacon_height_outside := 3.2
@@ -12,7 +10,6 @@ extends Control
 ## Made in _ready, not with the node: hud.tscn builds TownStallPrompt from this scene with its own
 ## script, and a beacon made before that swap stayed behind, out of the tree, every run.
 var _beacon: MeshInstance3D
-@onready var _arrow: TownArrow = %Arrow
 
 
 func _ready() -> void:
@@ -25,12 +22,12 @@ func _exit_tree() -> void:
 	TownMarkers.drop(_beacon)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_beacon.visible = false
-	_update(delta)
+	_update()
 
 
-func _update(delta: float) -> void:
+func _update() -> void:
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	var town: TownState = commander.get(&"town_state") if commander != null else null
 	var area := TownArea.find(get_tree())
@@ -39,7 +36,8 @@ func _update(delta: float) -> void:
 		return
 	if not TownMarkers.park(_beacon, area):
 		return
-	if area.gate == null:
+	# The beginner run's trail on the ground leads the way out instead.
+	if area.gate == null or BeginnerRun.leads_way_out(get_tree()):
 		return
 	var spot := area.gate.global_position
 	var feet := commander.global_position
@@ -51,13 +49,6 @@ func _update(delta: float) -> void:
 	var height := beacon_height_inside if town.in_town else beacon_height_outside
 	_beacon.visible = true
 	TownMarkers.place_beacon(_beacon, spot, height, 0.0)
-	# Outside, the arrow leads the way all along; inside, only while the gate is off screen and the
-	# commander is not busy at a stall, where it would cross the stall's key hint.
-	if not town.in_town:
-		_arrow.point_at(feet, spot, camera, delta)
-	elif not TownMarkers.on_screen(camera, spot + Vector3.UP * height) \
-			and TownStallPrompt.stall_in_reach(get_tree()) == TownArea.STALL_NONE:
-		_arrow.point_at(feet, spot, camera, delta)
 
 
 ## The gate has no button. The phone controls and the tutorial still ask.

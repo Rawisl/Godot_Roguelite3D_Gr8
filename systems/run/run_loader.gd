@@ -19,10 +19,6 @@ const INTRO_FILM_SEEN := "intro_film"
 static var _pending: RunConfig = null
 ## The mode picked on the menu's mode page (GameModeData id). Kept, so Play again starts the same one.
 static var mode_id: StringName = GameModeData.CAMPAIGN
-## The answer to the tutorial question of the campaign. NONE: the guided waves play until this account
-## has learned them. PLAY is used up by the next run; SKIP stays for Play again.
-enum TutorialChoice { NONE, PLAY, SKIP }
-static var tutorial_choice := TutorialChoice.NONE
 ## The tutorial lesson picked on the menu's lesson board (TutorialService.LESSONS id): the next run
 ## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
 ## when it ends.
@@ -143,7 +139,8 @@ static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfi
 
 
 ## The config of a run the player starts from a screen: build_config for this save in the picked mode,
-## as the beginner run when the mode has the tutorial and it is wanted. Tools and tests that call
+## as the beginner run when the mode has the tutorial and the account has not learned it yet. The
+## conditional lessons may come in any mode. Tools and tests that call
 ## build_config get a real run by the endless rules.
 static func build_player_config() -> RunConfig:
 	if lesson in PRACTICE and not start_training:
@@ -156,11 +153,8 @@ static func build_player_config() -> RunConfig:
 		return config
 	config.mode = GameModeData.load_mode(mode_id)
 	config.start_mult *= config.mode.prestige_mult
-	var choice := tutorial_choice if config.mode.has_tutorial else TutorialChoice.NONE
-	config.late_lessons = choice != TutorialChoice.SKIP
-	if choice == TutorialChoice.PLAY:
-		tutorial_choice = TutorialChoice.NONE
-	elif choice == TutorialChoice.SKIP or beginner_done() or not config.mode.has_tutorial:
+	config.late_lessons = true
+	if beginner_done() or not config.mode.has_tutorial:
 		return config
 	config.beginner = true
 	# The gold bought in the meta shop stays on top.

@@ -96,7 +96,10 @@ func _draw_guided(rng: RandomNumberGenerator) -> Array[Dictionary]:
 		if data == null:
 			continue
 		taken.append(data.id)
-		cards.append(RewardOfferGenerator.make_card(state, data, config.tier_of(data.id), config))
+		var card := RewardOfferGenerator.make_card(state, data, config.tier_of(data.id), config)
+		if _guided[0].get("free", false):
+			card.price = 0
+		cards.append(card)
 	return cards
 
 func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> SkillData:
@@ -293,6 +296,11 @@ func _try_pay(price: int) -> bool:
 		return true
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager if is_inside_tree() else null
 	return gold != null and gold.try_spend(price)
+
+## True when the card of this id could be taken now: a tower upgrade needs a tower of its kind.
+func can_offer_id(card_id: StringName) -> bool:
+	var data := find_card_data(card_id)
+	return data != null and RewardOfferGenerator.can_offer(state, data, _tower_levels())
 
 ## Levels of the standing towers by type, for the tower cards; empty without a BuildService.
 func _tower_levels() -> Dictionary:

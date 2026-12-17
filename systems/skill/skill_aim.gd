@@ -85,23 +85,38 @@ const TARGET_NEAREST := &"nearest"
 const TARGET_LOWEST_HP := &"lowest_hp"
 const TARGET_LOWEST_SHARE := &"lowest_hp_share"
 const TARGET_MODES: Array[StringName] = [TARGET_NEAREST, TARGET_LOWEST_HP, TARGET_LOWEST_SHARE]
+## Settings key of how far a skill aims for a push of the phone's skill stick: at 1 the rim of the
+## stick is the skill's full reach, at 2 half the push already is. Kept between these bounds.
+const SENSITIVITY_SETTING := &"aim_sensitivity"
+const SENSITIVITY_MIN := 0.5
+const SENSITIVITY_MAX := 2.0
+
+
+## The aim sensitivity the player chose, 1 until they did.
+static func sensitivity() -> float:
+	return clampf(float(GameState.get_setting(SENSITIVITY_SETTING, 1.0)), SENSITIVITY_MIN, SENSITIVITY_MAX)
 
 
 ## The enemy a skill aims at by itself, among those within reach; null when none is. By the
 ## auto_target setting: the nearest (in front of the commander first), the one with the least HP,
 ## or the one with the smallest share of its HP left; a tie goes to the nearer one.
 func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
+	return pick_among(_in_reach(caster), caster.global_position, facing)
+
+
+## The enemy among enemies that the auto_target setting picks for something at from facing that way
+## (pick_target, and the phone's attack button); null when enemies is empty.
+static func pick_among(enemies: Array, from: Vector3, facing: Vector3) -> Node3D:
 	var mode: StringName = StringName(str(GameState.get_setting(TARGET_SETTING, TARGET_NEAREST)))
 	if mode != TARGET_NEAREST:
-		return _pick_weakest(caster, mode == TARGET_LOWEST_SHARE)
-	var from := caster.global_position
+		return _pick_weakest(enemies, from, mode == TARGET_LOWEST_SHARE)
 	var ahead := Vector3(facing.x, 0.0, facing.z)
 	var best_front: Node3D = null
 	var best_back: Node3D = null
 	var front_d := INF
 	var back_d := INF
-	for enemy in _in_reach(caster):
-		var offset := Vector3(enemy.global_position.x - from.x, 0.0, enemy.global_position.z - from.z)
+	for enemy: Node3D in enemies:
+		var offset := _flat_offset(enemy, from)
 		var d := offset.length()
 		if ahead.is_zero_approx() or offset.dot(ahead) >= 0.0:
 			if d < front_d:
@@ -113,20 +128,38 @@ func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
 	return best_front if best_front != null else best_back
 
 
-## The enemy within reach with the least HP, or the smallest share of it.
-func _pick_weakest(caster: Node3D, by_share: bool) -> Node3D:
-	var from := caster.global_position
+## From from to a target on the ground plane: to its centre, or for a Hazard pillar to the side a cut lands on.
+static func _flat_offset(target: Node3D, from: Vector3) -> Vector3:
+	var at := (target as HazardPillar).get_flat_hit_point(from) if target is HazardPillar else target.global_position
+	return Vector3(at.x - from.x, 0.0, at.z - from.z)
+
+
+## Where a swing from from lands on a target the commander can cut: an Enemy or a Hazard pillar, the
+## two kinds pick_among returns. Its centre for anything else.
+static func hit_point(target: Node3D, from: Vector3) -> Vector3:
+	if target is Enemy:
+		return (target as Enemy).get_flat_hit_point(from)
+	if target is HazardPillar:
+		return (target as HazardPillar).get_flat_hit_point(from)
+	return target.global_position
+
+
+## The enemy among enemies with the least HP, or the smallest share of it.
+static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node3D:
 	var best: Node3D = null
 	var best_hp := INF
 	var best_d := INF
-	for enemy in _in_reach(caster):
+	for enemy: Node3D in enemies:
 		var health := enemy.get(&"health") as HealthComponent
-		if health == null:
+		# A Hazard pillar has no HP: one cut breaks it, so it is the weakest there is.
+		var hp := 0.0
+		if health != null:
+			hp = float(health.hp)
+			if by_share:
+				hp /= maxf(float(health.max_hp), 1.0)
+		elif not enemy is HazardPillar:
 			continue
-		var hp := float(health.hp)
-		if by_share:
-			hp /= maxf(float(health.max_hp), 1.0)
-		var d := Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length()
+		var d := _flat_offset(enemy, from).length()
 		if hp < best_hp or (is_equal_approx(hp, best_hp) and d < best_d):
 			best = enemy
 			best_hp = hp
@@ -146,6 +179,9 @@ func _in_reach(caster: Node3D) -> Array[Node3D]:
 			continue
 		if Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length() <= reach:
 			found.append(enemy)
+	# In the Hazard room the pillars to cut are targets too.
+	if caster.has_method(&"is_in_hazard_room") and caster.call(&"is_in_hazard_room"):
+		found.append_array(HazardPillar.standing(caster.get_tree(), from, reach))
 	return found
 
 

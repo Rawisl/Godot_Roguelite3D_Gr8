@@ -30,14 +30,28 @@ const TARGETS: Array[Vector3] = [
 ]
 ## Half width of the way through the gate.
 const LANE := 1.1
+## How far the runners keep from the commander kneeling on the field: they go round it.
+const CLEAR := 1.0
+## How far from the middle of the gateway a bend round the commander may go, so it stays inside.
+const GATEWAY := 1.5
 
 ## Each: {node, player, path (global points), next, wait}.
 var runners: Array[Dictionary] = []
+## Where the commander kneels, and whether it does.
+var _avoid := Vector3.ZERO
+var _avoids := false
+## World to the fortress model's space.
+var _to_model := Transform3D.IDENTITY
 
 
-## model: the fortress model. enemies: the frozen battle's units.
-func setup(model: Node3D, enemies: Array[Node]) -> void:
+## model: the fortress model. enemies: the frozen battle's units. kneeling: the commander kneeling on
+## the field (CommanderDefeatKneel), which the runners go round; null for none.
+func setup(model: Node3D, enemies: Array[Node], kneeling: Node3D = null) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_avoids = kneeling != null and is_instance_valid(kneeling)
+	_to_model = model.global_transform.affine_inverse()
+	if _avoids:
+		_avoid = kneeling.global_position
 	var to_world := model.global_transform
 	var gate := to_world * GATE_OUT
 	var near: Array[Node3D] = []
@@ -62,7 +76,7 @@ func setup(model: Node3D, enemies: Array[Node]) -> void:
 		# Lined up in front of the gate first, so nobody cuts through its towers.
 		var path: Array[Vector3] = [start, to_world * (GATE_OUT + lane), to_world * (GATE_IN + lane),
 				to_world * TARGETS[i % TARGETS.size()]]
-		_add_runner(load(scene_path) as PackedScene, path, i * GAP)
+		_add_runner(load(scene_path) as PackedScene, _around(path), i * GAP)
 	for i in near.size():
 		if i < COUNT or near[i].global_position.distance_to(gate) <= DOORSTEP:
 			near[i].visible = false
@@ -103,9 +117,59 @@ func advance(delta: float) -> void:
 			left -= step
 			if step >= to.length() - 0.001:
 				next += 1
+		_keep_clear(node)
 		runner["next"] = next
 		if next >= path.size():
 			_wreck(player)
+
+
+## The path with a bend round the kneeling commander wherever a leg of it passes too close, and its
+## ends moved off it.
+func _around(path: Array[Vector3]) -> Array[Vector3]:
+	if not _avoids:
+		return path
+	var out: Array[Vector3] = [_off_commander(path[0])]
+	for i in range(1, path.size()):
+		var from: Vector3 = out[out.size() - 1]
+		var to := _off_commander(path[i])
+		var along := Vector3(to.x - from.x, 0.0, to.z - from.z)
+		var t := 0.0
+		if along.length_squared() > 0.0001:
+			t = clampf(Vector3(_avoid.x - from.x, 0.0, _avoid.z - from.z).dot(along) / along.length_squared(), 0.0, 1.0)
+		var near := from.lerp(to, t)
+		var off := Vector3(near.x - _avoid.x, 0.0, near.z - _avoid.z)
+		if off.length() < CLEAR:
+			# Straight at it: round its left side.
+			var side := off.normalized() if off.length() > 0.05 else Vector3(-along.z, 0.0, along.x).normalized()
+			if side.is_zero_approx():
+				side = Vector3.BACK
+			out.append(_in_gateway(Vector3(_avoid.x, near.y, _avoid.z) + side * CLEAR * 1.4))
+		out.append(to)
+	return out
+
+
+## A bend between the gate's towers stays inside the gateway.
+func _in_gateway(point: Vector3) -> Vector3:
+	var local := _to_model * point
+	if local.x < GATE_IN.x - 0.5 or local.x > GATE_OUT.x + 0.5:
+		return point
+	local.z = clampf(local.z, -GATEWAY, GATEWAY)
+	return _to_model.affine_inverse() * local
+
+
+## A point no nearer the commander than CLEAR.
+func _off_commander(point: Vector3) -> Vector3:
+	var off := Vector3(point.x - _avoid.x, 0.0, point.z - _avoid.z)
+	if off.length() >= CLEAR:
+		return point
+	var side := off.normalized() if off.length() > 0.05 else Vector3.BACK
+	return Vector3(_avoid.x, point.y, _avoid.z) + side * CLEAR
+
+
+## A runner that cuts the corner of a bend is pushed back out of the commander.
+func _keep_clear(node: Node3D) -> void:
+	if _avoids:
+		node.global_position = _off_commander(node.global_position)
 
 
 func _add_runner(scene: PackedScene, path: Array[Vector3], wait: float) -> void:

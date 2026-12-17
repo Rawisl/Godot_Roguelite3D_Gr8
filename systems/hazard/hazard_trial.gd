@@ -50,6 +50,9 @@ var practice_retry_enabled := false
 var event_wave: int = 0
 ## Boss wave of the beginner run that always has the event and needs no hits, only the range.
 var guided_wave: int = 0
+## Every boss wave is guided like guided_wave until the account has been in the room once: a later run
+## of an account that left its beginner run before the guided boss.
+var guides_until_seen := false
 ## Hits the commander landed on the arena boss of the event wave.
 var hits_on_boss: int = 0
 ## Boss waves rolled since the last fall, and what their steps added to the chance.
@@ -148,7 +151,7 @@ func roll_event(wave: int) -> void:
 		return
 	var certain := _misses >= GameConfig.hazard_event_max_misses
 	var chance := event_chance()
-	var on := certain or wave == guided_wave or event_roll(wave, chance)
+	var on := certain or _is_guided(wave) or event_roll(wave, chance)
 	_rolled_wave = wave
 	_rolled_chance = chance
 	_rolled_on = on
@@ -185,6 +188,11 @@ func get_pity() -> Vector2:
 func set_pity(pity: Vector2) -> void:
 	_misses = int(pity.x)
 	_chance_bonus = pity.y
+
+
+func _is_guided(wave: int) -> bool:
+	return wave > 0 and (wave == guided_wave \
+			or (guides_until_seen and not SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY)))
 
 
 ## The seeded roll of one boss wave: the same run seed and chance always give the same answer.
@@ -263,7 +271,7 @@ func _on_boss_damaged(amount: int, info: DamageInfo) -> void:
 func _physics_process(_delta: float) -> void:
 	if _active or _entry_pending or event_wave == 0:
 		return
-	if hits_on_boss < GameConfig.hazard_trigger_hits and not is_pull_due() and event_wave != guided_wave:
+	if hits_on_boss < GameConfig.hazard_trigger_hits and not is_pull_due() and not _is_guided(event_wave):
 		return
 	if entry_refusal() == &"":
 		request_entry()

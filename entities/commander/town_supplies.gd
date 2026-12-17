@@ -105,6 +105,18 @@ func buy(item: StringName) -> bool:
 	return true
 
 
+## A potion handed over by the beginner run.
+func give_potion() -> void:
+	potions = mini(potions + 1, GameConfig.potion_max_carry)
+	_changed()
+
+
+## A Recall Scroll handed over by the beginner run once a weapon broke.
+func give_scroll() -> void:
+	scrolls = mini(scrolls + 1, GameConfig.scroll_max_carry)
+	_changed()
+
+
 func give_practice_supplies() -> void:
 	potions = mini(potions + 2, GameConfig.potion_max_carry)
 	scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)

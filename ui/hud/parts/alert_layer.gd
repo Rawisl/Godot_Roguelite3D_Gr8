@@ -1,7 +1,8 @@
 class_name AlertLayer
 extends Control
 ## Shows alert_requested: T1 as the banner in the middle, T2 and T3 as toasts of one shape in a
-## single column below the upper-right controls, T2 in orange and T3 in yellow. At most one banner and three
+## single column below the upper-right controls, on oak planks: T2 stained red with a warning mark, T3
+## plain with a notice mark. At most one banner and three
 ## toasts at once. A new toast pushes out the oldest one that is not more urgent than itself; when
 ## all three are more urgent it waits, and what waits is shown by tier, then by time. The same alert
 ## is not shown again within repeat_gap (params "repeat" = true skips that, for countdowns).
@@ -38,9 +39,10 @@ extends Control
 @export_group("Toast looks")
 @export var orange_style: StyleBox
 @export var yellow_style: StyleBox
-## Tone marks, dark enough to read on the paper of the toast.
+## Orange edge and mark of a prompt banner.
 @export var toast_orange := Color(0.9608, 0.6, 0.2471)
-@export var toast_yellow := Color(0.96, 0.74, 0.25)
+## The toasts are oak planks, stained red for T2: their mark is cream like the words on them.
+@export var toast_mark := Color("#fff7d5")
 
 var _queue: Array[Dictionary] = []
 var _last_shown: Dictionary = {}  # key -> real time it was last queued
@@ -168,7 +170,7 @@ func _style_toast(panel: PanelContainer, tier: int) -> void:
 	panel.add_theme_stylebox_override(&"panel", orange_style if orange else yellow_style)
 	var mark := panel.get_child(0).get_child(0) as NoticeGlyph
 	mark.warning = orange
-	mark.color = toast_orange if orange else toast_yellow
+	mark.color = toast_mark
 
 ## Stacks the toasts from the bottom of the column up. Tall ones grow the stack upwards.
 func _layout() -> void:

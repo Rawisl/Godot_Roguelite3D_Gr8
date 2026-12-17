@@ -37,6 +37,8 @@ var _weapon_position := Vector2.ZERO
 var _weapon_scale := Vector2.ONE
 var _weapon_tween: Tween
 var _outside_fingers: Dictionary = {}
+## The finger that landed on the open field, -1 while none is down (_unhandled_input).
+var _field_finger := -1
 var _scroll_finger := -1
 var _scroll_start := Vector2.ZERO
 var _scroll_initial := 0
@@ -45,6 +47,8 @@ var _suppress_mouse := false
 var _stick := Vector2.ZERO
 var _attack := Vector2.ZERO
 var _dash := Vector2.ZERO
+## The beginner run keeps the dash off screen until it hands it over.
+var _dash_hidden := false
 var _drawer := Control.new()
 var _panel_bodies: Dictionary[Control, ScrollContainer] = {}
 var _body: ScrollContainer
@@ -59,6 +63,11 @@ var _fingers: Dictionary[int, StringName] = {}
 var _swap_origin := Vector2.ZERO
 var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
+## Fingers other than the first that came down on a button of the reward drawer, and where: only
+## the first finger is turned into a mouse click, so with it on the stick a card could not be bought.
+var _tray_taps: Dictionary[int, Vector2] = {}
+## The finger the engine turns into the mouse: the first one down while no other is (-1 for none).
+var _mouse_finger := -1
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
 @onready var _battle_cry: Control = $"../BattleCryCell"
@@ -67,12 +76,16 @@ var _swap: WeaponSwap
 @onready var _toasts: Control = $"../AlertLayer/ToastColumn"
 
 func _ready() -> void:
+	add_to_group(&"phone_controls")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for slot: SkillCell in _skills.get_children():
 		slot.set_key("")
-	# The dash button here is drawn by _draw, so the PC cell stays out of the way.
-	$"../DashCell".hide()
+	# The dash button here is drawn by _draw, so the PC cell stays out of the way. Its own
+	# process would show it again when the beginner run hands the dash over.
+	var dash_cell := $"../DashCell" as Control
+	dash_cell.hide()
+	dash_cell.set_process(false)
 	_weapon.get_node("KeyCap").hide()
 	_weapon.get_node("Divider").hide()
 	var motion := _dock.get_parent()
@@ -122,6 +135,10 @@ func _ready() -> void:
 var toast_scale := 0.9
 ## Share of the screen width the status plate (health, gold, mithril) takes in landscape.
 var status_share := 0.27
+## The wave's cards under the portrait: their gap to the left edge and to the plate above, in
+## shares of the button unit.
+var deck_edge := 0.1
+var deck_gap := 0.2
 
 func _layout() -> void:
 	_reset()
@@ -178,17 +195,19 @@ func _layout() -> void:
 	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
 	var plate := ($"../StatusPlate" as Control).get_global_rect()
 	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
-	# The wave's cards hang under the potion and the scroll, clear of the skill drawer at the bottom;
-	# their list opens downward over the field.
+	# The wave's cards hang under the commander's portrait against the left edge, clear of the skill
+	# drawer at the bottom; their list opens downward over the field.
 	_place(_deck, Vector2.ZERO, 0.84 * unit)
-	var deck_at := Vector2(supplies.get_global_rect().get_center().x, plate.end.y + 0.95 * unit)
-	_deck.global_position += deck_at - _deck.get_global_rect().get_center()
+	var deck_rect := _deck.get_global_rect()
+	var deck_at := area.position + Vector2(deck_edge * unit, plate.end.y - area.position.y + deck_gap * unit) + deck_rect.size * 0.5
+	_deck.global_position += deck_at - deck_rect.get_center()
 	for hint: Control in [$"../TutorialHint", $"../BeginnerHint"]:
 		hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 		# Under the status plate, and high enough that the card ends above the stick.
 		hint.position = at.call(0.012, 0.23 if portrait else 0.0)
 		if not portrait:
-			hint.position.y = plate.end.y + 0.25 * unit
+			# Right of the wave's cards, which sit under the portrait.
+			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + 0.25 * unit)
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)
@@ -256,7 +275,8 @@ func _draw() -> void:
 	draw_arc(_attack, radius, 0, TAU, 64, RIM, 5 * _factor, true)
 	var icon_size := Vector2.ONE * radius * 1.45
 	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
-	_disc(_dash, 69, &"dodge")
+	if not _dash_hidden:
+		_disc(_dash, 69, &"dodge")
 	if not _interact_label.is_empty():
 		_disc(_interact, 66, &"interact")
 		var label_size := maxi(1, roundi(30 * _factor))
@@ -272,14 +292,15 @@ func _draw() -> void:
 		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
 		# The dead zone: lifting inside it is a tap on the nearest enemy.
 		draw_arc(_aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL * _factor, 0, TAU, 40, Color(RIM, 0.35), 2 * _factor, true)
-		var aim_knob := _aim_origin + (_aim_drag.limit_length(AIM_TRAVEL * _factor) if _aim_moved else Vector2.ZERO)
+		var aim_knob := _aim_origin + (_aim_axis() * AIM_TRAVEL * _factor if _aim_moved else Vector2.ZERO)
 		draw_circle(aim_knob, AIM_KNOB * _factor, Color("#665541d4"), true, -1, true)
 		draw_arc(aim_knob, AIM_KNOB * _factor, 0, TAU, 40, RIM, 3 * _factor, true)
 		_disc(_cancel_at, 65, &"cancel")
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
 			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
-	_draw_dash(font)
+	if not _dash_hidden:
+		_draw_dash(font)
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
@@ -321,7 +342,7 @@ func _region(point: Vector2) -> StringName:
 		return &"pause"
 	if point.distance_to(_more) <= 61 * _factor:
 		return &"character_status"
-	if point.distance_to(_dash) <= 70 * _factor:
+	if not _dash_hidden and point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
 	if _battle_cry.is_visible_in_tree() and _inside_cell(_battle_cry, point):
 		return &"battle_cry"
@@ -346,6 +367,10 @@ func _inside_cell(cell: Control, point: Vector2) -> bool:
 
 func _has_point(point: Vector2) -> bool:
 	return is_node_ready() and not _region(point).is_empty()
+
+## True when a press at this point of the viewport lands on one of the buttons or the stick.
+func takes_press(viewport_point: Vector2) -> bool:
+	return is_node_ready() and is_visible_in_tree() and _has_point(get_global_transform_with_canvas().affine_inverse() * viewport_point)
 
 func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventScreenTouch or not event.pressed or event.canceled:
@@ -401,9 +426,33 @@ func _press_action(action: StringName) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 
+## A finger that lands on the open field (no button took it) steers Blade Rain's swords: where it
+## lands and where it drags meet the ground at the commander's feet (Commander.tap_point).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if not event.pressed:
+			if event.index == _field_finger:
+				_field_finger = -1
+			return
+		_field_finger = event.index
+	elif not (event is InputEventScreenDrag and event.index == _field_finger):
+		return
+	var commander := _commander()
+	var camera := get_viewport().get_camera_3d()
+	if commander == null or camera == null:
+		return
+	var hit: Variant = Plane(Vector3.UP, commander.global_position.y).intersects_ray(
+			camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+	if hit is Vector3:
+		commander.tap_point = hit
+
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
+	var clicks := _follow_mouse_finger(event)
 	if _handle_drawer_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if not clicks and _handle_tray_tap(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventScreenDrag or event is InputEventScreenTouch):
@@ -443,6 +492,60 @@ func _input(event: InputEvent) -> void:
 				_swap.release()
 		queue_redraw()
 	get_viewport().set_input_as_handled()
+
+## True for a touch of the finger the engine also turns into the mouse, as it does: the first one
+## down while no other is, until it lifts.
+func _follow_mouse_finger(event: InputEvent) -> bool:
+	var touch := event as InputEventScreenTouch
+	if touch == null:
+		return false
+	var clicks := touch.index == _mouse_finger or (touch.pressed and _mouse_finger == -1)
+	if touch.pressed and _mouse_finger == -1:
+		_mouse_finger = touch.index
+	elif not touch.pressed and touch.index == _mouse_finger:
+		_mouse_finger = -1
+	return clicks
+
+
+## A second finger tapping a card, the reroll, a skill to swap out or the tab of the reward drawer
+## presses it, while the first walks or aims (the first one is a click already).
+func _handle_tray_tap(event: InputEvent) -> bool:
+	var touch := event as InputEventScreenTouch
+	if touch == null or TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if touch.pressed:
+		if _fingers.has(touch.index):
+			return false
+		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * touch.position
+		if not _region(point).is_empty() or _tray_button_at(touch.position) == null:
+			return false
+		_tray_taps[touch.index] = touch.position
+		return true
+	if not _tray_taps.has(touch.index):
+		return false
+	var from: Vector2 = _tray_taps[touch.index]
+	_tray_taps.erase(touch.index)
+	if not touch.canceled and from.distance_to(touch.position) <= 24.0 * _factor:
+		var button := _tray_button_at(touch.position)
+		if button != null:
+			button.pressed.emit()
+	return true
+
+
+## The button of the reward drawer on top under a point of the screen, null for none.
+func _tray_button_at(screen_point: Vector2) -> BaseButton:
+	var tray := get_node_or_null(^"../RewardPick") as Control
+	if tray == null or not tray.is_visible_in_tree():
+		return null
+	var found: BaseButton = null
+	for node in tray.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		if not button.is_visible_in_tree() or button.disabled or button.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * screen_point):
+			found = button
+	return found
+
 
 func _handle_drawer_input(event: InputEvent) -> bool:
 	if not is_node_ready() or TimeManager.is_paused or ScreenManager.has_dialog():
@@ -531,6 +634,7 @@ func _reset() -> void:
 	if is_instance_valid(_swap):
 		_swap.cancel()
 	_fingers.clear()
+	_field_finger = -1
 	queue_redraw()
 
 ## Shows the interact button by a gate; one tap on it walks through. A stall is opened by tapping
@@ -541,6 +645,10 @@ func _process(_delta: float) -> void:
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label
+		queue_redraw()
+	var dash_hidden := BeginnerRun.hides_action(get_tree(), &"dodge")
+	if dash_hidden != _dash_hidden:
+		_dash_hidden = dash_hidden
 		queue_redraw()
 
 
@@ -573,6 +681,11 @@ func _end_aim() -> void:
 		marker.hide_aim()
 
 
+## How far the finger pushed the skill stick, the rim at length 1, through the aim sensitivity setting.
+func _aim_axis() -> Vector2:
+	return (_aim_drag * SkillAim.sensitivity() / (AIM_TRAVEL * _factor)).limit_length(1.0)
+
+
 ## Where the held skill would land, through the skill's own clamps; null when the finger did not
 ## aim by hand and nothing is in reach (the skill is then not used).
 func _aim_spot() -> Variant:
@@ -581,11 +694,14 @@ func _aim_spot() -> Variant:
 		return null
 	var from := commander.global_position
 	var wish: Vector3
-	if _aim_moved:
+	if _aim.shape == SkillAim.Shape.AROUND:
+		# A skill round the commander has no way to point: it is ready the moment the button is held.
+		wish = from
+	elif _aim_moved:
 		var camera := get_viewport().get_camera_3d()
 		if camera == null:
 			return null
-		var axis := (_aim_drag / (AIM_TRAVEL * _factor)).limit_length(1.0)
+		var axis := _aim_axis()
 		var forward := COMMANDER.flat_forward(camera.global_basis)
 		var way := (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
 		wish = from + way * axis.length() * _aim.reach
@@ -632,10 +748,20 @@ func _interact_now() -> StringName:
 	return &""
 
 
-## The interact button on screen, empty while it is hidden; the tutorial lights it.
+## Tutorial cutouts follow the same positions and scale as the two drawn controls.
+func attack_rect() -> Rect2:
+	var half := Vector2.ONE * 106 * _factor
+	return get_global_transform() * Rect2(_attack - half, half * 2)
+
+
 func dash_rect() -> Rect2:
 	var half := Vector2.ONE * 72 * _factor
 	return get_global_transform() * Rect2(_dash - half, half * 2)
+
+
+func stick_rect() -> Rect2:
+	var half := Vector2.ONE * 138 * _factor
+	return get_global_transform() * Rect2(_stick - half, half * 2)
 
 
 func interact_rect() -> Rect2:

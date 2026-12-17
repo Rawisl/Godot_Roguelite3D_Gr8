@@ -1,7 +1,7 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
-## and Confirm. A notice keeps only the confirm button. Run results use the castle frame,
-## other centred dialogs use the war board.
+## and Confirm. A notice keeps only the confirm button. Run results and notices use the castle
+## frame, the other centred dialogs use the war board.
 ## Transaction dialogs (Sell, Reclaim) sit in the dock and never pause the game: the run keeps
 ## going while they are open. They close as a cancel when the commander enters the Hazard Trial
 ## and re-check the action at the moment Confirm is pressed.
@@ -85,7 +85,7 @@ func _ready() -> void:
 	if _is_transaction:
 		_dock_transaction()
 		EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
-	elif _title_key in [&"dialog.abandon.title", &"dialog.quit_run.title", &"dialog.run_recovered.title"]:
+	elif is_notice() or _title_key in [&"dialog.abandon.title", &"dialog.quit_run.title", &"dialog.run_recovered.title"]:
 		_dress_as_run_dialog()
 	else:
 		_dress_as_war_board()

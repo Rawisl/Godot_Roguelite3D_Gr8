@@ -51,7 +51,11 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/lesson_intro.tscn" id="63_lessonintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_pointer.tscn" id="66_bpointer"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_hint.tscn" id="67_bhint"]
-[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_loot.tscn" id="68_bloot"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_card_kinds.tscn" id="70_bkinds"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_gift.tscn" id="71_bgift"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_zoom.tscn" id="72_bzoom"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_move_keys.tscn" id="73_bmove"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_view_toast.tscn" id="74_bview"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/boss_armor_intro.tscn" id="69_barmor"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/skill_kinds_card.tscn" id="65_kinds"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
@@ -257,9 +261,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 556.0
+offset_left = 676.0
 offset_top = -132.0
-offset_right = 652.0
+offset_right = 772.0
 offset_bottom = -36.0
 grow_vertical = 0
 
@@ -269,9 +273,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 676.0
+offset_left = 556.0
 offset_top = -132.0
-offset_right = 772.0
+offset_right = 652.0
 offset_bottom = -36.0
 grow_vertical = 0
 action = &"dodge"
@@ -425,8 +429,20 @@ offset_right = 498.0
 offset_bottom = 456.0
 stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
 
-[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "weapon_cell", "weapon_wheel", "status_plate") instance=ExtResource("66_bpointer")]
+[node name="BeginnerCardKinds" parent="Root" node_paths=PackedStringArray("hint_card") instance=ExtResource("70_bkinds")]
+layout_mode = 0
+hint_card = NodePath("../BeginnerHint")
+
+[node name="BeginnerMoveKeys" parent="Root" instance=ExtResource("73_bmove")]
+layout_mode = 0
+
+[node name="BeginnerViewToast" parent="Root" instance=ExtResource("74_bview")]
 layout_mode = 1
+
+[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "weapon_cell", "weapon_wheel", "status_plate", "wave_clock", "kinds_card") instance=ExtResource("66_bpointer")]
+layout_mode = 1
+wave_clock = NodePath("../WaveCounter/Clock")
+kinds_card = NodePath("../BeginnerCardKinds")
 speed_buttons = NodePath("../SpeedButtons")
 start_button = NodePath("../StartWaveButton")
 weapon_cell = NodePath("../WeaponSwapCell")
@@ -453,6 +469,20 @@ offset_top = 236.0
 offset_right = 498.0
 offset_bottom = 456.0
 stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
+
+[node name="BeginnerGift" parent="Root" node_paths=PackedStringArray("dash_cell", "battle_cry_cell", "mithril_label", "supplies_bar", "weapon_cell") instance=ExtResource("71_bgift")]
+layout_mode = 1
+weapon_cell = NodePath("../WeaponSwapCell")
+dash_cell = NodePath("../DashCell")
+battle_cry_cell = NodePath("../BattleCryCell")
+mithril_label = NodePath("../ResourceRow/MithrilLabel")
+supplies_bar = NodePath("../SuppliesBar")
+
+[node name="BeginnerZoom" parent="Root" node_paths=PackedStringArray("fortress_bar", "commander_status", "first_action") instance=ExtResource("72_bzoom")]
+layout_mode = 1
+fortress_bar = NodePath("../FortressBar")
+commander_status = NodePath("../CommanderStatus")
+first_action = NodePath("../LessonLayer/FirstAction")
 
 [node name="WeaponWheel" parent="Root" unique_id=2058970148 instance=ExtResource("34_wheel")]
 layout_mode = 1
@@ -502,11 +532,10 @@ layout_mode = 1
 [node name="LessonIntro" parent="Root" instance=ExtResource("63_lessonintro")]
 layout_mode = 1
 
-[node name="BeginnerLoot" parent="Root" instance=ExtResource("68_bloot")]
+[node name="BossArmorIntro" parent="Root" node_paths=PackedStringArray("boss_bar", "drawer") instance=ExtResource("69_barmor")]
 layout_mode = 1
-
-[node name="BossArmorIntro" parent="Root" instance=ExtResource("69_barmor")]
-layout_mode = 1
+boss_bar = NodePath("../BossBar")
+drawer = NodePath("../RewardPick")
 
 [node name="SkillKindsCard" parent="Root" instance=ExtResource("65_kinds")]
 layout_mode = 1

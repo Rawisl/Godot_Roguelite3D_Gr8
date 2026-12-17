@@ -5,8 +5,11 @@ extends PanelContainer
 ## that says whether it helps or hurts the player. The chip is hidden in clear weather and inside the
 ## Hazard Trial room, where there is no weather. It draws only from EventBus signals and never takes
 ## a click: the filter passes presses on, so the battle below stays playable through it. A phone has
-## no hover, so there a tap on the chip opens the same list and a tap anywhere closes it.
+## no hover, so there a tap on the chip opens the same list and a tap anywhere closes it. No toast
+## tells of a new weather: the first time one comes, the beginner run points at this chip instead.
 
+## The beginner run finds the chip here for its weather lesson.
+const GROUP := &"weather_chip"
 const WEATHER_DIR := "res://data/weather/%s.tres"
 ## WeatherData stat -> {locale key, true when a higher value is bad for the player}.
 const EFFECTS := [
@@ -31,6 +34,7 @@ var _tip: PanelContainer
 var _tip_rows: VBoxContainer
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_HELP
@@ -166,6 +170,10 @@ func _row(text: String, color: Color, size: int) -> void:
 	label.add_theme_color_override(&"font_color", color)
 	label.add_theme_font_size_override(&"font_size", size)
 	_tip_rows.add_child(label)
+
+## True while the list of effects shows.
+func is_tip_shown() -> bool:
+	return _tip != null and _tip.visible
 
 func _hide_tip() -> void:
 	if _tip != null:

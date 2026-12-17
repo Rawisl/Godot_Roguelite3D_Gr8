@@ -191,8 +191,13 @@ func _input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if not tray.get_global_rect().has_point(press.position) and not tab.get_global_rect().has_point(press.position):
-		_toggle(false)
+	if tray.get_global_rect().has_point(press.position) or tab.get_global_rect().has_point(press.position):
+		return
+	# On a phone the stick and the buttons stay usable under the open drawer: walking does not shut it.
+	var controls := get_tree().get_first_node_in_group(&"phone_controls")
+	if controls != null and controls.call(&"takes_press", press.position):
+		return
+	_toggle(false)
 
 
 func _read_gold() -> void:
@@ -233,7 +238,6 @@ func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> vo
 
 ## A new set: shown at once, or after the picked card has landed.
 func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
-	hop_again()
 	if _picking >= 0:
 		_queued = cards
 		_queued_waiting = true
@@ -264,8 +268,6 @@ func _show_set(cards: Array) -> void:
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
-		# Opened by the game, not the player: once shut, the tab still hops as it does for a paid set.
-		_hop_seen = false
 
 
 func _refresh_prices() -> void:
@@ -377,6 +379,10 @@ func _stop_show_off() -> void:
 		if is_instance_valid(card):
 			card.queue_free()
 	_showing_off.clear()
+
+
+func gold_held() -> int:
+	return _gold
 
 
 ## Opening the drawer shows the real cards, so a card rising out of it goes away.
