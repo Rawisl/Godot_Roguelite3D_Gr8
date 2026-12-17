@@ -1384,7 +1384,9 @@ func test_dither_fade_ignores_other_materials() -> void:
 
 
 func test_dither_alpha_is_plain_uniform() -> void:
-	var source := FileAccess.get_file_as_string("res://art/shaders/toon_dither.gdshader")
+	# toon_dither is the toon family's shared body (toon_family.gdshaderinc).
+	var source := FileAccess.get_file_as_string("res://art/shaders/toon_dither.gdshader") \
+			+ FileAccess.get_file_as_string("res://art/shaders/toon_family.gdshaderinc")
 	var regex := RegEx.create_from_string("(?m)^\\s*instance\\s+uniform[^;]*dither_alpha")
 	_check(source.contains("uniform float dither_alpha") and regex.search(source) == null,
 			"dither_alpha_is_plain_uniform: the dither shader has no instance uniform (Web build)")

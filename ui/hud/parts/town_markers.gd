@@ -320,6 +320,17 @@ static func set_outline(building: MeshInstance3D, shown: bool, delta: float) -> 
 	material.set_shader_parameter(&"strength", strength)
 
 
+## Frees a marker its owner is done with: at the end of the frame while it is parked in the town,
+## at once when it never was, since a node out of the tree would otherwise stay behind.
+static func drop(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node.is_inside_tree():
+		node.queue_free()
+	else:
+		node.free()
+
+
 ## Puts a marker under the TownArea once it exists. False while there is none yet.
 static func park(node: Node3D, area: TownArea) -> bool:
 	if area == null:

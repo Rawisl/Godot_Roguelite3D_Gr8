@@ -35,8 +35,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	for marker: Node3D in [_text, _ring] + _beacons.values():
-		if is_instance_valid(marker):
-			marker.queue_free()
+		TownMarkers.drop(marker)
 	for building: MeshInstance3D in _buildings.values():
 		if is_instance_valid(building):
 			building.material_overlay = null

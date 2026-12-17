@@ -1,5 +1,6 @@
 [gd_resource type="StandardMaterial3D" format=3 uid="uid://dh57jq5ynyqip"]
 
 [resource]
+shading_mode = 0
 resource_name = "projectile_fallback"
 albedo_color = Color(0.9, 0.3, 0.2, 1)

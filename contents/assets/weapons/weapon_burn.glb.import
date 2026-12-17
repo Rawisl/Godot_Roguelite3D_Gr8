@@ -39,7 +39,20 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"materials": {
+"skeleton.001": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://contents/assets/weapons/materials/wpn_skeleton_001.tres",
+"use_external/path": "res://contents/assets/weapons/materials/wpn_skeleton_001.tres"
+},
+"wpn_burn_blade": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://contents/assets/weapons/materials/wpn_burn_blade.tres",
+"use_external/path": "res://contents/assets/weapons/materials/wpn_burn_blade.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

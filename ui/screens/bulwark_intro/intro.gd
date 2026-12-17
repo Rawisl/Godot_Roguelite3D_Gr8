@@ -57,6 +57,10 @@ func use_centipede_art(portrait: Texture2D, lettering: Texture2D, at := PORTRAIT
 	rest[boss] = boss.position
 	rest[title] = title.position
 
+## Seconds into an intro of `duration` when the art has slid in and flashed and then holds still.
+static func hold_starts(duration: float) -> float:
+	return duration * 0.24 + minf(0.18, duration * 0.1)
+
 func play(duration: float) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_glitch(0.0)

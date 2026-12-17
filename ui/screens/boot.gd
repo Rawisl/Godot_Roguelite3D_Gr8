@@ -78,8 +78,20 @@ func _warm_up_web() -> void:
 	GameState.warm_run_scene()
 	ScreenManager.start_preload()
 	await get_tree().process_frame
-	# Behind the boot screen: the run's shaders compile here instead of on the first run.
+	# Behind the boot screen: the run's shaders compile here instead of on the first run, a batch
+	# at a time. The shading line's share of the bar follows the batches instead of a set time.
+	var from := _bar.value
+	var to := _mark(SHADING_STEP)
+	_fill_to(from, 0.0)
+	var follow := func(ratio: float) -> void:
+		var target := lerpf(from, to, ratio)
+		_bar.value = target
+		_fill_to(target, 0.0)
+	ScreenManager.boot_warm_progress.connect(follow)
 	await ScreenManager.warm_at_boot()
+	ScreenManager.boot_warm_progress.disconnect(follow)
+	_fill_to(to, 0.0)
+	_bar.value = to
 	await _end_step()
 	_begin_step()
 	await _end_step()

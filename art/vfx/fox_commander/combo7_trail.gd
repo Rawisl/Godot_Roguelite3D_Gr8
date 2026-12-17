@@ -75,6 +75,13 @@ func _process(delta: float) -> void:
 		_spawn(path)
 
 
+## Draws one trail of the first swing that has one, which fades out on its own; for the run's
+## warm-up rehearsal, so the trail's shaders compile before the first real swing.
+func spawn_sample() -> void:
+	if not _paths.is_empty():
+		_spawn(_paths[_paths.keys()[0]])
+
+
 func _spawn(path: Dictionary) -> void:
 	var mesh := ImmediateMesh.new()
 	var base: PackedVector3Array = path.base

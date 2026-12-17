@@ -16,9 +16,14 @@ extends Node3D
 ## lavender to match it, and goes back on the way out.
 
 const RIM_SHADER := preload("res://art/shaders/hazard_realm_rim.gdshader")
-const FLOATING_ROCK_SHADER := preload("res://art/shaders/hazard_floating_rock.gdshader")
+## The floating rocks draw with the plain toon shader: realm_tint, light_sweep and rock_rise are
+## part of the toon family. A shader file of their own compiled again for over three seconds on
+## the web build's first load.
+const FLOATING_ROCK_SHADER := preload("res://art/shaders/toon.gdshader")
 const MOUNTAINS_SCRIPT := preload("res://levels/corridor/hazard_mountains.gd")
 const FULL_LIGHT_SWEEP := Vector4(0.5, 0.5, 1.0, 100.0)
+## Colour the realm's light gives the floating rocks (realm_tint of the toon family).
+const FLOATING_ROCK_TINT := Color(0.63, 0.43, 0.84)
 const REALM_RADIUS := 15.0
 const PAD_RADIUS := 2.8
 const BOSS_PAD_RADIUS := 3.5
@@ -68,6 +73,8 @@ var _tween: Tween
 var _rim: MeshInstance3D
 var _mountains: MOUNTAINS_SCRIPT
 var _backdrop_materials: Array[ShaderMaterial] = []
+## The floating rocks' shared material, whose rock_rise lifts them into place.
+var _rock_material: ShaderMaterial
 var _rock_motion_time := 0.0
 var _rock_rise_elapsed := ROCK_RISE_TIME
 var _rock_rise_waiting := false
@@ -150,9 +157,8 @@ func _process(delta: float) -> void:
 
 func _update_rock_motion() -> void:
 	var rise := smoothstep(0.0, ROCK_RISE_TIME, _rock_rise_elapsed)
-	for material in _backdrop_materials:
-		if material.shader == FLOATING_ROCK_SHADER:
-			material.set_shader_parameter(&"rock_rise", rise)
+	if _rock_material != null:
+		_rock_material.set_shader_parameter(&"rock_rise", rise)
 	_mountains.set_rock_motion(rise, _rock_motion_time)
 
 
@@ -170,6 +176,9 @@ func _add_backdrop_material(group: Node3D, sweep_shader: Shader = null) -> void:
 				for parameter in original.shader.get_shader_uniform_list():
 					var key: StringName = parameter["name"]
 					material.set_shader_parameter(key, original.get_shader_parameter(key))
+				if sweep_shader == FLOATING_ROCK_SHADER:
+					material.set_shader_parameter(&"realm_tint", FLOATING_ROCK_TINT)
+					_rock_material = material
 			_backdrop_materials.append(material)
 		mesh.material_override = material
 

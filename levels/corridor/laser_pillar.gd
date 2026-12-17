@@ -12,6 +12,7 @@ const EMISSIVE := preload("res://contents/assets/hazard/laser_pillar/laser_pilla
 const BURST_SHADER := preload("res://art/shaders/laser_beam.gdshader")
 const RUNE_SHADER := preload("res://art/shaders/laser_pillar_rune.gdshader")
 const SMOKE_SHADER := preload("res://art/shaders/smoke_puff.gdshader")
+const TOON_SHADER := preload("res://art/shaders/toon.gdshader")
 ## The white overlay enemies flash with when hit (HitReactionManager).
 const HIT_FLASH := preload("res://art/materials/hit_flash.tres")
 ## Heights of the parts in the glb, in model metres.
@@ -53,12 +54,12 @@ const MAX_BODIES := 12
 @export var charged_glow := 9.0
 
 var _stack: Node3D
-var _core_material: StandardMaterial3D
-var _eye_material: StandardMaterial3D
+var _core_material: ShaderMaterial
+var _eye_material: ShaderMaterial
 var _rune: MeshInstance3D
 var _burst: MeshInstance3D
 var _charge := 0.0
-var _tint_material: StandardMaterial3D
+var _tint_material: ShaderMaterial
 var _flash: Tween
 var _pop: Tween
 ## True once shattered: only the base and the skull are left.
@@ -94,11 +95,11 @@ func set_charge(progress: float) -> void:
 	var color := idle_color.lerp(charge_color, curve)
 	for material in [_core_material, _eye_material]:
 		if material != null:
-			material.emission = color
+			material.set_shader_parameter(&"glow", color)
 	if _core_material != null:
-		_core_material.emission_energy_multiplier = lerpf(idle_glow, charged_glow, curve)
+		_core_material.set_shader_parameter(&"glow_energy", lerpf(idle_glow, charged_glow, curve))
 	if _eye_material != null:
-		_eye_material.emission_energy_multiplier = lerpf(idle_glow, charged_glow * 0.6, curve)
+		_eye_material.set_shader_parameter(&"glow_energy", lerpf(idle_glow, charged_glow * 0.6, curve))
 	if _rune != null:
 		ShaderParams.set_param(_rune, &"glow", _charge)
 		ShaderParams.set_param(_rune, &"color", color)
@@ -322,9 +323,9 @@ func _add_inner_column(bottom: float, top: float) -> void:
 	cylinder.radial_segments = 10
 	cylinder.rings = 1
 	column.mesh = cylinder
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = inner_color
-	stone.roughness = 0.9
+	var stone := ShaderMaterial.new()
+	stone.shader = TOON_SHADER
+	stone.set_shader_parameter(&"albedo_color", inner_color)
 	column.material_override = stone
 	column.position.y = (top + bottom) * 0.5
 	_stack.add_child(column)
@@ -348,21 +349,25 @@ func _add_inner_column(bottom: float, top: float) -> void:
 	_stack.add_child(_rune)
 
 
-## Own copy of the part's material with the emissive map, so its glow can be driven alone.
-func _glow_material(part: MeshInstance3D) -> StandardMaterial3D:
-	var material := part.material_override.duplicate() as StandardMaterial3D
-	material.emission_enabled = true
-	material.emission = idle_color
-	material.emission_texture = EMISSIVE
-	# Multiply, so only the glowing parts of the map light up; the default adds the colour everywhere.
-	material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+## Own copy of the part's material with the emissive map, so its glow can be driven alone. The map
+## multiplies the glow, so only its glowing parts light up.
+func _glow_material(part: MeshInstance3D) -> ShaderMaterial:
+	var material := part.material_override.duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"glow", idle_color)
+	material.set_shader_parameter(&"glow_texture", EMISSIVE)
 	part.material_override = material
 	return material
 
 
-## The part's material with body_tint over its colour, shared by every part of this pillar.
-func _tinted(source: Material) -> StandardMaterial3D:
+## A toon material with the part's texture and body_tint over its colour, shared by every part of
+## this pillar. Toon like the rest of the realm: a lit PBR material of its own compiled for seconds
+## on the web build's first load.
+func _tinted(source: Material) -> ShaderMaterial:
 	if _tint_material == null:
-		_tint_material = (source as StandardMaterial3D).duplicate() as StandardMaterial3D
-		_tint_material.albedo_color = body_tint
+		_tint_material = ShaderMaterial.new()
+		_tint_material.shader = TOON_SHADER
+		var standard := source as StandardMaterial3D
+		if standard != null:
+			_tint_material.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
+		_tint_material.set_shader_parameter(&"albedo_color", body_tint)
 	return _tint_material
