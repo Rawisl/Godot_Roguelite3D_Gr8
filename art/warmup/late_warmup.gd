@@ -99,10 +99,11 @@ func _draw(part: ShaderWarmupList) -> bool:
 	var finished := [false]
 	warmup.connect(&"finished", func() -> void: finished[0] = true)
 	view.add_child(warmup)
-	var deadline := Time.get_ticks_msec() + int(part_timeout * 1000.0)
+	# Real time: it runs through the pause and ignores the arena speed.
+	var deadline := get_tree().create_timer(part_timeout, true, false, true)
 	# The run can close while the part draws, freeing the view and the warm-up with it.
 	while not finished[0] and is_instance_valid(view):
-		if Time.get_ticks_msec() > deadline:
+		if deadline.time_left <= 0.0:
 			push_warning("LateWarmup: gave up on a part after %.1f s: %s" % [part_timeout, _part_name(part)])
 			break
 		await get_tree().process_frame
