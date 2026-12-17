@@ -726,23 +726,37 @@ func test_late_warmup() -> void:
 		await get_tree().process_frame
 	_check(drawn.is_empty(), "late_warmup: nothing in the PREP after a boss")
 	late.waves_cleared_override = 4
+	# No intro running: the fight is in view, so nothing is drawn and the wave waits.
+	EventBus.boss_intro_started.emit(&"bulwark", 5)
+	await get_tree().create_timer(1.5, true, false, true).timeout
+	_check(drawn.is_empty() and not TimeManager.has_pause_reason(TimeManager.REASON_WARMUP),
+			"late_warmup: nothing is drawn once the intro is over")
+	TimeManager.begin_boss_intro()
 	EventBus.boss_intro_started.emit(&"bulwark", 5)
 	var deadline := Time.get_ticks_msec() + 5000
+	var held := false
 	while drawn.size() < 2 and Time.get_ticks_msec() < deadline:
+		held = held or TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
 		await get_tree().process_frame
 	_check(drawn.has("res://art/materials/undead_bone.tres") and not drawn.has("res://art/materials/necro_star.tres"),
 			"late_warmup: a boss intro draws its own parts")
+	_check(held, "late_warmup: the intro is held while its parts draw")
+	await _end_intro()
 	late.waves_cleared_override = 14
+	TimeManager.begin_boss_intro()
 	EventBus.boss_intro_started.emit(&"bulwark", 15)
 	deadline = Time.get_ticks_msec() + 10000
 	while not drawn.has("res://art/materials/knight_glow.tres") and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.has("res://art/materials/knight_glow.tres"),
 			"late_warmup: a later intro catches up one that was skipped")
+	await _end_intro()
 	var count := drawn.size()
+	TimeManager.begin_boss_intro()
 	EventBus.boss_intro_started.emit(&"bulwark", 15)
 	await get_tree().create_timer(1.5, true, false, true).timeout
 	_check(drawn.size() == count, "late_warmup: each file is drawn once")
+	await _end_intro()
 	_check(views[0] > 1 and late.get_child_count() == 0 and get_tree().root.find_children("LateWarmupView", "", true, false).is_empty(),
 			"late_warmup: each part has its hidden view, gone once drawn")
 	late.queue_free()
@@ -757,3 +771,51 @@ func test_late_warmup() -> void:
 	_check(caught.has("res://art/materials/undead_bone.tres") and caught.has("res://art/materials/necro_wave.tres")
 			and not caught.has("res://art/materials/knight_glow.tres"), "late_warmup: a recovered run draws the intros it passed")
 	reopened.queue_free()
+	await test_late_warmup_stuck_part(list)
+
+
+## A part whose warm-up never finishes is given up after part_timeout: the hold is let go and
+## the boss intro ends.
+func test_late_warmup_stuck_part(list: ShaderWarmupList) -> void:
+	var stuck := StuckLateWarmup.new()
+	stuck.list = list
+	stuck.view_parent = self
+	stuck.waves_cleared_override = 4
+	stuck.part_timeout = 0.5
+	add_child(stuck)
+	var ended := [false]
+	var on_end := func() -> void: ended[0] = true
+	TimeManager.boss_intro_finished.connect(on_end)
+	TimeManager.begin_boss_intro()
+	EventBus.boss_intro_started.emit(&"bulwark", 5)
+	var deadline := Time.get_ticks_msec() + int((GameConfig.boss_intro_duration + 6.0) * 1000.0)
+	while not ended[0] and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	TimeManager.boss_intro_finished.disconnect(on_end)
+	_check(ended[0] and not TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
+			and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO),
+			"late_warmup: a part that never finishes lets the intro end")
+	_check(get_tree().root.find_children("LateWarmupView", "", true, false).is_empty(),
+			"late_warmup: a part given up frees its hidden view")
+	if not ended[0]:
+		TimeManager.release_pause(TimeManager.REASON_WARMUP)
+		TimeManager.cancel_boss_intro()
+	stuck.queue_free()
+
+
+## Lets a running intro finish once the late warm-up has let go of it.
+func _end_intro() -> void:
+	var deadline := Time.get_ticks_msec() + int((GameConfig.boss_intro_duration + 3.0) * 1000.0)
+	while TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	TimeManager.cancel_boss_intro()
+
+
+## A late warm-up whose parts never finish drawing.
+class StuckLateWarmup extends LateWarmup:
+	func _make_warmup(_part: ShaderWarmupList) -> Node:
+		return StuckWarmup.new()
+
+
+class StuckWarmup extends Node:
+	signal finished

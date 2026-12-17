@@ -23,6 +23,9 @@ var list: ShaderWarmupList
 var view_parent: Node
 ## Waves cleared to act on instead of the wave manager's, 0 or more; for tests.
 var waves_cleared_override := -1
+## Real seconds one part may take before it is given up, so a warm-up that stops half way
+## (a script error, a file that fails to load) never holds the boss intro for good.
+var part_timeout := 5.0
 
 ## Boss waves whose intro parts were drawn or are being drawn.
 var _done_waves: Array[int] = []
@@ -53,16 +56,17 @@ func _on_boss_intro_started(_boss_id: StringName, wave_index: int) -> void:
 	await get_tree().create_timer(BOSS_SPLASH.hold_starts(duration) + 0.05, true, false, true).timeout
 	if _waves_cleared() < 0:
 		return
+	# An intro already over leaves the fight in view: its waves wait for the next intro, or for
+	# on_run_opened in a recovered run.
+	if not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
+		return
 	# The intro clock and its splash hold while the parts draw, so the fight never resumes over them.
-	var hold := TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
-	if hold:
-		TimeManager.request_pause(TimeManager.REASON_WARMUP)
+	TimeManager.request_pause(TimeManager.REASON_WARMUP)
 	# An intro that was skipped (a wave sent past it) is caught up here too.
 	for wave in list.intro_wave_list():
 		if wave <= wave_index:
 			await _draw_wave(wave)
-	if hold:
-		TimeManager.release_pause(TimeManager.REASON_WARMUP)
+	TimeManager.release_pause(TimeManager.REASON_WARMUP)
 
 
 ## Draws the parts of the intro of boss wave `wave`, once a run.
@@ -76,7 +80,8 @@ func _draw_wave(wave: int) -> void:
 			return
 
 
-## Draws one part in the hidden view; false when the run scene went away first.
+## Draws one part in the hidden view; false when the run scene went away first or the part ran
+## past part_timeout.
 func _draw(part: ShaderWarmupList) -> bool:
 	var host := view_parent
 	if host == null:
@@ -90,19 +95,36 @@ func _draw(part: ShaderWarmupList) -> bool:
 	view_opened.emit()
 	camera.global_position = HIDDEN_AT
 	camera.make_current()
-	var warmup := ShaderWarmup.new()
-	warmup.list = part
+	var warmup := _make_warmup(part)
 	var finished := [false]
-	warmup.finished.connect(func() -> void: finished[0] = true)
+	warmup.connect(&"finished", func() -> void: finished[0] = true)
 	view.add_child(warmup)
+	var deadline := Time.get_ticks_msec() + int(part_timeout * 1000.0)
 	# The run can close while the part draws, freeing the view and the warm-up with it.
 	while not finished[0] and is_instance_valid(view):
+		if Time.get_ticks_msec() > deadline:
+			push_warning("LateWarmup: gave up on a part after %.1f s: %s" % [part_timeout, _part_name(part)])
+			break
 		await get_tree().process_frame
 	if is_instance_valid(view):
 		view.queue_free()
 	if finished[0]:
 		part_drawn.emit(part)
 	return finished[0]
+
+
+## The node that draws a part and sends `finished` once done; tests swap in one that never ends.
+func _make_warmup(part: ShaderWarmupList) -> Node:
+	var warmup := ShaderWarmup.new()
+	warmup.list = part
+	return warmup
+
+
+func _part_name(part: ShaderWarmupList) -> String:
+	var paths := PackedStringArray(part.shader_files)
+	paths.append_array(part.scenes)
+	paths.append_array(part.code_built_scripts)
+	return ", ".join(paths) if not paths.is_empty() else "(empty part)"
 
 
 ## Waves cleared in the open run; -1 with no wave manager.
