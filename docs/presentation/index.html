@@ -462,7 +462,7 @@
     .slide.time { background: linear-gradient(180deg, var(--ink) 0%, #2a1b3d 55%, rgba(255,122,60,.35) 100%); }
     .slide.draw { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
     .slide.perf { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
-    .races { position: absolute; left: 48px; right: 48px; top: 160px; display: grid; grid-template-rows: 190px 190px 118px; gap: 10px; }
+    .races { position: absolute; left: 48px; right: 48px; top: 160px; display: grid; grid-template-rows: 176px 176px 158px; gap: 10px; }
     .race { display: grid; grid-template-columns: 272px 1fr 236px; gap: 18px; align-items: center; padding: 0 20px; background: rgba(19,14,29,.8); border: 1px solid rgba(246,238,224,.14); border-left: 4px solid var(--ember); border-radius: 12px; }
     .race h3 { margin: 0; font-size: 27px; line-height: 1.3; color: var(--bone); }
     .race h3 small { display: block; margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--mute); }
@@ -485,6 +485,16 @@
     .res s { font-size: 32px; font-weight: 700; color: var(--mute); text-decoration: none; }
     .res b { font-size: 58px; line-height: 1; font-weight: 700; color: var(--ember); white-space: nowrap; text-shadow: 0 0 30px rgba(255,122,60,.45); }
     .res em { font-style: normal; }
+    .stops { display: grid; grid-template-columns: 272px 1fr; gap: 18px; align-items: center; padding: 0 20px; background: rgba(19,14,29,.8); border: 1px solid rgba(246,238,224,.14); border-left: 4px solid var(--ember); border-radius: 12px; }
+    .stops h3 { margin: 0; font-size: 27px; line-height: 1.3; color: var(--bone); }
+    .stops h3 small { display: block; margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--mute); }
+    .stops ol { position: relative; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .stops ol::before { content: ""; position: absolute; left: 9px; right: 9px; top: 8px; height: 3px; background: linear-gradient(90deg, var(--ember), rgba(255,122,60,.35)); border-radius: 2px; }
+    .stops li { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 34px; }
+    .stops li::before { content: ""; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 4px solid var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.6); }
+    .stops li b { font-size: 27px; line-height: 1.2; color: var(--bone); white-space: nowrap; }
+    .stops li em { font-style: normal; font-size: 26px; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
+    .stops li span { font-size: 17px; line-height: 1.35; color: var(--mute); }
     .mem { padding: 0 12px 0 72px; }
     .mem-line { position: relative; height: 4px; background: rgba(246,238,224,.14); border-radius: 2px; }
     .mem-line .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 1) * 100%); background: var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.7); border-radius: 2px; }
@@ -834,10 +844,14 @@
               </div>
               <div class="res"><s>150 ms</s><b>30 ms</b></div>
             </div>
-            <div class="race stepped" data-step="3" data-race="mem">
-              <h3>Bộ nhớ sử dụng</h3>
-              <div class="lanes"><div class="mem"><div class="mem-line"><i class="fill"></i><i class="dot" style="left:0.000%"></i><i class="dot" style="left:11.111%"></i><i class="dot" style="left:22.222%"></i><i class="dot" style="left:33.333%"></i><i class="dot" style="left:44.444%"></i><i class="dot" style="left:55.556%"></i><i class="dot" style="left:66.667%"></i><i class="dot" style="left:77.778%"></i><i class="dot" style="left:88.889%"></i><i class="dot" style="left:100.000%"></i></div><div class="mem-ends"><span>trận 1</span><span>trận 10</span></div></div></div>
-              <div class="res"><b>+0,16%</b></div>
+            <div class="stops stepped" data-step="3">
+              <h3>Dịch shader lúc nào</h3>
+              <ol>
+                <li><b>Màn boot</b></li>
+                <li><b>Menu</b></li>
+                <li><b>Màn chờ vào trận</b></li>
+                <li><b>Giới thiệu boss</b></li>
+              </ol>
             </div>
           </div>
         </section>
