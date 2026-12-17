@@ -38,27 +38,44 @@ const TURN_DEPTH := 0.4
 ## The chevrons blink once each BLINK_TIME seconds, dimming to BLINK_LOW between.
 const BLINK_TIME := 1.0
 const BLINK_LOW := 0.35
+## Metres the commander walks before the trail is laid again; in between only its blink changes.
+const REDRAW_STEP := 0.25
 ## Height the ground is looked for from, over and under the way.
 const GROUND_PROBE := 1.5
 const GROUND_MASK := 1
 
 var _outlined: Array[MeshInstance3D] = []
+## The trail: the band and, drawn over it, the chevrons, each a mesh of its own so only the
+## chevrons' material blinks.
 var _trail := MeshInstance3D.new()
 var _trail_mesh := ImmediateMesh.new()
+var _chevrons := MeshInstance3D.new()
+var _chevron_mesh := ImmediateMesh.new()
+var _chevron_material := StandardMaterial3D.new()
+## Where the commander stood when the trail was last laid, INF while none is.
+var _drawn_from := Vector3.INF
 
 
 func _ready() -> void:
 	var material := StandardMaterial3D.new()
+	_setup_material(material)
+	_setup_material(_chevron_material)
+	_chevron_material.render_priority = 1
+	for part: Array in [[_trail, _trail_mesh, material], [_chevrons, _chevron_mesh, _chevron_material]]:
+		var instance := part[0] as MeshInstance3D
+		instance.material_override = part[2]
+		instance.mesh = part[1]
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.top_level = true
+		instance.visible = false
+		add_child(instance)
+
+
+static func _setup_material(material: StandardMaterial3D) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = true
-	_trail.material_override = material
-	_trail.mesh = _trail_mesh
-	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trail.top_level = true
-	_trail.visible = false
-	add_child(_trail)
 
 
 func show_gate(fortress: Fortress) -> void:
@@ -90,10 +107,15 @@ func hide_gate() -> void:
 	_outlined.clear()
 
 
-## Lays the trail from the commander's feet into the gate's passage, for this frame. It ends at a spot
-## under the gatehouse, turned to run out: nothing of it lies past the gate, where the field is open
-## to the view.
+## Lays the trail from the commander's feet into the gate's passage. It ends at a spot under the
+## gatehouse, turned to run out: nothing of it lies past the gate, where the field is open to the
+## view. Called every frame: the trail is laid again only once the commander moved REDRAW_STEP, and
+## otherwise only blinks.
 func show_way_out(from: Vector3, area: TownArea) -> void:
+	_blink()
+	if _drawn_from.is_finite() and _flat(from - _drawn_from).length() < REDRAW_STEP:
+		return
+	_drawn_from = from
 	var gate := area.gate
 	var out := gate.global_basis.x
 	out.y = 0.0
@@ -104,7 +126,7 @@ func show_way_out(from: Vector3, area: TownArea) -> void:
 	var turn := mouth + _flat(gate.global_position - mouth) * TURN_DEPTH
 	if (turn - from).dot(out) <= TRAIL_CLEAR:
 		# In the passage already: the way on is plain.
-		_trail.visible = false
+		_set_shown(false)
 		return
 	# Head for the turn, and bend out only close to it.
 	var reach := _flat(turn - from).length() * TRAIL_BEND
@@ -114,35 +136,47 @@ func show_way_out(from: Vector3, area: TownArea) -> void:
 
 
 func hide_way_out() -> void:
-	_trail.visible = false
+	_set_shown(false)
+	_drawn_from = Vector3.INF
+
+
+func _set_shown(shown: bool) -> void:
+	_trail.visible = shown
+	_chevrons.visible = shown
+
+
+## On at the start of each beat, then fading out until the next: the chevrons' material only.
+func _blink() -> void:
+	var beat := fmod(TimeManager.real_time, BLINK_TIME) / BLINK_TIME
+	_chevron_material.albedo_color.a = lerpf(1.0, BLINK_LOW, ease(beat, 0.6))
 
 
 func _draw_trail(curve: Curve3D) -> void:
 	_trail_mesh.clear_surfaces()
+	_chevron_mesh.clear_surfaces()
 	var length := curve.get_baked_length()
 	var at := length - CHEVRON_LENGTH * 0.5
 	if at <= TRAIL_CLEAR:
-		_trail.visible = false
+		_set_shown(false)
 		return
 	var space := get_world_3d().direct_space_state
-	# On at the start of each beat, then fading out until the next.
-	var beat := fmod(TimeManager.real_time, BLINK_TIME) / BLINK_TIME
-	var color := TRAIL_COLOR
-	color.a = lerpf(1.0, BLINK_LOW, ease(beat, 0.6))
 	var spots: Array[float] = []
 	while at > TRAIL_CLEAR:
 		spots.append(at)
 		at -= CHEVRON_GAP
 	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	# The band first: what comes later in the surface is drawn over it.
 	_add_band(space, curve, spots[-1] - CHEVRON_LENGTH * 0.5 - BAND_ROOM, length)
+	_trail_mesh.surface_end()
+	# The chevrons lie over the band: their material draws after it.
+	_chevron_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for spot in spots:
 		var ahead := _ahead(curve, spot)
 		if ahead != Vector3.ZERO:
-			_add_chevron(_on_ground(space, curve.sample_baked(spot), TRAIL_LIFT), ahead, color)
-	_trail_mesh.surface_end()
+			_add_chevron(_on_ground(space, curve.sample_baked(spot), TRAIL_LIFT), ahead, TRAIL_COLOR)
+	_chevron_mesh.surface_end()
 	_trail.global_transform = Transform3D.IDENTITY
-	_trail.visible = true
+	_chevrons.global_transform = Transform3D.IDENTITY
+	_set_shown(true)
 
 
 ## The way along the curve at this distance, on the ground plane.
@@ -213,11 +247,11 @@ func _add_chevron(centre: Vector3, ahead: Vector3, color: Color) -> void:
 		outer.append(left.lerp(bow, t).lerp(bow.lerp(right, t), t))
 	outer.append(right)
 	var inner := _inset(outer, ahead, CHEVRON_STROKE)
-	_trail_mesh.surface_set_color(color)
+	_chevron_mesh.surface_set_color(color)
 	for i in outer.size():
 		var j := (i + 1) % outer.size()
 		for point: Vector3 in [outer[i], outer[j], inner[j], outer[i], inner[j], inner[i]]:
-			_trail_mesh.surface_add_vertex(point)
+			_chevron_mesh.surface_add_vertex(point)
 
 
 ## The outline moved in by width on the ground plane, each corner along the bisector of its two sides;

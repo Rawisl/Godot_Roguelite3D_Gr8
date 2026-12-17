@@ -297,12 +297,12 @@ func _try_pay(price: int) -> bool:
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager if is_inside_tree() else null
 	return gold != null and gold.try_spend(price)
 
-## Levels of the standing towers by type, for the tower cards; empty without a BuildService.
 ## True when the card of this id could be taken now: a tower upgrade needs a tower of its kind.
 func can_offer_id(card_id: StringName) -> bool:
 	var data := find_card_data(card_id)
 	return data != null and RewardOfferGenerator.can_offer(state, data, _tower_levels())
 
+## Levels of the standing towers by type, for the tower cards; empty without a BuildService.
 func _tower_levels() -> Dictionary:
 	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService if is_inside_tree() else null
 	return service.get_tower_levels() if service != null else {}

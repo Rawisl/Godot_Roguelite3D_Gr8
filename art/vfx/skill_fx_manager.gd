@@ -38,6 +38,7 @@ extends Node
 ## The manager is in the skill_fx group: Blade Rain's skill logic reads its swords from area_fx().
 
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
+const COMMANDER := preload("res://entities/commander/commander.gd")
 const SKILL_DIR := "res://data/skills/%s.tres"
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
@@ -1147,9 +1148,10 @@ func _aim_dir() -> Vector3:
 func _rain_aim(y: float) -> Variant:
 	if not PhoneInput.enabled:
 		return _cursor_on_floor(y)
-	var c := _get_commander()
-	var at: Variant = c.get(&"tap_point") if c != null else null
-	return at if at is Vector3 and (at as Vector3).is_finite() else null
+	var c := _get_commander() as COMMANDER
+	if c == null or not c.tap_point.is_finite():
+		return null
+	return c.tap_point
 
 
 ## Where the mouse cursor points on the floor at height y, or the commander when it cannot tell.

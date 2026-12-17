@@ -13,6 +13,9 @@ extends Control
 signal closed
 
 const SEEN_KEY := "boss_armor_intro"
+const COMMANDER := preload("res://entities/commander/commander.gd")
+## Seconds between two looks for an armoured boss while none is on the field.
+const LOOK_AGAIN := 0.25
 const ICON_SIZE := 54.0
 const CELL_WIDTH := 122.0
 ## The shader takes this many points and shapes at most (beginner_light.gdshader).
@@ -84,11 +87,13 @@ func _process(_delta: float) -> void:
 		return
 	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()):
 		return
-	var hero := get_tree().get_first_node_in_group(&"commander")
-	if hero == null or hero.get(&"is_dead") or hero.call(&"is_in_hazard_room"):
+	var hero := get_tree().get_first_node_in_group(&"commander") as COMMANDER
+	if hero == null or hero.is_dead or hero.is_in_hazard_room():
 		return
 	var boss := _armored_boss()
 	if boss == null:
+		# No armoured boss yet: look again in a moment, not every frame.
+		_due = TimeManager.pausable_real_time + LOOK_AGAIN
 		return
 	_due = INF
 	SaveManager.mark_guide_page_seen(SEEN_KEY)

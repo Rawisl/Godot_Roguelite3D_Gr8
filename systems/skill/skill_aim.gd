@@ -134,6 +134,16 @@ static func _flat_offset(target: Node3D, from: Vector3) -> Vector3:
 	return Vector3(at.x - from.x, 0.0, at.z - from.z)
 
 
+## Where a swing from from lands on a target the commander can cut: an Enemy or a Hazard pillar, the
+## two kinds pick_among returns. Its centre for anything else.
+static func hit_point(target: Node3D, from: Vector3) -> Vector3:
+	if target is Enemy:
+		return (target as Enemy).get_flat_hit_point(from)
+	if target is HazardPillar:
+		return (target as HazardPillar).get_flat_hit_point(from)
+	return target.global_position
+
+
 ## The enemy among enemies with the least HP, or the smallest share of it.
 static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node3D:
 	var best: Node3D = null

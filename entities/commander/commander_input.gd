@@ -60,7 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if ScreenManager.has_dialog():
 		return
 	# A phone swings with its attack button only: the click a touch on the field also sends is not one.
-	if PhoneInput.enabled and event is InputEventMouseButton:
+	# A real mouse plugged into it still clicks.
+	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	for action in _actions:
 		if event.is_action_released(action):

@@ -29,6 +29,7 @@ signal bar_shown(bar: StringName, zoom: bool, before: int, after: int, max_hp: i
 signal broken_card_due(weapon: StringName)
 
 const GROUP := &"beginner_run"
+const COMMANDER := preload("res://entities/commander/commander.gd")
 const ACTION_REST := 1.0
 ## Real seconds the fight stays still after the enlarged Fortress bar shrinks back.
 const REPAIR_SETTLE := 0.3
@@ -300,7 +301,7 @@ func _set_quiet() -> void:
 
 ## A skill is in the first slot, the one the skill lesson lights.
 func _has_skill() -> bool:
-	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	var runner := _skill_runner()
 	return runner != null and runner.get_skill_id(0) != &""
 
 
@@ -355,8 +356,32 @@ func _keeps_hidden(action: StringName) -> bool:
 func walks_to_repair() -> bool:
 	if step != BeginnerSteps.GIFT_MITHRIL or gift != &"" or _repair_done_at != INF:
 		return false
-	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	var repair := _emergency_repair()
 	return repair != null and not repair.is_near_fortress()
+
+
+## The HUD and commander parts the steps look at every frame, found once and kept while they live.
+var _found: Dictionary[StringName, Node] = {}
+
+
+func _find_once(group: StringName) -> Node:
+	var node: Node = _found.get(group)
+	if not is_instance_valid(node):
+		node = get_tree().get_first_node_in_group(group)
+		_found[group] = node
+	return node
+
+
+func _skill_runner() -> SkillRunner:
+	return _find_once(&"skill_runner") as SkillRunner
+
+
+func _emergency_repair() -> EmergencyRepair:
+	return _find_once(EmergencyRepair.GROUP) as EmergencyRepair
+
+
+func _reward_drawer() -> RewardTray:
+	return _find_once(&"reward_drawer") as RewardTray
 
 
 ## True once only the late lessons are left, in this run or from its start.
@@ -364,12 +389,12 @@ func is_late() -> bool:
 	return _is_over
 
 
-## The current step owns the delay. Completing it early cancels its pending prompt.
 ## True once the Mithril lesson's repair is made: only the enlarged bar is left of it.
 func mithril_repaired() -> bool:
 	return step == BeginnerSteps.GIFT_MITHRIL and _repair_done_at != INF
 
 
+## The current step owns the delay. Completing it early cancels its pending prompt.
 func prompt_pending() -> bool:
 	return overlay == BeginnerSteps.OFF and TimeManager.pausable_real_time < _prompt_at
 
@@ -662,7 +687,7 @@ func _input(event: InputEvent) -> void:
 		if step == BeginnerSteps.GIFT_MITHRIL and event.is_action_pressed(&"emergency_repair"):
 			# The repair belongs to the commander, which stands still: it is asked for here.
 			get_viewport().set_input_as_handled()
-			var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+			var repair := _emergency_repair()
 			if repair != null:
 				repair.try_use()
 			return
@@ -948,7 +973,7 @@ func _process(_delta: float) -> void:
 			return
 	# The player may keep picking free cards until they close the drawer.
 	if preparing_hazard and _picked and not TimeManager.is_paused:
-		var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+		var drawer := _reward_drawer()
 		if drawer != null and not drawer.opened:
 			_start_challenge()
 	if _enter_hazard:
@@ -1011,10 +1036,10 @@ func _wait_for_lessons() -> void:
 
 ## True while the player is on their own in a fight that can be stopped.
 func _can_teach() -> bool:
-	var hero := stage.commander()
+	var hero := stage.commander() as COMMANDER
 	if _is_gone or is_busy() or (step != BeginnerSteps.FREE and not (step == BeginnerSteps.OFF and _is_over)):
 		return false
-	return hero != null and not hero.get(&"is_dead") and not hero.call(&"is_in_hazard_room") \
+	return hero != null and not hero.is_dead and not hero.is_in_hazard_room() \
 			and wave_manager.wave_state != Enums.WaveState.BOSS_INTRO and not TimeManager.is_paused
 
 
@@ -1656,10 +1681,10 @@ func _is_done() -> bool:
 		BeginnerSteps.BUY_SCROLL:
 			return needs(TownSupplies.SCROLL) == 0
 		BeginnerSteps.CLOSE_CARDS:
-			var drawer := get_tree().get_first_node_in_group(&"reward_drawer")
+			var drawer := _reward_drawer()
 			if drawer == null:
 				return false
-			if drawer.get(&"opened"):
+			if drawer.opened:
 				_drawer_opened = true
 				return false
 			return _drawer_opened
@@ -1699,14 +1724,14 @@ func _is_done() -> bool:
 			return _pulled_siege and stage.commander().can_wait_for_skill()
 		BeginnerSteps.CAST:
 			if practice == &"skills":
-				var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
-				if not _cast or stage.commander().get(&"is_using_skill") or (runner != null and runner.is_effect_running(0)):
+				var runner := _skill_runner()
+				if not _cast or (stage.commander() as COMMANDER).is_using_skill or (runner != null and runner.is_effect_running(0)):
 					return false
 				if _cast_finished == INF:
 					_cast_finished = TimeManager.pausable_real_time
 				return TimeManager.pausable_real_time - _cast_finished >= 2.0
 			if practice.is_empty():
-				var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+				var runner := _skill_runner()
 				return _cast or runner == null or runner.get_skill_id(0) == &""
 			return _cast or stage.living_siege().is_empty()
 		BeginnerSteps.CLEAR_SIEGE:

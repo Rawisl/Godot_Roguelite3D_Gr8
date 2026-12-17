@@ -1868,7 +1868,7 @@ func _start_attack(hit_index: int) -> void:
 	var target := _lunge_target()
 	var to_target := Vector3.ZERO
 	if target != null:
-		to_target = (target.call(&"get_flat_hit_point", global_position) as Vector3) - global_position
+		to_target = SkillAim.hit_point(target, global_position) - global_position
 		to_target.y = 0.0
 		if to_target.length() > 0.01:
 			_attack_strike_dir = to_target.normalized()
