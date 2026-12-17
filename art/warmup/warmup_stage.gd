@@ -8,13 +8,19 @@ extends Node3D
 ## once the warm-up has drawn.
 
 signal finished
+## A batch of the list was drawn; see ShaderWarmup.progress.
+signal progress(done: int, total: int)
 
 ## The run level: its sun and camera are copied.
 const LEVEL_SCENE := "res://levels/arena/arena_level.tscn"
 ## The arena the run level loads: its environment is the one the run shows.
 const ARENA_SCENE := "res://levels/arena_blockout/arena_blockout.tscn"
+## The run level's cap on the sun's shadow distance (SHADOW_MAX_DISTANCE in arena_level.gd).
+const SHADOW_MAX_DISTANCE := 60.0
 
 var list: ShaderWarmupList
+## Items drawn in each batch; 0 draws all in one. See ShaderWarmup.items_per_frame.
+var items_per_frame := 0
 
 
 func _ready() -> void:
@@ -25,6 +31,7 @@ func _ready() -> void:
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	_apply(sun, node_properties(level, &"DirectionalLight3D"))
+	_match_arena_sun(sun, node_properties(arena, &"Sun"))
 	add_child(sun)
 	QualitySettings.apply_shadows(self)
 	var camera := Camera3D.new()
@@ -33,10 +40,23 @@ func _ready() -> void:
 	camera.make_current()
 	var warmup := ShaderWarmup.new()
 	warmup.list = list
+	warmup.items_per_frame = items_per_frame
+	warmup.progress.connect(progress.emit)
 	add_child(warmup)
 	await warmup.finished
 	finished.emit()
 	queue_free()
+
+
+## The run level copies the arena sun's shadow setup onto its own sun when it opens (arena_level.gd):
+## the same here. The cascade count is a shader version of its own, so a boot warm-up lit with the
+## level's stored four cascades compiled every lit shader again in the run, which uses two.
+static func _match_arena_sun(sun: DirectionalLight3D, arena_sun: Dictionary) -> void:
+	if arena_sun.has(&"directional_shadow_mode"):
+		sun.directional_shadow_mode = arena_sun[&"directional_shadow_mode"]
+	if arena_sun.has(&"directional_shadow_max_distance"):
+		sun.directional_shadow_max_distance = minf(arena_sun[&"directional_shadow_max_distance"],
+				SHADOW_MAX_DISTANCE)
 
 
 ## The stored properties of the first node called node_name in a packed scene, without building it.

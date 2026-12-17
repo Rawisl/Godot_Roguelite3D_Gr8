@@ -37,7 +37,7 @@ const RAMPAGE_DATA := "res://data/weapons/rampage.tres"
 ## CPU particles: GPU ones compiled a process shader of about two seconds per weapon kind while
 ## the web build loaded.
 var _particles: CPUParticles3D
-var _blade_material: StandardMaterial3D
+var _blade_material: ShaderMaterial
 var _commander: Node3D
 var _rampage: WeaponData
 var _band := -1
@@ -109,8 +109,8 @@ func _set_band(band: int, force: bool) -> void:
 	_band = band
 	if _blade_material != null:
 		var glow := rampage_glow[clampi(band, 0, rampage_glow.size() - 1)]
-		_blade_material.emission = rampage_glow_colors[clampi(band, 0, rampage_glow_colors.size() - 1)]
-		_blade_material.emission_energy_multiplier = glow * (0.5 if _reduce_flash else 1.0)
+		_blade_material.set_shader_parameter(&"glow", rampage_glow_colors[clampi(band, 0, rampage_glow_colors.size() - 1)])
+		_blade_material.set_shader_parameter(&"glow_energy", glow * (0.5 if _reduce_flash else 1.0))
 	if _particles != null:
 		# Embers always rise off the blade; each lower band adds more.
 		_particles.amount = maxi(amount * (band + 1), 1)
@@ -159,7 +159,7 @@ func _commander_hp_ratio() -> float:
 	return health.get_health_ratio() if health != null else 1.0
 
 
-func _find_blade_material() -> StandardMaterial3D:
+func _find_blade_material() -> ShaderMaterial:
 	var found := _blade_surface()
 	if found.is_empty():
 		return null
@@ -175,17 +175,16 @@ func _blade_surface() -> Array:
 		if mesh.mesh == null:
 			continue
 		for i in mesh.mesh.get_surface_count():
-			var mat := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			var mat := mesh.mesh.surface_get_material(i) as ShaderMaterial
 			if mat != null and String(mat.resource_name).ends_with("_blade"):
 				return [mesh, i, mat]
 	return []
 
 
-## Turning emission on gives the material another shader, so ShaderWarmup draws this copy too.
-static func _glowing_copy(material: StandardMaterial3D) -> StandardMaterial3D:
-	var own := material.duplicate() as StandardMaterial3D
-	own.emission_enabled = true
-	return own
+## A copy of the blade's toon material for this weapon alone, whose glow the Rampage bands set.
+## The toon family glows through a uniform, so the copy keeps the same shader.
+static func _glowing_copy(material: ShaderMaterial) -> ShaderMaterial:
+	return material.duplicate() as ShaderMaterial
 
 
 ## For ShaderWarmup, outside the tree: the blade particles, and for Rampage the glowing blade and

@@ -52,6 +52,10 @@ func _ready() -> void:
 	_run = BeginnerRun.find(get_tree())
 	if _run == null:
 		set_process(false)
+		# Built with the node but only added to it for the beginner run; otherwise they would stay
+		# behind, out of the tree, once this panel goes.
+		for part in [_portrait, _health, _emphasis, _preview]:
+			part.free()
 		return
 	%Steps.hide()
 	_lead.custom_minimum_size.x = 1000

@@ -46,6 +46,8 @@ func _ready() -> void:
 	SaveManager.load_save()
 	SaveManager.can_write = true
 	SaveManager.mark_tutorial_done()
+	# A new profile opens the guided beginner run, which keeps no run on disk; the real run does.
+	SaveManager.mark_beginner_done()
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.run_ended.connect(_on_run_ended)
 	# Let the root finish adding this runner before adding the first run scene.
@@ -55,7 +57,7 @@ func _ready() -> void:
 	var samples: Dictionary = {}
 	for index in range(1, RUNS + 1):
 		var problems: Array[String] = await _play_one_run(index)
-		var run_label := "run %d cleared wave 1, saved the clear, ended once and freed its scene" % index
+		var run_label := "run %d cleared wave 1, saved the run, ended once and freed its scene" % index
 		if not problems.is_empty():
 			run_label += " (" + ", ".join(problems) + ")"
 		assert_true(problems.is_empty(), run_label)
@@ -130,9 +132,11 @@ func _play_one_run(index: int) -> Array[String]:
 	if killed == 0 or alive > 0:
 		problems.append("wave not cleared (killed %d, alive %d)" % [killed, alive])
 	var run_flag: Dictionary = _read_save().get("data", {}).get("run_flag", {})
-	var clear_saved: bool = int(run_flag.get("waves_cleared", -1)) == 1 and run_flag.get("run_in_progress", false) == true
-	if not clear_saved:
-		problems.append("wave clear not on disk")
+	# The run flag is written when a wave starts to spawn (and when a boss dies), not when it clears:
+	# wave 1 starting leaves the run in progress with no wave cleared yet.
+	var run_saved: bool = int(run_flag.get("waves_cleared", -1)) == 0 and run_flag.get("run_in_progress", false) == true
+	if not run_saved:
+		problems.append("run not on disk")
 	GameState.abandon_run()
 	if _ended != ended_before + 1:
 		problems.append("ended %d times" % (_ended - ended_before))

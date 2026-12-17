@@ -7,6 +7,9 @@ extends RefCounted
 
 const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
 const ALPHA_PARAM := &"dither_alpha"
+## The toon family's other shaders: they have the dither_alpha uniform but are not fade materials.
+const TOON_FAMILY := [preload("res://art/shaders/toon.gdshader"),
+		preload("res://art/shaders/toon_stealth.gdshader"), preload("res://art/shaders/toon_cloth_tint.gdshader")]
 ## Meta on the mesh while it holds private copies: the materials to put back.
 const ORIGINALS_META := &"dither_fade_originals"
 
@@ -47,6 +50,10 @@ static func _is_dither(material: Material) -> bool:
 	var shader := shader_material.shader
 	if shader == DITHER_SHADER:
 		return true
+	# The rest of the toon family carries dither_alpha too, only to compile to the same program
+	# as toon_dither (toon_family.gdshaderinc): a mesh with one of them does not fade.
+	if shader in TOON_FAMILY:
+		return false
 	if not _alpha_shaders.has(shader):
 		var found := false
 		for uniform: Dictionary in shader.get_shader_uniform_list():

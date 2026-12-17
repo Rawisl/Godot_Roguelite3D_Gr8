@@ -1,4 +1,4 @@
-// Phần dùng chung của toon.gdshader và toon_dither.gdshader: uniform, tô màu cơ bản và đổ bóng toon.
+// Phần dùng chung của họ toon (toon_family.gdshaderinc): uniform, tô màu cơ bản và đổ bóng toon.
 // Sáng tối chia thành `bands` bậc, vùng tối nhuộm `shadow_tint` thay vì đen.
 
 uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap;

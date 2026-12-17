@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="1_toon"]
+
+[resource]
+resource_name = "wpn_guard_silver"
+render_priority = 0
+shader = ExtResource("1_toon")
+shader_parameter/albedo_color = Color(0.8808, 0.8911, 0.9063, 1)

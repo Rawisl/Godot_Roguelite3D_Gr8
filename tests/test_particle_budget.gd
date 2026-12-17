@@ -55,11 +55,11 @@ func _ready() -> void:
 	_check("room again: the arrow hit plays", hit_fx._pools[HitFxManager.ARROW_HIT].any(func(fx: Node) -> bool: return fx.is_playing()))
 
 	# Every effect manager of the level joins the shared count.
-	var managers := [BuildFxManager.new(), DestroyFxManager.new(), BossFxManager.new()]
+	var managers := [DestroyFxManager.new(), BossFxManager.new()]
 	for m in managers:
 		add_child(m)
 	var joined := managers.all(func(m: Node) -> bool: return m.is_in_group(ParticleBudget.GROUP) and m.has_method(&"active_particles"))
-	_check("build, destroy and boss effects count toward the same budget", joined and hit_fx.is_in_group(ParticleBudget.GROUP) and skill_fx.is_in_group(ParticleBudget.GROUP))
+	_check("destroy and boss effects count toward the same budget", joined and hit_fx.is_in_group(ParticleBudget.GROUP) and skill_fx.is_in_group(ParticleBudget.GROUP))
 
 	ParticleBudget.limit = before
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])

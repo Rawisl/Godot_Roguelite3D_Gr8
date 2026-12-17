@@ -7,17 +7,19 @@ extends Control
 @export var beacon_height_outside := 3.2
 @export var beacon_height_inside := 2.6
 
-var _beacon := TownMarkers.make_beacon()
+## Made in _ready, not with the node: hud.tscn builds TownStallPrompt from this scene with its own
+## script, and a beacon made before that swap stayed behind, out of the tree, every run.
+var _beacon: MeshInstance3D
 
 
 func _ready() -> void:
+	_beacon = TownMarkers.make_beacon()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_beacon):
-		_beacon.queue_free()
+	TownMarkers.drop(_beacon)
 
 
 func _process(_delta: float) -> void:
