@@ -2655,3 +2655,8 @@ func _debug_report_speed(delta: float) -> void:
 	_debug_timer = 0.0
 	print("velocity: %.3f m/s | moved: %.3f m/s | expected: %.3f m/s" % [
 		flat_velocity.length(), moved.length() / delta, get_stat(&"move_speed", 6.0)])
+
+
+## The combo sword trail, or null before the commander has built it; for the warm-up rehearsal.
+func combo_trail() -> TRAIL:
+	return _combo_trail

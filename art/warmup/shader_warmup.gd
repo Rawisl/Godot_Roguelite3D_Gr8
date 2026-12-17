@@ -103,10 +103,7 @@ func _ready() -> void:
 			jobs[i].call(plain, lit)
 		done = batch_end
 		for i in FRAMES:
-			if DisplayServer.get_name() == "headless":
-				await get_tree().process_frame
-			else:
-				await RenderingServer.frame_post_draw
+			await WarmupView.frame_drawn(get_tree())
 		progress.emit(done, jobs.size())
 		if done >= jobs.size():
 			break
@@ -165,6 +162,8 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 		_collect_node(root, found, seen)
 		root.free()
 	for path: String in warm_list.code_built_scripts:
+		if warm_list.skips(path) or warm_list.defers(path):
+			continue
 		var script := load(path) as Script
 		if script == null or not script.can_instantiate():
 			continue

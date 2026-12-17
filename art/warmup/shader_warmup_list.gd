@@ -79,6 +79,11 @@ func deferred_parts(intro_wave := -1, shaders_per_part := 3) -> Array[ShaderWarm
 		if intro_wave >= 0 and intro_wave_of(i) != intro_wave:
 			continue
 		var start := deferred_paths[i]
+		for path in code_built_scripts:
+			if path.begins_with(start) and not skips(path):
+				var built := ShaderWarmupList.new()
+				built.code_built_scripts = PackedStringArray([path])
+				parts.append(built)
 		for path: String in files[0]:
 			if path.begins_with(start) and not skips(path):
 				var part := ShaderWarmupList.new()
@@ -126,6 +131,9 @@ func _list_under(starts: PackedStringArray, left_out: PackedStringArray) -> Shad
 					part.scenes.append(path)
 				else:
 					part.shader_files.append(path)
+	for path in code_built_scripts:
+		if _matches(path, starts) and not _matches(path, left_out) and not skips(path) and not defers(path):
+			part.code_built_scripts.append(path)
 	return part
 
 

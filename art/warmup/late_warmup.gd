@@ -13,9 +13,10 @@ signal part_drawn(part: ShaderWarmupList)
 ## A hidden view was added; for tests.
 signal view_opened
 
+const BOSS_SPLASH := preload("res://ui/screens/bulwark_intro/intro.gd")
+
 ## Where the hidden camera looks from, out of sight of the run's camera.
 const HIDDEN_AT := Vector3(0, -3000, 0)
-const VIEW_SIZE := Vector2i(64, 64)
 
 var list: ShaderWarmupList
 ## Where the hidden views go; null puts them in the open run scene and draws only there.
@@ -49,14 +50,19 @@ func _on_boss_intro_started(_boss_id: StringName, wave_index: int) -> void:
 	# After the splash has slid in and flashed: the art then holds still, and the intro's own tween
 	# only waits through this frame, so a long one lengthens the hold instead of making a jump.
 	var duration := maxf(GameConfig.boss_intro_duration, 0.01)
-	var hold_starts := duration * 0.24 + minf(0.18, duration * 0.1) + 0.05
-	await get_tree().create_timer(hold_starts, true, false, true).timeout
+	await get_tree().create_timer(BOSS_SPLASH.hold_starts(duration) + 0.05, true, false, true).timeout
 	if _waves_cleared() < 0:
 		return
+	# The intro clock and its splash hold while the parts draw, so the fight never resumes over them.
+	var hold := TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
+	if hold:
+		TimeManager.request_pause(TimeManager.REASON_WARMUP)
 	# An intro that was skipped (a wave sent past it) is caught up here too.
 	for wave in list.intro_wave_list():
 		if wave <= wave_index:
 			await _draw_wave(wave)
+	if hold:
+		TimeManager.release_pause(TimeManager.REASON_WARMUP)
 
 
 ## Draws the parts of the intro of boss wave `wave`, once a run.
@@ -77,15 +83,7 @@ func _draw(part: ShaderWarmupList) -> bool:
 		host = get_tree().current_scene
 		if host == null or not RunLoader.is_run_scene(host.scene_file_path):
 			return false
-	var view := SubViewport.new()
-	view.name = "LateWarmupView"
-	view.size = VIEW_SIZE
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	view.process_mode = Node.PROCESS_MODE_ALWAYS
-	var main := get_viewport()
-	view.positional_shadow_atlas_size = main.positional_shadow_atlas_size
-	view.positional_shadow_atlas_16_bits = main.positional_shadow_atlas_16_bits
-	view.msaa_3d = main.msaa_3d
+	var view := WarmupView.make("LateWarmupView", get_viewport(), false)
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	host.add_child(view)

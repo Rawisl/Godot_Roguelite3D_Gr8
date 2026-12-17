@@ -267,16 +267,7 @@ func _warm_menu_room(progress: Callable) -> void:
 	var packed := load(MENU_ROOM_SCENE) as PackedScene
 	if packed == null:
 		return
-	var view := SubViewport.new()
-	view.name = "MenuRoomWarmupView"
-	view.size = get_viewport().size
-	view.own_world_3d = true
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	view.process_mode = Node.PROCESS_MODE_ALWAYS
-	var main := get_viewport()
-	view.positional_shadow_atlas_size = main.positional_shadow_atlas_size
-	view.positional_shadow_atlas_16_bits = main.positional_shadow_atlas_16_bits
-	view.msaa_3d = main.msaa_3d
+	var view := WarmupView.make("MenuRoomWarmupView", get_viewport(), true, true)
 	add_child(view)
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
@@ -293,17 +284,11 @@ func _warm_menu_room(progress: Callable) -> void:
 			if is_instance_valid(shown[i]):
 				shown[i].visible = true
 		done = mini(done + WEB_BOOT_ITEMS_PER_FRAME, shown.size())
-		await _frame_drawn()
+		await WarmupView.frame_drawn(get_tree())
 		progress.call(float(done) / shown.size())
-	await _frame_drawn()
+	await WarmupView.frame_drawn(get_tree())
 	view.queue_free()
 
-
-func _frame_drawn() -> void:
-	if DisplayServer.get_name() == "headless":
-		await get_tree().process_frame
-	else:
-		await RenderingServer.frame_post_draw
 
 ## Draws the Web boot's held-back menu list (ShaderWarmupList.menu_paths) an item a frame while
 ## the main menu is up, in a hidden view with a world of its own lit like the run (WarmupStage), so
@@ -311,16 +296,7 @@ func _frame_drawn() -> void:
 func _warm_in_menu() -> void:
 	if not _menu_warm_left or _menu_view != null or _shaders_warmed:
 		return
-	var view := SubViewport.new()
-	view.name = "MenuWarmupView"
-	view.size = Vector2i(64, 64)
-	view.own_world_3d = true
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	view.process_mode = Node.PROCESS_MODE_ALWAYS
-	var main := get_viewport()
-	view.positional_shadow_atlas_size = main.positional_shadow_atlas_size
-	view.positional_shadow_atlas_16_bits = main.positional_shadow_atlas_16_bits
-	view.msaa_3d = main.msaa_3d
+	var view := WarmupView.make("MenuWarmupView", get_viewport(), true)
 	add_child(view)
 	_menu_view = view
 	var stage := WarmupStage.new()

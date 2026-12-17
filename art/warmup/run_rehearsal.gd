@@ -127,18 +127,12 @@ static func _show_poise_mark(root: Node, spot: Vector3, undo: Array[Callable]) -
 ## One sword trail of the first combo swing, which fades out on its own.
 static func _spawn_trail(tree: SceneTree) -> void:
 	var commander := tree.get_first_node_in_group(&"commander")
-	if commander == null:
+	if commander == null or not commander.has_method(&"combo_trail"):
 		return
-	var trail: Node = commander.get(&"_combo_trail")
-	if trail == null or not trail.has_method(&"_spawn"):
-		return
-	var paths: Dictionary = trail.get(&"_paths")
-	if not paths.is_empty():
-		trail.call(&"_spawn", paths[paths.keys()[0]])
+	var trail: Node = commander.combo_trail()
+	if trail != null:
+		trail.spawn_sample()
 
 
 static func _drawn(tree: SceneTree) -> void:
-	if DisplayServer.get_name() == "headless":
-		await tree.process_frame
-	else:
-		await RenderingServer.frame_post_draw
+	await WarmupView.frame_drawn(tree)
