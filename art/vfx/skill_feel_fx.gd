@@ -143,6 +143,12 @@ func play_flash(skill_id: StringName, point: Vector3, tier: int, share := 0.5) -
 	_flash(skill_id, point, tier, share)
 
 
+## Only the camera shake of skill_id at share of its tier's strength, for a skill that shakes once.
+func play_shake(skill_id: StringName, tier: int, share := 1.0) -> void:
+	if config != null:
+		_shake(config.shake_of(tier) * share)
+
+
 func _shake(intensity: float) -> void:
 	if _reduce_flash:
 		intensity *= config.reduced_shake_scale

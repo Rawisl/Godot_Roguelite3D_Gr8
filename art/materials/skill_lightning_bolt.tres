@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://cquqobl88daac"]
 
-[ext_resource type="Shader" path="res://art/shaders/skill_lightning_bolt.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://bj6nesc67u4bw" path="res://art/shaders/skill_lightning_bolt.gdshader" id="1_shader"]
 
 [resource]
 resource_name = "skill_lightning_bolt"
@@ -9,3 +9,10 @@ shader = ExtResource("1_shader")
 shader_parameter/core_color = Color(1, 1, 1, 1)
 shader_parameter/glow_color = Color(0.55, 0.72, 1, 1)
 shader_parameter/core_width = 0.09
+shader_parameter/glow_width = 0.3
+shader_parameter/jag = 0.55
+shader_parameter/jag_freq = 14.0
+shader_parameter/aspect = 0.1
+shader_parameter/seed_value = 0.0
+shader_parameter/reach = 1.0
+shader_parameter/fade = 1.0

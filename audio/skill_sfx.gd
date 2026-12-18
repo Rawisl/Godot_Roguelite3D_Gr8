@@ -67,6 +67,9 @@ var cues := {
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
 var moment_cues := {
+	&"wind_step": {
+		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
+	},
 	&"fox_fire": {
 		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
 		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 7.0, "pitch": 1.1},

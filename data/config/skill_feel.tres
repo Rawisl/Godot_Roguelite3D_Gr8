@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="SkillFeelConfig" format=3 uid="uid://dqskyl8gxulox"]
 
-[ext_resource type="Script" path="res://common/skill_feel_config.gd" id="1_feel"]
+[ext_resource type="Script" uid="uid://dc0l8mqb85dby" path="res://common/skill_feel_config.gd" id="1_feel"]
 
 [resource]
 script = ExtResource("1_feel")

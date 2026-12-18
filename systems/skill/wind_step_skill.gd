@@ -42,6 +42,7 @@ func _advance(from: float, to: float) -> bool:
 
 
 func _pulse() -> void:
+	EventBus.skill_moment.emit(data.id, &"pulse", global_position)
 	var targets := targets_in_circle(global_position, value(&"radius"))
 	for enemy in targets:
 		hit(enemy, value(&"damage"), TimedSkill.flat_dir(global_position, enemy))

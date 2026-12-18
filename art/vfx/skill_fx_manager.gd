@@ -214,6 +214,7 @@ var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
 var _area: SkillAreaFx
 ## Hit feedback of the single tier skills (light flash, shake, bolt).
 var _feel: SkillFeelFx
+var _wind: WindStepFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -244,6 +245,10 @@ func _ready() -> void:
 	_feel = SkillFeelFx.new()
 	_feel.name = "SkillFeelFx"
 	add_child(_feel)
+	_wind = WindStepFx.new()
+	_wind.name = "WindStepFx"
+	add_child(_wind)
+	_wind.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -296,8 +301,6 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_zone(origin, radius, MirrorFoxSkill.DURATION)
 		&"torrent":
 			play_zone(origin, radius, _value(skill_id, &"pool_time", level, 2.0))
-		&"wind_step":
-			play_zone(origin, radius, WindStepSkill.DURATION, _get_commander())
 		&"fox_fire":
 			_play_fox_fire(skill_id)
 
@@ -1084,6 +1087,8 @@ func clear() -> void:
 		_area.clear()
 	if _feel != null:
 		_feel.clear()
+	if _wind != null:
+		_wind.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

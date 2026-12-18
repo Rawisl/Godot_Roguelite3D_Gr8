@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dxy8q3b3b6gqg"]
 
-[ext_resource type="Shader" path="res://art/shaders/skill_fire_orb.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://dg0l65gye7vie" path="res://art/shaders/skill_fire_orb.gdshader" id="1_shader"]
 
 [resource]
 resource_name = "skill_fire_orb"
@@ -8,3 +8,7 @@ render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/core_color = Color(1, 0.9, 0.55, 1)
 shader_parameter/rim_color = Color(1, 0.4, 0.1, 1)
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0
+shader_parameter/grow = 1.0
+shader_parameter/fade = 1.0

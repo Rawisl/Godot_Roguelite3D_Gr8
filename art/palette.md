@@ -884,3 +884,4 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_lightning_sparks | lõi `#FFFFFF`, quầng `#8CB8FF` | Tia xẹt ngang mặt đất khi Lôi Giáng chạm đất | `art/materials/skill_lightning_sparks.tres` (`core_color`, `glow_color`) |
 | skill_feel_fire | `#FF9E40` | Chớp nhỏ mỗi khi quả cầu Hồ Hỏa chạm quân | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_fire_orb, skill_fire_tail | lõi `#FFE68C`, rìa `#FF661A` | Quả cầu lửa Hồ Hỏa và vệt lửa phía sau | `art/materials/skill_fire_orb.tres`, `skill_fire_tail.tres` (`core_color`, `rim_color`) |
+| skill_wind_trail, skill_wind_spin | lõi `#EBFFF2`, quầng `#80E6BF` | Vệt tăng tốc sau lưng và vòng cánh gió xoay ở rìa tầm của Phong Bộ | `art/materials/skill_wind_trail.tres`, `skill_wind_spin.tres` (`core_color`, `glow_color`) |
