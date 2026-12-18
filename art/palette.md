@@ -879,3 +879,6 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | film_farewell | `#FF3B30` | Ba chữ của lời chào | `intro_film_overlay.gd` (`farewell_red`) |
 | film_portal | `#AD6E30` → `#FFDB9E`, tâm `#FFFAED` | Cổng ra và ánh sáng trên đất | `art/materials/intro_film_portal.tres`, `intro_film_ground.tres` (`portal_light`) |
 | film_ground | `#0E0F14` | Mặt đất tối, vòng gợn sóng | `art/materials/intro_film_ground.tres` |
+| skill_feel_lightning | `#CFE3FF` | Chớp sáng tại điểm Lôi Giáng trúng | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_lightning_bolt | lõi `#FFFFFF`, quầng `#8CB8FF` | Các tia sét của Lôi Giáng | `art/materials/skill_lightning_bolt.tres` (`core_color`, `glow_color`) |
+| skill_lightning_sparks | lõi `#FFFFFF`, quầng `#8CB8FF` | Tia xẹt ngang mặt đất khi Lôi Giáng chạm đất | `art/materials/skill_lightning_sparks.tres` (`core_color`, `glow_color`) |

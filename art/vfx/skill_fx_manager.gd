@@ -212,6 +212,8 @@ var _flicker := 1.0
 var _weapon_id := BASE_WEAPON
 var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
 var _area: SkillAreaFx
+## Hit feedback of the single tier skills (light flash, shake, bolt).
+var _feel: SkillFeelFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -239,6 +241,9 @@ func _ready() -> void:
 	_area = SkillAreaFx.new()
 	_area.name = "SkillAreaFx"
 	add_child(_area)
+	_feel = SkillFeelFx.new()
+	_feel.name = "SkillFeelFx"
+	add_child(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -284,6 +289,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 				_get_commander(), high)
 		&"lightning_strike":
 			play_zone(origin, radius, 0.5)
+			_feel.play_bolt(skill_id, origin, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"spirit_shield":
 			play_zone(origin, shield_zone_radius, SpiritShieldSkill.DURATION, _get_commander())
 		&"mirror_fox":
@@ -1050,6 +1056,8 @@ func clear() -> void:
 	_effects.clear()
 	if _area != null:
 		_area.clear()
+	if _feel != null:
+		_feel.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

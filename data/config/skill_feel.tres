@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SkillFeelConfig" format=3 uid="uid://dqskyl8gxulox"]
+
+[ext_resource type="Script" path="res://common/skill_feel_config.gd" id="1_feel"]
+
+[resource]
+script = ExtResource("1_feel")
+flash_colors = Dictionary[StringName, Color]({
+&"lightning_strike": Color(0.81, 0.89, 1, 1)
+})

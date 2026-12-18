@@ -59,6 +59,8 @@ var cues := {
 		{"at": GravityWellSkill.BURST - THUNDER_LEAD, "sounds": ["gravity_well_burst.ogg"], "fit": 1.8, "cut": true, "volume_db": VOLUME_DB - 6.0},
 	],
 	&"blade_rain": [],
+	# The bolt lands with the cast, so the crack plays at once; the thunder of the Gravity Well is reused.
+	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
 var _streams: Dictionary = {}  # file name -> AudioStream, null when missing
