@@ -8,7 +8,9 @@ extends TimedSkill
 ## flies straight on for STRAIGHT_RANGE metres. It pierces: every enemy it touches on the way, the first
 ## one included, is hit once by that orb with damage and a burn (burn over burn_time). A single tier
 ## skill: it reads its plain keys. The cooldown is the skill's own: the orbs are shots, not an effect
-## that stays on the caster.
+## that stays on the caster. An orb with no enemy in range when its turn comes keeps circling the
+## caster and goes at the first enemy that comes in range, looking every WAIT_CHECK seconds; after
+## WAIT_TIME seconds without one it is gone.
 
 const ORBIT_TIME := 0.5
 const LAUNCH_GAP := 0.3
@@ -20,11 +22,21 @@ const LOCK_DISTANCE := 1.0
 const STRAIGHT_RANGE := 6.0
 ## An orb that has not locked by then flies straight on (its target keeps running).
 const MAX_HOMING_TIME := 2.0
-## Seconds the last orb leaves after the cast starts.
+## Seconds an orb waits for a target, and between two looks while it waits.
+const WAIT_TIME := 5.0
+const WAIT_CHECK := 0.1
+## Seconds the last orb leaves after the cast starts, when there are enemies in range.
 const LAST_LAUNCH := ORBIT_TIME + LAUNCH_GAP * (ORB_COUNT - 1)
+
+## An orb touched an enemy: which orb (0 to ORB_COUNT - 1) and where the enemy stood.
+signal orb_hit(index: int, point: Vector3)
 
 var _orbs: Array[Dictionary] = []
 var _launched := 0
+## Orbs whose turn came with no enemy in range: {index, deadline, next_try}.
+var _waiting: Array[Dictionary] = []
+## Game time an orb last left, so waiting orbs also leave LAUNCH_GAP apart.
+var _last_fire := -INF
 ## How many times an orb looked at its target (every CHECK_INTERVAL, not every frame). For tests.
 var checks_done := 0
 
@@ -49,6 +61,22 @@ func launched_count() -> int:
 	return _launched
 
 
+## Indices of the orbs circling the caster for want of a target.
+func waiting_indices() -> Array[int]:
+	var out: Array[int] = []
+	for orb in _waiting:
+		out.append(orb.index)
+	return out
+
+
+## The orbs in flight: {index, pos, dir}. The effect draws them from this.
+func orb_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for orb in _orbs:
+		out.append({"index": orb.index, "pos": orb.pos, "dir": orb.dir})
+	return out
+
+
 ## Where the orbs in flight are. For tests.
 func orb_positions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -60,25 +88,48 @@ func orb_positions() -> Array[Vector3]:
 func _advance(from: float, to: float) -> bool:
 	while _launched < ORB_COUNT and to >= ORBIT_TIME + LAUNCH_GAP * _launched:
 		_launch(to)
+	_serve_waiting(to)
 	var delta := to - from
 	for orb in _orbs:
 		if not orb.done:
 			_fly(orb, delta, to)
 	_orbs = _orbs.filter(func(orb: Dictionary) -> bool: return not orb.done)
-	return _launched < ORB_COUNT or not _orbs.is_empty()
+	return _launched < ORB_COUNT or not _orbs.is_empty() or not _waiting.is_empty()
 
 
-## Sends the next orb at the nearest enemies in range; with none there it is not fired.
+## Sends the next orb at the nearest enemies in range; with none there it waits round the caster.
 func _launch(now: float) -> void:
 	var index := _launched
 	_launched += 1
+	if not _fire(index, now):
+		_waiting.append({"index": index, "deadline": now + WAIT_TIME, "next_try": now + WAIT_CHECK})
+
+
+## Lets each waiting orb look for a target, and drops the ones that waited too long.
+func _serve_waiting(now: float) -> void:
+	for orb in _waiting.duplicate():
+		if now >= orb.deadline:
+			_waiting.erase(orb)
+			continue
+		if now < orb.next_try or now - _last_fire < LAUNCH_GAP:
+			continue
+		orb.next_try = now + WAIT_CHECK
+		if _fire(orb.index, now):
+			_waiting.erase(orb)
+
+
+## Flies orb index at the enemies in range. False when there is none in range.
+func _fire(index: int, now: float) -> bool:
 	var range_m := value(&"range")
 	var in_range := SkillGeometry.enemies_in_circle(caster, caster.global_position, range_m, data.hit_height, data.id)
 	var picked := pick_targets(caster.global_position, in_range, range_m, ORB_COUNT)
 	if picked.is_empty():
-		return
-	_orbs.append({"pos": caster.global_position, "dir": Vector3.FORWARD, "target": picked[index % picked.size()],
+		return false
+	_last_fire = now
+	EventBus.skill_moment.emit(data.id, &"launch", caster.global_position)
+	_orbs.append({"index": index, "pos": caster.global_position, "dir": Vector3.FORWARD, "target": picked[index % picked.size()],
 			"next_check": now, "born": now, "aimed": false, "locked": false, "straight": 0.0, "done": false, "hit": {}})
+	return true
 
 
 func _fly(orb: Dictionary, delta: float, now: float) -> void:
@@ -125,6 +176,8 @@ func _touch(orb: Dictionary) -> void:
 		if orb.hit.has(id):
 			continue
 		orb.hit[id] = true
+		orb_hit.emit(orb.index, enemy.global_position)
+		EventBus.skill_moment.emit(data.id, &"hit", enemy.global_position)
 		var dir: Vector3 = orb.dir
 		hit(enemy, value(&"damage"), dir)
 		if is_instance_valid(enemy) and enemy.has_method(&"apply_burn"):

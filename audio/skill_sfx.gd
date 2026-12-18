@@ -60,9 +60,21 @@ var cues := {
 	],
 	&"blade_rain": [],
 	# The bolt lands with the cast, so the crack plays at once; the thunder of the Gravity Well is reused.
+	# Fox Fire: a soft ignite as the orbs form; the launches and the hits play from its moments below.
+	&"fox_fire": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
+## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
+var moment_cues := {
+	&"fox_fire": {
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 7.0, "pitch": 1.1},
+	},
+}
+## Fewest game seconds between two plays of one moment, so a piercing orb does not stack sounds.
+const MOMENT_GAP := 0.06
+var _moment_times: Dictionary = {}
 var _streams: Dictionary = {}  # file name -> AudioStream, null when missing
 var _players: Array[AudioStreamPlayer] = []
 ## Player -> skill id it plays for a cue that stops on a cut.
@@ -93,6 +105,7 @@ func _ready() -> void:
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)
 
 
@@ -167,6 +180,18 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, _origin: Vecto
 				_pending.erase(pending)
 				if _cast_serial.get(skill_id, 0) == serial:
 					_play_cue(cue, skill_id, fit))
+
+
+func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3) -> void:
+	var cue: Variant = moment_cues.get(skill_id, {}).get(moment)
+	if cue == null:
+		return
+	var key := StringName("%s:%s" % [skill_id, moment])
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_moment_times.get(key, -INF)) < MOMENT_GAP:
+		return
+	_moment_times[key] = now
+	_play_cue(cue, skill_id, float(cue.get("fit", 0.0)))
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:

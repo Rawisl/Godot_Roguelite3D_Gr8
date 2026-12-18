@@ -39,6 +39,8 @@ extends Node
 @export var spark_wave_gap := 0.02
 @export var spark_streak_life := 0.1
 @export var ground_lift := 0.06
+## Fewest seconds between two small flashes of one skill.
+@export var flash_gap := 0.05
 
 var _reduce_flash := false
 var _effects: Array[Dictionary] = []
@@ -129,6 +131,18 @@ func _mesh(shape: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	return mesh
 
 
+## Only the light flash of a small hit, at share of the tier's strength (no shake). A flash comes at
+## most once per flash_gap seconds for each skill.
+func play_flash(skill_id: StringName, point: Vector3, tier: int, share := 0.5) -> void:
+	if config == null:
+		return
+	var key := StringName(String(skill_id) + "_flash")
+	if _clock - float(_last_play.get(key, -INF)) < flash_gap:
+		return
+	_last_play[key] = _clock
+	_flash(skill_id, point, tier, share)
+
+
 func _shake(intensity: float) -> void:
 	if _reduce_flash:
 		intensity *= config.reduced_shake_scale
@@ -136,16 +150,16 @@ func _shake(intensity: float) -> void:
 		EventBus.screen_shake_requested.emit(intensity, &"skill_hit")
 
 
-func _flash(skill_id: StringName, point: Vector3, tier: int) -> void:
+func _flash(skill_id: StringName, point: Vector3, tier: int, share := 1.0) -> void:
 	if _reduce_flash:
 		return
-	var energy := config.energy_of(tier)
+	var energy := config.energy_of(tier) * share
 	if energy <= 0.0:
 		return
 	var light := OmniLight3D.new()
 	light.light_color = config.color_of(skill_id)
 	light.light_energy = energy
-	light.omni_range = config.range_of(tier)
+	light.omni_range = config.range_of(tier) * share
 	light.shadow_enabled = false
 	add_child(light)
 	light.global_position = point + Vector3.UP * config.flash_height

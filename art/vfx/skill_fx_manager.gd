@@ -299,7 +299,33 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"wind_step":
 			play_zone(origin, radius, WindStepSkill.DURATION, _get_commander())
 		&"fox_fire":
-			play_zone(origin, radius, FoxFireSkill.LAST_LAUNCH, _get_commander())
+			_play_fox_fire(skill_id)
+
+
+## The orbs of Fox Fire, drawn from the skill the runner has just spawned beside the commander.
+func _play_fox_fire(skill_id: StringName) -> void:
+	var c := _get_commander()
+	var skill := _newest_fox_fire(c)
+	if skill == null:
+		return
+	var fx := FoxFireFx.new()
+	fx.name = "FoxFireFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The latest FoxFireSkill beside the commander that has no effect yet. An older one may still be on
+## the field (waiting orbs), so it cannot be found by name.
+func _newest_fox_fire(c: Node3D) -> FoxFireSkill:
+	if c == null or c.get_parent() == null:
+		return null
+	var siblings := c.get_parent().get_children()
+	siblings.reverse()
+	for node in siblings:
+		if node is FoxFireSkill and not node.has_meta(&"fox_fire_fx"):
+			node.set_meta(&"fox_fire_fx", true)
+			return node
+	return null
 
 
 ## True when the commander's SkillRunner shows skill_id at its high rarity tier.

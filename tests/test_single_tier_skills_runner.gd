@@ -178,12 +178,23 @@ func test_fox_fire() -> void:
 	assert_true(target.burn_timer > 0.0, "the orbs set the enemy on fire")
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the effect frees itself when the last orb is spent")
 
-	# No enemy in range: nothing flies, nothing breaks. A caster that goes mid-flight takes the effect with it.
+	# No enemy in range: the orbs circle the caster and go at the first enemy that comes in range; with
+	# none for WAIT_TIME seconds they are gone. A caster that goes mid-flight takes the effect with it.
 	target.global_position = Vector3(90, 0, 0)
 	behind.global_position = Vector3(90, 0, 4)
 	var empty := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
 	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + 0.3)
-	assert_true(not is_instance_valid(empty) or empty.is_queued_for_deletion(), "with no enemy in range the effect ends without error")
+	assert_true(is_instance_valid(empty) and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT, "with no enemy in range every orb waits round the caster")
+	target.global_position = Vector3(3, 0, 0)
+	await TimeManager.wait_game(0.15)
+	assert_true(empty.orb_positions().size() == 1 and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT - 1, "waiting orbs leave one at a time, not together")
+	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP * FoxFireSkill.ORB_COUNT)
+	assert_true(empty.waiting_indices().is_empty(), "an enemy that walks into range gets all the waiting orbs")
+	await TimeManager.wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
+	target.global_position = Vector3(90, 0, 0)
+	var lonely := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
+	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + FoxFireSkill.WAIT_TIME + 0.3)
+	assert_true(not is_instance_valid(lonely) or lonely.is_queued_for_deletion(), "orbs that found no target for WAIT_TIME seconds are gone")
 	target.global_position = Vector3(3, 0, 0)
 	await _settle()
 	var cut := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true)

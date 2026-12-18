@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cycsraj1wrec"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_fire_tail.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_fire_tail"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.9, 0.55, 1)
+shader_parameter/rim_color = Color(1, 0.4, 0.1, 1)
