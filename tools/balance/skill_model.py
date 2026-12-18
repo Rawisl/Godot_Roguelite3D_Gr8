@@ -55,7 +55,7 @@ SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_f
 # Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
-MIRROR_PULSES = 3
+MIRROR_PULSES = 4
 TORRENT_TICKS = 4
 SHIELD_BUSY = 4.0
 

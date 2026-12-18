@@ -65,11 +65,17 @@ var cues := {
 	# Torrent: water pouring down, landing with a thud and a splash (made with tools/audio/sfx_workbench.py);
 	# the pool hits play from its moments.
 	&"torrent": [{"at": 0.0, "sounds": ["torrent_fall.ogg"], "fit": 1.5, "volume_db": VOLUME_DB}],
+	# Mirror Fox: a glassy shimmer as the decoy forms; its pulses and burst play from its moments.
+	&"mirror_fox": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.15}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
 var moment_cues := {
+	&"mirror_fox": {
+		&"pulse": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 10.0, "pitch": 0.9},
+		&"explode": {"sounds": ["ground_pound_3.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
+	},
 	&"torrent": {
 		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
 	},

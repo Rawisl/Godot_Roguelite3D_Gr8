@@ -302,7 +302,9 @@ func test_mirror_fox() -> void:
 	await TimeManager.wait_game(MirrorFoxSkill.PULSE + 0.1)
 	assert_true(1000 - near.health.hp == per_pulse, "the first pulse cuts once (%d vs %d)" % [1000 - near.health.hp, per_pulse])
 	await TimeManager.wait_game(MirrorFoxSkill.DURATION)
-	assert_true(1000 - near.health.hp == 3 * per_pulse + per_blast, "three pulses and the blast (%d vs %d)" % [1000 - near.health.hp, 3 * per_pulse + per_blast])
+	var pulses := MirrorFoxSkill.PULSE_COUNT
+	assert_true(pulses == 4 and MirrorFoxSkill.DURATION == 5.0 and pulses * MirrorFoxSkill.PULSE < MirrorFoxSkill.DURATION, "five seconds: a pulse each second for four, then the blast alone")
+	assert_true(1000 - near.health.hp == pulses * per_pulse + per_blast, "every pulse and the blast (%d vs %d)" % [1000 - near.health.hp, pulses * per_pulse + per_blast])
 	assert_true(far.health.hp == far.health.max_hp, "an enemy outside the circle is not hurt")
 	assert_true(not is_instance_valid(decoy) or decoy.is_queued_for_deletion(), "the decoy is gone after its time")
 	await _settle()

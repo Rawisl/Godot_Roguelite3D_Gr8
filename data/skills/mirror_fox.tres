@@ -17,7 +17,7 @@ single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"back": PackedFloat32Array(3, 3, 3),
 &"explode_damage": PackedFloat32Array(220, 286, 352),
-&"pulse_damage": PackedFloat32Array(60, 78, 96),
+&"pulse_damage": PackedFloat32Array(45, 59, 72),
 &"radius": PackedFloat32Array(6, 6, 6),
 &"taunt_time": PackedFloat32Array(3, 3, 3)
 })

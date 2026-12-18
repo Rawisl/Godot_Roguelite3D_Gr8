@@ -216,6 +216,7 @@ var _area: SkillAreaFx
 var _feel: SkillFeelFx
 var _wind: WindStepFx
 var _torrent: TorrentFx
+var _mirror: MirrorFoxFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -254,6 +255,10 @@ func _ready() -> void:
 	_torrent.name = "TorrentFx"
 	add_child(_torrent)
 	_torrent.setup(_feel)
+	_mirror = MirrorFoxFx.new()
+	_mirror.name = "MirrorFoxFx"
+	add_child(_mirror)
+	_mirror.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -303,7 +308,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"spirit_shield":
 			play_zone(origin, shield_zone_radius, SpiritShieldSkill.DURATION, _get_commander())
 		&"mirror_fox":
-			play_zone(origin, radius, MirrorFoxSkill.DURATION)
+			_mirror.play(origin, radius, MirrorFoxSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"torrent":
 			_torrent.play(origin, radius, _value(skill_id, &"pool_time", level, 2.0),
 					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
@@ -1097,6 +1102,8 @@ func clear() -> void:
 		_wind.clear()
 	if _torrent != null:
 		_torrent.clear()
+	if _mirror != null:
+		_mirror.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

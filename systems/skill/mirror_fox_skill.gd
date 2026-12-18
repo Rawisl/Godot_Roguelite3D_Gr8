@@ -7,8 +7,10 @@ extends TimedSkill
 ## up for explode_damage. The decoy is a thing left on the field, so the cooldown runs from the
 ## cast. A single tier skill.
 
-const DURATION := 3.0
+const DURATION := 5.0
 const PULSE := 1.0
+## The pulses come at 1 s, 2 s, 3 s and 4 s; the blast comes alone at DURATION, never together with a pulse.
+const PULSE_COUNT := 4
 ## The step back: a pull at BACK_SPEED that fades over BACK_TIME, about 3 m.
 const BACK_SPEED := 24.0
 const BACK_TIME := 0.25
@@ -46,11 +48,13 @@ func _advance(from: float, to: float) -> bool:
 		for enemy in targets_in_circle(global_position, radius):
 			if is_instance_valid(enemy) and enemy.has_method(&"apply_commander_taunt") and enemy.get(&"taunt_anchor") != self:
 				enemy.call(&"apply_commander_taunt", self, value(&"taunt_time"))
-	while _pulses_done < roundi(DURATION / PULSE) and crossed(from, to, float(_pulses_done + 1) * PULSE):
+	while _pulses_done < PULSE_COUNT and crossed(from, to, float(_pulses_done + 1) * PULSE):
 		_pulses_done += 1
+		EventBus.skill_moment.emit(data.id, &"pulse", global_position)
 		for enemy in targets_in_circle(global_position, radius):
 			hit(enemy, value(&"pulse_damage"), TimedSkill.flat_dir(global_position, enemy))
 	if to >= DURATION:
+		EventBus.skill_moment.emit(data.id, &"explode", global_position)
 		for enemy in targets_in_circle(global_position, radius):
 			hit(enemy, value(&"explode_damage"), TimedSkill.flat_dir(global_position, enemy))
 		return false
