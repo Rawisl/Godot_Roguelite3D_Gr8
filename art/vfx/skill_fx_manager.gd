@@ -215,6 +215,7 @@ var _area: SkillAreaFx
 ## Hit feedback of the single tier skills (light flash, shake, bolt).
 var _feel: SkillFeelFx
 var _wind: WindStepFx
+var _torrent: TorrentFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -249,6 +250,10 @@ func _ready() -> void:
 	_wind.name = "WindStepFx"
 	add_child(_wind)
 	_wind.setup(_feel)
+	_torrent = TorrentFx.new()
+	_torrent.name = "TorrentFx"
+	add_child(_torrent)
+	_torrent.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -300,7 +305,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"mirror_fox":
 			play_zone(origin, radius, MirrorFoxSkill.DURATION)
 		&"torrent":
-			play_zone(origin, radius, _value(skill_id, &"pool_time", level, 2.0))
+			_torrent.play(origin, radius, _value(skill_id, &"pool_time", level, 2.0),
+					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"fox_fire":
 			_play_fox_fire(skill_id)
 
@@ -1089,6 +1095,8 @@ func clear() -> void:
 		_feel.clear()
 	if _wind != null:
 		_wind.clear()
+	if _torrent != null:
+		_torrent.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

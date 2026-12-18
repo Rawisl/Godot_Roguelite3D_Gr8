@@ -38,6 +38,7 @@ func _advance(from: float, to: float) -> bool:
 	var ticks := roundi(value(&"pool_time") / POOL_TICK)
 	while _ticks_done < ticks and crossed(from, to, float(_ticks_done + 1) * POOL_TICK):
 		_ticks_done += 1
+		EventBus.skill_moment.emit(data.id, &"tick", global_position)
 		for enemy in targets_in_circle(global_position, radius):
 			hit(enemy, value(&"pool_damage"), TimedSkill.flat_dir(global_position, enemy))
 	return to < value(&"pool_time")

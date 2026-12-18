@@ -4,7 +4,11 @@
 
 [resource]
 script = ExtResource("1_feel")
+shake = null
+flash_energy = null
+flash_range = null
 flash_colors = Dictionary[StringName, Color]({
 &"fox_fire": Color(1, 0.62, 0.25, 1),
-&"lightning_strike": Color(0.81, 0.89, 1, 1)
+&"lightning_strike": Color(0.81, 0.89, 1, 1),
+&"torrent": Color(0.5, 0.75, 1, 1)
 })

@@ -62,11 +62,17 @@ var cues := {
 	# The bolt lands with the cast, so the crack plays at once; the thunder of the Gravity Well is reused.
 	# Fox Fire: a soft ignite as the orbs form; the launches and the hits play from its moments below.
 	&"fox_fire": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0}],
+	# Torrent: water pouring down, landing with a thud and a splash (made with tools/audio/sfx_workbench.py);
+	# the pool hits play from its moments.
+	&"torrent": [{"at": 0.0, "sounds": ["torrent_fall.ogg"], "fit": 1.5, "volume_db": VOLUME_DB}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
 var moment_cues := {
+	&"torrent": {
+		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
+	},
 	&"wind_step": {
 		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
 	},

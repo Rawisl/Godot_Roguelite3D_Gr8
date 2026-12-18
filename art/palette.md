@@ -885,3 +885,5 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_feel_fire | `#FF9E40` | Chớp nhỏ mỗi khi quả cầu Hồ Hỏa chạm quân | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_fire_orb, skill_fire_tail | lõi `#FFE68C`, rìa `#FF661A` | Quả cầu lửa Hồ Hỏa và vệt lửa phía sau | `art/materials/skill_fire_orb.tres`, `skill_fire_tail.tres` (`core_color`, `rim_color`) |
 | skill_wind_trail, skill_wind_spin | lõi `#EBFFF2`, quầng `#80E6BF` | Vệt tăng tốc sau lưng và vòng cánh gió xoay ở rìa tầm của Phong Bộ | `art/materials/skill_wind_trail.tres`, `skill_wind_spin.tres` (`core_color`, `glow_color`) |
+| skill_feel_water | `#80BFFF` | Chớp xanh tại điểm cột nước của Thác Thiên rơi xuống | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_water_column, skill_water_surge, skill_water_ripple, skill_water_pool | lõi `#E0F5FF`, quầng `#4D9EFF` | Cột nước (phình ra khi rơi), nước tràn ra mặt đất khi chạm, gợn sóng và vũng nước của Thác Thiên | `art/materials/skill_water_{column,surge,ripple,pool}.tres` (`core_color`, `glow_color`) |
