@@ -299,7 +299,7 @@ def check_skills(root: Path) -> list[str]:
     for skill, values in skill_model.read_skills(root / "data" / "skills").items():
         if "cooldown" in values:
             errors.append(f"skill {skill}: has a cooldown row; the rank sets the cooldown")
-        for high in (False, True):
+        for high in skill_model.tiers_of(skill):
             rank = skill_model.rank_of(skill, tiers, high)
             name = f"skill {skill} {skill_model.RANKS[rank]}"
             for level, growth in zip((1, 2, 3), targets["growth"]):

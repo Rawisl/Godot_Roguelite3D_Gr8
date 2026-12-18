@@ -18,6 +18,12 @@ const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/sky_blade.tres"),
 	preload("res://data/skills/triple_dash.tres"),
 	preload("res://data/skills/blade_rain.tres"),
+	preload("res://data/skills/lightning_strike.tres"),
+	preload("res://data/skills/fox_fire.tres"),
+	preload("res://data/skills/wind_step.tres"),
+	preload("res://data/skills/torrent.tres"),
+	preload("res://data/skills/mirror_fox.tres"),
+	preload("res://data/skills/spirit_shield.tres"),
 ]
 const SLOT_IDS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 ## Low tier of each skill's pair; the tier a card brought sits in the run skill state.
@@ -49,6 +55,8 @@ var high_tier: Dictionary[StringName, bool] = {}
 var _effects: Dictionary[StringName, Node] = {}
 ## Cooldown total that replaces the skill's own while it runs out: a cast's effect length plus the skill's own.
 var _cooldown_totals: Dictionary[StringName, float] = {}
+## Skills whose cooldown starts when their effect ends (TimedSkill.cooldown_from_end), while it runs.
+var _from_end: Dictionary[StringName, bool] = {}
 ## Time left of the last skill taken out of a slot, read by skill_swapped; -1 when none.
 
 
@@ -82,6 +90,7 @@ func reset() -> void:
 	_cooldowns.clear()
 	_effects.clear()
 	_cooldown_totals.clear()
+	_from_end.clear()
 
 
 func _physics_process(delta: float) -> void:
@@ -90,6 +99,9 @@ func _physics_process(delta: float) -> void:
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
+	for skill_id in _from_end.keys():
+		if not _effect_alive(skill_id):
+			_end_effect_cooldown(skill_id)
 	for skill_id in _cooldowns:
 		var current: float = _cooldowns[skill_id]
 		if current <= 0.0:
@@ -122,6 +134,9 @@ static func keep_after(skill_id: StringName, high: bool) -> float:
 func is_high_tier(skill_id: StringName) -> bool:
 	if high_tier.get(skill_id, false):
 		return true
+	var held := _find(skill_id)
+	if held != null and held.single_tier:
+		return true
 	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
 	return state.get_tier(skill_id, low) > low
 
@@ -145,7 +160,9 @@ func has_cooldown_left() -> bool:
 ## Full cooldown of a held skill: the cooldown of the tier it is held at, whatever its level.
 func cooldown_of(skill_id: StringName) -> float:
 	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
-	return REWARD_CONFIG.tier_cooldown(low + (1 if is_high_tier(skill_id) else 0)) if REWARD_CONFIG != null else 0.0
+	var data := _find(skill_id)
+	var up := 1 if is_high_tier(skill_id) and (data == null or not data.single_tier) else 0
+	return REWARD_CONFIG.tier_cooldown(low + up) if REWARD_CONFIG != null else 0.0
 
 
 ## A value of the skill on the tier it is held at (SkillData.get_tier_value).
@@ -175,9 +192,23 @@ func _track(skill_id: StringName, effect: TimedSkill) -> void:
 	if effect == null:
 		return
 	_effects[skill_id] = effect
+	if effect.cooldown_from_end():
+		_from_end[skill_id] = true
 	var total := cooldown_of(skill_id) + effect.effect_length()
 	_cooldowns[skill_id] = total
 	_cooldown_totals[skill_id] = total
+	var slot := state.active.find(skill_id)
+	if slot != -1:
+		_emit_cooldown(slot)
+
+
+## The effect of a skill that counts its cooldown from the end is over: what is left is the skill's own
+## cooldown at most, from now.
+func _end_effect_cooldown(skill_id: StringName) -> void:
+	_from_end.erase(skill_id)
+	if _cooldowns.has(skill_id):
+		_cooldowns[skill_id] = minf(_cooldowns[skill_id], cooldown_of(skill_id))
+	_cooldown_totals.erase(skill_id)
 	var slot := state.active.find(skill_id)
 	if slot != -1:
 		_emit_cooldown(slot)
@@ -276,6 +307,26 @@ func activate(slot: int) -> SkillData:
 		&"blade_rain":
 			_track(data.id, TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+		&"spirit_shield":
+			_track(data.id, TimedSkill.spawn(SpiritShieldSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"burst_radius", level))
+		&"mirror_fox":
+			_track(data.id, TimedSkill.spawn(MirrorFoxSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"torrent":
+			var fall := TorrentSkill.fall_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			_track(data.id, TimedSkill.spawn(TorrentSkill.new(), caster, data, level, mult, fall, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, fall, data.get_value(&"radius", level))
+		&"wind_step":
+			_track(data.id, TimedSkill.spawn(WindStepSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"fox_fire":
+			_track(data.id, TimedSkill.spawn(FoxFireSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
+		&"lightning_strike":
+			var strike := LightningStrikeSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			LightningStrikeSkill.cast(caster, data, level, mult, strike)
+			EventBus.skill_cast.emit(data.id, slot, level, strike, data.get_value(&"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data

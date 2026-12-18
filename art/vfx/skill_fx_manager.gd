@@ -188,6 +188,10 @@ const TILT_PASSES := 6
 @export var fade_time := 0.2
 ## Height above the floor for flat effects.
 @export var ground_lift := 0.05
+## The flat disc the single tier skills show until they get their own effects.
+@export var zone_material: ShaderMaterial = preload("res://art/materials/skill_zone_placeholder.tres")
+## Radius of the placeholder zone drawn round the commander while Spirit Shield is up.
+@export var shield_zone_radius := 1.5
 ## Whirlwind and Sword Wave tilt up towards the camera when it looks at them flatter than this
 ## many degrees, so a low chase camera still sees them. 0 keeps them flat.
 @export_range(0.0, 90.0) var min_view_angle := 25.0
@@ -278,6 +282,18 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"blade_rain":
 			_area.play_blade_rain(origin, radius, current_palette(), _rain_aim.bind(origin.y),
 				_get_commander(), high)
+		&"lightning_strike":
+			play_zone(origin, radius, 0.5)
+		&"spirit_shield":
+			play_zone(origin, shield_zone_radius, SpiritShieldSkill.DURATION, _get_commander())
+		&"mirror_fox":
+			play_zone(origin, radius, MirrorFoxSkill.DURATION)
+		&"torrent":
+			play_zone(origin, radius, _value(skill_id, &"pool_time", level, 2.0))
+		&"wind_step":
+			play_zone(origin, radius, WindStepSkill.DURATION, _get_commander())
+		&"fox_fire":
+			play_zone(origin, radius, FoxFireSkill.LAST_LAUNCH, _get_commander())
 
 
 ## True when the commander's SkillRunner shows skill_id at its high rarity tier.
@@ -931,6 +947,27 @@ func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: flo
 		"high_tier": high_tier})
 
 
+## A flat disc of the given radius at origin for life seconds of game time, then fading over fade_time.
+## With follow it moves with that node. The placeholder of the single tier skills.
+func play_zone(origin: Vector3, radius: float, life: float, follow: Node3D = null) -> void:
+	var mesh := _flat_mesh(zone_material, radius + ring_margin)
+	mesh.name = "SkillZone"
+	mesh.global_position = origin + Vector3.UP * ground_lift
+	ShaderParams.set_param(mesh, &"radius", radius)
+	_effects.append({"kind": &"zone", "mesh": mesh, "elapsed": 0.0, "life": life, "follow": follow,
+		"lift": ground_lift})
+
+
+func _update_zone(fx: Dictionary) -> bool:
+	var mesh: MeshInstance3D = fx.mesh
+	# Read as a Variant: the followed node may have freed itself already.
+	var follow: Variant = fx.get("follow")
+	if follow != null and is_instance_valid(follow) and (follow as Node3D).is_inside_tree():
+		mesh.global_position = (follow as Node3D).global_position + Vector3.UP * float(fx.lift)
+	ShaderParams.set_param(mesh, &"fade", _fade_after(fx.elapsed, fx.life))
+	return fx.elapsed < float(fx.life) + fade_time
+
+
 func _update_firebomb(fx: Dictionary, _delta: float) -> bool:
 	var t: float = fx.elapsed
 	var bomb: MeshInstance3D = fx.bomb
@@ -996,6 +1033,8 @@ func _process(delta: float) -> void:
 				alive = _update_sky_pillar(fx)
 			&"firebomb":
 				alive = _update_firebomb(fx, delta)
+			&"zone":
+				alive = _update_zone(fx)
 		var particles: CPUParticles3D = fx.get("particles")
 		if particles != null and particles.emitting:
 			alive = true

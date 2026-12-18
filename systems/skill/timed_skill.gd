@@ -66,6 +66,11 @@ func effect_length() -> float:
 	return 0.0
 
 
+## True for a skill whose cooldown starts when its effect ends, even when that is before effect_length().
+func cooldown_from_end() -> bool:
+	return false
+
+
 ## True for a skill whose effect goes when its gathering cast is cut.
 func stops_with_cast() -> bool:
 	return false

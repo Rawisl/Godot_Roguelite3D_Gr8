@@ -1,0 +1,57 @@
+class_name MirrorFoxSkill
+extends TimedSkill
+## Mirror Fox: the caster steps back (back metres, over BACK_TIME) and leaves a decoy where it stood
+## for DURATION seconds. Every enemy within radius of the decoy is taunted onto it (the Battle Cry
+## taunt, for taunt_time; bosses ignore it) and the decoy takes the blows aimed at it without harm.
+## Every PULSE seconds it cuts a ring of radius with pulse_damage, and when the time is up it blows
+## up for explode_damage. The decoy is a thing left on the field, so the cooldown runs from the
+## cast. A single tier skill.
+
+const DURATION := 3.0
+const PULSE := 1.0
+## The step back: a pull at BACK_SPEED that fades over BACK_TIME, about 3 m.
+const BACK_SPEED := 24.0
+const BACK_TIME := 0.25
+## The taunt is laid on again this often for enemies that walk into the circle.
+const TAUNT_REFRESH := 0.5
+
+var _pulses_done := 0
+var _next_taunt := 0.0
+
+
+## Where the caster ends a step back along aim_dir.
+static func back_point(caster_at: Vector3, aim_dir: Vector3, back_m: float) -> Vector3:
+	var flat := Vector3(aim_dir.x, 0.0, aim_dir.z)
+	flat = flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
+	return caster_at - flat * back_m
+
+
+## The decoy takes any blow aimed at it without harm.
+func take_damage(_info: Variant) -> void:
+	pass
+
+
+func _ready() -> void:
+	super._ready()
+	var aim: Variant = caster.get(&"aim_dir")
+	var back := back_point(caster.global_position, aim if aim is Vector3 else Vector3.FORWARD, value(&"back"))
+	if caster.has_method(&"apply_pull"):
+		caster.call(&"apply_pull", back, BACK_SPEED, BACK_TIME)
+
+
+func _advance(from: float, to: float) -> bool:
+	var radius := value(&"radius")
+	if to >= _next_taunt and to < DURATION:
+		_next_taunt = to + TAUNT_REFRESH
+		for enemy in targets_in_circle(global_position, radius):
+			if is_instance_valid(enemy) and enemy.has_method(&"apply_commander_taunt") and enemy.get(&"taunt_anchor") != self:
+				enemy.call(&"apply_commander_taunt", self, value(&"taunt_time"))
+	while _pulses_done < roundi(DURATION / PULSE) and crossed(from, to, float(_pulses_done + 1) * PULSE):
+		_pulses_done += 1
+		for enemy in targets_in_circle(global_position, radius):
+			hit(enemy, value(&"pulse_damage"), TimedSkill.flat_dir(global_position, enemy))
+	if to >= DURATION:
+		for enemy in targets_in_circle(global_position, radius):
+			hit(enemy, value(&"explode_damage"), TimedSkill.flat_dir(global_position, enemy))
+		return false
+	return true

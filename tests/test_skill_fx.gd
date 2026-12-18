@@ -89,6 +89,7 @@ func _ready() -> void:
 	await test_sword_wave_wall_inside_offset_unchanged()
 	await test_tempest_cleared_on_run_started()
 	test_overlapping_impact_frames()
+	await test_zone_placeholder()
 
 	TimeManager.reset()
 	print("[skill fx] done: %d passed, %d failed" % [passes, fails])
@@ -735,6 +736,45 @@ func _tempest_nodes_left() -> int:
 
 
 #region Helpers
+## The placeholder zone of the single tier skills: one flat disc of the skill's radius at the point,
+## on game time, following a node when given one, freeing itself after its life and its fade.
+func test_zone_placeholder() -> void:
+	_fx.clear()
+	_fx.play_zone(Vector3(1, 0, 2), 5.0, 1.0)
+	await _frames(1)
+	var mesh := _fx.get_effect_mesh(&"zone")
+	assert_true(mesh != null and is_equal_approx(float(ShaderParams.get_param(mesh, &"radius")), 5.0),
+			"the zone draws a ring of the skill's radius")
+	assert_true(mesh != null and absf(mesh.global_position.x - 1.0) < 0.01 and absf(mesh.global_position.z - 2.0) < 0.01,
+			"the zone sits at the point")
+	assert_true(mesh != null and (mesh.mesh as PlaneMesh).size.x >= 10.0, "the plane is at least as wide as the radius")
+	await TimeManager.wait_game(0.5)
+	assert_true(_fx.get_active_count(&"zone") == 1, "the zone is still there halfway")
+	await TimeManager.wait_game(0.5 + _fx.fade_time + 0.15)
+	assert_true(_fx.get_active_count(&"zone") == 0, "the zone frees itself after its life and fade")
+	await _clear()
+
+	var follower := Node3D.new()
+	add_child(follower)
+	_fx.play_zone(Vector3.ZERO, 2.0, 1.0, follower)
+	follower.global_position = Vector3(4, 0, -3)
+	await _frames(2)
+	mesh = _fx.get_effect_mesh(&"zone")
+	assert_true(mesh != null and absf(mesh.global_position.x - 4.0) < 0.01 and absf(mesh.global_position.z + 3.0) < 0.01,
+			"a zone with a node to follow moves with it")
+	follower.free()
+	await _clear()
+
+	TimeManager.set_time_scale(2)
+	_fx.play_zone(Vector3.ZERO, 2.0, 1.0)
+	await TimeManager.wait_real(0.3)
+	assert_true(_fx.get_active_count(&"zone") == 1, "at x2 the zone is still there after 0.3 s")
+	await TimeManager.wait_real(0.5)
+	assert_true(_fx.get_active_count(&"zone") == 0, "at x2 a 1 s zone is gone within 0.8 s")
+	TimeManager.set_time_scale(1)
+	await _clear()
+
+
 func _cast(skill_id: StringName, origin: Vector3, radius: float) -> void:
 	EventBus.skill_cast.emit(skill_id, 0, 1, origin, radius)
 

@@ -29,6 +29,7 @@ func _ready() -> void:
 	test_max_level()
 	test_get_value()
 	test_new_state()
+	test_single_tier_default()
 	test_take_same_skill()
 	test_slots_full()
 	test_owned_without_slot()
@@ -101,6 +102,9 @@ func test_new_state() -> void:
 	assert_true(s.active.size() == GameConfig.skill_slots_active, "active sized from GameConfig")
 	assert_true(s.passive.size() == GameConfig.skill_slots_passive, "passive sized from GameConfig")
 	assert_true(all_empty, "all active slots empty")
+
+func test_single_tier_default() -> void:
+	assert_true(not SkillData.new().single_tier, "a skill has two tiers unless it is marked single tier")
 
 func test_take_same_skill() -> void:
 	var s := RunSkillState.new()

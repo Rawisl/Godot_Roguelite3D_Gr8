@@ -97,6 +97,12 @@ const CAST_SKILLS := {
 	# Cast until the sphere is full size; it plays on after that.
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"spirit_shield": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
 	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.2, "time": 1.25, "iframe": true, "leap": true},
 }
@@ -280,6 +286,8 @@ var _stat_applier: StatCardApplier
 var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
+## The shield layer Spirit Shield puts up.
+var shield := CommanderShield.new()
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
@@ -2354,6 +2362,8 @@ func take_damage(damage_input: Variant) -> void:
 		return
 	if (is_dodging or _cast_iframe) and not info.is_true:
 		return
+	if not info.is_true and shield.absorb(info, self):
+		return
 
 	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_commander_mult)
 	var final_amount: int = amount
@@ -2436,7 +2446,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_untouchable() or is_dodging or _cast_iframe:
+	if is_untouchable() or is_dodging or _cast_iframe or shield.guards_control():
 		return false
 	if health != null and health.hp <= 0:
 		return false

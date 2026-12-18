@@ -191,6 +191,10 @@ var besieging: bool = false
 var turned_on_hero: bool = false
 var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
+## The decoy that taunted this unit, when it was not the commander's own cry: the unit goes for it while it stays.
+var taunt_anchor: Node3D = null
+## True while the taunt is a decoy's; the decoy may free itself, which a freed reference alone does not tell.
+var taunted_by_decoy := false
 var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
@@ -1751,7 +1755,7 @@ func _update_timers(delta: float) -> void:
 			taunted_by_player = false
 			_find_best_target()
 		elif taunted_by_player:
-			var cmd := _get_valid_commander()
+			var cmd := _taunt_target()
 			if cmd == null or global_position.distance_to(cmd.global_position) > GameConfig.leash_distance:
 				taunted_by_player = false
 				taunt_timer = 0.0
@@ -2227,6 +2231,18 @@ func _get_valid_commander() -> Node3D:
 		return cmd
 	return null
  
+## The node a taunted unit goes for: the decoy that taunted it while that stays, else the commander.
+## A decoy that is gone ends the taunt (null).
+func _taunt_target() -> Node3D:
+	if not taunted_by_decoy:
+		return _get_valid_commander()
+	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion():
+		return taunt_anchor
+	taunt_anchor = null
+	taunted_by_decoy = false
+	return null
+
+
 func _get_valid_fortress() -> Node3D:
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if fortress != null and _is_target_valid(fortress):
@@ -2303,7 +2319,7 @@ func _find_best_target() -> void:
  
 	# Battle Cry taunt overrides regular targeting rules up to leash distance
 	if taunted_by_player:
-		var cmd := _get_valid_commander()
+		var cmd := _taunt_target()
 		if cmd != null:
 			var dist_to_cmd := global_position.distance_to(cmd.global_position)
 			if dist_to_cmd <= GameConfig.leash_distance:
@@ -2761,6 +2777,8 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	end_rush(false)
 	taunted_by_player = true
 	taunt_timer = maxf(taunt_timer, duration)
+	taunted_by_decoy = not commander_node.is_in_group(&"commander")
+	taunt_anchor = commander_node if taunted_by_decoy else null
  
 	set_target(commander_node)
 	if not _try_hold_hero_place(commander_node):

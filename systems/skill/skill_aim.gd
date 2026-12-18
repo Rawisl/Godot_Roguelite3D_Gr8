@@ -7,7 +7,7 @@ extends RefCounted
 enum Shape { AROUND, POINT, LINE }
 
 ## Skills thrown at a spot on the ground.
-const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade"]
+const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent"]
 ## Skills sent along a way from the commander.
 const LINE_SKILLS := [&"sword_wave", &"triple_dash"]
 
@@ -40,6 +40,14 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
 			aim.area = data.get_tier_value(&"radius", level, high)
+		&"lightning_strike", &"torrent":
+			aim.shape = Shape.POINT
+			aim.reach = data.get_value(&"cast_range", level)
+			aim.area = data.get_value(&"radius", level)
+		&"fox_fire":
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"range", level)
+			aim.area = aim.reach
 		&"sky_blade":
 			aim.shape = Shape.POINT
 			aim.reach = SkyLeap.MAX_RANGE
@@ -69,7 +77,7 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	match skill_id:
 		&"firebomb":
 			return FirebombSkill.landing_point(caster, wish, facing)
-		&"gravity_well":
+		&"gravity_well", &"lightning_strike", &"torrent":
 			return GravityWellSkill.well_point(from, wish, reach)
 		&"sky_blade":
 			return SkyLeap.clamp_target(from, wish, facing)

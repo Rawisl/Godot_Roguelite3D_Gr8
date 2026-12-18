@@ -18,6 +18,9 @@ const DEFAULT_HIT_HEIGHT := 8.0
 @export var tags: Array[StringName] = []
 ## Height of the hit volume of an area skill, from the feet up. Only read for ACTIVE.
 @export var hit_height: float = DEFAULT_HIT_HEIGHT
+## A single tier skill comes at one rarity only (the tier of its card), with no rank up: it always plays
+## and reads the numbers of the high tier, which are written under the plain keys (no "_high" rows).
+@export var single_tier: bool = false
 ## 0 = use GameConfig (skill_max_level, or stat_max_stacks for STAT).
 @export var max_level_override: int = 0
 ## Run flag that must be true before the card can be offered, Empty = always.

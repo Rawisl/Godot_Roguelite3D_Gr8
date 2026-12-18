@@ -5,13 +5,13 @@
 [ext_resource type="Script" uid="uid://c4n48ya7fbgkf" path="res://common/wave_group.gd" id="2_0y014"]
 [ext_resource type="Resource" uid="uid://ca08sj3da7flm" path="res://data/enemies/archer.tres" id="3_tfp00"]
 [ext_resource type="Resource" uid="uid://e7bep37g0mum" path="res://data/enemies/brute.tres" id="4_ufkje"]
-[ext_resource type="Resource" path="res://data/enemies/sniper.tres" id="10_sniper"]
+[ext_resource type="Resource" uid="uid://c7bwkkmdvjq33" path="res://data/enemies/assassin.tres" id="10_assassin"]
+[ext_resource type="Resource" uid="uid://cy2jddtibp4ur" path="res://data/enemies/captain.tres" id="10_captain"]
+[ext_resource type="Resource" uid="uid://dnrlhd1srn6hw" path="res://data/enemies/knight.tres" id="10_knight"]
 [ext_resource type="Resource" path="res://data/enemies/rider.tres" id="10_rider"]
-[ext_resource type="Resource" path="res://data/enemies/assassin.tres" id="10_assassin"]
-[ext_resource type="Resource" path="res://data/enemies/suicide_squad.tres" id="10_suicide_squad"]
-[ext_resource type="Resource" path="res://data/enemies/knight.tres" id="10_knight"]
-[ext_resource type="Resource" path="res://data/enemies/captain.tres" id="10_captain"]
-[ext_resource type="Resource" path="res://data/enemies/undead.tres" id="10_undead"]
+[ext_resource type="Resource" path="res://data/enemies/sniper.tres" id="10_sniper"]
+[ext_resource type="Resource" uid="uid://b807ltgwo6hrh" path="res://data/enemies/suicide_squad.tres" id="10_suicide_squad"]
+[ext_resource type="Resource" uid="uid://j250ekuu1jrt" path="res://data/enemies/undead.tres" id="10_undead"]
 
 [sub_resource type="Resource" id="Resource_qtorv"]
 script = ExtResource("2_0y014")
@@ -53,7 +53,6 @@ script = ExtResource("2_0y014")
 enemy = ExtResource("10_rider")
 weight = 3.0
 min_wave = 10
-max_per_wave = -1
 tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://c0xv2cbylbbrl"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/firebomb_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/firebomb_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"fox_fire"
+name_key = &"skill.fox_fire.name"
+description_key = &"skill.fox_fire.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"burn": PackedFloat32Array(60, 78, 96),
+&"burn_time": PackedFloat32Array(3, 3, 3),
+&"damage": PackedFloat32Array(70, 91, 112),
+&"range": PackedFloat32Array(5, 5, 5)
+})

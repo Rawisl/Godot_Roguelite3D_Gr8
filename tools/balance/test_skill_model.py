@@ -26,7 +26,7 @@ class SkillModelTests(unittest.TestCase):
 
     def test_every_rank_meets_its_damage_per_second(self):
         for skill, values in self.skills.items():
-            for high in (False, True):
+            for high in skill_model.tiers_of(skill):
                 rank = skill_model.rank_of(skill, self.tiers, high)
                 for level, growth in zip((1, 2, 3), self.targets["growth"]):
                     want = self.targets["dps"][rank] * growth
@@ -39,7 +39,7 @@ class SkillModelTests(unittest.TestCase):
         self.assertTrue(radius[0] < radius[1] < radius[2])
         self.assertTrue(self.targets["width"][0] < self.targets["width"][1] < self.targets["width"][2])
         for skill, values in self.skills.items():
-            for high in (False, True):
+            for high in skill_model.tiers_of(skill):
                 rank = skill_model.rank_of(skill, self.tiers, high)
                 for key, size in skill_model.area(skill, values, 1, high).items():
                     self.assertEqual(size, self.targets[key][rank], f"{skill} {high} {key}")
@@ -52,6 +52,26 @@ class SkillModelTests(unittest.TestCase):
         self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy)))
         self.assertEqual(rows["radius"], [self.targets["radius"][0]] * 3)
         self.assertEqual(rows["radius_high"], [self.targets["radius"][1]] * 3)
+
+    def test_single_tier_skills_are_held_at_their_card_rank(self):
+        for skill in skill_model.SINGLE_TIER:
+            self.assertIn(skill, self.skills, skill)
+            self.assertEqual(skill_model.tiers_of(skill), (True,))
+            self.assertEqual(skill_model.rank_of(skill, self.tiers, True), self.tiers[skill], skill)
+            self.assertFalse([key for key in self.skills[skill] if key.endswith("_high")], skill)
+
+    def test_single_tier_skills_match_the_area_of_their_rank(self):
+        radius = self.targets["radius"]
+        for skill in skill_model.SINGLE_TIER:
+            rank = self.tiers[skill]
+            self.assertEqual(skill_model.area(skill, self.skills[skill], 1, True)["radius"], radius[rank], skill)
+
+    def test_single_tier_fit_scales_to_its_rank(self):
+        values = {"damage": [100.0, 100.0, 100.0], "radius": [3.0, 3.0, 3.0]}
+        rows = skill_model.fit(values, "lightning_strike", {"lightning_strike": 1}, self.targets)
+        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][1] * self.cooldowns[1]))
+        self.assertEqual(rows["radius"], [self.targets["radius"][1]] * 3)
+        self.assertNotIn("damage_high", rows)
 
     def test_ground_pound_high_tier_keeps_the_low_slam(self):
         values = {"damage": [100.0, 100.0, 100.0], "damage_high": [500.0, 500.0, 500.0],

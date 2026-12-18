@@ -175,6 +175,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | skill_aim_ready | `#00E5FF` | Vòng ngắm skill (vòng tầm và đĩa có họa tiết của skill ném, làn mũi tên của skill bay thẳng, đĩa quanh chỉ huy) khi skill sẵn sàng (`ready_color` ở `ui/world/skill_aim_marker.gd`). Nền đậm ở viền, mờ dần vào tâm (`rim_alpha`, `center_alpha`, `falloff`) và họa tiết chỉnh ở `art/materials/skill_aim_disc.tres`, `skill_aim_lane.tres` |
 | skill_aim_cooldown | `#FF2D2D` | Cả bộ vòng ngắm khi skill đang hồi chiêu (`cooldown_color`). Nền trơn, không vạch chéo, và chỉ hiện khi đang giữ nút skill nên không lẫn với telegraph của boss |
 | skill_aim_cancel | `#9A9A9A` 55% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill vì lý do khác: ngón tay đặt lên nút hủy, không có quân trong tầm, hoặc chỉ huy bị choáng (`cancel_color`) |
+| skill_zone_placeholder | `#80B8FF` 80% alpha | Đĩa phẳng tạm của các skill một bậc (Lôi Giáng, Hồ Hỏa, Phong Bộ, Thác Thiên, Linh Hồ Phân Thân, Linh Hồ Thuẫn) cho tới khi có VFX riêng: vòng và nền nhạt đúng bằng vùng trúng, không sọc chéo, không nhấp nháy (`art/materials/skill_zone_placeholder.tres`) |
 
 ## Skill chỉ huy (VFX)
 

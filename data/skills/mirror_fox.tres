@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://ckq6a825me6eg"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/gravity_well_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/gravity_well_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"mirror_fox"
+name_key = &"skill.mirror_fox.name"
+description_key = &"skill.mirror_fox.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"back": PackedFloat32Array(3, 3, 3),
+&"explode_damage": PackedFloat32Array(220, 286, 352),
+&"pulse_damage": PackedFloat32Array(60, 78, 96),
+&"radius": PackedFloat32Array(6, 6, 6),
+&"taunt_time": PackedFloat32Array(3, 3, 3)
+})
