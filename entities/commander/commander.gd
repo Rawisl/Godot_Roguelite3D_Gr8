@@ -102,6 +102,8 @@ const CAST_SKILLS := {
 	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	# A short gathering, then the lance leaves (ArcaneLanceSkill.CHARGE).
+	&"arcane_lance": {"clip": ANIM_CAST_RAISE, "clip_time": ArcaneLanceSkill.CHARGE, "clip_to": CAST_RAISE_UP, "time": ArcaneLanceSkill.CHARGE},
 	&"phantom_echo": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"spirit_shield": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.

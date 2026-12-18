@@ -217,6 +217,7 @@ var _torrent: TorrentFx
 var _mirror: MirrorFoxFx
 var _shield: SpiritShieldFx
 var _echo: PhantomEchoFx
+var _lance: ArcaneLanceFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -267,6 +268,10 @@ func _ready() -> void:
 	_echo.name = "PhantomEchoFx"
 	add_child(_echo)
 	_echo.setup(_feel)
+	_lance = ArcaneLanceFx.new()
+	_lance.name = "ArcaneLanceFx"
+	add_child(_lance)
+	_lance.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -317,6 +322,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_shield.play(_get_commander(), roundi(_value(skill_id, &"hits", level, 3.0)),
 					_value(skill_id, &"burst_radius", level, 6.0), SpiritShieldSkill.DURATION,
 					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"arcane_lance":
+			_lance.play(_get_commander(), SkillRunner.REWARD_CONFIG.tier_of(skill_id), _value(skill_id, &"range", level, 14.0))
 		&"mirror_fox":
 			_mirror.play(origin, radius, MirrorFoxSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"torrent":
@@ -1118,6 +1125,8 @@ func clear() -> void:
 		_shield.clear()
 	if _echo != null:
 		_echo.clear()
+	if _lance != null:
+		_lance.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

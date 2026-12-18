@@ -9,7 +9,7 @@ const INDEX := {
 	# Active skills by rarity tier (C, B, A), then passive, stat and tower cards.
 	"encyclopedia.ky_nang": ["skill.whirlwind.name", "skill.sword_wave.name", "skill.firebomb.name", "skill.ground_pound.name",
 		"skill.sky_blade.name", "skill.blade_tempest.name", "skill.vortex_pull.name", "skill.triple_dash.name",
-		"skill.gravity_well.name", "skill.blade_rain.name", "skill.spirit_shield.name", "skill.phantom_echo.name", "skill.mirror_fox.name", "skill.torrent.name", "skill.wind_step.name", "skill.fox_fire.name", "skill.lightning_strike.name", "skill.sharpness.name", "skill.armored.name", "skill.lifesteal.name",
+		"skill.gravity_well.name", "skill.blade_rain.name", "skill.spirit_shield.name", "skill.phantom_echo.name", "skill.arcane_lance.name", "skill.mirror_fox.name", "skill.torrent.name", "skill.wind_step.name", "skill.fox_fire.name", "skill.lightning_strike.name", "skill.sharpness.name", "skill.armored.name", "skill.lifesteal.name",
 		"skill.vitality.name", "skill.mastery.name", "skill.tower_upgrade_arrow.name", "skill.tower_upgrade_cannon.name",
 		"skill.tower_wound.name", "skill.tower_frost.name"],
 	"panel.weapon.title": ["weapon.sword_base.name", "weapon.frost.name", "weapon.chain_lightning.name", "weapon.burn.name", "weapon.rampage.name", "weapon.swift.name"],

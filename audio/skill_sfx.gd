@@ -70,6 +70,8 @@ var cues := {
 	# Spirit Shield: a low hum as the shell goes up; each blocked blow and the break play from their moments.
 	# Phantom Echo: a glassy shimmer as the phantom forms.
 	&"phantom_echo": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3}],
+	# Arcane Lance: magic gathering, rising in the short charge; the launch, hits and breaking play from moments.
+	&"arcane_lance": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0, "pitch": 0.75}],
 	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
@@ -85,6 +87,11 @@ var moment_cues := {
 		&"explode": {"sounds": ["ground_pound_3.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
 	},
 	# Phantom Echo: a short, sharp cut at each swing of the phantom, the last one fuller.
+	&"arcane_lance": {
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.45, "volume_db": VOLUME_DB - 3.0, "pitch": 0.8},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 8.0, "pitch": 1.7},
+		&"end": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 10.0, "pitch": 1.8},
+	},
 	&"phantom_echo": {
 		&"slash": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 6.0, "pitch": 1.45},
 		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2},

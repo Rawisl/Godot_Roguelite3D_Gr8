@@ -29,6 +29,7 @@ func _ready() -> void:
 	await test_mirror_fox()
 	await test_spirit_shield()
 	await test_phantom_echo()
+	await test_arcane_lance()
 
 	print("=======================================================")
 	print("SINGLE TIER SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -388,10 +389,11 @@ func test_phantom_echo() -> void:
 			"the skill file is single tier, valid, known and on the S tier")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
-	var reach: float = 2.2 * data.get_value(&"reach_mult", 1)
+	var reach := PhantomEchoSkill.WAVE_DISTANCE
 	var stand := PhantomEchoSkill.stand_point(commander.global_position, Vector3.FORWARD)
 	var inside := _new_enemy(GRUNT, stand + Vector3(0, 0, -(reach - 1.0)))
 	var behind := _new_enemy(GRUNT, stand + Vector3(0, 0, 2.0))
+	var beyond := _new_enemy(GRUNT, stand + Vector3(0, 0, -(reach + 3.0)))
 	await _settle()
 	var one := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var echo := TimedSkill.spawn(PhantomEchoSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as PhantomEchoSkill
@@ -405,13 +407,75 @@ func test_phantom_echo() -> void:
 	assert_true(scheduled.size() == 2 and is_equal_approx(scheduled[1], PhantomEchoSkill.ECHO_DELAY + 0.45), "a swing that comes while it is busy waits for the one before: no second phantom, no gap")
 	assert_true(inside.health.hp == inside.health.max_hp, "nothing is hit before the first echo lands")
 	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + 0.05)
-	assert_true(inside.health.max_hp - inside.health.hp == one, "the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
+	assert_true(inside.health.max_hp - inside.health.hp == one, "the wave of the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
 	await TimeManager.wait_game(0.45)
 	assert_true(inside.health.max_hp - inside.health.hp == one * 2, "the second echo hits right after the first")
 	assert_true(behind.health.hp == behind.health.max_hp, "an enemy behind the phantom is not hit")
+	assert_true(beyond.health.hp == beyond.health.max_hp, "an enemy past the end of the wave is not hit")
 	var count := scheduled.size()
 	echo.elapsed = data.get_value(&"duration", 1) + 1.0
 	EventBus.commander_swing_started.emit(swing)
 	assert_true(scheduled.size() == count, "no swing is repeated once the time is up")
-	for node: Node in [commander, inside, behind]:
+	for node: Node in [commander, inside, behind, beyond]:
+		node.free()
+
+
+func test_arcane_lance() -> void:
+	print("\n[GROUP 8] Arcane Lance")
+	var data := _skill("arcane_lance")
+	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data) and SkillRunner.REWARD_CONFIG.tier_of(&"arcane_lance") == RewardConfig.Tier.A,
+			"the skill file is single tier, valid, known and on the A tier")
+	var max_range := data.get_value(&"range", 1)
+	assert_true(is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -1.0), max_range), ArcaneLanceSkill.MIN_RANGE)
+			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -9.0), max_range), 9.0)
+			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -40.0), max_range), max_range)
+			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3.INF, max_range), max_range),
+			"the flight follows the cursor: at least MIN_RANGE, at most range, range with no cursor")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.FORWARD
+	var length := max_range
+	var first := _new_enemy(GRUNT, Vector3(0, 0, -4.0))
+	var second := _new_enemy(GRUNT, Vector3(0, 0, -9.0))
+	var aside := _new_enemy(GRUNT, Vector3(4.0, 0, -6.0))
+	var at_end := _new_enemy(GRUNT, Vector3(0, 0, -(ArcaneLanceSkill.START_OFFSET + length + 3.0)))
+	await _settle()
+	var one := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var blast := DamageInfo.skill_hit(data.get_value(&"burst_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var launches: Array[float] = []
+	var places: Array[Vector3] = []
+	var clock := [0.0]
+	EventBus.skill_moment.connect(func(id: StringName, moment: StringName, point: Vector3) -> void:
+		if id == &"arcane_lance" and moment == &"launch":
+			launches.append(clock[0])
+			places.append(point))
+	var lance := TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as ArcaneLanceSkill
+	lance.lateral = 0.0
+	var step := 0.05
+	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE * 0.5)
+	assert_true(launches.is_empty() and first.health.hp == first.health.max_hp, "no lance has left while the caster gathers")
+	clock[0] = ArcaneLanceSkill.CHARGE * 0.5
+	var pairs := ArcaneLanceSkill.LANCES / 2
+	for i in int((ArcaneLanceSkill.CHARGE * 0.5 + ArcaneLanceSkill.PAIR_GAP * pairs + length / ArcaneLanceSkill.SPEED + 0.4) / step):
+		await TimeManager.wait_game(step)
+		clock[0] += step
+	assert_true(launches.size() == ArcaneLanceSkill.LANCES, "every lance leaves (%d of %d)" % [launches.size(), ArcaneLanceSkill.LANCES])
+	assert_true(launches.size() > 2 and absf((launches[1] - launches[0]) - ArcaneLanceSkill.LANCE_GAP) <= step + 0.001, "the two lances of a pair leave LANCE_GAP apart")
+	assert_true(launches.size() > 2 and absf((launches[2] - launches[0]) - ArcaneLanceSkill.PAIR_GAP) <= step + 0.001, "a pair starts PAIR_GAP after the one before")
+	assert_true(first.health.max_hp - first.health.hp == one * ArcaneLanceSkill.LANCES, "each lance hits the first enemy in the line once (%d vs %d)" % [first.health.max_hp - first.health.hp, one * ArcaneLanceSkill.LANCES])
+	assert_true(second.health.max_hp - second.health.hp == one * ArcaneLanceSkill.LANCES, "the lances go through: the one behind is hit by each too")
+	assert_true(aside.health.hp == aside.health.max_hp, "an enemy off the line is not hit")
+	assert_true(at_end.health.max_hp - at_end.health.hp == blast * ArcaneLanceSkill.LANCES, "the burst at the end of each lance hits what stands there (%d vs %d)" % [at_end.health.max_hp - at_end.health.hp, blast * ArcaneLanceSkill.LANCES])
+	# With the default spread the lances start to either side of the caster, never farther than LATERAL.
+	places.clear()
+	TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE + ArcaneLanceSkill.PAIR_GAP * pairs + 0.1)
+	var widest := 0.0
+	for place in places:
+		widest = maxf(widest, absf(place.x))
+	assert_true(places.size() == ArcaneLanceSkill.LANCES and widest <= ArcaneLanceSkill.LATERAL + 0.001 and widest > 0.0, "the lances start up to LATERAL to the side (%.2f)" % widest)
+	var spaced := places.size() == ArcaneLanceSkill.LANCES
+	for i in range(0, places.size() - 1, 2):
+		spaced = spaced and absf(places[i].x - places[i + 1].x) >= ArcaneLanceSkill.PAIR_SPACING - 0.001
+	assert_true(spaced, "the two lances of a pair start at least PAIR_SPACING apart sideways")
+	for node: Node in [commander, first, second, aside, at_end]:
 		node.free()

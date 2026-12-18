@@ -3,7 +3,7 @@ extends Node
 ## Phantom Echo's phantom. Each swing the commander makes while the skill is on (EventBus.phantom_echo_scheduled)
 ## brings one faint ghost of the commander, ghost_scale times its size, ahead of it start_in seconds later. The
 ## ghost plays that swing's clip at once, and at the blade moment (EventBus.skill_moment, "slash" or "final")
-## a Sword Wave leaves the ghost, wave_distance metres long, and a short light flashes; the camera shakes once,
+## a Sword Wave leaves the ghost (the wave the skill hits with) and a short light flashes; the camera shakes once,
 ## at the last swing only. When the swing is over the ghost breaks up into grains of light. A ghost still going when the
 ## next one comes is let go at once, so there is one on show at a time. Time is game time, so it holds on Pause
 ## and runs faster at x2 and x3.
@@ -21,13 +21,6 @@ const MODEL_GROUPS: Array[StringName] = [&"weapon_default_model", &"weapon_mount
 @export var form_time := 0.05
 @export var hold_time := 0.05
 @export var dissolve_time := 0.5
-## The Sword Wave of each swing: metres it flies from the ghost (its start included), where it starts in front
-## of the ghost, and its speed in m/s.
-@export var wave_distance := 4.0
-@export var wave_start_offset := 0.3
-@export var wave_speed := 20.0
-## The big echoes (PhantomEchoSkill.BIG_STEPS) send a wave this many times as long and as wide.
-@export var big_wave_scale := 2.0
 ## Share of the tier's flash light each swing makes.
 @export_range(0.0, 1.0) var flash_share := 0.12
 
@@ -114,15 +107,14 @@ func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) 
 			_feel.play_shake(SKILL_ID, _tier)
 
 
-## A Sword Wave from the ghost along its swing, as wide as the swing's fan is at its length; the swings in
-## PhantomEchoSkill.BIG_STEPS send one big_wave_scale times as long and as wide.
+## A Sword Wave from the ghost along its swing: the wave the skill's hit area is (PhantomEchoSkill sends the
+## same one), as long as the echo's reach says and as wide as the swing's fan is at its end.
 func _play_wave(swing: Dictionary, point: Vector3) -> void:
 	var manager := get_parent()
 	if manager == null or not manager.has_method(&"play_sword_wave"):
 		return
-	var distance := wave_distance * (big_wave_scale if int(swing.step) in PhantomEchoSkill.BIG_STEPS else 1.0)
-	var width := 2.0 * distance * sin(deg_to_rad(float(swing.arc)) * 0.5)
-	manager.call(&"play_sword_wave", point, swing.dir, width, distance, wave_speed, wave_start_offset)
+	manager.call(&"play_sword_wave", point, swing.dir, PhantomEchoSkill.wave_width(float(swing.reach), float(swing.arc)), float(swing.reach),
+			GameConfig.skill_sword_wave_speed, PhantomEchoSkill.WAVE_START)
 
 
 func _mesh(shape: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
