@@ -190,8 +190,6 @@ const TILT_PASSES := 6
 @export var ground_lift := 0.05
 ## The flat disc the single tier skills show until they get their own effects.
 @export var zone_material: ShaderMaterial = preload("res://art/materials/skill_zone_placeholder.tres")
-## Radius of the placeholder zone drawn round the commander while Spirit Shield is up.
-@export var shield_zone_radius := 1.5
 ## Whirlwind and Sword Wave tilt up towards the camera when it looks at them flatter than this
 ## many degrees, so a low chase camera still sees them. 0 keeps them flat.
 @export_range(0.0, 90.0) var min_view_angle := 25.0
@@ -217,6 +215,7 @@ var _feel: SkillFeelFx
 var _wind: WindStepFx
 var _torrent: TorrentFx
 var _mirror: MirrorFoxFx
+var _shield: SpiritShieldFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -259,6 +258,10 @@ func _ready() -> void:
 	_mirror.name = "MirrorFoxFx"
 	add_child(_mirror)
 	_mirror.setup(_feel)
+	_shield = SpiritShieldFx.new()
+	_shield.name = "SpiritShieldFx"
+	add_child(_shield)
+	_shield.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -306,7 +309,9 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_zone(origin, radius, 0.5)
 			_feel.play_bolt(skill_id, origin, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"spirit_shield":
-			play_zone(origin, shield_zone_radius, SpiritShieldSkill.DURATION, _get_commander())
+			_shield.play(_get_commander(), roundi(_value(skill_id, &"hits", level, 3.0)),
+					_value(skill_id, &"burst_radius", level, 6.0), SpiritShieldSkill.DURATION,
+					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"mirror_fox":
 			_mirror.play(origin, radius, MirrorFoxSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"torrent":
@@ -1104,6 +1109,8 @@ func clear() -> void:
 		_torrent.clear()
 	if _mirror != null:
 		_mirror.clear()
+	if _shield != null:
+		_shield.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

@@ -361,13 +361,19 @@ func test_spirit_shield() -> void:
 	await TimeManager.wait_game(CommanderShield.CONTROL_GRACE + 0.05)
 	commander.take_damage(blow.call())
 	assert_true(commander.health.hp < hp, "once it is over a blow goes through again")
-	# A shield that runs out of time never bursts and still hands the cooldown over at the end.
+	# A shield that runs out of time bursts too, and hands the cooldown over at the end.
 	commander.health.hp = commander.health.max_hp
+	attacker._nudge_timer = 0.0
+	attacker.health.hp = attacker.health.max_hp
+	var blast := DamageInfo.skill_hit(data.get_value(&"burst_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	runner.reset_cooldowns()
 	runner.activate(0)
 	await _settle()
+	assert_true(attacker._nudge_timer <= 0.0, "the burst has not gone off while the shield stands")
 	await TimeManager.wait_game(SpiritShieldSkill.DURATION + 0.2)
 	assert_true(not commander.shield.active and not commander.shield.broke, "a shield that times out is not broken")
+	assert_true(attacker._nudge_timer > 0.0, "a shield that runs out of time bursts too")
+	assert_true(attacker.health.max_hp - attacker.health.hp == blast, "the burst hurts the enemies round it (%d vs %d)" % [attacker.health.max_hp - attacker.health.hp, blast])
 	assert_true(runner.get_cooldown_left(0) <= runner.cooldown_of(&"spirit_shield") + 0.05, "the cooldown at its end is the skill's own")
 	assert_true(commander.apply_stun(0.5), "the stun is no longer held off after the shield")
 	for node: Node in [commander, attacker, wall]:

@@ -58,6 +58,8 @@ WIND_PULSES, WIND_BUSY = 6, 3.0
 MIRROR_PULSES = 4
 TORRENT_TICKS = 4
 SHIELD_BUSY = 4.0
+## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
+TARGET_SHARE = {"spirit_shield": 0.85}
 
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
@@ -122,7 +124,7 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
             return MIRROR_PULSES * v("pulse_damage") + v("explode_damage")
         case "spirit_shield":
             # What the shield sends back from every blow it blocks.
-            return v("hits") * v("reflect")
+            return v("hits") * v("reflect") + v("burst_damage")
         case "whirlwind":
             return v("damage") + (v("wave_damage") if high else 0.0)
         case "sword_wave":
@@ -207,7 +209,7 @@ DAMAGE_KEYS = {
     "wind_step": (("damage",), ("damage",)),
     "torrent": (("damage", "pool_damage"), ("damage", "pool_damage")),
     "mirror_fox": (("pulse_damage", "explode_damage"), ("pulse_damage", "explode_damage")),
-    "spirit_shield": (("reflect",), ("reflect",)),
+    "spirit_shield": (("reflect", "burst_damage"), ("reflect", "burst_damage")),
     "whirlwind": (("damage",), ("damage", "wave_damage")),
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),
@@ -276,7 +278,7 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
             for key in scaled:
                 trial[_row_key(skill, key, high)] = [0.0] * 3
             fixed = cast_damage(skill, trial, level, high)
-            factor = (targets["dps"][rank] * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
+            factor = (targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
             for key in scaled:
                 new_rows[key].append(_round_damage(current[key] * factor))
         for key in scaled:
@@ -299,7 +301,7 @@ def _meets(skill: str, values: dict, high: bool, tiers: dict[str, int], targets:
         return False
     rank = rank_of(skill, tiers, high)
     for level, growth in zip((1, 2, 3), targets["growth"]):
-        want = targets["dps"][rank] * growth
+        want = targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth
         if abs(dps(skill, values, level, high, tiers, targets["cooldown"]) - want) > want * targets["tolerance"]:
             return False
     return True

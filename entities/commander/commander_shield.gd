@@ -52,13 +52,27 @@ func absorb(info: DamageInfo, owner: Node3D) -> bool:
 			dir.y = 0.0
 			dir = dir.normalized() if not dir.is_zero_approx() else Vector3.FORWARD
 		info.source.call(&"take_damage", DamageInfo.skill_hit(reflect_base, damage_mult, damage_type, owner, dir))
-	blocked.emit(owner.global_position if is_instance_valid(owner) else Vector3.ZERO)
+	var at := owner.global_position if is_instance_valid(owner) else Vector3.ZERO
+	blocked.emit(at)
+	EventBus.skill_moment.emit(&"spirit_shield", &"block", at + _toward_source(info, owner))
 	if hits_left <= 0:
 		active = false
 		broke = true
 		_broken_at = TimeManager.game_time
 		broken.emit()
 	return true
+
+
+## Metres from the commander toward where a blow came from, so the effect can light that side.
+func _toward_source(info: DamageInfo, owner: Node3D) -> Vector3:
+	if not is_instance_valid(owner) or not is_instance_valid(info.source) or info.source == owner:
+		return Vector3.ZERO
+	var from := info.source as Node3D
+	if from == null:
+		return Vector3.ZERO
+	var dir := from.global_position - owner.global_position
+	dir.y = 0.0
+	return dir.normalized() * 1.2 if not dir.is_zero_approx() else Vector3.ZERO
 
 
 ## True while a stun or other control must be held off: the shield is up, or just broke.

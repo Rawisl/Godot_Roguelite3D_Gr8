@@ -67,11 +67,17 @@ var cues := {
 	&"torrent": [{"at": 0.0, "sounds": ["torrent_fall.ogg"], "fit": 1.5, "volume_db": VOLUME_DB}],
 	# Mirror Fox: a glassy shimmer as the decoy forms; its pulses and burst play from its moments.
 	&"mirror_fox": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.15}],
+	# Spirit Shield: a low hum as the shell goes up; each blocked blow and the break play from their moments.
+	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
 var moment_cues := {
+	&"spirit_shield": {
+		&"block": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 4.0, "pitch": 1.4},
+		&"break": {"sounds": ["ground_pound_1.ogg"], "fit": 0.7, "volume_db": VOLUME_DB - 3.0, "pitch": 1.15},
+	},
 	&"mirror_fox": {
 		&"pulse": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 10.0, "pitch": 0.9},
 		&"explode": {"sounds": ["ground_pound_3.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},

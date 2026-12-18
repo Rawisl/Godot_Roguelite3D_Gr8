@@ -29,7 +29,7 @@ class SkillModelTests(unittest.TestCase):
             for high in skill_model.tiers_of(skill):
                 rank = skill_model.rank_of(skill, self.tiers, high)
                 for level, growth in zip((1, 2, 3), self.targets["growth"]):
-                    want = self.targets["dps"][rank] * growth
+                    want = self.targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0) * growth
                     got = skill_model.dps(skill, values, level, high, self.tiers, self.cooldowns)
                     self.assertAlmostEqual(got, want, delta=want * self.targets["tolerance"], msg=f"{skill} {high} {level}")
 

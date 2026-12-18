@@ -303,7 +303,7 @@ def check_skills(root: Path) -> list[str]:
             rank = skill_model.rank_of(skill, tiers, high)
             name = f"skill {skill} {skill_model.RANKS[rank]}"
             for level, growth in zip((1, 2, 3), targets["growth"]):
-                want = targets["dps"][rank] * growth
+                want = targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0) * growth
                 got = skill_model.dps(skill, values, level, high, tiers, cooldowns)
                 if abs(got - want) > want * targets["tolerance"]:
                     errors.append(f"{name} level {level}: {got:.1f} damage per second, target {want:.1f}")

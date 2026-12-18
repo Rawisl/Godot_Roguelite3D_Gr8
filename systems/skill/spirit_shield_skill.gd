@@ -1,9 +1,10 @@
 class_name SpiritShieldSkill
 extends TimedSkill
 ## Spirit Shield: for DURATION seconds the caster's CommanderShield blocks hits blows whole and sends
-## reflect back at each source. If the blows run out before the time does, the shield bursts: a ring of
-## burst_radius slides every enemy in it out by burst_push (bosses and knockback-immune units stay put).
-## Its cooldown starts when the shield ends, whichever way it ends. A single tier skill.
+## reflect back at each source. The shield wears away as the time runs, and when it ends, whether its blows
+## ran out or the time did, it bursts: a ring of burst_radius slides every enemy in it out by burst_push
+## (bosses and knockback-immune units stay put) and hits it with burst_damage. Its cooldown starts when the shield ends, whichever way
+## it ends. A single tier skill.
 
 const DURATION := 4.0
 ## Game seconds the push out of the burst takes.
@@ -37,14 +38,16 @@ func _advance(_from: float, to: float) -> bool:
 	global_position = caster.global_position
 	if _shield == null:
 		return false
-	if _shield.broke:
+	if _shield.broke or to >= DURATION:
 		_burst()
-		return false
-	if to >= DURATION:
 		return false
 	return true
 
 
 func _burst() -> void:
+	EventBus.skill_moment.emit(data.id, &"break", global_position)
 	var targets := targets_in_circle(global_position, value(&"burst_radius"))
-	TimedSkill.push_out(targets, global_position, value(&"burst_push"), PUSH_TIME)
+	for enemy in targets:
+		hit(enemy, value(&"burst_damage"), TimedSkill.flat_dir(global_position, enemy))
+	TimedSkill.push_out(targets.filter(func(e: Node3D) -> bool: return is_instance_valid(e)),
+			global_position, value(&"burst_push"), PUSH_TIME)
