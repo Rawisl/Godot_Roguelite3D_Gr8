@@ -1,6 +1,6 @@
 extends Node
 ## Runner for the single tier active skills (Lightning Strike, Fox Fire, Wind Step, Torrent, Mirror Fox,
-## Spirit Shield): the single tier flag in the skill runner, then each skill's hit, status and timing.
+## Spirit Shield) and for the Phantom Echo passive: the single tier flag in the skill runner, then each skill's hit, status and timing.
 ## Prints PASS/FAIL then quits.
 
 const GRUNT := "res://entities/enemy/grunt.tscn"
@@ -28,6 +28,7 @@ func _ready() -> void:
 	await test_torrent()
 	await test_mirror_fox()
 	await test_spirit_shield()
+	await test_phantom_echo()
 
 	print("=======================================================")
 	print("SINGLE TIER SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -377,4 +378,40 @@ func test_spirit_shield() -> void:
 	assert_true(runner.get_cooldown_left(0) <= runner.cooldown_of(&"spirit_shield") + 0.05, "the cooldown at its end is the skill's own")
 	assert_true(commander.apply_stun(0.5), "the stun is no longer held off after the shield")
 	for node: Node in [commander, attacker, wall]:
+		node.free()
+
+
+func test_phantom_echo() -> void:
+	print("\n[GROUP 7] Phantom Echo")
+	var data := _skill("phantom_echo")
+	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data) and SkillRunner.REWARD_CONFIG.tier_of(&"phantom_echo") == RewardConfig.Tier.S,
+			"the skill file is single tier, valid, known and on the S tier")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.FORWARD
+	var reach: float = 2.2 * data.get_value(&"reach_mult", 1)
+	var stand := PhantomEchoSkill.stand_point(commander.global_position, Vector3.FORWARD)
+	var inside := _new_enemy(GRUNT, stand + Vector3(0, 0, -(reach - 1.0)))
+	var behind := _new_enemy(GRUNT, stand + Vector3(0, 0, 2.0))
+	await _settle()
+	var one := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var echo := TimedSkill.spawn(PhantomEchoSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as PhantomEchoSkill
+	var scheduled: Array[float] = []
+	EventBus.phantom_echo_scheduled.connect(func(_step: int, _dir: Vector3, start_in: float, _speed: float, _reach: float, _arc: float) -> void: scheduled.append(start_in))
+	var swing := {"combo_step": 1, "origin": commander.global_position, "direction": Vector3.FORWARD, "reach": 2.2, "arc_deg": 100.0,
+			"speed": 1.0, "strike_in": 0.2, "length": 0.45}
+	EventBus.commander_swing_started.emit(swing)
+	assert_true(scheduled.size() == 1 and is_equal_approx(scheduled[0], PhantomEchoSkill.ECHO_DELAY), "the phantom repeats a swing ECHO_DELAY after it starts")
+	EventBus.commander_swing_started.emit(swing)
+	assert_true(scheduled.size() == 2 and is_equal_approx(scheduled[1], PhantomEchoSkill.ECHO_DELAY + 0.45), "a swing that comes while it is busy waits for the one before: no second phantom, no gap")
+	assert_true(inside.health.hp == inside.health.max_hp, "nothing is hit before the first echo lands")
+	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + 0.05)
+	assert_true(inside.health.max_hp - inside.health.hp == one, "the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
+	await TimeManager.wait_game(0.45)
+	assert_true(inside.health.max_hp - inside.health.hp == one * 2, "the second echo hits right after the first")
+	assert_true(behind.health.hp == behind.health.max_hp, "an enemy behind the phantom is not hit")
+	var count := scheduled.size()
+	echo.elapsed = data.get_value(&"duration", 1) + 1.0
+	EventBus.commander_swing_started.emit(swing)
+	assert_true(scheduled.size() == count, "no swing is repeated once the time is up")
+	for node: Node in [commander, inside, behind]:
 		node.free()

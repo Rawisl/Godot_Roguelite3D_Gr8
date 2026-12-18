@@ -17,24 +17,18 @@
 [ext_resource type="Resource" uid="uid://deplyapid2tbh" path="res://data/skills/triple_dash.tres" id="17_triple_dash"]
 [ext_resource type="Resource" uid="uid://c4hms48kw6a76" path="res://data/skills/blade_rain.tres" id="18_blade_rain"]
 [ext_resource type="Resource" uid="uid://bttcyfudf20c8" path="res://data/skills/gravity_well.tres" id="19_gravity_well"]
-
+[ext_resource type="Resource" uid="uid://c0xv2cbylbbrl" path="res://data/skills/fox_fire.tres" id="t_fox_fire"]
+[ext_resource type="Resource" uid="uid://3v8taa3ph2il" path="res://data/skills/lightning_strike.tres" id="t_lightning_strike"]
+[ext_resource type="Resource" uid="uid://ckq6a825me6eg" path="res://data/skills/mirror_fox.tres" id="t_mirror_fox"]
+[ext_resource type="Resource" uid="uid://c3nkyqh3l6v6c" path="res://data/skills/phantom_echo.tres" id="t_phantom_echo"]
+[ext_resource type="Resource" uid="uid://leo0l8i0ecf2" path="res://data/skills/spirit_shield.tres" id="t_spirit_shield"]
+[ext_resource type="Resource" uid="uid://cimjnvrkw8ty1" path="res://data/skills/torrent.tres" id="t_torrent"]
+[ext_resource type="Resource" path="res://data/skills/tower_frost.tres" id="t_tower_frost"]
 [ext_resource type="Resource" path="res://data/skills/tower_upgrade_arrow.tres" id="t_tower_upgrade_arrow"]
 [ext_resource type="Resource" path="res://data/skills/tower_upgrade_cannon.tres" id="t_tower_upgrade_cannon"]
 [ext_resource type="Resource" path="res://data/skills/tower_wound.tres" id="t_tower_wound"]
-[ext_resource type="Resource" path="res://data/skills/tower_frost.tres" id="t_tower_frost"]
-
-[ext_resource type="Resource" path="res://data/skills/lightning_strike.tres" id="t_lightning_strike"]
-
-[ext_resource type="Resource" path="res://data/skills/fox_fire.tres" id="t_fox_fire"]
-
-[ext_resource type="Resource" path="res://data/skills/wind_step.tres" id="t_wind_step"]
-
-[ext_resource type="Resource" path="res://data/skills/torrent.tres" id="t_torrent"]
-
-[ext_resource type="Resource" path="res://data/skills/mirror_fox.tres" id="t_mirror_fox"]
-
-[ext_resource type="Resource" path="res://data/skills/spirit_shield.tres" id="t_spirit_shield"]
+[ext_resource type="Resource" uid="uid://d2qaas1g2753y" path="res://data/skills/wind_step.tres" id="t_wind_step"]
 
 [resource]
 script = ExtResource("1_pool")
-skills = Array[ExtResource("2_skill")]([ExtResource("3_whirlwind"), ExtResource("4_sharpness"), ExtResource("6_vitality"), ExtResource("7_sword_wave"), ExtResource("8_firebomb"), ExtResource("9_armored"), ExtResource("10_lifesteal"), ExtResource("11_mastery"), ExtResource("t_tower_upgrade_arrow"), ExtResource("t_tower_upgrade_cannon"), ExtResource("t_tower_wound"), ExtResource("t_tower_frost"), ExtResource("13_blade_tempest"), ExtResource("14_ground_pound"), ExtResource("15_sky_blade"), ExtResource("16_vortex_pull"), ExtResource("17_triple_dash"), ExtResource("18_blade_rain"), ExtResource("19_gravity_well"), ExtResource("t_lightning_strike"), ExtResource("t_fox_fire"), ExtResource("t_wind_step"), ExtResource("t_torrent"), ExtResource("t_mirror_fox"), ExtResource("t_spirit_shield")])
+skills = Array[ExtResource("2_skill")]([ExtResource("3_whirlwind"), ExtResource("4_sharpness"), ExtResource("6_vitality"), ExtResource("7_sword_wave"), ExtResource("8_firebomb"), ExtResource("9_armored"), ExtResource("10_lifesteal"), ExtResource("11_mastery"), ExtResource("t_tower_upgrade_arrow"), ExtResource("t_tower_upgrade_cannon"), ExtResource("t_tower_wound"), ExtResource("t_tower_frost"), ExtResource("13_blade_tempest"), ExtResource("14_ground_pound"), ExtResource("15_sky_blade"), ExtResource("16_vortex_pull"), ExtResource("17_triple_dash"), ExtResource("18_blade_rain"), ExtResource("19_gravity_well"), ExtResource("t_lightning_strike"), ExtResource("t_fox_fire"), ExtResource("t_wind_step"), ExtResource("t_torrent"), ExtResource("t_mirror_fox"), ExtResource("t_spirit_shield"), ExtResource("t_phantom_echo")])

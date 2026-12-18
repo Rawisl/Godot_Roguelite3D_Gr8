@@ -102,6 +102,7 @@ const CAST_SKILLS := {
 	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"phantom_echo": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"spirit_shield": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
 	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.2, "time": 1.25, "iframe": true, "leap": true},
@@ -1912,6 +1913,9 @@ func _start_attack(hit_index: int) -> void:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+	EventBus.commander_swing_started.emit({"combo_step": hit_index, "origin": global_position, "direction": _attack_strike_dir,
+			"reach": _hit_range(hit_index), "arc_deg": COMBO_HIT3_ARC_DEG if hit_index == FINISHER else stats.sword_arc_deg,
+			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer})
 
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one

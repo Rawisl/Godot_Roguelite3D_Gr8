@@ -216,6 +216,7 @@ var _wind: WindStepFx
 var _torrent: TorrentFx
 var _mirror: MirrorFoxFx
 var _shield: SpiritShieldFx
+var _echo: PhantomEchoFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -262,6 +263,10 @@ func _ready() -> void:
 	_shield.name = "SpiritShieldFx"
 	add_child(_shield)
 	_shield.setup(_feel)
+	_echo = PhantomEchoFx.new()
+	_echo.name = "PhantomEchoFx"
+	add_child(_echo)
+	_echo.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -1111,6 +1116,8 @@ func clear() -> void:
 		_mirror.clear()
 	if _shield != null:
 		_shield.clear()
+	if _echo != null:
+		_echo.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

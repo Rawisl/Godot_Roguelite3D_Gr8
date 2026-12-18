@@ -68,6 +68,8 @@ var cues := {
 	# Mirror Fox: a glassy shimmer as the decoy forms; its pulses and burst play from its moments.
 	&"mirror_fox": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.15}],
 	# Spirit Shield: a low hum as the shell goes up; each blocked blow and the break play from their moments.
+	# Phantom Echo: a glassy shimmer as the phantom forms.
+	&"phantom_echo": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3}],
 	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
@@ -81,6 +83,11 @@ var moment_cues := {
 	&"mirror_fox": {
 		&"pulse": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 10.0, "pitch": 0.9},
 		&"explode": {"sounds": ["ground_pound_3.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
+	},
+	# Phantom Echo: a short, sharp cut at each swing of the phantom, the last one fuller.
+	&"phantom_echo": {
+		&"slash": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 6.0, "pitch": 1.45},
+		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2},
 	},
 	&"torrent": {
 		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},

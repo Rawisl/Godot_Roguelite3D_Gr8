@@ -51,11 +51,14 @@ WELL_BUSY = 2.7
 # Keys that are the size of a skill's hit area: a radius, or the width and range of a flying slash.
 # Skills held at one rarity only (SkillData.single_tier): they play the high tier's numbers, written under
 # the plain keys, and their rank is the tier of their card (no tier above it).
-SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield"}
+SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo"}
 # Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
 MIRROR_PULSES = 4
+# Damage weight of the caster's swings in one buff: about 17 swings (its length over the base attack interval of
+# 0.45 s), the 4th and 7th of each 7-swing combo counting twice (PhantomEchoSkill.BIG_MULT).
+ECHO_SWINGS = 22
 TORRENT_TICKS = 4
 SHIELD_BUSY = 4.0
 ## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
@@ -122,6 +125,9 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
             return WIND_PULSES * v("damage")
         case "mirror_fox":
             return MIRROR_PULSES * v("pulse_damage") + v("explode_damage")
+        case "phantom_echo":
+            # The phantom repeats every swing of the buff and hits the enemy in front of it with each.
+            return ECHO_SWINGS * v("damage")
         case "spirit_shield":
             # What the shield sends back from every blow it blocks.
             return v("hits") * v("reflect") + v("burst_damage")
@@ -210,6 +216,7 @@ DAMAGE_KEYS = {
     "torrent": (("damage", "pool_damage"), ("damage", "pool_damage")),
     "mirror_fox": (("pulse_damage", "explode_damage"), ("pulse_damage", "explode_damage")),
     "spirit_shield": (("reflect", "burst_damage"), ("reflect", "burst_damage")),
+    "phantom_echo": (("damage",), ("damage",)),
     "whirlwind": (("damage",), ("damage", "wave_damage")),
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),

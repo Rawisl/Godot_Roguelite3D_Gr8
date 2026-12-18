@@ -22,6 +22,7 @@ card_tiers = Dictionary[StringName, int]({
 &"lightning_strike": 1,
 &"mastery": 1,
 &"mirror_fox": 2,
+&"phantom_echo": 3,
 &"sharpness": 2,
 &"sky_blade": 0,
 &"spirit_shield": 2,
@@ -37,3 +38,4 @@ card_tiers = Dictionary[StringName, int]({
 &"whirlwind": 0,
 &"wind_step": 1
 })
+rank_up_chances = null

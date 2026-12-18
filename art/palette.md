@@ -891,4 +891,6 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_mirror_decoy | lõi `#F7F0FF`, quầng `#9E80FF` | Thân kính của ảnh ảo Linh Hồ Phân Thân, và màu vòng cánh gió quay quanh nó mỗi nhịp | `art/materials/skill_mirror_decoy.tres` (`core_color`, `glow_color`) |
 | skill_mirror_zone | `#9E80FF` | Vòng tầm đứng yên quanh ảnh ảo của Linh Hồ Phân Thân (như vòng Battle Cry) | `art/materials/skill_mirror_zone.tres` (`ring_color`) |
 | skill_feel_shield | `#FFD166` | Chớp nhỏ mỗi đòn khiên Linh Hồ Thuẫn chặn, chớp lúc khiên vỡ | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_feel_echo | `#80E3FF` | Chớp nhỏ mỗi nhát chém lại của ảnh Ảnh Trảm Liên Hoàn | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_echo_ghost | lõi `#DEFAFF`, quầng `#4FD6FF` | Bóng mờ lớn gấp rưỡi Chỉ huy của Ảnh Trảm Liên Hoàn và các hạt sáng khi nó tan | `art/materials/skill_echo_ghost.tres` (`core_color`, `glow_color`) |
 | skill_shield_shell | lõi `#FFF2BF`, quầng `#FFB847` | Vỏ khiên Linh Hồ Thuẫn, chỗ sáng khi chặn, vết nứt, và màu vòng nổ khi khiên vỡ | `art/materials/skill_shield_shell.tres` (`core_color`, `glow_color`) |
