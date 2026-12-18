@@ -34,6 +34,8 @@ const SKILL_ID := &"arcane_lance"
 @export var burst_height := 0.9
 ## Share of the tier's flash light each hit makes.
 @export_range(0.0, 1.0) var flash_share := 0.863
+## Share of the tier's hit stop the first hit of a cast makes (the other hits make none).
+@export_range(0.0, 1.0) var first_hit_stop_share := 0.8
 
 var _feel: SkillFeelFx
 var _tier := 2
@@ -118,6 +120,7 @@ func _hit(point: Vector3) -> void:
 	if not spear.is_empty() and not spear.cast.shaken:
 		spear.cast.shaken = true
 		_feel.play_shake(SKILL_ID, _tier)
+		_feel.play_hit_stop(_tier, first_hit_stop_share)
 
 
 func _end(point: Vector3) -> void:

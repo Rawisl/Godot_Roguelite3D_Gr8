@@ -30,6 +30,8 @@ func _ready() -> void:
 	await test_spirit_shield()
 	await test_phantom_echo()
 	await test_arcane_lance()
+	await test_celestial_rupture()
+	await test_hit_stop()
 
 	print("=======================================================")
 	print("SINGLE TIER SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -479,3 +481,73 @@ func test_arcane_lance() -> void:
 	assert_true(spaced, "the two lances of a pair start at least PAIR_SPACING apart sideways")
 	for node: Node in [commander, first, second, aside, at_end]:
 		node.free()
+
+
+func test_celestial_rupture() -> void:
+	print("\n[GROUP 9] Celestial Rupture")
+	var data := _skill("celestial_rupture")
+	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data) and SkillRunner.REWARD_CONFIG.tier_of(&"celestial_rupture") == RewardConfig.Tier.S,
+			"the skill file is single tier, valid, known and on the S tier")
+	var reach := data.get_value(&"cast_range", 1)
+	assert_true(CelestialRuptureSkill.strike_point(Vector3.ZERO, Vector3(0, 0, -5.0), reach).is_equal_approx(Vector3(0, 0, -5.0))
+			and is_equal_approx(CelestialRuptureSkill.strike_point(Vector3.ZERO, Vector3(0, 0, -50.0), reach).z, -reach),
+			"the strike falls on the cursor, kept within cast_range of the caster")
+	var commander := _new_commander()
+	var point := Vector3(0, 0, -reach)
+	var radius := data.get_value(&"radius", 1)
+	var inside := _new_enemy(GRUNT, point + Vector3(radius - 2.0, 0, 0))
+	var centre := _new_enemy(GRUNT, point)
+	var outside := _new_enemy(GRUNT, point + Vector3(radius + 3.0, 0, 0))
+	await _settle()
+	var one := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var struck: Array[Vector3] = []
+	var pulses := [0]
+	EventBus.skill_moment.connect(func(id: StringName, moment: StringName, at: Vector3) -> void:
+		if id == &"celestial_rupture" and moment == &"strike":
+			struck.append(at)
+		elif id == &"celestial_rupture" and moment == &"pulse":
+			pulses[0] += 1)
+	TimedSkill.spawn(CelestialRuptureSkill.new(), commander, data, 1, 1.0, point, true)
+	var times := CelestialRuptureSkill.HIT_TIMES
+	var shares := CelestialRuptureSkill.HIT_SHARES
+	await TimeManager.wait_game(times[0] * 0.5)
+	assert_true(pulses[0] == 0 and struck.is_empty() and centre.health.hp == centre.health.max_hp, "nothing is hit while the circle shows")
+	var dealt := 0
+	var at := times[0] * 0.5
+	for i in times.size():
+		await TimeManager.wait_game(times[i] - at + 0.05)
+		at = times[i] + 0.05
+		var expected := 0
+		for k in i + 1:
+			expected += DamageInfo.skill_hit(data.get_value(&"damage", 1) * shares[k], 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+		dealt = centre.health.max_hp - centre.health.hp
+		assert_true(absi(dealt - expected) <= i + 1, "after burst %d the enemy has taken the shares so far (%d vs %d)" % [i + 1, dealt, expected])
+	assert_true(pulses[0] == times.size() - 1 and struck.size() == 1 and struck[0].is_equal_approx(point), "two bursts then the strike, on the circle")
+	assert_true(inside.health.max_hp - inside.health.hp == dealt, "every enemy in the circle takes every burst")
+	assert_true(dealt <= one + 2 and dealt >= one - 2, "the three bursts add up to the skill's damage (%d vs %d)" % [dealt, one])
+	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the circle is not hit")
+	await TimeManager.wait_game(0.5)
+	assert_true(centre.health.max_hp - centre.health.hp == dealt, "it hits no more after the last burst")
+	for node: Node in [commander, inside, centre, outside]:
+		node.free()
+
+
+func test_hit_stop() -> void:
+	print("\n[GROUP 10] Global hit stop")
+	TimeManager.reset()
+	TimeManager.hit_stop(0.05)
+	assert_true(TimeManager.is_hit_stopped() and Engine.time_scale < 0.1, "a hit stop holds the game all but still")
+	TimeManager.hit_stop(5.0)
+	await TimeManager.wait_real(0.08)
+	assert_true(TimeManager.is_hit_stopped(), "a longer hit stop asked while one runs lengthens it, capped at HIT_STOP_MAX")
+	await TimeManager.wait_real(TimeManager.HIT_STOP_MAX + 0.1)
+	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, float(TimeManager.get_time_scale())), "the game runs again at its own speed afterwards")
+	TimeManager.hit_stop(0.05)
+	assert_true(not TimeManager.is_hit_stopped(), "no hit stop starts right after one ended")
+	await TimeManager.wait_real(TimeManager.HIT_STOP_GAP + 0.05)
+	TimeManager.hit_stop(0.05)
+	assert_true(TimeManager.is_hit_stopped(), "one starts again once the gap has passed")
+	TimeManager.reset()
+	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, 1.0), "a reset lets go of it")
+	var config := load("res://data/config/skill_feel.tres") as SkillFeelConfig
+	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and config.hit_stop_of(RewardConfig.Tier.C) == 0.0, "the config gives a hit stop per tier")

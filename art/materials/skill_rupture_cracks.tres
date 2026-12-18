@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cpoyv1ll0nxvu"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_rupture_cracks.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_rupture_cracks"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.92, 0.7, 1)
+shader_parameter/glow_color = Color(1, 0.48, 0.1, 1)

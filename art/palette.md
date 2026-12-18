@@ -893,6 +893,10 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_feel_shield | `#FFD166` | Chớp nhỏ mỗi đòn khiên Linh Hồ Thuẫn chặn, chớp lúc khiên vỡ | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_feel_echo | `#80E3FF` | Chớp nhỏ mỗi nhát chém lại của ảnh Ảnh Trảm Liên Hoàn | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_echo_ghost | lõi `#DEFAFF`, quầng `#4FD6FF` | Bóng mờ lớn gấp rưỡi Chỉ huy của Ảnh Trảm Liên Hoàn và các hạt sáng khi nó tan | `art/materials/skill_echo_ghost.tres` (`core_color`, `glow_color`) |
+| skill_echo_aura | lõi `#DEFAFF`, quầng `#4FD6FF` | Vòng ma pháp mảnh với rune quay dưới chân Commander suốt thời gian buff của Ảnh Trảm Liên Hoàn (dùng chung shader vòng ma pháp của Thiên Không Liệt Kích) | `art/materials/skill_echo_aura.tres` (`core_color`, `glow_color`) |
 | skill_feel_lance | `#B38CFF` | Chớp nhỏ mỗi lần mũi thương của Thương Ma Lực xuyên trúng một kẻ địch | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_lance_spear, skill_lance_charge, skill_lance_burst | lõi `#F2E8FF`, quầng `#8C5CFF` | Mũi thương bay kèm vệt dài, các hạt ma lực tụ lại lúc niệm, vụ nổ khi trúng và các mảnh sáng khi thương tan của Thương Ma Lực | `art/materials/skill_lance_{spear,charge,burst}.tres` (`core_color`, `glow_color`) |
+| skill_feel_rupture | `#FFD680` | Chớp sáng lúc cột năng lượng của Thiên Không Liệt Kích giáng xuống | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_rupture_circle, skill_rupture_column, skill_rupture_wave | lõi `#FFF2D1`, quầng `#FFB84D` | Các tầng vòng ma pháp xếp chồng (dùng chung một material), cột năng lượng và sóng xung kích của Thiên Không Liệt Kích | `art/materials/skill_rupture_{circle,column,wave}.tres` (`core_color`, `glow_color`) |
+| skill_rupture_cracks | lõi `#FFEBB3`, quầng `#FF7A1A` | Vết nứt năng lượng nóng rồi nguội trên mặt đất sau đòn giáng | `art/materials/skill_rupture_cracks.tres` (`core_color`, `glow_color`) |
 | skill_shield_shell | lõi `#FFF2BF`, quầng `#FFB847` | Vỏ khiên Linh Hồ Thuẫn, chỗ sáng khi chặn, vết nứt, và màu vòng nổ khi khiên vỡ | `art/materials/skill_shield_shell.tres` (`core_color`, `glow_color`) |

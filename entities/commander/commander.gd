@@ -102,6 +102,11 @@ const CAST_SKILLS := {
 	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	# The hand goes up and holds (the circle shows), comes down just before the first burst, and the caster
+	# stays rooted RECOVERY after it (the other bursts play on without it).
+	&"celestial_rupture": {"clip": ANIM_CAST_RAISE, "clip_time": 0.3, "clip_to": CAST_RAISE_UP,
+			"time": CelestialRuptureSkill.FIRST_HIT + CelestialRuptureSkill.RECOVERY,
+			"stages": [[CelestialRuptureSkill.FIRST_HIT - 0.1, ANIM_CAST_RAISE, CAST_RAISE_UP, 0.2]]},
 	# A short gathering, then the lance leaves (ArcaneLanceSkill.CHARGE).
 	&"arcane_lance": {"clip": ANIM_CAST_RAISE, "clip_time": ArcaneLanceSkill.CHARGE, "clip_to": CAST_RAISE_UP, "time": ArcaneLanceSkill.CHARGE},
 	&"phantom_echo": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},

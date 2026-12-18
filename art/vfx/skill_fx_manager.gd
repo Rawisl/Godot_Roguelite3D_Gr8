@@ -218,6 +218,7 @@ var _mirror: MirrorFoxFx
 var _shield: SpiritShieldFx
 var _echo: PhantomEchoFx
 var _lance: ArcaneLanceFx
+var _rupture: CelestialRuptureFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -272,6 +273,10 @@ func _ready() -> void:
 	_lance.name = "ArcaneLanceFx"
 	add_child(_lance)
 	_lance.setup(_feel)
+	_rupture = CelestialRuptureFx.new()
+	_rupture.name = "CelestialRuptureFx"
+	add_child(_rupture)
+	_rupture.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -322,6 +327,10 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_shield.play(_get_commander(), roundi(_value(skill_id, &"hits", level, 3.0)),
 					_value(skill_id, &"burst_radius", level, 6.0), SpiritShieldSkill.DURATION,
 					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"phantom_echo":
+			_echo.play(_get_commander(), _value(skill_id, &"duration", level, 8.0))
+		&"celestial_rupture":
+			_rupture.play(origin, radius, CelestialRuptureSkill.DELAY, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"arcane_lance":
 			_lance.play(_get_commander(), SkillRunner.REWARD_CONFIG.tier_of(skill_id), _value(skill_id, &"range", level, 14.0))
 		&"mirror_fox":
@@ -1127,6 +1136,8 @@ func clear() -> void:
 		_echo.clear()
 	if _lance != null:
 		_lance.clear()
+	if _rupture != null:
+		_rupture.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

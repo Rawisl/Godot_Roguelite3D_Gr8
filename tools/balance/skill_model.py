@@ -51,7 +51,7 @@ WELL_BUSY = 2.7
 # Keys that are the size of a skill's hit area: a radius, or the width and range of a flying slash.
 # Skills held at one rarity only (SkillData.single_tier): they play the high tier's numbers, written under
 # the plain keys, and their rank is the tier of their card (no tier above it).
-SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo", "arcane_lance"}
+SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo", "arcane_lance", "celestial_rupture"}
 # Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
@@ -66,7 +66,7 @@ SHIELD_BUSY = 4.0
 ## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
 TARGET_SHARE = {"spirit_shield": 0.85}
 
-RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius",
+RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
                "whirlwind": "radius", "ground_pound": "radius", "sky_blade": "radius", "firebomb": "radius",
                "blade_tempest": "radius", "triple_dash": "reach", "vortex_pull": "radius",
@@ -127,6 +127,9 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
             return WIND_PULSES * v("damage")
         case "mirror_fox":
             return MIRROR_PULSES * v("pulse_damage") + v("explode_damage")
+        case "celestial_rupture":
+            # One strike on every enemy in the circle.
+            return v("damage")
         case "arcane_lance":
             # One enemy in the line is hit once by each lance as it goes through, and by the burst at its end.
             return LANCE_COUNT * (v("damage") + v("burst_damage"))
@@ -223,6 +226,7 @@ DAMAGE_KEYS = {
     "spirit_shield": (("reflect", "burst_damage"), ("reflect", "burst_damage")),
     "phantom_echo": (("damage",), ("damage",)),
     "arcane_lance": (("damage", "burst_damage"), ("damage", "burst_damage")),
+    "celestial_rupture": (("damage",), ("damage",)),
     "whirlwind": (("damage",), ("damage", "wave_damage")),
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),

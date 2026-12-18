@@ -26,6 +26,7 @@ const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/spirit_shield.tres"),
 	preload("res://data/skills/phantom_echo.tres"),
 	preload("res://data/skills/arcane_lance.tres"),
+	preload("res://data/skills/celestial_rupture.tres"),
 ]
 const SLOT_IDS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 ## Low tier of each skill's pair; the tier a card brought sits in the run skill state.
@@ -312,6 +313,10 @@ func activate(slot: int) -> SkillData:
 		&"spirit_shield":
 			_track(data.id, TimedSkill.spawn(SpiritShieldSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"burst_radius", level))
+		&"celestial_rupture":
+			var strike := CelestialRuptureSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			_track(data.id, TimedSkill.spawn(CelestialRuptureSkill.new(), caster, data, level, mult, strike, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, strike, data.get_value(&"radius", level))
 		&"arcane_lance":
 			_track(data.id, TimedSkill.spawn(ArcaneLanceSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))

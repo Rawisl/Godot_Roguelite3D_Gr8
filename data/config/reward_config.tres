@@ -13,6 +13,7 @@ reroll_prices = PackedInt32Array(50, 100, 150, 200)
 card_tiers = Dictionary[StringName, int]({
 &"arcane_lance": 2,
 &"armored": 1,
+&"celestial_rupture": 3,
 &"blade_rain": 2,
 &"blade_tempest": 1,
 &"firebomb": 0,

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bh2mmlsrl7mpq"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/gravity_well_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/gravity_well_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"celestial_rupture"
+name_key = &"skill.celestial_rupture.name"
+description_key = &"skill.celestial_rupture.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cast_range": PackedFloat32Array(12, 12, 12),
+&"damage": PackedFloat32Array(618, 807, 992),
+&"radius": PackedFloat32Array(8, 8, 8)
+})
