@@ -125,9 +125,11 @@ func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
 	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
 
 
-## A skill hit of base_damage on enemy, pushed the way dir points.
-func hit(enemy: Node3D, base_damage: float, dir: Vector3) -> void:
-	enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir))
+## A skill hit of base_damage on enemy, pushed the way dir points. A heavy hit's damage number stays longer and bigger.
+func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> void:
+	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir)
+	info.heavy_number = heavy
+	enemy.call(&"take_damage", info)
 
 
 ## Ground-plane direction from centre to the enemy, forward when they overlap.

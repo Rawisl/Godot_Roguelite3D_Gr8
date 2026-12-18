@@ -16,6 +16,8 @@ var raw: float = 0.0
 var dealt_mult: float = 1.0
 var is_dot: bool = false
 var is_weapon_effect: bool = false
+## The floating damage number of this hit stays longer and bigger (a very heavy skill hit).
+var heavy_number: bool = false
 ## A hit of an active skill (skill_hit).
 var is_skill: bool = false
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a

@@ -54,6 +54,12 @@ const PHONE_ZOOM := 1.12
 @export var shake_frequency: float = 15.0
 ## 1 normal, 0.5 reduced, 0 off, from the Accessibility tab. Also set through the "screen_shake" setting.
 @export_range(0.0, 1.0) var shake_scale: float = 1.0
+## An impact shake (EventBus.screen_shake_requested with the source &"skill_impact", the heaviest skill hits): the
+## offset is this many times the ordinary one, it settles slower, wobbles slower so each swing reads as a blow, and
+## does not fade while a hit stop holds the game, so the full force lands as the game moves again.
+@export var impact_offset_scale: float = 3.0
+@export var impact_decay: float = 1.2
+@export var impact_frequency: float = 10.0
 
 @export_group("Corridor chase")
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
@@ -88,6 +94,8 @@ var _size_left: float = 0.0
 var _last_real_time: float = 0.0
 var _camera: Camera3D
 var _trauma: float = 0.0
+## True while the trauma comes from an impact shake.
+var _impact: bool = false
 var _shake_time: float = 0.0
 ## True while the state is BOSS_INTRO: the camera holds still and its input is blocked.
 var _intro: bool = false
@@ -260,6 +268,14 @@ func add_shake(intensity: float) -> void:
 	if shake_scale <= 0.0 or intensity <= 0.0:
 		return
 	_trauma = minf(_trauma + intensity, 1.0)
+
+
+## The same as add_shake, but a heavy impact shake (see impact_offset_scale).
+func add_impact_shake(intensity: float) -> void:
+	if shake_scale <= 0.0 or intensity <= 0.0:
+		return
+	_trauma = minf(_trauma + intensity, 1.0)
+	_impact = true
 
 
 func get_shake_offset() -> Vector2:
@@ -441,14 +457,16 @@ func _update_shake(real_delta: float) -> void:
 	if cam == null:
 		return
 	if _trauma <= 0.0:
+		_impact = false
 		if cam.h_offset != 0.0 or cam.v_offset != 0.0:
 			cam.h_offset = 0.0
 			cam.v_offset = 0.0
 		return
-	_trauma = maxf(_trauma - shake_decay * real_delta, 0.0)
+	if not (_impact and TimeManager.is_hit_stopped()):
+		_trauma = maxf(_trauma - (impact_decay if _impact else shake_decay) * real_delta, 0.0)
 	_shake_time += real_delta
-	var amount := shake_max_offset * shake_scale * _trauma * _trauma
-	var phase := _shake_time * TAU * shake_frequency
+	var amount := shake_max_offset * shake_scale * _trauma * _trauma * (impact_offset_scale if _impact else 1.0)
+	var phase := _shake_time * TAU * (impact_frequency if _impact else shake_frequency)
 	cam.h_offset = amount * (0.6 * sin(phase) + 0.4 * sin(phase * 2.3 + 1.7))
 	cam.v_offset = amount * (0.6 * sin(phase * 1.3 + 0.5) + 0.4 * sin(phase * 2.9 + 2.9))
 
@@ -456,6 +474,7 @@ func _update_shake(real_delta: float) -> void:
 ## Clears the offset of both cameras, since the view may be about to switch between them.
 func _stop_shake() -> void:
 	_trauma = 0.0
+	_impact = false
 	for cam: Camera3D in [_camera, _chase]:
 		if cam == null:
 			continue
@@ -1103,8 +1122,11 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 			_stop_shake()
 
 
-func _on_screen_shake_requested(intensity: float, _source: StringName) -> void:
-	add_shake(intensity)
+func _on_screen_shake_requested(intensity: float, source: StringName) -> void:
+	if source == &"skill_impact":
+		add_impact_shake(intensity)
+	else:
+		add_shake(intensity)
 
 
 ## A paused frame holds still, so the shake is dropped rather than frozen mid-swing.

@@ -5,6 +5,9 @@ extends Resource
 
 ## Trauma sent to the camera at the hit moment (EventBus.screen_shake_requested), 0 for none.
 @export var shake: PackedFloat32Array = PackedFloat32Array([0.15, 0.25, 0.4, 0.55])
+## Real seconds the whole game holds still at the hit moment (TimeManager.hit_stop), 0 for none. Only the skills
+## that ask for it (SkillFeelFx.play_hit_stop) use it; "Reduce flashing" turns it off.
+@export var hit_stop: PackedFloat32Array = PackedFloat32Array([0.0, 0.03, 0.06, 0.1])
 ## Share of the shake kept when "Reduce flashing" is on.
 @export_range(0.0, 1.0) var reduced_shake_scale := 0.5
 ## Peak energy of the flash light, and its reach in metres.
@@ -22,6 +25,10 @@ extends Resource
 
 func shake_of(tier: int) -> float:
 	return _at(shake, tier)
+
+
+func hit_stop_of(tier: int) -> float:
+	return _at(hit_stop, tier)
 
 
 func energy_of(tier: int) -> float:

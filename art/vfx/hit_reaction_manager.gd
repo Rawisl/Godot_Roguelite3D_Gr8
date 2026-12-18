@@ -1,6 +1,6 @@
 class_name HitReactionManager
 extends Node
-## Hit feedback without a global hit stop: when an enemy or the commander takes a hit,
+## Hit feedback of every hit, without a global hit stop (a skill asks for that itself, SkillFeelFx.play_hit_stop): when an enemy or the commander takes a hit,
 ## - its meshes flash white for flash_time (a white overlay material on each mesh),
 ## - only its own AnimationPlayer freezes for freeze_time, the rest of the game keeps running,
 ## - the hit sound plays (enemy_hit or commander_hit) through EventBus.sfx_requested.

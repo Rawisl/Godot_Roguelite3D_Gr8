@@ -4,8 +4,9 @@ extends Node
 ## the hit point, one camera shake, and for a bolt skill the bolt itself. The strength comes from
 ## SkillFeelConfig by the skill's rarity tier. "Reduce flashing" drops the flash light and cuts the
 ## shake to reduced_shake_scale. Time is game time: it holds on Pause and runs faster at x2 and x3.
-## Hit stop is not a global effect here: an enemy that takes the hit already freezes its own
-## animation for a moment (HitReactionManager).
+## A skill can also ask for a global hit stop at its heaviest moment (play_hit_stop): the whole game holds still for
+## the tier's hit_stop seconds (TimeManager.hit_stop). An enemy that takes any hit also freezes its own animation
+## a moment (HitReactionManager).
 
 @export var config: SkillFeelConfig = preload("res://data/config/skill_feel.tres")
 @export var bolt_material: ShaderMaterial = preload("res://art/materials/skill_lightning_bolt.tres")
@@ -149,11 +150,25 @@ func play_shake(skill_id: StringName, tier: int, share := 1.0) -> void:
 		_shake(config.shake_of(tier) * share)
 
 
-func _shake(intensity: float) -> void:
+## The global hit stop of the skill's tier, share of it (0..1). Off with "Reduce flashing".
+func play_hit_stop(tier: int, share := 1.0) -> void:
+	if config == null or _reduce_flash:
+		return
+	TimeManager.hit_stop(config.hit_stop_of(tier) * share)
+
+
+## A heavy impact shake of the skill's tier, share of its strength: the camera rig gives it a larger, slower shake
+## that holds through a hit stop (source "skill_impact"). Off to the reduced scale with "Reduce flashing".
+func play_impact_shake(tier: int, share := 1.0) -> void:
+	if config != null:
+		_shake(config.shake_of(tier) * share, &"skill_impact")
+
+
+func _shake(intensity: float, source := &"skill_hit") -> void:
 	if _reduce_flash:
 		intensity *= config.reduced_shake_scale
 	if intensity > 0.0:
-		EventBus.screen_shake_requested.emit(intensity, &"skill_hit")
+		EventBus.screen_shake_requested.emit(intensity, source)
 
 
 func _flash(skill_id: StringName, point: Vector3, tier: int, share := 1.0) -> void:

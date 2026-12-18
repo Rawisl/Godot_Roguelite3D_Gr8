@@ -45,6 +45,11 @@ var real_time: float = 0.0
 var _time_scale: int = SCALE_MIN
 ## Slows the whole game under the chosen speed; real time clocks do not follow it. 1.0 for none.
 var _slow: float = 1.0
+## Factor of a hit stop (see hit_stop): HIT_STOP_SCALE while one runs, 1.0 otherwise.
+var _stop: float = 1.0
+## Real seconds (Time.get_ticks_msec) at which the running hit stop ends, and before which no new one starts.
+var _stop_until: float = 0.0
+var _stop_ready_at: float = 0.0
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
@@ -56,6 +61,13 @@ var _intro_resume_scale: int = SCALE_MIN
 ## boss fight runs in the Hazard room. The room itself, the commander and the UI keep full speed.
 ## Arena systems multiply their own delta with arena_scale_for(self).
 var arena_scale: float = 1.0
+
+## Game speed a hit stop leaves: the game is all but still, not stopped, so nothing divides by zero.
+const HIT_STOP_SCALE := 0.02
+## Longest hit stop in real seconds, and the real seconds that must pass after one before the next may start,
+## so a run of hits cannot hold the game still.
+const HIT_STOP_MAX := 0.15
+const HIT_STOP_GAP := 0.2
 
 var is_paused: bool:
 	get:
@@ -70,6 +82,7 @@ func _on_state_changed(new_state: StringName) -> void:
 		reset_time_scale()
 
 func _process(delta: float) -> void:
+	_end_hit_stop_when_due()
 	# delta is already multiplied by Engine.time_scale.
 	var real_delta := delta / maxf(Engine.time_scale, 0.001)
 	real_time += real_delta
@@ -193,6 +206,8 @@ func reset() -> void:
 	_intro_left = 0.0
 	_pause_requests.clear()
 	_apply_pause(false)
+	_stop = 1.0
+	_stop_ready_at = 0.0
 	set_slow(1.0)
 	_apply_time_scale(SCALE_MIN)
 	set_arena_scale(1.0)
@@ -213,13 +228,52 @@ func wait_real(seconds: float) -> Signal:
 ## Set by the beginner run around the first revive, and back to 1.0 after it.
 func set_slow(factor: float) -> void:
 	_slow = factor
-	Engine.time_scale = float(_time_scale) * _slow
+	_apply_engine_scale()
+
+
+## A hit stop: the whole game all but stands still for seconds of real time (at most HIT_STOP_MAX), so a heavy
+## hit has weight. Game time, physics, animation and timers follow Engine.time_scale and hold with it; audio and
+## the UI do not. A hit stop already running is lengthened when this one is longer, never stacked, and none starts
+## within HIT_STOP_GAP after the last one ended. Nothing happens while paused.
+func hit_stop(seconds: float) -> void:
+	if seconds <= 0.0 or is_paused:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var until := now + minf(seconds, HIT_STOP_MAX)
+	if _stop < 1.0:
+		_stop_until = maxf(_stop_until, until)
+		return
+	if now < _stop_ready_at:
+		return
+	_stop = HIT_STOP_SCALE
+	_stop_until = until
+	_apply_engine_scale()
+
+
+## True while a hit stop runs.
+func is_hit_stopped() -> bool:
+	return _stop < 1.0
+
+
+func _end_hit_stop_when_due() -> void:
+	if _stop >= 1.0:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _stop_until and not is_paused:
+		return
+	_stop = 1.0
+	_stop_ready_at = now + HIT_STOP_GAP
+	_apply_engine_scale()
+
+
+func _apply_engine_scale() -> void:
+	Engine.time_scale = float(_time_scale) * _slow * _stop
 
 func _apply_time_scale(level: int) -> void:
 	if level == _time_scale:
 		return
 	_time_scale = level
-	Engine.time_scale = float(level) * _slow
+	_apply_engine_scale()
 	EventBus.time_scale_changed.emit(level)
 
 func _apply_pause(paused: bool) -> void:
