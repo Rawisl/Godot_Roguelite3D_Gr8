@@ -197,9 +197,83 @@ func _run() -> void:
 	EventBus.sfx_requested.emit(&"tower", Vector3.ZERO, -1)
 	_check("sfx_requested plays through EventBus with the entry priority", _am.playing_count(&"tower") == 1)
 
+	_test_new_cues()
 	_run_music()
 	_run_ducking()
 	_run_settings()
+
+## The sounds of kills, building and refusals, and the per-sound limits.
+func _test_new_cues() -> void:
+	var shipped: Node = AM_SCENE.instantiate()
+	add_child(shipped)
+	for id in [&"wave_horn", &"boss_horn", &"boss_defeated", &"ui_click", &"tower_arrow_shot", &"tower_cannon_shot", &"enemy_death", &"enemy_explode", &"tower_build",
+			&"tower_upgrade", &"commander_die", &"commander_revive", &"potion", &"deny", &"commander_hit",
+			&"sword_hit_bone", &"sword_hit_armor", &"sword_finisher", &"enemy_swing", &"enemy_bow", &"enemy_siege"]:
+		var entry: SfxEntry = shipped._entries.get(id)
+		_check("shipped library has %s" % id, entry != null and entry.stream != null
+				and not entry.variants.has(null))
+	shipped.free()
+
+	_new_manager()
+	var lib: SfxLibrary = _am.library
+	for id in [&"enemy_death", &"deny", &"tower_build"]:
+		lib.entries.append(_entry(id, &"SFX", AudioManager.PRIORITY_UNIT))
+	var death: SfxEntry = lib.entries[-3]
+	death.min_gap = 0.2
+	death.max_instances = 2
+	_am.set_library(lib)
+	var died := func(source: StringName, type: StringName, in_hazard: bool) -> void:
+		EventBus.enemy_died.emit(type, 1, 0, 0.0, 0, Vector3.ZERO, source, true, in_hazard)
+	died.call(&"OTHER", &"grunt", false)
+	died.call(&"HERO", &"bulwark", false)
+	died.call(&"HERO", &"grunt", true)
+	_check("a unit removed, a boss and a unit of the other place die silently", _am.playing_count(&"enemy_death") == 0)
+	died.call(&"TOWER", &"grunt", false)
+	_wait(0.1)
+	died.call(&"TOWER", &"grunt", false)
+	_check("its own gap holds a dense sound back", _am.playing_count(&"enemy_death") == 1)
+	for i in 3:
+		_wait(0.3)
+		died.call(&"HERO", &"grunt", false)
+	_check("its own limit caps the copies", _am.playing_count(&"enemy_death") == 2)
+	EventBus.build_denied.emit(&"PAUSED", 0)
+	_check("a refusal is heard", _am.playing_count(&"deny") == 1)
+	EventBus.tower_built.emit(&"slot", &"arrow")
+	_check("building is heard", _am.playing_count(&"tower_build") == 1)
+
+	_new_manager()
+	lib = _am.library
+	for i in 4:
+		var mob := _entry(StringName("mob_%d" % i), &"SFX", AudioManager.PRIORITY_UNIT)
+		mob.crowd = true
+		lib.entries.append(mob)
+	var big := _entry(&"big", &"SFX", AudioManager.PRIORITY_T1)
+	big.duck_db = -9.0
+	big.duck_time = 1.0
+	lib.entries.append(big)
+	_am.set_library(lib)
+	_am.max_crowd_voices = 3
+	for i in 4:
+		_am.play(StringName("mob_%d" % i))
+	_check("crowd sounds share one limit", _am.playing_count() == 3)
+	_check("others still play over a full crowd", _am.play(&"tower"))
+	_am.play(&"big")
+	_tick(0.1)
+	_check("a sound with a dip turns the music down", _am.duck_db() < -8.0)
+
+	_new_manager()
+	lib = _am.library
+	for id in [&"wave_horn", &"boss_horn"]:
+		lib.entries.append(_entry(id, &"SFX", AudioManager.PRIORITY_UNIT))
+	_am.set_library(lib)
+	EventBus.wave_started.emit(5, true)
+	_check("a boss wave opens without a horn of its own", _am.playing_count(&"wave_horn") + _am.playing_count(&"boss_horn") == 0)
+	get_tree().paused = true
+	EventBus.boss_intro_started.emit(&"bulwark", 5)
+	_check("the boss horn sounds in the paused intro", _am.playing_count(&"boss_horn") == 1)
+	get_tree().paused = false
+
+
 
 func _run_music() -> void:
 	# 1.5 s crossfade in real time, the same while paused and at x3.

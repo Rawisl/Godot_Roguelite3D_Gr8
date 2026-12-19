@@ -18,3 +18,21 @@ enum Priority {
 @export var volume_db: float = 0.0
 ## Used when a request passes a negative priority.
 @export var priority: Priority = Priority.UNIT
+## Other takes of the same sound; each play picks one of them or stream.
+@export var variants: Array[AudioStream] = []
+## Real seconds before this sound plays again, for one that repeats densely. 0 keeps the
+## AudioManager's repeat window.
+@export var min_gap: float = 0.0
+## Copies heard at once. 0 keeps the AudioManager's max_instances.
+@export var max_instances: int = 0
+## A sound of the crowd (tower shots, deaths, hits by towers): all of them share the AudioManager's
+## max_crowd_voices, so a late wave does not bury the commander's own sounds.
+@export var crowd: bool = false
+## Dips the music by this many dB (negative) for duck_time real seconds. 0 leaves it alone.
+@export var duck_db: float = 0.0
+@export var duck_time: float = 0.0
+
+
+func pick_stream() -> AudioStream:
+	var index := randi_range(-1, variants.size() - 1)
+	return stream if index < 0 else variants[index]

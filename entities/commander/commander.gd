@@ -2130,6 +2130,9 @@ func _execute_sword_strike(combo_step: int) -> void:
 	)
 
 	var target_count := mini(candidates.size(), max_targets)
+	# The blow that ends the combo has its own weight, on top of each target's hit sound.
+	if combo_step == FINISHER:
+		EventBus.sfx_requested.emit(&"sword_finisher", global_position, -1)
 	for i in range(target_count):
 		var target_data: Dictionary = candidates[i]
 		var target_node: Node = target_data.body
