@@ -299,6 +299,7 @@ func test_mirror_fox() -> void:
 	await _settle()
 	assert_true(commander._pull_velocity.dot(Vector3.BACK) > 0.0, "the caster is pulled back from the aim")
 	assert_true(near.taunted_by_player and near.current_target == decoy and near.taunt_anchor == decoy, "an enemy in the circle is taunted onto the decoy")
+	assert_true(near._is_target_valid(decoy), "the decoy that taunted a unit is a valid target for it, so the unit goes for it")
 	assert_true(not far.taunted_by_player, "an enemy outside the circle is not taunted")
 	assert_true(boss.is_boss() and not boss.taunted_by_player, "a boss ignores the taunt")
 	assert_true(near._taunt_target() == decoy, "a taunted unit keeps going for the decoy, not the commander")
@@ -334,6 +335,10 @@ func test_spirit_shield() -> void:
 	var runner: SkillRunner = commander.skill_runner
 	runner.set_skill_level(&"spirit_shield", 1)
 	var hp: int = commander.health.hp
+	var lone := CommanderShield.new()
+	lone.start(3, 10.0, 1.0, Enums.DamageType.MAGIC)
+	var tick := DamageInfo.outgoing(5.0, 1.0, Enums.DamageType.PHYSICAL, attacker, 0.0, Vector3.ZERO, true)
+	assert_true(not lone.absorb(tick, commander) and lone.hits_left == 3, "a burn or poison tick is not blocked and uses up none of the shield")
 	var blow := func() -> DamageInfo:
 		var info := DamageInfo.new(40, Enums.DamageType.PHYSICAL, attacker, 8.0, Vector3.LEFT)
 		return info

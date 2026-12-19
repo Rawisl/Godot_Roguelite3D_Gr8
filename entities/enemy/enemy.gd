@@ -1753,6 +1753,8 @@ func _update_timers(delta: float) -> void:
 		taunt_timer -= delta
 		if taunt_timer <= 0.0:
 			taunted_by_player = false
+			taunted_by_decoy = false
+			taunt_anchor = null
 			_find_best_target()
 		elif taunted_by_player:
 			var cmd := _taunt_target()
@@ -2183,6 +2185,9 @@ func _is_target_ahead(target_pos: Vector3, tolerance: float = 0.5) -> bool:
 func _is_target_valid(t: Node3D) -> bool:
 	if t == null or not is_instance_valid(t) or t.is_queued_for_deletion():
 		return false
+	# The decoy that taunted this unit is in no group, but it is a target as long as the taunt holds.
+	if taunted_by_decoy and t == taunt_anchor:
+		return true
 	if _is_skipped_full_target(t):
 		return false
  
