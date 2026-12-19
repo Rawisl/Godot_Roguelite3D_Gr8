@@ -900,3 +900,30 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_rupture_circle, skill_rupture_column, skill_rupture_wave | lõi `#FFF2D1`, quầng `#FFB84D` | Các tầng vòng ma pháp xếp chồng (dùng chung một material), cột năng lượng và sóng xung kích của Thiên Không Liệt Kích | `art/materials/skill_rupture_{circle,column,wave}.tres` (`core_color`, `glow_color`) |
 | skill_rupture_cracks | lõi `#FFEBB3`, quầng `#FF7A1A` | Vết nứt năng lượng nóng rồi nguội trên mặt đất sau đòn giáng | `art/materials/skill_rupture_cracks.tres` (`core_color`, `glow_color`) |
 | skill_shield_shell | lõi `#FFF2BF`, quầng `#FFB847` | Vỏ khiên Linh Hồ Thuẫn, chỗ sáng khi chặn, vết nứt, và màu vòng nổ khi khiên vỡ | `art/materials/skill_shield_shell.tres` (`core_color`, `glow_color`) |
+
+## Rương và bộ sưu tập kỹ năng
+
+Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện gỗ. Màu chỉnh ở `@export` của từng script hoặc ở `.tres` của rương, không có trong code logic.
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| chest_ash | `#A3A3AD` | Màu rương Tro Tàn: ô màu thay icon trên màn Rương, và cột sáng khi rương rơi trong trận | `data/config/chests/ash.tres` (`color`) |
+| chest_dusk | `#FF9933` | Màu rương Tàn Dương, dùng như trên | `data/config/chests/dusk.tres` (`color`) |
+| chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
+| chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `collection_card.gd` (`text_color`, `info_color`) |
+| chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
+| chest_new_tag | `#FFD23F` | Nhãn MỚI trên thẻ vừa mở khóa | `ui/screens/chest_result_card.gd` (`new_color`) |
+| collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/collection_card.gd` (`locked_tint`) |
+
+## Rương trong trận và Thử thách sinh tồn
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| chest_pickup_beam | màu của rương (`chest_ash`, `chest_dusk`) | Cột sáng neon cao 2 m trên mỗi rương nằm trên đất (dùng shader của `slot_beam`) | `data/config/chests/*.tres` (`color`), `systems/reward/chest_pickup.gd` (`beam_height`, `beam_radius`, `beam_strength`) |
+| chest_pickup_wood | thân `#6B421F`, viền `#D9A83F` | Thân và viền hòm rương dựng bằng code | `systems/reward/chest_pickup.gd` (`wood_color`, `trim_color`) |
+| chest_counter | thân `#6B421F`, nắp `#85572B`, viền `#E8C25A` | Icon rương cạnh vàng và Mithril trên HUD | `ui/hud/parts/chest_counter.gd` (`wood_color`, `lid_color`, `trim_color`) |
+| survival_dome | viền `#8CD9FF`, nền `#408CE6` | Kết giới quanh thành trong Thử thách sinh tồn: rõ ở đỉnh, mờ dần xuống giữa và chân (`art/shaders/survival_dome.gdshader`) | `data/config/survival_challenge.tres` (`dome_rim_color`, `dome_fill_color`, `dome_fade_bottom`, `dome_fade_top`, `dome_fade_curve`, `dome_margin`) |
+| survival_circle | `#8CE6FF` | Vòng tròn ma pháp trận dưới đất của kết giới; bước vào là kết thúc thử thách (`art/shaders/survival_circle.gdshader`) | `data/config/survival_challenge.tres` (`circle_color`, `circle_spin_speed`) |
+| survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
+| survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
+| run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |

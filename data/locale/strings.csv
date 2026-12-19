@@ -1823,3 +1823,47 @@ bestiary.skill.arcane_lance.notes,"Chỉ huy tụ ma lực 0,3 giây rồi phón
 skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Dựng ma trận ma pháp nhiều tầng trên vùng chỉ định, rồi giáng cột năng lượng khổng lồ xuống gây sát thương cực lớn lên mọi kẻ địch bên trong và để lại vết nứt năng lượng"
 bestiary.skill.celestial_rupture.notes,"Chỉ huy chỉ một điểm trong tầm 12 m (chỗ con trỏ chuột) và dựng ở đó một ma trận ma pháp: vòng lớn bán kính 8 m trên mặt đất cùng nhiều vòng nhỏ lớn khác nhau nổi phía trên, chung một tâm. Sau 0,4 giây cột năng lượng giáng xuống tâm ma trận và nổ ba lần (0,4 giây sau khi niệm, rồi 0,4 và 0,6 giây nữa), mỗi lần là một vùng đánh riêng gây 20%, 30% và 50% sát thương Phép, nên tổng là cực lớn; lần nổ cuối còn có sóng xung kích đầy đủ lên mọi kẻ địch bên trong, kèm sóng xung kích lan rộng. Sau đó mặt đất còn vết nứt năng lượng trong ít giây, chỉ để nhìn. Đã niệm thì đòn luôn rơi xuống, kể cả khi Chỉ huy bị ngắt. Chỉ có một bậc: thẻ S."
+menu.chests,Rương
+chest.ash.name,Rương Tro Tàn
+chest.dusk.name,Rương Tàn Dương
+chest.count,Đang có: {n}
+chest.empty,Chưa có rương nào. Hạ boss trong trận để nhận rương.
+chest.open_x1,Mở x1
+chest.open_x10,Mở x10
+chest.open_x100,Mở x100
+chest.skip,Bỏ qua
+chest.next,Tiếp
+chest.to_summary,Tổng kết
+chest.batch,Đợt {i}/{n}
+chest.new,MỚI
+chest.shards,+{n} mảnh
+chest.prestige,+{n} Danh vọng
+chest.shard_bar,{cur}/{need} mảnh
+chest.summary_title,Tổng kết
+chest.summary_new,Thẻ mới
+chest.summary_shards,Mảnh nhận được
+chest.done,Xong
+chest.collection,Bộ sưu tập
+collection.title,Bộ sưu tập kỹ năng
+collection.level,Cấp {level}/{max}
+collection.upgrade,Nâng cấp
+collection.max,Tối đa
+collection.locked,Chưa mở khóa
+collection.next_gain,"Cấp kế: vùng +{area}%, thời gian +{duration}%, sát thương +{damage}%"
+collection.pool_add,Vào bộ bài
+collection.pool_remove,Bỏ khỏi bộ bài
+collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
+run_end.chests,Rương nhận được: {list}
+run_end.survival,Thử thách sinh tồn: {mult}x trong {time}
+hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
+survival.banner.title,Thử thách sinh tồn
+survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
+survival.banner.line2,Bước vào vòng ma pháp trận quanh thành hoặc dùng cuộn Biến về để dừng và giữ hệ số.
+survival.banner.line3,Chỉ có một mạng. Ngã xuống thì hệ số rơi về mốc nguyên.
+survival.multiplier,Phần thưởng x{mult}
+survival.ended,Kết thúc ở {mult}x
+debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
+debug.cheat.campaign_leave,Vào thành (kết thúc)
+debug.cheat.campaign_add_chests,+5 rương Tro Tàn
+debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
+debug.cheat.campaign_chests,Rương của run
