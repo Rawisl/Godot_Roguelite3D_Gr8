@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ChestData" format=3 uid="uid://ctuviqp5k6tsy"]
+
+[ext_resource type="Script" uid="uid://c1pjnah3nnm2c" path="res://common/chest_data.gd" id="1_chest"]
+
+[resource]
+script = ExtResource("1_chest")
+id = &"ash"
+name_key = &"chest.ash.name"
+tier_weights = PackedFloat32Array(55, 30, 12, 3)
