@@ -8,6 +8,13 @@ extends RefCounted
 const FRAMED_HEIGHT := 128
 ## Size of a view whose camera only looks at what the warm-up puts in front of it.
 const SMALL := Vector2i(64, 64)
+## Real seconds with no program finishing after which a wait on background compiles is given up.
+static var stall_seconds := 20.0
+
+## Answers shaders_pending() in place of the browser; for tests.
+static var pending_source := Callable()
+## Nodes now asking for background compiles; see allow_background.
+static var _asking := 0
 
 
 ## A view not yet in the tree. `framed` keeps the window's aspect (at FRAMED_HEIGHT pixels high), so
@@ -37,3 +44,65 @@ static func frame_drawn(tree: SceneTree) -> void:
 		await tree.process_frame
 	else:
 		await RenderingServer.frame_post_draw
+
+
+## Lets the patched Web template compile in the background for as long as owner is in the tree.
+## Only for work a loading screen covers: a mesh whose program is not ready is not drawn. At any
+## other time the engine compiles as the stock one does.
+static func allow_background(owner: Node) -> void:
+	_set_asking(1)
+	owner.tree_exiting.connect(_set_asking.bind(-1), CONNECT_ONE_SHOT)
+
+
+static func background_allowed() -> bool:
+	return _asking > 0
+
+
+static func _set_asking(step: int) -> void:
+	_asking += step
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.godotShadersBackground = %s" % ("true" if _asking > 0 else "false"), true)
+
+
+## Shader programs the browser is still compiling in the background. Only the project's patched Web
+## template does that (kept outside this repository): a mesh whose program is not ready is left out of the frame
+## instead of freezing it, and the engine counts them in window.godotShadersPending. -1 on any other
+## build, where a shader compiles inside the frame that first draws it.
+static func shaders_pending() -> int:
+	if pending_source.is_valid():
+		return pending_source.call()
+	if not OS.has_feature("web"):
+		return -1
+	return int(JavaScriptBridge.eval(
+			"typeof window.godotShadersPending === 'number' ? window.godotShadersPending : -1", true))
+
+
+## Returns once no program is compiling in the background and what was waiting for one has been
+## drawn; at once on other builds. What must stay drawn for that has to be left in the tree.
+## report, when set, gets 0 to 1 as the programs finish.
+static func shaders_compiled(tree: SceneTree, report := Callable()) -> void:
+	var left := shaders_pending()
+	var most := left
+	var best := 0.0
+	while left > 0:
+		var stalled := tree.create_timer(stall_seconds, true, false, true)
+		var last := left
+		while left > 0 and stalled.time_left > 0.0:
+			await frame_drawn(tree)
+			left = shaders_pending()
+			most = maxi(most, left)
+			last = maxi(last, left)
+			if report.is_valid():
+				best = maxf(best, 1.0 - float(left) / most)
+				report.call(best)
+			if left < last:
+				break
+		if left >= last and left > 0:
+			push_warning("WarmupView: gave up on %d shader programs still compiling" % left)
+			return
+		# Once ready they are drawn, which can ask for the next pass's program.
+		if left == 0:
+			await frame_drawn(tree)
+			await frame_drawn(tree)
+			left = shaders_pending()
+

@@ -269,6 +269,7 @@ func _warm_menu_room(progress: Callable) -> void:
 		return
 	var view := WarmupView.make("MenuRoomWarmupView", get_viewport(), true, true)
 	add_child(view)
+	WarmupView.allow_background(view)
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
 	view.add_child(room)
@@ -287,6 +288,7 @@ func _warm_menu_room(progress: Callable) -> void:
 		await WarmupView.frame_drawn(get_tree())
 		progress.call(float(done) / shown.size())
 	await WarmupView.frame_drawn(get_tree())
+	await WarmupView.shaders_compiled(get_tree())
 	view.queue_free()
 
 
@@ -302,6 +304,8 @@ func _warm_in_menu() -> void:
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list.menu_list()
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
+	# The menu is on screen and in use while this draws.
+	stage.covered = false
 	var done := [false]
 	stage.finished.connect(func() -> void: done[0] = true)
 	view.add_child(stage)
@@ -350,11 +354,18 @@ func wait_for_arena_load(status: Callable) -> void:
 
 	# Hold the card while resources load. Finish any extra display time before
 	# swapping scenes so the arena countdown cannot run during that extra wait.
-	var reveal_after := TimeManager.real_time + ARENA_LOADING_MINIMUM_SECONDS
+	var reveal_after := TimeManager.real_time + arena_hold_seconds()
 	if await wait_for_load(status) != ResourceLoader.THREAD_LOAD_LOADED:
 		return
 	while TimeManager.real_time < reveal_after:
 		await get_tree().process_frame
+
+## How long the arena card stays at least. None on the Web run that still has to warm its shaders:
+## the card stays up through that wait, so there is time to read it without holding it first.
+func arena_hold_seconds() -> float:
+	if OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed:
+		return 0.0
+	return ARENA_LOADING_MINIMUM_SECONDS
 
 func hide_arena_loading() -> void:
 	var fade_out := create_tween().set_ignore_time_scale(true)

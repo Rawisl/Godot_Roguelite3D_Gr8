@@ -33,10 +33,17 @@ const GROUP_GAP := 3.0
 ## Instance transparency of the faded copy of each scene mesh.
 const FADE := 0.5
 const OMNI_RANGE := 1.0
+## With background compiles, how many times more items a batch holds (submitting is cheap) and the
+## share of the progress that submitting them is, the rest being the wait for the compiler.
+const BACKGROUND_BATCH := 4
+const SUBMIT_SHARE := 0.3
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
 ## Group of run UI parts with warm_up() and end_warm_up().
 const UI_GROUP := &"warmup_ui"
+## A sample with this meta is also drawn as it stands, children and skeleton kept: a skinned mesh
+## draws from its skeleton's vertex buffer, which WebGL (ANGLE) compiles apart from the bare mesh.
+const WHOLE_META := &"warmup_whole"
 
 ## Most particles one warm copy emits.
 const PARTICLE_AMOUNT := 8
@@ -48,6 +55,9 @@ const PARTICLE_AMOUNT := 8
 static var kept := {}
 
 var list: ShaderWarmupList
+## False for a warm-up behind which the player sees and uses the game (the menu's): it must not
+## let the engine skip anything.
+var covered := true
 ## Items drawn in each batch of FRAMES frames; 0 draws them all in one batch. The web boot draws a
 ## few at a time: WebGL compiles every new shader in the frame that first draws it, so one batch
 ## of everything froze the page for over a minute with the bar standing still.
@@ -89,6 +99,13 @@ func _ready() -> void:
 	_add_ui_scenes()
 	var ui_parts := _warm_ui_parts()
 	var per_batch := jobs.size() if items_per_frame <= 0 else items_per_frame
+	# Compiling in the background, a sample must stay drawn until its program is ready.
+	if covered:
+		WarmupView.allow_background(self)
+	var background := covered and WarmupView.shaders_pending() >= 0
+	if background:
+		per_batch *= BACKGROUND_BATCH
+	var share := SUBMIT_SHARE if background else 1.0
 	var done := 0
 	while true:
 		# A batch at a time, each in groups of its own that go once drawn, so no frame compiles
@@ -104,11 +121,16 @@ func _ready() -> void:
 		done = batch_end
 		for i in FRAMES:
 			await WarmupView.frame_drawn(get_tree())
-		progress.emit(done, jobs.size())
+		progress.emit(int(done * share), jobs.size())
 		if done >= jobs.size():
 			break
-		plain.queue_free()
-		lit.queue_free()
+		if not background:
+			plain.queue_free()
+			lit.queue_free()
+	if background:
+		await WarmupView.shaders_compiled(get_tree(), func(ratio: float) -> void:
+			progress.emit(int(jobs.size() * lerpf(SUBMIT_SHARE, 1.0, ratio)), jobs.size()))
+		progress.emit(jobs.size(), jobs.size())
 	for part in ui_parts:
 		if is_instance_valid(part):
 			part.end_warm_up()
@@ -139,8 +161,8 @@ static func keep(found: Dictionary) -> void:
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
 ## instancing is null for a plain mesh or [use_colors, use_custom_data] for multimesh and CPU
 ## particle meshes; "materials" holds the loose spatial materials, "canvas" the canvas item ones
-## "sprites" copies of the scenes' Sprite3D and Label3D nodes, which build their material
-## inside the engine, and "particles" copies of their GPUParticles3D nodes. live_root, when set, is
+## "sprites" copies of the nodes drawn as they stand (Sprite3D and Label3D, which build their
+## material inside the engine, and samples marked WHOLE_META), and "particles" copies of their GPUParticles3D nodes. live_root, when set, is
 ## walked as described at the top. The caller frees the copies it does not add to the tree.
 static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dictionary:
 	var found := {"meshes": [], "materials": [], "canvas": [], "sprites": [], "particles": []}
@@ -216,7 +238,7 @@ static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> vo
 		for sample: Node in node.get_warmup_nodes():
 			_collect_node(sample, found, seen)
 			sample.free()
-	if node is SpriteBase3D or node is Label3D:
+	if node is SpriteBase3D or node is Label3D or node.has_meta(WHOLE_META):
 		# Without scripts, so the copy does nothing but draw.
 		found["sprites"].append(node.duplicate(0))
 	if node is GPUParticles3D:
@@ -353,7 +375,7 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant,
 	group.add_child(instance)
 
 
-## A sprite or label at the middle of its group, shown even if its scene hides it at first.
+## A sprite, label or whole sample at the middle of its group, shown even if its scene hides it at first.
 func _add_sprite(group: Node3D, node: Node3D) -> void:
 	node.transform = Transform3D.IDENTITY
 	node.visible = true
