@@ -1203,7 +1203,7 @@ bestiary.skill.vortex_pull.high,"Lốc xoáy rộng và mạnh hơn, kéo kẻ �
 bestiary.skill.gravity_well.high,"Quả cầu và vụ nổ có phạm vi lớn hơn, gây sát thương mạnh hơn. Lực hút vẫn giữ nguyên."
 bestiary.skill.sky_blade.high,"Cả hai nhát kiếm khí đều vươn xa hơn, bao phủ vùng rộng hơn và gây sát thương lớn hơn. Thời gian choáng không thay đổi."
 bestiary.skill.triple_dash.high,"Các nhát chém và vòng xoay cuối vươn xa, quét rộng hơn. Đường lướt vẫn giữ nguyên."
-bestiary.skill.blade_rain.high,"Triệu hồi **5 thanh đại kiếm** thay cho những kiếm nhỏ và duy trì truy đuổi lâu hơn. Khi sắp kết thúc, kiếm quay về tấn công kẻ địch gần bạn; cuối cùng, một đại kiếm giáng xuống mục tiêu gần nhất, tạo vết nứt gây sát thương diện rộng và hất văng kẻ địch."
+bestiary.skill.blade_rain.high,"Triệu hồi **5 thanh kiếm to** thay cho những kiếm nhỏ và duy trì truy đuổi lâu hơn. Khi sắp kết thúc, kiếm quay về tấn công kẻ địch gần bạn và cắm xuống để lại **dư chấn**; cuối cùng, một **đại kiếm** giáng xuống mục tiêu gần nhất, gây sát thương diện rộng và hất văng kẻ địch."
 bestiary.skill.ground_pound.notes,"Một cú nện mạnh tạo chấn động quanh bạn, đánh trúng mọi kẻ địch trong vùng. Rất hữu ích khi bị bao vây."
 bestiary.skill.vortex_pull.notes,Tập trung sức gió rồi thả ra một vòng lốc tại vị trí đang đứng. Kẻ địch lọt vào sẽ bị **làm chậm** và chịu sát thương Phép liên tục. Bạn vẫn có thể lướt né khi lốc đang hình thành.
 bestiary.skill.gravity_well.notes,"Đặt quả cầu trong phạm vi **13 m**. Sức hút kéo kẻ địch về tâm, sau đó vụ nổ gây sát thương Phép trên diện rộng và hất chúng văng ra. Hãy canh thời điểm sử dụng vì chiêu có hồi chiêu khá lâu."
@@ -1878,7 +1878,6 @@ pool.msg.full,Bộ bài đã đủ {max} thẻ.
 pool.msg.locked,Thẻ này chưa có. Mở rương để nhận.
 detail.level,Cấp {roman}
 detail.cooldown,Hồi chiêu {s} s
-detail.high,**Bậc cao:** {change}
 detail.group.damage,Sát thương
 detail.group.area,Phạm vi
 detail.group.effect,Hiệu ứng
@@ -1914,3 +1913,45 @@ skill.stat.push,Đẩy lùi
 skill.stat.burst_push,Đẩy lùi khi nổ
 skill.stat.hit_interval,Nhịp đánh
 skill.stat.hits,Số đòn
+skill.stat.whirlwind.damage,Sát thương vòng chém
+skill.stat.whirlwind.wave_damage,Sát thương luồng khí cuối
+skill.stat.sword_wave.damage,Sát thương kiếm khí
+skill.stat.sword_wave.damage.high,Sát thương mỗi nhát kiếm khí
+skill.stat.firebomb.dps,Sát thương mỗi giây (vùng cháy)
+skill.stat.firebomb.burn_damage,Sát thương thiêu đốt thêm
+skill.stat.blade_tempest.wave_damage,Sát thương kiếm khí
+skill.stat.blade_tempest.whirl_damage,Sát thương vòng xoáy
+skill.stat.ground_pound.damage,Sát thương cú nện
+skill.stat.ground_pound.wave_damage,Sát thương sóng năng lượng
+skill.stat.vortex_pull.damage,Sát thương lốc xoáy
+skill.stat.gravity_well.damage,Sát thương vụ nổ
+skill.stat.sky_blade.damage,Sát thương mỗi nhát
+skill.stat.sky_blade.wave_damage,Sát thương chữ X sáng
+skill.stat.triple_dash.slash_damage,Sát thương mỗi nhát chém
+skill.stat.triple_dash.ring_damage,Sát thương vòng xoay cuối
+skill.stat.triple_dash.wave_damage,Sát thương đòn bồi cuối
+skill.stat.blade_rain.damage,Sát thương tiểu kiếm
+skill.stat.blade_rain.big_damage,Sát thương đại kiếm
+skill.stat.blade_rain.crack_damage,Sát thương dư chấn
+skill.stat.lightning_strike.damage,Sát thương tia sét
+skill.stat.fox_fire.damage,Sát thương mỗi quả cầu lửa
+skill.stat.wind_step.damage,Sát thương mỗi đợt gió
+skill.stat.torrent.damage,Sát thương cột nước
+skill.stat.torrent.pool_damage,Sát thương vũng nước
+skill.stat.mirror_fox.explode_damage,Sát thương vụ nổ phân thân
+skill.stat.mirror_fox.pulse_damage,Sát thương mỗi nhát chém của phân thân
+skill.stat.spirit_shield.burst_damage,Sát thương khiên nổ
+skill.stat.phantom_echo.damage,Sát thương sóng kiếm ảnh
+skill.stat.arcane_lance.damage,Sát thương mỗi mũi thương
+skill.stat.arcane_lance.burst_damage,Sát thương nổ của mũi thương
+skill.stat.celestial_rupture.damage,Sát thương toàn bộ ma trận
+bestiary.skill.whirlwind.notes_high,"Quét sạch đám địch đang áp sát bằng một vòng chém **rộng hơn** quanh người. Khi vòng chém kết thúc, một **luồng khí bùng nổ** gây thêm sát thương và hất văng kẻ địch xung quanh. Với **7 giây hồi chiêu**, đây là lựa chọn tốt khi bị bao vây."
+bestiary.skill.sword_wave.notes_high,"Ngắm bằng chuột để phóng kiếm khí theo hướng mong muốn. Kiếm khí **bay xa hơn**, xuyên qua nhiều kẻ địch và **tung thêm một nhát chém dọc** ngay sau nhát đầu trên cùng đường bay, nhưng vẫn dừng lại khi chạm tường."
+bestiary.skill.firebomb.notes_high,"Ném bom lửa đến vị trí ngắm. Vùng đất bốc cháy **rộng và dữ dội hơn**, liên tục gây **sát thương Phép** lên kẻ địch đứng bên trong. Kẻ địch trúng lửa còn bị **thiêu đốt thêm 3 giây**, kể cả khi đã chạy khỏi vùng cháy."
+bestiary.skill.blade_tempest.notes_high,"Tung ra **2 vòng xoáy** nhanh và rộng hơn, vừa xoay kiếm tấn công kẻ địch ở gần, vừa phóng kiếm khí ra **5 hướng** mỗi vòng. Bạn vẫn có thể di chuyển trong lúc thi triển."
+bestiary.skill.ground_pound.notes_high,"Một cú nện mạnh tạo chấn động **rộng hơn** quanh bạn, rồi nối thêm **một đợt sóng năng lượng** gây sát thương và hất văng kẻ địch. Boss và kẻ địch kháng đẩy lùi không bị hất đi. Rất hữu ích khi bị bao vây."
+bestiary.skill.vortex_pull.notes_high,"Tập trung sức gió rồi thả ra một vòng lốc **rộng và mạnh hơn** tại vị trí đang đứng. Lốc **kéo kẻ địch vào tâm** trước khi dồn phần sát thương Phép còn lại vào chúng, đồng thời **làm chậm** chúng. Bạn vẫn có thể lướt né khi lốc đang hình thành."
+bestiary.skill.gravity_well.notes_high,"Đặt quả cầu trong phạm vi **13 m**. Sức hút kéo kẻ địch về tâm, sau đó vụ nổ với **phạm vi lớn hơn** gây sát thương Phép **mạnh hơn** và hất chúng văng ra. Lực hút giữ nguyên. Hãy canh thời điểm sử dụng vì chiêu có hồi chiêu khá lâu."
+bestiary.skill.sky_blade.notes_high,"Nhảy tới vị trí ngắm và tung hai nhát kiếm khí đan chéo, **vươn xa và quét rộng hơn**, sát thương lớn hơn. Nhát đầu tiên gây sát thương và **làm choáng** kẻ địch trong vùng (thời gian choáng không đổi), nhát thứ hai bồi thêm một đòn, rồi một **chữ X sáng** bùng lên gây thêm một đợt sát thương."
+bestiary.skill.triple_dash.notes_high,"Điều khiển hướng lướt bằng chuột trong cả **3 lần**. Hai lần đầu chém quét phía trước, lần cuối xoay kiếm đánh quanh người; các nhát chém và vòng xoay cuối **vươn xa, quét rộng hơn**, và vòng xoay còn **bồi thêm một đòn** nữa ngay chỗ kết thúc. Trong lúc thi triển, bạn **không nhận sát thương**; cú lướt dừng lại khi va phải kẻ địch."
+bestiary.skill.blade_rain.notes_high,"Triệu hồi **5 thanh tiểu kiếm to** bay quanh bạn rồi điều khiển chúng truy đuổi vị trí con trỏ, lâu hơn kiếm nhỏ ở bậc thấp. Chúng tự lao vào kẻ địch trong phạm vi **3 m** quanh điểm ngắm; kiếm càng lao nhanh, sát thương càng lớn. Khi sắp kết thúc, tiểu kiếm cắm xuống sàn để lại **dư chấn** gây sát thương quanh nó; cuối cùng một **đại kiếm** giáng xuống mục tiêu gần nhất, đánh vòng rộng và hất văng kẻ địch."

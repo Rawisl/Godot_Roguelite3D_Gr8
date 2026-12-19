@@ -15,8 +15,8 @@ const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
 const DRAG_SCROLL := preload("res://ui/screens/drag_scroll.gd")
 const ROMAN: Array[String] = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 ## The rows shown, in this order: the keys of SkillData.values with a label (skill.stat.<key>).
-const DAMAGE_KEYS: Array[StringName] = [&"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
-		&"burst_damage", &"big_damage", &"crack_damage", &"explode_damage", &"launch_damage", &"pool_damage",
+const DAMAGE_KEYS: Array[StringName] = [&"big_damage", &"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
+		&"burst_damage", &"crack_damage", &"explode_damage", &"pool_damage",
 		&"pulse_damage", &"burn_damage", &"dps"]
 const AREA_KEYS: Array[StringName] = [&"radius", &"burst_radius", &"width", &"range", &"reach", &"cast_range", &"cone"]
 const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", &"pool_time", &"slow_time", &"taunt_time",
@@ -226,19 +226,34 @@ func _fill_text(data: SkillData, tier: int, level: int, owned: bool) -> void:
 	var high := not data.single_tier and tier > low
 	_add_rich(tr(data.description_key), dim_text_color, 20)
 	_add_tags(data, tier)
-	var lore := tr(StringName("bestiary.skill.%s.notes" % data.id))
-	if lore != "bestiary.skill.%s.notes" % data.id:
+	# The card of the higher tier reads its own wording, which already holds what the higher tier changes.
+	var lore := _lore(data, high)
+	if not lore.is_empty():
 		_add_rich(lore, text_color, 18)
-	# The card of the higher tier of its pair also says what the higher tier changes.
-	var change := tr(StringName("bestiary.skill.%s.high" % data.id))
-	if high and change != "bestiary.skill.%s.high" % data.id:
-		_add_rich(UiFormat.tr_fmt(&"detail.high", {"change": change}), text_color, 18)
 	var config := SkillCollection.CONFIG
 	var now := config.boost(data, level)
 	var next := config.boost(data, mini(level + 1, config.max_level()))
 	_add_group(&"detail.group.damage", DAMAGE_KEYS, data, now, next, tier, level, high, owned)
 	_add_group(&"detail.group.area", AREA_KEYS, data, now, next, tier, level, high, owned)
 	_add_group(&"detail.group.effect", EFFECT_KEYS, data, now, next, tier, level, high, owned)
+
+
+## The explanation of the card: the higher tier's own wording when the skill has one.
+func _lore(data: SkillData, high: bool) -> String:
+	for key in ([&"notes_high", &"notes"] if high else [&"notes"]):
+		var full := "bestiary.skill.%s.%s" % [data.id, key]
+		if tr(full) != full:
+			return tr(full)
+	return ""
+
+
+## The label of a row: the skill's own wording for the tier when it has one, else the shared one.
+func _row_label(data: SkillData, key: StringName, high: bool) -> String:
+	var own := "skill.stat.%s.%s" % [data.id, key]
+	for candidate in ([own + ".high", own] if high else [own]):
+		if tr(candidate) != candidate:
+			return tr(candidate)
+	return tr("skill.stat.%s" % key)
 
 
 ## The tags under the description: how the skill is cast, the kind of damage and the cooldown.
@@ -295,12 +310,11 @@ func _add_group(title_key: StringName, keys: Array[StringName], data: SkillData,
 	var rows: Array[String] = []
 	var config := SkillCollection.CONFIG
 	for key in keys:
-		if not data.values.has(key):
+		if not data.values.has(key) or (key in data.high_only_values and not high):
 			continue
-		var label_key := StringName("skill.stat.%s" % key)
 		var current := _shown_value(key, now, tier, level, high)
 		var upcoming := _shown_value(key, next, tier, mini(level + 1, config.max_level()), high)
-		var row := "%s: [color=#%s]%s[/color]" % [tr(label_key), value_color.to_html(false), _with_unit(key, current)]
+		var row := "%s: [color=#%s]%s[/color]" % [_row_label(data, key, high), value_color.to_html(false), _with_unit(key, current)]
 		if owned and level < config.max_level() and not is_equal_approx(current, upcoming):
 			row += " [color=#%s]› %s[/color]" % [gain_color.to_html(false), _with_unit(key, upcoming)]
 		rows.append(row)
