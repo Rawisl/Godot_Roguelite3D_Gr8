@@ -17,8 +17,7 @@ hero_hit_cap = 3
 drink_hp = 0.3
 move_time = 3.0
 freeze_before_hit = 0.12
-speed_up_from = 15.0
-speed_down_at = 5.0
+attack_hint = 2.0
 card_offers = Array[Dictionary]([{
 "cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"ANY_ACTIVE"],
 "free": true,
@@ -35,9 +34,6 @@ card_offers = Array[Dictionary]([{
 "rerolls": 0
 }])
 card_rise_time = 3.5
-call_hint_time = 3.0
-call_after = 1.8
-cry_to_cast = 2.0
 keep_skill = 2.0
 siege_enemy = &"grunt"
 siege_count = 5
@@ -51,8 +47,9 @@ potion_under = 0.5
 bar_zoom_time = 2.2
 card_foes = 7
 card_to_scroll = 3.0
-weather_wait = 2.0
-weather_read = 2.0
+remind_after = 120.0
+remind_time = 30.0
+remind_gap = 60.0
 repair_spot_radius = 2.0
 move_from = 13.5
 smithy_near = 4.0

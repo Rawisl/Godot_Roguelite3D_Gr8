@@ -107,19 +107,10 @@ var _speed_told := false
 ## The step was done in an earlier run of this account (BeginnerSteps.ONCE_STEPS).
 var _quiet := false
 var _view_ready := false
-## Units wave 1 began with.
-var _wave_size := 0
-## Wave 1's units in the order they came out, and the horde (spawn group) each one belongs to, the
-## units still queued included: the speed lesson comes once the horde the dash was given against is
-## beaten and a later one is on its way.
-var _wave1_units: Array[Node] = []
-var _wave1_hordes: Array[int] = []
-## The horde the dash was given against, -1 before the fight went on after it.
-var _dash_horde := -1
 ## The next wave can be called early.
 var _can_call := false
-## When the word about that goes, in pausable real time.
-var _call_until := INF
+## When the mouse beside the commander goes in the first attack step, in pausable real time.
+var _attack_hint_until := INF
 ## A card was taken since the lesson that runs began.
 var _picked := false
 ## The choice of the skill to give up is on screen.
@@ -156,17 +147,12 @@ var _smithy_asked := false
 var _smithy_weapon: StringName = &""
 ## The Mithril the smithy lesson hands over: what the full repair of that weapon costs.
 var smithy_mithril := 0
-## When the Battlecry of its lesson went off, in pausable real time.
-var _cried_at := INF
 ## The wave clock the aside under way stopped, to run again as it ends.
 var _aside_held_clock := false
 ## A skill key pressed while a thing was handed over or the fight stood still, and until when (pausable
 ## real time) it is still cast once the commander can (BeginnerData.keep_skill).
 var _kept_skill: StringName = &""
 var _kept_until := 0.0
-## The Battlecry key that let the fight go on in its lesson is pressed again until this pausable real
-## time, should the commander still be busy with a skill when it came.
-var _cry_kept_until := 0.0
 ## The first potion drunk after the one handed over was shown on the HP bar.
 var _potion_told := false
 ## The repairs shown on the enlarged Fortress bar, &"mithril" and &"full".
@@ -187,31 +173,12 @@ var _cry_wave := 0
 ## The cards lesson came in this run; the card steps it plays, in order.
 var _cards_told := false
 var _card_chain: Array[StringName] = []
-## The skill after the Battlecry was used: the opening is done once the cards are learned too.
-var _cast_done := false
-## A skill was used in this run before the skill lesson: the lesson neither stops the fight nor makes
-## the skills ready again.
-var _cast_before := false
 ## The commander's HP now and before its last change.
 var _hero_hp := 0
 var _hero_hp_before := 0
-## The weather lesson has come; when the first weather of this run started, in pausable real time;
-## when the pointer first went over the weather's icon in its lesson.
-var _weather_told := false
-var _weather_at := INF
-var _weather_read_at := INF
-## The wave the speed lesson runs in, and the most units of the wave that runs seen at once.
-var _speed_wave := 1
-var _wave_peak := 0
-var _peak_wave := 0
 ## The account got past the first swing in an earlier run (read as the run starts): the wait before
 ## wave 1 runs as in any run, from the start of the run and with the gate open.
 var _opens_as_usual := false
-## The Battlecry is learned and no skill was ever used: the skill lesson comes in the fight once a skill
-## is in its slot and the enemies are close, in this run or a later one.
-var _cast_due := false
-## The skill lesson that runs came as a lesson in the fight, so the run goes back to _back after it.
-var _cast_aside := false
 
 
 func _enter_tree() -> void:
@@ -242,7 +209,6 @@ func _ready() -> void:
 	if not run_state.is_beginner and not run_state.has_late_lessons:
 		return
 	add_to_group(GROUP)
-	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	if run_state.is_beginner:
 		wave_manager.hazard_trial.guided_wave = data.last_wave
 	else:
@@ -270,18 +236,13 @@ func _ready() -> void:
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
 	EventBus.town_stall_requested.connect(func(id: StringName) -> void: _smithy_asked = id == TownArea.STALL_SMITHY)
 	EventBus.weapon_repaired.connect(func(_id: StringName, _value: int) -> void: mark_learned(BeginnerSteps.LESSON_REPAIRED))
-	EventBus.weather_changed.connect(_on_weather_changed)
 	broken_card_due.connect(func(_weapon: StringName) -> void: _smithy_card_shown = true)
 	# A lesson that came in an earlier run of this account does not come again.
 	_mithril_given = is_learned(BeginnerSteps.GIFT_MITHRIL)
 	_potion_given = is_learned(BeginnerSteps.GIFT_POTION)
 	_broken_told = is_learned(BeginnerSteps.BROKEN_WEAPON)
 	_smithy_told = is_learned(BeginnerSteps.GIFT_SMITHY)
-	_speed_told = is_learned(BeginnerSteps.SPEED_UP)
-	_weather_told = is_learned(BeginnerSteps.WEATHER)
-	# The beginner run comes to it in order, after the Battlecry; a later run as soon as it can.
-	_cast_due = practice.is_empty() and not run_state.is_beginner and is_learned(_once_key(BeginnerSteps.TAUNT)) \
-			and not is_learned(_once_key(BeginnerSteps.CAST))
+	_speed_told = is_learned(BeginnerSteps.LESSON_SPEED)
 
 
 ## True while the step was done in an earlier run: the HUD shows nothing for it.
@@ -294,15 +255,8 @@ static func _once_key(at: StringName) -> StringName:
 
 
 func _set_quiet() -> void:
-	_quiet = practice.is_empty() and run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS \
-			and (is_learned(_once_key(step)) or (step == BeginnerSteps.CAST and (_cast_before or _kept_skill != &""
-				or not _has_skill())))
-
-
-## A skill is in the first slot, the one the skill lesson lights.
-func _has_skill() -> bool:
-	var runner := _skill_runner()
-	return runner != null and runner.get_skill_id(0) != &""
+	_quiet = practice.is_empty() and (step in BeginnerSteps.ALWAYS_QUIET
+			or (run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS and is_learned(_once_key(step))))
 
 
 ## A wave called early, in any run of the account, teaches the call: its lesson does not come again.
@@ -312,26 +266,12 @@ func _on_wave_called() -> void:
 		mark_learned(_once_key(BeginnerSteps.COUNTDOWN2))
 
 
-## True while a skill is held to aim: its key on a PC, its button on a phone (the aim marker shows).
-func is_aiming_skill() -> bool:
-	var hero := stage.commander()
-	if hero == null:
-		return false
-	var marker := get_tree().get_first_node_in_group(&"skill_aim_marker") as Node3D
-	return (marker != null and marker.visible) or hero.command_input().aiming != &""
-
-
 func _on_skill_cast() -> void:
 	_cast = true
-	if step != BeginnerSteps.CAST:
-		_cast_before = true
-		# A skill used before its lesson, in any run of the account, teaches it: no run stops the fight
-		# for it after the Battlecry again.
-		if practice.is_empty() and not run_state.is_tutorial and not is_learned(_once_key(BeginnerSteps.CAST)):
-			mark_learned(_once_key(BeginnerSteps.CAST))
-			SaveManager.mark_lesson_done(&"skills")
-			_cast_done = true
-			_cast_due = false
+	# A skill used in a real run counts for the skills lesson on the lesson board.
+	if practice.is_empty() and not run_state.is_tutorial and not is_learned(_once_key(BeginnerSteps.CAST)):
+		mark_learned(_once_key(BeginnerSteps.CAST))
+		SaveManager.mark_lesson_done(&"skills")
 
 
 func is_active() -> bool:
@@ -441,7 +381,8 @@ func view_free() -> bool:
 
 func allows(action: StringName) -> bool:
 	if gift != &"" and action in BeginnerSteps.HELD:
-		return false
+		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it.
+		return _plays_through_gift() and action not in [&"dodge", &"battle_cry"]
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
@@ -455,11 +396,8 @@ func allows(action: StringName) -> bool:
 		return true
 	if step == BeginnerSteps.TAUNT and _pulled_siege and action in [&"attack", &"battle_cry", &"dodge"]:
 		return false
-	if step == BeginnerSteps.TAUNT and practice.is_empty() and battle_cry_spent():
-		# The fight goes on for a moment before the skill lesson.
+	if practice.is_empty() and step in BeginnerSteps.ON_THE_MOVE:
 		return BeginnerSteps.allows(BeginnerSteps.WAIT_CRY, action)
-	if step == BeginnerSteps.CAST and practice.is_empty() and action in BeginnerSteps.HELD:
-		return action in BeginnerSteps._SKILLS
 	if practice == &"skills" and step == BeginnerSteps.CAST and _cast and action in BeginnerSteps._SKILLS:
 		return false
 	return BeginnerSteps.allows(step, action)
@@ -498,8 +436,8 @@ func has_moved() -> bool:
 
 func holds_clicks() -> bool:
 	if gift != &"":
-		return true
-	if _quiet:
+		return not _plays_through_gift()
+	if _quiet or (practice.is_empty() and step in BeginnerSteps.ON_THE_MOVE):
 		return false
 	if practice == &"trade" and step == BeginnerSteps.SMITHY:
 		return true
@@ -635,7 +573,7 @@ func _watch_broken_weapon() -> void:
 
 
 func _cast_kept_skill() -> void:
-	if _kept_skill == &"" or gift != &"" or stage.is_fight_frozen() or TimeManager.is_paused:
+	if _kept_skill == &"" or (gift != &"" and not _plays_through_gift()) or stage.is_fight_frozen() or TimeManager.is_paused:
 		return
 	if _kept_until == INF:
 		_kept_until = TimeManager.pausable_real_time + data.keep_skill
@@ -651,7 +589,7 @@ func _cast_kept_skill() -> void:
 func _input(event: InputEvent) -> void:
 	if TimeManager.is_paused or not is_active() or event is InputEventMouse:
 		return
-	if practice.is_empty() and step != BeginnerSteps.CAST and (gift != &"" or stage.is_fight_frozen()):
+	if practice.is_empty() and step != BeginnerSteps.CAST and ((gift != &"" and not _plays_through_gift()) or stage.is_fight_frozen()):
 		for action in BeginnerSteps._SKILLS:
 			if event.is_action_pressed(action):
 				# The commander stands still: the skill goes off as soon as the fight moves again.
@@ -674,16 +612,12 @@ func _input(event: InputEvent) -> void:
 	if step == BeginnerSteps.READ_SCROLL and event.is_action_pressed(&"interact") and stage.town().is_near_gate():
 		_try_gate()
 	if gift == &"":
-		for held: Array in [[BeginnerSteps.DASH, &"dodge"], [BeginnerSteps.TAUNT, &"battle_cry"]]:
-			if step == held[0] and stage.is_fight_frozen() and event.is_action_pressed(held[1]):
-				# The commander stood still with the rest, so the key is handed to it once it moves again.
-				get_viewport().set_input_as_handled()
-				if held[1] == &"battle_cry":
-					stage.commander().settle_frozen_action()
-					_cry_kept_until = TimeManager.pausable_real_time + data.keep_skill
-				stage.unfreeze()
-				stage.commander().command_input().register_press(held[1])
-				return
+		if step == BeginnerSteps.DASH and stage.is_fight_frozen() and event.is_action_pressed(&"dodge"):
+			# The commander stood still with the rest, so the key is handed to it once it moves again.
+			get_viewport().set_input_as_handled()
+			stage.unfreeze()
+			stage.commander().command_input().register_press(&"dodge")
+			return
 		if step == BeginnerSteps.GIFT_MITHRIL and event.is_action_pressed(&"emergency_repair"):
 			# The repair belongs to the commander, which stands still: it is asked for here.
 			get_viewport().set_input_as_handled()
@@ -950,8 +884,6 @@ func _begin() -> void:
 	for handed: Array in [[BeginnerSteps.DASH, BeginnerSteps.GIFT_DASH], [BeginnerSteps.TAUNT, BeginnerSteps.GIFT_BATTLE_CRY]]:
 		if is_learned(_once_key(handed[0])):
 			_handed.append(handed[1])
-	# A skill used in an earlier run counts towards the opening.
-	_cast_done = is_learned(_once_key(BeginnerSteps.CAST))
 	_go(BeginnerSteps.MOVE)
 	set_process(true)
 
@@ -1020,7 +952,6 @@ func _process(_delta: float) -> void:
 			_back = next
 			_back_set_up = false
 			stage.freeze_fight()
-			_cast_aside = _due_trigger() == BeginnerSteps.CAST
 			_go(_due_trigger())
 		else:
 			_go(next)
@@ -1031,7 +962,7 @@ func _process(_delta: float) -> void:
 func _wait_for_lessons() -> void:
 	# The lesson about changing weapons needs the first boss weapon in the pack.
 	run_state.equips_boss_drop = is_learned(BeginnerSteps.LESSON_WEAPON)
-	set_process(not BeginnerSteps.LATE_LESSONS.all(is_learned) or _triggers_left() or not _speed_told)
+	set_process(not BeginnerSteps.LATE_LESSONS.all(is_learned) or _triggers_left())
 
 
 ## True while the player is on their own in a fight that can be stopped.
@@ -1044,22 +975,7 @@ func _can_teach() -> bool:
 
 
 func _look_for_lesson() -> void:
-	if practice != &"":
-		return
-	_watch_wave_size()
-	if step == BeginnerSteps.ATTACK and _is_speed_due():
-		# The fight goes on: the enemies are still far.
-		_back = step
-		_speed_wave = maxi(1, wave_manager.current_wave)
-		_go(BeginnerSteps.SPEED_UP)
-		return
-	if not _can_teach():
-		return
-	if _is_over and _is_speed_due() and not ScreenManager.has_dialog() and not stage.is_fight_frozen():
-		# An account that never came to it in wave 1 of the beginner run learns it in a later run, in the
-		# first wave that thins out far away.
-		_speed_wave = maxi(1, wave_manager.current_wave)
-		_start_aside(BeginnerSteps.SPEED_UP)
+	if practice != &"" or not _can_teach():
 		return
 	if step == BeginnerSteps.OFF and _weapon != &"" and wave_manager.wave_state == Enums.WaveState.PREP \
 			and not is_learned(BeginnerSteps.LESSON_WEAPON):
@@ -1071,94 +987,14 @@ func _look_for_lesson() -> void:
 		_go(BeginnerSteps.WHEEL_SWAP)
 
 
-## In wave 1 of the beginner run: the horde the dash was given against is beaten and another is
-## still to come, not yet at the commander. Later: the first units of the wave are dead and the rest
-## are still far away.
-func _is_speed_due() -> bool:
-	if _speed_told or overlay != BeginnerSteps.OFF or wave_manager.wave_state != Enums.WaveState.COMBAT:
-		return false
-	var foes := stage.living_enemies()
-	if step == BeginnerSteps.ATTACK and _dash_horde >= 0:
-		return _is_horde_beaten(_dash_horde) and _wave1_hordes.max() > _dash_horde and not foes.is_empty() \
-				and stage.nearest_enemy_distance() > data.speed_down_at
-	var size := _wave_size if step == BeginnerSteps.ATTACK else _wave_peak
-	if foes.is_empty() or foes.size() + wave_manager.spawn_queue.size() >= size:
-		return false
-	return stage.nearest_enemy_distance() > data.speed_up_from
-
-
-## Which horde each unit of wave 1 belongs to: those out already are the first, then a new one
-## starts at each queued unit that opens a spawn group.
-func _count_hordes() -> void:
-	_wave1_units = stage.living_enemies()
-	_wave1_hordes.clear()
-	var horde := 0
-	for i in _wave1_units.size():
-		_wave1_hordes.append(horde)
-	var starts: Array[bool] = wave_manager._spawn_group_starts
-	for i in wave_manager.spawn_queue.size():
-		if i < starts.size() and starts[i] and not (_wave1_units.is_empty() and i == 0):
-			horde += 1
-		_wave1_hordes.append(horde)
-
-
-func _on_enemy_spawned(unit: Node) -> void:
-	if _wave1_hordes.is_empty() or _wave1_units.size() >= _wave1_hordes.size() or not unit is Enemy:
-		return
-	if (unit as Enemy).spawn_wave == 1 and not (unit as Enemy).besieging:
-		_wave1_units.append(unit)
-
-
-## The horde of a unit of wave 1, -1 for none.
-func _horde_of(unit: Node) -> int:
-	var at := _wave1_units.find(unit)
-	return _wave1_hordes[at] if at >= 0 else -1
-
-
-func _nearest_foe() -> Node:
-	var hero := stage.commander()
-	var best: Node = null
-	var best_d := INF
-	for unit: Node in stage.living_enemies():
-		var d := (unit as Node3D).global_position.distance_to(hero.global_position)
-		if d < best_d:
-			best_d = d
-			best = unit
-	return best
-
-
-## Every unit of the horde has come out and fallen.
-func _is_horde_beaten(horde: int) -> bool:
-	for i in _wave1_hordes.size():
-		if _wave1_hordes[i] != horde:
-			continue
-		if i >= _wave1_units.size():
-			return false
-		var unit := _wave1_units[i]
-		if is_instance_valid(unit) and not (unit as Enemy).is_dead:
-			return false
-	return true
-
-
-## The most units of the wave that runs seen at once, from its start.
-func _watch_wave_size() -> void:
-	if _speed_told or wave_manager.wave_state != Enums.WaveState.COMBAT:
-		return
-	if _peak_wave != wave_manager.current_wave:
-		_peak_wave = wave_manager.current_wave
-		_wave_peak = 0
-	_wave_peak = maxi(_wave_peak, stage.living_enemies().size() + wave_manager.spawn_queue.size())
-
-
-## The speed button works where it is taught and while the player is on their own.
-func _allows_speed() -> bool:
+## The speed buttons work once the guided waves are behind, and while the player is on their own.
+func allows_speed() -> bool:
 	return _is_over or wave_manager.current_wave >= SPEED_FROM_WAVE or step == BeginnerSteps.FREE \
-			or BeginnerSteps.ASIDES.has(step) or (step == BeginnerSteps.ATTACK and _speed_told)
+			or BeginnerSteps.ASIDES.has(step)
 
 
 func _start_aside(lesson: StringName) -> void:
 	_back = step
-	_cast_aside = lesson == BeginnerSteps.CAST
 	stage.freeze_fight()
 	# Between waves the clock would run on under a lesson that stands the fight still.
 	_aside_held_clock = wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held
@@ -1171,40 +1007,32 @@ func _start_aside(lesson: StringName) -> void:
 func _end_aside(done := true) -> void:
 	if done:
 		_finish_step(step, _back)
-	elif step == BeginnerSteps.CAST and _cast_aside:
-		# Cut short: it comes again the next time a skill is there to use.
-		_cast_due = true
 	elif practice.is_empty() and BeginnerSteps.CARD_LESSON.has(step):
 		# The cards lesson starts again the next time the gold pays for a card.
 		stage.rewards().stop_guided_offers()
 		stage.builds().holds_upgrades = false
 		_cards_told = false
 	stage.unfreeze()
-	_cast_aside = false
 	if _aside_held_clock:
 		_aside_held_clock = false
 		wave_manager.clock_held = false
-	if not _back_set_up or _back == BeginnerSteps.CAST:
-		# The step was never set up, or it stood the fight still for the aim, which comes back with it.
+	if not _back_set_up:
+		# The step was never set up.
 		_back_set_up = true
 		_go(_back)
 		return
 	step = _back
 	_set_quiet()
 	# A speed the lesson let the player pick holds no further where the step it goes back to keeps it off.
-	if not _allows_speed():
+	if not allows_speed():
 		TimeManager.reset_time_scale()
-	if step == BeginnerSteps.COUNTDOWN2 and practice.is_empty():
-		# The call is a lesson of its own: a pause first, not one lesson straight after the other.
-		_prompt_at = TimeManager.pausable_real_time + data.call_after
 	step_changed.emit(step)
 
 
 ## A lesson in the middle of the fight, the run going back to _back after it. In the beginner run
 ## the cards lesson is one too.
 func _is_aside(at: StringName) -> bool:
-	return BeginnerSteps.ASIDES.has(at) or (practice.is_empty() and BeginnerSteps.CARD_LESSON.has(at)) \
-			or (at == BeginnerSteps.CAST and _cast_aside)
+	return BeginnerSteps.ASIDES.has(at) or (practice.is_empty() and BeginnerSteps.CARD_LESSON.has(at))
 
 
 ## True once the account has learned the cards; an account that took them under the older steps too.
@@ -1269,8 +1097,8 @@ func _next_card_step() -> StringName:
 ## its moment in any later run, at any wave.
 func _triggers_left() -> bool:
 	return practice.is_empty() and (run_state.is_beginner or _is_over) and not _is_gone \
-			and not (_mithril_given and _potion_given and _broken_told and _smithy_told and _weather_told
-				and not _card_due and _scroll_at == INF and not _scroll_at_wave_end and not _cards_left() and not _cast_due)
+			and not (_mithril_given and _potion_given and _broken_told and _smithy_told
+				and not _card_due and _scroll_at == INF and not _scroll_at_wave_end and not _cards_left())
 
 
 ## Notes the wave the Fortress first fell low in, for the Mithril lesson.
@@ -1305,44 +1133,11 @@ func _due_trigger() -> StringName:
 			return BeginnerSteps.GIFT_SMITHY
 	if _cards_due():
 		return BeginnerSteps.CARD_RISE
-	if _cast_lesson_due():
-		return BeginnerSteps.CAST
-	if _weather_due():
-		return BeginnerSteps.WEATHER
 	return &""
 
 
-## The skill lesson left for later has a skill to use now, with enemies within the Battlecry's reach.
-func _cast_lesson_due() -> bool:
-	if not _cast_due or wave_manager.wave_state not in [Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT]:
-		return false
-	return _has_skill() and stage.nearest_enemy_distance() <= _battle_cry_reach()
-
-
-## The first weather of the account started a moment ago, its icon shows, and no boss is coming on:
-## in a boss wave the lesson waits until the boss is on the map.
-func _weather_due() -> bool:
-	if _weather_told or TimeManager.pausable_real_time < _weather_at + data.weather_wait:
-		return false
-	var chip := _weather_chip()
-	if chip == null or not chip.is_visible_in_tree():
-		return false
-	if wave_manager.is_boss_wave(wave_manager.current_wave):
-		return wave_manager.wave_state == Enums.WaveState.BOSS_COMBAT
-	return wave_manager.wave_state == Enums.WaveState.COMBAT
-
-
-func _weather_chip() -> WeatherChip:
-	return get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
-
-
-func _on_weather_changed(id: StringName, _wave: int) -> void:
-	if id != &"" and not _weather_told and _weather_at == INF:
-		_weather_at = TimeManager.pausable_real_time
-
-
 ## A triggered lesson waits for scenes, cards, the dash and the Battlecry, and for anything that stops
-## the fight; the aim of the cast is the one stop it may come over.
+## the fight.
 func _can_trigger(at: StringName) -> bool:
 	if not _triggers_left() or gift != &"" or overlay != BeginnerSteps.OFF or _pick_at != INF:
 		return false
@@ -1358,7 +1153,7 @@ func _can_trigger(at: StringName) -> bool:
 		return false
 	if wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
-	return not stage.is_fight_frozen() or at == BeginnerSteps.CAST or step != at
+	return not stage.is_fight_frozen() or step != at
 
 
 func _look_for_trigger() -> void:
@@ -1372,13 +1167,20 @@ func _look_for_trigger() -> void:
 
 
 ## Stops the fight while the thing waits in the middle of the screen for a press, then flies to its
-## place on the HUD.
+## place on the HUD. The dash and the Battlecry of the beginner run let the fight go on meanwhile.
 func _give(item: StringName) -> void:
 	gift = item
 	_gift_waits = true
 	_gift_until = INF
-	stage.freeze_fight()
+	if not _plays_through_gift():
+		stage.freeze_fight()
 	gift_changed.emit(gift)
+
+
+## True while the dash or the Battlecry flies to the HUD in the beginner run: the fight and the keys go
+## on, only that action waits for it to land.
+func _plays_through_gift() -> bool:
+	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY]
 
 
 ## True while what is handed over waits for the press that sends it on.
@@ -1534,14 +1336,6 @@ func _watch_commander() -> void:
 		var input: Variant = hero.command_input()
 		if input != null and input.get_move_vector() != Vector2.ZERO:
 			_moved_at = TimeManager.pausable_real_time
-	if step == BeginnerSteps.CAST and stage.is_fight_frozen() and not _cast and not TimeManager.is_paused:
-		hero.poll_frozen_skill()
-	if step == BeginnerSteps.TAUNT and TimeManager.pausable_real_time < _cry_kept_until:
-		if hero.battle_cry_cooldown() > 0.0:
-			_cry_kept_until = 0.0
-		elif not stage.is_fight_frozen() and not bool(hero.get(&"is_using_skill")) and not bool(hero.get(&"is_dodging")):
-			# A skill used just before held the key back: it goes off as soon as the skill is over.
-			hero.command_input().register_press(&"battle_cry")
 	# Only the dodge the lesson asks for, once the fight moves again.
 	if step == BeginnerSteps.DASH and not stage.is_fight_frozen() and bool(hero.get(&"is_dodging")):
 		_dashed = true
@@ -1561,10 +1355,6 @@ func _next_step() -> StringName:
 				return BeginnerSteps.LURE_APPROACH
 	if practice == &"skills" and step == BeginnerSteps.CARD_RISE:
 		return BeginnerSteps.CARD_MORE
-	if step == BeginnerSteps.SPEED_UP:
-		return BeginnerSteps.SPEED_WAIT if TimeManager.get_time_scale() > 1 and not _is_wave_over(_speed_wave) else _back
-	if step == BeginnerSteps.SPEED_WAIT and TimeManager.get_time_scale() > 1 and not _is_wave_over(_speed_wave):
-		return BeginnerSteps.SPEED_DOWN
 	if practice.is_empty() and BeginnerSteps.CARD_LESSON.has(step):
 		return _next_card_step()
 	if BeginnerSteps.ASIDES.has(step):
@@ -1629,6 +1419,8 @@ func _is_done() -> bool:
 		BeginnerSteps.LURE_WAIT:
 			return stage.commander().battle_cry_time_left() <= 0.0
 		BeginnerSteps.FIRST_ATTACK:
+			if practice.is_empty():
+				return TimeManager.pausable_real_time >= _attack_hint_until
 			return not stage.is_fight_frozen() and bool(stage.commander().get(&"is_attacking"))
 		BeginnerSteps.COUNTDOWN, BeginnerSteps.COUNTDOWN2:
 			return wave_manager.wave_state == Enums.WaveState.COMBAT
@@ -1638,9 +1430,14 @@ func _is_done() -> bool:
 		BeginnerSteps.DEFEND_OUT, BeginnerSteps.LEAVE_AGAIN:
 			return not in_town
 		BeginnerSteps.WAIT_ENEMY:
+			# The beginner run hands the dash over as an enemy comes within the Battlecry's reach.
+			if practice.is_empty():
+				return _is_wave_over(1) or stage.nearest_enemy_distance() <= _battle_cry_reach()
 			# A swing that comes while the commander dodges misses anyway: the next one is stopped.
 			return _is_wave_over(1) or (stage.find_striker() != null and not stage.commander().get(&"is_dodging"))
 		BeginnerSteps.DASH:
+			if practice.is_empty():
+				return gift == &""
 			return _dashed
 		BeginnerSteps.WAIT_CRY:
 			# The Battlecry is handed over all the same if the wave reaches the Fortress or falls first.
@@ -1660,16 +1457,6 @@ func _is_done() -> bool:
 					or not TownStallPanel.is_any_open(get_tree()))
 		BeginnerSteps.BROKEN_WEAPON, BeginnerSteps.GIFT_SCROLL:
 			return gift == &""
-		BeginnerSteps.WEATHER:
-			var chip := _weather_chip()
-			if chip == null or not chip.is_visible_in_tree():
-				return true
-			if _weather_read_at == INF and chip.is_tip_shown():
-				_weather_read_at = TimeManager.pausable_real_time
-			# A phone opens the list with a tap, which stays open: the fight moves on at once.
-			if PhoneInput.enabled:
-				return _weather_read_at != INF
-			return TimeManager.pausable_real_time >= _weather_read_at + data.weather_read
 		BeginnerSteps.ATTACK:
 			return _is_wave_over(1)
 		BeginnerSteps.CHARACTER:
@@ -1712,11 +1499,7 @@ func _is_done() -> bool:
 			return _drunk >= 2 or bag.potions == 0 or stage.hero_health().hp >= stage.hero_health().max_hp
 		BeginnerSteps.TAUNT:
 			if practice.is_empty():
-				if stage.is_fight_frozen() or stage.commander().battle_cry_cooldown() <= 0.0:
-					return false
-				if _cried_at == INF:
-					_cried_at = TimeManager.pausable_real_time
-				return TimeManager.pausable_real_time - _cried_at >= data.cry_to_cast
+				return gift == &""
 			if stage.living_siege().is_empty():
 				return true
 			# A unit can enter the circle late. Wait for the actual zone to expire.
@@ -1730,9 +1513,6 @@ func _is_done() -> bool:
 				if _cast_finished == INF:
 					_cast_finished = TimeManager.pausable_real_time
 				return TimeManager.pausable_real_time - _cast_finished >= 2.0
-			if practice.is_empty():
-				var runner := _skill_runner()
-				return _cast or runner == null or runner.get_skill_id(0) == &""
 			return _cast or stage.living_siege().is_empty()
 		BeginnerSteps.CLEAR_SIEGE:
 			if not stage.living_siege().is_empty():
@@ -1764,16 +1544,6 @@ func _is_done() -> bool:
 			return run_state.get_durability(_weapon) >= run_state.get_max_durability(_weapon)
 		BeginnerSteps.CARD_MORE:
 			return _picked or not _has_card(false)
-		BeginnerSteps.SPEED_UP:
-			return TimeManager.get_time_scale() >= TimeManager.SCALE_MAX or _is_wave_over(_speed_wave) \
-					or stage.nearest_enemy_distance() <= data.speed_down_at
-		BeginnerSteps.SPEED_WAIT:
-			return _is_wave_over(_speed_wave) or TimeManager.get_time_scale() == 1 \
-					or stage.nearest_enemy_distance() <= data.speed_down_at
-		BeginnerSteps.SPEED_DOWN:
-			return TimeManager.get_time_scale() == 1
-		BeginnerSteps.CALL_WAVE:
-			return not _can_call or TimeManager.pausable_real_time >= _call_until
 		BeginnerSteps.SWAP_AGAIN:
 			return _swapping or _picked or not _has_card(true)
 		BeginnerSteps.SWAP_PICK:
@@ -1792,24 +1562,12 @@ func _finish_step(left: StringName, next: StringName) -> void:
 	if not practice.is_empty() or left == BeginnerSteps.OFF:
 		return
 	match left:
-		BeginnerSteps.CAST:
-			# Credit the lesson board independently. The opening still has just one checkpoint, and an
-			# empty slot that let the step pass teaches nothing.
-			if _cast or _cast_before:
-				SaveManager.mark_lesson_done(&"skills")
-			_cast_done = _cast or _cast_before
-			if _cast_done:
-				mark_learned(_once_key(BeginnerSteps.CAST))
-			# With no skill to use yet, the lesson waits for one, once the Battlecry is learned.
-			_cast_due = not _cast_done and is_learned(_once_key(BeginnerSteps.TAUNT))
 		BeginnerSteps.CALL_WAVE:
 			if _weapon != &"":
 				mark_learned(BeginnerSteps.LESSON_WEAPON)
 		BeginnerSteps.SWAP_PICK:
 			mark_learned(BeginnerSteps.LESSON_SWAP)
-	# A skill used before its lesson teaches it all the same.
-	if run_state.is_beginner and left in BeginnerSteps.ONCE_STEPS and (not _quiet or left == BeginnerSteps.CAST) \
-			and (left != BeginnerSteps.CAST or _cast_done):
+	if run_state.is_beginner and left in BeginnerSteps.ONCE_STEPS and not _quiet:
 		mark_learned(_once_key(left))
 	if left in [BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_POTION, BeginnerSteps.GIFT_SMITHY]:
 		mark_learned(left)
@@ -1819,15 +1577,10 @@ func _finish_step(left: StringName, next: StringName) -> void:
 		mark_learned(BeginnerSteps.BROKEN_WEAPON)
 	if left == BeginnerSteps.GIFT_MITHRIL:
 		stage.marks.hide_gate()
-	# Learned once its effects showed, not when the icon went away first.
-	if left == BeginnerSteps.WEATHER and _weather_read_at != INF:
-		mark_learned(left)
-	if BeginnerSteps.SPEED_STEPS.has(left) and not BeginnerSteps.SPEED_STEPS.has(next):
-		mark_learned(BeginnerSteps.SPEED_UP)
 	if BeginnerSteps.CARD_LESSON.has(left) and not BeginnerSteps.CARD_LESSON.has(next):
 		mark_learned(BeginnerSteps.LESSON_CARDS)
-	# The opening is done once the skill was used and the cards are learned, whichever came last.
-	if _cast_done and cards_learned() and is_learned(_once_key(BeginnerSteps.TAUNT)) and run_state.is_beginner \
+	# The opening is done once the Battlecry is handed over and the cards are learned, whichever came last.
+	if cards_learned() and is_learned(_once_key(BeginnerSteps.TAUNT)) and run_state.is_beginner \
 			and not is_learned(BeginnerSteps.LESSON_BASICS):
 		mark_learned(BeginnerSteps.LESSON_BASICS)
 
@@ -1842,9 +1595,9 @@ func _go(next: StringName) -> void:
 	_view_ready = false
 	_prompt_at = 0.0
 	if practice.is_empty() and step in BeginnerSteps.AFTER_ACTION:
-		_prompt_at = TimeManager.pausable_real_time + (data.call_after if step == BeginnerSteps.COUNTDOWN2 else ACTION_REST)
+		_prompt_at = TimeManager.pausable_real_time + ACTION_REST
 	_scene_over = false
-	if not _allows_speed():
+	if not allows_speed():
 		TimeManager.reset_time_scale()
 	match step:
 		BeginnerSteps.MOVE:
@@ -1876,8 +1629,11 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.SUPPLY_FLIGHT:
 			_combat_resume_at = TimeManager.pausable_real_time + SUPPLY_FLIGHT_TIME
 		BeginnerSteps.FIRST_ATTACK:
+			_attack_hint_until = TimeManager.pausable_real_time + data.attack_hint
 			if not _quiet:
 				stage.hold_gate(true)
+			# The beginner run only shows the key beside the commander (BeginnerMouseHint).
+			if not _quiet and not practice.is_empty():
 				stage.commander().command_input().clear_held()
 				stage.freeze_fight()
 		BeginnerSteps.COUNTDOWN:
@@ -1892,19 +1648,18 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.WATCH_WAVE1:
 			wave_manager.clock_held = true
 			_play_wave(1, data.wave1_glide)
-			_wave_size = wave_manager.spawn_queue.size() + stage.living_enemies().size()
-			_count_hordes()
 		BeginnerSteps.DASH:
 			_dashed = false
-			if not _quiet and stage.find_striker() != null:
+			if practice.is_empty():
+				# Handed over as the fight goes on, nothing about how to dash.
+				if not _quiet:
+					_give(BeginnerSteps.GIFT_DASH)
+			elif not _quiet and stage.find_striker() != null:
 				_striker = stage.find_striker()
 				stage.freeze_fight()
-			if practice.is_empty() and not _quiet:
-				_give(BeginnerSteps.GIFT_DASH)
 		BeginnerSteps.ATTACK:
 			# However the dodge came about, the fight never stays stopped.
 			stage.unfreeze()
-			_dash_horde = _horde_of(_striker if is_instance_valid(_striker) else _nearest_foe())
 		BeginnerSteps.CARD_RISE:
 			if practice.is_empty():
 				_start_cards()
@@ -1932,7 +1687,6 @@ func _go(next: StringName) -> void:
 			_show_health_until = INF if practice.is_empty() else TimeManager.pausable_real_time + HEALTH_FOCUS
 		BeginnerSteps.TAUNT:
 			_pulled_siege = false
-			_cried_at = INF
 			stage.ready_battle_cry()
 			if practice.is_empty() and not _quiet:
 				_give(BeginnerSteps.GIFT_BATTLE_CRY)
@@ -1962,17 +1716,10 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.GIFT_SCROLL:
 			_scroll_at = INF
 			_give(BeginnerSteps.GIFT_ITEM_SCROLL)
-		BeginnerSteps.WEATHER:
-			_weather_told = true
-			_weather_read_at = INF
 		BeginnerSteps.CAST:
 			_cast = false
-			_cast_due = false
 			if not _quiet:
 				stage.ready_skills()
-			if practice.is_empty() and not _quiet:
-				# The fight stands still for the aim.
-				stage.freeze_for_skill()
 		BeginnerSteps.CLEAR_SIEGE:
 			stage.unfreeze()
 			stage.soften_siege()
@@ -1986,7 +1733,8 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.COUNTDOWN2:
 			stage.marks.hide_gate()
 			if _quiet:
-				# Learned in an earlier run: the clock runs down as in any break, nothing waits for the call.
+				# A real run: the clock runs down as in any break, nothing waits for the call (it has its
+				# reminder, BeginnerReminders).
 				_return_to_top_down()
 			else:
 				_wait_for_wave_button()
@@ -1998,9 +1746,6 @@ func _go(next: StringName) -> void:
 			# The wave after the one the dash was handed over in.
 			_play_wave(maxi(1, _dash_wave) + 1, data.wave2_glide)
 		BeginnerSteps.WAIT_CRY:
-			# Or they would shoot the wave down before it comes within reach of the Battlecry.
-			if not _quiet:
-				stage.freeze_towers()
 			_wall_hp = stage.fortress().health.hp
 		BeginnerSteps.WALK_TO_GATE:
 			# The enemies wait where they got to until the commander is out again.
@@ -2024,22 +1769,11 @@ func _go(next: StringName) -> void:
 			stage.drop_limits()
 			wave_manager.clock_held = false
 			run_state.equips_boss_drop = false
-		BeginnerSteps.SPEED_UP:
-			_speed_told = true
-			# Or the enemies would come near before the button is pressed.
-			stage.freeze_fight()
-		BeginnerSteps.SPEED_WAIT:
-			stage.unfreeze()
-			# Or they would shoot down the last ones before the lesson about slowing down.
-			stage.freeze_towers()
-		BeginnerSteps.SPEED_DOWN:
-			stage.freeze_fight()
 		BeginnerSteps.CALL_WAVE:
 			# The swap lesson just before only let the weapon change one way.
 			stage.teach_swap(&"")
 			wave_manager.clock_held = false
 			wave_manager.restart_prep_clock(data.free_time_after_repair)
-			_call_until = TimeManager.pausable_real_time + data.call_hint_time
 		BeginnerSteps.CARD_MORE:
 			_picked = false
 		BeginnerSteps.WHEEL_SWAP:
@@ -2248,12 +1982,12 @@ func _on_weapon_gained(id: StringName) -> void:
 
 
 func _on_time_scale_changed(scale: int) -> void:
-	if scale > 1 and is_active() and not _allows_speed():
+	if scale > 1 and is_active() and not allows_speed():
 		TimeManager.reset_time_scale.call_deferred()
-	elif scale > 1 and not _speed_told and practice.is_empty() and not BeginnerSteps.SPEED_STEPS.has(step):
+	elif scale > 1 and not _speed_told and practice.is_empty():
 		# Found on their own: nothing left to teach.
 		_speed_told = true
-		mark_learned(BeginnerSteps.SPEED_UP)
+		mark_learned(BeginnerSteps.LESSON_SPEED)
 
 
 #region The first fall

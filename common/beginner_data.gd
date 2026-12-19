@@ -30,10 +30,9 @@ extends Resource
 @export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
-## The speed button is taught once some of the wave are dead and the nearest of the rest is further
-## than speed_up_from metres; the way back to x1 once one is within speed_down_at.
-@export var speed_up_from: float
-@export var speed_down_at: float
+## Real seconds the mouse with its left button shows beside the commander for the first attack (the
+## attack button blinks on a phone); the fight goes on meanwhile.
+@export var attack_hint: float
 
 @export_group("Skill cards")
 ## The card sets in order, one for each card step: the ids shown (RewardService.ANY_ACTIVE draws an
@@ -43,16 +42,7 @@ extends Resource
 ## Seconds the fight stands still while the first card that can be paid rises out of the drawer.
 @export var card_rise_time: float
 
-@export_group("Early call")
-## Seconds the button that calls the next wave is pointed at; the fight goes on meanwhile.
-@export var call_hint_time: float
-## Real seconds from the start of the break before wave 2, or from the end of the cards lesson that came
-## in it, to the lesson about calling the wave early: two lessons never follow each other at once.
-@export var call_after: float
-
 @export_group("Battlecry")
-## Real seconds the fight goes on after the Battlecry before the skill lesson stops it.
-@export var cry_to_cast: float
 ## Real seconds a skill key pressed while the fight stood still is kept, to go off once it can.
 @export var keep_skill: float
 
@@ -83,12 +73,13 @@ extends Resource
 @export var card_foes: int
 @export var card_to_scroll: float
 
-@export_group("Weather")
-## Real seconds from the first weather of an account to its lesson, and how long the fight stays still,
-## counted from the first time the pointer goes over the weather's icon, to read what it does. A phone
-## does not wait: the tap that opens the list ends the lesson.
-@export var weather_wait: float
-@export var weather_read: float
+@export_group("Reminders")
+## The speed buttons, the early call and the weather's icon (BeginnerReminders): real seconds of play
+## from the first time each shows to its arrow when it was never used, how long the arrow stays, and the
+## seconds left between one arrow going and the next coming.
+@export var remind_after: float
+@export var remind_time: float
+@export var remind_gap: float
 
 @export_group("Places")
 ## Metres behind the entry point, deeper in the quarter, the commander starts the walking lesson from.

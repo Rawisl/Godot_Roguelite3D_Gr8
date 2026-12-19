@@ -16,6 +16,12 @@ const CURSOR_FREE_GROUP := &"frees_cursor"
 ## The guide's words beside an arrow, and their outline. Palette `beginner_caption`.
 const CAPTION_COLOR := Color("#ffe8ac")
 const CAPTION_OUTLINE := Color("#20130b")
+## The words under each reminder's arrow, on a PC and on a phone.
+const REMINDER_WORDS := {
+	BeginnerReminders.SPEED: [&"beginner.remind.speed", &"phone.beginner.remind.speed"],
+	BeginnerReminders.CALL: [&"beginner.countdown2.caption", &"phone.beginner.countdown2.caption"],
+	BeginnerReminders.WEATHER: [&"beginner.weather.where", &"phone.beginner.weather"],
+}
 
 ## Half width on the ground, and height, of the light round a wall slot with its column.
 @export var slot_reach := 1.0
@@ -60,6 +66,8 @@ var _place_at := 0.0
 var _step_before: StringName = &""
 var _arrows := Control.new()
 var _guide_arrow := TownArrow.new()
+## The arrows at the speed buttons, the early call and the weather left unused.
+var _reminders: BeginnerReminders
 ## The words over the weapon cell while the swap is taught: the key to hold.
 @onready var _hold_key := %HoldKey as Label
 
@@ -83,6 +91,8 @@ func _ready() -> void:
 	_guide_arrow.fill = guide_color
 	add_child(_arrows)
 	add_child(_guide_arrow)
+	if _run.practice.is_empty() and not _run.run_state.is_tutorial and not _run.run_state.is_training:
+		_reminders = BeginnerReminders.new(_run.data)
 	_run.step_changed.connect(_on_beginner_step)
 	if _run.practice.is_empty():
 		EventBus.pause_changed.connect(_on_pause_changed)
@@ -120,12 +130,14 @@ func _clear_light() -> void:
 
 
 func _process(delta: float) -> void:
+	_remind()
 	if _run.practice.is_empty() and (TimeManager.is_paused or _run.gift != &"" or _run.battle_cry_spent()
 			or _run.waiting_for_health_focus()):
 		_clear_light()
 		return
-	# The arrow to the smithy shows between lessons too, with nothing lit.
-	visible = (_run.is_active() or _run.leads_to_smithy()) and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
+	# The arrow to the smithy and the reminders show between lessons too, with nothing lit.
+	visible = (_run.is_active() or _run.leads_to_smithy() or _reminded() != &"") and not TimeManager.is_paused \
+			and _run.step != BeginnerSteps.DRINK_PAUSE
 	var shapes := _lit
 	find_places()
 	_has_target = visible and not _lit.is_empty() and not _run.prompt_pending()
@@ -141,6 +153,48 @@ func _process(delta: float) -> void:
 	_free_cursor(_has_target and _run.holds_clicks())
 	if visible:
 		_lead_the_way(delta)
+
+
+func _reminded() -> StringName:
+	return _reminders.showing() if _reminders != null else &""
+
+
+## Tells the reminders what shows and what was used; one may come up while nothing is lit and the fight
+## moves on its own.
+func _remind() -> void:
+	if _reminders == null:
+		return
+	var chip := _weather_chip()
+	var shown := {
+		BeginnerReminders.SPEED: _shown(speed_buttons) and _run.allows_speed(),
+		BeginnerReminders.CALL: _shown(start_button) and not (start_button as BaseButton).disabled,
+		BeginnerReminders.WEATHER: _shown(chip),
+	}
+	var used := {
+		BeginnerReminders.SPEED: TimeManager.get_time_scale() > 1,
+		BeginnerReminders.WEATHER: chip != null and chip.is_tip_shown(),
+	}
+	var free := _lit.is_empty() and _run.overlay == BeginnerSteps.OFF and _run.gift == &"" \
+			and not _run.stage.is_fight_frozen() and not TimeManager.is_paused and not ScreenManager.has_dialog()
+	_reminders.update(shown, used, free)
+
+
+func _weather_chip() -> WeatherChip:
+	return get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
+
+
+## Under what it reminds of, its arrow pointing up and the words past its tail.
+func _draw_reminder(push: float) -> void:
+	var target: Control = {BeginnerReminders.SPEED: speed_buttons, BeginnerReminders.CALL: start_button,
+			BeginnerReminders.WEATHER: _weather_chip()}.get(_reminded())
+	if not _shown(target):
+		return
+	var rect := _rect_of(target)
+	var tip := Vector2(rect.get_center().x, rect.end.y + buy_arrow_gap - push)
+	TownArrow.draw_head(_arrows, tip, Vector2.UP, buy_arrow_length, guide_color, _guide_arrow.outline)
+	var words: Array = REMINDER_WORDS[_reminded()]
+	var key: StringName = words[1] if PhoneInput.enabled else words[0]
+	_draw_caption(Vector2(rect.get_center().x, rect.end.y + buy_arrow_gap + buy_arrow_length + 20.0 + _caption_px()), tr(key))
 
 
 ## Over the lit weapon cell, as bright as the light.
@@ -183,9 +237,8 @@ func _is_frame_due() -> bool:
 		_place = place
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
-	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.SPEED_UP, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY,
-			BeginnerSteps.WEATHER, BeginnerSteps.CAST]:
+	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
+			BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + frame_pause) < frame_time
@@ -299,6 +352,9 @@ func find_places() -> void:
 		_light_circle(_hero_on_canvas(), revive_ring_radius)
 	if _run.overlay != BeginnerSteps.OFF or _run.is_quiet():
 		return
+	# The attack, the dash and the Battlecry of the beginner run light nothing: the fight goes on.
+	if _run.practice.is_empty() and _run.step in BeginnerSteps.ON_THE_MOVE:
+		return
 	match _run.step:
 		BeginnerSteps.MOVE:
 			# The phone's joystick until the first steps; a PC has its keys beside the commander. A stall
@@ -359,16 +415,8 @@ func find_places() -> void:
 			_light_cell(fortress_repair)
 			_light_fortress_bar()
 		BeginnerSteps.CAST:
-			# Once the skill is held, the light and the arrow go: the aim is free over the whole map while
-			# the fight still stands.
-			if _run.practice.is_empty() and _run.is_aiming_skill():
-				return
-			if (PhoneInput.enabled or _run.practice.is_empty()) and active_slots.get_child_count() > 0:
-				var slot := active_slots.get_child(0) as Control
-				_light_cell(slot)
-				if _run.practice.is_empty():
-					_buys_from = Vector2.UP
-					_buys.append(_rect_of(slot))
+			if PhoneInput.enabled and active_slots.get_child_count() > 0:
+				_light_cell(active_slots.get_child(0) as Control)
 		BeginnerSteps.REPAIR:
 			_buys_from = Vector2.DOWN
 			_buys.append(_rect_of(fortress_repair))
@@ -388,27 +436,9 @@ func find_places() -> void:
 			_light_risen_cards()
 		BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_AGAIN:
 			_light_wanted_cards()
-		BeginnerSteps.SPEED_UP:
-			# The fight stands still until the button is pressed up to the highest speed.
-			_light_box(speed_buttons, 10.0)
-			_buys.append(_rect_of(speed_buttons))
-			_clicks.append(_rect_of(speed_buttons))
-		BeginnerSteps.SPEED_DOWN:
-			# Only an arrow, as for speeding up; the fight stands still meanwhile.
-			_buys.append(_rect_of(speed_buttons))
-			_clicks.append(_rect_of(speed_buttons))
 		BeginnerSteps.SWAP_PICK:
 			for choice in reward_pick.call(&"get_swap_choices"):
 				_light_cell(choice as Control)
-		BeginnerSteps.WEATHER:
-			# The pointer goes over the icon through the light; an arrow from below and its words until
-			# the list of effects opens over them.
-			var chip := get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
-			if _shown(chip):
-				_light_cell(chip)
-				if not chip.is_tip_shown():
-					_buys_from = Vector2.DOWN
-					_buys.append(_rect_of(chip))
 
 
 ## A round control of the phone, by the PhoneControls method that gives its rect.
@@ -531,6 +561,8 @@ func _light_smithy() -> void:
 ## Each arrow lies beside its button and breathes toward it, like the one that shows the way.
 func _draw_buy_arrows() -> void:
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
+	if _reminded() != &"":
+		_draw_reminder(push)
 	if _run.step == BeginnerSteps.FIRST_ATTACK and _has_target:
 		_draw_attack_cue(push)
 		return
@@ -555,31 +587,6 @@ func _draw_buy_arrows() -> void:
 	for button in _buys:
 		var tip := button.get_center() + _buys_from * (button.size * 0.5 + Vector2.ONE * (buy_arrow_gap - push))
 		TownArrow.draw_head(_arrows, tip, -_buys_from, buy_arrow_length, guide_color, _guide_arrow.outline)
-	var caption := _arrow_caption()
-	if caption != "" and not _buys.is_empty():
-		# Past the arrow's tail, what to do with what it points at.
-		var reach := buy_arrow_gap + buy_arrow_length + 20.0
-		var button := _buys[0]
-		var centre := Vector2(button.get_center().x, button.end.y + reach + _caption_px())
-		if _buys_from == Vector2.UP:
-			centre.y = button.position.y - reach
-		_draw_caption(centre, caption)
-
-
-## The words that go with the arrow of this step, empty for none.
-func _arrow_caption() -> String:
-	if not _run.practice.is_empty():
-		return ""
-	match _run.step:
-		BeginnerSteps.WEATHER:
-			return tr(&"phone.beginner.weather" if PhoneInput.enabled else &"beginner.weather.where")
-		BeginnerSteps.COUNTDOWN2:
-			return tr(&"phone.beginner.countdown2.caption" if PhoneInput.enabled else &"beginner.countdown2.caption")
-		BeginnerSteps.CAST:
-			if PhoneInput.enabled:
-				return tr(&"phone.beginner.cast.key")
-			return tr(&"beginner.cast.key").format({"key": TutorialHint.cap_text(CommanderInput.SKILLS[0])})
-	return ""
 
 
 ## The arrow and caption draw on the foreground canvas, above the dim shader.

@@ -61,6 +61,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
 [ext_resource type="PackedScene" path="res://ui/world/skill_aim_marker.tscn" id="65_skillaim"]
 [ext_resource type="Script" path="res://ui/world/enemy_route.gd" id="66_route"]
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_mouse_hint.gd" id="75_bmouse"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -435,6 +436,11 @@ hint_card = NodePath("../BeginnerHint")
 
 [node name="BeginnerMoveKeys" parent="Root" instance=ExtResource("73_bmove")]
 layout_mode = 0
+
+[node name="BeginnerMouseHint" type="Control" parent="Root"]
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("75_bmouse")
 
 [node name="BeginnerViewToast" parent="Root" instance=ExtResource("74_bview")]
 layout_mode = 1

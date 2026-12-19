@@ -1624,15 +1624,6 @@ phone.beginner.swap_again,Vàng và thẻ vẫn còn nguyên.\nChạm lại th�
 beginner.swap_pick.action,Chọn kỹ năng muốn bỏ
 beginner.swap_pick.where,"Bấm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì bấm ra ngoài."
 phone.beginner.swap_pick,"Chạm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì chạm ra ngoài."
-beginner.speed_up.action,Tăng tốc lên x3
-beginner.speed_up.where,"Số địch còn lại đang ở xa, không cần đứng chờ.\nBấm nút tốc độ ở góc trên bên phải tới khi thành x3."
-phone.beginner.speed_up,"Số địch còn lại đang ở xa, không cần đứng chờ.\nChạm nút tốc độ ở góc trên bên phải tới khi thành x3."
-beginner.speed_wait.action,Chờ địch tới gần
-beginner.speed_wait.where,Trận đấu đang chạy nhanh gấp ba.\nĐịch tới gần thì sẽ dừng lại để bạn giảm tốc.
-phone.beginner.speed_wait,Trận đấu đang chạy nhanh gấp ba.\nĐịch tới gần thì sẽ dừng lại để bạn giảm tốc.
-beginner.speed_down.action,Giảm tốc về x1
-beginner.speed_down.where,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nBấm nút tốc độ một lần nữa để về x1."
-phone.beginner.speed_down,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nChạm nút tốc độ một lần nữa để về x1."
 beginner.call_wave.action,Gọi sớm đợt tiếp theo
 beginner.call_wave.where,"Bấm nút Gọi sớm để gọi sớm wave tiếp theo."
 phone.beginner.call_wave,"Chạm nút Gọi sớm để gọi sớm wave tiếp theo."
@@ -1652,15 +1643,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.action,Xem thời tiết
 beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
 phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
 beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
 phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.cast.key,Nhấn {key}
-phone.beginner.cast.key,Giữ và kéo để chọn vùng tung kỹ năng
+beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
+phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động

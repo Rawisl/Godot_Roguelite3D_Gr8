@@ -232,19 +232,6 @@ func freeze_fight() -> void:
 	freeze_enemies()
 
 
-## Keep skill press, aim and release working while the character and its animations stand still.
-func freeze_for_skill() -> void:
-	# The zone has ended. Do not freeze its fade-out over the aiming marker.
-	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
-	if zone != null and commander().battle_cry_time_left() <= 0.0:
-		zone.hide()
-	freeze_fight()
-	var reader := commander().command_input() as CommanderInput
-	reader.clear_held()
-	_stop_node(reader)
-	reader.process_mode = Node.PROCESS_MODE_PAUSABLE
-
-
 ## Stops the wave and the towers; the commander goes on.
 func freeze_enemies() -> void:
 	_stop_node(wave_manager)

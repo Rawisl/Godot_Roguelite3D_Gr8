@@ -38,8 +38,6 @@ const KEYS := {
 	BeginnerSteps.VISIT_SMITHY: [[&"interact", &"tutorial.key.smithy"]],
 	BeginnerSteps.SMITHY: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
 	BeginnerSteps.CARD_MORE: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
-	BeginnerSteps.SPEED_UP: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
-	BeginnerSteps.SPEED_DOWN: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
 	BeginnerSteps.COUNTDOWN2: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.CALL_WAVE: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.SWAP_AGAIN: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
@@ -109,10 +107,6 @@ func show_step(step: StringName) -> void:
 		BeginnerSteps.WAIT_ENEMY:
 			if _run.practice == &"combat":
 				keys = [[&"tutorial.key.mouse", &"tutorial.key.attack"]]
-		BeginnerSteps.TAUNT:
-			if _run.practice.is_empty():
-				# The fight stands still for the key alone.
-				keys = [keys[0]]
 	_key_mark_start = -INF
 	_ringed_caps.clear()
 	var chips := _keys.get_children()
