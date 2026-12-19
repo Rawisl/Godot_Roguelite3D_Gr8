@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tàn Dương Bất Diệt</title>
+<!--
+  Entry page of the itch.io upload. The zip holds two web builds:
+    pc/      desktop texture formats (S3TC/BPTC)   preset "Web PC"
+    mobile/  phone texture formats (ETC2/ASTC)     preset "Web Mobile"
+  This page sends a phone to mobile/ and anything else to pc/, so each player downloads one build.
+  ?pc or ?mobile in the address picks one by hand (an iPad that reports itself as a Mac, a test).
+  Built by tools/web/pack_itch.sh.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #c9c1ae;
+    font: 15px/1.5 system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; }
+  a { color: #e8a54b; margin: 0 10px; }
+</style>
+<script>
+  (function () {
+    var query = window.location.search;
+    var forced = /[?&]pc\b/.test(query) ? "pc" : (/[?&]mobile\b/.test(query) ? "mobile" : "");
+    var ua = navigator.userAgent || "";
+    var hints = navigator.userAgentData;
+    var phone = (hints && hints.mobile === true)
+      || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
+      // iPadOS asks for the desktop site and calls itself a Mac: a Mac has no touch screen.
+      || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var build = forced || (phone ? "mobile" : "pc");
+    window.location.replace(build + "/index.html" + query + window.location.hash);
+  })();
+</script>
+</head>
+<body>
+  <noscript>
+    <p>Trò chơi cần JavaScript.</p>
+  </noscript>
+  <p>Đang mở trò chơi…<br>
+    <a href="pc/index.html">Bản máy tính</a>
+    <a href="mobile/index.html">Bản điện thoại</a>
+  </p>
+</body>
+</html>
