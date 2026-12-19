@@ -10,8 +10,9 @@ large textures lose little at half their size and take a quarter of the memory.
 apply keeps a copy of every .import file it changes in .godot/mobile_textures_backup and sets
 process/size_limit on it; restore puts the copies back. The rule:
   - a VRAM-compressed (3D) texture with mipmaps, of 512 px or more on its long side,
-  - any texture not VRAM-compressed, of 1024 px or more,
-  except the paths in KEEP. A VRAM texture without mipmaps keeps its size: the ETC2 the phone build
+  - a texture not VRAM-compressed, of 1024 px or more, under SCALED_FOLDERS only,
+  except the paths in KEEP. Other 2D art is drawn at its pixel size (a Sprite2D, a region, a
+  nine-patch margin): halved it showed at half size, like the boss intro portraits did. A VRAM texture without mipmaps keeps its size: the ETC2 the phone build
   uses came out black for those at half size (the characters and props went dark).
 """
 import pathlib
@@ -24,6 +25,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 BACKUP = ROOT / ".godot" / "mobile_textures_backup"
 SKIP_DIRS = {".godot", ".git", "tests", "tools", "addons", "export_templates"}
 KEEP: set[str] = set()
+# 2D art that is always scaled to a set size on screen, whatever its pixel size: the encyclopedia
+# clips (frames cut as a fraction of the sheet) and the loading card art (an expanding TextureRect).
+SCALED_FOLDERS = ("res://contents/assets/encyclopedia/clips/", "res://ui/screens/arena_loading/")
 VRAM_MIN = 512
 OTHER_MIN = 1024
 
@@ -73,6 +77,8 @@ def targets():
             continue
         long_side = max(size)
         vram = re.search(r"^compress/mode=2$", text, re.M) is not None
+        if not vram and not res.startswith(SCALED_FOLDERS):
+            continue
         if long_side < (VRAM_MIN if vram else OTHER_MIN):
             continue
         if vram and re.search(r"^mipmaps/generate=true$", text, re.M) is None:
