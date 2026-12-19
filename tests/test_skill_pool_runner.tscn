@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://6lt0hc4p5jsd"]
+
+[ext_resource type="Script" uid="uid://cxgc26kv4f6hq" path="res://tests/test_skill_pool_runner.gd" id="1_run"]
+
+[node name="TestSkillPoolRunner" type="Node"]
+script = ExtResource("1_run")
