@@ -21,6 +21,59 @@ static func open(meta: Dictionary, profile: Dictionary, chest: ChestData, count:
 	return results
 
 
+## The results with the same card gathered into one entry, the low tiers first and, inside a tier, in the
+## order the cards came. An entry: the fields of a result, with "count" (how many chests gave the card),
+## "is_new" true when any of them unlocked it, "shards" and "prestige" added up, and "level" and
+## "shards_total" as the card stood after the last one.
+static func merge(results: Array[Dictionary]) -> Array[Dictionary]:
+	var by_card: Dictionary = {}
+	var order: Array[StringName] = []
+	for result in results:
+		var card: StringName = result["card"]
+		if not by_card.has(card):
+			var entry: Dictionary = result.duplicate()
+			entry["count"] = 0
+			entry["is_new"] = false
+			entry["shards"] = 0
+			entry["prestige"] = 0
+			by_card[card] = entry
+			order.append(card)
+		var merged: Dictionary = by_card[card]
+		merged["count"] = int(merged["count"]) + 1
+		merged["is_new"] = merged["is_new"] or result["is_new"]
+		merged["shards"] = int(merged["shards"]) + int(result["shards"])
+		merged["prestige"] = int(merged["prestige"]) + int(result["prestige"])
+		merged["level"] = result["level"]
+		merged["shards_total"] = result["shards_total"]
+	var merged_list: Array[Dictionary] = []
+	for tier in RewardConfig.Tier.size():
+		for card in order:
+			if int(by_card[card]["tier"]) == tier:
+				merged_list.append(by_card[card])
+	return merged_list
+
+
+## Splits merged entries into screens: one tier at a time, low to high, at most per_page cards on a
+## screen. A page: {"tier", "cards", "first" (the first page of its tier), "final" (a page of the highest
+## tier that came)}.
+static func paginate(merged: Array[Dictionary], per_page: int) -> Array[Dictionary]:
+	var top := -1
+	for entry in merged:
+		top = maxi(top, int(entry["tier"]))
+	var pages: Array[Dictionary] = []
+	for tier in RewardConfig.Tier.size():
+		var of_tier: Array[Dictionary] = []
+		for entry in merged:
+			if int(entry["tier"]) == tier:
+				of_tier.append(entry)
+		var start := 0
+		while start < of_tier.size():
+			pages.append({"tier": tier, "cards": of_tier.slice(start, start + maxi(per_page, 1)),
+					"first": start == 0, "final": tier == top})
+			start += maxi(per_page, 1)
+	return pages
+
+
 ## What a batch of results gave: the cards that were new, the shards by card and the prestige.
 static func summarize(results: Array[Dictionary]) -> Dictionary:
 	var new_cards: Array[StringName] = []

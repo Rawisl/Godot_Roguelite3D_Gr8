@@ -1828,18 +1828,15 @@ menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
 chest.count,Đang có: {n}
-chest.empty,Chưa có rương nào. Hạ boss trong trận để nhận rương.
 chest.open_x1,Mở x1
 chest.open_x10,Mở x10
-chest.open_x100,Mở x100
-chest.skip,Bỏ qua
-chest.next,Tiếp
-chest.to_summary,Tổng kết
-chest.batch,Đợt {i}/{n}
+chest.open_all,Mở tất cả
+chest.hint,Chạm để tiếp tục · Giữ để bỏ qua
 chest.new,MỚI
 chest.shards,+{n} mảnh
 chest.prestige,+{n} Danh vọng
-chest.shard_bar,{cur}/{need} mảnh
+chest.shard_ready,Có thể nâng cấp
+chest.shard_missing,Thiếu {n} mảnh để lên cấp
 chest.summary_title,Tổng kết
 chest.summary_new,Thẻ mới
 chest.summary_shards,Mảnh nhận được
@@ -1864,6 +1861,9 @@ survival.multiplier,Phần thưởng x{mult}
 survival.ended,Kết thúc ở {mult}x
 debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
 debug.cheat.campaign_leave,Vào thành (kết thúc)
+debug.cheat.campaign_add_chests,+5 rương Tro Tàn
+debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
+debug.cheat.campaign_chests,Rương của run
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng
@@ -1915,6 +1915,3 @@ skill.stat.push,Đẩy lùi
 skill.stat.burst_push,Đẩy lùi khi nổ
 skill.stat.hit_interval,Nhịp đánh
 skill.stat.hits,Số đòn
-debug.cheat.campaign_add_chests,+5 rương Tro Tàn
-debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
-debug.cheat.campaign_chests,Rương của run

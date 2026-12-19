@@ -1,9 +1,13 @@
 [gd_resource type="Resource" script_class="ChestData" format=3 uid="uid://ctuviqp5k6tsy"]
 
 [ext_resource type="Script" uid="uid://c1pjnah3nnm2c" path="res://common/chest_data.gd" id="1_chest"]
+[ext_resource type="PackedScene" path="res://art/models/chests/chest_common.glb" id="3_model"]
+[ext_resource type="Texture2D" path="res://ui/icons/chests/chest_common.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_chest")
 id = &"ash"
 name_key = &"chest.ash.name"
+icon = ExtResource("2_icon")
+model = ExtResource("3_model")
 tier_weights = PackedFloat32Array(55, 30, 12, 3)
