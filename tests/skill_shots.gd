@@ -22,6 +22,7 @@ const SLOW_TIME := 0.25
 ## side: seen from the side (SIDE_CAMERA), for skills that travel far along the aim.
 ## circle: the aim goes round the target this far out while recording, for skills that chase it.
 ## release: game seconds after the cast when a click sends the skill off (Blade Rain).
+## attacks: the sword is swung all through the clip (Phantom Echo copies the swings).
 const SKILLS := {
 	&"whirlwind": {target = Vector3(0, 0, -3), focus = Vector3(0, 0.5, 0), zoom = 1.15, length = 1.2},
 	&"sword_wave": {target = Vector3(0, 0, -6), focus = Vector3(0, 0.5, -4.5), zoom = 1.45, side = true, length = 1.6},
@@ -34,6 +35,16 @@ const SKILLS := {
 	&"triple_dash": {target = Vector3(0, 0, -7), focus = Vector3(0, 0.5, -4.0), zoom = 1.3, side = true, length = 2.6},
 	&"blade_rain": {target = Vector3(0, 0, -4), focus = Vector3(0, 0.5, -2.5), zoom = 1.9, length = 6.0,
 		circle = 2.2, release = 2.6},
+	# The skills with one tier (a clip of their own, recorded once as <id>_low).
+	&"lightning_strike": {target = Vector3(0, 0, -4), focus = Vector3(0, 0.5, -2.0), zoom = 1.6, length = 2.2},
+	&"fox_fire": {target = Vector3(0, 0, -4), focus = Vector3(0, 0.5, -0.5), zoom = 1.1, length = 2.6},
+	&"wind_step": {target = Vector3(0, 0, -3), focus = Vector3(0, 0.4, 0), zoom = 1.7, length = 3.4},
+	&"torrent": {target = Vector3(0, 0, -6), focus = Vector3(0, 0.5, -3.8), zoom = 2.2, length = 3.4},
+	&"mirror_fox": {target = Vector3(0, 0, -4), focus = Vector3(0, 0.5, -1.5), zoom = 2.2, length = 4.4},
+	&"spirit_shield": {target = Vector3(0, 0, -3), focus = Vector3(0, 0.6, 0), zoom = 1.05, length = 5.0},
+	&"phantom_echo": {target = Vector3(0, 0, -3), focus = Vector3(0, 0.6, -0.5), zoom = 1.4, length = 3.4, attacks = true},
+	&"arcane_lance": {target = Vector3(0, 0, -9), focus = Vector3(0, 0.3, -6.5), zoom = 3.3, length = 2.4},
+	&"celestial_rupture": {target = Vector3(0, 0, -8), focus = Vector3(0, 0.5, -5.5), zoom = 3.0, length = 3.4},
 }
 const SWORDS: Array[StringName] = [&"sword_base", &"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
 ## Game seconds of a sword clip: the whole combo.
@@ -86,7 +97,11 @@ func _ready() -> void:
 	if skills:
 		for id: StringName in SKILLS:
 			if only.is_empty() or String(id) in only:
-				for high in [false, true]:
+				var single := false
+				for data in SkillRunner.SKILLS:
+					if data.id == id:
+						single = data.single_tier
+				for high in ([false] if single else [false, true]):
 					await _record_skill(id, high)
 	if swords:
 		for id in SWORDS:
@@ -161,6 +176,8 @@ func _record(folder: String, length: float, first: int, spec := {}) -> void:
 		var at := i / FPS
 		if spec.has("circle"):
 			_aim = spec.target + Vector3(sin(at * 2.4), 0.0, -cos(at * 2.4)) * float(spec.circle)
+		if spec.get("attacks", false):
+			_commander.call(&"_try_attack")
 		if spec.has("release") and not released and at >= float(spec.release):
 			released = true
 			_commander.call(&"_try_attack")
