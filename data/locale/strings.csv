@@ -1824,8 +1824,8 @@ skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Dựng ma trận ma pháp nhiều tầng trên vùng chỉ định, rồi giáng cột năng lượng khổng lồ xuống gây sát thương cực lớn lên mọi kẻ địch bên trong và để lại vết nứt năng lượng"
 bestiary.skill.celestial_rupture.notes,"Chỉ huy chỉ một điểm trong tầm 12 m (chỗ con trỏ chuột) và dựng ở đó một ma trận ma pháp: vòng lớn bán kính 8 m trên mặt đất cùng nhiều vòng nhỏ lớn khác nhau nổi phía trên, chung một tâm. Sau 0,4 giây cột năng lượng giáng xuống tâm ma trận và nổ ba lần (0,4 giây sau khi niệm, rồi 0,4 và 0,6 giây nữa), mỗi lần là một vùng đánh riêng gây 20%, 30% và 50% sát thương Phép, nên tổng là cực lớn; lần nổ cuối còn có sóng xung kích đầy đủ lên mọi kẻ địch bên trong, kèm sóng xung kích lan rộng. Sau đó mặt đất còn vết nứt năng lượng trong ít giây, chỉ để nhìn. Đã niệm thì đòn luôn rơi xuống, kể cả khi Chỉ huy bị ngắt. Chỉ có một bậc: thẻ S."
 menu.chests,Rương
-chest.ash.name,Rương Tro Tàn
-chest.dusk.name,Rương Tàn Dương
+chest.ash.name,Rương thường
+chest.dusk.name,Rương đặc biệt
 chest.count,Đang có: {n}
 chest.empty,Chưa có rương nào. Hạ boss trong trận để nhận rương.
 chest.open_x1,Mở x1

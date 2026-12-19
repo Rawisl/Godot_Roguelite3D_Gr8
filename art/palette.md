@@ -907,8 +907,8 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| chest_ash | `#A3A3AD` | Màu rương Tro Tàn: ô màu thay icon trên màn Rương, và cột sáng khi rương rơi trong trận | `data/config/chests/ash.tres` (`color`) |
-| chest_dusk | `#FF9933` | Màu rương Tàn Dương, dùng như trên | `data/config/chests/dusk.tres` (`color`) |
+| chest_ash | `#A3A3AD` | Màu rương thường: ô màu thay icon trên màn Rương, và cột sáng khi rương rơi trong trận | `data/config/chests/ash.tres` (`color`) |
+| chest_dusk | `#FF9933` | Màu rương đặc biệt, dùng như trên | `data/config/chests/dusk.tres` (`color`) |
 | chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
 | chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `collection_card.gd` (`text_color`, `info_color`) |
 | chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
