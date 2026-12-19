@@ -41,7 +41,8 @@ func end() -> void:
 
 ## True when info was blocked whole. owner is the commander, source of the reflected hit.
 func absorb(info: DamageInfo, owner: Node3D) -> bool:
-	if not active or info == null:
+	# A burn or poison tick is no blow: it goes through and uses up none of the shield.
+	if not active or info == null or info.is_dot:
 		return false
 	hits_left -= 1
 	if is_instance_valid(info.source) and info.source != owner and info.source.has_method(&"take_damage"):

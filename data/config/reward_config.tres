@@ -40,4 +40,3 @@ card_tiers = Dictionary[StringName, int]({
 &"whirlwind": 0,
 &"wind_step": 0
 })
-rank_up_chances = null

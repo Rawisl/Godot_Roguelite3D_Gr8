@@ -998,7 +998,7 @@ func mark_straggler() -> void:
 func enter_frenzy() -> void:
 	if is_dead or is_frenzied or is_boss():
 		return
-	taunted_by_player = false
+	_clear_taunt_flags()
 	taunt_timer = 0.0
 	breaking_through = false
 	if current_state == Enums.EnemyState.SPAWN or current_state == Enums.EnemyState.STAGGER:
@@ -1773,12 +1773,12 @@ func _update_timers(delta: float) -> void:
 	if taunt_timer > 0.0:
 		taunt_timer -= delta
 		if taunt_timer <= 0.0:
-			taunted_by_player = false
+			_clear_taunt_flags()
 			_find_best_target()
 		elif taunted_by_player:
 			var cmd := _taunt_target()
 			if cmd == null or global_position.distance_to(cmd.global_position) > GameConfig.leash_distance:
-				taunted_by_player = false
+				_clear_taunt_flags()
 				taunt_timer = 0.0
 				provoked_by_player = false
 				provoked_timer = 0.0
@@ -1977,8 +1977,8 @@ func _update_state(delta: float) -> void:
 			if not is_instance_valid(current_target) or not _is_target_valid(current_target):
 				_retarget_now()
 				return
-			# Around the hero the unit follows on the outer ring until a place comes free.
-			if _is_hero(current_target):
+			# Around the hero (or the decoy that taunted it) the unit follows on the outer ring until a place comes free.
+			if _is_crowd_target(current_target):
 				if _try_hold_hero_place(current_target):
 					change_state(Enums.EnemyState.CHASE)
 					return
@@ -2097,6 +2097,12 @@ func _send_swing_telegraph(windup: float) -> void:
 
 func _is_hero(t: Node3D) -> bool:
 	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
+
+
+## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
+## and waits round on the wait ring.
+func _is_crowd_target(t: Node3D) -> bool:
+	return _is_hero(t) or (taunted_by_decoy and t == taunt_anchor and is_instance_valid(t))
 
 
 ## Flat direction the unit faces (the model looks along +Z of its yaw).
@@ -2240,6 +2246,9 @@ func _is_target_ahead(target_pos: Vector3, tolerance: float = 0.5) -> bool:
 func _is_target_valid(t: Node3D) -> bool:
 	if t == null or not is_instance_valid(t) or t.is_queued_for_deletion():
 		return false
+	# The decoy that taunted this unit is in no group, but it is a target as long as the taunt holds.
+	if taunted_by_decoy and t == taunt_anchor:
+		return true
 	if _is_skipped_full_target(t):
 		return false
  
@@ -2288,6 +2297,13 @@ func _get_valid_commander() -> Node3D:
 		return cmd
 	return null
  
+## Ends the hold the commander, or a decoy of it, has on this unit.
+func _clear_taunt_flags() -> void:
+	taunted_by_player = false
+	taunted_by_decoy = false
+	taunt_anchor = null
+
+
 ## The node a taunted unit goes for: the decoy that taunted it while that stays, else the commander.
 ## A decoy that is gone ends the taunt (null).
 func _taunt_target() -> Node3D:
@@ -2385,7 +2401,7 @@ func _find_best_target() -> void:
 					change_state(Enums.EnemyState.WAIT)
 				return
 			else:
-				taunted_by_player = false
+				_clear_taunt_flags()
 				taunt_timer = 0.0
 				provoked_by_player = false
 				provoked_timer = 0.0
@@ -2530,7 +2546,7 @@ func _uses_melee_slot(t: Node3D) -> bool:
  
 ## Returns false when the unit must WAIT: within crowd_claim_distance of the target and no slot is free.
 func _try_hold_melee_slot(t: Node3D) -> bool:
-	if _is_hero(t):
+	if _is_crowd_target(t):
 		return _try_hold_hero_place(t)
 	if not _uses_melee_slot(t) or t.has_melee_slot(self):
 		return true
@@ -2941,7 +2957,7 @@ func release_commander_aggro() -> void:
 		return
 	provoked_by_player = false
 	provoked_timer = 0.0
-	taunted_by_player = false
+	_clear_taunt_flags()
 	taunt_timer = 0.0
 	hero_mode = HeroMode.OPEN
 	hero_chase_left = 0.0

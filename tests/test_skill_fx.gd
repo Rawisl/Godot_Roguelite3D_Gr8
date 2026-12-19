@@ -39,6 +39,8 @@ const WALL_X := 2.5
 var passes: int = 0
 var fails: int = 0
 var _fx: SkillFxManager
+## The effect nodes the manager keeps for good (one per single tier skill); they are not litter.
+var _permanent: Array[Node] = []
 var _commander: Node3D
 
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_fx = SkillFxManager.new()
 	add_child(_fx)
 	await _frames(2)
+	_permanent.assign(_fx.get_children())
 
 	await test_whirlwind_placed()
 	await test_whirlwind_on_game_time()
@@ -459,7 +462,7 @@ func test_run_started_clears() -> void:
 	EventBus.run_started.emit()
 	await _frames(2)
 	assert_true(_fx.get_active_count() == 0, "run_started clears every effect")
-	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion())
+	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n in _permanent and not n.is_queued_for_deletion())
 	assert_true(left.is_empty(), "no mesh or particle node is left behind")
 
 
@@ -731,7 +734,7 @@ func _fire_wave(origin: Vector3, dir: Vector3) -> void:
 
 ## Mesh and particle nodes under the manager that are not already queued for deletion.
 func _tempest_nodes_left() -> int:
-	return _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion()).size()
+	return _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n in _permanent and not n.is_queued_for_deletion()).size()
 #endregion
 
 

@@ -27,6 +27,7 @@ func _ready() -> void:
 	await test_wind_step()
 	await test_torrent()
 	await test_mirror_fox()
+	await test_mirror_fox_chase()
 	await test_spirit_shield()
 	await test_phantom_echo()
 	await test_arcane_lance()
@@ -299,6 +300,7 @@ func test_mirror_fox() -> void:
 	await _settle()
 	assert_true(commander._pull_velocity.dot(Vector3.BACK) > 0.0, "the caster is pulled back from the aim")
 	assert_true(near.taunted_by_player and near.current_target == decoy and near.taunt_anchor == decoy, "an enemy in the circle is taunted onto the decoy")
+	assert_true(near._is_target_valid(decoy), "the decoy that taunted a unit is a valid target for it, so the unit goes for it")
 	assert_true(not far.taunted_by_player, "an enemy outside the circle is not taunted")
 	assert_true(boss.is_boss() and not boss.taunted_by_player, "a boss ignores the taunt")
 	assert_true(near._taunt_target() == decoy, "a taunted unit keeps going for the decoy, not the commander")
@@ -334,6 +336,10 @@ func test_spirit_shield() -> void:
 	var runner: SkillRunner = commander.skill_runner
 	runner.set_skill_level(&"spirit_shield", 1)
 	var hp: int = commander.health.hp
+	var lone := CommanderShield.new()
+	lone.start(3, 10.0, 1.0, Enums.DamageType.MAGIC)
+	var tick := DamageInfo.outgoing(5.0, 1.0, Enums.DamageType.PHYSICAL, attacker, 0.0, Vector3.ZERO, true)
+	assert_true(not lone.absorb(tick, commander) and lone.hits_left == 3, "a burn or poison tick is not blocked and uses up none of the shield")
 	var blow := func() -> DamageInfo:
 		var info := DamageInfo.new(40, Enums.DamageType.PHYSICAL, attacker, 8.0, Vector3.LEFT)
 		return info
@@ -584,3 +590,36 @@ func test_cast_previews() -> void:
 	var spot := SkillAim.of(runner, 0).landing(&"celestial_rupture", commander, Vector3(0, 0, -40.0), Vector3.FORWARD)
 	assert_true(is_equal_approx(spot.z, -12.0), "the strike's preview lands where the skill does, within cast_range")
 	commander.free()
+
+
+## The units a decoy taunts really go for it (physics on): they chase and hit it instead of walking on to the Fortress,
+## and those the crowd limit holds back wait on the ring round the decoy.
+func test_mirror_fox_chase() -> void:
+	print("\n[GROUP 6b] Mirror Fox: the taunted units go for the decoy")
+	var data := _skill("mirror_fox")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.FORWARD
+	var spot := Vector3(-3.0, 0, 0)
+	var units: Array[Enemy] = []
+	for i in 3:
+		var unit := _new_enemy(GRUNT, Vector3(2.0, 0, float(i) * 1.5 - 1.5))
+		unit.set_physics_process(true)
+		units.append(unit)
+	var limit := GameConfig.max_aggro_melee
+	GameConfig.max_aggro_melee = 1
+	await _settle()
+	var decoy := TimedSkill.spawn(MirrorFoxSkill.new(), commander, data, 1, 1.0, spot, true)
+	await TimeManager.wait_game(1.5)
+	var advancing := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.ADVANCE)
+	var holders := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.CHASE or u.current_state == Enums.EnemyState.ATTACK)
+	var waiting := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.WAIT)
+	assert_true(advancing.is_empty() and holders.size() >= 1, "taunted units chase the decoy instead of walking on (%d chasing, %d advancing)" % [holders.size(), advancing.size()])
+	var near_ring := not waiting.is_empty()
+	for unit: Enemy in waiting:
+		# Level ground only: the test world has no floor, the units fall.
+		var flat := Vector2(unit.global_position.x - decoy.global_position.x, unit.global_position.z - decoy.global_position.z)
+		near_ring = near_ring and flat.length() <= GameConfig.crowd_wait_ring + 1.0
+	assert_true(near_ring, "the units the crowd limit holds back wait on the ring round the decoy (%d waiting)" % waiting.size())
+	GameConfig.max_aggro_melee = limit
+	for node: Node in [commander, decoy] + units:
+		node.free()

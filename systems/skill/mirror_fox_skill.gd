@@ -28,7 +28,8 @@ static func back_point(caster_at: Vector3, aim_dir: Vector3, back_m: float) -> V
 	return caster_at - flat * back_m
 
 
-## The decoy takes any blow aimed at it without harm.
+## The decoy takes any blow aimed at it without harm. It has no hurt box on purpose: swings and arrows aimed at it land
+## on empty ground, and anything that does reach it is dropped here.
 func take_damage(_info: Variant) -> void:
 	pass
 

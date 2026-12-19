@@ -207,7 +207,7 @@ func _update_cast(cast: Dictionary, delta: float) -> bool:
 	if not cast.struck:
 		var run := clampf(float(cast.age) / CelestialRuptureSkill.FIRST_HIT, 0.0, 1.0)
 		_set_layers(cast, run, 1.0, 1.0)
-		_set_axis_or_fall(cast, run)
+		_set_axis_or_fall(cast, run, delta)
 		# A strike that never comes (the run ends) lets go of the matrix.
 		return float(cast.age) < float(cast.delay) + 1.0
 	cast.struck_age += delta
@@ -243,12 +243,12 @@ func _set_layers(cast: Dictionary, run: float, left: float, flash: float) -> voi
 
 ## Before the first burst the thin line of energy on the axis, then the wide column dropping from the sky for the last
 ## column_fall seconds before that burst, and, between the bursts, standing there at the strength of the last one.
-func _set_axis_or_fall(cast: Dictionary, run: float) -> void:
+func _set_axis_or_fall(cast: Dictionary, run: float, delta: float) -> void:
 	var beam: MeshInstance3D = cast.beam
 	var landing := CelestialRuptureSkill.FIRST_HIT
 	var ground := (cast.point as Vector3) + Vector3.UP * column_height * 0.5
 	if int(cast.pulses) > 0:
-		cast.pulse_age += get_process_delta_time()
+		cast.pulse_age += delta
 		var strength: float = cast.pulse_strength
 		var boost := burn_strength * strength if float(cast.pulse_age) < burn_time else column_strength * strength
 		beam.scale = Vector3.ONE
