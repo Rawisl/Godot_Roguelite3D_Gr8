@@ -332,7 +332,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"celestial_rupture":
 			_rupture.play(origin, radius, CelestialRuptureSkill.DELAY, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"arcane_lance":
-			_lance.play(_get_commander(), SkillRunner.REWARD_CONFIG.tier_of(skill_id), _value(skill_id, &"range", level, 14.0))
+			_lance.play(_get_commander(), SkillRunner.REWARD_CONFIG.tier_of(skill_id), _value(skill_id, &"range", level, 12.0))
 		&"mirror_fox":
 			_mirror.play(origin, radius, MirrorFoxSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"torrent":

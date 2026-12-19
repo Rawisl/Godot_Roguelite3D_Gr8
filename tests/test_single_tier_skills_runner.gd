@@ -32,6 +32,7 @@ func _ready() -> void:
 	await test_arcane_lance()
 	await test_celestial_rupture()
 	await test_hit_stop()
+	test_cast_previews()
 
 	print("=======================================================")
 	print("SINGLE TIER SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -428,14 +429,15 @@ func test_arcane_lance() -> void:
 	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data) and SkillRunner.REWARD_CONFIG.tier_of(&"arcane_lance") == RewardConfig.Tier.A,
 			"the skill file is single tier, valid, known and on the A tier")
 	var max_range := data.get_value(&"range", 1)
-	assert_true(is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -1.0), max_range), ArcaneLanceSkill.MIN_RANGE)
-			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -9.0), max_range), 9.0)
-			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3(0, 0, -40.0), max_range), max_range)
-			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3.INF, max_range), max_range),
+	assert_true(is_equal_approx(ArcaneLanceSkill.reach_distance(Vector3.ZERO, Vector3(0, 0, -1.0), max_range), ArcaneLanceSkill.MIN_RANGE)
+			and is_equal_approx(ArcaneLanceSkill.reach_distance(Vector3.ZERO, Vector3(0, 0, -9.0), max_range), 9.0)
+			and is_equal_approx(ArcaneLanceSkill.reach_distance(Vector3.ZERO, Vector3(0, 0, -40.0), max_range), max_range)
+			and is_equal_approx(ArcaneLanceSkill.reach_distance(Vector3.ZERO, Vector3.INF, max_range), max_range)
+			and is_equal_approx(ArcaneLanceSkill.flight_length(Vector3.ZERO, Vector3.INF, max_range), max_range - ArcaneLanceSkill.START_OFFSET),
 			"the flight follows the cursor: at least MIN_RANGE, at most range, range with no cursor")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
-	var length := max_range
+	var length := max_range - ArcaneLanceSkill.START_OFFSET
 	var first := _new_enemy(GRUNT, Vector3(0, 0, -4.0))
 	var second := _new_enemy(GRUNT, Vector3(0, 0, -9.0))
 	var aside := _new_enemy(GRUNT, Vector3(4.0, 0, -6.0))
@@ -551,3 +553,31 @@ func test_hit_stop() -> void:
 	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, 1.0), "a reset lets go of it")
 	var config := load("res://data/config/skill_feel.tres") as SkillFeelConfig
 	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and config.hit_stop_of(RewardConfig.Tier.C) == 0.0, "the config gives a hit stop per tier")
+
+
+func test_cast_previews() -> void:
+	print("\n[GROUP 11] Cast previews")
+	var commander := _new_commander()
+	var runner: SkillRunner = commander.skill_runner
+	var expect := {
+		&"spirit_shield": [SkillAim.Shape.AROUND, 6.0],
+		&"phantom_echo": [SkillAim.Shape.AROUND, PhantomEchoSkill.OFFSET + PhantomEchoSkill.WAVE_DISTANCE],
+		&"arcane_lance": [SkillAim.Shape.LINE, 12.0],
+		&"celestial_rupture": [SkillAim.Shape.POINT, 12.0],
+	}
+	for id: StringName in expect:
+		runner.set_skill_slot(id, 0, 1)
+		var aim := SkillAim.of(runner, 0)
+		assert_true(aim != null and aim.shape == expect[id][0] and is_equal_approx(aim.reach, expect[id][1]) and aim.area > 0.0,
+				"%s has a cast preview of the right shape and size" % id)
+	runner.set_skill_slot(&"arcane_lance", 0, 1)
+	var lance_aim := SkillAim.of(runner, 0)
+	var lance_end := lance_aim.landing(&"arcane_lance", commander, Vector3(0, 0, -9.0), Vector3.FORWARD)
+	assert_true(lance_aim.follows_spot and is_equal_approx(lance_end.z, -9.0)
+			and is_equal_approx(lance_aim.landing(&"arcane_lance", commander, Vector3(0, 0, -50.0), Vector3.FORWARD).z, -12.0)
+			and is_equal_approx(lance_aim.landing(&"arcane_lance", commander, Vector3(0, 0, -1.0), Vector3.FORWARD).z, -ArcaneLanceSkill.MIN_RANGE),
+			"the lance's preview ends at the cursor, kept between MIN_RANGE and range")
+	runner.set_skill_slot(&"celestial_rupture", 0, 1)
+	var spot := SkillAim.of(runner, 0).landing(&"celestial_rupture", commander, Vector3(0, 0, -40.0), Vector3.FORWARD)
+	assert_true(is_equal_approx(spot.z, -12.0), "the strike's preview lands where the skill does, within cast_range")
+	commander.free()

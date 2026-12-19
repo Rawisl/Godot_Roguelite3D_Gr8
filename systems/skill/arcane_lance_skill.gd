@@ -60,14 +60,19 @@ func _ready() -> void:
 		_lances.append({"at": at, "side": side, "head": Vector3.ZERO, "flown": 0.0, "started": false, "done": false, "struck": {}})
 
 
-## Metres a lance flies for a caster at caster_at whose cursor is on aim_point (INF when it has none): the way to the
-## cursor, kept between MIN_RANGE and max_range.
-static func flight_length(caster_at: Vector3, aim_point: Vector3, max_range: float) -> float:
+## Metres from the caster that the lances end, for a caster at caster_at whose cursor is on aim_point (INF when it
+## has none): the way to the cursor, kept between MIN_RANGE and max_range.
+static func reach_distance(caster_at: Vector3, aim_point: Vector3, max_range: float) -> float:
 	if not aim_point.is_finite():
 		return max_range
 	var to := aim_point - caster_at
 	to.y = 0.0
 	return clampf(to.length(), minf(MIN_RANGE, max_range), max_range)
+
+
+## Metres a lance flies from where it starts (START_OFFSET ahead of the caster), so that it ends reach_distance away.
+static func flight_length(caster_at: Vector3, aim_point: Vector3, max_range: float) -> float:
+	return maxf(reach_distance(caster_at, aim_point, max_range) - START_OFFSET, 0.0)
 
 
 ## Where a lance starts for a caster at caster_at aiming along dir.

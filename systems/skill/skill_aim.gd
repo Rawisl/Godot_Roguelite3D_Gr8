@@ -7,9 +7,9 @@ extends RefCounted
 enum Shape { AROUND, POINT, LINE }
 
 ## Skills thrown at a spot on the ground.
-const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent"]
+const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent", &"celestial_rupture"]
 ## Skills sent along a way from the commander.
-const LINE_SKILLS := [&"sword_wave", &"triple_dash"]
+const LINE_SKILLS := [&"sword_wave", &"triple_dash", &"arcane_lance"]
 
 var shape := Shape.AROUND
 ## Metres from the commander a target may be: the throw range, the length of the line, or the
@@ -21,6 +21,8 @@ var area := 0.0
 ## Metres the skill really goes along its way (LINE), for the marker: a blade flies past its range,
 ## dashes add up.
 var length := 0.0
+## A LINE whose marker ends where the aim spot is (the way to it, not the fixed length): the lances end at the cursor.
+var follows_spot := false
 
 
 ## The aim of the skill in a slot, null when the slot is empty.
@@ -40,10 +42,27 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
 			aim.area = data.get_tier_value(&"radius", level, high)
-		&"lightning_strike", &"torrent":
+		&"lightning_strike", &"torrent", &"celestial_rupture":
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
 			aim.area = data.get_value(&"radius", level)
+		&"arcane_lance":
+			# The lances end at the cursor (at least ArcaneLanceSkill.MIN_RANGE, at most range from the caster); the marker is as
+			# wide as a lance and ends at the aim spot.
+			aim.shape = Shape.LINE
+			aim.reach = data.get_value(&"range", level)
+			aim.area = data.get_value(&"width", level)
+			aim.follows_spot = true
+		&"spirit_shield":
+			# The disc is where its burst reaches when it ends.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"burst_radius", level)
+			aim.area = aim.reach
+		&"phantom_echo":
+			# The disc is how far the phantom's waves reach from the commander.
+			aim.shape = Shape.AROUND
+			aim.reach = PhantomEchoSkill.OFFSET + PhantomEchoSkill.WAVE_DISTANCE
+			aim.area = aim.reach
 		&"fox_fire":
 			aim.shape = Shape.AROUND
 			aim.reach = data.get_value(&"range", level)
@@ -77,8 +96,10 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	match skill_id:
 		&"firebomb":
 			return FirebombSkill.landing_point(caster, wish, facing)
-		&"gravity_well", &"lightning_strike", &"torrent":
+		&"gravity_well", &"lightning_strike", &"torrent", &"celestial_rupture":
 			return GravityWellSkill.well_point(from, wish, reach)
+		&"arcane_lance":
+			return from + flat_dir(from, wish, facing) * ArcaneLanceSkill.reach_distance(from, wish, reach)
 		&"sky_blade":
 			return SkyLeap.clamp_target(from, wish, facing)
 	if shape == Shape.LINE:
