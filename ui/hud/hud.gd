@@ -25,7 +25,7 @@ func _ready() -> void:
 	# The chests of the run, after the gold and Mithril.
 	var chest_counter := ChestCounter.new()
 	chest_counter.name = "ChestCounter"
-	$Root/ResourceRow.add_child(chest_counter)
+	%ResourceRow.add_child(chest_counter)
 	if PhoneInput.enabled:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"
