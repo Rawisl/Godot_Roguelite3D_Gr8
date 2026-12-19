@@ -53,6 +53,11 @@ const DEFAULT_DATA := {
 		"levels": {"FORT_HP": 0, "GOLD_PCT": 0, "CMD_HP": 0, "EMG_REPAIR": 0, "CMD_LEVEL_CAP": 0},
 		"unlocks": {},
 		"buff_stock": {},
+		# Skill card collection (SkillCollection): card id -> {"level", "shards"}, the cards taken into a run
+		# (empty = the starter cards) and the chests not opened yet by chest id.
+		"cards": {},
+		"skill_pool": [],
+		"chests": {},
 	},
 	"run_flag": {
 		"run_in_progress": false,
@@ -238,6 +243,10 @@ func record_run_end(summary: Dictionary) -> Error:
 	stats["total_runs"] = int(stats["total_runs"]) + 1
 	stats["total_kills"] = int(stats["total_kills"]) + int(summary.get("run_kills", 0))
 	stats["bosses_defeated"] = int(stats["bosses_defeated"]) + int(summary.get("run_bosses_defeated", 0))
+	var run_chests: Variant = summary.get("chests", {})
+	if run_chests is Dictionary:
+		for chest_id in run_chests:
+			SkillCollection.add_chests(get_section(META), StringName(chest_id), int(run_chests[chest_id]))
 	get_section(RUN_FLAG)["run_in_progress"] = false
 	_run_recorded = true
 	_run_end_summary = summary.duplicate(true)
@@ -687,6 +696,8 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 	if meta is Dictionary:
 		_clamp_negative_numbers(meta.get("levels"), "meta.levels", changed)
 		_clamp_meta_max(meta.get("levels"), changed)
+		_clamp_negative_numbers(meta.get("chests"), "meta.chests", changed)
+		_clamp_cards(meta.get("cards"), changed)
 	return changed
 
 ## A best run saved before the time moved to whole milliseconds keeps seconds with a fraction in
@@ -737,6 +748,26 @@ func _clamp_meta_max(levels: Variant, changed: PackedStringArray) -> void:
 		_log_clamp(changed, "meta.levels.%s" % key, value, max_levels[key])
 		levels[key] = max_levels[key]
 
+## A card row keeps its level between 0 and the top level and no negative shards.
+func _clamp_cards(cards: Variant, changed: PackedStringArray) -> void:
+	if not cards is Dictionary:
+		return
+	var top := SkillCollection.CONFIG.max_level()
+	for key in cards:
+		var row: Variant = cards[key]
+		if not row is Dictionary:
+			_log_clamp(changed, "meta.cards.%s" % key, row, "an empty card row")
+			cards[key] = {"level": 0, "shards": 0}
+			continue
+		var level := int(row.get("level", 0))
+		if level < 0 or level > top:
+			_log_clamp(changed, "meta.cards.%s.level" % key, level, clampi(level, 0, top))
+		row["level"] = clampi(level, 0, top)
+		var shards := int(row.get("shards", 0))
+		if shards < 0:
+			_log_clamp(changed, "meta.cards.%s.shards" % key, shards, 0)
+		row["shards"] = maxi(0, shards)
+
 func _log_clamp(changed: PackedStringArray, field_path: String, from: Variant, to: Variant) -> void:
 	changed.append(field_path)
 	push_warning("SaveManager: clamped %s from %s to %s" % [field_path, from, to])
@@ -748,7 +779,7 @@ func _merge_defaults(stored: Dictionary, defaults: Dictionary) -> Dictionary:
 	for key in defaults:
 		var default_value: Variant = defaults[key]
 		if not result.has(key):
-			result[key] = default_value.duplicate(true) if default_value is Dictionary else default_value
+			result[key] = default_value.duplicate(true) if default_value is Dictionary or default_value is Array else default_value
 			continue
 		var value: Variant = result[key]
 		if default_value is Dictionary:
