@@ -409,9 +409,11 @@ func test_phantom_echo() -> void:
 	EventBus.commander_swing_started.emit(swing)
 	assert_true(scheduled.size() == 2 and is_equal_approx(scheduled[1], PhantomEchoSkill.ECHO_DELAY + 0.45), "a swing that comes while it is busy waits for the one before: no second phantom, no gap")
 	assert_true(inside.health.hp == inside.health.max_hp, "nothing is hit before the first echo lands")
-	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + 0.05)
+	# The echo's swing strikes strike_in after it starts; its wave then flies out to the enemy.
+	var flight := (reach - 1.0) / GameConfig.skill_sword_wave_speed + 0.1
+	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + flight)
 	assert_true(inside.health.max_hp - inside.health.hp == one, "the wave of the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
-	await TimeManager.wait_game(0.45)
+	await TimeManager.wait_game(0.45 + 0.05)
 	assert_true(inside.health.max_hp - inside.health.hp == one * 2, "the second echo hits right after the first")
 	assert_true(behind.health.hp == behind.health.max_hp, "an enemy behind the phantom is not hit")
 	assert_true(beyond.health.hp == beyond.health.max_hp, "an enemy past the end of the wave is not hit")
@@ -439,7 +441,8 @@ func test_arcane_lance() -> void:
 	commander.aim_dir = Vector3.FORWARD
 	var length := max_range - ArcaneLanceSkill.START_OFFSET
 	var first := _new_enemy(GRUNT, Vector3(0, 0, -4.0))
-	var second := _new_enemy(GRUNT, Vector3(0, 0, -9.0))
+	# Out of reach of the burst at the end of the flight (5 m round it), so only the lances hit it.
+	var second := _new_enemy(GRUNT, Vector3(0, 0, -6.0))
 	var aside := _new_enemy(GRUNT, Vector3(4.0, 0, -6.0))
 	var at_end := _new_enemy(GRUNT, Vector3(0, 0, -(ArcaneLanceSkill.START_OFFSET + length + 3.0)))
 	await _settle()
