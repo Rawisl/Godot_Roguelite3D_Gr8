@@ -254,6 +254,22 @@ window.gr8ShowLoading = function () {
 window.gr8HideLoading = function () {
 	document.getElementById('gr8-loading').classList.remove('shown');
 };
+// The page's safe-area insets (env(safe-area-inset-*), the notch and the iPhone home bar) and its size,
+// in CSS pixels, as "top,right,bottom,left,width,height"; read by SafeArea in the game.
+window.gr8SafeInsets = function () {
+	var probe = document.getElementById('gr8-safe-probe');
+	if (!probe) {
+		probe = document.createElement('div');
+		probe.id = 'gr8-safe-probe';
+		probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+			+ 'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+		document.body.appendChild(probe);
+	}
+	var style = getComputedStyle(probe);
+	return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft]
+		.map(function (v) { return parseFloat(v) || 0; })
+		.concat([window.innerWidth, window.innerHeight]).join(',');
+};
 // F5 switches the camera view in game; keep the browser from reloading the page (and the run).
 window.addEventListener('keydown', function (event) {
 	if (event.key === 'F5') {
