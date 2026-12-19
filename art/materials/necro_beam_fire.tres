@@ -1,10 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://cj1wbnbdswwho"]
 
-[ext_resource type="Shader" path="res://art/shaders/laser_beam.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/necro_energy.gdshader" id="1_shader"]
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/glow_color = Color(0.68, 0.42, 1, 1)
-shader_parameter/fade = 1.0
-shader_parameter/streak_speed = 9.0
-shader_parameter/streak_count = 3.0
+shader_parameter/color_mid = Color(0.62, 0.36, 0.98, 1)
+shader_parameter/scroll = 6.0
+shader_parameter/tile_v = 4.0

@@ -1,6 +1,6 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://dr5ewi81qigjy"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dr5ewi81qigjy"]
+
+[ext_resource type="Shader" path="res://art/shaders/necro_ghost.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.55, 0.35, 1, 0.55)
+shader = ExtResource("1_shader")
