@@ -12,6 +12,7 @@ signal closed
 const BODY_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
 const HEAD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
+const DRAG_SCROLL := preload("res://ui/screens/drag_scroll.gd")
 const ROMAN: Array[String] = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 ## The rows shown, in this order: the keys of SkillData.values with a label (skill.stat.<key>).
 const DAMAGE_KEYS: Array[StringName] = [&"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
@@ -29,6 +30,8 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 @export var text_color := Color(0.98, 0.93, 0.8, 1.0)
 @export var dim_text_color := Color(0.72, 0.68, 0.6, 1.0)
 @export var value_color := Color(1.0, 0.83, 0.47, 1.0)
+## The **marked** words of the texts: bold in this colour.
+@export var highlight_color := Color(1.0, 0.78, 0.28, 1.0)
 @export var gain_color := Color(0.48, 0.83, 0.54, 1.0)
 @export var bar_color := Color(0.94, 0.64, 0.23, 1.0)
 @export var icon_size := 84.0
@@ -77,7 +80,9 @@ func _ready() -> void:
 	body.add_theme_constant_override(&"separation", 14)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(body)
+	# No scroll bar (the theme hides it): the text scrolls by the wheel and by a drag of the mouse or a finger.
 	var scroll := ScrollContainer.new()
+	scroll.set_script(DRAG_SCROLL)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_theme_stylebox_override(&"panel", _box_style())
@@ -219,11 +224,15 @@ func _fill_text(data: SkillData, tier: int, level: int, owned: bool) -> void:
 		return
 	var low := SkillRunner.REWARD_CONFIG.tier_of(data.id)
 	var high := not data.single_tier and tier > low
-	_add_text(tr(data.description_key), dim_text_color, 20)
+	_add_rich(tr(data.description_key), dim_text_color, 20)
 	_add_tags(data, tier)
 	var lore := tr(StringName("bestiary.skill.%s.notes" % data.id))
 	if lore != "bestiary.skill.%s.notes" % data.id:
-		_add_text(lore, text_color, 18)
+		_add_rich(lore, text_color, 18)
+	# The card of the higher tier of its pair also says what the higher tier changes.
+	var change := tr(StringName("bestiary.skill.%s.high" % data.id))
+	if high and change != "bestiary.skill.%s.high" % data.id:
+		_add_rich(UiFormat.tr_fmt(&"detail.high", {"change": change}), text_color, 18)
 	var config := SkillCollection.CONFIG
 	var now := config.boost(data, level)
 	var next := config.boost(data, mini(level + 1, config.max_level()))
@@ -261,17 +270,22 @@ func _add_tags(data: SkillData, tier: int) -> void:
 	_text.add_child(flow)
 
 
-func _add_text(text: String, colour: Color, size: int) -> void:
+## A paragraph in which the **marked** parts stand out: bold and in the highlight colour.
+func _add_rich(text: String, colour: Color, size: int) -> void:
 	if text.is_empty():
 		return
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_override(&"font", BODY_FONT)
-	label.add_theme_font_size_override(&"font_size", size)
-	label.add_theme_color_override(&"font_color", colour)
-	label.add_to_group(CapsText.KEEP_CASE)
-	_text.add_child(label)
+	var rich := RichTextLabel.new()
+	rich.bbcode_enabled = true
+	rich.fit_content = true
+	rich.scroll_active = false
+	rich.add_theme_font_override(&"normal_font", BODY_FONT)
+	rich.add_theme_font_override(&"bold_font", HEAD_FONT)
+	rich.add_theme_font_size_override(&"normal_font_size", size)
+	rich.add_theme_font_size_override(&"bold_font_size", size)
+	rich.add_theme_color_override(&"default_color", colour)
+	rich.text = UiFormat.marked(text, highlight_color)
+	rich.add_to_group(CapsText.KEEP_CASE)
+	_text.add_child(rich)
 
 
 ## One block of rows (damage, area or effect): "label: value -> value at the next level" for each key the
@@ -327,6 +341,9 @@ func _with_unit(key: StringName, value: float) -> String:
 		return "%s%%" % number
 	if key == &"cone":
 		return "%s°" % number
+	# How far the enemies slide out (the nudge of wind step, torrent and the spirit shield), in metres.
+	if key == &"push" or key == &"burst_push":
+		return "%s m" % number
 	if key in SkillCollection.CONFIG.area_keys or key == &"cast_range":
 		return "%s m" % number
 	if key in SkillCollection.CONFIG.duration_keys or key == &"hit_interval":

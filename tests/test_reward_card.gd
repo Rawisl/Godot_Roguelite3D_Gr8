@@ -68,7 +68,7 @@ func _run() -> void:
 	for key in [&"reward.price", &"reward.price.free", &"reward.badge.new"]:
 		_check("the locale has %s" % key, tr(key) != String(key))
 	_check("Blade Tempest has the new description",
-		tr(&"skill.blade_tempest.desc") == "Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh")
+		tr(&"skill.blade_tempest.desc") == "Xoay kiếm liên tục, vừa chém kẻ địch quanh mình vừa phóng kiếm khí ra nhiều hướng.")
 
 	var cards := {}
 	for kind in SKILLS:
