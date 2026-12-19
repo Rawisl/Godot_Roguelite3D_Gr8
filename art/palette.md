@@ -910,10 +910,15 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | chest_ash | `#A3A3AD` | Màu rương thường: ô màu thay icon trên màn Rương, và cột sáng khi rương rơi trong trận | `data/config/chests/ash.tres` (`color`) |
 | chest_dusk | `#FF9933` | Màu rương đặc biệt, dùng như trên | `data/config/chests/dusk.tres` (`color`) |
 | chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
-| chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `collection_card.gd` (`text_color`, `info_color`) |
+| chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
 | chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
 | chest_new_tag | `#FFD23F` | Nhãn MỚI trên thẻ vừa mở khóa | `ui/screens/chest_result_card.gd` (`new_color`) |
-| collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/collection_card.gd` (`locked_tint`) |
+| collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
+| pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
+| pool_slot | viền `#6B4E33` (mờ), ô còn thiếu `#E05749` (mờ) | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
+| pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
+| pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
+| detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |
 
 ## Rương trong trận và Thử thách sinh tồn
 

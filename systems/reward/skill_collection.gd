@@ -76,7 +76,10 @@ static func get_pool(meta: Dictionary) -> Array[StringName]:
 	if saved is Array:
 		for entry in saved:
 			pool.append(StringName(entry))
-	return pool if not pool.is_empty() else CONFIG.starter_cards.duplicate()
+	if pool.is_empty():
+		return CONFIG.starter_cards.duplicate()
+	# A pool saved under a bigger limit loses the cards past the new one.
+	return pool.slice(0, CONFIG.pool_max)
 
 
 static func set_pool(meta: Dictionary, pool: Array[StringName]) -> void:
@@ -84,6 +87,26 @@ static func set_pool(meta: Dictionary, pool: Array[StringName]) -> void:
 	for card_id in pool:
 		saved.append(String(card_id))
 	meta["skill_pool"] = saved
+
+
+## True when the cards can go into a run: from the least to the most, every one owned, none twice.
+static func is_valid_pool(meta: Dictionary, pool: Array[StringName]) -> bool:
+	if pool.size() < CONFIG.pool_min or pool.size() > CONFIG.pool_max:
+		return false
+	var seen: Dictionary = {}
+	for card_id in pool:
+		if seen.has(card_id) or not is_owned(meta, card_id):
+			return false
+		seen[card_id] = true
+	return true
+
+
+## Saves the cards as the pool when they are valid (is_valid_pool); false and nothing changed otherwise.
+static func apply_pool(meta: Dictionary, pool: Array[StringName]) -> bool:
+	if not is_valid_pool(meta, pool):
+		return false
+	set_pool(meta, pool)
+	return true
 
 
 static func in_pool(meta: Dictionary, card_id: StringName) -> bool:

@@ -19,7 +19,7 @@ extends Resource
 ## Cards every account owns from the start.
 @export var starter_cards: Array[StringName] = []
 @export var pool_min: int = 20
-@export var pool_max: int = 25
+@export var pool_max: int = 24
 ## Weight of a card the account does not own yet next to an owned one in the same tier.
 @export var unowned_weight: float = 2.0
 ## Prestige a duplicate of a card at the top level pays.

@@ -110,11 +110,11 @@ func test_collection_defaults() -> void:
 func test_unlock_and_pool() -> void:
 	var meta := _meta()
 	SkillCollection.unlock(meta, &"phantom_echo:S")
-	assert_true(SkillCollection.is_owned(meta, &"phantom_echo:S") and SkillCollection.get_pool(meta).size() == 21, "new card joins a pool under 25")
+	assert_true(SkillCollection.is_owned(meta, &"phantom_echo:S") and SkillCollection.get_pool(meta).size() == 21, "new card joins a pool under 24")
 	for id in [&"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
 		SkillCollection.unlock(meta, id)
 	SkillCollection.unlock(meta, &"arcane_lance:A")
-	assert_true(SkillCollection.get_pool(meta).size() == 25 and not SkillCollection.get_pool(meta).has(&"arcane_lance:A"), "full pool takes no more")
+	assert_true(SkillCollection.get_pool(meta).size() == 24 and not SkillCollection.get_pool(meta).has(&"arcane_lance:A"), "full pool takes no more")
 	assert_true(SkillCollection.is_owned(meta, &"arcane_lance:A"), "the card is owned all the same")
 	var fresh := _meta()
 	SkillCollection.unlock(fresh, &"whirlwind:C")
@@ -265,7 +265,7 @@ func test_pool_edit() -> void:
 	for id in [&"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B", &"arcane_lance:A"]:
 		SkillCollection.unlock(meta, id)
 		SkillCollection.add_to_pool(meta, id)
-	assert_true(SkillCollection.get_pool(meta).size() == 25 and not SkillCollection.can_add_to_pool(meta, &"spirit_shield:A") , "a pool of 25 takes no more")
+	assert_true(SkillCollection.get_pool(meta).size() == 24 and not SkillCollection.can_add_to_pool(meta, &"spirit_shield:A") , "a pool of 24 takes no more")
 	SkillCollection.unlock(meta, &"spirit_shield:A")
-	assert_true(not SkillCollection.add_to_pool(meta, &"spirit_shield:A"), "the 26th card is refused")
+	assert_true(not SkillCollection.add_to_pool(meta, &"spirit_shield:A"), "the 25th card is refused")
 	assert_true(SkillCollection.remove_from_pool(meta, &"whirlwind:C") and SkillCollection.add_to_pool(meta, &"spirit_shield:A"), "a swap works: leave first, then join")

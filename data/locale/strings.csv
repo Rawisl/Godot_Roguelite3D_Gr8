@@ -1824,6 +1824,7 @@ skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Dựng ma trận ma pháp nhiều tầng trên vùng chỉ định, rồi giáng cột năng lượng khổng lồ xuống gây sát thương cực lớn lên mọi kẻ địch bên trong và để lại vết nứt năng lượng"
 bestiary.skill.celestial_rupture.notes,"Chỉ huy chỉ một điểm trong tầm 12 m (chỗ con trỏ chuột) và dựng ở đó một ma trận ma pháp: vòng lớn bán kính 8 m trên mặt đất cùng nhiều vòng nhỏ lớn khác nhau nổi phía trên, chung một tâm. Sau 0,4 giây cột năng lượng giáng xuống tâm ma trận và nổ ba lần (0,4 giây sau khi niệm, rồi 0,4 và 0,6 giây nữa), mỗi lần là một vùng đánh riêng gây 20%, 30% và 50% sát thương Phép, nên tổng là cực lớn; lần nổ cuối còn có sóng xung kích đầy đủ lên mọi kẻ địch bên trong, kèm sóng xung kích lan rộng. Sau đó mặt đất còn vết nứt năng lượng trong ít giây, chỉ để nhìn. Đã niệm thì đòn luôn rơi xuống, kể cả khi Chỉ huy bị ngắt. Chỉ có một bậc: thẻ S."
 menu.chests,Rương
+menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
 chest.count,Đang có: {n}
@@ -1843,7 +1844,6 @@ chest.summary_title,Tổng kết
 chest.summary_new,Thẻ mới
 chest.summary_shards,Mảnh nhận được
 chest.done,Xong
-chest.collection,Bộ sưu tập
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp
@@ -1864,6 +1864,57 @@ survival.multiplier,Phần thưởng x{mult}
 survival.ended,Kết thúc ở {mult}x
 debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
 debug.cheat.campaign_leave,Vào thành (kết thúc)
+pool.deck_title,Bộ thẻ kỹ năng
+pool.count,{n}/{max}
+pool.apply,Áp dụng
+pool.close,Đóng
+pool.confirm.title,Lưu bộ thẻ?
+pool.confirm.body,Bộ thẻ kỹ năng đã thay đổi. Bạn có muốn lưu lại không?
+pool.confirm.save,Lưu
+pool.confirm.discard,Không lưu
+pool.msg.need,"Bộ thẻ cần từ {min} đến {max} thẻ."
+pool.msg.saved,Đã lưu bộ thẻ.
+pool.shelf_title,Kho
+pool.owned_only,Chỉ thẻ đã có
+pool.msg.full,Bộ bài đã đủ {max} thẻ.
+pool.msg.locked,Thẻ này chưa có. Mở rương để nhận.
+detail.level,Cấp {roman}
+detail.cooldown,Hồi chiêu {s} s
+detail.group.damage,Sát thương
+detail.group.area,Phạm vi
+detail.group.effect,Hiệu ứng
+skill.stat.damage,Sát thương
+skill.stat.wave_damage,Sát thương đợt sóng
+skill.stat.ring_damage,Sát thương vòng xoay
+skill.stat.slash_damage,Sát thương mỗi nhát chém
+skill.stat.whirl_damage,Sát thương vòng xoáy
+skill.stat.burst_damage,Sát thương nổ
+skill.stat.big_damage,Sát thương đòn lớn
+skill.stat.crack_damage,Sát thương vết nứt
+skill.stat.explode_damage,Sát thương vụ nổ
+skill.stat.launch_damage,Sát thương hất tung
+skill.stat.pool_damage,Sát thương vũng lửa
+skill.stat.pulse_damage,Sát thương mỗi nhịp
+skill.stat.burn_damage,Sát thương thiêu đốt
+skill.stat.dps,Sát thương mỗi giây
+skill.stat.radius,Bán kính
+skill.stat.burst_radius,Bán kính vụ nổ
+skill.stat.width,Bề rộng
+skill.stat.range,Tầm đánh
+skill.stat.reach,Độ dài
+skill.stat.cast_range,Tầm thi triển
+skill.stat.cone,Góc quạt
+skill.stat.stun,Choáng
+skill.stat.duration,Thời gian
+skill.stat.burn_duration,Thời gian thiêu đốt
+skill.stat.pool_time,Thời gian tồn tại của vũng
+skill.stat.slow_time,Thời gian làm chậm
+skill.stat.taunt_time,Thời gian khiêu khích
+skill.stat.slow,Làm chậm
+skill.stat.push,Đẩy lùi
+skill.stat.burst_push,Đẩy lùi khi nổ
+skill.stat.hit_interval,Nhịp đánh
+skill.stat.hits,Số đòn
 debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
