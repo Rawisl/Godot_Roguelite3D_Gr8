@@ -394,6 +394,7 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 func remove_skill(skill_id: StringName) -> void:
 	_cooldown_totals.erase(skill_id)
 	_effects.erase(skill_id)
+	_from_end.erase(skill_id)
 	var slot := state.active.find(skill_id)
 	if slot != -1:
 		state.active[slot] = &""

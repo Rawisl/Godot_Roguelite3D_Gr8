@@ -4,9 +4,6 @@
 
 [resource]
 script = ExtResource("1_feel")
-shake = null
-flash_energy = null
-flash_range = null
 flash_colors = Dictionary[StringName, Color]({
 &"arcane_lance": Color(0.7, 0.55, 1, 1),
 &"celestial_rupture": Color(1, 0.84, 0.5, 1),
