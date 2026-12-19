@@ -76,6 +76,10 @@ enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
 enum HeroMode { OPEN, CHASE, LOCKED }
 
 @export var data: EnemyData
+## Joins the model's skinned parts into one mesh before the model's scripts run
+## (SkinnedMeshMerger), so the unit is one draw instead of ten. Off for a model that treats its
+## parts apart (the Assassin's eyes) and for bosses.
+@export var merge_model_meshes := true
 @export var explosion_fallback_height: float = 1.2
 ## Lowest height above the unit's feet the blast may start at, so a unit already lying down still bursts in the air.
 @export var explosion_min_height: float = 0.8
@@ -331,7 +335,25 @@ var hit_by_commander: bool:
 	set(v):
 		if health != null:
 			health.hit_by_commander = v
- 
+
+var _meshes_merged := false
+
+
+## Whether this unit joins its model's parts; a boss keeps them.
+func _merges_model() -> bool:
+	return merge_model_meshes
+
+
+func _enter_tree() -> void:
+	# The model's own scripts (knight glow, bomb fuse...) collect their meshes in _ready, which
+	# comes after this.
+	if _merges_model() and not _meshes_merged:
+		_meshes_merged = true
+		var model := get_node_or_null(^"Model")
+		if model != null:
+			SkinnedMeshMerger.merge_under(model)
+
+
 func _ready() -> void:
 	add_to_group(&"enemy")
 	_markers = UnitMarkers.new()

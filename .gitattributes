@@ -3,3 +3,6 @@
 *.tscn text
 *.tres text
 *.gd text
+# Windows batch files need CRLF to run reliably.
+*.cmd text eol=crlf
+*.bat text eol=crlf

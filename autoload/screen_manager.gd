@@ -80,6 +80,9 @@ func _ready() -> void:
 		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
 		# buffers to a quarter. The UI stays sharp.
 		get_viewport().scaling_3d_scale = 0.5
+	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
+	if WebDiagnostics.wanted():
+		add_child(WebDiagnostics.new())
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
 		dialog_context_changed.emit())
 	# Deferred: the closing dialog is still a child while it exits the tree.
@@ -156,6 +159,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	if err == OK:
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
+		# The old screen is gone and the fade still covers the new one: let the fonts drop the
+		# glyph sizes the old screen drew, so the next screen reuses that memory.
+		FontCaches.clear()
 		screen_changed.emit(scene_path)
 		await _warm_shaders(scene_path)
 		await _warm_hazard(scene_path)
