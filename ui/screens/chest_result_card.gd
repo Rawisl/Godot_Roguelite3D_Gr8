@@ -12,8 +12,8 @@ signal flipped
 
 const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 
-@export var card_size := Vector2(190, 310)
-@export var icon_size := 124.0
+@export var card_size := Vector2(200, 350)
+@export var icon_size := 116.0
 ## Seconds the card takes to turn face up (half to go edge on, half to open).
 @export var flip_time := 0.34
 @export var border_width := 4
@@ -42,6 +42,8 @@ var _tier := Label.new()
 var _info := Label.new()
 var _bar_text := Label.new()
 var _bar := ProgressBar.new()
+var _bar_slot := Control.new()
+var _bar_count := Label.new()
 var _count := Label.new()
 var _back := PanelContainer.new()
 var _back_mark := Label.new()
@@ -79,9 +81,27 @@ func _init() -> void:
 	_bar_text.add_theme_font_override(&"font", TEXT_FONT)
 	_bar_text.add_theme_font_size_override(&"font_size", 16)
 	_bar_text.add_to_group(CapsText.KEEP_CASE)
+	# Every line has a place of its own with a fixed height, so the cards line up whatever they show.
+	_info.custom_minimum_size = Vector2(0, 28)
+	_bar_text.custom_minimum_size = Vector2(0, 24)
+	_bar_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(0, 10)
-	box.add_child(_bar)
+	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar_slot.custom_minimum_size = Vector2(0, 30)
+	_bar_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_slot.add_child(_bar)
+	# The shards over the bar: have/need.
+	_bar_count.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bar_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bar_count.add_theme_font_override(&"font", TEXT_FONT)
+	_bar_count.add_theme_font_size_override(&"font_size", 18)
+	_bar_count.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_bar_count.add_theme_constant_override(&"outline_size", 5)
+	_bar_count.add_to_group(CapsText.KEEP_CASE)
+	_bar_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(_bar_count)
+	box.add_child(_bar_slot)
 	# Over the whole card: how many times it came, and the back.
 	var corner := Control.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -126,7 +146,7 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 	var paid := int(result["shards"])
 	_count.text = "x%d" % paid if paid > 0 else "x%d" % count if count > 1 else ""
 	_bar.visible = false
-	_bar_text.visible = false
+	_bar_text.text = ""
 	var lines: Array[String] = []
 	if result["is_new"]:
 		lines.append(tr(&"chest.new"))
@@ -147,9 +167,9 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 				_bar.add_theme_stylebox_override(&"fill", fill)
 			else:
 				_bar.remove_theme_stylebox_override(&"fill")
-			_bar_text.text = tr(&"chest.shard_ready") if enough else UiFormat.tr_fmt(&"chest.shard_missing", {"n": need - have})
+			_bar_text.text = tr(&"chest.shard_ready" if enough else &"chest.shard_missing")
+			_bar_count.text = "%d/%d" % [have, need]
 			_bar_text.add_theme_color_override(&"font_color", ready_color if enough else short_color)
-			_bar_text.visible = true
 	_info.text = "\n".join(lines)
 	_info.add_theme_color_override(&"font_color", new_color if result["is_new"] else info_color)
 	var frame := StyleBoxFlat.new()

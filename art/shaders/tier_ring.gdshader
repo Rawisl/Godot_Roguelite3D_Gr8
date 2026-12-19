@@ -39,6 +39,8 @@ uniform float shadow_soft = 0.03;
 // Square frame: band width and outer corner radius, shares of the half size.
 uniform float square_band = 0.225;
 uniform float square_corner = 0.2;
+// 1 turns the whole icon, ring and art, to black and white (a card the account does not own).
+uniform float grey : hint_range(0.0, 1.0) = 0.0;
 
 varying vec4 tint;
 
@@ -110,4 +112,5 @@ void fragment() {
 	vec4 shadow = vec4(shadow_color.rgb, (1.0 - smoothstep(-shadow_soft, shadow_soft, shadow_d)) * shadow_color.a);
 
 	COLOR = over(art, over(ring, shadow)) * tint;
+	COLOR.rgb = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722))), grey);
 }

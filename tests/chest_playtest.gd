@@ -1,6 +1,6 @@
 extends Node
 ## Playtest of the chest screen and the skill collection. Press F6: the account holds 150 chests of
-## each type and some shards, and the chest screen opens over a dark backdrop. Nothing is written to
+## each type and some shards, and the main menu opens: click Chests. Nothing is written to
 ## the real save: the save works on a copy in memory while this scene is open.
 
 
@@ -37,12 +37,9 @@ func _ready() -> void:
 	SkillCollection.add_chests(meta, &"dusk", 150)
 	for card_id: StringName in [&"whirlwind:C", &"sword_wave:C", &"firebomb:B", &"blade_rain:S"]:
 		SkillCollection.add_shards(meta, card_id, 6)
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.05, 0.05, 0.07)
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-	var screen := (load("res://ui/screens/chest_screen.tscn") as PackedScene).instantiate()
-	add_child(screen)
+	# The real menu: the Chests row, a click away, glides the camera to the chest spot.
+	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
+	add_child(menu)
 
 
 func _exit_tree() -> void:

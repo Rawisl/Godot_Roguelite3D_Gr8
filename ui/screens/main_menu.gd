@@ -349,29 +349,52 @@ func _close_shop() -> void:
 	_leaving_menu = false
 	_meta_shop.grab_focus()
 
-## The Chests row names how many chests wait to be opened.
+## The Chests row shows a red dot while a chest waits to be opened.
 func _refresh_chests_row() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	var held := 0
 	for chest_id in ChestScreen.CHEST_IDS:
 		held += SkillCollection.chest_count(meta, chest_id)
-	_chests_row.text = tr(&"menu.chests") if held == 0 else "%s (%d)" % [tr(&"menu.chests"), held]
+	_chests_row.text = tr(&"menu.chests")
+	_chests_row.badge = held > 0
 
 
-## The chest screen over the menu room, on the same layer as the lesson board.
+## The menu fades out and the room camera glides to the chest spot, then the chest screen opens over the
+## room; its chest falls out of a portal there.
 func _open_chests() -> void:
-	if _chest_screen != null or _collection_screen != null or _leaving_menu or ScreenManager.has_dialog():
+	if _chest_screen != null or _collection_screen != null or _leaving_menu or ScreenManager.has_dialog() \
+			or ScreenManager.is_fading():
 		return
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
+	await _room.go_to_chests()
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
 	add_child(layer)
 	_chest_screen = CHEST_SCREEN.instantiate() as ChestScreen
+	_chest_screen.room = _room
 	layer.add_child(_chest_screen)
-	_chest_screen.closed.connect(func() -> void:
-		_chest_screen = null
-		layer.queue_free()
-		_refresh_chests_row()
-		_chests_row.grab_focus())
+	_chest_screen.closed.connect(_close_chests.bind(layer))
+
+
+## Back from the chest screen: the camera glides back and the menu returns.
+func _close_chests(layer: CanvasLayer) -> void:
+	_chest_screen = null
+	layer.queue_free()
+	_refresh_chests_row()
+	await _room.return_from_chests()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
+	_chests_row.grab_focus()
 
 
 ## The skill collection screen over the menu room, on the same layer as the chest screen.

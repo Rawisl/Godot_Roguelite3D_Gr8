@@ -1827,20 +1827,18 @@ menu.chests,Rương
 menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
-chest.count,Đang có: {n}
-chest.open_x1,Mở x1
-chest.open_x10,Mở x10
+chest.held,x{n}
+chest.rates,Tỉ lệ
+chest.tier_label,Thẻ bậc {tier}
+chest.tile_max,Tối đa
+chest.skip,Giữ để bỏ qua
+chest.pool,Thẻ có thể nhận
+chest.open_n,Mở x{n}
 chest.open_all,Mở tất cả
-chest.hint,Chạm để tiếp tục · Giữ để bỏ qua
 chest.new,MỚI
-chest.shards,+{n} mảnh
 chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp
-chest.shard_missing,Thiếu {n} mảnh để lên cấp
-chest.summary_title,Tổng kết
-chest.summary_new,Thẻ mới
-chest.summary_shards,Mảnh nhận được
-chest.done,Xong
+chest.shard_missing,Chưa đủ mảnh
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp

@@ -1,6 +1,6 @@
 extends Node
 ## Acceptance runner for the chest screen: the open buttons, the save before the first card, the batches,
-## the skip to the summary. Prints PASS/FAIL then quits.
+## the skip to the end. Prints PASS/FAIL then quits.
 
 var passes: int = 0
 var fails: int = 0
@@ -31,8 +31,11 @@ func _ready() -> void:
 	var real_loaded_from := SaveManager.loaded_from
 	var real_load_failure := SaveManager.load_failure
 	await test_buttons_and_save_first()
+	await test_panels()
+	await test_stage_and_portal()
+	await test_in_the_menu_room()
 	await test_batches()
-	await test_last_tap_opens_summary()
+	await test_last_tap_ends_reveal()
 	await test_collection_upgrade()
 	await test_pool_moves()
 	await test_close_asks_to_save()
@@ -74,29 +77,185 @@ func _new_screen() -> ChestScreen:
 	return screen
 
 
+## Waits until the chest has finished falling (or going), so the buttons answer again.
+func _wait_idle(screen: ChestScreen) -> void:
+	for i in 60:
+		if not screen._busy:
+			return
+		await get_tree().create_timer(0.1).timeout
+
+
 func test_buttons_and_save_first() -> void:
-	print("\n[GROUP 1] Buttons follow the chests held; the result is saved before the cards")
+	print("\n[GROUP 1] The open button follows the chests held; the result is saved before the cards")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_chests(meta, &"ash", 9)
 	var screen := await _new_screen()
-	assert_true(not screen.button_for(&"ash", 1).disabled, "x1 open with 9 chests")
-	assert_true(screen.button_for(&"ash", 10).disabled and not screen.button_for(&"ash", ChestScreen.OPEN_ALL).disabled, "x10 locked, Open all ready with 9 chests")
-	assert_true(screen.button_for(&"dusk", 1).disabled, "no dusk chest, no button")
+	assert_true(screen.selected == &"ash", "the chest that is held is the chosen one")
+	await _wait_idle(screen)
+	assert_true(screen._chest_shown and not screen.open_button.disabled, "x1 opens with 9 chests, and the chest has fallen")
+	screen.cycle_mode(1)
+	assert_true(not screen.open_button.disabled and screen.open_button.text.contains("9"), "x10 with 9 chests held says x9 instead of refusing")
+	screen.cycle_mode(1)
+	assert_true(not screen.open_button.disabled and ChestScreen.OPEN_MODES[screen.mode_index] == ChestScreen.OPEN_ALL, "Open all is ready with 9 chests")
+	screen.cycle_mode(1)
+	assert_true(ChestScreen.OPEN_MODES[screen.mode_index] == 1, "the arrows go round the ends")
+	screen.cycle_mode(-1)
+	assert_true(ChestScreen.OPEN_MODES[screen.mode_index] == ChestScreen.OPEN_ALL, "and back the other way")
+	screen.cycle_mode(1)
+	screen.select_chest(&"dusk")
+	assert_true(screen.selected == &"dusk" and screen.open_button.disabled, "no dusk chest, no open")
+	await _wait_idle(screen)
+	assert_true(not screen._chest_shown, "no chest falls for a type that is not held")
+	screen.select_chest(&"ash")
+	await _wait_idle(screen)
+	assert_true(screen._chest_shown and not screen.open_button.disabled, "the chest of the other type goes and a new one falls")
 	var writes_before := _repo.writes
-	screen.open_chests(&"ash", 9)
-	assert_true(screen.phase == &"reveal", "the cards come after the open")
+	screen.mode_index = 1
+	screen.open_selected()
+	assert_true(screen.phase == &"reveal" and screen._results.size() == 9, "x10 with 9 chests opens the 9")
 	assert_true(_repo.writes == writes_before + 1, "saved once, before the first card turns")
 	assert_true(SkillCollection.chest_count(meta, &"ash") == 0, "the chests are gone")
 	var on_disk: Dictionary = _repo.stored["data"]["meta"]
 	assert_true(int(on_disk["chests"]["ash"]) == 0, "the stored copy already shows them gone")
 	screen.skip()
-	assert_true(screen.phase == &"summary", "skip goes to the summary")
-	screen.go_back()
-	assert_true(screen.phase == &"pick" and screen.button_for(&"ash", 1).disabled, "back from the summary shows the pick page with no chests")
+	assert_true(screen.phase == &"reveal" and screen._recap, "skip shows every card that came")
+	screen.skip()
+	assert_true(screen.phase == &"pick" and screen.open_button.disabled, "skipping again ends the reveal and shows the panels with no chests")
+	await _wait_idle(screen)
+	assert_true(not screen._chest_shown, "no chest falls when none is held")
 	screen.open_chests(&"ash", 1)
 	assert_true(screen.phase == &"pick", "opening with no chest held does nothing")
 	screen.queue_free()
+	await get_tree().process_frame
+
+
+func test_panels() -> void:
+	print("\n[GROUP 1B] The panels: the odds of the chosen chest, the chests held, the cards grey until owned, hidden while opening")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.add_chests(meta, &"ash", 9)
+	SkillCollection.add_chests(meta, &"dusk", 3)
+	var screen := await _new_screen()
+	await _wait_idle(screen)
+	var chest := ChestData.load_chest(&"ash")
+	var odds: Array[String] = []
+	for line in screen._rate_rows.get_children():
+		odds.append((line.get_child(1) as Label).text)
+	var total := 0.0
+	for weight in chest.tier_weights:
+		total += weight
+	var want: Array[String] = []
+	for tier in range(chest.tier_weights.size() - 1, -1, -1):
+		want.append("%s%%" % String.num(chest.tier_weights[tier] / total * 100.0, 1).trim_suffix(".0"))
+	assert_true(odds == want, "the odds list S first and read from the chest (%s)" % ", ".join(odds))
+	assert_true((screen._count_labels[&"ash"] as Label).text == "x9" and (screen._count_labels[&"dusk"] as Label).text == "x3", "each chest row says how many are held")
+	assert_true(screen._arrows[&"ash"].visible and not screen._arrows[&"dusk"].visible, "the arrow marks the chosen chest")
+	screen.select_chest(&"dusk")
+	var dusk := ChestData.load_chest(&"dusk")
+	var dusk_total := 0.0
+	for weight in dusk.tier_weights:
+		dusk_total += weight
+	var first_line := screen._rate_rows.get_child(0).get_child(1) as Label
+	assert_true(first_line.text == "%s%%" % String.num(dusk.tier_weights[3] / dusk_total * 100.0, 1).trim_suffix(".0"), "the odds change with the chest")
+	assert_true(screen._arrows[&"dusk"].visible and not screen._arrows[&"ash"].visible, "the arrow moves with the choice")
+	await _wait_idle(screen)
+	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
+	assert_true(screen._tiles.get_child_count() == cards.size(), "every card is listed (%d)" % cards.size())
+	var grey_ok := true
+	var owned_first := true
+	var seen_unowned := false
+	for tile: ChestCardTile in screen._tiles.get_children():
+		var owned := SkillCollection.is_owned(meta, tile.card_id)
+		grey_ok = grey_ok and (tile.modulate == Color.WHITE) == owned
+		if not owned:
+			seen_unowned = true
+		elif seen_unowned:
+			owned_first = false
+	assert_true(grey_ok and owned_first, "cards not owned are grey and come after the owned ones")
+	assert_true(screen._hud.visible, "the panels show while choosing")
+	screen.open_chests(&"dusk", 1)
+	assert_true(not screen._hud.visible, "the panels are gone while the cards show")
+	screen.skip()
+	screen.skip()
+	assert_true(screen._hud.visible and screen.phase == &"pick", "when the reveal is skipped they come again")
+	screen.queue_free()
+	await get_tree().process_frame
+
+
+func test_stage_and_portal() -> void:
+	print("\n[GROUP 1C] The chest falls, goes away and the portal opens and shuts")
+	var stage := ChestStage.new()
+	add_child(stage)
+	await get_tree().process_frame
+	stage.setup(ChestData.load_chest(&"ash"))
+	var touched := [false]
+	stage.landed.connect(func() -> void: touched[0] = true)
+	stage.drop_in()
+	assert_true(stage.is_running() and not touched[0], "the chest is falling")
+	stage.skip()
+	assert_true(touched[0] and not stage.is_running(), "ending the fall puts the chest on the floor")
+	stage.dismiss()
+	assert_true(stage.is_running(), "the chest is going away")
+	stage.skip()
+	assert_true(not stage.is_running(), "and is gone")
+	stage.queue_free()
+	var portal := ChestPortal.new()
+	add_child(portal)
+	assert_true(not portal.visible, "the portal starts shut")
+	portal.open()
+	await portal.opened
+	assert_true(portal.visible and is_equal_approx(portal.amount, 1.0), "the portal opens wide")
+	portal.close()
+	await portal.closed
+	assert_true(not portal.visible and is_zero_approx(portal.amount), "and shuts")
+	portal.queue_free()
+	await get_tree().process_frame
+
+
+func test_in_the_menu_room() -> void:
+	print("\n[GROUP 1D] From the main menu the camera goes to the chest spot, and comes back on close")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.add_chests(meta, &"ash", 2)
+	var menu: Node = (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
+	add_child(menu)
+	for i in 10:
+		await get_tree().process_frame
+	var room: MenuRoom = menu._room
+	var start_view := room.view_camera().global_transform
+	menu._open_chests()
+	await menu._room.get_tree().create_timer(1.3).timeout
+	var screen: ChestScreen = menu._chest_screen
+	assert_true(screen != null and screen.room == room, "the chest screen opens over the room")
+	var look := (room.view_camera().global_transform.basis * Vector3.FORWARD).normalized()
+	var to_spot := (room.chest_anchor().global_position - room.view_camera().global_position).normalized()
+	assert_true(look.dot(to_spot) > 0.8, "the camera looks at the chest spot")
+	await _wait_idle(screen)
+	var pick_origin := room._chest_base.origin
+	screen.open_selected()
+	await get_tree().create_timer(1.2).timeout
+	var front := Vector3(sin(deg_to_rad(screen._stage.world_yaw)), 0.0, cos(deg_to_rad(screen._stage.world_yaw)))
+	var from_chest := (room.view_camera().global_position - room.chest_anchor().global_position)
+	from_chest.y = 0.0
+	assert_true(from_chest.normalized().dot(front) > 0.99, "while a chest opens the camera comes round to face it straight on")
+	screen.skip()
+	screen.skip()
+	await get_tree().create_timer(1.2).timeout
+	assert_true(room._chest_base.origin.distance_to(pick_origin) < 0.05, "and goes back to the first view when the cards are done")
+	await _wait_idle(screen)
+	assert_true(screen._chest_shown and screen._stage._pivot.visible, "the chest has fallen out of the portal onto the spot")
+	room.shake(1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(room.view_camera().global_transform != room._chest_base, "a beat of the chest shakes the camera")
+	await get_tree().create_timer(0.6).timeout
+	assert_true(room.view_camera().global_transform.is_equal_approx(room._chest_base), "and the camera comes to rest")
+	screen.close()
+	await menu._room.get_tree().create_timer(2.0).timeout
+	assert_true(menu._chest_screen == null and not menu._leaving_menu, "the menu is back")
+	assert_true(room.view_camera().global_transform.origin.distance_to(start_view.origin) < 0.05, "the camera is where it stood")
+	menu.queue_free()
 	await get_tree().process_frame
 
 
@@ -106,7 +265,11 @@ func test_batches() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_chests(meta, &"dusk", 100)
 	var screen := await _new_screen()
-	screen.button_for(&"dusk", ChestScreen.OPEN_ALL).pressed.emit()
+	screen.select_chest(&"dusk")
+	await _wait_idle(screen)
+	screen.cycle_mode(1)
+	screen.cycle_mode(1)
+	screen.open_button.pressed.emit()
 	assert_true(screen.phase == &"reveal" and screen._results.size() == 100, "Open all opens every chest that is held")
 	var merged := ChestOpener.merge(screen._results)
 	var total := 0
@@ -140,8 +303,10 @@ func test_batches() -> void:
 	assert_true(screen.step == ChestScreen.Step.CHEST and screen._cards.size() == pages[0]["cards"].size(), "the first screen starts with the chest and its cards face down")
 	assert_true(not screen._cards[0].face_up, "cards start face down")
 	screen.tap()
+	assert_true(screen.step == ChestScreen.Step.CHEST and screen._stage.is_running(), "a tap does not end the move of the chest")
+	screen._stage.skip()
 	await get_tree().process_frame
-	assert_true(screen.step == ChestScreen.Step.FLIPPING, "a tap ends the chest move and the cards start turning")
+	assert_true(screen.step == ChestScreen.Step.FLIPPING, "when the chest move is over the cards start turning")
 	screen.tap()
 	var all_up := true
 	for card in screen._cards:
@@ -149,13 +314,15 @@ func test_batches() -> void:
 	assert_true(all_up and screen.step == ChestScreen.Step.SHOWN, "a tap while they turn shows all of them face up at once")
 	var index_before := screen._page_index
 	screen.tap()
-	assert_true(screen._page_index == index_before + 1 or screen.phase == &"summary", "a tap on shown cards goes to the next screen")
+	assert_true(screen._page_index == index_before + 1 or screen.phase == &"pick", "a tap on shown cards goes to the next screen")
 	if screen.phase == &"reveal" and bool(pages[screen._page_index]["first"]):
 		assert_true(screen._stage.is_running() and screen.step == ChestScreen.Step.CHEST, "a new tier starts with the chest of the tier before shutting")
 		screen.tap()
+		assert_true(screen.step == ChestScreen.Step.CHEST, "a tap does not end the shutting")
+		screen._stage.skip()
 		for i in 6:
 			await get_tree().process_frame
-		assert_true(screen.step != ChestScreen.Step.CHEST, "a tap ends the shutting and the chest opens for the new tier")
+		assert_true(screen.step != ChestScreen.Step.CHEST, "when it has shut the chest opens for the new tier")
 	var extra_page := -1
 	for i in pages.size():
 		if not bool(pages[i]["first"]):
@@ -171,32 +338,47 @@ func test_batches() -> void:
 				break
 		assert_true(screen.step == ChestScreen.Step.FLIPPING and not chest_moved, "a further screen of the same tier plays no chest move")
 		screen.tap()
+	screen._show_page(0)
 	screen._on_reveal_input(_mouse(true))
 	screen._held = screen.hold_time
 	screen._process(0.01)
 	screen._on_reveal_input(_mouse(false))
-	assert_true(screen.phase == &"summary", "a held press goes to the summary")
-	assert_true(screen._summary_list.get_child_count() > 0, "the summary lists what came")
+	assert_true(screen.phase == &"reveal" and screen._recap, "a held press skips the move of the chest and shows every card")
+	var merged_all := ChestOpener.merge(screen._results)
+	assert_true(screen._pages.size() == ceili(float(merged_all.size()) / 8.0) and screen._card_row.columns == 4, "eight cards to a screen, four to a row")
+	var recap_ok := screen._cards.size() == mini(8, merged_all.size()) and screen.step == ChestScreen.Step.FLIPPING
+	assert_true(recap_ok, "the first screen of them starts turning")
+	screen.tap()
+	assert_true(screen.step == ChestScreen.Step.SHOWN, "a tap turns them all face up")
+	for i in screen._pages.size():
+		screen.tap()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		screen.tap()
+	assert_true(screen.phase == &"pick", "a tap after the last screen of them ends the reveal")
+	assert_true(not screen._stage.is_running() and screen._stage.flash == 0.0, "and no light is left over the empty floor")
 	screen.queue_free()
 	await get_tree().process_frame
 
 
-func test_last_tap_opens_summary() -> void:
-	print("\n[GROUP 2B] One chest: a tap goes through the screen to the summary")
+func test_last_tap_ends_reveal() -> void:
+	print("\n[GROUP 2B] One chest: a tap goes through the screen back to the panels")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_chests(meta, &"ash", 1)
 	var screen := await _new_screen()
 	screen.open_chests(&"ash", 1)
 	assert_true(screen._pages.size() == 1 and screen._pages[0]["final"] and screen._pages[0]["cards"].size() == 1, "one card, one screen, on the top tier")
-	screen.tap()
+	screen._stage.skip()
 	await get_tree().process_frame
 	screen.tap()
 	screen.tap()
 	assert_true(screen.phase == &"reveal" and screen._stage.is_running(), "after the last screen the chest shuts and dissolves first")
 	screen.tap()
+	assert_true(screen.phase == &"reveal", "a tap does not end the dissolving")
+	screen._stage.skip()
 	await get_tree().process_frame
-	assert_true(screen.phase == &"summary", "a tap ends the dissolving and the summary opens")
+	assert_true(screen.phase == &"pick", "when it has dissolved the panels come back")
 	screen._on_reveal_input(_mouse(true))
 	assert_true(not screen._pressing, "a press outside the reveal is ignored")
 	screen.queue_free()
