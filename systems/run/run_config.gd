@@ -29,6 +29,12 @@ var beginner: bool = false
 ## A run the player started: the lessons of the beginner run this account never came to still show
 ## up in it (BeginnerRun).
 var late_lessons: bool = false
+## Meta level of the skill cards the account owns above level 0, by card id, taken once when the run
+## is built (SkillCollection.meta_levels). Empty for tools and tests, which play by the plain numbers.
+var skill_meta_levels: Dictionary[StringName, int] = {}
+## The skill cards the account took into the run (SkillCollection.get_pool), taken once with the meta
+## levels. Empty for tools and tests, which are offered every card.
+var skill_pool: Array[StringName] = []
 ## The game mode of the run; its prestige factor is already in start_mult.
 var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 

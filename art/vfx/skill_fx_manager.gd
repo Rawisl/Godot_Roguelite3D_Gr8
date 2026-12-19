@@ -1253,7 +1253,14 @@ func _value(skill_id: StringName, key: StringName, level: int, fallback: float, 
 	var data: SkillData = _skill_data[skill_id]
 	if data == null or not data.values.has(key):
 		return fallback
-	return data.get_tier_value(key, level, high_tier)
+	return data.get_tier_value(key, level, high_tier) * _meta_scale(skill_id, key)
+
+
+## Growth of an area or a duration of the skill from its meta level (SkillRunner.meta_scale), so the
+## effect is drawn as big as the skill hits.
+func _meta_scale(skill_id: StringName, key: StringName) -> float:
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	return runner.meta_scale(skill_id, key) if runner != null else 1.0
 
 
 func _wave_speed() -> float:

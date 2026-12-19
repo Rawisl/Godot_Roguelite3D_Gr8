@@ -41,6 +41,17 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_hp_mult: float = 1.0
 @export var boss_size: float = 1.0
 
+@export_group("Chests")
+## The chest type a boss drops, and how many: boss_chests_base, or from boss_chests_from_wave on
+## boss_chests_first, one more every boss_chests_step_waves waves. 0 for the wave keeps the base.
+@export var boss_chest_id: StringName = &"ash"
+@export var boss_chests_base: int = 1
+@export var boss_chests_from_wave: int = 0
+@export var boss_chests_first: int = 3
+@export var boss_chests_step_waves: int = 10
+## After the victory wave the run goes on as the survival challenge instead of ending.
+@export var has_survival_challenge: bool = false
+
 @export_group("Curse cards")
 ## First wave that can draw a card; 0 keeps GameConfig.curse_min_wave.
 @export var curse_min_wave: int = 0
@@ -65,6 +76,13 @@ static func load_mode(mode_id: StringName) -> GameModeData:
 static func of_run(tree: SceneTree) -> GameModeData:
 	var rs := tree.get_first_node_in_group(&"run_state") as RunState if tree != null else null
 	return rs.mode if rs != null else load_mode(ENDLESS)
+
+
+## Chests the boss of this wave drops.
+func boss_chests(wave: int) -> int:
+	if boss_chests_from_wave <= 0 or wave < boss_chests_from_wave:
+		return boss_chests_base
+	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
 
 
 ## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip

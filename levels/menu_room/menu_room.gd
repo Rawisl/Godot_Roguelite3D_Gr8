@@ -1,3 +1,4 @@
+class_name MenuRoom
 extends Node3D
 ## Tavern room behind the main menu. The fox commander sits on a barrel and swings his legs.
 ## leave() plays the exit: he pushes off the barrel with his left hand, lands beside it, grabs
@@ -154,9 +155,40 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var kick_angle := 30.0
 ## How far past the door the fox is pulled, in metres.
 @export var skip_pull_depth := 2.5
+@export_group("Chests")
+## The chest screen: where the chest lands on the floor, where the camera stands and how it is turned (position and rotation as the Inspector shows them)
+## (a place and an angle of view, like the shop camera), and the warm light that comes up over the spot.
+@export var chest_spot := Vector3(6.35, 0.0, -13.39)
+@export var chest_camera_position := Vector3(2.178, 0.966, -10.486)
+@export var chest_camera_rotation_degrees := Vector3(-1.1, -65.4, 0.0)
+@export var chest_camera_fov := 45.0
+@export var chest_travel_time := 0.9
+## While a chest opens the camera comes round to face the chest straight on: how far from the chest, how
+## high, the height of the point it looks at on the chest's spot, and the seconds the move takes.
+@export var chest_focus_distance := 3.6
+@export var chest_focus_height := 1.3
+@export var chest_focus_look := 1.0
+@export var chest_focus_time := 0.9
+@export var chest_light_color := Color(1.0, 0.82, 0.55, 1.0)
+@export var chest_light_energy := 0.2
+@export var chest_light_height := 1.8
+## The camera shake on a beat of the chest: degrees at strength 1, and the seconds it fades in.
+@export var shake_degrees := 0.4
+@export var shake_time := 0.28
 
 var _leaving := false
 var _skipped := false
+## The place of the chest on the floor and the light over it, made in _ready.
+var _chest_anchor := Node3D.new()
+var _chest_light := OmniLight3D.new()
+## Where the camera rests while the chest screen is open, and how hard it shakes now (0 to 1 of a beat).
+var _chest_base := Transform3D()
+var _chest_pick_view := Transform3D()
+var _focus_tween: Tween
+var _chest_view := false
+var _shake := 0.0
+var _shake_amount := 0.0
+var _shake_tween: Tween
 ## True from the moment the fox sets off towards skip_from_marker.
 var can_skip := false
 ## 0 to 1: how far the fox has spread out like a skydiver while pulled through the door.
@@ -259,6 +291,14 @@ func _ready() -> void:
 		_barrels.append(Vector3(centre.x, centre.z, maxf(box.size.x, box.size.z) * 0.5))
 	_add_glance()
 	_setup_flicker()
+	_chest_anchor.name = &"ChestSpot"
+	_chest_anchor.position = chest_spot
+	add_child(_chest_anchor)
+	_chest_light.position = Vector3(-0.55, chest_light_height, 0.38)
+	_chest_light.light_color = chest_light_color
+	_chest_light.light_energy = 0.0
+	_chest_light.omni_range = 5.0
+	_chest_anchor.add_child(_chest_light)
 	var shade := (%Shade as ColorRect).material as ShaderMaterial
 	_vignette_inner = shade.get_shader_parameter(&"inner")
 	_vignette_outer = shade.get_shader_parameter(&"outer")
@@ -272,6 +312,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_flicker(delta)
+	if _chest_view and _shake > 0.001:
+		var t := TimeManager.real_time
+		var angle := deg_to_rad(shake_degrees * _shake_amount * _shake)
+		_camera.global_transform = _chest_base * Transform3D(Basis.from_euler(Vector3(sin(t * 71.0) * angle, cos(t * 59.0) * angle, 0.0)), Vector3.ZERO)
+	elif _chest_view:
+		_camera.global_transform = _chest_base
 	if not _tracking:
 		return
 	var t := (1.0 - exp(-follow_smoothing * delta)) * _track_weight
@@ -307,6 +353,85 @@ func return_from_shop() -> void:
 			0.0, 1.0, shop_travel_time)
 	glide.tween_property(_camera, "fov", _menu_fov, shop_travel_time)
 	glide.tween_method(_widen_vignette, 1.0, 0.0, shop_travel_time)
+	await glide.finished
+
+
+## Where the chest of the chest screen stands in the room.
+func chest_anchor() -> Node3D:
+	return _chest_anchor
+
+
+## The camera the room is seen by.
+func view_camera() -> Camera3D:
+	return _camera
+
+
+## Glides the camera to the chest spot (chest_camera_*) and lights the floor there; returns once it has
+## arrived. instant puts it there at once.
+func go_to_chests(instant := false) -> void:
+	_chest_anchor.position = chest_spot
+	_menu_view = _camera.global_transform
+	_menu_fov = _camera.fov
+	var target := Transform3D(Basis.from_euler(chest_camera_rotation_degrees * PI / 180.0, EULER_ORDER_YXZ), chest_camera_position)
+	_chest_base = target
+	_chest_pick_view = target
+	if instant:
+		_camera.global_transform = target
+		_camera.fov = chest_camera_fov
+		_chest_light.light_energy = chest_light_energy
+		_chest_view = true
+		return
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, target), 0.0, 1.0, chest_travel_time)
+	glide.tween_property(_camera, "fov", chest_camera_fov, chest_travel_time)
+	glide.tween_property(_chest_light, "light_energy", chest_light_energy, chest_travel_time)
+	await glide.finished
+	_chest_view = true
+
+
+## The camera comes round to face the chest straight on (its front is turned front_degrees about the
+## vertical), or goes back to the view it had while the chests were chosen. Only while the chest screen is open.
+func focus_chest(front_degrees: float, on: bool) -> void:
+	if not _chest_view:
+		return
+	var goal := _chest_pick_view
+	if on:
+		var front := Vector3(sin(deg_to_rad(front_degrees)), 0.0, cos(deg_to_rad(front_degrees)))
+		var at := chest_spot + front * chest_focus_distance + Vector3(0.0, chest_focus_height, 0.0)
+		goal = Transform3D(Basis.IDENTITY, at).looking_at(chest_spot + Vector3(0.0, chest_focus_look, 0.0))
+	if _focus_tween != null:
+		_focus_tween.kill()
+	_focus_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_focus_tween.tween_method(_focus_step.bind(_chest_base, goal), 0.0, 1.0, chest_focus_time)
+
+
+func _focus_step(weight: float, from: Transform3D, to: Transform3D) -> void:
+	_chest_base = from.interpolate_with(to, weight)
+
+
+## A short shake of the camera, for a beat of the chest: strength 1 is shake_degrees. Only while the chest
+## screen is open.
+func shake(strength := 1.0) -> void:
+	if not _chest_view:
+		return
+	_shake_amount = strength
+	if _shake_tween != null:
+		_shake_tween.kill()
+	_shake = 1.0
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(self, "_shake", 0.0, shake_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Glides the camera back to where it stood before go_to_chests() and puts the floor light out.
+func return_from_chests() -> void:
+	_chest_view = false
+	if _focus_tween != null:
+		_focus_tween.kill()
+	_camera.global_transform = _chest_base
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, _menu_view), 0.0, 1.0, chest_travel_time)
+	glide.tween_property(_camera, "fov", _menu_fov, chest_travel_time)
+	glide.tween_property(_chest_light, "light_energy", 0.0, chest_travel_time)
 	await glide.finished
 
 

@@ -1,4 +1,9 @@
 {
+	"arcane_lance_low": {
+		"frames": 18,
+		"columns": 8,
+		"fps": 15
+	},
 	"blade_rain_high": {
 		"frames": 44,
 		"columns": 8,
@@ -19,6 +24,11 @@
 		"columns": 8,
 		"fps": 15
 	},
+	"celestial_rupture_low": {
+		"frames": 31,
+		"columns": 8,
+		"fps": 15
+	},
 	"firebomb_high": {
 		"frames": 44,
 		"columns": 8,
@@ -26,6 +36,11 @@
 	},
 	"firebomb_low": {
 		"frames": 43,
+		"columns": 8,
+		"fps": 15
+	},
+	"fox_fire_low": {
+		"frames": 40,
 		"columns": 8,
 		"fps": 15
 	},
@@ -49,6 +64,21 @@
 		"columns": 8,
 		"fps": 15
 	},
+	"lightning_strike_low": {
+		"frames": 12,
+		"columns": 8,
+		"fps": 15
+	},
+	"mirror_fox_low": {
+		"frames": 67,
+		"columns": 8,
+		"fps": 15
+	},
+	"phantom_echo_low": {
+		"frames": 52,
+		"columns": 8,
+		"fps": 15
+	},
 	"sky_blade_high": {
 		"frames": 22,
 		"columns": 8,
@@ -59,6 +89,11 @@
 		"columns": 8,
 		"fps": 15
 	},
+	"spirit_shield_low": {
+		"frames": 68,
+		"columns": 8,
+		"fps": 15
+	},
 	"sword_wave_high": {
 		"frames": 13,
 		"columns": 8,
@@ -66,6 +101,11 @@
 	},
 	"sword_wave_low": {
 		"frames": 5,
+		"columns": 8,
+		"fps": 15
+	},
+	"torrent_low": {
+		"frames": 35,
 		"columns": 8,
 		"fps": 15
 	},
@@ -126,6 +166,11 @@
 	},
 	"whirlwind_low": {
 		"frames": 8,
+		"columns": 8,
+		"fps": 15
+	},
+	"wind_step_low": {
+		"frames": 43,
 		"columns": 8,
 		"fps": 15
 	}

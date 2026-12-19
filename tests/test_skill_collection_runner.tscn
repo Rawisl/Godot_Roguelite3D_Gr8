@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dct4tyipxwno"]
+
+[ext_resource type="Script" uid="uid://bax0i8fc1ysl2" path="res://tests/test_skill_collection_runner.gd" id="1_run"]
+
+[node name="TestSkillCollectionRunner" type="Node"]
+script = ExtResource("1_run")
