@@ -9,6 +9,7 @@ const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
+const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
@@ -26,6 +27,8 @@ var _shop: Node
 var _update_entries: Array[UpdateLogEntry] = []
 ## The lesson board while it is open.
 var _board: LessonBoard
+## The chest screen while it is open.
+var _chest_screen: ChestScreen
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
@@ -48,6 +51,7 @@ var _board: LessonBoard
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
 @onready var _meta_shop: Button = %MetaShop
+@onready var _chests_row: Button = %Chests
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
@@ -68,13 +72,14 @@ func _ready() -> void:
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
+	_refresh_chests_row()
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_modes()
@@ -83,6 +88,8 @@ func _ready() -> void:
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
+	_chests_row.pressed.connect(_open_chests)
+	SaveManager.save_loaded.connect(_refresh_chests_row)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
@@ -336,6 +343,31 @@ func _close_shop() -> void:
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_leaving_menu = false
 	_meta_shop.grab_focus()
+
+## The Chests row names how many chests wait to be opened.
+func _refresh_chests_row() -> void:
+	var meta := SaveManager.get_section(SaveManager.META)
+	var held := 0
+	for chest_id in ChestScreen.CHEST_IDS:
+		held += SkillCollection.chest_count(meta, chest_id)
+	_chests_row.text = tr(&"menu.chests") if held == 0 else "%s (%d)" % [tr(&"menu.chests"), held]
+
+
+## The chest screen over the menu room, on the same layer as the lesson board.
+func _open_chests() -> void:
+	if _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_chest_screen = CHEST_SCREEN.instantiate() as ChestScreen
+	layer.add_child(_chest_screen)
+	_chest_screen.closed.connect(func() -> void:
+		_chest_screen = null
+		layer.queue_free()
+		_refresh_chests_row()
+		_chests_row.grab_focus())
+
 
 ## Esc in the shop and on the mode page does what their Back button does.
 func go_back() -> void:

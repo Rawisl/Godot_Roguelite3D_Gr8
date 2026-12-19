@@ -199,6 +199,15 @@ theme_override_font_sizes/font_size = 35
 text = "menu.meta_shop"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Training")
+focus_neighbor_bottom = NodePath("../Chests")
+
+[node name="Chests" type="Button" parent="Interface/Layout/Menu/Rows"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.chests"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../MetaShop")
 focus_neighbor_bottom = NodePath("../Leaderboard")
 
 [node name="Leaderboard" type="Button" parent="Interface/Layout/Menu/Rows"]
@@ -207,7 +216,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.leaderboard"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../MetaShop")
+focus_neighbor_top = NodePath("../Chests")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu/Rows"]
