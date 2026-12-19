@@ -57,6 +57,40 @@ func _init() -> void:
 	base_hp = armor_hp + core_hp
 	anim_walk = &"move/Walking_A"
 
+## Bulwark's second style: the shield. While its armour holds and it is not swinging, hits of the
+## commander from the front are cut down; enough of them and it answers with a shield bash.
+@export_group("Shield Style")
+@export var block_front_arc_deg: float = 130.0
+@export var block_damage_mult: float = 0.3
+## Blocked hits, no more than block_memory seconds apart, that provoke the bash.
+@export var bash_after_blocks: int = 3
+@export var block_memory: float = 3.0
+@export var bash_damage: int = 10
+@export var bash_range: float = 3.2
+@export var bash_arc_deg: float = 120.0
+@export var bash_knockback: float = 5.0
+## Seconds from the warning to the hit, and the length of the whole move.
+@export var bash_windup: float = 0.6
+@export var bash_duration: float = 1.2
+@export var bash_cooldown: float = 5.0
+## Recovery after a move once the shield is gone, as a share of the usual one.
+@export var shield_broken_recovery_mult: float = 0.65
+
+## Bulwark's third style: the great axe. It charges a commander that keeps its distance and ends
+## in two slashes; the armour break makes it throw the axe and fight with its hands.
+@export_group("Axe Style")
+@export var charge_min_distance: float = 4.5
+@export var charge_max_distance: float = 9.0
+## The dash is aimed this short of the commander, so the two slashes find it in front.
+@export var charge_stop_short: float = 1.6
+@export var charge_windup: float = 0.9
+@export var charge_speed: float = 13.0
+@export var charge_width: float = 2.6
+@export var charge_damage: int = 18
+@export var charge_knockback: float = 5.0
+@export var charge_slash_damage: int = 10
+@export var charge_cooldown: float = 9.0
+
 @export_group("Stomp Attack")
 @export var stomp_damage: int = 45
 @export var stomp_radius: float = 3.0
@@ -119,6 +153,15 @@ func _init() -> void:
 @export var weight_triple_stomp: float = 1.1
 @export var weight_chase: float = 0.5
 @export var weight_face: float = 0.5
+## Bulwark: a commander close by but not in front (flank, back, circling it) gets a stomp around
+## its feet (retaliate_stomp_radius). Shares commander_stomp_cooldown.
+@export var weight_around_stomp: float = 1.0
+## Bulwark: after triple_after_melee front attacks in a row, a ready triple stomp goes off even at a
+## commander in front, with this weight.
+@export var weight_triple_front: float = 1.4
+@export var triple_after_melee: int = 3
+## Bulwark: score multiplier of a front attack already used twice in a row.
+@export var repeat_penalty: float = 0.4
 ## Leave the commander and push on to the next structure. Its score starts at push_base and climbs
 ## to the full weight while the commander keeps out of the boss's reach (behind it or kiting).
 @export var weight_push: float = 1.5
