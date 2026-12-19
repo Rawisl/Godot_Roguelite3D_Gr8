@@ -38,6 +38,12 @@ var _intro_tweens: Array[Tween] = []
 var _from_balance := -1
 var _to_balance := -1
 
+## Colour of the chest line and the seconds it waits before it fades in.
+@export var chests_color := Color(1.0, 0.82, 0.4, 1.0)
+@export var chests_delay := 1.4
+
+var _chests_line: Label
+
 @onready var _board: BOARD = %RunBoard
 @onready var _swords: SWORDS = %ResultSwords
 @onready var _result: Label = %Result
@@ -143,11 +149,43 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_kills.set_tile(str(int(summary.get("run_kills", 0))), tr(&"run_end.tile.kills"))
 	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(summary.get("commander_level", 0))}), tr(&"run_end.tile.level"))
 	_show_prestige(summary, balance)
+	_show_chests(summary)
 
 	_tip.visible = not survived
 	if _tip.visible:
 		_tip_text.text = tr(StringName("run_end.tip.%d" % (_tip_rng.randi() % TIP_COUNT + 1)))
 	_play_intro()
+
+## The chests of the run (and the survival challenge) in one line above the prestige strip, which
+## fades in after the rest of the board. Hidden when the run gave none.
+func _show_chests(summary: Dictionary) -> void:
+	if _chests_line == null:
+		_chests_line = Label.new()
+		_chests_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_chests_line.add_theme_font_size_override(&"font_size", 28)
+		_chests_line.add_theme_color_override(&"font_color", chests_color)
+		var strip := _formula.get_parent().get_parent()
+		strip.get_parent().add_child(_chests_line)
+		strip.get_parent().move_child(_chests_line, strip.get_index())
+	var parts: Array[String] = []
+	var chests: Dictionary = summary.get("chests", {})
+	for chest_id in chests:
+		var chest := ChestData.load_chest(StringName(chest_id))
+		if chest != null and int(chests[chest_id]) > 0:
+			parts.append("%s x%d" % [tr(chest.name_key), int(chests[chest_id])])
+	var lines: Array[String] = []
+	if not parts.is_empty():
+		lines.append(UiFormat.tr_fmt(&"run_end.chests", {"list": ", ".join(parts)}))
+	if float(summary.get("survival_multiplier", 0.0)) > 0.0:
+		lines.append(UiFormat.tr_fmt(&"run_end.survival", {
+			"mult": "%.1f" % float(summary["survival_multiplier"]),
+			"time": UiFormat.time_mmss(float(summary.get("survival_time", 0.0)))}))
+	_chests_line.text = "\n".join(lines)
+	_chests_line.visible = not lines.is_empty()
+	_chests_line.modulate.a = 0.0
+	if _chests_line.visible:
+		create_tween().tween_property(_chests_line, ^"modulate:a", 1.0, 0.6).set_delay(chests_delay)
+
 
 ## The shop sits on the board in the menu room: back to the menu, which opens it there.
 func _go_to_shop() -> void:
