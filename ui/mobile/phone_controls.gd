@@ -653,8 +653,8 @@ func _process(_delta: float) -> void:
 
 
 ## A skill button pressed: the nearest enemy in reach is picked at once (in front of the commander
-## first, then behind it), its spot is kept, and the marker shows the skill's reach and where it would land. Nothing
-## is cast until the finger lifts.
+## first, then behind it), its spot is kept, and the marker shows the skill's reach and where it would land. With
+## no enemy in reach it goes ahead of the commander as far as it reaches. Nothing is cast until the finger lifts.
 func _start_aim() -> void:
 	_aim_moved = false
 	_aim_since = TimeManager.real_time
@@ -665,8 +665,8 @@ func _start_aim() -> void:
 		var target := _aim.pick_target(commander, commander.aim_dir)
 		if target != null:
 			_aim_fixed = target.global_position
-		elif RunLoader.lesson == &"skills":
-			# No enemies in the lesson. A short tap casts ahead, a drag still aims normally.
+		else:
+			# A short tap casts ahead, a drag still aims by hand.
 			_aim_fixed = commander.global_position + commander.aim_dir * _aim.reach
 	_show_aim()
 
@@ -686,8 +686,7 @@ func _aim_axis() -> Vector2:
 	return (_aim_drag * SkillAim.sensitivity() / (AIM_TRAVEL * _factor)).limit_length(1.0)
 
 
-## Where the held skill would land, through the skill's own clamps; null when the finger did not
-## aim by hand and nothing is in reach (the skill is then not used).
+## Where the held skill would land, through the skill's own clamps; null without a commander or a skill.
 func _aim_spot() -> Variant:
 	var commander := _commander()
 	if commander == null or _aim == null:
@@ -712,20 +711,18 @@ func _aim_spot() -> Variant:
 	return _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, wish, commander.aim_dir)
 
 
-## The marker follows the finger, or stays where the picked enemy stood while the finger holds still. With nothing
-## in reach it greys out where the skill would go ahead of the commander.
+## The marker follows the finger, or stays where the picked enemy stood (ahead of the commander with nothing in
+## reach) while the finger holds still.
 func _show_aim() -> void:
 	var marker := _marker()
 	var commander := _commander()
 	if marker == null or commander == null or _aim == null:
 		return
 	var spot: Variant = _aim_spot()
-	var idle: bool = spot == null
-	if idle:
-		var ahead: Vector3 = commander.global_position + commander.aim_dir * _aim.reach
-		spot = _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, ahead, commander.aim_dir)
+	if spot == null:
+		return
 	var state := SkillAimMarker.state_of(commander, _aim_slot)
-	if idle or _cancel_skill:
+	if _cancel_skill:
 		state = SkillAimMarker.State.CANCEL
 	marker.show_aim(_aim, commander.global_position, spot, state)
 
