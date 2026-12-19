@@ -40,6 +40,12 @@ func setup(source: Node3D, tick_damage: int, data: CentipedeBossData) -> void:
 	_hit_query.set_shape(_hit_shape)
 
 
+## The sizzle player joins in _ready; a pool freed before that has to free it itself.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_sizzle) and _sizzle.get_parent() == null:
+		_sizzle.free()
+
+
 func _ready() -> void:
 	if _data == null:
 		return

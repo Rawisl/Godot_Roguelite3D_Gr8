@@ -273,6 +273,16 @@ var _sfx := preload("res://audio/centipede_sfx.gd").new()
 var flair := CentipedeFlair.new()
 
 
+## _sfx and flair are made with the script and join the tree in _ready; a centipede freed before
+## that (the warm-up builds enemies off the tree) has to free them itself.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for node: Node in [_sfx, flair]:
+		if is_instance_valid(node) and node.get_parent() == null:
+			node.free()
+
+
 func _ready() -> void:
 	add_child(_sfx)
 	super._ready()

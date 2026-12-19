@@ -20,6 +20,15 @@ var _roll := AudioStreamPlayer.new()
 var _fade: Tween
 
 
+## The players join in _ready; freed before that, this node has to free them itself.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for player: AudioStreamPlayer in [_voice, _motion, _strike, _bones, _roll]:
+		if is_instance_valid(player) and player.get_parent() == null:
+			player.free()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	for player: AudioStreamPlayer in [_voice, _motion, _strike, _bones, _roll]:

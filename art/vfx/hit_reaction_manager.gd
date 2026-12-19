@@ -108,7 +108,7 @@ func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
 	if plating != null:
 		return armour_sound if plating > 0 else bone_sound
 	var data: Variant = target.get(&"data")
-	return armour_sound if data != null and armoured_types.has(data.id) else bone_sound
+	return armour_sound if data != null and "id" in data and armoured_types.has(data.id) else bone_sound
 
 
 ## Every mesh under target except those below a node in NO_FLASH_GROUP.

@@ -80,7 +80,7 @@ const VOLUME_BUSES := {
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
 ## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
-@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
+@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"necromancer"]
 
 @export_group("Cues")
 ## Share of the Fortress max HP one hit must take to play fortress_heavy_hit.
@@ -518,7 +518,7 @@ func _on_enemy_died(enemy_type: StringName, _wave: int, _gold: int, _xp: float, 
 		_at: Vector3, killer_source: StringName, _by_commander: bool, in_hazard: bool) -> void:
 	if killer_source == &"OTHER" or in_hazard != _in_room:
 		return
-	if not boss_enemy_ids.has(enemy_type) and enemy_type != &"necromancer":
+	if not boss_enemy_ids.has(enemy_type):
 		play(&"enemy_death")
 
 
@@ -538,8 +538,8 @@ func _on_denied() -> void:
 
 
 func _on_sfx_requested(sound_id: StringName, _position: Vector3, priority: int) -> void:
-	# The towers outside, and the blows on them, stay outside the Hazard Trial room.
-	if _in_room and (sound_id == &"enemy_siege" or (String(sound_id).begins_with("tower_") and String(sound_id).ends_with("_shot"))):
+	var entry: SfxEntry = _entries.get(sound_id)
+	if _in_room and entry != null and entry.muted_in_room:
 		return
 	play(sound_id, priority)
 

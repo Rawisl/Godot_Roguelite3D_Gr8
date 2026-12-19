@@ -340,6 +340,13 @@ func _run_music() -> void:
 	_check("the HAZARD_TRIAL state alone keeps the PREP track", _am.current_music() == lib.prep)
 	_am._on_hazard_trial_entered(3, [&"grunt", &"archer"])
 	_check("a room without a boss plays the COMBAT track", _am.current_music() == lib.combat)
+	var shipped: SfxLibrary = load("res://audio/sfx_library.tres")
+	var muted := shipped.entries.filter(func(entry: SfxEntry) -> bool: return entry.muted_in_room) \
+			.map(func(entry: SfxEntry) -> StringName: return entry.id)
+	# Not compared as a sorted array: StringNames do not sort by their letters.
+	_check("tower shots and blows on towers are the sounds muted in the room",
+			muted.size() == 3 and muted.has(&"enemy_siege") and muted.has(&"tower_arrow_shot")
+			and muted.has(&"tower_cannon_shot"))
 	_am._on_hazard_trial_exited(&"CLEARED", 5, 20, 3.0, 1)
 	_check("leaving the room goes back to the PREP track, no sting", _am.current_music() == lib.prep and not _am._sting.playing)
 	_am._on_wave_state_changed(&"PREP")

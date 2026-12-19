@@ -50,6 +50,8 @@ static func frame_drawn(tree: SceneTree) -> void:
 ## Only for work a loading screen covers: a mesh whose program is not ready is not drawn. At any
 ## other time the engine compiles as the stock one does.
 static func allow_background(owner: Node) -> void:
+	# The count drops on tree_exiting, which a node that never entered the tree does not send.
+	assert(owner.is_inside_tree())
 	_set_asking(1)
 	owner.tree_exiting.connect(_set_asking.bind(-1), CONNECT_ONE_SHOT)
 

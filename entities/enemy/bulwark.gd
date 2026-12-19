@@ -95,8 +95,6 @@ const KICK_CLIP_IMPACT := 0.78
 const SMASH_CLIP_IMPACT := 0.93
 const CHARGE_SLASH_TIMES: Array[float] = [0.6, 1.02]
 const CHARGE_SLASH_LENGTH := 1.6
-## Turn the charge may still make toward the commander before its slashes.
-const CHARGE_AIM_DEG := 70.0
 const BLOCK_SOUND_GAP := 0.12
 
 ## A preview or a test sets the style before the boss enters the tree; -1 picks it by the wave.
@@ -720,7 +718,7 @@ func build_situation() -> BulwarkBrain.Situation:
 	s.in_slash = _in_slash_hitbox(cmd, boss_data.combo_slash_range, boss_data.combo_slash_arc_deg)
 	var center := get_stomp_center()
 	# Not one up on the Fortress wall: the boss could stand under it for ever.
-	s.near = absf(cmd.global_position.y - global_position.y) < 1.5 \
+	s.near = absf(cmd.global_position.y - global_position.y) < boss_data.special_height_reach \
 			and _get_distance_to_target(cmd, global_position) <= boss_data.retaliate_stomp_radius
 	s.in_ring = _get_distance_to_target(cmd, center) <= stomp_radius
 	s.in_triple_reach = _get_distance_to_target(cmd, center) <= get_triple_stomp_radius(get_triple_stomp_count() - 1)
@@ -1641,7 +1639,7 @@ func _pick_special() -> StringName:
 	if has_axe() and charge_cooldown_left <= 0.0:
 		var offset := cmd.global_position - global_position
 		# A commander up on the Fortress wall is not something to run at.
-		if absf(offset.y) < 1.5:
+		if absf(offset.y) < boss_data.special_height_reach:
 			offset.y = 0.0
 			var dist := offset.length()
 			# A commander that hit it lately is charged from farther than the usual leash.
@@ -1829,7 +1827,7 @@ func _start_charge_slashes() -> void:
 		var offset := cmd.global_position - global_position
 		offset.y = 0.0
 		if offset.length_squared() > 0.01:
-			var limit := deg_to_rad(CHARGE_AIM_DEG)
+			var limit := deg_to_rad(boss_data.charge_aim_deg)
 			rotation.y += clampf(angle_difference(rotation.y, atan2(offset.x, offset.z)), -limit, limit)
 	_special_forward = _combo_forward()
 	var speed := _combo_speed()

@@ -90,6 +90,11 @@ func _init() -> void:
 @export var charge_knockback: float = 5.0
 @export var charge_slash_damage: int = 10
 @export var charge_cooldown: float = 9.0
+## Turn, in degrees, the charge may still make toward the commander before its slashes.
+@export var charge_aim_deg: float = 70.0
+## Height difference, in metres, up to which the boss goes for the commander with a stomp or a
+## charge: not one up on the Fortress wall.
+@export var special_height_reach: float = 1.5
 
 @export_group("Stomp Attack")
 @export var stomp_damage: int = 45

@@ -28,6 +28,9 @@ enum Priority {
 ## A sound of the crowd (tower shots, deaths, hits by towers): all of them share the AudioManager's
 ## max_crowd_voices, so a late wave does not bury the commander's own sounds.
 @export var crowd: bool = false
+## A sound of the world outside the Hazard Trial room (tower shots, blows on the towers): not
+## played while the commander is inside.
+@export var muted_in_room: bool = false
 ## Dips the music by this many dB (negative) for duck_time real seconds. 0 leaves it alone.
 @export var duck_db: float = 0.0
 @export var duck_time: float = 0.0

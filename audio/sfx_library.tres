@@ -113,6 +113,7 @@ priority = 4
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("1_entry")
 id = &"tower_arrow_shot"
+muted_in_room = true
 stream = ExtResource("combat_arrow_1")
 volume_db = -18.0
 priority = 0
@@ -414,6 +415,7 @@ priority = 2
 [sub_resource type="Resource" id="c0"]
 script = ExtResource("1_entry")
 id = &"tower_cannon_shot"
+muted_in_room = true
 stream = ExtResource("combat_cannon_1")
 volume_db = -13.0
 priority = 1
@@ -576,6 +578,7 @@ crowd = true
 [sub_resource type="Resource" id="en2"]
 script = ExtResource("1_entry")
 id = &"enemy_siege"
+muted_in_room = true
 stream = ExtResource("combat_enemy_siege_1")
 volume_db = -12.0
 priority = 0

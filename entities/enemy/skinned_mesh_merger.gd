@@ -3,8 +3,10 @@ extends RefCounted
 ## draw and one skinning pass instead of one of each per part.
 ##
 ## No node is removed or renamed: the first part of a group carries the joined mesh and the others are
-## emptied (mesh = null), so scripts that hold on to the parts or walk them keep working. Parts are
-## only joined when nothing tells them apart: same skeleton, bind pose, material, vertex layout and
+## emptied (mesh = null), so scripts that hold on to the parts or walk them keep working. A joined
+## part can no longer be hidden or recoloured on its own: doing so changes nothing, or the whole
+## joined mesh on the first part. A character that needs that must keep the part out of the join.
+## Parts are only joined when nothing tells them apart: same skeleton, bind pose, material, vertex layout and
 ## node settings. Eyes are never joined with the rest, as some model scripts give them a material of
 ## their own by name. Rigid meshes (weapons, helmets) are left alone.
 ##
