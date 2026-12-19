@@ -1,25 +1,34 @@
 extends Node
 ## Each centipede owns its voices so interrupting one leaves the others alone.
-const CRY := preload("res://audio/sfx/565954__algoto__monster-cry.wav")
-const CHAIN := preload("res://audio/sfx/sign_chain.wav")
-const CUT := preload("res://audio/sfx/skills/whirlwind.ogg")
-const SPRAY := preload("res://audio/sfx/53413__bernzsed__spray.mp3")
-const CRACK := preload("res://audio/sfx/skills/ground_pound_2.ogg")
-const COLLAPSE := preload("res://audio/sfx/skills/blade_rain_land.ogg")
+const ROAR := preload("res://audio/sfx/centipede/roar.wav")
+const SLASHES: Array[AudioStream] = [preload("res://audio/sfx/centipede/slash_1.wav"),
+		preload("res://audio/sfx/centipede/slash_2.wav")]
+const HEAVY_SLASHES: Array[AudioStream] = [preload("res://audio/sfx/centipede/slash_heavy_1.wav"),
+		preload("res://audio/sfx/centipede/slash_heavy_2.wav")]
+const SPIT := preload("res://audio/sfx/centipede/spit.wav")
+const SPLASH := preload("res://audio/sfx/centipede/splash.wav")
+const ROLL := preload("res://audio/sfx/centipede/roll_loop.wav")
+const ARMOR_BREAK := preload("res://audio/sfx/centipede/armor_break.wav")
+const DEATH := preload("res://audio/sfx/centipede/death.wav")
 
 var _rng := RandomNumberGenerator.new()
 var _voice := AudioStreamPlayer.new()
 var _motion := AudioStreamPlayer.new()
 var _strike := AudioStreamPlayer.new()
 var _bones := AudioStreamPlayer.new()
+var _roll := AudioStreamPlayer.new()
 var _fade: Tween
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	for player: AudioStreamPlayer in [_voice, _motion, _strike, _bones]:
+	for player: AudioStreamPlayer in [_voice, _motion, _strike, _bones, _roll]:
 		player.bus = &"SFX"
 		add_child(player)
+	var loop := ROLL.duplicate() as AudioStreamWAV
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_end = int(loop.get_length() * loop.mix_rate)
+	_roll.stream = loop
 
 
 func _play(player: AudioStreamPlayer, sound: AudioStream, db: float, pitch: float) -> void:
@@ -30,14 +39,27 @@ func _play(player: AudioStreamPlayer, sound: AudioStream, db: float, pitch: floa
 
 
 func roar() -> void:
-	_play(_voice, CRY, -9.0, 1.18)
+	_play(_voice, ROAR, -5.0, 1.0)
 
 
 func slash(heavy: bool) -> void:
-	_play(_strike, CUT, -7.0, 0.92 if heavy else 1.24)
+	var takes := HEAVY_SLASHES if heavy else SLASHES
+	_play(_strike, takes[_rng.randi() % takes.size()], -4.0 if heavy else -7.0, 1.0)
+
+
+## The rolling body, share 0..1 of its top speed: louder and faster the faster it goes.
+func roll(share: float) -> void:
+	if share <= 0.05:
+		_roll.stop()
+		return
+	_roll.volume_db = lerpf(-18.0, -6.0, share)
+	_roll.pitch_scale = lerpf(0.8, 1.15, share)
+	if not _roll.playing:
+		_roll.play()
 
 
 func end_motion() -> void:
+	_roll.stop()
 	if not _motion.playing or _fade != null:
 		return
 	_fade = create_tween()
@@ -49,8 +71,12 @@ func spit() -> void:
 	if _fade != null:
 		_fade.kill()
 		_fade = null
-	# The spray is about 9 dB quieter than the ambient hiss at source.
-	_play(_motion, SPRAY, 2.0, 1.0)
+	_play(_motion, SPIT, -5.0, 1.0)
+
+
+## The venom landing as a pool.
+func splash() -> void:
+	_play(_bones, SPLASH, -6.0, 1.0)
 
 
 func stop_move() -> void:
@@ -61,10 +87,9 @@ func stop_move() -> void:
 
 
 func break_armor() -> void:
-	_play(_bones, CHAIN, -6.0, 1.22)
-	_play(_strike, CRACK, -6.0, 1.08)
+	_play(_bones, ARMOR_BREAK, -3.0, 1.0)
 
 
 func die() -> void:
-	_play(_voice, CRY, -8.0, 0.83)
-	_play(_bones, COLLAPSE, -9.0, 1.18)
+	_roll.stop()
+	_play(_voice, DEATH, -3.0, 1.0)

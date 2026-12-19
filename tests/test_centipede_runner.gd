@@ -512,7 +512,7 @@ func test_tc4_slash() -> void:
 	assert_true(cmd.hits.is_empty(), "No damage before the swing's window opens at 0.6 s")
 	assert_true(boss._sfx._strike.stream == null, "No cut during the windup")
 	_step(boss, 0.4)
-	assert_true(boss._sfx._strike.stream == boss._sfx.CUT, "Heavy cut plays at the hit window")
+	assert_true(boss._sfx.HEAVY_SLASHES.has(boss._sfx._strike.stream), "Heavy cut plays at the hit window")
 	assert_true(cmd.hits.size() == 1, "One hit once the window has opened")
 	_step(boss, 0.25)
 	assert_true(cmd.hits.size() == 1, "No second hit after the window")
@@ -1142,7 +1142,7 @@ func test_tc8_roll() -> void:
 	var cmd := _make_commander(Vector3(0.0, 0.0, 8.0))
 	await _settle()
 	_start(boss, cmd, ROLL)
-	assert_true(boss._sfx._voice.stream == boss._sfx.CRY, "Roll opens with a roar")
+	assert_true(boss._sfx._voice.stream == boss._sfx.ROAR, "Roll opens with a roar")
 	_step(boss, 1.5)
 	assert_true(boss.global_position.length() < 0.001, "The roar keeps the boss still for its 1.5 s")
 	var steps := 0
@@ -1259,16 +1259,16 @@ func test_tc10_armor_phase() -> void:
 	_start(boss, cmd, SPIT)
 	_step(boss, _roar(boss) + 1.0)
 	assert_true(particles.emitting, "The stream's particles run while it spits")
-	assert_true(boss._sfx._motion.stream == boss._sfx.SPRAY and boss._sfx._motion.playing
-		and boss._sfx.SPRAY.get_length() / boss._sfx._motion.pitch_scale >= d.spit_stream_duration,
+	assert_true(boss._sfx._motion.stream == boss._sfx.SPIT and boss._sfx._motion.playing
+		and boss._sfx.SPIT.get_length() / boss._sfx._motion.pitch_scale >= d.spit_stream_duration,
 		"Spray sample covers the spit stream")
 	var mesh := boss.find_child("SkeletalCentipede_Mesh", true, false) as MeshInstance3D
 	mesh.set_blend_shape_value(0, 0.7)
 	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL)) == 30, "A Physical hit of 100 deals 30 to the armour it resists")
 	boss.take_damage(DamageInfo.true_damage(boss.current_armor_hp))
 	assert_true(boss.current_phase == Enums.BossPhase.TRANSITION, "Breaking the armor starts the transition")
-	assert_true(boss._sfx._fade != null and boss._sfx._strike.stream == boss._sfx.CRACK,
-		"Armor break fades the stream and plays a crack")
+	assert_true(boss._sfx._fade != null and boss._sfx._bones.stream == boss._sfx.ARMOR_BREAK,
+		"Armor break fades the stream and plays the shatter")
 	assert_true(boss._move == &"" and not particles.emitting and is_zero_approx(mesh.get_blend_shape_value(0)),
 			"The running move stops, the stream goes out and the ribs close again")
 	assert_true(is_equal_approx(boss.get_resist(Enums.DamageType.PHYSICAL), 0.8) and boss.get_resist(Enums.DamageType.MAGIC) == 1.0,
@@ -1308,8 +1308,8 @@ func test_tc13_death() -> void:
 	EventBus.boss_hp_changed.connect(on_hp)
 	var model := boss.get_node("Model") as Node3D
 	boss.take_damage(DamageInfo.true_damage(boss.current_core_hp))
-	assert_true(boss._sfx._bones.stream == boss._sfx.COLLAPSE and boss._sfx._voice.stream == boss._sfx.CRY,
-		"Death layers the collapse and cry")
+	assert_true(boss._sfx._voice.stream == boss._sfx.DEATH and not boss._sfx._roll.playing,
+		"Death plays the collapse and cry")
 	assert_true(boss.is_dead and defeated[0] == 1 and seen["hp"] == [0, 0], "The boss dies, announces its defeat once and sends zero HP to the bar")
 	boss._process(0.0)
 	var t := 0.0
@@ -2466,6 +2466,7 @@ func test_roll_speed_lines_intensity() -> void:
 		assert_true(boss._sfx._motion.stream == null, "%s: roll has no movement sound" % tag)
 		assert_true(loop_peak > 0.95, "%s: the lines are full in the loop (%.2f)" % [tag, loop_peak])
 		_step(boss, 3.0)
+		assert_true(not boss._sfx._roll.playing, "%s: the roll loop stops with the roll" % tag)
 		assert_true(is_zero_approx(float(ShaderParams.get_param(lines, &"intensity"))), "%s: no lines once the roll is over" % tag)
 		_free_all([cmd, boss])
 
