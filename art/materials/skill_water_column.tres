@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dbcbu14icykeg"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_water_column.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_water_column"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.88, 0.96, 1, 1)
+shader_parameter/glow_color = Color(0.3, 0.62, 1, 1)

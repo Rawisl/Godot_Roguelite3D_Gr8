@@ -63,7 +63,7 @@ func test_pages_render() -> void:
 					_check(_attack_cards(content) > 0, "pages_render: %s lists its attacks" % item)
 			if group == "encyclopedia.ky_nang":
 				var data := load("res://data/skills/%s.tres" % item.trim_prefix("skill.").trim_suffix(".name")) as SkillData
-				if data != null and data.kind == SkillData.Kind.ACTIVE:
+				if data != null and data.kind == SkillData.Kind.ACTIVE and not data.single_tier:
 					_check(await _clips_loaded(content, 2), "pages_render: %s plays a clip at both tiers" % item)
 			elif group == "panel.weapon.title":
 				_check(await _clips_loaded(content, 1), "pages_render: %s plays its swing clip" % item)

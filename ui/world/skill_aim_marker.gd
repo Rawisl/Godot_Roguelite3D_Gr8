@@ -53,7 +53,8 @@ func show_aim(aim: SkillAim, from: Vector3, at: Vector3, state := State.READY) -
 			_ring(_edge, at, aim.area, color)
 		SkillAim.Shape.LINE:
 			var way := SkillAim.flat_dir(from, at, Vector3.FORWARD)
-			_fill_lane(from, way, aim.length, aim.area, color)
+			var length := Vector2(at.x - from.x, at.z - from.z).length() if aim.follows_spot else aim.length
+			_fill_lane(from, way, length, aim.area, color)
 		SkillAim.Shape.AROUND:
 			_fill_disc(from, aim.area, color)
 			_ring(_edge, from, aim.area, color)

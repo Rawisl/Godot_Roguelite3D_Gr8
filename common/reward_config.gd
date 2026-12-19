@@ -58,10 +58,11 @@ func tier_cooldown(tier: int) -> float:
 func tier_of(card_id: StringName) -> int:
 	return card_tiers.get(card_id, Tier.C)
 
-## True when an active skill with this id can come at this tier: its low tier or the one above.
-func active_has_tier(card_id: StringName, tier: int) -> bool:
+## True when an active skill with this id can come at this tier: its low tier or the one above. A single
+## tier skill (SkillData.single_tier) only comes at its own tier.
+func active_has_tier(card_id: StringName, tier: int, single_tier := false) -> bool:
 	var low := tier_of(card_id)
-	return tier == low or tier == low + 1
+	return tier == low or (not single_tier and tier == low + 1)
 
 ## Rolls a tier with the odds of this level.
 func roll_tier(level: int, rng: RandomNumberGenerator) -> int:

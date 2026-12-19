@@ -103,6 +103,12 @@ const FLOOR_MATERIALS := {
 
 var _commander: CharacterBody3D
 var _camera_offset := Vector3.ZERO
+## The camera shake the game's CameraRig gives (the lab has no rig): the same trauma maths, with the rig's own numbers.
+var _rig := CameraRig.new()
+var _trauma := 0.0
+var _impact := false
+var _shake_time := 0.0
+var _last_real := 0.0
 var _sword := 0
 var _floor := 0
 var _dark_ground: Material
@@ -154,6 +160,8 @@ func _ready() -> void:
 	# Steers the dummy before it runs its own physics step.
 	process_physics_priority = -10
 	_camera_offset = _camera.global_position
+	_last_real = TimeManager.real_time
+	EventBus.screen_shake_requested.connect(_on_shake)
 	# Space is the dodge: no button of the lab may take the focus and be pressed by it.
 	get_tree().node_added.connect(_drop_button_focus)
 	_hit_material = StandardMaterial3D.new()
@@ -187,6 +195,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_rig.free()
 	HitboxQuery.observer = Callable()
 	Enemy.strike_observer = Callable()
 
@@ -258,6 +267,7 @@ func _process(delta: float) -> void:
 	if _commander != null and is_instance_valid(_commander):
 		var to := _commander.global_position + _camera_offset
 		_camera.global_position = _camera.global_position.lerp(to, minf(1.0, delta * CAMERA_FOLLOW))
+	_update_shake()
 	_update_cast_bar(delta)
 	if get_tree().paused:
 		return
@@ -266,6 +276,31 @@ func _process(delta: float) -> void:
 	_update_timer_label()
 	_expire_hit_shapes()
 	_refill_dummy_when_due()
+
+## Adds trauma the way CameraRig does: an impact shake (source "skill_impact") is the heavy kind.
+func _on_shake(intensity: float, source: StringName) -> void:
+	if intensity <= 0.0 or float(GameState.get_setting(&"screen_shake", 1.0)) <= 0.0:
+		return
+	_trauma = minf(_trauma + intensity, 1.0)
+	_impact = _impact or source == &"skill_impact"
+
+
+## Shakes the lab's camera with CameraRig's numbers, on real time (it goes on through a hit stop and Pause).
+func _update_shake() -> void:
+	var real_delta := maxf(TimeManager.real_time - _last_real, 0.0)
+	_last_real = TimeManager.real_time
+	if _trauma <= 0.0:
+		_impact = false
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0
+		return
+	if not (_impact and TimeManager.is_hit_stopped()):
+		_trauma = maxf(_trauma - (_rig.impact_decay if _impact else _rig.shake_decay) * real_delta, 0.0)
+	_shake_time += real_delta
+	var amount := _rig.shake_max_offset * float(GameState.get_setting(&"screen_shake", 1.0)) * _trauma * _trauma * (_rig.impact_offset_scale if _impact else 1.0)
+	var phase := _shake_time * TAU * (_rig.impact_frequency if _impact else _rig.shake_frequency)
+	_camera.h_offset = amount * (0.6 * sin(phase) + 0.4 * sin(phase * 2.3 + 1.7))
+	_camera.v_offset = amount * (0.6 * sin(phase * 1.3 + 0.5) + 0.4 * sin(phase * 2.9 + 2.9))
 #endregion
 
 

@@ -39,6 +39,8 @@ const WALL_X := 2.5
 var passes: int = 0
 var fails: int = 0
 var _fx: SkillFxManager
+## The effect nodes the manager keeps for good (one per single tier skill); they are not litter.
+var _permanent: Array[Node] = []
 var _commander: Node3D
 
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_fx = SkillFxManager.new()
 	add_child(_fx)
 	await _frames(2)
+	_permanent.assign(_fx.get_children())
 
 	await test_whirlwind_placed()
 	await test_whirlwind_on_game_time()
@@ -89,6 +92,7 @@ func _ready() -> void:
 	await test_sword_wave_wall_inside_offset_unchanged()
 	await test_tempest_cleared_on_run_started()
 	test_overlapping_impact_frames()
+	await test_zone_placeholder()
 
 	TimeManager.reset()
 	print("[skill fx] done: %d passed, %d failed" % [passes, fails])
@@ -458,7 +462,7 @@ func test_run_started_clears() -> void:
 	EventBus.run_started.emit()
 	await _frames(2)
 	assert_true(_fx.get_active_count() == 0, "run_started clears every effect")
-	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion())
+	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n in _permanent and not n.is_queued_for_deletion())
 	assert_true(left.is_empty(), "no mesh or particle node is left behind")
 
 
@@ -730,11 +734,50 @@ func _fire_wave(origin: Vector3, dir: Vector3) -> void:
 
 ## Mesh and particle nodes under the manager that are not already queued for deletion.
 func _tempest_nodes_left() -> int:
-	return _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion()).size()
+	return _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n in _permanent and not n.is_queued_for_deletion()).size()
 #endregion
 
 
 #region Helpers
+## The placeholder zone of the single tier skills: one flat disc of the skill's radius at the point,
+## on game time, following a node when given one, freeing itself after its life and its fade.
+func test_zone_placeholder() -> void:
+	_fx.clear()
+	_fx.play_zone(Vector3(1, 0, 2), 5.0, 1.0)
+	await _frames(1)
+	var mesh := _fx.get_effect_mesh(&"zone")
+	assert_true(mesh != null and is_equal_approx(float(ShaderParams.get_param(mesh, &"radius")), 5.0),
+			"the zone draws a ring of the skill's radius")
+	assert_true(mesh != null and absf(mesh.global_position.x - 1.0) < 0.01 and absf(mesh.global_position.z - 2.0) < 0.01,
+			"the zone sits at the point")
+	assert_true(mesh != null and (mesh.mesh as PlaneMesh).size.x >= 10.0, "the plane is at least as wide as the radius")
+	await TimeManager.wait_game(0.5)
+	assert_true(_fx.get_active_count(&"zone") == 1, "the zone is still there halfway")
+	await TimeManager.wait_game(0.5 + _fx.fade_time + 0.15)
+	assert_true(_fx.get_active_count(&"zone") == 0, "the zone frees itself after its life and fade")
+	await _clear()
+
+	var follower := Node3D.new()
+	add_child(follower)
+	_fx.play_zone(Vector3.ZERO, 2.0, 1.0, follower)
+	follower.global_position = Vector3(4, 0, -3)
+	await _frames(2)
+	mesh = _fx.get_effect_mesh(&"zone")
+	assert_true(mesh != null and absf(mesh.global_position.x - 4.0) < 0.01 and absf(mesh.global_position.z + 3.0) < 0.01,
+			"a zone with a node to follow moves with it")
+	follower.free()
+	await _clear()
+
+	TimeManager.set_time_scale(2)
+	_fx.play_zone(Vector3.ZERO, 2.0, 1.0)
+	await TimeManager.wait_real(0.3)
+	assert_true(_fx.get_active_count(&"zone") == 1, "at x2 the zone is still there after 0.3 s")
+	await TimeManager.wait_real(0.5)
+	assert_true(_fx.get_active_count(&"zone") == 0, "at x2 a 1 s zone is gone within 0.8 s")
+	TimeManager.set_time_scale(1)
+	await _clear()
+
+
 func _cast(skill_id: StringName, origin: Vector3, radius: float) -> void:
 	EventBus.skill_cast.emit(skill_id, 0, 1, origin, radius)
 

@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b6hvh22rph6l7"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_rupture_column.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_rupture_column"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/glow_color = Color(1, 0.76, 0.3, 1)
