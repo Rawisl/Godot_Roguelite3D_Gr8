@@ -66,6 +66,10 @@ SHIELD_BUSY = 4.0
 ## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
 TARGET_SHARE = {"spirit_shield": 0.85}
 
+# Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
+# rank, so the area is neither fitted nor checked against the rank target.
+KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox"}
+
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
                "whirlwind": "radius", "ground_pound": "radius", "sky_blade": "radius", "firebomb": "radius",
@@ -206,6 +210,8 @@ def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int],
 def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
     """The size keys of a skill on a tier: radius, or width and range."""
     sizes = {}
+    if skill in KEEP_AREA:
+        return sizes
     if skill in RADIUS_KEYS:
         sizes["radius"] = value(values, RADIUS_KEYS[skill], level, high)
     if skill in LINE_KEYS:
@@ -300,7 +306,7 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
                 new_rows[key].append(_round_damage(current[key] * factor))
         for key in scaled:
             rows[_row_key(skill, key, high)] = new_rows[key]
-        if skill in RADIUS_KEYS:
+        if skill in RADIUS_KEYS and skill not in KEEP_AREA:
             rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [targets["radius"][rank]] * 3
         if skill in LINE_KEYS:
             width, reach = LINE_KEYS[skill]

@@ -63,7 +63,7 @@ class SkillModelTests(unittest.TestCase):
     def test_single_tier_skills_match_the_area_of_their_rank(self):
         radius = self.targets["radius"]
         # Phantom Echo and Arcane Lance have no circle: one repeats the caster's swings, the other flies a line.
-        for skill in skill_model.SINGLE_TIER - {"phantom_echo", "arcane_lance"}:
+        for skill in skill_model.SINGLE_TIER - {"phantom_echo", "arcane_lance"} - skill_model.KEEP_AREA:
             rank = self.tiers[skill]
             self.assertEqual(skill_model.area(skill, self.skills[skill], 1, True)["radius"], radius[rank], skill)
 
