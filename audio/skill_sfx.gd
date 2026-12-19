@@ -11,15 +11,24 @@ extends Node
 ## wave thrown; sky_blade: one per stroke of the X, with the clip). Blade Rain is followed on its own (_follow_rain):
 ## one long sound plays while the swords fly and fades when they are gone or first strike the floor;
 ## each small sword's crack plays a rock smash, and the great sword's landing a deeper, booming one.
-## Bulwark reuses the skill clips with its own mix. Its attack events follow the actual strikes,
-## even when the boss speeds up. The fox's plain swings are played by its ribbon.
-## A dodge plays a whoosh (whirlwind.ogg, a little deeper so it is not taken for the skill) fitted
-## to the dodge's length (the commander's stats.dodge_iframe), caught the same way from is_dodging.
-## Pitch never follows the game speed (as in AudioManager): at x2 the fit ends sooner and cuts
-## the clip short instead.
-## The clips are made from the Freesound originals by tools/audio/make_skill_sfx.py.
+## Bulwark has its own sounds (BULWARK_CUES), played on the same pool. Its attack events follow
+## the actual strikes, so a cancelled swing fades.
 
 const DIR := "res://audio/sfx/skills/"
+const BULWARK_DIR := "res://audio/sfx/bulwark/"
+const BULWARK_CUES: Dictionary[StringName, Dictionary] = {
+	&"slash": {files = ["swing_slash"], db = -5.0, cut = true},
+	&"stab": {files = ["swing_stab"], db = -5.0, cut = true},
+	&"downswing": {files = ["swing_down"], db = -6.0, cut = true},
+	&"impact": {files = ["impact_1", "impact_2", "impact_3"], db = -3.0},
+	&"block": {files = ["block"], db = -7.0},
+	&"bash": {files = ["bash"], db = -3.0},
+	&"shield_break": {files = ["shield_break"], db = -3.0},
+	&"axe_throw": {files = ["axe_throw"], db = -4.0},
+	&"charge": {files = ["charge"], db = -3.0},
+	&"armor_break": {files = ["armor_break"], db = -3.0},
+	&"death": {files = ["death"], db = -2.0},
+}
 const PITCH_FIT_MIN := 0.85
 const PITCH_FIT_MAX := 1.2
 const PITCH_JITTER := 0.06
@@ -167,6 +176,7 @@ func _on_app_state_changed(state: int, _previous: int) -> void:
 		player.stop()
 
 
+## Bulwark's own sounds (tools/audio/make_bulwark_sfx.py): each file already holds its layers.
 func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
 	# Only the interrupted boss's moving weapon fades. Impacts and defeat can ring out.
 	var key := StringName("bulwark_%d" % boss_id)
@@ -174,20 +184,13 @@ func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
 		for player: AudioStreamPlayer in _cut_on.keys():
 			if _cut_on[player] == key:
 				_fade_out(player)
-	match action:
-		&"slash", &"stab", &"downswing", &"impact":
-			var pitches := {&"slash": 0.66, &"stab": 0.82, &"downswing": 0.76, &"impact": 0.54}
-			_play_cue({"sounds": ["whirlwind.ogg"], "pitch": pitches[action], "volume_db": -7.0,
-				"cut": action != &"impact"}, key, 0.0)
-		&"armor_break", &"death":
-			var rocks := _numbered("ground_pound", GROUND_POUND_PIECES)
-			_play_cue({"sounds": rocks, "pitch": 0.87, "volume_db": -10.0,
-				"offsets": {"ground_pound_3.ogg": 0.10}}, key, 0.0)
-			if action == &"armor_break":
-				_play_cue({"sounds": ["blade_rain_land.ogg"], "pitch": 1.13, "volume_db": -7.0}, key, 0.0)
-			elif action == &"death":
-				_play_cue({"sounds": ["gravity_well_burst.ogg"], "pitch": 0.84,
-					"volume_db": -6.0, "offsets": {"gravity_well_burst.ogg": 0.20}}, key, 0.0)
+	if not BULWARK_CUES.has(action):
+		return
+	var cue: Dictionary = BULWARK_CUES[action]
+	var sounds := []
+	for file: String in cue.files:
+		sounds.append(BULWARK_DIR + file + ".wav")
+	_play_cue({"sounds": sounds, "volume_db": cue.db, "cut": cue.get("cut", false)}, key, 0.0)
 
 
 static func _numbered(base: String, count: int) -> Array:
@@ -310,7 +313,7 @@ func _free_player() -> AudioStreamPlayer:
 
 func _stream(file: String) -> AudioStream:
 	if not _streams.has(file):
-		var path := DIR + file
+		var path := file if file.begins_with("res://") else DIR + file
 		_streams[file] = load(path) as AudioStream if ResourceLoader.exists(path) else null
 		if _streams[file] == null:
 			push_warning("SkillSfx: no sound at %s" % path)

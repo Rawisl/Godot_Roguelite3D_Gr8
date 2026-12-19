@@ -6,10 +6,9 @@ extends Node3D
 ## along it over `sweep_time` seconds, then erodes it over `fade_time`.
 
 const SHADER := preload("res://art/vfx/fox_commander/combo7_trail.gdshader")
-const SWING_SOUND := preload("res://audio/sfx/skills/sword.ogg")
-const FINISHER_SOUND := preload("res://audio/sfx/skills/sword_long.ogg")
+const SWING_SOUND := preload("res://audio/sfx/combat/swing.wav")
+const FINISHER_SOUND := preload("res://audio/sfx/combat/swing_finisher.wav")
 const SKILL_SFX := preload("res://audio/skill_sfx.gd")
-const FLOOR_SOUND := preload("res://audio/sfx/skills/ground_pound_1.ogg")
 const DATA := preload("res://art/vfx/fox_commander/combo7_paths.tres")
 static var FINISHER_SWEEP_START: float = DATA.get_meta(&"sweep_start")
 const FINISHER_SWING_SPEED := 1.45
@@ -26,7 +25,6 @@ var _paths: Dictionary = DATA.get_meta(&"paths")            # clip -> {t0, t1, b
 var _clip := StringName()
 var _spawned := false
 var _swing_audio: AudioStreamPlayer
-var _floor_audio: AudioStreamPlayer
 var _floor_time: float = DATA.get_meta(&"floor_time")
 var _floor_point: Vector3 = DATA.get_meta(&"floor_point")
 var _floor_played := false
@@ -41,12 +39,6 @@ func _ready() -> void:
 	_swing_audio.bus = &"SFX"
 	_swing_audio.volume_db = -8.0
 	add_child(_swing_audio)
-	_floor_audio = AudioStreamPlayer.new()
-	_floor_audio.stream = FLOOR_SOUND
-	_floor_audio.bus = &"SFX"
-	_floor_audio.volume_db = -17.0
-	_floor_audio.pitch_scale = 0.88
-	add_child(_floor_audio)
 
 
 func _process(delta: float) -> void:
@@ -123,7 +115,6 @@ func _spawn(path: Dictionary) -> void:
 
 
 func _spawn_floor_impact() -> void:
-	_floor_audio.play()
 	var impact := Node3D.new()
 	add_child(impact)
 	impact.global_position = fox.to_global(_floor_point) + Vector3.UP * 0.02

@@ -67,7 +67,7 @@ func _add_smoke(spot: Vector3) -> void:
 	_make_puff()
 	var smoke := CPUParticles3D.new()
 	smoke.mesh = _puff
-	smoke.amount = 6
+	smoke.amount = 5
 	smoke.lifetime = 1.6
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	smoke.emission_sphere_radius = radius * 0.7
@@ -80,9 +80,15 @@ func _add_smoke(spot: Vector3) -> void:
 	smoke.scale_amount_max = 1.1
 	smoke.scale_amount_curve = _puff_fade
 	add_child(smoke)
-	smoke.global_position = Vector3(spot.x, global_position.y + 0.2, spot.z)
+	smoke.position = to_local(Vector3(spot.x, global_position.y + 0.2, spot.z)) if is_inside_tree() else Vector3.UP * 0.2
 	smoke.emitting = true
 	_smokes.append(smoke)
+
+
+## One disc and its smoke at the origin, for the shader warm-up (which builds it out of the tree).
+func build_sample() -> void:
+	_append_disc(Vector3.ZERO)
+	_add_smoke(Vector3.ZERO)
 
 
 ## The puff mesh and its size curve, made once and shared by every spot's smoke.
@@ -92,8 +98,8 @@ func _make_puff() -> void:
 	_puff = SphereMesh.new()
 	_puff.radius = radius * 0.25
 	_puff.height = radius * 0.5
-	_puff.radial_segments = 12
-	_puff.rings = 6
+	_puff.radial_segments = 8
+	_puff.rings = 4
 	_puff.material = _smoke_material
 	_puff_fade = Curve.new()
 	_puff_fade.add_point(Vector2(0.0, 0.3))
@@ -126,13 +132,17 @@ func tick(delta: float) -> bool:
 		var cmd: Node3D = target_fn.call() if target_fn.is_valid() else null
 		if cmd != null and is_instance_valid(cmd) and covers(cmd.global_position) and on_tick.is_valid():
 			on_tick.call(cmd)
-	_mesh.transparency = 1.0 - clampf(_left / FADE_TIME, 0.0, 1.0)
+	if _material is ShaderMaterial:
+		(_material as ShaderMaterial).set_shader_parameter(&"fade", clampf(_left / FADE_TIME, 0.0, 1.0))
 	return true
 
 
 ## Adds the disc at s to the one mesh of every disc, flat on the ground around this node.
 func _add_disc(s: Vector3) -> void:
-	var c := to_local(s)
+	_append_disc(to_local(s))
+
+
+func _append_disc(c: Vector3) -> void:
 	c.y = LIFT
 	for i in SEGMENTS:
 		var a0 := TAU * float(i) / SEGMENTS

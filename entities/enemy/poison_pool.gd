@@ -10,6 +10,8 @@ extends Node3D
 
 const HIT_MASK: int = HitboxQuery.COMMANDER_HURT_LAYER | HitboxQuery.STRUCTURE_LAYER
 
+const SIZZLE := preload("res://audio/sfx/centipede/sizzle_loop.wav")
+
 var _data: CentipedeBossData
 var _hit_query: HitboxQuery
 var _hit_shape: CylinderShape3D
@@ -20,6 +22,7 @@ var _life_left: float = 0.0
 var _tick_clock: float = 0.0
 var _dying: bool = false
 var _sizzle := AudioStreamPlayer.new()
+var _bubbles: CPUParticles3D
 
 @onready var _mesh: PoisonPoolMesh = $Mesh
 
@@ -37,17 +40,28 @@ func setup(source: Node3D, tick_damage: int, data: CentipedeBossData) -> void:
 	_hit_query.set_shape(_hit_shape)
 
 
+## The sizzle player joins in _ready; a pool freed before that has to free it itself.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_sizzle) and _sizzle.get_parent() == null:
+		_sizzle.free()
+
+
 func _ready() -> void:
 	if _data == null:
 		return
 	_mesh.disc = true
 	_mesh.length = _data.pool_radius
-	_sizzle.stream = preload("res://audio/ambience/rain_loop.ogg")
+	var flair: Variant = _source.get(&"flair") if is_instance_valid(_source) else null
+	if flair is CentipedeFlair:
+		_bubbles = CentipedeFlair.dress_pool(self, _mesh, _data.pool_radius, flair.variant)
+	var sizzle := SIZZLE.duplicate() as AudioStreamWAV
+	sizzle.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	sizzle.loop_end = int(sizzle.get_length() * sizzle.mix_rate)
+	_sizzle.stream = sizzle
 	_sizzle.bus = &"SFX"
-	_sizzle.pitch_scale = 0.78
 	add_child(_sizzle)
 	_update_look()
-	_sizzle.play(2.0)
+	_sizzle.play()
 
 
 func _physics_process(delta: float) -> void:
@@ -60,6 +74,8 @@ func _physics_process(delta: float) -> void:
 	if not _dying and not _source_alive():
 		_dying = true
 		_life_left = minf(_life_left, _data.pool_fade_time)
+		if _bubbles != null:
+			_bubbles.emitting = false
 	if _life_left <= 0.0:
 		queue_free()
 		return

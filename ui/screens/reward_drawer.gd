@@ -79,6 +79,9 @@ var reduced_motion := false
 var _shut_since := 0.0
 var _nag_from := INF
 var _tab_rest := Vector2.ZERO
+var _grain_points := PackedVector2Array()
+var _grain_colors := PackedColorArray()
+var _grain_indices := PackedInt32Array()
 
 func _ready() -> void:
 	# The tutorial shuts the drawer through this group while a lesson holds it.
@@ -273,12 +276,32 @@ func _decorate() -> void:
 	roll.accessibility_name = tr(&"reward.drawer.reroll_name")
 
 func _wood() -> void:
-	for j in 64:
-		var grain := PackedVector2Array()
-		for x in range(16, 1041, 8):
-			grain.append(Vector2(x, 15 + j * 6 + 2 * sin(x * 0.03 + j) + sin(x * 0.08)))
-		tray.draw_polyline(grain, Color("ffbb610c"), 1.5, true)
+	if _grain_indices.is_empty():
+		_build_grain()
+	RenderingServer.canvas_item_add_triangle_array(tray.get_canvas_item(), _grain_indices, _grain_points, _grain_colors)
 	tray.draw_line(Vector2(883, 45), Vector2(883, 360), Color("976438"), 2)
+
+## The wood grain as one triangle array, one draw call: as 64 antialiased polylines it took about
+## 190. Each line is four rows of points, the outer two clear, for the same soft edge.
+func _build_grain() -> void:
+	var ink := Color("ffbb610c")
+	var clear := Color(ink, 0.0)
+	var offsets := PackedFloat32Array([-1.25, -0.25, 0.25, 1.25])
+	for j in 64:
+		var line := PackedVector2Array()
+		for x in range(16, 1041, 8):
+			line.append(Vector2(x, 15 + j * 6 + 2 * sin(x * 0.03 + j) + sin(x * 0.08)))
+		var first := _grain_points.size()
+		for i in line.size():
+			var along := line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]
+			var side := Vector2(-along.y, along.x).normalized()
+			for row in offsets.size():
+				_grain_points.append(line[i] + side * offsets[row])
+				_grain_colors.append(ink if row == 1 or row == 2 else clear)
+		for i in line.size() - 1:
+			for band in 3:
+				var a := first + i * 4 + band
+				_grain_indices.append_array(PackedInt32Array([a, a + 1, a + 5, a, a + 5, a + 4]))
 
 func _draw_tab() -> void:
 	var ink := Color("ffdb8a")
@@ -356,12 +379,13 @@ func neon_pulse() -> float:
 	return 0.5 - 0.5 * cos(TAU * TimeManager.real_time / neon_period)
 
 ## Wide faint dark strokes under a line: a soft shadow that each layer narrows and darkens.
+## Faint and wide, so they and the glow below go without antialiasing, which triples draw calls.
 func _tab_shadow(points: PackedVector2Array) -> void:
 	var layers := maxi(tab_shadow_layers, 1)
 	var shade := tab_shadow_color
 	for layer in layers:
 		shade.a = tab_shadow_color.a / layers
-		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers), true)
+		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers))
 
 ## A line with a neon glow of its own colour: wide faint strokes under it, the line a little brighter
 ## at the swell's high point.
@@ -370,7 +394,7 @@ func _neon_line(points: PackedVector2Array, colour: Color, width: float) -> void
 	var glow := colour
 	for layer in 3:
 		glow.a = lerpf(neon_glow_low, neon_glow_high, pulse) * (layer + 1) / 3.0
-		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0), true)
+		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0))
 	tab.draw_polyline(points, colour.lerp(Color.WHITE, minf(neon_core + neon_lift * pulse, 1.0)), width, true)
 
 ## 0..1 through the current beat, on real time so pause and game speed do not touch it.

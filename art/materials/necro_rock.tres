@@ -1,7 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://bx5l7tu35chfr"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bx5l7tu35chfr"]
+
+[ext_resource type="Shader" path="res://art/shaders/necro_solid.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0.25, 0.12, 0.35, 1)
+shader = ExtResource("1_shader")
+shader_parameter/color_light = Color(0.55, 0.42, 0.68, 1)
+shader_parameter/color_mid = Color(0.3, 0.19, 0.42, 1)
+shader_parameter/color_dark = Color(0.13, 0.07, 0.2, 1)
+shader_parameter/cracks = 1.0

@@ -1,7 +1,8 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://gvvbqde2w40a"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://gvvbqde2w40a"]
+
+[ext_resource type="Shader" path="res://art/shaders/necro_ground.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0.55, 0.1, 0.8, 0.28)
+shader = ExtResource("1_shader")
+shader_parameter/style = 2
+shader_parameter/band_inner = 0.55

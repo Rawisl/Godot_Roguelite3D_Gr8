@@ -7,6 +7,7 @@ extends CharacterBody3D
  
 signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
  
+const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const PATH_UPDATE_INTERVAL: float = 0.3
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
@@ -339,6 +340,8 @@ func _ready() -> void:
 	_markers.setup(self)
 	add_child(_markers)
 	_collect_hurt_shapes()
+	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
+	MeshMerger.merge_under(self)
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -1612,6 +1615,7 @@ func _hit_charge_tower(tower: Tower) -> void:
 	# Scaled like every other hit of the wave; the tower then moves it to the structure curve.
 	var impact := maxi(1, int(round(float(data.impact_damage) * wave_dmg_mult)))
 	tower.take_damage(DamageInfo.new(impact, data.damage_type, self))
+	_sound_attack(&"enemy_siege")
 
 
 func _hit_charge_commander(commander: Node3D) -> void:
@@ -2069,6 +2073,13 @@ func _get_attack_interval() -> float:
 
 func _execute_attack_action() -> void:
 	_execute_melee_strike()
+
+
+## A common enemy sounds as it attacks: a swing at the hero, a thud on a building, a bow. Bosses
+## have sounds of their own.
+func _sound_attack(id: StringName) -> void:
+	if not is_boss():
+		EventBus.sfx_requested.emit(id, global_position, -1)
  
 func _execute_melee_strike() -> void:
 	if current_target == null or not is_instance_valid(current_target) or not _is_target_valid(current_target):
@@ -2077,6 +2088,9 @@ func _execute_melee_strike() -> void:
 	var diff := _get_attack_point(current_target) - global_position
 	diff.y = 0.0
 	var dist := diff.length()
+	var at_hero := _is_hero(current_target)
+	if at_hero:
+		_sound_attack(&"enemy_swing")
 	if strike_observer.is_valid():
 		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
 		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
@@ -2101,6 +2115,8 @@ func _execute_melee_strike() -> void:
 			kb_force = 0.0
 		var info := DamageInfo.new(dmg, dmg_type, self, kb_force, hit_dir)
 		current_target.take_damage(info)
+		if not at_hero:
+			_sound_attack(&"enemy_siege")
  
 func _move_towards_direction(dir: Vector3) -> void:
 	var move_dir := dir

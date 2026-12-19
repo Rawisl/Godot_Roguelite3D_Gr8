@@ -17,7 +17,8 @@ var speed: float = 6.0
 var _t: float = 0.0
 var _straight: bool = false
 var _mesh: MeshInstance3D
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
+var _trail: CPUParticles3D
 
 
 func setup(p_target: Node3D, p_data: NecromancerBossData, start_dir: Vector3, p_speed: float, material: Material) -> void:
@@ -26,17 +27,13 @@ func setup(p_target: Node3D, p_data: NecromancerBossData, start_dir: Vector3, p_
 	speed = p_speed
 	add_to_group(&"necro_projectile")
 	velocity = start_dir.normalized() * speed
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.25 * size
-	sphere.height = 0.5 * size
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	_mesh = MeshInstance3D.new()
-	_mesh.mesh = sphere
-	_material = (material as StandardMaterial3D).duplicate() if material is StandardMaterial3D else null
-	_mesh.material_override = _material if _material != null else material
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_material = material.duplicate() as ShaderMaterial if material is ShaderMaterial else null
+	_mesh = NecroFx.mesh_node(NecroFx.star(), _material if _material != null else material)
+	_mesh.scale = Vector3.ONE * 0.62 * size
 	add_child(_mesh)
+	_trail = NecroFx.particles(NecroFx.chunk(), NecroFx.solid(&"flame"), 12, 0.28, 0.26 * size)
+	NecroFx.from_ball(_trail, 0.08 * size, 0.0, 0.3)
+	add_child(_trail)
 
 
 func is_homing() -> bool:
@@ -53,11 +50,11 @@ func tick(delta: float) -> bool:
 	if _t >= data.star_lifetime:
 		return false
 	var k := fade()
-	_mesh.scale = Vector3.ONE * k
+	_mesh.scale = Vector3.ONE * maxf(0.001, k * 0.62 * size)
+	_mesh.rotation = Vector3(_t * 5.0, _t * 11.0, 0.0)
 	if _material != null:
-		var c := _material.albedo_color
-		c.a = k
-		_material.albedo_color = c
+		_material.set_shader_parameter(&"fade", k)
+	_trail.emitting = k >= 1.0
 	var valid := target != null and is_instance_valid(target)
 	if valid:
 		var aim := target.global_position + Vector3.UP * AIM_HEIGHT

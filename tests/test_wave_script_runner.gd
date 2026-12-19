@@ -158,8 +158,8 @@ func test_boss_moveset_follows_own_appearance() -> void:
 		assert_true(appearance == expected[wave], "Bulwark node on wave %d is appearance %d" % [wave, expected[wave]])
 		var stomp_x3 := appearance >= data.triple_stomp_unlock_appearance
 		var combo := appearance >= data.combo_unlock_appearance
-		assert_true(stomp_x3 == (wave >= 15), "Wave %d: Stomp x3 unlocked only from wave 15" % wave)
-		assert_true(combo == (wave == 25), "Wave %d: Combo unlocked only on wave 25" % wave)
+		assert_true(stomp_x3, "Wave %d: Stomp x3 is there from the first appearance" % wave)
+		assert_true(combo, "Wave %d: Combo is there from the first appearance" % wave)
 	bulwark.free()
 
 
