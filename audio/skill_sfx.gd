@@ -228,7 +228,7 @@ func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3)
 	if cue == null:
 		return
 	var key := StringName("%s:%s" % [skill_id, moment])
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TimeManager.real_time
 	if now - float(_moment_times.get(key, -INF)) < MOMENT_GAP:
 		return
 	_moment_times[key] = now

@@ -47,7 +47,7 @@ var _time_scale: int = SCALE_MIN
 var _slow: float = 1.0
 ## Factor of a hit stop (see hit_stop): HIT_STOP_SCALE while one runs, 1.0 otherwise.
 var _stop: float = 1.0
-## Real seconds (Time.get_ticks_msec) at which the running hit stop ends, and before which no new one starts.
+## Real seconds (TimeManager.real_time) at which the running hit stop ends, and before which no new one starts.
 var _stop_until: float = 0.0
 var _stop_ready_at: float = 0.0
 var _pause_requests: Dictionary = {}  # used as a set
@@ -238,7 +238,7 @@ func set_slow(factor: float) -> void:
 func hit_stop(seconds: float) -> void:
 	if seconds <= 0.0 or is_paused:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TimeManager.real_time
 	var until := now + minf(seconds, HIT_STOP_MAX)
 	if _stop < 1.0:
 		_stop_until = maxf(_stop_until, until)
@@ -258,7 +258,7 @@ func is_hit_stopped() -> bool:
 func _end_hit_stop_when_due() -> void:
 	if _stop >= 1.0:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TimeManager.real_time
 	if now < _stop_until and not is_paused:
 		return
 	_stop = 1.0
