@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cw8xija06haib"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_rupture_circle.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_rupture_circle"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.95, 0.82, 1)
+shader_parameter/glow_color = Color(1, 0.72, 0.3, 1)

@@ -68,8 +68,63 @@ var cues := {
 		{"at": GravityWellSkill.BURST - THUNDER_LEAD, "sounds": ["gravity_well_burst.ogg"], "fit": 1.8, "cut": true, "volume_db": VOLUME_DB - 6.0},
 	],
 	&"blade_rain": [],
+	# The bolt lands with the cast, so the crack plays at once; the thunder of the Gravity Well is reused.
+	# Fox Fire: a soft ignite as the orbs form; the launches and the hits play from its moments below.
+	&"fox_fire": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0}],
+	# Torrent: water pouring down, landing with a thud and a splash (made with tools/audio/sfx_workbench.py);
+	# the pool hits play from its moments.
+	&"torrent": [{"at": 0.0, "sounds": ["torrent_fall.ogg"], "fit": 1.5, "volume_db": VOLUME_DB}],
+	# Mirror Fox: a glassy shimmer as the decoy forms; its pulses and burst play from its moments.
+	&"mirror_fox": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.15}],
+	# Spirit Shield: a low hum as the shell goes up; each blocked blow and the break play from their moments.
+	# Phantom Echo: a glassy shimmer as the phantom forms.
+	&"phantom_echo": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3}],
+	# Arcane Lance: magic gathering, rising in the short charge; the launch, hits and breaking play from moments.
+	&"arcane_lance": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0, "pitch": 0.75}],
+	# Celestial Rupture: a low rising hum while the circle gathers; the fall plays from its moment.
+	&"celestial_rupture": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 0.6}],
+	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
+	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
+## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
+var moment_cues := {
+	&"spirit_shield": {
+		&"block": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 4.0, "pitch": 1.4},
+		&"break": {"sounds": ["ground_pound_1.ogg"], "fit": 0.7, "volume_db": VOLUME_DB - 3.0, "pitch": 1.15},
+	},
+	&"mirror_fox": {
+		&"pulse": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 10.0, "pitch": 0.9},
+		&"explode": {"sounds": ["ground_pound_3.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
+	},
+	# Phantom Echo: a short, sharp cut at each swing of the phantom, the last one fuller.
+	&"celestial_rupture": {
+		&"pulse": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 6.0, "pitch": 0.9},
+		&"strike": {"sounds": ["ground_pound_3.ogg"], "fit": 1.3, "volume_db": VOLUME_DB + 2.0, "pitch": 0.75},
+	},
+	&"arcane_lance": {
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.45, "volume_db": VOLUME_DB - 3.0, "pitch": 0.8},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 8.0, "pitch": 1.7},
+		&"end": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 10.0, "pitch": 1.8},
+	},
+	&"phantom_echo": {
+		&"slash": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 6.0, "pitch": 1.45},
+		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2},
+	},
+	&"torrent": {
+		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
+	},
+	&"wind_step": {
+		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
+	},
+	&"fox_fire": {
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 7.0, "pitch": 1.1},
+	},
+}
+## Fewest game seconds between two plays of one moment, so a piercing orb does not stack sounds.
+const MOMENT_GAP := 0.06
+var _moment_times: Dictionary = {}
 var _streams: Dictionary = {}  # file name -> AudioStream, null when missing
 var _players: Array[AudioStreamPlayer] = []
 ## Player -> skill id it plays for a cue that stops on a cut.
@@ -100,6 +155,7 @@ func _ready() -> void:
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)
 
 
@@ -168,6 +224,18 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, _origin: Vecto
 				_pending.erase(pending)
 				if _cast_serial.get(skill_id, 0) == serial:
 					_play_cue(cue, skill_id, fit))
+
+
+func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3) -> void:
+	var cue: Variant = moment_cues.get(skill_id, {}).get(moment)
+	if cue == null:
+		return
+	var key := StringName("%s:%s" % [skill_id, moment])
+	var now := TimeManager.real_time
+	if now - float(_moment_times.get(key, -INF)) < MOMENT_GAP:
+		return
+	_moment_times[key] = now
+	_play_cue(cue, skill_id, float(cue.get("fit", 0.0)))
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:

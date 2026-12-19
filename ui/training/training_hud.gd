@@ -243,7 +243,8 @@ func _toggle_levels(levels: Control) -> void:
 
 
 ## The tier question for an active skill at level: its low and high tier, in the slot question's
-## window. A passive skill has one tier and goes straight to the slot question.
+## window; a single tier skill (SkillData.single_tier) offers only its own tier. A passive skill has one tier and
+## goes straight to the slot question.
 func _ask_tier(data: SkillData, level: int) -> void:
 	var rewards := _rewards()
 	var config := rewards.config if rewards != null else null
@@ -259,7 +260,9 @@ func _ask_tier(data: SkillData, level: int) -> void:
 	_tiers.custom_minimum_size.x = _slots.get_combined_minimum_size().x
 	_ask_title.text = UiFormat.tr_fmt(&"training.ask_tier", {"name": tr(data.name_key)})
 	for i in _tiers.get_child_count():
-		(_tiers.get_child(i) as Button).text = UiFormat.tr_fmt(&"training.tier", {"tier": _tier_name(low + i)})
+		var button := _tiers.get_child(i) as Button
+		button.text = UiFormat.tr_fmt(&"training.tier", {"tier": _tier_name(low + i)})
+		button.visible = i == 0 or not data.single_tier
 	_slots.hide()
 	_tiers.show()
 	_ask.show()

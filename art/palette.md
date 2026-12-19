@@ -175,6 +175,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | skill_aim_ready | `#00E5FF` | Vòng ngắm skill (vòng tầm và đĩa có họa tiết của skill ném, làn mũi tên của skill bay thẳng, đĩa quanh chỉ huy) khi skill sẵn sàng (`ready_color` ở `ui/world/skill_aim_marker.gd`). Nền đậm ở viền, mờ dần vào tâm (`rim_alpha`, `center_alpha`, `falloff`) và họa tiết chỉnh ở `art/materials/skill_aim_disc.tres`, `skill_aim_lane.tres` |
 | skill_aim_cooldown | `#FF2D2D` | Cả bộ vòng ngắm khi skill đang hồi chiêu (`cooldown_color`). Nền trơn, không vạch chéo, và chỉ hiện khi đang giữ nút skill nên không lẫn với telegraph của boss |
 | skill_aim_cancel | `#9A9A9A` 55% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill vì lý do khác: ngón tay đặt lên nút hủy, không có quân trong tầm, hoặc chỉ huy bị choáng (`cancel_color`) |
+| skill_zone_placeholder | `#80B8FF` 80% alpha | Đĩa phẳng tạm của các skill một bậc (Lôi Giáng, Hồ Hỏa, Phong Bộ, Thác Thiên, Linh Hồ Phân Thân, Linh Hồ Thuẫn) cho tới khi có VFX riêng: vòng và nền nhạt đúng bằng vùng trúng, không sọc chéo, không nhấp nháy (`art/materials/skill_zone_placeholder.tres`) |
 
 ## Skill chỉ huy (VFX)
 
@@ -878,3 +879,24 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | film_farewell | `#FF3B30` | Ba chữ của lời chào | `intro_film_overlay.gd` (`farewell_red`) |
 | film_portal | `#AD6E30` → `#FFDB9E`, tâm `#FFFAED` | Cổng ra và ánh sáng trên đất | `art/materials/intro_film_portal.tres`, `intro_film_ground.tres` (`portal_light`) |
 | film_ground | `#0E0F14` | Mặt đất tối, vòng gợn sóng | `art/materials/intro_film_ground.tres` |
+| skill_feel_lightning | `#CFE3FF` | Chớp sáng tại điểm Lôi Giáng trúng | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_lightning_bolt | lõi `#FFFFFF`, quầng `#8CB8FF` | Các tia sét của Lôi Giáng | `art/materials/skill_lightning_bolt.tres` (`core_color`, `glow_color`) |
+| skill_lightning_sparks | lõi `#FFFFFF`, quầng `#8CB8FF` | Tia xẹt ngang mặt đất khi Lôi Giáng chạm đất | `art/materials/skill_lightning_sparks.tres` (`core_color`, `glow_color`) |
+| skill_feel_fire | `#FF9E40` | Chớp nhỏ mỗi khi quả cầu Hồ Hỏa chạm quân | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_fire_orb, skill_fire_tail | lõi `#FFE68C`, rìa `#FF661A` | Quả cầu lửa Hồ Hỏa và vệt lửa phía sau | `art/materials/skill_fire_orb.tres`, `skill_fire_tail.tres` (`core_color`, `rim_color`) |
+| skill_wind_trail, skill_wind_spin | lõi `#EBFFF2`, quầng `#80E6BF` | Vệt tăng tốc sau lưng và vòng cánh gió xoay ở rìa tầm của Phong Bộ | `art/materials/skill_wind_trail.tres`, `skill_wind_spin.tres` (`core_color`, `glow_color`) |
+| skill_feel_water | `#80BFFF` | Chớp xanh tại điểm cột nước của Thác Thiên rơi xuống | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_water_column, skill_water_surge, skill_water_ripple, skill_water_pool | lõi `#E0F5FF`, quầng `#4D9EFF` | Cột nước (phình ra khi rơi), nước tràn ra mặt đất khi chạm, gợn sóng và vũng nước của Thác Thiên | `art/materials/skill_water_{column,surge,ripple,pool}.tres` (`core_color`, `glow_color`) |
+| skill_feel_mirror | `#BFA6FF` | Chớp sáng khi ảnh ảo của Linh Hồ Phân Thân nổ | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_mirror_decoy | lõi `#F7F0FF`, quầng `#9E80FF` | Thân kính của ảnh ảo Linh Hồ Phân Thân, và màu vòng cánh gió quay quanh nó mỗi nhịp | `art/materials/skill_mirror_decoy.tres` (`core_color`, `glow_color`) |
+| skill_mirror_zone | `#9E80FF` | Vòng tầm đứng yên quanh ảnh ảo của Linh Hồ Phân Thân (như vòng Battle Cry) | `art/materials/skill_mirror_zone.tres` (`ring_color`) |
+| skill_feel_shield | `#FFD166` | Chớp nhỏ mỗi đòn khiên Linh Hồ Thuẫn chặn, chớp lúc khiên vỡ | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_feel_echo | `#80E3FF` | Chớp nhỏ mỗi nhát chém lại của ảnh Ảnh Liên Trảm | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_echo_ghost | lõi `#DEFAFF`, quầng `#4FD6FF` | Bóng mờ lớn gấp rưỡi Chỉ huy của Ảnh Liên Trảm và các hạt sáng khi nó tan | `art/materials/skill_echo_ghost.tres` (`core_color`, `glow_color`) |
+| skill_echo_aura | lõi `#DEFAFF`, quầng `#4FD6FF` | Vòng ma pháp mảnh với rune quay dưới chân Commander suốt thời gian buff của Ảnh Liên Trảm (dùng chung shader vòng ma pháp của Thiên Không Liệt Kích) | `art/materials/skill_echo_aura.tres` (`core_color`, `glow_color`) |
+| skill_feel_lance | `#B38CFF` | Chớp nhỏ mỗi lần mũi thương của Thương Ma Lực xuyên trúng một kẻ địch | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_lance_spear, skill_lance_charge, skill_lance_burst | lõi `#F2E8FF`, quầng `#8C5CFF` | Mũi thương bay kèm vệt dài, các hạt ma lực tụ lại lúc niệm, vụ nổ khi trúng và các mảnh sáng khi thương tan của Thương Ma Lực | `art/materials/skill_lance_{spear,charge,burst}.tres` (`core_color`, `glow_color`) |
+| skill_feel_rupture | `#FFD680` | Chớp sáng lúc cột năng lượng của Thiên Không Liệt Kích giáng xuống | `data/config/skill_feel.tres` (`flash_colors`) |
+| skill_rupture_circle, skill_rupture_column, skill_rupture_wave | lõi `#FFF2D1`, quầng `#FFB84D` | Các tầng vòng ma pháp xếp chồng (dùng chung một material), cột năng lượng và sóng xung kích của Thiên Không Liệt Kích | `art/materials/skill_rupture_{circle,column,wave}.tres` (`core_color`, `glow_color`) |
+| skill_rupture_cracks | lõi `#FFEBB3`, quầng `#FF7A1A` | Vết nứt năng lượng nóng rồi nguội trên mặt đất sau đòn giáng | `art/materials/skill_rupture_cracks.tres` (`core_color`, `glow_color`) |
+| skill_shield_shell | lõi `#FFF2BF`, quầng `#FFB847` | Vỏ khiên Linh Hồ Thuẫn, chỗ sáng khi chặn, vết nứt, và màu vòng nổ khi khiên vỡ | `art/materials/skill_shield_shell.tres` (`core_color`, `glow_color`) |

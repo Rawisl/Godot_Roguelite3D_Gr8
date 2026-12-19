@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bilco3xgv44f8"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_rupture_circle.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_echo_aura"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.87, 0.98, 1, 1)
+shader_parameter/glow_color = Color(0.31, 0.84, 1, 1)

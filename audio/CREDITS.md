@@ -104,6 +104,7 @@ All CC0 1.0 (credit not required).
 | `firebomb.ogg` | Firebomb fire zone | Fire_Crackle_1 | KieranKeegan | https://freesound.org/s/422742/ |
 | `sword.ogg, sword_long.ogg` | Sky Blade cuts, Triple Dash, plain sword swings | Sword sound 1 | Merrick079 | https://freesound.org/s/568170/ |
 | `ground_pound_1..3.ogg, blade_rain_land.ogg` | Ground Pound; Blade Rain strikes and the great sword's landing | Rock Smash | NeoSpica | https://freesound.org/s/512243/ |
+| `torrent_fall.ogg, torrent_drip.ogg` | Torrent: the column of water landing, and each hit of the pool | Team (`tools/audio/sfx_workbench.py`, sound `torrent_fall`, `torrent_drip`) | - | - |
 | `vortex_pull.ogg` | Vortex Pull | Fear Riser 2_FX with Verb | NickSamples | https://freesound.org/s/792945/ |
 | `gravity_well_hum.ogg` | Gravity Well pull | Flying Saucer fly-by_CCW3505 | CCW3505 | https://freesound.org/s/876891/ |
 | `gravity_well_burst.ogg` | Gravity Well burst | sfx_thunder blast | bajko | https://freesound.org/s/399656/ |

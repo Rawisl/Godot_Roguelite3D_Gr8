@@ -11,17 +11,25 @@ card_prices = PackedInt32Array(100, 250, 500, 1000)
 reroll_levels = PackedInt32Array(0, 20, 40, 60)
 reroll_prices = PackedInt32Array(50, 100, 150, 200)
 card_tiers = Dictionary[StringName, int]({
+&"arcane_lance": 2,
 &"armored": 1,
+&"celestial_rupture": 3,
 &"blade_rain": 2,
 &"blade_tempest": 1,
 &"firebomb": 0,
+&"fox_fire": 0,
 &"gravity_well": 2,
 &"ground_pound": 0,
 &"lifesteal": 3,
+&"lightning_strike": 1,
 &"mastery": 1,
+&"mirror_fox": 1,
+&"phantom_echo": 3,
 &"sharpness": 2,
 &"sky_blade": 0,
+&"spirit_shield": 2,
 &"sword_wave": 0,
+&"torrent": 1,
 &"tower_frost": 1,
 &"tower_upgrade_arrow": 0,
 &"tower_upgrade_cannon": 0,
@@ -29,5 +37,6 @@ card_tiers = Dictionary[StringName, int]({
 &"triple_dash": 1,
 &"vitality": 0,
 &"vortex_pull": 1,
-&"whirlwind": 0
+&"whirlwind": 0,
+&"wind_step": 0
 })

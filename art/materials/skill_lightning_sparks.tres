@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c3n41us6owkjm"]
+
+[ext_resource type="Shader" uid="uid://caihflk47jg6e" path="res://art/shaders/skill_lightning_sparks.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_lightning_sparks"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/glow_color = Color(0.55, 0.72, 1, 1)
+shader_parameter/streak_count = 11.0
+shader_parameter/wave_gap = 0.07
+shader_parameter/streak_span = 0.18
+shader_parameter/thickness = 0.018
+shader_parameter/streak_length = 0.45
+shader_parameter/wobble = 0.05
+shader_parameter/seed_value = 0.0
+shader_parameter/progress = 0.0
+shader_parameter/fade = 1.0

@@ -49,10 +49,38 @@ VORTEX_BUSY = 3.0
 WELL_BUSY = 2.7
 
 # Keys that are the size of a skill's hit area: a radius, or the width and range of a flying slash.
-RADIUS_KEYS = {"whirlwind": "radius", "ground_pound": "radius", "sky_blade": "radius", "firebomb": "radius",
+# Skills held at one rarity only (SkillData.single_tier): they play the high tier's numbers, written under
+# the plain keys, and their rank is the tier of their card (no tier above it).
+SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo", "arcane_lance", "celestial_rupture"}
+# Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
+FOX_ORBS, FOX_BUSY = 4, 0.0
+WIND_PULSES, WIND_BUSY = 6, 3.0
+MIRROR_PULSES = 4
+# Damage weight of the caster's swings in one buff: about 17 swings (its length over the base attack interval of
+# 0.45 s), the 4th and 7th of each 7-swing combo counting twice (PhantomEchoSkill.BIG_MULT).
+ECHO_SWINGS = 22
+# Lances of one Arcane Lance cast (ArcaneLanceSkill.LANCES); one enemy standing in the line takes every lance and its burst.
+LANCE_COUNT = 8
+TORRENT_TICKS = 4
+SHIELD_BUSY = 4.0
+## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
+TARGET_SHARE = {"spirit_shield": 0.85}
+
+# Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
+# rank, so the area is neither fitted nor checked against the rank target.
+KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox"}
+
+RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
+               "mirror_fox": "radius", "spirit_shield": "burst_radius",
+               "whirlwind": "radius", "ground_pound": "radius", "sky_blade": "radius", "firebomb": "radius",
                "blade_tempest": "radius", "triple_dash": "reach", "vortex_pull": "radius",
                "gravity_well": "radius", "blade_rain": "radius"}
 LINE_KEYS = {"sword_wave": ("width", "range"), "blade_tempest": ("width", "range")}
+
+
+def tiers_of(skill: str) -> tuple[bool, ...]:
+    """The tiers a skill is held at: only the high one for a single tier skill."""
+    return (True,) if skill in SINGLE_TIER else (False, True)
 
 
 def read_skills(skill_dir: Path = SKILL_DIR) -> dict[str, dict[str, list[float]]]:
@@ -91,6 +119,30 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
     """Damage one enemy in the area takes from one cast, before the skill damage multiplier."""
     v = lambda key: value(values, key, level, high)
     match skill:
+        case "lightning_strike":
+            return v("damage")
+        case "torrent":
+            # The fall, then the pool's ticks.
+            return v("damage") + TORRENT_TICKS * v("pool_damage")
+        case "fox_fire":
+            # One enemy takes every orb.
+            return FOX_ORBS * v("damage")
+        case "wind_step":
+            return WIND_PULSES * v("damage")
+        case "mirror_fox":
+            return MIRROR_PULSES * v("pulse_damage") + v("explode_damage")
+        case "celestial_rupture":
+            # One strike on every enemy in the circle.
+            return v("damage")
+        case "arcane_lance":
+            # One enemy in the line is hit once by each lance as it goes through, and by the burst at its end.
+            return LANCE_COUNT * (v("damage") + v("burst_damage"))
+        case "phantom_echo":
+            # The phantom repeats every swing of the buff and hits the enemy in front of it with each.
+            return ECHO_SWINGS * v("damage")
+        case "spirit_shield":
+            # What the shield sends back from every blow it blocks.
+            return v("hits") * v("reflect") + v("burst_damage")
         case "whirlwind":
             return v("damage") + (v("wave_damage") if high else 0.0)
         case "sword_wave":
@@ -125,6 +177,12 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
 def busy_seconds(skill: str, high: bool) -> float:
     """Seconds after the cast the effect keeps the cooldown from running."""
     match skill:
+        case "fox_fire":
+            return FOX_BUSY
+        case "wind_step":
+            return WIND_BUSY
+        case "spirit_shield":
+            return SHIELD_BUSY
         case "blade_tempest":
             return ((2 if high else 1) + TEMPEST_OVERSHOOT / 360.0) * (TEMPEST_HIGH_TURN if high else TEMPEST_TURN)
         case "sky_blade":
@@ -141,7 +199,7 @@ def busy_seconds(skill: str, high: bool) -> float:
 
 
 def rank_of(skill: str, tiers: dict[str, int], high: bool) -> int:
-    return tiers.get(skill, 0) + (1 if high else 0)
+    return tiers.get(skill, 0) + (1 if high and skill not in SINGLE_TIER else 0)
 
 
 def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int], cooldowns: list[float]) -> float:
@@ -152,6 +210,8 @@ def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int],
 def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
     """The size keys of a skill on a tier: radius, or width and range."""
     sizes = {}
+    if skill in KEEP_AREA:
+        return sizes
     if skill in RADIUS_KEYS:
         sizes["radius"] = value(values, RADIUS_KEYS[skill], level, high)
     if skill in LINE_KEYS:
@@ -164,6 +224,15 @@ def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
 # Damage keys of each skill on each tier (low, high). A key the low tier also has gets a "_high" row
 # for the high tier; a key only the high tier uses keeps its plain name.
 DAMAGE_KEYS = {
+    "lightning_strike": (("damage",), ("damage",)),
+    "fox_fire": (("damage",), ("damage",)),
+    "wind_step": (("damage",), ("damage",)),
+    "torrent": (("damage", "pool_damage"), ("damage", "pool_damage")),
+    "mirror_fox": (("pulse_damage", "explode_damage"), ("pulse_damage", "explode_damage")),
+    "spirit_shield": (("reflect", "burst_damage"), ("reflect", "burst_damage")),
+    "phantom_echo": (("damage",), ("damage",)),
+    "arcane_lance": (("damage", "burst_damage"), ("damage", "burst_damage")),
+    "celestial_rupture": (("damage",), ("damage",)),
     "whirlwind": (("damage",), ("damage", "wave_damage")),
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),
@@ -191,6 +260,8 @@ def _row_key(skill: str, key: str, high: bool) -> str:
     low_keys = DAMAGE_KEYS[skill][0]
     if key in SHARED_KEYS.get(skill, ()):
         return key
+    if skill in SINGLE_TIER:
+        return key
     return f"{key}_high" if high and (key in low_keys or key in AREA_ROW_KEYS) else key
 
 
@@ -209,7 +280,7 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
     shared = SHARED_KEYS.get(skill, ())
     # A shared key has no "_high" row: the high tier reads the low tier's.
     values = {key: levels for key, levels in values.items() if key not in {f"{name}_high" for name in shared}}
-    for high in (False, True):
+    for high in tiers_of(skill):
         rank = rank_of(skill, tiers, high)
         keys = DAMAGE_KEYS[skill][1 if high else 0]
         scaled = [key for key in keys if not (high and key in shared)]
@@ -230,12 +301,12 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
             for key in scaled:
                 trial[_row_key(skill, key, high)] = [0.0] * 3
             fixed = cast_damage(skill, trial, level, high)
-            factor = (targets["dps"][rank] * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
+            factor = (targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
             for key in scaled:
                 new_rows[key].append(_round_damage(current[key] * factor))
         for key in scaled:
             rows[_row_key(skill, key, high)] = new_rows[key]
-        if skill in RADIUS_KEYS:
+        if skill in RADIUS_KEYS and skill not in KEEP_AREA:
             rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [targets["radius"][rank]] * 3
         if skill in LINE_KEYS:
             width, reach = LINE_KEYS[skill]
@@ -253,7 +324,7 @@ def _meets(skill: str, values: dict, high: bool, tiers: dict[str, int], targets:
         return False
     rank = rank_of(skill, tiers, high)
     for level, growth in zip((1, 2, 3), targets["growth"]):
-        want = targets["dps"][rank] * growth
+        want = targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth
         if abs(dps(skill, values, level, high, tiers, targets["cooldown"]) - want) > want * targets["tolerance"]:
             return False
     return True
@@ -298,7 +369,7 @@ def apply(book, tiers: dict[str, int]) -> list[str]:
             for level in (1, 2, 3):
                 active_rows.append({"skill_id": skill, "kind": "ACTIVE", "level": level, "key": key,
                                     "modifier": "NONE", "value": merged[key][level - 1]})
-        for high in (False, True):
+        for high in tiers_of(skill):
             rank = RANKS[rank_of(skill, tiers, high)]
             report.append(f"{skill:14} {rank}: " + " / ".join(
                 f"{dps(skill, merged, level, high, tiers, targets['cooldown']):.1f}" for level in (1, 2, 3)) + " dps")
@@ -313,7 +384,7 @@ def report(skill_dir: Path = SKILL_DIR, reward: Path = REWARD_CONFIG) -> list[st
     tiers, cooldowns = read_reward_tiers(reward)
     lines = []
     for skill, values in read_skills(skill_dir).items():
-        for high in (False, True):
+        for high in tiers_of(skill):
             rank = RANKS[rank_of(skill, tiers, high)]
             per_level = [dps(skill, values, level, high, tiers, cooldowns) for level in (1, 2, 3)]
             sizes = ", ".join(f"{key} {size:g}" for key, size in area(skill, values, 1, high).items())

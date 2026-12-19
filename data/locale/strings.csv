@@ -1796,3 +1796,30 @@ practice.buy_scroll.phone,"Chạm Mua bên cạnh cuộn biến về."
 practice.card_more.action,"Mua thẻ kỹ năng chủ động"
 practice.card_more.where,"Mở ngăn thẻ ở phía dưới màn hình để mua một kỹ năng chủ động."
 practice.card_more.phone,"Chạm vào ngăn thẻ ở phía dưới màn hình rồi chọn một kỹ năng chủ động."
+skill.lightning_strike.name,Lôi Giáng
+skill.lightning_strike.desc,"Triệu sét đánh xuống chỗ ngắm, gây sát thương Phép và làm choáng kẻ địch trong vùng"
+bestiary.skill.lightning_strike.notes,"Gọi một tia sét xuống chỗ ngắm, trong tầm 10 m. Mọi kẻ địch trong vòng sét nhận sát thương Phép và bị choáng ngắn; Boss không bị choáng. Chỉ có một bậc: thẻ B."
+skill.fox_fire.name,Hồ Hỏa
+skill.fox_fire.desc,"Bốn cầu lửa quay quanh Chỉ huy rồi lao vào kẻ địch gần nhất, gây sát thương Phép và thiêu đốt"
+bestiary.skill.fox_fire.notes,Bốn cầu lửa quay quanh Chỉ huy nửa giây rồi lao vào những kẻ địch gần nhất trong 5 m; ít kẻ địch thì cầu thừa đánh lại kẻ đã có. Mỗi cầu gây sát thương Phép và thiêu đốt. Chỉ có một bậc: thẻ C.
+skill.wind_step.name,Phong Bộ
+skill.wind_step.desc,"Tăng tốc chạy trong 3 giây, mỗi nửa giây một làn gió quanh chân đẩy lùi và gây sát thương Phép"
+bestiary.skill.wind_step.notes,Chỉ huy chạy nhanh hơn trong 3 giây. Cứ mỗi nửa giây một làn gió tròn 5 m quanh chân gây sát thương Phép và đẩy kẻ địch ra ngoài một đoạn ngắn; Boss và quân miễn đẩy lùi đứng yên nhưng vẫn nhận sát thương. Chỉ có một bậc: thẻ C.
+skill.torrent.name,Thác Thiên
+skill.torrent.desc,"Cột nước đổ xuống chỗ ngắm, gây sát thương Phép, đẩy lùi và để lại vũng nước vừa gây sát thương vừa làm chậm"
+bestiary.skill.torrent.notes,"Cột nước đổ xuống chỗ ngắm, trong tầm 12 m: kẻ địch trong vùng 6 m nhận sát thương Phép một lần, bị đẩy ra ngoài và bị làm chậm. Vũng nước ở lại 2 giây, mỗi nửa giây gây thêm sát thương Phép và tiếp tục làm chậm kẻ địch đứng trong đó. Boss và quân miễn đẩy lùi đứng yên. Chỉ có một bậc: thẻ B."
+skill.mirror_fox.name,Linh Hồ Phân Thân
+skill.mirror_fox.desc,"Lùi lại và để ảnh ảo khiêu khích kẻ địch, ảnh chém vòng mỗi giây rồi nổ khi hết giờ"
+bestiary.skill.mirror_fox.notes,"Chỉ huy lùi 3 m, để lại ảnh ảo 5 giây. Kẻ địch trong 6 m bị ảnh khiêu khích, ảnh chém vòng gây sát thương Phép mỗi giây rồi nổ khi hết giờ. Boss không bị khiêu khích. Chỉ có một bậc: thẻ B."
+skill.spirit_shield.name,Linh Hồ Thuẫn
+skill.spirit_shield.desc,"Khiên linh hồ quanh Chỉ huy chặn trọn vài đòn, phản sát thương về kẻ đánh, rạn dần theo thời gian rồi nổ gây sát thương và đẩy lùi khi hết hiệu lực"
+bestiary.skill.spirit_shield.notes,"Khiên chặn trọn ba đòn trong 4 giây: đòn bị chặn không gây sát thương, đẩy lùi hay choáng, không ngắt cú chém đang chạy, và phản sát thương Phép về kẻ ra đòn. Khiên rạn dần theo thời gian; khi hết hiệu lực (hết ba đòn hoặc hết 4 giây) nó nổ vòng 6 m gây sát thương Phép và đẩy lùi kẻ địch quanh. Hồi chiêu chỉ chạy khi khiên hết hiệu lực. Chỉ có một bậc: thẻ A."
+skill.phantom_echo.name,Ảnh Liên Trảm
+skill.phantom_echo.desc,"Cường hóa đòn kiếm: sau mỗi nhát chém của Chỉ huy, một ảnh ảo to gấp đôi hiện ra chém lại nhát đó rồi tan, bắn sóng kiếm; nhát thứ 4 và thứ 7 của chuỗi mạnh gấp đôi"
+bestiary.skill.phantom_echo.notes,"Trong 8 giây, sau mỗi nhát kiếm thường của Chỉ huy 0,1 giây, một ảnh ảo to gấp đôi hiện phía trước và chém lại đúng hoạt ảnh đó một lần rồi tan, bắn một sóng kiếm dài 4 m; mỗi lúc chỉ có một ảnh. Vùng đánh chính là sóng kiếm đó: kẻ địch nào sóng quét qua nhận sát thương vật lý một lần. Nhát thứ 4 và thứ 7 của chuỗi 7 nhát gây gấp đôi sát thương và sóng kiếm dài, rộng gấp đôi. Đòn của chính Chỉ huy không đổi. Chỉ có một bậc: thẻ S."
+skill.arcane_lance.name,Thương Ma Lực
+skill.arcane_lance.desc,"Tụ ma lực rồi phóng tám mũi thương theo từng cặp năng lượng xuyên thẳng qua mọi kẻ địch trên đường bay, mỗi mục tiêu nổ ma lực và bị đẩy lùi nhẹ; cuối đường bay mỗi mũi nổ gây sát thương"
+bestiary.skill.arcane_lance.notes,"Chỉ huy tụ ma lực 0,3 giây rồi phóng tám mũi thương theo hướng ngắm đã chọn, chia làm bốn cặp (hai mũi trong cặp cách nhau 0,05 giây, mỗi cặp cách nhau 0,15 giây), mỗi mũi xuất phát từ chỗ Chỉ huy đang đứng lúc đó, lệch ngẫu nhiên sang hai bên tới 1,5 m, hai mũi trong một cặp cách nhau ngang ít nhất 0,5 m. Mỗi mũi bay tới chỗ con trỏ chuột chỉ (ít nhất 4 m, nhiều nhất 12 m tính từ Chỉ huy) với tốc độ 40 m/s, xuyên qua mọi kẻ địch trên đường: mỗi kẻ nhận sát thương Phép một lần từ mỗi mũi và bị đẩy lùi nhẹ, riêng boss và quân miễn đẩy lùi đứng yên. Hết đường bay mỗi mũi nổ vòng 5 m gây thêm sát thương Phép rồi tan thành mảnh sáng. Chỉ có một bậc: thẻ A."
+skill.celestial_rupture.name,Thiên Không Liệt Kích
+skill.celestial_rupture.desc,"Dựng ma trận ma pháp nhiều tầng trên vùng chỉ định, rồi giáng cột năng lượng khổng lồ xuống gây sát thương cực lớn lên mọi kẻ địch bên trong và để lại vết nứt năng lượng"
+bestiary.skill.celestial_rupture.notes,"Chỉ huy chỉ một điểm trong tầm 12 m (chỗ con trỏ chuột) và dựng ở đó một ma trận ma pháp: vòng lớn bán kính 8 m trên mặt đất cùng nhiều vòng nhỏ lớn khác nhau nổi phía trên, chung một tâm. Sau 0,4 giây cột năng lượng giáng xuống tâm ma trận và nổ ba lần (0,4 giây sau khi niệm, rồi 0,4 và 0,6 giây nữa), mỗi lần là một vùng đánh riêng gây 20%, 30% và 50% sát thương Phép, nên tổng là cực lớn; lần nổ cuối còn có sóng xung kích đầy đủ lên mọi kẻ địch bên trong, kèm sóng xung kích lan rộng. Sau đó mặt đất còn vết nứt năng lượng trong ít giây, chỉ để nhìn. Đã niệm thì đòn luôn rơi xuống, kể cả khi Chỉ huy bị ngắt. Chỉ có một bậc: thẻ S."

@@ -48,6 +48,7 @@ func _ready() -> void:
 	test_passive_slot_share()
 	test_passive_slot_takes_active_when_tier_has_no_passive()
 	test_rank_up_chance_by_level()
+	test_single_tier_skill()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -380,3 +381,36 @@ func test_rank_up_chance_by_level() -> void:
 	assert_true(picked and service.state.get_tier(&"whirlwind") == RewardConfig.Tier.B and service.state.get_level(&"whirlwind") == 1,
 		"taking a rank up card moves the skill from level 2 to the high tier at level 1")
 	service.queue_free()
+
+
+func _single_tier_skill() -> SkillData:
+	var data := SkillData.new()
+	data.id = &"single_test"
+	data.single_tier = true
+	return data
+
+func test_single_tier_skill() -> void:
+	print("\n--- Single tier skill: one rarity, no rank up ---")
+	var data := _single_tier_skill()
+	var config := _config([0, 100, 0, 0])
+	config.card_tiers[data.id] = RewardConfig.Tier.B
+	assert_true(config.active_has_tier(data.id, RewardConfig.Tier.B, true), "a single tier B skill comes at B")
+	assert_true(not config.active_has_tier(data.id, RewardConfig.Tier.A, true), "a single tier B skill never comes at A")
+	assert_true(config.active_has_tier(data.id, RewardConfig.Tier.A, false), "a pair keeps its high tier")
+	var state := _held([data.id], [1])
+	state.tiers[data.id] = RewardConfig.Tier.B
+	assert_true(not RewardOfferGenerator.can_rank_up(state, data, config), "a single tier skill cannot rank up")
+	var other := _config([0, 0, 100, 0])
+	other.card_tiers[data.id] = RewardConfig.Tier.B
+	var bad := 0
+	for s in SEED_RUNS:
+		for card in RewardOfferGenerator.generate(RunSkillState.new(), _catalog([data]), _rng(s), 1, config, {}):
+			if card["id"] == data.id and (int(card["tier"]) != RewardConfig.Tier.B or card.get("rank_up", false)):
+				bad += 1
+		for card in RewardOfferGenerator.generate(RunSkillState.new(), _catalog([data]), _rng(s), 1, other, {}):
+			if card["id"] == data.id and int(card["tier"]) != RewardConfig.Tier.B:
+				bad += 1
+		for card in RewardOfferGenerator.generate(_held([data.id], [3]), _catalog([data]), _rng(s), 1, other, {}):
+			if card["id"] == data.id and card.get("rank_up", false):
+				bad += 1
+	assert_true(bad == 0, "a single tier skill only comes as a plain card at its own tier")

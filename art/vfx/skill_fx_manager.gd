@@ -188,6 +188,8 @@ const TILT_PASSES := 6
 @export var fade_time := 0.2
 ## Height above the floor for flat effects.
 @export var ground_lift := 0.05
+## The flat disc the single tier skills show until they get their own effects.
+@export var zone_material: ShaderMaterial = preload("res://art/materials/skill_zone_placeholder.tres")
 ## Whirlwind and Sword Wave tilt up towards the camera when it looks at them flatter than this
 ## many degrees, so a low chase camera still sees them. 0 keeps them flat.
 @export_range(0.0, 90.0) var min_view_angle := 25.0
@@ -208,6 +210,15 @@ var _flicker := 1.0
 var _weapon_id := BASE_WEAPON
 var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
 var _area: SkillAreaFx
+## Hit feedback of the single tier skills (light flash, shake, bolt).
+var _feel: SkillFeelFx
+var _wind: WindStepFx
+var _torrent: TorrentFx
+var _mirror: MirrorFoxFx
+var _shield: SpiritShieldFx
+var _echo: PhantomEchoFx
+var _lance: ArcaneLanceFx
+var _rupture: CelestialRuptureFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -235,6 +246,37 @@ func _ready() -> void:
 	_area = SkillAreaFx.new()
 	_area.name = "SkillAreaFx"
 	add_child(_area)
+	_feel = SkillFeelFx.new()
+	_feel.name = "SkillFeelFx"
+	add_child(_feel)
+	_wind = WindStepFx.new()
+	_wind.name = "WindStepFx"
+	add_child(_wind)
+	_wind.setup(_feel)
+	_torrent = TorrentFx.new()
+	_torrent.name = "TorrentFx"
+	add_child(_torrent)
+	_torrent.setup(_feel)
+	_mirror = MirrorFoxFx.new()
+	_mirror.name = "MirrorFoxFx"
+	add_child(_mirror)
+	_mirror.setup(_feel)
+	_shield = SpiritShieldFx.new()
+	_shield.name = "SpiritShieldFx"
+	add_child(_shield)
+	_shield.setup(_feel)
+	_echo = PhantomEchoFx.new()
+	_echo.name = "PhantomEchoFx"
+	add_child(_echo)
+	_echo.setup(_feel)
+	_lance = ArcaneLanceFx.new()
+	_lance.name = "ArcaneLanceFx"
+	add_child(_lance)
+	_lance.setup(_feel)
+	_rupture = CelestialRuptureFx.new()
+	_rupture.name = "CelestialRuptureFx"
+	add_child(_rupture)
+	_rupture.setup(_feel)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -278,6 +320,52 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"blade_rain":
 			_area.play_blade_rain(origin, radius, current_palette(), _rain_aim.bind(origin.y),
 				_get_commander(), high)
+		&"lightning_strike":
+			play_zone(origin, radius, 0.5)
+			_feel.play_bolt(skill_id, origin, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"spirit_shield":
+			_shield.play(_get_commander(), roundi(_value(skill_id, &"hits", level, 3.0)),
+					_value(skill_id, &"burst_radius", level, 6.0), SpiritShieldSkill.DURATION,
+					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"phantom_echo":
+			_echo.play(_get_commander(), _value(skill_id, &"duration", level, 8.0))
+		&"celestial_rupture":
+			_rupture.play(origin, radius, CelestialRuptureSkill.DELAY, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"arcane_lance":
+			_lance.play(_get_commander(), SkillRunner.REWARD_CONFIG.tier_of(skill_id), _value(skill_id, &"range", level, 12.0))
+		&"mirror_fox":
+			_mirror.play(origin, radius, MirrorFoxSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"torrent":
+			_torrent.play(origin, radius, _value(skill_id, &"pool_time", level, 2.0),
+					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+		&"fox_fire":
+			_play_fox_fire(skill_id)
+
+
+## The orbs of Fox Fire, drawn from the skill the runner has just spawned beside the commander.
+func _play_fox_fire(skill_id: StringName) -> void:
+	var c := _get_commander()
+	var skill := _newest_fox_fire(c)
+	if skill == null:
+		return
+	var fx := FoxFireFx.new()
+	fx.name = "FoxFireFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The latest FoxFireSkill beside the commander that has no effect yet. An older one may still be on
+## the field (waiting orbs), so it cannot be found by name.
+func _newest_fox_fire(c: Node3D) -> FoxFireSkill:
+	if c == null or c.get_parent() == null:
+		return null
+	var siblings := c.get_parent().get_children()
+	siblings.reverse()
+	for node in siblings:
+		if node is FoxFireSkill and not node.has_meta(&"fox_fire_fx"):
+			node.set_meta(&"fox_fire_fx", true)
+			return node
+	return null
 
 
 ## True when the commander's SkillRunner shows skill_id at its high rarity tier.
@@ -931,6 +1019,27 @@ func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: flo
 		"high_tier": high_tier})
 
 
+## A flat disc of the given radius at origin for life seconds of game time, then fading over fade_time.
+## With follow it moves with that node. The placeholder of the single tier skills.
+func play_zone(origin: Vector3, radius: float, life: float, follow: Node3D = null) -> void:
+	var mesh := _flat_mesh(zone_material, radius + ring_margin)
+	mesh.name = "SkillZone"
+	mesh.global_position = origin + Vector3.UP * ground_lift
+	ShaderParams.set_param(mesh, &"radius", radius)
+	_effects.append({"kind": &"zone", "mesh": mesh, "elapsed": 0.0, "life": life, "follow": follow,
+		"lift": ground_lift})
+
+
+func _update_zone(fx: Dictionary) -> bool:
+	var mesh: MeshInstance3D = fx.mesh
+	# Read as a Variant: the followed node may have freed itself already.
+	var follow: Variant = fx.get("follow")
+	if follow != null and is_instance_valid(follow) and (follow as Node3D).is_inside_tree():
+		mesh.global_position = (follow as Node3D).global_position + Vector3.UP * float(fx.lift)
+	ShaderParams.set_param(mesh, &"fade", _fade_after(fx.elapsed, fx.life))
+	return fx.elapsed < float(fx.life) + fade_time
+
+
 func _update_firebomb(fx: Dictionary, _delta: float) -> bool:
 	var t: float = fx.elapsed
 	var bomb: MeshInstance3D = fx.bomb
@@ -996,6 +1105,8 @@ func _process(delta: float) -> void:
 				alive = _update_sky_pillar(fx)
 			&"firebomb":
 				alive = _update_firebomb(fx, delta)
+			&"zone":
+				alive = _update_zone(fx)
 		var particles: CPUParticles3D = fx.get("particles")
 		if particles != null and particles.emitting:
 			alive = true
@@ -1011,6 +1122,22 @@ func clear() -> void:
 	_effects.clear()
 	if _area != null:
 		_area.clear()
+	if _feel != null:
+		_feel.clear()
+	if _wind != null:
+		_wind.clear()
+	if _torrent != null:
+		_torrent.clear()
+	if _mirror != null:
+		_mirror.clear()
+	if _shield != null:
+		_shield.clear()
+	if _echo != null:
+		_echo.clear()
+	if _lance != null:
+		_lance.clear()
+	if _rupture != null:
+		_rupture.clear()
 
 
 ## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.

@@ -132,7 +132,7 @@ static func _try_rank_up(state: RunSkillState, catalog: Array[SkillData], rng: R
 
 ## True when a held active skill sits at the low tier of its pair, so its high tier can come.
 static func can_rank_up(state: RunSkillState, data: SkillData, config: RewardConfig) -> bool:
-	if data == null or data.kind != SkillData.Kind.ACTIVE or not state.active.has(data.id):
+	if data == null or data.kind != SkillData.Kind.ACTIVE or data.single_tier or not state.active.has(data.id):
 		return false
 	var low := config.tier_of(data.id)
 	return state.get_tier(data.id, low) == low
@@ -223,7 +223,7 @@ static func _new_candidates(state: RunSkillState, catalog: Array[SkillData], con
 			continue
 		if data.requires_flag != &"" and not state.has_flag(data.requires_flag):
 			continue
-		if config.active_has_tier(data.id, tier):
+		if config.active_has_tier(data.id, tier, data.single_tier):
 			out.append(data)
 	return out
 

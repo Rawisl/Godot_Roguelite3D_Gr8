@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://cimjnvrkw8ty1"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/torrent_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/torrent_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"torrent"
+name_key = &"skill.torrent.name"
+description_key = &"skill.torrent.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cast_range": PackedFloat32Array(12, 12, 12),
+&"damage": PackedFloat32Array(110, 145, 180),
+&"pool_damage": PackedFloat32Array(42, 55, 67),
+&"pool_time": PackedFloat32Array(2, 2, 2),
+&"push": PackedFloat32Array(1, 1, 1),
+&"radius": PackedFloat32Array(6, 6, 6),
+&"slow": PackedFloat32Array(0.3, 0.4, 0.5),
+&"slow_time": PackedFloat32Array(1.5, 1.5, 1.5)
+})
