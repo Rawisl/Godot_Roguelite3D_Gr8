@@ -44,6 +44,8 @@ func _ready() -> void:
 	_mesh.length = _data.pool_radius
 	_sizzle.stream = preload("res://audio/ambience/rain_loop.ogg")
 	_sizzle.bus = &"SFX"
+	# A 24 s loop per pool: as a web sample each pool would copy all of it into the browser.
+	WebAudio.stream_long(_sizzle)
 	_sizzle.pitch_scale = 0.78
 	add_child(_sizzle)
 	_update_look()

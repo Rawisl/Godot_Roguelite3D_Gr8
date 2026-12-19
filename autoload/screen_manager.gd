@@ -156,6 +156,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	if err == OK:
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
+		# The old screen is gone and the fade still covers the new one: let the fonts drop the
+		# glyph sizes the old screen drew, so the next screen reuses that memory.
+		FontCaches.clear()
 		screen_changed.emit(scene_path)
 		await _warm_shaders(scene_path)
 		await _warm_hazard(scene_path)
