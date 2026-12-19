@@ -80,6 +80,9 @@ func _ready() -> void:
 		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
 		# buffers to a quarter. The UI stays sharp.
 		get_viewport().scaling_3d_scale = 0.5
+	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
+	if WebDiagnostics.wanted():
+		add_child(WebDiagnostics.new())
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
 		dialog_context_changed.emit())
 	# Deferred: the closing dialog is still a child while it exits the tree.
