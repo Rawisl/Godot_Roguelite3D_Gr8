@@ -82,8 +82,6 @@ func _show_ghost(pos: Vector3, blocked: bool, tower_scene: PackedScene) -> void:
 	var ghost := tower_scene.instantiate() as Node3D
 	if ghost == null:
 		return
-	# A level may show its towers differently: it dresses the ghost while its scripts are still on.
-	get_tree().call_group(&"tower_preview_dresser", &"dress_tower_preview", ghost)
 	_strip_logic(ghost)
 	var mat := GHOST_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_color = ghost_blocked_color if blocked else ghost_color

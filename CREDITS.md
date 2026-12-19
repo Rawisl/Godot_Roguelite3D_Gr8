@@ -63,10 +63,6 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | KayKit: Adventurers Character Pack | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/commander/`, weapon models and icons |
 | KayKit Character Pack: Skeletons | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/enemy and boss/` |
 | KayKit: Character Animations | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/additional animations/` |
-| KayKit: Dungeon Remastered | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/environment/kaykit_cave/dungeon/` (underground cave map) |
-| KayKit: Halloween Bits | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/environment/kaykit_cave/halloween/` (underground cave map) |
-| KayKit: Medieval Hexagon Pack | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/environment/kaykit_cave/hexagon/` (underground cave map) |
-| Quaternius: egg, tentacle, cobweb, crystal and mushroom models (via Poly Pizza) | Quaternius (quaternius.com) | CC0 1.0 | `contents/assets/environment/cave_quaternius/` (underground cave map) |
 | Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08 | Poly Haven (polyhaven.com) | CC0 1.0 | `levels/arena_blockout/textures/` |
 | Towers, houses, Fortress, bushes and stones | CraftPix (craftpix.net) | [CraftPix File License](https://craftpix.net/file-licenses/) | `contents/assets/towers/`, `contents/assets/house/`, `contents/assets/fortress/`, `contents/assets/environment/bush/`, `contents/assets/environment/stone/` |
 | Barricade tier models | Made by the team with Hyper3D Rodin | Commercial licence held by the author, no attribution required | `contents/assets/towers/barricade/` |
