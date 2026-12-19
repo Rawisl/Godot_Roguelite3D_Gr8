@@ -77,6 +77,11 @@ var _bone_offsets: Array[Transform3D] = []
 var _current_stuck_tier: int = 0
 
 
+## A boss measures its height and hit parts from its own meshes; one boss costs little to draw.
+func _merges_model() -> bool:
+	return false
+
+
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"boss")

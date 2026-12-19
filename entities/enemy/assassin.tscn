@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bcusdmcp6o0mu" path="res://contents/assets/characters/enemy and boss/assassin_model.tscn" id="3_model"]
 
 [node name="EnemyBase" unique_id=829913656 instance=ExtResource("1_base")]
+merge_model_meshes = false
 data = ExtResource("2_data")
 
 [node name="AssassinModel" parent="Model" parent_id_path=PackedInt32Array(1049866202) index="0" unique_id=66474582 instance=ExtResource("3_model")]
