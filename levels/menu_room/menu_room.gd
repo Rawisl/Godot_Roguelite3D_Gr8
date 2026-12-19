@@ -313,7 +313,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_flicker(delta)
 	if _chest_view and _shake > 0.001:
-		var t := Time.get_ticks_msec() / 1000.0
+		var t := TimeManager.real_time
 		var angle := deg_to_rad(shake_degrees * _shake_amount * _shake)
 		_camera.global_transform = _chest_base * Transform3D(Basis.from_euler(Vector3(sin(t * 71.0) * angle, cos(t * 59.0) * angle, 0.0)), Vector3.ZERO)
 	elif _chest_view:

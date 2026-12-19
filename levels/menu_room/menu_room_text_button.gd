@@ -76,7 +76,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not badge:
 		return
-	var phase := fposmod(Time.get_ticks_msec() / 1000.0 / badge_period, 1.0)
+	var phase := fposmod(TimeManager.real_time / badge_period, 1.0)
 	var centre := Vector2(size.x, size.y * 0.5) + badge_offset
 	var blink := 0.75 + 0.25 * cos(phase * TAU)
 	draw_arc(centre, badge_radius * (1.0 + phase * 1.1), 0.0, TAU, 40, Color(badge_ring, (1.0 - phase) * 0.9), 3.0, true)

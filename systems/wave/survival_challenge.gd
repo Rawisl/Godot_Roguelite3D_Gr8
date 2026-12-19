@@ -139,7 +139,7 @@ func settle() -> void:
 
 func _physics_process(delta: float) -> void:
 	if phase == Phase.INTRO or phase == Phase.RUNNING:
-		var seconds := Time.get_ticks_msec() * 0.001
+		var seconds := TimeManager.game_time
 		if _dome_material != null:
 			_dome_material.set_shader_parameter(&"game_time", seconds)
 		if _circle_material != null:
