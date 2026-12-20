@@ -269,17 +269,25 @@ Bậc B không nổ; vùng cháy rộng gấp 1,5 lần bậc C (`firebomb_high_
 
 Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy màu mặt đất chỗ dậm (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) lấy màu từ material của mặt đất ngay dưới chỗ dậm (`albedo_color`, nhân màu trung bình của texture nếu có), ba sắc tối 30%, gốc, sáng 15%; không tìm được mặt đất thì dùng `block_fallback_color` `#6B6154` trong `art/vfx/skill_area_fx.gd`. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
 
-### Trọng Lực Cầu
+### Trọng Lực Cầu (Điểm Kỳ Dị Huyền Bí)
 
-Không có bộ màu riêng: viền cầu, các cung xoay, đĩa dưới đất và vụ nổ lấy bộ màu của kiếm đang cầm. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%). Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút.
+Màu tím cố định, không theo kiếm đang cầm. Lõi đen thật (`art/materials/skill_gravity_core.tres`, viết depth để đĩa và vòng đi ra sau lõi), viền chân trời sự kiện trắng tím (`skill_singularity_horizon.tres`) kèm quầng và lớp chớp trắng tím lúc nổ dùng chung shader đó. Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút, tô tím bằng `well_circle_rim` / `well_circle_glow`; vụ nổ và sóng áp lực của slam lấy `art/vfx/styles/singularity_palette.tres`. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%).
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| gravity_core_body | `#000000` | Thân cầu đen (`art/materials/skill_gravity_core.tres`, `body_color`); viền mỏng của cầu lấy `rim` của kiếm |
-| (bộ màu kiếm) `rim` / `band` | theo kiếm | Đầu / đuôi cung xoay quanh cầu (`art/materials/skill_gravity_arc.tres`) |
-| impact_screen | `#FFFFFF` | Màn trắng của impact frame (`art/materials/skill_impact_screen.tres`, `screen_color`) |
-| (bụi nổ) | (mặt đất) | 6 đám bụi lớn khi Trọng Lực Cầu nổ: material bụi của slam (`boss_slam_dust.tres`), màu mặt đất chỗ nổ sáng thêm 25% (`well_dust_light`), đục tối đa 0,7 (`well_dust_alpha`) trong `art/vfx/skill_area_fx.gd` |
-| impact_silhouette | `#000000` | Bóng đen của cầu, đá vụn và nhân vật trong impact frame (`art/materials/skill_impact_silhouette.tres`, `shape_color`; phần nằm dưới mặt đất chỗ nhân vật đứng không vẽ) |
+| gravity_core_body | `#000000` | Thân cầu đen (`art/materials/skill_gravity_core.tres`, `body_color`); viền mỏng `#9E4DFF` |
+| horizon_inner / horizon_outer | `#FFEBFF` / `#9933FF` | Mép trắng nóng và vùng tím của viền chân trời (`skill_singularity_horizon.tres`) |
+| disk_hot / disk_mid / disk_cold | `#FFEDFF` / `#FF40D9` | Đĩa bồi tụ: mép trong trắng, giữa magenta (`skill_singularity_disk.tres`); ngoài rìa tím sâu `#4D12B8` |
+| ring colours | `#D980FF` `#FF66E6` `#9980FF`(tím xanh) `#FFD9FF` `#BF59FF` | Năm vòng quỹ đạo, tô theo từng vòng (`ring_colors` trong `art/vfx/singularity_fx.gd`; shader `skill_singularity_ring.tres`) |
+| ribbon_head / ribbon_tail | `#FFB3FF` / `#731FF2` | Dải năng lượng xoắn (`skill_singularity_ribbon.tres`) |
+| rune ring / glyph / glow | `#F299FF` / `#BF61FF` / `#591AD1` | Ba vòng rune lơ lửng (`skill_singularity_rune.tres`, dùng shader `skill_rune_circle.gdshader`) |
+| glyph_color / glow | `#F2A6FF` / `#731FF2` | Rune nhỏ rời khỏi vòng bị hút vào (`skill_singularity_glyph.tres`) |
+| shard body / edge / tip | `#240857` / `#D980FF` / `#FFEBFF` | Tinh thể bay quanh (`skill_singularity_shard.tres`) |
+| bolt core / glow | `#FFF2FF` / `#A640FF` | Tia điện nhỏ giữa các vòng (`skill_singularity_bolt.tres`) |
+| wave front / trail | `#FFEDFF` / `#9E2EFF` | Các vòng sóng xung kích lúc nổ (`skill_singularity_wave.tres`) |
+| mote ramp | `#8026FF` → `#FF73F2` → `#FFF2FF` | Hạt sáng bị hút vào, tia lửa và hạt tản (màu theo ramp hạt trong `art/vfx/singularity_fx.gd`; material `skill_singularity_mote.tres`) |
+| impact_screen | `#FFFFFF` | Màn trắng của impact frame của Kiếm Vũ (`art/materials/skill_impact_screen.tres`, `screen_color`) |
+| impact_silhouette | `#000000` | Bóng đen của hình và nhân vật trong impact frame (`art/materials/skill_impact_silhouette.tres`, `shape_color`; phần nằm dưới mặt đất chỗ nhân vật đứng không vẽ) |
 
 ### Thiên Đao Giáng, Tam Liên Đột, Kiếm Vũ
 

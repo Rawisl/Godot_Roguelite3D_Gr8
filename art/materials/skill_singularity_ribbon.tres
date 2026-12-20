@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c4wo8sgmhs6pd"]
+
+[ext_resource type="Shader" uid="uid://bf3hsxq043fvu" path="res://art/shaders/skill_singularity_ribbon.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_ribbon"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/head_color = Color(1, 0.7, 1, 1)
+shader_parameter/tail_color = Color(0.45, 0.12, 0.95, 1)
+shader_parameter/streaks = 3.0
+shader_parameter/grow = 1.0
+shader_parameter/wind = 0.0
+shader_parameter/direction = 1.0
+shader_parameter/flow = 0.0
+shader_parameter/brightness = 1.7
+shader_parameter/fade = 1.0

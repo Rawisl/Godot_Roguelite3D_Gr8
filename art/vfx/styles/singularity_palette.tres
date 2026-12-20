@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillPalette" format=3 uid="uid://r5h54km48oe4"]
+
+[ext_resource type="Script" uid="uid://c4edv6yub38yw" path="res://art/vfx/skill_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+core = Color(1, 0.93, 1, 1)
+rim = Color(0.85, 0.55, 1, 1)
+band = Color(0.55, 0.15, 0.95, 1)
+shard = Color(0.95, 0.4, 0.9, 1)
+mid = Color(0.7, 0.3, 1, 1)
+tail = Color(0.35, 0.1, 0.7, 1)
+spark = Color(1, 0.7, 1, 1)

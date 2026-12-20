@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ckqawcpbfi2rj"]
+
+[ext_resource type="Shader" uid="uid://m2p6arrw5ey6" path="res://art/shaders/skill_singularity_disk.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_disk"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/hot_color = Color(1, 0.93, 1, 1)
+shader_parameter/mid_color = Color(1, 0.25, 0.85, 1)
+shader_parameter/cold_color = Color(0.3, 0.07, 0.72, 1)
+shader_parameter/inner = 0.42
+shader_parameter/arms = 3.0
+shader_parameter/twist = 5.0
+shader_parameter/direction = 1.0
+shader_parameter/spin_speed = 0.5
+shader_parameter/game_time = 0.0
+shader_parameter/seed = 0.0
+shader_parameter/brightness = 1.5
+shader_parameter/fade = 1.0

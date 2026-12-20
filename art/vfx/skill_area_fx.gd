@@ -11,12 +11,13 @@ extends Node
 ##   then fade out (the low tier only slows). The high tier pulls: wind streaks inside fly
 ##   straight in at the caster near the end, both shrink back to the centre as they fade out, and
 ##   a flash goes off at the centre when the pull ends
-## - Gravity Well: a black sphere high over the cast point with arcs in the sword's colours turning
-##   round it, over the same disc as Vortex Pull. Rubble of the floor rises round it, bobs in the
-##   air and bunches up round the sphere while it squeezes down and shakes; then the rubble flies
-##   far out, the sphere pops with a flash and the slam's pressure wave on the floor, and big dust
-##   clouds roll out in the floor colour. The high tier is bigger and bursts under a white impact
-##   frame (sharp black spikes and ink rays from a white centre, the rubble and caster in black)
+## - Gravity Well: the Arcane Singularity (SingularityFx), a black core with a white-violet event
+##   horizon high over the cast point, ringed by accretion disks, orbital rings, rune circles, energy
+##   ribbons, crystal shards and electric arcs, over the same disc as Vortex Pull, in violet whatever
+##   the sword. Rubble of the floor rises, then it and everything else spirals in, faster and faster;
+##   the rings contract, the core squeezes to a white point and shakes, and then it bursts: a white-violet
+##   flash, layered shock rings, the slam's pressure wave on the floor and big dust clouds. The high tier
+##   is bigger, with more of everything
 ## - Sky Blade: two Sword Wave crescents crossing in an X fall onto the cast point, cracking the
 ##   floor along the X with a flash; the high tier has a bigger flash
 ## - Triple Dash: a Whirlwind sweep across a cone after each dash and a full turn after the last, with
@@ -39,8 +40,9 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var circle_material: ShaderMaterial = preload("res://art/materials/skill_pull_circle.tres")
 @export var dome_material: ShaderMaterial = preload("res://art/materials/skill_pull_dome.tres")
 @export var streak_material: Material = preload("res://art/materials/skill_wind_streak.tres")
-@export var well_core_material: ShaderMaterial = preload("res://art/materials/skill_gravity_core.tres")
-@export var well_arc_material: ShaderMaterial = preload("res://art/materials/skill_gravity_arc.tres")
+## The colours of the well: the floor circle, the slam's pressure wave and its flash. The singularity
+## itself is coloured by the materials of SingularityFx. Violet whatever sword is held.
+@export var well_palette: SkillPalette = preload("res://art/vfx/styles/singularity_palette.tres")
 ## Billowing dust puffs of the burst (the slam's dust); their colour comes from the floor.
 @export var well_dust_material: Material = preload("res://art/materials/boss_slam_dust.tres")
 ## Impact frame: the white screen, and the black every shape left on it is drawn in.
@@ -308,7 +310,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## The sphere: its full radius in metres and the height of its centre over the cast point.
 @export var well_sphere_radius := 1.8
 @export var well_height := 2.1
-## High tier: the sphere, its height, the arcs and the rubble are this much bigger.
+## High tier: the sphere, its height, the singularity round it and the rubble are this much bigger.
 @export var well_high_scale := 1.3
 ## It pops in at well_pop_in from well_pop_scale of its size and reaches full size at well_full.
 @export var well_pop_in := 0.25
@@ -325,20 +327,6 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var well_burst_end := 2.7
 @export var well_burst_scale := 0.6
 @export var well_pop_out := 0.1
-## Arcs round the sphere: their tilt (degrees, x y z), size (part of the sphere radius), lit
-## length (part of the way round) and turn speed factor, one entry per arc.
-@export var well_arc_tilts: Array[Vector3] = [Vector3(15.0, 0.0, 10.0), Vector3(150.0, 30.0, 40.0),
-	Vector3(75.0, -20.0, -25.0)]
-@export var well_arc_sizes: Array[float] = [1.12, 1.2, 1.28]
-@export var well_arc_lengths: Array[float] = [0.32, 0.22, 0.27]
-@export var well_arc_speeds: Array[float] = [1.0, 1.3, 0.8]
-## Thickness of an arc as a part of the sphere radius.
-@export var well_arc_thickness := 0.06
-## Turns per second of the arcs: slow while the sphere pops in, fast once it is full, fastest
-## once it is squeezed.
-@export var well_arc_spin_slow := 0.4
-@export var well_arc_spin_fast := 1.6
-@export var well_arc_spin_squeezed := 3.0
 ## The circle on the floor: it fades in growing from well_circle_start_scale of its radius (a
 ## quarter of its area) to full by well_full, closes in between well_squeeze_end and
 ## well_circle_closed to the squeezed sphere plus well_circle_margin metres, and fades out from
@@ -347,6 +335,9 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var well_circle_closed := 2.3
 @export var well_circle_margin := 1.0
 @export var well_circle_fade := 2.75
+## Colours of the circle on the floor: its rim, and its glow just inside.
+@export var well_circle_rim := Color(0.8, 0.45, 1.0)
+@export var well_circle_glow := Color(0.4, 0.1, 0.85)
 ## Rubble of the floor: how many pieces and their edge length range in metres.
 @export var well_debris_count := 10
 @export var well_high_debris_count := 20
@@ -355,30 +346,19 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## Each piece rises off the floor as the circle reaches it, by well_full, to a height between
 ## the bottom and the top of the sphere, never inside it (well_debris_clear of the sphere radius
 ## at least from its centre). Then it bobs up and down, well_hover_bob metres at well_hover_rate
-## times a second, turning slowly, until the impact frame.
+## times a second, turning slowly, while it starts to fall in.
+## Each piece then spirals in to the sphere on a curved path, slowly at first and faster and faster,
+## turning quicker as it comes, and is swallowed (shrinks to nothing) at a time between
+## well_swallow_first and well_swallow_last, a quarter turn a second or so round.
 @export var well_debris_clear := 1.2
 @export var well_hover_bob := 0.3
 @export var well_hover_rate := 0.7
 @export var well_hover_turn := 0.6
-## While the sphere squeezes (well_squeeze_start to well_squeeze_end) each piece is drawn in
-## along its own line from the sphere's centre, well_hover_gather of the way to a tight shell
-## well_gather_gap metres off the squeezed sphere, so the pieces bunch up round it; they keep
-## bobbing there and never touch it.
-@export_range(0.0, 1.0) var well_hover_gather := 0.8
-@export var well_gather_gap := 0.4
-## Burst, from well_impact_start: each piece flies straight away from the sphere's centre to a
-## random part (from well_burst_reach_min) of well_burst_reach metres in well_burst_time
-## seconds, fast at first, with its height change cut to well_burst_lift, falling as it goes.
-@export var well_burst_reach := 40.0
-@export var well_burst_time := 0.6
-@export var well_burst_lift := 0.5
-@export var well_burst_gravity := 9.8
-@export var well_burst_reach_min := 0.6
-## Impact frame: the screen flashes white with the sphere, its rubble and the caster in black
-## between these two times. High tier only; reduced flashing skips it.
-@export var well_impact_start := 2.5
-@export var well_impact_end := 2.75
-## The explosion when the sphere pops out: a flash and the slam's pressure wave in the sword's colours.
+@export var well_swallow_first := 1.9
+@export var well_swallow_last := 2.5
+@export var well_spiral_turn_min := 0.7
+@export var well_spiral_turn_max := 1.5
+## The explosion when the sphere pops out: a flash and the slam's pressure wave in the well's violet.
 @export var well_flash_diameter := 1.6
 ## Radius of the slam's pressure wave as a part of the skill's circle (1 = it ends on the circle the
 ## burst hits), and its lifetime: the whole slam timeline scales with that, so at 1.5 the wave
@@ -1831,55 +1811,63 @@ func well_point(caster_at: Vector3, cursor: Vector3) -> Vector3:
 
 
 #region Gravity Well
-## A black sphere over origin with arcs turning round it. Rubble of the floor under it rises,
-## sticks to the sphere and is squeezed with it, then the sphere bursts, the screen flashes white
-## round black shapes for an instant, and it pops out. caster also turns black in that flash.
+## The Arcane Singularity over origin: a black core with a violet event horizon in a composition of
+## disks, rings, rune circles, ribbons, shards and arcs (SingularityFx). Rubble of the floor under it
+## rises and then spirals in with the rest while the core squeezes down and shakes; then it bursts in a
+## short white-violet flash, shock rings run out and it pops out. feel and tier give the burst its camera shake and flash
+## light (the tier is the skill's rarity tier); without feel there are none.
 func play_gravity_well(origin: Vector3, radius: float, palette: SkillPalette, caster: Node3D = null,
-		high_tier := false) -> void:
+		high_tier := false, feel: SkillFeelFx = null, tier := 0) -> void:
 	var fx := _new_effect(&"gravity_well", high_tier)
+	var violet := well_palette if well_palette != null else palette
 	fx["origin"] = origin
 	fx["radius"] = radius
-	fx["palette"] = palette
+	fx["palette"] = violet
 	fx["caster"] = caster
+	fx["feel"] = feel
+	fx["tier"] = tier
 	var grow := well_high_scale if high_tier else 1.0
 	fx["sphere_r"] = well_sphere_radius * grow
 	fx["grow"] = grow
 	fx["centre"] = Vector3.UP * well_height * grow
 	fx["impact"] = null
-	fx["impact_done"] = false
-	fx["impact_start"] = well_impact_start
-	fx["impact_end"] = well_impact_end
-	fx["impact_at"] = origin
-	fx["impact_size"] = 0.0
 	fx["burst"] = false
-	fx["saved"] = []
-	var circle := _make_circle(origin, radius, palette)
+	var circle := _make_circle(origin, radius, violet)
 	circle.scale = Vector3.ONE
+	ShaderParams.set_param(circle, &"rim_color", well_circle_rim)
+	ShaderParams.set_param(circle, &"glow_color", well_circle_glow)
 	fx["circle"] = circle
-	_make_well_sphere(fx)
+	var sing := SingularityFx.new()
+	sing.name = "Singularity"
+	add_child(sing)
+	sing.global_position = origin + (fx.centre as Vector3)
+	sing.build(fx.sphere_r, radius, (fx.centre as Vector3).y, high_tier)
+	fx["sing"] = sing
+	for p in sing.particles():
+		fx.particles.append(p)
 	fx["debris"] = _make_debris(fx)
 	_effects.append(fx)
 
 
 func _update_gravity_well(fx: Dictionary, delta: float) -> bool:
 	var t: float = fx.elapsed
+	var sing: SingularityFx = fx.sing
 	_shape_well_circle(fx, t)
 	_shape_well_sphere(fx, t, delta)
 	if fx.debris != null:
 		_place_debris(fx, t)
-	if fx.high_tier:
-		var sphere: Node3D = fx.sphere
-		fx.impact_at = sphere.global_position
-		fx.impact_size = sphere.scale.x
-		# The sphere itself is hidden in the frame: the burst is the white centre and the spikes.
-		_run_impact(fx, t, [fx.debris], [fx.circle])
 	if not fx.burst and t >= well_burst_end:
 		fx.burst = true
+		sing.burst()
+		var feel: SkillFeelFx = fx.feel
+		if feel != null:
+			feel.play_impact_shake(int(fx.tier))
+			feel.play_flash(&"gravity_well", sing.global_position, int(fx.tier))
 		fx.slams.append(_spawn_slam(fx.origin, float(fx.radius) * well_wave_scale, fx.palette, _well_burst_setup))
 		var dust := _burst_dust(fx)
 		if dust != null:
 			fx.particles.append(dust)
-	return t < maxf(maxf(well_time, well_impact_start + well_burst_time), well_burst_end + well_dust_hold)
+	return t < maxf(well_time, well_burst_end + well_dust_hold)
 
 
 ## Size of the sphere at time t, as a part of well_sphere_radius.
@@ -1909,16 +1897,6 @@ func _ease_out_back(k: float) -> float:
 	return 1.0 + (c + 1.0) * u * u * u + c * u * u
 
 
-## Turns per second of the arcs at time t.
-func _arc_spin(t: float) -> float:
-	if t < well_full:
-		return well_arc_spin_slow
-	if t < well_squeeze_start:
-		return well_arc_spin_fast
-	var k := clampf((t - well_squeeze_start) / maxf(well_squeeze_end - well_squeeze_start, 0.001), 0.0, 1.0)
-	return lerpf(well_arc_spin_fast, well_arc_spin_squeezed, k)
-
-
 ## Radius of the circle once it has closed round the squeezed sphere.
 func _closed_circle_radius(fx: Dictionary) -> float:
 	return float(fx.sphere_r) * well_squeeze_scale + well_circle_margin
@@ -1942,78 +1920,16 @@ func _shape_well_circle(fx: Dictionary, t: float) -> void:
 	ShaderParams.set_param(circle, &"flicker", _flicker)
 
 
-## The sphere node: the black core and the arcs, each arc on its own tilted pivot.
-func _make_well_sphere(fx: Dictionary) -> void:
-	var palette: SkillPalette = fx.palette
-	var sphere := Node3D.new()
-	sphere.name = "GravitySphere"
-	add_child(sphere)
-	sphere.global_position = fx.origin + fx.centre
-	sphere.scale = Vector3.ONE * 0.001
-	sphere.visible = false
-	var core_mesh := SphereMesh.new()
-	core_mesh.radius = 1.0
-	core_mesh.height = 2.0
-	core_mesh.radial_segments = 32
-	core_mesh.rings = 16
-	var core_material := well_core_material.duplicate() as ShaderMaterial
-	if palette != null:
-		core_material.set_shader_parameter(&"rim_color", palette.rim)
-	fx["core"] = _well_mesh(sphere, "Core", core_mesh, core_material)
-	var arcs: Array[MeshInstance3D] = []
-	for i in well_arc_tilts.size():
-		var pivot := Node3D.new()
-		pivot.name = "ArcPivot%d" % i
-		var tilt: Vector3 = well_arc_tilts[i]
-		pivot.rotation_degrees = tilt
-		sphere.add_child(pivot)
-		var size: float = well_arc_sizes[i] if i < well_arc_sizes.size() else 1.15
-		var torus := TorusMesh.new()
-		torus.inner_radius = size - well_arc_thickness
-		torus.outer_radius = size + well_arc_thickness
-		torus.rings = 64
-		torus.ring_segments = 6
-		var material := well_arc_material.duplicate() as ShaderMaterial
-		if palette != null:
-			material.set_shader_parameter(&"head_color", palette.rim)
-			material.set_shader_parameter(&"tail_color", palette.band)
-		if i < well_arc_lengths.size():
-			material.set_shader_parameter(&"arc_length", well_arc_lengths[i])
-		var arc := _well_mesh(pivot, "Arc%d" % i, torus, material)
-		arc.rotation.y = randf() * TAU
-		arcs.append(arc)
-	fx["sphere"] = sphere
-	fx["arcs"] = arcs
-
-
-func _well_mesh(parent: Node3D, mesh_name: String, mesh: Mesh, material: Material) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.name = mesh_name
-	node.mesh = mesh
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
-	return node
-
-
 func _shape_well_sphere(fx: Dictionary, t: float, delta: float) -> void:
-	var sphere: Node3D = fx.sphere
+	var sing: SingularityFx = fx.sing
 	var s := _well_scale(t)
-	sphere.visible = s > 0.001 and fx.impact == null
-	sphere.scale = Vector3.ONE * maxf(s * float(fx.sphere_r), 0.001)
-	sphere.global_position = fx.origin + fx.centre + _well_shake(t)
-	var spin := _arc_spin(t) * TAU * delta
-	var arcs: Array = fx.arcs
-	for i in arcs.size():
-		var arc: MeshInstance3D = arcs[i]
-		var factor: float = well_arc_speeds[i] if i < well_arc_speeds.size() else 1.0
-		arc.rotation.y += spin * factor
-	# In the impact frame they wear the black material, which has no flicker.
-	if fx.impact != null:
-		return
-	for arc: MeshInstance3D in arcs:
-		ShaderParams.set_param(arc, &"flicker", _flicker)
-	ShaderParams.set_param(fx.core, &"flicker", _flicker)
+	sing.flicker = _flicker
+	sing.set_body_allowed(s > 0.001)
+	sing.body.position = _well_shake(t)
+	var appear := clampf((t - well_pop_in) / maxf(well_full - well_pop_in, 0.001), 0.0, 1.0)
+	var gather := clampf((t - well_squeeze_start) / maxf(well_squeeze_end - well_squeeze_start, 0.001), 0.0, 1.0)
+	var charge := clampf((t - well_squeeze_start) / maxf(well_burst_end - well_squeeze_start, 0.001), 0.0, 1.0)
+	sing.advance(t, delta, appear, gather, charge, s, t - well_burst_end)
 
 
 ## Shake of the squeezed sphere, from well_squeeze_end until it bursts.
@@ -2041,8 +1957,8 @@ func _make_debris(fx: Dictionary) -> MultiMeshInstance3D:
 	var grow: float = fx.grow
 	var sphere_r: float = fx.sphere_r
 	var centre_y: float = (fx.centre as Vector3).y
-	var reach := maxf(maxf(radius, sphere_r), well_burst_reach) + well_debris_size_max * grow * 2.0
-	var top := centre_y + sphere_r + well_debris_size_max * grow * 2.0 + well_burst_reach * well_burst_lift
+	var reach := maxf(radius, sphere_r * 4.0) + well_debris_size_max * grow * 2.0
+	var top := centre_y + sphere_r * 2.0 + well_debris_size_max * grow * 2.0
 	mm.custom_aabb = AABB(Vector3(-reach, -1.0, -reach), Vector3(reach * 2.0, top + 1.0, reach * 2.0))
 	var node := MultiMeshInstance3D.new()
 	node.name = "GravityDebris"
@@ -2075,7 +1991,8 @@ func _make_debris(fx: Dictionary) -> MultiMeshInstance3D:
 			"rot": Basis(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized(),
 				randf() * TAU),
 			"tumble": Vector3(randf_range(-1.0, 1.0), 1.0, randf_range(-1.0, 1.0)).normalized(),
-			"reach": randf_range(well_burst_reach_min, 1.0),
+			"swallow": randf_range(well_swallow_first, well_swallow_last),
+			"omega": randf_range(well_spiral_turn_min, well_spiral_turn_max),
 		})
 		mm.set_instance_color(i, dark.lerp(light, randf()))
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), ground))
@@ -2090,8 +2007,8 @@ func _place_debris(fx: Dictionary, t: float) -> void:
 		mm.set_instance_transform(i, _piece_transform(fx, pieces[i], t))
 
 
-## Where piece p is at time t: rising, bobbing in the air (drawn a little towards the sphere as it
-## squeezes), or thrown out.
+## Where piece p is at time t: rising off the floor, then spiralling in to the sphere's centre on a
+## curved path, slowly at first and faster and faster, shrinking away as it is swallowed.
 func _piece_transform(fx: Dictionary, p: Dictionary, t: float) -> Transform3D:
 	var size: float = p.size
 	var rot: Basis = p.rot
@@ -2103,43 +2020,17 @@ func _piece_transform(fx: Dictionary, p: Dictionary, t: float) -> Transform3D:
 		var k := clampf((t - p.spawn) / maxf(well_full - p.spawn, 0.001), 0.0, 1.0)
 		var rise := ground.lerp(hang, 1.0 - pow(1.0 - k, 3.0))
 		return Transform3D(rot.scaled(Vector3.ONE * size), rise)
-	var start := hang + Vector3.UP * _bob(p, minf(t, well_impact_start)) + _pull(fx, p, t)
-	var turned := rot.rotated(p.tumble, (minf(t, well_impact_start) - well_full) * well_hover_turn)
-	if t < well_impact_start:
-		return Transform3D(turned.scaled(Vector3.ONE * size), start)
-	# Thrown straight away from the sphere's centre, fast at first, then falling.
-	var tau := t - well_impact_start
-	var k := clampf(tau / maxf(well_burst_time, 0.001), 0.0, 1.0)
-	var away := start - (fx.centre as Vector3)
-	away.y *= well_burst_lift
-	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
-	var pos := start + away * well_burst_reach * float(p.reach) * (1.0 - pow(1.0 - k, 3.0))
-	var piece_size := size * (1.0 - smoothstep(0.6, 1.0, k))
-	pos.y = maxf(pos.y - 0.5 * well_burst_gravity * tau * tau, piece_size * 0.5)
-	var turn := turned.rotated(p.tumble, tau * 9.0)
-	return Transform3D(turn.scaled(Vector3.ONE * maxf(piece_size, 0.001)), pos)
-
-
-## Draw of a hanging piece in towards the sphere while it squeezes, held after that: along its
-## line from the centre, part of the way to a shell just off the squeezed sphere.
-func _pull(fx: Dictionary, p: Dictionary, t: float) -> Vector3:
-	var k := clampf((t - well_squeeze_start) / maxf(well_squeeze_end - well_squeeze_start, 0.001), 0.0, 1.0)
-	if k <= 0.0:
-		return Vector3.ZERO
-	var hang: Vector3 = p.hang
-	var from_centre := hang - (fx.centre as Vector3)
-	var shell := float(fx.sphere_r) * well_squeeze_scale + well_gather_gap + float(p.size) * 0.5
-	var dist := from_centre.length()
-	if dist <= shell:
-		return Vector3.ZERO
-	var target := (fx.centre as Vector3) + from_centre / dist * shell
-	return (target - hang) * well_hover_gather * k * k * (3.0 - 2.0 * k)
-
-
-## Height of a hanging piece over its spot: bobbing in after well_full.
-func _bob(p: Dictionary, t: float) -> float:
-	var since := maxf(t - well_full, 0.0)
-	return sin(since * well_hover_rate * TAU + float(p.phase)) * well_hover_bob * minf(since / 0.3, 1.0)
+	var centre: Vector3 = fx.centre
+	var from_centre := hang - centre
+	var swallow: float = p.swallow
+	var bob := sin((t - well_full) * well_hover_rate * TAU + float(p.phase)) * well_hover_bob \
+		* minf((t - well_full) / 0.3, 1.0)
+	var offset := SingularityFx.spiral(Vector2(from_centre.x, from_centre.z).length(),
+		atan2(from_centre.z, from_centre.x), from_centre.y, p.omega, well_full, swallow, t, bob)
+	var q := SingularityFx.swallow_q(well_full, swallow, t)
+	var piece_size := size * (1.0 - smoothstep(0.7, 1.0, q))
+	var turned := rot.rotated(p.tumble, (t - well_full) * well_hover_turn * (1.0 + 4.0 * q))
+	return Transform3D(turned.scaled(Vector3.ONE * maxf(piece_size, 0.001)), centre + offset)
 
 
 ## Impact frame: a white screen with a ring of sharp black spikes and ink rays bursting from
@@ -2422,7 +2313,7 @@ func _free_effect(fx: Dictionary) -> void:
 	for key in [&"big", &"rune", &"summon", &"trail"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])
-	for key in [&"circle", &"dome", &"sphere", &"debris"]:
+	for key in [&"circle", &"dome", &"sphere", &"debris", &"sing"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])
 	for node: Node in nodes:

@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b0yhnhpe85tjx"]
+
+[ext_resource type="Shader" uid="uid://bb8upl6dwpyko" path="res://art/shaders/skill_singularity_horizon.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_horizon"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/inner_color = Color(1, 0.92, 1, 1)
+shader_parameter/outer_color = Color(0.6, 0.2, 1, 1)
+shader_parameter/power = 2.6
+shader_parameter/strength = 1.6
+shader_parameter/pulse_rate = 0.7
+shader_parameter/pulse_depth = 0.18
+shader_parameter/game_time = 0.0
+shader_parameter/fade = 1.0
+shader_parameter/flicker = 1.0

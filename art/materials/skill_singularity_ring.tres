@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dbifn7rvqbyxe"]
+
+[ext_resource type="Shader" uid="uid://cntphan6nicq8" path="res://art/shaders/skill_singularity_ring.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_ring"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/centre_radius = 0.97
+shader_parameter/dashes = 5.0
+shader_parameter/run_speed = 0.3
+shader_parameter/tail_power = 1.8
+shader_parameter/base_glow = 0.25
+shader_parameter/brightness = 0.85
+shader_parameter/game_time = 0.0
+shader_parameter/fade = 1.0
