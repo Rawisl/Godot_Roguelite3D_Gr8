@@ -138,6 +138,10 @@ var _dummy_refill_at := 0.0
 
 ## Clock of the last cast, in game milliseconds, and the hits on the dummy since.
 var _timer_label: Label
+## Frame rate readout under the clock: now, and the worst frame since the last cast (real time, so
+## it is not changed by the game speed or Pause).
+var _fps_label: Label
+var _worst_frame := 0.0
 var _timer_skill: StringName = &""
 var _timer_ms := 0.0
 var _timer_hits: PackedStringArray = []
@@ -195,6 +199,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	SingularityFx.hidden_layers.clear()
 	_rig.free()
 	HitboxQuery.observer = Callable()
 	Enemy.strike_observer = Callable()
@@ -269,6 +274,7 @@ func _process(delta: float) -> void:
 		_camera.global_position = _camera.global_position.lerp(to, minf(1.0, delta * CAMERA_FOLLOW))
 	_update_shake()
 	_update_cast_bar(delta)
+	_update_fps_label()
 	if get_tree().paused:
 		return
 	_clock += delta
@@ -654,6 +660,14 @@ func _build_timer() -> void:
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ui.add_child(_timer_label)
 	_update_timer_label()
+	_fps_label = Label.new()
+	_fps_label.anchor_left = 1.0
+	_fps_label.anchor_right = 1.0
+	_fps_label.offset_left = -640.0
+	_fps_label.offset_right = -12.0
+	_fps_label.offset_top = 96.0
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ui.add_child(_fps_label)
 
 
 func _update_timer_label() -> void:
@@ -664,6 +678,14 @@ func _update_timer_label() -> void:
 	if not _timer_hits.is_empty():
 		text += "\nTrúng: " + ", ".join(_timer_hits)
 	_timer_label.text = text
+
+
+func _update_fps_label() -> void:
+	var frame := get_process_delta_time() / maxf(Engine.time_scale, 0.001)
+	_worst_frame = maxf(_worst_frame, frame)
+	_fps_label.text = "FPS %d (%.1f ms)\nTệ nhất từ lần dùng skill: %d FPS (%.1f ms)" % [
+		roundi(Engine.get_frames_per_second()), frame * 1000.0,
+		roundi(1.0 / maxf(_worst_frame, 0.0001)), _worst_frame * 1000.0]
 
 
 func _build_cast_bar() -> void:
@@ -698,6 +720,7 @@ func _build_cast_bar() -> void:
 func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vector3, _radius: float) -> void:
 	_timer_skill = skill_id
 	_timer_ms = 0.0
+	_worst_frame = 0.0
 	_timer_hits.clear()
 	# The commander sets its cast time right after the runner announces the cast.
 	_start_cast_bar.call_deferred()
@@ -783,6 +806,16 @@ func _build_globals() -> void:
 			_runner().reset_cooldowns())
 	_globals.add_child(no_cd)
 	_button("Floor: dark", _cycle_floor, &"floor")
+	# Gravity Well layers: tick to hide one, to find which draws wrongly on this machine.
+	for layer in SingularityFx.LAYERS:
+		var l := CheckButton.new()
+		l.text = "Ẩn %s" % layer
+		l.toggled.connect(func(on: bool) -> void:
+			if on:
+				SingularityFx.hidden_layers[layer] = true
+			else:
+				SingularityFx.hidden_layers.erase(layer))
+		_globals.add_child(l)
 
 
 func _button(text: String, cb: Callable, key: StringName = &"") -> void:
