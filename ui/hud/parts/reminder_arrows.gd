@@ -5,6 +5,9 @@ extends Control
 ## pointing up, with the words past its tail. It breathes like the guide's arrows. When the early
 ## call's arrow comes in a break, the break is set to BeginnerData.remind_call_break seconds; nothing
 ## stops. In the beginner run it waits while a lesson lights something or stops the fight.
+## The first time an account gets each of these arrows, the rest of the screen also dims around what it
+## points at for focus_time seconds (palette `beginner_light`), the words over the dim; then the dim
+## fades and the arrow and words stay to the end of the reminder.
 
 ## The words under each arrow, on a PC and on a phone. The view has no arrow (BeginnerViewToast).
 const WORDS := {
@@ -32,7 +35,16 @@ const VIEW_FROM_WAVE := 3
 ## ones that come on their own (BeginnerViewToast, BossArmorIntro) wait for a reminder to go.
 @export var notices: Array[Control] = []
 
+## Seconds the screen stays dim around the button, the first time only.
+@export var focus_time := 2.0
+## Palette `beginner_light`.
+@export var focus_line := Color("#FFC83D")
+@export var focus_dim := Color(0.0, 0.0, 0.0, 0.74)
+@export var focus_fade := 0.3
+
 var _reminders: PlayReminders
+## Pausable real time the dim around the button ends at.
+var _focus_until := -INF
 var _wave_manager: WaveManager
 var _run: BeginnerRun
 var _looked := false
@@ -108,6 +120,13 @@ func _process(_delta: float) -> void:
 	_reminders.update(shown, used, _is_free())
 	if _reminders.showing() == PlayReminders.CALL and before != PlayReminders.CALL:
 		_set_break(RunLoader.beginner_data().remind_call_break)
+	var now_showing := _reminders.showing()
+	if now_showing != before:
+		_focus_until = -INF
+		var key := StringName("remind_focus_" + String(now_showing))
+		if now_showing != &"" and now_showing != PlayReminders.VIEW and not BeginnerRun.is_learned(key):
+			BeginnerRun.mark_learned(key)
+			_focus_until = TimeManager.pausable_real_time + focus_time
 	visible = _reminders.showing() != &"" and not TimeManager.is_paused
 	queue_redraw()
 
@@ -158,6 +177,25 @@ func _in_town() -> bool:
 	return hero != null and hero.get(&"town_state") != null and hero.town_state.in_town
 
 
+## The dim around the button the first time, fading out at its end.
+func _draw_focus(hole: Rect2) -> void:
+	var left := _focus_until - TimeManager.pausable_real_time
+	if left <= 0.0:
+		return
+	var strength := clampf(left / focus_fade, 0.0, 1.0)
+	var dim := focus_dim
+	dim.a *= strength
+	var screen := Rect2(Vector2.ZERO, size)
+	hole = hole.intersection(screen)
+	draw_rect(Rect2(0, 0, size.x, hole.position.y), dim)
+	draw_rect(Rect2(0, hole.end.y, size.x, size.y - hole.end.y), dim)
+	draw_rect(Rect2(0, hole.position.y, hole.position.x, hole.size.y), dim)
+	draw_rect(Rect2(hole.end.x, hole.position.y, size.x - hole.end.x, hole.size.y), dim)
+	var line := focus_line
+	line.a *= strength
+	draw_rect(hole, line, false, 4.0)
+
+
 func _shown(control: Control) -> bool:
 	return control != null and control.is_visible_in_tree()
 
@@ -168,6 +206,7 @@ func _draw() -> void:
 		return
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
 	var rect := get_global_transform().affine_inverse() * target.get_global_rect()
+	_draw_focus(rect.grow(10.0))
 	var tip := Vector2(rect.get_center().x, rect.end.y + arrow_gap - push)
 	TownArrow.draw_head(self, tip, Vector2.UP, arrow_length, arrow_color, arrow_outline)
 	var words: Array = WORDS[_reminders.showing()]
