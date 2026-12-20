@@ -8,8 +8,14 @@ const MODE_SIGN_IN := &"SIGN_IN"
 const MODE_REGISTER := &"REGISTER"
 const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
 const CAPTION := Color("#efd7a6")
-## Frames the containers need to place a view before its height can be read.
-const LAYOUT_FRAMES := 3
+## Room on the right of a password field for its eye button, which sits inside it.
+const EYE_ROOM := 64
+## A phone gets bigger fields, words and buttons for the finger: heights, then font sizes.
+const PHONE_FIELD := 68
+const PHONE_BUTTON := 76
+const PHONE_FIELD_FONT := 30
+const PHONE_CAPTION_FONT := 25
+const PHONE_PANEL_WIDTH := 720
 ## Placeholder icons until the shared icon set has an eye.
 const EYE_OPEN: Texture2D = preload("res://ui/icons/eye.svg")
 const EYE_CLOSED: Texture2D = preload("res://ui/icons/eye_off.svg")
@@ -37,6 +43,8 @@ const ERROR_KEYS := {
 
 var _mode: StringName = MODE_SIGN_IN
 var _busy := false
+## The browser's own text boxes over the fields on a touch screen (WebTextFields), null elsewhere.
+var _web_fields: WebTextFields
 
 @onready var _back: Button = %Back
 @onready var _no_account: Label = %NoAccount
@@ -74,10 +82,13 @@ func _ready() -> void:
 	_close.tooltip_text = tr(&"login.close")
 	# Closes the whole form from either view; Esc and Back still step back one view.
 	_close.pressed.connect(close)
+	var page_boxes := WebTextFields.wanted()
 	for edit in _all_fields():
 		edit.text_submitted.connect(_on_field_submitted.bind(edit))
-		# Typing works as soon as a field gets focus, from the mouse, Tab or the arrows.
-		edit.focus_entered.connect(edit.edit)
+		# Typing works as soon as a field gets focus, from the mouse, Tab or the arrows. A touch screen
+		# in a browser types into the page's own boxes instead (WebTextFields).
+		if not page_boxes:
+			edit.focus_entered.connect(edit.edit)
 		edit.gui_input.connect(_on_field_gui_input.bind(edit))
 	for pair: Array in [[_password_eye, _password_edit], [_confirm_eye, _confirm_edit]]:
 		pair[0].toggled.connect(_on_eye_toggled.bind(pair[0], pair[1]))
@@ -88,8 +99,26 @@ func _ready() -> void:
 	_resend.visible = false
 	_resend.pressed.connect(_on_resend_pressed)
 	_guest.pressed.connect(close)
+	if PhoneInput.enabled:
+		_size_for_phone()
 	_dress_as_war_board()
-	_match_view_heights()
+	if page_boxes:
+		_web_fields = WebTextFields.new()
+		add_child(_web_fields)
+		_web_fields.watch(_all_fields())
+	_set_mode(MODE_SIGN_IN)
+
+
+## Bigger fields, words and buttons for the finger.
+func _size_for_phone() -> void:
+	_panel.custom_minimum_size.x = PHONE_PANEL_WIDTH
+	for edit in _all_fields():
+		edit.custom_minimum_size.y = PHONE_FIELD
+		edit.add_theme_font_size_override(&"font_size", PHONE_FIELD_FONT)
+	for label: Label in [%NameCaption, %EmailCaption, %PasswordCaption, %ConfirmCaption, _no_account, _guest_hint, _message]:
+		label.add_theme_font_size_override(&"font_size", PHONE_CAPTION_FONT)
+	for button: Button in [_submit, _guest]:
+		button.custom_minimum_size.y = PHONE_BUTTON
 
 ## The form on the war board: planks for buttons and dark slots cut into the stone for fields.
 func _dress_as_war_board() -> void:
@@ -106,9 +135,11 @@ func _dress_as_war_board() -> void:
 	_message.add_theme_color_override(&"font_outline_color", BOARD_ART.HALO)
 	_message.add_theme_constant_override(&"outline_size", 6)
 	for edit in _all_fields():
-		edit.add_theme_stylebox_override(&"normal", _slot_box(BOARD_ART.OUTLINE))
-		edit.add_theme_stylebox_override(&"read_only", _slot_box(BOARD_ART.OUTLINE))
-		edit.add_theme_stylebox_override(&"focus", _slot_box(BOARD_ART.GOLD, false))
+		# A password field keeps room on its right for the eye inside it.
+		var right := EYE_ROOM if edit in [_password_edit, _confirm_edit] else 16
+		edit.add_theme_stylebox_override(&"normal", _slot_box(BOARD_ART.OUTLINE, true, right))
+		edit.add_theme_stylebox_override(&"read_only", _slot_box(BOARD_ART.OUTLINE, true, right))
+		edit.add_theme_stylebox_override(&"focus", _slot_box(BOARD_ART.GOLD, false, right))
 		edit.add_theme_color_override(&"font_color", BOARD_ART.CREAM)
 	BOARD_ART.plank_button(_submit, BOARD_ART.Plank.CRIMSON, 30)
 	BOARD_ART.plank_button(_guest, BOARD_ART.Plank.OAK, 30)
@@ -123,7 +154,7 @@ func _dress_as_war_board() -> void:
 			&"icon_pressed_color", &"icon_hover_pressed_color"]:
 		_close.add_theme_color_override(colour, BOARD_ART.CREAM)
 
-func _slot_box(edge: Color, filled := true) -> StyleBoxFlat:
+func _slot_box(edge: Color, filled := true, right := 16) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("#1f1813")
 	box.draw_center = filled
@@ -132,7 +163,7 @@ func _slot_box(edge: Color, filled := true) -> StyleBoxFlat:
 	box.set_corner_radius_all(10)
 	box.corner_detail = 1
 	box.content_margin_left = 16
-	box.content_margin_right = 16
+	box.content_margin_right = right
 	return box
 
 ## Esc, sent by ScreenManager to the top dialog: Register goes back to Sign in,
@@ -188,7 +219,9 @@ func _set_mode(mode: StringName) -> void:
 	_confirm_edit.clear()
 	_message.text = ""
 	_resend.visible = false
-	_focus_field(_visible_fields()[0])
+	# A touch screen opens its keyboard only when a field is touched, never by itself.
+	if _web_fields == null and not PhoneInput.enabled:
+		_focus_field(_visible_fields()[0])
 
 func _on_submit_pressed() -> void:
 	if _busy:
@@ -318,28 +351,12 @@ func _visible_fields() -> Array[LineEdit]:
 
 func _focus_field(edit: LineEdit) -> void:
 	edit.grab_focus()
-	edit.edit()
+	if _web_fields == null:
+		edit.edit()
 
 func _show_message(text: String, is_error: bool) -> void:
 	_message.text = text
 	_message.theme_type_variation = &"ErrorLabel" if is_error else &"DimLabel"
-
-## Both views get the height of the taller one. The board stays hidden until it is measured.
-func _match_view_heights() -> void:
-	_panel.modulate.a = 0.0
-	_set_mode(MODE_REGISTER)
-	var register_height := await _settled_height()
-	_set_mode(MODE_SIGN_IN)
-	var sign_in_height := await _settled_height()
-	_panel.custom_minimum_size.y = maxf(register_height, sign_in_height)
-	_panel.modulate.a = 1.0
-
-## A wrapping label is 1 px wide, so very tall, until the containers have placed it. A form opened by
-## a key or a click can get its first frame before that, so one frame is not enough.
-func _settled_height() -> float:
-	for i in LAYOUT_FRAMES:
-		await get_tree().process_frame
-	return _panel.size.y
 
 func _on_eye_toggled(shown: bool, eye: Button, edit: LineEdit) -> void:
 	edit.secret = not shown
