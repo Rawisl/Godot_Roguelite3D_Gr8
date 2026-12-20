@@ -176,7 +176,10 @@ func _remind() -> void:
 	}
 	var free := _lit.is_empty() and _run.overlay == BeginnerSteps.OFF and _run.gift == &"" \
 			and not _run.stage.is_fight_frozen() and not TimeManager.is_paused and not ScreenManager.has_dialog()
+	var before := _reminders.showing()
 	_reminders.update(shown, used, free)
+	if _reminders.showing() == BeginnerReminders.CALL and before != BeginnerReminders.CALL:
+		_run.shorten_break(_run.data.remind_call_break)
 
 
 func _weather_chip() -> WeatherChip:

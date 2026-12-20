@@ -13,8 +13,6 @@ extends Resource
 @export var starting_gold: int
 ## Seconds between walking out through the gate and wave 1.
 @export var first_wave_countdown: float
-## Seconds between the emergency repair and wave 2.
-@export var second_wave_countdown: float
 ## HP factor of the boss of last_wave.
 @export var boss_hp_mult: float
 
@@ -80,6 +78,8 @@ extends Resource
 @export var remind_after: float
 @export var remind_time: float
 @export var remind_gap: float
+## Game seconds a longer break is cut to when the early call's arrow comes, the fight going on.
+@export var remind_call_break: float
 
 @export_group("Places")
 ## Metres behind the entry point, deeper in the quarter, the commander starts the walking lesson from.

@@ -987,6 +987,13 @@ func _look_for_lesson() -> void:
 		_go(BeginnerSteps.WHEEL_SWAP)
 
 
+## The early call's reminder: a break with more seconds left is cut to these, and nothing stops.
+func shorten_break(seconds: float) -> void:
+	if wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held \
+			and not wave_manager.wait_for_early_call and wave_manager.wave_timer > seconds:
+		wave_manager.wave_timer = seconds
+
+
 ## The speed buttons work once the guided waves are behind, and while the player is on their own.
 func allows_speed() -> bool:
 	return _is_over or wave_manager.current_wave >= SPEED_FROM_WAVE or step == BeginnerSteps.FREE \
@@ -1739,7 +1746,8 @@ func _go(next: StringName) -> void:
 			else:
 				_wait_for_wave_button()
 			wave_manager.clock_held = false
-			wave_manager.restart_prep_clock(data.second_wave_countdown)
+			# As short as in a normal run, where a cleared wave brings the next a few seconds later.
+			wave_manager.restart_prep_clock(GameConfig.cycle_early_warning)
 		BeginnerSteps.WATCH_WAVE2:
 			wave_manager.clock_held = true
 			stage.hold_gate(false)

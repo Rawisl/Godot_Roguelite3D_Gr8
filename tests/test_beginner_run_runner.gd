@@ -42,7 +42,7 @@ func _ready() -> void:
 	get_tree().set_current_scene(null)
 	# Scenes are shortened; the cases about their length put the real numbers back.
 	var data := RunLoader.beginner_data()
-	var lengths := [data.wave1_glide, data.wave2_glide, data.siege_glide, data.siege_time, data.first_wave_countdown, data.tower_rest, data.swap_back_time, data.second_wave_countdown, data.card_rise_time]
+	var lengths := [data.wave1_glide, data.wave2_glide, data.siege_glide, data.siege_time, data.first_wave_countdown, data.tower_rest, data.swap_back_time, data.card_rise_time]
 	data.wave1_glide = 0.05
 	data.wave2_glide = 0.05
 	data.siege_glide = 0.05
@@ -50,7 +50,6 @@ func _ready() -> void:
 	data.first_wave_countdown = 0.3
 	data.tower_rest = 0.05
 	data.swap_back_time = 0.1
-	data.second_wave_countdown = 0.3
 	data.card_rise_time = 0.2
 
 	# Run the same real scene with touch controls using -- --phone.
@@ -83,8 +82,7 @@ func _ready() -> void:
 	data.first_wave_countdown = lengths[4]
 	data.tower_rest = lengths[5]
 	data.swap_back_time = lengths[6]
-	data.second_wave_countdown = lengths[7]
-	data.card_rise_time = lengths[8]
+	data.card_rise_time = lengths[7]
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -914,7 +912,11 @@ func test_wave_two() -> void:
 	await _open()
 	await _play_to(S.COUNTDOWN2)
 	assert_true(_run.is_quiet() and not _wm.wait_for_early_call and not _pointer()._has_target, "The break before wave 2 shows nothing and waits for no call")
-	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.second_wave_countdown + 3.0), "Its clock runs out and wave 2 comes by itself")
+	assert_true(_wm.wave_timer > 0.0 and _wm.wave_timer <= GameConfig.cycle_early_warning + 0.01, "It is as short as in a normal run: %.2f" % _wm.wave_timer)
+	_wm.wave_timer = 40.0
+	_run.shorten_break(_run.data.remind_call_break)
+	assert_true(is_equal_approx(_wm.wave_timer, _run.data.remind_call_break) and not _run.stage.is_fight_frozen(), "The early call's reminder cuts a longer break, nothing stops")
+	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_call_break + 3.0), "Its clock runs out and wave 2 comes by itself")
 	await _play_to(S.WATCH_WAVE2)
 	_play(S.VIEW)
 	assert_true(not get_tree().get_first_node_in_group(&"camera_rig").is_third_person_chosen(), "T cannot interrupt the wave 2 preview")
