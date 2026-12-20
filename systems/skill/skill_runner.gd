@@ -144,6 +144,9 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	for skill_id in _gap_left.keys():
 		_gap_left[skill_id] = maxf(0.0, _gap_left[skill_id] - delta)
+	for skill_id in STACKED_SKILLS:
+		if stacks_of(skill_id) < STACKED_SKILLS[skill_id] and _cooldowns.get(skill_id, 0.0) <= 0.0:
+			_start_recharge(skill_id)
 	if _recorder != null:
 		_recorder.tick(delta)
 	_refresh_charges()
@@ -236,6 +239,8 @@ func is_high_tier(skill_id: StringName) -> bool:
 func reset_cooldowns() -> void:
 	for skill_id in _cooldowns:
 		_cooldowns[skill_id] = 0.0
+	_stacks.clear()
+	_gap_left.clear()
 	_cooldown_totals.clear()
 	_emit_all_cooldowns()
 

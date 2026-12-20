@@ -78,8 +78,8 @@ ARRAY_PASSES = 2
 # Ice Lotus (IceLotusSkill): a normal play lets an enemy step on the trap and it takes the burst once; the trap waits on the field, so nothing keeps the cooldown.
 # Chain Bolt (ChainBoltSkill.STRIKES, STRIKE_GROWTH): a normal play finds six enemies in reach, so each of the six strikes hits a new one for 25% more than the one before; the cast is over in half a second, so nothing keeps the cooldown.
 CHAIN_STRIKES, CHAIN_GROWTH = 6, 1.25
-# Star Shower (StarShowerSkill.STAR_COUNT): ten stars fall at random in a 4 m ring; a normal play has an enemy that takes about four of them; the stars fall on the field, so nothing keeps the cooldown.
-SHOWER_HITS = 4
+# Star Shower (StarShowerSkill.STAR_COUNT): thirty stars fall at random in a 4 m ring and every enemy in the ring takes damage from each; a normal play has an enemy in the ring for all of them; the stars fall on the field, so nothing keeps the cooldown.
+SHOWER_HITS = 30
 # After Image (AfterImageSkill): a normal play spends its three charges on three dashes and one enemy stands in the reach of all three images; the images burst within half a second, so nothing keeps the cooldown.
 IMAGE_BURSTS = 3
 # Moon Beat (MoonBeatSkill): a normal play is on the beat for two of the three beats and misses one, every wave hits the same enemy; the small wave of the miss does MISS_DAMAGE_SHARE of the damage; the effect keeps the cooldown from running for its three beats (BEAT_COUNT * BEAT_TIME).

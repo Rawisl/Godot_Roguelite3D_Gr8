@@ -41,7 +41,7 @@ const RING_RUN := 0.95
 ## Small star: the flash (size in metres, seconds) and the sparks (count, size, life, sideways speed, lift, fall).
 @export var small_flash_size := 1.3
 @export var small_flash_life := 0.18
-@export var small_sparks := 3
+@export var small_sparks := 2
 @export var spark_size := 0.2
 @export var spark_life := 0.3
 @export var spark_speed := 3.0
@@ -49,7 +49,7 @@ const RING_RUN := 0.95
 @export var spark_fall := 9.0
 ## A star landing: the wave (seconds) and the rubble (count, size, life, speeds).
 @export var wave_life := 0.4
-@export var rubble_count := 7
+@export var rubble_count := 3
 @export var rubble_size := 0.3
 @export var rubble_life := 0.5
 @export var rubble_speed_min := 2.5

@@ -3,16 +3,16 @@ extends TimedSkill
 ## Star Shower: the commander raises a hand for CAST_TIME seconds and a ring of radius metres opens on the ground at
 ## the cursor (held to cast_range from the commander). Every MARK_GAP seconds a spot inside the ring is chosen at
 ## random, STAR_COUNT spots in all, the first at the moment of the cast. A star falls on each spot FALL_TIME after
-## its mark and hits every enemy within star_radius of it once (measured to the hurt box) for damage; different
-## stars may hit the same enemy. A dodge, a stun, death, leaving for the town or a dead commander stops new marks:
+## its mark and bursts there (star_radius metres, for the picture); every enemy inside the ring, wherever the star
+## fell, takes damage (measured to the hurt box) when a star lands, so an enemy in the ring takes STAR_COUNT hits. A dodge, a stun, death, leaving for the town or a dead commander stops new marks:
 ## the stars already marked still fall. The stars are left on the field, the cooldown counts from the cast. It
 ## never stuns, slows or moves an enemy. Its moments for the sound are "star" (a star lands) and "final" (the last
 ## one lands). A single tier skill.
 
 ## Stars of one cast.
-const STAR_COUNT := 10
+const STAR_COUNT := 30
 ## Game seconds between two marks.
-const MARK_GAP := 0.2
+const MARK_GAP := 0.1
 ## Game seconds from a mark to the star landing on it.
 const FALL_TIME := 0.35
 ## Game seconds the commander holds the pose, rooted; the stars go on falling after it.
@@ -121,7 +121,7 @@ func _land(index: int) -> void:
 	var is_final: bool = mark.final
 	EventBus.skill_moment.emit(data.id, &"final" if is_final else &"star", point)
 	star_landed.emit(index, point, radius, is_final)
-	for enemy in targets_in_circle(point, radius):
+	for enemy in targets_in_circle(_cast_spot, ring_radius()):
 		if is_instance_valid(enemy):
 			hit(enemy, value(&"damage"), flat_dir(point, enemy))
 

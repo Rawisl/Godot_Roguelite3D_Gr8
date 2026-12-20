@@ -742,6 +742,7 @@ func test_spirit_talisman() -> void:
 	colours._kinds.resize(SpiritTalismanSkill.TALISMAN_COUNT)
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [yellow_foe])
 	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.2)
+	assert_true(not is_instance_valid(yellow_foe._stun_halo), "a stun of 0.5 s is too short for stars over the head")
 	assert_true(yellow_foe.health.max_hp - yellow_foe.health.hp == plain and yellow_foe.current_state == Enums.EnemyState.STAGGER and yellow_foe.stagger_timer <= 0.5,
 			"a yellow talisman hits for the plain damage and stuns for 0.5 s (%d vs %d)" % [yellow_foe.health.max_hp - yellow_foe.health.hp, plain])
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [blue_foe])
@@ -1536,6 +1537,8 @@ func test_spirit_line() -> void:
 	assert_true(stunned.current_state == Enums.EnemyState.STAGGER and is_equal_approx(stunned.stagger_timer, 1.5),
 			"the first touch stuns a grunt for 1.5 s (%s, %.2f)" % [str(stunned.current_state), stunned.stagger_timer])
 	assert_true(knight.knockback_immune and knight.current_state == Enums.EnemyState.STAGGER, "a knight that is knockback immune is stunned too")
+	assert_true(is_instance_valid(stunned._stun_halo) and stunned._stun_halo.position.y > Enemy.STUN_HALO_GAP and is_instance_valid(knight._stun_halo),
+			"a stun longer than 0.5 s shows stars over the head, a metre above it")
 	var left_after_first := stunned.stagger_timer
 	_tick_to(stunner, 0.55)
 	assert_true(stunned.stagger_timer <= left_after_first, "the later ticks do not stun again")
@@ -1952,6 +1955,15 @@ func test_ice_lotus() -> void:
 	for i in int((cooldown * 2.0 + 0.2) / 0.5) + 1:
 		runner.tick(0.5)
 	assert_true(runner.stacks_of(&"ice_lotus") == 3 and runner.get_cooldown_left(0) == 0.0, "two more cooldowns and all three are back, nothing left counting")
+	# The skill lab's reset sets every cooldown to zero: the charges are filled, and with one missing and nothing counting, the count starts again.
+	commander.is_dodging = false
+	runner.activate(0)
+	runner.reset_cooldowns()
+	assert_true(runner.stacks_of(&"ice_lotus") == 3, "resetting the cooldowns gives every charge back")
+	runner.activate(0)
+	runner._cooldowns[&"ice_lotus"] = 0.0
+	runner.tick(0.1)
+	assert_true(runner.get_cooldown_left(0) > 0.0, "a missing charge with no count running starts counting again")
 	EventBus.skill_charges_changed.disconnect(listener)
 	for node: Node in commander.get_parent().get_children():
 		if node is IceLotusSkill:
@@ -2184,10 +2196,10 @@ func test_star_shower() -> void:
 	var data := _skill("star_shower")
 	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
 			and SkillRunner.REWARD_CONFIG.tier_of(&"star_shower") == RewardConfig.Tier.A, "the skill file is single tier, valid, known and on the A tier")
-	assert_true(data.get_value(&"damage", 1) == 100.0 and data.get_value(&"damage", 2) == 130.0 and data.get_value(&"damage", 3) == 160.0
+	assert_true(data.get_value(&"damage", 1) == 13.0 and data.get_value(&"damage", 2) == 17.0 and data.get_value(&"damage", 3) == 21.0
 			and data.get_value(&"radius", 1) == 4.0 and data.get_value(&"star_radius", 1) == 1.5 and data.get_value(&"cast_range", 1) == 12.0
 			and not data.values.has(&"final_damage"),
-			"100, 130, 160 percent a star, a 4 m ring, 1.5 m blasts, 12 m cast range, no big last star")
+			"13, 17, 21 percent a star landing, a 4 m ring, 1.5 m blasts, 12 m cast range, no big last star")
 	assert_true(not commander_scene_instants().has(&"star_shower"), "it has a cast clip, so it is not an instant skill")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"star_shower", {})
@@ -2205,7 +2217,7 @@ func test_star_shower() -> void:
 			"the preview is a 4 m circle at the cursor, at most 12 m away")
 	assert_true(aim.landing(&"star_shower", commander, Vector3(30, 0, 0), Vector3.FORWARD).is_equal_approx(Vector3(12, 0, 0)), "a far cursor is clamped to the cast range")
 
-	var star_hit := DamageInfo.skill_hit(100.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var star_hit := DamageInfo.skill_hit(13.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var centre := Vector3(80, 0, 80)
 	var crowd: Array[Enemy] = []
 	for i in 12:
@@ -2214,6 +2226,7 @@ func test_star_shower() -> void:
 		ring_enemy.health.max_hp = 100000
 		ring_enemy.health.hp = 100000
 		crowd.append(ring_enemy)
+	var crowd_in_ring := crowd.size()
 	var outsider := _new_enemy(GRUNT, centre + Vector3(9.0, 0, 0))
 	await _settle()
 	var marks: Array = []
@@ -2230,10 +2243,10 @@ func test_star_shower() -> void:
 	fx.set_process(false)
 	_tick_to(effect, 0.0)
 	assert_true(marks.size() == 1 and marks[0][3] == false, "the first spot is chosen at the moment of the cast")
-	_tick_to(effect, 0.19)
-	assert_true(marks.size() == 1, "the next one waits 0.2 s")
-	_tick_to(effect, 1.9)
-	assert_true(marks.size() == 10, "ten spots in 1.8 s")
+	_tick_to(effect, 0.09)
+	assert_true(marks.size() == 1, "the next one waits 0.1 s")
+	_tick_to(effect, 3.0)
+	assert_true(marks.size() == 30, "thirty spots in 2.9 s")
 	var inside_ring := marks.all(func(entry: Array) -> bool:
 		return Vector2((entry[1] as Vector3).x - centre.x, (entry[1] as Vector3).z - centre.z).length() <= 4.0001)
 	assert_true(inside_ring and marks.all(func(entry: Array) -> bool: return is_equal_approx(entry[2], 1.5)),
@@ -2242,12 +2255,12 @@ func test_star_shower() -> void:
 	for i in range(1, marks.size()):
 		spread = spread or not (marks[i][1] as Vector3).is_equal_approx(marks[0][1])
 	assert_true(spread, "the spots differ")
-	_tick_to(effect, 2.5)
-	assert_true(lands.size() == 10 and lands.all(func(entry: Array) -> bool: return entry[3] == (entry[0] == 9)), "all ten stars land, the last one marked as the last")
+	_tick_to(effect, 3.6)
+	assert_true(lands.size() == 30 and lands.all(func(entry: Array) -> bool: return entry[3] == (entry[0] == 29)), "all thirty stars land, the last one marked as the last")
 	var total_taken := 0
 	for foe in crowd:
 		total_taken += foe.health.max_hp - foe.health.hp
-	assert_true(total_taken > 0 and total_taken % star_hit == 0, "every star hits for the same damage (%d, a multiple of %d)" % [total_taken, star_hit])
+	assert_true(total_taken > 0 and total_taken == 30 * crowd_in_ring * star_hit, "every enemy in the ring takes every landing (%d vs %d x 30 x %d)" % [total_taken, crowd_in_ring, star_hit])
 	assert_true(outsider.health.hp == outsider.health.max_hp, "an enemy past the ring and the blast takes nothing")
 	assert_true(crowd.all(func(foe: Enemy) -> bool: return foe._nudge_timer <= 0.0 and foe.slow_timer <= 0.0 and foe.poise_break_timer <= 0.0),
 			"nobody is moved, slowed or stunned")
@@ -2255,7 +2268,7 @@ func test_star_shower() -> void:
 
 	# The picture: one ring as wide as the ring of the skill, a star for every mark, an explosion for every landing.
 	fx._update()
-	assert_true(fx._stars.size() == 10 and fx._marks.multimesh.instance_count == 10, "the picture has a star for each spot")
+	assert_true(fx._stars.size() == 30 and fx._marks.multimesh.instance_count == 30, "the picture has a star for each spot")
 	assert_true(is_equal_approx(fx._ring_radius, 4.0), "the one ring on the ground is the 4 m ring of the skill (%f)" % fx._ring_radius)
 	var bursts := _live_sprites(fx._sprites, SkillSprites.KIND_BURST).size()
 	assert_true(bursts > 0, "the stars explode when they land (%d bursts)" % bursts)
@@ -2269,17 +2282,17 @@ func test_star_shower() -> void:
 	var long_lands: Array = []
 	var long_effect := _shower_cast(data, commander, centre, long_marks, long_lands)
 	long_effect.tick(5.0)
-	assert_true(long_marks.size() == 10 and long_lands.size() == 10, "one 5 s frame makes and lands all ten stars, once each (%d marks, %d lands)" % [long_marks.size(), long_lands.size()])
+	assert_true(long_marks.size() == 30 and long_lands.size() == 30, "one 5 s frame makes and lands all thirty stars, once each (%d marks, %d lands)" % [long_marks.size(), long_lands.size()])
 
 	# A cut cast stops new spots: the ones already chosen still fall.
 	var cut_marks: Array = []
 	var cut_lands: Array = []
 	var cut_effect := _shower_cast(data, commander, centre, cut_marks, cut_lands)
-	_tick_to(cut_effect, 0.5)
+	_tick_to(cut_effect, 0.25)
 	EventBus.skill_cast_interrupted.emit(&"star_shower")
 	assert_true(cut_effect._stopped and not cut_effect.is_queued_for_deletion(), "a cut cast stops choosing spots and keeps the stars")
 	cut_effect.tick(3.0)
-	assert_true(cut_marks.size() == 3 and cut_lands.size() == 3, "the three spots chosen by 0.5 s land and nothing else (%d marks, %d lands)" % [cut_marks.size(), cut_lands.size()])
+	assert_true(cut_marks.size() == 3 and cut_lands.size() == 3, "the three spots chosen by 0.25 s land and nothing else (%d marks, %d lands)" % [cut_marks.size(), cut_lands.size()])
 	for foe in crowd:
 		foe.free()
 	outsider.free()
@@ -2955,6 +2968,7 @@ func test_star_chart_cast(data: SkillData) -> void:
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the skill is over after the burst")
 	assert_true(inside.global_position == base + Vector3(2.0, 0, 0) and inside._nudge_timer <= 0.0 and inside.slow_timer <= 0.0,
 			"the enemy is not moved or slowed")
+	assert_true(is_instance_valid(inside._stun_halo) and not is_instance_valid(outside._stun_halo), "the stunned enemies show stars over their heads")
 	assert_true(inside.current_state == Enums.EnemyState.STAGGER and rim_in.current_state == Enums.EnemyState.STAGGER and inside.stagger_timer > 2.5
 			and outside.current_state != Enums.EnemyState.STAGGER, "the enemies it hit are stunned for 3 s, the one outside is not")
 	for gone in [inside, rim_in, outside]:

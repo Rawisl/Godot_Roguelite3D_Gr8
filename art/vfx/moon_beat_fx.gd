@@ -70,6 +70,7 @@ var _seen := 0.0
 var _states := Vector3.ZERO
 var _counting := false
 var _ended := false
+var _last_ticks := 0
 var _end_clock := 0.0
 var _dust_done := false
 var _sparks := 0
@@ -120,8 +121,12 @@ func _build_ground() -> void:
 
 
 func _process(delta: float) -> void:
-	# The sprites and the fades run on real time: delta is game time, scaled by the engine.
-	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+	# The sprites and the fades run on real time. Dividing delta by the engine scale would be wrong in the frame
+	# the hit stop of the third wave starts (delta was cut with the old scale, the engine now has the new one and
+	# the sprites of that wave would age out at once), so the clock is read directly.
+	var ticks := Time.get_ticks_usec()
+	var real_delta := clampf(float(ticks - _last_ticks) / 1000000.0, 0.0, 0.1) if _last_ticks > 0 else 0.0
+	_last_ticks = ticks
 	_time += real_delta
 	_sprites.advance(real_delta)
 	if _ended:
