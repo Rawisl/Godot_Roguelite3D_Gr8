@@ -42,4 +42,7 @@ stomp_damage = 30
 normal_attack_damage = 14
 combo_slash_damage = 12
 combo_stab_damage = 16
+triple_stomp_unlock_appearance = 1
+combo_unlock_appearance = 1
+combo_hp_threshold = 1.01
 metadata/_custom_type_script = "uid://bhfhlrn5orfb"

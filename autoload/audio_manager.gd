@@ -36,6 +36,8 @@ const PRIORITY_COMMANDER := SfxEntry.Priority.COMMANDER
 const PRIORITY_T1 := SfxEntry.Priority.T1
 
 ## Wave states with a track of their own.
+## Cues on a gameplay bus that still sound while the game is paused.
+const PAUSE_PROOF: Array[StringName] = [&"boss_horn"]
 const RUN_STATES: Array[StringName] = [&"PREP", &"COMBAT", &"BOSS_INTRO", &"BOSS_COMBAT"]
 
 const BUS_MASTER := &"Master"
@@ -60,6 +62,8 @@ const VOLUME_BUSES := {
 @export var library: SfxLibrary
 @export var max_voices: int = 32
 @export var max_instances: int = 4
+## Crowd sounds (SfxEntry.crowd) heard at once, all of them together.
+@export var max_crowd_voices: int = 9
 ## Real-time seconds.
 @export var repeat_window: float = 0.05
 @export var repeat_window_x3: float = 0.08
@@ -76,7 +80,7 @@ const VOLUME_BUSES := {
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
 ## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
-@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
+@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"necromancer"]
 
 @export_group("Cues")
 ## Share of the Fortress max HP one hit must take to play fortress_heavy_hit.
@@ -99,6 +103,7 @@ class Voice:
 	var priority: int
 	var started: float
 	var overflow: bool
+	var crowd: bool
 
 var _entries: Dictionary = {}  # StringName -> SfxEntry
 var _voices: Array[Voice] = []
@@ -113,6 +118,8 @@ var _front := 0
 var _sting: AudioStreamPlayer
 ## Last wave state of the run outside the Hazard Trial room, for the track to come back to.
 var _run_state: StringName = &"PREP"
+## True while the commander is in the Hazard Trial room: the arena is not heard from there.
+var _in_room := false
 ## Track to start once the sting playing now ends.
 var _after_sting: AudioStream
 var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()
@@ -177,6 +184,20 @@ func _ready() -> void:
 	EventBus.alert_requested.connect(_on_alert_requested)
 	EventBus.commander_low_hp_changed.connect(_on_commander_low_hp_changed)
 	EventBus.run_victory.connect(_on_run_victory)
+	EventBus.enemy_died.connect(_on_enemy_died)
+	EventBus.wave_started.connect(_on_wave_horn)
+	EventBus.boss_intro_started.connect(_on_boss_intro_horn)
+	EventBus.boss_defeated.connect(func() -> void: play(&"boss_defeated"))
+	EventBus.enemy_exploded.connect(func(_at: Vector3, _radius: float, _center: Vector3) -> void: play(&"enemy_explode"))
+	EventBus.tower_built.connect(func(_slot: StringName, _type: StringName) -> void: play(&"tower_build"))
+	EventBus.tower_upgraded.connect(func(_slot: StringName, _type: StringName, _level: int) -> void: play(&"tower_upgrade"))
+	EventBus.commander_died.connect(func() -> void: play(&"commander_die"))
+	EventBus.commander_revived.connect(func() -> void: play(&"commander_revive"))
+	EventBus.potion_used.connect(func() -> void: play(&"potion"))
+	EventBus.build_denied.connect(_on_denied.unbind(2))
+	EventBus.emergency_repair_denied.connect(_on_denied.unbind(1))
+	EventBus.fortress_repair_denied.connect(_on_denied.unbind(1))
+	EventBus.weapon_swap_denied.connect(_on_denied.unbind(2))
 	GameState.app_state_changed.connect(_on_app_state_changed)
 
 func set_library(value: SfxLibrary) -> void:
@@ -200,22 +221,36 @@ func play(id: StringName, priority: int = -1) -> bool:
 		return false
 	if priority < 0:
 		priority = entry.priority
-	var gameplay := entry.bus != BUS_UI
+	# The boss horn belongs to the intro, which holds the game paused.
+	var gameplay := entry.bus != BUS_UI and not id in PAUSE_PROOF
 	if gameplay and get_tree().paused:
 		return false
 	var now: float = TimeManager.real_time
 	var window := repeat_window_x3 if TimeManager.get_time_scale() >= 3 else repeat_window
+	window = maxf(window, entry.min_gap)
 	if _last_played.has(id):
 		# A clock set back (TimeManager.reset) must not silence the sound until it catches up.
 		var elapsed: float = now - float(_last_played[id])
 		if elapsed >= 0.0 and elapsed < window:
 			return false
-	var voice := _pick_voice(id, priority)
+	if entry.crowd and _crowd_playing() >= max_crowd_voices:
+		return false
+	var voice := _pick_voice(id, priority, entry.max_instances if entry.max_instances > 0 else max_instances)
 	if voice == null:
 		return false
 	_last_played[id] = now
 	_start(voice, entry, priority, gameplay, now)
+	if entry.duck_db < 0.0:
+		duck(entry.duck_db, entry.duck_time)
 	return true
+
+
+func _crowd_playing() -> int:
+	var count := 0
+	for voice in _voices:
+		if voice.crowd and _busy(voice):
+			count += 1
+	return count
 
 func playing_count(id: StringName = &"") -> int:
 	var count := 0
@@ -322,6 +357,7 @@ func _state_track(state: StringName) -> AudioStream:
 
 ## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss.
 func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
+	_in_room = true
 	_hazard_music_active = true
 	if music == null:
 		return
@@ -331,6 +367,7 @@ func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 ## Leaving the room goes back to the track of the wave state the run is in (combat keeps going
 ## while the commander is inside), with no sting.
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	_in_room = false
 	_hazard_music_active = false
 	if music != null:
 		play_music(_state_track(_run_state))
@@ -475,18 +512,46 @@ func _notification(what: int) -> void:
 		_focus_target = 1.0
 #endregion
 
+## A kill: a unit that goes without one (a self-destruct, a cull) is silent, and a boss has its own
+## death sound.
+func _on_enemy_died(enemy_type: StringName, _wave: int, _gold: int, _xp: float, _mithril: int,
+		_at: Vector3, killer_source: StringName, _by_commander: bool, in_hazard: bool) -> void:
+	if killer_source == &"OTHER" or in_hazard != _in_room:
+		return
+	if not boss_enemy_ids.has(enemy_type):
+		play(&"enemy_death")
+
+
+## The horn that opens a wave. A boss wave waits for its boss: the intro sounds its own horn a
+## moment later, and two horns would run over each other.
+func _on_wave_horn(_wave: int, is_boss: bool) -> void:
+	if not is_boss:
+		play(&"wave_horn")
+
+
+func _on_boss_intro_horn(_boss_id: StringName, _wave: int) -> void:
+	play(&"boss_horn")
+
+
+func _on_denied() -> void:
+	play(&"deny")
+
+
 func _on_sfx_requested(sound_id: StringName, _position: Vector3, priority: int) -> void:
+	var entry: SfxEntry = _entries.get(sound_id)
+	if _in_room and entry != null and entry.muted_in_room:
+		return
 	play(sound_id, priority)
 
 func _on_pause_changed(_is_paused: bool) -> void:
 	_update_music_volume()
 
-func _pick_voice(id: StringName, priority: int) -> Voice:
+func _pick_voice(id: StringName, priority: int, limit: int) -> Voice:
 	var same: Array[Voice] = []
 	for voice in _voices:
 		if _busy(voice) and voice.id == id:
 			same.append(voice)
-	if same.size() >= max_instances:
+	if same.size() >= limit:
 		# A repeated T1 restarts its oldest copy instead of being dropped.
 		return _oldest(same) if priority >= PRIORITY_T1 else null
 	for voice in _voices:
@@ -513,10 +578,11 @@ func _start(voice: Voice, entry: SfxEntry, priority: int, gameplay: bool, now: f
 	player.stop()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE if gameplay else Node.PROCESS_MODE_ALWAYS
 	player.bus = entry.bus
-	player.stream = entry.stream
+	player.stream = entry.pick_stream()
 	player.volume_db = entry.volume_db
 	voice.id = entry.id
 	voice.priority = priority
+	voice.crowd = entry.crowd
 	voice.started = now
 	player.play()
 

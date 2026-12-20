@@ -17,6 +17,9 @@ const MAX_NUMBERS := 60
 const MERGE_TIME := 0.2
 const HEAL_TICK := 0.5
 const LIFE := 0.8
+## A heavy hit's number (DamageInfo.heavy_number): seconds it stays and its size against an ordinary one.
+const HEAVY_LIFE := 2.0
+const HEAVY_SCALE := 1.7
 const RISE := 1.2
 const JITTER := 0.3
 const HEAD_OFFSET := Vector3(0, 2.0, 0)
@@ -97,7 +100,7 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 	elif info != null and info.resist < 1.0:
 		kind = Kind.RESIST
 	var tower: Node = info.source if info != null and info.source is Tower else null
-	show_number(target, amount, kind, tower)
+	show_number(target, amount, kind, tower, info != null and info.heavy_number)
 
 
 func _on_damage_immune(target: Node3D, _info: DamageInfo) -> void:
@@ -128,7 +131,7 @@ func _flush_heals(now: float) -> void:
 
 ## Shows a number above target. Pass the tower as merge_source to add up its hits within MERGE_TIME.
 ## RESIST adds the "RESIST" tag; IMMUNE shows only the "IMMUNE" tag.
-func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_source: Node = null) -> void:
+func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_source: Node = null, heavy := false) -> void:
 	if not enabled or not is_instance_valid(target):
 		return
 	var now := TimeManager.pausable_real_time
@@ -141,7 +144,7 @@ func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_so
 			_items[idx].born = now
 			_set_text(idx)
 			return
-	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null)
+	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null, heavy)
 
 
 func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
@@ -149,7 +152,7 @@ func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
 		_spawn_number(world_position, amount, Kind.GOLD, TimeManager.pausable_real_time)
 
 
-func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null) -> void:
+func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null, heavy := false) -> void:
 	var slot := _free_slot(now)
 	var offset := Vector3(randf_range(-JITTER, JITTER), 0, randf_range(-JITTER, JITTER))
 	_items[slot] = {
@@ -159,6 +162,8 @@ func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float,
 		"amount": amount,
 		"kind": kind,
 		"key": key,
+		"life": HEAVY_LIFE if heavy else LIFE,
+		"heavy": heavy,
 	}
 	if key != null:
 		_merge[key] = slot
@@ -189,16 +194,17 @@ func _set_text(idx: int) -> void:
 			_labels[idx].text = str(item.amount)
 
 
-## A free label, or the oldest one when all 60 are in use.
+## A free label, or the oldest one when all 60 are in use (a heavy number is let go last).
 func _free_slot(now: float) -> int:
 	var oldest := 0
 	var oldest_born := INF
 	for i in _items.size():
-		if _items[i].is_empty() or now - _items[i].born > LIFE:
+		if _items[i].is_empty() or now - _items[i].born > float(_items[i].get("life", LIFE)):
 			_release(i)
 			return i
-		if _items[i].born < oldest_born:
-			oldest_born = _items[i].born
+		var born: float = _items[i].born + (1000.0 if _items[i].get("heavy", false) else 0.0)
+		if born < oldest_born:
+			oldest_born = born
 			oldest = i
 	_release(oldest)
 	return oldest
@@ -220,11 +226,11 @@ func _process(_delta: float) -> void:
 		var item: Dictionary = _items[i]
 		if item.is_empty():
 			continue
-		var t: float = (now - item.born) / LIFE
+		var t: float = (now - item.born) / float(item.get("life", LIFE))
 		if t > 1.0:
 			_release(i)
 			continue
-		var world: Vector3 = item.world + Vector3.UP * RISE * t
+		var world: Vector3 = item.world + Vector3.UP * RISE * t * (0.5 if item.get("heavy", false) else 1.0)
 		if cam == null or cam.is_position_behind(world):
 			_labels[i].visible = false
 			continue
@@ -233,5 +239,7 @@ func _process(_delta: float) -> void:
 		if item.kind == Kind.GOLD:
 			label.position += GOLD_SCREEN_OFFSET - Vector2((GOLD_ICON_SIZE + GOLD_ICON_GAP) * 0.5, 0)
 			_gold_icons[i].position = Vector2(label.size.x + GOLD_ICON_GAP, (label.size.y - GOLD_ICON_SIZE) * 0.5)
+		label.pivot_offset = label.size * 0.5
+		label.scale = Vector2.ONE * (HEAVY_SCALE if item.get("heavy", false) else 1.0)
 		label.modulate.a = 1.0 - maxf(0.0, t - 0.6) / 0.4
 		label.visible = true

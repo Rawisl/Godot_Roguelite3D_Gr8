@@ -7,6 +7,7 @@ extends CharacterBody3D
  
 signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
  
+const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const PATH_UPDATE_INTERVAL: float = 0.3
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
@@ -76,10 +77,6 @@ enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
 enum HeroMode { OPEN, CHASE, LOCKED }
 
 @export var data: EnemyData
-## Joins the model's skinned parts into one mesh before the model's scripts run
-## (SkinnedMeshMerger), so the unit is one draw instead of ten. Off for a model that treats its
-## parts apart (the Assassin's eyes) and for bosses.
-@export var merge_model_meshes := true
 @export var explosion_fallback_height: float = 1.2
 ## Lowest height above the unit's feet the blast may start at, so a unit already lying down still bursts in the air.
 @export var explosion_min_height: float = 0.8
@@ -195,6 +192,10 @@ var besieging: bool = false
 var turned_on_hero: bool = false
 var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
+## The decoy that taunted this unit, when it was not the commander's own cry: the unit goes for it while it stays.
+var taunt_anchor: Node3D = null
+## True while the taunt is a decoy's; the decoy may free itself, which a freed reference alone does not tell.
+var taunted_by_decoy := false
 var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
@@ -331,25 +332,7 @@ var hit_by_commander: bool:
 	set(v):
 		if health != null:
 			health.hit_by_commander = v
-
-var _meshes_merged := false
-
-
-## Whether this unit joins its model's parts; a boss keeps them.
-func _merges_model() -> bool:
-	return merge_model_meshes
-
-
-func _enter_tree() -> void:
-	# The model's own scripts (knight glow, bomb fuse...) collect their meshes in _ready, which
-	# comes after this.
-	if _merges_model() and not _meshes_merged:
-		_meshes_merged = true
-		var model := get_node_or_null(^"Model")
-		if model != null:
-			SkinnedMeshMerger.merge_under(model)
-
-
+ 
 func _ready() -> void:
 	add_to_group(&"enemy")
 	_markers = UnitMarkers.new()
@@ -357,6 +340,8 @@ func _ready() -> void:
 	_markers.setup(self)
 	add_child(_markers)
 	_collect_hurt_shapes()
+	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
+	MeshMerger.merge_under(self)
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -997,7 +982,7 @@ func mark_straggler() -> void:
 func enter_frenzy() -> void:
 	if is_dead or is_frenzied or is_boss():
 		return
-	taunted_by_player = false
+	_clear_taunt_flags()
 	taunt_timer = 0.0
 	breaking_through = false
 	if current_state == Enums.EnemyState.SPAWN or current_state == Enums.EnemyState.STAGGER:
@@ -1630,6 +1615,7 @@ func _hit_charge_tower(tower: Tower) -> void:
 	# Scaled like every other hit of the wave; the tower then moves it to the structure curve.
 	var impact := maxi(1, int(round(float(data.impact_damage) * wave_dmg_mult)))
 	tower.take_damage(DamageInfo.new(impact, data.damage_type, self))
+	_sound_attack(&"enemy_siege")
 
 
 func _hit_charge_commander(commander: Node3D) -> void:
@@ -1770,12 +1756,12 @@ func _update_timers(delta: float) -> void:
 	if taunt_timer > 0.0:
 		taunt_timer -= delta
 		if taunt_timer <= 0.0:
-			taunted_by_player = false
+			_clear_taunt_flags()
 			_find_best_target()
 		elif taunted_by_player:
-			var cmd := _get_valid_commander()
+			var cmd := _taunt_target()
 			if cmd == null or global_position.distance_to(cmd.global_position) > GameConfig.leash_distance:
-				taunted_by_player = false
+				_clear_taunt_flags()
 				taunt_timer = 0.0
 				provoked_by_player = false
 				provoked_timer = 0.0
@@ -1974,8 +1960,8 @@ func _update_state(delta: float) -> void:
 			if not is_instance_valid(current_target) or not _is_target_valid(current_target):
 				_retarget_now()
 				return
-			# Around the hero the unit follows on the outer ring until a place comes free.
-			if _is_hero(current_target):
+			# Around the hero (or the decoy that taunted it) the unit follows on the outer ring until a place comes free.
+			if _is_crowd_target(current_target):
 				if _try_hold_hero_place(current_target):
 					change_state(Enums.EnemyState.CHASE)
 					return
@@ -2060,6 +2046,12 @@ func _is_hero(t: Node3D) -> bool:
 	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
 
 
+## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
+## and waits round on the wait ring.
+func _is_crowd_target(t: Node3D) -> bool:
+	return _is_hero(t) or (taunted_by_decoy and t == taunt_anchor and is_instance_valid(t))
+
+
 ## Flat direction the unit faces (the model looks along +Z of its yaw).
 func _facing() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
@@ -2081,6 +2073,13 @@ func _get_attack_interval() -> float:
 
 func _execute_attack_action() -> void:
 	_execute_melee_strike()
+
+
+## A common enemy sounds as it attacks: a swing at the hero, a thud on a building, a bow. Bosses
+## have sounds of their own.
+func _sound_attack(id: StringName) -> void:
+	if not is_boss():
+		EventBus.sfx_requested.emit(id, global_position, -1)
  
 func _execute_melee_strike() -> void:
 	if current_target == null or not is_instance_valid(current_target) or not _is_target_valid(current_target):
@@ -2089,6 +2088,9 @@ func _execute_melee_strike() -> void:
 	var diff := _get_attack_point(current_target) - global_position
 	diff.y = 0.0
 	var dist := diff.length()
+	var at_hero := _is_hero(current_target)
+	if at_hero:
+		_sound_attack(&"enemy_swing")
 	if strike_observer.is_valid():
 		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
 		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
@@ -2113,6 +2115,8 @@ func _execute_melee_strike() -> void:
 			kb_force = 0.0
 		var info := DamageInfo.new(dmg, dmg_type, self, kb_force, hit_dir)
 		current_target.take_damage(info)
+		if not at_hero:
+			_sound_attack(&"enemy_siege")
  
 func _move_towards_direction(dir: Vector3) -> void:
 	var move_dir := dir
@@ -2201,6 +2205,9 @@ func _is_target_ahead(target_pos: Vector3, tolerance: float = 0.5) -> bool:
 func _is_target_valid(t: Node3D) -> bool:
 	if t == null or not is_instance_valid(t) or t.is_queued_for_deletion():
 		return false
+	# The decoy that taunted this unit is in no group, but it is a target as long as the taunt holds.
+	if taunted_by_decoy and t == taunt_anchor:
+		return true
 	if _is_skipped_full_target(t):
 		return false
  
@@ -2249,6 +2256,25 @@ func _get_valid_commander() -> Node3D:
 		return cmd
 	return null
  
+## Ends the hold the commander, or a decoy of it, has on this unit.
+func _clear_taunt_flags() -> void:
+	taunted_by_player = false
+	taunted_by_decoy = false
+	taunt_anchor = null
+
+
+## The node a taunted unit goes for: the decoy that taunted it while that stays, else the commander.
+## A decoy that is gone ends the taunt (null).
+func _taunt_target() -> Node3D:
+	if not taunted_by_decoy:
+		return _get_valid_commander()
+	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion():
+		return taunt_anchor
+	taunt_anchor = null
+	taunted_by_decoy = false
+	return null
+
+
 func _get_valid_fortress() -> Node3D:
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if fortress != null and _is_target_valid(fortress):
@@ -2325,7 +2351,7 @@ func _find_best_target() -> void:
  
 	# Battle Cry taunt overrides regular targeting rules up to leash distance
 	if taunted_by_player:
-		var cmd := _get_valid_commander()
+		var cmd := _taunt_target()
 		if cmd != null:
 			var dist_to_cmd := global_position.distance_to(cmd.global_position)
 			if dist_to_cmd <= GameConfig.leash_distance:
@@ -2334,7 +2360,7 @@ func _find_best_target() -> void:
 					change_state(Enums.EnemyState.WAIT)
 				return
 			else:
-				taunted_by_player = false
+				_clear_taunt_flags()
 				taunt_timer = 0.0
 				provoked_by_player = false
 				provoked_timer = 0.0
@@ -2479,7 +2505,7 @@ func _uses_melee_slot(t: Node3D) -> bool:
  
 ## Returns false when the unit must WAIT: within crowd_claim_distance of the target and no slot is free.
 func _try_hold_melee_slot(t: Node3D) -> bool:
-	if _is_hero(t):
+	if _is_crowd_target(t):
 		return _try_hold_hero_place(t)
 	if not _uses_melee_slot(t) or t.has_melee_slot(self):
 		return true
@@ -2783,6 +2809,8 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	end_rush(false)
 	taunted_by_player = true
 	taunt_timer = maxf(taunt_timer, duration)
+	taunted_by_decoy = not commander_node.is_in_group(&"commander")
+	taunt_anchor = commander_node if taunted_by_decoy else null
  
 	set_target(commander_node)
 	if not _try_hold_hero_place(commander_node):
@@ -2885,7 +2913,7 @@ func release_commander_aggro() -> void:
 		return
 	provoked_by_player = false
 	provoked_timer = 0.0
-	taunted_by_player = false
+	_clear_taunt_flags()
 	taunt_timer = 0.0
 	hero_mode = HeroMode.OPEN
 	hero_chase_left = 0.0

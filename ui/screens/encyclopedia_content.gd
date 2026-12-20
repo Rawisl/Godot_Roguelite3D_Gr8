@@ -495,14 +495,14 @@ func _skill() -> void:
 		tint = Color("#506540")
 		when = "bestiary.skill.when.passive"
 	# An active skill comes at the low tier of its pair or the one above; other cards have one tier.
-	var tiers := TIER_NAMES[low] + (" / " + TIER_NAMES[low + 1] if active else "")
+	var tiers := TIER_NAMES[low] + (" / " + TIER_NAMES[low + 1] if active and not data.single_tier else "")
 	_badge("%s · %s" % [tr(kind), UiFormat.tr_fmt(&"encyclopedia.bac_d", {"tier": tiers})], tint)
 	var body := tr(data.description_key)
 	if active:
 		body += "
 " + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
 	_lore_block(data.icon,"encyclopedia.mo_ta",body)
-	if active:
+	if active and not data.single_tier:
 		# The skill cast on an empty pad at each tier of its card, as recorded in the skill lab.
 		var clips := _grid(self,2)
 		clips.set_meta(&"block", true)

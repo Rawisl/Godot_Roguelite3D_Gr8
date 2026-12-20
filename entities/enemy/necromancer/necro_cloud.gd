@@ -1,7 +1,8 @@
 class_name NecroCloud
 extends NecroSpell
 
-## A poison cloud: a few layered sheets of cloud texture floating height metres up. For gather_time it
+## A poison cloud: a few layered clumps of toon puffs floating height metres up, a skull in its
+## belly and rain under it. For gather_time it
 ## stays put and grows from nothing (the boss's windup); then it drifts after the commander at a set
 ## speed for its lifetime. A warning ring on the ground follows right under it.
 ## Every spacing metres of its path (and once where it ends) it lets a drip fall, which lands drip_time
@@ -30,7 +31,10 @@ var _ended: bool = false
 var _drips: Array[Dictionary] = []
 var _sheets: Array[MeshInstance3D] = []
 var _ring: MeshInstance3D
-var _drip_mesh: SphereMesh
+var _drip_mesh: Mesh
+var _material: ShaderMaterial
+var _skull: MeshInstance3D
+var _rain: CPUParticles3D
 
 
 func setup(p_target: Node3D, p_speed: float, p_lifetime: float, p_spacing: float, p_height: float, p_drip_time: float,
@@ -42,16 +46,30 @@ func setup(p_target: Node3D, p_speed: float, p_lifetime: float, p_spacing: float
 	height = p_height
 	drip_time = p_drip_time
 	add_to_group(&"necro_hitzone")
+	_material = cloud_material.duplicate() as ShaderMaterial if cloud_material is ShaderMaterial else null
 	for i in LAYERS:
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE * radius * 2.0 * (1.0 - 0.18 * float(i))
-		var sheet := MeshInstance3D.new()
-		sheet.mesh = quad
-		sheet.material_override = cloud_material
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sheet := NecroFx.mesh_node(NecroFx.clump(radius * (1.0 - 0.2 * float(i)), 11 + i),
+				_material if _material != null else cloud_material)
 		sheet.position = Vector3(0.0, height + 0.25 * float(i), 0.0)
 		add_child(sheet)
 		_sheets.append(sheet)
+	_skull = NecroFx.mesh_node(NecroFx.skull(), NecroFx.solid(&"bone"))
+	_skull.scale = Vector3.ONE * radius * 0.6 / maxf(0.01, _skull.mesh.get_aabb().get_longest_axis_size())
+	_skull.position.y = height - radius * 0.45
+	add_child(_skull)
+	_rain = NecroFx.particles(NecroFx.shard(), NecroFx.solid(&"crystal"), 22, 0.55, 0.22 * size)
+	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_rain.emission_box_extents = Vector3(radius * 0.6, 0.2, radius * 0.6)
+	_rain.direction = Vector3.DOWN
+	_rain.spread = 4.0
+	_rain.gravity = Vector3.DOWN * 22.0
+	_rain.initial_velocity_min = 4.0
+	_rain.initial_velocity_max = 7.0
+	_rain.angle_min = 0.0
+	_rain.angle_max = 0.0
+	_rain.position.y = height - radius * 0.3
+	_rain.emitting = false
+	add_child(_rain)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0 * (ring_radius + 0.3)
 	_ring = MeshInstance3D.new()
@@ -66,10 +84,7 @@ func setup(p_target: Node3D, p_speed: float, p_lifetime: float, p_spacing: float
 	ShaderParams.set_param(_ring, &"box_width", 0.0)
 	ShaderParams.set_param(_ring, &"progress", 1.0)
 	ShaderParams.set_param(_ring, &"fade", 1.0)
-	_drip_mesh = SphereMesh.new()
-	_drip_mesh.radius = 0.15 * size
-	_drip_mesh.height = 0.3 * size
-	_drip_mesh.material = drip_material
+	_drip_mesh = NecroFx.shard()
 
 
 ## The ring under the cloud, for the tests.
@@ -88,17 +103,22 @@ func tick(delta: float) -> bool:
 		var k := clampf(_gathered / maxf(0.01, gather_time), 0.0, 1.0)
 		for sheet in _sheets:
 			sheet.scale = Vector3.ONE * lerpf(0.05, 1.0, k)
+		_skull.visible = k > 0.6
+		_fade_to(k)
 		_ring.visible = false
 		_drift_sheets()
 		return true
 	_ring.visible = true
+	_rain.emitting = true
+	_skull.visible = true
 	_t += delta
 	_tick_drips(delta)
 	_drift_sheets()
 	if _ended:
 		var k := clampf(1.0 - (_t - lifetime) / maxf(0.01, drip_time), 0.0, 1.0)
-		for sheet in _sheets:
-			sheet.transparency = 1.0 - k
+		_fade_to(k)
+		_skull.visible = k > 0.5
+		_rain.emitting = false
 		_ring.visible = false
 		return not _drips.is_empty()
 	if _t >= lifetime:
@@ -118,12 +138,19 @@ func tick(delta: float) -> bool:
 	return true
 
 
-## The sheets turn slowly against each other and bob a little, so the cloud looks alive.
+## Dithered, so what stands under the cloud still shows through it.
+func _fade_to(k: float) -> void:
+	if _material != null:
+		_material.set_shader_parameter(&"fade", 0.82 * k)
+
+
+## The clumps turn slowly against each other and bob a little, so the cloud looks alive.
 func _drift_sheets() -> void:
 	for i in _sheets.size():
 		var sheet := _sheets[i]
-		sheet.rotation = Vector3(-PI * 0.5, _t * (0.4 + 0.25 * float(i)) * (1.0 if i % 2 == 0 else -1.0), 0.0)
+		sheet.rotation = Vector3(0.0, _t * (0.4 + 0.25 * float(i)) * (1.0 if i % 2 == 0 else -1.0), 0.0)
 		sheet.position.y = height + 0.25 * float(i) + sin(_t * 2.0 + float(i)) * 0.08
+	_skull.rotation.y = sin(_t * 1.4) * 0.6
 
 
 func pending_drips() -> int:
@@ -134,6 +161,8 @@ func _start_drip() -> void:
 	var spot := global_position
 	var drop := MeshInstance3D.new()
 	drop.mesh = _drip_mesh
+	drop.material_override = NecroFx.solid(&"crystal")
+	drop.scale = Vector3(0.45, 0.6, 0.45) * size
 	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(drop)
 	drop.global_position = spot + Vector3.UP * height

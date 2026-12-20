@@ -299,11 +299,11 @@ def check_skills(root: Path) -> list[str]:
     for skill, values in skill_model.read_skills(root / "data" / "skills").items():
         if "cooldown" in values:
             errors.append(f"skill {skill}: has a cooldown row; the rank sets the cooldown")
-        for high in (False, True):
+        for high in skill_model.tiers_of(skill):
             rank = skill_model.rank_of(skill, tiers, high)
             name = f"skill {skill} {skill_model.RANKS[rank]}"
             for level, growth in zip((1, 2, 3), targets["growth"]):
-                want = targets["dps"][rank] * growth
+                want = targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0) * growth
                 got = skill_model.dps(skill, values, level, high, tiers, cooldowns)
                 if abs(got - want) > want * targets["tolerance"]:
                     errors.append(f"{name} level {level}: {got:.1f} damage per second, target {want:.1f}")

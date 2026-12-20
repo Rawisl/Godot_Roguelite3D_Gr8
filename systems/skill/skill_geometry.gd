@@ -2,6 +2,8 @@ class_name SkillGeometry
 extends RefCounted
 ## Shape helpers shared by the active skills.
 
+const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
+
 ## Enemy hurt boxes only: skills never touch structures.
 const HIT_MASK := HitboxQuery.ENEMY_HURT_LAYER
 const MAX_RESULTS := 128
@@ -41,6 +43,21 @@ static func set_cylinder(cylinder: CylinderShape3D, radius: float, height: float
 ## World transform that puts a cylinder or box of the given height on the ground at foot.
 static func standing_transform(foot: Vector3, height: float, basis: Basis = Basis.IDENTITY) -> Transform3D:
 	return Transform3D(basis, foot + Vector3.UP * (height * 0.5))
+
+
+## Live, damageable enemies whose hurt box touches the cylinder of radius round centre, in hit order
+## from the caster. tag names the query for debug tools.
+static func enemies_in_circle(caster: Node3D, centre: Vector3, radius: float, height: float = SkillData.DEFAULT_HIT_HEIGHT,
+		tag: StringName = &"") -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or radius <= 0.0:
+		return result
+	var world := caster.get_world_3d()
+	if world == null:
+		return result
+	var query := make_query(make_cylinder(radius, height), tag)
+	var hits := query.hit(world.direct_space_state, standing_transform(centre, height))
+	return damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
 
 
 ## Drops anything that is gone, dying or cannot take damage.

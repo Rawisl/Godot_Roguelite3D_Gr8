@@ -1,9 +1,11 @@
 class_name HitReactionManager
 extends Node
-## Hit feedback without a global hit stop: when an enemy or the commander takes a hit,
+## Hit feedback of every hit, without a global hit stop (a skill asks for that itself, SkillFeelFx.play_hit_stop): when an enemy or the commander takes a hit,
 ## - its meshes flash white for flash_time (a white overlay material on each mesh),
 ## - only its own AnimationPlayer freezes for freeze_time, the rest of the game keeps running,
-## - the hit sound plays (enemy_hit or commander_hit) through EventBus.sfx_requested.
+## - the hit sound plays through EventBus.sfx_requested: commander_hit on the commander; on an
+##   enemy the commander's sword rings as bone or as armour, and everything else (towers, skills,
+##   weapon effects) is enemy_hit.
 ## "Reduce flashing" (setting reduce_flash) turns the flash off; the freeze and sound stay.
 ## Whatever the setting, one entity flashes at most max_flashes_per_second times a second.
 ## Damage over time ticks get none of this, so a burning enemy does not blink.
@@ -24,6 +26,11 @@ const NO_FLASH_GROUP: StringName = &"no_hit_flash"
 @export var max_flashes_per_second := 3.0
 @export var enemy_sound: StringName = &"enemy_hit"
 @export var commander_sound: StringName = &"commander_hit"
+## The commander's hits, heavier than the rest so they stand out from the towers'.
+@export var bone_sound: StringName = &"sword_hit_bone"
+@export var armour_sound: StringName = &"sword_hit_armor"
+## Enemy types the commander's hits ring on; a boss rings while its armour lasts.
+@export var armoured_types: Array[StringName] = [&"knight", &"brute"]
 
 var _reduce_flash := false
 ## target -> {flash_until, freeze_until, last_flash, meshes, player, speed}
@@ -83,14 +90,25 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 			"player": _player_of(target), "speed": 1.0}
 		_hits[target] = hit
 		target.tree_exiting.connect(_forget.bind(target), CONNECT_ONE_SHOT)
-	var is_commander := target.is_in_group(&"commander")
-	EventBus.sfx_requested.emit(commander_sound if is_commander else enemy_sound, target.global_position, -1)
+	EventBus.sfx_requested.emit(_hit_sound(target, info), target.global_position, -1)
 	_freeze(hit, now)
 	if not _reduce_flash and now - hit.last_flash >= 1.0 / maxf(max_flashes_per_second, 0.001):
 		hit.last_flash = now
 		hit.flash_until = now + flash_time
 		_set_flash(hit, true)
 	set_process(true)
+
+
+func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
+	if target.is_in_group(&"commander"):
+		return commander_sound
+	if info == null or not info.is_from_commander() or info.is_skill or info.is_weapon_effect:
+		return enemy_sound
+	var plating: Variant = target.get(&"current_armor_hp")
+	if plating != null:
+		return armour_sound if plating > 0 else bone_sound
+	var data: Variant = target.get(&"data")
+	return armour_sound if data != null and "id" in data and armoured_types.has(data.id) else bone_sound
 
 
 ## Every mesh under target except those below a node in NO_FLASH_GROUP.

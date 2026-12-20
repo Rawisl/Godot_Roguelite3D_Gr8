@@ -97,6 +97,20 @@ const CAST_SKILLS := {
 	# Cast until the sphere is full size; it plays on after that.
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	# The hand goes up and holds (the circle shows), comes down just before the first burst, and the caster
+	# stays rooted RECOVERY after it (the other bursts play on without it).
+	&"celestial_rupture": {"clip": ANIM_CAST_RAISE, "clip_time": 0.3, "clip_to": CAST_RAISE_UP,
+			"time": CelestialRuptureSkill.FIRST_HIT + CelestialRuptureSkill.RECOVERY,
+			"stages": [[CelestialRuptureSkill.FIRST_HIT - 0.1, ANIM_CAST_RAISE, CAST_RAISE_UP, 0.2]]},
+	# A short gathering, then the lance leaves (ArcaneLanceSkill.CHARGE).
+	&"arcane_lance": {"clip": ANIM_CAST_RAISE, "clip_time": ArcaneLanceSkill.CHARGE, "clip_to": CAST_RAISE_UP, "time": ArcaneLanceSkill.CHARGE},
+	&"phantom_echo": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"spirit_shield": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
 	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.2, "time": 1.25, "iframe": true, "leap": true},
 }
@@ -280,6 +294,8 @@ var _stat_applier: StatCardApplier
 var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
+## The shield layer Spirit Shield puts up.
+var shield := CommanderShield.new()
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
@@ -1904,6 +1920,9 @@ func _start_attack(hit_index: int) -> void:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+	EventBus.commander_swing_started.emit({"combo_step": hit_index, "origin": global_position, "direction": _attack_strike_dir,
+			"reach": _hit_range(hit_index), "arc_deg": COMBO_HIT3_ARC_DEG if hit_index == FINISHER else stats.sword_arc_deg,
+			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer})
 
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
@@ -2130,6 +2149,9 @@ func _execute_sword_strike(combo_step: int) -> void:
 	)
 
 	var target_count := mini(candidates.size(), max_targets)
+	# The blow that ends the combo has its own weight, on top of each target's hit sound.
+	if combo_step == FINISHER:
+		EventBus.sfx_requested.emit(&"sword_finisher", global_position, -1)
 	for i in range(target_count):
 		var target_data: Dictionary = candidates[i]
 		var target_node: Node = target_data.body
@@ -2354,6 +2376,8 @@ func take_damage(damage_input: Variant) -> void:
 		return
 	if (is_dodging or _cast_iframe) and not info.is_true:
 		return
+	if not info.is_true and shield.absorb(info, self):
+		return
 
 	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_commander_mult)
 	var final_amount: int = amount
@@ -2436,7 +2460,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_untouchable() or is_dodging or _cast_iframe:
+	if is_untouchable() or is_dodging or _cast_iframe or shield.guards_control():
 		return false
 	if health != null and health.hp <= 0:
 		return false

@@ -23,6 +23,8 @@ var grow_distance: float = 2.0
 var _t: float = 0.0
 var _portal: MeshInstance3D
 var _rock: MeshInstance3D
+var _trail: CPUParticles3D
+var _rim: Array[Node3D] = []
 var _flying: bool = false
 var _start: Vector3 = Vector3.ZERO
 
@@ -33,26 +35,25 @@ func setup(p_radius: float, p_windup: float, p_speed: float, portal_radius: floa
 	windup = p_windup
 	speed = p_speed
 	add_to_group(&"necro_hitzone")
-	var disc := CylinderMesh.new()
-	disc.top_radius = portal_radius
-	disc.bottom_radius = portal_radius
-	disc.height = 0.05
-	disc.radial_segments = 40
-	_portal = MeshInstance3D.new()
-	_portal.mesh = disc
-	_portal.material_override = portal_material
-	_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A swirling hole stood upright, with crystals round its rim.
+	_portal = NecroFx.mesh_node(NecroFx.plane(portal_radius * 1.25),
+			portal_material.duplicate() if portal_material != null else null)
 	add_child(_portal)
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.6 * size
-	sphere.height = 1.2 * size
-	sphere.radial_segments = 16
-	sphere.rings = 8
-	_rock = MeshInstance3D.new()
-	_rock.mesh = sphere
-	_rock.material_override = rock_material
+	for i in 6:
+		var shard := NecroFx.mesh_node(NecroFx.shard(), NecroFx.solid(&"crystal"))
+		var angle := TAU * float(i) / 6.0
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		shard.position = out * portal_radius * 1.2
+		shard.basis = Basis(Quaternion(Vector3.UP, out)) * Basis.from_scale(Vector3.ONE * portal_radius * 0.45)
+		_portal.add_child(shard)
+		_rim.append(shard)
+	_rock = NecroFx.mesh_node(NecroFx.rock(0.66 * size), rock_material)
 	_rock.scale = Vector3.ONE * 0.01
 	add_child(_rock)
+	_trail = NecroFx.particles(NecroFx.chunk(), NecroFx.solid(&"flame"), 36, 0.45, 0.62 * size)
+	NecroFx.from_ball(_trail, 0.35 * size, 0.2, 1.2)
+	_trail.emitting = false
+	add_child(_trail)
 
 
 func is_flying() -> bool:
@@ -70,6 +71,7 @@ func _face(point: Vector3) -> void:
 
 func tick(delta: float) -> bool:
 	_t += delta
+	_portal.rotate_object_local(Vector3.UP, delta * 1.6)
 	if not _flying:
 		if aim_fn.is_valid():
 			_face(aim_fn.call())
@@ -79,6 +81,8 @@ func tick(delta: float) -> bool:
 			return true
 		_flying = true
 		_start = _rock.global_position
+		_trail.global_position = _start
+		_trail.emitting = true
 		target = on_launch.call(_start) if on_launch.is_valid() else (aim_fn.call() if aim_fn.is_valid() else global_position)
 		_face(target)
 	_portal.scale = Vector3.ONE * maxf(0.01, 1.0 - (_t - windup) * 2.0)
@@ -89,4 +93,7 @@ func tick(delta: float) -> bool:
 		return false
 	_rock.global_position += to.normalized() * step
 	_rock.scale = Vector3.ONE * clampf(_rock.global_position.distance_to(_start) / maxf(0.01, grow_distance), 0.01, 1.0)
+	_rock.rotate_x(delta * 9.0)
+	_rock.rotate_z(delta * 6.0)
+	_trail.global_position = _rock.global_position
 	return true
