@@ -567,7 +567,10 @@ func test_guided_towers() -> void:
 	assert_true(not builds.build(slots[2].slot_id, &"arrow") and builds.build(slots[2].slot_id, &"cannon"), "It takes a cannon")
 	await _frames(3)
 	assert_true(_run.step == S.LEAVE_TOWN and builds.guided_build.is_empty(), "Both stand, the way out is next")
-	assert_true(_run.leads_to_gate() and _run.stage.marks.get_child_count() == 0, "An arrow leads to the gate, nothing lies on the ground")
+	assert_true(not _run.leads_to_gate() and _run.stage.marks.get_child_count() == 0, "At the gate no arrow is needed, nothing lies on the ground")
+	_run.stage.put_in_town()
+	await _frames(3)
+	assert_true(_run.leads_to_gate(), "Further in, the arrow leads to the gate")
 	_walk_out()
 	await _frames(3)
 	assert_true(not _run.leads_to_gate(), "Once through the gate the arrow is done")
@@ -932,7 +935,7 @@ func test_wave_two() -> void:
 	reminders._done[PlayReminders.WEATHER] = true
 	reminders._showing = &""
 	reminders._next_at = -INF
-	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - _run.data.remind_after - 1.0
+	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - RunLoader.beginner_data().remind_after - 1.0
 	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The early call's arrow comes in the break after wave 1")
 	assert_true(_wm.wave_timer > _run.data.remind_call_break - 1.0 and _wm.wave_timer <= _run.data.remind_call_break and not _run.stage.is_fight_frozen(), "It sets the break to 10 seconds, nothing stops: %.2f" % _wm.wave_timer)
 	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_call_break + 3.0), "Its clock runs out and wave 2 comes by itself")
@@ -953,6 +956,11 @@ func test_wave_two() -> void:
 
 ## From wave 3 on a computer, a note asks for the third-person view until it is tried once.
 func _check_wave_three_view() -> void:
+	# It waits its turn among the reminders: the others are used, and the wait is cut.
+	for id: StringName in [PlayReminders.SPEED, PlayReminders.CALL, PlayReminders.WEATHER]:
+		BeginnerRun.mark_learned(PlayReminders.LEARNED[id])
+	var after := RunLoader.beginner_data().remind_after
+	RunLoader.beginner_data().remind_after = 0.0
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	var toast := get_tree().current_scene.find_child("BeginnerViewToast", true, false) as Control
 	_view_key(true)
@@ -961,7 +969,9 @@ func _check_wave_three_view() -> void:
 	await _fight_to(3)
 	if _hero.town_state.in_town:
 		_gate()
+	(get_tree().current_scene.find_child("ReminderArrows", true, false) as ReminderArrows)._reminders._next_at = -INF
 	await _wait_unpaused(0.6)
+	RunLoader.beginner_data().remind_after = after
 	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "Wave 3 shows the camera note on a computer only")
 	if PhoneInput.enabled:
 		return
@@ -1077,6 +1087,10 @@ func test_camera_after_town() -> void:
 		return
 	await _open()
 	await _play_to(S.FREE)
+	for id: StringName in [PlayReminders.SPEED, PlayReminders.CALL, PlayReminders.WEATHER]:
+		BeginnerRun.mark_learned(PlayReminders.LEARNED[id])
+	var after := RunLoader.beginner_data().remind_after
+	RunLoader.beginner_data().remind_after = 0.0
 	_run.stage.put_in_town()
 	await _fight_to(3)
 	await _wait_unpaused(0.6)
@@ -1085,7 +1099,9 @@ func test_camera_after_town() -> void:
 	_kill_all()
 	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
 	_gate()
+	(get_tree().current_scene.find_child("ReminderArrows", true, false) as ReminderArrows)._reminders._next_at = -INF
 	await _wait_unpaused(0.6)
+	RunLoader.beginner_data().remind_after = after
 	assert_true(_wm.current_wave == 3 and toast.visible, "Leaving town after the third wave shows the note")
 	_play(S.VIEW)
 	await _frames(3)
@@ -1184,7 +1200,7 @@ func test_card_rises() -> void:
 	assert_true(_run.step != S.CARD_RISE and BeginnerRun.holds_drawer(get_tree()), "Without the gold for a card, no cards lesson and no drawer")
 	_gold.add(price, true, false)
 	assert_true(await _until(func() -> bool: return _run.step == S.CARD_RISE, 3.0), "The gold for one card brings the cards lesson")
-	assert_true(_run.stage.is_fight_frozen(), "The fight stands still for it")
+	assert_true(not _run.stage.is_fight_frozen(), "The fight goes on under it")
 	var tray := _pointer().reward_pick as RewardTray
 	assert_true(not tray.opened and BeginnerRun.holds_drawer(get_tree()), "The first hand spins before the drawer can open")
 	assert_true(tray.reduced_motion or tray.risen_rects().size() == 3, "All three real offers rise")
@@ -1210,7 +1226,7 @@ func _check_fourth_skill(how: String) -> void:
 	var before := _run.step
 	var gold := _gold.gold
 	tray._open_swap(0)
-	assert_true(_run.step == S.SWAP_PICK and _run.stage.is_fight_frozen(), "%s: the fourth skill stops the fight" % how)
+	assert_true(_run.step == S.SWAP_PICK and _run.stage.is_fight_frozen() != _run.practice.is_empty(), "%s: the fourth skill opens its lesson, the fight going on" % how)
 	await _frames(2)
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	# The real run teaches on the HUD: the slots to pick from are lit, with no card over them.
@@ -1330,10 +1346,7 @@ func test_one_lesson_at_a_time() -> void:
 	await _frames(3)
 	(_pointer().reward_pick as RewardTray)._open_swap(0)
 	await _frames(3)
-	_fall()
-	await _frames(3)
-	assert_true(_hero.health.hp > 0 and _run.step == S.SWAP_PICK, "Nothing hurts the commander while the fight stands still")
-	_hero.health.invulnerable = false
+	assert_true(_run.step == S.SWAP_PICK and not _run.stage.is_fight_frozen(), "The fight goes on as a skill is replaced")
 	_fall()
 	await _frames(3)
 	assert_true(_hero.is_dead and _run.step == S.FREE and not _run.stage.is_fight_frozen(), "Should it fall all the same, the lesson about the cards goes")

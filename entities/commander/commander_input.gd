@@ -4,7 +4,8 @@ extends Node
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
 ## Skill keys aim while held and cast when let go (SkillAimMarker shows the reach and the landing
-## spot meanwhile). Phones aim with their own skill sticks and leave this off.
+## spot meanwhile); a right click (cancel) while one aims drops it, and letting the key go then casts
+## nothing. Phones aim with their own skill sticks and leave this off.
 
 ## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
@@ -62,6 +63,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# A phone swings with its attack button only: the click a touch on the field also sends is not one.
 	# A real mouse plugged into it still clicks.
 	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if aiming != &"" and event.is_action_pressed(&"cancel", false):
+		_blocked[aiming] = true
+		aiming = &""
+		get_viewport().set_input_as_handled()
 		return
 	for action in _actions:
 		if event.is_action_released(action):

@@ -480,7 +480,7 @@ script = ExtResource("76_remind")
 speed_buttons = NodePath("../SpeedButtons")
 start_button = NodePath("../StartWaveButton")
 pointer = NodePath("../BeginnerPointer")
-notices = [NodePath("../TutorialHint"), NodePath("../BeginnerCardKinds"), NodePath("../BeginnerViewToast"), NodePath("../BeginnerHint"), NodePath("../BeginnerGift"), NodePath("../LessonLayer/FirstAction"), NodePath("../LessonIntro"), NodePath("../BossArmorIntro")]
+notices = [NodePath("../TutorialHint"), NodePath("../BeginnerCardKinds"), NodePath("../BeginnerViewToast"), NodePath("../BeginnerHint"), NodePath("../LessonLayer/FirstAction"), NodePath("../LessonIntro"), NodePath("../BossArmorIntro")]
 
 [node name="BeginnerHint" parent="Root" node_paths=PackedStringArray("stall_panels") instance=ExtResource("67_bhint")]
 layout_mode = 1

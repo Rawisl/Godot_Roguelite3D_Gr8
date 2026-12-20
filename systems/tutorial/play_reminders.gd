@@ -1,6 +1,7 @@
 class_name PlayReminders
 extends RefCounted
-## The speed buttons, the early call and the weather's icon are not taught by stopping the fight. One
+## The speed buttons, the early call, the weather's icon and the third-person view (on a PC, once the
+## run reaches wave 3) are not taught by stopping the fight. One
 ## that shows and is left unused for BeginnerData.remind_after seconds of play gets an arrow for
 ## remind_time seconds, gone sooner once it is used; the next one waits remind_gap seconds after that
 ## arrow went. The one that came due first goes first. Once the account has used one it is never
@@ -10,13 +11,15 @@ extends RefCounted
 const SPEED := &"speed"
 const CALL := &"call"
 const WEATHER := &"weather"
-const ALL: Array[StringName] = [SPEED, CALL, WEATHER]
+const VIEW := &"view"
+const ALL: Array[StringName] = [SPEED, CALL, WEATHER, VIEW]
 ## What the account keeps each under once it was used (BeginnerRun.is_learned): the keys of the lessons
 ## they replaced, so an account that learned one there is not reminded of it.
 const LEARNED := {
 	SPEED: &"speed_up",
 	CALL: &"step_countdown2",
 	WEATHER: &"weather",
+	VIEW: BeginnerViewToast.LESSON,
 }
 
 var _data: BeginnerData

@@ -6,7 +6,7 @@ extends Control
 ## call's arrow comes in a break, the break is set to BeginnerData.remind_call_break seconds; nothing
 ## stops. In the beginner run it waits while a lesson lights something or stops the fight.
 
-## The words under each arrow, on a PC and on a phone.
+## The words under each arrow, on a PC and on a phone. The view has no arrow (BeginnerViewToast).
 const WORDS := {
 	PlayReminders.SPEED: [&"beginner.remind.speed", &"phone.beginner.remind.speed"],
 	PlayReminders.CALL: [&"beginner.countdown2.caption", &"phone.beginner.countdown2.caption"],
@@ -14,6 +14,8 @@ const WORDS := {
 }
 
 const GROUP := &"reminder_arrows"
+## The third-person view joins the queue once the run reaches this wave.
+const VIEW_FROM_WAVE := 3
 
 @export var speed_buttons: Control
 @export var start_button: Control
@@ -43,6 +45,8 @@ var _could_call := false
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	# Over the alerts in the corner, which would hide the words.
+	z_index = 5
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
@@ -80,17 +84,23 @@ func _process(_delta: float) -> void:
 	if _reminders == null:
 		return
 	var chip := _weather_chip()
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	var shown := {
 		PlayReminders.SPEED: _shown(speed_buttons) and (_run == null or _run.allows_speed()),
 		# Never before wave 1 has come: the opening break has nothing to call early yet.
 		PlayReminders.CALL: _shown(start_button) and not (start_button as BaseButton).disabled
 				and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0),
 		PlayReminders.WEATHER: _shown(chip),
+		# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
+		PlayReminders.VIEW: not PhoneInput.enabled and rig != null and rig.corridor_chase != null
+				and _wave_manager.current_wave >= VIEW_FROM_WAVE and (_run == null or not _run.locks_view(true))
+				and not _in_town(),
 	}
 	var used := {
 		PlayReminders.SPEED: TimeManager.get_time_scale() > 1,
 		PlayReminders.CALL: _called,
 		PlayReminders.WEATHER: chip != null and chip.is_tip_shown(),
+		PlayReminders.VIEW: rig != null and rig.is_third_person_chosen(),
 	}
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
@@ -140,6 +150,12 @@ func _target() -> Control:
 		PlayReminders.WEATHER:
 			return _weather_chip()
 	return null
+
+
+## Inside the quarter, where the view cannot change.
+func _in_town() -> bool:
+	var hero := get_tree().get_first_node_in_group(&"commander")
+	return hero != null and hero.get(&"town_state") != null and hero.town_state.in_town
 
 
 func _shown(control: Control) -> bool:

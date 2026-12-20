@@ -1,9 +1,8 @@
 class_name BeginnerViewToast
 extends PanelContainer
-## From the wait after the wave the Battlecry was handed over in, a note in the middle of the screen asks
-## the player to try the third-person view. It stays until the player switches the view once, then never
-## comes back. An account that left before that sees it in its next run. It steps aside while the card
-## drawer is open or a reminder's arrow shows (ReminderArrows), and comes back after.
+## A note in the middle of the screen asks the player to try the third-person view, on a PC, when its turn
+## in the reminders comes (PlayReminders.VIEW: once the run reached wave 3). It goes with its turn or once
+## the view is switched; switched once, it never comes back. It steps aside while the card drawer is open.
 
 const LESSON := &"view"
 
@@ -11,7 +10,6 @@ const LESSON := &"view"
 @export var key_color := Color("#ff4444")
 @export var fade_time := 0.25
 
-var _run: BeginnerRun
 var _rig: CameraRig
 
 @onready var _try := %Try as RichTextLabel
@@ -20,8 +18,7 @@ var _rig: CameraRig
 func _ready() -> void:
 	hide()
 	modulate.a = 0.0
-	_run = BeginnerRun.find(get_tree())
-	if _run == null or not _run.practice.is_empty() or PhoneInput.enabled or BeginnerRun.is_learned(LESSON):
+	if PhoneInput.enabled or BeginnerRun.is_learned(LESSON):
 		set_process(false)
 		return
 	EventBus.run_ended.connect(_stop.unbind(2))
@@ -36,9 +33,9 @@ func _process(delta: float) -> void:
 		BeginnerRun.mark_learned(LESSON)
 		_stop()
 		return
-	var due := not _run.locks_view(false) and not _run.stage.town().in_town and not _run.is_busy() \
-			and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _drawer_open() \
-			and not ReminderArrows.is_up(get_tree())
+	var arrows := get_tree().get_first_node_in_group(ReminderArrows.GROUP) as ReminderArrows
+	var due := arrows != null and arrows.showing() == PlayReminders.VIEW \
+			and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _drawer_open()
 	if due and not visible:
 		var key := OS.get_keycode_string(_rig.view_toggle_key)
 		_try.text = "[center]%s[/center]" % tr(&"beginner.view_toast.try").format(

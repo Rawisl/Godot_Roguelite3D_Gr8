@@ -380,7 +380,7 @@ func allows(action: StringName) -> bool:
 		return true
 	if step == BeginnerSteps.TAUNT and _pulled_siege and action in [&"attack", &"battle_cry", &"dodge"]:
 		return false
-	if practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON):
+	if _plays_on():
 		return BeginnerSteps.allows(BeginnerSteps.WAIT_CRY, action)
 	return BeginnerSteps.allows(step, action)
 
@@ -396,9 +396,14 @@ func shows_attack_hint() -> bool:
 	return step == BeginnerSteps.FIRST_ATTACK and not _quiet and TimeManager.pausable_real_time < _attack_hint_until
 
 
-## True while the arrow points to the gate: inside the quarter, never through the gate yet in this step.
+## True while the arrow points to the gate: inside the quarter, short of the gate's inner mark, never
+## through the gate yet in this step.
 func leads_to_gate() -> bool:
-	return leads_out() and not _went_out and stage.town() != null and stage.town().in_town
+	if not leads_out() or _went_out or stage.town() == null or not stage.town().in_town:
+		return false
+	var area := TownArea.find(get_tree())
+	return area == null or area.gate == null or area.inside_gate == null \
+			or stage.past_gate() < -area.gate.offset_of(area.inside_gate.global_position).x
 
 
 static func leads_way_out(tree: SceneTree) -> bool:
@@ -430,7 +435,7 @@ func has_moved() -> bool:
 func holds_clicks() -> bool:
 	if gift != &"":
 		return not _plays_through_gift()
-	if _quiet or (practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON)):
+	if _quiet or _plays_on():
 		return false
 	if practice == &"trade" and step == BeginnerSteps.SMITHY:
 		return true
@@ -980,8 +985,12 @@ func _look_for_lesson() -> void:
 		_go(BeginnerSteps.WHEEL_SWAP)
 
 
-## The speed buttons work once the guided waves are behind, and while the player is on their own.
+## The speed buttons work once the guided waves are behind, and while the player is on their own. In
+## a real run they work from the first countdown on, but while the view is away.
 func allows_speed() -> bool:
+	if practice.is_empty() and step != BeginnerSteps.OFF and not BeginnerSteps.is_before(step, BeginnerSteps.COUNTDOWN) \
+			and not BeginnerSteps.SCENES.has(step):
+		return true
 	return _is_over or wave_manager.current_wave >= SPEED_FROM_WAVE or step == BeginnerSteps.FREE \
 			or BeginnerSteps.ASIDES.has(step)
 
@@ -989,7 +998,13 @@ func allows_speed() -> bool:
 ## The cards and the Recall Scroll of a real run let the fight and the break's clock go on: the player
 ## moves and buys meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
-	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL])
+	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL, BeginnerSteps.SWAP_PICK])
+
+
+## True while a step of a real run lets the commander act as in any fight.
+func _plays_on() -> bool:
+	return practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON
+			or step == BeginnerSteps.SWAP_PICK)
 
 
 func _start_aside(lesson: StringName) -> void:
@@ -1653,6 +1668,10 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.CARD_RISE:
 			if practice.is_empty():
 				_start_cards()
+				# The break's clock runs on as the cards are bought, as in any run.
+				if wave_manager.clock_held and wave_manager.wave_state == Enums.WaveState.PREP:
+					wave_manager.clock_held = false
+					wave_manager.restart_prep_clock(GameConfig.cycle_early_warning)
 			_play_card_rise()
 		BeginnerSteps.CARD_TOWER:
 			stage.builds().holds_upgrades = true
@@ -1704,6 +1723,8 @@ func _go(next: StringName) -> void:
 			_card_due = not is_learned(BeginnerSteps.LESSON_REPAIRED)
 			_scroll_at_wave_end = not _card_due
 		BeginnerSteps.GIFT_SCROLL:
+			# Recalled with a broken weapon, the arrow leads through the quarter to the smithy.
+			_smithy_card_shown = _broken != &"" and not is_learned(BeginnerSteps.LESSON_REPAIRED)
 			_broken_told = true
 			_scroll_at = INF
 			_give(BeginnerSteps.GIFT_ITEM_SCROLL)
