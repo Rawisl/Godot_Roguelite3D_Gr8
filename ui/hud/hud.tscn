@@ -61,6 +61,8 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
 [ext_resource type="PackedScene" path="res://ui/world/skill_aim_marker.tscn" id="65_skillaim"]
 [ext_resource type="Script" path="res://ui/world/enemy_route.gd" id="66_route"]
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_mouse_hint.gd" id="75_bmouse"]
+[ext_resource type="Script" path="res://ui/hud/parts/reminder_arrows.gd" id="76_remind"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -437,6 +439,11 @@ hint_card = NodePath("../BeginnerHint")
 [node name="BeginnerMoveKeys" parent="Root" instance=ExtResource("73_bmove")]
 layout_mode = 0
 
+[node name="BeginnerMouseHint" type="Control" parent="Root"]
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("75_bmouse")
+
 [node name="BeginnerViewToast" parent="Root" instance=ExtResource("74_bview")]
 layout_mode = 1
 
@@ -461,6 +468,20 @@ smithy_panel = NodePath("../SmithyPanel")
 stall_prompt = NodePath("../TownStallPrompt")
 active_slots = NodePath("../SkillBar/ActiveRow")
 fortress_repair = NodePath("../EmergencyRepair")
+
+[node name="ReminderArrows" type="Control" parent="Root" node_paths=PackedStringArray("speed_buttons", "start_button", "pointer", "notices")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("76_remind")
+speed_buttons = NodePath("../SpeedButtons")
+start_button = NodePath("../StartWaveButton")
+pointer = NodePath("../BeginnerPointer")
+notices = [NodePath("../TutorialHint"), NodePath("../BeginnerCardKinds"), NodePath("../BeginnerViewToast"), NodePath("../BeginnerHint"), NodePath("../LessonLayer/FirstAction"), NodePath("../LessonIntro"), NodePath("../BossArmorIntro")]
 
 [node name="BeginnerHint" parent="Root" node_paths=PackedStringArray("stall_panels") instance=ExtResource("67_bhint")]
 layout_mode = 1

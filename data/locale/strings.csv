@@ -1515,9 +1515,6 @@ phone.beginner.defend_out,Đi tới cổng rồi chạm nút ra ngoài.
 beginner.taunt.action,Khiêu khích bọn chúng
 beginner.taunt.where,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng kỹ năng Khiêu khích để kéo cả bầy ra khỏi thành.
 phone.beginner.taunt,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng nút Khiêu khích để kéo cả bầy ra khỏi thành.
-beginner.cast.action,Tung kỹ năng vào cả bầy
-beginner.cast.where,"Bấm phím số của kỹ năng vừa lấy.\nGiữ phím để ngắm, thả ra để tung."
-phone.beginner.cast,"Chạm ô kỹ năng quanh nút kiếm.\nGiữ rồi kéo để ngắm, thả tay để tung."
 beginner.clear_siege.action,Hạ hết bọn chúng
 beginner.clear_siege.where,Kỹ năng đang hồi thì cứ chém.
 phone.beginner.clear_siege,Kỹ năng đang hồi thì cứ chém.
@@ -1556,7 +1553,7 @@ beginner.build_rest.where,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt �
 phone.beginner.build_rest,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
 beginner.first_attack.action,Đánh thường
 beginner.first_attack.where,Chuột trái để đánh
-phone.beginner.first_attack,Chạm nút kiếm để đánh
+phone.beginner.first_attack,Bấm để đánh
 beginner.countdown.action,Đợt 1 sắp bắt đầu
 beginner.countdown.where,Đứng trước thành và sẵn sàng đón địch.
 phone.beginner.countdown,Đứng trước thành và sẵn sàng đón địch.
@@ -1624,15 +1621,6 @@ phone.beginner.swap_again,Vàng và thẻ vẫn còn nguyên.\nChạm lại th�
 beginner.swap_pick.action,Chọn kỹ năng muốn bỏ
 beginner.swap_pick.where,"Bấm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì bấm ra ngoài."
 phone.beginner.swap_pick,"Chạm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì chạm ra ngoài."
-beginner.speed_up.action,Tăng tốc lên x3
-beginner.speed_up.where,"Số địch còn lại đang ở xa, không cần đứng chờ.\nBấm nút tốc độ ở góc trên bên phải tới khi thành x3."
-phone.beginner.speed_up,"Số địch còn lại đang ở xa, không cần đứng chờ.\nChạm nút tốc độ ở góc trên bên phải tới khi thành x3."
-beginner.speed_wait.action,Chờ địch tới gần
-beginner.speed_wait.where,Trận đấu đang chạy nhanh gấp ba.\nĐịch tới gần thì sẽ dừng lại để bạn giảm tốc.
-phone.beginner.speed_wait,Trận đấu đang chạy nhanh gấp ba.\nĐịch tới gần thì sẽ dừng lại để bạn giảm tốc.
-beginner.speed_down.action,Giảm tốc về x1
-beginner.speed_down.where,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nBấm nút tốc độ một lần nữa để về x1."
-phone.beginner.speed_down,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nChạm nút tốc độ một lần nữa để về x1."
 beginner.call_wave.action,Gọi sớm đợt tiếp theo
 beginner.call_wave.where,"Bấm nút Gọi sớm để gọi sớm wave tiếp theo."
 phone.beginner.call_wave,"Chạm nút Gọi sớm để gọi sớm wave tiếp theo."
@@ -1652,15 +1640,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.action,Xem thời tiết
 beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
 phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
 beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
 phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.cast.key,Nhấn {key}
-phone.beginner.cast.key,Giữ và kéo để chọn vùng tung kỹ năng
+beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
+phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động
@@ -1706,11 +1693,8 @@ practice.boss,Boss
 practice.boss.body,"Đây là những con quái có sức chịu đòn cao nhất.\nHãy thật cẩn thận với những đòn đánh chúng tung ra và cẩ...n t..hận b...ị bắt c...óc."
 practice.swap.title,"Bạn cũng có thể muốn thay đổi lựa chọn của mình"
 practice.swap.body,"Hãy chọn kỹ năng mà bạn muốn chọn.\nThay thế 1 trong 3 kỹ năng đã chọn trước đó bằng kỹ năng mới bạn muốn chọn."
-practice.cast.body,"Bấm phím số tương ứng với ô kỹ năng vừa mua."
-practice.cast.title,"Sử dụng kỹ năng vừa mua"
 practice.need_skill,"Hoàn thành bài học số 2 để mở khóa."
 practice.need_event,"Cần gặp sự kiện này trong lần chơi chính."
-practice.cast.phone,"Chạm vào ô kỹ năng vừa mua để tung chiêu.\nĐể tự ngắm, nhấn giữ rồi kéo và thả tay."
 beginner.visit_smithy.action,Sửa vũ khí ở lò rèn
 beginner.visit_smithy.where,Đến lò rèn để thực hiện sửa vũ khí.
 phone.beginner.visit_smithy,Đến lò rèn để thực hiện sửa vũ khí.

@@ -23,7 +23,6 @@ const KEYS := {
 	BeginnerSteps.DRINK: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	BeginnerSteps.DEFEND_OUT: [[&"interact", &"beginner.key.leave"]],
 	BeginnerSteps.TAUNT: [[&"battle_cry", &"tutorial.key.battle_cry"], [&"tutorial.key.mouse", &"tutorial.key.attack"]],
-	BeginnerSteps.CAST: [[&"skill_1", &"tutorial.key.skills"]],
 	BeginnerSteps.CLEAR_SIEGE: [[&"tutorial.key.mouse", &"tutorial.key.attack"], [&"skill_1", &"tutorial.key.skills"]],
 	BeginnerSteps.GO_REPAIR: [[[&"move_up", &"move_left", &"move_down", &"move_right"], &"tutorial.key.move"]],
 	BeginnerSteps.REPAIR: [[&"emergency_repair", &"tutorial.key.repair"]],
@@ -38,8 +37,6 @@ const KEYS := {
 	BeginnerSteps.VISIT_SMITHY: [[&"interact", &"tutorial.key.smithy"]],
 	BeginnerSteps.SMITHY: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
 	BeginnerSteps.CARD_MORE: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
-	BeginnerSteps.SPEED_UP: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
-	BeginnerSteps.SPEED_DOWN: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
 	BeginnerSteps.COUNTDOWN2: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.CALL_WAVE: [[&"tutorial.key.mouse", &"beginner.key.call_wave"]],
 	BeginnerSteps.SWAP_AGAIN: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
@@ -109,10 +106,6 @@ func show_step(step: StringName) -> void:
 		BeginnerSteps.WAIT_ENEMY:
 			if _run.practice == &"combat":
 				keys = [[&"tutorial.key.mouse", &"tutorial.key.attack"]]
-		BeginnerSteps.TAUNT:
-			if _run.practice.is_empty():
-				# The fight stands still for the key alone.
-				keys = [keys[0]]
 	_key_mark_start = -INF
 	_ringed_caps.clear()
 	var chips := _keys.get_children()
@@ -153,8 +146,6 @@ static func action_text(step: StringName, run: BeginnerRun) -> String:
 		step = BeginnerSteps.ATTACK
 	if step == BeginnerSteps.SWAP_AGAIN and run.practice == &"skills":
 		return TranslationServer.translate(&"practice.swap.title")
-	if step == BeginnerSteps.CAST and run.practice == &"skills":
-		return TranslationServer.translate(&"practice.cast.title")
 	if not run.practice.is_empty() and step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.DRINK, BeginnerSteps.READ_SCROLL, BeginnerSteps.CARD_MORE]:
 		return TranslationServer.translate("practice.%s.action" % step)
 	return TranslationServer.translate("beginner.%s.action" % step)
@@ -175,8 +166,6 @@ static func where_text(step: StringName, run: BeginnerRun) -> String:
 	if run.practice == &"skills":
 		if step == BeginnerSteps.SWAP_AGAIN:
 			return TranslationServer.translate(&"practice.swap.phone" if PhoneInput.enabled else &"practice.swap.body")
-		if step == BeginnerSteps.CAST:
-			return TranslationServer.translate(&"practice.cast.phone" if PhoneInput.enabled else &"practice.cast.body")
 	if not run.practice.is_empty():
 		if PhoneInput.enabled and step == BeginnerSteps.BUY_SCROLL:
 			return TranslationServer.translate(&"practice.buy_scroll.phone")

@@ -1,7 +1,7 @@
 class_name BossArmorIntro
 extends Control
 ## The first time an account fights a boss with armour up, a moment after its health bar shows, the
-## fight stops and the screen dims but for the boss's armour bar and the sign of the type it resists
+## screen dims, the fight going on, but for the boss's armour bar and the sign of the type it resists
 ## (beginner_light.gdshader). Then a notice comes over the dim in two halves: on the left, the
 ## resisted type loses most of its damage on the armour, with its active skills; on the right, the
 ## other type loses none and breaks the armour, with its skills; a title over them, and under them, in
@@ -70,6 +70,10 @@ var _strength := 0.0
 func _ready() -> void:
 	hide()
 	set_process(false)
+	# Nothing stops while it shows: every click and touch goes through to the fight.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for node in find_children("*", "Control", true, false):
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_theme_color_override(&"font_color", hot_color)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
@@ -85,7 +89,8 @@ func _process(_delta: float) -> void:
 	if visible:
 		_follow()
 		return
-	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()):
+	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()) \
+			or ReminderArrows.is_up(get_tree()):
 		return
 	var hero := get_tree().get_first_node_in_group(&"commander") as COMMANDER
 	if hero == null or hero.is_dead or hero.is_in_hazard_room():
@@ -112,7 +117,7 @@ func _armored_boss() -> BossEnemy:
 	return null
 
 
-## Stops the fight and lights the armour bar and the sign, then brings the notice and, after it is
+## Lights the armour bar and the sign, then brings the notice and, after it is
 ## read, the line that asks for the press.
 func open() -> void:
 	if visible:
@@ -121,7 +126,6 @@ func open() -> void:
 	set_process(true)
 	if drawer != null and drawer.has_method(&"collapse"):
 		drawer.call(&"collapse")
-	TimeManager.request_pause(TimeManager.REASON_GUIDE)
 	_asking = false
 	_strength = 0.0
 	_notice.modulate.a = 0.0
@@ -148,8 +152,6 @@ func close() -> void:
 	_motion.tween_method(_set_strength, _strength, 0.0, fade_time)
 	_motion.tween_property(_notice, "modulate:a", 0.0, fade_time)
 	_motion.chain().tween_callback(_closed)
-	# The fight goes on as the notice fades.
-	TimeManager.release_pause(TimeManager.REASON_GUIDE)
 
 
 func _closed() -> void:
@@ -158,8 +160,7 @@ func _closed() -> void:
 	closed.emit()
 
 
-## Every press is taken while the notice shows, so nothing under it acts; once it asks, a new key,
-## button or touch closes it.
+## Once it asks, a new key, button or touch closes it; the press still reaches the fight.
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -167,7 +168,6 @@ func _input(event: InputEvent) -> void:
 			or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed()
 	if not pressed:
 		return
-	get_viewport().set_input_as_handled()
 	if _asking and not event.is_echo():
 		close()
 

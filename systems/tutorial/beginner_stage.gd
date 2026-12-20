@@ -232,19 +232,6 @@ func freeze_fight() -> void:
 	freeze_enemies()
 
 
-## Keep skill press, aim and release working while the character and its animations stand still.
-func freeze_for_skill() -> void:
-	# The zone has ended. Do not freeze its fade-out over the aiming marker.
-	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
-	if zone != null and commander().battle_cry_time_left() <= 0.0:
-		zone.hide()
-	freeze_fight()
-	var reader := commander().command_input() as CommanderInput
-	reader.clear_held()
-	_stop_node(reader)
-	reader.process_mode = Node.PROCESS_MODE_PAUSABLE
-
-
 ## Stops the wave and the towers; the commander goes on.
 func freeze_enemies() -> void:
 	_stop_node(wave_manager)
@@ -296,16 +283,6 @@ func show_repair_spot() -> void:
 func is_on_repair_spot() -> bool:
 	var off := commander().global_position - repair_spot()
 	return Vector2(off.x, off.z).length() <= data.repair_spot_radius
-
-
-## The chevrons on the ground from the commander into the gate's passage, while shown is true; called
-## every frame.
-func lead_out(shown: bool) -> void:
-	var area := TownArea.find(get_tree())
-	if not shown or area == null or area.gate == null or commander() == null:
-		marks.hide_way_out()
-		return
-	marks.show_way_out(commander().global_position, area)
 
 
 ## Metres the commander stands past the gate on the field side, negative inside the quarter.
@@ -639,7 +616,6 @@ func clear_all() -> void:
 		builds().clear_guided_placement()
 	drop_limits()
 	marks.hide_gate()
-	marks.hide_way_out()
 	free_roam()
 	if builds() != null:
 		builds().apply_held_upgrades()
