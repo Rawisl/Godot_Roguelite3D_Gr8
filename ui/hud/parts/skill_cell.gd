@@ -137,7 +137,7 @@ func _tooltip() -> String:
 	if locked:
 		lines.append(tr(&"hud.skill.locked_tip"))
 	if skill.description_key != &"":
-		lines.append(tr(skill.description_key))
+		lines.append(UiFormat.plain(tr(skill.description_key)))
 	return "\n".join(lines)
 
 ## An empty slot draws its own dim fill and a dashed frame; a filled one uses the Frame panel.

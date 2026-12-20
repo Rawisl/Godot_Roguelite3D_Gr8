@@ -151,6 +151,7 @@ static func build_player_config() -> RunConfig:
 	var config := build_config(saved_meta_levels())
 	if config.training or config.tutorial:
 		return config
+	snapshot_skill_collection(config)
 	config.mode = GameModeData.load_mode(mode_id)
 	config.start_mult *= config.mode.prestige_mult
 	config.late_lessons = true
@@ -160,6 +161,13 @@ static func build_player_config() -> RunConfig:
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
 	return config
+
+
+## Takes the meta levels and the pool of the account's skill cards into the config, once.
+static func snapshot_skill_collection(config: RunConfig) -> void:
+	var meta := SaveManager.get_section(&"meta")
+	config.skill_meta_levels = SkillCollection.meta_levels(meta)
+	config.skill_pool = SkillCollection.get_pool(meta)
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.
@@ -178,4 +186,5 @@ static func take() -> RunConfig:
 	_pending = null
 	if config == null:
 		config = build_config(saved_meta_levels())
+		snapshot_skill_collection(config)
 	return config

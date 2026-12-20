@@ -12,6 +12,7 @@ name_key = &"skill.whirlwind.name"
 description_key = &"skill.whirlwind.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+high_only_values = Array[StringName]([&"wave_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(190, 250, 305),
 &"damage_high": PackedFloat32Array(185, 245, 300),

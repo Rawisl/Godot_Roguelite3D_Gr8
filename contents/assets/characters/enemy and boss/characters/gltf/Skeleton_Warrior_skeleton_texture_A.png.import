@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr1aol738m1p3"
-path="res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.ctex"
+path.s3tc="res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.s3tc.ctex"
+path.etc2="res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5b963b13c392e553abdb4cd50f0dc585"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/enemy and boss/characters/gltf/Skeleton_Warrior_skeleton_texture_A.png"
-dest_files=["res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.ctex"]
+dest_files=["res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.s3tc.ctex", "res://.godot/imported/Skeleton_Warrior_skeleton_texture_A.png-53d9ba40ab468c8f6955101f5d951b6d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

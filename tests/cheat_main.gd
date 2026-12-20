@@ -36,7 +36,12 @@ func _enter_tree() -> void:
 	var run_state := _run_state()
 	if run_state == null:
 		return
-	run_state.init_from_config(RunLoader.take())
+	run_state.init_from_config(_run_config())
+
+
+## The config of the run this scene starts; a scene for another mode overrides it.
+func _run_config() -> RunConfig:
+	return RunLoader.take()
 
 
 func _ready() -> void:

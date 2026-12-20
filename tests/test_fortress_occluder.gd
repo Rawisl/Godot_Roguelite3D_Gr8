@@ -98,8 +98,9 @@ func _test_real_model_fades() -> void:
 	assert_true(total > 0 and fadable == total, "every mesh, multimesh and CSG part of the real fortress model can fade (%d of %d) %s" % [fadable, total, stuck])
 	var battlements := model.find_children("*", "MultiMeshInstance3D", true, false)
 	assert_true(not battlements.is_empty(), "the model has battlements to test")
-	var masonry := model.get_node_or_null(^"CurtainWalls/NorthWing/CurtainMasonry") as MeshInstance3D
-	assert_true(masonry != null, "the curtain wall mesh is where the test expects it")
+	var joined := model.get_node(^"CurtainWalls").find_children(String(StaticMeshMerger.MERGED_NAME) + "*", "MeshInstance3D", false, false)
+	assert_true(not joined.is_empty() and model.get_node_or_null(^"CurtainWalls/NorthWing/CurtainMasonry") == null,
+			"the curtain wall's blocks are joined under their section (StaticMeshMerger)")
 
 	# Wall on the origin, camera on its west side looking east and down, commander just east of the wall.
 	var camera := Camera3D.new()

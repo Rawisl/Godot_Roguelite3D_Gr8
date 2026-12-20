@@ -497,7 +497,7 @@ func _skill() -> void:
 	# An active skill comes at the low tier of its pair or the one above; other cards have one tier.
 	var tiers := TIER_NAMES[low] + (" / " + TIER_NAMES[low + 1] if active and not data.single_tier else "")
 	_badge("%s · %s" % [tr(kind), UiFormat.tr_fmt(&"encyclopedia.bac_d", {"tier": tiers})], tint)
-	var body := tr(data.description_key)
+	var body := UiFormat.plain(tr(data.description_key))
 	if active:
 		body += "
 " + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
@@ -603,7 +603,7 @@ func _entry_id() -> String:
 func _lore(field: String) -> String:
 	var key := "bestiary.%s.%s" % [_entry_id(),field]
 	var text := _fmt(key)
-	return "" if text == key else text
+	return "" if text == key else UiFormat.plain(text)
 
 ## A translation with {named} values filled: the given ones, then the shared GameConfig numbers.
 func _fmt(key: String, values := {}) -> String:
