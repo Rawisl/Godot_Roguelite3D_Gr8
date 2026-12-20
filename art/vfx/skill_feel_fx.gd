@@ -43,16 +43,38 @@ extends Node
 ## Fewest seconds between two small flashes of one skill.
 @export var flash_gap := 0.05
 
+@export_group("Bolt sprites")
+## Where a bolt lands: a burst and a ring on the floor (widths in metres for the main bolt; the
+## extra bolts take extra_sprite_scale of them), sparks sprayed up and out, and a few embers that
+## rise and fade.
+@export var strike_burst := 3.2
+@export var strike_ring := 6.0
+@export var strike_sparks := 16
+@export var strike_embers := 6
+@export var spark_size := 0.18
+@export var extra_sprite_scale := 0.55
+
 var _reduce_flash := false
 var _effects: Array[Dictionary] = []
 var _last_play: Dictionary = {}
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
+var _sprites: SkillSprites
+var _glow := Color(0.55, 0.72, 1.0)
+var _core := Color(1.0, 1.0, 1.0)
+## Bolts that have not landed yet: {at (seconds of this node's clock), foot, scale}.
+var _strikes: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	_rng.randomize()
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
+	_glow = bolt_material.get_shader_parameter(&"glow_color")
+	_core = bolt_material.get_shader_parameter(&"core_color")
+	_sprites = SkillSprites.new()
+	_sprites.name = "Sprites"
+	_sprites.flicker = 0.0 if _reduce_flash else 1.0
+	add_child(_sprites)
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 
@@ -108,6 +130,7 @@ func _add_bolt(foot: Vector3, width: float, delay: float, sparks_radius: float) 
 	ShaderParams.set_param(mesh, &"fade", 0.0)
 	_effects.append({"kind": &"bolt", "mesh": mesh, "elapsed": -delay, "life": bolt_hold + bolt_fade})
 	_add_sparks(foot, sparks_radius, delay + reach_time)
+	_strikes.append({"at": _clock + delay + reach_time, "foot": foot, "scale": 1.0 if width >= bolt_width else extra_sprite_scale})
 
 
 func _add_sparks(point: Vector3, radius: float, delay: float) -> void:
@@ -189,6 +212,11 @@ func _flash(skill_id: StringName, point: Vector3, tier: int, share := 1.0) -> vo
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_sprites.advance(delta)
+	for i in range(_strikes.size() - 1, -1, -1):
+		if _clock >= float(_strikes[i].at):
+			_land(_strikes[i].foot, _strikes[i].scale)
+			_strikes.remove_at(i)
 	for i in range(_effects.size() - 1, -1, -1):
 		var fx := _effects[i]
 		fx.elapsed += delta
@@ -213,8 +241,28 @@ func _process(delta: float) -> void:
 		_effects.remove_at(i)
 
 
+## A bolt lands at foot: a burst and a ring on the floor, sparks sprayed up and out, embers rising.
+func _land(foot: Vector3, scale: float) -> void:
+	_sprites.spawn(SkillSprites.KIND_BURST, foot + Vector3.UP * 0.4, Vector3.ZERO, strike_burst * scale, 0.3, _glow)
+	_sprites.spawn(SkillSprites.KIND_RING, foot + Vector3.UP * (ground_lift + 0.02), Vector3.ZERO, strike_ring * scale, 0.4, _glow)
+	_sprites.spawn(SkillSprites.KIND_GLOW, foot + Vector3.UP * 0.3, Vector3.ZERO, strike_burst * scale * 1.2, 0.25, _core)
+	for i in int(strike_sparks * scale):
+		var a := _rng.randf() * TAU
+		var out := _rng.randf_range(1.0, 4.5) * scale
+		_sprites.spawn(SkillSprites.KIND_SPARK, foot + Vector3.UP * 0.1, Vector3(cos(a) * out, _rng.randf_range(2.0, 6.0),
+			sin(a) * out), spark_size * _rng.randf_range(0.8, 1.6), _rng.randf_range(0.25, 0.55),
+			_core if _rng.randf() < 0.5 else _glow, 1.5, 12.0)
+	for i in int(strike_embers * scale):
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(0.2, 1.6) * scale
+		_sprites.spawn(SkillSprites.KIND_SPARK, foot + Vector3(cos(a) * r, 0.1, sin(a) * r),
+			Vector3(0.0, _rng.randf_range(0.6, 1.4), 0.0), spark_size * _rng.randf_range(0.6, 1.0), _rng.randf_range(0.6, 1.0), _glow, 0.5)
+
+
 ## Removes every running effect, at the start of a run.
 func clear() -> void:
+	_sprites.clear()
+	_strikes.clear()
 	for fx in _effects:
 		var node: Node = fx.get("light") if fx.has("light") else fx.get("mesh")
 		if node != null and is_instance_valid(node):
@@ -225,3 +273,4 @@ func clear() -> void:
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
+		_sprites.flicker = 0.0 if _reduce_flash else 1.0
