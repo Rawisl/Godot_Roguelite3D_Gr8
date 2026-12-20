@@ -17,6 +17,12 @@ var _callbacks: Array[JavaScriptObject] = []
 var _canvas: JavaScriptObject
 ## The field whose box has the page's focus, -1 for none.
 var _active := -1
+## What each box was last given, so the page is only written to when something changed: writing its
+## style each frame makes the browser lay the page out again each frame.
+var _last_rect: Array[Rect2] = []
+var _last_shown: Array[bool] = []
+var _last_type: Array[String] = []
+var _last_text: Array[String] = []
 
 
 ## True in a browser whose main pointer is a finger. A laptop with a touch screen but a mouse keeps the
@@ -55,6 +61,10 @@ func watch(fields: Array[LineEdit]) -> void:
 		_listen(input, "keydown", _on_key.bind(i))
 		_fields.append(edit)
 		_inputs.append(input)
+		_last_rect.append(Rect2())
+		_last_shown.append(false)
+		_last_type.append(str(input.type))
+		_last_text.append("")
 
 
 func _listen(input: JavaScriptObject, event: String, handler: Callable) -> void:
@@ -83,19 +93,26 @@ func _process(_delta: float) -> void:
 		var edit := _fields[i]
 		var input := _inputs[i]
 		var shown := edit.is_visible_in_tree() and edit.editable
-		input.style.display = "block" if shown else "none"
+		if shown != _last_shown[i]:
+			_last_shown[i] = shown
+			input.style.display = "block" if shown else "none"
 		if not shown:
 			continue
-		var rect := to_window * _typing_rect(edit)
-		input.style.left = "%fpx" % (float(bounds.left) + rect.position.x * css)
-		input.style.top = "%fpx" % (float(bounds.top) + rect.position.y * css)
-		input.style.width = "%fpx" % (rect.size.x * css)
-		input.style.height = "%fpx" % (rect.size.y * css)
+		var window_rect := to_window * _typing_rect(edit)
+		var rect := Rect2(Vector2(float(bounds.left), float(bounds.top)) + window_rect.position * css, window_rect.size * css)
+		if not rect.is_equal_approx(_last_rect[i]):
+			_last_rect[i] = rect
+			input.style.left = "%fpx" % rect.position.x
+			input.style.top = "%fpx" % rect.position.y
+			input.style.width = "%fpx" % rect.size.x
+			input.style.height = "%fpx" % rect.size.y
 		var type := _type_of(edit)
-		if str(input.type) != type:
+		if type != _last_type[i]:
+			_last_type[i] = type
 			input.type = type
 		# Text the form set itself, such as the passwords it clears between its views.
-		if i != _active and str(input.value) != edit.text:
+		if i != _active and edit.text != _last_text[i]:
+			_last_text[i] = edit.text
 			input.value = edit.text
 
 
@@ -121,6 +138,7 @@ func _on_typed(_args: Array, index: int) -> void:
 	var edit := _fields[index]
 	var input := _inputs[index]
 	edit.text = str(input.value)
+	_last_text[index] = edit.text
 	edit.caret_column = int(input.selectionStart) if input.selectionStart != null else edit.text.length()
 	edit.text_changed.emit(edit.text)
 

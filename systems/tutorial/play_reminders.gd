@@ -30,10 +30,44 @@ var _done: Dictionary[StringName, bool] = {}
 var _showing: StringName = &""
 var _shown_until := INF
 var _next_at := -INF
+## The ids the account has used, read from the save once and kept up to date here: update runs every
+## frame and would otherwise look each up in the save each time.
+var _learned: Dictionary[StringName, bool] = {}
 
 
 func _init(data: BeginnerData) -> void:
 	_data = data
+	for id: StringName in ALL:
+		if BeginnerRun.is_learned(LEARNED[id]):
+			_learned[id] = true
+
+
+## True once the account has used every one: nothing is left to remind of.
+func all_learned() -> bool:
+	return _learned.size() == ALL.size()
+
+
+## The waits cut short, for tests and the like: id counts as shown long enough to be due, earlier_by
+## seconds ahead of the others made due this way.
+func make_due(id: StringName, earlier_by := 0.0) -> void:
+	_seen[id] = TimeManager.pausable_real_time - _data.remind_after - 1.0 - earlier_by
+
+
+## The gap after the last arrow is over.
+func end_gap() -> void:
+	_next_at = -INF
+
+
+## The arrow up now has had its time: the next update takes it down.
+func end_showing() -> void:
+	_shown_until = TimeManager.pausable_real_time
+
+
+## Not reminded again in this run, its arrow taken down if it is up.
+func skip_for_run(id: StringName) -> void:
+	_done[id] = true
+	if _showing == id:
+		_showing = &""
 
 
 ## The one whose arrow is up, empty for none.
@@ -43,7 +77,7 @@ func showing() -> StringName:
 
 ## True once the account used it, or it was reminded in this run.
 func is_done(id: StringName) -> bool:
-	return _done.has(id) or BeginnerRun.is_learned(LEARNED[id])
+	return _done.has(id) or _learned.has(id)
 
 
 ## shown and used say, for each id, whether it is on screen now and whether the player just used it;
@@ -51,7 +85,8 @@ func is_done(id: StringName) -> bool:
 func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 	var now := TimeManager.pausable_real_time
 	for id: StringName in ALL:
-		if used.get(id, false) and not BeginnerRun.is_learned(LEARNED[id]):
+		if used.get(id, false) and not _learned.has(id):
+			_learned[id] = true
 			BeginnerRun.mark_learned(LEARNED[id])
 		if shown.get(id, false) and not _seen.has(id):
 			_seen[id] = now

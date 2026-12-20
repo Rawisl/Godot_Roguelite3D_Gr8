@@ -47,7 +47,13 @@ var _reminders: PlayReminders
 var _focus_until := -INF
 var _wave_manager: WaveManager
 var _run: BeginnerRun
-var _looked := false
+## Looked up again only while missing: the weather's icon and the camera come after this node.
+var _chip: WeatherChip
+var _rig: CameraRig
+var _hero: Node
+## Filled again each frame for PlayReminders.update, not made anew.
+var _shown_now: Dictionary = {}
+var _used_now: Dictionary = {}
 ## The early call was pressed since the last frame while it could go through.
 var _called := false
 ## The button to call the wave early showed and took presses last frame. Read when it is pressed: the
@@ -62,11 +68,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
+	set_process(false)
+	_look_for_run.call_deferred()
 
 
-## On the first frame, once the run's nodes are all in the tree; it stops for good when unwanted.
+func _exit_tree() -> void:
+	if EventBus.next_wave_requested.is_connected(_on_wave_called):
+		EventBus.next_wave_requested.disconnect(_on_wave_called)
+
+
+## Once the run's nodes are all in the tree; it stays off when unwanted, or when the account has used
+## them all.
 func _look_for_run() -> void:
-	_looked = true
 	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
 	_wave_manager = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	_run = get_tree().get_first_node_in_group(BeginnerRun.GROUP) as BeginnerRun
@@ -74,8 +87,7 @@ func _look_for_run() -> void:
 			and not run_state.is_training and (_run == null or _run.practice.is_empty()):
 		_reminders = PlayReminders.new(RunLoader.beginner_data())
 		EventBus.next_wave_requested.connect(_on_wave_called)
-	else:
-		set_process(false)
+		set_process(not _reminders.all_learned())
 
 
 ## True while a reminder's arrow is on the screen of the tree.
@@ -90,30 +102,40 @@ func showing() -> StringName:
 	return _reminders.showing() if _reminders != null else &""
 
 
+## The queue of this run, null where no reminder is wanted.
+func reminders() -> PlayReminders:
+	return _reminders
+
+
 func _process(_delta: float) -> void:
-	if not _looked:
-		_look_for_run()
 	if _reminders == null:
 		return
-	var chip := _weather_chip()
-	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
-	var shown := {
-		PlayReminders.SPEED: _shown(speed_buttons) and (_run == null or _run.allows_speed()),
-		# Never before wave 1 has come: the opening break has nothing to call early yet.
-		PlayReminders.CALL: _shown(start_button) and not (start_button as BaseButton).disabled
-				and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0),
-		PlayReminders.WEATHER: _shown(chip),
-		# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
-		PlayReminders.VIEW: not PhoneInput.enabled and rig != null and rig.corridor_chase != null
-				and _wave_manager.current_wave >= VIEW_FROM_WAVE and (_run == null or not _run.locks_view(true))
-				and not _in_town(),
-	}
-	var used := {
-		PlayReminders.SPEED: TimeManager.get_time_scale() > 1,
-		PlayReminders.CALL: _called,
-		PlayReminders.WEATHER: chip != null and chip.is_tip_shown(),
-		PlayReminders.VIEW: rig != null and rig.is_third_person_chosen(),
-	}
+	if _reminders.all_learned() and _reminders.showing() == &"" and TimeManager.pausable_real_time >= _focus_until:
+		# Every one used: nothing is left to watch for the rest of the run.
+		hide()
+		set_process(false)
+		return
+	if not is_instance_valid(_chip):
+		_chip = get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
+	if not is_instance_valid(_rig):
+		_rig = get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	var chip := _chip
+	var rig := _rig
+	var shown := _shown_now
+	shown[PlayReminders.SPEED] = _shown(speed_buttons) and (_run == null or _run.allows_speed())
+	# Never before wave 1 has come: the opening break has nothing to call early yet.
+	shown[PlayReminders.CALL] = _shown(start_button) and not (start_button as BaseButton).disabled \
+			and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0)
+	shown[PlayReminders.WEATHER] = _shown(chip)
+	# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
+	shown[PlayReminders.VIEW] = not PhoneInput.enabled and rig != null and rig.corridor_chase != null \
+			and _wave_manager.current_wave >= VIEW_FROM_WAVE and (_run == null or not _run.locks_view(true)) \
+			and not _in_town()
+	var used := _used_now
+	used[PlayReminders.SPEED] = TimeManager.get_time_scale() > 1
+	used[PlayReminders.CALL] = _called
+	used[PlayReminders.WEATHER] = chip != null and chip.is_tip_shown()
+	used[PlayReminders.VIEW] = rig != null and rig.is_third_person_chosen()
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
 	var before := _reminders.showing()
@@ -128,7 +150,8 @@ func _process(_delta: float) -> void:
 			BeginnerRun.mark_learned(key)
 			_focus_until = TimeManager.pausable_real_time + focus_time
 	visible = _reminders.showing() != &"" and not TimeManager.is_paused
-	queue_redraw()
+	if visible:
+		queue_redraw()
 
 
 func _on_wave_called() -> void:
@@ -149,15 +172,15 @@ func _is_free() -> bool:
 			and _run.gift == &"" and not _run.stage.is_fight_frozen()
 
 
-## The break before the next wave is set to these seconds, a held clock left alone.
+## The break before the next wave is set to these seconds, a held clock left alone. Set, not capped: a
+## break with only a few seconds left is lengthened on purpose, so the player has time to read the arrow
+## and press the button.
 func _set_break(seconds: float) -> void:
 	if _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
 			and not _wave_manager.wait_for_early_call:
 		_wave_manager.wave_timer = seconds
 
 
-func _weather_chip() -> WeatherChip:
-	return get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
 
 
 func _target() -> Control:
@@ -167,14 +190,15 @@ func _target() -> Control:
 		PlayReminders.CALL:
 			return start_button
 		PlayReminders.WEATHER:
-			return _weather_chip()
+			return _chip
 	return null
 
 
 ## Inside the quarter, where the view cannot change.
 func _in_town() -> bool:
-	var hero := get_tree().get_first_node_in_group(&"commander")
-	return hero != null and hero.get(&"town_state") != null and hero.town_state.in_town
+	if not is_instance_valid(_hero):
+		_hero = get_tree().get_first_node_in_group(&"commander")
+	return _hero != null and _hero.get(&"town_state") != null and _hero.town_state.in_town
 
 
 ## The dim around the button the first time, fading out at its end.

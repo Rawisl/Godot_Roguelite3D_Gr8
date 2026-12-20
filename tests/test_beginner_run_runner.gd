@@ -750,22 +750,22 @@ func test_reminders() -> void:
 	await _open()
 	await _play_to(S.ATTACK)
 	assert_true(S.ATTACK in _steps and not _run.stage.is_fight_frozen(), "Wave 1 has no speed lesson")
-	var reminders := _arrows()._reminders
+	var reminders := _arrows().reminders()
 	assert_true(reminders != null and reminders.showing() == &"", "The reminders watch in the beginner run, nothing shows yet")
 	var data := _run.data
-	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - data.remind_after - 1.0
-	reminders._seen[PlayReminders.SPEED] = TimeManager.pausable_real_time - data.remind_after - 2.0
-	reminders._next_at = -INF
+	reminders.make_due(PlayReminders.CALL)
+	reminders.make_due(PlayReminders.SPEED, 1.0)
+	reminders.end_gap()
 	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {}, true)
 	assert_true(reminders.showing() == PlayReminders.SPEED, "The one due first comes first")
 	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {PlayReminders.SPEED: true}, true)
 	assert_true(reminders.showing() == &"" and BeginnerRun.is_learned(PlayReminders.LEARNED[PlayReminders.SPEED]), "Used, its arrow goes, never to come back for the account")
 	reminders.update({PlayReminders.CALL: true}, {}, true)
 	assert_true(reminders.showing() == &"", "The next waits for the gap")
-	reminders._next_at = TimeManager.pausable_real_time
+	reminders.end_gap()
 	reminders.update({PlayReminders.CALL: true}, {}, true)
 	assert_true(reminders.showing() == PlayReminders.CALL, "Then the call comes")
-	reminders._shown_until = TimeManager.pausable_real_time
+	reminders.end_showing()
 	reminders.update({PlayReminders.CALL: true}, {}, true)
 	assert_true(reminders.showing() == &"" and reminders.is_done(PlayReminders.CALL), "Unused, it goes after its time, once for the run")
 	var next_run := PlayReminders.new(data)
@@ -930,12 +930,11 @@ func test_wave_two() -> void:
 	await _play_to(S.COUNTDOWN2)
 	assert_true(_run.is_quiet() and not _wm.wait_for_early_call and not _pointer()._has_target, "The break before wave 2 shows nothing and waits for no call")
 	assert_true(_wm.wave_timer > 0.0 and _wm.wave_timer <= GameConfig.cycle_early_warning + 0.01, "It is as short as in a normal run: %.2f" % _wm.wave_timer)
-	var reminders := _arrows()._reminders
-	reminders._done[PlayReminders.SPEED] = true
-	reminders._done[PlayReminders.WEATHER] = true
-	reminders._showing = &""
-	reminders._next_at = -INF
-	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - RunLoader.beginner_data().remind_after - 1.0
+	var reminders := _arrows().reminders()
+	reminders.skip_for_run(PlayReminders.SPEED)
+	reminders.skip_for_run(PlayReminders.WEATHER)
+	reminders.end_gap()
+	reminders.make_due(PlayReminders.CALL)
 	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The early call's arrow comes in the break after wave 1")
 	assert_true(_wm.wave_timer > _run.data.remind_call_break - 1.0 and _wm.wave_timer <= _run.data.remind_call_break and not _run.stage.is_fight_frozen(), "It sets the break to 10 seconds, nothing stops: %.2f" % _wm.wave_timer)
 	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_call_break + 3.0), "Its clock runs out and wave 2 comes by itself")
@@ -958,7 +957,7 @@ func test_wave_two() -> void:
 func _check_wave_three_view() -> void:
 	# It waits its turn among the reminders: the others are used, and the wait is cut.
 	for id: StringName in [PlayReminders.SPEED, PlayReminders.CALL, PlayReminders.WEATHER]:
-		BeginnerRun.mark_learned(PlayReminders.LEARNED[id])
+		_arrows().reminders().skip_for_run(id)
 	var after := RunLoader.beginner_data().remind_after
 	RunLoader.beginner_data().remind_after = 0.0
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
@@ -969,7 +968,7 @@ func _check_wave_three_view() -> void:
 	await _fight_to(3)
 	if _hero.town_state.in_town:
 		_gate()
-	(get_tree().current_scene.find_child("ReminderArrows", true, false) as ReminderArrows)._reminders._next_at = -INF
+	_arrows().reminders().end_gap()
 	await _wait_unpaused(0.6)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "Wave 3 shows the camera note on a computer only")
@@ -1088,7 +1087,7 @@ func test_camera_after_town() -> void:
 	await _open()
 	await _play_to(S.FREE)
 	for id: StringName in [PlayReminders.SPEED, PlayReminders.CALL, PlayReminders.WEATHER]:
-		BeginnerRun.mark_learned(PlayReminders.LEARNED[id])
+		_arrows().reminders().skip_for_run(id)
 	var after := RunLoader.beginner_data().remind_after
 	RunLoader.beginner_data().remind_after = 0.0
 	_run.stage.put_in_town()
@@ -1099,7 +1098,7 @@ func test_camera_after_town() -> void:
 	_kill_all()
 	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
 	_gate()
-	(get_tree().current_scene.find_child("ReminderArrows", true, false) as ReminderArrows)._reminders._next_at = -INF
+	_arrows().reminders().end_gap()
 	await _wait_unpaused(0.6)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(_wm.current_wave == 3 and toast.visible, "Leaving town after the third wave shows the note")
