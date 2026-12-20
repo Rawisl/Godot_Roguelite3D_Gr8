@@ -19,6 +19,20 @@ static func num(value: float, digits: int = 1) -> String:
 static func model_tier(level: int) -> int:
 	return TowerData.model_tier(level)
 
+## A text with its **marked** parts as plain words, for the labels that cannot highlight.
+static func plain(text: String) -> String:
+	return text.replace("**", "")
+
+
+## A text with its **marked** parts as bold and in the given colour, for a RichTextLabel with bbcode on.
+static func marked(text: String, colour: Color) -> String:
+	var parts := text.split("**")
+	var out := ""
+	for i in parts.size():
+		out += "[b][color=#%s]%s[/color][/b]" % [colour.to_html(false), parts[i]] if i % 2 == 1 else parts[i]
+	return out
+
+
 ## Fills named placeholders such as {gold} instead of concatenating strings.
 static func tr_fmt(key: StringName, params: Dictionary) -> String:
 	return TranslationServer.translate(key).format(params)

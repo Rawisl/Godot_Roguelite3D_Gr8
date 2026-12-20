@@ -70,6 +70,8 @@ signal gold_changed(gold: int)
 signal gold_delta(delta: int)  # floating "+xx" text on HUD
 signal mithril_changed(new_mithril: int, delta: int)  # RunState -> HUD, Fortress panel
 signal prestige_pending_changed(value: int)
+signal boss_chests_dropped(position: Vector3, chest_id: StringName, count: int)  # WaveManager -> ChestDropManager
+signal chest_collected(chest_id: StringName, run_total: int)  # RunState -> HUD: one more chest in the run
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED
 signal slot_selected(slot_id: StringName)
@@ -102,6 +104,9 @@ signal telegraph_cancelled(kind: StringName, position: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated
+signal survival_started  # SurvivalChallenge -> HUD: the survival challenge after the campaign began
+signal survival_progress(multiplier: float, stage: int, stage_progress: float)  # every physics frame while it runs
+signal survival_finished(multiplier: float)  # the challenge ended with this multiplier
 signal boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3])  # Necromancer -> Wave: units to spawn for the hidden boss fight
 #------------------------------------------------------#
 

@@ -39,6 +39,10 @@ var caster: Node3D
 var stat_block: StatBlock
 
 var _cooldowns: Dictionary[StringName, float] = {}
+## Meta level of each skill card the account owns above level 0 (RunConfig.skill_meta_levels), by card id.
+var meta_levels: Dictionary[StringName, int] = {}
+## The skills with their areas and durations grown for their meta level, by card id.
+var _boosted: Dictionary[StringName, SkillData] = {}
 ## While true (the commander is in the Hazard Trial room) a reward pick waits here instead of
 ## changing anything, so the copy in the room keeps what it took in. Turning it off applies the
 ## waiting picks in order, onto the state restored outside the room.
@@ -90,6 +94,7 @@ func _exit_tree() -> void:
 func reset() -> void:
 	_use_run_state_skills()
 	state.reset()
+	reset_meta_cache()
 	_cooldowns.clear()
 	_effects.clear()
 	_cooldown_totals.clear()
@@ -168,9 +173,46 @@ func cooldown_of(skill_id: StringName) -> float:
 	return REWARD_CONFIG.tier_cooldown(low + up) if REWARD_CONFIG != null else 0.0
 
 
-## A value of the skill on the tier it is held at (SkillData.get_tier_value).
+## A value of the skill on the tier it is held at (SkillData.get_tier_value), with the meta level.
 func tier_value(data: SkillData, key: StringName, level: int) -> float:
-	return data.get_tier_value(key, level, is_high_tier(data.id))
+	return boosted(data).get_tier_value(key, level, is_high_tier(data.id))
+
+
+## The card of a skill at the tier it is held at: the low tier of its pair, the high one after a rank up.
+func held_card(skill_id: StringName) -> StringName:
+	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
+	var data := _find(skill_id)
+	var up := 1 if is_high_tier(skill_id) and (data == null or not data.single_tier) else 0
+	return SkillCard.make_id(skill_id, low + up)
+
+
+## Meta level of the card the skill is held at.
+func meta_level(skill_id: StringName) -> int:
+	return meta_levels.get(held_card(skill_id), 0)
+
+
+## The skill with its areas and durations grown for its meta level; the skill itself at level 0.
+func boosted(data: SkillData) -> SkillData:
+	if data == null:
+		return null
+	if _boosted.values().has(data):
+		return data
+	var level := meta_level(data.id)
+	if level <= 0:
+		return data
+	var card := held_card(data.id)
+	if not _boosted.has(card):
+		_boosted[card] = SkillCollection.CONFIG.boost(data, level)
+	return _boosted[card]
+
+
+## Factor of one value of a held skill from its meta level, for visuals that read the skill data on their own.
+func meta_scale(skill_id: StringName, key: StringName) -> float:
+	return SkillCollection.CONFIG.key_mult(skill_id, key, meta_level(skill_id))
+
+
+func reset_meta_cache() -> void:
+	_boosted.clear()
 
 
 ## True while the skill in this slot still has its effect on the field.
@@ -265,7 +307,7 @@ func can_use(slot: int) -> bool:
 func activate(slot: int) -> SkillData:
 	if not can_use(slot):
 		return null
-	var data := _find(get_skill_id(slot))
+	var data := boosted(_find(get_skill_id(slot)))
 	if data == null:
 		return null
 	var level := get_level(slot)
@@ -274,6 +316,7 @@ func activate(slot: int) -> SkillData:
 	_cooldown_totals.erase(data.id)
 	_emit_cooldown(slot)
 	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
+	mult *= SkillCollection.CONFIG.damage_mult(SkillCard.tier_of(held_card(data.id)), meta_level(data.id))
 	match data.id:
 		&"whirlwind":
 			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
@@ -490,6 +533,8 @@ func _use_run_state_skills() -> void:
 	var shared := run_state.get(&"skill_state") as RunSkillState
 	if shared != null:
 		state = shared
+	if run_state.has_method(&"get_skill_meta_levels"):
+		meta_levels.assign(run_state.call(&"get_skill_meta_levels"))
 
 
 ## Every slot shows its skill's cooldown, an empty one shows none.

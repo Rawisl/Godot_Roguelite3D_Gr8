@@ -1,4 +1,5 @@
 [gd_scene format=3 uid="uid://uncn858pu5rm"]
+[ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag_scroll_ext"]
 
 [ext_resource type="PackedScene" uid="uid://bgpfww5ejjq45" path="res://ui/panels/panel_base.tscn" id="1_base"]
 [ext_resource type="Script" uid="uid://ch0qhvtgdqsrk" path="res://ui/panels/weapon_panel.gd" id="2_panel"]
@@ -26,6 +27,7 @@ autowrap_mode = 3
 horizontal_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="VBoxContainer" index="2"]
+script = ExtResource("drag_scroll_ext")
 follow_focus = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 330)

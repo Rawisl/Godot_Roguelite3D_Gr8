@@ -11,6 +11,8 @@ const SKIP_GRACE := 0.3
 ## street painting in memory through every run.
 const SHOP_SCENE_PATH := "res://ui/screens/meta_shop.tscn"
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
+const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
+const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
@@ -28,6 +30,9 @@ var _shop: Node
 var _update_entries: Array[UpdateLogEntry] = []
 ## The lesson board while it is open.
 var _board: LessonBoard
+## The chest screen while it is open.
+var _chest_screen: ChestScreen
+var _collection_screen: SkillCollectionScreen
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
@@ -50,6 +55,8 @@ var _board: LessonBoard
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
 @onready var _meta_shop: Button = %MetaShop
+@onready var _chests_row: Button = %Chests
+@onready var _collection_row: Button = %Collection
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
@@ -70,13 +77,15 @@ func _ready() -> void:
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
+	_refresh_chests_row()
+	_collection_row.text = tr(&"menu.collection")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_modes()
@@ -85,6 +94,9 @@ func _ready() -> void:
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
+	_chests_row.pressed.connect(_open_chests)
+	_collection_row.pressed.connect(_open_collection)
+	SaveManager.save_loaded.connect(_refresh_chests_row)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
@@ -339,6 +351,69 @@ func _close_shop() -> void:
 	_leaving_menu = false
 	_meta_shop.grab_focus()
 
+## The Chests row shows a red dot while a chest waits to be opened.
+func _refresh_chests_row() -> void:
+	var meta := SaveManager.get_section(SaveManager.META)
+	var held := 0
+	for chest_id in ChestScreen.CHEST_IDS:
+		held += SkillCollection.chest_count(meta, chest_id)
+	_chests_row.text = tr(&"menu.chests")
+	_chests_row.badge = held > 0
+
+
+## The menu fades out and the room camera glides to the chest spot, then the chest screen opens over the
+## room; its chest falls out of a portal there.
+func _open_chests() -> void:
+	if _chest_screen != null or _collection_screen != null or _leaving_menu or ScreenManager.has_dialog() \
+			or ScreenManager.is_fading():
+		return
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
+	await _room.go_to_chests()
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_chest_screen = CHEST_SCREEN.instantiate() as ChestScreen
+	_chest_screen.room = _room
+	layer.add_child(_chest_screen)
+	_chest_screen.closed.connect(_close_chests.bind(layer))
+
+
+## Back from the chest screen: the camera glides back and the menu returns.
+func _close_chests(layer: CanvasLayer) -> void:
+	_chest_screen = null
+	layer.queue_free()
+	_refresh_chests_row()
+	await _room.return_from_chests()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
+	_chests_row.grab_focus()
+
+
+## The skill collection screen over the menu room, on the same layer as the chest screen.
+func _open_collection() -> void:
+	if _collection_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_collection_screen = COLLECTION_SCREEN.instantiate() as SkillCollectionScreen
+	layer.add_child(_collection_screen)
+	_collection_screen.closed.connect(func() -> void:
+		_collection_screen = null
+		layer.queue_free()
+		_collection_row.grab_focus())
+
+
 ## Esc in the shop and on the mode page does what their Back button does.
 func go_back() -> void:
 	if _shop != null:
@@ -450,8 +525,8 @@ func _on_login_closed() -> void:
 func _refresh_account() -> void:
 	_account.visible = AuthService.is_available()
 	_leaderboard.visible = AuthService.is_available()
-	_meta_shop.focus_neighbor_bottom = _meta_shop.get_path_to(_leaderboard if _leaderboard.visible else _settings)
-	_settings.focus_neighbor_top = _settings.get_path_to(_leaderboard if _leaderboard.visible else _meta_shop)
+	_collection_row.focus_neighbor_bottom = _collection_row.get_path_to(_leaderboard if _leaderboard.visible else _settings)
+	_settings.focus_neighbor_top = _settings.get_path_to(_leaderboard if _leaderboard.visible else _collection_row)
 	_quit.focus_neighbor_bottom = _quit.get_path_to(_account if _account.visible else _play)
 	if AuthService.is_signed_in():
 		_account.text = UiFormat.tr_fmt(&"menu.account_signed_in", {"name": _account_name()})

@@ -1,4 +1,5 @@
 [gd_scene format=3 uid="uid://cufhia2itiib6"]
+[ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag_scroll_ext"]
 
 [ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_icon"]
 [ext_resource type="Script" uid="uid://bfh7r6iy6fawc" path="res://ui/screens/leaderboard.gd" id="1_lbd"]
@@ -182,6 +183,7 @@ theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Content/Panel/Inner/Table" unique_id=1739300042]
+script = ExtResource("drag_scroll_ext")
 custom_minimum_size = Vector2(0, 240)
 layout_mode = 2
 size_flags_vertical = 3

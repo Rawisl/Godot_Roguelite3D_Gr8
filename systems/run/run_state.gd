@@ -37,6 +37,12 @@ var run_seed: int = 0
 var start_wave: int = 1
 var start_mult: float = 1.0
 var victory_reached: bool = false
+## Chests picked up in this run by chest type (SkillCollection chest ids). The run end puts them in the
+## account's stock.
+var run_chests: Dictionary[StringName, int] = {}
+## Survival challenge result: the multiplier reached and the seconds lived, 0 outside the challenge.
+var survival_multiplier: float = 0.0
+var survival_time: float = 0.0
 ## The rules of the mode being played (RunConfig.mode).
 var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 ## The guided first run (RunConfig.tutorial): it records nothing in the save.
@@ -221,6 +227,11 @@ func get_start_level() -> int:
 	return _config.start_level if _config != null else 0
 
 
+## Meta level of the skill cards by card id, from the run config; empty without one.
+func get_skill_meta_levels() -> Dictionary[StringName, int]:
+	return _config.skill_meta_levels if _config != null else {}
+
+
 ## Gold a run starts with: the loaded run config (meta upgrades), else the game default.
 func get_starting_gold() -> int:
 	return _config.starting_gold if _config != null else GameConfig.starting_gold
@@ -260,6 +271,7 @@ func init_from_config(config: RunConfig) -> void:
 	pending_picks = 0
 	skill_state.reset()
 	skill_state.free_picks_granted = config.free_cards
+	skill_state.pool = config.skill_pool.duplicate()
 	rerolls_left = config.rerolls_per_run
 	mithril = 0
 	owned_weapons = [BASE_WEAPON]
@@ -271,6 +283,9 @@ func init_from_config(config: RunConfig) -> void:
 	hazard_used = false
 	hazard_session = {}
 	victory_reached = false
+	run_chests.clear()
+	survival_multiplier = 0.0
+	survival_time = 0.0
 	_configured = true
 
 
@@ -533,6 +548,28 @@ func roll_mithril(wave: int, chance: float) -> int:
 	return 1 if rng.randf() < minf(chance, 1.0) else 0
 
 
+## One chest more in the run, picked up by the commander.
+func add_chest(chest_id: StringName, count: int = 1) -> void:
+	if count <= 0:
+		return
+	run_chests[chest_id] = run_chests.get(chest_id, 0) + count
+	EventBus.chest_collected.emit(chest_id, get_chest_total())
+
+
+func get_chest_total() -> int:
+	var total := 0
+	for chest_id in run_chests:
+		total += run_chests[chest_id]
+	return total
+
+
+## Multiplies the chests of the run, each type rounded down. The survival challenge pays its reward with it.
+func multiply_chests(factor: float) -> void:
+	for chest_id in run_chests:
+		run_chests[chest_id] = floori(run_chests[chest_id] * maxf(factor, 0.0))
+	EventBus.chest_collected.emit(&"", get_chest_total())
+
+
 ## Adds Mithril and tells the HUD and the Fortress panel. Zero or negative amounts are ignored.
 func add_mithril(amount: int) -> void:
 	if amount <= 0:
@@ -556,6 +593,10 @@ func end_run(end_type: StringName = &"DEFEAT") -> void:
 	if _run_is_ended:
 		return
 	_run_is_ended = true
+	# Chests still on the ground are picked up with the run.
+	get_tree().call_group(&"chest_drops", &"collect_all")
+	# A survival challenge still running (the run was abandoned) is settled as a fall.
+	get_tree().call_group(&"survival_challenge", &"settle")
 	var summary := build_summary(end_type, get_run_result())
 	EventBus.run_ended.emit(end_type, summary)
 
@@ -586,6 +627,9 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		"run_elapsed": run_elapsed,
 		"run_seed": run_seed,
 		"victory_reached": victory_reached,
+		"chests": _chests_for_summary(),
+		"survival_multiplier": survival_multiplier,
+		"survival_time": survival_time,
 		"gold": gold,
 		"mithril": mithril,
 		"prestige_pending": prestige_pending,
@@ -607,6 +651,14 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		"training": is_training,
 		"beginner": is_beginner,
 	}
+
+
+## The run's chests as plain String keys, as the save and the run summary carry them.
+func _chests_for_summary() -> Dictionary:
+	var chests := {}
+	for chest_id in run_chests:
+		chests[String(chest_id)] = run_chests[chest_id]
+	return chests
 
 
 func _resolve_run_termination() -> void:

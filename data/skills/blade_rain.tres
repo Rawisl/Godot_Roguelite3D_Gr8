@@ -12,6 +12,7 @@ name_key = &"skill.blade_rain.name"
 description_key = &"skill.blade_rain.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+high_only_values = Array[StringName]([&"crack_damage", &"big_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
 &"big_damage": PackedFloat32Array(240, 315, 385),
 &"crack_damage": PackedFloat32Array(48, 63, 77),

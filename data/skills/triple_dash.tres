@@ -12,6 +12,7 @@ name_key = &"skill.triple_dash.name"
 description_key = &"skill.triple_dash.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+high_only_values = Array[StringName]([&"wave_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cone": PackedFloat32Array(90, 90, 90),
 &"cone_high": PackedFloat32Array(135, 135, 135),
