@@ -58,10 +58,8 @@ extends Resource
 ## takes to fly to its place on the HUD, while the fight stands still.
 @export var gift_hold: float
 @export var gift_flight: float
-## The Mithril comes once the Fortress is at this share of its max HP or under, the potion once the
-## commander is under this share of its own.
+## The Mithril comes once the Fortress is at this share of its max HP or under.
 @export var mithril_at: float
-@export var potion_under: float
 ## Real seconds a HUD bar stays enlarged while its HP changes after a repair or a potion.
 @export var bar_zoom_time: float
 

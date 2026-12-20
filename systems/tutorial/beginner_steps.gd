@@ -86,7 +86,7 @@ const SWAP_AGAIN := &"swap_again"
 const SWAP_PICK := &"swap_pick"
 ## Lessons that come when something happens in the run, whatever step runs, once for an account: the
 ## Mithril handed over once the Fortress has lost a fifth of its HP, used on the emergency repair; the
-## potion handed over once the commander is under half HP; and the word that a weapon broke and is
+## potion handed over once the first boss has come in; and the word that a weapon broke and is
 ## mended at the smithy.
 const GIFT_MITHRIL := &"gift_mithril"
 const GIFT_POTION := &"gift_potion"

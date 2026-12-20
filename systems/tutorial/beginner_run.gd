@@ -1125,8 +1125,8 @@ func _watch_fortress() -> void:
 		_mithril_wave = maxi(wave_manager.current_wave, 1)
 
 
-## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the commander half,
-## and so on down the list. The Mithril lesson waits for the break after the wave that brought the
+## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the first boss the
+## account meets has finished coming in (the potion), and so on down the list. The Mithril lesson waits for the break after the wave that brought the
 ## Fortress down to its mark, as the cards do: the commander walks to the gate for the repair.
 func _due_trigger() -> StringName:
 	var wall := stage.fortress()
@@ -1134,8 +1134,8 @@ func _due_trigger() -> StringName:
 			and wall.health.get_health_ratio() <= data.mithril_at \
 			and (wave_manager.wave_state == Enums.WaveState.PREP or (_mithril_wave > 0 and wave_manager.current_wave > _mithril_wave)):
 		return BeginnerSteps.GIFT_MITHRIL
-	var health := stage.hero_health()
-	if not _potion_given and health != null and health.hp > 0 and health.get_health_ratio() < data.potion_under:
+	# The boss's own entrance is over: the fight with it has begun.
+	if not _potion_given and wave_manager.wave_state == Enums.WaveState.BOSS_COMBAT:
 		return BeginnerSteps.GIFT_POTION
 	# A broken weapon brings the Recall Scroll straight away, with no card about the smithy.
 	if not _broken_told and _broken != &"":

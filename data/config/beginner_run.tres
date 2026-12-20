@@ -42,7 +42,6 @@ siege_time = 3.0
 gift_hold = 0.7
 gift_flight = 0.75
 mithril_at = 0.8
-potion_under = 0.5
 bar_zoom_time = 2.2
 card_foes = 7
 card_to_scroll = 3.0
