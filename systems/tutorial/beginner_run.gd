@@ -364,8 +364,9 @@ func view_free() -> bool:
 
 func allows(action: StringName) -> bool:
 	if gift != &"" and action in BeginnerSteps.HELD:
-		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it.
-		return _plays_through_gift() and action not in [&"dodge", &"battle_cry"]
+		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. The
+		# Recall Scroll holds nothing back.
+		return _plays_through_gift() and (gift == BeginnerSteps.GIFT_ITEM_SCROLL or action not in [&"dodge", &"battle_cry"])
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
@@ -379,7 +380,7 @@ func allows(action: StringName) -> bool:
 		return true
 	if step == BeginnerSteps.TAUNT and _pulled_siege and action in [&"attack", &"battle_cry", &"dodge"]:
 		return false
-	if practice.is_empty() and step in BeginnerSteps.ON_THE_MOVE:
+	if practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON):
 		return BeginnerSteps.allows(BeginnerSteps.WAIT_CRY, action)
 	return BeginnerSteps.allows(step, action)
 
@@ -429,7 +430,7 @@ func has_moved() -> bool:
 func holds_clicks() -> bool:
 	if gift != &"":
 		return not _plays_through_gift()
-	if _quiet or (practice.is_empty() and step in BeginnerSteps.ON_THE_MOVE):
+	if _quiet or (practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON)):
 		return false
 	if practice == &"trade" and step == BeginnerSteps.SMITHY:
 		return true
@@ -942,7 +943,8 @@ func _process(_delta: float) -> void:
 			# Its moment came as the step ended: it goes first, the next step is set up after it.
 			_back = next
 			_back_set_up = false
-			stage.freeze_fight()
+			if _stops_fight(_due_trigger()):
+				stage.freeze_fight()
 			_go(_due_trigger())
 		else:
 			_go(next)
@@ -984,11 +986,18 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
+## The cards and the Recall Scroll of a real run let the fight and the break's clock go on: the player
+## moves and buys meanwhile.
+func _stops_fight(lesson: StringName) -> bool:
+	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL])
+
+
 func _start_aside(lesson: StringName) -> void:
 	_back = step
-	stage.freeze_fight()
+	if _stops_fight(lesson):
+		stage.freeze_fight()
 	# Between waves the clock would run on under a lesson that stands the fight still.
-	_aside_held_clock = wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held
+	_aside_held_clock = _stops_fight(lesson) and wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held
 	if _aside_held_clock:
 		wave_manager.clock_held = true
 	_go(lesson)
@@ -1113,9 +1122,8 @@ func _due_trigger() -> StringName:
 	var health := stage.hero_health()
 	if not _potion_given and health != null and health.hp > 0 and health.get_health_ratio() < data.potion_under:
 		return BeginnerSteps.GIFT_POTION
+	# A broken weapon brings the Recall Scroll straight away, with no card about the smithy.
 	if not _broken_told and _broken != &"":
-		return BeginnerSteps.BROKEN_WEAPON
-	if TimeManager.pausable_real_time >= _scroll_at:
 		return BeginnerSteps.GIFT_SCROLL
 	if not _smithy_told and _smithy_asked:
 		if not TownStallPanel.is_any_open(get_tree()):
@@ -1171,7 +1179,7 @@ func _give(item: StringName) -> void:
 ## True while the dash or the Battlecry flies to the HUD in the beginner run: the fight and the keys go
 ## on, only that action waits for it to land.
 func _plays_through_gift() -> bool:
-	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY]
+	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY, BeginnerSteps.GIFT_ITEM_SCROLL]
 
 
 ## True while what is handed over waits for the press that sends it on.
@@ -1696,6 +1704,7 @@ func _go(next: StringName) -> void:
 			_card_due = not is_learned(BeginnerSteps.LESSON_REPAIRED)
 			_scroll_at_wave_end = not _card_due
 		BeginnerSteps.GIFT_SCROLL:
+			_broken_told = true
 			_scroll_at = INF
 			_give(BeginnerSteps.GIFT_ITEM_SCROLL)
 		BeginnerSteps.CLEAR_SIEGE:

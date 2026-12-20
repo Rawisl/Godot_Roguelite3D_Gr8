@@ -6,8 +6,8 @@ extends PanelContainer
 ## pointer lights the kind a step asks for (row_of).
 
 ## Steps the card stays through once the drawer was opened.
-const STEPS: Array[StringName] = [BeginnerSteps.CARD_SKILL, BeginnerSteps.CARD_TOWER, BeginnerSteps.WATCH_TOWER,
-	BeginnerSteps.CARD_PASSIVE]
+const STEPS: Array[StringName] = [BeginnerSteps.CARD_SKILL, BeginnerSteps.CARD_PASSIVE, BeginnerSteps.CARD_TOWER,
+	BeginnerSteps.WATCH_TOWER]
 
 ## The objective card, whose place this one takes.
 @export var hint_card: Control

@@ -3,7 +3,7 @@ extends PanelContainer
 ## From the wait after the wave the Battlecry was handed over in, a note in the middle of the screen asks
 ## the player to try the third-person view. It stays until the player switches the view once, then never
 ## comes back. An account that left before that sees it in its next run. It steps aside while the card
-## drawer is open and comes back once it is shut.
+## drawer is open or a reminder's arrow shows (ReminderArrows), and comes back after.
 
 const LESSON := &"view"
 
@@ -37,7 +37,8 @@ func _process(delta: float) -> void:
 		_stop()
 		return
 	var due := not _run.locks_view(false) and not _run.stage.town().in_town and not _run.is_busy() \
-			and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _drawer_open()
+			and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _drawer_open() \
+			and not ReminderArrows.is_up(get_tree())
 	if due and not visible:
 		var key := OS.get_keycode_string(_rig.view_toggle_key)
 		_try.text = "[center]%s[/center]" % tr(&"beginner.view_toast.try").format(

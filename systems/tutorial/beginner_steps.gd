@@ -134,7 +134,7 @@ const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, L
 	WHEEL_SWAP, TAP_DONE, CALL_WAVE]
 ## The practice lessons replay parts of the longer opening they were made from.
 const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
-	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
+	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_PASSIVE, CARD_TOWER, WATCH_TOWER, CHARACTER,
 	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN, FREE,
@@ -238,10 +238,10 @@ const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BA
 const SHUTS_DRAWER: Array[StringName] = [FIRST_ATTACK, DASH, TAUNT]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
 ## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
-const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
+const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_PASSIVE, CARD_TOWER]
 ## The cards lesson of the beginner run, in order. It stops the fight the first time the gold pays for a
 ## card in a break between waves, from the first countdown on, and is learned as a whole (LESSON_CARDS).
-const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE]
+const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_PASSIVE, CARD_TOWER, WATCH_TOWER]
 ## Steps of the beginner run each account sees once. Done in an earlier run, a step only keeps the run
 ## going: nothing is shown, lit, frozen or held back.
 ## A step is learned only once it is over: a run left in the middle of one teaches it again.
@@ -275,7 +275,7 @@ const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE
 const CHAPTERS: Array[Array] = [
 	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
 	[FIRST_ATTACK, COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK],
-	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE],
+	[CARD_RISE, CARD_SKILL, CARD_PASSIVE, CARD_TOWER, WATCH_TOWER],
 	[WATCH_SIEGE, CLEAR_SIEGE, GIFT_MITHRIL],
 	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT],
 	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, CALL_WAVE],

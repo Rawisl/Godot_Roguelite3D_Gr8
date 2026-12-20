@@ -22,13 +22,13 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 1
 }, {
-"allow": &"tower_upgrade_arrow",
-"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"tower_upgrade_arrow"],
+"allow": &"armored",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"armored"],
 "free": true,
 "rerolls": 0
 }, {
-"allow": &"armored",
-"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"armored"],
+"allow": &"tower_upgrade_arrow",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"tower_upgrade_arrow"],
 "free": true,
 "rerolls": 0
 }])

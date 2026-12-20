@@ -403,7 +403,7 @@ func _play_step(at: StringName, read_prompts: bool) -> void:
 ## The cards of the beginner run come when the gold pays for one: plays on, with that gold, until this
 ## card step begins or the lesson is past it.
 func _play_to_cards(goal: StringName, read_prompts := false) -> bool:
-	if not await _play_to(S.COUNTDOWN, read_prompts):
+	if _run.step not in S.CARD_LESSON and not await _play_to(S.COUNTDOWN, read_prompts):
 		return false
 	var price: int = _run.stage.rewards().config.card_price(0)
 	var stop := Time.get_ticks_msec() + 20000
@@ -669,6 +669,9 @@ func test_cards() -> void:
 	EventBus.reward_reroll_requested.emit()
 	await _frames(2)
 	assert_true(_run.step == S.CARD_SKILL and _gold.gold >= 100, "After the reroll a card can still be paid")
+	assert_true(not _run.stage.is_fight_frozen() and not TimeManager.is_paused and _run.allows(&"move_up") and not _run.holds_clicks(), "The cards stop nothing: the commander moves while buying")
+	await _play_to(S.CARD_PASSIVE)
+	assert_true(_steps.find(S.CARD_PASSIVE) < _steps.find(S.CARD_TOWER) or not _steps.has(S.CARD_TOWER), "The passive card comes before the tower's")
 	await _play_to(S.CARD_TOWER)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	var drawer := _pointer().reward_pick as RewardTray
@@ -694,9 +697,8 @@ func test_cards() -> void:
 	_play(S.VIEW)
 	await _wait_unpaused(BeginnerStage.GLIDE_OUT + 0.1)
 	assert_true(not rig.is_third_person() and rig._spot.is_finite() and rig.position.is_equal_approx(rig._spot), "T cannot interrupt the glide to the tower")
-	await _play_to(S.CARD_PASSIVE)
-	assert_true(tower.level == 2, "The card raised it once the view was on it")
 	await _play_to(S.COUNTDOWN2)
+	assert_true(tower.level == 2, "The card raised it once the view was on it")
 	assert_true(_rs.skill_state.passive.has(&"armored"), "The passive skill is held")
 	assert_true(_run.step == S.COUNTDOWN2 and not _hero.town_state.in_town, "Then wave 2 is called from outside the gate")
 	await _close()
@@ -1044,10 +1046,10 @@ func test_boss_armor_card() -> void:
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
-	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card stops the fight")
+	assert_true(await _until(func() -> bool: return card.visible, 4.0) and not TimeManager.is_paused, "Then the card shows, the fight going on")
 	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar and the sign alone")
 	await _until(func() -> bool: return false, 5.0)
-	assert_true(card.visible and TimeManager.is_paused and card._asking, "Then the notice waits for any key, button or tap")
+	assert_true(card.visible and not TimeManager.is_paused and card._asking, "Then the notice waits for any key, button or tap")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
 	assert_true(card._resisted_sign.damage_type == resisted and card._full_sign.damage_type != resisted, "It names what this boss resists")
 	var actives := _active_ids(99).size()

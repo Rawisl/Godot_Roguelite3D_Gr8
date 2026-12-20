@@ -13,6 +13,8 @@ const WORDS := {
 	PlayReminders.WEATHER: [&"beginner.weather.where", &"phone.beginner.weather"],
 }
 
+const GROUP := &"reminder_arrows"
+
 @export var speed_buttons: Control
 @export var start_button: Control
 ## The beginner run's light: no arrow comes while it lights something.
@@ -23,6 +25,10 @@ const WORDS := {
 @export var arrow_length := 54.0
 ## Between the bottom of what it points at and the arrow's tip.
 @export var arrow_gap := 10.0
+
+## The game's other lessons and notes on the HUD: no reminder comes while one of them shows, and the
+## ones that come on their own (BeginnerViewToast, BossArmorIntro) wait for a reminder to go.
+@export var notices: Array[Control] = []
 
 var _reminders: PlayReminders
 var _wave_manager: WaveManager
@@ -36,6 +42,7 @@ var _could_call := false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
@@ -53,6 +60,14 @@ func _look_for_run() -> void:
 		EventBus.next_wave_requested.connect(_on_wave_called)
 	else:
 		set_process(false)
+
+
+## True while a reminder's arrow is on the screen of the tree.
+static func is_up(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(GROUP):
+		if (node as CanvasItem).is_visible_in_tree():
+			return true
+	return false
 
 
 func showing() -> StringName:
@@ -96,6 +111,9 @@ func _on_wave_called() -> void:
 func _is_free() -> bool:
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
+	for notice in notices:
+		if _shown(notice):
+			return false
 	if _run == null:
 		return true
 	return (pointer == null or not pointer.is_lighting()) and _run.overlay == BeginnerSteps.OFF \
