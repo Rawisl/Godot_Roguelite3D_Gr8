@@ -431,6 +431,7 @@ func _release_shot() -> void:
 	var from := _shot_origin()
 	shot_released.emit(from, _shot_target)
 	p.fire(from, _shot_target, _lv.damage, data.projectile_speed, self)
+	EventBus.sfx_requested.emit(StringName("tower_%s_shot" % data.id), from, -1)
 	_shot_target = null
 	_volley_fired += 1
 	if _volley_fired < _lv.arrows_per_volley:

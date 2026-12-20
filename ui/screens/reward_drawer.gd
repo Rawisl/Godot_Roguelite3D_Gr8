@@ -79,6 +79,15 @@ var reduced_motion := false
 var _shut_since := 0.0
 var _nag_from := INF
 var _tab_rest := Vector2.ZERO
+var _grain_points := PackedVector2Array()
+var _grain_colors := PackedColorArray()
+var _grain_indices := PackedInt32Array()
+
+## Height kept free at the bottom of the screen (SafeArea), in the drawer's units.
+var _bottom_inset := 0.0
+## The same height in the tray's units, which the shut tab rises by.
+var _tab_lift := 0.0
+
 
 func _ready() -> void:
 	# The tutorial shuts the drawer through this group while a lesson holds it.
@@ -193,8 +202,30 @@ func _layout() -> void:
 		motion.kill()
 	frame.shadow_size = 12 if opened else 0
 	tray.scale = Vector2.ONE * minf(size.x / 1150.0, size.y / 960.0)
+	# On an iPhone the home bar keeps the bottom strip for its swipe. The shut tray stays out of
+	# sight under it and only the tab grows up past it; the open tray rides above it.
+	_bottom_inset = SafeArea.bottom_inset(self)
+	_tab_lift = _bottom_inset / maxf(tray.scale.y, 0.001)
 	tray.position = Vector2((size.x - tray.size.x * tray.scale.x) / 2, _target())
+	_fit_tab()
 	_place_bar_reach()
+
+
+## Raises the shut tab above the home bar and stretches it down to the tray; the open tab sits as
+## drawn. The strip that takes the taps just above the tab follows it.
+func _fit_tab() -> void:
+	var lift := _lift()
+	tab.size = Vector2(tab.size.x, 48.0 + lift)
+	tab.position = _tab_rest + Vector2(0, -lift) + _hop_offset()
+	var reach := tray.get_node_or_null(^"TabReach") as Control
+	if reach != null:
+		reach.position = _tab_rest + Vector2(0, -phone_tab_reach - lift)
+	tab.queue_redraw()
+
+
+## How far the tab stands raised: the home bar's height while the drawer is shut, else 0.
+func _lift() -> float:
+	return 0.0 if opened else _tab_lift
 
 ## Spans the home bar's width round the tab, from the reach strip above the tab to the screen's
 ## bottom edge; only while the drawer is shut.
@@ -203,16 +234,16 @@ func _place_bar_reach() -> void:
 		return
 	_bar_reach.visible = not opened
 	var width := maxf(tab.size.x, size.x * phone_bar_reach / maxf(tray.scale.x, 0.001))
-	var top := _tab_rest.y - phone_tab_reach
+	var top := _tab_rest.y - phone_tab_reach - _lift()
 	_bar_reach.position = Vector2(_tab_rest.x + tab.size.x / 2 - width / 2, top)
 	_bar_reach.size = Vector2(width, -top)
 
 func _target() -> float:
-	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
+	return size.y - (_bottom_inset + tray.size.y * tray.scale.y if opened else 0.0)
 
 ## Canvas height of the tray's top edge once the drawer is open, wherever its slide is now.
 func open_top() -> float:
-	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - tray.size.y * tray.scale.y)).y
+	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - _bottom_inset - tray.size.y * tray.scale.y)).y
 
 ## Slides the tray down if it is open, as the tab would.
 func collapse() -> void:
@@ -229,7 +260,8 @@ func _toggle(value: bool) -> void:
 		return
 	opened = value
 	_shut_since = TimeManager.pausable_real_time
-	tab.queue_redraw()
+	_fit_tab()
+	_place_bar_reach()
 	if _bar_reach != null:
 		_bar_reach.visible = not opened
 	tab.accessibility_name = tr(&"reward.drawer.tab_close") if opened else tr(&"reward.drawer.tab_open")
@@ -273,12 +305,32 @@ func _decorate() -> void:
 	roll.accessibility_name = tr(&"reward.drawer.reroll_name")
 
 func _wood() -> void:
-	for j in 64:
-		var grain := PackedVector2Array()
-		for x in range(16, 1041, 8):
-			grain.append(Vector2(x, 15 + j * 6 + 2 * sin(x * 0.03 + j) + sin(x * 0.08)))
-		tray.draw_polyline(grain, Color("ffbb610c"), 1.5, true)
+	if _grain_indices.is_empty():
+		_build_grain()
+	RenderingServer.canvas_item_add_triangle_array(tray.get_canvas_item(), _grain_indices, _grain_points, _grain_colors)
 	tray.draw_line(Vector2(883, 45), Vector2(883, 360), Color("976438"), 2)
+
+## The wood grain as one triangle array, one draw call: as 64 antialiased polylines it took about
+## 190. Each line is four rows of points, the outer two clear, for the same soft edge.
+func _build_grain() -> void:
+	var ink := Color("ffbb610c")
+	var clear := Color(ink, 0.0)
+	var offsets := PackedFloat32Array([-1.25, -0.25, 0.25, 1.25])
+	for j in 64:
+		var line := PackedVector2Array()
+		for x in range(16, 1041, 8):
+			line.append(Vector2(x, 15 + j * 6 + 2 * sin(x * 0.03 + j) + sin(x * 0.08)))
+		var first := _grain_points.size()
+		for i in line.size():
+			var along := line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]
+			var side := Vector2(-along.y, along.x).normalized()
+			for row in offsets.size():
+				_grain_points.append(line[i] + side * offsets[row])
+				_grain_colors.append(ink if row == 1 or row == 2 else clear)
+		for i in line.size() - 1:
+			for band in 3:
+				var a := first + i * 4 + band
+				_grain_indices.append_array(PackedInt32Array([a, a + 1, a + 5, a, a + 5, a + 4]))
 
 func _draw_tab() -> void:
 	var ink := Color("ffdb8a")
@@ -310,7 +362,7 @@ func beat_alert() -> void:
 		_nag_from = TimeManager.pausable_real_time
 	elif not due:
 		_nag_from = INF
-	tab.position = _tab_rest + _hop_offset()
+	tab.position = _tab_rest + Vector2(0, -_lift()) + _hop_offset()
 
 ## Shakes the tab now and every hop_period after, as if the drawer had been left shut too long.
 func nag_now() -> void:
@@ -346,8 +398,13 @@ func _hop_offset() -> Vector2:
 func tab_outline() -> PackedVector2Array:
 	var below := 0.0 if opened else hop_height * 2.0 + 8.0
 	var spread := below * 32.0 / 45.0
-	return PackedVector2Array([Vector2(-32 - spread, 47 + below), Vector2(0, 2), Vector2(210, 2),
-		Vector2(242 + spread, 47 + below)])
+	var lift := _lift()
+	if lift <= 0.0:
+		return PackedVector2Array([Vector2(-32 - spread, 47 + below), Vector2(0, 2), Vector2(210, 2),
+			Vector2(242 + spread, 47 + below)])
+	# Raised over the home bar: the sides drop straight down to the tray.
+	return PackedVector2Array([Vector2(-32 - spread, 47 + below + lift), Vector2(-32 - spread, 47 + below),
+		Vector2(0, 2), Vector2(210, 2), Vector2(242 + spread, 47 + below), Vector2(242 + spread, 47 + below + lift)])
 
 ## 0..1 through the glow's swell, on real time; Reduced motion holds it at the middle.
 func neon_pulse() -> float:
@@ -356,12 +413,13 @@ func neon_pulse() -> float:
 	return 0.5 - 0.5 * cos(TAU * TimeManager.real_time / neon_period)
 
 ## Wide faint dark strokes under a line: a soft shadow that each layer narrows and darkens.
+## Faint and wide, so they and the glow below go without antialiasing, which triples draw calls.
 func _tab_shadow(points: PackedVector2Array) -> void:
 	var layers := maxi(tab_shadow_layers, 1)
 	var shade := tab_shadow_color
 	for layer in layers:
 		shade.a = tab_shadow_color.a / layers
-		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers), true)
+		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers))
 
 ## A line with a neon glow of its own colour: wide faint strokes under it, the line a little brighter
 ## at the swell's high point.
@@ -370,7 +428,7 @@ func _neon_line(points: PackedVector2Array, colour: Color, width: float) -> void
 	var glow := colour
 	for layer in 3:
 		glow.a = lerpf(neon_glow_low, neon_glow_high, pulse) * (layer + 1) / 3.0
-		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0), true)
+		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0))
 	tab.draw_polyline(points, colour.lerp(Color.WHITE, minf(neon_core + neon_lift * pulse, 1.0)), width, true)
 
 ## 0..1 through the current beat, on real time so pause and game speed do not touch it.

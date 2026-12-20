@@ -7,6 +7,7 @@ extends CharacterBody3D
  
 signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
  
+const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const PATH_UPDATE_INTERVAL: float = 0.3
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
@@ -46,6 +47,15 @@ const WINDUP_TURN_LOCK: float = 0.4
 ## only starts one while its target is within this many degrees of its facing; otherwise it turns
 ## in place first.
 const SWING_START_FACE_DEG: float = 25.0
+## Survival challenge: the shortest wind-up of a unit, and the most metres a swing at the moving
+## commander reaches ahead (how far the commander gets during the wind-up).
+const CHALLENGE_MIN_WINDUP: float = 0.12
+const COMMIT_REACH_MAX: float = 3.0
+## Survival challenge: a unit going for the point ahead of the commander drops it and goes straight
+## for the commander once it is this close, and the longest it looks ahead.
+const INTERCEPT_CLOSE_DISTANCE: float = 4.0
+const INTERCEPT_MAX_LEAD: float = 2.5
+const INTERCEPT_MIN_COMMANDER_SPEED: float = 1.0
 ## Wind-ups at least this long show a telegraph on the ground.
 const TELEGRAPH_MIN_WINDUP: float = 0.6
 ## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
@@ -236,6 +246,15 @@ var breaking_through: bool = false
 ## A unit of the Hazard Trial room: it goes for the commander only, pays nothing on its own
 ## (the room counts the kill) and is never sent back or removed by the stuck ladder.
 var in_hazard_room: bool = false
+## A unit of the survival challenge: it goes for the commander only, whatever stands nearer, and pays
+## no reward (the spawner sets reward_scale to zero).
+var chase_commander_only: bool = false
+## Survival challenge: above 0 the unit runs for the point the commander is about to reach (its time to
+## get there times this) instead of the commander's back; 0 is a plain chaser.
+var intercept_bias: float = 0.0
+## Speed factor of the stage of the survival challenge this unit came in (1 at the first). Its wind-up is
+## shortened by it, so a faster unit also swings faster.
+var challenge_speed_factor: float = 1.0
 ## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
 var _charge_impacts: Dictionary[int, bool] = {}
@@ -339,6 +358,8 @@ func _ready() -> void:
 	_markers.setup(self)
 	add_child(_markers)
 	_collect_hurt_shapes()
+	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
+	MeshMerger.merge_under(self)
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -365,7 +386,8 @@ func _ready() -> void:
  
 	if scaled_damage == 0 and data != null:
 		scaled_damage = data.get_scaled_damage(wave_dmg_mult)
-	rush_active = data.is_charger or data.spawn_rush_speed_mult > 1.0
+	# A unit of the survival challenge walks to the commander; there is no rush along the lane to the Fortress.
+	rush_active = (data.is_charger or data.spawn_rush_speed_mult > 1.0) and not chase_commander_only
 
 	nav.radius = data.agent_radius if (data != null and "agent_radius" in data) else 0.5
 	nav.path_desired_distance = 1.0
@@ -991,7 +1013,7 @@ func enter_frenzy() -> void:
 
 
 ## Removes the unit with no gold, prestige or kill. The wave counts it as gone, so the wave can
-## end. False for a boss or a unit already dead. reason is STUCK or HARD_CAP, for the log.
+## end. False for a boss or a unit already dead. reason is STUCK, HARD_CAP or STAGE, for the log.
 func cull(reason: StringName) -> bool:
 	if is_dead or not can_be_culled():
 		return false
@@ -1008,7 +1030,8 @@ func cull(reason: StringName) -> bool:
 	_emit_died_without_reward()
 	current_state = Enums.EnemyState.DEAD
 	var model := get_node_or_null(^"Model") as Node3D
-	if reason == &"STUCK" and model != null and is_inside_tree():
+	# A unit sent away (stuck, or an old stage of the survival challenge) sinks into the ground in a puff of dust.
+	if (reason == &"STUCK" or reason == &"STAGE") and model != null and is_inside_tree():
 		play_relocate_dust(global_position)
 		var tween := create_tween()
 		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
@@ -1194,7 +1217,8 @@ func _has_navmesh() -> bool:
 ## attacks the nearest ground tower to open a way, and goes back to its usual
 ## targets once a path to the Fortress exists again.
 func _check_blocked_path() -> void:
-	if not _has_navmesh() or is_frenzied or _is_charger():
+	# A challenge unit never turns on a tower to open a way to the Fortress: it only wants the commander.
+	if chase_commander_only or not _has_navmesh() or is_frenzied or _is_charger():
 		return
 	if breaking_through:
 		if _fortress_reachable():
@@ -1612,6 +1636,7 @@ func _hit_charge_tower(tower: Tower) -> void:
 	# Scaled like every other hit of the wave; the tower then moves it to the structure curve.
 	var impact := maxi(1, int(round(float(data.impact_damage) * wave_dmg_mult)))
 	tower.take_damage(DamageInfo.new(impact, data.damage_type, self))
+	_sound_attack(&"enemy_siege")
 
 
 func _hit_charge_commander(commander: Node3D) -> void:
@@ -1828,7 +1853,7 @@ func _update_state(delta: float) -> void:
 			var dist_to_target: float = diff.length()
 			var attack_rng: float = _arrive_distance(current_target)
 			_set_nav_arrive_distance(attack_rng)
-			if dist_to_target <= attack_rng:
+			if dist_to_target <= attack_rng + _commit_reach():
 				change_state(Enums.EnemyState.ATTACK)
 				return
 			# Holding a slot but blocked by an obstacle/building; hit from here when in reach.
@@ -1994,9 +2019,41 @@ func _update_state(delta: float) -> void:
 			velocity = Vector3.ZERO
  
 func _get_attack_windup() -> float:
-	if data != null and data.attack_windup > 0.0:
-		return data.attack_windup
-	return GameConfig.enemy_windup_time
+	var windup := data.attack_windup if data != null and data.attack_windup > 0.0 else GameConfig.enemy_windup_time
+	if chase_commander_only:
+		windup = maxf(windup / maxf(challenge_speed_factor, 1.0), CHALLENGE_MIN_WINDUP)
+	return windup
+
+
+## Survival challenge: a swing at the commander is not given up because it keeps moving. The unit starts
+## it once the commander is within reach plus the ground the commander covers during the wind-up, and the
+## swing (and its cone on the ground) reaches that much further; the unit does not dash. 0 for any other unit.
+func _pursuit_point(t: Node3D) -> Vector3:
+	var point := _get_attack_point(t)
+	if intercept_bias <= 0.0 or not chase_commander_only or not _is_hero(t):
+		return point
+	var mover := t as CharacterBody3D
+	if mover == null:
+		return point
+	var flat := Vector3(mover.velocity.x, 0.0, mover.velocity.z)
+	if flat.length() < INTERCEPT_MIN_COMMANDER_SPEED:
+		return point
+	var gap := point - global_position
+	gap.y = 0.0
+	if gap.length() <= INTERCEPT_CLOSE_DISTANCE:
+		return point
+	var lead := minf(gap.length() / maxf(_move_speed(), 0.1), INTERCEPT_MAX_LEAD) * intercept_bias
+	return point + flat * lead
+
+
+func _commit_reach() -> float:
+	if not chase_commander_only or data == null or data.is_ranged or not _is_hero(current_target):
+		return 0.0
+	var mover := current_target as CharacterBody3D
+	if mover == null:
+		return 0.0
+	var flat := Vector3(mover.velocity.x, 0.0, mover.velocity.z)
+	return minf(flat.length() * _get_attack_windup(), COMMIT_REACH_MAX)
 
 
 ## Turns a step toward the point the unit swings at.
@@ -2030,7 +2087,11 @@ func _start_aiming_swing() -> void:
 ## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
 ## Bosses send their own telegraph for each attack, so they skip this one.
 func _send_swing_telegraph(windup: float) -> void:
-	if windup < TELEGRAPH_MIN_WINDUP or not _is_hero(current_target) or data == null or data.is_ranged:
+	if not _is_hero(current_target) or data == null or data.is_ranged:
+		return
+	# The challenge shortens the wind-up; the cone is still shown for a swing that is slow by its own numbers.
+	var base_windup := data.attack_windup if data.attack_windup > 0.0 else GameConfig.enemy_windup_time
+	if maxf(windup, base_windup) < TELEGRAPH_MIN_WINDUP:
 		return
 	if is_boss():
 		return
@@ -2069,6 +2130,13 @@ func _get_attack_interval() -> float:
 
 func _execute_attack_action() -> void:
 	_execute_melee_strike()
+
+
+## A common enemy sounds as it attacks: a swing at the hero, a thud on a building, a bow. Bosses
+## have sounds of their own.
+func _sound_attack(id: StringName) -> void:
+	if not is_boss():
+		EventBus.sfx_requested.emit(id, global_position, -1)
  
 func _execute_melee_strike() -> void:
 	if current_target == null or not is_instance_valid(current_target) or not _is_target_valid(current_target):
@@ -2077,6 +2145,9 @@ func _execute_melee_strike() -> void:
 	var diff := _get_attack_point(current_target) - global_position
 	diff.y = 0.0
 	var dist := diff.length()
+	var at_hero := _is_hero(current_target)
+	if at_hero:
+		_sound_attack(&"enemy_swing")
 	if strike_observer.is_valid():
 		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
 		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
@@ -2101,6 +2172,8 @@ func _execute_melee_strike() -> void:
 			kb_force = 0.0
 		var info := DamageInfo.new(dmg, dmg_type, self, kb_force, hit_dir)
 		current_target.take_damage(info)
+		if not at_hero:
+			_sound_attack(&"enemy_siege")
  
 func _move_towards_direction(dir: Vector3) -> void:
 	var move_dir := dir
@@ -2121,7 +2194,7 @@ func _update_target_tracking(delta: float) -> void:
 	if _path_timer >= PATH_UPDATE_INTERVAL:
 		_path_timer = 0.0
 		if current_target != null and is_instance_valid(current_target):
-			nav.target_position = _get_attack_point(current_target)
+			nav.target_position = _pursuit_point(current_target)
 		elif has_target_position:
 			nav.target_position = current_target_position
 		else:
@@ -2130,7 +2203,7 @@ func _update_target_tracking(delta: float) -> void:
 func _update_navigation_movement(_delta: float) -> void:
 	var target_dest := Vector3.ZERO
 	if current_target != null and is_instance_valid(current_target):
-		target_dest = _get_attack_point(current_target)
+		target_dest = _pursuit_point(current_target)
 	elif has_target_position:
 		target_dest = current_target_position
  
@@ -2326,7 +2399,7 @@ func _find_closest_valid_tower_any() -> Node3D:
 	return closest
  
 func _find_best_target() -> void:
-	if in_hazard_room or _is_charger():
+	if in_hazard_room or chase_commander_only or _is_charger():
 		_find_default_target()
 		return
 	if current_state == Enums.EnemyState.FRENZY:
@@ -2429,7 +2502,7 @@ func _find_best_target() -> void:
 	_find_default_target()
  
 func _find_default_target() -> void:
-	if in_hazard_room:
+	if in_hazard_room or chase_commander_only:
 		# The room has no tower or Fortress: the commander is the only target.
 		var cmd := _get_valid_commander()
 		if cmd != null:
@@ -2581,7 +2654,7 @@ func _set_nav_arrive_distance(_arrive: float) -> void:
 func _melee_reach() -> float:
 	var rng: float = data.attack_range if data else 1.5
 	if _is_hero(current_target):
-		return rng + HERO_HIT_RADIUS + _attack_lunge()
+		return rng + HERO_HIT_RADIUS + _attack_lunge() + _commit_reach()
 	return rng + 0.6
 
 
@@ -2635,6 +2708,9 @@ func _get_active_melee_attackers_count(cmd: Node3D) -> int:
 ## At most max_aggro_melee regular melee units close in on the hero. True when this unit may: it
 ## already holds a place, takes a free one, or needs none (ranged, flying, FRENZY, boss).
 func _try_hold_hero_place(cmd: Node3D) -> bool:
+	# The survival challenge has no limit on the units that attack the commander.
+	if chase_commander_only:
+		return true
 	if _holds_hero_place or is_boss() or is_frenzied or data == null or data.is_ranged or data.is_flying:
 		return true
 	if _get_active_melee_attackers_count(cmd) >= GameConfig.max_aggro_melee:

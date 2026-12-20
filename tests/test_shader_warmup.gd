@@ -44,9 +44,12 @@ func _ready() -> void:
 	test_web_list_finds_the_run()
 	await test_draws_in_front_and_frees()
 	await test_draws_in_batches()
+	await test_waits_for_background_compiles()
+	await test_gives_up_on_stuck_compiles()
 	test_web_list_builds_the_guide_book()
 	test_rampage_blade_samples()
 	test_scene_copy_samples_collected()
+	test_boss_samples_collected()
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
@@ -237,6 +240,68 @@ func test_draws_in_batches() -> void:
 	stage.queue_free()
 
 
+## With background compiles (the patched Web template) every sample stays in the tree until the
+## browser reports no program left.
+func test_waits_for_background_compiles() -> void:
+	var stage := _stage()
+	var warmup := ShaderWarmup.new()
+	warmup.list = _small_list()
+	warmup.items_per_frame = 1
+	var pending := [3]
+	var held := [false]
+	WarmupView.pending_source = func() -> int:
+		return pending[0]
+	var steps: Array = []
+	warmup.progress.connect(func(done: int, total: int) -> void: steps.append([done, total]))
+	var finished := [false]
+	warmup.finished.connect(func() -> void: finished[0] = true)
+	stage.add_child(warmup)
+	for i in 120:
+		await get_tree().process_frame
+	var total: int = steps[-1][1] if not steps.is_empty() else 0
+	var groups := warmup.get_children().filter(func(n: Node) -> bool:
+		return n is Node3D and not n.is_queued_for_deletion()).size() if is_instance_valid(warmup) else 0
+	held[0] = not finished[0] and groups > 2 and steps[-1][0] < total
+	_check(held[0], "background_compiles: all %d groups stay drawn while programs compile" % groups)
+	while pending[0] > 0:
+		pending[0] -= 1
+		await get_tree().process_frame
+	for i in 30:
+		await get_tree().process_frame
+	var rising := true
+	for i in range(1, steps.size()):
+		rising = rising and steps[i][0] >= steps[i - 1][0]
+	_check(finished[0] and rising and steps[-1][0] == total,
+			"background_compiles: finishes with a full, never falling progress")
+	WarmupView.pending_source = Callable()
+	stage.queue_free()
+
+
+## A program the browser never reports does not hold the loading screen for good.
+func test_gives_up_on_stuck_compiles() -> void:
+	var before := WarmupView.stall_seconds
+	WarmupView.stall_seconds = 0.2
+	WarmupView.pending_source = func() -> int:
+		return 2
+	var returned := [false]
+	var wait := func() -> void:
+		await WarmupView.shaders_compiled(get_tree())
+		returned[0] = true
+	wait.call()
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	_check(returned[0], "background_compiles: gives up when nothing finishes")
+	_check(not WarmupView.background_allowed(), "background_compiles: off again once the warm-ups are gone")
+	var uncovered := ShaderWarmup.new()
+	uncovered.list = _small_list()
+	uncovered.covered = false
+	var stage := _stage()
+	stage.add_child(uncovered)
+	_check(not WarmupView.background_allowed(), "background_compiles: never asked for behind the menu")
+	stage.queue_free()
+	WarmupView.pending_source = Callable()
+	WarmupView.stall_seconds = before
+
+
 func test_web_list_builds_the_guide_book() -> void:
 	_check(ENCYCLOPEDIA in WEB_LIST.ui_scenes, "web_list_builds_the_guide_book: the encyclopedia is in the UI scenes")
 
@@ -282,6 +347,27 @@ func test_scene_copy_samples_collected() -> void:
 	var instanced: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[2] != null)
 	_check(found["particles"].size() > 0 or instanced, "scene_copy_samples_collected: with its blade particles")
 	_check(found["sprites"].any(func(n: Node) -> bool: return n is Label3D), "scene_copy_samples_collected: and its band mark")
+	_free_found(found)
+
+
+## The Necromancer hands over every effect it builds later, its phantoms with their skeletons.
+func test_boss_samples_collected() -> void:
+	var list := ShaderWarmupList.new()
+	list.scenes = PackedStringArray(["res://entities/enemy/necromancer/necromancer.tscn"])
+	var found := ShaderWarmup.collect(list)
+	var shaders := {}
+	for entry in found["meshes"]:
+		for mat in entry[1]:
+			if mat is ShaderMaterial:
+				shaders[(mat as ShaderMaterial).shader.resource_path.get_file()] = true
+	var wanted := ["necro_energy.gdshader", "necro_ghost.gdshader", "necro_ground.gdshader", "necro_pool.gdshader",
+			"necro_solid.gdshader"]
+	_check(wanted.all(func(file: String) -> bool: return shaders.has(file)),
+			"boss_samples_collected: every spell shader is drawn (%s)" % [shaders.keys()])
+	var ghosts: Array = found["sprites"].filter(func(n: Node) -> bool:
+		return not n.find_children("*", "Skeleton3D", true, false).is_empty())
+	_check(ghosts.size() == 2 and ghosts.all(func(n: Node) -> bool: return n.get_script() == null),
+			"boss_samples_collected: both phantoms are drawn whole, skeletons kept (%d)" % ghosts.size())
 	_free_found(found)
 
 

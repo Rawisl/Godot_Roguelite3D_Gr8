@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b0i0lr22f1lbn"]
+
+[ext_resource type="Shader" uid="uid://di61x3kt36iw3" path="res://art/shaders/survival_dome.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "survival_dome"
+render_priority = 0
+shader = ExtResource("1_shader")

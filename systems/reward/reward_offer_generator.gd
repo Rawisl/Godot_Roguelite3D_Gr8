@@ -223,7 +223,7 @@ static func _new_candidates(state: RunSkillState, catalog: Array[SkillData], con
 			continue
 		if data.requires_flag != &"" and not state.has_flag(data.requires_flag):
 			continue
-		if config.active_has_tier(data.id, tier, data.single_tier):
+		if config.active_has_tier(data.id, tier, data.single_tier) and state.pool_allows(data.id, tier):
 			out.append(data)
 	return out
 

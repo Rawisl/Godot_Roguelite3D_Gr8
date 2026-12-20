@@ -250,6 +250,8 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxEmpty" id="scroll_none"]
+
 [sub_resource type="StyleBoxEmpty" id="card_focus"]
 
 [sub_resource type="StyleBoxFlat" id="card_hover"]
@@ -458,6 +460,16 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 
 [resource]
+VScrollBar/styles/scroll = SubResource("scroll_none")
+VScrollBar/styles/scroll_focus = SubResource("scroll_none")
+VScrollBar/styles/grabber = SubResource("scroll_none")
+VScrollBar/styles/grabber_highlight = SubResource("scroll_none")
+VScrollBar/styles/grabber_pressed = SubResource("scroll_none")
+HScrollBar/styles/scroll = SubResource("scroll_none")
+HScrollBar/styles/scroll_focus = SubResource("scroll_none")
+HScrollBar/styles/grabber = SubResource("scroll_none")
+HScrollBar/styles/grabber_highlight = SubResource("scroll_none")
+HScrollBar/styles/grabber_pressed = SubResource("scroll_none")
 default_font = ExtResource("ui_text")
 default_font_size = 24
 AlertT1/base_type = &"PanelContainer"

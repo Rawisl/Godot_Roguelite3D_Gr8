@@ -50,3 +50,4 @@ func _execute_attack_action() -> void:
 			arrow.tower_fire_slow_pct = data.tower_fire_slow_pct
 			arrow.tower_fire_slow_duration = data.tower_fire_slow_duration
 		arrow.launch(spawn_pos, target_center, dmg, self, dmg_type, true, 2.5, current_target, spd)
+		_sound_attack(&"enemy_bow")

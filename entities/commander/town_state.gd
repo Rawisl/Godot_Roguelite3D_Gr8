@@ -19,6 +19,8 @@ var in_town: bool = false
 var crossed_on_foot: bool = false
 ## Keeps the gate shut both ways while the beginner run needs the commander on this side.
 var gate_held: bool = false
+## The survival challenge keeps the gate open to the arena at every moment.
+var challenge_open: bool = false
 
 var _commander: CharacterBody3D
 ## Game seconds of the landing animation still to run; no input is taken meanwhile.
@@ -87,7 +89,7 @@ func gate_refusal() -> StringName:
 		return REASON_UNAVAILABLE if is_landing() else REASON_NONE
 	if _commander.is_stunned:
 		return REASON_UNAVAILABLE
-	return REASON_NONE if _commander.get_wave_state() == STATE_PREP or _flag_called_early() else REASON_WAVE
+	return REASON_NONE if is_open_to_arena() else REASON_WAVE
 
 
 ## A flag called early opens the gate until the next flag starts; once inside, the commander may
@@ -107,7 +109,7 @@ func is_gate_open() -> bool:
 
 ## True while anyone may walk in from the arena: between waves, or once a flag is called early.
 func is_open_to_arena() -> bool:
-	return not gate_held and (_commander.get_wave_state() == STATE_PREP or _flag_called_early())
+	return not gate_held and (challenge_open or _commander.get_wave_state() == STATE_PREP or _flag_called_early())
 
 
 ## True when the commander stands where the gate can be used from its side.
@@ -177,6 +179,7 @@ func clamp_position() -> void:
 
 func reset() -> void:
 	_landing_left = 0.0
+	challenge_open = false
 	if not in_town:
 		return
 	in_town = false

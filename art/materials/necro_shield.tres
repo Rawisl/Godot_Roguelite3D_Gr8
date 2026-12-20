@@ -1,7 +1,11 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://dnv1mwhgows3p"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dnv1mwhgows3p"]
+
+[ext_resource type="Shader" path="res://art/shaders/necro_energy.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0.45, 0.25, 0.95, 0.35)
+shader = ExtResource("1_shader")
+shader_parameter/shell = 1.0
+shader_parameter/alpha_max = 0.8
+shader_parameter/scroll = 0.6
+shader_parameter/tile_u = 5.0
+shader_parameter/tile_v = 4.0

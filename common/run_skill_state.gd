@@ -22,6 +22,13 @@ var free_picks_left: int:
 ## Rarity tier (RewardConfig.Tier) of each skill in a slot and each stat card taken, fixed from the
 ## card that brought it.
 var tiers: Dictionary[StringName, int] = {}
+## Skill cards (SkillCard ids) that may come as a new active skill: the pool the account took into the
+## run. Empty offers every card. RunState sets it with the run config; reset() keeps it.
+var pool: Array[StringName] = []
+
+## True when a new active skill may come at this tier: no pool, or its card is in the pool.
+func pool_allows(skill_id: StringName, tier: int) -> bool:
+	return pool.is_empty() or pool.has(SkillCard.make_id(skill_id, tier))
 
 func _init() -> void:
 	reset()

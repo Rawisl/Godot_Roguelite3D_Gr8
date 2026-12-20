@@ -25,6 +25,9 @@ var scrolls: int = 0
 var repair_used: bool = false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0
+## The survival challenge: the scroll costs nothing and its cast takes this long (below 0 keeps the usual).
+var free_scrolls: bool = false
+var cast_time_override: float = -1.0
 
 var _commander: CharacterBody3D
 
@@ -49,6 +52,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func reset() -> void:
 	cancel_cast()
+	free_scrolls = false
+	cast_time_override = -1.0
 	potions = 0
 	scrolls = 0
 	repair_used = false
@@ -161,13 +166,13 @@ func is_casting() -> bool:
 
 ## Starts reading a scroll. The scroll is spent only when the cast ends.
 func start_cast() -> bool:
-	if scrolls <= 0 or is_casting() or not _can_use() or _commander.is_in_town():
+	if (scrolls <= 0 and not free_scrolls) or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
 	if _commander.is_stunned or _commander.is_dodging:
 		return false
 	if TownArea.find(get_tree()) == null:
 		return false
-	cast_left = GameConfig.scroll_cast_time
+	cast_left = cast_time_override if cast_time_override >= 0.0 else GameConfig.scroll_cast_time
 	_commander.begin_cast(cast_left)
 	EventBus.scroll_cast_changed.emit(cast_left)
 	return true
@@ -187,7 +192,8 @@ func tick_cast(delta: float) -> void:
 	if cast_left > 0.0:
 		EventBus.scroll_cast_changed.emit(cast_left)
 		return
-	scrolls -= 1
+	if not free_scrolls:
+		scrolls -= 1
 	EventBus.scroll_cast_changed.emit(0.0)
 	_changed()
 	var area := TownArea.find(get_tree())

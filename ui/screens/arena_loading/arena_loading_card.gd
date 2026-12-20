@@ -1,34 +1,36 @@
 class_name ArenaLoadingCard
 extends Control
 
+## Each illustration is loaded when its card shows and let go when the card hides: five full-screen
+## prints held at once took about 18 MB of a phone browser's memory for the whole run.
 const ENTRIES := [
 	{
 		"key": "fallen",
-		"art": preload("res://ui/screens/arena_loading/fallen.png"),
+		"art": "res://ui/screens/arena_loading/fallen.png",
 		"ink": Color("#332623"),
 		"light": Color("#ead1a4"),
 	},
 	{
 		"key": "bulwark",
-		"art": preload("res://ui/screens/arena_loading/bulwark.png"),
+		"art": "res://ui/screens/arena_loading/bulwark.png",
 		"ink": Color("#1f2a38"),
 		"light": Color("#d1d9d1"),
 	},
 	{
 		"key": "bomb_squad",
-		"art": preload("res://ui/screens/arena_loading/bomb_squad.png"),
+		"art": "res://ui/screens/arena_loading/bomb_squad.png",
 		"ink": Color("#3a1625"),
 		"light": Color("#f2b375"),
 	},
 	{
 		"key": "sword_training",
-		"art": preload("res://ui/screens/arena_loading/sword_training.png"),
+		"art": "res://ui/screens/arena_loading/sword_training.png",
 		"ink": Color("#351c29"),
 		"light": Color("#f3c695"),
 	},
 	{
 		"key": "surrounded",
-		"art": preload("res://ui/screens/arena_loading/surrounded.png"),
+		"art": "res://ui/screens/arena_loading/surrounded.png",
 		"ink": Color("#382418"),
 		"light": Color("#edc283"),
 		# Leave room above and below the fox so the whole ring fits in the print.
@@ -59,7 +61,10 @@ var _boil_frame := -1
 func _ready() -> void:
 	_stamp.draw.connect(_draw_stamp)
 	_stamp.resized.connect(_stamp.queue_redraw)
-	visibility_changed.connect(func() -> void: set_process(is_visible_in_tree()))
+	visibility_changed.connect(func() -> void:
+		set_process(is_visible_in_tree())
+		if not visible:
+			_art.texture = null)
 	set_process(is_visible_in_tree())
 
 
@@ -96,7 +101,7 @@ func show_random_entry() -> void:
 	var width: float = entry.get("width", 0.9)
 	_panel.anchor_left = (1.0 - width) * 0.5
 	_panel.anchor_right = (1.0 + width) * 0.5
-	_art.texture = entry["art"]
+	_art.texture = load(entry["art"]) as Texture2D
 	var print_material := _art.material as ShaderMaterial
 	print_material.set_shader_parameter("ink", entry["ink"])
 	print_material.set_shader_parameter("highlight", entry["light"])

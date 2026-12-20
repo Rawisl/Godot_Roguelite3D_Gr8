@@ -368,7 +368,7 @@ func show_card(card: Dictionary) -> void:
 		_level.text = UiFormat.tr_fmt(&"reward.level.up",
 			{"from": card.get("level", 0), "to": card.get("next_level", 1)})
 	_place_tags()
-	_desc.text = tr(data.description_key) if data != null else ""
+	_desc.text = UiFormat.plain(tr(data.description_key)) if data != null else ""
 	var max_level := data.get_max_level() if data != null else 0
 	tooltip_text = UiFormat.tr_fmt(&"reward.card.tip", {"desc": _desc.text, "max": max_level})
 	visible = true

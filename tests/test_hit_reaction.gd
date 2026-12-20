@@ -48,6 +48,27 @@ func _step(seconds: float) -> void:
 	_manager._process(seconds)
 
 
+## The commander's own hits sound of what they cut; a tower's hit keeps enemy_hit.
+func _test_commander_sounds() -> void:
+	var cases := [["a bare skeleton", &"grunt", &"sword_hit_bone"], ["a knight", &"knight", &"sword_hit_armor"]]
+	for case: Array in cases:
+		var unit := _unit(&"enemy")
+		(unit[0] as Node3D).set_script(preload("res://tests/hit_reaction_unit.gd"))
+		var data := EnemyData.new()
+		data.id = case[1]
+		(unit[0] as Node3D).set(&"data", data)
+		_sounds.clear()
+		var info := DamageInfo.new(5)
+		info.hit_by_commander = true
+		(unit[3] as HealthComponent).take_damage(info)
+		_check("the commander's hit on %s plays %s" % [case[0], case[2]], _sounds == [case[2]])
+		_sounds.clear()
+		info.is_skill = true
+		(unit[3] as HealthComponent).take_damage(info)
+		_check("a skill on %s keeps the light tick" % case[0], _sounds == [&"enemy_hit"])
+		(unit[0] as Node3D).free()
+
+
 func _run() -> void:
 	var enemy := _unit(&"enemy")
 	var unit: Node3D = enemy[0]
@@ -63,6 +84,7 @@ func _run() -> void:
 	_check("other enemies keep moving", (other[2] as AnimationPlayer).speed_scale == 1.0)
 	_check("the game is not stopped", Engine.time_scale > 0.0 and not get_tree().paused)
 	_check("the enemy hit sound plays", _sounds == [&"enemy_hit"])
+	_test_commander_sounds()
 	_step(0.06)
 	_check("after 0.05 s the animation runs at its own speed again", is_equal_approx(player.speed_scale, 1.3))
 	_check("the flash is still on before 0.1 s", mesh.material_overlay == _manager.flash_material)

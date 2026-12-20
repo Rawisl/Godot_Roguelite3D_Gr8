@@ -15,11 +15,22 @@ const UNSHADED_DITHER_SHADER := preload("res://art/shaders/unshaded_dither.gdsha
 ## Opacity the wall fades down to, lower than a tower because the wall is much bigger.
 @export_range(0.0, 1.0) var occluded_alpha: float = 0.2
 
+## Joins the still meshes of each section into one per material, to draw the fortress in a few calls.
+@export var merge_meshes := true
+## Parts that stay their own nodes: the level finds the wall slots' pads by path (ArenaLevel.WALL_PADS).
+## The merge frees every other block, so code that finds a block by path (an effect or outline per
+## block) must add that node's name here.
+const KEEP_APART: Array[StringName] = [&"TowerPad"]
+
 var _converted: Dictionary = {}
 
 
 func _ready() -> void:
 	add_to_group(&"occluder")
+	# The wall blocks, trims and arches of each section draw as one mesh per material
+	# (StaticMeshMerger) before their materials are turned into fading ones.
+	if merge_meshes:
+		StaticMeshMerger.merge_sections(self, KEEP_APART)
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		_prepare(node as GeometryInstance3D)
 

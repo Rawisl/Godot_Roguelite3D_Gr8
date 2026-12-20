@@ -42,6 +42,9 @@ var _strength := 0.0
 
 
 func _ready() -> void:
+	# Keeps following the camera while the game is paused: the defeat and victory views move the
+	# camera over a paused arena, and a fog held still there shows as a flat sheet.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var puff_mesh := QuadMesh.new()
 	puff_mesh.size = Vector2(9.0, 5.0)
 	puff_mesh.material = _make_material(color, clear_keep, true, 1.6, 1.2)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ChestData" format=3 uid="uid://ddggqgdg3aor4"]
+
+[ext_resource type="Script" uid="uid://c1pjnah3nnm2c" path="res://common/chest_data.gd" id="1_chest"]
+[ext_resource type="PackedScene" path="res://art/models/chests/chest_special.glb" id="3_model"]
+[ext_resource type="Texture2D" path="res://ui/icons/chests/chest_special.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_chest")
+id = &"dusk"
+name_key = &"chest.dusk.name"
+icon = ExtResource("2_icon")
+model = ExtResource("3_model")
+color = Color(1, 0.6, 0.2, 1)
+tier_weights = PackedFloat32Array(35, 35, 22, 8)
+shards_per_duplicate = 2

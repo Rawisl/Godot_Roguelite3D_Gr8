@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="SurvivalChallengeConfig" format=3 uid="uid://cygq5fyi61p3x"]
+
+[ext_resource type="Script" uid="uid://cg2gs6n8ah0ch" path="res://common/survival_challenge_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")

@@ -911,3 +911,44 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_rupture_cracks | lõi `#FFEBB3`, quầng `#FF7A1A` | Vết nứt năng lượng nóng rồi nguội trên mặt đất sau đòn giáng | `art/materials/skill_rupture_cracks.tres` (`core_color`, `glow_color`) |
 | skill_shield_shell | lõi `#FFF2BF`, quầng `#FFB847` | Vỏ khiên Linh Hồ Thuẫn, chỗ sáng khi chặn, vết nứt, và màu vòng nổ khi khiên vỡ | `art/materials/skill_shield_shell.tres` (`core_color`, `glow_color`) |
 | skill_sprite (Linh Hồ Thuẫn, Thương Huyền Bí, Lốc Hút, Lôi Giáng, Thác Thiên, Huyễn Ảnh) | theo skill | Hạt, mảnh vỡ, vòng sàn, chữ cổ và quầng sáng dùng chung một multimesh (`art/materials/skill_sprite.tres`, độ sáng `brightness`): màu từng hạt lấy từ quầng và lõi của skill (Linh Hồ Thuẫn vàng, Thương Huyền Bí tím, Lôi Giáng xanh nhạt, Thác Thiên xanh nước, Huyễn Ảnh xanh lam) hoặc `rim`, `spark`, `core` của bộ màu kiếm (Lốc Hút) |
+
+## Rương và bộ sưu tập kỹ năng
+
+Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện gỗ. Màu chỉnh ở `@export` của từng script hoặc ở `.tres` của rương, không có trong code logic.
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| chest_ash | `#A3A3AD` | Màu rương thường: ô màu thay icon trên màn Rương, và cột sáng khi rương rơi trong trận | `data/config/chests/ash.tres` (`color`) |
+| chest_dusk | `#FF9933` | Màu rương đặc biệt, dùng như trên | `data/config/chests/dusk.tres` (`color`) |
+| chest_icon | thân `#6B421F`, nắp `#85572B`, viền kim loại `#A3A3AD` (thường) và `#FF9933` (đặc biệt) | Icon hai loại rương trên màn Rương (vẽ bằng SVG) | `ui/icons/chests/chest_common.svg`, `chest_special.svg`, gắn ở `icon` của `data/config/chests/*.tres` |
+| chest_stage | rương 3D theo loại (`ChestData.model`): rương thường là gỗ nâu và thép xám bạc (`art/models/chests/chest_common.glb`), rương đặc biệt là gỗ tím sẫm, viền vàng và đá quý xanh (`chest_special.glb`); ánh sáng bên trong, vũng sáng trên miệng rương, các chùm tia neon rộng (`shaft_*`), tia mảnh và hạt sáng đúng màu bậc `TierRing.color(tier)` (`tier_mix` 1; hạ xuống để pha vàng ấm `warm_color`) | Rương trên trang lật thẻ: lắc, lấy đà, bật nắp, ánh sáng lọt khe nắp, tia sáng, hạt sáng bay lên, đóng nắp | `ui/screens/chest_stage.gd` (`warm_color`, `tier_mix`, nhóm Timeline, Shake, Lid, Light, `ray_*`, `floater_*`, `glow_*`, `ring_*`) |
+| chest_card_back | mặt sau thẻ: màu bậc tối đi 70% | Thẻ kết quả khi còn úp, trước khi lật | `ui/screens/chest_result_card.gd` (`back_darken`, `flip_time`) |
+| chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
+| chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
+| chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
+| chest_portal | lõi tím sẫm `#33128C`, vành và vệt xoáy tím nhạt `#D9B3FF`, đèn tím theo cổng | Cổng trên không phía trên chỗ đặt rương, rương rơi ra từ đây | `ui/screens/chest_portal.gd` (`core_color`, `rim_color`, `brightness`, `spin_speed`, `light_energy`), `chest_portal.gdshader` |
+| chest_spot | camera trượt tới chỗ đặt rương, đèn ấm `#FFD18C` rọi sàn | Cảnh quán trọ khi mở màn Rương | `levels/menu_room/menu_room.gd` (nhóm Chests: `chest_spot`, `chest_camera_position`, `chest_camera_rotation_degrees`, `chest_light_*`) |
+| chest_world | màu model rương nhân 0,5 khi đứng trong quán trọ (phòng sáng hơn khung riêng); rương quay mặt về camera | Rương trong cảnh quán trọ | `ui/screens/chest_stage.gd` (`world_tint`, `world_yaw`, `world_scale`, nhóm Drop: `drop_height`, `drop_time`, `land_squash`) |
+| chest_tile | viền theo màu bậc (tối đi 50% khi chưa có thẻ), thẻ chưa có xám `#6B6661`, thanh mảnh cam `#F0A33B` khi đủ mảnh nâng cấp | Ô thẻ icon và thanh mảnh trong bảng bên phải màn Rương | `ui/screens/chest_card_tile.gd` (`locked_tint`, `ready_bar_color`, `border_width`) |
+| menu_chest_dot | chấm `#D9363A`, viền `#6B201C`, dấu `!` trắng, vòng nổi `#FF5A5A`; nhấp nháy 1,3 s | Chấm đỏ cạnh mục Rương ở menu chính khi còn rương chưa mở | `levels/menu_room/menu_room_text_button.gd` (`badge_fill`, `badge_rim`, `badge_ring`, `badge_radius`, `badge_period`, `badge_offset`) |
+| detail_highlight | `#FFC747`, chữ đậm | Phần đánh dấu `**...**` trong mô tả, giải thích và bậc cao của bảng chi tiết thẻ kỹ năng | `ui/screens/skill_detail_panel.gd` (`highlight_color`) |
+| chest_new_tag | `#FFD23F` | Nhãn MỚI trên thẻ vừa mở khóa | `ui/screens/chest_result_card.gd` (`new_color`) |
+| collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
+| pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
+| pool_slot | viền `#6B4E33` (mờ), ô còn thiếu `#E05749` (mờ) | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
+| pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
+| pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
+| detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |
+
+## Rương trong trận và Thử thách sinh tồn
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| chest_pickup_beam | màu của rương (`chest_ash`, `chest_dusk`) | Cột sáng neon cao 2 m trên mỗi rương nằm trên đất (dùng shader của `slot_beam`) | `data/config/chests/*.tres` (`color`), `systems/reward/chest_pickup.gd` (`beam_height`, `beam_radius`, `beam_strength`) |
+| chest_pickup_wood | thân `#6B421F`, viền `#D9A83F` | Thân và viền hòm rương dựng bằng code | `systems/reward/chest_pickup.gd` (`wood_color`, `trim_color`) |
+| chest_counter | thân `#6B421F`, nắp `#85572B`, viền `#E8C25A` | Icon rương cạnh vàng và Mithril trên HUD | `ui/hud/parts/chest_counter.gd` (`wood_color`, `lid_color`, `trim_color`) |
+| survival_dome | viền `#8CD9FF`, nền `#408CE6` | Kết giới quanh thành trong Thử thách sinh tồn: rõ ở đỉnh, mờ dần xuống giữa và chân (`art/shaders/survival_dome.gdshader`) | `data/config/survival_challenge.tres` (`dome_rim_color`, `dome_fill_color`, `dome_fade_bottom`, `dome_fade_top`, `dome_fade_curve`, `dome_margin`) |
+| survival_circle | `#8CE6FF` | Vòng tròn ma pháp trận dưới đất của kết giới; bước vào là kết thúc thử thách (`art/shaders/survival_circle.gdshader`) | `data/config/survival_challenge.tres` (`circle_color`, `circle_spin_speed`) |
+| survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
+| survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
+| run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |

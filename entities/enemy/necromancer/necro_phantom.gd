@@ -12,25 +12,35 @@ var fade_out: float = 0.15
 
 var _model: Node3D
 var _anim: AnimationPlayer
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
 var _t: float = 0.0
 var _length: float = 1.0
-var _base_alpha: float = 1.0
+var _alpha: float = 0.0
+var _circle: MeshInstance3D
 
 
 ## model_scene: the boss model to show; model_scale: its size; material: the see-through look.
-func setup(model_scene: PackedScene, model_scale: float, material: StandardMaterial3D) -> void:
+func setup(model_scene: PackedScene, model_scale: float, material: ShaderMaterial) -> void:
 	add_to_group(&"necro_phantom")
 	_model = model_scene.instantiate() as Node3D
 	_model.scale = Vector3.ONE * model_scale
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	_material = material.duplicate() as StandardMaterial3D
-	_base_alpha = _material.albedo_color.a
+	_material = material.duplicate() as ShaderMaterial
 	for mesh in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := mesh as MeshInstance3D
 		mi.material_override = _material
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The rune it was called up on, and motes rising off it.
+	_circle = NecroFx.ground(NecroFx.SIGIL, 1.2 * model_scale, {&"spin": 1.5})
+	_circle.position.y = 0.06
+	add_child(_circle)
+	var motes := NecroFx.particles(NecroFx.shard(), NecroFx.solid(&"crystal"), 10, 0.6, 0.18 * model_scale)
+	NecroFx.from_ring(motes, 0.9 * model_scale, 0.4, 3.0)
+	motes.one_shot = true
+	motes.explosiveness = 0.7
+	add_child(motes)
+	motes.emitting = true
 	_set_alpha(0.0)
 
 
@@ -60,7 +70,7 @@ func clip_time() -> float:
 
 
 func alpha() -> float:
-	return _material.albedo_color.a / maxf(0.001, _base_alpha) if _material != null else 0.0
+	return _alpha
 
 
 func tick(delta: float) -> bool:
@@ -78,8 +88,8 @@ func tick(delta: float) -> bool:
 
 
 func _set_alpha(a: float) -> void:
-	if _material == null:
-		return
-	var c := _material.albedo_color
-	c.a = _base_alpha * a
-	_material.albedo_color = c
+	_alpha = a
+	if _material != null:
+		_material.set_shader_parameter(&"alpha", a)
+	if _circle != null:
+		NecroFx.set_param(_circle, &"fade", a)

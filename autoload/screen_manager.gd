@@ -80,6 +80,9 @@ func _ready() -> void:
 		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
 		# buffers to a quarter. The UI stays sharp.
 		get_viewport().scaling_3d_scale = 0.5
+	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
+	if WebDiagnostics.wanted():
+		add_child(WebDiagnostics.new())
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
 		dialog_context_changed.emit())
 	# Deferred: the closing dialog is still a child while it exits the tree.
@@ -156,6 +159,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	if err == OK:
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
+		# The old screen is gone and the fade still covers the new one: let the fonts drop the
+		# glyph sizes the old screen drew, so the next screen reuses that memory.
+		FontCaches.clear()
 		screen_changed.emit(scene_path)
 		await _warm_shaders(scene_path)
 		await _warm_hazard(scene_path)
@@ -269,6 +275,7 @@ func _warm_menu_room(progress: Callable) -> void:
 		return
 	var view := WarmupView.make("MenuRoomWarmupView", get_viewport(), true, true)
 	add_child(view)
+	WarmupView.allow_background(view)
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
 	view.add_child(room)
@@ -287,6 +294,7 @@ func _warm_menu_room(progress: Callable) -> void:
 		await WarmupView.frame_drawn(get_tree())
 		progress.call(float(done) / shown.size())
 	await WarmupView.frame_drawn(get_tree())
+	await WarmupView.shaders_compiled(get_tree())
 	view.queue_free()
 
 
@@ -302,6 +310,8 @@ func _warm_in_menu() -> void:
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list.menu_list()
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
+	# The menu is on screen and in use while this draws.
+	stage.covered = false
 	var done := [false]
 	stage.finished.connect(func() -> void: done[0] = true)
 	view.add_child(stage)
@@ -350,11 +360,18 @@ func wait_for_arena_load(status: Callable) -> void:
 
 	# Hold the card while resources load. Finish any extra display time before
 	# swapping scenes so the arena countdown cannot run during that extra wait.
-	var reveal_after := TimeManager.real_time + ARENA_LOADING_MINIMUM_SECONDS
+	var reveal_after := TimeManager.real_time + arena_hold_seconds()
 	if await wait_for_load(status) != ResourceLoader.THREAD_LOAD_LOADED:
 		return
 	while TimeManager.real_time < reveal_after:
 		await get_tree().process_frame
+
+## How long the arena card stays at least. None on the Web run that still has to warm its shaders:
+## the card stays up through that wait, so there is time to read it without holding it first.
+func arena_hold_seconds() -> float:
+	if OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed:
+		return 0.0
+	return ARENA_LOADING_MINIMUM_SECONDS
 
 func hide_arena_loading() -> void:
 	var fade_out := create_tween().set_ignore_time_scale(true)
