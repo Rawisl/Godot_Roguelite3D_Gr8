@@ -1049,7 +1049,7 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 			"mesh": sword_mesh,
 			"aura": _make_aura(sword_mesh, palette, float(i) * 0.37),
 			"after": _make_afterimages(sword_mesh, fx.after_materials),
-			"portal_ref": {},
+			"portal_id": -1,
 			"start": float(i) * rain_rise_span / float(count),
 			"rel": rel,
 			"idle_tip": idle_tip,
@@ -1263,7 +1263,7 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 		var presence := lerpf(1.0, float(fx.sword_size), 0.6)
 		if t >= start and not sword.portal:
 			sword.portal = true
-			sword.portal_ref = pool.spawn_portal(_portal_top(fx, sword, t, length), presence)
+			sword.portal_id = pool.spawn_portal(_portal_top(fx, sword, t, length), presence)
 		if fx.finale and t >= float(fx.end):
 			_finale_sword(fx, sword, t)
 		elif fx.get("launched", false) and t >= float(sword.launch_at):
@@ -1287,9 +1287,8 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 		var mesh: MeshInstance3D = sword.mesh
 		mesh.visible = t >= start and fade > 0.0
 		_aim_sword(mesh, sword.pos, sword.tip, length)
-		var portal: Dictionary = sword.portal_ref
-		if not portal.is_empty() and t - start < pool.portal_life:
-			portal["pos"] = _portal_top(fx, sword, t, length)
+		if t - start < pool.portal_life:
+			pool.move_sprite(sword.portal_id, _portal_top(fx, sword, t, length))
 		var clip := _portal_top(fx, sword, t, length).y if t - start < rain_rise_time + 0.02 else 100000.0
 		var speed := _sword_velocity(sword).length()
 		_set_sword_look(fx, sword, t, fade, speed)

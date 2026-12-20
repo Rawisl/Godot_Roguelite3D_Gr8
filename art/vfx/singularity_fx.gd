@@ -197,6 +197,7 @@ var _core_r := 0.001
 var _body_allowed := true
 var _burst := false
 var _timed: Array[ShaderMaterial] = []
+var _flicker_sent := -1.0
 
 var _core: MeshInstance3D
 var _horizon: MeshInstance3D
@@ -678,9 +679,14 @@ func advance(t: float, delta: float, appear: float, gather: float, charge: float
 	_since = since_burst
 	_core_r = maxf(_sphere_r * core_scale, 0.001)
 	body.visible = _body_allowed and since_burst < 0.12
+	# The time follows game time (it stops and slows with the game), so it is sent every frame;
+	# the flicker only when it changes.
+	var send_flicker := flicker != _flicker_sent
+	_flicker_sent = flicker
 	for m in _timed:
 		m.set_shader_parameter(&"game_time", t)
-		m.set_shader_parameter(&"flicker", flicker)
+		if send_flicker:
+			m.set_shader_parameter(&"flicker", flicker)
 	if body.visible:
 		_advance_core()
 		_advance_disks()
