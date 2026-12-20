@@ -141,30 +141,72 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var rune_circle_material: ShaderMaterial = preload("res://art/materials/skill_rune_circle.tres")
 ## The swords' black outline in an impact frame.
 @export var sword_ink_material: ShaderMaterial = preload("res://art/materials/skill_sword_ink.tres")
-## Swords, how many rise together, and the time the groups are spread over (one group every
-## rain_rise_span / (count / group) seconds). Each takes rain_rise_time to rise out of the floor.
+## Swords, and the time they are called one after another over (rain_rise_span / count seconds
+## apart). Each takes rain_rise_time to come through its portal.
 @export var rain_count := BladeRainSkill.SWORDS
 ## The high tier has rain_high_count small swords, rain_high_size times as big (their cracks too).
 @export var rain_high_count := BladeRainSkill.HIGH_SWORDS
 @export var rain_high_size := BladeRainSkill.HIGH_SWORD_SIZE
-@export var rain_group := 6
 @export var rain_rise_span := 0.6
 @export var rain_rise_time := 0.3
 ## Length of a sword in metres and its guard width as a part of that.
 @export var rain_sword_length := 1.2
 @export var rain_sword_width := 0.3
-## Height of a hovering sword's middle, and its bob (metres, times a second).
-@export var rain_hover_height := 1.0
-@export var rain_bob := 0.12
-@export var rain_bob_rate := 1.2
-## From the end of the rise until rain_gather_end the swords glide to even spots on the rim of
-## the circle, which turn round at rain_orbit_speed degrees a second.
-@export var rain_gather_end := 1.0
-@export var rain_orbit_speed := 60.0
-## Between these two times they rise rain_lift metres and turn their points to the cursor.
-@export var rain_lift_start := 1.0
+## Formation: the swords hang evenly spaced on a ring round the caster, rain_ring_radius metres
+## out. They go round the three layers in turn, so each layer's swords sit between the others'.
+## Per layer: metres further out than rain_ring_radius and height. Every sword keeps the same
+## size. The summon circle on the floor reaches rain_ring_margin metres past the outermost layer.
+## The high tier's swords stand further out and up by rain_form_growth of how much bigger they are.
+@export var rain_ring_radius := 2.2
+@export var rain_ring_margin := 0.8
+@export var rain_layer_radius: Array[float] = [0.0, 0.35, 0.15]
+@export var rain_layer_height: Array[float] = [1.5, 2.6, 2.0]
+@export var rain_form_growth := 0.5
+## Each sword leans out by about rain_idle_lean (a part of its height) and a random sideways
+## rain_idle_scatter, so no two point the same way.
+@export var rain_idle_lean := 0.3
+@export var rain_idle_scatter := 0.25
+## A hanging sword drifts rain_bob metres about its place (rain_bob_rate times a second) and sways
+## rain_idle_sway of a turn.
+@export var rain_bob := 0.14
+@export var rain_bob_rate := 0.6
+@export var rain_idle_sway := 0.08
+## Each sword hangs upright with its point down, and comes out of a flat portal (parallel to the
+## ground) rain_portal_gap metres over its hilt, point first, sliding down out of it.
+@export var rain_portal_gap := 0.25
+## The aura is a quad rain_aura_pad times the sword's own, over it.
+@export var rain_aura_material: ShaderMaterial = preload("res://art/materials/skill_blade_aura.tres")
+@export var rain_aura_pad := 1.5
+## Fast swords (over rain_after_speed metres a second) leave two faint copies behind, rain_after_gap
+## of a sword length apart, with these opacities.
+@export var rain_after_speed := 12.0
+@export var rain_after_gap := 0.35
+@export var rain_after_alpha: Array[float] = [0.28, 0.12]
+## The trail is as long as rain_trail_time at rain_speed, and shorter or longer with the sword's
+## speed between these shares of it.
+@export var rain_trail_min := 0.3
+@export var rain_trail_max := 1.6
+## A sword bursts as it reaches rain_boost_at of rain_speed, and may again once it is under
+## rain_boost_rearm of it.
+@export var rain_boost_at := 0.9
+@export var rain_boost_rearm := 0.4
+## No burst in the last rain_boost_quiet seconds before the swords go.
+@export var rain_boost_quiet := 2.0
+## Strength of the glow a sword holds while it chases and flies.
+@export var rain_hold_charge := 0.85
+## Specks drawn in to each sword while it charges: from rain_charge_lead seconds before the lift
+## to rain_charge_tail after it.
+@export var rain_charge_lead := 0.1
+@export var rain_charge_tail := 0.3
+## Seconds between one sword's launch and the next one's when the swords are let go.
+@export var rain_launch_stagger := 0.03
+## The whole arc slowly goes round the caster at rain_orbit_speed degrees a second.
+@export var rain_orbit_speed := 35.0
+## Between these two times (the lock) they rise rain_lift metres and turn their points to the
+## cursor together, the energy filling each blade.
+@export var rain_lift_start := 0.85
 @export var rain_lift_end := 1.2
-@export var rain_lift := 0.8
+@export var rain_lift := 0.5
 ## Then they chase the cursor for rain_chase_time seconds (rain_high_chase_time on the high
 ## tier), in a ring rain_formation metres round it at rain_fly_height, at most rain_speed metres a
 ## second, speeding up and slowing down at most rain_accel and turning at most rain_turn_rate
@@ -183,8 +225,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## the sword's grip is long and rain_trail_thickness metres thin, reaching back rain_trail_time
 ## seconds and narrowing towards its end, with rain_trail_sides sides.
 @export var neon_trail_material: ShaderMaterial = preload("res://art/materials/skill_neon_trail.tres")
-@export var rain_trail_time := 0.35
-@export var rain_trail_thickness := 0.06
+@export var rain_trail_time := 0.45
+@export var rain_trail_thickness := 0.07
 @export var rain_trail_sides := 8
 ## A rune circle of the swords' radius shows round the caster while they are called, until they
 ## lift.
@@ -965,29 +1007,45 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 	fx["impact_size"] = 0.0
 	fx["saved"] = []
 	fx["sword_size"] = rain_high_size if high_tier else 1.0
+	fx["pool"] = _make_rain_pool(palette)
+	fx["after_materials"] = _make_after_materials(palette)
 	var swords: Array[Dictionary] = []
 	var count := _rain_count(high_tier)
-	var groups := maxi(ceili(float(count) / float(maxi(rain_group, 1))), 1)
+	var form := 1.0 + (float(fx.sword_size) - 1.0) * rain_form_growth
+	var layers := mini(rain_layer_radius.size(), rain_layer_height.size())
 	for i in count:
-		var spot := Vector2.from_angle(randf() * TAU) * radius * sqrt(randf_range(0.1, 0.85))
-		var at := _wall_clamp(origin + Vector3.UP * rain_hover_height,
-			origin + Vector3(spot.x, rain_hover_height, spot.y))
+		var layer := i % maxi(layers, 1)
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, float(i) / float(count) * TAU)
+		var rel := dir * ((rain_ring_radius + rain_layer_radius[layer]) * form) \
+			+ Vector3.UP * (rain_layer_height[layer] * form + randf_range(-0.12, 0.12))
+		var idle_tip := (dir * rain_idle_lean * randf_range(0.5, 1.3) + Vector3.DOWN
+			+ dir.cross(Vector3.UP) * randf_range(-1.0, 1.0) * rain_idle_scatter).normalized()
+		var at := _wall_clamp(origin + Vector3.UP, origin + rel)
+		var sword_mesh := _make_sword(palette, fx.sword_size, origin.y)
 		swords.append({
-			"mesh": _make_sword(palette, fx.sword_size, origin.y),
-			"start": float(i / maxi(rain_group, 1)) * rain_rise_span / float(groups),
-			"spot": at,
-			"slot": float(i) / float(count) * TAU,
+			"mesh": sword_mesh,
+			"aura": _make_aura(sword_mesh, palette, float(i) * 0.37),
+			"after": _make_afterimages(sword_mesh, fx.after_materials),
+			"portal_ref": {},
+			"start": float(i) * rain_rise_span / float(count),
+			"rel": rel,
+			"idle_tip": idle_tip,
 			"offset": Vector2.from_angle(float(i) / float(count) * TAU) * rain_formation,
 			"phase": randf() * TAU,
 			"pos": at,
 			"vel": Vector3.ZERO,
-			"tip": Vector3.UP,
+			"tip": idle_tip,
 			"trail": _make_trail(palette),
 			"history": [],
 			"index": i,
+			"portal": false,
+			"launch_at": INF,
+			"launched": false,
+			"boosted": false,
+			"dissolving": false,
 		})
 	fx["swords"] = swords
-	fx["summon"] = _make_rune(origin, radius, palette)
+	fx["summon"] = _make_rune(origin, (rain_ring_radius + _max_layer_radius() + rain_ring_margin) * form, palette)
 	_effects.append(fx)
 
 
@@ -1021,10 +1079,8 @@ func release_blade_rain() -> float:
 		if fx.high_tier:
 			left = maxf(left, float(fx.land) + rain_big_hold - t)
 		else:
-			fx["launched"] = true
-			for sword: Dictionary in fx.swords:
-				sword["speed"] = (sword.vel as Vector3).length()
-			left = maxf(left, rain_launch_hold + rain_launch_time)
+			_launch_swords(fx, rain_launch_stagger)
+			left = maxf(left, rain_launch_hold + rain_launch_time + rain_launch_stagger * float(fx.swords.size()))
 	return left
 
 
@@ -1091,9 +1147,16 @@ func cut_blade_rain(caster: Node3D) -> void:
 		fx.released = true
 		fx.finale = false
 		_time_finale(fx, t)
-		fx["launched"] = true
-		for sword: Dictionary in fx.swords:
-			sword["speed"] = (sword.vel as Vector3).length()
+		_launch_swords(fx, 0.0)
+
+
+## Sparks and an energy burst at `at`, where a sword of the Blade Rain cast by caster hit something
+## moving along dir.
+func blade_rain_impact(caster: Node3D, at: Vector3, dir: Vector3) -> void:
+	for fx in _effects:
+		if fx.kind == &"blade_rain" and fx.caster == caster:
+			(fx.pool as BladeRainFx).spawn_impact(at, dir)
+			return
 
 
 ## Seconds a Blade Rain shows when nothing cuts it short: the low tier until its swords have
@@ -1104,6 +1167,37 @@ func blade_rain_length(high_tier: bool) -> float:
 		return end + rain_fade
 	var drop := end + rain_finale_rise + float(_rain_count(true)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
 	return drop + rain_big_fall_time + rain_big_hold
+
+
+## Lets the swords of fx go, from its end time on: one after another, rain_launch_stagger apart
+## in a random order (the staggered launch), each flying on straight at the speed it had.
+func _launch_swords(fx: Dictionary, stagger: float) -> void:
+	fx["launched"] = true
+	var swords: Array = fx.swords
+	var order := range(swords.size())
+	order.shuffle()
+	for i in swords.size():
+		var sword: Dictionary = swords[i]
+		sword["speed"] = (sword.vel as Vector3).length()
+		sword["launch_at"] = float(fx.end) + float(order[i]) * stagger
+
+
+## Furthest a layer stands out past rain_ring_radius.
+func _max_layer_radius() -> float:
+	var most := 0.0
+	for extra in rain_layer_radius:
+		most = maxf(most, extra)
+	return most
+
+
+## The sprites of one cast: portals, charge specks, launch bursts and fragments.
+func _make_rain_pool(palette: SkillPalette) -> BladeRainFx:
+	var pool := BladeRainFx.new()
+	pool.name = "BladeRainSprites"
+	pool.flicker = _flicker
+	add_child(pool)
+	pool.build(palette)
+	return pool
 
 
 ## Small swords a Blade Rain shows on that tier.
@@ -1138,26 +1232,71 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	ShaderParams.set_param(summon, &"flicker", _flicker)
 	if fx.finale and t >= float(fx.end) and fx.rune == null:
 		_open_rune(fx)
+	var pool: BladeRainFx = fx.pool
+	pool.flicker = _flicker
 	for sword: Dictionary in fx.swords:
+		var start: float = sword.start
+		var length := rain_sword_length * float(fx.sword_size)
+		var presence := lerpf(1.0, float(fx.sword_size), 0.6)
+		if t >= start and not sword.portal:
+			sword.portal = true
+			sword.portal_ref = pool.spawn_portal(_portal_top(fx, sword, t, length), presence)
 		if fx.finale and t >= float(fx.end):
 			_finale_sword(fx, sword, t)
-		elif fx.get("launched", false) and t >= float(fx.end):
+		elif fx.get("launched", false) and t >= float(sword.launch_at):
 			var tip: Vector3 = sword.tip
+			if not sword.launched:
+				sword.launched = true
+				pool.spawn_burst(sword.pos, tip, presence)
 			sword.speed = minf(float(sword.speed) + rain_launch_accel * delta, rain_launch_speed)
 			sword.pos = _wall_clamp(sword.pos,
 					_clamp_to_rain_range(fx, (sword.pos as Vector3) + tip * float(sword.speed) * delta))
 		else:
 			var mark: Variant = prey[(sword.index as int) % prey.size()] if not prey.is_empty() else null
 			_move_rain_sword(fx, sword, t, delta, target, mark)
+			# A burst where a sword reaches its top speed, again after it has slowed down and sped up.
+			var pace := (sword.vel as Vector3).length()
+			if not sword.boosted and pace >= rain_speed * rain_boost_at and t < float(fx.end) - rain_boost_quiet:
+				sword.boosted = true
+				pool.spawn_burst(sword.pos, sword.tip, presence)
+			elif sword.boosted and pace < rain_speed * rain_boost_rearm:
+				sword.boosted = false
 		var mesh: MeshInstance3D = sword.mesh
-		mesh.visible = t >= float(sword.start) and fade > 0.0
-		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length * float(fx.sword_size))
-		ShaderParams.set_param(mesh, &"fade", fade)
+		mesh.visible = t >= start and fade > 0.0
+		_aim_sword(mesh, sword.pos, sword.tip, length)
+		var portal: Dictionary = sword.portal_ref
+		if not portal.is_empty() and t - start < pool.portal_life:
+			portal["pos"] = _portal_top(fx, sword, t, length)
+		var clip := _portal_top(fx, sword, t, length).y if t - start < rain_rise_time + 0.02 else 100000.0
+		var speed := _sword_velocity(sword).length()
+		_set_sword_look(fx, sword, t, fade, speed)
+		# Energy fills the blade as it is called and again at the lock, then holds a glow.
+		var charge := 1.0 - clampf((t - start) / 0.25, 0.0, 1.0)
+		var lock := smoothstep(rain_lift_start - 0.05, rain_lift_end, t)
+		charge = maxf(charge, lock * (1.0 if t < rain_lift_end else rain_hold_charge))
+		if fade < 1.0:
+			charge = 1.0
+		ShaderParams.set_param(mesh, &"fade", 1.0 if fade > 0.0 else 0.0)
+		ShaderParams.set_param(mesh, &"dissolve", 1.0 - fade)
+		ShaderParams.set_param(mesh, &"charge", charge)
+		ShaderParams.set_param(mesh, &"clip_y", clip)
+		ShaderParams.set_param(sword.aura, &"charge", charge)
+		ShaderParams.set_param(sword.aura, &"clip_y", clip)
+		if mesh.visible and t >= rain_lift_start - rain_charge_lead and t < rain_lift_end + rain_charge_tail \
+				and not fx.get("launched", false):
+			pool.charge_blade(sword.pos, sword.tip, length, delta, presence)
+		if mesh.visible and fade >= 1.0 and not fx.get("launched", false) and t >= start + rain_rise_time:
+			pool.float_blade(sword.pos, sword.tip, length, delta)
+		if fade < 1.0 and mesh.visible and not fx.finale:
+			pool.dissolve_blade(sword.pos, sword.tip, length, _sword_velocity(sword), delta,
+				not sword.dissolving, presence)
+			sword.dissolving = true
 		_draw_trail(sword, t, fade if mesh.visible else 0.0, float(fx.sword_size))
 		ShaderParams.set_param(mesh, &"flicker", _flicker)
+	pool.advance(delta)
 	if fx.finale:
-		return _rain_finish(fx, t) or fade > 0.0
-	return fade > 0.0
+		return _rain_finish(fx, t) or fade > 0.0 or pool.busy()
+	return fade > 0.0 or pool.busy()
 
 
 ## Enemies the chasing swords go for, nearest first: round the cursor, or round the caster in the
@@ -1188,6 +1327,84 @@ func _enemies_near(at: Vector3, reach: float) -> Array[Node3D]:
 	return found
 
 
+## Where the flat portal of a sword stands: over the place it hangs in, a little above its hilt.
+func _portal_top(fx: Dictionary, sword: Dictionary, t: float, length: float) -> Vector3:
+	return (fx.origin as Vector3) + (sword.rel as Vector3).rotated(Vector3.UP,
+		deg_to_rad(rain_orbit_speed) * t) + Vector3.UP * (length * 0.5 + rain_portal_gap)
+
+
+## The aura, afterimages and glow of a sword now: they follow its fade, speed and the cast's colours.
+func _set_sword_look(fx: Dictionary, sword: Dictionary, t: float, fade: float, speed: float) -> void:
+	var aura: MeshInstance3D = sword.aura
+	var shown: bool = fade > 0.0 and not (fx.finale and t >= float(fx.end))
+	aura.visible = shown and (sword.mesh as MeshInstance3D).visible
+	ShaderParams.set_param(aura, &"game_time", t)
+	ShaderParams.set_param(aura, &"fade", fade)
+	ShaderParams.set_param(aura, &"flicker", _flicker)
+	var copies: Array = sword.after
+	var trailing: bool = shown and fade >= 1.0 and speed > rain_after_speed and aura.visible
+	for copy: MeshInstance3D in copies:
+		copy.visible = trailing
+
+
+## The quad of a sword's aura, rain_aura_pad times its size, in the palette's colours.
+func _make_aura(sword_mesh: MeshInstance3D, palette: SkillPalette, seed_value: float) -> MeshInstance3D:
+	var material := rain_aura_material.duplicate() as ShaderMaterial
+	if palette != null:
+		material.set_shader_parameter(&"glow_color", palette.rim)
+		material.set_shader_parameter(&"core_color", palette.core)
+	material.set_shader_parameter(&"pad", rain_aura_pad)
+	material.set_shader_parameter(&"seed", seed_value)
+	var quad := QuadMesh.new()
+	quad.size = (sword_mesh.mesh as QuadMesh).size * rain_aura_pad
+	var aura := MeshInstance3D.new()
+	aura.name = "Aura"
+	aura.mesh = quad
+	aura.material_override = material
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sword_mesh.add_child(aura)
+	return aura
+
+
+## Faint copies of the ghost sword, one per opacity in rain_after_alpha, shared by a cast's swords.
+func _make_after_materials(palette: SkillPalette) -> Array[ShaderMaterial]:
+	var result: Array[ShaderMaterial] = []
+	for alpha in rain_after_alpha:
+		var material := ghost_sword_material.duplicate() as ShaderMaterial
+		if palette != null:
+			material.set_shader_parameter(&"fill_color", palette.mid)
+			material.set_shader_parameter(&"edge_color", palette.rim)
+			material.set_shader_parameter(&"core_color", palette.core)
+		material.set_shader_parameter(&"fade", alpha)
+		result.append(material)
+	return result
+
+
+## The afterimages of a sword: copies of its quad set back along its flight (the quad's +Y runs
+## to the hilt), hidden until it flies fast.
+func _make_afterimages(sword_mesh: MeshInstance3D, materials: Array[ShaderMaterial]) -> Array[MeshInstance3D]:
+	var copies: Array[MeshInstance3D] = []
+	var length := (sword_mesh.mesh as QuadMesh).size.y
+	for i in materials.size():
+		var copy := MeshInstance3D.new()
+		copy.name = "Afterimage%d" % i
+		copy.mesh = sword_mesh.mesh
+		copy.material_override = materials[i]
+		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		copy.position = Vector3(0.0, length * rain_after_gap * float(i + 1), -0.001 * float(i + 1))
+		copy.visible = false
+		sword_mesh.add_child(copy)
+		copies.append(copy)
+	return copies
+
+
+## How a sword moves now, metres a second: its steering speed while it chases, its launch speed after.
+func _sword_velocity(sword: Dictionary) -> Vector3:
+	if sword.launched:
+		return (sword.tip as Vector3) * float(sword.speed)
+	return sword.vel
+
+
 func _rain_target(fx: Dictionary) -> Vector3:
 	var target: Callable = fx.target
 	if target.is_valid():
@@ -1215,31 +1432,35 @@ func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float,
 	if t < start:
 		return
 	var origin: Vector3 = fx.origin
-	var spot: Vector3 = sword.spot
-	var bob := sin((t - start) * rain_bob_rate * TAU + float(sword.phase)) * rain_bob
-	if t < start + rain_rise_time:
-		var k := (t - start) / maxf(rain_rise_time, 0.001)
-		var below := -rain_sword_length * float(fx.sword_size) * 0.5
-		sword.pos = Vector3(spot.x, lerpf(origin.y + below, spot.y, 1.0 - pow(1.0 - k, 3.0)), spot.z)
-		sword.tip = Vector3.UP
+	var since := t - start
+	var phase: float = sword.phase
+	# The arc goes slowly round the caster; each sword drifts and sways a little on its own.
+	var rel := (sword.rel as Vector3).rotated(Vector3.UP, deg_to_rad(rain_orbit_speed) * t)
+	var drift := Vector3(sin(since * 0.7 + phase * 1.3), sin(since * TAU * rain_bob_rate + phase),
+		cos(since * 0.9 + phase * 0.7)) * rain_bob
+	var base := _wall_clamp(origin + Vector3.UP, origin + rel + drift)
+	var idle: Vector3 = sword.idle_tip
+	var sway := Vector3(sin(since * 1.1 + phase * 2.0), 0.0, cos(since * 0.8 + phase)) * rain_idle_sway
+	var hang := (idle + sway).normalized()
+	var length := rain_sword_length * float(fx.sword_size)
+	if since < rain_rise_time:
+		# Slides down out of its portal, point first.
+		var k := since / maxf(rain_rise_time, 0.001)
+		var ease := 1.0 - pow(1.0 - k, 3.0)
+		sword.pos = base + Vector3.UP * (length + rain_portal_gap) * (1.0 - ease)
+		sword.tip = hang
 		return
-	var settled := start + rain_rise_time
-	var gather_from := maxf(settled, rain_rise_span)
-	var angle: float = sword.slot + deg_to_rad(rain_orbit_speed) * t
-	var rim := _wall_clamp(origin + Vector3.UP * rain_hover_height,
-		origin + Vector3(cos(angle) * fx.radius, rain_hover_height, sin(angle) * fx.radius))
 	if t < rain_lift_start:
-		var k := clampf((t - gather_from) / maxf(rain_gather_end - gather_from, 0.001), 0.0, 1.0)
-		var at := spot.lerp(rim, k * k * (3.0 - 2.0 * k)) if t >= gather_from else spot
-		sword.pos = at + Vector3.UP * bob
-		sword.tip = Vector3.UP
+		sword.pos = base
+		sword.tip = hang
 		return
 	if t < rain_lift_end:
+		# The lock: every sword rises and turns its point to the cursor together.
 		var k := (t - rain_lift_start) / maxf(rain_lift_end - rain_lift_start, 0.001)
-		var at := rim + Vector3.UP * (rain_lift * k * k * (3.0 - 2.0 * k) + bob)
+		var at := base + Vector3.UP * (rain_lift * k * k * (3.0 - 2.0 * k))
 		sword.pos = _wall_clamp(sword.pos, at)
 		var aim: Vector3 = (target + Vector3.UP * rain_fly_height) - at
-		sword.tip = Vector3.UP.slerp(aim.normalized() if aim.length() > 0.01 else Vector3.UP, k).normalized()
+		sword.tip = hang.slerp(aim.normalized() if aim.length() > 0.01 else hang, k * k * (3.0 - 2.0 * k)).normalized()
 		return
 	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn;
 	# a sword with an enemy to go for flies at it at full speed instead, through it and back.
@@ -1522,7 +1743,9 @@ func _draw_trail(sword: Dictionary, t: float, fade: float, size := 1.0) -> void:
 	history.append([t, middle, tip])
 	var grip := length * (float(ghost_sword_material.get_shader_parameter(&"grip_end"))
 		- float(ghost_sword_material.get_shader_parameter(&"guard_end")))
-	_draw_tube(sword.trail, history, t, rain_trail_time, grip, rain_trail_thickness, fade)
+	var speed := _sword_velocity(sword).length()
+	var time := rain_trail_time * clampf(speed / maxf(rain_speed, 0.001), rain_trail_min, rain_trail_max)
+	_draw_tube(sword.trail, history, t, time, grip, rain_trail_thickness, fade)
 
 
 ## Drops points older than time from history ([time, point, wide direction] each) and draws a
@@ -2310,7 +2533,7 @@ func _free_effect(fx: Dictionary) -> void:
 	for slash: Dictionary in fx.get("slashes", []):
 		nodes.append(slash.mesh)
 	nodes.append_array(fx.get("ghosts", []))
-	for key in [&"big", &"rune", &"summon", &"trail"]:
+	for key in [&"big", &"rune", &"summon", &"trail", &"pool"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])
 	for key in [&"circle", &"dome", &"sphere", &"debris", &"sing"]:

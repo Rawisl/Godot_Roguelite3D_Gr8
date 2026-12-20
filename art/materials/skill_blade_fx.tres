@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://caa8uv7gjcj7d"]
+
+[ext_resource type="Shader" uid="uid://bymg7y0nl6agx" path="res://art/shaders/skill_blade_fx.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_blade_fx"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/brightness = 1.0
+shader_parameter/fade = 1.0
+shader_parameter/flicker = 1.0

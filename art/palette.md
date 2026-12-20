@@ -298,6 +298,8 @@ Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi r
 | (bộ màu kiếm) `mid` / `rim` | theo kiếm | Bóng ảnh của cáo khi lướt: thân trong suốt `mid`, viền `rim` (`art/materials/skill_ghost.tres`) |
 | (bộ màu kiếm) `mid` / `rim` / `core` | theo kiếm | Kiếm hồn của Kiếm Vũ: thân `mid`, viền `rim`, rãnh giữa lưỡi `core` (`art/materials/skill_ghost_sword.tres`) |
 | (bộ màu kiếm) `rim` / `band` / `mid` | theo kiếm | Vòng chữ cổ bậc S của Kiếm Vũ: hai vòng viền `rim`, chữ `band`, quầng trong `mid` (`art/materials/skill_rune_circle.tres`) |
+| (bộ màu kiếm) `rim` / `core` / `mid` | theo kiếm | Cổng triệu hồi, tia chớp phóng kiếm, hạt tụ năng lượng và mảnh vỡ của Kiếm Vũ: vòng cổng và tia `rim`, lõi và hạt `core`, mảnh vỡ `rim` / `mid` (`art/materials/skill_blade_fx.tres`, độ sáng `brightness`); năng lượng chạy dọc lưỡi và mép vỡ lấy `core` (`art/materials/skill_ghost_sword.tres`, `charge_gain`)
+| (bộ màu kiếm) `rim` / `core` | theo kiếm | Hào quang quanh kiếm Kiếm Vũ: viền sáng ngoài lưỡi `rim`, vệt năng lượng chạy dọc lưỡi `core` (`art/materials/skill_blade_aura.tres`, `halo_strength`, `flow_strength`); hai bóng mờ sau kiếm bay nhanh dùng bộ màu kiếm hồn, độ đục `rain_after_alpha` trong `skill_area_fx.gd`
 
 ### Viền icon skill ghép
 
