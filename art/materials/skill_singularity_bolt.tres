@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ddicb5geqgtq1"]
+
+[ext_resource type="Shader" uid="uid://dusvmpdk3kdyn" path="res://art/shaders/skill_singularity_bolt.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_bolt"
+render_priority = 2
+shader = ExtResource("1")
+shader_parameter/core_color = Color(1, 0.95, 1, 1)
+shader_parameter/glow_color = Color(0.65, 0.25, 1, 1)
+shader_parameter/width = 0.035
+shader_parameter/jag = 0.3
+shader_parameter/brightness = 0.9
+shader_parameter/fade = 1.0

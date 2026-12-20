@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://7prki62qc2hv"]
+
+[ext_resource type="Shader" uid="uid://0yvdvnobnev4" path="res://art/shaders/skill_sprite.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_sprite"
+render_priority = 1
+shader = ExtResource("1")
+shader_parameter/brightness = 1.0
+shader_parameter/fade = 1.0
+shader_parameter/flicker = 1.0

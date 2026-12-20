@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://extl3khu7044"]
+
+[ext_resource type="Shader" uid="uid://crsxlmkkoacih" path="res://art/shaders/skill_singularity_wave.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_singularity_wave"
+render_priority = 2
+shader = ExtResource("1")
+shader_parameter/front_color = Color(1, 0.93, 1, 1)
+shader_parameter/trail_color = Color(0.62, 0.18, 1, 1)
+shader_parameter/brightness = 1.1
+shader_parameter/fade = 1.0

@@ -37,7 +37,23 @@ const MODEL_GROUPS: Array[StringName] = [&"weapon_default_model", &"weapon_mount
 ## Share of the tier's hit stop the last echo makes (the others make none).
 @export_range(0.0, 1.0) var final_hit_stop_share := 0.5
 
+@export_group("Sprites")
+## While the skill is on, specks rise in a slow spiral round the commander: this many a second, round
+## aura_radius times mote_reach, rising mote_rise metres a second.
+@export var mote_rate := 7.0
+@export var mote_reach := 0.8
+@export var mote_rise := 1.0
+@export var mote_size := 0.14
+## A ghost coming in: sparks rise off the floor round its feet and a ring runs out; at a blade moment a
+## burst and sparks fly along the swing; as the ghost breaks up it sheds this many grains of light.
+@export var appear_sparks := 14
+@export var slash_sparks := 9
+@export var grains := 26
+
 var _feel: SkillFeelFx
+var _sprites: SkillSprites
+var _glow := Color(0.31, 0.84, 1.0)
+var _core := Color(0.87, 0.98, 1.0)
 var _tier := 3
 var _time := 0.0
 ## Swings waiting for their ghost: {at (seconds of this node's clock), step, clip, speed, dir, reach, arc}.
@@ -51,6 +67,11 @@ var _ghosts: Array[Dictionary] = []
 func setup(feel: SkillFeelFx) -> void:
 	_feel = feel
 	_tier = SkillRunner.REWARD_CONFIG.tier_of(SKILL_ID)
+	_glow = ghost_material.get_shader_parameter(&"glow_color")
+	_core = ghost_material.get_shader_parameter(&"core_color")
+	_sprites = SkillSprites.new()
+	_sprites.name = "Sprites"
+	add_child(_sprites)
 	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.phantom_echo_scheduled.connect(_on_scheduled)
 
@@ -70,7 +91,8 @@ func play(commander: Node3D, life: float) -> void:
 	ShaderParams.set_param(mesh, &"spin_speed", aura_spin)
 	ShaderParams.set_param(mesh, &"star_amount", 0.0)
 	ShaderParams.set_param(mesh, &"fade", 0.0)
-	_auras.append({"mesh": mesh, "commander": commander, "age": 0.0, "life": life})
+	_sprites.flicker = 0.0 if GameState.get_setting(&"reduce_flash", false) == true else 1.0
+	_auras.append({"mesh": mesh, "commander": commander, "age": 0.0, "life": life, "mote_debt": 0.0})
 
 
 func _on_scheduled(combo_step: int, dir: Vector3, start_in: float, speed: float, reach: float, arc_deg: float) -> void:
@@ -93,8 +115,10 @@ func _appear(swing: Dictionary) -> void:
 	if player != null and player.has_animation(swing.clip):
 		player.play(swing.clip, 0.0, float(swing.speed))
 		length = player.get_animation(swing.clip).length / maxf(float(swing.speed), 0.001)
-	_ghosts.append({"root": root, "meshes": meshes, "age": 0.0, "end_age": length + hold_time, "swing": swing, "done_age": -1.0})
+	_ghosts.append({"root": root, "meshes": meshes, "age": 0.0, "end_age": length + hold_time, "swing": swing, "done_age": -1.0,
+			"grains": false})
 	_set_ghost(_ghosts[-1], 0.0, 0.0)
+	_appear_sprites(root.global_position)
 
 
 ## A copy of the commander's fox, drawn as the ghost, standing ahead of the commander and facing dir; its
@@ -134,6 +158,7 @@ func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) 
 	if skill_id != SKILL_ID or _ghosts.is_empty():
 		return
 	_play_wave(_ghosts[-1].swing, point)
+	_slash_sprites(point, _ghosts[-1].swing.dir)
 	if _feel != null:
 		_feel.play_flash(SKILL_ID, point + Vector3.UP * 0.3, _tier, flash_share)
 		if moment == &"final":
@@ -151,6 +176,39 @@ func _play_wave(swing: Dictionary, point: Vector3) -> void:
 			GameConfig.skill_sword_wave_speed, PhantomEchoSkill.WAVE_START)
 
 
+## A ghost comes in: a ring runs out on the floor at its feet and sparks rise round them.
+func _appear_sprites(feet: Vector3) -> void:
+	_sprites.spawn(SkillSprites.KIND_RING, Vector3(feet.x, aura_height + 0.02, feet.z), Vector3.ZERO, ghost_scale * 2.4, 0.5, _glow)
+	_sprites.spawn(SkillSprites.KIND_GLOW, feet + Vector3.UP * ghost_scale * 0.9, Vector3.ZERO, ghost_scale * 1.8, 0.3, _core)
+	for i in appear_sparks:
+		var a := randf() * TAU
+		var r := ghost_scale * randf_range(0.3, 0.8)
+		_sprites.spawn(SkillSprites.KIND_SPARK, feet + Vector3(cos(a) * r, 0.1, sin(a) * r),
+			Vector3(0.0, randf_range(1.2, 3.0), 0.0), mote_size * randf_range(1.0, 1.7), randf_range(0.4, 0.8),
+			_core if randf() < 0.5 else _glow, 0.8)
+
+
+## The blade moment: a burst where the wave leaves and sparks flung along the swing.
+func _slash_sprites(point: Vector3, dir: Vector3) -> void:
+	var at := point + Vector3.UP * 0.9
+	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, 2.0, 0.3, _glow)
+	for i in slash_sparks:
+		var fan := (dir + Vector3(randf_range(-0.5, 0.5), randf_range(0.0, 0.5), randf_range(-0.5, 0.5))).normalized()
+		_sprites.spawn(SkillSprites.KIND_SPARK, at, fan * randf_range(3.0, 8.0), mote_size * randf_range(1.0, 1.8),
+			randf_range(0.25, 0.5), _core, 4.0)
+
+
+## The ghost breaks up: grains of light drift off its whole body.
+func _grain_sprites(root: Node3D) -> void:
+	var base := root.global_position
+	for i in grains:
+		var a := randf() * TAU
+		var r := ghost_scale * randf_range(0.1, 0.5)
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, base + Vector3(cos(a) * r, randf_range(0.2, 1.8) * ghost_scale, sin(a) * r),
+			Vector3(cos(a) * 0.6, randf_range(0.4, 1.4), sin(a) * 0.6), mote_size * randf_range(1.2, 2.2),
+			dissolve_time * randf_range(0.8, 1.6), _glow if randf() < 0.6 else _core, 1.2, -0.3)
+
+
 func _mesh(shape: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = shape
@@ -163,6 +221,7 @@ func _mesh(shape: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_sprites.advance(delta)
 	while not _queue.is_empty() and _time >= float(_queue[0].at):
 		_appear(_queue.pop_front())
 	_update_auras(delta)
@@ -189,6 +248,13 @@ func _update_auras(delta: float) -> void:
 		var fade := clampf(age / maxf(aura_fade_in, 0.001), 0.0, 1.0) * (1.0 - clampf((age - life) / maxf(aura_fade_out, 0.001), 0.0, 1.0))
 		ShaderParams.set_param(mesh, &"fade", fade)
 		ShaderParams.set_param(mesh, &"game_time", _time)
+		if age < life:
+			aura.mote_debt += mote_rate * delta
+			while float(aura.mote_debt) >= 1.0:
+				aura.mote_debt -= 1.0
+				_sprites.spawn_spiral(SkillSprites.KIND_SPARK, Vector3.UP * aura_height, commander, aura_radius * mote_reach * randf_range(0.7, 1.2),
+					randf() * TAU, randf_range(1.0, 2.0), 0.0, 0.0, 0.0, mote_rise * randf_range(0.7, 1.3), mote_size * randf_range(0.8, 1.4),
+					randf_range(0.9, 1.4), _core if randf() < 0.5 else _glow)
 
 
 ## Advances one ghost; false when it is gone.
@@ -196,6 +262,9 @@ func _update_ghost(ghost: Dictionary, delta: float) -> bool:
 	ghost.age += delta
 	if float(ghost.done_age) < 0.0 and float(ghost.age) >= float(ghost.end_age):
 		ghost.done_age = ghost.age
+	if float(ghost.done_age) >= 0.0 and not ghost.grains:
+		ghost.grains = true
+		_grain_sprites(ghost.root)
 	var dissolve := 0.0
 	if float(ghost.done_age) >= 0.0:
 		dissolve = clampf((float(ghost.age) - float(ghost.done_age)) / maxf(dissolve_time, 0.001), 0.0, 1.0)
@@ -224,6 +293,7 @@ func clear() -> void:
 		_free_ghost(ghost)
 	_ghosts.clear()
 	_queue.clear()
+	_sprites.clear()
 	for aura in _auras:
 		(aura.mesh as Node).queue_free()
 	_auras.clear()

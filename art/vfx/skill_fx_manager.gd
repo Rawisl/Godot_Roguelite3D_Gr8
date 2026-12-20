@@ -310,7 +310,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"vortex_pull":
 			_area.play_vortex_pull(origin, radius, current_palette(), high)
 		&"gravity_well":
-			_area.play_gravity_well(origin, radius, current_palette(), _get_commander(), high)
+			_area.play_gravity_well(origin, radius, current_palette(), _get_commander(), high, _feel,
+				SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"sky_blade":
 			_play_sky_blade_at_cut(origin, radius, high)
 		&"triple_dash":

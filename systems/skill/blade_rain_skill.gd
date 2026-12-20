@@ -127,9 +127,11 @@ func _advance(from: float, to: float) -> bool:
 					continue
 				_next_hit[key] = to + value(&"hit_interval")
 				hit(enemy, sword_damage(&"damage") * fast, blades[i][1])
+				fx.blade_rain_impact(caster, _hit_point(enemy), blades[i][1])
 			elif not _launch_hits.has(key):
 				_launch_hits[key] = true
 				hit(enemy, sword_damage(&"launch_damage") * fast, blades[i][1])
+				fx.blade_rain_impact(caster, _hit_point(enemy), blades[i][1])
 	return true
 
 
@@ -155,6 +157,11 @@ func _finale(state: Dictionary) -> void:
 
 func _value_or(key: StringName, fallback: StringName) -> float:
 	return value(key) if data.values.has(key) else value(fallback)
+
+
+## Where a hit enemy shows its spark: about chest height.
+static func _hit_point(enemy: Node3D) -> Vector3:
+	return enemy.global_position + Vector3.UP * 0.9
 
 
 func _area_fx() -> SkillAreaFx:
