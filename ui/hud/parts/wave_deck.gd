@@ -501,7 +501,6 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	_show_tween = _real_tween(_show)
 	_show_tween.tween_interval(turned + hold_time)
 	_show_tween.tween_callback(_scatter)
-	AudioManager.play(&"wave_deck_draw")
 	# One card a frame after the first: each card builds two viewports, and a whole wave of them
 	# at once held up the frame the wave started in. A card is built long before its turn to flip.
 	var show := _show

@@ -54,6 +54,30 @@ a little under -12 rather than distort).
 | `wave_deck_draw.wav` | Wave deck draw: a riffle of cards and a soft rising shimmer, made with `tools/audio/wave_deck_sound.py` | Team | - | - |
 | `film_*.wav` (11 files) | Placeholders for the intro film and the end of a run, AI-generated for this project | Team | - | - |
 
+## Bulwark (`audio/sfx/bulwark/`)
+
+Made by the team with `tools/audio/make_bulwark_sfx.py`: synthesized in Python (numpy), no licence
+to credit, except that `charge.wav` and `death.wav` layer the CC0 monster cry listed above (565954,
+Algoto), pitched down.
+
+## Combat and building (`audio/sfx/combat/`)
+
+Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes
+replace the slingshot fly-by as the tower arrow shot. `swing.wav` and `swing_finisher.wav` put a low
+layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `skills/License.txt`);
+`commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
+rest has no licence to credit.
+
+## Centipede and wave cues (`audio/sfx/centipede/`)
+
+Made by the team with `tools/audio/make_boss_sfx.py`, which also writes `combat/wave_horn.wav`,
+`combat/boss_horn.wav` and `combat/boss_defeated.wav`: synthesized in Python (numpy). `centipede/roar.wav`
+and `centipede/death.wav` start from the Monster Cry (algoto, CC0) listed above, pitched down.
+
+`make_boss_sfx.py` also writes `centipede/sizzle_loop.wav` (the poison pools), `combat/stomp_windup.wav`
+and `combat/boss_enraged.wav`, the last starting from the same Monster Cry. `make_combat_sfx.py` also
+writes `combat/enemy_hit_*`, `enemy_swing_*`, `enemy_bow_*` and `enemy_siege_*`.
+
 ## The fall of the fortress (`audio/sfx/defeat/`)
 
 Made by the team with `tools/audio/defeat_sounds.py`: synthesized in Python (numpy) from filtered

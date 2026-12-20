@@ -28,6 +28,9 @@ var _drift := Vector2.ZERO
 
 
 func _ready() -> void:
+	# Keeps following the camera while the game is paused: the defeat and victory views move the
+	# camera over a paused arena, and a fog held still there shows as a flat sheet.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in distances.size():
 		var material := ShaderMaterial.new()
 		material.shader = SLICE_SHADER
@@ -97,7 +100,8 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	_drift = (_drift + drift_velocity * 0.045 * delta).posmod(1000.0)
+	if not get_tree().paused:
+		_drift = (_drift + drift_velocity * 0.045 * delta).posmod(1000.0)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var half_tan := tan(deg_to_rad(camera.fov) * 0.5)
 	for i in _sheets.size():

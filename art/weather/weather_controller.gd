@@ -107,6 +107,9 @@ func _ready() -> void:
 				near.queue_free()
 		rain_near = null
 		sand_near = null
+	# The weather loops run 24-32 s; streamed, the browser does not hold each of them whole.
+	for player: AudioStreamPlayer in [ambience_player, ambience_crossfade_player, thunder_player]:
+		WebAudio.stream_long(player)
 	# The level copies the arena's environment and sun in its own _ready, after this one.
 	_set_up.call_deferred()
 	EventBus.wave_started.connect(_on_wave_started)

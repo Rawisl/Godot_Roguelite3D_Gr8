@@ -244,18 +244,18 @@ func test_bulwark_sfx() -> void:
 	var audio := preload("res://audio/skill_sfx.gd").new()
 	add_child(audio)
 	var boss := _make_bulwark()
+	var sound := func(file: String) -> String: return "res://audio/sfx/bulwark/%s.wav" % file
 	boss.play_attack_combo_slam()
 	_run_process(boss, 0.7)
-	assert_true(audio._play_count == 1 and audio._streams.has("whirlwind.ogg")
-		and audio._players[0].pitch_scale < 0.71, "Slash uses a deep dodge whoosh once per window")
+	assert_true(audio._play_count == 1 and audio._streams.has(sound.call("swing_slash")),
+		"The slash has its own swing, once per window")
 	_run_process(boss, 1.8)
-	assert_true(audio._play_count == 2 and audio._streams.size() == 1
-		and audio._players.back().pitch_scale > 0.76 and audio._players.back().pitch_scale < 0.88,
-		"Stab uses the same whoosh at a slightly higher pitch")
+	assert_true(audio._play_count == 2 and audio._streams.has(sound.call("swing_stab")), "So has the stab")
 	_run_process(boss, 1.38)
-	assert_true(audio._play_count == 3 and audio._streams.has("whirlwind.ogg"), "Whoosh before combo slam")
+	assert_true(audio._play_count == 3 and audio._streams.has(sound.call("swing_down")), "Whoosh before combo slam")
 	_run_process(boss, 0.25)
-	assert_true(audio._play_count == 4 and audio._streams.size() == 1, "Combo slam uses the shared attack sound")
+	var impacts := audio._streams.keys().filter(func(path: String) -> bool: return path.contains("/impact_"))
+	assert_true(audio._play_count == 4 and impacts.size() == 1, "The combo slam lands with one impact")
 	boss.play_triple_stomp()
 	_run_process(boss, boss.get_triple_stomp_step_length() * 3.0 + 0.1)
 	assert_true(audio._play_count == 10, "Triple stomp plays three whooshes and three impacts")
@@ -268,13 +268,13 @@ func test_bulwark_sfx() -> void:
 	boss._start_armor_break_transition()
 	boss._start_armor_break_transition()
 	_run_process(boss, 0.2)
-	assert_true(audio._play_count == 15 and audio._streams.has("blade_rain_land.ogg") and audio._cut_on.is_empty(),
+	assert_true(audio._play_count == 14 and audio._streams.has(sound.call("armor_break")) and audio._cut_on.is_empty(),
 		"Armor breaks once and interrupts the swing before impact")
 	boss.in_hazard_trial = true
 	boss._on_died()
 	boss.free()
-	assert_true(audio._play_count == 17 and audio._streams.has("gravity_well_burst.ogg"),
-		"Defeat sound and rocks are independent of the despawned boss")
+	assert_true(audio._play_count == 15 and audio._streams.has(sound.call("death")),
+		"The defeat sound is independent of the despawned boss")
 	audio.free()
 
 
@@ -338,11 +338,13 @@ func test_ai_picks_combo() -> void:
 	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
 	bulwark.current_target = cmd
 	bulwark.set_ai_seed(1234)
+	bulwark.commander_stomp_cooldown_left = 999.0  # the stomp around its feet has its own group
 
 	assert_true(bulwark.is_in_front(cmd), "Commander straight ahead counts as in front")
-	assert_true(bulwark.choose_attack() == Bulwark.MOVE_NORMAL, "Front, full HP: normal attack")
+	var front := bulwark.choose_attack()
+	assert_true(front == Bulwark.MOVE_NORMAL or front == Bulwark.MOVE_COMBO, "Front, full HP: an attack of the mace")
 	bulwark.change_state(Enums.EnemyState.ATTACK)
-	assert_true(bulwark.current_attack_id == Bulwark.NORMAL_ATTACK_ID and bulwark.combo_step == Bulwark.ComboStep.SLASH, "Entering ATTACK starts the normal attack")
+	assert_true(bulwark.combo_step != Bulwark.ComboStep.NONE, "Entering ATTACK starts it")
 	bulwark.stop_attack_sequence()
 
 	cmd.global_position = Vector3(2.0, 0.0, 0.5)
@@ -360,18 +362,13 @@ func test_ai_picks_combo() -> void:
 	assert_true(bulwark.choose_attack() == Bulwark.MOVE_TRIPLE, "Cooldown runs out on game time")
 
 	cmd.global_position = Vector3(0.0, 0.0, 2.0)
+	bulwark._melee_streak = 0
+	bulwark._repeats = 0
 	var counts := {Bulwark.MOVE_NORMAL: 0, Bulwark.MOVE_COMBO: 0}
 	for i in range(400):
 		counts[bulwark.choose_attack()] += 1
-	assert_true(counts[Bulwark.MOVE_COMBO] == 0, "Front, above half HP: never the combo")
-
-	bulwark.current_armor_hp = 50  # (50 + 900) / 2100 = 45%
-	assert_true(bulwark.get_hp_fraction() < 0.5, "Boss is below half HP")
-	counts = {Bulwark.MOVE_NORMAL: 0, Bulwark.MOVE_COMBO: 0}
-	for i in range(400):
-		counts[bulwark.choose_attack()] += 1
-	print("  below half HP over 400 picks: normal %d, combo %d" % [counts[Bulwark.MOVE_NORMAL], counts[Bulwark.MOVE_COMBO]])
-	assert_true(counts[Bulwark.MOVE_COMBO] > 150 and counts[Bulwark.MOVE_NORMAL] > 150, "Front, below half HP: roughly 50/50 normal and combo")
+	print("  full HP over 400 picks: normal %d, combo %d" % [counts[Bulwark.MOVE_NORMAL], counts[Bulwark.MOVE_COMBO]])
+	assert_true(counts[Bulwark.MOVE_COMBO] > 150 and counts[Bulwark.MOVE_NORMAL] > 150, "Front, full HP: roughly 50/50 normal and combo")
 
 	var picks_a: Array[StringName] = []
 	var picks_b: Array[StringName] = []
@@ -498,6 +495,7 @@ func test_turn_rate_limit() -> void:
 	cmd = _make_commander(Vector3(0.0, 0.0, -2.0))
 	bulwark.current_target = cmd
 	bulwark.triple_stomp_cooldown_left = 99.0
+	bulwark.commander_stomp_cooldown_left = 99.0
 	bulwark.change_state(Enums.EnemyState.ATTACK)
 	assert_true(bulwark.combo_step == Bulwark.ComboStep.NONE and not bulwark.is_in_attack_sequence,
 			"No normal attack is swung at a commander behind the boss")
@@ -516,6 +514,8 @@ func test_ai_hands_back_to_attack_state() -> void:
 	print("
 [GROUP 7] AI sequences hand back to the ATTACK state")
 	var bulwark := _make_bulwark()
+	_without_combo(bulwark)
+	bulwark.commander_stomp_cooldown_left = 99.0
 	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
 	bulwark.current_target = cmd
 	bulwark.change_state(Enums.EnemyState.ATTACK)
@@ -555,6 +555,7 @@ func test_ai_combo_stops_when_target_lost() -> void:
 	bulwark.current_target = cmd2
 	bulwark.change_state(Enums.EnemyState.ADVANCE)
 	bulwark.triple_stomp_cooldown_left = 0.0
+	bulwark.commander_stomp_cooldown_left = 99.0
 	bulwark.change_state(Enums.EnemyState.ATTACK)
 	assert_true(bulwark.current_attack_id == Bulwark.TRIPLE_STOMP_ID, "Triple stomp running")
 	bulwark.change_state(Enums.EnemyState.ADVANCE)
@@ -679,13 +680,12 @@ func test_stomp_punishes_kiting() -> void:
 
 
 func test_moves_unlock_by_appearance() -> void:
-	print("
-[GROUP 12] Moves unlock as the boss comes back")
+	print("\n[GROUP 12] Every move is there from the first appearance")
 	var bulwark := _make_bulwark()
 	var cmd := _make_commander(Vector3.ZERO)
 	bulwark.current_target = cmd
 	bulwark.set_ai_seed(7)
-	bulwark.current_armor_hp = 50  # below half HP so the combo is allowed when unlocked
+	bulwark.commander_stomp_cooldown_left = 999.0
 	var behind := Vector3(0.0, 0.0, -2.0)
 	var ahead := Vector3(0.0, 0.0, 2.0)
 
@@ -696,27 +696,25 @@ func test_moves_unlock_by_appearance() -> void:
 				return true
 		return false
 
-	bulwark.spawn_wave = 5
-	assert_true(bulwark.get_appearance() == 1, "Wave 5 is the first appearance")
-	cmd.global_position = behind
-	assert_true(bulwark.choose_attack() == Bulwark.MOVE_FACE, "Appearance 1, behind: no triple stomp yet, so it turns")
-	assert_true(not saw_combo.call(), "Appearance 1, front at low HP: never the combo")
-
-	bulwark.spawn_wave = 15
-	cmd.global_position = behind
-	assert_true(bulwark.choose_attack() == Bulwark.MOVE_TRIPLE, "Appearance 2, behind: triple stomp")
-	assert_true(not saw_combo.call(), "Appearance 2, front at low HP: still no combo")
-
-	bulwark.spawn_wave = 25
-	assert_true(saw_combo.call(), "Appearance 3, front at low HP: the combo shows up")
+	for wave: int in [5, 15, 25]:
+		bulwark.spawn_wave = wave
+		cmd.global_position = behind
+		assert_true(bulwark.choose_attack() == Bulwark.MOVE_TRIPLE, "Wave %d, behind: triple stomp" % wave)
+		assert_true(saw_combo.call(), "Wave %d, front at full HP: the combo shows up" % wave)
 
 	bulwark.in_hazard_trial = true
 	assert_true(bulwark.get_moveset_appearance() == 2, "Hazard Trial boss on wave 25 fights like appearance 2")
-	assert_true(not saw_combo.call(), "Hazard Trial boss on wave 25 has no combo")
 	bulwark.spawn_wave = 5
 	assert_true(bulwark.get_moveset_appearance() == 1, "Hazard Trial never drops below appearance 1")
 	cmd.free()
 	bulwark.free()
+
+
+## The same boss with the combo locked, for the groups that time the normal attack.
+func _without_combo(bulwark: Bulwark) -> void:
+	var data := bulwark.data.duplicate() as BossData
+	data.combo_unlock_appearance = 99
+	bulwark.data = data
 
 
 func test_chains_never_kill_full_commander() -> void:
@@ -858,6 +856,23 @@ func test_brain_scores() -> void:
 	assert_true(is_equal_approx(float(scores[BulwarkBrain.PUSH]), d.weight_push * d.push_base),
 			"Push starts at its base score while the commander has just left reach")
 
+	s = _behind(_situation())
+	s.near = true
+	s.triple_ready = false
+	s.t_away = 30.0
+	assert_true(BulwarkBrain.decide(s, d, low) == BulwarkBrain.AROUND, "Behind and close: stomp around its feet, never walk off")
+	s.commander_stomp_ready = false
+	assert_true(BulwarkBrain.decide(s, d, low) == BulwarkBrain.FACE, "Close behind with the stomp cooling down: turn")
+
+	s = _situation()
+	s.melee_streak = d.triple_after_melee
+	assert_true(BulwarkBrain.decide(s, d, low) == BulwarkBrain.TRIPLE, "After a run of attacks the triple stomp goes off in front")
+	s.triple_ready = false
+	s.last_melee = BulwarkBrain.NORMAL
+	s.repeats = 2
+	s.hp_fraction = 0.4  # the default data still gates the combo by HP
+	assert_true(BulwarkBrain.decide(s, d, low) == BulwarkBrain.COMBO, "An attack used twice running gives way to the other")
+
 
 func test_t_away() -> void:
 	print("\n[GROUP 17] Time out of reach")
@@ -919,9 +934,37 @@ func _circle_commander(bulwark: Bulwark, cmd: MockCommander, seconds: float, on_
 
 
 func test_push_on_when_circled() -> void:
-	print("\n[GROUP 18] A commander circling the boss gets it to push on to the structures")
+	print("\n[GROUP 18a] A commander circling close gets the stomp around the boss's feet")
+	var close := _make_bulwark()
+	var close_fortress := MockFortress.new()
+	add_child(close_fortress)
+	close_fortress.global_position = Vector3(-30.0, 0.0, 0.0)
+	var runner := _make_commander(Vector3(0.0, 0.0, 2.5))
+	close.current_target = runner
+	close.change_state(Enums.EnemyState.CHASE)
+	var seen := {"around": false, "left": false}
+	_circle_commander(close, runner, 20.0, func(_t: float) -> bool:
+		if close.last_chosen_move == Bulwark.MOVE_AROUND:
+			seen["around"] = true
+		if close.current_target == close_fortress:
+			seen["left"] = true
+		return true)
+	assert_true(seen["around"], "Circled close: it stomps around its feet")
+	assert_true(not seen["left"], "Circled close: it never leaves for the Fortress")
+	runner.free()
+	close_fortress.free()
+	close.free()
+
+	print("\n[GROUP 18] A commander circling out of the stomp's reach gets it to push on to the structures")
 	var bulwark := _make_bulwark()
-	var boss_data := bulwark.data as BossData
+	# A short around-stomp puts the 2.5 m circle out of its reach: only then may the boss leave.
+	var boss_data := bulwark.data.duplicate() as BossData
+	var around_radius := boss_data.retaliate_stomp_radius
+	boss_data.retaliate_stomp_radius = 2.0
+	# And no other answer to a circling commander: this group is about the push itself.
+	boss_data.triple_stomp_unlock_appearance = 99
+	boss_data.combo_unlock_appearance = 99
+	bulwark.data = boss_data
 	bulwark.spawn_wave = 5
 	var fortress := MockFortress.new()
 	add_child(fortress)
@@ -947,12 +990,14 @@ func test_push_on_when_circled() -> void:
 	assert_true(held[0], "Hits from the commander do not pull the boss back during the commitment")
 
 	# A hit commander at its back may get stomped; the boss keeps its target and goes on.
+	boss_data.retaliate_stomp_radius = around_radius
 	var old_chance := boss_data.retaliate_stomp_chance
 	var hit := DamageInfo.new(10, Enums.DamageType.PHYSICAL, cmd)
 	bulwark.change_state(Enums.EnemyState.CHASE)
 	bulwark.current_target = fortress
 	bulwark.commander_stomp_cooldown_left = 0.0
 	cmd.global_position = bulwark.global_position - bulwark._combo_forward() * 2.5
+	cmd.sync_physics()
 	boss_data.retaliate_stomp_chance = 0.0
 	bulwark.take_damage(hit)
 	assert_true(not bulwark._retaliate_pending, "A lost roll leaves the boss walking")
@@ -1082,7 +1127,8 @@ func test_no_structures_keeps_fighting() -> void:
 	bulwark.change_state(Enums.EnemyState.ADVANCE)
 	bulwark.current_target = cmd
 	bulwark.change_state(Enums.EnemyState.ATTACK)
-	assert_true(bulwark.last_chosen_move == Bulwark.MOVE_NORMAL, "Commander walks up in front: the boss swings")
+	assert_true(bulwark.last_chosen_move == Bulwark.MOVE_NORMAL or bulwark.last_chosen_move == Bulwark.MOVE_COMBO,
+			"Commander walks up in front: the boss swings")
 	cmd.free()
 	bulwark.free()
 

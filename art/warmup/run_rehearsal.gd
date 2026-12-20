@@ -35,6 +35,7 @@ static func play(root: Node) -> void:
 	_spawn_trail(tree)
 	for i in FRAMES:
 		await _drawn(tree)
+	await WarmupView.shaders_compiled(tree)
 	for step in undo:
 		step.call()
 

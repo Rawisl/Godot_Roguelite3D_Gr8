@@ -269,6 +269,18 @@ var cdata: CentipedeBossData:
 
 
 var _sfx := preload("res://audio/centipede_sfx.gd").new()
+## Colour of this appearance, dust, strike marks and debris.
+var flair := CentipedeFlair.new()
+
+
+## _sfx and flair are made with the script and join the tree in _ready; a centipede freed before
+## that (the warm-up builds enemies off the tree) has to free them itself.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for node: Node in [_sfx, flair]:
+		if is_instance_valid(node) and node.get_parent() == null:
+			node.free()
 
 
 func _ready() -> void:
@@ -287,6 +299,27 @@ func _ready() -> void:
 		_fx.bind(_skeleton, _body_mesh)
 		_fx.apply_scale(cdata.model_scale)
 		_fx.set_spit_speed_scale(cdata.fx_spit_speed_scale)
+	add_child(flair)
+	flair.setup(cdata.body(cdata.body_box_size.z), cdata.body(cdata.body_box_size.x))
+	_wear_variant()
+
+
+func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave_num: int = 1, p_scale_config: ScaleConfig = null) -> void:
+	super.apply_wave_scale(hp_mult, dmg_mult, p_speed_mult, wave_num, p_scale_config)
+	# The wave is known only now when the boss was in the tree first.
+	if is_node_ready() and flair.is_inside_tree():
+		_wear_variant()
+
+
+func _wear_variant() -> void:
+	flair.wear(get_appearance() - 1 if spawn_wave > 0 else 0, _body_mesh, _fx)
+
+
+func enter_enrage() -> void:
+	var was := is_enraged
+	super.enter_enrage()
+	if is_enraged and not was and flair.is_inside_tree():
+		flair.enrage()
 
 
 func _setup_anim_player() -> void:
@@ -1434,6 +1467,8 @@ func _recovery_after(finished: StringName, on_structure: bool, real_duration: fl
 
 func _clear_move_state() -> void:
 	_sfx.end_motion()
+	if flair.is_inside_tree():
+		flair.roll(0.0)
 	_move = &""
 	_move_time = 0.0
 	_windows.clear()
@@ -1483,6 +1518,8 @@ func _start_armor_break_transition() -> void:
 		return
 	super._start_armor_break_transition()
 	_sfx.break_armor()
+	if flair.is_inside_tree():
+		flair.break_armor()
 	_play_idle(0.1)
 
 
@@ -1576,6 +1613,7 @@ func _tick_windows() -> void:
 				var heavy := (_move == MOVE_COMBO and index == _windows.size() - 1) or (
 					_move == MOVE_SLASH and anim_player != null and anim_player.current_animation == CLIP_SLASH_3)
 				_sfx.slash(heavy)
+				_mark_strike(window, heavy)
 			_sweep_window(window)
 		if _move_time > window.end:
 			_close_window(index)
@@ -1633,6 +1671,17 @@ func _telegraph_window(window: HitWindow, ahead: float) -> void:
 	var origin := window.anchor * Vector3(center.x, 0.0, center.z - size.z * 0.5)
 	var lead := maxf(window.start - _move_time, 0.0) / maxf(_move_clip_speed, 0.01)
 	EventBus.melee_telegraph_started.emit(&"centipede_slash", origin, forward, size.z, 0.0, size.x, lead)
+
+
+## Dust and sparks where the window's scythes come down.
+func _mark_strike(window: HitWindow, heavy: bool) -> void:
+	var shape := _claw_box(window.arms)
+	if shape == null or not flair.is_inside_tree():
+		return
+	var forward := _combo_forward()
+	var size := shape.size * cdata.model_scale
+	var origin := global_position + forward * (shape.center.z * cdata.model_scale - size.z * 0.5)
+	flair.strike(origin, forward, size.z, heavy)
 
 
 func _close_window(index: int) -> void:
@@ -1888,6 +1937,7 @@ func _spit_stream_reach(apex: Vector3) -> float:
 func _spawn_pool() -> void:
 	var pool := POOL_SCENE.instantiate() as PoisonPool
 	pool.setup(self, _scale_attack_damage(cdata.pool_tick_damage), cdata)
+	_sfx.splash()
 	var world := get_tree().current_scene
 	if world == null:
 		world = get_parent()
@@ -1994,6 +2044,9 @@ func _tick_roll(delta: float, step: float) -> void:
 	if _fx != null and _roll_phase != RollPhase.ROAR:
 		var share := _roll_speed / maxf(0.001, _roll_top_speed())
 		_fx.set_speed_lines(clampf(share, 0.0, 1.0))
+		_sfx.roll(clampf(share, 0.0, 1.0))
+		if flair.is_inside_tree():
+			flair.roll(clampf(share, 0.0, 1.0))
 
 
 ## The eyes light up and spark during the roar (time_in_roar seconds in): the warning before a move.
@@ -2366,6 +2419,8 @@ func _play_death_anim() -> void:
 	_dying = true
 	_sfx.die()
 	_death_left = cdata.death_duration if cdata != null else 2.0
+	if flair.is_inside_tree():
+		flair.die(_death_left)
 	if _fx != null:
 		_fx.stop_all()
 	_set_ribs_close(0.0)

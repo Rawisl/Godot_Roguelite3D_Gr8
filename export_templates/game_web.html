@@ -254,6 +254,122 @@ window.gr8ShowLoading = function () {
 window.gr8HideLoading = function () {
 	document.getElementById('gr8-loading').classList.remove('shown');
 };
+// The page's safe-area insets (env(safe-area-inset-*), the notch and the iPhone home bar) and its size,
+// in CSS pixels, as "top,right,bottom,left,width,height"; read by SafeArea in the game.
+window.gr8SafeInsets = function () {
+	var probe = document.getElementById('gr8-safe-probe');
+	if (!probe) {
+		probe = document.createElement('div');
+		probe.id = 'gr8-safe-probe';
+		probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+			+ 'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+		document.body.appendChild(probe);
+	}
+	var style = getComputedStyle(probe);
+	return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft]
+		.map(function (v) { return parseFloat(v) || 0; })
+		.concat([window.innerWidth, window.innerHeight]).join(',');
+};
+// Counts what the browser holds for the game outside its WebAssembly memory, for the field log
+// (WebDiagnostics): decoded audio (Godot copies a sound's whole buffer each time it plays it) and
+// WebGL objects. Patched before the engine makes its audio context and canvas context.
+window.gr8WebStats = (function () {
+	var stats = { abMade: 0, abLive: 0, abCount: 0, abPeak: 0, abCalls: 0,
+		programs: 0, programsMade: 0, shaders: 0, textures: 0, buffers: 0, framebuffers: 0,
+		nodesMade: 0, nodesLive: 0, workletsMade: 0, workletsLive: 0 };
+	var MB = 1048576;
+	var gone = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (bytes) {
+		stats.abLive -= bytes;
+		stats.abCount -= 1;
+	}) : null;
+	function countBuffer(buffer) {
+		var bytes = buffer.numberOfChannels * buffer.length * 4;
+		stats.abMade += bytes;
+		stats.abCalls += 1;
+		if (gone) {
+			stats.abLive += bytes;
+			stats.abCount += 1;
+			stats.abPeak = Math.max(stats.abPeak, stats.abLive);
+			gone.register(buffer, bytes);
+		}
+		return buffer;
+	}
+	var Ctx = window.BaseAudioContext || window.AudioContext || window.webkitAudioContext;
+	if (Ctx && Ctx.prototype.createBuffer) {
+		var createBuffer = Ctx.prototype.createBuffer;
+		Ctx.prototype.createBuffer = function () { return countBuffer(createBuffer.apply(this, arguments)); };
+	}
+	// Audio nodes the page makes (a source, gains, splitters per playing sound) and AudioWorklet
+	// nodes, with how many the browser has not collected yet.
+	var nodesGone = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(function (key) {
+		stats[key] -= 1;
+	}) : null;
+	function countNode(node, made, live) {
+		stats[made] += 1;
+		if (nodesGone && node) {
+			stats[live] += 1;
+			nodesGone.register(node, live);
+		}
+		return node;
+	}
+	if (Ctx) {
+		['createBufferSource', 'createGain', 'createChannelSplitter', 'createChannelMerger', 'createStereoPanner'].forEach(function (name) {
+			var original = Ctx.prototype[name];
+			if (original) {
+				Ctx.prototype[name] = function () { return countNode(original.apply(this, arguments), 'nodesMade', 'nodesLive'); };
+			}
+		});
+	}
+	if (window.AudioWorkletNode) {
+		var Worklet = window.AudioWorkletNode;
+		var Counted = function () {
+			var node = Reflect.construct(Worklet, arguments, new.target || Counted);
+			return countNode(node, 'workletsMade', 'workletsLive');
+		};
+		Counted.prototype = Worklet.prototype;
+		Object.setPrototypeOf(Counted, Worklet);
+		window.AudioWorkletNode = Counted;
+	}
+	function wrap(proto, name, key, step, made) {
+		if (!proto || !proto[name]) {
+			return;
+		}
+		var original = proto[name];
+		proto[name] = function () {
+			var result = original.apply(this, arguments);
+			if (step > 0 && !result) {
+				return result;
+			}
+			stats[key] += step;
+			if (made) {
+				stats[made] += 1;
+			}
+			return result;
+		};
+	}
+	[window.WebGL2RenderingContext, window.WebGLRenderingContext].forEach(function (GL) {
+		var proto = GL && GL.prototype;
+		wrap(proto, 'createProgram', 'programs', 1, 'programsMade');
+		wrap(proto, 'deleteProgram', 'programs', -1);
+		wrap(proto, 'createShader', 'shaders', 1);
+		wrap(proto, 'deleteShader', 'shaders', -1);
+		wrap(proto, 'createTexture', 'textures', 1);
+		wrap(proto, 'deleteTexture', 'textures', -1);
+		wrap(proto, 'createBuffer', 'buffers', 1);
+		wrap(proto, 'deleteBuffer', 'buffers', -1);
+		wrap(proto, 'createFramebuffer', 'framebuffers', 1);
+		wrap(proto, 'deleteFramebuffer', 'framebuffers', -1);
+	});
+	// "made MB,live MB,live count,peak MB,buffers made,programs,programs made,shaders,textures,buffers,framebuffers,
+	// audio nodes live,audio nodes made,worklets live,worklets made"
+	return function () {
+		return [stats.abMade / MB, gone ? stats.abLive / MB : -1, gone ? stats.abCount : -1, gone ? stats.abPeak / MB : -1]
+			.map(function (v) { return Math.round(v * 10) / 10; })
+			.concat([stats.abCalls, stats.programs, stats.programsMade, stats.shaders, stats.textures, stats.buffers, stats.framebuffers,
+				nodesGone ? stats.nodesLive : -1, stats.nodesMade, nodesGone ? stats.workletsLive : -1, stats.workletsMade])
+			.join(',');
+	};
+})();
 // F5 switches the camera view in game; keep the browser from reloading the page (and the run).
 window.addEventListener('keydown', function (event) {
 	if (event.key === 'F5') {

@@ -21,6 +21,8 @@ const SHADOW_MAX_DISTANCE := 60.0
 var list: ShaderWarmupList
 ## Items drawn in each batch; 0 draws all in one. See ShaderWarmup.items_per_frame.
 var items_per_frame := 0
+## See ShaderWarmup.covered.
+var covered := true
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	var warmup := ShaderWarmup.new()
 	warmup.list = list
 	warmup.items_per_frame = items_per_frame
+	warmup.covered = covered
 	warmup.progress.connect(progress.emit)
 	add_child(warmup)
 	await warmup.finished

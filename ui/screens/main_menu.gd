@@ -7,7 +7,9 @@ const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
-const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
+## Loaded when the shop opens, not with the menu: a constant would keep the shop and its 6 MB
+## street painting in memory through every run.
+const SHOP_SCENE_PATH := "res://ui/screens/meta_shop.tscn"
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
@@ -327,7 +329,7 @@ func _open_shop(instant := false) -> void:
 		fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 		fade.tween_callback(_layout.hide)
 	await _room.go_to_shop(instant)
-	_shop = SHOP_SCENE.instantiate()
+	_shop = (load(SHOP_SCENE_PATH) as PackedScene).instantiate()
 	_shop.in_room = true
 	_shop.board_rect = _room.shop_board_rect
 	_shop.closed.connect(_close_shop)

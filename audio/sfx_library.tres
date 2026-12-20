@@ -10,11 +10,7 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/result_clash_right.wav" id="result_clash_right"]
 [ext_resource type="AudioStream" uid="uid://k700rbytgom5" path="res://audio/sfx/click_002.wav" id="s0"]
 [ext_resource type="AudioStream" uid="uid://c5tbdis3jqed" path="res://audio/sfx/forceField_001.wav" id="s1"]
-[ext_resource type="AudioStream" uid="uid://bvnona3x0k7hr" path="res://audio/sfx/impactPunch_heavy_001.wav" id="s2"]
-[ext_resource type="AudioStream" uid="uid://tfckon7aus2w" path="res://audio/sfx/boss_stomp_windup.wav" id="s3"]
-[ext_resource type="AudioStream" uid="uid://b6ae7djtrb30n" path="res://audio/sfx/394186__saturdaysoundguy__slingshot-fly-by-2.wav" id="s4"]
 [ext_resource type="AudioStream" uid="uid://nc43dds6s3e0" path="res://audio/sfx/impactWood_light_001.wav" id="s5"]
-[ext_resource type="AudioStream" uid="uid://dtr4tjn8rmn6i" path="res://audio/sfx/565954__algoto__monster-cry.wav" id="s6"]
 [ext_resource type="AudioStream" uid="uid://b5mgx75csvx4j" path="res://audio/sfx/maximize_006.wav" id="s7"]
 [ext_resource type="AudioStream" uid="uid://bhw5ajqbnm8by" path="res://audio/sfx/minimize_006.wav" id="s8"]
 [ext_resource type="AudioStream" uid="uid://cbnt5ma3paq0t" path="res://audio/sfx/level_up.wav" id="s9"]
@@ -44,6 +40,47 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/defeat/horde_march.wav" id="horde_march"]
 [ext_resource type="AudioStream" path="res://audio/sfx/defeat/defeat_drums.wav" id="defeat_drums"]
 [ext_resource type="AudioStream" path="res://audio/sfx/defeat/wall_crumble.wav" id="wall_crumble"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/cannon_1.wav" id="combat_cannon_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/cannon_2.wav" id="combat_cannon_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_death_1.wav" id="combat_enemy_death_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_death_2.wav" id="combat_enemy_death_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_death_3.wav" id="combat_enemy_death_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_explode.wav" id="combat_enemy_explode"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/tower_build.wav" id="combat_tower_build"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/tower_upgrade.wav" id="combat_tower_upgrade"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/commander_die.wav" id="combat_commander_die"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/commander_revive.wav" id="combat_commander_revive"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/potion.wav" id="combat_potion"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/deny.wav" id="combat_deny"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/arrow_1.wav" id="combat_arrow_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/arrow_2.wav" id="combat_arrow_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/arrow_3.wav" id="combat_arrow_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_bone_1.wav" id="combat_sword_hit_bone_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_bone_2.wav" id="combat_sword_hit_bone_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_bone_3.wav" id="combat_sword_hit_bone_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_armor_1.wav" id="combat_sword_hit_armor_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_armor_2.wav" id="combat_sword_hit_armor_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_hit_armor_3.wav" id="combat_sword_hit_armor_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_finisher_1.wav" id="combat_sword_finisher_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/sword_finisher_2.wav" id="combat_sword_finisher_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/commander_hit_1.wav" id="combat_commander_hit_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/commander_hit_2.wav" id="combat_commander_hit_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/commander_hit_3.wav" id="combat_commander_hit_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/wave_horn.wav" id="combat_wave_horn"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/boss_horn.wav" id="combat_boss_horn"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/boss_defeated.wav" id="combat_boss_defeated"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_hit_1.wav" id="combat_enemy_hit_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_hit_2.wav" id="combat_enemy_hit_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_hit_3.wav" id="combat_enemy_hit_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_swing_1.wav" id="combat_enemy_swing_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_swing_2.wav" id="combat_enemy_swing_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_bow_1.wav" id="combat_enemy_bow_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_bow_2.wav" id="combat_enemy_bow_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_siege_1.wav" id="combat_enemy_siege_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_siege_2.wav" id="combat_enemy_siege_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_siege_3.wav" id="combat_enemy_siege_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/boss_enraged.wav" id="combat_boss_enraged"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/stomp_windup.wav" id="combat_stomp_windup"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
@@ -62,32 +99,43 @@ priority = 4
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("1_entry")
 id = &"commander_hit"
-stream = ExtResource("s2")
+stream = ExtResource("combat_commander_hit_1")
+volume_db = -2.0
 priority = 3
+variants = Array[AudioStream]([ExtResource("combat_commander_hit_2"), ExtResource("combat_commander_hit_3")])
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("1_entry")
 id = &"boss_stomp_windup"
-stream = ExtResource("s3")
+stream = ExtResource("combat_stomp_windup")
 priority = 4
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("1_entry")
 id = &"tower_arrow_shot"
-stream = ExtResource("s4")
-volume_db = -3.0
-priority = 1
+muted_in_room = true
+stream = ExtResource("combat_arrow_1")
+volume_db = -18.0
+priority = 0
+variants = Array[AudioStream]([ExtResource("combat_arrow_2"), ExtResource("combat_arrow_3")])
+min_gap = 0.18
+max_instances = 2
+crowd = true
 
 [sub_resource type="Resource" id="e5"]
 script = ExtResource("1_entry")
 id = &"enemy_hit"
-stream = ExtResource("s5")
-volume_db = -2.0
+stream = ExtResource("combat_enemy_hit_1")
+volume_db = -9.0
+crowd = true
+min_gap = 0.1
+max_instances = 2
+variants = Array[AudioStream]([ExtResource("combat_enemy_hit_2"), ExtResource("combat_enemy_hit_3")])
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("1_entry")
 id = &"boss_enraged"
-stream = ExtResource("s6")
+stream = ExtResource("combat_boss_enraged")
 priority = 4
 
 [sub_resource type="Resource" id="e7"]
@@ -364,6 +412,181 @@ bus = &"SFX"
 volume_db = -5.0
 priority = 2
 
+[sub_resource type="Resource" id="c0"]
+script = ExtResource("1_entry")
+id = &"tower_cannon_shot"
+muted_in_room = true
+stream = ExtResource("combat_cannon_1")
+volume_db = -13.0
+priority = 1
+variants = Array[AudioStream]([ExtResource("combat_cannon_2")])
+min_gap = 0.25
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="c1"]
+script = ExtResource("1_entry")
+id = &"enemy_death"
+stream = ExtResource("combat_enemy_death_1")
+volume_db = -7.0
+priority = 0
+variants = Array[AudioStream]([ExtResource("combat_enemy_death_2"), ExtResource("combat_enemy_death_3")])
+min_gap = 0.08
+max_instances = 3
+crowd = true
+
+[sub_resource type="Resource" id="c2"]
+script = ExtResource("1_entry")
+id = &"enemy_explode"
+stream = ExtResource("combat_enemy_explode")
+volume_db = -4.0
+priority = 1
+min_gap = 0.15
+max_instances = 2
+crowd = true
+duck_db = -3.0
+duck_time = 0.3
+
+[sub_resource type="Resource" id="c3"]
+script = ExtResource("1_entry")
+id = &"tower_build"
+stream = ExtResource("combat_tower_build")
+volume_db = -4.0
+priority = 3
+
+[sub_resource type="Resource" id="c4"]
+script = ExtResource("1_entry")
+id = &"tower_upgrade"
+stream = ExtResource("combat_tower_upgrade")
+volume_db = -4.0
+priority = 3
+
+[sub_resource type="Resource" id="c5"]
+script = ExtResource("1_entry")
+id = &"commander_die"
+stream = ExtResource("combat_commander_die")
+volume_db = -2.0
+priority = 4
+duck_db = -10.0
+duck_time = 1.4
+
+[sub_resource type="Resource" id="c6"]
+script = ExtResource("1_entry")
+id = &"commander_revive"
+stream = ExtResource("combat_commander_revive")
+volume_db = -3.0
+priority = 4
+
+[sub_resource type="Resource" id="c7"]
+script = ExtResource("1_entry")
+id = &"potion"
+stream = ExtResource("combat_potion")
+volume_db = -5.0
+priority = 3
+
+[sub_resource type="Resource" id="c8"]
+script = ExtResource("1_entry")
+id = &"deny"
+stream = ExtResource("combat_deny")
+bus = &"UI"
+volume_db = -9.0
+priority = 3
+min_gap = 0.25
+max_instances = 1
+
+[sub_resource type="Resource" id="h0"]
+script = ExtResource("1_entry")
+id = &"sword_hit_bone"
+stream = ExtResource("combat_sword_hit_bone_1")
+volume_db = -5.0
+priority = 3
+variants = Array[AudioStream]([ExtResource("combat_sword_hit_bone_2"), ExtResource("combat_sword_hit_bone_3")])
+min_gap = 0.07
+max_instances = 2
+
+[sub_resource type="Resource" id="h1"]
+script = ExtResource("1_entry")
+id = &"sword_hit_armor"
+stream = ExtResource("combat_sword_hit_armor_1")
+volume_db = -4.0
+priority = 3
+variants = Array[AudioStream]([ExtResource("combat_sword_hit_armor_2"), ExtResource("combat_sword_hit_armor_3")])
+min_gap = 0.07
+max_instances = 2
+
+[sub_resource type="Resource" id="h2"]
+script = ExtResource("1_entry")
+id = &"sword_finisher"
+stream = ExtResource("combat_sword_finisher_1")
+volume_db = -3.0
+priority = 3
+variants = Array[AudioStream]([ExtResource("combat_sword_finisher_2")])
+min_gap = 0.2
+max_instances = 2
+duck_db = -3.0
+duck_time = 0.25
+
+[sub_resource type="Resource" id="w0"]
+script = ExtResource("1_entry")
+id = &"wave_horn"
+stream = ExtResource("combat_wave_horn")
+volume_db = -7.0
+priority = 4
+duck_db = -6.0
+duck_time = 1.3
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("1_entry")
+id = &"boss_horn"
+stream = ExtResource("combat_boss_horn")
+volume_db = -4.0
+priority = 4
+duck_db = -9.0
+duck_time = 2.2
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("1_entry")
+id = &"boss_defeated"
+stream = ExtResource("combat_boss_defeated")
+volume_db = -3.0
+priority = 4
+duck_db = -11.0
+duck_time = 2.8
+
+[sub_resource type="Resource" id="en0"]
+script = ExtResource("1_entry")
+id = &"enemy_swing"
+stream = ExtResource("combat_enemy_swing_1")
+volume_db = -14.0
+priority = 0
+variants = Array[AudioStream]([ExtResource("combat_enemy_swing_2")])
+min_gap = 0.15
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="en1"]
+script = ExtResource("1_entry")
+id = &"enemy_bow"
+stream = ExtResource("combat_enemy_bow_1")
+volume_db = -14.0
+priority = 0
+variants = Array[AudioStream]([ExtResource("combat_enemy_bow_2")])
+min_gap = 0.2
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="en2"]
+script = ExtResource("1_entry")
+id = &"enemy_siege"
+muted_in_room = true
+stream = ExtResource("combat_enemy_siege_1")
+volume_db = -12.0
+priority = 0
+variants = Array[AudioStream]([ExtResource("combat_enemy_siege_2"), ExtResource("combat_enemy_siege_3")])
+min_gap = 0.25
+max_instances = 2
+crowd = true
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble"), SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("h0"), SubResource("h1"), SubResource("h2"), SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("en0"), SubResource("en1"), SubResource("en2")])
