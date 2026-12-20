@@ -199,7 +199,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	SingularityFx.hidden_layers.clear()
 	_rig.free()
 	HitboxQuery.observer = Callable()
 	Enemy.strike_observer = Callable()
@@ -806,16 +805,6 @@ func _build_globals() -> void:
 			_runner().reset_cooldowns())
 	_globals.add_child(no_cd)
 	_button("Floor: dark", _cycle_floor, &"floor")
-	# Gravity Well layers: tick to hide one, to find which draws wrongly on this machine.
-	for layer in SingularityFx.LAYERS:
-		var l := CheckButton.new()
-		l.text = "Ẩn %s" % layer
-		l.toggled.connect(func(on: bool) -> void:
-			if on:
-				SingularityFx.hidden_layers[layer] = true
-			else:
-				SingularityFx.hidden_layers.erase(layer))
-		_globals.add_child(l)
 
 
 func _button(text: String, cb: Callable, key: StringName = &"") -> void:

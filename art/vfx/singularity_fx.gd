@@ -177,13 +177,6 @@ const PARTICLE_AREA := 16.0
 ## Floor rings lie this high over the floor, in metres.
 @export var wave_lift := 0.07
 
-## Layers of the singularity, to be switched off one by one in the skill lab to find which of them draws
-## wrongly on a machine. A layer in this
-## list is hidden. Not used in the game.
-const LAYERS: Array[StringName] = [&"core", &"disks", &"rings", &"runes", &"ribbons", &"shards", &"arcs", &"motes",
-	&"sparks", &"scatter", &"flash", &"waves"]
-static var hidden_layers: Dictionary = {}
-
 ## 1 normal, 0 when flashing is reduced. SkillAreaFx sets it every frame.
 var flicker := 1.0
 var body: Node3D
@@ -699,35 +692,6 @@ func advance(t: float, delta: float, appear: float, gather: float, charge: float
 		_advance_arcs(delta)
 		_advance_motes()
 	_advance_after()
-	_apply_layers()
-
-
-func _apply_layers() -> void:
-	var off := func(layer: StringName) -> bool: return hidden_layers.has(layer)
-	_core.visible = not off.call(&"core")
-	_horizon.visible = _core.visible
-	_halo.visible = _core.visible
-	for d: Dictionary in _disks:
-		(d.pivot as Node3D).visible = not off.call(&"disks")
-	_rings.visible = not off.call(&"rings")
-	for r: Dictionary in _runes:
-		(r.pivot as Node3D).visible = not off.call(&"runes")
-	if _glyphs != null:
-		_glyphs.visible = not off.call(&"runes")
-	for rb: Dictionary in _ribbons:
-		(rb.mesh as Node3D).visible = not off.call(&"ribbons")
-	if _shards != null:
-		_shards.visible = not off.call(&"shards")
-	if _arcs != null:
-		_arcs.visible = not off.call(&"arcs")
-	if _motes != null:
-		_motes.visible = _motes_started and not off.call(&"motes")
-	if _sparks != null:
-		_sparks.visible = _burst and not off.call(&"sparks")
-	if _scatter != null:
-		_scatter.visible = _burst and not off.call(&"scatter")
-	_flash.visible = _flash.visible and not off.call(&"flash")
-	_waves.visible = not off.call(&"waves")
 
 
 func _advance_core() -> void:
