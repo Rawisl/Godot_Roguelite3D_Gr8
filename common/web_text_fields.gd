@@ -19,9 +19,11 @@ var _canvas: JavaScriptObject
 var _active := -1
 
 
-## True in a browser on a screen that takes touches.
+## True in a browser whose main pointer is a finger. A laptop with a touch screen but a mouse keeps the
+## engine's own fields, which take the focus on their own.
 static func wanted() -> bool:
-	return OS.has_feature("web") and bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0", true))
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval(
+			"navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches", true))
 
 
 func watch(fields: Array[LineEdit]) -> void:
@@ -84,7 +86,7 @@ func _process(_delta: float) -> void:
 		input.style.display = "block" if shown else "none"
 		if not shown:
 			continue
-		var rect := to_window * edit.get_global_rect()
+		var rect := to_window * _typing_rect(edit)
 		input.style.left = "%fpx" % (float(bounds.left) + rect.position.x * css)
 		input.style.top = "%fpx" % (float(bounds.top) + rect.position.y * css)
 		input.style.width = "%fpx" % (rect.size.x * css)
@@ -95,6 +97,17 @@ func _process(_delta: float) -> void:
 		# Text the form set itself, such as the passwords it clears between its views.
 		if i != _active and str(input.value) != edit.text:
 			input.value = edit.text
+
+
+## The field without the buttons inside it, such as a password's eye: a touch there reaches the button.
+func _typing_rect(edit: LineEdit) -> Rect2:
+	var rect := edit.get_global_rect()
+	var right := rect.end.x
+	for child in edit.get_children():
+		if child is Control and (child as Control).visible:
+			right = minf(right, (child as Control).get_global_rect().position.x)
+	rect.size.x = maxf(right - rect.position.x, 0.0)
+	return rect
 
 
 func _exit_tree() -> void:
