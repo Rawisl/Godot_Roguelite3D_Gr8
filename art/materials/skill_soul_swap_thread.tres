@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://lb661l2uvnki"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_soul_swap_thread.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_soul_swap_thread"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/string_color = Color(0.62, 0.78, 1, 1)
+shader_parameter/band_color = Color(0.58, 0.45, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/length_m = 10.0
+shader_parameter/quad_half_m = 1.1
+shader_parameter/half_m = 0.06
+shader_parameter/edge_share = 0.25
+shader_parameter/head_m = 0.8
+shader_parameter/bead_gap = 1.2
+shader_parameter/bead_speed = 3.0
+shader_parameter/swell = 0.0
+shader_parameter/reveal = 1.0
+shader_parameter/blink = 0.0
+shader_parameter/blink_rate = 1.2
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

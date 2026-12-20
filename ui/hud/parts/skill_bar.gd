@@ -23,6 +23,7 @@ func _ready() -> void:
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	if not passive:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
+		EventBus.skill_charges_changed.connect(_on_charges_changed)
 
 ## The key comes from the InputMap action, so the label follows the binding.
 func _key_text(index: int) -> String:
@@ -42,6 +43,7 @@ func _reset() -> void:
 	for cell: SkillCell in get_children():
 		cell.set_skill(null, 0)
 		cell.clear_cooldown()
+		cell.set_charges(0, 0)
 
 func _on_slots_changed(active_ids: Array, passive_ids: Array, levels: Dictionary) -> void:
 	var ids := passive_ids if passive else active_ids
@@ -52,6 +54,7 @@ func _on_slots_changed(active_ids: Array, passive_ids: Array, levels: Dictionary
 		var data := _find_skill(id)
 		if data == null or data != cell.skill:
 			cell.clear_cooldown()
+			cell.set_charges(0, 0)
 		cell.tier = int(_tiers.get(id, 0))
 		cell.set_skill(data, levels.get(id, 0))
 
@@ -60,6 +63,13 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	if index == -1 or index >= get_child_count():
 		return
 	(get_child(index) as SkillCell).start_cooldown(remaining, total)
+
+## The dots of the slot that holds the skill: how many charges it has ready out of most.
+func _on_charges_changed(skill_id: StringName, count: int, most: int) -> void:
+	for node in get_children():
+		var cell := node as SkillCell
+		if cell != null and cell.skill != null and cell.skill.id == skill_id:
+			cell.set_charges(count, most)
 
 func _find_skill(id: StringName) -> SkillData:
 	var data := pool.find_skill(id) if pool != null else null

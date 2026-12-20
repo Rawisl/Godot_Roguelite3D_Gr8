@@ -80,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					register_press(action)
 		elif event.is_action_pressed(action, false):
 			_blocked.erase(action)
+			if presses_again(action):
+				continue
 			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
 				# Another skill key while one aims takes over the aim; the first is dropped.
 				aiming = action
@@ -93,6 +95,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		clear_held()
+
+## True when a press of a skill key goes to the running effect of that skill (a second press): taken
+## at once, never aimed or buffered, and the key's release then does nothing.
+func presses_again(action: StringName) -> bool:
+	var slot := SKILLS.find(action)
+	if slot == -1 or BeginnerRun.holds(get_tree(), action):
+		return false
+	var commander := get_parent()
+	return commander != null and commander.has_method(&"repress_skill") and commander.call(&"repress_skill", slot)
+
 
 func register_press(action: StringName) -> void:
 	if COMMANDS.has(action) and not BeginnerRun.holds(get_tree(), action):

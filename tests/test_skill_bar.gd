@@ -139,6 +139,16 @@ func _run_checks() -> void:
 	EventBus.skill_slots_changed.emit([&"", &"blade_tempest", &""], [], {&"blade_tempest": 1})
 	var tempest := active[1] as SkillCell
 	_check(tempest.skill != null and tempest.skill.id == &"blade_tempest" and tempest.level == 1, "Blade Tempest shows in its slot")
+	_check(tempest.charge_most == 0 and tempest.get_node_or_null("Charges") != null, "a skill with no charges shows no dots")
+	EventBus.skill_slots_changed.emit([&"", &"star_chart", &""], [], {&"star_chart": 1})
+	var chart := active[1] as SkillCell
+	EventBus.skill_charges_changed.emit(&"star_chart", 2, 4)
+	_check(chart.skill != null and chart.skill.id == &"star_chart" and chart.charges == 2 and chart.charge_most == 4,
+		"the slot holding Star Chart shows 2 of 4 charge dots")
+	_check(first.charge_most == 0 and (active[2] as SkillCell).charge_most == 0, "the other slots show none")
+	EventBus.skill_slots_changed.emit([&"star_chart", &"", &""], [], {&"star_chart": 1})
+	_check(active[1].charge_most == 0, "a slot that no longer holds the skill drops its dots")
+	EventBus.skill_charges_changed.emit(&"star_chart", 0, 0)
 	_fill_slots()
 
 	EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)

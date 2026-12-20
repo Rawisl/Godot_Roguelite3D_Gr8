@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://diuqtaqy6ydbq"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_nine_tails.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_nine_tails"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/root_color = Color(1, 0.55, 0.16, 1)
+shader_parameter/tip_color = Color(0.66, 0.84, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/rest_length = 2.4
+shader_parameter/half_width = 0.75
+shader_parameter/bend_reach = 1.4
+shader_parameter/arch_height = 0.4
+shader_parameter/sway_amount = 0.45
+shader_parameter/sway_speed = 2.2
+shader_parameter/root_fade = 0.15
+shader_parameter/idle_light = 0.7
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

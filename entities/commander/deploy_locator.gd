@@ -54,16 +54,29 @@ func _in_return_zone() -> bool:
 ## Where a recovery lands: the deploy point itself when free, else the first free spot around it.
 func find_deploy_position() -> Vector3:
 	var default_point := _default_deploy_point()
-	var enemies := PackedVector3Array()
-	for enemy in get_tree().get_nodes_in_group(&"enemy"):
-		if enemy is Node3D and not ("is_dead" in enemy and enemy.is_dead):
-			enemies.append((enemy as Node3D).global_position)
+	var enemies := _enemy_positions()
 	var found: Variant = DeployPointFinder.find(
 			default_point, _toward_fortress(default_point), enemies,
 			_commander.get_stat(&"deploy_clear_radius", 0.8),
 			_commander.get_stat(&"deploy_point_search_radius", 4.0),
 			_resolve_candidate)
 	return default_point if found == null else found
+
+
+## The free spot nearest to point within search_radius for a commander to stand on, or null: point itself when
+## no wall, structure, spawn zone or living enemy holds it. The height of point is not kept: the caller does.
+func find_clear_spot(point: Vector3, search_radius: float) -> Variant:
+	return DeployPointFinder.find_near(point, _enemy_positions(), _commander.get_stat(&"deploy_clear_radius", 0.8),
+			search_radius, _resolve_candidate)
+
+
+## Ground positions of the living enemies.
+func _enemy_positions() -> PackedVector3Array:
+	var enemies := PackedVector3Array()
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		if enemy is Node3D and not ("is_dead" in enemy and enemy.is_dead):
+			enemies.append((enemy as Node3D).global_position)
+	return enemies
 
 
 func _default_deploy_point() -> Vector3:

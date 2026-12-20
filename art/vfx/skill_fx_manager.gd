@@ -219,6 +219,8 @@ var _shield: SpiritShieldFx
 var _echo: PhantomEchoFx
 var _lance: ArcaneLanceFx
 var _rupture: CelestialRuptureFx
+## The waiting stars of Star Chart, while the skill sits in a slot.
+var _motes: StarChartMotesFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -277,6 +279,9 @@ func _ready() -> void:
 	_rupture.name = "CelestialRuptureFx"
 	add_child(_rupture)
 	_rupture.setup(_feel)
+	EventBus.star_chart_recorder_changed.connect(_on_star_chart_recorder_changed)
+	for recorder in get_tree().get_nodes_in_group(&"star_chart_recorder"):
+		_on_star_chart_recorder_changed(recorder)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -341,6 +346,36 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"fox_fire":
 			_play_fox_fire(skill_id)
+		&"spirit_talisman":
+			_play_spirit_talisman(skill_id, radius)
+		&"nine_tails":
+			_play_nine_tails(skill_id)
+		&"soul_lantern":
+			_play_soul_lantern(skill_id)
+		&"blood_pact":
+			_play_blood_pact(skill_id, radius)
+		&"eclipse":
+			_play_eclipse(skill_id, radius)
+		&"spirit_line":
+			_play_spirit_line(skill_id)
+		&"mirror_array":
+			_play_mirror_array(skill_id)
+		&"ice_lotus":
+			_play_ice_lotus(skill_id)
+		&"chain_bolt":
+			_play_chain_bolt(skill_id)
+		&"star_shower":
+			_play_star_shower(skill_id)
+		&"after_image":
+			_play_after_image(skill_id)
+		&"moon_stride":
+			_play_moon_stride(skill_id)
+		&"moon_beat":
+			_play_moon_beat(skill_id)
+		&"soul_swap":
+			_play_soul_swap(skill_id)
+		&"star_chart":
+			_play_star_chart(skill_id)
 
 
 ## The orbs of Fox Fire, drawn from the skill the runner has just spawned beside the commander.
@@ -366,6 +401,201 @@ func _newest_fox_fire(c: Node3D) -> FoxFireSkill:
 		if node is FoxFireSkill and not node.has_meta(&"fox_fire_fx"):
 			node.set_meta(&"fox_fire_fx", true)
 			return node
+	return null
+
+
+## The talismans of Spirit Talisman, drawn from the skill the runner has just spawned beside the commander.
+func _play_spirit_talisman(skill_id: StringName, radius: float) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as SpiritTalismanSkill
+	if skill == null:
+		return
+	var fx := SpiritTalismanFx.new()
+	fx.name = "SpiritTalismanFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), radius, _flicker)
+
+
+## The tails of Nine Tails, drawn from the skill the runner has just spawned beside the commander.
+func _play_nine_tails(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as NineTailsSkill
+	if skill == null:
+		return
+	var fx := NineTailsFx.new()
+	fx.name = "NineTailsFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The lantern of Soul Lantern, drawn from the skill the runner has just spawned beside the commander.
+func _play_soul_lantern(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as SoulLanternSkill
+	if skill == null:
+		return
+	var fx := SoulLanternFx.new()
+	fx.name = "SoulLanternFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The seal and spikes of Blood Pact, drawn from the skill the runner has just spawned beside the commander.
+func _play_blood_pact(skill_id: StringName, radius: float) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as BloodPactSkill
+	if skill == null:
+		return
+	var fx := BloodPactFx.new()
+	fx.name = "BloodPactFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), radius, _flicker)
+
+
+## The ring of Eclipse, drawn from the skill the runner has just spawned beside the commander.
+func _play_eclipse(skill_id: StringName, radius: float) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as EclipseSkill
+	if skill == null:
+		return
+	var fx := EclipseFx.new()
+	fx.name = "EclipseFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), radius, _flicker)
+
+
+## The posts and ribbon of Spirit Line, drawn from the skill the runner has just spawned beside the commander.
+func _play_spirit_line(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as SpiritLineSkill
+	if skill == null:
+		return
+	var fx := SpiritLineFx.new()
+	fx.name = "SpiritLineFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The mirrors and beam of Mirror Array, drawn from the skill the runner has just spawned beside the commander.
+func _play_mirror_array(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as MirrorArraySkill
+	if skill == null:
+		return
+	var fx := MirrorArrayFx.new()
+	fx.name = "MirrorArrayFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The bud and petals of Ice Lotus, drawn from the skill the runner has just spawned at the aim point.
+func _play_ice_lotus(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as IceLotusSkill
+	if skill == null:
+		return
+	var fx := IceLotusFx.new()
+	fx.name = "IceLotusFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The legs of Chain Bolt, drawn from the skill the runner has just spawned beside the commander.
+func _play_chain_bolt(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as ChainBoltSkill
+	if skill == null:
+		return
+	var fx := ChainBoltFx.new()
+	fx.name = "ChainBoltFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The marks, thread and stars of Star Shower, drawn from the skill the runner has just spawned at the first spot.
+func _play_star_shower(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as StarShowerSkill
+	if skill == null:
+		return
+	var fx := StarShowerFx.new()
+	fx.name = "StarShowerFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The images of After Image, drawn from the skill the runner has just spawned beside the commander.
+func _play_after_image(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as AfterImageSkill
+	if skill == null:
+		return
+	var fx := AfterImageFx.new()
+	fx.name = "AfterImageFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The moon of Moon Stride, drawn from the skill the runner has just spawned beside the commander.
+func _play_moon_stride(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as MoonStrideSkill
+	if skill == null:
+		return
+	var fx := MoonStrideFx.new()
+	fx.name = "MoonStrideFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The ring of Moon Beat, drawn from the skill the runner has just spawned beside the commander.
+func _play_moon_beat(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as MoonBeatSkill
+	if skill == null:
+		return
+	var fx := MoonBeatFx.new()
+	fx.name = "MoonBeatFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The soul and the string of Soul Swap, drawn from the skill the runner has just spawned beside the commander.
+func _play_soul_swap(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as SoulSwapSkill
+	if skill == null:
+		return
+	var fx := SoulSwapFx.new()
+	fx.name = "SoulSwapFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The area and lines of Star Chart, drawn from the skill the runner has just spawned beside the commander.
+func _play_star_chart(skill_id: StringName) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id) as StarChartSkill
+	if skill == null:
+		return
+	var fx := StarChartFx.new()
+	fx.name = "StarChartFx"
+	add_child(fx)
+	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
+
+
+## The waiting stars of Star Chart: drawn for as long as the recorder lives, one node for all of them.
+func _on_star_chart_recorder_changed(recorder: Node) -> void:
+	if is_instance_valid(_motes):
+		_motes.queue_free()
+		_motes = null
+	var held := recorder as StarChartRecorder
+	if held == null or held.is_queued_for_deletion():
+		return
+	_motes = StarChartMotesFx.new()
+	_motes.name = "StarChartMotesFx"
+	add_child(_motes)
+	_motes.setup(held, _flicker)
+
+
+## The latest skill node of skill_id beside the commander that no effect has claimed yet; it is marked as
+## claimed so the next cast finds its own.
+func _newest_cast(c: Node3D, skill_id: StringName) -> TimedSkill:
+	if c == null or c.get_parent() == null:
+		return null
+	var siblings := c.get_parent().get_children()
+	siblings.reverse()
+	for node in siblings:
+		var skill := node as TimedSkill
+		if skill == null or skill.data == null or skill.data.id != skill_id or skill.has_meta(&"fx_claimed"):
+			continue
+		skill.set_meta(&"fx_claimed", true)
+		return skill
 	return null
 
 

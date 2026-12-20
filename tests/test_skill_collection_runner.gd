@@ -55,7 +55,7 @@ func assert_true(cond: bool, test_name: String) -> void:
 func test_cards_and_config() -> void:
 	var cfg: SkillMetaConfig = load("res://data/config/skill_meta_config.tres")
 	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
-	assert_true(cards.size() == 29, "29 active skill cards")
+	assert_true(cards.size() == 44, "44 active skill cards")
 	assert_true(cards.has(&"whirlwind:C") and cards.has(&"whirlwind:B"), "two-tier skill has two cards")
 	assert_true(cards.has(&"phantom_echo:S") and not cards.has(&"phantom_echo:A"), "single-tier skill has one card")
 	assert_true(cfg.starter_cards.size() == 20, "20 starter cards")
@@ -205,8 +205,8 @@ func test_tier_odds() -> void:
 
 
 func test_unowned_weight_and_maxed() -> void:
-	# Tier S has four cards: Blade Rain S and Gravity Well S are owned (weight 1), Phantom Echo and
-	# Celestial Rupture are not (weight 2 each), so Blade Rain S comes up 1 time in 6.
+	# Tier S has eight cards: Blade Rain S and Gravity Well S are owned (weight 1), the six others are
+	# not (weight 2 each), so Blade Rain S comes up 1 time in 14.
 	var meta := {"cards": {"blade_rain:S": {"level": 5, "shards": 3}}, "skill_pool": [], "chests": {"dusk": 1}}
 	var chest := ChestData.new()
 	chest.id = &"dusk"
@@ -219,7 +219,7 @@ func test_unowned_weight_and_maxed() -> void:
 		rng.seed = i
 		if ChestOpener.open(m, {"prestige_balance": 0}, chest, 1, rng, _all_cards())[0]["card"] == &"blade_rain:S":
 			hits += 1
-	assert_true(absf(hits / 2000.0 - 1.0 / 6.0) < 0.03, "owned card drawn at weight 1 against two unowned at 2")
+	assert_true(absf(hits / 2000.0 - 1.0 / 14.0) < 0.02, "owned card drawn at weight 1 against six unowned at 2")
 	var m2 := meta.duplicate(true)
 	var profile := {"prestige_balance": 5}
 	var rng2 := RandomNumberGenerator.new()

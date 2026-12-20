@@ -17,6 +17,14 @@ extends Control
 @export var locked_modulate := Color(1, 1, 1, 0.45)
 ## Icon tint while the skill is on cooldown, so the ring and the seconds stand out on it.
 @export var cooldown_icon_modulate := Color(0.35, 0.35, 0.35)
+## Charges a skill keeps ready (the stars of Star Chart), drawn as small dots along the top of the slot: a dot
+## for each of the most, filled for each one ready. A skill with none to show draws nothing.
+@export var charge_dot_radius := 4.0
+@export var charge_dot_gap := 5.0
+@export var charge_dot_top := 12.0
+@export var charge_full_color := Color(0.6, 0.78, 1.0)
+@export var charge_empty_color := Color(0.1, 0.12, 0.2, 0.75)
+@export var charge_rim_color := Color(0.05, 0.06, 0.12, 0.9)
 ## A skill with no icon yet shows its name over the cell instead, in this look.
 @export var name_font_size := 11
 @export var name_color := Color(1, 1, 1)
@@ -28,9 +36,13 @@ var level := 0
 ## Rarity tier of the skill in the slot (RewardConfig.Tier), for the ring colour.
 var tier := 0
 var locked := false
+## Charges ready now and the most there can be, from EventBus.skill_charges_changed; 0 of 0 for a skill with none.
+var charges := 0
+var charge_most := 0
 var _cd_end := 0.0
 var _cd_total := 0.0
 var _name_label: Label
+var _charge_layer: Control
 
 @onready var _frame: Panel = %Frame
 @onready var _body: Control = %Body
@@ -46,6 +58,7 @@ var _name_label: Label
 func _ready() -> void:
 	_lock_label.text = tr(&"hud.skill.locked")
 	_make_name_label()
+	_make_charge_layer()
 	_show()
 
 ## The name shown over a skill with no icon, just above the icon so the cooldown stays on top.
@@ -79,6 +92,15 @@ func set_tier(value: int) -> void:
 		return
 	tier = value
 	_show()
+
+## Sets the dots of the charges the skill has ready: count of most. Zero most hides them.
+func set_charges(count: int, most: int) -> void:
+	if count == charges and most == charge_most:
+		return
+	charges = count
+	charge_most = most
+	if _charge_layer != null:
+		_charge_layer.queue_redraw()
 
 func set_locked(value: bool) -> void:
 	locked = value
@@ -125,6 +147,8 @@ func _show() -> void:
 		dot.visible = i < max_level
 		dot.add_theme_stylebox_override(&"panel", dot_full if i < level else dot_empty)
 	_lock_tag.visible = locked
+	if _charge_layer != null:
+		_charge_layer.queue_redraw()
 	_body.modulate = locked_modulate if locked else Color.WHITE
 	tooltip_text = _tooltip()
 	queue_redraw()
@@ -139,6 +163,26 @@ func _tooltip() -> String:
 	if skill.description_key != &"":
 		lines.append(UiFormat.plain(tr(skill.description_key)))
 	return "\n".join(lines)
+
+## The layer the charge dots are drawn on, over the icon and the cooldown.
+func _make_charge_layer() -> void:
+	_charge_layer = Control.new()
+	_charge_layer.name = "Charges"
+	_charge_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_charge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charge_layer.draw.connect(_draw_charges)
+	add_child(_charge_layer)
+
+## The charge dots: a row along the top of the slot, filled for each charge ready.
+func _draw_charges() -> void:
+	if skill == null or charge_most <= 0:
+		return
+	var step := charge_dot_radius * 2.0 + charge_dot_gap
+	var left := (_charge_layer.size.x - step * float(charge_most - 1)) * 0.5
+	for i in charge_most:
+		var centre := Vector2(left + step * float(i), charge_dot_top)
+		_charge_layer.draw_circle(centre, charge_dot_radius + 1.5, charge_rim_color)
+		_charge_layer.draw_circle(centre, charge_dot_radius, charge_full_color if i < charges else charge_empty_color)
 
 ## An empty slot draws its own dim fill and a dashed frame; a filled one uses the Frame panel.
 func _draw() -> void:

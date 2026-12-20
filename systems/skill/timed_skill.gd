@@ -42,6 +42,9 @@ static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_leve
 func _ready() -> void:
 	if stops_with_cast():
 		EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	if ends_with_commander():
+		EventBus.commander_died.connect(_on_commander_cut)
+		EventBus.town_state_changed.connect(_on_town_state_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,6 +79,22 @@ func stops_with_cast() -> bool:
 	return false
 
 
+## True for a skill carried on the commander that goes when the commander dies or enters Commander mode
+## (the fortress quarter). Skills that place things on the field leave it false and play on.
+func ends_with_commander() -> bool:
+	return false
+
+
+## True while a second press of the skill's key does something; repress() is then called.
+func accepts_repress() -> bool:
+	return false
+
+
+## The skill's key was pressed again while the effect runs (SkillRunner.press_again).
+func repress() -> void:
+	pass
+
+
 ## Seconds into the cast from which a cut cast no longer takes the effect away
 ## (SkillRunner.keep_after); INF when a cut always does.
 func keep_after() -> float:
@@ -90,6 +109,15 @@ func _on_cut_kept() -> void:
 ## Does what falls between game seconds from (excluded, unless it is 0) and to. False when it is over.
 func _advance(_from: float, _to: float) -> bool:
 	return false
+
+
+func _on_commander_cut() -> void:
+	queue_free()
+
+
+func _on_town_state_changed(inside: bool) -> void:
+	if inside:
+		queue_free()
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:

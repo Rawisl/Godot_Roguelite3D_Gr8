@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dd5mhknikvrpf"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_moon_beat.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_moon_beat"
+render_priority = -2
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(0.78, 0.7, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/line_color = Color(0.72, 0.75, 0.86, 1)
+shader_parameter/pending_color = Color(0.6, 0.63, 0.75, 0.55)
+shader_parameter/hit_color = Color(0.95, 0.92, 1, 1)
+shader_parameter/miss_color = Color(0.34, 0.3, 0.5, 0.7)
+shader_parameter/half_size = 4.5
+shader_parameter/ring = 4.0
+shader_parameter/ring_band = 0.14
+shader_parameter/ring_glow = 0.6
+shader_parameter/ring_alpha = 1.0
+shader_parameter/target = 1.0
+shader_parameter/line_band = 0.06
+shader_parameter/line_band_thick = 0.22
+shader_parameter/line_strength = 0.38
+shader_parameter/line_strength_thick = 0.7
+shader_parameter/counting = 0.0
+shader_parameter/pips = Vector3(0, 0, 0)
+shader_parameter/pip_distance = 1.7
+shader_parameter/pip_spread = 0.5
+shader_parameter/pip_radius = 0.16
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

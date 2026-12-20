@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://67r11gywruai"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_soul_ring.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_soul_ring"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(0.36, 0.95, 0.78, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/outer = 0.95
+shader_parameter/inner = 0.93
+shader_parameter/fade = 0.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

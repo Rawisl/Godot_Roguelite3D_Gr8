@@ -84,6 +84,37 @@ var cues := {
 	# Celestial Rupture: a low rising hum while the circle gathers; the fall plays from its moment.
 	&"celestial_rupture": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 0.6}],
 	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
+	# Spirit Talisman: a papery rustle as the fan unfolds; each talisman leaving and landing plays from its moments.
+	&"spirit_talisman": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5}],
+	# Nine Tails: a low airy hum while the tails open; each stab and the last sweep play from their moments.
+	&"nine_tails": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 7.0, "pitch": 0.85}],
+	# Blood Pact: a low dull thrum as the price is paid; the burst plays from its moment.
+	&"blood_pact": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 8.0, "pitch": 0.6}],
+	# Soul Lantern: a soft low chime as the lantern lights; each soul, the rise and the blast play from their moments.
+	&"soul_lantern": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 0.7}],
+	# Eclipse: a low hum while the ring closes; it drops out at the hold (the hold moment) and the burst plays from its moment.
+	&"eclipse": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 6.0, "pitch": 0.55, "cut": true}],
+	# Spirit Line: a short rising pluck as the posts go up; the line joining, the ticks and the break play from their moments.
+	&"spirit_line": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0, "pitch": 1.25}],
+	# Mirror Array: a thin glassy chime as the mirrors rise; each bounce and the shattering play from their moments.
+	&"mirror_array": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9}],
+	# Ice Lotus: a low glassy hum as the bud is set; each layer and the shatter play from their moments.
+	&"ice_lotus": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.5}],
+	# Chain Bolt: a thin crackle as the bolt leaves the paw; each strike and the last play from their moments.
+	&"chain_bolt": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9}],
+	# Star Shower: a rising airy shimmer as the hand goes up; each star landing and the last play from their moments.
+	&"star_shower": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.7}],
+	# After Image: a quick glassy flick as the key is taken; each image bursting plays from its moment.
+	&"after_image": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.8}],
+	# Moon Stride: a soft low swell as the moon starts to wax; the bell at full, the launch and the hit play from moments.
+	&"moon_stride": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.3}],
+	# Moon Beat: the first tick of the rhythm, with no fit so game speed cannot stretch or fade it; the later ticks,
+	# the bells and the waves play from their moments.
+	&"moon_beat": [{"at": 0.0, "sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5}],
+	# Soul Swap: a soft airy flick as the soul is left; the second press, the snap and the burst play from their moments.
+	&"soul_swap": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5}],
+	# Star Chart: a thin rising shimmer as the lines are drawn through the stars; the burst plays from its moment.
+	&"star_chart": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.8}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
@@ -116,6 +147,70 @@ var moment_cues := {
 	},
 	&"wind_step": {
 		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
+	},
+	&"spirit_talisman": {
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.2, "volume_db": VOLUME_DB - 10.0, "pitch": 1.8},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 7.0, "pitch": 1.25},
+		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 6.0, "pitch": 1.35},
+	},
+	&"nine_tails": {
+		&"stab": {"sounds": ["sword_wave.ogg"], "fit": 0.18, "volume_db": VOLUME_DB - 8.0, "pitch": 1.5},
+		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
+	},
+	&"blood_pact": {
+		&"burst": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 4.0, "pitch": 0.95},
+	},
+	&"spirit_line": {
+		&"connect": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 4.0, "pitch": 1.0},
+		&"tick": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 11.0, "pitch": 1.6},
+		&"end": {"sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 10.0, "pitch": 1.6},
+	},
+	&"mirror_array": {
+		&"bounce": {"sounds": ["sword.ogg"], "fit": 0.1, "volume_db": VOLUME_DB - 11.0, "pitch": 2.0},
+		&"shatter": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 8.0, "pitch": 1.9},
+	},
+	&"ice_lotus": {
+		&"bloom": {"sounds": ["sword.ogg"], "fit": 0.2, "volume_db": VOLUME_DB - 6.0, "pitch": 1.8},
+		&"shatter": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.7},
+	},
+	&"chain_bolt": {
+		&"strike": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 8.0, "pitch": 2.0},
+		&"final": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.5},
+	},
+	&"star_shower": {
+		&"star": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9},
+		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 3.0, "pitch": 1.25},
+	},
+	&"after_image": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 7.0, "pitch": 1.6},
+	},
+	&"moon_stride": {
+		&"full": {"sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 6.0, "pitch": 1.95},
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 0.9},
+		&"hit": {"sounds": ["ground_pound_1.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.4},
+	},
+	&"moon_beat": {
+		&"tick": {"sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5},
+		&"bell": {"sounds": ["sword_long.ogg"], "volume_db": VOLUME_DB - 7.0, "pitch": 1.95},
+		&"wave": {"sounds": ["gravity_well_burst.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.5},
+		&"miss": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 11.0, "pitch": 1.1},
+	},
+	&"soul_swap": {
+		&"swap": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 3.0, "pitch": 1.8},
+		&"snap": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 8.0, "pitch": 2.0},
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.4},
+	},
+	&"star_chart": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.3},
+	},
+	&"eclipse": {
+		&"hold": {"stops": true},
+		&"burst": {"sounds": ["ground_pound_1.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 0.85},
+	},
+	&"soul_lantern": {
+		&"soul": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 11.0, "pitch": 1.9},
+		&"rise": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8},
+		&"blast": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.9, "volume_db": VOLUME_DB - 3.0, "pitch": 1.2},
 	},
 	&"fox_fire": {
 		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
@@ -235,7 +330,17 @@ func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3)
 	if now - float(_moment_times.get(key, -INF)) < MOMENT_GAP:
 		return
 	_moment_times[key] = now
+	if cue.get("stops", false):
+		_stop_cut_sounds(skill_id)
+		return
 	_play_cue(cue, skill_id, float(cue.get("fit", 0.0)))
+
+
+## Fades out the sounds of skill_id that stop on a cut, as when its cast is cut, but leaves its later cues alone.
+func _stop_cut_sounds(skill_id: StringName) -> void:
+	for player: AudioStreamPlayer in _cut_on.keys():
+		if _cut_on[player] == skill_id:
+			_fade_out(player)
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:

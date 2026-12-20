@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dfj2b2oij5ldv"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_spirit_line_post.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_spirit_line_post"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.03, 0.17, 0.12, 1)
+shader_parameter/rune_color = Color(0.25, 0.85, 0.6, 1)
+shader_parameter/core_color = Color(0.9, 1, 0.95, 1)
+shader_parameter/post_height = 1.8
+shader_parameter/post_width = 0.3
+shader_parameter/rows = 6
+shader_parameter/remaining = 1.0
+shader_parameter/rise = 1.0
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

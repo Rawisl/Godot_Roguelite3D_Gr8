@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bq7jslqwmwj2e"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_soul_swap_ring.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_soul_swap_ring"
+render_priority = -2
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(0.62, 0.74, 1, 1)
+shader_parameter/accent_color = Color(0.62, 0.45, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/ring_m = 0.9
+shader_parameter/half_m = 1.1
+shader_parameter/line_m = 0.07
+shader_parameter/wave_m = 0.5
+shader_parameter/fill = -1.0
+shader_parameter/wave = -1.0
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0
