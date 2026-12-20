@@ -83,6 +83,12 @@ var _grain_points := PackedVector2Array()
 var _grain_colors := PackedColorArray()
 var _grain_indices := PackedInt32Array()
 
+## Height kept free at the bottom of the screen (SafeArea), in the drawer's units.
+var _bottom_inset := 0.0
+## The same height in the tray's units, which the shut tab rises by.
+var _tab_lift := 0.0
+
+
 func _ready() -> void:
 	# The tutorial shuts the drawer through this group while a lesson holds it.
 	add_to_group(&"reward_drawer")
@@ -196,8 +202,30 @@ func _layout() -> void:
 		motion.kill()
 	frame.shadow_size = 12 if opened else 0
 	tray.scale = Vector2.ONE * minf(size.x / 1150.0, size.y / 960.0)
+	# On an iPhone the home bar keeps the bottom strip for its swipe. The shut tray stays out of
+	# sight under it and only the tab grows up past it; the open tray rides above it.
+	_bottom_inset = SafeArea.bottom_inset(self)
+	_tab_lift = _bottom_inset / maxf(tray.scale.y, 0.001)
 	tray.position = Vector2((size.x - tray.size.x * tray.scale.x) / 2, _target())
+	_fit_tab()
 	_place_bar_reach()
+
+
+## Raises the shut tab above the home bar and stretches it down to the tray; the open tab sits as
+## drawn. The strip that takes the taps just above the tab follows it.
+func _fit_tab() -> void:
+	var lift := _lift()
+	tab.size = Vector2(tab.size.x, 48.0 + lift)
+	tab.position = _tab_rest + Vector2(0, -lift) + _hop_offset()
+	var reach := tray.get_node_or_null(^"TabReach") as Control
+	if reach != null:
+		reach.position = _tab_rest + Vector2(0, -phone_tab_reach - lift)
+	tab.queue_redraw()
+
+
+## How far the tab stands raised: the home bar's height while the drawer is shut, else 0.
+func _lift() -> float:
+	return 0.0 if opened else _tab_lift
 
 ## Spans the home bar's width round the tab, from the reach strip above the tab to the screen's
 ## bottom edge; only while the drawer is shut.
@@ -206,16 +234,16 @@ func _place_bar_reach() -> void:
 		return
 	_bar_reach.visible = not opened
 	var width := maxf(tab.size.x, size.x * phone_bar_reach / maxf(tray.scale.x, 0.001))
-	var top := _tab_rest.y - phone_tab_reach
+	var top := _tab_rest.y - phone_tab_reach - _lift()
 	_bar_reach.position = Vector2(_tab_rest.x + tab.size.x / 2 - width / 2, top)
 	_bar_reach.size = Vector2(width, -top)
 
 func _target() -> float:
-	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
+	return size.y - (_bottom_inset + tray.size.y * tray.scale.y if opened else 0.0)
 
 ## Canvas height of the tray's top edge once the drawer is open, wherever its slide is now.
 func open_top() -> float:
-	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - tray.size.y * tray.scale.y)).y
+	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - _bottom_inset - tray.size.y * tray.scale.y)).y
 
 ## Slides the tray down if it is open, as the tab would.
 func collapse() -> void:
@@ -232,7 +260,8 @@ func _toggle(value: bool) -> void:
 		return
 	opened = value
 	_shut_since = TimeManager.pausable_real_time
-	tab.queue_redraw()
+	_fit_tab()
+	_place_bar_reach()
 	if _bar_reach != null:
 		_bar_reach.visible = not opened
 	tab.accessibility_name = tr(&"reward.drawer.tab_close") if opened else tr(&"reward.drawer.tab_open")
@@ -333,7 +362,7 @@ func beat_alert() -> void:
 		_nag_from = TimeManager.pausable_real_time
 	elif not due:
 		_nag_from = INF
-	tab.position = _tab_rest + _hop_offset()
+	tab.position = _tab_rest + Vector2(0, -_lift()) + _hop_offset()
 
 ## Shakes the tab now and every hop_period after, as if the drawer had been left shut too long.
 func nag_now() -> void:
@@ -369,8 +398,13 @@ func _hop_offset() -> Vector2:
 func tab_outline() -> PackedVector2Array:
 	var below := 0.0 if opened else hop_height * 2.0 + 8.0
 	var spread := below * 32.0 / 45.0
-	return PackedVector2Array([Vector2(-32 - spread, 47 + below), Vector2(0, 2), Vector2(210, 2),
-		Vector2(242 + spread, 47 + below)])
+	var lift := _lift()
+	if lift <= 0.0:
+		return PackedVector2Array([Vector2(-32 - spread, 47 + below), Vector2(0, 2), Vector2(210, 2),
+			Vector2(242 + spread, 47 + below)])
+	# Raised over the home bar: the sides drop straight down to the tray.
+	return PackedVector2Array([Vector2(-32 - spread, 47 + below + lift), Vector2(-32 - spread, 47 + below),
+		Vector2(0, 2), Vector2(210, 2), Vector2(242 + spread, 47 + below), Vector2(242 + spread, 47 + below + lift)])
 
 ## 0..1 through the glow's swell, on real time; Reduced motion holds it at the middle.
 func neon_pulse() -> float:

@@ -1,0 +1,111 @@
+"""Patches an exported Godot web build where the engine's browser code costs a phone too much memory.
+
+1. Sounds share their decoded buffer. Godot's web audio (GodotAudio.Sample.getAudioBuffer) hands
+   every playback, and every turn of a looping sound, a fresh full copy of the decoded sound.
+   Nothing writes to that copy: it only becomes the buffer of an AudioBufferSourceNode, and Web
+   Audio lets any number of those share one AudioBuffer. On an iPhone the copies came to about
+   660 MB over a 19-minute run.
+
+2. The uniform table of a shader program leaves out uniform-block members. Emscripten's WebGL code
+   (webglPrepareUniformLocationsBeforeFirstUse) lists every active uniform of a program in plain
+   JavaScript objects, the members of Godot's uniform blocks (SceneDataBlock.data.*, the light
+   blocks) included, though a block member has no uniform location and is never looked up. With
+   about 800 programs in a run that was over 430 000 entries and 640 000 more for their locations.
+
+3. A sound's channel nodes are reused. For every sound it plays, Godot's web audio builds a channel
+   splitter, six gains and a channel merger (GodotAudio.SampleNodeBus) and throws them away when the
+   sound ends: about 46 000 audio nodes over a 21-minute run on an iPhone, where Safari collects them
+   so slowly that up to 6 000 were still alive. A finished set now waits in a pool, still wired
+   inside, and the next sound takes it: only the merger is connected to the bus again, and the next
+   sound sets the gains as it starts.
+
+4. WebGL object names are reused. Emscripten names every buffer, texture, vertex array and so on
+   from one counter that only goes up, and each time it names an object it pads that kind's table
+   with empty slots up to the counter. Godot makes and deletes buffers and vertex arrays by the
+   hundred thousand (warm-up, dynamic meshes), so within minutes the counter was past 1.2 million
+   and eight tables held 1.2 million slots each. On Edge the live JS heap grew from 9 to 196 MB over
+   30 waves; on an iPhone Safari closed the tab after about 20 minutes. With this patch the heap
+   stayed at 8-11 MB over the same 30 waves. A
+   deleted name now goes on its table's free list and the next object of that kind takes it, as a
+   native OpenGL driver does, so the counter only grows with the most objects alive at once.
+
+    python tools/web/patch_web_build.py <build folder>...
+
+Fails when a pattern is missing, so an engine update that changes the code is noticed.
+"""
+import pathlib
+import sys
+
+PATCHES = [
+    ("sounds share their decoded buffer",
+     "getAudioBuffer(){return this._duplicateAudioBuffer()}",
+     "getAudioBuffer(){return this._audioBuffer}"),
+    ("uniform tables skip uniform-block members",
+     "var numActiveUniforms=GLctx.getProgramParameter(program,35718);for(i=0;i<numActiveUniforms;++i){var u=GLctx.getActiveUniform(program,i);",
+     "var numActiveUniforms=GLctx.getProgramParameter(program,35718);var gr8Indices=[];for(i=0;i<numActiveUniforms;++i)gr8Indices.push(i);"
+     "var gr8Blocks=numActiveUniforms&&GLctx.getActiveUniforms?GLctx.getActiveUniforms(program,gr8Indices,35386):null;"
+     "for(i=0;i<numActiveUniforms;++i){if(gr8Blocks&&gr8Blocks[i]!==-1)continue;var u=GLctx.getActiveUniform(program,i);"),
+    ("a sound's channel nodes come from a pool",
+     "static create(bus){return new GodotAudio.SampleNodeBus(bus)}",
+     "static create(bus){const pool=GodotAudio.gr8BusPool||(GodotAudio.gr8BusPool=[]);const reused=pool.pop();"
+     "if(reused){reused._bus=bus;reused._channelMerger.connect(bus.getInputNode());return reused}"
+     "return new GodotAudio.SampleNodeBus(bus)}"),
+    ("a finished sound's channel nodes go back to the pool",
+     "clear(){this._bus=null;this._channelSplitter.disconnect();this._channelSplitter=null;this._l.disconnect();this._l=null;"
+     "this._r.disconnect();this._r=null;this._sl.disconnect();this._sl=null;this._sr.disconnect();this._sr=null;"
+     "this._c.disconnect();this._c=null;this._lfe.disconnect();this._lfe=null;this._channelMerger.disconnect();this._channelMerger=null}",
+     "clear(){this._bus=null;this._channelMerger.disconnect();const pool=GodotAudio.gr8BusPool||(GodotAudio.gr8BusPool=[]);"
+     "if(pool.length<256){pool.push(this);return}this._channelSplitter.disconnect();this._channelSplitter=null;"
+     "this._l.disconnect();this._r.disconnect();this._sl.disconnect();this._sr.disconnect();this._c.disconnect();"
+     "this._lfe.disconnect();this._channelMerger=null}"),
+    ("WebGL names come from a free list first",
+     "getNewId:table=>{var ret=GL.counter++;",
+     "getNewId:table=>{var gr8Free=table.gr8Free;if(gr8Free&&gr8Free.length)return gr8Free.pop();var ret=GL.counter++;"),
+    ("a deleted WebGL buffer name goes on the free list",
+     "GL.buffers[id]=null",
+     "GL.buffers[id]&&(GL.buffers.gr8Free||(GL.buffers.gr8Free=[])).push(id),GL.buffers[id]=null"),
+    ("a deleted WebGL framebuffer name goes on the free list",
+     "GL.framebuffers[id]=null",
+     "GL.framebuffers[id]&&(GL.framebuffers.gr8Free||(GL.framebuffers.gr8Free=[])).push(id),GL.framebuffers[id]=null"),
+    ("a deleted WebGL program name goes on the free list",
+     "GL.programs[id]=null",
+     "GL.programs[id]&&(GL.programs.gr8Free||(GL.programs.gr8Free=[])).push(id),GL.programs[id]=null"),
+    ("a deleted WebGL query name goes on the free list",
+     "GL.queries[id]=null",
+     "GL.queries[id]&&(GL.queries.gr8Free||(GL.queries.gr8Free=[])).push(id),GL.queries[id]=null"),
+    ("a deleted WebGL renderbuffer name goes on the free list",
+     "GL.renderbuffers[id]=null",
+     "GL.renderbuffers[id]&&(GL.renderbuffers.gr8Free||(GL.renderbuffers.gr8Free=[])).push(id),GL.renderbuffers[id]=null"),
+    ("a deleted WebGL shader name goes on the free list",
+     "GL.shaders[id]=null",
+     "GL.shaders[id]&&(GL.shaders.gr8Free||(GL.shaders.gr8Free=[])).push(id),GL.shaders[id]=null"),
+    ("a deleted WebGL sync name goes on the free list",
+     "GL.syncs[id]=null",
+     "GL.syncs[id]&&(GL.syncs.gr8Free||(GL.syncs.gr8Free=[])).push(id),GL.syncs[id]=null"),
+    ("a deleted WebGL texture name goes on the free list",
+     "GL.textures[id]=null",
+     "GL.textures[id]&&(GL.textures.gr8Free||(GL.textures.gr8Free=[])).push(id),GL.textures[id]=null"),
+    ("a deleted WebGL vertex array name goes on the free list",
+     "GL.vaos[id]=null",
+     "GL.vaos[id]&&(GL.vaos.gr8Free||(GL.vaos.gr8Free=[])).push(id),GL.vaos[id]=null"),]
+
+
+def patch(folder: pathlib.Path) -> None:
+    script = folder / "index.js"
+    text = script.read_text(encoding="utf-8")
+    for what, old, new in PATCHES:
+        if new in text:
+            print(f"{script}: {what} (already)")
+            continue
+        if text.count(old) != 1:
+            sys.exit(f"{script}: cannot apply '{what}'; check the engine version")
+        text = text.replace(old, new)
+        print(f"{script}: {what}")
+    script.write_text(text, encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    for arg in sys.argv[1:]:
+        patch(pathlib.Path(arg))
