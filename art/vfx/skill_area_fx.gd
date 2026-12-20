@@ -343,6 +343,23 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var pull_streak_width := 0.03
 ## High tier: size of the centre flash in metres at radius 3.
 @export var pull_flash_diameter := 0.9
+## Specks drawn in along a spiral while the field is up: how many a second on each tier, how fast
+## they turn (radians a second) and how fast they start and speed up, as parts of the field's
+## radius a second. The high tier also draws in shards (this share of its specks).
+@export var pull_mote_rate := 16.0
+@export var pull_mote_rate_high := 44.0
+@export var pull_mote_turn := 2.2
+@export var pull_mote_speed := 0.3
+@export var pull_mote_accel := 0.35
+@export var pull_mote_accel_high := 1.1
+@export_range(0.0, 1.0) var pull_shard_share := 0.3
+@export var pull_mote_size := 0.17
+## Rune glyphs that turn round the rim of the field: one every pull_glyph_gap seconds, each
+## lasting pull_glyph_life seconds and pull_glyph_size metres wide, turning pull_glyph_turn radians a second.
+@export var pull_glyph_gap := 0.3
+@export var pull_glyph_life := 2.0
+@export var pull_glyph_size := 0.38
+@export var pull_glyph_turn := 0.9
 
 @export_group("Gravity Well")
 ## Timeline of the well, in seconds from the cast. The whole effect ends at well_time.
@@ -423,13 +440,18 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 
 
 var _effects: Array[Dictionary] = []
+var _sprites: SkillSprites
 var _floor_colors: Dictionary = {}  # Material -> Color, or null when it has none
 var _flicker := 1.0
 
 
 func _ready() -> void:
 	add_to_group(ParticleBudget.GROUP)
+	_sprites = SkillSprites.new()
+	_sprites.name = "Sprites"
+	add_child(_sprites)
 	_flicker = 0.0 if GameState.get_setting(&"reduce_flash", false) == true else 1.0
+	_sprites.flicker = _flicker
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
 
@@ -438,6 +460,7 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 	if key != &"reduce_flash":
 		return
 	_flicker = 0.0 if value == true else 1.0
+	_sprites.flicker = _flicker
 	for fx in _effects:
 		for slam: BossSlam in fx.slams:
 			slam.set_flicker(_flicker)
@@ -1842,10 +1865,15 @@ func play_vortex_pull(origin: Vector3, radius: float, palette: SkillPalette, hig
 	fx["flashed"] = false
 	fx["circle"] = _make_circle(origin, radius, palette)
 	fx["dome"] = null
+	fx["mote_debt"] = 0.0
+	fx["glyph_clock"] = 0.0
 	_effects.append(fx)
+	var rim := palette.rim if palette != null else Color.WHITE
+	_sprites.spawn(SkillSprites.KIND_RING, origin + Vector3.UP * (pull_circle_lift + 0.02), Vector3.ZERO,
+		radius * 2.3, pull_grow_time, rim)
 
 
-func _update_vortex_pull(fx: Dictionary, _delta: float) -> bool:
+func _update_vortex_pull(fx: Dictionary, delta: float) -> bool:
 	var t: float = fx.elapsed
 	var circle: MeshInstance3D = fx.circle
 	var size := _pull_size(t, 0.0, fx.high_tier)
@@ -1856,10 +1884,56 @@ func _update_vortex_pull(fx: Dictionary, _delta: float) -> bool:
 		_raise_field(fx)
 	if fx.dome != null:
 		_shape_field(fx, t)
+	_pull_sprites(fx, t, delta, size.x)
 	if fx.high_tier and not fx.flashed and t >= pull_time:
 		fx.flashed = true
+		_pull_finish_sprites(fx)
 		fx.slams.append(_spawn_slam(fx.origin, fx.radius, fx.palette, _centre_flash_only))
 	return t < pull_time
+
+
+## The vortex's sprites while the field is up: specks (and on the high tier shards) turn in along a
+## spiral towards the caster, speeding up, and rune glyphs turn slowly round the rim. At the end a
+## ring and a soft light mark the spot.
+func _pull_sprites(fx: Dictionary, t: float, delta: float, scale: float) -> void:
+	var palette: SkillPalette = fx.palette
+	var rim := palette.rim if palette != null else Color.WHITE
+	var spark := palette.spark if palette != null else Color.WHITE
+	var origin: Vector3 = fx.origin
+	var high: bool = fx.high_tier
+	if t < pull_dome_delay or t >= pull_time - 0.3:
+		return
+	var reach: float = fx.radius * maxf(scale, 0.05)
+	fx.mote_debt += (pull_mote_rate_high if high else pull_mote_rate) * delta * clampf(scale, 0.2, 1.0)
+	var accel := (pull_mote_accel_high if high else pull_mote_accel) * reach
+	while fx.mote_debt >= 1.0:
+		fx.mote_debt -= 1.0
+		var r := reach * randf_range(0.55, 1.0)
+		var shard := high and randf() < pull_shard_share
+		var height := randf_range(0.1, 0.45) * reach * pull_dome_height
+		_sprites.spawn_spiral(SkillSprites.KIND_FRAGMENT if shard else SkillSprites.KIND_SPARK, origin, null, r,
+			randf() * TAU, pull_mote_turn * randf_range(0.8, 1.2), -pull_mote_speed * reach, -accel, height,
+			(pull_target_height - height) * 0.9, pull_mote_size * (1.3 if shard else randf_range(0.8, 1.4)),
+			2.2, rim if shard or randf() < 0.5 else spark, pull_target_height * 0.3)
+	fx.glyph_clock += delta
+	if float(fx.glyph_clock) >= pull_glyph_gap:
+		fx.glyph_clock = 0.0
+		_sprites.spawn_spiral(SkillSprites.KIND_GLYPH, origin, null, reach * 0.94, randf() * TAU, pull_glyph_turn, 0.0, 0.0,
+			0.45, 0.0, pull_glyph_size, pull_glyph_life, rim)
+
+
+## The high tier's end: a burst and a ring at the spot the specks were drawn to.
+func _pull_finish_sprites(fx: Dictionary) -> void:
+	var palette: SkillPalette = fx.palette
+	var rim := palette.rim if palette != null else Color.WHITE
+	var core := palette.core if palette != null else Color.WHITE
+	var at: Vector3 = fx.origin
+	_sprites.spawn(SkillSprites.KIND_BURST, at + Vector3.UP * pull_target_height, Vector3.ZERO, pull_flash_diameter * 2.2, 0.4, rim)
+	_sprites.spawn(SkillSprites.KIND_RING, at + Vector3.UP * (pull_circle_lift + 0.02), Vector3.ZERO, fx.radius * 1.2, 0.5, core)
+	for i in 14:
+		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(0.0, 1.0), randf_range(-1.0, 1.0)).normalized()
+		_sprites.spawn(SkillSprites.KIND_SPARK, at + Vector3.UP * pull_target_height, dir * randf_range(2.0, 5.0),
+			pull_mote_size * randf_range(1.0, 1.8), randf_range(0.3, 0.6), rim if randf() < 0.5 else core, 3.0, 2.0)
 
 
 ## Size (x, part of full) and opacity (y) at time t of a part that starts growing at start: it
@@ -2465,6 +2539,7 @@ func _new_effect(kind: StringName, high_tier: bool) -> Dictionary:
 
 
 func _process(delta: float) -> void:
+	_sprites.advance(delta)
 	# Backwards, so remove_at never skips an effect.
 	for i in range(_effects.size() - 1, -1, -1):
 		var fx := _effects[i]
@@ -2516,6 +2591,7 @@ func clear() -> void:
 	for fx in _effects:
 		_free_effect(fx)
 	_effects.clear()
+	_sprites.clear()
 
 
 func _free_effect(fx: Dictionary) -> void:
