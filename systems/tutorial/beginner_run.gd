@@ -365,8 +365,9 @@ func view_free() -> bool:
 func allows(action: StringName) -> bool:
 	if gift != &"" and action in BeginnerSteps.HELD:
 		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. The
-		# Recall Scroll holds nothing back.
-		return _plays_through_gift() and (gift == BeginnerSteps.GIFT_ITEM_SCROLL or action not in [&"dodge", &"battle_cry"])
+		# Recall Scroll and the potion hold nothing back.
+		return _plays_through_gift() and (gift in [BeginnerSteps.GIFT_ITEM_SCROLL, BeginnerSteps.GIFT_ITEM_POTION]
+				or action not in [&"dodge", &"battle_cry"])
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
@@ -995,10 +996,11 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
-## The cards and the Recall Scroll of a real run let the fight and the break's clock go on: the player
+## The cards, the Recall Scroll, the potion and a skill swap of a real run let the fight and the break's clock go on: the player
 ## moves and buys meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
-	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL, BeginnerSteps.SWAP_PICK])
+	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL, BeginnerSteps.GIFT_POTION,
+			BeginnerSteps.SWAP_PICK])
 
 
 ## True while a step of a real run lets the commander act as in any fight.
@@ -1191,10 +1193,11 @@ func _give(item: StringName) -> void:
 	gift_changed.emit(gift)
 
 
-## True while the dash or the Battlecry flies to the HUD in the beginner run: the fight and the keys go
-## on, only that action waits for it to land.
+## True while the dash, the Battlecry, the Recall Scroll or the potion flies to the HUD in the beginner
+## run: the fight and the keys go on, only the dash or the Battlecry waits for its own to land.
 func _plays_through_gift() -> bool:
-	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY, BeginnerSteps.GIFT_ITEM_SCROLL]
+	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY, BeginnerSteps.GIFT_ITEM_SCROLL,
+			BeginnerSteps.GIFT_ITEM_POTION]
 
 
 ## True while what is handed over waits for the press that sends it on.
