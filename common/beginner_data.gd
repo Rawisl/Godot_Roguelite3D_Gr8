@@ -72,13 +72,13 @@ extends Resource
 @export var card_to_scroll: float
 
 @export_group("Reminders")
-## The speed buttons, the early call and the weather's icon (BeginnerReminders): real seconds of play
+## The speed buttons, the early call and the weather's icon (PlayReminders): real seconds of play
 ## from the first time each shows to its arrow when it was never used, how long the arrow stays, and the
 ## seconds left between one arrow going and the next coming.
 @export var remind_after: float
 @export var remind_time: float
 @export var remind_gap: float
-## Game seconds a longer break is cut to when the early call's arrow comes, the fight going on.
+## Game seconds the break is set to when the early call's arrow comes, the fight going on.
 @export var remind_call_break: float
 
 @export_group("Places")

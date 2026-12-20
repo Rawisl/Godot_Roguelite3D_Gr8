@@ -1515,9 +1515,6 @@ phone.beginner.defend_out,Đi tới cổng rồi chạm nút ra ngoài.
 beginner.taunt.action,Khiêu khích bọn chúng
 beginner.taunt.where,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng kỹ năng Khiêu khích để kéo cả bầy ra khỏi thành.
 phone.beginner.taunt,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng nút Khiêu khích để kéo cả bầy ra khỏi thành.
-beginner.cast.action,Tung kỹ năng vào cả bầy
-beginner.cast.where,"Bấm phím số của kỹ năng vừa lấy.\nGiữ phím để ngắm, thả ra để tung."
-phone.beginner.cast,"Chạm ô kỹ năng quanh nút kiếm.\nGiữ rồi kéo để ngắm, thả tay để tung."
 beginner.clear_siege.action,Hạ hết bọn chúng
 beginner.clear_siege.where,Kỹ năng đang hồi thì cứ chém.
 phone.beginner.clear_siege,Kỹ năng đang hồi thì cứ chém.
@@ -1696,11 +1693,8 @@ practice.boss,Boss
 practice.boss.body,"Đây là những con quái có sức chịu đòn cao nhất.\nHãy thật cẩn thận với những đòn đánh chúng tung ra và cẩ...n t..hận b...ị bắt c...óc."
 practice.swap.title,"Bạn cũng có thể muốn thay đổi lựa chọn của mình"
 practice.swap.body,"Hãy chọn kỹ năng mà bạn muốn chọn.\nThay thế 1 trong 3 kỹ năng đã chọn trước đó bằng kỹ năng mới bạn muốn chọn."
-practice.cast.body,"Bấm phím số tương ứng với ô kỹ năng vừa mua."
-practice.cast.title,"Sử dụng kỹ năng vừa mua"
 practice.need_skill,"Hoàn thành bài học số 2 để mở khóa."
 practice.need_event,"Cần gặp sự kiện này trong lần chơi chính."
-practice.cast.phone,"Chạm vào ô kỹ năng vừa mua để tung chiêu.\nĐể tự ngắm, nhấn giữ rồi kéo và thả tay."
 beginner.visit_smithy.action,Sửa vũ khí ở lò rèn
 beginner.visit_smithy.where,Đến lò rèn để thực hiện sửa vũ khí.
 phone.beginner.visit_smithy,Đến lò rèn để thực hiện sửa vũ khí.

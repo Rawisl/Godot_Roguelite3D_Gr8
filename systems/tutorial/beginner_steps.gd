@@ -52,7 +52,6 @@ const CLOSE_CARDS := &"close_cards"
 const WATCH_SIEGE := &"watch_siege"
 const DEFEND_OUT := &"defend_out"
 const TAUNT := &"taunt"
-const CAST := &"cast"
 const CLEAR_SIEGE := &"clear_siege"
 const GO_REPAIR := &"go_repair"
 const REPAIR := &"repair"
@@ -75,7 +74,7 @@ const TAP_DONE := &"tap_done"
 const LOOT_TOWN := &"loot_town"
 const SMITHY := &"smithy"
 ## Where the call of the next wave was taught. It shows nothing now: the call has its reminder
-## (BeginnerReminders), and the step only sets the break up.
+## (PlayReminders), and the step only sets the break up.
 const CALL_WAVE := &"call_wave"
 
 # Lessons in the middle of a fight, which stands still for most of them; the run goes on where it was.
@@ -100,10 +99,6 @@ const TRIGGERS: Array[StringName] = [GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, G
 ## The account has mended a weapon at the smithy once: a broken weapon needs no card about the smithy.
 const LESSON_REPAIRED := &"weapon_repaired"
 const ASIDES: Array[StringName] = TRIGGERS + [SWAP_PICK]
-## What the reminders (BeginnerReminders) keep as learned: the speed buttons were used, the weather's
-## effects were looked at. The early call keeps the key of the step that taught it (COUNTDOWN2).
-const LESSON_SPEED := &"speed_up"
-const LESSON_WEATHER := &"weather"
 
 ## What flies from the middle of the screen to its place on the HUD as it is handed over.
 const GIFT_DASH := &"dodge"
@@ -140,7 +135,7 @@ const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, L
 ## The practice lessons replay parts of the longer opening they were made from.
 const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
 	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
-	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
+	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, FULL_HP, LEAVE_AGAIN, FREE,
 	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
@@ -208,7 +203,6 @@ const KEYS := {
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
 	TAUNT: [&"battle_cry"],
-	CAST: _FIGHT + _SKILLS,
 	CLEAR_SIEGE: _FIGHT + _SKILLS,
 	GO_REPAIR: _WALK,
 	REPAIR: [&"emergency_repair"],
@@ -241,7 +235,7 @@ const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BA
 	COUNTDOWN2, TAUNT, GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
 ## Lessons of the opening the open reward drawer would hide: it shuts as they begin and stays shut
 ## through them, as it does through a step that takes only the click it lights.
-const SHUTS_DRAWER: Array[StringName] = [FIRST_ATTACK, DASH, TAUNT, CAST]
+const SHUTS_DRAWER: Array[StringName] = [FIRST_ATTACK, DASH, TAUNT]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
 ## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
 const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
@@ -283,7 +277,7 @@ const CHAPTERS: Array[Array] = [
 	[FIRST_ATTACK, COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK],
 	[CARD_RISE, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE],
 	[WATCH_SIEGE, CLEAR_SIEGE, GIFT_MITHRIL],
-	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CAST],
+	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT],
 	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, CALL_WAVE],
 ]
 

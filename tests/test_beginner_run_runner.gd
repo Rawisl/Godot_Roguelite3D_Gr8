@@ -324,8 +324,6 @@ func _play(step: StringName) -> void:
 		S.WAIT_CRY:
 			_spawn_wave()
 			_bring_near(2.0)
-		S.CAST:
-			_press(&"skill_1")
 		S.COUNTDOWN2:
 			if not TimeManager.is_paused:
 				(_pointer().start_button as Button).pressed.emit()
@@ -473,7 +471,7 @@ func test_opening_order() -> void:
 	print("\n[CASE] test_opening_order")
 	await _open()
 	if PhoneInput.enabled:
-		for step: StringName in [S.DASH, S.TAUNT, S.CAST, S.WHEEL_SWAP]:
+		for step: StringName in [S.DASH, S.TAUNT, S.WHEEL_SWAP]:
 			var body := BeginnerHint.where_text(step, _run)
 			assert_true(not body.contains("{") and not body.contains("phím") and not body.contains("chuột") and not body.begins_with("practice."), "Touch instructions for %s" % step)
 	assert_true(_run.step == S.MOVE and _hero.town_state.in_town, "It opens inside the quarter with the first step")
@@ -527,7 +525,7 @@ func test_opening_checkpoint() -> void:
 	assert_true(not _wm.clock_held and _wm.wave_timer > GameConfig.opening_countdown - 5.0 and not _run.stage.town().gate_held,
 			"Past the first swing before, the wait before wave 1 runs as in any run, with the gate open")
 	assert_true(await _play_to(S.CARD_PASSIVE, true) and await _play_to(S.FREE, true), "And the rest of the opening goes on")
-	assert_true(not _steps.has(S.CAST), "No skill lesson after the Battlecry")
+	assert_true(not _steps.has(&"cast"), "No skill lesson after the Battlecry")
 	assert_true(BeginnerRun.is_learned(S.LESSON_BASICS) and RunLoader.practice_lock(&"combat").is_empty(), "The Battlecry and the cards save the whole opening and unlock combat")
 	await _close()
 	await _open(true, false, profile)
@@ -732,31 +730,38 @@ func _leave_one(distance: float) -> void:
 		unit.health.take_damage(DamageInfo.true_damage(999999))
 
 
-## The speed buttons, the early call and the weather are reminded by an arrow, never by stopping the fight.
+## The speed buttons, the early call and the weather are reminded by an arrow, never by stopping the fight,
+## once each in every run.
 func test_reminders() -> void:
 	print("\n[CASE] test_reminders")
 	await _open()
 	await _play_to(S.ATTACK)
 	assert_true(S.ATTACK in _steps and not _run.stage.is_fight_frozen(), "Wave 1 has no speed lesson")
-	var reminders := _pointer()._reminders as BeginnerReminders
-	assert_true(reminders != null and reminders.showing() == &"", "The reminders watch, nothing shows yet")
+	var reminders := _arrows()._reminders
+	assert_true(reminders != null and reminders.showing() == &"", "The reminders watch in the beginner run, nothing shows yet")
 	var data := _run.data
-	reminders._seen[BeginnerReminders.CALL] = TimeManager.pausable_real_time - data.remind_after - 1.0
-	reminders._seen[BeginnerReminders.SPEED] = TimeManager.pausable_real_time - data.remind_after - 2.0
-	reminders.update({BeginnerReminders.SPEED: true, BeginnerReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == BeginnerReminders.SPEED, "The one due first comes first")
-	assert_true(BeginnerRun.is_learned(BeginnerReminders.LEARNED[BeginnerReminders.SPEED]), "Reminded once, it never comes back")
-	reminders.update({BeginnerReminders.SPEED: true, BeginnerReminders.CALL: true}, {BeginnerReminders.SPEED: true}, true)
-	assert_true(reminders.showing() == &"", "Used, its arrow goes")
-	reminders.update({BeginnerReminders.CALL: true}, {}, true)
+	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - data.remind_after - 1.0
+	reminders._seen[PlayReminders.SPEED] = TimeManager.pausable_real_time - data.remind_after - 2.0
+	reminders._next_at = -INF
+	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == PlayReminders.SPEED, "The one due first comes first")
+	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {PlayReminders.SPEED: true}, true)
+	assert_true(reminders.showing() == &"" and BeginnerRun.is_learned(PlayReminders.LEARNED[PlayReminders.SPEED]), "Used, its arrow goes, never to come back for the account")
+	reminders.update({PlayReminders.CALL: true}, {}, true)
 	assert_true(reminders.showing() == &"", "The next waits for the gap")
 	reminders._next_at = TimeManager.pausable_real_time
-	reminders.update({BeginnerReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == BeginnerReminders.CALL, "Then the call comes")
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == PlayReminders.CALL, "Then the call comes")
 	reminders._shown_until = TimeManager.pausable_real_time
-	reminders.update({BeginnerReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == &"", "Unused, it goes after its time")
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == &"" and reminders.is_done(PlayReminders.CALL), "Unused, it goes after its time, once for the run")
+	var next_run := PlayReminders.new(data)
+	assert_true(not next_run.is_done(PlayReminders.CALL) and next_run.is_done(PlayReminders.SPEED), "The next run reminds the unused one again, never the used one")
 	await _close()
+
+
+func _arrows() -> ReminderArrows:
+	return get_tree().current_scene.find_child("ReminderArrows", true, false) as ReminderArrows
 
 
 func test_potions() -> void:
@@ -913,9 +918,14 @@ func test_wave_two() -> void:
 	await _play_to(S.COUNTDOWN2)
 	assert_true(_run.is_quiet() and not _wm.wait_for_early_call and not _pointer()._has_target, "The break before wave 2 shows nothing and waits for no call")
 	assert_true(_wm.wave_timer > 0.0 and _wm.wave_timer <= GameConfig.cycle_early_warning + 0.01, "It is as short as in a normal run: %.2f" % _wm.wave_timer)
-	_wm.wave_timer = 40.0
-	_run.shorten_break(_run.data.remind_call_break)
-	assert_true(is_equal_approx(_wm.wave_timer, _run.data.remind_call_break) and not _run.stage.is_fight_frozen(), "The early call's reminder cuts a longer break, nothing stops")
+	var reminders := _arrows()._reminders
+	reminders._done[PlayReminders.SPEED] = true
+	reminders._done[PlayReminders.WEATHER] = true
+	reminders._showing = &""
+	reminders._next_at = -INF
+	reminders._seen[PlayReminders.CALL] = TimeManager.pausable_real_time - _run.data.remind_after - 1.0
+	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The early call's arrow comes in the break after wave 1")
+	assert_true(_wm.wave_timer > _run.data.remind_call_break - 1.0 and _wm.wave_timer <= _run.data.remind_call_break and not _run.stage.is_fight_frozen(), "It sets the break to 10 seconds, nothing stops: %.2f" % _wm.wave_timer)
 	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_call_break + 3.0), "Its clock runs out and wave 2 comes by itself")
 	await _play_to(S.WATCH_WAVE2)
 	_play(S.VIEW)
@@ -1594,7 +1604,6 @@ func test_chapter_replays() -> void:
 		var swapped_at := INF
 		var boss_fell_at := INF
 		var taunted := false
-		var cast_at := INF
 		var trial := _wm.hazard_trial
 		var started := false
 		var armed := false
@@ -1833,7 +1842,7 @@ func test_chapter_replays() -> void:
 					assert_true(pointer._has_target and pointer._is_frame_due(), "Battlecry highlighted")
 					await _wait_unpaused(pointer.frame_time + 0.2)
 					assert_true(not pointer._is_frame_due(), "Battlecry light pauses")
-					await _wait_unpaused(1.0)
+					await _wait_unpaused(pointer.frame_pause)
 					assert_true(pointer._is_frame_due(), "Battlecry light repeats")
 					_hero.global_position = _run.stage.living_siege()[0].global_position + Vector3.RIGHT
 					_send_action(&"battle_cry")
@@ -1913,25 +1922,10 @@ func test_chapter_replays() -> void:
 					if not panel.visible:
 						panel.show()
 					await _wait_unpaused(0.8)
-					assert_true(_run.step == S.CHARACTER, "Cast waits for the player to close the panel")
+					assert_true(_run.step == S.CHARACTER, "The swap waits for the player to close the panel")
 					panel.hide()
-				S.CAST:
-					if cast_at == INF:
-						assert_true(S.CHARACTER in _steps, "Check skills before using them")
-						cast_at = TimeManager.pausable_real_time
-						if PhoneInput.enabled:
-							var controls := get_tree().current_scene.find_child("PhoneControls", true, false)
-							controls.set("_aim_slot", 0)
-							controls.call(&"_start_aim")
-							var spot: Variant = controls.call(&"_aim_spot")
-							assert_true(spot != null, "Tapping a skill works even without a target in practice")
-							if spot != null:
-								_hero.cast_phone_skill(0, spot)
-							controls.call(&"_end_aim")
-						else:
-							_play(S.CAST)
 				S.SWAP_AGAIN:
-					assert_true(TimeManager.pausable_real_time - cast_at >= 2.0, "Waits after casting")
+					assert_true(S.CHARACTER in _steps and not _steps.has(&"cast"), "Straight from the skills check to the swap, with no skill to cast")
 					tray.call(&"_open_swap", 0)
 				S.SWAP_PICK:
 					tray.call(&"_on_swap_slot", 1)

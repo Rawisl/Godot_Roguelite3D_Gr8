@@ -1,0 +1,147 @@
+class_name ReminderArrows
+extends Control
+## The arrow of PlayReminders, in every run of an account that has not used them yet, but the tutorial, the training room and the lessons of the
+## lesson board: under the speed buttons, the button that calls the wave early or the weather's icon,
+## pointing up, with the words past its tail. It breathes like the guide's arrows. When the early
+## call's arrow comes in a break, the break is set to BeginnerData.remind_call_break seconds; nothing
+## stops. In the beginner run it waits while a lesson lights something or stops the fight.
+
+## The words under each arrow, on a PC and on a phone.
+const WORDS := {
+	PlayReminders.SPEED: [&"beginner.remind.speed", &"phone.beginner.remind.speed"],
+	PlayReminders.CALL: [&"beginner.countdown2.caption", &"phone.beginner.countdown2.caption"],
+	PlayReminders.WEATHER: [&"beginner.weather.where", &"phone.beginner.weather"],
+}
+
+@export var speed_buttons: Control
+@export var start_button: Control
+## The beginner run's light: no arrow comes while it lights something.
+@export var pointer: BeginnerPointer
+## Palette `beginner_guide`, as the guide's other arrows.
+@export var arrow_color := Color("#12deff")
+@export var arrow_outline := Color(0.05, 0.04, 0.03, 0.9)
+@export var arrow_length := 54.0
+## Between the bottom of what it points at and the arrow's tip.
+@export var arrow_gap := 10.0
+
+var _reminders: PlayReminders
+var _wave_manager: WaveManager
+var _run: BeginnerRun
+var _looked := false
+## The early call was pressed since the last frame while it could go through.
+var _called := false
+## The button to call the wave early showed and took presses last frame. Read when it is pressed: the
+## wave manager may have answered the press, and shut the button, before this hears of it.
+var _could_call := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hide()
+
+
+## On the first frame, once the run's nodes are all in the tree; it stops for good when unwanted.
+func _look_for_run() -> void:
+	_looked = true
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	_wave_manager = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	_run = get_tree().get_first_node_in_group(BeginnerRun.GROUP) as BeginnerRun
+	if run_state != null and _wave_manager != null and not run_state.is_tutorial \
+			and not run_state.is_training and (_run == null or _run.practice.is_empty()):
+		_reminders = PlayReminders.new(RunLoader.beginner_data())
+		EventBus.next_wave_requested.connect(_on_wave_called)
+	else:
+		set_process(false)
+
+
+func showing() -> StringName:
+	return _reminders.showing() if _reminders != null else &""
+
+
+func _process(_delta: float) -> void:
+	if not _looked:
+		_look_for_run()
+	if _reminders == null:
+		return
+	var chip := _weather_chip()
+	var shown := {
+		PlayReminders.SPEED: _shown(speed_buttons) and (_run == null or _run.allows_speed()),
+		# Never before wave 1 has come: the opening break has nothing to call early yet.
+		PlayReminders.CALL: _shown(start_button) and not (start_button as BaseButton).disabled
+				and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0),
+		PlayReminders.WEATHER: _shown(chip),
+	}
+	var used := {
+		PlayReminders.SPEED: TimeManager.get_time_scale() > 1,
+		PlayReminders.CALL: _called,
+		PlayReminders.WEATHER: chip != null and chip.is_tip_shown(),
+	}
+	_called = false
+	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
+	var before := _reminders.showing()
+	_reminders.update(shown, used, _is_free())
+	if _reminders.showing() == PlayReminders.CALL and before != PlayReminders.CALL:
+		_set_break(RunLoader.beginner_data().remind_call_break)
+	visible = _reminders.showing() != &"" and not TimeManager.is_paused
+	queue_redraw()
+
+
+func _on_wave_called() -> void:
+	_called = _called or _could_call
+
+
+## Nothing else on screen asks for the player: no pause, no dialog, and in the beginner run nothing lit,
+## no gift on its way and the fight moving.
+func _is_free() -> bool:
+	if TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if _run == null:
+		return true
+	return (pointer == null or not pointer.is_lighting()) and _run.overlay == BeginnerSteps.OFF \
+			and _run.gift == &"" and not _run.stage.is_fight_frozen()
+
+
+## The break before the next wave is set to these seconds, a held clock left alone.
+func _set_break(seconds: float) -> void:
+	if _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
+			and not _wave_manager.wait_for_early_call:
+		_wave_manager.wave_timer = seconds
+
+
+func _weather_chip() -> WeatherChip:
+	return get_tree().get_first_node_in_group(WeatherChip.GROUP) as WeatherChip
+
+
+func _target() -> Control:
+	match _reminders.showing():
+		PlayReminders.SPEED:
+			return speed_buttons
+		PlayReminders.CALL:
+			return start_button
+		PlayReminders.WEATHER:
+			return _weather_chip()
+	return null
+
+
+func _shown(control: Control) -> bool:
+	return control != null and control.is_visible_in_tree()
+
+
+func _draw() -> void:
+	var target := _target()
+	if _reminders == null or not _shown(target):
+		return
+	var push := sin(TimeManager.real_time * 4.0) * 6.0
+	var rect := get_global_transform().affine_inverse() * target.get_global_rect()
+	var tip := Vector2(rect.get_center().x, rect.end.y + arrow_gap - push)
+	TownArrow.draw_head(self, tip, Vector2.UP, arrow_length, arrow_color, arrow_outline)
+	var words: Array = WORDS[_reminders.showing()]
+	var caption := tr(words[1] if PhoneInput.enabled else words[0])
+	var px := 38 if PhoneInput.enabled else 34
+	var font := get_theme_default_font()
+	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var at := Vector2(rect.get_center().x - width * 0.5, rect.end.y + arrow_gap + arrow_length + 20.0 + px)
+	at.x = clampf(at.x, 16.0, maxf(16.0, size.x - width - 16.0))
+	draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 10, BeginnerPointer.CAPTION_OUTLINE)
+	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, BeginnerPointer.CAPTION_COLOR)
