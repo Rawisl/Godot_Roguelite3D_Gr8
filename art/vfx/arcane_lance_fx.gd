@@ -37,7 +37,31 @@ const SKILL_ID := &"arcane_lance"
 ## Share of the tier's hit stop the first hit of a cast makes (the other hits make none).
 @export_range(0.0, 1.0) var first_hit_stop_share := 0.8
 
+@export_group("Sprites")
+## While the magic gathers: specks drawn in to the palm from charge_reach metres out.
+@export var mote_count := 16
+@export var charge_reach := 1.6
+@export var mote_size := 0.14
+## At each launch: sparks thrown back, the burst's size and the floor ring's width in metres.
+@export var launch_sparks := 5
+@export var launch_burst_size := 1.3
+@export var launch_ring_size := 3.0
+## A lance in flight sheds this many sparks a second, each living spark_life seconds.
+@export var shed_rate := 26.0
+@export var spark_life := 0.5
+@export var spark_size := 0.16
+## A hit throws hit_sparks sparks and a floor ring of hit_ring_size metres; the end of a flight scatters
+## end_fragments glowing shards that drift up, and a floor ring of end_ring_size metres.
+@export var hit_sparks := 8
+@export var hit_ring_size := 3.2
+@export var end_fragments := 14
+@export var end_ring_size := 5.0
+
 var _feel: SkillFeelFx
+var _sprites: SkillSprites
+var _glow := Color(0.55, 0.36, 1.0)
+var _core := Color(0.95, 0.91, 1.0)
+var _shed := 0.0
 var _tier := 2
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -52,6 +76,11 @@ var _bursts: Array[Dictionary] = []
 func setup(feel: SkillFeelFx) -> void:
 	_feel = feel
 	_tier = SkillRunner.REWARD_CONFIG.tier_of(SKILL_ID)
+	_glow = spear_material.get_shader_parameter(&"glow_color")
+	_core = spear_material.get_shader_parameter(&"core_color")
+	_sprites = SkillSprites.new()
+	_sprites.name = "Sprites"
+	add_child(_sprites)
 	EventBus.skill_moment.connect(_on_skill_moment)
 
 
@@ -69,7 +98,22 @@ func play(commander: Node3D, tier: int, max_range: float) -> void:
 	var at := commander.global_position + dir * palm_distance + Vector3.UP * palm_height
 	var mesh := _mesh(plane, charge_material, at)
 	ShaderParams.set_param(mesh, &"progress", 0.0)
+	_charge_sprites(at, dir)
 	_casts.append({"dir": dir, "range": ArcaneLanceSkill.flight_length(commander.global_position, point if point is Vector3 else Vector3.INF, max_range), "charge": {"mesh": mesh, "age": 0.0, "out": -1.0}, "launched": 0, "shaken": false})
+
+
+## The gathering: specks turn in to the palm across the aim, with a soft light.
+func _charge_sprites(at: Vector3, dir: Vector3) -> void:
+	_sprites.flicker = 0.0 if GameState.get_setting(&"reduce_flash", false) == true else 1.0
+	var side := dir.cross(Vector3.UP).normalized()
+	var axis := Basis(side, dir, side.cross(dir))
+	var span := ArcaneLanceSkill.CHARGE
+	for i in mote_count:
+		var a := randf() * TAU
+		var reach := charge_reach * randf_range(0.6, 1.0)
+		_sprites.spawn_spiral(SkillSprites.KIND_SPARK, at, null, reach, a, randf_range(2.0, 4.0), -reach / span * 1.3,
+			-reach * 2.0, randf_range(-0.2, 0.2), 0.0, mote_size * randf_range(0.8, 1.5), span, _core if randf() < 0.5 else _glow, 0.05, axis)
+	_sprites.spawn(SkillSprites.KIND_GLOW, at, Vector3.ZERO, charge_reach, span, _glow)
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
@@ -97,10 +141,25 @@ func _launch(point: Vector3) -> void:
 	var dir: Vector3 = cast.dir
 	var mesh := _mesh(plane, spear_material, point)
 	mesh.global_basis = Basis(Vector3.UP, atan2(dir.x, dir.z))
+	_launch_sprites(point + Vector3.UP * spear_height, dir)
 	var spear := {"mesh": mesh, "head": point + Vector3.UP * spear_height, "dir": dir, "range": cast.range, "flown": 0.0, "age": 0.0,
 			"end_age": -1.0, "cast": cast}
 	_spears.append(spear)
 	_place_spear(spear)
+
+
+## A lance leaving: a burst and a ring on the floor, sparks thrown back.
+func _launch_sprites(at: Vector3, dir: Vector3) -> void:
+	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, launch_burst_size, 0.3, _glow)
+	_sprites.spawn(SkillSprites.KIND_RING, Vector3(at.x, 0.06, at.z), Vector3.ZERO, launch_ring_size, 0.4, _glow)
+	for i in launch_sparks:
+		var kick := (-dir + _random_dir() * 0.6).normalized() * randf_range(2.0, 5.0)
+		_sprites.spawn(SkillSprites.KIND_SPARK, at, kick, spark_size * randf_range(0.8, 1.5), spark_life * randf_range(0.5, 0.9),
+			_core, 3.0)
+
+
+func _random_dir() -> Vector3:
+	return Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()
 
 
 ## The oldest cast that has not sent all its lances.
@@ -113,6 +172,11 @@ func _casting() -> Dictionary:
 
 func _hit(point: Vector3) -> void:
 	_add_burst(point + Vector3.UP * burst_height, hit_size, hit_time, 1.0, hit_shards)
+	var at := point + Vector3.UP * burst_height
+	_sprites.spawn(SkillSprites.KIND_RING, Vector3(point.x, 0.06, point.z), Vector3.ZERO, hit_ring_size, 0.35, _glow)
+	for i in hit_sparks:
+		_sprites.spawn(SkillSprites.KIND_SPARK, at, _random_dir() * randf_range(2.5, 6.0), spark_size * randf_range(0.9, 1.7),
+			spark_life * randf_range(0.5, 1.0), _core if randf() < 0.5 else _glow, 3.0, 4.0)
 	if _feel == null:
 		return
 	_feel.play_flash(SKILL_ID, point + Vector3.UP * 0.3, _tier, flash_share)
@@ -128,6 +192,13 @@ func _end(point: Vector3) -> void:
 	if not spear.is_empty():
 		spear.end_age = spear.age
 	_add_burst(point + Vector3.UP * burst_height, end_size, end_time, 0.3, 1.0)
+	var at := point + Vector3.UP * burst_height
+	_sprites.spawn(SkillSprites.KIND_RING, Vector3(point.x, 0.06, point.z), Vector3.ZERO, end_ring_size, 0.55, _glow)
+	for i in end_fragments:
+		var out := _random_dir() * randf_range(1.5, 4.5)
+		out.y = absf(out.y) * 0.6 + 0.5
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, at, out, spark_size * randf_range(1.2, 2.2), randf_range(0.5, 0.9),
+			_glow if randf() < 0.6 else _core, 2.2, -0.6)
 
 
 ## The flying lance whose head is nearest point (empty when none flies).
@@ -172,6 +243,7 @@ func _place_spear(spear: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_sprites.advance(delta)
 	for i in range(_casts.size() - 1, -1, -1):
 		if not _update_cast(_casts[i], delta):
 			_free_cast(_casts[i])
@@ -221,11 +293,22 @@ func _update_spear(spear: Dictionary, delta: float) -> bool:
 		spear.flown += step
 		spear.head += (spear.dir as Vector3) * step
 		_place_spear(spear)
+		_shed_sparks(spear, delta)
 	if fade <= 0.0 or float(spear.age) > float(spear.range) / ArcaneLanceSkill.SPEED + 2.0:
 		return false
 	ShaderParams.set_param(spear.mesh, &"fade", fade)
 	ShaderParams.set_param(spear.mesh, &"game_time", _time)
 	return true
+
+
+## A lance in flight sheds a few slow sparks behind its head, so its path stays lit for a moment.
+func _shed_sparks(spear: Dictionary, delta: float) -> void:
+	_shed += shed_rate * delta
+	while _shed >= 1.0:
+		_shed -= 1.0
+		var back := (spear.head as Vector3) - (spear.dir as Vector3) * randf_range(0.5, 3.0)
+		_sprites.spawn(SkillSprites.KIND_SPARK, back + _random_dir() * 0.25, _random_dir() * 0.7 + Vector3.UP * 0.3,
+			spark_size * randf_range(0.7, 1.3), spark_life * randf_range(0.7, 1.2), _glow if randf() < 0.6 else _core, 1.5)
 
 
 func _free_cast(cast: Dictionary) -> void:
@@ -242,6 +325,7 @@ func clear() -> void:
 	for spear in _spears:
 		(spear.mesh as Node).queue_free()
 	_spears.clear()
+	_sprites.clear()
 	for burst in _bursts:
 		(burst.mesh as Node).queue_free()
 	_bursts.clear()
