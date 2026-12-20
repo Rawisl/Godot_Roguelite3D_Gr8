@@ -14,6 +14,8 @@ const SKILL_ID := &"spirit_talisman"
 @export var talisman_material: ShaderMaterial = preload("res://art/materials/skill_talisman.tres")
 ## The paper's size in metres (width, length).
 @export var talisman_size := Vector2(0.3, 0.62)
+## The tint of a talisman of each colour (red, yellow, blue, white), laid over the paper.
+@export var kind_tints: Array[Color] = [Color(1.0, 0.42, 0.36), Color(1.0, 0.9, 0.4), Color(0.5, 0.74, 1.0), Color(1.0, 1.0, 1.0)]
 ## The fan: seconds it takes to open at the cast, degrees it sways, seconds a sway takes.
 @export var fan_open_time := 0.25
 @export_range(0.0, 45.0) var sway_degrees := 6.0
@@ -138,13 +140,8 @@ func _remember(skill: SpiritTalismanSkill) -> void:
 	if caster == null or not is_instance_valid(caster):
 		return
 	_last_origin = caster.global_position
-	_last_facing = _facing_of(caster)
+	_last_facing = skill.fan_facing()
 	_last_fan = skill.fan_count()
-
-
-static func _facing_of(caster: Node3D) -> Vector3:
-	var aim: Variant = caster.get(&"aim_dir")
-	return aim if aim is Vector3 and not (aim as Vector3).is_zero_approx() else Vector3.FORWARD
 
 
 ## Lays out the talismans still in the fan, then the ones in flight, in the multimesh.
@@ -178,7 +175,8 @@ func _update() -> void:
 
 func _place(slot: int, at: Vector3, basis: Basis, flying: float, index: int, alpha: float) -> void:
 	_mm.set_instance_transform(slot, Transform3D(basis, at))
-	_mm.set_instance_color(slot, Color(1.0, 1.0, 1.0, alpha))
+	var tint := kind_tints[_skill.kind_of(index)]
+	_mm.set_instance_color(slot, Color(tint.r, tint.g, tint.b, alpha))
 	_mm.set_instance_custom_data(slot, Color(flying, float(index) / float(SpiritTalismanSkill.TALISMAN_COUNT), 0.0, 0.0))
 
 
@@ -204,10 +202,12 @@ func _shed_trail(delta: float) -> void:
 
 
 ## A blast: a rune and a round burst as wide as the blast, paper embers; the last one also gives the main beat.
-func _on_blast(_index: int, point: Vector3, is_last: bool) -> void:
+func _on_blast(index: int, point: Vector3, is_last: bool) -> void:
 	var at := point + Vector3.UP * blast_height
-	_sprites.spawn(SkillSprites.KIND_GLYPH, at, Vector3.ZERO, _radius * 2.0 * rune_share, rune_life, _core)
-	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, _radius * 2.0, burst_life, _glow)
+	var kind := _skill.kind_of(index)
+	var size := _radius * 2.0 if kind == SpiritTalismanSkill.Kind.RED else SpiritTalismanSkill.TOUCH_RADIUS * 2.0
+	_sprites.spawn(SkillSprites.KIND_GLYPH, at, Vector3.ZERO, size * rune_share, rune_life, _core)
+	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, size, burst_life, kind_tints[kind])
 	_embers(at)
 	if not is_last or _feel == null:
 		return

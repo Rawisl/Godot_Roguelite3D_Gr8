@@ -51,7 +51,7 @@ WELL_BUSY = 2.7
 # Keys that are the size of a skill's hit area: a radius, or the width and range of a flying slash.
 # Skills held at one rarity only (SkillData.single_tier): they play the high tier's numbers, written under
 # the plain keys, and their rank is the tier of their card (no tier above it).
-SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo", "arcane_lance", "celestial_rupture", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_stride", "moon_beat", "soul_swap", "star_chart"}
+SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_shield", "phantom_echo", "arcane_lance", "celestial_rupture", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_beat", "star_chart"}
 # Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
@@ -65,30 +65,25 @@ TORRENT_TICKS = 4
 SHIELD_BUSY = 4.0
 # Spirit Talisman (SpiritTalismanSkill.TALISMAN_COUNT): a normal play spends all of them in about 4 s of swinging; one enemy takes every blast.
 TALISMAN_COUNT, TALISMAN_BUSY = 8, 4.0
-# Nine Tails (NineTailsSkill.STAB_COUNT): one enemy takes the eight stabs and then the ninth tail; the cast asks nothing of the commander.
-NINE_STABS = 8
-# Soul Lantern (SoulLanternSkill): a normal play gathers six souls over the 8 s it floats beside the commander; the cooldown also counts those 8 s.
-LANTERN_SOULS, LANTERN_BUSY = 6, 8.0
+# Nine Tails (NineTailsSkill): nine tails make one fireball a second for the 6 s they stand (50 in all, see its fire_time); a normal play keeps one enemy in reach, so it takes them all; the cast asks nothing of the commander and the 6 s keep the cooldown.
+NINE_BALLS, NINE_BUSY = 50, 6.0
+# Soul Lantern (SoulLanternSkill): a normal play has about four souls on average over the 12 s the lantern floats, each hitting once every 1.3 s or so (the dash and the rest); the cooldown also counts those 12 s.
+LANTERN_SOUL_HITS, LANTERN_BUSY = 36, 12.0
 # Blood Pact (BloodPactSkill): a normal play bursts with 60% of the HP left after paying, a multiplier of 1.32 on its damage; the burst is at the cast, so nothing keeps the cooldown.
 BLOOD_MULT = 1.32
 # Spirit Line (SpiritLineSkill.MAX_TICKS): a normal play keeps one enemy on the line for all five ticks; the line stands on the field, so nothing keeps the cooldown.
 LINE_TICKS = 5
 # Mirror Array (MirrorArraySkill): a normal play keeps an enemy in the corridor between the two rows, so it takes the beam going out and coming back and one blast; the blast and the beam run inside the cast, so nothing keeps the cooldown.
 ARRAY_PASSES = 2
-# Ice Lotus (IceLotusSkill.MAX_LAYERS): a normal play opens all three layers on an enemy near the bud and it takes the shatter with all three bonuses; the bud waits on the field, so nothing keeps the cooldown.
-LOTUS_LAYERS = 3
+# Ice Lotus (IceLotusSkill): a normal play lets an enemy step on the trap and it takes the burst once; the trap waits on the field, so nothing keeps the cooldown.
 # Chain Bolt (ChainBoltSkill.STRIKES, STRIKE_GROWTH): a normal play finds six enemies in reach, so each of the six strikes hits a new one for 25% more than the one before; the cast is over in half a second, so nothing keeps the cooldown.
 CHAIN_STRIKES, CHAIN_GROWTH = 6, 1.25
-# Star Shower (StarShowerSkill.STAR_COUNT): a normal play keeps the cursor on one enemy, so it takes the nine small stars and then the big one; the stars fall on the field, so nothing keeps the cooldown.
-SHOWER_SMALL = 9
-# After Image (AfterImageSkill): a normal play leaves four images in its 6 s (dodges 1.5 s apart) and one enemy stands in the reach of all four; the effect keeps the cooldown from running for its 6 s.
-IMAGE_BURSTS, IMAGE_BUSY = 4, 6.0
-# Moon Stride (MoonStrideSkill): a normal play fills the moon in about 4 s of running and sends it, and one enemy stands in its path; the moon is carried until it is sent, which keeps the cooldown from running.
-MOON_HITS, MOON_BUSY = 1, 4.0
+# Star Shower (StarShowerSkill.STAR_COUNT): ten stars fall at random in a 4 m ring; a normal play has an enemy that takes about four of them; the stars fall on the field, so nothing keeps the cooldown.
+SHOWER_HITS = 4
+# After Image (AfterImageSkill): a normal play spends its three charges on three dashes and one enemy stands in the reach of all three images; the images burst within half a second, so nothing keeps the cooldown.
+IMAGE_BURSTS = 3
 # Moon Beat (MoonBeatSkill): a normal play is on the beat for two of the three beats and misses one, every wave hits the same enemy; the small wave of the miss does MISS_DAMAGE_SHARE of the damage; the effect keeps the cooldown from running for its three beats (BEAT_COUNT * BEAT_TIME).
 BEAT_ON, BEAT_MISS, BEAT_MISS_SHARE, BEAT_BUSY = 2, 1, 0.5, 2.4
-# Soul Swap (SoulSwapSkill): a normal play presses again after 3 s with the enemies near the soul, so one enemy takes the line and the soul's burst; the soul is gone at the press, which keeps the cooldown from running for those 3 s.
-SWAP_BUSY = 3.0
 # Star Chart (StarChartSkill): a normal play has two stars in reach of the press and an enemy in the area; the area bursts 0.6 s after the press and nothing keeps the cooldown.
 CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
@@ -97,7 +92,7 @@ TARGET_SHARE = {"spirit_shield": 0.85}
 
 # Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
 # rank, so the area is neither fitted nor checked against the rank target.
-KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_stride", "moon_beat", "soul_swap", "star_chart"}
+KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_beat", "star_chart"}
 
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
@@ -163,23 +158,19 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "blood_pact":
             return BLOOD_MULT * v("damage")
         case "soul_lantern":
-            return v("damage") + LANTERN_SOULS * v("soul_damage")
+            return LANTERN_SOUL_HITS * v("soul_damage")
         case "spirit_line":
             return LINE_TICKS * v("damage")
         case "ice_lotus":
-            return LOTUS_LAYERS * v("damage") + v("shatter_damage") + LOTUS_LAYERS * v("layer_bonus")
+            return v("damage")
         case "chain_bolt":
             return v("damage") * sum(CHAIN_GROWTH ** n for n in range(CHAIN_STRIKES))
         case "after_image":
             return IMAGE_BURSTS * v("damage")
-        case "moon_stride":
-            return MOON_HITS * v("damage")
-        case "soul_swap":
-            return v("damage") + v("soul_damage")
         case "moon_beat":
             return (BEAT_ON + BEAT_MISS * BEAT_MISS_SHARE) * v("damage")
         case "star_shower":
-            return SHOWER_SMALL * v("damage") + v("final_damage")
+            return SHOWER_HITS * v("damage")
         case "mirror_array":
             return ARRAY_PASSES * v("damage") + v("shatter_damage")
         case "eclipse":
@@ -187,7 +178,7 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "star_chart":
             return v("damage") + CHART_STARS * v("star_damage")
         case "nine_tails":
-            return NINE_STABS * v("damage") + v("final_damage")
+            return NINE_BALLS * v("damage")
         case "mirror_fox":
             return MIRROR_PULSES * v("pulse_damage") + v("explode_damage")
         case "celestial_rupture":
@@ -246,14 +237,10 @@ def busy_seconds(skill: str, high: bool) -> float:
             return TALISMAN_BUSY
         case "soul_lantern":
             return LANTERN_BUSY
-        case "after_image":
-            return IMAGE_BUSY
-        case "moon_stride":
-            return MOON_BUSY
+        case "nine_tails":
+            return NINE_BUSY
         case "moon_beat":
             return BEAT_BUSY
-        case "soul_swap":
-            return SWAP_BUSY
         case "blade_tempest":
             return ((2 if high else 1) + TEMPEST_OVERSHOOT / 360.0) * (TEMPEST_HIGH_TURN if high else TEMPEST_TURN)
         case "sky_blade":
@@ -303,18 +290,16 @@ DAMAGE_KEYS = {
     "spirit_shield": (("reflect", "burst_damage"), ("reflect", "burst_damage")),
     "phantom_echo": (("damage",), ("damage",)),
     "spirit_talisman": (("damage",), ("damage",)),
-    "nine_tails": (("damage", "final_damage"), ("damage", "final_damage")),
-    "soul_lantern": (("damage", "soul_damage"), ("damage", "soul_damage")),
+    "nine_tails": (("damage",), ("damage",)),
+    "soul_lantern": (("soul_damage",), ("soul_damage",)),
     "blood_pact": (("damage",), ("damage",)),
     "spirit_line": (("damage",), ("damage",)),
     "mirror_array": (("damage", "shatter_damage"), ("damage", "shatter_damage")),
-    "ice_lotus": (("damage", "shatter_damage", "layer_bonus"), ("damage", "shatter_damage", "layer_bonus")),
+    "ice_lotus": (("damage",), ("damage",)),
     "chain_bolt": (("damage",), ("damage",)),
-    "star_shower": (("damage", "final_damage"), ("damage", "final_damage")),
+    "star_shower": (("damage",), ("damage",)),
     "after_image": (("damage",), ("damage",)),
-    "moon_stride": (("damage",), ("damage",)),
     "moon_beat": (("damage",), ("damage",)),
-    "soul_swap": (("damage", "soul_damage"), ("damage", "soul_damage")),
     "eclipse": (("close_damage", "burst_damage"), ("close_damage", "burst_damage")),
     "star_chart": (("damage", "star_damage"), ("damage", "star_damage")),
     "arcane_lance": (("damage", "burst_damage"), ("damage", "burst_damage")),

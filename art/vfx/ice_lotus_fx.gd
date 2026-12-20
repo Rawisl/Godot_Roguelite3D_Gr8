@@ -1,22 +1,24 @@
 class_name IceLotusFx
 extends Node3D
-## The bud and petals of Ice Lotus, drawn from a live IceLotusSkill so the picture can never drift from the logic:
-## the skill's place gives where the bud stands, its layer reaches the length of each ring of petals, its
-## layer_opened signal the moment a ring pops open and its shattered signal the end. The bud is a small faceted ice
-## mesh that rises out of the ground; the petals are one MultiMesh of 8 pointed, translucent ice blades per layer,
-## 24 at most, each one growing out from the centre so that its tip lies exactly at the reach of its layer, opening
-## in LAYER_POP seconds with a slight overshoot. A thin ring on the ground sits at the reach of the layer that opens
-## next, and the bud's white core fades as the lotus runs out of time. A layer opening lights a frost ripple that
-## runs out to its reach. The shatter is the main beat (flash, camera shake, hit stop, once): the petals and the bud
-## break into ice shards that fly out, one cold wave stops exactly at the shatter radius and ice dust falls for
-## DUST_LIFE seconds. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the shimmer still
-## and lowers the core. A lotus cut before its end fades out at once. Frees itself once everything has gone.
+## The trap of Ice Lotus, drawn from a live IceLotusSkill so the picture can never drift from the logic: the
+## skill's place gives where the bud stands, its progress how far the lotus has grown and its ring_radius the
+## ring on the ground. While the trap waits the bud is small and dim inside a thin ring at the trigger radius.
+## When an enemy steps on it the bud grows, its three rings of petals (8 pointed, translucent ice blades each,
+## 24 at most) open one after the other and the ring widens to the burst radius, so the last petal tip lies
+## exactly on it. The burst is the main beat (flash, camera shake, hit stop, once): the petals and the bud break
+## into ice shards that fly out, one cold wave stops exactly at the burst radius and ice dust falls for DUST_LIFE
+## seconds. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the shimmer still and
+## lowers the core. A trap taken off the field before it bursts fades out at once. Frees itself once everything
+## has gone.
 
 const SKILL_ID := &"ice_lotus"
 ## The reach of a ring sprite is this share of half its size (see skill_sprite.gdshader).
 const RING_RUN := 0.95
 ## Petals a layer carries.
 const PETALS := 8
+## The share of the fuse at which the first ring of petals starts to open, and the share of it each ring takes.
+const FIRST_OPEN := 0.1
+const OPEN_SHARE := 0.25
 
 @export var bud_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_bud.tres")
 @export var petal_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_petal.tres")
@@ -40,19 +42,18 @@ const PETALS := 8
 @export_group("Timing")
 ## Seconds the bud takes to rise out of the ground.
 @export var rise_time := 0.15
-## Seconds a layer takes to pop open, and the overshoot: 1 for none, 1.2 swings about a tenth past its place on the way.
-@export var layer_pop := 0.2
+## The overshoot of a ring of petals opening: 1 for none, 1.2 swings about a tenth past its place on the way.
 @export var overshoot := 1.2
-## Seconds the ground ring takes to move out to the next layer, and to go when the last layer is open.
-@export var ring_move_time := 0.2
+## Share of its size the bud has while the trap waits.
+@export_range(0.1, 1.0) var armed_scale := 0.45
+## Seconds the ground ring takes to go out once the lotus has burst.
 @export var ring_out_time := 0.15
 ## Seconds the whole thing takes to go out when the skill is cut.
 @export var cut_fade_time := 0.15
 ## Share of the bud's core that is left when the time has run out.
 @export_range(0.0, 1.0) var core_floor := 0.3
 @export_group("Sprites")
-## The frost ripple of a layer opening: seconds it runs, and the flash on the bud: size in metres and seconds.
-@export var ripple_life := 0.3
+## The flash on the bud when an enemy steps on it: size in metres and seconds.
 @export var bloom_flash_size := 1.4
 @export var bloom_flash_life := 0.2
 @export_range(0.0, 1.0) var reduced_core := 0.7
@@ -86,7 +87,6 @@ var _tier := 0
 var _flicker := 1.0
 var _origin := Vector3.ZERO
 var _radius := 4.0
-var _duration := 6.0
 var _time := 0.0
 var _stage := Stage.STANDING
 var _stage_clock := 0.0
@@ -96,13 +96,10 @@ var _petals: MultiMeshInstance3D
 var _ring: MeshInstance3D
 var _light := Color.WHITE
 var _core := Color.WHITE
-## Per layer: the fx second it opened, -1 while it is closed.
-var _opened_at: Array[float] = [-1.0, -1.0, -1.0]
-## Reach the ground ring moved from and to, and the fx second it started moving.
-var _ring_from := 0.0
-var _ring_to := 0.0
-var _ring_moved_at := -100.0
+## The fx second the lotus burst at, -1 before.
 var _ring_gone_at := -1.0
+## The last share of the fuse drawn, kept for a trap taken away while it burned.
+var _last_progress := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -114,7 +111,6 @@ func setup(skill: IceLotusSkill, feel: SkillFeelFx, tier: int, flicker: float) -
 	_flicker = flicker
 	_origin = skill.global_position
 	_radius = skill.value(&"radius")
-	_duration = skill.wait_time()
 	_rng.randomize()
 	bud_material = bud_material.duplicate() as ShaderMaterial
 	petal_material = petal_material.duplicate() as ShaderMaterial
@@ -131,13 +127,11 @@ func setup(skill: IceLotusSkill, feel: SkillFeelFx, tier: int, flicker: float) -
 	_sprites.name = "Sprites"
 	_sprites.flicker = flicker
 	add_child(_sprites)
-	_ring_from = skill.layer_reach(0)
-	_ring_to = _ring_from
 	_build_ring()
 	_build_bud()
 	_build_petals()
-	skill.layer_opened.connect(_on_layer_opened)
-	skill.shattered.connect(_on_shattered)
+	skill.primed.connect(_on_primed)
+	skill.exploded.connect(_on_exploded)
 	_update()
 
 
@@ -235,7 +229,7 @@ func _build_petals() -> void:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = _petal_mesh()
-	multi.instance_count = PETALS * IceLotusSkill.MAX_LAYERS
+	multi.instance_count = PETALS * IceLotusSkill.LAYER_SHARES.size()
 	multi.custom_aabb = AABB(_origin + Vector3(-_radius - 2.0, -1.0, -_radius - 2.0), Vector3(_radius * 2.0 + 4.0, 4.0, _radius * 2.0 + 4.0))
 	_petals = MultiMeshInstance3D.new()
 	_petals.name = "Petals"
@@ -291,26 +285,31 @@ func _update() -> void:
 	_ring.visible = shown
 	if not shown:
 		return
-	var seen := _skill.elapsed if _skill != null and is_instance_valid(_skill) and _stage == Stage.STANDING else _duration
-	var left := clampf(1.0 - seen / maxf(_duration, 0.001), 0.0, 1.0)
+	var progress := _progress()
 	var rise := clampf(_time / maxf(rise_time, 0.001), 0.0, 1.0)
-	_bud.scale = Vector3(1.0, maxf(_ease_out_back(rise), 0.001), 1.0)
-	ShaderParams.set_param(_bud, &"core_glow", lerpf(core_floor, 1.0, left))
+	var grown := lerpf(armed_scale, 1.0, progress)
+	_bud.scale = Vector3(grown, maxf(_ease_out_back(rise) * grown, 0.001), grown)
+	ShaderParams.set_param(_bud, &"core_glow", lerpf(core_floor, 1.0, progress))
 	ShaderParams.set_param(_bud, &"fade", fade)
 	ShaderParams.set_param(_bud, &"game_time", _time)
 	ShaderParams.set_param(_petals, &"fade", fade)
 	ShaderParams.set_param(_petals, &"game_time", _time)
-	_update_petals()
+	_update_petals(progress)
 	_update_ring(fade)
 
 
-func _update_petals() -> void:
+## How far the fuse has burned, from the skill while it lives.
+func _progress() -> float:
+	if _skill != null and is_instance_valid(_skill) and _stage == Stage.STANDING:
+		return _skill.progress()
+	return 1.0 if _stage == Stage.SHATTERED else _last_progress
+
+
+func _update_petals(progress: float) -> void:
+	_last_progress = progress
 	var multi := _petals.multimesh
-	for layer in IceLotusSkill.MAX_LAYERS:
-		var opened := _opened_at[layer]
-		var open := 0.0
-		if opened >= 0.0:
-			open = _ease_out_back(clampf((_time - opened) / maxf(layer_pop, 0.001), 0.0, 1.0))
+	for layer in IceLotusSkill.LAYER_SHARES.size():
+		var open := _ease_out_back(clampf((progress - FIRST_OPEN - OPEN_SHARE * float(layer)) / OPEN_SHARE, 0.0, 1.0))
 		for k in PETALS:
 			multi.set_instance_transform(layer * PETALS + k, _petal_transform(layer, k, open))
 
@@ -336,10 +335,9 @@ func _reach_of(layer: int) -> float:
 	return _skill.layer_reach(layer) if _skill != null and is_instance_valid(_skill) else _radius * IceLotusSkill.LAYER_SHARES[layer]
 
 
-## The ring at the reach of the layer that opens next; it moves out when a layer opens and goes with the last one.
+## The ring on the ground at the radius the skill gives now: the trigger radius while it waits, growing to the burst radius.
 func _update_ring(fade: float) -> void:
-	var move := clampf((_time - _ring_moved_at) / maxf(ring_move_time, 0.001), 0.0, 1.0)
-	var reach := lerpf(_ring_from, _ring_to, _ease_out_back(move) if move < 1.0 else 1.0)
+	var reach := _skill.ring_radius() if _skill != null and is_instance_valid(_skill) and _stage == Stage.STANDING else _radius
 	var alpha := fade
 	if _ring_gone_at >= 0.0:
 		alpha *= 1.0 - clampf((_time - _ring_gone_at) / maxf(ring_out_time, 0.001), 0.0, 1.0)
@@ -355,24 +353,16 @@ func _ease_out_back(t: float) -> float:
 	return 1.0 + c3 * pow(t - 1.0, 3.0) + c1 * pow(t - 1.0, 2.0)
 
 
-## A layer opened: its petals pop, the ring moves on, a frost ripple runs out to its reach and the bud flashes.
-func _on_layer_opened(index: int, point: Vector3, reach: float) -> void:
-	_opened_at[index] = _time
-	var next := index + 1
-	_ring_from = _ring_to
-	_ring_moved_at = _time
-	if next < IceLotusSkill.MAX_LAYERS:
-		_ring_to = _skill.layer_reach(next)
-	else:
-		_ring_gone_at = _time
-	_sprites.spawn(SkillSprites.KIND_RING, point + Vector3.UP * 0.06, Vector3.ZERO, reach * 2.0 / RING_RUN, ripple_life, _light)
+## An enemy stepped on the trap: the bud flashes.
+func _on_primed(point: Vector3) -> void:
 	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * bud_height * 0.5, Vector3.ZERO, bloom_flash_size, bloom_flash_life, _core)
 
 
-## The shatter: the main beat, the shards, the cold wave to the radius and the dust.
-func _on_shattered(_layers: int, point: Vector3, reach: float) -> void:
+## The burst: the main beat, the shards, the cold wave to the radius and the dust.
+func _on_exploded(point: Vector3, reach: float, _frozen: int) -> void:
 	_stage = Stage.SHATTERED
 	_stage_clock = 0.0
+	_ring_gone_at = _time
 	_sprites.spawn(SkillSprites.KIND_RING, point + Vector3.UP * 0.06, Vector3.ZERO, reach * 2.0 / RING_RUN, wave_life, _light)
 	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * bud_height * 0.5, Vector3.ZERO, shatter_flash_size, shatter_flash_life, _core)
 	_throw_shards(point)
@@ -386,9 +376,7 @@ func _on_shattered(_layers: int, point: Vector3, reach: float) -> void:
 
 ## Ice shards: one from the middle of each open petal and a few from the bud, flying out and falling.
 func _throw_shards(point: Vector3) -> void:
-	for layer in IceLotusSkill.MAX_LAYERS:
-		if _opened_at[layer] < 0.0:
-			continue
+	for layer in IceLotusSkill.LAYER_SHARES.size():
 		for k in PETALS:
 			var middle := _petals.multimesh.get_instance_transform(layer * PETALS + k)
 			var at := middle * Vector3(0.0, 0.0, 0.5)

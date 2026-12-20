@@ -433,7 +433,7 @@ func test_pool_moves() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	var screen := await _open_screen()
 	assert_true(screen._deck_views.size() == 20 and screen._deck_grid.get_child_count() == 24, "20 cards in a deck of 24 places")
-	assert_true(screen._shelf_views.size() == 24, "the other 24 cards are on the shelf")
+	assert_true(screen._shelf_views.size() == 22, "the other 22 cards are on the shelf")
 	assert_true(not screen.is_changed() and screen._apply_button.disabled, "nothing changed, nothing to apply")
 	var writes_before := _repo.writes
 	screen._on_deck_pressed(&"whirlwind:C")

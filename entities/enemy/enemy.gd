@@ -8,6 +8,7 @@ extends CharacterBody3D
 signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
  
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
+const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
@@ -209,6 +210,10 @@ var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
 var stun_immunity_timer: float = 0.0
+## Game seconds left of a freeze (0 = not frozen): the unit is stunned, its animation is paused and ice lies over it.
+var frozen_timer: float = 0.0
+## Meshes that carry the ice overlay while the unit is frozen.
+var _frozen_meshes: Array[GeometryInstance3D] = []
 ## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
 var poise_left: int = -1
 ## Game seconds left of the poise break (0 = not broken). It lies over the current state.
@@ -471,7 +476,7 @@ func _step_into_swing(delta: float) -> void:
 
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.speed_scale = _base_anim_speed * _arena_time_factor
+		anim_player.speed_scale = 0.0 if frozen_timer > 0.0 else _base_anim_speed * _arena_time_factor
  
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
 	if anim_player == null or not is_instance_valid(anim_player):
@@ -1460,6 +1465,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		Enums.EnemyState.DEAD:
 			set_physics_process(false)
 			velocity = Vector3.ZERO
+			if frozen_timer > 0.0:
+				frozen_timer = 0.0
+				_set_frozen_look(false)
 			_play_death_anim()
  
 func _physics_process(delta: float) -> void:
@@ -1765,6 +1773,7 @@ func _update_timers(delta: float) -> void:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
 	if stun_immunity_timer > 0.0:
 		stun_immunity_timer = maxf(0.0, stun_immunity_timer - delta)
+	_tick_freeze(delta)
 	_tick_poise(delta)
  
 	if provoked_timer > 0.0:
@@ -3229,6 +3238,63 @@ func apply_stun(duration: float) -> bool:
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
 	return true
+
+
+## Stuns the unit for duration game seconds the way apply_stun does, but over the stun cool-down and without the
+## enemy_stun_max_time cap (a skill that stuns for longer). Once it ends the unit cannot be stunned for
+## enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
+func apply_hard_stun(duration: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
+		return false
+	if current_state != Enums.EnemyState.STAGGER:
+		_knockback_origin = global_position
+		_previous_state = current_state
+	if current_state == Enums.EnemyState.ATTACK:
+		attack_windup_timer = 0.0
+		is_attacking_active = false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	change_state(Enums.EnemyState.STAGGER)
+	stagger_timer = maxf(stagger_timer, duration)
+	_poise_push = true
+	stun_immunity_timer = maxf(stun_immunity_timer, duration + GameConfig.enemy_stun_immunity_time)
+	return true
+
+
+## Freezes the unit for duration game seconds: a hard stun with its animation paused and ice over its meshes.
+## Refused for bosses and dead or spawning units.
+func apply_freeze(duration: float) -> bool:
+	if not apply_hard_stun(duration):
+		return false
+	frozen_timer = maxf(frozen_timer, duration)
+	_set_frozen_look(true)
+	return true
+
+
+func _tick_freeze(delta: float) -> void:
+	if frozen_timer <= 0.0:
+		return
+	frozen_timer = maxf(0.0, frozen_timer - delta)
+	if frozen_timer <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		frozen_timer = 0.0
+		_set_frozen_look(false)
+
+
+## Pauses or resumes the animation and puts the ice on or takes it off. A mesh whose overlay is taken by
+## something else (a hit flash, a glow) keeps it.
+func _set_frozen_look(on: bool) -> void:
+	_update_anim_speed()
+	if on:
+		for node in find_children("*", "GeometryInstance3D", true, false):
+			var mesh := node as GeometryInstance3D
+			if mesh.material_overlay == null:
+				mesh.material_overlay = FREEZE_MATERIAL
+				_frozen_meshes.append(mesh)
+		return
+	for mesh in _frozen_meshes:
+		if is_instance_valid(mesh) and mesh.material_overlay == FREEZE_MATERIAL:
+			mesh.material_overlay = null
+	_frozen_meshes.clear()
 
 
 ## Slides the unit by offset over duration game seconds, easing out, without touching its state.

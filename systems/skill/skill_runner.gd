@@ -38,9 +38,7 @@ const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/chain_bolt.tres"),
 	preload("res://data/skills/star_shower.tres"),
 	preload("res://data/skills/after_image.tres"),
-	preload("res://data/skills/moon_stride.tres"),
 	preload("res://data/skills/moon_beat.tres"),
-	preload("res://data/skills/soul_swap.tres"),
 	preload("res://data/skills/star_chart.tres"),
 ]
 const SLOT_IDS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
@@ -54,6 +52,13 @@ var caster: Node3D
 var stat_block: StatBlock
 
 var _cooldowns: Dictionary[StringName, float] = {}
+## Charges of the skills that keep some (STACKED_SKILLS), full until the first cast. The skill's cooldown then
+## counts the next charge back: one is given back each cooldown while any is missing.
+var _stacks: Dictionary[StringName, int] = {}
+## Charges last told to the HUD per skill; absent until told.
+var _stacks_shown: Dictionary[StringName, int] = {}
+## Game seconds a stacked skill still has to wait before it can be used again, after a dash.
+var _gap_left: Dictionary[StringName, float] = {}
 ## Meta level of each skill card the account owns above level 0 (RunConfig.skill_meta_levels), by card id.
 var meta_levels: Dictionary[StringName, int] = {}
 ## The skills with their areas and durations grown for their meta level, by card id.
@@ -77,6 +82,10 @@ var high_tier: Dictionary[StringName, bool] = {}
 var _effects: Dictionary[StringName, Node] = {}
 ## Cooldown total that replaces the skill's own while it runs out: a cast's effect length plus the skill's own.
 var _cooldown_totals: Dictionary[StringName, float] = {}
+## Skills that keep charges, and the most each holds. A cast uses one; the skill can be used while one is left.
+const STACKED_SKILLS: Dictionary[StringName, int] = {&"ice_lotus": IceLotusSkill.MAX_STACKS, &"after_image": AfterImageSkill.MAX_STACKS}
+## Share of the skill's cooldown one charge takes to come back; a skill not listed takes all of it.
+const STACK_RECHARGE_SHARE: Dictionary[StringName, float] = {&"after_image": 1.0 / 3.0}
 ## Skills whose cooldown starts when their effect ends (TimedSkill.cooldown_from_end), while it runs.
 var _from_end: Dictionary[StringName, bool] = {}
 ## The stars of Star Chart, kept while that skill sits in an active slot; null otherwise.
@@ -118,6 +127,9 @@ func reset() -> void:
 	state.reset()
 	reset_meta_cache()
 	_cooldowns.clear()
+	_stacks.clear()
+	_stacks_shown.clear()
+	_gap_left.clear()
 	_effects.clear()
 	_cooldown_totals.clear()
 	_from_end.clear()
@@ -130,9 +142,11 @@ func _physics_process(delta: float) -> void:
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
+	for skill_id in _gap_left.keys():
+		_gap_left[skill_id] = maxf(0.0, _gap_left[skill_id] - delta)
 	if _recorder != null:
 		_recorder.tick(delta)
-		_refresh_charges()
+	_refresh_charges()
 	for skill_id in _from_end.keys():
 		if not _effect_alive(skill_id):
 			_end_effect_cooldown(skill_id)
@@ -144,10 +158,50 @@ func tick(delta: float) -> void:
 		_cooldowns[skill_id] = next
 		if next == 0.0:
 			_cooldown_totals.erase(skill_id)
+			_give_back_stack(skill_id)
 		if next == 0.0 or ceili(current) != ceili(next):
 			var slot := state.active.find(skill_id)
 			if slot != -1:
 				_emit_cooldown(slot)
+
+
+## Charges a skill with some has ready now; 0 for a skill that keeps none.
+func stacks_of(skill_id: StringName) -> int:
+	return int(_stacks.get(skill_id, STACKED_SKILLS.get(skill_id, 0)))
+
+
+## The time the next charge of a skill takes to come back.
+func recharge_of(skill_id: StringName) -> float:
+	return cooldown_of(skill_id) * float(STACK_RECHARGE_SHARE.get(skill_id, 1.0))
+
+
+## Starts counting the next charge back; the cooldown ring shows that count.
+func _start_recharge(skill_id: StringName) -> void:
+	_cooldowns[skill_id] = recharge_of(skill_id)
+	_cooldown_totals[skill_id] = recharge_of(skill_id)
+
+
+## A charge came back with the cooldown: the next one starts counting if any is still missing.
+func _give_back_stack(skill_id: StringName) -> void:
+	if not STACKED_SKILLS.has(skill_id):
+		return
+	_stacks[skill_id] = mini(stacks_of(skill_id) + 1, STACKED_SKILLS[skill_id])
+	if stacks_of(skill_id) < STACKED_SKILLS[skill_id]:
+		_start_recharge(skill_id)
+
+
+## A dash skill waits for the dash and its recovery before the next press.
+func _start_gap(skill_id: StringName) -> void:
+	if skill_id != &"after_image" or caster == null or not caster.has_method(&"skill_dash_time"):
+		return
+	_gap_left[skill_id] = float(caster.call(&"skill_dash_time")) + AfterImageSkill.DASH_RECOVERY
+
+
+## A cast used a charge; the cooldown starts counting the next one back unless it already does.
+func _spend_stack(skill_id: StringName) -> void:
+	_stacks[skill_id] = maxi(stacks_of(skill_id) - 1, 0)
+	if _cooldowns.get(skill_id, 0.0) <= 0.0:
+		_start_recharge(skill_id)
 
 
 ## Seconds into the cast from which a cut cast (a dodge) leaves the skill's effect playing on: the
@@ -266,6 +320,8 @@ func _track(skill_id: StringName, effect: TimedSkill) -> void:
 	if effect == null:
 		return
 	_effects[skill_id] = effect
+	if STACKED_SKILLS.has(skill_id):
+		return
 	if effect.cooldown_from_end():
 		_from_end[skill_id] = true
 	var total := cooldown_of(skill_id) + effect.effect_length()
@@ -313,12 +369,14 @@ func get_cooldown_left(slot: int) -> float:
 
 
 func export_state() -> Dictionary:
-	return {"skills": state.to_dict().duplicate(true), "cooldowns": _cooldowns.duplicate(true)}
+	return {"skills": state.to_dict().duplicate(true), "cooldowns": _cooldowns.duplicate(true), "stacks": _stacks.duplicate()}
 
 
 func import_state(saved: Dictionary) -> void:
 	state.from_dict(saved["skills"])
 	_cooldowns.assign(saved["cooldowns"])
+	_stacks.assign(saved.get("stacks", {}))
+	_stacks_shown.clear()
 	_sync_recorder()
 	for slot in state.active.size():
 		_emit_cooldown(slot)
@@ -328,9 +386,10 @@ func import_state(saved: Dictionary) -> void:
 ## Commander mode, Stunned, dead.
 func can_use(slot: int) -> bool:
 	var skill_id := get_skill_id(slot)
-	if skill_id == &"" or _cooldowns.get(skill_id, 0.0) > 0.0:
+	if skill_id == &"":
 		return false
-	return _caster_can_act()
+	var charged: bool = stacks_of(skill_id) > 0 and _gap_left.get(skill_id, 0.0) <= 0.0 if STACKED_SKILLS.has(skill_id) else _cooldowns.get(skill_id, 0.0) <= 0.0
+	return charged and _caster_can_act()
 
 
 ## A second press of the slot's key while its effect runs, even on cooldown. True when the effect is alive
@@ -356,8 +415,12 @@ func activate(slot: int) -> SkillData:
 		return null
 	var level := get_level(slot)
 	var total := cooldown_of(data.id)
-	_cooldowns[data.id] = total
 	_cooldown_totals.erase(data.id)
+	if STACKED_SKILLS.has(data.id):
+		_spend_stack(data.id)
+		_start_gap(data.id)
+	else:
+		_cooldowns[data.id] = total
 	_emit_cooldown(slot)
 	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
 	mult *= SkillCollection.CONFIG.damage_mult(SkillCard.tier_of(held_card(data.id)), meta_level(data.id))
@@ -436,8 +499,9 @@ func activate(slot: int) -> SkillData:
 			_track(data.id, TimedSkill.spawn(SpiritLineSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"mirror_array":
-			_track(data.id, TimedSkill.spawn(MirrorArraySkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			var centre := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			_track(data.id, TimedSkill.spawn(MirrorArraySkill.new(), caster, data, level, mult, centre, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, centre, data.get_value(&"radius", level))
 		&"ice_lotus":
 			var bud := LightningStrikeSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(IceLotusSkill.new(), caster, data, level, mult, bud, is_high_tier(data.id)))
@@ -454,14 +518,8 @@ func activate(slot: int) -> SkillData:
 		&"after_image":
 			_track(data.id, TimedSkill.spawn(AfterImageSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
-		&"moon_stride":
-			_track(data.id, TimedSkill.spawn(MoonStrideSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"moon_beat":
 			_track(data.id, TimedSkill.spawn(MoonBeatSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
-		&"soul_swap":
-			_track(data.id, TimedSkill.spawn(SoulSwapSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"star_chart":
 			# The stars in reach are used up here, before this cast's own signal; the recorder ignores that one.
@@ -596,6 +654,7 @@ func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: in
 func _on_slots_changed(_active: Array, _passive: Array, _levels: Dictionary) -> void:
 	_sync_recorder()
 	_charges_shown = -1
+	_stacks_shown.clear()
 	# After every listener of the signal, the HUD included, has taken the new slots.
 	_refresh_charges.call_deferred()
 
@@ -620,8 +679,20 @@ func _sync_recorder() -> void:
 	_refresh_charges()
 
 
+## Tells the HUD the charges of each held skill that keeps some, when they changed.
+func _refresh_stacks() -> void:
+	for skill_id in STACKED_SKILLS:
+		var held := state.active.has(skill_id)
+		var count := stacks_of(skill_id) if held else -1
+		if _stacks_shown.get(skill_id, -2) == count:
+			continue
+		_stacks_shown[skill_id] = count
+		EventBus.skill_charges_changed.emit(skill_id, maxi(count, 0), STACKED_SKILLS[skill_id] if held else 0)
+
+
 ## Tells the HUD how many stars are within reach of the commander when that changed.
 func _refresh_charges() -> void:
+	_refresh_stacks()
 	if _recorder == null or caster == null:
 		return
 	var count := _recorder.count_in_reach(caster.global_position)

@@ -64,8 +64,8 @@ const HELD_SKILLS := {
 ## cut swing, the combo and the sword trails stay as they were. They may be cast during a swing.
 ## Ids that are not in SkillRunner.SKILLS yet are harmless here.
 const INSTANT_SKILLS: Array[StringName] = [
-	&"spirit_talisman", &"moon_stride", &"after_image", &"moon_beat", &"spirit_line", &"mirror_array",
-	&"soul_swap", &"blood_pact", &"nine_tails", &"eclipse", &"soul_lantern", &"star_chart",
+	&"spirit_talisman", &"after_image", &"moon_beat", &"spirit_line", &"mirror_array",
+	&"blood_pact", &"nine_tails", &"eclipse", &"soul_lantern", &"star_chart",
 ]
 ## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
 ## leaves its effect playing. Star Shower is told of the
@@ -1513,6 +1513,37 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 		_anim_player.play(dodge_clip, 0.05, speed)
 
 
+## Starts a dash along dir for a skill (After Image): as long and with the invulnerability of a dodge, but it
+## does not use the dodge cooldown. False when the commander cannot dash now.
+func start_skill_dash(dir: Vector3) -> bool:
+	if is_dodging or is_dead or is_stunned or dir.is_zero_approx():
+		return false
+	if is_attacking:
+		_interrupt_attack(true)
+	_dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	_is_backstep_dodge = false
+	is_dodging = true
+	_knockback_velocity = Vector3.ZERO
+	_knockback_decay = 0.0
+	_hit3_move_free = true
+	_hit_move_lock_left = 0.0
+	_stop_shift()
+	_hit_reaction_timer = 0.0
+	_post_action_timer = 0.0
+	_post_action_facing_dir = Vector3.ZERO
+	_dodge_timer = skill_dash_time()
+	EventBus.commander_dodged.emit(global_position, _dodge_dir)
+	if _anim_player != null and _anim_player.has_animation(ANIM_DODGE_FWD):
+		var anim_len := _anim_player.get_animation(ANIM_DODGE_FWD).length
+		_anim_player.play(ANIM_DODGE_FWD, 0.05, anim_len / maxf(0.01, _dodge_timer))
+	return true
+
+
+## Game seconds a dodge, and so a skill dash, lasts.
+func skill_dash_time() -> float:
+	return stats.dodge_iframe if stats else 0.3
+
+
 func _update_dodge_movement(delta: float) -> void:
 	var dodge_dist := stats.dodge_distance if stats else 4.0
 	var dodge_duration := stats.dodge_iframe if stats else 0.3
@@ -1735,6 +1766,12 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 				elif not is_playing_hit:
 					if _anim_player.current_animation != ANIM_IDLE:
 						_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## The way the model faces, flattened to the ground (not where the mouse points).
+func model_facing() -> Vector3:
+	var yaw := _aim_pivot.rotation.y
+	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
 ## Turns the model to face direction at once (flattened to the ground). Used when the

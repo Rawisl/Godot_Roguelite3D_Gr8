@@ -7,7 +7,7 @@ extends RefCounted
 enum Shape { AROUND, POINT, LINE }
 
 ## Skills thrown at a spot on the ground.
-const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower"]
+const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower", &"mirror_array"]
 ## Skills sent along a way from the commander.
 const LINE_SKILLS := [&"sword_wave", &"triple_dash", &"arcane_lance"]
 
@@ -83,18 +83,8 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.shape = Shape.AROUND
 			aim.reach = data.get_value(&"radius", level)
 			aim.area = aim.reach
-		&"moon_stride":
-			# The disc is how far the moon flies once it is sent.
-			aim.shape = Shape.AROUND
-			aim.reach = data.get_value(&"range", level)
-			aim.area = aim.reach
 		&"moon_beat":
 			# The disc is the wave on the beat, which goes off round the commander where it stands then.
-			aim.shape = Shape.AROUND
-			aim.reach = data.get_value(&"radius", level)
-			aim.area = aim.reach
-		&"soul_swap":
-			# The disc is the soul's burst, which goes off round the place where the soul is left, the commander's own.
 			aim.shape = Shape.AROUND
 			aim.reach = data.get_value(&"radius", level)
 			aim.area = aim.reach
@@ -120,17 +110,15 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.area = data.get_value(&"width", level) * 0.5
 			aim.follows_spot = true
 		&"mirror_array":
-			# The marker is the corridor between the two rows of mirrors, as long as the farthest mirror is away.
-			aim.shape = Shape.LINE
-			aim.reach = MirrorArraySkill.REACH
-			aim.area = MirrorArraySkill.MIRROR_OFFSET
-			aim.length = aim.reach
+			# The marker is the circle the five mirrors will stand on, round the cursor.
+			aim.shape = Shape.POINT
+			aim.reach = data.get_value(&"cast_range", level)
+			aim.area = MirrorArraySkill.PENTAGON_RADIUS
 		&"nine_tails":
-			# The marker is one stab's strip: its width and length. The cone the stabs choose from is wider.
-			aim.shape = Shape.LINE
+			# The marker is the circle the fireballs look for enemies in.
+			aim.shape = Shape.AROUND
 			aim.reach = data.get_value(&"range", level)
-			aim.area = data.get_value(&"width", level) * 0.5
-			aim.length = aim.reach
+			aim.area = aim.reach
 		&"fox_fire":
 			aim.shape = Shape.AROUND
 			aim.reach = data.get_value(&"range", level)
@@ -164,7 +152,7 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	match skill_id:
 		&"firebomb":
 			return FirebombSkill.landing_point(caster, wish, facing)
-		&"gravity_well", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower":
+		&"gravity_well", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower", &"mirror_array":
 			return GravityWellSkill.well_point(from, wish, reach)
 		&"arcane_lance":
 			return from + flat_dir(from, wish, facing) * ArcaneLanceSkill.reach_distance(from, wish, reach)

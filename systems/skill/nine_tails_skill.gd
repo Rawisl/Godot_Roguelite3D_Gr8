@@ -1,166 +1,236 @@
 class_name NineTailsSkill
 extends TimedSkill
-## Nine Tails: nine spirit tails open behind the caster for OPEN_TIME seconds, then the first eight stab one
-## after the other, STAB_GAP seconds apart, and the ninth sweeps STAB_FINAL_GAP seconds after the eighth.
-## The cone (CONE_DEG degrees, range metres) is taken at each stab from where the caster stands and looks at
-## that moment, not at the cast. Stabs 1 to 8 pick an enemy in the cone, the one stabbed least so far and the
-## nearest on a tie, so a crowd shares the stabs and a lone enemy takes them all. A stab is a strip width
-## metres wide and range metres long from the caster through the chosen enemy, and hits every enemy it
-## touches once. With no enemy in the cone the strips fan out over it from left to right and still hit
-## whatever they touch. The ninth hits every enemy in the cone once for final_damage. The cooldown counts from
-## the cast. The skill is carried on the commander: it goes when the commander dies or enters Commander mode,
-## and the stabs not yet made are lost. It never moves or holds an enemy. Its moments for the sound are
-## "stab" and "final". A single tier skill.
+## Nine Tails: nine spirit tails open behind the fox model for OPEN_TIME seconds and stay for duration seconds.
+## Each tail makes one fireball every FIRE_PERIOD seconds (the nine are spread over the second so they do not
+## go off together). A fireball forms at its tail's tip, and LAUNCH_DELAY seconds later leaves on its own: it
+## picks the enemy within range of it that the fewest fireballs are chasing (the nearest on a tie), steers
+## after it and, on touching any enemy, damages it and is gone. With no enemy in range it flies straight on
+## the way the model faces and keeps looking; it fizzles after FIREBALL_LIFE seconds in the air. When the time
+## is up no new fireball forms, but the ones already made fly on. The cooldown counts from the cast. The skill
+## is carried on the commander: it goes when the commander dies or enters Commander mode, and the fireballs
+## in the air go with it. It never moves or holds an enemy. Its moments for the sound are "launch" and "hit".
+## A single tier skill.
 
 const TAIL_COUNT := 9
-const STAB_COUNT := 8
-## Game seconds the tails take to open before the first stab.
+## Game seconds the tails take to open before the first fireball forms.
 const OPEN_TIME := 0.5
-const STAB_GAP := 0.15
-## Game seconds between the eighth stab and the ninth tail.
-const STAB_FINAL_GAP := 0.3
-const CONE_DEG := 120.0
+## Game seconds between two fireballs of the same tail.
+const FIRE_PERIOD := 1.0
+## Game seconds a fireball hangs at its tail before it leaves.
+const LAUNCH_DELAY := 0.3
+const FIREBALL_SPEED := 13.0
+## Radians a second a fireball can turn toward its enemy.
+const TURN_RATE := 8.0
+## Metres from a fireball's centre within which an enemy is touched.
+const HIT_RADIUS := 0.7
+## Game seconds a fireball may stay in the air.
+const FIREBALL_LIFE := 3.0
+## The fan of tails behind the model: metres behind the centre and above the feet where the tails grow, how
+## far the tip is from the root, the half spread in degrees and how far the fan tilts up.
+const ROOT_BACK := 0.35
+const ROOT_HEIGHT := 0.7
+const TIP_LENGTH := 2.0
+const FAN_HALF_DEG := 75.0
+const FAN_PITCH_DEG := 25.0
+## How fast the fan swings round behind the model.
+const FAN_TURN := 7.0
 
-## A stab landed: its number (0 to STAB_COUNT - 1), where the strip starts, its flat direction, and where
-## each enemy it touched stood.
-signal stab(index: int, origin: Vector3, dir: Vector3, hit_points: PackedVector3Array)
-## The ninth tail swept the cone: where it starts, the way the commander looked, and where each enemy it touched stood.
-signal final_sweep(origin: Vector3, dir: Vector3, hit_points: PackedVector3Array)
+## A fireball formed at its tail: the tail (0 to TAIL_COUNT - 1) and where it is.
+signal fireball_formed(tail: int, point: Vector3)
+## A fireball left its tail.
+signal fireball_launched(point: Vector3)
+## A fireball touched an enemy and went out there.
+signal fireball_hit(point: Vector3)
+## A fireball ran out of time in the air.
+signal fireball_fizzled(point: Vector3)
 
-## Stabs made so far; the ninth is made after the last of them.
-var _stabs_done := 0
-var _final_done := false
-## How many stabs each enemy has taken as the chosen one: instance id -> count.
-var _stabbed: Dictionary = {}
-var _cone_query: HitboxQuery
-var _cone_shapes: Array[ConvexPolygonShape3D] = []
-var _strip_query: HitboxQuery
-var _strip_shape: BoxShape3D
-
-
-## Game seconds after the cast at which tail index (0 to TAIL_COUNT - 1) strikes; the last one is the ninth.
-static func stab_time(index: int) -> float:
-	if index >= STAB_COUNT:
-		return OPEN_TIME + STAB_GAP * float(STAB_COUNT - 1) + STAB_FINAL_GAP
-	return OPEN_TIME + STAB_GAP * float(index)
-
-
-## Flat direction of stab index when the cone holds no enemy: the strips fan over the cone from the left of
-## aim to its right.
-static func fan_dir(aim: Vector3, index: int) -> Vector3:
-	var half := deg_to_rad(CONE_DEG) * 0.5
-	var share := float(index) / float(STAB_COUNT - 1)
-	return _flat(aim).rotated(Vector3.UP, lerpf(half, -half, share))
-
-
-## The ground-plane part of dir, unit length; forward when it points straight up or down.
-static func _flat(dir: Vector3) -> Vector3:
-	var flat := Vector3(dir.x, 0.0, dir.z)
-	return flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
+## Fireballs: {tail, pos, dir, state (0 forming, 1 flying), due, age, target}.
+var _balls: Array[Dictionary] = []
+## How many fireballs each tail has made.
+var _made: Array[int] = []
+var _fan_facing := Vector3.ZERO
 
 
-func _ready() -> void:
-	super._ready()
-	var length := value(&"range")
-	_cone_shapes = HitboxQuery.make_sector_prism(length, CONE_DEG, data.hit_height)
-	_cone_query = SkillGeometry.make_query(null, data.id)
-	_cone_query.set_shapes(_cone_shapes)
-	_strip_shape = BoxShape3D.new()
-	_strip_shape.size = Vector3(value(&"width"), data.hit_height, length)
-	_strip_query = SkillGeometry.make_query(_strip_shape, data.id)
+## Game seconds after the cast at which tail index makes its round-th fireball (round 0 is the first).
+static func fire_time(index: int, round_index: int) -> float:
+	return OPEN_TIME + FIRE_PERIOD * (float(round_index) + float(index) / float(TAIL_COUNT))
+
+
+## Where tail index points while it hangs, a unit vector, when the model faces facing and the fan is open.
+static func tail_dir(facing: Vector3, index: int) -> Vector3:
+	var share := float(index) / float(TAIL_COUNT - 1)
+	var yaw := lerpf(deg_to_rad(FAN_HALF_DEG), -deg_to_rad(FAN_HALF_DEG), share)
+	var pitch := deg_to_rad(FAN_PITCH_DEG)
+	var back := (-facing).rotated(Vector3.UP, yaw)
+	return (back * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+
+
+## Where tail index grows from.
+static func tail_root(foot: Vector3, facing: Vector3) -> Vector3:
+	return foot - facing * ROOT_BACK + Vector3.UP * ROOT_HEIGHT
+
+
+## Where the tip of tail index is.
+static func tail_tip(foot: Vector3, facing: Vector3, index: int) -> Vector3:
+	return tail_root(foot, facing) + tail_dir(facing, index) * TIP_LENGTH
+
+
+func effect_length() -> float:
+	return value(&"duration")
 
 
 func ends_with_commander() -> bool:
 	return true
 
 
-## The number of stabs made so far (the ninth tail not counted).
-func stabs_done() -> int:
-	return _stabs_done
+func _ready() -> void:
+	super._ready()
+	_made.resize(TAIL_COUNT)
+	_made.fill(0)
 
 
-func _advance(_from: float, to: float) -> bool:
+## The direction the fan hangs away from: the model's facing, smoothed.
+func fan_facing() -> Vector3:
+	if _fan_facing.is_zero_approx():
+		_fan_facing = _model_facing()
+	return _fan_facing
+
+
+## Fireballs in the air or forming: {tail, pos, flying}. The picture draws them from this.
+func fireball_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for ball in _balls:
+		out.append({"tail": ball.tail, "pos": ball.pos, "dir": ball.dir, "flying": ball.state == 1})
+	return out
+
+
+## How many fireballs have been made so far.
+func fireballs_made() -> int:
+	var total := 0
+	for count in _made:
+		total += count
+	return total
+
+
+func _advance(from: float, to: float) -> bool:
 	global_position = caster.global_position
-	while _stabs_done < STAB_COUNT and to >= stab_time(_stabs_done):
-		_stab(_stabs_done)
-		_stabs_done += 1
-	if _stabs_done >= STAB_COUNT and not _final_done and to >= stab_time(STAB_COUNT):
-		_final_done = true
-		_sweep()
-	return not _final_done
+	_turn_fan(maxf(to - from, 0.0))
+	_form_due(to)
+	var delta := maxf(to - from, 0.0)
+	for ball in _balls:
+		_step(ball, to, delta)
+	_balls = _balls.filter(func(ball: Dictionary) -> bool: return not ball.get("done", false))
+	return to < effect_length() or not _balls.is_empty()
 
 
-func _stab(index: int) -> void:
-	var origin := caster.global_position
-	var aim := _aim_dir()
-	var chosen := _pick(_enemies_in_cone(origin, aim), origin)
-	var dir := fan_dir(aim, index)
-	if chosen != null:
-		_stabbed[chosen.get_instance_id()] = int(_stabbed.get(chosen.get_instance_id(), 0)) + 1
-		var offset := chosen.global_position - origin
-		dir = _flat(offset) if Vector2(offset.x, offset.z).length() > 0.01 else _flat(aim)
-	var struck := _enemies_in_strip(origin, dir)
-	EventBus.skill_moment.emit(data.id, &"stab", origin + dir * value(&"range"))
-	stab.emit(index, origin, dir, _points_of(struck))
-	for enemy in struck:
-		if is_instance_valid(enemy):
-			hit(enemy, value(&"damage"), dir)
+## Forms the fireballs whose time has come.
+func _form_due(to: float) -> void:
+	for index in TAIL_COUNT:
+		while fire_time(index, _made[index]) <= to and fire_time(index, _made[index]) < effect_length():
+			_form(index, fire_time(index, _made[index]))
+			_made[index] += 1
 
 
-func _sweep() -> void:
-	var origin := caster.global_position
-	var aim := _aim_dir()
-	var struck := _enemies_in_cone(origin, aim)
-	EventBus.skill_moment.emit(data.id, &"final", origin + aim * value(&"range") * 0.5)
-	final_sweep.emit(origin, aim, _points_of(struck))
-	for enemy in struck:
-		if is_instance_valid(enemy):
-			hit(enemy, value(&"final_damage"), aim, true)
+func _form(tail: int, at: float) -> void:
+	var pos := tail_tip(caster.global_position, fan_facing(), tail)
+	_balls.append({"tail": tail, "pos": pos, "dir": -fan_facing(), "state": 0, "due": at + LAUNCH_DELAY, "age": 0.0, "target": null})
+	fireball_formed.emit(tail, pos)
 
 
-## The enemy of candidates that has been stabbed least, the nearest to origin on a tie; null when there is none.
-func _pick(candidates: Array[Node3D], origin: Vector3) -> Node3D:
+func _step(ball: Dictionary, to: float, delta: float) -> void:
+	if ball.state == 0:
+		ball.pos = tail_tip(caster.global_position, fan_facing(), int(ball.tail))
+		if to >= float(ball.due):
+			_launch(ball)
+		return
+	ball.age += delta
+	_steer(ball, delta)
+	ball.pos = (ball.pos as Vector3) + (ball.dir as Vector3) * FIREBALL_SPEED * delta
+	var touched := targets_in_circle(ball.pos, HIT_RADIUS)
+	if not touched.is_empty():
+		_strike(ball, touched[0])
+	elif float(ball.age) >= FIREBALL_LIFE:
+		ball.done = true
+		fireball_fizzled.emit(ball.pos)
+
+
+func _launch(ball: Dictionary) -> void:
+	ball.state = 1
+	ball.target = _pick_target(ball)
+	ball.dir = _toward(ball, ball.target) if ball.target != null else _model_facing()
+	EventBus.skill_moment.emit(data.id, &"launch", ball.pos)
+	fireball_launched.emit(ball.pos)
+
+
+func _strike(ball: Dictionary, enemy: Node3D) -> void:
+	ball.done = true
+	EventBus.skill_moment.emit(data.id, &"hit", ball.pos)
+	fireball_hit.emit(ball.pos)
+	if is_instance_valid(enemy):
+		hit(enemy, value(&"damage"), ball.dir)
+
+
+## Turns the fireball toward its enemy, choosing a new one when the old one is gone.
+func _steer(ball: Dictionary, delta: float) -> void:
+	if not _is_chaseable(ball.target):
+		ball.target = _pick_target(ball)
+	if ball.target == null:
+		return
+	var want := _toward(ball, ball.target)
+	var angle := (ball.dir as Vector3).angle_to(want)
+	if angle < 0.001:
+		return
+	var axis := (ball.dir as Vector3).cross(want)
+	if axis.is_zero_approx():
+		axis = Vector3.UP
+	ball.dir = (ball.dir as Vector3).rotated(axis.normalized(), minf(angle, TURN_RATE * delta)).normalized()
+
+
+## The live enemy within range of the ball that the fewest other fireballs chase, the nearest on a tie.
+func _pick_target(ball: Dictionary) -> Node3D:
+	var chased: Dictionary = {}
+	for other in _balls:
+		if other != ball and other.state == 1 and _is_chaseable(other.target):
+			chased[(other.target as Node).get_instance_id()] = int(chased.get((other.target as Node).get_instance_id(), 0)) + 1
 	var best: Node3D = null
-	var best_count := 0
+	var best_taken := 0
 	var best_distance := 0.0
-	for enemy in candidates:
-		var taken := int(_stabbed.get(enemy.get_instance_id(), 0))
-		var offset := enemy.global_position - origin
-		var distance := Vector2(offset.x, offset.z).length()
-		if best == null or taken < best_count or (taken == best_count and distance < best_distance):
+	for enemy in targets_in_circle(ball.pos, value(&"range")):
+		var taken := int(chased.get(enemy.get_instance_id(), 0))
+		var distance := (enemy.global_position - (ball.pos as Vector3)).length()
+		if best == null or taken < best_taken or (taken == best_taken and distance < best_distance):
 			best = enemy
-			best_count = taken
+			best_taken = taken
 			best_distance = distance
 	return best
 
 
-## Live, damageable enemies whose hurt box touches the cone from origin along aim.
-func _enemies_in_cone(origin: Vector3, aim: Vector3) -> Array[Node3D]:
-	var world := get_world_3d()
-	if world == null:
-		return []
-	var xform := Transform3D(Basis.looking_at(_flat(aim), Vector3.UP), origin)
-	return SkillGeometry.damageable(_cone_query.hit(world.direct_space_state, xform))
+func _is_chaseable(target: Variant) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	var node := target as Node3D
+	return not node.is_queued_for_deletion() and node.get("is_dead") != true
 
 
-## Live, damageable enemies whose hurt box touches the strip that starts at origin and runs along dir.
-func _enemies_in_strip(origin: Vector3, dir: Vector3) -> Array[Node3D]:
-	var world := get_world_3d()
-	if world == null:
-		return []
-	var centre := origin + dir * value(&"range") * 0.5
-	var xform := SkillGeometry.standing_transform(centre, data.hit_height, Basis.looking_at(dir, Vector3.UP))
-	return SkillGeometry.damageable(_strip_query.hit(world.direct_space_state, xform))
+## Unit vector from the ball to the chest of the enemy.
+func _toward(ball: Dictionary, enemy: Node3D) -> Vector3:
+	var aim := enemy.global_position + Vector3.UP * 0.9 - (ball.pos as Vector3)
+	return aim.normalized() if not aim.is_zero_approx() else _model_facing()
 
 
-static func _points_of(enemies: Array[Node3D]) -> PackedVector3Array:
-	var points := PackedVector3Array()
-	for enemy in enemies:
-		points.append(enemy.global_position)
-	return points
+func _turn_fan(delta: float) -> void:
+	var goal := _model_facing()
+	var current := fan_facing()
+	var weight := 1.0 - exp(-FAN_TURN * delta)
+	var yaw := lerp_angle(atan2(current.x, current.z), atan2(goal.x, goal.z), weight)
+	_fan_facing = Vector3(sin(yaw), 0.0, cos(yaw))
 
 
-## The way the caster looks, flat.
-func _aim_dir() -> Vector3:
+## The way the fox model faces, flat.
+func _model_facing() -> Vector3:
+	if caster.has_method(&"model_facing"):
+		return caster.model_facing()
 	var aim: Variant = caster.get(&"aim_dir")
-	return _flat(aim) if aim is Vector3 else Vector3.FORWARD
+	if aim is Vector3 and not Vector3((aim as Vector3).x, 0.0, (aim as Vector3).z).is_zero_approx():
+		return Vector3((aim as Vector3).x, 0.0, (aim as Vector3).z).normalized()
+	return Vector3.FORWARD

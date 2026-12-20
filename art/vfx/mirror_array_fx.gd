@@ -241,7 +241,7 @@ func _update() -> void:
 		multi.set_instance_custom_data(i, Color(rise, flash, broken, float(i) / float(MirrorArraySkill.MIRROR_COUNT)))
 	ShaderParams.set_param(_mirrors, &"fade", fade)
 	for leg in MirrorArraySkill.LEG_COUNT:
-		var gain := back_gain if leg >= MirrorArraySkill.MIRROR_COUNT else 1.0
+		var gain := back_gain if leg >= MirrorArraySkill.BACK_FROM else 1.0
 		var data := Color(_clock - MirrorArraySkill.leg_start(leg), gain, _lengths[leg], 0.0)
 		_ribbon.multimesh.set_instance_custom_data(leg, data)
 		_band.multimesh.set_instance_custom_data(leg, data)

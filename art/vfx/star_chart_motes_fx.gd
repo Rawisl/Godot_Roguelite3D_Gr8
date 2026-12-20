@@ -9,8 +9,8 @@ extends Node3D
 
 @export var mote_material: ShaderMaterial = preload("res://art/materials/skill_star_chart_mote.tres")
 ## Size of a mote in metres and its height over the ground.
-@export var mote_size := 0.5
-@export var mote_height := 0.3
+@export var mote_size := 1.3
+@export var mote_height := 0.6
 ## Seconds before a star runs out that it starts to fade.
 @export var fade_time := 2.0
 

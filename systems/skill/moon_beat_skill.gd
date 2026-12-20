@@ -22,7 +22,7 @@ const BEAT_COUNT := 3
 ## Seconds of one beat.
 const BEAT_TIME := 0.8
 ## Seconds either side of the end of a beat in which a press is on the beat.
-const WINDOW := 0.12
+const WINDOW := 0.25
 ## Metres from the caster of the ring when a beat starts and of the target line it closes on.
 const RING_START := 4.0
 const TARGET_RADIUS := 1.0

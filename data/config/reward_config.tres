@@ -12,7 +12,6 @@ reroll_levels = PackedInt32Array(0, 20, 40, 60)
 reroll_prices = PackedInt32Array(50, 100, 150, 200)
 card_tiers = Dictionary[StringName, int]({
 &"after_image": 1,
-&"moon_stride": 1,
 &"moon_beat": 1,
 &"arcane_lance": 2,
 &"armored": 1,
@@ -39,7 +38,6 @@ card_tiers = Dictionary[StringName, int]({
 &"sharpness": 2,
 &"sky_blade": 0,
 &"soul_lantern": 3,
-&"soul_swap": 2,
 &"spirit_line": 2,
 &"spirit_talisman": 1,
 &"spirit_shield": 2,

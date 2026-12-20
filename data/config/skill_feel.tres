@@ -6,9 +6,7 @@
 script = ExtResource("1_feel")
 flash_colors = Dictionary[StringName, Color]({
 &"after_image": Color(0.45, 0.9, 0.88, 1),
-&"moon_stride": Color(0.72, 0.84, 1, 1),
 &"moon_beat": Color(0.82, 0.76, 1, 1),
-&"soul_swap": Color(0.72, 0.8, 1, 1),
 &"arcane_lance": Color(0.7, 0.55, 1, 1),
 &"celestial_rupture": Color(1, 0.84, 0.5, 1),
 &"eclipse": Color(1, 0.9, 0.62, 1),

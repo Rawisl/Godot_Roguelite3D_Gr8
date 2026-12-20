@@ -107,12 +107,10 @@ var cues := {
 	# After Image: a quick glassy flick as the key is taken; each image bursting plays from its moment.
 	&"after_image": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.8}],
 	# Moon Stride: a soft low swell as the moon starts to wax; the bell at full, the launch and the hit play from moments.
-	&"moon_stride": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.3}],
 	# Moon Beat: the first tick of the rhythm, with no fit so game speed cannot stretch or fade it; the later ticks,
 	# the bells and the waves play from their moments.
 	&"moon_beat": [{"at": 0.0, "sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5}],
 	# Soul Swap: a soft airy flick as the soul is left; the second press, the snap and the burst play from their moments.
-	&"soul_swap": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5}],
 	# Star Chart: a thin rising shimmer as the lines are drawn through the stars; the burst plays from its moment.
 	&"star_chart": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.8}],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
@@ -154,8 +152,8 @@ var moment_cues := {
 		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 6.0, "pitch": 1.35},
 	},
 	&"nine_tails": {
-		&"stab": {"sounds": ["sword_wave.ogg"], "fit": 0.18, "volume_db": VOLUME_DB - 8.0, "pitch": 1.5},
-		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 4.0, "pitch": 1.1},
+		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 11.0, "pitch": 1.6},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3},
 	},
 	&"blood_pact": {
 		&"burst": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 4.0, "pitch": 0.95},
@@ -184,21 +182,11 @@ var moment_cues := {
 	&"after_image": {
 		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 7.0, "pitch": 1.6},
 	},
-	&"moon_stride": {
-		&"full": {"sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 6.0, "pitch": 1.95},
-		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 0.9},
-		&"hit": {"sounds": ["ground_pound_1.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.4},
-	},
 	&"moon_beat": {
 		&"tick": {"sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5},
 		&"bell": {"sounds": ["sword_long.ogg"], "volume_db": VOLUME_DB - 7.0, "pitch": 1.95},
 		&"wave": {"sounds": ["gravity_well_burst.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.5},
 		&"miss": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 11.0, "pitch": 1.1},
-	},
-	&"soul_swap": {
-		&"swap": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 3.0, "pitch": 1.8},
-		&"snap": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 8.0, "pitch": 2.0},
-		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.4},
 	},
 	&"star_chart": {
 		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.3},
@@ -209,8 +197,7 @@ var moment_cues := {
 	},
 	&"soul_lantern": {
 		&"soul": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 11.0, "pitch": 1.9},
-		&"rise": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8},
-		&"blast": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.9, "volume_db": VOLUME_DB - 3.0, "pitch": 1.2},
+		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5},
 	},
 	&"fox_fire": {
 		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},

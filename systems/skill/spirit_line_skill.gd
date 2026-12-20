@@ -5,7 +5,9 @@ extends TimedSkill
 ## duration seconds, width metres wide. The line is left on the field: it plays on when the commander dies or
 ## enters Commander mode and never reads the commander's place after the cast. It is looked at in steps of
 ## SCAN_STEP game seconds, and every enemy whose hurt box touches it is hit at once on its first touch and then
-## once every TICK_GAP seconds while it still touches, at most MAX_TICKS times for the whole cast. An enemy that
+## once every TICK_GAP seconds while it still touches, at most MAX_TICKS times for the whole cast. The first
+## touch also stuns the enemy for stun seconds (a knockback-immune knight too; a boss is never stunned), the
+## later ticks do not. An enemy that
 ## leaves and comes back does not get a tick earlier than TICK_GAP after its last one. The line never blocks,
 ## slows or moves anyone. The cooldown counts from the cast. Its moments for the sound are "connect" (the posts
 ## join), "tick" (a step in which something was hit) and "end". A single tier skill.
@@ -124,11 +126,14 @@ func _scan(index: int) -> bool:
 		var record: Dictionary = _taken.get(id, {"ticks": 0, "next": 0})
 		if int(record.ticks) >= MAX_TICKS or index < int(record.next):
 			continue
+		var first := int(record.ticks) == 0
 		record.ticks = int(record.ticks) + 1
 		record.next = index + SCAN_PER_TICK
 		_taken[id] = record
 		var point := nearest_on_line(enemy.global_position)
 		hit(enemy, value(&"damage"), _side_of(enemy.global_position, point))
+		if first and is_instance_valid(enemy) and enemy.has_method(&"apply_stun"):
+			enemy.call(&"apply_stun", value(&"stun"))
 		any = true
 		ticked.emit(point)
 	return any

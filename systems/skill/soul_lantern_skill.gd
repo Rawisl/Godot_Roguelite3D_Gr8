@@ -1,26 +1,51 @@
 class_name SoulLanternSkill
 extends TimedSkill
-## Soul Lantern: a paper lantern floats beside the caster for duration seconds. Every enemy that dies within
-## range metres of the caster at that moment gives it one soul, whoever killed it, up to SOUL_CAP. A death
-## that was no kill (a cull, a self-destruct) or that happened on the other side of the Hazard Trial gives
-## nothing. When duration is up the lantern rises over the caster and, BLAST_DELAY seconds later, blasts at
-## the place the caster stands then: every enemy within radius + radius_per_soul per soul takes damage + soul_damage
-## per soul, once. Deaths during the rise give no soul, and nobody killed by the blast gives one either. The
-## cooldown is duration plus the tier's own. The skill is carried on the commander: it goes when the
-## commander dies or enters Commander mode. It never moves or holds an enemy. Its moments for the sound are
-## "soul", "rise" and "blast". A single tier skill.
+## Soul Lantern: a paper lantern floats beside the caster for duration seconds with soul_start souls in it
+## (1, 2 and 4 by level). Every enemy that dies within range metres of the caster at that moment gives it one
+## more soul, whoever killed it, up to SOUL_CAP; the soul flies from where the enemy fell into the lantern. A
+## death that was no kill (a cull, a self-destruct) or that happened on the other side of the Hazard Trial
+## gives nothing. Each soul is a flame that fights on its own: when it has rested REST_TIME seconds and an
+## enemy stands within radius metres of the caster, it flies at the enemy through it and on, hitting every
+## enemy it touches once on the way, then flies back to the lantern and rests again. It is never used up. When
+## the time is up the lantern and its souls go. The cooldown is duration plus the tier's own. The skill is
+## carried on the commander: it goes when the commander dies or enters Commander mode. It never moves or
+## holds an enemy. Its moments for the sound are "soul" and "hit". A single tier skill.
 
-const SOUL_CAP := 10
-## Game seconds from the lantern rising to the blast.
-const BLAST_DELAY := 0.4
+const SOUL_CAP := 8
+## Game seconds a soul rests after an attack before it goes again.
+const REST_TIME := 1.0
+const DASH_SPEED := 16.0
+const ARRIVE_SPEED := 12.0
+const RETURN_SPEED := 12.0
+## Metres a soul flies on past the enemy it went for.
+const OVERSHOOT := 1.5
+## Metres from a soul's centre within which an enemy is touched.
+const HIT_RADIUS := 0.6
+## The lantern: metres to the right of the model and above the feet; the souls circle it at ORBIT_RADIUS metres,
+## ORBIT_SPEED radians a second.
+const LANTERN_SIDE := 0.6
+const LANTERN_HEIGHT := 1.55
+const ORBIT_RADIUS := 0.45
+const ORBIT_SPEED := 2.4
+## Height of the chest a soul aims at.
+const AIM_HEIGHT := 0.9
+## Seconds between the attacks of two souls that start together.
+const START_STAGGER := 0.2
 
-## An enemy died in range and became a soul: its number (0 to SOUL_CAP - 1) and where it fell.
+const ARRIVING := 0
+const RESTING := 1
+const DASHING := 2
+const RETURNING := 3
+
+## An enemy died in range and became a soul: its number (0 to SOUL_CAP - 1) and where it fell. The first
+## souls, those the lantern starts with, are not announced.
 signal soul_gathered(index: int, point: Vector3)
-## The lantern blasted at point: the radius it hit and the souls it carried.
-signal blast(point: Vector3, radius: float, souls: int)
+## A soul touched an enemy at point.
+signal soul_hit(point: Vector3)
 
-var _souls := 0
-var _blasted := false
+## One entry per soul: {state, pos, dir, rest, goal, travelled, length, hits}.
+var _souls: Array[Dictionary] = []
+var _orbit := 0.0
 
 
 func effect_length() -> float:
@@ -34,45 +59,43 @@ func ends_with_commander() -> bool:
 func _ready() -> void:
 	super._ready()
 	EventBus.enemy_died.connect(_on_enemy_died)
+	var start := mini(int(value(&"soul_start")), SOUL_CAP)
+	for i in start:
+		_add_soul(lantern_spot(), RESTING, float(i) * START_STAGGER)
 
 
-## Souls gathered so far.
+## Where the lantern floats: to the right of the way the model faces, at shoulder height.
+func lantern_spot() -> Vector3:
+	var side := _model_facing().cross(Vector3.UP).normalized()
+	return caster.global_position + side * LANTERN_SIDE + Vector3.UP * LANTERN_HEIGHT
+
+
+## Souls the lantern holds.
 func soul_count() -> int:
-	return _souls
+	return _souls.size()
 
 
-## Game seconds left of the gathering, 0 once the lantern has started to rise.
+## Game seconds left of the lantern.
 func time_left() -> float:
 	return maxf(effect_length() - elapsed, 0.0)
 
 
-## True while enemy deaths still count.
-func is_gathering() -> bool:
-	return elapsed < effect_length() and not _blasted
+## The souls: {pos, state}. The effect draws them from this.
+func soul_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for soul in _souls:
+		out.append({"pos": soul.pos, "state": soul.state})
+	return out
 
 
-## How far the rise has come, 0 while gathering to 1 at the blast.
-func rise_progress() -> float:
-	return clampf((elapsed - effect_length()) / BLAST_DELAY, 0.0, 1.0)
-
-
-func has_blasted() -> bool:
-	return _blasted
-
-
-## The radius the blast would have with the souls gathered now.
-func blast_radius() -> float:
-	return value(&"radius") + value(&"radius_per_soul") * float(_souls)
-
-
-## The damage of one hit of the blast with the souls gathered now, before the damage multiplier.
-func blast_damage() -> float:
-	return value(&"damage") + value(&"soul_damage") * float(_souls)
+func _add_soul(from: Vector3, state: int, rest: float) -> void:
+	_souls.append({"state": state, "pos": from, "dir": Vector3.FORWARD, "rest": rest, "goal": Vector3.ZERO,
+			"travelled": 0.0, "length": 0.0, "hits": {}})
 
 
 func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, world_pos: Vector3,
 		killer_source: StringName, _hit_by_commander: bool, in_hazard: bool) -> void:
-	if not is_gathering() or _souls >= SOUL_CAP or is_queued_for_deletion():
+	if elapsed >= effect_length() or _souls.size() >= SOUL_CAP or is_queued_for_deletion():
 		return
 	if killer_source == &"OTHER":
 		return
@@ -80,36 +103,123 @@ func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: 
 		return
 	if _flat_distance(caster.global_position, world_pos) > value(&"range"):
 		return
-	_souls += 1
+	_add_soul(world_pos + Vector3.UP * AIM_HEIGHT, ARRIVING, REST_TIME)
 	EventBus.skill_moment.emit(data.id, &"soul", world_pos)
-	soul_gathered.emit(_souls - 1, world_pos)
+	soul_gathered.emit(_souls.size() - 1, world_pos)
 
 
 func _advance(from: float, to: float) -> bool:
 	global_position = caster.global_position
-	if crossed(from, to, effect_length()):
-		EventBus.skill_moment.emit(data.id, &"rise", caster.global_position)
-	if not crossed(from, to, effect_length() + BLAST_DELAY):
-		return true
-	_blast()
+	var delta := maxf(to - from, 0.0)
+	_orbit += ORBIT_SPEED * delta
+	for index in _souls.size():
+		_step(_souls[index], index, delta)
+	return to < effect_length()
+
+
+func _step(soul: Dictionary, index: int, delta: float) -> void:
+	match int(soul.state):
+		ARRIVING:
+			_fly_to_lantern(soul, ARRIVE_SPEED, delta, index)
+		RESTING:
+			soul.pos = _orbit_spot(index)
+			soul.rest = float(soul.rest) - delta
+			if float(soul.rest) <= 0.0:
+				_try_attack(soul)
+		DASHING:
+			_dash(soul, delta)
+		RETURNING:
+			soul.rest = float(soul.rest) - delta
+			_fly_to_lantern(soul, RETURN_SPEED, delta, index)
+
+
+## Where soul index circles the lantern.
+func _orbit_spot(index: int) -> Vector3:
+	var angle := _orbit + TAU * float(index) / float(maxi(_souls.size(), 1))
+	return lantern_spot() + Vector3(cos(angle), 0.0, sin(angle)) * ORBIT_RADIUS
+
+
+## Flies the soul toward its place by the lantern; it rests there once it arrives.
+func _fly_to_lantern(soul: Dictionary, speed: float, delta: float, index: int) -> void:
+	var goal := _orbit_spot(index)
+	var offset := goal - (soul.pos as Vector3)
+	var step := speed * delta
+	if offset.length() <= step:
+		soul.pos = goal
+		soul.state = RESTING
+		return
+	soul.pos = (soul.pos as Vector3) + offset.normalized() * step
+
+
+## Sends the soul at an enemy within radius of the caster, the one the fewest other souls are going for.
+func _try_attack(soul: Dictionary) -> void:
+	var enemy := _pick_enemy(soul)
+	if enemy == null:
+		soul.rest = 0.0
+		return
+	var aim := enemy.global_position + Vector3.UP * AIM_HEIGHT - (soul.pos as Vector3)
+	var distance := aim.length()
+	if aim.is_zero_approx():
+		return
+	soul.state = DASHING
+	soul.dir = aim / distance
+	soul.length = distance + OVERSHOOT
+	soul.travelled = 0.0
+	soul.hits = {}
+
+
+func _pick_enemy(soul: Dictionary) -> Node3D:
+	var best: Node3D = null
+	var best_distance := 0.0
+	var best_busy := false
+	for enemy in targets_in_circle(caster.global_position, value(&"radius")):
+		var distance := (enemy.global_position - (soul.pos as Vector3)).length()
+		var busy := _is_gone_for(enemy, soul)
+		if best == null or (best_busy and not busy) or (busy == best_busy and distance < best_distance):
+			best = enemy
+			best_distance = distance
+			best_busy = busy
+	return best
+
+
+## True when another soul in a dash is already flying at the enemy.
+func _is_gone_for(enemy: Node3D, soul: Dictionary) -> bool:
+	for other in _souls:
+		if other == soul or other.state != DASHING:
+			continue
+		var offset := enemy.global_position + Vector3.UP * AIM_HEIGHT - (other.pos as Vector3)
+		if not offset.is_zero_approx() and (other.dir as Vector3).dot(offset.normalized()) > 0.97:
+			return true
 	return false
 
 
-## The blast: one hit on every enemy in the circle. The gathering is closed first so a death it causes counts for nothing.
-func _blast() -> void:
-	_blasted = true
-	var point := caster.global_position
-	var radius := blast_radius()
-	var damage := blast_damage()
-	EventBus.skill_moment.emit(data.id, &"blast", point)
-	blast.emit(point, radius, _souls)
-	for enemy in targets_in_circle(point, radius):
-		if is_instance_valid(enemy):
-			hit(enemy, damage, flat_dir(point, enemy))
+## Flies the soul on along its line, hitting each enemy it touches once; at the end of the line it turns back.
+func _dash(soul: Dictionary, delta: float) -> void:
+	var step := minf(DASH_SPEED * delta, float(soul.length) - float(soul.travelled))
+	soul.pos = (soul.pos as Vector3) + (soul.dir as Vector3) * step
+	soul.travelled = float(soul.travelled) + step
+	for enemy in targets_in_circle(soul.pos, HIT_RADIUS):
+		var id := enemy.get_instance_id()
+		if (soul.hits as Dictionary).has(id) or not is_instance_valid(enemy):
+			continue
+		soul.hits[id] = true
+		EventBus.skill_moment.emit(data.id, &"hit", soul.pos)
+		soul_hit.emit(soul.pos)
+		hit(enemy, value(&"soul_damage"), soul.dir)
+	if float(soul.travelled) >= float(soul.length) - 0.001:
+		soul.state = RETURNING
+		soul.rest = REST_TIME
 
 
 func _caster_in_hazard() -> bool:
 	return caster.has_method(&"is_in_hazard_room") and caster.call(&"is_in_hazard_room") == true
+
+
+func _model_facing() -> Vector3:
+	if caster.has_method(&"model_facing"):
+		return caster.model_facing()
+	var aim: Variant = caster.get(&"aim_dir")
+	return aim if aim is Vector3 and not (aim as Vector3).is_zero_approx() else Vector3.FORWARD
 
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:

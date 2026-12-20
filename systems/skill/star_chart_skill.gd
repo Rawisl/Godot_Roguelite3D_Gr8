@@ -3,7 +3,7 @@ extends TimedSkill
 ## Star Chart: the press takes the stars of StarChartRecorder within reach of the commander (they are used up, the
 ## farther ones stay) and fixes an area from them and from the place the commander stands, which is always a
 ## corner. BURST_DELAY game seconds later the whole area bursts and every enemy whose hurt box touches it takes
-## damage + star_damage for each star used, once. The area never follows the commander afterwards and the burst
+## damage + star_damage for each star used, once, and is stunned for stun seconds (a boss is hurt but never stunned). The area never follows the commander afterwards and the burst
 ## still comes if the commander dies or walks away: the skill is left on the field. The cooldown counts from
 ## the cast. It never moves or holds an enemy. Its moment for the sound is "burst". A single tier skill.
 ##
@@ -169,6 +169,8 @@ func _burst() -> void:
 	for enemy in struck:
 		if is_instance_valid(enemy):
 			hit(enemy, damage, flat_dir(_origin, enemy), true)
+			if is_instance_valid(enemy) and enemy.has_method(&"apply_hard_stun"):
+				enemy.call(&"apply_hard_stun", value(&"stun"))
 
 
 ## The hit prism: the outline stood up from the ground to the skill's hit height, in a frame at the commander's feet.

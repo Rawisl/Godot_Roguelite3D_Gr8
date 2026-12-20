@@ -368,12 +368,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_play_star_shower(skill_id)
 		&"after_image":
 			_play_after_image(skill_id)
-		&"moon_stride":
-			_play_moon_stride(skill_id)
 		&"moon_beat":
 			_play_moon_beat(skill_id)
-		&"soul_swap":
-			_play_soul_swap(skill_id)
 		&"star_chart":
 			_play_star_chart(skill_id)
 
@@ -525,17 +521,6 @@ func _play_after_image(skill_id: StringName) -> void:
 	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
 
 
-## The moon of Moon Stride, drawn from the skill the runner has just spawned beside the commander.
-func _play_moon_stride(skill_id: StringName) -> void:
-	var skill := _newest_cast(_get_commander(), skill_id) as MoonStrideSkill
-	if skill == null:
-		return
-	var fx := MoonStrideFx.new()
-	fx.name = "MoonStrideFx"
-	add_child(fx)
-	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
-
-
 ## The ring of Moon Beat, drawn from the skill the runner has just spawned beside the commander.
 func _play_moon_beat(skill_id: StringName) -> void:
 	var skill := _newest_cast(_get_commander(), skill_id) as MoonBeatSkill
@@ -543,17 +528,6 @@ func _play_moon_beat(skill_id: StringName) -> void:
 		return
 	var fx := MoonBeatFx.new()
 	fx.name = "MoonBeatFx"
-	add_child(fx)
-	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
-
-
-## The soul and the string of Soul Swap, drawn from the skill the runner has just spawned beside the commander.
-func _play_soul_swap(skill_id: StringName) -> void:
-	var skill := _newest_cast(_get_commander(), skill_id) as SoulSwapSkill
-	if skill == null:
-		return
-	var fx := SoulSwapFx.new()
-	fx.name = "SoulSwapFx"
 	add_child(fx)
 	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
 

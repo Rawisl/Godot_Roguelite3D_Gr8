@@ -25,6 +25,17 @@ extends Control
 @export var charge_full_color := Color(0.6, 0.78, 1.0)
 @export var charge_empty_color := Color(0.1, 0.12, 0.2, 0.75)
 @export var charge_rim_color := Color(0.05, 0.06, 0.12, 0.9)
+## Skills whose charges show as one number in a round badge at the right corner of the icon instead of dots.
+const NUMBER_SKILLS: Array[StringName] = [&"ice_lotus", &"after_image"]
+const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
+@export var badge_radius := 10.0
+@export var badge_inset := 3.0
+@export var badge_font_size := 13
+@export var badge_fill_color := Color(0.06, 0.1, 0.18, 0.92)
+@export var badge_ring_color := Color(0.6, 0.78, 1.0)
+@export var badge_ring_width := 2.0
+@export var badge_empty_color := Color(0.62, 0.66, 0.72)
+@export var badge_text_color := Color(1, 1, 1)
 ## A skill with no icon yet shows its name over the cell instead, in this look.
 @export var name_font_size := 11
 @export var name_color := Color(1, 1, 1)
@@ -130,7 +141,8 @@ func _process(_delta: float) -> void:
 		_shown_seconds = seconds
 		_cooldown.text = str(seconds)
 	if _icon.visible:
-		_icon.modulate = cooldown_icon_modulate if left > 0.0 else Color.WHITE
+		var spare := _shows_number() and charges > 0
+		_icon.modulate = cooldown_icon_modulate if left > 0.0 and not spare else Color.WHITE
 
 func _show() -> void:
 	var filled := skill != null
@@ -173,9 +185,31 @@ func _make_charge_layer() -> void:
 	_charge_layer.draw.connect(_draw_charges)
 	add_child(_charge_layer)
 
+## True when the charges of the skill in the slot show as a number.
+func _shows_number() -> bool:
+	return skill != null and NUMBER_SKILLS.has(skill.id)
+
+
+## The number of charges ready in a round badge at the right corner of the icon.
+func _draw_badge() -> void:
+	var centre := Vector2(_charge_layer.size.x - badge_radius - badge_inset, badge_radius + badge_inset)
+	var empty := charges <= 0
+	_charge_layer.draw_circle(centre, badge_radius, badge_fill_color)
+	_charge_layer.draw_arc(centre, badge_radius - badge_ring_width * 0.5, 0.0, TAU, 32, badge_empty_color if empty else badge_ring_color, badge_ring_width, true)
+	var text := str(charges)
+	var width := BADGE_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, badge_font_size).x
+	var ascent := BADGE_FONT.get_ascent(badge_font_size)
+	var descent := BADGE_FONT.get_descent(badge_font_size)
+	var at := Vector2(centre.x - width * 0.5, centre.y + (ascent - descent) * 0.5)
+	_charge_layer.draw_string(BADGE_FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, badge_font_size, badge_empty_color if empty else badge_text_color)
+
+
 ## The charge dots: a row along the top of the slot, filled for each charge ready.
 func _draw_charges() -> void:
 	if skill == null or charge_most <= 0:
+		return
+	if _shows_number():
+		_draw_badge()
 		return
 	var step := charge_dot_radius * 2.0 + charge_dot_gap
 	var left := (_charge_layer.size.x - step * float(charge_most - 1)) * 0.5

@@ -1,48 +1,38 @@
 class_name StarShowerFx
 extends Node3D
-## The stars of Star Shower, drawn from a live StarShowerSkill so the picture can never drift from the logic: its
-## star_marked signal puts a mark on the ground and starts a star falling to it, its star_landed signal is the hit.
-## Every mark is a thin ring whose outer edge is exactly the radius that star hits; the disc inside it fills from the
-## centre out to the ring by the moment the star lands, then glows on for GLOW_HOLD seconds and goes out, in the order
-## the marks were made. A thin thread of light joins the marks in order. The nine small stars are one MultiMesh of long
-## diamonds with a bright head and a tail, all falling along the same slanted direction and ending with their head
-## exactly on the mark; the last star is a mesh of its own, final_scale times as large. A small star lands with a
-## flash and a few sparks and no shake. The last star is the main beat (flash, camera shake, hit stop, once): a core
-## flash, a wave that stops exactly at its radius and small rubble. Time is game time, so it holds on Pause; flicker 0
-## (Reduce flashing) keeps the shimmer still and lowers the core. A cast that is cut leaves the stars it marked
-## falling; the effect frees itself once the last mark has gone out, or at once when the skill is removed early.
+## The stars of Star Shower, drawn from a live StarShowerSkill so the picture can never drift from the logic: one
+## thin ring on the ground, whose outer edge is exactly the radius the stars fall in, shows from the cast until a
+## moment after the last star; its star_marked signal starts a star falling to a spot inside it and its star_landed
+## signal is the hit. The stars are one MultiMesh of long diamonds with a bright head and a tail, all falling along
+## the same slanted direction and ending with their head exactly on the spot. Every star lands with an explosion:
+## a flash, a wave out to exactly the radius it hits, sparks and a little rubble. The last star also gives the main
+## beat (flash, camera shake, hit stop, once). Time is game time, so it holds on Pause; flicker 0 (Reduce
+## flashing) keeps the glints still and lowers the core. A cut skill takes the picture away once its marked
+## stars have landed. Frees itself once everything has gone.
 
 const SKILL_ID := &"star_shower"
 ## The reach of a ring sprite is this share of half its size (see skill_sprite.gdshader).
 const RING_RUN := 0.95
-## Metres two marks must be apart for a thread to join them.
-const MIN_SEGMENT := 0.05
 
 @export var star_material: ShaderMaterial = preload("res://art/materials/skill_star_shower.tres")
 @export var mark_material: ShaderMaterial = preload("res://art/materials/skill_star_shower_mark.tres")
-@export var thread_material: ShaderMaterial = preload("res://art/materials/skill_star_shower_thread.tres")
 @export_group("Stars")
 ## Length of a small star in metres (head to the end of its tail) and its half width.
 @export var star_length := 2.8
 @export var star_half_width := 0.2
-## How many times as large the last star is.
-@export var final_scale := 3.0
 ## The way every star falls (down along this slant, the same for all of them).
 @export var fall_direction := Vector3(0.35, -1.0, 0.2)
-## Metres up the slant a star starts from, and the same for the last one (it comes from higher).
+## Metres up the slant a star starts from.
 @export var fall_height := 12.0
-@export var final_fall_height := 18.0
 ## Share of the fall over which a star grows to its length.
 @export_range(0.01, 1.0) var grow_share := 0.2
 @export_group("Marks")
 ## Metres past the radius that the mark's quad reaches, so the line has room.
 @export var mark_margin := 0.3
-## Lift of the marks and of the thread off the ground (under the 0.05 of enemy markers).
+## Seconds the ring takes to fill in at the cast.
+@export var ring_open_time := 0.3
+## Lift of the ring off the ground (under the 0.05 of enemy markers).
 @export var mark_lift := 0.03
-@export var thread_lift := 0.04
-## Half width of the thread in metres, and seconds it takes to draw out from one mark to the next.
-@export var thread_half_width := 0.06
-@export var thread_draw_time := 0.12
 ## Seconds a mark takes to show up, and seconds the glow lasts after the landing (the mark goes out after it).
 @export var mark_in_time := 0.08
 @export var glow_hold := 0.5
@@ -57,9 +47,7 @@ const MIN_SEGMENT := 0.05
 @export var spark_speed := 3.0
 @export var spark_lift := 2.4
 @export var spark_fall := 9.0
-## Last star: the core flash (size in metres, seconds), the wave (seconds) and the rubble (count, size, life, speeds).
-@export var final_flash_size := 4.5
-@export var final_flash_life := 0.3
+## A star landing: the wave (seconds) and the rubble (count, size, life, speeds).
 @export var wave_life := 0.4
 @export var rubble_count := 7
 @export var rubble_size := 0.3
@@ -79,12 +67,10 @@ var _time := 0.0
 ## Per star, once marked: {point, radius, final, marked_at, landed_at}; landed_at is -1 until it lands.
 var _stars: Array[Dictionary] = []
 var _early_end := false
+var _ring_radius := 4.0
 var _sprites: SkillSprites
 var _small: MultiMeshInstance3D
-var _big: MeshInstance3D
 var _marks: MultiMeshInstance3D
-var _thread: MeshInstance3D
-var _thread_mesh: ImmediateMesh
 var _light := Color.WHITE
 var _core := Color.WHITE
 var _rng := RandomNumberGenerator.new()
@@ -100,20 +86,18 @@ func setup(skill: StarShowerSkill, feel: SkillFeelFx, tier: int, flicker: float)
 	_rng.randomize()
 	star_material = star_material.duplicate() as ShaderMaterial
 	mark_material = mark_material.duplicate() as ShaderMaterial
-	thread_material = thread_material.duplicate() as ShaderMaterial
 	_light = mark_material.get_shader_parameter(&"line_color")
 	_core = mark_material.get_shader_parameter(&"core_color")
 	if flicker <= 0.0:
 		_core = _core * reduced_core
 		_core.a = 1.0
-	for material: ShaderMaterial in [star_material, mark_material, thread_material]:
+	for material: ShaderMaterial in [star_material, mark_material]:
 		material.set_shader_parameter(&"flicker", flicker)
 	_sprites = SkillSprites.new()
 	_sprites.name = "Sprites"
 	_sprites.flicker = flicker
 	add_child(_sprites)
 	_build_marks()
-	_build_thread()
 	_build_stars()
 	skill.star_marked.connect(_on_star_marked)
 	skill.star_landed.connect(_on_star_landed)
@@ -129,42 +113,20 @@ func _build_marks() -> void:
 	_marks = _multi_node("Marks", multi, mark_material)
 
 
-## The thread: an immediate mesh rebuilt each frame from the marks made so far.
-func _build_thread() -> void:
-	_thread_mesh = ImmediateMesh.new()
-	_thread = MeshInstance3D.new()
-	_thread.name = "Thread"
-	_thread.mesh = _thread_mesh
-	_thread.material_override = thread_material
-	_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_thread.top_level = true
-	_thread.custom_aabb = _world_box()
-	add_child(_thread)
-	_thread.global_transform = Transform3D.IDENTITY
 
 
 ## The stars: nine small ones in a MultiMesh and the last one on its own, all of the same mesh.
 func _build_stars() -> void:
 	var mesh := _star_mesh()
-	var multi := _multi(mesh, StarShowerSkill.STAR_COUNT - 1, false)
+	var multi := _multi(mesh, StarShowerSkill.STAR_COUNT, false)
 	_small = _multi_node("Stars", multi, star_material)
-	_big = MeshInstance3D.new()
-	_big.name = "FinalStar"
-	_big.mesh = mesh
-	_big.material_override = star_material
-	_big.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_big.top_level = true
-	_big.custom_aabb = _world_box()
-	_big.visible = false
-	add_child(_big)
-	_big.global_transform = Transform3D.IDENTITY
 
 
 ## A box round the whole field the skill can reach (marks within cast_range of the commander, stars coming from above).
 func _world_box() -> AABB:
-	var reach := _skill.value(&"cast_range") + _skill.value(&"radius") * StarShowerSkill.FINAL_SHARE + 8.0
+	var reach := _skill.value(&"cast_range") + _skill.value(&"radius") + 8.0
 	var centre := _skill.caster.global_position if _skill.caster != null else _origin
-	return AABB(centre + Vector3(-reach, -2.0, -reach), Vector3(reach * 2.0, final_fall_height * 2.0 + 4.0, reach * 2.0))
+	return AABB(centre + Vector3(-reach, -2.0, -reach), Vector3(reach * 2.0, fall_height * 2.0 + 4.0, reach * 2.0))
 
 
 func _multi(mesh: Mesh, count: int, with_custom: bool) -> MultiMesh:
@@ -232,7 +194,7 @@ func _stars_all_landed() -> bool:
 	return true
 
 
-## True once nothing is left to show: every mark has gone out and no more come, or the skill went early.
+## True once nothing is left to show: the ring has gone out and no more stars come, or the skill went early.
 func _is_gone() -> bool:
 	if _early_end:
 		return true
@@ -244,20 +206,17 @@ func _is_gone() -> bool:
 	return true
 
 
-## Puts the stars, the marks and the thread where the skill has them now.
+## Puts the stars and the ring where the skill has them now.
 func _update() -> void:
 	var shown := not _early_end
 	_small.visible = shown
 	_marks.visible = shown
-	_thread.visible = shown
 	if not shown:
-		_big.visible = false
 		return
-	for material: ShaderMaterial in [star_material, mark_material, thread_material]:
+	for material: ShaderMaterial in [star_material, mark_material]:
 		material.set_shader_parameter(&"game_time", _time)
 	_update_marks()
 	_update_stars()
-	_update_thread()
 
 
 ## Progress 0 to 1 of the fall of a star (0 at the mark, 1 at the landing).
@@ -276,88 +235,55 @@ func _glow_of(star: Dictionary) -> float:
 	return shown * (1.0 - clampf(over / maxf(glow_out_time, 0.001), 0.0, 1.0))
 
 
+## The one ring on the ground: it fills in as the cast opens, stays while the stars fall and goes out after the last.
 func _update_marks() -> void:
 	var multi := _marks.multimesh
-	for i in StarShowerSkill.STAR_COUNT:
-		if i >= _stars.size():
-			multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), _origin))
-			continue
-		var star := _stars[i]
-		var radius: float = star.radius
-		var half := radius + mark_margin
-		var at: Vector3 = star.point
-		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(half * 2.0, 1.0, half * 2.0)), at + Vector3.UP * mark_lift))
-		multi.set_instance_custom_data(i, Color(_fall_of(star), _glow_of(star), half, radius))
+	var radius := _skill.ring_radius() if _skill != null and is_instance_valid(_skill) else _ring_radius
+	_ring_radius = radius
+	var half := radius + mark_margin
+	var open := clampf(_time / maxf(ring_open_time, 0.001), 0.0, 1.0)
+	multi.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3(half * 2.0, 1.0, half * 2.0)), _origin + Vector3.UP * mark_lift))
+	multi.set_instance_custom_data(0, Color(open, _ring_glow(), half, radius))
+	for i in range(1, StarShowerSkill.STAR_COUNT):
+		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), _origin))
+
+
+## How lit the ring is: full until glow_hold after the last star has landed, then going out.
+func _ring_glow() -> float:
+	if _stars.size() < StarShowerSkill.STAR_COUNT or float(_stars[StarShowerSkill.STAR_COUNT - 1].landed_at) < 0.0:
+		return 1.0
+	var over := _time - float(_stars[StarShowerSkill.STAR_COUNT - 1].landed_at) - glow_hold
+	return 1.0 - clampf(over / maxf(glow_out_time, 0.001), 0.0, 1.0)
 
 
 func _update_stars() -> void:
 	var small := _small.multimesh
 	var tail := -fall_direction.normalized()
-	_big.visible = false
 	for i in StarShowerSkill.STAR_COUNT:
 		var star: Dictionary = _stars[i] if i < _stars.size() else {}
 		var hidden := star.is_empty() or float(star.landed_at) >= 0.0
-		var is_final := i == StarShowerSkill.STAR_COUNT - 1
 		var placed := Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), _origin)
 		if not hidden:
-			placed = _star_transform(star, tail, is_final)
-		if is_final:
-			_big.visible = not hidden
-			_big.global_transform = placed
-		else:
-			small.set_instance_transform(i, placed)
+			placed = _star_transform(star, tail)
+		small.set_instance_transform(i, placed)
 
 
 ## Where a falling star is: its head runs down the shared slant and ends exactly on its mark; the tail trails up it.
-func _star_transform(star: Dictionary, tail: Vector3, is_final: bool) -> Transform3D:
+func _star_transform(star: Dictionary, tail: Vector3) -> Transform3D:
 	var u := _fall_of(star)
-	var height := final_fall_height if is_final else fall_height
-	var size_mult := final_scale if is_final else 1.0
 	var grow := clampf(u / grow_share, 0.0, 1.0)
 	var y_axis := tail
 	var x_axis := y_axis.cross(Vector3.RIGHT).normalized()
 	var z_axis := x_axis.cross(y_axis).normalized()
-	var basis := Basis(x_axis * star_half_width * size_mult, y_axis * star_length * size_mult * grow, z_axis * star_half_width * size_mult)
-	var head: Vector3 = star.point + tail * height * (1.0 - u * u)
+	var basis := Basis(x_axis * star_half_width, y_axis * star_length * grow, z_axis * star_half_width)
+	var head: Vector3 = star.point + tail * fall_height * (1.0 - u * u)
 	return Transform3D(basis, head)
 
 
-## The thread: a ribbon along the ground from each mark to the next, drawn out as the next one is made. Marks that
-## lie on the same spot (a still cursor) have no thread between them.
-func _update_thread() -> void:
-	_thread_mesh.clear_surfaces()
-	var segments: Array[int] = []
-	for i in range(1, _stars.size()):
-		if _segment_flat(_stars[i - 1], _stars[i]).length() >= MIN_SEGMENT:
-			segments.append(i)
-	if segments.is_empty():
-		return
-	_thread_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in segments:
-		_add_segment(_stars[i - 1], _stars[i])
-	_thread_mesh.surface_end()
 
 
-func _segment_flat(from_star: Dictionary, to_star: Dictionary) -> Vector3:
-	var a: Vector3 = from_star.point
-	var b: Vector3 = to_star.point
-	return Vector3(b.x - a.x, 0.0, b.z - a.z)
 
 
-func _add_segment(from_star: Dictionary, to_star: Dictionary) -> void:
-	var a: Vector3 = from_star.point
-	var flat := _segment_flat(from_star, to_star)
-	var drawn := clampf((_time - float(to_star.marked_at)) / maxf(thread_draw_time, 0.001), 0.0, 1.0)
-	var end := a + flat * drawn
-	var side := flat.normalized().cross(Vector3.UP) * thread_half_width
-	var lift := Vector3.UP * thread_lift
-	var shade := Color(1.0, 1.0, 1.0, _glow_of(to_star))
-	var corners: Array[Vector3] = [a - side, a + side, end + side, end - side]
-	var uvs: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]
-	for k: int in [0, 1, 2, 0, 2, 3]:
-		_thread_mesh.surface_set_color(shade)
-		_thread_mesh.surface_set_uv(uvs[k])
-		_thread_mesh.surface_add_vertex(corners[k] + lift)
 
 
 ## A star was marked: its mark shows and its star starts down.
@@ -365,32 +291,24 @@ func _on_star_marked(_index: int, point: Vector3, radius: float, is_final: bool)
 	_stars.append({"point": point, "radius": radius, "final": is_final, "marked_at": _time, "landed_at": -1.0})
 
 
-## A star landed: the flash and sparks of a small one, the main beat of the last.
+## A star landed: the explosion (flash, wave to the radius it hits, sparks and rubble); the last one also gives the main beat.
 func _on_star_landed(index: int, point: Vector3, radius: float, is_final: bool) -> void:
 	if index < _stars.size():
 		_stars[index].landed_at = _time
-	if is_final:
-		_land_final(point, radius)
-		return
-	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * 0.3, Vector3.ZERO, small_flash_size, small_flash_life, _core)
+	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * 0.4, Vector3.ZERO, small_flash_size, small_flash_life, _core)
+	_sprites.spawn(SkillSprites.KIND_RING, point + Vector3.UP * 0.06, Vector3.ZERO, radius * 2.0 / RING_RUN, wave_life, _light)
 	for i in small_sparks:
 		var angle := _rng.randf() * TAU
 		var vel := Vector3(sin(angle), 0.0, cos(angle)) * _rng.randf_range(spark_speed * 0.5, spark_speed) + Vector3.UP * spark_lift * _rng.randf_range(0.6, 1.0)
 		_sprites.spawn(SkillSprites.KIND_SPARK, point + Vector3.UP * 0.2, vel, spark_size * _rng.randf_range(0.8, 1.2),
 				spark_life * _rng.randf_range(0.7, 1.0), _light, 0.0, spark_fall)
-
-
-## The last star: the core flash, the wave to exactly its radius, rubble, and the one shake, flash and hit stop.
-func _land_final(point: Vector3, radius: float) -> void:
-	_sprites.spawn(SkillSprites.KIND_RING, point + Vector3.UP * 0.06, Vector3.ZERO, radius * 2.0 / RING_RUN, wave_life, _light)
-	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * 0.5, Vector3.ZERO, final_flash_size, final_flash_life, _core)
 	for i in rubble_count:
 		var angle := TAU * (float(i) + _rng.randf()) / float(rubble_count)
 		var vel := Vector3(sin(angle), 0.0, cos(angle)) * _rng.randf_range(rubble_speed_min, rubble_speed_max) \
 				+ Vector3.UP * rubble_lift * _rng.randf_range(0.6, 1.0)
 		_sprites.spawn(SkillSprites.KIND_FRAGMENT, point + Vector3.UP * 0.2, vel, rubble_size * _rng.randf_range(0.7, 1.3),
 				rubble_life * _rng.randf_range(0.7, 1.0), _light if _rng.randf() < 0.6 else _core, 0.0, rubble_fall)
-	if _feel == null:
+	if not is_final or _feel == null:
 		return
 	_feel.play_flash(SKILL_ID, point + Vector3.UP * 0.5, _tier)
 	_feel.play_shake(SKILL_ID, _tier)

@@ -8,7 +8,7 @@ extends TimedSkill
 ## Strike n (from 0) deals damage * STRIKE_GROWTH^n percent. When no new enemy is in reach, every strike left falls
 ## on the last struck enemy at REPEAT_SHARE of that strike's value; when that enemy is dead the chain ends. The
 ## cooldown counts from the cast and the chain runs to its end once thrown: it never stops with the cast or the
-## commander. It never stuns, slows or moves an enemy. Its moments for the sound are "strike" and "final".
+## commander. Each enemy a strike hits is stunned for stun seconds. It never slows or moves an enemy. Its moments for the sound are "strike" and "final".
 ## A single tier skill.
 
 ## Strikes in one chain.
@@ -132,6 +132,8 @@ func _strike_enemy(index: int, enemy: Node3D, kind: Kind, share: float) -> void:
 	EventBus.skill_moment.emit(data.id, &"strike", point)
 	struck.emit(index, from_point, point, amount, kind)
 	hit(enemy, amount, flat_dir(from_point, enemy))
+	if is_instance_valid(enemy) and enemy.has_method(&"apply_stun"):
+		enemy.call(&"apply_stun", value(&"stun"))
 
 
 ## The enemy the first strike falls on, null when there is none to strike.

@@ -17,5 +17,6 @@ single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(460, 600, 735),
 &"radius": PackedFloat32Array(3, 3, 3),
-&"star_damage": PackedFloat32Array(80, 104, 128)
+&"star_damage": PackedFloat32Array(80, 104, 128),
+&"stun": PackedFloat32Array(3, 3, 3)
 })

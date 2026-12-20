@@ -2,10 +2,8 @@ class_name StarChartRecorder
 extends Node
 ## Keeps the stars of Star Chart. SkillRunner owns one for as long as Star Chart sits in an active slot and
 ## frees it when the skill leaves the slot, so a commander without the skill pays nothing for it. While it
-## lives it listens to EventBus.skill_cast and leaves a star at the origin of every cast of another skill
-## (the place of the strike for a skill thrown at a spot, the commander's feet for the rest), for STAR_TIME
-## game seconds. A second press of a key and the hits of one cast send no cast signal, so one cast leaves one
-## star; a cast the runner refuses sends none; Star Chart's own casts, the dodge and the Battle Cry leave none.
+## lives it listens to EventBus.commander_dodged and leaves a star where every dash begins (a dodge, or the dash
+## of a skill), for STAR_TIME game seconds. Casts of skills leave none.
 ## At most MAX_STARS stand at once: a new star pushes the oldest out. Stars are kept while Star Chart is on
 ## cooldown. They are dropped at the start of a run, when the commander dies, when the commander goes into the
 ## town and when it goes in or out of the Hazard Trial room. Time comes from tick(), which SkillRunner calls
@@ -14,7 +12,7 @@ extends Node
 const SKILL_ID := &"star_chart"
 const MAX_STARS := 4
 ## Game seconds a star waits.
-const STAR_TIME := 8.0
+const STAR_TIME := 30.0
 ## Metres on the ground from the commander within which a star is used up by a cast.
 const REACH := 15.0
 
@@ -27,7 +25,7 @@ var _stars: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_to_group(&"star_chart_recorder")
-	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.commander_dodged.connect(_on_dodged)
 	EventBus.run_started.connect(clear)
 	EventBus.commander_died.connect(clear)
 	EventBus.town_state_changed.connect(_on_town_state_changed)
@@ -121,8 +119,8 @@ static func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, origin: Vector3, _radius: float) -> void:
-	if skill_id == SKILL_ID or is_queued_for_deletion():
+func _on_dodged(origin: Vector3, _direction: Vector3) -> void:
+	if is_queued_for_deletion():
 		return
 	add_star(origin)
 

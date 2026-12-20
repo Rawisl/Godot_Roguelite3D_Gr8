@@ -18,5 +18,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(25, 32, 40),
 &"jump_range": PackedFloat32Array(5, 5, 5),
 &"radius": PackedFloat32Array(2.5, 2.5, 2.5),
-&"range": PackedFloat32Array(8, 8, 8)
+&"range": PackedFloat32Array(8, 8, 8),
+&"stun": PackedFloat32Array(0.3, 0.3, 0.3)
 })
