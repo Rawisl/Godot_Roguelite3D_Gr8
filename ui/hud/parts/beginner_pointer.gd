@@ -189,7 +189,7 @@ func _is_frame_due() -> bool:
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
+			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + frame_pause) < frame_time
@@ -303,8 +303,10 @@ func find_places() -> void:
 		_light_circle(_hero_on_canvas(), revive_ring_radius)
 	if _run.overlay != BeginnerSteps.OFF or _run.is_quiet():
 		return
-	# The attack, the dash and the Battlecry of the beginner run light nothing: the fight goes on.
-	if _run.practice.is_empty() and _run.step in BeginnerSteps.ON_THE_MOVE:
+	# The attack, the dash and the Battlecry of the beginner run light nothing, the fight going on; only a
+	# phone lights the commander and the attack button while the first attack is shown.
+	if _run.practice.is_empty() and _run.step in BeginnerSteps.ON_THE_MOVE \
+			and not (PhoneInput.enabled and _run.shows_attack_hint()):
 		return
 	match _run.step:
 		BeginnerSteps.MOVE:
@@ -535,8 +537,16 @@ func _draw_buy_arrows() -> void:
 		TownArrow.draw_head(_arrows, tip, -_buys_from, buy_arrow_length, guide_color, _guide_arrow.outline)
 
 
-## The arrow and caption draw on the foreground canvas, above the dim shader.
+## The arrow and caption draw on the foreground canvas, above the dim shader. The beginner run on a phone
+## points at the attack button; a lesson of the lesson board at the frozen commander.
 func _draw_attack_cue(push: float) -> void:
+	var controls := get_parent().get_node_or_null(^"PhoneControls") as Control
+	if PhoneInput.enabled and _run.practice.is_empty() and controls != null:
+		var button: Rect2 = get_global_transform().affine_inverse() * (controls.call(&"attack_rect") as Rect2)
+		var tip := Vector2(button.get_center().x, button.position.y - buy_arrow_gap)
+		TownArrow.draw_head(_arrows, tip - Vector2(0.0, push), Vector2.DOWN, buy_arrow_length, guide_color, _guide_arrow.outline)
+		_draw_caption(tip - Vector2(0.0, buy_arrow_length + 24.0), tr(&"phone.beginner.first_attack"))
+		return
 	var origin := _hero_on_canvas() + Vector2.UP * (freeze_radius + buy_arrow_gap)
 	var caption := tr(&"phone.beginner.first_attack" if PhoneInput.enabled else &"beginner.first_attack.where")
 	_draw_caption(origin - Vector2(0.0, buy_arrow_length + 24.0), caption)
@@ -581,9 +591,14 @@ func _lead_the_way(delta: float) -> void:
 		return
 	if _run.step == BeginnerSteps.GO_REPAIR or _run.walks_to_repair():
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
-	# The trail on the ground leads the way out. A step done in an earlier run shows nothing: the beacon
-	# over the gate is enough.
-	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.leads_out() or _run.is_quiet():
+	# Out of the quarter: the arrow points to the gate until the commander stands at it, and again if they
+	# turn back before ever going through.
+	if _run.leads_out():
+		if _run.leads_to_gate() and hero.global_position.distance_to(area.inside_gate.global_position) > gate_arrow_from:
+			_guide_arrow.point_at(hero.global_position, area.inside_gate.global_position, camera, delta)
+		return
+	# A step done in an earlier run shows nothing: the beacon over the gate is enough.
+	if not BeginnerSteps.GATE_STEPS.has(_run.step) or _run.is_quiet():
 		return
 	var gate := area.inside_gate if bool(hero.call(&"is_in_town")) else area.outside_gate
 	if hero.global_position.distance_to(gate.global_position) > gate_arrow_from:

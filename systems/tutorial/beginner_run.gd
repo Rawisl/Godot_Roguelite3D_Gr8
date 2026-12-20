@@ -103,6 +103,8 @@ var _tried_at := -INF
 ## The step was done in an earlier run of this account (BeginnerSteps.ONCE_STEPS).
 var _quiet := false
 var _view_ready := false
+## The commander went through the gate once in the step that leads out: the arrow to it is done.
+var _went_out := false
 ## When the mouse beside the commander goes in the first attack step, in pausable real time.
 var _attack_hint_until := INF
 ## A card was taken since the lesson that runs began.
@@ -382,9 +384,20 @@ func allows(action: StringName) -> bool:
 	return BeginnerSteps.allows(step, action)
 
 
-## True while the trail on the ground leads the commander out of the quarter.
+## True while the guide leads the commander out of the quarter; the gate's own beacon waits meanwhile.
 func leads_out() -> bool:
 	return step == BeginnerSteps.LEAVE_TOWN and not _quiet and gift == &"" and overlay == BeginnerSteps.OFF and not _is_gone
+
+
+## True while the first attack is shown, its first attack_hint seconds: a phone lights the commander and
+## its attack button meanwhile, the fight going on.
+func shows_attack_hint() -> bool:
+	return step == BeginnerSteps.FIRST_ATTACK and not _quiet and TimeManager.pausable_real_time < _attack_hint_until
+
+
+## True while the arrow points to the gate: inside the quarter, never through the gate yet in this step.
+func leads_to_gate() -> bool:
+	return leads_out() and not _went_out and stage.town() != null and stage.town().in_town
 
 
 static func leads_way_out(tree: SceneTree) -> bool:
@@ -892,8 +905,9 @@ func _process(_delta: float) -> void:
 		elif wave_manager.wave_state == Enums.WaveState.BOSS_COMBAT and trial.forced_entry_refusal() == &"":
 			trial.force_entry()
 	_watch_commander()
-	# Once through the gate the trail has done its work: the step still ends leave_distance out.
-	stage.lead_out(leads_out() and stage.town() != null and stage.town().in_town)
+	# Once through the gate the arrow has done its work: the step still ends leave_distance out.
+	if leads_out() and stage.town() != null and not stage.town().in_town:
+		_went_out = true
 	if gift != &"" and TimeManager.pausable_real_time >= _gift_until:
 		_land_gift()
 	if step == BeginnerSteps.READ_SCROLL:
@@ -1735,15 +1749,14 @@ func _go(next: StringName) -> void:
 			wave_manager.clock_held = false
 			run_state.equips_boss_drop = false
 		BeginnerSteps.CALL_WAVE:
-			# The swap lesson just before only let the weapon change one way.
+			# The swap lesson just before only let the weapon change one way. The break's clock ran all along.
 			stage.teach_swap(&"")
 			wave_manager.clock_held = false
-			wave_manager.restart_prep_clock(data.free_time_after_repair)
 		BeginnerSteps.CARD_MORE:
 			_picked = false
 		BeginnerSteps.WHEEL_SWAP:
+			# Nothing stops while the weapon is changed: the break's clock runs on.
 			_set_overlay(BeginnerSteps.OFF)
-			wave_manager.clock_held = true
 			stage.teach_swap(WeaponSwap.WAY_WHEEL)
 		BeginnerSteps.TAP_SWAP:
 			stage.teach_swap(WeaponSwap.WAY_PRESS if practice == &"combat" else WeaponSwap.WAY_TAP)

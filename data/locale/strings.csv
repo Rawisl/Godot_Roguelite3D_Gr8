@@ -1553,7 +1553,7 @@ beginner.build_rest.where,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt �
 phone.beginner.build_rest,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
 beginner.first_attack.action,Đánh thường
 beginner.first_attack.where,Chuột trái để đánh
-phone.beginner.first_attack,Chạm nút kiếm để đánh
+phone.beginner.first_attack,Bấm để đánh
 beginner.countdown.action,Đợt 1 sắp bắt đầu
 beginner.countdown.where,Đứng trước thành và sẵn sàng đón địch.
 phone.beginner.countdown,Đứng trước thành và sẵn sàng đón địch.

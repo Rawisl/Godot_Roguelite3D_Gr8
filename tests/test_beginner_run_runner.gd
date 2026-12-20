@@ -457,12 +457,16 @@ func test_opening_focus() -> void:
 	await _wait_unpaused(0.3)
 	var mouse := get_tree().current_scene.find_child("BeginnerMouseHint", true, false) as BeginnerMouseHint
 	assert_true(not _run.stage.is_fight_frozen() and not _hero.town_state.in_town, "The attack step stops nothing, outside the gate")
-	assert_true(not TimeManager.is_paused and not guide.visible and not pointer._has_target, "Nothing is lit and no modal shows")
-	assert_true(mouse.visible and _run.allows(&"attack") and _run.allows(&"move_up"), "The mouse shows beside the commander, the keys stay free")
+	if PhoneInput.enabled:
+		assert_true(not TimeManager.is_paused and not guide.visible and not mouse.visible and await _until(func() -> bool: return pointer._has_target, 1.0), "A phone lights the commander and the attack button, with no mouse and no modal")
+	else:
+		assert_true(not TimeManager.is_paused and not guide.visible and not pointer._has_target, "Nothing is lit and no modal shows")
+		assert_true(mouse.visible, "The mouse shows beside the commander")
+	assert_true(not _run.stage.is_fight_frozen() and _run.allows(&"attack") and _run.allows(&"move_up"), "The keys stay free, nothing stops")
 	_opening_press(&"attack")
 	assert_true(await _until(func() -> bool: return _hero.is_attacking, 1.0), "One click or tap starts a real swing")
 	assert_true(await _until(func() -> bool: return _run.step == S.COUNTDOWN, _run.data.attack_hint + 1.0), "The step ends by itself after the mouse showed")
-	assert_true(await _until(func() -> bool: return not mouse.visible, 1.0), "And the mouse goes")
+	assert_true(await _until(func() -> bool: return not mouse.visible and not pointer._has_target, 1.0), "And the hint goes")
 	assert_true(not guide.visible and guide._seen.is_empty(), "No modal between movement and the first swing")
 	await _close()
 
@@ -563,6 +567,10 @@ func test_guided_towers() -> void:
 	assert_true(not builds.build(slots[2].slot_id, &"arrow") and builds.build(slots[2].slot_id, &"cannon"), "It takes a cannon")
 	await _frames(3)
 	assert_true(_run.step == S.LEAVE_TOWN and builds.guided_build.is_empty(), "Both stand, the way out is next")
+	assert_true(_run.leads_to_gate() and _run.stage.marks.get_child_count() == 0, "An arrow leads to the gate, nothing lies on the ground")
+	_walk_out()
+	await _frames(3)
+	assert_true(not _run.leads_to_gate(), "Once through the gate the arrow is done")
 	await _close()
 
 
@@ -897,18 +905,17 @@ func _check_weapon_lesson(how: String) -> void:
 	assert_true(_run.step == S.WHEEL_SWAP and id != &"" and _rs.equipped_weapon == RunState.BASE_WEAPON, "%s: the boss leaves a weapon, and it stays in the pack" % how)
 	assert_true(_rs.get_durability(id) == 40 and _rs.get_max_durability(id) == 40, "%s: it comes full, at 40 of 40" % how)
 	assert_true(RunLoader.beginner_done(), "%s: the account is done before the weapon is changed" % how)
-	_wm._tick_clock(300.0)
-	assert_true(_wm.current_wave == 5, "%s: wave 6 waits for the weapon lesson" % how)
+	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the break's clock runs through the weapon lesson" % how)
+	var clock := _wm.wave_timer
 	var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
 	swap.press()
 	swap.release()
 	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON, "%s: a tap does nothing while the wheel is taught" % how)
 	_play(S.WHEEL_SWAP)
-	assert_true(await _until(func() -> bool: return _run.step == S.CALL_WAVE, 6.0) and _rs.equipped_weapon == id, "%s: the new weapon is shown in hand" % how)
-	await _wait_unpaused(0.2)
-	assert_true(is_equal_approx(snappedf(_wm.wave_timer, 1.0), _run.data.free_time_after_repair), "%s: 45 free seconds are left" % how)
+	assert_true(await _until(func() -> bool: return S.CALL_WAVE in _steps, 6.0) and _rs.equipped_weapon == id, "%s: the new weapon is shown in hand" % how)
+	assert_true(_wm.wave_timer < clock, "%s: it gives no extra time" % how)
 	assert_true(_pointer()._buys.is_empty() and (_pointer().start_button as Button).visible, "%s: the button that calls the next wave shows, with no arrow" % how)
-	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and _wm.current_wave == 5 and _wm.wave_timer > 40.0, "%s: for three seconds, pressed or not" % how)
+	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and _wm.current_wave == 5, "%s: the lesson is over before wave 6" % how)
 	assert_true(not _wm.clock_held and _rs.equipped_weapon == id, "%s: then the run is a normal one, the weapon still in hand" % how)
 
 
@@ -1234,9 +1241,9 @@ func test_lessons_left_for_a_later_run() -> void:
 	assert_true(not _rs.equips_boss_drop, "The first boss weapon will stay in the pack")
 	_rs.grant_weapon(&"frost")
 	await _frames(3)
-	assert_true(_run.step == S.WHEEL_SWAP and _rs.get_durability(&"frost") == 40 and _wm.clock_held, "It opens its lesson before the next wave")
+	assert_true(_run.step == S.WHEEL_SWAP and _rs.get_durability(&"frost") == 40 and not _wm.clock_held, "It opens its lesson before the next wave, the clock running")
 	_play(S.WHEEL_SWAP)
-	assert_true(await _until(func() -> bool: return _run.step == S.CALL_WAVE, 6.0), "Which goes on to calling the wave")
+	assert_true(await _until(func() -> bool: return S.CALL_WAVE in _steps, 6.0), "Which goes on to calling the wave")
 	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and not _wm.clock_held and _rs.equips_boss_drop, "Then the run is a normal one again")
 	_gate()
 	_wm.start_combat()

@@ -843,7 +843,6 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | beginner_guide | `#12DEFF` | Mũi tên chỉ đường (ra cổng, về lò rèn, tới quầy trong bài thực hành giao thương), mũi tên ở nút mua và ở icon thời tiết, vòng tròn chỗ đứng sửa thành, vệt tam giác trên mặt đất dẫn ra khỏi thành (nhấp nháy mỗi 1 giây, mờ xuống 35%); tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `town_stall_prompt.gd` (`guide_color`), `art/materials/beginner_mark.tres`, `systems/tutorial/beginner_marks.gd` (`TRAIL_COLOR`) |
-| beginner_trail_band | nền `#1C1F26` 42%, viền `#D9DEE6` 35% | Dải nền chữ nhật nằm dưới vệt tam giác ra khỏi thành, ôm sát các tam giác | `systems/tutorial/beginner_marks.gd` (`BAND_COLOR`, `BAND_EDGE`) |
 | beginner_caption | chữ `#FFE8AC`, viền chữ `#20130B` 10 px | Dòng chữ cạnh mũi tên ở bài chém đầu tiên, bài xem thời tiết, bài gọi sớm wave và bài dùng kỹ năng sau Khiêu khích | `ui/hud/parts/beginner_pointer.gd` (`CAPTION_COLOR`, `CAPTION_OUTLINE`) |
 | beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |
 | beginner_gift_disc | nền `#3F342C`, viền và quầng `#FFC83D` (quầng 40%) | Đĩa tròn giữa màn hình khi nhận Lướt, Khiêu khích, Mithril, bình máu, rồi bay về chỗ của nó; vòng tỏa ra ở chỗ đó dùng `beginner_light` | `ui/hud/parts/beginner_gift.tscn` (`disc`), `beginner_gift.gd` (`ring_color`) |

@@ -110,8 +110,6 @@ extends Resource
 ## Seconds the new weapon stays in hand after each lesson about changing it, before the base sword
 ## comes back.
 @export var swap_back_time: float
-## Game seconds before wave 6 once the weapon is mended.
-@export var free_time_after_repair: float
 
 @export_group("Camera")
 ## Seconds the view takes to come back to the commander from the spawn point and from the siege, and
