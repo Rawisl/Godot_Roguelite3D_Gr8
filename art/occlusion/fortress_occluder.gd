@@ -18,6 +18,8 @@ const UNSHADED_DITHER_SHADER := preload("res://art/shaders/unshaded_dither.gdsha
 ## Joins the still meshes of each section into one per material, to draw the fortress in a few calls.
 @export var merge_meshes := true
 ## Parts that stay their own nodes: the level finds the wall slots' pads by path (ArenaLevel.WALL_PADS).
+## The merge frees every other block, so code that finds a block by path (an effect or outline per
+## block) must add that node's name here.
 const KEEP_APART: Array[StringName] = [&"TowerPad"]
 
 var _converted: Dictionary = {}

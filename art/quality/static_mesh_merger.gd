@@ -20,7 +20,8 @@ const MERGED_NAME := &"MergedStatic"
 const CELL_SIZE := 10.0
 
 ## Joined meshes of the last join per section of a model scene: {place: {signature, meshes}}.
-## One entry per section, replaced when the section's parts change.
+## One entry per section, replaced when the section's parts change. Never cleared: fine for the one
+## fortress model, but each new scene that merges adds entries that live for the whole session.
 static var _cache := {}
 
 ## Arrays carried over; a surface missing one joins only surfaces missing it too.

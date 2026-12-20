@@ -7,7 +7,7 @@ extends Control
 ## purpose, so a session found unmarked on the next start ended by force, and its last record shows
 ## in a small panel until closed. The panel's text is what a tester sends back.
 ##
-## On by default on a phone browser (RunPreload.is_phone_web) and with ?diag in the page address.
+## Only with ?diag in the page address, so players never see it; a tester adds it to the link.
 ## Outside a browser it keeps its records in `storage` instead, for tests.
 
 ## localStorage key of the running session's record.
@@ -48,12 +48,10 @@ var _timer: Timer
 var _panel: PanelContainer
 
 
-## True where the log runs: a phone browser, or any browser opened with ?diag.
+## True where the log runs: a browser opened with ?diag.
 static func wanted() -> bool:
 	if not OS.has_feature("web"):
 		return false
-	if RunPreload.is_phone_web():
-		return true
 	return str(JavaScriptBridge.eval("window.location.search", true)).contains("diag")
 
 
