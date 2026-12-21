@@ -6,6 +6,7 @@ extends Resource
 const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
+const CAVE := &"cave"
 const PATH := "res://data/config/game_modes/%s.tres"
 
 @export var id: StringName = ENDLESS
@@ -23,6 +24,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var xp_mult: float = 1.0
 ## Prestige the run is turned into at its end.
 @export var prestige_mult: float = 1.0
+## Mithril a boss drops; below 0 keeps GameConfig.boss_mithril_drop.
+@export var boss_mithril_drop: int = -1
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0

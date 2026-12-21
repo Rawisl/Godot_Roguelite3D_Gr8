@@ -638,10 +638,13 @@ func _setup_input() -> void:
 
 
 ## The commander never walks into any of the spawn zones: a step that would end inside
-## one is undone on the ground plane.
+## one is undone on the ground plane. A level may open a zone to the commander (metadata
+## commander_may_enter) where units could otherwise stand and shoot from out of its reach.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
 		var zone := node as Area3D
+		if zone.get_meta(&"commander_may_enter", false):
+			continue
 		if WaveManager.is_in_zone(zone, global_position) and not WaveManager.is_in_zone(zone, before):
 			global_position.x = before.x
 			global_position.z = before.z

@@ -50,6 +50,7 @@ var _collection_screen: SkillCollectionScreen
 @onready var _campaign: Button = %Campaign
 @onready var _endless: Button = %Endless
 @onready var _nightmare: Button = %Nightmare
+@onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
@@ -171,9 +172,9 @@ func _unhandled_input(event: InputEvent) -> void:
 #region Mode page
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
-	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
+	_mode_rows.assign([_campaign, _endless, _nightmare, _cave, _mode_back])
 	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
-		_nightmare: GameModeData.NIGHTMARE}
+		_nightmare: GameModeData.NIGHTMARE, _cave: GameModeData.CAVE}
 	for button: Button in modes:
 		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
 		button.pressed.connect(_pick_mode.bind(modes[button]))
@@ -188,6 +189,7 @@ func _set_up_modes() -> void:
 func _refresh_mode_locks() -> void:
 	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
 	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
+	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
 
 
 func _open_modes() -> void:
