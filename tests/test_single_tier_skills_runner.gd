@@ -1028,6 +1028,33 @@ func test_soul_lantern() -> void:
 	assert_true(touches.size() > first_wave and effect.soul_count() == 8, "the souls go again after resting and are still all there")
 	assert_true(foe._nudge_timer <= 0.0 and foe.slow_timer <= 0.0 and foe.poise_break_timer <= 0.0, "the enemy is not moved, slowed or stunned")
 
+	# Running: the lantern trails behind its place, and the resting souls circle the lantern that is seen.
+	var foe_at := foe.global_position
+	foe.global_position = Vector3(0, 0, -40)
+	await _settle()
+	_tick_steps(effect, 7.0)
+	commander.global_position = Vector3(3, 0, 0)
+	_tick_steps(effect, 7.1)
+	fx.set_process(false)
+	fx._update(0.016)
+	# Read from the effect: the headless renderer keeps no multimesh transforms.
+	var widest := 0.0
+	var raw := 0.0
+	var resting := 0
+	for soul: Dictionary in effect.soul_states():
+		if soul.state != SoulLanternSkill.RESTING:
+			continue
+		resting += 1
+		var at: Vector3 = fx._seen_at(soul.pos)
+		widest = maxf(widest, Vector2(at.x - fx._lantern_pos.x, at.z - fx._lantern_pos.z).length())
+		raw = maxf(raw, Vector2(soul.pos.x - fx._lantern_pos.x, soul.pos.z - fx._lantern_pos.z).length())
+	assert_true(resting > 0 and raw > 1.0 and widest < SoulLanternSkill.ORBIT_RADIUS + 0.05,
+			"resting souls stay round the trailing lantern (%.2f m from it as drawn, %.2f m before the carry)" % [widest, raw])
+	fx.set_process(true)
+	commander.global_position = Vector3.ZERO
+	foe.global_position = foe_at
+	await _settle()
+
 	# The time up: the lantern and the souls go.
 	_tick_steps(effect, 12.1)
 	await get_tree().process_frame

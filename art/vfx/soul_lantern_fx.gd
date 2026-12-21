@@ -13,6 +13,8 @@ extends Node3D
 ## light still. Frees itself once the skill is gone and everything has faded.
 
 const SKILL_ID := &"soul_lantern"
+## Metres past the orbit within which a soul still follows the lantern that is seen.
+const LAG_REACH := 2.0
 ## Sectors the lantern body is turned with: two to each of the marks on it.
 const SEGMENTS := 20
 
@@ -370,11 +372,19 @@ func _write_souls() -> void:
 			_play("soul_dash", -14.0, _rng.randf_range(0.9, 1.15))
 		_states[count] = state
 		width *= 1.0 + _pulse * 0.45
-		_wisp_mm.set_instance_transform(count, _soul_transform(soul.pos, way, long, width))
+		_wisp_mm.set_instance_transform(count, _soul_transform(_seen_at(soul.pos), way, long, width))
 		_wisp_mm.set_instance_color(count, Color(1.0 if dashing else 0.0, 1.0, 1.0, alpha))
 		_wisp_mm.set_instance_custom_data(count, Color(0.0, float(count) * 0.37, 0.0, ready))
 		count += 1
 	_wisp_mm.visible_instance_count = count
+
+
+## Where a soul at point is drawn. The skill circles the souls round the lantern's place, but the lantern seen
+## trails behind it and bobs, so a soul near it is carried along; the pull is gone LAG_REACH metres out.
+func _seen_at(point: Vector3) -> Vector3:
+	var spot := _skill.lantern_spot()
+	var away := maxf(point.distance_to(spot) - SoulLanternSkill.ORBIT_RADIUS, 0.0)
+	return point + (_lantern_pos - spot) * clampf(1.0 - away / LAG_REACH, 0.0, 1.0)
 
 
 ## The transform of a soul's quad: its X axis the way it moves, as long as its tail, its Y as wide as it is.
