@@ -4,11 +4,12 @@ hud.gold,Vàng
 hud.cast_bar,Thi triển
 menu.play,Chơi
 mode.title,Chọn chế độ
-mode.campaign,Chiến dịch
+mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
-mode.cave,Vực Băng
-mode.locked,Hoàn thành chế độ Chiến dịch (30 wave) để mở khóa.
+mode.cave,Màn 2 · Vực Băng
+mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
+mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống được Vực Băng.
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -139,17 +140,17 @@ enemy.haunted_armour,Giáp ám
 enemy.frost_mage,Pháp sư băng
 enemy.snow_troll,Troll tuyết
 enemy.ice_giant,Khổng lồ hai đầu
-enemy.ice_golem,Golem băng
+enemy.ice_golem,Băng Thạch
 enemy.cave_jailer,Cai Ngục
 enemy.cave_shield,Khiên Mộ
 enemy.cave_priest,Chủ Tế
-enemy.cave_crystal,Golem tinh thể
+enemy.cave_crystal,Tinh Thạch
 enemy.cave_abyss,Chủ Vực
-cave.event.burst,Kén nở dồn!
-cave.event.bats,"Đàn dơi! Trụ không bắn được dơi đang bay, dùng Khiêu khích kéo chúng xuống."
 cave.event.bombs,Đợt nổ dồn!
-cave.event.dense,Kén dày!
 enemy.cave_brood,Kén quỷ
+enemy.cave_anchor,Vật tế
+enemy.cave_anchor_cocoon,Kén tế
+enemy.cave_anchor_crystal,Tinh thể khoá trụ
 enemy.undead,Xác sống
 enemy.brute,Lực sĩ
 enemy.bulwark,Bulwark
@@ -1073,7 +1074,7 @@ bestiary.ice_bones.notes,Đòn trúng cộng dồn làm chậm Chỉ huy; đòn 
 bestiary.fallen_barbarian.lore,"Dũng sĩ từng xuống vực diệt quỷ, nay chính mình thành quỷ binh."
 bestiary.fallen_barbarian.notes,Xoay rìu quanh người rồi bổ xuống. Thấy vòng đỏ thì lui ra.
 bestiary.ice_bat.lore,"Bầy dơi trắng ngủ treo trên trần hang, thức dậy khi nghe tiếng dây cung."
-bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích kéo chúng xuống đánh mình."
+bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp."
 bestiary.spider_rider.lore,"Cung thủ thuần được nhện băng, vừa chạy vừa bắn."
 bestiary.spider_rider.notes,Giữ khoảng cách và nhảy lùi khi bị áp sát. Hạ nhện thì cung thủ rơi xuống đánh tiếp.
 bestiary.haunted_armour.lore,"Bộ giáp rỗng bị oán khí nhập vào, chỉ biết giơ khiên tiến lên."
@@ -1105,7 +1106,7 @@ bestiary.cave_jailer.lore,Cai quản hầm giam dưới lòng vực. Xích của
 bestiary.cave_jailer.appear,Wave 5 của Vực Băng.
 bestiary.cave_jailer.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
 bestiary.cave_jailer.skill_1.name,Quăng xích
-bestiary.cave_jailer.skill_1.desc,Xoay xích rồi phóng theo một vạch đỏ. Trúng thì bị kéo tới chân nó. Bước ngang khỏi vạch hoặc lướt xuyên qua.
+bestiary.cave_jailer.skill_1.desc,"Xoay móc trên đầu, bám theo và ném đón đầu chỗ Chỉ huy sắp chạy tới. Vạch đỏ chỉ hiện ngay trước lúc ném: lướt xuyên qua, hoặc cắt ngang thật muộn. Trúng thì bị kéo tới chân nó."
 bestiary.cave_jailer.skill_1.from,Lần 1
 bestiary.cave_jailer.skill_2.name,Giậm sau khi kéo
 bestiary.cave_jailer.skill_2.desc,Kéo xong nó giậm quanh mình. Lướt ra khỏi vòng đỏ.
@@ -1113,6 +1114,9 @@ bestiary.cave_jailer.skill_2.from,Lần 1
 bestiary.cave_jailer.skill_3.name,Bổ và quét rìu
 bestiary.cave_jailer.skill_3.desc,Đứng gần thì bị bổ xuống trước mặt hoặc quét một cung rộng.
 bestiary.cave_jailer.skill_3.from,Lần 1
+bestiary.cave_jailer.skill_4.name,Lốc xích
+bestiary.cave_jailer.skill_4.desc,"Khi móc đang hồi, nó thả dài xích quay quanh người rồi vừa đi vừa quất về phía Chỉ huy. Chạy ra ngoài vòng xích, hoặc đánh khi xích vừa quét qua."
+bestiary.cave_jailer.skill_4.from,Lần 1
 bestiary.cave_shield.title,Người Canh Mộ
 bestiary.cave_shield.lore,Hai tấm khiên của những hầm mộ đã sập. Nó chỉ biết tiến thẳng.
 bestiary.cave_shield.appear,Wave 15 của Vực Băng.
@@ -1121,7 +1125,7 @@ bestiary.cave_shield.skill_1.name,Tường khiên
 bestiary.cave_shield.skill_1.desc,Đòn từ phía trước gần như bị chặn hết. Nó xoay chậm: vòng ra sau lưng.
 bestiary.cave_shield.skill_1.from,Lần 1
 bestiary.cave_shield.skill_2.name,Húc thẳng
-bestiary.cave_shield.skill_2.desc,Lao theo một vạch đỏ dài. Dụ nó đâm vào cột đá hoặc vách hang: nó choáng và nhận thêm sát thương từ mọi phía.
+bestiary.cave_shield.skill_2.desc,"Lao theo một vạch đỏ dài, ai bị húc thì văng sang ngang. Dụ nó đâm vào cột đá (có vòng sao quay trên đỉnh, lóe sáng khi nằm trên đường húc) hoặc vách hang: nó choáng và nhận thêm sát thương từ mọi phía."
 bestiary.cave_shield.skill_2.from,Lần 1
 bestiary.cave_shield.skill_3.name,Đập khiên
 bestiary.cave_shield.skill_3.desc,Hất văng người đứng trước mặt.
@@ -1129,6 +1133,9 @@ bestiary.cave_shield.skill_3.from,Lần 1
 bestiary.cave_shield.skill_4.name,Giậm
 bestiary.cave_shield.skill_4.desc,Ở lâu sau lưng nó thì nó giậm quanh mình.
 bestiary.cave_shield.skill_4.from,Lần 1
+bestiary.cave_shield.skill_5.name,Giáng khiên
+bestiary.cave_shield.skill_5.desc,"Khi cú húc còn đang hồi, nó nhảy lên rồi đập khiên xuống đúng chỗ Chỉ huy đứng. Chạy ra khỏi vòng đỏ trước khi nó tiếp đất."
+bestiary.cave_shield.skill_5.from,Lần 1
 bestiary.cave_priest.title,Kẻ Dẫn Lễ
 bestiary.cave_priest.lore,"Một đầu tụng băng, một đầu tụng lửa hồn. Hai giọng không bao giờ cất cùng lúc."
 bestiary.cave_priest.appear,Wave 25 của Vực Băng.
@@ -1142,6 +1149,9 @@ bestiary.cave_priest.skill_2.from,Lần 1
 bestiary.cave_priest.skill_3.name,Lưỡi hái
 bestiary.cave_priest.skill_3.desc,Quét một cung rộng phía trước.
 bestiary.cave_priest.skill_3.from,Lần 1
+bestiary.cave_priest.skill_4.name,Hàng lửa hồn
+bestiary.cave_priest.skill_4.desc,"Đứng xa thì nó gọi một hàng cột lửa hồn trồi lên nối nhau, chạy thẳng về phía Chỉ huy. Bước ngang ra khỏi hàng vòng đỏ."
+bestiary.cave_priest.skill_4.from,Lần 1
 bestiary.cave_crystal.title,Kẻ Trồng Pha Lê
 bestiary.cave_crystal.lore,Tảng đá mọc đầy pha lê. Pha lê của nó ăn vào mọi thứ cơ khí.
 bestiary.cave_crystal.appear,Wave 20 của Vực Băng.
@@ -1150,7 +1160,7 @@ bestiary.cave_crystal.skill_1.name,Cắm pha lê
 bestiary.cave_crystal.skill_1.desc,"Cắm ba cụm pha lê làm giáp: còn cụm nào thì boss chỉ nhận một phần sát thương, và mỗi cụm khoá một trụ. Đập vỡ pha lê."
 bestiary.cave_crystal.skill_1.from,Lần 1
 bestiary.cave_crystal.skill_2.name,Đập và quét
-bestiary.cave_crystal.skill_2.desc,Đòn gần giống Golem băng.
+bestiary.cave_crystal.skill_2.desc,Đòn gần giống Băng Thạch.
 bestiary.cave_crystal.skill_2.from,Lần 1
 bestiary.cave_crystal.skill_3.name,Ném tảng băng
 bestiary.cave_crystal.skill_3.desc,"Chỉ huy đứng xa thì nó ném băng tới, để lại vũng làm chậm."
@@ -1163,11 +1173,14 @@ bestiary.cave_abyss.skill_1.name,Nhũ băng rơi
 bestiary.cave_abyss.skill_1.desc,"Nhũ băng rơi xuống các vòng đỏ, một vòng ngay chỗ Chỉ huy đứng."
 bestiary.cave_abyss.skill_1.from,Lần 1
 bestiary.cave_abyss.skill_2.name,Quét xích
-bestiary.cave_abyss.skill_2.desc,Hai sợi xích quét gần trọn một vòng. Đứng sau lưng nó hoặc chạy ra ngoài tầm.
+bestiary.cave_abyss.skill_2.desc,"Quay xích trên đầu mỗi lúc một nhanh, rồi thả dài quất gần trọn một vòng. Đứng ngay sau lưng nó hoặc chạy ra ngoài tầm."
 bestiary.cave_abyss.skill_2.from,Lần 1
 bestiary.cave_abyss.skill_3.name,Đập và quét tay
-bestiary.cave_abyss.skill_3.desc,Đòn gần giống Golem băng.
+bestiary.cave_abyss.skill_3.desc,Đòn gần giống Băng Thạch.
 bestiary.cave_abyss.skill_3.from,Lần 1
+bestiary.cave_abyss.skill_4.name,Miệng vực
+bestiary.cave_abyss.skill_4.desc,"Mở vực dưới chân, hút Chỉ huy lại gần trong lúc gầm rồi nện quanh mình. Chạy ngược ra hoặc lướt ra khỏi vòng tím."
+bestiary.cave_abyss.skill_4.from,Lần 1
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
 bestiary.undead.notes,"Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai."

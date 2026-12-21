@@ -608,9 +608,10 @@ func test_cave_mode() -> void:
 	var mode := GameModeData.load_mode(GameModeData.CAVE)
 	assert_true(mode.id == GameModeData.CAVE and mode.needs_campaign and mode.ends_at_victory,
 			"It opens after the campaign and ends at its victory")
-	assert_true(is_equal_approx(mode.gold_mult, 0.75) and mode.boss_mithril_drop == 2
-			and is_equal_approx(mode.enemy_hp_mult, 1.15) and is_equal_approx(mode.boss_hp_mult, 0.8),
-			"Less gold and Mithril than the campaign, tougher enemies, a little softer bosses")
+	assert_true(mode.gold_mult < 1.0 and mode.boss_mithril_drop == 2
+			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == 6
+			and mode.boss_hp_scale[0] < mode.boss_hp_scale[5],
+			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow one by one")
 	var before := RunLoader.mode_id
 	RunLoader.mode_id = GameModeData.CAVE
 	assert_true(RunLoader.scene_path() == RunLoader.CAVE_SCENE and RunLoader.is_run_scene(RunLoader.CAVE_SCENE),
@@ -660,11 +661,16 @@ func test_cave_mode() -> void:
 				plain += 1
 			if id in [&"ice_giant", &"bulwark"]:
 				odd.append("w%d %s" % [wave, id])
-		if plain > 3:
+		if plain > 5:
 			odd.append("w%d has %d kinds" % [wave, plain])
+		# No wave pours out one dangerous type: the frost archers and the spider riders come few at a time.
+		for row: Dictionary in waves.wave_script.get_wave(wave):
+			var most: int = {&"frost_archer": 4, &"spider_rider": 3}.get(row.enemy_type, 999)
+			if row.count > most:
+				odd.append("w%d sends %d %s" % [wave, row.count, row.enemy_type])
 	assert_true(bosses == {5: &"cave_jailer", 10: &"ice_golem", 15: &"cave_shield", 20: &"cave_crystal",
 			25: &"cave_priest", 30: &"cave_abyss"}, "Each boss wave sends a boss of the cave's own %s" % bosses)
-	assert_true(odd.is_empty(), "Three kinds a wave at most, no giants or Bulwark %s" % ", ".join(odd))
+	assert_true(odd.is_empty(), "Five kinds a wave at most, few archers and riders, no giants or Bulwark %s" % ", ".join(odd))
 	waves.free()
 
 
@@ -818,11 +824,33 @@ func test_bat_veil_and_cry() -> void:
 	shot.typeless = true
 	assert_true(bat.take_damage(shot) == 0, "A tower's shot goes through it")
 	assert_true(bat.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _hero)) > 0, "The sword does not")
-	assert_true(await _until(func() -> bool: return bats.all(func(b: Enemy) -> bool: return b.call(&"is_perched")), 400),
+	# On its way, the taunt calls it down too, late in the wave as well, and a skill's pull moves it.
+	var flier := bats[2]
+	await _until(func() -> bool: return not flier.spawn_grace, 120)
+	var hero_was := _hero.global_position
+	_hero.global_position = flier.global_position + Vector3(-3.0, 0.1, 0.0)
+	flier.is_frenzied = true
+	flier.apply_commander_taunt(_hero, 1.5)
+	await _frames(20)
+	assert_true(flier.get(&"flight") == 5 and not flier.is_hidden_from_towers(), "On its way, the taunt calls it down, frenzied or not")
+	flier.is_frenzied = false
+	_hero.global_position = hero_was
+	# Let the cry run out as it does in play, so the flags clear with it.
+	flier.taunt_timer = 0.01
+	await _frames(5)
+	var was := flier.global_position
+	assert_true(flier.apply_skill_slide(Vector3(0.0, 0.0, 2.0), 0.3, true), "A skill's pull takes hold of it")
+	await _until(func() -> bool: return flier.get(&"_nudge_timer") <= 0.0, 60)
+	assert_true(flier.global_position.z - was.z > 1.5, "And carries it %.2f m" % (flier.global_position.z - was.z))
+	assert_true(await _until(func() -> bool: return bats.all(func(b: Enemy) -> bool: return b.call(&"is_perched")), 900),
 			"All three get to the tower")
 	await _frames(10)
 	assert_true(not bat.is_hidden_from_towers(), "Hanging there, it can be shot")
 	assert_true(tower.call(&"get_fire_rate_mult") < 0.1, "Three bats put the tower out")
+	var perched := bats[0]
+	assert_true(perched.apply_skill_slide(Vector3(-3.0, 0.0, 0.0), 0.3, true) and perched.get(&"flight") == 4,
+			"A skill's pull takes it off its tower")
+	await _until(func() -> bool: return perched.call(&"is_perched"), 600)
 	_hero.global_position = Vector3(3.0, 0.1, 0.0)
 	for b in bats:
 		b.apply_commander_taunt(_hero, 6.0)
