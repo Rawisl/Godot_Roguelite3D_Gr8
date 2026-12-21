@@ -78,7 +78,7 @@ var _seen := 0.0
 var _states := Vector3.ZERO
 var _counting := false
 var _ended := false
-var _last_ticks := 0
+var _last_real_time := -1.0
 var _end_clock := 0.0
 var _dust_done := false
 var _sparks := 0
@@ -160,10 +160,10 @@ func _advance_waves(delta: float) -> void:
 func _process(delta: float) -> void:
 	# The sprites and the fades run on real time. Dividing delta by the engine scale would be wrong in the frame
 	# the hit stop of the third wave starts (delta was cut with the old scale, the engine now has the new one and
-	# the sprites of that wave would age out at once), so the clock is read directly.
-	var ticks := Time.get_ticks_usec()
-	var real_delta := clampf(float(ticks - _last_ticks) / 1000000.0, 0.0, 0.1) if _last_ticks > 0 else 0.0
-	_last_ticks = ticks
+	# the sprites of that wave would age out at once), so TimeManager's real clock is read.
+	var now := TimeManager.real_time
+	var real_delta := clampf(now - _last_real_time, 0.0, 0.1) if _last_real_time >= 0.0 else 0.0
+	_last_real_time = now
 	_time += real_delta
 	_sprites.advance(real_delta)
 	_advance_waves(real_delta)
