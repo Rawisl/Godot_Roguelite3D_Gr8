@@ -4,7 +4,9 @@ extends Enemy
 ## an arrow tower can shoot it. The commander's taunt calls it down, off the tower too. It cannot hang
 ## for long either: tired, it swoops down to the field, at the commander if near, and hovers low a
 ## while, sooner and longer when no tower can shoot it. So it can always be killed. With no tower
-## left it goes for the Fortress.
+## left it goes for the Fortress. Like the assassin, what towers cannot do the commander can: the
+## taunt calls it on its way or off its tower, even late in the wave, and a skill's push or pull
+## carries it, off its tower too.
 
 const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
 
@@ -68,6 +70,10 @@ func _physics_process(delta: float) -> void:
 	if current_state == Enums.EnemyState.STAGGER:
 		_tick_pushed(delta)
 		return
+	if _nudge_timer > 0.0:
+		_tick_slide(delta)
+		if _pulled:
+			return
 	var lure: Node3D = _taunt_target() if taunted_by_player or taunted_by_decoy else null
 	if lure != null:
 		_follow_cry(lure, delta)
@@ -129,6 +135,44 @@ func _show_veil(veiled: bool) -> void:
 	_veil.visible = veiled
 
 
+## The taunt holds a bat late in the wave too: the late-wave rush means nothing to its flight.
+func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
+	var frenzied := is_frenzied
+	is_frenzied = false
+	super(commander_node, duration)
+	is_frenzied = frenzied
+
+
+## A skill's push or pull: off its tower first, then carried, low over the floor.
+func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
+	if is_dead or spawn_grace or knockback_immune:
+		return false
+	if flight == Flight.CLIMB or flight == Flight.PERCHED:
+		_drop_off()
+	return super(offset, duration, pull)
+
+
+## Pulled off its tower: it comes down and rests where it lands, open to the sword.
+func _drop_off() -> void:
+	prey = null
+	_at_wall = false
+	flight = Flight.REST
+	_rest_left = REST_SECONDS
+	if _ground_height != INF:
+		global_position.y = _ground_height
+	play_anim(&"Hover")
+
+
+## The skill's slide, as Enemy runs it, without the floor's collisions: it flies.
+func _tick_slide(delta: float) -> void:
+	var before := _ease_out(1.0 - _nudge_timer / _nudge_duration)
+	_nudge_timer = maxf(0.0, _nudge_timer - delta)
+	var step := _nudge_offset * (_ease_out(1.0 - _nudge_timer / _nudge_duration) - before)
+	global_position += Vector3(step.x, 0.0, step.z)
+	if _nudge_timer <= 0.0:
+		_pulled = false
+
+
 ## Called by the taunt: off whatever it was at and down to bite the one who called.
 func _follow_cry(lure: Node3D, delta: float) -> void:
 	if flight != Flight.LURED:
@@ -136,8 +180,10 @@ func _follow_cry(lure: Node3D, delta: float) -> void:
 		prey = null
 		_at_wall = false
 		play_anim(&"Echo_Scream", 1.6)
-	if _ground_height != INF:
-		global_position.y = move_toward(global_position.y, _ground_height, 9.0 * delta)
+	# Down to the caller's own height, not the floor it flew in on: a commander up on the wall or a
+	# ledge gets the bat in reach of its sword, so it never hangs out of reach below it.
+	var low := lure.global_position.y if _ground_height == INF else maxf(lure.global_position.y, _ground_height)
+	global_position.y = move_toward(global_position.y, low, 9.0 * delta)
 	var to := lure.global_position - global_position
 	to.y = 0.0
 	_face_point(lure.global_position)
@@ -344,7 +390,8 @@ func _perch_of(tower: Node3D) -> Vector3:
 	return tower.global_position + Vector3(PERCH.x, PERCH.y, PERCH.z * side)
 
 
-func _can_prey_on(node: Node3D) -> bool:
+## Untyped: what it is given may be a tower already freed.
+func _can_prey_on(node: Variant) -> bool:
 	if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
 		return false
 	var its_health: Variant = node.get(&"health")
@@ -388,10 +435,6 @@ func _ignores_knockback() -> bool:
 
 func apply_stun(duration: float) -> bool:
 	return false if flight == Flight.CLIMB or flight == Flight.PERCHED else super(duration)
-
-
-func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
-	return false if flight == Flight.CLIMB or flight == Flight.PERCHED else super(offset, duration, pull)
 
 
 func can_be_culled() -> bool:
