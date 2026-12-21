@@ -16,6 +16,13 @@ const NECROMANCER_TITLE := "res://ui/screens/bulwark_intro/necromancer_title.png
 ## The Necromancer stands larger and higher: its staff reaches over the red band at the top.
 const NECROMANCER_AT := Vector2(745, -92)
 const NECROMANCER_WIDTH := 1290.0
+## The cave's bosses: rendered whole by tools/cave/boss_splash.tscn, lettering by name.
+const CAVE_ART := "res://ui/screens/bulwark_intro/cave/%s.png"
+const CAVE_TITLE := "res://ui/screens/bulwark_intro/cave/%s_title.png"
+const CAVE_BOSSES: Array[StringName] = [&"ice_golem", &"cave_jailer", &"cave_shield", &"cave_priest",
+		&"cave_crystal", &"cave_abyss"]
+const CAVE_AT := Vector2(800, -40)
+const CAVE_WIDTH := 1180.0
 
 var _splash: Control
 var _boss_id := &""
@@ -39,12 +46,15 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	_boss_id = boss_id
 	if visible:
 		_fill()
-		if boss_id in [&"bulwark", &"skeletal_centipede", &"necromancer"] and not is_instance_valid(_splash):
+		if (boss_id in [&"bulwark", &"skeletal_centipede", &"necromancer"] or boss_id in CAVE_BOSSES) \
+				and not is_instance_valid(_splash):
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)
 			var art := splash_art(boss_id)
 			if boss_id == &"necromancer":
 				_splash.use_centipede_art(load(art[0]), load(art[1]), NECROMANCER_AT, NECROMANCER_WIDTH)
+			elif boss_id in CAVE_BOSSES:
+				_splash.use_centipede_art(load(art[0]), load(art[1]), CAVE_AT, CAVE_WIDTH)
 			elif art.size() == 2:
 				_splash.use_centipede_art(load(art[0]), load(art[1]))
 			%Top.hide()
@@ -58,6 +68,8 @@ static func splash_art(boss_id: StringName) -> PackedStringArray:
 			return PackedStringArray([CENTIPEDE_ART, CENTIPEDE_TITLE])
 		&"necromancer":
 			return PackedStringArray([NECROMANCER_ART, NECROMANCER_TITLE])
+	if boss_id in CAVE_BOSSES:
+		return PackedStringArray([CAVE_ART % boss_id, CAVE_TITLE % boss_id])
 	return PackedStringArray()
 
 func _on_state_changed(new_state: StringName) -> void:

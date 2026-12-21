@@ -172,7 +172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 #region Mode page
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
-	_mode_rows.assign([_campaign, _endless, _nightmare, _cave, _mode_back])
+	# The two maps of the campaign first, in story order: the citadel, then the cave under it.
+	_mode_rows.assign([_campaign, _cave, _endless, _nightmare, _mode_back])
 	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
 		_nightmare: GameModeData.NIGHTMARE, _cave: GameModeData.CAVE}
 	for button: Button in modes:
@@ -215,7 +216,7 @@ func _pick_mode(id: StringName) -> void:
 		return
 	var mode := GameModeData.load_mode(id)
 	if not RunLoader.mode_unlocked(id):
-		ScreenManager.show_notice(mode.name_key, &"mode.locked")
+		ScreenManager.show_notice(mode.name_key, &"mode.cave_locked" if id == GameModeData.CAVE else &"mode.locked")
 		return
 	RunLoader.mode_id = id
 	_start_run()
