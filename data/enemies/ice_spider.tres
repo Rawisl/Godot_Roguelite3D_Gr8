@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are the
+; proposal of levels/cave/HANDOFF.md, not balanced.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"ice_spider"
+display_name_key = "enemy.ice_spider"
+base_hp = 55
+base_damage = 7
+attack_interval = 1.2
+attack_range = 1.6
+move_speed = 5.0
+attack_windup = 0.35
+poise = 1
+sword_nudge = 1.0
+aggro_range = 10
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 2
+gold_reward = 8
+prestige_reward = 1
+xp_value = 2
+anim_walk = &"Run"
+anim_attack = &"Attack_01"
+anim_attack_hit_time = 0.45
+structure_damage_mult = 0.8

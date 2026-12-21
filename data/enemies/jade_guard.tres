@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; The cave's jade_guard: the numbers of knight, under its own name (levels/cave/enemies).
+
+[ext_resource type="Script" path="res://common/enemy_data.gd" id="1_xtle2"]
+
+[resource]
+script = ExtResource("1_xtle2")
+id = &"jade_guard"
+display_name_key = "enemy.jade_guard"
+base_hp = 165
+base_damage = 5
+attack_interval = 1.5
+attack_range = 1.8
+move_speed = 2.4
+damage_type = 2
+knockback_force = 1.5
+projectile_speed = 20
+hero_spread_radius = 0
+hero_spread_bias = 1
+attack_arc_deg = 100
+attack_windup = 0
+poise = 6
+sword_nudge = 0
+structure_damage_mult = 1
+spawn_cost = 7
+is_flying = false
+is_ranged = false
+knockback_immune = true
+aggro_range = 10
+ignores_hero = false
+spawn_rush_speed_mult = 1
+gold_reward = 24
+prestige_reward = 6
+xp_value = 6
+tower_fire_slow_pct = 0
+tower_fire_slow_duration = 0
+is_stealth = false
+stealth_opacity = 1
+explode_on_contact = false
+explode_on_death = false
+explode_radius = 0
+explode_damage = 0
+explode_windup = 0
+explode_knockback = 0
+invuln_hp_threshold = 0.5
+invuln_duration = 5
+is_charger = false
+impact_damage = 0
+impact_knockback = 0
+revive_count = 0
+revive_delay = 0
+revive_dmg_mult = 1
+revive_hp_pct = 1

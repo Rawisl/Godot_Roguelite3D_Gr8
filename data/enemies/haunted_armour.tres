@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are a first
+; guess, not balanced.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"haunted_armour"
+display_name_key = "enemy.haunted_armour"
+base_hp = 200
+base_damage = 14
+attack_interval = 1.8
+attack_range = 1.9
+move_speed = 2.6
+attack_windup = 0.6
+poise = 6
+sword_nudge = 0.0
+aggro_range = 10
+agent_radius = 0.6
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 5
+gold_reward = 50
+prestige_reward = 6
+xp_value = 10
+anim_walk = &"melee/Melee_2H_Idle"
+anim_attack = &"melee/Melee_1H_Attack_Chop"
+anim_attack_hit_time = 0.65
+knockback_immune = true
+structure_damage_mult = 0.6

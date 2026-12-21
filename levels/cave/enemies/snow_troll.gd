@@ -1,0 +1,180 @@
+extends "res://levels/cave/enemies/cave_enemy.gd"
+## Snow troll. Its club comes down overhead or across by turns. Near the commander it roars and
+## goes into a frenzy: two hopping pounds that chase it and a great smash, each with its red circle.
+## Left unhurt for a few seconds its flesh knits back, so it has to be kept under fire.
+
+const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
+const Clips := preload("res://levels/cave/enemies/troll_clips.gd")
+
+## Radians a second its heavy body comes round while it walks.
+const TURN_RATE := 4.0
+
+const FRENZY_RANGE := 5.5
+const ROAR_SECONDS := 0.9
+const POUNDS := 2
+## Seconds of one pound, and when in it the arms land.
+const POUND_SECONDS := 0.62
+const POUND_HIT := 0.38
+const POUND_STEP := 1.8
+const POUND_AHEAD := 1.3
+const POUND_RADIUS := 1.9
+const POUND_DAMAGE := 0.7
+## The last blow is the Smash clip, played at this speed.
+const SMASH_SPEED := 1.0
+const SMASH_HIT := 0.84
+const SMASH_AHEAD := 1.8
+const SMASH_RADIUS := 2.6
+const SMASH_DAMAGE := 1.3
+const SMASH_KNOCKBACK := 5.0
+const RECOVER := 0.55
+const FRENZY_COOLDOWN := 7.0
+
+const REGEN_AFTER := 3.0
+## Share of its full health a second.
+const REGEN_RATE := 0.06
+const REGEN_GLOW := 0.45
+const HEAL := Color(0.45, 1.0, 0.55)
+const SNOW := Color(0.85, 0.93, 1.0)
+
+var _step := 0
+var _step_time := 0.0
+var _struck := false
+var _way := Vector3.FORWARD
+var _swing := 0
+var _quiet := 0.0
+var _last_hp := 0
+var _glow_left := 0.0
+
+
+func is_regenerating() -> bool:
+	return not is_dead and _quiet >= REGEN_AFTER and health.hp < health.max_hp
+
+
+func _physics_process(delta: float) -> void:
+	var yaw := rotation.y
+	super(delta)
+	if is_dead:
+		return
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	_pace_walk(yaw, delta)
+	_quiet = 0.0 if health.hp < _last_hp else _quiet + scaled
+	if is_regenerating():
+		health.heal_fractional(health.max_hp * REGEN_RATE * scaled)
+		_glow_left -= scaled
+		if _glow_left <= 0.0:
+			_glow_left = REGEN_GLOW
+			Fx.cloud(get_parent(), global_position + Vector3.UP * 1.1, 0.9, 6, 0.45, HEAL)
+			Fx.ring(get_parent(), global_position, 1.3, HEAL, 0.4, 0.2)
+	_last_hp = health.hp
+
+
+## The walk plays as fast as the ground goes by, so the feet do not skate, and the body comes round
+## with weight instead of snapping to each new heading.
+func _pace_walk(yaw: float, delta: float) -> void:
+	if anim_player == null or anim_player.current_animation != data.anim_walk or skill != &"":
+		return
+	rotation.y = rotate_toward(yaw, rotation.y, TURN_RATE * delta)
+	var real := get_real_velocity()
+	var factor := maxf(TimeManager.arena_scale_for(self), 0.01)
+	_base_anim_speed = clampf(Vector2(real.x, real.z).length() / factor / Clips.WALK_SPEED, 0.3, 1.8)
+	_update_anim_speed()
+
+
+## Overhead and backhand by turns; both land at the same moment of their clip.
+func _play_attack_anim() -> void:
+	_swing += 1
+	var clip := &"troll/Smash" if _swing % 2 == 1 else &"troll/Swipe"
+	play_anim(clip, data.anim_attack_hit_time / maxf(0.05, _get_attack_windup()))
+	if anim_player != null and anim_player.current_animation == clip:
+		anim_player.seek(0.0, true)
+
+
+func _execute_melee_strike() -> void:
+	super()
+	var holder := get_parent()
+	if _swing % 2 == 1:
+		var at := global_position + _facing() * SMASH_AHEAD
+		Fx.cracks(holder, at, 1.4)
+		Fx.shards(holder, at + Vector3.UP * 0.2, 7, 1.4, 0.24)
+		Fx.cloud(holder, at + Vector3.UP * 0.2, 0.9, 10, 0.8, SNOW)
+	else:
+		Fx.arc(holder, global_position + Vector3.UP * 1.1, rotation.y, 2.7, SNOW, 200.0, 0.1, 0.3, 0.34)
+
+
+func _try_skill() -> void:
+	var hero := hero_within(FRENZY_RANGE)
+	if hero == null:
+		return
+	start_skill(&"frenzy")
+	face(hero.global_position)
+	_step = -1
+	_step_time = 0.0
+	_struck = false
+	play_anim(&"troll/Roar")
+	var holder := get_parent()
+	Fx.ring(holder, global_position, 3.0, SNOW, 0.6)
+	Fx.cloud(holder, global_position + Vector3.UP * 2.2, 0.8, 14, 0.8, SNOW)
+
+
+func _tick_skill(delta: float) -> void:
+	_step_time += delta
+	if _step < 0:
+		if _step_time >= ROAR_SECONDS:
+			_next_blow()
+		return
+	if _step < POUNDS:
+		# In the air it closes on the commander.
+		if _step_time < POUND_HIT:
+			velocity.x = _way.x * POUND_STEP / POUND_HIT
+			velocity.z = _way.z * POUND_STEP / POUND_HIT
+		elif not _struck:
+			_land(POUND_AHEAD, POUND_RADIUS, POUND_DAMAGE, 0.0, 0.18)
+		if _step_time >= POUND_SECONDS:
+			_next_blow()
+		return
+	if not _struck and _step_time >= SMASH_HIT / SMASH_SPEED:
+		_land(SMASH_AHEAD, SMASH_RADIUS, SMASH_DAMAGE, SMASH_KNOCKBACK, 0.35)
+	if _step_time >= SMASH_HIT / SMASH_SPEED + RECOVER:
+		end_skill(FRENZY_COOLDOWN)
+
+
+## Turns on the commander again and raises the next blow.
+func _next_blow() -> void:
+	_step += 1
+	_step_time = 0.0
+	_struck = false
+	var hero := _get_valid_commander()
+	var distance := 0.0
+	if hero != null:
+		face(hero.global_position)
+		distance = flat_distance(hero.global_position)
+	var last := _step >= POUNDS
+	# It does not hop past the commander.
+	var travel := 0.0 if last else clampf(distance - POUND_AHEAD, 0.0, POUND_STEP)
+	_way = _facing() * (travel / POUND_STEP)
+	var ahead := SMASH_AHEAD if last else POUND_AHEAD
+	warn_circle(&"troll_pound", global_position + _facing() * (travel + ahead),
+			SMASH_RADIUS if last else POUND_RADIUS, SMASH_HIT / SMASH_SPEED if last else POUND_HIT)
+	play_anim(&"troll/Smash" if last else &"troll/Pound", SMASH_SPEED if last else 1.0)
+	if anim_player != null:
+		anim_player.seek(0.0, true)
+
+
+func _land(ahead: float, radius: float, damage: float, knockback: float, shake: float) -> void:
+	_struck = true
+	var at := global_position + _facing() * ahead
+	var holder := get_parent()
+	Fx.cracks(holder, at, radius)
+	Fx.ring(holder, at, radius * 1.15, SNOW, 0.35)
+	Fx.shards(holder, at + Vector3.UP * 0.2, roundi(radius * 5.0), radius, 0.3)
+	Fx.cloud(holder, at + Vector3.UP * 0.2, radius * 0.6, 14, 1.0, SNOW)
+	if knockback > 0.0:
+		Fx.spikes(holder, at, radius * 0.7, 9, 1.1, 0.04)
+		Fx.flash(holder, at + Vector3.UP * 0.5, Fx.PALE, radius * 1.4)
+	EventBus.screen_shake_requested.emit(shake, &"cave_enemy")
+	strike_hero(at, radius, damage, knockback)
+
+
+## Nothing knocks it out of a frenzy but a stun.
+func is_steady() -> bool:
+	return skill == &"frenzy"

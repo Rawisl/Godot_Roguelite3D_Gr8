@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; The cave's frost_archer: the numbers of archer, under its own name (levels/cave/enemies).
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_jggar"]
+
+[resource]
+script = ExtResource("1_jggar")
+id = &"frost_archer"
+display_name_key = "enemy.frost_archer"
+base_hp = 54
+base_damage = 4
+attack_interval = 2.14
+attack_range = 7.7
+move_speed = 3
+damage_type = 2
+knockback_force = 0
+projectile_speed = 20
+hero_spread_radius = 1
+hero_spread_bias = 1
+attack_arc_deg = 100
+attack_windup = 0
+poise = 2
+sword_nudge = 1
+structure_damage_mult = 1
+anim_attack = &"ranged/Ranged_2H_Aiming"
+anim_shoot = &"ranged/Ranged_2H_Shoot"
+spawn_cost = 2
+is_flying = false
+is_ranged = true
+knockback_immune = false
+aggro_range = 7.7
+target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
+ignores_hero = false
+spawn_rush_speed_mult = 1
+gold_reward = 10
+prestige_reward = 2
+xp_value = 2
+tower_fire_slow_pct = 0
+tower_fire_slow_duration = 0
+is_stealth = false
+stealth_opacity = 1
+explode_on_contact = false
+explode_on_death = false
+explode_radius = 0
+explode_damage = 0
+explode_windup = 0
+explode_knockback = 0
+invuln_hp_threshold = 0
+invuln_duration = 0
+is_charger = false
+impact_damage = 0
+impact_knockback = 0
+revive_count = 0
+revive_delay = 0
+revive_dmg_mult = 1
+revive_hp_pct = 1
+metadata/_custom_type_script = "uid://b5nxx0eyswlc0"

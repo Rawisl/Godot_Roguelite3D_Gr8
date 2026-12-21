@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/cave/enemies/frost_mage.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/frost_mage.tres" id="3_data"]
+[ext_resource type="Script" path="res://levels/cave/enemies/composite_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+
+[node name="FrostMage" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+kind = &"mage"
+
+[node name="Flair" type="Node" parent="."]
+script = ExtResource("9_flair")
+style = &"none"
+color = Color(1, 1, 1, 1)
+reach = 1.9
+height = 1.0
+sweep = 150.0
+tilt = 0.35
+weight = 0.0

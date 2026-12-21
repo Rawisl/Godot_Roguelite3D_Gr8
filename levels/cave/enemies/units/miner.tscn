@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/bone_miner.tres" id="9_cavedata"]
+[ext_resource type="PackedScene" path="res://entities/enemy/grunt.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
+[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+
+[node name="Miner" instance=ExtResource("1_base")]
+data = ExtResource("9_cavedata")
+
+[node name="Dress" type="Node3D" parent="Model"]
+script = ExtResource("2_dress")
+look = &"tho_mo"
+
+[node name="Flair" type="Node" parent="."]
+script = ExtResource("9_flair")
+style = &"arc"
+color = Color(1.0, 0.82, 0.45, 1)
+reach = 1.8
+height = 1.0
+sweep = 130.0
+tilt = 1.1
+weight = 1.0

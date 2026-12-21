@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; The cave's bomber: the numbers of suicide_squad, under its own name (levels/cave/enemies).
+
+[ext_resource type="Script" path="res://common/enemy_data.gd" id="1_30tij"]
+
+[resource]
+script = ExtResource("1_30tij")
+id = &"bone_bomber"
+display_name_key = "enemy.bone_bomber"
+base_hp = 51
+base_damage = 0
+attack_interval = 1
+attack_range = 1.5
+move_speed = 4
+damage_type = 2
+knockback_force = 0
+projectile_speed = 20
+hero_spread_radius = 0
+hero_spread_bias = 1
+attack_arc_deg = 100
+attack_windup = 0
+poise = 2
+sword_nudge = 1
+structure_damage_mult = 1
+spawn_cost = 3
+is_flying = false
+is_ranged = false
+knockback_immune = false
+aggro_range = 10
+ignores_hero = true
+spawn_rush_speed_mult = 1
+gold_reward = 9
+prestige_reward = 2
+xp_value = 2
+tower_fire_slow_pct = 0
+tower_fire_slow_duration = 0
+is_stealth = false
+stealth_opacity = 1
+explode_on_contact = true
+explode_on_death = false
+explode_radius = 3
+explode_damage = 10
+explode_windup = 1
+explode_knockback = 2.5
+invuln_hp_threshold = 0
+invuln_duration = 0
+is_charger = false
+impact_damage = 0
+impact_knockback = 0
+revive_count = 0
+revive_delay = 0
+revive_dmg_mult = 1
+revive_hp_pct = 1

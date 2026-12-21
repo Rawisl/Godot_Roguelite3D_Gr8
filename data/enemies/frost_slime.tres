@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are the
+; proposal of levels/cave/HANDOFF.md, not balanced.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"frost_slime"
+display_name_key = "enemy.frost_slime"
+base_hp = 180
+base_damage = 8
+attack_interval = 1.6
+attack_range = 2.5
+move_speed = 2.2
+attack_windup = 0.45
+poise = 3
+agent_radius = 1.1
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 5
+gold_reward = 20
+prestige_reward = 2
+xp_value = 4
+anim_walk = &"Walk"
+anim_attack = &"Attack_01"
+anim_attack_hit_time = 0.45
+aggro_range = 10
+structure_damage_mult = 1

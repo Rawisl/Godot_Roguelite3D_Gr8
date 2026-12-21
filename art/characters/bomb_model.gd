@@ -30,6 +30,12 @@ func _ready() -> void:
 	set_process(false)
 
 
+## Adds the meshes under node to what the fuse lights up, for a unit that carries something else.
+func add_fuse_meshes(node: Node) -> void:
+	for m in node.find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(m as MeshInstance3D)
+
+
 ## Lights or puts out the fuse.
 func set_fuse(lit: bool) -> void:
 	_lit = lit

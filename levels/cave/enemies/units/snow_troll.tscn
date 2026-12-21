@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/cave/enemies/snow_troll.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/snow_troll.tres" id="3_data"]
+[ext_resource type="Script" path="res://levels/cave/enemies/troll_look.gd" id="4_model"]
+[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.85
+height = 2.4
+
+[node name="SnowTroll" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Capsule")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+monster = "Snow_Troll"
+height = 2.7
+stand_in_color = Color(0.8, 0.88, 0.95, 1)
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Capsule")
+
+[node name="Flair" type="Node" parent="."]
+script = ExtResource("9_flair")
+style = &"none"
+weight = 0.0
