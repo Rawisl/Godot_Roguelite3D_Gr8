@@ -80,7 +80,8 @@ const VOLUME_BUSES := {
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
 ## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
-@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"necromancer"]
+@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"ice_golem", &"necromancer",
+		&"cave_jailer", &"cave_shield", &"cave_priest", &"cave_crystal", &"cave_abyss"]
 
 @export_group("Cues")
 ## Share of the Fortress max HP one hit must take to play fortress_heavy_hit.
