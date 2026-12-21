@@ -22,6 +22,12 @@ static func of_wave(wave: int) -> StringName:
 	return EVENTS.get(wave, &"")
 
 
-## Says what is coming, in the middle of the screen.
+## Events said in the middle of the screen as they come. The bats, the cocoons that split at once
+## and the thick cocoons say nothing: the bestiary tells them, and the field shows them.
+const ANNOUNCED: Array[StringName] = [BOMBS]
+
+
+## Says what is coming, in the middle of the screen, for the events that need warning.
 static func announce(event: StringName) -> void:
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), StringName("cave.event." + event), {})
+	if event in ANNOUNCED:
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), StringName("cave.event." + event), {})

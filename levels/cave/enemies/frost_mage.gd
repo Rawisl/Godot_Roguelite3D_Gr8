@@ -56,18 +56,56 @@ func _hold_ground(_delta: float) -> bool:
 	return true
 
 
+## Away from the commander, to the first spot it can really stand and walk from: on the floor's
+## mesh, with no wall between (a ray), and with a walkable way back. None of them: no blink.
 func _blink(hero: Node3D) -> void:
-	_blink_left = BLINK_COOLDOWN
 	var away := global_position - hero.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.001 else -_facing()
-	var spot := global_position + away * BLINK_DISTANCE
-	if _has_navmesh():
-		spot = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+	var spot := _blink_spot(away)
+	if not spot.is_finite():
+		_blink_left = 1.0
+		return
+	_blink_left = BLINK_COOLDOWN
 	_vanish_burst(global_position)
 	global_position = spot
 	velocity = Vector3.ZERO
 	_vanish_burst(spot)
+
+
+## Straight back first, then further round to either side, then shorter.
+func _blink_spot(away: Vector3) -> Vector3:
+	for length: float in [BLINK_DISTANCE, BLINK_DISTANCE * 0.6]:
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+			var spot := _reachable(global_position + away.rotated(Vector3.UP, turn) * length)
+			if spot.is_finite():
+				return spot
+	return Vector3.INF
+
+
+## want if the mage can stand there and walk back, held to the floor's mesh; INF if not.
+func _reachable(want: Vector3) -> Vector3:
+	var spot := want
+	if _has_navmesh():
+		var map := nav.get_navigation_map()
+		spot = NavigationServer3D.map_get_closest_point(map, want)
+		# Held far off the wanted spot: it lies off the floor, over a pit or inside rock.
+		if Vector2(spot.x - want.x, spot.z - want.z).length() > 1.2:
+			return Vector3.INF
+		var path := NavigationServer3D.map_get_path(map, global_position, spot, true)
+		if path.is_empty() or path[path.size() - 1].distance_to(spot) > 0.6:
+			return Vector3.INF
+		var walk := 0.0
+		for i in range(1, path.size()):
+			walk += path[i - 1].distance_to(path[i])
+		# A short hop on the map but a long way round: across a wall or a chasm.
+		if walk > global_position.distance_to(spot) * 1.8 + 1.0:
+			return Vector3.INF
+	# The world and the structures (layers 1 and 4), not the units it would only fly past.
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, spot + Vector3.UP, 1 | 8, [get_rid()])
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		return Vector3.INF
+	return spot
 
 
 func _vanish_burst(at: Vector3) -> void:

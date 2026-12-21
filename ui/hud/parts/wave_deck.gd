@@ -24,6 +24,9 @@ extends Control
 signal draw_finished(wave_index: int)
 signal phone_list_opened
 
+## The deck of the HUD, for the alert banner to wait on its draw.
+const GROUP := &"wave_deck"
+
 const PORTRAITS := "res://art/cards/portraits/%s.png"
 const CURSE_ICONS := "res://art/icons/curse_%s_icon.png"
 const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
@@ -114,6 +117,7 @@ func _ready() -> void:
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
 	add_to_group(ShaderWarmup.UI_GROUP)
+	add_to_group(GROUP)
 	if PhoneInput.enabled:
 		z_index = 1
 		_list.resized.connect(_place_mobile_list)

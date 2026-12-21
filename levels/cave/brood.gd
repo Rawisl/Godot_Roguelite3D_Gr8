@@ -23,6 +23,12 @@ const ICE_TIP := Color(0.55, 0.92, 1.0)
 ## A warder (the two-headed giant, group "cave_warder") this close shields the source.
 const WARD_RADIUS := 9.0
 const WARD_TAKEN_MULT := 0.4
+## Heard, not told: the cocoon thuds down (and shakes the screen when the commander is near), then
+## cracks every CRACK_EVERY seconds while it hangs, from where it is, so the player turns to it.
+const LAND_SOUND := preload("res://audio/sfx/skills/ice_crumble.ogg")
+const CRACK_SOUND := preload("res://audio/sfx/skills/mirror_crack.ogg")
+const CRACK_EVERY := 5.0
+const SHAKE_WITHIN := 16.0
 
 var stage := Stage.FALLING
 ## The units this source still holds.
@@ -73,14 +79,40 @@ func _physics_process(delta: float) -> void:
 			spawn_grace = false
 			_clock = 0.0
 			_count.visible = true
+			_land_cue()
 	elif stage == Stage.COCOON:
 		var left := cocoon_seconds - _clock
 		_count.text = str(maxi(ceili(left), 0))
+		if fmod(_clock, CRACK_EVERY) < delta and _clock > 1.0:
+			_play(CRACK_SOUND, -4.0, randf_range(0.85, 1.1))
 		# The heart beats faster as the shell gives.
 		var urgency := clampf(_clock / cocoon_seconds, 0.0, 1.0)
 		_cocoon.scale = Vector3.ONE * (1.0 + 0.07 * urgency * absf(sin(_clock * (2.0 + urgency * 7.0))))
 		if left <= 0.0:
 			_hatch()
+
+
+## The cocoon meets the floor: a thud from where it fell, and the screen shakes when it is close.
+func _land_cue() -> void:
+	_play(LAND_SOUND, 0.0, randf_range(0.8, 0.95))
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if hero != null and hero.global_position.distance_to(global_position) <= SHAKE_WITHIN:
+		EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
+
+
+## One sound from the cocoon itself, so it is heard from its side of the screen.
+func _play(stream: AudioStream, db: float, pitch: float) -> void:
+	var voice := AudioStreamPlayer3D.new()
+	voice.stream = stream
+	voice.bus = &"SFX"
+	voice.volume_db = db
+	voice.pitch_scale = pitch
+	voice.unit_size = 14.0
+	voice.max_distance = 60.0
+	add_child(voice)
+	voice.position = Vector3.UP * 1.5
+	voice.finished.connect(voice.queue_free)
+	voice.play()
 
 
 func is_warded() -> bool:
@@ -253,7 +285,9 @@ func _make_rift() -> Node3D:
 	mouth.size = Vector2(4.6, 4.6)
 	var swirl := ShaderMaterial.new()
 	swirl.shader = PORTAL
-	kit.add(mouth, swirl, Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.06, 0.0)))
+	# The swirl and the shaft are light, not stone: an older wave's outline goes round the fangs only.
+	kit.add(mouth, swirl, Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.06, 0.0))) \
+			.set_meta(UnitMarkers.NO_OUTLINE_META, true)
 	var ice: Material = kit.toon(ICE, 0.45)
 	var tip: Material = kit.shine(ICE_TIP, 1.3)
 	for i in 5:
@@ -283,5 +317,5 @@ func _make_rift() -> Node3D:
 	light.shader = SHAFT
 	light.set_shader_parameter(&"light", Kit.MAGENTA)
 	light.set_shader_parameter(&"strength", 0.14)
-	kit.add(surface.commit(), light, Transform3D(Basis(), Vector3.DOWN * 2.0))
+	kit.add(surface.commit(), light, Transform3D(Basis(), Vector3.DOWN * 2.0)).set_meta(UnitMarkers.NO_OUTLINE_META, true)
 	return kit

@@ -32,6 +32,9 @@ func _ready() -> void:
 	super()
 	add_to_group(&"cave_anchor")
 	spawn_grace = false
+	# Its name on hover and on its bar, by what it is (each anchor has its own copy of the data).
+	if data != null:
+		data.display_name_key = "enemy.cave_anchor_" + kind
 	_look = _make_cocoon() if kind == &"cocoon" else _make_crystal()
 	$Model.add_child(_look)
 	_look.scale = Vector3.ONE * 0.05

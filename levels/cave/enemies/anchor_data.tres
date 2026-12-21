@@ -7,6 +7,7 @@
 [resource]
 script = ExtResource("1_h4kaj")
 id = &"cave_anchor"
+display_name_key = "enemy.cave_anchor"
 base_hp = 160
 base_damage = 0
 move_speed = 0.0
