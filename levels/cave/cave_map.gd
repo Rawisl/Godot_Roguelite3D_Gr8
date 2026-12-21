@@ -22,7 +22,7 @@ const BEAT_SECONDS := 3.0
 @onready var _scenery: Node3D = $Scenery
 @onready var _camp: Node3D = $Camp
 @onready var _rig: Node3D = $Rig
-@onready var _camera: Camera3D = $Rig/Camera3D
+@onready var _camera: Camera3D = %Camera3D
 @onready var _overview: Camera3D = $Overview
 @onready var _player: CharacterBody3D = $PreviewPlayer
 

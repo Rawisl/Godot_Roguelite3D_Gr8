@@ -172,9 +172,11 @@ directional_shadow_max_distance = 60.0
 [node name="Arena" type="Node3D" parent="."]
 
 [node name="Scenery" type="Node3D" parent="Arena"]
+unique_name_in_owner = true
 script = ExtResource("cave_scenery")
 
 [node name="Camp" type="Node3D" parent="Arena"]
+unique_name_in_owner = true
 script = ExtResource("cave_camp")
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=965123961 node_paths=PackedStringArray("bounds")]
@@ -199,6 +201,7 @@ prep_focus = NodePath("../Markers/CameraStart")
 navigation_mesh = ExtResource("arena_nav")
 
 [node name="Geometry" type="Node3D" parent="NavigationRegion3D" unique_id=1439378570 groups=["nav_source"]]
+unique_name_in_owner = true
 
 [node name="Fortress" parent="NavigationRegion3D/Geometry" unique_id=792113795 instance=ExtResource("11_fortress")]
 unique_name_in_owner = true

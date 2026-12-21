@@ -51,6 +51,7 @@ shape = SubResource("Floor_shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 1)
 
 [node name="Camera3D" type="Camera3D" parent="Rig"]
+unique_name_in_owner = true
 transform = Transform3D(0.8290376, 0.3442739, -0.4406539, 0, 0.7880108, 0.6156615, 0.5591929, -0.5104071, 0.6532907, -17.6, 24.6, 26.1)
 projection = 1
 current = true

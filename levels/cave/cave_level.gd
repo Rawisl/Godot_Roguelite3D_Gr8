@@ -33,8 +33,8 @@ const FIRE_SPOTS := [
 const NAV_WEST := -17.4
 
 @onready var _arena: Node3D = $Arena
-@onready var _scenery: Node3D = $Arena/Scenery
-@onready var _camp: Node3D = $Arena/Camp
+@onready var _scenery: Node3D = %Scenery
+@onready var _camp: Node3D = %Camp
 
 
 func _ready() -> void:
@@ -129,7 +129,7 @@ func _floors() -> void:
 	floor_body.name = "NavFloor"
 	floor_body.collision_mask = 0
 	_add_shape(floor_body, mesh, Vector3.ZERO)
-	$NavigationRegion3D/Geometry.add_child(floor_body)
+	%Geometry.add_child(floor_body)
 
 
 func _add_shape(body: StaticBody3D, shape: Shape3D, at: Vector3) -> CollisionShape3D:
