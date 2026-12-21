@@ -55,6 +55,7 @@ func _ready() -> void:
 	await test_celestial_rupture()
 	await test_hit_stop()
 	test_cast_previews()
+	test_new_skill_files()
 	await test_spirit_talisman()
 	await test_nine_tails()
 	await test_soul_lantern()
@@ -69,6 +70,9 @@ func _ready() -> void:
 	await test_moon_beat()
 	await test_star_chart()
 	await test_shared_base()
+	test_sprite_room()
+	test_stun_rules()
+	await test_ice_over_frost_tint()
 
 	print("=======================================================")
 	print("SINGLE TIER SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -633,11 +637,37 @@ func test_cast_previews() -> void:
 	commander.free()
 
 
+## The skill files of the newer single tier skills, in one table: each is single tier, valid, known to the runner,
+## on its card tier and marked instant (cast at the press with no clip) or not.
+func test_new_skill_files() -> void:
+	print("\n[GROUP 11a] Skill files of the newer single tier skills")
+	var expected: Dictionary[StringName, Array] = {
+		&"spirit_talisman": [RewardConfig.Tier.B, true],
+		&"nine_tails": [RewardConfig.Tier.S, true],
+		&"soul_lantern": [RewardConfig.Tier.S, true],
+		&"blood_pact": [RewardConfig.Tier.A, true],
+		&"eclipse": [RewardConfig.Tier.S, true],
+		&"spirit_line": [RewardConfig.Tier.A, true],
+		&"mirror_array": [RewardConfig.Tier.A, true],
+		&"ice_lotus": [RewardConfig.Tier.B, false],
+		&"chain_bolt": [RewardConfig.Tier.B, false],
+		&"star_shower": [RewardConfig.Tier.A, false],
+		&"after_image": [RewardConfig.Tier.B, true],
+		&"moon_beat": [RewardConfig.Tier.B, true],
+		&"star_chart": [RewardConfig.Tier.S, true],
+	}
+	for id: StringName in expected:
+		var data := _skill(String(id))
+		var tier: RewardConfig.Tier = expected[id][0]
+		var instant: bool = expected[id][1]
+		assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
+				and SkillRunner.REWARD_CONFIG.tier_of(id) == tier, "%s: the skill file is single tier, valid, known and on its tier" % id)
+		assert_true(data.instant == instant, "%s: %s" % [id, "cast at the press with no clip" if instant else "it has a cast clip, so it is not instant"])
+
+
 func test_spirit_talisman() -> void:
 	print("\n[GROUP 11b] Spirit Talisman")
 	var data := _skill("spirit_talisman")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"spirit_talisman") == RewardConfig.Tier.B, "the skill file is single tier, valid, known and on the B tier")
 	assert_true(data.get_value(&"damage", 1) == 55.0 and data.get_value(&"damage", 2) == 72.0 and data.get_value(&"damage", 3) == 88.0
 			and data.get_value(&"radius", 1) == 1.5 and data.get_value(&"duration", 1) == 8.0
 			and data.get_value(&"red_mult", 1) == 2.0 and data.get_value(&"stun", 1) == 0.5 and data.get_value(&"slow", 1) == 0.5 and data.get_value(&"push", 1) == 1.0,
@@ -802,8 +832,6 @@ func _tick_steps(effect: TimedSkill, seconds: float, step := 0.02) -> void:
 func test_nine_tails() -> void:
 	print("\n[GROUP 11c] Nine Tails")
 	var data := _skill("nine_tails")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"nine_tails") == RewardConfig.Tier.S, "the skill file is single tier, valid, known and on the S tier")
 	assert_true(data.get_value(&"damage", 1) == 20.0 and data.get_value(&"damage", 2) == 26.0 and data.get_value(&"damage", 3) == 32.0
 			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "20, 26, 32 percent a fireball, 6 s, fireballs look 12 m round them")
 	var commander := _new_commander()
@@ -939,8 +967,6 @@ func _died(pos: Vector3, source := &"HERO", in_hazard := false) -> void:
 func test_soul_lantern() -> void:
 	print("\n[GROUP 11d] Soul Lantern")
 	var data := _skill("soul_lantern")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"soul_lantern") == RewardConfig.Tier.S, "the skill file is single tier, valid, known and on the S tier")
 	assert_true(data.get_value(&"soul_damage", 1) == 38.0 and data.get_value(&"soul_damage", 2) == 49.0 and data.get_value(&"soul_damage", 3) == 61.0
 			and data.get_value(&"soul_start", 1) == 1.0 and data.get_value(&"soul_start", 2) == 2.0 and data.get_value(&"soul_start", 3) == 4.0
 			and data.get_value(&"radius", 1) == 10.0 and data.get_value(&"range", 1) == 8.0 and data.get_value(&"duration", 1) == 12.0,
@@ -1023,23 +1049,13 @@ func test_soul_lantern() -> void:
 		node.free()
 
 
-func commander_scene_instants() -> Array[StringName]:
-	var probe := _new_commander()
-	var ids: Array[StringName] = probe.INSTANT_SKILLS
-	probe.free()
-	return ids
-
-
 func test_blood_pact() -> void:
 	print("\n[GROUP 11e] Blood Pact")
 	var data := _skill("blood_pact")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"blood_pact") == RewardConfig.Tier.A, "the skill file is single tier, valid, known and on the A tier")
 	assert_true(data.get_value(&"damage", 1) == 300.0 and data.get_value(&"damage", 2) == 390.0 and data.get_value(&"damage", 3) == 480.0
 			and data.get_value(&"radius", 1) == 5.0 and is_equal_approx(data.get_value(&"cost_pct", 1), 0.2)
 			and is_equal_approx(data.get_value(&"low_hp_mult", 1), 1.6) and is_equal_approx(data.get_value(&"low_hp_pct", 1), 0.25),
 			"300, 390, 480 percent, 5 m, a fifth of the HP, up to x1.6 at a quarter")
-	assert_true(commander_scene_instants().has(&"blood_pact"), "it is cast at the press with no clip")
 
 	# The multiplier line: x1 at full HP, x1.32 at 60%, x1.6 at 25% and below.
 	var top := data.get_value(&"low_hp_mult", 1)
@@ -1182,12 +1198,9 @@ func _hp_lost(enemy: Enemy) -> int:
 func test_eclipse() -> void:
 	print("\n[GROUP 11f] Eclipse")
 	var data := _skill("eclipse")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"eclipse") == RewardConfig.Tier.S, "the skill file is single tier, valid, known and on the S tier")
 	assert_true(data.get_value(&"close_damage", 1) == 220.0 and data.get_value(&"close_damage", 2) == 285.0 and data.get_value(&"close_damage", 3) == 350.0
 			and data.get_value(&"burst_damage", 1) == 400.0 and data.get_value(&"burst_damage", 2) == 520.0 and data.get_value(&"burst_damage", 3) == 640.0
 			and data.get_value(&"radius", 1) == 8.0, "220, 285, 350 percent closing, 400, 520, 640 bursting, 8 m")
-	assert_true(commander_scene_instants().has(&"eclipse"), "it is cast at the press with no clip")
 
 	assert_true(data.get_value(&"charge_cap", 1) == 8.0 and data.get_value(&"charge_bonus", 1) == 0.5 and data.get_value(&"centre_bonus", 1) == 0.5
 			and data.get_value(&"shield", 1) == 25.0 and data.get_value(&"shield", 3) == 40.0, "a charge of 8 for up to 50 percent more, a ward of 25 to 40")
@@ -1237,8 +1250,13 @@ func test_eclipse() -> void:
 			"two grunts give 1 each and an elite 2 (%d)" % effect.charge())
 	assert_true(commander.ward_left() == 25 and moments.has(&"hold"), "the ward goes up as the ring shuts")
 	var hp_before: int = commander.health.hp
+	var soaks: Array = []
+	var soak_listener := func(target: Node3D, amount: int) -> void: soaks.append([target, amount])
+	EventBus.ward_soaked.connect(soak_listener)
 	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
 	assert_true(commander.health.hp == hp_before and commander.ward_left() < 25, "the ward soaks a blow")
+	assert_true(soaks.size() == 1 and soaks[0][0] == commander and soaks[0][1] == 25 - commander.ward_left() and commander.ward_max() == 25,
+			"a blocked blow is announced with the points the ward soaked, for the blue number (%s)" % [soaks])
 
 	# The burst: harder with the charge; the marked are pushed out and slowed, nobody is stunned.
 	near._nudge_timer = 0.0
@@ -1252,7 +1270,23 @@ func test_eclipse() -> void:
 	_tick_to(effect, 1.75)
 	assert_true(commander.ward_left() > 0 and is_equal_approx(commander.ward_time_left(), 3.0), "the ward outlives the cast, 3 s of it")
 	commander._update_cooldowns_and_timers(3.1)
-	assert_true(commander.ward_left() == 0, "and runs out after 3 s")
+	assert_true(commander.ward_left() == 0 and commander.ward_max() == 0, "and runs out after 3 s")
+	# A blow bigger than what is left: the ward takes what it has, the rest goes through.
+	commander.set_ward(5, 2.0)
+	soaks.clear()
+	var hp_partial: int = commander.health.hp
+	commander.take_damage(DamageInfo.new(60, Enums.DamageType.PHYSICAL))
+	assert_true(soaks.size() == 1 and soaks[0][1] == 5 and commander.ward_left() == 0 and commander.health.hp < hp_partial,
+			"a blow past the ward is soaked by its last points and the rest hurts (%s)" % [soaks])
+	commander.health.hp = hp_partial
+	EventBus.ward_soaked.disconnect(soak_listener)
+	var numbers := DamageNumberLayer.new()
+	add_child(numbers)
+	EventBus.ward_soaked.emit(commander, 7)
+	var shown := range(numbers._items.size()).filter(func(i: int) -> bool: return not numbers._items[i].is_empty() and numbers._items[i].kind == DamageNumberLayer.Kind.SHIELD)
+	assert_true(shown.size() == 1 and numbers._labels[shown[0]].text == "7" and numbers._labels[shown[0]].label_settings.font_color == numbers.shield_color
+			and numbers.shield_color.b > numbers.shield_color.r, "the soaked points show as a blue number over the commander")
+	numbers.free()
 	await get_tree().process_frame
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the cast is over at 1.75 s")
 	EventBus.skill_moment.disconnect(moment_listener)
@@ -1312,11 +1346,21 @@ func test_eclipse() -> void:
 	_tick_to(cast, 1.08)
 	await get_tree().process_frame
 	assert_true(float(ShaderParams.get_param(fx._ground, &"eclipse")) > 0.9 and not fx._curtain.visible, "at the hold a small eclipse shows under the feet and the curtain is gone")
+	var full_ward: int = commander.ward_left()
+	var cam := get_viewport().get_camera_3d()
+	var over_head := cam.unproject_position(commander.global_position + Vector3.UP * fx.ward_bar_height)
+	assert_true(full_ward > 0 and fx._ward_bar.visible and is_equal_approx(fx._ward_bar.value, 1.0)
+			and (fx._ward_bar.position + fx.ward_bar_size * 0.5).distance_to(over_head) < 1.0, "a full bar of the ward stands over the fox's head")
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	await get_tree().process_frame
+	assert_true(fx._ward_bar.value < 1.0 and is_equal_approx(fx._ward_bar.value, float(commander.ward_left()) / float(full_ward)),
+			"a blow on the ward empties the bar by what it soaked (%.2f)" % fx._ward_bar.value)
+	assert_true(fx._voice.playing and fx._voice.stream.resource_path.ends_with("mirror_crack.ogg"), "and is heard as a mirror cracking")
 	cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the ring away and the picture frees itself")
+	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the ring away, with the ward and its bar, and the picture frees itself")
 
 	# A dead commander ends the cast: nothing more is hit.
 	var late := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
@@ -1335,13 +1379,10 @@ func test_eclipse() -> void:
 func test_spirit_line() -> void:
 	print("\n[GROUP 11g] Spirit Line")
 	var data := _skill("spirit_line")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"spirit_line") == RewardConfig.Tier.A, "the skill file is single tier, valid, known and on the A tier")
 	assert_true(data.get_value(&"damage", 1) == 80.0 and data.get_value(&"damage", 2) == 104.0 and data.get_value(&"damage", 3) == 128.0
 			and data.get_value(&"range", 1) == 10.0 and is_equal_approx(data.get_value(&"width", 1), 3.0) and data.get_value(&"duration", 1) == 4.0
 			and is_equal_approx(data.get_value(&"stun", 1), 1.5),
 			"80, 104, 128 percent a tick, 10 m between the posts at most, 3 m wide, 4 s, a 1.5 s stun on the first touch")
-	assert_true(commander_scene_instants().has(&"spirit_line"), "it is cast at the press with no clip")
 
 	# The far post: the way to the cursor, between 3 m and range, along the facing when the cursor is on the commander.
 	var origin := Vector3(1.0, 0, 2.0)
@@ -1595,13 +1636,10 @@ func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> 
 func test_mirror_array() -> void:
 	print("\n[GROUP 11h] Mirror Array")
 	var data := _skill("mirror_array")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"mirror_array") == RewardConfig.Tier.A, "the skill file is single tier, valid, known and on the A tier")
 	assert_true(data.get_value(&"damage", 1) == 120.0 and data.get_value(&"damage", 2) == 156.0 and data.get_value(&"damage", 3) == 192.0
 			and data.get_value(&"shatter_damage", 1) == 160.0 and data.get_value(&"shatter_damage", 2) == 208.0 and data.get_value(&"shatter_damage", 3) == 256.0
 			and data.get_value(&"width", 1) == 1.0 and data.get_value(&"radius", 1) == 2.0,
 			"120, 156, 192 percent a beam pass, 160, 208, 256 a blast, the beam 1 m wide, the blast 2 m")
-	assert_true(commander_scene_instants().has(&"mirror_array"), "it is cast at the press with no clip")
 
 	# The layout: a regular pentagon 3 m from the caster with the first corner on the aim.
 	var origin := Vector3(1.0, 0, 2.0)
@@ -1780,13 +1818,10 @@ func test_mirror_array() -> void:
 func test_ice_lotus() -> void:
 	print("\n[GROUP 11i] Ice Lotus")
 	var data := _skill("ice_lotus")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"ice_lotus") == RewardConfig.Tier.B, "the skill file is single tier, valid, known and on the B tier")
 	assert_true(data.get_value(&"damage", 1) == 280.0 and data.get_value(&"damage", 2) == 364.0 and data.get_value(&"damage", 3) == 448.0
 			and data.get_value(&"radius", 1) == 5.0 and data.get_value(&"trigger_radius", 1) == 2.0 and data.get_value(&"fuse", 1) == 2.0
 			and data.get_value(&"freeze", 1) == 3.0 and data.get_value(&"cast_range", 1) == 10.0,
 			"280, 364, 448 percent, a 2 m trap ring, a 2 s fuse, a 5 m burst that freezes for 3 s, 10 m cast range")
-	assert_true(not commander_scene_instants().has(&"ice_lotus"), "it has a cast clip, so it is not an instant skill")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"ice_lotus", {})
 	assert_true(not clip.is_empty() and is_equal_approx(float(clip.time), 0.5) and clip.clip == probe.CAST_SKILLS[&"lightning_strike"].clip,
@@ -1871,8 +1906,9 @@ func test_ice_lotus() -> void:
 	assert_true(HitReactionManager.body_meshes(inside).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == UnitMarkers.OUTLINE_MATERIALS[0]),
 			"a thawed straggler gets its outline back")
 	reaction.free()
-	var again := stepper.apply_freeze(2.0)
-	assert_true(again and stepper.frozen_timer == 2.0, "a freeze goes over the stun cool-down")
+	assert_true(not stepper.apply_freeze(2.0) and stepper.frozen_timer == 0.0, "a freeze is refused during the stun cool-down")
+	stepper.stun_immunity_timer = 0.0
+	assert_true(stepper.apply_freeze(2.0) and stepper.frozen_timer == 2.0, "once the cool-down is over the unit can be frozen again")
 	fx.free()
 	feel.free()
 
@@ -1951,12 +1987,9 @@ func _chain_cast(data: SkillData, commander: Node3D, log: Array) -> ChainBoltSki
 func test_chain_bolt() -> void:
 	print("\n[GROUP 11j] Chain Bolt")
 	var data := _skill("chain_bolt")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"chain_bolt") == RewardConfig.Tier.B, "the skill file is single tier, valid, known and on the B tier")
 	assert_true(data.get_value(&"damage", 1) == 25.0 and data.get_value(&"damage", 2) == 32.0 and data.get_value(&"damage", 3) == 40.0
 			and data.get_value(&"range", 1) == 8.0 and data.get_value(&"jump_range", 1) == 5.0 and data.get_value(&"radius", 1) == 2.5,
 			"25, 32 and 40 percent for the first strike, 8 m range, 5 m jump, 2.5 m round the cursor")
-	assert_true(not commander_scene_instants().has(&"chain_bolt"), "it has a cast clip, so it is not an instant skill")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.SKILL_CLIPS.get(&"chain_bolt", {})
 	assert_true(not clip.is_empty() and clip == probe.SKILL_CLIPS[&"firebomb"] and not probe.CAST_SKILLS.has(&"chain_bolt"),
@@ -2156,13 +2189,10 @@ func _shower_hit(data: SkillData, commander: Node3D, key: StringName) -> int:
 func test_star_shower() -> void:
 	print("\n[GROUP 11k] Star Shower")
 	var data := _skill("star_shower")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"star_shower") == RewardConfig.Tier.A, "the skill file is single tier, valid, known and on the A tier")
 	assert_true(data.get_value(&"damage", 1) == 13.0 and data.get_value(&"damage", 2) == 17.0 and data.get_value(&"damage", 3) == 21.0
 			and data.get_value(&"radius", 1) == 4.0 and data.get_value(&"star_radius", 1) == 1.5 and data.get_value(&"cast_range", 1) == 12.0
 			and not data.values.has(&"final_damage"),
 			"13, 17, 21 percent a star landing, a 4 m ring, 1.5 m blasts, 12 m cast range, no big last star")
-	assert_true(not commander_scene_instants().has(&"star_shower"), "it has a cast clip, so it is not an instant skill")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"star_shower", {})
 	assert_true(not clip.is_empty() and is_equal_approx(float(clip.time), 0.5) and is_equal_approx(float(clip.clip_time), 0.5)
@@ -2265,12 +2295,9 @@ func test_star_shower() -> void:
 func test_after_image() -> void:
 	print("\n[GROUP 11l] After Image")
 	var data := _skill("after_image")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"after_image") == RewardConfig.Tier.B, "the skill file is single tier, valid, known and on the B tier")
 	assert_true(data.get_value(&"damage", 1) == 93.0 and data.get_value(&"damage", 2) == 121.0 and data.get_value(&"damage", 3) == 149.0
 			and data.get_value(&"radius", 1) == 4.0 and not data.values.has(&"duration") and data.damage_type == 3,
 			"93, 121 and 149 percent an image, a 4 m burst, magic damage, no duration")
-	assert_true(commander_scene_instants().has(&"after_image"), "it has no cast time, so it is an instant skill")
 
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
@@ -2394,12 +2421,9 @@ func _live_sprites(sprites: SkillSprites, kind: int) -> Array[Dictionary]:
 func test_moon_beat() -> void:
 	print("\n[GROUP 11n] Moon Beat")
 	var data := _skill("moon_beat")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"moon_beat") == RewardConfig.Tier.B, "the skill file is single tier, valid, known and on the B tier")
 	assert_true(data.get_value(&"damage", 1) == 150.0 and data.get_value(&"damage", 2) == 195.0 and data.get_value(&"damage", 3) == 240.0
 			and data.get_value(&"radius", 1) == 6.0 and data.damage_type == Enums.DamageType.MAGIC,
 			"150, 195 and 240 percent a wave on the beat, 6 m, magic damage")
-	assert_true(commander_scene_instants().has(&"moon_beat"), "it has no cast clip, so it is an instant skill")
 	assert_true(is_equal_approx(MoonBeatSkill.ring_radius_at(0.0), 4.0) and is_equal_approx(MoonBeatSkill.ring_radius_at(0.4), 2.5)
 			and absf(MoonBeatSkill.ring_radius_at(0.7999) - 1.0) < 0.001 and is_equal_approx(MoonBeatSkill.ring_radius_at(0.8), 4.0)
 			and absf(MoonBeatSkill.ring_radius_at(2.3999) - 1.0) < 0.001 and is_equal_approx(MoonBeatSkill.ring_radius_at(2.4), 1.0)
@@ -2715,13 +2739,10 @@ func _outline_has(outline: PackedVector2Array, point: Vector3) -> bool:
 func test_star_chart() -> void:
 	print("\n[GROUP 11p] Star Chart")
 	var data := _skill("star_chart")
-	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data)
-			and SkillRunner.REWARD_CONFIG.tier_of(&"star_chart") == RewardConfig.Tier.S, "the skill file is single tier, valid, known and on the S tier")
 	assert_true(data.get_value(&"damage", 1) == 460.0 and data.get_value(&"damage", 2) == 600.0 and data.get_value(&"damage", 3) == 735.0
 			and data.get_value(&"star_damage", 1) == 80.0 and data.get_value(&"star_damage", 2) == 104.0 and data.get_value(&"star_damage", 3) == 128.0
 			and data.get_value(&"radius", 1) == 3.0 and data.get_value(&"stun", 1) == 3.0 and data.damage_type == Enums.DamageType.MAGIC,
 			"460, 600, 735 percent and 80, 104, 128 for each star, a 3 m circle, a 3 s stun, magic damage")
-	assert_true(commander_scene_instants().has(&"star_chart"), "it has no cast clip, so it is an instant skill")
 	assert_true(StarChartRecorder.MAX_STARS == 4 and StarChartRecorder.STAR_TIME == 30.0 and StarChartRecorder.REACH == 15.0
 			and StarChartSkill.BURST_DELAY == 0.6 and StarChartSkill.GROW == 1.0 and StarChartSkill.BAND_WIDTH == 3.0,
 			"4 stars, 30 s, 15 m, a burst after 0.6 s, grown by 1 m, a band 3 m wide")
@@ -3225,3 +3246,146 @@ func test_shared_base() -> void:
 	config.card_tiers.erase(data.id)
 	for node: Node in [commander, near, next]:
 		node.free()
+
+
+func test_stun_rules() -> void:
+	print("\n[GROUP 12] Stun and freeze rules")
+	var grunt := _new_enemy(GRUNT, Vector3(60, 0, 0))
+	assert_true(grunt.apply_stun(5.0) and is_equal_approx(grunt.stagger_timer, GameConfig.enemy_stun_max_time)
+			and is_equal_approx(GameConfig.enemy_stun_max_time, 3.0), "a stun is held to enemy_stun_max_time, 3 s")
+	assert_true(is_equal_approx(grunt.stun_immunity_timer, GameConfig.enemy_stun_max_time + GameConfig.enemy_stun_immunity_time),
+			"then the unit cannot be stunned for enemy_stun_immunity_time after it ends")
+	assert_true(not grunt.apply_stun(3.0) and not grunt.apply_freeze(3.0) and grunt.frozen_timer == 0.0,
+			"a stun or a freeze is refused during the cool-down")
+	assert_true(grunt.is_long_stunned() and is_instance_valid(grunt._stun_halo), "a 3 s stun shows the stars and reads as long")
+	assert_true(grunt._head_height > 0.0 and is_equal_approx(grunt._stun_halo.position.y, grunt._head_height + Enemy.STUN_HALO_GAP),
+			"the head height is measured once and the stars stand a metre above it")
+	grunt._hide_stun_halo()
+	grunt.stun_immunity_timer = 0.0
+	grunt._head_height = 4.0
+	grunt.apply_stun(1.0)
+	assert_true(is_equal_approx(grunt._stun_halo.position.y, 4.0 + Enemy.STUN_HALO_GAP), "a later stun reuses the measured height")
+	grunt._hide_stun_halo()
+	grunt.stun_immunity_timer = 0.0
+	grunt.apply_stun(0.4)
+	assert_true(not grunt.is_long_stunned() and not is_instance_valid(grunt._stun_halo), "a short stun has no stars and is not long")
+	var knight := _new_enemy("res://entities/enemy/knight.tscn", Vector3(62, 0, 0))
+	knight._invuln_timer = 2.0
+	assert_true(knight.is_invulnerable() and knight.apply_stun(2.0) and knight.current_state == Enums.EnemyState.STAGGER,
+			"a knight in its invulnerable window, which takes no damage, is still stunned")
+	var boss_like := _new_enemy(GRUNT, Vector3(64, 0, 0))
+	boss_like.add_to_group(&"boss")
+	assert_true(not boss_like.apply_stun(2.0) and not boss_like.apply_freeze(2.0), "a boss is never stunned or frozen")
+	for node: Node in [grunt, knight, boss_like]:
+		node.free()
+
+
+## The ice of a freeze over the Frost tint of a slowed unit, with and without a hit flash in between: the ice
+## always shows while frozen and the tint comes back after the thaw while the slow lasts.
+func test_ice_over_frost_tint() -> void:
+	print("\n[GROUP 13] Ice over the Frost tint")
+	var weapon_fx := WeaponFxManager.new()
+	add_child(weapon_fx)
+	var reaction := HitReactionManager.new()
+	add_child(reaction)
+	var iced := func(enemy: Enemy) -> bool:
+		return HitReactionManager.body_meshes(enemy).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == Enemy.FREEZE_MATERIAL)
+	var bare := func(enemy: Enemy) -> bool:
+		return HitReactionManager.body_meshes(enemy).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == null)
+	var thaw := func(enemy: Enemy) -> void:
+		enemy.frozen_timer = 0.01
+		enemy.stagger_timer = 0.01
+		enemy._physics_process(0.02)
+	var wait_flash := func() -> void:
+		await get_tree().create_timer(reaction.flash_time + 0.15).timeout
+
+	# Freeze a tinted unit with no hit.
+	var plain := _new_enemy(GRUNT, Vector3(70, 0, 0))
+	plain.apply_slow(0.2, 30.0)
+	await _frames(3)
+	assert_true(weapon_fx.has_tint(plain), "a slowed unit wears the Frost tint")
+	plain.apply_freeze(3.0)
+	await _frames(2)
+	assert_true(iced.call(plain) and not weapon_fx.has_tint(plain), "the ice takes the slot from the tint on every body mesh")
+	thaw.call(plain)
+	await _frames(2)
+	assert_true(weapon_fx.has_tint(plain) and not iced.call(plain), "after the thaw the tint is back while the slow lasts")
+
+	# The order of an Ice Lotus burst: the hit (its flash keeps the tint) and then the freeze.
+	var struck := _new_enemy(GRUNT, Vector3(72, 0, 0))
+	struck.apply_slow(0.2, 30.0)
+	await _frames(3)
+	struck.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	struck.apply_freeze(3.0)
+	await wait_flash.call()
+	assert_true(iced.call(struck), "a tinted unit hit and frozen in the same frame shows the ice once the flash ends")
+	struck.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	await wait_flash.call()
+	assert_true(iced.call(struck), "a hit on a frozen unit hands the ice back after its flash")
+	thaw.call(struck)
+	await _frames(2)
+	assert_true(weapon_fx.has_tint(struck), "after the thaw the tint is back")
+	struck.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	await wait_flash.call()
+	await _frames(2)
+	assert_true(weapon_fx.has_tint(struck), "a hit after the thaw still ends on the tint")
+
+	# The slow runs out during the freeze: nothing is left on the body after the thaw.
+	var ended := _new_enemy(GRUNT, Vector3(74, 0, 0))
+	ended.apply_slow(0.2, 30.0)
+	await _frames(3)
+	ended.apply_freeze(3.0)
+	await _frames(1)
+	ended._slows.clear()
+	await _frames(2)
+	assert_true(iced.call(ended), "the ice stays when the slow ends during the freeze")
+	thaw.call(ended)
+	await _frames(2)
+	assert_true(bare.call(ended) and not weapon_fx.has_tint(ended), "and after the thaw neither ice nor tint is left")
+
+	# A straggler keeps its outline: no tint over it (as before the freeze), the ice while frozen, the outline after.
+	var straggler := _new_enemy(GRUNT, Vector3(76, 0, 0))
+	UnitMarkers._set_overlay(straggler, UnitMarkers.OUTLINE_MATERIALS[0])
+	straggler.apply_slow(0.2, 30.0)
+	await _frames(3)
+	var outlined := func(enemy: Enemy) -> bool:
+		return HitReactionManager.body_meshes(enemy).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == UnitMarkers.OUTLINE_MATERIALS[0])
+	assert_true(outlined.call(straggler) and not weapon_fx.has_tint(straggler), "a slowed straggler keeps its outline, the tint does not cover it")
+	straggler.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	straggler.apply_freeze(3.0)
+	await wait_flash.call()
+	assert_true(iced.call(straggler), "frozen, it shows the ice")
+	thaw.call(straggler)
+	await _frames(2)
+	assert_true(outlined.call(straggler), "thawed, its outline is back")
+
+	for node: Node in [plain, struck, ended, straggler, weapon_fx, reaction]:
+		node.free()
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func test_sprite_room() -> void:
+	print("\n[GROUP 14] Sprite pool room")
+	var sprites := SkillSprites.new()
+	add_child(sprites)
+	assert_true(sprites._room == 0 and sprites._buffer.is_empty() and sprites._mm.instance_count == 0, "an unused pool holds no room")
+	sprites.spawn(SkillSprites.KIND_SPARK, Vector3.ZERO, Vector3.UP, 0.2, 5.0, Color.WHITE)
+	assert_true(sprites._room == SkillSprites.FIRST_ROOM and sprites._mm.instance_count == SkillSprites.FIRST_ROOM
+			and sprites._buffer.size() == SkillSprites.FIRST_ROOM * SkillSprites.STRIDE, "the first spawn makes room for 32 sprites")
+	for i in 39:
+		sprites.spawn(SkillSprites.KIND_SPARK, Vector3(i, 0, 0), Vector3.UP, 0.2, 5.0, Color.WHITE)
+	sprites.advance(0.02)
+	assert_true(sprites.active_particles() == 40 and sprites._room == 64 and sprites._mm.instance_count == 64 and sprites._mm.visible_instance_count == 40,
+			"the room doubles when it is full and every sprite still shows")
+	var pos := Vector3(sprites._buffer[3], sprites._buffer[7], sprites._buffer[11])
+	assert_true(pos.distance_to(Vector3(0, 0.02, 0)) < 0.001, "the sprites from before the growth keep their place (%s)" % pos)
+	var before := sprites.active_particles()
+	for i in SkillSprites.POOL:
+		sprites.spawn(SkillSprites.KIND_SPARK, Vector3.ZERO, Vector3.ZERO, 0.2, 5.0, Color.WHITE)
+	assert_true(sprites._room <= SkillSprites.POOL and sprites.active_particles() <= SkillSprites.POOL and sprites.active_particles() > before,
+			"the room never goes past the pool's limit (%d)" % sprites._room)
+	sprites.free()
