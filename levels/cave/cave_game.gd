@@ -60,7 +60,11 @@ func _enter_tree() -> void:
 	holder.add_child(level)
 	# The run scene points the spawner at the arena's marker.
 	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
-	var waves := get_node(^"Gameplay/WaveManager") as WaveManager
+	dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
+
+
+## Gives the run's spawner the cave's waves, monsters and bosses (also used by cave_run.tscn).
+static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_script = WAVES
 	waves.wave_table = TABLE
 	# The cave is past the Necromancer's story: wave 30 is the win.
