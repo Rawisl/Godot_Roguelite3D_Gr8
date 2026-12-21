@@ -84,8 +84,9 @@ var cues := {
 	# Celestial Rupture: a low rising hum while the circle gathers; the fall plays from its moment.
 	&"celestial_rupture": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.8, "volume_db": VOLUME_DB - 4.0, "pitch": 0.6}],
 	&"spirit_shield": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 0.8}],
-	# Spirit Talisman: a papery rustle as the fan unfolds; each talisman leaving and landing plays from its moments.
-	&"spirit_talisman": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5}],
+	# Spirit Talisman (tools/audio/make_talisman_sfx.py): a puff of magic and eight paper snaps as the fan
+	# opens; each talisman leaving, landing (by colour), the last blast and the burning play from its moments.
+	&"spirit_talisman": [{"at": 0.0, "sounds": ["talisman_summon.ogg"], "volume_db": VOLUME_DB - 5.0, "cut": true}],
 	# Nine Tails: a low airy hum while the tails open; each stab and the last sweep play from their moments.
 	&"nine_tails": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 7.0, "pitch": 0.85}],
 	# Blood Pact: a low dull thrum as the price is paid; the burst plays from its moment.
@@ -98,18 +99,21 @@ var cues := {
 	&"spirit_line": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0, "pitch": 1.25}],
 	# Mirror Array: a thin glassy chime as the mirrors rise; each bounce and the shattering play from their moments.
 	&"mirror_array": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9}],
-	# Ice Lotus: a low glassy hum as the bud is set; each layer and the shatter play from their moments.
-	&"ice_lotus": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 8.0, "pitch": 1.5}],
-	# Chain Bolt: a thin crackle as the bolt leaves the paw; each strike and the last play from their moments.
-	&"chain_bolt": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9}],
+	# Ice Lotus (tools/audio/make_ice_lotus_sfx.py): the bud growing; each layer, the full bloom, the shatter and the
+	# ice crumbling off an enemy play from their moments. Not cut: the trap stays whatever happens to the commander.
+	&"ice_lotus": [{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 6.0}],
+	# Chain Bolt (tools/audio/make_chain_bolt_sfx.py): the charge in the paw; its effect (chain_bolt_fx.gd)
+	# plays the strikes, which rise one by one, the last one and the dying crackle.
+	&"chain_bolt": [{"at": 0.0, "sounds": ["chain_charge.ogg"], "volume_db": VOLUME_DB - 7.0, "cut": true}],
 	# Star Shower: a rising airy shimmer as the hand goes up; each star landing and the last play from their moments.
 	&"star_shower": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.7}],
-	# After Image: a quick glassy flick as the key is taken; each image bursting plays from its moment.
-	&"after_image": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.8}],
+	# After Image (tools/audio/make_after_image_sfx.py): the air drawn back and cracks building to the burst, which
+	# plays from its moment. Not cut: the image bursts whatever happens to the commander.
+	&"after_image": [{"at": 0.0, "sounds": ["after_charge.ogg"], "volume_db": VOLUME_DB - 6.0}],
 	# Moon Stride: a soft low swell as the moon starts to wax; the bell at full, the launch and the hit play from moments.
-	# Moon Beat: the first tick of the rhythm, with no fit so game speed cannot stretch or fade it; the later ticks,
-	# the bells and the waves play from their moments.
-	&"moon_beat": [{"at": 0.0, "sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5}],
+	# Moon Beat (tools/audio/make_moon_beat_sfx.py): a crystal chime and the first beat, with no fit so game speed
+	# cannot stretch or fade it; the later beats, the mark on the line, the waves and the end play from their moments.
+	&"moon_beat": [{"at": 0.0, "sounds": ["moon_cast.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
 	# Soul Swap: a soft airy flick as the soul is left; the second press, the snap and the burst play from their moments.
 	# Star Chart: a thin rising shimmer as the lines are drawn through the stars; the burst plays from its moment.
 	&"star_chart": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.8}],
@@ -147,9 +151,13 @@ var moment_cues := {
 		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
 	},
 	&"spirit_talisman": {
-		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.2, "volume_db": VOLUME_DB - 10.0, "pitch": 1.8},
-		&"hit": {"sounds": ["sword.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 7.0, "pitch": 1.25},
-		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 6.0, "pitch": 1.35},
+		&"launch": {"sounds": ["talisman_launch_1.ogg", "talisman_launch_2.ogg", "talisman_launch_3.ogg"], "volume_db": VOLUME_DB - 7.0},
+		&"hit_red": {"sounds": ["talisman_hit_red.ogg"], "volume_db": VOLUME_DB - 4.0},
+		&"hit_yellow": {"sounds": ["talisman_hit_yellow.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"hit_blue": {"sounds": ["talisman_hit_blue.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"hit_white": {"sounds": ["talisman_hit_white.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"final": {"sounds": ["talisman_final.ogg"], "volume_db": VOLUME_DB},
+		&"burn": {"sounds": ["talisman_burn.ogg"], "volume_db": VOLUME_DB - 6.0},
 	},
 	&"nine_tails": {
 		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 11.0, "pitch": 1.6},
@@ -168,25 +176,26 @@ var moment_cues := {
 		&"shatter": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 8.0, "pitch": 1.9},
 	},
 	&"ice_lotus": {
-		&"bloom": {"sounds": ["sword.ogg"], "fit": 0.2, "volume_db": VOLUME_DB - 6.0, "pitch": 1.8},
-		&"shatter": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.7},
-	},
-	&"chain_bolt": {
-		&"strike": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 8.0, "pitch": 2.0},
-		&"final": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 5.0, "pitch": 1.5},
+		&"layer_1": {"sounds": ["ice_layer_1.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"layer_2": {"sounds": ["ice_layer_2.ogg"], "volume_db": VOLUME_DB - 5.0},
+		&"layer_3": {"sounds": ["ice_layer_3.ogg"], "volume_db": VOLUME_DB - 4.0},
+		&"full": {"sounds": ["ice_full.ogg"], "volume_db": VOLUME_DB - 5.0},
+		&"shatter": {"sounds": ["ice_shatter.ogg"], "volume_db": VOLUME_DB},
+		&"crumble": {"sounds": ["ice_crumble.ogg"], "volume_db": VOLUME_DB - 10.0},
 	},
 	&"star_shower": {
 		&"star": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9},
 		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 3.0, "pitch": 1.25},
 	},
 	&"after_image": {
-		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 7.0, "pitch": 1.6},
+		&"burst": {"sounds": ["after_burst.ogg"], "volume_db": VOLUME_DB - 2.0},
 	},
 	&"moon_beat": {
-		&"tick": {"sounds": ["sword.ogg"], "volume_db": VOLUME_DB - 8.0, "pitch": 1.5},
-		&"bell": {"sounds": ["sword_long.ogg"], "volume_db": VOLUME_DB - 7.0, "pitch": 1.95},
-		&"wave": {"sounds": ["gravity_well_burst.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.5},
-		&"miss": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 11.0, "pitch": 1.1},
+		&"tick": {"sounds": ["moon_beat.ogg"], "volume_db": VOLUME_DB - 5.0},
+		&"bell": {"sounds": ["moon_mark.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"wave": {"sounds": ["moon_hit.ogg"], "volume_db": VOLUME_DB - 1.0},
+		&"miss": {"sounds": ["moon_miss.ogg"], "volume_db": VOLUME_DB - 6.0},
+		&"end": {"sounds": ["moon_end.ogg"], "volume_db": VOLUME_DB - 6.0},
 	},
 	&"star_chart": {
 		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.3},

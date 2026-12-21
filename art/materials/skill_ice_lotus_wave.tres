@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ct7j3he5ct4nv"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_ice_lotus_wave.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_ice_lotus_wave"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/ice_color = Color(0.5, 0.82, 1, 1)
+shader_parameter/core_color = Color(0.88, 0.98, 1, 1)
+shader_parameter/petals = 8.0
+shader_parameter/notch = 0.14
+shader_parameter/run_share = 0.4
+shader_parameter/life = 0.0

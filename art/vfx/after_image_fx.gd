@@ -4,18 +4,20 @@ extends Node3D
 ## When the skill leaves an image (its image_left signal) the commander's model is copied, frozen in the pose it has
 ## at that moment: meshes are shared with the commander, the skeleton takes the bones' pose once and then stops, no
 ## player or modifier runs on the copy, and every copy of one image shares one material. The copy is a see-through
-## jade-blue body with a bright edge, and glowing cracks spread over it during the half second to the burst; a thin
-## ring on the ground lies exactly on the burst's reach. When the image bursts (the skill's burst signal) the copy goes
-## and breaks like glass: flat shards fly out (one MultiMesh, at most SHARD_POOL), a burst flashes and one wave runs
-## out to exactly the burst's reach. Only the burst the skill marks as the main beat shakes the camera, flashes light
-## and stops the game for a moment. While the skill can still take dodges a thin rim glows at the commander's feet
-## and fades over its last second. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) lowers the
-## flashes. Everything is freed when the skill is gone, however it went. Frees itself once the sprites, shards and
-## waves are over.
+## jade-blue body with a bright edge; a light sweeps up it, cracks spread from the chest through the half second to
+## the burst, small crystal bits lift off it and every crack lights together at the end. A thin ring on the ground
+## lies exactly on the burst's reach and brightens with the cracks. When the image bursts (the skill's burst signal)
+## crystals start where the body's bones stood, hold its outline for a moment and fly apart with dust behind, a pulse
+## flashes and one wave runs out to exactly the reach and breaks into short lines there. Only the burst the skill
+## marks as the main beat shakes the camera, flashes light and stops the game for a moment. Time is game time, so it
+## holds on Pause; flicker 0 (Reduce flashing) lowers the flashes. Frees itself once the sprites, shards and waves
+## are over.
 
 const SKILL_ID := &"after_image"
 ## Most shards alive at once, over every image.
-const SHARD_POOL := 40
+const SHARD_POOL := 96
+## The wave runs to the reach at 1 and breaks up there until this.
+const WAVE_END := 1.4
 ## Ring slots: an image holds one from the dodge until its wave has run out.
 const RING_SLOTS := AfterImageSkill.MAX_IMAGES * 2
 
@@ -36,10 +38,6 @@ const RING_SLOTS := AfterImageSkill.MAX_IMAGES * 2
 @export var wave_time := 0.3
 ## Lift of the rings off the ground (under the 0.05 of enemy markers).
 @export var ring_lift := 0.03
-@export_group("Rim")
-## Radius of the rim at the commander's feet, and the seconds in which it fades at the end of the skill.
-@export var rim_radius := 0.8
-@export var rim_fade_time := 1.0
 @export_group("Sprites")
 ## The ring under the feet at the cast: width in metres and seconds.
 @export var cast_ring_size := 2.6
@@ -50,13 +48,19 @@ const RING_SLOTS := AfterImageSkill.MAX_IMAGES * 2
 @export var burst_life := 0.22
 @export_range(0.0, 1.0) var reduced_core := 0.7
 @export_group("Shards")
-## Shards one image gives, their size in metres, life in seconds, sideways and upward speed, and how fast they fall.
-@export var shards_per_image := 8
-@export var shard_size := 0.42
-@export var shard_life := 0.5
-@export var shard_speed := 4.0
-@export var shard_lift := 2.5
-@export var shard_fall := 9.0
+## Crystals one image gives, their size in metres, life in seconds, sideways and upward speed, and how fast they fall.
+@export var shards_per_image := 24
+@export var shard_size := 0.34
+@export var shard_life := 0.65
+@export var shard_speed := 4.2
+@export var shard_lift := 2.2
+@export var shard_fall := 7.0
+## Seconds the crystals hold the body's outline before they fly.
+@export var shard_hold := 0.06
+## Crystal bits lifting off a cracking copy: how many a second at the start and at the burst, and their size.
+@export var bits_start := 6.0
+@export var bits_end := 45.0
+@export var bit_size := 0.1
 
 var _skill: AfterImageSkill
 var _feel: SkillFeelFx
@@ -66,9 +70,8 @@ var _reach := 3.0
 var _time := 0.0
 var _sprites: SkillSprites
 var _rings: MultiMeshInstance3D
-var _rim: MultiMeshInstance3D
 var _shard_node: MultiMeshInstance3D
-## One entry per image waiting to burst: {index, ghost, material, skeletons, settle, made, slot}.
+## One entry per image waiting to burst: {index, ghost, material, skeletons, settle, made, origin, slot, bits}.
 var _images: Array[Dictionary] = []
 ## Per ring slot: how far the wait has come (-1 when none) and how far the wave has run (-1 when none).
 var _slot_wait: Array[float] = []
@@ -110,7 +113,7 @@ func setup(skill: AfterImageSkill, feel: SkillFeelFx, tier: int, flicker: float)
 	_update()
 
 
-## The rings under the images (one flat quad drawn up to RING_SLOTS times) and the rim at the feet (one more quad).
+## The rings under the images: one flat quad drawn up to RING_SLOTS times.
 func _build_ground() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -125,24 +128,25 @@ func _build_ground() -> void:
 		_slot_wave.append(-1.0)
 		_rings.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 		_rings.multimesh.set_instance_custom_data(i, Color(-1.0, -1.0, 0.0, 0.0))
-	var rim_mat := ring_material.duplicate() as ShaderMaterial
-	rim_mat.set_shader_parameter(&"ring_m", rim_radius)
-	rim_mat.set_shader_parameter(&"half_m", rim_radius * ring_margin)
-	rim_mat.set_shader_parameter(&"flicker", 0.0)
-	_rim = _multi_node("Rim", _new_multi(quad, 1, true), rim_mat)
-	_rim.multimesh.set_instance_custom_data(0, Color(1.0, -1.0, 0.0, 0.0))
-	_rim.multimesh.visible_instance_count = 0
 
 
-## The shards: one flat triangle drawn up to SHARD_POOL times. Its UV carries the corners for the white edge.
+## The crystals: one uneven pointed shape drawn up to SHARD_POOL times; each instance stretches and turns it
+## its own way. The UV of each face carries its corners for the white edges.
 func _build_shards() -> void:
-	var mesh := ArrayMesh.new()
+	var half := shard_size * 0.5
+	var corners: Array[Vector3] = [Vector3(0.0, half * 1.5, 0.0), Vector3(half * 0.7, -half * 0.3, half * 0.15),
+			Vector3(-half * 0.45, -half * 0.5, half * 0.5), Vector3(-half * 0.25, -half * 0.2, -half * 0.55)]
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for face: Array in [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]]:
+		for i in 3:
+			vertices.append(corners[face[i]])
+			uvs.append([Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)][i])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	var half := shard_size * 0.5
-	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-half, 0.0, -half * 0.6), Vector3(half, 0.0, -half * 0.3), Vector3(-half * 0.2, 0.0, half)])
-	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
-	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)])
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var multi := _new_multi(mesh, SHARD_POOL, true)
 	multi.visible_instance_count = 0
@@ -180,7 +184,6 @@ func _process(delta: float) -> void:
 		_update()
 	else:
 		_clear_images()
-		_rim.multimesh.visible_instance_count = 0
 	if _is_finished():
 		queue_free()
 
@@ -205,7 +208,7 @@ func shard_count() -> int:
 ## The skill left an image: copy the commander's model in its pose, light the ring on the ground.
 func _on_image_left(index: int, origin: Vector3) -> void:
 	var entry := {"index": index, "ghost": null, "material": null, "skeletons": [], "settle": settle_frames,
-			"made": _skill.elapsed, "origin": origin, "slot": _free_slot()}
+			"made": _skill.elapsed, "origin": origin, "slot": _free_slot(), "bits": 0.0}
 	_copy_model(entry)
 	var slot: int = entry.slot
 	if slot >= 0:
@@ -279,6 +282,10 @@ func _update() -> void:
 		var material := entry.material as ShaderMaterial
 		if material != null:
 			material.set_shader_parameter(&"spread", progress)
+			material.set_shader_parameter(&"scan", (now - float(entry.made)) / (AfterImageSkill.BURST_DELAY * 0.6))
+			material.set_shader_parameter(&"flash", smoothstep(0.82, 1.0, progress))
+		_shed_bits(entry, progress)
+		if material != null:
 			material.set_shader_parameter(&"fade", clampf((now - float(entry.made)) / maxf(appear_time, 0.001), 0.0, 1.0))
 		var slot: int = entry.slot
 		if slot >= 0:
@@ -286,20 +293,16 @@ func _update() -> void:
 			_rings.multimesh.set_instance_custom_data(slot, Color(progress, _slot_wave[slot], 0.0, 0.0))
 		_settle(entry)
 	_rings.material_override.set_shader_parameter(&"game_time", _time)
-	_update_rim(now)
 
 
-## The rim: shown while the skill can still take dodges, fading out over the last rim_fade_time seconds.
-func _update_rim(now: float) -> void:
-	var caster := _skill.caster
-	var left := _skill.effect_length() - now
-	if not _skill.is_active() or caster == null or not is_instance_valid(caster):
-		_rim.multimesh.visible_instance_count = 0
-		return
-	var scale := rim_radius * ring_margin * 2.0
-	_rim.multimesh.visible_instance_count = 1
-	_rim.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3(scale, 1.0, scale)), caster.global_position + Vector3.UP * ring_lift))
-	(_rim.material_override as ShaderMaterial).set_shader_parameter(&"fade", clampf(left / maxf(rim_fade_time, 0.001), 0.0, 1.0))
+## Small crystal bits lifting off the copy, more of them the nearer the burst.
+func _shed_bits(entry: Dictionary, progress: float) -> void:
+	entry.bits = float(entry.bits) + get_process_delta_time() * lerpf(bits_start, bits_end, progress * progress)
+	while float(entry.bits) >= 1.0:
+		entry.bits = float(entry.bits) - 1.0
+		var out := Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0)).normalized()
+		var at: Vector3 = (entry.origin as Vector3) + out * _rng.randf_range(0.15, 0.4) + Vector3.UP * _rng.randf_range(0.2, 1.6)
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, at, out * 0.25 + Vector3.UP * 0.15, bit_size, 0.25, _glow, 2.0)
 
 
 ## Stops the skeletons of a copy a few frames after the pose was given, so nothing of it runs any more.
@@ -314,12 +317,14 @@ func _settle(entry: Dictionary) -> void:
 			skeleton.process_mode = Node.PROCESS_MODE_DISABLED
 
 
-## An image burst: the copy goes, the ring gives a wave, the shards fly; the main beat plays when the skill says.
+## An image burst: the copy goes, the ring gives a wave, the crystals fly; the main beat plays when the skill says.
 func _on_burst(index: int, point: Vector3, main_beat: bool) -> void:
+	var body: Array[Vector3] = []
 	for i in _images.size():
 		if int(_images[i].index) != index:
 			continue
 		var entry := _images[i]
+		body = _body_points(entry)
 		_free_ghost(entry)
 		var slot: int = entry.slot
 		if slot >= 0:
@@ -330,7 +335,7 @@ func _on_burst(index: int, point: Vector3, main_beat: bool) -> void:
 		break
 	var middle := point + Vector3.UP * burst_height
 	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, burst_size, burst_life, _core)
-	_throw_shards(point)
+	_throw_shards(point, body)
 	if not main_beat or _feel == null:
 		return
 	_feel.play_flash(SKILL_ID, middle, _tier)
@@ -348,7 +353,7 @@ func _step_waves(delta: float) -> void:
 		if _slot_wave[slot] < 0.0:
 			continue
 		_slot_wave[slot] += delta / maxf(wave_time, 0.001)
-		if _slot_wave[slot] >= 1.0:
+		if _slot_wave[slot] >= WAVE_END:
 			_slot_wave[slot] = -1.0
 			_rings.multimesh.set_instance_transform(slot, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 			_rings.multimesh.set_instance_custom_data(slot, Color(-1.0, -1.0, 0.0, 0.0))
@@ -356,18 +361,38 @@ func _step_waves(delta: float) -> void:
 		_write_slot(slot, _slot_wave[slot])
 
 
-## Glass shards fly out from where the body stood, fall and fade in shard_life seconds.
-func _throw_shards(point: Vector3) -> void:
+## Where the copy's bones stand, so the crystals start with the outline of the body; empty when it has none.
+func _body_points(entry: Dictionary) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for skeleton: Skeleton3D in entry.skeletons:
+		if not is_instance_valid(skeleton):
+			continue
+		for bone in skeleton.get_bone_count():
+			out.append(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+	return out
+
+
+## Crystals break out of where the body stood, hold a moment, fly apart and fade; dust goes with them.
+func _throw_shards(point: Vector3, body: Array[Vector3]) -> void:
+	var centre := point + Vector3.UP * body_height
 	for i in shards_per_image:
 		if _shards.size() >= SHARD_POOL:
-			return
-		var angle := _rng.randf() * TAU
+			break
+		var from := centre + Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.3, 0.3))
+		if not body.is_empty():
+			from = body[int(float(i) / float(shards_per_image) * float(body.size())) % body.size()]
+		var away := Vector3(from.x - point.x, 0.0, from.z - point.z)
+		if away.length() < 0.08:
+			away = Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
+		away = away.normalized().rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6))
 		var speed := shard_speed * _rng.randf_range(0.4, 1.0)
-		var vel := Vector3(cos(angle) * speed, shard_lift * _rng.randf_range(0.2, 1.0), sin(angle) * speed)
-		var from := point + Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(0.3, 1.5), _rng.randf_range(-0.3, 0.3))
-		_shards.append({"pos": from, "vel": vel, "age": 0.0, "axis": Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0),
-				_rng.randf_range(-1.0, 1.0)).normalized(), "spin": _rng.randf_range(-9.0, 9.0), "phase": _rng.randf() * TAU,
-				"scale": _rng.randf_range(0.7, 1.3)})
+		var vel := away * speed + Vector3.UP * shard_lift * _rng.randf_range(0.0, 1.0)
+		var stretch := Vector3(_rng.randf_range(0.5, 1.2), _rng.randf_range(0.6, 1.5), _rng.randf_range(0.4, 1.0))
+		_shards.append({"pos": from, "vel": vel, "age": 0.0, "axis": Vector3(_rng.randf_range(-1.0, 1.0),
+				_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized(), "spin": _rng.randf_range(-5.0, 5.0),
+				"phase": _rng.randf() * TAU, "stretch": stretch})
+		_sprites.spawn(SkillSprites.KIND_SPARK, from, vel * 0.6, bit_size * 1.4, shard_life * 0.7,
+				_glow if i % 2 == 0 else _core, 3.0, 3.0)
 
 
 func _step_shards(delta: float) -> void:
@@ -376,16 +401,23 @@ func _step_shards(delta: float) -> void:
 	while i < _shards.size():
 		var shard := _shards[i]
 		shard.age += delta
-		if float(shard.age) >= shard_life:
+		var age := float(shard.age)
+		if age >= shard_life:
 			_shards.remove_at(i)
 			continue
-		var vel: Vector3 = shard.vel
-		vel.y -= shard_fall * delta
-		shard.vel = vel
-		shard.pos = (shard.pos as Vector3) + vel * delta
-		var basis := Basis(shard.axis as Vector3, float(shard.phase) + float(shard.spin) * float(shard.age)).scaled(Vector3.ONE * float(shard.scale))
+		var moving := maxf(age - shard_hold, 0.0)
+		if moving > 0.0:
+			var vel: Vector3 = shard.vel
+			vel.y -= shard_fall * delta
+			shard.vel = vel
+			shard.pos = (shard.pos as Vector3) + vel * delta
+			# The ones that reach the ground stay there while they fade.
+			if (shard.pos as Vector3).y < 0.05:
+				shard.pos.y = 0.05
+				shard.vel = Vector3.ZERO
+		var basis := Basis(shard.axis as Vector3, float(shard.phase) + float(shard.spin) * moving) * Basis.from_scale(shard.stretch)
 		multi.set_instance_transform(i, Transform3D(basis, shard.pos))
-		multi.set_instance_custom_data(i, Color(float(shard.age) / shard_life, 0.0, 0.0, 0.0))
+		multi.set_instance_custom_data(i, Color(age / shard_life, 0.0, 0.0, 0.0))
 		i += 1
 	multi.visible_instance_count = _shards.size()
 

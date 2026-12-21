@@ -11,8 +11,9 @@ extends TimedSkill
 ## the ones left in the fan do nothing. The fan hangs behind the fox model, not behind the aim: it swings round
 ## to the model's back with a short delay. The cooldown starts when the last talisman has landed or the time is
 ## up. The skill is carried on the commander: it goes when the commander dies or enters Commander mode.
-## It never moves or holds an enemy. Its moments for the sound are "launch", "hit" and, for the last
-## blast, "final". A single tier skill.
+## They leave from the two ends of the fan in turn (PLACES), so what is left stays balanced; the last of the
+## eight flies faster. It never moves or holds an enemy. Its moments for the sound are "launch", "hit_" and the
+## colour of the blast and, for the last blast, "final". A single tier skill.
 
 const TALISMAN_COUNT := 8
 ## The colours of a talisman.
@@ -24,6 +25,10 @@ const PUSH_TIME := 0.2
 ## Game seconds from the swing that hit to the talisman leaving the fan.
 const LAUNCH_DELAY := 0.15
 const FLY_SPEED := 18.0
+## The last of the eight flies this much faster.
+const LAST_SPEED_MULT := 1.15
+## The place in the fan of each talisman, in the order they leave: the two ends first, then inwards.
+const PLACES: Array[int] = [0, 7, 1, 6, 2, 5, 3, 4]
 ## Metres above the ground a talisman aims at on its enemy.
 const TARGET_HEIGHT := 0.9
 ## The fan behind the commander: radius round it, height of its centre above the ground, and the angle it
@@ -87,6 +92,16 @@ func kind_of(index: int) -> int:
 	return _kinds[clampi(index, 0, _kinds.size() - 1)]
 
 
+## The talismans a swing has called that have not left yet: {index, share}, share running 0 to 1 until
+## it leaves. The effect curls their paper with it.
+func winding_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in _pending.size():
+		var share := 1.0 - (float(_pending[i].at) - elapsed) / LAUNCH_DELAY
+		out.append({"index": _launched + i, "share": clampf(share, 0.0, 1.0)})
+	return out
+
+
 ## How many talismans still hang in the fan: the ones a swing has called but that have not left yet
 ## still show there.
 func fan_count() -> int:
@@ -98,11 +113,12 @@ func launched_count() -> int:
 	return _launched
 
 
-## The talismans in the air: {index, pos, dir}. The effect draws them from this.
+## The talismans in the air: {index, pos, dir, left}, left being the metres still to fly. The effect draws them from this.
 func flight_states() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for flight in _flying:
-		out.append({"index": flight.index, "pos": flight.pos, "dir": flight.dir})
+		var goal: Vector3 = (flight.spot as Vector3) + Vector3.UP * TARGET_HEIGHT
+		out.append({"index": flight.index, "pos": flight.pos, "dir": flight.dir, "left": goal.distance_to(flight.pos)})
 	return out
 
 
@@ -141,7 +157,7 @@ func _advance(from: float, to: float) -> bool:
 func _launch_due(to: float) -> void:
 	while not _pending.is_empty() and to >= float(_pending[0].at):
 		var sent: Dictionary = _pending.pop_front()
-		var start := fan_slot(caster.global_position, fan_facing(), _launched)
+		var start := fan_slot(caster.global_position, fan_facing(), PLACES[_launched])
 		EventBus.skill_moment.emit(data.id, &"launch", start)
 		_flying.append({"index": _launched, "pos": start, "dir": Vector3.FORWARD, "target": sent.target, "spot": sent.spot,
 				"clock": float(sent.at), "done": false})
@@ -153,7 +169,8 @@ func _fly(flight: Dictionary, to: float) -> void:
 	_follow(flight)
 	var goal: Vector3 = (flight.spot as Vector3) + Vector3.UP * TARGET_HEIGHT
 	var offset := goal - (flight.pos as Vector3)
-	var step := FLY_SPEED * maxf(to - float(flight.clock), 0.0)
+	var speed := FLY_SPEED * (LAST_SPEED_MULT if int(flight.index) == TALISMAN_COUNT - 1 else 1.0)
+	var step := speed * maxf(to - float(flight.clock), 0.0)
 	flight.clock = to
 	if not offset.is_zero_approx():
 		flight.dir = offset.normalized()
@@ -182,7 +199,8 @@ func _blast(flight: Dictionary) -> void:
 	var kind := kind_of(int(flight.index))
 	var is_last := _pending.is_empty() and not is_sending() and _flying.all(
 			func(other: Dictionary) -> bool: return other == flight or other.done)
-	EventBus.skill_moment.emit(data.id, &"final" if is_last else &"hit", point)
+	var moment: StringName = &"final" if is_last else StringName("hit_" + String(Kind.keys()[kind]).to_lower())
+	EventBus.skill_moment.emit(data.id, moment, point)
 	blast.emit(int(flight.index), point, is_last)
 	var reach := value(&"radius") if kind == Kind.RED else TOUCH_RADIUS
 	var damage := value(&"damage") * (value(&"red_mult") if kind == Kind.RED else 1.0)

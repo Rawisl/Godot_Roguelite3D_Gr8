@@ -15,3 +15,5 @@ shader_parameter/band_m = 0.35
 shader_parameter/fade = 1.0
 shader_parameter/game_time = 0.0
 shader_parameter/flicker = 1.0
+shader_parameter/runes = 0.0
+shader_parameter/surge = -1.0

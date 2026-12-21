@@ -92,6 +92,31 @@ CC0 monster cry listed above (565954, Algoto).
 | `horde_march.wav`, `horde_roar.wav` | The enemy running in |
 | `defeat_drums.wav` | War drums and a low drone from the breach to the end |
 
+## Spirit Talisman (`audio/sfx/skills/talisman_*.ogg`)
+
+Made by the team with `tools/audio/make_talisman_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Chain Bolt (`audio/sfx/skills/chain_*.ogg`)
+
+Made by the team with `tools/audio/make_chain_bolt_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## After Image (`audio/sfx/skills/after_*.ogg`)
+
+Made by the team with `tools/audio/make_after_image_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Moon Beat (`audio/sfx/skills/moon_*.ogg`)
+
+Made by the team with `tools/audio/make_moon_beat_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Ice Lotus (`audio/sfx/skills/ice_*.ogg`)
+
+Made by the team with `tools/audio/make_ice_lotus_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
 ## Skill sounds (`audio/sfx/skills/`)
 
 Cut, time-stretched and loudness-normalised from the originals by `tools/audio/make_skill_sfx.py`.

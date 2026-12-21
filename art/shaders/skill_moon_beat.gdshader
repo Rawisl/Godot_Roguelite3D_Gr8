@@ -5,7 +5,10 @@ shader_type spatial;
 // outer edges of the ring and of the target line are at `ring` and `target`, so the effect can put them exactly
 // where the logic has them. `counting` is 1 while a press counts: the target line is then thick. `pips` holds
 // the result of each beat: 0 waiting, 1 on the beat, 2 missed. game_time comes from the effect, so it holds on
-// Pause.
+// Pause. Inside the closing ring runes and streaks of moonlight turn clockwise (`spin`, radians). A beat on the
+// beat flashes the target line and sends a small ripple off it (`flash`, 0 to 1, -1 none); a beat not taken lets
+// the ring run on past the line and fade (`ghost`, its radius, and `ghost_alpha`). `pip_flash` lights the three
+// pips together at the end.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
 uniform vec4 ring_color : source_color = vec4(0.78, 0.7, 1.0, 1.0);
@@ -28,6 +31,11 @@ uniform float line_band_thick = 0.22;
 uniform float line_strength : hint_range(0.0, 1.0) = 0.38;
 uniform float line_strength_thick : hint_range(0.0, 1.0) = 0.7;
 uniform float counting : hint_range(0.0, 1.0) = 0.0;
+uniform float spin = 0.0;
+uniform float flash = -1.0;
+uniform float ghost = 1.0;
+uniform float ghost_alpha : hint_range(0.0, 1.0) = 0.0;
+uniform float pip_flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 pips = vec3(0.0);
 // Where the pips sit: their distance from the middle, the angle between two of them and their radius, in metres
 // and radians. The middle pip is on the +Z side, the side facing the camera.
@@ -69,7 +77,29 @@ void fragment() {
 	// The target line: dim, and thick while a press counts.
 	float width = mix(line_band, line_band_thick, counting);
 	float strength = mix(line_strength, line_strength_thick, counting);
+	// A dark edge under it keeps it readable on pale ground.
+	col = over(col, vec4(0.05, 0.04, 0.1, band(r, target + 0.05, width + 0.1) * strength * 0.7));
 	col = over(col, vec4(line_color.rgb, band(r, target, width) * strength));
+	// The second thin line while a press counts, so the moment reads without sound.
+	col = over(col, vec4(core_color.rgb, band(r, target + 0.17, 0.035) * counting));
+	if (flash >= 0.0 && flash < 1.0) {
+		float left = 1.0 - flash;
+		col = over(col, vec4(core_color.rgb, band(r, target + 0.04, 0.26) * left * left * mix(0.5, 1.0, flicker)));
+		col = over(col, vec4(line_color.rgb, band(r, target + 0.9 * flash, 0.05) * left));
+	}
+	col = over(col, vec4(ring_color.rgb, band(r, ghost, ring_band * 0.7) * ghost_alpha));
+	// Runes and streaks of moonlight inside the ring, turning clockwise.
+	float a = atan(p.y, p.x + 0.00001) - spin;
+	float inner = ring - ring_band - 0.12;
+	float cell = fract(a / TAU * 16.0);
+	float slot = floor(a / TAU * 16.0);
+	float across = (r - (inner - 0.16)) / 0.16;
+	float glyph = step(abs(across), 1.0) * step(0.2, cell) * step(cell, 0.65)
+			* max(step(abs(across - 0.6 * sin(mod(slot, 16.0) * 2.4)), 0.22), step(abs(cell - 0.42), 0.05));
+	float streak = smoothstep(0.55, 1.0, sin(a * 3.0 + r * 2.5)) * smoothstep(inner - 1.0, inner - 0.3, r)
+			* step(r, inner - 0.34);
+	float inside = step(target + 0.3, r) * ring_alpha;
+	col = over(col, vec4(ring_color.rgb, (glyph * 0.55 + streak * 0.14) * inside));
 	// The ring: bright, with a glow dragged behind it and a white core.
 	float shimmer = 1.0 + 0.1 * sin(game_time * 20.0) * flicker;
 	float glow = (1.0 - smoothstep(0.0, ring_glow, ring - r)) * step(r, ring - ring_band) * 0.28;
@@ -89,6 +119,8 @@ void fragment() {
 		float halo = (1.0 - smoothstep(pip_radius, pip_radius * 2.4, d)) * step(0.5, state) * step(state, 1.5) * 0.35;
 		col = over(col, vec4(pc.rgb, halo));
 		col = over(col, vec4(pc.rgb, disc * pc.a));
+		float burst = (1.0 - smoothstep(pip_radius, pip_radius * 3.0, d)) * pip_flash;
+		col = over(col, vec4(core_color.rgb, burst * mix(0.5, 1.0, flicker)));
 	}
 	ALBEDO = col.rgb;
 	ALPHA = col.w * fade;

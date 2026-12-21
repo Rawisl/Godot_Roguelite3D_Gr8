@@ -2672,14 +2672,12 @@ func test_moon_beat() -> void:
 	await _settle()
 	var pips: Vector3 = ShaderParams.get_param(fx._ground, &"pips")
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 0.0 and pips == Vector3(1, 0, 0), "after the beat took its press the line is thin again and the first pip shows a hit")
-	var layers := _live_sprites(fx._sprites, SkillSprites.KIND_RING).filter(func(p: Dictionary) -> bool: return absf(float(p.size) * MoonBeatFx.WAVE_EDGE * 0.5 - 6.0) < 0.001)
-	assert_true(layers.size() == 2 and (layers[1].color as Color).v >= (layers[0].color as Color).v - 0.001
-			and float(layers[0].life) != float(layers[1].life), "a wave on the beat is two layers, both ending on the 6 m radius, the second brighter")
+	assert_true(fx._waves.size() == 1 and fx._waves[0].on_beat and is_equal_approx(float(fx._waves[0].radius), 6.0), "a wave on the beat ends on the 6 m radius")
 	drawn.set_clock(MoonBeatSkill.window_end(1) + 0.01)
 	await _settle()
 	pips = ShaderParams.get_param(fx._ground, &"pips")
-	layers = _live_sprites(fx._sprites, SkillSprites.KIND_RING).filter(func(p: Dictionary) -> bool: return absf(float(p.size) * MoonBeatFx.WAVE_EDGE * 0.5 - small_radius) < 0.001)
-	assert_true(pips == Vector3(1, 2, 0) and layers.size() == 1 and (layers[0].color as Color).a < 1.0, "a miss shows its pip and one dim layer ending on 3.5 m")
+	var missed: Dictionary = fx._waves.back()
+	assert_true(pips == Vector3(1, 2, 0) and not missed.on_beat and is_equal_approx(float(missed.radius), small_radius), "a miss shows its pip and its wave ends on 3.5 m")
 	drawn.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

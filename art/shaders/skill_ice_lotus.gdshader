@@ -4,7 +4,8 @@ shader_type spatial;
 // from deep blue to ice blue along `gradient_axis` over `gradient_m` metres of the mesh, and the edge of the
 // silhouette is lit by a rim. The bud also carries a white core whose glow (`core_glow`) the effect lowers as the
 // lotus runs out of time; petals leave it at 0. `fade` dims the whole mesh and game_time comes from the effect, so
-// it holds on Pause; `flicker` 0 (Reduce flashing) keeps the shimmer still and lowers the core.
+// it holds on Pause; `flicker` 0 (Reduce flashing) keeps the shimmer still and lowers the core. A petal
+// instance's custom data x is the flash of its layer just opened: a bright tip and a vein along it.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
 uniform vec4 deep_color : source_color = vec4(0.08, 0.28, 0.62, 1.0);
@@ -24,8 +25,12 @@ uniform float game_time = 0.0;
 uniform float flicker = 1.0;
 
 varying float v_along;
+varying float v_across;
+varying float v_flash;
 
 void vertex() {
+	v_across = VERTEX.x;
+	v_flash = INSTANCE_CUSTOM.x;
 	v_along = clamp(dot(VERTEX, normalize(gradient_axis)) / max(gradient_m, 0.001), 0.0, 1.0);
 }
 
@@ -39,6 +44,10 @@ void fragment() {
 	col = mix(col, rim_color.rgb, rim * 0.8);
 	float core = core_glow * pow(to_eye, 2.5) * (1.0 - 0.45 * v_along) * mix(0.55, 0.9, flicker);
 	col = mix(col, core_color.rgb, clamp(core, 0.0, 1.0));
+	float vein = (1.0 - smoothstep(0.04, 0.12, abs(v_across))) * step(0.05, v_along);
+	float tip = smoothstep(0.65, 1.0, v_along);
+	float lit = v_flash * max(vein, tip) * mix(0.5, 1.0, flicker);
+	col = mix(col, core_color.rgb, clamp(lit + core * 0.0, 0.0, 1.0));
 	ALBEDO = col;
-	ALPHA = clamp(mix(body_alpha, rim_alpha, rim) + core * 0.3, 0.0, 1.0) * fade;
+	ALPHA = clamp(mix(body_alpha, rim_alpha, rim) + core * 0.3 + lit, 0.0, 1.0) * fade;
 }
