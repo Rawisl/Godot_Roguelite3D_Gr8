@@ -13,6 +13,8 @@ uniform float piece_m : hint_range(0.2, 3.0) = 0.7;
 uniform float break_t : hint_range(0.0, 1.0) = 0.0;
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
 uniform float game_time = 0.0;
+// Metres along the path where a wave of light stands after the burst; negative none.
+uniform float wave_m = -10.0;
 uniform float flicker = 1.0;
 
 void fragment() {
@@ -22,6 +24,8 @@ void fragment() {
 	float gone = smoothstep(h * 0.7, h * 0.7 + 0.3, break_t);
 	float pulse = 1.0 + 0.12 * sin(game_time * 9.0 + UV.y * 3.0) * flicker;
 	vec3 col = mix(thread_color.rgb, core_color.rgb * mix(0.8, 1.0, flicker), pow(middle, 3.0) * 0.7);
-	ALBEDO = col * pulse;
+	float wave = exp(-pow((UV.y - wave_m) / 0.9, 2.0));
+	col = mix(col, core_color.rgb, wave);
+	ALBEDO = col * pulse * (1.0 + wave);
 	ALPHA = clamp(pow(middle, 1.2) * alpha_scale * (1.0 - gone) * fade, 0.0, 1.0);
 }

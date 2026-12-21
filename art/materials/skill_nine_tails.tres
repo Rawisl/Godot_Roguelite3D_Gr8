@@ -6,9 +6,9 @@
 resource_name = "skill_nine_tails"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/root_color = Color(1, 0.55, 0.16, 1)
-shader_parameter/tip_color = Color(0.66, 0.84, 1, 1)
-shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/root_color = Color(0.85, 0.22, 0.04, 1)
+shader_parameter/tip_color = Color(1, 0.66, 0.14, 1)
+shader_parameter/core_color = Color(1, 0.93, 0.62, 1)
 shader_parameter/rest_length = 2.4
 shader_parameter/half_width = 0.75
 shader_parameter/bend_reach = 1.4

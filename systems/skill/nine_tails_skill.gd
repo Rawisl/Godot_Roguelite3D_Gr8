@@ -96,11 +96,11 @@ func fan_facing() -> Vector3:
 	return _fan_facing
 
 
-## Fireballs in the air or forming: {tail, pos, flying}. The picture draws them from this.
+## Fireballs in the air or forming: {tail, pos, dir, flying, age}, age being the seconds since it left. The picture draws them from this.
 func fireball_states() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for ball in _balls:
-		out.append({"tail": ball.tail, "pos": ball.pos, "dir": ball.dir, "flying": ball.state == 1})
+		out.append({"tail": ball.tail, "pos": ball.pos, "dir": ball.dir, "flying": ball.state == 1, "age": ball.age})
 	return out
 
 

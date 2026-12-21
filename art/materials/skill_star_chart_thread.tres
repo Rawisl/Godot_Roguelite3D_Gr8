@@ -13,4 +13,5 @@ shader_parameter/piece_m = 0.7
 shader_parameter/break_t = 0.0
 shader_parameter/fade = 1.0
 shader_parameter/game_time = 0.0
+shader_parameter/wave_m = -10.0
 shader_parameter/flicker = 1.0

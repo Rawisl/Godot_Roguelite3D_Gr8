@@ -3,24 +3,32 @@ extends TimedSkill
 ## Eclipse: a ring of light of radius round the caster closes on it over CLOSE_TIME seconds, slowly at first
 ## and then faster, holds shut for HOLD_TIME seconds and runs back out to radius over OPEN_TIME seconds. The
 ## ring is centred on the caster while it closes and holds; when it starts back out it stays where the caster
-## stood at that moment. The closing pass hits an enemy once when the ring line
-## crosses it: the enemy stood inside the ring on the step before and the ring has now come in to its
-## distance (the nearest point of its hurt box, flat). An enemy outside the ring while it closes takes nothing
-## from this pass, and one standing on the caster is hit at the latest when the ring reaches the centre. The
-## opening pass hits an enemy once when the ring reaches it on the way out, up to radius. Both the ring and
-## the enemies move, so every step compares itself with the one before and a long frame skips nobody. The
-## cooldown counts from the cast. The skill is carried on the commander: it goes when the commander dies or
-## enters Commander mode, and the passes not yet made are lost. It never moves or holds an enemy. Its moments
-## for the sound are "hold" and "burst". A single tier skill.
+## stood at that moment.
+## While it closes it draws every enemy within radius pull metres toward the caster (an elite less by
+## elite_resist, a boss not at all); they keep their own steps. As it shuts, every enemy within radius of the
+## caster is hit once for close_damage, up to centre_bonus more the nearer the caster it stands. Each one that
+## is really hurt is marked and gives energy: 1, or 2 for an elite or a boss, up to charge_cap. With the ring
+## shut the caster gets a ward of shield points that lasts shield_time seconds, past the end of the cast. The energy is fixed then:
+## the opening pass hits an enemy once when the ring reaches it, up to radius, for burst_damage and up to
+## charge_bonus more with a full charge. A marked enemy it hits is also pushed out push metres (elites less,
+## bosses not) and slowed by slow for slow_time seconds; nothing is stunned. The cooldown counts from the end.
+## The skill is carried on the commander: it goes when the commander dies or enters Commander mode, a cast cut
+## short taking its ward with it, and the passes not yet made are lost. Its moments for the sound are "hold" and "burst". A single
+## tier skill.
 
 ## Game seconds the ring takes to close, to stay shut and to open again.
 const CLOSE_TIME := 1.0
-const HOLD_TIME := 0.15
+const HOLD_TIME := 0.4
 const OPEN_TIME := 0.35
 ## The closing ring covers 1 - progress to this power of its radius: above 1 it is slow at first and fast at the end.
 const CLOSE_EASE := 2.0
-## Metres from the centre inside which an enemy counts as standing on the caster.
-const CENTRE_REACH := 0.05
+## Game seconds between two tugs of the pull, and the metres from the caster it stops at.
+const PULL_STEP := 0.2
+const PULL_STOP := 1.0
+## Game seconds the push out takes.
+const PUSH_TIME := 0.25
+## Energy an elite or a boss gives, against 1 for any other enemy.
+const HEAVY_ENERGY := 2
 
 ## The ring is shut and holds at point.
 signal hold(point: Vector3)
@@ -28,13 +36,15 @@ signal hold(point: Vector3)
 signal burst(point: Vector3, radius: float)
 ## The ring crossed an enemy at point; opening is false for the closing pass and true for the opening one.
 signal swept(point: Vector3, opening: bool)
+## The ring shut: where the marked enemies stand and how full the charge is (0 to 1).
+signal charged(marked_points: PackedVector3Array, share: float)
 
-## Per enemy instance id: whether the ring's radius held it on the step before (closing pass only).
-var _inside_before: Dictionary = {}
 ## Where the ring started back out; INF until then.
 var _burst_centre := Vector3.INF
-var _hit_closing: Dictionary = {}
+var _marked: Dictionary = {}
 var _hit_opening: Dictionary = {}
+var _charge := 0
+var _pulls := 0
 
 
 ## The ring's radius at game second t of the cast, for a ring that starts at radius metres. The effect draws
@@ -69,14 +79,37 @@ func ends_with_commander() -> bool:
 	return true
 
 
-func _ready() -> void:
-	super._ready()
-	_remember_start()
+func effect_length() -> float:
+	return total_time()
+
+
+func cooldown_from_end() -> bool:
+	return true
+
+
+func _exit_tree() -> void:
+	# A cast that ran its course leaves the ward to run out by itself.
+	if elapsed < total_time():
+		_set_ward(0)
 
 
 ## The ring now: radius metres at the caster's feet.
 func ring_radius() -> float:
 	return ring_radius_at(elapsed, value(&"radius"))
+
+
+## Energy gathered so far, and how full that is (0 to 1).
+func charge() -> int:
+	return _charge
+
+
+func charge_share() -> float:
+	return clampf(float(_charge) / maxf(value(&"charge_cap"), 1.0), 0.0, 1.0)
+
+
+## True when the enemy was hurt by the closing hit of this cast.
+func is_marked(enemy: Node3D) -> bool:
+	return _marked.has(enemy.get_instance_id())
 
 
 ## Where the ring stays once it runs back out; INF while it still follows the caster.
@@ -91,11 +124,12 @@ func is_done() -> bool:
 
 func _advance(from: float, to: float) -> bool:
 	global_position = caster.global_position
-	if from < CLOSE_TIME:
-		_close_to(minf(to, CLOSE_TIME))
+	# One tug each PULL_STEP while it closes.
+	while _pulls * PULL_STEP < CLOSE_TIME and _pulls * PULL_STEP <= to:
+		_pull()
+		_pulls += 1
 	if crossed(from, to, CLOSE_TIME):
-		EventBus.skill_moment.emit(data.id, &"hold", caster.global_position)
-		hold.emit(caster.global_position)
+		_shut()
 	if crossed(from, to, CLOSE_TIME + HOLD_TIME):
 		_burst_centre = caster.global_position
 		EventBus.skill_moment.emit(data.id, &"burst", caster.global_position)
@@ -105,35 +139,68 @@ func _advance(from: float, to: float) -> bool:
 	return to < total_time()
 
 
-## What stood inside the ring when the cast began: the first closing step compares with this.
-func _remember_start() -> void:
+## Draws the enemies within radius a step toward the caster.
+func _pull() -> void:
+	var centre := caster.global_position
+	var step := value(&"pull") * PULL_STEP / CLOSE_TIME
+	for enemy in _enemies():
+		if not enemy.has_method(&"apply_skill_slide") or flat_distance(centre, enemy) > value(&"radius"):
+			continue
+		var offset := centre - enemy.global_position
+		offset.y = 0.0
+		var room := offset.length() - PULL_STOP
+		if room <= 0.0:
+			continue
+		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step * _give(enemy), room), PULL_STEP)
+
+
+## The share of a pull or push an enemy takes.
+func _give(enemy: Node3D) -> float:
+	return 1.0 - value(&"elite_resist") if enemy.get("is_elite") == true else 1.0
+
+
+## The ring is shut: the closing hit, the energy and marks of those it hurt, and the ward.
+func _shut() -> void:
 	var centre := caster.global_position
 	var radius := value(&"radius")
+	EventBus.skill_moment.emit(data.id, &"hold", centre)
+	hold.emit(centre)
+	var near: Array[Dictionary] = []
 	for enemy in _enemies():
-		_inside_before[enemy.get_instance_id()] = flat_distance(centre, enemy) <= radius
-
-
-## The closing pass up to game second to: every enemy the ring line crossed since the last step is hit once.
-func _close_to(to: float) -> void:
-	var centre := caster.global_position
-	var ring := ring_radius_at(to, value(&"radius"))
-	var shut := to >= CLOSE_TIME
-	var crossed_now: Array[Dictionary] = []
-	for enemy in _enemies():
-		var id := enemy.get_instance_id()
 		var distance := flat_distance(centre, enemy)
-		var was_inside: bool = _inside_before.get(id, false)
-		_inside_before[id] = distance <= ring
-		if _hit_closing.has(id):
+		if distance <= radius:
+			near.append({"enemy": enemy, "distance": distance})
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	var points := PackedVector3Array()
+	for entry in near:
+		var enemy := entry.enemy as Node3D
+		if not is_instance_valid(enemy):
 			continue
-		var crossed_line := was_inside and distance >= ring
-		var on_centre := shut and distance <= CENTRE_REACH
-		if crossed_line or on_centre:
-			crossed_now.append({"enemy": enemy, "distance": distance})
-	_strike(crossed_now, centre, value(&"close_damage"), _hit_closing, false)
+		var at := enemy.global_position
+		var id := enemy.get_instance_id()
+		var heavy: bool = enemy.get("is_elite") == true or (enemy.has_method(&"is_boss") and enemy.call(&"is_boss"))
+		var health := enemy.get("health") as HealthComponent
+		var before := health.hp if health != null else 0
+		var share := 1.0 + value(&"centre_bonus") * (1.0 - clampf(float(entry.distance) / maxf(radius, 0.001), 0.0, 1.0))
+		hit(enemy, value(&"close_damage") * share, flat_dir(centre, enemy))
+		swept.emit(at, false)
+		# A blow that did nothing marks nothing and gives no energy.
+		if health != null and is_instance_valid(health) and health.hp >= before:
+			continue
+		_marked[id] = true
+		points.append(at)
+		_charge = mini(_charge + (HEAVY_ENERGY if heavy else 1), int(value(&"charge_cap")))
+	_set_ward(roundi(value(&"shield")))
+	charged.emit(points, charge_share())
 
 
-## The opening pass up to game second to: every enemy the ring has reached on the way out is hit once.
+func _set_ward(points: int) -> void:
+	if caster != null and is_instance_valid(caster) and caster.has_method(&"set_ward"):
+		caster.call(&"set_ward", points, value(&"shield_time"))
+
+
+## The opening pass up to game second to: every enemy the ring has reached on the way out is hit once, nearest
+## first, harder the fuller the charge; a marked one is also thrown out and slowed.
 func _open_to(to: float) -> void:
 	var centre := _burst_centre if _burst_centre.is_finite() else caster.global_position
 	var ring := ring_radius_at(to, value(&"radius"))
@@ -144,20 +211,24 @@ func _open_to(to: float) -> void:
 		var distance := flat_distance(centre, enemy)
 		if distance <= ring:
 			reached.append({"enemy": enemy, "distance": distance})
-	_strike(reached, centre, value(&"burst_damage"), _hit_opening, true)
-
-
-## Hits the enemies in list, nearest first, and marks each in done. A hit can free an enemy.
-func _strike(list: Array[Dictionary], centre: Vector3, damage: float, done: Dictionary, opening: bool) -> void:
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
-	for entry in list:
+	reached.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	var damage := value(&"burst_damage") * (1.0 + value(&"charge_bonus") * charge_share())
+	for entry in reached:
 		var enemy := entry.enemy as Node3D
 		if not is_instance_valid(enemy):
 			continue
-		done[enemy.get_instance_id()] = true
+		var id := enemy.get_instance_id()
+		_hit_opening[id] = true
 		var at := enemy.global_position
-		hit(enemy, damage, flat_dir(centre, enemy))
-		swept.emit(at, opening)
+		var away := flat_dir(centre, enemy)
+		hit(enemy, damage, away)
+		swept.emit(at, true)
+		if not _marked.has(id) or not is_instance_valid(enemy):
+			continue
+		if enemy.has_method(&"apply_skill_slide"):
+			enemy.call(&"apply_skill_slide", away * value(&"push") * _give(enemy), PUSH_TIME)
+		if enemy.has_method(&"apply_slow"):
+			enemy.call(&"apply_slow", value(&"slow"), value(&"slow_time"), data.damage_type, data.id)
 
 
 ## Live, damageable enemies with a hurt box, wherever they stand.

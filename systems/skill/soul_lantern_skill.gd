@@ -80,11 +80,11 @@ func time_left() -> float:
 	return maxf(effect_length() - elapsed, 0.0)
 
 
-## The souls: {pos, state}. The effect draws them from this.
+## The souls: {pos, state, dir, rest}. The effect draws them from this.
 func soul_states() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for soul in _souls:
-		out.append({"pos": soul.pos, "state": soul.state})
+		out.append({"pos": soul.pos, "state": soul.state, "dir": soul.dir, "rest": soul.rest})
 	return out
 
 

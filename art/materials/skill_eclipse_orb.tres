@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ddj3il25yoofp"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_eclipse_orb.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_eclipse_orb"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(1, 0.71, 0.18, 1)
+shader_parameter/core_color = Color(1, 0.973, 0.851, 1)
+shader_parameter/dark_color = Color(0.129, 0.078, 0.059, 1)

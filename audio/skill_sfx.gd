@@ -87,15 +87,18 @@ var cues := {
 	# Spirit Talisman (tools/audio/make_talisman_sfx.py): a puff of magic and eight paper snaps as the fan
 	# opens; each talisman leaving, landing (by colour), the last blast and the burning play from its moments.
 	&"spirit_talisman": [{"at": 0.0, "sounds": ["talisman_summon.ogg"], "volume_db": VOLUME_DB - 5.0, "cut": true}],
-	# Nine Tails: a low airy hum while the tails open; each stab and the last sweep play from their moments.
-	&"nine_tails": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 7.0, "pitch": 0.85}],
+	# Nine Tails (tools/audio/make_nine_tails_sfx.py): the tails waking and nine ignitions; each fireball leaving
+	# and hitting and the flames dying play from moments, the low fire while they stand from its effect.
+	&"nine_tails": [{"at": 0.0, "sounds": ["tails_cast.ogg"], "volume_db": VOLUME_DB - 5.0, "cut": true}],
 	# Blood Pact (tools/audio/make_blood_pact_sfx.py): the life drawn out, pouring down and pressed together over the
 	# wind-up; the burst, the full height and the breaking play from moments.
 	&"blood_pact": [{"at": 0.0, "sounds": ["pact_pay.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
-	# Soul Lantern: a soft low chime as the lantern lights; each soul, the rise and the blast play from their moments.
-	&"soul_lantern": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 0.7}],
-	# Eclipse: a low hum while the ring closes; it drops out at the hold (the hold moment) and the burst plays from its moment.
-	&"eclipse": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 6.0, "pitch": 0.55, "cut": true}],
+	# Soul Lantern (tools/audio/make_soul_lantern_sfx.py): each hit plays from its moment; the lantern's bell, hum,
+	# souls gathered, dashes and end come from its effect (soul_lantern_fx.gd).
+	&"soul_lantern": [],
+	# Eclipse (tools/audio/make_eclipse_sfx.py): the pull rising while the ring closes; it drops out at the hold (the
+	# hold moment), so the burst comes out of silence.
+	&"eclipse": [{"at": 0.0, "sounds": ["eclipse_close.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
 	# Spirit Line (tools/audio/make_spirit_line_sfx.py): the two pylons rising and the line joining them; the ticks,
 	# the runes running low, the break and the pylons coming apart play from their moments.
 	&"spirit_line": [{"at": 0.0, "sounds": ["line_summon.ogg"], "volume_db": VOLUME_DB - 3.0}],
@@ -119,8 +122,9 @@ var cues := {
 	# cannot stretch or fade it; the later beats, the mark on the line, the waves and the end play from their moments.
 	&"moon_beat": [{"at": 0.0, "sounds": ["moon_cast.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
 	# Soul Swap: a soft airy flick as the soul is left; the second press, the snap and the burst play from their moments.
-	# Star Chart: a thin rising shimmer as the lines are drawn through the stars; the burst plays from its moment.
-	&"star_chart": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.8}],
+	# Star Chart (tools/audio/make_star_chart_sfx.py): every sound of the cast and of the waiting stars comes from
+	# its effects (star_chart_fx.gd, star_chart_motes_fx.gd).
+	&"star_chart": [],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
 }
 
@@ -164,8 +168,9 @@ var moment_cues := {
 		&"burn": {"sounds": ["talisman_burn.ogg"], "volume_db": VOLUME_DB - 6.0},
 	},
 	&"nine_tails": {
-		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.15, "volume_db": VOLUME_DB - 11.0, "pitch": 1.6},
-		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3},
+		&"launch": {"sounds": ["tails_launch_1.ogg", "tails_launch_2.ogg", "tails_launch_3.ogg"], "volume_db": VOLUME_DB - 12.0},
+		&"hit": {"sounds": ["tails_hit_1.ogg", "tails_hit_2.ogg", "tails_hit_3.ogg"], "volume_db": VOLUME_DB - 9.0},
+		&"end": {"sounds": ["tails_end.ogg"], "volume_db": VOLUME_DB - 8.0},
 	},
 	&"blood_pact": {
 		&"burst": {"sounds": ["pact_burst.ogg"], "volume_db": VOLUME_DB - 1.0},
@@ -200,16 +205,14 @@ var moment_cues := {
 		&"miss": {"sounds": ["moon_miss.ogg"], "volume_db": VOLUME_DB - 6.0},
 		&"end": {"sounds": ["moon_end.ogg"], "volume_db": VOLUME_DB - 6.0},
 	},
-	&"star_chart": {
-		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 1.3},
-	},
 	&"eclipse": {
 		&"hold": {"stops": true},
-		&"burst": {"sounds": ["ground_pound_1.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 3.0, "pitch": 0.85},
+		&"charged": {"sounds": ["eclipse_charged.ogg"], "volume_db": VOLUME_DB - 5.0},
+		&"burst": {"sounds": ["eclipse_burst.ogg"], "volume_db": VOLUME_DB + 1.0},
+		&"hit": {"sounds": ["eclipse_hit.ogg"], "volume_db": VOLUME_DB - 11.0},
 	},
 	&"soul_lantern": {
-		&"soul": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 11.0, "pitch": 1.9},
-		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 9.0, "pitch": 1.5},
+		&"hit": {"sounds": ["soul_hit_1.ogg", "soul_hit_2.ogg"], "volume_db": VOLUME_DB - 9.0},
 	},
 	&"fox_fire": {
 		&"launch": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},

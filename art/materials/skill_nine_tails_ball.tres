@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://06rti8o8e7t5"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_nine_tails_ball.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_nine_tails_ball"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.96, 0.75, 1)
+shader_parameter/flame_color = Color(1, 0.5, 0.08, 1)
+shader_parameter/deep_color = Color(0.75, 0.14, 0.02, 1)

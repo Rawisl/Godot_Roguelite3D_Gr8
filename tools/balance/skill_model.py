@@ -88,8 +88,8 @@ BEAT_ON, BEAT_MISS, BEAT_MISS_SHARE, BEAT_BUSY = 2, 1, 0.5, 2.4
 CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
 ## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less, Mirror Array's second lap
-# makes it hit for more.
-TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6}
+# makes it hit for more, and so do the bonuses of Eclipse's centre and charge.
+TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25}
 
 # Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
 # rank, so the area is neither fitted nor checked against the rank target.
@@ -175,7 +175,9 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "mirror_array":
             return ARRAY_PASSES * v("damage") + v("shatter_damage")
         case "eclipse":
-            return v("close_damage") + v("burst_damage")
+            # A crowd stands half way in on average and fills half the charge.
+            return (v("close_damage") * (1 + v("centre_bonus") * 0.5)
+                    + v("burst_damage") * (1 + v("charge_bonus") * 0.5))
         case "star_chart":
             return v("damage") + CHART_STARS * v("star_damage")
         case "nine_tails":

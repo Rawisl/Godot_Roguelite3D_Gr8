@@ -308,6 +308,9 @@ var _deploy_locator: DeployLocator
 var skill_runner: SkillRunner
 ## The shield layer Spirit Shield puts up.
 var shield := CommanderShield.new()
+## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
+var _ward_left := 0
+var _ward_time := 0.0
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
@@ -826,6 +829,10 @@ func _physics_in_town(camera: Camera3D, delta: float) -> void:
 func _update_cooldowns_and_timers(delta: float) -> void:
 	if _skill_guard_left > 0.0:
 		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
+	if _ward_left > 0:
+		_ward_time -= delta
+		if _ward_time <= 0.0 or is_dead or is_in_town():
+			set_ward(0)
 	if _spin_loop_left > 0.0:
 		_spin_loop_left = maxf(0.0, _spin_loop_left - delta)
 	if is_instance_valid(_weapon_run_state) and _weapon_run_state.chain_cd > 0.0:
@@ -2497,6 +2504,13 @@ func take_damage(damage_input: Variant) -> void:
 		if is_using_skill:
 			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 
+	if not info.is_true and _ward_left > 0:
+		var soaked := mini(_ward_left, final_amount)
+		_ward_left -= soaked
+		final_amount -= soaked
+		if final_amount <= 0:
+			return
+
 	var processed_info := DamageInfo.new(
 		final_amount,
 		info.damage_type,
@@ -2534,6 +2548,21 @@ func take_damage(damage_input: Variant) -> void:
 		_hit_reaction_timer = KNOCKBACK_DURATION
 		if _anim_player != null and _anim_player.has_animation(ANIM_HIT):
 			_anim_player.play(ANIM_HIT, 0.05)
+
+
+## Puts up a ward of points for seconds (it does not add to one already up); 0 points takes it away. It also
+## goes when the commander dies or goes into the town.
+func set_ward(points: int, seconds := 0.0) -> void:
+	_ward_time = maxf(seconds, 0.0)
+	_ward_left = maxi(points, 0) if _ward_time > 0.0 else 0
+
+
+func ward_left() -> int:
+	return _ward_left
+
+
+func ward_time_left() -> float:
+	return _ward_time if _ward_left > 0 else 0.0
 
 
 ## Poison pools call this each tick. Inside the Town it takes no new effect.
@@ -2788,6 +2817,7 @@ func _on_died() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	set_ward(0)
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0

@@ -1189,153 +1189,103 @@ func test_eclipse() -> void:
 			and data.get_value(&"radius", 1) == 8.0, "220, 285, 350 percent closing, 400, 520, 640 bursting, 8 m")
 	assert_true(commander_scene_instants().has(&"eclipse"), "it is cast at the press with no clip")
 
-	# The ring: 8 m at the press, shut at 1 s, shut through the hold, 8 m again at 1.5 s, slow then fast.
-	var r0 := EclipseSkill.ring_radius_at(0.0, 8.0)
-	assert_true(is_equal_approx(r0, 8.0) and is_zero_approx(EclipseSkill.ring_radius_at(1.0, 8.0))
-			and is_zero_approx(EclipseSkill.ring_radius_at(1.1, 8.0)) and is_zero_approx(EclipseSkill.ring_radius_at(1.15, 8.0))
-			and is_equal_approx(EclipseSkill.ring_radius_at(1.5, 8.0), 8.0) and is_equal_approx(EclipseSkill.ring_radius_at(9.0, 8.0), 8.0),
-			"the ring is 8 m at the press and at 1.5 s, shut from 1.0 to 1.15 s")
+	assert_true(data.get_value(&"charge_cap", 1) == 8.0 and data.get_value(&"charge_bonus", 1) == 0.5 and data.get_value(&"centre_bonus", 1) == 0.5
+			and data.get_value(&"shield", 1) == 25.0 and data.get_value(&"shield", 3) == 40.0, "a charge of 8 for up to 50 percent more, a ward of 25 to 40")
+
+	# The ring: 8 m at the press, shut from 1.0 to 1.4 s, 8 m again at 1.75 s, slow then fast.
+	assert_true(is_equal_approx(EclipseSkill.ring_radius_at(0.0, 8.0), 8.0) and is_zero_approx(EclipseSkill.ring_radius_at(1.0, 8.0))
+			and is_zero_approx(EclipseSkill.ring_radius_at(1.4, 8.0)) and is_equal_approx(EclipseSkill.ring_radius_at(1.75, 8.0), 8.0),
+			"the ring is 8 m at the press and at 1.75 s, shut from 1.0 to 1.4 s")
 	assert_true(8.0 - EclipseSkill.ring_radius_at(0.5, 8.0) < EclipseSkill.ring_radius_at(0.5, 8.0) - EclipseSkill.ring_radius_at(1.0, 8.0),
 			"it closes slowly at first and then faster")
 
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
-	var close_hit := DamageInfo.skill_hit(220.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	var burst_hit := DamageInfo.skill_hit(400.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	var near := _new_enemy(GRUNT, Vector3(2.0, 0, 0))
-	var middle := _new_enemy(GRUNT, Vector3(0, 0, 5.0))
-	var far := _new_enemy(GRUNT, Vector3(-7.0, 0, 0))
-	var outside := _new_enemy(GRUNT, Vector3(0, 0, -11.0))
+	var field := Vector3(300.0, 0, 300.0)
+	commander.global_position = field
+	var near := _new_enemy(GRUNT, field + Vector3(2.0, 0, 0))
+	var far := _new_enemy(GRUNT, field + Vector3(-7.0, 0, 0))
+	var elite := _new_enemy(GRUNT, field + Vector3(0, 0, 7.0))
+	elite.is_elite = true
+	var outside := _new_enemy(GRUNT, field + Vector3(0, 0, -11.0))
 	await _settle()
 	var effect := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
 	effect.set_physics_process(false)
-	assert_true(not effect.cooldown_from_end() and effect.effect_length() == 0.0 and effect.ends_with_commander(),
-			"the cooldown counts from the cast and the skill is carried on the commander")
+	assert_true(effect.cooldown_from_end() and is_equal_approx(effect.effect_length(), 1.75) and effect.ends_with_commander(),
+			"the cooldown counts from the end of the cast and the skill is carried on the commander")
 	var moments: Array[StringName] = []
 	var moment_listener := func(id: StringName, moment: StringName, _point: Vector3) -> void:
 		if id == &"eclipse":
 			moments.append(moment)
 	EventBus.skill_moment.connect(moment_listener)
-	var bursts: Array = []
-	effect.burst.connect(func(point: Vector3, radius: float) -> void: bursts.append([point, radius]))
 
-	# Pass one: each enemy is hit when the ring comes in to its distance, once, and not before.
-	var near_at := EclipseSkill.flat_distance(commander.global_position, near)
-	var middle_at := EclipseSkill.flat_distance(commander.global_position, middle)
-	var far_at := EclipseSkill.flat_distance(commander.global_position, far)
-	var near_time := sqrt(1.0 - near_at / 8.0)
-	var middle_time := sqrt(1.0 - middle_at / 8.0)
-	var far_time := sqrt(1.0 - far_at / 8.0)
-	var first_hit := {}
-	var elapsed := 0.0
-	while elapsed < 0.999:
-		elapsed = minf(elapsed + 0.02, 1.0)
-		_tick_to(effect, elapsed)
-		for enemy: Enemy in [near, middle, far]:
-			if _hp_lost(enemy) > 0 and not first_hit.has(enemy):
-				first_hit[enemy] = elapsed
-	assert_true(first_hit.size() == 3 and absf(first_hit[far] - far_time) < 0.04 and absf(first_hit[middle] - middle_time) < 0.04
-			and absf(first_hit[near] - near_time) < 0.04, "each enemy is hit the moment the ring comes in to its distance (%s vs %f %f %f)" % [first_hit.values(), far_time, middle_time, near_time])
-	assert_true(first_hit[far] < first_hit[middle] and first_hit[middle] < first_hit[near], "the farthest is crossed first")
-	assert_true(_hp_lost(near) == close_hit and _hp_lost(middle) == close_hit and _hp_lost(far) == close_hit,
-			"each takes the closing damage once (%d %d %d vs %d)" % [_hp_lost(near), _hp_lost(middle), _hp_lost(far), close_hit])
-	assert_true(_hp_lost(outside) == 0, "an enemy outside the ring while it closes takes nothing from this pass")
-	assert_true(moments.is_empty() or not moments.has(&"burst"), "the burst has not gone off yet")
-	_tick_to(effect, 1.1)
-	assert_true(moments == [&"hold"] and _hp_lost(near) == close_hit, "the hold is announced once and nothing is hit in it")
+	# While it closes: enemies inside are drawn in, an elite less, and nothing is hurt yet.
+	_tick_to(effect, 0.0)
+	assert_true(near._nudge_timer > 0.0 and far._nudge_timer > 0.0 and outside._nudge_timer <= 0.0, "the enemies within 8 m are drawn in, the one outside is not")
+	assert_true(far._nudge_offset.length() > elite._nudge_offset.length() and far._nudge_offset.x > 0.0,
+			"the pull is toward the commander and weaker on an elite (%.2f vs %.2f)" % [far._nudge_offset.length(), elite._nudge_offset.length()])
+	_tick_to(effect, 0.99)
+	assert_true(_hp_lost(near) == 0 and _hp_lost(far) == 0, "the closing hits only as the ring shuts")
 
-	# Pass two: the ring reaches each enemy on the way out, once.
-	_tick_to(effect, 1.15)
-	assert_true(moments == [&"hold", &"burst"] and bursts.size() == 1 and is_equal_approx(bursts[0][1], 8.0), "the burst is announced at 1.15 s, 8 m wide")
-	var after_burst := {}
-	elapsed = 1.15
-	while elapsed < 1.499:
-		elapsed = minf(elapsed + 0.02, 1.5)
-		_tick_to(effect, elapsed)
-		for enemy: Enemy in [near, middle, far]:
-			if _hp_lost(enemy) > close_hit and not after_burst.has(enemy):
-				after_burst[enemy] = elapsed
-	assert_true(after_burst.size() == 3 and after_burst[near] < after_burst[middle] and after_burst[middle] < after_burst[far],
-			"the ring reaches the nearest first on the way out")
-	assert_true(_hp_lost(near) == close_hit + burst_hit and _hp_lost(middle) == close_hit + burst_hit and _hp_lost(far) == close_hit + burst_hit,
-			"each takes both passes once (%d vs %d)" % [_hp_lost(far), close_hit + burst_hit])
+	# It shuts: one hit, harder nearer the middle; marks, energy and the ward.
+	_tick_to(effect, 1.0)
+	var near_close := _hp_lost(near)
+	var far_close := _hp_lost(far)
+	var base := DamageInfo.skill_hit(220.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	assert_true(far_close > base and near_close > far_close, "the nearer an enemy the harder the closing hit (%d, %d, base %d)" % [near_close, far_close, base])
+	assert_true(effect.charge() == 4 and effect.is_marked(near) and effect.is_marked(elite) and not effect.is_marked(outside),
+			"two grunts give 1 each and an elite 2 (%d)" % effect.charge())
+	assert_true(commander.ward_left() == 25 and moments.has(&"hold"), "the ward goes up as the ring shuts")
+	var hp_before: int = commander.health.hp
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	assert_true(commander.health.hp == hp_before and commander.ward_left() < 25, "the ward soaks a blow")
+
+	# The burst: harder with the charge; the marked are pushed out and slowed, nobody is stunned.
+	near._nudge_timer = 0.0
+	_tick_to(effect, 1.74)
+	var burst_hit := DamageInfo.skill_hit(400.0 * 1.25, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	assert_true(moments.has(&"burst") and _hp_lost(near) - near_close == burst_hit and _hp_lost(far) - far_close == burst_hit,
+			"half a charge makes the burst a quarter harder (%d vs %d)" % [_hp_lost(near) - near_close, burst_hit])
+	assert_true(near._nudge_timer > 0.0 and near._nudge_offset.x > 0.0 and near.slow_timer > 0.0 and near.poise_break_timer <= 0.0,
+			"a marked enemy is pushed out and slowed, not stunned")
 	assert_true(_hp_lost(outside) == 0, "an enemy past 8 m is never hit")
-	assert_true(near.global_position == Vector3(2.0, 0, 0) and near._nudge_timer <= 0.0 and near.slow_timer <= 0.0 and near.poise_break_timer <= 0.0,
-			"the enemy is not moved, slowed or stunned")
+	_tick_to(effect, 1.75)
+	assert_true(commander.ward_left() > 0 and is_equal_approx(commander.ward_time_left(), 3.0), "the ward outlives the cast, 3 s of it")
+	commander._update_cooldowns_and_timers(3.1)
+	assert_true(commander.ward_left() == 0, "and runs out after 3 s")
 	await get_tree().process_frame
-	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the cast is over at 1.5 s")
+	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the cast is over at 1.75 s")
 	EventBus.skill_moment.disconnect(moment_listener)
-
-	# One long frame: both passes hit everyone once, and not the enemy past 8 m.
-	var long_a := _new_enemy(GRUNT, Vector3(1.0, 0, 1.0))
-	var long_b := _new_enemy(GRUNT, Vector3(-4.0, 0, 3.0))
-	var long_c := _new_enemy(GRUNT, Vector3(7.0, 0, 0))
-	var long_out := _new_enemy(GRUNT, Vector3(0, 0, 12.0))
-	for gone in [near, middle, far, outside]:
-		gone.queue_free()
-	await _settle()
-	var long_effect := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
-	long_effect.set_physics_process(false)
-	long_effect.tick(2.0)
-	assert_true(_hp_lost(long_a) == close_hit + burst_hit and _hp_lost(long_b) == close_hit + burst_hit and _hp_lost(long_c) == close_hit + burst_hit,
-			"a single 2 second frame hits everyone inside once in each pass (%d %d %d)" % [_hp_lost(long_a), _hp_lost(long_b), _hp_lost(long_c)])
-	assert_true(_hp_lost(long_out) == 0, "and not the one past 8 m")
-	for gone in [long_a, long_b, long_c, long_out]:
+	for gone in [near, far, elite, outside]:
 		gone.queue_free()
 	await _settle()
 
-	# An enemy standing on the commander is hit by the time the ring reaches the centre.
-	var on_feet := _new_enemy(GRUNT, Vector3.ZERO)
+	# Nobody about: both passes still run, with no charge; a full crowd caps the charge at 8.
+	var alone := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
+	alone.set_physics_process(false)
+	alone.tick(1.2)
+	assert_true(alone.charge() == 0 and commander.ward_left() == 25, "an empty cast has no charge but still wards")
+	alone.tick(1.0)
+	await get_tree().process_frame
+	assert_true(commander.ward_left() == 25, "and ends, its ward still up")
+	var cut_short := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
+	cut_short.set_physics_process(false)
+	cut_short.tick(1.2)
+	cut_short.free()
+	assert_true(commander.ward_left() == 0, "a cast cut short takes its ward with it")
+	var crowd: Array[Enemy] = []
+	for i in 10:
+		crowd.append(_new_enemy(GRUNT, field + Vector3(2.0 + 0.4 * i, 0, 1.0)))
 	await _settle()
-	var centred := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
-	centred.set_physics_process(false)
-	_tick_to(centred, 1.0)
-	assert_true(_hp_lost(on_feet) == close_hit, "an enemy on the commander is hit at the latest when the ring reaches 0 (%d)" % _hp_lost(on_feet))
-	centred.queue_free()
-	on_feet.queue_free()
-	await _settle()
-
-	# An enemy walking out through the closing ring is hit once as the ring crosses it; one that walks in behind the ring is not.
-	var walker_out := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
-	var walker_in := _new_enemy(GRUNT, Vector3(0, 0, 9.0))
-	await _settle()
-	var walk := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
-	walk.set_physics_process(false)
-	_tick_to(walk, 0.4)
-	assert_true(_hp_lost(walker_out) == 0 and _hp_lost(walker_in) == 0, "nothing is hit before the ring reaches anyone")
-	# At 0.5 s the ring is 6 m. The first enemy steps out to 7.5 m (through the line); the second comes in from 9 m to 6.8 m, still behind it.
-	walker_out.global_position = Vector3(7.5, 0, 0)
-	walker_in.global_position = Vector3(0, 0, 6.8)
-	_tick_to(walk, 0.5)
-	assert_true(_hp_lost(walker_out) == close_hit, "an enemy that walks out through the ring is hit once as it crosses (%d)" % _hp_lost(walker_out))
-	assert_true(_hp_lost(walker_in) == 0, "an enemy that walks in behind the ring is not hit by the closing pass")
-	_tick_to(walk, 1.1)
-	assert_true(_hp_lost(walker_out) == close_hit and _hp_lost(walker_in) == 0, "neither is hit again by the end of the closing")
-	_tick_to(walk, 1.5)
-	assert_true(_hp_lost(walker_out) == close_hit + burst_hit and _hp_lost(walker_in) == burst_hit, "the opening pass reaches both once")
-	walker_out.queue_free()
-	walker_in.queue_free()
-	await _settle()
-
-	# The commander moves while the ring closes: the ring is centred on it all the time and an enemy it walks up to is crossed by the ring.
-	var stay := _new_enemy(GRUNT, Vector3(7.0, 0, 0))
-	await _settle()
-	var moving := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as EclipseSkill
-	moving.set_physics_process(false)
-	_tick_to(moving, 0.3)
-	commander.global_position = Vector3(5.0, 0, 0)
-	_tick_to(moving, 0.4)
-	assert_true(moving.global_position.is_equal_approx(Vector3(5.0, 0, 0)), "the ring follows the commander")
-	assert_true(_hp_lost(stay) == 0, "an enemy the commander walked up to is not crossed before the ring comes in to it")
-	var stay_at := EclipseSkill.flat_distance(commander.global_position, stay)
-	var stay_time := sqrt(1.0 - stay_at / 8.0)
-	_tick_to(moving, stay_time - 0.05)
-	assert_true(_hp_lost(stay) == 0, "still not before the ring reaches its new distance")
-	_tick_to(moving, stay_time + 0.05)
-	assert_true(_hp_lost(stay) == close_hit, "the ring crosses it at the distance from the commander's new place (%d)" % _hp_lost(stay))
-	moving.queue_free()
+	var full := TimedSkill.spawn(EclipseSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as EclipseSkill
+	full.set_physics_process(false)
+	full.tick(3.0)
+	assert_true(full.charge() == 8, "ten enemies fill the charge to its cap of 8 (%d)" % full.charge())
+	assert_true(crowd.all(func(foe: Enemy) -> bool: return _hp_lost(foe) > 0), "one long frame hits everyone")
+	for gone in crowd:
+		gone.queue_free()
+	commander.set_ward(0)
 	commander.global_position = Vector3.ZERO
-	stay.queue_free()
 	await _settle()
 
 	# The picture: the ring's edge is on the radius that hits, the ground is under enemy markers and dark by at most a quarter.
@@ -2497,8 +2447,8 @@ func test_moon_beat() -> void:
 	var all := await _beat_run(data, commander, [MoonBeatSkill.beat_end(0), MoonBeatSkill.beat_end(1), MoonBeatSkill.beat_end(2)], 3.0)
 	assert_true(all.waves.size() == 3 and all.waves.all(func(w: Array) -> bool: return bool(w[2]) and is_equal_approx(float(w[1]), 6.0))
 			and not bool(all.waves[0][3]) and not bool(all.waves[1][3]) and bool(all.waves[2][3]), "three waves of 6 m, the main beat on the third only")
-	assert_true(_hp_lost(all.near) == 3 * full and _hp_lost(all.middle) == 3 * full and _hp_lost(all.far) == 0,
-			"each wave hits each enemy once: three full hits, none beyond 6 m (%d %d)" % [_hp_lost(all.near), _hp_lost(all.middle)])
+	assert_true(_hp_lost(all.near) == 5 * full and _hp_lost(all.middle) == 5 * full and _hp_lost(all.far) == 0,
+			"each wave hits each enemy once, the third three times as hard with every beat on time, none beyond 6 m (%d %d)" % [_hp_lost(all.near), _hp_lost(all.middle)])
 	assert_true(all.moments == [&"bell", &"tick", &"wave", &"bell", &"tick", &"wave", &"bell", &"wave"],
 			"a bell at each end, a tick at the start of beats 2 and 3, a wave at each press (%s)" % [all.moments])
 	assert_true(all.near.global_position == Vector3(2.0, 0, 0) and all.near._nudge_timer <= 0.0 and all.near.slow_timer <= 0.0 and all.near.poise_break_timer <= 0.0,

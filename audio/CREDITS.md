@@ -127,6 +127,26 @@ synthesized in Python (numpy), no recordings and no licence needed.
 Made by the team with `tools/audio/make_mirror_array_sfx.py` and `tools/audio/make_star_shower_sfx.py`:
 synthesized in Python (numpy), no recordings and no licence needed.
 
+## Nine Tails (`audio/sfx/skills/tails_*.ogg`)
+
+Made by the team with `tools/audio/make_nine_tails_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Soul Lantern (`audio/sfx/skills/soul_*.ogg`)
+
+Made by the team with `tools/audio/make_soul_lantern_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Eclipse (`audio/sfx/skills/eclipse_*.ogg`)
+
+Made by the team with `tools/audio/make_eclipse_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
+## Star Chart (`audio/sfx/skills/chart_*.ogg`)
+
+Made by the team with `tools/audio/make_star_chart_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
 ## Skill sounds (`audio/sfx/skills/`)
 
 Cut, time-stretched and loudness-normalised from the originals by `tools/audio/make_skill_sfx.py`.

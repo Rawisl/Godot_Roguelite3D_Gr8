@@ -6,8 +6,10 @@ shader_type spatial;
 // data, x: reach, from about -1 (drawn back) through 0 (hanging at rest_length) to 1 (stretched to the full
 // length); y: bend, -1..1 sideways (the tip swings out as it grows); z: dissolve, 0 solid to 1 gone, eating the
 // tail from the root; w: a seed in 0..1 that offsets the sway, plus 1 for a tail twice as wide. Alpha is
-// lower near the root so the fan stays see-through next to the fox. game_time comes from the effect, so it
-// holds on Pause.
+// lower near the root so the fan stays see-through next to the fox. Flame runs from root to tip all the time;
+// the instance colour carries: r how far the fire has run up the tail as it wakes, g how much fire is gathered
+// at its tip for the next fireball, b the flick of a fireball just let go. game_time comes from the effect, so
+// it holds on Pause.
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 root_color : source_color = vec4(1.0, 0.55, 0.16, 1.0);
@@ -33,11 +35,15 @@ uniform float flicker = 1.0;
 
 varying vec4 v_data;
 varying float v_seed;
+varying vec3 v_fire;
 
 vec3 tail_centre(float t, float ext, float bend, float phase, float reach) {
 	float calm = 1.0 - clamp(reach, 0.0, 1.0);
-	float x = (bend * bend_reach + sin(game_time * sway_speed + phase) * sway_amount * calm) * t * t;
-	float y = arch_height * sin(PI * t) * calm;
+	// Each tail waves at its own pace, and a second smaller wave runs out along it.
+	float pace = sway_speed * (0.75 + 0.5 * fract(phase * 0.37));
+	float wave = sin(game_time * pace * 2.1 - t * 6.0 + phase * 1.7) * 0.16 * t;
+	float x = (bend * bend_reach + sin(game_time * pace + phase) * sway_amount * calm) * t * t + wave;
+	float y = arch_height * sin(PI * t) * calm + cos(game_time * pace * 0.8 + phase) * sway_amount * 0.45 * t * t;
 	return vec3(x, y, -ext * t);
 }
 
@@ -67,6 +73,7 @@ void vertex() {
 	vec3 world_point = world_centre + across * side * width;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world_point, 1.0);
 	v_data = vec4(t, side, reach, INSTANCE_CUSTOM.z);
+	v_fire = COLOR.rgb;
 	v_seed = seed;
 }
 
@@ -86,6 +93,18 @@ void fragment() {
 	float pulse = 1.0 + 0.15 * sin(game_time * 22.0 + v_seed * TAU) * flicker;
 	float core = spine * mix(0.3, 1.0, reach) * mix(0.7, 1.0, flicker) * pulse;
 	colour = mix(colour, core_color.rgb, clamp(core, 0.0, 1.0));
-	ALBEDO = colour * mix(idle_light, 1.0, reach);
-	ALPHA = body * keep * root;
+	// Tongues of flame climbing from the root to the tip.
+	float climb = t * 9.0 - game_time * 5.0 + v_seed * 11.0;
+	float flame = pow(0.5 + 0.5 * sin(climb + sin(t * 21.0 - game_time * 7.0 + v_data.y * 3.0) * 1.6), 3.0);
+	colour = mix(colour, core_color.rgb, flame * spine * 0.55 * mix(0.5, 1.0, flicker));
+	// The fire waking: nothing is lit past how far it has run, with a bright front.
+	float run = v_fire.r * 1.15;
+	float woken = 1.0 - smoothstep(run - 0.1, run, t);
+	float front = exp(-pow((t - run + 0.06) / 0.07, 2.0)) * step(v_fire.r, 0.999);
+	// Fire gathering at the tip, and the flick that lets it go.
+	float tip = smoothstep(0.55, 1.0, t);
+	colour = mix(colour, core_color.rgb, clamp(tip * v_fire.g * 0.85 + front + tip * v_fire.b, 0.0, 1.0));
+	float light = mix(idle_light, 1.0, clamp(reach + v_fire.g * tip + v_fire.b, 0.0, 1.0));
+	ALBEDO = colour * light * mix(0.35, 1.0, woken);
+	ALPHA = clamp(body * keep * root * (1.0 + flame * 0.25 + tip * v_fire.g * 0.4), 0.0, 1.0);
 }

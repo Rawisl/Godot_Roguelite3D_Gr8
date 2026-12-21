@@ -3,20 +3,34 @@ extends Node3D
 ## One cast of Star Chart, drawn from a live StarChartSkill so the picture can never drift from the logic. The area
 ## is one flat mesh built from the skill's own outline: a thin band along it whose bright edge ends exactly on the
 ## outline that hits, and a fan inside. At the press thin lines run from the commander through each star used and back
-## in line_time seconds, a small light opening on each star as the line reaches it. Then the area lights up with a
+## in line_time seconds, a small light opening on each star as the line reaches it; spokes also shoot from the
+## commander straight to each star one after another (with no star, a six pointed figure inside the circle), and a
+## mark opens on every corner. At the burst a wave of light runs along the lines. Then the area lights up with a
 ## faint pattern of stars, and in the last of the wait the light runs in from the outline, the corners first, to
 ## the middle. When the skill bursts (its burst signal) the whole area flashes, a core light and a few sparks go off,
-## star dust rises, and the lines break up piece by piece; that is the only beat that shakes the camera, flashes light
+## star dust rises, and the lines break up piece by piece. A six pointed mark turns under every enemy it stunned (never
+## a boss) and breaks into sparks when the stun ends; that is the only beat that shakes the camera, flashes light
 ## and stops the game for a moment. A small spark marks each enemy it touched. The ground mesh sits below the floor
 ## markers of enemy attacks and is drawn before them (its material's render priority), and its fill stays faint, so
 ## those stay readable. The cast opens a thin ring under the feet. Time is game time, so it holds on Pause; flicker 0
 ## (Reduce flashing) keeps the stars still and lowers the core. A skill cut before its burst takes the picture
-## away at once. Frees itself once the area and its sprites have gone.
+## away at once. Frees itself once the area, the marks and the sprites have gone.
 
 const SKILL_ID := &"star_chart"
+## Most marks at once: the corners and the stunned enemies.
+const SIGILS := 48
 
 @export var area_material: ShaderMaterial = preload("res://art/materials/skill_star_chart.tres")
 @export var thread_material: ShaderMaterial = preload("res://art/materials/skill_star_chart_thread.tres")
+@export var sigil_material: ShaderMaterial = preload("res://art/materials/skill_star_chart_sigil.tres")
+## Seconds between two spokes and each takes to reach its end.
+@export var spoke_gap := 0.07
+@export var spoke_time := 0.14
+## Metres across of the mark on a corner and under a stunned enemy.
+@export var corner_sigil := 1.7
+@export var stun_sigil := 1.4
+## Metres a second the wave of light runs along the lines after the burst.
+@export var wave_speed := 40.0
 @export_group("Ground")
 ## Lift of the area and of the lines off the ground (under the 0.05 of enemy markers).
 @export var ground_lift := 0.03
@@ -96,6 +110,17 @@ var _thread_mesh: ImmediateMesh
 var _star := Color.WHITE
 var _core := Color.WHITE
 var _rng := RandomNumberGenerator.new()
+## The spokes: [from, to] pairs.
+var _spokes: Array = []
+var _sigils: MultiMesh
+## Enemies stunned by the burst, and where the burst touched, looked at one frame later.
+var _stunned: Array = []
+var _touched := PackedVector3Array()
+var _voice: AudioStreamPlayer
+
+
+## Seconds the burst stuns for, kept because the skill has gone while the marks still turn.
+var _skill_stun := 3.0
 
 
 ## skill is the live StarChartSkill; feel plays the main beat; flicker is 1, or 0 to keep the stars still.
@@ -104,6 +129,7 @@ func setup(skill: StarChartSkill, feel: SkillFeelFx, tier: int, flicker: float) 
 	_feel = feel
 	_tier = tier
 	_flicker = flicker
+	_skill_stun = skill.value(&"stun")
 	_rng.randomize()
 	area_material = area_material.duplicate() as ShaderMaterial
 	thread_material = thread_material.duplicate() as ShaderMaterial
@@ -125,6 +151,9 @@ func setup(skill: StarChartSkill, feel: SkillFeelFx, tier: int, flicker: float) 
 	_make_path()
 	_build_ground()
 	_build_thread()
+	_make_spokes()
+	_build_sigils()
+	_play("chart_cast", -6.0)
 	skill.burst.connect(_on_burst)
 	InstantCastRing.play(_sprites, _corners[0], cast_ring_size, cast_ring_life, _star)
 	_update()
@@ -140,7 +169,9 @@ func _process(delta: float) -> void:
 	if _cut:
 		_cut_time += delta
 	_update()
-	if _is_done() and not _sprites.busy():
+	_find_stunned()
+	_update_sigils()
+	if _is_done() and not _sprites.busy() and _stunned.is_empty() and not _voice.playing:
 		queue_free()
 
 
@@ -267,6 +298,7 @@ func _update() -> void:
 	thread_material.set_shader_parameter(&"break_t", breaking)
 	thread_material.set_shader_parameter(&"fade", fade)
 	thread_material.set_shader_parameter(&"game_time", _time)
+	thread_material.set_shader_parameter(&"wave_m", _burst_time * wave_speed if _burst_time >= 0.0 else -10.0)
 	_ground.visible = not _is_done()
 	_thread.visible = not _is_done()
 	_update_thread(clampf(_time / maxf(line_time, 0.001), 0.0, 1.0))
@@ -281,6 +313,7 @@ func _update_thread(share: float) -> void:
 	if drawn <= 0.0:
 		return
 	_thread_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_spokes()
 	for i in range(1, _path.size()):
 		var from_at := _reach_at[i - 1]
 		if drawn <= from_at:
@@ -315,6 +348,8 @@ func _add_ribbon(from_point: Vector3, segment: Vector3, run: float, from_at: flo
 ## The burst: the core light, a flare on every corner, a spark on each enemy touched, star dust, and the main beat.
 func _on_burst(_point: Vector3, hit_points: PackedVector3Array) -> void:
 	_burst_time = 0.0
+	_touched = hit_points
+	_play("chart_burst", 0.0)
 	var at := _centre + Vector3.UP * burst_height
 	var span := _span()
 	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, clampf(span * 0.6, core_min, core_max), core_life, _core)
@@ -403,3 +438,120 @@ static func _inset(outline: PackedVector2Array, metres: float) -> PackedVector2A
 		var shrink := maxf(1.0 + normal_before.dot(normal_after), 0.2)
 		result.append(outline[i] - (normal_before + normal_after) * metres / shrink)
 	return result
+
+
+func _play(file: String, volume_db: float) -> void:
+	if _voice == null:
+		_voice = AudioStreamPlayer.new()
+		_voice.bus = &"SFX"
+		add_child(_voice)
+	_voice.stream = load("res://audio/sfx/skills/%s.ogg" % file) as AudioStream
+	_voice.volume_db = volume_db
+	if _voice.is_inside_tree():
+		_voice.play()
+
+
+## Straight lines from the commander to each star; with no star, two triangles inside the circle.
+func _make_spokes() -> void:
+	for i in range(1, _corners.size()):
+		_spokes.append([_corners[0], _corners[i]])
+	if _corners.size() > 1:
+		return
+	var radius := _skill.value(&"radius") - edge_band
+	var at: Array[Vector3] = []
+	for i in 6:
+		var angle := TAU * float(i) / 6.0 - PI * 0.5
+		at.append(_corners[0] + Vector3(cos(angle), 0.0, sin(angle)) * radius)
+	for i in 6:
+		_spokes.append([at[i], at[(i + 2) % 6]])
+
+
+## The spokes as far as they have run, inside the thread mesh being built.
+func _add_spokes() -> void:
+	for i in _spokes.size():
+		var run := clampf((_time - spoke_gap * float(i)) / maxf(spoke_time, 0.001), 0.0, 1.0)
+		var from: Vector3 = _spokes[i][0]
+		var segment: Vector3 = (_spokes[i][1] as Vector3) - from
+		segment.y = 0.0
+		if run <= 0.0 or segment.length() < 0.001:
+			continue
+		_add_ribbon(from, segment, run, 0.0, segment.length())
+
+
+func _build_sigils() -> void:
+	sigil_material = sigil_material.duplicate() as ShaderMaterial
+	sigil_material.set_shader_parameter(&"flicker", _flicker)
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE
+	_sigils = MultiMesh.new()
+	_sigils.transform_format = MultiMesh.TRANSFORM_3D
+	_sigils.use_custom_data = true
+	_sigils.mesh = quad
+	_sigils.instance_count = SIGILS
+	_sigils.visible_instance_count = 0
+	_sigils.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
+	var node := MultiMeshInstance3D.new()
+	node.name = "Sigils"
+	node.multimesh = _sigils
+	node.material_override = sigil_material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.top_level = true
+	add_child(node)
+	node.global_transform = Transform3D.IDENTITY
+
+
+## A frame after the burst the stuns are on: the enemies standing where it touched that are stunned are marked.
+func _find_stunned() -> void:
+	if _touched.is_empty() or _burst_time <= 0.0 or not is_inside_tree():
+		return
+	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.is_boss() or enemy._stun_halo_left <= 0.0:
+			continue
+		for point in _touched:
+			if Vector2(enemy.global_position.x - point.x, enemy.global_position.z - point.z).length() < 0.6:
+				_stunned.append({"enemy": enemy, "left": _skill_stun})
+				break
+	_touched = PackedVector3Array()
+
+
+## The marks: on the corners while the lines stand, then under the stunned until their stun is over.
+func _update_sigils() -> void:
+	var count := 0
+	var delta := get_process_delta_time()
+	if not _is_done():
+		var out := 1.0 - clampf(_burst_time / maxf(flash_time, 0.001), 0.0, 1.0) if _burst_time >= 0.0 else 1.0
+		for i in _corners.size():
+			var opened := clampf((_time - spoke_gap * float(maxi(i - 1, 0)) - spoke_time * 0.5) / 0.15, 0.0, 1.0)
+			_put_sigil(count, _corners[i], corner_sigil * (1.0 + (0.4 if _burst_time >= 0.0 else 0.0)), out, opened, 0.0, float(i) * 0.13)
+			count += 1
+	for i in range(_stunned.size() - 1, -1, -1):
+		var entry: Dictionary = _stunned[i]
+		var enemy: Variant = entry.enemy
+		entry.left = float(entry.left) - delta
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			_stunned.remove_at(i)
+			continue
+		if float(entry.left) <= 0.0:
+			_break_mark((enemy as Node3D).global_position)
+			_stunned.remove_at(i)
+			continue
+		if count < SIGILS:
+			_put_sigil(count, (enemy as Node3D).global_position, stun_sigil, 0.9, 1.0, 1.0, float(i) * 0.21)
+			count += 1
+	_sigils.visible_instance_count = count
+	sigil_material.set_shader_parameter(&"game_time", _time)
+
+
+func _put_sigil(slot: int, at: Vector3, size: float, show: float, opened: float, mode: float, phase: float) -> void:
+	_sigils.set_instance_transform(slot, Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(at.x, at.y + thread_lift, at.z)))
+	_sigils.set_instance_custom_data(slot, Color(show, phase, opened, mode))
+
+
+func _break_mark(at: Vector3) -> void:
+	for i in 6:
+		var angle := TAU * float(i) / 6.0
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, at + out * 0.5 + Vector3.UP * 0.1, out * 1.6 + Vector3.UP * 1.2, 0.18,
+				0.4, _star, 1.5, 4.0)
+	_play("chart_stun_end", -14.0)

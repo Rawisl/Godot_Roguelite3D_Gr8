@@ -1,6 +1,6 @@
 shader_type spatial;
 // The paper lantern of Soul Lantern: a lathe-turned body whose UV x runs round it and y runs from the bottom
-// (0) to the top (1). Ribs run up the body between ten marks, one for each soul the lantern can hold; the
+// (0) to the top (1). Ribs run up the body between eight marks, one for each soul the lantern can hold; the
 // first `souls` marks are lit. The paper glows from within: dim while the lantern waits (waiting_light),
 // full at `brightness` 1 as it rises to the blast, with a short white `flare` over it when it is full.
 // game_time comes from the effect, so it holds on Pause.
@@ -11,7 +11,11 @@ uniform vec4 glow_color : source_color = vec4(0.36, 0.95, 0.78, 1.0);
 uniform vec4 rib_color : source_color = vec4(0.42, 0.3, 0.14, 1.0);
 uniform vec4 core_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 // Marks on the body; the lathe is built with this many sectors in mind.
-uniform float mark_count = 10.0;
+uniform float mark_count = 8.0;
+// 1 once the lantern is full: a band of light climbs it and it glows stronger.
+uniform float full : hint_range(0.0, 1.0) = 0.0;
+// 1 lit, lower as the time runs out.
+uniform float power : hint_range(0.0, 1.0) = 1.0;
 // Marks lit, 0 to mark_count (fractions fade the next one in).
 uniform float souls = 0.0;
 // Brightness of the lantern while it waits, against 1 at the blast.
@@ -47,5 +51,7 @@ void fragment() {
 	vec3 mark_colour = mix(rib_color.rgb * 0.7, core_color.rgb * 1.3, lit);
 	colour = mix(colour, mark_colour, mark * (1.0 - frame) * mix(0.55, 1.0, lit));
 	colour = mix(colour, core_color.rgb, flare * (1.0 - frame * 0.6));
-	ALBEDO = colour;
+	float climb = exp(-pow((h - fract(game_time * 0.7)) / 0.08, 2.0)) * full * flicker;
+	colour += glow_color.rgb * (climb * 0.9 + full * 0.18) * (1.0 - frame);
+	ALBEDO = colour * mix(0.35, 1.0, power);
 }
