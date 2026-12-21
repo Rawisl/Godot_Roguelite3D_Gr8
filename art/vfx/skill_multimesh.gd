@@ -13,7 +13,19 @@ static func make(mesh: Mesh, count: int, aabb: AABB, custom := false, colors := 
 	multi.mesh = mesh
 	multi.instance_count = count
 	multi.custom_aabb = aabb
+	clear(multi)
 	return multi
+
+
+## Fills every instance of multi with zeros (a zero transform draws nothing). A freshly allocated
+## multimesh holds undefined data on some renderers, and every instance is visible until
+## visible_instance_count is set, so the garbage (even NaN) would flash over the screen on the first
+## frame, and an instance whose transform alone is set later would keep garbage colours.
+static func clear(multi: MultiMesh) -> void:
+	var stride := 12 + (4 if multi.use_colors else 0) + (4 if multi.use_custom_data else 0)
+	var zeros := PackedFloat32Array()
+	zeros.resize(multi.instance_count * stride)
+	multi.buffer = zeros
 
 
 ## Adds multi under parent as node_name, at the world origin whatever the parent does.

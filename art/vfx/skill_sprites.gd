@@ -214,8 +214,9 @@ func _add(kind: int, at: Vector3, vel: Vector3, size: float, life: float, color:
 	return i
 
 
-## Doubles the room (FIRST_ROOM at the first spawn, POOL at most). The multimesh is reallocated, which
-## is fine: _write fills every live sprite again each frame.
+## Doubles the room (FIRST_ROOM at the first spawn, POOL at most). The reallocated multimesh holds
+## undefined data on some renderers (garbage transforms, even NaN, that flash over the screen), so the
+## buffer is handed back at once: a spawn after advance() is drawn this frame before _write runs again.
 func _grow() -> void:
 	_room = mini(maxi(_room * 2, FIRST_ROOM), POOL)
 	_id.resize(_room)
@@ -236,6 +237,7 @@ func _grow() -> void:
 	_axis.resize(_room)
 	_buffer.resize(_room * STRIDE)
 	_mm.instance_count = _room
+	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buffer)
 	_mm.visible_instance_count = _n
 
 
