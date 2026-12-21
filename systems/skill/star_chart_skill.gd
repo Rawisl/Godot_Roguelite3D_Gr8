@@ -169,8 +169,8 @@ func _burst() -> void:
 	for enemy in struck:
 		if is_instance_valid(enemy):
 			hit(enemy, damage, flat_dir(_origin, enemy), true)
-			if is_instance_valid(enemy) and enemy.has_method(&"apply_hard_stun"):
-				enemy.call(&"apply_hard_stun", value(&"stun"))
+			if is_instance_valid(enemy) and enemy.has_method(&"apply_stun"):
+				enemy.call(&"apply_stun", value(&"stun"))
 
 
 ## The hit prism: the outline stood up from the ground to the skill's hit height, in a frame at the commander's feet.

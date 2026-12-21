@@ -237,6 +237,6 @@ func _fire_wave(beat: int, on_beat: bool) -> void:
 			continue
 		var at := enemy.global_position
 		hit(enemy, base_damage, flat_dir(centre, enemy))
-		if perfect and is_instance_valid(enemy) and enemy.has_method(&"apply_hard_stun"):
-			enemy.call(&"apply_hard_stun", value(&"stun"))
+		if perfect and is_instance_valid(enemy) and enemy.has_method(&"apply_stun"):
+			enemy.call(&"apply_stun", value(&"stun"))
 		struck.emit(at, on_beat)

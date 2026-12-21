@@ -190,10 +190,13 @@ func _set_flash(hit: Dictionary, on: bool) -> void:
 			_handed_back[geometry] = hit.before.get(geometry)
 
 
-## What the flash hands back: the overlay from before it, except that a straggler outline (or
-## none) is read again, since the unit's outline tier may have changed during the flash.
+## What the flash hands back: the overlay from before it, except that a straggler outline, the ice,
+## an overlay the ice takes over (the Frost tint) or none is read again, since the unit's outline tier
+## may have changed or it may have been frozen during the flash. The Frost tint puts itself back the
+## next frame when the slot is free.
 func _restored(geometry: GeometryInstance3D, before: Variant) -> Material:
-	if before == null or UnitMarkers.is_outline(before as Material) or before == Enemy.FREEZE_MATERIAL:
+	var mat := before as Material
+	if mat == null or UnitMarkers.is_outline(mat) or mat == Enemy.FREEZE_MATERIAL or mat.has_meta(UnitMarkers.UNDER_ICE_META):
 		return UnitMarkers.base_overlay(geometry)
 	return before as Material
 

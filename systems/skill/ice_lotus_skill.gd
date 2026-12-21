@@ -2,8 +2,8 @@ class_name IceLotusSkill
 extends TimedSkill
 ## Ice Lotus: an ice trap planted at the aim point (clamped to cast_range from the caster) that waits on the
 ## field until an enemy steps within trigger_radius of it. Then the lotus grows and, fuse seconds later,
-## bursts: every enemy within radius of it takes damage and is frozen for freeze seconds (stunned over any
-## stun cool-down, its animation paused and an ice tint on it; a boss is hurt but never frozen). While it
+## bursts: every enemy within radius of it takes damage and is frozen for freeze seconds (a stun, so a unit
+## still under its stun cool-down is not frozen; its animation paused and an ice tint on it; a boss is hurt but never frozen). While it
 ## grows the ring on the ground widens from trigger_radius to radius. There are at most MAX_TRAPS traps on
 ## the field: planting one more takes the oldest one that has not been stepped on away. The skill keeps up to
 ## MAX_STACKS charges (SkillRunner), one used a cast and one given back each cooldown. The trap is left on

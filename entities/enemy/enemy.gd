@@ -220,6 +220,8 @@ var _frozen_meshes: Array[GeometryInstance3D] = []
 ## The stars over a unit stunned for longer than STUN_HALO_MIN, and the game seconds they still show.
 var _stun_halo: Node3D
 var _stun_halo_left: float = 0.0
+## Height of the top of the model above the feet, measured the first time the stars are shown; -1 until then.
+var _head_height: float = -1.0
 ## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
 var poise_left: int = -1
 ## Game seconds left of the poise break (0 = not broken). It lies over the current state.
@@ -3227,27 +3229,11 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
 ## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
 func apply_stun(duration: float) -> bool:
-	if not _can_be_stunned(duration) or stun_immunity_timer > 0.0:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
 		return false
-	_enter_stun(minf(duration, GameConfig.enemy_stun_max_time))
-	return true
-
-
-## Stuns the unit for duration game seconds the way apply_stun does, but over the stun cool-down and without the
-## enemy_stun_max_time cap (a skill that stuns for longer). Once it ends the unit cannot be stunned for
-## enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
-func apply_hard_stun(duration: float) -> bool:
-	if not _can_be_stunned(duration):
+	if stun_immunity_timer > 0.0:
 		return false
-	_enter_stun(duration)
-	return true
-
-
-func _can_be_stunned(duration: float) -> bool:
-	return not (is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0)
-
-
-func _enter_stun(time: float) -> void:
+	var time := minf(duration, GameConfig.enemy_stun_max_time)
 	if current_state != Enums.EnemyState.STAGGER:
 		_knockback_origin = global_position
 		_previous_state = current_state
@@ -3261,17 +3247,23 @@ func _enter_stun(time: float) -> void:
 	_show_stun_halo(time)
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
-	stun_immunity_timer = maxf(stun_immunity_timer, time + GameConfig.enemy_stun_immunity_time)
+	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	return true
 
 
-## Freezes the unit for duration game seconds: a hard stun with its animation paused and ice over its meshes.
-## Refused for bosses and dead or spawning units.
+## Freezes the unit for duration game seconds: a stun (apply_stun, with its cap and cool-down) with its
+## animation paused and ice over its meshes. Refused when the stun is.
 func apply_freeze(duration: float) -> bool:
-	if not apply_hard_stun(duration):
+	if not apply_stun(duration):
 		return false
-	frozen_timer = maxf(frozen_timer, duration)
+	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
 	_set_frozen_look(true)
 	return true
+
+
+## True while the unit shows the stars of a stun longer than STUN_HALO_MIN.
+func is_long_stunned() -> bool:
+	return _stun_halo_left > 0.0
 
 
 ## Shows the stars over the head for a stun of seconds, when it is longer than STUN_HALO_MIN.
@@ -3281,11 +3273,14 @@ func _show_stun_halo(seconds: float) -> void:
 	_stun_halo_left = maxf(_stun_halo_left, seconds)
 	if is_instance_valid(_stun_halo):
 		return
+	# Measured once: a stun on a whole crowd would otherwise walk every model in the same frame.
+	if _head_height < 0.0:
+		_head_height = _head_top()
 	_stun_halo = StunStars.new()
 	# The stars are not the body: no hit flash, tint or ice on them.
 	_stun_halo.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(_stun_halo)
-	_stun_halo.position = Vector3.UP * (_head_top() + STUN_HALO_GAP)
+	_stun_halo.position = Vector3.UP * (_head_height + STUN_HALO_GAP)
 
 
 func _tick_stun_halo(delta: float) -> void:

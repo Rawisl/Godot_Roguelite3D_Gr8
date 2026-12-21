@@ -494,7 +494,7 @@ func _find_stunned() -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
-		if enemy == null or enemy.is_dead or enemy.is_boss() or enemy._stun_halo_left <= 0.0:
+		if enemy == null or enemy.is_dead or enemy.is_boss() or not enemy.is_long_stunned():
 			continue
 		for point in _touched:
 			if Vector2(enemy.global_position.x - point.x, enemy.global_position.z - point.z).length() < 0.6:
