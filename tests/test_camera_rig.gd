@@ -76,6 +76,13 @@ func _run() -> void:
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	_check("setting turns reduced motion off", not _rig.reduced_motion)
 
+	# A hit stop that begins in a physics tick holds the follow: no jump onto a running commander.
+	_new_rig()
+	_commander.global_position = Vector3(1, 0, 0)
+	TimeManager.hit_stop(0.1)
+	_rig._follow(0.5)
+	_check("a hit stop holds the camera still", _rig.position.is_zero_approx())
+
 func _check(label: String, ok: bool) -> void:
 	if ok:
 		_pass += 1
