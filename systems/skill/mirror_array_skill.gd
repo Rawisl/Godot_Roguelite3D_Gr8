@@ -3,9 +3,9 @@ extends TimedSkill
 ## Mirror Array: five mirrors rise at the corners of a regular pentagon round the cursor (kept within cast_range
 ## of the caster), PENTAGON_RADIUS metres from the centre, the first one on the way the commander aims. After RISE_TIME seconds a beam width metres wide
 ## runs from the centre to the first mirror, then bounces from mirror to mirror along the star of the
-## pentagon (1, 3, 5, 2, 4 and back to 1), LEG_TIME seconds a leg, and hits what stands on the part of each leg
-## it has passed: an enemy takes one hit in the first half of the legs and one in the second, however many legs
-## cross it. Then the mirrors shatter from the last one to the first, SHATTER_GAP seconds apart; each blast is
+## pentagon (1, 3, 5, 2, 4 and back to 1) LAPS times, LEG_TIME seconds a leg, and hits what stands on the part of
+## each leg it has passed: an enemy takes at most one hit in each half lap (PASS_LEGS legs), however many legs
+## cross it, so up to PASS_COUNT hits. Then the mirrors shatter from the last one to the first, SHATTER_GAP seconds apart; each blast is
 ## radius metres round its mirror and an enemy takes at most one of the five. The places are fixed at the cast
 ## (the cursor spot and aim then), so the commander walks on. The array is left on the field: it plays on
 ## when the commander dies or enters Commander mode. The cooldown counts from the cast. Nothing is stunned,
@@ -22,10 +22,15 @@ const LEG_TIME := 0.12
 const SHATTER_GAP := 0.06
 ## The mirrors the beam visits, in order: the star of the pentagon, closing on the first. Leg 0 comes from the
 ## commander's feet, leg k runs from PATH[k - 1] to PATH[k].
-const PATH: Array[int] = [0, 2, 4, 1, 3, 0]
-const LEG_COUNT := 6
-## The first leg of the second half: the legs from here on count as the way back.
-const BACK_FROM := 3
+const PATH: Array[int] = [0, 2, 4, 1, 3, 0, 2, 4, 1, 3, 0]
+## Times the beam runs the star.
+const LAPS := 2
+const LEG_COUNT := 11
+## Legs that share one hit per enemy, and how many such passes the beam makes.
+const PASS_LEGS := 3
+const PASS_COUNT := 4
+## The first leg of the second lap: the legs from here on are drawn as the way back.
+const BACK_FROM := 6
 
 ## The beam reached the mirror index (0 nearest); back is true on the way back.
 signal bounced(index: int, point: Vector3, back: bool)
@@ -43,9 +48,8 @@ var _beam_box: BoxShape3D
 var _beam_query: HitboxQuery
 ## True once leg i has been swept to its end and its mirror announced.
 var _leg_done: Array[bool] = []
-## Instance ids already hit on the way out, on the way back, and by a shatter.
-var _hit_out: Dictionary = {}
-var _hit_back: Dictionary = {}
+## Instance ids already hit, per pass of the beam, and by a shatter.
+var _hit_passes: Array[Dictionary] = [{}, {}, {}, {}]
 var _hit_shatter: Dictionary = {}
 var _shattered := 0
 var _finished := false
@@ -182,7 +186,7 @@ func _sweep(leg: int, progress: float) -> void:
 		return
 	var dir := way.normalized()
 	var back := leg >= BACK_FROM
-	var already := _hit_back if back else _hit_out
+	var already: Dictionary = _hit_passes[mini(leg / PASS_LEGS, PASS_COUNT - 1)]
 	_beam_box.size = Vector3(value(&"width"), data.hit_height, passed)
 	var xform := SkillGeometry.standing_transform(ends[0] + dir * (passed * 0.5), data.hit_height, Basis.looking_at(dir, Vector3.UP))
 	for enemy in _enemies_at(xform):

@@ -73,8 +73,8 @@ LANTERN_SOUL_HITS, LANTERN_BUSY = 36, 12.0
 BLOOD_MULT = 1.32
 # Spirit Line (SpiritLineSkill.MAX_TICKS): a normal play keeps one enemy on the line for all five ticks; the line stands on the field, so nothing keeps the cooldown.
 LINE_TICKS = 5
-# Mirror Array (MirrorArraySkill): a normal play keeps an enemy in the corridor between the two rows, so it takes the beam going out and coming back and one blast; the blast and the beam run inside the cast, so nothing keeps the cooldown.
-ARRAY_PASSES = 2
+# Mirror Array (MirrorArraySkill): a normal play keeps an enemy inside the pentagon, so it takes the beam in all four half laps and one blast; the beam and the blasts run inside the cast, so nothing keeps the cooldown.
+ARRAY_PASSES = 4
 # Ice Lotus (IceLotusSkill): a normal play lets an enemy step on the trap and it takes the burst once; the trap waits on the field, so nothing keeps the cooldown.
 # Chain Bolt (ChainBoltSkill.STRIKES, STRIKE_GROWTH): a normal play finds six enemies in reach, so each of the six strikes hits a new one for 25% more than the one before; the cast is over in half a second, so nothing keeps the cooldown.
 CHAIN_STRIKES, CHAIN_GROWTH = 6, 1.25
@@ -87,8 +87,9 @@ BEAT_ON, BEAT_MISS, BEAT_MISS_SHARE, BEAT_BUSY = 2, 1, 0.5, 2.4
 # Star Chart (StarChartSkill): a normal play has two stars in reach of the press and an enemy in the area; the area bursts 0.6 s after the press and nothing keeps the cooldown.
 CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
-## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less.
-TARGET_SHARE = {"spirit_shield": 0.85}
+## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less, Mirror Array's second lap
+# makes it hit for more.
+TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6}
 
 # Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
 # rank, so the area is neither fitted nor checked against the rank target.

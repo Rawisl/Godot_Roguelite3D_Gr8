@@ -1,7 +1,7 @@
 class_name EclipseFx
 extends Node3D
 ## The ring of Eclipse, drawn from a live EclipseSkill so the picture can never drift from the logic: the
-## skill's own EclipseSkill.ring_radius_at gives the radius at its time, and the ring follows the caster. One
+## skill's own EclipseSkill.ring_radius_at gives the radius at its time, and the ring follows the caster until it bursts, then stays there. One
 ## flat quad on the ground draws the sharp ring, the soft dark disc inside it (never darker than dim_max) and,
 ## while the ring is shut, the small eclipse under the feet; a low open cylinder stands on the ring as a curtain
 ## of light so it shows behind enemies too. The ground quad sits below the floor markers of enemy attacks and
@@ -172,6 +172,9 @@ func _process(delta: float) -> void:
 
 func _remember() -> void:
 	_seen = _skill.elapsed
+	if _skill.burst_centre().is_finite():
+		_centre = _skill.burst_centre()
+		return
 	if _skill.caster != null and is_instance_valid(_skill.caster):
 		_centre = _skill.caster.global_position
 

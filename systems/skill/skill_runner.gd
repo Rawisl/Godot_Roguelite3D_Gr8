@@ -373,6 +373,15 @@ func get_cooldown_left(slot: int) -> float:
 	return _cooldowns.get(skill_id, 0.0) if skill_id != &"" else 0.0
 
 
+## Game seconds until the skill in the slot can be used again: its cooldown, or, for a skill that keeps charges and
+## has one ready, only the wait after its dash (the cooldown is then just counting the next charge back).
+func get_wait_left(slot: int) -> float:
+	var skill_id := get_skill_id(slot)
+	if STACKED_SKILLS.has(skill_id) and stacks_of(skill_id) > 0:
+		return _gap_left.get(skill_id, 0.0)
+	return get_cooldown_left(slot)
+
+
 func export_state() -> Dictionary:
 	return {"skills": state.to_dict().duplicate(true), "cooldowns": _cooldowns.duplicate(true), "stacks": _stacks.duplicate()}
 

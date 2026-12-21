@@ -9,7 +9,9 @@ extends TimedSkill
 ## the press itself, not the step) for the damage value; a first press outside the window, or none at all, makes
 ## the beat a miss, and the small wave (MISS_RADIUS_SHARE of the radius, MISS_DAMAGE_SHARE of the damage) goes off
 ## when the beat's window is over. Every wave is centred on the caster at that moment and hits each enemy once.
-## The third wave is the main beat of the cast, when it is on the beat.
+## The third wave is the main beat of the cast, when it is on the beat. With all three beats on the beat the third
+## wave hits for perfect_mult times the damage and stuns every enemy it hits for stun seconds (a boss is never
+## stunned).
 ## The clock is real time that holds on Pause (TimeManager.pausable_real_time), not game time: x2 and x3 do not
 ## close the ring faster, and a hit stop does not slow it. A test can take the clock into its own hands with
 ## hold_clock() and move it with set_clock(). The cooldown counts from the end of the effect. The skill is carried
@@ -225,6 +227,9 @@ func _fire_wave(beat: int, on_beat: bool) -> void:
 		radius *= MISS_RADIUS_SHARE
 		base_damage *= MISS_DAMAGE_SHARE
 	var main_beat := on_beat and beat == BEAT_COUNT - 1
+	var perfect := main_beat and _results.all(func(result: int) -> bool: return result == Result.HIT)
+	if perfect:
+		base_damage *= value(&"perfect_mult")
 	EventBus.skill_moment.emit(data.id, &"wave" if on_beat else &"miss", centre)
 	wave.emit(centre, radius, on_beat, main_beat)
 	for enemy in targets_in_circle(centre, radius):
@@ -232,4 +237,6 @@ func _fire_wave(beat: int, on_beat: bool) -> void:
 			continue
 		var at := enemy.global_position
 		hit(enemy, base_damage, flat_dir(centre, enemy))
+		if perfect and is_instance_valid(enemy) and enemy.has_method(&"apply_hard_stun"):
+			enemy.call(&"apply_hard_stun", value(&"stun"))
 		struck.emit(at, on_beat)

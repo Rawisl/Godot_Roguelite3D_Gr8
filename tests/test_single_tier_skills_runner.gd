@@ -1629,7 +1629,7 @@ func test_spirit_line() -> void:
 ## The beams a flat point stands in on a Mirror Array cast at origin: 1 for each half of the legs that comes within
 ## half the beam width and a hurt box of it.
 func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> int:
-	var halves := [false, false]
+	var halves := [false, false, false, false]
 	for leg in MirrorArraySkill.LEG_COUNT:
 		var ends := MirrorArraySkill.leg_ends(leg, origin, places)
 		var a := Vector2(ends[0].x, ends[0].z)
@@ -1638,8 +1638,8 @@ func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> 
 		var along := (b - a)
 		var share := clampf((p - a).dot(along) / along.length_squared(), 0.0, 1.0)
 		if p.distance_to(a + along * share) <= 0.9:
-			halves[0 if leg < MirrorArraySkill.BACK_FROM else 1] = true
-	return int(halves[0]) + int(halves[1])
+			halves[mini(leg / MirrorArraySkill.PASS_LEGS, MirrorArraySkill.PASS_COUNT - 1)] = true
+	return halves.count(true)
 
 
 func test_mirror_array() -> void:
@@ -1667,9 +1667,9 @@ func test_mirror_array() -> void:
 	var facings := MirrorArraySkill.mirror_facings(origin, places)
 	assert_true(facings.size() == 5 and facings.all(func(face: Vector3) -> bool: return is_equal_approx(face.length(), 1.0)) and facings[0].is_equal_approx(Vector3(0, 0, 1.0)),
 			"each mirror faces in toward the middle")
-	assert_true(is_equal_approx(MirrorArraySkill.leg_start(0), 0.3) and is_equal_approx(MirrorArraySkill.leg_start(6), 1.02)
-			and is_equal_approx(MirrorArraySkill.shatter_time(4), 1.02) and is_equal_approx(MirrorArraySkill.shatter_time(0), 1.26),
-			"the beam starts at 0.3 s, goes 6 legs of 0.12 s, then the mirrors shatter last to first, 0.06 s apart")
+	assert_true(is_equal_approx(MirrorArraySkill.leg_start(0), 0.3) and is_equal_approx(MirrorArraySkill.leg_start(11), 1.62)
+			and is_equal_approx(MirrorArraySkill.shatter_time(4), 1.62) and is_equal_approx(MirrorArraySkill.shatter_time(0), 1.86),
+			"the beam starts at 0.3 s, goes 11 legs of 0.12 s, then the mirrors shatter last to first, 0.06 s apart")
 	assert_true(MirrorArraySkill.leg_ends(0, origin, places)[0].is_equal_approx(origin) and MirrorArraySkill.leg_ends(0, origin, places)[1].is_equal_approx(places[0])
 			and MirrorArraySkill.leg_ends(1, origin, places)[1].is_equal_approx(places[2]) and MirrorArraySkill.leg_ends(5, origin, places)[0].is_equal_approx(places[3])
 			and MirrorArraySkill.leg_ends(5, origin, places)[1].is_equal_approx(places[0]),
@@ -1703,7 +1703,7 @@ func test_mirror_array() -> void:
 		shatter_times.append(effect.elapsed))
 	var clock := 0.0
 	var stepped_ok := true
-	while clock < 1.4:
+	while clock < 2.0:
 		clock += 0.01
 		_tick_to(effect, clock)
 		if clock < 0.29:
@@ -1719,15 +1719,15 @@ func test_mirror_array() -> void:
 		if _hp_lost(foes[i]) != want:
 			expected_ok = false
 			print("  spot %s took %d, wanted %d" % [str(spots[i]), _hp_lost(foes[i]), want])
-	assert_true(expected_ok, "every enemy takes one hit for each half of the legs that crosses it and at most one blast")
+	assert_true(expected_ok, "every enemy takes one hit for each half lap that crosses it and at most one blast")
 	assert_true(_hp_lost(foes[3]) == 0 and _hp_lost(foes[5]) == 0, "enemies outside the pentagon's beams and blasts take nothing")
-	assert_true(bounces == [0, 2, 4, 1, 3, 0], "the beam reaches the mirrors in the star order (%s)" % [bounces])
+	assert_true(bounces == [0, 2, 4, 1, 3, 0, 2, 4, 1, 3, 0], "the beam reaches the mirrors in the star order (%s)" % [bounces])
 	assert_true(shatters == [4, 3, 2, 1, 0], "the mirrors shatter from the last one to the first (%s)" % [shatters])
 	var gaps_ok := shatter_times.size() == 5
 	for i in range(1, shatter_times.size()):
 		gaps_ok = gaps_ok and absf(shatter_times[i] - shatter_times[i - 1] - 0.06) < 0.0101
-	assert_true(gaps_ok and absf(shatter_times[0] - 1.02) < 0.0101, "0.06 s apart, the first at 1.02 s (%s)" % [shatter_times])
-	assert_true(moments.count(&"bounce") == 6 and moments.count(&"shatter") == 5, "the bounces and shatters are announced for the sound")
+	assert_true(gaps_ok and absf(shatter_times[0] - 1.62) < 0.0101, "0.06 s apart, the first at 1.62 s (%s)" % [shatter_times])
+	assert_true(moments.count(&"bounce") == 11 and moments.count(&"shatter") == 5, "the bounces and shatters are announced for the sound")
 	assert_true(effect.is_done(), "the skill is done after the last blast")
 	for enemy in foes:
 		assert_true(enemy._nudge_timer <= 0.0 and enemy.slow_timer <= 0.0 and enemy.poise_break_timer <= 0.0, "the enemy is not moved, slowed or stunned")
@@ -1794,18 +1794,18 @@ func test_mirror_array() -> void:
 	add_child(fx)
 	fx.setup(cast, feel, RewardConfig.Tier.A, 1.0)
 	await get_tree().process_frame
-	assert_true(fx._mirrors.multimesh.instance_count == 5 and fx._ribbon.multimesh.instance_count == 6 and fx._band.multimesh.instance_count == 6
-			and is_equal_approx((fx._mirrors.multimesh.mesh as QuadMesh).size.y, 1.6), "one MultiMesh of five mirrors 1.6 m tall and six beam legs")
+	assert_true(fx._mirrors.multimesh.instance_count == 5 and fx._ribbon.multimesh.instance_count == 11 and fx._band.multimesh.instance_count == 11
+			and is_equal_approx((fx._mirrors.multimesh.mesh as QuadMesh).size.y, 1.6), "one MultiMesh of five mirrors 1.6 m tall and eleven beam legs")
 	var band_transform := fx._band_transforms[0]
 	assert_true(is_equal_approx(band_transform.basis.z.length(), 1.0) and is_equal_approx(band_transform.basis.x.length(), (cast.places()[0]).length()),
 			"the band on the ground is as wide as the beam and as long as the leg")
 	assert_true(fx.floor_material.render_priority < (load("res://art/materials/telegraph_ring.tres") as ShaderMaterial).render_priority and fx.floor_lift < 0.05,
 			"the band is drawn before and lies under the enemy markers")
 	assert_true(fx._facings[1].is_equal_approx(MirrorArraySkill.mirror_facings(cast.origin(), cast.places())[1]), "a mirror in the picture faces in toward the middle")
-	_tick_to(cast, 1.01)
+	_tick_to(cast, 1.61)
 	await get_tree().process_frame
 	assert_true(not fx._beat_played, "no main beat before a mirror shatters")
-	_tick_to(cast, 1.3)
+	_tick_to(cast, 1.9)
 	await get_tree().process_frame
 	var shards := _live_sprites(fx._sprites, SkillSprites.KIND_FRAGMENT).size()
 	assert_true(fx._beat_played and shards > 0 and shards <= 60, "the main beat plays once at the first shatter and the shards number at most 60 (%d)" % shards)

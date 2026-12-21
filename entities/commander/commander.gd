@@ -947,7 +947,7 @@ func _command_busy_left(command: StringName) -> float:
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
 	if skill_runner != null and _is_skill_command(command):
-		left = maxf(left, skill_runner.get_cooldown_left(_skill_slot(command)))
+		left = maxf(left, skill_runner.get_wait_left(_skill_slot(command)))
 	if command == &"attack":
 		left = maxf(left, attack_lock_left())
 	return left

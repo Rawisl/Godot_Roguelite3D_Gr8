@@ -17,7 +17,9 @@ const MAX_STACKS := 3
 ## Game seconds between two looks for an enemy on the trap.
 const WATCH_GAP := 0.1
 const TRAP_GROUP := &"ice_lotus_trap"
-## Share of radius each ring of petals reaches, innermost first.
+## Metres the outermost petals of the lotus reach; the lotus is small, the ground rings show the areas.
+const LOTUS_REACH := 1.0
+## Share of LOTUS_REACH each ring of petals reaches, innermost first.
 const LAYER_SHARES: Array[float] = [0.5, 0.75, 1.0]
 
 ## An enemy stepped on the trap: the lotus starts to grow.
@@ -68,9 +70,9 @@ func ring_radius() -> float:
 	return lerpf(value(&"trigger_radius"), value(&"radius"), progress())
 
 
-## Metres layer index (0 based) of the petals reaches round the trap at the burst.
+## Metres layer index (0 based) of the petals reaches round the trap when it is fully open.
 func layer_reach(index: int) -> float:
-	return value(&"radius") * LAYER_SHARES[clampi(index, 0, LAYER_SHARES.size() - 1)]
+	return LOTUS_REACH * LAYER_SHARES[clampi(index, 0, LAYER_SHARES.size() - 1)]
 
 
 func _advance(from: float, to: float) -> bool:

@@ -2,7 +2,8 @@ class_name EclipseSkill
 extends TimedSkill
 ## Eclipse: a ring of light of radius round the caster closes on it over CLOSE_TIME seconds, slowly at first
 ## and then faster, holds shut for HOLD_TIME seconds and runs back out to radius over OPEN_TIME seconds. The
-## ring is centred on the caster at every moment. The closing pass hits an enemy once when the ring line
+## ring is centred on the caster while it closes and holds; when it starts back out it stays where the caster
+## stood at that moment. The closing pass hits an enemy once when the ring line
 ## crosses it: the enemy stood inside the ring on the step before and the ring has now come in to its
 ## distance (the nearest point of its hurt box, flat). An enemy outside the ring while it closes takes nothing
 ## from this pass, and one standing on the caster is hit at the latest when the ring reaches the centre. The
@@ -30,6 +31,8 @@ signal swept(point: Vector3, opening: bool)
 
 ## Per enemy instance id: whether the ring's radius held it on the step before (closing pass only).
 var _inside_before: Dictionary = {}
+## Where the ring started back out; INF until then.
+var _burst_centre := Vector3.INF
 var _hit_closing: Dictionary = {}
 var _hit_opening: Dictionary = {}
 
@@ -76,6 +79,11 @@ func ring_radius() -> float:
 	return ring_radius_at(elapsed, value(&"radius"))
 
 
+## Where the ring stays once it runs back out; INF while it still follows the caster.
+func burst_centre() -> Vector3:
+	return _burst_centre
+
+
 ## True once the opening pass is over.
 func is_done() -> bool:
 	return elapsed >= total_time()
@@ -89,6 +97,7 @@ func _advance(from: float, to: float) -> bool:
 		EventBus.skill_moment.emit(data.id, &"hold", caster.global_position)
 		hold.emit(caster.global_position)
 	if crossed(from, to, CLOSE_TIME + HOLD_TIME):
+		_burst_centre = caster.global_position
 		EventBus.skill_moment.emit(data.id, &"burst", caster.global_position)
 		burst.emit(caster.global_position, value(&"radius"))
 	if to > CLOSE_TIME + HOLD_TIME:
@@ -126,7 +135,7 @@ func _close_to(to: float) -> void:
 
 ## The opening pass up to game second to: every enemy the ring has reached on the way out is hit once.
 func _open_to(to: float) -> void:
-	var centre := caster.global_position
+	var centre := _burst_centre if _burst_centre.is_finite() else caster.global_position
 	var ring := ring_radius_at(to, value(&"radius"))
 	var reached: Array[Dictionary] = []
 	for enemy in _enemies():

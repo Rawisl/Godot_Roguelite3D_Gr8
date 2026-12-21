@@ -133,15 +133,16 @@ var _shown_seconds := -1
 
 func _process(_delta: float) -> void:
 	var left := cooldown_left() if skill != null and show_cooldown else 0.0
+	var spare := has_spare_charge()
 	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
-	_cooldown.visible = left > 0.0
+	_sweep.faint = spare
+	_cooldown.visible = left > 0.0 and not spare
 	# The text changes once a second, so it is set only when the whole seconds change.
 	var seconds := ceili(left)
 	if seconds != _shown_seconds:
 		_shown_seconds = seconds
 		_cooldown.text = str(seconds)
 	if _icon.visible:
-		var spare := _shows_number() and charges > 0
 		_icon.modulate = cooldown_icon_modulate if left > 0.0 and not spare else Color.WHITE
 
 func _show() -> void:
@@ -184,6 +185,11 @@ func _make_charge_layer() -> void:
 	_charge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_charge_layer.draw.connect(_draw_charges)
 	add_child(_charge_layer)
+
+## True while a skill that keeps charges has one ready: the cooldown then only counts the next one back.
+func has_spare_charge() -> bool:
+	return _shows_number() and charges > 0
+
 
 ## True when the charges of the skill in the slot show as a number.
 func _shows_number() -> bool:

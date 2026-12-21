@@ -21,7 +21,7 @@ const DAMAGE_KEYS: Array[StringName] = [&"big_damage", &"damage", &"wave_damage"
 		&"soul_damage", &"star_damage"]
 const AREA_KEYS: Array[StringName] = [&"radius", &"burst_radius", &"width", &"range", &"reach", &"cast_range", &"cone", &"radius_per_soul", &"jump_range", &"trigger_radius", &"star_radius"]
 const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", &"pool_time", &"slow_time", &"taunt_time",
-		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult"]
+		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
 @export var panel_size := Vector2(980, 640)

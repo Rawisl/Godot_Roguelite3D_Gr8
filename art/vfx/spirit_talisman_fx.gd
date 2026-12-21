@@ -15,7 +15,7 @@ const SKILL_ID := &"spirit_talisman"
 ## The paper's size in metres (width, length).
 @export var talisman_size := Vector2(0.3, 0.62)
 ## The tint of a talisman of each colour (red, yellow, blue, white), laid over the paper.
-@export var kind_tints: Array[Color] = [Color(1.0, 0.42, 0.36), Color(1.0, 0.9, 0.4), Color(0.5, 0.74, 1.0), Color(1.0, 1.0, 1.0)]
+@export var kind_tints: Array[Color] = [Color(1.0, 0.34, 0.28), Color(1.0, 0.86, 0.25), Color(0.3, 0.55, 1.0), Color(1.0, 1.0, 1.0)]
 ## The fan: seconds it takes to open at the cast, degrees it sways, seconds a sway takes.
 @export var fan_open_time := 0.25
 @export_range(0.0, 45.0) var sway_degrees := 6.0
@@ -76,7 +76,7 @@ func setup(skill: SpiritTalismanSkill, feel: SkillFeelFx, tier: int, radius: flo
 	_radius = radius
 	_rng.randomize()
 	talisman_material = talisman_material.duplicate() as ShaderMaterial
-	_glow = talisman_material.get_shader_parameter(&"rune_color")
+	_glow = talisman_material.get_shader_parameter(&"core_color")
 	_core = talisman_material.get_shader_parameter(&"core_color")
 	_paper = talisman_material.get_shader_parameter(&"paper_color")
 	talisman_material.set_shader_parameter(&"flicker", flicker)

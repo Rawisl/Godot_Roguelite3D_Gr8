@@ -1,15 +1,14 @@
 class_name IceLotusFx
 extends Node3D
 ## The trap of Ice Lotus, drawn from a live IceLotusSkill so the picture can never drift from the logic: the
-## skill's place gives where the bud stands, its progress how far the lotus has grown and its ring_radius the
-## ring on the ground. While the trap waits the bud is small and dim inside a thin ring at the trigger radius.
-## When an enemy steps on it the bud grows, its three rings of petals (8 pointed, translucent ice blades each,
-## 24 at most) open one after the other and the ring widens to the burst radius, so the last petal tip lies
-## exactly on it. The burst is the main beat (flash, camera shake, hit stop, once): the petals and the bud break
-## into ice shards that fly out, one cold wave stops exactly at the burst radius and ice dust falls for DUST_LIFE
-## seconds. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the shimmer still and
-## lowers the core. A trap taken off the field before it bursts fades out at once. Frees itself once everything
-## has gone.
+## skill's place gives where the bud stands and its progress how far the lotus has grown. While the trap waits it
+## is faint: a thin ring at the trigger radius and a dim bud. When an enemy steps
+## on it the trap shows itself: a warning disc fills from the centre to the burst radius over the fuse, like the
+## telegraph of an attack, and a small lotus (three rings of 8 ice blades, no wider than LOTUS_REACH) opens. The
+## burst is the main beat (flash, camera shake, hit stop, once): the petals and the bud break into ice shards, one
+## cold wave stops exactly at the burst radius and ice dust falls. Time is game time, so it holds on Pause; flicker
+## 0 (Reduce flashing) keeps the shimmer still and lowers the core. A trap taken off the field before it bursts
+## fades out at once. Frees itself once everything has gone.
 
 const SKILL_ID := &"ice_lotus"
 ## The reach of a ring sprite is this share of half its size (see skill_sprite.gdshader).
@@ -23,20 +22,26 @@ const OPEN_SHARE := 0.25
 @export var bud_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_bud.tres")
 @export var petal_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_petal.tres")
 @export var ring_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_ring.tres")
+@export var warning_material: ShaderMaterial = preload("res://art/materials/skill_ice_lotus_warning.tres")
+@export_group("Waiting")
+## How strong the bud and the two rings show while the trap waits (1 is full).
+@export_range(0.0, 1.0) var armed_alpha := 0.35
+## Lift of the warning disc off the ground (under the rings).
+@export var warning_lift := 0.02
 @export_group("Shape")
 ## Height and widest radius of the bud in metres.
-@export var bud_height := 1.2
-@export var bud_radius := 0.34
+@export var bud_height := 0.45
+@export var bud_radius := 0.17
 ## Metres from the bud's axis where a petal starts, and its height above the ground there.
-@export var petal_base := 0.15
-@export var petal_lift := 0.08
+@export var petal_base := 0.08
+@export var petal_lift := 0.04
 ## How far each layer's petals stand up from the ground once open, first layer first (steeper inside, flatter outside).
-@export var petal_pitch_deg: Array[float] = [52.0, 38.0, 26.0]
+@export var petal_pitch_deg: Array[float] = [30.0, 20.0, 10.0]
 ## How far up a petal stands while it is still closed against the bud.
-@export var petal_closed_pitch_deg := 82.0
+@export var petal_closed_pitch_deg := 60.0
 ## Half width of a petal as a share of the reach of its layer, and half its thickness in metres.
 @export var petal_width_share := 0.2
-@export var petal_thickness := 0.1
+@export var petal_thickness := 0.04
 ## Lift of the ground ring off the ground (under the 0.05 of enemy markers).
 @export var ring_lift := 0.03
 @export_group("Timing")
@@ -46,8 +51,6 @@ const OPEN_SHARE := 0.25
 @export var overshoot := 1.2
 ## Share of its size the bud has while the trap waits.
 @export_range(0.1, 1.0) var armed_scale := 0.45
-## Seconds the ground ring takes to go out once the lotus has burst.
-@export var ring_out_time := 0.15
 ## Seconds the whole thing takes to go out when the skill is cut.
 @export var cut_fade_time := 0.15
 ## Share of the bud's core that is left when the time has run out.
@@ -60,10 +63,10 @@ const OPEN_SHARE := 0.25
 @export_group("Shatter")
 ## The cold wave: seconds it runs; and the flash at the bud: size in metres and seconds.
 @export var wave_life := 0.35
-@export var shatter_flash_size := 3.2
+@export var shatter_flash_size := 2.0
 @export var shatter_flash_life := 0.3
 ## Shards: size, life, sideways speed range, upward speed and how fast they fall; bud shards are the same.
-@export var shard_size := 0.34
+@export var shard_size := 0.2
 @export var shard_life := 0.55
 @export var shard_speed_min := 3.0
 @export var shard_speed_max := 7.0
@@ -94,10 +97,11 @@ var _sprites: SkillSprites
 var _bud: MeshInstance3D
 var _petals: MultiMeshInstance3D
 var _ring: MeshInstance3D
+var _trigger_ring: MeshInstance3D
+var _warning: MeshInstance3D
+var _trigger_radius := 2.0
 var _light := Color.WHITE
 var _core := Color.WHITE
-## The fx second the lotus burst at, -1 before.
-var _ring_gone_at := -1.0
 ## The last share of the fuse drawn, kept for a trap taken away while it burned.
 var _last_progress := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -111,10 +115,12 @@ func setup(skill: IceLotusSkill, feel: SkillFeelFx, tier: int, flicker: float) -
 	_flicker = flicker
 	_origin = skill.global_position
 	_radius = skill.value(&"radius")
+	_trigger_radius = skill.value(&"trigger_radius")
 	_rng.randomize()
 	bud_material = bud_material.duplicate() as ShaderMaterial
 	petal_material = petal_material.duplicate() as ShaderMaterial
 	ring_material = ring_material.duplicate() as ShaderMaterial
+	warning_material = warning_material.duplicate() as ShaderMaterial
 	_light = ring_material.get_shader_parameter(&"ring_color")
 	_core = bud_material.get_shader_parameter(&"core_color")
 	if flicker <= 0.0:
@@ -135,15 +141,31 @@ func setup(skill: IceLotusSkill, feel: SkillFeelFx, tier: int, flicker: float) -
 	_update()
 
 
-## The ring on the ground: a flat quad wide enough for the farthest layer; its shader draws the line at the reach.
+## The two rings on the ground (the trigger radius and the burst radius) and the warning disc: flat quads wide
+## enough for what their shaders draw.
 func _build_ring() -> void:
+	_ring = _ring_node("Ring", _radius, ring_material)
+	_trigger_ring = _ring_node("TriggerRing", _trigger_radius, ring_material.duplicate() as ShaderMaterial)
 	var half := _radius + 0.3
 	var quad := QuadMesh.new()
 	quad.size = Vector2(half * 2.0, half * 2.0)
 	quad.orientation = PlaneMesh.FACE_Y
-	ring_material.set_shader_parameter(&"half_m", half)
-	_ring = _mesh_node("Ring", quad, ring_material)
-	_ring.global_position = _origin + Vector3.UP * ring_lift
+	warning_material.set_shader_parameter(&"radius", _radius)
+	_warning = _mesh_node("Warning", quad, warning_material)
+	_warning.global_position = _origin + Vector3.UP * warning_lift
+	_warning.visible = false
+
+
+func _ring_node(node_name: String, radius: float, material: ShaderMaterial) -> MeshInstance3D:
+	var half := radius + 0.3
+	var quad := QuadMesh.new()
+	quad.size = Vector2(half * 2.0, half * 2.0)
+	quad.orientation = PlaneMesh.FACE_Y
+	material.set_shader_parameter(&"half_m", half)
+	material.set_shader_parameter(&"ring_m", radius)
+	var node := _mesh_node(node_name, quad, material)
+	node.global_position = _origin + Vector3.UP * ring_lift
+	return node
 
 
 ## The bud: a faceted lathe of six sides, belly low and a point on top, standing at the lotus.
@@ -283,6 +305,8 @@ func _update() -> void:
 	_bud.visible = shown
 	_petals.visible = shown
 	_ring.visible = shown
+	_trigger_ring.visible = shown
+	_warning.visible = false
 	if not shown:
 		return
 	var progress := _progress()
@@ -290,12 +314,13 @@ func _update() -> void:
 	var grown := lerpf(armed_scale, 1.0, progress)
 	_bud.scale = Vector3(grown, maxf(_ease_out_back(rise) * grown, 0.001), grown)
 	ShaderParams.set_param(_bud, &"core_glow", lerpf(core_floor, 1.0, progress))
-	ShaderParams.set_param(_bud, &"fade", fade)
+	var shown_alpha := fade * _reveal(progress)
+	ShaderParams.set_param(_bud, &"fade", shown_alpha)
 	ShaderParams.set_param(_bud, &"game_time", _time)
-	ShaderParams.set_param(_petals, &"fade", fade)
+	ShaderParams.set_param(_petals, &"fade", shown_alpha)
 	ShaderParams.set_param(_petals, &"game_time", _time)
 	_update_petals(progress)
-	_update_ring(fade)
+	_update_ring(fade, progress)
 
 
 ## How far the fuse has burned, from the skill while it lives.
@@ -335,15 +360,27 @@ func _reach_of(layer: int) -> float:
 	return _skill.layer_reach(layer) if _skill != null and is_instance_valid(_skill) else _radius * IceLotusSkill.LAYER_SHARES[layer]
 
 
-## The ring on the ground at the radius the skill gives now: the trigger radius while it waits, growing to the burst radius.
-func _update_ring(fade: float) -> void:
-	var reach := _skill.ring_radius() if _skill != null and is_instance_valid(_skill) and _stage == Stage.STANDING else _radius
-	var alpha := fade
-	if _ring_gone_at >= 0.0:
-		alpha *= 1.0 - clampf((_time - _ring_gone_at) / maxf(ring_out_time, 0.001), 0.0, 1.0)
-	ShaderParams.set_param(_ring, &"ring_m", reach)
-	ShaderParams.set_param(_ring, &"fade", alpha)
+## How strongly the trap shows: faint while it waits, full once an enemy has stepped on it.
+func _reveal(progress: float) -> float:
+	var primed := _skill != null and is_instance_valid(_skill) and _skill.is_primed()
+	return 1.0 if primed or progress > 0.0 else armed_alpha
+
+
+## While the trap waits only the small trigger ring shows. Once it is stepped on that ring goes, and the ring at the
+## burst radius shows with the warning disc filling from the centre to it over the fuse.
+func _update_ring(fade: float, progress: float) -> void:
+	var primed := _reveal(progress) >= 1.0
+	_ring.visible = primed
+	_trigger_ring.visible = not primed
+	ShaderParams.set_param(_ring, &"fade", fade)
 	ShaderParams.set_param(_ring, &"game_time", _time)
+	ShaderParams.set_param(_trigger_ring, &"fade", fade * armed_alpha)
+	ShaderParams.set_param(_trigger_ring, &"game_time", _time)
+	_warning.visible = primed
+	if not primed:
+		return
+	ShaderParams.set_param(_warning, &"progress", progress)
+	ShaderParams.set_param(_warning, &"fade", fade)
 
 
 ## Swings out and back: 0 at 0, 1 at 1, and a little past 1 on the way (overshoot).
@@ -362,7 +399,6 @@ func _on_primed(point: Vector3) -> void:
 func _on_exploded(point: Vector3, reach: float, _frozen: int) -> void:
 	_stage = Stage.SHATTERED
 	_stage_clock = 0.0
-	_ring_gone_at = _time
 	_sprites.spawn(SkillSprites.KIND_RING, point + Vector3.UP * 0.06, Vector3.ZERO, reach * 2.0 / RING_RUN, wave_life, _light)
 	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * bud_height * 0.5, Vector3.ZERO, shatter_flash_size, shatter_flash_life, _core)
 	_throw_shards(point)

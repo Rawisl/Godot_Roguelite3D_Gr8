@@ -6,10 +6,10 @@
 resource_name = "skill_talisman"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/paper_color = Color(0.91, 0.81, 0.48, 1)
-shader_parameter/edge_color = Color(0.71, 0.54, 0.23, 1)
-shader_parameter/rune_color = Color(0.95, 0.54, 0.18, 1)
-shader_parameter/core_color = Color(1, 0.96, 0.79, 1)
+shader_parameter/paper_color = Color(0.93, 0.93, 0.93, 1)
+shader_parameter/edge_color = Color(0.66, 0.66, 0.68, 1)
+shader_parameter/rune_color = Color(0.22, 0.2, 0.24, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
 shader_parameter/waiting_light = 0.55
 shader_parameter/game_time = 0.0
 shader_parameter/flicker = 1.0

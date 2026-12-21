@@ -10,6 +10,16 @@ extends Control
 @export var wedge := false
 ## The dark fill of wedge mode.
 @export var wedge_color := Color(0.0510, 0.0588, 0.0745, 0.72)
+## The colour of the ring or wedge while the skill can still be used (a charge is ready and the next one counts back).
+@export var faint_color := Color(1.0, 1.0, 1.0, 0.28)
+
+## Draws the sweep in faint_color.
+var faint := false:
+	set(value):
+		if value == faint:
+			return
+		faint = value
+		queue_redraw()
 
 ## Share of the cooldown still left, 0..1.
 var ratio := 0.0:
@@ -29,7 +39,7 @@ func _draw() -> void:
 	draw_arc(center, radius, 0.0, TAU, point_count, track_color, ring_width, true)
 	if ratio > 0.0:
 		var start := -PI * 0.5
-		draw_arc(center, radius, start, start + TAU * ratio, point_count, ring_color, ring_width, true)
+		draw_arc(center, radius, start, start + TAU * ratio, point_count, faint_color if faint else ring_color, ring_width, true)
 
 ## The part already cooled down grows clockwise from the top, the rest stays dark.
 func _draw_wedge() -> void:
@@ -41,9 +51,9 @@ func _draw_wedge() -> void:
 	var steps := maxi(ceili(point_count * ratio), 2)
 	# A full wedge is a plain circle, so the polygon never closes on itself.
 	if ratio >= 0.999:
-		draw_circle(center, radius, wedge_color)
+		draw_circle(center, radius, faint_color if faint else wedge_color)
 		return
 	var points := PackedVector2Array([center])
 	for i in steps + 1:
 		points.append(center + Vector2.from_angle(start + TAU * ratio * i / steps) * radius)
-	draw_colored_polygon(points, wedge_color)
+	draw_colored_polygon(points, faint_color if faint else wedge_color)
