@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dvgvqdl30b14k"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_mirror_array_beam.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_mirror_array_beam"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/light_color = Color(0.72, 0.6, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/upright = 1.0
+shader_parameter/leg_time = 0.12
+shader_parameter/trail_life = 0.6
+shader_parameter/fade = 1.0
+shader_parameter/flicker = 1.0

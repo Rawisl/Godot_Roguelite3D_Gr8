@@ -8,7 +8,11 @@ extends CharacterBody3D
 signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
  
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
+const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
+## A stun longer than this shows stars over the unit's head, this many metres above it.
+const STUN_HALO_MIN: float = 0.5
+const STUN_HALO_GAP: float = 1.0
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
 const KNOCKBACK_DECAY: float = 10.0
@@ -209,6 +213,15 @@ var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
 var stun_immunity_timer: float = 0.0
+## Game seconds left of a freeze (0 = not frozen): the unit is stunned, its animation is paused and ice lies over it.
+var frozen_timer: float = 0.0
+## Meshes that carry the ice overlay while the unit is frozen.
+var _frozen_meshes: Array[GeometryInstance3D] = []
+## The stars over a unit stunned for longer than STUN_HALO_MIN, and the game seconds they still show.
+var _stun_halo: Node3D
+var _stun_halo_left: float = 0.0
+## Height of the top of the model above the feet, measured the first time the stars are shown; -1 until then.
+var _head_height: float = -1.0
 ## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
 var poise_left: int = -1
 ## Game seconds left of the poise break (0 = not broken). It lies over the current state.
@@ -471,7 +484,7 @@ func _step_into_swing(delta: float) -> void:
 
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.speed_scale = _base_anim_speed * _arena_time_factor
+		anim_player.speed_scale = 0.0 if frozen_timer > 0.0 else _base_anim_speed * _arena_time_factor
  
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
 	if anim_player == null or not is_instance_valid(anim_player):
@@ -1460,6 +1473,10 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		Enums.EnemyState.DEAD:
 			set_physics_process(false)
 			velocity = Vector3.ZERO
+			_hide_stun_halo()
+			if frozen_timer > 0.0:
+				frozen_timer = 0.0
+				_set_frozen_look(false)
 			_play_death_anim()
  
 func _physics_process(delta: float) -> void:
@@ -1765,6 +1782,8 @@ func _update_timers(delta: float) -> void:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
 	if stun_immunity_timer > 0.0:
 		stun_immunity_timer = maxf(0.0, stun_immunity_timer - delta)
+	_tick_freeze(delta)
+	_tick_stun_halo(delta)
 	_tick_poise(delta)
  
 	if provoked_timer > 0.0:
@@ -3234,10 +3253,93 @@ func apply_stun(duration: float) -> bool:
 	velocity.z = 0.0
 	change_state(Enums.EnemyState.STAGGER)
 	stagger_timer = maxf(stagger_timer, time)
+	_show_stun_halo(time)
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
 	return true
+
+
+## Freezes the unit for duration game seconds: a stun (apply_stun, with its cap and cool-down) with its
+## animation paused and ice over its meshes. Refused when the stun is.
+func apply_freeze(duration: float) -> bool:
+	if not apply_stun(duration):
+		return false
+	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
+	_set_frozen_look(true)
+	return true
+
+
+## True while the unit shows the stars of a stun longer than STUN_HALO_MIN.
+func is_long_stunned() -> bool:
+	return _stun_halo_left > 0.0
+
+
+## Shows the stars over the head for a stun of seconds, when it is longer than STUN_HALO_MIN.
+func _show_stun_halo(seconds: float) -> void:
+	if seconds <= STUN_HALO_MIN:
+		return
+	_stun_halo_left = maxf(_stun_halo_left, seconds)
+	if is_instance_valid(_stun_halo):
+		return
+	# Measured once: a stun on a whole crowd would otherwise walk every model in the same frame.
+	if _head_height < 0.0:
+		_head_height = _head_top()
+	_stun_halo = StunStars.new()
+	# The stars are not the body: no hit flash, tint or ice on them.
+	_stun_halo.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	add_child(_stun_halo)
+	_stun_halo.position = Vector3.UP * (_head_height + STUN_HALO_GAP)
+
+
+func _tick_stun_halo(delta: float) -> void:
+	if _stun_halo_left <= 0.0:
+		return
+	_stun_halo_left -= delta
+	if _stun_halo_left <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		_hide_stun_halo()
+
+
+func _hide_stun_halo() -> void:
+	_stun_halo_left = 0.0
+	if is_instance_valid(_stun_halo):
+		_stun_halo.queue_free()
+	_stun_halo = null
+
+
+## Height of the highest visible mesh above the unit's feet.
+func _head_top() -> float:
+	var top := 0.0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null or mesh == _stun_halo or not mesh.is_visible_in_tree() or mesh.mesh == null:
+			continue
+		var box := global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		top = maxf(top, box.end.y)
+	return top if top > 0.0 else 1.8
+
+
+func _tick_freeze(delta: float) -> void:
+	if frozen_timer <= 0.0:
+		return
+	frozen_timer = maxf(0.0, frozen_timer - delta)
+	if frozen_timer <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		frozen_timer = 0.0
+		_set_frozen_look(false)
+
+
+## Pauses or resumes the animation and puts the ice on or takes it off the body (UnitMarkers.lay_ice).
+func _set_frozen_look(on: bool) -> void:
+	_update_anim_speed()
+	if on:
+		_frozen_meshes.assign(HitReactionManager.body_meshes(self))
+		for mesh in _frozen_meshes:
+			UnitMarkers.lay_ice(mesh, FREEZE_MATERIAL)
+		return
+	for mesh in _frozen_meshes:
+		if is_instance_valid(mesh):
+			UnitMarkers.lift_ice(mesh)
+	_frozen_meshes.clear()
 
 
 ## Slides the unit by offset over duration game seconds, easing out, without touching its state.

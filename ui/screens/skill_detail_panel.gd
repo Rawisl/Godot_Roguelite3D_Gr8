@@ -17,10 +17,11 @@ const ROMAN: Array[String] = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VI
 ## The rows shown, in this order: the keys of SkillData.values with a label (skill.stat.<key>).
 const DAMAGE_KEYS: Array[StringName] = [&"big_damage", &"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
 		&"burst_damage", &"crack_damage", &"explode_damage", &"pool_damage",
-		&"pulse_damage", &"burn_damage", &"dps"]
-const AREA_KEYS: Array[StringName] = [&"radius", &"burst_radius", &"width", &"range", &"reach", &"cast_range", &"cone"]
+		&"pulse_damage", &"burn_damage", &"dps", &"close_damage", &"shatter_damage",
+		&"soul_damage", &"star_damage"]
+const AREA_KEYS: Array[StringName] = [&"radius", &"burst_radius", &"width", &"range", &"reach", &"cast_range", &"cone", &"jump_range", &"trigger_radius", &"star_radius"]
 const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", &"pool_time", &"slow_time", &"taunt_time",
-		&"slow", &"push", &"burst_push", &"hit_interval", &"hits"]
+		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
 @export var panel_size := Vector2(980, 640)
@@ -355,10 +356,12 @@ func _with_unit(key: StringName, value: float) -> String:
 		return "%s%%" % number
 	if key == &"cone":
 		return "%s°" % number
+	if key == &"cost_pct":
+		return "%s%%" % UiFormat.num(value * 100.0)
 	# How far the enemies slide out (the nudge of wind step, torrent and the spirit shield), in metres.
 	if key == &"push" or key == &"burst_push":
 		return "%s m" % number
-	if key in SkillCollection.CONFIG.area_keys or key == &"cast_range":
+	if key in SkillCollection.CONFIG.area_keys or key in [&"cast_range", &"jump_range"]:
 		return "%s m" % number
 	if key in SkillCollection.CONFIG.duration_keys or key == &"hit_interval":
 		return "%s s" % number

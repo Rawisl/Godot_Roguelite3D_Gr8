@@ -395,6 +395,10 @@ func _gui_input(event: InputEvent) -> void:
 				# Waiting for the Hazard pillars: no aim, and the lift casts nothing.
 				_fingers.erase(event.index)
 				return
+			if held_commander != null and held_commander.repress_skill(SKILLS.find(action)):
+				# A second press of a running skill goes off at once and aims nothing.
+				_fingers.erase(event.index)
+				return
 			_aim_slot = SKILLS.find(action)
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
 			_aim_drag = Vector2.ZERO

@@ -158,7 +158,7 @@ func _process(_delta: float) -> void:
 			hit.freeze_until = 0.0
 			var player: AnimationPlayer = hit.player
 			# Something else (a slow, the boss) may have set its own speed meanwhile: keep that.
-			if is_instance_valid(player) and player.speed_scale == 0.0:
+			if is_instance_valid(player) and player.speed_scale == 0.0 and not _is_iced(target):
 				player.speed_scale = hit.speed
 		busy = busy or hit.flash_on or hit.freeze_until > 0.0
 	_settle_handed_back()
@@ -190,12 +190,20 @@ func _set_flash(hit: Dictionary, on: bool) -> void:
 			_handed_back[geometry] = hit.before.get(geometry)
 
 
-## What the flash hands back: the overlay from before it, except that a straggler outline (or
-## none) is read again, since the unit's outline tier may have changed during the flash.
+## What the flash hands back: the overlay from before it, except that a straggler outline, the ice,
+## an overlay the ice takes over (the Frost tint) or none is read again, since the unit's outline tier
+## may have changed or it may have been frozen during the flash. The Frost tint puts itself back the
+## next frame when the slot is free.
 func _restored(geometry: GeometryInstance3D, before: Variant) -> Material:
-	if before == null or UnitMarkers.is_outline(before as Material):
+	var mat := before as Material
+	if mat == null or UnitMarkers.is_outline(mat) or mat == Enemy.FREEZE_MATERIAL or mat.has_meta(UnitMarkers.UNDER_ICE_META):
 		return UnitMarkers.base_overlay(geometry)
 	return before as Material
+
+
+## A frozen unit keeps its pose: the end of the hit's own stop does not start its clip again.
+func _is_iced(target: Node3D) -> bool:
+	return target is Enemy and (target as Enemy).frozen_timer > 0.0
 
 
 func _settle_handed_back() -> void:

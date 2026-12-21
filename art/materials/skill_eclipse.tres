@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bqw8pvo3no1da"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_eclipse.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_eclipse"
+render_priority = -2
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(1, 0.71, 0.18, 1)
+shader_parameter/core_color = Color(1, 0.973, 0.851, 1)
+shader_parameter/flame_color = Color(1, 0.36, 0.05, 1)
+shader_parameter/dark_color = Color(0.129, 0.078, 0.059, 1)
+shader_parameter/edge = 0.9
+shader_parameter/band = 0.016
+shader_parameter/glow_width = 0.08
+shader_parameter/corona_width = 0.05
+shader_parameter/closing = 0.0
+shader_parameter/dim = 0.0
+shader_parameter/eclipse = 0.0
+shader_parameter/eclipse_size = 0.1
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

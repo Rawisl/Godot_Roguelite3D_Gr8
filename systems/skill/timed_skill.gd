@@ -42,6 +42,9 @@ static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_leve
 func _ready() -> void:
 	if stops_with_cast():
 		EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	if ends_with_commander():
+		EventBus.commander_died.connect(_on_commander_cut)
+		EventBus.town_state_changed.connect(_on_town_state_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,6 +79,22 @@ func stops_with_cast() -> bool:
 	return false
 
 
+## True for a skill carried on the commander that goes when the commander dies or enters Commander mode
+## (the fortress quarter). Skills that place things on the field leave it false and play on.
+func ends_with_commander() -> bool:
+	return false
+
+
+## True while a second press of the skill's key does something; repress() is then called.
+func accepts_repress() -> bool:
+	return false
+
+
+## The skill's key was pressed again while the effect runs (SkillRunner.press_again).
+func repress() -> void:
+	pass
+
+
 ## Seconds into the cast from which a cut cast no longer takes the effect away
 ## (SkillRunner.keep_after); INF when a cut always does.
 func keep_after() -> float:
@@ -90,6 +109,15 @@ func _on_cut_kept() -> void:
 ## Does what falls between game seconds from (excluded, unless it is 0) and to. False when it is over.
 func _advance(_from: float, _to: float) -> bool:
 	return false
+
+
+func _on_commander_cut() -> void:
+	queue_free()
+
+
+func _on_town_state_changed(inside: bool) -> void:
+	if inside:
+		queue_free()
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:
@@ -130,6 +158,21 @@ func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> voi
 	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir)
 	info.heavy_number = heavy
 	enemy.call(&"take_damage", info)
+
+
+## The way the caster's model faces, flat; its aim when it has no model.
+func model_facing() -> Vector3:
+	if caster.has_method(&"model_facing"):
+		return caster.model_facing()
+	var aim: Variant = caster.get(&"aim_dir")
+	var flat := Vector3(aim.x, 0.0, aim.z) if aim is Vector3 else Vector3.ZERO
+	return flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
+
+
+## current swung round the vertical toward goal, closing the gap at rate turn over delta seconds.
+static func eased_facing(current: Vector3, goal: Vector3, turn: float, delta: float) -> Vector3:
+	var yaw := lerp_angle(atan2(current.x, current.z), atan2(goal.x, goal.z), 1.0 - exp(-turn * delta))
+	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
 ## Ground-plane direction from centre to the enemy, forward when they overlap.

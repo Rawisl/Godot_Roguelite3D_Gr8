@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bbu6vm2lqn8ql"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_star_chart.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_star_chart"
+render_priority = -2
+shader = ExtResource("1_shader")
+shader_parameter/star_color = Color(0.42, 0.62, 1, 1)
+shader_parameter/indigo_color = Color(0.16, 0.13, 0.46, 1)
+shader_parameter/core_color = Color(1, 0.96, 0.72, 1)
+shader_parameter/fill_alpha = 0.3
+shader_parameter/cell_m = 1.1
+shader_parameter/charge = 0.0
+shader_parameter/converge = 0.0
+shader_parameter/flash = 0.0
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

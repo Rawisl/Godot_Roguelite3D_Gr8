@@ -96,7 +96,7 @@ func _process(_delta: float) -> void:
 ## cast (commander.can_cast_skill, which the cast itself asks too). early_by: see there.
 static func state_of(commander: Node3D, slot: int, early_by := 0.0) -> State:
 	var runner := commander.get(&"skill_runner") as SkillRunner
-	if runner != null and runner.get_cooldown_left(slot) > 0.0:
+	if runner != null and runner.get_wait_left(slot) > 0.0:
 		return State.COOLDOWN
 	return State.READY if commander.call(&"can_cast_skill", slot, early_by) else State.CANCEL
 

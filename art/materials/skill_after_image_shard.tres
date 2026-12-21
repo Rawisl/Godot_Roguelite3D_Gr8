@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://covyf1i5qmnx5"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_after_image_shard.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_after_image_shard"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/jade_color = Color(0.2, 0.82, 0.78, 1)
+shader_parameter/indigo_color = Color(0.1, 0.12, 0.45, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/flicker = 1.0

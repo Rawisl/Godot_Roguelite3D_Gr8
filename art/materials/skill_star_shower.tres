@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cu0j30iwsu5fk"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_star_shower.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_star_shower"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/star_color = Color(0.55, 0.8, 1, 1)
+shader_parameter/night_color = Color(0.42, 0.3, 0.95, 1)
+shader_parameter/head_alpha = 1.0
+shader_parameter/tail_alpha = 0.05
+shader_parameter/core_share = 0.16
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

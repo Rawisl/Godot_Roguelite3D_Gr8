@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bxt4nddyhn0kh"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_chain_bolt.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_chain_bolt"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/light_color = Color(0.55, 0.5, 1, 1)
+shader_parameter/deep_color = Color(0.3, 0.1, 0.65, 1)
+shader_parameter/core_color = Color(0.86, 0.94, 1, 1)
+shader_parameter/core_width = 0.09
+shader_parameter/glow_width = 0.22
+shader_parameter/jag = 0.5
+shader_parameter/jag_freq = 9.0
+shader_parameter/flicker = 1.0
+shader_parameter/flicker_rate = 22.0
+shader_parameter/calm_core = 0.7

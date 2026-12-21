@@ -82,6 +82,7 @@ signal tower_destroyed(slot_id: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)  # damage_type is empty for a tower shot (no type)
+signal ward_soaked(target: Node3D, amount: int)  # Commander -> damage numbers: a skill's ward (Eclipse) took amount points of a hit, once per hit
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
 #------------------------------------------------------#
 
@@ -133,9 +134,13 @@ signal skill_grant_requested(card_id: StringName, slot_index: int)  # Cheat pane
 signal skill_removed(card_id: StringName, slot_kind: StringName)  # RewardService -> SkillRunner, StatCardApplier: the card was pushed out of its slot by a grant or a swap
 signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int)  # RewardService -> SkillRunner, StatCardApplier: a card was put into a given slot: the cheat panel, or a swap (sent before reward_picked); slot_index is -1 for stat cards
 signal skill_cast(skill_id: StringName, slot_index: int, level: int, origin: Vector3, radius: float)  # SkillRunner -> VFX, audio, once per cast
+signal skill_charges_changed(skill_id: StringName, count: int, most: int)  # SkillRunner -> HUD: how many charges the skill in a slot has ready now, out of most (0, 0 when it has none to show); the slot of the skill shows them as small dots
+signal star_chart_recorder_changed(recorder: Node)  # SkillRunner -> VFX: the star recorder of Star Chart was made (the node), or freed (null) when the skill left its slot
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut
 signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo: a plain sword swing begins. Keys: combo_step, origin, direction, reach, arc_deg, speed (clip playing speed), strike_in (seconds to its contact), length (seconds the swing takes)
+signal commander_sword_hit(combo_step: int, direction: Vector3, targets: Array)  # Commander -> skills: a plain swing hit at least one enemy, once per swing after the damage; targets are the Enemy nodes hit, nearest first, still valid
+signal commander_dodged(origin: Vector3, direction: Vector3)  # Commander -> skills: a dodge starts at origin and runs along direction
 signal phantom_echo_scheduled(combo_step: int, direction: Vector3, start_in: float, speed: float, reach: float, arc_deg: float)  # Phantom Echo -> VFX: the phantom plays that swing start_in seconds from now
 signal skill_moment(skill_id: StringName, moment: StringName, point: Vector3)  # skill logic -> audio: a point inside a skill's run, &"launch" (a shot leaves) or &"hit" (a shot touches an enemy)
 signal skill_cast_interrupted(skill_id: StringName)  # Commander -> VFX, skill logic: a gathering skill was cut during its cast; its effect goes at once

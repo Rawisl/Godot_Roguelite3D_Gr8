@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bigiy4gf1m40r"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_star_chart_mote.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_star_chart_mote"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/star_color = Color(0.42, 0.62, 1, 1)
+shader_parameter/core_color = Color(1, 0.96, 0.72, 1)
+shader_parameter/brightness = 1.2
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

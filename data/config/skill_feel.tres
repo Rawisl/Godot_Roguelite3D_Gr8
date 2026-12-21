@@ -5,13 +5,26 @@
 [resource]
 script = ExtResource("1_feel")
 flash_colors = Dictionary[StringName, Color]({
+&"after_image": Color(0.45, 0.9, 0.88, 1),
+&"moon_beat": Color(0.82, 0.76, 1, 1),
 &"arcane_lance": Color(0.7, 0.55, 1, 1),
 &"celestial_rupture": Color(1, 0.84, 0.5, 1),
+&"eclipse": Color(1, 0.9, 0.62, 1),
+&"blood_pact": Color(1, 0.84, 0.4, 1),
 &"fox_fire": Color(1, 0.62, 0.25, 1),
 &"gravity_well": Color(0.78, 0.5, 1, 1),
+&"ice_lotus": Color(0.7, 0.92, 1, 1),
+&"chain_bolt": Color(0.62, 0.55, 1, 1),
+&"star_shower": Color(0.7, 0.82, 1, 1),
+&"star_chart": Color(0.68, 0.78, 1, 1),
 &"lightning_strike": Color(0.81, 0.89, 1, 1),
+&"mirror_array": Color(0.86, 0.8, 1, 1),
 &"mirror_fox": Color(0.75, 0.65, 1, 1),
+&"nine_tails": Color(1, 0.7, 0.3, 1),
 &"phantom_echo": Color(0.5, 0.89, 1, 1),
+&"soul_lantern": Color(0.62, 1, 0.88, 1),
 &"spirit_shield": Color(1, 0.82, 0.4, 1),
+&"spirit_line": Color(0.62, 1, 0.78, 1),
+&"spirit_talisman": Color(1, 0.86, 0.5, 1),
 &"torrent": Color(0.5, 0.75, 1, 1)
 })

@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://fb6v0dninh80"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_eclipse_warp.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_eclipse_warp"
+render_priority = -5
+shader = ExtResource("1_shader")
+shader_parameter/bend = 0.035

@@ -389,8 +389,10 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Real seconds covered by one physics tick.
-	_follow(get_physics_process_delta_time() / maxf(Engine.time_scale, 0.001))
+	# Real seconds covered by one physics tick. Ticks come at a fixed real rate whatever the game speed, and
+	# the tick's own delta must not be divided by Engine.time_scale: a hit stop set earlier in the same tick
+	# would make it fifty ticks long and throw the camera onto the commander.
+	_follow(1.0 / Engine.physics_ticks_per_second)
 
 
 ## Frontline follow, and the chase view in the Hazard Trial room and the corridor. It must step with the
@@ -409,7 +411,8 @@ func _follow(real_delta: float) -> void:
 			var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 			position = position.lerp(_chase_focus(commander), weight)
 		return
-	if _intro or _glide_left > 0.0 or _spot.is_finite():
+	# A hit stop holds the follow too, so the view does not slide while the game stands still.
+	if _intro or _glide_left > 0.0 or _spot.is_finite() or TimeManager.is_hit_stopped():
 		return
 	var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 	position = _clamped(position.lerp(get_default_focus(), weight))

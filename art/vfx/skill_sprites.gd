@@ -6,6 +6,8 @@ extends Node3D
 ## fall) or run on a spiral round a point or a node. Callers spawn them at the moments of their
 ## skill and call advance() every frame with game time; busy() says whether any are left.
 ## Sprite state lives in parallel packed arrays and the multimesh is filled with one buffer a frame.
+## The arrays and the multimesh start small and double when a spawn needs room, up to POOL, so a
+## small effect allocates and uploads only what it uses.
 ## The live sprites count against ParticleBudget: a spawn that would go over the limit is dropped.
 
 const KIND_RING := 0
@@ -16,6 +18,8 @@ const KIND_GLYPH := 4
 const KIND_GLOW := 5
 ## Most sprites alive at once; a spawn past it is dropped.
 const POOL := 720
+## Room made at the first spawn; it doubles from there.
+const FIRST_ROOM := 32
 ## Floats of one instance in the multimesh buffer: a 3 x 4 transform, a colour and the custom data.
 const STRIDE := 20
 ## Floats of spiral state per sprite: radius, angle, turn speed, radial speed, radial accel, height,
@@ -37,6 +41,8 @@ var flicker := 1.0:
 var _material: ShaderMaterial
 var _mm: MultiMesh
 var _n := 0
+## Sprites the arrays and the multimesh have room for now.
+var _room := 0
 var _next_id := 1
 ## Live particles of the other sources, read when the pool is idle and once a frame while it runs.
 var _others := 0
@@ -63,23 +69,6 @@ var _buffer := PackedFloat32Array()
 
 func _ready() -> void:
 	add_to_group(ParticleBudget.GROUP)
-	_id.resize(POOL)
-	_kind.resize(POOL)
-	_pos.resize(POOL)
-	_vel.resize(POOL)
-	_color.resize(POOL)
-	_size.resize(POOL)
-	_life.resize(POOL)
-	_age.resize(POOL)
-	_seed.resize(POOL)
-	_drag.resize(POOL)
-	_fall.resize(POOL)
-	_is_spiral.resize(POOL)
-	_centre.resize(POOL)
-	_spiral.resize(POOL * SPIRAL)
-	_anchor.resize(POOL)
-	_axis.resize(POOL)
-	_buffer.resize(POOL * STRIDE)
 	_material = (material if material != null else _default_material()).duplicate() as ShaderMaterial
 	_material.set_shader_parameter(&"flicker", flicker)
 	var quad := QuadMesh.new()
@@ -89,7 +78,6 @@ func _ready() -> void:
 	_mm.use_colors = true
 	_mm.use_custom_data = true
 	_mm.mesh = quad
-	_mm.instance_count = POOL
 	_mm.visible_instance_count = 0
 	# The sprites are placed in world space anywhere on the map, so culling is switched off with one
 	# box far bigger than any level.
@@ -206,6 +194,8 @@ func _add(kind: int, at: Vector3, vel: Vector3, size: float, life: float, color:
 		_others = _count_others()
 	if _others + _n >= ParticleBudget.limit:
 		return -1
+	if _n >= _room:
+		_grow()
 	var i := _n
 	_n += 1
 	_id[i] = _next_id
@@ -222,6 +212,33 @@ func _add(kind: int, at: Vector3, vel: Vector3, size: float, life: float, color:
 	_fall[i] = fall
 	_is_spiral[i] = 0
 	return i
+
+
+## Doubles the room (FIRST_ROOM at the first spawn, POOL at most). The reallocated multimesh holds
+## undefined data on some renderers (garbage transforms, even NaN, that flash over the screen), so the
+## buffer is handed back at once: a spawn after advance() is drawn this frame before _write runs again.
+func _grow() -> void:
+	_room = mini(maxi(_room * 2, FIRST_ROOM), POOL)
+	_id.resize(_room)
+	_kind.resize(_room)
+	_pos.resize(_room)
+	_vel.resize(_room)
+	_color.resize(_room)
+	_size.resize(_room)
+	_life.resize(_room)
+	_age.resize(_room)
+	_seed.resize(_room)
+	_drag.resize(_room)
+	_fall.resize(_room)
+	_is_spiral.resize(_room)
+	_centre.resize(_room)
+	_spiral.resize(_room * SPIRAL)
+	_anchor.resize(_room)
+	_axis.resize(_room)
+	_buffer.resize(_room * STRIDE)
+	_mm.instance_count = _room
+	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buffer)
+	_mm.visible_instance_count = _n
 
 
 func _count_others() -> int:

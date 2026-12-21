@@ -49,6 +49,7 @@ const SKILL_CLIPS := {
 	# The high tier's slash, then its overhead chop SwordWaveSkill.CROSS_DELAY later.
 	&"sword_wave_high": {"clip": &"skill/Skill_SwordWave_B", "from": 0.53, "hit": 0.93, "lead": 0.1},
 	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
+	&"chain_bolt": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
 	&"ground_pound": {"clip": &"skill/Melee_2H_Attack_Chop", "from": 0.67, "hit": 0.87, "lead": 0.1},
 }
 
@@ -60,8 +61,9 @@ const HELD_SKILLS := {
 	&"blade_rain": BladeRainSkill.LIFT_TIME,
 }
 ## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
-## leaves its effect playing.
-const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade"]
+## leaves its effect playing. Star Shower is told of the
+## cut so that it stops marking; the stars it has marked still fall.
+const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade", &"star_shower"]
 ## Triple Dash clips, one per dash. The first two are played so the blade passes in front
 ## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
 ## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
@@ -97,6 +99,9 @@ const CAST_SKILLS := {
 	# Cast until the sphere is full size; it plays on after that.
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	&"ice_lotus": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
+	# The hand goes up and stays up while the stars are marked; a dodge, a stun or death ends the marking.
+	&"star_shower": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": StarShowerSkill.CAST_TIME},
 	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
@@ -296,6 +301,11 @@ var _deploy_locator: DeployLocator
 var skill_runner: SkillRunner
 ## The shield layer Spirit Shield puts up.
 var shield := CommanderShield.new()
+## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
+var _ward_left := 0
+var _ward_time := 0.0
+## The points the ward was put up with, for the bar over the head.
+var _ward_max := 0
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
@@ -798,6 +808,10 @@ func _physics_in_town(camera: Camera3D, delta: float) -> void:
 func _update_cooldowns_and_timers(delta: float) -> void:
 	if _skill_guard_left > 0.0:
 		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
+	if _ward_left > 0:
+		_ward_time -= delta
+		if _ward_time <= 0.0 or is_dead or is_in_town():
+			set_ward(0)
 	if _spin_loop_left > 0.0:
 		_spin_loop_left = maxf(0.0, _spin_loop_left - delta)
 	if is_instance_valid(_weapon_run_state) and _weapon_run_state.chain_cd > 0.0:
@@ -905,11 +919,11 @@ func _command_busy_left(command: StringName) -> float:
 	# A dodge cuts a skill's cast short; anything else waits for it.
 	if is_using_skill and not (command == &"dodge" and _dodge_cuts_skill()):
 		left = maxf(left, _skill_timer)
-	if is_attacking and command != &"dodge":
+	if is_attacking and command != &"dodge" and not _is_instant_command(command):
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
 	if skill_runner != null and _is_skill_command(command):
-		left = maxf(left, skill_runner.get_cooldown_left(_skill_slot(command)))
+		left = maxf(left, skill_runner.get_wait_left(_skill_slot(command)))
 	if command == &"attack":
 		left = maxf(left, attack_lock_left())
 	return left
@@ -967,6 +981,22 @@ func _stop_shift() -> void:
 
 func _is_skill_command(command: StringName) -> bool:
 	return command == &"skill_1" or command == &"skill_2" or command == &"skill_3"
+
+
+## True for a skill key whose slot holds an instant skill: it never waits for a swing to end.
+func _is_instant_command(command: StringName) -> bool:
+	if skill_runner == null or not _is_skill_command(command):
+		return false
+	return _is_instant_slot(_skill_slot(command))
+
+
+## True when the slot holds a skill whose data is marked instant (SkillData.instant): it goes off at the key
+## press and asks nothing of the commander (no cast clip, no root, no cut swing; the combo and the sword
+## trails stay as they were), so it may be cast during a swing. After Image is the exception on the swing:
+## the dash it makes cuts it.
+func _is_instant_slot(slot: int) -> bool:
+	var data := skill_runner.get_data(slot) if skill_runner != null else null
+	return data != null and data.instant
 
 
 ## skill_1..3 -> slot 0..2.
@@ -1060,6 +1090,9 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3
 		return
 	if skill_runner == null or not skill_runner.can_use(slot):
 		return
+	if _is_instant_slot(slot):
+		_cast_instant_skill(slot, cast_direction, cast_point)
+		return
 	if is_attacking:
 		_interrupt_attack()
 	var previous_aim := aim_dir
@@ -1114,6 +1147,29 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3
 		# play() keeps going from where the clip is when the finisher is already
 		# playing it, so the skill would only show the tail of the spin.
 		_anim_player.seek(0.0, true)
+
+
+## Casts an instant skill: the same aim handling as _try_skill, then nothing else. The swing, the combo,
+## the trails and the movement are left alone.
+func _cast_instant_skill(slot: int, cast_direction: Vector3, cast_point: Vector3) -> void:
+	var previous_aim := aim_dir
+	var previous_point := aim_point
+	if not cast_direction.is_zero_approx():
+		aim_dir = cast_direction
+		aim_point = cast_point
+	skill_runner.activate(slot)
+	aim_dir = previous_aim
+	aim_point = previous_point
+
+
+## A second press of the key of the skill in slot while its effect runs, handled at once (a timing
+## input, never kept in the buffer, whatever the commander is doing). True when the effect took it.
+func repress_skill(slot: int) -> bool:
+	if skill_runner == null or not _ground_actions_allowed() or TimeManager.is_paused:
+		return false
+	if is_in_town() or is_hazard_held():
+		return false
+	return skill_runner.press_again(slot)
 
 
 ## Seconds the short cast of a skill whose effect starts at once roots the commander.
@@ -1416,6 +1472,7 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 		dodge_clip = ANIM_DODGE_BACK
 
 	is_dodging = true
+	EventBus.commander_dodged.emit(global_position, _dodge_dir)
 	# Even a late dodge leaves the full continuation window after landing.
 	if _combo_reset_timer > 0.0:
 		_combo_reset_timer = stats.combo_window if stats else 0.75
@@ -1439,6 +1496,37 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 		var anim_len := _anim_player.get_animation(dodge_clip).length
 		var speed := anim_len / maxf(0.01, dodge_duration)
 		_anim_player.play(dodge_clip, 0.05, speed)
+
+
+## Starts a dash along dir for a skill (After Image): as long and with the invulnerability of a dodge, but it
+## does not use the dodge cooldown. False when the commander cannot dash now.
+func start_skill_dash(dir: Vector3) -> bool:
+	if is_dodging or is_dead or is_stunned or dir.is_zero_approx():
+		return false
+	if is_attacking:
+		_interrupt_attack(true)
+	_dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	_is_backstep_dodge = false
+	is_dodging = true
+	_knockback_velocity = Vector3.ZERO
+	_knockback_decay = 0.0
+	_hit3_move_free = true
+	_hit_move_lock_left = 0.0
+	_stop_shift()
+	_hit_reaction_timer = 0.0
+	_post_action_timer = 0.0
+	_post_action_facing_dir = Vector3.ZERO
+	_dodge_timer = skill_dash_time()
+	EventBus.commander_dodged.emit(global_position, _dodge_dir)
+	if _anim_player != null and _anim_player.has_animation(ANIM_DODGE_FWD):
+		var anim_len := _anim_player.get_animation(ANIM_DODGE_FWD).length
+		_anim_player.play(ANIM_DODGE_FWD, 0.05, anim_len / maxf(0.01, _dodge_timer))
+	return true
+
+
+## Game seconds a dodge, and so a skill dash, lasts.
+func skill_dash_time() -> float:
+	return stats.dodge_iframe if stats else 0.3
 
 
 func _update_dodge_movement(delta: float) -> void:
@@ -1663,6 +1751,12 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 				elif not is_playing_hit:
 					if _anim_player.current_animation != ANIM_IDLE:
 						_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## The way the model faces, flattened to the ground (not where the mouse points).
+func model_facing() -> Vector3:
+	var yaw := _aim_pivot.rotation.y
+	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
 ## Turns the model to face direction at once (flattened to the ground). Used when the
@@ -2134,6 +2228,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	# The blow that ends the combo has its own weight, on top of each target's hit sound.
 	if combo_step == FINISHER:
 		EventBus.sfx_requested.emit(&"sword_finisher", global_position, -1)
+	var enemies_hit: Array[Node] = []
 	for i in range(target_count):
 		var target_data: Dictionary = candidates[i]
 		var target_node: Node = target_data.body
@@ -2160,6 +2255,18 @@ func _execute_sword_strike(combo_step: int) -> void:
 				var at: Vector3 = target_node.global_position + Vector3.UP * stats.sword_hit_center_y
 				_contact_fx.spawn_hit(at, _aim_pivot.global_basis * CUT_AXIS[combo_step - 1])
 			target_node.take_damage(info)
+			if target_node is Enemy:
+				enemies_hit.append(target_node)
+	_announce_sword_hit(combo_step, enemies_hit)
+
+
+## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
+## swing killed are still listed while their node lives.
+func _announce_sword_hit(combo_step: int, hit_nodes: Array[Node]) -> void:
+	var targets: Array = hit_nodes.filter(func(node: Node) -> bool: return is_instance_valid(node))
+	if targets.is_empty():
+		return
+	EventBus.commander_sword_hit.emit(combo_step, _attack_strike_dir, targets)
 
 
 ## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
@@ -2375,6 +2482,14 @@ func take_damage(damage_input: Variant) -> void:
 		if is_using_skill:
 			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 
+	if not info.is_true and _ward_left > 0:
+		var soaked := mini(_ward_left, final_amount)
+		_ward_left -= soaked
+		final_amount -= soaked
+		EventBus.ward_soaked.emit(self, soaked)
+		if final_amount <= 0:
+			return
+
 	var processed_info := DamageInfo.new(
 		final_amount,
 		info.damage_type,
@@ -2412,6 +2527,27 @@ func take_damage(damage_input: Variant) -> void:
 		_hit_reaction_timer = KNOCKBACK_DURATION
 		if _anim_player != null and _anim_player.has_animation(ANIM_HIT):
 			_anim_player.play(ANIM_HIT, 0.05)
+
+
+## Puts up a ward of points for seconds (it does not add to one already up); 0 points takes it away. It also
+## goes when the commander dies or goes into the town.
+func set_ward(points: int, seconds := 0.0) -> void:
+	_ward_time = maxf(seconds, 0.0)
+	_ward_left = maxi(points, 0) if _ward_time > 0.0 else 0
+	_ward_max = _ward_left
+
+
+func ward_left() -> int:
+	return _ward_left
+
+
+## The points the ward was put up with (0 when there is none).
+func ward_max() -> int:
+	return _ward_max if _ward_left > 0 else 0
+
+
+func ward_time_left() -> float:
+	return _ward_time if _ward_left > 0 else 0.0
 
 
 ## Poison pools call this each tick. Inside the Town it takes no new effect.
@@ -2471,6 +2607,14 @@ func apply_stun(duration: float = -1.0) -> bool:
 		_anim_player.play(ANIM_HIT, 0.05)
 
 	return true
+
+
+## Pays share of the current HP for a skill (see HealthComponent.pay): it is no hit, so there is no hit
+## reaction, no hit stop and no interruption of what the commander is doing. Returns the HP paid.
+func pay_health(share: float) -> int:
+	if is_dead or health == null:
+		return 0
+	return health.pay(share)
 
 
 func _on_hp_changed(current_hp: int, max_hp: int) -> void:
@@ -2658,6 +2802,7 @@ func _on_died() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	set_ward(0)
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0

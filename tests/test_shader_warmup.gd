@@ -266,7 +266,10 @@ func test_waits_for_background_compiles() -> void:
 	while pending[0] > 0:
 		pending[0] -= 1
 		await get_tree().process_frame
-	for i in 30:
+	# One item a frame: how long it takes grows with the number of shaders in the project.
+	for i in 900:
+		if finished[0]:
+			break
 		await get_tree().process_frame
 	var rising := true
 	for i in range(1, steps.size()):
