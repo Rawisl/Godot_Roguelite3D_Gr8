@@ -49,13 +49,10 @@ func _begin(id: StringName, target: Node3D) -> void:
 	play_anim(&"golem/Erupt")
 	_sound(&"downswing")
 	_plant_spots.clear()
-	var map := get_world_3d().navigation_map
 	for i in CRYSTALS:
 		var turn := rotation.y + TAU * i / CRYSTALS + PI / CRYSTALS
-		var at := global_position + Vector3(sin(turn), 0.0, cos(turn)) * CRYSTAL_RING
-		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			at = NavigationServer3D.map_get_closest_point(map, at)
-		at.y = 0.0
+		var at := _floor_spot(global_position + Vector3(sin(turn), 0.0, cos(turn)) * CRYSTAL_RING,
+				global_position.y if in_hazard_room else 0.0)
 		_plant_spots.append(at)
 		_warn_circle(PLANT, at, PLANT_RADIUS, PLANT_AT)
 

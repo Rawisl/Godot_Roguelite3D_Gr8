@@ -100,13 +100,10 @@ func _begin(id: StringName, _target: Node3D) -> void:
 			_row.clear()
 			_row_hit = false
 			var way := _facing()
-			var map := get_world_3d().navigation_map
 			for i in ROW_PILLARS:
 				var at := global_position + way * (2.2 + ROW_STEP * i) * _size()
-				if NavigationServer3D.map_get_iteration_id(map) > 0:
-					var floor := NavigationServer3D.map_get_closest_point(map, at)
-					if Vector2(floor.x - at.x, floor.z - at.z).length() > ROW_RADIUS:
-						break
+				if not _on_floor(at, ROW_RADIUS):
+					break
 				at.y = global_position.y
 				_row.append(at)
 				_warnings.append([ROW, at])
@@ -193,13 +190,10 @@ func _land_half(beat: int) -> void:
 
 func _hang_cocoons() -> void:
 	_call_left = CALL_COOLDOWN
-	var map := get_world_3d().navigation_map
 	for i in COCOONS:
 		var turn := rotation.y + TAU * i / COCOONS + PI / COCOONS
-		var at := global_position + Vector3(sin(turn), 0.0, cos(turn)) * COCOON_RING
-		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			at = NavigationServer3D.map_get_closest_point(map, at)
-		at.y = 0.0
+		var at := _floor_spot(global_position + Vector3(sin(turn), 0.0, cos(turn)) * COCOON_RING,
+				global_position.y if in_hazard_room else 0.0)
 		var cocoon := ANCHOR.instantiate() as Enemy
 		cocoon.set(&"kind", &"cocoon")
 		cocoon.set(&"owner_boss", self)

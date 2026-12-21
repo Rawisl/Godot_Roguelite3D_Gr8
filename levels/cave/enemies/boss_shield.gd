@@ -230,11 +230,7 @@ func _tick_charge(delta: float) -> void:
 ## Where the leap comes down: on the commander, held to ground it can walk.
 func _landing(target: Node3D) -> Vector3:
 	var at := target.global_position if target != null else _ahead(LEAP_MIN)
-	var map := get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(map) > 0:
-		at = NavigationServer3D.map_get_closest_point(map, at)
-	at.y = global_position.y
-	return at
+	return _floor_spot(at, global_position.y)
 
 
 ## Crouched behind the shields, then up in an arc and down on the warned ring.
@@ -308,13 +304,10 @@ func _raise_pillars() -> void:
 	var cmd := _get_valid_commander()
 	if pillars.size() >= 2 or cmd == null:
 		return
-	var map := get_world_3d().navigation_map
 	for i in PILLARS:
 		var turn := TAU * i / PILLARS + PI * 0.25 + randf_range(-0.3, 0.3)
-		var at := cmd.global_position + Vector3(cos(turn), 0.0, sin(turn)) * PILLAR_RING
-		if NavigationServer3D.map_get_iteration_id(map) > 0:
-			at = NavigationServer3D.map_get_closest_point(map, at)
-		at.y = 0.0
+		var at := _floor_spot(cmd.global_position + Vector3(cos(turn), 0.0, sin(turn)) * PILLAR_RING,
+				global_position.y if in_hazard_room else 0.0)
 		if _flat_distance(at) < 3.0 or at.distance_to(cmd.global_position) < 3.0:
 			continue
 		var pillar := Pillar.new()

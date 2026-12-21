@@ -9,6 +9,9 @@ const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 ## towers deal, so a run strong in towers does not melt it (playtest: the last boss fell in 33 s).
 const TOWER_SHY_FROM_WAVE := 15
 const TOWER_TAKEN_MULT := 0.6
+## How far from the Hazard Trial room's centre a move may put something: inside its round floor
+## (HazardRoom.REALM_RADIUS), clear of the rim.
+const ROOM_FLOOR_RADIUS := HazardRoom.REALM_RADIUS - 2.5
 
 ## The running move, empty when none, and the seconds into it.
 var move: StringName = &""
@@ -305,3 +308,47 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 			and info.source.is_in_group(&"tower"):
 		mult *= TOWER_TAKEN_MULT
 	return mult
+
+
+## Where a move may put something on the ground near at (a cocoon, a crystal, a pillar, a
+## landing), at height y. On the arena it is held to the floor's mesh. The Hazard Trial room has no
+## mesh of its own, so the nearest one would be the arena's, 100 m away: there it is kept on the
+## room's floor instead.
+func _floor_spot(at: Vector3, y: float) -> Vector3:
+	var room := _trial_room()
+	if room != null:
+		var centre := _room_centre(room)
+		var off := Vector2(at.x - centre.x, at.z - centre.z)
+		if off.length() > ROOM_FLOOR_RADIUS:
+			off = off.normalized() * ROOM_FLOOR_RADIUS
+		return Vector3(centre.x + off.x, y, centre.z + off.y)
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		at = NavigationServer3D.map_get_closest_point(map, at)
+	at.y = y
+	return at
+
+
+## True when at stands on ground a move can use: the floor's mesh, or the Hazard Trial room's floor.
+func _on_floor(at: Vector3, slack: float) -> bool:
+	var room := _trial_room()
+	if room != null:
+		var centre := _room_centre(room)
+		return Vector2(at.x - centre.x, at.z - centre.z).length() <= ROOM_FLOOR_RADIUS + slack
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return true
+	var floor := NavigationServer3D.map_get_closest_point(map, at)
+	return Vector2(floor.x - at.x, floor.z - at.z).length() <= slack
+
+
+func _trial_room() -> HazardRoom:
+	if not in_hazard_room or not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
+
+
+static func _room_centre(room: HazardRoom) -> Vector3:
+	var spawn := room.get_commander_spawn()
+	return spawn.global_position if spawn != null else room.global_position
+
