@@ -82,6 +82,7 @@ signal tower_destroyed(slot_id: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)  # damage_type is empty for a tower shot (no type)
+signal ward_soaked(target: Node3D, amount: int)  # Commander -> damage numbers: a skill's ward (Eclipse) took amount points of a hit, once per hit
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
 #------------------------------------------------------#
 

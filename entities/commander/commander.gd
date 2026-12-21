@@ -60,14 +60,6 @@ const HELD_SKILLS := {
 	&"triple_dash": TripleDashSkill.BUSY_TIME,
 	&"blade_rain": BladeRainSkill.LIFT_TIME,
 }
-## Skills that go off at the key press and ask nothing of the commander: no cast clip, no root, no
-## cut swing, the combo and the sword trails stay as they were. They may be cast during a swing.
-## After Image is the exception on the swing: the dash it makes cuts it.
-## Ids that are not in SkillRunner.SKILLS yet are harmless here.
-const INSTANT_SKILLS: Array[StringName] = [
-	&"spirit_talisman", &"after_image", &"moon_beat", &"spirit_line", &"mirror_array",
-	&"blood_pact", &"nine_tails", &"eclipse", &"soul_lantern", &"star_chart",
-]
 ## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
 ## leaves its effect playing. Star Shower is told of the
 ## cut so that it stops marking; the stars it has marked still fall.
@@ -312,6 +304,8 @@ var shield := CommanderShield.new()
 ## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
 var _ward_left := 0
 var _ward_time := 0.0
+## The points the ward was put up with, for the bar over the head.
+var _ward_max := 0
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
@@ -990,7 +984,16 @@ func _is_skill_command(command: StringName) -> bool:
 func _is_instant_command(command: StringName) -> bool:
 	if skill_runner == null or not _is_skill_command(command):
 		return false
-	return INSTANT_SKILLS.has(skill_runner.get_skill_id(_skill_slot(command)))
+	return _is_instant_slot(_skill_slot(command))
+
+
+## True when the slot holds a skill whose data is marked instant (SkillData.instant): it goes off at the key
+## press and asks nothing of the commander (no cast clip, no root, no cut swing; the combo and the sword
+## trails stay as they were), so it may be cast during a swing. After Image is the exception on the swing:
+## the dash it makes cuts it.
+func _is_instant_slot(slot: int) -> bool:
+	var data := skill_runner.get_data(slot) if skill_runner != null else null
+	return data != null and data.instant
 
 
 ## skill_1..3 -> slot 0..2.
@@ -1084,7 +1087,7 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3
 		return
 	if skill_runner == null or not skill_runner.can_use(slot):
 		return
-	if INSTANT_SKILLS.has(skill_runner.get_skill_id(slot)):
+	if _is_instant_slot(slot):
 		_cast_instant_skill(slot, cast_direction, cast_point)
 		return
 	if is_attacking:
@@ -2480,6 +2483,7 @@ func take_damage(damage_input: Variant) -> void:
 		var soaked := mini(_ward_left, final_amount)
 		_ward_left -= soaked
 		final_amount -= soaked
+		EventBus.ward_soaked.emit(self, soaked)
 		if final_amount <= 0:
 			return
 
@@ -2527,10 +2531,16 @@ func take_damage(damage_input: Variant) -> void:
 func set_ward(points: int, seconds := 0.0) -> void:
 	_ward_time = maxf(seconds, 0.0)
 	_ward_left = maxi(points, 0) if _ward_time > 0.0 else 0
+	_ward_max = _ward_left
 
 
 func ward_left() -> int:
 	return _ward_left
+
+
+## The points the ward was put up with (0 when there is none).
+func ward_max() -> int:
+	return _ward_max if _ward_left > 0 else 0
 
 
 func ward_time_left() -> float:

@@ -17,7 +17,8 @@ extends Node3D
 ## starts out, so the blast is what is seen.
 ## After: broken arcs on the ground, embers coming back to the fox and the rim's flames going out one by one.
 ## The ward (skill_eclipse_shield.gdshader with a tilted broken arc) stands round the fox as long as it holds,
-## lagging a little behind it, rippling where a blow lands and breaking into pieces when it ends.
+## lagging a little behind it, rippling where a blow lands with the crack of a mirror and breaking into pieces
+## when it ends. A bar over the fox's head shows the points it has left.
 ##
 ## Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the light still, lowers the core
 ## and leaves the ground unbent. A cast cut short takes the picture away at once. Frees itself once everything
@@ -88,6 +89,12 @@ const STILL_TIME := 0.1
 @export var shield_height := 0.85
 @export var shield_lag := 0.07
 @export var ripple_time := 0.45
+## The bar of points left over the fox's head: its size in pixels, its height in metres and its colours
+## (see art/palette.md).
+@export var ward_bar_size := Vector2(56.0, 8.0)
+@export var ward_bar_height := 2.3
+@export var ward_bar_fill := Color("#5AB8FF")
+@export var ward_bar_back := Color(0.05, 0.08, 0.14, 0.75)
 @export_group("Sprites")
 ## The ring under the feet at the cast: width in metres and seconds.
 @export var cast_ring_size := 2.6
@@ -167,6 +174,7 @@ var _ward_was := 0
 var _ward_at := Vector3.ZERO
 var _ward_up := false
 var _hit_age := 1.0
+var _ward_bar: ProgressBar
 var _voice: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 
@@ -203,6 +211,7 @@ func setup(skill: EclipseSkill, feel: SkillFeelFx, tier: int, radius: float, fli
 	_sprites.flicker = flicker
 	add_child(_sprites)
 	_build()
+	_build_ward_bar()
 	_voice = AudioStreamPlayer.new()
 	_voice.bus = &"SFX"
 	add_child(_voice)
@@ -214,6 +223,28 @@ func setup(skill: EclipseSkill, feel: SkillFeelFx, tier: int, radius: float, fli
 	InstantCastRing.play(_sprites, _centre, cast_ring_size, cast_ring_life, _ring_color)
 	InstantCastRing.play(_sprites, _centre, radius * 2.0 / 0.95, 0.3, _ring_color)
 	_update()
+
+
+## The bar of the ward's points, drawn on its own canvas layer and moved over the fox's head each frame.
+func _build_ward_bar() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "WardBar"
+	add_child(layer)
+	_ward_bar = ProgressBar.new()
+	_ward_bar.show_percentage = false
+	_ward_bar.custom_minimum_size = ward_bar_size
+	_ward_bar.size = ward_bar_size
+	_ward_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ward_bar.max_value = 1.0
+	_ward_bar.step = 0.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = ward_bar_fill
+	var back := StyleBoxFlat.new()
+	back.bg_color = ward_bar_back
+	_ward_bar.add_theme_stylebox_override(&"fill", fill)
+	_ward_bar.add_theme_stylebox_override(&"background", back)
+	_ward_bar.visible = false
+	layer.add_child(_ward_bar)
 
 
 func _build() -> void:
@@ -724,6 +755,7 @@ func _update_ward(delta: float) -> void:
 		_ward_up = false
 		_shield.visible = false
 		_arc.visible = false
+		_ward_bar.visible = false
 		return
 	var home := _fox.global_position + Vector3.UP * shield_height
 	if not _ward_up:
@@ -746,6 +778,20 @@ func _update_ward(delta: float) -> void:
 	_arc.global_transform = Transform3D(Basis(Vector3.UP, _time * 1.8) * Basis(Vector3.RIGHT, 0.55), _ward_at)
 	ShaderParams.set_param(_arc, &"spin", _time * 5.0)
 	ShaderParams.set_param(_arc, &"fade", fade)
+	_place_ward_bar(points)
+
+
+## Moves the bar over the fox's head and fills it with the share of the ward's points left.
+func _place_ward_bar(points: int) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var top := _fox.global_position + Vector3.UP * ward_bar_height
+	if cam == null or cam.is_position_behind(top):
+		_ward_bar.visible = false
+		return
+	var most := maxi(int(_fox.call(&"ward_max")) if _fox.has_method(&"ward_max") else points, 1)
+	_ward_bar.value = clampf(float(points) / float(most), 0.0, 1.0)
+	_ward_bar.position = cam.unproject_position(top) - ward_bar_size * 0.5
+	_ward_bar.visible = true
 
 
 ## A blow on the ward: a ripple from the side it came from and a few sparks there.
@@ -766,7 +812,7 @@ func _on_ward_hit() -> void:
 	for i in 6:
 		var kick := side * 2.0 + Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.5, 1.5), _rng.randf_range(-1.0, 1.0))
 		_sprites.spawn(SkillSprites.KIND_SPARK, _ward_at + side * shield_radius, kick, hit_size * 0.35, 0.25, _core_color, 3.0)
-	_play("eclipse_ward_hit", -10.0)
+	_play("mirror_crack", -10.0)
 
 
 ## The ward ends: its pieces fall away.

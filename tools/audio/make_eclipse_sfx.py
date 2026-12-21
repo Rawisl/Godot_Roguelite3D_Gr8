@@ -82,11 +82,6 @@ def charged():
     return y
 
 
-def ward_hit():
-    return (sweep(0.18, 1400, 700) * decay(0.18, 20) * 0.6 + noise(0.18, 2500, 8000) * decay(0.18, 45, 0.001) * 0.4
-            + sweep(0.18, 190, 110) * decay(0.18, 18) * 0.5)
-
-
 def ward_end():
     y = np.zeros(int(0.45 * SR))
     for _ in range(14):
@@ -105,7 +100,6 @@ def main():
     save("eclipse_burst", burst(), 0.97)
     save("eclipse_hit", hit(), 0.45)
     save("eclipse_charged", charged(), 0.6)
-    save("eclipse_ward_hit", ward_hit(), 0.55)
     save("eclipse_ward_end", ward_end(), 0.45)
 
 
