@@ -15,7 +15,7 @@ flash_colors = Dictionary[StringName, Color]({
 &"gravity_well": Color(0.78, 0.5, 1, 1),
 &"ice_lotus": Color(0.7, 0.92, 1, 1),
 &"chain_bolt": Color(0.62, 0.55, 1, 1),
-&"star_shower": Color(1, 0.86, 0.45, 1),
+&"star_shower": Color(0.7, 0.82, 1, 1),
 &"star_chart": Color(0.68, 0.78, 1, 1),
 &"lightning_strike": Color(0.81, 0.89, 1, 1),
 &"mirror_array": Color(0.86, 0.8, 1, 1),

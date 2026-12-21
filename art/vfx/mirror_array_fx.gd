@@ -1,21 +1,30 @@
 class_name MirrorArrayFx
 extends Node3D
-## The mirrors and beam of Mirror Array, drawn from a live MirrorArraySkill so the picture can never drift from the
-## logic: the skill's places give where the five mirrors stand (one MultiMesh of upright quads), the bisector of the
-## beam coming in and going out gives the way each one faces, and its elapsed time says what has happened. The
-## mirrors rise one after another; the beam is drawn leg by leg and leaves a fading zigzag (a thin ribbon at body
-## height and a band on the ground exactly as wide as the beam that hits), brighter on the way back. Each time the
-## beam reaches a mirror a flash lights its glass. When a mirror shatters a ring as wide as the blast opens on the
-## ground, a burst flashes and glass shards fall and fade; the main beat (flash, camera shake, hit stop) plays at
-## the first mirror to shatter only. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the
-## flashes low. An array cut before the end fades out at once. Frees itself once everything has gone.
+## The mirrors and beam of Mirror Array, drawn and heard from a live MirrorArraySkill so neither can drift from
+## the logic: the skill's places give where the five mirrors stand (one MultiMesh of upright quads), the way each
+## faces, and its elapsed time says what has happened. A rune circle lights under each place one after another, a
+## line of light stands up from it and the mirror forms; light gathers at the middle and on the first mirror while
+## the path shows faintly. The beam is drawn leg by leg in three layers (a thin ribbon at body height and a band on
+## the ground exactly as wide as the beam that hits), thicker and brighter on the way back, each reflection with a
+## four pointed star and a ripple on the glass and its own rising ting. Through the way back the mirrors shake and
+## crack from the middle out. Each mirror then shatters in turn: a ring as wide as the blast, a burst, big turning
+## shards and fine ones; the main beat (flash, camera shake, hit stop) plays at the first only. The circles then
+## close to dots. Time is game time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the flashes low. An
+## array cut before the end fades out at once. Frees itself once everything has gone.
 
 const SKILL_ID := &"mirror_array"
 
 @export var glass_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array.tres")
 @export var beam_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_beam.tres")
 @export var floor_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_floor.tres")
+@export var circle_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_circle.tres")
+@export var shard_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_shard.tres")
 @export_group("Shape")
+## The rune circle under a mirror, metres across.
+@export var circle_size := 1.4
+## Big shards a mirror breaks into, and their size in metres.
+@export var big_shards := 7
+@export var big_shard_size := 0.42
 ## A mirror's width and height in metres.
 @export var mirror_size := Vector2(1.0, 1.6)
 ## Height of the beam's ribbon and of its middle above the ground (body height).
@@ -89,6 +98,14 @@ var _done := false
 var _cut := false
 var _cut_clock := 0.0
 var _rng := RandomNumberGenerator.new()
+var _circles: Array[MeshInstance3D] = []
+var _big: MultiMesh
+## Big shards in the air: {pos, velocity, axis, spin, age, stretch}.
+var _flying: Array[Dictionary] = []
+var _legs_heard := 0
+var _cracking := false
+var _voices: Array[AudioStreamPlayer] = []
+var _next_voice := 0
 
 
 ## skill is the live MirrorArraySkill; feel plays the main beat; flicker is 1, or 0 to keep the flashes low.
@@ -126,6 +143,7 @@ func setup(skill: MirrorArraySkill, feel: SkillFeelFx, tier: int, flicker: float
 	add_child(_sprites)
 	_build_mirrors()
 	_build_beam()
+	_build_extras()
 	skill.bounced.connect(_on_bounced)
 	skill.beam_hit.connect(_on_beam_hit)
 	skill.shattered.connect(_on_shattered)
@@ -139,7 +157,7 @@ func _build_mirrors() -> void:
 	var quad := QuadMesh.new()
 	quad.size = mirror_size
 	quad.center_offset = Vector3(0.0, mirror_size.y * 0.5, 0.0)
-	var multi := _new_multi(quad, MirrorArraySkill.MIRROR_COUNT)
+	var multi := _new_multi(quad, MirrorArraySkill.MIRROR_COUNT, true)
 	for i in MirrorArraySkill.MIRROR_COUNT:
 		var face := _facings[i]
 		multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP.cross(face), Vector3.UP, face), _places[i]))
@@ -173,9 +191,54 @@ func _build_beam() -> void:
 	_ribbon = _multi_node("Ribbon", ribbon_multi, beam_material)
 
 
-func _new_multi(mesh: Mesh, count: int) -> MultiMesh:
+## The rune circles under the places, the big shards and the sound players.
+func _build_extras() -> void:
+	for i in MirrorArraySkill.MIRROR_COUNT:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(circle_size, circle_size)
+		quad.orientation = PlaneMesh.FACE_Y
+		var circle := MeshInstance3D.new()
+		circle.name = "Circle%d" % i
+		circle.mesh = quad
+		circle.material_override = circle_material.duplicate() as ShaderMaterial
+		circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		circle.top_level = true
+		add_child(circle)
+		circle.global_position = _places[i] + Vector3.UP * (floor_lift + 0.01)
+		_circles.append(circle)
+	var half := big_shard_size * 0.5
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-half, -half * 0.6, 0.0), Vector3(half, -half * 0.3, 0.0), Vector3(-half * 0.2, half, 0.0)])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_big = _new_multi(mesh, MirrorArraySkill.MIRROR_COUNT * big_shards)
+	_big.visible_instance_count = 0
+	_multi_node("BigShards", _big, shard_material)
+	for i in 6:
+		var voice := AudioStreamPlayer.new()
+		voice.bus = &"SFX"
+		add_child(voice)
+		_voices.append(voice)
+
+
+func _play(file: String, volume_db: float, pitch := 1.0) -> void:
+	var stream := load("res://audio/sfx/skills/%s.ogg" % file) as AudioStream
+	if stream == null or _voices.is_empty() or not is_inside_tree():
+		return
+	var voice := _voices[_next_voice]
+	_next_voice = (_next_voice + 1) % _voices.size()
+	voice.stream = stream
+	voice.volume_db = volume_db
+	voice.pitch_scale = pitch
+	voice.play()
+
+
+func _new_multi(mesh: Mesh, count: int, colors := false) -> MultiMesh:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = colors
 	multi.use_custom_data = true
 	multi.mesh = mesh
 	multi.instance_count = count
@@ -211,7 +274,8 @@ func _process(delta: float) -> void:
 	if _cut:
 		_cut_clock += delta
 	_update()
-	if _is_gone() and not _sprites.busy():
+	_step_shards(delta)
+	if _is_gone() and not _sprites.busy() and _flying.is_empty() and not _voices.any(func(voice: AudioStreamPlayer) -> bool: return voice.playing):
 		queue_free()
 
 
@@ -237,21 +301,71 @@ func _update() -> void:
 		var basis := Basis(Vector3.UP.cross(face), Vector3.UP, face)
 		if broken >= 1.0:
 			basis = basis.scaled(Vector3.ZERO)
-		multi.set_instance_transform(i, Transform3D(basis, _places[i]))
+		var charging := clampf(_clock / MirrorArraySkill.RISE_TIME, 0.0, 1.0)
+		var crack_from := MirrorArraySkill.leg_start(MirrorArraySkill.BACK_FROM)
+		var crack := clampf((_clock - crack_from) / maxf(MirrorArraySkill.shatter_time(i) - crack_from, 0.001), 0.0, 1.0)
+		var charge := maxf(charging if i == MirrorArraySkill.PATH[0] else charging * 0.35, crack)
+		var shake := Vector3(sin(_clock * 90.0 + float(i) * 2.0), 0.0, cos(_clock * 77.0 + float(i))) * 0.025 * crack * _flicker
+		multi.set_instance_transform(i, Transform3D(basis, _places[i] + shake))
+		multi.set_instance_color(i, Color(crack, charge, 0.0, 1.0))
+		_update_circle(i, stagger * float(i), fade)
 		multi.set_instance_custom_data(i, Color(rise, flash, broken, float(i) / float(MirrorArraySkill.MIRROR_COUNT)))
 	ShaderParams.set_param(_mirrors, &"fade", fade)
+	ShaderParams.set_param(_mirrors, &"game_time", _clock)
+	var guide := 0.3 * clampf(_clock / MirrorArraySkill.RISE_TIME, 0.0, 1.0)
 	for leg in MirrorArraySkill.LEG_COUNT:
 		var gain := back_gain if leg >= MirrorArraySkill.BACK_FROM else 1.0
-		var data := Color(_clock - MirrorArraySkill.leg_start(leg), gain, _lengths[leg], 0.0)
+		var data := Color(_clock - MirrorArraySkill.leg_start(leg), gain, _lengths[leg], guide)
 		_ribbon.multimesh.set_instance_custom_data(leg, data)
 		_band.multimesh.set_instance_custom_data(leg, data)
 	ShaderParams.set_param(_ribbon, &"fade", fade)
 	ShaderParams.set_param(_band, &"fade", fade)
 
 
+## A circle gathers its light as its mirror comes, and closes to a dot once that mirror has broken.
+func _update_circle(i: int, comes_at: float, fade: float) -> void:
+	var circle := _circles[i]
+	var gather := clampf((_clock - comes_at) / maxf(rise_each, 0.001), 0.0, 1.0)
+	var closing := 0.0
+	if _broken_at[i] >= 0.0:
+		closing = clampf((_clock - _broken_at[i]) / 0.35, 0.0, 1.0)
+	circle.scale = Vector3.ONE * maxf(1.0 - closing, 0.001)
+	circle.visible = closing < 1.0 and gather > 0.0
+	ShaderParams.set_param(circle, &"gather", gather)
+	ShaderParams.set_param(circle, &"fade", fade)
+	ShaderParams.set_param(circle, &"game_time", _clock)
+
+
+## The shards turn about their own axis as they fly, fall and fade.
+func _step_shards(delta: float) -> void:
+	var i := 0
+	while i < _flying.size():
+		var shard := _flying[i]
+		shard.age += delta
+		if float(shard.age) >= shard_life * 1.3:
+			_flying.remove_at(i)
+			continue
+		var velocity: Vector3 = shard.velocity
+		velocity.y -= shard_fall * 0.7 * delta
+		shard.velocity = velocity
+		shard.pos = (shard.pos as Vector3) + velocity * delta
+		var basis := Basis(shard.axis as Vector3, float(shard.spin) * float(shard.age)) * Basis.from_scale(shard.stretch)
+		_big.set_instance_transform(i, Transform3D(basis, shard.pos))
+		_big.set_instance_custom_data(i, Color(float(shard.age) / (shard_life * 1.3), 0.0, 0.0, 0.0))
+		i += 1
+	_big.visible_instance_count = _flying.size()
+
+
 ## The beam reached a mirror: a flash on its glass, larger on the way back.
 func _on_bounced(index: int, point: Vector3, back: bool) -> void:
 	_flash_at[index] = _clock
+	_legs_heard += 1
+	_play("mirror_ting_back" if back else "mirror_ting", -9.0 if back else -12.0, 1.0 + 0.04 * float(_legs_heard))
+	_sprites.spawn(SkillSprites.KIND_SPARK, point + Vector3.UP * beam_centre, Vector3.ZERO, bounce_burst_size * (1.5 if back else 1.1),
+			bounce_burst_life, _core)
+	if back and not _cracking:
+		_cracking = true
+		_play("mirror_crack", -12.0)
 	var size := bounce_burst_size * (1.3 if back else 1.0)
 	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * mirror_size.y * 0.5, Vector3.ZERO, size, bounce_burst_life, _core if back else _light)
 
@@ -272,6 +386,17 @@ func _on_shattered(index: int, point: Vector3) -> void:
 	InstantCastRing.play(_sprites, point, _blast_radius * 2.0 / 0.95, shatter_ring_life, _light)
 	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, shatter_burst_size, shatter_burst_life, _core)
 	_throw_shards(middle)
+	_play("mirror_shatter_%d" % (1 + index % 3), -7.0, _rng.randf_range(0.94, 1.06))
+	for i in big_shards:
+		if _flying.size() >= _big.instance_count:
+			break
+		var angle := TAU * (float(i) + _rng.randf()) / float(big_shards)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		_flying.append({"pos": point + Vector3.UP * _rng.randf_range(0.2, 1.4) + out * 0.2,
+				"velocity": out * shard_speed * _rng.randf_range(0.6, 1.2) + Vector3.UP * shard_lift * _rng.randf_range(0.3, 1.1),
+				"axis": Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized(),
+				"spin": _rng.randf_range(-12.0, 12.0), "age": 0.0,
+				"stretch": Vector3(_rng.randf_range(0.6, 1.2), _rng.randf_range(0.7, 1.4), 1.0)})
 	if _beat_played or _feel == null:
 		return
 	_beat_played = true
@@ -295,3 +420,4 @@ func _throw_shards(from: Vector3) -> void:
 func _on_ended() -> void:
 	_done = true
 	_clock = MirrorArraySkill.total_time()
+	_play("mirror_tail", -12.0)

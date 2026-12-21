@@ -6,7 +6,7 @@
 resource_name = "skill_mirror_array_beam"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/light_color = Color(0.79, 0.55, 0.96, 1)
+shader_parameter/light_color = Color(0.72, 0.6, 1, 1)
 shader_parameter/core_color = Color(1, 1, 1, 1)
 shader_parameter/upright = 1.0
 shader_parameter/leg_time = 0.12

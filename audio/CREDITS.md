@@ -117,6 +117,16 @@ recordings and no licence needed.
 Made by the team with `tools/audio/make_ice_lotus_sfx.py`: synthesized in Python (numpy), no
 recordings and no licence needed.
 
+## Blood Pact and Spirit Line (`audio/sfx/skills/pact_*.ogg`, `line_*.ogg`)
+
+Made by the team with `tools/audio/make_blood_pact_sfx.py` and `tools/audio/make_spirit_line_sfx.py`:
+synthesized in Python (numpy), no recordings and no licence needed.
+
+## Mirror Array and Star Shower (`audio/sfx/skills/mirror_*.ogg`, `star_*.ogg`)
+
+Made by the team with `tools/audio/make_mirror_array_sfx.py` and `tools/audio/make_star_shower_sfx.py`:
+synthesized in Python (numpy), no recordings and no licence needed.
+
 ## Skill sounds (`audio/sfx/skills/`)
 
 Cut, time-stretched and loudness-normalised from the originals by `tools/audio/make_skill_sfx.py`.

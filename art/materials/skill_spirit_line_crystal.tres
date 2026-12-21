@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://n3rctuprwrfx"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_spirit_line_crystal.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_spirit_line_crystal"
+render_priority = 0
+shader = ExtResource("1_shader")

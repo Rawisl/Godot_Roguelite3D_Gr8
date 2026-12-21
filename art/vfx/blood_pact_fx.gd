@@ -1,21 +1,26 @@
 class_name BloodPactFx
 extends Node3D
 ## The seal and spikes of Blood Pact, drawn from a live BloodPactSkill so the picture can never drift from the
-## logic. The cast opens a thin ring under the feet and, when something was paid, thin gold strands run from
-## the body down to the ground. A seal on the ground closes from the burst radius to the feet over the wind-up,
-## slowly at first and then fast, following the caster. At the burst (the skill's burst signal) the seal goes
-## out and the spikes come up from the inside out, ring by ring, the last ring ending exactly on the radius;
-## the higher the multiplier, the taller they stand and the brighter their core. A core flash and one wave
-## that stops on the radius go with it, and it is the only beat that shakes the camera, flashes light and stops
-## the game for a moment. Then every spike cracks and crumbles to dust. Time is game time, so it holds on
-## Pause; flicker 0 (Reduce flashing) lowers the light of the core. A skill cut before the burst takes the
-## seal and strands away at once. Frees itself once the spikes and sprites are gone.
+## logic. When something was paid a gold light clings to the body and wavy threads of it run down into the ground.
+## A seal on the ground closes from the burst radius to the feet over the wind-up, slowly at first and then fast,
+## following the caster, with runes turning both ways, threads running to its middle and the ground cracking. At
+## the burst (the skill's burst signal) crystal spikes break out from the middle outwards, each at its own moment,
+## big and small, the last ring ending exactly on the radius. The higher the multiplier the taller and sharper
+## they stand, the brighter their core, the more veins run inside, and past half of it small side crystals split
+## from their feet. A core flash and one wave that stops on the radius go with it, and it is the only beat that
+## shakes the camera, flashes light and stops the game for a moment. Then every spike cracks from the middle out
+## and breaks into pieces that fly and fall, and gold dust drifts up. Time is game time, so it holds on Pause;
+## flicker 0 (Reduce flashing) lowers the light of the core. A skill cut before the burst takes the seal and
+## threads away at once. Frees itself once the spikes and sprites are gone.
 
 const SKILL_ID := &"blood_pact"
 ## Spikes in the three rings, from the inside out. Together they are the 24 of the picture.
 const RING_COUNTS: Array[int] = [4, 8, 12]
 ## The ground wave sprite runs out to this share of its size.
 const WAVE_EDGE := 0.95
+## The share of the top strength past which the side crystals show, and how many a spike gets.
+const BRANCH_FROM := 0.45
+const BRANCHES := 2
 
 @export var spike_material: ShaderMaterial = preload("res://art/materials/skill_blood_pact.tres")
 @export var seal_material: ShaderMaterial = preload("res://art/materials/skill_blood_pact_seal.tres")
@@ -27,7 +32,7 @@ const WAVE_EDGE := 0.95
 ## The seal closes as the wind-up's progress to this power: above 1 it is slow at first and fast at the end.
 @export var seal_ease := 2.5
 ## Seconds the seal takes to appear, and to go out after the burst.
-@export var seal_in_time := 0.08
+@export var seal_in_time := 0.16
 @export var seal_out_time := 0.12
 @export_group("Spikes")
 ## A spike's width across its base and its height in metres, before the multiplier and the ring.
@@ -43,6 +48,8 @@ const WAVE_EDGE := 0.95
 @export var ring_gap := 0.07
 ## Seconds a spike takes to come up, to stand whole and to crack and crumble.
 @export var rise_time := 0.1
+## Most seconds a spike comes after the others of its ring.
+@export var start_jitter := 0.045
 @export var hold_time := 0.12
 @export var crumble_time := 0.5
 ## Degrees a spike leans from the upright, at most.
@@ -53,8 +60,8 @@ const WAVE_EDGE := 0.95
 @export var cast_ring_life := 0.4
 ## Strands from the body to the ground: how many, how long they run (seconds), seconds between two sparks
 ## of a strand, the height they start at, where they end (metres from the feet), spark size and life.
-@export var strand_count := 6
-@export var strand_time := 0.3
+@export var strand_count := 8
+@export var strand_time := 0.36
 @export var strand_gap := 0.03
 @export var strand_height := 1.1
 @export var strand_reach := 2.4
@@ -66,7 +73,7 @@ const WAVE_EDGE := 0.95
 @export var core_life := 0.3
 @export var wave_life := 0.38
 ## The dust of a spike as it crumbles: size, seconds and how hard it is thrown up.
-@export var dust_size := 0.14
+@export var dust_size := 0.16
 @export var dust_life := 0.6
 @export var dust_kick := 1.2
 
@@ -94,6 +101,9 @@ var _power := 0.0
 ## Per spike: {pos, yaw, axis, lean, ring, seed, start, dusted}.
 var _spikes: Array[Dictionary] = []
 var _ended := false
+var _branch_mm: MultiMesh
+var _full_said := false
+var _break_said := false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -146,11 +156,36 @@ func setup(skill: BloodPactSkill, feel: SkillFeelFx, tier: int, radius: float, f
 	_sprites.flicker = flicker
 	add_child(_sprites)
 	_build_spikes()
+	_build_branches()
 	_build_seal()
 	_strand_left = strand_time if skill.paid_amount() > 0 else 0.0
 	skill.burst.connect(_on_burst)
 	InstantCastRing.play(_sprites, skill.caster.global_position, cast_ring_size, cast_ring_life, _rim)
+	if skill.paid_amount() > 0:
+		var body := skill.caster.global_position
+		for i in 3:
+			_sprites.spawn(SkillSprites.KIND_GLOW, body + Vector3.UP * (0.4 + 0.45 * float(i)), Vector3.ZERO, 1.3, strand_time, _rim)
 	_update_seal()
+
+
+## The side crystals at the feet of the big spikes: the same mesh and material, one set of BRANCHES a spike.
+func _build_branches() -> void:
+	_branch_mm = MultiMesh.new()
+	_branch_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_branch_mm.use_colors = true
+	_branch_mm.use_custom_data = true
+	_branch_mm.mesh = _mm.mesh
+	_branch_mm.instance_count = _spike_total() * BRANCHES
+	_branch_mm.visible_instance_count = 0
+	_branch_mm.custom_aabb = _mm.custom_aabb
+	var node := MultiMeshInstance3D.new()
+	node.name = "Branches"
+	node.multimesh = _branch_mm
+	node.material_override = spike_material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.top_level = true
+	add_child(node)
+	node.global_transform = Transform3D.IDENTITY
 
 
 func _build_spikes() -> void:
@@ -207,6 +242,7 @@ func _process(delta: float) -> void:
 		_shed_strands(delta)
 		return
 	_burst_time += delta
+	spike_material.set_shader_parameter(&"game_time", _time)
 	_update_spikes()
 	_update_seal()
 	if _burst_time >= seal_out_time:
@@ -265,12 +301,15 @@ func _shed_strands(delta: float) -> void:
 		return
 	_strand_clock = strand_gap
 	var origin := _skill.caster.global_position
-	var from := origin + Vector3.UP * strand_height
 	for i in strand_count:
 		var angle := TAU * (float(i) + 0.5) / float(strand_count) + _time * 0.8
-		var reach := minf(strand_reach, _radius)
-		var to := origin + Vector3(cos(angle) * reach, seal_lift, sin(angle) * reach)
-		_sprites.spawn(SkillSprites.KIND_SPARK, from, (to - from) / strand_life, strand_size, strand_life, _rim)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var from := origin + Vector3.UP * strand_height + out * 0.18
+		var to := origin + out * minf(strand_reach, _radius) * 0.55 + Vector3.UP * seal_lift
+		# The wobble to the side makes the thread waver like something poured.
+		var side := Vector3(-out.z, 0.0, out.x) * sin(_time * 17.0 + float(i) * 2.0) * 0.8
+		_sprites.spawn(SkillSprites.KIND_SPARK, from, (to - from) / strand_life + side + Vector3.UP * 2.0, strand_size,
+				strand_life, _rim, 0.0, 4.0 / strand_life)
 
 
 ## The burst: the spikes stand up ring by ring, a core flash and a wave out to the radius, and the main beat.
@@ -282,6 +321,9 @@ func _on_burst(point: Vector3, radius: float, multiplier: float) -> void:
 	_power = clampf((multiplier - 1.0) / (_top_mult - 1.0), 0.0, 1.0)
 	_lay_out_spikes(point)
 	_mm.visible_instance_count = _spike_total()
+	_full_said = false
+	_break_said = false
+	spike_material.set_shader_parameter(&"game_time", _time)
 	_update_spikes()
 	var at := point + Vector3.UP * burst_height
 	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, core_size, core_life, _core)
@@ -308,12 +350,14 @@ func _lay_out_spikes(point: Vector3) -> void:
 			var lean_axis := Vector3(-sin(angle), 0.0, cos(angle))
 			_spikes.append({"pos": point + Vector3(cos(angle) * distance, 0.0, sin(angle) * distance),
 					"yaw": _rng.randf() * TAU, "axis": lean_axis, "lean": deg_to_rad(_rng.randf_range(0.0, lean_degrees)), "ring": ring, "seed": _rng.randf(),
-					"start": ring_gap * float(ring), "dusted": false})
+					"start": ring_gap * float(ring) + (_rng.randf() * start_jitter if ring > 0 else 0.0), "dusted": false,
+					"size": _rng.randf_range(1.0, 1.18) if i % 2 == 0 else _rng.randf_range(0.68, 0.88)})
 
 
 ## Writes every spike for the time since the burst: it rises, stands, then cracks and crumbles.
 func _update_spikes() -> void:
 	var reach := height_gain * _power
+	var branches := 0
 	for i in _spikes.size():
 		var spike := _spikes[i]
 		var age := _burst_time - float(spike.start)
@@ -324,8 +368,8 @@ func _update_spikes() -> void:
 			spike.dusted = true
 			_dust(spike)
 		var ring := int(spike.ring)
-		var height := spike_height * ring_heights[ring] * (1.0 + reach) * grow * (1.0 - 0.45 * crumble)
-		var width := spike_width * (1.0 - 0.3 * crumble)
+		var height := spike_height * ring_heights[ring] * float(spike.size) * (1.0 + reach) * grow * (1.0 - 0.35 * crumble)
+		var width := spike_width * float(spike.size) * (1.0 - 0.2 * _power) * (1.0 - 0.2 * crumble)
 		if age < 0.0 or crumble >= 1.0:
 			height = 0.0
 		var basis := Basis(spike.axis as Vector3, float(spike.lean)) * Basis(Vector3.UP, float(spike.yaw))
@@ -333,15 +377,36 @@ func _update_spikes() -> void:
 		_mm.set_instance_transform(i, Transform3D(basis, spike.pos))
 		_mm.set_instance_color(i, Color(1.0, 1.0, 1.0, ring_alphas[ring]))
 		_mm.set_instance_custom_data(i, Color(crumble, float(spike.seed), _power, 0.0))
+		if _power < BRANCH_FROM or float(spike.size) < 1.0 or height <= 0.0:
+			continue
+		for side in BRANCHES:
+			var turn := float(spike.yaw) + PI * float(side) + 0.6
+			var out := Vector3(cos(turn), 0.0, sin(turn))
+			var branch := Basis(Vector3(-out.z, 0.0, out.x).normalized(), -0.65)
+			branch = branch.scaled_local(Vector3(width * 0.45, height * 0.34 * _power, width * 0.45))
+			_branch_mm.set_instance_transform(branches, Transform3D(branch, (spike.pos as Vector3) + out * width * 0.3))
+			_branch_mm.set_instance_color(branches, Color(1.0, 1.0, 1.0, ring_alphas[ring]))
+			_branch_mm.set_instance_custom_data(branches, Color(crumble, fmod(float(spike.seed) + 0.37, 1.0), _power, 0.0))
+			branches += 1
+	_branch_mm.visible_instance_count = branches
+	if not _full_said and _burst_time >= ring_gap * float(RING_COUNTS.size() - 1) + rise_time:
+		_full_said = true
+		EventBus.skill_moment.emit(SKILL_ID, &"full", _burst_point)
+	if not _break_said and _burst_time >= rise_time + hold_time:
+		_break_said = true
+		EventBus.skill_moment.emit(SKILL_ID, &"shatter", _burst_point)
 
 
-## The dust a spike turns into: a few specks of its own colour thrown up from its tip.
+## What a spike breaks into: pieces thrown from along it that fall, and a little gold dust drifting up.
 func _dust(spike: Dictionary) -> void:
-	var tip: Vector3 = spike.pos
-	tip.y += spike_height * ring_heights[int(spike.ring)] * 0.5
-	var kick := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(0.2, 1.0), _rng.randf_range(-1.0, 1.0)) * dust_kick
-	_sprites.spawn(SkillSprites.KIND_FRAGMENT, tip, kick, dust_size * _rng.randf_range(0.8, 1.3),
-			dust_life * _rng.randf_range(0.7, 1.0), _plum if _rng.randf() < 0.6 else _rim, 2.0, 1.5)
+	var tall := spike_height * ring_heights[int(spike.ring)] * float(spike.size)
+	for i in 3:
+		var from: Vector3 = (spike.pos as Vector3) + Vector3.UP * tall * _rng.randf_range(0.2, 0.9)
+		var kick := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(0.4, 1.6), _rng.randf_range(-1.0, 1.0)) * dust_kick * 1.6
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, from, kick, dust_size * _rng.randf_range(0.8, 1.5),
+				dust_life * _rng.randf_range(0.7, 1.0), _plum if _rng.randf() < 0.5 else _rim, 1.0, 7.0)
+	_sprites.spawn(SkillSprites.KIND_SPARK, (spike.pos as Vector3) + Vector3.UP * tall * 0.3, Vector3.UP * 0.8,
+			dust_size, dust_life, _rim, 1.0)
 
 
 func _spikes_gone() -> bool:

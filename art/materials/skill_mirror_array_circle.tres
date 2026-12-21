@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dxjgd7tsqlpos"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_spirit_line_circle.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_mirror_array_circle"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/light_color = Color(0.72, 0.6, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dwax6da8c43mk"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_after_image_shard.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_mirror_array_shard"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/jade_color = Color(0.72, 0.7, 1, 1)
+shader_parameter/indigo_color = Color(0.3, 0.18, 0.55, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)

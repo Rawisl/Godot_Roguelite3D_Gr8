@@ -89,24 +89,28 @@ var cues := {
 	&"spirit_talisman": [{"at": 0.0, "sounds": ["talisman_summon.ogg"], "volume_db": VOLUME_DB - 5.0, "cut": true}],
 	# Nine Tails: a low airy hum while the tails open; each stab and the last sweep play from their moments.
 	&"nine_tails": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 7.0, "pitch": 0.85}],
-	# Blood Pact: a low dull thrum as the price is paid; the burst plays from its moment.
-	&"blood_pact": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 8.0, "pitch": 0.6}],
+	# Blood Pact (tools/audio/make_blood_pact_sfx.py): the life drawn out, pouring down and pressed together over the
+	# wind-up; the burst, the full height and the breaking play from moments.
+	&"blood_pact": [{"at": 0.0, "sounds": ["pact_pay.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
 	# Soul Lantern: a soft low chime as the lantern lights; each soul, the rise and the blast play from their moments.
 	&"soul_lantern": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 8.0, "pitch": 0.7}],
 	# Eclipse: a low hum while the ring closes; it drops out at the hold (the hold moment) and the burst plays from its moment.
 	&"eclipse": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 6.0, "pitch": 0.55, "cut": true}],
-	# Spirit Line: a short rising pluck as the posts go up; the line joining, the ticks and the break play from their moments.
-	&"spirit_line": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0, "pitch": 1.25}],
-	# Mirror Array: a thin glassy chime as the mirrors rise; each bounce and the shattering play from their moments.
-	&"mirror_array": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9}],
+	# Spirit Line (tools/audio/make_spirit_line_sfx.py): the two pylons rising and the line joining them; the ticks,
+	# the runes running low, the break and the pylons coming apart play from their moments.
+	&"spirit_line": [{"at": 0.0, "sounds": ["line_summon.ogg"], "volume_db": VOLUME_DB - 3.0}],
+	# Mirror Array (tools/audio/make_mirror_array_sfx.py): the mirrors forming, charging and the beam loosed; its effect
+	# (mirror_array_fx.gd) plays each reflection in order, the cracks, every shatter and the end.
+	&"mirror_array": [{"at": 0.0, "sounds": ["mirror_summon.ogg"], "volume_db": VOLUME_DB - 5.0}],
 	# Ice Lotus (tools/audio/make_ice_lotus_sfx.py): the bud growing; each layer, the full bloom, the shatter and the
 	# ice crumbling off an enemy play from their moments. Not cut: the trap stays whatever happens to the commander.
 	&"ice_lotus": [{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 6.0}],
 	# Chain Bolt (tools/audio/make_chain_bolt_sfx.py): the charge in the paw; its effect (chain_bolt_fx.gd)
 	# plays the strikes, which rise one by one, the last one and the dying crackle.
 	&"chain_bolt": [{"at": 0.0, "sounds": ["chain_charge.ogg"], "volume_db": VOLUME_DB - 7.0, "cut": true}],
-	# Star Shower: a rising airy shimmer as the hand goes up; each star landing and the last play from their moments.
-	&"star_shower": [{"at": 0.0, "sounds": ["sword_long.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 8.0, "pitch": 1.7}],
+	# Star Shower (tools/audio/make_star_shower_sfx.py): a celestial bell, the runes and the wind of the falling stars;
+	# each landing and the last play from their moments, the tings and the last fall from its effect.
+	&"star_shower": [{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 6.0}],
 	# After Image (tools/audio/make_after_image_sfx.py): the air drawn back and cracks building to the burst, which
 	# plays from its moment. Not cut: the image bursts whatever happens to the commander.
 	&"after_image": [{"at": 0.0, "sounds": ["after_charge.ogg"], "volume_db": VOLUME_DB - 6.0}],
@@ -164,16 +168,15 @@ var moment_cues := {
 		&"hit": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 8.0, "pitch": 1.3},
 	},
 	&"blood_pact": {
-		&"burst": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 4.0, "pitch": 0.95},
+		&"burst": {"sounds": ["pact_burst.ogg"], "volume_db": VOLUME_DB - 1.0},
+		&"full": {"sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 7.0},
+		&"shatter": {"sounds": ["pact_shatter.ogg"], "volume_db": VOLUME_DB - 3.0},
 	},
 	&"spirit_line": {
-		&"connect": {"sounds": ["sword_wave.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 4.0, "pitch": 1.0},
-		&"tick": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 11.0, "pitch": 1.6},
-		&"end": {"sounds": ["sword_long.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 10.0, "pitch": 1.6},
-	},
-	&"mirror_array": {
-		&"bounce": {"sounds": ["sword.ogg"], "fit": 0.1, "volume_db": VOLUME_DB - 11.0, "pitch": 2.0},
-		&"shatter": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 8.0, "pitch": 1.9},
+		&"tick": {"sounds": ["line_zap.ogg"], "volume_db": VOLUME_DB - 8.0},
+		&"low": {"sounds": ["line_low.ogg"], "volume_db": VOLUME_DB - 9.0},
+		&"end": {"sounds": ["line_break.ogg"], "volume_db": VOLUME_DB - 5.0},
+		&"dissolve": {"sounds": ["line_dissolve.ogg"], "volume_db": VOLUME_DB - 8.0},
 	},
 	&"ice_lotus": {
 		&"layer_1": {"sounds": ["ice_layer_1.ogg"], "volume_db": VOLUME_DB - 6.0},
@@ -184,8 +187,8 @@ var moment_cues := {
 		&"crumble": {"sounds": ["ice_crumble.ogg"], "volume_db": VOLUME_DB - 10.0},
 	},
 	&"star_shower": {
-		&"star": {"sounds": ["sword.ogg"], "fit": 0.12, "volume_db": VOLUME_DB - 9.0, "pitch": 1.9},
-		&"final": {"sounds": ["ground_pound_1.ogg"], "fit": 0.6, "volume_db": VOLUME_DB - 3.0, "pitch": 1.25},
+		&"star": {"sounds": ["star_hit_1.ogg", "star_hit_2.ogg", "star_hit_3.ogg"], "volume_db": VOLUME_DB - 9.0},
+		&"final": {"sounds": ["star_final.ogg"], "volume_db": VOLUME_DB},
 	},
 	&"after_image": {
 		&"burst": {"sounds": ["after_burst.ogg"], "volume_db": VOLUME_DB - 2.0},
