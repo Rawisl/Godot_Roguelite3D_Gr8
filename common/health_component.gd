@@ -71,6 +71,19 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 	return damage_taken
 
 
+## Gives up share of the current HP (rounded, at least 1 HP always stays) as a price the owner chose to
+## pay. It is not damage: armour, shields and invulnerability do not apply, and neither `damaged` nor
+## `died` fires, so nothing reacts as to a hit. Only hp_changed is emitted. Returns the HP paid.
+func pay(share: float) -> int:
+	var current := hp
+	var cost := mini(roundi(float(current) * share), current - 1)
+	if cost <= 0:
+		return 0
+	_precise_hp = float(current - cost)
+	hp_changed.emit(floori(_precise_hp), max_hp)
+	return cost
+
+
 ## Restores health, capped at max_hp.
 func heal(amount: int) -> int:
 	return floori(heal_fractional(float(amount)))

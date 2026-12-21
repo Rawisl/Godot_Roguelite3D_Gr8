@@ -71,12 +71,13 @@ func _show() -> void:
 	queue_redraw()
 
 func _apply_tint() -> void:
-	var tint := cooldown_icon_modulate if cooldown_left() > 0.0 else Color.WHITE
+	var cooling := cooldown_left() > 0.0 and not has_spare_charge()
+	var tint := cooldown_icon_modulate if cooling else Color.WHITE
 	if locked:
 		tint *= locked_modulate
 	# The Icon rect sits in Body, which already greys a locked slot.
 	if _icon != null and _uses_ring():
-		_icon.modulate = cooldown_icon_modulate if cooldown_left() > 0.0 else Color.WHITE
+		_icon.modulate = cooldown_icon_modulate if cooling else Color.WHITE
 	if tint != _tint:
 		_tint = tint
 		queue_redraw()

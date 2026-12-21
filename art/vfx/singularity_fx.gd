@@ -325,6 +325,7 @@ func _multimesh(mesh: Mesh, count: int, colors: bool, custom: bool, reach: float
 	mm.mesh = mesh
 	mm.instance_count = count
 	mm.custom_aabb = AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
+	SkillMultiMesh.clear(mm)
 	return mm
 
 

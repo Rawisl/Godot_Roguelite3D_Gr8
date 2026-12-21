@@ -21,6 +21,9 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## A single tier skill comes at one rarity only (the tier of its card), with no rank up: it always plays
 ## and reads the numbers of the high tier, which are written under the plain keys (no "_high" rows).
 @export var single_tier: bool = false
+## An instant active skill goes off at the key press and asks nothing of the commander: no cast clip, no root,
+## no cut swing, and it may be cast during a swing (Commander._try_skill).
+@export var instant: bool = false
 ## Keys of values that only the higher tier of the pair uses: the detail panel leaves them out of the lower tier's card.
 @export var high_only_values: Array[StringName] = []
 ## 0 = use GameConfig (skill_max_level, or stat_max_stacks for STAT).

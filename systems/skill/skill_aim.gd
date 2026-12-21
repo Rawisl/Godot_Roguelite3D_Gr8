@@ -7,7 +7,7 @@ extends RefCounted
 enum Shape { AROUND, POINT, LINE }
 
 ## Skills thrown at a spot on the ground.
-const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent", &"celestial_rupture"]
+const POINT_SKILLS := [&"firebomb", &"gravity_well", &"sky_blade", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower", &"mirror_array"]
 ## Skills sent along a way from the commander.
 const LINE_SKILLS := [&"sword_wave", &"triple_dash", &"arcane_lance"]
 
@@ -42,9 +42,14 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
 			aim.area = data.get_tier_value(&"radius", level, high)
-		&"lightning_strike", &"torrent", &"celestial_rupture":
+		&"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"star_shower":
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
+			aim.area = data.get_value(&"radius", level)
+		&"chain_bolt":
+			# The area is where the first strike picks its enemy round the cursor.
+			aim.shape = Shape.POINT
+			aim.reach = data.get_value(&"range", level)
 			aim.area = data.get_value(&"radius", level)
 		&"arcane_lance":
 			# The lances end at the cursor (at least ArcaneLanceSkill.MIN_RANGE, at most range from the caster); the marker is as
@@ -62,6 +67,57 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			# The disc is how far the phantom's waves reach from the commander.
 			aim.shape = Shape.AROUND
 			aim.reach = PhantomEchoSkill.OFFSET + PhantomEchoSkill.WAVE_DISTANCE
+			aim.area = aim.reach
+		&"spirit_talisman":
+			# The disc is how far from the commander a swing finds the enemy a talisman goes for; the blast itself is small.
+			aim.shape = Shape.AROUND
+			aim.reach = SpiritTalismanSkill.AIM_REACH
+			aim.area = aim.reach
+		&"soul_lantern":
+			# The disc is how far from the commander a death gives a soul; the blast is as wide as the souls make it.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"range", level)
+			aim.area = aim.reach
+		&"after_image":
+			# The disc is how far an image's burst reaches round the place the dodge began.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
+		&"moon_beat":
+			# The disc is the wave on the beat, which goes off round the commander where it stands then.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
+		&"star_chart":
+			# The disc is the circle of a cast with no star round the commander; with stars the area is the shape between them.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
+		&"blood_pact":
+			# The disc is the burst, which goes off round the commander where it stands then.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
+		&"eclipse":
+			# The disc is the ring's start, which follows the commander and closes on it.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
+		&"spirit_line":
+			# The marker is as wide as the line and ends at the far post, which follows the cursor within range.
+			aim.shape = Shape.LINE
+			aim.reach = data.get_value(&"range", level)
+			aim.area = data.get_value(&"width", level) * 0.5
+			aim.follows_spot = true
+		&"mirror_array":
+			# The marker is the circle the five mirrors will stand on, round the cursor.
+			aim.shape = Shape.POINT
+			aim.reach = data.get_value(&"cast_range", level)
+			aim.area = MirrorArraySkill.PENTAGON_RADIUS
+		&"nine_tails":
+			# The marker is the circle the fireballs look for enemies in.
+			aim.shape = Shape.AROUND
+			aim.reach = data.get_value(&"range", level)
 			aim.area = aim.reach
 		&"fox_fire":
 			aim.shape = Shape.AROUND
@@ -96,10 +152,12 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	match skill_id:
 		&"firebomb":
 			return FirebombSkill.landing_point(caster, wish, facing)
-		&"gravity_well", &"lightning_strike", &"torrent", &"celestial_rupture":
+		&"gravity_well", &"lightning_strike", &"torrent", &"celestial_rupture", &"ice_lotus", &"chain_bolt", &"star_shower", &"mirror_array":
 			return GravityWellSkill.well_point(from, wish, reach)
 		&"arcane_lance":
 			return from + flat_dir(from, wish, facing) * ArcaneLanceSkill.reach_distance(from, wish, reach)
+		&"spirit_line":
+			return SpiritLineSkill.far_post(from, wish, facing, reach)
 		&"sky_blade":
 			return SkyLeap.clamp_target(from, wish, facing)
 	if shape == Shape.LINE:

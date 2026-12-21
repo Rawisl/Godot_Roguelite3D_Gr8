@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bql8im7h6lj6l"]
+
+[ext_resource type="Shader" path="res://art/shaders/enemy_freeze.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_freeze"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/ice_color = Color(0.55, 0.82, 1, 1)
+shader_parameter/rim_color = Color(0.92, 0.98, 1, 1)
+shader_parameter/wash = 0.4
+shader_parameter/rim_power = 2.4
+shader_parameter/rim_strength = 0.7
+shader_parameter/glint_speed = 1.6
+shader_parameter/amount = 1.0

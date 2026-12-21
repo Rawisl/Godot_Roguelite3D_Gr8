@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bwsvb17sfiaut"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_ice_lotus_ring.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_ice_lotus_ring"
+render_priority = -2
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(0.5, 0.82, 1, 1)
+shader_parameter/core_color = Color(0.88, 0.98, 1, 1)
+shader_parameter/ring_m = 2.0
+shader_parameter/half_m = 4.3
+shader_parameter/line_m = 0.07
+shader_parameter/band_m = 0.35
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0
+shader_parameter/runes = 0.0
+shader_parameter/surge = -1.0

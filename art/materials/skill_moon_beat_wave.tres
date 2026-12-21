@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://7155no61yki"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_moon_beat_wave.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_moon_beat_wave"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/silver_color = Color(0.88, 0.9, 1, 1)
+shader_parameter/violet_color = Color(0.62, 0.48, 1, 1)
+shader_parameter/miss_strength = 0.4

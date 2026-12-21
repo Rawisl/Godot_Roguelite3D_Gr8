@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cf7rj2qihhag7"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_soul_lantern.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_soul_lantern"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/paper_color = Color(0.96, 0.88, 0.58, 1)
+shader_parameter/glow_color = Color(0.36, 0.95, 0.78, 1)
+shader_parameter/rib_color = Color(0.42, 0.3, 0.14, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/mark_count = 8.0
+shader_parameter/full = 0.0
+shader_parameter/power = 1.0
+shader_parameter/souls = 0.0
+shader_parameter/waiting_light = 0.5
+shader_parameter/brightness = 0.0
+shader_parameter/flare = 0.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

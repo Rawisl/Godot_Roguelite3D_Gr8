@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://delsko83c5bnt"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_eclipse_shield.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_eclipse_shield"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(1, 0.71, 0.18, 1)
+shader_parameter/core_color = Color(1, 0.973, 0.851, 1)

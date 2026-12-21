@@ -45,6 +45,24 @@ const WAVE_SPARK_POINTS := 12
 ## How far across the arc the spark points reach, as a part of its half width.
 const WAVE_SPARK_SPAN := 0.9
 ## The sword whose palette is used before any sword is announced and for swords with no palette.
+## The effect of each skill that draws itself from its logic node.
+var _cast_fx := {
+	&"spirit_talisman": SpiritTalismanFx,
+	&"nine_tails": NineTailsFx,
+	&"soul_lantern": SoulLanternFx,
+	&"blood_pact": BloodPactFx,
+	&"eclipse": EclipseFx,
+	&"spirit_line": SpiritLineFx,
+	&"mirror_array": MirrorArrayFx,
+	&"ice_lotus": IceLotusFx,
+	&"chain_bolt": ChainBoltFx,
+	&"star_shower": StarShowerFx,
+	&"after_image": AfterImageFx,
+	&"moon_beat": MoonBeatFx,
+	&"star_chart": StarChartFx,
+}
+## The ones whose setup also takes the radius of the cast.
+const SIZED_FX: Array[StringName] = [&"spirit_talisman", &"blood_pact", &"eclipse"]
 const BASE_WEAPON := &"sword_base"
 ## skill_cast comes before the commander marks itself as using the skill, so its swing is not
 ## checked for this long after the cast.
@@ -219,6 +237,8 @@ var _shield: SpiritShieldFx
 var _echo: PhantomEchoFx
 var _lance: ArcaneLanceFx
 var _rupture: CelestialRuptureFx
+## The waiting stars of Star Chart, while the skill sits in a slot.
+var _motes: StarChartMotesFx
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -277,6 +297,9 @@ func _ready() -> void:
 	_rupture.name = "CelestialRuptureFx"
 	add_child(_rupture)
 	_rupture.setup(_feel)
+	EventBus.star_chart_recorder_changed.connect(_on_star_chart_recorder_changed)
+	for recorder in get_tree().get_nodes_in_group(&"star_chart_recorder"):
+		_on_star_chart_recorder_changed(recorder)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
@@ -341,6 +364,9 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 					SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"fox_fire":
 			_play_fox_fire(skill_id)
+		_:
+			if _cast_fx.has(skill_id):
+				_play_cast_fx(skill_id, radius)
 
 
 ## The orbs of Fox Fire, drawn from the skill the runner has just spawned beside the commander.
@@ -366,6 +392,51 @@ func _newest_fox_fire(c: Node3D) -> FoxFireSkill:
 		if node is FoxFireSkill and not node.has_meta(&"fox_fire_fx"):
 			node.set_meta(&"fox_fire_fx", true)
 			return node
+	return null
+
+
+## The effect of _cast_fx for skill_id, drawn from the skill the runner has just spawned.
+func _play_cast_fx(skill_id: StringName, radius: float) -> void:
+	var skill := _newest_cast(_get_commander(), skill_id)
+	if skill == null:
+		return
+	var fx: Node = _cast_fx[skill_id].new()
+	fx.name = String(skill_id).to_pascal_case() + "Fx"
+	add_child(fx)
+	var args: Array = [skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id)]
+	if skill_id in SIZED_FX:
+		args.append(radius)
+	args.append(_flicker)
+	fx.callv(&"setup", args)
+
+
+## The waiting stars of Star Chart: drawn for as long as the recorder lives, one node for all of them.
+func _on_star_chart_recorder_changed(recorder: Node) -> void:
+	if is_instance_valid(_motes):
+		_motes.queue_free()
+		_motes = null
+	var held := recorder as StarChartRecorder
+	if held == null or held.is_queued_for_deletion():
+		return
+	_motes = StarChartMotesFx.new()
+	_motes.name = "StarChartMotesFx"
+	add_child(_motes)
+	_motes.setup(held, _flicker)
+
+
+## The latest skill node of skill_id beside the commander that no effect has claimed yet; it is marked as
+## claimed so the next cast finds its own.
+func _newest_cast(c: Node3D, skill_id: StringName) -> TimedSkill:
+	if c == null or c.get_parent() == null:
+		return null
+	var siblings := c.get_parent().get_children()
+	siblings.reverse()
+	for node in siblings:
+		var skill := node as TimedSkill
+		if skill == null or skill.data == null or skill.data.id != skill_id or skill.has_meta(&"fx_claimed"):
+			continue
+		skill.set_meta(&"fx_claimed", true)
+		return skill
 	return null
 
 

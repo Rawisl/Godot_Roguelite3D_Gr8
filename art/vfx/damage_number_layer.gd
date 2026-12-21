@@ -4,9 +4,10 @@ extends Control
 ## Hits from the same tower on the same target within MERGE_TIME add up into one number.
 ## Heals add up per target and show as one "+N" every HEAL_TICK, counted from the first heal;
 ## if healing stops before the tick, the total still shows at the tick.
+## Points a skill's ward soaked for the commander show in shield_color.
 ## Runs on pausable real time like the HP bars: not sped up at x2/x3, frozen while paused.
 
-enum Kind { NORMAL, RESIST, IMMUNE, COMMANDER, HEAL, GOLD }
+enum Kind { NORMAL, RESIST, IMMUNE, COMMANDER, HEAL, GOLD, SHIELD }
 
 const GOLD_ICON := preload("res://art/icons/gold_icon.png")
 const GOLD_ICON_SIZE := 22.0
@@ -34,6 +35,8 @@ const COLORS := {
 
 ## Off when the player disables damage numbers in Settings.
 @export var enabled := true
+## Colour of the points a skill's ward soaked for the commander (see art/palette.md).
+@export var shield_color := Color("#5AB8FF")
 
 var _labels: Array[Label] = []
 var _gold_icons: Array[TextureRect] = []
@@ -70,6 +73,7 @@ func _ready() -> void:
 		_items.append({})
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.damage_immune.connect(_on_damage_immune)
+	EventBus.ward_soaked.connect(_on_ward_soaked)
 	EventBus.kill_gold_paid.connect(_on_kill_gold_paid)
 	for h in get_tree().root.find_children("*", "HealthComponent", true, false):
 		_on_node_added(h)
@@ -105,6 +109,11 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 
 func _on_damage_immune(target: Node3D, _info: DamageInfo) -> void:
 	show_number(target, 0, Kind.IMMUNE)
+
+
+func _on_ward_soaked(target: Node3D, amount: int) -> void:
+	if amount > 0:
+		show_number(target, amount, Kind.SHIELD)
 
 
 func _on_hp_changed(hp: int, _max_hp: int, health: HealthComponent, target: Node3D) -> void:
@@ -167,7 +176,7 @@ func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float,
 	}
 	if key != null:
 		_merge[key] = slot
-	_labels[slot].label_settings.font_color = COLORS[kind]
+	_labels[slot].label_settings.font_color = shield_color if kind == Kind.SHIELD else COLORS[kind]
 	_gold_icons[slot].visible = kind == Kind.GOLD
 	_set_text(slot)
 	_labels[slot].reset_size()

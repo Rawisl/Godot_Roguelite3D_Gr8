@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://s8is57bow2i5"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_spirit_line.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_spirit_line"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/light_color = Color(0.2, 0.75, 1, 1)
+shader_parameter/edge_color = Color(0.55, 0.38, 1, 1)
+shader_parameter/core_color = Color(0.88, 0.97, 1, 1)
+shader_parameter/length_m = 8.0
+shader_parameter/wave_density = 0.45
+shader_parameter/wave_speed = 1.8
+shader_parameter/grow = 1.0
+shader_parameter/echo = -1.0
+shader_parameter/bulge_at = 0.5
+shader_parameter/bulge = 0.0
+shader_parameter/crack = 0.0
+shader_parameter/fade = 1.0
+shader_parameter/game_time = 0.0
+shader_parameter/flicker = 1.0

@@ -17,6 +17,23 @@ extends Control
 @export var locked_modulate := Color(1, 1, 1, 0.45)
 ## Icon tint while the skill is on cooldown, so the ring and the seconds stand out on it.
 @export var cooldown_icon_modulate := Color(0.35, 0.35, 0.35)
+## Charges a skill keeps ready (the stars of Star Chart), drawn as small dots along the top of the slot: a dot
+## for each of the most, filled for each one ready. A skill with none to show draws nothing.
+@export var charge_dot_radius := 4.0
+@export var charge_dot_gap := 5.0
+@export var charge_dot_top := 12.0
+@export var charge_full_color := Color(0.6, 0.78, 1.0)
+@export var charge_empty_color := Color(0.1, 0.12, 0.2, 0.75)
+@export var charge_rim_color := Color(0.05, 0.06, 0.12, 0.9)
+const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
+@export var badge_radius := 10.0
+@export var badge_inset := 3.0
+@export var badge_font_size := 13
+@export var badge_fill_color := Color(0.06, 0.1, 0.18, 0.92)
+@export var badge_ring_color := Color(0.6, 0.78, 1.0)
+@export var badge_ring_width := 2.0
+@export var badge_empty_color := Color(0.62, 0.66, 0.72)
+@export var badge_text_color := Color(1, 1, 1)
 ## A skill with no icon yet shows its name over the cell instead, in this look.
 @export var name_font_size := 11
 @export var name_color := Color(1, 1, 1)
@@ -28,9 +45,13 @@ var level := 0
 ## Rarity tier of the skill in the slot (RewardConfig.Tier), for the ring colour.
 var tier := 0
 var locked := false
+## Charges ready now and the most there can be, from EventBus.skill_charges_changed; 0 of 0 for a skill with none.
+var charges := 0
+var charge_most := 0
 var _cd_end := 0.0
 var _cd_total := 0.0
 var _name_label: Label
+var _charge_layer: Control
 
 @onready var _frame: Panel = %Frame
 @onready var _body: Control = %Body
@@ -46,6 +67,7 @@ var _name_label: Label
 func _ready() -> void:
 	_lock_label.text = tr(&"hud.skill.locked")
 	_make_name_label()
+	_make_charge_layer()
 	_show()
 
 ## The name shown over a skill with no icon, just above the icon so the cooldown stays on top.
@@ -80,6 +102,15 @@ func set_tier(value: int) -> void:
 	tier = value
 	_show()
 
+## Sets the dots of the charges the skill has ready: count of most. Zero most hides them.
+func set_charges(count: int, most: int) -> void:
+	if count == charges and most == charge_most:
+		return
+	charges = count
+	charge_most = most
+	if _charge_layer != null:
+		_charge_layer.queue_redraw()
+
 func set_locked(value: bool) -> void:
 	locked = value
 	_show()
@@ -100,15 +131,17 @@ var _shown_seconds := -1
 
 func _process(_delta: float) -> void:
 	var left := cooldown_left() if skill != null and show_cooldown else 0.0
+	var spare := has_spare_charge()
 	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
-	_cooldown.visible = left > 0.0
+	_sweep.faint = spare
+	_cooldown.visible = left > 0.0 and not spare
 	# The text changes once a second, so it is set only when the whole seconds change.
 	var seconds := ceili(left)
 	if seconds != _shown_seconds:
 		_shown_seconds = seconds
 		_cooldown.text = str(seconds)
 	if _icon.visible:
-		_icon.modulate = cooldown_icon_modulate if left > 0.0 else Color.WHITE
+		_icon.modulate = cooldown_icon_modulate if left > 0.0 and not spare else Color.WHITE
 
 func _show() -> void:
 	var filled := skill != null
@@ -125,6 +158,8 @@ func _show() -> void:
 		dot.visible = i < max_level
 		dot.add_theme_stylebox_override(&"panel", dot_full if i < level else dot_empty)
 	_lock_tag.visible = locked
+	if _charge_layer != null:
+		_charge_layer.queue_redraw()
 	_body.modulate = locked_modulate if locked else Color.WHITE
 	tooltip_text = _tooltip()
 	queue_redraw()
@@ -139,6 +174,53 @@ func _tooltip() -> String:
 	if skill.description_key != &"":
 		lines.append(UiFormat.plain(tr(skill.description_key)))
 	return "\n".join(lines)
+
+## The layer the charge dots are drawn on, over the icon and the cooldown.
+func _make_charge_layer() -> void:
+	_charge_layer = Control.new()
+	_charge_layer.name = "Charges"
+	_charge_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_charge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charge_layer.draw.connect(_draw_charges)
+	add_child(_charge_layer)
+
+## True while a skill that keeps charges has one ready: the cooldown then only counts the next one back.
+func has_spare_charge() -> bool:
+	return _shows_number() and charges > 0
+
+
+## True when the charges of the skill in the slot show as a number.
+func _shows_number() -> bool:
+	return skill != null and SkillRunner.STACKED_SKILLS.has(skill.id)
+
+
+## The number of charges ready in a round badge at the right corner of the icon.
+func _draw_badge() -> void:
+	var centre := Vector2(_charge_layer.size.x - badge_radius - badge_inset, badge_radius + badge_inset)
+	var empty := charges <= 0
+	_charge_layer.draw_circle(centre, badge_radius, badge_fill_color)
+	_charge_layer.draw_arc(centre, badge_radius - badge_ring_width * 0.5, 0.0, TAU, 32, badge_empty_color if empty else badge_ring_color, badge_ring_width, true)
+	var text := str(charges)
+	var width := BADGE_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, badge_font_size).x
+	var ascent := BADGE_FONT.get_ascent(badge_font_size)
+	var descent := BADGE_FONT.get_descent(badge_font_size)
+	var at := Vector2(centre.x - width * 0.5, centre.y + (ascent - descent) * 0.5)
+	_charge_layer.draw_string(BADGE_FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, badge_font_size, badge_empty_color if empty else badge_text_color)
+
+
+## The charge dots: a row along the top of the slot, filled for each charge ready.
+func _draw_charges() -> void:
+	if skill == null or charge_most <= 0:
+		return
+	if _shows_number():
+		_draw_badge()
+		return
+	var step := charge_dot_radius * 2.0 + charge_dot_gap
+	var left := (_charge_layer.size.x - step * float(charge_most - 1)) * 0.5
+	for i in charge_most:
+		var centre := Vector2(left + step * float(i), charge_dot_top)
+		_charge_layer.draw_circle(centre, charge_dot_radius + 1.5, charge_rim_color)
+		_charge_layer.draw_circle(centre, charge_dot_radius, charge_full_color if i < charges else charge_empty_color)
 
 ## An empty slot draws its own dim fill and a dashed frame; a filled one uses the Frame panel.
 func _draw() -> void:
