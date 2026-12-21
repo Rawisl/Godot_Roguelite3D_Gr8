@@ -2306,9 +2306,12 @@ func _spawn_boss(wave_num: int) -> void:
 	EventBus.boss_spawned.emit()
 
 
-## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order and the game mode.
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale (or the mode's own) by boss
+## order and the game mode.
 func boss_hp_scale(wave_num: int) -> float:
-	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num) * _mode().boss_hp_mult
+	var mode := _mode()
+	var factors := mode.boss_hp_scale if not mode.boss_hp_scale.is_empty() else GameConfig.boss_hp_scale
+	var factor := _boss_factor(factors, wave_num) * mode.boss_hp_mult
 	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 

@@ -23,57 +23,50 @@ ROWS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult", "structure_dmg_mu
 TOUGHNESS = {
     "ice_bat": 90, "frost_slime": 420, "haunted_armour": 300, "snow_troll": 340, "spider_rider": 184,
 }
-# Most of one type in a wave, before the run's count multiplier.
-MOST = {
-    "snow_troll": 4, "bone_bomber": 8, "frost_mage": 4, "jade_guard": 6, "haunted_armour": 4,
-    "spider_rider": 8, "frost_slime": 6, "fallen_barbarian": 8, "ice_bat": 6,
-}
-# How many of a type come on the first wave that brings it in.
-INTRO = {
-    "bone_miner": 8, "ice_spider": 3, "frost_archer": 2, "ice_bones": 4, "spider_rider": 2,
-    "haunted_armour": 2, "frost_mage": 1, "jade_guard": 1, "frost_slime": 2, "bone_bomber": 2,
-    "fallen_barbarian": 2, "snow_troll": 1, "ice_bat": 3,
-}
-# The types of each wave, three at most, in six chapters of five waves. The ones new to the run come
-# at their intro count, the others share the rest of the wave's health by weight. The chapters'
-# events are in levels/cave/cave_events.gd.
+# The units of each wave, counted by hand on the campaign's own waves (data/waves/wave_script.tres):
+# grunts are miners, archers frost archers, the suicide squad bombers, the undead ice bones, the
+# riders spiders, the assassins bats, knights and captains jade guards and armour, snipers mages,
+# brutes trolls. Four or five types a wave (five at most), the ranged ones (archers, mages, spider riders) about a
+# third of it at most: no wave is one type poured out. Spider riders, the hardest to put down, come
+# two or three at a time. A boss wave sends at most four units with its boss
+# (GameConfig.boss_escort_count). The chapters' events are in levels/cave/cave_events.gd.
 WAVES = {
     # The cave mouth.
-    1: {"bone_miner": 1},
-    2: {"ice_spider": 1, "bone_miner": 1},
-    3: {"frost_archer": 1, "bone_miner": 2, "ice_spider": 1},
-    4: {"bone_miner": 2, "frost_archer": 1, "ice_spider": 1},
-    5: {"bone_miner": 3, "frost_archer": 1},
+    1: {"bone_miner": 8},
+    2: {"bone_miner": 6, "ice_spider": 2},
+    3: {"bone_miner": 5, "ice_spider": 2, "frost_archer": 1},
+    4: {"bone_miner": 6, "frost_archer": 2, "ice_spider": 2},
+    5: {"bone_miner": 2, "frost_archer": 1, "ice_spider": 1},
     # The spiders' nest: bones that freeze while spiders close round.
-    6: {"ice_bones": 2, "ice_spider": 2, "bone_miner": 1},
-    7: {"ice_bones": 2, "ice_spider": 2, "ice_bat": 1},
-    8: {"spider_rider": 1, "ice_bones": 2, "ice_spider": 2},
-    9: {"spider_rider": 2, "ice_spider": 2, "ice_bones": 2},
-    10: {"ice_bones": 2, "ice_spider": 2},
+    6: {"ice_bones": 3, "bone_miner": 4, "ice_spider": 2, "frost_archer": 2},
+    7: {"ice_bat": 3, "ice_bones": 3, "bone_miner": 4, "frost_archer": 2},
+    8: {"spider_rider": 1, "ice_bones": 3, "ice_spider": 3, "bone_miner": 4, "frost_archer": 2},
+    9: {"spider_rider": 1, "ice_bones": 4, "ice_spider": 4, "bone_miner": 4, "frost_archer": 3},
+    10: {"ice_bones": 2, "ice_spider": 1, "frost_archer": 1},
     # The shield company: armour walks in front of mages and archers.
-    11: {"haunted_armour": 1, "frost_archer": 2, "bone_miner": 2},
-    12: {"jade_guard": 2, "frost_mage": 1, "frost_archer": 2},
-    13: {"haunted_armour": 3, "frost_mage": 1, "ice_bat": 3},
-    14: {"jade_guard": 3, "frost_archer": 2, "bone_miner": 2},
-    15: {"haunted_armour": 1, "frost_archer": 3},
+    11: {"haunted_armour": 1, "frost_archer": 3, "bone_miner": 6, "ice_bones": 3, "ice_spider": 2},
+    12: {"jade_guard": 1, "frost_mage": 1, "frost_archer": 3, "bone_miner": 7, "ice_bones": 4},
+    13: {"haunted_armour": 2, "frost_mage": 1, "ice_bat": 4, "bone_miner": 5, "frost_archer": 2},
+    14: {"jade_guard": 2, "frost_archer": 4, "bone_miner": 8, "frost_mage": 1, "ice_bones": 4},
+    15: {"haunted_armour": 1, "frost_archer": 2, "bone_miner": 1},
     # The blasting pit: slimes slow, bombers come in.
-    16: {"frost_slime": 2, "bone_bomber": 1, "bone_miner": 3},
-    17: {"frost_slime": 2, "bone_bomber": 2, "ice_bat": 2},
-    18: {"frost_slime": 2, "bone_bomber": 2, "ice_bones": 3},
-    19: {"frost_slime": 2, "bone_bomber": 2, "bone_miner": 3},
-    20: {"bone_miner": 3, "bone_bomber": 1},
+    16: {"frost_slime": 1, "bone_bomber": 2, "bone_miner": 6, "frost_archer": 3, "ice_bones": 2},
+    17: {"frost_slime": 1, "bone_bomber": 3, "ice_bat": 3, "bone_miner": 6, "frost_archer": 3},
+    18: {"frost_slime": 2, "bone_bomber": 3, "ice_bones": 5, "frost_archer": 3},
+    19: {"frost_slime": 1, "bone_bomber": 2, "bone_miner": 8, "frost_archer": 4, "jade_guard": 1},
+    20: {"bone_miner": 2, "bone_bomber": 1, "jade_guard": 1},
     # The hunt.
-    21: {"snow_troll": 1, "fallen_barbarian": 2, "bone_miner": 3},
-    22: {"fallen_barbarian": 3, "frost_mage": 1, "bone_miner": 3},
-    23: {"snow_troll": 2, "fallen_barbarian": 3, "ice_bat": 3},
-    24: {"snow_troll": 2, "fallen_barbarian": 3, "spider_rider": 3},
-    25: {"fallen_barbarian": 1, "ice_spider": 3},
+    21: {"snow_troll": 1, "fallen_barbarian": 2, "bone_miner": 8, "frost_archer": 4, "frost_mage": 1},
+    22: {"fallen_barbarian": 3, "frost_mage": 2, "bone_miner": 8, "frost_archer": 4, "ice_spider": 4},
+    23: {"snow_troll": 2, "fallen_barbarian": 3, "ice_bat": 5, "frost_archer": 3},
+    24: {"snow_troll": 2, "fallen_barbarian": 3, "spider_rider": 2, "bone_miner": 6, "frost_archer": 3},
+    25: {"fallen_barbarian": 1, "ice_spider": 2, "frost_archer": 1},
     # The bottom of the abyss: the earlier companies again.
-    26: {"haunted_armour": 2, "frost_mage": 1, "ice_bones": 4},
-    27: {"jade_guard": 3, "ice_bat": 2, "spider_rider": 4},
-    28: {"snow_troll": 2, "frost_slime": 3, "bone_miner": 5},
-    29: {"fallen_barbarian": 4, "spider_rider": 4, "frost_mage": 1},
-    30: {"ice_bones": 3, "frost_mage": 1},
+    26: {"haunted_armour": 2, "frost_mage": 2, "ice_bones": 9, "frost_archer": 4, "bone_miner": 8},
+    27: {"jade_guard": 3, "ice_bat": 4, "spider_rider": 2, "ice_bones": 7, "bone_miner": 8},
+    28: {"snow_troll": 2, "frost_slime": 1, "bone_miner": 10, "frost_archer": 4, "fallen_barbarian": 2},
+    29: {"fallen_barbarian": 4, "spider_rider": 3, "frost_mage": 2, "bone_miner": 9, "ice_spider": 4},
+    30: {"ice_bones": 2, "frost_mage": 1, "fallen_barbarian": 1},
 }
 
 
@@ -105,50 +98,30 @@ def read_source():
     return list(zip(waves, ids, counts, escorts)), rows
 
 
-def compose(wave: int, seen: set, budget: float) -> dict:
-    types = WAVES[wave]
-    new = [u for u in types if u not in seen]
-    counts = {u: INTRO[u] for u in new}
-    seen.update(new)
-    rest = [u for u in types if u not in counts]
-    left = budget - sum(counts[u] * toughness(u) for u in counts)
-    if not rest:
-        if len(types) == 1:
-            only = next(iter(types))
-            counts[only] = max(counts[only], round(budget / toughness(only)))
-        return counts
-    weight = sum(types[u] for u in rest)
-    for unit in rest:
-        share = max(left, 0.0) * types[unit] / weight
-        counts[unit] = max(1, min(MOST.get(unit, 999), round(share / toughness(unit))))
-    # What the capped types could not take goes to the ones without a cap.
-    free = [u for u in rest if u not in MOST]
-    spare = budget - sum(n * toughness(u) for u, n in counts.items())
-    for unit in free:
-        counts[unit] += max(0, round(spare / len(free) / toughness(unit)))
-    return counts
+# Every plain wave's count times DENSITY (playtest: the hand counts above cleared too easily), the
+# archers and the riders still held to their caps. Boss waves keep their escort as it is.
+DENSITY = 1.3
+CAPS = {"frost_archer": 4, "spider_rider": 3}
+
+
+def denser(counts: dict) -> dict:
+    return {unit: min(int(n * DENSITY + 0.5), CAPS.get(unit, 999)) for unit, n in counts.items()}
 
 
 def main() -> None:
     source, rows = read_source()
     entries = []
-    seen: set = set()
     print("wave  hp(run)  hp(cave)  units(run/cave)  gold(run/cave)")
     for wave in range(1, 31):
         of_wave = [e for e in source if e[0] == wave]
         bosses = [e for e in of_wave if e[1] in BOSSES]
         plain = [e for e in of_wave if e[1] not in BOSSES]
-        if bosses:
-            budget = sum(c * stat(i, "base_hp") for _, i, c, _ in plain) or 400.0
-            # A boss wave sends at most four units with its boss (GameConfig.boss_escort_count):
-            # WAVES gives their counts as they are.
-            counts = dict(WAVES[wave])
-            seen.update(counts)
-            for _, _, count, _ in bosses:
-                entries.append((wave, CAVE_BOSS[wave], count, 0))
-        else:
-            budget = sum(c * stat(i, "base_hp") for _, i, c, _ in plain)
-            counts = compose(wave, seen, budget)
+        budget = sum(c * stat(i, "base_hp") for _, i, c, _ in plain)
+        counts = dict(WAVES[wave])
+        if not bosses:
+            counts = denser(counts)
+        for _, _, count, _ in bosses:
+            entries.append((wave, CAVE_BOSS[wave], count, 0))
         entries += [(wave, unit, n, 1 if bosses else 0) for unit, n in counts.items()]
         print("%4d  %7d  %8d  %6d/%-6d  %5d/%-5d" % (
             wave, budget, sum(n * toughness(u) for u, n in counts.items()),

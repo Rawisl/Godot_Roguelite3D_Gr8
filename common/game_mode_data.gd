@@ -42,6 +42,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var all_elite: bool = false
 ## HP and size of the bosses, the hidden one included.
 @export var boss_hp_mult: float = 1.0
+## The mode's own HP factor of each boss in order, in place of GameConfig.boss_hp_scale, before
+## boss_hp_mult. Empty keeps the campaign's.
+@export var boss_hp_scale: Array[float] = []
 @export var boss_size: float = 1.0
 
 @export_group("Chests")
