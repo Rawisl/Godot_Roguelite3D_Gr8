@@ -3428,7 +3428,7 @@ func _scaled_prestige() -> int:
 func _mithril_drop_chance() -> float:
 	if data is BossData:
 		return 0.0
-	if data.id == &"grunt" or data.id == &"archer":
+	if data.id in [&"grunt", &"archer", &"bone_miner", &"frost_archer"]:
 		return GameConfig.mithril_drop_pct_basic
 	return GameConfig.mithril_drop_pct_other
 

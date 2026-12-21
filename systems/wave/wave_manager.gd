@@ -392,7 +392,8 @@ func _pay_boss_reward() -> void:
 	_record_run_progress()
 	var rs := _get_run_state()
 	if rs != null:
-		rs.add_mithril(GameConfig.boss_mithril_drop)
+		var drop: int = _mode().boss_mithril_drop
+		rs.add_mithril(drop if drop >= 0 else GameConfig.boss_mithril_drop)
 	var chests := _mode().boss_chests(current_wave)
 	if chests > 0 and _boss_reward_position.is_finite():
 		EventBus.boss_chests_dropped.emit(_boss_reward_position, _mode().boss_chest_id, chests)
@@ -1304,7 +1305,7 @@ func _reward_totals(units: Array[Dictionary]) -> Vector4:
 		var data := get_enemy_data(unit.id)
 		if data == null:
 			continue
-		var basic: bool = data.id == &"grunt" or data.id == &"archer"
+		var basic: bool = data.id in [&"grunt", &"archer", &"bone_miner", &"frost_archer"]
 		total += Vector4(data.gold_reward, data.xp_value, data.prestige_reward,
 				GameConfig.mithril_drop_pct_basic if basic else GameConfig.mithril_drop_pct_other)
 	return total
