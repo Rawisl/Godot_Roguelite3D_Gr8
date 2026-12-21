@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; The cocoons and crystals a cave boss leans on (levels/cave/enemies/cave_anchor.gd).
+; base_hp is replaced by a share of the boss's health.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_h4kaj"]
+
+[resource]
+script = ExtResource("1_h4kaj")
+id = &"cave_anchor"
+base_hp = 160
+base_damage = 0
+move_speed = 0.0
+knockback_force = 0.0
+poise = 0
+knockback_immune = true
+aggro_range = 0.0
+ignores_hero = true
+gold_reward = 0
+prestige_reward = 0
+xp_value = 2
