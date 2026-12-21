@@ -121,24 +121,11 @@ func setup(skill: ChainBoltSkill, feel: SkillFeelFx, tier: int, flicker: float) 
 
 ## One MultiMesh of unit quads, none showing until a strike adds one.
 func _build_pieces() -> void:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.use_custom_data = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	multi.mesh = quad
-	multi.instance_count = PIECES
+	var multi := SkillMultiMesh.make(quad, PIECES, AABB(Vector3(-300.0, -20.0, -300.0), Vector3(600.0, 60.0, 600.0)), true, true)
 	multi.visible_instance_count = 0
-	multi.custom_aabb = AABB(Vector3(-300.0, -20.0, -300.0), Vector3(600.0, 60.0, 600.0))
-	_legs_node = MultiMeshInstance3D.new()
-	_legs_node.name = "Legs"
-	_legs_node.multimesh = multi
-	_legs_node.material_override = bolt_material
-	_legs_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_legs_node.top_level = true
-	add_child(_legs_node)
-	_legs_node.global_transform = Transform3D.IDENTITY
+	_legs_node = SkillMultiMesh.attach(self, "Legs", multi, bolt_material)
 
 
 ## Until the first strike: sparks pulled into the paw and a thin ring turning round the wrist.

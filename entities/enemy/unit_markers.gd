@@ -33,6 +33,10 @@ const AURA_SIZE := 1.5
 const AURA_HEIGHT := 0.05
 ## Meta on each GeometryInstance3D of the model: the overlay it shows when no effect borrows it.
 const BASE_OVERLAY_META := &"base_overlay"
+## Meta on a mesh of a frozen unit: the ice it shows until the unit thaws, over its outline.
+const ICE_META := &"ice_overlay"
+## Meta on an overlay material that the ice takes the slot from (the Frost tint).
+const UNDER_ICE_META := &"under_ice"
 
 ## One aura material per curse colour, shared by every unit carrying that card.
 static var _aura_materials: Dictionary = {}
@@ -108,12 +112,32 @@ static func _set_overlay(node: Node, mat: Material) -> void:
 		_set_overlay(child, mat)
 
 
-## The overlay a mesh goes back to when an effect that borrowed the slot ends: its straggler
-## outline, or null.
+## The overlay a mesh goes back to when an effect that borrowed the slot ends: the ice while the
+## unit is frozen, else its straggler outline, or null.
 static func base_overlay(geometry: GeometryInstance3D) -> Material:
+	if geometry.has_meta(ICE_META):
+		return geometry.get_meta(ICE_META) as Material
 	if not geometry.has_meta(BASE_OVERLAY_META):
 		return null
 	return geometry.get_meta(BASE_OVERLAY_META) as Material
+
+
+## Puts ice on a mesh until lift_ice. A slot another effect holds (the hit flash, a glow) is left to it:
+## that effect hands back base_overlay, which is the ice.
+static func lay_ice(geometry: GeometryInstance3D, ice: Material) -> void:
+	geometry.set_meta(ICE_META, ice)
+	var held := geometry.material_overlay
+	if held == null or is_outline(held) or held.has_meta(UNDER_ICE_META):
+		geometry.material_overlay = ice
+
+
+static func lift_ice(geometry: GeometryInstance3D) -> void:
+	if not geometry.has_meta(ICE_META):
+		return
+	var ice := geometry.get_meta(ICE_META) as Material
+	geometry.remove_meta(ICE_META)
+	if geometry.material_overlay == ice:
+		geometry.material_overlay = base_overlay(geometry)
 
 
 static func is_outline(mat: Material) -> bool:

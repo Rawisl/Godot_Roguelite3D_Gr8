@@ -161,24 +161,12 @@ func _build_ribbon() -> void:
 func _build_posts() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(post_width, post_height, post_width)
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_custom_data = true
-	multi.mesh = box
-	multi.instance_count = 2
-	multi.custom_aabb = AABB(Vector3(-400.0, -10.0, -400.0), Vector3(800.0, 20.0, 800.0))
+	var multi := SkillMultiMesh.make(box, 2, AABB(Vector3(-400.0, -10.0, -400.0), Vector3(800.0, 20.0, 800.0)), true)
 	var ends: Array[Vector3] = [_from, _to]
 	for i in 2:
 		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, ends[i] + Vector3.UP * post_height * 0.5))
 		multi.set_instance_custom_data(i, Color(float(i), 0.0, 0.0, 0.0))
-	_posts = MultiMeshInstance3D.new()
-	_posts.name = "Posts"
-	_posts.multimesh = multi
-	_posts.material_override = post_material
-	_posts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_posts.top_level = true
-	add_child(_posts)
-	_posts.global_transform = Transform3D.IDENTITY
+	_posts = SkillMultiMesh.attach(self, "Posts", multi, post_material)
 
 
 ## The stone feet, the rune cores on top, the pieces round the pylons and the circles on the ground.
@@ -212,20 +200,8 @@ func _build_pylon_parts() -> void:
 
 
 func _multi(node_name: String, mesh: Mesh, material: Material, count: int) -> MultiMesh:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_custom_data = true
-	multi.mesh = mesh
-	multi.instance_count = count
-	multi.custom_aabb = AABB(Vector3(-400.0, -10.0, -400.0), Vector3(800.0, 20.0, 800.0))
-	var node := MultiMeshInstance3D.new()
-	node.name = node_name
-	node.multimesh = multi
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	var multi := SkillMultiMesh.make(mesh, count, AABB(Vector3(-400.0, -10.0, -400.0), Vector3(800.0, 20.0, 800.0)), true)
+	var node := SkillMultiMesh.attach(self, node_name, multi, material)
 	return multi
 
 

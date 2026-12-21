@@ -140,21 +140,9 @@ func _build_ground() -> void:
 func _build_waves() -> void:
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
-	_wave_mm = MultiMesh.new()
-	_wave_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_wave_mm.use_custom_data = true
-	_wave_mm.mesh = quad
-	_wave_mm.instance_count = WAVES
+	_wave_mm = SkillMultiMesh.make(quad, WAVES, AABB(Vector3(-300.0, -20.0, -300.0), Vector3(600.0, 60.0, 600.0)), true)
 	_wave_mm.visible_instance_count = 0
-	_wave_mm.custom_aabb = AABB(Vector3(-300.0, -20.0, -300.0), Vector3(600.0, 60.0, 600.0))
-	var node := MultiMeshInstance3D.new()
-	node.name = "Waves"
-	node.multimesh = _wave_mm
-	node.material_override = wave_material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	var node := SkillMultiMesh.attach(self, "Waves", _wave_mm, wave_material)
 
 
 func _advance_waves(delta: float) -> void:

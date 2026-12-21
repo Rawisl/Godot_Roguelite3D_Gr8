@@ -483,21 +483,9 @@ func _build_sigils() -> void:
 	sigil_material.set_shader_parameter(&"flicker", _flicker)
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
-	_sigils = MultiMesh.new()
-	_sigils.transform_format = MultiMesh.TRANSFORM_3D
-	_sigils.use_custom_data = true
-	_sigils.mesh = quad
-	_sigils.instance_count = SIGILS
+	_sigils = SkillMultiMesh.make(quad, SIGILS, AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true)
 	_sigils.visible_instance_count = 0
-	_sigils.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	var node := MultiMeshInstance3D.new()
-	node.name = "Sigils"
-	node.multimesh = _sigils
-	node.material_override = sigil_material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	var node := SkillMultiMesh.attach(self, "Sigils", _sigils, sigil_material)
 
 
 ## A frame after the burst the stuns are on: the enemies standing where it touched that are stunned are marked.

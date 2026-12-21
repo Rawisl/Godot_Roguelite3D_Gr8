@@ -63,13 +63,6 @@ func find_deploy_position() -> Vector3:
 	return default_point if found == null else found
 
 
-## The free spot nearest to point within search_radius for a commander to stand on, or null: point itself when
-## no wall, structure, spawn zone or living enemy holds it. The height of point is not kept: the caller does.
-func find_clear_spot(point: Vector3, search_radius: float) -> Variant:
-	return DeployPointFinder.find_near(point, _enemy_positions(), _commander.get_stat(&"deploy_clear_radius", 0.8),
-			search_radius, _resolve_candidate)
-
-
 ## Ground positions of the living enemies.
 func _enemy_positions() -> PackedVector3Array:
 	var enemies := PackedVector3Array()

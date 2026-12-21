@@ -1,6 +1,6 @@
 extends Node
 ## Runner for the single tier active skills (Lightning Strike, Fox Fire, Wind Step, Torrent, Mirror Fox,
-## Spirit Shield, Spirit Talisman, Nine Tails, Soul Lantern, Blood Pact, After Image, Moon Beat, Soul Swap) and for the Phantom Echo passive: the single tier flag in the skill runner, then each skill's hit, status and timing.
+## Spirit Shield, Spirit Talisman, Nine Tails, Soul Lantern, Blood Pact, After Image, Moon Beat) and for the Phantom Echo passive: the single tier flag in the skill runner, then each skill's hit, status and timing.
 ## Prints PASS/FAIL then quits.
 
 const GRUNT := "res://entities/enemy/grunt.tscn"
@@ -1827,6 +1827,9 @@ func test_ice_lotus() -> void:
 	fx.setup(effect, feel, RewardConfig.Tier.B, 1.0)
 	_tick_steps(effect, 3.0)
 	assert_true(not effect.is_primed() and is_equal_approx(effect.ring_radius(), 2.0) and bursts.is_empty(), "nobody on the trap: it waits, its ring is 2 m")
+	var reaction := HitReactionManager.new()
+	add_child(reaction)
+	UnitMarkers._set_overlay(inside, UnitMarkers.OUTLINE_MATERIALS[0])
 	stepper.global_position = centre + Vector3(1.5, 0, 0)
 	await _settle()
 	_tick_steps(effect, 3.2)
@@ -1846,11 +1849,14 @@ func test_ice_lotus() -> void:
 	for foe in [stepper, inside]:
 		assert_true(foe.frozen_timer > 2.5 and foe.current_state == Enums.EnemyState.STAGGER and foe.anim_player.speed_scale == 0.0,
 				"a frozen enemy is stunned and its animation is paused")
-		assert_true(foe.find_children("*", "GeometryInstance3D", true, false).any(func(node: Node) -> bool: return (node as GeometryInstance3D).material_overlay != null),
-				"the ice lies over the frozen enemy")
 	assert_true(outside.frozen_timer == 0.0 and outside.current_state != Enums.EnemyState.STAGGER, "an enemy outside is not frozen")
 	assert_true(moments.has(&"shatter") and effect.is_done(), "the burst is announced for the sound and the trap is done")
 	EventBus.skill_moment.disconnect(moment_listener)
+	await get_tree().create_timer(reaction.flash_time + 0.2).timeout
+	for foe in [stepper, inside]:
+		assert_true(foe.anim_player.speed_scale == 0.0, "the hit's own stop does not start a frozen clip again")
+		var bare := HitReactionManager.body_meshes(foe).filter(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay != Enemy.FREEZE_MATERIAL)
+		assert_true(bare.is_empty(), "after the hit flash the ice is on every body mesh, outlined or not (%d bare)" % bare.size())
 	# The freeze lets go after its time.
 	stepper.stagger_timer = 0.05
 	stepper.frozen_timer = 0.05
@@ -1859,6 +1865,12 @@ func test_ice_lotus() -> void:
 	assert_true(stepper.frozen_timer == 0.0 and stepper.anim_player.speed_scale > 0.0, "when the freeze ends the animation runs again")
 	assert_true(stepper.find_children("*", "GeometryInstance3D", true, false).all(func(node: Node) -> bool: return (node as GeometryInstance3D).material_overlay == null),
 			"and the ice is gone")
+	inside.frozen_timer = 0.01
+	inside.stagger_timer = 0.01
+	inside._physics_process(0.02)
+	assert_true(HitReactionManager.body_meshes(inside).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == UnitMarkers.OUTLINE_MATERIALS[0]),
+			"a thawed straggler gets its outline back")
+	reaction.free()
 	var again := stepper.apply_freeze(2.0)
 	assert_true(again and stepper.frozen_timer == 2.0, "a freeze goes over the stun cool-down")
 	fx.free()

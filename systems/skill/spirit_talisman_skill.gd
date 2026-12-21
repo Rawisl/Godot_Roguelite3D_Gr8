@@ -12,7 +12,7 @@ extends TimedSkill
 ## to the model's back with a short delay. The cooldown starts when the last talisman has landed or the time is
 ## up. The skill is carried on the commander: it goes when the commander dies or enters Commander mode.
 ## They leave from the two ends of the fan in turn (PLACES), so what is left stays balanced; the last of the
-## eight flies faster. It never moves or holds an enemy. Its moments for the sound are "launch", "hit_" and the
+## eight flies faster. Its moments for the sound are "launch", "hit_" and the
 ## colour of the blast and, for the last blast, "final". A single tier skill.
 
 const TALISMAN_COUNT := 8
@@ -139,7 +139,7 @@ func _on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> voi
 ## The direction the fan hangs away from: the model's facing, smoothed.
 func fan_facing() -> Vector3:
 	if _fan_facing.is_zero_approx():
-		_fan_facing = _model_facing()
+		_fan_facing = model_facing()
 	return _fan_facing
 
 
@@ -228,16 +228,4 @@ func _apply_colour(kind: int, enemy: Node3D, point: Vector3) -> void:
 
 ## Swings the fan round toward the model's facing.
 func _turn_fan(delta: float) -> void:
-	var goal := _model_facing()
-	var current := fan_facing()
-	var weight := 1.0 - exp(-FAN_TURN * delta)
-	var yaw := lerp_angle(atan2(current.x, current.z), atan2(goal.x, goal.z), weight)
-	_fan_facing = Vector3(sin(yaw), 0.0, cos(yaw))
-
-
-## The way the fox model faces, which the fan hangs behind.
-func _model_facing() -> Vector3:
-	if caster.has_method(&"model_facing"):
-		return caster.model_facing()
-	var aim: Variant = caster.get("aim_dir")
-	return aim if aim is Vector3 and not (aim as Vector3).is_zero_approx() else Vector3.FORWARD
+	_fan_facing = eased_facing(fan_facing(), model_facing(), FAN_TURN, delta)

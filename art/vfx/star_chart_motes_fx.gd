@@ -42,40 +42,16 @@ func setup(recorder: StarChartRecorder, flicker: float) -> void:
 	mote_material.set_shader_parameter(&"flicker", flicker)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	_mm = MultiMesh.new()
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_custom_data = true
-	_mm.mesh = quad
-	_mm.instance_count = StarChartRecorder.MAX_STARS
+	_mm = SkillMultiMesh.make(quad, StarChartRecorder.MAX_STARS, AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true)
 	_mm.visible_instance_count = 0
-	_mm.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	_node = MultiMeshInstance3D.new()
-	_node.name = "Motes"
-	_node.multimesh = _mm
-	_node.material_override = mote_material
-	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_node.top_level = true
-	add_child(_node)
-	_node.global_transform = Transform3D.IDENTITY
+	_node = SkillMultiMesh.attach(self, "Motes", _mm, mote_material)
 	sigil_material = sigil_material.duplicate() as ShaderMaterial
 	sigil_material.set_shader_parameter(&"flicker", flicker)
 	var floor_quad := PlaneMesh.new()
 	floor_quad.size = Vector2.ONE
-	_sigils = MultiMesh.new()
-	_sigils.transform_format = MultiMesh.TRANSFORM_3D
-	_sigils.use_custom_data = true
-	_sigils.mesh = floor_quad
-	_sigils.instance_count = StarChartRecorder.MAX_STARS
+	_sigils = SkillMultiMesh.make(floor_quad, StarChartRecorder.MAX_STARS, _mm.custom_aabb, true)
 	_sigils.visible_instance_count = 0
-	_sigils.custom_aabb = _mm.custom_aabb
-	_sigil_node = MultiMeshInstance3D.new()
-	_sigil_node.name = "Sigils"
-	_sigil_node.multimesh = _sigils
-	_sigil_node.material_override = sigil_material
-	_sigil_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_sigil_node.top_level = true
-	add_child(_sigil_node)
-	_sigil_node.global_transform = Transform3D.IDENTITY
+	_sigil_node = SkillMultiMesh.attach(self, "Sigils", _sigils, sigil_material)
 	_sprites = SkillSprites.new()
 	_sprites.name = "Sprites"
 	_sprites.flicker = flicker

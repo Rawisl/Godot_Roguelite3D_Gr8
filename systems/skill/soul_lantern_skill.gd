@@ -66,7 +66,7 @@ func _ready() -> void:
 
 ## Where the lantern floats: to the right of the way the model faces, at shoulder height.
 func lantern_spot() -> Vector3:
-	var side := _model_facing().cross(Vector3.UP).normalized()
+	var side := model_facing().cross(Vector3.UP).normalized()
 	return caster.global_position + side * LANTERN_SIDE + Vector3.UP * LANTERN_HEIGHT
 
 
@@ -213,13 +213,6 @@ func _dash(soul: Dictionary, delta: float) -> void:
 
 func _caster_in_hazard() -> bool:
 	return caster.has_method(&"is_in_hazard_room") and caster.call(&"is_in_hazard_room") == true
-
-
-func _model_facing() -> Vector3:
-	if caster.has_method(&"model_facing"):
-		return caster.model_facing()
-	var aim: Variant = caster.get(&"aim_dir")
-	return aim if aim is Vector3 and not (aim as Vector3).is_zero_approx() else Vector3.FORWARD
 
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:

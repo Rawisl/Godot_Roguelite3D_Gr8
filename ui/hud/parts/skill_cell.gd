@@ -25,8 +25,6 @@ extends Control
 @export var charge_full_color := Color(0.6, 0.78, 1.0)
 @export var charge_empty_color := Color(0.1, 0.12, 0.2, 0.75)
 @export var charge_rim_color := Color(0.05, 0.06, 0.12, 0.9)
-## Skills whose charges show as one number in a round badge at the right corner of the icon instead of dots.
-const NUMBER_SKILLS: Array[StringName] = [&"ice_lotus", &"after_image"]
 const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 @export var badge_radius := 10.0
 @export var badge_inset := 3.0
@@ -193,7 +191,7 @@ func has_spare_charge() -> bool:
 
 ## True when the charges of the skill in the slot show as a number.
 func _shows_number() -> bool:
-	return skill != null and NUMBER_SKILLS.has(skill.id)
+	return skill != null and SkillRunner.STACKED_SKILLS.has(skill.id)
 
 
 ## The number of charges ready in a round badge at the right corner of the icon.

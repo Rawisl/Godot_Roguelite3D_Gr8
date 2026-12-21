@@ -170,41 +170,15 @@ func setup(skill: BloodPactSkill, feel: SkillFeelFx, tier: int, radius: float, f
 
 ## The side crystals at the feet of the big spikes: the same mesh and material, one set of BRANCHES a spike.
 func _build_branches() -> void:
-	_branch_mm = MultiMesh.new()
-	_branch_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_branch_mm.use_colors = true
-	_branch_mm.use_custom_data = true
-	_branch_mm.mesh = _mm.mesh
-	_branch_mm.instance_count = _spike_total() * BRANCHES
+	_branch_mm = SkillMultiMesh.make(_mm.mesh, _spike_total() * BRANCHES, _mm.custom_aabb, true, true)
 	_branch_mm.visible_instance_count = 0
-	_branch_mm.custom_aabb = _mm.custom_aabb
-	var node := MultiMeshInstance3D.new()
-	node.name = "Branches"
-	node.multimesh = _branch_mm
-	node.material_override = spike_material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	SkillMultiMesh.attach(self, "Branches", _branch_mm, spike_material)
 
 
 func _build_spikes() -> void:
-	_mm = MultiMesh.new()
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_colors = true
-	_mm.use_custom_data = true
-	_mm.mesh = spike_mesh()
-	_mm.instance_count = _spike_total()
+	_mm = SkillMultiMesh.make(spike_mesh(), _spike_total(), AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true, true)
 	_mm.visible_instance_count = 0
-	_mm.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	_node = MultiMeshInstance3D.new()
-	_node.name = "Spikes"
-	_node.multimesh = _mm
-	_node.material_override = spike_material
-	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_node.top_level = true
-	add_child(_node)
-	_node.global_transform = Transform3D.IDENTITY
+	_node = SkillMultiMesh.attach(self, "Spikes", _mm, spike_material)
 
 
 static func _spike_total() -> int:

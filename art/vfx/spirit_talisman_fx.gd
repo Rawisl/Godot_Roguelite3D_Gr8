@@ -137,22 +137,9 @@ func setup(skill: SpiritTalismanSkill, feel: SkillFeelFx, tier: int, radius: flo
 
 
 func _multimesh(node_name: String, mesh: Mesh, material: Material, count: int) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.use_custom_data = true
-	mm.mesh = mesh
-	mm.instance_count = count
+	var mm := SkillMultiMesh.make(mesh, count, AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true, true)
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	var node := MultiMeshInstance3D.new()
-	node.name = node_name
-	node.multimesh = mm
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.top_level = true
-	node.global_transform = Transform3D.IDENTITY
+	var node := SkillMultiMesh.attach(self, node_name, mm, material)
 	return node
 
 

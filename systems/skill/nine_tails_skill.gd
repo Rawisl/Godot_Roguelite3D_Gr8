@@ -92,7 +92,7 @@ func _ready() -> void:
 ## The direction the fan hangs away from: the model's facing, smoothed.
 func fan_facing() -> Vector3:
 	if _fan_facing.is_zero_approx():
-		_fan_facing = _model_facing()
+		_fan_facing = model_facing()
 	return _fan_facing
 
 
@@ -157,7 +157,7 @@ func _step(ball: Dictionary, to: float, delta: float) -> void:
 func _launch(ball: Dictionary) -> void:
 	ball.state = 1
 	ball.target = _pick_target(ball)
-	ball.dir = _toward(ball, ball.target) if ball.target != null else _model_facing()
+	ball.dir = _toward(ball, ball.target) if ball.target != null else model_facing()
 	EventBus.skill_moment.emit(data.id, &"launch", ball.pos)
 	fireball_launched.emit(ball.pos)
 
@@ -215,22 +215,8 @@ func _is_chaseable(target: Variant) -> bool:
 ## Unit vector from the ball to the chest of the enemy.
 func _toward(ball: Dictionary, enemy: Node3D) -> Vector3:
 	var aim := enemy.global_position + Vector3.UP * 0.9 - (ball.pos as Vector3)
-	return aim.normalized() if not aim.is_zero_approx() else _model_facing()
+	return aim.normalized() if not aim.is_zero_approx() else model_facing()
 
 
 func _turn_fan(delta: float) -> void:
-	var goal := _model_facing()
-	var current := fan_facing()
-	var weight := 1.0 - exp(-FAN_TURN * delta)
-	var yaw := lerp_angle(atan2(current.x, current.z), atan2(goal.x, goal.z), weight)
-	_fan_facing = Vector3(sin(yaw), 0.0, cos(yaw))
-
-
-## The way the fox model faces, flat.
-func _model_facing() -> Vector3:
-	if caster.has_method(&"model_facing"):
-		return caster.model_facing()
-	var aim: Variant = caster.get(&"aim_dir")
-	if aim is Vector3 and not Vector3((aim as Vector3).x, 0.0, (aim as Vector3).z).is_zero_approx():
-		return Vector3((aim as Vector3).x, 0.0, (aim as Vector3).z).normalized()
-	return Vector3.FORWARD
+	_fan_facing = eased_facing(fan_facing(), model_facing(), FAN_TURN, delta)

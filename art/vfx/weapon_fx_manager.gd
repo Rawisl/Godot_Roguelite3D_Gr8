@@ -349,6 +349,7 @@ func _build_resources() -> void:
 			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
 	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
 	_tint_material.albedo_color = frost_tint
+	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 
 
 func _rising_emitter(radius: float, speed_min: float, speed_max: float, lift: float,

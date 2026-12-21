@@ -117,11 +117,9 @@ var cues := {
 	# After Image (tools/audio/make_after_image_sfx.py): the air drawn back and cracks building to the burst, which
 	# plays from its moment. Not cut: the image bursts whatever happens to the commander.
 	&"after_image": [{"at": 0.0, "sounds": ["after_charge.ogg"], "volume_db": VOLUME_DB - 6.0}],
-	# Moon Stride: a soft low swell as the moon starts to wax; the bell at full, the launch and the hit play from moments.
 	# Moon Beat (tools/audio/make_moon_beat_sfx.py): a crystal chime and the first beat, with no fit so game speed
 	# cannot stretch or fade it; the later beats, the mark on the line, the waves and the end play from their moments.
 	&"moon_beat": [{"at": 0.0, "sounds": ["moon_cast.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
-	# Soul Swap: a soft airy flick as the soul is left; the second press, the snap and the burst play from their moments.
 	# Star Chart (tools/audio/make_star_chart_sfx.py): every sound of the cast and of the waiting stars comes from
 	# its effects (star_chart_fx.gd, star_chart_motes_fx.gd).
 	&"star_chart": [],

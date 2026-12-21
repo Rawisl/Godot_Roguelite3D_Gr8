@@ -3227,11 +3227,27 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
 ## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
 func apply_stun(duration: float) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
+	if not _can_be_stunned(duration) or stun_immunity_timer > 0.0:
 		return false
-	if stun_immunity_timer > 0.0:
+	_enter_stun(minf(duration, GameConfig.enemy_stun_max_time))
+	return true
+
+
+## Stuns the unit for duration game seconds the way apply_stun does, but over the stun cool-down and without the
+## enemy_stun_max_time cap (a skill that stuns for longer). Once it ends the unit cannot be stunned for
+## enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
+func apply_hard_stun(duration: float) -> bool:
+	if not _can_be_stunned(duration):
 		return false
-	var time := minf(duration, GameConfig.enemy_stun_max_time)
+	_enter_stun(duration)
+	return true
+
+
+func _can_be_stunned(duration: float) -> bool:
+	return not (is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0)
+
+
+func _enter_stun(time: float) -> void:
 	if current_state != Enums.EnemyState.STAGGER:
 		_knockback_origin = global_position
 		_previous_state = current_state
@@ -3245,30 +3261,7 @@ func apply_stun(duration: float) -> bool:
 	_show_stun_halo(time)
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
-	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
-	return true
-
-
-## Stuns the unit for duration game seconds the way apply_stun does, but over the stun cool-down and without the
-## enemy_stun_max_time cap (a skill that stuns for longer). Once it ends the unit cannot be stunned for
-## enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
-func apply_hard_stun(duration: float) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
-		return false
-	if current_state != Enums.EnemyState.STAGGER:
-		_knockback_origin = global_position
-		_previous_state = current_state
-	if current_state == Enums.EnemyState.ATTACK:
-		attack_windup_timer = 0.0
-		is_attacking_active = false
-	velocity.x = 0.0
-	velocity.z = 0.0
-	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = maxf(stagger_timer, duration)
-	_show_stun_halo(duration)
-	_poise_push = true
-	stun_immunity_timer = maxf(stun_immunity_timer, duration + GameConfig.enemy_stun_immunity_time)
-	return true
+	stun_immunity_timer = maxf(stun_immunity_timer, time + GameConfig.enemy_stun_immunity_time)
 
 
 ## Freezes the unit for duration game seconds: a hard stun with its animation paused and ice over its meshes.
@@ -3289,6 +3282,8 @@ func _show_stun_halo(seconds: float) -> void:
 	if is_instance_valid(_stun_halo):
 		return
 	_stun_halo = StunStars.new()
+	# The stars are not the body: no hit flash, tint or ice on them.
+	_stun_halo.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(_stun_halo)
 	_stun_halo.position = Vector3.UP * (_head_top() + STUN_HALO_GAP)
 
@@ -3329,20 +3324,17 @@ func _tick_freeze(delta: float) -> void:
 		_set_frozen_look(false)
 
 
-## Pauses or resumes the animation and puts the ice on or takes it off. A mesh whose overlay is taken by
-## something else (a hit flash, a glow) keeps it.
+## Pauses or resumes the animation and puts the ice on or takes it off the body (UnitMarkers.lay_ice).
 func _set_frozen_look(on: bool) -> void:
 	_update_anim_speed()
 	if on:
-		for node in find_children("*", "GeometryInstance3D", true, false):
-			var mesh := node as GeometryInstance3D
-			if mesh.material_overlay == null:
-				mesh.material_overlay = FREEZE_MATERIAL
-				_frozen_meshes.append(mesh)
+		_frozen_meshes.assign(HitReactionManager.body_meshes(self))
+		for mesh in _frozen_meshes:
+			UnitMarkers.lay_ice(mesh, FREEZE_MATERIAL)
 		return
 	for mesh in _frozen_meshes:
-		if is_instance_valid(mesh) and mesh.material_overlay == FREEZE_MATERIAL:
-			mesh.material_overlay = null
+		if is_instance_valid(mesh):
+			UnitMarkers.lift_ice(mesh)
 	_frozen_meshes.clear()
 
 

@@ -16,8 +16,8 @@ extends TimedSkill
 ## close the ring faster, and a hit stop does not slow it. A test can take the clock into its own hands with
 ## hold_clock() and move it with set_clock(). The cooldown counts from the end of the effect. The skill is carried
 ## on the commander: it goes when the commander dies or enters Commander mode, and the waves not yet made are
-## lost. A stunned or dead commander cannot press again (SkillRunner.press_again), so such a beat is a miss. It
-## never moves or holds an enemy. Its moments for the sound are "tick" and "bell" (a beat starts, a beat ends),
+## lost. A stunned or dead commander cannot press again (SkillRunner.press_again), so such a beat is a miss. A
+## perfect beat stuns. Its moments for the sound are "tick" and "bell" (a beat starts, a beat ends),
 ## "wave" and "miss". A single tier skill.
 
 const BEAT_COUNT := 3

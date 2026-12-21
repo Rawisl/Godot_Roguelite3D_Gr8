@@ -62,6 +62,7 @@ const HELD_SKILLS := {
 }
 ## Skills that go off at the key press and ask nothing of the commander: no cast clip, no root, no
 ## cut swing, the combo and the sword trails stay as they were. They may be cast during a swing.
+## After Image is the exception on the swing: the dash it makes cuts it.
 ## Ids that are not in SkillRunner.SKILLS yet are harmless here.
 const INSTANT_SKILLS: Array[StringName] = [
 	&"spirit_talisman", &"after_image", &"moon_beat", &"spirit_line", &"mirror_array",
@@ -644,25 +645,6 @@ func revive() -> void:
 		_anim_player.play(ANIM_IDLE)
 
 
-## Sets the commander down at point at once, for a skill that carries it across the field. It is not a dodge, a
-## deploy, a recall or a revive: nothing is announced and no i-frame starts. What was pushing it goes: the
-## knockback, a pull, the rest of a dodge (which ends, so its i-frames end too), the step of a sword swing and a
-## leaping cast's model offset. A swing that is running is left to go on and strikes from the new place. Call it
-## from the physics step; the rendered position does not glide across the gap.
-func jump_to(point: Vector3) -> void:
-	if is_dodging:
-		_end_dodge()
-	_knockback_velocity = Vector3.ZERO
-	_knockback_decay = 0.0
-	_pull_velocity = Vector3.ZERO
-	_pull_decay = 0.0
-	_stop_shift()
-	_land_leap()
-	velocity = Vector3.ZERO
-	global_position = point
-	reset_physics_interpolation()
-
-
 func _setup_input() -> void:
 	_cmd_input = CommanderInput.new()
 	_cmd_input.name = "CommanderInput"
@@ -908,16 +890,6 @@ func is_idle() -> bool:
 
 func is_trying_to_move() -> bool:
 	return not _move_input().is_zero_approx()
-
-
-## True while the commander's own run or dodge is what moves it, not a knockback or the step of a sword swing.
-## A skill that counts the metres walked reads it.
-func is_moving_by_itself() -> bool:
-	if is_dead or is_stunned or not _knockback_velocity.is_zero_approx():
-		return false
-	if is_dodging:
-		return true
-	return _shift_timer <= 0.0 and is_trying_to_move()
 
 
 func get_wave_state() -> StringName:

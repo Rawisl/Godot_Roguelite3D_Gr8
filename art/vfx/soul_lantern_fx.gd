@@ -229,22 +229,9 @@ func _play(file: String, volume_db: float, pitch := 1.0) -> void:
 func _build_wisps() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	_wisp_mm = MultiMesh.new()
-	_wisp_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_wisp_mm.use_colors = true
-	_wisp_mm.use_custom_data = true
-	_wisp_mm.mesh = quad
-	_wisp_mm.instance_count = SoulLanternSkill.SOUL_CAP
+	_wisp_mm = SkillMultiMesh.make(quad, SoulLanternSkill.SOUL_CAP, AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true, true)
 	_wisp_mm.visible_instance_count = 0
-	_wisp_mm.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	_wisp_node = MultiMeshInstance3D.new()
-	_wisp_node.name = "Wisps"
-	_wisp_node.multimesh = _wisp_mm
-	_wisp_node.material_override = wisp_material
-	_wisp_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_wisp_node.top_level = true
-	add_child(_wisp_node)
-	_wisp_node.global_transform = Transform3D.IDENTITY
+	_wisp_node = SkillMultiMesh.attach(self, "Wisps", _wisp_mm, wisp_material)
 
 
 func _process(delta: float) -> void:

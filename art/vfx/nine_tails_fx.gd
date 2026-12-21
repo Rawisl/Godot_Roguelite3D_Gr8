@@ -138,44 +138,19 @@ func setup(skill: NineTailsSkill, feel: SkillFeelFx, tier: int, flicker: float) 
 
 
 func _build_tails() -> void:
-	_mm = MultiMesh.new()
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_colors = true
-	_mm.use_custom_data = true
-	_mm.mesh = ribbon_mesh(ribbon_segments)
-	_mm.instance_count = NineTailsSkill.TAIL_COUNT
+	_mm = SkillMultiMesh.make(ribbon_mesh(ribbon_segments), NineTailsSkill.TAIL_COUNT, AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0)), true, true)
 	_mm.visible_instance_count = 0
-	_mm.custom_aabb = AABB(Vector3(-300.0, -60.0, -300.0), Vector3(600.0, 120.0, 600.0))
-	_node = MultiMeshInstance3D.new()
-	_node.name = "Tails"
-	_node.multimesh = _mm
-	_node.material_override = _material
-	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_node.top_level = true
-	add_child(_node)
-	_node.global_transform = Transform3D.IDENTITY
+	_node = SkillMultiMesh.attach(self, "Tails", _mm, _material)
 
 
 func _build_balls(flicker: float) -> void:
 	ball_material = ball_material.duplicate() as ShaderMaterial
 	ball_material.set_shader_parameter(&"flicker", flicker)
-	_balls = MultiMesh.new()
-	_balls.transform_format = MultiMesh.TRANSFORM_3D
-	_balls.use_custom_data = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	_balls.mesh = quad
-	_balls.instance_count = BALLS
+	_balls = SkillMultiMesh.make(quad, BALLS, _mm.custom_aabb, true)
 	_balls.visible_instance_count = 0
-	_balls.custom_aabb = _mm.custom_aabb
-	var node := MultiMeshInstance3D.new()
-	node.name = "Fireballs"
-	node.multimesh = _balls
-	node.material_override = ball_material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	SkillMultiMesh.attach(self, "Fireballs", _balls, ball_material)
 
 
 func _start_burn() -> void:

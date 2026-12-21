@@ -5,7 +5,7 @@ extends TimedSkill
 ## corner. BURST_DELAY game seconds later the whole area bursts and every enemy whose hurt box touches it takes
 ## damage + star_damage for each star used, once, and is stunned for stun seconds (a boss is hurt but never stunned). The area never follows the commander afterwards and the burst
 ## still comes if the commander dies or walks away: the skill is left on the field. The cooldown counts from
-## the cast. It never moves or holds an enemy. Its moment for the sound is "burst". A single tier skill.
+## the cast. Its moment for the sound is "burst". A single tier skill.
 ##
 ## The area, from the corners (see outline()): no star, a circle of radius metres round the commander; one star,
 ## a band BAND_WIDTH wide from the commander to the star; more, the convex hull of the corners grown outward by

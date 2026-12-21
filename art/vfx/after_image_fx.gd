@@ -154,24 +154,12 @@ func _build_shards() -> void:
 
 
 func _new_multi(mesh: Mesh, count: int, custom: bool) -> MultiMesh:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_custom_data = custom
-	multi.mesh = mesh
-	multi.instance_count = count
-	multi.custom_aabb = AABB(Vector3(-400.0, -20.0, -400.0), Vector3(800.0, 60.0, 800.0))
+	var multi := SkillMultiMesh.make(mesh, count, AABB(Vector3(-400.0, -20.0, -400.0), Vector3(800.0, 60.0, 800.0)), custom)
 	return multi
 
 
 func _multi_node(node_name: String, multi: MultiMesh, material: Material) -> MultiMeshInstance3D:
-	var node := MultiMeshInstance3D.new()
-	node.name = node_name
-	node.multimesh = multi
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.top_level = true
-	add_child(node)
-	node.global_transform = Transform3D.IDENTITY
+	var node := SkillMultiMesh.attach(self, node_name, multi, material)
 	return node
 
 

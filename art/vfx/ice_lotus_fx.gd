@@ -325,20 +325,8 @@ func _gem(corners: Array[Vector3], faces: Array[Vector3i], centre: Vector3) -> A
 
 ## The petals: one MultiMesh of three layers of PETALS blades, all folded away until their layer opens.
 func _build_petals() -> void:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_custom_data = true
-	multi.mesh = _petal_mesh()
-	multi.instance_count = PETALS * IceLotusSkill.LAYER_SHARES.size()
-	multi.custom_aabb = AABB(_origin + Vector3(-_radius - 2.0, -1.0, -_radius - 2.0), Vector3(_radius * 2.0 + 4.0, 4.0, _radius * 2.0 + 4.0))
-	_petals = MultiMeshInstance3D.new()
-	_petals.name = "Petals"
-	_petals.multimesh = multi
-	_petals.material_override = petal_material
-	_petals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_petals.top_level = true
-	add_child(_petals)
-	_petals.global_transform = Transform3D.IDENTITY
+	var multi := SkillMultiMesh.make(_petal_mesh(), PETALS * IceLotusSkill.LAYER_SHARES.size(), AABB(_origin + Vector3(-_radius - 2.0, -1.0, -_radius - 2.0), Vector3(_radius * 2.0 + 4.0, 4.0, _radius * 2.0 + 4.0)), true)
+	_petals = SkillMultiMesh.attach(self, "Petals", multi, petal_material)
 	for i in multi.instance_count:
 		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), _origin))
 

@@ -4,9 +4,6 @@ extends RefCounted
 ## the same inputs always give the same point, so crowded gates can be tested.
 
 const RING_DIRECTIONS: int = 8
-## Ring spacing in metres and candidates on each ring of find_near.
-const NEAR_STEP: float = 0.5
-const NEAR_DIRECTIONS: int = 12
 
 
 ## origin: the default deploy point. toward: where the first candidate of every ring points (the Fortress).
@@ -36,29 +33,6 @@ static func find(origin: Vector3, toward: Vector3, enemy_positions: PackedVector
 			if _is_clear(resolved, enemy_positions, clear_radius):
 				return resolved
 		ring += 1.0
-	return null
-
-
-## Picks the free spot nearest to origin within search_radius: origin itself when resolve accepts it and no enemy
-## is within clear_radius of it, else the first free one on rings round it, NEAR_STEP metres apart, NEAR_DIRECTIONS
-## candidates each. Null when there is none. Unlike find, origin goes through resolve too.
-static func find_near(origin: Vector3, enemy_positions: PackedVector3Array, clear_radius: float,
-		search_radius: float, resolve: Callable) -> Variant:
-	var ring := 0.0
-	while ring <= search_radius + 0.0001:
-		var count := 1 if ring == 0.0 else NEAR_DIRECTIONS
-		for i in count:
-			var angle := TAU * float(i) / float(count)
-			var candidate := origin + Vector3(cos(angle), 0.0, sin(angle)) * ring
-			var resolved: Variant = resolve.call(candidate)
-			if resolved == null:
-				continue
-			# A spot pulled onto the navmesh may have slid out of the search.
-			if Vector2((resolved as Vector3).x - origin.x, (resolved as Vector3).z - origin.z).length() > search_radius + 0.0001:
-				continue
-			if _is_clear(resolved, enemy_positions, clear_radius):
-				return resolved
-		ring += NEAR_STEP
 	return null
 
 

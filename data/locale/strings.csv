@@ -1929,13 +1929,10 @@ skill.stat.phantom_echo.damage,Sát thương sóng kiếm ảnh
 skill.stat.arcane_lance.damage,Sát thương mỗi mũi thương
 skill.stat.arcane_lance.burst_damage,Sát thương nổ của mũi thương
 skill.stat.celestial_rupture.damage,Sát thương toàn bộ ma trận
-skill.stat.final_damage,Sát thương đòn cuối
 skill.stat.close_damage,Sát thương lượt khép
 skill.stat.shatter_damage,Sát thương khi vỡ
-skill.stat.layer_bonus,Sát thương vỡ thêm mỗi lớp
 skill.stat.soul_damage,Sát thương thêm mỗi hồn
 skill.stat.star_damage,Sát thương thêm mỗi sao
-skill.stat.radius_per_soul,Bán kính thêm mỗi hồn
 skill.stat.jump_range,Tầm nhảy
 skill.stat.trigger_radius,Bán kính kích hoạt
 skill.stat.fuse,Thời gian sen nở

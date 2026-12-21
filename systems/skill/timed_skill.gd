@@ -160,6 +160,21 @@ func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> voi
 	enemy.call(&"take_damage", info)
 
 
+## The way the caster's model faces, flat; its aim when it has no model.
+func model_facing() -> Vector3:
+	if caster.has_method(&"model_facing"):
+		return caster.model_facing()
+	var aim: Variant = caster.get(&"aim_dir")
+	var flat := Vector3(aim.x, 0.0, aim.z) if aim is Vector3 else Vector3.ZERO
+	return flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
+
+
+## current swung round the vertical toward goal, closing the gap at rate turn over delta seconds.
+static func eased_facing(current: Vector3, goal: Vector3, turn: float, delta: float) -> Vector3:
+	var yaw := lerp_angle(atan2(current.x, current.z), atan2(goal.x, goal.z), 1.0 - exp(-turn * delta))
+	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+
 ## Ground-plane direction from centre to the enemy, forward when they overlap.
 static func flat_dir(centre: Vector3, enemy: Node3D) -> Vector3:
 	var offset := enemy.global_position - centre
