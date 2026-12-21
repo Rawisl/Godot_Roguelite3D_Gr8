@@ -43,6 +43,8 @@ signal charged(marked_points: PackedVector3Array, share: float)
 var _burst_centre := Vector3.INF
 var _marked: Dictionary = {}
 var _hit_opening: Dictionary = {}
+## The enemies the opening pass may reach, taken once when it starts so it does not walk the whole group each frame.
+var _open_pool: Array[Node3D] = []
 var _charge := 0
 var _pulls := 0
 
@@ -132,6 +134,7 @@ func _advance(from: float, to: float) -> bool:
 		_shut()
 	if crossed(from, to, CLOSE_TIME + HOLD_TIME):
 		_burst_centre = caster.global_position
+		_open_pool = _enemies()
 		EventBus.skill_moment.emit(data.id, &"burst", caster.global_position)
 		burst.emit(caster.global_position, value(&"radius"))
 	if to > CLOSE_TIME + HOLD_TIME:
@@ -205,7 +208,7 @@ func _open_to(to: float) -> void:
 	var centre := _burst_centre if _burst_centre.is_finite() else caster.global_position
 	var ring := ring_radius_at(to, value(&"radius"))
 	var reached: Array[Dictionary] = []
-	for enemy in _enemies():
+	for enemy in SkillGeometry.damageable(_open_pool):
 		if _hit_opening.has(enemy.get_instance_id()):
 			continue
 		var distance := flat_distance(centre, enemy)

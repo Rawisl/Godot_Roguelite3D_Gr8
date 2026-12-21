@@ -275,14 +275,18 @@ func _shed_trail(delta: float) -> void:
 
 ## Where a fireball is drawn: a flying one swings out to its tail's side for a moment, then meets its path.
 func _shown_at(state: Dictionary) -> Vector3:
-	var at: Vector3 = state.pos
 	if not state.flying:
-		return at
-	var share := clampf(float(state.age) / maxf(swing_time, 0.001), 0.0, 1.0)
-	var side := (state.dir as Vector3).cross(Vector3.UP)
+		return state.pos
+	return _curve_at(state.pos, state.dir, float(state.age), int(state.tail))
+
+
+## Where a flying ball at pos, heading dir, age seconds after launch, of the given tail, is drawn.
+func _curve_at(pos: Vector3, dir: Vector3, age: float, tail: int) -> Vector3:
+	var share := clampf(age / maxf(swing_time, 0.001), 0.0, 1.0)
+	var side := dir.cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
-	var spread := float(int(state.tail) - NineTailsSkill.TAIL_COUNT / 2) / float(NineTailsSkill.TAIL_COUNT / 2)
-	return at + (side * spread * swing_reach + Vector3.UP * absf(spread) * swing_reach * 0.4) * sin(share * PI)
+	var spread := float(tail - NineTailsSkill.TAIL_COUNT / 2) / float(NineTailsSkill.TAIL_COUNT / 2)
+	return pos + (side * spread * swing_reach + Vector3.UP * absf(spread) * swing_reach * 0.4) * sin(share * PI)
 
 
 ## Writes every fireball of the skill to the multimesh.
@@ -301,10 +305,9 @@ func _draw_balls(alive: bool) -> void:
 			if state.flying:
 				long *= clampf(float(state.age) / 0.12, 0.2, 1.0)
 				# The flame follows the curve the ball is drawn on.
-				var before := state.duplicate()
-				before.age = maxf(float(state.age) - 0.03, 0.0)
-				before.pos = (state.pos as Vector3) - dir * NineTailsSkill.FIREBALL_SPEED * 0.03
-				var way := at - _shown_at(before)
+				var before := _curve_at((state.pos as Vector3) - dir * NineTailsSkill.FIREBALL_SPEED * 0.03, dir,
+						maxf(float(state.age) - 0.03, 0.0), tail)
+				var way := at - before
 				if not way.is_zero_approx():
 					dir = way.normalized()
 			else:
