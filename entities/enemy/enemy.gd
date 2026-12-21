@@ -2206,6 +2206,10 @@ func _update_navigation_movement(_delta: float) -> void:
 		target_dest = _pursuit_point(current_target)
 	elif has_target_position:
 		target_dest = current_target_position
+	elif in_hazard_room:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
  
 	var direct_diff := target_dest - global_position
 	direct_diff.y = 0.0
@@ -2277,6 +2281,11 @@ func _is_target_valid(t: Node3D) -> bool:
 			return false
 		return true
  
+	# The Hazard room has only the commander: the arena's Fortress and towers stay in the tree, and
+	# going for one walks the unit off the edge of the room.
+	if in_hazard_room:
+		return false
+
 	if t.is_in_group(&"fortress"):
 		if "health" in t and t.health != null and t.health.hp <= 0:
 			return false
@@ -2505,8 +2514,8 @@ func _find_default_target() -> void:
 	if in_hazard_room or chase_commander_only:
 		# The room has no tower or Fortress: the commander is the only target.
 		var cmd := _get_valid_commander()
-		if cmd != null:
-			set_target(cmd)
+		# With nobody to fight it stands where it is.
+		set_target(cmd)
 		return
 	var fortress := _get_valid_fortress()
 	if fortress != null:
