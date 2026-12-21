@@ -1,7 +1,8 @@
 extends "res://levels/cave/enemies/two_head_boss.gd"
 ## Khien Mo, the tomb shields. Its two shields take most of a hit from the front and it turns
 ## slowly. From afar it charges straight: lead the charge into a rock or a wall and it lies dazed,
-## open from every side.
+## open from every side. A commander the charge runs over is thrown aside, off its line. With the
+## charge spent it leaps, shields first, onto where the commander stands.
 
 const Pillar := preload("res://levels/cave/enemies/rock_pillar.gd")
 
@@ -9,6 +10,7 @@ const BASH := &"shield_bash"
 const CHARGE := &"shield_charge"
 const DAZED := &"shield_dazed"
 const QUAKE := &"shield_quake"
+const LEAP := &"shield_leap"
 
 const BLOCK_ARC := 140.0
 const BLOCK_TAKEN_MULT := 0.2
@@ -33,6 +35,16 @@ const CHARGE_COOLDOWN := 8.0
 const QUAKE_RADIUS := 4.4
 const QUAKE_WARNING := 1.3
 const QUAKE_COOLDOWN := 9.0
+## The leap: metres it picks it from, the ring it lands, seconds crouched and in the air.
+const LEAP_MIN := 5.5
+const LEAP_MAX := 14.0
+const LEAP_RADIUS := 3.2
+const LEAP_CROUCH := 0.75
+const LEAP_FLIGHT := 0.6
+const LEAP_HEIGHT := 4.5
+const LEAP_DAMAGE := 1.3
+const LEAP_KNOCKBACK := 6.0
+const LEAP_COOLDOWN := 11.0
 const PILLARS := 4
 const PILLAR_RING := 7.5
 
@@ -40,6 +52,8 @@ var pillars: Array[Node3D] = []
 
 var _charge_left := 1.0
 var _quake_left := 4.0
+var _leap_left := 6.0
+var _leap_from := Vector3.ZERO
 var _spark_left := 0.0
 var _aim := Vector3.FORWARD
 var _struck := false
@@ -49,6 +63,7 @@ var _ran := Vector3.ZERO
 func _tick_cooldowns(delta: float) -> void:
 	_charge_left = maxf(0.0, _charge_left - delta)
 	_quake_left = maxf(0.0, _quake_left - delta)
+	_leap_left = maxf(0.0, _leap_left - delta)
 	_spark_left = maxf(0.0, _spark_left - delta)
 
 
@@ -96,6 +111,8 @@ func _pick_move(cmd: Node3D, distance: float) -> StringName:
 		return QUAKE
 	if _charge_left <= 0.0 and distance >= CHARGE_MIN * size and distance <= CHARGE_MAX * size:
 		return CHARGE
+	if _leap_left <= 0.0 and distance >= LEAP_MIN * size and distance <= LEAP_MAX * size:
+		return LEAP
 	return &""
 
 
@@ -107,8 +124,14 @@ func _close_reach() -> float:
 	return BASH_REACH * _size()
 
 
-func _begin(id: StringName, _target: Node3D) -> void:
+func _begin(id: StringName, target: Node3D) -> void:
 	match id:
+		LEAP:
+			_leap_from = global_position
+			_spot = _landing(target)
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / (LEAP_CROUCH + LEAP_FLIGHT))
+			_sound(&"downswing")
+			_warn_circle(LEAP, _spot, LEAP_RADIUS * _size(), LEAP_CROUCH + LEAP_FLIGHT)
 		BASH:
 			play_anim(&"melee/Melee_Block_Attack", 0.45 / BASH_WARNING)
 			_sound(&"slash")
@@ -120,6 +143,7 @@ func _begin(id: StringName, _target: Node3D) -> void:
 			play_anim(&"melee/Melee_Blocking")
 			_sound(&"downswing")
 			_warn_line(CHARGE, _aim, CHARGE_REACH, CHARGE_WIDTH, CHARGE_WARNING)
+			_flare_pillars_ahead()
 		QUAKE:
 			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / QUAKE_WARNING)
 			_sound(&"downswing")
@@ -143,6 +167,8 @@ func _tick_move(delta: float) -> void:
 				_end_move()
 		CHARGE:
 			_tick_charge(delta)
+		LEAP:
+			_tick_leap()
 		QUAKE:
 			if _strikes == 0 and move_time >= QUAKE_WARNING:
 				_strikes = 1
@@ -192,8 +218,57 @@ func _tick_charge(delta: float) -> void:
 		var cmd := _get_valid_commander()
 		if cmd != null and _flat_distance(cmd.global_position) <= CHARGE_HIT * _size():
 			_struck = true
-			_strike_hero(global_position, CHARGE_HIT * _size() + 0.2, CHARGE_DAMAGE, 16.0)
+			# Thrown off the charge's line, to the side it stood on, not carried on ahead of it.
+			var side := _aim.cross(Vector3.UP)
+			if side.dot(cmd.global_position - global_position) < 0.0:
+				side = -side
+			_strike_hero(global_position, CHARGE_HIT * _size() + 0.2, CHARGE_DAMAGE, 9.0, side)
 	if run >= CHARGE_REACH / CHARGE_SPEED:
+		_end_move()
+
+
+## Where the leap comes down: on the commander, held to ground it can walk.
+func _landing(target: Node3D) -> Vector3:
+	var at := target.global_position if target != null else _ahead(LEAP_MIN)
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		at = NavigationServer3D.map_get_closest_point(map, at)
+	at.y = global_position.y
+	return at
+
+
+## Crouched behind the shields, then up in an arc and down on the warned ring.
+func _tick_leap() -> void:
+	var model := get_node(^"Model") as Node3D
+	if move_time < LEAP_CROUCH:
+		model.rotation.x = -0.2 * move_time / LEAP_CROUCH
+		model.position.y = -0.25 * move_time / LEAP_CROUCH
+		var to := _spot - global_position
+		if Vector2(to.x, to.z).length_squared() > 0.01:
+			rotation.y = atan2(to.x, to.z)
+		return
+	var air := clampf((move_time - LEAP_CROUCH) / LEAP_FLIGHT, 0.0, 1.0)
+	if _strikes == 0:
+		model.rotation.x = 0.25
+		model.position.y = 4.0 * LEAP_HEIGHT * air * (1.0 - air)
+		var flat := _leap_from.lerp(_spot, air)
+		global_position = Vector3(flat.x, global_position.y, flat.z)
+		velocity = Vector3.ZERO
+		if air >= 1.0:
+			_strikes = 1
+			_leap_left = LEAP_COOLDOWN
+			model.position.y = 0.0
+			model.rotation.x = 0.0
+			var radius := LEAP_RADIUS * _size()
+			_sound(&"impact")
+			Fx.flash(get_parent(), _spot + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
+			Fx.ring(get_parent(), _spot, radius * 1.15, Fx.PALE, 0.45)
+			Fx.cracks(get_parent(), _spot, radius, 2.0)
+			Fx.spikes(get_parent(), _spot, radius * 0.8, 12, 1.3, 0.03)
+			Fx.shards(get_parent(), _spot + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
+			EventBus.screen_shake_requested.emit(0.55, &"cave_enemy")
+			_strike_hero(_spot, radius, LEAP_DAMAGE, LEAP_KNOCKBACK)
+	if move_time >= LEAP_CROUCH + LEAP_FLIGHT + 0.7:
 		_end_move()
 
 
@@ -213,6 +288,18 @@ func _crash(pillar: Node3D) -> void:
 	_warnings.clear()
 	play_anim(&"general/Hit_A", 0.25)
 	_show_stun_stars(true)
+
+
+## The rocks the charge about to start would run into light up, so the player sees the way out.
+func _flare_pillars_ahead() -> void:
+	for pillar in pillars:
+		if not is_instance_valid(pillar) or not pillar.has_method(&"flare"):
+			continue
+		var to := pillar.global_position - global_position
+		to.y = 0.0
+		var ahead := to.dot(_aim)
+		if ahead > 0.0 and ahead <= CHARGE_REACH and (to - _aim * ahead).length() <= CHARGE_WIDTH * 0.5 + Pillar.RADIUS + 1.0:
+			pillar.call(&"flare")
 
 
 ## Tops the field up to PILLARS rocks round the commander.
@@ -247,6 +334,11 @@ func _clear_move() -> void:
 func _on_cut(id: StringName) -> void:
 	if id == CHARGE:
 		_charge_left = CHARGE_COOLDOWN
+	elif id == LEAP:
+		_leap_left = LEAP_COOLDOWN
+		var model := get_node_or_null(^"Model") as Node3D
+		if model != null:
+			model.position = Vector3.ZERO
 
 
 func _on_boss_gone() -> void:

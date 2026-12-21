@@ -5,6 +5,10 @@ extends BossEnemy
 ## cleans up after it (_clear_move).
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
+## From this wave on a boss is the commander's duel: it takes only TOWER_TAKEN_MULT of what the
+## towers deal, so a run strong in towers does not melt it (playtest: the last boss fell in 33 s).
+const TOWER_SHY_FROM_WAVE := 15
+const TOWER_TAKEN_MULT := 0.6
 
 ## The running move, empty when none, and the seconds into it.
 var move: StringName = &""
@@ -248,8 +252,9 @@ func _warn_line(kind: StringName, forward: Vector3, reach: float, width: float, 
 
 
 ## Hits the commander if it stands within radius of centre; a dodge through it is a miss. True when
-## it landed.
-func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float) -> bool:
+## it landed. It is thrown away from centre, or along push when one is given.
+func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float,
+		push := Vector3.ZERO) -> bool:
 	var cmd := _get_valid_commander()
 	if cmd == null or not cmd.has_method(&"take_damage"):
 		return false
@@ -259,9 +264,22 @@ func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback:
 		return false
 	var base := scaled_damage if scaled_damage > 0 else data.base_damage
 	var direction := away.normalized() if away.length_squared() > 0.001 else _facing()
+	if push.length_squared() > 0.001:
+		direction = Vector3(push.x, 0.0, push.z).normalized()
 	var dodged: bool = cmd.get(&"is_dodging") == true
-	cmd.take_damage(DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, knockback, direction))
+	cmd.take_damage(DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction))
 	return not dodged
+
+
+## A blow's knockback as the commander feels it: up to KNOCK_FULL it is thrown as hard as asked,
+## past that only KNOCK_OVER of the rest, so a big blow still throws it further than a small one but
+## not out of the fight (the campaign's bosses throw it about 3 to 5).
+const KNOCK_FULL := 4.0
+const KNOCK_OVER := 0.3
+
+
+static func _soften(knockback: float) -> float:
+	return knockback if knockback <= KNOCK_FULL else KNOCK_FULL + (knockback - KNOCK_FULL) * KNOCK_OVER
 
 
 ## As _strike_hero, but only within arc degrees of forward.
@@ -279,3 +297,11 @@ func _strike_hero_arc(forward: Vector3, reach: float, arc: float, damage_mult: f
 ## The first boss's cues: the cave's have none of their own yet.
 func _sound(action: StringName) -> void:
 	EventBus.bulwark_sfx.emit(get_instance_id(), action)
+
+
+func get_taken_mult(info: DamageInfo = null) -> float:
+	var mult := super(info)
+	if spawn_wave >= TOWER_SHY_FROM_WAVE and info != null and is_instance_valid(info.source) \
+			and info.source.is_in_group(&"tower"):
+		mult *= TOWER_TAKEN_MULT
+	return mult

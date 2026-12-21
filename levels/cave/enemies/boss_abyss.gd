@@ -1,12 +1,14 @@
 extends "res://levels/cave/enemies/ice_golem.gd"
 ## Chu Vuc, the lord of the abyss. It slams like the golem; it shakes stalactites down from the roof
-## over red circles; its broken chains sweep nearly all the way round it; and at half health the
-## floor goes dark.
+## over red circles; it whirls its broken chain over its head and lets it fly round nearly all the
+## way about it; it opens the abyss under its feet, drawing the commander in before it pounds the
+## floor; and at half health the floor goes dark.
 
 const Chain := preload("res://levels/cave/enemies/chain_fx.gd")
 
 const STALACTITE := &"abyss_stalactite"
 const LASH := &"abyss_lash"
+const MAW := &"abyss_maw"
 
 const DROPS := 6
 const DROP_RADIUS := 2.1
@@ -18,14 +20,32 @@ const DROP_COOLDOWN := 9.0
 const LASH_REACH := 7.5
 const LASH_ARC := 300.0
 const LASH_WARNING := 1.3
-const LASH_SPIN := 0.35
+const LASH_SPIN := 0.38
 const LASH_DAMAGE := 1.4
 const LASH_COOLDOWN := 10.0
+const LASH_KNOCKBACK := 8.0
+## The flail's whirl over its head: metres from the hand, and radians a second at the start and at
+## the throw (the throw goes on at that speed round the warned ground).
+const WHIRL_RADIUS := 1.7
+const WHIRL_SPEED_START := 6.0
+const WHIRL_SPEED_END := 14.0
+## The abyss under its feet: it draws the commander in while it roars, then pounds the ring.
+const MAW_PICK_MIN := 3.5
+const MAW_PICK_MAX := 12.0
+const MAW_RADIUS := 4.2
+const MAW_PULL_SPEED := 3.6
+const MAW_DAMAGE := 1.4
+const MAW_KNOCKBACK := 6.0
+const MAW_COOLDOWN := 14.0
 
 var dark := false
 
 var _drop_left := 1.0
 var _lash_left := 6.0
+var _maw_left := 8.0
+var _pull_tick := 0.0
+## Where the flail starts its sweep, as an angle on the ground, and whether it has hit.
+var _sweep_from := 0.0
 var _spots: Array[Vector3] = []
 var _falling: Array[MeshInstance3D] = []
 var _chains: Array[Chain] = []
@@ -36,6 +56,7 @@ func _tick_cooldowns(delta: float) -> void:
 	super(delta)
 	_drop_left = maxf(0.0, _drop_left - delta)
 	_lash_left = maxf(0.0, _lash_left - delta)
+	_maw_left = maxf(0.0, _maw_left - delta)
 	if not dark and health.hp <= health.max_hp * 0.5:
 		_darken()
 
@@ -44,6 +65,8 @@ func _pick_move(cmd: Node3D, distance: float) -> StringName:
 	var size := _size()
 	if _lash_left <= 0.0 and distance <= LASH_REACH * size:
 		return LASH
+	if _maw_left <= 0.0 and distance >= MAW_PICK_MIN * size and distance <= MAW_PICK_MAX * size:
+		return MAW
 	if _drop_left <= 0.0 and distance <= THROW_MAX * size:
 		return STALACTITE
 	if distance <= SWEEP_REACH * size:
@@ -63,10 +86,18 @@ func _begin(id: StringName, target: Node3D) -> void:
 			play_anim(&"golem/Sweep", Clips.SWEEP_HIT / LASH_WARNING)
 			_sound(&"slash")
 			_warn_arc(LASH, _facing(), LASH_REACH * _size(), LASH_ARC, LASH_WARNING)
-			for i in 2:
-				var chain := Chain.new()
-				add_child(chain)
-				_chains.append(chain)
+			var f := _facing()
+			_sweep_from = atan2(f.z, f.x) - deg_to_rad(LASH_ARC * 0.5)
+			var chain := Chain.new()
+			chain.with_hook = false
+			add_child(chain)
+			_chains.append(chain)
+		MAW:
+			play_anim(&"golem/Erupt")
+			_sound(&"downswing")
+			_pull_tick = 0.0
+			_warn_circle(MAW, global_position, MAW_RADIUS * _size(), Clips.ERUPT_HITS[0])
+			Fx.flash(get_parent(), global_position + Vector3.UP * 0.4, Color(0.5, 0.25, 1.0), 5.0, 0.4)
 		_:
 			super(id, target)
 
@@ -77,6 +108,8 @@ func _tick_move(delta: float) -> void:
 			_tick_drops()
 		LASH:
 			_tick_lash()
+		MAW:
+			_tick_maw(delta)
 		_:
 			super(delta)
 
@@ -131,30 +164,79 @@ func _tick_drops() -> void:
 		_end_move()
 
 
+## One flail: it whirls over the head, faster and faster, and at the throw it runs out to its full
+## length and carries on round the same way, over the warned ground. What it passes over is hit.
 func _tick_lash() -> void:
 	var reach := LASH_REACH * _size()
 	var hand := _grip()
+	var chain := _chains[0]
 	if move_time < LASH_WARNING:
-		for i in _chains.size():
-			var back := _facing().rotated(Vector3.UP, PI - 0.3 + 0.6 * i)
-			_chains[i].span(hand, global_position + back * 2.5 + Vector3.UP * 0.5)
+		# Angle such that the whirl, speeding up, comes round to the sweep's start at the throw.
+		var left := LASH_WARNING - move_time
+		var slope := (WHIRL_SPEED_END - WHIRL_SPEED_START) / (2.0 * LASH_WARNING)
+		var angle := _sweep_from - WHIRL_SPEED_END * left + slope * left * left
+		chain.span(hand, hand + Vector3(cos(angle) * WHIRL_RADIUS, 0.8, sin(angle) * WHIRL_RADIUS))
 		return
-	# The two chains run out from the front to either side, to the edges of the warned ground.
 	var out := clampf((move_time - LASH_WARNING) / LASH_SPIN, 0.0, 1.0)
-	var turn := deg_to_rad(LASH_ARC * 0.5) * out
-	for i in _chains.size():
-		var way := _facing().rotated(Vector3.UP, turn if i == 0 else -turn)
-		_chains[i].span(hand, global_position + way * reach + Vector3.UP * 0.7)
+	var swept := deg_to_rad(LASH_ARC) * out
+	var length := lerpf(WHIRL_RADIUS, reach, clampf(out * 4.0, 0.0, 1.0))
+	var angle := _sweep_from + swept
+	var tip := global_position + Vector3(cos(angle), 0.0, sin(angle)) * length + Vector3.UP * 0.7
+	chain.span(hand, tip)
 	if _strikes == 0:
 		_strikes = 1
 		_sound(&"impact")
+		EventBus.screen_shake_requested.emit(0.4, &"cave_enemy")
+	if _strikes == 1:
+		var cmd := _get_valid_commander()
+		if cmd != null:
+			var to := cmd.global_position - global_position
+			to.y = 0.0
+			var at := fposmod(atan2(to.z, to.x) - _sweep_from, TAU)
+			if at <= swept and to.length() <= reach:
+				_strikes = 2
+				_strike_hero(global_position, reach, LASH_DAMAGE, LASH_KNOCKBACK)
+	if out >= 1.0 and _strikes < 3:
+		_strikes = 3 if _strikes == 2 else 4
 		Fx.arc(get_parent(), global_position + Vector3.UP * 0.8, rotation.y, reach, Fx.PALE, LASH_ARC)
 		Fx.ring(get_parent(), global_position, reach, Color(0.7, 0.45, 1.0), 0.45)
-		EventBus.screen_shake_requested.emit(0.55, &"cave_enemy")
-		_strike_hero_arc(_facing(), reach, LASH_ARC, LASH_DAMAGE, 13.0)
+		EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
 	if move_time >= LASH_WARNING + LASH_SPIN + 0.5:
 		_lash_left = LASH_COOLDOWN
 		_end_move()
+
+
+## The abyss opens round its feet: while it roars the commander is drawn toward it (it can still run
+## out, slowly, or dodge free a moment), then it pounds the ring.
+func _tick_maw(delta: float) -> void:
+	var radius := MAW_RADIUS * _size()
+	var hit := Clips.ERUPT_HITS[0]
+	if _strikes == 0:
+		_pull_tick -= delta
+		if _pull_tick <= 0.0:
+			_pull_tick = 0.2
+			Fx.ring(get_parent(), global_position, radius * (1.0 - 0.25 * move_time / hit), Color(0.5, 0.25, 1.0), 0.3)
+			var cmd := _get_valid_commander()
+			if cmd != null and cmd.has_method(&"apply_pull") and _flat_distance(cmd.global_position) <= MAW_PICK_MAX * _size():
+				cmd.apply_pull(global_position, MAW_PULL_SPEED, 0.3)
+		if move_time >= hit:
+			_strikes = 1
+			_land(global_position, radius)
+			_strike_hero(global_position, radius, MAW_DAMAGE, MAW_KNOCKBACK)
+	if move_time >= hit + 0.9:
+		_maw_left = MAW_COOLDOWN * (0.75 if dark else 1.0)
+		_end_move()
+
+
+func _land(at: Vector3, radius: float) -> void:
+	_sound(&"impact")
+	var holder := get_parent()
+	Fx.flash(holder, at + Vector3.UP * 0.5, Color(0.55, 0.3, 1.0), radius * 1.3, 0.25)
+	Fx.cracks(holder, at, radius, 2.0)
+	Fx.ring(holder, at, radius * 1.1, Color(0.7, 0.45, 1.0), 0.45)
+	Fx.spikes(holder, at, radius * 0.85, 12, 1.4, 0.03)
+	Rubble.burst(holder, at, 6, 3.0, 0.2)
+	EventBus.screen_shake_requested.emit(0.5, &"cave_enemy")
 
 
 func _drop_spikes() -> void:
@@ -178,6 +260,8 @@ func _on_cut(id: StringName) -> void:
 		_drop_left = DROP_COOLDOWN
 	elif id == LASH:
 		_lash_left = LASH_COOLDOWN
+	elif id == MAW:
+		_maw_left = MAW_COOLDOWN
 	else:
 		super(id)
 

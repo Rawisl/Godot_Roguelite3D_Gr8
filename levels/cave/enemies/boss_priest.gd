@@ -1,7 +1,8 @@
 extends "res://levels/cave/enemies/two_head_boss.gd"
 ## Chu Te, the high priest. Its scythe reaps a wide arc. It calls the tide: the ice head and the
 ## soul-fire head take turns at one half of the ground round it, so cross to the other side on the
-## beat. It hangs cocoons about it and is warded while any of them stands.
+## beat. It hangs cocoons about it and is warded while any of them stands. At a commander that keeps
+## away it sends a row of soul-fire pillars running along the ground: step off the row.
 
 const ANCHOR := preload("res://levels/cave/enemies/cave_anchor.tscn")
 const ANCHOR_DATA := preload("res://levels/cave/enemies/anchor_data.tres")
@@ -10,6 +11,7 @@ const TIDE_ICE := &"priest_ice"
 const TIDE_FIRE := &"priest_fire"
 const TIDE := &"priest_tide"
 const CALL := &"priest_call"
+const ROW := &"priest_row"
 
 const TIDE_REACH := 10.0
 const TIDE_WARNING := 1.15
@@ -29,17 +31,32 @@ const COCOON_RING := 6.5
 const COCOON_HP := 0.06
 const WARD_TAKEN_MULT := 0.15
 const FIRE := Color(0.72, 0.35, 1.0)
+## The row of pillars: how many, metres apart and wide, the warning on each and the seconds
+## between one going off and the next.
+const ROW_MIN := 5.0
+const ROW_MAX := 18.0
+const ROW_PILLARS := 7
+const ROW_STEP := 2.3
+const ROW_RADIUS := 1.35
+const ROW_WARNING := 0.75
+const ROW_GAP := 0.16
+const ROW_DAMAGE := 1.1
+const ROW_COOLDOWN := 8.0
 
 var cocoons: Array[Node3D] = []
 
 var _tide_left := 3.0
 var _call_left := 8.0
+var _row_left := 9.0
+var _row: Array[Vector3] = []
+var _row_hit := false
 var _aim := Vector3.FORWARD
 var _ward: MeshInstance3D
 
 
 func _tick_cooldowns(delta: float) -> void:
 	_tide_left = maxf(0.0, _tide_left - delta)
+	_row_left = maxf(0.0, _row_left - delta)
 	cocoons = cocoons.filter(func(c: Variant) -> bool: return is_instance_valid(c) and not c.is_dead)
 	if cocoons.is_empty():
 		_call_left = maxf(0.0, _call_left - delta)
@@ -59,6 +76,8 @@ func _pick_move(cmd: Node3D, distance: float) -> StringName:
 		return TIDE
 	if distance <= SWING_REACH * size and is_in_front(cmd):
 		return SWING
+	if _row_left <= 0.0 and distance >= ROW_MIN * size and distance <= ROW_MAX * size:
+		return ROW
 	return &""
 
 
@@ -75,6 +94,23 @@ func _begin(id: StringName, _target: Node3D) -> void:
 		CALL:
 			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / CALL_SECONDS)
 			_sound(&"downswing")
+		ROW:
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / ROW_WARNING)
+			_sound(&"downswing")
+			_row.clear()
+			_row_hit = false
+			var way := _facing()
+			var map := get_world_3d().navigation_map
+			for i in ROW_PILLARS:
+				var at := global_position + way * (2.2 + ROW_STEP * i) * _size()
+				if NavigationServer3D.map_get_iteration_id(map) > 0:
+					var floor := NavigationServer3D.map_get_closest_point(map, at)
+					if Vector2(floor.x - at.x, floor.z - at.z).length() > ROW_RADIUS:
+						break
+				at.y = global_position.y
+				_row.append(at)
+				_warnings.append([ROW, at])
+				EventBus.telegraph_started.emit(ROW, at, ROW_RADIUS * _size(), ROW_WARNING + ROW_GAP * i)
 
 
 ## Half beat (0, 2...) belongs to the ice head on the boss's right, the odd ones to soul fire on its
@@ -104,12 +140,33 @@ func _tick_move(_delta: float) -> void:
 			if move_time >= TIDE_WARNING + (TIDE_BEATS - 1) * TIDE_BEAT + 0.6:
 				_tide_left = TIDE_COOLDOWN
 				_end_move()
+		ROW:
+			while _strikes < _row.size() and move_time >= ROW_WARNING + ROW_GAP * _strikes:
+				_land_pillar(_row[_strikes], _strikes == 0)
+				_strikes += 1
+			if move_time >= ROW_WARNING + ROW_GAP * ROW_PILLARS + 0.5:
+				_row_left = ROW_COOLDOWN
+				_end_move()
 		CALL:
 			if _strikes == 0 and move_time >= CALL_SECONDS:
 				_strikes = 1
 				_hang_cocoons()
 			if move_time >= CALL_SECONDS + 0.6:
 				_end_move()
+
+
+## One soul-fire pillar out of the floor. The row hurts the commander once at most.
+func _land_pillar(at: Vector3, first: bool) -> void:
+	var holder := get_parent()
+	var radius := ROW_RADIUS * _size()
+	if first:
+		_sound(&"impact")
+	Fx.flash(holder, at + Vector3.UP * 1.2, FIRE, radius * 2.4, 0.3)
+	Fx.ring(holder, at, radius * 1.1, FIRE, 0.35)
+	Fx.stream(holder, at, at + Vector3.UP * 3.5, 12.0, 0.35, 18, 0.5, FIRE)
+	EventBus.screen_shake_requested.emit(0.15, &"cave_enemy")
+	if not _row_hit and _strike_hero(at, radius, ROW_DAMAGE, 3.0):
+		_row_hit = true
 
 
 func _land_half(beat: int) -> void:
@@ -178,6 +235,8 @@ func _on_cut(id: StringName) -> void:
 		_tide_left = TIDE_COOLDOWN
 	elif id == CALL:
 		_call_left = CALL_COOLDOWN
+	elif id == ROW:
+		_row_left = ROW_COOLDOWN
 
 
 func _on_boss_gone() -> void:

@@ -1,6 +1,8 @@
 extends Node3D
 ## A spire of rock dropped from the roof into the shield boss's fight: something for its charge to
-## crash into. Only the commander bumps into it; the enemies walk past.
+## crash into. Only the commander bumps into it; the enemies walk past. A ring of stun stars turns
+## over its top, so the player reads what it is for before the first crash; it flares when the
+## boss lines a charge up on it.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Rubble := preload("res://levels/cave/enemies/ice_rubble.gd")
@@ -9,7 +11,11 @@ const FALL_SECONDS := 0.7
 ## The layer only the commander reads (the town gate's).
 const COMMANDER_ONLY := 256
 
+## Metres above its foot the stars turn at.
+const STARS_HEIGHT := 3.6
+
 var _rock: Node3D
+var _stars: Node3D
 
 
 func _ready() -> void:
@@ -49,6 +55,19 @@ func _land() -> void:
 	for hero in get_tree().get_nodes_in_group(&"commander"):
 		if hero is CharacterBody3D:
 			(hero as CharacterBody3D).collision_mask |= COMMANDER_ONLY
+	_stars = StunStars.new()
+	add_child(_stars)
+	_stars.position = Vector3.UP * STARS_HEIGHT
+	_stars.scale = Vector3.ONE * 0.85
+
+
+## The boss has lined a charge up on it: it flashes and its stars swell.
+func flare() -> void:
+	Fx.flash(get_parent(), global_position + Vector3.UP * 2.0, Color(1.0, 0.85, 0.35), 3.2, 0.5)
+	if is_instance_valid(_stars):
+		var swell := _stars.create_tween()
+		swell.tween_property(_stars, "scale", Vector3.ONE * 1.5, 0.15)
+		swell.tween_property(_stars, "scale", Vector3.ONE * 0.85, 0.6)
 
 
 func shatter() -> void:
