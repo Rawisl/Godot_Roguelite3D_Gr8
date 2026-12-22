@@ -460,10 +460,14 @@ func test_pillars() -> void:
 	await _fall_in(boss)
 	var seq := trial.get_pillars()
 	var room_boss := trial.get_room_boss()
+	assert_true(not seq.get_pillar(1).shielded and seq.get_pillar(2).shielded and seq.get_pillar(5).shielded,
+			"Only the pillar next to break has no shield")
 	_hit(seq.get_pillar(3), 1)
 	assert_true(not seq.get_pillar(3).broken and seq.next_to_break == 1, "A cut out of order breaks nothing")
 	_hit(seq.get_pillar(1), 1)
 	assert_true(seq.get_pillar(1).broken and seq.next_to_break == 2, "Pillar 1 breaks with one cut")
+	assert_true(not seq.get_pillar(1).shielded and not seq.get_pillar(2).shielded and seq.get_pillar(3).shielded,
+			"The shield comes off the next pillar in turn")
 	# A hurt boss, so a share of its HP left is not the same as a share of its max HP.
 	room_boss.current_core_hp -= room_boss.max_core_hp / 4
 	var before_total := room_boss.current_armor_hp + room_boss.current_core_hp

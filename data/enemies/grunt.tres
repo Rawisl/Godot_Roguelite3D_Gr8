@@ -28,6 +28,7 @@ aggro_range = 10
 ignores_hero = false
 spawn_rush_speed_mult = 1
 gold_reward = 9
+basic_mithril = true
 prestige_reward = 1
 xp_value = 1
 tower_fire_slow_pct = 0

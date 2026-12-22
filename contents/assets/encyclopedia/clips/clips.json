@@ -1,132 +1,197 @@
 {
+	"after_image_low": {
+		"frames": 17,
+		"columns": 10,
+		"fps": 15
+	},
 	"arcane_lance_low": {
-		"frames": 18,
-		"columns": 8,
+		"frames": 22,
+		"columns": 10,
 		"fps": 15
 	},
 	"blade_rain_high": {
-		"frames": 44,
-		"columns": 8,
+		"frames": 70,
+		"columns": 10,
 		"fps": 15
 	},
 	"blade_rain_low": {
-		"frames": 47,
-		"columns": 8,
+		"frames": 55,
+		"columns": 10,
 		"fps": 15
 	},
 	"blade_tempest_high": {
-		"frames": 16,
-		"columns": 8,
+		"frames": 17,
+		"columns": 10,
 		"fps": 15
 	},
 	"blade_tempest_low": {
 		"frames": 13,
-		"columns": 8,
+		"columns": 10,
+		"fps": 15
+	},
+	"blood_pact_low": {
+		"frames": 20,
+		"columns": 10,
 		"fps": 15
 	},
 	"celestial_rupture_low": {
-		"frames": 31,
-		"columns": 8,
+		"frames": 32,
+		"columns": 10,
+		"fps": 15
+	},
+	"chain_bolt_low": {
+		"frames": 17,
+		"columns": 10,
+		"fps": 15
+	},
+	"eclipse_low": {
+		"frames": 40,
+		"columns": 10,
 		"fps": 15
 	},
 	"firebomb_high": {
-		"frames": 44,
-		"columns": 8,
+		"frames": 49,
+		"columns": 10,
 		"fps": 15
 	},
 	"firebomb_low": {
-		"frames": 43,
-		"columns": 8,
+		"frames": 49,
+		"columns": 10,
 		"fps": 15
 	},
 	"fox_fire_low": {
 		"frames": 40,
-		"columns": 8,
+		"columns": 10,
 		"fps": 15
 	},
 	"gravity_well_high": {
-		"frames": 48,
-		"columns": 8,
+		"frames": 53,
+		"columns": 10,
 		"fps": 15
 	},
 	"gravity_well_low": {
-		"frames": 48,
-		"columns": 8,
+		"frames": 53,
+		"columns": 10,
 		"fps": 15
 	},
 	"ground_pound_high": {
 		"frames": 25,
-		"columns": 8,
+		"columns": 10,
 		"fps": 15
 	},
 	"ground_pound_low": {
-		"frames": 10,
-		"columns": 8,
+		"frames": 13,
+		"columns": 10,
+		"fps": 15
+	},
+	"ice_lotus_low": {
+		"frames": 52,
+		"columns": 10,
 		"fps": 15
 	},
 	"lightning_strike_low": {
-		"frames": 12,
-		"columns": 8,
+		"frames": 14,
+		"columns": 10,
+		"fps": 15
+	},
+	"mirror_array_low": {
+		"frames": 36,
+		"columns": 10,
 		"fps": 15
 	},
 	"mirror_fox_low": {
-		"frames": 67,
-		"columns": 8,
+		"frames": 60,
+		"columns": 10,
+		"fps": 15
+	},
+	"moon_beat_low": {
+		"frames": 46,
+		"columns": 10,
+		"fps": 15
+	},
+	"nine_tails_low": {
+		"frames": 55,
+		"columns": 10,
 		"fps": 15
 	},
 	"phantom_echo_low": {
-		"frames": 52,
-		"columns": 8,
+		"frames": 61,
+		"columns": 10,
 		"fps": 15
 	},
 	"sky_blade_high": {
-		"frames": 22,
-		"columns": 8,
+		"frames": 34,
+		"columns": 10,
 		"fps": 15
 	},
 	"sky_blade_low": {
-		"frames": 14,
-		"columns": 8,
+		"frames": 19,
+		"columns": 10,
+		"fps": 15
+	},
+	"soul_lantern_low": {
+		"frames": 58,
+		"columns": 10,
+		"fps": 15
+	},
+	"spirit_line_low": {
+		"frames": 38,
+		"columns": 10,
 		"fps": 15
 	},
 	"spirit_shield_low": {
-		"frames": 68,
-		"columns": 8,
+		"frames": 42,
+		"columns": 10,
+		"fps": 15
+	},
+	"spirit_talisman_low": {
+		"frames": 58,
+		"columns": 10,
+		"fps": 15
+	},
+	"star_chart_low": {
+		"frames": 22,
+		"columns": 10,
+		"fps": 15
+	},
+	"star_shower_low": {
+		"frames": 61,
+		"columns": 10,
 		"fps": 15
 	},
 	"sword_wave_high": {
 		"frames": 13,
-		"columns": 8,
+		"columns": 10,
 		"fps": 15
 	},
 	"sword_wave_low": {
-		"frames": 5,
-		"columns": 8,
+		"frames": 10,
+		"columns": 10,
 		"fps": 15
 	},
 	"torrent_low": {
-		"frames": 35,
-		"columns": 8,
+		"frames": 37,
+		"columns": 10,
 		"fps": 15
 	},
 	"triple_dash_high": {
-		"frames": 28,
-		"columns": 8,
+		"frames": 27,
+		"columns": 10,
 		"fps": 15
 	},
 	"triple_dash_low": {
-		"frames": 23,
-		"columns": 8,
+		"frames": 24,
+		"columns": 10,
 		"fps": 15
 	},
 	"vortex_pull_high": {
-		"frames": 46,
-		"columns": 8,
+		"frames": 54,
+		"columns": 10,
 		"fps": 15
 	},
 	"vortex_pull_low": {
-		"frames": 45,
-		"columns": 8,
+		"frames": 49,
+		"columns": 10,
 		"fps": 15
 	},
 	"weapon_burn": {
@@ -160,18 +225,18 @@
 		"fps": 15
 	},
 	"whirlwind_high": {
-		"frames": 17,
-		"columns": 8,
+		"frames": 18,
+		"columns": 10,
 		"fps": 15
 	},
 	"whirlwind_low": {
-		"frames": 8,
-		"columns": 8,
+		"frames": 9,
+		"columns": 9,
 		"fps": 15
 	},
 	"wind_step_low": {
-		"frames": 43,
-		"columns": 8,
+		"frames": 44,
+		"columns": 10,
 		"fps": 15
 	}
 }

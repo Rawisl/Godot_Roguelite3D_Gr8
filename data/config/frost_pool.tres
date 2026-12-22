@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="FrostPoolData" format=3 uid="uid://m0x3llrwiq03"]
+
+[ext_resource type="Script" uid="uid://6bh4saaofnmg" path="res://common/frost_pool_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")

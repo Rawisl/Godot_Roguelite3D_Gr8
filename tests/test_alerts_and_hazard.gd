@@ -122,6 +122,26 @@ func _run_checks() -> void:
 	get_tree().paused = false
 	layer.clear()
 
+	# A reminder's arrow comes while three toasts are up.
+	for i in 3:
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), StringName("alert.test_%d" % i), {})
+	layer._hold(true)
+	_check(layer.visible_toast_count() == 0 and not layer.shows_urgent(), "an arrow sends all three toasts aside")
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.weapon_gained", {})
+	_check(layer.visible_toast_count() == 0 and layer.waiting_count() == 1, "an alert that can wait does")
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.low_hp", {"urgent": true})
+	_check(layer.shown_keys() == [&"alert.low_hp"] and layer.shows_urgent(), "an urgent one shows at once, though every toast is taken")
+	layer._hold(false)
+	_check(layer.visible_toast_count() == 3 and layer.shown_keys().has(&"alert.low_hp") and not layer.shown_keys().has(&"alert.test_0"),
+			"the arrow gone, the others come back, but the oldest gave its place up")
+	layer.clear()
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.test_0", {"merge": &"test"})
+	layer._hold(true)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.low_hp", {"merge": &"test", "urgent": true})
+	_check(layer.shown_keys() == [&"alert.low_hp"], "an urgent one brings back the toast of its group that stepped aside")
+	layer._hold(false)
+	layer.clear()
+
 	# Alerts sent by the HUD parts.
 	EventBus.weapon_gained.emit(&"frost")
 	_check(layer.shown_keys().has(&"alert.weapon_gained"), "a weapon from a boss shows its toast")

@@ -156,7 +156,7 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 		_tip_text.text = tr(StringName("run_end.tip.%d" % (_tip_rng.randi() % TIP_COUNT + 1)))
 	_play_intro()
 
-## The chests of the run (and the survival challenge) in one line above the prestige strip, which
+## The chests of the run in one line above the prestige strip, which
 ## fades in after the rest of the board. Hidden when the run gave none.
 func _show_chests(summary: Dictionary) -> void:
 	if _chests_line == null:
@@ -173,15 +173,8 @@ func _show_chests(summary: Dictionary) -> void:
 		var chest := ChestData.load_chest(StringName(chest_id))
 		if chest != null and int(chests[chest_id]) > 0:
 			parts.append("%s x%d" % [tr(chest.name_key), int(chests[chest_id])])
-	var lines: Array[String] = []
-	if not parts.is_empty():
-		lines.append(UiFormat.tr_fmt(&"run_end.chests", {"list": ", ".join(parts)}))
-	if float(summary.get("survival_multiplier", 0.0)) > 0.0:
-		lines.append(UiFormat.tr_fmt(&"run_end.survival", {
-			"mult": "%.1f" % float(summary["survival_multiplier"]),
-			"time": UiFormat.time_mmss(float(summary.get("survival_time", 0.0)))}))
-	_chests_line.text = "\n".join(lines)
-	_chests_line.visible = not lines.is_empty()
+	_chests_line.text = UiFormat.tr_fmt(&"run_end.chests", {"list": ", ".join(parts)})
+	_chests_line.visible = not parts.is_empty()
 	_chests_line.modulate.a = 0.0
 	if _chests_line.visible:
 		create_tween().tween_property(_chests_line, ^"modulate:a", 1.0, 0.6).set_delay(chests_delay)

@@ -1,0 +1,315 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Script" path="res://ui/screens/parts/chest_plate.gd" id="plate"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="board"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="tile"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="serif"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/switch_on.svg" id="on"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/switch_off.svg" id="off"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/switch_on_disabled.svg" id="on_disabled"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/switch_off_disabled.svg" id="off_disabled"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/knob.svg" id="knob"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/knob_hover.svg" id="knob_hover"]
+
+[sub_resource type="StyleBox" id="plate"]
+script = ExtResource("plate")
+wood = Color(0.780, 0.741, 0.702, 1)
+metal_light = Color(0.5255, 0.4941, 0.4627, 1)
+content_margin_left = 40.0
+content_margin_top = 5.0
+content_margin_right = 40.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBox" id="plate_hover"]
+script = ExtResource("plate")
+wood = Color(1.000, 0.950, 0.900, 1)
+metal_light = Color(0.6314, 0.5922, 0.5529, 1)
+glow = 0.8
+content_margin_left = 40.0
+content_margin_top = 5.0
+content_margin_right = 40.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBox" id="plate_pressed"]
+script = ExtResource("plate")
+wood = Color(0.620, 0.589, 0.558, 1)
+metal_light = Color(0.4471, 0.4196, 0.3922, 1)
+sunk = 4.0
+glow = 0.4
+content_margin_left = 40.0
+content_margin_top = 9.0
+content_margin_right = 40.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBox" id="plate_off"]
+script = ExtResource("plate")
+wood = Color(0.38, 0.44, 0.52, 1)
+metal_light = Color(0.3137, 0.2941, 0.2784, 1)
+content_margin_left = 40.0
+content_margin_top = 5.0
+content_margin_right = 40.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBox" id="tab"]
+script = ExtResource("plate")
+wood = Color(0.550, 0.522, 0.495, 1)
+metal_light = Color(0.3686, 0.3451, 0.3255, 1)
+content_margin_left = 42.0
+content_margin_top = 8.0
+content_margin_right = 42.0
+content_margin_bottom = 13.0
+
+[sub_resource type="StyleBox" id="tab_hover"]
+script = ExtResource("plate")
+wood = Color(0.850, 0.807, 0.765, 1)
+metal_light = Color(0.6314, 0.5922, 0.5529, 1)
+glow = 0.5
+content_margin_left = 42.0
+content_margin_top = 8.0
+content_margin_right = 42.0
+content_margin_bottom = 13.0
+
+[sub_resource type="StyleBox" id="tab_on"]
+script = ExtResource("plate")
+wood = Color(1.150, 1.092, 1.035, 1)
+metal_light = Color(0.5255, 0.4941, 0.4627, 1)
+glow = 1.0
+content_margin_left = 42.0
+content_margin_top = 8.0
+content_margin_right = 42.0
+content_margin_bottom = 13.0
+
+[sub_resource type="StyleBox" id="board"]
+script = ExtResource("board")
+beam = 26.0
+bracket = 62.0
+rivet_radius = 4.6
+corner = 18.0
+content_margin_left = 72.0
+content_margin_top = 52.0
+content_margin_right = 72.0
+content_margin_bottom = 52.0
+
+[sub_resource type="StyleBox" id="popup"]
+script = ExtResource("tile")
+wooden = false
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="popup_on"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.4196, 0.2667, 0.1412, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0000, 0.9529, 0.8392, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="row"]
+content_margin_left = 0.0
+content_margin_top = 8.0
+content_margin_right = 0.0
+content_margin_bottom = 8.0
+draw_center = false
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="row_hover"]
+content_margin_left = 0.0
+content_margin_top = 8.0
+content_margin_right = 0.0
+content_margin_bottom = 8.0
+bg_color = Color(0.7882, 0.5608, 0.2980, 0.14)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+expand_margin_left = 12.0
+expand_margin_right = 12.0
+
+[sub_resource type="StyleBoxFlat" id="row_focus"]
+content_margin_left = 0.0
+content_margin_top = 8.0
+content_margin_right = 0.0
+content_margin_bottom = 8.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0000, 0.9529, 0.8392, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+expand_margin_left = 12.0
+expand_margin_right = 12.0
+
+[sub_resource type="StyleBoxLine" id="line"]
+color = Color(0.5412, 0.3961, 0.2510, 0.7)
+thickness = 2
+
+[sub_resource type="StyleBoxFlat" id="track"]
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0549, 0.0353, 0.0235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3686, 0.3451, 0.3255, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="track_fill"]
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.8510, 0.5922, 0.2275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3686, 0.3451, 0.3255, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="bar_back"]
+bg_color = Color(0.0549, 0.0353, 0.0235, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.8510, 0.5922, 0.2275, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[resource]
+Button/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+Button/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+Button/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+Button/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+Button/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+Button/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+Button/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+Button/constants/outline_size = 7
+Button/font_sizes/font_size = 26
+Button/fonts/font = ExtResource("bold")
+Button/styles/disabled = SubResource("plate_off")
+Button/styles/focus = SubResource("focus")
+Button/styles/hover = SubResource("plate_hover")
+Button/styles/hover_pressed = SubResource("plate_pressed")
+Button/styles/normal = SubResource("plate")
+Button/styles/pressed = SubResource("plate_pressed")
+CheckButton/colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+CheckButton/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+CheckButton/colors/font_focus_color = Color(0.9647, 0.9176, 0.8157, 1)
+CheckButton/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+CheckButton/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+CheckButton/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+CheckButton/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+CheckButton/constants/outline_size = 0
+CheckButton/font_sizes/font_size = 32
+CheckButton/fonts/font = ExtResource("serif")
+CheckButton/icons/checked = ExtResource("on")
+CheckButton/icons/checked_disabled = ExtResource("on_disabled")
+CheckButton/icons/unchecked = ExtResource("off")
+CheckButton/icons/unchecked_disabled = ExtResource("off_disabled")
+CheckButton/styles/disabled = SubResource("row")
+CheckButton/styles/focus = SubResource("row_focus")
+CheckButton/styles/hover = SubResource("row_hover")
+CheckButton/styles/hover_pressed = SubResource("row_hover")
+CheckButton/styles/normal = SubResource("row")
+CheckButton/styles/pressed = SubResource("row")
+DimLabel/base_type = &"Label"
+DimLabel/colors/font_color = Color(0.7412, 0.6667, 0.5451, 1)
+HSeparator/constants/separation = 2
+HSeparator/styles/separator = SubResource("line")
+HSlider/icons/grabber = ExtResource("knob")
+HSlider/icons/grabber_highlight = ExtResource("knob_hover")
+HSlider/styles/grabber_area = SubResource("track_fill")
+HSlider/styles/grabber_area_highlight = SubResource("track_fill")
+HSlider/styles/slider = SubResource("track")
+Label/colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+OptionButton/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+OptionButton/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+OptionButton/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+OptionButton/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+OptionButton/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+OptionButton/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+OptionButton/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+OptionButton/constants/arrow_margin = 42
+OptionButton/constants/outline_size = 7
+OptionButton/font_sizes/font_size = 26
+OptionButton/fonts/font = ExtResource("bold")
+OptionButton/styles/disabled = SubResource("plate_off")
+OptionButton/styles/focus = SubResource("focus")
+OptionButton/styles/hover = SubResource("plate_hover")
+OptionButton/styles/hover_pressed = SubResource("plate_pressed")
+OptionButton/styles/normal = SubResource("plate")
+OptionButton/styles/pressed = SubResource("plate_pressed")
+PopupMenu/colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+PopupMenu/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+PopupMenu/constants/item_end_padding = 12
+PopupMenu/constants/item_start_padding = 12
+PopupMenu/constants/v_separation = 14
+PopupMenu/font_sizes/font_size = 26
+PopupMenu/fonts/font = ExtResource("bold")
+PopupMenu/styles/hover = SubResource("popup_on")
+PopupMenu/styles/panel = SubResource("popup")
+ProgressBar/styles/background = SubResource("bar_back")
+ProgressBar/styles/fill = SubResource("bar_fill")
+RichTextLabel/colors/default_color = Color(0.9647, 0.9176, 0.8157, 1)
+TabContainer/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+TabContainer/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+TabContainer/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+TabContainer/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+TabContainer/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+TabContainer/colors/font_hovered_color = Color(1.0000, 1.0000, 1.0000, 1)
+TabContainer/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+TabContainer/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+TabContainer/colors/font_selected_color = Color(1.0000, 0.8784, 0.5412, 1)
+TabContainer/colors/font_unselected_color = Color(0.8902, 0.8275, 0.7059, 1)
+TabContainer/constants/outline_size = 7
+TabContainer/constants/side_margin = 0
+TabContainer/constants/tab_separation = 8
+TabContainer/font_sizes/font_size = 28
+TabContainer/fonts/font = ExtResource("bold")
+TabContainer/styles/panel = SubResource("board")
+TabContainer/styles/tab_focus = SubResource("focus")
+TabContainer/styles/tab_hovered = SubResource("tab_hover")
+TabContainer/styles/tab_selected = SubResource("tab_on")
+TabContainer/styles/tab_unselected = SubResource("tab")
+WoodTitle/base_type = &"Label"
+WoodTitle/colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)

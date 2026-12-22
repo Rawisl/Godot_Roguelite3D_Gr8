@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/hazard_shield_preview/preview.gd" id="1_preview"]
+
+[node name="HazardShieldPreview" type="Node"]
+script = ExtResource("1_preview")

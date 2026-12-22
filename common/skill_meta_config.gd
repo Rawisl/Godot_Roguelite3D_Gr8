@@ -20,10 +20,18 @@ extends Resource
 @export var starter_cards: Array[StringName] = []
 @export var pool_min: int = 20
 @export var pool_max: int = 24
+## Least cards of each rarity tier the pool holds (C, B, A, S). The offer rolls the tier first, so a
+## tier left out or cut to one card would turn its rolls into another tier or into that one card.
+@export var pool_tier_min: PackedInt32Array = PackedInt32Array([5, 5, 5, 2])
 ## Weight of a card the account does not own yet next to an owned one in the same tier.
 @export var unowned_weight: float = 2.0
 ## Prestige a duplicate of a card at the top level pays.
 @export var prestige_per_maxed_duplicate: int = 20
+
+
+## Least cards of the tier the pool holds; 0 for a tier without a row.
+func tier_min(tier: int) -> int:
+	return pool_tier_min[tier] if tier >= 0 and tier < pool_tier_min.size() else 0
 
 
 func max_level() -> int:

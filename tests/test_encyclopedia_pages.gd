@@ -4,6 +4,7 @@ extends Node
 ## - every page of the index (and every tab of a boss page) renders with all its text translated:
 ##   no raw locale key and no {placeholder} left on the paper
 ## - every skill of the reward pool has a page in the index
+## - every boss of data/bosses has a page in the index
 ## - every page and tab shows body text; enemy and boss pages show their portrait, not the
 ##   "Minh họa" placeholder, and every boss Attacks tab has at least one attack card
 ## - each active skill page plays a clip at both tiers of its card, each sword page one swing clip
@@ -24,6 +25,7 @@ func _ready() -> void:
 	print("              AUTOMATED ENCYCLOPEDIA PAGES TEST        ")
 	print("=======================================================")
 	test_reward_pool_in_index()
+	test_bosses_in_index()
 	await test_pages_render()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -33,6 +35,15 @@ func test_reward_pool_in_index() -> void:
 	var skills: Array = INDEX["encyclopedia.ky_nang"]
 	for data: SkillData in REWARD_POOL.skills:
 		_check("skill.%s.name" % data.id in skills, "reward_pool_in_index: %s has a page" % data.id)
+
+
+## The index lists the bosses by hand, in the book's order: a new boss file must not be left out.
+func test_bosses_in_index() -> void:
+	var bosses: Array = INDEX["hud.offscreen.boss"]
+	for file in ResourceLoader.list_directory(BossData.BOSS_DIR):
+		var data := load(BossData.BOSS_DIR + file) as BossData
+		if data != null:
+			_check(data.display_name_key in bosses, "bosses_in_index: %s has a page" % data.id)
 
 
 func test_pages_render() -> void:

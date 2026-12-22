@@ -18,7 +18,7 @@ func _ready() -> void:
 		_alert(Enums.AlertTier.T1, &"alert.boss_enraged", {"sub_key": &"alert.boss_enraged_sub"}))
 	# The sender already spaces this signal out.
 	EventBus.hazard_fortress_attacked.connect(func() -> void:
-		_alert(Enums.AlertTier.T2, &"alert.hazard.fortress_attacked", {"repeat": true}))
+		_alert(Enums.AlertTier.T2, &"alert.hazard.fortress_attacked", {"repeat": true, "urgent": true}))
 
 ## Says to drink, or where to buy when none is left. Silent where no potion can be drunk or a lesson leads.
 func _on_low_hp_changed(is_low: bool) -> void:
@@ -35,11 +35,12 @@ func _on_low_hp_changed(is_low: bool) -> void:
 	var sub := &"alert.low_hp_empty"
 	if bag.potions > 0:
 		sub = &"alert.low_hp_drink_phone" if PhoneInput.enabled else &"alert.low_hp_drink"
-	_alert(Enums.AlertTier.T2, &"alert.low_hp", {"sub_key": sub, "key": TutorialHint.cap_text(TownSupplies.ACTION_POTION), "repeat": true})
+	_alert(Enums.AlertTier.T2, &"alert.low_hp", {"sub_key": sub, "key": TutorialHint.cap_text(TownSupplies.ACTION_POTION), "repeat": true,
+			"urgent": true})
 
 func _on_boss_timer_milestone(t_mark: int) -> void:
 	if t_mark == int(GameConfig.enrage_warn_time):
-		_alert(Enums.AlertTier.T2, &"alert.boss_enrage_soon", {"seconds": t_mark, "sub_key": &"alert.boss_enrage_soon_sub"})
+		_alert(Enums.AlertTier.T2, &"alert.boss_enrage_soon", {"seconds": t_mark, "sub_key": &"alert.boss_enrage_soon_sub", "urgent": true})
 
 func _alert(tier: Enums.AlertTier, key: StringName, params: Dictionary = {}) -> void:
 	EventBus.alert_requested.emit(int(tier), key, params)

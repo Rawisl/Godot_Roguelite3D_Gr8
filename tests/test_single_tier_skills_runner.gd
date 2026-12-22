@@ -58,6 +58,9 @@ func _ready() -> void:
 	test_new_skill_files()
 	await test_spirit_talisman()
 	await test_nine_tails()
+	await test_nine_tails_bounce()
+	await test_spirit_talisman_bounce()
+	await test_soul_lantern_bounce()
 	await test_soul_lantern()
 	await test_blood_pact()
 	await test_eclipse()
@@ -142,6 +145,32 @@ func _settle() -> void:
 	await get_tree().physics_frame
 
 
+## Waits seconds of game time counted in physics frames, the clock the skills run on. A timer counts drawn frames, so
+## at a low frame rate it can end several skill steps late.
+func _wait_game(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0001:
+		await get_tree().physics_frame
+		left -= get_physics_process_delta_time()
+
+
+## Waits for a picture to free itself, up to 10 s: it also lets its sounds play out, which takes real time.
+func _goes_away(picture: Variant) -> bool:
+	var until := TimeManager.real_time + 10.0
+	while is_instance_valid(picture) and not (picture as Node).is_queued_for_deletion():
+		if TimeManager.real_time > until:
+			return false
+		await get_tree().process_frame
+	return true
+
+
+## Waits until a picture has drawn too: at a low frame rate two physics frames can pass with no _process between.
+func _settle_drawn() -> void:
+	await _settle()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _skill(id: String) -> SkillData:
 	return load("res://data/skills/%s.tres" % id) as SkillData
 
@@ -204,18 +233,18 @@ func test_fox_fire() -> void:
 	await _settle()
 	var effect := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
 	assert_true(effect.effect_length() == 0.0, "the orbs are shots: the cooldown runs from the cast")
-	await TimeManager.wait_game(FoxFireSkill.ORBIT_TIME - 0.1)
+	await _wait_game(FoxFireSkill.ORBIT_TIME - 0.1)
 	assert_true(effect.launched_count() == 0, "no orb leaves before the cast is over")
-	await TimeManager.wait_game(0.2)
+	await _wait_game(0.2)
 	assert_true(effect.launched_count() == 1, "the first orb leaves when the cast ends")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 2, "the next one leaves LAUNCH_GAP seconds later")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 3, "then the third")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 4, "then the fourth, no more")
 	assert_true(effect.checks_done <= 12, "the orbs look at their target every 0.5 s, not every frame (%d looks)" % effect.checks_done)
-	await TimeManager.wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
+	await _wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
 	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	assert_true(1000 - target.health.hp == 4 * per, "each orb hits the target once (%d vs %d)" % [1000 - target.health.hp, 4 * per])
 	assert_true(1000 - behind.health.hp == 4 * per, "the orbs pierce: the enemy behind the target is hit by each too")
@@ -228,22 +257,22 @@ func test_fox_fire() -> void:
 	target.global_position = Vector3(90, 0, 0)
 	behind.global_position = Vector3(90, 0, 4)
 	var empty := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
-	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + 0.3)
+	await _wait_game(FoxFireSkill.LAST_LAUNCH + 0.3)
 	assert_true(is_instance_valid(empty) and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT, "with no enemy in range every orb waits round the caster")
 	target.global_position = Vector3(3, 0, 0)
-	await TimeManager.wait_game(0.15)
+	await _wait_game(0.15)
 	assert_true(empty.orb_positions().size() == 1 and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT - 1, "waiting orbs leave one at a time, not together")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP * FoxFireSkill.ORB_COUNT)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP * FoxFireSkill.ORB_COUNT)
 	assert_true(empty.waiting_indices().is_empty(), "an enemy that walks into range gets all the waiting orbs")
-	await TimeManager.wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
+	await _wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
 	target.global_position = Vector3(90, 0, 0)
 	var lonely := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
-	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + FoxFireSkill.WAIT_TIME + 0.3)
+	await _wait_game(FoxFireSkill.LAST_LAUNCH + FoxFireSkill.WAIT_TIME + 0.3)
 	assert_true(not is_instance_valid(lonely) or lonely.is_queued_for_deletion(), "orbs that found no target for WAIT_TIME seconds are gone")
 	target.global_position = Vector3(3, 0, 0)
 	await _settle()
 	var cut := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
-	await TimeManager.wait_game(FoxFireSkill.ORBIT_TIME + 0.1)
+	await _wait_game(FoxFireSkill.ORBIT_TIME + 0.1)
 	commander.free()
 	await _settle()
 	assert_true(not is_instance_valid(cut) or cut.is_queued_for_deletion(), "the effect goes when its caster is gone")
@@ -267,13 +296,13 @@ func test_wind_step() -> void:
 	await get_tree().physics_frame
 	assert_true(is_equal_approx(stats.get_value(&"move_speed"), base_speed * (1.0 + data.get_value(&"speed", 1))), "the caster runs faster while it lasts")
 	assert_true(effect.effect_length() == WindStepSkill.DURATION, "the cooldown waits for the buff")
-	await TimeManager.wait_game(WindStepSkill.PULSE + 0.1)
+	await _wait_game(WindStepSkill.PULSE + 0.1)
 	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	assert_true(1000 - near.health.hp == per, "the first pulse hits an enemy in the circle once (%d vs %d)" % [1000 - near.health.hp, per])
 	assert_true(near._nudge_timer > 0.0 and is_equal_approx(near._nudge_offset.length(), data.get_value(&"push", 1)), "the pulse slides it out by push metres")
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0 and wall.health.hp < wall.health.max_hp, "a knockback-immune unit stays put and still takes damage")
 	assert_true(far.health.hp == far.health.max_hp, "an enemy outside the circle is not hit")
-	await TimeManager.wait_game(WindStepSkill.DURATION)
+	await _wait_game(WindStepSkill.DURATION)
 	assert_true(is_equal_approx(stats.get_value(&"move_speed"), base_speed), "the speed is given back when it ends")
 	assert_true(1000 - near.health.hp == 6 * per, "six pulses in all (%d vs %d)" % [1000 - near.health.hp, 6 * per])
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the effect frees itself")
@@ -308,12 +337,12 @@ func test_torrent() -> void:
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0 and wall.health.hp < wall.health.max_hp, "a knockback-immune unit stays put but is hurt")
 	assert_true(outside.health.hp == outside.health.max_hp and not outside._slows.has(TorrentSkill.SLOW_SOURCE), "an enemy outside is untouched")
 	var per_tick := DamageInfo.skill_hit(data.get_value(&"pool_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	await TimeManager.wait_game(TorrentSkill.POOL_TICK + 0.1)
+	await _wait_game(TorrentSkill.POOL_TICK + 0.1)
 	assert_true(1000 - inside.health.hp == per + per_tick, "the pool hits once each POOL_TICK (%d vs %d)" % [1000 - inside.health.hp, per + per_tick])
-	await TimeManager.wait_game(data.get_value(&"pool_time", 1) - 0.4 - TorrentSkill.POOL_TICK - 0.1)
+	await _wait_game(data.get_value(&"pool_time", 1) - 0.4 - TorrentSkill.POOL_TICK - 0.1)
 	assert_true(inside._slows.size() == 1 and inside._slows.has(TorrentSkill.SLOW_SOURCE), "standing in the pool only refreshes the one slow")
 	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the pool is still there before its time is up")
-	await TimeManager.wait_game(0.6)
+	await _wait_game(0.6)
 	assert_true(1000 - inside.health.hp == per + 4 * per_tick, "the pool hits four times in all (%d vs %d)" % [1000 - inside.health.hp, per + 4 * per_tick])
 	assert_true(outside.health.hp == outside.health.max_hp, "the pool never reaches outside its circle")
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the pool goes after pool_time")
@@ -345,9 +374,9 @@ func test_mirror_fox() -> void:
 	assert_true(near._taunt_target() == decoy, "a taunted unit keeps going for the decoy, not the commander")
 	var per_pulse := DamageInfo.skill_hit(data.get_value(&"pulse_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var per_blast := DamageInfo.skill_hit(data.get_value(&"explode_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	await TimeManager.wait_game(MirrorFoxSkill.PULSE + 0.1)
+	await _wait_game(MirrorFoxSkill.PULSE + 0.1)
 	assert_true(1000 - near.health.hp == per_pulse, "the first pulse cuts once (%d vs %d)" % [1000 - near.health.hp, per_pulse])
-	await TimeManager.wait_game(MirrorFoxSkill.DURATION)
+	await _wait_game(MirrorFoxSkill.DURATION)
 	var pulses := MirrorFoxSkill.PULSE_COUNT
 	assert_true(pulses == 4 and MirrorFoxSkill.DURATION == 5.0 and pulses * MirrorFoxSkill.PULSE < MirrorFoxSkill.DURATION, "five seconds: a pulse each second for four, then the blast alone")
 	assert_true(1000 - near.health.hp == pulses * per_pulse + per_blast, "every pulse and the blast (%d vs %d)" % [1000 - near.health.hp, pulses * per_pulse + per_blast])
@@ -408,7 +437,7 @@ func test_spirit_shield() -> void:
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0, "a knockback-immune unit stays put")
 	assert_true(runner.get_cooldown_left(0) <= runner.cooldown_of(&"spirit_shield") + 0.05,
 			"a shield that broke early starts the cooldown from the break (%.2f)" % runner.get_cooldown_left(0))
-	await TimeManager.wait_game(CommanderShield.CONTROL_GRACE + 0.05)
+	await _wait_game(CommanderShield.CONTROL_GRACE + 0.05)
 	commander.take_damage(blow.call())
 	assert_true(commander.health.hp < hp, "once it is over a blow goes through again")
 	# A shield that runs out of time bursts too, and hands the cooldown over at the end.
@@ -420,7 +449,7 @@ func test_spirit_shield() -> void:
 	runner.activate(0)
 	await _settle()
 	assert_true(attacker._nudge_timer <= 0.0, "the burst has not gone off while the shield stands")
-	await TimeManager.wait_game(SpiritShieldSkill.DURATION + 0.2)
+	await _wait_game(SpiritShieldSkill.DURATION + 0.2)
 	assert_true(not commander.shield.active and not commander.shield.broke, "a shield that times out is not broken")
 	assert_true(attacker._nudge_timer > 0.0, "a shield that runs out of time bursts too")
 	assert_true(attacker.health.max_hp - attacker.health.hp == blast, "the burst hurts the enemies round it (%d vs %d)" % [attacker.health.max_hp - attacker.health.hp, blast])
@@ -444,7 +473,10 @@ func test_phantom_echo() -> void:
 	var beyond := _new_enemy(GRUNT, stand + Vector3(0, 0, -(reach + 3.0)))
 	await _settle()
 	var one := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var interval: float = commander.get_stat(&"attack_interval", 0.45)
 	var echo := TimedSkill.spawn(PhantomEchoSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as PhantomEchoSkill
+	assert_true(data.get_value(&"attack_speed", 1) == 0.5 and is_equal_approx(commander.get_stat(&"attack_interval", 0.45), interval / 1.5),
+			"for the buff the commander swings 1.5 times as often (%.3f s a swing, %.3f before)" % [commander.get_stat(&"attack_interval", 0.45), interval])
 	var scheduled: Array[float] = []
 	EventBus.phantom_echo_scheduled.connect(func(_step: int, _dir: Vector3, start_in: float, _speed: float, _reach: float, _arc: float) -> void: scheduled.append(start_in))
 	var swing := {"combo_step": 1, "origin": commander.global_position, "direction": Vector3.FORWARD, "reach": 2.2, "arc_deg": 100.0,
@@ -456,9 +488,9 @@ func test_phantom_echo() -> void:
 	assert_true(inside.health.hp == inside.health.max_hp, "nothing is hit before the first echo lands")
 	# The echo's swing strikes strike_in after it starts; its wave then flies out to the enemy.
 	var flight := (reach - 1.0) / GameConfig.skill_sword_wave_speed + 0.1
-	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + flight)
+	await _wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + flight)
 	assert_true(inside.health.max_hp - inside.health.hp == one, "the wave of the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
-	await TimeManager.wait_game(0.45 + 0.05)
+	await _wait_game(0.45 + 0.05)
 	assert_true(inside.health.max_hp - inside.health.hp == one * 2, "the second echo hits right after the first")
 	assert_true(behind.health.hp == behind.health.max_hp, "an enemy behind the phantom is not hit")
 	assert_true(beyond.health.hp == beyond.health.max_hp, "an enemy past the end of the wave is not hit")
@@ -466,6 +498,8 @@ func test_phantom_echo() -> void:
 	echo.elapsed = data.get_value(&"duration", 1) + 1.0
 	EventBus.commander_swing_started.emit(swing)
 	assert_true(scheduled.size() == count, "no swing is repeated once the time is up")
+	echo.tick(0.02)
+	assert_true(is_equal_approx(commander.get_stat(&"attack_interval", 0.45), interval), "the swing speed is given back when the time is up")
 	for node: Node in [commander, inside, behind, beyond]:
 		node.free()
 
@@ -503,12 +537,12 @@ func test_arcane_lance() -> void:
 	var lance := TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as ArcaneLanceSkill
 	lance.lateral = 0.0
 	var step := 0.05
-	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE * 0.5)
+	await _wait_game(ArcaneLanceSkill.CHARGE * 0.5)
 	assert_true(launches.is_empty() and first.health.hp == first.health.max_hp, "no lance has left while the caster gathers")
 	clock[0] = ArcaneLanceSkill.CHARGE * 0.5
 	var pairs := ArcaneLanceSkill.LANCES / 2
 	for i in int((ArcaneLanceSkill.CHARGE * 0.5 + ArcaneLanceSkill.PAIR_GAP * pairs + length / ArcaneLanceSkill.SPEED + 0.4) / step):
-		await TimeManager.wait_game(step)
+		await _wait_game(step)
 		clock[0] += step
 	assert_true(launches.size() == ArcaneLanceSkill.LANCES, "every lance leaves (%d of %d)" % [launches.size(), ArcaneLanceSkill.LANCES])
 	assert_true(launches.size() > 2 and absf((launches[1] - launches[0]) - ArcaneLanceSkill.LANCE_GAP) <= step + 0.001, "the two lances of a pair leave LANCE_GAP apart")
@@ -520,7 +554,7 @@ func test_arcane_lance() -> void:
 	# With the default spread the lances start to either side of the caster, never farther than LATERAL.
 	places.clear()
 	TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
-	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE + ArcaneLanceSkill.PAIR_GAP * pairs + 0.1)
+	await _wait_game(ArcaneLanceSkill.CHARGE + ArcaneLanceSkill.PAIR_GAP * pairs + 0.1)
 	var widest := 0.0
 	for place in places:
 		widest = maxf(widest, absf(place.x))
@@ -560,12 +594,12 @@ func test_celestial_rupture() -> void:
 	TimedSkill.spawn(CelestialRuptureSkill.new(), commander, data, 1, 1.0, point, true)
 	var times := CelestialRuptureSkill.HIT_TIMES
 	var shares := CelestialRuptureSkill.HIT_SHARES
-	await TimeManager.wait_game(times[0] * 0.5)
+	await _wait_game(times[0] * 0.5)
 	assert_true(pulses[0] == 0 and struck.is_empty() and centre.health.hp == centre.health.max_hp, "nothing is hit while the circle shows")
 	var dealt := 0
 	var at := times[0] * 0.5
 	for i in times.size():
-		await TimeManager.wait_game(times[i] - at + 0.05)
+		await _wait_game(times[i] - at + 0.05)
 		at = times[i] + 0.05
 		var expected := 0
 		for k in i + 1:
@@ -576,7 +610,7 @@ func test_celestial_rupture() -> void:
 	assert_true(inside.health.max_hp - inside.health.hp == dealt, "every enemy in the circle takes every burst")
 	assert_true(dealt <= one + 2 and dealt >= one - 2, "the three bursts add up to the skill's damage (%d vs %d)" % [dealt, one])
 	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the circle is not hit")
-	await TimeManager.wait_game(0.5)
+	await _wait_game(0.5)
 	assert_true(centre.health.max_hp - centre.health.hp == dealt, "it hits no more after the last burst")
 	for node: Node in [commander, inside, centre, outside]:
 		node.free()
@@ -584,17 +618,21 @@ func test_celestial_rupture() -> void:
 
 func test_hit_stop() -> void:
 	print("\n[GROUP 10] Global hit stop")
+	# The real clock is moved by hand: at a low frame rate one frame is longer than the times checked here.
+	var pass_real := func(seconds: float) -> void:
+		TimeManager.real_time += seconds
+		TimeManager._end_hit_stop_when_due()
 	TimeManager.reset()
 	TimeManager.hit_stop(0.05)
 	assert_true(TimeManager.is_hit_stopped() and Engine.time_scale < 0.1, "a hit stop holds the game all but still")
 	TimeManager.hit_stop(5.0)
-	await TimeManager.wait_real(0.08)
+	pass_real.call(0.08)
 	assert_true(TimeManager.is_hit_stopped(), "a longer hit stop asked while one runs lengthens it, capped at HIT_STOP_MAX")
-	await TimeManager.wait_real(TimeManager.HIT_STOP_MAX + 0.1)
+	pass_real.call(TimeManager.HIT_STOP_MAX + 0.1)
 	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, float(TimeManager.get_time_scale())), "the game runs again at its own speed afterwards")
 	TimeManager.hit_stop(0.05)
 	assert_true(not TimeManager.is_hit_stopped(), "no hit stop starts right after one ended")
-	await TimeManager.wait_real(TimeManager.HIT_STOP_GAP + 0.05)
+	pass_real.call(TimeManager.HIT_STOP_GAP + 0.05)
 	TimeManager.hit_stop(0.05)
 	assert_true(TimeManager.is_hit_stopped(), "one starts again once the gap has passed")
 	TimeManager.reset()
@@ -669,9 +707,9 @@ func test_spirit_talisman() -> void:
 	print("\n[GROUP 11b] Spirit Talisman")
 	var data := _skill("spirit_talisman")
 	assert_true(data.get_value(&"damage", 1) == 55.0 and data.get_value(&"damage", 2) == 72.0 and data.get_value(&"damage", 3) == 88.0
-			and data.get_value(&"radius", 1) == 1.5 and data.get_value(&"duration", 1) == 8.0
+			and data.get_value(&"radius", 1) == 2.5 and is_equal_approx(data.get_value(&"touch_radius", 1), 1.2) and data.get_value(&"duration", 1) == 8.0
 			and data.get_value(&"red_mult", 1) == 2.0 and data.get_value(&"stun", 1) == 0.5 and data.get_value(&"slow", 1) == 0.5 and data.get_value(&"push", 1) == 1.0,
-			"55, 72 and 88 percent a talisman, a 1.5 m blast, 8 s, red x2, yellow stuns 0.5 s, blue slows 50%, white pushes 1 m")
+			"55, 72 and 88 percent a talisman, a 2.5 m red blast and 1.2 m for the others, 8 s, red x2, yellow stuns 0.5 s, blue slows 50%, white pushes 1 m")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
 	var plain := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
@@ -683,7 +721,7 @@ func test_spirit_talisman() -> void:
 			and slots[0].distance_to(slots[1]) > 0.1, "the fan hangs behind the commander at shoulder height, one slot apart")
 	var target := _new_enemy(GRUNT, Vector3(0, 0, -4))
 	var inside := _new_enemy(GRUNT, Vector3(1.0, 0, -4))
-	var outside := _new_enemy(GRUNT, Vector3(2.6, 0, -4))
+	var outside := _new_enemy(GRUNT, Vector3(5.0, 0, -4))
 	var other := _new_enemy(GRUNT, Vector3(-6, 0, 0))
 	await _settle()
 	var effect := TimedSkill.spawn(SpiritTalismanSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritTalismanSkill
@@ -714,22 +752,22 @@ func test_spirit_talisman() -> void:
 	assert_true(flying.size() == 1 and (flying[0].pos as Vector3).distance_to(slots[0]) < 5.0 and fx._mm.visible_instance_count == 8,
 			"the effect can read where the flying one is and still draws all eight")
 	effect.set_physics_process(true)
-	await TimeManager.wait_game(0.6)
+	await _wait_game(0.6)
 	assert_true(target.health.max_hp - target.health.hp == per, "the talisman blasts its enemy once (%d vs %d)" % [target.health.max_hp - target.health.hp, per])
 	assert_true(inside.health.max_hp - inside.health.hp == per, "an enemy inside the red blast takes it too")
-	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the blast does not")
+	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the blast and the bounce does not")
 	assert_true(other.health.hp == other.health.max_hp and effect.launched_count() == 1, "the second enemy of the swing gets no talisman")
 	assert_true(blasts.size() == 1 and not blasts[0][2], "the first blast is not the last one")
 	assert_true(target.global_position == start and target._nudge_timer <= 0.0 and target.slow_timer <= 0.0 and target.poise_break_timer <= 0.0,
 			"a red talisman does not move, slow or stun")
 	# The enemy is gone on the way: the talisman still lands at the last place it was seen.
-	var gone := _new_enemy(GRUNT, Vector3(0, 0, -7))
-	var bystander := _new_enemy(GRUNT, Vector3(0.8, 0, -7))
+	var gone := _new_enemy(GRUNT, Vector3(0, 0, -9))
+	var bystander := _new_enemy(GRUNT, Vector3(0.8, 0, -9))
 	await _settle()
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [gone])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.1)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.1)
 	gone.free()
-	await TimeManager.wait_game(0.8)
+	await _wait_game(0.8)
 	assert_true(bystander.health.max_hp - bystander.health.hp == per and blasts.size() == 2, "a talisman whose enemy is gone blasts where it stood")
 	effect.free()
 	fx.free()
@@ -743,7 +781,7 @@ func test_spirit_talisman() -> void:
 	full.blast.connect(func(index: int, _point: Vector3, is_last: bool) -> void: all.append([index, is_last]))
 	for i in 10:
 		EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.8)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.8)
 	assert_true(target.health.max_hp - target.health.hp == 8 * per, "ten swings, eight talismans (%d vs %d)" % [target.health.max_hp - target.health.hp, 8 * per])
 	assert_true(all.size() == 8 and all.filter(func(entry: Array) -> bool: return entry[1]).size() == 1 and all[7][1], "only the last blast is marked as the last")
 	assert_true(not is_instance_valid(full) or full.is_queued_for_deletion(), "the cast ends when the last talisman has landed")
@@ -754,10 +792,10 @@ func test_spirit_talisman() -> void:
 	late._kinds.fill(SpiritTalismanSkill.Kind.RED)
 	late.elapsed = 7.95
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(0.1)
+	await _wait_game(0.1)
 	assert_true(not late.is_sending(), "after the time is up no new talisman is taken")
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(0.8)
+	await _wait_game(0.8)
 	assert_true(target.health.max_hp - target.health.hp == per, "the one called in time landed, the later swing did nothing (%d vs %d)" % [target.health.max_hp - target.health.hp, per])
 	assert_true(not is_instance_valid(late) or late.is_queued_for_deletion(), "the cast ends once it has landed, the unused talismans do nothing")
 
@@ -771,19 +809,20 @@ func test_spirit_talisman() -> void:
 	colours._kinds.assign([SpiritTalismanSkill.Kind.YELLOW, SpiritTalismanSkill.Kind.BLUE, SpiritTalismanSkill.Kind.WHITE])
 	colours._kinds.resize(SpiritTalismanSkill.TALISMAN_COUNT)
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [yellow_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.2)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.2)
 	assert_true(not is_instance_valid(yellow_foe._stun_halo), "a stun of 0.5 s is too short for stars over the head")
 	assert_true(yellow_foe.health.max_hp - yellow_foe.health.hp == plain and yellow_foe.current_state == Enums.EnemyState.STAGGER and yellow_foe.stagger_timer <= 0.5,
 			"a yellow talisman hits for the plain damage and stuns for 0.5 s (%d vs %d)" % [yellow_foe.health.max_hp - yellow_foe.health.hp, plain])
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [blue_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.5)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.5)
 	assert_true(blue_foe.health.max_hp - blue_foe.health.hp == plain and blue_foe.slow_timer > 0.0 and is_equal_approx(blue_foe.get_slow_factor(), 0.5),
 			"a blue talisman slows the enemy by half (%.2f)" % blue_foe.get_slow_factor())
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [white_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 2.6)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 2.6)
 	assert_true(white_foe.health.max_hp - white_foe.health.hp == plain and white_foe._nudge_timer > 0.0 and is_equal_approx(white_foe._nudge_offset.length(), 1.0),
 			"a white talisman starts a 1 m push (%.2f m)" % white_foe._nudge_offset.length())
-	assert_true(white_mate.health.hp == white_mate.health.max_hp, "the non red colours leave an enemy 1.4 m from the target alone")
+	assert_true(white_mate.health.max_hp - white_mate.health.hp == plain,
+			"the non red blast leaves an enemy 1.4 m from the target alone; only the bounce hits it, once")
 	colours.free()
 	for node: Node in [yellow_foe, blue_foe, white_foe, white_mate]:
 		node.free()
@@ -832,8 +871,8 @@ func _tick_steps(effect: TimedSkill, seconds: float, step := 0.02) -> void:
 func test_nine_tails() -> void:
 	print("\n[GROUP 11c] Nine Tails")
 	var data := _skill("nine_tails")
-	assert_true(data.get_value(&"damage", 1) == 20.0 and data.get_value(&"damage", 2) == 26.0 and data.get_value(&"damage", 3) == 32.0
-			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "20, 26, 32 percent a fireball, 6 s, fireballs look 12 m round them")
+	assert_true(data.get_value(&"damage", 1) == 40.0 and data.get_value(&"damage", 2) == 52.0 and data.get_value(&"damage", 3) == 64.0
+			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "40, 52, 64 percent a fireball, 6 s, fireballs look 12 m round them")
 	var commander := _new_commander()
 	commander.face_toward(Vector3.FORWARD)
 	commander.aim_dir = Vector3.FORWARD
@@ -926,6 +965,102 @@ func test_nine_tails() -> void:
 		node.free()
 
 
+func test_spirit_talisman_bounce() -> void:
+	print("\n[GROUP 11b2] Spirit Talisman: a talisman bounces on to the next enemy")
+	var data := _skill("spirit_talisman")
+	assert_true(data.get_value(&"bounces", 1) == 2.0 and data.get_value(&"bounce_range", 1) == 4.0, "two bounces of up to 4 m")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.FORWARD
+	var plain := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var row: Array[Enemy] = []
+	for i in 4:
+		row.append(_new_enemy(GRUNT, Vector3(0, 0, -4.0 - 3.5 * i)))
+	await _settle()
+	var effect := TimedSkill.spawn(SpiritTalismanSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritTalismanSkill
+	effect._kinds.fill(SpiritTalismanSkill.Kind.YELLOW)
+	var blasts: Array = []
+	effect.blast.connect(func(index: int, point: Vector3, is_last: bool) -> void: blasts.append([index, point, is_last]))
+	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [row[0]])
+	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.5)
+	var lost := row.map(func(enemy: Enemy) -> int: return enemy.health.max_hp - enemy.health.hp)
+	assert_true(lost[0] == plain and lost[1] == plain and lost[2] == plain, "the talisman blasts its enemy and bounces on to the next two (%s)" % [lost])
+	assert_true(lost[3] == 0, "after two bounces it is done (%s)" % [lost])
+	assert_true(blasts.size() == 3 and blasts.all(func(entry: Array) -> bool: return entry[0] == 0), "one talisman, three blasts (%s)" % [blasts])
+	assert_true(effect.launched_count() == 1 and effect.flight_states().is_empty(), "nothing more is in the air")
+	effect.free()
+	for node: Node in row + [commander]:
+		node.free()
+
+
+func test_soul_lantern_bounce() -> void:
+	print("\n[GROUP 11d2] Soul Lantern: a soul bounces on to the enemies near the end of its dash")
+	var data := _skill("soul_lantern")
+	assert_true(data.get_value(&"bounces", 1) == 2.0 and data.get_value(&"bounce_range", 1) == 4.0 and data.get_value(&"hit_radius", 1) == 1.0,
+			"two bounces of up to 4 m, a soul touches enemies within 1 m")
+	var commander := _new_commander()
+	commander.face_toward(Vector3.FORWARD)
+	commander.aim_dir = Vector3.FORWARD
+	# Side by side across the soul's way, 3 m apart: a dash at one does not touch the others, only a bounce does.
+	var row: Array[Enemy] = []
+	for x in [0.0, 3.0, 6.0, 9.0]:
+		var enemy := _new_enemy(GRUNT, Vector3(x, 0, -5))
+		enemy.health.max_hp = 1000000
+		enemy.health.hp = 1000000
+		row.append(enemy)
+	await _settle()
+	var per := DamageInfo.skill_hit(data.get_value(&"soul_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var effect := TimedSkill.spawn(SoulLanternSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SoulLanternSkill
+	effect.set_physics_process(false)
+	var touches: Array[Vector3] = []
+	effect.soul_hit.connect(func(point: Vector3) -> void: touches.append(point))
+	# The one soul the lantern starts with: one attack, then it rests again.
+	_tick_steps(effect, 1.9)
+	var lost := row.map(func(enemy: Enemy) -> int: return enemy.health.max_hp - enemy.health.hp)
+	assert_true(touches.size() == 3 and lost[0] == per and lost[1] == per and lost[2] == per,
+			"the soul goes through the nearest enemy and bounces on to the next two (%s)" % [lost])
+	assert_true(lost[3] == 0, "after two bounces it flies back (%s)" % [lost])
+	effect.free()
+	for node: Node in row + [commander]:
+		node.free()
+
+
+func test_nine_tails_bounce() -> void:
+	print("\n[GROUP 11d] Nine Tails: a fireball bounces on to the enemies near the one it hit")
+	var data := _skill("nine_tails")
+	assert_true(data.get_value(&"bounces", 1) == 2.0 and data.get_value(&"bounce_range", 1) == 4.0, "two bounces of up to 4 m")
+	var commander := _new_commander()
+	commander.face_toward(Vector3.FORWARD)
+	commander.aim_dir = Vector3.FORWARD
+	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var group: Array[Enemy] = []
+	for spot in [Vector3(0, 0, -6), Vector3(1.5, 0, -6), Vector3(0, 0, -7.5), Vector3(-1.5, 0, -6)]:
+		var enemy := _new_enemy(GRUNT, spot)
+		enemy.health.max_hp = 1000000
+		enemy.health.hp = 1000000
+		group.append(enemy)
+	var far := _new_enemy(GRUNT, Vector3(0, 0, 20))
+	far.health.max_hp = 1000000
+	far.health.hp = 1000000
+	await _settle()
+	var effect := TimedSkill.spawn(NineTailsSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as NineTailsSkill
+	effect.set_physics_process(false)
+	var hits: Array[Vector3] = []
+	effect.fireball_hit.connect(func(point: Vector3) -> void: hits.append(point))
+	_tick_steps(effect, 6.1 + NineTailsSkill.LAUNCH_DELAY + NineTailsSkill.FIREBALL_LIFE + 0.2)
+	var made := effect.fireballs_made()
+	var taken := 0
+	for enemy in group:
+		taken += enemy.health.max_hp - enemy.health.hp
+	assert_true(hits.size() == 3 * made, "every fireball hits three enemies of the group: the one it went for and two bounces (%d hits, %d fireballs)" % [hits.size(), made])
+	assert_true(taken == hits.size() * per, "each bounce hits for the fireball's full damage")
+	assert_true(far.health.hp == far.health.max_hp, "no fireball bounces to an enemy farther than 4 m")
+	for node: Node in commander.get_parent().get_children():
+		if node is NineTailsSkill:
+			node.free()
+	for node: Node in group + [far, commander]:
+		node.free()
+
+
 ## The units a decoy taunts really go for it (physics on): they chase and hit it instead of walking on to the Fortress,
 ## and those the crowd limit holds back wait on the ring round the decoy.
 func test_mirror_fox_chase() -> void:
@@ -934,6 +1069,12 @@ func test_mirror_fox_chase() -> void:
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
 	var spot := Vector3(-3.0, 0, 0)
+	# The units walk with physics on: with no floor they fall off the map and are removed before the check.
+	var ground := StaticBody3D.new()
+	var ground_shape := CollisionShape3D.new()
+	ground_shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(ground_shape)
+	add_child(ground)
 	var units: Array[Enemy] = []
 	for i in 3:
 		var unit := _new_enemy(GRUNT, Vector3(2.0, 0, float(i) * 1.5 - 1.5))
@@ -943,19 +1084,18 @@ func test_mirror_fox_chase() -> void:
 	GameConfig.max_aggro_melee = 1
 	await _settle()
 	var decoy := TimedSkill.spawn(MirrorFoxSkill.new(), commander, data, 1, 1.0, spot, true)
-	await TimeManager.wait_game(1.5)
+	await _wait_game(1.5)
 	var advancing := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.ADVANCE)
 	var holders := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.CHASE or u.current_state == Enums.EnemyState.ATTACK)
 	var waiting := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.WAIT)
 	assert_true(advancing.is_empty() and holders.size() >= 1, "taunted units chase the decoy instead of walking on (%d chasing, %d advancing)" % [holders.size(), advancing.size()])
 	var near_ring := not waiting.is_empty()
 	for unit: Enemy in waiting:
-		# Level ground only: the test world has no floor, the units fall.
 		var flat := Vector2(unit.global_position.x - decoy.global_position.x, unit.global_position.z - decoy.global_position.z)
 		near_ring = near_ring and flat.length() <= GameConfig.crowd_wait_ring + 1.0
 	assert_true(near_ring, "the units the crowd limit holds back wait on the ring round the decoy (%d waiting)" % waiting.size())
 	GameConfig.max_aggro_melee = limit
-	for node: Node in [commander, decoy] + units:
+	for node: Node in [commander, decoy, ground] + units:
 		node.free()
 
 
@@ -1061,8 +1201,7 @@ func test_soul_lantern() -> void:
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the cast is over after 12 s")
 	await get_tree().process_frame
 	assert_true(not fx._lantern.visible and fx._drifting.size() == 8, "the lantern is gone and eight wisps drift up")
-	await TimeManager.wait_game(2.5)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself when the wisps have faded")
+	assert_true(await _goes_away(fx), "the picture frees itself when the wisps have faded")
 
 	# The commander dies first: the lantern goes at once.
 	foe.health.hp = foe.health.max_hp
@@ -1198,8 +1337,7 @@ func test_blood_pact() -> void:
 		var offset := (spike.pos as Vector3) - commander.global_position
 		reach = maxf(reach, Vector2(offset.x, offset.z).length() + fx.spike_width * 0.5)
 	assert_true(is_equal_approx(reach, 5.0), "the last ring of spikes ends on the 5 m edge (%f)" % reach)
-	await TimeManager.wait_game(1.6)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself once the spikes have crumbled")
+	assert_true(await _goes_away(fx), "the picture frees itself once the spikes have crumbled")
 
 	# A cut before the burst: no burst, nothing left drawn.
 	health.hp = 100
@@ -1386,8 +1524,7 @@ func test_eclipse() -> void:
 	cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the ring away, with the ward and its bar, and the picture frees itself")
+	assert_true(await _goes_away(fx), "a cut cast takes the ring away, with the ward and its bar, and the picture frees itself")
 
 	# A dead commander ends the cast: nothing more is hit.
 	var late := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
@@ -1628,8 +1765,7 @@ func test_spirit_line() -> void:
 	assert_true(float(ShaderParams.get_param(fx._ribbon, &"crack")) >= 0.0 and fx._stage == SpiritLineFx.Stage.BREAKING, "at the end the ribbon starts to break")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(1.2)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself after the dust")
+	assert_true(await _goes_away(fx), "the picture frees itself after the dust")
 	var cut_cast := TimedSkill.spawn(SpiritLineSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritLineSkill
 	cut_cast.set_physics_process(false)
 	var cut_fx := SpiritLineFx.new()
@@ -1638,15 +1774,14 @@ func test_spirit_line() -> void:
 	cut_cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(cut_fx) or cut_fx.is_queued_for_deletion(), "a line cut short takes the picture away at once")
+	assert_true(await _goes_away(cut_fx), "a line cut short takes the picture away at once")
 	feel.free()
 	commander.free()
 
 
 ## The beams a flat point stands in on a Mirror Array cast at origin: 1 for each half of the legs that comes within
 ## half the beam width and a hurt box of it.
-func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> int:
+func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3], width: float) -> int:
 	var halves := [false, false, false, false]
 	for leg in MirrorArraySkill.LEG_COUNT:
 		var ends := MirrorArraySkill.leg_ends(leg, origin, places)
@@ -1655,7 +1790,7 @@ func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> 
 		var p := Vector2(point.x, point.z)
 		var along := (b - a)
 		var share := clampf((p - a).dot(along) / along.length_squared(), 0.0, 1.0)
-		if p.distance_to(a + along * share) <= 0.9:
+		if p.distance_to(a + along * share) <= width / 2.0 + 0.4:
 			halves[mini(leg / MirrorArraySkill.PASS_LEGS, MirrorArraySkill.PASS_COUNT - 1)] = true
 	return halves.count(true)
 
@@ -1665,8 +1800,8 @@ func test_mirror_array() -> void:
 	var data := _skill("mirror_array")
 	assert_true(data.get_value(&"damage", 1) == 120.0 and data.get_value(&"damage", 2) == 156.0 and data.get_value(&"damage", 3) == 192.0
 			and data.get_value(&"shatter_damage", 1) == 160.0 and data.get_value(&"shatter_damage", 2) == 208.0 and data.get_value(&"shatter_damage", 3) == 256.0
-			and data.get_value(&"width", 1) == 1.0 and data.get_value(&"radius", 1) == 2.0,
-			"120, 156, 192 percent a beam pass, 160, 208, 256 a blast, the beam 1 m wide, the blast 2 m")
+			and data.get_value(&"width", 1) == 1.5 and data.get_value(&"radius", 1) == 3.0,
+			"120, 156, 192 percent a beam pass, 160, 208, 256 a blast, the beam 1.5 m wide, the blast 3 m")
 
 	# The layout: a regular pentagon 3 m from the caster with the first corner on the aim.
 	var origin := Vector3(1.0, 0, 2.0)
@@ -1695,7 +1830,7 @@ func test_mirror_array() -> void:
 	var beam_hit_amount := DamageInfo.skill_hit(120.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var blast_hit_amount := DamageInfo.skill_hit(160.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var here := MirrorArraySkill.mirror_places(Vector3.ZERO, Vector3.FORWARD)
-	var spots: Array[Vector3] = [Vector3(0, 0, -1.5), Vector3(1.2, 0, 0.5), Vector3(-2.0, 0, 1.0), Vector3(0, 0, -9.0), Vector3(2.4, 0, -2.2), Vector3(0, 0, 4.5)]
+	var spots: Array[Vector3] = [Vector3(0, 0, -1.5), Vector3(1.2, 0, 0.5), Vector3(-2.0, 0, 1.0), Vector3(0, 0, -9.0), Vector3(2.4, 0, -2.2), Vector3(0, 0, 6.5)]
 	var foes: Array[Enemy] = []
 	for spot in spots:
 		foes.append(_new_enemy(GRUNT, spot))
@@ -1728,9 +1863,9 @@ func test_mirror_array() -> void:
 	for i in spots.size():
 		var blasted := 0
 		for place in here:
-			if Vector2(spots[i].x - place.x, spots[i].z - place.z).length() <= 2.3:
+			if Vector2(spots[i].x - place.x, spots[i].z - place.z).length() <= data.get_value(&"radius", 1) + 0.3:
 				blasted = 1
-		var want := _mirror_halves(spots[i], Vector3.ZERO, here) * beam_hit_amount + blasted * blast_hit_amount
+		var want := _mirror_halves(spots[i], Vector3.ZERO, here, data.get_value(&"width", 1)) * beam_hit_amount + blasted * blast_hit_amount
 		if _hp_lost(foes[i]) != want:
 			expected_ok = false
 			print("  spot %s took %d, wanted %d" % [str(spots[i]), _hp_lost(foes[i]), want])
@@ -1808,26 +1943,28 @@ func test_mirror_array() -> void:
 	var fx := MirrorArrayFx.new()
 	add_child(fx)
 	fx.setup(cast, feel, RewardConfig.Tier.A, 1.0)
-	await get_tree().process_frame
+	# Drawn by hand: a long frame would fade the ring of the blast before it is checked.
+	fx.set_process(false)
+	fx._process(0.016)
 	assert_true(fx._mirrors.multimesh.instance_count == 5 and fx._ribbon.multimesh.instance_count == 11 and fx._band.multimesh.instance_count == 11
 			and is_equal_approx((fx._mirrors.multimesh.mesh as QuadMesh).size.y, 1.6), "one MultiMesh of five mirrors 1.6 m tall and eleven beam legs")
 	var band_transform := fx._band_transforms[0]
-	assert_true(is_equal_approx(band_transform.basis.z.length(), 1.0) and is_equal_approx(band_transform.basis.x.length(), (cast.places()[0]).length()),
+	assert_true(is_equal_approx(band_transform.basis.z.length(), data.get_value(&"width", 1)) and is_equal_approx(band_transform.basis.x.length(), (cast.places()[0]).length()),
 			"the band on the ground is as wide as the beam and as long as the leg")
 	assert_true(fx.floor_material.render_priority < (load("res://art/materials/telegraph_ring.tres") as ShaderMaterial).render_priority and fx.floor_lift < 0.05,
 			"the band is drawn before and lies under the enemy markers")
 	assert_true(fx._facings[1].is_equal_approx(MirrorArraySkill.mirror_facings(cast.origin(), cast.places())[1]), "a mirror in the picture faces in toward the middle")
 	_tick_to(cast, 1.61)
-	await get_tree().process_frame
+	fx._process(0.016)
 	assert_true(not fx._beat_played, "no main beat before a mirror shatters")
 	_tick_to(cast, 1.9)
-	await get_tree().process_frame
+	fx._process(0.016)
 	var shards := _live_sprites(fx._sprites, SkillSprites.KIND_FRAGMENT).size()
 	assert_true(fx._beat_played and shards > 0 and shards <= 60, "the main beat plays once at the first shatter and the shards number at most 60 (%d)" % shards)
 	var ring_sizes := _live_sprites(fx._sprites, SkillSprites.KIND_RING).map(func(p: Dictionary) -> float: return p.size)
-	assert_true(ring_sizes.any(func(size: float) -> bool: return is_equal_approx(size, 2.0 * 2.0 / 0.95)), "the ground ring of a blast reaches the blast's radius")
-	await TimeManager.wait_game(1.5)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself after the shards fade")
+	assert_true(ring_sizes.any(func(size: float) -> bool: return is_equal_approx(size, 2.0 * data.get_value(&"radius", 1) / 0.95)), "the ground ring of a blast reaches the blast's radius")
+	fx.set_process(true)
+	assert_true(await _goes_away(fx), "the picture frees itself after the shards fade")
 	var cut_cast := TimedSkill.spawn(MirrorArraySkill.new(), commander, data, 1, 1.0, commander.global_position, true) as MirrorArraySkill
 	cut_cast.set_physics_process(false)
 	var cut_fx := MirrorArrayFx.new()
@@ -1836,8 +1973,7 @@ func test_mirror_array() -> void:
 	cut_cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(cut_fx) or cut_fx.is_queued_for_deletion(), "an array cut short takes the picture away at once")
+	assert_true(await _goes_away(cut_fx), "an array cut short takes the picture away at once")
 	feel.free()
 	commander.free()
 
@@ -2014,9 +2150,11 @@ func _chain_cast(data: SkillData, commander: Node3D, log: Array) -> ChainBoltSki
 func test_chain_bolt() -> void:
 	print("\n[GROUP 11j] Chain Bolt")
 	var data := _skill("chain_bolt")
-	assert_true(data.get_value(&"damage", 1) == 25.0 and data.get_value(&"damage", 2) == 32.0 and data.get_value(&"damage", 3) == 40.0
-			and data.get_value(&"range", 1) == 8.0 and data.get_value(&"jump_range", 1) == 5.0 and data.get_value(&"radius", 1) == 2.5,
-			"25, 32 and 40 percent for the first strike, 8 m range, 5 m jump, 2.5 m round the cursor")
+	assert_true(data.get_value(&"damage", 1) == 27.0 and data.get_value(&"damage", 2) == 35.0 and data.get_value(&"damage", 3) == 43.0
+			and data.get_value(&"range", 1) == 8.0 and data.get_value(&"jump_range", 1) == 7.0 and data.get_value(&"radius", 1) == 2.5
+			and data.get_value(&"strikes", 1) == 8.0,
+			"27, 35 and 43 percent for the first strike, 8 strikes, 8 m range, 7 m jump, 2.5 m round the cursor")
+	var strikes := roundi(data.get_value(&"strikes", 1))
 	var probe := _new_commander()
 	var clip: Dictionary = probe.SKILL_CLIPS.get(&"chain_bolt", {})
 	assert_true(not clip.is_empty() and clip == probe.SKILL_CLIPS[&"firebomb"] and not probe.CAST_SKILLS.has(&"chain_bolt"),
@@ -2031,11 +2169,11 @@ func test_chain_bolt() -> void:
 			"the preview is a 2.5 m circle at the cursor, at most 8 m away")
 	assert_true(aim.landing(&"chain_bolt", commander, Vector3(30, 0, 0), Vector3.FORWARD).is_equal_approx(Vector3(8, 0, 0)), "a far cursor is clamped to the range")
 
-	# Six enemies in a row: six rising strikes in order, 0.08 s apart, the first at 0.1 s.
+	# As many enemies in a row as strikes: rising strikes in order, 0.08 s apart, the first at 0.1 s.
 	commander.aim_dir = Vector3.FORWARD
 	commander.aim_point = Vector3(0, 0, -3)
 	var row: Array[Enemy] = []
-	for i in 6:
+	for i in strikes:
 		row.append(_new_enemy(GRUNT, Vector3(0, 0, -3.0 - 1.5 * i)))
 	await _settle()
 	var log: Array = []
@@ -2051,36 +2189,37 @@ func test_chain_bolt() -> void:
 	assert_true(log.is_empty() and _hp_lost(row[0]) == 0, "nothing falls before 0.1 s")
 	effect.tick(0.0002)
 	assert_true(log.size() == 1 and _hp_lost(row[0]) == _chain_hit(data, commander, 0), "the first strike falls at 0.1 s on the enemy at the cursor (%d)" % _hp_lost(row[0]))
-	for n in range(1, 6):
+	var last := strikes - 1
+	for n in range(1, strikes):
 		_tick_to(effect, ChainBoltSkill.strike_time(n) + 0.001)
-		assert_true(log.size() == n + 1 and _hp_lost(row[n]) == _chain_hit(data, commander, n) and _hp_lost(row[mini(n + 1, 5)]) == (0 if n < 5 else _hp_lost(row[5])),
+		assert_true(log.size() == n + 1 and _hp_lost(row[n]) == _chain_hit(data, commander, n) and _hp_lost(row[mini(n + 1, last)]) == (0 if n < last else _hp_lost(row[last])),
 				"strike %d hits the next enemy of the row for %d (%d)" % [n, _chain_hit(data, commander, n), _hp_lost(row[n])])
 	var rising := true
-	for n in range(1, 6):
+	for n in range(1, strikes):
 		rising = rising and _chain_hit(data, commander, n) > _chain_hit(data, commander, n - 1)
-	assert_true(rising and _chain_hit(data, commander, 5) > 2.5 * _chain_hit(data, commander, 0), "the values rise from 25 to about 76 percent at level 1")
-	assert_true(log.map(func(entry: Array) -> int: return entry[0]) == [0, 1, 2, 3, 4, 5] and log[0][1] == ChainBoltSkill.Kind.FIRST and log[3][1] == ChainBoltSkill.Kind.JUMP,
+	assert_true(rising and _chain_hit(data, commander, last) > 4.0 * _chain_hit(data, commander, 0), "the values rise from 27 to about 129 percent at level 1")
+	assert_true(log.map(func(entry: Array) -> int: return entry[0]) == range(strikes) and log[0][1] == ChainBoltSkill.Kind.FIRST and log[3][1] == ChainBoltSkill.Kind.JUMP,
 			"the strikes come in order, the first one as a first strike and the rest as jumps")
-	assert_true(effect.is_done() and moments.count(&"strike") == 6 and moments.back() == &"final", "six strike moments and a final one are announced (%s)" % [moments])
+	assert_true(effect.is_done() and moments.count(&"strike") == strikes and moments.back() == &"final", "a strike moment for each strike and a final one are announced (%s)" % [moments])
 	assert_true(row[2].global_position == Vector3(0, 0, -6.0) and row[2]._nudge_timer <= 0.0 and row[2].slow_timer <= 0.0 and row[2].poise_break_timer <= 0.0,
 			"the enemy is not moved, slowed or stunned")
 	EventBus.skill_moment.disconnect(moment_listener)
 	for enemy in row:
 		enemy.free()
 
-	# Two enemies: two full strikes, then four at half on the second.
+	# Two enemies: two full strikes, then the rest at half on the second.
 	var first := _new_enemy(GRUNT, Vector3(0, 0, -3))
 	var second := _new_enemy(GRUNT, Vector3(0, 0, -6))
 	await _settle()
 	log.clear()
 	var pair := _chain_cast(data, commander, log)
-	_tick_to(pair, ChainBoltSkill.strike_time(5) + 0.001)
+	_tick_to(pair, ChainBoltSkill.strike_time(last) + 0.001)
 	var expect := 0
-	for n in range(1, 6):
+	for n in range(1, strikes):
 		expect += _chain_hit(data, commander, n, 1.0 if n == 1 else ChainBoltSkill.REPEAT_SHARE)
 	assert_true(_hp_lost(first) == _chain_hit(data, commander, 0), "the first enemy took only the first strike")
-	assert_true(_hp_lost(second) == expect and log.size() == 6, "the second enemy took one full strike and four at half (%d vs %d)" % [_hp_lost(second), expect])
-	assert_true(log[1][1] == ChainBoltSkill.Kind.JUMP and log[2][1] == ChainBoltSkill.Kind.REPEAT and log[5][1] == ChainBoltSkill.Kind.REPEAT, "the strikes after the jump are marked as repeats")
+	assert_true(_hp_lost(second) == expect and log.size() == strikes, "the second enemy took one full strike and the rest at half (%d vs %d)" % [_hp_lost(second), expect])
+	assert_true(log[1][1] == ChainBoltSkill.Kind.JUMP and log[2][1] == ChainBoltSkill.Kind.REPEAT and log[last][1] == ChainBoltSkill.Kind.REPEAT, "the strikes after the jump are marked as repeats")
 
 	# One long frame gives the same result as small steps.
 	var first_lost := _hp_lost(first)
@@ -2090,7 +2229,7 @@ func test_chain_bolt() -> void:
 	log.clear()
 	var long_frame := _chain_cast(data, commander, log)
 	long_frame.tick(5.0)
-	assert_true(_hp_lost(first) == first_lost and _hp_lost(second) == second_lost and log.size() == 6 and long_frame.is_done(),
+	assert_true(_hp_lost(first) == first_lost and _hp_lost(second) == second_lost and log.size() == strikes and long_frame.is_done(),
 			"one long frame gives the same hits as small steps")
 
 	# The last enemy dying ends the chain; a target killed by its strike still passes the bolt on.
@@ -2115,25 +2254,30 @@ func test_chain_bolt() -> void:
 	assert_true(first.is_dead and log.size() == 2 and _hp_lost(second) == _chain_hit(data, commander, 1), "an enemy killed by its strike still passes the bolt on")
 	first.free()
 
-	# An enemy 5.5 m from the last one is not reached, one at 4 m is.
-	var anchor_enemy := _new_enemy(GRUNT, Vector3(0, 0, -3))
-	var far := _new_enemy(GRUNT, Vector3(0, 0, -8.5))
+	# An enemy 7.5 m from the last one is not reached, one at 6 m is. Played away from the enemies of the other cases.
+	var side := Vector3(-40, 0, 0)
+	commander.global_position = side
+	commander.aim_point = side + Vector3(0, 0, -3)
+	var anchor_enemy := _new_enemy(GRUNT, side + Vector3(0, 0, -3))
+	var far := _new_enemy(GRUNT, side + Vector3(0, 0, -10.5))
 	second.health.hp = second.health.max_hp
-	second.global_position = Vector3(8, 0, -3)
+	second.global_position = side + Vector3(12, 0, -3)
 	await _settle()
 	log.clear()
 	var reach := _chain_cast(data, commander, log)
 	_tick_to(reach, 1.0)
 	assert_true(_hp_lost(far) == 0 and _hp_lost(second) == 0 and _hp_lost(anchor_enemy) > 0,
-			"an enemy 5.5 m from the last one is out of reach, so the strikes fall again on the first (%d %d %d)" % [_hp_lost(far), _hp_lost(second), _hp_lost(anchor_enemy)])
-	far.global_position = Vector3(0, 0, -7.0)
+			"an enemy 7.5 m from the last one is out of reach, so the strikes fall again on the first (%d %d %d)" % [_hp_lost(far), _hp_lost(second), _hp_lost(anchor_enemy)])
+	far.global_position = side + Vector3(0, 0, -9.0)
 	await _settle()
 	var near_log: Array = []
 	var near := _chain_cast(data, commander, near_log)
 	_tick_to(near, 1.0)
-	assert_true(_hp_lost(far) > 0, "an enemy 4 m from the last one is reached")
+	assert_true(_hp_lost(far) > 0, "an enemy 6 m from the last one is reached")
 	for node: Node in [anchor_enemy, far, second]:
 		node.free()
+	commander.global_position = Vector3.ZERO
+	commander.aim_point = Vector3(0, 0, -3)
 
 	# Picking the first enemy.
 	var by_cursor := _new_enemy(GRUNT, Vector3(2.0, 0, -5))
@@ -2217,9 +2361,9 @@ func test_star_shower() -> void:
 	print("\n[GROUP 11k] Star Shower")
 	var data := _skill("star_shower")
 	assert_true(data.get_value(&"damage", 1) == 13.0 and data.get_value(&"damage", 2) == 17.0 and data.get_value(&"damage", 3) == 21.0
-			and data.get_value(&"radius", 1) == 4.0 and data.get_value(&"star_radius", 1) == 1.5 and data.get_value(&"cast_range", 1) == 12.0
+			and data.get_value(&"radius", 1) == 5.0 and is_equal_approx(data.get_value(&"star_radius", 1), 1.9) and data.get_value(&"cast_range", 1) == 12.0
 			and not data.values.has(&"final_damage"),
-			"13, 17, 21 percent a star landing, a 4 m ring, 1.5 m blasts, 12 m cast range, no big last star")
+			"13, 17, 21 percent a star landing, a 5 m ring, 1.9 m blasts, 12 m cast range, no big last star")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"star_shower", {})
 	assert_true(not clip.is_empty() and is_equal_approx(float(clip.time), 0.5) and is_equal_approx(float(clip.clip_time), 0.5)
@@ -2232,8 +2376,8 @@ func test_star_shower() -> void:
 	var runner: SkillRunner = commander.skill_runner
 	runner.set_skill_slot(&"star_shower", 0, 1)
 	var aim := SkillAim.of(runner, 0)
-	assert_true(aim.shape == SkillAim.Shape.POINT and is_equal_approx(aim.reach, 12.0) and is_equal_approx(aim.area, 4.0),
-			"the preview is a 4 m circle at the cursor, at most 12 m away")
+	assert_true(aim.shape == SkillAim.Shape.POINT and is_equal_approx(aim.reach, 12.0) and is_equal_approx(aim.area, 5.0),
+			"the preview is a 5 m circle at the cursor, at most 12 m away")
 	assert_true(aim.landing(&"star_shower", commander, Vector3(30, 0, 0), Vector3.FORWARD).is_equal_approx(Vector3(12, 0, 0)), "a far cursor is clamped to the cast range")
 
 	var star_hit := DamageInfo.skill_hit(13.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
@@ -2267,9 +2411,9 @@ func test_star_shower() -> void:
 	_tick_to(effect, 3.0)
 	assert_true(marks.size() == 30, "thirty spots in 2.9 s")
 	var inside_ring := marks.all(func(entry: Array) -> bool:
-		return Vector2((entry[1] as Vector3).x - centre.x, (entry[1] as Vector3).z - centre.z).length() <= 4.0001)
-	assert_true(inside_ring and marks.all(func(entry: Array) -> bool: return is_equal_approx(entry[2], 1.5)),
-			"every spot lies inside the 4 m ring and every star blasts 1.5 m")
+		return Vector2((entry[1] as Vector3).x - centre.x, (entry[1] as Vector3).z - centre.z).length() <= 5.0001)
+	assert_true(inside_ring and marks.all(func(entry: Array) -> bool: return is_equal_approx(entry[2], 1.9)),
+			"every spot lies inside the 5 m ring and every star blasts 1.9 m")
 	var spread := false
 	for i in range(1, marks.size()):
 		spread = spread or not (marks[i][1] as Vector3).is_equal_approx(marks[0][1])
@@ -2288,7 +2432,7 @@ func test_star_shower() -> void:
 	# The picture: one ring as wide as the ring of the skill, a star for every mark, an explosion for every landing.
 	fx._update()
 	assert_true(fx._stars.size() == 30 and fx._marks.multimesh.instance_count == 30, "the picture has a star for each spot")
-	assert_true(is_equal_approx(fx._ring_radius, 4.0), "the one ring on the ground is the 4 m ring of the skill (%f)" % fx._ring_radius)
+	assert_true(is_equal_approx(fx._ring_radius, 5.0), "the one ring on the ground is the 5 m ring of the skill (%f)" % fx._ring_radius)
 	var bursts := _live_sprites(fx._sprites, SkillSprites.KIND_BURST).size()
 	assert_true(bursts > 0, "the stars explode when they land (%d bursts)" % bursts)
 	fx.free()
@@ -2449,8 +2593,8 @@ func test_moon_beat() -> void:
 	print("\n[GROUP 11n] Moon Beat")
 	var data := _skill("moon_beat")
 	assert_true(data.get_value(&"damage", 1) == 150.0 and data.get_value(&"damage", 2) == 195.0 and data.get_value(&"damage", 3) == 240.0
-			and data.get_value(&"radius", 1) == 6.0 and data.damage_type == Enums.DamageType.MAGIC,
-			"150, 195 and 240 percent a wave on the beat, 6 m, magic damage")
+			and data.get_value(&"radius", 1) == 6.0 and data.damage_type == Enums.DamageType.MAGIC and data.get_value(&"perfect_mult", 1) == 2.0,
+			"150, 195 and 240 percent a wave on the beat, 6 m, magic damage, the perfect third wave twice as hard")
 	assert_true(is_equal_approx(MoonBeatSkill.ring_radius_at(0.0), 4.0) and is_equal_approx(MoonBeatSkill.ring_radius_at(0.4), 2.5)
 			and absf(MoonBeatSkill.ring_radius_at(0.7999) - 1.0) < 0.001 and is_equal_approx(MoonBeatSkill.ring_radius_at(0.8), 4.0)
 			and absf(MoonBeatSkill.ring_radius_at(2.3999) - 1.0) < 0.001 and is_equal_approx(MoonBeatSkill.ring_radius_at(2.4), 1.0)
@@ -2465,6 +2609,7 @@ func test_moon_beat() -> void:
 	commander.aim_dir = Vector3.RIGHT
 	var full := DamageInfo.skill_hit(150.0, 1.0, data.damage_type, commander, Vector3.RIGHT).amount
 	var half := DamageInfo.skill_hit(75.0, 1.0, data.damage_type, commander, Vector3.RIGHT).amount
+	var perfect := DamageInfo.skill_hit(150.0 * data.get_value(&"perfect_mult", 1), 1.0, data.damage_type, commander, Vector3.RIGHT).amount
 	var big := MoonBeatSkill.beat_end(0)
 
 	# The window round a beat: 0.25 s either side counts, 0.26 s does not.
@@ -2501,7 +2646,7 @@ func test_moon_beat() -> void:
 			"three half hits on the near enemy, none beyond 3.5 m, all three beats missed (%d vs %d)" % [_hp_lost(none.near), 3 * half])
 	assert_true(none.moments.count(&"miss") == 3 and none.moments.count(&"bell") == 3 and none.moments.count(&"tick") == 2 and not none.moments.has(&"wave"),
 			"a jump of three seconds still gives two ticks, three bells and three misses (%s)" % [none.moments])
-	await get_tree().process_frame
+	# Checked at once: a frame later the effect may be freed already.
 	assert_true(none.effect.is_queued_for_deletion(), "the effect is over after the last window")
 	_beat_free(none)
 	await _settle()
@@ -2510,8 +2655,8 @@ func test_moon_beat() -> void:
 	var all := await _beat_run(data, commander, [MoonBeatSkill.beat_end(0), MoonBeatSkill.beat_end(1), MoonBeatSkill.beat_end(2)], 3.0)
 	assert_true(all.waves.size() == 3 and all.waves.all(func(w: Array) -> bool: return bool(w[2]) and is_equal_approx(float(w[1]), 6.0))
 			and not bool(all.waves[0][3]) and not bool(all.waves[1][3]) and bool(all.waves[2][3]), "three waves of 6 m, the main beat on the third only")
-	assert_true(_hp_lost(all.near) == 5 * full and _hp_lost(all.middle) == 5 * full and _hp_lost(all.far) == 0,
-			"each wave hits each enemy once, the third three times as hard with every beat on time, none beyond 6 m (%d %d)" % [_hp_lost(all.near), _hp_lost(all.middle)])
+	assert_true(_hp_lost(all.near) == 2 * full + perfect and _hp_lost(all.middle) == 2 * full + perfect and _hp_lost(all.far) == 0,
+			"each wave hits each enemy once, the third twice as hard with every beat on time, none beyond 6 m (%d %d)" % [_hp_lost(all.near), _hp_lost(all.middle)])
 	assert_true(all.moments == [&"bell", &"tick", &"wave", &"bell", &"tick", &"wave", &"bell", &"wave"],
 			"a bell at each end, a tick at the start of beats 2 and 3, a wave at each press (%s)" % [all.moments])
 	assert_true(all.near.global_position == Vector3(2.0, 0, 0) and all.near._nudge_timer <= 0.0 and all.near.slow_timer <= 0.0 and all.near.poise_break_timer <= 0.0,
@@ -2672,30 +2817,29 @@ func test_moon_beat() -> void:
 	add_child(fx)
 	fx.setup(drawn, feel, RewardConfig.Tier.B, 1.0)
 	drawn.set_clock(0.3)
-	await _settle()
+	await _settle_drawn()
 	assert_true(is_equal_approx(float(ShaderParams.get_param(fx._ground, &"ring")), MoonBeatSkill.ring_radius_at(0.3))
 			and is_equal_approx(float(ShaderParams.get_param(fx._ground, &"target")), 1.0), "the ring is at the skill's distance and the line at 1 m (%s %s)" % [ShaderParams.get_param(fx._ground, &"ring"), ShaderParams.get_param(fx._ground, &"target")])
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 0.0, "the line is thin outside the window")
 	drawn.set_clock(big - 0.11)
-	await _settle()
+	await _settle_drawn()
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 1.0, "the line is thick while a press counts")
 	drawn.set_clock(big - 0.03)
 	drawn.repress()
 	drawn.set_clock(big - 0.03)
-	await _settle()
+	await _settle_drawn()
 	var pips: Vector3 = ShaderParams.get_param(fx._ground, &"pips")
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 0.0 and pips == Vector3(1, 0, 0), "after the beat took its press the line is thin again and the first pip shows a hit")
 	assert_true(fx._waves.size() == 1 and fx._waves[0].on_beat and is_equal_approx(float(fx._waves[0].radius), 6.0), "a wave on the beat ends on the 6 m radius")
 	drawn.set_clock(MoonBeatSkill.window_end(1) + 0.01)
-	await _settle()
+	await _settle_drawn()
 	pips = ShaderParams.get_param(fx._ground, &"pips")
 	var missed: Dictionary = fx._waves.back()
 	assert_true(pips == Vector3(1, 2, 0) and not missed.on_beat and is_equal_approx(float(missed.radius), small_radius), "a miss shows its pip and its wave ends on 3.5 m")
 	drawn.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(1.0)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the picture away and it frees itself")
+	assert_true(await _goes_away(fx), "a cut cast takes the picture away and it frees itself")
 	feel.free()
 	commander.free()
 

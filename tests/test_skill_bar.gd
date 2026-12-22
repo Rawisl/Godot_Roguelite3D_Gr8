@@ -129,7 +129,7 @@ func _run_checks() -> void:
 		and dots.get_child(1).get_theme_stylebox(&"panel") == square.dot_empty, "level dots: one full, then hollow")
 	var round_icon := first.get_node("%Icon") as TextureRect
 	var round_ring := round_icon.material as ShaderMaterial
-	_check(round_icon.visible and round_icon.texture == first.skill.icon_plain, "a round slot shows the plain icon")
+	_check(round_icon.visible and round_icon.texture == TierRing.plain_icon(first.skill, first.tier), "a round slot shows the plain icon of its tier")
 	_check(round_ring != null and int(round_ring.get_shader_parameter(&"tier")) == 2, "a round slot draws the ring of its skill's tier")
 	var square_ring := square.get_node("%Icon").material as ShaderMaterial
 	_check(square_ring != null and int(square_ring.get_shader_parameter(&"tier")) == 3, "a passive slot draws the ring of its tier")

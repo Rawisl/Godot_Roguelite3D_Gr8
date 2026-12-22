@@ -9,6 +9,8 @@ const RUN_SCENE := "res://main.tscn"
 const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 ## The training room: the arena's front yard with skeleton dummies and every skill to try.
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
+## The cave mode's run: the same run on the underground map.
+const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
 
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
@@ -44,17 +46,20 @@ static var lesson_to_lobby := false
 
 
 ## The scene the next run opens: the training room or the tutorial scene when asked for, else the
-## real run.
+## real run on the map of its mode.
 static func scene_path() -> String:
 	var training := _pending.training if _pending != null else start_training
 	if training:
 		return TRAINING_SCENE
 	var tutorial := _pending.tutorial if _pending != null else wants_tutorial()
-	return TUTORIAL_SCENE if tutorial and not lesson in PRACTICE else RUN_SCENE
+	if tutorial and not lesson in PRACTICE:
+		return TUTORIAL_SCENE
+	var mode: StringName = _pending.mode.id if _pending != null else mode_id
+	return CAVE_SCENE if mode == GameModeData.CAVE and lesson == &"" else RUN_SCENE
 
 
 static func is_run_scene(path: String) -> bool:
-	return path == RUN_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE
+	return path == RUN_SCENE or path == CAVE_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -167,7 +172,7 @@ static func build_player_config() -> RunConfig:
 static func snapshot_skill_collection(config: RunConfig) -> void:
 	var meta := SaveManager.get_section(&"meta")
 	config.skill_meta_levels = SkillCollection.meta_levels(meta)
-	config.skill_pool = SkillCollection.get_pool(meta)
+	config.skill_pool = SkillCollection.run_pool(meta)
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.

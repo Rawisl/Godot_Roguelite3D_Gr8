@@ -6,8 +6,9 @@ extends Control
 ## for owned cards only. A click moves a card between the two with a short slide; "i" or a right click
 ## opens the detail panel, where a card is also upgraded with shards.
 ## The deck is edited as a draft: cards come and go freely up to the most, and Apply checks that the
-## deck holds the least to the most and saves it. Closing with changes asks whether to save them.
-## Opened from the chest screen. Built in code on the wood theme.
+## deck holds the least to the most, and of each tier, and saves it. Auto pick fills the draft from the
+## owned cards (SkillCollection.auto_pool). Closing with changes asks whether to save them.
+## Opened from the chest screen. Built in code of the same wood as that screen (ChestBoard, ChestPlate, ChestTile).
 
 signal closed
 
@@ -19,9 +20,10 @@ const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 ## Width of the panel; its height follows the content, so the shelf sits right above the buttons.
 @export var panel_size := Vector2(1280, 0)
 @export var title_color := Color(1.0, 0.99, 0.93, 1.0)
-@export var panel_color := Color(0.1098, 0.1216, 0.149, 0.96)
-@export var frame_color := Color(0.7882, 0.6039, 0.2392, 1.0)
-@export var panel_margin := 36.0
+## The headings on the dark board.
+@export var heading_color := Color("f0b95a")
+@export var beam := 26.0
+@export var panel_margin := 54.0
 @export var deck_columns := 8
 @export var cell_gap := 8
 ## Colours of the deck counter: under the least, in range, at the most.
@@ -34,17 +36,19 @@ const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var message_time := 2.4
 ## Size of an empty place of the deck: the same as a deck card (PoolCard.deck_size).
 @export var slot_size := Vector2(144, 124)
-@export var slot_color := Color(0.42, 0.31, 0.2, 0.55)
-@export var slot_needed_color := Color(0.88, 0.34, 0.29, 0.5)
+@export var slot_color := Color("4a3a2c")
+@export var slot_needed_color := Color("9c3b30")
 ## Seconds a card takes to slide between the shelf and the deck.
 @export var slide_time := 0.28
+## Gap between the deck title and the tier chips after it.
+@export var head_gap := 16
 @export var heading_size := 20
 @export var filter_size := 15
 @export var filter_chip_size := Vector2(46, 26)
 ## Space around the shelf cards inside the rail, so a card that grows under the mouse is not cut.
 @export var shelf_margin := 10
-@export var button_size := Vector2(150, 44)
-@export var button_font_size := 20
+@export var button_size := Vector2(210, 56)
+@export var button_font_size := 24
 
 var _skills: Dictionary[StringName, SkillData] = {}
 var _deck_views: Dictionary[StringName, PoolCard] = {}
@@ -52,11 +56,14 @@ var _shelf_views: Dictionary[StringName, PoolCard] = {}
 var _tier_filters: Dictionary[int, Button] = {}
 var _owned_only: Button
 var _count_label: Label
+## One chip a tier after the deck title: cards of the tier in the draft over its least, red while short.
+var _tier_chips: Dictionary[int, Label] = {}
 var _message_label: Label
 var _deck_grid: GridContainer
 var _shelf_row: HBoxContainer
 var _rail: SlideRail
 var _apply_button: Button
+var _auto_button: Button
 var _detail: SkillDetailPanel
 var _message_tween: Tween
 ## The cards of the deck as edited (draft) and as saved.
@@ -78,11 +85,10 @@ func _ready() -> void:
 	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = panel_size
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = panel_color
-	frame.set_border_width_all(3)
-	frame.border_color = frame_color
-	frame.set_corner_radius_all(14)
+	var frame := ChestBoard.new()
+	frame.beam = beam
+	frame.bracket = beam * 2.4
+	frame.rivet_radius = 4.6
 	frame.set_content_margin_all(panel_margin)
 	panel.add_theme_stylebox_override(&"panel", frame)
 	centre.add_child(panel)
@@ -157,6 +163,9 @@ func refresh() -> void:
 	_count_label.text = UiFormat.tr_fmt(&"pool.count", {"n": count, "max": config.pool_max})
 	_count_label.add_theme_color_override(&"font_color", count_low_color if count < config.pool_min \
 			else count_full_color if count >= config.pool_max else count_ok_color)
+	var counts := SkillCollection.tier_counts(_draft)
+	for tier in _tier_chips:
+		_show_tier_chip(_tier_chips[tier], tier, counts[tier])
 	_apply_button.disabled = not is_changed()
 
 
@@ -178,12 +187,25 @@ func request_close() -> void:
 	ScreenManager.open_dialog(dialog)
 
 
+## Fills the draft with the deck SkillCollection.auto_pool picks from the owned cards; it is saved
+## only by Apply, like an edit by hand.
+func auto_pick() -> void:
+	_draft = SkillCollection.auto_pool(SaveManager.get_section(SaveManager.META))
+	refresh()
+	_say(tr(&"pool.msg.auto"), saved_color)
+
+
 ## Checks the deck and saves it; false (and a line saying what is wrong) when it cannot be saved.
 func apply() -> bool:
 	var meta := SaveManager.get_section(SaveManager.META)
 	if not SkillCollection.apply_pool(meta, _draft):
 		var config := SkillCollection.CONFIG
-		_say(UiFormat.tr_fmt(&"pool.msg.need", {"min": config.pool_min, "max": config.pool_max}), message_color)
+		var short := SkillCollection.short_tier(_draft)
+		if _draft.size() < config.pool_min or _draft.size() > config.pool_max or short < 0:
+			_say(UiFormat.tr_fmt(&"pool.msg.need", {"min": config.pool_min, "max": config.pool_max}), message_color)
+		else:
+			_say(UiFormat.tr_fmt(&"pool.msg.need_tier", {"min": config.tier_min(short),
+					"tier": RewardConfig.Tier.keys()[short]}), message_color)
 		return false
 	SaveManager.save_now()
 	_saved = _draft.duplicate()
@@ -204,7 +226,24 @@ func _build_deck() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override(&"separation", 6)
 	head.add_child(_heading(&"pool.deck_title"))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(head_gap, 0)
+	head.add_child(gap)
+	for tier in range(RewardConfig.Tier.size() - 1, -1, -1):
+		var chip := Label.new()
+		chip.add_theme_font_override(&"font", TEXT_FONT)
+		chip.add_theme_font_size_override(&"font_size", filter_size)
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		chip.custom_minimum_size = Vector2(0, filter_chip_size.y)
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		chip.tooltip_text = UiFormat.tr_fmt(&"pool.tier_need", {"min": SkillCollection.CONFIG.tier_min(tier),
+				"tier": RewardConfig.Tier.keys()[tier]})
+		head.add_child(chip)
+		_tier_chips[tier] = chip
 	_count_label = Label.new()
 	_count_label.add_theme_font_override(&"font", TEXT_FONT)
 	_count_label.add_theme_font_size_override(&"font_size", heading_size)
@@ -233,22 +272,15 @@ func _build_shelf() -> Control:
 		var chip := Button.new()
 		chip.text = String(RewardConfig.Tier.keys()[tier])
 		chip.toggle_mode = true
-		chip.button_pressed = true
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.add_theme_font_override(&"font", TEXT_FONT)
 		chip.add_theme_font_size_override(&"font_size", filter_size)
 		for state in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color", &"font_focus_color"]:
-			chip.add_theme_color_override(state, TierRing.color(tier))
+			chip.add_theme_color_override(state, TierRing.color(tier).lightened(0.55))
 		chip.custom_minimum_size = filter_chip_size
 		for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
-			var chip_style := StyleBoxFlat.new()
 			var lit: bool = state == &"pressed" or state == &"hover_pressed"
-			chip_style.bg_color = TierRing.color(tier).darkened(0.65) if lit else Color(0.0, 0.0, 0.0, 0.25)
-			chip_style.set_border_width_all(3 if lit else 1)
-			chip_style.border_color = TierRing.color(tier) if lit or state == &"hover" else TierRing.color(tier).darkened(0.5)
-			chip_style.set_corner_radius_all(16)
-			chip_style.set_content_margin_all(2)
-			chip.add_theme_stylebox_override(state, chip_style)
+			chip.add_theme_stylebox_override(state, _chip_style(TierRing.color(tier), lit, state == &"hover", 2.0))
 		chip.toggled.connect(_on_filter_changed.unbind(1))
 		head.add_child(chip)
 		_tier_filters[tier] = chip
@@ -263,17 +295,8 @@ func _build_shelf() -> Control:
 	for state in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color", &"font_focus_color"]:
 		_owned_only.add_theme_color_override(state, title_color)
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
-		var toggle_style := StyleBoxFlat.new()
 		var on: bool = state == &"pressed" or state == &"hover_pressed"
-		toggle_style.bg_color = frame_color.darkened(0.6) if on else Color(0.0, 0.0, 0.0, 0.25)
-		toggle_style.set_border_width_all(2 if on else 1)
-		toggle_style.border_color = frame_color if on or state == &"hover" else frame_color.darkened(0.5)
-		toggle_style.set_corner_radius_all(13)
-		toggle_style.content_margin_left = 12
-		toggle_style.content_margin_right = 12
-		toggle_style.content_margin_top = 2
-		toggle_style.content_margin_bottom = 2
-		_owned_only.add_theme_stylebox_override(state, toggle_style)
+		_owned_only.add_theme_stylebox_override(state, _chip_style(heading_color, on, state == &"hover", 14.0))
 	_owned_only.toggled.connect(_on_filter_changed.unbind(1))
 	head.add_child(_owned_only)
 	box.add_child(head)
@@ -291,7 +314,24 @@ func _build_shelf() -> Control:
 	return box
 
 
-## The line that says what happened on the left, then Apply beside Close on the right.
+## A filter: a dark hollow in a rim of its colour, dull while it is off and filled with the colour while it is on.
+func _chip_style(colour: Color, on: bool, hovered: bool, side_margin: float) -> ChestTile:
+	var style := ChestTile.new()
+	style.wooden = false
+	style.rim = colour if on or hovered else colour.darkened(0.55)
+	style.rim_width = 3.0 if on else 2.0
+	style.corner = 6.0
+	if on:
+		style.recess_top = colour.darkened(0.72)
+		style.recess_bottom = colour.darkened(0.6)
+	style.content_margin_left = side_margin
+	style.content_margin_right = side_margin
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 3.0
+	return style
+
+
+## The line that says what happened on the left, then Auto pick, Apply and Close on the right.
 func _build_foot() -> Control:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override(&"separation", 20)
@@ -305,17 +345,21 @@ func _build_foot() -> Control:
 	_message_label.add_theme_font_size_override(&"font_size", 19)
 	_message_label.add_to_group(CapsText.KEEP_CASE)
 	foot.add_child(_message_label)
-	_apply_button = _make_button(&"pool.apply")
+	_auto_button = _make_button(&"pool.auto", &"ChestPlainSilver")
+	_auto_button.pressed.connect(auto_pick)
+	foot.add_child(_auto_button)
+	_apply_button = _make_button(&"pool.apply", &"ChestOpenSilver")
 	_apply_button.pressed.connect(apply)
 	foot.add_child(_apply_button)
-	var close_button := _make_button(&"pool.close")
+	var close_button := _make_button(&"pool.close", &"ChestPlainSilver")
 	close_button.pressed.connect(request_close)
 	foot.add_child(close_button)
 	return top_gap
 
 
-func _make_button(key: StringName) -> Button:
+func _make_button(key: StringName, look: StringName) -> Button:
 	var button := Button.new()
+	button.theme_type_variation = look
 	button.text = tr(key)
 	button.custom_minimum_size = button_size
 	button.add_theme_font_size_override(&"font_size", button_font_size)
@@ -328,7 +372,7 @@ func _heading(key: StringName) -> Label:
 	label.text = tr(key)
 	label.add_theme_font_override(&"font", TEXT_FONT)
 	label.add_theme_font_size_override(&"font_size", heading_size)
-	label.add_theme_color_override(&"font_color", frame_color)
+	label.add_theme_color_override(&"font_color", heading_color)
 	label.add_to_group(CapsText.KEEP_CASE)
 	return label
 
@@ -340,22 +384,42 @@ func _make_card(card_id: StringName, meta: Dictionary, look: PoolCard.Look) -> P
 	return view
 
 
+## A tier chip of the deck head: "C 5/5" in the tier colour, outlined and filled red while the tier
+## is under its least.
+func _show_tier_chip(chip: Label, tier: int, count: int) -> void:
+	var least := SkillCollection.CONFIG.tier_min(tier)
+	var short := count < least
+	chip.set_meta(&"short", short)
+	chip.text = UiFormat.tr_fmt(&"pool.tier_count", {"tier": RewardConfig.Tier.keys()[tier], "n": count, "min": least})
+	chip.add_theme_color_override(&"font_color", title_color if short else TierRing.color(tier).lightened(0.55))
+	chip.add_theme_stylebox_override(&"normal", _chip_style(count_low_color if short else TierRing.color(tier), short, true, 10.0))
+
+
+## True when the tier chip shows its tier under its least.
+func tier_chip_short(tier: int) -> bool:
+	var chip: Label = _tier_chips.get(tier)
+	return chip != null and chip.get_meta(&"short", false)
+
+
 ## An empty place of the deck; a place the deck still has to fill to reach its least is outlined red.
 func _make_slot(needed: bool) -> Control:
 	var slot := PanelContainer.new()
 	slot.custom_minimum_size = slot_size
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.0, 0.0, 0.0, 0.18)
-	style.set_border_width_all(2)
-	style.border_color = slot_needed_color if needed else slot_color
-	style.set_corner_radius_all(10)
+	var style := ChestTile.new()
+	style.wooden = false
+	style.recess_top = style.ink
+	style.recess_bottom = style.ink.lightened(0.03)
+	style.rim = slot_needed_color if needed else slot_color
+	style.rim_width = 2.0
 	slot.add_theme_stylebox_override(&"panel", style)
 	return slot
 
 
+## The tier chips narrow the shelf to the tiers switched on; none on shows every tier, like all of them.
 func _shelf_shows(card_id: StringName, owned: bool) -> bool:
 	var chip: Button = _tier_filters.get(SkillCard.tier_of(card_id))
-	if chip != null and not chip.button_pressed:
+	var any_on := _tier_filters.values().any(func(each: Button) -> bool: return each.button_pressed)
+	if any_on and chip != null and not chip.button_pressed:
 		return false
 	return owned or not _owned_only.button_pressed
 

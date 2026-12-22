@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="FrostMageData" format=3 uid="uid://7o88wchmxafi"]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are a first
+; guess, not balanced.
+
+[ext_resource type="Script" uid="uid://bym2xhei6byct" path="res://common/frost_mage_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"frost_mage"
+display_name_key = "enemy.frost_mage"
+base_hp = 110
+base_damage = 12
+attack_interval = 2.2
+attack_range = 7.0
+move_speed = 3.0
+attack_windup = 0.4
+poise = 2
+sword_nudge = 1.0
+aggro_range = 10
+agent_radius = 0.5
+target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
+spawn_cost = 5
+gold_reward = 16
+prestige_reward = 3
+xp_value = 5
+anim_walk = &"move/Walking_A"
+anim_attack = &"ranged/Ranged_Magic_Raise"
+anim_attack_hit_time = 0.45
+is_ranged = true
+structure_damage_mult = 0.6

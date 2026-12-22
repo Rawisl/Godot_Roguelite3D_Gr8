@@ -4,7 +4,7 @@ extends Node3D
 ## middle of a composition of separate meshes. Three tilted accretion disks turn against each other,
 ## five orbital rings (one multimesh) of different sizes, thickness and tilt turn both ways, three
 ## floating rune circles and long energy ribbons spiral in, runes come off the circles and crystal
-## shards and rubble fall in along curved paths, small electric arcs jump between the rings, and glowing
+## shards fall in along curved paths, small electric arcs jump between the rings, and glowing
 ## motes stream in. SkillAreaFx drives it from the well's timeline: advance() gets how far the
 ## singularity has appeared, how far it has been gathered in (rings contract, everything speeds up
 ## inward), how charged it is, and how long ago it burst. At the burst the body goes: the core is a

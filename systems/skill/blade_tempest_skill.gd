@@ -3,7 +3,8 @@ extends TimedSkill
 ## Blade Tempest: the caster's Whirlwind sweep turns once (HIGH_TURNS times on the high tier) and
 ## OVERSHOOT degrees more, clockwise seen from above, from the caster's aim, one turn every
 ## TURN_TIME (HIGH_TURN_TIME) seconds. The sweep hits each enemy in the ring (the skill's radius on
-## that tier) with whirl_damage each time it passes it, and
+## that tier) with whirl_damage each time it passes it, once a turn: the OVERSHOOT only finishes the
+## swing and passes no enemy a second time. It also
 ## throws WAVES (HIGH_WAVES) Sword Waves every turn at even steps. Each leaves WAVE_START metres out
 ## from the caster, only WAVE_START_WIDTH wide, and widens as it flies until it is width metres wide
 ## as its front leaves the ring; it flies as a Sword Wave sweep (SwordWaveSkill.send_sweep, as far
@@ -95,16 +96,17 @@ func _advance(from: float, to: float) -> bool:
 
 
 ## Hits each enemy in the ring once for every time the head passes its angle between the two
-## turned angles (excluded, unless the turn is just starting, and included).
+## turned angles (excluded, unless the turn is just starting, and included), in the full turns only.
 func _sweep(turned_from: float, turned_to: float) -> void:
 	var ring := value(&"radius")
+	var last := TAU * turns(high_tier)
 	for enemy in targets_in_circle(global_position, ring):
 		var offset := enemy.global_position - global_position
 		var at := 0.0
 		if Vector2(offset.x, offset.z).length_squared() > 0.0001:
 			at = wrapf(_start_head - atan2(-offset.z, offset.x), 0.0, TAU)
 		var mark := at
-		while mark <= turned_to:
+		while mark <= turned_to and mark < last - 0.0001:
 			if mark > turned_from or (turned_from == 0.0 and mark == 0.0):
 				hit(enemy, value(&"whirl_damage"), TimedSkill.flat_dir(global_position, enemy))
 			mark += TAU

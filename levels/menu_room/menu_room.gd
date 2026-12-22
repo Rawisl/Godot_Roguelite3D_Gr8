@@ -172,6 +172,8 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var chest_light_color := Color(1.0, 0.82, 0.55, 1.0)
 @export var chest_light_energy := 0.2
 @export var chest_light_height := 1.8
+## How far the dark corners of the picture open there (0: as in the menu, 1: gone), for the signpost on the right.
+@export_range(0.0, 1.0) var chest_vignette_open := 0.25
 ## The camera shake on a beat of the chest: degrees at strength 1, and the seconds it fades in.
 @export var shake_degrees := 0.4
 @export var shake_time := 0.28
@@ -366,6 +368,22 @@ func view_camera() -> Camera3D:
 	return _camera
 
 
+## Where the camera rests while the chests are chosen.
+func chest_view() -> Transform3D:
+	return _chest_pick_view
+
+
+## Dust kicked up from the floor all round a point: this many puffs, spread metres away at most, size times
+## as big as those of the dragged sword. These keep their own size and shrink away; the sword's do not.
+func dust(at: Vector3, puffs: int, spread: float, size: float) -> void:
+	var fine := _dust_mesh.duplicate() as QuadMesh
+	fine.material = _dust_mesh.material.duplicate()
+	(fine.material as StandardMaterial3D).billboard_keep_scale = true
+	for i in puffs:
+		var way := Vector2.from_angle(TAU * i / puffs) * spread * randf_range(0.3, 1.0)
+		_puff(at + Vector3(way.x, 0.0, way.y), size, fine)
+
+
 ## Glides the camera to the chest spot (chest_camera_*) and lights the floor there; returns once it has
 ## arrived. instant puts it there at once.
 func go_to_chests(instant := false) -> void:
@@ -379,12 +397,14 @@ func go_to_chests(instant := false) -> void:
 		_camera.global_transform = target
 		_camera.fov = chest_camera_fov
 		_chest_light.light_energy = chest_light_energy
+		_widen_vignette(chest_vignette_open)
 		_chest_view = true
 		return
 	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, target), 0.0, 1.0, chest_travel_time)
 	glide.tween_property(_camera, "fov", chest_camera_fov, chest_travel_time)
 	glide.tween_property(_chest_light, "light_energy", chest_light_energy, chest_travel_time)
+	glide.tween_method(_widen_vignette, 0.0, chest_vignette_open, chest_travel_time)
 	await glide.finished
 	_chest_view = true
 
@@ -432,6 +452,7 @@ func return_from_chests() -> void:
 	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, _menu_view), 0.0, 1.0, chest_travel_time)
 	glide.tween_property(_camera, "fov", _menu_fov, chest_travel_time)
 	glide.tween_property(_chest_light, "light_energy", 0.0, chest_travel_time)
+	glide.tween_method(_widen_vignette, chest_vignette_open, 0.0, chest_travel_time)
 	await glide.finished
 
 
@@ -688,13 +709,13 @@ func _make_dust() -> void:
 
 
 ## One puff: rises a little, drifts, shrinks away and frees itself.
-func _puff(at: Vector3) -> void:
+func _puff(at: Vector3, scale_by := 1.0, mesh: QuadMesh = _dust_mesh) -> void:
 	var puff := MeshInstance3D.new()
-	puff.mesh = _dust_mesh
+	puff.mesh = mesh
 	puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(puff)
 	puff.global_position = at + Vector3(randf_range(-0.05, 0.05), 0.02, randf_range(-0.05, 0.05))
-	var size := randf_range(0.6, 1.4)
+	var size := randf_range(0.6, 1.4) * scale_by
 	puff.scale = Vector3.ONE * size
 	var life := randf_range(0.6, 0.9)
 	var drift := Vector3(randf_range(-0.15, 0.15), randf_range(0.15, 0.35), randf_range(-0.15, 0.15))

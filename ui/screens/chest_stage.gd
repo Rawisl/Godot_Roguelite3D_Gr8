@@ -27,6 +27,7 @@ signal landed
 signal beat(strength: float)
 
 const DEFAULT_MODEL: PackedScene = preload("res://art/models/chests/chest_common.glb")
+const NAME_FONT := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 
 @export var stage_size := Vector2(760, 520)
 @export_group("World")
@@ -126,6 +127,17 @@ const DEFAULT_MODEL: PackedScene = preload("res://art/models/chests/chest_common
 @export var ring_width := 5.58
 @export var spark_count := 96
 
+@export_group("Name")
+## The name of the chest over it: the height of its middle above the floor (metres), how much further than the
+## chest it is turned and how much it leans (degrees), its letters (pixels, metres a pixel) and its fade in.
+@export var name_height := 1.42
+@export var name_turn := 16.0
+@export var name_lean := 6.0
+@export var name_font_size := 96
+@export var name_pixel_size := 0.0024
+@export var name_outline_size := 20
+@export var name_fade_time := 0.25
+
 ## 0 to 1: how much light leaks through the seam of the lid, set by the shake and the gathering.
 var seam_glow := 0.0
 ## 0 to 1: the flash of the burst, which fades by itself.
@@ -152,7 +164,11 @@ var _holder := SubViewportContainer.new()
 var _seam_material := StandardMaterial3D.new()
 var _inside_material := StandardMaterial3D.new()
 var _tween: Tween
+## How fast play_tier() goes: 1 is the timing of the exports.
+var play_speed := 1.0
 var _flash_tween: Tween
+var _name := Label3D.new()
+var _name_tween: Tween
 var _tier := 0
 var _final := false
 var _running := false
@@ -266,6 +282,7 @@ func play_tier(tier: int, final: bool) -> void:
 	_inside_material.albedo_color = _colour
 	_inside_material.emission = _colour
 	_tween = create_tween()
+	_tween.set_speed_scale(play_speed)
 	_tween.tween_interval(rest_time)
 	# The shake: short separate jolts, left then right, each one stronger than the one before.
 	var side := -1.0
@@ -439,6 +456,34 @@ func show_chest() -> void:
 func hide_chest() -> void:
 	reset()
 	_pivot.hide()
+
+
+## Writes the name of the chest over it, turned the way the chest stands; it fades in.
+func show_name(text: String, color: Color, outline: Color) -> void:
+	hide_name()
+	_name.text = text
+	_name.font = NAME_FONT
+	_name.font_size = name_font_size
+	_name.pixel_size = name_pixel_size
+	_name.outline_size = name_outline_size
+	_name.position = Vector3(0.0, name_height, 0.0)
+	_name.rotation_degrees = Vector3(0.0, name_turn, name_lean)
+	_name.modulate = Color(color, 0.0)
+	_name.outline_modulate = Color(outline, 0.0)
+	_name.show()
+	_name_tween = create_tween().set_parallel()
+	_name_tween.tween_property(_name, ^"modulate:a", color.a, name_fade_time)
+	_name_tween.tween_property(_name, ^"outline_modulate:a", outline.a, name_fade_time)
+
+
+func hide_name() -> void:
+	if _name_tween != null:
+		_name_tween.kill()
+	_name.hide()
+
+
+func is_name_shown() -> bool:
+	return _name.visible
 
 
 ## Where the mouth of the box is on the screen (pixels).
@@ -785,6 +830,9 @@ func _build_view() -> void:
 	viewport.add_child(_pivot)
 	_pivot.add_child(_light)
 	_pivot.add_child(_chest)
+	_name.no_depth_test = true
+	_name.hide()
+	_pivot.add_child(_name)
 	_use_model(DEFAULT_MODEL)
 	_build_light_parts()
 
