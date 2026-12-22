@@ -2027,7 +2027,7 @@ skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi 
 bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.18 / 0.22 / 0.26 giây** sau khi nhát trước kết thúc gây thêm **60 / 80 / 100%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
 skill.frost_edge.name,Lưỡi Băng
 skill.frost_edge.desc,Mỗi nhát kiếm phủ một lớp lạnh lên quân. Đủ lớp thì quân đóng băng.
-bestiary.skill.frost_edge.notes,"Mỗi lớp làm quân chậm thêm **15%** trong **2.5 giây**. Đủ **4 / 3 / 3** lớp thì quân đóng băng **1 / 1 / 1.5 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
+bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **4 / 3 / 3** lớp thì quân đóng băng **1 / 1 / 1.5 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
 skill.corpse_blast.name,Xác Nổ
 skill.corpse_blast.desc,"Quân bị Chỉ huy hạ có cơ hội nổ tung, gây sát thương theo máu tối đa của nó."
 bestiary.skill.corpse_blast.notes,"**20 / 30 / 40%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."

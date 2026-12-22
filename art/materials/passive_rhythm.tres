@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://bmkftwpybcnx3"]
-
-[resource]
-resource_name = "passive_rhythm"
-transparency = 1
-blend_mode = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(1, 0.84, 0.3, 0.9)

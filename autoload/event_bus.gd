@@ -58,6 +58,7 @@ signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F)
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
 signal aura_changed(active: bool)  # Frontline aura source on/off: stun, Town, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
+signal skill_cooldown_cut(skill_id: StringName)  # SkillRunner -> HUD: a passive card took time off the cooldown of the skill in this slot (skill_1..3); the slot flashes
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
 signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
 signal emergency_repair_charge_granted(charges: int)

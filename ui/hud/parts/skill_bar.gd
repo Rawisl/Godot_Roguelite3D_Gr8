@@ -24,6 +24,7 @@ func _ready() -> void:
 	if not passive:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 		EventBus.skill_charges_changed.connect(_on_charges_changed)
+		EventBus.skill_cooldown_cut.connect(_on_cooldown_cut)
 
 ## The key comes from the InputMap action, so the label follows the binding.
 func _key_text(index: int) -> String:
@@ -63,6 +64,13 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	if index == -1 or index >= get_child_count():
 		return
 	(get_child(index) as SkillCell).start_cooldown(remaining, total)
+
+## A passive card cut the cooldown of the skill in this slot: the slot flashes once.
+func _on_cooldown_cut(skill_id: StringName) -> void:
+	var index := SkillRunner.SLOT_IDS.find(skill_id)
+	if index == -1 or index >= get_child_count():
+		return
+	(get_child(index) as SkillCell).flash_cut()
 
 ## The dots of the slot that holds the skill: how many charges it has ready out of most.
 func _on_charges_changed(skill_id: StringName, count: int, most: int) -> void:

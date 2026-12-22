@@ -299,7 +299,8 @@ func test_frost_edge() -> void:
 	var frost := _card(commander, &"frost_edge", 2) as FrostEdgePassive
 	frost.on_sword_hit(1, Vector3.FORWARD, [grunt])
 	frost.on_sword_hit(2, Vector3.FORWARD, [grunt])
-	assert_true(frost.layers_of(grunt) == 2 and grunt.get_slow_factor() < 1.0, "each hit adds a layer of cold that slows")
+	assert_true(frost.layers_of(grunt) == 2, "each hit adds a layer of cold")
+	assert_true(is_equal_approx(grunt.get_slow_factor(), 1.0), "the layers do not slow the enemy")
 	frost.on_sword_hit(3, Vector3.FORWARD, [grunt])
 	assert_true(grunt.frozen_timer > 0.0 and frost.layers_of(grunt) == 0, "the third layer at level 2 freezes the enemy")
 	frost.on_sword_hit(4, Vector3.FORWARD, [grunt])
@@ -373,6 +374,11 @@ func test_soul_harvest() -> void:
 	var lost := harvest.drop(Vector3(20, 0, 0))
 	lost.tick(7.0)
 	assert_true(lost.is_queued_for_deletion(), "a ball left lying fades away")
+	var gone := harvest.drop(Vector3(25, 0, 0))
+	gone.free()
+	harvest.rng.seed = 1
+	harvest.on_enemy_killed(Vector3(30, 0, 0))
+	assert_true(harvest.orb_count() >= 0, "a freed ball still in the list does not break the next kill")
 	harvest.rng.seed = 3
 	var dropped := 0
 	for i in 40:
@@ -430,7 +436,9 @@ func test_elemental_resonance() -> void:
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
 	assert_true(close.health.hp == 1000, "two physical hits do not resonate")
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.MAGIC))
-	assert_true(close.health.hp < 1000, "a magic hit on top resonates and hits the enemies round it")
+	assert_true(close.health.hp == 1000, "the resonance first compresses")
+	resonance._physics_process(0.2)
+	assert_true(close.health.hp < 1000, "then it bursts and hits the enemies round it")
 	var after := close.health.hp
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.MAGIC))

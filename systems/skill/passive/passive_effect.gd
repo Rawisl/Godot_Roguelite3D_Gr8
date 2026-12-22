@@ -22,6 +22,12 @@ func stat_block() -> StatBlock:
 	return runner.stat_block if runner != null else null
 
 
+## The looks of the passive cards, null outside a runner.
+func fx() -> PassiveCardFx:
+	return runner.fx if runner != null else null
+
+
+
 ## The card was taken or went up a level (level is already set).
 func on_level_changed() -> void:
 	pass

@@ -134,6 +134,8 @@ const CUT_AXIS := [Vector3(0.83,0.55,0), Vector3(-0.9,0.43,0), Vector3(0.81,0.58
 	Vector3.RIGHT, Vector3(0.88,-0.47,0), Vector3(-0.89,0.45,0), Vector3.DOWN]
 const WINDUP_SPEED := 0.60
 var _combo_trail: TRAIL
+## Weapon whose colours the sword trail shows when no passive card tints a swing.
+var _combo_weapon_id: StringName = &"sword_base"
 var _contact_fx: CONTACT_FX
 var _swing_speed := 1.0
 var _windup_left := 0.0
@@ -2014,6 +2016,8 @@ func _start_attack(hit_index: int) -> void:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+	# A passive card may tint this swing when it hears of it below; the last tint ends here.
+	_set_combo_color(_combo_weapon_id)
 	var rushed := _cmd_input != null and _cmd_input.take_rushed_attack()
 	EventBus.commander_swing_started.emit({"combo_step": hit_index, "origin": global_position, "direction": _attack_strike_dir,
 			"reach": _hit_range(hit_index), "arc_deg": COMBO_HIT3_ARC_DEG if hit_index == FINISHER else stats.sword_arc_deg,
@@ -2713,10 +2717,20 @@ func _set_combo_visibility(reduced: bool) -> void:
 
 
 func _set_combo_color(weapon_id: StringName) -> void:
+	_combo_weapon_id = weapon_id
 	if _combo_trail != null:
 		var palette: SkillPalette = PALETTES.get(weapon_id, PALETTES[&"sword_base"])
 		_combo_trail.support_color = palette.band
 		_contact_fx.sword_color = palette.band
+
+
+## Colours the sword trail and the contact sparks of the swing being played (a passive card's look on the
+## blade); the next swing starts with the weapon's colours again.
+func tint_swing(color: Color) -> void:
+	if _combo_trail == null or _contact_fx == null:
+		return
+	_combo_trail.support_color = color
+	_contact_fx.sword_color = color
 
 
 func _apply_weapon(weapon_id: StringName) -> void:

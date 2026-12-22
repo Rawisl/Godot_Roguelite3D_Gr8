@@ -262,6 +262,8 @@ func cut_cooldowns(seconds: float, keep := 0.0) -> void:
 			_cooldown_totals.erase(skill_id)
 			_give_back_stack(skill_id)
 		_emit_cooldown(slot)
+		if next < current:
+			EventBus.skill_cooldown_cut.emit(SLOT_IDS[slot] if slot < SLOT_IDS.size() else skill_id)
 
 
 ## True while some held skill still waits on its cooldown.

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bxg82fegmsxou"]
+
+[ext_resource type="Shader" path="res://art/shaders/passive_blade_glow.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "passive_blade_glow"
+render_priority = 0
+shader = ExtResource("1_shader")

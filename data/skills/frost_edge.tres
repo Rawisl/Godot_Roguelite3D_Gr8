@@ -18,7 +18,6 @@ passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cooldown": PackedFloat32Array(4, 4, 4),
 &"freeze": PackedFloat32Array(1, 1, 1.5),
-&"slow": PackedFloat32Array(0.15, 0.15, 0.15),
-&"slow_time": PackedFloat32Array(2.5, 2.5, 2.5),
+&"layer_time": PackedFloat32Array(2.5, 2.5, 2.5),
 &"stacks": PackedFloat32Array(4, 3, 3)
 })

@@ -2,11 +2,20 @@ class_name AftershockPassive
 extends PassiveEffect
 ## Aftershock: a plain swing that hits `min_targets` enemies or more shakes the ground where it cut, at the
 ## middle of the enemies it hit: every enemy within `radius` of that point takes `burst_damage` percent of a
-## sword hit and is pushed `push` metres away from it. Then it rests for `cooldown` game seconds.
+## sword hit and is pushed `push` metres away from it. Then it rests for `cooldown` game seconds. Every swing
+## while the card is held lights the blade's edge earth orange; the blast shows as cracks, a shock ring, dust
+## and a short flash under each enemy hit.
 
-const MATERIAL := preload("res://art/materials/passive_burst.tres")
+## The blade light stays this long after the blade lands.
+const BLADE_AFTER := 0.12
 
 var _rest := 0.0
+
+
+func on_swing_started(swing: Dictionary) -> void:
+	var look := fx()
+	if look != null:
+		look.request_swing(look.quake_color, 0.55, 10, 0.0, float(swing.get("strike_in", 0.0)) + BLADE_AFTER)
 
 
 func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void:
@@ -49,7 +58,9 @@ func blast(centre: Vector3) -> Array[Node3D]:
 		away.y = 0.0
 		if is_instance_valid(enemy) and enemy.has_method(&"apply_displacement") and not away.is_zero_approx():
 			enemy.call(&"apply_displacement", away.normalized(), push)
-	PassiveFx.ring(who, centre, radius, MATERIAL)
+	var look := fx()
+	if look != null:
+		look.quake(centre, radius, hit)
 	EventBus.sfx_requested.emit(&"plank_impact", centre, -1)
 	return hit
 

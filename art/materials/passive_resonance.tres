@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://d2gp4ccdjdo2n"]
-
-[resource]
-resource_name = "passive_resonance"
-transparency = 1
-blend_mode = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0.95, 0.45, 0.85, 0.85)

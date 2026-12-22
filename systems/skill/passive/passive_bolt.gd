@@ -7,6 +7,9 @@ extends Node3D
 ## Height above the ground the shot flies at.
 const FLY_HEIGHT := 1.0
 
+## Sent for each enemy the shot hits, after the damage, with the point it hit at.
+signal struck(enemy: Node3D, point: Vector3)
+
 var caster: Node3D
 var info: DamageInfo
 var dir := Vector3.FORWARD
@@ -72,6 +75,7 @@ func tick(delta: float) -> void:
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
 		enemy.call(&"take_damage", each)
+		struck.emit(enemy, Vector3(enemy.global_position.x, global_position.y, enemy.global_position.z))
 		if _hit.size() >= hits:
 			queue_free()
 			return

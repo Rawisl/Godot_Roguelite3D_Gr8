@@ -318,17 +318,39 @@ Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) �
 
 Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vòng tròn trên đất, quả cầu sáng, lưỡi phép và cầu hồn. Kiếm khí của Kiếm Khí Thứ Tư dùng lưỡi Sword Wave của skill chủ động (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
+Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passive_card_fx.gd` (`PassiveCardFx`). Màu là `@export` trong nhóm Colours của script đó; hạt dùng chung pool `SkillSprites`.
+
+| Tên | Màu | Dùng cho | Chỉnh ở |
+|---|---|---|---|
+| edge_color | `#FFEDB3` | Ánh sáng chạy dọc lưỡi kiếm, vệt chém và chớp trúng của Kiếm Khí Thứ Tư | `passive_card_fx.gd` |
+| edge_rim_color | `#FFB359` | Các tia vàng cam bay theo chiều kiếm khí khi trúng quân | `passive_card_fx.gd` |
+| quake_color | `#D98038` | Ánh cạnh kiếm, vết nứt, vòng sóng và chớp dưới chân của Dư Chấn | `passive_card_fx.gd` |
+| quake_dust_color | `#6B4D2E` | Bụi đất thấp của Dư Chấn | `passive_card_fx.gd` |
+| rhythm_color | `#FFCC40` | Lưỡi kiếm, vòng báo nhịp, vòng ngực và vòng xung kích của Nhịp Hoàn Hảo | `passive_card_fx.gd` |
+| rhythm_hot_color | `#FFF7D9` | Chớp trúng mạnh của Nhịp Hoàn Hảo | `passive_card_fx.gd` |
+| frost_color | `#8CD9FF` | Ánh lạnh trên kiếm, vệt chém, tinh thể băng và vụ vỡ băng của Lưỡi Băng | `passive_card_fx.gd` |
+| corpse_color | `#BF331A` | Ánh tử khí trên kiếm, vệt chém, vòng nổ và khói của Xác Nổ | `passive_card_fx.gd` |
+| corpse_hot_color | `#FF7333` | Tia chạy lên lưỡi kiếm, dấu ấn, năng lượng tụ lại và tâm nổ của Xác Nổ | `passive_card_fx.gd` |
+| streak_color | `#FF9E2E` | Ánh kiếm, vòng chân, dấu bậc và thanh thời gian của Chuỗi Giết | `passive_card_fx.gd` |
+| soul_color | `#4DF2D1` | Vệt bay và vòng thu của Thu Hồn | `passive_card_fx.gd` |
+| soul_core_color | `#D9FFFA` | Chớp khi thu linh hồn | `passive_card_fx.gd` |
+| spell_color | `#B880FF` | Ánh kiếm, dấu lượt quanh chuôi, lõi lưỡi phép và chớp trúng của Dư Âm Phép | `passive_card_fx.gd` |
+| spell_deep_color | `#6B2ED9` | Viền lưỡi phép và tia khi trúng của Dư Âm Phép | `passive_card_fx.gd` |
+| charge_color | `#73B8FF` | Ánh kiếm, dấu nấc, đốm bay về chuôi, vòng đầy và đợt xả của Tích Linh Lực | `passive_card_fx.gd` |
+| resonance_physical_color | `#FFA640` | Dấu ấn vật lý (hình thoi) và ánh kiếm khi tung skill vật lý | `passive_card_fx.gd` |
+| resonance_magic_color | `#F266D9` | Dấu ấn phép (hình tròn), ánh kiếm khi tung skill phép, vòng nổ cộng hưởng | `passive_card_fx.gd` |
+| resonance_core_color | `#FFE0F5` | Lõi vụ nổ và đường nối hai dấu ấn | `passive_card_fx.gd` |
+| cut_flash_color | `#8CFFE6` (sáng quá 1) | Ô skill trên HUD lóe khi Thu Hồn giảm hồi chiêu | `ui/hud/parts/skill_cell.gd` |
+
+Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (`passive_blade_glow.gdshader`, ánh sáng trên lưỡi kiếm), `passive_crack.tres` (`passive_crack.gdshader`, vết nứt đất), `passive_cue_ring.tres` (`passive_cue_ring.gdshader`, vòng báo nhịp), `passive_frost_crystal.tres` (tinh thể băng, màu theo từng tinh thể), `passive_mark.tres` (`passive_mark.gdshader`, mọi dấu ấn đếm và dấu cộng hưởng), `passive_link.tres` (đường nối hai dấu cộng hưởng), `passive_soul_core.tres` (lõi cầu hồn, `#D9FFFA`), `passive_spell_blade.tres` (lưỡi phép, màu theo đỉnh lưới).
+
+Material một màu còn dùng:
+
 | Tên | Màu | Dùng cho | File |
 |---|---|---|---|
-| passive_burst | `#F29E47` 80% alpha | Vòng chấn động của Dư Chấn | `art/materials/passive_burst.tres` |
-| passive_rhythm | `#FFD64D` 90% alpha | Chớp sáng nhát Nhịp Hoàn Hảo | `art/materials/passive_rhythm.tres` |
-| passive_frost | `#8CD9FF` 80% alpha | Chớp băng khi Lưỡi Băng đóng băng quân | `art/materials/passive_frost.tres` |
-| passive_corpse | `#F2522E` 85% alpha | Vụ nổ của Xác Nổ | `art/materials/passive_corpse.tres` |
-| passive_streak | `#FFB840` 75% alpha | Vòng khi Chuỗi Giết lên bậc | `art/materials/passive_streak.tres` |
-| passive_soul | `#59F2D9` 90% alpha | Cầu hồn và chớp nhặt của Thu Hồn | `art/materials/passive_soul.tres` |
-| passive_spell | `#AD73FF` 90% alpha | Tia phép của Dư Âm Phép | `art/materials/passive_spell.tres` |
+| passive_soul | `#59F2D9` 90% alpha | Quầng sáng quanh cầu hồn của Thu Hồn | `art/materials/passive_soul.tres` |
+| passive_spell | `#AD73FF` 90% alpha | Vệt đuôi ngắn sau lưỡi phép của Dư Âm Phép | `art/materials/passive_spell.tres` |
 | passive_charge | `#8CBFFF` 70% alpha | Vòng dưới chân khi Tích Linh Lực đầy | `art/materials/passive_charge.tres` |
-| passive_resonance | `#F273D9` 85% alpha | Vụ nổ của Nguyên Tố Cộng Hưởng | `art/materials/passive_resonance.tres` |
 
 ## Số nổi (FBK-01)
 

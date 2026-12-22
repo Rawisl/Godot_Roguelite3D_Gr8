@@ -4,6 +4,8 @@ extends Node
 ## in a passive slot (one whose SkillData has a passive_effect script) it keeps one PassiveEffect child at the
 ## card's level, and passes it what the commander does: swings, sword hits, sword and skill hits, kills and
 ## skill casts. Cards are taken, levelled and removed through the same reward signals as the other cards.
+## The cards' looks go through one PassiveCardFx child (fx): each swing it collects the cards' requests for the
+## blade, and the cards add and take away their own lasting blade glows.
 
 const PASSIVES: Array[SkillData] = [
 	preload("res://data/skills/fourth_edge.tres"),
@@ -24,10 +26,16 @@ var caster: Node3D
 var stat_block: StatBlock
 
 var _effects: Dictionary[StringName, PassiveEffect] = {}
+## The looks of every card.
+var fx: PassiveCardFx
 
 
 func _ready() -> void:
 	add_to_group(&"passive_runner")
+	fx = PassiveCardFx.new()
+	fx.name = "PassiveCardFx"
+	fx.caster = caster
+	add_child(fx)
 	EventBus.run_started.connect(reset)
 	EventBus.reward_picked.connect(_on_card_levelled)
 	EventBus.skill_granted.connect(_on_skill_granted)
@@ -106,8 +114,13 @@ func _on_skill_removed(card_id: StringName, _slot_kind: StringName) -> void:
 
 
 func _on_swing_started(swing: Dictionary) -> void:
+	if fx != null:
+		fx.begin_swing()
 	for effect: PassiveEffect in _effects.values():
 		effect.on_swing_started(swing)
+	if fx != null:
+		fx.apply_swing()
+
 
 
 func _on_sword_hit(combo_step: int, direction: Vector3, targets: Array) -> void:
