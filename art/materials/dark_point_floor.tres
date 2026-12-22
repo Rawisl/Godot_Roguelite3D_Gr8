@@ -1,5 +1,25 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://bdhidb65sbkmy"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bdhidb65sbkmy"]
+
+[ext_resource type="Shader" uid="uid://bhtorfwfe5hk1" path="res://art/shaders/dark_point_floor.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://btq7258v5i7re" path="res://art/textures/dark_point_floor.png" id="2_ground"]
+[ext_resource type="Texture2D" uid="uid://djv7wbf2ids0s" path="res://art/textures/dark_point_hub.png" id="4_hub"]
+[ext_resource type="Texture2D" uid="uid://ddyexalpadd2" path="res://art/textures/dark_point_spawn.png" id="5_spawn"]
 
 [resource]
 resource_name = "dark_point_floor"
-albedo_color = Color(0.32, 0.3, 0.34, 1)
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ground = ExtResource("2_ground")
+shader_parameter/ground_size = 21.0
+shader_parameter/ground_dark = Color(0.088, 0.086, 0.09, 1)
+shader_parameter/ground_light = Color(0.359, 0.348, 0.373, 1)
+shader_parameter/hub = ExtResource("4_hub")
+shader_parameter/hub_size = 38.9
+shader_parameter/hub_dark = Color(0.14, 0.128, 0.156, 1)
+shader_parameter/hub_light = Color(0.34, 0.338, 0.344, 1)
+shader_parameter/spawn = ExtResource("5_spawn")
+shader_parameter/spawn_size = 20.0
+shader_parameter/spawn_zones = PackedVector4Array(-3.63, -51.87, 0, 0, 51.87, -3.63, 0, 0, 9.92, 51.04, 0, 0, -51.87, 3.63, 0, 0)
+shader_parameter/spawn_dark = Color(0.1, 0.05, 0.11, 1)
+shader_parameter/spawn_light = Color(0.46, 0.25, 0.45, 1)
+shader_parameter/spawn_vein = Color(0.4, 0.09, 0.42, 1)

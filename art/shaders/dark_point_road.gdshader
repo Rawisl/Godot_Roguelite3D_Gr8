@@ -1,24 +1,30 @@
 shader_type spatial;
-// The road of a lane: a paler strip of ground with an edge line on both sides and arrows that point
-// the way the enemies walk. UV.x runs across the road, UV.y in metres along it (LaneRoad).
-render_mode cull_disabled, specular_disabled;
+// The track of a lane: ground worn down by what walks it, painted from a texture that runs once along the
+// whole lane. UV.x runs across it, UV.y in metres along it (LaneRoad). Its frayed edge fades into the
+// ground round it and is then cut away, so the track stays opaque and lies under the dark like the rest of the ground.
+render_mode cull_disabled;
 
-uniform vec4 road_color : source_color = vec4(0.4, 0.37, 0.43, 1.0);
-uniform vec4 edge_color : source_color = vec4(0.58, 0.51, 0.66, 1.0);
-uniform vec4 arrow_color : source_color = vec4(0.54, 0.46, 0.62, 1.0);
-// Width of an edge line and of an arrow's arm, as a share of the road's width.
-uniform float edge_width : hint_range(0.0, 0.5) = 0.05;
-uniform float arrow_width : hint_range(0.0, 0.5) = 0.28;
-// Metres from one arrow to the next, how long its tip is and how thick its arms are.
-uniform float arrow_gap = 5.0;
-uniform float arrow_length = 1.2;
-uniform float arrow_thickness = 0.55;
+#include "res://art/shaders/dark_point_ground.gdshaderinc"
+#include "res://art/shaders/lane_span.gdshaderinc"
+
+// R how light the ground is, G the cracks that glow (lane_glow), A how much of it covers the floor.
+uniform sampler2D track : hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float track_length = 44.7;
+uniform vec4 track_dark : source_color = vec4(0.215, 0.198, 0.24, 1.0);
+uniform vec4 track_light : source_color = vec4(0.425, 0.395, 0.455, 1.0);
+
+varying vec2 place;
+
+void vertex() {
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
 
 void fragment() {
-	float across = abs(UV.x - 0.5);
-	float along = mod(UV.y + across / max(arrow_width, 0.001) * arrow_length, arrow_gap);
-	float arrow = step(across, arrow_width) * step(along, arrow_thickness);
-	float edge = step(0.5 - edge_width, across);
-	ALBEDO = mix(mix(road_color.rgb, arrow_color.rgb, arrow), edge_color.rgb, edge);
+	vec4 worn = texture(track, lane_texture(UV, place, track_length));
+	float cover = worn.a * lane_span(UV, place, worn.r);
+	if (cover < 0.02) {
+		discard;
+	}
+	ALBEDO = mix(ground_color(place), mix(track_dark.rgb, track_light.rgb, worn.r), cover);
 	ROUGHNESS = 1.0;
 }

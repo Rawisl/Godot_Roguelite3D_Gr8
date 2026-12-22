@@ -32,16 +32,17 @@ const PEDESTAL_HEIGHT := 1.2
 const PEDESTAL_RADIUS := 1.5
 
 ## From the spawn zone in, about a quarter turn apart: toward the four corners of the screen, up left first. Each
-## has one gentle bend before the crossway and runs straight from there. Lane 1 is the main one.
+## sways about a metre to either side on its way and meets the barrier head on. Lane 1 is the main one.
 const LANES: Array[Array] = [
-	[Vector2(52, -94), Vector2(42, -88), Vector2(31, -94), Vector2(20, -94)],
-	[Vector2(52, -4), Vector2(42, -10), Vector2(31, -4), Vector2(20, -4)],
-	[Vector2(52, 79), Vector2(42, 85), Vector2(31, 79), Vector2(20, 79)],
-	[Vector2(52, 176), Vector2(42, 170), Vector2(31, 176), Vector2(20, 176)],
+	[Vector2(52, -94), Vector2(42, -92.3), Vector2(31, -95.9), Vector2(20, -94)],
+	[Vector2(52, -4), Vector2(42, -5.7), Vector2(31, -2.1), Vector2(20, -4)],
+	[Vector2(52, 79), Vector2(42, 80.7), Vector2(31, 77.1), Vector2(20, 79)],
+	[Vector2(52, 176), Vector2(42, 174.3), Vector2(31, 177.9), Vector2(20, 176)],
 ]
 const LANE_HALF_WIDTH: Array[float] = [6.5, 5.5, 5.5, 5.5]
-## Half the width of the road painted down the middle of a lane.
-const ROAD_HALF_WIDTH := 2.6
+## Half the width of the strip the worn track of a lane is painted on; the track itself is narrower and only opens
+## out at its ends.
+const ROAD_HALF_WIDTH := 6.0
 ## The wide openings halfway between two lanes, from the open ground to the crossway: degrees, and half the
 ## width. They split the rock there into one island on each side of every lane.
 const GAPS: Array[float] = [-49.0, 37.5, 127.5, 221.0]
@@ -120,6 +121,9 @@ const MANAGERS: Dictionary[String, Script] = {
 
 const CHASE_CAMERA := preload("res://data/config/dark_point_chase_camera.tres")
 const ROAD_MAT := preload("res://art/materials/dark_point_road.tres")
+const LANE_GLOW_MAT := preload("res://art/materials/dark_point_lane_glow.tres")
+const LANE_RUNE_MAT := preload("res://art/materials/dark_point_lane_rune.tres")
+const LANE_SHAFT_MAT := preload("res://art/materials/dark_point_lane_shaft.tres")
 const FLOOR_MAT := preload("res://art/materials/dark_point_floor.tres")
 const ROCK_MAT := preload("res://art/materials/dark_point_rock.tres")
 const PILLAR_MAT := preload("res://art/materials/dark_point_pillar.tres")
@@ -621,7 +625,18 @@ func _build_lanes() -> void:
 		var road := LaneRoad.new()
 		road.material = ROAD_MAT
 		road.half_width = ROAD_HALF_WIDTH
+		road.mirrored = i % 2 == 1
 		_add(lane, road, "Road")
+		var guide := LaneGuide.new()
+		guide.lane = StringName("Lane%d" % (i + 1))
+		guide.is_main = i == 0
+		guide.glow_material = LANE_GLOW_MAT
+		guide.rune_material = LANE_RUNE_MAT
+		guide.shaft_material = LANE_SHAFT_MAT
+		guide.stone_material = PEDESTAL_MAT
+		guide.road_half_width = ROAD_HALF_WIDTH
+		guide.mirrored = i % 2 == 1
+		_add(lane, guide, "Guide")
 		var zone := Area3D.new()
 		zone.position = _curves[i].get_point_position(0) + Vector3.UP * 2.0
 		zone.collision_layer = 0
@@ -646,8 +661,9 @@ func _build_lanes() -> void:
 		number.pixel_size = 0.01
 		number.modulate = Color(0.75, 0.7, 0.95, 0.55)
 		number.outline_size = 0
-		var mouth := _curves[i].sample_baked(_curves[i].get_baked_length() - 9.0)
-		number.position = mouth + Vector3.UP * 0.06
+		# Over the light of an awake lane.
+		number.position = _curves[i].sample_baked(37.0) + Vector3.UP * 0.06
+		number.render_priority = 3
 		# Flat on the ground, readable from the camera.
 		number.rotation_degrees = Vector3(-90, -34, 0)
 		_add(lane, number, "Number")

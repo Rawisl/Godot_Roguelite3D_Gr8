@@ -61,7 +61,9 @@ func _ready() -> void:
 	await test_tower()
 	await test_island_towers()
 	await test_siege()
+	test_lane_guides()
 	await test_lit_map()
+	test_hidden_lane()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	TimeManager.reset()
 	Engine.time_scale = 1.0
@@ -186,6 +188,53 @@ func test_layout() -> void:
 		var road := _lane(i + 1).get_node_or_null(^"Road") as LaneRoad
 		roads += 1 if road != null and road.mesh != null and road.mesh.get_surface_count() == 1 else 0
 	assert_true(roads == LANES, "each lane has its road painted on the ground")
+	for file: String in ["floor", "road"]:
+		var burnt: PackedVector4Array = (load("res://art/materials/dark_point_%s.tres" % file) as ShaderMaterial).get_shader_parameter(&"spawn_zones")
+		var under := burnt.size() == LANES
+		for i in mini(LANES, burnt.size()):
+			var start := _lane(i + 1).curve.get_point_position(0)
+			under = under and Vector2(burnt[i].x, burnt[i].y).distance_to(Vector2(start.x, start.z)) < 0.1
+		assert_true(under, "the burnt ground of the %s lies under the spawn zones" % file)
+
+
+func _guide(number: int) -> LaneGuide:
+	return _lane(number).get_node(^"Guide") as LaneGuide
+
+
+func _awake() -> Array:
+	return range(1, LANES + 1).map(func(number: int) -> float: return _guide(number).wanted_level())
+
+
+## The lanes a wave uses wake along their whole length, and only those.
+func test_lane_guides() -> void:
+	var laid := true
+	for i in LANES:
+		laid = laid and _guide(i + 1).stone_spots.size() >= 10
+		for spot in _guide(i + 1).stone_spots:
+			var way := _lane(i + 1).curve.get_closest_point(spot)
+			laid = laid and absf(Vector2(spot.x - way.x, spot.z - way.z).length() - _guide(i + 1).stone_out) < 0.05
+	assert_true(laid, "stones stand along both sides of every road")
+	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "every lane sleeps before a wave is announced")
+	EventBus.wave_lane_chosen.emit(1, &"Lane2")
+	EventBus.wave_lane_chosen.emit(1, &"Lane3")
+	assert_true(_awake() == [0.0, LaneGuide.COMING, LaneGuide.COMING, 0.0], "the lanes of the next wave wake halfway")
+	EventBus.wave_started.emit(1, false)
+	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "and fully once it starts")
+	EventBus.wave_lane_chosen.emit(2, &"Lane3")
+	EventBus.wave_lane_chosen.emit(2, &"Lane4")
+	assert_true(_awake() == [0.0, 1.0, 1.0, LaneGuide.COMING], "the wave after it leaves them awake")
+	EventBus.wave_cleared.emit(1)
+	assert_true(_awake() == [0.0, 0.0, LaneGuide.COMING, LaneGuide.COMING], "a cleared wave lets go of its lanes")
+	EventBus.wave_started.emit(2, false)
+	EventBus.wave_cleared.emit(2)
+	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again after the last one")
+
+
+## Comes after the test that starts the hidden wave.
+func test_hidden_lane() -> void:
+	assert_true(_awake() == [1.0, 0.0, 0.0, 0.0], "the hidden boss wakes the main lane")
+	EventBus.hidden_wave_ended.emit()
+	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again when it falls")
 
 
 func test_camera() -> void:
