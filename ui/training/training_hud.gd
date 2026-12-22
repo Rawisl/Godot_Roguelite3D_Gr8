@@ -171,7 +171,7 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 		var level := rewards.state.get_level(data.id) if rewards != null else 0
 		button.text = tr(data.name_key) if level == 0 \
 				else UiFormat.tr_fmt(&"training.skill_level", {"name": tr(data.name_key), "level": level})
-		button.tooltip_text = UiFormat.plain(tr(data.description_key))
+		button.tooltip_text = UiFormat.plain(SkillText.description(data))
 		button.focus_mode = Control.FOCUS_ALL
 		cell.add_child(button)
 		# The levels open under the skill: one button per level, each asks for a slot.

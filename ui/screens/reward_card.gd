@@ -368,7 +368,9 @@ func show_card(card: Dictionary) -> void:
 		_level.text = UiFormat.tr_fmt(&"reward.level.up",
 			{"from": card.get("level", 0), "to": card.get("next_level", 1)})
 	_place_tags()
-	_desc.text = UiFormat.plain(tr(data.description_key)) if data != null else ""
+	var shown_level := maxi(int(card.get("next_level", 1)), 1)
+	var high := data != null and tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)
+	_desc.text = UiFormat.plain(SkillText.description(data, shown_level, high)) if data != null else ""
 	var max_level := data.get_max_level() if data != null else 0
 	tooltip_text = UiFormat.tr_fmt(&"reward.card.tip", {"desc": _desc.text, "max": max_level})
 	visible = true
