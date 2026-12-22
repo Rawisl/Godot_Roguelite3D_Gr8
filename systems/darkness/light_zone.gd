@@ -43,6 +43,12 @@ func holds(unit: Node) -> bool:
 	return _held.has(unit.get_instance_id())
 
 
+## Makes the light wider or narrower: units it no longer reaches are let go.
+func resize(light_radius: float) -> void:
+	radius = light_radius
+	((get_child(0) as CollisionShape3D).shape as CylinderShape3D).radius = light_radius
+
+
 ## Ends the light at once: every unit in it is let go.
 func put_out() -> void:
 	set_deferred(&"monitoring", false)

@@ -52,6 +52,8 @@ var caster: Node3D
 var stat_block: StatBlock
 
 var _cooldowns: Dictionary[StringName, float] = {}
+## Game seconds no skill may be cast (lock_skills).
+var _lock_left := 0.0
 ## Charges of the skills that keep some (STACKED_SKILLS), full until the first cast. The skill's cooldown then
 ## counts the next charge back: one is given back each cooldown while any is missing.
 var _stacks: Dictionary[StringName, int] = {}
@@ -127,6 +129,7 @@ func reset() -> void:
 	state.reset()
 	reset_meta_cache()
 	_cooldowns.clear()
+	_lock_left = 0.0
 	_stacks.clear()
 	_stacks_shown.clear()
 	_gap_left.clear()
@@ -142,6 +145,7 @@ func _physics_process(delta: float) -> void:
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
+	_lock_left = maxf(0.0, _lock_left - delta)
 	for skill_id in _gap_left.keys():
 		_gap_left[skill_id] = maxf(0.0, _gap_left[skill_id] - delta)
 	for skill_id in STACKED_SKILLS:
@@ -255,6 +259,16 @@ func delay_cooldowns(seconds: float) -> void:
 			continue
 		_cooldowns[skill_id] = maxf(left, minf(left + seconds, cooldown_of(skill_id)))
 		_emit_cooldown(slot)
+
+
+## Keeps every active skill from being cast for that many game seconds; a longer lock already on stays. Cooldowns
+## run on, and an effect already on the field goes on.
+func lock_skills(seconds: float) -> void:
+	_lock_left = maxf(_lock_left, seconds)
+
+
+func lock_left() -> float:
+	return _lock_left
 
 
 ## True while some held skill still waits on its cooldown.
@@ -408,11 +422,11 @@ func import_state(saved: Dictionary) -> void:
 		_emit_cooldown(slot)
 
 
-## False for an empty slot, a skill on cooldown, or when the commander cannot act:
+## False for an empty slot, a skill on cooldown, while skills are locked, or when the commander cannot act:
 ## Commander mode, Stunned, dead.
 func can_use(slot: int) -> bool:
 	var skill_id := get_skill_id(slot)
-	if skill_id == &"":
+	if skill_id == &"" or _lock_left > 0.0:
 		return false
 	var charged: bool = stacks_of(skill_id) > 0 and _gap_left.get(skill_id, 0.0) <= 0.0 if STACKED_SKILLS.has(skill_id) else _cooldowns.get(skill_id, 0.0) <= 0.0
 	return charged and _caster_can_act()

@@ -22,12 +22,18 @@ const MAX_LIGHTS := 16
 @export var overlay: MeshInstance3D
 ## Real seconds the dark takes to lift when the whole map lights up.
 @export var lift_seconds: float = 2.0
+## Metres a second the commander's light shrinks and grows back at.
+@export var dim_speed: float = 12.0
 
 var _lit := false
 var _zones: Array[LightZone] = []
 var _veils: Array[DarkVeil] = []
 var _commander: Node3D
 var _strength := 1.0
+var _commander_zone: LightZone
+## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
+var _dim_left := 0.0
+var _dim_to := 0.0
 
 
 func _enter_tree() -> void:
@@ -70,6 +76,21 @@ func light_tower(tower: Node3D) -> LightZone:
 	return _add_light(tower, data.tower_light)
 
 
+## Holds the commander's light down to a radius for some game seconds. Nothing on a map that is lit.
+func dim_commander(light_radius: float, seconds: float) -> void:
+	_dim_to = light_radius
+	_dim_left = maxf(_dim_left, seconds)
+
+
+func _tick_dim(delta: float) -> void:
+	if _lit or not is_instance_valid(_commander_zone):
+		return
+	_dim_left = maxf(0.0, _dim_left - delta)
+	var wanted := minf(_dim_to, data.commander_light) if _dim_left > 0.0 else data.commander_light
+	if not is_equal_approx(_commander_zone.radius, wanted):
+		_commander_zone.resize(move_toward(_commander_zone.radius, wanted, dim_speed * delta))
+
+
 ## Lifts the dark for good: every unit shows, and nothing is checked from here on.
 func light_map() -> void:
 	if _lit:
@@ -96,7 +117,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_commander):
 		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 		if _commander != null:
-			_add_light(_commander, data.commander_light)
+			_commander_zone = _add_light(_commander, data.commander_light)
+	_tick_dim(delta)
 	if _lit:
 		_strength = move_toward(_strength, 0.0, delta / maxf(lift_seconds, 0.01))
 	_draw_dark()

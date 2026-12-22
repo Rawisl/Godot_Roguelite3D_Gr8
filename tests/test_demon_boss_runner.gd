@@ -14,6 +14,7 @@ func run() -> void:
 	await test_ground()
 	await test_props()
 	await test_blind()
+	await test_lock_and_dim()
 
 
 func test_waves() -> void:
@@ -25,11 +26,9 @@ func test_waves() -> void:
 		for wave in range(5, 31, 5):
 			order.append(waves.get_boss_id(wave))
 		orders[str(order)] = true
-		for i in 3:
-			fair = fair and order.slice(0, 3).has(order[i + 3]) and order.count(order[i]) == 2
-		for i in 5:
-			fair = fair and order[i] != order[i + 1]
-	assert_true(fair, "every boss comes once before any comes again, never twice in a row")
+		for id in GameModeData.of_run(get_tree()).boss_pool:
+			fair = fair and order.count(id) == 1
+	assert_true(fair, "each of the six bosses comes once in a run")
 	assert_true(orders.size() > 4, "in another order with another seed")
 	waves.run_seed = 5
 	assert_true(waves.is_boss_wave(31) and not waves.is_boss_wave(32) and waves.get_boss_id(31) == &"demon_lord", "wave 31 is the Demon Lord's")
@@ -42,7 +41,7 @@ func test_waves() -> void:
 	assert_true(mode.last_wave() == 31 and GameModeData.load_mode(GameModeData.CAMPAIGN).last_wave() == GameConfig.victory_wave,
 			"only this map is won at wave 31")
 	var named: bool = DarkPointGame.boss_list().all(func(data: BossData) -> bool: return tr(StringName(data.display_name_key)) != data.display_name_key)
-	assert_true(DarkPointGame.boss_list().size() == 4 and named, "every boss has a name")
+	assert_true(DarkPointGame.boss_list().size() == 7 and named, "every boss has a name")
 
 
 func _plain(id: StringName, ground: DemonBossMove.Ground) -> DemonBossMove:
@@ -208,3 +207,35 @@ func test_blind() -> void:
 	await until(func() -> bool: return not veil._screen.visible, 3.0)
 	assert_true(not veil.is_blind() and not veil._screen.visible, "which clears")
 	veil.queue_free()
+
+
+func test_lock_and_dim() -> void:
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(32.0, 79.0))
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	runner.state.active[0] = &"whirlwind"
+	runner.reset_cooldowns()
+	assert_true(runner.can_use(0), "a ready skill can be cast")
+	var m := _plain(&"hush", DemonBossMove.Ground.SELF)
+	m.lock = 1.0
+	boss.start_move(m, commander)
+	await until(func() -> bool: return runner.lock_left() > 0.0, 3.0)
+	assert_true(runner.lock_left() > 0.0 and not runner.can_use(0), "a blow that locks skills keeps it from being cast")
+	await until(func() -> bool: return runner.lock_left() <= 0.0, 3.0)
+	assert_true(runner.can_use(0), "for its time only")
+	runner.reset()
+	await clean()
+	var rule := DarknessRule.find(get_tree())
+	var far := (DarkPointGame.DEMONS[&"blade_breaker"] as PackedScene).instantiate() as Enemy
+	far.position = at(37.0, 79.0)
+	level.add_child(far)
+	far.set_physics_process(false)
+	await frames(6)
+	assert_true(not far.in_dark, "seven metres off a demon stands in the commander's light")
+	rule.dim_commander(4.0, 1.0)
+	await until(func() -> bool: return far.in_dark, 1.0)
+	assert_true(far.in_dark, "held down to four metres it no longer does")
+	await until(func() -> bool: return is_equal_approx(rule._commander_zone.radius, rule.data.commander_light), 4.0)
+	await frames(4)
+	assert_true(not far.in_dark and is_equal_approx(rule._commander_zone.radius, rule.data.commander_light), "then the light grows back")
+	await clean()

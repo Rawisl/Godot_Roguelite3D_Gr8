@@ -1,8 +1,6 @@
 extends Node
 ## The dark point map's run: main.tscn with its level swapped for this map and its own mode rules.
 ## Opened with F6 it starts a run by itself.
-# TODO(kiezroth): when the Shadow Dragon, the Sacrifice Hierophant and the Chained Dragon are built, add them to BOSSES
-# and to boss_pool in data/config/game_modes/dark_point.tres, so that no boss comes twice in a run.
 
 const LEVEL := preload("res://levels/dark_point/dark_point_level.tscn")
 const WAVES := preload("res://levels/dark_point/waves/dark_point_wave_script.tres")
@@ -28,6 +26,9 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"black_dragon": preload("res://entities/enemy/demon/boss/black_dragon/black_dragon.tscn"),
 	&"brood_queen": preload("res://entities/enemy/demon/boss/brood_queen/brood_queen.tscn"),
 	&"abyss_duelist": preload("res://entities/enemy/demon/boss/abyss_duelist/abyss_duelist.tscn"),
+	&"shadow_dragon": preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_dragon.tscn"),
+	&"sacrifice_hierophant": preload("res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn"),
+	&"chained_dragon": preload("res://entities/enemy/demon/boss/chained_dragon/chained_dragon.tscn"),
 	&"demon_lord": preload("res://entities/enemy/demon/boss/demon_lord/demon_lord.tscn"),
 }
 const BOSS_DATA := "res://data/bosses/demon/%s.tres"

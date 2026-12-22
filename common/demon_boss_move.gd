@@ -54,6 +54,8 @@ enum Ground { NONE, SELF, TARGET, LINE, CONE, BEHIND }
 @export var stun: float = 0.0
 @export var blind: float = 0.0
 @export var slows: bool = false
+## Game seconds it keeps the commander from casting skills.
+@export var lock: float = 0.0
 ## How many things it calls, throws or lays.
 @export var count: int = 0
 

@@ -299,6 +299,17 @@ func _afflict(hero: Node3D, m: DemonBossMove) -> void:
 		hero.call(&"apply_slow_status")
 	if m.blind > 0.0:
 		EventBus.commander_blinded.emit(m.blind)
+	if m.lock > 0.0:
+		lock_skills(m.lock)
+
+
+## Keeps the commander from casting for a while, and says so.
+func lock_skills(seconds: float) -> void:
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	if runner == null:
+		return
+	runner.lock_skills(seconds)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.skills_locked", {"seconds": ceili(seconds)})
 
 
 func burst(area: DemonArea) -> void:
