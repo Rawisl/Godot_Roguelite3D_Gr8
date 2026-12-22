@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dr10663jsd2vs"]
 
-[ext_resource type="Resource" path="res://data/enemies/bone_miner.tres" id="9_cavedata"]
-[ext_resource type="PackedScene" path="res://entities/enemy/grunt.tscn" id="1_base"]
-[ext_resource type="Script" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
-[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+[ext_resource type="Resource" uid="uid://30imeqvs5d6t" path="res://data/enemies/bone_miner.tres" id="9_cavedata"]
+[ext_resource type="PackedScene" uid="uid://b2tvngu1v8sl1" path="res://entities/enemy/grunt.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://bao15calus7fa" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
 [node name="Miner" instance=ExtResource("1_base")]
 data = ExtResource("9_cavedata")

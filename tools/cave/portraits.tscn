@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ds24md176s6cc"]
 
-[ext_resource type="Script" path="res://tools/cave/portraits.gd" id="1"]
+[ext_resource type="Script" uid="uid://tjeg5nkkcuej" path="res://tools/cave/portraits.gd" id="1"]
 
 [node name="CavePortraits" type="Node"]
 script = ExtResource("1")

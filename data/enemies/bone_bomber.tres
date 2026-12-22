@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://ddq2x8s3m824c"]
 ; The cave's bomber: the numbers of suicide_squad, under its own name (levels/cave/enemies).
 
-[ext_resource type="Script" path="res://common/enemy_data.gd" id="1_30tij"]
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_30tij"]
 
 [resource]
 script = ExtResource("1_30tij")

@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bgjrvxbt6uqdx"]
 
-[ext_resource type="Resource" path="res://data/enemies/jade_guard.tres" id="9_cavedata"]
-[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
-[ext_resource type="PackedScene" path="res://levels/cave/enemies/models/jade_guard_model.tscn" id="3_model"]
-[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+[ext_resource type="Resource" uid="uid://motcnqhikdsu" path="res://data/enemies/jade_guard.tres" id="9_cavedata"]
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="PackedScene" uid="uid://bpb5b1no41d10" path="res://levels/cave/enemies/models/jade_guard_model.tscn" id="3_model"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
 [node name="JadeGuard" instance=ExtResource("1_base")]
 data = ExtResource("9_cavedata")

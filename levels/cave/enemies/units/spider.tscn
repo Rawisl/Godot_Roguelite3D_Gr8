@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://4se374nnpmaw"]
 
-[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
-[ext_resource type="Script" path="res://levels/cave/enemies/spider.gd" id="2_script"]
-[ext_resource type="Resource" path="res://data/enemies/ice_spider.tres" id="3_data"]
-[ext_resource type="Script" path="res://levels/cave/enemies/cave_monster_model.gd" id="4_model"]
-[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://dy3t1duclkq7c" path="res://levels/cave/enemies/spider.gd" id="2_script"]
+[ext_resource type="Resource" uid="uid://ciqwuq78skssf" path="res://data/enemies/ice_spider.tres" id="3_data"]
+[ext_resource type="Script" uid="uid://c6c8vifa6mtpo" path="res://levels/cave/enemies/cave_monster_model.gd" id="4_model"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.55

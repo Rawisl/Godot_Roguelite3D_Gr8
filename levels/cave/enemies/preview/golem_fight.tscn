@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dxtnrwuawwi8k"]
 
-[ext_resource type="Script" path="res://levels/cave/enemies/preview/golem_fight.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bp05xoatgxm4f" path="res://levels/cave/enemies/preview/golem_fight.gd" id="1_script"]
 
 [node name="GolemFight" type="Node3D"]
 script = ExtResource("1_script")

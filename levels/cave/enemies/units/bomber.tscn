@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c26rif6ay7k0q"]
 
-[ext_resource type="Resource" path="res://data/enemies/bone_bomber.tres" id="9_cavedata"]
+[ext_resource type="Resource" uid="uid://ddq2x8s3m824c" path="res://data/enemies/bone_bomber.tres" id="9_cavedata"]
 [ext_resource type="PackedScene" path="res://entities/enemy/suicide_squad.tscn" id="1_base"]
-[ext_resource type="Script" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
-[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+[ext_resource type="Script" uid="uid://bao15calus7fa" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
 [node name="Bomber" instance=ExtResource("1_base")]
 data = ExtResource("9_cavedata")

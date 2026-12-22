@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cm2gb5vyakpdx"]
 
-[ext_resource type="Script" path="res://levels/cave/cave_level.gd" id="arena_level"]
-[ext_resource type="NavigationMesh" path="res://levels/cave/cave_navmesh.tres" id="arena_nav"]
-[ext_resource type="NavigationMesh" path="res://levels/cave/cave_navmesh_large.tres" id="arena_nav_large"]
-[ext_resource type="Script" path="res://levels/cave/cave_scenery.gd" id="cave_scenery"]
-[ext_resource type="Script" path="res://levels/cave/cave_camp.gd" id="cave_camp"]
+[ext_resource type="Script" uid="uid://40shnwduckw8" path="res://levels/cave/cave_level.gd" id="arena_level"]
+[ext_resource type="NavigationMesh" uid="uid://qxwh4hkvc7x8" path="res://levels/cave/cave_navmesh.tres" id="arena_nav"]
+[ext_resource type="NavigationMesh" uid="uid://ca1nxsurlagyx" path="res://levels/cave/cave_navmesh_large.tres" id="arena_nav_large"]
+[ext_resource type="Script" uid="uid://b3wupnjmewuew" path="res://levels/cave/cave_scenery.gd" id="cave_scenery"]
+[ext_resource type="Script" uid="uid://gun4scatuj24" path="res://levels/cave/cave_camp.gd" id="cave_camp"]
 [ext_resource type="PackedScene" uid="uid://b1ss2j7jn26og" path="res://entities/projectile/projectile_pool.tscn" id="8_a28fg"]
 
 [ext_resource type="Script" uid="uid://bnij7d30nqxt0" path="res://art/occlusion/occlusion_manager.gd" id="10_occl"]
@@ -25,7 +25,7 @@
 
 [ext_resource type="Script" uid="uid://bq062ooam7kqg" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
 
-[ext_resource type="Script" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
+[ext_resource type="Script" uid="uid://c5kakou7fcwei" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
 
 [ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
 
@@ -35,7 +35,7 @@
 
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
 
-[ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
+[ext_resource type="Script" uid="uid://bh0qa7cd3aogs" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
 
@@ -49,7 +49,7 @@
 
 [ext_resource type="Script" uid="uid://orfh3cxbo0go" path="res://levels/arena/town_area.gd" id="23_townarea"]
 
-[ext_resource type="Script" path="res://levels/arena/town_gate.gd" id="24_towngate"]
+[ext_resource type="Script" uid="uid://dn0s61kkjrhi4" path="res://levels/arena/town_gate.gd" id="24_towngate"]
 
 [ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
 

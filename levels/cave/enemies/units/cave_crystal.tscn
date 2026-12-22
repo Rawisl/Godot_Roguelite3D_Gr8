@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bf8n0mgipiki1"]
 
-[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
-[ext_resource type="Script" path="res://levels/cave/enemies/boss_crystal.gd" id="2_script"]
-[ext_resource type="Resource" path="res://data/bosses/cave_crystal_boss.tres" id="3_data"]
-[ext_resource type="Script" path="res://levels/cave/enemies/golem_look.gd" id="4_look"]
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://dp7ejlk66qetk" path="res://levels/cave/enemies/boss_crystal.gd" id="2_script"]
+[ext_resource type="Resource" uid="uid://dvvvh31eavm3r" path="res://data/bosses/cave_crystal_boss.tres" id="3_data"]
+[ext_resource type="Script" uid="uid://b6cq43st25smc" path="res://levels/cave/enemies/golem_look.gd" id="4_look"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 1.1

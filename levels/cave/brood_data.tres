@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://fyu60evb23hg"]
 ; The cocoon and rift of the underground map (levels/cave/brood.gd). Not in balance.xlsx yet.
 ; base_hp is replaced per cocoon by what it carries (brood_director.gd, cocoon_hp).
 

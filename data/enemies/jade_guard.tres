@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://motcnqhikdsu"]
 ; The cave's jade_guard: the numbers of knight, under its own name (levels/cave/enemies).
 
-[ext_resource type="Script" path="res://common/enemy_data.gd" id="1_xtle2"]
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_xtle2"]
 
 [resource]
 script = ExtResource("1_xtle2")

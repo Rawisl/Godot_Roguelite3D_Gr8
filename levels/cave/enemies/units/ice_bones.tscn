@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bth5o4dgj7bme"]
 
-[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
-[ext_resource type="Script" path="res://levels/cave/enemies/ice_bones.gd" id="2_script"]
-[ext_resource type="Resource" path="res://data/enemies/ice_bones.tres" id="3_data"]
-[ext_resource type="Script" path="res://levels/cave/enemies/composite_model.gd" id="4_model"]
-[ext_resource type="Script" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://dmdvlcbkxxla7" path="res://levels/cave/enemies/ice_bones.gd" id="2_script"]
+[ext_resource type="Resource" uid="uid://dbq0m6f2d8mtc" path="res://data/enemies/ice_bones.tres" id="3_data"]
+[ext_resource type="Script" uid="uid://beg4ix6dv6rmm" path="res://levels/cave/enemies/composite_model.gd" id="4_model"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
 [node name="IceBones" instance=ExtResource("1_base")]
 script = ExtResource("2_script")

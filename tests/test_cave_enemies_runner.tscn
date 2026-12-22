@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cla3bkyvsophk"]
 
-[ext_resource type="Script" path="res://tests/test_cave_enemies_runner.gd" id="1_runner"]
+[ext_resource type="Script" uid="uid://5kvplcj52gdi" path="res://tests/test_cave_enemies_runner.gd" id="1_runner"]
 
 [node name="TestCaveEnemiesRunner" type="Node3D"]
 script = ExtResource("1_runner")

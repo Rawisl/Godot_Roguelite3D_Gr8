@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bngl8yapq2mfs"]
 
-[ext_resource type="Script" path="res://levels/cave/cave_map.gd" id="1_map"]
-[ext_resource type="Script" path="res://levels/cave/cave_scenery.gd" id="2_scenery"]
-[ext_resource type="Script" path="res://levels/cave/cave_camp.gd" id="3_camp"]
+[ext_resource type="Script" uid="uid://c0w4nngts0t0l" path="res://levels/cave/cave_map.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://b3wupnjmewuew" path="res://levels/cave/cave_scenery.gd" id="2_scenery"]
+[ext_resource type="Script" uid="uid://gun4scatuj24" path="res://levels/cave/cave_camp.gd" id="3_camp"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/preview_player.tscn" id="4_player"]
 
 [sub_resource type="Environment" id="Environment_cave"]

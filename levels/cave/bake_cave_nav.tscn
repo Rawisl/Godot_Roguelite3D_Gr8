@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dstvl5otly7uc"]
 
-[ext_resource type="Script" path="res://levels/cave/bake_cave_nav.gd" id="1_bake"]
+[ext_resource type="Script" uid="uid://bmyhb8xjq1inp" path="res://levels/cave/bake_cave_nav.gd" id="1_bake"]
 
 [node name="BakeCaveNav" type="Node"]
 script = ExtResource("1_bake")

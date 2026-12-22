@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://dj42m0t36hcd2"]
 ; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are the
 ; proposal of levels/cave/HANDOFF.md, not balanced.
 

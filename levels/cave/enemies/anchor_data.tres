@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cixm6mxvcugve"]
 ; The cocoons and crystals a cave boss leans on (levels/cave/enemies/cave_anchor.gd).
 ; base_hp is replaced by a share of the boss's health.
 
