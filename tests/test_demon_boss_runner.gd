@@ -1,0 +1,210 @@
+extends DemonBossTest
+## What the dark point's bosses share, on the real level:
+## - which boss a wave sends, wave 31 as the winning one, its lane
+## - a plain move marks the ground, hits who stays, misses who leaves, and is cut short without a trace
+## - moves are picked by range, stage and cooldown; the boss goes for the commander, or the barrier without one
+## - pools, blades and props; the smear of a blinded commander; what a boss put down goes with it
+
+
+func run() -> void:
+	test_waves()
+	await test_plain_move()
+	await test_choice()
+	await test_targets()
+	await test_ground()
+	await test_props()
+	await test_blind()
+
+
+func test_waves() -> void:
+	var fair := true
+	var orders := {}
+	for run_seed in range(1, 40):
+		waves.run_seed = run_seed
+		var order: Array[StringName] = []
+		for wave in range(5, 31, 5):
+			order.append(waves.get_boss_id(wave))
+		orders[str(order)] = true
+		for i in 3:
+			fair = fair and order.slice(0, 3).has(order[i + 3]) and order.count(order[i]) == 2
+		for i in 5:
+			fair = fair and order[i] != order[i + 1]
+	assert_true(fair, "every boss comes once before any comes again, never twice in a row")
+	assert_true(orders.size() > 4, "in another order with another seed")
+	waves.run_seed = 5
+	assert_true(waves.is_boss_wave(31) and not waves.is_boss_wave(32) and waves.get_boss_id(31) == &"demon_lord", "wave 31 is the Demon Lord's")
+	assert_true(waves.get_boss_scene(31) == DarkPointGame.BOSSES[&"demon_lord"], "with its own scene")
+	assert_true(waves.get_boss_zone(31).name == &"Lane1" and waves.get_wave_zones(31).has(waves.get_boss_zone(31)), "it comes through lane 1")
+	assert_true(waves.is_scripted_wave(31) and waves.wave_script.has_mults(31), "the wave is written out like the others")
+	var units := waves.generate_wave_composition(31, 5)
+	assert_true(units.size() == 4 and units.all(func(unit: Dictionary) -> bool: return DarkPointGame.DEMONS.has(unit.id)), "with four demons beside it")
+	var mode := GameModeData.of_run(get_tree())
+	assert_true(mode.last_wave() == 31 and GameModeData.load_mode(GameModeData.CAMPAIGN).last_wave() == GameConfig.victory_wave,
+			"only this map is won at wave 31")
+	var named: bool = DarkPointGame.boss_list().all(func(data: BossData) -> bool: return tr(StringName(data.display_name_key)) != data.display_name_key)
+	assert_true(DarkPointGame.boss_list().size() == 4 and named, "every boss has a name")
+
+
+func _plain(id: StringName, ground: DemonBossMove.Ground) -> DemonBossMove:
+	var m := DemonBossMove.new()
+	m.id = id
+	m.ground = ground
+	m.windup = 0.5
+	m.recover = 0.2
+	return m
+
+
+func test_plain_move() -> void:
+	var marks := [0, 0]
+	var on_mark := func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks[0] += 1 if kind == DemonArea.MARK else 0
+	var on_clear := func(kind: StringName, _p: Vector3) -> void: marks[1] += 1 if kind == DemonArea.MARK else 0
+	EventBus.telegraph_started.connect(on_mark)
+	EventBus.telegraph_cancelled.connect(on_clear)
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(33.0, 79.0))
+	var m := _plain(&"test", DemonBossMove.Ground.SELF)
+	m.hits = 2
+	var hp: int = commander.health.hp
+	boss.start_move(m, commander)
+	assert_true(boss.is_in_attack_state() and marks[0] == 1 and commander.health.hp == hp, "a move marks its ground first")
+	await until(func() -> bool: return boss.move == null, 5.0)
+	assert_true(marks[0] == 2 and commander.health.hp < hp, "then hits, as often as it says")
+	hp = commander.health.hp
+	m.hits = 1
+	boss.start_move(m, commander)
+	commander.global_position = at(30.0, 60.0)
+	await until(func() -> bool: return boss.move == null, 5.0)
+	assert_true(commander.health.hp == hp, "who walks off is not hit")
+	await put_commander(at(30.0, 79.0))
+	hp = commander.health.hp
+	boss.start_move(m, commander)
+	boss.stop_attack_sequence()
+	await frames(50)
+	assert_true(boss.move == null and marks[1] == 1 and commander.health.hp == hp, "cut short it clears its mark and never lands")
+	EventBus.telegraph_started.disconnect(on_mark)
+	EventBus.telegraph_cancelled.disconnect(on_clear)
+	await clean()
+
+
+func test_choice() -> void:
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(33.0, 79.0))
+	boss.data = boss.data.duplicate()
+	var near := _plain(&"near", DemonBossMove.Ground.SELF)
+	near.max_range = 5.0
+	var far := _plain(&"far", DemonBossMove.Ground.SELF)
+	far.min_range = 6.0
+	far.max_range = 20.0
+	var late := _plain(&"late", DemonBossMove.Ground.SELF)
+	late.first_stage = 2
+	late.once = true
+	boss.boss().moves.assign([near, far, late])
+	boss._target = commander
+	assert_true(boss._choose(3.0) == near and boss._choose(10.0) == far, "a move is picked by its range")
+	boss._cooldowns[&"near"] = 5.0
+	assert_true(boss._choose(3.0) == null, "not while it cools down")
+	set_hp_share(boss, 0.55)
+	await frames(2)
+	assert_true(boss.stage == 2 and boss._choose(3.0) == late, "the second stage opens its own")
+	boss._used[&"late"] = true
+	assert_true(boss._choose(3.0) == null, "one that comes once comes once")
+	set_hp_share(boss, 0.2)
+	await frames(2)
+	assert_true(boss.stage == 3, "the third stage follows")
+	await clean()
+
+
+func test_targets() -> void:
+	await put_commander(at(30.0, -94.0))
+	var boss := spawn_boss(&"black_dragon", at(33.0, 79.0))
+	await frames(3)
+	assert_true(boss._target == commander, "the commander is its target from across the map")
+	var far := flat(boss.global_position, commander.global_position)
+	await until(func() -> bool: return flat(boss.global_position, commander.global_position) < far - 6.0, 12.0)
+	assert_true(flat(boss.global_position, commander.global_position) < far - 6.0, "and it walks there")
+	commander.health.hp = 0
+	boss.global_position = at(16.0, 79.0)
+	await frames(3)
+	assert_true(boss._target == barrier, "without one it goes for the barrier")
+	var hp := barrier.health.hp
+	boss._rest = 0.0
+	await until(func() -> bool: return barrier.health.hp < hp, 15.0)
+	assert_true(barrier.health.hp < hp and flat(boss.global_position, Vector3.ZERO) > 7.0, "and strikes it from outside")
+	await clean()
+
+
+func test_ground() -> void:
+	await put_commander(at(32.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(36.0, 79.0))
+	var m := _plain(&"strip", DemonBossMove.Ground.LINE)
+	m.size = 9.0
+	m.pool_seconds = 1.0
+	boss.start_move(m, commander)
+	await until(func() -> bool: return boss.move == null, 4.0)
+	var pools := left("DemonPool")
+	assert_true(pools.size() == 1 and (pools[0] as DemonPool)._area.shape == DemonArea.Shape.LINE, "a strip leaves a strip of ground")
+	var hp: int = commander.health.hp
+	await frames(40)
+	assert_true(commander.health.hp < hp, "which goes on hurting")
+	await until(func() -> bool: return left("DemonPool").is_empty(), 4.0)
+	assert_true(left("DemonPool").is_empty(), "for its time")
+	var wave := (load("res://entities/enemy/demon/boss/demon_wave.tscn") as PackedScene).instantiate() as DemonWave
+	level.add_child(wave)
+	hp = commander.health.hp
+	var blow := boss.strike_of(1.0)
+	wave.send(at(36.0, 79.0), -at(1.0, 79.0), 14.0, 9.0, 1.2, blow, boss.boss().blow_material)
+	await until(func() -> bool: return left("DemonWave").is_empty(), 4.0)
+	assert_true(left("DemonWave").is_empty() and commander.health.hp == hp - blow.amount, "a blade hits once on its way past")
+	assert_true(flat(boss.floor_spot(Vector3(1.0, 0.0, 0.5)), Vector3.ZERO) > 7.5, "nothing is put down inside the barrier")
+	boss.global_position = at(20.0, 79.0)
+	assert_true(boss.clear_way(-at(1.0, 79.0), 30.0) < 14.0, "a dash stops before the barrier")
+	await clean()
+
+
+func test_props() -> void:
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(36.0, 79.0))
+	var seen := {}
+	for kind: StringName in [&"broken", &"expired"]:
+		var prop := (load("res://entities/enemy/demon/living_altar.tscn") as PackedScene).instantiate()
+		prop.set_script(load("res://entities/enemy/demon/boss/demon_prop.gd"))
+		prop.data = DemonData.new()
+		prop.hits_to_break = 3
+		prop.life = 0.4 if kind == &"expired" else 0.0
+		boss.place(prop, at(33.0, 90.0))
+		prop.connect(kind, func() -> void: seen[kind] = true)
+		if kind == &"broken":
+			prop.take_damage(sword_hit(5000))
+			prop.take_damage(sword_hit(1))
+			assert_true(not prop.is_dead and prop.health.hp == 1, "a prop that counts hits loses one for each, however hard")
+			prop.take_damage(sword_hit(1))
+	await until(func() -> bool: return seen.size() == 2, 3.0)
+	assert_true(seen.size() == 2, "it says when it breaks and when its time is up")
+	var egg := (load("res://entities/enemy/demon/boss/brood_queen/dragon_egg.tscn") as PackedScene).instantiate() as DragonEgg
+	egg.layer = boss
+	egg.life = 0.3
+	boss.place(egg, at(33.0, 100.0))
+	var young: Array[Enemy] = []
+	egg.hatched.connect(func(whelp: Enemy) -> void: young.append(whelp))
+	await until(func() -> bool: return not young.is_empty(), 3.0)
+	assert_true(young.size() == 1 and young[0].data.id == &"dragon_whelp" and flat(young[0].global_position, at(33.0, 100.0)) < 2.0, "an egg left alone hatches a whelp")
+	var last := (load("res://entities/enemy/demon/living_altar.tscn") as PackedScene).instantiate() as Enemy
+	boss.place(last, at(33.0, 90.0))
+	assert_true(boss.placed().size() == 1, "the boss knows what is left")
+	boss.kill_as_commander()
+	await frames(3)
+	assert_true(boss.is_dead and (not is_instance_valid(last) or last.is_dead), "and it goes when the boss dies")
+	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 3.0)
+	assert_true(get_tree().get_nodes_in_group(&"boss").is_empty(), "the body too")
+	await clean()
+
+
+func test_blind() -> void:
+	var veil := BlindVeil.new()
+	add_child(veil)
+	EventBus.commander_blinded.emit(0.4)
+	await frames(10)
+	assert_true(veil.is_blind() and veil._screen.visible, "a blinded commander sees a smear")
+	await until(func() -> bool: return not veil._screen.visible, 3.0)
+	assert_true(not veil.is_blind() and not veil._screen.visible, "which clears")
+	veil.queue_free()
