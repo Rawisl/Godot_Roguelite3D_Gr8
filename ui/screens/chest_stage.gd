@@ -152,6 +152,8 @@ var _holder := SubViewportContainer.new()
 var _seam_material := StandardMaterial3D.new()
 var _inside_material := StandardMaterial3D.new()
 var _tween: Tween
+## How fast play_tier() goes: 1 is the timing of the exports.
+var play_speed := 1.0
 var _flash_tween: Tween
 var _tier := 0
 var _final := false
@@ -266,6 +268,7 @@ func play_tier(tier: int, final: bool) -> void:
 	_inside_material.albedo_color = _colour
 	_inside_material.emission = _colour
 	_tween = create_tween()
+	_tween.set_speed_scale(play_speed)
 	_tween.tween_interval(rest_time)
 	# The shake: short separate jolts, left then right, each one stronger than the one before.
 	var side := -1.0

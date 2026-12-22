@@ -53,24 +53,17 @@ static func merge(results: Array[Dictionary]) -> Array[Dictionary]:
 	return merged_list
 
 
-## Splits merged entries into screens: one tier at a time, low to high, at most per_page cards on a
-## screen. A page: {"tier", "cards", "first" (the first page of its tier), "final" (a page of the highest
-## tier that came)}.
+## Splits merged entries into screens of at most per_page cards, in the order they stand in: low tiers
+## first, so the best cards come last. A page: {"tier" (the highest on it), "cards"}.
 static func paginate(merged: Array[Dictionary], per_page: int) -> Array[Dictionary]:
-	var top := -1
-	for entry in merged:
-		top = maxi(top, int(entry["tier"]))
 	var pages: Array[Dictionary] = []
-	for tier in RewardConfig.Tier.size():
-		var of_tier: Array[Dictionary] = []
-		for entry in merged:
-			if int(entry["tier"]) == tier:
-				of_tier.append(entry)
-		var start := 0
-		while start < of_tier.size():
-			pages.append({"tier": tier, "cards": of_tier.slice(start, start + maxi(per_page, 1)),
-					"first": start == 0, "final": tier == top})
-			start += maxi(per_page, 1)
+	var step := maxi(per_page, 1)
+	for start in range(0, merged.size(), step):
+		var cards := merged.slice(start, start + step)
+		var top := 0
+		for entry in cards:
+			top = maxi(top, int(entry["tier"]))
+		pages.append({"tier": top, "cards": cards})
 	return pages
 
 

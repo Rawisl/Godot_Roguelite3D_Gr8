@@ -15,6 +15,9 @@ const NAME_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var locked_tint := Color(0.7, 0.7, 0.7, 1.0)
 ## The bar fill of a card that can be upgraded now.
 @export var ready_bar_color := Color(0.94, 0.64, 0.23, 1.0)
+@export var ready_text_color := Color("1c1f26")
+## Letters of the shards on the bar.
+@export var count_size := 19
 
 var card_id: StringName
 
@@ -45,7 +48,8 @@ func _init() -> void:
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count.add_theme_font_override(&"font", NAME_FONT)
-	_count.add_theme_font_size_override(&"font_size", 16)
+	_count.add_theme_font_size_override(&"font_size", count_size)
+	_count.add_theme_color_override(&"font_color", Color.WHITE)
 	_count.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 	_count.add_theme_constant_override(&"outline_size", 4)
 	_count.add_to_group(CapsText.KEEP_CASE)
@@ -86,6 +90,8 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		fill.bg_color = ready_bar_color
 		fill.set_corner_radius_all(4)
 		_bar.add_theme_stylebox_override(&"fill", fill)
+		_count.add_theme_color_override(&"font_color", ready_text_color)
+		_count.add_theme_constant_override(&"outline_size", 0)
 	else:
 		_bar.remove_theme_stylebox_override(&"fill")
 	var frame := StyleBoxFlat.new()
