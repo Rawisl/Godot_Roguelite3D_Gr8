@@ -60,6 +60,7 @@ func _ready() -> void:
 	await test_low_tier_hits()
 	await test_high_tier_hits()
 	await test_close_enemy_takes_one_wave_a_turn()
+	await test_overshoot_hits_no_one_twice()
 	await test_commander_spins_for_the_burst()
 	await test_dodge_cuts_the_burst()
 
@@ -201,6 +202,25 @@ func test_close_enemy_takes_one_wave_a_turn() -> void:
 				"%s tier: the close enemy takes %d wave hits, one a turn (got %d)" % ["high" if high else "low", turns, close.count(WAVE_DAMAGE)])
 		assert_true(far.count(WAVE_DAMAGE) >= 1, "%s tier: a wave still reaches an enemy 5 m out" % ["high" if high else "low"])
 		for node in [close, far, caster]:
+			node.free()
+		await get_tree().process_frame
+
+
+func test_overshoot_hits_no_one_twice() -> void:
+	print("\n[GROUP 4c] The last 30 degrees of the swing pass no enemy a second time")
+	for high in [false, true]:
+		var caster := _new_caster()
+		var on_aim := _new_enemy(Vector3(2.0, 0, 0))
+		var past_aim := _new_enemy(Vector3(2.0, 0, 0.5))
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var skill := TimedSkill.spawn(BladeTempestSkill.new(), caster, BLADE_TEMPEST, 1, 1.0, Vector3.ZERO, high) as BladeTempestSkill
+		_run(skill)
+		var turns := BladeTempestSkill.turns(high)
+		for enemy: DummyEnemy in [on_aim, past_aim]:
+			assert_true(enemy.count(WHIRL_DAMAGE) == turns, "%s tier: an enemy the overshoot passes again is hit %d times, once a turn (got %d)"
+					% ["high" if high else "low", turns, enemy.count(WHIRL_DAMAGE)])
+		for node in [on_aim, past_aim, caster]:
 			node.free()
 		await get_tree().process_frame
 
