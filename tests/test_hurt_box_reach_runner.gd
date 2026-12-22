@@ -9,6 +9,7 @@ extends Node3D
 ## - towers pick and range-check by the hurt box edge, min_range included
 ## - cannon blast radius and falloff are measured to the hurt box
 ## - a projectile impact is measured to the hurt box
+## - a PC skill snaps to an enemy whose hurt box edge is within the snap radius of the cursor, not past it
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
@@ -41,6 +42,7 @@ func _ready() -> void:
 	await test_tower_range_and_min_range()
 	await test_cannon_blast()
 	await test_projectile_impact()
+	await test_skill_snap_radius()
 	await test_tc1_parts_match_data()
 	await test_tc2_part_cap()
 	await test_tc3_nearest_over_parts()
@@ -364,6 +366,30 @@ func test_projectile_impact() -> void:
 	proj._on_impact_at_target()
 	assert_true(_hp(b) == hp, "lands 1.2 m from the edge: miss")
 	_clear([proj, b])
+
+
+## The cursor sits past the Grunt on the x axis, so the gap to it is the one to the capsule surface.
+func test_skill_snap_radius() -> void:
+	print("\n[GROUP 7] PC skill aim snaps inside the cursor radius only")
+	var cmd := COMMANDER_SCENE.instantiate() as CharacterBody3D
+	add_child(cmd)
+	cmd.set_physics_process(false)
+	EventBus.reward_picked.emit(&"firebomb", &"ACTIVE", 1)
+	var grunt := _grunt(Vector3(4.0, 0, 0))
+	await _physics_frames()
+	var spot := Vector3(4.0, 0, 0)
+	var edge_x := spot.x + _grunt_radius()
+	var snap: float = GameConfig.skill_snap_radius
+	cmd.aim_dir = Vector3.RIGHT
+
+	cmd.aim_point = Vector3(edge_x + snap - 0.01, 0, 0)
+	assert_true(cmd.auto_skill_spot(0).is_equal_approx(spot), "hurt box edge 0.01 m inside the radius: the skill lands on the enemy")
+	cmd.aim_point = Vector3(edge_x + snap + 0.01, 0, 0)
+	assert_true(not cmd.auto_skill_spot(0).is_finite(), "hurt box edge 0.01 m outside the radius: no snap, the skill follows the mouse")
+	# The same enemy is still in reach of the skill, so only the cursor radius refused it.
+	cmd.aim_point = Vector3.INF
+	assert_true(cmd.auto_skill_spot(0).is_equal_approx(spot), "without a cursor the enemy in reach is picked")
+	_clear([grunt, cmd])
 
 
 func _spawn_boss(scene: PackedScene, boss_data: BossData, pos: Vector3) -> BossEnemy:
