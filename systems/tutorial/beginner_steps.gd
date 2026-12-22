@@ -251,7 +251,8 @@ const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_PASSIVE, CAR
 ## A step is learned only once it is over: a run left in the middle of one teaches it again.
 const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
 	WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CALL_WAVE]
-## Of those, the ones that end at once when done before; the others wait for the fight.
+## Of those, the ones that end at once when done before; the others wait for the fight. The wait for the dash
+## is not learned itself: it goes with the dash it leads to (BeginnerRun._set_quiet).
 const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, WAIT_DASH, DASH, TAUNT,
 	CALL_WAVE]
 ## Of those, the ones a real run never shows any more, as if done before: the break before wave 2 runs
