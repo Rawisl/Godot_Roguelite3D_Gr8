@@ -1041,4 +1041,5 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | demon_portal | lõi `#08000F`, vệt xoáy `#BF33FF` | Cổng của Kẻ mở cổng | `art/materials/demon_portal.tres` (`core_color`, `arm_color`, `arms`, `twist`, `speed`) |
 | demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
 | demon_link | `#F23359` | Sợi máu của Kẻ đổi mạng lúc chết | `art/materials/demon_link.tres` |
+| blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
 | seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |

@@ -2030,6 +2030,15 @@ enemy.ward_bearer,Quỷ miễn nhiễm
 enemy.mana_leech,Kẻ hút năng lượng
 enemy.blade_breaker,Quỷ bẻ vũ khí
 enemy.living_altar,Bệ hiến tế sống
+enemy.black_dragon,Hắc long
+enemy.brood_queen,Long hậu
+enemy.dragon_whelp,Rồng non
+enemy.dragon_egg,Trứng rồng
+enemy.abyss_duelist,Kiếm quỷ vực sâu
+enemy.planted_sword,Kiếm cắm đất
+enemy.demon_lord,Chúa quỷ
+enemy.lord_double,Bóng Chúa quỷ
+enemy.lord_chain,Xích chúa
 enemy.pillar_stalker,Quỷ bắn tỉa đỉnh cột
 alert.dark_surge,Đủ Hắc ấn: cả wave mạnh lên
 alert.living_altar,Bệ hiến tế sống trồi lên trên đường

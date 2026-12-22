@@ -1,8 +1,8 @@
 extends Node
 ## The dark point map's run: main.tscn with its level swapped for this map and its own mode rules.
 ## Opened with F6 it starts a run by itself.
-# TODO(kiezroth): when the ice map is on main, give the wave manager here this map's own bosses, with wave 31
-# as its last boss wave; until then the wave script names the campaign's bosses.
+# TODO(kiezroth): when the Shadow Dragon, the Sacrifice Hierophant and the Chained Dragon are built, add them to BOSSES
+# and to boss_pool in data/config/game_modes/dark_point.tres, so that no boss comes twice in a run.
 
 const LEVEL := preload("res://levels/dark_point/dark_point_level.tscn")
 const WAVES := preload("res://levels/dark_point/waves/dark_point_wave_script.tres")
@@ -23,6 +23,14 @@ const DEMONS: Dictionary[StringName, PackedScene] = {
 	&"pile_giant": preload("res://entities/enemy/demon/pile_giant.tscn"),
 	&"living_altar": preload("res://entities/enemy/demon/living_altar.tscn"),
 }
+## Boss id -> scene. Which of them a wave sends is the mode's (GameModeData.boss_pool, final_boss).
+const BOSSES: Dictionary[StringName, PackedScene] = {
+	&"black_dragon": preload("res://entities/enemy/demon/boss/black_dragon/black_dragon.tscn"),
+	&"brood_queen": preload("res://entities/enemy/demon/boss/brood_queen/brood_queen.tscn"),
+	&"abyss_duelist": preload("res://entities/enemy/demon/boss/abyss_duelist/abyss_duelist.tscn"),
+	&"demon_lord": preload("res://entities/enemy/demon/boss/demon_lord/demon_lord.tscn"),
+}
+const BOSS_DATA := "res://data/bosses/demon/%s.tres"
 
 
 func _enter_tree() -> void:
@@ -43,11 +51,24 @@ func _enter_tree() -> void:
 	dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
 
 
-## The Dark Seals under the status plate, which carries them along on a phone.
+## The Dark Seals under the status plate, which carries them along on a phone; the names of this map's bosses for
+## the parts of the HUD that show one; and the smear of a blinded commander.
 func _ready() -> void:
+	add_child(BlindVeil.new())
 	var hud := find_child("Hud", true, false)
-	if hud != null:
-		hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
+	if hud == null:
+		return
+	hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
+	for node in hud.find_children("*", "Control", true, false):
+		if node.get(&"bosses") is Array[BossData]:
+			node.set(&"bosses", boss_list())
+
+
+static func boss_list() -> Array[BossData]:
+	var list: Array[BossData] = []
+	for id in BOSSES:
+		list.append(load(BOSS_DATA % id) as BossData)
+	return list
 
 
 ## Gives a wave manager this map's demons and waves.
@@ -55,5 +76,7 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_script = WAVES
 	waves.wave_table = TABLE
 	waves.enemy_scenes = DEMONS
+	waves.boss_scenes = BOSSES
+	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
 	# The hidden boss after the last wave belongs to the arena's story.
 	waves.hidden_boss_id = &""

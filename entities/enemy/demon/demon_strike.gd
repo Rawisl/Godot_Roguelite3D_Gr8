@@ -1,6 +1,6 @@
 class_name DemonStrike
 extends RefCounted
-## One demon's area hit, with its damage taken down while the demon lives, so a meteor already falling
+## One demon's or boss's area hit, with its damage taken down while it lives, so a meteor already falling
 ## lands the same after its caster died. Hurts the commander, the towers whose pedestal it touches and
 ## the round Fortress; never other demons.
 
@@ -11,10 +11,12 @@ var fortress_factor: float
 var is_dot := false
 ## Metres it pushes the commander away.
 var push := 0.0
+## Bodies it leaves alone: a blow that lasts adds those it has hit already.
+var spared: Array[Node3D] = []
 var _source: WeakRef
 
 
-func _init(unit: DemonEnemy, p_amount: int) -> void:
+func _init(unit: Enemy, p_amount: int) -> void:
 	amount = p_amount
 	damage_type = unit.data.damage_type
 	_source = weakref(unit)
@@ -32,16 +34,16 @@ func land_in(tree: SceneTree, area: DemonArea) -> Array[Node3D]:
 	var hits: Array[Node3D] = []
 	for node in tree.get_nodes_in_group(&"commander"):
 		var hero := node as Node3D
-		if hero != null and area.touches(hero.global_position, Enemy.HERO_HIT_RADIUS):
+		if hero != null and not spared.has(hero) and area.touches(hero.global_position, Enemy.HERO_HIT_RADIUS):
 			hero.call(&"take_damage", _hit(1.0, _source.get_ref(), hero.global_position - area.origin, push))
 			hits.append(hero)
 	for node in tree.get_nodes_in_group(&"tower"):
 		var tower := node as Tower
-		if tower != null and tower.health.hp > 0 and area.touches(tower.global_position, DemonEnemy.FOOTING):
+		if tower != null and not spared.has(tower) and tower.health.hp > 0 and area.touches(tower.global_position, DemonEnemy.FOOTING):
 			tower.take_damage(_hit(structure_factor))
 			hits.append(tower)
 	var fortress := tree.get_first_node_in_group(&"fortress") as Fortress
-	if fortress != null and area.touches(fortress.global_position, Enemy._ring_radius(fortress)):
+	if fortress != null and not spared.has(fortress) and area.touches(fortress.global_position, Enemy._ring_radius(fortress)):
 		fortress.take_damage(_hit(fortress_factor))
 		hits.append(fortress)
 	return hits

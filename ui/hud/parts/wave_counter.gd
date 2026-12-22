@@ -108,7 +108,7 @@ func _write_wave() -> void:
 		_skull.self_modulate = boss_skull_color
 		return
 	_wave.remove_theme_color_override(&"font_color")
-	var victory := GameConfig.victory_wave
+	var victory := GameModeData.of_run(get_tree()).last_wave()
 	var endless := victory > 0 and _wave_index > victory
 	_endless.visible = endless
 	if victory > 0 and not endless:

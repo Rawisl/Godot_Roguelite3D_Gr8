@@ -1,0 +1,2 @@
+class_name DemonLord
+extends DemonBoss

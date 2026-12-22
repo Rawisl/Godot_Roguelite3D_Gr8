@@ -1,7 +1,7 @@
 class_name DemonPool
 extends MeshInstance3D
 ## Ground a blow leaves burning or fouled: it hurts whoever stands in it on every beat, and may slow the
-## commander. It is a circle, or the cone its blow covered. It stays its time whether the demon that laid it lives or not, and shows in the dark.
+## commander. It has the shape of the area it is given: a circle, a cone or a strip. It stays its time whether the demon that laid it lives or not, and shows in the dark.
 
 const SHRINK_TIME := 0.4
 
@@ -13,7 +13,7 @@ var _clock := 0.0
 var _slows := false
 
 
-func lay(area: DemonArea, numbers: DemonData, strike: DemonStrike, look: Material) -> void:
+func lay(area: DemonArea, seconds: float, interval: float, slows: bool, strike: DemonStrike, look: Material) -> void:
 	global_position = Vector3(area.origin.x, 0.05, area.origin.z)
 	material_override = look
 	_strike = strike
@@ -22,9 +22,13 @@ func lay(area: DemonArea, numbers: DemonData, strike: DemonStrike, look: Materia
 	if area.shape == DemonArea.Shape.CONE:
 		rotation.y = atan2(area.way.x, area.way.z)
 		ShaderParams.set_param(self, &"half_arc", deg_to_rad(area.arc_deg) * 0.5)
-	_left = numbers.pool_seconds
-	_beat = maxf(numbers.pool_interval, 0.1)
-	_slows = numbers.pool_slows
+	elif area.shape == DemonArea.Shape.LINE:
+		rotation.y = atan2(area.way.x, area.way.z)
+		global_position += area.way * area.reach * 0.5
+		ShaderParams.set_param(self, &"strip", area.reach / maxf(area.width, 0.01))
+	_left = seconds
+	_beat = maxf(interval, 0.1)
+	_slows = slows
 	_resize()
 
 
@@ -48,5 +52,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _resize() -> void:
-	var size := _area.reach * 2.0 * clampf(_left / SHRINK_TIME, 0.05, 1.0)
+	var share := clampf(_left / SHRINK_TIME, 0.05, 1.0)
+	if _area.shape == DemonArea.Shape.LINE:
+		scale = Vector3(_area.width * share, 1.0, _area.reach)
+		return
+	var size := _area.reach * 2.0 * share
 	scale = Vector3(size, 1.0, size)

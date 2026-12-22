@@ -302,7 +302,8 @@ func _lay_pool() -> void:
 		ground = DemonArea.circle(_blow_area.origin, demon().pool_radius)
 	var pool := POOL.instantiate() as DemonPool
 	get_parent().add_child(pool)
-	pool.lay(ground, demon(), DemonStrike.new(self, maxi(1, roundi(hit_damage() * demon().pool_power))), pool_material)
+	pool.lay(ground, demon().pool_seconds, demon().pool_interval, demon().pool_slows,
+			DemonStrike.new(self, maxi(1, roundi(hit_damage() * demon().pool_power))), pool_material)
 
 
 func _hero_hp(hero: Node3D) -> int:

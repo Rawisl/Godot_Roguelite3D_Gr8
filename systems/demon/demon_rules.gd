@@ -8,7 +8,6 @@ extends Node3D
 ## - black spots: where a demon was killed, for the kinds that feed on them
 ## - the Living Altar that rises on a lane of the wave every few waves, and the bargain it offers
 ## Levels without the node have none of it.
-# TODO(kiezroth): when the dark point's bosses are in, have each read boss_notches() as it spawns for its own bonus
 
 const GROUP := &"demon_rules"
 const SPOT_SCENE := preload("res://systems/demon/black_spot.tscn")
