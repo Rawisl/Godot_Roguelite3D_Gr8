@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://fyu60evb23hg"]
+[gd_resource type="Resource" script_class="CaveBroodData" format=3 uid="uid://fyu60evb23hg"]
 ; The cocoon and rift of the underground map (levels/cave/brood.gd). Not in balance.xlsx yet.
 ; base_hp is replaced per cocoon by what it carries (brood_director.gd, cocoon_hp).
 
-[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_h4kaj"]
+[ext_resource type="Script" uid="uid://hrwmhdey145g" path="res://common/cave_brood_data.gd" id="1_h4kaj"]
 
 [resource]
 script = ExtResource("1_h4kaj")
@@ -51,4 +51,4 @@ revive_count = 0
 revive_delay = 0
 revive_dmg_mult = 1
 revive_hp_pct = 1
-metadata/_custom_type_script = "uid://b5nxx0eyswlc0"
+metadata/_custom_type_script = "uid://hrwmhdey145g"

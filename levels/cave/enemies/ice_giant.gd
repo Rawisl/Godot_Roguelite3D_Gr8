@@ -8,38 +8,9 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 const BroodScript := preload("res://levels/cave/brood.gd")
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
-## The commander this close draws it off its post.
-const LEAVE_POST := 10.0
-## How far from the source it stands.
-const POST_DISTANCE := 3.2
-const SLAM_RANGE := 3.6
-const SLAM_RADIUS := 4.2
-const SLAM_WARNING := 1.1
-const SLAM_DAMAGE := 1.8
-const SLAM_KNOCKBACK := 6.0
-const SLAM_COOLDOWN := 6.0
-## Quiet time after either skill, with only its swings, so one is over before the next is called.
-const SKILL_GAP := 3.0
 const SLAM_CLIP := &"melee/Melee_2H_Slam"
 ## Seconds into the slam clip at which the axe meets the ground.
 const SLAM_CLIP_HIT := 0.95
-const BREATH_REACH := 9.0
-## Nearer than this it does not breathe: that is the slam's ground.
-const BREATH_MIN := 4.0
-## A short first wait, so it breathes while the commander is still far off.
-const FIRST_SKILL := 0.4
-const BREATH_WIDTH := 2.8
-const BREATH_WARNING := 1.0
-## Times the breath bites, BREATH_STEP apart.
-const BREATH_BITES := 3
-const BREATH_STEP := 0.35
-const BREATH_DAMAGE := 0.4
-const BREATH_SLOW := 0.45
-const BREATH_SLOW_SECONDS := 1.5
-const BREATH_COOLDOWN := 7.0
-const SHATTER_SECONDS := 1.0
-const ENRAGE_SPEED := 1.4
-const ENRAGE_INTERVAL := 0.7
 
 var broken := false
 
@@ -50,10 +21,22 @@ var _aim := Vector3.FORWARD
 var _struck := false
 
 
+static var _giant_data_defaults: IceGiantData
+
+## This unit's numbers, from its data (IceGiantData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _giant_data() -> IceGiantData:
+	if data is IceGiantData:
+		return data as IceGiantData
+	if _giant_data_defaults == null:
+		_giant_data_defaults = IceGiantData.new()
+	return _giant_data_defaults
+
+
 func _ready() -> void:
 	super()
 	add_to_group(&"cave_warder")
-	skill_cooldown = FIRST_SKILL
+	skill_cooldown = _giant_data().first_skill
 
 
 func _physics_process(delta: float) -> void:
@@ -63,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	# After the skill in hand, not in the middle of it.
 	if not broken and not is_dead and skill == &"" and current_state != Enums.EnemyState.STAGGER \
-			and health.hp <= health.max_hp * 0.5:
+			and health.hp <= health.max_hp * _giant_data().shatter_at_hp:
 		_shatter()
 
 
@@ -95,10 +78,10 @@ func _post() -> Node3D:
 
 func _hold_ground(_delta: float) -> bool:
 	var post := _post()
-	if post == null or hero_within(LEAVE_POST) != null:
+	if post == null or hero_within(_giant_data().leave_post) != null:
 		return false
 	change_state(Enums.EnemyState.ADVANCE)
-	if flat_distance(post.global_position) > POST_DISTANCE:
+	if flat_distance(post.global_position) > _giant_data().post_distance:
 		walk_to(post.global_position)
 		keep_clip(data.anim_walk)
 	else:
@@ -109,27 +92,28 @@ func _hold_ground(_delta: float) -> bool:
 
 
 func _try_skill() -> void:
-	var hero := hero_within(BREATH_REACH)
+	var hero := hero_within(_giant_data().breath_reach)
 	if hero == null:
 		return
 	var distance := flat_distance(hero.global_position)
-	if distance <= SLAM_RANGE and _slam_left <= 0.0:
+	if distance <= _giant_data().slam_range and _slam_left <= 0.0:
 		start_skill(&"slam")
 		face(hero.global_position)
 		_struck = false
-		warn_circle(&"giant_slam", global_position, SLAM_RADIUS, SLAM_WARNING)
-		play_anim(SLAM_CLIP, SLAM_CLIP_HIT / SLAM_WARNING)
+		warn_circle(&"giant_slam", global_position, _giant_data().slam_radius, _giant_data().slam_warning)
+		play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _giant_data().slam_warning)
 		# Frost gathering overhead while the axe goes up.
 		Fx.stream(get_parent(), global_position + Vector3.UP * 0.3, global_position + Vector3.UP * 4.2, 28.0,
-				SLAM_WARNING * 0.6, 24, 0.55, Fx.FROST)
-	elif not broken and distance >= BREATH_MIN and _breath_left <= 0.0:
+				_giant_data().slam_warning * 0.6, 24, 0.55, Fx.FROST)
+	elif not broken and distance >= _giant_data().breath_min and _breath_left <= 0.0:
 		start_skill(&"breath")
 		face(hero.global_position)
 		_aim = _facing()
 		_bites = 0
-		warn_line(&"frost_breath", _aim, BREATH_REACH, BREATH_WIDTH, BREATH_WARNING)
+		warn_line(&"frost_breath", _aim, _giant_data().breath_reach, _giant_data().breath_width,
+				_giant_data().breath_warning)
 		play_anim(&"general/Idle_B", 1.4)
-		Fx.flash(get_parent(), _mouth(), Fx.FROST, 2.4, BREATH_WARNING)
+		Fx.flash(get_parent(), _mouth(), Fx.FROST, 2.4, _giant_data().breath_warning)
 
 
 ## Where the breath comes from: the mouth of the head that breathes.
@@ -142,29 +126,30 @@ func _tick_skill(_delta: float) -> void:
 	var model := get_node(^"Model") as Node3D
 	match skill:
 		&"slam":
-			if not _struck and skill_time >= SLAM_WARNING:
+			if not _struck and skill_time >= _giant_data().slam_warning:
 				_struck = true
 				_land_slam()
-			model.rotation.x = -0.18 * (skill_time / SLAM_WARNING) if not _struck else 0.22
-			if skill_time >= SLAM_WARNING + 0.8:
+			model.rotation.x = -0.18 * (skill_time / _giant_data().slam_warning) if not _struck else 0.22
+			if skill_time >= _giant_data().slam_warning + 0.8:
 				model.rotation.x = 0.0
-				_slam_left = SLAM_COOLDOWN
-				end_skill(SKILL_GAP)
+				_slam_left = _giant_data().slam_cooldown
+				end_skill(_giant_data().skill_gap)
 		&"breath":
-			var done := BREATH_WARNING + BREATH_BITES * BREATH_STEP + 0.3
+			var done := _giant_data().breath_warning + _giant_data().breath_bites * _giant_data().breath_step + 0.3
 			# Draws the breath in, then throws its head forward with it.
-			model.rotation.x = -0.2 * (skill_time / BREATH_WARNING) if skill_time < BREATH_WARNING else 0.2
-			if _bites < BREATH_BITES and skill_time >= BREATH_WARNING + _bites * BREATH_STEP:
+			var warning := _giant_data().breath_warning
+			model.rotation.x = -0.2 * (skill_time / warning) if skill_time < warning else 0.2
+			if _bites < _giant_data().breath_bites and skill_time >= warning + _bites * _giant_data().breath_step:
 				if _bites == 0:
 					_start_breath()
 				_bites += 1
 				_breathe()
 			if skill_time >= done:
 				model.rotation.x = 0.0
-				_breath_left = BREATH_COOLDOWN
-				end_skill(SKILL_GAP)
+				_breath_left = _giant_data().breath_cooldown
+				end_skill(_giant_data().skill_gap)
 		&"shatter":
-			if skill_time >= SHATTER_SECONDS:
+			if skill_time >= _giant_data().shatter_seconds:
 				end_skill(1.5)
 
 
@@ -172,23 +157,24 @@ func _land_slam() -> void:
 	var holder := get_parent()
 	var front := global_position + _facing() * 1.6
 	Fx.flash(holder, front + Vector3.UP * 0.6, Fx.PALE, 5.0, 0.25)
-	Fx.cracks(holder, global_position, SLAM_RADIUS, 2.0)
-	Fx.ring(holder, global_position, SLAM_RADIUS * 1.15, Fx.PALE, 0.45)
-	Fx.ring(holder, global_position, SLAM_RADIUS * 0.75, Fx.FROST, 0.6, 0.6)
+	Fx.cracks(holder, global_position, _giant_data().slam_radius, 2.0)
+	Fx.ring(holder, global_position, _giant_data().slam_radius * 1.15, Fx.PALE, 0.45)
+	Fx.ring(holder, global_position, _giant_data().slam_radius * 0.75, Fx.FROST, 0.6, 0.6)
 	# The ice runs outward: a low ring first, the tall one behind it.
-	Fx.spikes(holder, global_position, SLAM_RADIUS * 0.45, 8, 1.1, 0.03)
-	Fx.spikes(holder, global_position, SLAM_RADIUS * 0.85, 14, 1.9, 0.12)
+	Fx.spikes(holder, global_position, _giant_data().slam_radius * 0.45, 8, 1.1, 0.03)
+	Fx.spikes(holder, global_position, _giant_data().slam_radius * 0.85, 14, 1.9, 0.12)
 	Fx.shards(holder, front + Vector3.UP * 0.4, 18, 3.6, 0.45, 0.75)
-	Fx.cloud(holder, global_position + Vector3.UP * 0.3, SLAM_RADIUS * 0.7, 26, 1.5, Fx.FROST)
+	Fx.cloud(holder, global_position + Vector3.UP * 0.3, _giant_data().slam_radius * 0.7, 26, 1.5, Fx.FROST)
 	EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
-	strike_hero(global_position, SLAM_RADIUS, SLAM_DAMAGE, SLAM_KNOCKBACK)
+	strike_hero(global_position, _giant_data().slam_radius, _giant_data().slam_damage,
+			_giant_data().slam_knockback)
 
 
 func _start_breath() -> void:
 	var holder := get_parent()
 	var from := _mouth()
-	var to := global_position + _aim * BREATH_REACH + Vector3.UP * 0.5
-	var seconds := BREATH_BITES * BREATH_STEP
+	var to := global_position + _aim * _giant_data().breath_reach + Vector3.UP * 0.5
+	var seconds := _giant_data().breath_bites * _giant_data().breath_step
 	Fx.stream(holder, from, to, 9.0, seconds, 60, 1.25, Fx.FROST)
 	Fx.stream(holder, from, to, 4.0, seconds, 30, 0.6, Color(0.2, 0.6, 1.0))
 
@@ -196,9 +182,9 @@ func _start_breath() -> void:
 ## One bite of the breath: the ice it leaves creeps further out, and the commander in it is hurt.
 func _breathe() -> void:
 	var holder := get_parent()
-	var along := global_position + _aim * BREATH_REACH * (_bites - 0.4) / BREATH_BITES
-	Fx.spikes(holder, along, BREATH_WIDTH * 0.45, 6, 0.9, 0.08, 0.7)
-	Fx.cracks(holder, along, BREATH_WIDTH * 0.75)
+	var along := global_position + _aim * _giant_data().breath_reach * (_bites - 0.4) / _giant_data().breath_bites
+	Fx.spikes(holder, along, _giant_data().breath_width * 0.45, 6, 0.9, 0.08, 0.7)
+	Fx.cracks(holder, along, _giant_data().breath_width * 0.75)
 	Fx.shards(holder, along + Vector3.UP * 0.5, 6, 1.4, 0.3, 0.45)
 	var hero := _get_valid_commander()
 	if hero == null:
@@ -206,10 +192,11 @@ func _breathe() -> void:
 	var to := hero.global_position - global_position
 	to.y = 0.0
 	var ahead := to.dot(_aim)
-	if ahead < 0.0 or ahead > BREATH_REACH or (to - _aim * ahead).length() > BREATH_WIDTH * 0.5 + 0.4:
+	var aside := (to - _aim * ahead).length()
+	if ahead < 0.0 or ahead > _giant_data().breath_reach or aside > _giant_data().breath_width * 0.5 + 0.4:
 		return
-	if strike_hero(hero.global_position, 0.5, BREATH_DAMAGE, 0.0):
-		slow_hero(BREATH_SLOW, BREATH_SLOW_SECONDS)
+	if strike_hero(hero.global_position, 0.5, _giant_data().breath_damage, 0.0):
+		slow_hero(_giant_data().breath_slow, _giant_data().breath_slow_seconds)
 
 
 func is_steady() -> bool:
@@ -219,15 +206,15 @@ func is_steady() -> bool:
 ## Stunned out of a skill, it has spent it: the other does not follow at once.
 func _on_skill_cancelled() -> void:
 	if skill == &"slam":
-		_slam_left = SLAM_COOLDOWN
+		_slam_left = _giant_data().slam_cooldown
 	elif skill == &"breath":
-		_breath_left = BREATH_COOLDOWN
+		_breath_left = _giant_data().breath_cooldown
 	(get_node(^"Model") as Node3D).rotation.x = 0.0
 
 
 func _move_speed() -> float:
-	return super() * (ENRAGE_SPEED if broken else 1.0)
+	return super() * (_giant_data().enrage_speed if broken else 1.0)
 
 
 func _get_attack_interval() -> float:
-	return super() * (ENRAGE_INTERVAL if broken else 1.0)
+	return super() * (_giant_data().enrage_interval if broken else 1.0)

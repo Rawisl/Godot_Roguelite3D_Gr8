@@ -431,9 +431,5 @@ func apply_stun(duration: float) -> bool:
 	return false if flight == Flight.CLIMB or flight == Flight.PERCHED else super(duration)
 
 
-func can_be_culled() -> bool:
-	return flight == Flight.SEEK and super()
-
-
 func can_be_recycled() -> bool:
 	return flight == Flight.SEEK and super()

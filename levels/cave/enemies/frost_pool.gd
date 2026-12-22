@@ -6,17 +6,15 @@ extends Node3D
 const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const POOL := preload("res://levels/cave/enemies/fx/cave_pool.gdshader")
-const RADIUS := 2.6
-const SECONDS := 6.0
+const DATA: FrostPoolData = preload("res://data/config/frost_pool.tres")
 const SPREAD_SECONDS := 0.35
 const MELT_SECONDS := 1.5
-const SLOW := 0.35
 const CRYSTALS := 13
 
 ## Set before it enters the tree to freeze a smaller or wider patch.
-var radius := RADIUS
+var radius: float = DATA.radius
 
-var _left := SECONDS
+var _left: float = DATA.seconds
 var _material := ShaderMaterial.new()
 var _crystals: Array[MeshInstance3D] = []
 var _mist: CPUParticles3D
@@ -86,4 +84,4 @@ func _physics_process(delta: float) -> void:
 	if hero == null or absf(hero.global_position.y - global_position.y) > 1.0:
 		return
 	if Vector2(hero.global_position.x - global_position.x, hero.global_position.z - global_position.z).length() <= radius:
-		CaveEnemy.slow_commander(hero, SLOW, 0.3)
+		CaveEnemy.slow_commander(hero, DATA.slow, 0.3)

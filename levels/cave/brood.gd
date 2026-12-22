@@ -12,17 +12,10 @@ enum Stage { FALLING, COCOON, RIFT }
 const Kit := preload("res://levels/cave/cave_kit.gd")
 const PORTAL := preload("res://levels/cave/cave_portal.gdshader")
 const SHAFT := preload("res://levels/cave/cave_shaft.gdshader")
-const FALL_SECONDS := 1.5
 const FALL_FROM := 19.0
-const COCOON_SECONDS := 14.0
-## A rift's health over the cocoon's.
-const RIFT_HP_FACTOR := 3.5
 const SHELL := Color(0.286, 0.322, 0.38)
 const ICE := Color(0.56, 0.74, 0.86)
 const ICE_TIP := Color(0.55, 0.92, 1.0)
-## A warder (the two-headed giant, group "cave_warder") this close shields the source.
-const WARD_RADIUS := 9.0
-const WARD_TAKEN_MULT := 0.4
 ## Heard, not told: the cocoon thuds down (and shakes the screen when the commander is near), then
 ## cracks every CRACK_EVERY seconds while it hangs, from where it is, so the player turns to it.
 const LAND_SOUND := preload("res://audio/sfx/skills/ice_crumble.ogg")
@@ -38,7 +31,7 @@ var gold_of: Dictionary = {}
 ## Game seconds toward the next unit; the director's.
 var spawn_clock := 0.0
 ## Seconds it hangs before it splits; the director staggers a wave's cocoons.
-var cocoon_seconds := COCOON_SECONDS
+var cocoon_seconds := 0.0
 
 var _clock := 0.0
 var _cocoon: Node3D
@@ -46,9 +39,23 @@ var _count: Label3D
 var _ward: MeshInstance3D
 
 
+static var _brood_data_defaults: CaveBroodData
+
+## This unit's numbers, from its data (CaveBroodData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _brood_data() -> CaveBroodData:
+	if data is CaveBroodData:
+		return data as CaveBroodData
+	if _brood_data_defaults == null:
+		_brood_data_defaults = CaveBroodData.new()
+	return _brood_data_defaults
+
+
 func _ready() -> void:
 	super()
 	spawn_grace = true
+	if cocoon_seconds <= 0.0:
+		cocoon_seconds = _brood_data().cocoon_seconds
 	_cocoon = _make_cocoon()
 	_cocoon.position.y = FALL_FROM
 	$Model.add_child(_cocoon)
@@ -72,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_show_ward()
 	if stage == Stage.FALLING:
-		var fallen := clampf(_clock / FALL_SECONDS, 0.0, 1.0)
+		var fallen := clampf(_clock / _brood_data().fall_seconds, 0.0, 1.0)
 		_cocoon.position.y = FALL_FROM * (1.0 - fallen * fallen)
 		if fallen >= 1.0:
 			stage = Stage.COCOON
@@ -119,13 +126,13 @@ func is_warded() -> bool:
 	for node in get_tree().get_nodes_in_group(&"cave_warder"):
 		var warder := node as Enemy
 		if warder != null and not warder.is_dead \
-				and warder.global_position.distance_to(global_position) <= WARD_RADIUS:
+				and warder.global_position.distance_to(global_position) <= _brood_data().ward_radius:
 			return true
 	return false
 
 
 func get_taken_mult(info: DamageInfo = null) -> float:
-	return super(info) * (WARD_TAKEN_MULT if is_warded() else 1.0)
+	return super(info) * (_brood_data().ward_taken_mult if is_warded() else 1.0)
 
 
 ## A pale dome over the source while a warder shields it.
@@ -155,7 +162,7 @@ func _hatch() -> void:
 	stage = Stage.RIFT
 	_count.visible = false
 	var hurt := float(health.hp) / float(health.max_hp)
-	health.max_hp = roundi(health.max_hp * RIFT_HP_FACTOR)
+	health.max_hp = roundi(health.max_hp * _brood_data().rift_hp_factor)
 	health.hp = maxi(roundi(health.max_hp * hurt), 1)
 	health.hp_changed.emit(health.hp, health.max_hp)
 	_cocoon.queue_free()

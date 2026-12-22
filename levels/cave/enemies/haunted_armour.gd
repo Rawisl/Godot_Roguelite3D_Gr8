@@ -2,15 +2,22 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 ## Haunted armour. Its shield takes nearly all of a hit from the front, and it turns slowly: get
 ## round behind it.
 
-## Degrees of the front the shield covers.
-const BLOCK_ARC := 150.0
-const BLOCK_TAKEN_MULT := 0.2
-## Radians a second.
-const TURN_RATE := 1.5
 const SPARK_GAP := 0.2
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
 var _spark_left := 0.0
+
+
+static var _armour_data_defaults: HauntedArmourData
+
+## This unit's numbers, from its data (HauntedArmourData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _armour_data() -> HauntedArmourData:
+	if data is HauntedArmourData:
+		return data as HauntedArmourData
+	if _armour_data_defaults == null:
+		_armour_data_defaults = HauntedArmourData.new()
+	return _armour_data_defaults
 
 
 func blocks_hit(info: DamageInfo) -> bool:
@@ -21,13 +28,14 @@ func blocks_hit(info: DamageInfo) -> bool:
 		return false
 	var offset := from.global_position - global_position
 	offset.y = 0.0
-	return offset.length_squared() < 0.01 or rad_to_deg(_facing().angle_to(offset)) <= BLOCK_ARC * 0.5
+	return offset.length_squared() < 0.01 \
+			or rad_to_deg(_facing().angle_to(offset)) <= _armour_data().block_arc_deg * 0.5
 
 
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var mult := super(info)
 	if info != null and blocks_hit(info):
-		mult *= BLOCK_TAKEN_MULT
+		mult *= _armour_data().block_taken_mult
 	return mult
 
 
@@ -46,4 +54,4 @@ func _physics_process(delta: float) -> void:
 	var scaled := delta * TimeManager.arena_scale_for(self)
 	_spark_left -= scaled
 	if not is_dead:
-		rotation.y = rotate_toward(before, rotation.y, TURN_RATE * scaled)
+		rotation.y = rotate_toward(before, rotation.y, _armour_data().turn_rate * scaled)

@@ -6,7 +6,7 @@ extends Node
 ## when every source is gone and every unit they let out is dead.
 
 const BROOD := preload("res://levels/cave/brood.tscn")
-const BROOD_DATA := preload("res://levels/cave/brood_data.tres")
+const BROOD_DATA: CaveBroodData = preload("res://levels/cave/brood_data.tres")
 const BroodScript := preload("res://levels/cave/brood.gd")
 const Events := preload("res://levels/cave/cave_events.gd")
 const BOMBER := preload("res://levels/cave/enemies/units/bomber.tscn")
@@ -182,31 +182,14 @@ static func hatch_times(rng: RandomNumberGenerator, count: int) -> Array:
 
 ## The wave's units that go to the broods; gate_share of them stay queued for the gate.
 func _take_from_queue(waves: WaveManager, wave: int, gate_share: float) -> Array[PackedScene]:
-	waves._sync_spawn_waves(wave)
-	var taken: Array[PackedScene] = []
-	var kept: Array[PackedScene] = []
-	var kept_waves: Array[int] = []
-	var kept_starts: Array[bool] = []
-	var seen := 0
-	for i in waves.spawn_queue.size():
-		var mine: bool = waves._spawn_waves[i] == wave
-		if mine:
-			seen += 1
+	var queued := waves.queued_units(wave)
+	var picks: Array[int] = []
+	for i in queued.size():
 		# Every unit that carries the running total past a whole number stays at the gate.
 		# Bats fly in from the gate: a cocoon holds none.
-		if mine and waves.spawn_queue[i] != BAT \
-				and floori(seen * gate_share + 0.001) == floori((seen - 1) * gate_share + 0.001):
-			taken.append(waves.spawn_queue[i])
-			continue
-		kept.append(waves.spawn_queue[i])
-		kept_waves.append(waves._spawn_waves[i])
-		kept_starts.append(waves._spawn_group_starts[i] if i < waves._spawn_group_starts.size() else true)
-	waves.spawn_queue.assign(kept)
-	waves._spawn_waves.assign(kept_waves)
-	waves._spawn_group_starts.assign(kept_starts)
-	waves._spawn_delays.resize(mini(waves._spawn_delays.size(), kept.size()))
-	waves.total_wave_enemies -= taken.size()
-	return taken
+		if queued[i] != BAT and floori((i + 1) * gate_share + 0.001) == floori(i * gate_share + 0.001):
+			picks.append(i)
+	return waves.take_queued_units(wave, picks)
 
 
 func _drop(waves: WaveManager, wave: int, share: Array[PackedScene], at: Vector3, hatch_after: float) -> void:
@@ -238,7 +221,7 @@ func _drop(waves: WaveManager, wave: int, share: Array[PackedScene], at: Vector3
 	add_child(circle)
 	circle.global_position = at
 	circle.warn(true)
-	get_tree().create_timer(BroodScript.FALL_SECONDS, false).timeout.connect(func() -> void:
+	get_tree().create_timer(BROOD_DATA.fall_seconds, false).timeout.connect(func() -> void:
 		circle.warn(false)
 		get_tree().create_timer(circle.fade_time, false).timeout.connect(circle.queue_free))
 
@@ -250,12 +233,8 @@ func _rush(waves: WaveManager, delta: float) -> void:
 		return
 	_bomb_clock = Events.BOMB_GAP
 	_bombs -= 1
-	var enemy := BOMBER.instantiate() as Enemy
-	enemy.reward_scale = Vector4.ZERO
-	waves.total_wave_enemies += 1
 	var at := waves.spawn_point + Vector3(_roll(waves, -2.0, 2.0), 0.0, _roll(waves, -5.0, 5.0))
-	waves._flag_spawned[_bomb_wave] = waves._flag_spawned.get(_bomb_wave, 0) + 1
-	waves._place_spawned_unit(enemy, at, _bomb_wave, false)
+	waves.spawn_wave_unit(BOMBER, _bomb_wave, at, true)
 
 
 func _physics_process(delta: float) -> void:
@@ -282,13 +261,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _let_out(waves: WaveManager, brood: BroodScript) -> void:
-	var enemy := (brood.share.pop_front() as PackedScene).instantiate() as Enemy
-	var wave := brood.spawn_wave
-	waves._flag_spawned[wave] = waves._flag_spawned.get(wave, 0) + 1
-	enemy.reward_scale = waves.get_reward_scale(wave)
-	waves.total_wave_enemies += 1
+	var scene := brood.share.pop_front() as PackedScene
 	var at := brood.global_position + Vector3(-2.2, 0.0, _roll(waves, -1.6, 1.6))
-	waves._place_spawned_unit(enemy, at, wave, waves._elite_slots.get(wave, []).has(waves._flag_spawned[wave]))
+	waves.spawn_wave_unit(scene, brood.spawn_wave, at)
 
 
 func _roll(waves: WaveManager, from: float, to: float) -> float:

@@ -9,29 +9,13 @@ const Clips := preload("res://levels/cave/enemies/troll_clips.gd")
 ## Radians a second its heavy body comes round while it walks.
 const TURN_RATE := 4.0
 
-const FRENZY_RANGE := 5.5
-const ROAR_SECONDS := 0.9
-const POUNDS := 2
 ## Seconds of one pound, and when in it the arms land.
 const POUND_SECONDS := 0.62
 const POUND_HIT := 0.38
-const POUND_STEP := 1.8
-const POUND_AHEAD := 1.3
-const POUND_RADIUS := 1.9
-const POUND_DAMAGE := 0.7
 ## The last blow is the Smash clip, played at this speed.
 const SMASH_SPEED := 1.0
 const SMASH_HIT := 0.84
-const SMASH_AHEAD := 1.8
-const SMASH_RADIUS := 2.6
-const SMASH_DAMAGE := 1.3
-const SMASH_KNOCKBACK := 5.0
-const RECOVER := 0.55
-const FRENZY_COOLDOWN := 7.0
 
-const REGEN_AFTER := 3.0
-## Share of its full health a second.
-const REGEN_RATE := 0.06
 const REGEN_GLOW := 0.45
 const HEAL := Color(0.45, 1.0, 0.55)
 const SNOW := Color(0.85, 0.93, 1.0)
@@ -46,8 +30,20 @@ var _last_hp := 0
 var _glow_left := 0.0
 
 
+static var _troll_data_defaults: SnowTrollData
+
+## This unit's numbers, from its data (SnowTrollData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _troll_data() -> SnowTrollData:
+	if data is SnowTrollData:
+		return data as SnowTrollData
+	if _troll_data_defaults == null:
+		_troll_data_defaults = SnowTrollData.new()
+	return _troll_data_defaults
+
+
 func is_regenerating() -> bool:
-	return not is_dead and _quiet >= REGEN_AFTER and health.hp < health.max_hp
+	return not is_dead and _quiet >= _troll_data().regen_after and health.hp < health.max_hp
 
 
 func _physics_process(delta: float) -> void:
@@ -59,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	_pace_walk(yaw, delta)
 	_quiet = 0.0 if health.hp < _last_hp else _quiet + scaled
 	if is_regenerating():
-		health.heal_fractional(health.max_hp * REGEN_RATE * scaled)
+		health.heal_fractional(health.max_hp * _troll_data().regen_rate * scaled)
 		_glow_left -= scaled
 		if _glow_left <= 0.0:
 			_glow_left = REGEN_GLOW
@@ -93,7 +89,7 @@ func _execute_melee_strike() -> void:
 	super()
 	var holder := get_parent()
 	if _swing % 2 == 1:
-		var at := global_position + _facing() * SMASH_AHEAD
+		var at := global_position + _facing() * _troll_data().smash_ahead
 		Fx.cracks(holder, at, 1.4)
 		Fx.shards(holder, at + Vector3.UP * 0.2, 7, 1.4, 0.24)
 		Fx.cloud(holder, at + Vector3.UP * 0.2, 0.9, 10, 0.8, SNOW)
@@ -102,7 +98,7 @@ func _execute_melee_strike() -> void:
 
 
 func _try_skill() -> void:
-	var hero := hero_within(FRENZY_RANGE)
+	var hero := hero_within(_troll_data().frenzy_range)
 	if hero == null:
 		return
 	start_skill(&"frenzy")
@@ -119,23 +115,24 @@ func _try_skill() -> void:
 func _tick_skill(delta: float) -> void:
 	_step_time += delta
 	if _step < 0:
-		if _step_time >= ROAR_SECONDS:
+		if _step_time >= _troll_data().roar_seconds:
 			_next_blow()
 		return
-	if _step < POUNDS:
+	if _step < _troll_data().pounds:
 		# In the air it closes on the commander.
 		if _step_time < POUND_HIT:
-			velocity.x = _way.x * POUND_STEP / POUND_HIT
-			velocity.z = _way.z * POUND_STEP / POUND_HIT
+			velocity.x = _way.x * _troll_data().pound_step / POUND_HIT
+			velocity.z = _way.z * _troll_data().pound_step / POUND_HIT
 		elif not _struck:
-			_land(POUND_AHEAD, POUND_RADIUS, POUND_DAMAGE, 0.0, 0.18)
+			_land(_troll_data().pound_ahead, _troll_data().pound_radius, _troll_data().pound_damage, 0.0, 0.18)
 		if _step_time >= POUND_SECONDS:
 			_next_blow()
 		return
 	if not _struck and _step_time >= SMASH_HIT / SMASH_SPEED:
-		_land(SMASH_AHEAD, SMASH_RADIUS, SMASH_DAMAGE, SMASH_KNOCKBACK, 0.35)
-	if _step_time >= SMASH_HIT / SMASH_SPEED + RECOVER:
-		end_skill(FRENZY_COOLDOWN)
+		_land(_troll_data().smash_ahead, _troll_data().smash_radius, _troll_data().smash_damage,
+				_troll_data().smash_knockback, 0.35)
+	if _step_time >= SMASH_HIT / SMASH_SPEED + _troll_data().recover:
+		end_skill(_troll_data().frenzy_cooldown)
 
 
 ## Turns on the commander again and raises the next blow.
@@ -148,13 +145,14 @@ func _next_blow() -> void:
 	if hero != null:
 		face(hero.global_position)
 		distance = flat_distance(hero.global_position)
-	var last := _step >= POUNDS
+	var last := _step >= _troll_data().pounds
 	# It does not hop past the commander.
-	var travel := 0.0 if last else clampf(distance - POUND_AHEAD, 0.0, POUND_STEP)
-	_way = _facing() * (travel / POUND_STEP)
-	var ahead := SMASH_AHEAD if last else POUND_AHEAD
+	var travel := 0.0 if last else clampf(distance - _troll_data().pound_ahead, 0.0, _troll_data().pound_step)
+	_way = _facing() * (travel / _troll_data().pound_step)
+	var ahead := _troll_data().smash_ahead if last else _troll_data().pound_ahead
 	warn_circle(&"troll_pound", global_position + _facing() * (travel + ahead),
-			SMASH_RADIUS if last else POUND_RADIUS, SMASH_HIT / SMASH_SPEED if last else POUND_HIT)
+			_troll_data().smash_radius if last else _troll_data().pound_radius, \
+					SMASH_HIT / SMASH_SPEED if last else POUND_HIT)
 	play_anim(&"troll/Smash" if last else &"troll/Pound", SMASH_SPEED if last else 1.0)
 	if anim_player != null:
 		anim_player.seek(0.0, true)

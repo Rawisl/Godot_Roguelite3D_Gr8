@@ -7,9 +7,6 @@ extends Enemy
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Kit := preload("res://levels/cave/cave_kit.gd")
 const SPIDER := "res://levels/cave/enemies/units/spider.tscn"
-const COCOON_SECONDS := 12.0
-const HATCHLINGS := 2
-const LOCK_PCT := 0.95
 const LOCK_REFRESH := 0.4
 const SHELL := Color(0.286, 0.322, 0.38)
 const STONE := Color("354d75")
@@ -22,15 +19,28 @@ var owner_boss: Node3D
 ## The tower a crystal holds.
 var tower: Node3D
 
-var _left := COCOON_SECONDS
+var _left := 0.0
 var _lock_clock := 0.0
 var _beam: MeshInstance3D
 var _look: Node3D
 
 
+static var _anchor_data_defaults: CaveAnchorData
+
+## This unit's numbers, from its data (CaveAnchorData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _anchor_data() -> CaveAnchorData:
+	if data is CaveAnchorData:
+		return data as CaveAnchorData
+	if _anchor_data_defaults == null:
+		_anchor_data_defaults = CaveAnchorData.new()
+	return _anchor_data_defaults
+
+
 func _ready() -> void:
 	super()
 	add_to_group(&"cave_anchor")
+	_left = _anchor_data().cocoon_seconds
 	spawn_grace = false
 	# Its name on hover and on its bar, by what it is (each anchor has its own copy of the data).
 	if data != null:
@@ -49,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	if kind == &"cocoon":
 		_left -= delta
 		# The heart beats faster as the shell gives.
-		var urgency := clampf(1.0 - _left / COCOON_SECONDS, 0.0, 1.0)
+		var urgency := clampf(1.0 - _left / _anchor_data().cocoon_seconds, 0.0, 1.0)
 		_look.scale = Vector3.ONE * (1.0 + 0.06 * urgency * sin(_left * (6.0 + 14.0 * urgency)))
 		if _left <= 0.0:
 			_hatch()
@@ -57,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	_lock_clock -= delta
 	if _lock_clock <= 0.0 and is_instance_valid(tower) and tower is Tower:
 		_lock_clock = LOCK_REFRESH
-		(tower as Tower).hold_fire_slow(StatusComponent.CRYSTAL_LOCK, LOCK_PCT, LOCK_REFRESH * 2.0)
+		(tower as Tower).hold_fire_slow(StatusComponent.CRYSTAL_LOCK, _anchor_data().lock_pct, LOCK_REFRESH * 2.0)
 
 
 ## Chokes held: a beam from the crystal's tip to the tower's top.
@@ -89,7 +99,7 @@ func _hatch() -> void:
 	Fx.cloud(holder, global_position + Vector3.UP * 0.5, 1.2, 12, 1.0, Color(0.8, 0.3, 0.9))
 	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	var boss := owner_boss as Enemy
-	for i in HATCHLINGS:
+	for i in _anchor_data().hatchlings:
 		var spider := (load(SPIDER) as PackedScene).instantiate() as Enemy
 		spider.position = position + Vector3(i * 1.2 - 0.6, 0.0, 0.0)
 		spider.in_hazard_room = in_hazard_room

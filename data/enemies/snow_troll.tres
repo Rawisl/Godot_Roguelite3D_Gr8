@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://80egjikw6t07"]
+[gd_resource type="Resource" script_class="SnowTrollData" format=3 uid="uid://80egjikw6t07"]
 ; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are a first
 ; guess, not balanced.
 
-[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://b33pg8els1scw" path="res://common/snow_troll_data.gd" id="1_data"]
 
 [resource]
 script = ExtResource("1_data")

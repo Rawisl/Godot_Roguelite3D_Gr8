@@ -55,6 +55,10 @@ func _ready() -> void:
 	await test_gate_walls_and_stalls()
 	await test_cave_bosses()
 	await test_bat_veil_and_cry()
+	test_unit_numbers()
+	await test_chill_window()
+	await test_late_bats_culled()
+	test_cocoons_take_the_queue()
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================\n")
@@ -172,6 +176,8 @@ func test_slime_split() -> void:
 	var slime := _spawn("slime", Vector3.ZERO)
 	waves.register_wave_unit(slime)
 	await _frames(2)
+	# Read now: the slime is freed before the small ones are out.
+	var slime_speed := slime.data.move_speed
 	slime.take_damage(100000)
 	assert_true(waves.enemies_alive == 2, "Both children count before the parent is gone")
 	await _frames(3)
@@ -182,7 +188,7 @@ func test_slime_split() -> void:
 	await _frames(3)
 	var small := _alive(&"frost_slime_small")
 	assert_true(small.size() == 4, "Each medium splits into two small ones")
-	assert_true(small[0].data.move_speed > slime.data.move_speed, "Small ones are faster than the big one")
+	assert_true(small[0].data.move_speed > slime_speed, "Small ones are faster than the big one")
 	for one: Enemy in small:
 		one.take_damage(100000)
 	await _frames(3)
@@ -865,3 +871,102 @@ func test_bat_veil_and_cry() -> void:
 	assert_true(await _until(func() -> bool: return not bat.taunted_by_player and bat.get(&"flight") != 5, 600),
 			"The taunt over, it goes back to the wall")
 	await _reset()
+
+
+func test_unit_numbers() -> void:
+	print("\n[GROUP 25] The units' numbers come from their data")
+	var typed := {"spider": IceSpiderData, "spider_rider": SpiderRiderData, "snow_troll": SnowTrollData,
+			"fallen_barbarian": FallenBarbarianData, "haunted_armour": HauntedArmourData,
+			"ice_bones": IceBonesData, "ice_giant": IceGiantData}
+	for unit: String in typed:
+		var made := (load(UNITS % unit) as PackedScene).instantiate() as Enemy
+		assert_true(is_instance_of(made.data, typed[unit]), "%s carries its own data" % unit)
+		made.free()
+	assert_true(load("res://levels/cave/brood_data.tres") is CaveBroodData, "The cocoon too")
+	assert_true(load("res://levels/cave/enemies/anchor_data.tres") is CaveAnchorData, "And the anchors")
+
+
+func test_chill_window() -> void:
+	print("\n[GROUP 26] The chill lasts in game time at every speed")
+	await _reset()
+	var bones := load("res://levels/cave/enemies/ice_bones.gd")
+	var numbers := IceBonesData.new()
+	_hero.remove_meta(&"cave_chill")
+	TimeManager.set_time_scale(TimeManager.SCALE_MAX)
+	bones.chill(_hero, numbers)
+	var from := TimeManager.game_time
+	# 2 real seconds of physics ticks at 60 a second: past the window only when counted in game time.
+	while TimeManager.game_time - from <= numbers.chill_seconds:
+		await get_tree().process_frame
+	bones.chill(_hero, numbers)
+	assert_true((_hero.get_meta(&"cave_chill") as Array)[0] == 1, "At x3 an old stack has run out after its game seconds")
+	bones.chill(_hero, numbers)
+	assert_true((_hero.get_meta(&"cave_chill") as Array)[0] == 2, "Within them it stacks")
+	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
+	_hero.remove_meta(&"cave_chill")
+	_hero.status.clear()
+
+
+func test_late_bats_culled() -> void:
+	print("\n[GROUP 27] The wave's time limit takes a bat in any flight")
+	await _reset(Vector3(20.0, 0.0, 20.0))
+	# SEEK, CLIMB, PERCHED, SWOOP, REST, LURED
+	for flight in 6:
+		var bat := _spawn("bat", Vector3(10.0, 0.0, 0.0))
+		bat.set_physics_process(false)
+		bat.set(&"flight", flight)
+		assert_true(bat.cull(&"HARD_CAP"), "A bat in flight state %d is removed" % flight)
+	await _frames(3)
+
+
+func test_cocoons_take_the_queue() -> void:
+	print("\n[GROUP 28] Cocoons take units without moving the gate's pauses")
+	var table := WaveTable.new()
+	var pause := table.group_pause
+	for armed: bool in [false, true]:
+		for wave in [6, 8, 13, 22]:
+			for share: float in [0.5, 1.0 / 3.0, 0.25]:
+				var waves := WaveManager.new()
+				add_child(waves)
+				waves.set_physics_process(false)
+				waves.current_wave = wave
+				waves._build_spawn_queue_for_wave(wave)
+				if armed:
+					waves.start_combat()
+				var before := _gate_groups(waves)
+				var queued := waves.queued_units(wave)
+				var picks: Array[int] = []
+				for i in queued.size():
+					if floori((i + 1) * share + 0.001) == floori(i * share + 0.001):
+						picks.append(i)
+				var total := waves.total_wave_enemies
+				var taken := waves.take_queued_units(wave, picks)
+				var after := _gate_groups(waves)
+				var sound := taken.size() == picks.size() and waves.spawn_queue.size() == queued.size() - picks.size() \
+						and waves.total_wave_enemies == total - taken.size()
+				var delays := waves._spawn_delays.size() + (1 if armed else 0)
+				sound = sound and delays == waves.spawn_queue.size() and after.size() <= before.size() \
+						and (after[0][0] as float) == 0.0
+				for i in after.size():
+					var group: Array = after[i]
+					if i > 0:
+						sound = sound and (group[0] as float) >= pause
+					for k in range(1, group.size()):
+						sound = sound and (group[k] as float) < pause
+				assert_true(sound, "Wave %d, %d of %d stay at the gate (%s): pauses only between groups" \
+						% [wave, waves.spawn_queue.size(), queued.size(), "running" if armed else "not yet running"])
+				waves.free()
+
+
+## The delays of the queued units, one list per group.
+func _gate_groups(waves: WaveManager) -> Array[Array]:
+	var delays: Array[float] = []
+	if waves._spawn_delay_armed:
+		delays.append(waves._next_spawn_delay)
+	delays.append_array(waves._spawn_delays)
+	var groups: Array[Array] = []
+	for i in waves.spawn_queue.size():
+		if waves._spawn_group_starts[i] or groups.is_empty():
+			groups.append([])
+		groups.back().append(delays[i])
+	return groups

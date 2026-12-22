@@ -4,11 +4,19 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
-const STACKS := 3
-const STACK_SECONDS := 4.0
-const SLOW_PER_STACK := 0.15
-const FREEZE_SECONDS := 0.8
 const CHILL := &"cave_chill"
+
+
+static var _bones_data_defaults: IceBonesData
+
+## This unit's numbers, from its data (IceBonesData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _bones_data() -> IceBonesData:
+	if data is IceBonesData:
+		return data as IceBonesData
+	if _bones_data_defaults == null:
+		_bones_data_defaults = IceBonesData.new()
+	return _bones_data_defaults
 
 
 func _execute_melee_strike() -> void:
@@ -16,29 +24,30 @@ func _execute_melee_strike() -> void:
 	var before: int = hero.health.hp if hero != null else 0
 	super()
 	if hero != null and hero.health.hp < before:
-		chill(hero)
+		chill(hero, _bones_data())
 
 
-static func chill(hero: Node3D) -> void:
-	var now := Engine.get_physics_frames()
-	var held: Array = hero.get_meta(CHILL, [0, 0])
+static func chill(hero: Node3D, numbers: IceBonesData) -> void:
+	# Game time, so the window keeps its length at x2 and x3.
+	var now := TimeManager.game_time
+	var held: Array = hero.get_meta(CHILL, [0, 0.0])
 	var stacks: int = held[0] if now <= held[1] else 0
 	stacks += 1
 	var holder := hero.get_parent()
-	if stacks >= STACKS:
+	if stacks >= numbers.chill_stacks:
 		stacks = 0
-		if hero.has_method(&"apply_stun") and hero.apply_stun(FREEZE_SECONDS):
-			_freeze(hero)
+		if hero.has_method(&"apply_stun") and hero.apply_stun(numbers.freeze_seconds):
+			_freeze(hero, numbers.freeze_seconds)
 	else:
-		slow_commander(hero, SLOW_PER_STACK * stacks, STACK_SECONDS)
+		slow_commander(hero, numbers.slow_per_stack * stacks, numbers.chill_seconds)
 		# Frost creeping up the legs, more of it with every stack.
 		Fx.spikes(holder, hero.global_position, 0.55, 3 * stacks, 0.3 + 0.2 * stacks, 0.0, 0.5)
 		Fx.flash(holder, hero.global_position + Vector3.UP, Fx.FROST, 1.2 + 0.5 * stacks)
-	hero.set_meta(CHILL, [stacks, now + roundi(STACK_SECONDS * Engine.physics_ticks_per_second)])
+	hero.set_meta(CHILL, [stacks, now + numbers.chill_seconds])
 
 
 ## Crystals close round the commander for as long as it is frozen, then burst.
-static func _freeze(hero: Node3D) -> void:
+static func _freeze(hero: Node3D, seconds: float) -> void:
 	var prison := Node3D.new()
 	prison.name = "Frozen"
 	hero.add_child(prison)
@@ -54,7 +63,7 @@ static func _freeze(hero: Node3D) -> void:
 	Fx.flash(holder, hero.global_position + Vector3.UP * 1.1, Fx.PALE, 3.6, 0.3)
 	Fx.ring(holder, hero.global_position, 2.0, Fx.FROST)
 	var tween := prison.create_tween()
-	tween.tween_interval(FREEZE_SECONDS)
+	tween.tween_interval(seconds)
 	tween.tween_callback(func() -> void:
 		var at := prison.global_position
 		Fx.shards(holder, at + Vector3.UP, 20, 2.4, 0.4, 0.55)
