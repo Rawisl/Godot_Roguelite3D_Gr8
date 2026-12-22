@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/vortex_pull_high.webp-8efdd1e8c8fb2e0a5affff8
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

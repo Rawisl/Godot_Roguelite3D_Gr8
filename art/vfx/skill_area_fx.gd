@@ -218,7 +218,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var rain_fly_height := 1.6
 @export var rain_formation := 1.4
 @export var rain_speed := 22.0
-@export var rain_accel := 50.0
+@export var rain_accel := 35.0
 @export var rain_arrive := 3.0
 @export var rain_turn_rate := 540.0
 ## Neon trail behind each blade: a flattened tube following the middle of the blade, as wide as

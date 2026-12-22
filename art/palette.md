@@ -301,19 +301,6 @@ Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi r
 | (bộ màu kiếm) `rim` / `core` / `mid` | theo kiếm | Cổng triệu hồi, tia chớp phóng kiếm, hạt tụ năng lượng và mảnh vỡ của Kiếm Vũ: vòng cổng và tia `rim`, lõi và hạt `core`, mảnh vỡ `rim` / `mid` (`art/materials/skill_blade_fx.tres`, độ sáng `brightness`); năng lượng chạy dọc lưỡi và mép vỡ lấy `core` (`art/materials/skill_ghost_sword.tres`, `charge_gain`)
 | (bộ màu kiếm) `rim` / `core` | theo kiếm | Hào quang quanh kiếm Kiếm Vũ: viền sáng ngoài lưỡi `rim`, vệt năng lượng chạy dọc lưỡi `core` (`art/materials/skill_blade_aura.tres`, `halo_strength`, `flow_strength`); hai bóng mờ sau kiếm bay nhanh dùng bộ màu kiếm hồn, độ đục `rain_after_alpha` trong `skill_area_fx.gd`
 
-### Viền icon skill ghép
-
-Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.
-
-| Tên | Hex | Dùng cho |
-|---|---|---|
-| merge_ring_1 | `#3A0814` | Vùng tối nhất của viền |
-| merge_ring_2 | `#8E161E` | Bóng của viền |
-| merge_ring_3 | `#D2371A` | Thân viền, phần tối |
-| merge_ring_4 | `#F06E14` | Thân viền, phần sáng |
-| merge_ring_5 | `#FAA822` | Phần bắt sáng |
-| merge_ring_6 | `#FCE67A` | Điểm sáng nhất |
-
 ## Số nổi (FBK-01)
 
 | Tên | Hex | Dùng cho |
@@ -995,6 +982,7 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
 | pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
 | pool_slot | viền `#6B4E33` (mờ), ô còn thiếu `#E05749` (mờ) | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
+| pool_tier_chip | chữ và viền màu bậc (TierRing), bậc thiếu chữ và viền `#E05749`, nền `#E05749` (mờ) | Ô số thẻ theo bậc cạnh tiêu đề bộ bài ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`tier_short_fill`, `count_low_color`, `head_gap`) |
 | pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
 | pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
 | detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |

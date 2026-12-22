@@ -344,7 +344,7 @@ func _shed_trail(delta: float) -> void:
 ## also gives the main beat.
 func _on_blast(index: int, point: Vector3, is_last: bool) -> void:
 	var kind := _skill.kind_of(index)
-	var reach := _radius if kind == SpiritTalismanSkill.Kind.RED else SpiritTalismanSkill.TOUCH_RADIUS
+	var reach := _radius if kind == SpiritTalismanSkill.Kind.RED else _skill.value(&"touch_radius")
 	if _bursts.size() >= BURSTS:
 		_bursts.pop_front()
 	_bursts.append({"at": point + Vector3.UP * 0.08, "size": reach * 2.0, "kind": kind, "last": is_last,

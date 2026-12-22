@@ -56,8 +56,9 @@ SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_f
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
 MIRROR_PULSES = 4
-# Damage weight of the caster's swings in one buff: about 17 swings (its length over the base attack interval of
-# 0.45 s), the 4th and 7th of each 7-swing combo counting twice (PhantomEchoSkill.BIG_MULT).
+# Damage weight of the caster's swings in one buff at the base attack speed: about 17 swings (its length over the
+# base attack interval of 0.45 s), the 4th and 7th of each 7-swing combo counting twice (PhantomEchoSkill.BIG_MULT).
+# The buff's attack_speed adds its share of swings.
 ECHO_SWINGS = 22
 # Lances of one Arcane Lance cast (ArcaneLanceSkill.LANCES); one enemy standing in the line takes every lance and its burst.
 LANCE_COUNT = 8
@@ -76,8 +77,10 @@ LINE_TICKS = 5
 # Mirror Array (MirrorArraySkill): a normal play keeps an enemy inside the pentagon, so it takes the beam in all four half laps and one blast; the beam and the blasts run inside the cast, so nothing keeps the cooldown.
 ARRAY_PASSES = 4
 # Ice Lotus (IceLotusSkill): a normal play lets an enemy step on the trap and it takes the burst once; the trap waits on the field, so nothing keeps the cooldown.
-# Chain Bolt (ChainBoltSkill.STRIKES, STRIKE_GROWTH): a normal play finds six enemies in reach, so each of the six strikes hits a new one for 25% more than the one before; the cast is over in half a second, so nothing keeps the cooldown.
-CHAIN_STRIKES, CHAIN_GROWTH = 6, 1.25
+# Chain Bolt (its strikes key, ChainBoltSkill.STRIKE_GROWTH, REPEAT_SHARE): one enemy takes the first strike, and with no
+# other enemy in reach the strikes left fall on it again at half their grown value; in a crowd the strikes go to
+# other enemies, so one of them never takes more. The cast is over in half a second, so nothing keeps the cooldown.
+CHAIN_GROWTH, CHAIN_REPEAT_SHARE = 1.25, 0.5
 # Star Shower (StarShowerSkill.STAR_COUNT): thirty stars fall at random in a 4 m ring and every enemy in the ring takes damage from each; a normal play has an enemy in the ring for all of them; the stars fall on the field, so nothing keeps the cooldown.
 SHOWER_HITS = 30
 # After Image (AfterImageSkill): a normal play spends its three charges on three dashes and one enemy stands in the reach of all three images; the images burst within half a second, so nothing keeps the cooldown.
@@ -89,11 +92,19 @@ CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
 ## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less, Mirror Array's second lap
 # makes it hit for more, and so do the bonuses of Eclipse's centre and charge.
-TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25}
+# Nine Tails, Celestial Rupture and Arcane Lance hit harder than their rank on purpose (x2, x1.2 and x1.3), as they
+# reach fewer enemies than the other skills of it. Phantom Echo's faster swings (attack_speed 0.5) add half again,
+# and its damage is x1.5 on top: 1.5 x 1.5.
+TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25, "nine_tails": 2.0, "celestial_rupture": 1.2,
+                "arcane_lance": 1.3, "phantom_echo": 2.25}
 
 # Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
 # rank, so the area is neither fitted nor checked against the rank target.
 KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_beat", "star_chart"}
+
+# Metres a skill's hit area is off its rank's size on purpose (firebomb and sky_blade a smaller circle, sword_wave a
+# wider slash), by area key; the fit and the checks use the rank's size plus this.
+AREA_SHIFT = {"firebomb": {"radius": -0.6}, "sky_blade": {"radius": -0.5}, "sword_wave": {"width": 0.6}}
 
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
@@ -165,7 +176,7 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "ice_lotus":
             return v("damage")
         case "chain_bolt":
-            return v("damage") * sum(CHAIN_GROWTH ** n for n in range(CHAIN_STRIKES))
+            return v("damage") * (1 + CHAIN_REPEAT_SHARE * sum(CHAIN_GROWTH ** n for n in range(1, round(v("strikes")))))
         case "after_image":
             return IMAGE_BURSTS * v("damage")
         case "moon_beat":
@@ -192,7 +203,7 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
             return LANCE_COUNT * (v("damage") + v("burst_damage"))
         case "phantom_echo":
             # The phantom repeats every swing of the buff and hits the enemy in front of it with each.
-            return ECHO_SWINGS * v("damage")
+            return ECHO_SWINGS * (1 + (v("attack_speed") if "attack_speed" in values else 0.0)) * v("damage")
         case "spirit_shield":
             # What the shield sends back from every blow it blocks.
             return v("hits") * v("reflect") + v("burst_damage")
@@ -266,6 +277,11 @@ def rank_of(skill: str, tiers: dict[str, int], high: bool) -> int:
 def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int], cooldowns: list[float]) -> float:
     cycle = cooldowns[rank_of(skill, tiers, high)] + busy_seconds(skill, high)
     return cast_damage(skill, values, level, high) / cycle
+
+
+def area_target(skill: str, key: str, rank: int, targets: dict) -> float:
+    """The size an area key of the skill should have at that rank: the rank's size plus the skill's AREA_SHIFT."""
+    return round(targets[key][rank] + AREA_SHIFT.get(skill, {}).get(key, 0.0), 3)
 
 
 def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
@@ -381,11 +397,11 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
         for key in scaled:
             rows[_row_key(skill, key, high)] = new_rows[key]
         if skill in RADIUS_KEYS and skill not in KEEP_AREA:
-            rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [targets["radius"][rank]] * 3
+            rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [area_target(skill, "radius", rank, targets)] * 3
         if skill in LINE_KEYS:
             width, reach = LINE_KEYS[skill]
-            rows[_row_key(skill, width, high)] = [targets["width"][rank]] * 3
-            rows[_row_key(skill, reach, high)] = [targets["range"][rank]] * 3
+            rows[_row_key(skill, width, high)] = [area_target(skill, "width", rank, targets)] * 3
+            rows[_row_key(skill, reach, high)] = [area_target(skill, "range", rank, targets)] * 3
         if skill == "triple_dash":
             rows[_row_key(skill, "cone", high)] = [DASH_CONE[1 if high else 0]] * 3
     return rows
