@@ -1849,12 +1849,17 @@ debug.cheat.campaign_chests,Rương của run
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng
+pool.auto,Tự động chọn
+pool.msg.auto,Đã chọn thẻ tự động. Bấm Áp dụng để lưu.
 pool.close,Đóng
 pool.confirm.title,Lưu bộ thẻ?
 pool.confirm.body,Bộ thẻ kỹ năng đã thay đổi. Bạn có muốn lưu lại không?
 pool.confirm.save,Lưu
 pool.confirm.discard,Không lưu
 pool.msg.need,"Bộ thẻ cần từ {min} đến {max} thẻ."
+pool.tier_count,{tier} {n}/{min}
+pool.tier_need,Cần ít nhất {min} thẻ hạng {tier}.
+pool.msg.need_tier,Bộ thẻ cần ít nhất {min} thẻ hạng {tier}.
 pool.msg.saved,Đã lưu bộ thẻ.
 pool.shelf_title,Kho
 pool.owned_only,Chỉ thẻ đã có

@@ -37,6 +37,8 @@ func _ready() -> void:
 	test_unowned_weight_and_maxed()
 	test_summary()
 	test_pool_edit()
+	test_pool_tier_min()
+	test_auto_pool()
 	print("=======================================================")
 	print("SKILL COLLECTION TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================")
@@ -269,3 +271,55 @@ func test_pool_edit() -> void:
 	SkillCollection.unlock(meta, &"spirit_shield:A")
 	assert_true(not SkillCollection.add_to_pool(meta, &"spirit_shield:A"), "the 25th card is refused")
 	assert_true(SkillCollection.remove_from_pool(meta, &"whirlwind:C") and SkillCollection.add_to_pool(meta, &"spirit_shield:A"), "a swap works: leave first, then join")
+
+
+func test_pool_tier_min() -> void:
+	var config := SkillCollection.CONFIG
+	assert_true(config.tier_min(RewardConfig.Tier.C) == 5 and config.tier_min(RewardConfig.Tier.B) == 5
+			and config.tier_min(RewardConfig.Tier.A) == 5 and config.tier_min(RewardConfig.Tier.S) == 2, "the deck needs C 5, B 5, A 5, S 2")
+	var meta := _meta()
+	var starter := SkillCollection.get_pool(meta)
+	assert_true(SkillCollection.tier_counts(starter) == PackedInt32Array([5, 8, 5, 2]), "the starter deck holds C 5, B 8, A 5, S 2")
+	assert_true(SkillCollection.short_tier(starter) == -1 and SkillCollection.is_valid_pool(meta, starter), "the starter deck is valid")
+	SkillCollection.unlock(meta, &"phantom_echo:S")
+	var no_c := SkillCollection.get_pool(meta)
+	no_c.erase(&"whirlwind:C")
+	assert_true(no_c.size() == 20 and SkillCollection.short_tier(no_c) == RewardConfig.Tier.C, "20 cards with 4 of C are short of C")
+	assert_true(not SkillCollection.apply_pool(meta, no_c) and SkillCollection.get_pool(meta).has(&"whirlwind:C"), "a deck short of a tier is not saved")
+	var one_s := SkillCollection.get_pool(meta)
+	one_s.erase(&"blade_rain:S")
+	one_s.erase(&"gravity_well:S")
+	assert_true(SkillCollection.short_tier(one_s) == RewardConfig.Tier.S, "one card of S is short of S")
+	for id in [&"fox_fire:C", &"torrent:B", &"mirror_fox:B"]:
+		SkillCollection.unlock(meta, id)
+	var swap := SkillCollection.get_pool(meta)
+	swap.erase(&"torrent:B")
+	swap.erase(&"mirror_fox:B")
+	swap.erase(&"whirlwind:B")
+	assert_true(SkillCollection.apply_pool(meta, swap), "a deck over every least is saved")
+	assert_true(SkillCollection.run_pool(meta) == swap, "a run takes the saved deck")
+	meta["skill_pool"] = ["whirlwind:B", "sword_wave:B", "firebomb:B", "ground_pound:B", "sky_blade:B", "triple_dash:B",
+			"vortex_pull:B", "blade_tempest:B", "torrent:B", "mirror_fox:B", "triple_dash:A", "vortex_pull:A",
+			"blade_tempest:A", "blade_rain:A", "gravity_well:A", "blade_rain:S", "gravity_well:S", "phantom_echo:S",
+			"fox_fire:C", "whirlwind:C"]
+	assert_true(SkillCollection.get_pool(meta).size() == 20 and SkillCollection.short_tier(SkillCollection.get_pool(meta)) == RewardConfig.Tier.C,
+			"an old save may hold a deck short of C")
+	assert_true(SkillCollection.run_pool(meta) == config.starter_cards, "a run takes the starter cards instead of a deck short of a tier")
+
+
+func test_auto_pool() -> void:
+	var meta := _meta()
+	var starter := SkillCollection.auto_pool(meta)
+	assert_true(starter.size() == 20 and starter.all(func(id: StringName) -> bool: return id in SkillCollection.CONFIG.starter_cards),
+			"with only the 20 starter cards, auto pick takes them all")
+	for id in [&"phantom_echo:S", &"arcane_lance:A", &"spirit_shield:A", &"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
+		SkillCollection.unlock(meta, id)
+	meta["cards"]["fox_fire:C"]["level"] = 2
+	meta["cards"]["mirror_fox:B"]["level"] = 3
+	var pool := SkillCollection.auto_pool(meta)
+	assert_true(pool.size() == 24 and SkillCollection.is_valid_pool(meta, pool), "27 owned cards: auto pick fills a valid deck of 24")
+	assert_true(SkillCollection.tier_counts(pool) == PackedInt32Array([5, 9, 7, 3]), "the least of each tier first, then the free places from the highest tier down")
+	assert_true(pool.has(&"fox_fire:C") and not pool.has(&"sky_blade:C") and not pool.has(&"wind_step:C"),
+			"inside C the higher level goes in, the level 0 cards last in the list stay out")
+	assert_true(pool.has(&"mirror_fox:B") and not pool.has(&"torrent:B"), "inside B the level 3 card goes in, the last level 0 card stays out")
+	assert_true(SkillCollection.auto_pool(meta) == pool, "the same collection picks the same deck")
