@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/abyss_duelist_model.tscn" id="4_model"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
-radius = 1.1
+radius = 0.75
 height = 2.8
 
 [node name="EnemyBase" instance=ExtResource("1_base")]

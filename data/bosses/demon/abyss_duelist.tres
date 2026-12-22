@@ -1,46 +1,204 @@
-[gd_resource type="Resource" script_class="DemonBossData" format=3 uid="uid://vjo3i6ajoudy"]
+[gd_resource type="Resource" script_class="AbyssDuelistData" format=3 uid="uid://vjo3i6ajoudy"]
 
-[ext_resource type="Script" path="res://common/demon_boss_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/abyss_duelist/abyss_duelist_data.gd" id="1_data"]
 [ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/demon_fire_pool.tres" id="5_pool"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/abyss_duelist/planted_sword.tscn" id="6_sword"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
-size = Vector3(2.4, 2.8, 2.4)
+size = Vector3(1.7, 2.8, 1.5)
 center = Vector3(0, 1.4, 0)
 
-[sub_resource type="Resource" id="Move_claw"]
+[sub_resource type="Resource" id="Move_three_cuts"]
 script = ExtResource("2_move")
-id = &"claw"
-max_range = 4.5
-cooldown = 3.0
-pose = &"claw"
+id = &"three_cuts"
+weight = 2.0
+max_range = 5.0
+cooldown = 2.5
+windup = 0.6
+recover = 1.0
+hits = 3
+gap = 0.72
+pose = &"sweep"
 ground = 4
-size = 5.0
+size = 4.2
+arc_deg = 110.0
+power = 0.7
+
+[sub_resource type="Resource" id="Move_guard"]
+script = ExtResource("2_move")
+id = &"guard"
+max_range = 5.0
+cooldown = 9.0
+hits_barrier = false
+windup = 0.6
+recover = 0.9
+duration = 2.2
+pose = &"guard"
+ground = 4
+size = 4.4
+arc_deg = 100.0
+power = 1.3
+push = 2.0
+
+[sub_resource type="Resource" id="Move_pierce"]
+script = ExtResource("2_move")
+id = &"pierce"
+weight = 1.4
+min_range = 3.0
+max_range = 9.0
+cooldown = 6.0
+hits_barrier = false
+windup = 0.7
+recover = 1.0
+pose = &"crouch"
+ground = 3
+size = 4.2
+width = 1.8
+arc_deg = 120.0
+
+[sub_resource type="Resource" id="Move_sword_wave"]
+script = ExtResource("2_move")
+id = &"sword_wave"
+weight = 1.3
+min_range = 4.0
+max_range = 14.0
+cooldown = 5.0
+windup = 0.8
+recover = 0.9
+pose = &"sweep"
+ground = 3
+size = 15.0
+width = 2.4
+power = 0.9
+
+[sub_resource type="Resource" id="Move_backstep_trap"]
+script = ExtResource("2_move")
+id = &"backstep_trap"
+weight = 0.9
+max_range = 4.0
+cooldown = 10.0
+hits_barrier = false
+windup = 0.6
+recover = 0.5
+duration = 8.0
+pose = &"crouch"
+ground = 0
+size = 2.6
+power = 1.3
+
+[sub_resource type="Resource" id="Move_duel"]
+script = ExtResource("2_move")
+id = &"duel"
+weight = 0.9
+max_range = 8.0
+cooldown = 22.0
+hits_barrier = false
+recover = 0.4
+duration = 9.0
+pose = &"point"
+ground = 0
+size = 7.0
+
+[sub_resource type="Resource" id="Move_sky_cleave"]
+script = ExtResource("2_move")
+id = &"sky_cleave"
+weight = 1.1
+min_range = 3.0
+max_range = 12.0
+cooldown = 9.0
+windup = 1.2
+recover = 1.3
+pose = &"leap"
+ground = 2
+size = 3.8
+power = 1.6
+push = 4.0
+
+[sub_resource type="Resource" id="Move_spin"]
+script = ExtResource("2_move")
+id = &"spin"
+max_range = 3.5
+cooldown = 7.0
+windup = 0.8
+recover = 1.1
+hits = 3
+gap = 0.6
+pose = &"whirl"
+size = 3.8
+power = 0.7
+
+[sub_resource type="Resource" id="Move_echo"]
+script = ExtResource("2_move")
+id = &"echo"
+max_range = 4.5
+windup = 0.7
+recover = 0.9
+pose = &"sweep"
+ground = 4
+size = 4.6
+arc_deg = 120.0
+power = 0.9
+
+[sub_resource type="Resource" id="Move_twin_flurry"]
+script = ExtResource("2_move")
+id = &"twin_flurry"
+first_stage = 2
+weight = 1.6
+max_range = 5.0
+cooldown = 11.0
+windup = 0.6
+recover = 1.4
+hits = 6
+gap = 0.68
+pose = &"sweep"
+ground = 4
+size = 4.2
+arc_deg = 110.0
+power = 0.7
+
+[sub_resource type="Resource" id="Move_final_duel"]
+script = ExtResource("2_move")
+id = &"final_duel"
+first_stage = 3
+below_hp = 0.15
+once = true
+max_range = 14.0
+hits_barrier = false
+windup = 1.5
+recover = 1.5
+duration = 8.0
+ground = 4
+size = 11.0
+arc_deg = 150.0
+power = 2.2
+push = 6.0
 
 [resource]
 script = ExtResource("1_data")
+sword_scene = ExtResource("6_sword")
 stages = Array[float]([0.5, 0.15])
-moves = Array[ExtResource("2_move")]([SubResource("Move_claw")])
+moves = Array[ExtResource("2_move")]([SubResource("Move_three_cuts"), SubResource("Move_guard"), SubResource("Move_pierce"), SubResource("Move_sword_wave"), SubResource("Move_backstep_trap"), SubResource("Move_duel"), SubResource("Move_sky_cleave"), SubResource("Move_spin"), SubResource("Move_echo"), SubResource("Move_twin_flurry"), SubResource("Move_final_duel")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
-armor_hp = 500
-core_hp = 500
+armor_hp = 650
+core_hp = 650
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body")])
 triple_stomp_radius_mults = PackedFloat32Array(1, 1.5, 2.2)
 triple_stomp_screen_shakes = PackedFloat32Array(0.5, 0.8, 1.2)
 triple_stomp_damage_mults = PackedFloat32Array(0.5, 0.5, 0.75)
 id = &"abyss_duelist"
 display_name_key = "enemy.abyss_duelist"
-base_hp = 1000
+base_hp = 1300
 base_damage = 14
-attack_interval = 1.6
-attack_range = 3.0
-move_speed = 2.6
+attack_interval = 1.1
+attack_range = 2.8
+move_speed = 4.2
 anim_walk = &"move/Walking_A"
 knockback_immune = true
-agent_radius = 1.6
+agent_radius = 0.9
 target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
 xp_value = 30
