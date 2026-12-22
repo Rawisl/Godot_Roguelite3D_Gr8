@@ -3525,12 +3525,12 @@ func _scaled_prestige() -> int:
 	return whole
 
 
-## Chance of one Mithril on death: basic for Grunt and Archer, other for the rest.
-## Bosses drop theirs through boss_defeated.
+## Chance of one Mithril on death: basic for the units their data marks basic_mithril, other for
+## the rest. Bosses drop theirs through boss_defeated.
 func _mithril_drop_chance() -> float:
 	if data is BossData:
 		return 0.0
-	if data.id in [&"grunt", &"archer", &"bone_miner", &"frost_archer"]:
+	if data.basic_mithril:
 		return GameConfig.mithril_drop_pct_basic
 	return GameConfig.mithril_drop_pct_other
 

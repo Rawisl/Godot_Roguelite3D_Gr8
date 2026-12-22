@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://dd5tef0iqcinu"]
 ; The cave's frost_archer: the numbers of archer, under its own name (levels/cave/enemies).
 
 [ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_jggar"]
@@ -33,6 +33,7 @@ target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
 ignores_hero = false
 spawn_rush_speed_mult = 1
 gold_reward = 10
+basic_mithril = true
 prestige_reward = 2
 xp_value = 2
 tower_fire_slow_pct = 0

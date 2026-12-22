@@ -1305,9 +1305,8 @@ func _reward_totals(units: Array[Dictionary]) -> Vector4:
 		var data := get_enemy_data(unit.id)
 		if data == null:
 			continue
-		var basic: bool = data.id in [&"grunt", &"archer", &"bone_miner", &"frost_archer"]
 		total += Vector4(data.gold_reward, data.xp_value, data.prestige_reward,
-				GameConfig.mithril_drop_pct_basic if basic else GameConfig.mithril_drop_pct_other)
+				GameConfig.mithril_drop_pct_basic if data.basic_mithril else GameConfig.mithril_drop_pct_other)
 	return total
 
 

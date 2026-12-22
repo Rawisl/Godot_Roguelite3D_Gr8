@@ -67,6 +67,9 @@ extends Resource
 @export var gold_reward: int = 4
 @export var prestige_reward: int = 1
 @export var xp_value: int = 1
+## A basic unit: its death drops Mithril at GameConfig.mithril_drop_pct_basic, the others at
+## mithril_drop_pct_other. Bosses drop theirs through boss_defeated.
+@export var basic_mithril: bool = false
 
 @export_group("Tower Debuff")
 ## A hit on a shooting tower slows its fire by this share for this long. 0 = none.
