@@ -301,19 +301,6 @@ Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi r
 | (bộ màu kiếm) `rim` / `core` / `mid` | theo kiếm | Cổng triệu hồi, tia chớp phóng kiếm, hạt tụ năng lượng và mảnh vỡ của Kiếm Vũ: vòng cổng và tia `rim`, lõi và hạt `core`, mảnh vỡ `rim` / `mid` (`art/materials/skill_blade_fx.tres`, độ sáng `brightness`); năng lượng chạy dọc lưỡi và mép vỡ lấy `core` (`art/materials/skill_ghost_sword.tres`, `charge_gain`)
 | (bộ màu kiếm) `rim` / `core` | theo kiếm | Hào quang quanh kiếm Kiếm Vũ: viền sáng ngoài lưỡi `rim`, vệt năng lượng chạy dọc lưỡi `core` (`art/materials/skill_blade_aura.tres`, `halo_strength`, `flow_strength`); hai bóng mờ sau kiếm bay nhanh dùng bộ màu kiếm hồn, độ đục `rain_after_alpha` trong `skill_area_fx.gd`
 
-### Viền icon skill ghép
-
-Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.
-
-| Tên | Hex | Dùng cho |
-|---|---|---|
-| merge_ring_1 | `#3A0814` | Vùng tối nhất của viền |
-| merge_ring_2 | `#8E161E` | Bóng của viền |
-| merge_ring_3 | `#D2371A` | Thân viền, phần tối |
-| merge_ring_4 | `#F06E14` | Thân viền, phần sáng |
-| merge_ring_5 | `#FAA822` | Phần bắt sáng |
-| merge_ring_6 | `#FCE67A` | Điểm sáng nhất |
-
 ## Số nổi (FBK-01)
 
 | Tên | Hex | Dùng cho |
