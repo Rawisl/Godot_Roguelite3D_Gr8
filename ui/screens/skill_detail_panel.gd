@@ -18,10 +18,10 @@ const ROMAN: Array[String] = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VI
 const DAMAGE_KEYS: Array[StringName] = [&"big_damage", &"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
 		&"burst_damage", &"crack_damage", &"explode_damage", &"pool_damage",
 		&"pulse_damage", &"burn_damage", &"dps", &"close_damage", &"shatter_damage",
-		&"soul_damage", &"star_damage"]
+		&"soul_damage", &"star_damage", &"launch_damage", &"burn", &"reflect"]
 const AREA_KEYS: Array[StringName] = [&"radius", &"burst_radius", &"width", &"range", &"reach", &"cast_range", &"cone", &"jump_range", &"trigger_radius", &"star_radius"]
 const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", &"pool_time", &"slow_time", &"taunt_time",
-		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult"]
+		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult", &"attack_speed"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
 @export var panel_size := Vector2(1036, 700)
@@ -229,7 +229,7 @@ func _fill_text(data: SkillData, tier: int, level: int, owned: bool) -> void:
 		return
 	var low := SkillRunner.REWARD_CONFIG.tier_of(data.id)
 	var high := not data.single_tier and tier > low
-	_add_rich(tr(data.description_key), dim_text_color, 20)
+	_add_rich(SkillText.description(data, 1, high), dim_text_color, 20)
 	_add_tags(data, tier)
 	# The card of the higher tier reads its own wording, which already holds what the higher tier changes.
 	var lore := _lore(data, high)
@@ -248,7 +248,7 @@ func _lore(data: SkillData, high: bool) -> String:
 	for key in ([&"notes_high", &"notes"] if high else [&"notes"]):
 		var full := "bestiary.skill.%s.%s" % [data.id, key]
 		if tr(full) != full:
-			return tr(full)
+			return SkillText.fill(tr(full), data, 1, high)
 	return ""
 
 
@@ -348,28 +348,14 @@ func _add_group(title_key: StringName, keys: Array[StringName], data: SkillData,
 ## The value of a key at skill level 1 on the tier of the card; damage keys also carry the damage
 ## share of the meta level, which the caster applies on top of the skill's own number.
 func _shown_value(key: StringName, boosted: SkillData, tier: int, level: int, high: bool) -> float:
-	var value := boosted.get_tier_value(key, 1, high)
+	var value := SkillText.tier_value(boosted, key, 1, high)
 	if key in DAMAGE_KEYS:
 		value *= SkillCollection.CONFIG.damage_mult(tier, level)
 	return value
 
 
 func _with_unit(key: StringName, value: float) -> String:
-	var number := UiFormat.num(value)
-	if key in DAMAGE_KEYS:
-		return "%s%%" % number
-	if key == &"cone":
-		return "%s°" % number
-	if key == &"cost_pct":
-		return "%s%%" % UiFormat.num(value * 100.0)
-	# How far the enemies slide out (the nudge of wind step, torrent and the spirit shield), in metres.
-	if key == &"push" or key == &"burst_push":
-		return "%s m" % number
-	if key in SkillCollection.CONFIG.area_keys or key in [&"cast_range", &"jump_range"]:
-		return "%s m" % number
-	if key in SkillCollection.CONFIG.duration_keys or key == &"hit_interval":
-		return "%s s" % number
-	return number
+	return SkillText.value_text(key, value)
 
 
 ## The clip of the skill at the tier of the card when one was recorded, else its icon big.

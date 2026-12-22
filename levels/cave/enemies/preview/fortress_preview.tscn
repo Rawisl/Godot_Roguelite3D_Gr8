@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://plefrig1mb7f"]
+
+[ext_resource type="Script" uid="uid://dfme2q3270jca" path="res://levels/cave/enemies/preview/fortress_preview.gd" id="1"]
+
+[node name="FortressPreview" type="Node"]
+script = ExtResource("1")

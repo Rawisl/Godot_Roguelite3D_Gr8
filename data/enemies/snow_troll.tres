@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SnowTrollData" format=3 uid="uid://80egjikw6t07"]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are a first
+; guess, not balanced.
+
+[ext_resource type="Script" uid="uid://b33pg8els1scw" path="res://common/snow_troll_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"snow_troll"
+display_name_key = "enemy.snow_troll"
+base_hp = 280
+base_damage = 18
+attack_interval = 2.1
+attack_range = 2.3
+move_speed = 2.0
+attack_windup = 0.75
+poise = 9
+sword_nudge = 0.0
+aggro_range = 10
+agent_radius = 0.85
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 6
+gold_reward = 44
+prestige_reward = 5
+xp_value = 10
+anim_walk = &"troll/Walk"
+anim_attack = &"troll/Smash"
+anim_attack_hit_time = 0.84
+structure_damage_mult = 0.6

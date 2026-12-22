@@ -80,7 +80,7 @@ func _run() -> void:
 	_check("EXPOSED keeps the core lit", _mgr.is_core_lit())
 	_check("EXPOSED sends no alert either", _alerts.is_empty())
 	var steam_mat := ((rig.break_steam as CPUParticles3D).mesh as QuadMesh).material as StandardMaterial3D
-	_check("steam is dithered, not blended over the boss", steam_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH)
+	_check("steam is a soft blend (the renderer has no alpha hash)", steam_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA)
 
 	# Pulse: slow enough, steady with Reduced flashing.
 	var step := 0.02

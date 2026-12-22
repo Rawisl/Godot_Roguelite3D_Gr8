@@ -16,7 +16,10 @@ damage_type = 3
 single_tier = true
 instant = true
 values = Dictionary[StringName, PackedFloat32Array]({
+&"bounce_range": PackedFloat32Array(4, 4, 4),
+&"bounces": PackedFloat32Array(2, 2, 2),
 &"duration": PackedFloat32Array(12, 12, 12),
+&"hit_radius": PackedFloat32Array(1, 1, 1),
 &"radius": PackedFloat32Array(10, 10, 10),
 &"range": PackedFloat32Array(8, 8, 8),
 &"soul_damage": PackedFloat32Array(38, 49, 61),

@@ -101,6 +101,10 @@ func _test_real_model_fades() -> void:
 	var joined := model.get_node(^"CurtainWalls").find_children(String(StaticMeshMerger.MERGED_NAME) + "*", "MeshInstance3D", false, false)
 	assert_true(not joined.is_empty() and model.get_node_or_null(^"CurtainWalls/NorthWing/CurtainMasonry") == null,
 			"the curtain wall's blocks are joined under their section (StaticMeshMerger)")
+	var doors := model.get_node(GateDoors.DOORS)
+	assert_true(doors.has_node(^"NorthLeaf/DiagonalBrace") and doors.has_node(^"NorthLeaf/CenterStile")
+			and doors.has_node(^"SouthLeaf/DiagonalBrace") and doors.has_node(^"SouthLeaf/HingeBand1"),
+			"the gate's iron stays on its leaves, so it swings open with the planks")
 
 	# Wall on the origin, camera on its west side looking east and down, commander just east of the wall.
 	var camera := Camera3D.new()

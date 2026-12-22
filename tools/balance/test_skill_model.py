@@ -42,7 +42,7 @@ class SkillModelTests(unittest.TestCase):
             for high in skill_model.tiers_of(skill):
                 rank = skill_model.rank_of(skill, self.tiers, high)
                 for key, size in skill_model.area(skill, values, 1, high).items():
-                    self.assertEqual(size, self.targets[key][rank], f"{skill} {high} {key}")
+                    self.assertAlmostEqual(size, skill_model.area_target(skill, key, rank, self.targets), places=3, msg=f"{skill} {high} {key}")
 
     def test_fit_scales_one_tier_to_its_rank(self):
         values = {"damage": [100.0, 100.0, 100.0], "radius": [3.0, 3.0, 3.0]}
@@ -52,6 +52,13 @@ class SkillModelTests(unittest.TestCase):
         self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy)))
         self.assertEqual(rows["radius"], [self.targets["radius"][0]] * 3)
         self.assertEqual(rows["radius_high"], [self.targets["radius"][1]] * 3)
+
+    def test_area_shift_moves_the_rank_size(self):
+        rank = 1
+        self.assertAlmostEqual(skill_model.area_target("firebomb", "radius", rank, self.targets), self.targets["radius"][rank] - 0.6)
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "width", rank, self.targets), self.targets["width"][rank] + 0.6)
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "range", rank, self.targets), self.targets["range"][rank])
+        self.assertAlmostEqual(skill_model.area_target("whirlwind", "radius", rank, self.targets), self.targets["radius"][rank])
 
     def test_single_tier_skills_are_held_at_their_card_rank(self):
         for skill in skill_model.SINGLE_TIER:

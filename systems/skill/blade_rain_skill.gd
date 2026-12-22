@@ -77,9 +77,17 @@ func stops_with_cast() -> bool:
 
 
 ## Damage of one small sword for key: the high tier's fewer swords share the low tier's total.
+## How many times a key's value one sword of the tier hits for: the high tier's few big swords each
+## carry SWORDS / HIGH_SWORDS small swords' worth of the sword keys. Texts show a sword's real hit.
+static func sword_scale(key: StringName, high: bool) -> float:
+	if not high or not key in [&"damage", &"launch_damage", &"crack_damage"]:
+		return 1.0
+	return float(SWORDS) / float(HIGH_SWORDS)
+
+
 func sword_damage(key: StringName) -> float:
 	var base := _value_or(key, &"launch_damage") if key == &"crack_damage" else value(key)
-	return base * float(SWORDS) / float(HIGH_SWORDS) if high_tier else base
+	return base * sword_scale(key, high_tier)
 
 
 ## Damage factor of a sword flying at speed metres a second; 1 when the skill has no speed_ref.

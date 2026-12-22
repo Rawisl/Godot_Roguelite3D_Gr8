@@ -273,6 +273,15 @@ theme_override_font_sizes/font_size = 35
 text = "mode.campaign"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../ModeBack")
+focus_neighbor_bottom = NodePath("../Cave")
+
+[node name="Cave" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.cave"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Campaign")
 focus_neighbor_bottom = NodePath("../Endless")
 
 [node name="Endless" type="Button" parent="Interface/Layout/Menu/Modes"]
@@ -281,7 +290,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "mode.endless"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Campaign")
+focus_neighbor_top = NodePath("../Cave")
 focus_neighbor_bottom = NodePath("../Nightmare")
 
 [node name="Nightmare" type="Button" parent="Interface/Layout/Menu/Modes"]

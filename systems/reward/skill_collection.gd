@@ -89,9 +89,12 @@ static func set_pool(meta: Dictionary, pool: Array[StringName]) -> void:
 	meta["skill_pool"] = saved
 
 
-## True when the cards can go into a run: from the least to the most, every one owned, none twice.
+## True when the cards can go into a run: from the least to the most, at least the least of each
+## tier (SkillMetaConfig.pool_tier_min), every one owned, none twice.
 static func is_valid_pool(meta: Dictionary, pool: Array[StringName]) -> bool:
 	if pool.size() < CONFIG.pool_min or pool.size() > CONFIG.pool_max:
+		return false
+	if short_tier(pool) >= 0:
 		return false
 	var seen: Dictionary = {}
 	for card_id in pool:
@@ -99,6 +102,66 @@ static func is_valid_pool(meta: Dictionary, pool: Array[StringName]) -> bool:
 			return false
 		seen[card_id] = true
 	return true
+
+
+## How many cards of each tier the pool holds, from C up.
+static func tier_counts(pool: Array[StringName]) -> PackedInt32Array:
+	var counts := PackedInt32Array()
+	counts.resize(RewardConfig.Tier.size())
+	for card_id in pool:
+		var tier := SkillCard.tier_of(card_id)
+		if tier >= 0:
+			counts[tier] += 1
+	return counts
+
+
+## The lowest tier the pool holds fewer cards of than its least; -1 when every tier has enough.
+static func short_tier(pool: Array[StringName]) -> int:
+	var counts := tier_counts(pool)
+	for tier in counts.size():
+		if counts[tier] < CONFIG.tier_min(tier):
+			return tier
+	return -1
+
+
+## A deck picked from the owned cards: first the least of each tier, then the free places up to the
+## most. Each step takes the highest tier first, and inside a tier the highest meta level; cards that
+## tie keep the order of owned_cards. A tier the account owns too few cards of gets all it has.
+static func auto_pool(meta: Dictionary) -> Array[StringName]:
+	var owned := owned_cards(meta)
+	var ranked := owned.duplicate()
+	ranked.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var tier_a := SkillCard.tier_of(a)
+		var tier_b := SkillCard.tier_of(b)
+		if tier_a != tier_b:
+			return tier_a > tier_b
+		var level_a := get_level(meta, a)
+		var level_b := get_level(meta, b)
+		if level_a != level_b:
+			return level_a > level_b
+		return owned.find(a) < owned.find(b))
+	var pool: Array[StringName] = []
+	for tier in RewardConfig.Tier.size():
+		var taken := 0
+		for card_id in ranked:
+			if taken >= CONFIG.tier_min(tier) or pool.size() >= CONFIG.pool_max:
+				break
+			if SkillCard.tier_of(card_id) == tier:
+				pool.append(card_id)
+				taken += 1
+	for card_id in ranked:
+		if pool.size() >= CONFIG.pool_max:
+			break
+		if not pool.has(card_id):
+			pool.append(card_id)
+	return pool
+
+
+## The cards a run takes: the pool, or the starter cards when the saved pool cannot go into a run
+## (a save from before a rule it breaks).
+static func run_pool(meta: Dictionary) -> Array[StringName]:
+	var pool := get_pool(meta)
+	return pool if is_valid_pool(meta, pool) else CONFIG.starter_cards.duplicate()
 
 
 ## Saves the cards as the pool when they are valid (is_valid_pool); false and nothing changed otherwise.

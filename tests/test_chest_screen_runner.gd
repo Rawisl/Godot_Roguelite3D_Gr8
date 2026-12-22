@@ -39,6 +39,7 @@ func _ready() -> void:
 	await test_collection_upgrade()
 	await test_pool_moves()
 	await test_close_asks_to_save()
+	await test_auto_pick()
 	await test_shelf_filters_and_slide()
 	await test_detail_numbers()
 	SaveManager.can_write = true
@@ -421,6 +422,16 @@ func test_pool_moves() -> void:
 	assert_true(screen.apply(), "Apply saves 21 cards")
 	assert_true(SkillCollection.get_pool(meta).size() == 21 and not SkillCollection.in_pool(meta, &"fox_fire:C") and _repo.writes == writes_before + 1, "the pool is the draft, saved once")
 	assert_true(not screen.is_changed() and screen._apply_button.disabled, "nothing left to apply")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].text == "C 5/5" and screen._tier_chips[RewardConfig.Tier.S].text == "S 3/2"
+			and not screen.tier_chip_short(RewardConfig.Tier.C), "a chip a tier shows its cards over the least")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].tooltip_text.contains("5"), "the chip tells the least on hover")
+	screen._on_deck_pressed(&"whirlwind:C")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].text == "C 4/5" and screen.tier_chip_short(RewardConfig.Tier.C)
+			and not screen.tier_chip_short(RewardConfig.Tier.B), "only the tier under its least turns red")
+	assert_true(not screen.apply() and screen._message_label.text.contains("5") and screen._message_label.text.contains("C")
+			and _repo.writes == writes_before + 1, "Apply refuses 20 cards with 4 of C and names the tier")
+	screen._on_shelf_pressed(&"whirlwind:C")
+	assert_true(not screen.is_changed() and not screen.tier_chip_short(RewardConfig.Tier.C), "back to the saved deck")
 	SkillCollection.unlock(meta, &"wind_step:C")
 	SkillCollection.unlock(meta, &"torrent:B")
 	SkillCollection.unlock(meta, &"mirror_fox:B")
@@ -441,6 +452,26 @@ func test_pool_moves() -> void:
 	screen._on_shelf_pressed(&"arcane_lance:A")
 	assert_true(not screen._draft.has(&"arcane_lance:A"), "a card not owned does not move")
 	assert_true(screen._count_label.text == "24/24", "the counter is only the numbers")
+	screen.queue_free()
+	await get_tree().process_frame
+
+
+func test_auto_pick() -> void:
+	print("
+[GROUP 4A] Auto pick fills the draft by the deck rules; Apply saves it")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	for id in [&"phantom_echo:S", &"arcane_lance:A", &"spirit_shield:A", &"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
+		SkillCollection.unlock(meta, id)
+	SkillCollection.set_pool(meta, SkillCollection.CONFIG.starter_cards)
+	var screen := await _open_screen()
+	assert_true(screen._auto_button.get_index() == screen._apply_button.get_index() - 1, "Auto pick sits left of Apply")
+	var writes_before := _repo.writes
+	screen._auto_button.pressed.emit()
+	assert_true(screen._draft == SkillCollection.auto_pool(meta) and screen._deck_views.size() == 24, "the draft is the picked deck of 24")
+	assert_true(SkillCollection.get_pool(meta).size() == 20 and _repo.writes == writes_before and screen.is_changed(), "nothing is saved before Apply")
+	assert_true(not screen._message_label.text.is_empty(), "a line says the deck was picked")
+	assert_true(screen.apply() and SkillCollection.get_pool(meta) == SkillCollection.auto_pool(meta), "Apply saves the picked deck")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -479,7 +510,7 @@ func test_close_asks_to_save() -> void:
 	screen._on_deck_pressed(&"fox_fire:C") if screen.deck_card(&"fox_fire:C") != null else null
 	screen._on_deck_pressed(&"whirlwind:C")
 	screen._on_shelf_pressed(&"whirlwind:C")
-	screen._on_deck_pressed(&"sword_wave:C")
+	screen._on_deck_pressed(&"whirlwind:B")
 	screen.request_close()
 	dialog = ScreenManager._dialog_holder.get_child(0)
 	var writes_before := _repo.writes
