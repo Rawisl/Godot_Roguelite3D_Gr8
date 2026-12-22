@@ -1751,7 +1751,7 @@ func test_spirit_line() -> void:
 
 ## The beams a flat point stands in on a Mirror Array cast at origin: 1 for each half of the legs that comes within
 ## half the beam width and a hurt box of it.
-func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> int:
+func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3], width: float) -> int:
 	var halves := [false, false, false, false]
 	for leg in MirrorArraySkill.LEG_COUNT:
 		var ends := MirrorArraySkill.leg_ends(leg, origin, places)
@@ -1760,7 +1760,7 @@ func _mirror_halves(point: Vector3, origin: Vector3, places: Array[Vector3]) -> 
 		var p := Vector2(point.x, point.z)
 		var along := (b - a)
 		var share := clampf((p - a).dot(along) / along.length_squared(), 0.0, 1.0)
-		if p.distance_to(a + along * share) <= 0.9:
+		if p.distance_to(a + along * share) <= width / 2.0 + 0.4:
 			halves[mini(leg / MirrorArraySkill.PASS_LEGS, MirrorArraySkill.PASS_COUNT - 1)] = true
 	return halves.count(true)
 
@@ -1770,8 +1770,8 @@ func test_mirror_array() -> void:
 	var data := _skill("mirror_array")
 	assert_true(data.get_value(&"damage", 1) == 120.0 and data.get_value(&"damage", 2) == 156.0 and data.get_value(&"damage", 3) == 192.0
 			and data.get_value(&"shatter_damage", 1) == 160.0 and data.get_value(&"shatter_damage", 2) == 208.0 and data.get_value(&"shatter_damage", 3) == 256.0
-			and data.get_value(&"width", 1) == 1.0 and data.get_value(&"radius", 1) == 2.0,
-			"120, 156, 192 percent a beam pass, 160, 208, 256 a blast, the beam 1 m wide, the blast 2 m")
+			and data.get_value(&"width", 1) == 1.5 and data.get_value(&"radius", 1) == 3.0,
+			"120, 156, 192 percent a beam pass, 160, 208, 256 a blast, the beam 1.5 m wide, the blast 3 m")
 
 	# The layout: a regular pentagon 3 m from the caster with the first corner on the aim.
 	var origin := Vector3(1.0, 0, 2.0)
@@ -1800,7 +1800,7 @@ func test_mirror_array() -> void:
 	var beam_hit_amount := DamageInfo.skill_hit(120.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var blast_hit_amount := DamageInfo.skill_hit(160.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var here := MirrorArraySkill.mirror_places(Vector3.ZERO, Vector3.FORWARD)
-	var spots: Array[Vector3] = [Vector3(0, 0, -1.5), Vector3(1.2, 0, 0.5), Vector3(-2.0, 0, 1.0), Vector3(0, 0, -9.0), Vector3(2.4, 0, -2.2), Vector3(0, 0, 4.5)]
+	var spots: Array[Vector3] = [Vector3(0, 0, -1.5), Vector3(1.2, 0, 0.5), Vector3(-2.0, 0, 1.0), Vector3(0, 0, -9.0), Vector3(2.4, 0, -2.2), Vector3(0, 0, 6.5)]
 	var foes: Array[Enemy] = []
 	for spot in spots:
 		foes.append(_new_enemy(GRUNT, spot))
@@ -1833,9 +1833,9 @@ func test_mirror_array() -> void:
 	for i in spots.size():
 		var blasted := 0
 		for place in here:
-			if Vector2(spots[i].x - place.x, spots[i].z - place.z).length() <= 2.3:
+			if Vector2(spots[i].x - place.x, spots[i].z - place.z).length() <= data.get_value(&"radius", 1) + 0.3:
 				blasted = 1
-		var want := _mirror_halves(spots[i], Vector3.ZERO, here) * beam_hit_amount + blasted * blast_hit_amount
+		var want := _mirror_halves(spots[i], Vector3.ZERO, here, data.get_value(&"width", 1)) * beam_hit_amount + blasted * blast_hit_amount
 		if _hp_lost(foes[i]) != want:
 			expected_ok = false
 			print("  spot %s took %d, wanted %d" % [str(spots[i]), _hp_lost(foes[i]), want])
@@ -1917,7 +1917,7 @@ func test_mirror_array() -> void:
 	assert_true(fx._mirrors.multimesh.instance_count == 5 and fx._ribbon.multimesh.instance_count == 11 and fx._band.multimesh.instance_count == 11
 			and is_equal_approx((fx._mirrors.multimesh.mesh as QuadMesh).size.y, 1.6), "one MultiMesh of five mirrors 1.6 m tall and eleven beam legs")
 	var band_transform := fx._band_transforms[0]
-	assert_true(is_equal_approx(band_transform.basis.z.length(), 1.0) and is_equal_approx(band_transform.basis.x.length(), (cast.places()[0]).length()),
+	assert_true(is_equal_approx(band_transform.basis.z.length(), data.get_value(&"width", 1)) and is_equal_approx(band_transform.basis.x.length(), (cast.places()[0]).length()),
 			"the band on the ground is as wide as the beam and as long as the leg")
 	assert_true(fx.floor_material.render_priority < (load("res://art/materials/telegraph_ring.tres") as ShaderMaterial).render_priority and fx.floor_lift < 0.05,
 			"the band is drawn before and lies under the enemy markers")
@@ -1930,7 +1930,7 @@ func test_mirror_array() -> void:
 	var shards := _live_sprites(fx._sprites, SkillSprites.KIND_FRAGMENT).size()
 	assert_true(fx._beat_played and shards > 0 and shards <= 60, "the main beat plays once at the first shatter and the shards number at most 60 (%d)" % shards)
 	var ring_sizes := _live_sprites(fx._sprites, SkillSprites.KIND_RING).map(func(p: Dictionary) -> float: return p.size)
-	assert_true(ring_sizes.any(func(size: float) -> bool: return is_equal_approx(size, 2.0 * 2.0 / 0.95)), "the ground ring of a blast reaches the blast's radius")
+	assert_true(ring_sizes.any(func(size: float) -> bool: return is_equal_approx(size, 2.0 * data.get_value(&"radius", 1) / 0.95)), "the ground ring of a blast reaches the blast's radius")
 	await TimeManager.wait_game(1.5)
 	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself after the shards fade")
 	var cut_cast := TimedSkill.spawn(MirrorArraySkill.new(), commander, data, 1, 1.0, commander.global_position, true) as MirrorArraySkill
