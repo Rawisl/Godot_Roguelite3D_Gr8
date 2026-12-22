@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://bsisbh4liq841"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_1c67j"]
+[ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="2_lpxf8"]
+[ext_resource type="Material" path="res://art/materials/demon_iron.tres" id="3_hf815"]
+[ext_resource type="Material" path="res://art/materials/chained_dragon_iron.tres" id="4_oys6q"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mk8og"]
+material = ExtResource("2_lpxf8")
+top_radius = 0.25
+height = 0.25
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0fjvb"]
+material = ExtResource("3_hf815")
+top_radius = 0.12
+bottom_radius = 0.2
+height = 1.35
+radial_segments = 5
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_pw3e7"]
+material = ExtResource("4_oys6q")
+inner_radius = 0.17
+outer_radius = 0.31
+rings = 14
+ring_segments = 5
+
+[sub_resource type="TorusMesh" id="TorusMesh_m1bgl"]
+material = ExtResource("4_oys6q")
+inner_radius = 0.2
+outer_radius = 0.36
+rings = 14
+ring_segments = 5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_glli3"]
+material = ExtResource("4_oys6q")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.45
+radial_segments = 4
+rings = 1
+
+[node name="DragonChainModel" type="Node3D" unique_id=1658737868]
+script = ExtResource("1_1c67j")
+
+[node name="Body" type="Node3D" parent="." unique_id=781412773]
+
+[node name="Mound" type="MeshInstance3D" parent="Body" unique_id=16875412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("CylinderMesh_mk8og")
+
+[node name="Spike" type="MeshInstance3D" parent="Body" unique_id=519172183]
+transform = Transform3D(0.9961947, -0.08715574, 0, 0.08694343, 0.9937681, -0.06975647, 0.0060796766, 0.06949103, 0.9975641, 0, 0.65, 0)
+mesh = SubResource("CylinderMesh_0fjvb")
+
+[node name="RingLow" type="MeshInstance3D" parent="Body" unique_id=1617368097]
+transform = Transform3D(1, 0, 0, 0, 0.9396926, -0.34202012, 0, 0.34202012, 0.9396926, 0, 0.55, 0)
+mesh = SubResource("TorusMesh_pw3e7")
+
+[node name="RingTop" type="MeshInstance3D" parent="Body" unique_id=919972774]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.35, 0)
+mesh = SubResource("TorusMesh_m1bgl")
+
+[node name="Barb" type="MeshInstance3D" parent="Body" unique_id=891113525]
+transform = Transform3D(0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, 0, 0, 0, 1, 0.2, 0.95, 0)
+mesh = SubResource("CylinderMesh_glli3")
