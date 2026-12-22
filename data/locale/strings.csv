@@ -1833,7 +1833,6 @@ collection.pool_add,Vào bộ bài
 collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
-run_end.survival,Thử thách sinh tồn: {mult}x trong {time}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
 survival.banner.title,Thử thách sinh tồn
 survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
