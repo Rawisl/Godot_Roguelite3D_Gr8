@@ -310,16 +310,12 @@ func _draw() -> void:
 	draw_circle(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, true, -1, true)
 	draw_arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 24, RIM, 7 * _factor, true)
 
-## The boot with its name under it, since the lessons call the button by that name; while it cools
-## down the icon dims behind the seconds left.
+## The dashing fox; while it cools down the icon dims behind the seconds left.
 func _draw_dash(font: Font) -> void:
 	var cooling := _dash_seconds > 0
-	var icon_size := Vector2.ONE * 92 * _factor
-	draw_texture_rect(DASH_ICON, Rect2(_dash - icon_size * 0.5 - Vector2(0, 12) * _factor, icon_size), false,
+	var icon_size := Vector2.ONE * 112 * _factor
+	draw_texture_rect(DASH_ICON, Rect2(_dash - icon_size * 0.5, icon_size), false,
 		Color(1, 1, 1, 0.3 if cooling else 1.0))
-	var name_px := maxi(1, roundi(26 * _factor))
-	draw_string(font, _dash + Vector2(-69, 52) * _factor, tr("phone.dodge"),
-		HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, name_px, RIM)
 	if cooling:
 		var px := maxi(1, roundi(46 * _factor))
 		draw_string(font, _dash + Vector2(-69 * _factor, (font.get_ascent(px) - font.get_descent(px)) * 0.5),
