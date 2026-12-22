@@ -1,6 +1,6 @@
 class_name ChainBoltSkill
 extends TimedSkill
-## Chain Bolt: a bolt leaves the commander's paw at FIRST_DELAY and strikes STRIKES times, STRIKE_GAP apart. The
+## Chain Bolt: a bolt leaves the commander's paw at FIRST_DELAY and strikes strikes times, STRIKE_GAP apart. The
 ## first enemy is the one nearest to the cursor among those within range of the commander and within radius of the
 ## cursor (measured to the hurt box); with none there, the nearest enemy in front (within FRONT_ANGLE of the aim and
 ## range); with none, the bolt strikes the ground at the aim point (held to range) and does nothing. Each next strike
@@ -11,8 +11,6 @@ extends TimedSkill
 ## commander. Each enemy a strike hits is stunned for stun seconds. It never slows or moves an enemy. Its moments for the sound are "strike" and "final".
 ## A single tier skill.
 
-## Strikes in one chain.
-const STRIKES := 6
 ## Game seconds from the cast to the first strike: the paw releases the bolt.
 const FIRST_DELAY := 0.1
 ## Game seconds between two strikes.
@@ -60,6 +58,11 @@ func effect_length() -> float:
 	return 0.0
 
 
+## Strikes in one chain.
+func strikes() -> int:
+	return roundi(value(&"strikes"))
+
+
 ## Game second strike index falls at.
 static func strike_time(index: int) -> float:
 	return FIRST_DELAY + STRIKE_GAP * float(index)
@@ -84,10 +87,10 @@ func ground_point(wish: Vector3) -> Vector3:
 
 
 func _advance(from: float, to: float) -> bool:
-	while not _done and _next < STRIKES and crossed(from, to, strike_time(_next)):
+	while not _done and _next < strikes() and crossed(from, to, strike_time(_next)):
 		_strike(_next)
 		_next += 1
-	if not _done and _next >= STRIKES:
+	if not _done and _next >= strikes():
 		_finish()
 	return not _done
 
