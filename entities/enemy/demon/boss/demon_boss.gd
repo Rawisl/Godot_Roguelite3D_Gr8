@@ -458,8 +458,12 @@ func raise(scene: PackedScene, at: Vector3) -> Enemy:
 
 
 ## Puts something of the boss's own down (a DemonProp, a mine): it goes when the boss dies and no wave waits for it.
+## One with HP of its own gets the strength of the boss's wave.
 func place(thing: Node3D, at: Vector3) -> void:
 	thing.position = Vector3(at.x, 0.0, at.z)
+	var rules := DemonRules.find(get_tree())
+	if thing is DemonProp and rules != null and rules.waves() != null:
+		rules.waves().apply_wave_scale_to(thing as DemonProp, spawn_wave)
 	get_parent().add_child(thing)
 	_things.append(thing)
 
@@ -487,6 +491,11 @@ func _sound_blow() -> void:
 
 
 #region What the base boss does otherwise
+## No glowing core on its chest once the armour is gone (BossFxManager): the block bodies have no place for one.
+func wants_core_fx() -> bool:
+	return false
+
+
 ## Its place in the field is never a stuck one: it stands to strike, and it hunts the commander.
 func _update_stuck_detection(_delta: float) -> void:
 	pass

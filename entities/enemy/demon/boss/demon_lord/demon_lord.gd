@@ -49,11 +49,6 @@ func own() -> DemonLordData:
 	return numbers if numbers != null else DemonLordData.new()
 
 
-## No glowing core on its chest: it would tell the true lord from its doubles, and it does not rise with the model.
-func wants_core_fx() -> bool:
-	return false
-
-
 #region Choice
 func _may_use(m: DemonBossMove, gap: float) -> bool:
 	if not super(m, gap):

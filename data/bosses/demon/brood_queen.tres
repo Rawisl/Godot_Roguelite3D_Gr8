@@ -98,8 +98,9 @@ count = 2
 [sub_resource type="Resource" id="Move_shelter"]
 script = ExtResource("2_move")
 id = &"shelter"
+weight = 2.2
 max_range = 20.0
-cooldown = 12.0
+cooldown = 10.0
 windup = 0.8
 recover = 0.7
 duration = 4.0
@@ -110,7 +111,7 @@ size = 14.0
 [sub_resource type="Resource" id="Move_nest_fire"]
 script = ExtResource("2_move")
 id = &"nest_fire"
-weight = 1.1
+weight = 1.8
 max_range = 22.0
 cooldown = 12.0
 windup = 1.2
@@ -126,7 +127,7 @@ pool_power = 0.25
 [sub_resource type="Resource" id="Move_feeding"]
 script = ExtResource("2_move")
 id = &"feeding"
-weight = 1.4
+weight = 3.0
 max_range = 30.0
 cooldown = 14.0
 recover = 1.0

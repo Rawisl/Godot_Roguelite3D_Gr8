@@ -28,6 +28,8 @@ func _ready() -> void:
 	DarkPointGame.dress_waves(waves)
 	add_child(waves)
 	waves._collect_spawn_zones()
+	# It only answers questions: its own wave 1 must not start in the middle of a long test.
+	waves.process_mode = Node.PROCESS_MODE_DISABLED
 	waves.run_seed = 5
 	rules = DemonRules.find(get_tree())
 	barrier = get_tree().get_first_node_in_group(&"fortress") as Fortress

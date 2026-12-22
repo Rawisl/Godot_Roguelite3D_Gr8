@@ -1042,4 +1042,17 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
 | demon_link | `#F23359` | Sợi máu của Kẻ đổi mạng lúc chết | `art/materials/demon_link.tres` |
 | blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
+| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Hắc long ra đòn | `art/materials/black_dragon_fire.tres` |
+| black_dragon_fire_pool | viền `#FF9433`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Hắc long | `art/materials/black_dragon_fire_pool.tres` |
+| brood_queen_guard | `#59FFCC` mờ 38% | Vòm che rồng non của Long hậu | `art/materials/brood_queen_guard.tres` |
+| brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
+| brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
+| abyss_duelist_rim | `#FF141F` | Viền khi Kiếm quỷ vực sâu thủ thế | `art/materials/abyss_duelist_rim.tres` |
+| abyss_duelist_seal | viền `#BF33FF`, nền `#730DB3` mờ 45% | Dấu ấn của Lùi bẫy | `art/materials/abyss_duelist_seal.tres` |
+| abyss_duelist_ring | viền `#FFBF33`, nền `#FF9926` mờ 10% | Vòng Thách đấu | `art/materials/abyss_duelist_ring.tres` |
+| abyss_duelist_echo | thân `#731FB3`, viền `#D973FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
+| demon_lord_plate | `#262133` | Giáp của Chúa quỷ | `art/materials/demon_lord_plate.tres` |
+| demon_lord_ghost | `#802ED9` mờ 50% | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_ghost.tres` |
+| demon_lord_fire | viền `#B833FF`, nền `#12031F` mờ 72% | Lửa đen của Chúa quỷ | `art/materials/demon_lord_fire.tres` |
+| demon_lord_shadow | `#05000A` mờ 62% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
 | seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |
