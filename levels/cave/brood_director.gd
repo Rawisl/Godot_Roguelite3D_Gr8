@@ -52,6 +52,8 @@ var _broods: Array[Enemy] = []
 var _bombs := 0
 var _bomb_wave := 0
 var _bomb_clock := 0.0
+## Spots of the rush's bombers and of what a rift lets out, drawn from the run's seed (CONTRIBUTING 4).
+var _spot_rng: RandomNumberGenerator
 var _gold_of: Dictionary = {}
 ## Enemy scene -> its base HP, for what a cocoon holding it is worth.
 var _hp_of: Dictionary = {}
@@ -251,7 +253,7 @@ func _rush(waves: WaveManager, delta: float) -> void:
 	var enemy := BOMBER.instantiate() as Enemy
 	enemy.reward_scale = Vector4.ZERO
 	waves.total_wave_enemies += 1
-	var at := waves.spawn_point + Vector3(randf_range(-2.0, 2.0), 0.0, randf_range(-5.0, 5.0))
+	var at := waves.spawn_point + Vector3(_roll(waves, -2.0, 2.0), 0.0, _roll(waves, -5.0, 5.0))
 	waves._flag_spawned[_bomb_wave] = waves._flag_spawned.get(_bomb_wave, 0) + 1
 	waves._place_spawned_unit(enemy, at, _bomb_wave, false)
 
@@ -285,5 +287,12 @@ func _let_out(waves: WaveManager, brood: BroodScript) -> void:
 	waves._flag_spawned[wave] = waves._flag_spawned.get(wave, 0) + 1
 	enemy.reward_scale = waves.get_reward_scale(wave)
 	waves.total_wave_enemies += 1
-	var at := brood.global_position + Vector3(-2.2, 0.0, randf_range(-1.6, 1.6))
+	var at := brood.global_position + Vector3(-2.2, 0.0, _roll(waves, -1.6, 1.6))
 	waves._place_spawned_unit(enemy, at, wave, waves._elite_slots.get(wave, []).has(waves._flag_spawned[wave]))
+
+
+func _roll(waves: WaveManager, from: float, to: float) -> float:
+	if _spot_rng == null:
+		_spot_rng = RandomNumberGenerator.new()
+		_spot_rng.seed = hash([waves.run_seed, "brood_spots"])
+	return _spot_rng.randf_range(from, to)
