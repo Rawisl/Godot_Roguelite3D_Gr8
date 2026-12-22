@@ -21,7 +21,8 @@ const DEMONS: Dictionary[StringName, PackedScene] = {
 	&"pile_giant": preload("res://entities/enemy/demon/pile_giant.tscn"),
 	&"living_altar": preload("res://entities/enemy/demon/living_altar.tscn"),
 }
-## Boss id -> scene. Which of them a wave sends is the mode's (GameModeData.boss_pool, final_boss).
+## Boss id -> scene. Which of them a boss wave sends is the mode's (GameModeData.boss_pool); HIDDEN_BOSS is the one
+## of WAVE ???.
 const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"black_dragon": preload("res://entities/enemy/demon/boss/black_dragon/black_dragon.tscn"),
 	&"brood_queen": preload("res://entities/enemy/demon/boss/brood_queen/brood_queen.tscn"),
@@ -31,6 +32,7 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"chained_dragon": preload("res://entities/enemy/demon/boss/chained_dragon/chained_dragon.tscn"),
 	&"demon_lord": preload("res://entities/enemy/demon/boss/demon_lord/demon_lord.tscn"),
 }
+const HIDDEN_BOSS := &"demon_lord"
 const BOSS_DATA := "res://data/bosses/demon/%s.tres"
 
 
@@ -79,5 +81,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
-	# The hidden boss after the last wave belongs to the arena's story.
-	waves.hidden_boss_id = &""
+	# Behind the win of wave 30, as the Necromancer is on the arena.
+	waves.hidden_boss_id = HIDDEN_BOSS
+	waves.hidden_boss_scene = BOSSES[HIDDEN_BOSS]

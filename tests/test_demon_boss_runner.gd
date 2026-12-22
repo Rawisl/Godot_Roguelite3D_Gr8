@@ -1,6 +1,6 @@
 extends DemonBossTest
 ## What the dark point's bosses share, on the real level:
-## - which boss a wave sends, wave 31 as the winning one, its lane
+## - which boss a wave sends, the Demon Lord in WAVE ???, its lane
 ## - a plain move marks the ground, hits who stays, misses who leaves, and is cut short without a trace
 ## - moves are picked by range, stage and cooldown; the boss goes for the commander, or the barrier without one
 ## - pools, blades and props; the smear of a blinded commander; what a boss put down goes with it
@@ -31,15 +31,12 @@ func test_waves() -> void:
 	assert_true(fair, "each of the six bosses comes once in a run")
 	assert_true(orders.size() > 4, "in another order with another seed")
 	waves.run_seed = 5
-	assert_true(waves.is_boss_wave(31) and not waves.is_boss_wave(32) and waves.get_boss_id(31) == &"demon_lord", "wave 31 is the Demon Lord's")
-	assert_true(waves.get_boss_scene(31) == DarkPointGame.BOSSES[&"demon_lord"], "with its own scene")
-	assert_true(waves.get_boss_zone(31).name == &"Lane1" and waves.get_wave_zones(31).has(waves.get_boss_zone(31)), "it comes through lane 1")
-	assert_true(waves.is_scripted_wave(31) and waves.wave_script.has_mults(31), "the wave is written out like the others")
-	var units := waves.generate_wave_composition(31, 5)
-	assert_true(units.size() == 4 and units.all(func(unit: Dictionary) -> bool: return DarkPointGame.DEMONS.has(unit.id)), "with four demons beside it")
-	var mode := GameModeData.of_run(get_tree())
-	assert_true(mode.last_wave() == 31 and GameModeData.load_mode(GameModeData.CAMPAIGN).last_wave() == GameConfig.victory_wave,
-			"only this map is won at wave 31")
+	assert_true(not waves.is_boss_wave(31) and waves.hidden_boss_id == &"demon_lord" and not waves.is_scripted_wave(31), "the map has thirty waves, and the Demon Lord behind them")
+	waves.hidden_wave = WaveManager.HiddenWave.FIGHT
+	assert_true(waves.get_boss_id(30) == &"demon_lord" and waves.get_boss_scene(30) == DarkPointGame.BOSSES[&"demon_lord"], "WAVE ??? sends it with its own scene")
+	assert_true(waves.get_boss_zone(30).name == &"Lane1", "through lane 1")
+	waves.hidden_wave = WaveManager.HiddenWave.NONE
+	assert_true(waves.get_boss_id(30) != &"demon_lord", "wave 30 itself has one of the six")
 	var named: bool = DarkPointGame.boss_list().all(func(data: BossData) -> bool: return tr(StringName(data.display_name_key)) != data.display_name_key)
 	assert_true(DarkPointGame.boss_list().size() == 7 and named, "every boss has a name")
 

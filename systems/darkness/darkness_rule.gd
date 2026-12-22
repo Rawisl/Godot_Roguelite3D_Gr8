@@ -41,7 +41,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	# WAVE ??? is fought with the whole map in sight.
+	EventBus.hidden_wave_started.connect(light_map.unbind(1))
 	_add_light(self, home_light)
 
 
@@ -140,8 +141,3 @@ func _draw_dark() -> void:
 	material.set_shader_parameter(&"lights", lights)
 	material.set_shader_parameter(&"light_count", count)
 	material.set_shader_parameter(&"strength", _strength)
-
-
-func _on_wave_started(wave: int) -> void:
-	if data.lit_from_wave > 0 and wave >= data.lit_from_wave:
-		light_map()

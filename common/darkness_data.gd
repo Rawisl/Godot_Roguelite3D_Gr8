@@ -9,5 +9,3 @@ extends Resource
 @export var tower_light: float = 8.0
 ## Game seconds a boss stays in the dark before even its silhouette is lost.
 @export var boss_lost_after: float = 3.0
-## From this wave on the whole map is lit and nothing is checked any more. 0 never lights it.
-@export var lit_from_wave: int = 31

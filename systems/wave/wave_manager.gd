@@ -336,7 +336,7 @@ func _on_boss_defeated() -> void:
 	_boss_reward_pending = true
 	_settle_boss_reward.call_deferred()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
-	if fighting and current_wave == _mode().last_wave() and not _victory_handled:
+	if fighting and current_wave == GameConfig.victory_wave and not _victory_handled:
 		_end_victory_wave_units()
 
 
@@ -521,7 +521,7 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 		if is_instance_valid(zone):
 			zones.append(zone)
 	var cfg := _scale_config()
-	var endless: bool = wave_num > _mode().last_wave()
+	var endless: bool = wave_num > GameConfig.victory_wave
 	var multi: bool = endless or wave_num >= cfg.multi_lane_from_wave
 	if not multi or is_boss_wave(wave_num) or zones.size() <= 1:
 		var single: Array[Area3D] = []
@@ -547,8 +547,6 @@ func _cluster_zones(wave_num: int) -> Array[Area3D]:
 	var mode := _mode()
 	var zones: Array[Area3D] = []
 	var open := mode.lane_clusters.filter(func(names: PackedStringArray) -> bool:
-		if mode.is_final_boss_wave(wave_num) and (_main_zone == null or not names.has(String(_main_zone.name))):
-			return false
 		return names.size() < 3 or wave_num >= mode.wide_cluster_from_wave)
 	if open.is_empty():
 		return zones
@@ -563,10 +561,10 @@ func _cluster_zones(wave_num: int) -> Array[Area3D]:
 
 
 ## The zone the boss of a wave comes out of: the middle one of the wave's cluster, or either of two;
-## the main zone in a mode without clusters and for a last boss.
+## the main zone in a mode without clusters and for the hidden boss.
 func get_boss_zone(wave_num: int) -> Area3D:
 	var cluster := _cluster_zones(wave_num)
-	if cluster.is_empty() or _mode().is_final_boss_wave(wave_num):
+	if cluster.is_empty() or (_hidden_boss_out() and wave_num == GameConfig.victory_wave):
 		return _main_zone
 	if cluster.size() % 2 == 1:
 		return cluster[cluster.size() / 2]
@@ -687,7 +685,7 @@ func get_enemy_data(enemy_id: StringName) -> EnemyData:
 
 ## Waves 1 to victory_wave follow the WaveScript; later waves are generated.
 func is_scripted_wave(wave_num: int) -> bool:
-	return wave_script != null and wave_num >= 1 and wave_num <= _mode().last_wave()
+	return wave_script != null and wave_num >= 1 and wave_num <= GameConfig.victory_wave
 
 
 ## The wave's spawn duration in game seconds: the WaveScript for scripted waves (the ScaleConfig
@@ -708,7 +706,7 @@ func get_wave_mults(wave_num: int) -> Vector3:
 			return Vector3(wave_script.get_hp_mult(wave_num), wave_script.get_dmg_mult(wave_num), wave_script.get_speed_mult(wave_num))
 		push_warning("WaveScript has no multipliers for wave %d; using the ScaleConfig formula." % wave_num)
 	var cfg := _scale_config()
-	var last: int = _mode().last_wave()
+	var last: int = GameConfig.victory_wave
 	if wave_script != null and wave_num > last and wave_script.has_mults(last):
 		# Endless waves climb from the last scripted wave every wave.
 		var past: int = wave_num - last
@@ -800,7 +798,7 @@ func is_boss_wave(w: int = -1) -> bool:
 	var wave_num := current_wave if w < 0 else w
 	if practice_combat:
 		return wave_num == 3
-	return (wave_num > 0 and wave_num % GameConfig.boss_wave_interval == 0) or _mode().is_final_boss_wave(wave_num)
+	return (wave_num > 0 and wave_num % GameConfig.boss_wave_interval == 0)
 
 
 ## The curse card of a wave, or null. It depends only on the run seed and the wave number, so it
@@ -1251,7 +1249,7 @@ func generate_wave_composition(wave_num: int, p_run_seed: int = 0, count_mult: f
 		count_mult = get_count_mult(wave_num)
 	if is_scripted_wave(wave_num):
 		units = _scripted_units(wave_num, count_mult)
-	elif wave_num > _mode().last_wave():
+	elif wave_num > GameConfig.victory_wave:
 		units = _endless_units(wave_num, p_run_seed)
 	else:
 		units = _generated_units(wave_num, p_run_seed)
@@ -1276,16 +1274,14 @@ func _unit_entry(enemy_id: StringName) -> Dictionary:
 	return {"id": enemy_id, "scene": scene, "is_ranged": data != null and data.is_ranged}
 
 
-## Id of the boss wave w sends (current_wave when w < 0): the mode's last boss or one of its boss pool, else the
+## Id of the boss wave w sends (current_wave when w < 0): one of the mode's boss pool, else the
 ## WaveScript row of that wave naming a boss of boss_scenes on a scripted wave, the id of boss_data otherwise.
 func get_boss_id(w: int = -1) -> StringName:
 	var wave_num: int = current_wave if w < 0 else w
-	if _hidden_boss_out() and wave_num == _mode().last_wave():
+	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
 		return hidden_boss_id
-	if wave_num > _mode().last_wave() and is_boss_wave(wave_num):
+	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
 		return _endless_boss_id(wave_num)
-	if _mode().is_final_boss_wave(wave_num):
-		return _mode().final_boss
 	if not _mode().boss_pool.is_empty() and is_boss_wave(wave_num):
 		return _pooled_boss_id(wave_num)
 	if is_scripted_wave(wave_num):
@@ -1322,7 +1318,7 @@ func _pooled_boss_id(wave_num: int) -> StringName:
 ## Scene of the boss wave w sends (current_wave when w < 0), bulwark_scene when boss_scenes has none.
 func get_boss_scene(w: int = -1) -> PackedScene:
 	var wave_num: int = current_wave if w < 0 else w
-	if _hidden_boss_out() and wave_num == _mode().last_wave():
+	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
 		return hidden_boss_scene
 	if is_hidden_boss_wave(wave_num):
 		return hidden_boss_scene
@@ -1571,10 +1567,10 @@ func _spend_endless_budget(types: Array[WaveGroup], amount: int, wave_num: int, 
 ## of its block whose roll falls under endless_hidden_boss_chance. Worked out from the run seed, so
 ## the preview, the spawn and a resumed run agree.
 func is_hidden_boss_wave(wave_num: int) -> bool:
-	if not _hidden_wave_enabled() or wave_num <= _mode().last_wave() or not is_boss_wave(wave_num):
+	if not _hidden_wave_enabled() or wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num):
 		return false
 	var block: int = maxi(1, _scale_config().endless_hidden_boss_block)
-	var first: int = wave_num - (wave_num - _mode().last_wave() - 1) % block
+	var first: int = wave_num - (wave_num - GameConfig.victory_wave - 1) % block
 	for w in range(first, wave_num):
 		if is_boss_wave(w) and _rolls_hidden_boss(w):
 			return false
@@ -1606,7 +1602,7 @@ func _endless_boss_id(wave_num: int) -> StringName:
 ## True when the boss of an endless boss wave comes out big. Never the hidden boss: its hit boxes do
 ## not follow its size.
 func is_big_boss(wave_num: int) -> bool:
-	if wave_num <= _mode().last_wave() or not is_boss_wave(wave_num) or is_hidden_boss_wave(wave_num):
+	if wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num) or is_hidden_boss_wave(wave_num):
 		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, wave_num, "endless_boss_big"])
@@ -1625,7 +1621,7 @@ func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
 		for i in unit_count:
 			slots.append(i + 1)
 		return slots
-	if wave_num <= 0 or wave_num > _mode().last_wave() or is_boss_wave(wave_num) or unit_count <= 0:
+	if wave_num <= 0 or wave_num > GameConfig.victory_wave or is_boss_wave(wave_num) or unit_count <= 0:
 		return slots
 	var rs := _get_run_state()
 	if _is_guided_wave(wave_num) or (rs != null and (rs.is_tutorial or rs.is_training)):
@@ -1647,7 +1643,7 @@ func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
 ## True when the unit about to spawn for an endless wave is an elite. Each wave rolls its own elite
 ## share in [endless_elite_chance_min, endless_elite_chance_max]; the unit rolls against it.
 func _rolls_elite(wave_num: int, serial: int) -> bool:
-	if wave_num <= _mode().last_wave() or is_boss_wave(wave_num):
+	if wave_num <= GameConfig.victory_wave or is_boss_wave(wave_num):
 		return false
 	var cfg := _scale_config()
 	var share_rng := RandomNumberGenerator.new()
@@ -2213,7 +2209,7 @@ func _finish_wave_clear() -> void:
 	if not map_clean:
 		return
 
-	var won: bool = cleared_before < _mode().last_wave() and cleared >= _mode().last_wave()
+	var won: bool = cleared_before < GameConfig.victory_wave and cleared >= GameConfig.victory_wave
 	if won and _hidden_wave_ahead():
 		_begin_fake_victory()
 		return
@@ -2236,7 +2232,7 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 
 	var rs := _get_run_state()
 	# With a hidden boss to come, the run is only won once it falls (_finish_hidden_wave).
-	if rs != null and wave_num == _mode().last_wave() and not _hidden_wave_ahead():
+	if rs != null and wave_num == GameConfig.victory_wave and not _hidden_wave_ahead():
 		rs.victory_reached = true
 
 	EventBus.wave_cleared.emit(wave_num)
@@ -2256,7 +2252,7 @@ func _announce_victory() -> void:
 		_refresh_next_wave_available()
 		if enable_winning_outro:
 			await _play_winning_outro()
-	EventBus.run_victory.emit(_mode().last_wave(), snapshot)
+	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
 
 
 ## A mode without endless waves: the film, then the run is over and RunEnd shows the win.
@@ -2282,9 +2278,9 @@ func debug_win_run() -> void:
 	_remove_leftover_units()
 	_wave_units.clear()
 	enemies_alive = 0
-	current_wave = _mode().last_wave()
+	current_wave = GameConfig.victory_wave
 	wave_state = Enums.WaveState.PREP
-	_clear_wave(_mode().last_wave(), _mode().last_wave())
+	_clear_wave(GameConfig.victory_wave, GameConfig.victory_wave)
 	var rs := _get_run_state()
 	if rs != null:
 		rs.victory_reached = true
@@ -2311,7 +2307,7 @@ func spawn_challenge_unit(scene: PackedScene, hp_factor: float, damage_factor: f
 	var enemy := scene.instantiate() as Enemy if scene != null else null
 	if enemy == null:
 		return null
-	var wave := _mode().last_wave()
+	var wave := GameConfig.victory_wave
 	# Every lane of the arena, not only the ones the last wave used.
 	var zone: Area3D = null
 	if not _spawn_zones.is_empty():

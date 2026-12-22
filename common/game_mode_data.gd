@@ -19,13 +19,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.
 @export var ends_at_victory: bool = false
-## Wave that wins the run; 0 keeps GameConfig.victory_wave.
-@export var victory_wave: int = 0
 ## The bosses of the ordinary boss waves, shuffled by the run's seed: every one comes before any comes again.
 ## Empty takes them from the WaveScript.
 @export var boss_pool: Array[StringName] = []
-## The boss of the winning wave when that is no ordinary boss wave; it comes through the main lane.
-@export var final_boss: StringName = &""
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
 
@@ -95,16 +91,6 @@ static func load_mode(mode_id: StringName) -> GameModeData:
 static func of_run(tree: SceneTree) -> GameModeData:
 	var rs := tree.get_first_node_in_group(&"run_state") as RunState if tree != null else null
 	return rs.mode if rs != null else load_mode(ENDLESS)
-
-
-## The wave that wins the run.
-func last_wave() -> int:
-	return victory_wave if victory_wave > 0 else GameConfig.victory_wave
-
-
-## True for the winning wave of a mode with a last boss of its own.
-func is_final_boss_wave(wave: int) -> bool:
-	return final_boss != &"" and wave == last_wave()
 
 
 ## Chests the boss of this wave drops.

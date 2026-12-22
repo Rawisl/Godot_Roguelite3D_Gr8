@@ -10,7 +10,7 @@ extends Node
 ## - auto-aim leaves the dark alone, area damage does not
 ## - an Arrow or a Cannon tower reaches as far as its own light and not through a rock
 ## - both cameras stand farther out than in the arena
-## - from the last wave on the whole map is lit and the tower limit stays
+## - in WAVE ??? the whole map is lit and the tower limit stays
 
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const ARCHER := preload("res://entities/enemy/archer.tscn")
@@ -601,11 +601,11 @@ func test_lit_map() -> void:
 	tower.apply_level(3)
 	var unit := _stand(GRUNT, _at(35.0, 79.0))
 	await _frames(4)
-	EventBus.wave_started.emit(_rule.data.lit_from_wave - 1, false)
-	assert_true(unit.in_dark, "the wave before the last one is still dark")
-	EventBus.wave_started.emit(_rule.data.lit_from_wave, true)
+	EventBus.wave_started.emit(GameConfig.victory_wave, true)
+	assert_true(unit.in_dark, "wave 30 is still dark")
+	EventBus.hidden_wave_started.emit(0.0)
 	await _frames(3)
-	assert_true(not unit.in_dark and _shown_meshes(unit) > 0 and not unit.has_node(^"DarkVeil"), "the last wave shows everything")
+	assert_true(not unit.in_dark and _shown_meshes(unit) > 0 and not unit.has_node(^"DarkVeil"), "WAVE ??? shows everything")
 	var late := _stand(GRUNT, tower.global_position + Vector3(4, 0, 0))
 	await _frames(4)
 	assert_true(not late.in_dark and not late.has_node(^"DarkVeil"), "a unit that comes later has no veil")
