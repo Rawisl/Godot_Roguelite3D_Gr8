@@ -12,43 +12,6 @@ const STOMP := &"jailer_stomp"
 const CLEAVE := &"jailer_cleave"
 const WHIRL := &"jailer_whirl"
 
-const CAST_MIN := 4.5
-const CAST_REACH := 16.0
-const CAST_WIDTH := 1.8
-## Seconds of whirling before the throw, and the last of them with the aim fixed and shown.
-const CAST_WARNING := 0.95
-const CAST_LOCK := 0.42
-const CAST_FLIGHT := 0.11
-const CAST_DAMAGE := 0.6
-const CAST_COOLDOWN := 6.5
-const CAST_COOLDOWN_BROKEN := 4.5
-## Radians a second it turns after the commander while it whirls, and how far ahead of a running
-## commander it throws (share of where it will be when the hook lands).
-const CAST_TURN := 5.0
-const CAST_LEAD := 0.75
-const PULL_SECONDS := 0.45
-## The chain lets go this far from the jailer.
-const PULL_STOP := 2.4
-const STOMP_RADIUS := 3.8
-const STOMP_WARNING := 0.85
-const STOMP_DAMAGE := 1.5
-const CLEAVE_AHEAD := 2.4
-const CLEAVE_RADIUS := 2.6
-const CLEAVE_WARNING := 1.1
-const CLEAVE_DAMAGE := 1.5
-
-## The whirl: metres it picks it from, the chain's reach, seconds wound up and turning, turns a
-## second, its walk, and the least time between two hits of it.
-const WHIRL_PICK := 7.0
-const WHIRL_REACH := 4.0
-const WHIRL_WARNING := 0.7
-const WHIRL_SECONDS := 2.4
-const WHIRL_TURNS := 1.6
-const WHIRL_WALK := 2.4
-const WHIRL_HIT_GAP := 0.55
-const WHIRL_DAMAGE := 0.7
-const WHIRL_KNOCKBACK := 5.0
-const WHIRL_COOLDOWN := 12.0
 
 var _cast_left := 2.0
 var _whirl_left := 6.0
@@ -60,6 +23,17 @@ var _phase_time := 0.0
 var _chain: Chain
 var _locked := false
 
+static var _jailer_data_defaults: CaveJailerBossData
+
+## This boss's numbers, from its data (CaveJailerBossData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _jailer_data() -> CaveJailerBossData:
+	if data is CaveJailerBossData:
+		return data as CaveJailerBossData
+	if _jailer_data_defaults == null:
+		_jailer_data_defaults = CaveJailerBossData.new()
+	return _jailer_data_defaults
+
 
 func _tick_cooldowns(delta: float) -> void:
 	_cast_left = maxf(0.0, _cast_left - delta)
@@ -68,13 +42,13 @@ func _tick_cooldowns(delta: float) -> void:
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
 	var size := _size()
-	if _whirl_left <= 0.0 and _cast_left > 0.0 and distance <= WHIRL_PICK * size:
+	if _whirl_left <= 0.0 and _cast_left > 0.0 and distance <= _jailer_data().whirl_pick * size:
 		return WHIRL
-	if distance <= SWING_REACH * size:
+	if distance <= _two_head_data().swing_reach * size:
 		if not is_in_front(cmd):
 			return SWING
 		return SWING if _cleaved else CLEAVE
-	if _cast_left <= 0.0 and distance >= CAST_MIN * size and distance <= CAST_REACH * size:
+	if _cast_left <= 0.0 and distance >= _jailer_data().cast_min * size and distance <= _jailer_data().cast_reach * size:
 		return CAST
 	return &""
 
@@ -86,25 +60,25 @@ func _begin(id: StringName, _target: Node3D) -> void:
 			_begin_swing()
 		CLEAVE:
 			_cleaved = true
-			_spot = _ahead(CLEAVE_AHEAD * _size())
-			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / CLEAVE_WARNING)
+			_spot = _ahead(_jailer_data().cleave_ahead * _size())
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _jailer_data().cleave_warning)
 			_sound(&"downswing")
-			_warn_circle(CLEAVE, _spot, CLEAVE_RADIUS * _size(), CLEAVE_WARNING)
+			_warn_circle(CLEAVE, _spot, _jailer_data().cleave_radius * _size(), _jailer_data().cleave_warning)
 		WHIRL:
 			_whirl_hit_left = 0.0
 			_chain = Chain.new()
 			_chain.with_hook = false
 			add_child(_chain)
-			play_anim(CHOP_CLIP, CHOP_CLIP_HIT / WHIRL_WARNING)
+			play_anim(CHOP_CLIP, CHOP_CLIP_HIT / _jailer_data().whirl_warning)
 			_sound(&"slash")
-			_warn_circle(WHIRL, global_position, WHIRL_REACH * _size(), WHIRL_WARNING)
+			_warn_circle(WHIRL, global_position, _jailer_data().whirl_reach * _size(), _jailer_data().whirl_warning)
 		CAST:
 			_aim = _facing()
 			_caught = false
 			_locked = false
 			_chain = Chain.new()
 			add_child(_chain)
-			play_anim(CHOP_CLIP, CHOP_CLIP_HIT / CAST_WARNING)
+			play_anim(CHOP_CLIP, CHOP_CLIP_HIT / _jailer_data().cast_warning)
 			_sound(&"slash")
 
 
@@ -113,13 +87,13 @@ func _tick_move(_delta: float) -> void:
 		SWING:
 			_tick_swing()
 		CLEAVE:
-			if _strikes == 0 and move_time >= CLEAVE_WARNING:
+			if _strikes == 0 and move_time >= _jailer_data().cleave_warning:
 				_strikes = 1
-				_land(_spot, CLEAVE_RADIUS * _size())
-				_strike_hero(_spot, CLEAVE_RADIUS * _size(), CLEAVE_DAMAGE, 7.0)
+				_land(_spot, _jailer_data().cleave_radius * _size())
+				_strike_hero(_spot, _jailer_data().cleave_radius * _size(), _jailer_data().cleave_damage, 7.0)
 				if not _at_hero:
 					_execute_melee_strike()
-			if move_time >= CLEAVE_WARNING + 0.8:
+			if move_time >= _jailer_data().cleave_warning + 0.8:
 				_end_move()
 		CAST:
 			_tick_cast()
@@ -131,60 +105,60 @@ func _tick_move(_delta: float) -> void:
 
 func _tick_cast() -> void:
 	var from := _hand_position(&"handslot.l")
-	var end := global_position + _aim * CAST_REACH * _size() + Vector3.UP
-	if move_time < CAST_WARNING:
+	var end := global_position + _aim * _jailer_data().cast_reach * _size() + Vector3.UP
+	if move_time < _jailer_data().cast_warning:
 		# The chain swings round overhead while it is wound up, faster as the throw nears.
-		var turn := move_time * (9.0 + 8.0 * move_time / CAST_WARNING)
+		var turn := move_time * (9.0 + 8.0 * move_time / _jailer_data().cast_warning)
 		_chain.span(from, from + Vector3(cos(turn) * 1.4, 0.9, sin(turn) * 1.4))
-		if move_time < CAST_WARNING - CAST_LOCK:
+		if move_time < _jailer_data().cast_warning - _jailer_data().cast_lock:
 			_track(get_physics_process_delta_time())
 		elif not _locked:
 			_locked = true
 			_aim = _facing()
-			_warn_line(CAST, _aim, CAST_REACH * _size(), CAST_WIDTH, CAST_WARNING - move_time)
+			_warn_line(CAST, _aim, _jailer_data().cast_reach * _size(), _jailer_data().cast_width, _jailer_data().cast_warning - move_time)
 		return
-	var out := clampf((move_time - CAST_WARNING) / CAST_FLIGHT, 0.0, 1.0)
+	var out := clampf((move_time - _jailer_data().cast_warning) / _jailer_data().cast_flight, 0.0, 1.0)
 	_chain.span(from, from.lerp(end, out))
 	if out < 1.0:
 		return
 	if _strikes == 0:
 		_strikes = 1
-		_cast_left = CAST_COOLDOWN_BROKEN if phase_broken else CAST_COOLDOWN
+		_cast_left = _jailer_data().cast_cooldown_broken if phase_broken else _jailer_data().cast_cooldown
 		_hook()
 	if _caught:
 		var cmd := _get_valid_commander()
 		if cmd != null:
 			_chain.span(from, cmd.global_position + Vector3.UP)
-		if move_time >= CAST_WARNING + CAST_FLIGHT + PULL_SECONDS:
+		if move_time >= _jailer_data().cast_warning + _jailer_data().cast_flight + _jailer_data().pull_seconds:
 			_chain.hide_all()
 			move = STOMP
 			move_time = 0.0
 			_strikes = 0
-			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / STOMP_WARNING)
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _jailer_data().jailer_stomp_warning)
 			_sound(&"downswing")
-			_warn_circle(STOMP, global_position, STOMP_RADIUS * _size(), STOMP_WARNING)
+			_warn_circle(STOMP, global_position, _jailer_data().jailer_stomp_radius * _size(), _jailer_data().jailer_stomp_warning)
 		return
 	# Missed: it hauls the chain back in.
-	var back := clampf((move_time - CAST_WARNING - CAST_FLIGHT) / 0.45, 0.0, 1.0)
+	var back := clampf((move_time - _jailer_data().cast_warning - _jailer_data().cast_flight) / 0.45, 0.0, 1.0)
 	_chain.span(from, end.lerp(from, back))
 	if back >= 1.0:
 		_end_move()
 
 
 ## The chain out round it at waist height, the jailer walking on the commander inside it. It hits
-## what the chain passes over, no more often than WHIRL_HIT_GAP.
+## what the chain passes over, no more often than whirl_hit_gap.
 func _tick_whirl(delta: float) -> void:
 	var hand := _hand_position(&"handslot.l")
-	var reach := WHIRL_REACH * _size()
-	var spin := move_time * TAU * WHIRL_TURNS * clampf(move_time / WHIRL_WARNING, 0.35, 1.0)
-	var length := lerpf(1.2, reach, clampf(move_time / WHIRL_WARNING, 0.0, 1.0))
+	var reach := _jailer_data().whirl_reach * _size()
+	var spin := move_time * TAU * _jailer_data().whirl_turns * clampf(move_time / _jailer_data().whirl_warning, 0.35, 1.0)
+	var length := lerpf(1.2, reach, clampf(move_time / _jailer_data().whirl_warning, 0.0, 1.0))
 	var tip := global_position + Vector3(cos(spin), 0.0, sin(spin)) * length + Vector3.UP * 1.0
 	_chain.span(hand, tip)
 	var model := get_node(^"Model") as Node3D
-	if move_time >= WHIRL_WARNING:
+	if move_time >= _jailer_data().whirl_warning:
 		# The body turns with the chain, its arm on it.
 		model.rotation.y = PI * 0.5 - spin - rotation.y
-	if move_time < WHIRL_WARNING:
+	if move_time < _jailer_data().whirl_warning:
 		return
 	if _strikes == 0:
 		_strikes = 1
@@ -195,17 +169,17 @@ func _tick_whirl(delta: float) -> void:
 		var to := cmd.global_position - global_position
 		to.y = 0.0
 		if to.length() > 1.5:
-			var way := to.normalized() * WHIRL_WALK * get_slow_factor()
+			var way := to.normalized() * _jailer_data().whirl_walk * get_slow_factor()
 			velocity.x = way.x
 			velocity.z = way.z
 		var tip_way := Vector3(cos(spin), 0.0, sin(spin))
 		if _whirl_hit_left <= 0.0 and to.length() <= reach and to.normalized().angle_to(tip_way) < 0.45:
-			_whirl_hit_left = WHIRL_HIT_GAP
-			_strike_hero(global_position, reach, WHIRL_DAMAGE, WHIRL_KNOCKBACK, tip_way.cross(Vector3.UP))
+			_whirl_hit_left = _jailer_data().whirl_hit_gap
+			_strike_hero(global_position, reach, _jailer_data().whirl_damage, _jailer_data().whirl_knockback, tip_way.cross(Vector3.UP))
 	if fmod(move_time, 0.3) < delta:
 		Fx.ring(get_parent(), global_position, reach, Fx.PALE, 0.25)
-	if move_time >= WHIRL_WARNING + WHIRL_SECONDS:
-		_whirl_left = WHIRL_COOLDOWN
+	if move_time >= _jailer_data().whirl_warning + _jailer_data().whirl_seconds:
+		_whirl_left = _jailer_data().whirl_cooldown
 		_end_move()
 
 
@@ -218,11 +192,11 @@ func _track(delta: float) -> void:
 	if cmd is CharacterBody3D:
 		lead = (cmd as CharacterBody3D).velocity
 		lead.y = 0.0
-		lead *= (CAST_WARNING - move_time + CAST_FLIGHT) * CAST_LEAD
+		lead *= (_jailer_data().cast_warning - move_time + _jailer_data().cast_flight) * _jailer_data().cast_lead
 	var at := cmd.global_position + lead - global_position
 	if Vector2(at.x, at.z).length_squared() < 0.01:
 		return
-	rotation.y = rotate_toward(rotation.y, atan2(at.x, at.z), CAST_TURN * delta)
+	rotation.y = rotate_toward(rotation.y, atan2(at.x, at.z), _jailer_data().cast_turn * delta)
 
 
 ## The chain lands down the line: a commander standing in it is dragged in, unless it dashes through.
@@ -234,23 +208,23 @@ func _hook() -> void:
 	var to := cmd.global_position - global_position
 	to.y = 0.0
 	var ahead := to.dot(_aim)
-	if ahead < 0.0 or ahead > CAST_REACH * _size() or (to - _aim * ahead).length() > CAST_WIDTH * 0.5 + 0.35:
+	if ahead < 0.0 or ahead > _jailer_data().cast_reach * _size() or (to - _aim * ahead).length() > _jailer_data().cast_width * 0.5 + 0.35:
 		return
-	if not _strike_hero(cmd.global_position, 0.5, CAST_DAMAGE, 0.0):
+	if not _strike_hero(cmd.global_position, 0.5, _jailer_data().cast_damage, 0.0):
 		return
 	_caught = true
 	Fx.flash(get_parent(), cmd.global_position + Vector3.UP, Color(1.0, 0.75, 0.4), 2.2, 0.2)
 	if cmd.has_method(&"apply_strong_pull"):
-		var pull := maxf(0.0, to.length() - PULL_STOP)
-		cmd.apply_strong_pull(global_position, 2.0 * pull / PULL_SECONDS, PULL_SECONDS, PULL_STOP)
+		var pull := maxf(0.0, to.length() - _jailer_data().pull_stop)
+		cmd.apply_strong_pull(global_position, 2.0 * pull / _jailer_data().pull_seconds, _jailer_data().pull_seconds, _jailer_data().pull_stop)
 
 
 func _tick_stomp() -> void:
-	if _strikes == 0 and move_time >= STOMP_WARNING:
+	if _strikes == 0 and move_time >= _jailer_data().jailer_stomp_warning:
 		_strikes = 1
-		_land(global_position, STOMP_RADIUS * _size())
-		_strike_hero(global_position, STOMP_RADIUS * _size(), STOMP_DAMAGE, 9.0)
-	if move_time >= STOMP_WARNING + 0.9:
+		_land(global_position, _jailer_data().jailer_stomp_radius * _size())
+		_strike_hero(global_position, _jailer_data().jailer_stomp_radius * _size(), _jailer_data().jailer_stomp_damage, 9.0)
+	if move_time >= _jailer_data().jailer_stomp_warning + 0.9:
 		_end_move()
 
 
@@ -275,6 +249,6 @@ func _clear_move() -> void:
 
 func _on_cut(id: StringName) -> void:
 	if id == CAST or id == STOMP:
-		_cast_left = CAST_COOLDOWN
+		_cast_left = _jailer_data().cast_cooldown
 	elif id == WHIRL:
-		_whirl_left = WHIRL_COOLDOWN
+		_whirl_left = _jailer_data().whirl_cooldown

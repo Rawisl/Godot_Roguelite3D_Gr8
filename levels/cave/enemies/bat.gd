@@ -12,27 +12,8 @@ const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
 
 enum Flight { SEEK, CLIMB, PERCHED, SWOOP, REST, LURED }
 
-## Bats one tower can carry, and how much a tower is slowed with that many on it: all of them put
-## it out.
-const PER_TOWER := 3
-const SLOW_BY_COUNT: Array[float] = [0.3, 0.6, 0.95]
-## Flat distance under a tower at which the climb starts.
-const UNDER_TOWER := 1.4
-const CLIMB_SECONDS := 0.9
 ## Where it hangs, above the tower's own origin, one to each side.
 const PERCH := Vector3(0.7, 2.0, 0.75)
-## Seconds on a tower before it must come down, and how long it then stays low. The second pair is
-## for a perch no tower can shoot.
-const HANG_SECONDS := 7.0
-const REST_SECONDS := 3.5
-const UNSHOT_HANG_SECONDS := 4.0
-const UNSHOT_REST_SECONDS := 5.0
-## The commander this close to the tower draws the swoop to itself.
-const SWOOP_AT_HERO := 12.0
-## How far out from the tower it rests otherwise.
-const REST_OUT := 4.0
-## Called by the taunt, it flies this much faster.
-const LURED_SPEED := 1.3
 const VEIL_COLOR := Color(0.45, 0.2, 0.75, 0.38)
 
 var flight := Flight.SEEK
@@ -51,6 +32,17 @@ var _rest_left := 0.0
 var _rest_spot := Vector3.ZERO
 
 static var _veil_mesh: SphereMesh
+
+static var _bat_data_defaults: IceBatData
+
+## This enemy's numbers, from its data (IceBatData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _bat_data() -> IceBatData:
+	if data is IceBatData:
+		return data as IceBatData
+	if _bat_data_defaults == null:
+		_bat_data_defaults = IceBatData.new()
+	return _bat_data_defaults
 
 
 func _physics_process(delta: float) -> void:
@@ -157,7 +149,7 @@ func _drop_off() -> void:
 	prey = null
 	_at_wall = false
 	flight = Flight.REST
-	_rest_left = REST_SECONDS
+	_rest_left = _bat_data().rest_seconds
 	if _ground_height != INF:
 		global_position.y = _ground_height
 	play_anim(&"Hover")
@@ -188,7 +180,7 @@ func _follow_cry(lure: Node3D, delta: float) -> void:
 	to.y = 0.0
 	_face_point(lure.global_position)
 	if to.length() > _melee_reach():
-		global_position += to.normalized() * _move_speed() * LURED_SPEED * delta
+		global_position += to.normalized() * _move_speed() * _bat_data().lured_speed * delta
 		if anim_player != null and (anim_player.current_animation != &"Fly" and anim_player.current_animation != &"Echo_Scream"
 				or not anim_player.is_playing()):
 			play_anim(&"Fly")
@@ -242,13 +234,13 @@ func _fly(delta: float) -> void:
 	var goal := prey.global_position if prey.is_in_group(&"tower") else _get_attack_point(prey)
 	var to := goal - global_position
 	to.y = 0.0
-	var reach := UNDER_TOWER if prey.is_in_group(&"tower") else _melee_reach() + 1.0
+	var reach := _bat_data().under_tower if prey.is_in_group(&"tower") else _melee_reach() + 1.0
 	if to.length() <= reach:
 		if prey.is_in_group(&"tower"):
 			flight = Flight.CLIMB
 			_climb_time = 0.0
 			_climb_from = global_position
-			play_anim(&"Echo_Scream", 1.8 / CLIMB_SECONDS)
+			play_anim(&"Echo_Scream", 1.8 / _bat_data().climb_seconds)
 		else:
 			_at_wall = true
 			_bite(delta)
@@ -265,7 +257,7 @@ func _climb(delta: float) -> void:
 		_let_go()
 		return
 	_climb_time += delta
-	var done := clampf(_climb_time / CLIMB_SECONDS, 0.0, 1.0)
+	var done := clampf(_climb_time / _bat_data().climb_seconds, 0.0, 1.0)
 	global_position = _climb_from.lerp(_perch_of(prey), smoothstep(0.0, 1.0, done))
 	_face_point(prey.global_position)
 	if done >= 1.0:
@@ -281,12 +273,14 @@ func _hang(delta: float) -> void:
 		return
 	global_position = _perch_of(prey)
 	_face_point(prey.global_position)
-	if prey.has_method(&"apply_fire_slow"):
+	# Held under the bats' own id: it follows the count down as they leave, and stays quiet
+	# while the count holds.
+	if prey is Tower:
 		var hanging := 1 + _riders(prey, true)
-		prey.call(&"apply_fire_slow", SLOW_BY_COUNT[mini(hanging, SLOW_BY_COUNT.size()) - 1], 0.3)
+		(prey as Tower).hold_fire_slow(StatusComponent.BAT_SLOW, _bat_data().slow_by_count[mini(hanging, _bat_data().slow_by_count.size()) - 1], 0.3)
 	_bite(delta)
 	_hang_time += delta
-	if _hang_time >= (HANG_SECONDS if _can_be_shot() else UNSHOT_HANG_SECONDS):
+	if _hang_time >= (_bat_data().hang_seconds if _can_be_shot() else _bat_data().unshot_hang_seconds):
 		_start_swoop()
 
 
@@ -296,7 +290,7 @@ func _can_be_shot() -> bool:
 		var tower := node as Tower
 		if tower == null or tower.data == null or not tower.data.targets_air or not _can_prey_on(tower):
 			continue
-		if flat_distance_to(tower.global_position) <= float(tower.get(&"_lv").attack_range):
+		if flat_distance_to(tower.global_position) <= tower.get_attack_range():
 			return true
 	return false
 
@@ -306,16 +300,16 @@ func flat_distance_to(point: Vector3) -> float:
 
 
 func _start_swoop() -> void:
-	_rest_left = REST_SECONDS if _can_be_shot() else UNSHOT_REST_SECONDS
+	_rest_left = _bat_data().rest_seconds if _can_be_shot() else _bat_data().unshot_rest_seconds
 	var foot := prey.global_position
 	foot.y = _ground_height
 	# Back out the way it came, or at the commander when it is near.
 	var out := _climb_from - foot
 	out.y = 0.0
 	out = out.normalized() if out.length_squared() > 0.01 else Vector3.RIGHT
-	_rest_spot = foot + out * REST_OUT
+	_rest_spot = foot + out * _bat_data().rest_out
 	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero != null and Vector2(hero.global_position.x - foot.x, hero.global_position.z - foot.z).length() <= SWOOP_AT_HERO:
+	if hero != null and Vector2(hero.global_position.x - foot.x, hero.global_position.z - foot.z).length() <= _bat_data().swoop_at_hero:
 		var beside := foot - hero.global_position
 		beside.y = 0.0
 		_rest_spot = hero.global_position + beside.limit_length(1.2)
@@ -403,7 +397,7 @@ func _choose_prey() -> Node3D:
 	var best_distance := INF
 	for node in get_tree().get_nodes_in_group(&"tower_wall"):
 		var tower := node as Node3D
-		if tower == null or not tower.is_in_group(&"tower") or not _can_prey_on(tower) or _riders(tower) >= PER_TOWER:
+		if tower == null or not tower.is_in_group(&"tower") or not _can_prey_on(tower) or _riders(tower) >= _bat_data().per_tower:
 			continue
 		var distance := global_position.distance_squared_to(tower.global_position)
 		if distance < best_distance:

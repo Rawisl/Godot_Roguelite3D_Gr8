@@ -12,41 +12,6 @@ const DAZED := &"shield_dazed"
 const QUAKE := &"shield_quake"
 const LEAP := &"shield_leap"
 
-const BLOCK_ARC := 140.0
-const BLOCK_TAKEN_MULT := 0.2
-const DAZED_TAKEN_MULT := 1.5
-const DAZED_SECONDS := 3.2
-const SPARK_GAP := 0.2
-
-const BASH_REACH := 4.0
-const BASH_ARC := 140.0
-const BASH_WARNING := 0.8
-const BASH_DAMAGE := 1.1
-const CHARGE_MIN := 4.0
-const CHARGE_MAX := 22.0
-const CHARGE_REACH := 18.0
-const CHARGE_WIDTH := 3.0
-const CHARGE_WARNING := 1.1
-const CHARGE_SPEED := 13.0
-const CHARGE_DAMAGE := 1.6
-const CHARGE_HIT := 2.0
-const CHARGE_COOLDOWN := 8.0
-## Stamps when the commander stays behind it.
-const QUAKE_RADIUS := 4.4
-const QUAKE_WARNING := 1.3
-const QUAKE_COOLDOWN := 9.0
-## The leap: metres it picks it from, the ring it lands, seconds crouched and in the air.
-const LEAP_MIN := 5.5
-const LEAP_MAX := 14.0
-const LEAP_RADIUS := 3.2
-const LEAP_CROUCH := 0.75
-const LEAP_FLIGHT := 0.6
-const LEAP_HEIGHT := 4.5
-const LEAP_DAMAGE := 1.3
-const LEAP_KNOCKBACK := 6.0
-const LEAP_COOLDOWN := 11.0
-const PILLARS := 4
-const PILLAR_RING := 7.5
 
 var pillars: Array[Node3D] = []
 
@@ -58,6 +23,17 @@ var _spark_left := 0.0
 var _aim := Vector3.FORWARD
 var _struck := false
 var _ran := Vector3.ZERO
+
+static var _shield_data_defaults: CaveShieldBossData
+
+## This boss's numbers, from its data (CaveShieldBossData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _shield_data() -> CaveShieldBossData:
+	if data is CaveShieldBossData:
+		return data as CaveShieldBossData
+	if _shield_data_defaults == null:
+		_shield_data_defaults = CaveShieldBossData.new()
+	return _shield_data_defaults
 
 
 func _tick_cooldowns(delta: float) -> void:
@@ -76,20 +52,20 @@ func blocks_hit(info: DamageInfo) -> bool:
 		return false
 	var offset := from.global_position - global_position
 	offset.y = 0.0
-	return offset.length_squared() < 0.01 or rad_to_deg(_facing().angle_to(offset)) <= BLOCK_ARC * 0.5
+	return offset.length_squared() < 0.01 or rad_to_deg(_facing().angle_to(offset)) <= _shield_data().block_arc * 0.5
 
 
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var mult := super(info)
 	if move == DAZED:
-		return mult * DAZED_TAKEN_MULT
-	return mult * BLOCK_TAKEN_MULT if info != null and blocks_hit(info) else mult
+		return mult * _shield_data().dazed_taken_mult
+	return mult * _shield_data().block_taken_mult if info != null and blocks_hit(info) else mult
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var done := super(damage_input, p_damage_type)
 	if _spark_left <= 0.0 and damage_input is DamageInfo and blocks_hit(damage_input):
-		_spark_left = SPARK_GAP
+		_spark_left = _shield_data().spark_gap
 		Fx.flash(get_parent(), global_position + _facing() * 1.3 + Vector3.UP * 1.6, Color(1.0, 0.85, 0.45), 1.8)
 		Fx.arc(get_parent(), global_position + Vector3.UP * 1.6, rotation.y, 1.5, Color(1.0, 0.85, 0.45), 100.0, 0.0)
 	return done
@@ -105,13 +81,13 @@ func _physics_process(delta: float) -> void:
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
 	var size := _size()
-	if distance <= BASH_REACH * size and is_in_front(cmd):
+	if distance <= _shield_data().shield_bash_reach * size and is_in_front(cmd):
 		return BASH
-	if distance <= QUAKE_RADIUS * size and not is_in_front(cmd) and _quake_left <= 0.0:
+	if distance <= _shield_data().quake_radius * size and not is_in_front(cmd) and _quake_left <= 0.0:
 		return QUAKE
-	if _charge_left <= 0.0 and distance >= CHARGE_MIN * size and distance <= CHARGE_MAX * size:
+	if _charge_left <= 0.0 and distance >= _shield_data().shield_charge_min * size and distance <= _shield_data().shield_charge_max * size:
 		return CHARGE
-	if _leap_left <= 0.0 and distance >= LEAP_MIN * size and distance <= LEAP_MAX * size:
+	if _leap_left <= 0.0 and distance >= _shield_data().leap_min * size and distance <= _shield_data().leap_max * size:
 		return LEAP
 	return &""
 
@@ -121,7 +97,7 @@ func _siege_move() -> StringName:
 
 
 func _close_reach() -> float:
-	return BASH_REACH * _size()
+	return _shield_data().shield_bash_reach * _size()
 
 
 func _begin(id: StringName, target: Node3D) -> void:
@@ -129,79 +105,79 @@ func _begin(id: StringName, target: Node3D) -> void:
 		LEAP:
 			_leap_from = global_position
 			_spot = _landing(target)
-			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / (LEAP_CROUCH + LEAP_FLIGHT))
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / (_shield_data().leap_crouch + _shield_data().leap_flight))
 			_sound(&"downswing")
-			_warn_circle(LEAP, _spot, LEAP_RADIUS * _size(), LEAP_CROUCH + LEAP_FLIGHT)
+			_warn_circle(LEAP, _spot, _shield_data().leap_radius * _size(), _shield_data().leap_crouch + _shield_data().leap_flight)
 		BASH:
-			play_anim(&"melee/Melee_Block_Attack", 0.45 / BASH_WARNING)
+			play_anim(&"melee/Melee_Block_Attack", 0.45 / _shield_data().shield_bash_warning)
 			_sound(&"slash")
-			_warn_arc(BASH, _facing(), BASH_REACH * _size(), BASH_ARC, BASH_WARNING)
+			_warn_arc(BASH, _facing(), _shield_data().shield_bash_reach * _size(), _shield_data().shield_bash_arc, _shield_data().shield_bash_warning)
 		CHARGE:
 			_raise_pillars()
 			_aim = _facing()
 			_struck = false
 			play_anim(&"melee/Melee_Blocking")
 			_sound(&"downswing")
-			_warn_line(CHARGE, _aim, CHARGE_REACH, CHARGE_WIDTH, CHARGE_WARNING)
+			_warn_line(CHARGE, _aim, _shield_data().shield_charge_reach, _shield_data().shield_charge_width, _shield_data().shield_charge_warning)
 			_flare_pillars_ahead()
 		QUAKE:
-			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / QUAKE_WARNING)
+			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _shield_data().quake_warning)
 			_sound(&"downswing")
-			_warn_circle(QUAKE, global_position, QUAKE_RADIUS * _size(), QUAKE_WARNING)
+			_warn_circle(QUAKE, global_position, _shield_data().quake_radius * _size(), _shield_data().quake_warning)
 
 
 func _tick_move(delta: float) -> void:
 	var model := get_node(^"Model") as Node3D
 	match move:
 		BASH:
-			if _strikes == 0 and move_time >= BASH_WARNING:
+			if _strikes == 0 and move_time >= _shield_data().shield_bash_warning:
 				_strikes = 1
-				var reach := BASH_REACH * _size()
-				Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, reach, Fx.PALE, BASH_ARC)
+				var reach := _shield_data().shield_bash_reach * _size()
+				Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, reach, Fx.PALE, _shield_data().shield_bash_arc)
 				EventBus.screen_shake_requested.emit(0.3, &"cave_enemy")
-				_strike_hero_arc(_facing(), reach, BASH_ARC, BASH_DAMAGE, 14.0)
+				_strike_hero_arc(_facing(), reach, _shield_data().shield_bash_arc, _shield_data().shield_bash_damage, 14.0)
 				if not _at_hero:
 					_execute_melee_strike()
-			model.position.z = 0.7 if _strikes > 0 else -0.3 * move_time / BASH_WARNING
-			if move_time >= BASH_WARNING + 0.6:
+			model.position.z = 0.7 if _strikes > 0 else -0.3 * move_time / _shield_data().shield_bash_warning
+			if move_time >= _shield_data().shield_bash_warning + 0.6:
 				_end_move()
 		CHARGE:
 			_tick_charge(delta)
 		LEAP:
 			_tick_leap()
 		QUAKE:
-			if _strikes == 0 and move_time >= QUAKE_WARNING:
+			if _strikes == 0 and move_time >= _shield_data().quake_warning:
 				_strikes = 1
-				_quake_left = QUAKE_COOLDOWN
+				_quake_left = _shield_data().quake_cooldown
 				_sound(&"impact")
-				var radius := QUAKE_RADIUS * _size()
+				var radius := _shield_data().quake_radius * _size()
 				Fx.ring(get_parent(), global_position, radius * 1.15, Fx.PALE, 0.45)
 				Fx.cracks(get_parent(), global_position, radius, 2.0)
 				Fx.spikes(get_parent(), global_position, radius * 0.8, 14, 1.4, 0.04)
 				EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
 				_strike_hero(global_position, radius, 1.2, 8.0)
-			if move_time >= QUAKE_WARNING + 0.8:
+			if move_time >= _shield_data().quake_warning + 0.8:
 				_end_move()
 		DAZED:
 			model.rotation.x = 0.35
-			if move_time >= DAZED_SECONDS:
+			if move_time >= _shield_data().dazed_seconds:
 				_end_move()
 
 
 func _tick_charge(delta: float) -> void:
 	var model := get_node(^"Model") as Node3D
-	if move_time < CHARGE_WARNING:
+	if move_time < _shield_data().shield_charge_warning:
 		# Drawing back behind the shields.
-		model.rotation.x = -0.18 * move_time / CHARGE_WARNING
+		model.rotation.x = -0.18 * move_time / _shield_data().shield_charge_warning
 		_ran = global_position
 		return
 	model.rotation.x = 0.3
 	if _strikes == 0:
 		_strikes = 1
-		_charge_left = CHARGE_COOLDOWN
+		_charge_left = _shield_data().shield_charge_cooldown
 		play_anim(&"move/Running_A", 1.3)
-	var run := move_time - CHARGE_WARNING
-	var step := CHARGE_SPEED * delta
+	var run := move_time - _shield_data().shield_charge_warning
+	var step := _shield_data().shield_charge_speed * delta
 	# Held up short of its step, it has run into the wall.
 	var moved := Vector2(global_position.x - _ran.x, global_position.z - _ran.z).length()
 	_ran = global_position
@@ -212,50 +188,50 @@ func _tick_charge(delta: float) -> void:
 		if is_instance_valid(pillar) and _flat_distance(pillar.global_position + -_aim * 0.4) < Pillar.RADIUS + 1.0:
 			_crash(pillar)
 			return
-	velocity.x = _aim.x * CHARGE_SPEED
-	velocity.z = _aim.z * CHARGE_SPEED
+	velocity.x = _aim.x * _shield_data().shield_charge_speed
+	velocity.z = _aim.z * _shield_data().shield_charge_speed
 	if not _struck:
 		var cmd := _get_valid_commander()
-		if cmd != null and _flat_distance(cmd.global_position) <= CHARGE_HIT * _size():
+		if cmd != null and _flat_distance(cmd.global_position) <= _shield_data().shield_charge_hit * _size():
 			_struck = true
 			# Thrown off the charge's line, to the side it stood on, not carried on ahead of it.
 			var side := _aim.cross(Vector3.UP)
 			if side.dot(cmd.global_position - global_position) < 0.0:
 				side = -side
-			_strike_hero(global_position, CHARGE_HIT * _size() + 0.2, CHARGE_DAMAGE, 9.0, side)
-	if run >= CHARGE_REACH / CHARGE_SPEED:
+			_strike_hero(global_position, _shield_data().shield_charge_hit * _size() + 0.2, _shield_data().shield_charge_damage, 9.0, side)
+	if run >= _shield_data().shield_charge_reach / _shield_data().shield_charge_speed:
 		_end_move()
 
 
 ## Where the leap comes down: on the commander, held to ground it can walk.
 func _landing(target: Node3D) -> Vector3:
-	var at := target.global_position if target != null else _ahead(LEAP_MIN)
+	var at := target.global_position if target != null else _ahead(_shield_data().leap_min)
 	return _floor_spot(at, global_position.y)
 
 
 ## Crouched behind the shields, then up in an arc and down on the warned ring.
 func _tick_leap() -> void:
 	var model := get_node(^"Model") as Node3D
-	if move_time < LEAP_CROUCH:
-		model.rotation.x = -0.2 * move_time / LEAP_CROUCH
-		model.position.y = -0.25 * move_time / LEAP_CROUCH
+	if move_time < _shield_data().leap_crouch:
+		model.rotation.x = -0.2 * move_time / _shield_data().leap_crouch
+		model.position.y = -0.25 * move_time / _shield_data().leap_crouch
 		var to := _spot - global_position
 		if Vector2(to.x, to.z).length_squared() > 0.01:
 			rotation.y = atan2(to.x, to.z)
 		return
-	var air := clampf((move_time - LEAP_CROUCH) / LEAP_FLIGHT, 0.0, 1.0)
+	var air := clampf((move_time - _shield_data().leap_crouch) / _shield_data().leap_flight, 0.0, 1.0)
 	if _strikes == 0:
 		model.rotation.x = 0.25
-		model.position.y = 4.0 * LEAP_HEIGHT * air * (1.0 - air)
+		model.position.y = 4.0 * _shield_data().leap_height * air * (1.0 - air)
 		var flat := _leap_from.lerp(_spot, air)
 		global_position = Vector3(flat.x, global_position.y, flat.z)
 		velocity = Vector3.ZERO
 		if air >= 1.0:
 			_strikes = 1
-			_leap_left = LEAP_COOLDOWN
+			_leap_left = _shield_data().leap_cooldown
 			model.position.y = 0.0
 			model.rotation.x = 0.0
-			var radius := LEAP_RADIUS * _size()
+			var radius := _shield_data().leap_radius * _size()
 			_sound(&"impact")
 			Fx.flash(get_parent(), _spot + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
 			Fx.ring(get_parent(), _spot, radius * 1.15, Fx.PALE, 0.45)
@@ -263,8 +239,8 @@ func _tick_leap() -> void:
 			Fx.spikes(get_parent(), _spot, radius * 0.8, 12, 1.3, 0.03)
 			Fx.shards(get_parent(), _spot + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
 			EventBus.screen_shake_requested.emit(0.55, &"cave_enemy")
-			_strike_hero(_spot, radius, LEAP_DAMAGE, LEAP_KNOCKBACK)
-	if move_time >= LEAP_CROUCH + LEAP_FLIGHT + 0.7:
+			_strike_hero(_spot, radius, _shield_data().leap_damage, _shield_data().leap_knockback)
+	if move_time >= _shield_data().leap_crouch + _shield_data().leap_flight + 0.7:
 		_end_move()
 
 
@@ -294,19 +270,19 @@ func _flare_pillars_ahead() -> void:
 		var to := pillar.global_position - global_position
 		to.y = 0.0
 		var ahead := to.dot(_aim)
-		if ahead > 0.0 and ahead <= CHARGE_REACH and (to - _aim * ahead).length() <= CHARGE_WIDTH * 0.5 + Pillar.RADIUS + 1.0:
+		if ahead > 0.0 and ahead <= _shield_data().shield_charge_reach and (to - _aim * ahead).length() <= _shield_data().shield_charge_width * 0.5 + Pillar.RADIUS + 1.0:
 			pillar.call(&"flare")
 
 
-## Tops the field up to PILLARS rocks round the commander.
+## Tops the field up to pillars rocks round the commander.
 func _raise_pillars() -> void:
 	pillars = pillars.filter(func(pillar: Node3D) -> bool: return is_instance_valid(pillar) and not pillar.is_queued_for_deletion())
 	var cmd := _get_valid_commander()
 	if pillars.size() >= 2 or cmd == null:
 		return
-	for i in PILLARS:
-		var turn := TAU * i / PILLARS + PI * 0.25 + randf_range(-0.3, 0.3)
-		var at := _floor_spot(cmd.global_position + Vector3(cos(turn), 0.0, sin(turn)) * PILLAR_RING,
+	for i in _shield_data().pillars:
+		var turn := TAU * i / _shield_data().pillars + PI * 0.25 + _roll_range(-0.3, 0.3)
+		var at := _floor_spot(cmd.global_position + Vector3(cos(turn), 0.0, sin(turn)) * _shield_data().pillar_ring,
 				global_position.y if in_hazard_room else 0.0)
 		if _flat_distance(at) < 3.0 or at.distance_to(cmd.global_position) < 3.0:
 			continue
@@ -326,9 +302,9 @@ func _clear_move() -> void:
 
 func _on_cut(id: StringName) -> void:
 	if id == CHARGE:
-		_charge_left = CHARGE_COOLDOWN
+		_charge_left = _shield_data().shield_charge_cooldown
 	elif id == LEAP:
-		_leap_left = LEAP_COOLDOWN
+		_leap_left = _shield_data().leap_cooldown
 		var model := get_node_or_null(^"Model") as Node3D
 		if model != null:
 			model.position = Vector3.ZERO

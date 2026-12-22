@@ -6,21 +6,23 @@ const ANCHOR := preload("res://levels/cave/enemies/cave_anchor.tscn")
 const ANCHOR_DATA := preload("res://levels/cave/enemies/anchor_data.tres")
 
 const PLANT := &"golem_plant"
-const PLANT_AT := 1.2
-const PLANT_LENGTH := 2.2
-const PLANT_COOLDOWN := 16.0
-const CRYSTALS := 3
-const CRYSTAL_RING := 7.0
-## A crystal's health, as a share of the boss's.
-const CRYSTAL_HP := 0.07
-const WARD_TAKEN_MULT := 0.25
-const PLANT_RADIUS := 1.7
 
 var crystals: Array[Node3D] = []
 
 var _plant_left := 5.0
 var _plant_spots: Array[Vector3] = []
 var _ward: MeshInstance3D
+
+static var _crystal_data_defaults: CaveCrystalBossData
+
+## This boss's numbers, from its data (CaveCrystalBossData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _crystal_data() -> CaveCrystalBossData:
+	if data is CaveCrystalBossData:
+		return data as CaveCrystalBossData
+	if _crystal_data_defaults == null:
+		_crystal_data_defaults = CaveCrystalBossData.new()
+	return _crystal_data_defaults
 
 
 func _tick_cooldowns(delta: float) -> void:
@@ -33,7 +35,7 @@ func _tick_cooldowns(delta: float) -> void:
 
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var mult := super(info)
-	return mult if crystals.is_empty() else mult * WARD_TAKEN_MULT
+	return mult if crystals.is_empty() else mult * _crystal_data().ward_taken_mult
 
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
@@ -49,42 +51,42 @@ func _begin(id: StringName, target: Node3D) -> void:
 	play_anim(&"golem/Erupt")
 	_sound(&"downswing")
 	_plant_spots.clear()
-	for i in CRYSTALS:
-		var turn := rotation.y + TAU * i / CRYSTALS + PI / CRYSTALS
-		var at := _floor_spot(global_position + Vector3(sin(turn), 0.0, cos(turn)) * CRYSTAL_RING,
+	for i in _crystal_data().crystals:
+		var turn := rotation.y + TAU * i / _crystal_data().crystals + PI / _crystal_data().crystals
+		var at := _floor_spot(global_position + Vector3(sin(turn), 0.0, cos(turn)) * _crystal_data().crystal_ring,
 				global_position.y if in_hazard_room else 0.0)
 		_plant_spots.append(at)
-		_warn_circle(PLANT, at, PLANT_RADIUS, PLANT_AT)
+		_warn_circle(PLANT, at, _crystal_data().plant_radius, _crystal_data().plant_at)
 
 
 func _tick_move(delta: float) -> void:
 	if move != PLANT:
 		super(delta)
 		return
-	if _strikes == 0 and move_time >= PLANT_AT:
+	if _strikes == 0 and move_time >= _crystal_data().plant_at:
 		_strikes = 1
 		_plant()
-	if move_time >= PLANT_LENGTH:
+	if move_time >= _crystal_data().plant_length:
 		_end_move()
 
 
 func _plant() -> void:
-	_plant_left = PLANT_COOLDOWN
+	_plant_left = _crystal_data().plant_cooldown
 	_sound(&"impact")
 	EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
 	var free_towers: Array[Node3D] = []
 	for tower in get_tree().get_nodes_in_group(&"tower"):
-		if tower is Node3D and tower.has_method(&"apply_fire_slow") and not in_hazard_room:
+		if tower is Tower and not in_hazard_room:
 			free_towers.append(tower)
 	for at in _plant_spots:
-		_strike_hero(at, PLANT_RADIUS, 1.0, 7.0)
-		Fx.ring(get_parent(), at, PLANT_RADIUS * 1.3, Fx.FROST, 0.4)
+		_strike_hero(at, _crystal_data().plant_radius, 1.0, 7.0)
+		Fx.ring(get_parent(), at, _crystal_data().plant_radius * 1.3, Fx.FROST, 0.4)
 		Fx.shards(get_parent(), at + Vector3.UP * 0.3, 10, 2.6, 0.3, 0.5)
 		var crystal := ANCHOR.instantiate() as Enemy
 		crystal.set(&"kind", &"crystal")
 		crystal.set(&"owner_boss", self)
 		crystal.data = ANCHOR_DATA.duplicate()
-		crystal.data.base_hp = maxi(roundi(health.max_hp * CRYSTAL_HP), 40)
+		crystal.data.base_hp = maxi(roundi(health.max_hp * _crystal_data().crystal_hp), 40)
 		crystal.in_hazard_room = in_hazard_room
 		get_parent().add_child(crystal)
 		crystal.global_position = at
@@ -119,7 +121,7 @@ func _show_ward(on: bool) -> void:
 
 func _on_cut(id: StringName) -> void:
 	if id == PLANT:
-		_plant_left = PLANT_COOLDOWN
+		_plant_left = _crystal_data().plant_cooldown
 	else:
 		super(id)
 

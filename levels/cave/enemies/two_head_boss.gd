@@ -7,21 +7,24 @@ const SLAM_CLIP := &"melee/Melee_2H_Slam"
 const SLAM_CLIP_HIT := 0.95
 const CHOP_CLIP := &"melee/Melee_2H_Attack"
 const CHOP_CLIP_HIT := 0.6
-## Metres a second the walking clip covers at speed 1.
-const WALK_SPEED := 2.0
 
-## The swing: metres, degrees, seconds of warning and share of the data's damage.
-const SWING_REACH := 4.2
-const SWING_ARC := 200.0
-const SWING_WARNING := 0.75
-const SWING_DAMAGE := 1.0
-const SWING_KNOCKBACK := 9.0
 
 var _swing_color := Color(0.86, 0.97, 1.0)
 
+static var _two_head_data_defaults: CaveTwoHeadBossData
+
+## This boss's numbers, from its data (CaveTwoHeadBossData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _two_head_data() -> CaveTwoHeadBossData:
+	if data is CaveTwoHeadBossData:
+		return data as CaveTwoHeadBossData
+	if _two_head_data_defaults == null:
+		_two_head_data_defaults = CaveTwoHeadBossData.new()
+	return _two_head_data_defaults
+
 
 func _close_reach() -> float:
-	return SWING_REACH * _size()
+	return _two_head_data().swing_reach * _size()
 
 
 func _siege_move() -> StringName:
@@ -29,24 +32,24 @@ func _siege_move() -> StringName:
 
 
 func _begin_swing() -> void:
-	play_anim(CHOP_CLIP, CHOP_CLIP_HIT / SWING_WARNING)
+	play_anim(CHOP_CLIP, CHOP_CLIP_HIT / _two_head_data().swing_warning)
 	_sound(&"slash")
-	_warn_arc(SWING, _facing(), SWING_REACH * _size(), SWING_ARC, SWING_WARNING)
+	_warn_arc(SWING, _facing(), _two_head_data().swing_reach * _size(), _two_head_data().swing_arc, _two_head_data().swing_warning)
 
 
 func _tick_swing() -> void:
 	var model := get_node(^"Model") as Node3D
-	model.rotation.y = -0.6 * (move_time / SWING_WARNING) if _strikes == 0 else 0.5
-	if _strikes == 0 and move_time >= SWING_WARNING:
+	model.rotation.y = -0.6 * (move_time / _two_head_data().swing_warning) if _strikes == 0 else 0.5
+	if _strikes == 0 and move_time >= _two_head_data().swing_warning:
 		_strikes = 1
-		var reach := SWING_REACH * _size()
-		Fx.arc(get_parent(), global_position + Vector3.UP * 1.4, rotation.y, reach, _swing_color, SWING_ARC)
+		var reach := _two_head_data().swing_reach * _size()
+		Fx.arc(get_parent(), global_position + Vector3.UP * 1.4, rotation.y, reach, _swing_color, _two_head_data().swing_arc)
 		Fx.cloud(get_parent(), _ahead(reach * 0.6) + Vector3.UP * 0.3, reach * 0.35, 12, 0.9, Fx.FROST)
 		EventBus.screen_shake_requested.emit(0.3, &"cave_enemy")
-		_strike_hero_arc(_facing(), reach, SWING_ARC, SWING_DAMAGE, SWING_KNOCKBACK)
+		_strike_hero_arc(_facing(), reach, _two_head_data().swing_arc, _two_head_data().swing_damage, _two_head_data().swing_knockback)
 		if not _at_hero:
 			_execute_melee_strike()
-	if move_time >= SWING_WARNING + 0.6:
+	if move_time >= _two_head_data().swing_warning + 0.6:
 		_end_move()
 
 
@@ -74,7 +77,7 @@ func _play_locomotion_anim() -> void:
 	if anim_player == null or not anim_player.has_animation(&"move/Walking_A"):
 		return
 	var speed := data.move_speed * speed_multiplier * get_slow_factor()
-	play_anim(&"move/Walking_A", speed / (WALK_SPEED * _size()))
+	play_anim(&"move/Walking_A", speed / (_two_head_data().walk_speed * _size()))
 
 
 func _play_hazard_stun_anim() -> void:

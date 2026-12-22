@@ -5,10 +5,6 @@ extends BossEnemy
 ## cleans up after it (_clear_move).
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
-## From this wave on a boss is the commander's duel: it takes only TOWER_TAKEN_MULT of what the
-## towers deal, so a run strong in towers does not melt it (playtest: the last boss fell in 33 s).
-const TOWER_SHY_FROM_WAVE := 15
-const TOWER_TAKEN_MULT := 0.6
 ## How far from the Hazard Trial room's centre a move may put something: inside its round floor
 ## (HazardRoom.REALM_RADIUS), clear of the rim.
 const ROOM_FLOOR_RADIUS := HazardRoom.REALM_RADIUS - 2.5
@@ -23,6 +19,17 @@ var _at_hero := false
 var _spot := Vector3.ZERO
 ## Ground warnings of the running move: [kind, position].
 var _warnings: Array[Array] = []
+
+static var _cave_data_defaults: CaveBossData
+
+## This boss's numbers, from its data (CaveBossData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _cave_data() -> CaveBossData:
+	if data is CaveBossData:
+		return data as CaveBossData
+	if _cave_data_defaults == null:
+		_cave_data_defaults = CaveBossData.new()
+	return _cave_data_defaults
 
 
 func _physics_process(delta: float) -> void:
@@ -274,6 +281,12 @@ func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback:
 	return not dodged
 
 
+## A roll between from and to off the boss's seeded RNG (BossEnemy._ai_roll, from run_seed): where
+## its strikes and pillars land, so a run replays the same (CONTRIBUTING 4).
+func _roll_range(from: float, to: float) -> float:
+	return lerpf(from, to, _ai_roll())
+
+
 ## A blow's knockback as the commander feels it: up to KNOCK_FULL it is thrown as hard as asked,
 ## past that only KNOCK_OVER of the rest, so a big blow still throws it further than a small one but
 ## not out of the fight (the campaign's bosses throw it about 3 to 5).
@@ -304,9 +317,9 @@ func _sound(action: StringName) -> void:
 
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var mult := super(info)
-	if spawn_wave >= TOWER_SHY_FROM_WAVE and info != null and is_instance_valid(info.source) \
+	if spawn_wave >= _cave_data().tower_shy_from_wave and info != null and is_instance_valid(info.source) \
 			and info.source.is_in_group(&"tower"):
-		mult *= TOWER_TAKEN_MULT
+		mult *= _cave_data().tower_taken_mult
 	return mult
 
 

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="BossData" format=3]
+[gd_resource type="Resource" script_class="CaveJailerBossData" format=3 uid="uid://crq8wnke6ugow"]
 
-[ext_resource type="Script" path="res://common/boss_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://2h01qmapgqpe" path="res://common/cave_jailer_boss_data.gd" id="1_data"]
 
 [resource]
 script = ExtResource("1_data")

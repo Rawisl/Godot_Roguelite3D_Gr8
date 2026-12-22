@@ -4,23 +4,22 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
-const CAST_RANGE := 10.0
-const STAND := 7.0
-const BLINK_WITHIN := 3.5
-const BLINK_DISTANCE := 7.0
-const BLINK_COOLDOWN := 5.0
-const SPELL_WARNING := 1.1
-const SPELL_RADIUS := 2.0
-const SPELL_DAMAGE := 1.5
-const SPELL_SLOW := 0.35
-const SPELL_SLOW_SECONDS := 1.5
-const SPELL_COOLDOWN := 3.0
-const BOLT_SECONDS := 0.45
 
 var _blink_left := 0.0
 var _mark := Vector3.ZERO
 var _struck := false
 var _charge: MeshInstance3D
+
+static var _mage_data_defaults: FrostMageData
+
+## This enemy's numbers, from its data (FrostMageData). The defaults when the data is of another kind,
+## as in a preview or a test.
+func _mage_data() -> FrostMageData:
+	if data is FrostMageData:
+		return data as FrostMageData
+	if _mage_data_defaults == null:
+		_mage_data_defaults = FrostMageData.new()
+	return _mage_data_defaults
 
 
 func _physics_process(delta: float) -> void:
@@ -29,16 +28,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _hold_ground(_delta: float) -> bool:
-	var hero := hero_within(CAST_RANGE)
+	var hero := hero_within(_mage_data().cast_range)
 	if hero == null or not is_after_hero():
 		return false
 	change_state(Enums.EnemyState.ADVANCE)
 	var distance := flat_distance(hero.global_position)
-	if distance < BLINK_WITHIN and _blink_left <= 0.0:
+	if distance < _mage_data().blink_within and _blink_left <= 0.0:
 		_blink(hero)
 		return true
 	face(hero.global_position)
-	if distance > STAND + 1.0:
+	if distance > _mage_data().stand + 1.0:
 		walk_to(hero.global_position)
 		keep_clip(data.anim_walk)
 		return true
@@ -50,7 +49,7 @@ func _hold_ground(_delta: float) -> bool:
 	start_skill(&"spell")
 	_mark = hero.global_position
 	_struck = false
-	warn_circle(&"frost_spell", _mark, SPELL_RADIUS, SPELL_WARNING)
+	warn_circle(&"frost_spell", _mark, _mage_data().spell_radius, _mage_data().spell_warning)
 	play_anim(&"ranged/Ranged_Magic_Spellcasting", 1.3)
 	_start_charge()
 	return true
@@ -66,7 +65,7 @@ func _blink(hero: Node3D) -> void:
 	if not spot.is_finite():
 		_blink_left = 1.0
 		return
-	_blink_left = BLINK_COOLDOWN
+	_blink_left = _mage_data().blink_cooldown
 	_vanish_burst(global_position)
 	global_position = spot
 	velocity = Vector3.ZERO
@@ -75,7 +74,7 @@ func _blink(hero: Node3D) -> void:
 
 ## Straight back first, then further round to either side, then shorter.
 func _blink_spot(away: Vector3) -> Vector3:
-	for length: float in [BLINK_DISTANCE, BLINK_DISTANCE * 0.6]:
+	for length: float in [_mage_data().blink_distance, _mage_data().blink_distance * 0.6]:
 		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
 			var spot := _reachable(global_position + away.rotated(Vector3.UP, turn) * length)
 			if spot.is_finite():
@@ -128,7 +127,7 @@ func _start_charge() -> void:
 	_charge.position = Vector3(-0.45, 2.3, 0.25)
 	_charge.scale = Vector3.ONE * 0.1
 	add_child(_charge)
-	_charge.create_tween().tween_property(_charge, "scale", Vector3.ONE * 0.75, SPELL_WARNING)
+	_charge.create_tween().tween_property(_charge, "scale", Vector3.ONE * 0.75, _mage_data().spell_warning)
 
 
 func _end_charge() -> void:
@@ -138,20 +137,20 @@ func _end_charge() -> void:
 
 
 func _tick_skill(_delta: float) -> void:
-	if not _struck and skill_time >= SPELL_WARNING:
+	if not _struck and skill_time >= _mage_data().spell_warning:
 		_struck = true
 		_end_charge()
 		play_anim(&"ranged/Ranged_Magic_Shoot")
 		var holder := get_parent()
 		Fx.spikes(holder, _mark, 0.35, 3, 2.2)
-		Fx.spikes(holder, _mark, SPELL_RADIUS * 0.8, 9, 1.2, 0.05)
-		Fx.ring(holder, _mark, SPELL_RADIUS * 1.2, Fx.FROST)
-		Fx.cracks(holder, _mark, SPELL_RADIUS)
+		Fx.spikes(holder, _mark, _mage_data().spell_radius * 0.8, 9, 1.2, 0.05)
+		Fx.ring(holder, _mark, _mage_data().spell_radius * 1.2, Fx.FROST)
+		Fx.cracks(holder, _mark, _mage_data().spell_radius)
 		Fx.flash(holder, _mark + Vector3.UP, Fx.FROST, 3.5)
-		if strike_hero(_mark, SPELL_RADIUS, SPELL_DAMAGE, 0.0):
-			slow_hero(SPELL_SLOW, SPELL_SLOW_SECONDS)
-	if skill_time >= SPELL_WARNING + 0.6:
-		end_skill(SPELL_COOLDOWN)
+		if strike_hero(_mark, _mage_data().spell_radius, _mage_data().spell_damage, 0.0):
+			slow_hero(_mage_data().spell_slow, _mage_data().spell_slow_seconds)
+	if skill_time >= _mage_data().spell_warning + 0.6:
+		end_skill(_mage_data().spell_cooldown)
 
 
 func _on_skill_cancelled() -> void:
@@ -176,7 +175,7 @@ func _execute_attack_action() -> void:
 	var info := DamageInfo.new(hit_damage(), data.damage_type, self, 0.0, _facing())
 	var holder := get_parent()
 	var tween := bolt.create_tween()
-	tween.tween_property(bolt, "global_position", to, BOLT_SECONDS)
+	tween.tween_property(bolt, "global_position", to, _mage_data().bolt_seconds)
 	tween.tween_callback(func() -> void:
 		Fx.shards(holder, to, 6, 0.9, 0.22, 0.4)
 		if is_instance_valid(target) and target.has_method(&"take_damage"):
