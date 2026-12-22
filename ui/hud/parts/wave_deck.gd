@@ -22,7 +22,12 @@ extends Control
 
 ## Emitted when the draw of a wave is over (the dots reached the deck), for tests.
 signal draw_finished(wave_index: int)
+## The draw left the screen, landed or cut short: is_drawing() is false from here.
+signal draw_closed
 signal phone_list_opened
+
+## The deck of the HUD, for the alert banner to wait on its draw.
+const GROUP := &"wave_deck"
 
 const PORTRAITS := "res://art/cards/portraits/%s.png"
 const CURSE_ICONS := "res://art/icons/curse_%s_icon.png"
@@ -114,6 +119,7 @@ func _ready() -> void:
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
 	add_to_group(ShaderWarmup.UI_GROUP)
+	add_to_group(GROUP)
 	if PhoneInput.enabled:
 		z_index = 1
 		_list.resized.connect(_place_mobile_list)
@@ -635,6 +641,7 @@ func _finish_show(landed: bool) -> void:
 	_show_cards.clear()
 	_wait_for_landing = false
 	_refresh()
+	draw_closed.emit()
 	if landed:
 		_pulse()
 		draw_finished.emit(_show_wave)

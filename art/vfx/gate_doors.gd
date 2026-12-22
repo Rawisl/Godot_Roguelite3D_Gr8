@@ -182,9 +182,12 @@ func _pose(leaf: Node3D, change: Transform3D) -> void:
 
 ## A plank turned in its own plane about its middle, and set a little proud of its neighbours.
 func _turned(plank: Node3D, rest: Transform3D, degrees: float) -> Transform3D:
-	var shape := plank as CSGPolygon3D
-	if is_zero_approx(degrees) or shape == null:
+	if is_zero_approx(degrees):
 		return rest
+	var shape := plank as CSGPolygon3D
+	if shape == null:
+		# A boxed plank (the cave's gate) is built about its own middle, its face across X.
+		return Transform3D(rest.basis * Basis(Vector3.RIGHT, deg_to_rad(degrees)), rest.origin + Vector3(0.05, -0.07, 0.0))
 	var bounds := Rect2(shape.polygon[0], Vector2.ZERO)
 	for point in shape.polygon:
 		bounds = bounds.expand(point)
