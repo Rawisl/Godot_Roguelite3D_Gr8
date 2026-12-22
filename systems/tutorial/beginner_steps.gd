@@ -129,8 +129,9 @@ const REVIVE_PICK := &"revive_pick"
 const REVIVE_BUFF := &"revive_buff"
 
 ## The cards are not in it: they come as soon as the gold pays for one (CARD_LESSON).
-const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
-	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, FREE,
+## The attack is shown once the first enemies come near, the dash a few seconds later, both in wave 1.
+const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, FREE,
 	WHEEL_SWAP, TAP_DONE, CALL_WAVE]
 ## The practice lessons replay parts of the longer opening they were made from.
 const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
@@ -245,8 +246,8 @@ const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_PASSIVE, CAR
 ## Steps of the beginner run each account sees once. Done in an earlier run, a step only keeps the run
 ## going: nothing is shown, lit, frozen or held back.
 ## A step is learned only once it is over: a run left in the middle of one teaches it again.
-const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK,
-	COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CALL_WAVE]
+const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CALL_WAVE]
 ## Of those, the ones that end at once when done before; the others wait for the fight.
 const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, DASH, TAUNT,
 	CALL_WAVE]
@@ -274,7 +275,7 @@ const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE
 ## The parts of the progress bar on the hint card.
 const CHAPTERS: Array[Array] = [
 	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
-	[FIRST_ATTACK, COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK],
+	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, DASH, ATTACK],
 	[CARD_RISE, CARD_SKILL, CARD_PASSIVE, CARD_TOWER, WATCH_TOWER],
 	[WATCH_SIEGE, CLEAR_SIEGE, GIFT_MITHRIL],
 	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT],

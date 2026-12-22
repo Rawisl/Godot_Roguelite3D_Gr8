@@ -426,7 +426,7 @@ func _light_swing() -> void:
 
 func _show_affordable_cards() -> void:
 	reward_pick.call(&"nag_now")
-	reward_pick.call(&"show_payable")
+	reward_pick.call(&"show_payable", _run.data.card_rise_time)
 
 
 ## The drawer's tab while it is shut, then each card that can be taken and the reroll while it works.

@@ -165,8 +165,8 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	return from
 
 
-## Settings key and values of how a skill picks its target by itself (a phone tap, or a PC skill key
-## let go without moving the mouse).
+## Settings key and values of how a skill picks its target by itself (a phone tap; a PC always aims with
+## the mouse).
 const TARGET_SETTING := &"auto_target"
 const TARGET_NEAREST := &"nearest"
 const TARGET_LOWEST_HP := &"lowest_hp"

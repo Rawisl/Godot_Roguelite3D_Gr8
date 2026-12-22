@@ -16,7 +16,8 @@ hero_hit_cap = 3
 drink_hp = 0.3
 move_time = 3.0
 freeze_before_hit = 0.12
-attack_hint = 2.0
+attack_near = 7.0
+attack_hint = 3.5
 card_offers = Array[Dictionary]([{
 "cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"ANY_ACTIVE"],
 "free": true,
@@ -32,7 +33,7 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 0
 }])
-card_rise_time = 3.5
+card_rise_time = 1.6
 keep_skill = 2.0
 siege_enemy = &"grunt"
 siege_count = 5

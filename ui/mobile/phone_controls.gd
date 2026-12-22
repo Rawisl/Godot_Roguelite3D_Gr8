@@ -119,7 +119,8 @@ func _ready() -> void:
 	_refresh_drawer()
 	_wheel.pointer = _wheel_point
 	_deck.phone_list_opened.connect(_reset)
-	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "ResourceRow", "EmergencyRepair", "StatusRow"]:
+	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "AuraIndicator", "ChestRow", "ResourceRow",
+			"EmergencyRepair", "StatusRow"]:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
 	_style_speed()

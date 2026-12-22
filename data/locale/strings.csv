@@ -522,7 +522,7 @@ tutorial.kinds.go,Đã hiểu
 tutorial.skill.action,Mua kỹ năng
 tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ mua bằng vàng, đầu run có sẵn vàng."
 tutorial.use_skill.action,Dùng kỹ năng vừa mua
-tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nBấm phím số để tự tung vào mục tiêu trong tầm.\nGiữ phím rồi rê chuột để tự chọn chỗ, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
+tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nRê chuột tới chỗ muốn đánh rồi bấm phím số để tung.\nGiữ phím để xem vùng trúng, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
 tutorial.camera.action,Đổi góc nhìn
 tutorial.camera.where,"Bấm T để nhìn từ sau lưng nhân vật.\nBấm T lần nữa để về góc nhìn thường."
 tutorial.view_stats.action,Xem chỉ số vừa tăng
@@ -830,7 +830,7 @@ shop.coming_soon,Sắp ra mắt
 controls.group.play,Lối chơi
 controls.group.skill_aim,Kỹ năng
 controls.auto_target,Tự nhắm mục tiêu
-controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC. Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
+controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh. Nút đánh cũng chém mục tiêu chọn theo cách này"
 controls.aim_sensitivity,Độ nhạy tung chiêu
 controls.aim_sensitivity_tip,"Trên điện thoại: kéo nút kỹ năng một đoạn ngắn đã nhắm xa bao nhiêu. Càng cao, kéo càng ít đã tới tầm xa nhất"
 settings.auto_target.nearest,Gần nhất
@@ -1640,14 +1640,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
-phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
+beginner.weather.where,Di chuột vào biểu tượng\nđể xem tác dụng thời tiết
+phone.beginner.weather,Chạm vào biểu tượng\nđể xem tác dụng thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
-beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
-phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
-phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
+beginner.countdown2.caption,Bấm vào đây để\ngọi sớm wave tiếp theo
+phone.beginner.countdown2.caption,Chạm vào đây để\ngọi sớm wave tiếp theo
+beginner.remind.speed,Bấm vào đây để tăng tốc\nkhi địch còn ở xa
+phone.beginner.remind.speed,Chạm vào đây để tăng tốc\nkhi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động

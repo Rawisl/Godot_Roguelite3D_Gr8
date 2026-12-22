@@ -1,6 +1,6 @@
 class_name ChestCounter
 extends PanelContainer
-## The chests of the run in the resource row: a small chest icon and a number. Picking one up makes the
+## The chests of the run, over the health bar, clear of the repair button: a small chest icon and a number. Picking one up makes the
 ## whole counter swell once and settle back. Built in code; the colours are exports.
 
 ## Seconds of the swell and how big it gets, in real time so the game speed does not change it.

@@ -28,8 +28,10 @@ extends Resource
 @export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
+## Metres from the commander the first enemy of wave 1 is at when the attack is shown.
+@export var attack_near: float
 ## Real seconds the mouse with its left button shows beside the commander for the first attack (the
-## attack button blinks on a phone); the fight goes on meanwhile.
+## attack button blinks on a phone); the fight goes on meanwhile, and the dash is handed over after them.
 @export var attack_hint: float
 
 @export_group("Skill cards")

@@ -3,9 +3,9 @@ extends Node
 ## Commander key handling: resolves same-tick conflicts by priority, keeps a one-slot
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
-## Skill keys aim while held and cast when let go (SkillAimMarker shows the reach and the landing
-## spot meanwhile); a right click (cancel) while one aims drops it, and letting the key go then casts
-## nothing. Phones aim with their own skill sticks and leave this off.
+## Skill keys aim while held and cast when let go, always where the mouse points (SkillAimMarker shows
+## the reach and the landing spot meanwhile); a right click (cancel) while one aims drops it, and letting
+## the key go then casts nothing. Phones aim with their own skill sticks and leave this off.
 
 ## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
@@ -22,21 +22,9 @@ var buffer_time: float = 0.15
 var hold_to_aim := true
 ## The skill key held to aim, empty while none is.
 var aiming: StringName = &""
-## True when the skill key just let go was held without moving the mouse: the skill then goes to the
-## target it picks by itself (SkillAim.pick_target). Read once by the commander.
-var cast_locked := false
-## How far the mouse may move while a skill key is held before the aim follows it instead.
-const AIM_LOCK_PIXELS := 16.0
-## Seconds after a skill key goes down in which mouse movement is taken as a slip, not as aiming:
+## Seconds after a phone's skill button goes down in which a drag is taken as a slip, not as aiming:
 ## a skill let go inside it always goes to the picked target.
 const AIM_GRACE := 0.1
-var _aim_mouse := Vector2.INF
-var _aim_free := false
-var _aim_since := 0.0
-## Where the held skill lands on the target picked when its key went down: taken once and kept, so
-## the aim does not slide after an enemy that walks on. INF when nothing was in reach.
-var _spot := Vector3.INF
-var _spot_taken := false
 
 ## Set by the beginner run to walk the commander somewhere: taken as the movement keys' vector.
 var guided_move := Vector2.ZERO
@@ -74,7 +62,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_blocked := _blocked.has(action)
 			_blocked.erase(action)
 			if action == aiming:
-				cast_locked = aim_locked()
 				aiming = &""
 				if not was_blocked:
 					register_press(action)
@@ -85,10 +72,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
 				# Another skill key while one aims takes over the aim; the first is dropped.
 				aiming = action
-				_spot_taken = false
-				_aim_mouse = get_viewport().get_mouse_position()
-				_aim_free = false
-				_aim_since = TimeManager.real_time
 			else:
 				register_press(action)
 
@@ -158,36 +141,9 @@ func discard() -> void:
 func clear_held() -> void:
 	discard()
 	aiming = &""
-	cast_locked = false
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true
-
-## True while the held skill key still aims at the picked target: the mouse has not moved past
-## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
-## Movement inside AIM_GRACE does not count; the distance is measured from where the mouse rests
-## when it ends.
-func aim_locked() -> bool:
-	if aiming == &"" or _aim_free or not _aim_mouse.is_finite():
-		return false
-	if aim_in_grace(_aim_since):
-		return true
-	if _aim_since >= 0.0:
-		_aim_since = -1.0
-		_aim_mouse = get_viewport().get_mouse_position()
-	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
-		_aim_free = true
-	return not _aim_free
-
-
-## The landing spot on the target the held skill picked when its key went down (see _spot); taken
-## from commander.auto_skill_spot the first time it is asked for after the press.
-func locked_spot(commander: Node, slot: int) -> Vector3:
-	if not _spot_taken:
-		_spot_taken = true
-		_spot = commander.call(&"auto_skill_spot", slot)
-	return _spot
-
 
 ## True while less than AIM_GRACE has passed since since (TimeManager.real_time, seconds; < 0 = never).
 ## Real time, so the grace stays the same at x2 or x3 speed.
@@ -209,7 +165,6 @@ func _on_town_state_changed(_inside: bool) -> void:
 	var town: Variant = get_parent().get(&"town_state")
 	if town != null and town.crossed_on_foot:
 		aiming = &""
-		cast_locked = false
 		_hold_commands()
 	else:
 		clear_held()
@@ -238,7 +193,6 @@ func _catch_lost_release() -> void:
 	if aiming == &"" or Input.is_action_pressed(aiming):
 		return
 	var action := aiming
-	cast_locked = aim_locked()
 	aiming = &""
 	register_press(action)
 
