@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://cxkkjkssb85up"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_0a66u"]
+[ext_resource type="Material" path="res://art/materials/demon_pale.tres" id="2_xugbh"]
+[ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="3_i7ld5"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_oyijh"]
+material = ExtResource("2_xugbh")
+size = Vector3(0.11, 0.4, 0.11)
+
+[sub_resource type="BoxMesh" id="BoxMesh_asvdf"]
+material = ExtResource("2_xugbh")
+size = Vector3(0.11, 0.4, 0.11)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8g14m"]
+material = ExtResource("2_xugbh")
+top_radius = 0.13
+bottom_radius = 0.2
+height = 0.5
+radial_segments = 7
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_6lk10"]
+material = ExtResource("2_xugbh")
+radius = 0.2
+height = 0.4
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_kkt8i"]
+material = ExtResource("3_i7ld5")
+size = Vector3(0.07, 0.042, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_22yym"]
+material = ExtResource("3_i7ld5")
+size = Vector3(0.07, 0.042, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5xqwm"]
+material = ExtResource("2_xugbh")
+size = Vector3(0.08, 0.42, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0otiq"]
+material = ExtResource("2_xugbh")
+size = Vector3(0.08, 0.42, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x0i2s"]
+material = ExtResource("3_i7ld5")
+size = Vector3(0.14, 0.2, 0.04)
+
+[node name="OfferlingModel" type="Node3D" unique_id=211027075]
+script = ExtResource("1_0a66u")
+stride = 3.2
+bob = 0.12
+
+[node name="LegL" type="MeshInstance3D" parent="." unique_id=171605862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.2, 0)
+mesh = SubResource("BoxMesh_oyijh")
+
+[node name="LegR" type="MeshInstance3D" parent="." unique_id=1538709854]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.2, 0)
+mesh = SubResource("BoxMesh_asvdf")
+
+[node name="Body" type="Node3D" parent="." unique_id=1875237337]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+
+[node name="Torso" type="MeshInstance3D" parent="Body" unique_id=200161386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("CylinderMesh_8g14m")
+
+[node name="Head" type="Node3D" parent="Body" unique_id=275701343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="Skull" type="MeshInstance3D" parent="Body/Head" unique_id=1982924351]
+mesh = SubResource("SphereMesh_6lk10")
+
+[node name="EyeL" type="MeshInstance3D" parent="Body/Head" unique_id=200226843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.02, 0.18)
+mesh = SubResource("BoxMesh_kkt8i")
+
+[node name="EyeR" type="MeshInstance3D" parent="Body/Head" unique_id=1411686726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.02, 0.18)
+mesh = SubResource("BoxMesh_22yym")
+
+[node name="ArmL" type="Node3D" parent="Body" unique_id=838243257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.45, 0)
+
+[node name="ArmLMesh" type="MeshInstance3D" parent="Body/ArmL" unique_id=640821612]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
+mesh = SubResource("BoxMesh_5xqwm")
+
+[node name="ArmR" type="Node3D" parent="Body" unique_id=1429053681]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.45, 0)
+
+[node name="ArmRMesh" type="MeshInstance3D" parent="Body/ArmR" unique_id=1750026403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
+mesh = SubResource("BoxMesh_0otiq")
+
+[node name="Rune" type="MeshInstance3D" parent="Body" unique_id=1655849772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0.19)
+mesh = SubResource("BoxMesh_x0i2s")

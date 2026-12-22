@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://br8rltw0c24qt"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 2
+blow_range = 5.0
+blow_size = 6.0
+id = &"life_trader"
+display_name_key = "enemy.life_trader"
+base_hp = 80
+attack_interval = 1.2
+move_speed = 3.0
+attack_windup = 0.45
+poise = 3
+sword_nudge = 1.0
+spawn_cost = 3
+gold_reward = 11
+prestige_reward = 2
+xp_value = 3

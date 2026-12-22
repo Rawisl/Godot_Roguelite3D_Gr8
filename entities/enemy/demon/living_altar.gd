@@ -1,0 +1,137 @@
+class_name LivingAltar
+extends DemonEnemy
+## An altar that grows out of a lane for one wave. It does not walk or fight. Any demon that brushes it
+## is sacrificed for a Dark Seal. It can be broken like a unit, or the commander can stand by it and give
+## blood: a share of its HP for more damage for a while, once per altar.
+## No part of the wave count: DemonRules raises it and takes it away when the wave is cleared.
+
+const ACTION := &"interact"
+const PROMPT_HEIGHT := 2.9
+## Pixels round the altar a tap on a phone counts in.
+const TAP_RADIUS := 110.0
+
+var _gap_left := 0.0
+var _bargained := false
+var _prompt: Label3D
+
+
+func _enter_tree() -> void:
+	add_to_group(DarkVeil.SHOWN_GROUP)
+	add_to_group(DemonRules.LIVING_ALTAR)
+
+
+func _ready() -> void:
+	super()
+	spawn_grace = false
+	is_in_spawn_zone = false
+	_prompt = Label3D.new()
+	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prompt.no_depth_test = true
+	_prompt.font_size = 64
+	_prompt.pixel_size = 0.006
+	_prompt.outline_size = 16
+	_prompt.position.y = PROMPT_HEIGHT
+	_prompt.visible = false
+	add_child(_prompt)
+
+
+## Stands where it grew: no states, no falling, no walking.
+func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+	delta *= TimeManager.arena_scale_for(self)
+	_tick_status(delta)
+	if is_dead:
+		return
+	_prompt.visible = can_bargain()
+	if _prompt.visible:
+		_prompt.text = _prompt_text()
+	_gap_left = maxf(0.0, _gap_left - delta)
+	if _gap_left <= 0.0:
+		_take_one()
+
+
+func _take_one() -> void:
+	var rules := DemonRules.find(get_tree())
+	if rules == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var unit := node as Enemy
+		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit.spawn_grace:
+			continue
+		if _flat_distance_to(unit) > demon().altar_touch or not unit.cull(&"OFFERED"):
+			continue
+		rules.add_seal()
+		_gap_left = demon().altar_gap
+		return
+
+
+#region The commander's bargain
+func can_bargain() -> bool:
+	if _bargained or is_dead or DemonRules.find(get_tree()) == null:
+		return false
+	var hero := _get_valid_commander()
+	return hero != null and _flat_distance_to(hero) <= demon().offer_reach
+
+
+## Takes the blood and gives the strength. False when the commander is too far, or has no HP to spare.
+func bargain() -> bool:
+	if not can_bargain():
+		return false
+	var hero := _get_valid_commander()
+	if int(hero.call(&"pay_health", demon().offer_hp_share)) <= 0:
+		return false
+	_bargained = true
+	DemonRules.find(get_tree()).grant_bargain(hero, demon().offer_damage_bonus, demon().offer_seconds)
+	EventBus.sfx_requested.emit(&"heal_start", global_position, -1)
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _prompt.visible:
+		return
+	if event.is_action_pressed(ACTION) and not event.is_echo():
+		if bargain():
+			get_viewport().set_input_as_handled()
+		return
+	var touch := event as InputEventScreenTouch
+	if touch != null and touch.pressed and _is_tapped(touch.position):
+		bargain()
+
+
+func _is_tapped(at: Vector2) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and camera.unproject_position(global_position + Vector3.UP).distance_to(at) <= TAP_RADIUS
+
+
+func _prompt_text() -> String:
+	var line := tr(&"hud.living_altar.offer").format({
+		"hp": roundi(demon().offer_hp_share * 100.0),
+		"percent": roundi(demon().offer_damage_bonus * 100.0),
+	})
+	return line if PhoneInput.enabled else "[%s]  %s" % [TownStallPanel.key_text(ACTION), line]
+#endregion
+
+
+func leaves_spot() -> bool:
+	return false
+
+
+func _ignores_knockback() -> bool:
+	return true
+
+
+func apply_stun(_duration: float) -> bool:
+	return false
+
+
+func apply_commander_taunt(_commander_node: Node3D, _duration: float) -> void:
+	pass
+
+
+func enter_frenzy() -> void:
+	pass
+
+
+func can_be_recycled() -> bool:
+	return false

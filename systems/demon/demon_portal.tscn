@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://dggqhu1tedqna"]
+
+[ext_resource type="Script" path="res://systems/demon/demon_portal.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_portal.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="3"]
+
+[sub_resource type="QuadMesh" id="Face"]
+material = ExtResource("2")
+size = Vector2(2.4, 3)
+
+[sub_resource type="TorusMesh" id="Frame"]
+material = ExtResource("3")
+inner_radius = 1.15
+outer_radius = 1.45
+rings = 14
+ring_segments = 6
+
+[node name="DemonPortal" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Face" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.829, 0, 0.559, 0, 1, 0, -0.559, 0, 0.829, 0, 1.6, 0)
+cast_shadow = 0
+mesh = SubResource("Face")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.829, 0.559, 0, 0, 0, -1.2, -0.559, 0.829, 0, 0, 1.6, 0)
+mesh = SubResource("Frame")

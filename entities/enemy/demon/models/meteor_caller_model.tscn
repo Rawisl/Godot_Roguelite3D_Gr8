@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://cwyt4146qfoeh"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_eqfhe"]
+[ext_resource type="Material" path="res://art/materials/demon_skin.tres" id="2_k48hy"]
+[ext_resource type="Material" path="res://art/materials/demon_bone.tres" id="3_a7v0f"]
+[ext_resource type="Material" path="res://art/materials/demon_ember.tres" id="4_ll31l"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4tvd5"]
+material = ExtResource("2_k48hy")
+top_radius = 0.34
+bottom_radius = 0.12
+height = 0.95
+radial_segments = 7
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_3pm37"]
+material = ExtResource("3_a7v0f")
+radius = 0.21
+height = 0.42
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_3prhi"]
+material = ExtResource("4_ll31l")
+size = Vector3(0.07, 0.042, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y3qhu"]
+material = ExtResource("4_ll31l")
+size = Vector3(0.07, 0.042, 0.05)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_f2imc"]
+material = ExtResource("3_a7v0f")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 0.45
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_obdoq"]
+material = ExtResource("3_a7v0f")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 0.45
+radial_segments = 7
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_21rpa"]
+material = ExtResource("2_k48hy")
+size = Vector3(0.1, 0.55, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dt51y"]
+material = ExtResource("2_k48hy")
+size = Vector3(0.1, 0.55, 0.1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_0hv28"]
+material = ExtResource("4_ll31l")
+radius = 0.12
+height = 0.24
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_80f16"]
+material = ExtResource("4_ll31l")
+radius = 0.12
+height = 0.24
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_kwayf"]
+material = ExtResource("4_ll31l")
+radius = 0.15
+height = 0.3
+radial_segments = 10
+rings = 6
+
+[node name="MeteorCallerModel" type="Node3D" unique_id=22266769]
+script = ExtResource("1_eqfhe")
+bob = 0.0
+hover = 0.25
+hover_drift = 0.08
+
+[node name="Body" type="Node3D" parent="." unique_id=164367123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+
+[node name="Robe" type="MeshInstance3D" parent="Body" unique_id=987125574]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CylinderMesh_4tvd5")
+
+[node name="Head" type="Node3D" parent="Body" unique_id=1194483821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+
+[node name="Skull" type="MeshInstance3D" parent="Body/Head" unique_id=1336959843]
+mesh = SubResource("SphereMesh_3pm37")
+
+[node name="EyeL" type="MeshInstance3D" parent="Body/Head" unique_id=779244735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.02, 0.19)
+mesh = SubResource("BoxMesh_3prhi")
+
+[node name="EyeR" type="MeshInstance3D" parent="Body/Head" unique_id=1170011143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.02, 0.19)
+mesh = SubResource("BoxMesh_y3qhu")
+
+[node name="HornL" type="MeshInstance3D" parent="Body/Head" unique_id=1738227517]
+transform = Transform3D(0.81915206, -0.57357645, 0, 0.57357645, 0.81915206, 0, 0, 0, 1, -0.17, 0.24, 0)
+mesh = SubResource("CylinderMesh_f2imc")
+
+[node name="HornR" type="MeshInstance3D" parent="Body/Head" unique_id=265253521]
+transform = Transform3D(0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 0, 0, 0, 1, 0.17, 0.24, 0)
+mesh = SubResource("CylinderMesh_obdoq")
+
+[node name="ArmL" type="Node3D" parent="Body" unique_id=1810997572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 1, 0)
+
+[node name="ArmLMesh" type="MeshInstance3D" parent="Body/ArmL" unique_id=353485927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.275, 0)
+mesh = SubResource("BoxMesh_21rpa")
+
+[node name="ArmR" type="Node3D" parent="Body" unique_id=1212413283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1, 0)
+
+[node name="ArmRMesh" type="MeshInstance3D" parent="Body/ArmR" unique_id=1981925005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.275, 0)
+mesh = SubResource("BoxMesh_dt51y")
+
+[node name="OrbL" type="MeshInstance3D" parent="Body" unique_id=2091993136]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 1.45, 0.1)
+mesh = SubResource("SphereMesh_0hv28")
+
+[node name="OrbR" type="MeshInstance3D" parent="Body" unique_id=1062161279]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.45, 0.1)
+mesh = SubResource("SphereMesh_80f16")
+
+[node name="OrbTop" type="MeshInstance3D" parent="Body" unique_id=1135921417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+mesh = SubResource("SphereMesh_kwayf")
