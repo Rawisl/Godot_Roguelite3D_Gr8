@@ -21,9 +21,9 @@ const COMING := 0.45
 ## Metres from the middle of the track to a stone, and from one pair of stones to the next.
 @export var stone_out: float = 3.5
 @export var stone_gap: float = 6.0
-@export var stone_height: float = 0.55
-@export var rune_height: float = 0.55
-@export var shaft_height: float = 2.4
+@export var stone_height: float = 0.95
+@export var rune_height: float = 0.75
+@export var shaft_height: float = 2.6
 @export var fade_time: float = 0.6
 
 var _coming := 0
@@ -135,14 +135,14 @@ func _own(source: ShaderMaterial) -> ShaderMaterial:
 
 func _lay_stones(curve: Curve3D) -> void:
 	var stone := CylinderMesh.new()
-	stone.top_radius = 0.16
-	stone.bottom_radius = 0.3
+	stone.top_radius = 0.3
+	stone.bottom_radius = 0.55
 	stone.height = stone_height
 	stone.radial_segments = 5
 	stone.rings = 0
 	stone.material = stone_material
 	var rune := SphereMesh.new()
-	rune.radius = 0.17
+	rune.radius = 0.23
 	rune.height = rune_height
 	rune.radial_segments = 4
 	rune.rings = 1

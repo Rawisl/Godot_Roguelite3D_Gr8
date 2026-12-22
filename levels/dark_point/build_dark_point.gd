@@ -655,18 +655,6 @@ func _build_lanes() -> void:
 		circle.position = Vector3(0, -2, 0)
 		circle.set(&"radius", LANE_HALF_WIDTH[i] * 0.85)
 		_add(zone, circle, "Circle")
-		var number := Label3D.new()
-		number.text = str(i + 1)
-		number.font_size = 256
-		number.pixel_size = 0.01
-		number.modulate = Color(0.75, 0.7, 0.95, 0.55)
-		number.outline_size = 0
-		# Over the light of an awake lane.
-		number.position = _curves[i].sample_baked(37.0) + Vector3.UP * 0.06
-		number.render_priority = 3
-		# Flat on the ground, readable from the camera.
-		number.rotation_degrees = Vector3(-90, -34, 0)
-		_add(lane, number, "Number")
 
 
 func _build_slots() -> void:

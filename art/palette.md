@@ -1021,12 +1021,12 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | dark_silhouette | tím `#8029D9`, đục 85% | Bóng của boss trong tối, trước khi mất dấu | `art/materials/dark_silhouette.tres` (`albedo_color`) |
 | dark_point_barrier | màn `#599EFF`, vạch chân `#BFE6FF` | Kết giới tròn quanh lõi | `art/materials/dark_point_barrier.tres` (`wall_color`, `line_color`) |
 | dark_point_ground | sàn từ `#161617` tới `#5C595F`, vùng quanh kết giới `#242128` tới `#575658`, sàn trong kết giới `#40456B` | Mặt đất phẳng, vết loang và vết nứt chỉ là màu | `art/materials/dark_point_floor.tres` (`ground_dark`, `ground_light`, `ground_size`), `dark_point_home.tres`; texture `art/textures/dark_point_floor.png` |
-| dark_point_spawn | đất cháy `#1A0D1C` tới `#754073`, gân `#66176B` | Nền vùng spawn của bốn lane | `spawn_dark`, `spawn_light`, `spawn_vein`, `spawn_size` ở `art/materials/dark_point_floor.tres` và `dark_point_road.tres` (chỉnh bằng ground lab); texture `art/textures/dark_point_spawn.png` |
+| dark_point_spawn | đất cháy `#160D17` tới `#6B406B`, gân `#5C1462` | Nền vùng spawn của bốn lane | `spawn_dark`, `spawn_light`, `spawn_vein`, `spawn_size` ở `art/materials/dark_point_floor.tres` và `dark_point_road.tres` (chỉnh bằng ground lab); texture `art/textures/dark_point_spawn.png` |
 | dark_point_road | từ `#1B191F` tới `#575658`, mép hòa vào màu sàn | Vệt đất xói mòn của lane và vùng đất mòn quanh kết giới, chìm vào sàn khi không có quái | `art/materials/dark_point_road.tres` (`track_dark`, `track_light`, `track_start`, `track_end`; mọi thông số `ground_*`, `hub*`, `spawn*` giữ giống `dark_point_floor.tres`). Chỉnh bằng scene `tests/dark_point_ground_lab.tscn` (F6), nó ghi cả hai file; texture `art/textures/dark_point_lane_track.png`, `dark_point_hub.png` |
 | dark_point_lane_awake | tím `#B60BFF`, rune lúc ngủ `#6B5C85` | Lane có quái: vết nứt phát sáng chạy về kết giới, rune và cột sáng trên cọc đá hai bên | `art/materials/dark_point_lane_glow.tres`, `dark_point_lane_rune.tres`, `dark_point_lane_shaft.tres`; khoảng cách cọc ở `levels/dark_point/lane_guide.gd` |
 | dark_point_stone | đá `#363042`, cột `#4A405C`, bệ trụ `#807585` | Vách đá, cột chắn tầm bắn và bệ đặt trụ | `art/materials/dark_point_rock.tres`, `dark_point_pillar.tres`, `dark_point_pedestal.tres` |
 | dark_point_home_props | tinh thể `#80C7FF`, đe `#3D404D`, áo thương nhân `#5C3375` | Đồ blockout trong kết giới | `art/materials/dark_point_crystal.tres`, `dark_point_iron.tres`, `dark_point_cloth.tres` |
-| dark_point_light | nền trời, ánh sáng nền và đèn hướng tím nhạt; số đường tím nhạt trên sàn | Ánh sáng chung của map | `levels/dark_point/build_dark_point.gd` (`_build_look`, `_build_lanes`), chạy lại builder để ghi vào level |
+| dark_point_light | nền trời, ánh sáng nền và đèn hướng tím nhạt | Ánh sáng chung của map | `levels/dark_point/build_dark_point.gd` (`_build_look`), chạy lại builder để ghi vào level |
 
 ## Quân quỷ của Điểm hắc ám
 
