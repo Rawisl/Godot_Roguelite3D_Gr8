@@ -41,6 +41,7 @@ func _ready() -> void:
 	EventBus.skill_granted.connect(_on_skill_granted)
 	EventBus.skill_removed.connect(_on_skill_removed)
 	EventBus.commander_swing_started.connect(_on_swing_started)
+	EventBus.commander_swing_struck.connect(_on_swing_struck)
 	EventBus.commander_sword_hit.connect(_on_sword_hit)
 	EventBus.commander_hit_landed.connect(_on_hit_landed)
 	EventBus.enemy_died.connect(_on_enemy_died)
@@ -121,6 +122,11 @@ func _on_swing_started(swing: Dictionary) -> void:
 	if fx != null:
 		fx.apply_swing()
 
+
+
+func _on_swing_struck(combo_step: int, direction: Vector3) -> void:
+	for effect: PassiveEffect in _effects.values():
+		effect.on_swing_struck(combo_step, direction)
 
 
 func _on_sword_hit(combo_step: int, direction: Vector3, targets: Array) -> void:

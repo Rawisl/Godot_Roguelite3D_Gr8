@@ -43,6 +43,12 @@ func on_swing_started(_swing: Dictionary) -> void:
 	pass
 
 
+## The blade of a plain swing lands, hit or miss (EventBus.commander_swing_struck). A swing cut before that never
+## gets here, so what a card sends out with the blade belongs here and not on a timer from the swing's start.
+func on_swing_struck(_combo_step: int, _direction: Vector3) -> void:
+	pass
+
+
 ## A plain swing hit at least one enemy (EventBus.commander_sword_hit).
 func on_sword_hit(_combo_step: int, _direction: Vector3, _targets: Array) -> void:
 	pass

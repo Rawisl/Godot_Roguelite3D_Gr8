@@ -3,7 +3,7 @@ extends PassiveEffect
 ## Spell Echo: after an active skill is cast, the next `bolts` plain swings each fire a magic blade, `width` metres
 ## across, at the nearest enemy within `range` (straight ahead when there is none) when the blade lands. It deals
 ## `bolt_damage` percent of the skill base damage, raised like a skill's hit, to the first enemy it touches. A new
-## cast fills the bolts again.
+## cast fills the bolts again. A swing cut before its blade lands fires nothing and keeps its charge.
 ## Looks: the cast gathers violet light into the hilt and three charge marks appear round it, one going out with
 ## each blade; while charges are left the blade keeps a faint violet glow. Each magic blade is a violet crescent
 ## (light core, deep rim) with a short trail, turned to where it flies; a hit breaks it into a flash and sparks.
@@ -25,7 +25,8 @@ static var _crescents: Dictionary[float, ArrayMesh] = {}
 
 ## Bolts the next swings still fire.
 var charges := 0
-var _pending: Array[Dictionary] = []
+## The swing being played began with a charge left, so its blade fires one when it lands.
+var _armed := false
 
 
 func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
@@ -36,27 +37,23 @@ func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
 		look.set_aura_source(data.id, look.spell_color, AURA_STRENGTH, AURA_PRIORITY)
 
 
-func on_swing_started(swing: Dictionary) -> void:
-	if charges <= 0:
+func on_swing_started(_swing: Dictionary) -> void:
+	_armed = charges > 0
+
+
+func on_swing_struck(_combo_step: int, direction: Vector3) -> void:
+	if not _armed:
 		return
+	_armed = false
 	charges -= 1
-	_pending.append({"left": float(swing.get("strike_in", 0.0)), "dir": swing.get("direction", Vector3.FORWARD)})
 	_show_charges()
+	fire(direction)
 
 
 func on_removed() -> void:
 	charges = 0
-	_pending.clear()
+	_armed = false
 	_show_charges()
-
-
-func _physics_process(delta: float) -> void:
-	for i in range(_pending.size() - 1, -1, -1):
-		_pending[i].left -= delta
-		if _pending[i].left <= 0.0:
-			var dir: Vector3 = _pending[i].dir
-			_pending.remove_at(i)
-			fire(dir)
 
 
 ## Fires one blade from the commander. Null when the commander is gone.

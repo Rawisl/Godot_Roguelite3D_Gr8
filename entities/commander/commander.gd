@@ -2285,6 +2285,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 			if target_node is Enemy:
 				enemies_hit.append(target_node)
 	_announce_sword_hit(combo_step, enemies_hit)
+	EventBus.commander_swing_struck.emit(combo_step, _attack_strike_dir)
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the

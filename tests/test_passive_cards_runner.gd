@@ -28,6 +28,7 @@ func _ready() -> void:
 	await test_runner_life()
 	await test_commander_hooks()
 	await test_fourth_edge()
+	await test_fourth_edge_cut_swing()
 	await test_aftershock()
 	await test_perfect_rhythm()
 	await test_frost_edge()
@@ -35,6 +36,7 @@ func _ready() -> void:
 	await test_kill_streak()
 	await test_soul_harvest()
 	await test_spell_echo()
+	await test_spell_echo_cut_swing()
 	await test_spirit_charge()
 	await test_elemental_resonance()
 	# Let the blast looks fade and free themselves before quitting.
@@ -219,18 +221,64 @@ func test_fourth_edge() -> void:
 	var edge := _card(commander, &"fourth_edge", 1) as FourthEdgePassive
 	for step in [1, 2, 3, 5, 6, 7]:
 		edge.on_swing_started({"combo_step": step, "strike_in": 0.0, "direction": Vector3.BACK})
-	edge.tick(0.01)
+		edge.on_swing_struck(step, Vector3.BACK)
 	assert_true(_bolts().is_empty(), "no other swing of the combo sends a wave")
 	edge.on_swing_started({"combo_step": 4, "strike_in": 0.1, "direction": Vector3.BACK})
-	edge.tick(0.05)
 	assert_true(_bolts().is_empty(), "the fourth swing waits for its blade to land")
-	edge.tick(0.06)
+	edge.on_swing_struck(4, Vector3.BACK)
 	assert_true(_bolts().size() == 1, "the fourth swing of the combo sends a wave when the blade lands")
 	assert_true(is_equal_approx(_bolts()[0].radius, 1.5), "the wave is 3 m across")
 	await _frames(40)
 	assert_true(near.health.hp < 1000 and middle.health.hp < 1000, "the level 1 wave hits the first enemy and one more")
 	assert_true(far.health.hp == 1000, "it stops after its pierce")
 	await _clear([commander, near, middle, far])
+
+
+## Ground for a commander that runs its own physics; free it with the commander.
+func _new_floor() -> StaticBody3D:
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	add_child(ground)
+	return ground
+
+
+## Plays swing hit_index of the commander for real; dodge cuts it in its windup. Runs until the commander is
+## free again and returns how many bolts were sent meanwhile.
+func _play_swing(commander: CharacterBody3D, hit_index: int, dodge := false) -> int:
+	var sent: Array[Node] = []
+	var on_child := func(node: Node) -> void:
+		if node is PassiveBolt:
+			sent.append(node)
+	child_entered_tree.connect(on_child)
+	commander._start_attack(hit_index)
+	commander.set_physics_process(true)
+	await _frames(1)
+	if dodge:
+		assert_true(commander.is_attacking and not commander._has_struck, "the dodge comes before the blade lands")
+		commander._try_dodge(get_viewport().get_camera_3d())
+		assert_true(commander.is_dodging and not commander.is_attacking, "the dodge cuts the swing")
+	# Long enough for the cut swing's blade to have landed.
+	await _frames(40)
+	for i in 120:
+		if not commander.is_attacking and not commander.is_dodging:
+			break
+		await _frames(1)
+	commander.set_physics_process(false)
+	child_entered_tree.disconnect(on_child)
+	return sent.size()
+
+
+func test_fourth_edge_cut_swing() -> void:
+	print("\n[GROUP 4b] Fourth Edge on a swing cut by a dodge")
+	var ground := _new_floor()
+	var commander := _new_commander()
+	await _frames(2)
+	_card(commander, &"fourth_edge", 1)
+	assert_true(await _play_swing(commander, 4, true) == 0, "a fourth swing cut in its windup sends no wave")
+	assert_true(await _play_swing(commander, 4) == 1, "the next fourth swing that lands sends one wave")
+	await _clear([commander, ground])
 
 
 func _bolts() -> Array[PassiveBolt]:
@@ -395,18 +443,35 @@ func test_spell_echo() -> void:
 	var grunt := _new_enemy(Vector3(3, 0, 3))
 	await _frames(2)
 	var echo := _card(commander, &"spell_echo", 1) as SpellEchoPassive
-	echo.on_swing_started(_swing(-1.0, false, 0.0))
-	assert_true(echo._pending.is_empty(), "no bolt before a skill is cast")
+	echo.on_swing_started(_swing(-1.0))
+	echo.on_swing_struck(2, Vector3.FORWARD)
+	assert_true(_bolts().is_empty(), "no bolt before a skill is cast")
 	echo.on_skill_cast(&"whirlwind", Vector3.ZERO)
 	assert_true(echo.charges == 3, "a cast fills three bolts")
-	echo.on_swing_started(_swing(-1.0, false, 0.0))
-	echo._physics_process(0.01)
+	echo.on_swing_started(_swing(-1.0))
+	assert_true(echo.charges == 3 and _bolts().is_empty(), "the swing waits for its blade to land")
+	echo.on_swing_struck(2, Vector3.FORWARD)
 	assert_true(echo.charges == 2 and _bolts().size() == 1, "the next swing fires one")
 	assert_true(_bolts()[0].target == grunt, "the bolt goes after the nearest enemy")
 	assert_true(is_equal_approx(_bolts()[0].radius, 0.7), "the magic blade is 1.4 m across")
 	await _frames(30)
 	assert_true(grunt.health.hp < 1000, "the bolt hits it")
 	await _clear([commander, grunt])
+
+
+func test_spell_echo_cut_swing() -> void:
+	print("\n[GROUP 11b] Spell Echo on a swing cut by a dodge")
+	var ground := _new_floor()
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(3, 0, 3))
+	await _frames(2)
+	var echo := _card(commander, &"spell_echo", 1) as SpellEchoPassive
+	echo.on_skill_cast(&"whirlwind", Vector3.ZERO)
+	assert_true(await _play_swing(commander, 1, true) == 0, "a swing cut in its windup fires no bolt")
+	assert_true(echo.charges == 3, "the cut swing keeps its charge")
+	assert_true(await _play_swing(commander, 1) == 1, "the next swing that lands fires one bolt")
+	assert_true(echo.charges == 2, "it uses one charge")
+	await _clear([commander, grunt, ground])
 
 
 func test_spirit_charge() -> void:
