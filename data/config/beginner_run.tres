@@ -22,8 +22,8 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 1
 }, {
-"allow": &"armored",
-"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"armored"],
+"allow": &"kill_streak",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"kill_streak"],
 "free": true,
 "rerolls": 0
 }, {

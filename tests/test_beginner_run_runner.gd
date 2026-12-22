@@ -702,7 +702,7 @@ func test_cards() -> void:
 	assert_true(not rig.is_third_person() and rig._spot.is_finite() and rig.position.is_equal_approx(rig._spot), "T cannot interrupt the glide to the tower")
 	await _play_to(S.COUNTDOWN2)
 	assert_true(tower.level == 2, "The card raised it once the view was on it")
-	assert_true(_rs.skill_state.passive.has(&"armored"), "The passive skill is held")
+	assert_true(_rs.skill_state.passive.has(&"kill_streak"), "The passive skill is held")
 	assert_true(_run.step == S.COUNTDOWN2 and not _hero.town_state.in_town, "Then wave 2 is called from outside the gate")
 	await _close()
 
@@ -2017,7 +2017,7 @@ func test_chapter_replays() -> void:
 		assert_true(_run.notice == &"done" and guide.visible, "Completion: %s (step %s, wave %s)" % [chapter, _run.step, _wm.current_wave])
 		if chapter == &"skills":
 			assert_true(_steps.has(S.WATCH_TOWER) and _run.stage.guided_slots()[0].tower.level == 2, "Practice shows the upgraded arrow tower")
-			assert_true(_rs.skill_state.passive.has(&"armored"), "The passive skill is granted")
+			assert_true(_rs.skill_state.passive.has(&"kill_streak"), "The passive skill is granted")
 			assert_true(_steps.count(S.SWAP_PICK) == 1 and SaveManager.is_lesson_done(&"skills"), "Replacing once unlocks combat")
 		if chapter == &"trade":
 			assert_true(S.WATCH_SIEGE not in _steps and _steps.count(S.WALL_DAMAGE) == 1 and _steps.count(S.PARTIAL_DAMAGE) == 1, "Trade uses only the two HP demonstrations")
