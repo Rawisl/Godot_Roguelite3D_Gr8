@@ -51,5 +51,15 @@ card_tiers = Dictionary[StringName, int]({
 &"vitality": 0,
 &"vortex_pull": 1,
 &"whirlwind": 0,
-&"wind_step": 0
+&"wind_step": 0,
+&"aftershock": 0,
+&"kill_streak": 0,
+&"fourth_edge": 1,
+&"frost_edge": 1,
+&"corpse_blast": 1,
+&"spell_echo": 1,
+&"perfect_rhythm": 2,
+&"soul_harvest": 2,
+&"spirit_charge": 2,
+&"elemental_resonance": 3
 })

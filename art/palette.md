@@ -314,6 +314,23 @@ Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) �
 | merge_ring_5 | `#FAA822` | Phần bắt sáng |
 | merge_ring_6 | `#FCE67A` | Điểm sáng nhất |
 
+## Thẻ bị động (VFX)
+
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vòng tròn trên đất, quả cầu sáng, đường kiếm khí, tia phép và cầu hồn. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+
+| Tên | Màu | Dùng cho | File |
+|---|---|---|---|
+| passive_wave | `#FFEB9E` 85% alpha | Kiếm khí của Kiếm Khí Thứ Tư | `art/materials/passive_wave.tres` |
+| passive_burst | `#F29E47` 80% alpha | Vòng chấn động của Dư Chấn | `art/materials/passive_burst.tres` |
+| passive_rhythm | `#FFD64D` 90% alpha | Chớp sáng nhát Nhịp Hoàn Hảo | `art/materials/passive_rhythm.tres` |
+| passive_frost | `#8CD9FF` 80% alpha | Chớp băng khi Lưỡi Băng đóng băng quân | `art/materials/passive_frost.tres` |
+| passive_corpse | `#F2522E` 85% alpha | Vụ nổ của Xác Nổ | `art/materials/passive_corpse.tres` |
+| passive_streak | `#FFB840` 75% alpha | Vòng khi Chuỗi Giết lên bậc | `art/materials/passive_streak.tres` |
+| passive_soul | `#59F2D9` 90% alpha | Cầu hồn và chớp nhặt của Thu Hồn | `art/materials/passive_soul.tres` |
+| passive_spell | `#AD73FF` 90% alpha | Tia phép của Dư Âm Phép | `art/materials/passive_spell.tres` |
+| passive_charge | `#8CBFFF` 70% alpha | Vòng dưới chân khi Tích Linh Lực đầy | `art/materials/passive_charge.tres` |
+| passive_resonance | `#F273D9` 85% alpha | Vụ nổ của Nguyên Tố Cộng Hưởng | `art/materials/passive_resonance.tres` |
+
 ## Số nổi (FBK-01)
 
 | Tên | Hex | Dùng cho |

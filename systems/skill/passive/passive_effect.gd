@@ -1,0 +1,118 @@
+class_name PassiveEffect
+extends Node
+## Base of a passive card's behaviour. PassiveRunner keeps one child of this kind for each passive card in
+## a passive slot, sets its level, and calls the hooks below for what the commander does. A card overrides
+## only the hooks it needs. Child of the runner, so it ticks on game time and holds while paused.
+
+var runner: PassiveRunner
+var data: SkillData
+var level: int = 1
+
+
+## The card's balance value at its level.
+func value(key: StringName) -> float:
+	return data.get_value(key, level) if data != null else 0.0
+
+
+func caster() -> Node3D:
+	return runner.caster if runner != null else null
+
+
+func stat_block() -> StatBlock:
+	return runner.stat_block if runner != null else null
+
+
+## The card was taken or went up a level (level is already set).
+func on_level_changed() -> void:
+	pass
+
+
+## The card left its slot or the run ended: undo whatever it still holds (stat sources, nodes).
+func on_removed() -> void:
+	pass
+
+
+## A plain sword swing begins (EventBus.commander_swing_started).
+func on_swing_started(_swing: Dictionary) -> void:
+	pass
+
+
+## A plain swing hit at least one enemy (EventBus.commander_sword_hit).
+func on_sword_hit(_combo_step: int, _direction: Vector3, _targets: Array) -> void:
+	pass
+
+
+## A sword or skill hit of the commander took HP off an enemy. Never called for a passive card's own hits.
+func on_hit_landed(_target: Node3D, _info: DamageInfo) -> void:
+	pass
+
+
+## The commander killed an enemy at world_pos.
+func on_enemy_killed(_world_pos: Vector3) -> void:
+	pass
+
+
+## The commander cast an active skill.
+func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
+	pass
+
+
+## A hit of percent of the commander's plain sword damage (100 = one sword hit), with the sword's type
+## and bonuses. Marked as a passive hit so no card reacts to it.
+func sword_hit_info(percent: float, direction: Vector3) -> DamageInfo:
+	var who := caster()
+	var raw := DamageInfo.skill_base_damage(who)
+	var dealt := 1.0
+	var type := Enums.DamageType.PHYSICAL
+	if is_instance_valid(who):
+		if who.has_method(&"get_sword_raw_damage"):
+			raw = float(who.call(&"get_sword_raw_damage"))
+		if who.has_method(&"get_sword_dealt_mult"):
+			dealt = float(who.call(&"get_sword_dealt_mult"))
+		if who.has_method(&"get_sword_damage_type"):
+			type = who.call(&"get_sword_damage_type")
+	var info := DamageInfo.outgoing(raw * percent / 100.0, dealt, type, who, 0.0, direction)
+	return _mark(info)
+
+
+## A hit of percent of the commander's skill base damage, raised like an active skill's hit (skill damage
+## bonus, weapon, level). Marked as a passive hit.
+func skill_hit_info(percent: float, type: Enums.DamageType, direction: Vector3) -> DamageInfo:
+	var block := stat_block()
+	var mult := 1.0 + (block.get_mul_total(&"skill_damage") if block != null else 0.0)
+	return _mark(DamageInfo.skill_hit(percent, mult, type, caster(), direction))
+
+
+## A hit worth amount before the target's resist, from the commander. Marked as a passive hit.
+func flat_hit_info(amount: float, type: Enums.DamageType, direction: Vector3) -> DamageInfo:
+	return _mark(DamageInfo.outgoing(amount, 1.0, type, caster(), 0.0, direction))
+
+
+## Deals info to every enemy round centre, in hit order. Each gets its own copy. Returns the enemies hit.
+func hit_circle(centre: Vector3, radius: float, info: DamageInfo) -> Array[Node3D]:
+	var hit := PassiveFx.enemies_round(caster(), centre, radius)
+	for enemy in hit:
+		var each := _copy(info)
+		var away := enemy.global_position - centre
+		away.y = 0.0
+		if not away.is_zero_approx():
+			each.hit_direction = away.normalized()
+		enemy.call(&"take_damage", each)
+	return hit
+
+
+func _mark(info: DamageInfo) -> DamageInfo:
+	info.is_passive = true
+	# Not a sword hit: no hit stop, no slash spark, no poise.
+	info.is_skill = true
+	return info
+
+
+func _copy(info: DamageInfo) -> DamageInfo:
+	var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, info.knockback_force,
+			info.hit_direction, info.is_dot)
+	each.is_passive = info.is_passive
+	each.is_skill = info.is_skill
+	each.is_area = info.is_area
+	each.heavy_number = info.heavy_number
+	return each

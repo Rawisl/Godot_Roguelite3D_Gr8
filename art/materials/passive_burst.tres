@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d2y5eg4aub31k"]
+
+[resource]
+resource_name = "passive_burst"
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.95, 0.62, 0.28, 0.8)

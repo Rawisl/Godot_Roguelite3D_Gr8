@@ -261,6 +261,9 @@ var _attack_timer: float = 0.0
 var _strike_timer: float = 0.0
 var _has_struck: bool = false
 var _combo_reset_timer: float = 0.0
+## Game seconds since the last swing ended and the commander could swing again; -1 when that
+## swing was cut or none was made. Sent with the next swing as its rhythm gap.
+var _swing_gap: float = -1.0
 var _attack_strike_dir: Vector3 = Vector3.FORWARD
 ## Recovery after the finisher: game seconds since that hit ended, -1 when none runs. No
 ## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
@@ -299,6 +302,8 @@ var _stat_applier: StatCardApplier
 var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
+## The passive cards in the passive slots and what they do.
+var passive_runner: PassiveRunner
 ## The shield layer Spirit Shield puts up.
 var shield := CommanderShield.new()
 ## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
@@ -333,6 +338,7 @@ func _ready() -> void:
 	_setup_emergency_repair()
 	_setup_deploy_locator()
 	_setup_skill_runner()
+	_setup_passive_runner()
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
 	_setup_town_and_revive()
@@ -413,6 +419,11 @@ func _get_sword_raw_damage() -> float:
 	return base * get_level_damage_scale()
 
 
+## Damage of one plain sword hit before the dealt multiplier (get_sword_dealt_mult) and the finisher's bonus.
+func get_sword_raw_damage() -> float:
+	return _get_sword_raw_damage()
+
+
 func _setup_health() -> void:
 	if stats != null:
 		health.max_hp = stat_block.get_max_hp()
@@ -481,6 +492,14 @@ func _setup_skill_runner() -> void:
 	skill_runner.caster = self
 	skill_runner.stat_block = stat_block
 	add_child(skill_runner)
+
+
+func _setup_passive_runner() -> void:
+	passive_runner = PassiveRunner.new()
+	passive_runner.name = "PassiveRunner"
+	passive_runner.caster = self
+	passive_runner.stat_block = stat_block
+	add_child(passive_runner)
 
 
 func _setup_hazard_trial_state() -> void:
@@ -860,6 +879,8 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
 			_end_attack()
+	elif _swing_gap >= 0.0:
+		_swing_gap += delta
 
 	if not is_attacking and not is_dodging and _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
@@ -1993,9 +2014,12 @@ func _start_attack(hit_index: int) -> void:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+	var rushed := _cmd_input != null and _cmd_input.take_rushed_attack()
 	EventBus.commander_swing_started.emit({"combo_step": hit_index, "origin": global_position, "direction": _attack_strike_dir,
 			"reach": _hit_range(hit_index), "arc_deg": COMBO_HIT3_ARC_DEG if hit_index == FINISHER else stats.sword_arc_deg,
-			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer})
+			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer,
+			"rhythm_gap": _swing_gap, "rushed": rushed})
+	_swing_gap = -1.0
 
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
@@ -2110,6 +2134,7 @@ func _end_attack() -> void:
 	is_attacking = false
 	_attack_timer = 0.0
 	_has_struck = false
+	_swing_gap = 0.0
 
 	_post_action_facing_dir = _attack_strike_dir
 	_post_action_timer = POST_ACTION_DURATION
@@ -2133,6 +2158,7 @@ func _start_hit3_recovery() -> void:
 
 func _interrupt_attack(by_dodge := false) -> void:
 	var struck := _has_struck
+	_swing_gap = -1.0
 	_windup_left = 0.0
 	is_attacking = false
 	_stop_shift()
@@ -2297,6 +2323,7 @@ func get_sword_dealt_mult() -> float:
 
 
 func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
+	EventBus.commander_hit_landed.emit(target, info)
 	var weapon := _equipped_weapon_data
 	if weapon == null:
 		return
