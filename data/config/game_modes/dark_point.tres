@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://cakwwd6mpda4m"]
+
+[ext_resource type="Script" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"dark_point"
+name_key = &"mode.dark_point"
+needs_campaign = true
+locked_key = &"mode.dark_point_locked"
+ends_at_victory = true
+has_hazard_trial = false
+lane_clusters = Array[PackedStringArray]([PackedStringArray("Lane1", "Lane2"), PackedStringArray("Lane2", "Lane3"), PackedStringArray("Lane3", "Lane4"), PackedStringArray("Lane4", "Lane1"), PackedStringArray("Lane1", "Lane2", "Lane3"), PackedStringArray("Lane2", "Lane3", "Lane4"), PackedStringArray("Lane3", "Lane4", "Lane1"), PackedStringArray("Lane4", "Lane1", "Lane2")])
+wide_cluster_from_wave = 11

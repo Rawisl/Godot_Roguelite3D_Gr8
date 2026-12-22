@@ -1011,3 +1011,34 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
 | survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
 | run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
+
+## Map Điểm hắc ám
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| darkness | tối `#05030B` phủ 56%, mép sáng 1,6 m, tối góc màn hình 0,12 | Lớp tối phủ ngoài các vùng sáng | `art/materials/darkness.tres` (`dark_color`, `edge_m`, `vignette`); bán kính sáng ở `data/config/darkness.tres` |
+| dark_eyes | quầng đỏ `#FF140D`, lõi cam nhạt `#FFB880` | Cặp mắt của quái đứng trong tối, mọi loại như nhau | `art/materials/dark_eyes.tres` (`glow_color`, `core_color`, `spread`, `tilt`); cỡ ở `levels/dark_point/build_dark_point.gd` (`eyes.size`) |
+| dark_silhouette | tím `#8029D9`, đục 85% | Bóng của boss trong tối, trước khi mất dấu | `art/materials/dark_silhouette.tres` (`albedo_color`) |
+| dark_point_barrier | màn `#599EFF`, vạch chân `#BFE6FF` | Kết giới tròn quanh lõi | `art/materials/dark_point_barrier.tres` (`wall_color`, `line_color`) |
+| dark_point_ground | sàn `#524D57`, sàn trong kết giới `#40456B` | Mặt đất blockout | `art/materials/dark_point_floor.tres`, `dark_point_home.tres` |
+| dark_point_road | mặt đường `#665E6E`, viền `#9482A8`, mũi tên `#8A759E` | Đường quái đi, mũi tên chỉ về kết giới | `art/materials/dark_point_road.tres` |
+| dark_point_stone | đá `#363042`, cột `#4A405C`, bệ trụ `#807585` | Vách đá, cột chắn tầm bắn và bệ đặt trụ | `art/materials/dark_point_rock.tres`, `dark_point_pillar.tres`, `dark_point_pedestal.tres` |
+| dark_point_home_props | tinh thể `#80C7FF`, đe `#3D404D`, áo thương nhân `#5C3375` | Đồ blockout trong kết giới | `art/materials/dark_point_crystal.tres`, `dark_point_iron.tres`, `dark_point_cloth.tres` |
+| dark_point_light | nền trời, ánh sáng nền và đèn hướng tím nhạt; số đường tím nhạt trên sàn | Ánh sáng chung của map | `levels/dark_point/build_dark_point.gd` (`_build_look`, `_build_lanes`), chạy lại builder để ghi vào level |
+
+## Quân quỷ của Điểm hắc ám
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| demon_body | da đỏ sẫm `#6B2126`, da tím đen `#332445`, da nhợt `#9E858C`, xương `#CCB894`, sắt `#454A59`, đá `#4D4057` | Thân các quân quỷ dựng bằng khối, bệ tế, khung cổng | `art/materials/demon_skin.tres`, `demon_hide.tres`, `demon_pale.tres`, `demon_bone.tres`, `demon_iron.tres`, `demon_stone.tres` |
+| demon_glow | cam `#FF6B14` (lửa), tím `#B840FF` (cổng, gai), đỏ `#F21F40` (hiến tế), lam `#4DD9FF` (miễn nhiễm, hút năng lượng) | Mắt và chi tiết phát sáng, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_blood.tres`, `demon_mana.tres` |
+| demon_fire_ring | viền `#FF731A`, nền `#E6330D` mờ 16% | Vòng nóng của Lò lửa sống, hiện cả trong tối | `art/materials/demon_fire_ring.tres` (`rim_color`, `fill_color`, `rim_width`, `tongues`, `speed`) |
+| demon_fire_pool | viền `#FFC733`, nền `#FF660A` mờ 55% | Vũng lửa hình nón Lò lửa sống phun ra | `art/materials/demon_fire_pool.tres` |
+| demon_gore_ring | viền `#9E1A38`, nền `#59081F` mờ 45% | Vũng máu thịt của Xác chồng, làm chậm chỉ huy | `art/materials/demon_gore_ring.tres` |
+| demon_ward_ring | viền `#73E6BF`, nền mờ 7% | Vòng miễn nhiễm | `art/materials/demon_ward_ring.tres` |
+| demon_altar_ring | viền `#F2264D`, nền mờ 20% | Vòng rune trên bệ tế cố định | `art/materials/demon_altar_ring.tres` |
+| demon_cast_bar | đầy `#F259FF`, nền `#0D0514` | Thanh gồng trên đầu quân quỷ, hiện cả trong tối | `art/materials/demon_cast_bar.tres` (`fill_color`, `back_color`) |
+| demon_portal | lõi `#08000F`, vệt xoáy `#BF33FF` | Cổng của Kẻ mở cổng | `art/materials/demon_portal.tres` (`core_color`, `arm_color`, `arms`, `twist`, `speed`) |
+| demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
+| demon_link | `#F23359` | Sợi máu của Kẻ đổi mạng lúc chết | `art/materials/demon_link.tres` |
+| seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |

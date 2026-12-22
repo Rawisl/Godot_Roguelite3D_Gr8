@@ -6,16 +6,28 @@ extends Resource
 const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
+const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
 
 @export var id: StringName = ENDLESS
 @export var name_key: StringName = &"mode.endless"
 ## Locked until the campaign was won once.
 @export var needs_campaign: bool = false
+## What the menu says while it is locked.
+@export var locked_key: StringName = &"mode.locked"
 ## The guided first waves can be played in this mode.
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.
 @export var ends_at_victory: bool = false
+## Boss waves can pull the fight into the Hazard Trial room.
+@export var has_hazard_trial: bool = true
+
+@export_group("Lanes")
+## Neighbouring spawn zones that send a wave together, by node name and in order round the map; a wave
+## draws one of these. Empty keeps the lanes of WaveManager, drawn one by one.
+@export var lane_clusters: Array[PackedStringArray] = []
+## First wave that may draw a cluster of three or more lanes.
+@export var wide_cluster_from_wave: int = 1
 
 @export_group("Rewards")
 ## Gold of kills, bosses and early clear bonuses.

@@ -7,6 +7,9 @@ mode.title,Chọn chế độ
 mode.campaign,Chiến dịch
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
+mode.citadel_map,Màn 1 · Trấn Môn Quan
+mode.dark_point,Màn 3 · Điểm hắc ám
+mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
 mode.locked,Hoàn thành chế độ Chiến dịch (30 wave) để mở khóa.
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
@@ -2016,3 +2019,21 @@ bestiary.skill.moon_beat.notes,"Bấm là có hiệu lực ngay, Chỉ huy khôn
 skill.star_chart.name,Tinh Đồ
 skill.star_chart.desc,"Khi Tinh Đồ nằm trong ô, mỗi lần Chỉ huy lướt để lại một ngôi sao tại chỗ bắt đầu lướt trong 30 giây, tối đa 4 sao. Bấm Tinh Đồ: các sao trong 15 m nối với chỗ Chỉ huy đứng thành một vùng, 0,6 giây sau cả vùng nổ, gây sát thương Phép, thêm sát thương cho mỗi sao dùng và làm choáng 3 giây (trừ boss). Không có sao thì vùng là vòng tròn bán kính 3 m"
 bestiary.skill.star_chart.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Chừng nào Tinh Đồ còn nằm trong một ô skill (kể cả lúc đang hồi chiêu), mỗi lần Chỉ huy lướt (lướt thường hay lướt của Tàn Ảnh) thì một ngôi sao lớn hiện ra trong 30 giây tại đúng chỗ bắt đầu lướt. Dùng skill không để lại sao. Tối đa 4 sao: sao thứ năm đẩy sao cũ nhất đi. Sao mờ dần trong 2 giây cuối. Khi bấm Tinh Đồ, các sao trong 15 m quanh Chỉ huy (đo trên mặt đất) được dùng hết; sao xa hơn vẫn đứng đó cho lần sau. Chỗ Chỉ huy đứng lúc bấm luôn là một đỉnh. Không có sao: vùng là vòng tròn bán kính 3 m quanh Chỉ huy (thẻ phóng bán kính này). Một sao: dải rộng 3 m từ Chỉ huy tới sao. Từ hai sao trở lên: đa giác lồi bao Chỉ huy và các sao, nới ra 1 m; nếu các đỉnh gần thẳng hàng thì vùng rộng ít nhất 3 m. Hai đỉnh cách nhau chưa tới 0,5 m được tính là một. Vùng được chốt lúc bấm và không đi theo Chỉ huy. 0,6 giây sau, cả vùng nổ một lần: kẻ địch nào có thân chạm vùng chịu 460%, 600%, 735% sát thương Phép và bị choáng 3 giây (boss không bị choáng), cộng 80%, 104%, 128% cho mỗi sao đã dùng. Vùng vẫn nổ nếu Chỉ huy chết hoặc đã đi chỗ khác. Hồi chiêu tính từ lúc bấm. Sao mất khi bắt đầu lượt chơi mới, khi Chỉ huy chết, khi vào thị trấn, khi vào hoặc ra phòng Thử thách Hiểm họa, hoặc khi Tinh Đồ rời khỏi ô; đổi sang ô khác thì sao còn. Ô skill hiện 4 chấm nhỏ cho số sao đang trong tầm 15 m. Không gây choáng, làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ S."
+enemy.offerling,Kẻ hiến thân
+enemy.life_trader,Kẻ đổi mạng
+enemy.meteor_caller,Thiên thạch quỷ
+enemy.living_furnace,Lò lửa sống
+enemy.portal_warden,Kẻ mở cổng
+enemy.corpse_pile,Xác chồng
+enemy.pile_giant,Quỷ xác khổng lồ
+enemy.ward_bearer,Quỷ miễn nhiễm
+enemy.mana_leech,Kẻ hút năng lượng
+enemy.blade_breaker,Quỷ bẻ vũ khí
+enemy.living_altar,Bệ hiến tế sống
+enemy.pillar_stalker,Quỷ bắn tỉa đỉnh cột
+alert.dark_surge,Đủ Hắc ấn: cả wave mạnh lên
+alert.living_altar,Bệ hiến tế sống trồi lên trên đường
+alert.demon_portal,Một cổng quỷ đã mở trên đường
+alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
+hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
+hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."

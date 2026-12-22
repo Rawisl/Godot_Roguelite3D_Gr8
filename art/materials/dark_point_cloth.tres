@@ -1,0 +1,5 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dy6vcqfmgxa5v"]
+
+[resource]
+resource_name = "dark_point_cloth"
+albedo_color = Color(0.36, 0.2, 0.46, 1)

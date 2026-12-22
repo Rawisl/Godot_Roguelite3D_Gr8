@@ -1,0 +1,5 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bix5f7lfqjn6g"]
+
+[resource]
+resource_name = "dark_point_pedestal"
+albedo_color = Color(0.5, 0.46, 0.52, 1)

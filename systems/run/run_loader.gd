@@ -3,12 +3,16 @@ extends RefCounted
 ## Builds the RunConfig of a new run while the loading screen is up, and hands it to the
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
+# TODO(kiezroth): when the ice map is on main, put its row between the citadel and the dark point on the menu's
+# campaign page, and open GameModeData.DARK_POINT in mode_unlocked() only once the ice map was won.
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"
 const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 ## The training room: the arena's front yard with skeleton dummies and every skill to try.
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
+## The dark point map's own run scene.
+const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
@@ -44,17 +48,20 @@ static var lesson_to_lobby := false
 
 
 ## The scene the next run opens: the training room or the tutorial scene when asked for, else the
-## real run.
+## real run on the map of its mode.
 static func scene_path() -> String:
 	var training := _pending.training if _pending != null else start_training
 	if training:
 		return TRAINING_SCENE
 	var tutorial := _pending.tutorial if _pending != null else wants_tutorial()
-	return TUTORIAL_SCENE if tutorial and not lesson in PRACTICE else RUN_SCENE
+	if tutorial and not lesson in PRACTICE:
+		return TUTORIAL_SCENE
+	var mode: StringName = _pending.mode.id if _pending != null else mode_id
+	return DARK_POINT_SCENE if mode == GameModeData.DARK_POINT and lesson == &"" else RUN_SCENE
 
 
 static func is_run_scene(path: String) -> bool:
-	return path == RUN_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE
+	return path == RUN_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE or path == DARK_POINT_SCENE
 
 
 ## The training room opens once the account has played a real run to its end.

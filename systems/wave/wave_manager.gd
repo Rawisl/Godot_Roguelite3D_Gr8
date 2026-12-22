@@ -92,6 +92,8 @@ var hazard_practice_spawn := Vector3.INF
 ]
 
 const FALLBACK_ENEMY_ID := &"grunt"
+## Metres round a portal its units appear in.
+const PORTAL_SPREAD := 1.4
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
@@ -158,6 +160,8 @@ var _spawn_group_starts: Array[bool] = []
 ## Spawn zone of the group coming out now, and the wave it was drawn for.
 var _group_zone: Area3D = null
 var _group_zone_wave: int = -1
+## The portal that group comes out of instead, null for the zone.
+var _group_portal: Node3D = null
 ## Main map units this manager spawned that may still be alive.
 var _wave_units: Array[Enemy] = []
 var _latest_started_wave: int = 0
@@ -490,6 +494,9 @@ func _collect_spawn_zones() -> void:
 ## waves and a level with one zone; otherwise one zone drawn by an RNG seeded from run_seed and
 ## the wave, so the same run_seed gives the same lanes.
 func get_wave_zone(wave_num: int) -> Area3D:
+	var cluster := _cluster_zones(wave_num)
+	if not cluster.is_empty():
+		return cluster[0]
 	var zones: Array[Area3D] = []
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
@@ -506,6 +513,9 @@ func get_wave_zone(wave_num: int) -> Area3D:
 ## level (all of them when it has fewer), drawn from run_seed and the wave; its units come out in one
 ## of them at random. Other waves use get_wave_zone.
 func get_wave_zones(wave_num: int) -> Array[Area3D]:
+	var cluster := _cluster_zones(wave_num)
+	if not cluster.is_empty():
+		return cluster
 	var zones: Array[Area3D] = []
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
@@ -529,6 +539,38 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 	var low: int = clampi(cfg.endless_min_lanes if endless else cfg.wave_min_lanes, 1, zones.size())
 	zones.resize(rng.randi_range(low, zones.size()))
 	return zones
+
+
+## The neighbouring zones the mode sends this wave through (GameModeData.lane_clusters), drawn from
+## run_seed and the wave. Empty in a mode without clusters.
+func _cluster_zones(wave_num: int) -> Array[Area3D]:
+	var mode := _mode()
+	var zones: Array[Area3D] = []
+	var open := mode.lane_clusters.filter(func(names: PackedStringArray) -> bool:
+		return names.size() < 3 or wave_num >= mode.wide_cluster_from_wave)
+	if open.is_empty():
+		return zones
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "cluster", wave_num])
+	var names: PackedStringArray = open[rng.randi_range(0, open.size() - 1)]
+	for lane in names:
+		for zone in _spawn_zones:
+			if is_instance_valid(zone) and String(zone.name) == lane:
+				zones.append(zone)
+	return zones
+
+
+## The zone the boss of a wave comes out of: the middle one of the wave's cluster, or either of two;
+## the main zone in a mode without clusters.
+func get_boss_zone(wave_num: int) -> Area3D:
+	var cluster := _cluster_zones(wave_num)
+	if cluster.is_empty():
+		return _main_zone
+	if cluster.size() % 2 == 1:
+		return cluster[cluster.size() / 2]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "boss_lane", wave_num])
+	return cluster[cluster.size() / 2 - rng.randi_range(0, 1)]
 
 
 ## The zone of the wave a spawn point lies in, get_wave_zone when it lies in none of them.
@@ -1082,8 +1124,20 @@ func _announce_opening_prep() -> void:
 	EventBus.prep_started.emit(waves_cleared, 0, _clock_seconds_left())
 
 
+## Puts the boss marker in the zone this wave's boss comes out of, before the camera looks there.
+## Only in a mode with clusters: elsewhere the level places it.
+func _place_boss_marker() -> void:
+	if _mode().lane_clusters.is_empty():
+		return
+	var marker := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
+	var zone := get_boss_zone(current_wave)
+	if marker != null and zone != null:
+		marker.global_position = zone.global_position * Vector3(1.0, 0.0, 1.0)
+
+
 ## Freezes the battle to present the boss of the running wave.
 func start_boss_intro() -> void:
+	_place_boss_marker()
 	var old_state := wave_state
 	wave_state = Enums.WaveState.BOSS_INTRO
 	# Before the state is announced, so every listener already sees the frozen battle.
@@ -1829,7 +1883,10 @@ func _try_spawn_next_enemy() -> void:
 	if _retry_elapsed <= 0.0 and (opens_group or _group_zone_wave != next_label or not is_instance_valid(_group_zone)):
 		_group_zone = _pick_wave_zone(next_label)
 		_group_zone_wave = next_label
+		_group_portal = _pick_portal(next_label)
 	var candidate_pos: Vector3 = _random_point_in_zone(_group_zone if is_instance_valid(_group_zone) else null)
+	if is_instance_valid(_group_portal):
+		candidate_pos = _portal_point(_group_portal)
 	_last_candidate_pos = candidate_pos
 
 	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
@@ -1872,7 +1929,33 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	var slots: Array = _elite_slots.get(label, [])
 	enemy.reward_scale = get_reward_scale(label)
 	_place_spawned_unit(enemy, spawn_pos, label, slots.has(_flag_spawned[label]))
+	if is_instance_valid(_group_portal):
+		# Out of the portal it stands on that lane at once, with no spawn zone to walk out of.
+		enemy.lane_path = _group_portal.get(&"lane")
+		enemy.spawn_zone_area = null
+		enemy.spawn_grace = false
+		enemy.is_in_spawn_zone = false
+		enemy.change_state(Enums.EnemyState.ADVANCE)
 	_count_boss_escort(label)
+
+
+## A portal opened for this wave (group wave_portal) that the group about to spawn comes out of, by the
+## chance the portal gives; null for the spawn zone. Boss waves come in by their lanes.
+func _pick_portal(wave_num: int) -> Node3D:
+	if is_boss_wave(wave_num):
+		return null
+	var open: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"wave_portal"):
+		if node.call(&"serves", wave_num):
+			open.append(node as Node3D)
+	if open.is_empty() or _wave_rng.randf() >= float(open[0].get(&"share")):
+		return null
+	return open[_wave_rng.randi_range(0, open.size() - 1)]
+
+
+func _portal_point(portal: Node3D) -> Vector3:
+	var spread := Vector2.from_angle(_wave_rng.randf() * TAU) * _wave_rng.randf_range(0.2, PORTAL_SPREAD)
+	return portal.global_position + Vector3(spread.x, 0.0, spread.y)
 
 
 ## Spawner setup shared by the queue and the cycle stream: lane, wave scale, elite, curse,
@@ -2263,6 +2346,9 @@ func _spawn_boss(wave_num: int) -> void:
 		if root != null:
 			boss_sp = root.find_child("BossSpawnPoint", true, false) as Node3D
 	var boss_pos: Vector3 = boss_sp.global_position if boss_sp != null else spawn_point
+	var boss_zone := get_boss_zone(wave_num)
+	if boss_zone != null and boss_zone != _main_zone:
+		boss_pos = boss_zone.global_position
 	if hazard_practice_spawn.is_finite():
 		boss_pos = hazard_practice_spawn
 	boss_pos.y = 0.0
@@ -2270,7 +2356,9 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.position = boss_pos
 	boss_inst.spawn_grace = true
 	boss_inst.is_in_spawn_zone = true
-	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
+	boss_inst.lane_path = get_zone_lane_curve(boss_zone)
+	if not _mode().lane_clusters.is_empty():
+		boss_inst.spawn_zone_area = boss_zone
 
 	if practice_combat and boss_inst is BossEnemy:
 		boss_inst.practice_boss = true

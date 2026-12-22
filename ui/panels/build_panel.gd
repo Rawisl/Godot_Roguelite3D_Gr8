@@ -49,6 +49,7 @@ func refresh() -> void:
 func _make_button(opt: Dictionary) -> BuildOption:
 	var data: TowerData = opt.data
 	var lv: TowerLevelData = data.levels[opt.level - 1]
+	var attack_range := DarknessRule.cap_range(get_tree(), lv.attack_range)
 	var reason: StringName = opt.locked_reason
 	if reason == &"":
 		reason = SlotActions.transaction_block(_service())
@@ -56,12 +57,12 @@ func _make_button(opt: Dictionary) -> BuildOption:
 	_options.add_child(option)
 	_by_type[data.id] = option
 	var stats := UiFormat.tr_fmt(&"panel.stats", {
-		"damage": lv.damage, "range": UiFormat.decimal(lv.attack_range),
+		"damage": lv.damage, "range": UiFormat.decimal(attack_range),
 		"rate": UiFormat.decimal(lv.fire_rate), "hp": lv.max_hp})
 	var warning := SlotActions.build_reason_text(reason) if reason != &"" else ""
 	option.show_option(TOWER_ICONS.get(data.id), tr(data.display_name), stats, warning)
 	option.pressed.connect(_on_build_pressed.bind(data.id))
-	option.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, false, data.min_range))
+	option.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, attack_range, false, data.min_range))
 	option.mouse_exited.connect(preview_cleared.emit)
 	return option
 

@@ -2010,7 +2010,8 @@ func _lunge_target() -> Node3D:
 	var candidates: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
-		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted():
+		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted() \
+				or not Enemy.is_seen(enemy):
 			continue
 		var to := enemy.get_flat_hit_point(global_position) - global_position
 		to.y = 0.0
@@ -2339,7 +2340,8 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		var nearest := radius
 		for owner_node in _chain_hits(current, radius):
 			var candidate := owner_node as Enemy
-			if candidate == null or candidate in visited or candidate.is_dead or candidate.spawn_grace or candidate.is_queued_for_deletion():
+			if candidate == null or candidate in visited or candidate.is_dead or candidate.spawn_grace or candidate.is_queued_for_deletion() \
+					or not Enemy.is_seen(candidate):
 				continue
 			if candidate.in_hazard_room != target.in_hazard_room:
 				continue

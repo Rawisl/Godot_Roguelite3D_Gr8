@@ -245,6 +245,18 @@ func reset_cooldowns() -> void:
 	_emit_all_cooldowns()
 
 
+## Puts seconds more on the cooldown of every active skill, a ready one too, up to its full cooldown. A
+## skill with charges ready keeps them; only a charge already on its way back takes longer.
+func delay_cooldowns(seconds: float) -> void:
+	for slot in state.active.size():
+		var skill_id := state.active[slot]
+		var left: float = _cooldowns.get(skill_id, 0.0)
+		if skill_id == &"" or (STACKED_SKILLS.has(skill_id) and left <= 0.0):
+			continue
+		_cooldowns[skill_id] = maxf(left, minf(left + seconds, cooldown_of(skill_id)))
+		_emit_cooldown(slot)
+
+
 ## True while some held skill still waits on its cooldown.
 func has_cooldown_left() -> bool:
 	for skill_id in _cooldowns:

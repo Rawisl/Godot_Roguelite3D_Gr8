@@ -1339,7 +1339,7 @@ func _enemies_near(at: Vector3, reach: float) -> Array[Node3D]:
 		return found
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Node3D
-		if enemy == null or not is_instance_valid(enemy) or enemy.get(&"is_dead") == true:
+		if enemy == null or not is_instance_valid(enemy) or enemy.get(&"is_dead") == true or not Enemy.is_seen(enemy):
 			continue
 		var flat := Vector2(enemy.global_position.x - at.x, enemy.global_position.z - at.z)
 		if flat.length() <= reach:

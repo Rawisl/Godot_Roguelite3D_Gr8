@@ -40,7 +40,7 @@ func show_all() -> void:
 			continue
 		if tower.health.hp <= 0:
 			continue
-		var attack_range := tower.data.levels[tower.level - 1].attack_range
+		var attack_range := tower.get_attack_range()
 		if attack_range <= 0.0:
 			continue
 		_ring(used).show_at(tower.global_position, attack_range, false, null, tower.data.min_range)

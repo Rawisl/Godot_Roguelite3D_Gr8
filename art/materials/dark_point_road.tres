@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ckb0j0pk2cdvm"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_road.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "dark_point_road"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/road_color = Color(0.4, 0.37, 0.43, 1)
+shader_parameter/edge_color = Color(0.58, 0.51, 0.66, 1)
+shader_parameter/arrow_color = Color(0.54, 0.46, 0.62, 1)
+shader_parameter/edge_width = 0.05
+shader_parameter/arrow_width = 0.28
+shader_parameter/arrow_gap = 5.0
+shader_parameter/arrow_length = 1.2
+shader_parameter/arrow_thickness = 0.55

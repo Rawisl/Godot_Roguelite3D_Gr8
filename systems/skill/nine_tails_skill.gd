@@ -195,7 +195,7 @@ func _pick_target(ball: Dictionary) -> Node3D:
 	var best: Node3D = null
 	var best_taken := 0
 	var best_distance := 0.0
-	for enemy in targets_in_circle(ball.pos, value(&"range")):
+	for enemy in Enemy.seen_only(targets_in_circle(ball.pos, value(&"range"))):
 		var taken := int(chased.get(enemy.get_instance_id(), 0))
 		var distance := (enemy.global_position - (ball.pos as Vector3)).length()
 		if best == null or taken < best_taken or (taken == best_taken and distance < best_distance):
