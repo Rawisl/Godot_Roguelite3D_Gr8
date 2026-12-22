@@ -4,6 +4,7 @@ extends RefCounted
 ## the look of the ring live in art/materials/tier_ring.tres; each rect gets its own copy of that
 ## material, because the tier differs per card and per slot.
 
+const REWARD_CONFIG: RewardConfig = preload("res://data/config/reward_config.tres")
 const BASE: ShaderMaterial = preload("res://art/materials/tier_ring.tres")
 const TIER_PARAMS: Array[StringName] = [&"tier_c", &"tier_b", &"tier_a", &"tier_s"]
 
@@ -15,8 +16,14 @@ static func apply(rect: TextureRect, data: SkillData, tier: int) -> void:
 		rect.texture = data.icon if data != null else null
 		rect.material = null
 		return
-	rect.texture = data.icon_plain
+	rect.texture = plain_icon(data, tier)
 	rect.material = material_for(rect.material, tier)
+
+## The skill's plain icon at a tier: the higher tier of a pair has one of its own.
+static func plain_icon(data: SkillData, tier: int) -> Texture2D:
+	if data.icon_high != null and tier > REWARD_CONFIG.tier_of(data.id):
+		return data.icon_high
+	return data.icon_plain
 
 ## The rect's own ring material set to this tier, or a new copy of the base one.
 static func material_for(current: Material, tier: int) -> ShaderMaterial:

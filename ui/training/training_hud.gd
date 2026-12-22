@@ -304,7 +304,7 @@ func _fill_slots(data: SkillData) -> void:
 		var button := _slots.get_child(i) as Button
 		var held: StringName = group[i] if i < group.size() else &""
 		var held_data := rewards.find_card_data(held) if rewards != null and held != &"" else null
-		button.icon = _plain_icon(held_data)
+		button.icon = _plain_icon(held_data, rewards.state.get_tier(held) if held_data != null else 0)
 		button.queue_redraw()
 		button.add_theme_constant_override(&"icon_max_width", slot_icon_size)
 		var held_text := tr(&"training.empty")
@@ -345,11 +345,11 @@ func _dress(button: Button) -> void:
 	stall.free()
 
 
-## The skill's icon without its drawn ring, or its own icon when it has no plain one.
-func _plain_icon(data: SkillData) -> Texture2D:
+## The skill's icon without its drawn ring at a tier, or its own icon when it has no plain one.
+func _plain_icon(data: SkillData, tier := 0) -> Texture2D:
 	if data == null:
 		return null
-	return data.icon_plain if data.icon_plain != null else data.icon
+	return TierRing.plain_icon(data, tier) if data.icon_plain != null else data.icon
 
 
 ## Draws a ring over the button's icon, where Button draws it: on the left and centred in height on the
