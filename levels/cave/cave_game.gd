@@ -52,15 +52,22 @@ func _enter_tree() -> void:
 		config.mode = GameModeData.load_mode(GameModeData.CAVE)
 		RunLoader.mode_id = GameModeData.CAVE
 		RunLoader.hand_over(config)
-	var holder := get_node(^"LevelHolder")
+	dress_run(self)
+
+
+## Turns a run scene built on main.tscn (this one, cave_run.tscn) into the cave's: the cavern in
+## place of the arena level, the commander deployed at its marker, and the cave's waves. Called from
+## _enter_tree, before the run's nodes are ready. The one place that knows main.tscn's node paths.
+static func dress_run(main: Node) -> void:
+	var holder := main.get_node(^"LevelHolder")
 	var arena_level := holder.get_node(^"Level")
 	holder.remove_child(arena_level)
 	arena_level.free()
 	var level := CAVE_LEVEL.instantiate()
 	holder.add_child(level)
 	# The run scene points the spawner at the arena's marker.
-	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
-	dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
+	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
+	dress_waves(main.get_node(^"Gameplay/WaveManager") as WaveManager)
 
 
 ## Gives the run's spawner the cave's waves, monsters and bosses (also used by cave_run.tscn).

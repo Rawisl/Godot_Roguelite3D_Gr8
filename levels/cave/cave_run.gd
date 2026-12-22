@@ -3,19 +3,11 @@ extends "res://tests/cheat_main.gd"
 ## level swapped, on the playtest rules of tests/cheat_main: nothing is saved and PageUp opens the
 ## cheat panel.
 
-const CAVE_LEVEL := preload("res://levels/cave/cave_level.tscn")
+const CaveGame := preload("res://levels/cave/cave_game.gd")
 
 
 func _enter_tree() -> void:
-	var holder := get_node(^"LevelHolder")
-	var arena_level := holder.get_node(^"Level")
-	holder.remove_child(arena_level)
-	arena_level.free()
-	var level := CAVE_LEVEL.instantiate()
-	holder.add_child(level)
-	# The run scene points the spawner at the arena's marker.
-	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
-	preload("res://levels/cave/cave_game.gd").dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
+	CaveGame.dress_run(self)
 	super()
 
 
