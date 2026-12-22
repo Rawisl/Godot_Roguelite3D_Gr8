@@ -22,6 +22,8 @@ extends Control
 
 ## Emitted when the draw of a wave is over (the dots reached the deck), for tests.
 signal draw_finished(wave_index: int)
+## The draw left the screen, landed or cut short: is_drawing() is false from here.
+signal draw_closed
 signal phone_list_opened
 
 ## The deck of the HUD, for the alert banner to wait on its draw.
@@ -639,6 +641,7 @@ func _finish_show(landed: bool) -> void:
 	_show_cards.clear()
 	_wait_for_landing = false
 	_refresh()
+	draw_closed.emit()
 	if landed:
 		_pulse()
 		draw_finished.emit(_show_wave)

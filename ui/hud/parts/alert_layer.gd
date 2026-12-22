@@ -48,6 +48,8 @@ extends Control
 
 var _queue: Array[Dictionary] = []
 var _last_shown: Dictionary = {}  # key -> real time it was last queued
+## Found when a banner first asks, then kept: its draw_closed lets out a banner held back by the draw.
+var _deck: WaveDeck
 var _order := 0
 
 @onready var _banner: PanelContainer = %Banner
@@ -92,16 +94,20 @@ func _on_alert_requested(tier: int, key: StringName, params: Dictionary) -> void
 	_pump()
 
 func _deck_drawing() -> bool:
-	var deck := get_tree().get_first_node_in_group(WaveDeck.GROUP) as WaveDeck
-	return deck != null and deck.is_drawing()
+	if not is_instance_valid(_deck):
+		_deck = get_tree().get_first_node_in_group(WaveDeck.GROUP) as WaveDeck
+		if _deck == null:
+			return false
+		_deck.draw_closed.connect(_on_deck_closed)
+	return _deck.is_drawing()
+
+func _on_deck_closed() -> void:
+	_pump()
+	_layout()
 
 func _process(_delta: float) -> void:
 	var now := TimeManager.real_time
 	var freed := false
-	# A banner held back by the deck's draw comes as soon as the draw is over.
-	if not _banner.visible and not _queue.is_empty() and _queue.any(func(item: Dictionary) -> bool: return item.tier == 1) \
-			and not _deck_drawing():
-		freed = true
 	for panel in _all_panels():
 		if panel.visible and now >= float(panel.get_meta(&"until", 0.0)):
 			panel.visible = false
