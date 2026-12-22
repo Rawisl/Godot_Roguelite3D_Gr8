@@ -3,8 +3,8 @@ extends Node
 ## Visuals of the area skills that reuse the slam and Whirlwind looks. SkillFxManager makes one as
 ## its child and hands it these casts:
 ## - Ground Pound: the Bulwark slam (contact flash, dust) round the commander in the colours of
-##   the equipped sword, with cracks in darker shades of the floor under the stomp, and small
-##   blocks of that floor thrown out round it, in its colour; the high tier adds the slam's air
+##   the equipped sword, with cracks in darker shades of the soil (ground_color) under the stomp, and
+##   small blocks of soil thrown out round it; the high tier adds the slam's air
 ##   rush, throws the blocks higher and farther and puffs thicker dust
 ## - Vortex Pull: a dark disc with a bold rim fades in on the floor growing out to the radius, and
 ##   a half-sphere field fades in growing out from its centre, both reaching full size together,
@@ -14,7 +14,7 @@ extends Node
 ## - Gravity Well: the Arcane Singularity (SingularityFx), a black core with a white-violet event
 ##   horizon high over the cast point, ringed by accretion disks, orbital rings, rune circles, energy
 ##   ribbons, crystal shards and electric arcs, over the same disc as Vortex Pull, in violet whatever
-##   the sword. Rubble of the floor rises, then it and everything else spirals in, faster and faster;
+##   the sword. Everything spirals in, faster and faster;
 ##   the rings contract, the core squeezes to a white point and shakes, and then it bursts: a white-violet
 ##   flash, layered shock rings, the slam's pressure wave on the floor and big dust clouds. The high tier
 ##   is bigger, with more of everything
@@ -27,12 +27,10 @@ extends Node
 ##   slam and an impact frame
 ## - Shockwave: the slam's air rush alone, for the high-tier Whirlwind
 ## Every effect runs on game time (follows x2 / x3, holds while paused), reduced flashing turns
-## the flashes, white heads and the impact frame off, and dust, rocks and rubble are skipped over
+## the flashes, white heads and the impact frame off, and dust and rocks are skipped over
 ## the particle budget while the effect itself still plays.
 
 const SLAM_SCENE := preload("res://art/vfx/boss_slam.tscn")
-## Shader colour parameters read, in this order, to find the colour of a floor material.
-const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"base_color", &"color"]
 
 @export_group("Materials")
 ## Lit cubes that take their colour from the particle colour.
@@ -53,7 +51,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var blade_material: ShaderMaterial = preload("res://art/materials/skill_sword_wave.tres")
 
 @export_group("Sky Blade")
-## Cut marks of the blades on the floor; their colours come from the floor under the hit.
+## Cut marks of the blades on the floor; their colours are shades of ground_color.
 @export var slash_scar_material: ShaderMaterial = preload("res://art/materials/skill_slash_scar.tres")
 ## Two crescents in an X come down onto the cast point over this many metres in sky_fall_time
 ## seconds, each sky_blade_width wide tip to tip (sky_high_blade_width on the high tier), then
@@ -296,7 +294,10 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var pound_high_dust_scale := 1.45
 
 @export_group("Ground Blocks")
-## Blocks of floor thrown out by Ground Pound, and their edge length range in metres.
+## Brown soil of every skill that breaks the ground (blocks, cracks, cut marks, rocks, dust): one
+## fixed colour, whatever mesh lies under the hit.
+@export var ground_color := Color(0.54, 0.4, 0.25)
+## Blocks of soil thrown out by Ground Pound, and their edge length range in metres.
 @export var block_count := 40
 @export var block_size_min := 0.12
 @export var block_size_max := 0.3
@@ -307,16 +308,14 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var block_hop := 0.9
 @export var block_high_reach := 0.95
 @export var block_high_hop := 1.5
-## Shades round the floor colour: how much darker and lighter the blocks get.
+## Shades round ground_color: how much darker and lighter the blocks get.
 @export_range(0.0, 1.0) var block_dark := 0.3
 @export_range(0.0, 1.0) var block_light := 0.15
-## Cracks of Ground Pound in shades of the floor: how much darker their edge, the halo round them
-## and their core are than the floor colour.
+## Cracks in shades of ground_color: how much darker their edge, the halo round them
+## and their core are than it.
 @export_range(0.0, 1.0) var crack_edge_dark := 0.55
 @export_range(0.0, 1.0) var crack_halo_dark := 0.7
 @export_range(0.0, 1.0) var crack_core_dark := 0.88
-## Used when no floor mesh with a colour is found under the stomp.
-@export var block_fallback_color := Color(0.42, 0.38, 0.33)
 
 @export_group("Vortex Pull")
 ## The circle grows out from circle_start_scale to full size over pull_grow_time while it fades
@@ -397,26 +396,6 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## Colours of the circle on the floor: its rim, and its glow just inside.
 @export var well_circle_rim := Color(0.8, 0.45, 1.0)
 @export var well_circle_glow := Color(0.4, 0.1, 0.85)
-## Rubble of the floor: how many pieces and their edge length range in metres.
-@export var well_debris_count := 10
-@export var well_high_debris_count := 20
-@export var well_debris_size_min := 0.55
-@export var well_debris_size_max := 1.0
-## Each piece rises off the floor as the circle reaches it, by well_full, to a height between
-## the bottom and the top of the sphere, never inside it (well_debris_clear of the sphere radius
-## at least from its centre). Then it bobs up and down, well_hover_bob metres at well_hover_rate
-## times a second, turning slowly, while it starts to fall in.
-## Each piece then spirals in to the sphere on a curved path, slowly at first and faster and faster,
-## turning quicker as it comes, and is swallowed (shrinks to nothing) at a time between
-## well_swallow_first and well_swallow_last, a quarter turn a second or so round.
-@export var well_debris_clear := 1.2
-@export var well_hover_bob := 0.3
-@export var well_hover_rate := 0.7
-@export var well_hover_turn := 0.6
-@export var well_swallow_first := 1.9
-@export var well_swallow_last := 2.5
-@export var well_spiral_turn_min := 0.7
-@export var well_spiral_turn_max := 1.5
 ## The explosion when the sphere pops out: a flash and the slam's pressure wave in the well's violet.
 @export var well_flash_diameter := 1.6
 ## Radius of the slam's pressure wave as a part of the skill's circle (1 = it ends on the circle the
@@ -441,7 +420,6 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 
 var _effects: Array[Dictionary] = []
 var _sprites: SkillSprites
-var _floor_colors: Dictionary = {}  # Material -> Color, or null when it has none
 var _flicker := 1.0
 
 
@@ -469,12 +447,10 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 #region Ground Pound
 func play_ground_pound(origin: Vector3, radius: float, palette: SkillPalette, high_tier := false) -> void:
 	var fx := _new_effect(&"ground_pound", high_tier)
-	var floor_color := floor_color_at(origin)
 	var slam := _spawn_slam(origin, radius, palette, _pound_setup.bind(high_tier))
-	slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
-		floor_color.darkened(crack_core_dark))
+	_soil_cracks(slam)
 	fx.slams.append(slam)
-	var blocks := _ground_blocks(origin, radius, high_tier, floor_color)
+	var blocks := _ground_blocks(origin, radius, high_tier)
 	if blocks != null:
 		fx.particles.append(blocks)
 	_effects.append(fx)
@@ -491,8 +467,8 @@ func _pound_setup(s: BossSlam, high_tier: bool) -> void:
 		s.dust_size_scale = pound_high_dust_scale
 
 
-## Blocks of the floor at origin thrown out in a ring and falling back, in shades of the floor colour.
-func _ground_blocks(origin: Vector3, radius: float, high_tier: bool, floor_color: Color) -> CPUParticles3D:
+## Blocks of soil thrown out in a ring round origin and falling back, in shades of ground_color.
+func _ground_blocks(origin: Vector3, radius: float, high_tier: bool) -> CPUParticles3D:
 	if block_count <= 0 or not ParticleBudget.has_room(get_tree(), block_count, true):
 		return null
 	var p := CPUParticles3D.new()
@@ -538,8 +514,8 @@ func _ground_blocks(origin: Vector3, radius: float, high_tier: bool, floor_color
 	p.scale_amount_curve = shrink
 	var shades := Gradient.new()
 	shades.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	shades.colors = PackedColorArray([floor_color.darkened(block_dark), floor_color,
-		floor_color.lightened(block_light)])
+	shades.colors = PackedColorArray([ground_color.darkened(block_dark), ground_color,
+		ground_color.lightened(block_light)])
 	p.color_initial_ramp = shades
 	add_child(p)
 	p.global_position = origin + Vector3.UP * 0.1
@@ -547,66 +523,10 @@ func _ground_blocks(origin: Vector3, radius: float, high_tier: bool, floor_color
 	return p
 
 
-## Colour of the floor material under at: the top mesh below at whose material has an albedo
-## colour (and an albedo texture, averaged), block_fallback_color when there is none.
-func floor_color_at(at: Vector3) -> Color:
-	var world := get_viewport().find_world_3d() if get_viewport() != null else null
-	if world == null:
-		return block_fallback_color
-	var best: GeometryInstance3D = null
-	var best_top := -INF
-	for id in RenderingServer.instances_cull_ray(at + Vector3.UP * 2.0, at + Vector3.DOWN * 2.0, world.scenario):
-		var node := instance_from_id(id) as MeshInstance3D
-		if node == null or not node.is_visible_in_tree() or is_ancestor_of(node):
-			continue
-		var top := node.global_transform * node.get_aabb()
-		var top_y := top.end.y
-		# Units and props standing on the floor reach above the stomp point; the floor does not.
-		if top_y > at.y + 0.2 or top_y <= best_top:
-			continue
-		best = node
-		best_top = top_y
-	if best == null:
-		return block_fallback_color
-	var material := _floor_material(best)
-	if material == null:
-		return block_fallback_color
-	if not _floor_colors.has(material):
-		_floor_colors[material] = _material_color(material)
-	var color: Variant = _floor_colors[material]
-	return color if color is Color else block_fallback_color
-
-
-func _floor_material(node: GeometryInstance3D) -> Material:
-	if node.material_override != null:
-		return node.material_override
-	var mesh_node := node as MeshInstance3D
-	return mesh_node.get_active_material(0) if mesh_node != null else null
-
-
-func _material_color(material: Material) -> Variant:
-	if material is StandardMaterial3D:
-		var std := material as StandardMaterial3D
-		return std.albedo_color * _texture_average(std.albedo_texture)
-	if material is ShaderMaterial:
-		for param in FLOOR_COLOR_PARAMS:
-			var value: Variant = (material as ShaderMaterial).get_shader_parameter(param)
-			if value is Color:
-				return value
-	return null
-
-
-func _texture_average(texture: Texture2D) -> Color:
-	if texture == null:
-		return Color.WHITE
-	var image := texture.get_image()
-	if image == null or image.is_empty():
-		return Color.WHITE
-	image = image.duplicate() as Image
-	if image.is_compressed():
-		image.decompress()
-	image.resize(1, 1, Image.INTERPOLATE_BILINEAR)
-	return image.get_pixel(0, 0)
+## The cracks of slam in dark shades of ground_color.
+func _soil_cracks(slam: BossSlam) -> void:
+	slam.set_crack_colors(ground_color.darkened(crack_edge_dark), ground_color.darkened(crack_halo_dark),
+		ground_color.darkened(crack_core_dark))
 #endregion
 
 
@@ -669,7 +589,7 @@ func _update_sky_blade(fx: Dictionary) -> bool:
 		if not blade.landed and k >= 1.0:
 			blade.landed = true
 			fx.slams.append(_spawn_slam(fx.origin, fx.radius, fx.palette, _sky_slam_setup.bind(fx.high_tier)))
-			blade.scar = _make_scar(fx.origin, blade.arm, float(fx.width), floor_color_at(fx.origin))
+			blade.scar = _make_scar(fx.origin, blade.arm, float(fx.width))
 			fx.scars.append(blade.scar)
 		var scar_age := t - sky_fall_time
 		if blade.scar != null:
@@ -689,10 +609,10 @@ func _sky_slam_setup(s: BossSlam, high_tier: bool) -> void:
 
 
 ## A straight cut length metres long along arm through at, in darker shades of the floor.
-func _make_scar(at: Vector3, arm: Vector3, length: float, floor_color: Color) -> MeshInstance3D:
+func _make_scar(at: Vector3, arm: Vector3, length: float) -> MeshInstance3D:
 	var material := slash_scar_material.duplicate() as ShaderMaterial
-	material.set_shader_parameter(&"core_color", floor_color.darkened(sky_scar_core_dark))
-	material.set_shader_parameter(&"halo_color", floor_color.darkened(sky_scar_halo_dark))
+	material.set_shader_parameter(&"core_color", ground_color.darkened(sky_scar_core_dark))
+	material.set_shader_parameter(&"halo_color", ground_color.darkened(sky_scar_halo_dark))
 	material.set_shader_parameter(&"half_length", length * 0.5)
 	material.set_shader_parameter(&"hold_time", sky_scar_hold)
 	material.set_shader_parameter(&"seed", randf() * 100.0)
@@ -1614,10 +1534,8 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 		sword.tip = Vector3.DOWN.slerp((buried - high).normalized(), clampf(k * 4.0, 0.0, 1.0)).normalized()
 	if k >= 1.0 and not sword.get("cracked", false):
 		sword["cracked"] = true
-		var floor_color := floor_color_at(spot)
 		var slam := _spawn_slam(spot, rain_small_crack * float(fx.sword_size), fx.palette, _cracks_only)
-		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
-			floor_color.darkened(crack_core_dark))
+		_soil_cracks(slam)
 		fx.slams.append(slam)
 
 
@@ -1681,16 +1599,16 @@ func _rain_finish(fx: Dictionary, t: float) -> bool:
 	ShaderParams.set_param(rune, &"fade", fade)
 	ShaderParams.set_param(rune, &"game_time", t)
 	ShaderParams.set_param(rune, &"flicker", _flicker)
-	var floor_color := floor_color_at(centre)
 	if not fx.landed and t >= land:
 		fx.landed = true
 		var slam := _spawn_slam(centre, rain_circle_radius, fx.palette, _big_cracks)
-		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
-			floor_color.darkened(crack_core_dark))
+		_soil_cracks(slam)
 		fx.slams.append(slam)
 	if not fx.wave and t >= float(fx.impact_start) + rain_wave_delay:
 		fx.wave = true
-		fx.slams.append(_spawn_slam(centre, rain_circle_radius, fx.palette, _wave_only))
+		var wave := _spawn_slam(centre, rain_circle_radius, fx.palette, _wave_only)
+		wave.set_rock_color(ground_color)
+		fx.slams.append(wave)
 	fx.impact_at = centre
 	fx.impact_size = 0.4
 	var shapes: Array = [big]
@@ -1716,7 +1634,7 @@ func _big_cracks(s: BossSlam) -> void:
 	s.crack_max_reach_ratio = 1.0
 
 
-## The pressure wave, dust and rocks.
+## The pressure wave, dust and rocks (the rocks are recoloured to ground_color after the spawn).
 func _wave_only(s: BossSlam) -> void:
 	s.show_cracks = false
 	s.show_flash = false
@@ -2108,8 +2026,8 @@ func well_point(caster_at: Vector3, cursor: Vector3) -> Vector3:
 
 #region Gravity Well
 ## The Arcane Singularity over origin: a black core with a violet event horizon in a composition of
-## disks, rings, rune circles, ribbons, shards and arcs (SingularityFx). Rubble of the floor under it
-## rises and then spirals in with the rest while the core squeezes down and shakes; then it bursts in a
+## disks, rings, rune circles, ribbons, shards and arcs (SingularityFx). They
+## spiral in while the core squeezes down and shakes; then it bursts in a
 ## short white-violet flash, shock rings run out and it pops out. feel and tier give the burst its camera shake and flash
 ## light (the tier is the skill's rarity tier); without feel there are none.
 func play_gravity_well(origin: Vector3, radius: float, palette: SkillPalette, caster: Node3D = null,
@@ -2141,7 +2059,6 @@ func play_gravity_well(origin: Vector3, radius: float, palette: SkillPalette, ca
 	fx["sing"] = sing
 	for p in sing.particles():
 		fx.particles.append(p)
-	fx["debris"] = _make_debris(fx)
 	_effects.append(fx)
 
 
@@ -2150,8 +2067,6 @@ func _update_gravity_well(fx: Dictionary, delta: float) -> bool:
 	var sing: SingularityFx = fx.sing
 	_shape_well_circle(fx, t)
 	_shape_well_sphere(fx, t, delta)
-	if fx.debris != null:
-		_place_debris(fx, t)
 	if not fx.burst and t >= well_burst_end:
 		fx.burst = true
 		sing.burst()
@@ -2235,98 +2150,6 @@ func _well_shake(t: float) -> Vector3:
 	var k := (t - well_squeeze_end) / maxf(well_burst_start - well_squeeze_end, 0.001)
 	var amount := well_shake * lerpf(0.6, 1.0, k)
 	return Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * amount
-
-
-## Rubble of the floor under the well, one multimesh instance a piece. Each piece starts in the
-## circle as it grows (inner pieces first).
-func _make_debris(fx: Dictionary) -> MultiMeshInstance3D:
-	var count := well_high_debris_count if fx.high_tier else well_debris_count
-	if count <= 0 or not ParticleBudget.has_room(get_tree(), count, true):
-		return null
-	var floor_color := floor_color_at(fx.origin)
-	var radius: float = fx.radius
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = BoxMesh.new()
-	mm.instance_count = count
-	var grow: float = fx.grow
-	var sphere_r: float = fx.sphere_r
-	var centre_y: float = (fx.centre as Vector3).y
-	var reach := maxf(radius, sphere_r * 4.0) + well_debris_size_max * grow * 2.0
-	var top := centre_y + sphere_r * 2.0 + well_debris_size_max * grow * 2.0
-	mm.custom_aabb = AABB(Vector3(-reach, -1.0, -reach), Vector3(reach * 2.0, top + 1.0, reach * 2.0))
-	var node := MultiMeshInstance3D.new()
-	node.name = "GravityDebris"
-	node.multimesh = mm
-	node.material_override = block_material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.global_position = fx.origin
-	var dark := floor_color.darkened(block_dark)
-	var light := floor_color.lightened(block_light)
-	var pieces: Array[Dictionary] = []
-	for i in count:
-		var spot := sqrt((float(i) + 0.5) / float(count))
-		var spawn := spot * well_full * 0.8
-		var circle_r := radius * lerpf(well_circle_start_scale, 1.0, spot) * 0.92
-		var angle := float(i) * 2.39996 + randf_range(-0.3, 0.3)
-		var ground := Vector3(cos(angle), 0.0, sin(angle)) * circle_r * spot
-		var hang := Vector3(ground.x, maxf(centre_y + randf_range(-sphere_r, sphere_r), 0.5), ground.z)
-		var off := hang - Vector3.UP * centre_y
-		if off.length() < sphere_r * well_debris_clear:
-			var side := Vector3(cos(angle), 0.0, sin(angle))
-			off = (off if off.length() > 0.05 else side).normalized() * sphere_r * well_debris_clear
-			hang = Vector3(off.x, maxf(centre_y + off.y, 0.5), off.z)
-		pieces.append({
-			"spawn": spawn,
-			"ground": Vector3(hang.x, 0.0, hang.z),
-			"hang": hang,
-			"phase": randf() * TAU,
-			"size": randf_range(well_debris_size_min, well_debris_size_max) * grow,
-			"rot": Basis(Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized(),
-				randf() * TAU),
-			"tumble": Vector3(randf_range(-1.0, 1.0), 1.0, randf_range(-1.0, 1.0)).normalized(),
-			"swallow": randf_range(well_swallow_first, well_swallow_last),
-			"omega": randf_range(well_spiral_turn_min, well_spiral_turn_max),
-		})
-		mm.set_instance_color(i, dark.lerp(light, randf()))
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), ground))
-	fx["pieces"] = pieces
-	return node
-
-
-func _place_debris(fx: Dictionary, t: float) -> void:
-	var mm: MultiMesh = (fx.debris as MultiMeshInstance3D).multimesh
-	var pieces: Array = fx.pieces
-	for i in pieces.size():
-		mm.set_instance_transform(i, _piece_transform(fx, pieces[i], t))
-
-
-## Where piece p is at time t: rising off the floor, then spiralling in to the sphere's centre on a
-## curved path, slowly at first and faster and faster, shrinking away as it is swallowed.
-func _piece_transform(fx: Dictionary, p: Dictionary, t: float) -> Transform3D:
-	var size: float = p.size
-	var rot: Basis = p.rot
-	var ground: Vector3 = p.ground
-	var hang: Vector3 = p.hang
-	if t < p.spawn:
-		return Transform3D(Basis.from_scale(Vector3.ONE * 0.001), ground)
-	if t < well_full:
-		var k := clampf((t - p.spawn) / maxf(well_full - p.spawn, 0.001), 0.0, 1.0)
-		var rise := ground.lerp(hang, 1.0 - pow(1.0 - k, 3.0))
-		return Transform3D(rot.scaled(Vector3.ONE * size), rise)
-	var centre: Vector3 = fx.centre
-	var from_centre := hang - centre
-	var swallow: float = p.swallow
-	var bob := sin((t - well_full) * well_hover_rate * TAU + float(p.phase)) * well_hover_bob \
-		* minf((t - well_full) / 0.3, 1.0)
-	var offset := SingularityFx.spiral(Vector2(from_centre.x, from_centre.z).length(),
-		atan2(from_centre.z, from_centre.x), from_centre.y, p.omega, well_full, swallow, t, bob)
-	var q := SingularityFx.swallow_q(well_full, swallow, t)
-	var piece_size := size * (1.0 - smoothstep(0.7, 1.0, q))
-	var turned := rot.rotated(p.tumble, (t - well_full) * well_hover_turn * (1.0 + 4.0 * q))
-	return Transform3D(turned.scaled(Vector3.ONE * maxf(piece_size, 0.001)), centre + offset)
 
 
 ## Impact frame: a white screen with a ring of sharp black spikes and ink rays bursting from
@@ -2471,7 +2294,7 @@ func _burst_dust(fx: Dictionary) -> CPUParticles3D:
 	grow.add_point(Vector2(0.3, 0.85))
 	grow.add_point(Vector2(1.0, 1.0))
 	p.scale_amount_curve = grow
-	var tint := floor_color_at(fx.origin).lightened(well_dust_light)
+	var tint := ground_color.lightened(well_dust_light)
 	var ramp := Gradient.new()
 	# Fully there from the first frame of the burst, thinning out after.
 	ramp.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
@@ -2611,7 +2434,7 @@ func _free_effect(fx: Dictionary) -> void:
 	for key in [&"big", &"rune", &"summon", &"trail", &"pool"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])
-	for key in [&"circle", &"dome", &"sphere", &"debris", &"sing"]:
+	for key in [&"circle", &"dome", &"sphere", &"sing"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])
 	for node: Node in nodes:
@@ -2619,7 +2442,7 @@ func _free_effect(fx: Dictionary) -> void:
 			node.queue_free()
 
 
-## Live particles of the effects: emitting streaks and blocks, the slams' rocks and dust, and rubble.
+## Live particles of the effects: emitting streaks and blocks, and the slams' rocks and dust.
 func active_particles() -> int:
 	var total := 0
 	for fx in _effects:
@@ -2628,8 +2451,6 @@ func active_particles() -> int:
 				total += p.amount
 		for slam: BossSlam in fx.slams:
 			total += slam.active_particles()
-		if fx.get("debris") != null:
-			total += (fx.debris as MultiMeshInstance3D).multimesh.instance_count
 	return total
 
 
