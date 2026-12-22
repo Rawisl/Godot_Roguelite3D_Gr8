@@ -393,7 +393,7 @@ func finish() -> void:
 			_drop_chest()
 
 
-## Leaves the screen: the chest goes first, then closed comes and the screen frees itself.
+## Leaves the screen: the chest and the signpost go first, then closed comes and the screen frees itself.
 func close() -> void:
 	if _closing:
 		return
@@ -410,6 +410,8 @@ func close() -> void:
 		_stage.dismiss()
 		await _stage.finished
 	if _portal != null:
+		if _post.visible:
+			await _post.pulled
 		_portal.queue_free()
 		_post.queue_free()
 	closed.emit()

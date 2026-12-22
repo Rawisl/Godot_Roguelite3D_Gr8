@@ -78,6 +78,25 @@ func _new_screen() -> ChestScreen:
 	return screen
 
 
+## Turns the wheel over a point of the window, as a player does.
+func _wheel(at: Vector2, button: MouseButton, turns: int) -> void:
+	for i in turns:
+		for down: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = button
+			event.pressed = down
+			event.position = at
+			event.global_position = at
+			get_viewport().push_input(event, true)
+
+
+## Where the middle of a tile of the flat list is seen on the board.
+func _on_board(screen: ChestScreen, tile: Control) -> Vector2:
+	var at := tile.get_global_rect().get_center() / Vector2(screen._list._face.size_2d_override)
+	var seen := screen._list._to_list.inverse() * Vector3(at.x, at.y, 1.0)
+	return Vector2(seen.x, seen.y) / seen.z
+
+
 ## Waits until the chest has finished falling (or going), so the buttons answer again.
 func _wait_idle(screen: ChestScreen) -> void:
 	for i in 60:
@@ -265,6 +284,17 @@ func test_in_the_menu_room() -> void:
 	await _wait_idle(screen)
 	assert_true(screen._post.is_standing() and absf(screen._post.global_position.y) < 0.001, "the signpost stands in the floor of the room")
 	assert_true(screen._list.corners.size() == 4 and screen.get_global_rect().encloses(screen._list.bounds()), "the list of cards lies on its board, all of it on the screen")
+	var scroll := screen._list._scroll
+	var middle := (screen._list.corners[0] + screen._list.corners[1] + screen._list.corners[2] + screen._list.corners[3]) * 0.25
+	assert_true(scroll.get_global_rect().has_point(screen._list.to_list(middle)), "the middle of the board is in the list")
+	assert_true(screen._list._get_tooltip(_on_board(screen, screen._tiles.get_child(1))) == (screen._tiles.get_child(1) as Control).tooltip_text, "pointing at a card on the slanted board names that card")
+	assert_true(not screen._list._has_point(screen._list.corners[0] - Vector2(20.0, 20.0)), "beside the board nothing is caught")
+	_wheel(middle, MOUSE_BUTTON_WHEEL_DOWN, 4)
+	await get_tree().process_frame
+	assert_true(scroll.scroll_vertical > 0, "the wheel over the board scrolls its list")
+	_wheel(middle, MOUSE_BUTTON_WHEEL_UP, 30)
+	await get_tree().process_frame
+	assert_true(scroll.scroll_vertical == 0, "and back to the top")
 	var pick_origin := room._chest_base.origin
 	screen.open_one.pressed.emit()
 	await get_tree().create_timer(1.2).timeout
@@ -286,7 +316,13 @@ func test_in_the_menu_room() -> void:
 	assert_true(room.view_camera().global_transform != room._chest_base, "a beat of the chest shakes the camera")
 	await get_tree().create_timer(0.6).timeout
 	assert_true(room.view_camera().global_transform.is_equal_approx(room._chest_base), "and the camera comes to rest")
+	# As when no chest stands on the spot: only the signpost is left to go.
+	screen._stage.vanish()
+	await screen._stage.finished
+	screen._chest_shown = false
 	screen.close()
+	await get_tree().create_timer(0.12).timeout
+	assert_true(is_instance_valid(screen) and screen._post.visible and not screen._post.is_standing(), "closed with no chest there, the signpost is still pulled up first")
 	await menu._room.get_tree().create_timer(2.0).timeout
 	assert_true(menu._chest_screen == null and not menu._leaving_menu, "the menu is back")
 	assert_true(room.view_camera().global_transform.origin.distance_to(start_view.origin) < 0.05, "the camera is where it stood")
@@ -337,6 +373,9 @@ func test_batches() -> void:
 	assert_true(screen._sum.visible and screen._bottom.visible and not screen._skip.visible, "the buttons are there at once, no further screen to go to")
 	var bar := screen._cards_area.get_v_scroll_bar()
 	assert_true(bar.max_value > bar.page + 100.0, "the list scrolls")
+	_wheel(screen._cards_area.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_DOWN, 3)
+	await get_tree().process_frame
+	assert_true(screen._cards_area.scroll_vertical > 0 and screen.phase == &"reveal", "with the wheel over the cards too")
 	screen._cards_area.scroll_vertical = int(bar.max_value)
 	await get_tree().process_frame
 	assert_true(screen._cards_area.get_global_rect().encloses(screen._cards.back().get_global_rect()), "down to the last card")

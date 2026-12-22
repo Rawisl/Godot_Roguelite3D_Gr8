@@ -10,6 +10,8 @@ extends Node3D
 ##   pull()    goes back up out of the room
 
 signal landed
+## It is out of the room (pull).
+signal pulled
 
 const WOOD := preload("res://contents/assets/environment/menu_room/mat_wood.tres")
 ## The same relief and iron as the buttons of the screen have (ChestPlate).
@@ -178,7 +180,9 @@ func pull() -> void:
 	_tween.pause()
 	_tween.tween_property(_body, ^"position:y", fall_height, pull_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.parallel().tween_property(_ground, ^"scale", Vector3.ONE * 0.01, pull_time)
-	_tween.tween_callback(hide)
+	_tween.tween_callback(func() -> void:
+		hide()
+		pulled.emit())
 
 
 ## The corners of the board in the room, wherever the fall has it now: upper left, upper right, lower right,
