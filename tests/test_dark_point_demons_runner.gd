@@ -53,6 +53,7 @@ func _ready() -> void:
 	await test_life_trader()
 	await test_ward()
 	await test_meteor()
+	await test_target_gone()
 	await test_furnace()
 	await test_portal()
 	await test_leech()
@@ -368,6 +369,25 @@ func test_meteor() -> void:
 	await _frames(40)
 	assert_true(_commander.health.hp == hero_hp, "the commander can walk out of the circle")
 	await _clean()
+
+
+## A tower taken off the field while a demon is on its way to it.
+func test_target_gone() -> void:
+	await _put_commander(_at(12.0, -56.0))
+	for id: StringName in [&"meteor_caller", &"mana_leech"]:
+		var tower := _build_tower(_at(33.0, 95.0))
+		var unit := _spawn(id, _at(46.0, 83.0), 3)
+		await _frames(2)
+		unit.set_target(tower)
+		unit.change_state(Enums.EnemyState.CHASE)
+		tower.free()
+		assert_true(not unit._is_hero(unit.current_target) and not unit._is_crowd_target(unit.current_target), "a freed target is nobody's hero (%s)" % id)
+		await _frames(2)
+		assert_true(unit.current_target == null or is_instance_valid(unit.current_target), "the next tick lets go of it")
+		var from := unit.global_position
+		await _until(func() -> bool: return _flat(unit.global_position, from) > 1.0, 4.0)
+		assert_true(_flat(unit.global_position, from) > 1.0, "and the demon walks on")
+		await _clean()
 
 
 func test_furnace() -> void:

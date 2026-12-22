@@ -704,8 +704,9 @@ func _find_structure_target() -> Node3D:
 	return _get_valid_fortress()
 
 
-func _is_commander(target: Node3D) -> bool:
-	return target != null and is_instance_valid(target) and target.is_in_group(&"commander")
+## Without a type on purpose, as Enemy._is_hero: the target may have been freed.
+func _is_commander(target: Variant) -> bool:
+	return is_instance_valid(target) and (target as Node).is_in_group(&"commander")
 
 
 ## The boss minds the commander when it is close, or hit the boss recently and is within the

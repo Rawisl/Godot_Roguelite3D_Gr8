@@ -1505,6 +1505,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	# A tower sold, rebuilt or torn down since the last tick: nothing below may be handed the freed node.
+	if not is_instance_valid(current_target):
+		current_target = null
 	# Arena units run on arena time while the boss fight is in the Hazard room.
 	var time_factor := TimeManager.arena_scale_for(self)
 	_apply_arena_time_factor(time_factor)
@@ -2169,14 +2172,15 @@ func _send_swing_telegraph(windup: float) -> void:
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)
 
 
-func _is_hero(t: Node3D) -> bool:
-	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
+## t is left without a type on purpose: a freed target may not be passed as a Node3D, and is nobody's hero.
+func _is_hero(t: Variant) -> bool:
+	return is_instance_valid(t) and (t as Node).is_in_group(&"commander")
 
 
 ## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
 ## and waits round on the wait ring.
-func _is_crowd_target(t: Node3D) -> bool:
-	return _is_hero(t) or (taunted_by_decoy and t == taunt_anchor and is_instance_valid(t))
+func _is_crowd_target(t: Variant) -> bool:
+	return _is_hero(t) or (taunted_by_decoy and is_instance_valid(t) and t == taunt_anchor)
 
 
 ## Flat direction the unit faces (the model looks along +Z of its yaw).
