@@ -55,9 +55,9 @@ func _physics_process(delta: float) -> void:
 			_hatch()
 		return
 	_lock_clock -= delta
-	if _lock_clock <= 0.0 and is_instance_valid(tower):
+	if _lock_clock <= 0.0 and is_instance_valid(tower) and tower is Tower:
 		_lock_clock = LOCK_REFRESH
-		tower.call(&"apply_fire_slow", LOCK_PCT, LOCK_REFRESH * 2.0)
+		(tower as Tower).hold_fire_slow(StatusComponent.CRYSTAL_LOCK, LOCK_PCT, LOCK_REFRESH * 2.0)
 
 
 ## Chokes held: a beam from the crystal's tip to the tower's top.

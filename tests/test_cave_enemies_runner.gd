@@ -850,6 +850,8 @@ func test_bat_veil_and_cry() -> void:
 	var perched := bats[0]
 	assert_true(perched.apply_skill_slide(Vector3(-3.0, 0.0, 0.0), 0.3, true) and perched.get(&"flight") == 4,
 			"A skill's pull takes it off its tower")
+	assert_true(await _until(func() -> bool: return absf(tower.call(&"get_fire_rate_mult") - 0.4) < 0.01, 40),
+			"With two left the slow steps down to theirs: %.2f" % tower.call(&"get_fire_rate_mult"))
 	await _until(func() -> bool: return perched.call(&"is_perched"), 600)
 	_hero.global_position = Vector3(3.0, 0.1, 0.0)
 	for b in bats:

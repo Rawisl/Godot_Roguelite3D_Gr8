@@ -7,6 +7,10 @@ extends RefCounted
 const SLOW := &"SLOW"
 const STUN := &"STUN"
 const FIRE_SLOW := &"FIRE_SLOW"
+## Tower slows held by a cave source while it stays: bats hanging on it, a crystal's lock. Each has
+## its own id, so one source going does not leave another's strength behind.
+const BAT_SLOW := &"BAT_SLOW"
+const CRYSTAL_LOCK := &"CRYSTAL_LOCK"
 
 const TARGET_COMMANDER := &"COMMANDER"
 const TARGET_TOWER := &"TOWER"
@@ -40,6 +44,20 @@ func apply(id: StringName, strength: float, duration: float, max_duration: float
 	_effects[id] = effect
 	_announce(id, true, effect["left"])
 	return true
+
+
+## Sets an effect held by a source that renews it while it lasts. Unlike apply() the strength is
+## replaced, so it can step down, and a renewal at the same strength stays quiet: only a start or a
+## change of strength is announced. It ends duration after the last renewal.
+func hold(id: StringName, strength: float, duration: float) -> void:
+	if duration <= 0.0 or strength <= 0.0:
+		remove(id)
+		return
+	var effect: Dictionary = _effects.get(id, {})
+	var changed := effect.is_empty() or not is_equal_approx(effect["strength"], strength)
+	_effects[id] = {"strength": strength, "left": maxf(duration, effect.get("left", 0.0)), "immunity": 0.0}
+	if changed:
+		_announce(id, true, duration)
 
 
 func tick(delta: float) -> void:

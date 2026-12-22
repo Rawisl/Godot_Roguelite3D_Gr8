@@ -44,6 +44,8 @@ var _muzzle_node: Node3D = null
 ## _target_distance_sq result for an enemy that is valid except for immunity.
 const IMMUNE := -2.0
 const FIRE_SLOW_MARK := preload("res://entities/tower/fire_slow_mark.tscn")
+## Status ids that slow the fire; the strongest one counts.
+const FIRE_SLOWS: Array[StringName] = [StatusComponent.FIRE_SLOW, StatusComponent.BAT_SLOW, StatusComponent.CRYSTAL_LOCK]
 
 ## Fire slow from a Sniper hit.
 var status := StatusComponent.new(StatusComponent.TARGET_TOWER)
@@ -89,9 +91,36 @@ func apply_fire_slow(pct: float, duration: float) -> bool:
 	_fire_slow_mark.visible = true
 	return true
 
+## A slow held by a source for as long as it renews it (StatusComponent.hold): bats hanging on the
+## tower, a crystal's lock. Each source has its own id; the strongest slow of all counts.
+func hold_fire_slow(id: StringName, pct: float, duration: float) -> bool:
+	if not can_attack() or health.hp <= 0:
+		return false
+	status.target_id = slot_id
+	status.hold(id, clampf(pct, 0.0, 0.95), duration)
+	if _fire_slow_mark == null and pct > 0.0:
+		_fire_slow_mark = FIRE_SLOW_MARK.instantiate()
+		add_child(_fire_slow_mark)
+	if _fire_slow_mark != null:
+		_fire_slow_mark.visible = _is_fire_slowed()
+	return true
+
 ## 1 normally, below 1 while slowed. Multiplies the speed the cooldown runs out at.
 func get_fire_rate_mult() -> float:
-	return 1.0 - status.strength(StatusComponent.FIRE_SLOW)
+	var slow := 0.0
+	for id: StringName in FIRE_SLOWS:
+		slow = maxf(slow, status.strength(id))
+	return 1.0 - slow
+
+## Range of the tower at its level, in metres.
+func get_attack_range() -> float:
+	return _lv.attack_range if _lv != null else 0.0
+
+func _is_fire_slowed() -> bool:
+	for id: StringName in FIRE_SLOWS:
+		if status.has(id):
+			return true
+	return false
 
 func _clear_status() -> void:
 	status.clear()
@@ -231,7 +260,7 @@ func _physics_process(delta: float) -> void:
 		_cooldown -= delta * get_fire_rate_mult()
 	status.tick(delta)
 	if _fire_slow_mark != null:
-		_fire_slow_mark.visible = status.has(StatusComponent.FIRE_SLOW)
+		_fire_slow_mark.visible = _is_fire_slowed()
 
 	if _release_t >= 0.0:
 		_release_t -= delta
