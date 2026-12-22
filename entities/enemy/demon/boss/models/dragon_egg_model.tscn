@@ -2,19 +2,75 @@
 
 [ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1"]
 [ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/demon_bone.tres" id="2_3ckai"]
+[ext_resource type="Material" path="res://art/materials/demon_ember.tres" id="3_wy64f"]
 
-[sub_resource type="SphereMesh" id="Shell"]
-material = ExtResource("2")
-radius = 0.6
-height = 1.4
+[sub_resource type="SphereMesh" id="SphereMesh_ml5ld"]
+material = ExtResource("2_3ckai")
 radial_segments = 10
 rings = 6
 
-[node name="DragonEggModel" type="Node3D"]
+[sub_resource type="SphereMesh" id="SphereMesh_4el58"]
+material = ExtResource("3_wy64f")
+radius = 0.13
+height = 0.26
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_jrpwf"]
+material = ExtResource("3_wy64f")
+radius = 0.1
+height = 0.2
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_ifxc2"]
+material = ExtResource("3_wy64f")
+radius = 0.12
+height = 0.24
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_458fq"]
+material = ExtResource("3_wy64f")
+radius = 0.11
+height = 0.22
+radial_segments = 10
+rings = 6
+
+[sub_resource type="TorusMesh" id="TorusMesh_r4a6a"]
+material = ExtResource("2")
+inner_radius = 0.38
+outer_radius = 0.78
+rings = 14
+ring_segments = 5
+
+[node name="DragonEggModel" type="Node3D" unique_id=1101008638]
 script = ExtResource("1")
 
-[node name="Body" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+[node name="Body" type="Node3D" parent="." unique_id=1319175093]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 
-[node name="Shell" type="MeshInstance3D" parent="Body"]
-mesh = SubResource("Shell")
+[node name="Shell" type="MeshInstance3D" parent="Body" unique_id=1889266191]
+transform = Transform3D(1, 0, 0, 0, 1.38, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_ml5ld")
+
+[node name="SpotA" type="MeshInstance3D" parent="Body" unique_id=1437238623]
+transform = Transform3D(0.8660254, 0, 0.25, 0, 1, 0, -0.5, 0, 0.4330127, 0.2, 0.25, 0.36)
+mesh = SubResource("SphereMesh_4el58")
+
+[node name="SpotB" type="MeshInstance3D" parent="Body" unique_id=63705648]
+transform = Transform3D(0.76604444, 0, -0.3213938, 0, 1, 0, 0.6427876, 0, 0.38302222, -0.3, 0, 0.36)
+mesh = SubResource("SphereMesh_jrpwf")
+
+[node name="SpotC" type="MeshInstance3D" parent="Body" unique_id=233260255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.3, -0.2)
+mesh = SubResource("SphereMesh_ifxc2")
+
+[node name="SpotD" type="MeshInstance3D" parent="Body" unique_id=626553790]
+transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, -0.05, -0.1)
+mesh = SubResource("SphereMesh_458fq")
+
+[node name="Nest" type="MeshInstance3D" parent="Body" unique_id=1990971334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+mesh = SubResource("TorusMesh_r4a6a")
