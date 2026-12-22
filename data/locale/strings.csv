@@ -2017,11 +2017,11 @@ skill.star_chart.name,Tinh Đồ
 skill.star_chart.desc,"Khi Tinh Đồ nằm trong ô, mỗi lần Chỉ huy lướt để lại một ngôi sao tại chỗ bắt đầu lướt trong 30 giây, tối đa 4 sao. Bấm Tinh Đồ: các sao trong 15 m nối với chỗ Chỉ huy đứng thành một vùng, 0,6 giây sau cả vùng nổ, gây sát thương Phép, thêm sát thương cho mỗi sao dùng và làm choáng 3 giây (trừ boss). Không có sao thì vùng là vòng tròn bán kính 3 m"
 bestiary.skill.star_chart.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Chừng nào Tinh Đồ còn nằm trong một ô skill (kể cả lúc đang hồi chiêu), mỗi lần Chỉ huy lướt (lướt thường hay lướt của Tàn Ảnh) thì một ngôi sao lớn hiện ra trong 30 giây tại đúng chỗ bắt đầu lướt. Dùng skill không để lại sao. Tối đa 4 sao: sao thứ năm đẩy sao cũ nhất đi. Sao mờ dần trong 2 giây cuối. Khi bấm Tinh Đồ, các sao trong 15 m quanh Chỉ huy (đo trên mặt đất) được dùng hết; sao xa hơn vẫn đứng đó cho lần sau. Chỗ Chỉ huy đứng lúc bấm luôn là một đỉnh. Không có sao: vùng là vòng tròn bán kính 3 m quanh Chỉ huy (thẻ phóng bán kính này). Một sao: dải rộng 3 m từ Chỉ huy tới sao. Từ hai sao trở lên: đa giác lồi bao Chỉ huy và các sao, nới ra 1 m; nếu các đỉnh gần thẳng hàng thì vùng rộng ít nhất 3 m. Hai đỉnh cách nhau chưa tới 0,5 m được tính là một. Vùng được chốt lúc bấm và không đi theo Chỉ huy. 0,6 giây sau, cả vùng nổ một lần: kẻ địch nào có thân chạm vùng chịu 460%, 600%, 735% sát thương Phép và bị choáng 3 giây (boss không bị choáng), cộng 80%, 104%, 128% cho mỗi sao đã dùng. Vùng vẫn nổ nếu Chỉ huy chết hoặc đã đi chỗ khác. Hồi chiêu tính từ lúc bấm. Sao mất khi bắt đầu lượt chơi mới, khi Chỉ huy chết, khi vào thị trấn, khi vào hoặc ra phòng Thử thách Hiểm họa, hoặc khi Tinh Đồ rời khỏi ô; đổi sang ô khác thì sao còn. Ô skill hiện 4 chấm nhỏ cho số sao đang trong tầm 15 m. Không gây choáng, làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ S."
 skill.fourth_edge.name,Kiếm Khí Thứ Tư
-skill.fourth_edge.desc,"Cứ **4** nhát kiếm, nhát thứ tư phóng thêm một luồng kiếm khí thẳng phía trước."
-bestiary.skill.fourth_edge.notes,"Đếm mọi nhát kiếm thường, trúng hay trượt. Luồng kiếm khí bay **7 m** khi lưỡi kiếm chạm, gây **40 / 60 / 80%** sát thương kiếm và xuyên thêm **1 / 2 / 3** quân sau quân đầu tiên."
+skill.fourth_edge.desc,Nhát chém ngang thứ **4** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
+bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **40 / 60 / 80%** sát thương kiếm và xuyên thêm **1 / 2 / 3** quân sau quân đầu tiên."
 skill.aftershock.name,Dư Chấn
-skill.aftershock.desc,Nhát kiếm trúng từ **3** quân trở lên làm đất quanh Chỉ huy nổ tung và đẩy lùi quân.
-bestiary.skill.aftershock.notes,Vụ nổ gây **50 / 75 / 100%** sát thương kiếm lên mọi quân trong bán kính **3 / 3.25 / 3.5 m** và đẩy chúng lùi **1.5 m**. Nghỉ **0.6 giây** giữa hai lần nổ.
+skill.aftershock.desc,Nhát kiếm trúng từ **3** quân trở lên làm đất nổ tung ngay chỗ chém và đẩy lùi quân.
+bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **50 / 75 / 100%** sát thương kiếm lên mọi quân trong bán kính **3 / 3.25 / 3.5 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
 skill.perfect_rhythm.name,Nhịp Hoàn Hảo
 skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi nhát trước kết thúc để chém một đòn hoàn hảo.
 bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.18 / 0.22 / 0.26 giây** sau khi nhát trước kết thúc gây thêm **60 / 80 / 100%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
@@ -2035,11 +2035,11 @@ skill.kill_streak.name,Chuỗi Giết
 skill.kill_streak.desc,Hạ quân liên tục để tăng tốc đánh. Ngừng tay quá lâu thì mất chuỗi.
 bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **5 / 6 / 8%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
 skill.soul_harvest.name,Thu Hồn
-skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu mọi kỹ năng.
-bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.5 / 0.75 / 1 giây** hồi chiêu của mọi kỹ năng chủ động đang hồi."
+skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu các kỹ năng còn hồi lâu.
+bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.5 / 0.75 / 1 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
 skill.spell_echo.name,Dư Âm Phép
-skill.spell_echo.desc,"Sau khi dùng kỹ năng, **3** nhát kiếm kế tiếp mỗi nhát bắn thêm một tia phép."
-bestiary.skill.spell_echo.notes,Tia phép bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **30 / 45 / 60%** sát thương kỹ năng dạng Phép. Dùng kỹ năng mới thì nạp lại đủ **3** tia.
+skill.spell_echo.desc,"Sau khi dùng kỹ năng, **3** nhát kiếm kế tiếp mỗi nhát phóng thêm một lưỡi phép."
+bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **30 / 45 / 60%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
 skill.spirit_charge.name,Tích Linh Lực
 skill.spirit_charge.desc,Đòn kiếm trúng tích linh lực. Đầy thì kỹ năng kế tiếp mạnh hơn.
 bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **8 / 7 / 6** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **30 / 45 / 60%** sát thương rồi linh lực về 0."

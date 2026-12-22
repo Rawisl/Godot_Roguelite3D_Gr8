@@ -1,8 +1,8 @@
 class_name SoulHarvestPassive
 extends PassiveEffect
 ## Soul Harvest: a kill of the commander drops a soul ball `chance` of the time (at most `max_orbs` at once),
-## which lasts `orb_life` game seconds. Walking within `pickup_radius` takes it: every active skill counting
-## a cooldown gets `cooldown_cut` seconds off.
+## which lasts `orb_life` game seconds. Walking within `pickup_radius` takes it: every active skill with more than
+## `min_cooldown` seconds of cooldown left gets `cooldown_cut` seconds off, never going below `min_cooldown`.
 
 const MATERIAL := preload("res://art/materials/passive_soul.tres")
 const ORB_SIZE := 0.22
@@ -17,7 +17,7 @@ func _ready() -> void:
 
 
 func on_enemy_killed(world_pos: Vector3) -> void:
-	_orbs = _orbs.filter(func(orb: SoulOrb) -> bool: return is_instance_valid(orb) and not orb.is_queued_for_deletion())
+	_orbs.assign(_orbs.filter(func(orb: SoulOrb) -> bool: return is_instance_valid(orb) and not orb.is_queued_for_deletion()))
 	if _orbs.size() >= int(value(&"max_orbs")) or rng.randf() >= value(&"chance"):
 		return
 	drop(world_pos)
@@ -55,6 +55,6 @@ func _on_collected() -> void:
 		return
 	var skills := who.get("skill_runner") as SkillRunner
 	if skills != null:
-		skills.cut_cooldowns(value(&"cooldown_cut"))
+		skills.cut_cooldowns(value(&"cooldown_cut"), value(&"min_cooldown"))
 	PassiveFx.flash(who, who.global_position + Vector3.UP * 1.0, FLASH_RADIUS, MATERIAL)
 	EventBus.sfx_requested.emit(&"kill_gold", who.global_position, -1)

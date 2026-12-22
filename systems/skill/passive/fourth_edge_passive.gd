@@ -1,24 +1,21 @@
 class_name FourthEdgePassive
 extends PassiveEffect
-## Fourth Edge: every `swings`-th plain swing also sends a sword wave straight ahead at the moment the blade
-## lands. The wave deals `wave_damage` percent of a sword hit and goes through `pierce` enemies after the first.
+## Fourth Edge: the `combo_step`-th swing of the sword combo (the 4th: the flat sideways cut) sends a Sword Wave
+## along the cut when its blade lands, drawn as the Sword Wave of the skills and laid flat like that cut. The
+## wave flies `range` metres, `width` metres across, deals `wave_damage` percent of a sword hit and goes through
+## `pierce` enemies after the first.
 
-const MATERIAL := preload("res://art/materials/passive_wave.tres")
 const SPEED := 20.0
-## Size of the wave's look: across, thick, deep.
-const LOOK_SIZE := Vector3(1.6, 0.06, 0.35)
+## Metres ahead of the commander the wave appears, as Phantom Echo's.
+const START := 0.3
 
-## Swings counted towards the next wave.
-var count := 0
 ## Waves waiting for their blade to land: {left: game seconds, dir}.
 var _pending: Array[Dictionary] = []
 
 
 func on_swing_started(swing: Dictionary) -> void:
-	count += 1
-	if count < int(value(&"swings")):
+	if int(swing.get("combo_step", 0)) != int(value(&"combo_step")):
 		return
-	count = 0
 	_pending.append({"left": float(swing.get("strike_in", 0.0)), "dir": swing.get("direction", Vector3.FORWARD)})
 
 
@@ -45,13 +42,16 @@ func fire(dir: Vector3) -> PassiveBolt:
 	var who := caster()
 	if who == null:
 		return null
-	var mesh := BoxMesh.new()
-	mesh.size = LOOK_SIZE
-	var bolt := PassiveBolt.send(who, sword_hit_info(value(&"wave_damage"), dir), who.global_position, dir, mesh, MATERIAL)
+	var width := value(&"width")
+	var distance := value(&"range")
+	var bolt := PassiveBolt.send(who, sword_hit_info(value(&"wave_damage"), dir), who.global_position, dir, null, null)
 	if bolt == null:
 		return null
 	bolt.speed = SPEED
-	bolt.distance = value(&"range")
-	bolt.radius = value(&"width") * 0.5
+	bolt.distance = distance
+	bolt.radius = width * 0.5
 	bolt.hits = int(value(&"pierce")) + 1
+	var fx := who.get_tree().get_first_node_in_group(&"skill_fx")
+	if fx != null and fx.has_method(&"play_sword_wave"):
+		fx.call(&"play_sword_wave", who.global_position, dir, width, distance, SPEED, START)
 	return bolt

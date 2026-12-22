@@ -21,7 +21,8 @@ var _flown := 0.0
 var _hit: Dictionary = {}
 
 
-## Sends a shot shaped by mesh and material from point. Added beside the caster. Null when the caster is gone.
+## Sends a shot shaped by mesh and material from point (no look when mesh is null: something else draws it).
+## Added beside the caster. Null when the caster is gone.
 static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Vector3, mesh: Mesh, material: Material) -> PassiveBolt:
 	if p_caster == null or not is_instance_valid(p_caster) or not p_caster.is_inside_tree() or p_caster.get_parent() == null:
 		return null
@@ -30,11 +31,12 @@ static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Ve
 	bolt.info = p_info
 	var flat := Vector3(p_dir.x, 0.0, p_dir.z)
 	bolt.dir = flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
-	var look := MeshInstance3D.new()
-	look.mesh = mesh
-	look.material_override = material
-	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bolt.add_child(look)
+	if mesh != null:
+		var look := MeshInstance3D.new()
+		look.mesh = mesh
+		look.material_override = material
+		look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bolt.add_child(look)
 	p_caster.get_parent().add_child(bolt)
 	bolt.global_position = Vector3(point.x, point.y + FLY_HEIGHT, point.z)
 	bolt._face()

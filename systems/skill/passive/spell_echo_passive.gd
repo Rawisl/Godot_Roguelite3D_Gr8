@@ -1,13 +1,15 @@
 class_name SpellEchoPassive
 extends PassiveEffect
-## Spell Echo: after an active skill is cast, the next `bolts` plain swings each fire a magic bolt at the
-## nearest enemy within `range` (straight ahead when there is none) when the blade lands. A bolt deals
-## `bolt_damage` percent of the skill base damage, raised like a skill's hit. A new cast fills the bolts again.
+## Spell Echo: after an active skill is cast, the next `bolts` plain swings each fire a flat magic blade,
+## `width` metres across, at the nearest enemy within `range` (straight ahead when there is none) when the
+## blade lands. It deals `bolt_damage` percent of the skill base damage, raised like a skill's hit, to the
+## first enemy it touches. A new cast fills the bolts again.
 
 const MATERIAL := preload("res://art/materials/passive_spell.tres")
 const SPEED := 22.0
-const BOLT_SIZE := 0.18
-const HIT_RADIUS := 0.5
+## Thickness and depth of the blade's look; its width comes from the card.
+const LOOK_THICK := 0.06
+const LOOK_DEPTH := 0.4
 
 ## Bolts the next swings still fire.
 var charges := 0
@@ -50,9 +52,8 @@ func fire(dir: Vector3) -> PassiveBolt:
 		to.y = 0.0
 		if not to.is_zero_approx():
 			dir = to.normalized()
-	var mesh := SphereMesh.new()
-	mesh.radius = BOLT_SIZE
-	mesh.height = BOLT_SIZE * 2.0
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(value(&"width"), LOOK_THICK, LOOK_DEPTH)
 	var bolt := PassiveBolt.send(who, skill_hit_info(value(&"bolt_damage"), Enums.DamageType.MAGIC, dir),
 			who.global_position, dir, mesh, MATERIAL)
 	if bolt == null:
@@ -60,7 +61,7 @@ func fire(dir: Vector3) -> PassiveBolt:
 	bolt.target = target
 	bolt.speed = SPEED
 	bolt.distance = value(&"range") + 2.0
-	bolt.radius = HIT_RADIUS
+	bolt.radius = value(&"width") * 0.5
 	bolt.hits = 1
 	return bolt
 

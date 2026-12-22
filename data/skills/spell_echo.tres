@@ -18,5 +18,6 @@ passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"bolt_damage": PackedFloat32Array(30, 45, 60),
 &"bolts": PackedFloat32Array(3, 3, 3),
-&"range": PackedFloat32Array(8, 8, 8)
+&"range": PackedFloat32Array(8, 8, 8),
+&"width": PackedFloat32Array(1.4, 1.4, 1.4)
 })

@@ -16,9 +16,9 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
+&"combo_step": PackedFloat32Array(4, 4, 4),
 &"pierce": PackedFloat32Array(1, 2, 3),
 &"range": PackedFloat32Array(7, 7, 7),
-&"swings": PackedFloat32Array(4, 4, 4),
 &"wave_damage": PackedFloat32Array(40, 60, 80),
-&"width": PackedFloat32Array(1.6, 1.6, 1.6)
+&"width": PackedFloat32Array(3, 3, 3)
 })

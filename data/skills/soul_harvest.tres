@@ -19,6 +19,7 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"chance": PackedFloat32Array(0.25, 0.25, 0.25),
 &"cooldown_cut": PackedFloat32Array(0.5, 0.75, 1),
 &"max_orbs": PackedFloat32Array(8, 8, 8),
+&"min_cooldown": PackedFloat32Array(4, 4, 4),
 &"orb_life": PackedFloat32Array(6, 6, 6),
 &"pickup_radius": PackedFloat32Array(1.6, 1.6, 1.6)
 })

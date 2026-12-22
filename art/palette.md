@@ -316,11 +316,10 @@ Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) �
 
 ## Thẻ bị động (VFX)
 
-Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vòng tròn trên đất, quả cầu sáng, đường kiếm khí, tia phép và cầu hồn. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vòng tròn trên đất, quả cầu sáng, lưỡi phép và cầu hồn. Kiếm khí của Kiếm Khí Thứ Tư dùng lưỡi Sword Wave của skill chủ động (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
 | Tên | Màu | Dùng cho | File |
 |---|---|---|---|
-| passive_wave | `#FFEB9E` 85% alpha | Kiếm khí của Kiếm Khí Thứ Tư | `art/materials/passive_wave.tres` |
 | passive_burst | `#F29E47` 80% alpha | Vòng chấn động của Dư Chấn | `art/materials/passive_burst.tres` |
 | passive_rhythm | `#FFD64D` 90% alpha | Chớp sáng nhát Nhịp Hoàn Hảo | `art/materials/passive_rhythm.tres` |
 | passive_frost | `#8CD9FF` 80% alpha | Chớp băng khi Lưỡi Băng đóng băng quân | `art/materials/passive_frost.tres` |

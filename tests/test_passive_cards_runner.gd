@@ -200,6 +200,12 @@ func test_commander_hooks() -> void:
 	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 3.5), "cut_cooldowns takes seconds off a counting cooldown")
 	commander.skill_runner.cut_cooldowns(10.0)
 	assert_true(commander.skill_runner.get_cooldown_left(0) == 0.0, "a cooldown never goes below 0")
+	commander.skill_runner._cooldowns[&"whirlwind"] = 5.0
+	commander.skill_runner.cut_cooldowns(1.5, 4.0)
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "a cut with a floor stops at the floor")
+	commander.skill_runner._cooldowns[&"whirlwind"] = 3.0
+	commander.skill_runner.cut_cooldowns(1.5, 4.0)
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 3.0), "a cooldown at or under the floor is not cut")
 	await _clear([commander, grunt])
 
 
@@ -211,14 +217,16 @@ func test_fourth_edge() -> void:
 	var far := _new_enemy(Vector3(0, 0, 5))
 	await _frames(2)
 	var edge := _card(commander, &"fourth_edge", 1) as FourthEdgePassive
-	for i in 3:
-		edge.on_swing_started(_swing(-1.0, false, 0.0))
+	for step in [1, 2, 3, 5, 6, 7]:
+		edge.on_swing_started({"combo_step": step, "strike_in": 0.0, "direction": Vector3.BACK})
 	edge.tick(0.01)
-	assert_true(_bolts().is_empty(), "three swings send no wave")
-	commander.global_basis = Basis.looking_at(Vector3.BACK, Vector3.UP)
-	edge.on_swing_started({"strike_in": 0.0, "direction": Vector3.BACK})
-	edge.tick(0.01)
-	assert_true(_bolts().size() == 1, "the fourth swing sends a wave when the blade lands")
+	assert_true(_bolts().is_empty(), "no other swing of the combo sends a wave")
+	edge.on_swing_started({"combo_step": 4, "strike_in": 0.1, "direction": Vector3.BACK})
+	edge.tick(0.05)
+	assert_true(_bolts().is_empty(), "the fourth swing waits for its blade to land")
+	edge.tick(0.06)
+	assert_true(_bolts().size() == 1, "the fourth swing of the combo sends a wave when the blade lands")
+	assert_true(is_equal_approx(_bolts()[0].radius, 1.5), "the wave is 3 m across")
 	await _frames(40)
 	assert_true(near.health.hp < 1000 and middle.health.hp < 1000, "the level 1 wave hits the first enemy and one more")
 	assert_true(far.health.hp == 1000, "it stops after its pierce")
@@ -236,23 +244,28 @@ func _bolts() -> Array[PassiveBolt]:
 func test_aftershock() -> void:
 	print("\n[GROUP 5] Aftershock")
 	var commander := _new_commander()
-	var a := _new_enemy(Vector3(1.5, 0, 0))
-	var b := _new_enemy(Vector3(-1.5, 0, 0))
-	var outside := _new_enemy(Vector3(0, 0, 6))
+	var a := _new_enemy(Vector3(-0.8, 0, 2))
+	var b := _new_enemy(Vector3(0.8, 0, 2))
+	var c := _new_enemy(Vector3(0, 0, 2.8))
+	var beyond := _new_enemy(Vector3(0, 0, 4.5))
+	var behind := _new_enemy(Vector3(0, 0, -2.5))
 	await _frames(2)
 	var shock := _card(commander, &"aftershock", 1) as AftershockPassive
-	shock.on_sword_hit(1, Vector3.FORWARD, [a, b])
+	shock.on_sword_hit(1, Vector3.BACK, [a, b])
 	assert_true(a.health.hp == 1000, "a swing that hits two enemies does not shake the ground")
-	shock.on_sword_hit(1, Vector3.FORWARD, [a, b, outside])
-	assert_true(a.health.hp < 1000 and b.health.hp < 1000, "three enemies hit: every enemy in reach takes the blast")
-	assert_true(outside.health.hp == 1000, "an enemy outside the radius is untouched")
+	var point := shock.slash_point([a, b, c])
+	assert_true(point.distance_to(Vector3(0, 0, 2.2667)) < 0.01, "the blast sits at the middle of the enemies the swing hit")
+	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
+	assert_true(a.health.hp < 1000 and b.health.hp < 1000 and c.health.hp < 1000, "three enemies hit: every enemy round the cut takes the blast")
+	assert_true(beyond.health.hp < 1000, "an enemy past the cut but within the radius is hit too")
+	assert_true(behind.health.hp == 1000, "an enemy next to the commander but far from the cut is untouched")
 	var after := a.health.hp
-	shock.on_sword_hit(1, Vector3.FORWARD, [a, b, outside])
+	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
 	assert_true(a.health.hp == after, "it rests before the next blast")
 	shock._physics_process(1.0)
-	shock.on_sword_hit(1, Vector3.FORWARD, [a, b, outside])
+	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
 	assert_true(a.health.hp < after, "after the rest it blasts again")
-	await _clear([commander, a, b, outside])
+	await _clear([commander, a, b, c, beyond, behind])
 
 
 func test_perfect_rhythm() -> void:
@@ -350,6 +363,12 @@ func test_soul_harvest() -> void:
 	commander.global_position = Vector3(4.5, 0, 0)
 	orb.tick(0.1)
 	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "taking it cuts 1 s off the cooldown at level 3")
+	commander.skill_runner._cooldowns[&"whirlwind"] = 4.5
+	harvest._on_collected()
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "a cooldown just over 4 s only comes down to 4 s")
+	commander.skill_runner._cooldowns[&"whirlwind"] = 3.0
+	harvest._on_collected()
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 3.0), "a cooldown of 4 s or less is not cut")
 	commander.global_position = Vector3.ZERO
 	var lost := harvest.drop(Vector3(20, 0, 0))
 	lost.tick(7.0)
@@ -378,6 +397,7 @@ func test_spell_echo() -> void:
 	echo._physics_process(0.01)
 	assert_true(echo.charges == 2 and _bolts().size() == 1, "the next swing fires one")
 	assert_true(_bolts()[0].target == grunt, "the bolt goes after the nearest enemy")
+	assert_true(is_equal_approx(_bolts()[0].radius, 0.7), "the magic blade is 1.4 m across")
 	await _frames(30)
 	assert_true(grunt.health.hp < 1000, "the bolt hits it")
 	await _clear([commander, grunt])
