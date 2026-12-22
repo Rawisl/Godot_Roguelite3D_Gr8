@@ -18,7 +18,8 @@ extends Control
 ## params "close" = true, which takes it away (shown or waiting) and shows nothing.
 ## While a reminder's arrow shows (ReminderArrows) the toasts wait: the ones on screen step aside and come
 ## back with the time they had left, new ones are queued. The banner and an alert with params "urgent" =
-## true show all the same, and the arrow steps aside for them.
+## true show all the same, in the place of the oldest one that stepped aside where no other is free, and the
+## arrow steps aside for them.
 ## A banner asked for while the wave deck draws a wave's cards waits for the draw to end: both sit in
 ## the top middle of the screen, and the banner would cover the cards (params "now" skips the wait).
 
@@ -175,7 +176,7 @@ func _try_show(item: Dictionary) -> bool:
 	else:
 		if _held and not item.params.get("urgent", false):
 			return false
-		panel = _toast_for(tier)
+		panel = _toast_for(tier, item.params.get("urgent", false))
 		if panel == null:
 			return false
 		_style_toast(panel, tier)
@@ -193,11 +194,15 @@ func _try_show(item: Dictionary) -> bool:
 		_layout()
 	return true
 
-## A hidden toast, or the oldest one that is not more urgent than the new tier. Null to wait.
-func _toast_for(tier: int) -> PanelContainer:
+## A hidden toast, or the oldest one that is not more urgent than the new tier. Null to wait. An urgent
+## alert takes the place of a toast that stepped aside before it pushes out one on screen.
+func _toast_for(tier: int, urgent: bool) -> PanelContainer:
 	var oldest: PanelContainer = null
+	var aside: PanelContainer = null
 	for toast in _toasts():
 		if toast.get_meta(&"aside", false):
+			if aside == null or int(toast.get_meta(&"order")) < int(aside.get_meta(&"order")):
+				aside = toast
 			continue
 		if not toast.visible:
 			if visible_toast_count() < max_toasts:
@@ -207,6 +212,9 @@ func _toast_for(tier: int) -> PanelContainer:
 			continue
 		if oldest == null or int(toast.get_meta(&"order")) < int(oldest.get_meta(&"order")):
 			oldest = toast
+	if urgent and aside != null:
+		aside.set_meta(&"aside", false)
+		return aside
 	return oldest
 
 func _style_banner(prompt: bool) -> void:
@@ -314,6 +322,12 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 			_fill(panel, key, params)
 			panel.set_meta(&"until", _until(panel, params))
 			panel.set_meta(&"left", _until(panel, params) - TimeManager.real_time)
+			if aside and params.get("urgent", false):
+				panel.set_meta(&"aside", false)
+				panel.set_meta(&"urgent", true)
+				panel.set_meta(&"shown_at", TimeManager.real_time)
+				panel.visible = true
+				_layout()
 			return true
 	for item in _queue:
 		if item.params.get("merge", &"") == group:
