@@ -536,12 +536,13 @@ func test_opening_checkpoint() -> void:
 	SaveManager._flush_on_quit()
 	await _close()
 	await _open(true, false, profile)
-	assert_true(_run.step == S.MOVE and _run.is_quiet(), "An interrupted opening starts again, quiet where it was learned")
+	assert_true(_run.step == S.LEAVE_TOWN and _run.is_quiet() and _hero.town_state.in_town, "An interrupted opening starts again in the quarter, past the steps it learned")
 	assert_true(SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY), "Separate flags survive a retry")
 	assert_true(await _play_to(S.COUNTDOWN, true), "The learned steps only keep the run going")
 	assert_true(not _wm.clock_held and _wm.wave_timer > GameConfig.opening_countdown - 5.0 and not _run.stage.town().gate_held,
 			"Past the first swing before, the wait before wave 1 runs as in any run, with the gate open")
-	assert_true(await _play_to(S.CARD_PASSIVE, true) and await _play_to(S.FREE, true), "And the rest of the opening goes on")
+	assert_true(await _play_to(S.FREE, true), "And the rest of the opening goes on")
+	assert_true(BeginnerRun.cards_learned() and not _steps.has(S.CARD_RISE), "The cards learned before do not come again")
 	assert_true(not _steps.has(&"cast"), "No skill lesson after the Battlecry")
 	assert_true(BeginnerRun.is_learned(S.LESSON_BASICS) and RunLoader.practice_lock(&"combat").is_empty(), "The Battlecry and the cards save the whole opening and unlock combat")
 	await _close()
@@ -843,17 +844,21 @@ func test_potions() -> void:
 	await _open()
 	await _play_to(S.FREE)
 	var bag: TownSupplies = _hero.town_supplies
-	var potions := bag.potions
 	var health: HealthComponent = _hero.health
 	health.take_damage(DamageInfo.true_damage(ceili(health.max_hp * 0.6)))
-	assert_true(await _until(func() -> bool: return _run.step == S.GIFT_POTION, 3.0), "Under half HP the potion lesson comes")
-	assert_true(_run.stage.is_fight_frozen() and _run.gift == S.GIFT_ITEM_POTION and not _run.allows(&"use_potion"), "The fight stands still while the potion flies to its cell")
-	assert_true(await _until(func() -> bool: return _run.step == S.FREE, 4.0) and bag.potions == potions + 1, "It lands in the bag and the run goes on")
-	assert_true(not _run.stage.is_fight_frozen() and BeginnerRun.is_learned(S.GIFT_POTION), "Once for the account")
-	health.heal(9999)
-	health.take_damage(DamageInfo.true_damage(ceili(health.max_hp * 0.6)))
 	await _wait_unpaused(1.0)
-	assert_true(_run.step == S.FREE and bag.potions == potions + 1, "A second time nothing is handed over")
+	assert_true(_run.step == S.FREE and not BeginnerRun.is_learned(S.GIFT_POTION), "Low HP alone hands nothing over")
+	health.heal(9999)
+	var potions := bag.potions
+	# Whether anything stood still while the potion was on its way.
+	var froze: Array[bool] = [false]
+	_run.gift_changed.connect(func(_gift: StringName) -> void: froze[0] = froze[0] or (_run.step == S.GIFT_POTION and _run.stage.is_fight_frozen()))
+	await _start_boss_fight()
+	assert_true(await _until(func() -> bool: return S.GIFT_POTION in _steps, 3.0), "The first boss, once it has come in, brings the potion")
+	assert_true(await _until(func() -> bool: return _run.step == S.FREE, 4.0) and bag.potions == potions + 1, "It lands in the bag and the run goes on")
+	assert_true(not froze[0] and not _run.stage.is_fight_frozen() and BeginnerRun.is_learned(S.GIFT_POTION), "The fight never stopped for it, once for the account")
+	await _wait_unpaused(1.0)
+	assert_true(_steps.count(S.GIFT_POTION) == 1 and bag.potions == potions + 1, "A second time nothing is handed over")
 	await _close()
 
 
@@ -892,7 +897,7 @@ func test_mithril() -> void:
 	await _press_repair()
 	assert_true(await _until(func() -> bool: return _run.mithril_repaired(), 3.0) and wall.get_hp() > hp, "The repair mends the Fortress")
 	assert_true(await _until(func() -> bool: return not _pointer()._has_target, 1.0), "Nothing stays lit once it is mended")
-	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_MITHRIL, 3.0) and not _wm.clock_held, "The break goes on")
+	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_MITHRIL, 8.0) and not _wm.clock_held, "The break goes on once the enlarged bar has shown the repair")
 	await _close()
 
 
@@ -920,11 +925,11 @@ func test_clock_stands_still() -> void:
 			moved.append(_run.step)
 		if not await _play_to(S.next(_run.step)):
 			break
+	assert_true(moved.is_empty() and _run.step == S.COUNTDOWN, "No lesson before wave 1 can be overtaken by a wave %s" % [moved])
 	await _play_to(S.COUNTDOWN2)
+	assert_true(_wm.current_wave == 1 and not _wm.clock_held, "The break before wave 2 runs on its clock")
 	_wm._tick_clock(300.0)
-	if _wm.current_wave != 1 or _wm.wave_state != Enums.WaveState.PREP:
-		moved.append(_run.step)
-	assert_true(moved.is_empty() and _run.step == S.COUNTDOWN2, "No lesson before wave 2 can be overtaken by a wave %s" % [moved])
+	assert_true(_wm.current_wave == 2 and await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, 3.0), "And the run follows when it brings the wave")
 	await _close()
 
 
@@ -1241,7 +1246,7 @@ func test_low_hp_reminder() -> void:
 	_wm.start_combat()
 	_hero.town_supplies.potions = 1
 	_hero.health.take_damage(DamageInfo.true_damage(80))
-	assert_true(told == [&"alert.low_hp_drink"], "Coming down to low HP reminds of the potion")
+	assert_true(told == [&"alert.low_hp_drink_phone" if PhoneInput.enabled else &"alert.low_hp_drink"], "Coming down to low HP reminds of the potion")
 	_hero.health.heal(80)
 	_hero.health.take_damage(DamageInfo.true_damage(80))
 	assert_true(told.size() == 1, "Once a wave")
@@ -1331,7 +1336,6 @@ func test_lessons_left_for_a_later_run() -> void:
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return S.CALL_WAVE in _steps, 6.0), "Which goes on to calling the wave")
 	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and not _wm.clock_held and _rs.equips_boss_drop, "Then the run is a normal one again")
-	_gate()
 	_wm.start_combat()
 	_fall()
 	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall of the account is explained")
@@ -1440,8 +1444,8 @@ func test_every_step_has_text() -> void:
 	print("\n[CASE] test_every_step_has_text")
 	var missing: Array[String] = []
 	for step: StringName in S.ORDER + S.CARD_LESSON + S.ASIDES + [S.REVIVE_PICK, S.REVIVE_BUFF]:
-		if step in [S.FREE, S.WAIT_DASH]:
-			# Nothing shows in them.
+		if step in [S.FREE, S.WAIT_DASH, S.WAIT_CRY] + S.TRIGGERS:
+			# Nothing shows in them, or something is only handed over.
 			continue
 		for key: String in ["beginner.%s.action" % step, "beginner.%s.where" % step, "phone.beginner.%s" % step]:
 			if tr(key) == key:
