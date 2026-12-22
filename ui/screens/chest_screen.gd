@@ -622,7 +622,7 @@ func _show_phase(new_phase: StringName) -> void:
 
 
 ## The cards are done: they go, the screen is light again and the panels come back, with a chest falling
-## again when one is still held.
+## again.
 func _end_reveal() -> void:
 	_token += 1
 	_recap = false
@@ -702,13 +702,13 @@ func _fill_tiles(meta: Dictionary) -> void:
 				tile.show_card(card_id, meta, _skills.get(SkillCard.skill_of(card_id)))
 
 
-## A chest of the chosen type falls out of the portal, when one is held; otherwise the floor stays empty.
+## A chest of the chosen type falls out of the portal, also when none is held: it shows what the type looks
+## like, and the open button stays off.
 func _drop_chest() -> void:
 	_drop_token += 1
 	var token := _drop_token
-	var meta := SaveManager.get_section(SaveManager.META)
 	_busy = false
-	if SkillCollection.chest_count(meta, selected) <= 0 or _closing:
+	if _closing:
 		_chest_shown = false
 		_stage.hide_chest()
 		_refresh_pick()

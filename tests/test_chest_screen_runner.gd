@@ -106,7 +106,8 @@ func test_buttons_and_save_first() -> void:
 	screen.select_chest(&"dusk")
 	assert_true(screen.selected == &"dusk" and screen.open_button.disabled, "no dusk chest, no open")
 	await _wait_idle(screen)
-	assert_true(not screen._chest_shown, "no chest falls for a type that is not held")
+	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_button.disabled,
+			"the chest of a type that is not held falls too, and the open button stays off")
 	screen.select_chest(&"ash")
 	await _wait_idle(screen)
 	assert_true(screen._chest_shown and not screen.open_button.disabled, "the chest of the other type goes and a new one falls")
@@ -123,9 +124,17 @@ func test_buttons_and_save_first() -> void:
 	screen.skip()
 	assert_true(screen.phase == &"pick" and screen.open_button.disabled, "skipping again ends the reveal and shows the panels with no chests")
 	await _wait_idle(screen)
-	assert_true(not screen._chest_shown, "no chest falls when none is held")
+	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_button.disabled,
+			"after the last chest one falls again, and the open button stays off")
 	screen.open_chests(&"ash", 1)
 	assert_true(screen.phase == &"pick", "opening with no chest held does nothing")
+	screen.queue_free()
+	await get_tree().process_frame
+	_begin()
+	screen = await _new_screen()
+	await _wait_idle(screen)
+	assert_true(screen.selected == ChestScreen.CHEST_IDS[0] and screen._chest_shown and screen._stage._pivot.visible
+			and screen.open_button.disabled, "an account with no chest at all still sees the first one fall")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -356,7 +365,8 @@ func test_batches() -> void:
 		await get_tree().process_frame
 		screen.tap()
 	assert_true(screen.phase == &"pick", "a tap after the last screen of them ends the reveal")
-	assert_true(not screen._stage.is_running() and screen._stage.flash == 0.0, "and no light is left over the empty floor")
+	await _wait_idle(screen)
+	assert_true(not screen._stage.is_running() and screen._stage.flash == 0.0, "and no light is left once the next chest has fallen")
 	screen.queue_free()
 	await get_tree().process_frame
 
