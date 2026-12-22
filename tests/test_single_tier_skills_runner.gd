@@ -142,6 +142,32 @@ func _settle() -> void:
 	await get_tree().physics_frame
 
 
+## Waits seconds of game time counted in physics frames, the clock the skills run on. A timer counts drawn frames, so
+## at a low frame rate it can end several skill steps late.
+func _wait_game(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0001:
+		await get_tree().physics_frame
+		left -= get_physics_process_delta_time()
+
+
+## Waits for a picture to free itself, up to 10 s: it also lets its sounds play out, which takes real time.
+func _goes_away(picture: Variant) -> bool:
+	var until := TimeManager.real_time + 10.0
+	while is_instance_valid(picture) and not (picture as Node).is_queued_for_deletion():
+		if TimeManager.real_time > until:
+			return false
+		await get_tree().process_frame
+	return true
+
+
+## Waits until a picture has drawn too: at a low frame rate two physics frames can pass with no _process between.
+func _settle_drawn() -> void:
+	await _settle()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _skill(id: String) -> SkillData:
 	return load("res://data/skills/%s.tres" % id) as SkillData
 
@@ -204,18 +230,18 @@ func test_fox_fire() -> void:
 	await _settle()
 	var effect := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
 	assert_true(effect.effect_length() == 0.0, "the orbs are shots: the cooldown runs from the cast")
-	await TimeManager.wait_game(FoxFireSkill.ORBIT_TIME - 0.1)
+	await _wait_game(FoxFireSkill.ORBIT_TIME - 0.1)
 	assert_true(effect.launched_count() == 0, "no orb leaves before the cast is over")
-	await TimeManager.wait_game(0.2)
+	await _wait_game(0.2)
 	assert_true(effect.launched_count() == 1, "the first orb leaves when the cast ends")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 2, "the next one leaves LAUNCH_GAP seconds later")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 3, "then the third")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP)
 	assert_true(effect.launched_count() == 4, "then the fourth, no more")
 	assert_true(effect.checks_done <= 12, "the orbs look at their target every 0.5 s, not every frame (%d looks)" % effect.checks_done)
-	await TimeManager.wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
+	await _wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
 	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	assert_true(1000 - target.health.hp == 4 * per, "each orb hits the target once (%d vs %d)" % [1000 - target.health.hp, 4 * per])
 	assert_true(1000 - behind.health.hp == 4 * per, "the orbs pierce: the enemy behind the target is hit by each too")
@@ -228,22 +254,22 @@ func test_fox_fire() -> void:
 	target.global_position = Vector3(90, 0, 0)
 	behind.global_position = Vector3(90, 0, 4)
 	var empty := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
-	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + 0.3)
+	await _wait_game(FoxFireSkill.LAST_LAUNCH + 0.3)
 	assert_true(is_instance_valid(empty) and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT, "with no enemy in range every orb waits round the caster")
 	target.global_position = Vector3(3, 0, 0)
-	await TimeManager.wait_game(0.15)
+	await _wait_game(0.15)
 	assert_true(empty.orb_positions().size() == 1 and empty.waiting_indices().size() == FoxFireSkill.ORB_COUNT - 1, "waiting orbs leave one at a time, not together")
-	await TimeManager.wait_game(FoxFireSkill.LAUNCH_GAP * FoxFireSkill.ORB_COUNT)
+	await _wait_game(FoxFireSkill.LAUNCH_GAP * FoxFireSkill.ORB_COUNT)
 	assert_true(empty.waiting_indices().is_empty(), "an enemy that walks into range gets all the waiting orbs")
-	await TimeManager.wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
+	await _wait_game(FoxFireSkill.MAX_HOMING_TIME + FoxFireSkill.STRAIGHT_RANGE / FoxFireSkill.ORB_SPEED + 0.5)
 	target.global_position = Vector3(90, 0, 0)
 	var lonely := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as FoxFireSkill
-	await TimeManager.wait_game(FoxFireSkill.LAST_LAUNCH + FoxFireSkill.WAIT_TIME + 0.3)
+	await _wait_game(FoxFireSkill.LAST_LAUNCH + FoxFireSkill.WAIT_TIME + 0.3)
 	assert_true(not is_instance_valid(lonely) or lonely.is_queued_for_deletion(), "orbs that found no target for WAIT_TIME seconds are gone")
 	target.global_position = Vector3(3, 0, 0)
 	await _settle()
 	var cut := TimedSkill.spawn(FoxFireSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
-	await TimeManager.wait_game(FoxFireSkill.ORBIT_TIME + 0.1)
+	await _wait_game(FoxFireSkill.ORBIT_TIME + 0.1)
 	commander.free()
 	await _settle()
 	assert_true(not is_instance_valid(cut) or cut.is_queued_for_deletion(), "the effect goes when its caster is gone")
@@ -267,13 +293,13 @@ func test_wind_step() -> void:
 	await get_tree().physics_frame
 	assert_true(is_equal_approx(stats.get_value(&"move_speed"), base_speed * (1.0 + data.get_value(&"speed", 1))), "the caster runs faster while it lasts")
 	assert_true(effect.effect_length() == WindStepSkill.DURATION, "the cooldown waits for the buff")
-	await TimeManager.wait_game(WindStepSkill.PULSE + 0.1)
+	await _wait_game(WindStepSkill.PULSE + 0.1)
 	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	assert_true(1000 - near.health.hp == per, "the first pulse hits an enemy in the circle once (%d vs %d)" % [1000 - near.health.hp, per])
 	assert_true(near._nudge_timer > 0.0 and is_equal_approx(near._nudge_offset.length(), data.get_value(&"push", 1)), "the pulse slides it out by push metres")
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0 and wall.health.hp < wall.health.max_hp, "a knockback-immune unit stays put and still takes damage")
 	assert_true(far.health.hp == far.health.max_hp, "an enemy outside the circle is not hit")
-	await TimeManager.wait_game(WindStepSkill.DURATION)
+	await _wait_game(WindStepSkill.DURATION)
 	assert_true(is_equal_approx(stats.get_value(&"move_speed"), base_speed), "the speed is given back when it ends")
 	assert_true(1000 - near.health.hp == 6 * per, "six pulses in all (%d vs %d)" % [1000 - near.health.hp, 6 * per])
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the effect frees itself")
@@ -308,12 +334,12 @@ func test_torrent() -> void:
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0 and wall.health.hp < wall.health.max_hp, "a knockback-immune unit stays put but is hurt")
 	assert_true(outside.health.hp == outside.health.max_hp and not outside._slows.has(TorrentSkill.SLOW_SOURCE), "an enemy outside is untouched")
 	var per_tick := DamageInfo.skill_hit(data.get_value(&"pool_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	await TimeManager.wait_game(TorrentSkill.POOL_TICK + 0.1)
+	await _wait_game(TorrentSkill.POOL_TICK + 0.1)
 	assert_true(1000 - inside.health.hp == per + per_tick, "the pool hits once each POOL_TICK (%d vs %d)" % [1000 - inside.health.hp, per + per_tick])
-	await TimeManager.wait_game(data.get_value(&"pool_time", 1) - 0.4 - TorrentSkill.POOL_TICK - 0.1)
+	await _wait_game(data.get_value(&"pool_time", 1) - 0.4 - TorrentSkill.POOL_TICK - 0.1)
 	assert_true(inside._slows.size() == 1 and inside._slows.has(TorrentSkill.SLOW_SOURCE), "standing in the pool only refreshes the one slow")
 	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the pool is still there before its time is up")
-	await TimeManager.wait_game(0.6)
+	await _wait_game(0.6)
 	assert_true(1000 - inside.health.hp == per + 4 * per_tick, "the pool hits four times in all (%d vs %d)" % [1000 - inside.health.hp, per + 4 * per_tick])
 	assert_true(outside.health.hp == outside.health.max_hp, "the pool never reaches outside its circle")
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the pool goes after pool_time")
@@ -345,9 +371,9 @@ func test_mirror_fox() -> void:
 	assert_true(near._taunt_target() == decoy, "a taunted unit keeps going for the decoy, not the commander")
 	var per_pulse := DamageInfo.skill_hit(data.get_value(&"pulse_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var per_blast := DamageInfo.skill_hit(data.get_value(&"explode_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
-	await TimeManager.wait_game(MirrorFoxSkill.PULSE + 0.1)
+	await _wait_game(MirrorFoxSkill.PULSE + 0.1)
 	assert_true(1000 - near.health.hp == per_pulse, "the first pulse cuts once (%d vs %d)" % [1000 - near.health.hp, per_pulse])
-	await TimeManager.wait_game(MirrorFoxSkill.DURATION)
+	await _wait_game(MirrorFoxSkill.DURATION)
 	var pulses := MirrorFoxSkill.PULSE_COUNT
 	assert_true(pulses == 4 and MirrorFoxSkill.DURATION == 5.0 and pulses * MirrorFoxSkill.PULSE < MirrorFoxSkill.DURATION, "five seconds: a pulse each second for four, then the blast alone")
 	assert_true(1000 - near.health.hp == pulses * per_pulse + per_blast, "every pulse and the blast (%d vs %d)" % [1000 - near.health.hp, pulses * per_pulse + per_blast])
@@ -408,7 +434,7 @@ func test_spirit_shield() -> void:
 	assert_true(wall.knockback_immune and wall._nudge_timer <= 0.0, "a knockback-immune unit stays put")
 	assert_true(runner.get_cooldown_left(0) <= runner.cooldown_of(&"spirit_shield") + 0.05,
 			"a shield that broke early starts the cooldown from the break (%.2f)" % runner.get_cooldown_left(0))
-	await TimeManager.wait_game(CommanderShield.CONTROL_GRACE + 0.05)
+	await _wait_game(CommanderShield.CONTROL_GRACE + 0.05)
 	commander.take_damage(blow.call())
 	assert_true(commander.health.hp < hp, "once it is over a blow goes through again")
 	# A shield that runs out of time bursts too, and hands the cooldown over at the end.
@@ -420,7 +446,7 @@ func test_spirit_shield() -> void:
 	runner.activate(0)
 	await _settle()
 	assert_true(attacker._nudge_timer <= 0.0, "the burst has not gone off while the shield stands")
-	await TimeManager.wait_game(SpiritShieldSkill.DURATION + 0.2)
+	await _wait_game(SpiritShieldSkill.DURATION + 0.2)
 	assert_true(not commander.shield.active and not commander.shield.broke, "a shield that times out is not broken")
 	assert_true(attacker._nudge_timer > 0.0, "a shield that runs out of time bursts too")
 	assert_true(attacker.health.max_hp - attacker.health.hp == blast, "the burst hurts the enemies round it (%d vs %d)" % [attacker.health.max_hp - attacker.health.hp, blast])
@@ -456,9 +482,9 @@ func test_phantom_echo() -> void:
 	assert_true(inside.health.hp == inside.health.max_hp, "nothing is hit before the first echo lands")
 	# The echo's swing strikes strike_in after it starts; its wave then flies out to the enemy.
 	var flight := (reach - 1.0) / GameConfig.skill_sword_wave_speed + 0.1
-	await TimeManager.wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + flight)
+	await _wait_game(PhantomEchoSkill.ECHO_DELAY + 0.2 + flight)
 	assert_true(inside.health.max_hp - inside.health.hp == one, "the wave of the first echo hits for damage (%d vs %d)" % [inside.health.max_hp - inside.health.hp, one])
-	await TimeManager.wait_game(0.45 + 0.05)
+	await _wait_game(0.45 + 0.05)
 	assert_true(inside.health.max_hp - inside.health.hp == one * 2, "the second echo hits right after the first")
 	assert_true(behind.health.hp == behind.health.max_hp, "an enemy behind the phantom is not hit")
 	assert_true(beyond.health.hp == beyond.health.max_hp, "an enemy past the end of the wave is not hit")
@@ -503,12 +529,12 @@ func test_arcane_lance() -> void:
 	var lance := TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as ArcaneLanceSkill
 	lance.lateral = 0.0
 	var step := 0.05
-	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE * 0.5)
+	await _wait_game(ArcaneLanceSkill.CHARGE * 0.5)
 	assert_true(launches.is_empty() and first.health.hp == first.health.max_hp, "no lance has left while the caster gathers")
 	clock[0] = ArcaneLanceSkill.CHARGE * 0.5
 	var pairs := ArcaneLanceSkill.LANCES / 2
 	for i in int((ArcaneLanceSkill.CHARGE * 0.5 + ArcaneLanceSkill.PAIR_GAP * pairs + length / ArcaneLanceSkill.SPEED + 0.4) / step):
-		await TimeManager.wait_game(step)
+		await _wait_game(step)
 		clock[0] += step
 	assert_true(launches.size() == ArcaneLanceSkill.LANCES, "every lance leaves (%d of %d)" % [launches.size(), ArcaneLanceSkill.LANCES])
 	assert_true(launches.size() > 2 and absf((launches[1] - launches[0]) - ArcaneLanceSkill.LANCE_GAP) <= step + 0.001, "the two lances of a pair leave LANCE_GAP apart")
@@ -520,7 +546,7 @@ func test_arcane_lance() -> void:
 	# With the default spread the lances start to either side of the caster, never farther than LATERAL.
 	places.clear()
 	TimedSkill.spawn(ArcaneLanceSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
-	await TimeManager.wait_game(ArcaneLanceSkill.CHARGE + ArcaneLanceSkill.PAIR_GAP * pairs + 0.1)
+	await _wait_game(ArcaneLanceSkill.CHARGE + ArcaneLanceSkill.PAIR_GAP * pairs + 0.1)
 	var widest := 0.0
 	for place in places:
 		widest = maxf(widest, absf(place.x))
@@ -560,12 +586,12 @@ func test_celestial_rupture() -> void:
 	TimedSkill.spawn(CelestialRuptureSkill.new(), commander, data, 1, 1.0, point, true)
 	var times := CelestialRuptureSkill.HIT_TIMES
 	var shares := CelestialRuptureSkill.HIT_SHARES
-	await TimeManager.wait_game(times[0] * 0.5)
+	await _wait_game(times[0] * 0.5)
 	assert_true(pulses[0] == 0 and struck.is_empty() and centre.health.hp == centre.health.max_hp, "nothing is hit while the circle shows")
 	var dealt := 0
 	var at := times[0] * 0.5
 	for i in times.size():
-		await TimeManager.wait_game(times[i] - at + 0.05)
+		await _wait_game(times[i] - at + 0.05)
 		at = times[i] + 0.05
 		var expected := 0
 		for k in i + 1:
@@ -576,7 +602,7 @@ func test_celestial_rupture() -> void:
 	assert_true(inside.health.max_hp - inside.health.hp == dealt, "every enemy in the circle takes every burst")
 	assert_true(dealt <= one + 2 and dealt >= one - 2, "the three bursts add up to the skill's damage (%d vs %d)" % [dealt, one])
 	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the circle is not hit")
-	await TimeManager.wait_game(0.5)
+	await _wait_game(0.5)
 	assert_true(centre.health.max_hp - centre.health.hp == dealt, "it hits no more after the last burst")
 	for node: Node in [commander, inside, centre, outside]:
 		node.free()
@@ -584,17 +610,21 @@ func test_celestial_rupture() -> void:
 
 func test_hit_stop() -> void:
 	print("\n[GROUP 10] Global hit stop")
+	# The real clock is moved by hand: at a low frame rate one frame is longer than the times checked here.
+	var pass_real := func(seconds: float) -> void:
+		TimeManager.real_time += seconds
+		TimeManager._end_hit_stop_when_due()
 	TimeManager.reset()
 	TimeManager.hit_stop(0.05)
 	assert_true(TimeManager.is_hit_stopped() and Engine.time_scale < 0.1, "a hit stop holds the game all but still")
 	TimeManager.hit_stop(5.0)
-	await TimeManager.wait_real(0.08)
+	pass_real.call(0.08)
 	assert_true(TimeManager.is_hit_stopped(), "a longer hit stop asked while one runs lengthens it, capped at HIT_STOP_MAX")
-	await TimeManager.wait_real(TimeManager.HIT_STOP_MAX + 0.1)
+	pass_real.call(TimeManager.HIT_STOP_MAX + 0.1)
 	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, float(TimeManager.get_time_scale())), "the game runs again at its own speed afterwards")
 	TimeManager.hit_stop(0.05)
 	assert_true(not TimeManager.is_hit_stopped(), "no hit stop starts right after one ended")
-	await TimeManager.wait_real(TimeManager.HIT_STOP_GAP + 0.05)
+	pass_real.call(TimeManager.HIT_STOP_GAP + 0.05)
 	TimeManager.hit_stop(0.05)
 	assert_true(TimeManager.is_hit_stopped(), "one starts again once the gap has passed")
 	TimeManager.reset()
@@ -714,7 +744,7 @@ func test_spirit_talisman() -> void:
 	assert_true(flying.size() == 1 and (flying[0].pos as Vector3).distance_to(slots[0]) < 5.0 and fx._mm.visible_instance_count == 8,
 			"the effect can read where the flying one is and still draws all eight")
 	effect.set_physics_process(true)
-	await TimeManager.wait_game(0.6)
+	await _wait_game(0.6)
 	assert_true(target.health.max_hp - target.health.hp == per, "the talisman blasts its enemy once (%d vs %d)" % [target.health.max_hp - target.health.hp, per])
 	assert_true(inside.health.max_hp - inside.health.hp == per, "an enemy inside the red blast takes it too")
 	assert_true(outside.health.hp == outside.health.max_hp, "an enemy outside the blast does not")
@@ -727,9 +757,9 @@ func test_spirit_talisman() -> void:
 	var bystander := _new_enemy(GRUNT, Vector3(0.8, 0, -7))
 	await _settle()
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [gone])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.1)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.1)
 	gone.free()
-	await TimeManager.wait_game(0.8)
+	await _wait_game(0.8)
 	assert_true(bystander.health.max_hp - bystander.health.hp == per and blasts.size() == 2, "a talisman whose enemy is gone blasts where it stood")
 	effect.free()
 	fx.free()
@@ -743,7 +773,7 @@ func test_spirit_talisman() -> void:
 	full.blast.connect(func(index: int, _point: Vector3, is_last: bool) -> void: all.append([index, is_last]))
 	for i in 10:
 		EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.8)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 0.8)
 	assert_true(target.health.max_hp - target.health.hp == 8 * per, "ten swings, eight talismans (%d vs %d)" % [target.health.max_hp - target.health.hp, 8 * per])
 	assert_true(all.size() == 8 and all.filter(func(entry: Array) -> bool: return entry[1]).size() == 1 and all[7][1], "only the last blast is marked as the last")
 	assert_true(not is_instance_valid(full) or full.is_queued_for_deletion(), "the cast ends when the last talisman has landed")
@@ -754,10 +784,10 @@ func test_spirit_talisman() -> void:
 	late._kinds.fill(SpiritTalismanSkill.Kind.RED)
 	late.elapsed = 7.95
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(0.1)
+	await _wait_game(0.1)
 	assert_true(not late.is_sending(), "after the time is up no new talisman is taken")
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [target])
-	await TimeManager.wait_game(0.8)
+	await _wait_game(0.8)
 	assert_true(target.health.max_hp - target.health.hp == per, "the one called in time landed, the later swing did nothing (%d vs %d)" % [target.health.max_hp - target.health.hp, per])
 	assert_true(not is_instance_valid(late) or late.is_queued_for_deletion(), "the cast ends once it has landed, the unused talismans do nothing")
 
@@ -771,16 +801,16 @@ func test_spirit_talisman() -> void:
 	colours._kinds.assign([SpiritTalismanSkill.Kind.YELLOW, SpiritTalismanSkill.Kind.BLUE, SpiritTalismanSkill.Kind.WHITE])
 	colours._kinds.resize(SpiritTalismanSkill.TALISMAN_COUNT)
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [yellow_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.2)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.2)
 	assert_true(not is_instance_valid(yellow_foe._stun_halo), "a stun of 0.5 s is too short for stars over the head")
 	assert_true(yellow_foe.health.max_hp - yellow_foe.health.hp == plain and yellow_foe.current_state == Enums.EnemyState.STAGGER and yellow_foe.stagger_timer <= 0.5,
 			"a yellow talisman hits for the plain damage and stuns for 0.5 s (%d vs %d)" % [yellow_foe.health.max_hp - yellow_foe.health.hp, plain])
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [blue_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.5)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 1.5)
 	assert_true(blue_foe.health.max_hp - blue_foe.health.hp == plain and blue_foe.slow_timer > 0.0 and is_equal_approx(blue_foe.get_slow_factor(), 0.5),
 			"a blue talisman slows the enemy by half (%.2f)" % blue_foe.get_slow_factor())
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [white_foe])
-	await TimeManager.wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 2.6)
+	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 2.6)
 	assert_true(white_foe.health.max_hp - white_foe.health.hp == plain and white_foe._nudge_timer > 0.0 and is_equal_approx(white_foe._nudge_offset.length(), 1.0),
 			"a white talisman starts a 1 m push (%.2f m)" % white_foe._nudge_offset.length())
 	assert_true(white_mate.health.hp == white_mate.health.max_hp, "the non red colours leave an enemy 1.4 m from the target alone")
@@ -934,6 +964,12 @@ func test_mirror_fox_chase() -> void:
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
 	var spot := Vector3(-3.0, 0, 0)
+	# The units walk with physics on: with no floor they fall off the map and are removed before the check.
+	var ground := StaticBody3D.new()
+	var ground_shape := CollisionShape3D.new()
+	ground_shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(ground_shape)
+	add_child(ground)
 	var units: Array[Enemy] = []
 	for i in 3:
 		var unit := _new_enemy(GRUNT, Vector3(2.0, 0, float(i) * 1.5 - 1.5))
@@ -943,19 +979,18 @@ func test_mirror_fox_chase() -> void:
 	GameConfig.max_aggro_melee = 1
 	await _settle()
 	var decoy := TimedSkill.spawn(MirrorFoxSkill.new(), commander, data, 1, 1.0, spot, true)
-	await TimeManager.wait_game(1.5)
+	await _wait_game(1.5)
 	var advancing := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.ADVANCE)
 	var holders := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.CHASE or u.current_state == Enums.EnemyState.ATTACK)
 	var waiting := units.filter(func(u: Enemy) -> bool: return u.current_state == Enums.EnemyState.WAIT)
 	assert_true(advancing.is_empty() and holders.size() >= 1, "taunted units chase the decoy instead of walking on (%d chasing, %d advancing)" % [holders.size(), advancing.size()])
 	var near_ring := not waiting.is_empty()
 	for unit: Enemy in waiting:
-		# Level ground only: the test world has no floor, the units fall.
 		var flat := Vector2(unit.global_position.x - decoy.global_position.x, unit.global_position.z - decoy.global_position.z)
 		near_ring = near_ring and flat.length() <= GameConfig.crowd_wait_ring + 1.0
 	assert_true(near_ring, "the units the crowd limit holds back wait on the ring round the decoy (%d waiting)" % waiting.size())
 	GameConfig.max_aggro_melee = limit
-	for node: Node in [commander, decoy] + units:
+	for node: Node in [commander, decoy, ground] + units:
 		node.free()
 
 
@@ -1061,8 +1096,7 @@ func test_soul_lantern() -> void:
 	assert_true(not is_instance_valid(effect) or effect.is_queued_for_deletion(), "the cast is over after 12 s")
 	await get_tree().process_frame
 	assert_true(not fx._lantern.visible and fx._drifting.size() == 8, "the lantern is gone and eight wisps drift up")
-	await TimeManager.wait_game(2.5)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself when the wisps have faded")
+	assert_true(await _goes_away(fx), "the picture frees itself when the wisps have faded")
 
 	# The commander dies first: the lantern goes at once.
 	foe.health.hp = foe.health.max_hp
@@ -1198,8 +1232,7 @@ func test_blood_pact() -> void:
 		var offset := (spike.pos as Vector3) - commander.global_position
 		reach = maxf(reach, Vector2(offset.x, offset.z).length() + fx.spike_width * 0.5)
 	assert_true(is_equal_approx(reach, 5.0), "the last ring of spikes ends on the 5 m edge (%f)" % reach)
-	await TimeManager.wait_game(1.6)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself once the spikes have crumbled")
+	assert_true(await _goes_away(fx), "the picture frees itself once the spikes have crumbled")
 
 	# A cut before the burst: no burst, nothing left drawn.
 	health.hp = 100
@@ -1386,8 +1419,7 @@ func test_eclipse() -> void:
 	cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the ring away, with the ward and its bar, and the picture frees itself")
+	assert_true(await _goes_away(fx), "a cut cast takes the ring away, with the ward and its bar, and the picture frees itself")
 
 	# A dead commander ends the cast: nothing more is hit.
 	var late := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
@@ -1628,8 +1660,7 @@ func test_spirit_line() -> void:
 	assert_true(float(ShaderParams.get_param(fx._ribbon, &"crack")) >= 0.0 and fx._stage == SpiritLineFx.Stage.BREAKING, "at the end the ribbon starts to break")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(1.2)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself after the dust")
+	assert_true(await _goes_away(fx), "the picture frees itself after the dust")
 	var cut_cast := TimedSkill.spawn(SpiritLineSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritLineSkill
 	cut_cast.set_physics_process(false)
 	var cut_fx := SpiritLineFx.new()
@@ -1638,8 +1669,7 @@ func test_spirit_line() -> void:
 	cut_cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(cut_fx) or cut_fx.is_queued_for_deletion(), "a line cut short takes the picture away at once")
+	assert_true(await _goes_away(cut_fx), "a line cut short takes the picture away at once")
 	feel.free()
 	commander.free()
 
@@ -1808,7 +1838,9 @@ func test_mirror_array() -> void:
 	var fx := MirrorArrayFx.new()
 	add_child(fx)
 	fx.setup(cast, feel, RewardConfig.Tier.A, 1.0)
-	await get_tree().process_frame
+	# Drawn by hand: a long frame would fade the ring of the blast before it is checked.
+	fx.set_process(false)
+	fx._process(0.016)
 	assert_true(fx._mirrors.multimesh.instance_count == 5 and fx._ribbon.multimesh.instance_count == 11 and fx._band.multimesh.instance_count == 11
 			and is_equal_approx((fx._mirrors.multimesh.mesh as QuadMesh).size.y, 1.6), "one MultiMesh of five mirrors 1.6 m tall and eleven beam legs")
 	var band_transform := fx._band_transforms[0]
@@ -1818,16 +1850,16 @@ func test_mirror_array() -> void:
 			"the band is drawn before and lies under the enemy markers")
 	assert_true(fx._facings[1].is_equal_approx(MirrorArraySkill.mirror_facings(cast.origin(), cast.places())[1]), "a mirror in the picture faces in toward the middle")
 	_tick_to(cast, 1.61)
-	await get_tree().process_frame
+	fx._process(0.016)
 	assert_true(not fx._beat_played, "no main beat before a mirror shatters")
 	_tick_to(cast, 1.9)
-	await get_tree().process_frame
+	fx._process(0.016)
 	var shards := _live_sprites(fx._sprites, SkillSprites.KIND_FRAGMENT).size()
 	assert_true(fx._beat_played and shards > 0 and shards <= 60, "the main beat plays once at the first shatter and the shards number at most 60 (%d)" % shards)
 	var ring_sizes := _live_sprites(fx._sprites, SkillSprites.KIND_RING).map(func(p: Dictionary) -> float: return p.size)
 	assert_true(ring_sizes.any(func(size: float) -> bool: return is_equal_approx(size, 2.0 * 2.0 / 0.95)), "the ground ring of a blast reaches the blast's radius")
-	await TimeManager.wait_game(1.5)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "the picture frees itself after the shards fade")
+	fx.set_process(true)
+	assert_true(await _goes_away(fx), "the picture frees itself after the shards fade")
 	var cut_cast := TimedSkill.spawn(MirrorArraySkill.new(), commander, data, 1, 1.0, commander.global_position, true) as MirrorArraySkill
 	cut_cast.set_physics_process(false)
 	var cut_fx := MirrorArrayFx.new()
@@ -1836,8 +1868,7 @@ func test_mirror_array() -> void:
 	cut_cast.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(0.8)
-	assert_true(not is_instance_valid(cut_fx) or cut_fx.is_queued_for_deletion(), "an array cut short takes the picture away at once")
+	assert_true(await _goes_away(cut_fx), "an array cut short takes the picture away at once")
 	feel.free()
 	commander.free()
 
@@ -2501,7 +2532,7 @@ func test_moon_beat() -> void:
 			"three half hits on the near enemy, none beyond 3.5 m, all three beats missed (%d vs %d)" % [_hp_lost(none.near), 3 * half])
 	assert_true(none.moments.count(&"miss") == 3 and none.moments.count(&"bell") == 3 and none.moments.count(&"tick") == 2 and not none.moments.has(&"wave"),
 			"a jump of three seconds still gives two ticks, three bells and three misses (%s)" % [none.moments])
-	await get_tree().process_frame
+	# Checked at once: a frame later the effect may be freed already.
 	assert_true(none.effect.is_queued_for_deletion(), "the effect is over after the last window")
 	_beat_free(none)
 	await _settle()
@@ -2672,30 +2703,29 @@ func test_moon_beat() -> void:
 	add_child(fx)
 	fx.setup(drawn, feel, RewardConfig.Tier.B, 1.0)
 	drawn.set_clock(0.3)
-	await _settle()
+	await _settle_drawn()
 	assert_true(is_equal_approx(float(ShaderParams.get_param(fx._ground, &"ring")), MoonBeatSkill.ring_radius_at(0.3))
 			and is_equal_approx(float(ShaderParams.get_param(fx._ground, &"target")), 1.0), "the ring is at the skill's distance and the line at 1 m (%s %s)" % [ShaderParams.get_param(fx._ground, &"ring"), ShaderParams.get_param(fx._ground, &"target")])
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 0.0, "the line is thin outside the window")
 	drawn.set_clock(big - 0.11)
-	await _settle()
+	await _settle_drawn()
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 1.0, "the line is thick while a press counts")
 	drawn.set_clock(big - 0.03)
 	drawn.repress()
 	drawn.set_clock(big - 0.03)
-	await _settle()
+	await _settle_drawn()
 	var pips: Vector3 = ShaderParams.get_param(fx._ground, &"pips")
 	assert_true(float(ShaderParams.get_param(fx._ground, &"counting")) == 0.0 and pips == Vector3(1, 0, 0), "after the beat took its press the line is thin again and the first pip shows a hit")
 	assert_true(fx._waves.size() == 1 and fx._waves[0].on_beat and is_equal_approx(float(fx._waves[0].radius), 6.0), "a wave on the beat ends on the 6 m radius")
 	drawn.set_clock(MoonBeatSkill.window_end(1) + 0.01)
-	await _settle()
+	await _settle_drawn()
 	pips = ShaderParams.get_param(fx._ground, &"pips")
 	var missed: Dictionary = fx._waves.back()
 	assert_true(pips == Vector3(1, 2, 0) and not missed.on_beat and is_equal_approx(float(missed.radius), small_radius), "a miss shows its pip and its wave ends on 3.5 m")
 	drawn.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await TimeManager.wait_game(1.0)
-	assert_true(not is_instance_valid(fx) or fx.is_queued_for_deletion(), "a cut cast takes the picture away and it frees itself")
+	assert_true(await _goes_away(fx), "a cut cast takes the picture away and it frees itself")
 	feel.free()
 	commander.free()
 
