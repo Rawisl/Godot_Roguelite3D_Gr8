@@ -724,7 +724,8 @@ func acknowledge_notice() -> void:
 			var offers := data.card_offers.duplicate()
 			offers[0] = {"cards": [&"sword_wave", &"firebomb", &"blade_rain"]}
 			stage.rewards().start_guided_offers(offers)
-			stage.ensure_gold(_all_cards_price(data.card_offers))
+			# Any of the three can be bought, also one dearer than the whole set of the first run.
+			stage.ensure_gold(maxi(_all_cards_price(data.card_offers), _card_price()))
 			_go(BeginnerSteps.CARD_RISE)
 		&"gold":
 			stage.gold().add(10000, true, false)
