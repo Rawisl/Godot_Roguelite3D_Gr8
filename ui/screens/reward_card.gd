@@ -79,15 +79,6 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var price_flash_time := 0.4
 ## Font size of the description on phones (the scene's size is for PC).
 @export var phone_desc_size := 26
-@export_group("Compact")
-## The small card risen beside the drawer's tab: kind, icon, name and price only, the rest in the tooltip.
-## Set before the card enters the tree. Its icon, font sizes and margins (sides, bottom).
-@export var compact := false
-@export var compact_icon := 52.0
-@export var compact_name_size := 18
-@export var compact_kind_size := 14
-@export var compact_price_size := 19
-@export var compact_margins := Vector2(8, 36)
 
 var _card: Dictionary = {}
 var _picked := false
@@ -118,8 +109,6 @@ func _ready() -> void:
 	if PhoneInput.enabled:
 		# The drawer is small on a phone screen: the description reads larger there.
 		_desc.add_theme_font_size_override(&"font_size", phone_desc_size)
-	if compact:
-		_make_compact()
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
 	pressed.connect(_on_pressed)
@@ -135,25 +124,6 @@ func _ready() -> void:
 	_build_lock()
 	_build_tags()
 	_build_grey()
-
-func _make_compact() -> void:
-	_desc.hide()
-	_icon.custom_minimum_size = Vector2.ONE * compact_icon
-	_name.add_theme_font_size_override(&"font_size", compact_name_size)
-	_name.max_lines_visible = 2
-	_name.add_theme_constant_override(&"line_spacing", -4)
-	_kind.add_theme_font_size_override(&"font_size", compact_kind_size)
-	price_font_size = compact_price_size
-	price_icon_size = Vector2.ONE * (compact_price_size + 4)
-	price_height = compact_price_size + 8.0
-	price_margin = compact_margins.x
-	lock_icon_size *= 0.5
-	var margin := $Margin as MarginContainer
-	for side: StringName in [&"margin_left", &"margin_right", &"margin_top"]:
-		margin.add_theme_constant_override(side, int(compact_margins.x))
-	margin.add_theme_constant_override(&"margin_bottom", int(compact_margins.y))
-	($Margin/Body as VBoxContainer).add_theme_constant_override(&"separation", 3)
-
 
 ## The black and white layer goes last, so it covers every part of the card; the copy just before it
 ## takes the screen as drawn up to this card (the whole viewport: a rect copy misses the HUD's scaling).
@@ -386,7 +356,7 @@ func show_card(card: Dictionary) -> void:
 	var is_new: bool = card.get("is_new", false) and not (data != null and data.tower_upgrade)
 	_new_tag.visible = is_new
 	# A new card says so on its icon, so the level line is left out.
-	_level.visible = not is_new and not compact
+	_level.visible = not is_new
 	if data != null and data.tower_upgrade:
 		# The pick upgrades a random tower, so there is no level of the card itself to show.
 		_level.text = tr(&"reward.level.random_tower")

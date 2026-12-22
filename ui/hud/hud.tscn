@@ -415,10 +415,9 @@ layout_mode = 1
 [node name="BossIntro" parent="Root" unique_id=297996740 instance=ExtResource("20_bintro")]
 layout_mode = 1
 
-[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar", "rise_clear_of") instance=ExtResource("18_rwpck")]
+[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar") instance=ExtResource("18_rwpck")]
 active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
-rise_clear_of = [NodePath("../WeaponSwapCell"), NodePath("../BattleCryCell"), NodePath("../DashCell"), NodePath("../SuppliesBar"), NodePath("../BossBar")]
 layout_mode = 1
 
 [node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel", "active_slots", "fortress_repair", "fortress_bar") instance=ExtResource("61_spot")]

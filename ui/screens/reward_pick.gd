@@ -10,8 +10,7 @@ extends "res://ui/screens/reward_drawer.gd"
 ## still has its effect on the field is locked. The run never pauses for the drawer; while it is paused
 ## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
-## least one. A card the gold has just come to cover also rises small beside the tab of the shut drawer
-## and can be bought there. Talks to RewardService through EventBus only; the swap icons read the skill runner to
+## least one. Talks to RewardService through EventBus only; the swap icons read the skill runner to
 ## lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
@@ -47,25 +46,21 @@ const CARD_SIZE := Vector2(340, 440)
 @export var locked_tint := Color(1, 1, 1, 0.35)
 ## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
 @export var swap_canvas_layer := 20
-@export_group("Quick buy")
-## While the drawer is shut, a card the gold has just come to cover rises small beside its tab, shines
-## once and stays a while: a press buys it there. Seconds to rise and sink, of the shine, that it stays,
-## that it waits once the mouse leaves it, and before it takes a press. Reduced motion keeps it still.
-@export var rise_time := 0.18
-@export var rise_shine_time := 0.35
-@export var rise_stay := 6.0
-@export var rise_linger := 0.8
-@export var rise_guard := 0.35
-## Size of a risen card, its largest zoom on a phone, the gap between two and the room to the edge of the
-## screen, in screen pixels.
-@export var rise_size := Vector2(168, 180)
-@export var rise_zoom_phone := 1.15
-@export var rise_gap := 10.0
-@export var rise_margin := 8.0
+@export_group("Show-off")
+## While the drawer is shut, a card the gold has just come to cover rises alone out of it, spins
+## round a few times, shines and sinks back. Seconds to rise and sink, full turns and their time,
+## how high its bottom edge stops over the screen's bottom (tray pixels), the shine's brightness and
+## the delay between two cards that become affordable at once. Reduced motion keeps it still.
+@export var show_rise_time := 0.32
+@export var show_turns := 2
+@export var show_spin_time := 0.9
+@export var show_hold_time := 0.45
+@export var show_lift := 60.0
 @export var show_shine := Color(1.7, 1.55, 1.2)
 @export var show_shine_band := Color(1, 0.96, 0.82, 0.6)
-## Parts of the HUD's bottom row the risen cards keep clear of; set on the HUD instance.
-@export var rise_clear_of: Array[Control] = []
+@export var show_stagger := 0.3
+## How far right (screen pixels) a rising card sits from its place in the drawer.
+@export var show_nudge_x := 100.0
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -96,8 +91,8 @@ var _swap_row: HBoxContainer
 var _swap_index := -1
 ## Whether the gold covered each card the last time it changed, to see a card become affordable.
 var _could_pay: Array[bool] = [false, false, false]
-## Cards risen beside the tab of the shut drawer now, by index: a holder with the card in it.
-var _risen: Dictionary = {}
+## Cards rising out of the shut drawer now, by index.
+var _showing_off: Dictionary = {}
 
 
 func _ready() -> void:
@@ -133,8 +128,6 @@ func _process(_delta: float) -> void:
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
-	if not paused:
-		_watch_risen()
 
 
 ## Each time the drawer has finished opening, the NEW tags of the shown cards pop.
@@ -218,13 +211,13 @@ func _on_gold_changed(gold: int) -> void:
 	_update_wallet()
 	_refresh_prices()
 	_refresh_enabled()
+	var shown := 0
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
 		var can_pay := price <= _gold
 		if can_pay and not _could_pay[i] and price > 0:
-			_rise(i, rise_stay)
-		elif not can_pay and _picking != i:
-			_sink(i)
+			_show_off(i, shown * show_stagger)
+			shown += 1
 		_could_pay[i] = can_pay
 
 
@@ -254,7 +247,6 @@ func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
 
 func _show_set(cards: Array) -> void:
 	_close_swap()
-	_drop_risen()
 	_offer = cards
 	_showing = not cards.is_empty()
 	tray.visible = _showing
@@ -290,158 +282,67 @@ func _remember_payable() -> void:
 		_could_pay[i] = i < _offer.size() and int(_offer[i].get("price", 0)) <= _gold
 
 
-## The card at index rises small beside the tab of the shut drawer, where one press buys it, and sinks back
-## after stay seconds. A copy is shown, so the card in the drawer is left as it is. guided: only shown, for
-## the cards lesson.
-func _rise(index: int, stay: float, guided := false) -> void:
-	if opened or not _showing or not is_visible_in_tree() or _risen.has(index):
+## The card at index rises alone out of the shut drawer over its place, turns round show_turns times
+## while it shines, then sinks back. A copy is shown, so the card in the drawer is left as it is.
+func _show_off(index: int, delay: float, guided := false) -> void:
+	if not guided and BeginnerRun.is_leading(get_tree()):
 		return
-	if not guided and (BeginnerRun.is_leading(get_tree()) or BeginnerRun.holds_drawer(get_tree()) \
-			or TutorialService.holds_drawer(get_tree()) or BeginnerRun.refuses_card(get_tree(), _offer[index])):
+	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _showing_off.has(index):
 		return
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.size = rise_size
-	add_child(holder)
+	var zoom := tray.scale.x * _holders[index].scale.x
 	var card := CARD_SCENE.instantiate() as RewardCard
-	card.compact = true
 	card.focus_mode = Control.FOCUS_NONE
-	# It takes no press until rise_guard is over: a swing at the ground there must not buy it.
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(card)
 	card.custom_minimum_size = Vector2.ZERO
-	card.size = rise_size
+	add_child(card)
+	for child in card.find_children("*", "Control", true, false):
+		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.size = CARD_SIZE
 	card.show_card(_offer[index])
 	card.set_price(int(_offer[index].get("price", 0)), true)
-	card.chosen.connect(_on_chosen.bind(index))
-	_risen[index] = holder
-	holder.set_meta(&"until", TimeManager.pausable_real_time + stay)
-	holder.set_meta(&"presses_from", INF if guided else TimeManager.pausable_real_time + rise_guard)
-	_place_risen(index)
-	if reduced_motion:
-		return
-	var rest := holder.position.y
-	holder.position.y = size.y + 8.0
-	holder.modulate = show_shine
+	card.pivot_offset = CARD_SIZE * 0.5
+	card.scale = Vector2.ONE * zoom
+	var x := tray.position.x + _holders[index].position.x * tray.scale.x + show_nudge_x
+	var hidden_y := size.y + 8.0
+	var shown_y := size.y - (CARD_SIZE.y + show_lift) * zoom
+	# The pivot sits in the middle, so the box moves as if scaled round it.
+	var shift := CARD_SIZE * 0.5 * (1.0 - zoom)
+	card.position = Vector2(x, hidden_y) - shift
 	var band := _shine_band(card)
+	_showing_off[index] = card
 	# Owned by the copy, so taking the copy away stops it too.
-	var t := holder.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
-	t.tween_property(holder, ^"position:y", rest, rise_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(holder, ^"modulate", Color.WHITE, rise_shine_time)
-	t.parallel().tween_property(band, ^"position:x", rise_size.x + 120.0, rise_shine_time)
-	t.tween_callback(band.get_parent().queue_free)
+	var t := card.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+	t.tween_interval(delay)
+	t.tween_property(card, ^"position:y", shown_y - shift.y, show_rise_time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_method(func(turn: float) -> void: card.scale.x = cos(turn * TAU) * zoom,
+			0.0, float(show_turns), show_spin_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(card, ^"modulate", show_shine, show_spin_time * 0.5)
+	t.tween_property(card, ^"modulate", Color.WHITE, show_hold_time)
+	t.parallel().tween_property(band, ^"position:x", CARD_SIZE.x + 120.0, show_hold_time)
+	t.tween_property(card, ^"position:y", hidden_y - shift.y, show_rise_time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		_showing_off.erase(index)
+		card.queue_free())
 
 
-## Lays the risen cards in a row, in the order of the drawer: beside the tab, on the side with more room, or
-## on a phone above the tab, where they can be larger, as long as nothing shows there. They keep clear of
-## the other parts of the HUD. Only fresh is put in place at once; the others slide over.
-func _place_risen(fresh: int) -> void:
-	var tab_box := _box_of(tab).grow_individual(36.0 * tray.scale.x, 0.0, 36.0 * tray.scale.x, 0.0)
-	var row_width := CARDS * rise_size.x + (CARDS - 1) * rise_gap
-	var bottom := size.y - _bottom_inset - rise_margin
-	var room := Vector2.ZERO
-	var zoom := 1.0
-	var above := PhoneInput.enabled
-	if above:
-		bottom = tab_box.position.y - rise_margin
-		room = _room_at(tab_box.get_center().x, bottom - rise_size.y * rise_zoom_phone, bottom)
-		zoom = minf(rise_zoom_phone, (room.y - room.x) / row_width)
-		above = zoom >= 1.0
-	if not above:
-		bottom = size.y - _bottom_inset - rise_margin
-		room = _room_at(tab_box.get_center().x, bottom - rise_size.y, bottom)
-		var left := Vector2(room.x, tab_box.position.x - rise_gap)
-		var right := Vector2(tab_box.end.x + rise_gap, room.y)
-		room = right if right.y - right.x >= left.y - left.x else left
-		zoom = minf(1.0, (room.y - room.x) / row_width)
-	var step := (rise_size.x + rise_gap) * zoom
-	var order := _risen.keys()
-	order.sort()
-	var width := step * order.size() - rise_gap * zoom
-	# Against the tab beside it, centred over it as far as the room allows above it.
-	var from := room.x if room.x > tab_box.get_center().x else room.y - width
-	if above:
-		from = clampf(tab_box.get_center().x - width * 0.5, room.x, room.y - width)
-	for i in order.size():
-		var holder: Control = _risen[order[i]]
-		var x := from + step * i
-		holder.scale = Vector2.ONE * zoom
-		if order[i] == fresh or reduced_motion:
-			holder.position = Vector2(x, bottom - rise_size.y * zoom)
-		elif not is_equal_approx(holder.position.x, x):
-			holder.create_tween().set_ignore_time_scale(true).tween_property(holder, ^"position:x", x, rise_time)
-
-
-## The free stretch of the screen around x between two heights: left and right end. Bounded by the parts of
-## the HUD there and by the phone's stick and attack button.
-func _room_at(x: float, top: float, bottom: float) -> Vector2:
-	var boxes: Array[Rect2] = []
-	for part in rise_clear_of:
-		if part != null and part.is_visible_in_tree():
-			boxes.append(_box_of(part))
-	var controls := get_tree().get_first_node_in_group(&"phone_controls") as Control
-	if controls != null:
-		for rect_of: StringName in [&"stick_rect", &"attack_rect"]:
-			boxes.append(get_global_transform().affine_inverse() * (controls.call(rect_of) as Rect2))
-	var room := Vector2(rise_margin, size.x - rise_margin)
-	for box in boxes:
-		if not box.has_area() or box.end.y <= top or box.position.y >= bottom:
-			continue
-		if box.position.x < x and box.end.x > x:
-			return Vector2(x, x)
-		if box.end.x <= x:
-			room.x = maxf(room.x, box.end.x + rise_gap)
-		else:
-			room.y = minf(room.y, box.position.x - rise_gap)
-	return room
-
-
-func _box_of(part: Control) -> Rect2:
-	return get_global_transform().affine_inverse() * part.get_global_rect()
-
-
-## Takes presses once the guard is over, and sends back a card whose time is up. One under the mouse, or
-## with its swap choice open, waits.
-func _watch_risen() -> void:
-	var now := TimeManager.pausable_real_time
-	for index: int in _risen.keys():
-		var holder: Control = _risen[index]
-		var card := holder.get_child(0) as RewardCard
-		if card.mouse_filter == Control.MOUSE_FILTER_IGNORE and now >= float(holder.get_meta(&"presses_from")):
-			card.mouse_filter = Control.MOUSE_FILTER_STOP
-		if card.is_hovered() or _swap_index == index or _picking == index:
-			holder.set_meta(&"until", maxf(float(holder.get_meta(&"until")), now + rise_linger))
-		elif now >= float(holder.get_meta(&"until")):
-			_sink(index)
-
-
-## The risen card goes back down; it cannot be bought there any more.
-func _sink(index: int) -> void:
-	if not _risen.has(index):
-		return
-	var holder: Control = _risen[index]
-	_risen.erase(index)
-	(holder.get_child(0) as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if reduced_motion:
-		holder.queue_free()
-		return
-	var t := holder.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
-	t.tween_property(holder, ^"position:y", size.y + 8.0, rise_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	t.tween_callback(holder.queue_free)
-
-
-## Every card the gold covers rises for stay seconds, one already up left alone: the cards lesson shows them.
-func show_payable(stay: float) -> void:
+## Every card the gold covers rises out of the shut drawer, one already on its way left alone.
+func show_payable() -> void:
+	var shown := 0
 	for i in mini(CARDS, _offer.size()):
 		if int(_offer[i].get("price", 0)) <= _gold:
-			_rise(i, stay, true)
+			_show_off(i, shown * show_stagger, true)
+			shown += 1
 
 
-## Where the risen cards are now, on the screen.
+## Where the cards that rise are now, on the screen; their spin does not narrow it.
 func risen_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
-	for holder: Control in _risen.values():
-		rects.append(holder.get_global_rect())
+	for card: Control in _showing_off.values():
+		if is_instance_valid(card):
+			var box := CARD_SIZE * card.scale.y
+			rects.append(get_global_transform() * Rect2(card.position + CARD_SIZE * 0.5 - box * 0.5, box))
 	return rects
 
 
@@ -455,39 +356,40 @@ func refresh() -> void:
 	_refresh_enabled()
 
 
-## A slanted light band that sweeps across the card as it rises.
+## A slanted light band that sweeps across the card once it stops turning.
 func _shine_band(card: Control) -> Control:
 	var clip := Control.new()
 	clip.clip_contents = true
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.size = card.size
+	clip.size = CARD_SIZE
 	card.add_child(clip)
 	var band := ColorRect.new()
 	band.color = show_shine_band
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.size = Vector2(70, card.size.y * 1.6)
-	band.position = Vector2(-160, -card.size.y * 0.3)
+	band.size = Vector2(70, CARD_SIZE.y * 1.6)
+	band.position = Vector2(-160, -CARD_SIZE.y * 0.3)
 	band.rotation = deg_to_rad(18)
 	clip.add_child(band)
 	return band
 
 
-## Takes the risen cards away at once, as when the drawer opens, the set changes or the run ends.
-func _drop_risen() -> void:
-	for holder: Control in _risen.values():
-		holder.queue_free()
-	_risen.clear()
+## Takes the shown-off cards away at once, as when the drawer opens or the run ends.
+func _stop_show_off() -> void:
+	for card: Control in _showing_off.values():
+		if is_instance_valid(card):
+			card.queue_free()
+	_showing_off.clear()
 
 
 func gold_held() -> int:
 	return _gold
 
 
-## Opening the drawer shows the real cards, so the risen ones go away.
+## Opening the drawer shows the real cards, so a card rising out of it goes away.
 func _toggle(value: bool) -> void:
+	if value:
+		_stop_show_off()
 	super(value)
-	if opened:
-		_drop_risen()
 
 
 ## A card can be pressed while the game runs, nothing flies and the gold covers its price. The tab
@@ -525,8 +427,7 @@ func _slot_of(card: Dictionary) -> int:
 
 func _on_chosen(card: Dictionary, i: int) -> void:
 	if not _showing or _picking >= 0 or _paused:
-		if _picking != i:
-			_reset_card(i)
+		_refresh_enabled()
 		return
 	if card.get("needs_slot", false):
 		_open_swap(i)
@@ -547,21 +448,13 @@ func _check_answered(i: int) -> void:
 	if _picking != i or _flying:
 		return
 	_picking = -1
-	_reset_card(i)
-
-
-## The card as it was before it was pressed, in the drawer and risen beside its tab.
-func _reset_card(i: int) -> void:
-	if i >= 0 and i < _offer.size():
+	if i < _offer.size():
 		_cards[i].show_card(_offer[i])
-		if _risen.has(i):
-			((_risen[i] as Control).get_child(0) as RewardCard).show_card(_offer[i])
 	_refresh_prices()
 	_refresh_enabled()
 
 
-## The held skills of the card's group in a row above the drawer, or above the risen card pressed while
-## the drawer is shut; a locked one cannot be chosen.
+## The held skills of the card's group in a row above the drawer; a locked one cannot be chosen.
 func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
@@ -583,12 +476,7 @@ func _open_swap(i: int) -> void:
 	# The catcher fills the viewport, so the drawer's place on screen is read in viewport pixels.
 	var view := get_viewport_rect().size
 	var top := tray.get_global_rect().position.y
-	var middle := view.x * 0.5
-	if not opened and _risen.has(i):
-		var pressed := (_risen[i] as Control).get_global_rect()
-		top = pressed.position.y
-		middle = clampf(pressed.get_center().x, width * 0.5 + rise_gap, view.x - width * 0.5 - rise_gap)
-	_swap_row.position = Vector2(middle - width * 0.5, top - swap_lift - swap_icon_size.y)
+	_swap_row.position = Vector2(view.x * 0.5 - width * 0.5, top - swap_lift - swap_icon_size.y)
 	_swap_layer.visible = true
 	_swap_layer.move_to_front()
 
@@ -647,7 +535,10 @@ func _on_swap_layer_input(event: InputEvent) -> void:
 		return
 	var i := _swap_index
 	_close_swap()
-	_reset_card(i)
+	if i >= 0 and i < _offer.size():
+		_cards[i].show_card(_offer[i])
+	_refresh_prices()
+	_refresh_enabled()
 	accept_event()
 
 
@@ -680,25 +571,19 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 	_fly_away(i, card)
 
 
-## The picked card shrinks into its target and the target flashes. Bought beside the tab, the risen copy
-## flies from there.
+## The picked card shrinks into its target and the target flashes.
 func _fly_away(i: int, card: Dictionary) -> void:
 	_flying = true
 	var holder := _holders[i]
-	var risen := not opened and _risen.has(i)
-	if risen:
-		holder = _risen[i]
-		_risen.erase(i)
-		holder.name = "Bought"
 	var target := _target_of(card)
 	holder.z_index = 2
-	holder.pivot_offset = holder.size * 0.5
-	holder.position -= holder.pivot_offset * (1.0 - holder.scale.x)
+	holder.pivot_offset = CARD_SIZE * 0.5
+	holder.position -= holder.pivot_offset * 0.2
 	var tween := _tween_for(holder, &"move")
 	tween.set_parallel()
 	if target != null and target.is_visible_in_tree():
 		var centre := target.get_global_rect().get_center()
-		var to := (holder.get_parent() as Control).get_global_transform().affine_inverse() * centre - holder.pivot_offset
+		var to := tray.get_global_transform().affine_inverse() * centre - holder.pivot_offset
 		tween.tween_property(holder, "position", to, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(holder, "scale", Vector2.ONE * 0.18, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time * 0.4).set_delay(fly_time * 0.6)
@@ -706,8 +591,6 @@ func _fly_away(i: int, card: Dictionary) -> void:
 	else:
 		tween.tween_property(holder, "position:y", holder.position.y - 80.0, fly_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time)
-	if risen:
-		tween.chain().tween_callback(holder.queue_free)
 	tween.chain().tween_callback(_finish_pick)
 
 
@@ -754,7 +637,7 @@ func _tween_for(holder: Control, channel: StringName) -> Tween:
 
 
 func _reset() -> void:
-	_drop_risen()
+	_stop_show_off()
 	for tween: Tween in _tweens.values():
 		if tween != null and tween.is_valid():
 			tween.kill()
