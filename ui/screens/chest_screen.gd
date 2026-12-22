@@ -2,21 +2,22 @@ class_name ChestScreen
 extends Control
 ## The chest screen of the main menu, over the tavern room: the camera looks at a spot of the floor where
 ## a portal opens and a chest of the chosen type falls out of it. Over the chest: a tab for each type with
-## how many are held; under it: a button each to open one, ten or all of them. Left: the odds of the tiers.
-## Right: the cards that can come, grey while not owned, with the bar of their shards. Without a room (the
-## tests, the lab) the chest stands in a viewport of its own.
-## The result is saved before the first card turns. The cards that came are gathered (the same card once),
-## low tiers first, ten on a screen. The chest shakes and bursts open once, in the light of the best tier
-## that came, little lights fly to the cards and they turn face up one after another. A tap never waits: it
-## ends the move of the chest, then the turning, then goes to the next screen; Skip shows every screen face
-## up. Under the last screen are the buttons to open more at once or to go back; the chest stays on the
-## floor for that, shut again.
+## how many are held. Left, on one pair of chains: the way back, the odds of the tiers and a button each to
+## open one, ten or all of them. Right: the cards that can come, grey while not owned, with the bar of their
+## shards, on a signpost of the room (ChestSignpost, ChestList) that falls from above into the stone floor. Without a
+## room (the tests, the lab) the chest stands in a viewport of its own and the cards on a plain board.
+## The result is saved before the first card turns. The cards that came are gathered (the same card once) and
+## all show together: up to LIST_FROM of them in a row or two, low tiers first; more as a list that scrolls,
+## the best on top. The chest shakes and bursts open once, in the light of the best tier that came, little
+## lights fly to the cards in sight and they turn face up one after another, from the top down. A tap never
+## waits: it ends the move of the chest, then the turning; Skip does both. Under the cards are the buttons to
+## open more at once or to go back; the chest stays on the floor for that, shut again.
 
 signal closed
 
 const CARD_SCENE := preload("res://ui/screens/chest_result_card.tscn")
-## Cards on one screen of the reveal, and in a row of it.
-const PAGE_CARDS := 10
+## More cards than this are a list that scrolls; up to it they stand in rows of ROW_CARDS.
+const LIST_FROM := 10
 const ROW_CARDS := 5
 const CHEST_IDS: Array[StringName] = [&"ash", &"dusk"]
 ## An amount for open_chests(): every chest of the type that is held.
@@ -34,6 +35,8 @@ const OPEN_ALL := 0
 ## The lights that fly from the chest to each card: how many, the seconds they take, the gap between two
 ## cards, and their size in pixels.
 @export var lights_per_card := 6
+## The most lights in all: with many cards each gets fewer.
+@export var lights_most := 60
 @export var light_flight_time := 0.4
 @export var light_card_gap := 0.03
 @export var light_size := 9.0
@@ -42,14 +45,33 @@ const OPEN_ALL := 0
 @export var cards_top := 126.0
 @export var one_row_share := 0.62
 @export var cards_bottom := 160.0
+## From the side of the screen to the scroll bar of a list.
+@export var cards_side := 28.0
 @export var cards_zoom := 1.35
 @export var card_gap := 24
+## How large the cards of a list are: a little of the next row shows, so it is seen that there is more.
+@export var list_zoom := 1.15
+## The words and the icon of the tab that is not chosen; its plate is darker too.
+@export var tab_dim := Color(0.78, 0.78, 0.78, 1.0)
+## Space kept between the two tabs and the boards on their sides, in pixels.
+@export var tab_gap := 18.0
+## The board of the list before it is turned: its width, and the space over and under it. Then how far over the
+## lower edge of the screen the foot of its post stands, how hard the room shakes and how much dust comes when
+## it goes into the floor.
+@export var board_width := 684.0
+@export var board_top := 44.0
+@export var board_bottom := 140.0
+@export var post_foot := 74.0
+@export var post_shake := 0.8
+@export var post_dust := 40
+@export var post_dust_spread := 0.42
+@export var post_dust_size := 0.42
 ## The portal's height above the floor.
 @export var portal_height := 1.9
 
 ## &"pick" or &"reveal".
 var phase: StringName = &"pick"
-## What the screen of the reveal is doing: the chest playing, the cards turning, or all face up.
+## What the reveal is doing: the chest playing, the cards turning, or all face up.
 enum Step { CHEST, FLIPPING, SHOWN }
 var step := Step.SHOWN
 ## The chest of the room this screen stands in; null makes the chest stand in a viewport of its own.
@@ -60,14 +82,15 @@ var selected: StringName = &"ash"
 var _rng := RandomNumberGenerator.new()
 var _skills: Dictionary[StringName, SkillData] = {}
 var _results: Array[Dictionary] = []
-var _pages: Array[Dictionary] = []
-var _page_index := 0
+## The cards that came, gathered, in the order they show, and the best tier among them.
+var _entries: Array[Dictionary] = []
+var _best_tier := 0
 var _cards: Array[ChestResultCard] = []
 ## The amount the last opening asked for (OPEN_ALL: all), for the button that opens as many again.
 var _amount := 1
-## Skip was pressed (or motion is reduced): the screens come face up at once.
+## Skip was pressed (or motion is reduced): the cards come face up at once.
 var _at_once := false
-## Changes at every screen and at a skip, so a move waiting on a timer sees it is out of date.
+## Changes at every opening and at a skip, so a move waiting on a timer sees it is out of date.
 var _token := 0
 ## Changes when a chest is dropped, dismissed or opened, so a drop that is cut short does not go on.
 var _drop_token := 0
@@ -79,6 +102,7 @@ var _portal: ChestPortal
 ## Where the chest stands beside the middle of the screen, in shares of the screen's height.
 var _chest_side := 0.0
 var _shade_tween: Tween
+var _post: ChestSignpost
 
 @onready var open_one: Button = %OpenOne
 @onready var open_ten: Button = %OpenTen
@@ -86,7 +110,11 @@ var _shade_tween: Tween
 @onready var _tabs: Dictionary[StringName, Button] = {&"ash": %Ash, &"dusk": %Dusk}
 @onready var _hud: Control = %Hud
 @onready var _middle: Control = %Middle
+@onready var _tabs_line: Control = %Tabs
+@onready var _rates: Control = %Rates
 @onready var _odds: Control = %Odds
+@onready var _pool: Control = %Pool
+@onready var _list: ChestList = %List
 @onready var _owned: Label = %Owned
 @onready var _tiles: GridContainer = %Tiles
 @onready var _empty: Label = %Empty
@@ -94,11 +122,11 @@ var _shade_tween: Tween
 @onready var _stage: ChestStage = %Stage
 @onready var _reveal: Control = %Reveal
 @onready var _sum: Label = %Sum
-@onready var _cards_area: CenterContainer = %Cards
+@onready var _cards_area: ScrollContainer = %Cards
+@onready var _pad: MarginContainer = %Pad
 @onready var _rows: VBoxContainer = %Row
 @onready var _bottom: Control = %Bottom
 @onready var _again: Button = %Again
-@onready var _next: Label = %Next
 @onready var _skip: Button = %Skip
 @onready var _lights: Control = %Lights
 
@@ -117,6 +145,7 @@ func _ready() -> void:
 		var chest := ChestData.load_chest(chest_id)
 		(_tabs[chest_id].get_node(^"Line/Icon") as TextureRect).texture = chest.icon
 		(_tabs[chest_id].get_node(^"Line/Text/Name") as Label).text = tr(chest.name_key)
+		_tabs[chest_id].theme_type_variation = &"ChestTab" + chest.button_metal
 		_tabs[chest_id].pressed.connect(select_chest.bind(chest_id))
 	open_one.pressed.connect(func() -> void: open_chests(selected, 1))
 	open_ten.pressed.connect(func() -> void: open_chests(selected, 10))
@@ -126,12 +155,23 @@ func _ready() -> void:
 	(%Done as Button).pressed.connect(finish)
 	_skip.pressed.connect(skip)
 	_reveal.gui_input.connect(_on_reveal_input)
+	_cards_area.get_v_scroll_bar().theme_type_variation = &"ChestScrollBar"
 	if room != null:
 		_stage.attach(room.chest_anchor(), room.view_camera())
 		_portal = ChestPortal.new()
 		room.chest_anchor().add_child(_portal)
 		_portal.position = Vector3(0.0, portal_height, 0.0)
 		_stage.beat.connect(room.shake)
+		_post = ChestSignpost.new()
+		process_priority = 1
+		room.add_child(_post)
+		_post.landed.connect(_on_post_landed)
+		# The board is the one in the room: here is only what is written on it.
+		var drawn := _pool.get_theme_stylebox(&"panel")
+		var clear := StyleBoxEmpty.new()
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			clear.set_content_margin(side, drawn.get_margin(side))
+		_pool.add_theme_stylebox_override(&"panel", clear)
 		var view := get_viewport_rect().size
 		_chest_side = (room.view_camera().unproject_position(room.chest_anchor().global_position).x - view.x * 0.5) / view.y
 	else:
@@ -144,12 +184,65 @@ func _ready() -> void:
 	resized.connect(_place)
 	_place()
 	_show_phase(&"pick")
+	if _post != null:
+		_set_post()
+		_follow_post()
 	_drop_chest.call_deferred()
 
 
-## The tabs and the open buttons stand over and under the chest, which is not in the middle of the room's view.
+func _process(_delta: float) -> void:
+	if _post != null:
+		_follow_post()
+
+
+## The signpost falls into the floor, or just stands there with reduced motion.
+func _set_post() -> void:
+	if GameState.get_setting(&"reduced_motion", false) == true:
+		_post.stand()
+	else:
+		_post.plant()
+
+
+func _on_post_landed() -> void:
+	AudioManager.play(&"plank_impact")
+	room.dust(_post.global_position, post_dust, post_dust_spread, post_dust_size)
+	room.shake(post_shake)
+
+
+## The list lies on the board of the signpost, wherever the fall, a shake or a turn of the camera has it.
+func _follow_post() -> void:
+	if not _post.visible:
+		_list.lie_on(PackedVector2Array())
+		return
+	var camera := room.view_camera()
+	var seen := PackedVector2Array()
+	for corner in _post.corners():
+		if camera.is_position_behind(corner):
+			_list.lie_on(PackedVector2Array())
+			return
+		seen.append(camera.unproject_position(corner))
+	_list.lie_on(seen)
+
+
+## The board of the list for this size of the screen: on the signpost, or flat without a room.
+func _place_list() -> void:
+	var board := Rect2(size.x - 36.0 - board_width, board_top, board_width, size.y - board_top - board_bottom)
+	_list.set_list_size(board.size)
+	if _post != null:
+		_post.build(room.chest_view(), room.chest_camera_fov, size, board, size.y - post_foot)
+		_follow_post()
+	else:
+		_list.lie_on(PackedVector2Array([board.position, Vector2(board.end.x, board.position.y), board.end, Vector2(board.position.x, board.end.y)]))
+
+
+## The tabs stand over the chest, which is not in the middle of the room's view, or as near as the boards on
+## both sides let them.
 func _place() -> void:
-	_middle.offset_left = _chest_side * size.y
+	_place_list()
+	var half := _tabs_line.get_combined_minimum_size().x * 0.5 + tab_gap
+	var from := _rates.offset_right + half
+	var to := (_post.rest_left() if _post != null else _list.bounds().position.x) - half
+	_middle.offset_left = clampf(size.x * 0.5 + _chest_side * size.y, from, maxf(from, to)) - size.x * 0.5
 	_middle.offset_right = _middle.offset_left
 	_fit_cards()
 
@@ -172,7 +265,7 @@ func open_chests(chest_id: StringName, count: int) -> void:
 	SaveManager.save_now()
 	if int(ChestOpener.summarize(_results)["prestige"]) > 0:
 		EventBus.prestige_balance_changed.emit(int(profile["prestige_balance"]))
-	_pages = ChestOpener.paginate(ChestOpener.merge(_results), PAGE_CARDS)
+	_sort_entries()
 	# A chest that is still falling stops where it is, on the floor.
 	_drop_token += 1
 	_busy = false
@@ -189,6 +282,9 @@ func open_chests(chest_id: StringName, count: int) -> void:
 	_clear_cards()
 	_clear_lights()
 	_set_shade(0.0)
+	if _post != null and not more:
+		# Out of the way before the camera goes near the chest.
+		_post.pull()
 	_show_phase(&"reveal")
 	_play_opening()
 
@@ -214,18 +310,30 @@ func select_chest(chest_id: StringName) -> void:
 	_drop_chest()
 
 
-## Shows the cards of this screen face up at once, and those of the screens after it as they come.
+## The gathered cards in the order they show: the best last where all are in sight, first in a list.
+func _sort_entries() -> void:
+	_entries = ChestOpener.merge(_results)
+	_best_tier = int(_entries.back()["tier"])
+	if _entries.size() <= LIST_FROM:
+		return
+	var low_first := _entries
+	_entries = []
+	for tier in range(_best_tier, -1, -1):
+		_entries.append_array(low_first.filter(func(entry: Dictionary) -> bool: return int(entry["tier"]) == tier))
+
+
+## Shows the cards face up at once.
 func skip() -> void:
 	if phase != &"reveal" or step == Step.SHOWN:
 		return
 	_at_once = true
 	_token += 1
 	_stage.skip()
-	_show_page(_page_index)
+	_show_cards()
 
 
-## One tap on the reveal, never waiting: the chest bursts open now, the cards that are turning are all face
-## up, or the next screen comes. On the last screen the buttons say what is next.
+## One tap on the reveal, never waiting: the chest bursts open now, or the cards that are turning are all face
+## up. After that the buttons say what is next.
 func tap() -> void:
 	if phase != &"reveal":
 		return
@@ -238,10 +346,7 @@ func tap() -> void:
 			for card in _cards:
 				card.modulate.a = 1.0
 				card.reveal_now()
-			_end_page()
-		Step.SHOWN:
-			if _page_index < _pages.size() - 1:
-				_show_page(_page_index + 1)
+			_end_turning()
 
 
 ## Esc: one step back out of the screen.
@@ -265,6 +370,7 @@ func finish() -> void:
 	_set_shade(0.0)
 	if room != null:
 		room.focus_chest(_stage.world_yaw, false)
+		_set_post()
 	_show_phase(&"pick")
 	_stage.skip()
 	if SkillCollection.chest_count(SaveManager.get_section(SaveManager.META), selected) > 0:
@@ -283,11 +389,15 @@ func close() -> void:
 	_hud.hide()
 	if _portal != null:
 		_portal.shut_now()
+		_post.pull()
+	else:
+		_list.hide()
 	if _chest_shown:
 		_stage.dismiss()
 		await _stage.finished
 	if _portal != null:
 		_portal.queue_free()
+		_post.queue_free()
 	closed.emit()
 	queue_free()
 
@@ -304,6 +414,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase == &"reveal" and event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		tap()
+		return
+	if phase == &"reveal" and (event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"ui_up", true)):
+		# The arrows and a gamepad go through the list a row at a time.
+		get_viewport().set_input_as_handled()
+		var row := _cards_area.get_v_scroll_bar().max_value / maxi(_rows.get_child_count(), 1)
+		_cards_area.scroll_vertical += roundi(row * (1.0 if event.is_action(&"ui_down") else -1.0))
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()
@@ -331,6 +447,7 @@ func _refresh_pick() -> void:
 		var tab := _tabs[chest_id]
 		var left := SkillCollection.chest_count(meta, chest_id)
 		tab.set_pressed_no_signal(chest_id == selected)
+		(tab.get_node(^"Line") as Control).modulate = Color.WHITE if chest_id == selected else tab_dim
 		(tab.get_node(^"Line/Text/Left") as Label).text = UiFormat.tr_fmt(&"chest.left", {"n": left}) if left > 0 \
 				else tr(&"chest.none")
 	var weights := ChestData.load_chest(selected).tier_weights
@@ -347,7 +464,7 @@ func _refresh_pick() -> void:
 		(chip.get_node(^"Share") as Label).text = "%s%%" % String.num(share, 1).trim_suffix(".0")
 	_fill_tiles(meta)
 	var held := SkillCollection.chest_count(meta, selected)
-	# Every button but the two tabs takes the metal of the chosen chest.
+	# Every button but the two tabs takes the metal of the chosen chest; a tab keeps its own.
 	var metal := ChestData.load_chest(selected).button_metal
 	for button: Button in [open_one, open_ten, open_all, _again]:
 		button.theme_type_variation = &"ChestOpen" + metal
@@ -411,42 +528,38 @@ func _drop_chest() -> void:
 		_busy = false
 
 
-## The chest shakes and bursts open in the light of the best tier that came, then the first screen shows.
+## The chest shakes and bursts open in the light of the best tier that came, then the cards show.
 func _play_opening() -> void:
 	_token += 1
 	var token := _token
-	_page_index = 0
 	step = Step.CHEST
 	_refresh_reveal()
+	_stage.play_tier(_best_tier, true)
 	if _at_once:
-		_stage.play_tier(int(_pages.back()["tier"]), true)
 		_stage.skip()
 	else:
-		_stage.play_tier(int(_pages.back()["tier"]), true)
 		await _stage.opened
 		if token != _token:
 			return
-	_show_page(0)
+	_show_cards()
 
 
-## One screen of cards: on the first, lights fly from the chest and the cards grow out of them face down;
-## then they turn face up one after another, the best last, with a flash of the chest for a high tier.
-func _show_page(index: int) -> void:
+## Lights fly from the chest and the cards in sight grow out of them face down; then they turn face up one
+## after another, from the top down, with a flash of the chest for a high tier. Those farther down the list are
+## face up already when the player gets there.
+func _show_cards() -> void:
 	_token += 1
 	var token := _token
-	var first := _cards.is_empty()
-	_page_index = index
 	step = Step.FLIPPING
 	_clear_lights()
 	_clear_cards()
-	_fill_page(_pages[index]["cards"])
+	_fill_cards()
 	_set_shade(shade_alpha)
 	_refresh_reveal()
 	if _at_once:
-		_end_page()
+		_end_turning()
 		return
 	for card in _cards:
-		card.face_down()
 		card.modulate.a = 0.0
 	# Two frames, so the cards have their final size and place: the first lays the rows out, the second
 	# settles the height of the wrapped texts.
@@ -454,76 +567,94 @@ func _show_page(index: int) -> void:
 	await get_tree().process_frame
 	if token != _token:
 		return
-	var wait := 0.0
-	for i in _cards.size():
-		if first:
-			_send_lights(_cards[i], TierRing.color(_cards[i].tier), i * light_card_gap)
-			wait = i * light_card_gap + light_flight_time + 0.15
-		else:
-			create_tween().tween_property(_cards[i], ^"modulate:a", 1.0, 0.12)
-			wait = 0.15
-	var stagger := minf(flip_stagger, flip_spread / _cards.size())
-	for i in _cards.size():
-		_cards[i].flip(wait + i * stagger)
-		if _cards[i].tier >= RewardConfig.Tier.A:
-			_cards[i].flipped.connect(_stage.pulse.bind(_cards[i].tier), CONNECT_ONE_SHOT)
-	await _cards.back().flipped
+	var turning := _cards_in_sight()
+	for card in _cards:
+		if card not in turning:
+			card.modulate.a = 1.0
+	var lights := clampi(lights_most / turning.size(), 1, lights_per_card)
+	var stagger := minf(flip_stagger, flip_spread / turning.size())
+	var wait := (turning.size() - 1) * light_card_gap + light_flight_time + 0.15
+	for i in turning.size():
+		var card := turning[i]
+		card.face_down()
+		_send_lights(card, TierRing.color(card.tier), i * light_card_gap, lights)
+		card.flip(wait + i * stagger)
+		if card.tier >= RewardConfig.Tier.A:
+			card.flipped.connect(_stage.pulse.bind(card.tier), CONNECT_ONE_SHOT)
+	await turning.back().flipped
 	if token == _token:
-		_end_page()
+		_end_turning()
 
 
-## The cards of a screen in rows of ROW_CARDS, each row in the middle.
-func _fill_page(entries: Array) -> void:
+## The cards on the screen now, in the order they turn: from the top down, left to right.
+func _cards_in_sight() -> Array[ChestResultCard]:
+	var seen: Array[ChestResultCard] = []
+	var area := _cards_area.get_global_rect()
+	for card in _cards:
+		if area.intersects(card.get_global_rect()):
+			seen.append(card)
+	return seen
+
+
+func _is_list() -> bool:
+	return _cards.size() > LIST_FROM
+
+
+## The cards in rows, each row in the middle; the last row of a list stands against the left.
+func _fill_cards() -> void:
+	var many := _entries.size() > LIST_FROM
 	var row: HBoxContainer = null
-	for i in entries.size():
+	for i in _entries.size():
+		var card := CARD_SCENE.instantiate() as ChestResultCard
 		if i % ROW_CARDS == 0:
 			row = HBoxContainer.new()
-			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.alignment = BoxContainer.ALIGNMENT_BEGIN if many else BoxContainer.ALIGNMENT_CENTER
 			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_theme_constant_override(&"separation", card_gap)
 			_rows.add_child(row)
-		var card := CARD_SCENE.instantiate() as ChestResultCard
 		row.add_child(card)
-		card.show_result(entries[i], _skills.get(SkillCard.skill_of(entries[i]["card"])))
+		card.show_result(_entries[i], _skills.get(SkillCard.skill_of(_entries[i]["card"])))
 		_cards.append(card)
+	# Not DISABLED, which makes the area as high as the cards are before their texts are wrapped.
+	_cards_area.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if many else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_cards_area.scroll_vertical = 0
 	_fit_cards()
 
 
-## The cards grow to fill the room they have: one row leaves the chest in sight under it.
+## The cards grow to fill the room they have: one row leaves the chest in sight under it, a list only has to
+## fit in width. The room is a little larger than the cards, so their glow is not cut off.
 func _fit_cards() -> void:
 	var rows := ceili(float(_cards.size()) / ROW_CARDS)
-	var bottom := size.y * one_row_share if rows <= 1 else size.y - cards_bottom
-	_cards_area.offset_top = cards_top
-	_cards_area.offset_bottom = bottom - size.y
 	if rows == 0:
 		return
+	var bottom := size.y * one_row_share if rows <= 1 else size.y - cards_bottom
 	var card := _cards[0].custom_minimum_size
 	var columns := mini(_cards.size(), ROW_CARDS)
 	var need := Vector2(columns * card.x + (columns - 1) * card_gap, rows * card.y + (rows - 1) * _rows.get_theme_constant(&"separation"))
-	var room_size := Vector2(size.x - 160.0, bottom - cards_top)
-	_cards_area.pivot_offset = Vector2(size.x, bottom - cards_top) * 0.5
-	_cards_area.scale = Vector2.ONE * minf(cards_zoom, minf(room_size.x / need.x, room_size.y / need.y))
+	var zoom := minf(list_zoom if _is_list() else cards_zoom, (size.x - 160.0) / need.x)
+	if not _is_list():
+		zoom = minf(zoom, (bottom - cards_top) / need.y)
+	var pad := _pad.get_theme_constant(&"margin_top")
+	_cards_area.scale = Vector2.ONE * zoom
+	_cards_area.position = Vector2(cards_side, cards_top - pad * zoom)
+	_cards_area.size = Vector2((size.x - cards_side * 2.0) / zoom, (bottom - cards_top) / zoom + pad * 2.0)
 
 
-## Every card of the screen is face up.
-func _end_page() -> void:
+## Every card is face up.
+func _end_turning() -> void:
 	step = Step.SHOWN
 	_refresh_reveal()
 
 
-## The line over the cards and what can be pressed now: Skip while something moves, a word to go on
-## between screens, and the buttons after the last.
+## The line over the cards and what can be pressed now: Skip while something moves, then the buttons.
 func _refresh_reveal() -> void:
 	var shown := step == Step.SHOWN
-	var last := _page_index >= _pages.size() - 1
 	var held := SkillCollection.chest_count(SaveManager.get_section(SaveManager.META), selected)
 	_skip.visible = not shown
-	_next.visible = shown and not last
-	_next.text = UiFormat.tr_fmt(&"chest.next", {"page": _page_index + 1, "pages": _pages.size()})
-	_bottom.visible = shown and last
+	_bottom.visible = shown
 	_again.visible = held > 0 and _amount != OPEN_ALL
 	_again.text = UiFormat.tr_fmt(&"chest.again", {"n": mini(_amount, held)})
-	# Only with every card of the screen up: it would tell what came before they turn.
+	# Only with every card up: it would tell what came before they turn.
 	_sum.visible = shown
 	var sums := ChestOpener.summarize(_results)
 	var parts: Array[String] = [UiFormat.tr_fmt(&"chest.sum", {"n": _results.size()})]
@@ -564,12 +695,12 @@ func _set_shade(alpha: float) -> void:
 
 ## Little lights leave the lid of the chest and curve to the card, which grows out of them when they
 ## arrive: it fades in and settles from a smaller size.
-func _send_lights(card: ChestResultCard, colour: Color, delay: float) -> void:
+func _send_lights(card: ChestResultCard, colour: Color, delay: float, lights: int) -> void:
 	var from := _stage.mouth_global() + Vector2(0.0, -20.0)
 	var to := card.get_global_rect().get_center()
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	for k in lights_per_card:
+	for k in lights:
 		var dot := ColorRect.new()
 		dot.color = colour.lightened(0.45)
 		dot.size = Vector2.ONE * light_size
@@ -588,7 +719,7 @@ func _send_lights(card: ChestResultCard, colour: Color, delay: float) -> void:
 	card.pivot_offset = card.size * 0.5
 	card.scale = Vector2.ONE * 0.6
 	var pop := create_tween()
-	pop.tween_interval(delay + light_flight_time + lights_per_card * 0.03 * 0.6)
+	pop.tween_interval(delay + light_flight_time + lights * 0.03 * 0.6)
 	pop.tween_property(card, ^"modulate:a", 1.0, 0.12)
 	pop.parallel().tween_property(card, ^"scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

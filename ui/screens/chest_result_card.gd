@@ -15,7 +15,7 @@ const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var flip_time := 0.3
 @export var border_width := 4
 @export var corner_radius := 14
-@export var panel_color := Color(0.1098, 0.1216, 0.149, 0.97)
+@export var panel_color := Color(0.115, 0.072, 0.045, 0.98)
 ## The back: its fill is the tier colour darkened by this much.
 @export var back_darken := 0.7
 ## Glow around the frame of tier C, and what each higher tier adds to it.
@@ -41,6 +41,7 @@ var _flip_tween: Tween
 @onready var _bar: ProgressBar = %Bar
 @onready var _count: Label = %Count
 @onready var _new_tag: Control = %NewTag
+@onready var _face: Control = $Box
 @onready var _back: PanelContainer = %Back
 @onready var _back_mark: Label = %Mark
 
@@ -76,7 +77,8 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 	if ready:
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = ready_bar_color
-		fill.set_corner_radius_all(5)
+		fill.set_corner_radius_all(4)
+		fill.corner_detail = 1
 		_bar.add_theme_stylebox_override(&"fill", fill)
 		_count.text = UiFormat.tr_fmt(&"chest.shard_ready", {"have": have, "need": need})
 		_count.add_theme_color_override(&"font_color", ready_text_color)
@@ -89,6 +91,7 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 	frame.set_border_width_all(border_width)
 	frame.border_color = colour
 	frame.set_corner_radius_all(corner_radius)
+	frame.corner_detail = 1
 	frame.set_content_margin_all(12.0)
 	frame.shadow_color = Color(colour, glow_alpha)
 	frame.shadow_size = int(glow_size + glow_per_tier * tier)
@@ -116,6 +119,8 @@ func face_down() -> void:
 	_stop_flip()
 	face_up = false
 	_back.visible = true
+	# The back fades in with the card: the face must not show through it.
+	_face.modulate.a = 0.0
 	_new_tag.modulate.a = 0.0
 	scale = Vector2.ONE
 
@@ -145,6 +150,7 @@ func reveal_now() -> void:
 func _show_face() -> void:
 	face_up = true
 	_back.visible = false
+	_face.modulate.a = 1.0
 	_new_tag.modulate.a = 1.0
 
 

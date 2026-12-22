@@ -137,7 +137,7 @@ func test_panels() -> void:
 	assert_true(_in_metal(screen, "Silver"), "the other buttons are silver for the common chest")
 	screen.select_chest(&"dusk")
 	assert_true(_odds(screen) == _wanted_odds(&"dusk"), "the odds change with the chest")
-	assert_true(_in_metal(screen, "Gold"), "the other buttons turn gold for the special chest")
+	assert_true(_in_metal(screen, "Gold"), "the other buttons turn gold for the special chest, each tab keeps its colour")
 	assert_true(screen._tabs[&"dusk"].button_pressed and not screen._tabs[&"ash"].button_pressed, "the light moves with the choice")
 	screen._tabs[&"dusk"].set_pressed_no_signal(false)
 	screen.select_chest(&"dusk")
@@ -171,7 +171,7 @@ func _in_metal(screen: ChestScreen, metal: String) -> bool:
 	var buttons: Array[Button] = [screen.open_one, screen.open_ten, screen.open_all, screen._again, screen._skip,
 			screen.get_node(^"%Back"), screen.get_node(^"%Done")]
 	return buttons.all(func(button: Button) -> bool: return String(button.theme_type_variation).ends_with(metal)) \
-			and screen._tabs.values().all(func(tab: Button) -> bool: return tab.theme_type_variation == &"ChestTab")
+			and screen._tabs[&"ash"].theme_type_variation == &"ChestTabSilver" and screen._tabs[&"dusk"].theme_type_variation == &"ChestTabGold"
 
 
 func _odds(screen: ChestScreen) -> Array[String]:
@@ -245,6 +245,8 @@ func test_in_the_menu_room() -> void:
 	var to_spot := (room.chest_anchor().global_position - room.view_camera().global_position).normalized()
 	assert_true(look.dot(to_spot) > 0.8, "the camera looks at the chest spot")
 	await _wait_idle(screen)
+	assert_true(screen._post.is_standing() and absf(screen._post.global_position.y) < 0.001, "the signpost stands in the floor of the room")
+	assert_true(screen._list.corners.size() == 4 and screen.get_global_rect().encloses(screen._list.bounds()), "the list of cards lies on its board, all of it on the screen")
 	var pick_origin := room._chest_base.origin
 	screen.open_one.pressed.emit()
 	await get_tree().create_timer(1.2).timeout
@@ -252,10 +254,12 @@ func test_in_the_menu_room() -> void:
 	var from_chest := (room.view_camera().global_position - room.chest_anchor().global_position)
 	from_chest.y = 0.0
 	assert_true(from_chest.normalized().dot(front) > 0.99, "while a chest opens the camera comes round to face it straight on")
+	assert_true(not screen._post.visible and screen._list.corners.is_empty(), "with the signpost out of its way")
 	screen.skip()
 	screen.finish()
 	await get_tree().create_timer(1.2).timeout
 	assert_true(room._chest_base.origin.distance_to(pick_origin) < 0.05, "and goes back to the first view when the cards are done")
+	assert_true(screen._post.is_standing() and screen._list.corners.size() == 4, "where the signpost is back in the floor")
 	await _wait_idle(screen)
 	assert_true(screen._chest_shown and screen._stage._pivot.visible, "the next chest stands on the spot")
 	room.shake(1.0)
@@ -273,11 +277,14 @@ func test_in_the_menu_room() -> void:
 
 
 func test_batches() -> void:
-	print("\n[GROUP 2] Cards are gathered, low tiers first, ten on a screen, one opening of the chest, and a tap never waits")
+	print("\n[GROUP 2] Cards are gathered and all show in one list, one opening of the chest, and a tap never waits")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_chests(meta, &"dusk", 100)
 	var screen := await _new_screen()
+	# The window without a display is a square, where no list would be too long.
+	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	screen.size = Vector2(1920.0, 1080.0)
 	screen.open_all.pressed.emit()
 	assert_true(screen.phase == &"reveal" and screen._results.size() == 100, "Open all opens every chest that is held")
 	var merged := ChestOpener.merge(screen._results)
@@ -291,23 +298,30 @@ func test_batches() -> void:
 		seen[entry["card"]] = true
 		last_tier = int(entry["tier"])
 	assert_true(total == 100 and sorted_ok and merged.size() < 100, "the same card is gathered into one entry, low tiers first (%d entries)" % merged.size())
-	var pages: Array[Dictionary] = screen._pages
-	assert_true(pages.size() == ceili(merged.size() / 10.0) and pages.all(func(page: Dictionary) -> bool: return page["cards"].size() <= 10), "ten cards on a screen (%d screens)" % pages.size())
-	assert_true(int(pages.back()["tier"]) == last_tier, "the best tier comes last")
+	var tiers := screen._entries.map(func(entry: Dictionary) -> int: return int(entry["tier"]))
+	var falling := tiers.duplicate()
+	falling.sort()
+	falling.reverse()
+	assert_true(screen._entries.size() == merged.size() and merged.size() > 10 and tiers == falling and screen._best_tier == last_tier, "in the list the best tier stands on top")
 	assert_true(screen.step == ChestScreen.Step.CHEST and screen._stage.is_running() and screen._skip.visible and not screen._sum.visible, "it starts with the chest, and can be skipped")
 	screen._on_reveal_input(_mouse(true))
 	assert_true(screen.step == ChestScreen.Step.CHEST or screen._stage.is_running() == false, "a tap ends the move of the chest")
 	await get_tree().process_frame
-	assert_true(screen.step == ChestScreen.Step.FLIPPING and screen._cards.size() == pages[0]["cards"].size() and not screen._cards[0].face_up, "and the cards start turning")
+	assert_true(screen.step == ChestScreen.Step.FLIPPING and screen._cards.size() == merged.size(), "and all the cards are there")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var turning := screen._cards_in_sight()
+	assert_true(turning.size() > 1 and turning == screen._cards.slice(0, turning.size()), "from the top down, left to right")
+	assert_true(not screen._cards[0].face_up and screen._cards.back().face_up, "those in sight start turning, those below are up already")
 	screen._on_reveal_input(_mouse(true))
 	assert_true(screen.step == ChestScreen.Step.SHOWN and screen._cards.all(func(card: ChestResultCard) -> bool: return card.face_up and is_equal_approx(card.scale.x, 1.0)), "a tap while they turn shows all of them face up at once")
-	assert_true(screen._sum.visible and screen._next.visible == (pages.size() > 1) and not screen._skip.visible, "a word says there is more")
-	for i in range(1, pages.size()):
-		screen.tap()
-		assert_true(screen._page_index == i and not screen._stage.is_running(), "a tap goes to screen %d, the chest does not open again" % (i + 1))
-		await get_tree().process_frame
-		screen.tap()
-	assert_true(screen._bottom.visible and not screen._next.visible, "the buttons come with the last screen")
+	assert_true(screen._sum.visible and screen._bottom.visible and not screen._skip.visible, "the buttons are there at once, no further screen to go to")
+	var bar := screen._cards_area.get_v_scroll_bar()
+	assert_true(bar.max_value > bar.page + 100.0, "the list scrolls")
+	screen._cards_area.scroll_vertical = int(bar.max_value)
+	await get_tree().process_frame
+	assert_true(screen._cards_area.get_global_rect().encloses(screen._cards.back().get_global_rect()), "down to the last card")
 	screen.tap()
 	assert_true(screen.phase == &"reveal", "a stray tap there does not close the cards")
 	screen.finish()

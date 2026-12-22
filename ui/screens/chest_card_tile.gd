@@ -10,7 +10,12 @@ const NAME_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var icon_size := 84.0
 @export var border_width := 3
 @export var corner_radius := 10
-@export var panel_color := Color(0.1098, 0.1216, 0.149, 0.96)
+## A tile is a hole in the wood of the signpost: its inside and its edge, darker while the card is not owned.
+## Only the ring of the icon has the colour of the tier.
+@export var panel_color := Color("2c1b10")
+@export var edge_color := Color("6e4a2b")
+@export var locked_panel_color := Color("0d0805")
+@export var locked_edge_color := Color("2f2015")
 ## A card the account does not own is black and white (the icon through the ring shader) and dimmed by this.
 @export var locked_tint := Color(0.7, 0.7, 0.7, 1.0)
 ## The bar fill of a card that can be upgraded now.
@@ -40,6 +45,7 @@ func _init() -> void:
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_icon)
 	_bar.show_percentage = false
+	_bar.theme_type_variation = &"ChestBar"
 	_bar.custom_minimum_size = Vector2(0, 24)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_bar)
@@ -62,14 +68,11 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 	card_id = new_card_id
 	var tier := SkillCard.tier_of(card_id)
 	var owned := SkillCollection.is_owned(meta, card_id)
-	var colour := TierRing.color(tier)
 	TierRing.apply(_icon, data, tier)
 	if _icon.material is ShaderMaterial:
 		(_icon.material as ShaderMaterial).set_shader_parameter(&"grey", 0.0 if owned else 1.0)
 	tooltip_text = tr(data.name_key) if data != null else String(card_id)
 	modulate = Color.WHITE if owned else locked_tint
-	var dull := colour.get_luminance() * 0.6
-	var frame_colour := colour if owned else Color(dull, dull, dull, 1.0)
 	var need := SkillCollection.CONFIG.shards_to_next(SkillCollection.get_level(meta, card_id)) if owned else 0
 	if not owned:
 		_bar.max_value = 1.0
@@ -89,15 +92,17 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = ready_bar_color
 		fill.set_corner_radius_all(4)
+		fill.corner_detail = 1
 		_bar.add_theme_stylebox_override(&"fill", fill)
 		_count.add_theme_color_override(&"font_color", ready_text_color)
 		_count.add_theme_constant_override(&"outline_size", 0)
 	else:
 		_bar.remove_theme_stylebox_override(&"fill")
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = panel_color
+	frame.bg_color = panel_color if owned else locked_panel_color
 	frame.set_border_width_all(border_width)
-	frame.border_color = frame_colour
+	frame.border_color = edge_color if owned else locked_edge_color
 	frame.set_corner_radius_all(corner_radius)
+	frame.corner_detail = 1
 	frame.set_content_margin_all(8.0)
 	add_theme_stylebox_override(&"panel", frame)

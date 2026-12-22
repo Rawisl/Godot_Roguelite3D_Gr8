@@ -53,20 +53,6 @@ static func merge(results: Array[Dictionary]) -> Array[Dictionary]:
 	return merged_list
 
 
-## Splits merged entries into screens of at most per_page cards, in the order they stand in: low tiers
-## first, so the best cards come last. A page: {"tier" (the highest on it), "cards"}.
-static func paginate(merged: Array[Dictionary], per_page: int) -> Array[Dictionary]:
-	var pages: Array[Dictionary] = []
-	var step := maxi(per_page, 1)
-	for start in range(0, merged.size(), step):
-		var cards := merged.slice(start, start + step)
-		var top := 0
-		for entry in cards:
-			top = maxi(top, int(entry["tier"]))
-		pages.append({"tier": top, "cards": cards})
-	return pages
-
-
 ## What a batch of results gave: the cards that were new, the shards by card and the prestige.
 static func summarize(results: Array[Dictionary]) -> Dictionary:
 	var new_cards: Array[StringName] = []

@@ -1384,7 +1384,6 @@ reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
-phone.dodge,Lướt
 phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
@@ -1824,7 +1823,6 @@ chest.open_n,Mở x{n}
 chest.open_all,Mở tất cả ({n})
 chest.again,Mở tiếp x{n}
 chest.done,Xong
-chest.next,Nhấn để xem tiếp ({page}/{pages})
 chest.sum,Đã mở {n} rương
 chest.sum_new,{n} thẻ mới
 chest.unlocked,Đã mở khóa

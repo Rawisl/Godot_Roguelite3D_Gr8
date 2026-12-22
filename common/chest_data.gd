@@ -12,8 +12,8 @@ const PATH := "res://data/config/chests/%s.tres"
 @export var model: PackedScene
 ## Colour of the chest: its swatch while it has no icon, and the light beam over it in a run.
 @export var color := Color(0.64, 0.64, 0.68, 1.0)
-## Metal of the buttons on the chest screen while this chest is chosen: "Silver" or "Gold" (the ChestOpen* and
-## ChestPlain* buttons of wood_theme_vi.tres).
+## Metal of its tab on the chest screen, and of the other buttons there while it is chosen: "Silver" or
+## "Gold" (ChestTab*, ChestOpen* and ChestPlain* of wood_theme_vi.tres).
 @export_enum("Silver", "Gold") var button_metal := "Silver"
 ## Odds of the tier of the card drawn: C, B, A, S.
 @export var tier_weights: PackedFloat32Array = PackedFloat32Array([100.0, 0.0, 0.0, 0.0])
