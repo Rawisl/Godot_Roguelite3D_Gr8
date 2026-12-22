@@ -3714,7 +3714,7 @@ script = ExtResource("43_nwtpy")
 [node name="Darkness" type="Node3D" parent="." unique_id=2144734374 node_paths=PackedStringArray("overlay")]
 script = ExtResource("44_21ws5")
 data = ExtResource("45_vv835")
-home_light = 8.5
+home_light = 15.0
 eyes_mesh = SubResource("QuadMesh_o0stf")
 silhouette = ExtResource("47_pep22")
 overlay = NodePath("Overlay")

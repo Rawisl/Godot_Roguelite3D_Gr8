@@ -13,8 +13,8 @@ const NAV_LARGE_PATH := "res://levels/dark_point/dark_point_navmesh_large.tres"
 
 ## Radius of the barrier; barrier.tscn has the same one.
 const HOME := 6.5
-## Metres the light of the barrier reaches past it.
-const HOME_LIGHT_PAST := 2.0
+## Metres round the middle of the map that are always lit, the barrier and the ground about it.
+const HOME_LIGHT := 15.0
 ## The open ground round the barrier.
 const HUB := 19.0
 ## The way round that joins the lanes halfway out, so a defender crosses to the next one without running
@@ -765,7 +765,7 @@ func _build_managers() -> void:
 func _build_darkness() -> void:
 	var rule := DarknessRule.new()
 	rule.data = load("res://data/config/darkness.tres") as DarknessData
-	rule.home_light = HOME + HOME_LIGHT_PAST
+	rule.home_light = HOME_LIGHT
 	rule.silhouette = load("res://art/materials/dark_silhouette.tres") as Material
 	var eyes := QuadMesh.new()
 	eyes.size = Vector2(1.6, 0.8)
