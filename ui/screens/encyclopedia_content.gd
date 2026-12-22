@@ -92,6 +92,8 @@ const WORLD := {
 }
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
 const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
+## The skill clips are upright (4:5), so a page gives them more height than a sword clip.
+const SKILL_CLIP_HEIGHT := 440.0
 const REWARD_CONFIG := preload("res://data/config/reward_config.tres")
 ## Letters of RewardConfig.Tier.
 const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
@@ -497,7 +499,7 @@ func _skill() -> void:
 	# An active skill comes at the low tier of its pair or the one above; other cards have one tier.
 	var tiers := TIER_NAMES[low] + (" / " + TIER_NAMES[low + 1] if active and not data.single_tier else "")
 	_badge("%s · %s" % [tr(kind), UiFormat.tr_fmt(&"encyclopedia.bac_d", {"tier": tiers})], tint)
-	var body := UiFormat.plain(tr(data.description_key))
+	var body := UiFormat.plain(SkillText.description(data))
 	if active:
 		body += "
 " + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
@@ -511,12 +513,12 @@ func _skill() -> void:
 			var column := VBoxContainer.new()
 			column.size_flags_horizontal = SIZE_EXPAND_FILL
 			clips.add_child(column)
-			_clip(column,"%s_%s" % [data.id, "high" if high else "low"],Vector2(0,236))
+			_clip(column,"%s_%s" % [data.id, "high" if high else "low"],Vector2(0,SKILL_CLIP_HEIGHT))
 			_label(column,UiFormat.tr_fmt(&"encyclopedia.bac_d",{"tier": TIER_NAMES[low + int(high)]}),20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_text(_section(self,"encyclopedia.bac_cao"),UiFormat.tr_fmt(&"bestiary.skill.high_tier",
-			{"low": TIER_NAMES[low], "high": TIER_NAMES[low + 1], "change": _lore("high")}))
+			{"low": TIER_NAMES[low], "high": TIER_NAMES[low + 1], "change": SkillText.fill(_lore("high"), data, 1, true)}))
 	_text(_section(self,"encyclopedia.dieu_kien_xuat_hien"),tr(when))
-	_text(_section(self,"encyclopedia.dac_diem"),_lore("notes"))
+	_text(_section(self,"encyclopedia.dac_diem"),SkillText.fill(_lore("notes"), data))
 
 ## Pages without entries (weather, wave curses, status effects, the wave deck): headed text blocks.
 func _world() -> void:

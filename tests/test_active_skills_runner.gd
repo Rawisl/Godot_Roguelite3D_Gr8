@@ -140,14 +140,15 @@ func test_data_tables() -> void:
 	for id in ["firebomb", "vortex_pull", "gravity_well", "ground_pound"]:
 		var magic: SkillData = load("res://data/skills/%s.tres" % id)
 		assert_true(magic.damage_type == Enums.DamageType.MAGIC, "%s deals Magic damage" % id)
-	# Rank C (low tier) and B (high tier): the area is the rank's at every level, damage grows by level.
+	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider, Firebomb 0.6 m smaller) at
+	# every level, damage grows by level.
 	var levels := [1, 2, 3]
-	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"width", l, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", l, true), 4.5)),
-			"Sword Wave is 3 m wide at C and 4.5 m at B on every level")
+	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"width", l, false), 3.6) and is_equal_approx(wave.get_tier_value(&"width", l, true), 5.1)),
+			"Sword Wave is 3.6 m wide at C and 5.1 m at B on every level")
 	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"range", l, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", l, true), 5.0)),
 			"Sword Wave ranges 4 m at C and 5 m at B on every level")
-	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(bomb.get_tier_value(&"radius", l, false), 4.0) and is_equal_approx(bomb.get_tier_value(&"radius", l, true), 5.0)),
-			"Firebomb burns 4 m at C and 5 m at B on every level")
+	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(bomb.get_tier_value(&"radius", l, false), 3.4) and is_equal_approx(bomb.get_tier_value(&"radius", l, true), 4.4)),
+			"Firebomb burns 3.4 m at C and 4.4 m at B on every level")
 	assert_true(wave.get_value(&"damage", 1) < wave.get_value(&"damage", 2) and wave.get_value(&"damage", 2) < wave.get_value(&"damage", 3)
 			and bomb.get_value(&"dps", 1) < bomb.get_value(&"dps", 3), "damage grows with the level")
 	assert_true(not wave.values.has(&"cooldown") and not bomb.values.has(&"cooldown"), "no cooldown rows: the rank sets the cooldown")

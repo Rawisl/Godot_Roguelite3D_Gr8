@@ -170,7 +170,13 @@ func _run_tier_and_price_checks() -> void:
 	var skill: SkillData = data["data"]
 	var icon := card.get_node("%Icon") as TextureRect
 	var ring := icon.material as ShaderMaterial
-	_check("the card shows the plain icon", skill.icon_plain != null and icon.texture == skill.icon_plain)
+	_check("the card shows the plain icon of its tier", skill.icon_plain != null and icon.texture == TierRing.plain_icon(skill, 1))
+	for pair in SkillRunner.SKILLS:
+		var low := TierRing.REWARD_CONFIG.tier_of(pair.id)
+		_check("%s: the low tier keeps the plain icon" % pair.id, TierRing.plain_icon(pair, low) == pair.icon_plain)
+		_check("%s: only a tier pair has a high icon" % pair.id, (pair.icon_high != null) != pair.single_tier)
+		if not pair.single_tier:
+			_check("%s: the high tier shows its own icon" % pair.id, TierRing.plain_icon(pair, low + 1) == pair.icon_high)
 	_check("the ring takes the card's tier", ring != null and int(ring.get_shader_parameter(&"tier")) == 1)
 	_check("each card has its own ring material", ring != TierRing.BASE)
 	var badge := icon.get_node("TierBadge") as TierBadge

@@ -167,7 +167,7 @@ static func build_player_config() -> RunConfig:
 static func snapshot_skill_collection(config: RunConfig) -> void:
 	var meta := SaveManager.get_section(&"meta")
 	config.skill_meta_levels = SkillCollection.meta_levels(meta)
-	config.skill_pool = SkillCollection.get_pool(meta)
+	config.skill_pool = SkillCollection.run_pool(meta)
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.

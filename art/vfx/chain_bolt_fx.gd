@@ -17,6 +17,8 @@ const SFX := "res://audio/sfx/skills/"
 const PIECES := 24
 ## Sound players: the strikes overlap each other and the tail.
 const VOICES := 5
+## How many rising zap sounds there are; a longer chain spreads them over its strikes.
+const ZAP_SOUNDS := 6
 
 @export var bolt_material: ShaderMaterial = preload("res://art/materials/skill_chain_bolt.tres")
 @export_group("Shape")
@@ -70,6 +72,8 @@ const VOICES := 5
 @export var tail_volume_db := -12.0
 
 var _skill: ChainBoltSkill
+## Strikes in the chain, read at setup: the picture outlives the skill.
+var _strikes := 1
 var _feel: SkillFeelFx
 var _tier := 0
 var _flicker := 1.0
@@ -93,6 +97,7 @@ var _rng := RandomNumberGenerator.new()
 ## skill is the live ChainBoltSkill; feel plays the main beat; flicker is 1, or 0 to keep the bolt still.
 func setup(skill: ChainBoltSkill, feel: SkillFeelFx, tier: int, flicker: float) -> void:
 	_skill = skill
+	_strikes = skill.strikes()
 	_feel = feel
 	_tier = tier
 	_flicker = flicker
@@ -190,13 +195,13 @@ func _play(file: String, volume_db: float) -> void:
 
 ## A strike fell: adds its leg, the ring drawn in, the arcs over the body and its zap.
 func _on_struck(index: int, from_point: Vector3, to_point: Vector3, _damage_value: float, kind: ChainBoltSkill.Kind) -> void:
-	if _legs.size() >= ChainBoltSkill.STRIKES:
+	if _legs.size() >= _strikes:
 		return
 	var to := to_point + Vector3.UP * (chest_height if kind != ChainBoltSkill.Kind.GROUND else 0.05)
 	var from := _leg_start(from_point, to, index, kind)
 	var small := kind == ChainBoltSkill.Kind.REPEAT
 	_legs.append({"from": from, "to": to, "at": _time, "index": index, "small": small, "seed": _rng.randf() * 90.0})
-	var share := float(index) / float(maxi(ChainBoltSkill.STRIKES - 1, 1))
+	var share := float(index) / float(maxi(_strikes - 1, 1))
 	var scale := repeat_share if small else 1.0
 	_sprites.spawn(SkillSprites.KIND_BURST, to, Vector3.ZERO, lerpf(flash_first_size, flash_last_size, share) * scale,
 			flash_life, _core)
@@ -205,7 +210,7 @@ func _on_struck(index: int, from_point: Vector3, to_point: Vector3, _damage_valu
 	else:
 		_draw_in(to, share)
 		_body_arcs(to, share)
-		_play("chain_zap_%d" % (index + 1), zap_volume_db + 4.0 * share)
+		_play("chain_zap_%d" % (1 + roundi(share * (ZAP_SOUNDS - 1))), zap_volume_db + 4.0 * share)
 	_update_pieces()
 
 
@@ -289,7 +294,7 @@ func _update_pieces() -> void:
 	var count := 0
 	for order in _legs.size():
 		var leg := _legs[order]
-		var share := float(leg.index) / float(maxi(ChainBoltSkill.STRIKES - 1, 1))
+		var share := float(leg.index) / float(maxi(_strikes - 1, 1))
 		var scale := repeat_share if leg.small else 1.0
 		var out := clampf((_time - _out_start(order)) / maxf(out_time, 0.001), 0.0, 1.0) if _over else 0.0
 		if out >= 1.0:

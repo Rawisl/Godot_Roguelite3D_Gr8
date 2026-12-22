@@ -15,7 +15,7 @@ icon_plain = ExtResource("3_plain")
 damage_type = 3
 single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
-&"burn": PackedFloat32Array(60, 78, 96),
+&"burn": PackedFloat32Array(30, 39, 48),
 &"burn_time": PackedFloat32Array(3, 3, 3),
 &"damage": PackedFloat32Array(48, 62, 77),
 &"range": PackedFloat32Array(5, 5, 5)

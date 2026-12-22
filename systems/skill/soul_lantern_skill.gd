@@ -6,7 +6,9 @@ extends TimedSkill
 ## death that was no kill (a cull, a self-destruct) or that happened on the other side of the Hazard Trial
 ## gives nothing. Each soul is a flame that fights on its own: when it has rested REST_TIME seconds and an
 ## enemy stands within radius metres of the caster, it flies at the enemy through it and on, hitting every
-## enemy it touches once on the way, then flies back to the lantern and rests again. It is never used up. When
+## enemy within hit_radius of it once on the way. At the end of that line it bounces: it flies the same way at the
+## nearest enemy within bounce_range that it has not hit on this attack, up to bounces times, then flies back to
+## the lantern and rests again. It is never used up. When
 ## the time is up the lantern and its souls go. The cooldown is duration plus the tier's own. The skill is
 ## carried on the commander: it goes when the commander dies or enters Commander mode. It never moves or
 ## holds an enemy. Its moments for the sound are "soul" and "hit". A single tier skill.
@@ -19,8 +21,6 @@ const ARRIVE_SPEED := 12.0
 const RETURN_SPEED := 12.0
 ## Metres a soul flies on past the enemy it went for.
 const OVERSHOOT := 1.5
-## Metres from a soul's centre within which an enemy is touched.
-const HIT_RADIUS := 0.6
 ## The lantern: metres to the right of the model and above the feet; the souls circle it at ORBIT_RADIUS metres,
 ## ORBIT_SPEED radians a second.
 const LANTERN_SIDE := 0.6
@@ -43,7 +43,7 @@ signal soul_gathered(index: int, point: Vector3)
 ## A soul touched an enemy at point.
 signal soul_hit(point: Vector3)
 
-## One entry per soul: {state, pos, dir, rest, goal, travelled, length, hits}.
+## One entry per soul: {state, pos, dir, rest, goal, travelled, length, hits, bounces (left on this attack)}.
 var _souls: Array[Dictionary] = []
 var _orbit := 0.0
 
@@ -90,7 +90,7 @@ func soul_states() -> Array[Dictionary]:
 
 func _add_soul(from: Vector3, state: int, rest: float) -> void:
 	_souls.append({"state": state, "pos": from, "dir": Vector3.FORWARD, "rest": rest, "goal": Vector3.ZERO,
-			"travelled": 0.0, "length": 0.0, "hits": {}})
+			"travelled": 0.0, "length": 0.0, "hits": {}, "bounces": 0})
 
 
 func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, world_pos: Vector3,
@@ -158,14 +158,20 @@ func _try_attack(soul: Dictionary) -> void:
 		soul.rest = 0.0
 		return
 	var aim := enemy.global_position + Vector3.UP * AIM_HEIGHT - (soul.pos as Vector3)
-	var distance := aim.length()
 	if aim.is_zero_approx():
 		return
+	soul.hits = {}
+	soul.bounces = int(value(&"bounces"))
+	_dash_at(soul, aim)
+
+
+## Starts a dash along aim (from the soul to an enemy's chest) that goes OVERSHOOT on past it.
+func _dash_at(soul: Dictionary, aim: Vector3) -> void:
+	var distance := aim.length()
 	soul.state = DASHING
 	soul.dir = aim / distance
 	soul.length = distance + OVERSHOOT
 	soul.travelled = 0.0
-	soul.hits = {}
 
 
 func _pick_enemy(soul: Dictionary) -> Node3D:
@@ -198,7 +204,7 @@ func _dash(soul: Dictionary, delta: float) -> void:
 	var step := minf(DASH_SPEED * delta, float(soul.length) - float(soul.travelled))
 	soul.pos = (soul.pos as Vector3) + (soul.dir as Vector3) * step
 	soul.travelled = float(soul.travelled) + step
-	for enemy in targets_in_circle(soul.pos, HIT_RADIUS):
+	for enemy in targets_in_circle(soul.pos, value(&"hit_radius")):
 		var id := enemy.get_instance_id()
 		if (soul.hits as Dictionary).has(id) or not is_instance_valid(enemy):
 			continue
@@ -206,9 +212,32 @@ func _dash(soul: Dictionary, delta: float) -> void:
 		EventBus.skill_moment.emit(data.id, &"hit", soul.pos)
 		soul_hit.emit(soul.pos)
 		hit(enemy, value(&"soul_damage"), soul.dir)
-	if float(soul.travelled) >= float(soul.length) - 0.001:
-		soul.state = RETURNING
-		soul.rest = REST_TIME
+	if float(soul.travelled) < float(soul.length) - 0.001:
+		return
+	var next: Node3D = _bounce_target(soul) if int(soul.bounces) > 0 else null
+	if next != null:
+		soul.bounces = int(soul.bounces) - 1
+		_dash_at(soul, next.global_position + Vector3.UP * AIM_HEIGHT - (soul.pos as Vector3))
+		return
+	soul.state = RETURNING
+	soul.rest = REST_TIME
+
+
+## The nearest enemy within bounce_range of the soul that it has not hit on this attack, null when there is none.
+func _bounce_target(soul: Dictionary) -> Node3D:
+	var best: Node3D = null
+	var best_distance := 0.0
+	for enemy in targets_in_circle(soul.pos, value(&"bounce_range")):
+		if (soul.hits as Dictionary).has(enemy.get_instance_id()):
+			continue
+		var aim := enemy.global_position + Vector3.UP * AIM_HEIGHT - (soul.pos as Vector3)
+		if aim.is_zero_approx():
+			continue
+		var distance := aim.length()
+		if best == null or distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
 
 
 func _caster_in_hazard() -> bool:

@@ -2,8 +2,8 @@
 ; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
 
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
-[ext_resource type="Texture2D" path="res://art/icons/arrow_icon.png" id="2_icon"]
-[ext_resource type="Texture2D" uid="uid://dgljlj41bv43e" path="res://art/icons/arrow_icon_plain.png" id="3_plain"]
+[ext_resource type="Texture2D" uid="uid://dkcc2pjitkjam" path="res://art/icons/skills/tower_wound_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://co41akh2tpe0x" path="res://art/icons/skills/tower_wound_icon_plain.png" id="3_plain"]
 
 [resource]
 script = ExtResource("1_skill")

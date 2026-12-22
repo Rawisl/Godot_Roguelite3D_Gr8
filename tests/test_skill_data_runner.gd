@@ -37,6 +37,7 @@ func _ready() -> void:
 	test_dict_roundtrip()
 	test_event_bus_signals()
 	test_locale_keys()
+	test_skill_text()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -195,3 +196,50 @@ func test_locale_keys() -> void:
 	for d in SKILLS:
 		assert_true(tr(d.name_key) != String(d.name_key), "%s name translated" % d.id)
 		assert_true(tr(d.description_key) != String(d.description_key), "%s description translated" % d.id)
+
+
+func test_skill_text() -> void:
+	TranslationServer.set_locale("vi")
+	var data := _make_skill(&"text_probe", SkillData.Kind.ACTIVE)
+	data.values[&"damage"] = PackedFloat32Array([40, 52, 64])
+	data.values[&"radius"] = PackedFloat32Array([2.5, 2.5, 2.5])
+	data.values[&"radius_high"] = PackedFloat32Array([3.5, 3.5, 3.5])
+	data.values[&"stun"] = PackedFloat32Array([0.5, 0.5, 0.5])
+	data.values[&"slow"] = PackedFloat32Array([0.4, 0.4, 0.4])
+	data.values[&"bounces"] = PackedFloat32Array([2, 2, 2])
+	assert_true(SkillText.fill("{damage} / {radius} / {stun}", data) == "40% / 2.5 m / 0.5 s", "a key reads with the detail panel's unit")
+	assert_true(SkillText.fill("{damage}", data, 3) == "64%" and SkillText.fill("{radius}", data, 1, true) == "3.5 m", "the level and the high tier pick the value")
+	assert_true(SkillText.fill("{slow:pct} {bounces:num}", data) == "40% 2", "pct writes a share as a percent, num the plain number")
+	assert_true(SkillText.fill("{missing} {damage}", data) == "{missing} 40%", "a key the skill does not have stays as it is")
+	assert_true(SkillText.value_text(&"slow", 0.3) == "30%" and SkillText.value_text(&"attack_speed", 0.5) == "50%", "a slow and an attack speed read as percents")
+	var rain := load("res://data/skills/blade_rain.tres") as SkillData
+	assert_true(is_equal_approx(SkillText.tier_value(rain, &"damage", 1, true), rain.get_tier_value(&"damage", 1, true) * 12.0 / 5.0)
+			and is_equal_approx(SkillText.tier_value(rain, &"damage", 1, false), rain.get_value(&"damage", 1))
+			and is_equal_approx(SkillText.tier_value(rain, &"big_damage", 1, true), rain.get_tier_value(&"big_damage", 1, true)),
+			"Blade Rain's high tier shows the hit of one of its five big swords; the great sword and the low tier read the table")
+	var fox := load("res://data/skills/fox_fire.tres") as SkillData
+	assert_true(SkillText.fill("{burn}", fox) == "%s%%" % UiFormat.num(fox.get_value(&"burn", 1)), "a burn is a share of the attack, so it reads as a percent")
+	assert_true(SkillText.value_text(&"reflect", 120.0) == "120%" and SkillText.value_text(&"launch_damage", 52.0) == "52%"
+			and SkillText.value_text(&"back", 3.0) == "3 m" and SkillText.value_text(&"pull_speed", 4.5) == "4.5 m/s", "reflect and launch hits read as percents, a step back in metres, a pull in metres a second")
+	var placeholder := RegEx.create_from_string("\\{[a-z_]+(:[a-z]+)?\\}")
+	# The numbers live in the notes and the detail rows; a description only says what the skill does.
+	var digit := RegEx.create_from_string("[0-9]")
+	for file in DirAccess.get_files_at("res://data/skills"):
+		if not file.ends_with(".tres"):
+			continue
+		var d := load("res://data/skills/" + file) as SkillData
+		if d == null:
+			continue
+		var desc := SkillText.description(d)
+		assert_true(placeholder.search(desc) == null and digit.search(desc) == null,
+				"%s description tells what the skill does without numbers (%s)" % [d.id, desc])
+		for field in ["notes", "notes_high", "high"]:
+			var notes_key := "bestiary.skill.%s.%s" % [d.id, field]
+			if tr(notes_key) == notes_key:
+				continue
+			var notes := SkillText.fill(tr(notes_key), d, 1, field != "notes")
+			assert_true(placeholder.search(notes) == null, "%s %s have every number filled (%s)" % [d.id, field, notes])
+	var chain := load("res://data/skills/chain_bolt.tres") as SkillData
+	var chain_notes := SkillText.fill(tr("bestiary.skill.chain_bolt.notes"), chain)
+	assert_true(chain_notes.contains(UiFormat.num(chain.get_value(&"strikes", 1))) and chain_notes.contains(SkillText.value_text(&"jump_range", chain.get_value(&"jump_range", 1))),
+			"Chain Bolt's notes read its strikes and jump range from the data")
