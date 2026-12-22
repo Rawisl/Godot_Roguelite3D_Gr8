@@ -4,7 +4,7 @@ extends Control
 ## and the shard bar with the Upgrade button. Body: the description with the numbers of the card at its
 ## tier (damage as a share of the base damage, areas in metres, times in seconds), each with the number
 ## the next meta level gives, beside a clip of the skill when there is one. Closes on Esc or a click
-## outside. The upgrade itself is done by the screen that owns the save.
+## outside. Made of the wood of the pool screen, the iron of its corners in the colour of the tier. The upgrade itself is done by the screen that owns the save.
 
 signal upgrade_pressed(card_id: StringName)
 signal closed
@@ -24,10 +24,13 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult", &"attack_speed"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
-@export var panel_size := Vector2(980, 640)
-@export var panel_color := Color(0.1098, 0.1216, 0.149, 0.98)
-@export var box_color := Color(0.0, 0.0, 0.0, 0.25)
-@export var frame_color := Color(0.7882, 0.6039, 0.2392, 1.0)
+@export var panel_size := Vector2(1036, 700)
+@export var beam := 24.0
+@export var panel_margin := 46.0
+## The rims of the head, the text and the clip.
+@export var rim_color := Color("867e76")
+## How much of the colour of the tier the iron of the corners takes.
+@export_range(0.0, 1.0) var corner_tint := 0.55
 @export var text_color := Color(0.98, 0.93, 0.8, 1.0)
 @export var dim_text_color := Color(0.72, 0.68, 0.6, 1.0)
 @export var value_color := Color(1.0, 0.83, 0.47, 1.0)
@@ -43,7 +46,7 @@ var upgrade_button := Button.new()
 var bar := ProgressBar.new()
 
 var _panel: PanelContainer
-var _frame: StyleBoxFlat
+var _frame: ChestBoard
 var _icon := TextureRect.new()
 var _name := Label.new()
 var _level := Label.new()
@@ -65,12 +68,11 @@ func _ready() -> void:
 	add_child(centre)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = panel_size
-	_frame = StyleBoxFlat.new()
-	_frame.bg_color = panel_color
-	_frame.set_border_width_all(3)
-	_frame.border_color = frame_color
-	_frame.set_corner_radius_all(12)
-	_frame.set_content_margin_all(18)
+	_frame = ChestBoard.new()
+	_frame.beam = beam
+	_frame.bracket = beam * 2.6
+	_frame.rivet_radius = 4.6
+	_frame.set_content_margin_all(panel_margin)
 	_panel.add_theme_stylebox_override(&"panel", _frame)
 	centre.add_child(_panel)
 	var stack := VBoxContainer.new()
@@ -110,7 +112,7 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 	var owned := SkillCollection.is_owned(meta, card_id)
 	var level := SkillCollection.get_level(meta, card_id)
 	var colour := TierRing.color(tier)
-	_frame.border_color = colour
+	_frame.metal_light = rim_color.lerp(colour, corner_tint).darkened(0.2)
 	TierRing.apply(_icon, data, tier)
 	_name.text = tr(data.name_key) if data != null else String(card_id)
 	var maxed := level >= config.max_level()
@@ -161,19 +163,19 @@ func _on_dim_input(event: InputEvent) -> void:
 		close()
 
 
-func _box_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = box_color
-	style.set_border_width_all(2)
-	style.border_color = frame_color.darkened(0.35)
-	style.set_corner_radius_all(8)
+func _box_style(wooden := false) -> ChestTile:
+	var style := ChestTile.new()
+	style.wooden = wooden
+	style.wood = Color(0.42, 0.39, 0.37)
+	style.rim = rim_color
+	style.set_content_margin_all(style.rim_width + 2.0)
 	return style
 
 
 ## Icon, name, the small level line, the shard bar with its count above its right end, and the button.
 func _build_head() -> Control:
 	var head := PanelContainer.new()
-	head.add_theme_stylebox_override(&"panel", _box_style())
+	head.add_theme_stylebox_override(&"panel", _box_style(true))
 	var margin := MarginContainer.new()
 	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, 12)
@@ -205,13 +207,15 @@ func _build_head() -> Control:
 	mid.add_child(_shards)
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 14)
+	bar.theme_type_variation = &"ChestBar"
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = bar_color
-	fill.set_corner_radius_all(7)
+	fill.set_corner_radius_all(4)
 	bar.add_theme_stylebox_override(&"fill", fill)
 	mid.add_child(bar)
+	upgrade_button.theme_type_variation = &"ChestOpenSilver"
 	upgrade_button.add_theme_font_size_override(&"font_size", 24)
-	upgrade_button.custom_minimum_size = Vector2(170, 56)
+	upgrade_button.custom_minimum_size = Vector2(200, 60)
 	upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit(card_id))
 	row.add_child(upgrade_button)
@@ -265,11 +269,11 @@ func _add_tags(data: SkillData, tier: int) -> void:
 			UiFormat.tr_fmt(&"detail.cooldown", {"s": UiFormat.num(SkillRunner.REWARD_CONFIG.tier_cooldown(tier))})]
 	for tag in tags:
 		var chip := PanelContainer.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = box_color
-		style.set_border_width_all(1)
-		style.border_color = frame_color.darkened(0.3)
-		style.set_corner_radius_all(10)
+		var style := ChestTile.new()
+		style.wood = Color(0.42, 0.39, 0.37)
+		style.rim = rim_color
+		style.rim_width = 2.0
+		style.corner = 5.0
 		style.content_margin_left = 10
 		style.content_margin_right = 10
 		style.content_margin_top = 2

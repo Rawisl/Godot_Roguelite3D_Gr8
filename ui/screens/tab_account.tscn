@@ -2,34 +2,26 @@
 
 [ext_resource type="Script" uid="uid://gxc0h0ibf1b2" path="res://ui/screens/tab_account.gd" id="1_tab"]
 [ext_resource type="PackedScene" uid="uid://csfm2eayy8mcu" path="res://ui/screens/sync_status.tscn" id="2_sync"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="tile"]
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_divider"]
-color = Color(0.749, 0.6235, 0.4588, 1)
+color = Color(0.5412, 0.3961, 0.2510, 1)
 thickness = 4
 vertical = true
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-content_margin_left = 24.0
-content_margin_top = 16.0
-content_margin_right = 24.0
-content_margin_bottom = 16.0
-bg_color = Color(0.749, 0.6235, 0.4588, 0.22)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.749, 0.6235, 0.4588, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBox" id="StyleBox_card"]
+script = ExtResource("tile")
+content_margin_left = 28.0
+content_margin_top = 18.0
+content_margin_right = 28.0
+content_margin_bottom = 18.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 16.0
 content_margin_bottom = 6.0
-bg_color = Color(0.1098, 0.1216, 0.149, 1)
+bg_color = Color(0.0706, 0.0431, 0.0275, 1)
 border_width_left = 0
 border_width_top = 0
 border_width_right = 0
@@ -64,7 +56,7 @@ theme_override_constants/separation = 20
 
 [node name="AccountRowCard" type="PanelContainer" parent="Rows" unique_id=1739330001]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = SubResource("StyleBox_card")
 
 [node name="AccountRow" type="HBoxContainer" parent="Rows/AccountRowCard" unique_id=1739300102]
 layout_mode = 2
@@ -99,7 +91,7 @@ theme_override_font_sizes/font_size = 20
 
 [node name="SyncRowCard" type="PanelContainer" parent="Rows" unique_id=1739330002]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = SubResource("StyleBox_card")
 
 [node name="SyncRow" type="HBoxContainer" parent="Rows/SyncRowCard" unique_id=1739300107]
 layout_mode = 2

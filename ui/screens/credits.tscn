@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" uid="uid://c1kgi48lsgf88" path="res://ui/screens/credits.gd" id="1_credits"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
-[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="3_castle"]
-[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="4_sign"]
 [ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="5_close"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
@@ -74,17 +72,17 @@ layout_mode = 2
 theme = ExtResource("2_wood")
 theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
 
-[node name="CastleFrame" type="Control" parent="Center/Case" unique_id=1301500013]
+[node name="CastleFrame" type="Panel" parent="Center/Case" unique_id=1301500013]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("3_castle")
+theme_type_variation = &"ChestFrame"
 
 [node name="Padding" type="MarginContainer" parent="Center/Case" unique_id=1301500005]
 layout_mode = 2
 theme_override_constants/margin_left = 120
 theme_override_constants/margin_top = 60
 theme_override_constants/margin_right = 120
-theme_override_constants/margin_bottom = 48
+theme_override_constants/margin_bottom = 64
 
 [node name="Content" type="VBoxContainer" parent="Center/Case/Padding" unique_id=1301500006]
 layout_mode = 2
@@ -103,7 +101,7 @@ theme_override_font_sizes/font_size = 36
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HangingSign" type="Control" parent="Center/Case/Padding/Content/Title" unique_id=1301500014]
+[node name="HangingSign" type="Panel" parent="Center/Case/Padding/Content/Title" unique_id=1301500014]
 show_behind_parent = true
 layout_mode = 1
 anchors_preset = 15
@@ -112,7 +110,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("4_sign")
+theme_type_variation = &"ChestSign"
 
 [node name="Sheet" type="PanelContainer" parent="Center/Case/Padding/Content" unique_id=1301500016]
 layout_mode = 2
@@ -135,9 +133,10 @@ theme_override_constants/separation = 2
 
 [node name="Back" type="Button" parent="Center/Case/Padding/Content" unique_id=1301500012]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 60)
+custom_minimum_size = Vector2(280, 70)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_type_variation = &"ChestPlainSilver"
 
 [node name="Corner" type="Control" parent="Center/Case" unique_id=1301500015]
 layout_mode = 2

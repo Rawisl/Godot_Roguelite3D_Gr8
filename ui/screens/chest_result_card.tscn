@@ -1,0 +1,133 @@
+[gd_scene format=3 uid="uid://byd5vimojyenm"]
+
+[ext_resource type="Script" uid="uid://c5fewcyv2702k" path="res://ui/screens/chest_result_card.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://b8qu75pi3mo53" path="res://ui/screens/tier_badge.gd" id="2_badge"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="3_font"]
+
+[sub_resource type="StyleBoxFlat" id="new_tag"]
+content_margin_left = 10.0
+content_margin_top = 1.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(1, 0.8235, 0.2471, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="ChestResultCard" type="PanelContainer"]
+custom_minimum_size = Vector2(236, 292)
+mouse_filter = 2
+script = ExtResource("1_card")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="Control" parent="Box/Icon"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -34.0
+offset_top = -40.0
+offset_right = 14.0
+offset_bottom = 8.0
+script = ExtResource("2_badge")
+
+[node name="Name" type="Label" parent="Box" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.8, 1)
+theme_override_constants/line_spacing = -2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Gain" type="Label" parent="Box" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8235, 0.2471, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"ChestBar"
+mouse_filter = 2
+show_percentage = false
+
+[node name="Count" type="Label" parent="Box/Bar" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Corner" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NewTag" type="PanelContainer" parent="Corner"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = 52.0
+offset_bottom = 4.0
+rotation = -0.1396
+mouse_filter = 2
+theme_override_styles/panel = SubResource("new_tag")
+
+[node name="Text" type="Label" parent="Corner/NewTag" groups=["keep_case"]]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 20
+text = "chest.new"
+horizontal_alignment = 1
+
+[node name="Back" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Mark" type="Label" parent="Back"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 90
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1

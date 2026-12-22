@@ -28,6 +28,9 @@ extends Resource
 @export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
+## Metres from the commander the first enemy of wave 1 is at when the attack is shown, and the first of
+## its second group when the dash is handed over.
+@export var attack_near: float
 ## Real seconds the mouse with its left button shows beside the commander for the first attack (the
 ## attack button blinks on a phone); the fight goes on meanwhile.
 @export var attack_hint: float
@@ -72,12 +75,12 @@ extends Resource
 @export_group("Reminders")
 ## The speed buttons, the early call and the weather's icon (PlayReminders): real seconds of play
 ## from the first time each shows to its arrow when it was never used, how long the arrow stays, and the
-## seconds left between one arrow going and the next coming.
+## seconds from one arrow coming to the next.
 @export var remind_after: float
 @export var remind_time: float
 @export var remind_gap: float
-## Game seconds the break is set to when the early call's arrow comes, the fight going on.
-@export var remind_call_break: float
+## Game seconds the break is raised to when a reminder comes in it.
+@export var remind_break: float
 
 @export_group("Places")
 ## Metres behind the entry point, deeper in the quarter, the commander starts the walking lesson from.

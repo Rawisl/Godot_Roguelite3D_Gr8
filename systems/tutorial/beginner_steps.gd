@@ -25,6 +25,8 @@ const SUPPLY_REST := &"supply_rest"
 const COUNTDOWN := &"countdown"
 const WATCH_WAVE1 := &"watch_wave1"
 const WAIT_ENEMY := &"wait_enemy"
+## The fight goes on until the second group of the wave comes near: the dash is handed over then.
+const WAIT_DASH := &"wait_dash"
 const DASH := &"dash"
 const ATTACK := &"attack"
 # Cards: any skill, then a tower upgrade, then a passive.
@@ -129,8 +131,9 @@ const REVIVE_PICK := &"revive_pick"
 const REVIVE_BUFF := &"revive_buff"
 
 ## The cards are not in it: they come as soon as the gold pays for one (CARD_LESSON).
-const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
-	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, FREE,
+## The attack is shown once the first group of wave 1 comes near, the dash once its second group does.
+const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, WAIT_DASH, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, FREE,
 	WHEEL_SWAP, TAP_DONE, CALL_WAVE]
 ## The practice lessons replay parts of the longer opening they were made from.
 const PRACTICE_ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK, COUNTDOWN,
@@ -179,6 +182,7 @@ const KEYS := {
 	COUNTDOWN: _FIGHT,
 	WATCH_WAVE1: [],
 	WAIT_ENEMY: _FIGHT,
+	WAIT_DASH: _FIGHT,
 	DASH: _WALK,
 	ATTACK: _FIGHT,
 	CARD_SKILL: [],
@@ -245,10 +249,11 @@ const CARD_LESSON: Array[StringName] = [CARD_RISE, CARD_SKILL, CARD_PASSIVE, CAR
 ## Steps of the beginner run each account sees once. Done in an earlier run, a step only keeps the run
 ## going: nothing is shown, lit, frozen or held back.
 ## A step is learned only once it is over: a run left in the middle of one teaches it again.
-const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, FIRST_ATTACK,
-	COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CALL_WAVE]
-## Of those, the ones that end at once when done before; the others wait for the fight.
-const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, DASH, TAUNT,
+const ONCE_STEPS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, DASH, ATTACK, COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT, CALL_WAVE]
+## Of those, the ones that end at once when done before; the others wait for the fight. The wait for the dash
+## is not learned itself: it goes with the dash it leads to (BeginnerRun._set_quiet).
+const ONCE_SKIPPED: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, FIRST_ATTACK, WAIT_DASH, DASH, TAUNT,
 	CALL_WAVE]
 ## Of those, the ones a real run never shows any more, as if done before: the break before wave 2 runs
 ## on its clock and the call has its reminder instead.
@@ -274,7 +279,7 @@ const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE
 ## The parts of the progress bar on the hint card.
 const CHAPTERS: Array[Array] = [
 	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
-	[FIRST_ATTACK, COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK],
+	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, FIRST_ATTACK, WAIT_DASH, DASH, ATTACK],
 	[CARD_RISE, CARD_SKILL, CARD_PASSIVE, CARD_TOWER, WATCH_TOWER],
 	[WATCH_SIEGE, CLEAR_SIEGE, GIFT_MITHRIL],
 	[COUNTDOWN2, WATCH_WAVE2, WAIT_CRY, TAUNT],

@@ -1537,7 +1537,6 @@ reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
-phone.dodge,Lướt
 phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
@@ -1793,14 +1792,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
-phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
+beginner.weather.where,Di chuột vào biểu tượng\nđể xem tác dụng thời tiết
+phone.beginner.weather,Chạm vào biểu tượng\nđể xem tác dụng thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
-beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
-phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
-phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
+beginner.countdown2.caption,Bấm vào đây để\ngọi sớm wave tiếp theo
+phone.beginner.countdown2.caption,Chạm vào đây để\ngọi sớm wave tiếp theo
+beginner.remind.speed,Bấm vào đây để tăng tốc\nkhi địch còn ở xa
+phone.beginner.remind.speed,Chạm vào đây để tăng tốc\nkhi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động
@@ -1964,18 +1963,26 @@ menu.chests,Rương
 menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
-chest.held,x{n}
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
+chest.left,Còn {n}
+chest.none,Hết rương
+chest.empty,Đánh bại boss trong trận để nhận thêm rương
 chest.tile_max,Tối đa
-chest.skip,Giữ để bỏ qua
+chest.skip,Bỏ qua
 chest.pool,Thẻ có thể nhận
+chest.owned,Đã có {n}/{max}
 chest.open_n,Mở x{n}
-chest.open_all,Mở tất cả
+chest.open_all,Mở tất cả ({n})
+chest.again,Mở tiếp x{n}
+chest.done,Xong
+chest.sum,Đã mở {n} rương
+chest.sum_new,{n} thẻ mới
+chest.unlocked,Đã mở khóa
+chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
-chest.shard_ready,Có thể nâng cấp
-chest.shard_missing,Chưa đủ mảnh
+chest.shard_ready,Có thể nâng cấp ({have}/{need})
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp
