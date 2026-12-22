@@ -4,7 +4,9 @@ extends TimedSkill
 ## Each tail makes one fireball every FIRE_PERIOD seconds (the nine are spread over the second so they do not
 ## go off together). A fireball forms at its tail's tip, and LAUNCH_DELAY seconds later leaves on its own: it
 ## picks the enemy within range of it that the fewest fireballs are chasing (the nearest on a tie), steers
-## after it and, on touching any enemy, damages it and is gone. With no enemy in range it flies straight on
+## after it and, on touching any enemy, damages it. It then bounces: it turns to the nearest enemy within
+## bounce_range of that spot that it has not hit yet and flies on at it, up to bounces times, hitting each enemy
+## once; with no such enemy, or no bounce left, it is gone. With no enemy in range it flies straight on
 ## the way the model faces and keeps looking; it fizzles after FIREBALL_LIFE seconds in the air. When the time
 ## is up no new fireball forms, but the ones already made fly on. The cooldown counts from the cast. The skill
 ## is carried on the commander: it goes when the commander dies or enters Commander mode, and the fireballs
@@ -44,7 +46,7 @@ signal fireball_hit(point: Vector3)
 ## A fireball ran out of time in the air.
 signal fireball_fizzled(point: Vector3)
 
-## Fireballs: {tail, pos, dir, state (0 forming, 1 flying), due, age, target}.
+## Fireballs: {tail, pos, dir, state (0 forming, 1 flying), due, age, target, hit (enemy ids it has hit), bounces (left)}.
 var _balls: Array[Dictionary] = []
 ## How many fireballs each tail has made.
 var _made: Array[int] = []
@@ -133,7 +135,8 @@ func _form_due(to: float) -> void:
 
 func _form(tail: int, at: float) -> void:
 	var pos := tail_tip(caster.global_position, fan_facing(), tail)
-	_balls.append({"tail": tail, "pos": pos, "dir": -fan_facing(), "state": 0, "due": at + LAUNCH_DELAY, "age": 0.0, "target": null})
+	_balls.append({"tail": tail, "pos": pos, "dir": -fan_facing(), "state": 0, "due": at + LAUNCH_DELAY, "age": 0.0, "target": null,
+			"hit": {}, "bounces": int(value(&"bounces"))})
 	fireball_formed.emit(tail, pos)
 
 
@@ -146,7 +149,8 @@ func _step(ball: Dictionary, to: float, delta: float) -> void:
 	ball.age += delta
 	_steer(ball, delta)
 	ball.pos = (ball.pos as Vector3) + (ball.dir as Vector3) * FIREBALL_SPEED * delta
-	var touched := targets_in_circle(ball.pos, HIT_RADIUS)
+	var touched := targets_in_circle(ball.pos, HIT_RADIUS).filter(func(enemy: Node3D) -> bool:
+		return not (ball.hit as Dictionary).has(enemy.get_instance_id()))
 	if not touched.is_empty():
 		_strike(ball, touched[0])
 	elif float(ball.age) >= FIREBALL_LIFE:
@@ -163,11 +167,33 @@ func _launch(ball: Dictionary) -> void:
 
 
 func _strike(ball: Dictionary, enemy: Node3D) -> void:
-	ball.done = true
+	ball.hit[enemy.get_instance_id()] = true
 	EventBus.skill_moment.emit(data.id, &"hit", ball.pos)
 	fireball_hit.emit(ball.pos)
 	if is_instance_valid(enemy):
 		hit(enemy, value(&"damage"), ball.dir)
+	var next: Node3D = _bounce_target(ball) if int(ball.bounces) > 0 else null
+	if next == null:
+		ball.done = true
+		return
+	ball.bounces = int(ball.bounces) - 1
+	ball.target = next
+	ball.dir = _toward(ball, next)
+	ball.age = 0.0
+
+
+## The nearest live enemy within bounce_range of the ball that it has not hit yet, null when there is none.
+func _bounce_target(ball: Dictionary) -> Node3D:
+	var best: Node3D = null
+	var best_distance := 0.0
+	for enemy in targets_in_circle(ball.pos, value(&"bounce_range")):
+		if (ball.hit as Dictionary).has(enemy.get_instance_id()) or not _is_chaseable(enemy):
+			continue
+		var distance := (enemy.global_position - (ball.pos as Vector3)).length()
+		if best == null or distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
 
 
 ## Turns the fireball toward its enemy, choosing a new one when the old one is gone.
@@ -196,6 +222,8 @@ func _pick_target(ball: Dictionary) -> Node3D:
 	var best_taken := 0
 	var best_distance := 0.0
 	for enemy in Enemy.seen_only(targets_in_circle(ball.pos, value(&"range"))):
+		if (ball.hit as Dictionary).has(enemy.get_instance_id()):
+			continue
 		var taken := int(chased.get(enemy.get_instance_id(), 0))
 		var distance := (enemy.global_position - (ball.pos as Vector3)).length()
 		if best == null or taken < best_taken or (taken == best_taken and distance < best_distance):

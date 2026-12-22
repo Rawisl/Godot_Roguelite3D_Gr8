@@ -39,6 +39,7 @@ func _ready() -> void:
 	await test_collection_upgrade()
 	await test_pool_moves()
 	await test_close_asks_to_save()
+	await test_auto_pick()
 	await test_shelf_filters_and_slide()
 	await test_detail_numbers()
 	SaveManager.can_write = true
@@ -103,10 +104,13 @@ func test_buttons_and_save_first() -> void:
 	screen.cycle_mode(-1)
 	assert_true(ChestScreen.OPEN_MODES[screen.mode_index] == ChestScreen.OPEN_ALL, "and back the other way")
 	screen.cycle_mode(1)
+	assert_true(screen._stage.is_name_shown(), "the name shows over the chest that has fallen")
 	screen.select_chest(&"dusk")
 	assert_true(screen.selected == &"dusk" and screen.open_button.disabled, "no dusk chest, no open")
+	assert_true(not screen._stage.is_name_shown(), "the name goes when another type is chosen")
 	await _wait_idle(screen)
-	assert_true(not screen._chest_shown, "no chest falls for a type that is not held")
+	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_button.disabled,
+			"the chest of a type that is not held falls too, and the open button stays off")
 	screen.select_chest(&"ash")
 	await _wait_idle(screen)
 	assert_true(screen._chest_shown and not screen.open_button.disabled, "the chest of the other type goes and a new one falls")
@@ -114,6 +118,7 @@ func test_buttons_and_save_first() -> void:
 	screen.mode_index = 1
 	screen.open_selected()
 	assert_true(screen.phase == &"reveal" and screen._results.size() == 9, "x10 with 9 chests opens the 9")
+	assert_true(not screen._stage.is_name_shown(), "no name over a chest that opens")
 	assert_true(_repo.writes == writes_before + 1, "saved once, before the first card turns")
 	assert_true(SkillCollection.chest_count(meta, &"ash") == 0, "the chests are gone")
 	var on_disk: Dictionary = _repo.stored["data"]["meta"]
@@ -123,9 +128,17 @@ func test_buttons_and_save_first() -> void:
 	screen.skip()
 	assert_true(screen.phase == &"pick" and screen.open_button.disabled, "skipping again ends the reveal and shows the panels with no chests")
 	await _wait_idle(screen)
-	assert_true(not screen._chest_shown, "no chest falls when none is held")
+	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_button.disabled,
+			"after the last chest one falls again, and the open button stays off")
 	screen.open_chests(&"ash", 1)
 	assert_true(screen.phase == &"pick", "opening with no chest held does nothing")
+	screen.queue_free()
+	await get_tree().process_frame
+	_begin()
+	screen = await _new_screen()
+	await _wait_idle(screen)
+	assert_true(screen.selected == ChestScreen.CHEST_IDS[0] and screen._chest_shown and screen._stage._pivot.visible
+			and screen.open_button.disabled, "an account with no chest at all still sees the first one fall")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -151,6 +164,8 @@ func test_panels() -> void:
 	assert_true(odds == want, "the odds list S first and read from the chest (%s)" % ", ".join(odds))
 	assert_true((screen._count_labels[&"ash"] as Label).text == "x9" and (screen._count_labels[&"dusk"] as Label).text == "x3", "each chest row says how many are held")
 	assert_true(screen._arrows[&"ash"].visible and not screen._arrows[&"dusk"].visible, "the arrow marks the chosen chest")
+	await get_tree().process_frame
+	var counts_at := [screen._count_labels[&"ash"].global_position, screen._count_labels[&"dusk"].global_position]
 	screen.select_chest(&"dusk")
 	var dusk := ChestData.load_chest(&"dusk")
 	var dusk_total := 0.0
@@ -159,6 +174,9 @@ func test_panels() -> void:
 	var first_line := screen._rate_rows.get_child(0).get_child(1) as Label
 	assert_true(first_line.text == "%s%%" % String.num(dusk.tier_weights[3] / dusk_total * 100.0, 1).trim_suffix(".0"), "the odds change with the chest")
 	assert_true(screen._arrows[&"dusk"].visible and not screen._arrows[&"ash"].visible, "the arrow moves with the choice")
+	await get_tree().process_frame
+	assert_true(counts_at == [screen._count_labels[&"ash"].global_position, screen._count_labels[&"dusk"].global_position],
+			"the counts stay where they are when another row is chosen")
 	await _wait_idle(screen)
 	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
 	assert_true(screen._tiles.get_child_count() == cards.size(), "every card is listed (%d)" % cards.size())
@@ -231,6 +249,11 @@ func test_in_the_menu_room() -> void:
 	var look := (room.view_camera().global_transform.basis * Vector3.FORWARD).normalized()
 	var to_spot := (room.chest_anchor().global_position - room.view_camera().global_position).normalized()
 	assert_true(look.dot(to_spot) > 0.8, "the camera looks at the chest spot")
+	if screen._portal.amount < 1.0:
+		await screen._portal.opened
+	assert_true(not screen._stage.is_name_shown(), "no name while the portal is open")
+	await screen._portal.closed
+	assert_true(screen._stage.is_name_shown(), "the name shows once the portal has shut")
 	await _wait_idle(screen)
 	var pick_origin := room._chest_base.origin
 	screen.open_selected()
@@ -356,7 +379,8 @@ func test_batches() -> void:
 		await get_tree().process_frame
 		screen.tap()
 	assert_true(screen.phase == &"pick", "a tap after the last screen of them ends the reveal")
-	assert_true(not screen._stage.is_running() and screen._stage.flash == 0.0, "and no light is left over the empty floor")
+	await _wait_idle(screen)
+	assert_true(not screen._stage.is_running() and screen._stage.flash == 0.0, "and no light is left once the next chest has fallen")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -455,6 +479,16 @@ func test_pool_moves() -> void:
 	assert_true(screen.apply(), "Apply saves 21 cards")
 	assert_true(SkillCollection.get_pool(meta).size() == 21 and not SkillCollection.in_pool(meta, &"fox_fire:C") and _repo.writes == writes_before + 1, "the pool is the draft, saved once")
 	assert_true(not screen.is_changed() and screen._apply_button.disabled, "nothing left to apply")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].text == "C 5/5" and screen._tier_chips[RewardConfig.Tier.S].text == "S 3/2"
+			and not screen.tier_chip_short(RewardConfig.Tier.C), "a chip a tier shows its cards over the least")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].tooltip_text.contains("5"), "the chip tells the least on hover")
+	screen._on_deck_pressed(&"whirlwind:C")
+	assert_true(screen._tier_chips[RewardConfig.Tier.C].text == "C 4/5" and screen.tier_chip_short(RewardConfig.Tier.C)
+			and not screen.tier_chip_short(RewardConfig.Tier.B), "only the tier under its least turns red")
+	assert_true(not screen.apply() and screen._message_label.text.contains("5") and screen._message_label.text.contains("C")
+			and _repo.writes == writes_before + 1, "Apply refuses 20 cards with 4 of C and names the tier")
+	screen._on_shelf_pressed(&"whirlwind:C")
+	assert_true(not screen.is_changed() and not screen.tier_chip_short(RewardConfig.Tier.C), "back to the saved deck")
 	SkillCollection.unlock(meta, &"wind_step:C")
 	SkillCollection.unlock(meta, &"torrent:B")
 	SkillCollection.unlock(meta, &"mirror_fox:B")
@@ -475,6 +509,26 @@ func test_pool_moves() -> void:
 	screen._on_shelf_pressed(&"arcane_lance:A")
 	assert_true(not screen._draft.has(&"arcane_lance:A"), "a card not owned does not move")
 	assert_true(screen._count_label.text == "24/24", "the counter is only the numbers")
+	screen.queue_free()
+	await get_tree().process_frame
+
+
+func test_auto_pick() -> void:
+	print("
+[GROUP 4A] Auto pick fills the draft by the deck rules; Apply saves it")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	for id in [&"phantom_echo:S", &"arcane_lance:A", &"spirit_shield:A", &"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
+		SkillCollection.unlock(meta, id)
+	SkillCollection.set_pool(meta, SkillCollection.CONFIG.starter_cards)
+	var screen := await _open_screen()
+	assert_true(screen._auto_button.get_index() == screen._apply_button.get_index() - 1, "Auto pick sits left of Apply")
+	var writes_before := _repo.writes
+	screen._auto_button.pressed.emit()
+	assert_true(screen._draft == SkillCollection.auto_pool(meta) and screen._deck_views.size() == 24, "the draft is the picked deck of 24")
+	assert_true(SkillCollection.get_pool(meta).size() == 20 and _repo.writes == writes_before and screen.is_changed(), "nothing is saved before Apply")
+	assert_true(not screen._message_label.text.is_empty(), "a line says the deck was picked")
+	assert_true(screen.apply() and SkillCollection.get_pool(meta) == SkillCollection.auto_pool(meta), "Apply saves the picked deck")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -513,7 +567,7 @@ func test_close_asks_to_save() -> void:
 	screen._on_deck_pressed(&"fox_fire:C") if screen.deck_card(&"fox_fire:C") != null else null
 	screen._on_deck_pressed(&"whirlwind:C")
 	screen._on_shelf_pressed(&"whirlwind:C")
-	screen._on_deck_pressed(&"sword_wave:C")
+	screen._on_deck_pressed(&"whirlwind:B")
 	screen.request_close()
 	dialog = ScreenManager._dialog_holder.get_child(0)
 	var writes_before := _repo.writes
@@ -550,12 +604,17 @@ func test_shelf_filters_and_slide() -> void:
 	assert_true(owned_only_ok and screen._shelf_views.size() < all, "owned only hides the cards not owned")
 	screen._owned_only.button_pressed = false
 	assert_true(screen._shelf_views.size() == all, "and shows them again")
-	screen._tier_filters[RewardConfig.Tier.S].button_pressed = false
-	var has_s := false
-	for card_id in screen._shelf_views:
-		has_s = has_s or SkillCard.tier_of(card_id) == RewardConfig.Tier.S
-	assert_true(not has_s and screen._shelf_views.size() < all, "a tier switched off leaves the shelf")
 	screen._tier_filters[RewardConfig.Tier.S].button_pressed = true
+	var only_s := true
+	for card_id in screen._shelf_views:
+		only_s = only_s and SkillCard.tier_of(card_id) == RewardConfig.Tier.S
+	assert_true(only_s and screen._shelf_views.size() < all, "a tier switched on shows that tier alone")
+	for tier in screen._tier_filters:
+		screen._tier_filters[tier].button_pressed = true
+	assert_true(screen._shelf_views.size() == all, "every tier on shows all of them")
+	for tier in screen._tier_filters:
+		screen._tier_filters[tier].button_pressed = false
+	assert_true(screen._shelf_views.size() == all, "and so does none on")
 	await get_tree().process_frame
 	var rail := screen._rail
 	rail._process(0.016)

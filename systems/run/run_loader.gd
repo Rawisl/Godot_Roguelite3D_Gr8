@@ -3,14 +3,16 @@ extends RefCounted
 ## Builds the RunConfig of a new run while the loading screen is up, and hands it to the
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
-# TODO(kiezroth): when the ice map is on main, put its row between the citadel and the dark point on the menu's
-# campaign page, and open GameModeData.DARK_POINT in mode_unlocked() only once the ice map was won.
+# TODO(kiezroth): once a won ice map is kept in the save, open GameModeData.DARK_POINT in mode_unlocked() only after it
+# (and say so in mode.dark_point_locked).
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"
 const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 ## The training room: the arena's front yard with skeleton dummies and every skill to try.
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
+## The cave mode's run: the same run on the underground map.
+const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
@@ -57,11 +59,18 @@ static func scene_path() -> String:
 	if tutorial and not lesson in PRACTICE:
 		return TUTORIAL_SCENE
 	var mode: StringName = _pending.mode.id if _pending != null else mode_id
-	return DARK_POINT_SCENE if mode == GameModeData.DARK_POINT and lesson == &"" else RUN_SCENE
+	if lesson != &"":
+		return RUN_SCENE
+	match mode:
+		GameModeData.CAVE:
+			return CAVE_SCENE
+		GameModeData.DARK_POINT:
+			return DARK_POINT_SCENE
+	return RUN_SCENE
 
 
 static func is_run_scene(path: String) -> bool:
-	return path == RUN_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE or path == DARK_POINT_SCENE
+	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -174,7 +183,7 @@ static func build_player_config() -> RunConfig:
 static func snapshot_skill_collection(config: RunConfig) -> void:
 	var meta := SaveManager.get_section(&"meta")
 	config.skill_meta_levels = SkillCollection.meta_levels(meta)
-	config.skill_pool = SkillCollection.get_pool(meta)
+	config.skill_pool = SkillCollection.run_pool(meta)
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.

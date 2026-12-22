@@ -52,6 +52,7 @@ var _collection_screen: SkillCollectionScreen
 @onready var _campaign: Button = %Campaign
 @onready var _endless: Button = %Endless
 @onready var _nightmare: Button = %Nightmare
+@onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
 @onready var _map_page: Control = %CampaignMaps
 @onready var _citadel_map: Button = %CitadelMap
@@ -179,14 +180,13 @@ func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
 	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
 	_map_back.text = tr(&"menu.back")
-	_map_rows.assign([_citadel_map, _dark_point_map, _map_back])
+	_map_rows.assign([_citadel_map, _cave, _dark_point_map, _map_back])
 	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
-		_citadel_map: GameModeData.CAMPAIGN, _dark_point_map: GameModeData.DARK_POINT}
+		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE, _dark_point_map: GameModeData.DARK_POINT}
 	for button: Button in modes:
 		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
 		button.pressed.connect(_pick_mode.bind(modes[button]))
-	_campaign.text = tr(&"mode.campaign")
-	_citadel_map.text = tr(&"mode.citadel_map")
+	_campaign.text = tr(&"mode.campaign_page")
 	for button: Button in _mode_rows + _map_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_campaign.pressed.connect(_open_campaign)
@@ -201,6 +201,7 @@ func _set_up_modes() -> void:
 func _refresh_mode_locks() -> void:
 	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
 	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
+	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
 	_dark_point_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.DARK_POINT))
 
 
@@ -226,7 +227,7 @@ func _open_campaign() -> void:
 		return
 	_mode_page.hide()
 	_map_page.show()
-	_title.text = tr(&"mode.campaign").to_upper()
+	_title.text = tr(&"mode.campaign_page").to_upper()
 	_citadel_map.grab_focus()
 
 

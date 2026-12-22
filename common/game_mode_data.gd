@@ -6,6 +6,7 @@ extends Resource
 const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
+const CAVE := &"cave"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
 
@@ -38,6 +39,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var xp_mult: float = 1.0
 ## Prestige the run is turned into at its end.
 @export var prestige_mult: float = 1.0
+## Mithril a boss drops; below 0 keeps GameConfig.boss_mithril_drop.
+@export var boss_mithril_drop: int = -1
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
@@ -54,6 +57,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var all_elite: bool = false
 ## HP and size of the bosses, the hidden one included.
 @export var boss_hp_mult: float = 1.0
+## The mode's own HP factor of each boss in order, in place of GameConfig.boss_hp_scale, before
+## boss_hp_mult. Empty keeps the campaign's.
+@export var boss_hp_scale: Array[float] = []
 @export var boss_size: float = 1.0
 
 @export_group("Chests")

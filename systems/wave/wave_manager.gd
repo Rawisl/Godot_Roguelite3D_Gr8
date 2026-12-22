@@ -396,7 +396,8 @@ func _pay_boss_reward() -> void:
 	_record_run_progress()
 	var rs := _get_run_state()
 	if rs != null:
-		rs.add_mithril(GameConfig.boss_mithril_drop)
+		var drop: int = _mode().boss_mithril_drop
+		rs.add_mithril(drop if drop >= 0 else GameConfig.boss_mithril_drop)
 	var chests := _mode().boss_chests(current_wave)
 	if chests > 0 and _boss_reward_position.is_finite():
 		EventBus.boss_chests_dropped.emit(_boss_reward_position, _mode().boss_chest_id, chests)
@@ -1383,9 +1384,8 @@ func _reward_totals(units: Array[Dictionary]) -> Vector4:
 		var data := get_enemy_data(unit.id)
 		if data == null:
 			continue
-		var basic: bool = data.id == &"grunt" or data.id == &"archer"
 		total += Vector4(data.gold_reward, data.xp_value, data.prestige_reward,
-				GameConfig.mithril_drop_pct_basic if basic else GameConfig.mithril_drop_pct_other)
+				GameConfig.mithril_drop_pct_basic if data.basic_mithril else GameConfig.mithril_drop_pct_other)
 	return total
 
 
@@ -1950,10 +1950,7 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	var enemy := scene.instantiate() as Enemy
 	if enemy == null:
 		return
-	_flag_spawned[label] = _flag_spawned.get(label, 0) + 1
-	var slots: Array = _elite_slots.get(label, [])
-	enemy.reward_scale = get_reward_scale(label)
-	_place_spawned_unit(enemy, spawn_pos, label, slots.has(_flag_spawned[label]))
+	_place_next_of_wave(enemy, spawn_pos, label)
 	if is_instance_valid(_group_portal):
 		# Out of the portal it stands on that lane at once, with no spawn zone to walk out of.
 		enemy.lane_path = _group_portal.get(&"lane")
@@ -1981,6 +1978,102 @@ func _pick_portal(wave_num: int) -> Node3D:
 func _portal_point(portal: Node3D) -> Vector3:
 	var spread := Vector2.from_angle(_wave_rng.randf() * TAU) * _wave_rng.randf_range(0.2, PORTAL_SPREAD)
 	return portal.global_position + Vector3(spread.x, 0.0, spread.y)
+
+
+## Places enemy as the next unit of wave_num, with its reward and elite place. extra is a unit on
+## top of the wave's own: it pays nothing and is no elite.
+func _place_next_of_wave(enemy: Enemy, spawn_pos: Vector3, wave_num: int, extra := false) -> void:
+	_flag_spawned[wave_num] = _flag_spawned.get(wave_num, 0) + 1
+	var elite: bool = not extra and _elite_slots.get(wave_num, []).has(_flag_spawned[wave_num])
+	enemy.reward_scale = Vector4.ZERO if extra else get_reward_scale(wave_num)
+	_place_spawned_unit(enemy, spawn_pos, wave_num, elite)
+
+
+## Puts a unit of wave_num on the map at spawn_pos without the queue (a cocoon's rift, a rush), set
+## up, counted and paid like a queued one; extra as in _place_next_of_wave. Null when scene is no Enemy.
+func spawn_wave_unit(scene: PackedScene, wave_num: int, spawn_pos: Vector3, extra := false) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	if enemy == null:
+		return null
+	total_wave_enemies += 1
+	_place_next_of_wave(enemy, spawn_pos, wave_num, extra)
+	return enemy
+
+
+## The scenes of wave_num still in the queue, front first.
+func queued_units(wave_num: int) -> Array[PackedScene]:
+	_sync_spawn_waves(wave_num)
+	var result: Array[PackedScene] = []
+	for i in spawn_queue.size():
+		if _spawn_waves[i] == wave_num:
+			result.append(spawn_queue[i])
+	return result
+
+
+## Takes units of wave_num off the queue for a caller that brings them in itself: picks are their
+## places in queued_units(wave_num). The wave stops counting them until they come back through
+## register_wave_unit or spawn_wave_unit. Each takes its own delay with it. A group that loses its
+## first unit hands its start and pause to its next one, so pauses stay between groups, and the
+## wave's first unit left comes when its front one would have. Nothing is taken from a wave whose
+## boss still waits for it.
+func take_queued_units(wave_num: int, picks: Array[int]) -> Array[PackedScene]:
+	var taken: Array[PackedScene] = []
+	if picks.is_empty() or wave_num == _boss_pending_wave:
+		return taken
+	_sync_spawn_waves(wave_num)
+	# One delay per queued unit: once the spawner is armed, the front unit's is held apart.
+	var delays: Array[float] = []
+	if _spawn_delay_armed:
+		delays.append(_next_spawn_delay)
+	delays.append_array(_spawn_delays)
+
+	var kept: Array[PackedScene] = []
+	var kept_waves: Array[int] = []
+	var kept_starts: Array[bool] = []
+	var kept_delays: Array[float] = []
+	var place := -1
+	var wave_opening := -1.0
+	var opened := false
+	# The pause of a group whose first unit was taken, waiting for the group's next; -1 for none.
+	var lead := -1.0
+	for i in spawn_queue.size():
+		var starts: bool = _spawn_group_starts[i] if i < _spawn_group_starts.size() else true
+		var delay: float = delays[i] if i < delays.size() else spawn_interval
+		if starts:
+			lead = -1.0
+		var mine := _spawn_waves[i] == wave_num
+		if mine:
+			place += 1
+			if place == 0:
+				wave_opening = delay
+			if picks.has(place):
+				taken.append(spawn_queue[i])
+				if starts:
+					lead = delay
+				continue
+		if lead >= 0.0:
+			starts = true
+			delay = lead
+			lead = -1.0
+		if mine and not opened:
+			opened = true
+			delay = wave_opening
+		kept.append(spawn_queue[i])
+		kept_waves.append(_spawn_waves[i])
+		kept_starts.append(starts)
+		kept_delays.append(delay)
+
+	total_wave_enemies -= taken.size()
+	if kept.is_empty():
+		_clear_spawn_queue()
+		return taken
+	spawn_queue.assign(kept)
+	_spawn_waves.assign(kept_waves)
+	_spawn_group_starts.assign(kept_starts)
+	if _spawn_delay_armed:
+		_next_spawn_delay = kept_delays.pop_front()
+	_spawn_delays.assign(kept_delays)
+	return taken
 
 
 ## Spawner setup shared by the queue and the cycle stream: lane, wave scale, elite, curse,
@@ -2418,9 +2511,12 @@ func _spawn_boss(wave_num: int) -> void:
 	EventBus.boss_spawned.emit()
 
 
-## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order and the game mode.
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale (or the mode's own) by boss
+## order and the game mode.
 func boss_hp_scale(wave_num: int) -> float:
-	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num) * _mode().boss_hp_mult
+	var mode := _mode()
+	var factors := mode.boss_hp_scale if not mode.boss_hp_scale.is_empty() else GameConfig.boss_hp_scale
+	var factor := _boss_factor(factors, wave_num) * mode.boss_hp_mult
 	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 

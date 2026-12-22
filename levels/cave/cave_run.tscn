@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://vj2e1651bsy0"]
+
+[ext_resource type="PackedScene" uid="uid://1wgmowqwuawo" path="res://tests/cheat_main.tscn" id="1_cheat"]
+[ext_resource type="Script" uid="uid://cflr6ddo1keqy" path="res://levels/cave/cave_run.gd" id="2_run"]
+
+[node name="Main" instance=ExtResource("1_cheat")]
+script = ExtResource("2_run")

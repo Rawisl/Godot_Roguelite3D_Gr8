@@ -665,6 +665,10 @@ func _get_attack_interval() -> float:
 
 ## Leave the commander and push on to the next structure, ignoring it for push_commit_time.
 func _push_on() -> void:
+	# Nothing to push on to in the Hazard room.
+	if in_hazard_room:
+		_retarget_commander()
+		return
 	var boss_data := data as BossData
 	_pushing = true
 	_left_commander = true
@@ -1042,7 +1046,7 @@ func _resolve_stuck_tier_3() -> void:
 	var tree := get_tree()
 	if tree != null:
 		var fortress := tree.get_first_node_in_group(&"fortress") as Node3D
-		if fortress != null:
+		if fortress != null and not in_hazard_room:
 			var ring := _ring_radius(fortress)
 			var out := (target_hop_pos - fortress.global_position) * Vector3(1.0, 0.0, 1.0)
 			if ring > 0.0 and out.length() < ring + 1.0:
@@ -1112,7 +1116,7 @@ func _closest_point_on_own_layers(map: RID, pos: Vector3) -> Vector3:
 
 func _find_blocking_structure() -> Node3D:
 	var tree := get_tree()
-	if tree == null:
+	if tree == null or in_hazard_room:
 		return null
 	var best: Node3D = null
 	var min_dist: float = INF

@@ -315,6 +315,8 @@ extends Node
 @export var settings_keep_seconds: float = 10.0
 ## Real seconds the pointer rests on an enemy before its name and traits show.
 @export var hover_info_delay: float = 0.3
+## Metres round the cursor inside which a PC skill key let go without moving the mouse takes a target.
+@export var skill_snap_radius: float = 2.0
 ## Real seconds after a tower falls during which the next loss joins the same toast; the same as a
 ## T2 toast stays, so a loss after the toast is gone gets a toast of its own.
 @export var tower_ruined_merge_seconds: float = 2.5

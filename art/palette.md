@@ -267,11 +267,11 @@ Bậc B không nổ; vùng cháy rộng gấp 1,5 lần bậc C (`firebomb_high_
 
 ### Chấn Địa, Lốc Hút
 
-Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy màu mặt đất chỗ dậm (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) lấy màu từ material của mặt đất ngay dưới chỗ dậm (`albedo_color`, nhân màu trung bình của texture nếu có), ba sắc tối 30%, gốc, sáng 15%; không tìm được mặt đất thì dùng `block_fallback_color` `#6B6154` trong `art/vfx/skill_area_fx.gd`. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
+Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy nâu đất cố định (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) màu nâu đất cố định `#8A6640` (`ground_color` trong `art/vfx/skill_area_fx.gd`, dùng chung cho mọi skill có đất đá: vết nứt, vết chém, đá văng của Kiếm Vũ, bụi nổ của Trọng Lực Cầu), ba sắc tối 30%, gốc, sáng 15%. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
 
 ### Trọng Lực Cầu (Điểm Kỳ Dị Huyền Bí)
 
-Màu tím cố định, không theo kiếm đang cầm. Lõi đen thật (`art/materials/skill_gravity_core.tres`, viết depth để đĩa và vòng đi ra sau lõi), viền chân trời sự kiện trắng tím (`skill_singularity_horizon.tres`) kèm quầng và lớp chớp trắng tím lúc nổ dùng chung shader đó. Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút, tô tím bằng `well_circle_rim` / `well_circle_glow`; vụ nổ và sóng áp lực của slam lấy `art/vfx/styles/singularity_palette.tres`. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%).
+Màu tím cố định, không theo kiếm đang cầm. Lõi đen thật (`art/materials/skill_gravity_core.tres`, viết depth để đĩa và vòng đi ra sau lõi), viền chân trời sự kiện trắng tím (`skill_singularity_horizon.tres`) kèm quầng và lớp chớp trắng tím lúc nổ dùng chung shader đó. Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút, tô tím bằng `well_circle_rim` / `well_circle_glow`; vụ nổ và sóng áp lực của slam lấy `art/vfx/styles/singularity_palette.tres`. Không có đá vụn bay; bụi lúc nổ là nâu đất `ground_color` sáng thêm 25%.
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
@@ -291,7 +291,7 @@ Màu tím cố định, không theo kiếm đang cầm. Lõi đen thật (`art/m
 
 ### Thiên Đao Giáng, Tam Liên Đột, Kiếm Vũ
 
-Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi rơi dùng `skill_sword_wave.tres`, các đòn quét của Tam Liên Đột dùng `skill_whirlwind.tres`, vệt thân của Tam Liên Đột và trail kiếm Kiếm Vũ đều là ống dẹt neon (`art/materials/skill_neon_trail.tres`: viền `rim`, lõi `core`); trong impact frame kiếm hồn đổi sang bóng đen đúng hình kiếm (`art/materials/skill_sword_ink.tres`, `#000000`). Vết chém của Thiên Đao Giáng (`art/materials/skill_slash_scar.tres`) lấy màu mặt đất tối 85% ở lõi, 45% ở viền (`sky_scar_core_dark`, `sky_scar_halo_dark` trong `art/vfx/skill_area_fx.gd`).
+Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi rơi dùng `skill_sword_wave.tres`, các đòn quét của Tam Liên Đột dùng `skill_whirlwind.tres`, vệt thân của Tam Liên Đột và trail kiếm Kiếm Vũ đều là ống dẹt neon (`art/materials/skill_neon_trail.tres`: viền `rim`, lõi `core`); trong impact frame kiếm hồn đổi sang bóng đen đúng hình kiếm (`art/materials/skill_sword_ink.tres`, `#000000`). Vết chém của Thiên Đao Giáng (`art/materials/skill_slash_scar.tres`) lấy nâu đất `ground_color` tối 85% ở lõi, 45% ở viền (`sky_scar_core_dark`, `sky_scar_halo_dark` trong `art/vfx/skill_area_fx.gd`).
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
@@ -300,19 +300,6 @@ Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi r
 | (bộ màu kiếm) `rim` / `band` / `mid` | theo kiếm | Vòng chữ cổ bậc S của Kiếm Vũ: hai vòng viền `rim`, chữ `band`, quầng trong `mid` (`art/materials/skill_rune_circle.tres`) |
 | (bộ màu kiếm) `rim` / `core` / `mid` | theo kiếm | Cổng triệu hồi, tia chớp phóng kiếm, hạt tụ năng lượng và mảnh vỡ của Kiếm Vũ: vòng cổng và tia `rim`, lõi và hạt `core`, mảnh vỡ `rim` / `mid` (`art/materials/skill_blade_fx.tres`, độ sáng `brightness`); năng lượng chạy dọc lưỡi và mép vỡ lấy `core` (`art/materials/skill_ghost_sword.tres`, `charge_gain`)
 | (bộ màu kiếm) `rim` / `core` | theo kiếm | Hào quang quanh kiếm Kiếm Vũ: viền sáng ngoài lưỡi `rim`, vệt năng lượng chạy dọc lưỡi `core` (`art/materials/skill_blade_aura.tres`, `halo_strength`, `flow_strength`); hai bóng mờ sau kiếm bay nhanh dùng bộ màu kiếm hồn, độ đục `rain_after_alpha` trong `skill_area_fx.gd`
-
-### Viền icon skill ghép
-
-Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.
-
-| Tên | Hex | Dùng cho |
-|---|---|---|
-| merge_ring_1 | `#3A0814` | Vùng tối nhất của viền |
-| merge_ring_2 | `#8E161E` | Bóng của viền |
-| merge_ring_3 | `#D2371A` | Thân viền, phần tối |
-| merge_ring_4 | `#F06E14` | Thân viền, phần sáng |
-| merge_ring_5 | `#FAA822` | Phần bắt sáng |
-| merge_ring_6 | `#FCE67A` | Điểm sáng nhất |
 
 ## Số nổi (FBK-01)
 
@@ -758,6 +745,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | slot_wheel_reason | `#F2B89E` 90% | Dòng lý do khóa dưới ổ khóa | `SlotWheel.reason_colour` |
 | slot_wheel_prompt_outline | `#14171C` | Viền chữ của nhãn phím vòng chọn slot | `SlotWheelPrompt.outline_colour` |
 | wheel_durability | `#F2EFE6`, còn ≤ 30% đổi `#E5484D`, rãnh đen độ đục 0,55 | Thanh độ bền trong vòng chọn vũ khí | `weapon_wheel.gd` (`bar_*`) |
+| tower_hp | `#4CBB40`, rãnh `#2A2F3A` | Thanh HP trên đầu trụ | `TowerBarLayer.fill_color`, `back_color`, `bar_size`, `head_height` (`ui/hud/parts/tower_bar_layer.gd`) |
 | skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
 | skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
@@ -984,6 +972,8 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | chest_card_back | mặt sau thẻ: màu bậc tối đi 70% | Thẻ kết quả khi còn úp, trước khi lật | `ui/screens/chest_result_card.gd` (`back_darken`, `flip_time`) |
 | chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
 | chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
+| chest_row_text | `#000000` | Tên và số rương trên hai hàng gỗ của màn Rương | `ui/screens/chest_screen.gd` (`row_text_color`) |
+| chest_name | chữ `#FFFCED`, viền `#29170A` | Tên rương nổi phía trên rương sau khi cổng đóng, nghiêng theo rương | `ui/screens/chest_screen.gd` (`title_color`, `title_outline`), `ui/screens/chest_stage.gd` (nhóm Name: `name_height`, `name_turn`, `name_lean`, `name_pixel_size`) |
 | chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
 | chest_portal | lõi tím sẫm `#33128C`, vành và vệt xoáy tím nhạt `#D9B3FF`, đèn tím theo cổng | Cổng trên không phía trên chỗ đặt rương, rương rơi ra từ đây | `ui/screens/chest_portal.gd` (`core_color`, `rim_color`, `brightness`, `spin_speed`, `light_energy`), `chest_portal.gdshader` |
 | chest_spot | camera trượt tới chỗ đặt rương, đèn ấm `#FFD18C` rọi sàn | Cảnh quán trọ khi mở màn Rương | `levels/menu_room/menu_room.gd` (nhóm Chests: `chest_spot`, `chest_camera_position`, `chest_camera_rotation_degrees`, `chest_light_*`) |
@@ -995,7 +985,9 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
 | pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
 | pool_slot | viền `#6B4E33` (mờ), ô còn thiếu `#E05749` (mờ) | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
+| pool_tier_chip | chữ và viền màu bậc (TierRing), bậc thiếu chữ và viền `#E05749`, nền `#E05749` (mờ) | Ô số thẻ theo bậc cạnh tiêu đề bộ bài ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`tier_short_fill`, `count_low_color`, `head_gap`) |
 | pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
+| upgrade_ping | `#FFE894` | Nút "i" của thẻ đủ mảnh để nâng cấp: rung nhẹ và tỏa vòng neon vàng nhạt từ viền nút, to dần 1,9 lần rồi mờ, mỗi 1,8 giây một lần | `ui/screens/upgrade_ping.gd` (`ring_color`, `period`, `ring_time`, `ring_grow`, `ring_width`, `glow_width`, `glow_alpha`, `shake_angle`, `shake_turns`, `shake_time`) |
 | pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
 | detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |
 

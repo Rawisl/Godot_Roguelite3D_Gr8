@@ -79,6 +79,14 @@ const BURNING_HOUSES: Array[String] = [
 ]
 
 var stage := 0
+## Where this fortress smokes and burns, and how far out from the wall its blocks fall. A level
+## whose wall is shaped differently sets its own before setup().
+var smoke_spots: Array = SMOKE_SPOTS
+var fire_spots: Array = FIRE_SPOTS
+var block_reach := Vector2(0.5, 2.2)
+## A wall of logs, not masonry: it sheds planks and splinters, splits along the grain and gives way
+## with the sound of timber. Set before setup().
+var timber := false
 ## What the shaders are showing now, on its way to WEAR[stage].
 var wear := 0.0
 ## Null on a model without the gate.
@@ -110,9 +118,9 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 	defences = OuterDefences.new()
 	add_child(defences)
 	defences.build()
-	for spot: Array in SMOKE_SPOTS:
+	for spot: Array in smoke_spots:
 		_add_smoke(spot[0], spot[1], spot[2])
-	for spot: Array in FIRE_SPOTS:
+	for spot: Array in fire_spots:
 		_add_flames(spot[0], spot[1], spot[2])
 		_add_smoke(spot[0], spot[1] + Vector3.UP * 0.5, spot[2])
 	if quarter != null:
@@ -128,7 +136,7 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 		_add_flames(RAZED, at, 1.2)
 		_add_smoke(RAZED, at + Vector3.UP * 0.5, 1.2)
 	_add_blocks()
-	_stones = _burst_emitter(FortressFxParts.block(Vector3(0.34, 0.24, 0.3)), 14, 0.85)
+	_stones = _burst_emitter(chip_mesh(), 14, 0.85)
 	_stones.gravity = Vector3(0.0, -9.8, 0.0)
 	_stones.direction = Vector3(1.0, 0.2, 0.0)
 	_stones.initial_velocity_min = 0.4
@@ -261,7 +269,7 @@ func _set_stage(next: int) -> void:
 	if stage == FALLEN:
 		return
 	if stage >= 2:
-		_sound(&"wall_crumble")
+		_sound(&"table_collapse" if timber else &"wall_crumble")
 
 
 func _sound(id: StringName) -> void:
@@ -297,6 +305,13 @@ func _drop_stones() -> void:
 	_dust.restart()
 
 
+## What flies off the wall when it is struck or breaks.
+func chip_mesh() -> BoxMesh:
+	if timber:
+		return FortressFxParts.block(Vector3(0.5, 0.07, 0.1), FortressFxParts.GATE_TIMBER)
+	return FortressFxParts.block(Vector3(0.34, 0.24, 0.3))
+
+
 ## Flags private copies of the model's dither materials, which other models may share the sources of.
 ## The masonry carries the flag in its own material.
 func _show_wear_on(model: Node3D) -> void:
@@ -323,6 +338,7 @@ func _worn(material: Material, copies: Dictionary) -> Material:
 	if not copies.has(material):
 		var copy := shader_material.duplicate() as ShaderMaterial
 		copy.set_shader_parameter(&"shows_wear", true)
+		copy.set_shader_parameter(&"wear_wood", timber)
 		copies[material] = copy
 	return copies[material]
 
@@ -401,7 +417,10 @@ func _burst_emitter(mesh: Mesh, amount: int, lifetime: float) -> CPUParticles3D:
 func _add_blocks() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 20260
-	var mesh := FortressFxParts.block(Vector3(0.6, 0.32, 0.4))
+	var mesh := FortressFxParts.block(Vector3(1.1, 0.12, 0.17), FortressFxParts.GATE_TIMBER) if timber \
+			else FortressFxParts.block(Vector3(0.6, 0.32, 0.4))
+	# Planks lie nearly flat; lumps of stone come to rest any way up.
+	var tilt := 0.18 if timber else 0.5
 	for count in BLOCKS:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -410,10 +429,10 @@ func _add_blocks() -> void:
 		for i in count:
 			# Along both curtain walls, clear of the gate.
 			var z := random.randf_range(2.8, 18.0) * (1.0 if i % 2 == 0 else -1.0)
-			var basis := Basis.from_euler(Vector3(random.randf_range(-0.5, 0.5), random.randf_range(0.0, TAU),
-					random.randf_range(-0.5, 0.5))).scaled(Vector3.ONE * random.randf_range(0.5, 1.25))
+			var basis := Basis.from_euler(Vector3(random.randf_range(-tilt, tilt), random.randf_range(0.0, TAU),
+					random.randf_range(-tilt, tilt))).scaled(Vector3.ONE * random.randf_range(0.5, 1.25))
 			multi.set_instance_transform(i, Transform3D(basis,
-					Vector3(random.randf_range(0.5, 2.2), random.randf_range(0.05, 0.2), z)))
+					Vector3(random.randf_range(block_reach.x, block_reach.y), random.randf_range(0.05, 0.2), z)))
 		var blocks := MultiMeshInstance3D.new()
 		blocks.multimesh = multi
 		blocks.visible = false

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_5ktt2"]
 [ext_resource type="Texture2D" uid="uid://cpltf0h4bfm8b" path="res://art/icons/skills/triple_dash_icon.png" id="2_icon"]
 [ext_resource type="Texture2D" uid="uid://fkfm4q02vq2f" path="res://art/icons/skills/triple_dash_icon_plain.png" id="3_plain"]
+[ext_resource type="Texture2D" uid="uid://cfv84f5u6fuxj" path="res://art/icons/skills/triple_dash_icon_high.png" id="4_high"]
 
 [resource]
 script = ExtResource("1_5ktt2")
@@ -12,6 +13,7 @@ name_key = &"skill.triple_dash.name"
 description_key = &"skill.triple_dash.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+icon_high = ExtResource("4_high")
 high_only_values = Array[StringName]([&"wave_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cone": PackedFloat32Array(90, 90, 90),

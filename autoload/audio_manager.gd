@@ -79,8 +79,6 @@ const VOLUME_BUSES := {
 @export var outro_music_db: float = -14.0
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
-## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
-@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"necromancer"]
 
 @export_group("Cues")
 ## Share of the Fortress max HP one hit must take to play fortress_heavy_hit.
@@ -355,13 +353,13 @@ func _state_track(state: StringName) -> AudioStream:
 			return music.boss
 	return null
 
-## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss.
+## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss (BossData.find).
 func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 	_in_room = true
 	_hazard_music_active = true
 	if music == null:
 		return
-	var has_boss := enemy_types.any(func(id: Variant) -> bool: return StringName(str(id)) in boss_enemy_ids)
+	var has_boss := enemy_types.any(func(id: Variant) -> bool: return BossData.is_boss_id(StringName(str(id))))
 	play_music(music.boss if has_boss else music.combat)
 
 ## Leaving the room goes back to the track of the wave state the run is in (combat keeps going
@@ -518,7 +516,7 @@ func _on_enemy_died(enemy_type: StringName, _wave: int, _gold: int, _xp: float, 
 		_at: Vector3, killer_source: StringName, _by_commander: bool, in_hazard: bool) -> void:
 	if killer_source == &"OTHER" or in_hazard != _in_room:
 		return
-	if not boss_enemy_ids.has(enemy_type):
+	if not BossData.is_boss_id(enemy_type):
 		play(&"enemy_death")
 
 

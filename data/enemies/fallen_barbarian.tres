@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FallenBarbarianData" format=3 uid="uid://d040kq77mxm7g"]
+; A cave monster (levels/cave/enemies/PLAN.md). Not in balance.xlsx yet: the numbers are a first
+; guess, not balanced.
+
+[ext_resource type="Script" uid="uid://d3w6ej0vey46f" path="res://common/fallen_barbarian_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"fallen_barbarian"
+display_name_key = "enemy.fallen_barbarian"
+base_hp = 220
+base_damage = 14
+attack_interval = 1.4
+attack_range = 1.9
+move_speed = 3.4
+attack_windup = 0.45
+poise = 4
+sword_nudge = 1.0
+aggro_range = 10
+agent_radius = 0.6
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 5
+gold_reward = 30
+prestige_reward = 4
+xp_value = 7
+anim_walk = &"move/Running_A"
+anim_attack = &"melee/Melee_2H_Attack_Chop"
+anim_attack_hit_time = 0.82
+structure_damage_mult = 0.6

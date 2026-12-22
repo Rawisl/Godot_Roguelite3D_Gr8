@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://ck4evkimpdnj2"]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://cir3itc0afueh" path="res://levels/cave/enemies/slime.gd" id="2_script"]
+[ext_resource type="Resource" uid="uid://c1cjbhwpmh0l4" path="res://data/enemies/frost_slime_medium.tres" id="3_data"]
+[ext_resource type="Script" uid="uid://c6c8vifa6mtpo" path="res://levels/cave/enemies/cave_monster_model.gd" id="4_model"]
+[ext_resource type="PackedScene" uid="uid://be2wu51o1qns0" path="res://levels/cave/enemies/units/slime_small.tscn" id="5_extra"]
+[ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.65
+height = 1.4
+
+[node name="SlimeMedium" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+child_scene = ExtResource("5_extra")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Capsule")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+monster = "Frost_Slime"
+height = 1.45
+lift = 0.0
+stand_in_color = Color(0.45, 0.75, 1, 1)
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Capsule")
+
+[node name="Flair" type="Node" parent="."]
+script = ExtResource("9_flair")
+style = &"splat"
+color = Color(0.55, 0.85, 1.0, 1)
+reach = 1.8
+height = 0.4
+sweep = 150.0
+tilt = 0.35
+weight = 1.3

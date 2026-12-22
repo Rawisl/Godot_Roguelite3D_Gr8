@@ -16,6 +16,8 @@ extends Control
 ## "!" and an orange edge in place of the red warning triangle.
 ## params "hold" = true keeps an alert up until an alert of its "merge" group comes with
 ## params "close" = true, which takes it away (shown or waiting) and shows nothing.
+## A banner asked for while the wave deck draws a wave's cards waits for the draw to end: both sit in
+## the top middle of the screen, and the banner would cover the cards (params "now" skips the wait).
 
 ## How long each tier stays, in real seconds.
 @export var banner_time := 3.0
@@ -46,6 +48,8 @@ extends Control
 
 var _queue: Array[Dictionary] = []
 var _last_shown: Dictionary = {}  # key -> real time it was last queued
+## Found when a banner first asks, then kept: its draw_closed lets out a banner held back by the draw.
+var _deck: WaveDeck
 var _order := 0
 
 @onready var _banner: PanelContainer = %Banner
@@ -89,6 +93,18 @@ func _on_alert_requested(tier: int, key: StringName, params: Dictionary) -> void
 	_queue.append({"tier": clampi(tier, 1, 3), "key": key, "params": params, "order": _order})
 	_pump()
 
+func _deck_drawing() -> bool:
+	if not is_instance_valid(_deck):
+		_deck = get_tree().get_first_node_in_group(WaveDeck.GROUP) as WaveDeck
+		if _deck == null:
+			return false
+		_deck.draw_closed.connect(_on_deck_closed)
+	return _deck.is_drawing()
+
+func _on_deck_closed() -> void:
+	_pump()
+	_layout()
+
 func _process(_delta: float) -> void:
 	var now := TimeManager.real_time
 	var freed := false
@@ -117,7 +133,7 @@ func _try_show(item: Dictionary) -> bool:
 	var tier: int = item.tier
 	var panel: PanelContainer
 	if tier == 1:
-		if _banner.visible:
+		if _banner.visible or (_deck_drawing() and not item.params.get("now", false)):
 			return false
 		panel = _banner
 		_style_banner(item.params.get("tone", &"") == &"prompt")

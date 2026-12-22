@@ -4,6 +4,8 @@
 
 global uniform float fortress_wear;
 uniform bool shows_wear = false;
+// A wall of timber splits in long lines along its grain; masonry breaks into angular pieces.
+uniform bool wear_wood = false;
 
 varying vec3 wear_position;
 varying vec3 wear_normal;
@@ -50,7 +52,8 @@ vec3 wear_surface(vec3 albedo, vec3 position, vec3 normal) {
 	// Cracks only inside patches, which spread as the wear grows.
 	float patch_edge = mix(0.85, 0.2, wear);
 	float in_patch = smoothstep(patch_edge, patch_edge + 0.1, wear_noise(planar * 0.45 + 17.0));
-	vec2 jagged = planar * 1.1 + (vec2(wear_noise(planar * 2.7), wear_noise(planar * 2.7 + 9.0)) - 0.5) * 0.55;
+	vec2 grain = wear_wood ? vec2(3.2, 0.3) : vec2(1.1);
+	vec2 jagged = planar * grain + (vec2(wear_noise(planar * 2.7), wear_noise(planar * 2.7 + 9.0)) - 0.5) * 0.55;
 	float width = mix(0.035, 0.085, wear);
 	float crack = (1.0 - smoothstep(width * 0.4, width, wear_crack_distance(jagged))) * in_patch;
 

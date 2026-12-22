@@ -29,8 +29,11 @@ const DUST_COLOR := Color(0.75, 0.68, 0.85, 0.8)
 var order: int = 1
 var height: float = 2.0
 var broken: bool = false
+## True while its turn to break has not come (PillarSequence).
+var shielded: bool = false
 
 var _body: Node3D
+var _shield: PillarShield
 var _model: LaserPillar
 var _beam: MeshInstance3D
 var _beam_material := StandardMaterial3D.new()
@@ -96,6 +99,10 @@ func _ready() -> void:
 	_model.model_scale = model_scale
 	_model.body_count = order - 1
 	_body.add_child(_model)
+	# Under _body, so it comes up out of the floor with the pillar.
+	_shield = PillarShield.make(height)
+	_shield.visible = shielded
+	_body.add_child(_shield)
 	# Once, when placed: the orb faces the middle of the room. The pillar never turns after that.
 	_face_room.call_deferred()
 
@@ -295,6 +302,13 @@ func hide_aim() -> void:
 	_warning_fill.visible = false
 
 
+## The purple ward that says this pillar is not the one to cut now.
+func set_shielded(on: bool) -> void:
+	shielded = on and not broken
+	if _shield != null:
+		_shield.visible = shielded
+
+
 ## Cut out of order: the pillar flashes white like a hit enemy.
 func flash_wrong() -> void:
 	_wrong_flash_left = WRONG_FLASH_TIME
@@ -308,6 +322,7 @@ func break_apart() -> void:
 	if broken:
 		return
 	broken = true
+	set_shielded(false)
 	_beam.visible = false
 	_beam_flash_left = 0.0
 	hide_aim()
