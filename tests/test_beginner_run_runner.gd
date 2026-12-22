@@ -60,6 +60,7 @@ func _ready() -> void:
 	await test_opening_checkpoint()
 	await test_battle_cry_on_the_move()
 	await test_dash_on_the_move()
+	await test_dash_learned_before()
 	await test_countdown(lengths[4])
 	await test_wave_two()
 	if PhoneInput.enabled:
@@ -96,6 +97,7 @@ func _test_desktop() -> void:
 	await test_wave_one_health()
 	await test_wave_one_cleared_before_the_dash()
 	await test_reminders()
+	await test_reminder_in_break()
 	await test_potions()
 	await test_mithril()
 	await test_clock_stands_still()
@@ -296,6 +298,9 @@ func _play(step: StringName) -> void:
 		S.WAIT_ENEMY:
 			_spawn_wave()
 			_bring_striker()
+		S.WAIT_DASH:
+			_spawn_wave()
+			_bring_second_group(2.0)
 		S.DASH:
 			_opening_press(&"dodge")
 		S.ATTACK:
@@ -345,6 +350,14 @@ func _bring_near(distance: float) -> void:
 	var units := _enemies()
 	if not units.is_empty():
 		(units[0] as Enemy).global_position = _hero.global_position + Vector3(distance, 0.0, 0.0)
+
+
+## Puts the first unit of the second group of wave 1 this far from the commander.
+func _bring_second_group(distance: float) -> void:
+	for unit: Enemy in _run._later_groups:
+		if not unit.is_dead:
+			unit.global_position = _hero.global_position + Vector3(distance, 0.0, 0.0)
+			return
 
 
 ## The Battlecry handed over in the beginner run is cast while the fight stands still: only the key
@@ -465,7 +478,7 @@ func test_opening_focus() -> void:
 	assert_true(not _run.stage.is_fight_frozen() and _run.allows(&"attack") and _run.allows(&"move_up"), "The keys stay free, nothing stops")
 	_opening_press(&"attack")
 	assert_true(await _until(func() -> bool: return _hero.is_attacking, 1.0), "One click or tap starts a real swing")
-	assert_true(await _until(func() -> bool: return _run.step == S.DASH, _run.data.attack_hint + 1.0), "The step ends by itself after the mouse showed, the dash next in the same wave")
+	assert_true(await _until(func() -> bool: return _run.step == S.WAIT_DASH, _run.data.attack_hint + 1.0), "The step ends by itself after the mouse showed")
 	assert_true(await _until(func() -> bool: return not mouse.visible and not pointer._has_target, 1.0), "And the hint goes")
 	assert_true(not guide.visible and guide._seen.is_empty(), "No modal between movement and the first swing")
 	await _close()
@@ -656,9 +669,16 @@ func test_dash_on_the_move() -> void:
 	assert_true(await _until(func() -> bool: return _run.step == S.FIRST_ATTACK, 2.0), "An enemy near brings the attack")
 	var from := TimeManager.pausable_real_time
 	assert_true(_run.allows(&"attack") and not _run.allows(&"dodge") and not _run.stage.is_fight_frozen(), "It can be hit at once, the dash not there yet")
-	assert_true(await _until(func() -> bool: return _run.step == S.DASH, _run.data.attack_hint + 1.0), "The dash comes by itself after it")
+	assert_true(await _until(func() -> bool: return _run.step == S.WAIT_DASH, _run.data.attack_hint + 1.0), "The hint goes by itself")
 	var waited := TimeManager.pausable_real_time - from
-	assert_true(waited >= 3.0 and waited <= 4.2 and _wm.current_wave == 1 and _wm.wave_state == Enums.WaveState.COMBAT, "3 to 4 seconds later, in the same wave: %.1f s" % waited)
+	assert_true(waited >= 3.0 and waited <= 4.2, "3 to 4 seconds later: %.1f s" % waited)
+	assert_true(_run._later_groups.size() == 10 and _wm.spawn_group == 3, "Wave 1 comes in three groups of five")
+	assert_true(_run.allows(&"attack") and _run.allows(&"move_up") and not _run.allows(&"dodge") and not _run.holds_clicks(), "The first group is fought without the dash")
+	_bring_second_group(_run.data.attack_near + 3.0)
+	await _frames(5)
+	assert_true(_run.step == S.WAIT_DASH, "The dash waits for the second group")
+	_bring_second_group(_run.data.attack_near - 1.0)
+	assert_true(await _until(func() -> bool: return _run.step == S.DASH, 2.0) and _wm.current_wave == 1 and _wm.wave_state == Enums.WaveState.COMBAT, "The second group near brings the dash")
 	assert_true(_run.gift == S.GIFT_DASH and not _run.stage.is_fight_frozen(), "It is handed over as the fight goes on")
 	assert_true(_run.allows(&"attack") and _run.allows(&"move_up") and not _run.allows(&"dodge") and not _run.holds_clicks(), "Only the dash waits for it to land")
 	await _frames(3)
@@ -736,6 +756,42 @@ func test_wave_one_cleared_before_the_dash() -> void:
 	assert_true(not BeginnerRun.is_learned(BeginnerRun._once_key(S.FIRST_ATTACK)), "The attack is taught in the next run instead")
 	await _play_to(S.COUNTDOWN2)
 	assert_true(_run.step == S.COUNTDOWN2, "One dash goes on to the wave 2 countdown")
+	await _close()
+
+
+func test_dash_learned_before() -> void:
+	print("\n[CASE] test_dash_learned_before")
+	await _open()
+	BeginnerRun.mark_learned(BeginnerRun._once_key(S.DASH))
+	_run._handed.append(S.GIFT_DASH)
+	await _play_to(S.WAIT_DASH)
+	assert_true(await _until(func() -> bool: return _run.step == S.ATTACK, 1.0) and _run.gift == &"", "An account that has the dash waits for nothing, step=%s" % _run.step)
+	assert_true(_run.allows(&"dodge"), "And can use it all along")
+	await _close()
+
+
+## The arrow under the speed buttons gives the break it shows in more time, once.
+func test_reminder_in_break() -> void:
+	print("\n[CASE] test_reminder_in_break")
+	await _open()
+	# The cards lesson would take the arrow away before the break.
+	BeginnerRun.mark_learned(S.LESSON_CARDS)
+	await _play_to(S.ATTACK)
+	var reminders := _arrows().reminders()
+	for id: StringName in [PlayReminders.CALL, PlayReminders.WEATHER]:
+		reminders.skip_for_run(id)
+	reminders.make_due(PlayReminders.SPEED)
+	await _wait_unpaused(0.6)
+	assert_true(_arrows().showing() == &"", "Due in the fight, it waits")
+	await _play_to(S.COUNTDOWN2)
+	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.SPEED, 2.0), "It comes in the break")
+	var rest := _run.data.remind_break
+	assert_true(_wm.wave_timer > rest - 1.0 and _wm.wave_timer <= rest, "And raises it: %.2f" % _wm.wave_timer)
+	await _frames(20)
+	assert_true(_wm.wave_timer < rest, "Once only: %.2f" % _wm.wave_timer)
+	_wm.wave_timer = 0.1
+	assert_true(await _until(func() -> bool: return _wm.wave_state != Enums.WaveState.PREP, 3.0), "The next wave comes")
+	assert_true(await _until(func() -> bool: return _arrows().showing() == &"", 1.0) and reminders.is_done(PlayReminders.SPEED), "The arrow goes with the break")
 	await _close()
 
 
@@ -941,8 +997,8 @@ func test_wave_two() -> void:
 	reminders.end_gap()
 	reminders.make_due(PlayReminders.CALL)
 	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The early call's arrow comes in the break after wave 1")
-	assert_true(_wm.wave_timer > _run.data.remind_call_break - 1.0 and _wm.wave_timer <= _run.data.remind_call_break and not _run.stage.is_fight_frozen(), "It sets the break to 10 seconds, nothing stops: %.2f" % _wm.wave_timer)
-	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_call_break + 3.0), "Its clock runs out and wave 2 comes by itself")
+	assert_true(_wm.wave_timer > _run.data.remind_break - 1.0 and _wm.wave_timer <= _run.data.remind_break and not _run.stage.is_fight_frozen(), "It raises the break, nothing stops: %.2f" % _wm.wave_timer)
+	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_break + 3.0), "Its clock runs out and wave 2 comes by itself")
 	await _play_to(S.WATCH_WAVE2)
 	_play(S.VIEW)
 	assert_true(not get_tree().get_first_node_in_group(&"camera_rig").is_third_person_chosen(), "T cannot interrupt the wave 2 preview")
@@ -975,8 +1031,12 @@ func _check_wave_three_view() -> void:
 		_gate()
 	_arrows().reminders().end_gap()
 	await _wait_unpaused(0.6)
+	assert_true(not toast.visible, "The camera note waits for the break")
+	_kill_all()
+	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
+	await _wait_unpaused(0.6)
 	RunLoader.beginner_data().remind_after = after
-	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "Wave 3 shows the camera note on a computer only")
+	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "The break after wave 3 shows the camera note on a computer only")
 	if PhoneInput.enabled:
 		return
 	_play(S.VIEW)
@@ -1380,7 +1440,8 @@ func test_every_step_has_text() -> void:
 	print("\n[CASE] test_every_step_has_text")
 	var missing: Array[String] = []
 	for step: StringName in S.ORDER + S.CARD_LESSON + S.ASIDES + [S.REVIVE_PICK, S.REVIVE_BUFF]:
-		if step == S.FREE:
+		if step in [S.FREE, S.WAIT_DASH]:
+			# Nothing shows in them.
 			continue
 		for key: String in ["beginner.%s.action" % step, "beginner.%s.where" % step, "phone.beginner.%s" % step]:
 			if tr(key) == key:

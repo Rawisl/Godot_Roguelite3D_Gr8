@@ -2,9 +2,9 @@ class_name ReminderArrows
 extends Control
 ## The arrow of PlayReminders, in every run of an account that has not used them yet, but the tutorial, the training room and the lessons of the
 ## lesson board: under the speed buttons, the button that calls the wave early or the weather's icon,
-## pointing up, with the words past its tail in short lines. It breathes like the guide's arrows. When the
-## early call's arrow comes in a break, the break is set to BeginnerData.remind_call_break seconds;
-## nothing stops and nothing dims. In the beginner run it waits while a lesson lights something or stops
+## pointing up, with the words past its tail in short lines. It breathes like the guide's arrows. Every
+## reminder comes in a break between waves only, raises that break to BeginnerData.remind_break seconds and
+## goes when the break ends; nothing stops and nothing dims. In the beginner run it waits while a lesson lights something or stops
 ## the fight. The alerts wait while it shows and come after it (AlertLayer); an urgent one shows at once
 ## and the arrow steps aside for it.
 
@@ -140,9 +140,12 @@ func _process(_delta: float) -> void:
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
 	var before := _reminders.showing()
-	_reminders.update(shown, used, _is_free())
-	if _reminders.showing() == PlayReminders.CALL and before != PlayReminders.CALL:
-		_set_break(RunLoader.beginner_data().remind_call_break)
+	if before != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
+		_reminders.end_showing()
+	_reminders.update(shown, used, _break_runs() and _is_free())
+	if before == &"" and _reminders.showing() != &"":
+		# Raised, never cut: with only a few seconds left the player could not read the arrow and act on it.
+		_wave_manager.wave_timer = maxf(_wave_manager.wave_timer, RunLoader.beginner_data().remind_break)
 	visible = _reminders.showing() != &"" and not TimeManager.is_paused and not _is_alerted()
 	if visible:
 		queue_redraw()
@@ -171,13 +174,10 @@ func _is_free() -> bool:
 			and _run.gift == &"" and not _run.stage.is_fight_frozen()
 
 
-## The break before the next wave is set to these seconds, a held clock left alone. Set, not capped: a
-## break with only a few seconds left is lengthened on purpose, so the player has time to read the arrow
-## and press the button.
-func _set_break(seconds: float) -> void:
-	if _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
-			and not _wave_manager.wait_for_early_call:
-		_wave_manager.wave_timer = seconds
+## A break between waves whose clock runs.
+func _break_runs() -> bool:
+	return _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
+			and not _wave_manager.wait_for_early_call
 
 
 func _target() -> Control:

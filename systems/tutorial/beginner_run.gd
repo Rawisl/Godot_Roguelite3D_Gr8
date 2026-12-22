@@ -90,6 +90,8 @@ var _character_read := false
 var _arrived := false
 var _weapon: StringName = &""
 var _striker: Enemy
+## The units of wave 1 from its second group on: the dash is handed over as they come near.
+var _later_groups: Array[Node] = []
 ## The slots of the guided placements, in order.
 var _slots: Array[Slot] = []
 var _fell_once := false
@@ -213,6 +215,8 @@ func _ready() -> void:
 	EventBus.run_started.connect(_begin, CONNECT_DEFERRED)
 	EventBus.run_ended.connect(_stop.unbind(2))
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	if run_state.is_beginner:
+		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.weapon_gained.connect(_on_weapon_gained)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.potion_used.connect(_on_potion_used)
@@ -248,7 +252,20 @@ static func _once_key(at: StringName) -> StringName:
 
 func _set_quiet() -> void:
 	_quiet = practice.is_empty() and (step in BeginnerSteps.ALWAYS_QUIET
-			or (run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS and is_learned(_once_key(step))))
+			or (run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS and is_learned(_once_key(step)))
+			# The wait for the dash teaches nothing of its own.
+			or (run_state.is_beginner and step == BeginnerSteps.WAIT_DASH and is_learned(_once_key(BeginnerSteps.DASH))))
+
+
+func _on_enemy_spawned(unit: Node) -> void:
+	if wave_manager.current_wave == 1 and wave_manager.spawn_group >= 2:
+		_later_groups.append(unit)
+
+
+## The second group of wave 1 has come near the commander.
+func _is_second_group_near() -> bool:
+	_later_groups = _later_groups.filter(func(unit: Variant) -> bool: return is_instance_valid(unit) and not unit.is_dead)
+	return stage.nearest_distance(_later_groups) <= data.attack_near
 
 
 func _on_skill_cast() -> void:
@@ -1164,7 +1181,7 @@ func _can_trigger(at: StringName) -> bool:
 	if not _triggers_left() or gift != &"" or overlay != BeginnerSteps.OFF or _pick_at != INF:
 		return false
 	if _is_aside(at) or BeginnerSteps.SCENES.has(at) or BeginnerSteps.CARD_STEPS.has(at) \
-			or at in [BeginnerSteps.CARD_RISE, BeginnerSteps.WAIT_ENEMY, BeginnerSteps.FIRST_ATTACK, BeginnerSteps.DASH,
+			or at in [BeginnerSteps.CARD_RISE, BeginnerSteps.WAIT_ENEMY, BeginnerSteps.FIRST_ATTACK, BeginnerSteps.WAIT_DASH, BeginnerSteps.DASH,
 				BeginnerSteps.TAUNT, BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
 		return false
 	# The break before wave 2 lets the cards lesson in first, ahead of the call it leads to.
@@ -1447,7 +1464,6 @@ func _is_done() -> bool:
 			return stage.commander().battle_cry_time_left() <= 0.0
 		BeginnerSteps.FIRST_ATTACK:
 			if practice.is_empty():
-				# The dash comes among the same enemies: sooner than planned when the last of them falls.
 				return TimeManager.pausable_real_time >= _attack_hint_until or stage.living_enemies().is_empty()
 			return not stage.is_fight_frozen() and bool(stage.commander().get(&"is_attacking"))
 		BeginnerSteps.COUNTDOWN, BeginnerSteps.COUNTDOWN2:
@@ -1463,6 +1479,9 @@ func _is_done() -> bool:
 				return _is_wave_over(1) or stage.nearest_enemy_distance() <= data.attack_near
 			# A swing that comes while the commander dodges misses anyway: the next one is stopped.
 			return _is_wave_over(1) or (stage.find_striker() != null and not stage.commander().get(&"is_dodging"))
+		BeginnerSteps.WAIT_DASH:
+			# Handed over all the same if the towers clear the wave before its second group gets near.
+			return _is_wave_over(1) or _is_second_group_near()
 		BeginnerSteps.DASH:
 			if practice.is_empty():
 				return gift == &""
