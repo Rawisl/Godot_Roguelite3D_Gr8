@@ -283,6 +283,8 @@ func _lay_seal(m: DemonBossMove) -> void:
 		priest.seal = SEAL.instantiate() as DeathSeal
 		priest.place(priest.seal, who.global_position)
 		priest.seal.lay(priest, who, m)
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.death_seal",
+				{"kills": priest.own().seal_kills, "hits": priest.own().seal_hits})
 		priest.tie_thread(priest, who, m.windup))
 	priest.beat(m.windup, func() -> void:
 		priest.show_blow()

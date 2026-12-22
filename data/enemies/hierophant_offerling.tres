@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_data")
-cast_time = 2.0
+cast_time = 5.0
 cast_rest = 1.0
-id = &"offerling"
+id = &"hierophant_offerling"
 display_name_key = "enemy.offerling"
 base_hp = 42
 base_damage = 1

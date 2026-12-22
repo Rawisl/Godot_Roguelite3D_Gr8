@@ -1055,4 +1055,22 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | demon_lord_ghost | `#802ED9` mờ 50% | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_ghost.tres` |
 | demon_lord_fire | viền `#B833FF`, nền `#12031F` mờ 72% | Lửa đen của Chúa quỷ | `art/materials/demon_lord_fire.tres` |
 | demon_lord_shadow | `#05000A` mờ 62% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
+| shadow_dragon_hide | `#141226`, ánh tím mờ | Thân Ảnh long | `art/materials/shadow_dragon_hide.tres` |
+| shadow_dragon_smoke | `#5C33A8` mờ 55% | Khói và vây rách của Ảnh long | `art/materials/shadow_dragon_smoke.tres` |
+| shadow_dragon_stain | viền `#9940FF`, nền `#030008` mờ 88% | Vệt bóng chỗ Ảnh long lặn, trồi, tách, đổi chỗ | `art/materials/shadow_dragon_stain.tres` |
+| shadow_dragon_night | viền `#8C59FF`, nền `#050314` mờ 60% | Màn đêm | `art/materials/shadow_dragon_night.tres` |
+| shadow_dragon_eclipse | viền `#D999FF`, nền `#0D001F` mờ 25% | Vòng báo trước Nhật thực | `art/materials/shadow_dragon_eclipse.tres` |
+| shadow_dragon_trail | viền `#8040FF`, nền `#0A001F` mờ 78% | Vệt Lao bóng | `art/materials/shadow_dragon_trail.tres` |
+| sacrifice_hierophant_robe | `#5C0D17` | Áo, mũ và bệ của Huyết tế sư | `art/materials/sacrifice_hierophant_robe.tres` |
+| sacrifice_hierophant_gold | `#CC943D` | Viền trang trí | `art/materials/sacrifice_hierophant_gold.tres` |
+| sacrifice_hierophant_ring | viền `#8C081A` 60%, nền mờ 5% | Vòng tế mang theo | `art/materials/sacrifice_hierophant_ring.tres` |
+| sacrifice_hierophant_drain | viền `#FF1F33`, nền `#CC0014` mờ 42% | Vòng tế lúc hút máu | `art/materials/sacrifice_hierophant_drain.tres` |
+| sacrifice_hierophant_mark | viền `#FF598C`, nền mờ 14% | Vòng dưới con quỷ bị chọn, Huyết ấn tử | `art/materials/sacrifice_hierophant_mark.tres` |
+| sacrifice_hierophant_leash | viền `#FF4073` | Độ dài Xích máu | `art/materials/sacrifice_hierophant_leash.tres` |
+| sacrifice_hierophant_band | `#FF142E` mờ 38% | Vành sắp nổ của Tự hiến cuối | `art/materials/sacrifice_hierophant_band.tres` |
+| sacrifice_hierophant_front | `#FF8C99` | Mép sáng của Tự hiến cuối | `art/materials/sacrifice_hierophant_front.tres` |
+| sacrifice_hierophant_shield | lõi `#FF808C`, quầng `#FF1433` | Khiên khi bệ còn đứng | `art/materials/sacrifice_hierophant_shield.tres` |
+| chained_dragon_scale | `#665C54` | Da Xích long | `art/materials/chained_dragon_scale.tres` |
+| chained_dragon_iron | `#804224` | Vòng cổ, cùm và xích | `art/materials/chained_dragon_iron.tres` |
+| chained_dragon_bond | `#0D0814`, ánh `#6B1AB8` | Xích đen nối với quỷ | `art/materials/chained_dragon_bond.tres` |
 | seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |

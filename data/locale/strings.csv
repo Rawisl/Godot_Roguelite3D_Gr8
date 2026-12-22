@@ -2045,6 +2045,7 @@ enemy.sacrifice_hierophant,Huyết tế sư
 enemy.chained_dragon,Xích long
 enemy.dragon_chain,Xích rồng
 enemy.pillar_stalker,Quỷ bắn tỉa đỉnh cột
+alert.death_seal,"Huyết ấn tử: diệt {kills} quỷ gần bạn hoặc đánh trúng boss {hits} lần"
 alert.skills_locked,Skill bị khóa {seconds} giây
 alert.dark_surge,Đủ Hắc ấn: cả wave mạnh lên
 alert.living_altar,Bệ hiến tế sống trồi lên trên đường

@@ -188,6 +188,8 @@ power = 1.3
 [resource]
 script = ExtResource("1_data")
 altar_scene = ExtResource("6_altar")
+offering_heal = 0.03
+shield_taken = 0.5
 stages = Array[float]([0.6, 0.25])
 moves = Array[ExtResource("2_move")]([SubResource("Move_blood_orbs"), SubResource("Move_sacrifice_demon"), SubResource("Move_call_offerlings"), SubResource("Move_raise_altar"), SubResource("Move_blood_chain"), SubResource("Move_ring_of_sacrifice"), SubResource("Move_blood_scythe"), SubResource("Move_trade_lives"), SubResource("Move_grasp_spots"), SubResource("Move_blood_rain"), SubResource("Move_death_seal"), SubResource("Move_last_rite")])
 blow_material = ExtResource("4_blow")

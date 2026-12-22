@@ -20,8 +20,9 @@ var look := Look.LIT
 var _rule: DarknessRule
 var _lights: Dictionary[LightZone, bool] = {}
 var _eyes: MeshInstance3D
-## GeometryInstance3D -> [layers, material_override] as they were in the light.
-var _hidden: Dictionary[GeometryInstance3D, Array] = {}
+## Instance id of a mesh -> [layers, material_override] as they were in the light. By id: a mesh may be freed while
+## its unit is in the dark.
+var _hidden: Dictionary[int, Array] = {}
 var _dark_for := 0.0
 
 
@@ -119,8 +120,8 @@ func _cover(node: Node) -> void:
 	if node == self or node.is_in_group(SHOWN_GROUP):
 		return
 	var geometry := node as GeometryInstance3D
-	if geometry != null and not _hidden.has(geometry):
-		_hidden[geometry] = [geometry.layers, geometry.material_override]
+	if geometry != null and not _hidden.has(geometry.get_instance_id()):
+		_hidden[geometry.get_instance_id()] = [geometry.layers, geometry.material_override]
 		if look == Look.SILHOUETTE and geometry is MeshInstance3D:
 			geometry.material_override = _rule.silhouette
 		else:
@@ -130,10 +131,12 @@ func _cover(node: Node) -> void:
 
 
 func _restore() -> void:
-	for geometry: Variant in _hidden:
-		if is_instance_valid(geometry):
-			geometry.layers = _hidden[geometry][0]
-			geometry.material_override = _hidden[geometry][1]
+	for id in _hidden:
+		var geometry := instance_from_id(id) as GeometryInstance3D
+		if geometry == null:
+			continue
+		geometry.layers = _hidden[id][0]
+		geometry.material_override = _hidden[id][1]
 	_hidden.clear()
 
 
