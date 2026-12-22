@@ -245,6 +245,27 @@ func reset_cooldowns() -> void:
 	_emit_all_cooldowns()
 
 
+## Takes seconds off the cooldown of every skill in an active slot with more than keep seconds of it left,
+## never going below keep (the Soul Harvest card). A skill that gets to 0 is ready, or gives back its
+## charge, as if its cooldown had run out.
+func cut_cooldowns(seconds: float, keep := 0.0) -> void:
+	if seconds <= 0.0:
+		return
+	for slot in state.active.size():
+		var skill_id := state.active[slot]
+		var current: float = _cooldowns.get(skill_id, 0.0)
+		if skill_id == &"" or current <= maxf(keep, 0.0):
+			continue
+		var next := maxf(maxf(keep, 0.0), current - seconds)
+		_cooldowns[skill_id] = next
+		if next == 0.0:
+			_cooldown_totals.erase(skill_id)
+			_give_back_stack(skill_id)
+		_emit_cooldown(slot)
+		if next < current:
+			EventBus.skill_cooldown_cut.emit(SLOT_IDS[slot] if slot < SLOT_IDS.size() else skill_id)
+
+
 ## True while some held skill still waits on its cooldown.
 func has_cooldown_left() -> bool:
 	for skill_id in _cooldowns:

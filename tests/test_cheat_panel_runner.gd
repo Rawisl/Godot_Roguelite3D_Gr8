@@ -289,7 +289,7 @@ func test_skill_picker() -> void:
 	_panel.skill_option.select(ids.find(&"mastery"))
 	_panel.refresh()
 	assert_true(_panel.slot_option.disabled, "test_d6_slot_option_disabled_for_stat_card")
-	_panel.skill_option.select(ids.find(&"sharpness"))
+	_panel.skill_option.select(ids.find(&"aftershock"))
 	_panel.refresh()
 	assert_true(not _panel.slot_option.disabled, "test_d6b_slot_option_enabled_for_slotted_card")
 	_reset_skills(runner, service)

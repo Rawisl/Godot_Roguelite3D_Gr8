@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dah60b2yqfarh"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" uid="uid://dxfwy6rk16bln" path="res://art/icons/skills/soul_harvest_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://c2evac5tdyraf" path="res://art/icons/skills/soul_harvest_icon_plain.png" id="3_plain"]
+[ext_resource type="Script" uid="uid://d1rmj11nug5pw" path="res://systems/skill/passive/soul_harvest_passive.gd" id="4_effect"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"soul_harvest"
+kind = 1
+name_key = &"skill.soul_harvest.name"
+description_key = &"skill.soul_harvest.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+passive_effect = ExtResource("4_effect")
+values = Dictionary[StringName, PackedFloat32Array]({
+&"chance": PackedFloat32Array(0.25, 0.25, 0.25),
+&"cooldown_cut": PackedFloat32Array(0.5, 0.75, 1),
+&"max_orbs": PackedFloat32Array(8, 8, 8),
+&"min_cooldown": PackedFloat32Array(4, 4, 4),
+&"orb_life": PackedFloat32Array(6, 6, 6),
+&"pickup_radius": PackedFloat32Array(1.6, 1.6, 1.6)
+})

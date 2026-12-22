@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://de41per4bjdin"]
+
+[resource]
+resource_name = "passive_spell"
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.68, 0.45, 1, 0.9)
