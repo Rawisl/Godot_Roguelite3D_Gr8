@@ -23,6 +23,8 @@ uniform float keep_shading : hint_range(0.0, 1.0) = 0.0;
 // Only the part of the node above this UV height turns to stone; the rest is drawn unchanged.
 // Lets one SubViewport carry a stone title over plain menu rows.
 uniform float stone_until_v : hint_range(0.0, 1.0) = 1.0;
+// How much lower that edge is at the right side than at the left, for text that is drawn at a slant.
+uniform float stone_until_slope : hint_range(-1.0, 1.0) = 0.0;
 
 varying vec2 pos;
 
@@ -103,5 +105,5 @@ void fragment() {
 	stone *= 1.0 - crack * 0.85;
 	stone *= shade;
 	vec4 carved = vec4(stone, glyph * (1.0 - crack * crack_cut));
-	COLOR = UV.y <= stone_until_v ? carved : COLOR;
+	COLOR = UV.y <= stone_until_v + stone_until_slope * UV.x ? carved : COLOR;
 }

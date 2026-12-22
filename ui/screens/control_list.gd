@@ -29,8 +29,7 @@ func _ready() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 12)
 	add_child(list)
-	if PhoneInput.enabled:
-		_add_auto_target(list)
+	_add_auto_target(list)
 	var buttons: Array[Button] = []
 	for group: String in GROUPS:
 		if list.get_child_count() > 0:
@@ -67,7 +66,7 @@ func _ready() -> void:
 	for button in buttons:
 		button.custom_minimum_size.x = widest
 
-## The skill aim group, on a phone only (a PC aims with the mouse): which enemy a skill picks by itself.
+## The skill aim group: which enemy a skill picks by itself (a phone tap, a PC key let go in place).
 ## Each change goes out on EventBus.settings_changed at once; settings.cfg is written on leaving.
 func _add_auto_target(list: VBoxContainer) -> void:
 	var heading := Label.new()

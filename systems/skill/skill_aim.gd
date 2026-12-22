@@ -165,8 +165,8 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	return from
 
 
-## Settings key and values of how a skill picks its target by itself (a phone tap; a PC always aims with
-## the mouse).
+## Settings key and values of how a skill picks its target by itself (a phone tap, or a PC skill key
+## let go without moving the mouse).
 const TARGET_SETTING := &"auto_target"
 const TARGET_NEAREST := &"nearest"
 const TARGET_LOWEST_HP := &"lowest_hp"
@@ -189,6 +189,15 @@ static func sensitivity() -> float:
 ## or the one with the smallest share of its HP left; a tie goes to the nearer one.
 func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
 	return pick_among(_in_reach(caster), caster.global_position, facing)
+
+
+## pick_target held to the enemies within radius of point on the ground (the PC cursor): the nearest
+## to point, or the weakest there, by the auto_target setting; null when none stands that close.
+func pick_target_near(caster: Node3D, point: Vector3, radius: float) -> Node3D:
+	var near := _in_reach(caster).filter(func(enemy: Node3D) -> bool:
+		var at := hit_point(enemy, point)
+		return Vector2(at.x - point.x, at.z - point.z).length() <= radius)
+	return pick_among(near, point, Vector3.ZERO)
 
 
 ## The enemy among enemies that the auto_target setting picks for something at from facing that way

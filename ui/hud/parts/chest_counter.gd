@@ -49,7 +49,7 @@ func _ready() -> void:
 	_icon.trim = trim_color
 	row.add_child(_icon)
 	_value.theme_type_variation = &"HudLabel"
-	_value.custom_minimum_size = Vector2(52, 0)
+	_value.custom_minimum_size = Vector2(26, 0)
 	_value.add_theme_constant_override(&"outline_size", 4)
 	_value.add_theme_font_size_override(&"font_size", 28)
 	_value.mouse_filter = Control.MOUSE_FILTER_IGNORE

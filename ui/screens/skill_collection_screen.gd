@@ -272,7 +272,6 @@ func _build_shelf() -> Control:
 		var chip := Button.new()
 		chip.text = String(RewardConfig.Tier.keys()[tier])
 		chip.toggle_mode = true
-		chip.button_pressed = true
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.add_theme_font_override(&"font", TEXT_FONT)
 		chip.add_theme_font_size_override(&"font_size", filter_size)
@@ -416,9 +415,11 @@ func _make_slot(needed: bool) -> Control:
 	return slot
 
 
+## The tier chips narrow the shelf to the tiers switched on; none on shows every tier, like all of them.
 func _shelf_shows(card_id: StringName, owned: bool) -> bool:
 	var chip: Button = _tier_filters.get(SkillCard.tier_of(card_id))
-	if chip != null and not chip.button_pressed:
+	var any_on := _tier_filters.values().any(func(each: Button) -> bool: return each.button_pressed)
+	if any_on and chip != null and not chip.button_pressed:
 		return false
 	return owned or not _owned_only.button_pressed
 

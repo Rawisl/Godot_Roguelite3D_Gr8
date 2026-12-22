@@ -2,7 +2,7 @@ class_name ChestScreen
 extends Control
 ## The chest screen of the main menu, over the tavern room: the camera looks at a spot of the floor where
 ## a portal opens and a chest of the chosen type falls out of it. Over the chest: a tab for each type with
-## how many are held. Left, on one pair of chains: the way back, the odds of the tiers and a button each to
+## how many are held, and its name once the portal has shut. Left, on one pair of chains: the way back, the odds of the tiers and a button each to
 ## open one, ten or all of them. Right: the cards that can come, grey while not owned, with the bar of their
 ## shards, on a signpost of the room (ChestSignpost, ChestList) that falls from above into the stone floor. Without a
 ## room (the tests, the lab) the chest stands in a viewport of its own and the cards on a plain board.
@@ -51,6 +51,9 @@ const OPEN_ALL := 0
 @export var card_gap := 24
 ## How large the cards of a list are: a little of the next row shows, so it is seen that there is more.
 @export var list_zoom := 1.15
+## The floating name over the chest: its letters and their outline.
+@export var title_color := Color(1.0, 0.99, 0.93, 1.0)
+@export var title_outline := Color(0.16, 0.09, 0.04, 1.0)
 ## The words and the icon of the tab that is not chosen; its plate is darker too.
 @export var tab_dim := Color(0.78, 0.78, 0.78, 1.0)
 ## Space kept between the two tabs and the boards on their sides, in pixels.
@@ -161,6 +164,7 @@ func _ready() -> void:
 		_portal = ChestPortal.new()
 		room.chest_anchor().add_child(_portal)
 		_portal.position = Vector3(0.0, portal_height, 0.0)
+		_portal.closed.connect(_show_name)
 		_stage.beat.connect(room.shake)
 		_post = ChestSignpost.new()
 		process_priority = 1
@@ -274,6 +278,7 @@ func open_chests(chest_id: StringName, count: int) -> void:
 		_portal.shut_now()
 	var more := phase == &"reveal"
 	_stage.setup(chest)
+	_stage.hide_name()
 	_stage.play_speed = again_speed if more else open_speed
 	_stage.show_chest()
 	_chest_shown = true
@@ -297,6 +302,7 @@ func select_chest(chest_id: StringName) -> void:
 	_drop_token += 1
 	var token := _drop_token
 	selected = chest_id
+	_stage.hide_name()
 	if _portal != null:
 		_portal.shut_now()
 	_refresh_pick()
@@ -359,8 +365,8 @@ func go_back() -> void:
 		skip()
 
 
-## Back to the panels at once. The chest shuts and stays when more of its type are held, and dissolves
-## when it was the last.
+## Back to the panels at once. The chest shuts and stays when more of its type are held; the last one
+## dissolves and another falls to show what the type looks like.
 func finish() -> void:
 	if phase != &"reveal":
 		return
@@ -375,9 +381,16 @@ func finish() -> void:
 	_stage.skip()
 	if SkillCollection.chest_count(SaveManager.get_section(SaveManager.META), selected) > 0:
 		_stage.close_chest()
+		_show_name()
 	else:
+		_drop_token += 1
+		var token := _drop_token
+		_busy = true
 		_chest_shown = false
 		_stage.vanish()
+		await _stage.finished
+		if token == _drop_token:
+			_drop_chest()
 
 
 ## Leaves the screen: the chest goes first, then closed comes and the screen frees itself.
@@ -387,6 +400,7 @@ func close() -> void:
 	_closing = true
 	_drop_token += 1
 	_hud.hide()
+	_stage.hide_name()
 	if _portal != null:
 		_portal.shut_now()
 		_post.pull()
@@ -498,18 +512,19 @@ func _fill_tiles(meta: Dictionary) -> void:
 	_owned.text = UiFormat.tr_fmt(&"chest.owned", {"n": have, "max": order.size()})
 
 
-## A chest of the chosen type falls out of the portal, when one is held; otherwise the floor stays empty.
+## A chest of the chosen type falls out of the portal, also when none is held: it shows what the type looks
+## like, and the open buttons stay off.
 func _drop_chest() -> void:
 	_drop_token += 1
 	var token := _drop_token
-	var meta := SaveManager.get_section(SaveManager.META)
 	_busy = false
-	if SkillCollection.chest_count(meta, selected) <= 0 or _closing:
+	if _closing:
 		_chest_shown = false
 		_stage.hide_chest()
 		return
 	_busy = true
 	_stage.setup(ChestData.load_chest(selected))
+	_stage.hide_name()
 	_stage.hide_chest()
 	_chest_shown = true
 	if _portal != null:
@@ -524,8 +539,16 @@ func _drop_chest() -> void:
 	if _portal != null:
 		_portal.close()
 	await _stage.finished
-	if token == _drop_token:
-		_busy = false
+	if token != _drop_token:
+		return
+	_busy = false
+	if _portal == null:
+		_show_name()
+
+
+## The name of the chosen chest over it, once the portal has shut (without a portal: once it has fallen).
+func _show_name() -> void:
+	_stage.show_name(tr(ChestData.load_chest(selected).name_key).to_upper(), title_color, title_outline)
 
 
 ## The chest shakes and bursts open in the light of the best tier that came, then the cards show.

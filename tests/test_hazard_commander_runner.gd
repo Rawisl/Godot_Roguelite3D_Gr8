@@ -149,7 +149,7 @@ func test_intro_hold() -> void:
 	assert_true(flat.length() < 0.01, "the held commander does not walk and is not pushed, stunned or not")
 	assert_true(not _commander.is_attacking and not _commander.is_dodging and not _commander.is_using_skill,
 		"the held commander neither attacks, dodges nor casts from keys")
-	assert_true(_commander._cmd_input.aiming == &"",
+	assert_true(_commander._cmd_input.aiming == &"" and not _commander._cmd_input.cast_locked,
 		"a skill key held while waiting aims at nothing")
 	_commander.cast_phone_skill(0, _commander.global_position + Vector3(0.0, 0.0, -3.0))
 	assert_true(not _commander.is_using_skill and is_equal_approx(_commander.skill_runner.get_cooldown_left(0), cooldown),
