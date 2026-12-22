@@ -1,8 +1,13 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bxg82fegmsxou"]
 
-[ext_resource type="Shader" path="res://art/shaders/passive_blade_glow.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://cps06166snl1i" path="res://art/shaders/passive_blade_glow.gdshader" id="1_shader"]
 
 [resource]
 resource_name = "passive_blade_glow"
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/glow_color = Color(1, 0.92, 0.65, 1)
+shader_parameter/strength = 1.0
+shader_parameter/run = 1.0
+shader_parameter/head_width = 0.08
+shader_parameter/flicker = 1.0

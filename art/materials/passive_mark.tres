@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://d28pfxvu8vap"]
 
-[ext_resource type="Shader" path="res://art/shaders/passive_mark.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://dluvnfefexb6p" path="res://art/shaders/passive_mark.gdshader" id="1_shader"]
 
 [resource]
 resource_name = "passive_mark"
