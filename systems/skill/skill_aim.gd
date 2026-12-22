@@ -191,6 +191,15 @@ func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
 	return pick_among(_in_reach(caster), caster.global_position, facing)
 
 
+## pick_target held to the enemies within radius of point on the ground (the PC cursor): the nearest
+## to point, or the weakest there, by the auto_target setting; null when none stands that close.
+func pick_target_near(caster: Node3D, point: Vector3, radius: float) -> Node3D:
+	var near := _in_reach(caster).filter(func(enemy: Node3D) -> bool:
+		var at := hit_point(enemy, point)
+		return Vector2(at.x - point.x, at.z - point.z).length() <= radius)
+	return pick_among(near, point, Vector3.ZERO)
+
+
 ## The enemy among enemies that the auto_target setting picks for something at from facing that way
 ## (pick_target, and the phone's attack button); null when enemies is empty.
 static func pick_among(enemies: Array, from: Vector3, facing: Vector3) -> Node3D:

@@ -1052,12 +1052,15 @@ func ready_dodge_now() -> void:
 
 
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
-## or no enemy is within reach (the skill then goes toward the mouse as before).
+## or no enemy is within reach (the skill then goes toward the mouse as before). With a mouse cursor
+## on the ground only an enemy within GameConfig.skill_snap_radius of it is picked.
 func auto_skill_spot(slot: int) -> Vector3:
 	var aim := SkillAim.of(skill_runner, slot)
 	if aim == null:
 		return Vector3.INF
-	var target := aim.pick_target(self, aim_dir)
+	var has_cursor := not PhoneInput.enabled and aim_point.is_finite()
+	var target := aim.pick_target_near(self, aim_point, GameConfig.skill_snap_radius) if has_cursor \
+			else aim.pick_target(self, aim_dir)
 	if target == null:
 		return Vector3.INF
 	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
