@@ -27,7 +27,7 @@ const TARGET_KEYS: Array[StringName] = [&"settings.auto_target.nearest", &"setti
 func _ready() -> void:
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 12)
 	add_child(list)
 	if PhoneInput.enabled:
 		_add_auto_target(list)
