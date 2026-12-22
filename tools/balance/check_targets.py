@@ -308,7 +308,7 @@ def check_skills(root: Path) -> list[str]:
                 if abs(got - want) > want * targets["tolerance"]:
                     errors.append(f"{name} level {level}: {got:.1f} damage per second, target {want:.1f}")
             for key, size in skill_model.area(skill, values, 1, high).items():
-                want = targets[key][rank]
+                want = skill_model.area_target(skill, key, rank, targets)
                 if abs(size - want) > 1e-3:
                     errors.append(f"{name}: {key} {size:g}, target {want:g}")
     return errors

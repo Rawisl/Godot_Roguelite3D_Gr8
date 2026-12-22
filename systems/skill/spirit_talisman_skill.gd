@@ -4,8 +4,10 @@ extends TimedSkill
 ## seconds. Every plain sword swing that hits (EventBus.commander_sword_hit) sends one of them after the
 ## nearest enemy that swing hit, LAUNCH_DELAY seconds after the swing; one talisman a swing, however many
 ## enemies it hit. A talisman flies at FLY_SPEED to where its enemy stands; if the enemy dies or is gone on
-## the way it goes on to the last place it was seen. On arrival it lands: every enemy within TOUCH_RADIUS of
-## that spot takes damage. Each talisman has one of four colours, drawn at random for the cast: red blasts (every
+## the way it goes on to the last place it was seen. On arrival it lands: every enemy within touch_radius of
+## that spot takes damage. It then bounces: it flies on to the nearest enemy within bounce_range of the spot that
+## none of its blasts has hit yet and lands on it the same way, up to bounces times. Each talisman has one of four
+## colours, drawn at random for the cast: red blasts (every
 ## enemy within radius takes red_mult times the damage), yellow stuns the enemies it hits for stun seconds, blue
 ## slows them by slow for slow_time seconds and white throws them push metres away from the talisman. The time running out stops new talismans, but the ones already sent still land, and
 ## the ones left in the fan do nothing. The fan hangs behind the fox model, not behind the aim: it swings round
@@ -18,8 +20,6 @@ extends TimedSkill
 const TALISMAN_COUNT := 8
 ## The colours of a talisman.
 enum Kind { RED, YELLOW, BLUE, WHITE }
-## Metres from a talisman's landing spot within which a yellow, blue or white one hits an enemy.
-const TOUCH_RADIUS := 0.8
 ## Game seconds a white talisman's push takes.
 const PUSH_TIME := 0.2
 ## Game seconds from the swing that hit to the talisman leaving the fan.
@@ -47,7 +47,7 @@ signal blast(index: int, point: Vector3, is_last: bool)
 
 ## Talismans sent by a swing and not yet away: {at (elapsed seconds), target, spot}.
 var _pending: Array[Dictionary] = []
-## Talismans in the air: {index, pos, dir, target, spot, clock}.
+## Talismans in the air: {index, pos, dir, target, spot, clock, hit (enemy ids its blasts have hit), bounces (left)}.
 var _flying: Array[Dictionary] = []
 var _launched := 0
 ## The colour of each talisman, by its place in the fan.
@@ -160,7 +160,7 @@ func _launch_due(to: float) -> void:
 		var start := fan_slot(caster.global_position, fan_facing(), PLACES[_launched])
 		EventBus.skill_moment.emit(data.id, &"launch", start)
 		_flying.append({"index": _launched, "pos": start, "dir": Vector3.FORWARD, "target": sent.target, "spot": sent.spot,
-				"clock": float(sent.at), "done": false})
+				"clock": float(sent.at), "done": false, "hit": {}, "bounces": int(value(&"bounces"))})
 		_launched += 1
 
 
@@ -178,7 +178,6 @@ func _fly(flight: Dictionary, to: float) -> void:
 		flight.pos = (flight.pos as Vector3) + (flight.dir as Vector3) * step
 		return
 	flight.pos = goal
-	flight.done = true
 	_blast(flight)
 
 
@@ -193,23 +192,47 @@ func _follow(flight: Dictionary) -> void:
 	flight.spot = node.global_position
 
 
+## Blasts the talisman where it landed, then sends it on to its next enemy or ends it.
 func _blast(flight: Dictionary) -> void:
 	var point: Vector3 = flight.spot
 	var dir: Vector3 = flight.dir
 	var kind := kind_of(int(flight.index))
-	var is_last := _pending.is_empty() and not is_sending() and _flying.all(
+	var reach := value(&"radius") if kind == Kind.RED else value(&"touch_radius")
+	var struck := targets_in_circle(point, reach)
+	for enemy in struck:
+		flight.hit[enemy.get_instance_id()] = true
+	var next: Node3D = _bounce_target(flight, point) if int(flight.bounces) > 0 else null
+	flight.done = next == null
+	var is_last: bool = flight.done and _pending.is_empty() and not is_sending() and _flying.all(
 			func(other: Dictionary) -> bool: return other == flight or other.done)
 	var moment: StringName = &"final" if is_last else StringName("hit_" + String(Kind.keys()[kind]).to_lower())
 	EventBus.skill_moment.emit(data.id, moment, point)
 	blast.emit(int(flight.index), point, is_last)
-	var reach := value(&"radius") if kind == Kind.RED else TOUCH_RADIUS
 	var damage := value(&"damage") * (value(&"red_mult") if kind == Kind.RED else 1.0)
-	for enemy in targets_in_circle(point, reach):
+	for enemy in struck:
 		if not is_instance_valid(enemy):
 			continue
 		hit(enemy, damage, dir)
 		if is_instance_valid(enemy):
 			_apply_colour(kind, enemy, point)
+	if next != null:
+		flight.bounces = int(flight.bounces) - 1
+		flight.target = next
+		flight.spot = next.global_position
+
+
+## The nearest live enemy within bounce_range of point that none of the talisman's blasts has hit, null when there is none.
+func _bounce_target(flight: Dictionary, point: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_distance := 0.0
+	for enemy in targets_in_circle(point, value(&"bounce_range")):
+		if (flight.hit as Dictionary).has(enemy.get_instance_id()) or enemy.is_queued_for_deletion() or enemy.get("is_dead") == true:
+			continue
+		var distance := (enemy.global_position - point).length()
+		if best == null or distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
 
 
 ## What a talisman of this colour does to an enemy it hit, besides the damage.

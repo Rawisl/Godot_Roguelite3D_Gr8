@@ -172,7 +172,8 @@ func _tooltip() -> String:
 	if locked:
 		lines.append(tr(&"hud.skill.locked_tip"))
 	if skill.description_key != &"":
-		lines.append(UiFormat.plain(tr(skill.description_key)))
+		var high := tier > SkillRunner.REWARD_CONFIG.tier_of(skill.id)
+		lines.append(UiFormat.plain(SkillText.description(skill, maxi(level, 1), high)))
 	return "\n".join(lines)
 
 ## The layer the charge dots are drawn on, over the icon and the cooldown.

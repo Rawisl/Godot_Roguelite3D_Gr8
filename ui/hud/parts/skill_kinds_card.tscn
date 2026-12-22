@@ -12,8 +12,8 @@
 [ext_resource type="Texture2D" path="res://art/icons/skills/armored_icon.png" id="i_p2"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/vitality_icon.png" id="i_s1"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/mastery_icon.png" id="i_s2"]
-[ext_resource type="Texture2D" path="res://art/icons/arrow_icon.png" id="i_t1"]
-[ext_resource type="Texture2D" path="res://art/icons/cannon_icon.png" id="i_t2"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/tower_upgrade_arrow_icon.png" id="i_t1"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/tower_upgrade_cannon_icon.png" id="i_t2"]
 
 [sub_resource type="StyleBoxFlat" id="window"]
 content_margin_left = 30.0
