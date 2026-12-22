@@ -99,8 +99,11 @@ func _refresh_outline() -> void:
 
 ## Records `mat` as the base overlay of every mesh under `node` and shows it where the slot is
 ## free or holds an outline; a mesh whose slot an effect is borrowing gets it back from that effect.
+## Effects attached to the model get no outline, which would draw their whole flat shape.
 static func _set_overlay(node: Node, mat: Material) -> void:
-	if node is GeometryInstance3D:
+	if node.is_in_group(HitReactionManager.NO_FLASH_GROUP):
+		return
+	if node is GeometryInstance3D and HitReactionManager.is_body(node as GeometryInstance3D):
 		var geometry := node as GeometryInstance3D
 		if mat != null:
 			geometry.set_meta(BASE_OVERLAY_META, mat)

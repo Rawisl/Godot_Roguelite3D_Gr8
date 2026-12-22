@@ -115,14 +115,16 @@ func _show(wanted: Look) -> void:
 		_cover(unit)
 
 
-## Hides, or paints as a silhouette, every mesh from node down.
+## Hides every mesh from node down, or paints the solid ones as a silhouette (a ring painted over would be a
+## flat square).
 func _cover(node: Node) -> void:
 	if node == self or node.is_in_group(SHOWN_GROUP):
 		return
 	var geometry := node as GeometryInstance3D
 	if geometry != null and not _hidden.has(geometry.get_instance_id()):
 		_hidden[geometry.get_instance_id()] = [geometry.layers, geometry.material_override]
-		if look == Look.SILHOUETTE and geometry is MeshInstance3D:
+		if look == Look.SILHOUETTE and geometry is MeshInstance3D and HitReactionManager.is_body(geometry):
+			geometry.set_meta(HitReactionManager.OWN_OVERRIDE_META, geometry.material_override)
 			geometry.material_override = _rule.silhouette
 		else:
 			geometry.layers = 0
@@ -137,6 +139,8 @@ func _restore() -> void:
 			continue
 		geometry.layers = _hidden[id][0]
 		geometry.material_override = _hidden[id][1]
+		if geometry.has_meta(HitReactionManager.OWN_OVERRIDE_META):
+			geometry.remove_meta(HitReactionManager.OWN_OVERRIDE_META)
 	_hidden.clear()
 
 
