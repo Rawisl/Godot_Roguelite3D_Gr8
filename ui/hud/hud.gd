@@ -9,6 +9,11 @@ func _ready() -> void:
 	var cast_bar := preload("res://ui/hud/parts/cast_bar.gd").new() as Control
 	cast_bar.name = "CastBar"
 	$Root.add_child(cast_bar)
+	# First under Root, so the bars stay behind the rest of the HUD.
+	var tower_bars := TowerBarLayer.new()
+	tower_bars.name = "TowerBarLayer"
+	$Root.add_child(tower_bars)
+	$Root.move_child(tower_bars, 0)
 	# Right of the Start Wave button: out of the play area, clear of the wave deck and the toasts.
 	var weather_chip := WeatherChip.new()
 	weather_chip.name = "WeatherChip"
