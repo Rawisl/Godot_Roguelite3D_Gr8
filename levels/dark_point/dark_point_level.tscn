@@ -1017,14 +1017,6 @@ size = Vector3(1.5, 2.6, 1.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_o2v6o"]
 size = Vector3(1.5, 2.6, 1.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_ufspu"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_qctnx"]
-transform_format = 1
-instance_count = 317
-mesh = SubResource("BoxMesh_ufspu")
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_2aq3b"]
 height = 5.0
 radius = 1.4
@@ -1142,14 +1134,6 @@ size = Vector3(6, 2.6, 1.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_bn6f7"]
 size = Vector3(1.5, 2.6, 1.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_wo21s"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_0lc4g"]
-transform_format = 1
-instance_count = 6
-mesh = SubResource("BoxMesh_wo21s")
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_hgyic"]
 size = Vector3(3, 2.6, 9)
 
@@ -1171,14 +1155,6 @@ size = Vector3(1.5, 2.6, 1.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_0f4gy"]
 size = Vector3(3, 2.6, 1.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_4py4g"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_ruej1"]
-transform_format = 1
-instance_count = 7
-mesh = SubResource("BoxMesh_4py4g")
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_laco6"]
 size = Vector3(3, 2.6, 9)
 
@@ -1193,14 +1169,6 @@ size = Vector3(1.5, 2.6, 6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vds71"]
 size = Vector3(1.5, 2.6, 3)
-
-[sub_resource type="BoxMesh" id="BoxMesh_nv5yh"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_t58r3"]
-transform_format = 1
-instance_count = 5
-mesh = SubResource("BoxMesh_nv5yh")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_4fj1o"]
 size = Vector3(3, 2.6, 9)
@@ -1220,14 +1188,6 @@ size = Vector3(1.5, 2.6, 4.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_r7dyw"]
 size = Vector3(1.5, 2.6, 1.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_1xjh6"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_ivaor"]
-transform_format = 1
-instance_count = 6
-mesh = SubResource("BoxMesh_1xjh6")
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_k8hss"]
 size = Vector3(9, 2.6, 4.5)
 
@@ -1242,14 +1202,6 @@ size = Vector3(6, 2.6, 1.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_dt00y"]
 size = Vector3(4.5, 2.6, 1.5)
-
-[sub_resource type="BoxMesh" id="BoxMesh_r137y"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_sdcsk"]
-transform_format = 1
-instance_count = 5
-mesh = SubResource("BoxMesh_r137y")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_s4aue"]
 size = Vector3(9, 2.6, 6)
@@ -1272,14 +1224,6 @@ size = Vector3(3, 2.6, 1.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_kfcpt"]
 size = Vector3(1.5, 2.6, 1.5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_5rcd4"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_f78pg"]
-transform_format = 1
-instance_count = 7
-mesh = SubResource("BoxMesh_5rcd4")
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_p13ia"]
 size = Vector3(1.5, 2.6, 9)
 
@@ -1294,14 +1238,6 @@ size = Vector3(1.5, 2.6, 4.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_4b6tr"]
 size = Vector3(1.5, 2.6, 3)
-
-[sub_resource type="BoxMesh" id="BoxMesh_pe0ob"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_0r7tp"]
-transform_format = 1
-instance_count = 5
-mesh = SubResource("BoxMesh_pe0ob")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0yknv"]
 size = Vector3(4.5, 2.6, 7.5)
@@ -1320,14 +1256,6 @@ size = Vector3(1.5, 2.6, 1.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ajhrd"]
 size = Vector3(1.5, 2.6, 3)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jcu0f"]
-material = ExtResource("6_sgd8x")
-
-[sub_resource type="MultiMesh" id="MultiMesh_ekg28"]
-transform_format = 1
-instance_count = 6
-mesh = SubResource("BoxMesh_jcu0f")
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_frq1i"]
 height = 1.2
@@ -2931,7 +2859,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.75, 1.3, 62.25)
 shape = SubResource("BoxShape3D_o2v6o")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Rocks" unique_id=844348859]
-multimesh = SubResource("MultiMesh_qctnx")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3036,7 +2963,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 1.3, -17.25)
 shape = SubResource("BoxShape3D_bn6f7")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island1" unique_id=254541940]
-multimesh = SubResource("MultiMesh_0lc4g")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3073,7 +2999,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.3, -17.25)
 shape = SubResource("BoxShape3D_0f4gy")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island2" unique_id=157683723]
-multimesh = SubResource("MultiMesh_ruej1")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3102,7 +3027,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.75, 1.3, -7.5)
 shape = SubResource("BoxShape3D_vds71")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island3" unique_id=672270230]
-multimesh = SubResource("MultiMesh_t58r3")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3135,7 +3059,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.25, 1.3, -3.75)
 shape = SubResource("BoxShape3D_r7dyw")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island4" unique_id=1557048116]
-multimesh = SubResource("MultiMesh_ivaor")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3164,7 +3087,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.75, 1.3, 11.25)
 shape = SubResource("BoxShape3D_dt00y")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island5" unique_id=105383564]
-multimesh = SubResource("MultiMesh_sdcsk")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3201,7 +3123,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.75, 1.3, 18.75)
 shape = SubResource("BoxShape3D_kfcpt")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island6" unique_id=80547733]
-multimesh = SubResource("MultiMesh_f78pg")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3230,7 +3151,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.25, 1.3, 21)
 shape = SubResource("BoxShape3D_4b6tr")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island7" unique_id=1404849201]
-multimesh = SubResource("MultiMesh_0r7tp")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
@@ -3263,7 +3183,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 1.3, 24)
 shape = SubResource("BoxShape3D_ajhrd")
 
 [node name="Blocks" type="MultiMeshInstance3D" parent="NavigationRegion3D/Geometry/Island8" unique_id=836595824]
-multimesh = SubResource("MultiMesh_ekg28")
 script = ExtResource("7_lanit")
 material = ExtResource("6_sgd8x")
 
