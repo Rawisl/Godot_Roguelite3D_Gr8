@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner for skipping the exit cinematic of the main menu:
 ## - a press right after Play is ignored, a later key press skips
-## - skip() whitens the screen at once and sends left_room exactly once
+## - skip() waits until the exit allows it, then kicks the fox out, ends on a white screen and sends left_room once
 ## - skip() does nothing before the exit has started, and a mouse press skips too
 ## - the hint label starts hidden
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 
 	await test_skip_before_leave_is_ignored()
-	await test_skip_whitens_and_emits_once()
+	await test_skip_kicks_out_and_emits_once()
 	await test_menu_input_grace_and_keys()
 
 	print("=======================================================")
@@ -52,16 +52,24 @@ func test_skip_before_leave_is_ignored() -> void:
 	room.queue_free()
 
 
-func test_skip_whitens_and_emits_once() -> void:
-	print("\n[CASE] test_skip_whitens_and_emits_once")
+func test_skip_kicks_out_and_emits_once() -> void:
+	print("\n[CASE] test_skip_kicks_out_and_emits_once")
 	var room := await _spawn_room()
 	room.leave()
 	await get_tree().process_frame
 	assert_true(_left == 0, "left_room not sent while the exit plays")
 	room.skip()
-	assert_true(_left == 1, "skip sends left_room")
-	assert_true(room._white.color.a == 1.0, "screen is white at once")
+	assert_true(not room._skipped, "skip does nothing until the exit allows it")
+	room.can_skip = true
 	room.skip()
+	room.skip()
+	assert_true(room._skipped and _left == 0, "skip starts the kick, left_room waits for its end")
+	for i in 100:
+		if _left > 0:
+			break
+		await get_tree().create_timer(0.1).timeout
+	assert_true(_left == 1 and room._white.color.a == 1.0, "the kick ends on a white screen and sends left_room")
+	await get_tree().create_timer(0.5).timeout
 	assert_true(_left == 1, "a second skip sends nothing")
 	room.queue_free()
 
@@ -78,6 +86,7 @@ func test_menu_input_grace_and_keys() -> void:
 	menu._starting_run = true
 	menu._run_started = TimeManager.real_time
 	menu._room.leave()
+	menu._room.can_skip = true
 	var key := InputEventKey.new()
 	key.keycode = KEY_SPACE
 	key.pressed = true
