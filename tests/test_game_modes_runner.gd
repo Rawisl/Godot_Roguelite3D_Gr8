@@ -418,11 +418,24 @@ func test_how_a_won_run_ends() -> void:
 #endregion
 
 
+## Closes the dialogs and the notices still waiting behind them, which open one after the other; the menu
+## takes no press while one is up.
+func _close_dialogs() -> void:
+	var quiet_frames := 0
+	for i in 120:
+		if ScreenManager.has_dialog():
+			ScreenManager.close_all_dialogs()
+			quiet_frames = 0
+		await get_tree().process_frame
+		quiet_frames += 1
+		if quiet_frames > 5 and not ScreenManager.has_dialog():
+			return
+
+
 func test_mode_page() -> void:
 	print("\n[CASE] test_mode_page")
 	# The settled run of an earlier case left its notice on screen.
-	ScreenManager.close_all_dialogs()
-	await get_tree().process_frame
+	await _close_dialogs()
 	_fresh_save()
 	SaveManager.mark_beginner_done()
 	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
@@ -435,13 +448,29 @@ func test_mode_page() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "A locked mode only says what opens it")
-	ScreenManager.close_all_dialogs()
-	await get_tree().process_frame
+	await _close_dialogs()
 	RunLoader.mode_id = GameModeData.ENDLESS
 	menu._campaign.pressed.emit()
+	assert_true(menu._map_page.visible and not menu._mode_page.visible and menu._citadel_map.has_focus(), "The campaign opens the list of its maps")
+	assert_true(not menu._citadel_map._dimmed and menu._dark_point_map._dimmed, "The dark point is dim until the first map is won")
+	menu._dark_point_map.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(ScreenManager.has_dialog() and RunLoader.mode_id == GameModeData.ENDLESS, "Pressed, it only says what opens it")
+	await _close_dialogs()
+	menu._citadel_map.pressed.emit()
 	await get_tree().process_frame
 	# The menu is not the running screen here, so no run starts.
 	assert_true(not ScreenManager.has_dialog() and RunLoader.mode_id == GameModeData.CAMPAIGN, "The campaign starts with no question about the tutorial")
+	SaveManager.mark_campaign_done()
+	menu._refresh_mode_locks()
+	menu._dark_point_map.pressed.emit()
+	assert_true(not menu._dark_point_map._dimmed and RunLoader.mode_id == GameModeData.DARK_POINT, "The first map won, the dark point starts")
+	assert_true(RunLoader.scene_path() == RunLoader.DARK_POINT_SCENE, "on its own scene, Play again too")
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	assert_true(RunLoader.scene_path() == RunLoader.RUN_SCENE, "The other modes stay on the citadel")
+	menu.go_back()
+	assert_true(menu._mode_page.visible and menu._campaign.has_focus(), "Back returns to the modes")
 	menu.go_back()
 	assert_true(menu._menu_page.visible and menu._play.has_focus(), "Back returns to the menu")
 	menu.queue_free()

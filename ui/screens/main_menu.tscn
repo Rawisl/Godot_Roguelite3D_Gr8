@@ -302,6 +302,44 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Nightmare")
 focus_neighbor_bottom = NodePath("../Campaign")
 
+[node name="CampaignMaps" type="Control" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CitadelMap" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.citadel_map"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../CampaignBack")
+focus_neighbor_bottom = NodePath("../DarkPointMap")
+
+[node name="DarkPointMap" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.dark_point"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../CitadelMap")
+focus_neighbor_bottom = NodePath("../CampaignBack")
+
+[node name="CampaignBack" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.back"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../DarkPointMap")
+focus_neighbor_bottom = NodePath("../CitadelMap")
+
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
 anchor_top = 1.0
 anchor_bottom = 1.0
