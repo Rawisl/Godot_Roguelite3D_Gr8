@@ -16,6 +16,8 @@ extends "res://ui/screens/reward_drawer.gd"
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const ACTIVE := &"ACTIVE"
 const CARDS := 3
+## Held with Ctrl: card 1, 2, 3, or the held skill 1, 2, 3 while the swap choice is up.
+const SHORTCUT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const CARD_SIZE := Vector2(340, 440)
 ## Rarity letters by RewardConfig.Tier.
 
@@ -185,7 +187,11 @@ func _build_swap_layer() -> void:
 
 
 ## A click outside the open drawer closes it; while the swap choice is up its own catcher decides.
+## The keys of the drawer are read here first, so Ctrl with a number does not also cast that skill.
 func _input(event: InputEvent) -> void:
+	if _use_shortcut(event):
+		get_viewport().set_input_as_handled()
+		return
 	if TimeManager.is_paused or not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
 		return
 	var press := event as InputEventMouseButton
@@ -198,6 +204,34 @@ func _input(event: InputEvent) -> void:
 	if controls != null and controls.call(&"takes_press", press.position):
 		return
 	_toggle(false)
+
+
+## Tab opens and shuts the drawer (or drops the swap choice). Ctrl+1/2/3 buys that card of the open
+## drawer, or gives up that held skill while the swap choice is up. True when the key is taken.
+func _use_shortcut(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.alt_pressed:
+		return false
+	if TimeManager.is_paused or ScreenManager.has_dialog() or not tray.is_visible_in_tree():
+		return false
+	if BeginnerRun.is_leading(get_tree()):
+		return false
+	if key.physical_keycode == KEY_TAB and not key.ctrl_pressed:
+		if _swap_index >= 0:
+			_cancel_swap()
+		else:
+			_toggle(not opened)
+		return true
+	var index := SHORTCUT_KEYS.find(key.physical_keycode)
+	if index < 0 or not key.ctrl_pressed:
+		return false
+	if _swap_index >= 0:
+		var choices := get_swap_choices()
+		if index < choices.size() and not (choices[index] as Button).disabled:
+			_on_swap_slot(index)
+	elif opened and index < mini(CARDS, _offer.size()) and not _cards[index].disabled:
+		_on_chosen(_offer[index], index)
+	return true
 
 
 func _read_gold() -> void:
@@ -533,13 +567,18 @@ func _on_swap_layer_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed:
 		return
+	_cancel_swap()
+	accept_event()
+
+
+## Shuts the swap choice with nothing paid; the set stays.
+func _cancel_swap() -> void:
 	var i := _swap_index
 	_close_swap()
 	if i >= 0 and i < _offer.size():
 		_cards[i].show_card(_offer[i])
 	_refresh_prices()
 	_refresh_enabled()
-	accept_event()
 
 
 func _close_swap() -> void:
