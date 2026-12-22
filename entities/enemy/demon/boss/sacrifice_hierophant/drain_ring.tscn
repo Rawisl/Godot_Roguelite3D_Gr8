@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://c16q22haih2dx"]
+
+[ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_drain.tres" id="1"]
+
+[sub_resource type="PlaneMesh" id="Quad"]
+size = Vector2(1, 1)
+
+[node name="DrainRing" type="MeshInstance3D"]
+material_override = ExtResource("1")
+cast_shadow = 0
+mesh = SubResource("Quad")

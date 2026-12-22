@@ -1,17 +1,561 @@
-[gd_scene format=3 uid="uid://c7gfe4b0cn17d"]
+[gd_scene format=3 uid="uid://cj75sc7ihbo6n"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_boss_model.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="2"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/shadow_dragon/shadow_dragon_model.gd" id="1_phx23"]
+[ext_resource type="Material" path="res://art/materials/shadow_dragon_hide.tres" id="2_pvqsa"]
+[ext_resource type="Material" path="res://art/materials/shadow_dragon_smoke.tres" id="3_caf4v"]
+[ext_resource type="Material" path="res://art/materials/demon_void.tres" id="4_rwk5f"]
+[ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="5_0p6ip"]
+[ext_resource type="Material" path="res://art/materials/dark_eyes.tres" id="6_1l4pe"]
 
-[sub_resource type="BoxMesh" id="Trunk"]
-material = ExtResource("2")
-size = Vector3(1.8, 1.8, 1.8)
+[sub_resource type="BoxMesh" id="BoxMesh_7p12j"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.72, 0.74, 1)
 
-[node name="ShadowDragonModel" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="BoxMesh" id="BoxMesh_tvmlf"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.48, 0.5, 1)
 
-[node name="Body" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+[sub_resource type="SphereMesh" id="SphereMesh_d01ui"]
+material = ExtResource("3_caf4v")
+radial_segments = 10
+rings = 6
 
-[node name="Trunk" type="MeshInstance3D" parent="Body"]
-mesh = SubResource("Trunk")
+[sub_resource type="SphereMesh" id="SphereMesh_ef8kl"]
+material = ExtResource("3_caf4v")
+radius = 0.36
+height = 0.72
+radial_segments = 10
+rings = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_p3ld2"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.55
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7625r"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.7
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mdwhu"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.6
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nya1j"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.5
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5u4gg"]
+material = ExtResource("2_pvqsa")
+top_radius = 0.2
+bottom_radius = 0.27
+height = 0.7
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_e4vmt"]
+material = ExtResource("2_pvqsa")
+top_radius = 0.18
+bottom_radius = 0.2
+height = 0.6
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_l0q08"]
+material = ExtResource("3_caf4v")
+radius = 0.3
+height = 0.6
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_kesb3"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.42, 0.32, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8naq0"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.27, 0.2, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tntmd"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.24, 0.08, 0.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_psa8d"]
+material = ExtResource("4_rwk5f")
+size = Vector3(0.16, 0.04, 0.6)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ftg8n"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 1.0
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ggos0"]
+material = ExtResource("2_pvqsa")
+top_radius = 0.0
+bottom_radius = 0.06
+height = 0.55
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_psa4s"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.07
+height = 1.0
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_q5eyy"]
+material = ExtResource("2_pvqsa")
+top_radius = 0.0
+bottom_radius = 0.06
+height = 0.55
+radial_segments = 5
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_p0baj"]
+material = ExtResource("5_0p6ip")
+size = Vector3(0.06, 0.1, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_a8eew"]
+material = ExtResource("5_0p6ip")
+size = Vector3(0.06, 0.1, 0.22)
+
+[sub_resource type="QuadMesh" id="QuadMesh_syvc5"]
+material = ExtResource("6_1l4pe")
+size = Vector2(1.1, 1.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8y5vd"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.15, 0.62, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mqa0n"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.11, 0.52, 0.12)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7ba4w"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_m840c"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_q3umn"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_jwcpo"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.14, 0.6, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mt5tu"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.1, 0.52, 0.11)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_37f07"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.04
+height = 0.28
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_iu415"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.04
+height = 0.28
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_f1h62"]
+material = ExtResource("3_caf4v")
+size = Vector3(1.5, 0.03, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_oc88t"]
+material = ExtResource("3_caf4v")
+size = Vector3(1.25, 0.03, 0.272)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17okl"]
+material = ExtResource("3_caf4v")
+size = Vector3(0.95, 0.03, 0.224)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4ducp"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.15, 0.62, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c7c54"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.11, 0.52, 0.12)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_vycng"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5gydt"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_q6gui"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_xj732"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.14, 0.6, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r7w07"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.1, 0.52, 0.11)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ubwc5"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.04
+height = 0.28
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7g28m"]
+material = ExtResource("4_rwk5f")
+top_radius = 0.0
+bottom_radius = 0.04
+height = 0.28
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_nly58"]
+material = ExtResource("3_caf4v")
+size = Vector3(1.5, 0.03, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0x2ei"]
+material = ExtResource("3_caf4v")
+size = Vector3(1.25, 0.03, 0.272)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kasom"]
+material = ExtResource("3_caf4v")
+size = Vector3(0.95, 0.03, 0.224)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4v6k8"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.36, 0.36, 0.62)
+
+[sub_resource type="BoxMesh" id="BoxMesh_moj46"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.27, 0.27, 0.62)
+
+[sub_resource type="SphereMesh" id="SphereMesh_kt86k"]
+material = ExtResource("3_caf4v")
+radius = 0.26
+height = 0.52
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_qty47"]
+material = ExtResource("2_pvqsa")
+size = Vector3(0.18, 0.18, 0.6)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yoptl"]
+material = ExtResource("3_caf4v")
+top_radius = 0.0
+bottom_radius = 0.16
+height = 0.7
+radial_segments = 5
+rings = 1
+
+[node name="ShadowDragonModel" type="Node3D" unique_id=1872088176]
+script = ExtResource("1_phx23")
+stride = 2.0
+bob = 0.06
+tail_sway_deg = 16.0
+
+[node name="Body" type="Node3D" parent="." unique_id=1994141493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+
+[node name="Chest" type="MeshInstance3D" parent="Body" unique_id=1091623936]
+transform = Transform3D(1, 0, 0, 0, 0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 0.02, 0.4)
+mesh = SubResource("BoxMesh_7p12j")
+
+[node name="Waist" type="MeshInstance3D" parent="Body" unique_id=1542962293]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+mesh = SubResource("BoxMesh_tvmlf")
+
+[node name="SmokeA" type="MeshInstance3D" parent="Body" unique_id=137893071]
+transform = Transform3D(1.05, 0, 0, 0, 0.95, 0, 0, 0, 1.7, 0, 0.05, 0.1)
+mesh = SubResource("SphereMesh_d01ui")
+
+[node name="SmokeB" type="MeshInstance3D" parent="Body" unique_id=751118847]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0, 0, 0, 1.6, 0, -0.2, -0.6)
+mesh = SubResource("SphereMesh_ef8kl")
+
+[node name="Fin0" type="MeshInstance3D" parent="Body" unique_id=1079808135]
+transform = Transform3D(0.45, 0, 0, 0, 0.64278764, 1.1490667, 0, -0.76604444, 0.9641814, 0, 0.5, 0.75)
+mesh = SubResource("CylinderMesh_p3ld2")
+
+[node name="Fin1" type="MeshInstance3D" parent="Body" unique_id=904821875]
+transform = Transform3D(0.45, 0, 0, 0, 0.64278764, 1.1490667, 0, -0.76604444, 0.9641814, 0, 0.48, 0.3)
+mesh = SubResource("CylinderMesh_7625r")
+
+[node name="Fin2" type="MeshInstance3D" parent="Body" unique_id=897089190]
+transform = Transform3D(0.45, 0, 0, 0, 0.64278764, 1.1490667, 0, -0.76604444, 0.9641814, 0, 0.38, -0.15)
+mesh = SubResource("CylinderMesh_mdwhu")
+
+[node name="Fin3" type="MeshInstance3D" parent="Body" unique_id=605119146]
+transform = Transform3D(0.45, 0, 0, 0, 0.64278764, 1.1490667, 0, -0.76604444, 0.9641814, 0, 0.34, -0.6)
+mesh = SubResource("CylinderMesh_nya1j")
+
+[node name="Neck" type="Node3D" parent="Body" unique_id=88879026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.8)
+
+[node name="NeckA" type="MeshInstance3D" parent="Body/Neck" unique_id=744383134]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, -0.46947157, 0, 0.46947157, 0.88294756, 0, 0.25, 0.12)
+mesh = SubResource("CylinderMesh_5u4gg")
+
+[node name="NeckB" type="MeshInstance3D" parent="Body/Neck" unique_id=1698560451]
+transform = Transform3D(1, 0, 0, 0, 0.8480481, -0.52991927, 0, 0.52991927, 0.8480481, 0, 0.72, 0.38)
+mesh = SubResource("CylinderMesh_e4vmt")
+
+[node name="Mane" type="MeshInstance3D" parent="Body/Neck" unique_id=1816797916]
+transform = Transform3D(0.9, 0, 0, 0, 1.6776004, -0.4225244, 0, 0.89199597, 0.79465276, 0, 0.5, 0.12)
+mesh = SubResource("SphereMesh_l0q08")
+
+[node name="Head" type="Node3D" parent="Body/Neck" unique_id=1255091364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.52)
+
+[node name="Skull" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=2020491100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.22)
+mesh = SubResource("BoxMesh_kesb3")
+
+[node name="Snout" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=134117876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.74)
+mesh = SubResource("BoxMesh_8naq0")
+
+[node name="Jaw" type="Node3D" parent="Body/Neck/Head" unique_id=396679478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0.2)
+
+[node name="JawMesh" type="MeshInstance3D" parent="Body/Neck/Head/Jaw" unique_id=2129824110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.4)
+mesh = SubResource("BoxMesh_tntmd")
+
+[node name="Maw" type="MeshInstance3D" parent="Body/Neck/Head/Jaw" unique_id=1957908860]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0.38)
+mesh = SubResource("BoxMesh_psa8d")
+
+[node name="HornL" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=1240532479]
+transform = Transform3D(0.9702957, -0.2419219, 0, 0.09062555, 0.36347923, 0.92718387, -0.22430608, -0.8996425, 0.37460664, -0.16, 0.24, -0.35)
+mesh = SubResource("CylinderMesh_ftg8n")
+
+[node name="SpurL" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=1066491085]
+transform = Transform3D(0.81915206, -0.57357645, 0, 0.09960053, 0.1422443, 0.9848077, -0.56486255, -0.80670726, 0.17364822, -0.24, 0, -0.2)
+mesh = SubResource("CylinderMesh_ggos0")
+
+[node name="HornR" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=825514643]
+transform = Transform3D(0.9702957, 0.2419219, 0, -0.09062555, 0.36347923, 0.92718387, 0.22430608, -0.8996425, 0.37460664, 0.16, 0.24, -0.35)
+mesh = SubResource("CylinderMesh_psa4s")
+
+[node name="SpurR" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=70927208]
+transform = Transform3D(0.81915206, 0.57357645, 0, -0.09960053, 0.1422443, 0.9848077, 0.56486255, -0.80670726, 0.17364822, 0.24, 0, -0.2)
+mesh = SubResource("CylinderMesh_q5eyy")
+
+[node name="Eyes" type="Node3D" parent="Body/Neck/Head" unique_id=578445892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0.34)
+
+[node name="EyeL" type="MeshInstance3D" parent="Body/Neck/Head/Eyes" unique_id=1117504607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.03, 0)
+mesh = SubResource("BoxMesh_p0baj")
+
+[node name="EyeR" type="MeshInstance3D" parent="Body/Neck/Head/Eyes" unique_id=818486490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.03, 0)
+mesh = SubResource("BoxMesh_a8eew")
+
+[node name="Glow" type="MeshInstance3D" parent="Body/Neck/Head/Eyes" unique_id=1247410269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+mesh = SubResource("QuadMesh_syvc5")
+
+[node name="ArmL" type="Node3D" parent="Body" unique_id=643631490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.1, 0.65)
+
+[node name="UpperL" type="MeshInstance3D" parent="Body/ArmL" unique_id=1059553430]
+transform = Transform3D(0.9702957, 0.2419219, 0, -0.23824656, 0.9555547, -0.17364818, -0.042009298, 0.16849008, 0.9848077, -0.1, -0.28, -0.06)
+mesh = SubResource("BoxMesh_8y5vd")
+
+[node name="ForeL" type="MeshInstance3D" parent="Body/ArmL" unique_id=1009447242]
+transform = Transform3D(1, 0, 0, 0, 0.9702957, 0.2419219, 0, -0.2419219, 0.9702957, -0.16, -0.76, 0.02)
+mesh = SubResource("BoxMesh_mqa0n")
+
+[node name="ClawL0" type="MeshInstance3D" parent="Body/ArmL" unique_id=537239246]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, -0.24, -1, 0.16)
+mesh = SubResource("CylinderMesh_7ba4w")
+
+[node name="ClawL1" type="MeshInstance3D" parent="Body/ArmL" unique_id=92374912]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, -0.16, -1, 0.16)
+mesh = SubResource("CylinderMesh_m840c")
+
+[node name="ClawL2" type="MeshInstance3D" parent="Body/ArmL" unique_id=109915848]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, -0.08, -1, 0.16)
+mesh = SubResource("CylinderMesh_q3umn")
+
+[node name="LegL" type="Node3D" parent="Body" unique_id=1926956354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, -0.08, -0.75)
+
+[node name="ThighL" type="MeshInstance3D" parent="Body/LegL" unique_id=1182774941]
+transform = Transform3D(0.9848077, 0.17364818, 0, -0.16985355, 0.96328735, 0.2079117, 0.036103487, -0.20475306, 0.9781476, -0.08, -0.27, 0)
+mesh = SubResource("BoxMesh_jwcpo")
+
+[node name="ShinL" type="MeshInstance3D" parent="Body/LegL" unique_id=2054537875]
+transform = Transform3D(1, 0, 0, 0, 0.9781476, -0.2079117, 0, 0.2079117, 0.9781476, -0.12, -0.78, -0.02)
+mesh = SubResource("BoxMesh_mt5tu")
+
+[node name="ToeL0" type="MeshInstance3D" parent="Body/LegL" unique_id=1703426548]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, -0.18, -1.02, 0.12)
+mesh = SubResource("CylinderMesh_37f07")
+
+[node name="ToeL1" type="MeshInstance3D" parent="Body/LegL" unique_id=1323936617]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, -0.06, -1.02, 0.12)
+mesh = SubResource("CylinderMesh_iu415")
+
+[node name="WingL" type="Node3D" parent="Body" unique_id=1273462422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 0.32, 0.45)
+
+[node name="RagL0" type="MeshInstance3D" parent="Body/WingL" unique_id=1462787481]
+transform = Transform3D(0.86365306, 0.18357512, -0.46947157, -0.2079117, 0.9781476, 0, 0.4592125, 0.09760863, 0.88294756, -0.6622107, 0.12, -0.35210368)
+mesh = SubResource("BoxMesh_f1h62")
+
+[node name="RagL1" type="MeshInstance3D" parent="Body/WingL" unique_id=1863696735]
+transform = Transform3D(0.6545085, 0.13912007, -0.74314487, -0.2079117, 0.9781476, 0, 0.7269054, 0.15450852, 0.66913056, -0.41820663, 0.06, -0.46446553)
+mesh = SubResource("BoxMesh_oc88t")
+
+[node name="RagL2" type="MeshInstance3D" parent="Body/WingL" unique_id=2008851675]
+transform = Transform3D(0.3664206, 0.077885106, -0.92718387, -0.2079117, 0.9781476, 0, 0.9069227, 0.19277237, 0.37460664, -0.17793813, 0, -0.44041234)
+mesh = SubResource("BoxMesh_17okl")
+
+[node name="ArmR" type="Node3D" parent="Body" unique_id=1520136706]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -0.1, 0.65)
+
+[node name="UpperR" type="MeshInstance3D" parent="Body/ArmR" unique_id=1813943985]
+transform = Transform3D(0.9702957, -0.2419219, 0, 0.23824656, 0.9555547, -0.17364818, 0.042009298, 0.16849008, 0.9848077, 0.1, -0.28, -0.06)
+mesh = SubResource("BoxMesh_4ducp")
+
+[node name="ForeR" type="MeshInstance3D" parent="Body/ArmR" unique_id=1486091044]
+transform = Transform3D(1, 0, 0, 0, 0.9702957, 0.2419219, 0, -0.2419219, 0.9702957, 0.16, -0.76, 0.02)
+mesh = SubResource("BoxMesh_c7c54")
+
+[node name="ClawR0" type="MeshInstance3D" parent="Body/ArmR" unique_id=194531014]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, 0.08, -1, 0.16)
+mesh = SubResource("CylinderMesh_vycng")
+
+[node name="ClawR1" type="MeshInstance3D" parent="Body/ArmR" unique_id=447861262]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, 0.16, -1, 0.16)
+mesh = SubResource("CylinderMesh_5gydt")
+
+[node name="ClawR2" type="MeshInstance3D" parent="Body/ArmR" unique_id=967050568]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, 0.24, -1, 0.16)
+mesh = SubResource("CylinderMesh_q6gui")
+
+[node name="LegR" type="Node3D" parent="Body" unique_id=1988669051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.08, -0.75)
+
+[node name="ThighR" type="MeshInstance3D" parent="Body/LegR" unique_id=904083656]
+transform = Transform3D(0.9848077, -0.17364818, 0, 0.16985355, 0.96328735, 0.2079117, -0.036103487, -0.20475306, 0.9781476, 0.08, -0.27, 0)
+mesh = SubResource("BoxMesh_xj732")
+
+[node name="ShinR" type="MeshInstance3D" parent="Body/LegR" unique_id=823953571]
+transform = Transform3D(1, 0, 0, 0, 0.9781476, -0.2079117, 0, 0.2079117, 0.9781476, 0.12, -0.78, -0.02)
+mesh = SubResource("BoxMesh_r7w07")
+
+[node name="ToeR0" type="MeshInstance3D" parent="Body/LegR" unique_id=245901702]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, 0.06, -1.02, 0.12)
+mesh = SubResource("CylinderMesh_ubwc5")
+
+[node name="ToeR1" type="MeshInstance3D" parent="Body/LegR" unique_id=227883439]
+transform = Transform3D(1, 0, 0, 0, 0.1391731, -0.99026805, 0, 0.99026805, 0.1391731, 0.18, -1.02, 0.12)
+mesh = SubResource("CylinderMesh_7g28m")
+
+[node name="WingR" type="Node3D" parent="Body" unique_id=954643991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.32, 0.45)
+
+[node name="RagR0" type="MeshInstance3D" parent="Body/WingR" unique_id=457106927]
+transform = Transform3D(0.86365306, -0.18357512, 0.46947157, 0.2079117, 0.9781476, 0, -0.4592125, 0.09760863, 0.88294756, 0.6622107, 0.12, -0.35210368)
+mesh = SubResource("BoxMesh_nly58")
+
+[node name="RagR1" type="MeshInstance3D" parent="Body/WingR" unique_id=974621785]
+transform = Transform3D(0.6545085, -0.13912007, 0.74314487, 0.2079117, 0.9781476, 0, -0.7269054, 0.15450852, 0.66913056, 0.41820663, 0.06, -0.46446553)
+mesh = SubResource("BoxMesh_0x2ei")
+
+[node name="RagR2" type="MeshInstance3D" parent="Body/WingR" unique_id=1879974280]
+transform = Transform3D(0.3664206, -0.077885106, 0.92718387, 0.2079117, 0.9781476, 0, -0.9069227, 0.19277237, 0.37460664, 0.17793813, 0, -0.44041234)
+mesh = SubResource("BoxMesh_kasom")
+
+[node name="Tail" type="Node3D" parent="Body" unique_id=233176500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.95)
+
+[node name="TailA" type="MeshInstance3D" parent="Body/Tail" unique_id=1399245980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.28)
+mesh = SubResource("BoxMesh_4v6k8")
+
+[node name="Coil1" type="Node3D" parent="Body/Tail" unique_id=1371723453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.58)
+
+[node name="TailB" type="MeshInstance3D" parent="Body/Tail/Coil1" unique_id=1810431092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.28)
+mesh = SubResource("BoxMesh_moj46")
+
+[node name="SmokeC" type="MeshInstance3D" parent="Body/Tail/Coil1" unique_id=1409307447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.6, 0, 0, -0.3)
+mesh = SubResource("SphereMesh_kt86k")
+
+[node name="Coil2" type="Node3D" parent="Body/Tail/Coil1" unique_id=492865634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.58)
+
+[node name="TailC" type="MeshInstance3D" parent="Body/Tail/Coil1/Coil2" unique_id=1333097206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.27)
+mesh = SubResource("BoxMesh_qty47")
+
+[node name="Coil3" type="Node3D" parent="Body/Tail/Coil1/Coil2" unique_id=1367275898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.54)
+
+[node name="Tip" type="MeshInstance3D" parent="Body/Tail/Coil1/Coil2/Coil3" unique_id=2096510298]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.05, -0.3)
+mesh = SubResource("CylinderMesh_yoptl")

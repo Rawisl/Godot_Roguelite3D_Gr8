@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dg1yvcl5waasp"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_link.tres" id="2"]
+
+[sub_resource type="BoxMesh" id="Thread"]
+material = ExtResource("2")
+
+[node name="BloodThread" type="MeshInstance3D"]
+top_level = true
+cast_shadow = 0
+mesh = SubResource("Thread")
+script = ExtResource("1")

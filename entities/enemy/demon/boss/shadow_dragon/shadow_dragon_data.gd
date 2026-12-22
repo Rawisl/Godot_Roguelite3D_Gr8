@@ -1,0 +1,37 @@
+class_name ShadowDragonData
+extends DemonBossData
+## DemonBossData of the Shadow Dragon: how it hides in the ground, its false copies and what its darkness does.
+
+@export_group("Shadow")
+## Game seconds it takes to melt into the ground, and metres its model goes down.
+@export var melt_time: float = 0.6
+@export var melt_depth: float = 3.2
+## Metres from the commander it rises again.
+@export var rise_ring: float = 2.4
+## Radius of the stain on the ground where it hides or will rise.
+@export var stain_radius: float = 2.2
+
+@export_group("False copies")
+## The bite of a copy, and the game seconds a copy stays unless it is broken first.
+@export var double_bite: DemonBossMove
+@export var double_life: float = 20.0
+## Metres from the commander the dragon and its copies stand after a split.
+@export var double_ring: float = 5.0
+## Most copies the notches add to the plain number.
+@export var most_notches: int = 3
+## Metres to a copy that make changing places worth it.
+@export var swap_least: float = 2.5
+## Pause after a split or a change of places, so its next blow comes from the new place.
+@export var quick_rest: float = 0.6
+
+@export_group("Darkness")
+## Share of its speed the commander loses in the veil of night, and the game seconds that lasts past its edge.
+@export_range(0.0, 1.0) var night_slow: float = 0.4
+@export var night_linger: float = 0.5
+## Share of its speed the commander loses in the grip of a shadow hand, and for how long.
+@export_range(0.0, 1.0) var grip_slow: float = 0.95
+@export var grip_time: float = 0.9
+## Metres from the first hand to those round it.
+@export var hand_ring: float = 3.1
+## Metres of light the eclipse leaves the commander.
+@export var eclipse_light: float = 4.0

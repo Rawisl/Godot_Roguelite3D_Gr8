@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d3mh4ipy7oonb"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_shield_shell.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.5, 0.55, 1)
+shader_parameter/glow_color = Color(1, 0.08, 0.2, 1)
+shader_parameter/body_alpha = 0.16
