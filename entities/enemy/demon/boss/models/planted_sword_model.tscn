@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://cxlr4yhfknpoe"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_2i70j"]
+[ext_resource type="Material" path="res://art/materials/demon_iron.tres" id="2_hm4si"]
+[ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="3_gni2g"]
+[ext_resource type="Material" path="res://art/materials/demon_bone.tres" id="4_vefff"]
+[ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="5_qgjg5"]
+[ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="6_awnhs"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_cw5xx"]
+material = ExtResource("2_hm4si")
+size = Vector3(0.34, 1.7, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rym0e"]
+material = ExtResource("3_gni2g")
+size = Vector3(0.12, 1.6, 0.13)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7ecm4"]
+material = ExtResource("4_vefff")
+size = Vector3(0.9, 0.12, 0.2)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ksc1r"]
+material = ExtResource("5_qgjg5")
+top_radius = 0.07
+bottom_radius = 0.07
+height = 0.45
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereMesh_kmnc4"]
+material = ExtResource("3_gni2g")
+radius = 0.11
+height = 0.22
+radial_segments = 10
+rings = 6
+
+[sub_resource type="TorusMesh" id="TorusMesh_4rhk8"]
+material = ExtResource("6_awnhs")
+inner_radius = 0.3
+outer_radius = 0.5
+rings = 14
+ring_segments = 5
+
+[node name="PlantedSwordModel" type="Node3D" unique_id=1057288368]
+script = ExtResource("1_2i70j")
+
+[node name="Body" type="Node3D" parent="." unique_id=187911681]
+transform = Transform3D(0.9975641, -0.06975647, 0, 0.06937434, 0.99209934, -0.104528464, 0.007291537, 0.10427384, 0.9945219, 0, 0, 0)
+
+[node name="Blade" type="MeshInstance3D" parent="Body" unique_id=330434771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("BoxMesh_cw5xx")
+
+[node name="Core" type="MeshInstance3D" parent="Body" unique_id=1387878450]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("BoxMesh_rym0e")
+
+[node name="Guard" type="MeshInstance3D" parent="Body" unique_id=370626476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+mesh = SubResource("BoxMesh_7ecm4")
+
+[node name="Grip" type="MeshInstance3D" parent="Body" unique_id=365685285]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
+mesh = SubResource("CylinderMesh_ksc1r")
+
+[node name="Pommel" type="MeshInstance3D" parent="Body" unique_id=1263860606]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+mesh = SubResource("SphereMesh_kmnc4")
+
+[node name="Crack" type="MeshInstance3D" parent="." unique_id=1765720350]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("TorusMesh_4rhk8")

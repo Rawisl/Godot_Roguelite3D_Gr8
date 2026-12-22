@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://c0aep8umi7gax"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_double.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/lord_double.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/demon_lord_model.tscn" id="4_model"]
+[ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="m"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.9
+height = 3.2
+
+[sub_resource type="PlaneMesh" id="Plane"]
+material = ExtResource("m")
+size = Vector2(1, 1)
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+hits_to_break = 1
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("Body")
+
+[node name="DemonLordModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="Rim" type="MeshInstance3D" parent="." index="5"]
+transform = Transform3D(4.4, 0, 0, 0, 1, 0, 0, 0, 4.4, 0, 0.06, 0)
+cast_shadow = 0
+mesh = SubResource("Plane")
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("Body")

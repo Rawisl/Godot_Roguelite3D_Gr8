@@ -4,6 +4,13 @@
 
 [resource]
 script = ExtResource("1_data")
+blow_shape = 3
+blow_range = 3.6
+blow_size = 4.0
+blow_arc_deg = 50.0
+blow_windup = 0.75
+blow_rest = 6.0
+blow_power = 1.0
 id = &"dragon_whelp"
 display_name_key = "enemy.dragon_whelp"
 base_hp = 55
