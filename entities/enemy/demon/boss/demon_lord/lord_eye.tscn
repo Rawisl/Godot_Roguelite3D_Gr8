@@ -48,6 +48,7 @@ mesh = SubResource("Pupil")
 layer = 0
 
 [node name="Screen" type="ColorRect" parent="Dark"]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

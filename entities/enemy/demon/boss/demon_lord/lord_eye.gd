@@ -15,7 +15,7 @@ var _age := 0.0
 var _shutting := -1.0
 
 @onready var _ball := $Ball as Node3D
-@onready var _dark := $Dark/Screen as ColorRect
+@onready var _dark := %Screen as ColorRect
 
 
 func open(seconds: float) -> void:
