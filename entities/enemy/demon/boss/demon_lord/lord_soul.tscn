@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://dh0un0yesmdyk"]
+
+[ext_resource type="Material" path="res://art/materials/demon_void.tres" id="m"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_ghost.gd" id="s"]
+
+[sub_resource type="SphereMesh" id="Soul"]
+material = ExtResource("m")
+radius = 0.28
+height = 0.56
+radial_segments = 8
+rings = 4
+
+[node name="LordSoul" type="Node3D"]
+script = ExtResource("s")
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Soul")

@@ -1,29 +1,299 @@
-[gd_resource type="Resource" script_class="DemonBossData" format=3 uid="uid://de2kefijuhvlu"]
+[gd_resource type="Resource" script_class="DemonLordData" format=3 uid="uid://de2kefijuhvlu"]
 
-[ext_resource type="Script" path="res://common/demon_boss_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/demon_lord_data.gd" id="1_data"]
 [ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
-[ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="4_blow"]
-[ext_resource type="Material" path="res://art/materials/demon_fire_pool.tres" id="5_pool"]
+[ext_resource type="Material" path="res://art/materials/demon_void.tres" id="4_blow"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_fire.tres" id="5_pool"]
+
+[sub_resource type="Resource" id="Move_cage_bolt"]
+script = ExtResource("2_move")
+id = &"cage_bolt"
+windup = 0.9
+recover = 0.3
+pose = &"cast"
+ground = 2
+size = 1.9
+power = 0.8
+
+[sub_resource type="Resource" id="Move_double_blow"]
+script = ExtResource("2_move")
+id = &"double_blow"
+cooldown = 1.8
+windup = 1.1
+ground = 3
+size = 8.0
+power = 0.7
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
-size = Vector3(2.4, 2.8, 2.4)
-center = Vector3(0, 1.4, 0)
+size = Vector3(2, 3.2, 1.7)
+center = Vector3(0, 1.6, 0)
 
-[sub_resource type="Resource" id="Move_claw"]
+[sub_resource type="Resource" id="Move_great_cleave"]
 script = ExtResource("2_move")
-id = &"claw"
-max_range = 4.5
-cooldown = 3.0
-pose = &"claw"
+id = &"great_cleave"
+last_stage = 1
+weight = 1.2
+max_range = 8.0
+cooldown = 4.0
+windup = 1.1
+recover = 1.1
+ground = 3
+size = 9.0
+width = 2.6
+power = 1.5
+pool_seconds = 1.8
+pool_power = 0.15
+
+[sub_resource type="Resource" id="Move_wide_sweep"]
+script = ExtResource("2_move")
+id = &"wide_sweep"
+last_stage = 2
+max_range = 5.0
+cooldown = 6.0
+windup = 0.9
+recover = 1.0
+pose = &"sweep"
 ground = 4
-size = 5.0
+size = 5.2
+arc_deg = 180.0
+power = 1.1
+push = 2.0
+
+[sub_resource type="Resource" id="Move_armour_stomp"]
+script = ExtResource("2_move")
+id = &"armour_stomp"
+last_stage = 2
+max_range = 4.5
+cooldown = 7.0
+windup = 0.85
+recover = 0.9
+pose = &"slam"
+size = 4.8
+slows = true
+
+[sub_resource type="Resource" id="Move_lord_chain"]
+script = ExtResource("2_move")
+id = &"lord_chain"
+last_stage = 1
+min_range = 5.0
+max_range = 14.0
+cooldown = 9.0
+hits_barrier = false
+pose = &"throw"
+ground = 3
+size = 14.0
+width = 1.4
+power = 0.8
+pull = 9.0
+
+[sub_resource type="Resource" id="Move_throne_of_fire"]
+script = ExtResource("2_move")
+id = &"throne_of_fire"
+last_stage = 1
+max_range = 7.0
+cooldown = 16.0
+hits_barrier = false
+windup = 1.5
+recover = 1.2
+pose = &"plant"
+ground = 4
+size = 7.5
+arc_deg = 300.0
+power = 1.6
+pool_seconds = 4.0
+
+[sub_resource type="Resource" id="Move_open_gates"]
+script = ExtResource("2_move")
+id = &"open_gates"
+first_stage = 2
+last_stage = 2
+max_range = 60.0
+cooldown = 24.0
+hits_barrier = false
+windup = 1.5
+gap = 0.6
+pose = &"cast"
+ground = 0
+count = 4
+
+[sub_resource type="Resource" id="Move_soul_drain"]
+script = ExtResource("2_move")
+id = &"soul_drain"
+first_stage = 2
+last_stage = 2
+max_range = 60.0
+cooldown = 18.0
+hits_barrier = false
+windup = 1.2
+pose = &"cast"
+ground = 0
+count = 8
+
+[sub_resource type="Resource" id="Move_shade_black"]
+script = ExtResource("2_move")
+id = &"shade_black"
+first_stage = 2
+last_stage = 2
+weight = 1.5
+max_range = 60.0
+cooldown = 3.0
+hits_barrier = false
+windup = 1.4
+recover = 1.0
+duration = 0.8
+pose = &"roar"
+ground = 0
+size = 26.0
+width = 4.4
+power = 1.4
+blind = 2.5
+pool_seconds = 4.0
+
+[sub_resource type="Resource" id="Move_shade_shadow"]
+script = ExtResource("2_move")
+id = &"shade_shadow"
+first_stage = 2
+last_stage = 2
+weight = 1.5
+max_range = 60.0
+cooldown = 3.0
+hits_barrier = false
+recover = 2.5
+duration = 9.0
+pose = &"cast"
+ground = 0
+size = 1.8
+count = 3
+
+[sub_resource type="Resource" id="Move_shade_chained"]
+script = ExtResource("2_move")
+id = &"shade_chained"
+first_stage = 2
+last_stage = 2
+weight = 1.5
+max_range = 60.0
+cooldown = 3.0
+hits_barrier = false
+windup = 1.4
+recover = 1.5
+gap = 1.9
+duration = 7.0
+pose = &"throw"
+ground = 0
+size = 4.6
+power = 0.8
+count = 3
+
+[sub_resource type="Resource" id="Move_shade_brood"]
+script = ExtResource("2_move")
+id = &"shade_brood"
+first_stage = 2
+last_stage = 2
+weight = 1.5
+max_range = 60.0
+cooldown = 3.0
+hits_barrier = false
+windup = 1.2
+recover = 1.0
+gap = 0.35
+pose = &"cast"
+ground = 0
+size = 1.7
+power = 0.7
+count = 3
+
+[sub_resource type="Resource" id="Move_wing_glide"]
+script = ExtResource("2_move")
+id = &"wing_glide"
+first_stage = 3
+weight = 1.2
+max_range = 16.0
+cooldown = 6.0
+hits_barrier = false
+windup = 0.9
+recover = 1.0
+duration = 0.5
+pose = &"wings"
+ground = 0
+size = 16.0
+width = 3.0
+power = 1.2
+pool_seconds = 3.0
+
+[sub_resource type="Resource" id="Move_pounce"]
+script = ExtResource("2_move")
+id = &"pounce"
+first_stage = 3
+min_range = 2.0
+max_range = 20.0
+cooldown = 9.0
+hits_barrier = false
+windup = 0.9
+recover = 1.3
+duration = 1.5
+pose = &"slam"
+ground = 0
+power = 1.6
+push = 2.0
+
+[sub_resource type="Resource" id="Move_lord_combo"]
+script = ExtResource("2_move")
+id = &"lord_combo"
+first_stage = 3
+weight = 1.2
+cooldown = 10.0
+recover = 3.0
+hits = 3
+ground = 0
+
+[sub_resource type="Resource" id="Move_abyss_eye"]
+script = ExtResource("2_move")
+id = &"abyss_eye"
+first_stage = 3
+max_range = 25.0
+cooldown = 18.0
+hits_barrier = false
+windup = 2.0
+recover = 0.6
+pose = &"stare"
+ground = 0
+stun = 1.5
+
+[sub_resource type="Resource" id="Move_black_apocalypse"]
+script = ExtResource("2_move")
+id = &"black_apocalypse"
+first_stage = 3
+below_hp = 0.1
+weight = 6.0
+max_range = 60.0
+cooldown = 45.0
+hits_barrier = false
+windup = 1.6
+recover = 0.0
+hits = 3
+pose = &"wings"
+ground = 0
+size = 2.5
+power = 2.0
+
+[sub_resource type="Resource" id="Move_ruin_landing"]
+script = ExtResource("2_move")
+id = &"ruin_landing"
+windup = 0.9
+recover = 2.6
+pose = &"slam"
+size = 3.6
 
 [resource]
 script = ExtResource("1_data")
+gate_units = Array[StringName]([&"offerling", &"blade_breaker", &"living_furnace", &"mana_leech", &"ward_bearer"])
+double_blow = SubResource("Move_double_blow")
+cage_bolt = SubResource("Move_cage_bolt")
+ruin_landing = SubResource("Move_ruin_landing")
 stages = Array[float]([0.65, 0.3])
-moves = Array[ExtResource("2_move")]([SubResource("Move_claw")])
+moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_chain"), SubResource("Move_throne_of_fire"), SubResource("Move_open_gates"), SubResource("Move_soul_drain"), SubResource("Move_shade_black"), SubResource("Move_shade_shadow"), SubResource("Move_shade_chained"), SubResource("Move_shade_brood"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_combo"), SubResource("Move_abyss_eye"), SubResource("Move_black_apocalypse")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 armor_hp = 700
