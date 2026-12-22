@@ -2,7 +2,7 @@ class_name ChestScreen
 extends Control
 ## The chest screen of the main menu, over the tavern room: the camera looks at a spot of the floor where
 ## a portal opens and a chest of the chosen type falls out of it. Left: the odds of each tier and the
-## chests the account holds (the chosen one has an arrow); right: the cards that can come, grey while not
+## chests the account holds (the chosen one has an arrow); over the chest, once the portal has shut: its name; right: the cards that can come, grey while not
 ## owned, with the bar of their shards; below the chest: "<  Open x1  >", where the arrows change what the
 ## button opens (one, ten, or all of the chests of the type). Without a room (the tests, the lab) the
 ## chest stands in a viewport of its own.
@@ -49,6 +49,8 @@ const DRAG_SCROLL := preload("res://ui/screens/drag_scroll.gd")
 @export var text_color := Color(0.98, 0.93, 0.8, 1.0)
 @export var panel_color := Color(0.1098, 0.1216, 0.149, 0.94)
 @export var frame_color := Color(0.7882, 0.6039, 0.2392, 1.0)
+## Colour of the text on the wooden rows of the chests held.
+@export var row_text_color := Color.BLACK
 @export var panel_margin := 40.0
 ## The side panels: the gap to the edge of the screen, the width of the left ones and of the card list.
 @export var edge_gap := 40.0
@@ -95,7 +97,6 @@ var _skip_hint: Control
 var _busy := false
 var _chest_shown := false
 var _hud: Control
-var _name_label: Label
 var _rate_rows: VBoxContainer
 var _chest_rows: Dictionary[StringName, Button] = {}
 var _count_labels: Dictionary[StringName, Label] = {}
@@ -141,6 +142,7 @@ func _ready() -> void:
 		_portal = ChestPortal.new()
 		room.chest_anchor().add_child(_portal)
 		_portal.position = Vector3(0.0, portal_height, 0.0)
+		_portal.closed.connect(_show_name)
 		_stage.beat.connect(room.shake)
 	else:
 		_stage.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -183,6 +185,7 @@ func open_chests(chest_id: StringName, count: int) -> void:
 	if _portal != null:
 		_portal.shut_now()
 	_stage.setup(chest)
+	_stage.hide_name()
 	_stage.show_chest()
 	_chest_shown = true
 	if room != null:
@@ -212,6 +215,7 @@ func select_chest(chest_id: StringName) -> void:
 	_drop_token += 1
 	var token := _drop_token
 	selected = chest_id
+	_stage.hide_name()
 	if _portal != null:
 		_portal.shut_now()
 	_refresh_pick()
@@ -290,6 +294,7 @@ func close() -> void:
 	_closing = true
 	_drop_token += 1
 	_hud.hide()
+	_stage.hide_name()
 	if _portal != null:
 		_portal.shut_now()
 	if _chest_shown:
@@ -339,15 +344,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_back()
 
 
-func _title(key: StringName) -> Label:
-	var title := _label(tr(key), 40)
-	title.theme_type_variation = &"LightHeading"
-	title.add_theme_color_override(&"font_color", title_color)
-	title.add_theme_color_override(&"font_outline_color", title_outline)
-	title.add_theme_constant_override(&"outline_size", 6)
-	return title
-
-
 ## A label for the lines of the panels: mixed case, in the body font.
 func _body_label(text: String, size: int) -> Label:
 	var label := _label(text, size)
@@ -389,7 +385,7 @@ func _plain_button(text: String) -> Button:
 	return button
 
 
-## The panels over the room: the odds and the chests on the left, the name of the chest at the top, the
+## The panels over the room: the odds and the chests on the left, the
 ## cards on the right, the open button with its arrows at the bottom.
 func _build_hud() -> Control:
 	var root := Control.new()
@@ -423,11 +419,6 @@ func _build_hud() -> Control:
 		held_box.add_child(_build_chest_row(chest_id))
 	held.add_child(held_box)
 	root.add_child(held)
-	_name_label = _title(&"menu.chests")
-	_name_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_name_label.offset_top = edge_gap
-	_name_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	root.add_child(_name_label)
 	var cards := _framed()
 	cards.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	cards.offset_left = -edge_gap - list_width
@@ -504,19 +495,26 @@ func _build_chest_row(chest_id: StringName) -> Button:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.add_theme_color_override(&"font_color", row_text_color)
 	line.add_child(name_label)
 	var count := _body_label("", 22)
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.add_theme_color_override(&"font_color", row_text_color)
 	line.add_child(count)
 	var arrow := _body_label("◄", 26)
 	arrow.add_theme_color_override(&"font_color", frame_color)
 	arrow.add_theme_color_override(&"font_outline_color", title_outline)
 	arrow.add_theme_constant_override(&"outline_size", 4)
-	arrow.custom_minimum_size = Vector2(30, 0)
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(arrow)
+	# The place of the arrow is kept while it is hidden, so choosing a row does not move its count.
+	var arrow_place := Control.new()
+	arrow_place.custom_minimum_size = Vector2(30, 0)
+	arrow_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow_place.add_child(arrow)
+	line.add_child(arrow_place)
 	row.add_child(line)
 	_chest_rows[chest_id] = row
 	_count_labels[chest_id] = count
@@ -622,7 +620,7 @@ func _show_phase(new_phase: StringName) -> void:
 
 
 ## The cards are done: they go, the screen is light again and the panels come back, with a chest falling
-## again when one is still held.
+## again.
 func _end_reveal() -> void:
 	_token += 1
 	_recap = false
@@ -643,12 +641,11 @@ func _back_to_pick() -> void:
 	_drop_chest()
 
 
-## What the panels show now: the name and the odds of the chosen chest, how many of each are held, the
+## What the panels show now: the odds of the chosen chest, how many of each are held, the
 ## cards with their shards and what the open button says.
 func _refresh_pick() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	var chest := ChestData.load_chest(selected)
-	_name_label.text = tr(chest.name_key)
 	for child in _rate_rows.get_children():
 		_rate_rows.remove_child(child)
 		child.queue_free()
@@ -702,13 +699,13 @@ func _fill_tiles(meta: Dictionary) -> void:
 				tile.show_card(card_id, meta, _skills.get(SkillCard.skill_of(card_id)))
 
 
-## A chest of the chosen type falls out of the portal, when one is held; otherwise the floor stays empty.
+## A chest of the chosen type falls out of the portal, also when none is held: it shows what the type looks
+## like, and the open button stays off.
 func _drop_chest() -> void:
 	_drop_token += 1
 	var token := _drop_token
-	var meta := SaveManager.get_section(SaveManager.META)
 	_busy = false
-	if SkillCollection.chest_count(meta, selected) <= 0 or _closing:
+	if _closing:
 		_chest_shown = false
 		_stage.hide_chest()
 		_refresh_pick()
@@ -716,6 +713,7 @@ func _drop_chest() -> void:
 	_busy = true
 	_refresh_pick()
 	_stage.setup(ChestData.load_chest(selected))
+	_stage.hide_name()
 	_stage.hide_chest()
 	_chest_shown = true
 	if _portal != null:
@@ -734,6 +732,13 @@ func _drop_chest() -> void:
 		return
 	_busy = false
 	_refresh_pick()
+	if _portal == null:
+		_show_name()
+
+
+## The name of the chosen chest over it, once the portal has shut (without a portal: once it has fallen).
+func _show_name() -> void:
+	_stage.show_name(tr(ChestData.load_chest(selected).name_key).to_upper(), title_color, title_outline)
 
 
 ## Shows one screen of the reveal. The first screen of a tier: the chest of the tier before shuts, then

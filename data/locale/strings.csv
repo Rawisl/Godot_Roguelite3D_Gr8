@@ -859,7 +859,7 @@ shop.coming_soon,Sắp ra mắt
 controls.group.play,Lối chơi
 controls.group.skill_aim,Kỹ năng
 controls.auto_target,Tự nhắm mục tiêu
-controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC. Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
+controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC (chỉ tính địch gần con trỏ). Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
 controls.aim_sensitivity,Độ nhạy tung chiêu
 controls.aim_sensitivity_tip,"Trên điện thoại: kéo nút kỹ năng một đoạn ngắn đã nhắm xa bao nhiêu. Càng cao, kéo càng ít đã tới tầm xa nhất"
 settings.auto_target.nearest,Gần nhất
@@ -1986,7 +1986,6 @@ collection.pool_add,Vào bộ bài
 collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
-run_end.survival,Thử thách sinh tồn: {mult}x trong {time}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
 survival.banner.title,Thử thách sinh tồn
 survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."

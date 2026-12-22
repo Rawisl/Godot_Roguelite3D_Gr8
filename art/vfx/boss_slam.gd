@@ -224,13 +224,7 @@ func apply_palette(palette: SkillPalette) -> void:
 		material.set_shader_parameter(&"crack_halo_color", palette.mid)
 		material.set_shader_parameter(&"crack_stone_color", palette.tail)
 		material.set_shader_parameter(&"shockwave_color", palette.rim)
-	if rocks != null and rocks.mesh != null:
-		var rock_mesh := rocks.mesh.duplicate() as PrimitiveMesh
-		var rock_mat := rock_mesh.material.duplicate() as ShaderMaterial if rock_mesh.material is ShaderMaterial else null
-		if rock_mat != null:
-			rock_mat.set_shader_parameter(&"rock_color", palette.shard)
-			rock_mesh.material = rock_mat
-		rocks.mesh = rock_mesh
+	set_rock_color(palette.shard)
 	if dust != null and dust.color_ramp != null:
 		var ramp := dust.color_ramp.duplicate() as Gradient
 		for i in ramp.get_point_count():
@@ -248,6 +242,18 @@ func set_crack_colors(edge: Color, halo: Color, core: Color) -> void:
 		material.set_shader_parameter(&"crack_rim_color", edge)
 		material.set_shader_parameter(&"crack_halo_color", halo)
 		material.set_shader_parameter(&"crack_stone_color", core)
+
+
+## Colour of the rock chips alone, on this instance's own copy of the mesh and material; call it
+## after apply_palette to keep the rest of the palette.
+func set_rock_color(color: Color) -> void:
+	if rocks != null and rocks.mesh != null:
+		var rock_mesh := rocks.mesh.duplicate() as PrimitiveMesh
+		var rock_mat := rock_mesh.material.duplicate() as ShaderMaterial if rock_mesh.material is ShaderMaterial else null
+		if rock_mat != null:
+			rock_mat.set_shader_parameter(&"rock_color", color)
+			rock_mesh.material = rock_mat
+		rocks.mesh = rock_mesh
 
 
 func _all_meshes() -> Array[MeshInstance3D]:

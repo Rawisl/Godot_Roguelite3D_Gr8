@@ -59,6 +59,11 @@ const COMMIT_REACH_MAX: float = 3.0
 ## for the commander once it is this close, and the longest it looks ahead.
 const INTERCEPT_CLOSE_DISTANCE: float = 4.0
 const INTERCEPT_MAX_LEAD: float = 2.5
+## Beyond INTERCEPT_CLOSE_DISTANCE the look ahead grows to its full length over this many metres, so
+## the point does not jump as the unit comes close.
+const INTERCEPT_BLEND_DISTANCE: float = 4.0
+## Survival challenge: the fastest a running unit turns, in radians per second.
+const CHALLENGE_TURN_RATE: float = 9.0
 const INTERCEPT_MIN_COMMANDER_SPEED: float = 1.0
 ## Wind-ups at least this long show a telegraph on the ground.
 const TELEGRAPH_MIN_WINDUP: float = 0.6
@@ -268,6 +273,13 @@ var intercept_bias: float = 0.0
 ## Speed factor of the stage of the survival challenge this unit came in (1 at the first). Its wind-up is
 ## shortened by it, so a faster unit also swings faster.
 var challenge_speed_factor: float = 1.0
+## Survival challenge: the extra reach of the swing in progress, kept from its start so the hit lands on
+## the cone that was shown; negative while no swing is under way.
+var _swing_commit: float = -1.0
+## Survival challenge: the way the unit runs now, zero until it runs; it starts from its facing.
+var _run_dir: Vector3 = Vector3.ZERO
+## Survival challenge: true from a change of state until the unit has walked one frame of its own.
+var _restart_avoidance: bool = false
 ## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
 var _charge_impacts: Dictionary[int, bool] = {}
@@ -1432,6 +1444,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 	var old_state := current_state
 	current_state = new_state
 	_aiming_swing = false
+	_swing_commit = -1.0
+	_run_dir = Vector3.ZERO
+	_restart_avoidance = true
 	state_changed.emit(new_state, old_state)
  
 	match new_state:
@@ -1872,7 +1887,8 @@ func _update_state(delta: float) -> void:
 			var dist_to_target: float = diff.length()
 			var attack_rng: float = _arrive_distance(current_target)
 			_set_nav_arrive_distance(attack_rng)
-			if dist_to_target <= attack_rng + _commit_reach():
+			if dist_to_target <= attack_rng or (dist_to_target <= attack_rng + _commit_reach() \
+					and _attack_target_off_deg() <= SWING_START_FACE_DEG):
 				change_state(Enums.EnemyState.ATTACK)
 				return
 			# Holding a slot but blocked by an obstacle/building; hit from here when in reach.
@@ -1929,6 +1945,7 @@ func _update_state(delta: float) -> void:
 					if not is_boss() and _attack_target_off_deg() > SWING_START_FACE_DEG:
 						_start_aiming_swing()
 						return
+					_swing_commit = _commit_reach()
 					_send_swing_telegraph(windup)
 					_lunge_left = _attack_lunge()
 					_lunge_started = false
@@ -1945,6 +1962,7 @@ func _update_state(delta: float) -> void:
 						_base_anim_speed = 1.0
 						_update_anim_speed()
 					_execute_attack_action()
+					_swing_commit = -1.0
 					var total_interval: float = _get_attack_interval()
 					attack_recovery_timer = maxf(0.0, total_interval - _get_attack_windup())
 			else:
@@ -2044,9 +2062,8 @@ func _get_attack_windup() -> float:
 	return windup
 
 
-## Survival challenge: a swing at the commander is not given up because it keeps moving. The unit starts
-## it once the commander is within reach plus the ground the commander covers during the wind-up, and the
-## swing (and its cone on the ground) reaches that much further; the unit does not dash. 0 for any other unit.
+## Survival challenge: where a unit that cuts the commander off runs to, the point the commander will have
+## reached by the time the two meet. The commander itself for any other unit, close by, or when it stands.
 func _pursuit_point(t: Node3D) -> Vector3:
 	var point := _get_attack_point(t)
 	if intercept_bias <= 0.0 or not chase_commander_only or not _is_hero(t):
@@ -2061,13 +2078,21 @@ func _pursuit_point(t: Node3D) -> Vector3:
 	gap.y = 0.0
 	if gap.length() <= INTERCEPT_CLOSE_DISTANCE:
 		return point
-	var lead := minf(gap.length() / maxf(_move_speed(), 0.1), INTERCEPT_MAX_LEAD) * intercept_bias
+	# A commander running at the unit is met sooner; without this the point would lie behind the unit.
+	var closing := maxf(_move_speed() - flat.dot(gap.normalized()), 0.1)
+	var blend := clampf((gap.length() - INTERCEPT_CLOSE_DISTANCE) / INTERCEPT_BLEND_DISTANCE, 0.0, 1.0)
+	var lead := minf(gap.length() / closing, INTERCEPT_MAX_LEAD) * intercept_bias * blend
 	return point + flat * lead
 
 
+## Survival challenge: a swing at the commander is not given up because it keeps moving. The unit starts
+## it once the commander is within reach plus the ground the commander covers during the wind-up, and the
+## swing (and its cone on the ground) reaches that much further; the unit does not dash. 0 for any other unit.
 func _commit_reach() -> float:
 	if not chase_commander_only or data == null or data.is_ranged or not _is_hero(current_target):
 		return 0.0
+	if _swing_commit >= 0.0:
+		return _swing_commit
 	var mover := current_target as CharacterBody3D
 	if mover == null:
 		return 0.0
@@ -2103,14 +2128,13 @@ func _start_aiming_swing() -> void:
 	play_anim(&"general/Idle_B", 1.0)
 
 
-## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
+## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged. In the
+## survival challenge every swing does, since it reaches further than the weapon.
 ## Bosses send their own telegraph for each attack, so they skip this one.
 func _send_swing_telegraph(windup: float) -> void:
 	if not _is_hero(current_target) or data == null or data.is_ranged:
 		return
-	# The challenge shortens the wind-up; the cone is still shown for a swing that is slow by its own numbers.
-	var base_windup := data.attack_windup if data.attack_windup > 0.0 else GameConfig.enemy_windup_time
-	if maxf(windup, base_windup) < TELEGRAPH_MIN_WINDUP:
+	if windup < TELEGRAPH_MIN_WINDUP and not chase_commander_only:
 		return
 	if is_boss():
 		return
@@ -2250,6 +2274,10 @@ func _update_navigation_movement(_delta: float) -> void:
 		return
  
 	var next_path_pos := nav.get_next_path_position()
+	# The path is up to PATH_UPDATE_INTERVAL old: on its last leg run for where the commander is now, or
+	# the unit reaches the old point and turns back.
+	if chase_commander_only and nav.is_target_reachable() and next_path_pos.is_equal_approx(nav.get_final_position()):
+		next_path_pos = target_dest
 	var move_dir := (next_path_pos - global_position)
 	move_dir.y = 0.0
  
@@ -2259,6 +2287,8 @@ func _update_navigation_movement(_delta: float) -> void:
  
 	if move_dir.length_squared() > 0.001:
 		move_dir = move_dir.normalized()
+		if chase_commander_only:
+			move_dir = _eased_run_dir(move_dir, _delta)
 		var move_speed: float = _move_speed()
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
@@ -2269,6 +2299,18 @@ func _update_navigation_movement(_delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
  
+## The way a running challenge unit goes this frame: from the way it ran toward wanted, no faster than
+## CHALLENGE_TURN_RATE, so a commander that doubles back does not make the unit snap round.
+func _eased_run_dir(wanted: Vector3, delta: float) -> Vector3:
+	# Kept apart from velocity, which the avoidance hands back a frame late.
+	if _run_dir == Vector3.ZERO:
+		_run_dir = _facing()
+	var angle := _run_dir.signed_angle_to(wanted, Vector3.UP)
+	var step := CHALLENGE_TURN_RATE * delta
+	_run_dir = _run_dir.rotated(Vector3.UP, clampf(angle, -step, step)).normalized()
+	return _run_dir
+
+
 func _update_node_cache() -> void:
 	var cur_frame := Engine.get_physics_frames()
 	if _last_cache_frame != cur_frame or cur_frame <= 1:
@@ -2833,6 +2875,10 @@ func _apply_avoidance(delta: float) -> void:
 		or current_state == Enums.EnemyState.FRENZY
 		or (current_state == Enums.EnemyState.WAIT and _wait_phase == WaitPhase.WALKING_IN))
 	var desired := Vector3(velocity.x, 0.0, velocity.z) if walking else Vector3.ZERO
+	if chase_commander_only and _restart_avoidance:
+		# The safe velocity still held is the one from before the swing: it would jerk the unit that way.
+		_has_safe_velocity = false
+		_restart_avoidance = desired.length_squared() <= 0.001
 	var blocked := (walking and _has_safe_velocity and desired.length() > 0.1
 		and _safe_velocity.length() < desired.length() * 0.25)
 	_stall_time = _stall_time + delta if blocked else 0.0
