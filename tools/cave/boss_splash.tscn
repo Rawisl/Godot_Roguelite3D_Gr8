@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://xpon4h4tm5ti"]
+
+[ext_resource type="Script" uid="uid://csihytv0xiwd2" path="res://tools/cave/boss_splash.gd" id="1"]
+
+[node name="BossSplash" type="Node"]
+script = ExtResource("1")

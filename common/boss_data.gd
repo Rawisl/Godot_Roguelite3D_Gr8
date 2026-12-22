@@ -23,6 +23,11 @@ extends EnemyData
 
 ## Most hurt boxes a boss builds; parts past this are ignored.
 const MAX_HURT_PARTS := 3
+## Where every boss's data lives, one file each.
+const BOSS_DIR := "res://data/bosses/"
+
+## Boss id -> BossData, read from BOSS_DIR on the first find().
+static var _by_id: Dictionary = {}
 
 @export_group("Hurt Box")
 ## Boxes that take hits (the sword, towers, shots, skills), in the boss's own space at the rest
@@ -242,6 +247,24 @@ var stomp_cadence_phase2: float:
 
 ## Damage multiplier for a hit of this type: 1 - armor_resist_reduction on the armour for a resisted
 ## type, 1 - resist_reduction after it, 1 for every other type. Never 0: no boss is immune.
+## The data of the boss with this id, or null when no boss has it: the one list of bosses, so a
+## new boss needs only its file in BOSS_DIR. Read once, then kept.
+static func find(boss_id: StringName) -> BossData:
+	if _by_id.is_empty():
+		for file in ResourceLoader.list_directory(BOSS_DIR):
+			if not file.ends_with(".tres"):
+				continue
+			var boss := load(BOSS_DIR + file) as BossData
+			if boss != null:
+				_by_id[boss.id] = boss
+	return _by_id.get(boss_id) as BossData
+
+
+## True when the id is a boss's (also an enemy type id: a boss spawns under its own id).
+static func is_boss_id(boss_id: StringName) -> bool:
+	return find(boss_id) != null
+
+
 func get_resist(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> float:
 	if not resists(dmg_type):
 		return 1.0

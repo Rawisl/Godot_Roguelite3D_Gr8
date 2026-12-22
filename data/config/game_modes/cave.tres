@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://dnkahfvkx8u7j"]
+
+[ext_resource type="Script" uid="uid://bx4n1plnm6563" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"cave"
+name_key = &"mode.cave"
+needs_campaign = true
+ends_at_victory = true
+gold_mult = 0.9
+boss_mithril_drop = 2
+enemy_hp_mult = 1.15
+boss_hp_mult = 1.0
+boss_hp_scale = Array[float]([0.75, 0.63, 0.9, 1.05, 1.28, 1.45])

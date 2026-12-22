@@ -23,6 +23,9 @@ mono_crash.*.json
 # Documentation
 *.doc
 *.docx
+# Ice golem, a bought Unity Asset Store model: its licence forbids sharing the files.
+contents/assets/characters/enemy and boss/golem/
+
 # Python (tools/)
 __pycache__/
 *.pyc

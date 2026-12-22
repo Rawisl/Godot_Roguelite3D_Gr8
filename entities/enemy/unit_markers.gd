@@ -37,6 +37,9 @@ const BASE_OVERLAY_META := &"base_overlay"
 const ICE_META := &"ice_overlay"
 ## Meta on an overlay material that the ice takes the slot from (the Frost tint).
 const UNDER_ICE_META := &"under_ice"
+## Meta on a mesh of a model that never wears the straggler outline: a flat decal or a shaft of
+## light, which an outline would only fill in with its colour.
+const NO_OUTLINE_META := &"no_outline"
 
 ## One aura material per curse colour, shared by every unit carrying that card.
 static var _aura_materials: Dictionary = {}
@@ -100,7 +103,7 @@ func _refresh_outline() -> void:
 ## Records `mat` as the base overlay of every mesh under `node` and shows it where the slot is
 ## free or holds an outline; a mesh whose slot an effect is borrowing gets it back from that effect.
 static func _set_overlay(node: Node, mat: Material) -> void:
-	if node is GeometryInstance3D:
+	if node is GeometryInstance3D and not node.has_meta(NO_OUTLINE_META):
 		var geometry := node as GeometryInstance3D
 		if mat != null:
 			geometry.set_meta(BASE_OVERLAY_META, mat)

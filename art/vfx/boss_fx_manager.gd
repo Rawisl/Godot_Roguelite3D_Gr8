@@ -7,8 +7,8 @@ extends Node
 ## - Enrage (boss_enraged): the core turns red and brighter, steam vents from the shoulders for
 ##   the rest of the fight, and the screen shakes once (scaled by the Accessibility setting).
 ## The core pulses slowly (well under 3 times a second) and holds steady with Reduced flashing.
-## Steam is dithered (alpha hash), not alpha blended, so it never washes over the boss or
-## fights the see-through shader. Particles run on game time: they follow x2 / x3 and stop
+## Steam is alpha blended and kept thin, so it does not wash over the boss: the Compatibility
+## renderer has no alpha hash and drew every puff as a solid square. Particles run on game time: they follow x2 / x3 and stop
 ## while paused. The boss's music dips are in AudioManager.
 
 const CORE_MATERIAL := preload("res://art/materials/boss_core_sphere.tres")
@@ -397,6 +397,7 @@ func _build_rig(boss: Node3D) -> Dictionary:
 	core.visible = custom_core != null and bool(anchors.get("show_core", true))
 
 	var plates := _make_plates()
+	plates.visible = bool(anchors.get("show_plates", true))
 	core_root.add_child(plates)
 	var break_steam := _make_steam(break_steam_count, true)
 	core_root.add_child(break_steam)
@@ -423,7 +424,8 @@ func _build_rig(boss: Node3D) -> Dictionary:
 ## show_core is optional (true when missing) and false keeps the core sphere and its light dark
 ## while plates, steam, alerts and vents still play. core_scene is optional too: a PackedScene
 ## whose root is a CentipedeCore replaces the sphere; it shows from the start and only its glow
-## follows the armor break. Any other boss gets the Bulwark's.
+## follows the armor break. show_plates false keeps the metal plates off a boss that wears none.
+## Any other boss gets the Bulwark's.
 func _get_anchors(boss: Node3D) -> Dictionary:
 	if boss.has_method(&"get_fx_anchors"):
 		return boss.call(&"get_fx_anchors")
@@ -505,7 +507,6 @@ func _make_steam(count: int, burst: bool) -> CPUParticles3D:
 	p.local_coords = false
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.7, 0.7)
-	# Dithered cut-out instead of a blend: no sorting against the boss or the see-through shader.
 	var mat := PUFF_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_texture = _puff_texture()
 	quad.material = mat
@@ -524,7 +525,7 @@ func _make_steam(count: int, burst: bool) -> CPUParticles3D:
 	grow.add_point(Vector2(1.0, 1.8))
 	p.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.set_color(0, Color(0.92, 0.92, 0.9, 0.9))
+	fade.set_color(0, Color(0.92, 0.92, 0.9, 0.55))
 	fade.set_color(1, Color(0.8, 0.8, 0.8, 0.0))
 	p.color_ramp = fade
 	return p

@@ -2,7 +2,7 @@
 
 [resource]
 resource_name = "boss_steam_puff"
-transparency = 3
+transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 billboard_mode = 3

@@ -3,9 +3,12 @@ extends RefCounted
 const INDEX := {
 	"encyclopedia.tien_te": ["summary.row.gold", "hud.mithril", "encyclopedia.uy_tin", "summary.row.prestige", "encyclopedia.xp", "menu.meta_shop"],
 	"controls.group.build": ["tower.arrow", "tower.cannon"],
-	"encyclopedia.quan_dich": ["enemy.grunt", "enemy.archer", "enemy.sniper", "enemy.rider", "enemy.assassin", "enemy.suicide_squad", "enemy.captain", "enemy.knight", "enemy.undead", "enemy.brute", "encyclopedia.chua_gap"],
+	"encyclopedia.quan_dich": ["enemy.grunt", "enemy.archer", "enemy.sniper", "enemy.rider", "enemy.assassin", "enemy.suicide_squad", "enemy.captain", "enemy.knight", "enemy.undead", "enemy.brute",
+		"enemy.bone_miner", "enemy.frost_archer", "enemy.bone_bomber", "enemy.jade_guard", "enemy.ice_spider", "enemy.frost_slime", "enemy.ice_bones", "enemy.fallen_barbarian", "enemy.ice_bat", "enemy.spider_rider", "enemy.haunted_armour", "enemy.frost_mage", "enemy.snow_troll",
+		"encyclopedia.chua_gap"],
 	"encyclopedia.quai_tinh_anh": [],
-	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede", "enemy.necromancer"],
+	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede", "enemy.ice_golem",
+			"enemy.cave_jailer", "enemy.cave_shield", "enemy.cave_priest", "enemy.cave_crystal", "enemy.cave_abyss", "enemy.necromancer"],
 	# Active skills by rarity tier (C, B, A), then passive, stat and tower cards.
 	"encyclopedia.ky_nang": ["skill.whirlwind.name", "skill.sword_wave.name", "skill.firebomb.name", "skill.ground_pound.name",
 		"skill.sky_blade.name", "skill.blade_tempest.name", "skill.vortex_pull.name", "skill.triple_dash.name",

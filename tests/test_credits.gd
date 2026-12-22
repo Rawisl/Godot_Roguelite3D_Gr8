@@ -23,7 +23,8 @@ func _ready() -> void:
 	_check("every folder with a licence file is credited %s" % [missing], missing.is_empty())
 	var stale := PackedStringArray()
 	for folder in credited:
-		if not DirAccess.dir_exists_absolute("res://" + folder):
+		# The bought monster pack is git-ignored, so a clone may not have it.
+		if folder != "contents/assets/characters/rime_monsters" and not DirAccess.dir_exists_absolute("res://" + folder):
 			stale.append(folder)
 	_check("every credited folder exists %s" % [stale], stale.is_empty())
 
