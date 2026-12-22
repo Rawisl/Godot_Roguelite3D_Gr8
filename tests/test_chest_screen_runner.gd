@@ -550,12 +550,17 @@ func test_shelf_filters_and_slide() -> void:
 	assert_true(owned_only_ok and screen._shelf_views.size() < all, "owned only hides the cards not owned")
 	screen._owned_only.button_pressed = false
 	assert_true(screen._shelf_views.size() == all, "and shows them again")
-	screen._tier_filters[RewardConfig.Tier.S].button_pressed = false
-	var has_s := false
-	for card_id in screen._shelf_views:
-		has_s = has_s or SkillCard.tier_of(card_id) == RewardConfig.Tier.S
-	assert_true(not has_s and screen._shelf_views.size() < all, "a tier switched off leaves the shelf")
 	screen._tier_filters[RewardConfig.Tier.S].button_pressed = true
+	var only_s := true
+	for card_id in screen._shelf_views:
+		only_s = only_s and SkillCard.tier_of(card_id) == RewardConfig.Tier.S
+	assert_true(only_s and screen._shelf_views.size() < all, "a tier switched on shows that tier alone")
+	for tier in screen._tier_filters:
+		screen._tier_filters[tier].button_pressed = true
+	assert_true(screen._shelf_views.size() == all, "every tier on shows all of them")
+	for tier in screen._tier_filters:
+		screen._tier_filters[tier].button_pressed = false
+	assert_true(screen._shelf_views.size() == all, "and so does none on")
 	await get_tree().process_frame
 	var rail := screen._rail
 	rail._process(0.016)
