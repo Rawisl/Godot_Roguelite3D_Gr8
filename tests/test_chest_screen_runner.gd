@@ -103,8 +103,10 @@ func test_buttons_and_save_first() -> void:
 	screen.cycle_mode(-1)
 	assert_true(ChestScreen.OPEN_MODES[screen.mode_index] == ChestScreen.OPEN_ALL, "and back the other way")
 	screen.cycle_mode(1)
+	assert_true(screen._stage.is_name_shown(), "the name shows over the chest that has fallen")
 	screen.select_chest(&"dusk")
 	assert_true(screen.selected == &"dusk" and screen.open_button.disabled, "no dusk chest, no open")
+	assert_true(not screen._stage.is_name_shown(), "the name goes when another type is chosen")
 	await _wait_idle(screen)
 	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_button.disabled,
 			"the chest of a type that is not held falls too, and the open button stays off")
@@ -115,6 +117,7 @@ func test_buttons_and_save_first() -> void:
 	screen.mode_index = 1
 	screen.open_selected()
 	assert_true(screen.phase == &"reveal" and screen._results.size() == 9, "x10 with 9 chests opens the 9")
+	assert_true(not screen._stage.is_name_shown(), "no name over a chest that opens")
 	assert_true(_repo.writes == writes_before + 1, "saved once, before the first card turns")
 	assert_true(SkillCollection.chest_count(meta, &"ash") == 0, "the chests are gone")
 	var on_disk: Dictionary = _repo.stored["data"]["meta"]
@@ -160,6 +163,8 @@ func test_panels() -> void:
 	assert_true(odds == want, "the odds list S first and read from the chest (%s)" % ", ".join(odds))
 	assert_true((screen._count_labels[&"ash"] as Label).text == "x9" and (screen._count_labels[&"dusk"] as Label).text == "x3", "each chest row says how many are held")
 	assert_true(screen._arrows[&"ash"].visible and not screen._arrows[&"dusk"].visible, "the arrow marks the chosen chest")
+	await get_tree().process_frame
+	var counts_at := [screen._count_labels[&"ash"].global_position, screen._count_labels[&"dusk"].global_position]
 	screen.select_chest(&"dusk")
 	var dusk := ChestData.load_chest(&"dusk")
 	var dusk_total := 0.0
@@ -168,6 +173,9 @@ func test_panels() -> void:
 	var first_line := screen._rate_rows.get_child(0).get_child(1) as Label
 	assert_true(first_line.text == "%s%%" % String.num(dusk.tier_weights[3] / dusk_total * 100.0, 1).trim_suffix(".0"), "the odds change with the chest")
 	assert_true(screen._arrows[&"dusk"].visible and not screen._arrows[&"ash"].visible, "the arrow moves with the choice")
+	await get_tree().process_frame
+	assert_true(counts_at == [screen._count_labels[&"ash"].global_position, screen._count_labels[&"dusk"].global_position],
+			"the counts stay where they are when another row is chosen")
 	await _wait_idle(screen)
 	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
 	assert_true(screen._tiles.get_child_count() == cards.size(), "every card is listed (%d)" % cards.size())
@@ -240,6 +248,11 @@ func test_in_the_menu_room() -> void:
 	var look := (room.view_camera().global_transform.basis * Vector3.FORWARD).normalized()
 	var to_spot := (room.chest_anchor().global_position - room.view_camera().global_position).normalized()
 	assert_true(look.dot(to_spot) > 0.8, "the camera looks at the chest spot")
+	if screen._portal.amount < 1.0:
+		await screen._portal.opened
+	assert_true(not screen._stage.is_name_shown(), "no name while the portal is open")
+	await screen._portal.closed
+	assert_true(screen._stage.is_name_shown(), "the name shows once the portal has shut")
 	await _wait_idle(screen)
 	var pick_origin := room._chest_base.origin
 	screen.open_selected()

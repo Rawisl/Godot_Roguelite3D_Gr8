@@ -985,6 +985,8 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 | chest_card_back | mặt sau thẻ: màu bậc tối đi 70% | Thẻ kết quả khi còn úp, trước khi lật | `ui/screens/chest_result_card.gd` (`back_darken`, `flip_time`) |
 | chest_panel | nền `#1C1F26`, viền `#C99A3D` | Khung bảng của màn Rương và màn Bộ sưu tập | `ui/screens/chest_screen.gd`, `skill_collection_screen.gd` (`panel_color`, `frame_color`) |
 | chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.gd`, `chest_result_card.gd`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
+| chest_row_text | `#000000` | Tên và số rương trên hai hàng gỗ của màn Rương | `ui/screens/chest_screen.gd` (`row_text_color`) |
+| chest_name | chữ `#FFFCED`, viền `#29170A` | Tên rương nổi phía trên rương sau khi cổng đóng, nghiêng theo rương | `ui/screens/chest_screen.gd` (`title_color`, `title_outline`), `ui/screens/chest_stage.gd` (nhóm Name: `name_height`, `name_turn`, `name_lean`, `name_pixel_size`) |
 | chest_card_frame | viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
 | chest_portal | lõi tím sẫm `#33128C`, vành và vệt xoáy tím nhạt `#D9B3FF`, đèn tím theo cổng | Cổng trên không phía trên chỗ đặt rương, rương rơi ra từ đây | `ui/screens/chest_portal.gd` (`core_color`, `rim_color`, `brightness`, `spin_speed`, `light_energy`), `chest_portal.gdshader` |
 | chest_spot | camera trượt tới chỗ đặt rương, đèn ấm `#FFD18C` rọi sàn | Cảnh quán trọ khi mở màn Rương | `levels/menu_room/menu_room.gd` (nhóm Chests: `chest_spot`, `chest_camera_position`, `chest_camera_rotation_degrees`, `chest_light_*`) |
