@@ -31,6 +31,7 @@ func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
 	EventBus.telegraph_cancelled.connect(_on_telegraph_cancelled)
+	EventBus.telegraph_turned.connect(_on_telegraph_turned)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
@@ -68,6 +69,13 @@ func _on_telegraph_cancelled(kind: StringName, pos: Vector3) -> void:
 		if ring.kind == kind and (ring.pos as Vector3).is_equal_approx(pos):
 			ring.mesh.queue_free()
 			_rings.remove_at(i)
+
+
+## Turns the telegraphs of this kind laid at pos: the attack still follows its target.
+func _on_telegraph_turned(kind: StringName, pos: Vector3, forward: Vector3) -> void:
+	for ring in _rings:
+		if ring.kind == kind and (ring.pos as Vector3).is_equal_approx(pos):
+			(ring.mesh as MeshInstance3D).rotation.y = atan2(forward.x, forward.z)
 
 
 func _add_shape(kind: StringName, shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float,
