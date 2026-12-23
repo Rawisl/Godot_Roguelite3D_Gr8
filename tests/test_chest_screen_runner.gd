@@ -526,8 +526,11 @@ func test_auto_pick() -> void:
 	screen._auto_button.pressed.emit()
 	assert_true(screen._draft == SkillCollection.auto_pool(meta) and screen._deck_views.size() == 24, "the draft is the picked deck of 24")
 	assert_true(SkillCollection.get_pool(meta).size() == 20 and _repo.writes == writes_before and screen.is_changed(), "nothing is saved before Apply")
-	assert_true(not screen._message_label.text.is_empty(), "a line says the deck was picked")
+	assert_true(screen._message_label.text == tr(&"pool.msg.auto") and not screen._apply_button.disabled, "a line says to apply, and Apply is on")
 	assert_true(screen.apply() and SkillCollection.get_pool(meta) == SkillCollection.auto_pool(meta), "Apply saves the picked deck")
+	screen._auto_button.pressed.emit()
+	assert_true(screen._apply_button.disabled and screen._message_label.text.contains(str(SkillCollection.owned_cards(meta).size()))
+			and screen._message_label.text != tr(&"pool.msg.auto"), "the same deck again: nothing to apply, and the line says so")
 	screen.queue_free()
 	await get_tree().process_frame
 

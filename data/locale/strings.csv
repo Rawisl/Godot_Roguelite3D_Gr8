@@ -2010,7 +2010,7 @@ pool.count,{n}/{max}
 pool.apply,Áp dụng
 pool.auto,Tự động chọn
 pool.msg.auto,Đã chọn thẻ tự động. Bấm Áp dụng để lưu.
-pool.close,Đóng
+pool.msg.auto_same,"Không cần đổi: bộ đang dùng đã là bộ tốt nhất từ {n} thẻ bạn có."
 pool.confirm.title,Lưu bộ thẻ?
 pool.confirm.body,Bộ thẻ kỹ năng đã thay đổi. Bạn có muốn lưu lại không?
 pool.confirm.save,Lưu
