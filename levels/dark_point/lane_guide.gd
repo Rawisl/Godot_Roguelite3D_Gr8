@@ -2,8 +2,9 @@ class_name LaneGuide
 extends Node3D
 ## Shows which lanes a wave comes in through, along the whole lane: rune stones on both sides of the track wake and
 ## light surges down its cracks from the spawn zone to the barrier. Everything is laid along the curve of the Path3D it
-## hangs under. Half awake from the moment the wave's lanes are announced (EventBus.wave_lane_chosen), fully awake
-## while that wave is alive, asleep once it is cleared. The stones have no collision.
+## hangs under. Only the lanes of the wave being fought are awake: the next wave's are announced
+## (EventBus.wave_lane_chosen) as this one starts, but stay dark until it is cleared, then half awake up to its start.
+## The stones have no collision.
 
 ## Level of light while the wave is only announced.
 const COMING := 0.45
@@ -30,8 +31,12 @@ const COMING := 0.45
 @export var shaft_height: float = 2.6
 @export var fade_time: float = 0.6
 
-var _coming := 0
-var _running := 0
+## The wave announced last, and whether it uses this lane.
+var _next := 0
+var _is_next := false
+## The wave being fought, 0 for none, and whether it uses this lane.
+var _current := 0
+var _is_current := false
 var _hidden_boss := false
 ## Where the stones stand, in the lane's own space.
 var stone_spots := PackedVector3Array()
@@ -77,31 +82,42 @@ func rebuild() -> void:
 
 ## How awake the lane is or is turning: 0, COMING or 1.
 func wanted_level() -> float:
-	if _running > 0 or _hidden_boss:
+	if _hidden_boss:
 		return 1.0
-	return COMING if _coming > 0 else 0.0
+	if _current > 0:
+		return 1.0 if _is_current else 0.0
+	return COMING if _is_next else 0.0
 
 
 func _on_wave_lane_chosen(wave_index: int, chosen: StringName) -> void:
-	if chosen != lane:
+	if wave_index == _current:
+		_is_current = _is_current or chosen == lane
+		_refresh()
 		return
-	_coming = maxi(_coming, wave_index)
+	# Every lane hears of every other: what was said of another wave no longer holds.
+	if wave_index != _next:
+		_next = wave_index
+		_is_next = false
+	_is_next = _is_next or chosen == lane
 	_refresh()
 
 
 func _on_wave_started(wave_index: int) -> void:
-	if _coming != wave_index:
+	if wave_index == _current:
 		return
-	_running = wave_index
-	_coming = 0
+	_current = wave_index
+	_is_current = _is_next and _next == wave_index
+	_is_next = false
 	_refresh()
 
 
 func _on_wave_cleared(wave_index: int) -> void:
-	if _running > 0 and _running <= wave_index:
-		_running = 0
-	if _coming > 0 and _coming <= wave_index:
-		_coming = 0
+	# An older wave that falls late changes nothing.
+	if wave_index >= _current:
+		_current = 0
+		_is_current = false
+	if wave_index >= _next:
+		_is_next = false
 	_refresh()
 
 

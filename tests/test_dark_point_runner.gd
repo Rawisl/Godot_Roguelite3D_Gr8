@@ -5,7 +5,7 @@ extends Node
 ## - units stand evenly round the barrier, wait outside it and hurt it
 ## - the route hint of each lane goes straight to its own side of the barrier
 ## - the commander walks in and out on any side by the rules of the town gate
-## - a wave comes through two or three neighbouring lanes and its boss through one of them
+## - a wave comes through one lane or two neighbouring ones, the same for five waves, and its boss through one of them
 ## - an enemy outside every light shows only its eyes, a boss its silhouette and then nothing
 ## - auto-aim leaves the dark alone, area damage does not
 ## - an Arrow or a Cannon tower reaches as far as its own light and not through a rock
@@ -256,9 +256,13 @@ func test_lane_guides() -> void:
 	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "and fully once it starts")
 	EventBus.wave_lane_chosen.emit(2, &"Lane3")
 	EventBus.wave_lane_chosen.emit(2, &"Lane4")
-	assert_true(_awake() == [0.0, 1.0, 1.0, LaneGuide.COMING], "the wave after it leaves them awake")
+	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "the lanes of the wave after it stay dark meanwhile")
 	EventBus.wave_cleared.emit(1)
-	assert_true(_awake() == [0.0, 0.0, LaneGuide.COMING, LaneGuide.COMING], "a cleared wave lets go of its lanes")
+	assert_true(_awake() == [0.0, 0.0, LaneGuide.COMING, LaneGuide.COMING], "a cleared wave lets go of its lanes, and the next ones wake")
+	EventBus.wave_lane_chosen.emit(9, &"Lane1")
+	assert_true(_awake() == [LaneGuide.COMING, 0.0, 0.0, 0.0], "a jump to another wave leaves no lane of the skipped one lit")
+	EventBus.wave_lane_chosen.emit(2, &"Lane3")
+	EventBus.wave_lane_chosen.emit(2, &"Lane4")
 	EventBus.wave_started.emit(2, false)
 	EventBus.wave_cleared.emit(2)
 	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again after the last one")
@@ -363,7 +367,9 @@ func test_clusters() -> void:
 	_waves._collect_spawn_zones()
 	var neighbours := true
 	var sizes: Dictionary[int, bool] = {}
-	var early_wide := false
+	var kept := true
+	var moved := true
+	var straight := true
 	var boss_right := true
 	var boss_lanes: Dictionary[StringName, bool] = {}
 	for run_seed in range(1, 30):
@@ -371,7 +377,14 @@ func test_clusters() -> void:
 		for wave in range(1, 31):
 			var zones := _waves.get_wave_zones(wave)
 			sizes[zones.size()] = true
-			early_wide = early_wide or (zones.size() > 2 and wave < run.mode.wide_cluster_from_wave)
+			var block := _waves._block_lanes(wave)
+			for zone in zones:
+				straight = straight and block.has(String(zone.name))
+			var before := _waves._block_lanes(maxi(1, wave - 1))
+			if wave % 5 == 1 and wave > 1:
+				moved = moved and before != block
+			else:
+				kept = kept and before == block
 			for i in zones.size() - 1:
 				var a := int(String(zones[i].name).trim_prefix("Lane"))
 				var b := int(String(zones[i + 1].name).trim_prefix("Lane"))
@@ -379,11 +392,12 @@ func test_clusters() -> void:
 			if _waves.is_boss_wave(wave):
 				var boss_zone := _waves.get_boss_zone(wave)
 				boss_lanes[boss_zone.name] = true
-				boss_right = boss_right and zones.has(boss_zone) and (zones.size() == 2 or boss_zone == zones[1])
+				boss_right = boss_right and zones.has(boss_zone)
 	assert_true(neighbours, "a wave only uses lanes next to each other")
-	assert_true(sizes.size() == 2 and sizes.has(2) and sizes.has(3), "two or three of them")
-	assert_true(not early_wide, "three only from the wave the mode sets")
-	assert_true(boss_right, "the boss comes through the middle lane of the wave, or one of two")
+	assert_true(sizes.size() == 2 and sizes.has(1) and sizes.has(2), "one or two of them")
+	assert_true(kept and straight, "five waves in a row keep to the same two lanes")
+	assert_true(moved, "and the next five come from another side")
+	assert_true(boss_right, "the boss comes through a lane of its wave")
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
 	assert_true(not run.mode.has_hazard_trial, "the mode has no Hazard Trial")
