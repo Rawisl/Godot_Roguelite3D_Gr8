@@ -548,11 +548,12 @@ func has_iframe() -> bool:
 	return is_dodging or _cast_iframe
 
 
-## Nothing outside can hurt or target the commander in the fortress quarter.
+## Locks the skills for seconds (the spore fiend). A shorter lock never cuts a longer one short.
 func silence(seconds: float) -> void:
 	silenced_left = maxf(silenced_left, seconds)
 
 
+## Nothing outside can hurt or target the commander in the fortress quarter.
 func is_untouchable() -> bool:
 	return is_in_town()
 

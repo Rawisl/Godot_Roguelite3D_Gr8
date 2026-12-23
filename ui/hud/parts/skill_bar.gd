@@ -9,6 +9,8 @@ extends Control
 
 ## Tier of each skill in a slot, from the last skill_tiers_changed.
 var _tiers: Dictionary = {}
+## True while something holds the commander's skills (Commander.silence).
+var _silenced := false
 
 func _ready() -> void:
 	var cells := get_children()
@@ -25,6 +27,20 @@ func _ready() -> void:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 		EventBus.skill_charges_changed.connect(_on_charges_changed)
 		EventBus.skill_cooldown_cut.connect(_on_cooldown_cut)
+
+## While the commander is silenced every filled slot reads as locked, on the phone too.
+func _process(_delta: float) -> void:
+	if passive:
+		return
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var left: Variant = commander.get(&"silenced_left") if commander != null else null
+	var held: bool = left is float and left > 0.0
+	if held == _silenced:
+		return
+	_silenced = held
+	for cell: SkillCell in get_children():
+		cell.lock_tip = &"inferno.silenced" if held else &"hud.skill.locked_tip"
+		cell.set_locked(held and cell.skill != null)
 
 ## The key comes from the InputMap action, so the label follows the binding.
 func _key_text(index: int) -> String:
