@@ -4,9 +4,11 @@
 [ext_resource type="Script" path="res://entities/enemy/demon/meteor_caller.gd" id="2_script"]
 [ext_resource type="Resource" path="res://data/enemies/meteor_caller.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/models/meteor_caller_model.tscn" id="4_model"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/void.tres" id="8_look"]
 
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 data = ExtResource("3_data")
+fx_look = ExtResource("8_look")
 
 [node name="MeteorCallerModel" parent="Model" index="0" instance=ExtResource("4_model")]

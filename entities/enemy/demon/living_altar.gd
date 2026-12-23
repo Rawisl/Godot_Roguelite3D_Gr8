@@ -10,9 +10,26 @@ const PROMPT_HEIGHT := 2.9
 ## Pixels round the altar a tap on a phone counts in.
 const TAP_RADIUS := 110.0
 
+const Mark := preload("res://entities/enemy/demon/demon_mark.gd")
+const Husk := preload("res://entities/enemy/demon/demon_husk.gd")
+const RUNES := preload("res://art/materials/demon_altar_runes.tres")
+const WAKE := preload("res://art/materials/demon_altar_wake.tres")
+const WALL := preload("res://art/materials/demon_altar_wall.tres")
+const RUNES_REACH := 1.6
+const WALL_REACH := 1.25
+const WALL_HEIGHT := 1.5
+const GROUND := 0.06
+## Where in the altar a demon it takes is drawn to.
+const HEART := Vector3(0.0, 0.9, 0.0)
+const WAKE_TIME := 0.6
+## Seconds the picture of the altar takes to go once the altar itself is gone.
+const REMAINS_TIME := 0.9
+const SMOKE_COUNT := 12
+
 var _gap_left := 0.0
 var _bargained := false
 var _prompt: Label3D
+var _runes: Mark
 
 
 func _enter_tree() -> void:
@@ -33,6 +50,9 @@ func _ready() -> void:
 	_prompt.position.y = PROMPT_HEIGHT
 	_prompt.visible = false
 	add_child(_prompt)
+	_runes = Mark.lay(self, global_position + Vector3.UP * GROUND, RUNES_REACH, RUNES, look_of_fx(), 0.0) as Mark
+	# Goes along if the altar is put somewhere else.
+	_runes.top_level = false
 
 
 ## Stands where it grew: no states, no falling, no walking.
@@ -63,7 +83,42 @@ func _take_one() -> void:
 			continue
 		rules.add_seal()
 		_gap_left = demon().altar_gap
+		_show_taken(unit)
 		return
+
+
+#region Its look
+## The runes light from where the demon touched it all the way round, a wall of light stands up for a moment, and what
+## is left of the demon goes into the altar.
+func _show_taken(unit: Enemy) -> void:
+	var way := unit.global_position - global_position
+	var wake := Mark.lay(self, global_position + Vector3.UP * GROUND, RUNES_REACH, WAKE, look_of_fx(), WAKE_TIME)
+	wake.rotation.y = atan2(-way.x, -way.z)
+	Mark.wall(self, global_position, WALL_REACH, WALL_HEIGHT, WALL, look_of_fx(), WAKE_TIME)
+	_runes.flare(WAKE_TIME)
+	if not unit.in_dark:
+		Husk.leave(get_parent(), unit.get_node_or_null(^"Model") as Node3D, look_of_fx(), global_position + HEART, REMAINS_TIME)
+
+
+## The altar is gone at once; its picture is drawn into the ground.
+func cull(reason: StringName) -> bool:
+	var gone := super(reason)
+	if gone and is_inside_tree():
+		Husk.leave(get_parent(), get_node_or_null(^"Model") as Node3D, look_of_fx(), global_position, REMAINS_TIME)
+		_leave_smoke()
+	return gone
+
+
+func _play_death_anim() -> void:
+	super()
+	if is_inside_tree():
+		_leave_smoke()
+
+
+func _leave_smoke() -> void:
+	Mark.lay(get_parent(), global_position + Vector3.UP * GROUND, RUNES_REACH, WAKE, look_of_fx(), REMAINS_TIME)
+	DemonDust.puff_at(get_parent(), global_position + Vector3.UP * 0.15, look_of_fx(), SMOKE_COUNT, WALL_REACH)
+#endregion
 
 
 #region The commander's bargain

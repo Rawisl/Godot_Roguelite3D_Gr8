@@ -5,8 +5,15 @@ extends DemonEnemy
 ## nothing.
 ## Its blow is a thread of blood: a strip toward the target that hurts, and heals the worst hurt demon near it.
 
-const LINK := preload("res://entities/enemy/demon/life_link.tscn")
-const LINK_SECONDS := 0.5
+const GROUND_SIGN := preload("res://entities/enemy/demon/demon_ground_sign.gd")
+const VEINS := preload("res://art/materials/demon_life_trader_vein.tres")
+const TAKEN := preload("res://art/materials/demon_mana_leech_drain.tres")
+const LINK_SECONDS := 0.8
+const TAKEN_RADIUS := 1.4
+## Between the hands, from the body's own joint.
+const CLOT_OFFSET := Vector3(0.0, 0.3, 0.75)
+
+var _link: DemonBeam
 
 
 func _on_died() -> void:
@@ -15,7 +22,7 @@ func _on_died() -> void:
 	if heir == null or not is_dead:
 		return
 	heir.health.set_max_hp(heir.health.max_hp + maxi(1, roundi(health.max_hp * demon().trade_share)), true)
-	_show_link(heir)
+	_show_link(self, heir)
 
 
 ## Never a boss: its HP is its own. Never the Living Altar, which is no fighter.
@@ -39,8 +46,7 @@ func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
 	if ally == null:
 		return
 	ally.health.heal(maxi(1, roundi(hit_damage() * demon().blow_power * demon().drain_share)))
-	if ally != self:
-		_show_link(ally)
+	_show_link(bled, ally)
 
 
 ## The demon near it that lacks the most HP, itself included. Null when none is hurt.
@@ -58,18 +64,22 @@ func _worst_hurt_near() -> Enemy:
 	return worst
 
 
-## A thread of light from the body to the one that took its life.
-func _show_link(heir: Enemy) -> void:
-	var link := LINK.instantiate() as Node3D
-	get_parent().add_child(link)
-	var from := global_position + Vector3.UP
-	var to := heir.global_position + Vector3.UP
-	if from.distance_to(to) < 0.05:
-		link.queue_free()
-		return
-	link.look_at_from_position(from, to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
-	link.scale.z = from.distance_to(to)
-	var fade := link.create_tween()
-	fade.tween_property(link, ^"scale:x", 0.01, LINK_SECONDS)
-	fade.parallel().tween_property(link, ^"scale:y", 0.01, LINK_SECONDS)
-	fade.tween_callback(link.queue_free)
+## Blood clots between its hands, and veins of it run down the strip.
+func _show_windup(seconds: float) -> void:
+	charge_on("Body", seconds, 1.4, CLOT_OFFSET)
+	var veins := GROUND_SIGN.new()
+	get_parent().add_child(veins)
+	veins.lay(_blow_area, VEINS, look_of_fx(), seconds)
+	veins.hold_while(is_blowing)
+
+
+## A thread of blood between two bodies, and a ring that closes round the one that takes it. A thread still running from
+## an earlier blow breaks off.
+func _show_link(from: Node3D, to: Node3D) -> void:
+	if is_instance_valid(_link):
+		_link.snap_off()
+	_link = DemonBeam.link(get_parent(), from, to, look_of_fx(), LINK_SECONDS)
+	var ring := GROUND_SIGN.new()
+	get_parent().add_child(ring)
+	ring.lay(DemonArea.circle(to.global_position, TAKEN_RADIUS), TAKEN, look_of_fx(), LINK_SECONDS)
+	ring.follow(to)

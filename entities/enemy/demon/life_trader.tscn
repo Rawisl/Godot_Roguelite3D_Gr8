@@ -5,10 +5,13 @@
 [ext_resource type="Resource" path="res://data/enemies/life_trader.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/models/life_trader_model.tscn" id="4_model"]
 [ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="7_blow"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/blood.tres" id="9_look"]
 
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 data = ExtResource("3_data")
 blow_material = ExtResource("7_blow")
+fx_look = ExtResource("9_look")
+blow_strength = 0.9
 
 [node name="LifeTraderModel" parent="Model" index="0" instance=ExtResource("4_model")]

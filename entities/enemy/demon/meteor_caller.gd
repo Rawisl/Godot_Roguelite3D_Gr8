@@ -7,7 +7,43 @@ extends DemonEnemy
 
 const METEOR := preload("res://entities/enemy/demon/called_rock.tscn")
 
+const HAND_L := Vector3(-0.3, -0.6, 0.45)
+const HAND_R := Vector3(0.3, -0.6, 0.45)
+## How high the light it pulls down starts, and how wide it is.
+const SKY := Vector3(0.0, 14.0, 0.0)
+const SKY_WIDTH := 0.24
+
 var _casts := 0
+var _sky_thread: DemonBeam
+
+
+## Its wind-up begins: light gathers in its hands, and a thread runs down to them from the sky.
+func _send_swing_telegraph(windup: float) -> void:
+	super(windup)
+	_let_go()
+	# The stars of a stun hang over the highest mesh under the unit: take its height before the thread is there.
+	if _head_height < 0.0:
+		_head_height = _head_top()
+	charge_on("ArmL", windup, 0.8, HAND_L)
+	charge_on("ArmR", windup, 0.8, HAND_R)
+	var hand := find_child("ArmR", true, false) as Node3D
+	if hand == null:
+		return
+	_sky_thread = DemonBeam.link(self, self, hand, look_of_fx(), windup, SKY_WIDTH)
+	_sky_thread.set_lifts(SKY, Vector3.UP * 0.6)
+
+
+func change_state(new_state: Enums.EnemyState) -> void:
+	super(new_state)
+	if new_state != Enums.EnemyState.ATTACK:
+		_let_go()
+
+
+func _let_go() -> void:
+	_drop_charges()
+	if is_instance_valid(_sky_thread):
+		_sky_thread.snap_off()
+	_sky_thread = null
 
 
 func _execute_attack_action() -> void:
