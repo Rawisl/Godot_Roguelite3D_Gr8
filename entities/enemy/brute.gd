@@ -1,8 +1,148 @@
 class_name Brute
-extends Enemy
+extends SkillEnemy
 
 ## Brute enemy archetype with high health, high damage, and knockback/stun immunity.
 ## Charges toward its target and knocks aside obstacles along the way.
+## An elite that is walking can raise a shield against the commander: it takes one blow from the
+## front whole and answers it with a shock along the ground.
 
-func _ready() -> void:
-	super._ready()
+const GuardShield := preload("res://entities/enemy/skills/guard_shield.gd")
+
+const SKILL := &"guard"
+const SHOCK := &"brute_shock"
+const GUARD_CLIP := &"melee/Melee_Blocking"
+const SMASH_CLIP := &"melee/Melee_1H_Attack_Chop"
+## Seconds into the smash clip at which the axe meets the ground.
+const SMASH_HIT := 0.55
+
+enum Phase { GUARD, COUNTER, RECOVER }
+
+var _phase := Phase.GUARD
+var _shield: Node3D
+var _smashing := false
+
+
+func _try_skill() -> void:
+	# The Hazard room and the opening rush keep their plain charge.
+	if not has_skill() or in_hazard_room or rush_active:
+		return
+	var numbers := data.skill as BruteSkillData
+	if hero_within(numbers.cast_range) == null:
+		return
+	start_skill(SKILL)
+	_phase = Phase.GUARD
+	_smashing = false
+	_shield = GuardShield.new()
+	add_child(_shield)
+	_shield.build(numbers.guard_arc_deg)
+	_keep_guard_clip()
+
+
+func _tick_skill(delta: float) -> void:
+	var numbers := data.skill as BruteSkillData
+	match _phase:
+		Phase.GUARD:
+			_turn_to_hero(numbers.guard_turn_deg, delta)
+			_keep_guard_clip()
+			if skill_time >= numbers.guard_time:
+				_drop_shield()
+				end_skill(numbers.cooldown)
+		Phase.COUNTER:
+			_tick_counter(numbers)
+		Phase.RECOVER:
+			if skill_time >= numbers.recover:
+				end_skill(numbers.cooldown)
+
+
+func _tick_counter(numbers: BruteSkillData) -> void:
+	if not _smashing and skill_time >= numbers.counter_windup - SMASH_HIT:
+		_smashing = true
+		if anim_player != null and anim_player.has_animation(SMASH_CLIP):
+			play_anim(SMASH_CLIP)
+	if not _smashing:
+		_keep_guard_clip()
+	if skill_time < numbers.counter_windup:
+		return
+	var way := _facing()
+	strike_line(way, numbers.line_length, numbers.line_width, numbers.line_damage, numbers.line_knockback)
+	GuardShield.shock(get_parent(), global_position, way, numbers.line_length, numbers.line_width)
+	_warnings.clear()
+	_phase = Phase.RECOVER
+	skill_time = 0.0
+
+
+func _keep_guard_clip() -> void:
+	if anim_player != null and anim_player.has_animation(GUARD_CLIP):
+		keep_clip(GUARD_CLIP)
+
+
+func _turn_to_hero(degrees: float, delta: float) -> void:
+	var hero := _get_valid_commander()
+	if hero == null:
+		return
+	var to := hero.global_position - global_position
+	rotation.y = rotate_toward(rotation.y, atan2(to.x, to.z), deg_to_rad(degrees) * delta)
+
+
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
+	if not _guard_stops(info):
+		return super(damage_input, p_damage_type)
+	_on_hit_by_hero()
+	EventBus.damage_immune.emit(self, info)
+	_shield.shatter()
+	_shield = null
+	_counter()
+	return 0
+
+
+## True for a blow of the commander from the side the raised shield covers. Towers, hits from behind
+## and burning go past it.
+func _guard_stops(info: DamageInfo) -> bool:
+	if info == null or skill != SKILL or _phase != Phase.GUARD or is_dead or spawn_grace or is_reviving:
+		return false
+	if info.is_dot or info.is_true or not info.is_from_commander():
+		return false
+	var from := info.source as Node3D
+	if from == null:
+		from = _get_valid_commander()
+	if from == null:
+		return false
+	var to := from.global_position - global_position
+	to.y = 0.0
+	var arc := (data.skill as BruteSkillData).guard_arc_deg
+	return to.length_squared() < 0.0001 or rad_to_deg(_facing().angle_to(to)) <= arc * 0.5
+
+
+## Aims at where the commander is now and winds up the shock; the line does not turn after this.
+func _counter() -> void:
+	var numbers := data.skill as BruteSkillData
+	var hero := _get_valid_commander()
+	if hero == null:
+		end_skill(numbers.cooldown)
+		return
+	face(hero.global_position)
+	_phase = Phase.COUNTER
+	skill_time = 0.0
+	warn_line(SHOCK, _facing(), numbers.line_length, numbers.line_width, numbers.counter_windup)
+
+
+func is_steady() -> bool:
+	return skill == SKILL and _phase != Phase.RECOVER
+
+
+func end_skill(cooldown: float) -> void:
+	_drop_shield()
+	super(cooldown)
+
+
+func _drop_shield() -> void:
+	if is_instance_valid(_shield):
+		_shield.queue_free()
+	_shield = null
+
+
+func _exit_tree() -> void:
+	for warning in _warnings:
+		EventBus.telegraph_cancelled.emit(warning[0], warning[1])
+	_warnings.clear()

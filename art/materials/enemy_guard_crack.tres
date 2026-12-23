@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://xf6m38h77jrk"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_rupture_cracks.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.92, 0.7, 1)
+shader_parameter/glow_color = Color(0.85, 0.5, 0.15, 1)
+shader_parameter/cell_scale = null
+shader_parameter/crack_width = null
+shader_parameter/jag = null
+shader_parameter/seed = null
+shader_parameter/heat = null
+shader_parameter/intensity = null
+shader_parameter/progress = 0.0
+shader_parameter/fade = 1.0
+shader_parameter/game_time = null
