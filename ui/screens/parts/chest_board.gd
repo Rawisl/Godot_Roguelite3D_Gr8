@@ -23,6 +23,8 @@ extends StyleBox
 @export var bracket := 46.0
 @export var rivet_radius := 3.6
 @export var chain_length := 0.0
+## The same chains going on down from the board, to hold what hangs under it.
+@export var tail_length := 0.0
 ## Where the chains hang from, in pixels from each side.
 @export var chain_inset := 34.0
 
@@ -30,9 +32,11 @@ extends StyleBox
 func _draw(item: RID, rect: Rect2) -> void:
 	if rect.size.x < bracket * 2.0 or rect.size.y < bracket * 2.0:
 		return
-	if chain_length > 0.0:
-		for x: float in [rect.position.x + chain_inset, rect.end.x - chain_inset]:
+	for x: float in [rect.position.x + chain_inset, rect.end.x - chain_inset]:
+		if chain_length > 0.0:
 			ChestPlate.draw_chain(item, Vector2(x, rect.position.y + 6.0), chain_length, metal_light, ink)
+		if tail_length > 0.0:
+			ChestPlate.draw_chain(item, Vector2(x, rect.end.y + tail_length), tail_length + 6.0, metal_light, ink)
 	for step: float in [10.0, 6.0]:
 		ChestPlate.fill(item, ChestPlate.cut(Rect2(rect.position + Vector2(0.0, step), rect.size).grow(step * 0.3), corner), shadow_color, shadow_color)
 	ChestPlate.fill(item, ChestPlate.cut(rect, corner), ink, ink)

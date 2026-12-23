@@ -30,27 +30,18 @@ func _ready() -> void:
 	GameState.settings_tab = &""
 	_tabs.tab_changed.connect(func(_tab: int) -> void: CapsText.apply(self))
 	CapsText.apply(self)
-	_back.grab_focus()
+	_back.grab_focus(true)
 
-## The Keep / Revert question sits under the tab frame, beside Back, so it never needs scrolling
+## The Keep / Revert question sits under the tab frame, level with Back, so it never needs scrolling
 ## to and stays in sight on every tab.
 func _move_keep_panel() -> void:
 	var keep := _graphics.get_node("%KeepPanel") as Control
-	var content := _back.get_parent()
-	var footer := HBoxContainer.new()
+	var footer := CenterContainer.new()
 	footer.name = "Footer"
-	footer.add_theme_constant_override(&"separation", 32)
-	content.add_child(footer)
-	content.move_child(footer, _back.get_index())
-	_back.reparent(footer, false)
-	_back.size_flags_vertical = Control.SIZE_SHRINK_END
+	footer.custom_minimum_size.y = _back.custom_minimum_size.y
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tabs.get_parent().add_child(footer)
 	keep.reparent(footer, false)
-	keep.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
-	# Balances Back so the question is centred under the frame.
-	var balance := Control.new()
-	balance.custom_minimum_size.x = _back.custom_minimum_size.x
-	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer.add_child(balance)
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():

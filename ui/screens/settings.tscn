@@ -8,8 +8,8 @@
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="7_wood"]
 [ext_resource type="Theme" path="res://ui/screens/rough_wood_theme.tres" id="11_rough"]
 [ext_resource type="PackedScene" uid="uid://bxnr1w0e4elwl" path="res://ui/screens/tab_account.tscn" id="8_account"]
-[ext_resource type="Texture2D" path="res://art/ui/chest/arrow_back.svg" id="10_back"]
 [ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 
 [sub_resource type="ShaderMaterial" id="StoneTitle"]
 shader = ExtResource("stone_text")
@@ -124,10 +124,10 @@ visible = false
 layout_mode = 2
 metadata/_tab_index = 4
 
-[node name="Back" type="Button" parent="Margin/Content" unique_id=633811518]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 76)
+[node name="Corner" type="Control" parent="."]
 layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"ChestPlainSilver"
-icon = ExtResource("10_back")
+mouse_filter = 2
+
+[node name="Back" parent="Corner" instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1

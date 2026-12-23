@@ -17,8 +17,6 @@ const META := &"meta"
 var in_room := false
 ## In the room: returns the board's rect on screen, so the crates follow it at any window shape.
 var board_rect := Callable()
-## Back button in the room: from the left and bottom screen edges, as on the settings screen.
-@export var room_back_margin := Vector2(112, 68)
 
 var _focus_tween: Tween
 var _table_tween: Tween
@@ -63,7 +61,7 @@ func _ready() -> void:
 	refresh()
 	if in_room:
 		_set_up_room()
-	_back.grab_focus()
+	_back.grab_focus(true)
 
 ## No street to click: the crates come straight onto the board.
 func _set_up_room() -> void:
@@ -72,14 +70,6 @@ func _set_up_room() -> void:
 	%Stall.hide()
 	%Panel.draw_table = false
 	%CloseStall.hide()
-	# Back sits where the settings screen keeps it: bottom left of the screen, not on the board.
-	_back.reparent(%Background)
-	_back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	var back_size := _back.custom_minimum_size
-	_back.offset_left = room_back_margin.x
-	_back.offset_right = room_back_margin.x + back_size.x
-	_back.offset_bottom = -room_back_margin.y
-	_back.offset_top = -room_back_margin.y - back_size.y
 	_fit_to_board()
 	get_viewport().size_changed.connect(_fit_to_board)
 	_toggle_stall()
