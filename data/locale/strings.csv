@@ -2177,3 +2177,38 @@ bestiary.skill.moon_beat.notes,"Kích hoạt để bắt đầu ba nhịp liên 
 skill.star_chart.name,Tinh Đồ
 skill.star_chart.desc,"Khi trang bị Tinh Đồ, mỗi lần Chỉ huy lướt để lại một ngôi sao. Kích hoạt để nối các sao gần đó thành vùng ma pháp rồi cho nổ, gây sát thương Phép và làm choáng. Càng nhiều sao, vụ nổ càng mạnh."
 bestiary.skill.star_chart.notes,"Khi Tinh Đồ nằm trong một ô kỹ năng, mỗi lần Chỉ huy lướt để lại một ngôi sao ở chỗ bắt đầu, tồn tại **30 s**, tối đa **4 sao**; thêm sao khi đã đủ thì sao cũ nhất biến mất.\n\nKích hoạt thì các sao trong **15 m** quanh Chỉ huy nối với chỗ đứng hiện tại thành vùng ma pháp. Không có sao thì vùng là vòng tròn bán kính **{radius}** quanh Chỉ huy.\n\nSau **0.6 s**, cả vùng phát nổ, gây **{damage}** sát thương Phép, cộng thêm **{star_damage}** cho mỗi sao đã dùng, và làm choáng **{stun}**. Boss chịu sát thương nhưng không bị choáng.\n\nSao ngoài **15 m** không bị tiêu, dùng được lần sau."
+enemy.inferno_wagon,Xe chở quân
+enemy.inferno_catapult,Máy bắn đá
+inferno.event.wagon,Xe chở quân đang tới! Phá trước khi nó chạm cổng.
+inferno.event.wagon_gate,Xe đã tới cổng! Nó húc liên tục đến khi bị phá.
+inferno.wagon.ramming,HÚC CỔNG sau %d giây
+inferno.event.catapult,Quỷ cử công binh tới máy bắn đá!
+inferno.event.catapult_ready,Máy bắn đá đã sẵn sàng. Lại gần để dùng!
+inferno.event.catapult_fire,Quỷ đã chiếm máy bắn đá. Phá nó!
+inferno.catapult.repair,Quỷ đang sửa %d%%
+inferno.catapult.seize,Quỷ đang chiếm %d%%
+inferno.catapult.use,Dùng máy bắn đá
+inferno.catapult.leave,Buông máy
+phone.interact.thrower,Dùng máy
+phone.interact.leave_thrower,Buông máy
+inferno.catapult.ours,Chuột trái để bắn. Còn %d viên
+inferno.catapult.idle,Còn %d viên đá
+inferno.event.catapult_manned,Đã cầm máy bắn đá. Ngắm rồi bắn!
+inferno.catapult.broken,Hỏng. Sửa xong ở đợt %d
+inferno.catapult.theirs,Phá nó!
+inferno.wagon.load,Chở %d quái
+enemy.fire_slime,Slime lửa
+enemy.cinder_spider,Nhện than
+enemy.cinder_beetle,Bọ than
+enemy.magma_crab,Cua magma
+enemy.ember_wasp,Ong lửa
+enemy.ash_wolf,Sói tro
+enemy.spore_fiend,Nấm bào tử
+enemy.ember_golem,Golem than hồng
+enemy.crimson_elemental,Elemental đỏ
+enemy.flame_elemental,Elemental vàng
+enemy.fire_golem,Golem lò
+enemy.lava_elemental,Chiến binh dung nham
+enemy.basalt_golem,Golem bazan
+enemy.inferno_slag_ball,Cầu xỉ
+inferno.silenced,KHÓA KỸ NĂNG
