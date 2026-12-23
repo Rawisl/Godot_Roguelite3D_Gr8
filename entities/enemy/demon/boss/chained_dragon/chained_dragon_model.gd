@@ -1,7 +1,8 @@
 class_name ChainedDragonModel
 extends DemonBossModel
-## The Chained Dragon's blocks: a heavy beast in irons. Its wings stay strapped down until the wing chain breaks, its
-## neck shoots out in the lunge, and each chain that breaks leaves a torn end hanging. Stands bound without a boss.
+## The Chained Dragon: ancient and in irons. Its wings stay crushed under the wing chain until that breaks, its neck
+## shoots out in the lunge, the chains it drags go taut when it strains, and each one that breaks leaves a torn end.
+## Stands bound without a boss.
 
 const OWN_POSES := {
 	&"strain": {"Body": [Vector3(6, 0, 0), Vector3(6, 0, 0)], "Head": [Vector3(-16, 0, 0), Vector3(-16, 0, 0)],
@@ -23,20 +24,19 @@ const OWN_POSES := {
 			"ArmL": [Vector3(-34, 0, 0), Vector3(36, 0, 0)], "ArmR": [Vector3(24, 0, 0), Vector3(-30, 0, 0)]},
 	&"dive": {"Body": [Vector3(-16, 0, 0), Vector3(12, 0, 0)], "Head": [Vector3(26, 0, 0), Vector3(12, 0, 0)],
 			"ArmL": [Vector3(-44, 0, 10), Vector3(10, 0, 14)], "ArmR": [Vector3(-44, 0, -10), Vector3(10, 0, -14)]},
-	&"spent": {"Body": [Vector3(9, 0, 0), Vector3(9, 0, 0)], "Head": [Vector3(38, 0, 0), Vector3(38, 0, 0)],
+	&"spent": {"Body": [Vector3(9, 0, 0), Vector3(9, 0, 0)], "Head": [Vector3(20, 0, 0), Vector3(20, 0, 0)],
 			"Jaw": [Vector3(18, 0, 0), Vector3(18, 0, 0)]},
 }
 ## Free wings open wide for these.
 const WIDE_POSES: Array[StringName] = [&"tear", &"dive"]
 const NECK_POSE := &"lunge"
+## The chains stand taut to the ground for this one.
+const TAUT_POSE := &"strain"
 
-## Degrees the left wing is turned by when strapped down, and when only folded; the right one mirrors it.
-@export var bound_deg: Vector3 = Vector3(0, 74, -34)
-@export var fold_deg: Vector3 = Vector3(0, 58, 24)
 ## Degrees the legs hang back in the air.
 @export var tuck_deg: float = 34.0
 ## Times its length the neck reaches in the lunge.
-@export var neck_stretch: float = 1.7
+@export var neck_stretch: float = 1.25
 
 var _dragon: ChainedDragon
 var _neck := 1.0
@@ -68,22 +68,21 @@ func _process(delta: float) -> void:
 func _show_chains() -> void:
 	var legs := _dragon != null and _dragon.legs_free
 	var wings := _dragon != null and _dragon.wings_free
-	%WingChain.visible = not wings
-	%WingEnds.visible = wings
-	%LegEndL.visible = legs
-	%LegEndR.visible = legs
+	var taut := _dragon != null and _dragon.pose == TAUT_POSE and _dragon.pose_wind > 0.0 and not legs
+	show_part("WingChain", not wings)
+	show_part("WingEnds", wings)
+	show_part("ChainDrag", not wings and not taut)
+	show_part("ChainTaut", taut)
+	for side: String in ["L", "R"]:
+		show_part("ChainDrag" + side, not legs and not taut)
+		show_part("LegEnd" + side, legs)
+	var posing := wings and WIDE_POSES.has(_dragon.pose) and maxf(_dragon.pose_wind, _dragon.pose_blow) > 0.0
+	open_wings(wings and (posing or _lift > 0.3))
 
 
 func _wanted_turns() -> Dictionary:
 	var turns := super()
 	var flying := clampf(_lift / 0.6, 0.0, 1.0)
-	var free := _dragon != null and _dragon.wings_free
-	var wide := flying if free else 0.0
-	if free and WIDE_POSES.has(_dragon.pose):
-		wide = maxf(wide, maxf(_dragon.pose_wind, _dragon.pose_blow))
-	var fold := (fold_deg if free else bound_deg) * (1.0 - wide)
-	_add(turns, "WingL", fold)
-	_add(turns, "WingR", Vector3(fold.x, -fold.y, -fold.z))
 	var speed := Vector2(_boss.velocity.x, _boss.velocity.z).length() if _boss != null else 0.0
 	var step := sin(_phase) * leg_swing_deg * clampf(speed / 2.0, 0.0, 1.0) * (1.0 - flying)
 	_add(turns, "ArmL", Vector3(-step + tuck_deg * flying, 0, 0))

@@ -5,7 +5,7 @@ extends DemonBoss
 
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
 ## Metres left between its middle and the commander when it stops before it, or hauls it in.
-const JAW_ROOM := 2.3
+const JAW_ROOM := 4.8
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()

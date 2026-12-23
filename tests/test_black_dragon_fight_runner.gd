@@ -225,5 +225,5 @@ func test_ghost() -> void:
 	var ghost := (load("res://entities/enemy/demon/boss/models/black_dragon_model.tscn") as PackedScene).instantiate() as BlackDragonModel
 	level.add_child(ghost)
 	await frames(20)
-	assert_true(ghost != null and ghost.position.y == 0.0 and ghost.find_children("*", "MeshInstance3D").size() > 30, "its model stands alone")
+	assert_true(ghost != null and ghost.position.y == 0.0 and (ghost.find_child("WingLOpen") as Node3D).visible, "its model stands alone, wings open")
 	ghost.queue_free()

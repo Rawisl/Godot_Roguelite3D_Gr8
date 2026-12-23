@@ -9,14 +9,14 @@ extends DemonBossData
 @export_group("Anchor")
 ## Metres it may walk from the anchor, and how much farther its head and its chains strike.
 @export var chain_length: float = 8.0
-@export var strike_reach: float = 4.0
+@export var strike_reach: float = 6.5
 ## Metres to the target it drives the anchor in at.
-@export var plant_gap: float = 4.5
+@export var plant_gap: float = 7.6
 ## Game seconds the target stays out of reach before it tears the anchor out, and its pace while it hauls it along.
 @export var drag_after: float = 2.5
 @export var drag_speed: float = 0.7
 ## Metres behind it the anchor is hauled.
-@export var trail_length: float = 4.0
+@export var trail_length: float = 5.5
 
 @export_group("Cage")
 ## Game seconds the cage stands, and the blows one stake takes.

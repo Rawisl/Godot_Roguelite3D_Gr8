@@ -1,7 +1,8 @@
 class_name DemonLordModel
 extends DemonBossModel
-## The Demon Lord out of plain blocks. The plates (children named Plate...) are its armour: gone in the third stage,
-## when the wings show. Under a false lord it stands in armour and strikes with it.
+## The Demon Lord. The plates (children named Plate...) are its armour: those named PlateWhole... break off in the
+## second stage, where cracks (Crack...) show, the rest in the third, when the wings and what grew under it (Growth...)
+## show and the jaws in its breast (MawL, MawR) stand open. Under a false lord it stands in armour and strikes with it.
 
 const POSES_OWN: Dictionary[StringName, Dictionary] = {
 	&"plant": {"ArmL": [Vector3(-165, 0, -18), Vector3(-45, 0, -12)], "ArmR": [Vector3(-165, 0, 18), Vector3(-45, 0, 12)],
@@ -13,10 +14,14 @@ const POSES_OWN: Dictionary[StringName, Dictionary] = {
 			"LegL": [Vector3(-40, 0, 0), Vector3(-40, 0, 0)], "LegR": [Vector3(40, 0, 0), Vector3(40, 0, 0)]},
 }
 
+## Degrees each jaw in its breast stands open by in the third stage.
+@export var maw_deg: float = 52.0
+
 var _double: LordDouble
 var _plates: Array[Node] = []
 var _wings: Array[Node] = []
 var _shown_stage := 0
+var _maws: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -27,6 +32,8 @@ func _ready() -> void:
 	_double = node as LordDouble
 	_plates = find_children("Plate*", "Node3D", true, false)
 	_wings = find_children("Wing?", "Node3D", true, false)
+	for maw: String in ["MawL", "MawR"]:
+		_maws.append(find_child(maw) as Node3D)
 	_dress(1)
 
 
@@ -43,7 +50,13 @@ func _process(delta: float) -> void:
 func _dress(stage: int) -> void:
 	_shown_stage = stage
 	for plate: Node3D in _plates:
-		plate.visible = stage < 3
+		plate.visible = stage < 2 if plate.name.begins_with("PlateWhole") else stage < 3
+	for crack: Node3D in find_children("Crack*", "Node3D", true, false):
+		crack.visible = stage == 2
+	for growth: Node3D in find_children("Growth*", "Node3D", true, false):
+		growth.visible = stage >= 3
+	for i in _maws.size():
+		_maws[i].rotation.y = deg_to_rad(maw_deg) * (1.0 if i == 0 else -1.0) if stage >= 3 else 0.0
 	for wing: Node3D in _wings:
 		wing.visible = stage >= 3
 

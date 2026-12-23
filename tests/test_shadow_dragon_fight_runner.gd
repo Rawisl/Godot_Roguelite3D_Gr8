@@ -137,7 +137,7 @@ func test_split() -> void:
 	var at_first := flat(copies[0].global_position, commander.global_position)
 	await until(func() -> bool: return commander.health.hp < hp, 8.0)
 	assert_true(commander.health.hp < hp, "the copies come and bite")
-	assert_true(at_first > 2.0 and flat(copies[0].global_position, commander.global_position) < 5.0, "walking up to the commander")
+	assert_true(at_first > 2.0 and flat(copies[0].global_position, commander.global_position) < boss.own().attack_range + 0.5, "walking up to the commander")
 	var victim := copies[0]
 	victim.take_damage(sword_hit(9999))
 	assert_true(not victim.is_dead, "one hit does not break a copy")
@@ -181,15 +181,15 @@ func test_dark() -> void:
 	var none := copy.find_child("ShadowDragonModel", true, false).find_child("Eyes", true, false) as Node3D
 	assert_true(eyes.is_visible_in_tree() and not none.is_visible_in_tree(), "only the true one has red eyes")
 	var whole := _shown_meshes(copy)
-	assert_true(whole > 30 and _shown_meshes(boss) == whole + 3, "else they look the same")
+	assert_true(whole > 10 and _shown_meshes(boss) == whole + 1, "else they look the same")
 	commander.global_position = at(31.0, HOME_DEG - 60.0)
 	await until(func() -> bool: return boss.lost_in_dark, 8.0)
-	assert_true(boss.lost_in_dark and copy.in_dark and _shown_meshes(boss) == 3 and eyes.is_visible_in_tree(), "in the dark its eyes are all that shows")
+	assert_true(boss.lost_in_dark and copy.in_dark and _shown_meshes(boss) == 1 and eyes.is_visible_in_tree(), "in the dark its eyes are all that shows")
 	var veil := copy.get_node(^"DarkVeil")
 	assert_true(_shown_meshes(copy) == 0 and (veil.get_node(^"Eyes") as MeshInstance3D).mesh == null, "and nothing of a copy")
 	commander.global_position = at(31.0, HOME_DEG)
 	await until(func() -> bool: return not copy.in_dark, 3.0)
-	assert_true(_shown_meshes(copy) == whole and _shown_meshes(boss) == whole + 3, "in the light both show whole again")
+	assert_true(_shown_meshes(copy) == whole and _shown_meshes(boss) == whole + 1, "in the light both show whole again")
 	await clean()
 
 

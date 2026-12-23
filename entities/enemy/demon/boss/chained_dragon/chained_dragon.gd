@@ -9,9 +9,9 @@ const TETHER := "res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.ts
 ## The moves that break a chain, by the stage that starts with them. Never picked: they are due.
 const BREAKS: Dictionary[int, StringName] = {2: &"break_leg_chain", 3: &"break_wing_chain"}
 ## Where a chain leaves its collar, in its own space.
-const COLLAR := Vector3(0.0, 1.5, 0.9)
+const COLLAR := Vector3(0.0, 4.0, 4.0)
 ## Metres its head reaches past its body, and the game seconds it shoots out in.
-const HEAD_REACH := 2.4
+const HEAD_REACH := 6.5
 const LUNGE_TIME := 0.14
 ## A strip that starts against a rock is still this long.
 const LEAST_STRIP := 2.0

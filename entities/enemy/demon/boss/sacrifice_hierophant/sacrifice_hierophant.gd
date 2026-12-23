@@ -16,7 +16,7 @@ const THREAD := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/bl
 const SACRIFICES: Array[StringName] = [&"sacrifice_demon", &"call_offerlings", &"ring_of_sacrifice", &"last_rite"]
 const ORB_RADIUS := 0.6
 ## Metres above its head the orbs hang while it calls them.
-const ORB_HEIGHT := 3.2
+const ORB_HEIGHT := 4.4
 ## Metres a drop of blood falls from.
 const DROP_HEIGHT := 12.0
 ## Metres of open floor round a place something is set down at.

@@ -10,7 +10,7 @@ const TRAP := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_tra
 const RING := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_ring.tscn")
 const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
 ## Metres above its feet the channel bar hangs, and how much bigger than a demon's it is.
-const BAR_HEIGHT := 3.9
+const BAR_HEIGHT := 6.0
 const BAR_SCALE := 1.7
 
 ## True while the guard stands: the model wears its red rim by it.

@@ -1,7 +1,7 @@
 class_name SacrificeHierophantModel
 extends DemonBossModel
-## The Sacrifice Hierophant in plain blocks. It glides in its robe instead of walking, drops of blood circle it, faster
-## while it casts, and a shell stands round it as long as its altar does.
+## The Sacrifice Hierophant. It glides on the heap it grew from instead of walking, drops of blood circle it, faster
+## while it casts, the hands over its head part round a heart of blood while it sacrifices, and a shell stands round it as long as its altar does.
 
 const OWN_POSES: Dictionary[StringName, Dictionary] = {
 	# The scythe is held upright: a raised arm turns it back by as much, the reaping one lays it out ahead.
@@ -26,14 +26,19 @@ const OWN_POSES: Dictionary[StringName, Dictionary] = {
 @export var halo_cast_speed: float = 0.9
 @export var hover: float = 0.12
 @export var hover_drift: float = 0.08
+## Degrees each of the praying hands opens by for a rite.
+@export var pray_deg: float = 30.0
 
-@onready var _halo := %Halo as Node3D
+@onready var _halo := find_child("Halo") as Node3D
+@onready var _pray_l := find_child("PrayL") as Node3D
+@onready var _pray_r := find_child("PrayR") as Node3D
 @onready var _shell := %Shell as Node3D
 
 
 func _ready() -> void:
 	super()
 	_shell.visible = false
+	show_part("Offering", false)
 	_shell.add_to_group(DarkVeil.SHOWN_GROUP)
 	_shell.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 
@@ -48,5 +53,10 @@ func _process(delta: float) -> void:
 		return
 	position.y += hover + sin(_clock * 1.8) * hover_drift
 	_halo.rotation.y += TAU * delta * (halo_cast_speed if _boss != null and _boss.move != null else halo_speed)
+	var rite := _boss != null and _boss.move != null and SacrificeHierophant.SACRIFICES.has(_boss.move.id)
+	show_part("Offering", rite)
+	var part_by := deg_to_rad(pray_deg) if rite else 0.0
+	_pray_l.rotation.z = lerp_angle(_pray_l.rotation.z, -part_by, minf(1.0, delta * follow))
+	_pray_r.rotation.z = lerp_angle(_pray_r.rotation.z, part_by, minf(1.0, delta * follow))
 	var priest := _boss as SacrificeHierophant
 	_shell.visible = priest != null and priest.is_shielded()

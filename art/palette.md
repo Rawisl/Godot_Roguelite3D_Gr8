@@ -1070,7 +1070,6 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | dark_point_road | từ `#1B191F` tới `#575658`, mép hòa vào màu sàn | Vệt đất xói mòn của lane và vùng đất mòn quanh kết giới, chìm vào sàn khi không có quái | `art/materials/dark_point_road.tres` (`track_dark`, `track_light`, `track_start`, `track_end`; mọi thông số `ground_*`, `hub*`, `spawn*` giữ giống `dark_point_floor.tres`). Chỉnh bằng scene `tests/dark_point_ground_lab.tscn` (F6), nó ghi cả hai file; texture `art/textures/dark_point_lane_track.png`, `dark_point_hub.png` |
 | dark_point_lane_awake | tím `#B60BFF`, rune lúc ngủ `#6B5C85` | Lane có quái: vết nứt phát sáng chạy về kết giới, rune và cột sáng trên cọc đá hai bên | `art/materials/dark_point_lane_glow.tres`, `dark_point_lane_rune.tres`, `dark_point_lane_shaft.tres`; khoảng cách cọc ở `levels/dark_point/lane_guide.gd` |
 | dark_point_stone | đá `#302F34`, mặt trên `#4D4B51`, tro `#65626A`, cột `#2A292F`, đá đẽo `#69656A`, rễ `#29262A`, xương `#7C7468`; tinh thể `#40CFFF`, khe bệ tế `#931A30` | Mọi model của map: màu nằm ở đỉnh mesh, dùng chung một vật liệu | màu từng loại ở file Blender của map; độ sáng chung ở `brightness`, `tint`, `shine` trong `art/materials/dark_point_stone.tres` |
-| dark_point_home_props | áo choàng `#5C3375` | Áo choàng của Chúa quỷ | `art/materials/dark_point_cloth.tres` |
 | dark_point_light | nền trời, ánh sáng nền và đèn hướng tím nhạt | Ánh sáng chung của map | `levels/dark_point/build_dark_point.gd` (`_build_look`), chạy lại builder để ghi vào level |
 
 ## Quân quỷ của Điểm hắc ám
@@ -1078,11 +1077,11 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | demon_body | da đỏ sẫm `#6B2126`, da tím đen `#332445`, xương `#CCB894`, sắt `#454A59`, đá `#4D4057` | Thân các boss quỷ dựng bằng khối, bệ tế, khung cổng | `art/materials/demon_skin.tres`, `demon_hide.tres`, `demon_bone.tres`, `demon_iron.tres`, `demon_stone.tres` |
-| demon_flesh | da tím xám `#3A3149` tới `#675B73`, xương `#8F8998`, nội tạng `#622339`, màu nằm sẵn ở đỉnh lưới của từng model | Da, xương và nội tạng của 11 quân quỷ và Quỷ xác khổng lồ | `art/materials/demon_flesh.tres` (`albedo_color` nhuộm hoặc làm tối cả đàn), vân ở `art/textures/demon_flesh.png` |
+| demon_flesh | da tím xám `#3A3149` tới `#675B73`, xương `#8F8998`, nội tạng `#622339`, màu nằm sẵn ở đỉnh lưới của từng model | Da, xương và nội tạng của 11 quân quỷ, Quỷ xác khổng lồ và 7 boss map 3 | `art/materials/demon_flesh.tres` (`albedo_color` nhuộm hoặc làm tối cả đàn), vân ở `art/textures/demon_flesh.png` |
+| demon_boss_glow | máu `#7C0F27`, vết nứt mai `#B3203F`, trứng nở `#5B4590` | Chậu máu và tim máu của Huyết tế sư, vết nứt của Chúa quỷ ở pha 2, ổ trứng mở của Long hậu | `art/materials/demon_gore.tres`, `demon_crack.tres`, `demon_sac.tres` (`emission_energy_multiplier`) |
 | demon_eye | `#FF315D` | Mắt của các quân quỷ | `art/materials/demon_eye.tres` (`emission_energy_multiplier`) |
-| demon_glow | cam `#FF6B14` (lửa của boss), tím `#B840FF` (cổng, gai), tím lạnh `#9274D6` (thiên thạch, hút năng lượng), đỏ `#F21F40` (hiến tế), xanh ngọc `#4DA88A` (miễn nhiễm), đỏ tím `#6B1238` (dịch tiêu hóa) | Mắt, chi tiết phát sáng và gai bắn lên từ đòn, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_magic.tres`, `demon_blood.tres`, `demon_ward.tres`, `demon_bile.tres` |
+| demon_glow | cam `#FF6B14` (rồng non, trứng, thiên thạch), tím `#B840FF` (cổng, gai), tím lạnh `#9274D6` (thiên thạch, hút năng lượng), đỏ `#F21F40` (hiến tế), xanh ngọc `#4DA88A` (miễn nhiễm), đỏ tím `#6B1238` (dịch tiêu hóa) | Mắt, chi tiết phát sáng và gai bắn lên từ đòn, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_magic.tres`, `demon_blood.tres`, `demon_ward.tres`, `demon_bile.tres` |
 | demon_bile_ring | viền `#9E2457`, nền `#52082B` mờ 18% | Vòng hơi độc quanh Lò lửa sống, hiện cả trong tối | `art/materials/demon_bile_ring.tres` (`rim_color`, `fill_color`, `rim_width`, `tongues`, `speed`) |
-| demon_fire_pool | viền `#FFC733`, nền `#FF660A` mờ 55% | Vũng lửa của các boss | `art/materials/demon_fire_pool.tres` |
 | demon_bile_pool | viền `#B32E66`, nền `#4D0829` mờ 62% | Vũng dịch tiêu hóa hình nón Lò lửa sống phun ra | `art/materials/demon_bile_pool.tres` |
 | demon_gore_ring | viền `#9E1A38`, nền `#59081F` mờ 45% | Vũng máu thịt của Xác chồng, làm chậm chỉ huy | `art/materials/demon_gore_ring.tres` |
 | demon_ward_ring | viền `#73E6BF`, nền mờ 7% | Vòng miễn nhiễm | `art/materials/demon_ward_ring.tres` |
@@ -1092,8 +1091,8 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
 | demon_link | `#F23359` | Sợi máu của Kẻ đổi mạng lúc chết | `art/materials/demon_link.tres` |
 | blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
-| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Hắc long ra đòn | `art/materials/black_dragon_fire.tres` |
-| black_dragon_fire_pool | viền `#FF9433`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Hắc long | `art/materials/black_dragon_fire_pool.tres` |
+| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Hắc long, Long hậu và Xích long ra đòn | `art/materials/black_dragon_fire.tres` |
+| black_dragon_fire_pool | viền `#9E57F2`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Hắc long, Long hậu và Xích long | `art/materials/black_dragon_fire_pool.tres` |
 | brood_queen_guard | `#59FFCC` mờ 38% | Vòm che rồng non của Long hậu | `art/materials/brood_queen_guard.tres` |
 | brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
 | brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
@@ -1120,7 +1119,6 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | sacrifice_hierophant_band | `#FF142E` mờ 38% | Vành sắp nổ của Tự hiến cuối | `art/materials/sacrifice_hierophant_band.tres` |
 | sacrifice_hierophant_front | `#FF8C99` | Mép sáng của Tự hiến cuối | `art/materials/sacrifice_hierophant_front.tres` |
 | sacrifice_hierophant_shield | lõi `#FF808C`, quầng `#FF1433` | Khiên khi bệ còn đứng | `art/materials/sacrifice_hierophant_shield.tres` |
-| chained_dragon_scale | `#665C54` | Da Xích long | `art/materials/chained_dragon_scale.tres` |
 | chained_dragon_iron | `#804224` | Vòng cổ, cùm và xích | `art/materials/chained_dragon_iron.tres` |
 | chained_dragon_bond | `#0D0814`, ánh `#6B1AB8` | Xích đen nối với quỷ | `art/materials/chained_dragon_bond.tres` |
 | seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |

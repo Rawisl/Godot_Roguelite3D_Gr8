@@ -10,6 +10,10 @@
 radius = 0.9
 height = 3.2
 
+[sub_resource type="CapsuleShape3D" id="Hurt"]
+radius = 1.7
+height = 5.6
+
 [sub_resource type="PlaneMesh" id="Plane"]
 material = ExtResource("m")
 size = Vector2(1, 1)
@@ -31,5 +35,5 @@ cast_shadow = 0
 mesh = SubResource("Plane")
 
 [node name="CollisionShape3D" parent="HurtBox" index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-shape = SubResource("Body")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+shape = SubResource("Hurt")

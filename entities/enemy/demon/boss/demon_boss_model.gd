@@ -1,10 +1,10 @@
 class_name DemonBossModel
 extends Node3D
-## Moves a dark point boss built out of plain blocks by what its DemonBoss says: the pose of the running move, wound
-## up and then thrown, a walk, wings that beat while it is in the air. It changes nothing on the boss, so a real model
-## with clips can take its place.
+## Moves a dark point boss made of loose parts by what its DemonBoss says: the pose of the running move, wound up and
+## then thrown, a walk, wings that beat while it is in the air. It changes nothing on the boss, so a model with clips
+## can take its place.
 ## Looks for children by name at any depth, each optional: Body, Head, Jaw, ArmL, ArmR, LegL, LegR, WingL, WingR,
-## Tail, Weapon.
+## Tail, Weapon. A wing may hold two shapes, WingLFold and WingLOpen (WingRFold, WingROpen): open_wings picks one.
 
 const PARTS: Array[String] = ["Body", "Head", "Jaw", "ArmL", "ArmR", "LegL", "LegR", "WingL", "WingR", "Tail", "Weapon"]
 ## Pose -> part -> [degrees at the end of the wind-up, degrees as the blow lands]. An arm swings up with a negative x.
@@ -37,6 +37,8 @@ const POSES: Dictionary[StringName, Dictionary] = {
 @export var flap_speed: float = 9.0
 ## How fast the parts follow a pose.
 @export var follow: float = 14.0
+## How much of the body's lean back the tail makes up for, so that the end of a long one stays out of the ground.
+@export_range(0.0, 1.0) var tail_level: float = 0.0
 
 var _boss: DemonBoss
 var _parts: Dictionary[String, Node3D] = {}
@@ -45,6 +47,8 @@ var _turn: Dictionary[String, Vector3] = {}
 var _phase := 0.0
 var _clock := 0.0
 var _lift := 0.0
+var _folded: Array[Node] = []
+var _opened: Array[Node] = []
 
 
 func _ready() -> void:
@@ -58,6 +62,23 @@ func _ready() -> void:
 			_parts[part] = found
 			_rest[part] = found.transform
 			_turn[part] = Vector3.ZERO
+	_folded = find_children("Wing?Fold")
+	_opened = find_children("Wing?Open")
+	open_wings(false)
+
+
+func open_wings(open: bool) -> void:
+	for wing: Node3D in _folded:
+		wing.visible = not open
+	for wing: Node3D in _opened:
+		wing.visible = open
+
+
+## Shows or hides a part by name, one the model does not have too.
+func show_part(part_name: String, shown: bool) -> void:
+	var part := find_child(part_name) as Node3D
+	if part != null:
+		part.visible = shown
 
 
 ## Poses of this boss's own, looked up before the shared ones. Override.
@@ -81,6 +102,7 @@ func _process(delta: float) -> void:
 			turn.x += sin(_phase) * leg_swing_deg * walk * (1.0 if part == "LegL" else -1.0)
 		elif part == "Tail":
 			turn.y += sin(_clock * 1.7) * tail_sway_deg
+			turn.x -= minf((wanted.get("Body", Vector3.ZERO) as Vector3).x, 0.0) * tail_level
 		elif (part == "WingL" or part == "WingR") and _lift > 0.2:
 			turn.z += sin(_clock * flap_speed) * flap_deg * (1.0 if part == "WingL" else -1.0)
 		_turn[part] = _turn[part].lerp(turn, minf(1.0, delta * follow))

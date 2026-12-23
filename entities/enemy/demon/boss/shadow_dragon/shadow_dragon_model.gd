@@ -1,7 +1,7 @@
 class_name ShadowDragonModel
 extends DemonBossModel
-## The Shadow Dragon's blocks: a long thin body whose tail (children named Coil...) winds behind it, and two red eyes
-## that show in the dark as well. Under a false copy it moves the same but has no eyes.
+## The Shadow Dragon: a long lean body whose tail (children named Coil...) winds behind it, and two red eyes that show in
+## the dark as well. It comes apart as it melts into the ground. Under a false copy it moves the same but has no eyes.
 
 const OWN_POSES := {
 	&"bite": {"Head": [Vector3(-34, 0, 0), Vector3(28, 0, 0)], "Jaw": [Vector3(40, 0, 0), Vector3(2, 0, 0)],
@@ -22,6 +22,10 @@ const OWN_POSES := {
 			"WingL": [Vector3(0, 0, -30), Vector3(0, 0, -50)], "WingR": [Vector3(0, 0, 30), Vector3(0, 0, 50)]},
 }
 
+## Open wings for this one.
+const WIDE_POSE := &"howl"
+const MELT_POSE := &"melt"
+
 @export var coil_deg: float = 16.0
 @export var coil_speed: float = 2.6
 @export var fin_sway_deg: float = 7.0
@@ -39,6 +43,7 @@ func _ready() -> void:
 		node = node.get_parent()
 	_double = node as ShadowDouble
 	_coils = find_children("Coil*", "Node3D", true, false)
+	show_part("Loose", false)
 	_neck = find_child("Neck") as Node3D
 	if _neck != null:
 		_neck_rest = _neck.transform
@@ -63,6 +68,10 @@ func _process(delta: float) -> void:
 	super(delta)
 	if TimeManager.is_paused or (_boss != null and _boss.is_dead):
 		return
+	if _boss != null:
+		var posing := maxf(_boss.pose_wind, _boss.pose_blow) > 0.0
+		open_wings(posing and _boss.pose == WIDE_POSE)
+		show_part("Loose", posing and _boss.pose == MELT_POSE)
 	for i in _coils.size():
 		(_coils[i] as Node3D).rotation.y = deg_to_rad(coil_deg) * sin(_clock * coil_speed - (i + 1) * 0.9)
 	if _neck != null:

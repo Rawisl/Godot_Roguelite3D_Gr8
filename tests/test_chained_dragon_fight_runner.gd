@@ -34,9 +34,9 @@ func test_chain() -> void:
 	var tether := boss.tether()
 	assert_true(tether != null and not tether.planted, "it comes with its anchor in tow")
 	await until(func() -> bool: return tether.planted, 8.0)
-	assert_true(tether.planted and boss.gap_to(commander) < 5.0, "and drives it in once it is near")
+	assert_true(tether.planted and boss.gap_to(commander) < boss.own().plant_gap + 0.5, "and drives it in once it is near")
 	var spot := tether.global_position
-	assert_true(flat(spot, boss.global_position) < 4.6, "a chain behind itself")
+	assert_true(flat(spot, boss.global_position) < boss.own().trail_length + 0.6, "a chain behind itself")
 	# The commander teases it round and round, just outside the chain.
 	var seen := {"far": 0.0, "moved": 0.0}
 	for turn in 8:
@@ -57,7 +57,7 @@ func test_chain() -> void:
 	await until(func() -> bool:
 		trailing[0] = maxf(trailing[0], flat(boss.global_position, tether.global_position))
 		return tether.planted, 14.0)
-	assert_true(tether.planted and boss.gap_to(commander) < 5.0 and flat(tether.global_position, spot) > 5.0, "after its target, and drives it in anew")
+	assert_true(tether.planted and boss.gap_to(commander) < boss.own().plant_gap + 0.5 and flat(tether.global_position, spot) > 5.0, "after its target, and drives it in anew")
 	assert_true(trailing[0] < 9.6, "the anchor never falls behind (%.1f m)" % trailing[0])
 	await clean()
 	assert_true(left("DragonTether").is_empty(), "no anchor stays without its dragon")
@@ -68,14 +68,14 @@ func test_walk_in() -> void:
 	await put_commander(at(14.0, HOME_DEG))
 	var boss := _dragon(at(50.0, HOME_DEG))
 	await until(func() -> bool: return boss.tether() != null and boss.tether().planted, 25.0)
-	assert_true(boss.tether().planted and boss.gap_to(commander) < 5.0, "it reaches a commander by the barrier from the spawn zone")
+	assert_true(boss.tether().planted and boss.gap_to(commander) < boss.own().plant_gap + 0.5, "it reaches a commander by the barrier from the spawn zone")
 	commander.health.hp = 0
 	await frames(3)
 	boss.global_position = at(50.0, HOME_DEG)
 	await until(func() -> bool: return not boss.tether().planted, 3.0)
 	assert_true(flat(boss.global_position, at(50.0, HOME_DEG)) < 6.0, "carried off, it takes its anchor along")
 	await until(func() -> bool: return boss.tether().planted, 25.0)
-	assert_true(boss._target == barrier and boss.tether().planted and boss.gap_to(barrier) < 5.0, "and the barrier")
+	assert_true(boss._target == barrier and boss.tether().planted and boss.gap_to(barrier) < boss.own().plant_gap + 0.5, "and the barrier")
 	boss._rest = 0.0
 	var hp := barrier.health.hp
 	await until(func() -> bool: return barrier.health.hp < hp, 12.0)
@@ -107,7 +107,7 @@ func test_reach() -> void:
 	assert_true(worst[0] > 9.0 and worst[0] <= limit + 0.05, "no blow leaves the circle of the chain (%.1f of %.1f m)" % [worst[0], limit])
 	assert_true(flat(boss.global_position, anchor[0]) <= boss.own().chain_length + 0.02, "nor does the dragon")
 	boss._target = commander
-	commander.global_position = (anchor[0] as Vector3) + at(1.0, HOME_DEG - 90.0) * 14.0
+	commander.global_position = (anchor[0] as Vector3) + at(1.0, HOME_DEG - 90.0) * (limit + 2.0)
 	assert_true(not boss.boss().moves.any(func(m: DemonBossMove) -> bool: return boss._may_use(m, 6.0)), "past it nothing is even tried")
 	EventBus.telegraph_started.disconnect(on_circle)
 	EventBus.melee_telegraph_started.disconnect(on_strip)

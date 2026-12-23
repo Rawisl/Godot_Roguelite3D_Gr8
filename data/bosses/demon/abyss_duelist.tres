@@ -4,19 +4,19 @@
 [ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="4_blow"]
-[ext_resource type="Material" path="res://art/materials/demon_fire_pool.tres" id="5_pool"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_fire.tres" id="5_pool"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/abyss_duelist/planted_sword.tscn" id="6_sword"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
-size = Vector3(1.7, 2.8, 1.5)
-center = Vector3(0, 1.4, 0)
+size = Vector3(2.4, 4.6, 1.9)
+center = Vector3(0, 2.3, 0)
 
 [sub_resource type="Resource" id="Move_three_cuts"]
 script = ExtResource("2_move")
 id = &"three_cuts"
 weight = 2.0
-max_range = 5.0
+max_range = 5.8
 cooldown = 2.5
 windup = 0.6
 recover = 1.0
@@ -24,14 +24,14 @@ hits = 3
 gap = 0.72
 pose = &"sweep"
 ground = 4
-size = 4.2
+size = 5.0
 arc_deg = 110.0
 power = 0.7
 
 [sub_resource type="Resource" id="Move_guard"]
 script = ExtResource("2_move")
 id = &"guard"
-max_range = 5.0
+max_range = 5.8
 cooldown = 9.0
 hits_barrier = false
 windup = 0.6
@@ -39,7 +39,7 @@ recover = 0.9
 duration = 2.2
 pose = &"guard"
 ground = 4
-size = 4.4
+size = 5.2
 arc_deg = 100.0
 power = 1.3
 push = 2.0
@@ -56,7 +56,7 @@ windup = 0.7
 recover = 1.0
 pose = &"crouch"
 ground = 3
-size = 4.2
+size = 5.0
 width = 1.8
 arc_deg = 120.0
 
@@ -121,25 +121,25 @@ push = 4.0
 [sub_resource type="Resource" id="Move_spin"]
 script = ExtResource("2_move")
 id = &"spin"
-max_range = 3.5
+max_range = 4.3
 cooldown = 7.0
 windup = 0.8
 recover = 1.1
 hits = 3
 gap = 0.6
 pose = &"whirl"
-size = 3.8
+size = 4.6
 power = 0.7
 
 [sub_resource type="Resource" id="Move_echo"]
 script = ExtResource("2_move")
 id = &"echo"
-max_range = 4.5
+max_range = 5.3
 windup = 0.7
 recover = 0.9
 pose = &"sweep"
 ground = 4
-size = 4.6
+size = 5.4
 arc_deg = 120.0
 power = 0.9
 
@@ -148,7 +148,7 @@ script = ExtResource("2_move")
 id = &"twin_flurry"
 first_stage = 2
 weight = 1.6
-max_range = 5.0
+max_range = 5.8
 cooldown = 11.0
 windup = 0.6
 recover = 1.4
@@ -156,7 +156,7 @@ hits = 6
 gap = 0.68
 pose = &"sweep"
 ground = 4
-size = 4.2
+size = 5.0
 arc_deg = 110.0
 power = 0.7
 
@@ -195,7 +195,7 @@ display_name_key = "enemy.abyss_duelist"
 base_hp = 1300
 base_damage = 14
 attack_interval = 1.1
-attack_range = 2.8
+attack_range = 3.6
 move_speed = 4.2
 anim_walk = &"move/Walking_A"
 knockback_immune = true

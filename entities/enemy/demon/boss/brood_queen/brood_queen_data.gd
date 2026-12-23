@@ -22,7 +22,7 @@ extends DemonBossData
 ## Share of its whole HP every whelp gets back.
 @export_range(0.0, 1.0) var feed_heal: float = 0.6
 ## How near the demon must still be when her jaws close.
-@export var bite_reach: float = 4.5
+@export var bite_reach: float = 6.5
 
 @export_group("Vengeance")
 ## What each dead whelp adds to all her damage, and the most of it.

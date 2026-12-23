@@ -59,7 +59,7 @@ func test_hook() -> void:
 	hp = commander.health.hp
 	await until(func() -> bool: return boss.move_time > m.windup + DemonBoss.PULL_TIME + 0.1, 3.0)
 	var gap := flat(commander.global_position, boss.global_position)
-	assert_true(gap < 4.0 and gap > 1.5, "the hook hauls the commander to its jaws (%.1f m)" % gap)
+	assert_true(gap < ChainedDragon.JAW_ROOM + 1.0 and gap > ChainedDragon.JAW_ROOM - 1.0, "the hook hauls the commander to its jaws (%.1f m)" % gap)
 	assert_true(marks == 1 and commander.health.hp == hp, "the bite is marked before it comes")
 	await until(func() -> bool: return boss.move == null, 5.0)
 	assert_true(commander.health.hp < hp, "then it bites")

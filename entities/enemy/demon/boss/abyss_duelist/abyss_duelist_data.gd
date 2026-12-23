@@ -10,7 +10,7 @@ extends DemonBossData
 @export var second_sword_cuts: int = 1
 ## Metres it steps after the target between two cuts, and how near it steps up.
 @export var step_length: float = 1.5
-@export var step_stop: float = 2.2
+@export var step_stop: float = 3.0
 ## Times the wind-up and the power of the last cut of the plain chain.
 @export var last_cut_windup: float = 1.6
 @export var last_cut_power: float = 1.4

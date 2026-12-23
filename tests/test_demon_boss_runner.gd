@@ -10,6 +10,7 @@ func run() -> void:
 	test_waves()
 	await test_plain_move()
 	await test_choice()
+	test_parts()
 	await test_targets()
 	await test_ground()
 	await test_props()
@@ -91,6 +92,8 @@ func test_choice() -> void:
 	var far := _plain(&"far", DemonBossMove.Ground.SELF)
 	far.min_range = 6.0
 	far.max_range = 20.0
+	# From where a large boss stands it still reaches the barrier.
+	far.size = 8.0
 	var late := _plain(&"late", DemonBossMove.Ground.SELF)
 	late.first_stage = 2
 	late.once = true
@@ -108,6 +111,26 @@ func test_choice() -> void:
 	await frames(2)
 	assert_true(boss.stage == 3, "the third stage follows")
 	await clean()
+
+
+## The parts the model scripts move, show and hide, by name: a new export of a model must keep them.
+func test_parts() -> void:
+	var limbs: Array[String] = ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"]
+	var dragon: Array[String] = ["Jaw", "Tail", "WingL", "WingR", "WingLFold", "WingLOpen", "WingRFold", "WingROpen"]
+	var wanted: Dictionary[StringName, Array] = {
+		&"black_dragon": limbs + dragon,
+		&"brood_queen": limbs + ["Jaw", "Tail", "WingL", "WingR", "BroodFull", "BroodOpen", "Wrath"],
+		&"chained_dragon": limbs + dragon + ["WingChain", "WingEnds", "ChainDrag", "ChainDragL", "ChainDragR", "ChainTaut", "LegEndL", "LegEndR"],
+		&"shadow_dragon": limbs + dragon + ["Neck", "Eyes", "Coil1", "Coil2", "Coil3", "Loose"],
+		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
+		&"sacrifice_hierophant": ["Body", "Head", "ArmL", "ArmR", "Weapon", "Halo", "PrayL", "PrayR", "Offering"],
+		&"demon_lord": limbs + ["Weapon", "WingL", "WingR", "MawL", "MawR", "PlateChest", "PlateWholeMask", "CrackChest", "GrowthBack"],
+	}
+	for id in wanted:
+		var model := (load("res://entities/enemy/demon/boss/models/%s_model.tscn" % id) as PackedScene).instantiate() as DemonBossModel
+		var missing := wanted[id].filter(func(part: String) -> bool: return not model.find_child(part) is MeshInstance3D)
+		assert_true(missing.is_empty(), "%s has every part that moves or changes %s" % [id, missing])
+		model.free()
 
 
 func test_targets() -> void:

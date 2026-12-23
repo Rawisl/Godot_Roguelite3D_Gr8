@@ -1,7 +1,7 @@
 class_name AbyssDuelistModel
 extends DemonBossModel
-## The Abyss Duelist in plain blocks. On top of the shared poses it has its own, a second sword that shows from the
-## second stage on, a red rim while it guards and a whirl. An echo wears the same model without a boss and is told
+## The Abyss Duelist. On top of the shared poses it has its own, a second sword it draws from its back in the second
+## stage, a back that is bare while its three swords stand in the ground, a red rim while it guards and a whirl. An echo wears the same model without a boss and is told
 ## its pose.
 
 const RIM := preload("res://art/materials/abyss_duelist_rim.tres")
@@ -31,6 +31,8 @@ const OWN_POSES: Dictionary[StringName, Dictionary] = {
 var held_pose: StringName = &""
 var _held_wind := 0.0
 var _held_blow := 0.0
+var _two_swords := false
+var _planted := false
 var _rim: Array[MeshInstance3D] = []
 
 
@@ -50,9 +52,15 @@ func own_poses() -> Dictionary:
 
 
 func show_second_sword(shown: bool) -> void:
-	var sword := find_child("SecondSword") as Node3D
-	if sword != null:
-		sword.visible = shown
+	_two_swords = shown
+	show_part("SecondSword", shown)
+	_show_back()
+
+
+func _show_back() -> void:
+	show_part("BackSword1", not _planted)
+	show_part("BackSword2", not _planted and not _two_swords)
+	show_part("BackSword3", not _planted)
 
 
 func copy_pose(pose_name: StringName, wind: float, blow: float) -> void:
@@ -61,7 +69,7 @@ func copy_pose(pose_name: StringName, wind: float, blow: float) -> void:
 	_held_blow = blow
 
 
-## A shell round every block, grown and seen from inside only: an outline. It is not part of the body, so the dark
+## A shell round every part, grown and seen from inside only: an outline. It is not part of the body, so the dark
 ## and the hit flash leave it alone.
 func _build_rim() -> void:
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
@@ -85,6 +93,9 @@ func _process(delta: float) -> void:
 	if not _rim.is_empty() and _rim[0].visible != duelist.guarding:
 		for shell in _rim:
 			shell.visible = duelist.guarding
+	if duelist.channeling != _planted:
+		_planted = duelist.channeling
+		_show_back()
 	if TimeManager.is_paused:
 		return
 	if duelist.spinning:
