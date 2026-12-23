@@ -2,7 +2,8 @@ extends "res://levels/cave/enemies/two_head_boss.gd"
 ## Cai Nguc, the jailer. Close in it cleaves and swings; at a distance it casts its grapnel down a
 ## line, drags the commander it hooks to its feet and stamps. While the chain whirls overhead it
 ## follows the commander and leads its run; the line shows, fixed, only for the last moment before
-## the throw. Dash through it, or cut across it late. Up close, when the hook is spent, it lets the
+## the throw. Dash through it, or cut across it late. Hooked, the commander gets its dash back as it
+## lands at the jailer's feet: the stamp reaches further than it can run, not than it can dash. Up close, when the hook is spent, it lets the
 ## chain out round itself and walks on the commander inside the whirl.
 
 const Chain := preload("res://levels/cave/enemies/chain_fx.gd")
@@ -67,7 +68,6 @@ func _begin(id: StringName, _target: Node3D) -> void:
 		WHIRL:
 			_whirl_hit_left = 0.0
 			_chain = Chain.new()
-			_chain.with_hook = false
 			add_child(_chain)
 			play_anim(CHOP_CLIP, CHOP_CLIP_HIT / _jailer_data().whirl_warning)
 			_sound(&"slash")
@@ -129,14 +129,16 @@ func _tick_cast() -> void:
 		var cmd := _get_valid_commander()
 		if cmd != null:
 			_chain.span(from, cmd.global_position + Vector3.UP)
+			_haul(cmd)
 		if move_time >= _jailer_data().cast_warning + _jailer_data().cast_flight + _jailer_data().pull_seconds:
 			_chain.hide_all()
+			_free_dash(cmd)
 			move = STOMP
 			move_time = 0.0
 			_strikes = 0
 			play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _jailer_data().jailer_stomp_warning)
 			_sound(&"downswing")
-			_warn_circle(STOMP, global_position, _jailer_data().jailer_stomp_radius * _size(), _jailer_data().jailer_stomp_warning)
+			_warn_circle(STOMP, global_position, _jailer_data().jailer_stomp_radius, _jailer_data().jailer_stomp_warning)
 		return
 	# Missed: it hauls the chain back in.
 	var back := clampf((move_time - _jailer_data().cast_warning - _jailer_data().cast_flight) / 0.45, 0.0, 1.0)
@@ -151,13 +153,15 @@ func _tick_whirl(delta: float) -> void:
 	var hand := _hand_position(&"handslot.l")
 	var reach := _jailer_data().whirl_reach * _size()
 	var spin := move_time * TAU * _jailer_data().whirl_turns * clampf(move_time / _jailer_data().whirl_warning, 0.35, 1.0)
-	var length := lerpf(1.2, reach, clampf(move_time / _jailer_data().whirl_warning, 0.0, 1.0))
+	# The hook's points, not the last link, reach the edge of the warned ring.
+	var length := lerpf(1.2, reach - Chain.HOOK_LENGTH, clampf(move_time / _jailer_data().whirl_warning, 0.0, 1.0))
 	var tip := global_position + Vector3(cos(spin), 0.0, sin(spin)) * length + Vector3.UP * 1.0
 	_chain.span(hand, tip)
 	var model := get_node(^"Model") as Node3D
 	if move_time >= _jailer_data().whirl_warning:
-		# The body turns with the chain, its arm on it.
-		model.rotation.y = PI * 0.5 - spin - rotation.y
+		# The body turns with the chain, its arm on it, taking the turn up over the first moments.
+		var to_chain := angle_difference(rotation.y, PI * 0.5 - spin)
+		model.rotation.y = lerp_angle(model.rotation.y, to_chain, clampf((move_time - _jailer_data().whirl_warning) / 0.25, 0.0, 1.0))
 	if move_time < _jailer_data().whirl_warning:
 		return
 	if _strikes == 0:
@@ -180,6 +184,7 @@ func _tick_whirl(delta: float) -> void:
 		Fx.ring(get_parent(), global_position, reach, Fx.PALE, 0.25)
 	if move_time >= _jailer_data().whirl_warning + _jailer_data().whirl_seconds:
 		_whirl_left = _jailer_data().whirl_cooldown
+		_keep_turn()
 		_end_move()
 
 
@@ -214,16 +219,34 @@ func _hook() -> void:
 		return
 	_caught = true
 	Fx.flash(get_parent(), cmd.global_position + Vector3.UP, Color(1.0, 0.75, 0.4), 2.2, 0.2)
-	if cmd.has_method(&"apply_strong_pull"):
-		var pull := maxf(0.0, to.length() - _jailer_data().pull_stop)
-		cmd.apply_strong_pull(global_position, 2.0 * pull / _jailer_data().pull_seconds, _jailer_data().pull_seconds, _jailer_data().pull_stop)
+
+
+## Hauls the hooked commander in so it is at pull_stop as the pull ends. Topped up every tick, by as
+## much as it runs, so running against the chain does not leave it halfway out of the stamp.
+func _haul(cmd: Node3D) -> void:
+	if not cmd.has_method(&"apply_strong_pull"):
+		return
+	var left := _jailer_data().cast_warning + _jailer_data().cast_flight + _jailer_data().pull_seconds - move_time
+	var pull := _flat_distance(cmd.global_position) - _jailer_data().pull_stop
+	if pull <= 0.0:
+		return
+	var run: float = cmd.get_move_speed() if cmd.has_method(&"get_move_speed") else 0.0
+	cmd.apply_strong_pull(global_position, pull / maxf(left, 0.05) + run, 0.1, _jailer_data().pull_stop)
+
+
+## A dash spent on the hook comes back, so there is always an answer to the stamp.
+func _free_dash(cmd: Node3D) -> void:
+	if cmd == null or not cmd.has_method(&"ready_dodge_now"):
+		return
+	cmd.ready_dodge_now()
+	EventBus.skill_cooldown_changed.emit(&"dodge", 0.0, 1.0)
 
 
 func _tick_stomp() -> void:
 	if _strikes == 0 and move_time >= _jailer_data().jailer_stomp_warning:
 		_strikes = 1
-		_land(global_position, _jailer_data().jailer_stomp_radius * _size())
-		_strike_hero(global_position, _jailer_data().jailer_stomp_radius * _size(), _jailer_data().jailer_stomp_damage, 9.0)
+		_land(global_position, _jailer_data().jailer_stomp_radius)
+		_strike_hero(global_position, _jailer_data().jailer_stomp_radius, _jailer_data().jailer_stomp_damage, 9.0)
 	if move_time >= _jailer_data().jailer_stomp_warning + 0.9:
 		_end_move()
 
@@ -234,7 +257,9 @@ func _land(at: Vector3, radius: float) -> void:
 	Fx.flash(holder, at + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
 	Fx.cracks(holder, at, radius, 2.0)
 	Fx.ring(holder, at, radius * 1.15, Fx.PALE, 0.45)
-	Fx.spikes(holder, at, radius * 0.8, 10, 1.3, 0.04)
+	Fx.spikes(holder, at, radius * 0.8, maxi(10, roundi(radius * 3.0)), 1.3, 0.04)
+	if radius > 5.0:
+		Fx.spikes(holder, at, radius * 0.4, 9, 1.0, 0.0)
 	Fx.shards(holder, at + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
 	Fx.cloud(holder, at + Vector3.UP * 0.2, radius * 0.6, 16, 1.0, Fx.FROST)
 	EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
