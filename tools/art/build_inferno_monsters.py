@@ -2173,19 +2173,56 @@ def ash_wolf(source):
                        (1.0, pinned, pin_paws, "in"))
     model.clip("leap", 0.4, model.base(), body, legs=feet)
 
-    # Caught out: legs splayed and scrabbling, head swinging, trying to find its feet.
-    def scrabble(u):
-        a, b = max(wave(u, 2), 0), max(wave(u, 2, 0.5), 0)
-        return [np.array([0.07 * a, 0.09 * a, 0.1 * wave(u, 1)]), np.array([-0.07 * b, 0.09 * b, -0.1 * wave(u, 1)]),
-                np.array([0.09, 0, -0.06 * wave(u, 1, 0.25)]), np.array([-0.09, 0, 0.06 * wave(u, 1, 0.25)]),
-                (60 * a, 60 * b, 0, 0), (52, 52)]
+    # Caught out. It is knocked up off its forepaws and crashes down on its chest ("daze"), lies
+    # sprawled with its head rolling ("reel"), then heaves up and shakes it off ("shake").
+    slumped = {"motion": pose(x=8, z=13, at=(0, -0.23, -0.1)), chest: pose(z=-6), neck: pose(x=34), skull: pose(x=16),
+               tails[0]: pose(x=26), tails[1]: pose(x=18)}
+    sprawl = paws(front=(0, 0, 0.3), hind=(0, 0, 0.2), hock=74.0, wide=0.13)
+    jolted = {"motion": pose(x=-26, at=(0, 0.26, -0.2)), neck: pose(x=-24), skull: pose(x=-34, z=14),
+              tails[0]: pose(x=-24)}
+    reared = paws(front=(0, 0.3, 0.14), hind=(0, 0, -0.04), curl=(50.0, 0.0), hock=48.0, wide=0.06)
+    body, feet = poses((0.0, {}, home), (0.26, jolted, reared, "out"), (0.62, slumped, sprawl, "in"),
+                       (0.78, {**slumped, "motion": pose(x=3, z=10, at=(0, -0.15, -0.1))}, sprawl, "out"),
+                       (1.0, slumped, sprawl, "in"))
+    model.clip("daze", 0.55, model.base(), body, legs=feet)
+
+    def lolling(u):
+        """Flat on its chest while the head goes slowly round, a forepaw twitching."""
+        twitch = max(wave(u, 2), 0.0)
+        left, right, back_left, back_right, curl, hock = sprawl
+        return [left + (0, 0.07 * twitch, -0.05 * twitch), right, back_left, back_right,
+                (45 * twitch, 0.0, curl[2], curl[3]), hock]
 
     model.clip("reel", 1.2, model.base(), lambda u: {
-        "motion": {"turn": [("z", 9 * wave(u)), ("x", 8)], "shift": (0.1 * wave(u), -0.11 + 0.03 * wave(u, 2), 0)},
-        neck: {"turn": [("x", 30), ("y", 28 * wave(u, 1, -0.2))]},
-        skull: {"turn": [("x", 10 + 8 * wave(u, 2)), ("z", 26 * wave(u, 1, -0.35))]},
-        chest: {"turn": [("z", -6 * wave(u, 1, -0.15))]},
-        tails[0]: {"turn": [("x", 24), ("y", 14 * wave(u))]}}, True, legs=stand(scrabble))
+        "motion": {"turn": [("x", 8 + 2 * wave(u, 2)), ("z", 13 + 4 * wave(u))], "shift": (0.03 * wave(u), -0.23, -0.1)},
+        chest: {"turn": [("z", -6 + 5 * wave(u, 1, -0.15))]},
+        neck: {"turn": [("x", 30 + 12 * wave(u, 1, 0.25)), ("y", 26 * wave(u))]},
+        skull: {"turn": [("x", 12 + 10 * wave(u, 1, 0.2)), ("y", 14 * wave(u, 1, -0.1)), ("z", 26 * wave(u, 1, -0.2))]},
+        tails[0]: {"turn": [("x", 26), ("y", 10 * wave(u))]}, tails[1]: {"turn": [("x", 18)]}}, True,
+        legs=stand(lolling))
+
+    up = {"motion": pose(x=-3, at=(0, -0.04, -0.02)), neck: pose(x=14), skull: pose(x=6)}
+    body, feet = poses((0.0, slumped, sprawl), (0.34, up, home, "back"), (1.0, {}, home))
+
+    def shudder(u):
+        """The whole wolf shaking its head clear, from the nose back to the tail."""
+        much = np.clip((u - 0.3) / 0.1, 0, 1) * np.clip((0.92 - u) / 0.12, 0, 1)
+        return {skull: {"turn": [("z", 40 * much * wave(u, 5))]}, neck: {"turn": [("y", 20 * much * wave(u, 5, -0.1))]},
+                chest: {"turn": [("z", 14 * much * wave(u, 5, -0.22))]},
+                loin: {"turn": [("z", 12 * much * wave(u, 5, -0.36))]},
+                tails[0]: {"turn": [("y", 30 * much * wave(u, 5, -0.5))]}}
+
+    model.clip("shake", 0.7, model.base(), both(body, shudder), legs=feet)
+
+    # Back on its feet after a pounce. The leap ends well ahead of the unit; this brings the model
+    # home over the same time wolf.gd slides the unit forward, so the paws stay where they landed.
+    body, feet = poses((0.0, pinned, pin_paws),
+                       (0.3, {"motion": pose(x=9, at=(0, -0.16, 0.34)), neck: pose(x=18), skull: pose(x=-6),
+                              tails[0]: pose(x=-10)}, landed, "out"),
+                       (0.66, {"motion": pose(x=-5, at=(0, 0.02, 0.14)), neck: pose(x=-6), tails[0]: pose(x=14)},
+                        paws(front=(0, 0.05, 0.22), hind=(0, 0.06, 0.1)), "smooth"),
+                       (1.0, {}, home))
+    model.clip("recover", 0.5, model.base(), body, legs=feet)
     model.build(span=2.8)
     return model.glb
 
@@ -2412,6 +2449,19 @@ def elemental(source, node_name, palette, caster, yaw):
             (0.0, {}), (0.18, {"motion": pose(x=10, at=(0, -0.08, 0), size=0.92), "arm_L": pose(x=-60, z=-16),
                                "arm_R": pose(x=-60, z=16), "fore_L": pose(x=-60), "fore_R": pose(x=-60)}, "out"),
             (0.55, wide, "back"), (0.78, {**wide, "motion": pose(x=-13, at=(0, 0.38, 0), size=1.08)}), (1.0, {})))
+        # Its shot: the fire cocked beside the head with the other hand laying the line, held,
+        # then snapped out to the full length of the arm.
+        cocked = {"motion": pose(x=-9, y=-26, at=(0, 0.14, -0.14)), "arm_R": pose(x=-118, z=-34),
+                  "fore_R": pose(x=-80, size=1.35), "arm_L": pose(x=-84, z=8), "fore_L": pose(x=-6),
+                  "head": pose(y=22), "tail": pose(x=14), "tail2": pose(x=18)}
+        model.clip("aim", 0.5, rest, keys(
+            (0.0, {}), (0.6, cocked, "out"), (1.0, {**cocked, "motion": pose(x=-12, y=-32, at=(0, 0.18, -0.2))})))
+        snapped = {"motion": pose(x=22, y=24, at=(0, -0.02, 0.34), size=(1.06, 0.95, 1.06)), "arm_R": pose(x=-88, z=10),
+                   "fore_R": pose(x=-2, size=1.55), "arm_L": pose(x=30, z=22), "head": pose(x=6, y=-14),
+                   "tail": pose(x=-22), "tail2": pose(x=-28)}
+        model.clip("shoot", 0.4, rest, keys(
+            (0.0, cocked), (0.28, snapped, "in"),
+            (0.6, {**snapped, "motion": pose(x=17, y=28, at=(0, 0, 0.26))}, "out"), (1.0, {})))
         # A flick of the right hand that sends one of them off.
         model.clip("fling", 0.45, rest, keys(
             (0.0, {}), (0.3, {"motion": pose(y=-22, x=-8), "arm_R": pose(x=-132, z=-30), "fore_R": pose(x=-50, size=1.25)}, "out"),
