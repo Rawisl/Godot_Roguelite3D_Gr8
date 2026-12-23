@@ -8,7 +8,7 @@ uniform vec4 rim_color : source_color = vec4(1.0, 0.25, 0.3, 1.0);
 uniform float fill_alpha : hint_range(0.0, 1.0) = 0.7;
 uniform float rim_power = 1.6;
 // Flakes a metre, and how bright they burn where they come off.
-uniform float flakes = 5.0;
+uniform float flakes = 2.2;
 uniform float burn : hint_range(0.0, 3.0) = 1.3;
 // Set by the script, 1 to 0.
 uniform float fade = 1.0;
@@ -24,8 +24,9 @@ float hash(vec3 p) {
 }
 
 void fragment() {
-	float flake = hash(floor(at * flakes)) * 0.6 + hash(floor(at * flakes * 2.3 + 3.0)) * 0.4;
-	float left = flake - (1.0 - fade);
+	// Whole at first; then it goes in big flakes, all of a part at about the same time.
+	float flake = hash(floor(at * flakes));
+	float left = flake * 0.6 + 0.4 - (1.0 - fade);
 	if (left < 0.0) {
 		discard;
 	}

@@ -3,6 +3,10 @@ extends RefCounted
 ## The low-poly bodies the abyss effects are built from: blades with an edge and a spine, flame, splinters, broken
 ## ground. Flat shaded, each made once and shared. Lengths are metres unless a shape says it is of unit size.
 
+## How deep each barb of a torn blade is, and the share of its arc the deepest is drawn back.
+const BARBS: Array[float] = [1.25, 0.62, 0.8, 0.5, 1.0, 0.58]
+const BARB_SWEEP := 0.1
+
 static var _made: Dictionary[String, Mesh] = {}
 
 
@@ -14,11 +18,12 @@ static func _keep(key: String, build: Callable) -> Mesh:
 
 ## A crescent standing on its edge like a sickle laid flat: sharp outside, a spine a third of the way in, thin inside.
 ## It runs round +Z from the left to the right. UV.x is how far along it is, UV.y 0 on the outer edge to 1 on the inner.
-## band is its depth at the middle; bulge moves the thickest place along it, 0.5 for the middle.
-static func crescent(radius: float, arc_deg: float, band: float, thick: float, bulge: float = 0.6) -> Mesh:
-	var key := "crescent %.1f %.0f %.1f %.2f %.2f" % [radius, arc_deg, band, thick, bulge]
+## band is its depth at the middle; bulge moves the thickest place along it, 0.5 for the middle. Its inner side is torn into
+## barbs that trail behind the stroke: from the left to the right with trail 1, back with -1, none with 0.
+static func crescent(radius: float, arc_deg: float, band: float, thick: float, bulge: float = 0.6, trail: float = 0.0) -> Mesh:
+	var key := "crescent %.1f %.0f %.1f %.2f %.2f %.0f" % [radius, arc_deg, band, thick, bulge, trail]
 	return _keep(key, func() -> Mesh:
-		var steps := clampi(roundi(arc_deg / 9.0), 10, 40)
+		var steps := clampi(roundi(arc_deg / 5.0), 14, 64)
 		var rings: Array[PackedVector3Array] = []
 		for i in steps + 1:
 			var t := float(i) / steps
@@ -26,8 +31,12 @@ static func crescent(radius: float, arc_deg: float, band: float, thick: float, b
 			var out := Vector3(sin(angle), 0.0, cos(angle))
 			var body := pow(sin(PI * pow(t, log(0.5) / log(bulge))), 0.75) if t > 0.0 and t < 1.0 else 0.0
 			var spine := out * (radius - band * body * 0.36)
+			# Long and short barbs by turns, drawn back along the stroke.
+			var barb: float = BARBS[i % BARBS.size()] if trail != 0.0 else 1.0
+			var back := deg_to_rad(arc_deg) * BARB_SWEEP * body * barb * trail
+			var inner := Vector3(sin(angle + back), 0.0, cos(angle + back)) * (radius - band * body * barb)
 			rings.append(PackedVector3Array([out * radius, spine + Vector3.UP * thick * body * 0.5,
-					out * (radius - band * body), spine + Vector3.DOWN * thick * body * 0.5]))
+					inner, spine + Vector3.DOWN * thick * body * 0.5]))
 		return _skin(rings, PackedFloat32Array([0.0, 0.36, 1.0, 0.36])))
 
 
@@ -95,10 +104,22 @@ static func _face(tool: SurfaceTool, corners: Array) -> void:
 		tool.add_vertex(corner)
 
 
+## A tongue of fire of unit height: a leaf with a spine, widest low down, running out to a point. Its flat looks to +Z.
+static func lick() -> Mesh:
+	return _keep("lick", func() -> Mesh:
+		var rings: Array[PackedVector3Array] = []
+		for t: float in [0.0, 0.12, 0.26, 0.42, 0.6, 0.8, 1.0]:
+			var wide := 0.5 * sin(PI * pow(t, 0.55)) + 0.12 * (1.0 - t)
+			var at := Vector3.UP * t
+			rings.append(PackedVector3Array([at + Vector3.LEFT * wide * 0.5, at + Vector3.BACK * wide * 0.3,
+					at + Vector3.RIGHT * wide * 0.5, at + Vector3.FORWARD * wide * 0.3]))
+		return _skin(rings, PackedFloat32Array([0.0, 0.5, 1.0, 0.5])))
+
+
 ## A splinter of dark crystal, unit height, broken to a slanted point.
 static func crystal() -> Mesh:
 	return _keep("crystal", func() -> Mesh:
-		return _column(5, [[-0.25, 0.17, 0.0, 0.0], [0.12, 0.2, 0.0, 0.0], [0.62, 0.13, 0.03, 0.02], [1.0, 0.0, 0.1, 0.05]], 0.22, 7))
+		return _column(6, [[-0.25, 0.2, 0.0, 0.0], [0.05, 0.15, 0.0, 0.0], [0.7, 0.085, 0.02, 0.01], [1.0, 0.0, 0.07, 0.03]], 0.2, 7))
 
 
 ## A slab of ground with a broken edge, about a metre across, a quarter thick.
@@ -130,34 +151,12 @@ static func shard() -> Mesh:
 static func shock() -> Mesh:
 	return _keep("shock", func() -> Mesh:
 		var rings: Array[PackedVector3Array] = []
-		for i in 41:
-			var angle := TAU * i / 40
+		for i in 65:
+			var angle := TAU * i / 64
 			var out := Vector3(sin(angle), 0.0, cos(angle))
-			var tall := 0.75 + 0.25 * sin(i * 2.4) * cos(i * 1.1)
-			if i == 40:
-				tall = 0.75
-			rings.append(PackedVector3Array([out, out * 0.95 + Vector3.UP * tall, out * 0.72, out * 0.72]))
+			var tall := 0.92 + 0.08 * sin(angle * 5.0)
+			rings.append(PackedVector3Array([out, out * 0.93 + Vector3.UP * tall, out * 0.5, out * 0.5]))
 		return _skin(rings, PackedFloat32Array([0.0, 1.0, 0.0, 0.0])))
-
-
-## A sleeve round +Y from 0 to 1, unit radius, open at both ends: fire, smoke, light. UV.y is 0 at its foot.
-static func sleeve(sides: int, rows: int) -> Mesh:
-	return _keep("sleeve %d %d" % [sides, rows], func() -> Mesh:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in rows + 1:
-			for k in sides + 1:
-				var angle := TAU * k / sides
-				tool.set_normal(Vector3(sin(angle), 0.0, cos(angle)))
-				tool.set_uv(Vector2(float(k) / sides, float(i) / rows))
-				tool.add_vertex(Vector3(sin(angle), float(i) / rows, cos(angle)))
-		var row := sides + 1
-		for i in rows:
-			for k in sides:
-				var at := i * row + k
-				for corner: int in [at, at + row, at + row + 1, at, at + row + 1, at + 1]:
-					tool.add_index(corner)
-		return tool.commit())
 
 
 ## Three ribbons for a stream wound out of three strands: UV.x along, UV.y across, UV2.x which strand.

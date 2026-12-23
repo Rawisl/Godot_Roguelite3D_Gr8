@@ -45,21 +45,26 @@ void fragment() {
 	float done = side > 0.0 ? UV.x : 1.0 - UV.x;
 	float behind = share * 1.02 - done;
 	float flake = noise(vec2(done * 26.0 + seed, UV.y * 5.0)) * 0.65 + noise(vec2(done * 61.0, UV.y * 11.0 + seed)) * 0.35;
-	// Torn streaks on the inner side, drawn out along the stroke.
-	float streak = noise(vec2(done * 7.0 + seed, UV.y * 9.0 - clock * 4.0));
+	// Streaks drawn out along the stroke: they tear the inner side and break up every edge between two colours.
+	float streak = noise(vec2(done * 4.0 + seed, UV.y * 13.0 - clock * 4.0)) * 0.6 + noise(vec2(done * 9.0, UV.y * 37.0 + seed)) * 0.4;
 	float ragged = 1.0 - torn * streak * smoothstep(0.35, 1.0, UV.y);
 	float gone = 1.0 - fade + clamp(behind / tail, 0.0, 1.0) * 0.35;
 	if (behind < 0.0 || UV.y > ragged || flake < gone) {
 		discard;
 	}
-	float lit = 0.72 + 0.28 * dot(normalize(facet), normalize(vec3(0.3, 0.9, 0.35)));
+	float lit = 0.7 + 0.3 * dot(normalize(facet), normalize(vec3(0.3, 0.9, 0.35)));
+	// Where the stroke is old it has cooled: the edge is only white near the tip, the rest of it red, its start black.
+	float cooled = clamp(behind / tail, 0.0, 1.0);
+	float depth = UV.y + (streak - 0.5) * 0.3 + cooled * 0.32;
 	vec3 hot = min(glow_color.rgb * heat + vec3(0.12, 0.03, 0.0), vec3(1.0));
-	vec3 color = mix(core_color.rgb, hot, smoothstep(core_width * 0.5, core_width * 1.6, UV.y));
-	color = mix(color, glow_color.rgb * lit, smoothstep(core_width * 1.4, ink_from, UV.y));
-	color = mix(color, ink_color.rgb * lit, smoothstep(ink_from, 1.0, UV.y));
-	// The running tip, and the rims of the flakes it breaks into.
-	color = mix(color, core_color.rgb, (1.0 - smoothstep(0.0, 0.07, behind)) * step(share, 0.999));
+	vec3 color = mix(core_color.rgb, hot, smoothstep(core_width, core_width + 0.05, depth));
+	color = mix(color, glow_color.rgb * lit, smoothstep(ink_from * 0.6, ink_from * 0.6 + 0.07, depth));
+	color = mix(color, mix(ink_color.rgb, glow_color.rgb, 0.22) * lit, smoothstep(ink_from, ink_from + 0.09, depth));
+	// A few threads of light still run through the dark part.
+	float thread = smoothstep(0.8, 0.88, noise(vec2(done * 3.0 + seed, UV.y * 44.0 - clock * 3.0)));
+	color = mix(color, hot, thread * 0.75 * (1.0 - cooled));
+	color = mix(color, core_color.rgb, (1.0 - smoothstep(0.0, 0.05, behind)) * step(share, 0.999));
 	color = mix(color, hot, (1.0 - smoothstep(0.0, 0.1, flake - gone)) * step(0.02, gone));
 	ALBEDO = color;
-	ALPHA = mix(0.95, 0.6, smoothstep(ink_from, 1.0, UV.y));
+	ALPHA = mix(0.96, 0.72, smoothstep(ink_from, 1.0, UV.y));
 }

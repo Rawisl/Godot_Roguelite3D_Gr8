@@ -10,13 +10,16 @@ uniform float share = 0.0;
 
 void vertex() {
 	// Its back closes up on its front as it thins.
-	VERTEX.xz = mix(VERTEX.xz, normalize(VERTEX.xz) * 0.97, share * 0.75);
-	VERTEX.y *= 1.0 + 0.35 * sin(atan(VERTEX.x, VERTEX.z) * 9.0 + share * 14.0);
+	VERTEX.xz = mix(VERTEX.xz, normalize(VERTEX.xz) * 0.97, share * 0.45);
+	VERTEX.y *= 1.0 + 0.08 * sin(atan(VERTEX.x, VERTEX.z) * 7.0 + share * 10.0);
 }
 
 void fragment() {
 	float left = 1.0 - share * share;
+	// Torn into streaks that run outward, more as it thins.
+	float chance = fract(sin(floor(UV.x * 260.0) * 127.1) * 43758.5453);
+	float torn = smoothstep(share * 0.9 - 0.15, share * 0.9 + 0.1, chance);
 	vec3 color = mix(ink_color.rgb, glow_color.rgb * 1.4, smoothstep(0.1, 0.7, UV.y));
 	ALBEDO = mix(color, core_color.rgb, smoothstep(0.75, 1.0, UV.y) * left);
-	ALPHA = smoothstep(0.0, 0.8, UV.y) * left * 0.9;
+	ALPHA = smoothstep(0.0, 0.9, UV.y) * left * torn * 0.85;
 }

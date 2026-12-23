@@ -1,77 +1,83 @@
 class_name AbyssFire
-extends Node3D
-## A burst or a pillar of the abyss's fire in the round: a white-hot core in a rolling red body, black smoke torn off its
-## rim. It shoots up, holds and is eaten away from the ground.
+extends MultiMeshInstance3D
+## A burst or a pillar of the abyss's fire: solid tongues round a white-hot heart, the tall ones in the middle, black
+## smoke torn off its rim. It shoots up, holds and dies down.
 
 const LOOK := preload("res://art/materials/abyss_fire.tres")
-const CORE := preload("res://art/materials/abyss_fire_core.tres")
+const TONGUES := 26
 
-var _body: MeshInstance3D
-var _core: MeshInstance3D
 var _seconds := 0.6
 var _age := 0.0
 var _turn := 0.0
-var _bearer: Node3D
+
+
+## A bed of tongues to be placed with set_tongue().
+static func bed(count: int, material: Material) -> MultiMeshInstance3D:
+	var tongues := MultiMeshInstance3D.new()
+	_fill(tongues, count, material)
+	return tongues
+
+
+static func _fill(tongues: MultiMeshInstance3D, count: int, material: Material) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = AbyssShapes.lick()
+	many.instance_count = count
+	tongues.multimesh = many
+	tongues.material_override = material
+	tongues.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The shader bends them out of the box they are reckoned in.
+	tongues.extra_cull_margin = 4.0
+
+
+## A tongue at a point of the bed, up its own way, leaning out toward out. heat 1 is white at its root; place is where
+## along what burns it stands, for a fire that spreads.
+static func set_tongue(tongues: MultiMeshInstance3D, index: int, at: Vector3, up: Vector3, out: Vector3, tall: float, wide: float, heat: float,
+		place: float = 0.0) -> void:
+	var right := up.cross(out).normalized()
+	if right.length_squared() < 0.5:
+		right = up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
+	var stance := Basis(right, up.normalized(), right.cross(up).normalized())
+	tongues.multimesh.set_instance_transform(index, Transform3D(stance.scaled_local(Vector3(wide, tall, wide)), at))
+	tongues.multimesh.set_instance_custom_data(index, Color(heat, place, 0.0, 0.0))
 
 
 ## height and radius in metres; it lives for seconds.
 static func rise(parent: Node, at: Vector3, height: float, radius: float, look: DemonFxLook, seconds: float = 0.6) -> AbyssFire:
 	var fire := AbyssPool.take(parent, AbyssFire) as AbyssFire
 	fire.name = "Fire"
-	fire._build()
+	if fire.multimesh == null:
+		_fill(fire, TONGUES, LOOK)
 	fire.global_position = at
-	fire._body.scale = Vector3(radius, height, radius)
-	fire._core.scale = Vector3(radius * 0.42, height * 0.85, radius * 0.42)
 	fire._seconds = maxf(seconds, 0.1)
 	fire._age = 0.0
 	fire._turn = randf() * 20.0
-	fire._bearer = null
-	for part: MeshInstance3D in [fire._body, fire._core]:
-		look.paint(part)
+	var wide := clampf(height * 0.42, radius * 0.9, radius * 1.9)
+	for i in TONGUES:
+		# Each a golden turn on from the last, from the middle out.
+		var share := (i + 0.5) / TONGUES
+		var out := Vector3.BACK.rotated(Vector3.UP, i * 2.4)
+		var tall := height * lerpf(1.0, 0.3, share) * randf_range(0.6, 1.1)
+		set_tongue(fire, i, out * radius * sqrt(share) * 0.85, (Vector3.UP + out * 0.35 * share).normalized(), out, tall,
+				wide * randf_range(0.7, 1.1), 1.0 - share)
+	look.paint(fire)
 	fire._show()
 	AbyssSparks.throw(parent, AbyssSparks.Kind.SMOKE, at + Vector3.UP * height * 0.35, Vector3.UP, clampi(roundi(height * 1.5), 3, 9), look,
 			height * 0.9, 25.0, radius * 0.9)
 	return fire
 
 
-func carried_by(body: Node3D) -> AbyssFire:
-	_bearer = body
-	return self
-
-
-func _build() -> void:
-	if _body != null:
-		return
-	_body = _part(LOOK, 12, 9)
-	_core = _part(CORE, 8, 6)
-
-
-func _part(material: Material, sides: int, rows: int) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = AbyssShapes.sleeve(sides, rows)
-	part.material_override = material
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(part)
-	return part
-
-
 func _process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(self)
 	if _age >= _seconds:
-		_bearer = null
 		AbyssPool.give_back(self)
 		return
-	if is_instance_valid(_bearer):
-		global_position = _bearer.global_position
 	_show()
 
 
 func _show() -> void:
 	var share := _age / _seconds
-	var risen := 1.0 - pow(1.0 - minf(share / 0.22, 1.0), 3.0)
-	for part: MeshInstance3D in [_body, _core]:
-		ShaderParams.set_param(part, &"power", maxf(risen, 0.01) * (1.0 - smoothstep(0.75, 1.0, share)))
-		ShaderParams.set_param(part, &"clock", _turn + _age)
-	ShaderParams.set_param(_body, &"gone", smoothstep(0.4, 1.0, share) * 1.2)
-	# The core burns out first.
-	ShaderParams.set_param(_core, &"gone", smoothstep(0.25, 0.75, share) * 1.3)
+	var risen := 1.0 - pow(1.0 - minf(share / 0.2, 1.0), 3.0)
+	ShaderParams.set_param(self, &"power", maxf(risen, 0.01) * (1.0 - smoothstep(0.55, 1.0, share)))
+	ShaderParams.set_param(self, &"clock", _turn + _age)

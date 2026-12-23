@@ -10,15 +10,19 @@ const STEEL := preload("res://art/materials/abyss_aura_blade.tres")
 const DRAW_IN := 0.62
 ## How far it is drawn in, and how far and how long it bursts out.
 const DRAWN := 0.25
-const BURST := 1.9
+const BURST := 1.25
 const BURST_TIME := 0.16
 const FADE_TIME := 0.14
-## Metres round the blade it burns at, across and along the flat.
-const GIRTH := 0.44
+## Seconds its trail is drawn for from the blow on, and how far up the blade it reaches toward the hilt.
+const TRAIL_TIME := 0.24
+const TRAIL_FROM := 0.42
+## Tongues along it, and how wide each is in metres.
+const TONGUES := 24
+const GIRTH := 0.8
 
 var _length := 1.0
 var _look: DemonFxLook
-var _flame: MeshInstance3D
+var _flame: MultiMeshInstance3D
 var _steel: Array[MeshInstance3D] = []
 var _embers: AbyssSparks
 var _slides: AbyssSparks
@@ -33,8 +37,12 @@ var _runs_up := false
 var _low := 0.0
 ## Seconds since it was let go, below 0 while it is held.
 var _loose := 0.0
+var _trails_on := false
 var _bursts := false
 var _power := 0.0
+var _trail: AbyssTrail
+var _hilt := Vector3.ZERO
+var _point := Vector3.ZERO
 
 
 ## hilt and tip are in the space of part.
@@ -61,7 +69,14 @@ func _build(part: Node3D, hilt: Vector3, tip: Vector3) -> void:
 	var up := (tip - hilt).normalized()
 	var right := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
 	transform = Transform3D(Basis(right, up, right.cross(up)).scaled(Vector3.ONE / part.global_basis.get_scale()), hilt)
-	_flame = _shell(self, AbyssShapes.sleeve(8, 12), LOOK)
+	_hilt = hilt.lerp(tip, TRAIL_FROM)
+	_point = tip
+	_trail = AbyssTrail.new()
+	_trail.add_to_group(DarkVeil.SHOWN_GROUP)
+	_trail.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	add_child(_trail)
+	_trail.wear(_look)
+	_flame = _light_tongues()
 	_embers = _stream(AbyssSparks.Kind.EMBER, 22)
 	_embers.initial_velocity_min = 0.3
 	_embers.initial_velocity_max = 1.6
@@ -80,6 +95,24 @@ func _build(part: Node3D, hilt: Vector3, tip: Vector3) -> void:
 	_smoke.scale_amount_max = 1.0
 	_smoke.initial_velocity_max = 0.5
 	_show()
+
+
+## Tongues out of the blade all along it, swept toward its point, the longest in the middle.
+func _light_tongues() -> MultiMeshInstance3D:
+	var flame := AbyssFire.bed(TONGUES, LOOK)
+	flame.name = "FireShell"
+	flame.add_to_group(DarkVeil.SHOWN_GROUP)
+	flame.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	flame.visible = false
+	add_child(flame)
+	_look.paint(flame)
+	for i in TONGUES:
+		var share := (i + 0.5) / TONGUES
+		var out := Vector3.BACK.rotated(Vector3.UP, i * 2.4)
+		var tall := _length * lerpf(0.26, 0.42, sin(PI * share)) * randf_range(0.8, 1.2)
+		AbyssFire.set_tongue(flame, i, Vector3.UP * _length * share * 0.92 + out * 0.05, (Vector3.UP + out * 0.38).normalized(), out, tall,
+				GIRTH * randf_range(0.75, 1.15), 1.0 - share * 0.5, share)
+	return flame
 
 
 func _shell(on: Node3D, mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -121,9 +154,15 @@ func burn_low(strength: float) -> void:
 	_low = strength
 
 
+## Leaves its trail for as long as this is on: a whirl.
+func trail_on(on: bool) -> void:
+	_trails_on = on
+
+
 ## Goes out without a burst: the wind-up was cut short.
 func put_out() -> void:
 	_low = 0.0
+	_trails_on = false
 	if _loose < 0.0:
 		_loose = 0.0
 		_bursts = false
@@ -143,6 +182,9 @@ func _process(delta: float) -> void:
 			_bursts = true
 	else:
 		_loose += delta
+	_trail.draw(_trails_on or (_loose >= 0.0 and _bursts and _loose < TRAIL_TIME))
+	var sword := get_parent() as Node3D
+	_trail.follow(sword.to_global(_hilt), sword.to_global(_point), delta)
 	_show()
 
 
@@ -174,8 +216,8 @@ func _show() -> void:
 	_smoke.flow(_power > 0.5)
 	if not burns:
 		return
-	var girth := GIRTH * (0.45 + 0.55 * _power) * (0.6 + 0.4 * _strength)
+	var height := clampf(_power, 0.0, BURST) * (0.6 + 0.4 * _strength)
 	var lit := smoothstep(0.0, DRAW_IN, share) if _runs_up and _loose < 0.0 else 1.0
-	_flame.scale = Vector3(girth, _length * maxf(lit, 0.05) * (1.0 + 0.12 * _power), girth)
-	ShaderParams.set_param(_flame, &"power", clampf(_power, 0.0, 1.0))
+	ShaderParams.set_param(_flame, &"power", height)
+	ShaderParams.set_param(_flame, &"lit", lit)
 	ShaderParams.set_param(_flame, &"clock", _clock)

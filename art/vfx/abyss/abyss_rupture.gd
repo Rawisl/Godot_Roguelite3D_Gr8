@@ -29,6 +29,8 @@ var _age := 0.0
 var _life := 1.2
 var _glow := 0.8
 var _height := 0.0
+## The second its crystals break, never when below 0.
+var _shatter_at := -1.0
 var _rift: MeshInstance3D
 var _gush: MeshInstance3D
 var _slabs: MultiMeshInstance3D
@@ -63,17 +65,15 @@ static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look:
 	return rupture._finish()
 
 
-## The furrow the point of a blade scores round a middle, from the left of way to the right, or back with a negative arc.
-static func scored(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook,
-		weight: float = 0.5, seconds: float = 0.14) -> AbyssRupture:
-	var rupture := _take(parent, middle, look, weight)
-	var points := PackedVector3Array()
-	var steps := maxi(4, roundi(deg_to_rad(absf(arc_deg)) * radius / STEP))
-	for i in steps + 1:
-		var out := way.rotated(Vector3.UP, deg_to_rad(arc_deg) * (0.5 - float(i) / steps))
-		points.append(middle + out * (radius + randf_range(-0.12, 0.12)))
-	rupture._lay(points, 0.0, seconds, 0.2 * weight)
-	return rupture._finish()
+## No crack at all: only stones and crystal out of the ground at these points, for a blow that does not split it.
+static func loose(parent: Node, points: PackedVector3Array, way: Vector3, look: DemonFxLook, weight: float = 1.0) -> AbyssRupture:
+	var rupture := _take(parent, points[0], look, weight)
+	for i in points.size():
+		rupture._places.append([points[i] * Vector3(1.0, 0.0, 1.0), 0.1 * i / points.size(), way, 0.15])
+	rupture._show()
+	rupture._rift.mesh = null
+	rupture._gush.mesh = null
+	return rupture
 
 
 ## Cracks from many points at once, each its own way: [from, way, length] in each.
@@ -92,6 +92,7 @@ static func _take(parent: Node, middle: Vector3, look: DemonFxLook, weight: floa
 	rupture._look = look
 	rupture._weight = weight
 	rupture._age = 0.0
+	rupture._shatter_at = -1.0
 	rupture._glow = 0.55 + 0.45 * weight
 	rupture._life = rupture._glow + 0.5
 	rupture._height = middle.y if Footing.is_raised(middle) else 0.0
@@ -283,6 +284,19 @@ func _grow_crystal(at: Vector3, up: Vector3, tall: float, when: float) -> void:
 	_show()
 
 
+## One crystal out of the ground at a point, along up, at a second of its own.
+func with_blade(at: Vector3, up: Vector3, tall: float, when: float) -> AbyssRupture:
+	_grow_crystal(Vector3(at.x, 0.0, at.z), up.normalized(), tall, when)
+	return self
+
+
+## Its crystals fly to pieces after so many seconds instead of sinking back.
+func shattering(seconds: float) -> AbyssRupture:
+	_shatter_at = seconds
+	_life = maxf(_life, seconds + 0.1)
+	return self
+
+
 ## Seconds the cracks go on glowing, dull red, before they close.
 func smoulder(seconds: float) -> AbyssRupture:
 	_glow = maxf(seconds, 0.1)
@@ -307,6 +321,8 @@ func with_embers(count: int, smoke: int = 0) -> AbyssRupture:
 #region Running
 func _process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(self)
+	if _shatter_at >= 0.0 and _age >= _shatter_at:
+		_break_crystals()
 	if _age >= _life:
 		AbyssPool.give_back(self)
 		return
@@ -330,6 +346,21 @@ func _show() -> void:
 		_crystals.multimesh.set_instance_transform(i, _pushed_up(_crystal_facts[i], CRYSTAL_TIME, tall, sunk, tall * 1.2))
 	for i in _rock_facts.size():
 		_rocks.multimesh.set_instance_transform(i, _thrown(_rock_facts[i], sunk))
+
+
+func _break_crystals() -> void:
+	_shatter_at = -1.0
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for fact in _crystal_facts:
+		var at: Transform3D = fact[0]
+		points.append(at.origin + at.basis.y * 0.55 + Vector3.UP * _height)
+		ways.append((at.basis.y.normalized() + Vector3.UP * 0.4).normalized())
+	_crystal_facts.clear()
+	_crystals.multimesh.visible_instance_count = 0
+	var level := get_parent().get_parent()
+	AbyssSparks.throw_from(level, AbyssSparks.Kind.CHIP, points, ways, points.size() * 2, _look, 6.0, 50.0)
+	AbyssSparks.throw_from(level, AbyssSparks.Kind.MOTE, points, ways, points.size(), _look, 3.0, 60.0)
 
 
 ## Out of the ground along its own axis, a little too far and back, and straight down again at the end.

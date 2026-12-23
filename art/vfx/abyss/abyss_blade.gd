@@ -26,7 +26,7 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 		band: float = 1.4, thick: float = 0.45, lean: float = 0.0, swing: float = 0.14, turn: float = 0.0) -> AbyssBlade:
 	var blade := _take(parent, middle, way, lean, look, swing)
 	blade.rotate_object_local(Vector3.UP, deg_to_rad(turn))
-	blade.mesh = AbyssShapes.crescent(radius, absf(arc_deg), minf(band, radius * 0.9), thick)
+	blade.mesh = AbyssShapes.crescent(radius, absf(arc_deg), minf(band, radius * 0.72), thick, 0.6, signf(arc_deg))
 	var side := signf(arc_deg)
 	ShaderParams.set_param(blade, &"side", side)
 	blade._show()
