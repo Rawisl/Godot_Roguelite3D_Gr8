@@ -60,6 +60,16 @@ Made by the team with `tools/audio/make_bulwark_sfx.py`: synthesized in Python (
 to credit, except that `charge.wav` and `death.wav` layer the CC0 monster cry listed above (565954,
 Algoto), pitched down.
 
+## Cave boss armour break (`audio/sfx/boss_break/`)
+
+Made by the team with `tools/audio/make_break_sfx.py`: effects already in the project, slowed,
+reversed, filtered and stacked; nothing new is synthesised. CC0: the Monster Cry (algoto, 565954);
+from `skills/License.txt` Fear Riser (NickSamples), thunder blast (bajko), Flying Saucer fly-by
+(CCW3505), Rock Smash (NeoSpica), Sword sound 1 (Merrick079), swosh-22 (qubodup) and Fire_Crackle_1
+(KieranKeegan); Kenney's `reward_cards.wav` and `fortress_heavy_hit.wav`; and the `necromancer/`
+mixes `phantom`, `summon`, `death` and `vortex`, listed below. The jailer's chains are
+`sign_chain.wav` from the castle menus, which has no source recorded here.
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes

@@ -35,6 +35,8 @@ static var _paint: Dictionary = {}
 static var _clips: Dictionary = {}
 ## The clips only the lord of the abyss has.
 static var _abyss_clips: AnimationLibrary
+## The golem library of each other form: the ice golem's clips with a break of its own.
+static var _golem_clips: Dictionary = {}
 
 ## crystal or abyss for the other golem bosses; empty is the ice golem.
 @export var variant: StringName = &""
@@ -71,7 +73,10 @@ func _ready() -> void:
 	if _clips.is_empty():
 		_clips = Clips.libraries(_skeleton, String(model.get_path_to(_skeleton)), factor)
 	for library: StringName in _clips:
-		player.add_animation_library(library, _clips[library])
+		if library == &"golem" and variant != &"":
+			player.add_animation_library(library, _own_golem_clips(String(model.get_path_to(_skeleton))))
+		else:
+			player.add_animation_library(library, _clips[library])
 	if variant == &"abyss":
 		if _abyss_clips == null:
 			_abyss_clips = Clips.abyss_library(_skeleton, String(model.get_path_to(_skeleton)))
@@ -79,6 +84,18 @@ func _ready() -> void:
 	player.play(&"general/Idle_A")
 	if variant != &"":
 		Growths.dress(_skeleton, self, variant)
+
+
+func _own_golem_clips(path: String) -> AnimationLibrary:
+	if not _golem_clips.has(variant):
+		var shared: AnimationLibrary = _clips[&"golem"]
+		var own := AnimationLibrary.new()
+		for clip in shared.get_animation_list():
+			if clip != &"Break":
+				own.add_animation(clip, shared.get_animation(clip))
+		own.add_animation(&"Break", Clips.break_clip(_skeleton, path, variant))
+		_golem_clips[variant] = own
+	return _golem_clips[variant]
 
 
 ## Where the head is now, in the world.

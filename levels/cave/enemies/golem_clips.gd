@@ -20,6 +20,8 @@ const SWEEP_LENGTH := 2.1
 const THROW_LENGTH := 2.6
 const ERUPT_LENGTH := 3.4
 const BREAK_LENGTH := 2.5
+## Seconds into each golem's break at which its armour bursts off; the empty variant is the ice golem.
+const BREAK_BURST := {&"": 1.42, &"crystal": 1.54, &"abyss": 1.8}
 ## The lord of the abyss's own clips.
 const LASH_HIT := 1.3
 const LASH_LENGTH := 2.3
@@ -35,7 +37,8 @@ const ECLIPSE_LENGTH := 4.2
 enum {SMOOTH, SNAP, SLOW, LINEAR}
 
 ## Seconds each part runs behind the pose's own timing, so the mass trails the hips.
-const LAG := {"chest": 0.02, "head": 0.07, "arm_l": 0.02, "arm_r": 0.0, "fore_l": 0.06, "fore_r": 0.04}
+const LAG := {"chest": 0.02, "head": 0.07, "arm_l": 0.02, "arm_r": 0.0, "fore_l": 0.06, "fore_r": 0.04,
+		"neck_l": 0.08, "neck_r": 0.12}
 
 ## Hunched like an ape: the long arms hang forward of the legs.
 const STAND := {
@@ -216,13 +219,138 @@ static func _clips() -> Dictionary:
 				[1.28, peak, SLOW], [ERUPT_HITS[0], pound, SNAP], [1.62, pound, SMOOTH], [1.86, lift, SMOOTH],
 				[ERUPT_HITS[1], pound, SNAP], [2.22, pound, SMOOTH], [2.46, lift, SMOOTH], [ERUPT_HITS[2], pound, SNAP],
 				[2.95, sink, SMOOTH], [ERUPT_LENGTH, STAND, SMOOTH]],
-		&"Break": [[0.0, STAND, SMOOTH], [0.25, reel, SNAP], [0.7, knees, SMOOTH], [1.1, slumped, SMOOTH],
-				[1.55, roar, SNAP], [1.8, shake, SMOOTH], [2.05, roar, SMOOTH], [BREAK_LENGTH, STAND, SMOOTH]],
+		&"Break": _break_keys(&""),
 		&"Hit": [[0.0, STAND, SMOOTH], [0.1, flinch, SNAP], [0.45, STAND, SMOOTH]],
 		&"Death": [[0.0, STAND, SMOOTH], [0.35, reel, SLOW], [0.95, knees, SNAP], [1.25, slumped, SMOOTH],
 				[1.72, prone, SNAP], [1.9, bounce, SLOW], [2.08, prone, SNAP], [2.6, prone, SMOOTH]],
 		&"Stun": [[0.0, slumped, SMOOTH], [0.8, sway, SMOOTH], [1.6, slumped, SMOOTH]],
 	}
+
+
+## The keys of a golem's armour break. All three stagger, go down, gather and burst, each its own way:
+## the ice golem drops on a fist and comes up beating its chest, the crystal one curls round what is
+## growing in it and throws itself open, the lord of the abyss kneels, looks up and calls the dark down.
+static func _break_keys(variant: StringName) -> Array:
+	match variant:
+		&"crystal":
+			return _crystal_break()
+		&"abyss":
+			return _abyss_break()
+	return _ice_break()
+
+
+static func _ice_break() -> Array:
+	var recoil := _pose({"hips": Vector3(0.04, -0.08, -0.26), "pelvis": Vector3(-6, 14, 0), "chest": Vector3(-30, 24, 10),
+			"head": Vector3(-44, 18, 8), "arm_l": Vector3(0.92, 0.12, -0.38), "fore_l": Vector3(0.72, 0.5, -0.48),
+			"arm_r": Vector3(-0.5, -0.45, 0.74), "fore_r": Vector3(0.1, -0.2, 0.97), "jaw": Vector3(32, 0, 0),
+			"foot_r": Vector3(-0.46, ANKLE, -0.5), "fist": Vector3(10, 0, 0)})
+	# Down on the right knee, that fist in the floor, the other hand at its breast.
+	var drop := _pose({"hips": Vector3(-0.04, -0.66, -0.04), "pelvis": Vector3(20, -6, 0), "chest": Vector3(36, -10, -4),
+			"head": Vector3(22, -8, 6), "arm_r": Vector3(-0.3, -0.84, 0.45), "fore_r": Vector3(-0.04, -0.98, 0.2),
+			"arm_l": Vector3(0.55, -0.66, 0.52), "fore_l": Vector3(-0.82, 0.14, 0.55), "jaw": Vector3(16, 0, 0),
+			"foot_l": Vector3(0.46, ANKLE, 0.42), "foot_r": Vector3(-0.42, 0.26, -0.58), "fist": Vector3(70, 0, 0)})
+	var sag := _with(drop, {"hips": Vector3(-0.04, -0.71, -0.04), "chest": Vector3(42, -10, -4), "head": Vector3(30, -6, 8)})
+	var strain_a := _with(sag, {"chest": Vector3(38, -2, -2), "head": Vector3(22, 6, 0), "hips": Vector3(-0.02, -0.68, -0.04)})
+	var strain_b := _with(sag, {"chest": Vector3(40, -18, -6), "head": Vector3(24, -18, 8), "hips": Vector3(-0.06, -0.69, -0.04)})
+	# Folded tight over its own arms before it opens.
+	var coil := _arms(Vector3(0.36, -0.62, 0.7), Vector3(-0.84, 0.14, 0.52), {"hips": Vector3(0, -0.56, -0.06),
+			"pelvis": Vector3(20, 0, 0), "chest": Vector3(48, 0, 0), "head": Vector3(14, 0, 0), "fist": Vector3(85, 0, 0),
+			"foot_l": Vector3(0.54, ANKLE, 0.14), "foot_r": Vector3(-0.54, ANKLE, -0.14)})
+	var tight := _with(coil, {"hips": Vector3(0, -0.62, -0.08), "chest": Vector3(54, 0, 0), "head": Vector3(20, 0, 0)})
+	var burst := _arms(Vector3(0.93, 0.18, -0.32), Vector3(0.7, 0.68, -0.2), {"hips": Vector3(0, -0.04, -0.04),
+			"pelvis": Vector3(-12, 0, 0), "chest": Vector3(-34, 0, 0), "head": Vector3(-42, 0, 0), "jaw": Vector3(46, 0, 0),
+			"fist": Vector3(15, 0, 0), "foot_l": Vector3(0.64, ANKLE, 0.12), "foot_r": Vector3(-0.64, ANKLE, -0.1)})
+	var roar := _with(burst, {"hips": Vector3(0, -0.2, -0.02), "chest": Vector3(-22, 0, 0), "head": Vector3(-28, 0, 0)})
+	var roar_a := _with(roar, {"chest": Vector3(-18, 10, 0), "head": Vector3(-30, -16, 6)})
+	var roar_b := _with(roar, {"chest": Vector3(-18, -10, 0), "head": Vector3(-30, 16, -6)})
+	# It beats its chest, one fist then the other.
+	var open := Vector3(0.86, -0.06, 0.5)
+	var up := Vector3(0.35, 0.82, 0.45)
+	var strike := Vector3(0.5, -0.42, 0.76)
+	var inward := Vector3(-0.94, 0.3, -0.16)
+	var beat_l := _with(roar, {"chest": Vector3(-10, -12, 0), "head": Vector3(-22, 8, 0), "arm_l": strike, "fore_l": inward,
+			"arm_r": open * Vector3(-1, 1, 1), "fore_r": up * Vector3(-1, 1, 1), "fist": Vector3(85, 0, 0)})
+	var beat_r := _with(roar, {"chest": Vector3(-10, 12, 0), "head": Vector3(-22, -8, 0), "arm_l": open, "fore_l": up,
+			"arm_r": strike * Vector3(-1, 1, 1), "fore_r": inward * Vector3(-1, 1, 1), "fist": Vector3(85, 0, 0)})
+	return [[0.0, STAND, SMOOTH], [0.14, recoil, SNAP], [0.3, recoil, SMOOTH], [0.5, drop, SNAP], [0.66, sag, SMOOTH],
+			[0.78, strain_a, SMOOTH], [0.9, strain_b, SMOOTH], [1.02, strain_a, SMOOTH], [1.16, coil, SMOOTH],
+			[1.28, tight, SLOW], [1.4, burst, SNAP], [1.52, roar, SMOOTH], [1.62, roar_a, SMOOTH], [1.72, roar_b, SMOOTH],
+			[1.86, beat_l, SNAP], [1.98, beat_r, SNAP], [2.1, beat_l, SNAP], [BREAK_LENGTH, STAND, SMOOTH]]
+
+
+static func _crystal_break() -> Array:
+	var recoil := _arms(Vector3(0.82, 0.24, 0.3), Vector3(0.36, 0.93, 0.05), {"hips": Vector3(0, -0.06, -0.24),
+			"pelvis": Vector3(-8, -10, 0), "chest": Vector3(-28, -16, -8), "head": Vector3(-36, -14, -8),
+			"jaw": Vector3(30, 0, 0), "fist": Vector3(5, 0, 0), "foot_l": Vector3(0.46, ANKLE, -0.42)})
+	# Both hands to its head.
+	var clutch := _arms(Vector3(0.62, 0.22, 0.75), Vector3(-0.78, 0.6, -0.1), {"hips": Vector3(0, -0.34, -0.12),
+			"pelvis": Vector3(10, 0, 0), "chest": Vector3(20, 8, 0), "head": Vector3(20, -10, 0), "jaw": Vector3(26, 0, 0),
+			"fist": Vector3(25, 0, 0), "foot_l": Vector3(0.48, ANKLE, -0.3), "foot_r": Vector3(-0.48, ANKLE, 0.14)})
+	var curl := _arms(Vector3(0.36, -0.46, 0.81), Vector3(-0.74, 0.34, 0.58), {"hips": Vector3(0, -0.7, -0.06),
+			"pelvis": Vector3(24, 0, 0), "chest": Vector3(46, 0, 0), "head": Vector3(30, 0, 0), "fist": Vector3(80, 0, 0),
+			"foot_l": Vector3(0.44, 0.26, -0.52), "foot_r": Vector3(-0.44, 0.26, -0.56)})
+	var shake_a := _with(curl, {"chest": Vector3(44, 9, 3), "head": Vector3(26, 12, 0)})
+	var shake_b := _with(curl, {"chest": Vector3(44, -9, -3), "head": Vector3(26, -12, 0)})
+	var gather := _with(curl, {"hips": Vector3(0, -0.46, -0.04), "chest": Vector3(38, 0, 0), "head": Vector3(22, 0, 0),
+			"foot_l": Vector3(0.52, ANKLE, 0.06), "foot_r": Vector3(-0.52, ANKLE, -0.08)})
+	var wound := _with(gather, {"hips": Vector3(0, -0.58, -0.08), "chest": Vector3(52, 0, 0), "head": Vector3(30, 0, 0)})
+	# Flung open, the arms down and back, the breast to the roof.
+	var surge := _arms(Vector3(0.82, -0.4, -0.42), Vector3(0.74, -0.56, -0.36), {"hips": Vector3(0, 0.03, 0.1),
+			"pelvis": Vector3(-16, 0, 0), "chest": Vector3(-42, 0, 0), "head": Vector3(-46, 0, 0), "jaw": Vector3(46, 0, 0),
+			"fist": Vector3(90, 0, 0), "foot_l": Vector3(0.56, ANKLE, 0.04), "foot_r": Vector3(-0.56, ANKLE, -0.04)})
+	var held := _with(surge, {"hips": Vector3(0, -0.02, 0.08), "chest": Vector3(-34, 0, 0), "head": Vector3(-38, 0, 0)})
+	var held_a := _with(held, {"chest": Vector3(-32, 8, 0), "head": Vector3(-36, -14, 6)})
+	var held_b := _with(held, {"chest": Vector3(-32, -8, 0), "head": Vector3(-36, 14, -6)})
+	var cock := _arms(Vector3(0.7, 0.62, 0.34), Vector3(-0.2, 0.96, 0.2), {"hips": Vector3(0.14, -0.1, 0),
+			"chest": Vector3(-8, 0, -6), "head": Vector3(-12, 0, 0), "jaw": Vector3(20, 0, 0), "fist": Vector3(90, 0, 0),
+			"foot_l": Vector3(0.5, ANKLE, 0.0), "foot_r": Vector3(-0.54, ANKLE + 0.42, 0.2)})
+	var stomp := _arms(Vector3(0.72, -0.68, 0.14), Vector3(0.14, -0.82, 0.56), {"hips": Vector3(0, -0.4, 0.04),
+			"pelvis": Vector3(14, 0, 0), "chest": Vector3(28, 0, 0), "head": Vector3(-36, 0, 0), "jaw": Vector3(30, 0, 0),
+			"fist": Vector3(90, 0, 0), "foot_l": Vector3(0.6, ANKLE, 0.1), "foot_r": Vector3(-0.64, ANKLE, 0.2)})
+	return [[0.0, STAND, SMOOTH], [0.14, recoil, SNAP], [0.28, recoil, SMOOTH], [0.48, clutch, SMOOTH], [0.74, curl, SNAP],
+			[0.86, shake_a, SMOOTH], [0.97, shake_b, SMOOTH], [1.08, shake_a, SMOOTH], [1.24, gather, SMOOTH],
+			[1.38, wound, SLOW], [1.52, surge, SNAP], [1.66, held, SMOOTH], [1.76, held_a, SMOOTH], [1.86, held_b, SMOOTH],
+			[2.04, cock, SMOOTH], [2.18, stomp, SNAP], [2.32, stomp, SMOOTH], [BREAK_LENGTH, STAND, SMOOTH]]
+
+
+static func _abyss_break() -> Array:
+	var recoil := _pose({"hips": Vector3(-0.04, -0.08, -0.22), "pelvis": Vector3(-4, -12, 0), "chest": Vector3(-22, -22, -8),
+			"head": Vector3(-24, -30, -6), "arm_r": Vector3(-0.9, -0.05, -0.43), "fore_r": Vector3(-0.72, 0.2, -0.66),
+			"arm_l": Vector3(0.5, -0.5, 0.7), "fore_l": Vector3(-0.4, 0.1, 0.9), "jaw": Vector3(16, 0, 0),
+			"foot_r": Vector3(-0.46, ANKLE, -0.44)})
+	# Brought to a knee like a king: the left fist down, the right arm across the raised thigh.
+	var kneel := _pose({"hips": Vector3(0.04, -0.68, -0.02), "pelvis": Vector3(14, 6, 0), "chest": Vector3(30, 8, 3),
+			"head": Vector3(34, 0, 0), "arm_l": Vector3(0.36, -0.86, 0.36), "fore_l": Vector3(0.04, -0.99, 0.12),
+			"arm_r": Vector3(-0.56, -0.6, 0.57), "fore_r": Vector3(0.62, -0.22, 0.75), "fist": Vector3(75, 0, 0),
+			"foot_r": Vector3(-0.46, ANKLE, 0.44), "foot_l": Vector3(0.42, 0.26, -0.58)})
+	var still := _with(kneel, {"hips": Vector3(0.04, -0.71, -0.02), "chest": Vector3(33, 8, 3), "head": Vector3(38, 0, 0)})
+	# Only the head moves: it finds you.
+	var stare := _with(still, {"head": Vector3(-40, -6, 0), "chest": Vector3(26, 8, 3), "jaw": Vector3(8, 0, 0)})
+	var rise := _arms(Vector3(0.78, -0.62, 0.06), Vector3(0.52, -0.84, 0.16), {"hips": Vector3(0, -0.14, -0.04),
+			"chest": Vector3(2, 0, 0), "head": Vector3(-14, 0, 0), "fist": Vector3(10, 0, 0),
+			"foot_l": Vector3(0.5, ANKLE, -0.06), "foot_r": Vector3(-0.5, ANKLE, 0.1)})
+	var draw := _arms(Vector3(0.24, -0.72, 0.65), Vector3(-0.5, -0.42, 0.76), {"hips": Vector3(0, -0.34, -0.04),
+			"pelvis": Vector3(10, 0, 0), "chest": Vector3(28, 0, 0), "head": Vector3(16, 0, 0), "fist": Vector3(20, 0, 0),
+			"foot_l": Vector3(0.52, ANKLE, -0.04), "foot_r": Vector3(-0.52, ANKLE, 0.1)})
+	# Both arms to the roof, hands open.
+	var call := _arms(Vector3(0.62, 0.76, 0.18), Vector3(0.2, 0.97, 0.06), {"hips": Vector3(0, 0.02, -0.02),
+			"pelvis": Vector3(-8, 0, 0), "chest": Vector3(-24, 0, 0), "head": Vector3(-36, 0, 0), "jaw": Vector3(36, 0, 0),
+			"fist": Vector3(0, 0, 0), "foot_l": Vector3(0.56, ANKLE, 0.02), "foot_r": Vector3(-0.56, ANKLE, 0.02)})
+	var hold := _with(call, {"hips": Vector3(0, -0.04, 0.0), "chest": Vector3(-17, 0, 0), "head": Vector3(-28, 0, 0),
+			"arm_l": Vector3(0.72, 0.67, 0.16), "arm_r": Vector3(-0.72, 0.67, 0.16)})
+	# And brings it down with them.
+	var reign := _arms(Vector3(0.93, -0.34, 0.14), Vector3(0.8, -0.3, 0.52), {"hips": Vector3(0, -0.22, 0.02),
+			"pelvis": Vector3(6, 0, 0), "chest": Vector3(8, 0, 0), "head": Vector3(-10, 0, 0), "jaw": Vector3(14, 0, 0),
+			"fist": Vector3(35, 0, 0), "foot_l": Vector3(0.56, ANKLE, 0.06), "foot_r": Vector3(-0.56, ANKLE, 0.06)})
+	return [[0.0, STAND, SMOOTH], [0.16, recoil, SNAP], [0.32, recoil, SMOOTH], [0.62, kneel, SNAP], [0.92, still, SMOOTH],
+			[1.04, still, SMOOTH], [1.22, stare, SMOOTH], [1.42, rise, SMOOTH], [1.62, draw, SLOW],
+			[1.78, call, SNAP], [1.98, hold, SMOOTH], [2.18, reign, SMOOTH], [BREAK_LENGTH, STAND, SMOOTH]]
+
+
+## The break of the crystal golem or the lord of the abyss, to go in place of the ice golem's.
+static func break_clip(skeleton: Skeleton3D, path: String, variant: StringName) -> Animation:
+	var keys := _break_keys(variant)
+	return _bake(skeleton, path, keys[-1][0], false, func(t: float) -> Dictionary: return _sample(keys, t))
 
 
 ## The lord of the abyss's clips: the anchor whirled overhead in both hands and let fly, the dive into
@@ -324,7 +452,7 @@ static func libraries(skeleton: Skeleton3D, path: String, scale: float) -> Dicti
 ## The pose of a keyed clip at time, every part on its own lag.
 static func _sample(keys: Array, time: float) -> Dictionary:
 	var pose := {}
-	for part: String in STAND:
+	for part: String in keys[0][1]:
 		var t := clampf(time - float(LAG.get(part, 0.0)), 0.0, keys[-1][0])
 		var i := 0
 		while i < keys.size() - 2 and t > keys[i + 1][0]:

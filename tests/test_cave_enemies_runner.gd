@@ -57,6 +57,7 @@ func _ready() -> void:
 	await test_boss_feel()
 	await test_abyss_moves()
 	await test_jailer_whirl_turn()
+	await test_break_cutscene()
 	await test_bat_veil_and_cry()
 	test_unit_numbers()
 	await test_chill_window()
@@ -927,6 +928,73 @@ func test_jailer_whirl_turn() -> void:
 		most = maxf(most, absf(model.rotation.y))
 	assert_true(most > 0.5 and most <= PI + 0.001, "Its body turns within half a turn (%.1f rad)" % most)
 	boss.stop_attack_sequence()
+	await _reset()
+
+
+## Each boss's armour break: its own clip, the burst at its moment in an unstaged fight, and staged,
+## the battle standing still until all comes back.
+func test_break_cutscene() -> void:
+	print("\n[GROUP 23e] The armour breaks, plain and staged")
+	var cutscene_script := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+	var cues: Dictionary = preload("res://audio/skill_sfx.gd").BREAK_CUES
+	var wanted: Array[StringName] = []
+	for style: StringName in preload("res://levels/cave/enemies/break_fx.gd").STYLES:
+		wanted.append_array([StringName("break_%s" % style), StringName("break_charge_%s" % style)])
+	for cue in wanted:
+		assert_true(cues.has(cue) and ResourceLoader.exists("res://audio/sfx/boss_break/%s.ogg" % cue),
+				"%s is there" % cue)
+	for unit: String in ["ice_golem", "cave_jailer", "cave_shield", "cave_priest", "cave_crystal", "cave_abyss"]:
+		for staged: bool in [false, true]:
+			await _reset()
+			var camera := _boss_camera()
+			var reactions := HitReactionManager.new()
+			_field.add_child(reactions)
+			reactions.set(&"_reduce_flash", false)
+			var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
+			await _frames(2)
+			boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+			var clip: StringName = boss.anim_player.current_animation
+			var at: float = boss.call(&"break_burst_at")
+			if not staged:
+				assert_true(String(clip).ends_with("/Break") and at > 1.0, "%s breaks in its own way (%s)" % [unit, clip])
+				await _frames(int(at * 60.0) - 10)
+				assert_true(boss.call(&"is_burst_due"), "%s: the burst waits for its moment" % unit)
+				await _frames(20)
+				assert_true(not boss.call(&"is_burst_due"), "%s: and comes" % unit)
+			else:
+				var stage := cutscene_script.new()
+				_field.add_child(stage)
+				# A blow that lands as the armour goes: lose_current_hp_share itself flashes nothing.
+				reactions.call(&"_on_damaged", 1, null, boss)
+				assert_true(reactions.is_flashing(boss), "%s: the blow flashes it" % unit)
+				stage.play(boss)
+				var white := HitReactionManager.body_meshes(boss).filter(func(mesh: GeometryInstance3D) -> bool:
+					return mesh.material_overlay == reactions.flash_material)
+				assert_true(white.is_empty(), "%s staged: the flash does not stay on it (%d meshes)" % [unit, white.size()])
+				assert_true(get_tree().paused and get_viewport().get_camera_3d() != camera,
+						"%s staged: the battle stands and the view is the cutscene's" % unit)
+				for i in 50:
+					await get_tree().process_frame
+				assert_true(boss.call(&"is_burst_due"), "%s staged: the burst waits for its moment" % unit)
+				var effect: Node3D = boss.call(&"break_effect")
+				var own := "breaks/%s.gd" % boss.call(&"break_style")
+				assert_true(effect != null and (effect.get_script() as Script).resource_path.ends_with(own),
+						"%s staged: the break is its own" % unit)
+				assert_true(effect != null and float(effect.get(&"_charge")) > 0.2,
+						"%s staged: the armour gathers while the battle stands still" % unit)
+				var frames := 50
+				while stage.playing and frames < 600:
+					await get_tree().process_frame
+					frames += 1
+				assert_true(frames > 180 and frames < 360, "%s staged: it takes its time (%.1f s)" % [unit, frames / 60.0])
+				assert_true(not stage.playing and not get_tree().paused and not boss.call(&"is_burst_due")
+						and get_viewport().get_camera_3d() == camera and _hero.visible,
+						"%s staged: burst, and the battle and the view come back" % unit)
+				stage.queue_free()
+			assert_true(await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 180),
+					"%s: its second phase starts" % unit)
+			camera.queue_free()
+			reactions.queue_free()
 	await _reset()
 
 

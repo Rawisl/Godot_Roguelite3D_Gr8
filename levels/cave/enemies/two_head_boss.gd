@@ -1,6 +1,8 @@
 extends "res://levels/cave/enemies/cave_boss.gd"
 ## The two-headed bosses: the giant's body and clips, its break when the armour goes and its swing.
 
+const Breaks := preload("res://levels/cave/enemies/giant_clips.gd")
+
 const SWING := &"giant_swing"
 const SLAM_CLIP := &"melee/Melee_2H_Slam"
 ## Seconds into the slam clip at which the blow meets the ground.
@@ -55,17 +57,15 @@ func _tick_swing() -> void:
 
 
 func _play_break() -> void:
-	play_anim(&"general/Hit_A", 0.5)
-	_burst()
+	play_anim(&"boss/Break")
 
 
-func _burst() -> void:
-	if not is_inside_tree():
-		return
-	var chest := global_position + Vector3.UP * 2.3 * _size()
-	Fx.flash(get_parent(), chest, Fx.FROST, 4.8, 0.35)
-	Fx.shards(get_parent(), chest, 26, 3.4, 0.45, 0.9)
-	EventBus.screen_shake_requested.emit(0.4, &"cave_enemy")
+func break_burst_at() -> float:
+	return Breaks.BURSTS.get(get_node(^"Model/Look").get(&"variant"), 0.0)
+
+
+func break_style() -> StringName:
+	return get_node(^"Model/Look").get(&"variant")
 
 
 func _play_locomotion_anim() -> void:

@@ -6,6 +6,16 @@ extends BossEnemy
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Twist := preload("res://levels/cave/enemies/boss_twist.gd")
+const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
+## Each boss's own break.
+const BREAK_LOOKS := {
+	&"golem": preload("res://levels/cave/enemies/breaks/golem.gd"),
+	&"crystal": preload("res://levels/cave/enemies/breaks/crystal.gd"),
+	&"abyss": preload("res://levels/cave/enemies/breaks/abyss.gd"),
+	&"jailer": preload("res://levels/cave/enemies/breaks/jailer.gd"),
+	&"shield": preload("res://levels/cave/enemies/breaks/shield.gd"),
+	&"priest": preload("res://levels/cave/enemies/breaks/priest.gd"),
+}
 ## Seconds one clip fades into the next.
 const CLIP_BLEND := 0.15
 ## How fast (per second) the body eases back from a move's pose, and the look catches up with a turn.
@@ -44,6 +54,12 @@ var _stepping := false
 var _twist: Twist
 ## The commander dodging through its body, when one is.
 var _passing: CharacterBody3D
+## The armour's crack and, later, its burst, still to come.
+var _crack_due := false
+var _burst_due := false
+## Seconds of fight until the burst.
+var _burst_left := 0.0
+var _break_fx: BreakFx
 
 static var _cave_data_defaults: CaveBossData
 
@@ -81,6 +97,7 @@ func _physics_process(delta: float) -> void:
 		_tick_cooldowns(scaled)
 	super(delta)
 	if not is_dead:
+		_tick_break(scaled)
 		_let_dodge_through()
 		_pose_body(scaled)
 
@@ -300,8 +317,101 @@ func _start_armor_break_transition() -> void:
 	if phase_broken:
 		return
 	super()
-	_sound(&"armor_break")
 	_play_break()
+	_crack_due = true
+	_burst_due = true
+	_burst_left = break_burst_at()
+
+
+func _on_transition_finished() -> void:
+	# A break cut short still ends burst.
+	if not is_dead:
+		crack_break()
+		burst_break()
+	super()
+
+
+func _tick_break(delta: float) -> void:
+	crack_break()
+	if not _burst_due:
+		return
+	_burst_left -= delta
+	if _burst_left <= 0.0:
+		burst_break()
+
+
+## The blow that empties the armour: its sound, and the gathering that leads to the burst. Once a
+## break.
+func crack_break() -> void:
+	if not _crack_due or not is_inside_tree():
+		return
+	_crack_due = false
+	_sound(StringName("break_charge_%s" % break_style()))
+	EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
+	_break_fx = BREAK_LOOKS.get(break_style(), BREAK_LOOKS[&"golem"]).new()
+	_break_fx.setup(self, break_style())
+	get_parent().add_child(_break_fx)
+	# Under the effect, so whatever keeps that running keeps the flash running too.
+	Fx.flash(_break_fx, global_position + Vector3.UP * 2.3 * _size(), Color.WHITE, 3.0 * _size(), 0.18)
+
+
+## The armour bursts off, as the boss comes up out of its break. Once a break.
+func burst_break() -> void:
+	if not _burst_due or not is_inside_tree():
+		return
+	_burst_due = false
+	_sound(StringName("break_%s" % break_style()))
+	if is_instance_valid(_break_fx):
+		_break_fx.burst()
+	EventBus.screen_shake_requested.emit(0.6, &"cave_enemy")
+	_burst()
+
+
+## Whether the armour has cracked and not yet burst.
+func is_burst_due() -> bool:
+	return _burst_due
+
+
+## Seconds into its break clip at which the armour bursts.
+func break_burst_at() -> float:
+	return 0.0
+
+
+## How far its break clip is on the way to the burst, 0 to 1.
+func break_progress() -> float:
+	if anim_player == null or not String(anim_player.current_animation).ends_with("/Break"):
+		return 1.0
+	return clampf(anim_player.current_animation_position / maxf(break_burst_at(), 0.01), 0.0, 1.0)
+
+
+## The effect of the break under way; null before the armour cracks and once it has played out.
+func break_effect() -> Node3D:
+	return _break_fx if is_instance_valid(_break_fx) else null
+
+
+## Which break it has: its effect, colour and sounds.
+func break_style() -> StringName:
+	return &"golem"
+
+
+# For a cutscene, which runs while the battle, and so the easing in _pose_body, stands still.
+
+## Stands the body straight and faces it to yaw, look and all, at once.
+func snap_pose(yaw: float) -> void:
+	_rest_body()
+	rotation.y = yaw
+	_shown_yaw = yaw
+	_last_yaw = yaw
+	var look := get_node_or_null(^"Model/Look") as Node3D
+	if look != null:
+		look.rotation.y = 0.0
+	if _twist != null:
+		_twist.lead = 0.0
+
+
+## What is left of the armour break takes no more than seconds.
+func end_break_within(seconds: float) -> void:
+	_transition_timer = minf(_transition_timer, seconds)
 
 
 func _commander_in_reach(cmd: Node3D) -> bool:
@@ -326,6 +436,11 @@ func _tick_cooldowns(_delta: float) -> void:
 ## The move to make now, or none.
 func _pick_move(_cmd: Node3D, _distance: float) -> StringName:
 	return &""
+
+
+## What its own body shows as the armour bursts.
+func _burst() -> void:
+	pass
 
 
 ## The blow it brings down on a building.

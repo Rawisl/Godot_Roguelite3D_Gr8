@@ -286,8 +286,25 @@ func _on_cut(id: StringName) -> void:
 
 
 func _play_break() -> void:
-	_blaze()
 	play_anim(&"golem/Break")
+
+
+func break_burst_at() -> float:
+	var look := get_node_or_null(^"Model/Look")
+	return Clips.BREAK_BURST.get(look.get(&"variant") if look != null else &"", 0.0)
+
+
+func break_style() -> StringName:
+	var look := get_node_or_null(^"Model/Look")
+	var variant: StringName = look.get(&"variant") if look != null else &""
+	return variant if variant != &"" else &"golem"
+
+
+## The crevices and eyes come alight with the burst.
+func _burst() -> void:
+	var look := get_node_or_null(^"Model/Look")
+	if look != null and look.is_inside_tree():
+		look.call(&"blaze")
 
 
 func _init_boss_stats() -> void:
