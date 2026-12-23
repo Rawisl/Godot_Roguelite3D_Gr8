@@ -1,0 +1,15 @@
+class_name BruteSkillData
+extends EnemySkillData
+
+## A shield that takes one blow of the commander and answers with a shock line.
+
+@export var guard_time: float = 0.0
+@export var guard_arc_deg: float = 0.0
+## How fast it comes round to face the commander behind its shield.
+@export var guard_turn_deg: float = 0.0
+@export var counter_windup: float = 0.0
+@export var line_length: float = 0.0
+@export var line_width: float = 0.0
+@export var line_damage: float = 0.0
+@export var line_knockback: float = 0.0
+@export var recover: float = 0.0

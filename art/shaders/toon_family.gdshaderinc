@@ -15,6 +15,8 @@
 uniform float dither_alpha : hint_range(0.0, 1.0) = 1.0;
 // Stealth (toon_stealth): opacity of a partly visible unit, set by stealth_model.gd.
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+// How far the edges of a hidden unit break up into drifting noise, set by stealth_model.gd; 0 none.
+uniform float smear : hint_range(0.0, 1.0) = 0.0;
 // Light the surface gives off on its own (the assassin's eyes); black for none.
 uniform vec4 glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float glow_energy = 0.0;
@@ -49,6 +51,12 @@ void vertex() {
 
 void fragment() {
 	float alpha = min(dither_alpha, opacity);
+	if (smear > 0.0) {
+		// Soft waves of noise eat the silhouette, so a hidden unit reads as a blur.
+		float edge = 1.0 - abs(dot(NORMAL, VIEW));
+		float wave = 0.5 + 0.5 * sin(FRAGCOORD.y * 0.35 + TIME * 6.0 + 2.5 * sin(FRAGCOORD.x * 0.06 - TIME * 3.0));
+		alpha *= 1.0 - smear * smoothstep(0.2, 0.85, edge) * wave;
+	}
 	if (alpha < 1.0) {
 		ivec2 p = ivec2(FRAGCOORD.xy) % 8;
 		if (alpha <= (BAYER_8X8[p.y * 8 + p.x] + 0.5) / 64.0) {

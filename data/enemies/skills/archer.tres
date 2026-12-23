@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArcherSkillData" format=3 uid="uid://k1dfe8nonjjg"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/archer_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+elite_only = true
+cooldown = 8.0
+cast_range = 9.0
+radius = 3.5
+warning = 1.0
+duration = 2.0
+ticks = 4
+tick_damage = 1.0

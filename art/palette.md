@@ -1053,3 +1053,41 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
 | survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
 | run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
+
+## Chiêu của quân thường (map 1)
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| enemy_arrow_rain | `#EDDBB8` | Mũi tên rơi của mưa tên (Cung thủ tinh anh) | `art/materials/enemy_arrow_rain.tres` |
+| enemy_arrow_rain_zone | `#FF2D2D` đục 18% | Đĩa đỏ mờ dưới vùng mưa tên | `art/materials/enemy_arrow_rain_zone.tres` |
+| enemy_shot_tracer | `#FFD98C` đục 95% | Vệt đạn khi Xạ thủ tinh anh bắn | `art/materials/enemy_shot_tracer.tres` |
+| assassin_smear | không màu | Viền nhòe của Sát thủ khi tàng hình và thời gian hiện, ẩn | `art/characters/stealth_model.gd` (`hidden_smear`, `fade_seconds`) |
+| enemy_fire_pool | lõi `#F23814`, viền `#FF5229`, tối `#6B0505` | Vùng cháy của Lính cảm tử tinh anh và Đội trưởng, đỏ hơn Bom lửa của Chỉ huy | `art/materials/enemy_fire_pool.tres` |
+| enemy_bomb | thân `#240A0A`, phát sáng `#FF3814` | Ngòi cháy của bom lửa Đội trưởng | `art/materials/enemy_bomb.tres` |
+| enemy_scythe_trail | `#99FF8C` đục 45% | Vệt xoáy quanh lưỡi hái đang bay | `art/materials/enemy_scythe_trail.tres` |
+| enemy_guard_shield | `#FFF7D9` / `#FAB340` / `#8C470D` | Khiên nửa vòng của Lực sĩ tinh anh | `art/materials/enemy_guard_shield.tres` |
+| enemy_guard_crack | `#805C33` / `#4D3017` | Vết nứt đất còn lại sau đòn phản, không sáng | `art/materials/enemy_guard_crack.tres` |
+| enemy_guard_dust | `#D1AD73` | Bụi đòn phản và chớp khi khiên vỡ | `art/materials/enemy_guard_dust.tres` |
+| enemy_holy_ring | `#FFD459` đục 40% | Vòng đất thánh quanh Hiệp sĩ | `art/materials/enemy_holy_ring.tres` |
+| enemy_holy_cue | `#BFF266` đục 70% | Đốm sáng trên đồng minh được hồi máu | `art/materials/enemy_holy_cue.tres` |
+| enemy_ward_shell | `#FFFAE0` / `#FFD973` / `#996B1A` | Vỏ khiên một đòn của Hiệp sĩ tinh anh | `art/materials/enemy_ward_shell.tres` |
+| enemy_ward_burst | `#FFE68C` đục 85% | Chớp khi khiên một đòn vỡ | `art/materials/enemy_ward_burst.tres` |
+| enemy_slash_grunt | lõi `#5C6978`, mép `#FFF5DE`, viền tinh anh `#B35CFF` | Cung chém và mũi đâm của Lính bộ | `art/materials/enemy_slash_grunt.tres` |
+| enemy_slash_rider | lõi `#5C4029`, mép `#FFEDCC`, viền tinh anh `#B35CFF` | Quạt chém của Kỵ binh | `art/materials/enemy_slash_rider.tres` |
+| enemy_cut_assassin | lõi `#331C5C`, mép `#B8173D`, viền tinh anh `#B35CFF` | Vệt cắt của Sát thủ | `art/materials/enemy_cut_assassin.tres` |
+| enemy_shade_assassin | thân `#2B1C4D`, viền `#992452` | Tàn ảnh khi Sát thủ lướt | `art/materials/enemy_shade_assassin.tres` |
+| enemy_smoke_assassin | `#3B2661` | Khói dồn dưới chân Sát thủ | `art/materials/enemy_smoke_assassin.tres` |
+| enemy_spark | `#FFF5DE` | Tia chữ thập lúc trúng, ánh chạy dọc kiếm Lính bộ, chớp cú húc | `art/materials/enemy_spark.tres` |
+| enemy_spark_wine | `#F2335C` | Đường cắt lóe trên Chỉ huy khi Sát thủ chém trúng | `art/materials/enemy_spark_wine.tres` |
+| enemy_dust_earth | `#8F7354` | Bụi khối của Kỵ binh | `art/materials/enemy_dust_earth.tres` |
+| enemy_breath | `#DBD9D1` | Hơi thở của ngựa | `art/materials/enemy_breath.tres` |
+| enemy_scar | `#17120F` đục 50% | Vết xước và dấu vó tối trên đất, không còn gây sát thương | `art/materials/enemy_scar.tres` |
+| enemy_shade_phantom | thân `#401A6B`, viền `#C77AFF` | Bóng ma kỵ sĩ của Kỵ binh tinh anh | `art/materials/enemy_shade_phantom.tres` |
+| enemy_wind_rider | mũi `#FFFAEB`, vệt gió `#F2F2EB`, vệt tinh anh `#B35CFF` | Luồng gió bị xé quanh Kỵ binh khi húc | `art/materials/enemy_wind_rider.tres` |
+| enemy_wind_phantom | mũi `#DBADFF`, vệt gió `#9952F2` | Luồng gió của bóng ma kỵ sĩ | `art/materials/enemy_wind_phantom.tres` |
+| enemy_blast | lõi `#DB4D12`, mép `#FFCC59`, viền tinh anh `#B35CFF` | Quầng nổ chạy tới đúng bán kính vùng trúng: Lính cảm tử, Đội trưởng, bom; tia văng bom con | `art/materials/enemy_blast.tres` |
+| enemy_bomb_shell | `#211C1F` | Vỏ bom của Đội trưởng và mảnh vỏ khi vỡ | `art/materials/enemy_bomb_shell.tres` |
+| enemy_bomb_seed | `#FFEDBD` | Hạt sáng trên bom hột nhãn và bom con | `art/materials/enemy_bomb_seed.tres` |
+| enemy_flame | `#FF801F` | Đuôi lửa và lửa văng của bom lửa | `art/materials/enemy_flame.tres` |
+| enemy_arrow_dust | lõi `#998061` đục 12%, mép `#DBC299` đục 50% | Vòng bụi mỗi đợt mưa tên chạm đất | `art/materials/enemy_arrow_dust.tres` |
+| enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |

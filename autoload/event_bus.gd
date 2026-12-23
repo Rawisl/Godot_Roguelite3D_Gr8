@@ -103,6 +103,8 @@ signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vecto
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
+## The strip or cone of this kind laid at this position turns to forward while its attack still aims.
+signal telegraph_turned(kind: StringName, position: Vector3, forward: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated

@@ -2,6 +2,7 @@
 ; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
 
 [ext_resource type="Script" path="res://common/enemy_data.gd" id="1_ahk76"]
+[ext_resource type="Resource" uid="uid://bewl7nlygthdw" path="res://data/enemies/skills/assassin.tres" id="skill"]
 
 [resource]
 script = ExtResource("1_ahk76")
@@ -36,6 +37,7 @@ tower_fire_slow_pct = 0
 tower_fire_slow_duration = 0
 is_stealth = true
 stealth_opacity = 0.5
+stealth_reveal_radius = 6.0
 explode_on_contact = false
 explode_on_death = false
 explode_radius = 0
@@ -51,3 +53,4 @@ revive_count = 0
 revive_delay = 0
 revive_dmg_mult = 1
 revive_hp_pct = 1
+skill = ExtResource("skill")
