@@ -369,9 +369,9 @@ var _blast_telegraph_pos: Vector3 = Vector3.ZERO
 signal blast_done
 ## The one-hit ward came on or was used up, for whatever draws it.
 signal ward_changed(on: bool)
-## Knight: the one invulnerable window was used, and the game seconds it has left.
 ## True while the next hit is taken whole by a ward (grant_ward).
 var has_ward: bool = false
+## Knight: the one invulnerable window was used, and the game seconds it has left.
 var invuln_used: bool = false
 var _invuln_timer: float = 0.0
 
@@ -886,7 +886,6 @@ func flat_hit_distance_sq(from: Vector3) -> float:
 	return best
 
 
-## Blast damage of this unit: explode_damage scaled by the wave damage multiplier.
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
 func skill_size_mult() -> float:
 	return 1.0
@@ -896,6 +895,7 @@ func get_explode_radius() -> float:
 	return data.explode_radius * skill_size_mult() if data != null else 0.0
 
 
+## Blast damage of this unit: explode_damage scaled by the wave damage multiplier.
 func get_explode_damage() -> int:
 	if data == null or data.explode_damage <= 0:
 		return 0
