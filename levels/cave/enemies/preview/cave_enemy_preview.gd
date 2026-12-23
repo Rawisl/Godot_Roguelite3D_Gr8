@@ -79,7 +79,7 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["ice_golem", Vector3(9, 0, 0)]], "chase": true},
 	{"title": "Băng Thạch: vỡ giáp", "text": "Vân rực sáng, thêm Gai băng ba vòng: nện ba nhịp, mỗi nhịp một vòng xa hơn.",
 		"units": [["ice_golem", Vector3(8, 0, 0)]], "chase": true, "broken": true},
-	{"title": "Cai Ngục (boss)", "text": "Quay móc trên đầu, bám theo và ném đón đầu cáo (vạch đỏ chỉ hiện lúc sắp ném: lướt qua để né); trúng thì kéo về rồi giậm. Gần thì chém quét, vung, và Lốc xích: quay xích quanh người vừa đi vừa quất.\nĐánh hết giáp thì sang pha hai.",
+	{"title": "Cai Ngục (boss)", "text": "Quay móc trên đầu, bám theo và ném đón đầu cáo (vạch đỏ chỉ hiện lúc sắp ném: lướt qua để né); trúng thì kéo về rồi giậm một vòng rộng: phải lướt mới kịp ra. Gần thì chém quét, vung, và Lốc xích: quay xích quanh người vừa đi vừa quất.\nĐánh hết giáp thì sang pha hai.",
 		"units": [["cave_jailer", Vector3(8, 0, 0)]], "chase": true},
 	{"title": "Cai Ngục: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_jailer", Vector3(7, 0, 0)]], "chase": true, "broken": true},
@@ -95,7 +95,7 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["cave_crystal", Vector3(9, 0, 0)]], "chase": true},
 	{"title": "Tinh Thạch: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_crystal", Vector3(8, 0, 0)]], "chase": true, "broken": true},
-	{"title": "Chủ Vực (boss)", "text": "Thạch nhũ rơi từ trần (vòng đỏ); quay xích trên đầu rồi quất vòng 300°; Miệng vực: hút cáo vào rồi nện quanh chân, chạy ra hoặc lướt; nửa máu thì sàn tối lại.\nĐánh hết giáp thì sang pha hai.",
+	{"title": "Chủ Vực (boss)", "text": "Thạch nhũ rơi (vòng đỏ); quay mỏ neo rồi quất vòng 300°; Miệng vực hút cáo vào; Vết nứt xoè theo sàn; Lặn vực rồi trồi dưới chân; Sóng vực có khoảng hở xanh.\nNửa máu thì sàn tối, thêm Nhật thực: chạy vào vòng sáng. Đánh hết giáp thì sang pha hai.",
 		"units": [["cave_abyss", Vector3(10, 0, 0)]], "chase": true},
 	{"title": "Chủ Vực: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_abyss", Vector3(9, 0, 0)]], "chase": true, "broken": true},
@@ -143,7 +143,14 @@ func _ready() -> void:
 	_lineup_camera.size = 20.0
 	add_child(_lineup_camera)
 	_build_ui()
-	show_entry(0)
+	# "-- cave_abyss" on the command line opens on that unit's first fight.
+	var asked := OS.get_cmdline_user_args()
+	var first := 0
+	for i in ROSTER.size():
+		if not asked.is_empty() and ROSTER[i].units[0][0] == asked[0]:
+			first = i
+			break
+	show_entry(first)
 
 
 func _add_damage_numbers() -> void:

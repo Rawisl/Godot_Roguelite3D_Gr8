@@ -54,6 +54,8 @@ func _ready() -> void:
 	test_trial_room_navmesh()
 	await test_gate_walls_and_stalls()
 	await test_cave_bosses()
+	await test_boss_feel()
+	await test_abyss_moves()
 	await test_bat_veil_and_cry()
 	test_unit_numbers()
 	await test_chill_window()
@@ -809,6 +811,165 @@ func test_cave_bosses() -> void:
 	assert_true(boss.get(&"dark"), "At half health the floor goes dark")
 	boss.take_damage(DamageInfo.new(99999))
 	assert_true(boss.is_dead, "It dies")
+	await _reset()
+	camera.queue_free()
+
+
+func _boss_camera() -> Camera3D:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.global_position = Vector3(0.0, 20.0, 12.0)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	return camera
+
+
+func _apart(boss: Node3D) -> float:
+	return Vector2(_hero.global_position.x - boss.global_position.x, _hero.global_position.z - boss.global_position.z).length()
+
+
+## The move key that takes the commander straight away from from, for this test's camera.
+func _run_from(from: Vector3) -> Vector2:
+	var camera := get_viewport().get_camera_3d()
+	var away := _hero.global_position - from
+	away.y = 0.0
+	away = away.normalized()
+	var ahead := Vector3(-camera.global_basis.z.x, 0.0, -camera.global_basis.z.z).normalized()
+	return Vector2(away.dot(ahead.cross(Vector3.UP)), -away.dot(ahead))
+
+
+func test_boss_feel() -> void:
+	print("\n[GROUP 23b] The bosses' blows: fair to dodge, and smooth")
+	var camera := _boss_camera()
+	var input: CommanderInput = _hero.get(&"_cmd_input")
+	# Hooked, running all the way does not clear the stamp and a dash does.
+	for dashes: bool in [false, true]:
+		await _reset()
+		var jailer := _spawn("cave_jailer", Vector3(10.0, 0.0, 0.0)) as BossEnemy
+		await _until(func() -> bool: return jailer.get(&"_caught"), 400)
+		await _until(func() -> bool:
+			input.guided_move = _run_from(jailer.global_position)
+			return jailer.get(&"move") == &"jailer_stomp", 60)
+		assert_true(_apart(jailer) < 3.3, "Running against the chain does not hold it off (%.1f m)" % _apart(jailer))
+		_hero.health.hp = _hero.health.max_hp
+		# A moment to react.
+		for i in 18:
+			input.guided_move = _run_from(jailer.global_position)
+			await _frames(1)
+		if dashes:
+			input.register_press(&"dodge")
+		await _until(func() -> bool:
+			input.guided_move = _run_from(jailer.global_position)
+			return jailer.get(&"_strikes") == 1 or jailer.get(&"move") != &"jailer_stomp", 90)
+		await _frames(2)
+		assert_true(_hurt() != dashes, "Dashing clears the stamp" if dashes else "Running alone does not")
+		input.guided_move = Vector2.ZERO
+	# No blow jumps the body from one frame to the next.
+	await _reset()
+	var shield := _spawn("cave_shield", Vector3(3.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	for id: StringName in [&"shield_bash", &"giant_swing"]:
+		var boss := shield if id == &"shield_bash" else _spawn("cave_jailer", Vector3(3.0, 0.0, 6.0)) as BossEnemy
+		await _frames(2)
+		boss.call(&"start_move", id, _hero)
+		var model := boss.get_node(^"Model") as Node3D
+		var most := 0.0
+		var before := model.transform
+		for i in 130:
+			await _frames(1)
+			most = maxf(most, maxf(model.position.distance_to(before.origin),
+					model.basis.get_rotation_quaternion().angle_to(before.basis.get_rotation_quaternion())))
+			before = model.transform
+			if boss.get(&"move") != id and not boss.get(&"_settling"):
+				break
+		assert_true(most > 0.02 and most < 0.3, "%s moves the body smoothly (%.2f a frame at most)" % [id, most])
+	# Pressed against a wall, the commander dodges out through the boss.
+	await _reset()
+	shield = _spawn("cave_shield", Vector3(2.0, 0.0, 0.0)) as BossEnemy
+	await _frames(3)
+	shield.hazard_hold = true
+	_hero.global_position = shield.global_position + Vector3(-1.75, 0.0, 0.0)
+	await _frames(100)
+	input.guided_move = -_run_from(shield.global_position)
+	_hero.call(&"ready_dodge_now")
+	input.register_press(&"dodge")
+	await _frames(24)
+	input.guided_move = Vector2.ZERO
+	assert_true(_hero.global_position.x > shield.global_position.x, "A dodge goes through the boss's body")
+	await _reset()
+	camera.queue_free()
+
+
+func test_abyss_moves() -> void:
+	print("\n[GROUP 23c] The lord of the abyss's moves")
+	var camera := _boss_camera()
+	var ends := func(boss: BossEnemy) -> bool: return boss.get(&"move") == &""
+	# The rifts: on the line, then between two.
+	for on_line: bool in [true, false]:
+		await _reset()
+		var boss := _spawn("cave_abyss", Vector3(9.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		boss.call(&"start_move", &"abyss_rift", _hero)
+		if not on_line:
+			_hero.global_position = Vector3(0.0, 0.05, 2.1)
+		await _until(ends.bind(boss), 240)
+		assert_true(_hurt() == on_line, "A rift hits on its line" if on_line else "Between two rifts is safe")
+	# The dive.
+	await _reset()
+	var abyss := _spawn("cave_abyss", Vector3(11.0, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	assert_true(await _until(func() -> bool: return abyss.get(&"_under"), 90), "It dives into the floor")
+	assert_true(not abyss.can_be_targeted() and abyss.take_damage(DamageInfo.new(50)) == 0 and abyss.collision_layer == 0,
+			"Down there nothing reaches it")
+	assert_true(await _until(_hurt, 200), "It bursts out under the commander")
+	await _until(ends.bind(abyss), 200)
+	assert_true(abyss.can_be_targeted() and abyss.collision_layer == 4 and (abyss.get_node(^"Model") as Node3D).visible,
+			"Out again, it is solid")
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	await _until(func() -> bool: return abyss.get(&"_under"), 90)
+	abyss.stop_attack_sequence()
+	assert_true(abyss.collision_layer == 4 and not abyss.get(&"_under"), "Cut short under the floor, it is put back")
+	# The waves: standing still, then in the openings.
+	for opening: bool in [false, true]:
+		await _reset()
+		abyss = _spawn("cave_abyss", Vector3(6.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		abyss.call(&"start_move", &"abyss_waves", _hero)
+		await _until(func() -> bool:
+			if opening and not is_equal_approx(_hero.get_meta(&"at", 99.0), abyss.get(&"_opening")) \
+					and (abyss.get(&"_wave_rings") as Array).is_empty():
+				var at: float = abyss.get(&"_opening")
+				_hero.set_meta(&"at", at)
+				_hero.global_position = abyss.global_position + Vector3(cos(at), 0.0, sin(at)) * 6.0
+			return ends.call(abyss), 420)
+		assert_true(_hurt() != opening, "The opening lets the commander through" if opening else "A wave hits who stays")
+	# Half health: the eclipse.
+	for lit: bool in [false, true]:
+		await _reset()
+		abyss = _spawn("cave_abyss", Vector3(9.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		abyss.set(&"dark", true)
+		abyss.call(&"start_move", &"abyss_eclipse", _hero)
+		var lights: Array = abyss.get(&"_spots")
+		assert_true(lights.size() >= 2 and (lights[0] as Vector3).distance_to(_hero.global_position) < 6.5,
+				"The eclipse leaves lights, one near")
+		if lit:
+			_hero.global_position = lights[0] + Vector3.UP * 0.05
+		await _until(ends.bind(abyss), 320)
+		assert_true(_hurt() != lit, "In the light it is spared" if lit else "Out of the light it is struck")
+		assert_true((abyss.get(&"_marks") as Array).is_empty(), "The lights go out after")
+	# Left to itself it shows most of what it has.
+	await _reset()
+	abyss = _spawn("cave_abyss", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	var seen := {}
+	for i in 60 * 45:
+		await _frames(1)
+		_hero.health.hp = _hero.health.max_hp
+		var id: StringName = abyss.get(&"move")
+		if id != &"":
+			seen[id] = true
+	assert_true(seen.size() >= 6, "In 45 s it uses %d moves: %s" % [seen.size(), seen.keys()])
 	await _reset()
 	camera.queue_free()
 
