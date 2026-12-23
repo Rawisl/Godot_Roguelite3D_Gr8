@@ -162,6 +162,9 @@ var _group_zone: Area3D = null
 var _group_zone_wave: int = -1
 ## The portal that group comes out of instead, null for the zone.
 var _group_portal: Node3D = null
+## Number of the spawn group the last queued unit came out with, 1 for the first of its wave.
+var spawn_group: int = 0
+var _spawn_group_wave: int = -1
 ## Main map units this manager spawned that may still be alive.
 var _wave_units: Array[Enemy] = []
 var _latest_started_wave: int = 0
@@ -1950,6 +1953,11 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	var enemy := scene.instantiate() as Enemy
 	if enemy == null:
 		return
+	if label != _spawn_group_wave:
+		_spawn_group_wave = label
+		spawn_group = 1
+	elif entry.opens:
+		spawn_group += 1
 	_place_next_of_wave(enemy, spawn_pos, label)
 	if is_instance_valid(_group_portal):
 		# Out of the portal it stands on that lane at once, with no spawn zone to walk out of.
@@ -2220,11 +2228,10 @@ func _clear_spawn_queue() -> void:
 func _pop_spawn_entry() -> Dictionary:
 	var scene := spawn_queue.pop_front() as PackedScene
 	var label: int = _spawn_waves.pop_front() if not _spawn_waves.is_empty() else _latest_started_wave
-	if not _spawn_group_starts.is_empty():
-		_spawn_group_starts.pop_front()
+	var opens: bool = _spawn_group_starts.pop_front() if not _spawn_group_starts.is_empty() else false
 	if spawn_queue.is_empty():
 		_clear_spawn_queue()
-	return {"scene": scene, "wave": label}
+	return {"scene": scene, "wave": label, "opens": opens}
 
 
 ## Keeps one label per queued unit; entries put into spawn_queue directly get wave_num.

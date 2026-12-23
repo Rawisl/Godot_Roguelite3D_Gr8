@@ -15,6 +15,12 @@
 [ext_resource type="Texture2D" uid="uid://bc7lw4m2erfiv" path="res://ui/icons/wood/knob.svg" id="13_knob"]
 [ext_resource type="Texture2D" uid="uid://cw7sasyklb0jv" path="res://ui/icons/wood/knob_hover.svg" id="14_knob_hover"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="serif"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_plate.gd" id="plate"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="board"]
+[ext_resource type="Texture2D" path="res://contents/assets/environment/menu_room/textures/wall.png" id="wall"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="tile"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="regular"]
 
 [sub_resource type="StyleBoxTexture" id="plank_disabled"]
 content_margin_left = 36.0
@@ -193,6 +199,523 @@ corner_radius_bottom_left = 6
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 6
 
+[sub_resource type="StyleBox" id="chest_open"]
+script = ExtResource("plate")
+wood = Color(1.000, 0.950, 0.900, 1)
+metal_light = Color(0.706, 0.525, 0.259, 1)
+sunk = 0.0
+glow = 0.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_open_hover"]
+script = ExtResource("plate")
+wood = Color(1.250, 1.188, 1.125, 1)
+metal_light = Color(0.847, 0.631, 0.311, 1)
+sunk = 0.0
+glow = 1.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_open_pressed"]
+script = ExtResource("plate")
+wood = Color(0.800, 0.760, 0.720, 1)
+metal_light = Color(0.600, 0.447, 0.220, 1)
+sunk = 4.0
+glow = 0.6
+content_margin_left = 40.0
+content_margin_top = 10.0
+content_margin_right = 40.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBox" id="chest_open_silver"]
+script = ExtResource("plate")
+wood = Color(1.000, 0.950, 0.900, 1)
+metal_light = Color(0.525, 0.494, 0.463, 1)
+sunk = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 0.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_open_silver_hover"]
+script = ExtResource("plate")
+wood = Color(1.250, 1.188, 1.125, 1)
+metal_light = Color(0.631, 0.593, 0.555, 1)
+sunk = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 1.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_open_silver_pressed"]
+script = ExtResource("plate")
+wood = Color(0.800, 0.760, 0.720, 1)
+metal_light = Color(0.447, 0.420, 0.393, 1)
+sunk = 4.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 0.6
+content_margin_left = 40.0
+content_margin_top = 10.0
+content_margin_right = 40.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBox" id="chest_plain_silver"]
+script = ExtResource("plate")
+wood = Color(0.720, 0.684, 0.648, 1)
+metal_light = Color(0.525, 0.494, 0.463, 1)
+sunk = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 0.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_plain_silver_hover"]
+script = ExtResource("plate")
+wood = Color(0.950, 0.902, 0.855, 1)
+metal_light = Color(0.631, 0.593, 0.555, 1)
+sunk = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 0.8
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_plain_silver_pressed"]
+script = ExtResource("plate")
+wood = Color(0.600, 0.570, 0.540, 1)
+metal_light = Color(0.447, 0.420, 0.393, 1)
+sunk = 4.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+glow = 0.4
+content_margin_left = 40.0
+content_margin_top = 10.0
+content_margin_right = 40.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBox" id="chest_plain_gold"]
+script = ExtResource("plate")
+wood = Color(0.720, 0.684, 0.648, 1)
+metal_light = Color(0.706, 0.525, 0.259, 1)
+sunk = 0.0
+glow = 0.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_plain_gold_hover"]
+script = ExtResource("plate")
+wood = Color(0.950, 0.902, 0.855, 1)
+metal_light = Color(0.847, 0.631, 0.311, 1)
+sunk = 0.0
+glow = 0.8
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_plain_gold_pressed"]
+script = ExtResource("plate")
+wood = Color(0.600, 0.570, 0.540, 1)
+metal_light = Color(0.600, 0.447, 0.220, 1)
+sunk = 4.0
+glow = 0.4
+content_margin_left = 40.0
+content_margin_top = 10.0
+content_margin_right = 40.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBox" id="chest_off"]
+script = ExtResource("plate")
+wood = Color(0.38, 0.44, 0.52, 1)
+metal_light = Color(0.315, 0.296, 0.278, 1)
+sunk = 0.0
+glow = 0.0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_tab_silver"]
+script = ExtResource("plate")
+wood = Color(0.600, 0.570, 0.540, 1)
+metal_light = Color(0.368, 0.346, 0.324, 1)
+chain_length = 60.0
+glow = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+
+[sub_resource type="StyleBox" id="chest_tab_silver_hover"]
+script = ExtResource("plate")
+wood = Color(0.850, 0.807, 0.765, 1)
+metal_light = Color(0.631, 0.593, 0.555, 1)
+chain_length = 60.0
+glow = 0.5
+glow_color = Color(1, 0.8118, 0.3608, 1)
+
+[sub_resource type="StyleBox" id="chest_tab_silver_on"]
+script = ExtResource("plate")
+wood = Color(1.150, 1.092, 1.035, 1)
+metal_light = Color(0.525, 0.494, 0.463, 1)
+chain_length = 60.0
+glow = 1.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+lamp = 1.0
+
+[sub_resource type="StyleBox" id="chest_tab_gold"]
+script = ExtResource("plate")
+wood = Color(0.600, 0.570, 0.540, 1)
+metal_light = Color(0.494, 0.368, 0.181, 1)
+chain_length = 60.0
+glow = 0.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+
+[sub_resource type="StyleBox" id="chest_tab_gold_hover"]
+script = ExtResource("plate")
+wood = Color(0.850, 0.807, 0.765, 1)
+metal_light = Color(0.847, 0.631, 0.311, 1)
+chain_length = 60.0
+glow = 0.5
+glow_color = Color(1, 0.8118, 0.3608, 1)
+
+[sub_resource type="StyleBox" id="chest_tab_gold_on"]
+script = ExtResource("plate")
+wood = Color(1.150, 1.092, 1.035, 1)
+metal_light = Color(0.706, 0.525, 0.259, 1)
+chain_length = 60.0
+glow = 1.0
+glow_color = Color(1, 0.8118, 0.3608, 1)
+lamp = 1.0
+
+[sub_resource type="StyleBoxFlat" id="chest_scroll_back"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.055, 0.035, 0.022, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="chest_scroll_grab"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.56, 0.4, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="chest_scroll_grab_on"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.706, 0.525, 0.259, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="chest_bar_back"]
+bg_color = Color(0.055, 0.035, 0.022, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="chest_bar_fill"]
+bg_color = Color(0.56, 0.4, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="chest_focus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0000, 0.9529, 0.8392, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 1
+expand_margin_left = 5.0
+expand_margin_top = 5.0
+expand_margin_right = 5.0
+
+[sub_resource type="StyleBox" id="chest_sign"]
+script = ExtResource("plate")
+wood = Color(0.62, 0.589, 0.558, 1)
+chain_length = 60.0
+chain_inset = 70.0
+band_width = 18.0
+rivet_radius = 4.2
+
+[sub_resource type="StyleBox" id="chest_frame"]
+script = ExtResource("board")
+wall = ExtResource("wall")
+metal_light = Color(0.3804, 0.3529, 0.3255, 1)
+beam = 44.0
+bracket = 92.0
+rivet_radius = 6.0
+corner = 6.0
+
+[sub_resource type="StyleBox" id="chest_card"]
+script = ExtResource("board")
+wall = ExtResource("wall")
+metal_light = Color(0.3804, 0.3529, 0.3255, 1)
+beam = 34.0
+bracket = 74.0
+rivet_radius = 5.0
+corner = 6.0
+content_margin_left = 62.0
+content_margin_top = 82.0
+content_margin_right = 62.0
+content_margin_bottom = 60.0
+
+[sub_resource type="StyleBox" id="chest_title"]
+script = ExtResource("plate")
+wood = Color(0.62, 0.589, 0.558, 1)
+chain_length = 56.0
+chain_inset = 56.0
+band_width = 16.0
+content_margin_left = 52.0
+content_margin_top = 10.0
+content_margin_right = 52.0
+content_margin_bottom = 15.0
+
+[sub_resource type="StyleBox" id="chest_hole"]
+script = ExtResource("tile")
+wooden = false
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 22.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBox" id="chest_danger"]
+script = ExtResource("plate")
+wood = Color(1.0, 0.42, 0.36, 1)
+metal_light = Color(0.525, 0.494, 0.463, 1)
+sunk = 0.0
+glow = 0
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_danger_hover"]
+script = ExtResource("plate")
+wood = Color(1.25, 0.53, 0.45, 1)
+metal_light = Color(0.631, 0.593, 0.555, 1)
+sunk = 0.0
+glow = 0.8
+content_margin_left = 40.0
+content_margin_top = 6.0
+content_margin_right = 40.0
+content_margin_bottom = 11.0
+
+[sub_resource type="StyleBox" id="chest_danger_pressed"]
+script = ExtResource("plate")
+wood = Color(0.82, 0.34, 0.29, 1)
+metal_light = Color(0.447, 0.420, 0.393, 1)
+sunk = 4.0
+glow = 0.4
+content_margin_left = 40.0
+content_margin_top = 10.0
+content_margin_right = 40.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBox" id="chest_small"]
+script = ExtResource("plate")
+wood = Color(0.720, 0.684, 0.648, 1)
+metal_light = Color(0.525, 0.494, 0.463, 1)
+sunk = 0.0
+glow = 0
+edge = 7.0
+band_width = 9.0
+band_inset = 8.0
+rivet_radius = 2.2
+content_margin_left = 30.0
+content_margin_top = 4.0
+content_margin_right = 30.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBox" id="chest_small_hover"]
+script = ExtResource("plate")
+wood = Color(0.950, 0.902, 0.855, 1)
+metal_light = Color(0.631, 0.593, 0.555, 1)
+sunk = 0.0
+glow = 0.8
+edge = 7.0
+band_width = 9.0
+band_inset = 8.0
+rivet_radius = 2.2
+content_margin_left = 30.0
+content_margin_top = 4.0
+content_margin_right = 30.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBox" id="chest_small_pressed"]
+script = ExtResource("plate")
+wood = Color(0.600, 0.570, 0.540, 1)
+metal_light = Color(0.447, 0.420, 0.393, 1)
+sunk = 4.0
+glow = 0.4
+edge = 7.0
+band_width = 9.0
+band_inset = 8.0
+rivet_radius = 2.2
+content_margin_left = 30.0
+content_margin_top = 8.0
+content_margin_right = 30.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBox" id="chest_small_off"]
+script = ExtResource("plate")
+wood = Color(0.38, 0.44, 0.52, 1)
+metal_light = Color(0.315, 0.296, 0.278, 1)
+sunk = 0.0
+glow = 0
+edge = 7.0
+band_width = 9.0
+band_inset = 8.0
+rivet_radius = 2.2
+content_margin_left = 30.0
+content_margin_top = 4.0
+content_margin_right = 30.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBox" id="chest_field"]
+script = ExtResource("tile")
+wooden = false
+rim_width = 3.0
+recess_top = Color(0.055, 0.035, 0.022, 1)
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBox" id="chest_field_on"]
+script = ExtResource("tile")
+wooden = false
+rim_width = 3.0
+rim = Color(1, 0.769, 0.36, 1)
+recess_top = Color(0.09, 0.058, 0.034, 1)
+recess_bottom = Color(0.16, 0.105, 0.06, 1)
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBox" id="chest_field_eye"]
+script = ExtResource("tile")
+wooden = false
+rim_width = 3.0
+recess_top = Color(0.055, 0.035, 0.022, 1)
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 64.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBox" id="chest_field_eye_on"]
+script = ExtResource("tile")
+wooden = false
+rim_width = 3.0
+rim = Color(1, 0.769, 0.36, 1)
+recess_top = Color(0.09, 0.058, 0.034, 1)
+recess_bottom = Color(0.16, 0.105, 0.06, 1)
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 64.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxEmpty" id="chest_bare"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBox" id="chest_icon"]
+script = ExtResource("tile")
+wood = Color(0.62, 0.57, 0.53, 1)
+rim = Color(0.525, 0.494, 0.463, 1)
+rim_width = 5.0
+content_margin_left = 19.0
+content_margin_top = 19.0
+content_margin_right = 19.0
+content_margin_bottom = 19.0
+
+[sub_resource type="StyleBox" id="chest_icon_hover"]
+script = ExtResource("tile")
+wood = Color(0.86, 0.79, 0.73, 1)
+rim = Color(1, 0.769, 0.36, 1)
+rim_width = 5.0
+content_margin_left = 19.0
+content_margin_top = 19.0
+content_margin_right = 19.0
+content_margin_bottom = 19.0
+
+[sub_resource type="StyleBox" id="chest_icon_pressed"]
+script = ExtResource("tile")
+wood = Color(0.46, 0.42, 0.39, 1)
+rim = Color(0.706, 0.525, 0.259, 1)
+rim_width = 5.0
+content_margin_left = 19.0
+content_margin_top = 19.0
+content_margin_right = 19.0
+content_margin_bottom = 19.0
+
+[sub_resource type="StyleBox" id="chest_icon_off"]
+script = ExtResource("tile")
+wood = Color(0.3, 0.3, 0.31, 1)
+rim = Color(0.315, 0.296, 0.278, 1)
+rim_width = 5.0
+content_margin_left = 19.0
+content_margin_top = 19.0
+content_margin_right = 19.0
+content_margin_bottom = 19.0
+
+[sub_resource type="StyleBoxFlat" id="chest_key"]
+content_margin_left = 9.0
+content_margin_right = 9.0
+bg_color = Color(0.9294, 0.8549, 0.702, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.5412, 0.451, 0.3294, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 3
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
 [resource]
 default_font = ExtResource("serif")
 default_font_size = 26
@@ -231,6 +754,120 @@ CheckButton/styles/hover = SubResource("row_hover")
 CheckButton/styles/hover_pressed = SubResource("row_hover")
 CheckButton/styles/normal = SubResource("row_normal")
 CheckButton/styles/pressed = SubResource("row_normal")
+ChestBar/base_type = &"ProgressBar"
+ChestBar/styles/background = SubResource("chest_bar_back")
+ChestBar/styles/fill = SubResource("chest_bar_fill")
+ChestFrame/base_type = &"Panel"
+ChestFrame/styles/panel = SubResource("chest_frame")
+ChestOpenGold/base_type = &"Button"
+ChestOpenGold/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestOpenGold/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestOpenGold/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestOpenGold/colors/font_hover_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestOpenGold/colors/font_hover_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestOpenGold/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestOpenGold/colors/font_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestOpenGold/constants/outline_size = 7
+ChestOpenGold/font_sizes/font_size = 32
+ChestOpenGold/fonts/font = ExtResource("bold")
+ChestOpenGold/styles/disabled = SubResource("chest_off")
+ChestOpenGold/styles/focus = SubResource("chest_focus")
+ChestOpenGold/styles/hover = SubResource("chest_open_hover")
+ChestOpenGold/styles/hover_pressed = SubResource("chest_open_pressed")
+ChestOpenGold/styles/normal = SubResource("chest_open")
+ChestOpenGold/styles/pressed = SubResource("chest_open_pressed")
+ChestOpenSilver/base_type = &"Button"
+ChestOpenSilver/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestOpenSilver/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestOpenSilver/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestOpenSilver/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestOpenSilver/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestOpenSilver/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestOpenSilver/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestOpenSilver/constants/outline_size = 7
+ChestOpenSilver/font_sizes/font_size = 32
+ChestOpenSilver/fonts/font = ExtResource("bold")
+ChestOpenSilver/styles/disabled = SubResource("chest_off")
+ChestOpenSilver/styles/focus = SubResource("chest_focus")
+ChestOpenSilver/styles/hover = SubResource("chest_open_silver_hover")
+ChestOpenSilver/styles/hover_pressed = SubResource("chest_open_silver_pressed")
+ChestOpenSilver/styles/normal = SubResource("chest_open_silver")
+ChestOpenSilver/styles/pressed = SubResource("chest_open_silver_pressed")
+ChestPlainGold/base_type = &"Button"
+ChestPlainGold/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestPlainGold/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestPlainGold/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestPlainGold/colors/font_hover_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestPlainGold/colors/font_hover_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestPlainGold/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestPlainGold/colors/font_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestPlainGold/constants/outline_size = 7
+ChestPlainGold/font_sizes/font_size = 32
+ChestPlainGold/fonts/font = ExtResource("bold")
+ChestPlainGold/styles/disabled = SubResource("chest_off")
+ChestPlainGold/styles/focus = SubResource("chest_focus")
+ChestPlainGold/styles/hover = SubResource("chest_plain_gold_hover")
+ChestPlainGold/styles/hover_pressed = SubResource("chest_plain_gold_pressed")
+ChestPlainGold/styles/normal = SubResource("chest_plain_gold")
+ChestPlainGold/styles/pressed = SubResource("chest_plain_gold_pressed")
+ChestPlainSilver/base_type = &"Button"
+ChestPlainSilver/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestPlainSilver/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestPlainSilver/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestPlainSilver/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestPlainSilver/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestPlainSilver/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestPlainSilver/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestPlainSilver/constants/outline_size = 7
+ChestPlainSilver/font_sizes/font_size = 32
+ChestPlainSilver/fonts/font = ExtResource("bold")
+ChestPlainSilver/styles/disabled = SubResource("chest_off")
+ChestPlainSilver/styles/focus = SubResource("chest_focus")
+ChestPlainSilver/styles/hover = SubResource("chest_plain_silver_hover")
+ChestPlainSilver/styles/hover_pressed = SubResource("chest_plain_silver_pressed")
+ChestPlainSilver/styles/normal = SubResource("chest_plain_silver")
+ChestPlainSilver/styles/pressed = SubResource("chest_plain_silver_pressed")
+ChestScrollBar/base_type = &"VScrollBar"
+ChestScrollBar/styles/grabber = SubResource("chest_scroll_grab")
+ChestScrollBar/styles/grabber_highlight = SubResource("chest_scroll_grab_on")
+ChestScrollBar/styles/grabber_pressed = SubResource("chest_scroll_grab_on")
+ChestScrollBar/styles/scroll = SubResource("chest_scroll_back")
+ChestSign/base_type = &"Panel"
+ChestSign/styles/panel = SubResource("chest_sign")
+ChestTabGold/base_type = &"Button"
+ChestTabGold/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestTabGold/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestTabGold/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestTabGold/colors/font_hover_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabGold/colors/font_hover_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabGold/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestTabGold/colors/font_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabGold/constants/outline_size = 7
+ChestTabGold/font_sizes/font_size = 29
+ChestTabGold/fonts/font = ExtResource("bold")
+ChestTabGold/styles/disabled = SubResource("chest_off")
+ChestTabGold/styles/focus = SubResource("chest_focus")
+ChestTabGold/styles/hover = SubResource("chest_tab_gold_hover")
+ChestTabGold/styles/hover_pressed = SubResource("chest_tab_gold_on")
+ChestTabGold/styles/normal = SubResource("chest_tab_gold")
+ChestTabGold/styles/pressed = SubResource("chest_tab_gold_on")
+ChestTabSilver/base_type = &"Button"
+ChestTabSilver/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestTabSilver/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestTabSilver/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestTabSilver/colors/font_hover_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabSilver/colors/font_hover_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabSilver/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestTabSilver/colors/font_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
+ChestTabSilver/constants/outline_size = 7
+ChestTabSilver/font_sizes/font_size = 29
+ChestTabSilver/fonts/font = ExtResource("bold")
+ChestTabSilver/styles/disabled = SubResource("chest_off")
+ChestTabSilver/styles/focus = SubResource("chest_focus")
+ChestTabSilver/styles/hover = SubResource("chest_tab_silver_hover")
+ChestTabSilver/styles/hover_pressed = SubResource("chest_tab_silver_on")
+ChestTabSilver/styles/normal = SubResource("chest_tab_silver")
+ChestTabSilver/styles/pressed = SubResource("chest_tab_silver_on")
 DimLabel/base_type = &"Label"
 DimLabel/colors/font_color = Color(0.4157, 0.3765, 0.2902, 1)
 HSeparator/constants/separation = 2
@@ -282,3 +919,113 @@ WoodBoard/styles/panel = SubResource("board")
 WoodTitle/base_type = &"Label"
 WoodTitle/colors/font_color = Color(0.3765, 0.1686, 0.04314, 1)
 WoodTitle/font_sizes/font_size = 60
+ChestCard/base_type = &"PanelContainer"
+ChestCard/styles/panel = SubResource("chest_card")
+ChestDanger/base_type = &"Button"
+ChestDanger/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestDanger/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestDanger/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestDanger/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestDanger/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestDanger/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestDanger/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestDanger/constants/outline_size = 7
+ChestDanger/font_sizes/font_size = 32
+ChestDanger/fonts/font = ExtResource("bold")
+ChestDanger/styles/disabled = SubResource("chest_off")
+ChestDanger/styles/focus = SubResource("chest_focus")
+ChestDanger/styles/hover = SubResource("chest_danger_hover")
+ChestDanger/styles/hover_pressed = SubResource("chest_danger_pressed")
+ChestDanger/styles/normal = SubResource("chest_danger")
+ChestDanger/styles/pressed = SubResource("chest_danger_pressed")
+ChestField/base_type = &"LineEdit"
+ChestField/colors/caret_color = Color(1, 0.769, 0.36, 1)
+ChestField/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestField/fonts/font = ExtResource("regular")
+ChestField/styles/focus = SubResource("chest_field_on")
+ChestField/styles/normal = SubResource("chest_field")
+ChestField/styles/read_only = SubResource("chest_field")
+ChestFieldEye/base_type = &"LineEdit"
+ChestFieldEye/colors/caret_color = Color(1, 0.769, 0.36, 1)
+ChestFieldEye/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestFieldEye/fonts/font = ExtResource("regular")
+ChestFieldEye/styles/focus = SubResource("chest_field_eye_on")
+ChestFieldEye/styles/normal = SubResource("chest_field_eye")
+ChestFieldEye/styles/read_only = SubResource("chest_field_eye")
+ChestHole/base_type = &"PanelContainer"
+ChestHole/styles/panel = SubResource("chest_hole")
+ChestSmall/base_type = &"Button"
+ChestSmall/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestSmall/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestSmall/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestSmall/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestSmall/colors/font_hover_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestSmall/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestSmall/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
+ChestSmall/constants/outline_size = 7
+ChestSmall/font_sizes/font_size = 24
+ChestSmall/fonts/font = ExtResource("bold")
+ChestSmall/styles/disabled = SubResource("chest_small_off")
+ChestSmall/styles/focus = SubResource("chest_focus")
+ChestSmall/styles/hover = SubResource("chest_small_hover")
+ChestSmall/styles/hover_pressed = SubResource("chest_small_pressed")
+ChestSmall/styles/normal = SubResource("chest_small")
+ChestSmall/styles/pressed = SubResource("chest_small_pressed")
+ChestSignBox/base_type = &"PanelContainer"
+ChestSignBox/styles/panel = SubResource("chest_title")
+ChestTitle/base_type = &"Label"
+ChestTitle/colors/font_color = Color(1, 0.886, 0.529, 1)
+ChestTitle/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestTitle/constants/outline_size = 8
+ChestTitle/font_sizes/font_size = 48
+ChestTitle/fonts/font = ExtResource("serif")
+ChestTitle/styles/normal = SubResource("chest_title")
+ChestWords/base_type = &"Label"
+ChestWords/colors/font_color = Color(0.965, 0.918, 0.816, 1)
+ChestWords/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestWords/constants/outline_size = 5
+ChestWords/font_sizes/font_size = 28
+ChestWords/fonts/font = ExtResource("regular")
+ChestDim/base_type = &"Label"
+ChestDim/colors/font_color = Color(0.8157, 0.7373, 0.5922, 1)
+ChestDim/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestDim/constants/outline_size = 5
+ChestDim/font_sizes/font_size = 22
+ChestDim/fonts/font = ExtResource("regular")
+ChestError/base_type = &"Label"
+ChestError/colors/font_color = Color(1, 0.561, 0.478, 1)
+ChestError/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestError/constants/outline_size = 6
+ChestError/font_sizes/font_size = 22
+ChestError/fonts/font = ExtResource("regular")
+ChestEye/base_type = &"Button"
+ChestEye/colors/icon_focus_color = Color(1, 0.769, 0.36, 1)
+ChestEye/colors/icon_hover_color = Color(1, 0.769, 0.36, 1)
+ChestEye/colors/icon_hover_pressed_color = Color(1, 0.769, 0.36, 1)
+ChestEye/styles/disabled = SubResource("chest_bare")
+ChestEye/styles/focus = SubResource("chest_bare")
+ChestEye/styles/hover = SubResource("chest_bare")
+ChestEye/styles/hover_pressed = SubResource("chest_bare")
+ChestEye/styles/normal = SubResource("chest_bare")
+ChestEye/styles/pressed = SubResource("chest_bare")
+ChestIcon/base_type = &"Button"
+ChestIcon/colors/icon_normal_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestIcon/colors/icon_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestIcon/colors/icon_hover_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestIcon/colors/icon_pressed_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestIcon/colors/icon_hover_pressed_color = Color(1.0000, 0.9529, 0.8392, 1)
+ChestIcon/colors/icon_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
+ChestIcon/styles/disabled = SubResource("chest_icon_off")
+ChestIcon/styles/focus = SubResource("chest_focus")
+ChestIcon/styles/hover = SubResource("chest_icon_hover")
+ChestIcon/styles/hover_pressed = SubResource("chest_icon_pressed")
+ChestIcon/styles/normal = SubResource("chest_icon")
+ChestIcon/styles/pressed = SubResource("chest_icon_pressed")
+ChestKey/base_type = &"PanelContainer"
+ChestKey/styles/panel = SubResource("chest_key")
+ChestSignWords/base_type = &"Label"
+ChestSignWords/colors/font_color = Color(1, 0.886, 0.529, 1)
+ChestSignWords/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+ChestSignWords/constants/outline_size = 8
+ChestSignWords/font_sizes/font_size = 48
+ChestSignWords/fonts/font = ExtResource("serif")

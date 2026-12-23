@@ -1540,7 +1540,6 @@ reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
-phone.dodge,Lướt
 phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
@@ -1796,14 +1795,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
-phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
+beginner.weather.where,Di chuột vào biểu tượng\nđể xem tác dụng thời tiết
+phone.beginner.weather,Chạm vào biểu tượng\nđể xem tác dụng thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
-beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
-phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
-phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
+beginner.countdown2.caption,Bấm vào đây để\ngọi sớm wave tiếp theo
+phone.beginner.countdown2.caption,Chạm vào đây để\ngọi sớm wave tiếp theo
+beginner.remind.speed,Bấm vào đây để tăng tốc\nkhi địch còn ở xa
+phone.beginner.remind.speed,Chạm vào đây để tăng tốc\nkhi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động
@@ -1967,18 +1966,26 @@ menu.chests,Rương
 menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
-chest.held,x{n}
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
+chest.left,Còn {n}
+chest.none,Hết rương
+chest.empty,Đánh bại boss trong trận để nhận thêm rương
 chest.tile_max,Tối đa
-chest.skip,Giữ để bỏ qua
+chest.skip,Bỏ qua
 chest.pool,Thẻ có thể nhận
+chest.owned,Đã có {n}/{max}
 chest.open_n,Mở x{n}
-chest.open_all,Mở tất cả
+chest.open_all,Mở tất cả ({n})
+chest.again,Mở tiếp x{n}
+chest.done,Xong
+chest.sum,Đã mở {n} rương
+chest.sum_new,{n} thẻ mới
+chest.unlocked,Đã mở khóa
+chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
-chest.shard_ready,Có thể nâng cấp
-chest.shard_missing,Chưa đủ mảnh
+chest.shard_ready,Có thể nâng cấp ({have}/{need})
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp
@@ -2214,3 +2221,33 @@ alert.demon_portal,Một cổng quỷ đã mở trên đường
 alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
 hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
+skill.fourth_edge.name,Kiếm Khí Thứ Tư
+skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
+bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **40 / 60 / 80%** sát thương kiếm và xuyên thêm **1 / 2 / 3** quân sau quân đầu tiên."
+skill.aftershock.name,Dư Chấn
+skill.aftershock.desc,Nhát kiếm trúng từ **ba** quân trở lên làm đất nổ tung ngay chỗ chém và đẩy lùi quân.
+bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **50 / 75 / 100%** sát thương kiếm lên mọi quân trong bán kính **3 / 3.25 / 3.5 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
+skill.perfect_rhythm.name,Nhịp Hoàn Hảo
+skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi nhát trước kết thúc để chém một đòn hoàn hảo.
+bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.18 / 0.22 / 0.26 giây** sau khi nhát trước kết thúc gây thêm **60 / 80 / 100%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
+skill.frost_edge.name,Lưỡi Băng
+skill.frost_edge.desc,Mỗi nhát kiếm phủ một lớp lạnh lên quân. Đủ lớp thì quân đóng băng.
+bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **4 / 3 / 3** lớp thì quân đóng băng **1 / 1 / 1.5 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
+skill.corpse_blast.name,Xác Nổ
+skill.corpse_blast.desc,"Quân bị Chỉ huy hạ có cơ hội nổ tung, gây sát thương theo máu tối đa của nó."
+bestiary.skill.corpse_blast.notes,"**20 / 30 / 40%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."
+skill.kill_streak.name,Chuỗi Giết
+skill.kill_streak.desc,Hạ quân liên tục để tăng tốc đánh. Ngừng tay quá lâu thì mất chuỗi.
+bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **5 / 6 / 8%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
+skill.soul_harvest.name,Thu Hồn
+skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu các kỹ năng còn hồi lâu.
+bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.5 / 0.75 / 1 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
+skill.spell_echo.name,Dư Âm Phép
+skill.spell_echo.desc,"Sau khi dùng kỹ năng, **ba** nhát kiếm kế tiếp mỗi nhát phóng thêm một lưỡi phép."
+bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **30 / 45 / 60%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
+skill.spirit_charge.name,Tích Linh Lực
+skill.spirit_charge.desc,Đòn kiếm trúng tích linh lực. Đầy thì kỹ năng kế tiếp mạnh hơn.
+bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **8 / 7 / 6** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **30 / 45 / 60%** sát thương rồi linh lực về 0."
+skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
+skill.elemental_resonance.desc,Một quân trúng cả kỹ năng Vật lý lẫn kỹ năng Phép trong thời gian ngắn sẽ nổ cộng hưởng.
+bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **80 / 120 / 160%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."

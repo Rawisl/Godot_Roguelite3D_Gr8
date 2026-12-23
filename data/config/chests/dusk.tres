@@ -11,5 +11,6 @@ name_key = &"chest.dusk.name"
 icon = ExtResource("2_icon")
 model = ExtResource("3_model")
 color = Color(1, 0.6, 0.2, 1)
+button_metal = "Gold"
 tier_weights = PackedFloat32Array(35, 35, 22, 8)
 shards_per_duplicate = 2

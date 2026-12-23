@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dbatj65uydjnm"]
+
+[ext_resource type="Shader" uid="uid://t1n103d08l8a" path="res://art/shaders/passive_crack.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "passive_crack"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/crack_color = Color(1, 0.55, 0.2, 1)
+shader_parameter/reveal = 1.0
+shader_parameter/fade = 1.0
+shader_parameter/seed = 0.0
+shader_parameter/cracks = 7

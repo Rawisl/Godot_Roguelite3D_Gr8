@@ -2,12 +2,11 @@ class_name ReminderArrows
 extends Control
 ## The arrow of PlayReminders, in every run of an account that has not used them yet, but the tutorial, the training room and the lessons of the
 ## lesson board: under the speed buttons, the button that calls the wave early or the weather's icon,
-## pointing up, with the words past its tail. It breathes like the guide's arrows. When the early
-## call's arrow comes in a break, the break is set to BeginnerData.remind_call_break seconds; nothing
-## stops. In the beginner run it waits while a lesson lights something or stops the fight.
-## The first time an account gets each of these arrows, the rest of the screen also dims around what it
-## points at for focus_time seconds (palette `beginner_light`), the words over the dim; then the dim
-## fades and the arrow and words stay to the end of the reminder.
+## pointing up, with the words past its tail in short lines. It breathes like the guide's arrows. Every
+## reminder comes in a break between waves only, raises that break to BeginnerData.remind_break seconds and
+## goes when the break ends; nothing stops and nothing dims. In the beginner run it waits while a lesson lights something or stops
+## the fight. The alerts wait while it shows and come after it (AlertLayer); an urgent one shows at once
+## and the arrow steps aside for it.
 
 ## The words under each arrow, on a PC and on a phone. The view has no arrow (BeginnerViewToast).
 const WORDS := {
@@ -30,21 +29,17 @@ const VIEW_FROM_WAVE := 3
 @export var arrow_length := 54.0
 ## Between the bottom of what it points at and the arrow's tip.
 @export var arrow_gap := 10.0
+## Widest a line of the words may get before it wraps, on a PC and on a phone.
+@export var words_width := 560.0
+@export var words_width_phone := 640.0
 
 ## The game's other lessons and notes on the HUD: no reminder comes while one of them shows, and the
 ## ones that come on their own (BeginnerViewToast, BossArmorIntro) wait for a reminder to go.
 @export var notices: Array[Control] = []
-
-## Seconds the screen stays dim around the button, the first time only.
-@export var focus_time := 2.0
-## Palette `beginner_light`.
-@export var focus_line := Color("#FFC83D")
-@export var focus_dim := Color(0.0, 0.0, 0.0, 0.74)
-@export var focus_fade := 0.3
+## The alerts: an urgent one takes the arrow's place while it shows.
+@export var alerts: AlertLayer
 
 var _reminders: PlayReminders
-## Pausable real time the dim around the button ends at.
-var _focus_until := -INF
 var _wave_manager: WaveManager
 var _run: BeginnerRun
 ## Looked up again only while missing: the weather's icon and the camera come after this node.
@@ -63,8 +58,6 @@ var _could_call := false
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	# Over the alerts in the corner, which would hide the words.
-	z_index = 5
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
@@ -102,6 +95,14 @@ func showing() -> StringName:
 	return _reminders.showing() if _reminders != null else &""
 
 
+## True while an arrow has the player's attention: the alerts that can wait do (AlertLayer).
+static func holds_alerts(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(GROUP):
+		if WORDS.has((node as ReminderArrows).showing()):
+			return true
+	return false
+
+
 ## The queue of this run, null where no reminder is wanted.
 func reminders() -> PlayReminders:
 	return _reminders
@@ -110,7 +111,7 @@ func reminders() -> PlayReminders:
 func _process(_delta: float) -> void:
 	if _reminders == null:
 		return
-	if _reminders.all_learned() and _reminders.showing() == &"" and TimeManager.pausable_real_time >= _focus_until:
+	if _reminders.all_learned() and _reminders.showing() == &"":
 		# Every one used: nothing is left to watch for the rest of the run.
 		hide()
 		set_process(false)
@@ -139,17 +140,13 @@ func _process(_delta: float) -> void:
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
 	var before := _reminders.showing()
-	_reminders.update(shown, used, _is_free())
-	if _reminders.showing() == PlayReminders.CALL and before != PlayReminders.CALL:
-		_set_break(RunLoader.beginner_data().remind_call_break)
-	var now_showing := _reminders.showing()
-	if now_showing != before:
-		_focus_until = -INF
-		var key := StringName("remind_focus_" + String(now_showing))
-		if now_showing != &"" and now_showing != PlayReminders.VIEW and not BeginnerRun.is_learned(key):
-			BeginnerRun.mark_learned(key)
-			_focus_until = TimeManager.pausable_real_time + focus_time
-	visible = _reminders.showing() != &"" and not TimeManager.is_paused
+	if before != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
+		_reminders.end_showing()
+	_reminders.update(shown, used, _break_runs() and _is_free())
+	if before == &"" and _reminders.showing() != &"":
+		# Raised, never cut: with only a few seconds left the player could not read the arrow and act on it.
+		_wave_manager.wave_timer = maxf(_wave_manager.wave_timer, RunLoader.beginner_data().remind_break)
+	visible = _reminders.showing() != &"" and not TimeManager.is_paused and not _is_alerted()
 	if visible:
 		queue_redraw()
 
@@ -158,10 +155,15 @@ func _on_wave_called() -> void:
 	_called = _called or _could_call
 
 
-## Nothing else on screen asks for the player: no pause, no dialog, and in the beginner run nothing lit,
-## no gift on its way and the fight moving.
+## An urgent alert is up: it goes before the arrow.
+func _is_alerted() -> bool:
+	return alerts != null and alerts.shows_urgent()
+
+
+## Nothing else on screen asks for the player: no pause, no dialog, no urgent alert, and in the beginner
+## run nothing lit, no gift on its way and the fight moving.
 func _is_free() -> bool:
-	if TimeManager.is_paused or ScreenManager.has_dialog():
+	if TimeManager.is_paused or ScreenManager.has_dialog() or _is_alerted():
 		return false
 	for notice in notices:
 		if _shown(notice):
@@ -172,15 +174,10 @@ func _is_free() -> bool:
 			and _run.gift == &"" and not _run.stage.is_fight_frozen()
 
 
-## The break before the next wave is set to these seconds, a held clock left alone. Set, not capped: a
-## break with only a few seconds left is lengthened on purpose, so the player has time to read the arrow
-## and press the button.
-func _set_break(seconds: float) -> void:
-	if _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
-			and not _wave_manager.wait_for_early_call:
-		_wave_manager.wave_timer = seconds
-
-
+## A break between waves whose clock runs.
+func _break_runs() -> bool:
+	return _wave_manager.wave_state == Enums.WaveState.PREP and not _wave_manager.clock_held \
+			and not _wave_manager.wait_for_early_call
 
 
 func _target() -> Control:
@@ -201,25 +198,6 @@ func _in_town() -> bool:
 	return _hero != null and _hero.get(&"town_state") != null and _hero.town_state.in_town
 
 
-## The dim around the button the first time, fading out at its end.
-func _draw_focus(hole: Rect2) -> void:
-	var left := _focus_until - TimeManager.pausable_real_time
-	if left <= 0.0:
-		return
-	var strength := clampf(left / focus_fade, 0.0, 1.0)
-	var dim := focus_dim
-	dim.a *= strength
-	var screen := Rect2(Vector2.ZERO, size)
-	hole = hole.intersection(screen)
-	draw_rect(Rect2(0, 0, size.x, hole.position.y), dim)
-	draw_rect(Rect2(0, hole.end.y, size.x, size.y - hole.end.y), dim)
-	draw_rect(Rect2(0, hole.position.y, hole.position.x, hole.size.y), dim)
-	draw_rect(Rect2(hole.end.x, hole.position.y, size.x - hole.end.x, hole.size.y), dim)
-	var line := focus_line
-	line.a *= strength
-	draw_rect(hole, line, false, 4.0)
-
-
 func _shown(control: Control) -> bool:
 	return control != null and control.is_visible_in_tree()
 
@@ -230,15 +208,22 @@ func _draw() -> void:
 		return
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
 	var rect := get_global_transform().affine_inverse() * target.get_global_rect()
-	_draw_focus(rect.grow(10.0))
 	var tip := Vector2(rect.get_center().x, rect.end.y + arrow_gap - push)
 	TownArrow.draw_head(self, tip, Vector2.UP, arrow_length, arrow_color, arrow_outline)
+	_draw_words(Vector2(rect.get_center().x, rect.end.y + arrow_gap + arrow_length + 20.0))
+
+
+## The words in centred lines under this point, kept on the screen.
+func _draw_words(top: Vector2) -> void:
 	var words: Array = WORDS[_reminders.showing()]
 	var caption := tr(words[1] if PhoneInput.enabled else words[0])
 	var px := 38 if PhoneInput.enabled else 34
 	var font := get_theme_default_font()
-	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var at := Vector2(rect.get_center().x - width * 0.5, rect.end.y + arrow_gap + arrow_length + 20.0 + px)
+	var widest := 0.0
+	for line in caption.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var width := minf(ceilf(widest) + 1.0, words_width_phone if PhoneInput.enabled else words_width)
+	var at := Vector2(top.x - width * 0.5, top.y + font.get_ascent(px))
 	at.x = clampf(at.x, 16.0, maxf(16.0, size.x - width - 16.0))
-	draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 10, BeginnerPointer.CAPTION_OUTLINE)
-	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, BeginnerPointer.CAPTION_COLOR)
+	draw_multiline_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, px, -1, 10, BeginnerPointer.CAPTION_OUTLINE)
+	draw_multiline_string(font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, px, -1, BeginnerPointer.CAPTION_COLOR)

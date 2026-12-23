@@ -559,6 +559,17 @@ func test_aim() -> void:
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)
 	assert_true(aim.pick_target(_commander, Vector3.RIGHT) == null, "with everything in the dark it picks nothing")
+	var echo := SpellEchoPassive.new()
+	echo.runner = _commander.get(&"passive_runner")
+	echo.data = load("res://data/skills/spell_echo.tres") as SkillData
+	add_child(echo)
+	var close := _stand(GRUNT, _commander.global_position + Vector3(3.0, 0.0, 0.0))
+	await _frames(3)
+	close.in_dark = false
+	assert_true(echo.nearest_enemy() == close, "the blades of a passive card seek a unit that is seen")
+	close.in_dark = true
+	assert_true(echo.nearest_enemy() == null, "and never one in the dark")
+	await _remove([echo, close])
 	var hit := SkillGeometry.enemies_in_circle(_commander, dark.global_position, 2.0)
 	assert_true(hit.has(dark), "an area hit still finds a unit in the dark")
 	await _remove([lit, dark])

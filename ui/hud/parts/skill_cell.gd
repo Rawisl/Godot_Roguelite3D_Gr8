@@ -39,6 +39,9 @@ const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 @export var name_color := Color(1, 1, 1)
 @export var name_outline_color := Color(0, 0, 0, 0.85)
 @export var name_outline_size := 4
+## Flash of the slot when a passive card (Soul Harvest) cuts its cooldown: colour and seconds.
+@export var cut_flash_color := Color(0.55, 1.6, 1.45)
+@export var cut_flash_time := 0.35
 
 var skill: SkillData
 var level := 0
@@ -119,6 +122,13 @@ func set_locked(value: bool) -> void:
 func start_cooldown(remaining: float, total: float) -> void:
 	_cd_end = TimeManager.game_time + remaining
 	_cd_total = maxf(total, remaining)
+
+## Flashes the slot once (its cooldown was cut by a passive card).
+func flash_cut() -> void:
+	if _body == null:
+		return
+	_body.modulate = cut_flash_color
+	create_tween().tween_property(_body, ^"modulate", Color.WHITE, cut_flash_time)
 
 func clear_cooldown() -> void:
 	_cd_end = 0.0

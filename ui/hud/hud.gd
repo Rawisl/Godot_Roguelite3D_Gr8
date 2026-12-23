@@ -27,10 +27,6 @@ func _ready() -> void:
 	var survival_bar := SurvivalBar.new()
 	survival_bar.name = "SurvivalBar"
 	$Root.add_child(survival_bar)
-	# The chests of the run, after the gold and Mithril.
-	var chest_counter := ChestCounter.new()
-	chest_counter.name = "ChestCounter"
-	%ResourceRow.add_child(chest_counter)
 	if PhoneInput.enabled:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"

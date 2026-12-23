@@ -60,6 +60,7 @@ signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F)
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
 signal aura_changed(active: bool)  # Frontline aura source on/off: stun, Town, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
+signal skill_cooldown_cut(skill_id: StringName)  # SkillRunner -> HUD: a passive card took time off the cooldown of the skill in this slot (skill_1..3); the slot flashes
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
 signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
 signal emergency_repair_charge_granted(charges: int)
@@ -140,9 +141,11 @@ signal skill_charges_changed(skill_id: StringName, count: int, most: int)  # Ski
 signal star_chart_recorder_changed(recorder: Node)  # SkillRunner -> VFX: the star recorder of Star Chart was made (the node), or freed (null) when the skill left its slot
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut
-signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo: a plain sword swing begins. Keys: combo_step, origin, direction, reach, arc_deg, speed (clip playing speed), strike_in (seconds to its contact), length (seconds the swing takes)
+signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo, passive cards: a plain sword swing begins. Keys: combo_step, origin, direction, reach, arc_deg, speed (clip playing speed), strike_in (seconds to its contact), length (seconds the swing takes), rhythm_gap (game seconds from the end of the last swing to this one, -1 when that one was cut or there was none), rushed (an attack press before this swing came too early and was dropped)
+signal commander_swing_struck(combo_step: int, direction: Vector3)  # Commander -> passive cards: the blade of a plain swing lands, hit or miss, once per swing after its damage; a swing cut before that never sends it
 signal commander_sword_hit(combo_step: int, direction: Vector3, targets: Array)  # Commander -> skills: a plain swing hit at least one enemy, once per swing after the damage; targets are the Enemy nodes hit, nearest first, still valid
 signal commander_dodged(origin: Vector3, direction: Vector3)  # Commander -> skills: a dodge starts at origin and runs along direction
+signal commander_hit_landed(target: Node3D, info: DamageInfo)  # Commander -> passive cards: a sword, skill or passive hit of the commander took HP off an enemy, once per hit, after the damage (the target may be dead)
 signal phantom_echo_scheduled(combo_step: int, direction: Vector3, start_in: float, speed: float, reach: float, arc_deg: float)  # Phantom Echo -> VFX: the phantom plays that swing start_in seconds from now
 signal skill_moment(skill_id: StringName, moment: StringName, point: Vector3)  # skill logic -> audio: a point inside a skill's run, &"launch" (a shot leaves) or &"hit" (a shot touches an enemy)
 signal skill_cast_interrupted(skill_id: StringName)  # Commander -> VFX, skill logic: a gathering skill was cut during its cast; its effect goes at once

@@ -6,16 +6,13 @@ extends Control
 
 const MODE_SIGN_IN := &"SIGN_IN"
 const MODE_REGISTER := &"REGISTER"
-const BOARD_ART := preload("res://ui/screens/war_board_art.gd")
-const CAPTION := Color("#efd7a6")
-## Room on the right of a password field for its eye button, which sits inside it.
-const EYE_ROOM := 64
 ## A phone gets bigger fields, words and buttons for the finger: heights, then font sizes.
 const PHONE_FIELD := 68
 const PHONE_BUTTON := 76
 const PHONE_FIELD_FONT := 30
 const PHONE_CAPTION_FONT := 25
-const PHONE_PANEL_WIDTH := 720
+## As high as the higher of the two views, so the board keeps its size between them.
+const PHONE_PANEL := Vector2(720, 904)
 ## Placeholder icons until the shared icon set has an eye.
 const EYE_OPEN: Texture2D = preload("res://ui/icons/eye.svg")
 const EYE_CLOSED: Texture2D = preload("res://ui/icons/eye_off.svg")
@@ -68,7 +65,8 @@ var _web_fields: WebTextFields
 @onready var _panel: Control = %Panel
 
 func _ready() -> void:
-	_back.text = tr(&"login.back")
+	_back.tooltip_text = tr(&"login.back")
+	_back.accessibility_name = _back.tooltip_text
 	_no_account.text = tr(&"login.no_account")
 	_open_register.text = tr(&"login.title.register")
 	%NameCaption.text = tr(&"login.field.display_name")
@@ -101,7 +99,6 @@ func _ready() -> void:
 	_guest.pressed.connect(close)
 	if PhoneInput.enabled:
 		_size_for_phone()
-	_dress_as_war_board()
 	if page_boxes:
 		_web_fields = WebTextFields.new()
 		add_child(_web_fields)
@@ -111,7 +108,7 @@ func _ready() -> void:
 
 ## Bigger fields, words and buttons for the finger.
 func _size_for_phone() -> void:
-	_panel.custom_minimum_size.x = PHONE_PANEL_WIDTH
+	_panel.custom_minimum_size = PHONE_PANEL
 	for edit in _all_fields():
 		edit.custom_minimum_size.y = PHONE_FIELD
 		edit.add_theme_font_size_override(&"font_size", PHONE_FIELD_FONT)
@@ -119,52 +116,6 @@ func _size_for_phone() -> void:
 		label.add_theme_font_size_override(&"font_size", PHONE_CAPTION_FONT)
 	for button: Button in [_submit, _guest]:
 		button.custom_minimum_size.y = PHONE_BUTTON
-
-## The form on the war board: planks for buttons and dark slots cut into the stone for fields.
-func _dress_as_war_board() -> void:
-	BOARD_ART.dress(_panel as PanelContainer, _title, BOARD_ART.MARK_ACCOUNT, Vector4(56, 64, 56, 48))
-	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
-		_panel.get_node(^"Margin").add_theme_constant_override(side, 0)
-	_title.custom_minimum_size.y = 64
-	# The banner reaches past the title, so the rows above and below keep clear of it.
-	_title.get_parent().add_theme_constant_override(&"separation", 22)
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	BOARD_ART.write(_title, BOARD_ART.TITLE_FONT, 44, BOARD_ART.CREAM, 8)
-	for label: Label in [%NameCaption, %EmailCaption, %PasswordCaption, %ConfirmCaption, _no_account, _guest_hint]:
-		BOARD_ART.write(label, null, label.get_theme_font_size(&"font_size"), CAPTION, 5)
-	_message.add_theme_color_override(&"font_outline_color", BOARD_ART.HALO)
-	_message.add_theme_constant_override(&"outline_size", 6)
-	for edit in _all_fields():
-		# A password field keeps room on its right for the eye inside it.
-		var right := EYE_ROOM if edit in [_password_edit, _confirm_edit] else 16
-		edit.add_theme_stylebox_override(&"normal", _slot_box(BOARD_ART.OUTLINE, true, right))
-		edit.add_theme_stylebox_override(&"read_only", _slot_box(BOARD_ART.OUTLINE, true, right))
-		edit.add_theme_stylebox_override(&"focus", _slot_box(BOARD_ART.GOLD, false, right))
-		edit.add_theme_color_override(&"font_color", BOARD_ART.CREAM)
-	BOARD_ART.plank_button(_submit, BOARD_ART.Plank.CRIMSON, 30)
-	BOARD_ART.plank_button(_guest, BOARD_ART.Plank.OAK, 30)
-	BOARD_ART.plank_button(_back, BOARD_ART.Plank.OAK, 22, 22.0, false)
-	BOARD_ART.plank_button(_open_register, BOARD_ART.Plank.OAK, 24, 26.0, false)
-	BOARD_ART.plank_button(_resend, BOARD_ART.Plank.OAK, 22, 26.0, false)
-	BOARD_ART.plank_button(_close, BOARD_ART.Plank.CRIMSON, 22, 18.0, false)
-	_resend.flat = false
-	for button: Button in [_back, _close]:
-		button.flat = false
-	for colour: StringName in [&"icon_normal_color", &"icon_focus_color", &"icon_hover_color",
-			&"icon_pressed_color", &"icon_hover_pressed_color"]:
-		_close.add_theme_color_override(colour, BOARD_ART.CREAM)
-
-func _slot_box(edge: Color, filled := true, right := 16) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("#1f1813")
-	box.draw_center = filled
-	box.border_color = edge
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(10)
-	box.corner_detail = 1
-	box.content_margin_left = 16
-	box.content_margin_right = right
-	return box
 
 ## Esc, sent by ScreenManager to the top dialog: Register goes back to Sign in,
 ## Sign in closes the form.
@@ -356,7 +307,7 @@ func _focus_field(edit: LineEdit) -> void:
 
 func _show_message(text: String, is_error: bool) -> void:
 	_message.text = text
-	_message.theme_type_variation = &"ErrorLabel" if is_error else &"DimLabel"
+	_message.theme_type_variation = &"ChestError" if is_error else &"ChestDim"
 
 func _on_eye_toggled(shown: bool, eye: Button, edit: LineEdit) -> void:
 	edit.secret = not shown

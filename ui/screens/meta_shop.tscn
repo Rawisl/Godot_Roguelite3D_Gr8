@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b1tsbvbhrmocw"]
 
 [ext_resource type="Script" path="res://ui/screens/shop_table.gd" id="table_depth"]
-[ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_arrow"]
+[ext_resource type="Texture2D" path="res://art/ui/chest/arrow_back.svg" id="back_arrow"]
 [ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="page_arrow"]
 [ext_resource type="Script" path="res://ui/screens/market_stall_button.gd" id="stall_button"]
 [ext_resource type="Texture2D" path="res://ui/screens/market_street.png" id="market"]
@@ -257,6 +257,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 76)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"ChestPlainSilver"
 icon = ExtResource("back_arrow")
 
 [node name="MetaShopService" type="Node" parent="." unique_id=783914223]

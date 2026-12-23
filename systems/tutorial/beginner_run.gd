@@ -90,6 +90,8 @@ var _character_read := false
 var _arrived := false
 var _weapon: StringName = &""
 var _striker: Enemy
+## The units of wave 1 from its second group on: the dash is handed over as they come near.
+var _later_groups: Array[Node] = []
 ## The slots of the guided placements, in order.
 var _slots: Array[Slot] = []
 var _fell_once := false
@@ -172,7 +174,7 @@ var _card_chain: Array[StringName] = []
 ## The commander's HP now and before its last change.
 var _hero_hp := 0
 var _hero_hp_before := 0
-## The account got past the first swing in an earlier run (read as the run starts): the wait before
+## The account got out of the quarter in an earlier run (read as the run starts): the wait before
 ## wave 1 runs as in any run, from the start of the run and with the gate open.
 var _opens_as_usual := false
 
@@ -185,7 +187,7 @@ func _enter_tree() -> void:
 	wave_manager.guided_last_wave = data.own_waves
 	wave_manager.guided_boss_wave = data.last_wave
 	wave_manager.guided_boss_hp_mult = data.boss_hp_mult
-	_opens_as_usual = not run_state.is_tutorial and is_learned(_once_key(BeginnerSteps.FIRST_ATTACK))
+	_opens_as_usual = not run_state.is_tutorial and is_learned(_once_key(BeginnerSteps.LEAVE_TOWN))
 	wave_manager.clock_held = not _opens_as_usual
 	if run_state.is_tutorial and RunLoader.lesson == &"combat":
 		wave_manager.practice_combat = true
@@ -213,6 +215,8 @@ func _ready() -> void:
 	EventBus.run_started.connect(_begin, CONNECT_DEFERRED)
 	EventBus.run_ended.connect(_stop.unbind(2))
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	if run_state.is_beginner:
+		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.weapon_gained.connect(_on_weapon_gained)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.potion_used.connect(_on_potion_used)
@@ -248,7 +252,20 @@ static func _once_key(at: StringName) -> StringName:
 
 func _set_quiet() -> void:
 	_quiet = practice.is_empty() and (step in BeginnerSteps.ALWAYS_QUIET
-			or (run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS and is_learned(_once_key(step))))
+			or (run_state.is_beginner and step in BeginnerSteps.ONCE_STEPS and is_learned(_once_key(step)))
+			# The wait for the dash teaches nothing of its own.
+			or (run_state.is_beginner and step == BeginnerSteps.WAIT_DASH and is_learned(_once_key(BeginnerSteps.DASH))))
+
+
+func _on_enemy_spawned(unit: Node) -> void:
+	if wave_manager.current_wave == 1 and wave_manager.spawn_group >= 2:
+		_later_groups.append(unit)
+
+
+## The second group of wave 1 has come near the commander.
+func _is_second_group_near() -> bool:
+	_later_groups = _later_groups.filter(func(unit: Variant) -> bool: return is_instance_valid(unit) and not unit.is_dead)
+	return stage.nearest_distance(_later_groups) <= data.attack_near
 
 
 func _on_skill_cast() -> void:
@@ -707,7 +724,8 @@ func acknowledge_notice() -> void:
 			var offers := data.card_offers.duplicate()
 			offers[0] = {"cards": [&"sword_wave", &"firebomb", &"blade_rain"]}
 			stage.rewards().start_guided_offers(offers)
-			stage.ensure_gold(_all_cards_price(data.card_offers))
+			# Any of the three can be bought, also one dearer than the whole set of the first run.
+			stage.ensure_gold(maxi(_all_cards_price(data.card_offers), _card_price()))
 			_go(BeginnerSteps.CARD_RISE)
 		&"gold":
 			stage.gold().add(10000, true, false)
@@ -949,9 +967,9 @@ func _process(_delta: float) -> void:
 			# Its moment came as the step ended: it goes first, the next step is set up after it.
 			_back = next
 			_back_set_up = false
-			if _stops_fight(_due_trigger()):
-				stage.freeze_fight()
-			_go(_due_trigger())
+			var due := _due_trigger()
+			_stop_for(due)
+			_go(due)
 		else:
 			_go(next)
 
@@ -996,28 +1014,34 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
-## The cards, the Recall Scroll, the potion and a skill swap of a real run let the fight and the break's clock go on: the player
-## moves and buys meanwhile.
+## The Recall Scroll, the potion and a skill swap of a real run let the fight and the break's clock go
+## on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
-	return not (practice.is_empty() and lesson in [BeginnerSteps.CARD_RISE, BeginnerSteps.GIFT_SCROLL, BeginnerSteps.GIFT_POTION,
+	return not (practice.is_empty() and lesson in [BeginnerSteps.GIFT_SCROLL, BeginnerSteps.GIFT_POTION,
 			BeginnerSteps.SWAP_PICK])
 
 
 ## True while a step of a real run lets the commander act as in any fight.
 func _plays_on() -> bool:
-	return practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step in BeginnerSteps.CARD_LESSON
-			or step == BeginnerSteps.SWAP_PICK)
+	return practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step == BeginnerSteps.SWAP_PICK)
 
 
 func _start_aside(lesson: StringName) -> void:
 	_back = step
-	if _stops_fight(lesson):
-		stage.freeze_fight()
-	# Between waves the clock would run on under a lesson that stands the fight still.
-	_aside_held_clock = _stops_fight(lesson) and wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held
-	if _aside_held_clock:
-		wave_manager.clock_held = true
+	_stop_for(lesson)
 	_go(lesson)
+
+
+## Stops the fight for a lesson that needs it. Between waves the clock would run on under it, so it is
+## held too, until _end_aside.
+func _stop_for(lesson: StringName) -> void:
+	_aside_held_clock = false
+	if not _stops_fight(lesson):
+		return
+	stage.freeze_fight()
+	if wave_manager.wave_state == Enums.WaveState.PREP and not wave_manager.clock_held:
+		_aside_held_clock = true
+		wave_manager.clock_held = true
 
 
 ## done is false for a lesson cut short: nothing of it is learned.
@@ -1152,14 +1176,14 @@ func _due_trigger() -> StringName:
 	return &""
 
 
-## A triggered lesson waits for scenes, cards, the dash and the Battlecry, and for anything that stops
-## the fight.
+## A triggered lesson waits for scenes, cards, the attack, the dash and the Battlecry, and for anything
+## that stops the fight. Wave 1 cleared before it came near hands the dash over first, then the cards come.
 func _can_trigger(at: StringName) -> bool:
 	if not _triggers_left() or gift != &"" or overlay != BeginnerSteps.OFF or _pick_at != INF:
 		return false
 	if _is_aside(at) or BeginnerSteps.SCENES.has(at) or BeginnerSteps.CARD_STEPS.has(at) \
-			or at in [BeginnerSteps.CARD_RISE, BeginnerSteps.DASH, BeginnerSteps.TAUNT, BeginnerSteps.FIRST_ATTACK,
-				BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
+			or at in [BeginnerSteps.CARD_RISE, BeginnerSteps.WAIT_ENEMY, BeginnerSteps.FIRST_ATTACK, BeginnerSteps.WAIT_DASH, BeginnerSteps.DASH,
+				BeginnerSteps.TAUNT, BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
 		return false
 	# The break before wave 2 lets the cards lesson in first, ahead of the call it leads to.
 	if at == BeginnerSteps.COUNTDOWN2 and not (_quiet or prompt_pending()):
@@ -1381,6 +1405,10 @@ func _next_step() -> StringName:
 		return BeginnerSteps.GO_REPAIR
 	if BeginnerSteps.WAVE2.has(step) and wave_manager.waves_cleared >= 2:
 		return BeginnerSteps.FREE
+	if practice.is_empty() and step == BeginnerSteps.WAIT_ENEMY and stage.living_enemies().is_empty():
+		# The towers cleared the wave before any of it came near: the attack is not shown with nothing to
+		# hit. It is not learned either, so the next beginner run shows it.
+		return BeginnerSteps.DASH
 	return BeginnerSteps.next(step, not practice.is_empty())
 
 
@@ -1437,7 +1465,7 @@ func _is_done() -> bool:
 			return stage.commander().battle_cry_time_left() <= 0.0
 		BeginnerSteps.FIRST_ATTACK:
 			if practice.is_empty():
-				return TimeManager.pausable_real_time >= _attack_hint_until
+				return TimeManager.pausable_real_time >= _attack_hint_until or stage.living_enemies().is_empty()
 			return not stage.is_fight_frozen() and bool(stage.commander().get(&"is_attacking"))
 		BeginnerSteps.COUNTDOWN, BeginnerSteps.COUNTDOWN2:
 			return wave_manager.wave_state == Enums.WaveState.COMBAT
@@ -1447,11 +1475,14 @@ func _is_done() -> bool:
 		BeginnerSteps.DEFEND_OUT, BeginnerSteps.LEAVE_AGAIN:
 			return not in_town
 		BeginnerSteps.WAIT_ENEMY:
-			# The beginner run hands the dash over as an enemy comes within the Battlecry's reach.
+			# The beginner run shows the attack as the first enemies come near.
 			if practice.is_empty():
-				return _is_wave_over(1) or stage.nearest_enemy_distance() <= _battle_cry_reach()
+				return _is_wave_over(1) or stage.nearest_enemy_distance() <= data.attack_near
 			# A swing that comes while the commander dodges misses anyway: the next one is stopped.
 			return _is_wave_over(1) or (stage.find_striker() != null and not stage.commander().get(&"is_dodging"))
+		BeginnerSteps.WAIT_DASH:
+			# Handed over all the same if the towers clear the wave before its second group gets near.
+			return _is_wave_over(1) or _is_second_group_near()
 		BeginnerSteps.DASH:
 			if practice.is_empty():
 				return gift == &""
@@ -1638,10 +1669,10 @@ func _go(next: StringName) -> void:
 			_combat_resume_at = TimeManager.pausable_real_time + SUPPLY_FLIGHT_TIME
 		BeginnerSteps.FIRST_ATTACK:
 			_attack_hint_until = TimeManager.pausable_real_time + data.attack_hint
-			if not _quiet:
-				stage.hold_gate(true)
-			# The beginner run only shows the key beside the commander (BeginnerMouseHint).
+			# The beginner run only shows the key beside the commander (BeginnerMouseHint), the first enemies
+			# coming at them.
 			if not _quiet and not practice.is_empty():
+				stage.hold_gate(true)
 				stage.commander().command_input().clear_held()
 				stage.freeze_fight()
 		BeginnerSteps.COUNTDOWN:
@@ -1671,10 +1702,6 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.CARD_RISE:
 			if practice.is_empty():
 				_start_cards()
-				# The break's clock runs on as the cards are bought, as in any run.
-				if wave_manager.clock_held and wave_manager.wave_state == Enums.WaveState.PREP:
-					wave_manager.clock_held = false
-					wave_manager.restart_prep_clock(GameConfig.cycle_early_warning)
 			_play_card_rise()
 		BeginnerSteps.CARD_TOWER:
 			stage.builds().holds_upgrades = true
