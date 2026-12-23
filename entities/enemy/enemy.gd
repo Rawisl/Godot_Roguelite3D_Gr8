@@ -365,7 +365,11 @@ var blast_pending: bool = false
 var _blast_telegraph_pos: Vector3 = Vector3.ZERO
 ## Sent when the blast of this unit has dealt its damage.
 signal blast_done
+## The one-hit ward came on or was used up, for whatever draws it.
+signal ward_changed(on: bool)
 ## Knight: the one invulnerable window was used, and the game seconds it has left.
+## True while the next hit is taken whole by a ward (grant_ward).
+var has_ward: bool = false
 var invuln_used: bool = false
 var _invuln_timer: float = 0.0
 
@@ -603,10 +607,34 @@ func can_be_targeted() -> bool:
 	return true
 
 
-## Stealth units are never picked by a tower and do not count as a unit in its range. Area
+## Units in stealth are never picked by a tower and do not count as a unit in its range. Area
 ## damage (a Cannon blast aimed at another unit) still hits them.
 func is_hidden_from_towers() -> bool:
-	return besieging or (data != null and data.is_stealth)
+	return besieging or is_in_stealth()
+
+
+## True for a stealth unit, except within stealth_reveal_radius of the commander.
+func is_in_stealth() -> bool:
+	if data == null or not data.is_stealth:
+		return false
+	if data.stealth_reveal_radius <= 0.0 or not is_inside_tree():
+		return true
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	return hero == null or _flat_distance_to(hero) > data.stealth_reveal_radius
+
+
+## Puts a ward on the unit that takes the next hit whole, whoever deals it. It does not stack, and
+## burning goes through it without using it up.
+func grant_ward() -> void:
+	if is_dead or has_ward:
+		return
+	has_ward = true
+	ward_changed.emit(true)
+
+
+func _spend_ward() -> void:
+	has_ward = false
+	ward_changed.emit(false)
 
 
 ## Damage multiplier by type: 0 while the Knight is invulnerable (commander hits show IMMUNE),
@@ -2975,6 +3003,12 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 	if DamageCalc.resolve(info, self) <= 0:
 		if info.immune and info.is_from_commander():
+			EventBus.damage_immune.emit(self, info)
+		return 0
+
+	if has_ward and not info.is_dot and not info.is_true:
+		_spend_ward()
+		if info.is_from_commander():
 			EventBus.damage_immune.emit(self, info)
 		return 0
  

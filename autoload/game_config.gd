@@ -224,6 +224,8 @@ extends Node
 ## A unit that used up its budget only fights a hero this close (or within its attack range).
 @export var player_hit_back_radius: float = 3.0
 @export var bat_max_per_target: int = 6
+## Arena units that may use a skill on the commander at the same time.
+@export var enemy_skill_max_casters: int = 3
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
 @export var enemy_knockback_immunity_time: float = 2.0

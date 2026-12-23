@@ -80,6 +80,9 @@ extends Resource
 ## Every trait is off by default, so a unit without them behaves as before.
 @export var is_stealth: bool = false
 @export var stealth_opacity: float = 1.0
+## A stealth unit this close to the commander, in metres, stands in the open: drawn whole, and towers
+## can aim at it. 0 keeps it hidden all the time.
+@export var stealth_reveal_radius: float = 0.0
 @export var explode_on_contact: bool = false
 @export var explode_on_death: bool = false
 @export var explode_radius: float = 0.0
@@ -97,6 +100,11 @@ extends Resource
 @export var revive_dmg_mult: float = 1.0
 ## Share of max HP the unit stands up with after a revive.
 @export var revive_hp_pct: float = 1.0
+
+@export_group("Skill")
+## The unit's skill (SkillEnemy), null for none. Not a column of balance.xlsx: it is edited in
+## data/enemies/skills/.
+@export var skill: EnemySkillData
 
 ## Trait ids shown to the player (EnemyTraits.ALL), from the flags above, in that order.
 var traits: Array[StringName]:
