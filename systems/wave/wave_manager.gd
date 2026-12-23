@@ -545,23 +545,34 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 	return zones
 
 
-## The neighbouring zones the mode sends this wave through (GameModeData.lane_clusters), drawn from
-## run_seed and the wave. Empty in a mode without clusters.
+## The zones the mode sends this wave through: the neighbours its block of waves drew
+## (GameModeData.lane_clusters), or one of them alone. Drawn from run_seed. Empty in a mode without clusters.
 func _cluster_zones(wave_num: int) -> Array[Area3D]:
-	var mode := _mode()
-	var zones: Array[Area3D] = []
-	var open := mode.lane_clusters.filter(func(names: PackedStringArray) -> bool:
-		return names.size() < 3 or wave_num >= mode.wide_cluster_from_wave)
-	if open.is_empty():
-		return zones
+	var names := _block_lanes(wave_num)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "cluster", wave_num])
-	var names: PackedStringArray = open[rng.randi_range(0, open.size() - 1)]
+	rng.seed = hash([run_seed, "lone_lane", wave_num])
+	if names.size() > 1 and rng.randf() < _mode().single_lane_chance:
+		names = PackedStringArray([names[rng.randi_range(0, names.size() - 1)]])
+	var zones: Array[Area3D] = []
 	for lane in names:
 		for zone in _spawn_zones:
 			if is_instance_valid(zone) and String(zone.name) == lane:
 				zones.append(zone)
 	return zones
+
+
+## The lanes open to every wave of the block wave_num lies in; each block draws others than the one before.
+func _block_lanes(wave_num: int) -> PackedStringArray:
+	var mode := _mode()
+	var count := mode.lane_clusters.size()
+	if count == 0:
+		return PackedStringArray()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "cluster"])
+	var drawn := rng.randi_range(0, count - 1)
+	for i in maxi(0, wave_num - 1) / maxi(1, mode.lane_block_waves):
+		drawn = (drawn + rng.randi_range(mini(1, count - 1), count - 1)) % count
+	return mode.lane_clusters[drawn]
 
 
 ## The zone the boss of a wave comes out of: the middle one of the wave's cluster, or either of two;
@@ -1976,11 +1987,31 @@ func _pick_portal(wave_num: int) -> Node3D:
 		return null
 	var open: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"wave_portal"):
-		if node.call(&"serves", wave_num):
+		if node.call(&"serves", wave_num) and _is_block_lane(node.get(&"lane") as Path3D, wave_num):
 			open.append(node as Node3D)
 	if open.is_empty() or _wave_rng.randf() >= float(open[0].get(&"share")):
 		return null
-	return open[_wave_rng.randi_range(0, open.size() - 1)]
+	var picked := open[_wave_rng.randi_range(0, open.size() - 1)]
+	_light_portal_lane(picked.get(&"lane") as Path3D, wave_num)
+	return picked
+
+
+## Whether a lane is one of those open to the wave's block; any lane is in a mode without clusters.
+func _is_block_lane(lane: Path3D, wave_num: int) -> bool:
+	var names := _block_lanes(wave_num)
+	if names.is_empty():
+		return true
+	for zone in _spawn_zones:
+		if is_instance_valid(zone) and names.has(String(zone.name)) and get_zone_lane_curve(zone) == lane:
+			return true
+	return false
+
+
+## A portal may bring the wave onto the lane beside its own: that one is announced too.
+func _light_portal_lane(lane: Path3D, wave_num: int) -> void:
+	for zone in _spawn_zones:
+		if is_instance_valid(zone) and get_zone_lane_curve(zone) == lane and not get_wave_zones(wave_num).has(zone):
+			EventBus.wave_lane_chosen.emit(wave_num, StringName(zone.name))
 
 
 func _portal_point(portal: Node3D) -> Vector3:

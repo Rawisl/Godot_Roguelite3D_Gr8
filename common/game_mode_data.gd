@@ -27,11 +27,13 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_hazard_trial: bool = true
 
 @export_group("Lanes")
-## Neighbouring spawn zones that send a wave together, by node name and in order round the map; a wave
-## draws one of these. Empty keeps the lanes of WaveManager, drawn one by one.
+## Neighbouring spawn zones the waves come out of, by node name and in order round the map. A block of
+## lane_block_waves waves draws one of these and keeps it, never the one of the block before. Empty keeps the lanes
+## of WaveManager, drawn one by one.
 @export var lane_clusters: Array[PackedStringArray] = []
-## First wave that may draw a cluster of three or more lanes.
-@export var wide_cluster_from_wave: int = 1
+@export_range(1, 30) var lane_block_waves: int = 1
+## Chance of a wave to use only one lane of its cluster.
+@export_range(0.0, 1.0) var single_lane_chance: float = 0.0
 
 @export_group("Rewards")
 ## Gold of kills, bosses and early clear bonuses.
