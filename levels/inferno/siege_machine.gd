@@ -36,6 +36,12 @@ func apply_commander_taunt(_commander_node: Node3D, _duration: float) -> void:
 	pass
 
 
+## A machine is where it is meant to be: the ladder that sends a wedged unit back to its spawn zone
+## would carry a thrower's hit box away from the engine standing there.
+func _update_stuck_ladder(_delta: float) -> void:
+	pass
+
+
 func can_be_culled() -> bool:
 	return false
 

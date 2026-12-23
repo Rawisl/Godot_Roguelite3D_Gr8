@@ -80,6 +80,8 @@ func _physics_process(delta: float) -> void:
 	_count.visible = arrived or not share.is_empty()
 	_count.text = tr(&"inferno.wagon.load") % share.size()
 	_shove_commander(delta)
+	# Back on its lane first, whatever a skill or a shove did to it.
+	_place()
 	if arrived:
 		ram_clock += delta
 		if ram_clock >= RAM_EVERY:

@@ -20,9 +20,11 @@ const MODEL_SIZE := 2.8
 const BODY_RADIUS := 2.1
 const BODY_HEIGHT := 1.6
 ## Whole waves it stands broken after its stones run out or the demons' one is destroyed.
-const REPAIR_WAVES := 2
-## The wave it is first mended by.
-const FIRST_READY_WAVE := 3
+const REPAIR_WAVES := 4
+## The waves the two are first mended by: they never come back together, so one is always scarce.
+const FIRST_READY_WAVES := [4, 13]
+## Waves between one coming back and the other.
+const APART_WAVES := 3
 ## Game seconds three sappers need; fewer work slower.
 const REPAIR_SECONDS := 20.0
 ## Sappers killed past this share of the work leave a broken engine mended for us.
@@ -30,7 +32,7 @@ const KEEP_FROM := 0.25
 ## How near the commander must be to take the arm, and to keep it.
 const USE_RADIUS := 4.5
 const INTERACT := &"interact"
-const OUR_STONES := 6
+const OUR_STONES := 3
 ## Game seconds between two stones of ours.
 const RELOAD := 1.6
 ## How near and how far our stones can be laid.
@@ -47,9 +49,17 @@ const VIEW_MAX := 44.0
 const DOTS := 16
 const AIM_COLOUR := Color(1.0, 0.82, 0.22)
 const RELOAD_COLOUR := Color(0.55, 0.52, 0.5)
-## Damage of one of our stones before the wave's HP scaling, and how wide it hits.
-const OUR_DAMAGE := 80.0
-const OUR_BLAST := 3.2
+## One of our stones takes OUR_DAMAGE (before the wave's HP scaling) and a share of the target's full
+## health on top, so it stays as hard a blow late in a run: DIRECT_SHARE within DIRECT_RADIUS of where
+## it lands, SPLASH_SHARE out to OUR_BLAST. A boss gives up only BOSS_SHARE.
+const OUR_DAMAGE := 90.0
+const OUR_BLAST := 3.4
+const DIRECT_RADIUS := 1.7
+const DIRECT_SHARE := 0.75
+const SPLASH_SHARE := 0.45
+const BOSS_SHARE := 0.05
+## A force f slides a demon about 4f - 0.8 metres.
+const OUR_PUSH := 0.6
 const THEIR_INTERVAL := 6.0
 ## Damage of one of their stones on the Fortress, out of its 1000.
 const THEIR_DAMAGE := 22
@@ -66,7 +76,7 @@ const BAR := Vector2(3.2, 0.34)
 
 var stage := Stage.BROKEN
 ## The wave a broken one is whole again.
-var ready_wave := FIRST_READY_WAVE
+var ready_wave: int = FIRST_READY_WAVES[0]
 var wave := 1
 ## The sappers' work, 0 to 1.
 var progress := 0.0
@@ -180,6 +190,9 @@ func _break() -> void:
 	stones = 0
 	hull = null
 	ready_wave = wave + REPAIR_WAVES + 1
+	for other: Node in get_tree().get_nodes_in_group(&"siege_catapult"):
+		if other != self and other.stage == Stage.BROKEN and absi(other.ready_wave - ready_wave) < APART_WAVES:
+			ready_wave = other.ready_wave + APART_WAVES
 	var at := global_position + Vector3.UP * 1.4
 	Fx.burst(get_parent(), at, Color(0.45, 0.3, 0.18), 40, 6.0, 0.22)
 	Fx.burst(get_parent(), at, Color(0.2, 0.16, 0.15), 24, 2.5, 0.6, 1.6, -0.5)
@@ -555,6 +568,12 @@ func _strike_wall() -> void:
 	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
 
 
+## What one of our stones does to enemy, off metres from where it lands.
+func stone_damage(enemy: Enemy, off: float) -> int:
+	var share := BOSS_SHARE if enemy.is_boss() else (DIRECT_SHARE if off <= DIRECT_RADIUS else SPLASH_SHARE)
+	return roundi(OUR_DAMAGE * hp_mult + enemy.health.max_hp * share)
+
+
 func _strike_enemies(at: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
@@ -567,8 +586,8 @@ func _strike_enemies(at: Vector3) -> void:
 			continue
 		var away := enemy.global_position - at
 		away.y = 0.0
-		enemy.take_damage(DamageInfo.new(roundi(OUR_DAMAGE * hp_mult), Enums.DamageType.PHYSICAL, self, 4.0,
-				away.normalized()))
+		enemy.take_damage(DamageInfo.new(stone_damage(enemy, near.length()), Enums.DamageType.PHYSICAL, self,
+				OUR_PUSH, away.normalized()))
 	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
 
 

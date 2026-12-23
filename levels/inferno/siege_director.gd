@@ -33,6 +33,10 @@ const CATAPULT_CHANCE := 0.45
 const SAPPERS := 4
 ## Sappers walk the lane like anyone until they are this near their thrower, then make for it.
 const CALL_DISTANCE := 22.0
+## Base health from which a unit is too big to ride in a wagon.
+const TOO_BIG := 400
+## Units that must not come down one trench in pairs (_on_enemy_spawned).
+const APART: Array[StringName] = [&"crimson_elemental"]
 ## Metres from the thrower a sapper works at it from, and where round it they stand.
 const WORK_RADIUS := 5.0
 const SPOT_RADIUS := 2.9
@@ -58,15 +62,49 @@ var _spot_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	for site: Vector3 in Decor.CATAPULT_SITES:
 		var engine := CatapultScript.new()
 		engine.position = site
+		engine.ready_wave = CatapultScript.FIRST_READY_WAVES[_engines.size()]
 		add_child(engine)
 		_engines.append(engine)
 	for i in SAPPERS:
 		var spot := WorkSpot.new()
 		add_child(spot)
 		_spots.append(spot)
+
+
+## Two of the same strong one down one trench fight as one: the second takes the other trench. Those
+## named here never ride a wagon or go out as sappers either, which would set them down side by side.
+func _on_enemy_spawned(node: Node) -> void:
+	var unit := node as Enemy
+	if unit == null or unit.data == null or not unit.data.id in APART \
+			or not WaveManager.is_in_zone(unit.spawn_zone_area, unit.global_position):
+		return
+	var side := signf(unit.global_position.z)
+	if not _has_kin(unit, side) or _has_kin(unit, -side):
+		return
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if waves == null:
+		return
+	for zone in waves.get_wave_zones(waves.current_wave):
+		if signf(zone.global_position.z) == -side:
+			# The trenches mirror each other.
+			unit.global_position.z = -unit.global_position.z
+			unit.spawn_zone_area = zone
+			unit.lane_path = waves.get_zone_lane_curve(zone)
+			return
+
+
+## True when another living unit of the same kind is on that side of the field.
+func _has_kin(unit: Enemy, side: float) -> bool:
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var other := node as Enemy
+		if other != null and other != unit and not other.is_dead and not other.in_hazard_room and other.data != null \
+				and other.data.id == unit.data.id and signf(other.global_position.z) == side:
+			return true
+	return false
 
 
 func _on_wave_started(wave: int, is_boss: bool) -> void:
@@ -120,6 +158,8 @@ func seed_wave(wave: int) -> void:
 	_spot_rng.seed = hash([waves.run_seed, "siege_spots", wave])
 	_seed_engine(waves, wave, rng)
 	_seed_wagons(waves, wave, rng)
+	# Units left the queue and wagons joined the wave: the counter on screen has not heard.
+	EventBus.enemy_count_changed.emit(waves.enemies_alive, waves.spawn_queue.size(), waves.total_wave_enemies)
 
 
 func _seed_wagons(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
@@ -130,9 +170,9 @@ func _seed_wagons(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> 
 	var lanes := _lanes()
 	if share <= 0.0 or lanes.is_empty():
 		return
-	# Every unit that carries the running total past a whole number rides.
-	var riders := _take(waves, wave, func(seen: int, _scene: PackedScene) -> bool:
-		return floori(seen * share + 0.001) != floori((seen - 1) * share + 0.001))
+	# Every unit that carries the running total past a whole number rides, unless it is too big to.
+	var riders := _take(waves, wave, func(seen: int, scene: PackedScene) -> bool:
+		return floori(seen * share + 0.001) != floori((seen - 1) * share + 0.001) and _about(scene).hp < TOO_BIG and not _about(scene).kin)
 	if riders.is_empty():
 		return
 	var count := 2 if wave >= TWO_FROM_WAVE and riders.size() > 3 and rng.randf() < TWO_CHANCE else 1
@@ -321,37 +361,23 @@ func _disband() -> void:
 ## Takes the wave's queued units that rides says yes to off the spawn queue. It is asked with the
 ## unit's number among the wave's (from 1) and its scene.
 func _take(waves: WaveManager, wave: int, rides: Callable) -> Array[PackedScene]:
-	waves._sync_spawn_waves(wave)
-	var taken: Array[PackedScene] = []
-	var kept: Array[PackedScene] = []
-	var kept_waves: Array[int] = []
-	var kept_starts: Array[bool] = []
-	var seen := 0
-	for i in waves.spawn_queue.size():
-		if waves._spawn_waves[i] == wave:
-			seen += 1
-			if rides.call(seen, waves.spawn_queue[i]):
-				taken.append(waves.spawn_queue[i])
-				continue
-		kept.append(waves.spawn_queue[i])
-		kept_waves.append(waves._spawn_waves[i])
-		kept_starts.append(waves._spawn_group_starts[i] if i < waves._spawn_group_starts.size() else true)
-	if taken.is_empty():
-		return taken
-	waves.spawn_queue.assign(kept)
-	waves._spawn_waves.assign(kept_waves)
-	waves._spawn_group_starts.assign(kept_starts)
-	waves._spawn_delays.resize(mini(waves._spawn_delays.size(), kept.size()))
-	waves.total_wave_enemies -= taken.size()
-	return taken
+	var queued := waves.queued_units(wave)
+	var picks: Array[int] = []
+	for i in queued.size():
+		if rides.call(i + 1, queued[i]):
+			picks.append(i)
+	return waves.take_queued_units(wave, picks)
 
 
 func _about(scene: PackedScene) -> Dictionary:
 	if not _known.has(scene):
 		var probe := scene.instantiate() as Enemy
 		var data := probe.data
+		# A unit with business of its own (a beetle's ball, a slime's partners) would walk off the job.
 		_known[scene] = {"hp": data.base_hp if data != null else 0, "gold": data.gold_reward if data != null else 0,
-				"fighter": data != null and not data.is_ranged and not data.is_flying and not data.explode_on_contact}
+				"kin": data != null and data.id in APART,
+				"fighter": data != null and not data.is_ranged and not data.is_flying and not data.explode_on_contact
+				and not data.id in APART and not probe.has_method(&"keeps_own_business")}
 		probe.free()
 	return _known[scene]
 
