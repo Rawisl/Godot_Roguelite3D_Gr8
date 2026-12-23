@@ -288,8 +288,8 @@ func test_tiers_for_every_kind() -> void:
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
 		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
-	env.service.grant(env.service.find_card_data(&"armored"), 1)
-	assert_true(env.service.state.get_tier(&"armored", -1) == config.tier_of(&"armored"),
+	env.service.grant(env.service.find_card_data(&"kill_streak"), 1)
+	assert_true(env.service.state.get_tier(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"a passive given from the cheat panel takes the tier of its card")
 	var last_tiers: Dictionary = {}
 	var order_ok := not events.is_empty()
@@ -299,7 +299,7 @@ func test_tiers_for_every_kind() -> void:
 		else:
 			last_tiers = events[i][1]
 	assert_true(order_ok, "the tiers go out just before every slots change")
-	assert_true(last_tiers.get(&"armored", -1) == config.tier_of(&"armored"),
+	assert_true(last_tiers.get(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"the tiers name each skill in a slot")
 	EventBus.skill_tiers_changed.disconnect(on_tiers)
 	EventBus.skill_slots_changed.disconnect(on_slots)

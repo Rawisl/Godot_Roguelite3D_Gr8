@@ -2,7 +2,7 @@ class_name TrainingUnlockedDialog
 extends Control
 ## Shown once, when the first tutorial is played to its end: the training room is open now. In the
 ## wood of the forge and shop panels: the head band with a crest and the title, the news, and the
-## two yellow stall buttons, back to the lobby or on into the real run. Esc picks the lobby.
+## two stall buttons, back to the lobby or on into the real run. Esc picks the lobby.
 
 signal chosen(to_lobby: bool)
 

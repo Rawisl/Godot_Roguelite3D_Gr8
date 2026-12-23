@@ -48,6 +48,9 @@ var attack_override := Callable()
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
 var _buffered: StringName = &""
+## True when an attack press came too early to be kept in the buffer and was dropped (read by
+## the next swing: the Perfect Rhythm card takes it as a swing out of time).
+var _rushed_attack := false
 # Actions held when the context changed; ignored until released.
 var _blocked: Dictionary = {}
 
@@ -154,12 +157,21 @@ func next_command(busy_left: Callable) -> StringName:
 	# A new press only replaces the buffer when it lands inside the buffer window.
 	if candidate == fresh and left <= buffer_time:
 		_buffered = candidate
+	elif candidate == fresh and fresh == &"attack":
+		_rushed_attack = true
 	return &""
+
+## True once after an attack press was dropped for coming too early; reading it clears it.
+func take_rushed_attack() -> bool:
+	var rushed := _rushed_attack
+	_rushed_attack = false
+	return rushed
 
 ## Forgets pending presses and the buffered command (stun, death, mode change).
 func discard() -> void:
 	_presses.clear()
 	_buffered = &""
+	_rushed_attack = false
 
 ## Ignores every key currently held until it is released.
 func clear_held() -> void:

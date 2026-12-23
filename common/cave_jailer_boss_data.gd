@@ -24,8 +24,11 @@ extends CaveTwoHeadBossData
 
 ## The chain lets go this far from the jailer.
 @export var pull_stop: float = 2.4
-@export var jailer_stomp_radius: float = 3.8
-@export var jailer_stomp_warning: float = 0.85
+
+## The stamp after the pull, sized against a commander let go at pull_stop: running (6 m/s) it does not
+## make the edge in the warning, dashing (4 m) it does. Not scaled with the boss, so that holds.
+@export var jailer_stomp_radius: float = 6.6
+@export var jailer_stomp_warning: float = 0.7
 @export var jailer_stomp_damage: float = 1.5
 @export var cleave_ahead: float = 2.4
 @export var cleave_radius: float = 2.6

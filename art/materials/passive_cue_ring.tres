@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://io4t1q5k034g"]
+
+[ext_resource type="Shader" uid="uid://v2uym82f1ext" path="res://art/shaders/passive_cue_ring.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "passive_cue_ring"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ring_color = Color(1, 0.82, 0.3, 1)
+shader_parameter/radius = 0.8
+shader_parameter/thickness = 0.06
+shader_parameter/flash = 0.0
+shader_parameter/fade = 1.0

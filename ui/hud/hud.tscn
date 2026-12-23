@@ -63,6 +63,7 @@
 [ext_resource type="Script" path="res://ui/world/enemy_route.gd" id="66_route"]
 [ext_resource type="Script" path="res://ui/hud/parts/beginner_mouse_hint.gd" id="75_bmouse"]
 [ext_resource type="Script" path="res://ui/hud/parts/reminder_arrows.gd" id="76_remind"]
+[ext_resource type="Script" uid="uid://ik6cp0khcopx" path="res://ui/hud/parts/chest_counter.gd" id="77_chests"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -161,6 +162,19 @@ layout_mode = 2
 
 [node name="MithrilLabel" parent="Root/ResourceRow" unique_id=1582047736 instance=ExtResource("19_mthl")]
 layout_mode = 2
+
+[node name="ChestRow" type="HBoxContainer" parent="Root"]
+layout_mode = 0
+offset_left = 418.0
+offset_top = 18.0
+offset_right = 516.0
+offset_bottom = 72.0
+scale = Vector2(0.85, 0.85)
+mouse_filter = 2
+
+[node name="ChestCounter" type="PanelContainer" parent="Root/ChestRow"]
+layout_mode = 2
+script = ExtResource("77_chests")
 
 [node name="EmergencyRepair" parent="Root" unique_id=311037426 instance=ExtResource("4_w75iv")]
 layout_mode = 1
@@ -469,7 +483,7 @@ stall_prompt = NodePath("../TownStallPrompt")
 active_slots = NodePath("../SkillBar/ActiveRow")
 fortress_repair = NodePath("../EmergencyRepair")
 
-[node name="ReminderArrows" type="Control" parent="Root" node_paths=PackedStringArray("speed_buttons", "start_button", "pointer", "notices")]
+[node name="ReminderArrows" type="Control" parent="Root" node_paths=PackedStringArray("speed_buttons", "start_button", "pointer", "notices", "alerts")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -482,6 +496,7 @@ speed_buttons = NodePath("../SpeedButtons")
 start_button = NodePath("../StartWaveButton")
 pointer = NodePath("../BeginnerPointer")
 notices = [NodePath("../TutorialHint"), NodePath("../BeginnerCardKinds"), NodePath("../BeginnerViewToast"), NodePath("../BeginnerHint"), NodePath("../LessonLayer/FirstAction"), NodePath("../LessonIntro"), NodePath("../BossArmorIntro")]
+alerts = NodePath("../AlertLayer")
 
 [node name="BeginnerHint" parent="Root" node_paths=PackedStringArray("stall_panels") instance=ExtResource("67_bhint")]
 layout_mode = 1

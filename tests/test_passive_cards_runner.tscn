@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c6e8tuvl0taur"]
+
+[ext_resource type="Script" uid="uid://df5kej6n1sioi" path="res://tests/test_passive_cards_runner.gd" id="1_runner"]
+
+[node name="TestPassiveCardsRunner" type="Node" unique_id=1869686996]
+script = ExtResource("1_runner")

@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c7q3modim00sh"]
+
+[resource]
+resource_name = "passive_soul"
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.35, 0.95, 0.85, 0.9)

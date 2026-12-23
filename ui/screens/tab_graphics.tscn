@@ -3,23 +3,16 @@
 [ext_resource type="Script" uid="uid://cqgqf3bbklcf6" path="res://ui/screens/tab_graphics.gd" id="1_gfx"]
 
 [ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="tile"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keep"]
-content_margin_left = 24.0
+[sub_resource type="StyleBox" id="StyleBox_keep"]
+script = ExtResource("tile")
+wooden = false
+rim_width = 5.0
+content_margin_left = 28.0
 content_margin_top = 16.0
-content_margin_right = 24.0
+content_margin_right = 28.0
 content_margin_bottom = 16.0
-bg_color = Color(0.10980392, 0.12156863, 0.14901961, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
 
 [node name="TabGraphics" type="Control" unique_id=1662895451]
 layout_mode = 3
@@ -73,6 +66,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ResolutionRow" type="HBoxContainer" parent="Scroll/Rows" unique_id=899656721]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 theme_override_constants/separation = 24
@@ -90,6 +84,7 @@ layout_mode = 2
 size_flags_vertical = 4
 
 [node name="Sep2" type="HSeparator" parent="Scroll/Rows" unique_id=1172163302]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="VSync" type="CheckButton" parent="Scroll/Rows" unique_id=994647479]
@@ -98,6 +93,7 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 
 [node name="Sep3" type="HSeparator" parent="Scroll/Rows" unique_id=1172163303]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="MaxFpsRow" type="HBoxContainer" parent="Scroll/Rows" unique_id=200308460]
@@ -125,7 +121,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_keep")
+theme_override_styles/panel = SubResource("StyleBox_keep")
 
 [node name="KeepRow" type="HBoxContainer" parent="Scroll/Rows/KeepPanel" unique_id=230396767]
 layout_mode = 2
