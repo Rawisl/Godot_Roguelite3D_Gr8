@@ -377,6 +377,52 @@ window.addEventListener('keydown', function (event) {
 	}
 }, true);
 		</script>
+		<script>
+// A pack over itch.io's 200 MB per file limit is cut into parts at export (addons/web_pck_split),
+// which writes their names here. The engine still asks for the one pack and gets them as one stream.
+(function () {
+	const split = /*gr8-pck-split*/null;
+	if (!split) {
+		return;
+	}
+	const nativeFetch = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		const url = typeof input === 'string' ? input : input.url;
+		if (url !== split.pack && !url.endsWith('/' + split.pack)) {
+			return nativeFetch(input, init);
+		}
+		const folder = url.slice(0, url.length - split.pack.length);
+		return Promise.all(split.parts.map((part) => nativeFetch(folder + part, init))).then((responses) => {
+			const failed = responses.find((response) => !response.ok);
+			if (failed) {
+				return failed;
+			}
+			const readers = responses.map((response) => response.body.getReader());
+			let index = 0;
+			const stream = new ReadableStream({
+				pull(controller) {
+					return readers[index].read().then(({ done, value }) => {
+						if (!done) {
+							controller.enqueue(value);
+							return undefined;
+						}
+						index += 1;
+						if (index === readers.length) {
+							controller.close();
+							return undefined;
+						}
+						return this.pull(controller);
+					});
+				},
+				cancel(reason) {
+					readers.forEach((reader) => reader.cancel(reason));
+				},
+			});
+			return new Response(stream, { headers: { 'Content-Type': 'application/octet-stream' } });
+		});
+	};
+})();
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const activeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;

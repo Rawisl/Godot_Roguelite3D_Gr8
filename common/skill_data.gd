@@ -14,6 +14,8 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## The icon without its drawn ring, for the places that draw a ring of the card's tier under it
 ## (reward cards, HUD slots). Empty = those places show icon as it is.
 @export var icon_plain: Texture2D
+## The plain icon of the higher tier of a skill with a tier pair. Empty = icon_plain at both tiers.
+@export var icon_high: Texture2D
 @export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL  # only read for ACTIVE
 @export var tags: Array[StringName] = []
 ## Height of the hit volume of an area skill, from the feet up. Only read for ACTIVE.
@@ -35,6 +37,8 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## ... and whether the card upgrades one random standing tower of that type, so it is only offered
 ## while one of them is below the top level.
 @export var tower_upgrade: bool = false
+## PASSIVE cards: the PassiveEffect script that plays the card while it sits in a passive slot. Null = none.
+@export var passive_effect: Script
 ## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill
 ## (damage, wave_damage, dps, ...) are percents of the commander's base damage, read by DamageInfo.skill_hit.
 ## An active skill held at the high tier of its card pair reads "<key>_high" where there is one

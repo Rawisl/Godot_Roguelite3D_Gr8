@@ -221,13 +221,13 @@ transform = Transform3D(0, 0, -1, -0.6428, -0.766, 0, -0.766, 0.6428, 0, -5.64, 
 transform = Transform3D(0, 0, 1.05, 0, 1.05, 0, -1.05, 0, 0, -5.5, 3.1, -13.5)
 
 [node name="RightBow" parent="WallWeapons" unique_id=593809122 instance=ExtResource("29_bow_withString")]
-transform = Transform3D(0, 1.1, 0, 0, 0, 1.1, 1.1, 0, 0, 8.5, 3.4, -13.5)
+transform = Transform3D(1.1, 0, 0, 0, 0, 1.1, 0, -1.1, 0, 5.95, 1.1, -15.6)
 
 [node name="RightQuiver" parent="WallWeapons" unique_id=2016216951 instance=ExtResource("30_quiver")]
-transform = Transform3D(0, 0, -1.1, 0.2847, 1.0625, 0, 1.0625, -0.2847, 0, 8.48, 2.2, -12.9)
+transform = Transform3D(1.0625, -0.2847, 0, 0.2847, 1.0625, 0, 0, 0, 1.1, 6.95, 1.1, -15.58)
 
 [node name="RightSword" parent="WallWeapons" unique_id=1325936126 instance=ExtResource("25_sword_1handed")]
-transform = Transform3D(0, 0, -1.1, 0, -1.1, 0, -1.1, 0, 0, 8.5, 2.6, -14.1)
+transform = Transform3D(0, 0, -1.1, 0, -1.1, 0, -1.1, 0, 0, 8.5, 2.6, -13)
 
 [node name="Markers" type="Node3D" parent="." unique_id=486134498]
 

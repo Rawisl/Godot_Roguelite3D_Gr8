@@ -13,7 +13,8 @@ extends Node3D
 ## height, and runs straight on for BEAM_LENGTH, over the low walls and off the island. A beam that
 ## finds the commander outside an iframe takes hazard_laser_damage_pct of max HP.
 ##
-## Pillars break with one cut each, but only in order; a cut out of order breaks nothing. When the
+## Pillars break with one cut each, but only in order; a cut out of order breaks nothing, and every
+## pillar whose turn has not come wears a purple shield. When the
 ## last one breaks the boss loses hazard_pillars_boss_hp_pct of its HP left and is stunned for
 ## hazard_pillars_boss_stun seconds. The pillars do not come back in the same fight.
 
@@ -77,6 +78,13 @@ func setup(spawn_points: Array[Marker3D], boss: BossEnemy, commander: Node3D, rn
 		pillar.global_position = spawn_points[i].global_position
 		pillar.cut.connect(_on_pillar_cut)
 		pillars[pillar_order - 1] = pillar
+	_update_shields()
+
+
+## Every standing pillar but the next to break wears a shield.
+func _update_shields() -> void:
+	for pillar in pillars:
+		pillar.set_shielded(pillar.order > next_to_break)
 
 
 ## The pillars rise in order, then the first charges. Called once the room is shown.
@@ -249,6 +257,7 @@ func _on_pillar_cut(pillar: HazardPillar) -> void:
 	pillar.break_apart()
 	EventBus.hazard_pillar_broken.emit(pillar.order)
 	next_to_break += 1
+	_update_shields()
 	if next_to_break > pillars.size():
 		_finish()
 	elif pillar.order == charging_order:

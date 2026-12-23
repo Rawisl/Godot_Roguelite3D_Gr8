@@ -20,6 +20,8 @@ var is_weapon_effect: bool = false
 var heavy_number: bool = false
 ## A hit of an active skill (skill_hit).
 var is_skill: bool = false
+## A hit of a passive card. Passive cards never react to one, so they cannot set each other off.
+var is_passive: bool = false
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
 ## Hazard pillar. Built with true_damage().
 var is_true: bool = false

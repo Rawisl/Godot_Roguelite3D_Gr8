@@ -2,9 +2,9 @@ class_name PlayReminders
 extends RefCounted
 ## The speed buttons, the early call, the weather's icon and the third-person view (on a PC, once the
 ## run reaches wave 3) are not taught by stopping the fight. One
-## that shows and is left unused for BeginnerData.remind_after seconds of play gets an arrow for
-## remind_time seconds, gone sooner once it is used; the next one waits remind_gap seconds after that
-## arrow went. The one that came due first goes first. Once the account has used one it is never
+## that shows and is left unused for BeginnerData.remind_after seconds of play gets an arrow in the next
+## break between waves for remind_time seconds, gone sooner once it is used or the break ends; the next
+## one waits remind_gap seconds from that arrow coming. The one that came due first goes first. Once the account has used one it is never
 ## reminded again; until then it is reminded once in every run. ReminderArrows feeds it each frame and
 ## draws the arrow.
 
@@ -53,7 +53,7 @@ func make_due(id: StringName, earlier_by := 0.0) -> void:
 	_seen[id] = TimeManager.pausable_real_time - _data.remind_after - 1.0 - earlier_by
 
 
-## The gap after the last arrow is over.
+## The wait since the last arrow is over.
 func end_gap() -> void:
 	_next_at = -INF
 
@@ -81,7 +81,7 @@ func is_done(id: StringName) -> bool:
 
 
 ## shown and used say, for each id, whether it is on screen now and whether the player just used it;
-## free says whether an arrow may come up now (nothing else lit, the fight moving).
+## free says whether an arrow may come up now (a break between waves, nothing else lit).
 func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 	var now := TimeManager.pausable_real_time
 	for id: StringName in ALL:
@@ -93,7 +93,6 @@ func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 	if _showing != &"":
 		if now >= _shown_until or not shown.get(_showing, false) or used.get(_showing, false):
 			_showing = &""
-			_next_at = now + _data.remind_gap
 		return
 	if not free or now < _next_at:
 		return
@@ -107,4 +106,5 @@ func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 		return
 	_showing = due
 	_shown_until = now + _data.remind_time
+	_next_at = now + _data.remind_gap
 	_done[due] = true

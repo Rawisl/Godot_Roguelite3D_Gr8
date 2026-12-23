@@ -1,6 +1,6 @@
 class_name ChestCounter
 extends PanelContainer
-## The chests of the run in the resource row: a small chest icon and a number. Picking one up makes the
+## The chests of the run, over the health bar, clear of the repair button: a small chest icon and a number. Picking one up makes the
 ## whole counter swell once and settle back. Built in code; the colours are exports.
 
 ## Seconds of the swell and how big it gets, in real time so the game speed does not change it.
@@ -49,7 +49,7 @@ func _ready() -> void:
 	_icon.trim = trim_color
 	row.add_child(_icon)
 	_value.theme_type_variation = &"HudLabel"
-	_value.custom_minimum_size = Vector2(52, 0)
+	_value.custom_minimum_size = Vector2(26, 0)
 	_value.add_theme_constant_override(&"outline_size", 4)
 	_value.add_theme_font_size_override(&"font_size", 28)
 	_value.mouse_filter = Control.MOUSE_FILTER_IGNORE

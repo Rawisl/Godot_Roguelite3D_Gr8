@@ -79,8 +79,6 @@ const VOLUME_BUSES := {
 @export var outro_music_db: float = -14.0
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
-## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
-@export var boss_enemy_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede", &"necromancer"]
 
 @export_group("Cues")
 ## Share of the Fortress max HP one hit must take to play fortress_heavy_hit.
@@ -355,13 +353,13 @@ func _state_track(state: StringName) -> AudioStream:
 			return music.boss
 	return null
 
-## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss.
+## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss (BossData.find).
 func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 	_in_room = true
 	_hazard_music_active = true
 	if music == null:
 		return
-	var has_boss := enemy_types.any(func(id: Variant) -> bool: return StringName(str(id)) in boss_enemy_ids)
+	var has_boss := enemy_types.any(func(id: Variant) -> bool: return BossData.is_boss_id(StringName(str(id))))
 	play_music(music.boss if has_boss else music.combat)
 
 ## Leaving the room goes back to the track of the wave state the run is in (combat keeps going
@@ -399,9 +397,11 @@ func play_defeat_sting() -> void:
 		play_sting(music.lose_sting, music.run_end)
 
 func _update_music_volume() -> void:
-	# The boss intro and the film of a won run freeze the battle but their music plays at full volume.
+	# The boss intro, a cave boss's armour break and the film of a won run freeze the battle but their
+	# music plays at full volume.
 	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO)
+			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO) \
+			and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
 	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
@@ -518,7 +518,7 @@ func _on_enemy_died(enemy_type: StringName, _wave: int, _gold: int, _xp: float, 
 		_at: Vector3, killer_source: StringName, _by_commander: bool, in_hazard: bool) -> void:
 	if killer_source == &"OTHER" or in_hazard != _in_room:
 		return
-	if not boss_enemy_ids.has(enemy_type):
+	if not BossData.is_boss_id(enemy_type):
 		play(&"enemy_death")
 
 
@@ -572,6 +572,23 @@ func _pick_voice(id: StringName, priority: int, limit: int) -> Voice:
 		_voices.append(extra)
 		return extra
 	return null
+
+## Lets what is playing now carry on through a pause, for a moment staged over a held battle.
+## Returns what give_voices_back takes.
+func keep_voices_through_pause() -> Array:
+	var kept: Array = []
+	for node in find_children("*", "AudioStreamPlayer", true, false):
+		var player := node as AudioStreamPlayer
+		if player.has_stream_playback() and player.process_mode != Node.PROCESS_MODE_ALWAYS:
+			kept.append([player, player.process_mode, player.stream])
+			player.process_mode = Node.PROCESS_MODE_ALWAYS
+	return kept
+
+## A player given another sound since was set up afresh by that play, and is left alone.
+func give_voices_back(kept: Array) -> void:
+	for voice: Array in kept:
+		if is_instance_valid(voice[0]) and voice[0].stream == voice[2]:
+			voice[0].process_mode = voice[1]
 
 func _start(voice: Voice, entry: SfxEntry, priority: int, gameplay: bool, now: float) -> void:
 	var player := voice.player

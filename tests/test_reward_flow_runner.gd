@@ -3,7 +3,7 @@ extends Node
 ## Automated test runner for the reward cards loop with real nodes: RunState, GoldManager, XpTracker,
 ## RewardService and SkillRunner. Covers paying for cards and
 ## rerolls from the first one, the reroll price by level, swapping a held skill out (the new skill starts ready, locked while its
-## effect runs), the tier the card brings, and a reload drawing the same cards.
+## effect runs), the same swap with Ctrl+number, the tier the card brings, and a reload drawing the same cards.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
 const TRAY_SCENE: PackedScene = preload("res://ui/screens/reward_pick.tscn")
@@ -62,6 +62,7 @@ func _ready() -> void:
 	await test_tiers_for_every_kind()
 	await test_reload_draws_same_cards()
 	await test_drawer_follows_the_set()
+	await test_swap_by_keyboard()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -287,8 +288,8 @@ func test_tiers_for_every_kind() -> void:
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
 		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
-	env.service.grant(env.service.find_card_data(&"armored"), 1)
-	assert_true(env.service.state.get_tier(&"armored", -1) == config.tier_of(&"armored"),
+	env.service.grant(env.service.find_card_data(&"kill_streak"), 1)
+	assert_true(env.service.state.get_tier(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"a passive given from the cheat panel takes the tier of its card")
 	var last_tiers: Dictionary = {}
 	var order_ok := not events.is_empty()
@@ -298,7 +299,7 @@ func test_tiers_for_every_kind() -> void:
 		else:
 			last_tiers = events[i][1]
 	assert_true(order_ok, "the tiers go out just before every slots change")
-	assert_true(last_tiers.get(&"armored", -1) == config.tier_of(&"armored"),
+	assert_true(last_tiers.get(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"the tiers name each skill in a slot")
 	EventBus.skill_tiers_changed.disconnect(on_tiers)
 	EventBus.skill_slots_changed.disconnect(on_slots)
@@ -419,6 +420,53 @@ func test_drawer_follows_the_set() -> void:
 		assert_true(env.service.state.active[1] == swap_card["id"], "a click on a choice swaps that slot")
 	else:
 		assert_true(false, "a card that needs a slot shows up in the drawer")
+	await _teardown(env)
+
+## Presses a number key the way a player does; true when the drawer took it, so no skill is cast by it.
+func _press_number(index: int, ctrl: bool) -> bool:
+	var key := InputEventKey.new()
+	key.physical_keycode = RewardTray.SHORTCUT_KEYS[index]
+	key.ctrl_pressed = ctrl
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	return get_viewport().is_input_handled()
+
+## Ctrl+number while the swap choice is up names the held skill to replace, not a card of the drawer.
+func test_swap_by_keyboard() -> void:
+	print("\n--- Swap with Ctrl+number ---")
+	var env := await _build()
+	var tray := TRAY_SCENE.instantiate() as RewardTray
+	env.world.add_child(tray)
+	await get_tree().process_frame
+	_fill_actives(env)
+	env.gold.add(5000)
+	var card := _offer_with_swap(env)
+	await get_tree().process_frame
+	var index := env.service.get_current_offer().find(card)
+	assert_true(index >= 0, "a card that needs a slot is in the drawer")
+	if index < 0:
+		await _teardown(env)
+		return
+	# Neither slot has the number of the card, so a key read as a card would show.
+	var slot := (index + 1) % 3
+	var locked := (index + 2) % 3
+	var held := env.service.state.active.duplicate()
+	var effect := Node.new()
+	env.world.add_child(effect)
+	env.runner._effects[held[locked]] = effect
+	var gold := env.gold.gold
+	var catcher := tray.get_node("SwapChoice").get_node("Catcher") as Control
+	assert_true(_press_number(index, true) and catcher.visible, "Ctrl+number on the card opens the swap choice")
+	assert_true(not _press_number(slot, false) and catcher.visible, "a plain number is left to the skills and the choice stays")
+	assert_true(_press_number(locked, true) and catcher.visible, "Ctrl+number on a locked skill is taken but the choice stays")
+	await get_tree().process_frame
+	assert_true(env.service.state.active == held and env.gold.gold == gold and env.picked.is_empty(), "nothing is swapped or paid so far")
+	assert_true(_press_number(slot, true) and not catcher.visible, "Ctrl+number on a free skill closes the choice")
+	await get_tree().process_frame
+	var want := held.duplicate()
+	want[slot] = card["id"]
+	assert_true(env.service.state.active == want, "the new skill takes that slot and the other two stay")
+	assert_true(env.picked == [card["id"]] and env.gold.gold == gold - int(card["price"]), "only the waiting card is taken and paid once")
 	await _teardown(env)
 
 func _ids(cards: Array) -> Array:

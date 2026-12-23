@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1_skill")
 id = &"lifesteal"
-kind = 1
+kind = 2
 name_key = &"skill.lifesteal.name"
 description_key = &"skill.lifesteal.desc"
 icon = ExtResource("2_icon")

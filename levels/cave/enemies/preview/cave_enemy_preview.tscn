@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bdt64cbxwmeom"]
+
+[ext_resource type="Script" uid="uid://8jbg08vn3itp" path="res://levels/cave/enemies/preview/cave_enemy_preview.gd" id="1_script"]
+
+[node name="CaveEnemyPreview" type="Node3D"]
+script = ExtResource("1_script")

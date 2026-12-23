@@ -169,7 +169,9 @@ func _burst() -> void:
 	_spray(Vector3(-0.4, 1.6, 0.0), FortressFxParts.puff(0.32, FortressFxParts.GATE_DUST), 90, 6.0, Vector3(0.0, -2.0, 0.0))
 	_spray(Vector3(-0.4, 2.0, 0.0), FortressFxParts.block(Vector3(0.5, 0.09, 0.14), FortressFxParts.GATE_TIMBER), 34, 8.0,
 			Vector3(0.0, -12.0, 0.0))
-	_spray(Vector3(-0.6, 3.4, 0.0), FortressFxParts.block(Vector3(0.34, 0.24, 0.3)), 18, 4.0,
+	var chips: BoxMesh = (_damage_fx[0] as FortressDamageFx).chip_mesh() if not _damage_fx.is_empty() \
+			else FortressFxParts.block(Vector3(0.34, 0.24, 0.3))
+	_spray(Vector3(-0.6, 3.4, 0.0), chips, 18, 4.0,
 			Vector3(0.0, -12.0, 0.0))
 	_invaders = BreachInvaders.new()
 	_model.get_parent().add_child(_invaders)

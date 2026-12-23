@@ -140,6 +140,8 @@ const CUT_AXIS := [Vector3(0.83,0.55,0), Vector3(-0.9,0.43,0), Vector3(0.81,0.58
 	Vector3.RIGHT, Vector3(0.88,-0.47,0), Vector3(-0.89,0.45,0), Vector3.DOWN]
 const WINDUP_SPEED := 0.60
 var _combo_trail: TRAIL
+## Weapon whose colours the sword trail shows when no passive card tints a swing.
+var _combo_weapon_id: StringName = &"sword_base"
 var _contact_fx: CONTACT_FX
 var _swing_speed := 1.0
 var _windup_left := 0.0
@@ -267,6 +269,9 @@ var _attack_timer: float = 0.0
 var _strike_timer: float = 0.0
 var _has_struck: bool = false
 var _combo_reset_timer: float = 0.0
+## Game seconds since the last swing ended and the commander could swing again; -1 when that
+## swing was cut or none was made. Sent with the next swing as its rhythm gap.
+var _swing_gap: float = -1.0
 var _attack_strike_dir: Vector3 = Vector3.FORWARD
 ## Recovery after the finisher: game seconds since that hit ended, -1 when none runs. No
 ## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
@@ -305,6 +310,8 @@ var _stat_applier: StatCardApplier
 var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
+## The passive cards in the passive slots and what they do.
+var passive_runner: PassiveRunner
 ## The shield layer Spirit Shield puts up.
 var shield := CommanderShield.new()
 ## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
@@ -339,6 +346,7 @@ func _ready() -> void:
 	_setup_emergency_repair()
 	_setup_deploy_locator()
 	_setup_skill_runner()
+	_setup_passive_runner()
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
 	_setup_town_and_revive()
@@ -419,6 +427,11 @@ func _get_sword_raw_damage() -> float:
 	return base * get_level_damage_scale()
 
 
+## Damage of one plain sword hit before the dealt multiplier (get_sword_dealt_mult) and the finisher's bonus.
+func get_sword_raw_damage() -> float:
+	return _get_sword_raw_damage()
+
+
 func _setup_health() -> void:
 	if stats != null:
 		health.max_hp = stat_block.get_max_hp()
@@ -487,6 +500,14 @@ func _setup_skill_runner() -> void:
 	skill_runner.caster = self
 	skill_runner.stat_block = stat_block
 	add_child(skill_runner)
+
+
+func _setup_passive_runner() -> void:
+	passive_runner = PassiveRunner.new()
+	passive_runner.name = "PassiveRunner"
+	passive_runner.caster = self
+	passive_runner.stat_block = stat_block
+	add_child(passive_runner)
 
 
 func _setup_hazard_trial_state() -> void:
@@ -654,10 +675,13 @@ func _setup_input() -> void:
 
 
 ## The commander never walks into any of the spawn zones: a step that would end inside
-## one is undone on the ground plane.
+## one is undone on the ground plane. A level may open a zone to the commander (metadata
+## commander_may_enter) where units could otherwise stand and shoot from out of its reach.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
 		var zone := node as Area3D
+		if zone.get_meta(&"commander_may_enter", false):
+			continue
 		if WaveManager.is_in_zone(zone, global_position) and not WaveManager.is_in_zone(zone, before):
 			global_position.x = before.x
 			global_position.z = before.z
@@ -866,6 +890,8 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
 			_end_attack()
+	elif _swing_gap >= 0.0:
+		_swing_gap += delta
 
 	if not is_attacking and not is_dodging and _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
@@ -1055,15 +1081,19 @@ func ready_battle_cry_now() -> void:
 
 func ready_dodge_now() -> void:
 	_dodge_cooldown_timer = 0.0
+	EventBus.skill_cooldown_changed.emit(&"dodge", 0.0, 1.0)
 
 
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
-## or no enemy is within reach (the skill then goes toward the mouse as before).
+## or no enemy is within reach (the skill then goes toward the mouse as before). With a mouse cursor
+## on the ground only an enemy within GameConfig.skill_snap_radius of it is picked.
 func auto_skill_spot(slot: int) -> Vector3:
 	var aim := SkillAim.of(skill_runner, slot)
 	if aim == null:
 		return Vector3.INF
-	var target := aim.pick_target(self, aim_dir)
+	var has_cursor := not PhoneInput.enabled and aim_point.is_finite()
+	var target := aim.pick_target_near(self, aim_point, GameConfig.skill_snap_radius) if has_cursor \
+			else aim.pick_target(self, aim_dir)
 	if target == null:
 		return Vector3.INF
 	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
@@ -2001,9 +2031,14 @@ func _start_attack(hit_index: int) -> void:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+	# A passive card may tint this swing when it hears of it below; the last tint ends here.
+	_set_combo_color(_combo_weapon_id)
+	var rushed := _cmd_input != null and _cmd_input.take_rushed_attack()
 	EventBus.commander_swing_started.emit({"combo_step": hit_index, "origin": global_position, "direction": _attack_strike_dir,
 			"reach": _hit_range(hit_index), "arc_deg": COMBO_HIT3_ARC_DEG if hit_index == FINISHER else stats.sword_arc_deg,
-			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer})
+			"speed": _swing_speed, "strike_in": _strike_timer, "length": _attack_timer,
+			"rhythm_gap": _swing_gap, "rushed": rushed})
+	_swing_gap = -1.0
 
 
 ## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
@@ -2118,6 +2153,7 @@ func _end_attack() -> void:
 	is_attacking = false
 	_attack_timer = 0.0
 	_has_struck = false
+	_swing_gap = 0.0
 
 	_post_action_facing_dir = _attack_strike_dir
 	_post_action_timer = POST_ACTION_DURATION
@@ -2141,6 +2177,7 @@ func _start_hit3_recovery() -> void:
 
 func _interrupt_attack(by_dodge := false) -> void:
 	var struck := _has_struck
+	_swing_gap = -1.0
 	_windup_left = 0.0
 	is_attacking = false
 	_stop_shift()
@@ -2263,6 +2300,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 			if target_node is Enemy:
 				enemies_hit.append(target_node)
 	_announce_sword_hit(combo_step, enemies_hit)
+	EventBus.commander_swing_struck.emit(combo_step, _attack_strike_dir)
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
@@ -2313,6 +2351,7 @@ func get_sword_dealt_mult() -> float:
 
 
 func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
+	EventBus.commander_hit_landed.emit(target, info)
 	var weapon := _equipped_weapon_data
 	if weapon == null:
 		return
@@ -2704,10 +2743,20 @@ func _set_combo_visibility(reduced: bool) -> void:
 
 
 func _set_combo_color(weapon_id: StringName) -> void:
+	_combo_weapon_id = weapon_id
 	if _combo_trail != null:
 		var palette: SkillPalette = PALETTES.get(weapon_id, PALETTES[&"sword_base"])
 		_combo_trail.support_color = palette.band
 		_contact_fx.sword_color = palette.band
+
+
+## Colours the sword trail and the contact sparks of the swing being played (a passive card's look on the
+## blade); the next swing starts with the weapon's colours again.
+func tint_swing(color: Color) -> void:
+	if _combo_trail == null or _contact_fx == null:
+		return
+	_combo_trail.support_color = color
+	_contact_fx.sword_color = color
 
 
 func _apply_weapon(weapon_id: StringName) -> void:

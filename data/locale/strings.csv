@@ -4,10 +4,12 @@ hud.gold,Vàng
 hud.cast_bar,Thi triển
 menu.play,Chơi
 mode.title,Chọn chế độ
-mode.campaign,Chiến dịch
+mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
-mode.locked,Hoàn thành chế độ Chiến dịch (30 wave) để mở khóa.
+mode.cave,Màn 2 · Vực Băng
+mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
+mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống được Vực Băng.
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -122,6 +124,33 @@ enemy.assassin,Sát thủ
 enemy.suicide_squad,Lính cảm tử
 enemy.captain,Đội trưởng cảm tử
 enemy.knight,Hiệp sĩ
+enemy.bone_miner,Thợ mỏ xương
+enemy.frost_archer,Cung thủ băng
+enemy.bone_bomber,Phu thuốc nổ
+enemy.jade_guard,Vệ binh ngọc
+enemy.ice_spider,Nhện băng
+enemy.frost_slime,Slime băng
+enemy.frost_slime_medium,Slime băng vừa
+enemy.frost_slime_small,Slime băng con
+enemy.ice_bones,Cốt binh băng
+enemy.fallen_barbarian,Dũng sĩ sa ngã
+enemy.ice_bat,Dơi băng
+enemy.spider_rider,Cung thủ cưỡi nhện
+enemy.haunted_armour,Giáp ám
+enemy.frost_mage,Pháp sư băng
+enemy.snow_troll,Troll tuyết
+enemy.ice_giant,Khổng lồ hai đầu
+enemy.ice_golem,Băng Thạch
+enemy.cave_jailer,Cai Ngục
+enemy.cave_shield,Khiên Mộ
+enemy.cave_priest,Chủ Tế
+enemy.cave_crystal,Tinh Thạch
+enemy.cave_abyss,Chủ Vực
+cave.event.bombs,Đợt nổ dồn!
+enemy.cave_brood,Kén quỷ
+enemy.cave_anchor,Vật tế
+enemy.cave_anchor_cocoon,Kén tế
+enemy.cave_anchor_crystal,Tinh thể khoá trụ
 enemy.undead,Xác sống
 enemy.brute,Lực sĩ
 enemy.bulwark,Bulwark
@@ -206,17 +235,17 @@ skill.gravity_well.desc,"Triệu hồi một quả cầu trọng lực tại v�
 skill.sky_blade.name,Thiên Đao Giáng
 skill.sky_blade.desc,"Lao lên không trung rồi giáng xuống hai nhát kiếm khí, gây sát thương và làm choáng kẻ địch."
 skill.triple_dash.name,Tam Liên Đột
-skill.triple_dash.desc,"Lướt nhanh **3 lần**, chém kẻ địch trên đường đi và kết thúc bằng một vòng xoay kiếm."
+skill.triple_dash.desc,"Lướt nhanh **liên tiếp**, chém kẻ địch trên đường đi và kết thúc bằng một vòng xoay kiếm."
 skill.blade_rain.name,Kiếm Vũ
 skill.blade_rain.desc,"Triệu hồi những thanh kiếm linh hồn truy đuổi mục tiêu, tự động chém kẻ địch trên đường bay."
 skill.firebomb.name,Bom lửa
 skill.firebomb.desc,"Ném bom lửa đến vị trí chỉ định, thiêu đốt kẻ địch trong vùng ảnh hưởng."
 skill.sharpness.name,Sắc bén
-skill.sharpness.desc,Tăng sát thương kiếm và kỹ năng chủ động.
+skill.sharpness.desc,Tăng sát thương đánh thường và kỹ năng chủ động.
 skill.armored.name,Giáp cứng
 skill.armored.desc,Tăng giáp của chỉ huy.
 skill.lifesteal.name,Hút máu
-skill.lifesteal.desc,Hồi máu khi hạ địch bằng kiếm hoặc kỹ năng.
+skill.lifesteal.desc,Hồi máu khi Chỉ huy hạ gục kẻ địch.
 skill.vitality.name,Thể lực
 skill.vitality.desc,Tăng máu tối đa.
 skill.mastery.name,Tinh thông
@@ -831,7 +860,7 @@ shop.coming_soon,Sắp ra mắt
 controls.group.play,Lối chơi
 controls.group.skill_aim,Kỹ năng
 controls.auto_target,Tự nhắm mục tiêu
-controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC. Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
+controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC (chỉ tính địch gần con trỏ). Nút đánh trên điện thoại cũng chém mục tiêu chọn theo cách này"
 controls.aim_sensitivity,Độ nhạy tung chiêu
 controls.aim_sensitivity_tip,"Trên điện thoại: kéo nút kỹ năng một đoạn ngắn đã nhắm xa bao nhiêu. Càng cao, kéo càng ít đã tới tầm xa nhất"
 settings.auto_target.nearest,Gần nhất
@@ -1029,6 +1058,142 @@ bestiary.captain.notes,Đánh cận chiến và phát nổ tại chỗ {windup} 
 bestiary.knight.trait,Bất tử một lần
 bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
 bestiary.knight.notes,"Miễn đẩy lùi. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh."
+bestiary.bone_miner.lore,"Thợ đào khoáng bỏ mạng dưới vực, xương cốt bị quỷ khí dựng dậy vẫn cầm chiếc cuốc cũ."
+bestiary.bone_miner.notes,Đánh như Lính bộ và đi thành bầy.
+bestiary.frost_archer.lore,"Xạ thủ xương ủ mình trong băng, tên bắn ra lạnh đến buốt tay."
+bestiary.frost_archer.notes,"Bắn từ xa, nhắm tháp trên tường trước."
+bestiary.bone_bomber.lore,"Phu mỏ vác thùng thuốc nổ, ngòi đã cháy thì không còn biết dừng."
+bestiary.bone_bomber.notes,Lao tới rồi tự nổ. Hạ từ xa trước khi áp sát.
+bestiary.jade_guard.lore,"Lính canh hầm ngọc, giáp phủ lớp đá xanh cứng hơn thép."
+bestiary.jade_guard.notes,Miễn đẩy lùi. Lần đầu sắp gục thì bất tử trong chốc lát.
+bestiary.ice_spider.lore,"Loài săn mồi của hang sâu, chân thon và lạnh như nhũ băng."
+bestiary.ice_spider.notes,Từ ba con trở lên sẽ vây Chỉ huy và thay nhau vồ; vết cắn làm chậm.
+bestiary.frost_slime.lore,Khối băng sống trôi ra từ những mạch nước ngầm đóng giá.
+bestiary.frost_slime.notes,"Chết thì tách làm hai con nhỏ hơn, nhỏ hơn nữa. Con lớn để lại vũng băng làm chậm."
+bestiary.ice_bones.lore,"Xương cốt ngâm lâu trong băng, mỗi nhát chém đều mang theo hơi giá."
+bestiary.ice_bones.notes,Đòn trúng cộng dồn làm chậm Chỉ huy; đòn thứ ba đóng băng.
+bestiary.fallen_barbarian.lore,"Dũng sĩ từng xuống vực diệt quỷ, nay chính mình thành quỷ binh."
+bestiary.fallen_barbarian.notes,Xoay rìu quanh người rồi bổ xuống. Thấy vòng đỏ thì lui ra.
+bestiary.ice_bat.lore,"Bầy dơi trắng ngủ treo trên trần hang, thức dậy khi nghe tiếng dây cung."
+bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp."
+bestiary.spider_rider.lore,"Cung thủ thuần được nhện băng, vừa chạy vừa bắn."
+bestiary.spider_rider.notes,Giữ khoảng cách và nhảy lùi khi bị áp sát. Hạ nhện thì cung thủ rơi xuống đánh tiếp.
+bestiary.haunted_armour.lore,"Bộ giáp rỗng bị oán khí nhập vào, chỉ biết giơ khiên tiến lên."
+bestiary.haunted_armour.notes,Chặn gần hết sát thương từ phía trước và xoay người chậm: hãy đánh sau lưng.
+bestiary.frost_mage.lore,"Kẻ thầm thì với băng giá, dựng gai từ nền đá dưới chân đối thủ."
+bestiary.frost_mage.notes,Gọi băng tại chỗ Chỉ huy đứng và dịch chuyển khi bị áp sát.
+bestiary.snow_troll.lore,"Gã khổng lồ lông trắng ngủ đông trong lòng vực, bị đánh thức thì nổi điên."
+bestiary.snow_troll.notes,Lên cơn thì nhảy đập liên tiếp. Để yên vài giây là tự hồi máu.
+bestiary.ice_giant.lore,"Hai cái đầu, một cơn đói. Băng kết thành giáp trên tấm thân của nó."
+bestiary.ice_giant.notes,Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần.
+bestiary.ice_golem.title,Người Gác Vực
+bestiary.ice_golem.lore,"Tảng đá đầu tiên đóng băng dưới đáy vực, đứng dậy khi mặt đất phía trên vang tiếng chiến trận. Da đá của nó càng nứt, hơi lạnh bên trong càng cháy dữ."
+bestiary.ice_golem.appear,Wave 10 của Vực Băng.
+bestiary.ice_golem.phase_two,"Da đá nứt thì boss choáng một lúc. Vân và mắt rực sáng: kháng Phép yếu đi nhiều, đánh dồn hơn và biết thêm Gai băng ba vòng."
+bestiary.ice_golem.skill_1.name,Đập hai tay
+bestiary.ice_golem.skill_1.desc,"Giơ cao rồi nện xuống trước mặt, gai băng trồi lên trong vòng đỏ. Công trình cũng bị nện bằng chiêu này."
+bestiary.ice_golem.skill_1.from,Lần 1
+bestiary.ice_golem.skill_2.name,Quét tay
+bestiary.ice_golem.skill_2.desc,"Vung tay quét một cung rộng phía trước, hất văng. Vòng ra sau lưng là thoát."
+bestiary.ice_golem.skill_2.from,Lần 1
+bestiary.ice_golem.skill_3.name,Ném tảng băng
+bestiary.ice_golem.skill_3.desc,Chỉ huy đứng xa thì nó bốc băng ném tới. Chỗ rơi để lại vũng băng làm chậm.
+bestiary.ice_golem.skill_3.from,Lần 1
+bestiary.ice_golem.skill_4.name,Gai băng ba vòng
+bestiary.ice_golem.skill_4.desc,"Gầm rồi nện ba nhịp, ba vòng gai nổ lan ra ngoài. Lách vào phía trong vòng vừa nổ hoặc chạy hẳn ra xa."
+bestiary.ice_golem.skill_4.from,Khi vỡ giáp
+bestiary.cave_jailer.title,Kẻ Giữ Xích
+bestiary.cave_jailer.lore,Cai quản hầm giam dưới lòng vực. Xích của nó chưa từng để ai đi quá xa.
+bestiary.cave_jailer.appear,Wave 5 của Vực Băng.
+bestiary.cave_jailer.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.cave_jailer.skill_1.name,Quăng xích
+bestiary.cave_jailer.skill_1.desc,"Xoay móc trên đầu, bám theo và ném đón đầu chỗ Chỉ huy sắp chạy tới. Vạch đỏ chỉ hiện ngay trước lúc ném: lướt xuyên qua, hoặc cắt ngang thật muộn. Trúng thì bị kéo tới chân nó."
+bestiary.cave_jailer.skill_1.from,Lần 1
+bestiary.cave_jailer.skill_2.name,Giậm sau khi kéo
+bestiary.cave_jailer.skill_2.desc,"Kéo xong nó giậm một vòng rộng quanh mình, chạy bộ không kịp ra. Vừa bị kéo tới nơi thì được hồi Lướt: lướt ra ngay."
+bestiary.cave_jailer.skill_2.from,Lần 1
+bestiary.cave_jailer.skill_3.name,Bổ và quét rìu
+bestiary.cave_jailer.skill_3.desc,Đứng gần thì bị bổ xuống trước mặt hoặc quét một cung rộng.
+bestiary.cave_jailer.skill_3.from,Lần 1
+bestiary.cave_jailer.skill_4.name,Lốc xích
+bestiary.cave_jailer.skill_4.desc,"Khi móc đang hồi, nó thả dài xích quay quanh người rồi vừa đi vừa quất về phía Chỉ huy. Chạy ra ngoài vòng xích, hoặc đánh khi xích vừa quét qua."
+bestiary.cave_jailer.skill_4.from,Lần 1
+bestiary.cave_shield.title,Người Canh Mộ
+bestiary.cave_shield.lore,Hai tấm khiên của những hầm mộ đã sập. Nó chỉ biết tiến thẳng.
+bestiary.cave_shield.appear,Wave 15 của Vực Băng.
+bestiary.cave_shield.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.cave_shield.skill_1.name,Tường khiên
+bestiary.cave_shield.skill_1.desc,Đòn từ phía trước gần như bị chặn hết. Nó xoay chậm: vòng ra sau lưng.
+bestiary.cave_shield.skill_1.from,Lần 1
+bestiary.cave_shield.skill_2.name,Húc thẳng
+bestiary.cave_shield.skill_2.desc,"Lao theo một vạch đỏ dài, ai bị húc thì văng sang ngang. Dụ nó đâm vào cột đá (có vòng sao quay trên đỉnh, lóe sáng khi nằm trên đường húc) hoặc vách hang: nó choáng và nhận thêm sát thương từ mọi phía."
+bestiary.cave_shield.skill_2.from,Lần 1
+bestiary.cave_shield.skill_3.name,Đập khiên
+bestiary.cave_shield.skill_3.desc,Hất văng người đứng trước mặt.
+bestiary.cave_shield.skill_3.from,Lần 1
+bestiary.cave_shield.skill_4.name,Giậm
+bestiary.cave_shield.skill_4.desc,Ở lâu sau lưng nó thì nó giậm quanh mình.
+bestiary.cave_shield.skill_4.from,Lần 1
+bestiary.cave_shield.skill_5.name,Giáng khiên
+bestiary.cave_shield.skill_5.desc,"Khi cú húc còn đang hồi, nó nhảy lên rồi đập khiên xuống đúng chỗ Chỉ huy đứng. Chạy ra khỏi vòng đỏ trước khi nó tiếp đất."
+bestiary.cave_shield.skill_5.from,Lần 1
+bestiary.cave_priest.title,Kẻ Dẫn Lễ
+bestiary.cave_priest.lore,"Một đầu tụng băng, một đầu tụng lửa hồn. Hai giọng không bao giờ cất cùng lúc."
+bestiary.cave_priest.appear,Wave 25 của Vực Băng.
+bestiary.cave_priest.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.cave_priest.skill_1.name,Băng và lửa hồn
+bestiary.cave_priest.skill_1.desc,Hai đầu lần lượt đốt từng nửa sân quanh nó. Đổi bên theo đúng nhịp. Băng còn làm chậm.
+bestiary.cave_priest.skill_1.from,Lần 1
+bestiary.cave_priest.skill_2.name,Treo kén
+bestiary.cave_priest.skill_2.desc,"Treo ba kén quanh mình; còn kén thì nó gần như không mất máu. Phá kén, để lâu chúng nở ra nhện."
+bestiary.cave_priest.skill_2.from,Lần 1
+bestiary.cave_priest.skill_3.name,Lưỡi hái
+bestiary.cave_priest.skill_3.desc,Quét một cung rộng phía trước.
+bestiary.cave_priest.skill_3.from,Lần 1
+bestiary.cave_priest.skill_4.name,Hàng lửa hồn
+bestiary.cave_priest.skill_4.desc,"Đứng xa thì nó gọi một hàng cột lửa hồn trồi lên nối nhau, chạy thẳng về phía Chỉ huy. Bước ngang ra khỏi hàng vòng đỏ."
+bestiary.cave_priest.skill_4.from,Lần 1
+bestiary.cave_crystal.title,Kẻ Trồng Pha Lê
+bestiary.cave_crystal.lore,Tảng đá mọc đầy pha lê. Pha lê của nó ăn vào mọi thứ cơ khí.
+bestiary.cave_crystal.appear,Wave 20 của Vực Băng.
+bestiary.cave_crystal.phase_two,"Da đá nứt thì boss choáng một lúc, kháng Phép yếu đi nhiều và biết thêm Gai băng ba vòng."
+bestiary.cave_crystal.skill_1.name,Cắm pha lê
+bestiary.cave_crystal.skill_1.desc,"Cắm ba cụm pha lê làm giáp: còn cụm nào thì boss chỉ nhận một phần sát thương, và mỗi cụm khoá một trụ. Đập vỡ pha lê."
+bestiary.cave_crystal.skill_1.from,Lần 1
+bestiary.cave_crystal.skill_2.name,Đập và quét
+bestiary.cave_crystal.skill_2.desc,Đòn gần giống Băng Thạch.
+bestiary.cave_crystal.skill_2.from,Lần 1
+bestiary.cave_crystal.skill_3.name,Ném tảng băng
+bestiary.cave_crystal.skill_3.desc,"Chỉ huy đứng xa thì nó ném băng tới, để lại vũng làm chậm."
+bestiary.cave_crystal.skill_3.from,Lần 1
+bestiary.cave_abyss.title,Chúa Của Đáy
+bestiary.cave_abyss.lore,Thứ bị xích dưới đáy vực lâu hơn cả Quân đoàn tồn tại. Xích đã đứt.
+bestiary.cave_abyss.appear,Wave 30 của Vực Băng: hạ nó là thắng.
+bestiary.cave_abyss.phase_two,"Còn nửa máu thì sàn hang tối đi: chiêu ra dày hơn, nhiều hơn, và nó bắt đầu gọi Nhật thực."
+bestiary.cave_abyss.skill_1.name,Nhũ băng rơi
+bestiary.cave_abyss.skill_1.desc,"Nhũ băng rơi xuống các vòng đỏ, một vòng ngay chỗ Chỉ huy đứng."
+bestiary.cave_abyss.skill_1.from,Lần 1
+bestiary.cave_abyss.skill_2.name,Quét xích
+bestiary.cave_abyss.skill_2.desc,"Hai tay quay mỏ neo trên đầu mỗi lúc một nhanh, rồi xoay cả người quất gần trọn một vòng. Đứng ngay sau lưng nó hoặc chạy ra ngoài tầm."
+bestiary.cave_abyss.skill_2.from,Lần 1
+bestiary.cave_abyss.skill_3.name,Đập và quét tay
+bestiary.cave_abyss.skill_3.desc,Đòn gần giống Băng Thạch.
+bestiary.cave_abyss.skill_3.from,Lần 1
+bestiary.cave_abyss.skill_4.name,Miệng vực
+bestiary.cave_abyss.skill_4.desc,"Mở vực dưới chân, hút Chỉ huy lại gần trong lúc gầm rồi nện quanh mình. Chạy ngược ra hoặc lướt ra khỏi vòng tím."
+bestiary.cave_abyss.skill_4.from,Lần 1
+bestiary.cave_abyss.skill_5.name,Vết nứt vực
+bestiary.cave_abyss.skill_5.desc,"Nện đất cho nhiều vết nứt xoè ra, chạy dọc sàn. Đứng vào khoảng trống giữa hai vạch đỏ. Khi sàn tối thì nhiều vết hơn."
+bestiary.cave_abyss.skill_5.from,Lần 1
+bestiary.cave_abyss.skill_6.name,Lặn vực
+bestiary.cave_abyss.skill_6.desc,"Lặn xuống sàn, đuổi theo Chỉ huy từ bên dưới rồi trồi lên ngay dưới chân. Lúc lặn không đánh trúng được. Vòng đỏ hiện thì rời khỏi đó. Khi sàn tối thì lặn hai lần liền."
+bestiary.cave_abyss.skill_6.from,Lần 1
+bestiary.cave_abyss.skill_7.name,Sóng vực
+bestiary.cave_abyss.skill_7.desc,"Nện từng nhịp, mỗi nhịp một bức sóng tối chạy ra xa. Mỗi sóng hở một khoảng sáng xanh: chạy vào khoảng đó, hoặc lướt xuyên qua sóng."
+bestiary.cave_abyss.skill_7.from,Lần 1
+bestiary.cave_abyss.skill_8.name,Nhật thực
+bestiary.cave_abyss.skill_8.desc,"Cả sân bị đánh, trừ vài vòng sáng xanh. Chạy vào một vòng sáng trước khi nó đập tay xuống."
+bestiary.cave_abyss.skill_8.from,Còn nửa máu
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
 bestiary.undead.notes,"Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai."
@@ -1183,36 +1348,36 @@ bestiary.skill.damage,Gây sát thương {type}.
 bestiary.skill.when.active,"Có ở hai thẻ chủ động của bảng thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3. Bậc của thẻ tuỳ cấp Chỉ huy: cấp càng cao càng dễ ra bậc hiếm. Kỹ năng giữ bậc của thẻ đầu tiên tới hết lượt chơi."
 bestiary.skill.when.passive,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3. Giá theo bậc của thẻ."
 bestiary.skill.when.stat,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
-bestiary.skill.whirlwind.notes,"Quét sạch đám địch đang áp sát bằng một vòng chém quanh người. Với **6–7 giây hồi chiêu**, đây là lựa chọn tốt khi bị bao vây."
-bestiary.skill.sword_wave.notes,"Ngắm bằng chuột để phóng kiếm khí theo hướng mong muốn. Luồng kiếm khí xuyên qua nhiều kẻ địch, nhưng sẽ dừng lại khi chạm tường."
-bestiary.skill.firebomb.notes,Ném bom lửa đến vị trí ngắm. Vùng đất bốc cháy sẽ liên tục gây **sát thương Phép** lên kẻ địch đứng bên trong.
-bestiary.skill.blade_tempest.notes,"Vừa xoay kiếm tấn công kẻ địch ở gần, vừa phóng kiếm khí ra **3 hướng** mỗi vòng. Bạn vẫn có thể di chuyển trong lúc thi triển."
-bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
-bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận. Là nguồn giáp duy nhất hiện có.
-bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp. Ở Tiền tuyến, Chỉ huy không tự hồi máu."
+bestiary.skill.whirlwind.notes,"Chỉ huy xoay kiếm một vòng quanh người, gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}**."
+bestiary.skill.sword_wave.notes,"Phóng một luồng kiếm khí theo hướng ngắm. Kiếm khí rộng **{width}**, bay xa **{range}**, gây **{damage}** sát thương cho mỗi kẻ địch quét qua."
+bestiary.skill.firebomb.notes,"Ném bom lửa tới điểm ngắm. Vùng đất cháy bán kính **{radius}** tồn tại **{duration}**, mỗi giây gây **{dps}** sát thương Phép cho kẻ địch đứng bên trong."
+bestiary.skill.blade_tempest.notes,"Chỉ huy xoay kiếm liên tục trong **{duration}** và vẫn di chuyển được. Mỗi vòng, lưỡi kiếm quét qua kẻ địch trong bán kính **{radius}**, gây **{whirl_damage}** sát thương mỗi lần quét qua, và phóng kiếm khí ra **3 hướng**.\n\nMỗi luồng kiếm khí bay xa **{range}**, rộng **{width}**, gây **{wave_damage}** sát thương."
+bestiary.skill.sharpness.notes,Tăng cả đánh thường lẫn kỹ năng chủ động.
+bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận.
+bestiary.skill.lifesteal.notes,Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng.
 bestiary.skill.vitality.notes,Cộng thẳng vào máu tối đa và hồi ngay đúng lượng vừa tăng.
-bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đòn kiếm."
+bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đánh thường."
 bestiary.skill.when.tower,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi trên sân có ít nhất một tháp cùng loại, tới khi đã chọn đủ 3 lần. Không chiếm ô."
 bestiary.skill.when.tower_upgrade,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi trên sân có tháp cùng loại chưa đạt cấp 3. Chọn được tối đa 8 lần. Không chiếm ô.
 bestiary.skill.high_tier,"Thẻ ra ở bậc {low} hoặc {high}, tuỳ lần rút. Ở bậc {high}: {change}"
-bestiary.skill.whirlwind.high,"Vòng chém rộng hơn. Khi kết thúc, một luồng khí bùng nổ, gây thêm sát thương và hất văng kẻ địch xung quanh."
-bestiary.skill.sword_wave.high,"Kiếm khí bay xa hơn và tung thêm một nhát chém dọc ngay sau nhát chém đầu tiên, quét sạch kẻ địch trên cùng đường bay."
-bestiary.skill.firebomb.high,"Vùng lửa rộng và dữ dội hơn. Kẻ địch trúng lửa còn bị thiêu đốt thêm **3 giây**, kể cả khi đã chạy khỏi vùng cháy."
-bestiary.skill.blade_tempest.high,"Tung ra **2 vòng xoáy** nhanh và rộng hơn. Mỗi vòng còn phóng kiếm khí theo **5 hướng**, thay vì 3 hướng như trước."
-bestiary.skill.ground_pound.high,"Vùng chấn động mở rộng và tạo thêm một đợt sóng năng lượng, gây sát thương rồi hất văng kẻ địch. Boss và những kẻ địch kháng đẩy lùi sẽ không bị hất đi."
-bestiary.skill.vortex_pull.high,"Lốc xoáy rộng và mạnh hơn, kéo kẻ địch vào tâm trước khi dồn phần sát thương còn lại vào chúng."
-bestiary.skill.gravity_well.high,"Quả cầu và vụ nổ có phạm vi lớn hơn, gây sát thương mạnh hơn. Lực hút vẫn giữ nguyên."
-bestiary.skill.sky_blade.high,"Cả hai nhát kiếm khí đều vươn xa hơn, bao phủ vùng rộng hơn và gây sát thương lớn hơn. Thời gian choáng không thay đổi."
-bestiary.skill.triple_dash.high,"Các nhát chém và vòng xoay cuối vươn xa, quét rộng hơn. Đường lướt vẫn giữ nguyên."
-bestiary.skill.blade_rain.high,"Triệu hồi **5 thanh kiếm to** thay cho những kiếm nhỏ và duy trì truy đuổi lâu hơn. Khi sắp kết thúc, kiếm quay về tấn công kẻ địch gần bạn và cắm xuống để lại **dư chấn**; cuối cùng, một **đại kiếm** giáng xuống mục tiêu gần nhất, gây sát thương diện rộng và hất văng kẻ địch."
-bestiary.skill.ground_pound.notes,"Một cú nện mạnh tạo chấn động quanh bạn, đánh trúng mọi kẻ địch trong vùng. Rất hữu ích khi bị bao vây."
-bestiary.skill.vortex_pull.notes,Tập trung sức gió rồi thả ra một vòng lốc tại vị trí đang đứng. Kẻ địch lọt vào sẽ bị **làm chậm** và chịu sát thương Phép liên tục. Bạn vẫn có thể lướt né khi lốc đang hình thành.
-bestiary.skill.gravity_well.notes,"Đặt quả cầu trong phạm vi **13 m**. Sức hút kéo kẻ địch về tâm, sau đó vụ nổ gây sát thương Phép trên diện rộng và hất chúng văng ra. Hãy canh thời điểm sử dụng vì chiêu có hồi chiêu khá lâu."
-bestiary.skill.sky_blade.notes,Nhảy tới vị trí ngắm và tung hai nhát kiếm khí đan chéo. Nhát đầu tiên gây sát thương và **làm choáng** kẻ địch trong vùng; nhát thứ hai bồi thêm một đòn.
-bestiary.skill.triple_dash.notes,"Điều khiển hướng lướt bằng chuột trong cả **3 lần**. Hai lần đầu chém quét phía trước, lần cuối xoay kiếm đánh quanh người. Trong lúc thi triển, bạn **không nhận sát thương**; cú lướt dừng lại khi va phải kẻ địch."
-bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay quanh bạn rồi điều khiển chúng truy đuổi vị trí con trỏ. Chúng sẽ tự lao vào kẻ địch trong phạm vi **3 m** quanh điểm ngắm. Kiếm càng lao nhanh, sát thương càng lớn; khi hết thời gian, chúng phóng thẳng về phía trước."
-bestiary.skill.tower_upgrade_arrow.notes,"Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Mỗi cấp tháp bắn thêm một mũi tên mỗi loạt."
-bestiary.skill.tower_upgrade_cannon.notes,"Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Đạn to hơn và nổ rộng hơn."
+bestiary.skill.whirlwind.high,"Vòng chém rộng **{radius}**. Khi vòng chém tan, một luồng khí bùng nổ gây thêm **{wave_damage}** sát thương và hất văng kẻ địch xung quanh."
+bestiary.skill.sword_wave.high,"Kiếm khí rộng **{width}**, bay xa **{range}**, và có thêm một nhát chém dọc bay theo cùng đường ngay sau nhát đầu."
+bestiary.skill.firebomb.high,"Vùng cháy rộng **{radius}**, mỗi giây gây **{dps}** sát thương Phép. Kẻ trúng lửa còn bị thiêu thêm **{burn_damage}** sát thương, rải đều trong **{burn_duration}**, kể cả sau khi rời vùng."
+bestiary.skill.blade_tempest.high,"Xoay **2 vòng** nhanh hơn mỗi nhịp, vòng quét rộng **{radius}**, và mỗi vòng phóng kiếm khí ra **5 hướng** thay vì 3."
+bestiary.skill.ground_pound.high,"Vùng chấn động rộng **{radius}**, và sóng chấn động đánh thêm **{wave_damage}** sát thương rồi hất văng kẻ địch."
+bestiary.skill.vortex_pull.high,"Lốc rộng **{radius}**, mạnh hơn (**{damage}**), làm chậm **{slow:pct}**, và kéo kẻ địch vào tâm trước khi dồn phần sát thương còn lại vào chúng."
+bestiary.skill.gravity_well.high,"Vùng hút và vụ nổ rộng **{radius}**, sát thương **{damage}**. Lực hút giữ nguyên."
+bestiary.skill.sky_blade.high,"Vùng chém rộng **{radius}**, sát thương mỗi nhát **{damage}**, và chữ X sáng bùng lên sau đó gây thêm **{wave_damage}**. Thời gian choáng không đổi."
+bestiary.skill.triple_dash.high,"Nhát chém quạt **{cone}** và vòng xoay vươn tới **{reach}**, và sóng chấn động sau vòng xoay gây thêm **{wave_damage}**. Đường lướt giữ nguyên."
+bestiary.skill.blade_rain.high,"Thay **12 kiếm nhỏ** bằng **5 kiếm lớn**, truy đuổi lâu hơn. Cuối chiêu kiếm cắm xuống để lại vết nứt gây **{crack_damage}**, rồi đại kiếm giáng xuống gây **{big_damage}** trong bán kính **{radius}** và hất văng kẻ địch."
+bestiary.skill.ground_pound.notes,"Chỉ huy nện kiếm xuống đất, gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}**."
+bestiary.skill.vortex_pull.notes,"Chỉ huy niệm ngắn rồi thả một vòng lốc bán kính **{radius}** tại chỗ đang đứng. Trong **3 s**, kẻ địch trong lốc bị làm chậm **{slow:pct}** và chịu dần **{damage}** sát thương Phép, chia đều theo từng nhịp."
+bestiary.skill.gravity_well.notes,"Đặt quả cầu trọng lực tại điểm ngắm, trong tầm **{cast_range}**. Quả cầu kéo kẻ địch trong bán kính **{radius}** về tâm, lực kéo mạnh dần. Vụ nổ gây **{damage}** sát thương Phép và hất chúng văng ra."
+bestiary.skill.sky_blade.notes,"Chỉ huy nhảy tới và chém xuống hai nhát kiếm khí đan chéo. Nhát đầu gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}** và làm choáng **{stun}**; nhát thứ hai rơi ngay sau, gây thêm **{damage}**."
+bestiary.skill.triple_dash.notes,"Chỉ huy lướt **3 lần** liên tiếp theo hướng ngắm. Hai lần đầu kết thúc bằng một nhát chém hình quạt phía trước, gây **{slash_damage}** sát thương. Lần cuối nối vào một vòng xoay kiếm, gây **{ring_damage}** sát thương cho kẻ địch trong bán kính **{reach}**."
+bestiary.skill.blade_rain.notes,"Gọi **12 thanh kiếm nhỏ** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **5 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương; kiếm bay càng nhanh, sát thương càng lớn.\n\nHết thời gian truy đuổi, kiếm phóng thẳng về trước, mỗi thanh gây **{launch_damage}** sát thương cho mỗi kẻ nó xuyên qua. Chỉ huy vẫn tự do di chuyển trong lúc kiếm bay."
+bestiary.skill.tower_upgrade_arrow.notes,Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3. Mỗi cấp bắn thêm mũi tên mỗi nhịp bắn.
+bestiary.skill.tower_upgrade_cannon.notes,Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3. Đạn to hơn và nổ rộng hơn.
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
 bestiary.skill.tower_frost.notes,Mọi Tháp pháo đều được. Quân trong vụ nổ bị làm chậm 10 / 20 / 30% trong 2 giây theo cấp thẻ.
 bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
@@ -1373,19 +1538,18 @@ panel.build.free_left,"Miễn phí, còn {n} lượt"
 panel.build.window_closed,Đã hết thời gian đặt trụ
 panel.build.no_placements,Đã dùng hết lượt đặt trụ
 skill.tower_upgrade_arrow.name,Nâng Tháp cung
-skill.tower_upgrade_arrow.desc,Nâng 1 Tháp cung ngẫu nhiên lên 1 cấp. Mỗi cấp bắn thêm 1 mũi tên mỗi loạt.
+skill.tower_upgrade_arrow.desc,Nâng một Tháp cung ngẫu nhiên lên một cấp. Mỗi cấp bắn thêm mũi tên mỗi nhịp bắn.
 skill.tower_upgrade_cannon.name,Nâng Tháp pháo
-skill.tower_upgrade_cannon.desc,Nâng 1 Tháp pháo ngẫu nhiên lên 1 cấp. Đạn to hơn và nổ rộng hơn.
+skill.tower_upgrade_cannon.desc,"Nâng một Tháp pháo ngẫu nhiên lên một cấp. Đạn to hơn và nổ rộng hơn."
 skill.tower_wound.name,Trọng thương
-skill.tower_wound.desc,Mũi tên của Tháp cung khiến quân địch chịu thêm sát thương trong 3 giây. Không cộng dồn.
+skill.tower_wound.desc,"Mũi tên của Tháp cung khiến quân địch chịu thêm sát thương trong một khoảng ngắn. Không cộng dồn."
 skill.tower_frost.name,Băng giá
-skill.tower_frost.desc,Vụ nổ của Tháp pháo làm chậm quân địch trong 2 giây.
+skill.tower_frost.desc,"Vụ nổ của Tháp pháo làm chậm quân địch trong một khoảng ngắn."
 reward.level.random_tower,Nâng 1 tháp ngẫu nhiên
 reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
-phone.dodge,Lướt
 phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
@@ -1641,14 +1805,14 @@ phone.beginner.broken_weapon,Về thành để sửa chữa kiếm
 beginner.gift.scroll,Cuộn biến về
 beginner.gift.continue,Ấn nút bất kỳ để tiếp tục
 phone.beginner.gift.continue,Chạm bất kỳ đâu để tiếp tục
-beginner.weather.where,Di chuột vào biểu tượng để xem tác dụng của thời tiết
-phone.beginner.weather,Chạm vào biểu tượng để xem tác dụng của thời tiết
+beginner.weather.where,Di chuột vào biểu tượng\nđể xem tác dụng thời tiết
+phone.beginner.weather,Chạm vào biểu tượng\nđể xem tác dụng thời tiết
 beginner.gift.smithy_note,Về {smithy} trong thành để sửa kiếm
 beginner.gift.smithy_word,lò rèn
-beginner.countdown2.caption,Nhấn nút để gọi sớm wave tiếp theo
-phone.beginner.countdown2.caption,Chạm nút để gọi sớm wave tiếp theo
-beginner.remind.speed,Bấm để tăng tốc trận đấu khi địch còn ở xa
-phone.beginner.remind.speed,Chạm để tăng tốc trận đấu khi địch còn ở xa
+beginner.countdown2.caption,Bấm vào đây để\ngọi sớm wave tiếp theo
+phone.beginner.countdown2.caption,Chạm vào đây để\ngọi sớm wave tiếp theo
+beginner.remind.speed,Bấm vào đây để tăng tốc\nkhi địch còn ở xa
+phone.beginner.remind.speed,Chạm vào đây để tăng tốc\nkhi địch còn ở xa
 beginner.kinds.lead,Bao gồm:
 beginner.kinds.active,Kỹ năng chủ động
 beginner.kinds.passive,Kỹ năng bị động
@@ -1783,47 +1947,55 @@ practice.card_more.where,"Mở ngăn thẻ ở phía dưới màn hình để mu
 practice.card_more.phone,"Chạm vào ngăn thẻ ở phía dưới màn hình rồi chọn một kỹ năng chủ động."
 skill.lightning_strike.name,Lôi Giáng
 skill.lightning_strike.desc,"Gọi một tia sét giáng xuống vị trí ngắm, gây sát thương Phép và làm choáng kẻ địch trong vùng."
-bestiary.skill.lightning_strike.notes,Giáng sét xuống vị trí cách bạn tối đa **10 m**. Kẻ địch trong vùng chịu sát thương Phép và bị choáng trong chốc lát. Boss miễn nhiễm với hiệu ứng choáng.
+bestiary.skill.lightning_strike.notes,"Giáng một tia sét xuống điểm ngắm, trong tầm **{cast_range}**. Mọi kẻ địch trong bán kính **{radius}** chịu **{damage}** sát thương Phép và bị choáng **{stun}**. Boss không bị choáng."
 skill.fox_fire.name,Hồ Hỏa
-skill.fox_fire.desc,"Triệu hồi **4 quả cầu lửa** xoay quanh bạn rồi lao vào kẻ địch gần nhất, gây sát thương Phép và thiêu đốt."
-bestiary.skill.fox_fire.notes,"**4 quả cầu lửa** sẽ tìm đến những kẻ địch gần nhất trong phạm vi **5 m**. Nếu không đủ mục tiêu, các quả cầu còn lại sẽ đánh bồi vào kẻ địch đã trúng đòn."
+skill.fox_fire.desc,"Triệu hồi những **quả cầu lửa** xoay quanh bạn rồi lao vào kẻ địch gần nhất, gây sát thương Phép và thiêu đốt."
+bestiary.skill.fox_fire.notes,"Triệu hồi **4 quả cầu lửa** xoay quanh Chỉ huy trong **5 s**, rồi lần lượt phóng đi vào những kẻ địch gần nhất trong **{range}**.\n\nCầu lửa xuyên qua mọi kẻ địch trên đường bay, mỗi kẻ chịu **{damage}** sát thương Phép và bị thiêu thêm **{burn}** sát thương Phép trong **{burn_time}**."
 skill.wind_step.name,Phong Bộ
-skill.wind_step.desc,Tăng tốc trong **3 giây**; mỗi đợt gió quanh chân gây sát thương Phép và đẩy lùi kẻ địch.
-bestiary.skill.wind_step.notes,Bạn được tăng tốc trong **3 giây**. Những luồng gió liên tiếp quanh chân gây sát thương Phép và đẩy lùi kẻ địch trong phạm vi **5 m**. Boss và kẻ địch kháng đẩy lùi không bị xô ngã nhưng vẫn chịu sát thương.
+skill.wind_step.desc,"Tăng tốc trong **một khoảng ngắn**; mỗi đợt gió quanh chân gây sát thương Phép và đẩy lùi kẻ địch."
+bestiary.skill.wind_step.notes,"Chỉ huy chạy nhanh hơn **{speed:pct}** trong **3 s**. Cứ **0.5 s**, một vòng gió quanh chân gây **{damage}** sát thương Phép cho kẻ địch trong bán kính **{radius}** và đẩy chúng ra **{push}**."
 skill.torrent.name,Thác Thiên
 skill.torrent.desc,"Triệu hồi cột nước tại vị trí ngắm, đánh bật kẻ địch và để lại vũng nước gây sát thương, làm chậm."
-bestiary.skill.torrent.notes,"Cột nước có thể giáng xuống vị trí cách bạn tối đa **12 m**, gây sát thương và đẩy lùi kẻ địch trong vùng **6 m**. Vũng nước còn lại tồn tại **2 giây**, tiếp tục gây sát thương Phép và làm chậm kẻ địch đứng bên trong. Boss và kẻ địch kháng đẩy lùi không bị đẩy đi."
+bestiary.skill.torrent.notes,"Gọi cột nước giáng xuống điểm ngắm, trong tầm **{cast_range}**. Mọi kẻ địch trong bán kính **{radius}** chịu **{damage}** sát thương Phép, bị đẩy ra **{push}** và làm chậm **{slow:pct}** trong **{slow_time}**.\n\nVũng nước còn lại **{pool_time}**, cứ **0.5 s** gây **{pool_damage}** sát thương Phép và tiếp tục làm chậm kẻ đứng bên trong. Boss và kẻ kháng đẩy lùi không bị đẩy."
 skill.mirror_fox.name,Linh Hồ Phân Thân
 skill.mirror_fox.desc,"Lùi khỏi giao tranh, để lại một phân thân khiêu khích kẻ địch rồi phát nổ."
-bestiary.skill.mirror_fox.notes,"Bạn lùi lại **3 m** và để lại phân thân trong **5 giây**. Kẻ địch trong phạm vi **6 m** sẽ bị phân thân thu hút, rồi chịu những nhát chém liên tiếp trước khi phân thân phát nổ. Boss không bị hiệu ứng khiêu khích."
+bestiary.skill.mirror_fox.notes,"Chỉ huy lùi nhanh **{back}** và để lại một phân thân ở chỗ cũ trong **5 s**. Kẻ địch trong bán kính **{radius}** bị phân thân khiêu khích trong **{taunt_time}** và đánh vào nó; phân thân không mất máu.\n\nMỗi giây, phân thân chém một vòng **{radius}**, gây **{pulse_damage}** sát thương; hết thời gian thì nó phát nổ, gây **{explode_damage}** sát thương. Boss không bị khiêu khích."
 skill.spirit_shield.name,Linh Hồ Thuẫn
 skill.spirit_shield.desc,"Tạo khiên linh hồ chặn đòn, phản sát thương về kẻ tấn công và phát nổ khi khiên tan."
-bestiary.skill.spirit_shield.notes,"Khiên hấp thụ hoàn toàn **3 đòn đánh** trong tối đa **4 giây**, đồng thời phản sát thương Phép về kẻ tấn công. Khi hết hiệu lực, khiên phát nổ trong phạm vi **6 m**, gây sát thương và đẩy lùi kẻ địch xung quanh. Thời gian hồi chiêu chỉ bắt đầu sau khi khiên tan."
+bestiary.skill.spirit_shield.notes,"Tạo khiên linh hồ trong **4 s**. Khiên chặn trọn **{hits:num} đòn đánh**, mỗi đòn bị chặn phản lại **{reflect}** sát thương Phép cho kẻ tấn công.\n\nKhiên tan sẽ phát nổ trong bán kính **{burst_radius}**, gây **{burst_damage}** sát thương và đẩy kẻ địch ra **{burst_push}**."
 skill.phantom_echo.name,Ảnh Liên Trảm
-skill.phantom_echo.desc,Mỗi nhát kiếm gọi ra một ảnh ảo khổng lồ chém bồi và phóng sóng kiếm. Nhát thứ **4** và **7** được cường hóa mạnh hơn.
-bestiary.skill.phantom_echo.notes,"Trong **8 giây**, mỗi nhát kiếm thường sẽ được một ảnh ảo khổng lồ tái hiện, đồng thời phóng ra sóng kiếm dài **4 m**. Sóng kiếm gây sát thương lên mọi kẻ địch nó quét qua. Đặc biệt, nhát thứ **4** và **7** trong chuỗi 7 nhát gây sát thương gấp đôi, với sóng kiếm lớn hơn. Sát thương từ đòn kiếm gốc không thay đổi."
+skill.phantom_echo.desc,"Mỗi nhát kiếm gọi ra một ảnh ảo khổng lồ chém bồi và phóng sóng kiếm; vài nhát trong chuỗi được cường hóa mạnh hơn. Trong lúc hiệu lực, Chỉ huy chém nhanh hơn."
+bestiary.skill.phantom_echo.notes,"Trong **{duration}**, mỗi nhát kiếm thường của Chỉ huy được một ảnh ảo khổng lồ đứng phía trước lặp lại. Ảnh ảo phóng ra một sóng kiếm dài **4 m**, gây **{damage}** sát thương cho mỗi kẻ địch nó quét qua; nhát thứ **4** và **7** trong chuỗi gây gấp đôi với sóng lớn hơn.\n\nTrong lúc hiệu lực, Chỉ huy chém nhanh hơn **{attack_speed:pct}**."
 skill.arcane_lance.name,Thương Ma Lực
-skill.arcane_lance.desc,Phóng **8 mũi thương ma lực** xuyên qua kẻ địch. Mỗi mũi thương phát nổ khi kết thúc đường bay.
-bestiary.skill.arcane_lance.notes,"Sau khi tụ lực, bạn phóng **8 mũi thương** theo hướng ngắm. Mỗi mũi xuyên qua mọi kẻ địch trên đường bay, gây sát thương Phép và đẩy lùi nhẹ. Khi bay hết tầm, từng mũi thương phát nổ trong phạm vi **5 m**, gây thêm sát thương. Có thể ngắm mục tiêu cách bạn tối đa **12 m**."
+skill.arcane_lance.desc,"Phóng một loạt **mũi thương ma lực** xuyên qua kẻ địch. Mỗi mũi thương phát nổ khi kết thúc đường bay."
+bestiary.skill.arcane_lance.notes,"Chỉ huy tụ lực **0.3 s** rồi phóng **8 mũi thương** theo hướng ngắm, từng cặp một, lệch nhẹ sang hai bên. Mỗi mũi bay tới chỗ con trỏ, ít nhất **4 m** và nhiều nhất **{range}**.\n\nMũi thương rộng **{width}**, xuyên qua mọi kẻ địch trên đường, gây **{damage}** sát thương Phép và đẩy lùi nhẹ mỗi kẻ một lần. Hết đường bay, mũi thương phát nổ, gây **{burst_damage}** sát thương Phép trong bán kính **{burst_radius}**."
 skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuống một cột năng lượng khổng lồ, nghiền nát kẻ địch trong vùng."
-bestiary.skill.celestial_rupture.notes,"Chọn vị trí cách bạn tối đa **12 m** để dựng ma trận ma pháp rộng **8 m**. Cột năng lượng sẽ giáng xuống và phát nổ **3 lần**, với sức mạnh tăng dần; đợt cuối tung ra sóng xung kích cực mạnh. Một khi đã niệm phép, đòn đánh vẫn giáng xuống ngay cả khi bạn bị ngắt chiêu."
+bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
 menu.collection,Bộ thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
-chest.held,x{n}
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
+chest.left,Còn {n}
+chest.none,Hết rương
+chest.empty,Đánh bại boss trong trận để nhận thêm rương
 chest.tile_max,Tối đa
-chest.skip,Giữ để bỏ qua
+chest.skip,Bỏ qua
 chest.pool,Thẻ có thể nhận
+chest.owned,Đã có {n}/{max}
 chest.open_n,Mở x{n}
-chest.open_all,Mở tất cả
+chest.open_all,Mở tất cả ({n})
+chest.again,Mở tiếp x{n}
+chest.done,Xong
+chest.sum,Đã mở {n} rương
+chest.sum_new,{n} thẻ mới
+chest.unlocked,Đã mở khóa
+chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
-chest.shard_ready,Có thể nâng cấp
-chest.shard_missing,Chưa đủ mảnh
+chest.shard_ready,Có thể nâng cấp ({have}/{need})
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp
@@ -1834,7 +2006,6 @@ collection.pool_add,Vào bộ bài
 collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
-run_end.survival,Thử thách sinh tồn: {mult}x trong {time}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
 survival.banner.title,Thử thách sinh tồn
 survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
@@ -1850,12 +2021,17 @@ debug.cheat.campaign_chests,Rương của run
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng
+pool.auto,Tự động chọn
+pool.msg.auto,Đã chọn thẻ tự động. Bấm Áp dụng để lưu.
 pool.close,Đóng
 pool.confirm.title,Lưu bộ thẻ?
 pool.confirm.body,Bộ thẻ kỹ năng đã thay đổi. Bạn có muốn lưu lại không?
 pool.confirm.save,Lưu
 pool.confirm.discard,Không lưu
 pool.msg.need,"Bộ thẻ cần từ {min} đến {max} thẻ."
+pool.tier_count,{tier} {n}/{min}
+pool.tier_need,Cần ít nhất {min} thẻ hạng {tier}.
+pool.msg.need_tier,Bộ thẻ cần ít nhất {min} thẻ hạng {tier}.
 pool.msg.saved,Đã lưu bộ thẻ.
 pool.shelf_title,Kho
 pool.owned_only,Chỉ thẻ đã có
@@ -1876,6 +2052,10 @@ skill.stat.big_damage,Sát thương đòn lớn
 skill.stat.crack_damage,Sát thương vết nứt
 skill.stat.explode_damage,Sát thương vụ nổ
 skill.stat.launch_damage,Sát thương hất tung
+skill.stat.burn,Sát thương thiêu đốt
+skill.stat.reflect,Sát thương phản lại
+skill.stat.attack_speed,Tăng tốc đánh
+skill.stat.blade_rain.launch_damage,Sát thương khi kiếm phóng đi
 skill.stat.pool_damage,Sát thương vũng lửa
 skill.stat.pulse_damage,Sát thương mỗi nhịp
 skill.stat.burn_damage,Sát thương thiêu đốt
@@ -1890,7 +2070,7 @@ skill.stat.cone,Góc quạt
 skill.stat.stun,Choáng
 skill.stat.duration,Thời gian
 skill.stat.burn_duration,Thời gian thiêu đốt
-skill.stat.pool_time,Thời gian tồn tại của vũng
+skill.stat.pool_time,Thời gian tồn tại của vũng nước
 skill.stat.slow_time,Thời gian làm chậm
 skill.stat.taunt_time,Thời gian khiêu khích
 skill.stat.slow,Làm chậm
@@ -1968,52 +2148,82 @@ skill.stat.moon_beat.damage,Sát thương sóng đúng nhịp
 skill.stat.moon_beat.radius,Bán kính sóng đúng nhịp
 skill.stat.star_chart.damage,Sát thương vùng sao
 skill.stat.star_chart.radius,Bán kính khi không có sao
-bestiary.skill.whirlwind.notes_high,"Quét sạch đám địch đang áp sát bằng một vòng chém **rộng hơn** quanh người. Khi vòng chém kết thúc, một **luồng khí bùng nổ** gây thêm sát thương và hất văng kẻ địch xung quanh. Với **7 giây hồi chiêu**, đây là lựa chọn tốt khi bị bao vây."
-bestiary.skill.sword_wave.notes_high,"Ngắm bằng chuột để phóng kiếm khí theo hướng mong muốn. Kiếm khí **bay xa hơn**, xuyên qua nhiều kẻ địch và **tung thêm một nhát chém dọc** ngay sau nhát đầu trên cùng đường bay, nhưng vẫn dừng lại khi chạm tường."
-bestiary.skill.firebomb.notes_high,"Ném bom lửa đến vị trí ngắm. Vùng đất bốc cháy **rộng và dữ dội hơn**, liên tục gây **sát thương Phép** lên kẻ địch đứng bên trong. Kẻ địch trúng lửa còn bị **thiêu đốt thêm 3 giây**, kể cả khi đã chạy khỏi vùng cháy."
-bestiary.skill.blade_tempest.notes_high,"Tung ra **2 vòng xoáy** nhanh và rộng hơn, vừa xoay kiếm tấn công kẻ địch ở gần, vừa phóng kiếm khí ra **5 hướng** mỗi vòng. Bạn vẫn có thể di chuyển trong lúc thi triển."
-bestiary.skill.ground_pound.notes_high,"Một cú nện mạnh tạo chấn động **rộng hơn** quanh bạn, rồi nối thêm **một đợt sóng năng lượng** gây sát thương và hất văng kẻ địch. Boss và kẻ địch kháng đẩy lùi không bị hất đi. Rất hữu ích khi bị bao vây."
-bestiary.skill.vortex_pull.notes_high,"Tập trung sức gió rồi thả ra một vòng lốc **rộng và mạnh hơn** tại vị trí đang đứng. Lốc **kéo kẻ địch vào tâm** trước khi dồn phần sát thương Phép còn lại vào chúng, đồng thời **làm chậm** chúng. Bạn vẫn có thể lướt né khi lốc đang hình thành."
-bestiary.skill.gravity_well.notes_high,"Đặt quả cầu trong phạm vi **13 m**. Sức hút kéo kẻ địch về tâm, sau đó vụ nổ với **phạm vi lớn hơn** gây sát thương Phép **mạnh hơn** và hất chúng văng ra. Lực hút giữ nguyên. Hãy canh thời điểm sử dụng vì chiêu có hồi chiêu khá lâu."
-bestiary.skill.sky_blade.notes_high,"Nhảy tới vị trí ngắm và tung hai nhát kiếm khí đan chéo, **vươn xa và quét rộng hơn**, sát thương lớn hơn. Nhát đầu tiên gây sát thương và **làm choáng** kẻ địch trong vùng (thời gian choáng không đổi), nhát thứ hai bồi thêm một đòn, rồi một **chữ X sáng** bùng lên gây thêm một đợt sát thương."
-bestiary.skill.triple_dash.notes_high,"Điều khiển hướng lướt bằng chuột trong cả **3 lần**. Hai lần đầu chém quét phía trước, lần cuối xoay kiếm đánh quanh người; các nhát chém và vòng xoay cuối **vươn xa, quét rộng hơn**, và vòng xoay còn **bồi thêm một đòn** nữa ngay chỗ kết thúc. Trong lúc thi triển, bạn **không nhận sát thương**; cú lướt dừng lại khi va phải kẻ địch."
-bestiary.skill.blade_rain.notes_high,"Triệu hồi **5 thanh tiểu kiếm to** bay quanh bạn rồi điều khiển chúng truy đuổi vị trí con trỏ, lâu hơn kiếm nhỏ ở bậc thấp. Chúng tự lao vào kẻ địch trong phạm vi **3 m** quanh điểm ngắm; kiếm càng lao nhanh, sát thương càng lớn. Khi sắp kết thúc, tiểu kiếm cắm xuống sàn để lại **dư chấn** gây sát thương quanh nó; cuối cùng một **đại kiếm** giáng xuống mục tiêu gần nhất, đánh vòng rộng và hất văng kẻ địch."
+bestiary.skill.whirlwind.notes_high,"Chỉ huy xoay kiếm một vòng quanh người, gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}**.\n\nMột luồng khí bùng nổ trên cùng vùng đó, gây thêm **{wave_damage}** sát thương và hất kẻ địch ra tới mép vòng."
+bestiary.skill.sword_wave.notes_high,"Phóng hai luồng kiếm khí theo hướng ngắm. Kiếm khí rộng **{width}**, bay xa **{range}**, gây **{damage} x 2** sát thương cho mỗi kẻ địch nó quét qua."
+bestiary.skill.firebomb.notes_high,"Ném bom lửa tới điểm ngắm. Vùng đất cháy bán kính **{radius}** tồn tại **{duration}**, mỗi giây gây **{dps}** sát thương Phép cho kẻ địch đứng bên trong.\n\nMỗi lần trúng lửa, kẻ địch còn bị thiêu thêm **{burn_damage}** sát thương, rải đều trong **{burn_duration}**, kể cả khi đã chạy ra khỏi vùng cháy."
+bestiary.skill.blade_tempest.notes_high,"Chỉ huy xoay kiếm liên tục trong **{duration}** với **2 vòng** nhanh hơn mỗi nhịp, và vẫn di chuyển được. Lưỡi kiếm quét qua kẻ địch trong bán kính **{radius}**, gây **{whirl_damage}** sát thương mỗi lần quét qua, và phóng kiếm khí ra **5 hướng** mỗi vòng.\n\nMỗi luồng kiếm khí bay xa **{range}**, rộng **{width}**, gây **{wave_damage}** sát thương."
+bestiary.skill.ground_pound.notes_high,"Chỉ huy nện kiếm xuống đất, gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}**.\n\nSóng chấn động từ cú nện gây thêm **{wave_damage}** sát thương rồi hất kẻ địch ra ngoài mép vòng."
+bestiary.skill.vortex_pull.notes_high,"Chỉ huy niệm ngắn rồi thả một vòng lốc bán kính **{radius}** tại chỗ đang đứng. Kẻ địch trong lốc bị làm chậm **{slow:pct}** và chịu dần sát thương Phép theo từng nhịp.\n\nKhi các vệt gió xuất hiện, lốc kéo kẻ địch vào tâm rồi dồn hết phần còn lại của **{damage}** sát thương vào chúng một lúc."
+bestiary.skill.gravity_well.notes_high,"Đặt quả cầu trọng lực tại điểm ngắm, trong tầm **{cast_range}**. Quả cầu kéo kẻ địch trong bán kính **{radius}** về tâm, lực kéo mạnh dần. Vụ nổ gây **{damage}** sát thương Phép và hất chúng văng ra."
+bestiary.skill.sky_blade.notes_high,"Chỉ huy nhảy tới điểm ngắm và chém xuống hai nhát kiếm khí đan chéo. Nhát đầu gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}** và làm choáng **{stun}**; nhát thứ hai rơi ngay sau, gây thêm **{damage}**. Gây thêm **{wave_damage}** sát thương trên cùng vùng sau đó."
+bestiary.skill.triple_dash.notes_high,"Chỉ huy lướt **3 lần** liên tiếp theo hướng ngắm. Hai lần đầu kết thúc bằng một nhát chém hình quạt phía trước, gây **{slash_damage}** sát thương. Lần cuối nối vào một vòng xoay kiếm, gây **{ring_damage}** sát thương cho kẻ địch trong bán kính **{reach}**.\n\nNgay sau vòng xoay, một sóng chấn động gây thêm **{wave_damage}** sát thương trên cùng vùng và hất kẻ địch ra."
+bestiary.skill.blade_rain.notes_high,"Gọi **5 thanh kiếm lớn** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **8 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương. Kiếm bay càng nhanh, sát thương càng lớn.\n\nKhi sắp kết thúc, kiếm quay về đánh kẻ địch gần Chỉ huy rồi cắm xuống đất, mỗi vết nứt gây **{crack_damage}** sát thương quanh nó. Cuối cùng một đại kiếm giáng xuống, gây **{big_damage}** sát thương trong bán kính **{radius}** và hất văng kẻ địch. Lướt né trước khi đại kiếm xuất hiện sẽ phóng kiếm đi thẳng và bỏ đại kiếm."
 skill.spirit_talisman.name,Linh Phù
-skill.spirit_talisman.desc,"Gọi tám lá bùa xòe sau lưng cáo, mỗi lá một trong bốn màu ngẫu nhiên; mỗi nhát kiếm thường trúng địch phóng một lá vào quân gần nhất: đỏ nổ và đau gấp đôi, vàng làm choáng, xanh làm chậm, trắng đẩy lùi"
-bestiary.skill.spirit_talisman.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Tám lá bùa giấy xòe sau lưng con cáo trong 8 giây và xoay theo lưng nó khi nó quay người, không theo chuột. Mỗi lá được bốc ngẫu nhiên một trong bốn màu lúc bấm: đỏ, vàng, xanh, trắng. Mỗi nhát kiếm thường trúng ít nhất một kẻ địch, 0,15 giây sau nhát chém có một lá bùa bay vào kẻ địch trúng đòn gần Chỉ huy nhất (mỗi nhát chỉ một lá, dù trúng bao nhiêu quân). Kẻ địch chết hoặc biến mất trước khi bùa tới thì bùa vẫn bay tới chỗ nó đứng lần cuối. Bùa đỏ nổ vòng 1,5 m: mọi kẻ địch trong vòng đó nhận gấp đôi sát thương Phép của lá thường. Bùa vàng, xanh, trắng chỉ trúng kẻ đứng ngay chỗ bùa tới (trong 0,8 m), gây sát thương Phép 55%, 72%, 88%: vàng làm choáng 0,5 giây, xanh làm chậm 50% trong 2 giây, trắng đẩy lùi 1 m. Bùa đã bay khi hết 8 giây vẫn trúng; bùa chưa dùng cháy thành tàn, không gây sát thương. Hồi chiêu chỉ bắt đầu khi lá bùa cuối cùng đã trúng hoặc hết 8 giây. Hiệu lực gắn trên người Chỉ huy: mất khi Chỉ huy chết hoặc vào chế độ Commander. Chỉ có một bậc: thẻ B."
+skill.spirit_talisman.desc,"Gọi một xấp bùa sau lưng Chỉ huy. Mỗi nhát kiếm thường trúng địch phóng một lá bùa vào mục tiêu gần nhất, rồi bùa nảy tiếp sang kẻ địch khác. Bùa đỏ phát nổ, bùa vàng làm choáng, bùa xanh làm chậm và bùa trắng đẩy lùi."
+bestiary.skill.spirit_talisman.notes,"Tám lá bùa xuất hiện sau lưng Chỉ huy. Khi đòn đánh thường trúng kẻ địch, một lá bùa tự bay tới mục tiêu và gây **{damage}** sát thương Phép cho kẻ địch trong **{touch_radius}** quanh chỗ nó đáp. Sau đó lá bùa nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, mỗi lần đủ sát thương.\n- **Bùa đỏ:** phát nổ trong bán kính **{radius}**, sát thương gấp **{red_mult:num} lần**.\n- **Bùa vàng:** làm choáng **{stun}**.\n- **Bùa xanh:** làm chậm **{slow:pct}** trong **{slow_time}**.\n- **Bùa trắng:** đẩy lùi **{push}**."
 skill.nine_tails.name,Cửu Vĩ
-skill.nine_tails.desc,"Chín cái đuôi linh hồn xòe sau lưng Chỉ huy trong 6 giây; mỗi đuôi cứ mỗi giây nhả một quả cầu lửa tự đuổi theo kẻ địch, trúng thì nổ, gây sát thương Phép"
-bestiary.skill.nine_tails.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Chín cái đuôi linh hồn xòe sau lưng con cáo trong 0,5 giây rồi ở lại 6 giây. Mỗi đuôi cứ mỗi giây tạo một quả cầu lửa ở đầu đuôi (chín đuôi nhả lệch nhau trong giây đó), 0,3 giây sau cầu tự phóng đi: chọn kẻ địch trong vòng 12 m quanh nó mà ít cầu khác đang đuổi nhất (gần nhất khi bằng nhau) rồi đuổi theo, quay hướng liên tục; không có kẻ nào thì bay thẳng theo hướng con cáo nhìn và tiếp tục tìm. Cầu chạm kẻ địch nào thì gây sát thương Phép 20%, 26%, 32% cho kẻ đó rồi biến mất; bay quá 3 giây mà không chạm ai thì tắt. Hết 6 giây không có cầu mới, các cầu đã bay vẫn bay nốt. Hồi chiêu tính từ lúc bấm, cộng thêm 6 giây. Hiệu lực gắn trên người Chỉ huy: mất khi Chỉ huy chết hoặc vào chế độ Commander, các cầu đang bay cũng mất. Không gây choáng, làm chậm hay đẩy lùi. Chỉ có một bậc: thẻ S."
+skill.nine_tails.desc,"Những chiếc đuôi linh hồn liên tục phóng cầu lửa tự truy đuổi kẻ địch. Mỗi cầu lửa gây sát thương Phép khi chạm rồi nảy tiếp sang kẻ địch gần đó."
+bestiary.skill.nine_tails.notes,"Chín chiếc đuôi linh hồn xòe ra rồi lần lượt phóng cầu lửa về phía kẻ địch. Mỗi cầu lửa tự tìm mục tiêu trong phạm vi **{range}** và gây **{damage}** sát thương Phép khi chạm. Sau đó nó nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, mỗi lần đủ sát thương. Hết lượt nảy hoặc không còn ai gần, cầu lửa biến mất."
 skill.soul_lantern.name,Hồn Đăng
-skill.soul_lantern.desc,"Thả một đèn lồng bay cạnh Chỉ huy trong 12 giây; mỗi kẻ địch chết gần đó thêm một hồn, mỗi hồn tự lao xuyên qua kẻ địch gần nhất rồi nghỉ một nhịp, gây sát thương Phép"
-bestiary.skill.soul_lantern.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Một đèn lồng giấy bay cạnh vai Chỉ huy trong 12 giây, có sẵn 1, 2 hoặc 4 hồn theo cấp (tối đa 8 hồn). Mỗi kẻ địch chết trong vòng 8 m quanh Chỉ huy ngay lúc nó chết cho đèn thêm một hồn, bất kể ai hạ nó; kẻ biến mất không phải bị hạ và kẻ chết bên kia Thử Thách Hiểm Địa không cho hồn. Hồn bay từ chỗ kẻ địch ngã vào đèn. Mỗi hồn nghỉ 1 giây rồi, khi có kẻ địch trong vòng 10 m quanh Chỉ huy, lao xuyên qua kẻ gần nó nhất (ưu tiên kẻ chưa có hồn khác đang lao tới) và bay thêm 1,5 m; mọi kẻ địch hồn chạm trên đường chịu sát thương Phép 38%, 49%, 61% một lần mỗi lần lao. Rồi hồn bay về đèn và nghỉ 1 giây trước lần lao sau; hồn không bao giờ biến mất. Hết 12 giây đèn vỡ và các hồn bay lên trời. Hồi chiêu tính từ lúc bấm, cộng thêm 12 giây. Đèn gắn trên người Chỉ huy: Chỉ huy ngã hoặc vào chế độ Chỉ huy thì đèn tắt. Không đẩy, làm chậm hay làm choáng kẻ địch."
+skill.soul_lantern.desc,"Triệu hồi đèn lồng linh hồn bên cạnh Chỉ huy. Kẻ địch gục ngã gần đó tiếp thêm linh hồn cho đèn; các linh hồn lao xuyên qua kẻ địch, gây sát thương Phép rồi nảy sang mục tiêu kế tiếp."
+bestiary.skill.soul_lantern.notes,"Đèn lồng giấy bay bên cạnh Chỉ huy, mang theo **{soul_start:num}** linh hồn lúc đầu, tối đa **8**. Khi có kẻ địch gục ngã trong **{range}**, đèn thu thêm một linh hồn, bất kể ai hạ kẻ địch đó.\n\nKhi có mục tiêu trong **{radius}** quanh Chỉ huy, mỗi linh hồn lao về kẻ địch gần nhất, gây **{soul_damage}** sát thương Phép cho mọi kẻ địch trong **{hit_radius}** dọc đường bay. Hết đường lao, linh hồn nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, rồi mới quay về đèn.\n\nHết **{duration}**, đèn vỡ và linh hồn bay lên trời. Kỹ năng kết thúc nếu Chỉ huy gục ngã hoặc chuyển sang chế độ Commander."
 skill.blood_pact.name,Huyết Khế
-skill.blood_pact.desc,"Trả một phần máu hiện có ngay khi bấm; nửa giây sau gai tinh thể bung quanh Chỉ huy, máu còn lại càng thấp đòn càng mạnh, gây sát thương Phép"
-bestiary.skill.blood_pact.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Trả 20% máu hiện có, làm tròn, không bao giờ xuống dưới 1 máu (còn 1 máu thì không mất gì mà vẫn dùng được). Máu trả không bị giáp giảm, khiên linh hồn không đỡ, không tính là bị đánh nên Chỉ huy không giật người và không bị ngắt đòn chém, niệm, hồi máu hay Triệu hồi. Hệ số sát thương chốt ngay lúc bấm theo máu còn lại sau khi trả: x1 khi đầy máu, tăng đều tới x1,6 khi còn 25% máu trở xuống; hồi hay mất máu trong nửa giây chờ không đổi hệ số. 0,5 giây sau gai bung ngay chỗ Chỉ huy đang đứng: mọi kẻ địch trong vòng 5 m chịu 300%, 390%, 480% sát thương nhân hệ số, mỗi kẻ một lần. Hồi chiêu tính từ lúc bấm. Kỹ năng gắn trên người: Chỉ huy chết hoặc vào chế độ Chỉ huy thì gai chưa bung bị mất. Không làm choáng, chậm, đẩy hay kéo kẻ địch."
+skill.blood_pact.desc,"Đánh đổi một phần máu để triệu hồi gai tinh thể quanh Chỉ huy. Máu càng thấp, đòn càng mạnh. Gai bung ra sau một nhịp ngắn, gây sát thương Phép trên vùng rộng."
+bestiary.skill.blood_pact.notes,"Kích hoạt ngay và tiêu **{cost_pct}** lượng máu hiện có. Máu càng thấp, sát thương càng tăng, tối đa gấp **{low_hp_mult:num} lần** khi Chỉ huy còn **{low_hp_pct:pct}** máu trở xuống.\n\nSau **0.5 s**, gai tinh thể bùng lên quanh Chỉ huy, gây sát thương Phép cho mọi kẻ địch trong bán kính **{radius}**."
 skill.eclipse.name,Nguyệt Thực
-skill.eclipse.desc,"Một vành sáng bán kính 8 m khép vào Chỉ huy, hút kẻ địch lại và tích năng lượng, cho Chỉ huy một lá chắn rồi bung ngược ra, đẩy lùi và làm chậm, gây sát thương Phép"
-bestiary.skill.eclipse.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Vành sáng bán kính 8 m đi theo Chỉ huy, khép vào tâm trong 1 giây, giữ 0,4 giây rồi bung ngược ra trong 0,35 giây. Lúc khép, kẻ địch trong vành bị hút nhẹ về tâm (tinh anh bị hút ít hơn, boss không bị hút). Khi vành khép hết, mọi kẻ địch trong 8 m chịu 220%, 285%, 350% sát thương, đứng càng gần Chỉ huy càng đau, tối đa thêm 50%. Mỗi kẻ trúng đòn cho 1 điểm năng lượng (tinh anh và boss 2 điểm), tối đa 8. Chỉ huy nhận lá chắn 25, 32, 40 trong 3 giây. Lượt bung gây 400%, 520%, 640%, tăng tối đa 50% khi đầy năng lượng. Kẻ đã trúng lượt khép còn bị đẩy lùi 1,5 m (tinh anh ít hơn, boss không) và chậm 40% trong 1,5 giây. Hồi chiêu tính từ lúc kỹ năng kết thúc. Mất khi Chỉ huy chết hoặc vào chế độ Commander. Chỉ có một bậc: thẻ S."
+skill.eclipse.desc,"Tạo vành sáng quanh Chỉ huy, hút kẻ địch vào tâm rồi phát nổ khiến kẻ địch bị đẩy lùi và làm chậm. Càng hút được nhiều kẻ địch thì sát thương khi nổ càng cao."
+bestiary.skill.eclipse.notes,"Kích hoạt ngay. Vành sáng bán kính **{radius}** xuất hiện quanh Chỉ huy và từ từ khép lại, hút nhẹ kẻ địch về tâm; quái tinh anh khó bị kéo hơn, boss không bị ảnh hưởng.\n\nKhi khép xong, vành gây **{close_damage}** sát thương Phép; kẻ càng gần Chỉ huy càng đau, thêm tối đa **{centre_bonus:pct}**. Mỗi kẻ địch trúng phải sẽ tích điểm năng lượng, tối đa **{charge_cap:num} điểm**. Kẻ địch tinh anh và boss sẽ cho nhiều điểm năng lượng hơn.\n\nSau đợt khép, Chỉ huy nhận lá chắn **{shield:num}** máu trong **{shield_time}**. Vành sáng bung ra, gây **{burst_damage}** sát thương Phép; năng lượng tích đầy nhân sát thương này thêm **{charge_bonus:pct}**. Kẻ trúng đợt khép bị đẩy lùi **{push}** và làm chậm **{slow:pct}** trong **{slow_time}**."
 skill.spirit_line.name,Linh Tuyến
-skill.spirit_line.desc,"Dựng một trụ ở chân Chỉ huy và một trụ tại chuột, căng giữa hai trụ một dải sáng rộng 3 m; kẻ địch chạm dải bị choáng và chịu sát thương Phép từng nhịp"
-bestiary.skill.spirit_line.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Một trụ rune dựng dưới chân Chỉ huy, một trụ tại chuột, cách nhau từ 3 m tới 10 m dọc theo hướng tới chuột (chuột gần hơn thì trụ ra 3 m, xa hơn thì dừng ở 10 m, chuột ngay dưới chân thì tia đi theo hướng Chỉ huy nhìn). Giữa hai trụ căng một dải sáng rộng 3 m tồn tại 4 giây. Kẻ địch chạm dải chịu 80%, 104%, 128% sát thương ngay lúc chạm và bị choáng 1,5 giây (chỉ lần chạm đầu; kẻ miễn đẩy lùi như hiệp sĩ cũng bị choáng, riêng boss không bị), rồi mỗi 0,5 giây nữa khi còn chạm chịu thêm sát thương; mỗi kẻ chịu tối đa 5 nhịp trong một lần dùng, rời khỏi dải rồi quay lại cũng không nhận nhịp sớm hơn 0,5 giây sau nhịp trước. Hồi chiêu tính từ lúc bấm. Dải là vật đặt trên sân: Chỉ huy chết hoặc vào chế độ Chỉ huy thì dải vẫn chạy nốt. Dải và trụ không chặn đường, không làm chậm, đẩy hay kéo kẻ địch, quân cũng không đi vòng qua dải. Chỉ có một bậc: thẻ A."
+skill.spirit_line.desc,"Dựng hai trụ rune tại chỗ Chỉ huy và điểm ngắm, nối bằng một dải sáng. Kẻ địch chạm dải sáng chịu sát thương Phép và bị choáng."
+bestiary.skill.spirit_line.notes,"Kích hoạt ngay. Một trụ rune mọc dưới chân Chỉ huy, trụ kia ở điểm ngắm. Hai trụ nối bằng dải sáng dài tối đa **{range}**, tồn tại **{duration}**.\n\nKẻ địch chạm dải sáng chịu **{damage}** sát thương Phép và bị choáng **{stun}** ở lần chạm đầu. Đứng tiếp trong dải sẽ nhận thêm sát thương theo từng nhịp, tối đa **5 lần** mỗi kẻ địch cho một lần dùng."
 skill.mirror_array.name,Kính Trận
-skill.mirror_array.desc,"Dựng năm tấm gương thành hình ngũ giác quanh chỗ chuột; một tia sáng nảy giữa các gương theo hình ngôi sao hai vòng rồi các gương vỡ nổ, gây sát thương Phép"
-bestiary.skill.mirror_array.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Năm tấm gương trồi lên trong 0,3 giây ở năm đỉnh một hình ngũ giác đều bán kính 3 m quanh chỗ chuột (chuột xa hơn 8 m thì tâm nằm ở 8 m trên đường tới chuột), đỉnh đầu theo hướng đang ngắm; vị trí cố định ngay lúc bấm, Chỉ huy đi tiếp được. Rồi một tia rộng 1 m đi từ tâm hình tới gương đầu, nảy sang gương 3, 5, 2, 4 và về gương đầu rồi chạy thêm một vòng y như vậy, 0,12 giây mỗi đoạn. Kẻ địch nằm trên phần tia đã quét qua chịu 120%, 156%, 192% sát thương trong mỗi nửa vòng (tối đa bốn lần), mỗi nửa vòng một lần dù bị nhiều đoạn tia cắt qua. Sau đó các gương vỡ lần lượt từ gương cuối về gương đầu, cách nhau 0,06 giây, mỗi gương nổ bán kính 2 m; mỗi kẻ địch chịu một lần nổ 160%, 208%, 256%. Hồi chiêu tính từ lúc bấm. Gương là vật đặt trên sân: Chỉ huy chết hoặc vào chế độ Chỉ huy thì chúng vẫn chạy nốt. Không gây choáng, làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ A."
+skill.mirror_array.desc,"Triệu hồi các tấm gương xếp hình ngũ giác tại điểm ngắm. Tia sáng phản chiếu giữa các gương theo hình ngôi sao, rồi toàn bộ gương vỡ tung, gây sát thương Phép."
+bestiary.skill.mirror_array.notes,"Kích hoạt ngay. Năm tấm gương xếp hình ngũ giác quanh điểm ngắm, trong tầm tối đa **{cast_range}**. Vị trí gương cố định khi triệu hồi, Chỉ huy di chuyển tự do.\n\nTia sáng rộng **{width}** phản chiếu giữa các gương thành hình ngôi sao hai vòng. Kẻ địch trên đường tia chịu **{damage}** sát thương Phép mỗi lượt tia; một mục tiêu có thể trúng nhiều lượt.\n\nKhi tia kết thúc, năm tấm gương lần lượt vỡ, mỗi vụ nổ gây **{shatter_damage}** sát thương Phép trong bán kính **{radius}**. Gương vẫn hoạt động khi Chỉ huy gục ngã hoặc chuyển sang chế độ Commander."
 skill.ice_lotus.name,Băng Liên
-skill.ice_lotus.desc,"Đặt một bẫy sen băng tại chỗ ngắm (tối đa 10 bẫy, tích tối đa 3 lần dùng); kẻ địch dẫm vào thì sen nở rồi nổ sau 2 giây, gây sát thương Phép và đóng băng mọi kẻ trong vùng nổ"
-bestiary.skill.ice_lotus.notes,"Chỉ huy giơ tay niệm 0,5 giây rồi bẫy sen băng nằm tại chỗ ngắm, trong tầm 10 m, chờ cho tới khi có kẻ địch dẫm vào vòng 2 m quanh nó. Khi đó sen từ từ lớn lên và vòng dưới đất nở dần từ 2 m ra 5 m; đúng 2 giây sau sen nổ: mọi kẻ địch trong vòng 5 m nhận 280%, 364%, 448% sát thương Phép một lần và bị đóng băng 3 giây (đứng im như bị choáng, hoạt ảnh dừng lại, phủ một lớp băng; hiệu ứng này đè lên thời gian chống choáng của chúng, trừ boss chỉ nhận sát thương). Trên sân tối đa 10 bẫy: đặt thêm thì bẫy cũ nhất chưa bị dẫm bị gỡ. Kỹ năng tích tối đa 3 lần dùng: mỗi lần bấm dùng một lần, và mỗi một thời gian hồi chiêu của chính kỹ năng trả lại một lần. Sen là vật đặt trên sân: Chỉ huy lướt, chết hoặc vào chế độ Chỉ huy thì sen vẫn chạy nốt. Không làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ B."
+skill.ice_lotus.desc,"Đặt bẫy sen băng tại điểm ngắm. Kẻ địch bước tới gần thì sen nở rồi phát nổ, gây sát thương Phép và đóng băng. Tích trữ được nhiều lần dùng và đặt được nhiều bẫy cùng lúc."
+bestiary.skill.ice_lotus.notes,"Chỉ huy niệm phép để đặt sen băng tại chỗ chọn, trong tầm **{cast_range}**. Bẫy nằm im tới khi kẻ địch vào trong **{trigger_radius}**.\n\nKhi bị kích hoạt, sen nở rồi sau **{fuse}** phát nổ trong bán kính **{radius}**, gây **{damage}** sát thương Phép và đóng băng kẻ địch **{freeze}**: chúng đứng yên, không hành động được. Boss chỉ chịu sát thương.\n\nTối đa **10 bẫy** trên sân; đặt thêm thì bẫy cũ nhất chưa kích hoạt biến mất. Tích tối đa **3 lần dùng**, mỗi lượt hồi lại theo hồi chiêu. Bẫy vẫn hoạt động khi Chỉ huy lướt, gục ngã hoặc chuyển sang chế độ Commander."
 skill.chain_bolt.name,Xích Lôi
-skill.chain_bolt.desc,"Phóng một tia sét vào kẻ địch gần chuột, rồi nhảy qua sáu lần đánh, mỗi lần mạnh hơn lần trước 25%, gây sát thương Phép và làm choáng 0,3 giây mỗi kẻ trúng"
-bestiary.skill.chain_bolt.notes,"Chỉ huy ném một tia sét từ bàn tay trái, rời tay sau 0,1 giây. Lần đánh đầu rơi vào kẻ địch gần chuột nhất trong tầm 8 m quanh Chỉ huy và cách chuột không quá 2,5 m; quanh chuột không có ai thì chọn kẻ địch gần nhất trong 45 độ phía trước và 8 m; không có ai thì tia đánh xuống đất tại điểm ngắm (giữ trong 8 m), không gây gì nhưng vẫn tính hồi chiêu. Tia nhảy sang kẻ địch gần nhất chưa bị đánh trong vòng 5 m quanh kẻ vừa trúng (hoặc quanh chỗ nó đứng nếu nó đã chết), cách nhau 0,08 giây, tổng cộng sáu lần đánh. Lần đầu gây 25%, 32%, 40% sát thương Phép, mỗi lần sau mạnh hơn lần trước 25%, nên lần thứ sáu gây khoảng 76%, 98%, 122%. Hết kẻ địch mới trong tầm nhảy thì các lần còn lại đều đánh xuống kẻ cuối cùng với 50% sát thương của lần đó; kẻ ấy đã chết thì chuỗi dừng. Hồi chiêu tính từ lúc bấm; đã phóng thì tia chạy hết dù Chỉ huy lướt hay bị cắt. Mỗi kẻ địch trúng đòn bị choáng 0,3 giây (kẻ vừa bị choáng chưa hết thời gian chống choáng thì không choáng lại). Không làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ B."
+skill.chain_bolt.desc,"Phóng tia sét vào kẻ địch gần điểm ngắm, rồi sét nhảy qua các mục tiêu lân cận. Mỗi lần nhảy mạnh hơn lần trước và làm choáng kẻ địch trúng đòn."
+bestiary.skill.chain_bolt.notes,"Chỉ huy phóng tia sét vào kẻ địch gần điểm ngắm nhất, trong **{radius}** quanh điểm ngắm và **{range}** quanh Chỉ huy. Không có ai ở đó thì tia tìm kẻ địch phía trước trong **{range}**; vẫn không có thì đánh xuống đất, không gây sát thương.\n\nLần đánh đầu gây **{damage}** sát thương Phép, rồi tia nhảy sang kẻ địch gần nhất chưa trúng trong **{jump_range}**, tối đa **{strikes:num} lần đánh**, mỗi lần mạnh hơn lần trước **25%**. Kẻ trúng sét bị choáng **{stun}**.\n\nHết mục tiêu mới trong tầm nhảy, các lần đánh còn lại dồn vào kẻ cuối với nửa sát thương; kẻ đó gục thì chuỗi dừng. Kẻ đang kháng choáng không bị choáng lại."
 skill.star_shower.name,Tinh Vũ
-skill.star_shower.desc,"Giơ tay 0,5 giây mở một vòng bán kính 4 m tại chỗ chuột; ba mươi ngôi sao lần lượt rơi xuống những điểm ngẫu nhiên trong vòng và nổ; mỗi sao đáp xuống gây sát thương Phép cho mọi kẻ địch trong vòng"
-bestiary.skill.star_shower.notes,"Chỉ huy giơ tay 0,5 giây và đứng yên trong lúc đó. Một vòng bán kính 4 m mở trên đất tại chỗ chuột lúc bấm (chuột xa hơn 12 m thì vòng nằm ở 12 m trên đường tới chuột) và đứng yên ở đó. Cứ 0,1 giây một điểm rơi được chọn ngẫu nhiên trong vòng, tổng cộng ba mươi điểm; điểm đầu chọn ngay lúc bấm. Mỗi sao chạm đất 0,35 giây sau khi điểm được chọn và nổ bán kính 1,5 m (chỉ để nhìn). Mỗi lần một sao chạm đất, mọi kẻ địch trong vòng 4 m (đo tới thân), dù sao rơi ở đâu trong vòng, nhận sát thương Phép 13%, 17%, 21% một lần; kẻ đứng trong vòng suốt đợt nhận ba mươi lần. Lướt, bị choáng, chết hoặc vào chế độ Commander trong 0,5 giây giơ tay thì dừng chọn điểm: các điểm đã chọn vẫn rơi. Hồi chiêu tính từ lúc bấm. Tinh Vũ không làm choáng, làm chậm, đẩy hay kéo kẻ địch."
+skill.star_shower.desc,"Gọi mưa sao xuống vùng tại điểm ngắm. Mỗi ngôi sao rơi gây sát thương Phép lên mọi kẻ địch trong vùng."
+bestiary.skill.star_shower.notes,"Chỉ huy niệm phép **0.5 s**. Vùng sao rơi bán kính **{radius}** hiện ở điểm ngắm, trong tầm **{cast_range}**, rồi ba mươi ngôi sao lần lượt rơi vào những chỗ ngẫu nhiên trong vùng.\n\nMỗi ngôi sao chạm đất gây **{damage}** sát thương Phép cho mọi kẻ địch còn đứng trong vùng."
 skill.after_image.name,Tàn Ảnh
-skill.after_image.desc,"Lướt tới trước một đoạn như lướt thường (có khung bất tử), không cần niệm, để lại một ảnh cáo tại chỗ xuất phát; 0,5 giây sau ảnh vỡ, gây sát thương Phép quanh nó. Tích tối đa 3 lần dùng"
-bestiary.skill.after_image.notes,"Bấm là lướt ngay theo hướng ngắm, xa bằng và bất tử bằng một cú lướt thường, không có thời gian niệm và không dùng hồi chiêu của lướt thường. Tại chỗ bắt đầu lướt để lại một ảnh đông cứng ở tư thế lúc ấy. 0,5 giây sau ảnh vỡ như kính: mọi kẻ địch trong vòng 4 m quanh ảnh nhận sát thương Phép một lần, 93%, 121%, 149%. Sau mỗi cú lướt phải chờ hết cú lướt và thêm 0,1 giây hồi phục mới bấm lướt tiếp được. Kỹ năng tích tối đa 3 lần dùng: mỗi lần bấm dùng một, và mỗi một phần ba thời gian hồi chiêu của kỹ năng trả lại một lần; số lần còn lại hiện ở góc phải biểu tượng. Ảnh là vật để lại: Chỉ huy chết hoặc vào chế độ Chỉ huy thì ảnh vẫn nổ. Không đẩy, làm chậm hay giữ chân kẻ địch. Chỉ có một bậc: thẻ B."
+skill.after_image.desc,"Lướt nhanh về trước, để lại phân thân ở chỗ xuất phát. Phân thân vỡ tung ngay sau đó, gây sát thương Phép quanh nó. Tích trữ được nhiều lần dùng."
+bestiary.skill.after_image.notes,"Kích hoạt để lướt ngay theo hướng ngắm.\n\nPhân thân xuất hiện ở chỗ bắt đầu lướt; sau **0.5 s** nó vỡ tan, gây **{damage}** sát thương Phép cho kẻ địch trong bán kính **{radius}**.\n\nTích tối đa **3 lần dùng**, mỗi lượt hồi lại dần theo hồi chiêu."
 skill.moon_beat.name,Nhịp Nguyệt
-skill.moon_beat.desc,"Một vòng sáng co về vạch đích quanh Chỉ huy, ba nhịp liên tiếp, mỗi nhịp 0,8 giây. Bấm lại phím skill đúng lúc vòng chạm vạch (sai lệch tối đa 0,25 giây) thì sóng nổ rộng 6 m gây sát thương Phép; bấm trượt hoặc không bấm thì chỉ có sóng nhỏ rộng 3,5 m với nửa sát thương. Đúng cả ba nhịp thì sóng cuối gấp ba sát thương và làm choáng 2 giây"
-bestiary.skill.moon_beat.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Một vòng sáng sáng rõ co đều từ 4 m về vạch đích mờ ở 1 m quanh chân Chỉ huy và đi theo Chỉ huy; ba nhịp liên tiếp, mỗi nhịp 0,8 giây, có tiếng gõ ở đầu nhịp và tiếng chuông đúng lúc vòng chạm vạch. Nhịp chạy theo giờ thật, đứng yên khi Pause; chơi ở tốc độ x2, x3 thì vòng không co nhanh hơn. Bấm lại phím của skill trong vòng 0,25 giây trước hoặc sau lúc vòng chạm vạch là đúng nhịp (vạch đích dày lên đúng trong khoảng đó): sóng nổ ngay lúc bấm, rộng 6 m quanh chỗ Chỉ huy đứng, mỗi kẻ địch trúng một lần, 150%, 195%, 240% sát thương Phép. Khoảng 0,25 giây sau chạm vạch kéo sang đầu nhịp kế: một lần bấm ở đó vẫn tính cho nhịp vừa qua nếu nhịp ấy chưa có lần bấm nào. Mỗi nhịp chỉ nhận lần bấm đầu tiên; bấm thêm bị bỏ qua. Bấm sớm, bấm muộn, không bấm, hoặc bị choáng không bấm được thì nhịp đó trượt: hết khoảng cho phép, sóng nhỏ rộng 3,5 m nổ với nửa sát thương. Đúng nhịp cả ba lần thì sóng thứ ba gây gấp ba sát thương và làm choáng 2 giây mọi kẻ nó trúng (boss không bị choáng). Ba chấm nhỏ dưới chân cho biết từng nhịp đúng hay trượt. Chỉ nhịp thứ ba đúng nhịp mới rung màn hình và khựng ngắn. Hồi chiêu tính từ lúc hiệu lực kết thúc. Chỉ huy chết hoặc vào chế độ Chỉ huy thì skill mất. Không đẩy, làm chậm hay giữ chân kẻ địch. Chỉ có một bậc: thẻ B."
+skill.moon_beat.desc,"Tung một chuỗi nhịp sóng quanh Chỉ huy. Bấm lại kỹ năng đúng lúc vòng sáng chạm vạch để ra sóng lớn. Canh đúng mọi nhịp thì sóng cuối mạnh hơn hẳn và làm choáng kẻ địch."
+bestiary.skill.moon_beat.notes,"Kích hoạt để bắt đầu ba nhịp liên tiếp. Vòng sáng co dần về vạch quanh chân Chỉ huy; khi chạm vạch, bấm lại phím kỹ năng.\n\nBấm trong khoảng **0.25 s** trước hoặc sau lúc chạm vạch tạo sóng lớn bán kính **{radius}**, gây **{damage}** sát thương Phép. Bấm sớm, muộn hoặc bỏ lỡ thì sóng vẫn nổ nhưng nhỏ hơn và chỉ bằng một nửa sát thương.\n\nĐúng cả ba nhịp thì sóng cuối gây sát thương gấp **{perfect_mult:num} lần** và làm choáng **{stun}**; boss không bị choáng. Ba dấu dưới chân Chỉ huy cho biết nhịp nào đúng, nhịp nào lỡ."
 skill.star_chart.name,Tinh Đồ
-skill.star_chart.desc,"Khi Tinh Đồ nằm trong ô, mỗi lần Chỉ huy lướt để lại một ngôi sao tại chỗ bắt đầu lướt trong 30 giây, tối đa 4 sao. Bấm Tinh Đồ: các sao trong 15 m nối với chỗ Chỉ huy đứng thành một vùng, 0,6 giây sau cả vùng nổ, gây sát thương Phép, thêm sát thương cho mỗi sao dùng và làm choáng 3 giây (trừ boss). Không có sao thì vùng là vòng tròn bán kính 3 m"
-bestiary.skill.star_chart.notes,"Bấm là có hiệu lực ngay, Chỉ huy không đứng lại niệm. Chừng nào Tinh Đồ còn nằm trong một ô skill (kể cả lúc đang hồi chiêu), mỗi lần Chỉ huy lướt (lướt thường hay lướt của Tàn Ảnh) thì một ngôi sao lớn hiện ra trong 30 giây tại đúng chỗ bắt đầu lướt. Dùng skill không để lại sao. Tối đa 4 sao: sao thứ năm đẩy sao cũ nhất đi. Sao mờ dần trong 2 giây cuối. Khi bấm Tinh Đồ, các sao trong 15 m quanh Chỉ huy (đo trên mặt đất) được dùng hết; sao xa hơn vẫn đứng đó cho lần sau. Chỗ Chỉ huy đứng lúc bấm luôn là một đỉnh. Không có sao: vùng là vòng tròn bán kính 3 m quanh Chỉ huy (thẻ phóng bán kính này). Một sao: dải rộng 3 m từ Chỉ huy tới sao. Từ hai sao trở lên: đa giác lồi bao Chỉ huy và các sao, nới ra 1 m; nếu các đỉnh gần thẳng hàng thì vùng rộng ít nhất 3 m. Hai đỉnh cách nhau chưa tới 0,5 m được tính là một. Vùng được chốt lúc bấm và không đi theo Chỉ huy. 0,6 giây sau, cả vùng nổ một lần: kẻ địch nào có thân chạm vùng chịu 460%, 600%, 735% sát thương Phép và bị choáng 3 giây (boss không bị choáng), cộng 80%, 104%, 128% cho mỗi sao đã dùng. Vùng vẫn nổ nếu Chỉ huy chết hoặc đã đi chỗ khác. Hồi chiêu tính từ lúc bấm. Sao mất khi bắt đầu lượt chơi mới, khi Chỉ huy chết, khi vào thị trấn, khi vào hoặc ra phòng Thử thách Hiểm họa, hoặc khi Tinh Đồ rời khỏi ô; đổi sang ô khác thì sao còn. Ô skill hiện 4 chấm nhỏ cho số sao đang trong tầm 15 m. Không gây choáng, làm chậm, đẩy hay kéo kẻ địch. Chỉ có một bậc: thẻ S."
+skill.star_chart.desc,"Khi trang bị Tinh Đồ, mỗi lần Chỉ huy lướt để lại một ngôi sao. Kích hoạt để nối các sao gần đó thành vùng ma pháp rồi cho nổ, gây sát thương Phép và làm choáng. Càng nhiều sao, vụ nổ càng mạnh."
+bestiary.skill.star_chart.notes,"Khi Tinh Đồ nằm trong một ô kỹ năng, mỗi lần Chỉ huy lướt để lại một ngôi sao ở chỗ bắt đầu, tồn tại **30 s**, tối đa **4 sao**; thêm sao khi đã đủ thì sao cũ nhất biến mất.\n\nKích hoạt thì các sao trong **15 m** quanh Chỉ huy nối với chỗ đứng hiện tại thành vùng ma pháp. Không có sao thì vùng là vòng tròn bán kính **{radius}** quanh Chỉ huy.\n\nSau **0.6 s**, cả vùng phát nổ, gây **{damage}** sát thương Phép, cộng thêm **{star_damage}** cho mỗi sao đã dùng, và làm choáng **{stun}**. Boss chịu sát thương nhưng không bị choáng.\n\nSao ngoài **15 m** không bị tiêu, dùng được lần sau."
+skill.fourth_edge.name,Kiếm Khí Thứ Tư
+skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
+bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **40 / 60 / 80%** sát thương kiếm và xuyên thêm **1 / 2 / 3** quân sau quân đầu tiên."
+skill.aftershock.name,Dư Chấn
+skill.aftershock.desc,Nhát kiếm trúng từ **ba** quân trở lên làm đất nổ tung ngay chỗ chém và đẩy lùi quân.
+bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **50 / 75 / 100%** sát thương kiếm lên mọi quân trong bán kính **3 / 3.25 / 3.5 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
+skill.perfect_rhythm.name,Nhịp Hoàn Hảo
+skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi nhát trước kết thúc để chém một đòn hoàn hảo.
+bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.18 / 0.22 / 0.26 giây** sau khi nhát trước kết thúc gây thêm **60 / 80 / 100%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
+skill.frost_edge.name,Lưỡi Băng
+skill.frost_edge.desc,Mỗi nhát kiếm phủ một lớp lạnh lên quân. Đủ lớp thì quân đóng băng.
+bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **4 / 3 / 3** lớp thì quân đóng băng **1 / 1 / 1.5 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
+skill.corpse_blast.name,Xác Nổ
+skill.corpse_blast.desc,"Quân bị Chỉ huy hạ có cơ hội nổ tung, gây sát thương theo máu tối đa của nó."
+bestiary.skill.corpse_blast.notes,"**20 / 30 / 40%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."
+skill.kill_streak.name,Chuỗi Giết
+skill.kill_streak.desc,Hạ quân liên tục để tăng tốc đánh. Ngừng tay quá lâu thì mất chuỗi.
+bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **5 / 6 / 8%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
+skill.soul_harvest.name,Thu Hồn
+skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu các kỹ năng còn hồi lâu.
+bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.5 / 0.75 / 1 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
+skill.spell_echo.name,Dư Âm Phép
+skill.spell_echo.desc,"Sau khi dùng kỹ năng, **ba** nhát kiếm kế tiếp mỗi nhát phóng thêm một lưỡi phép."
+bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **30 / 45 / 60%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
+skill.spirit_charge.name,Tích Linh Lực
+skill.spirit_charge.desc,Đòn kiếm trúng tích linh lực. Đầy thì kỹ năng kế tiếp mạnh hơn.
+bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **8 / 7 / 6** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **30 / 45 / 60%** sát thương rồi linh lực về 0."
+skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
+skill.elemental_resonance.desc,Một quân trúng cả kỹ năng Vật lý lẫn kỹ năng Phép trong thời gian ngắn sẽ nổ cộng hưởng.
+bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **80 / 120 / 160%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."

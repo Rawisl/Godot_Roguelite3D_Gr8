@@ -3,6 +3,12 @@
 [ext_resource type="Script" uid="uid://bhvb8qtrtny26" path="res://ui/screens/boss_intro.gd" id="1_bintro"]
 [ext_resource type="Resource" uid="uid://dmtjvtt64ofto" path="res://data/bosses/bulwark_boss.tres" id="2_blwk"]
 [ext_resource type="Resource" uid="uid://d4bsu15pbr3do" path="res://data/bosses/skeletal_centipede_boss.tres" id="2_cent"]
+[ext_resource type="Resource" uid="uid://dsfg755b4eij0" path="res://data/bosses/ice_golem_boss.tres" id="2_golem"]
+[ext_resource type="Resource" uid="uid://crq8wnke6ugow" path="res://data/bosses/cave_jailer_boss.tres" id="2_cave_jailer"]
+[ext_resource type="Resource" uid="uid://csq1hbspvp3b8" path="res://data/bosses/cave_shield_boss.tres" id="2_cave_shield"]
+[ext_resource type="Resource" uid="uid://dp3dragpr5ex6" path="res://data/bosses/cave_priest_boss.tres" id="2_cave_priest"]
+[ext_resource type="Resource" uid="uid://dvvvh31eavm3r" path="res://data/bosses/cave_crystal_boss.tres" id="2_cave_crystal"]
+[ext_resource type="Resource" uid="uid://cm0svujnmhh2t" path="res://data/bosses/cave_abyss_boss.tres" id="2_cave_abyss"]
 [ext_resource type="Resource" uid="uid://1ky3kjn7uot2" path="res://data/bosses/necromancer_boss.tres" id="2_necro"]
 [ext_resource type="Texture2D" uid="uid://bs1qm0yx4mf1r" path="res://art/icons/shield_icon.png" id="3_shield"]
 [ext_resource type="Script" uid="uid://bhfhlrn5orfb" path="res://common/boss_data.gd" id="4_bdata"]
@@ -17,7 +23,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_bintro")
-bosses = Array[ExtResource("4_bdata")]([ExtResource("2_blwk"), ExtResource("2_cent"), ExtResource("2_necro")])
+bosses = Array[ExtResource("4_bdata")]([ExtResource("2_blwk"), ExtResource("2_cent"), ExtResource("2_golem"), ExtResource("2_cave_jailer"), ExtResource("2_cave_shield"), ExtResource("2_cave_priest"), ExtResource("2_cave_crystal"), ExtResource("2_cave_abyss"), ExtResource("2_necro")])
 
 [node name="Top" type="MarginContainer" parent="." unique_id=163728926]
 unique_name_in_owner = true

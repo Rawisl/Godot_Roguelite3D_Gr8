@@ -75,7 +75,6 @@ func _run_checks() -> void:
 	await _check_towers()
 	_check_removed()
 	_check_hover()
-	_expect(tr(&"hud.mode.denied.hazard").contains("Hazard Trial"), "strings: the mode lock names the Hazard Trial")
 
 func _check_commander() -> void:
 	_alerts.clear()

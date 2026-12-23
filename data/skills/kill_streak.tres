@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dvg3r5h8w6yxs"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" uid="uid://blvlmiaqda8jg" path="res://art/icons/skills/kill_streak_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://bbt0aw6i7qq36" path="res://art/icons/skills/kill_streak_icon_plain.png" id="3_plain"]
+[ext_resource type="Script" uid="uid://dpv3e366o5lp" path="res://systems/skill/passive/kill_streak_passive.gd" id="4_effect"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"kill_streak"
+kind = 1
+name_key = &"skill.kill_streak.name"
+description_key = &"skill.kill_streak.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+passive_effect = ExtResource("4_effect")
+values = Dictionary[StringName, PackedFloat32Array]({
+&"max_stacks": PackedFloat32Array(5, 5, 5),
+&"speed_per_stack": PackedFloat32Array(0.05, 0.06, 0.08),
+&"streak_gap": PackedFloat32Array(2, 2, 2)
+})

@@ -6,4 +6,5 @@
 script = ExtResource("1_cfg")
 shard_costs = PackedInt32Array(2, 4, 8, 16, 32)
 damage_step_by_tier = PackedFloat32Array(0.03, 0.04, 0.06, 0.08)
+pool_tier_min = PackedInt32Array(5, 5, 5, 2)
 starter_cards = Array[StringName]([&"whirlwind:C", &"whirlwind:B", &"sword_wave:C", &"sword_wave:B", &"firebomb:C", &"firebomb:B", &"ground_pound:C", &"ground_pound:B", &"sky_blade:C", &"sky_blade:B", &"triple_dash:B", &"triple_dash:A", &"vortex_pull:B", &"vortex_pull:A", &"blade_tempest:B", &"blade_tempest:A", &"blade_rain:A", &"blade_rain:S", &"gravity_well:A", &"gravity_well:S"])

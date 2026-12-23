@@ -210,9 +210,14 @@ func living_enemies() -> Array[Node]:
 
 ## Metres from the commander to the nearest enemy on the ground plane, INF with none.
 func nearest_enemy_distance() -> float:
+	return nearest_distance(living_enemies())
+
+
+## The same among these units.
+func nearest_distance(units: Array[Node]) -> float:
 	var at := commander().global_position
 	var nearest := INF
-	for unit: Enemy in living_enemies():
+	for unit: Enemy in units:
 		var off := unit.global_position - at
 		nearest = minf(nearest, Vector2(off.x, off.z).length())
 	return nearest

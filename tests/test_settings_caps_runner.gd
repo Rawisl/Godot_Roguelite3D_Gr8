@@ -1,11 +1,10 @@
 extends Node
-## Test for the readable Settings text: the ink theme on the content, the brighter title, and the
+## Test for the readable Settings text: the rough wood theme on the content, the brighter title, and the
 ## capital letters on labels, buttons, dropdown items and tab titles (the e-mail keeps its case,
 ## and a button that a tab rewrites later is fixed again when the tab changes).
 ## Not shipped. Run with F6 or headless, prints OK/FAIL per case then quits.
 
 const SETTINGS_SCENE := preload("res://ui/screens/settings.tscn")
-const INK := Color(0.93, 0.9, 1, 1)
 
 var _pass := 0
 var _fail := 0
@@ -26,8 +25,8 @@ func _run() -> void:
 	var title: Label = settings.get_node("%Title")
 	var tabs: TabContainer = settings.get_node("%Tabs")
 
-	test_settings_content_uses_the_ink_theme(back)
-	test_ink_theme_leaves_the_font_from_the_wood_theme(back)
+	test_settings_content_uses_the_rough_wood(back, tabs)
+	test_rows_keep_the_font_of_the_wood_theme(tabs)
 	test_title_is_brighter_and_less_cracked(title)
 	test_labels_render_in_capitals(settings)
 	test_back_button_text_is_upper_case(back)
@@ -40,13 +39,16 @@ func _run() -> void:
 	settings.queue_free()
 
 
-func test_settings_content_uses_the_ink_theme(back: Button) -> void:
-	_check("settings content uses the ink theme", back.get_theme_color(&"font_color", &"Button") == INK)
+func test_settings_content_uses_the_rough_wood(back: Button, tabs: TabContainer) -> void:
+	_check("settings content is of rough wood", back.get_theme_stylebox(&"normal") is ChestPlate
+		and tabs.get_theme_stylebox(&"panel") is ChestBoard and tabs.get_theme_stylebox(&"tab_selected") is ChestPlate)
+	var words := tabs.get_theme_color(&"font_color", &"Label")
+	_check("the words are light on the dark board", words.get_luminance() > 0.6)
 
 
-func test_ink_theme_leaves_the_font_from_the_wood_theme(back: Button) -> void:
-	var font := back.get_theme_font(&"font", &"Button")
-	_check("ink theme leaves the font from the wood theme",
+func test_rows_keep_the_font_of_the_wood_theme(tabs: TabContainer) -> void:
+	var font := tabs.get_theme_font(&"font", &"Label")
+	_check("rough wood theme leaves the font from the wood theme",
 		font != null and font.resource_path.ends_with("castle_serif_vi.tres"))
 
 
