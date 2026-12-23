@@ -670,6 +670,97 @@ debug.cheat.summon_near,Triệu hồi cạnh chỉ huy
 debug.cheat.summon_crowd,Thả {value} Grunt quanh chỉ huy
 debug.cheat.ai_debug,Hiện trạng thái AI
 debug.cheat.reveal_book,Mở hết toàn trí thư
+debug.boss_lab.call,Gọi lại
+debug.boss_lab.free,Boss tự đánh
+debug.boss_lab.immortal,Bất tử (chỉ huy và cổng)
+debug.boss_lab.slow,Quay chậm x0.3
+debug.boss_lab.demons,Thả 3 quỷ cạnh boss
+debug.boss_lab.hint,"Enter: ra chiêu đang chọn. PageUp: ẩn, hiện bảng"
+debug.boss_lab.move,Ra chiêu
+debug.boss_lab.move_repeat,Lặp lại chiêu này
+debug.boss_lab.move_none,Gọi boss trước
+debug.boss_lab.move_stage,{move} (GĐ {stage})
+debug.move.black_dragon.claw,Cào
+debug.move.black_dragon.bite,Đớp
+debug.move.black_dragon.tail,Quét đuôi
+debug.move.black_dragon.wing_beat,Đập cánh
+debug.move.black_dragon.black_breath,Phun lửa
+debug.move.black_dragon.fire_sweep,Quét quạt lửa
+debug.move.black_dragon.dark_roar,Gầm tối
+debug.move.black_dragon.fire_orbs,Cầu lửa
+debug.move.black_dragon.fire_rain,Bay vòng rải lửa
+debug.move.black_dragon.chase_fire,Lướt đuổi thả lửa
+debug.move.black_dragon.landing,Vọt cao rồi đáp
+debug.move.brood_queen.claw,Cào
+debug.move.brood_queen.tail_lash,Quật đuôi
+debug.move.brood_queen.mother_breath,Phun lửa hình nón
+debug.move.brood_queen.lay_eggs,Đẻ trứng
+debug.move.brood_queen.nest_fire,Đốt ổ
+debug.move.brood_queen.brood_call,Gọi con
+debug.move.brood_queen.shelter,Che con
+debug.move.brood_queen.feeding,Ăn quỷ
+debug.move.brood_queen.menace_flight,Bay dọa
+debug.move.brood_queen.emergency_clutch,Lứa trứng cuối
+debug.move.abyss_duelist.three_cuts,Chuỗi chém
+debug.move.abyss_duelist.guard,"Thủ thế, phản đòn"
+debug.move.abyss_duelist.pierce,Đâm xuyên
+debug.move.abyss_duelist.sword_wave,Sóng kiếm
+debug.move.abyss_duelist.backstep_trap,Lùi bẫy rồi bổ trời
+debug.move.abyss_duelist.sky_cleave,Bổ trời
+debug.move.abyss_duelist.spin,Xoay kiếm
+debug.move.abyss_duelist.echo,Ảnh kiếm
+debug.move.abyss_duelist.duel,Thách đấu
+debug.move.abyss_duelist.twin_flurry,Song kiếm liên hoàn
+debug.move.abyss_duelist.final_duel,Đấu cuối
+debug.move.shadow_dragon.shadow_bite,Đớp
+debug.move.shadow_dragon.void_breath,Phun hơi khóa kỹ năng
+debug.move.shadow_dragon.shadow_sink,Lặn bóng
+debug.move.shadow_dragon.shadow_hands,Tay bóng
+debug.move.shadow_dragon.rend,Xé không gian
+debug.move.shadow_dragon.shadow_dash,Lao bóng
+debug.move.shadow_dragon.night_veil,Màn đêm
+debug.move.shadow_dragon.split,Phân thân
+debug.move.shadow_dragon.swap,Đổi chỗ
+debug.move.shadow_dragon.eclipse,Nhật thực
+debug.move.sacrifice_hierophant.blood_scythe,Lưỡi hái
+debug.move.sacrifice_hierophant.blood_orbs,Cầu máu
+debug.move.sacrifice_hierophant.sacrifice_demon,Hiến quỷ
+debug.move.sacrifice_hierophant.call_offerlings,Gọi kẻ hiến tế
+debug.move.sacrifice_hierophant.raise_altar,Dựng bệ
+debug.move.sacrifice_hierophant.blood_chain,Xích máu
+debug.move.sacrifice_hierophant.ring_of_sacrifice,Vòng tế
+debug.move.sacrifice_hierophant.blood_rain,Mưa máu
+debug.move.sacrifice_hierophant.grasp_spots,Tay từ đốm đen
+debug.move.sacrifice_hierophant.trade_lives,Đổi mạng
+debug.move.sacrifice_hierophant.death_seal,Ấn tử
+debug.move.sacrifice_hierophant.last_rite,Tự hiến cuối
+debug.move.chained_dragon.chain_lunge,Phóng cổ
+debug.move.chained_dragon.chain_sweep,Quật xích
+debug.move.chained_dragon.binding_breath,Hơi trói
+debug.move.chained_dragon.chain_stakes,Cọc xích
+debug.move.chained_dragon.chain_hook,Móc xích
+debug.move.chained_dragon.demon_chains,Nối quỷ
+debug.move.chained_dragon.break_leg_chain,Phá xích chân
+debug.move.chained_dragon.rush,Húc
+debug.move.chained_dragon.break_wing_chain,Phá xích cánh
+debug.move.chained_dragon.dive,Bổ nhào
+debug.move.chained_dragon.free_roar,Gầm tự do
+debug.move.demon_lord.great_cleave,Bổ kiếm
+debug.move.demon_lord.wide_sweep,Quét nửa vòng
+debug.move.demon_lord.armour_stomp,Đập hai tay
+debug.move.demon_lord.lord_chain,Ném xích
+debug.move.demon_lord.throne_of_fire,"Cắm kiếm, vòng lửa"
+debug.move.demon_lord.open_gates,Mở cổng gọi quỷ
+debug.move.demon_lord.soul_drain,Hút đốm đen
+debug.move.demon_lord.shade_black,Bóng Hắc long
+debug.move.demon_lord.shade_shadow,Bóng Ảnh long
+debug.move.demon_lord.shade_chained,Bóng Xích long
+debug.move.demon_lord.shade_brood,Bóng Long hậu
+debug.move.demon_lord.wing_glide,Lướt cánh
+debug.move.demon_lord.pounce,Nhảy cao giáng xuống
+debug.move.demon_lord.lord_combo,Liên hoàn 3 chiêu
+debug.move.demon_lord.abyss_eye,Mắt vực thẳm
+debug.move.demon_lord.black_apocalypse,Tận thế
 menu.credits,Ghi công
 credits.title,Ghi công
 credits.subtitle,Đồ án SE116
