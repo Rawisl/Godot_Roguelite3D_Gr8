@@ -4,17 +4,73 @@ signal finished
 
 const FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 const GOLD := Color("ffc570")
+@export_range(0.04, 0.4, 0.01) var seconds_per_word := 0.12
+@export_range(0.05, 0.5, 0.01) var word_fade_seconds := 0.20
 
+const TEXT_SIZE := 25
+const TEXT_WIDTH := 810.0
 var pages: Array
 var crop_offsets: Array[int]
 var page := 0
+var _word_pattern := RegEx.create_from_string(r"\S+")
+var _words: Array[RegExMatch]
+var _positions := PackedVector2Array()
+var _starts := PackedFloat64Array()
+var _elapsed := 0.0
+var _duration := 0.0
 @onready var artwork: Node2D = $Artwork
 
 
 func _ready() -> void:
     artwork.draw.connect(_draw_artwork)
     resized.connect(artwork.queue_redraw)
+    _start_page()
+
+
+func _start_page() -> void:
     artwork.queue_redraw()
+    var line: String = pages[page][2]
+    _words = _word_pattern.search_all(line)
+    _positions.clear()
+    _starts.clear()
+    _elapsed = 0.0
+    var start := 0.0
+    var cursor := Vector2.ZERO
+    var space := FONT.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+    for word in _words:
+        var text := word.get_string()
+        var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+        var new_line := word.get_start() > 0 and line[word.get_start() - 1] == "\n"
+        if new_line or cursor.x + width > TEXT_WIDTH:
+            cursor.x = 0
+            cursor.y += FONT.get_height(TEXT_SIZE)
+        _positions.append(cursor)
+        _starts.append(start)
+        cursor.x += width + space
+        start += seconds_per_word
+        if text.right(1) in [".", "!", "?", "…"]:
+            start += 0.18
+        elif text.ends_with(","):
+            start += 0.08
+    _duration = 0.0 if _starts.is_empty() else _starts[-1] + word_fade_seconds
+    set_process(_duration > 0.0)
+    queue_redraw()
+
+
+func _process(delta: float) -> void:
+    _elapsed += delta
+    if _elapsed >= _duration:
+        set_process(false)
+    queue_redraw()
+
+
+func _draw_dialogue() -> void:
+    for i in _words.size():
+        if _elapsed < _starts[i]:
+            break
+        var opacity := smoothstep(0.0, word_fade_seconds, _elapsed - _starts[i])
+        draw_string(FONT, Vector2(223, 599) + _positions[i], _words[i].get_string(),
+            HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, Color(1, 1, 1, opacity))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -38,13 +94,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _turn(step: int) -> void:
+    if step > 0 and is_processing():
+        set_process(false)
+        _elapsed = _duration
+        queue_redraw()
+        return
+    if step < 0 and page == 0:
+        return
     if page + step == pages.size():
         page = 0
+        _start_page()
         finished.emit()
-    else:
-        page = maxi(0, page + step)
-    artwork.queue_redraw()
-    queue_redraw()
+        return
+    page += step
+    _start_page()
 
 
 func _draw_artwork() -> void:
@@ -70,9 +133,11 @@ func _draw() -> void:
     draw_style_box(box, Rect2(176, 536, 928, 137))
     draw_style_box(box, Rect2(520, 513, 240, 44))
     draw_string(FONT, Vector2(520, 543), pages[page][1], HORIZONTAL_ALIGNMENT_CENTER, 240, 21, GOLD)
-    draw_multiline_string(FONT, Vector2(223, 599), pages[page][2], HORIZONTAL_ALIGNMENT_LEFT, 810, 25)
+    _draw_dialogue()
     var first_dot := 640 - 8 * (pages.size() - 1)
     for i in pages.size():
         draw_circle(Vector2(first_dot + 16 * i, 655), 3.5, GOLD if i == page else Color("555862"))
+    if is_processing():
+        return
     for x in [1050, 1062]:
         draw_polyline(PackedVector2Array([Vector2(x, 628), Vector2(x+8, 637), Vector2(x, 646)]), GOLD, 4, true)
