@@ -9,109 +9,128 @@ const AURA_LOOK := preload("res://art/vfx/demon/looks/abyss.tres")
 ## Seconds the power takes to spread over the armour, and to go.
 const AURA_TIME := 0.18
 const OWN_POSES: Dictionary[StringName, Dictionary] = {
-	&"guard": {"ArmR": [Vector3(-78, -46, 0), Vector3(-78, -46, 0)],
-			"Weapon": [Vector3(-42, 0, 18), Vector3(-42, 0, 18)], "ArmL": [Vector3(-62, 38, 0), Vector3(-62, 38, 0)],
-			"Body": [Vector3(12, 16, 0), Vector3(12, 16, 0)], "Head": [Vector3(-8, -12, 0), Vector3(-8, -12, 0)],
-			"LegL": [Vector3(-24, 0, 0), Vector3(-24, 0, 0)], "LegR": [Vector3(26, 0, 0), Vector3(26, 0, 0)]},
+	&"guard": {"ArmR": [Vector3(-78, -46, 0), Vector3(-78, -46, 0)], "ForeR": [Vector3(-38, 0, 0), Vector3(-38, 0, 0)],
+			"Weapon": [Vector3(-4, 0, 18), Vector3(-4, 0, 18)], "ArmL": [Vector3(-62, 38, 0), Vector3(-62, 38, 0)],
+			"ForeL": [Vector3(-70, 0, 0), Vector3(-70, 0, 0)], "Body": [Vector3(12, 16, 0), Vector3(12, 16, 0)],
+			"Head": [Vector3(-8, -12, 0), Vector3(-8, -12, 0)], "LegL": [Vector3(-24, 0, 0), Vector3(-24, 0, 0)],
+			"LegR": [Vector3(26, 0, 0), Vector3(26, 0, 0)]},
 	# A cut coils the body one way and throws it the other. As the arm swings the blade lies out along it, so that it is
 	# the steel that cuts; the head stays on whoever is cut at.
-	&"sweep": {"ArmR": [Vector3(-62, 104, 0), Vector3(-74, -98, 0)], "Weapon": [Vector3(-34, 0, 0), Vector3(66, 0, 0)],
-			"ArmL": [Vector3(-34, 0, -24), Vector3(42, 0, -46)], "Body": [Vector3(10, 58, -6), Vector3(22, -60, 8)],
+	&"sweep": {"ArmR": [Vector3(-62, 104, 0), Vector3(-74, -98, 0)], "ForeR": [Vector3(-70, 0, 0), Vector3(28, 0, 0)],
+			"Weapon": [Vector3(36, 0, 0), Vector3(38, 0, 0)], "ArmL": [Vector3(-34, 0, -24), Vector3(42, 0, -46)],
+			"ForeL": [Vector3(-55, 0, 0), Vector3(-20, 0, 0)], "Body": [Vector3(10, 58, -6), Vector3(22, -60, 8)],
 			"Head": [Vector3(-6, -40, 0), Vector3(-12, 40, 0)], "LegL": [Vector3(-10, 0, 0), Vector3(-42, 0, 0)],
 			"LegR": [Vector3(30, 0, 0), Vector3(40, 0, 0)]},
-	&"back_cut": {"ArmR": [Vector3(-66, -98, 0), Vector3(-74, 88, 0)], "Weapon": [Vector3(-20, 0, 0), Vector3(66, 0, 0)],
-			"ArmL": [Vector3(-30, 0, -16), Vector3(46, 0, -44)], "Body": [Vector3(14, -58, 8), Vector3(20, 56, -8)],
+	&"back_cut": {"ArmR": [Vector3(-66, -98, 0), Vector3(-74, 88, 0)], "ForeR": [Vector3(-60, 0, 0), Vector3(28, 0, 0)],
+			"Weapon": [Vector3(40, 0, 0), Vector3(38, 0, 0)], "ArmL": [Vector3(-30, 0, -16), Vector3(46, 0, -44)],
+			"ForeL": [Vector3(-50, 0, 0), Vector3(-15, 0, 0)], "Body": [Vector3(14, -58, 8), Vector3(20, 56, -8)],
 			"Head": [Vector3(-8, 40, 0), Vector3(-10, -38, 0)], "LegL": [Vector3(26, 0, 0), Vector3(38, 0, 0)],
 			"LegR": [Vector3(-14, 0, 0), Vector3(-40, 0, 0)]},
 	# From beside the knee up over the other shoulder.
-	&"rise_cut": {"ArmR": [Vector3(18, -52, 0), Vector3(-138, 62, 0)], "Weapon": [Vector3(34, 0, 0), Vector3(52, 0, 0)],
-			"ArmL": [Vector3(24, 0, -20), Vector3(30, 0, -58)], "Body": [Vector3(34, -48, 10), Vector3(-10, 46, -8)],
+	&"rise_cut": {"ArmR": [Vector3(18, -52, 0), Vector3(-138, 62, 0)], "ForeR": [Vector3(-20, 0, 0), Vector3(20, 0, 0)],
+			"Weapon": [Vector3(54, 0, 0), Vector3(32, 0, 0)], "ArmL": [Vector3(24, 0, -20), Vector3(30, 0, -58)],
+			"ForeL": [Vector3(-40, 0, 0), Vector3(-30, 0, 0)], "Body": [Vector3(34, -48, 10), Vector3(-10, 46, -8)],
 			"Head": [Vector3(-26, 32, 0), Vector3(4, -30, 0)], "LegL": [Vector3(-34, 0, 0), Vector3(18, 0, 0)],
 			"LegR": [Vector3(32, 0, 0), Vector3(-22, 0, 0)]},
-	&"left_cut": {"ArmL": [Vector3(-62, -104, 0), Vector3(-74, 98, 0)],
-			"ArmR": [Vector3(-34, 0, 24), Vector3(42, 0, 46)], "SecondSword": [Vector3(-34, 0, 0), Vector3(66, 0, 0)],
-			"Body": [Vector3(10, -58, 6), Vector3(22, 60, -8)], "Head": [Vector3(-6, 40, 0), Vector3(-12, -40, 0)],
-			"LegL": [Vector3(30, 0, 0), Vector3(40, 0, 0)], "LegR": [Vector3(-10, 0, 0), Vector3(-42, 0, 0)]},
+	&"left_cut": {"ArmL": [Vector3(-62, -104, 0), Vector3(-74, 98, 0)], "ForeL": [Vector3(-70, 0, 0), Vector3(28, 0, 0)],
+			"ArmR": [Vector3(-34, 0, 24), Vector3(42, 0, 46)], "ForeR": [Vector3(-45, 0, 0), Vector3(-20, 0, 0)],
+			"SecondSword": [Vector3(36, 0, 0), Vector3(38, 0, 0)], "Body": [Vector3(10, -58, 6), Vector3(22, 60, -8)],
+			"Head": [Vector3(-6, 40, 0), Vector3(-12, -40, 0)], "LegL": [Vector3(30, 0, 0), Vector3(40, 0, 0)],
+			"LegR": [Vector3(-10, 0, 0), Vector3(-42, 0, 0)]},
 	# The two that end the flurry come down across each other, one from each shoulder.
 	&"cross_right": {"ArmR": [Vector3(-150, 58, 0), Vector3(-34, -62, 0)],
-			"Weapon": [Vector3(-30, 0, 0), Vector3(60, 0, 0)], "ArmL": [Vector3(-20, 0, -30), Vector3(38, 0, -30)],
+			"ForeR": [Vector3(-80, 0, 0), Vector3(26, 0, 0)], "Weapon": [Vector3(50, 0, 0), Vector3(34, 0, 0)],
+			"ArmL": [Vector3(-20, 0, -30), Vector3(38, 0, -30)], "ForeL": [Vector3(-50, 0, 0), Vector3(-20, 0, 0)],
 			"Body": [Vector3(-12, 46, -10), Vector3(34, -44, 10)], "Head": [Vector3(8, -32, 0), Vector3(-22, 30, 0)],
 			"LegL": [Vector3(-14, 0, 0), Vector3(-46, 0, 0)], "LegR": [Vector3(20, 0, 0), Vector3(40, 0, 0)]},
 	&"cross_left": {"ArmL": [Vector3(-152, -58, 0), Vector3(-34, 62, 0)],
-			"ArmR": [Vector3(-34, -62, 0), Vector3(44, 0, 44)], "SecondSword": [Vector3(-30, 0, 0), Vector3(60, 0, 0)],
+			"ForeL": [Vector3(-80, 0, 0), Vector3(26, 0, 0)], "ArmR": [Vector3(-34, -62, 0), Vector3(44, 0, 44)],
+			"ForeR": [Vector3(-45, 0, 0), Vector3(-15, 0, 0)], "SecondSword": [Vector3(50, 0, 0), Vector3(34, 0, 0)],
 			"Body": [Vector3(-14, -48, 10), Vector3(40, 48, -10)], "Head": [Vector3(8, 34, 0), Vector3(-26, -32, 0)],
 			"LegL": [Vector3(22, 0, 0), Vector3(44, 0, 0)], "LegR": [Vector3(-16, 0, 0), Vector3(-50, 0, 0)]},
-	&"strike": {"ArmR": [Vector3(-184, 0, 10), Vector3(-32, 0, 0)], "Weapon": [Vector3(-40, 0, 0), Vector3(46, 0, 0)],
-			"ArmL": [Vector3(-160, 0, -10), Vector3(-26, 0, 14)], "Body": [Vector3(-26, 0, 0), Vector3(48, 0, 0)],
+	&"strike": {"ArmR": [Vector3(-184, 0, 10), Vector3(-32, 0, 0)], "ForeR": [Vector3(-75, 0, 0), Vector3(24, 0, 0)],
+			"Weapon": [Vector3(35, 0, 0), Vector3(22, 0, 0)], "ArmL": [Vector3(-160, 0, -10), Vector3(-26, 0, 14)],
+			"ForeL": [Vector3(-60, 0, 0), Vector3(-10, 0, 0)], "Body": [Vector3(-26, 0, 0), Vector3(48, 0, 0)],
 			"Head": [Vector3(22, 0, 0), Vector3(-34, 0, 0)], "LegL": [Vector3(-30, 0, 0), Vector3(-50, 0, 0)],
 			"LegR": [Vector3(26, 0, 0), Vector3(44, 0, 0)]},
 	&"crouch": {"Body": [Vector3(52, 0, 0), Vector3(30, 0, 0)], "ArmR": [Vector3(66, 0, 14), Vector3(-96, 0, 0)],
-			"Weapon": [Vector3(8, 0, 0), Vector3(66, 0, 0)], "ArmL": [Vector3(-24, 0, -34), Vector3(56, 0, -30)],
+			"ForeR": [Vector3(-30, 0, 0), Vector3(28, 0, 0)], "Weapon": [Vector3(38, 0, 0), Vector3(38, 0, 0)],
+			"ArmL": [Vector3(-24, 0, -34), Vector3(56, 0, -30)], "ForeL": [Vector3(-60, 0, 0), Vector3(-30, 0, 0)],
 			"Head": [Vector3(-40, 0, 0), Vector3(-24, 0, 0)], "LegL": [Vector3(-52, 0, 0), Vector3(-58, 0, 0)],
 			"LegR": [Vector3(44, 0, 0), Vector3(52, 0, 0)]},
-	&"leap": {"ArmR": [Vector3(-186, 0, 6), Vector3(-28, 0, 0)], "ArmL": [Vector3(-178, 0, -6), Vector3(-28, 0, 0)],
-			"Weapon": [Vector3(-46, 0, 0), Vector3(44, 0, 0)], "Body": [Vector3(-28, 0, 0), Vector3(54, 0, 0)],
+	&"leap": {"ArmR": [Vector3(-186, 0, 6), Vector3(-28, 0, 0)], "ForeR": [Vector3(-70, 0, 0), Vector3(24, 0, 0)],
+			"ArmL": [Vector3(-178, 0, -6), Vector3(-28, 0, 0)], "ForeL": [Vector3(-70, 0, 0), Vector3(20, 0, 0)],
+			"Weapon": [Vector3(24, 0, 0), Vector3(20, 0, 0)], "Body": [Vector3(-28, 0, 0), Vector3(54, 0, 0)],
 			"Head": [Vector3(26, 0, 0), Vector3(-36, 0, 0)], "LegL": [Vector3(-62, 0, 0), Vector3(-54, 0, 0)],
 			"LegR": [Vector3(30, 0, 0), Vector3(46, 0, 0)]},
 	# A salute, then the point of the sword at whoever is challenged.
-	&"point": {"ArmR": [Vector3(-122, 30, 0), Vector3(-88, -4, 0)], "Weapon": [Vector3(-58, 0, 0), Vector3(66, 0, 0)],
-			"ArmL": [Vector3(30, 0, -18), Vector3(52, 0, -40)], "Body": [Vector3(-10, 16, 0), Vector3(16, -34, 0)],
+	&"point": {"ArmR": [Vector3(-122, 30, 0), Vector3(-88, -4, 0)], "ForeR": [Vector3(-70, 0, 0), Vector3(30, 0, 0)],
+			"Weapon": [Vector3(12, 0, 0), Vector3(36, 0, 0)], "ArmL": [Vector3(30, 0, -18), Vector3(52, 0, -40)],
+			"ForeL": [Vector3(-20, 0, 0), Vector3(-40, 0, 0)], "Body": [Vector3(-10, 16, 0), Vector3(16, -34, 0)],
 			"Head": [Vector3(16, -14, 0), Vector3(-12, 30, 0)], "LegL": [Vector3(0, 0, 0), Vector3(-38, 0, 0)],
 			"LegR": [Vector3(0, 0, 0), Vector3(32, 0, 0)]},
-	&"whirl": {"ArmR": [Vector3(-14, 0, 70), Vector3(-10, 0, 86)], "Weapon": [Vector3(30, -10, 0), Vector3(66, 0, 0)],
-			"ArmL": [Vector3(-20, 0, -60), Vector3(-10, 0, -86)], "Body": [Vector3(22, -70, 0), Vector3(12, 0, 0)],
+	&"whirl": {"ArmR": [Vector3(-14, 0, 70), Vector3(-10, 0, 86)], "ForeR": [Vector3(-20, 0, 0), Vector3(30, 0, 0)],
+			"Weapon": [Vector3(50, -10, 0), Vector3(36, 0, 0)], "ArmL": [Vector3(-20, 0, -60), Vector3(-10, 0, -86)],
+			"ForeL": [Vector3(-20, 0, 0), Vector3(25, 0, 0)], "Body": [Vector3(22, -70, 0), Vector3(12, 0, 0)],
 			"Head": [Vector3(-16, 40, 0), Vector3(-10, 0, 0)], "LegL": [Vector3(-34, 0, 0), Vector3(-26, 0, 0)],
 			"LegR": [Vector3(32, 0, 0), Vector3(28, 0, 0)]},
-	&"plant": {"ArmR": [Vector3(-172, 0, 0), Vector3(-26, 0, 0)], "ArmL": [Vector3(-164, 0, 0), Vector3(-26, 0, 0)],
+	&"plant": {"ArmR": [Vector3(-172, 0, 0), Vector3(-26, 0, 0)], "ForeR": [Vector3(-60, 0, 0), Vector3(10, 0, 0)],
+			"ArmL": [Vector3(-164, 0, 0), Vector3(-26, 0, 0)], "ForeL": [Vector3(-60, 0, 0), Vector3(10, 0, 0)],
 			"Body": [Vector3(-24, 0, 0), Vector3(50, 0, 0)], "Head": [Vector3(18, 0, 0), Vector3(-28, 0, 0)],
 			"LegL": [Vector3(-18, 0, 0), Vector3(-48, 0, 0)], "LegR": [Vector3(18, 0, 0), Vector3(44, 0, 0)]},
 	# Held from the planted swords to the cut that ends the duel, which is thrown out of the same stance.
 	&"gather": {"ArmR": [Vector3(-172, 0, -18), Vector3(-172, 0, -18)],
-			"ArmL": [Vector3(-156, 0, 22), Vector3(-156, 0, 22)], "Weapon": [Vector3(-24, 0, 0), Vector3(-24, 0, 0)],
+			"ForeR": [Vector3(-35, 0, 0), Vector3(-35, 0, 0)], "ArmL": [Vector3(-156, 0, 22), Vector3(-156, 0, 22)],
+			"ForeL": [Vector3(-45, 0, 0), Vector3(-45, 0, 0)], "Weapon": [Vector3(11, 0, 0), Vector3(11, 0, 0)],
 			"Body": [Vector3(-16, 0, 0), Vector3(-16, 0, 0)], "Head": [Vector3(-14, 0, 0), Vector3(-14, 0, 0)],
 			"LegL": [Vector3(-10, 0, -6), Vector3(-10, 0, -6)], "LegR": [Vector3(20, 0, 6), Vector3(20, 0, 6)]},
 	&"final_cut": {"ArmR": [Vector3(-190, 26, -10), Vector3(-40, -48, 0)],
-			"ArmL": [Vector3(-172, 20, 10), Vector3(-30, -30, 0)], "Weapon": [Vector3(-44, 0, 0), Vector3(60, 0, 0)],
+			"ForeR": [Vector3(-70, 0, 0), Vector3(24, 0, 0)], "ArmL": [Vector3(-172, 20, 10), Vector3(-30, -30, 0)],
+			"ForeL": [Vector3(-70, 0, 0), Vector3(10, 0, 0)], "Weapon": [Vector3(26, 0, 0), Vector3(36, 0, 0)],
 			"Body": [Vector3(-32, 24, 0), Vector3(54, -34, 0)], "Head": [Vector3(28, -16, 0), Vector3(-40, 24, 0)],
 			"LegL": [Vector3(-30, 0, 0), Vector3(-58, 0, 0)], "LegR": [Vector3(28, 0, 0), Vector3(50, 0, 0)]},
 }
 ## What the whole body does with a pose, round its hips: [metres it is moved (x, y up, z ahead) wound up, the same as the
 ## blow lands, degrees it leans over wound up, the same as the blow lands].
 const STEPS: Dictionary[StringName, Array] = {
-	&"sweep": [Vector3(0.1, 0.0, -0.35), Vector3(-0.1, 0.0, 0.7), Vector3(-4, 0, -4), Vector3(8, 0, 6)],
-	&"pivot_cut": [Vector3(0.0, -0.1, 0.0), Vector3(0.0, 0.0, 0.8), Vector3(10, 0, 0), Vector3(10, 0, -6)],
-	&"back_cut": [Vector3(-0.1, 0.0, -0.35), Vector3(0.1, 0.0, 0.7), Vector3(-4, 0, 4), Vector3(8, 0, -6)],
-	&"rise_cut": [Vector3(0.0, -0.25, -0.2), Vector3(0.0, 0.25, 0.55), Vector3(8, 0, 6), Vector3(-6, 0, -6)],
-	&"left_cut": [Vector3(-0.1, 0.0, -0.35), Vector3(0.1, 0.0, 0.7), Vector3(-4, 0, 4), Vector3(8, 0, -6)],
-	&"cross_right": [Vector3(0.0, 0.3, -0.5), Vector3(0.0, 0.0, 0.9), Vector3(-8, 0, -6), Vector3(14, 0, 8)],
-	&"cross_left": [Vector3(0.0, 0.45, -0.4), Vector3(0.0, 0.0, 1.1), Vector3(-10, 0, 6), Vector3(16, 0, -8)],
-	&"strike": [Vector3(0.0, 0.2, -0.5), Vector3(0.0, 0.0, 1.0), Vector3(-10, 0, 0), Vector3(14, 0, 0)],
-	&"crouch": [Vector3(0.0, -0.25, -0.6), Vector3(0.0, 0.0, 0.6), Vector3(6, 0, 0), Vector3(26, 0, 0)],
-	&"leap": [Vector3(0.0, 0.0, -0.2), Vector3(0.0, 0.0, 0.7), Vector3(-14, 0, 0), Vector3(16, 0, 0)],
-	&"point": [Vector3(0.0, 0.0, -0.3), Vector3(0.0, 0.0, 0.5), Vector3(-4, 0, 0), Vector3(6, 0, 0)],
-	&"whirl": [Vector3(0.0, -0.2, 0.0), Vector3(0.0, -0.1, 0.0), Vector3(8, 0, 0), Vector3(0, 0, 0)],
-	&"plant": [Vector3(0.0, 0.5, 0.0), Vector3(0.0, 0.0, 0.2), Vector3(-10, 0, 0), Vector3(12, 0, 0)],
-	&"guard": [Vector3(0.0, -0.1, -0.35), Vector3(0.0, -0.1, -0.35), Vector3(0, 0, 0), Vector3(0, 0, 0)],
-	&"final_cut": [Vector3(0.0, 0.9, -0.7), Vector3(0.0, 0.0, 1.4), Vector3(-16, 0, 0), Vector3(18, 0, 0)],
+	&"sweep": [Vector3(0.1, -0.15, -0.35), Vector3(-0.1, -0.3, 0.7), Vector3(-4, 0, -4), Vector3(8, 0, 6)],
+	&"pivot_cut": [Vector3(0.0, -0.35, 0.0), Vector3(0.0, -0.35, 0.8), Vector3(10, 0, 0), Vector3(10, 0, -6)],
+	&"back_cut": [Vector3(-0.1, -0.15, -0.35), Vector3(0.1, -0.3, 0.7), Vector3(-4, 0, 4), Vector3(8, 0, -6)],
+	&"rise_cut": [Vector3(0.0, -0.5, -0.2), Vector3(0.0, 0.1, 0.55), Vector3(8, 0, 6), Vector3(-6, 0, -6)],
+	&"left_cut": [Vector3(-0.1, -0.15, -0.35), Vector3(0.1, -0.3, 0.7), Vector3(-4, 0, 4), Vector3(8, 0, -6)],
+	&"cross_right": [Vector3(0.0, 0.2, -0.5), Vector3(0.0, -0.4, 0.9), Vector3(-8, 0, -6), Vector3(14, 0, 8)],
+	&"cross_left": [Vector3(0.0, 0.3, -0.4), Vector3(0.0, -0.45, 1.1), Vector3(-10, 0, 6), Vector3(16, 0, -8)],
+	&"strike": [Vector3(0.0, 0.1, -0.5), Vector3(0.0, -0.5, 1.0), Vector3(-10, 0, 0), Vector3(14, 0, 0)],
+	&"crouch": [Vector3(0.0, -0.7, -0.6), Vector3(0.0, -0.55, 0.6), Vector3(6, 0, 0), Vector3(26, 0, 0)],
+	&"leap": [Vector3(0.0, 0.0, -0.2), Vector3(0.0, -0.65, 0.7), Vector3(-14, 0, 0), Vector3(16, 0, 0)],
+	&"point": [Vector3(0.0, 0.0, -0.3), Vector3(0.0, -0.2, 0.5), Vector3(-4, 0, 0), Vector3(6, 0, 0)],
+	&"whirl": [Vector3(0.0, -0.35, 0.0), Vector3(0.0, -0.3, 0.0), Vector3(8, 0, 0), Vector3(0, 0, 0)],
+	&"plant": [Vector3(0.0, 0.3, 0.0), Vector3(0.0, -0.65, 0.2), Vector3(-10, 0, 0), Vector3(12, 0, 0)],
+	&"guard": [Vector3(0.0, -0.35, -0.35), Vector3(0.0, -0.35, -0.35), Vector3(0, 0, 0), Vector3(0, 0, 0)],
+	&"final_cut": [Vector3(0.0, 0.9, -0.7), Vector3(0.0, -0.7, 1.4), Vector3(-16, 0, 0), Vector3(18, 0, 0)],
 }
 ## What it goes through outside of its moves: driven to its knees behind its sword, and up again with a roar.
 const ACTS: Dictionary[StringName, Dictionary] = {
-	&"broken": {"Body": Vector3(50, 6, 0), "Head": Vector3(26, 0, 0), "ArmR": Vector3(-86, -14, 0), "Weapon": Vector3(82, 0, 0),
-			"ArmL": Vector3(-8, 0, -16), "LegL": Vector3(-64, 0, 0), "LegR": Vector3(62, 0, 0)},
-	&"roar": {"Body": Vector3(-24, 0, 0), "Head": Vector3(-34, 0, 0), "ArmR": Vector3(-44, 0, 74), "Weapon": Vector3(50, 0, 0),
-			"ArmL": Vector3(-44, 0, -74), "LegL": Vector3(-28, 0, -6), "LegR": Vector3(26, 0, 6)},
+	&"broken": {"Body": Vector3(46, 6, 0), "Head": Vector3(26, 0, 0), "ArmR": Vector3(-78, -14, 0), "ForeR": Vector3(-18, 0, 0),
+			"Weapon": Vector3(96, 0, 0), "ArmL": Vector3(-14, 0, -12), "ForeL": Vector3(-30, 0, 0), "LegL": Vector3(-34, 0, -4),
+			"LegR": Vector3(38, 0, 4)},
+	&"roar": {"Body": Vector3(-24, 0, 0), "Head": Vector3(-34, 0, 0), "ArmR": Vector3(-34, 0, 70), "ForeR": Vector3(-34, 0, 0),
+			"Weapon": Vector3(80, 0, 0), "ArmL": Vector3(-34, 0, -70), "ForeL": Vector3(-60, 0, 0), "LegL": Vector3(-26, 0, -8),
+			"LegR": Vector3(24, 0, 8)},
 }
 ## Seconds before the end of its stagger it roars.
 const ROAR_TIME := 0.55
 ## Drawing the second sword: seconds the hand takes to the back, and until the blade is down at its side.
 const REACH_TIME := 0.28
 const DRAW_TIME := 0.7
-const REACH := Vector3(-172, 0, 34)
+const REACH := Vector3(-150, 0, 26)
+const REACH_BEND := Vector3(-80, 0, 0)
 const DRAWN := Vector3(-52, 30, -46)
+const DRAWN_BEND := Vector3(-20, 0, 0)
 ## How it stands between moves: low, blade ready, never quite still.
 const STANCE: Dictionary[String, Vector3] = {
-	"Body": Vector3(12, 14, 0), "Head": Vector3(-10, -12, 0), "ArmR": Vector3(-14, 12, 12), "Weapon": Vector3(10, 0, 0),
-	"ArmL": Vector3(-26, 0, -18), "LegL": Vector3(-20, 0, -3), "LegR": Vector3(20, 0, 3),
+	"Body": Vector3(12, 14, 0), "Head": Vector3(-10, -12, 0), "ArmR": Vector3(-6, 12, 16), "ForeR": Vector3(-20, 0, 0),
+	"Weapon": Vector3(26, 0, 0), "ArmL": Vector3(-12, 0, -20), "ForeL": Vector3(-38, 0, 0), "LegL": Vector3(-20, 0, -3), "LegR": Vector3(20, 0, 3),
 }
 ## Stiffness and drag of each part as it winds up, as it strikes, and as it comes to rest. The body starts a blow, the arm
 ## goes after it and the blade is dragged last and whips past its mark: less drag, more swing.
@@ -120,6 +139,9 @@ const SPRINGS: Dictionary[String, Array] = {
 	"Head": [Vector2(170, 23), Vector2(700, 40), Vector2(80, 15)],
 	"ArmR": [Vector2(150, 21), Vector2(1100, 44), Vector2(60, 12)],
 	"ArmL": [Vector2(150, 21), Vector2(1000, 42), Vector2(60, 12)],
+	"ForeR": [Vector2(140, 19), Vector2(900, 37), Vector2(58, 11)],
+	"ForeL": [Vector2(140, 19), Vector2(850, 36), Vector2(58, 11)],
+	"Hips": [Vector2(130, 20), Vector2(700, 42), Vector2(70, 14)],
 	"Weapon": [Vector2(120, 15), Vector2(620, 27), Vector2(50, 9)],
 	"SecondSword": [Vector2(120, 15), Vector2(620, 27), Vector2(50, 9)],
 	"LegL": [Vector2(200, 26), Vector2(900, 50), Vector2(90, 17)],
@@ -128,6 +150,29 @@ const SPRINGS: Dictionary[String, Array] = {
 const ROOT_SPRING: Array[Vector2] = [Vector2(120, 20), Vector2(700, 44), Vector2(55, 13)]
 ## The longest step a spring is reckoned in, in seconds.
 const SPRING_STEP := 0.008
+## Parts of its own that move as the shared ones do.
+const OWN_PARTS: Array[String] = ["Hips", "ForeL", "ForeR", "SecondSword"]
+## How much of the turn of its breast its hips follow: pitch, yaw, roll.
+const HIPS_FOLLOW := Vector3(0.25, 0.4, 0.3)
+## Its feet stay on the ground and its knees bend for it. Metres it stands lower than with straight legs, the share of a
+## leg's reach a step may take it to, how much of its own step forward its feet make, and how far apart a stance puts them.
+const CROUCH := 0.14
+const LONGEST_STEP := 0.68
+const FEET_ALONG := 0.6
+const STANCE_WIDTH := 0.72
+## In the air its legs are drawn up to this share of their length, and its toes hang by these degrees.
+const DRAWN_UP := 0.78
+const TOES_HANG := 38.0
+## Metres it sinks on its knees.
+const KNEEL := 0.85
+## Strips of hide round its hips, each with a hem under it: stiffness and drag of both, radians for each metre a second they
+## are blown by, for each radian a second it turns, and the most they fly out.
+const STRIPS := 5
+const CLOTH_SPRING := Vector2(62, 7.5)
+const HEM_SPRING := Vector2(38, 4.6)
+const BLOWN := 0.085
+const FLUNG := 0.034
+const MOST_FLOWN := 0.95
 ## Its hips, in metres over its feet: it leans and turns over round them.
 const HIPS := 2.3
 ## A body that turns right round while it winds up: degrees, and the shares of the wind-up it begins and ends at.
@@ -179,6 +224,14 @@ var _stagger := 0.0
 ## Seconds since it reached for the second sword, more than DRAW_TIME when it is not at it.
 var _drawing := 100.0
 var _aura_top := 1.0
+## For each leg [thigh, shin, foot, hip at rest, knee from the hip, hock from the knee, 1 or -1 as it steps].
+var _legs: Array[Array] = []
+## For each strip [cloth, hem, way out, angle, pace, hem's angle, hem's pace].
+var _strips: Array[Array] = []
+var _hips_at := Vector3.INF
+var _hips_facing := 0.0
+var _wind_on_it := Vector3.ZERO
+var _spin_on_it := 0.0
 var _rim: Array[MeshInstance3D] = []
 var _aura := 0.0
 var _aura_clock := 0.0
@@ -186,12 +239,15 @@ var _aura_clock := 0.0
 
 func _ready() -> void:
 	super()
-	# The second sword is a part to be swung, as the first is.
-	var second := find_child("SecondSword") as Node3D
-	if second != null:
-		_parts["SecondSword"] = second
-		_rest["SecondSword"] = second.transform
-		_turn["SecondSword"] = Vector3.ZERO
+	for part in OWN_PARTS:
+		var found := find_child(part) as Node3D
+		if found == null:
+			continue
+		_parts[part] = found
+		_rest[part] = found.transform
+		_turn[part] = Vector3.ZERO
+	_find_legs()
+	_find_strips()
 	fall_rate = drop_rate
 	show_second_sword(false)
 	var duelist := _boss as AbyssDuelist
@@ -384,7 +440,7 @@ func _carry_body(delta: float) -> void:
 	var lean := Vector3.ZERO
 	var now: Array = STEPS.get(_pose_now(), [])
 	if _act != &"":
-		step.z = -0.3 if _act == &"broken" else 0.2
+		step = Vector3(0.0, -KNEEL, -0.2) if _act == &"broken" else Vector3(0.0, 0.05, 0.2)
 	elif stage == 0 and not now.is_empty():
 		var wind := _coiled(_wind_now())
 		step = now[0] * wind
@@ -412,7 +468,11 @@ func _carry_body(delta: float) -> void:
 	rotation = Vector3(deg_to_rad(_lean.x + _turned_over.x), _heading + deg_to_rad(_turned_over.y), deg_to_rad(_lean.z))
 	var hips := Vector3.UP * HIPS
 	var off := hips - Basis.from_euler(rotation) * hips
-	position = Vector3(0.0, position.y - _sunk(), 0.0) + off + Vector3(_root.x, _root.y, _root.z)
+	position = Vector3(0.0, position.y - CROUCH, 0.0) + off + _root
+	position.y -= _short_of_ground()
+	for leg in _legs:
+		_plant(leg)
+	_blow_strips(delta)
 
 
 ## Degrees of a whole turn it is through: round itself after a dash, head over heels in a leap.
@@ -428,14 +488,146 @@ func _round_turn() -> Vector3:
 	return Vector3.ZERO
 
 
-## Metres its hips come down so that spread legs still stand on the ground.
-func _sunk() -> float:
-	var leg := _parts.get("LegL") as MeshInstance3D
-	if leg == null or leg.mesh == null:
-		return 0.0
-	var length := -leg.mesh.get_aabb().position.y * leg.global_basis.get_scale().y
-	var spread := minf(absf((_turn["LegL"] as Vector3).x), absf((_turn["LegR"] as Vector3).x))
-	return length * (1.0 - cos(deg_to_rad(spread))) * _on_ground()
+#region Legs
+func _find_legs() -> void:
+	for side: String in ["L", "R"]:
+		var thigh := find_child("Leg" + side) as Node3D
+		var shin := find_child("Shin" + side) as Node3D
+		var foot := find_child("Foot" + side) as Node3D
+		if thigh != null and shin != null and foot != null:
+			_legs.append([thigh, shin, foot, thigh.position, shin.position, foot.position, 1.0 if side == "L" else -1.0])
+
+
+## Its legs walk by their own feet, not by the swing of a stiff leg.
+func _foot_of(_part: String) -> float:
+	return 0.0
+
+
+func _leg_length() -> float:
+	return (_legs[0][3] as Vector3).y if not _legs.is_empty() else super()
+
+
+## 1 with its weight on its feet, 0 in the air or afloat.
+func _standing() -> float:
+	return _on_ground() * (1.0 - clampf((_root.y - 0.1) / 0.5, 0.0, 1.0))
+
+
+## Where the hock of a leg should be on the ground, in the space the model stands in.
+func _foothold(leg: Array) -> Vector3:
+	var turn: Vector3 = _turn["LegL" if leg[6] > 0.0 else "LegR"]
+	var at: Vector3 = leg[3] + leg[4] + leg[5]
+	var length := _leg_length()
+	at.z -= sin(deg_to_rad(turn.x)) * length * STANCE_WIDTH
+	at.x += sin(deg_to_rad(turn.z)) * length
+	var walk := clampf(_speed / 1.5, 0.0, 1.0) * _on_ground()
+	at.z -= sin(_phase) * leg[6] * length * sin(deg_to_rad(leg_swing_deg)) * walk
+	at.y += step_height * maxf(0.0, -cos(_phase) * leg[6]) * walk
+	at = at.rotated(Vector3.UP, _heading) + Vector3(_root.x, 0.0, _root.z) * FEET_ALONG
+	# No farther from under its hip than the leg reaches.
+	var hip := transform * (leg[3] as Vector3)
+	var out := (at - hip) * Vector3(1.0, 0.0, 1.0)
+	var most := ((leg[4] as Vector3).length() + (leg[5] as Vector3).length()) * LONGEST_STEP
+	return Vector3(hip.x, at.y, hip.z) + out.limit_length(most)
+
+
+## Metres its hips must still come down for both feet to stand.
+func _short_of_ground() -> float:
+	var short := 0.0
+	for leg in _legs:
+		var hip := transform * (leg[3] as Vector3)
+		var hock := _foothold(leg)
+		var reach := ((leg[4] as Vector3).length() + (leg[5] as Vector3).length()) * 0.985
+		var aside := Vector2(hock.x - hip.x, hock.z - hip.z).length()
+		short = maxf(short, hip.y - hock.y - sqrt(maxf(reach * reach - aside * aside, 0.01)))
+	return short * _standing()
+
+
+## Bends a leg between its hip and its foothold, the knee ahead.
+func _plant(leg: Array) -> void:
+	var hip: Vector3 = leg[3]
+	var knee_rest: Vector3 = leg[4]
+	var hock_rest: Vector3 = leg[5]
+	var swing := deg_to_rad((_turn["LegL" if leg[6] > 0.0 else "LegR"] as Vector3).x)
+	var stands := _standing()
+	var hanging := hip + (knee_rest + hock_rest).rotated(Vector3.RIGHT, swing) * DRAWN_UP
+	var goal := hanging.lerp(transform.affine_inverse() * _foothold(leg), stands)
+	var way := goal - hip
+	var thigh := knee_rest.length()
+	var shin := hock_rest.length()
+	var far := clampf(way.length(), absf(thigh - shin) + 0.05, (thigh + shin) * 0.998)
+	way = way.normalized()
+	var ahead := Vector3(0.18 * signf(hip.x), 0.0, 1.0)
+	ahead = (ahead - way * ahead.dot(way)).normalized()
+	var along := (thigh * thigh + far * far - shin * shin) / (2.0 * far)
+	var knee := way * along + ahead * sqrt(maxf(thigh * thigh - along * along, 0.0))
+	var upper := _turned_onto(knee_rest, knee)
+	var lower := _turned_onto(hock_rest, upper.inverse() * (way * far - knee))
+	(leg[0] as Node3D).basis = upper
+	(leg[1] as Node3D).basis = lower
+	var flat := basis.orthonormalized().inverse() * Basis(Vector3.UP, _heading)
+	var hangs := Basis(Vector3.RIGHT, swing + deg_to_rad(TOES_HANG))
+	var lies := Basis(hangs.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), stands))
+	(leg[2] as Node3D).basis = (upper * lower).inverse() * lies
+
+
+static func _turned_onto(from: Vector3, to: Vector3) -> Basis:
+	return Basis(Quaternion(from.normalized(), to.normalized()))
+#endregion
+
+
+#region Hide round its hips
+func _find_strips() -> void:
+	for i in STRIPS:
+		var cloth := find_child("Cloth%d" % (i + 1)) as Node3D
+		var hem := find_child("Hem%d" % (i + 1)) as Node3D
+		if cloth != null and hem != null:
+			_strips.append([cloth, hem, (cloth.position * Vector3(1.0, 0.0, 1.0)).normalized(), 0.0, 0.0, 0.0, 0.0])
+
+
+## They trail behind its hips as those move, fly out as it turns, rise as it falls, and never hang quite still.
+func _blow_strips(delta: float) -> void:
+	var hips := _parts.get("Hips") as Node3D
+	if hips == null or delta <= 0.0 or not hips.is_inside_tree():
+		return
+	var at := hips.global_position
+	var facing := hips.global_rotation.y
+	var moved := (at - _hips_at) / delta if _hips_at.is_finite() else Vector3.ZERO
+	var turned := absf(angle_difference(_hips_facing, facing)) / delta
+	_hips_at = at
+	_hips_facing = facing
+	var soon := minf(1.0, delta * 14.0)
+	if moved.length() < JUMP_SPEED:
+		_wind_on_it = _wind_on_it.lerp(-moved, soon)
+	_spin_on_it = lerpf(_spin_on_it, minf(turned, 18.0), soon)
+	var wind := hips.global_basis.orthonormalized().inverse() * _wind_on_it
+	for i in _strips.size():
+		var strip := _strips[i]
+		var out: Vector3 = strip[2]
+		var pushed := wind.dot(out) * BLOWN + maxf(wind.y, 0.0) * BLOWN * 0.7 + _spin_on_it * FLUNG
+		# A leg that goes back takes the hide behind it along.
+		var leg := (_turn["LegL" if out.x > 0.0 else "LegR"] as Vector3).x
+		var goal := clampf(0.05 + pushed + maxf(leg, 0.0) * 0.008, -0.1, MOST_FLOWN)
+		var stir := sin(_clock * 2.3 + i * 1.9) * (0.05 + 0.012 * wind.length())
+		var cloth := _swung(strip[3], strip[4], goal + stir * 0.5, CLOTH_SPRING, delta)
+		strip[3] = cloth.x
+		strip[4] = cloth.y
+		var hem := _swung(strip[5], strip[6], clampf(pushed * 0.6, -0.25, 0.8) - cloth.y * 0.05 + stir, HEM_SPRING, delta)
+		strip[5] = hem.x
+		strip[6] = hem.y
+		var hinge := out.cross(Vector3.UP)
+		(strip[0] as Node3D).basis = Basis(hinge, clampf(cloth.x, -0.12, 1.5))
+		(strip[1] as Node3D).basis = Basis(hinge, clampf(hem.x, -0.6, 1.2))
+
+
+## One angle on a spring: [angle, pace].
+static func _swung(angle: float, pace: float, goal: float, spring: Vector2, delta: float) -> Vector2:
+	var steps := clampi(ceili(delta / SPRING_STEP), 1, 12)
+	var step := minf(delta, SPRING_STEP * 12.0) / steps
+	for i in steps:
+		pace += ((goal - angle) * spring.x - pace * spring.y) * step
+		angle += pace * step
+	return Vector2(angle, pace)
+#endregion
 
 
 ## Its stance, breathing: slow and deep, heavier the nearer it is to its end.
@@ -453,6 +645,7 @@ func _at_ease() -> Dictionary:
 	turns["Body"] += Vector3(4.0, sin(_phase) * 8.0, 0.0) * walk
 	turns["ArmL"] += Vector3(-sin(_phase) * 24.0, 0.0, 0.0) * walk
 	turns["ArmR"] += Vector3(sin(_phase) * 10.0 + 14.0, 0.0, 0.0) * walk
+	turns["ForeL"] += Vector3(-14.0, 0.0, 0.0) * walk
 	if walk > 0.0:
 		for leg: String in ["LegL", "LegR"]:
 			turns[leg] = (turns[leg] as Vector3) * (1.0 - walk)
@@ -461,6 +654,12 @@ func _at_ease() -> Dictionary:
 
 
 func _wanted_turns() -> Dictionary:
+	var turns := _wanted_pose()
+	turns["Hips"] = (turns.get("Body", Vector3.ZERO) as Vector3) * HIPS_FOLLOW
+	return turns
+
+
+func _wanted_pose() -> Dictionary:
 	var turns := _at_ease()
 	if _act != &"":
 		turns.merge(ACTS[_act], true)
@@ -470,6 +669,7 @@ func _wanted_turns() -> Dictionary:
 	_blend_pose(turns)
 	if _drawing < DRAW_TIME:
 		turns["ArmL"] = REACH if _drawing < REACH_TIME else DRAWN
+		turns["ForeL"] = REACH_BEND if _drawing < REACH_TIME else DRAWN_BEND
 		turns["SecondSword"] = Vector3.ZERO if _drawing < REACH_TIME else Vector3(40, 0, 0)
 	return turns
 

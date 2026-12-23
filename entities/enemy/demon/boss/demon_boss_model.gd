@@ -186,11 +186,18 @@ func _measure_speed(delta: float) -> void:
 ## Radians of the walk for a metre of ground. Half a round of it carries the body as far as one foot reaches from front
 ## to back, so the foot that stands does not slide.
 func _step_rate() -> float:
+	var length := _leg_length()
+	if length <= 0.0:
+		return stride
+	return step_pace * PI / maxf(2.0 * length * sin(deg_to_rad(leg_swing_deg)), 0.1)
+
+
+## Metres from its hip to the ground, 0 for one without legs. Override for legs in more than one piece.
+func _leg_length() -> float:
 	var leg := _parts.get("LegL") as MeshInstance3D
 	if leg == null or leg.mesh == null:
-		return stride
-	var length := -leg.mesh.get_aabb().position.y * leg.global_basis.get_scale().y
-	return step_pace * PI / maxf(2.0 * length * sin(deg_to_rad(leg_swing_deg)), 0.1)
+		return 0.0
+	return -leg.mesh.get_aabb().position.y * leg.global_basis.get_scale().y
 
 
 func _wanted_turns() -> Dictionary:

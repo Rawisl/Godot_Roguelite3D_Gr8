@@ -21,7 +21,7 @@ const Ghost := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_gh
 ## Hilt and point of each sword it holds, in the space of that part.
 const BLADES: Dictionary[String, Array] = {
 	"Weapon": [Vector3(0.1, -0.2, 0.3), Vector3(0.45, -1.5, 3.05)],
-	"SecondSword": [Vector3(-0.1, -0.15, 0.2), Vector3(-0.38, -1.15, 2.3)],
+	"SecondSword": [Vector3(-0.02, -0.16, 0.27), Vector3(-0.52, -1.28, 2.35)],
 }
 ## Metres over the ground its trails are drawn.
 const SWEEP_HEIGHT := 1.4
