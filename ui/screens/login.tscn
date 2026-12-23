@@ -259,3 +259,5 @@ theme_type_variation = &"ChestSmall"
 [node name="Back" parent="." instance=ExtResource("back_button")]
 unique_name_in_owner = true
 layout_mode = 1
+focus_neighbor_top = NodePath("../Center/Panel/Margin/Content/Submit")
+focus_neighbor_right = NodePath("../Center/Panel/Margin/Content/Submit")
