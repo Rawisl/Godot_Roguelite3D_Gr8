@@ -14,6 +14,15 @@ const TINTS: Array[Color] = [Color(1.25, 0.36, 0.3), Color(1.05, 0.3, 0.3), Colo
 const RAGE_GLOW := Color(1.0, 0.07, 0.02)
 const RAGE_GLOW_ENERGY := 0.22
 const RAGE_EYE_ENERGY := 3.0
+## The whirl: a pale gold body, so it reads as untouchable.
+const SPIN_GLOW := Color(1.0, 0.8, 0.35)
+const SPIN_GLOW_ENERGY := 0.5
+## The bubble around a boss that absorbs hits, and how long a hit lights it up.
+const BUBBLE_MATERIAL := preload("res://art/materials/skill_shield_shell.tres")
+const BUBBLE_RADIUS := 2.3
+const BUBBLE_HEIGHT := 1.7
+const BUBBLE_KICK := 1.12
+const BUBBLE_KICK_TIME := 0.18
 const SHARDS := 5
 const SHARD_TIME := 0.8
 const THROW_TIME := 0.7
@@ -25,6 +34,9 @@ var _held: BoneAttachment3D
 var _material: ShaderMaterial
 var _eyes: ShaderMaterial
 var _style: int = 0
+var _bubble: MeshInstance3D
+var _flying_axe: Node3D
+var _enraged := false
 
 
 func _init(model: Node3D) -> void:
@@ -63,12 +75,79 @@ func wear(style: int) -> void:
 
 
 func enrage() -> void:
+	_enraged = true
 	if _material == null:
 		return
 	for entry: Array in [[_material, RAGE_GLOW_ENERGY], [_eyes, RAGE_EYE_ENERGY]]:
 		var material := entry[0] as ShaderMaterial
 		material.set_shader_parameter(&"glow", RAGE_GLOW)
 		material.set_shader_parameter(&"glow_energy", entry[1])
+
+
+## The body glows while the whirl keeps every hit out.
+func set_spin_glow(on: bool) -> void:
+	if _material == null:
+		return
+	var energy := SPIN_GLOW_ENERGY if on else (RAGE_GLOW_ENERGY if _enraged else 0.0)
+	_material.set_shader_parameter(&"glow", SPIN_GLOW if on else RAGE_GLOW)
+	_material.set_shader_parameter(&"glow_energy", energy)
+
+
+func show_bubble(boss: Node3D) -> void:
+	hide_bubble()
+	var sphere := SphereMesh.new()
+	sphere.radius = BUBBLE_RADIUS
+	sphere.height = BUBBLE_RADIUS * 2.0
+	_bubble = MeshInstance3D.new()
+	_bubble.mesh = sphere
+	_bubble.material_override = BUBBLE_MATERIAL
+	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bubble.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	_bubble.position.y = BUBBLE_HEIGHT
+	boss.add_child(_bubble)
+
+
+## A hit went into the bubble.
+func kick_bubble() -> void:
+	if not is_instance_valid(_bubble) or not _bubble.is_inside_tree():
+		return
+	_bubble.scale = Vector3.ONE * BUBBLE_KICK
+	_bubble.create_tween().tween_property(_bubble, ^"scale", Vector3.ONE, BUBBLE_KICK_TIME)
+
+
+func hide_bubble() -> void:
+	if is_instance_valid(_bubble):
+		_bubble.queue_free()
+	_bubble = null
+
+
+## Takes the axe out of the hand and puts a loose one in the air. Returns where it starts.
+func launch_axe(boss: Node3D) -> Vector3:
+	if not is_instance_valid(_held):
+		return boss.global_position
+	catch_axe()
+	_held.visible = false
+	var at := _held.global_position
+	_flying_axe = _loose(boss.get_parent(), AXE, at, boss.global_basis.get_scale().x)
+	return at
+
+
+## The thrown axe at a point of its flight, turned about its own axis by spin.
+func move_axe(at: Vector3, yaw: float, spin: float) -> void:
+	if is_instance_valid(_flying_axe):
+		var size := _flying_axe.scale
+		_flying_axe.global_position = at
+		_flying_axe.rotation = Vector3(PI * 0.5, yaw + spin, 0.0)
+		_flying_axe.scale = size
+
+
+## The axe is back in the hand, or the throw was cut short.
+func catch_axe() -> void:
+	if is_instance_valid(_flying_axe):
+		_flying_axe.queue_free()
+		if is_instance_valid(_held):
+			_held.visible = true
+	_flying_axe = null
 
 
 func held_visible() -> bool:

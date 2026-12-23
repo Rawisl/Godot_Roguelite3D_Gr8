@@ -44,6 +44,10 @@ func _ready() -> void:
 	await test_shield_block()
 	await test_shield_bash()
 	await test_charge()
+	await test_shield_rush()
+	await test_absorb()
+	await test_spin()
+	await test_axe_throw()
 	await test_armor_break()
 	await test_preview()
 	test_gear_is_exported()
@@ -244,6 +248,96 @@ func test_charge() -> void:
 	_done([runner, cmd, wall, ground])
 
 
+func test_shield_rush() -> void:
+	var ground := _body(1, Vector3(60, 1, 60), Vector3(0, -0.5, 0))
+	var boss := _make(Bulwark.Style.SHIELD)
+	var data := boss.data as BossData
+	var cmd := _commander(Vector3(0, 0, 6))
+	await _settle()
+	boss.provoked_by_player = true
+	assert_true(boss._pick_special() == Bulwark.MOVE_RUSH, "The shield rushes a commander at 6 m")
+	boss.play_shield_rush()
+	_run(boss, 0.6)
+	assert_true(boss.global_position.length() < 0.01 and cmd.hits == 0, "The rush warns first")
+	_run(boss, 2.0)
+	assert_true(boss.global_position.z > 4.0, "Then it dashes forward (%.1f m)" % boss.global_position.z)
+	assert_true(cmd.hits == 1 and cmd.damage_taken == data.rush_damage, "and hits once")
+	assert_true(boss._special == &"" and boss._pick_special() != Bulwark.MOVE_RUSH, "The rush ends and cools down")
+	_done([boss, cmd, ground])
+
+
+func test_absorb() -> void:
+	var boss := _make(Bulwark.Style.SHIELD)
+	var data := boss.data as BossData
+	var cmd := _commander(Vector3(0, 0, -3))
+	var tower := Node3D.new()
+	add_child(tower)
+	await _settle()
+	boss.provoked_by_player = true
+	assert_true(boss._pick_special() != Bulwark.MOVE_ABSORB, "Nothing to heal, no absorb")
+	_hit(boss, cmd, 400)
+	assert_true(boss._pick_special() == Bulwark.MOVE_ABSORB, "A hurt shield bearer absorbs")
+	boss.play_absorb()
+	_run(boss, data.absorb_windup + 0.1)
+	var before := boss.health.hp
+	assert_true(_hit(boss, cmd, 50) == 0 and boss.health.hp == before + 50, "50 damage of the commander heals 50")
+	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL, tower)) == 0
+			and boss.health.hp == before + 50, "A tower neither hurts nor heals it")
+	_hit(boss, cmd, 5000)
+	assert_true(boss.current_armor_hp == boss.max_armor_hp and boss.health.hp == boss.health.max_hp, "It never heals past full")
+	_run(boss, data.absorb_duration - 0.4)
+	assert_true(boss.is_absorbing() and boss.global_position.length() < 0.01, "It stands still to the end")
+	_run(boss, 0.5)
+	assert_true(not boss.is_absorbing() and _hit(boss, cmd, 50) == 50, "After 5 seconds hits hurt again")
+	_done([boss, cmd, tower])
+
+
+func test_spin() -> void:
+	var ground := _body(1, Vector3(60, 1, 60), Vector3(0, -0.5, 0))
+	var boss := _make(Bulwark.Style.BUTCHER)
+	var data := boss.data as BossData
+	var cmd := _commander(Vector3(0, 0, -2.5))
+	await _settle()
+	boss.provoked_by_player = true
+	boss._melee_since_spin = data.spin_after_melee
+	assert_true(boss._pick_special() == Bulwark.MOVE_SPIN, "After its front attacks the axe whirls")
+	var model := boss.get_node(^"Model") as Node3D
+	var yaw := model.rotation.y
+	boss.play_spin()
+	assert_true(_hit(boss, cmd, 10) == 10, "The wind-up can still be hit")
+	_run(boss, data.spin_windup + 0.1)
+	assert_true(boss.is_spinning() and _hit(boss, cmd) == 0 and boss.take_damage(100) == 0, "Nothing hurts it while it spins")
+	assert_true(cmd.hits == 1, "The whirl hits behind it too")
+	_run(boss, data.spin_duration)
+	assert_true(cmd.hits >= 4 and cmd.damage_taken == cmd.hits * data.spin_damage, "and keeps hitting (%d)" % cmd.hits)
+	assert_true(not boss.is_spinning() and _hit(boss, cmd, 10) == 10, "Then it can be hurt")
+	assert_true(is_equal_approx(model.rotation.y, yaw), "The body faces forward again")
+	_run(boss, 1.0)
+	assert_true(boss._special == &"", "The whirl ends")
+	_done([boss, cmd, ground])
+
+
+func test_axe_throw() -> void:
+	var boss := _make(Bulwark.Style.BUTCHER)
+	var data := boss.data as BossData
+	var cmd := _commander(Vector3(0, 0, 8))
+	await _settle()
+	boss.provoked_by_player = true
+	boss.charge_cooldown_left = 5.0
+	assert_true(boss._pick_special() == Bulwark.MOVE_THROW, "With the charge cooling down it throws the axe")
+	boss.play_axe_throw()
+	_run(boss, data.axe_throw_windup + 0.1)
+	assert_true(not boss._gear.held_visible() and is_instance_valid(boss._gear._flying_axe), "The axe leaves the hand")
+	_run(boss, 2.0)
+	assert_true(cmd.hits == 1 and cmd.damage_taken == data.axe_throw_damage, "It hits the commander once (%d)" % cmd.hits)
+	assert_true(boss._gear.held_visible() and boss._special == &"", "and comes back to the hand")
+	boss.play_axe_throw()
+	_run(boss, data.axe_throw_windup + 0.1)
+	boss.stop_attack_sequence()
+	assert_true(boss._gear.held_visible() and boss._gear._flying_axe == null, "A throw cut short gives the axe back")
+	_done([boss, cmd])
+
+
 func test_armor_break() -> void:
 	var shield := _make(Bulwark.Style.SHIELD)
 	var cmd := _commander(Vector3(0, 0, 3))
@@ -275,8 +369,8 @@ func test_armor_break() -> void:
 func test_preview() -> void:
 	var preview := PREVIEW_SCENE.instantiate()
 	add_child(preview)
-	for code: Key in [KEY_1, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_F, KEY_2, KEY_F, KEY_F, KEY_F, KEY_T, KEY_B,
-			KEY_3, KEY_T, KEY_G, KEY_B, KEY_W, KEY_C, KEY_V, KEY_SPACE]:
+	for code: Key in [KEY_1, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_F, KEY_2, KEY_F, KEY_F, KEY_F, KEY_T, KEY_Y, KEY_U, KEY_F, KEY_B,
+			KEY_3, KEY_T, KEY_Y, KEY_U, KEY_G, KEY_B, KEY_W, KEY_C, KEY_V, KEY_SPACE]:
 		var event := InputEventKey.new()
 		event.physical_keycode = code
 		event.pressed = true

@@ -78,6 +78,27 @@ func _init() -> void:
 @export var bash_windup: float = 0.6
 @export var bash_duration: float = 1.2
 @export var bash_cooldown: float = 5.0
+## Shield rush: a dash behind the shield at a commander standing between these two distances.
+@export var rush_min_distance: float = 3.6
+@export var rush_max_distance: float = 8.0
+## The dash runs this far past the commander.
+@export var rush_overshoot: float = 1.0
+@export var rush_windup: float = 0.7
+@export var rush_speed: float = 14.0
+@export var rush_width: float = 2.4
+@export var rush_damage: int = 14
+@export var rush_knockback: float = 7.0
+## Seconds it stands still where the rush ends.
+@export var rush_recovery: float = 0.6
+@export var rush_cooldown: float = 8.0
+## Absorb: it stands still behind the raised shield. Towers do nothing to it, and every point of
+## damage from the commander heals it by one instead.
+@export var absorb_windup: float = 0.5
+@export var absorb_duration: float = 5.0
+@export var absorb_cooldown: float = 16.0
+## It absorbs once its health is below this share, with the commander this close.
+@export var absorb_hp_threshold: float = 0.9
+@export var absorb_distance: float = 6.0
 ## Recovery after a move once the shield is gone, as a share of the usual one.
 @export var shield_broken_recovery_mult: float = 0.65
 
@@ -97,6 +118,31 @@ func _init() -> void:
 @export var charge_cooldown: float = 9.0
 ## Turn, in degrees, the charge may still make toward the commander before its slashes.
 @export var charge_aim_deg: float = 70.0
+## Whirl: it spins with the axe held out, walking after the commander, and nothing hurts it meanwhile.
+@export var spin_windup: float = 0.7
+@export var spin_duration: float = 2.5
+@export var spin_radius: float = 3.4
+@export var spin_damage: int = 9
+@export var spin_knockback: float = 2.0
+## Seconds between two hits of the whirl; each is drawn on the ground before it lands.
+@export var spin_hit_interval: float = 0.42
+@export var spin_move_speed: float = 2.0
+@export var spin_turns_per_second: float = 1.8
+@export var spin_recovery: float = 0.7
+@export var spin_cooldown: float = 11.0
+## Front attacks it makes before it may whirl again.
+@export var spin_after_melee: int = 2
+## Axe throw: the axe flies along a marked strip at the commander and comes back to the hand.
+@export var axe_throw_min_distance: float = 4.5
+@export var axe_throw_max_distance: float = 11.0
+## The axe flies this far past the commander before it turns back.
+@export var axe_throw_overshoot: float = 2.0
+@export var axe_throw_windup: float = 0.8
+@export var axe_throw_speed: float = 15.0
+@export var axe_throw_width: float = 1.6
+@export var axe_throw_damage: int = 16
+@export var axe_throw_knockback: float = 3.0
+@export var axe_throw_cooldown: float = 7.0
 ## Height difference, in metres, up to which the boss goes for the commander with a stomp or a
 ## charge: not one up on the Fortress wall.
 @export var special_height_reach: float = 1.5

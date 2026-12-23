@@ -77,8 +77,24 @@ enum ComboStep { NONE = -1, SLASH = 0, STAB = 1, SLAM = 2 }
 enum Style { MACE, SHIELD, BUTCHER }
 const MOVE_BASH: StringName = &"bash"
 const MOVE_CHARGE: StringName = &"charge"
+## The shield's dash and its stand behind the raised shield, the axe's whirl and its throw.
+const MOVE_RUSH: StringName = &"rush"
+const MOVE_ABSORB: StringName = &"absorb"
+const MOVE_SPIN: StringName = &"spin"
+const MOVE_THROW: StringName = &"throw"
 const BASH_ID: int = 16
 const CHARGE_ID: int = 17
+const RUSH_ID: int = 18
+const ABSORB_ID: int = 19
+const SPIN_ID: int = 20
+const THROW_ID: int = 21
+## Clip second of the slash with the arm stretched out: the pose the whirl holds.
+const SPIN_POSE_TIME := 0.6
+## Clip second at which the axe leaves the hand, and the height it flies at.
+const THROW_CLIP_RELEASE := 0.55
+const AXE_FLY_HEIGHT := 1.1
+const AXE_SPIN_SPEED := 18.0
+const RUSH_CLIP_SPEED := 2.4
 const CLIP_BLOCKING: StringName = &"melee/Melee_Blocking"
 const CLIP_BLOCK_HIT: StringName = &"melee/Melee_Block_Hit"
 const CLIP_BLOCK_ATTACK: StringName = &"melee/Melee_Block_Attack"
@@ -108,7 +124,20 @@ var _block_sound_left := 0.0
 var _bash_pending := false
 var bash_cooldown_left: float = 0.0
 var charge_cooldown_left: float = 0.0
-## The bash or charge that is running (MOVE_BASH, MOVE_CHARGE), empty when none.
+var rush_cooldown_left: float = 0.0
+var absorb_cooldown_left: float = 0.0
+var spin_cooldown_left: float = 0.0
+var throw_cooldown_left: float = 0.0
+## Front attacks since the last whirl.
+var _melee_since_spin := 0
+## The last of charge and throw, so the two take turns.
+var _last_ranged: StringName = &""
+var _spin_center := Vector3.INF
+var _model_yaw := NAN
+var _axe_from := Vector3.ZERO
+var _axe_to := Vector3.ZERO
+var _axe_at := Vector3.ZERO
+## The style move that is running (one of the MOVE_ names above), empty when none.
 var _special: StringName = &""
 var _special_time: float = 0.0
 var _special_hits_done := 0
@@ -190,7 +219,11 @@ var _melee_streak := 0
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
-	var info := damage_input as DamageInfo
+	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
+	if is_untouchable() and (info == null or not info.is_true):
+		if not is_dead and not spawn_grace and not away_in_hazard:
+			_refuse_hit(info)
+		return 0
 	var blocked := info != null and blocks_hit(info)
 	var dealt := super.take_damage(damage_input, p_damage_type)
 	if blocked and dealt > 0 and has_shield():
@@ -198,6 +231,54 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info != null and not info.is_dot and _is_commander(info.source):
 		_roll_retaliation(info.source as Node3D)
 	return dealt
+
+
+## True while no hit gets through: the whirl, and the stand behind the raised shield. Only true
+## damage (a Hazard pillar, a fall) still does.
+func is_untouchable() -> bool:
+	return is_spinning() or is_absorbing()
+
+
+func is_spinning() -> bool:
+	var boss_data := data as BossData
+	return _special == MOVE_SPIN and _special_time >= boss_data.spin_windup \
+			and _special_time < boss_data.spin_windup + boss_data.spin_duration
+
+
+func is_absorbing() -> bool:
+	var boss_data := data as BossData
+	return _special == MOVE_ABSORB and _special_time >= boss_data.absorb_windup
+
+
+## A hit that does nothing: one of the commander's says so, or heals a boss that absorbs.
+func _refuse_hit(info: DamageInfo) -> void:
+	if info == null or not info.is_from_commander():
+		return
+	if is_spinning():
+		if not info.is_dot:
+			EventBus.damage_immune.emit(self, info)
+		return
+	_heal(DamageCalc.resolve(info, self))
+	if info.is_dot:
+		return
+	_gear.kick_bubble()
+	if _block_sound_left <= 0.0:
+		_block_sound_left = BLOCK_SOUND_GAP
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"block")
+
+
+## Gives HP back to the layer that is being hit: the armour while it stands, the core after.
+func _heal(amount: int) -> void:
+	if amount <= 0:
+		return
+	if current_phase == Enums.BossPhase.ARMORED:
+		current_armor_hp = mini(max_armor_hp, current_armor_hp + amount)
+	else:
+		current_core_hp = mini(max_core_hp, current_core_hp + amount)
+	if health != null:
+		health.hp = current_core_hp + current_armor_hp
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 func _roll_retaliation(cmd: Node3D) -> void:
@@ -358,6 +439,10 @@ func _process(delta: float) -> void:
 	_block_sound_left = maxf(0.0, _block_sound_left - delta)
 	bash_cooldown_left = maxf(0.0, bash_cooldown_left - delta)
 	charge_cooldown_left = maxf(0.0, charge_cooldown_left - delta)
+	rush_cooldown_left = maxf(0.0, rush_cooldown_left - delta)
+	absorb_cooldown_left = maxf(0.0, absorb_cooldown_left - delta)
+	spin_cooldown_left = maxf(0.0, spin_cooldown_left - delta)
+	throw_cooldown_left = maxf(0.0, throw_cooldown_left - delta)
 	_block_memory_left = maxf(0.0, _block_memory_left - delta)
 	if _block_memory_left <= 0.0:
 		_blocked_hits = 0
@@ -552,6 +637,14 @@ func _start_move(move: StringName) -> void:
 			_begin_bash(true)
 		MOVE_CHARGE:
 			_begin_charge(true)
+		MOVE_RUSH:
+			_begin_rush(true)
+		MOVE_ABSORB:
+			_begin_absorb(true)
+		MOVE_SPIN:
+			_begin_spin(true)
+		MOVE_THROW:
+			_begin_throw(true)
 		MOVE_TRIPLE:
 			play_triple_stomp(true)
 		MOVE_COMBO:
@@ -576,6 +669,7 @@ func _count_move(move: StringName) -> void:
 		_melee_streak = 0
 	elif move == MOVE_NORMAL or move == MOVE_COMBO:
 		_melee_streak += 1
+		_melee_since_spin += 1
 		_repeats = _repeats + 1 if move == _last_melee else 1
 		_last_melee = move
 
@@ -1218,6 +1312,8 @@ func _lock_swing_area() -> void:
 
 func _sized_fields() -> Array[StringName]:
 	return [&"bash_range", &"charge_min_distance", &"charge_max_distance", &"charge_width",
+		&"rush_min_distance", &"rush_max_distance", &"rush_width", &"absorb_distance",
+		&"spin_radius", &"axe_throw_min_distance", &"axe_throw_max_distance", &"axe_throw_width",
 		&"attack_range", &"stomp_radius", &"stomp_forward_offset_heights", &"retaliate_stomp_radius", &"stomp_hit_height", &"swing_hit_height",
 		&"combo_slash_range", &"combo_stab_range", &"combo_stab_width"]
 
@@ -1460,6 +1556,12 @@ func get_step_hitbox(attack_id: int, step_name: StringName) -> Dictionary:
 		if step_name == &"CHARGE_SLASHES":
 			return {"shape": &"sector", "reach": boss_data.combo_slash_range, "arc_deg": boss_data.combo_slash_arc_deg}
 		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.charge_width}
+	if attack_id == RUSH_ID:
+		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.rush_width}
+	if attack_id == SPIN_ID:
+		return {"shape": &"circle", "radius": boss_data.spin_radius, "height": boss_data.swing_hit_height, "forward_offset": 0.0}
+	if attack_id == THROW_ID:
+		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.axe_throw_width}
 	if attack_id == NORMAL_ATTACK_ID and step_name == &"SLASH_1H":
 		return {"shape": &"sector", "reach": boss_data.combo_slash_range, "arc_deg": boss_data.combo_slash_arc_deg}
 	if attack_id == COMBO_SLAM_ID:
@@ -1583,6 +1685,7 @@ func stop_attack_sequence() -> void:
 	_combo_from_ai = false
 	_triple_index = -1
 	_triple_from_ai = false
+	_end_special_looks()
 	_special = &""
 	_special_from_ai = false
 	_locked_stomp_center = Vector3.INF
@@ -1636,16 +1739,33 @@ func _pick_special() -> StringName:
 	if has_shield() and _bash_pending and is_in_front(cmd) \
 			and _in_slash_hitbox(cmd, boss_data.bash_range, boss_data.bash_arc_deg):
 		return MOVE_BASH
-	if has_axe() and charge_cooldown_left <= 0.0:
-		var offset := cmd.global_position - global_position
-		# A commander up on the Fortress wall is not something to run at.
-		if absf(offset.y) < boss_data.special_height_reach:
-			offset.y = 0.0
-			var dist := offset.length()
-			# A commander that hit it lately is charged from farther than the usual leash.
-			if dist >= boss_data.charge_min_distance and dist <= boss_data.charge_max_distance \
-					and (provoked_by_player or _is_engaged(cmd)):
-				return MOVE_CHARGE
+	var offset := cmd.global_position - global_position
+	# A commander up on the Fortress wall is not something to run at.
+	if absf(offset.y) >= boss_data.special_height_reach:
+		return &""
+	offset.y = 0.0
+	var dist := offset.length()
+	# A commander that hit it lately is gone for from farther than the usual leash.
+	if not (provoked_by_player or _is_engaged(cmd)):
+		return &""
+	if has_shield():
+		if absorb_cooldown_left <= 0.0 and dist <= boss_data.absorb_distance \
+				and get_hp_fraction() < boss_data.absorb_hp_threshold:
+			return MOVE_ABSORB
+		if rush_cooldown_left <= 0.0 and dist >= boss_data.rush_min_distance and dist <= boss_data.rush_max_distance:
+			return MOVE_RUSH
+	if has_axe():
+		if spin_cooldown_left <= 0.0 and _melee_since_spin >= boss_data.spin_after_melee \
+				and dist <= boss_data.spin_radius:
+			return MOVE_SPIN
+		var can_charge := charge_cooldown_left <= 0.0 and dist >= boss_data.charge_min_distance \
+				and dist <= boss_data.charge_max_distance
+		var can_throw := throw_cooldown_left <= 0.0 and dist >= boss_data.axe_throw_min_distance \
+				and dist <= boss_data.axe_throw_max_distance
+		if can_charge and not (can_throw and _last_ranged == MOVE_CHARGE):
+			return MOVE_CHARGE
+		if can_throw:
+			return MOVE_THROW
 	return &""
 
 
@@ -1699,26 +1819,278 @@ func _begin_charge(from_ai: bool) -> void:
 		return
 	_begin_special(MOVE_CHARGE, CHARGE_ID, from_ai)
 	charge_cooldown_left = boss_data.charge_cooldown
-	var length := boss_data.charge_max_distance
-	var cmd := _get_valid_commander()
-	if cmd != null:
-		var offset := cmd.global_position - global_position
-		offset.y = 0.0
-		if offset.length_squared() > 0.01:
-			rotation.y = atan2(offset.x, offset.z)
-			length = clampf(offset.length() - boss_data.charge_stop_short, 1.0, boss_data.charge_max_distance)
-	_special_forward = _combo_forward()
-	_charge_from = global_position
-	_charge_to = _clamp_to_navmesh(global_position + _special_forward * length)
-	_charge_dash_time = _charge_from.distance_to(_charge_to) / maxf(1.0, boss_data.charge_speed)
-	_charge_checked.clear()
-	_charge_stopped = false
+	_last_ranged = MOVE_CHARGE
+	_aim_dash(-boss_data.charge_stop_short, boss_data.charge_max_distance, boss_data.charge_speed)
 	var speed := _combo_speed()
 	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
 			_charge_from.distance_to(_charge_to), 0.0, boss_data.charge_width, boss_data.charge_windup / speed)
 	attack_step_started.emit(CHARGE_ID, &"CHARGE_WINDUP", CLIP_CHARGE_RUN, boss_data.charge_windup / speed)
 	_play_special_clip(CLIP_CHARGE_RUN, 0.35)  # pawing the ground
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"charge")
+
+
+## Turns to the commander and lays the straight line of a dash (or of a throw, which no ledge stops)
+## from here to extra metres past it, at most longest.
+func _aim_dash(extra: float, longest: float, dash_speed: float, on_foot: bool = true) -> void:
+	var length := longest
+	var cmd := _get_valid_commander()
+	if cmd != null:
+		var offset := cmd.global_position - global_position
+		offset.y = 0.0
+		if offset.length_squared() > 0.01:
+			rotation.y = atan2(offset.x, offset.z)
+			length = clampf(offset.length() + extra, 1.0, longest)
+	_special_forward = _combo_forward()
+	_charge_from = global_position
+	_charge_to = global_position + _special_forward * length
+	if on_foot:
+		_charge_to = _clamp_to_navmesh(_charge_to)
+	_charge_dash_time = _charge_from.distance_to(_charge_to) / maxf(1.0, dash_speed)
+	_charge_checked.clear()
+	_charge_stopped = false
+
+
+## Shield rush: a marked strip, then a dash behind the shield that throws the commander off its feet.
+func play_shield_rush() -> void:
+	_begin_rush(false)
+
+
+func _begin_rush(from_ai: bool) -> void:
+	var boss_data := data as BossData
+	if is_dead or boss_data == null:
+		return
+	_begin_special(MOVE_RUSH, RUSH_ID, from_ai)
+	rush_cooldown_left = boss_data.rush_cooldown
+	_aim_dash(boss_data.rush_overshoot, boss_data.rush_max_distance, boss_data.rush_speed)
+	var speed := _combo_speed()
+	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
+			_charge_from.distance_to(_charge_to), 0.0, boss_data.rush_width, boss_data.rush_windup / speed)
+	attack_step_started.emit(RUSH_ID, &"RUSH_WINDUP", CLIP_BLOCKING, boss_data.rush_windup / speed)
+	_play_special_clip(CLIP_BLOCKING, speed)
+	EventBus.bulwark_sfx.emit(get_instance_id(), &"charge")
+
+
+func _tick_rush() -> void:
+	var boss_data := data as BossData
+	if _special_time < boss_data.rush_windup:
+		return
+	if _special_hits_done == 0:
+		_special_hits_done = 1
+		attack_step_started.emit(RUSH_ID, &"SHIELD_RUSH", CLIP_CHARGE_RUN, _charge_dash_time / _combo_speed())
+		_play_special_clip(CLIP_CHARGE_RUN, RUSH_CLIP_SPEED * _combo_speed())
+	if _special_hits_done == 1:
+		var share := clampf((_special_time - boss_data.rush_windup) / maxf(0.01, _charge_dash_time), 0.0, 1.0)
+		_dash_to(_charge_from.lerp(_charge_to, share), boss_data.rush_width, boss_data.rush_damage,
+				boss_data.rush_knockback, RUSH_ID, &"SHIELD_RUSH")
+		if _special != MOVE_RUSH or (share < 1.0 and not _charge_stopped):
+			return
+		_special_hits_done = 2
+		# The recovery starts here, however early a wall stopped the dash.
+		_charge_dash_time = _special_time - boss_data.rush_windup
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"bash")
+		EventBus.screen_shake_requested.emit(0.35, &"stomp")
+		_play_special_clip(CLIP_BLOCK_ATTACK, _combo_speed())
+	if _special_time >= boss_data.rush_windup + _charge_dash_time + boss_data.rush_recovery:
+		_finish_special()
+
+
+## Absorb: stands still behind the raised shield for absorb_duration.
+func play_absorb() -> void:
+	_begin_absorb(false)
+
+
+func _begin_absorb(from_ai: bool) -> void:
+	var boss_data := data as BossData
+	if is_dead or boss_data == null:
+		return
+	_begin_special(MOVE_ABSORB, ABSORB_ID, from_ai)
+	absorb_cooldown_left = boss_data.absorb_windup + boss_data.absorb_duration + boss_data.absorb_cooldown
+	attack_step_started.emit(ABSORB_ID, &"ABSORB", CLIP_BLOCKING, boss_data.absorb_windup + boss_data.absorb_duration)
+	_play_special_clip(CLIP_BLOCKING, 1.0)
+
+
+func _tick_absorb() -> void:
+	var boss_data := data as BossData
+	if _special_time < boss_data.absorb_windup:
+		return
+	if _special_hits_done == 0:
+		_special_hits_done = 1
+		_gear.show_bubble(self)
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"block")
+	if anim_player != null and not anim_player.is_playing() and anim_player.has_animation(CLIP_BLOCKING):
+		anim_player.play(CLIP_BLOCKING)
+	if _special_time >= boss_data.absorb_windup + boss_data.absorb_duration:
+		_finish_special()
+
+
+## Whirl: after a warning it spins with the axe held out and follows the commander.
+func play_spin() -> void:
+	_begin_spin(false)
+
+
+func _begin_spin(from_ai: bool) -> void:
+	var boss_data := data as BossData
+	if is_dead or boss_data == null:
+		return
+	_begin_special(MOVE_SPIN, SPIN_ID, from_ai)
+	_melee_since_spin = 0
+	spin_cooldown_left = boss_data.spin_windup + boss_data.spin_duration + boss_data.spin_cooldown
+	_mark_spin_hit(boss_data.spin_windup)
+	attack_step_started.emit(SPIN_ID, &"SPIN_WINDUP", CLIP_SLASH_1H, boss_data.spin_windup)
+	# The wind-up of the slash, held at the moment the arm is stretched out.
+	_play_special_clip(CLIP_SLASH_1H, SPIN_POSE_TIME / maxf(0.1, boss_data.spin_windup))
+
+
+## Fixes where the next hit of the whirl lands and draws it.
+func _mark_spin_hit(lead: float) -> void:
+	_spin_center = global_position
+	EventBus.telegraph_started.emit(&"stomp", _spin_center, (data as BossData).spin_radius, lead)
+
+
+func _tick_spin(delta: float) -> void:
+	var boss_data := data as BossData
+	var into := _special_time - boss_data.spin_windup
+	if into < 0.0:
+		return
+	if into >= boss_data.spin_duration:
+		if _spin_center.is_finite():
+			_spin_center = Vector3.INF
+			_end_special_looks()
+			if anim_player != null:
+				anim_player.speed_scale = 1.0
+		if into >= boss_data.spin_duration + boss_data.spin_recovery:
+			_finish_special()
+		return
+	var model := get_node_or_null(^"Model") as Node3D
+	if is_nan(_model_yaw):
+		_model_yaw = model.rotation.y if model != null else 0.0
+		_gear.set_spin_glow(true)
+		attack_step_started.emit(SPIN_ID, &"SPIN", CLIP_SLASH_1H, boss_data.spin_duration)
+		if anim_player != null:
+			anim_player.speed_scale = 0.0
+	if model != null:
+		model.rotation.y = wrapf(model.rotation.y + TAU * boss_data.spin_turns_per_second * delta, -PI, PI)
+	# The first hit lands as the warning runs out, then one each interval.
+	if into >= _special_hits_done * boss_data.spin_hit_interval:
+		_special_hits_done += 1
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"slash")
+		var hits: Array[Node3D] = []
+		for target in _query_stomp(_spin_center, boss_data.spin_radius):
+			if target.has_method(&"take_damage") and _is_target_valid(target) \
+					and _apply_combo_hit(target, boss_data.spin_damage, boss_data.spin_knockback):
+				hits.append(target)
+		attack_hit.emit(SPIN_ID, &"SPIN", hits)
+		if _special != MOVE_SPIN:
+			return
+		if _special_hits_done * boss_data.spin_hit_interval < boss_data.spin_duration:
+			_mark_spin_hit(boss_data.spin_hit_interval)
+	_walk_spin(delta * boss_data.spin_move_speed)
+
+
+## One step of the whirl toward the commander, never off the ground it can walk on.
+func _walk_spin(step: float) -> void:
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return
+	var offset := cmd.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= _whirl_reach():
+		return
+	var next := _clamp_to_navmesh(global_position + offset.normalized() * step)
+	var motion := next - global_position
+	motion.y = 0.0
+	# A clamp that throws it far to the side means there is no ground ahead.
+	if motion.length() > step * 2.0 or motion.length_squared() < 0.000001:
+		return
+	var collision := move_and_collide(motion)
+	if collision != null:
+		move_and_collide(collision.get_remainder().slide(collision.get_normal()))
+
+
+## Closer than this the whirl stays where it is instead of pushing into the commander.
+func _whirl_reach() -> float:
+	return data.agent_radius
+
+
+## Axe throw: the axe flies at the commander along a marked strip and comes back to the hand.
+func play_axe_throw() -> void:
+	_begin_throw(false)
+
+
+func _begin_throw(from_ai: bool) -> void:
+	var boss_data := data as BossData
+	if is_dead or boss_data == null:
+		return
+	_begin_special(MOVE_THROW, THROW_ID, from_ai)
+	throw_cooldown_left = boss_data.axe_throw_cooldown
+	_last_ranged = MOVE_THROW
+	_aim_dash(boss_data.axe_throw_overshoot, boss_data.axe_throw_max_distance + boss_data.axe_throw_overshoot, boss_data.axe_throw_speed, false)
+	var speed := _combo_speed()
+	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
+			_charge_from.distance_to(_charge_to), 0.0, boss_data.axe_throw_width, boss_data.axe_throw_windup / speed)
+	attack_step_started.emit(THROW_ID, &"THROW_WINDUP", CLIP_SLASH_1H, boss_data.axe_throw_windup / speed)
+	_play_special_clip(CLIP_SLASH_1H, speed * THROW_CLIP_RELEASE / maxf(0.1, boss_data.axe_throw_windup))
+
+
+func _tick_throw() -> void:
+	var boss_data := data as BossData
+	var out := _special_time - boss_data.axe_throw_windup
+	if out < 0.0:
+		return
+	if _special_hits_done == 0:
+		_special_hits_done = 1
+		_axe_from = _gear.launch_axe(self)
+		_axe_to = _charge_to + Vector3.UP * AXE_FLY_HEIGHT * scale.x
+		_axe_at = _axe_from
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"axe_throw")
+	if out >= _charge_dash_time * 2.0:
+		_gear.catch_axe()
+		_finish_special()
+		return
+	var outward := out < _charge_dash_time
+	var share := out / maxf(0.01, _charge_dash_time)
+	var at := _axe_from.lerp(_axe_to, share if outward else 2.0 - share)
+	_gear.move_axe(at, rotation.y, out * AXE_SPIN_SPEED)
+	# It only cuts on the way out, the strip drawn on the ground.
+	if outward:
+		_cut_with_axe(_axe_at, at)
+	_axe_at = at
+
+
+## Everything the axe crossed between two points of its flight, each hurt once per throw.
+func _cut_with_axe(from: Vector3, to: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var boss_data := data as BossData
+	var height := boss_data.swing_hit_height
+	var length := (to - from).dot(_special_forward) + boss_data.axe_throw_width
+	_stab_shape.size = Vector3(boss_data.axe_throw_width, height, maxf(length, 0.1))
+	_swing_query.set_shape(_stab_shape)
+	# On the drawn strip, not at the side of the hand that threw it.
+	var along := ((from + to) * 0.5 - _charge_from).dot(_special_forward)
+	var center := _charge_from + _special_forward * along + Vector3.UP * (height * 0.5)
+	for target in _swing_query.hit(get_world_3d().direct_space_state,
+			Transform3D(Basis.looking_at(_special_forward, Vector3.UP), center)):
+		if _charge_checked.has(target) or not target.has_method(&"take_damage") or not _is_target_valid(target):
+			continue
+		_charge_checked.append(target)
+		if _apply_combo_hit(target, boss_data.axe_throw_damage, boss_data.axe_throw_knockback):
+			attack_hit.emit(THROW_ID, &"AXE_THROW", [target])
+
+
+## Puts back what a style move changed on the body, whether it ran out or was cut short.
+func _end_special_looks() -> void:
+	_spin_center = Vector3.INF
+	if _gear == null:
+		return
+	if not is_nan(_model_yaw):
+		var model := get_node_or_null(^"Model") as Node3D
+		if model != null:
+			model.rotation.y = _model_yaw
+		_model_yaw = NAN
+		_gear.set_spin_glow(false)
+	_gear.hide_bubble()
+	_gear.catch_axe()
 
 
 func _clamp_to_navmesh(point: Vector3) -> Vector3:
@@ -1736,11 +2108,21 @@ func _tick_special(delta: float) -> void:
 	if is_dead or (_special_from_ai and current_state != Enums.EnemyState.ATTACK):
 		stop_attack_sequence()
 		return
-	_special_time += delta * _combo_speed()
-	if _special == MOVE_BASH:
-		_tick_bash()
-	else:
-		_tick_charge()
+	# The whirl and the absorb last their seconds in every phase; the strikes speed up with it.
+	_special_time += delta * (1.0 if _special in [MOVE_ABSORB, MOVE_SPIN] else _combo_speed())
+	match _special:
+		MOVE_BASH:
+			_tick_bash()
+		MOVE_RUSH:
+			_tick_rush()
+		MOVE_ABSORB:
+			_tick_absorb()
+		MOVE_SPIN:
+			_tick_spin(delta)
+		MOVE_THROW:
+			_tick_throw()
+		_:
+			_tick_charge()
 
 
 func _tick_bash() -> void:
@@ -1768,7 +2150,8 @@ func _tick_charge() -> void:
 			anim_player.speed_scale = 2.2 * _combo_speed()
 		if not _charge_stopped:
 			var share := clampf((_special_time - boss_data.charge_windup) / maxf(0.01, _charge_dash_time), 0.0, 1.0)
-			_dash_to(_charge_from.lerp(_charge_to, share))
+			_dash_to(_charge_from.lerp(_charge_to, share), boss_data.charge_width, boss_data.charge_damage,
+					boss_data.charge_knockback, CHARGE_ID, &"CHARGE_DASH")
 			if _special != MOVE_CHARGE:
 				return
 		if _special_time < dash_end and not _charge_stopped:
@@ -1789,7 +2172,7 @@ func _tick_charge() -> void:
 
 
 ## One tick of the dash: move, stop at a wall or a structure, and run over what is in the way once.
-func _dash_to(point: Vector3) -> void:
+func _dash_to(point: Vector3, width: float, damage: int, knockback: float, attack_id: int, step_name: StringName) -> void:
 	var boss_data := data as BossData
 	var motion := point - global_position
 	motion.y = 0.0
@@ -1803,9 +2186,9 @@ func _dash_to(point: Vector3) -> void:
 				move_and_collide(collision.get_remainder().slide(collision.get_normal()))
 	if not is_inside_tree():
 		return
-	var reach := boss_data.charge_width
+	var reach := width
 	var height := boss_data.swing_hit_height
-	_stab_shape.size = Vector3(boss_data.charge_width, height, reach)
+	_stab_shape.size = Vector3(width, height, reach)
 	_swing_query.set_shape(_stab_shape)
 	var center := global_position + _special_forward * (reach * 0.5) + Vector3.UP * (height * 0.5)
 	for target in _swing_query.hit(get_world_3d().direct_space_state,
@@ -1813,8 +2196,8 @@ func _dash_to(point: Vector3) -> void:
 		if _charge_checked.has(target) or not target.has_method(&"take_damage") or not _is_target_valid(target):
 			continue
 		_charge_checked.append(target)
-		if _apply_combo_hit(target, boss_data.charge_damage, boss_data.charge_knockback):
-			attack_hit.emit(CHARGE_ID, &"CHARGE_DASH", [target])
+		if _apply_combo_hit(target, damage, knockback):
+			attack_hit.emit(attack_id, step_name, [target])
 
 
 func _start_charge_slashes() -> void:
@@ -1858,6 +2241,7 @@ func _hit_sector(reach: float, arc_deg: float, damage: int, knockback: float) ->
 func _finish_special() -> void:
 	var from_ai := _special_from_ai
 	var attack_id := current_attack_id
+	_end_special_looks()
 	_special = &""
 	_special_from_ai = false
 	is_in_attack_sequence = false

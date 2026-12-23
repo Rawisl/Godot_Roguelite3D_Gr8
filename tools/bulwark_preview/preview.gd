@@ -9,6 +9,7 @@ const DUMMY_SPEED := 6.0
 const HELP := """1 / 2 / 3: đổi biến thể        Mũi tên: di chuyển hình nhân
 Q: chém thường    W: combo    E: giậm    R: giậm ba lần
 T: chiêu riêng (Khiên: hất khiên, Đồ tể: lao tới)
+Y: Khiên: húc khiên, Đồ tể: xoay rìu    U: Khiên: giơ khiên hấp thụ, Đồ tể: ném rìu
 F: đánh Bulwark (đánh 3 lần từ phía trước là nó phản khiên)
 B: vỡ giáp    G: nổi điên    C: bật/tắt Bulwark xoay theo
 V: camera gần/xa    Space: làm lại"""
@@ -194,6 +195,16 @@ func _attack(key: Key) -> void:
 			_boss.play_attack_1()
 		KEY_R:
 			_boss.play_triple_stomp()
+		KEY_Y:
+			if _boss.has_shield():
+				_boss.play_shield_rush()
+			elif _boss.has_axe():
+				_boss.play_spin()
+		KEY_U:
+			if _boss.has_shield():
+				_boss.play_absorb()
+			elif _boss.has_axe():
+				_boss.play_axe_throw()
 		KEY_T:
 			if _boss.has_shield():
 				_boss.play_shield_bash()
