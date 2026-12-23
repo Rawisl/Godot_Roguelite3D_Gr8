@@ -74,6 +74,16 @@ Vòng sáng trên đất quanh mỗi tower có thẻ bị động (`art/vfx/towe
 |---|---|---|---|
 | tower_buff_wound | `#A8579E` 85% alpha | Vòng thẻ Trọng thương, trên Tháp cung | `tower_buff_wound.tres` |
 | tower_buff_frost | `#7FD0F0` 85% alpha | Vòng thẻ Băng giá, trên Tháp pháo | `tower_buff_frost.tres` |
+| tower_buff_chain | `#8C80FF` 85% alpha | Vòng thẻ Tên Sét, trên Tháp cung | `tower_buff_chain.tres` |
+| tower_buff_laser | `#FF6B2E` 85% alpha | Vòng thẻ Pháo Laser, trên Tháp pháo | `tower_buff_laser.tres` |
+| tower_laser_beam | `#FF5A1F`, lõi `#FFF2D6` | Tia của Pháo Laser | `tower_laser_beam.tres` |
+| tower_laser_hole | `#FF7A26`, đáy `#140805` | Hố lửa Pháo Laser để lại | `tower_laser_hole.tres` |
+| tower_buff_mark | `#FFC740` 85% alpha | Vòng thẻ Tên Chỉ Điểm, trên Tháp cung | `tower_buff_mark.tres` |
+| tower_buff_giant | `#4DE6B0` 85% alpha | Vòng thẻ Cự Tiễn, trên Tháp cung | `tower_buff_giant.tres` |
+| tower_mark_ring | `#FFC740` | Vòng dưới chân quân bị chỉ điểm, mỗi nấc là một tầng | `tower_mark_ring.tres` |
+| tower_buff_gravity | `#9E5CFF` 85% alpha | Vòng thẻ Pháo Trọng Trường, trên Tháp pháo | `tower_buff_gravity.tres` |
+| tower_gravity_field | `#9E5CFF`, đáy `#0F0524`, viền `#DBBDFF` | Vùng hút của đạn trọng trường | `tower_gravity_field.tres` |
+| tower_gravity_ball | `#B87AFF`, lõi `#0D051F` | Quả đạn trọng trường | `tower_gravity_ball.tres` |
 
 ### Hazard Trial (tháp và phòng)
 

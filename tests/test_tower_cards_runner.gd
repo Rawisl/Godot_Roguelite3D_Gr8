@@ -1,7 +1,8 @@
 extends Node3D
 
-## Headless checks for the tower rework: Arrow volleys, Cannon shell scale, and the two passive
-## tower cards (Trong thuong wound, Bang gia slow) plus the rule that towers never push or stagger.
+## Headless checks for the tower rework: Arrow volleys, Cannon shell scale, and the passive
+## tower cards (Trong thuong wound, Bang gia slow, Ten Set lightning, Phao Laser,
+## Ten Chi Diem mark, Cu Tien giant arrow) plus the rule that towers never push or stagger.
 
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const CANNON_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
@@ -38,6 +39,13 @@ func _ready() -> void:
 	await test_wound_card()
 	await test_frost_card()
 	await test_no_crowd_control()
+	await test_chain_card()
+	await test_laser_card()
+	await test_laser_hole()
+	await test_laser_fires_add_up()
+	await test_gravity_card()
+	await test_mark_card()
+	await test_giant_card()
 
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:
@@ -222,7 +230,7 @@ func test_frost_card() -> void:
 	_state.levels.erase(TowerCards.FROST)
 	var p := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 	add_child(p)
-	p.fire(Vector3(0, 0, 0), g, 5, Enums.DamageType.PHYSICAL, 12.0, t)
+	p.fire(Vector3(0, 0, 0), g, 5, 12.0, t)
 	p.explode(Vector3.ZERO)
 	assert_true(g.slow_pct == 0.0, "no card: no slow")
 	for lv in [1, 2, 3]:
@@ -265,3 +273,297 @@ func test_no_crowd_control() -> void:
 	g.free()
 	t.free()
 	c.free()
+
+
+func _lost(e: Enemy) -> int:
+	return e.health.max_hp - e.health.hp
+
+
+func test_chain_card() -> void:
+	print("\n[GROUP 8] Ten Set: lightning jumps to the enemies next to the one hit")
+	var t := _tower(ARROW_SCENE, 1, &"W1")
+	var first := _grunt(Vector3(-3, 0, 0), "First")
+	# In a line 3 m apart, so each jump reaches only the next one; the last is out of reach.
+	var line: Array[Enemy] = []
+	for i in 3:
+		line.append(_grunt(Vector3(-6.0 - 3.0 * i, 0, 0), "L%d" % i))
+	var far := _grunt(Vector3(-3, 0, 20), "Far")
+	var shoot := func() -> void:
+		for e: Enemy in [first, far] + line:
+			e.health.hp = e.health.max_hp
+		var p := ARROW_SHOT_SCENE.instantiate() as Projectile
+		add_child(p)
+		p.fire(Vector3.ZERO, first, 100, 20.0, t)
+		p._hit(first)
+	shoot.call()
+	assert_true(_lost(line[0]) == 0, "no card: no lightning")
+	for lv in [1, 2, 3]:
+		_state.levels[TowerCards.CHAIN] = lv
+		shoot.call()
+		var struck := 0
+		for e in line:
+			struck += 1 if _lost(e) == 30 else 0
+		assert_true(struck == lv and _lost(first) == 100, "card level %d: %d jump(s) of 30%%, the target takes the arrow once" % [lv, struck])
+	assert_true(_lost(far) == 0, "an enemy out of reach is not struck")
+	# Not a target of the tower, but lightning does not aim.
+	line[0].besieging = true
+	assert_true(not t._is_valid_target(line[0]), "the tower cannot aim at a hidden unit")
+	shoot.call()
+	assert_true(_lost(line[0]) == 30, "lightning still strikes it")
+	line[0].besieging = false
+	line[0]._invuln_timer = 5.0
+	line[1].spawn_grace = true
+	shoot.call()
+	assert_true(_lost(line[0]) == 0 and _lost(line[1]) == 0, "invulnerable and spawning units are left out")
+	_state.levels.erase(TowerCards.CHAIN)
+	for e: Enemy in [first, far] + line:
+		e.free()
+	t.free()
+
+
+func test_laser_card() -> void:
+	print("\n[GROUP 9] Phao Laser: the toughest enemy anywhere, every 2 s")
+	var t := _tower(CANNON_SCENE, 1, &"W3")
+	var near := _grunt(Vector3(-5, 0, 0), "Near")
+	var tough := _grunt(Vector3(-90, 0, 30), "Tough")
+	tough.health.max_hp = 500000
+	tough.health.hp = 500000
+	await _frames()
+	assert_true(t._pick_target() == near, "no card: the nearest enemy in range")
+	_state.levels[TowerCards.LASER] = 1
+	assert_true(t._pick_target() == tough, "with the card: the enemy with the most HP, out of the cannon's range")
+	tough.health.hp = 50000
+	assert_true(t._pick_target() == near, "it goes by the HP left")
+	tough.health.hp = 500000
+	tough.in_hazard_room = true
+	assert_true(t._pick_target() == near, "not into the Hazard room")
+	tough.in_hazard_room = false
+	tough._invuln_timer = 5.0
+	assert_true(t._pick_target() == near, "not at an invulnerable unit")
+	tough._invuln_timer = 0.0
+	for lv in [1, 2, 3]:
+		_state.levels[TowerCards.LASER] = lv
+		tough.health.hp = 500000
+		tough.burn_timer = 0.0
+		t.target = t._pick_target()
+		t._start_shot()
+		t._release_shot()
+		var want := roundi(t._lv.damage * [2.0, 2.5, 3.0][lv - 1])
+		assert_true(_lost(tough) == want, "card level %d hits for %d (got %d)" % [lv, want, _lost(tough)])
+		assert_true(is_equal_approx(tough.burn_timer, 3.0) and is_equal_approx(tough.burn_per_tick * 3.0, t._lv.damage * [0.8, 0.9, 1.0][lv - 1]),
+				"card level %d sets it on fire for 3 s" % lv)
+	assert_true(get_tree().get_nodes_in_group(LaserHole.GROUP).size() == 3, "each shot leaves a hole")
+	assert_true(_lost(near) == 0, "only the target is hit")
+	# Runs the tower's own clock.
+	var shots: Array[float] = []
+	var clock := [0.0]
+	t.laser_fired.connect(func(_from: Vector3, _to: Vector3) -> void: shots.append(clock[0]))
+	t._cooldown = 0.0
+	for i in 130:
+		clock[0] += 0.05
+		t._physics_process(0.05)
+	assert_true(shots.size() == 4 and absf(shots[2] - shots[1] - 2.0) < 0.11, "one shot every 2 s (%s)" % [shots])
+	_state.levels.erase(TowerCards.LASER)
+	for hole in get_tree().get_nodes_in_group(LaserHole.GROUP):
+		hole.free()
+	near.free()
+	tough.free()
+	t.free()
+
+
+func test_gravity_card() -> void:
+	print("\n[GROUP 10c] Phao Trong Truong: a pulling shell instead of a shot every 5 s, no blast")
+	var t := _tower(CANNON_SCENE, 1, &"W3")
+	var alone := _grunt(Vector3(-5, 0, 0), "Alone")
+	var a := _grunt(Vector3(-10, 0, 0), "A")
+	var b := _grunt(Vector3(-11, 0, 1), "B")
+	var far := _grunt(Vector3(-60, 0, 0), "Far")
+	await _frames()
+	var shots := func() -> Array: return get_tree().get_nodes_in_group(GravityShot.GROUP)
+	assert_true(not t._throw_gravity() and shots.call().is_empty(), "no card: no gravity shell")
+	_state.levels[TowerCards.GRAVITY] = 1
+	assert_true(t._pick_crowded(2.5) in [a, b], "it goes where most enemies stand, not to the nearest one")
+	# Counts the shells and gravity shells of 20 s on the tower's own clock.
+	var clock := [0.0]
+	var pulls: Array[float] = []
+	var all_shots := [0]
+	t.shot_released.connect(func(_from: Vector3, _to: Node3D) -> void: all_shots[0] += 1)
+	t._gravity_t = 0.0
+	t._cooldown = 0.0
+	t.target = alone
+	for i in 400:
+		clock[0] += 0.05
+		var before: int = shots.call().size()
+		t._physics_process(0.05)
+		if shots.call().size() > before:
+			pulls.append(clock[0])
+	assert_true(pulls.size() == 4, "one gravity shell every 5 s (%s)" % [pulls])
+	assert_true(absi(all_shots[0] - 8) <= 1, "each takes the place of a shot: %d shots in 20 s at 0.4 a second" % all_shots[0])
+	for node: Node in shots.call().slice(1):
+		node.free()
+	for e: Enemy in [alone, a, b, far]:
+		e.health.hp = e.health.max_hp
+	t.set_physics_process(false)
+	var shot: GravityShot = shots.call()[0]
+	shot.set_physics_process(false)
+	while not shot.landed:
+		shot.tick(0.05)
+	assert_true(_lost(a) == 0 and _lost(b) == 0, "landing deals nothing by itself")
+	for i in 40:
+		if shot.is_queued_for_deletion():
+			break
+		shot.tick(0.05)
+	var want := float(t._lv.damage)
+	assert_true(absf(_lost(a) - want) <= 3.0 and _lost(a) == _lost(b), "each enemy in it takes 100%% of a shell in all (%d of %.1f)" % [_lost(a), want])
+	assert_true(_lost(alone) == 0 and _lost(far) == 0, "nobody outside is hurt")
+	assert_true(shot.is_queued_for_deletion(), "the field closes after 1.5 s")
+	_state.levels.erase(TowerCards.GRAVITY)
+	await _frames()
+	for node: Node in [alone, a, b, far, t]:
+		node.free()
+
+
+func test_laser_fires_add_up() -> void:
+	print("\n[GROUP 10b] The fires of several cannons add up, each further one at half")
+	var e := _grunt(Vector3.ZERO, "Burnt")
+	var a := _tower(CANNON_SCENE, 1, &"W1")
+	var b := _tower(CANNON_SCENE, 1, &"W2")
+	var c := _tower(CANNON_SCENE, 1, &"W3")
+	LaserHole.ignite(e, 30.0, 1.0, a)
+	LaserHole.ignite(e, 30.0, 1.0, a)
+	assert_true(is_equal_approx(e.burn_per_tick, 10.0), "the same cannon only refreshes its fire")
+	LaserHole.ignite(e, 30.0, 1.0, b)
+	assert_true(is_equal_approx(e.burn_per_tick, 15.0), "a second cannon adds half (%s)" % e.burn_per_tick)
+	LaserHole.ignite(e, 60.0, 1.0, c)
+	assert_true(is_equal_approx(e.burn_per_tick, 30.0), "the strongest fire counts whole, the others at half (%s)" % e.burn_per_tick)
+	e._tick_status(1.5)
+	LaserHole.ignite(e, 30.0, 1.0, a)
+	e._tick_status(1.6)
+	assert_true(is_equal_approx(e.burn_per_tick, 10.0), "only the cannon that keeps firing is left (%s)" % e.burn_per_tick)
+	e._tick_status(1.5)
+	assert_true(e.burn_timer == 0.0 and e._laser_fires.is_empty(), "then the fire is out")
+	e.apply_burn(900.0, 3.0, Enums.DamageType.PHYSICAL)
+	assert_true(not LaserHole.ignite(e, 30.0, 1.0, a) and is_equal_approx(e.burn_per_tick, 300.0), "a stronger fire of another kind stays")
+	await _frames()
+	for node: Node in [e, a, b, c]:
+		node.free()
+
+
+func test_laser_hole() -> void:
+	print("\n[GROUP 10] The laser's hole burns whoever stands in it, for 3 s")
+	var inside := _grunt(Vector3(0.5, 0, 0), "In")
+	var outside := _grunt(Vector3(6, 0, 0), "Out")
+	var hot := _grunt(Vector3(-0.5, 0, 0), "Hot")
+	hot.apply_burn(900.0, 3.0, Enums.DamageType.PHYSICAL)
+	var hole := LaserHole.new()
+	hole.setup(1.5, 30.0, 1.0, null)
+	add_child(hole)
+	hole.set_physics_process(false)
+	hole.tick(0.1)
+	assert_true(is_equal_approx(inside.burn_per_tick, 10.0) and inside.burn_timer > 2.9, "an enemy in the hole catches fire")
+	assert_true(outside.burn_timer == 0.0, "one outside does not")
+	assert_true(is_equal_approx(hot.burn_per_tick, 300.0), "a stronger fire is not replaced")
+	for i in 3:
+		inside._tick_status(1.0)
+	assert_true(_lost(inside) == 30, "the fire deals its whole damage (%d)" % _lost(inside))
+	hole.tick(2.8)
+	assert_true(not hole.is_queued_for_deletion(), "the hole is there before 3 s")
+	hole.tick(0.2)
+	assert_true(hole.is_queued_for_deletion(), "and gone after")
+	await _frames()
+	for e: Enemy in [inside, outside, hot]:
+		e.free()
+
+
+func _commander_hit(e: Enemy) -> int:
+	e.health.hp = e.health.max_hp
+	var info := DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.PHYSICAL)
+	info.hit_by_commander = true
+	return e.take_damage(info)
+
+
+func test_mark_card() -> void:
+	print("\n[GROUP 11] Ten Chi Diem: weak fast arrows, more damage from the commander")
+	var t := _tower(ARROW_SCENE, 1, &"W1")
+	var e := _grunt(Vector3(-3, 0, 0), "Marked")
+	e.health.max_hp = 5000
+	e.health.hp = 5000
+	var gap := t._shot_gap()
+	var hit := func() -> void:
+		var p := ARROW_SHOT_SCENE.instantiate() as Projectile
+		add_child(p)
+		p.fire(Vector3.ZERO, e, 10, 20.0, t)
+		p._hit(e)
+	hit.call()
+	assert_true(e.mark_timer == 0.0 and t._shot_damage(1.0) == t._lv.damage, "no card: no mark, full damage")
+	_state.levels[TowerCards.MARK] = 1
+	assert_true(t._shot_damage(1.0) == roundi(t._lv.damage * 0.3), "arrows lose 70%% of their damage (%d of %d)" % [t._shot_damage(1.0), t._lv.damage])
+	assert_true(is_equal_approx(t._shot_gap() * 1.2, gap), "and leave 20% faster")
+	var cannon := _tower(CANNON_SCENE, 1, &"W3")
+	assert_true(cannon._shot_damage(1.0) == cannon._lv.damage, "cannons are not touched")
+	for want: int in [130, 160, 190, 220, 220]:
+		hit.call()
+		var got := _commander_hit(e)
+		assert_true(got == want, "the commander's 100 deals %d (got %d)" % [want, got])
+	e.health.hp = e.health.max_hp
+	assert_true(e.take_damage(DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.PHYSICAL, t)) == 100, "a tower's hit is not raised")
+	e._tick_status(4.0)
+	hit.call()
+	e._tick_status(4.0)
+	assert_true(_commander_hit(e) == 220, "a new arrow starts the 5 s over")
+	e._tick_status(1.1)
+	assert_true(_commander_hit(e) == 100 and e.mark_pct == 0.0, "after 5 s the whole mark is gone")
+	_state.levels.erase(TowerCards.MARK)
+	e.free()
+	cannon.free()
+	t.free()
+
+
+func test_giant_card() -> void:
+	print("\n[GROUP 12] Cu Tien: a giant arrow every 10 / 7 / 5 shots")
+	var pool := get_tree().get_first_node_in_group(&"projectile_pool") as ProjectilePool
+	var own_pool := pool == null
+	if own_pool:
+		pool = ProjectilePool.new()
+		add_child(pool)
+	var t := _tower(ARROW_SCENE, 1, &"W1")
+	var e := _grunt(Vector3(-3, 0, 0), "Close")
+	var base := t._lv.attack_range
+	for lv in [1, 2, 3]:
+		_state.levels[TowerCards.GIANT] = lv
+		var every: int = [10, 7, 5][lv - 1]
+		var size: float = [2.0, 3.0, 5.0][lv - 1]
+		t._shots_since_giant = 0
+		t._refresh_giant()
+		var giants: Array[int] = []
+		var fine := true
+		for i in range(1, every * 2 + 1):
+			t.target = e
+			t._start_shot()
+			t._release_shot()
+			var p := pool._active.back() as ArrowProjectile
+			if p._size > 1.0:
+				giants.append(i)
+				fine = fine and p._size == size and p.damage == roundi(t._lv.damage * size) and is_equal_approx(p.get_node("Model").scale.x, size)
+			else:
+				fine = fine and p.damage == t._lv.damage and is_equal_approx(p.get_node("Model").scale.x, 1.0)
+			t._release_t = -1.0
+			pool.release_all()
+		assert_true(giants.size() == 2 and giants[0] == every and giants[1] == every * 2, "card level %d: shots %s are giant" % [lv, giants])
+		assert_true(fine, "card level %d: %d times the size and damage, the others normal" % [lv, int(size)])
+	t._shots_since_giant = 0
+	t._refresh_giant()
+	e.global_position = Vector3(-base * 1.3, 0, 0)
+	e.force_update_transform()
+	assert_true(not t._is_valid_target(e), "a normal arrow does not reach past the range")
+	t._shots_since_giant = 4
+	t._refresh_giant()
+	assert_true(t._is_valid_target(e) and is_equal_approx((t.range_shape.shape as CylinderShape3D).radius, base * 1.5), "a giant one goes 1.5 times as far")
+	assert_true(is_equal_approx(t.get_attack_range(), base), "the range shown stays the tower's own")
+	_state.levels.erase(TowerCards.GIANT)
+	t._refresh_giant()
+	assert_true(not t._is_valid_target(e), "without the card the range is back")
+	e.free()
+	t.free()
+	if own_pool:
+		pool.free()

@@ -124,12 +124,19 @@ var slow_timer: float:
 ## Wound (the Trong thuong card): share of extra damage taken and game seconds left.
 var wound_pct: float = 0.0
 var wound_timer: float = 0.0
+## Extra damage taken from the commander only (Ten Chi Diem card), and the time left of it.
+var mark_pct: float = 0.0
+var mark_timer: float = 0.0
 ## Burn: damage per tick, game seconds left, progress to the next tick and who set it.
 var burn_per_tick: float = 0.0
 var burn_timer: float = 0.0
 var burn_dealt_mult: float = 1.0
 var burn_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var burn_source: Node = null
+## A tower's fire has no damage type, like its shots.
+var burn_typeless: bool = false
+## Laser fires on this enemy, see apply_laser_fire.
+var _laser_fires: Dictionary = {}
 var _burn_clock: float = 0.0
 var _burn_from_commander: bool = false
 var is_dead: bool = false
@@ -1731,23 +1738,70 @@ func apply_wound(pct: float, duration: float) -> bool:
 	return true
 
 
+## Marks the unit for the commander: each call adds step to the extra damage it takes from them, up to
+## cap, and starts the time over.
+func apply_commander_mark(step: float, cap: float, duration: float) -> bool:
+	if is_dead or step <= 0.0 or duration <= 0.0:
+		return false
+	mark_pct = minf(mark_pct + step, cap)
+	mark_timer = duration
+	return true
+
+
 ## Sets the unit on fire: raw_total damage spread evenly over duration game seconds, one tick per
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
-## damage. Refused under the same rules as apply_slow.
-func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0) -> bool:
+## damage. Refused under the same rules as apply_slow. typeless is a tower's fire, which no resisted
+## type reduces.
+func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0, typeless := false) -> bool:
 	if is_dead or spawn_grace or duration <= 0.0 or raw_total <= 0.0:
 		return false
-	if has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
+	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
+	if resist <= 0.0:
 		return false
 	if burn_timer <= 0.0:
 		_burn_clock = 0.0
 	burn_per_tick = raw_total / duration
 	burn_timer = duration
 	burn_damage_type = damage_type
+	burn_typeless = typeless
 	burn_dealt_mult = dealt_mult
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
 	return true
+
+
+## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (instance id ->
+## {per_second, left}). The strongest fire counts whole, every other one TowerCards.LASER_FIRE_SHARE of
+## itself. False when a stronger fire of another kind (the commander's sword, a skill) burns on.
+func apply_laser_fire(per_second: float, duration: float, tower: Node = null) -> bool:
+	if is_dead or spawn_grace or duration <= 0.0 or per_second <= 0.0:
+		return false
+	_laser_fires[tower.get_instance_id() if tower != null else 0] = {"per_second": per_second, "left": duration}
+	var total := _laser_fire_total()
+	if burn_timer > 0.0 and not burn_typeless and burn_per_tick * burn_dealt_mult > total + 0.001:
+		return false
+	return apply_burn(total * duration, duration, Enums.DamageType.PHYSICAL, tower, 1.0, true)
+
+
+func _laser_fire_total() -> float:
+	var strongest := 0.0
+	var sum := 0.0
+	for fire: Dictionary in _laser_fires.values():
+		sum += float(fire["per_second"])
+		strongest = maxf(strongest, float(fire["per_second"]))
+	return strongest + (sum - strongest) * TowerCards.LASER_FIRE_SHARE
+
+
+## Drops the fires that ran out, so the burn weakens when a cannon stops feeding it.
+func _tick_laser_fires(delta: float) -> void:
+	var gone := false
+	for id: int in _laser_fires.keys():
+		_laser_fires[id]["left"] = float(_laser_fires[id]["left"]) - delta
+		if float(_laser_fires[id]["left"]) <= BURN_EPSILON:
+			_laser_fires.erase(id)
+			gone = true
+	if gone and burn_typeless and not _laser_fires.is_empty():
+		burn_per_tick = _laser_fire_total()
 
 
 ## Runs the slow and burn clocks. Called from _update_timers and from states that skip it.
@@ -1763,6 +1817,10 @@ func _tick_status(delta: float) -> void:
 		wound_timer = maxf(0.0, wound_timer - delta)
 		if wound_timer == 0.0:
 			wound_pct = 0.0
+	if mark_timer > 0.0:
+		mark_timer = maxf(0.0, mark_timer - delta)
+		if mark_timer == 0.0:
+			mark_pct = 0.0
 	if burn_timer > 0.0:
 		var step := minf(delta, burn_timer)
 		burn_timer -= step
@@ -1773,11 +1831,14 @@ func _tick_status(delta: float) -> void:
 		if burn_timer <= BURN_EPSILON:
 			burn_timer = 0.0
 			_burn_clock = 0.0
+	if not _laser_fires.is_empty():
+		_tick_laser_fires(delta)
 
 
 func _burn_tick() -> void:
 	var source: Node = burn_source if is_instance_valid(burn_source) else null
 	var info := DamageInfo.outgoing(burn_per_tick, burn_dealt_mult, burn_damage_type, source, 0.0, Vector3.ZERO, true)
+	info.typeless = burn_typeless
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
 	take_damage(info)
@@ -3001,6 +3062,8 @@ func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 ## dealt info. 1.0 = none.
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var wound := 1.0 + wound_pct if wound_timer > 0.0 else 1.0
+	if mark_timer > 0.0 and info != null and info.is_from_commander():
+		wound *= 1.0 + mark_pct
 	if curse == null:
 		return wound
 	if info != null and info.is_from_commander():

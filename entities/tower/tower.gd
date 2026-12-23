@@ -7,6 +7,14 @@ signal shot_started(target: Node3D)
 signal shot_released(muzzle_pos: Vector3, target: Node3D)
 ## Emitted on the first level application and whenever the model tier changes.
 signal model_tier_changed(tier: int)
+## Ten Set: lightning ran along these enemies, starting from the one the arrow hit.
+signal chain_struck(points: PackedVector3Array)
+## Phao Laser: a beam left from for the enemy at to.
+signal laser_fired(from: Vector3, to: Vector3)
+## Ten Chi Diem: an arrow marked e for the commander.
+signal enemy_marked(e: Enemy)
+## Cu Tien: a giant arrow, size times the normal one, hit something at pos.
+signal giant_struck(pos: Vector3, size: float)
 
 ## Melee attackers walk this close to their attack position before swinging (read by Enemy),
 ## so a unit does not stop short and block the way to the positions next to it.
@@ -24,6 +32,10 @@ var target: Enemy = null
 var is_immune_blocked: bool = false
 ## True while a Frontline commander stands within frontline_aura_radius. Refreshed on each scan.
 var aura_active: bool = false
+## Level of the Phao Laser card while this is a cannon, else 0. Refreshed on each target pick.
+var laser_level: int = 0
+## Size and damage multiplier of the next shot when it is a giant arrow (Cu Tien card), else 0.
+var giant_mult: float = 0.0
 
 var _lv: TowerLevelData
 var _scan_t: float = 0.0
@@ -31,6 +43,11 @@ var _cooldown: float = 0.0
 ## time left before shot leave; negative when no shot pending.
 var _release_t: float = -1.0
 var _shot_target: Enemy = null
+## Shots since the last giant arrow, and the range multiplier while the next shot is one.
+var _shots_since_giant: int = 0
+var _reach_mult: float = 1.0
+## Time left before a gravity shell takes the place of a shot (Phao Trong Truong card); below 0 once due.
+var _gravity_t: float = 0.0
 ## Volley in progress: arrows already fired, the targets they took, and the seeded picker for the rest.
 var _volley_fired: int = 0
 var _volley_targets: Array[Enemy] = []
@@ -148,7 +165,7 @@ func apply_level(new_level: int) -> void:
 	health.hp = _lv.max_hp
 	# Direct writes skip HealthComponent's signal; the health bar needs the new max.
 	health.hp_changed.emit(health.hp, health.max_hp)
-	(range_shape.shape as CylinderShape3D).radius = _lv.attack_range
+	(range_shape.shape as CylinderShape3D).radius = _reach()
 	_apply_model_tier()
 
 
@@ -258,6 +275,7 @@ func _physics_process(delta: float) -> void:
 	if _cooldown > 0.0:
 		# Slowed fire runs the cooldown out slower: the gap is 1 / (fire_rate * (1 - pct)).
 		_cooldown -= delta * get_fire_rate_mult()
+	_gravity_t = maxf(_gravity_t - delta * get_fire_rate_mult(), -_shot_wait())
 	status.tick(delta)
 	if _fire_slow_mark != null:
 		_fire_slow_mark.visible = _is_fire_slowed()
@@ -311,12 +329,66 @@ func _get_commander() -> Node3D:
 ## Enemies are found through their hurt box, so a wide body is reached at its surface; the
 ## bodies pass only picks up an enemy that has no hurt shape to overlap.
 func _pick_target() -> Enemy:
+	_refresh_laser()
+	_refresh_giant()
+	if laser_level > 0:
+		return _pick_toughest()
 	var picker := _TargetPicker.new()
 	for e in _overlapping_enemies():
 		_consider(e, picker)
 	# Idle with only immune enemies in range shows the immune icon.
 	_set_immune_blocked(picker.best == null and picker.saw_immune)
 	return picker.best  # null means idle
+
+func _refresh_laser() -> void:
+	laser_level = TowerCards.card_level(get_tree(), TowerCards.LASER) if data.id == &"cannon" and is_inside_tree() else 0
+
+func _arrow_card(card: StringName) -> int:
+	return TowerCards.card_level(get_tree(), card) if data.id == &"arrow" and is_inside_tree() else 0
+
+## Works out whether the next shot is a giant arrow. It flies further, so the tower also looks further
+## while one is ready.
+func _refresh_giant() -> void:
+	var card := _arrow_card(TowerCards.GIANT)
+	var ready := card > 0 and _shots_since_giant + 1 >= int(TowerCards.giant_value(&"every_shots", card))
+	giant_mult = TowerCards.giant_value(&"size_mult", card) if ready else 0.0
+	var reach_mult := TowerCards.giant_value(&"range_mult", card) if ready else 1.0
+	if reach_mult != _reach_mult:
+		_reach_mult = reach_mult
+		(range_shape.shape as CylinderShape3D).radius = _reach()
+
+## How far the next shot goes, in metres.
+func _reach() -> float:
+	return _lv.attack_range * _reach_mult
+
+## Seconds between two shots.
+func _shot_gap() -> float:
+	var card := _arrow_card(TowerCards.MARK)
+	return 1.0 / (_lv.fire_rate * (1.0 + (TowerCards.mark_value(&"fire_rate_bonus", card) if card > 0 else 0.0)))
+
+## Damage of the next shot before the tower's dealt multiplier.
+func _shot_damage(size: float) -> int:
+	var card := _arrow_card(TowerCards.MARK)
+	var kept := 1.0 - (TowerCards.mark_value(&"arrow_damage_cut", card) if card > 0 else 0.0)
+	return maxi(1, roundi(float(_lv.damage) * kept * size))
+
+## The laser's target: the enemy with the most HP left anywhere on the field, the nearest one on a tie.
+func _pick_toughest() -> Enemy:
+	var best: Enemy = null
+	var best_d2 := 0.0
+	var saw_immune := false
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var d2 := _target_distance_sq(node)
+		if d2 == IMMUNE:
+			saw_immune = true
+		if d2 < 0.0:
+			continue
+		var e := node as Enemy
+		if best == null or e.health.hp > best.health.hp or (e.health.hp == best.health.hp and d2 < best_d2):
+			best = e
+			best_d2 = d2
+	_set_immune_blocked(best == null and saw_immune)
+	return best
 
 ## Every enemy whose hurt box (or body, when it has no hurt shape) overlaps the range area.
 func _overlapping_enemies() -> Array[Enemy]:
@@ -383,17 +455,22 @@ func _target_distance_sq(obj) -> float:
 	# Stealth units are not a target and do not count as a unit in range.
 	if e.is_hidden_from_towers():
 		return -1.0
-	var flying := e.data != null and e.data.is_flying
-	if flying and not data.targets_air:
-		return -1.0
-	if not flying and not data.targets_ground:
-		return -1.0
 	var d2 := _flat_distance_sq(e)
-	if d2 > _lv.attack_range * _lv.attack_range:
-		return -1.0
-	# Inside the minimum range: too close to hit.
-	if d2 < data.min_range * data.min_range:
-		return -1.0
+	if laser_level > 0:
+		# The laser reaches the whole field, air included, but not the Hazard room beside it.
+		if e.in_hazard_room:
+			return -1.0
+	else:
+		var flying := e.data != null and e.data.is_flying
+		if flying and not data.targets_air:
+			return -1.0
+		if not flying and not data.targets_ground:
+			return -1.0
+		if d2 > _reach() * _reach():
+			return -1.0
+		# Inside the minimum range: too close to hit.
+		if d2 < data.min_range * data.min_range:
+			return -1.0
 	if e.has_method(&"get_untyped_resist") and e.get_untyped_resist() <= 0.0:
 		return IMMUNE
 	return d2
@@ -423,17 +500,20 @@ func _get_pool() -> ProjectilePool:
 	return _pool
 
 func _start_shot() -> void:
-	var pool := _get_pool()
-	if pool == null:
-		push_warning("Tower: no ProjectilePool in the scene")
-		_cooldown = 1.0 / _lv.fire_rate
-		return
-	# Pool full, wait for the next frame without losing the shot
-	if not pool.can_acquire():
-		return
-	_cooldown = 1.0 / _lv.fire_rate
+	if laser_level > 0:
+		_cooldown = TowerCards.LASER_INTERVAL
+	else:
+		var pool := _get_pool()
+		if pool == null:
+			push_warning("Tower: no ProjectilePool in the scene")
+			_cooldown = _shot_gap()
+			return
+		# Pool full, wait for the next frame without losing the shot
+		if not pool.can_acquire():
+			return
+		_cooldown = _shot_gap()
 	_shot_target = target
-	_release_t = minf(data.release_delay, _cooldown)
+	_release_t = TowerCards.LASER_WINDUP if laser_level > 0 else minf(data.release_delay, _cooldown)
 	_volley_fired = 0
 	_volley_targets.clear()
 	_volley_targets.append(target)
@@ -451,6 +531,15 @@ func _release_shot() -> void:
 			if _volley_fired == 0:
 				_cooldown = 0.0  # nothing left to hit; the shot is not spent
 			return
+	if _throw_gravity():
+		_release_t = -1.0
+		_shot_target = null
+		return
+	if laser_level > 0:
+		_release_t = -1.0
+		_fire_laser(_shot_target)
+		_shot_target = null
+		return
 	var pool := _get_pool()
 	var p: Projectile = pool.acquire(data.projectile_scene) if pool != null else null
 	if p == null:
@@ -459,8 +548,16 @@ func _release_shot() -> void:
 	_release_t = -1.0
 	var from := _shot_origin()
 	shot_released.emit(from, _shot_target)
-	p.fire(from, _shot_target, _lv.damage, data.projectile_speed, self)
-	EventBus.sfx_requested.emit(StringName("tower_%s_shot" % data.id), from, -1)
+	# Only the first arrow of a volley can be the giant one.
+	var giant := _volley_fired == 0 and giant_mult > 0.0
+	var size := giant_mult if giant else 1.0
+	p.fire(from, _shot_target, _shot_damage(size), data.projectile_speed, self)
+	if giant and p is ArrowProjectile:
+		(p as ArrowProjectile).set_size(size)
+	if _volley_fired == 0:
+		_shots_since_giant = 0 if giant else _shots_since_giant + 1
+		_refresh_giant()
+	EventBus.sfx_requested.emit(&"tower_giant_arrow_shot" if giant else StringName("tower_%s_shot" % data.id), from, -1)
 	_shot_target = null
 	_volley_fired += 1
 	if _volley_fired < _lv.arrows_per_volley:
@@ -468,6 +565,134 @@ func _release_shot() -> void:
 		_shot_target = _pick_volley_target()
 		if _shot_target != null:
 			_release_t = _lv.volley_gap
+
+## Phao Laser: one heavy hit that sets the target on fire and leaves a burning hole under it.
+func _fire_laser(e: Enemy) -> void:
+	var from := _shot_origin()
+	var at := e.global_position
+	shot_released.emit(from, e)
+	laser_fired.emit(from, at)
+	EventBus.sfx_requested.emit(&"tower_laser_shot", from, -1)
+	var info := _hit_enemy(e, float(_lv.damage) * TowerCards.laser_value(&"damage_mult", laser_level), at - from)
+	var burn := float(_lv.damage) * TowerCards.laser_value(&"burn_pct", laser_level)
+	if not info.immune and is_instance_valid(e) and not e.is_dead:
+		LaserHole.ignite(e, burn, get_dealt_mult(), self)
+		var frost := TowerCards.frost_pct(TowerCards.card_level(get_tree(), TowerCards.FROST))
+		if frost > 0.0:
+			e.apply_slow(frost, TowerCards.FROST_DURATION, -1, TowerCards.SLOW_SOURCE_FROST_CARD)
+	var hole := LaserHole.new()
+	hole.setup(TowerCards.laser_value(&"hole_radius", laser_level), burn, get_dealt_mult(), self)
+	# Beside the shells, so it outlives a tower that falls.
+	var holder: Node = _get_pool()
+	if holder == null:
+		holder = get_parent()
+	holder.add_child(hole)
+	# Under a flying target the hole is on the ground.
+	hole.global_position = Vector3(at.x, 0.0 if e.data != null and e.data.is_flying else at.y, at.z)
+
+## Seconds between two shots, shells or laser.
+func _shot_wait() -> float:
+	return TowerCards.LASER_INTERVAL if laser_level > 0 else _shot_gap()
+
+## Phao Trong Truong: when one is due, a gravity shell leaves instead of this shell or laser. False when
+## the tower shoots as usual: no card, not due yet, or nobody on the ground within the shells' range.
+func _throw_gravity() -> bool:
+	if data.id != &"cannon" or _gravity_t > 0.0:
+		return false
+	var card := TowerCards.card_level(get_tree(), TowerCards.GRAVITY)
+	if card <= 0:
+		return false
+	var radius := TowerCards.gravity_value(&"radius", card)
+	var e := _pick_crowded(radius)
+	if e == null:
+		return false
+	# The time it waited for the shot counts, so it stays one every interval on average.
+	_gravity_t += TowerCards.gravity_value(&"interval", card)
+	var from := _shot_origin()
+	shot_released.emit(from, e)
+	var shot := GravityShot.new()
+	shot.setup(from, CannonProjectile.predict_landing(from, e, data.projectile_speed), data.projectile_speed,
+			float(_lv.damage) * TowerCards.gravity_value(&"damage_mult", card), get_dealt_mult(), radius,
+			TowerCards.gravity_value(&"pull_speed", card), self)
+	# Beside the shells, so it outlives a tower that falls.
+	var holder: Node = _get_pool()
+	if holder == null:
+		holder = get_parent()
+	holder.add_child(shot)
+	EventBus.sfx_requested.emit(&"tower_cannon_shot", from, -1)
+	return true
+
+## The ground enemy in the shells' range with the most others within radius of it, the nearest on a tie.
+func _pick_crowded(radius: float) -> Enemy:
+	var near: Array[Enemy] = []
+	for e in _overlapping_enemies():
+		if near.has(e) or not e.can_be_targeted() or e.is_hidden_from_towers() or e.in_hazard_room \
+				or (e.data != null and e.data.is_flying):
+			continue
+		var d2 := _flat_distance_sq(e)
+		if d2 <= _lv.attack_range * _lv.attack_range and d2 >= data.min_range * data.min_range:
+			near.append(e)
+	var best: Enemy = null
+	var best_count := -1
+	var best_d2 := 0.0
+	for e in near:
+		var count := 0
+		for other in near:
+			if other != e and other.flat_hit_distance_sq(e.global_position) <= radius * radius:
+				count += 1
+		var d2 := _flat_distance_sq(e)
+		if count > best_count or (count == best_count and d2 < best_d2):
+			best = e
+			best_count = count
+			best_d2 = d2
+	return best
+
+## Ten Set: from the enemy an arrow hit, lightning jumps to the nearest enemy it has not struck yet.
+## It does not aim, so it also reaches units a tower cannot target (stealth, the siege on the gate);
+## only the ones nothing can hurt now are left out.
+func strike_chain(first: Enemy, arrow_damage: float) -> void:
+	var card := TowerCards.card_level(get_tree(), TowerCards.CHAIN) if is_inside_tree() else 0
+	if card <= 0 or not is_instance_valid(first):
+		return
+	var reach := TowerCards.chain_value(&"jump_range", card)
+	var raw := arrow_damage * TowerCards.chain_value(&"damage_pct", card)
+	var struck: Array[Enemy] = [first]
+	var points := PackedVector3Array([first.global_position])
+	for i in int(TowerCards.chain_value(&"jumps", card)):
+		var from := points[points.size() - 1]
+		var next := _nearest_unstruck(from, reach, struck)
+		if next == null:
+			break
+		struck.append(next)
+		points.append(next.global_position)
+		_hit_enemy(next, raw, next.global_position - from)
+	if points.size() > 1:
+		chain_struck.emit(points)
+		EventBus.sfx_requested.emit(&"tower_chain_zap", points[1], -1)
+
+func _nearest_unstruck(from: Vector3, reach: float, struck: Array[Enemy]) -> Enemy:
+	var best: Enemy = null
+	var best_d2 := reach * reach
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Enemy
+		if e == null or struck.has(e) or not e.can_be_targeted() or e.get_untyped_resist() <= 0.0:
+			continue
+		var d2 := e.flat_hit_distance_sq(from)
+		if d2 <= best_d2:
+			best = e
+			best_d2 = d2
+	return best
+
+## A hit of a tower card: no damage type, like the tower's own shots.
+func _hit_enemy(e: Enemy, raw: float, dir: Vector3) -> DamageInfo:
+	dir.y = 0.0
+	var info := DamageInfo.outgoing(raw, get_dealt_mult(), Enums.DamageType.PHYSICAL, self, 0.0, dir.normalized())
+	info.typeless = true
+	# The card draws its own hit, not the arrow's.
+	info.is_area = true
+	var amount := e.take_damage(info)
+	EventBus.projectile_hit.emit(e, amount, &"", info.resist)
+	return info
 
 ## Next arrow of a volley: a random in-range enemy no arrow of this volley took yet, in a stable
 ## order (spawn_serial) so the same run seed gives the same picks; when none is left, the first
