@@ -2,6 +2,7 @@
 ; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
 
 [ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_jggar"]
+[ext_resource type="Resource" uid="uid://prn70lf60ytb" path="res://data/enemies/skills/sniper.tres" id="skill"]
 
 [resource]
 script = ExtResource("1_jggar")
@@ -54,3 +55,4 @@ revive_count = 0
 revive_delay = 0
 revive_dmg_mult = 1
 revive_hp_pct = 1
+skill = ExtResource("skill")

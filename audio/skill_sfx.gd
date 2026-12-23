@@ -479,7 +479,8 @@ func _watch_dodge() -> void:
 	if commander == null:
 		_was_dodging = false
 		return
-	var dodging := bool(commander.get(&"is_dodging"))
+	# Compared, not converted: a stand-in without is_dodging gives null, which bool() rejects.
+	var dodging: bool = commander.get(&"is_dodging") == true
 	if dodging and not _was_dodging:
 		var stats: Variant = commander.get(&"stats")
 		var length: float = stats.dodge_iframe if stats != null else 0.3

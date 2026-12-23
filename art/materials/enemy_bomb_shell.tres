@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bak3b3q8rq8cx"]
+
+[resource]
+resource_name = "enemy_bomb_shell"
+shading_mode = 2
+specular_mode = 2
+albedo_color = Color(0.13, 0.11, 0.12, 1)

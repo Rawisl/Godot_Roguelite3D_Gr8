@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bpb0bp5kctysw"]
+
+[ext_resource type="Shader" uid="uid://bsh1x2e0oy4gj" path="res://art/shaders/enemy_shade.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_shade_assassin"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.17, 0.11, 0.3, 1)
+shader_parameter/rim_color = Color(0.6, 0.14, 0.32, 1)
+shader_parameter/rim_width = 0.35
+shader_parameter/block_size = 0.12
+shader_parameter/height = 2.0
+shader_parameter/dissolve = null

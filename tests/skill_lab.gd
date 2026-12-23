@@ -133,6 +133,7 @@ var _clock := 0.0
 
 var _dummy: Enemy
 var _dummy_type := 0
+var _dummy_elite := false
 var _dummy_mode := DummyMode.IDLE
 var _dummy_refill_at := 0.0
 
@@ -553,6 +554,12 @@ func _build_dummy_row() -> void:
 		if is_instance_valid(_dummy):
 			_dummy.global_position = DUMMY_SPOT)
 	row.add_child(back)
+	var elite := CheckButton.new()
+	elite.text = "Tinh anh"
+	elite.toggled.connect(func(on: bool) -> void:
+		_dummy_elite = on
+		_spawn_dummy())
+	row.add_child(elite)
 	_rows.add_child(row)
 
 
@@ -567,6 +574,8 @@ func _spawn_dummy() -> void:
 	_dummy.global_position = DUMMY_SPOT
 	_dummy.spawn_grace = false
 	_dummy.is_in_spawn_zone = false
+	if _dummy_elite:
+		_dummy.make_elite(Enemy.DEFAULT_SCALE_CONFIG.elite_size)
 	_dummy.change_state(Enums.EnemyState.ADVANCE)
 	# The Necromancer keeps its own HP so its fall into stage 2 and its last shield can be reached.
 	if not _dummy is Necromancer:
