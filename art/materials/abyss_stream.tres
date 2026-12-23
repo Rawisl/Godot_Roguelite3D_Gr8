@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bkelnikdtxa6"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_stream.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 4
+shader = ExtResource("1_shader")
+shader_parameter/twist = 0.32
+shader_parameter/apart = 1.3
+shader_parameter/strand_width = 0.6
+shader_parameter/strength = 1.2

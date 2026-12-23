@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://docus5s4ofigs"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_fire.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/tongues = 5.0
+shader_parameter/swell = 0.55
+shader_parameter/roll_speed = 2.6
+shader_parameter/foot = 1.0
+shader_parameter/top = 0.5
+shader_parameter/solid = 0.85
+shader_parameter/white_to = 0.16
+shader_parameter/black_from = 0.7

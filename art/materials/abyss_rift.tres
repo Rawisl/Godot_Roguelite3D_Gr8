@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bn82en102rxxh"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_rift.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/hot_width = 0.42
