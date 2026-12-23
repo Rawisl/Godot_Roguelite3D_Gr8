@@ -10,3 +10,4 @@ shader_parameter/fill_color = Color(0.3, 0.03, 0.16, 0.62)
 shader_parameter/rim_width = 0.08
 shader_parameter/tongues = 8.0
 shader_parameter/speed = 0.8
+shader_parameter/bubbles = 0.8

@@ -54,6 +54,7 @@ var _slide_to := Vector3.ZERO
 var _slide_start := 0.0
 var _slide_end := -1.0
 var _things: Array[Node] = []
+var _charges: Array[DemonCharge] = []
 
 
 func _ready() -> void:
@@ -221,7 +222,8 @@ func strike(start: float, m: DemonBossMove, area_maker: Callable, after := Calla
 		var area: DemonArea = area_maker.call()
 		marked.append(area)
 		mark(area, m.windup)
-		take_pose(m.pose, m.windup))
+		take_pose(m.pose, m.windup)
+		show_windup(m, area))
 	beat(start + m.windup, func() -> void:
 		_marks.erase(marked[0])
 		var bled := land(marked[0], m)
@@ -272,6 +274,7 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	blow.land_in(get_tree(), area)
 	var bled := _hero_hp(hero) < before
 	burst(area)
+	show_hit(m, area)
 	_sound_blow()
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
@@ -315,7 +318,38 @@ func lock_skills(seconds: float) -> void:
 func burst(area: DemonArea) -> void:
 	var spikes := BURST.instantiate() as DemonBurst
 	get_parent().add_child(spikes)
-	spikes.burst(area, boss().blow_material)
+	spikes.burst(area, boss().blow_material, look_of_fx(), move.strength if move != null else 1.0)
+
+
+func look_of_fx() -> DemonFxLook:
+	var own := boss().fx_look
+	return own if own != null else DemonFxLook.of_material(boss().blow_material)
+
+
+## Energy gathering while a blow winds up. strike() calls it; a move that marks its ground itself calls it too.
+## The base shows nothing: a boss overrides it with charge_on.
+func show_windup(_m: DemonBossMove, _area: DemonArea) -> void:
+	pass
+
+
+## What a hit shows besides its spikes and impact: a claw's or a blade's trail (DemonSweep). land() calls it. Override.
+func show_hit(_m: DemonBossMove, _area: DemonArea) -> void:
+	pass
+
+
+## Gathers energy on a part of the model, gone when the move is cut short. See DemonCharge.gather.
+func charge_on(part_name: String, seconds: float, size: float = 1.0, offset := Vector3.ZERO) -> void:
+	var part := find_child(part_name, true, false) as Node3D
+	_charges = _charges.filter(func(charge: Variant) -> bool: return is_instance_valid(charge))
+	if part != null:
+		_charges.append(DemonCharge.gather(part, seconds, look_of_fx(), size, offset))
+
+
+func _drop_charges() -> void:
+	for charge in _charges:
+		if is_instance_valid(charge):
+			charge.stop()
+	_charges.clear()
 
 
 ## Leaves ground behind, of the area's own shape. seconds below 0 takes the move's.
@@ -404,6 +438,7 @@ func _forget_move() -> void:
 	move = null
 	_beats.clear()
 	_marks.clear()
+	_drop_charges()
 	_slide_end = -1.0
 	pose_wind = 0.0
 	_pose_to = _pose_from
@@ -497,7 +532,9 @@ static func _flat_length(way: Vector3) -> float:
 
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
-	EventBus.screen_shake_requested.emit(0.35, &"boss")
+	# Only a move that says so shakes the screen: a light one must not.
+	if move != null and move.shake > 0.0:
+		EventBus.screen_shake_requested.emit(move.shake, &"boss")
 #endregion
 
 

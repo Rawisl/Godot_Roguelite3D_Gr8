@@ -15,6 +15,8 @@ extends BossData
 ## What its blows throw up, and the ground they leave behind.
 @export var blow_material: Material
 @export var pool_material: Material
+## Colours of its effects, drawn from blow_material when empty.
+@export var fx_look: DemonFxLook
 
 
 func find_move(move_id: StringName) -> DemonBossMove:

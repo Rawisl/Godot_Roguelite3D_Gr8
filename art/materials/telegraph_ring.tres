@@ -20,3 +20,4 @@ shader_parameter/base_alpha = 0.12
 shader_parameter/fill_alpha = 0.35
 shader_parameter/arc_width = 0.0
 shader_parameter/arc_gap = 0.08
+shader_parameter/last_call_boost = 0.35

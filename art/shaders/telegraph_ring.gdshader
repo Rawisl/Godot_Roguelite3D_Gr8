@@ -36,6 +36,9 @@ uniform float half_arc = 3.1415927;
 uniform float box_width = 1.0;
 // 0 at the start of the wind-up, 1 at the hit.
 uniform float progress = 0.0;
+// 0 to 1 over the last moment before the hit: the fill and the border brighten, once, without blinking.
+uniform float last_call = 0.0;
+uniform float last_call_boost = 0.35;
 // 0 hidden, 1 shown. Fades out right after the hit.
 uniform float fade = 1.0;
 
@@ -105,6 +108,9 @@ void fragment() {
 	alpha = max(alpha, outline * outline_color.a);
 	color = mix(color, arc_color.rgb, arc);
 	alpha = max(alpha, arc * arc_color.a);
+	float call = last_call * last_call_boost;
+	color = mix(color, arc_color.rgb, border * call);
+	alpha = max(alpha, inside * (alpha + call * 0.6));
 	ALBEDO = color;
 	ALPHA = clamp(alpha, 0.0, 1.0) * fade;
 }

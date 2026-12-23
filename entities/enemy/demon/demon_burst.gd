@@ -1,7 +1,7 @@
 class_name DemonBurst
 extends MultiMeshInstance3D
 ## What a demon's blow throws up: spikes in the demon's own material that shoot out of the ground it covers and
-## sink again. Only a picture.
+## sink again, the near ones first, with the impact on the ground (DemonImpact) under them. Only a picture.
 
 @export var spike_height: float = 1.1
 @export var spike_radius: float = 0.2
@@ -11,12 +11,17 @@ extends MultiMeshInstance3D
 ## Game seconds a spike takes to come up, and to go down again.
 @export var rise_time: float = 0.08
 @export var sink_time: float = 0.4
+## Game seconds they stand still at their height, and from the first spike to the last.
+@export var hold_time: float = 0.06
+@export var spread_time: float = 0.16
 
 var _spots: Array[Transform3D] = []
 var _age := 0.0
 
 
-func burst(area: DemonArea, material: Material) -> void:
+## look colours the impact, drawn from the material when there is none. strength is DemonImpact's.
+func burst(area: DemonArea, material: Material, look: DemonFxLook = null, strength: float = 1.0) -> void:
+	DemonImpact.play(get_parent(), area, look if look != null else DemonFxLook.of_material(material), strength)
 	var ground := area.reach * area.width
 	if area.shape == DemonArea.Shape.CIRCLE:
 		ground = PI * area.reach * area.reach
@@ -44,14 +49,21 @@ func burst(area: DemonArea, material: Material) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(self)
-	if _age >= rise_time + sink_time:
+	if _age >= spread_time + rise_time + hold_time + sink_time:
 		queue_free()
 		return
-	_show(_age / rise_time if _age < rise_time else 1.0 - (_age - rise_time) / sink_time)
+	_show(_age)
 
 
-func _show(up: float) -> void:
+func _show(age: float) -> void:
 	for i in _spots.size():
 		var spot := _spots[i]
-		spot.origin.y += spike_height * (up - 0.55)
+		spot.origin.y += spike_height * (_height_at(age - spread_time * i / _spots.size()) - 0.55)
 		multimesh.set_instance_transform(i, spot)
+
+
+## How far up a spike is, 0 to 1, that many seconds after its own start.
+func _height_at(age: float) -> float:
+	if age < rise_time:
+		return clampf(age / rise_time, 0.0, 1.0)
+	return 1.0 - clampf((age - rise_time - hold_time) / sink_time, 0.0, 1.0)

@@ -59,6 +59,12 @@ enum Ground { NONE, SELF, TARGET, LINE, CONE, BEHIND }
 ## How many things it calls, throws or lays.
 @export var count: int = 0
 
+@export_group("Looks")
+## How hard each hit shakes the screen: 0 for a light blow, 0.35 for a heavy one, up to 0.8 for the end of a chain.
+@export_range(0.0, 1.0) var shake: float = 0.0
+## How heavy the hit looks (DemonImpact).
+@export_range(0.3, 1.6) var strength: float = 1.0
+
 @export_group("Pool")
 ## Ground it leaves behind (DemonPool); 0 seconds leaves none.
 @export var pool_seconds: float = 0.0

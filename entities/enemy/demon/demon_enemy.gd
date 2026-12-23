@@ -28,6 +28,9 @@ const PULL_TIME := 0.5
 ## What its blow throws up, and the ground it leaves behind.
 @export var blow_material: Material
 @export var pool_material: Material
+## Colours of its effects, drawn from blow_material when empty, and how heavy its blow looks (DemonImpact).
+@export var fx_look: DemonFxLook
+@export var blow_strength: float = 1.0
 
 ## Game seconds left of the channel, below 0 when none runs.
 var cast_left: float = -1.0
@@ -36,6 +39,7 @@ var _cast_rest_left: float = 0.0
 var blow_left: float = -1.0
 var _blow_rest_left: float = 0.0
 var _blow_area: DemonArea
+var _charges: Array[DemonCharge] = []
 var _on_errand := false
 var _cast_bar: DemonCastBar
 
@@ -148,6 +152,7 @@ func cancel_cast() -> void:
 		return
 	_cast_rest_left = demon().cast_rest
 	_close_cast()
+	_drop_charges()
 
 
 func _tick_cast(delta: float) -> void:
@@ -251,7 +256,13 @@ func start_blow(target: Node3D) -> void:
 		_:
 			_blow_area = DemonArea.circle(from, demon().blow_size)
 	blow_left = maxf(demon().blow_windup, 0.0)
-	_blow_area.mark(blow_left)
+	_blow_area.mark(blow_left + _hit_delay())
+	_show_windup(blow_left)
+
+
+## Game seconds from the end of the wind-up to the hit: the red ground stays until then. Override.
+func _hit_delay() -> float:
+	return 0.0
 
 
 func cancel_blow() -> void:
@@ -260,6 +271,7 @@ func cancel_blow() -> void:
 	blow_left = -1.0
 	_blow_rest_left = demon().blow_rest * CUT_REST_SHARE
 	_blow_area.unmark()
+	_drop_charges()
 
 
 func _tick_blow(delta: float) -> void:
@@ -295,7 +307,32 @@ func _after_blow(_hits: Array[Node3D], _bled: Node3D) -> void:
 func _show_burst() -> void:
 	var burst := BURST.instantiate() as DemonBurst
 	get_parent().add_child(burst)
-	burst.burst(_blow_area, blow_material)
+	burst.burst(_blow_area, blow_material, look_of_fx(), blow_strength)
+
+
+func look_of_fx() -> DemonFxLook:
+	return fx_look if fx_look != null else DemonFxLook.of_material(blow_material)
+
+
+## Energy gathering for the blow. The base shows nothing; a kind overrides it with charge_on.
+func _show_windup(_seconds: float) -> void:
+	pass
+
+
+## Gathers energy on a part of the model for the wind-up; gone when the blow or the channel is cut short.
+## See DemonCharge.gather.
+func charge_on(part_name: String, seconds: float, size: float = 1.0, offset := Vector3.ZERO) -> void:
+	var part := find_child(part_name, true, false) as Node3D
+	_charges = _charges.filter(func(charge: Variant) -> bool: return is_instance_valid(charge))
+	if part != null:
+		_charges.append(DemonCharge.gather(part, seconds, look_of_fx(), size, offset))
+
+
+func _drop_charges() -> void:
+	for charge in _charges:
+		if is_instance_valid(charge):
+			charge.stop()
+	_charges.clear()
 
 
 ## Under the blow: all of a cone, or a circle round the point it struck.
