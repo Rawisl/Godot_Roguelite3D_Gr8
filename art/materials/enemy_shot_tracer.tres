@@ -1,7 +1,7 @@
 [gd_resource type="StandardMaterial3D" format=3 uid="uid://dps1bfvoqi6li"]
 
 [resource]
-resource_name = "enemy_aim_beam_tracer"
+resource_name = "enemy_shot_tracer"
 transparency = 1
 blend_mode = 1
 cull_mode = 2

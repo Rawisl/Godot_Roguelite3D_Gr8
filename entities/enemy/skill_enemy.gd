@@ -16,6 +16,10 @@ const BLOCKED_STEP := 0.4
 const BLOCKED_AFTER := 1.2
 const BLOCKED_REST := 3.0
 const HERO_CONTACT := 2.5
+## Seconds a skill's clip blends in from what the unit was doing, and how fast the rest of a clip plays
+## once its blow has landed.
+const CLIP_BLEND := 0.1
+const FOLLOW_SPEED := 1.5
 
 var skill: StringName = &""
 var skill_time := 0.0
@@ -28,6 +32,14 @@ var _warnings: Array[Array] = []
 var _anchor := Vector3.ZERO
 var _anchor_time := 0.0
 var _blocked_left := 0.0
+## The clip of the running skill (act): how far it is, its length and speed, and the second it is held
+## at, below 0 for none. Counted here and not read off the player, so it keeps to the skill's own time.
+var _clip_at := 0.0
+var _clip_length := 0.0
+var _clip_speed := 0.0
+var _clip_hold := -1.0
+## The commander's body while a dash or a charge goes through it.
+var _passing: PhysicsBody3D
 
 
 func _update_state(delta: float) -> void:
@@ -35,6 +47,7 @@ func _update_state(delta: float) -> void:
 		skill_time += delta
 		velocity.x = 0.0
 		velocity.z = 0.0
+		_advance_clip(delta)
 		_tick_skill(delta)
 		return
 	skill_cooldown = maxf(0.0, skill_cooldown - delta)
@@ -49,8 +62,8 @@ func _update_state(delta: float) -> void:
 		_anchor_time = 0.0
 		if held:
 			change_state(Enums.EnemyState.ADVANCE)
-		# A swing being wound up lands first: a skill does not eat it.
-		if skill_cooldown <= 0.0 and not _is_mid_swing() and _may_use_skill():
+		# A swing being wound up lands first, and its clip plays out: a skill does not eat it.
+		if skill_cooldown <= 0.0 and not _is_mid_swing() and not _is_following_through(delta) and _may_use_skill():
 			_try_skill()
 			if skill != &"":
 				return
@@ -88,6 +101,15 @@ func has_elite_skill() -> bool:
 	return run_state == null or not run_state.is_tutorial
 
 
+func skill_size_mult() -> float:
+	return GameConfig.enemy_elite_skill_size if data != null and data.skill != null and has_elite_skill() else 1.0
+
+
+## size as this unit's skill has it: bigger for an elite.
+func sized(size: float) -> float:
+	return size * skill_size_mult()
+
+
 ## True while fewer than GameConfig.enemy_skill_max_casters arena units are using a skill on the
 ## commander, so a crowd of elites does not cover the ground in warnings.
 func has_cast_room() -> bool:
@@ -96,6 +118,61 @@ func has_cast_room() -> bool:
 
 func _is_mid_swing() -> bool:
 	return current_state == Enums.EnemyState.ATTACK and attack_windup_timer > 0.0 and not is_attacking_active
+
+
+## True while the clip of a blow that has landed still plays. Never past the moment the next swing would
+## start, so a skill always gets its turn.
+func _is_following_through(delta: float) -> bool:
+	if current_state != Enums.EnemyState.ATTACK or not is_attacking_active or attack_recovery_timer <= delta:
+		return false
+	var since_blow := _get_attack_interval() - _get_attack_windup() - attack_recovery_timer
+	if data.is_ranged:
+		return since_blow < _length_of(data.anim_shoot)
+	return since_blow < _length_of(data.anim_attack) - data.anim_attack_hit_time
+
+
+func _length_of(clip: StringName) -> float:
+	if anim_player == null or not anim_player.has_animation(clip):
+		return 0.0
+	return anim_player.get_animation(clip).length
+
+
+## Plays clip from its start so that moment, its second where the pose is struck or the blow lands, comes
+## after seconds, and holds it there until follow_through.
+func act(clip: StringName, moment: float, seconds: float) -> void:
+	_clip_at = 0.0
+	_clip_length = _length_of(clip)
+	_clip_hold = moment
+	_clip_speed = moment / maxf(seconds, 0.05)
+	if _clip_length <= 0.0:
+		return
+	_base_anim_speed = _clip_speed
+	_update_anim_speed()
+	anim_player.play(clip, CLIP_BLEND)
+	anim_player.seek(0.0)
+
+
+## Lets a held clip go on: to moment if one is given, where it is held again, else to its end.
+func follow_through(speed := FOLLOW_SPEED, moment := -1.0) -> void:
+	_clip_hold = moment
+	_clip_speed = speed
+	_base_anim_speed = speed
+	_update_anim_speed()
+
+
+## True once the clip of the skill has played out, so the next blow or step does not cut it off.
+func is_clip_done() -> bool:
+	return _clip_at >= _clip_length - 0.02
+
+
+func _advance_clip(delta: float) -> void:
+	_clip_at += delta * _clip_speed
+	if _clip_hold < 0.0 or _clip_at < _clip_hold:
+		return
+	_clip_at = _clip_hold
+	_clip_speed = 0.0
+	_base_anim_speed = 0.0
+	_update_anim_speed()
 
 
 ## Its own walking takes no notice of walls, so it is checked here: pushing on without getting
@@ -206,6 +283,8 @@ func start_skill(id: StringName) -> void:
 		add_to_group(CASTER_GROUP)
 	skill = id
 	skill_time = 0.0
+	_clip_length = 0.0
+	_clip_hold = -1.0
 	velocity.x = 0.0
 	velocity.z = 0.0
 
@@ -218,6 +297,7 @@ func _counts_as_caster() -> bool:
 
 func end_skill(cooldown: float) -> void:
 	skill = &""
+	_pass_through_done()
 	if is_in_group(CASTER_GROUP):
 		remove_from_group(CASTER_GROUP)
 	skill_cooldown = cooldown
@@ -257,6 +337,13 @@ func warn_line(kind: StringName, forward: Vector3, reach: float, width: float, d
 func warn_cone(kind: StringName, forward: Vector3, reach: float, arc_deg: float, duration: float) -> void:
 	_warnings.append([kind, global_position])
 	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, arc_deg, 0.0, duration)
+
+
+## Turns the running skill's strip or cone to forward, while the skill still aims.
+func turn_warning(kind: StringName, forward: Vector3) -> void:
+	for warning in _warnings:
+		if warning[0] == kind:
+			EventBus.telegraph_turned.emit(kind, warning[1], forward)
 
 
 ## The commander when it is on the field and within range metres, else null.
@@ -360,6 +447,20 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
 	return not dodged
+
+
+## From now until the skill ends, or _pass_through_done, the unit goes through the commander's body and
+## does not push it along.
+func _pass_through_commander() -> void:
+	_passing = _get_valid_commander() as PhysicsBody3D
+	if _passing != null:
+		_passing.add_collision_exception_with(self)
+
+
+func _pass_through_done() -> void:
+	if is_instance_valid(_passing):
+		_passing.remove_collision_exception_with(self)
+	_passing = null
 
 
 ## Slows the commander: pct off its speed for duration seconds. A stronger slow already on it wins.

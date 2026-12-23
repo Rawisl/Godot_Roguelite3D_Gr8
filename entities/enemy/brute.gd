@@ -3,8 +3,8 @@ extends SkillEnemy
 
 ## Brute enemy archetype with high health, high damage, and knockback/stun immunity.
 ## Charges toward its target and knocks aside obstacles along the way.
-## An elite that is walking can raise a shield against the commander: it takes one blow from the
-## front whole and answers it with a shock along the ground.
+## An elite raises a shield whenever the commander comes near, on its way to the Fortress and in its
+## opening rush too: it takes one blow from the front whole and answers it with a shock along the ground.
 
 const GuardShield := preload("res://entities/enemy/skills/guard_shield.gd")
 
@@ -12,7 +12,10 @@ const SKILL := &"guard"
 const SHOCK := &"brute_shock"
 const GUARD_CLIP := &"melee/Melee_Blocking"
 const SMASH_CLIP := &"melee/Melee_1H_Attack_Chop"
-## Seconds into the smash clip at which the axe meets the ground.
+## Seconds into the smash clip at which the axe is up, where it is held through the wind-up, how long it
+## takes to get there, and at which it meets the ground.
+const SMASH_UP := 0.42
+const RAISE_TIME := 0.5
 const SMASH_HIT := 0.55
 
 enum Phase { GUARD, COUNTER, RECOVER }
@@ -22,14 +25,22 @@ var _shield: Node3D
 var _smashing := false
 
 
+## The commander being near is enough: a Brute is on its way to the Fortress most of the time.
+func _may_use_skill() -> bool:
+	return has_skill() and not in_hazard_room and not _holds_its_siege() and has_cast_room() \
+			and hero_within(data.skill.cast_range) != null
+
+
 func _try_skill() -> void:
-	# The Hazard room and the opening rush keep their plain charge.
-	if not has_skill() or in_hazard_room or rush_active:
+	# The Hazard room keeps its plain charge.
+	if not has_skill() or in_hazard_room:
 		return
 	var numbers := data.skill as BruteSkillData
-	if hero_within(numbers.cast_range) == null:
+	var hero := hero_within(numbers.cast_range)
+	if hero == null:
 		return
 	start_skill(SKILL)
+	face(hero.global_position)
 	_phase = Phase.GUARD
 	_smashing = false
 	_shield = GuardShield.new()
@@ -50,17 +61,14 @@ func _tick_skill(delta: float) -> void:
 		Phase.COUNTER:
 			_tick_counter(numbers)
 		Phase.RECOVER:
-			if skill_time >= numbers.recover:
+			if skill_time >= numbers.recover and is_clip_done():
 				end_skill(numbers.cooldown)
 
 
 func _tick_counter(numbers: BruteSkillData) -> void:
-	if not _smashing and skill_time >= numbers.counter_windup - SMASH_HIT:
+	if not _smashing and skill_time >= numbers.counter_windup - (SMASH_HIT - SMASH_UP):
 		_smashing = true
-		if anim_player != null and anim_player.has_animation(SMASH_CLIP):
-			play_anim(SMASH_CLIP)
-	if not _smashing:
-		_keep_guard_clip()
+		follow_through(1.0)
 	if skill_time < numbers.counter_windup:
 		return
 	var way := _facing()
@@ -124,6 +132,7 @@ func _counter() -> void:
 	face(hero.global_position)
 	_phase = Phase.COUNTER
 	skill_time = 0.0
+	act(SMASH_CLIP, SMASH_UP, RAISE_TIME)
 	warn_line(SHOCK, _facing(), numbers.line_length, numbers.line_width, numbers.counter_windup)
 
 

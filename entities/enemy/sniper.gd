@@ -1,15 +1,20 @@
 extends Archer
-## The Sniper. It shoots as the Archer does; an elite one can charge a shot at the commander: a thin
-## aim follows them, the direction locks, and the shot goes straight along it.
+## The Sniper. It shoots as the Archer does; an elite one can charge a shot at the commander: the red
+## strip on the ground follows them, the direction locks, and the shot goes straight along it.
 
-const AimBeam := preload("res://entities/enemy/skills/aim_beam.gd")
+const Tracer := preload("res://entities/enemy/skills/shot_tracer.gd")
+const WARNING := &"sniper_shot"
 const MUZZLE_HEIGHT := 1.2
+## Drawing the bow, the second it is fully drawn, how long that takes, and letting go.
+const DRAW_CLIP := &"ranged/Ranged_Bow_Draw"
+const FULL_DRAW_AT := 0.8
+const DRAW_TIME := 0.7
+const RELEASE_CLIP := &"ranged/Ranged_Bow_Release"
 const TRACER_SECONDS := 0.14
 
 var _aim := Vector3.FORWARD
 var _locked := false
 var _fired := false
-var _beam: AimBeam
 
 
 func _try_skill() -> void:
@@ -21,10 +26,10 @@ func _try_skill() -> void:
 	_locked = false
 	_fired = false
 	start_skill(&"aimed_shot")
-	_play_attack_anim()
-	_beam = AimBeam.new()
-	get_parent().add_child(_beam)
+	act(DRAW_CLIP, FULL_DRAW_AT, DRAW_TIME)
 	_aim_at(hero)
+	var numbers := data.skill as SniperSkillData
+	warn_line(WARNING, _aim, numbers.reach, numbers.width, numbers.track_time + numbers.lock_time)
 
 
 func _tick_skill(_delta: float) -> void:
@@ -34,7 +39,7 @@ func _tick_skill(_delta: float) -> void:
 		return
 	if not _fired and skill_time >= numbers.track_time + numbers.lock_time:
 		_fire(numbers)
-	if _fired and skill_time >= numbers.track_time + numbers.lock_time + numbers.recover:
+	if _fired and skill_time >= numbers.track_time + numbers.lock_time + numbers.recover and is_clip_done():
 		end_skill(numbers.cooldown)
 
 
@@ -44,28 +49,23 @@ func _track(numbers: SniperSkillData) -> void:
 		cancel_skill(numbers.cooldown)
 		return
 	_aim_at(hero)
-	if skill_time < numbers.track_time:
-		return
-	_locked = true
-	warn_line(&"sniper_shot", _aim, numbers.reach, numbers.width, numbers.lock_time)
+	turn_warning(WARNING, _aim)
+	_locked = skill_time >= numbers.track_time
 
 
-## Turns to the commander and lays the thin aim towards them.
 func _aim_at(hero: Node3D) -> void:
-	var numbers := data.skill as SniperSkillData
 	face(hero.global_position)
 	_aim = _facing()
-	_beam.aim(_muzzle_position(), _end_of_shot(numbers.reach))
 
 
 func _fire(numbers: SniperSkillData) -> void:
 	_fired = true
 	_warnings.clear()
-	_free_beam()
-	var tracer := AimBeam.new()
+	var tracer := Tracer.new()
 	get_parent().add_child(tracer)
 	tracer.trace(_muzzle_position(), _end_of_shot(numbers.reach), TRACER_SECONDS)
-	_play_shoot_anim()
+	act(RELEASE_CLIP, 0.01, 0.01)
+	follow_through()
 	_sound_attack(&"enemy_bow")
 	strike_line(_aim, numbers.reach, numbers.width, numbers.damage, data.knockback_force)
 
@@ -80,18 +80,3 @@ func _end_of_shot(reach: float) -> Vector3:
 	var end := global_position + _aim * reach
 	end.y = _muzzle_position().y
 	return end
-
-
-func _free_beam() -> void:
-	if is_instance_valid(_beam):
-		_beam.queue_free()
-	_beam = null
-
-
-func end_skill(cooldown: float) -> void:
-	_free_beam()
-	super(cooldown)
-
-
-func _on_skill_cancelled() -> void:
-	_free_beam()

@@ -284,7 +284,7 @@ func test_captain_fire_bomb() -> void:
 	assert_true(captain.skill == &"", "Close up it keeps to its blade")
 	captain.global_position = Vector3(6.0, 0.0, 0.0)
 	var numbers := captain.data.skill as CaptainSkillData
-	_run(captain, 0.45)
+	_run(captain, 0.7)
 	assert_true(_objects().size() == 1 and _rings.size() == 1 and is_equal_approx(_rings[0][2], numbers.bomb_radius),
 			"It throws a bomb with its ring")
 	_tick_objects(numbers.throw_time + STEP)
@@ -336,7 +336,7 @@ func test_captain_cluster() -> void:
 func test_captain_killed_mid_flight() -> void:
 	var hero := _hero()
 	var captain := _unit(CAPTAIN_SCENE, Vector3(6.0, 0.0, 0.0), hero)
-	_run(captain, 0.45)
+	_run(captain, 0.7)
 	_cancels.clear()
 	captain.take_damage(DamageInfo.new(captain.health.max_hp))
 	assert_true(captain.is_dead and captain.blast_pending, "Its death blast is unchanged")
@@ -405,7 +405,10 @@ func test_rider_phantom() -> void:
 		_step(rider)
 		if not _objects().is_empty():
 			break
-	assert_true(_objects().size() == 1, "An elite's slash calls a phantom")
+	var ridden := 6.0 - rider.global_position.x
+	assert_true(_objects().size() == 1 and ridden >= numbers.charge_length * 0.5 - 0.01 and ridden < numbers.charge_length * 0.65,
+			"Halfway through an elite's charge a phantom appears")
+	assert_true(is_equal_approx(rider.sized(numbers.charge_width), numbers.charge_width * 1.3), "An elite's charge is 1.3 times as wide")
 	var phantom := _objects()[0] as Node3D
 	var way: Vector3 = _strips.back()[2]
 	assert_true(phantom.global_position.is_equal_approx(Vector3(6.0, 0.0, 0.0)) and way.is_equal_approx(Vector3.BACK),

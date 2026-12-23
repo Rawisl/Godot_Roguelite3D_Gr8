@@ -6,4 +6,4 @@
 script = ExtResource("1_skill")
 elite_only = true
 cooldown = 9.0
-cast_range = 6.0
+cast_range = 8.0

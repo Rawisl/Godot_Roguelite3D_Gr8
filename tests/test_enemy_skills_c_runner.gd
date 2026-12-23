@@ -138,51 +138,47 @@ func test_scythe_path_and_hits() -> void:
 	var blade := _throw(undead)
 	assert_true(blade != null and undead.skill == &"scythe", "An elite Undead throws its scythe")
 	assert_true(not scythe.visible, "The scythe on the model is gone while the blade flies")
-	var diameter := 5.0 + numbers.overshoot
-	var centre := Vector3(0, 0, diameter * 0.5)
-	assert_true(blade.point_at(PI).is_equal_approx(Vector3(0, 0, diameter)), "The far end lies behind the commander")
-	var on_circle := true
-	var out_side := 0.0
-	var back_side := 0.0
-	var turned := 0.0
-	var same_side := true
+	var reach := 5.0 + numbers.overshoot
+	assert_true(blade.point_at(1.0).is_equal_approx(Vector3(0, 0, reach)), "The far end lies behind the commander")
+	var straight := true
+	var spots: Array[float] = []
 	while not blade.done:
 		blade.tick(STEP)
-		turned += numbers.speed * STEP / (diameter * 0.5)
-		if blade.done:
-			break
-		var at := blade.global_position
-		on_circle = on_circle and absf(Vector2(at.x - centre.x, at.z - centre.z).length() - diameter * 0.5) < 0.01
-		if turned < PI - 0.1:
-			same_side = same_side and (out_side == 0.0 or signf(at.x) == out_side)
-			out_side = signf(at.x)
-		elif turned > PI + 0.1 and turned < TAU - 0.1:
-			same_side = same_side and (back_side == 0.0 or signf(at.x) == back_side)
-			back_side = signf(at.x)
-	assert_true(on_circle, "The blade stays on the circle")
-	assert_true(same_side and out_side != 0.0 and out_side == -back_side, "Out along one half, back along the other")
-	assert_true(hero.hits.size() == 1, "A commander that stands still is cut once, at the far end")
+		straight = straight and absf(blade.global_position.x) < 0.01
+		spots.append(blade.global_position.z)
+	assert_true(straight and absf(spots.max() - reach) < 0.1, "It flies straight out to there")
+	var half := spots.find(spots.max())
+	assert_true(spots[1] - spots[0] > 3.0 * (spots[half] - spots[half - 1]) and spots.back() < 0.1,
+			"Fast from the hand, slow to the far end, and back to the hand")
+	assert_true(hero.hits.size() == 2, "A commander that stands still is cut once each way")
 	hero.hits.clear()
 	undead._update_state(STEP)
-	assert_true(undead.skill == &"" and scythe.visible and is_equal_approx(undead.skill_cooldown, numbers.cooldown),
+	assert_true(undead.skill != &"" and scythe.visible, "It has the scythe back and finishes the move")
+	undead.current_target = null
+	_run(undead, 1.5)
+	assert_true(undead.skill == &"" and scythe.visible and undead.skill_cooldown > numbers.cooldown - 1.5,
 			"The catch gives the scythe back and starts the cooldown")
 	await get_tree().process_frame
 
 	undead.skill_cooldown = 0.0
+	undead.set_target(hero)
+	undead.change_state(Enums.EnemyState.CHASE)
 	blade = _throw(undead)
 	while not blade.done:
-		# The commander waits on the outward half, then on the way back.
-		hero.global_position = blade.point_at(PI * 0.5 if blade._angle < PI else PI * 1.5)
 		blade.tick(STEP)
+		# The commander steps in and out of the blade: it may still cut only once each way.
+		hero.global_position = blade.global_position * Vector3(1, 0, 1) + Vector3.RIGHT * (3.0 if hero.global_position.x < 1.0 else 0.0)
 	assert_true(hero.hits.size() == 2 and hero.hits[0].amount == roundi(undead.hit_damage() * numbers.damage),
 			"Two cuts at most, one out and one back")
-	undead._update_state(STEP)
+	_run(undead, 1.5)
 	await get_tree().process_frame
 
 	hero.hits.clear()
 	hero.is_dodging = true
 	hero.global_position = Vector3(0, 0, 5)
 	undead.skill_cooldown = 0.0
+	undead.set_target(hero)
+	undead.change_state(Enums.EnemyState.CHASE)
 	blade = _throw(undead)
 	while not blade.done:
 		blade.tick(STEP)
@@ -223,7 +219,7 @@ func test_scythe_outlives_thrower() -> void:
 	hero = _hero(Vector3(0, 0, 5))
 	undead = _caster(UNDEAD_SCENE, true, hero)
 	_run(undead, STEP * 2)
-	assert_true(not get_tree().get_nodes_in_group(&"enemy_skill_object").is_empty(), "The flight is drawn in the windup")
+	assert_true(_lines.back().kind == &"undead_scythe" and is_equal_approx(_lines.back().width, 1.6), "The flight is drawn in the windup")
 	undead.apply_stun(1.0)
 	await get_tree().process_frame
 	assert_true(undead.skill == &"" and get_tree().get_nodes_in_group(&"enemy_skill_object").is_empty(),
@@ -265,7 +261,7 @@ func test_brute_guard_and_counter() -> void:
 	assert_true(brute.health.hp < hp, "The next hit lands")
 	var line: Dictionary = _lines[0] if not _lines.is_empty() else {}
 	assert_true(_lines.size() == 1 and line.reach == numbers.line_length and line.width == numbers.line_width
-			and is_equal_approx(line.duration, numbers.counter_windup), "The counter is warned: 8 by 2 for 2 s")
+			and is_equal_approx(line.duration, numbers.counter_windup), "The counter is warned: 8 by 2 for 1 s")
 	hero.global_position = Vector3(3, 0, 4)
 	_run(brute, numbers.counter_windup - STEP * 2)
 	assert_true(brute._facing().is_equal_approx(Vector3.BACK) and hero.hits.is_empty(), "The line does not turn")
@@ -302,7 +298,13 @@ func test_brute_no_hit_and_hazard() -> void:
 	brute.in_hazard_room = false
 	brute.rush_active = true
 	_run(brute, STEP * 4)
-	assert_true(brute.skill == &"", "No guard during the opening rush")
+	assert_true(brute.skill == &"guard", "The shield comes up in the opening rush too")
+	brute.end_skill(0.0)
+	brute.current_target = null
+	brute.rotation.y = PI
+	_run(brute, STEP * 4)
+	assert_true(brute._facing().dot(brute.global_position.direction_to(hero.global_position)) > 0.99, "It turns the shield to the commander at once")
+	assert_true(brute.skill == &"guard", "And on its way to the Fortress, with the commander near")
 	await _cleanup([brute, hero])
 
 
@@ -325,12 +327,14 @@ func test_knight_heals() -> void:
 	assert_true(near.health.hp == 500 + gain, "It heals an ally in range")
 	assert_true(far.health.hp == 500 and knight.health.hp == 10, "Not one out of range, nor itself")
 	var second := _unit(KNIGHT_SCENE, Vector3(1, 0, 0), false)
+	second.health.hp = 10
 	second.tick_aura(numbers.heal_tick)
 	assert_true(near.health.hp == 500 + gain, "A second Knight adds nothing in the same window")
 	TimeManager.game_time += numbers.heal_tick
 	second.tick_aura(numbers.heal_tick)
 	knight.tick_aura(numbers.heal_tick)
 	assert_true(near.health.hp == 500 + gain * 2, "One heal a window, whichever comes first")
+	assert_true(knight.health.hp == 10 and second.health.hp == 10, "Knights do not heal each other")
 	TimeManager.game_time += numbers.heal_tick
 	knight.spawn_grace = true
 	knight.tick_aura(numbers.heal_tick)
@@ -352,8 +356,15 @@ func test_knight_wards() -> void:
 	assert_true(knight.is_invulnerable() and not near.has_ward, "A normal Knight wards nobody")
 	knight.free()
 	knight = _unit(KNIGHT_SCENE, Vector3.ZERO, true)
+	var other := _unit(KNIGHT_SCENE, Vector3(2, 0, 0), true)
 	knight.take_damage(DamageInfo.new(ceili(knight.health.max_hp * 0.6)))
+	assert_true(not near.has_ward, "The sword goes up first")
+	knight.skill_cooldown = 0.0
+	knight.change_state(Enums.EnemyState.ADVANCE)
+	_run(knight, 0.6)
 	assert_true(near.has_ward and not far.has_ward and not knight.has_ward, "An elite wards the allies round it")
+	assert_true(not other.has_ward, "Nor another Knight")
+	other.free()
 	assert_true(near.has_meta(&"ward_bubble"), "A warded ally wears a bubble")
 	var hp := near.health.hp
 	near.take_damage(DamageInfo.new(5))
@@ -361,6 +372,7 @@ func test_knight_wards() -> void:
 			"The ward takes one hit and the bubble bursts")
 	near.take_damage(DamageInfo.new(5))
 	knight._check_invuln_trigger()
+	_run(knight, 2.0)
 	assert_true(near.health.hp < hp and not near.has_ward, "Only once, at the trigger")
 	near.grant_ward()
 	load("res://entities/enemy/skills/ward_bubble.gd").put_on(near)

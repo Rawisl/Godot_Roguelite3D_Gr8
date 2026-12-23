@@ -5,7 +5,7 @@ extends SkillEnemy
 const ThrownBomb := preload("res://entities/enemy/skills/thrown_bomb.gd")
 const THROW_CLIP := &"general/Throw"
 ## Seconds into the throw when the bomb leaves the hand, and the height of the hand.
-const RELEASE_TIME := 0.35
+const RELEASE_TIME := 0.6
 const HAND_HEIGHT := 1.4
 
 var _target := Vector3.ZERO
@@ -27,7 +27,7 @@ func _try_skill() -> void:
 	start_skill(&"throw")
 	_thrown = false
 	face(hero.global_position)
-	play_anim(THROW_CLIP)
+	act(THROW_CLIP, RELEASE_TIME, RELEASE_TIME)
 
 
 func _tick_skill(_delta: float) -> void:
@@ -36,13 +36,14 @@ func _tick_skill(_delta: float) -> void:
 		if skill_time < RELEASE_TIME:
 			return
 		_release()
-	if skill_time >= RELEASE_TIME + numbers.recover:
+	if skill_time >= RELEASE_TIME + numbers.recover and is_clip_done():
 		end_skill(numbers.cooldown)
 
 
 ## Looses the bomb at where the commander stands now; from here on it is on its own.
 func _release() -> void:
 	_thrown = true
+	follow_through()
 	var hero := _get_valid_commander()
 	if hero == null:
 		return
@@ -52,7 +53,8 @@ func _release() -> void:
 	var cluster := has_elite_skill() and _throws % 2 == 1
 	_throws += 1
 	var bomb := ThrownBomb.new()
-	bomb.setup(self, global_position + Vector3.UP * HAND_HEIGHT, _target, numbers.throw_time, numbers.bomb_radius,
+	bomb.setup(self, global_position + Vector3.UP * HAND_HEIGHT, _target, numbers.throw_time,
+			numbers.cluster_bomb_radius if cluster else sized(numbers.bomb_radius),
 			roundi(hit_damage() * numbers.bomb_damage))
 	bomb.damage_type = data.damage_type
 	if cluster:

@@ -41,6 +41,8 @@ func _ready() -> void:
 	test_hurt_commander()
 	test_ward()
 	test_stealth()
+	test_swing_warning()
+	test_elite_size()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -174,4 +176,47 @@ func test_stealth() -> void:
 	unit.global_position = Vector3(6.5, 0, 0)
 	assert_true(unit.is_hidden_from_towers(), "Outside it is hidden")
 	unit.free()
+	hero.free()
+
+
+## A slow swing warned on the ground takes its warning with it when the unit is staggered.
+func test_swing_warning() -> void:
+	var hero := _hero(Vector3(3, 0, 0))
+	var unit := _caster(null, false, hero)
+	unit.data.attack_windup = 0.7
+	unit.skill_cooldown = 99.0
+	var started: Array[Vector3] = []
+	var cancelled: Array[Vector3] = []
+	var on_start := func(_k: StringName, at: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _d: float) -> void: started.append(at)
+	var on_cancel := func(kind: StringName, at: Vector3) -> void:
+		if kind == &"enemy_swing":
+			cancelled.append(at)
+	EventBus.melee_telegraph_started.connect(on_start)
+	EventBus.telegraph_cancelled.connect(on_cancel)
+	unit.rotation.y = -PI * 0.5
+	unit.change_state(Enums.EnemyState.ATTACK)
+	unit._update_state(STEP)
+	unit._update_state(STEP)
+	unit.global_position += Vector3(0.3, 0, 0)
+	unit.change_state(Enums.EnemyState.STAGGER)
+	assert_true(started.size() == 1 and cancelled == started, "A stagger takes the warning of the swing away")
+	unit.global_position = Vector3(4, 0, 0)
+	unit.change_state(Enums.EnemyState.ATTACK)
+	for i in 16:
+		unit._update_state(STEP)
+	unit.change_state(Enums.EnemyState.CHASE)
+	assert_true(started.size() == 2 and cancelled.size() == 1, "A swing that landed cancels nothing")
+	EventBus.melee_telegraph_started.disconnect(on_start)
+	EventBus.telegraph_cancelled.disconnect(on_cancel)
+	unit.free()
+	hero.free()
+
+
+func test_elite_size() -> void:
+	var hero := _hero()
+	var normal := _caster(EnemySkillData.new(), false, hero)
+	var elite := _caster(EnemySkillData.new(), true, hero)
+	assert_true(is_equal_approx(normal.sized(2.0), 2.0) and is_equal_approx(elite.sized(2.0), 2.6), "An elite's skill is 1.3 times as big")
+	normal.free()
+	elite.free()
 	hero.free()

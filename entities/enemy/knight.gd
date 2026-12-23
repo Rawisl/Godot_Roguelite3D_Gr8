@@ -1,11 +1,16 @@
 extends SkillEnemy
-## Knight. The ground around it is holy: allies standing on it heal. An elite also wards them the
-## moment it turns invulnerable.
+## Knight. The ground around it is holy: allies standing on it heal, other Knights aside. An elite also
+## raises its sword to ward them once it turns invulnerable.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const HolyGround := preload("res://entities/enemy/skills/holy_ground.gd")
 const WardBubble := preload("res://entities/enemy/skills/ward_bubble.gd")
 
+const WARD := &"ward"
+## The sword goes up to the sky, and at this second of the clip the allies are warded.
+const WARD_CLIP := &"general/Use_Item"
+const WARD_AT := 0.64
+const WARD_WINDUP := 0.45
 ## Seconds taken off the tick window, so a Knight's own ticks a frame apart are not turned away.
 const WINDOW_SLACK := 0.02
 ## Heal cues shown a tick, so a crowd does not fill the screen with them.
@@ -17,6 +22,9 @@ static var _healed_at: Dictionary = {}
 
 var _aura: Node3D
 var _heal_left := 0.0
+## An elite has turned invulnerable and has yet to ward its allies.
+var _ward_due := false
+var _warded := false
 
 
 func _physics_process(delta: float) -> void:
@@ -45,7 +53,7 @@ func _show_aura(shown: bool) -> void:
 		var numbers := data.skill as KnightSkillData
 		_aura = HolyGround.new()
 		add_child(_aura)
-		_aura.build(numbers.aura_radius)
+		_aura.build(sized(numbers.aura_radius))
 		# A crowd of Knights does not all heal in the same frame.
 		_heal_left = randf() * numbers.heal_tick
 	_aura.visible = shown
@@ -58,7 +66,8 @@ func _allies_within(distance: float) -> Array[Enemy]:
 	var reach := distance * distance
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var ally := node as Enemy
-		if ally == null or ally == self or ally.is_dead or ally.is_reviving or ally.is_boss():
+		# Knights neither heal nor ward each other, or a few of them together would never fall.
+		if ally == null or ally.get_script() == get_script() or ally.is_dead or ally.is_reviving or ally.is_boss():
 			continue
 		var to := ally.global_position - global_position
 		if to.x * to.x + to.z * to.z <= reach:
@@ -72,7 +81,7 @@ func _heal_allies(numbers: KnightSkillData) -> void:
 	if _healed_at.size() > RECORD_LIMIT:
 		_forget_old(now, window)
 	var cues := 0
-	for ally in _allies_within(numbers.aura_radius):
+	for ally in _allies_within(sized(numbers.aura_radius)):
 		var id := ally.get_instance_id()
 		# A record from the future is left over from before the clock was reset.
 		var since: float = now - _healed_at.get(id, -INF)
@@ -95,9 +104,44 @@ static func _forget_old(now: float, window: float) -> void:
 func _check_invuln_trigger() -> void:
 	var used := invuln_used
 	super()
-	if used or not invuln_used or data.skill == null or not has_elite_skill():
-		return
-	for ally in _allies_within((data.skill as KnightSkillData).aura_radius):
+	_ward_due = not used and invuln_used and data.skill != null and has_elite_skill()
+
+
+## Its one skill: the ward, once it is due and whatever it is after.
+func _may_use_skill() -> bool:
+	return _ward_due
+
+
+func _is_free_to_act() -> bool:
+	return super() or (_ward_due and current_state == Enums.EnemyState.WAIT)
+
+
+func _counts_as_caster() -> bool:
+	return false
+
+
+func is_steady() -> bool:
+	return skill == WARD
+
+
+func _try_skill() -> void:
+	_ward_due = false
+	_warded = false
+	start_skill(WARD)
+	act(WARD_CLIP, WARD_AT, WARD_WINDUP)
+
+
+func _tick_skill(_delta: float) -> void:
+	if not _warded and skill_time >= WARD_WINDUP:
+		_warded = true
+		_ward_allies()
+		follow_through()
+	if _warded and is_clip_done():
+		end_skill(0.0)
+
+
+func _ward_allies() -> void:
+	for ally in _allies_within(sized((data.skill as KnightSkillData).aura_radius)):
 		ally.grant_ward()
 		if ally.has_ward:
 			WardBubble.put_on(ally)

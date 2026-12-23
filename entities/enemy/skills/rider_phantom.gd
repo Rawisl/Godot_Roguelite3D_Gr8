@@ -3,7 +3,11 @@ extends Node3D
 ## stands then, rides that line once and fades. It lives in the world and outlives the rider.
 
 const MODEL_SCENE := preload("res://contents/assets/characters/enemy and boss/rider/rider_model.tscn")
-const MATERIAL := preload("res://art/materials/enemy_phantom.tres")
+const Fx := preload("res://art/vfx/enemy_move_fx.gd")
+const MATERIAL := preload("res://art/materials/enemy_shade_phantom.tres")
+const WIND_LOOK := preload("res://art/materials/enemy_wind_phantom.tres")
+## Share of the body that stays smoke once it has taken shape.
+const SMOKE := 0.22
 const WARNING := &"enemy_charge"
 
 ## Seconds of fading out after the charge.
@@ -25,6 +29,7 @@ var _fade_left := 0.0
 var _travelled := 0.0
 var _hit := false
 var _material: ShaderMaterial
+var _wind: MeshInstance3D
 
 
 ## Call before the phantom is added to the tree.
@@ -45,6 +50,7 @@ func _ready() -> void:
 	global_position = _from
 	rotation.y = atan2(_way.x, _way.z)
 	_material = MATERIAL.duplicate() as ShaderMaterial
+	_material.set_shader_parameter(&"dissolve", 1.0)
 	var model := MODEL_SCENE.instantiate()
 	add_child(model)
 	for node in model.find_children("*", "GeometryInstance3D", true, false):
@@ -69,16 +75,25 @@ func tick(delta: float) -> void:
 		return
 	_age += delta
 	if _age < _windup:
+		# Smoke rising into the shape of a rider.
+		_material.set_shader_parameter(&"dissolve", lerpf(1.0, SMOKE, _age / _windup))
 		return
+	if _wind == null:
+		_wind = Fx.wind(self, Vector3(0.0, 0.8, 1.5), 1.7, 6.5, WIND_LOOK)
 	if _travelled >= _length():
 		_fade_left -= delta
-		_material.set_shader_parameter(&"alpha", clampf(_fade_left / maxf(fade_time, 0.001), 0.0, 1.0))
+		var left := clampf(_fade_left / maxf(fade_time, 0.001), 0.0, 1.0)
+		_material.set_shader_parameter(&"dissolve", lerpf(1.0, SMOKE, left))
+		ShaderParams.set_param(_wind, &"fade", left)
+		# It comes apart as it goes on, it does not stop first.
+		global_position += _way * speed * 0.4 * delta
 		if _fade_left <= 0.0:
 			queue_free()
 		return
 	var next := minf((_age - _windup) * speed, _length())
 	_strike(next - _travelled)
 	_travelled = next
+	Fx.blow(_wind, next)
 	global_position = _from + _way * next
 
 

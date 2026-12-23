@@ -1,19 +1,26 @@
 extends SkillEnemy
-## Undead. An elite throws its scythe: the blade goes out past the commander along one half of a
-## circle and spins back along the other. The path is drawn on the ground before the throw.
+## Undead. An elite throws its scythe straight out past the commander, spinning, and it comes straight
+## back. The red strip on the ground shows how far it goes.
 
 const Boomerang := preload("res://entities/enemy/skills/scythe_boomerang.gd")
 
 const SKILL := &"scythe"
+const WARNING := &"undead_scythe"
 const THROW_CLIP := &"general/Throw"
 ## Seconds into the throw clip at which the hand lets go.
 const THROW_AT := 0.6
+const WAIT_CLIP := &"general/Idle_B"
+## Reaching out for the blade as it comes back: the second of the clip where the arm is out, and how many
+## seconds before the catch it starts.
+const CATCH_CLIP := &"general/Interact"
+const CATCH_AT := 0.5
+const CATCH_LEAD := 0.35
 
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
-var _path: Node3D
 var _blade: Node3D
 var _thrown := false
+var _reaching := false
 
 
 func _try_skill() -> void:
@@ -26,12 +33,12 @@ func _try_skill() -> void:
 	start_skill(SKILL)
 	face(hero.global_position)
 	_thrown = false
+	_reaching = false
 	_from = global_position
 	var reach := flat_distance(hero.global_position) + numbers.overshoot
 	_to = _from + _facing() * reach
-	_path = Boomerang.make_path(get_parent(), _from, _to)
-	if anim_player != null and anim_player.has_animation(THROW_CLIP):
-		play_anim(THROW_CLIP, THROW_AT / maxf(numbers.windup, 0.05))
+	warn_line(WARNING, _facing(), reach, numbers.blade_radius * 2.0, numbers.windup)
+	act(THROW_CLIP, THROW_AT, numbers.windup)
 
 
 func _tick_skill(_delta: float) -> void:
@@ -41,25 +48,41 @@ func _tick_skill(_delta: float) -> void:
 			_throw(numbers)
 		return
 	if is_instance_valid(_blade) and not _blade.done:
+		_wait_for_blade()
 		return
-	_show_scythe(true)
-	_blade = null
-	end_skill(numbers.cooldown)
+	if _blade != null or not _scythe_shown():
+		_blade = null
+		_show_scythe(true)
+		follow_through()
+	if is_clip_done():
+		end_skill(numbers.cooldown)
+
+
+## Stands ready once the throw has played out, and reaches for the blade as it comes near.
+func _wait_for_blade() -> void:
+	if not _reaching and _blade.seconds_left() <= CATCH_LEAD:
+		_reaching = true
+		act(CATCH_CLIP, CATCH_AT, CATCH_LEAD)
+	elif not _reaching and is_clip_done():
+		keep_clip(WAIT_CLIP)
+
+
+func _scythe_shown() -> bool:
+	var scythe := _scythe()
+	return scythe == null or scythe.visible
 
 
 func _throw(numbers: UndeadSkillData) -> void:
 	_thrown = true
+	_warnings.clear()
+	follow_through()
 	_blade = Boomerang.new()
 	get_parent().add_child(_blade)
 	_blade.damage = roundi(hit_damage() * numbers.damage)
 	_blade.damage_type = data.damage_type
 	_blade.speed = numbers.speed
 	_blade.hit_radius = numbers.blade_radius
-	_blade.catch_blend = numbers.catch_blend
 	_blade.launch(self, _from, _to, _scythe())
-	# The line on the ground now lasts as long as the blade does.
-	_blade.path_node = _path
-	_path = null
 	_show_scythe(false)
 	_sound_attack(&"enemy_bow")
 
@@ -82,7 +105,6 @@ func cancel_skill(cooldown: float = OPENING_DELAY) -> void:
 
 
 func _on_skill_cancelled() -> void:
-	_drop_path()
 	_show_scythe(true)
 	_thrown = false
 
@@ -93,11 +115,5 @@ func _start_revive() -> void:
 	super()
 
 
-func _drop_path() -> void:
-	if is_instance_valid(_path):
-		_path.queue_free()
-	_path = null
-
-
 func _exit_tree() -> void:
-	_drop_path()
+	cancel_skill()

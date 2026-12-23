@@ -43,6 +43,8 @@ func _ready() -> void:
 	test_who_has_a_skill()
 	test_grunt_blows_in_order()
 	test_grunt_blows_can_be_dodged()
+	test_skill_waits_for_the_swing()
+	test_skills_have_a_motion()
 	test_arrow_rain_stays_put()
 	test_arrow_rain_and_the_archer()
 	test_sniper_locks_its_aim()
@@ -142,6 +144,42 @@ func test_grunt_blows_in_order() -> void:
 	_clear([grunt, hero])
 
 
+## The clip of a plain swing plays out before a skill that is ready starts.
+func test_skill_waits_for_the_swing() -> void:
+	var hero := _hero(Vector3(0, 0, 1.5))
+	var grunt := _unit(GRUNT_SCENE, true, hero)
+	grunt.skill_cooldown = 99.0
+	grunt.change_state(Enums.EnemyState.ATTACK)
+	while not grunt.is_attacking_active:
+		_step(grunt)
+	grunt.skill_cooldown = 0.0
+	_step(grunt)
+	assert_true(grunt.skill == &"" and grunt.is_attacking_active, "The swing that landed plays on")
+	var waited := 0.0
+	while grunt.skill == &"" and waited < 2.0:
+		_step(grunt)
+		waited += STEP
+	var rest := grunt.anim_player.get_animation(grunt.data.anim_attack).length - grunt.data.anim_attack_hit_time
+	assert_true(grunt.skill != &"" and waited >= rest - STEP * 2.0, "Then the skill starts")
+	_clear([grunt, hero])
+
+
+## No skill is cast walking or standing about: a clip of its own plays from the first moment.
+func test_skills_have_a_motion() -> void:
+	var hero := _hero(Vector3(0, 0, 2.5))
+	for id: String in ["grunt", "archer", "sniper", "assassin", "suicide_squad", "captain", "rider", "undead", "brute"]:
+		hero.global_position = Vector3(0, 0, 5.0 if id != "grunt" else 2.0)
+		var unit := _unit(load("res://entities/enemy/%s.tscn" % id) as PackedScene, true, hero)
+		unit.rush_active = false
+		for i in 4:
+			_step(unit)
+		var clip := unit.anim_player.current_animation
+		assert_true(unit.skill != &"" and not clip.contains("Idle") and not clip.contains("Walk") and not clip.contains("Run"),
+				"%s casts with %s" % [id, clip])
+		unit.free()
+	_clear([hero])
+
+
 func test_grunt_blows_can_be_dodged() -> void:
 	for dodged: StringName in [&"grunt_slash", &"grunt_stab"]:
 		var hero := _hero(Vector3(0, 0, 2))
@@ -221,19 +259,25 @@ func test_sniper_locks_its_aim() -> void:
 	var sniper := _unit(SNIPER_SCENE, true, hero)
 	var numbers := sniper.data.skill as SniperSkillData
 	sniper._update_state(STEP)
-	assert_true(sniper.skill != &"" and _objects().size() == 1 and _warned.is_empty(), "A thin aim, no strip yet")
+	assert_true(sniper.skill != &"" and _objects().is_empty() and _warned == [&"sniper_shot"], "The strip alone shows the aim")
+	var turned: Array[Vector3] = []
+	var on_turned := func(_kind: StringName, _at: Vector3, forward: Vector3) -> void: turned.append(forward)
+	EventBus.telegraph_turned.connect(on_turned)
 	hero.global_position = Vector3(6, 0, 8)
 	sniper._update_state(STEP)
 	assert_true(sniper._facing().is_equal_approx(hero.global_position.normalized()), "The aim follows the commander")
-	while _warned.is_empty():
+	assert_true(turned.back().is_equal_approx(sniper._facing()), "And the strip turns with it")
+	while not sniper.get(&"_locked"):
 		_step(sniper)
 	var locked: Vector3 = sniper.get(&"_aim")
 	assert_true(_warned == [&"sniper_shot"] and locked.is_equal_approx(hero.global_position.normalized()),
-			"Then the direction locks and the strip shows")
+			"Then the direction locks")
+	turned.clear()
 	hero.global_position = Vector3(-6, 0, 8)
 	for i in 5:
 		_step(sniper)
-	assert_true((sniper.get(&"_aim") as Vector3).is_equal_approx(locked) and sniper._facing().is_equal_approx(locked),
+	EventBus.telegraph_turned.disconnect(on_turned)
+	assert_true(turned.is_empty() and (sniper.get(&"_aim") as Vector3).is_equal_approx(locked) and sniper._facing().is_equal_approx(locked),
 			"The locked direction does not change")
 	assert_true(_run_skill(sniper) and hero.hits.is_empty(), "A commander off the line is missed")
 	_clear([sniper, hero])

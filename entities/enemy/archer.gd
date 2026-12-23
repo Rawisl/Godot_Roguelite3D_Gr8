@@ -6,11 +6,12 @@ extends SkillEnemy
 ## An elite one can rain arrows on the ground where the commander stands.
 
 const ArrowRain := preload("res://entities/enemy/skills/arrow_rain.gd")
-## Seconds of aiming up before the arrows of the rain are loosed, and of the pose after.
+## Seconds of aiming up before the arrows of the rain are loosed.
 const LOOSE_TIME := 0.5
-const LOOSE_FOLLOW := 0.4
-## Radians the model leans back to aim at the sky.
-const SKY_TILT := 0.45
+## Leaning back to aim at the sky, the second it is fully drawn, and letting go.
+const DRAW_UP_CLIP := &"ranged/Ranged_Bow_Draw_Up"
+const DRAWN_AT := 0.8
+const RELEASE_UP_CLIP := &"ranged/Ranged_Bow_Release_Up"
 
 var _rain_at := Vector3.ZERO
 var _loosed := false
@@ -79,17 +80,14 @@ func _try_skill() -> void:
 	face(_rain_at)
 	start_skill(&"arrow_rain")
 	warn_circle(&"arrow_rain", _rain_at, numbers.radius, numbers.warning)
-	_play_attack_anim()
-	_set_model_tilt(-SKY_TILT)
+	act(DRAW_UP_CLIP, DRAWN_AT, minf(LOOSE_TIME, numbers.warning))
 
 
 func _tick_skill(_delta: float) -> void:
 	var numbers := data.skill as ArcherSkillData
-	var loose_at := minf(LOOSE_TIME, numbers.warning)
-	if not _loosed and skill_time >= loose_at:
+	if not _loosed and skill_time >= minf(LOOSE_TIME, numbers.warning):
 		_loose_rain()
-	if _loosed and skill_time >= loose_at + LOOSE_FOLLOW:
-		_set_model_tilt(0.0)
+	if _loosed and is_clip_done():
 		end_skill(numbers.cooldown)
 
 
@@ -108,18 +106,9 @@ func _loose_rain() -> void:
 	rain.global_position = _rain_at
 	# The arrows are up: the rain comes whatever happens to the archer, so its warning stays.
 	_warnings.clear()
-	_play_shoot_anim()
+	act(RELEASE_UP_CLIP, 0.01, 0.01)
+	follow_through()
 	_sound_attack(&"enemy_bow")
-
-
-func _set_model_tilt(angle: float) -> void:
-	var model := get_node_or_null(^"Model") as Node3D
-	if model != null:
-		model.rotation.x = angle
-
-
-func _on_skill_cancelled() -> void:
-	_set_model_tilt(0.0)
 
 
 func _exit_tree() -> void:

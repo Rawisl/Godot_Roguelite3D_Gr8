@@ -226,6 +226,9 @@ extends Node
 @export var bat_max_per_target: int = 6
 ## Arena units that may use a skill on the commander at the same time.
 @export var enemy_skill_max_casters: int = 3
+## An elite's skill reaches this many times as wide as the same skill of a normal unit: radii, widths and
+## the reach of a swing. How far a dash or a charge travels is not changed.
+@export var enemy_elite_skill_size: float = 1.3
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
 @export var enemy_knockback_immunity_time: float = 2.0

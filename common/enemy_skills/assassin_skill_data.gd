@@ -3,8 +3,8 @@ extends EnemySkillData
 
 ## A dash that cuts what it passes; an elite dashes twice.
 
-@export var dash_length: float = 5.0
-@export var dash_width: float = 1.2
+@export var dash_length: float = 7.0
+@export var dash_width: float = 3.2
 @export var dash_time: float = 0.18
 @export var windup: float = 0.45
 @export var damage: float = 1.0

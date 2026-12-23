@@ -3,7 +3,7 @@ extends EnemySkillData
 
 ## A cone slash, then a straight stab.
 
-@export var slash_reach: float = 2.6
+@export var slash_reach: float = 2.8
 @export var slash_arc_deg: float = 120.0
 @export var slash_windup: float = 0.6
 @export var slash_damage: float = 0.8

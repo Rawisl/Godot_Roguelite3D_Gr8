@@ -5,6 +5,8 @@ extends SkillEnemy
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
 const CROUCH_CLIP := &"move/Jump_Start"
 const AIR_CLIP := &"move/Jump_Idle"
+## Share of the crouch clip where the unit is lowest.
+const CROUCH_SHARE := 0.4
 
 var _from := Vector3.ZERO
 var _land := Vector3.ZERO
@@ -92,7 +94,7 @@ func _try_skill() -> void:
 	if _get_distance_to_target(target, global_position) > data.skill.cast_range:
 		return
 	var point := _landing_point(target)
-	if _get_distance_to_target(target, point) > data.explode_radius:
+	if _get_distance_to_target(target, point) > get_explode_radius():
 		return
 	var numbers := data.skill as BomberSkillData
 	_leaps_at_hero = _is_hero(target)
@@ -101,8 +103,8 @@ func _try_skill() -> void:
 	_airborne = false
 	_land = point
 	face(point)
-	play_anim(CROUCH_CLIP)
-	warn_circle(&"explode", point, data.explode_radius, numbers.crouch_time + numbers.leap_time)
+	act(CROUCH_CLIP, _length_of(CROUCH_CLIP) * CROUCH_SHARE, numbers.crouch_time)
+	warn_circle(&"explode", point, get_explode_radius(), numbers.crouch_time + numbers.leap_time)
 	_set_model_flag(&"set_fuse", true)
 
 
@@ -127,6 +129,7 @@ func _tick_skill(_delta: float) -> void:
 	if not _airborne:
 		_airborne = true
 		_from = global_position
+		_clip_hold = -1.0
 		play_anim(AIR_CLIP)
 	var t := clampf((skill_time - numbers.crouch_time) / maxf(numbers.leap_time, 0.01), 0.0, 1.0)
 	# Placed rather than walked, so nothing on the ground stops a unit that is in the air.

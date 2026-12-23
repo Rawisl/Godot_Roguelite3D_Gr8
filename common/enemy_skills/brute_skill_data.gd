@@ -7,7 +7,7 @@ extends EnemySkillData
 @export var guard_arc_deg: float = 180.0
 ## How fast it comes round to face the commander behind its shield.
 @export var guard_turn_deg: float = 90.0
-@export var counter_windup: float = 2.0
+@export var counter_windup: float = 1.0
 @export var line_length: float = 8.0
 @export var line_width: float = 2.0
 @export var line_damage: float = 1.5
