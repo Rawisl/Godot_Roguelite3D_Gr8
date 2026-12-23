@@ -103,7 +103,9 @@ func _refresh_outline() -> void:
 ## Records `mat` as the base overlay of every mesh under `node` and shows it where the slot is
 ## free or holds an outline; a mesh whose slot an effect is borrowing gets it back from that effect.
 static func _set_overlay(node: Node, mat: Material) -> void:
-	if node is GeometryInstance3D and not node.has_meta(NO_OUTLINE_META):
+	# Never on particles: every mote would get a flat hull of its own.
+	if node is GeometryInstance3D and not (node is CPUParticles3D or node is GPUParticles3D) \
+			and not node.has_meta(NO_OUTLINE_META):
 		var geometry := node as GeometryInstance3D
 		if mat != null:
 			geometry.set_meta(BASE_OVERLAY_META, mat)
