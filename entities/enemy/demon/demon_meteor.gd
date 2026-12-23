@@ -5,6 +5,10 @@ extends Node3D
 ## Metres it falls from, and the share of the wait it is in the air for.
 @export var drop_height: float = 16.0
 @export_range(0.05, 1.0) var fall_share: float = 0.4
+## What it throws up where it lands. Empty, it goes off like a bomb.
+@export var burst_material: Material
+
+const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 
 var _radius := 0.0
 var _delay := 0.0
@@ -34,5 +38,15 @@ func _physics_process(delta: float) -> void:
 	if _age < _delay:
 		return
 	_strike.land(get_tree(), global_position, _radius)
-	EventBus.enemy_exploded.emit(global_position + Vector3.UP * 0.4, _radius, global_position)
+	_show_landing()
 	queue_free()
+
+
+func _show_landing() -> void:
+	if burst_material == null:
+		EventBus.enemy_exploded.emit(global_position + Vector3.UP * 0.4, _radius, global_position)
+		return
+	var burst := BURST.instantiate() as DemonBurst
+	get_parent().add_child(burst)
+	burst.burst(DemonArea.circle(global_position, _radius), burst_material)
+	EventBus.sfx_requested.emit(&"enemy_explode", global_position, -1)

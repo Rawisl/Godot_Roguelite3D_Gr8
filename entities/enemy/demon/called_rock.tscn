@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://d203f7b1glkta"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_meteor.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_magic.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="3"]
+
+[sub_resource type="SphereMesh" id="Core"]
+material = ExtResource("2")
+radius = 0.62
+height = 1.24
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="Shard"]
+material = ExtResource("3")
+size = Vector3(0.95, 0.95, 0.95)
+
+[node name="Meteor" type="Node3D"]
+script = ExtResource("1")
+burst_material = ExtResource("2")
+
+[node name="Rock" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Rock"]
+mesh = SubResource("Core")
+
+[node name="Shard" type="MeshInstance3D" parent="Rock"]
+transform = Transform3D(0.707, 0, 0.707, 0.5, 0.707, -0.5, -0.5, 0.707, 0.5, 0, 0, 0)
+mesh = SubResource("Shard")

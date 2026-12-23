@@ -5,7 +5,7 @@ extends DemonEnemy
 ## cannot. A meteor already called falls whether its caster lives or not. Every few casts it calls a barrage: more
 ## circles round the first, one after the other.
 
-const METEOR := preload("res://entities/enemy/demon/meteor.tscn")
+const METEOR := preload("res://entities/enemy/demon/called_rock.tscn")
 
 var _casts := 0
 

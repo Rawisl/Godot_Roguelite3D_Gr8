@@ -10,6 +10,10 @@
 radius = 0.85
 height = 2.8
 
+[sub_resource type="CapsuleShape3D" id="Hurt"]
+radius = 1.0
+height = 3.0
+
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 data = ExtResource("3_data")
@@ -22,5 +26,5 @@ shape = SubResource("Body")
 [node name="PileGiantModel" parent="Model" index="0" instance=ExtResource("4_model")]
 
 [node name="CollisionShape3D" parent="HurtBox" index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("Body")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Hurt")

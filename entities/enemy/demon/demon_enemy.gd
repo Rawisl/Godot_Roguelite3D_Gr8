@@ -16,6 +16,8 @@ const FOOTING := 1.5
 ## Channels, errands and the climb never stop a unit this close to where it is going.
 const ARRIVE_DISTANCE := 0.6
 const COLLAPSE_TIME := 0.35
+## Metres the channel bar keeps above the head of a demon too tall for the bar's own height.
+const CAST_BAR_GAP := 0.3
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 const POOL := preload("res://entities/enemy/demon/demon_pool.tscn")
 ## Share of the rest a blow that was cut short still costs.
@@ -138,6 +140,7 @@ func start_cast() -> void:
 	cast_left = maxf(demon().cast_time, 0.0)
 	_cast_bar = CAST_BAR.instantiate() as DemonCastBar
 	add_child(_cast_bar)
+	_cast_bar.position.y = maxf(_cast_bar.position.y, _head_top() + CAST_BAR_GAP)
 
 
 func cancel_cast() -> void:

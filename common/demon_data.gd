@@ -41,9 +41,9 @@ enum BlowShape { SELF, TARGET, LINE, CONE }
 @export var pool_slows: bool = false
 
 @export_group("Aura")
-## Metres round the unit its aura reaches: the furnace's heat, the bearer's ward.
+## Metres round the unit its aura reaches: the furnace's breath, the bearer's ward.
 @export var aura_radius: float = 0.0
-## Damage of one beat of the heat, before the wave's factor, and the game seconds between beats.
+## Damage of one beat of the breath, before the wave's factor, and the game seconds between beats.
 @export var aura_damage: int = 0
 @export var aura_interval: float = 1.0
 

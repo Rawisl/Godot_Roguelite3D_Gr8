@@ -1026,10 +1026,13 @@ Màn Rương và màn Bộ sưu tập vẽ bằng code, dựng trên giao diện
 
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| demon_body | da đỏ sẫm `#6B2126`, da tím đen `#332445`, da nhợt `#9E858C`, xương `#CCB894`, sắt `#454A59`, đá `#4D4057` | Thân các quân quỷ dựng bằng khối, bệ tế, khung cổng | `art/materials/demon_skin.tres`, `demon_hide.tres`, `demon_pale.tres`, `demon_bone.tres`, `demon_iron.tres`, `demon_stone.tres` |
-| demon_glow | cam `#FF6B14` (lửa), tím `#B840FF` (cổng, gai), đỏ `#F21F40` (hiến tế), lam `#4DD9FF` (miễn nhiễm, hút năng lượng) | Mắt và chi tiết phát sáng, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_blood.tres`, `demon_mana.tres` |
-| demon_fire_ring | viền `#FF731A`, nền `#E6330D` mờ 16% | Vòng nóng của Lò lửa sống, hiện cả trong tối | `art/materials/demon_fire_ring.tres` (`rim_color`, `fill_color`, `rim_width`, `tongues`, `speed`) |
-| demon_fire_pool | viền `#FFC733`, nền `#FF660A` mờ 55% | Vũng lửa hình nón Lò lửa sống phun ra | `art/materials/demon_fire_pool.tres` |
+| demon_body | da đỏ sẫm `#6B2126`, da tím đen `#332445`, xương `#CCB894`, sắt `#454A59`, đá `#4D4057` | Thân các boss quỷ dựng bằng khối, bệ tế, khung cổng | `art/materials/demon_skin.tres`, `demon_hide.tres`, `demon_bone.tres`, `demon_iron.tres`, `demon_stone.tres` |
+| demon_flesh | da tím xám `#3A3149` tới `#675B73`, xương `#8F8998`, nội tạng `#622339`, màu nằm sẵn ở đỉnh lưới của từng model | Da, xương và nội tạng của 11 quân quỷ và Quỷ xác khổng lồ | `art/materials/demon_flesh.tres` (`albedo_color` nhuộm hoặc làm tối cả đàn), vân ở `art/textures/demon_flesh.png` |
+| demon_eye | `#FF315D` | Mắt của các quân quỷ | `art/materials/demon_eye.tres` (`emission_energy_multiplier`) |
+| demon_glow | cam `#FF6B14` (lửa của boss), tím `#B840FF` (cổng, gai), tím lạnh `#9274D6` (thiên thạch, hút năng lượng), đỏ `#F21F40` (hiến tế), xanh ngọc `#4DA88A` (miễn nhiễm), đỏ tím `#6B1238` (dịch tiêu hóa) | Mắt, chi tiết phát sáng và gai bắn lên từ đòn, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_magic.tres`, `demon_blood.tres`, `demon_ward.tres`, `demon_bile.tres` |
+| demon_bile_ring | viền `#9E2457`, nền `#52082B` mờ 18% | Vòng hơi độc quanh Lò lửa sống, hiện cả trong tối | `art/materials/demon_bile_ring.tres` (`rim_color`, `fill_color`, `rim_width`, `tongues`, `speed`) |
+| demon_fire_pool | viền `#FFC733`, nền `#FF660A` mờ 55% | Vũng lửa của các boss | `art/materials/demon_fire_pool.tres` |
+| demon_bile_pool | viền `#B32E66`, nền `#4D0829` mờ 62% | Vũng dịch tiêu hóa hình nón Lò lửa sống phun ra | `art/materials/demon_bile_pool.tres` |
 | demon_gore_ring | viền `#9E1A38`, nền `#59081F` mờ 45% | Vũng máu thịt của Xác chồng, làm chậm chỉ huy | `art/materials/demon_gore_ring.tres` |
 | demon_ward_ring | viền `#73E6BF`, nền mờ 7% | Vòng miễn nhiễm | `art/materials/demon_ward_ring.tres` |
 | demon_altar_ring | viền `#F2264D`, nền mờ 20% | Vòng rune trên bệ tế cố định | `art/materials/demon_altar_ring.tres` |

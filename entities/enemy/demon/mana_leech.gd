@@ -28,3 +28,4 @@ func _drain() -> void:
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
 	if runner != null:
 		runner.delay_cooldowns(demon().cooldown_added)
+	_set_model_flag(&"set_full", true)

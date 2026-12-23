@@ -1,8 +1,8 @@
 class_name LivingFurnace
 extends DemonEnemy
-## Slow, thick-skinned, and too hot to stand by: every DemonData.aura_interval it burns the commander,
-## the towers and the barrier within aura_radius. The ring of its heat shows in the dark too.
-## Its blow is a gout of fire in a cone, which leaves the ground burning.
+## Slow, thick-skinned, and too foul to stand by: every DemonData.aura_interval it eats at the commander,
+## the towers and the barrier within aura_radius. The ring of its breath shows in the dark too.
+## Its blow is a gout of bile in a cone, which leaves the ground eating at whoever stands on it.
 
 var _heat_clock := 0.0
 

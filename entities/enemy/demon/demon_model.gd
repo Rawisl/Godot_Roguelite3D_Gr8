@@ -1,16 +1,18 @@
 class_name DemonModel
 extends Node3D
-## Moves a demon built out of plain blocks: a bob and swinging limbs while it walks, a raised arm that
-## comes down with the blow, arms up while it channels, leaning back and then forward for the blow of its kind.
-## Reads the unit it hangs under and changes
-## nothing on it, so a real model with its own clips can take its place.
-## Looks for children named Body, Head, ArmL and ArmR (each optional; the limbs may sit under Body).
+## Moves a demon made of loose parts, with no clips of its own: a bob and swinging limbs while it walks, a raised arm
+## that comes down with the blow, arms up while it channels, leaning back and then forward for the blow of its kind.
+## Reads the unit it hangs under and changes nothing on it.
+## Looks for children named Body, Head, ArmL, ArmR, LegL and LegR (each optional; the limbs may sit under Body), each
+## with its origin at its joint.
 
 @export var stride: float = 2.4
 @export var bob: float = 0.07
 @export var sway_deg: float = 5.0
 @export var arm_swing_deg: float = 28.0
 @export var arm_raise_deg: float = 140.0
+## 0 for a demon that floats: its legs hang.
+@export var leg_swing_deg: float = 26.0
 ## How far the body leans back over the wind-up of its special blow; it comes forward as far as the blow lands.
 @export var blow_lean_deg: float = 16.0
 ## Metres the whole model floats, and how much that drifts up and down.
@@ -21,6 +23,7 @@ var _unit: DemonEnemy
 var _body: Node3D
 var _head: Node3D
 var _arms: Array[Node3D] = []
+var _legs: Array[Node3D] = []
 var _rest: Dictionary[Node3D, Transform3D] = {}
 var _phase := 0.0
 var _clock := 0.0
@@ -35,14 +38,21 @@ func _ready() -> void:
 	_unit = _find_unit()
 	_body = find_child("Body") as Node3D
 	_head = find_child("Head") as Node3D
-	for limb in ["ArmL", "ArmR"]:
-		var arm := find_child(limb) as Node3D
-		if arm != null:
-			_arms.append(arm)
-	for part: Node3D in [_body, _head] + _arms:
+	_arms = _find_limbs(["ArmL", "ArmR"])
+	_legs = _find_limbs(["LegL", "LegR"])
+	for part: Node3D in [_body, _head] + _arms + _legs:
 		if part != null:
 			_rest[part] = part.transform
 	_clock = randf() * TAU
+
+
+func _find_limbs(names: Array[String]) -> Array[Node3D]:
+	var limbs: Array[Node3D] = []
+	for limb_name in names:
+		var limb := find_child(limb_name) as Node3D
+		if limb != null:
+			limbs.append(limb)
+	return limbs
 
 
 func _find_unit() -> DemonEnemy:
@@ -62,7 +72,8 @@ func _process(delta: float) -> void:
 	_raise = move_toward(_raise, _wanted_raise(), delta * 7.0)
 	_update_lean(delta)
 	var rest := _rest[_body]
-	_body.position = rest.origin + Vector3.UP * (absf(sin(_phase)) * bob * walk + hover + sin(_clock * 2.0) * hover_drift)
+	var float_height := hover + sin(_clock * 2.0) * hover_drift
+	_body.position = rest.origin + Vector3.UP * (absf(cos(_phase)) * bob * walk + float_height)
 	_body.rotation.z = deg_to_rad(sway_deg) * sin(_phase) * walk
 	_body.rotation.x = rest.basis.get_euler().x + deg_to_rad(blow_lean_deg) * _lean
 	for i in _arms.size():
@@ -70,6 +81,12 @@ func _process(delta: float) -> void:
 		var swing := deg_to_rad(arm_swing_deg) * sin(_phase) * walk * side
 		_arms[i].transform = _rest[_arms[i]]
 		_arms[i].rotate_x(swing - deg_to_rad(arm_raise_deg) * _raise)
+	for i in _legs.size():
+		# Each leg goes against the arm of its side.
+		var step := deg_to_rad(leg_swing_deg) * sin(_phase) * walk * (-1.0 if i == 0 else 1.0)
+		_legs[i].transform = _rest[_legs[i]]
+		_legs[i].position.y += float_height
+		_legs[i].rotate_x(step)
 	if _head != null:
 		_head.rotation.y = _rest[_head].basis.get_euler().y + sin(_clock * 1.3) * 0.12
 

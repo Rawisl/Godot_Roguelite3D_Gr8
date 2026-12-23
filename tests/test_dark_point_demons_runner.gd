@@ -212,6 +212,29 @@ func test_units() -> void:
 		if unit != null:
 			unit.free()
 	assert_true(right, "each demon has its data, its name and a model")
+	_check_parts()
+
+
+## The parts the model scripts move, by name: a new export of a model must keep them.
+func _check_parts() -> void:
+	var whole := true
+	for id: StringName in DarkPointGame.DEMONS:
+		var unit := DarkPointGame.DEMONS[id].instantiate() as DemonEnemy
+		var model := unit.get_node(^"Model").get_child(0) as DemonModel
+		var wanted: Array[String] = ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"]
+		match id:
+			&"mana_leech", &"life_trader", &"corpse_pile":
+				wanted = ["Body", "Head", "ArmL", "ArmR"]
+			&"living_furnace":
+				wanted = ["Body", "ArmL", "ArmR", "LegL", "LegR"]
+			&"living_altar":
+				wanted = ["Body"]
+		var ok := wanted.all(func(part: String) -> bool: return model.find_child(part) is MeshInstance3D)
+		if not ok:
+			printerr("  parts missing: %s" % id)
+		whole = whole and ok
+		unit.free()
+	assert_true(whole, "and every part of it that moves")
 
 
 func test_offerling() -> void:
@@ -363,11 +386,16 @@ func test_meteor() -> void:
 	var standing := _spawn_still(&"meteor_caller", _at(36.0, 82.0))
 	var meteor := MeteorCaller.METEOR.instantiate() as DemonMeteor
 	_level.add_child(meteor)
+	var bombs := [0]
+	var bomb := func(_at_point: Vector3, _radius: float, _centre: Vector3) -> void: bombs[0] += 1
+	EventBus.enemy_exploded.connect(bomb)
 	meteor.fall(_commander.global_position, 2.2, 0.4, DemonStrike.new(standing, 14))
 	var hero_hp: int = _commander.health.hp
 	_commander.global_position += Vector3(4.0, 0.0, 0.0)
 	await _frames(40)
 	assert_true(_commander.health.hp == hero_hp, "the commander can walk out of the circle")
+	EventBus.enemy_exploded.disconnect(bomb)
+	assert_true(bombs[0] == 0 and not is_instance_valid(meteor), "the called rock lands with its own burst, not with a bomb's fire")
 	await _clean()
 
 
@@ -458,6 +486,9 @@ func test_leech() -> void:
 	assert_true(is_equal_approx(ready_before, 0.0) and is_equal_approx(runner.get_cooldown_left(1), leech.demon().cooldown_added),
 			"a Mana Leech's hit puts seconds on a ready skill")
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), total), "never more than the full cooldown")
+	var model := leech.get_node(^"Model").get_child(0) as ManaLeechModel
+	var swelled := await _until(func() -> bool: return model._full > 0.9, 1.0)
+	assert_true(swelled and float(model._body.get(ManaLeechModel.FULL)) > 0.9, "and its sac swells with it")
 	runner.reset_cooldowns()
 	_commander.is_dodging = true
 	leech._execute_melee_strike()

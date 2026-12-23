@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://entities/enemy/demon/mana_leech.gd" id="2_script"]
 [ext_resource type="Resource" path="res://data/enemies/mana_leech.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/models/mana_leech_model.tscn" id="4_model"]
-[ext_resource type="Material" path="res://art/materials/demon_mana.tres" id="7_blow"]
+[ext_resource type="Material" path="res://art/materials/demon_magic.tres" id="7_blow"]
 
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")

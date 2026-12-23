@@ -2,7 +2,7 @@ class_name WardBearer
 extends DemonEnemy
 ## Keeps every effect off the demons within DemonData.aura_radius, itself included: no slow, burn, stun,
 ## freeze, pull, push or taunt. They take damage as usual, and all of it works again once it is dead.
-## Its blow is a stamp of the banner that throws the commander back out of the ward.
+## Its blow is both fists brought down, which throws the commander back out of the ward.
 
 const RENEW_INTERVAL := 0.25
 ## A little longer than the interval, so the ward never blinks between two renewals.

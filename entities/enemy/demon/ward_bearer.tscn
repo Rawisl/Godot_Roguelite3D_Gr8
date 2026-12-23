@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://data/enemies/ward_bearer.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/models/ward_bearer_model.tscn" id="4_model"]
 [ext_resource type="Material" path="res://art/materials/demon_ward_ring.tres" id="5_aura"]
-[ext_resource type="Material" path="res://art/materials/demon_mana.tres" id="7_blow"]
+[ext_resource type="Material" path="res://art/materials/demon_ward.tres" id="7_blow"]
 
 [sub_resource type="PlaneMesh" id="Ring"]
 material = ExtResource("5_aura")

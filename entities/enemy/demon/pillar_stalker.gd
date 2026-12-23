@@ -16,6 +16,8 @@ const LOOK_INTERVAL := 0.8
 const CLIMB_GAP := 1.1
 const EYE_LIFT := 1.4
 const THORN_ARC := 2.5
+## Where a thorn leaves the model: the end of the split forearm it aims with, seen from its feet.
+const MUZZLE := Vector3(0.48, 1.0, 0.9)
 
 var perch_state := Perch.GROUND
 var _pillar: CollisionShape3D
@@ -166,7 +168,7 @@ func _shoot_from_top(delta: float) -> void:
 	rotation.y = atan2(way.x, way.z)
 	_shots += 1
 	if _shots % maxi(1, demon().volley_every) != 0:
-		_throw(_top_of(_pillar) + Vector3.UP * EYE_LIFT, target, 1.0)
+		_throw(_muzzle_from(_top_of(_pillar)), target, 1.0)
 		return
 	_volley_left = demon().volley_count
 	_volley_clock = 0.0
@@ -182,7 +184,7 @@ func _tick_volley(delta: float) -> void:
 		return
 	_volley_clock = demon().volley_gap
 	_volley_left -= 1
-	_throw(_top_of(_pillar) + Vector3.UP * EYE_LIFT, _volley_target, demon().volley_power)
+	_throw(_muzzle_from(_top_of(_pillar)), _volley_target, demon().volley_power)
 
 
 ## What it would shoot from a point: the nearest tower it sees in range, the commander, the barrier.
@@ -214,6 +216,10 @@ func _sees(from: Vector3, target: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+func _muzzle_from(feet: Vector3) -> Vector3:
+	return feet + global_basis * MUZZLE
+
+
 func _throw(from: Vector3, target: Node3D, power: float) -> void:
 	var aim := target.global_position + Vector3.UP * 0.9
 	if target.is_in_group(&"fortress"):
@@ -229,7 +235,7 @@ func _throw(from: Vector3, target: Node3D, power: float) -> void:
 ## From the ground.
 func _execute_attack_action() -> void:
 	if current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
-		_throw(global_position + Vector3.UP * 1.3, current_target, 1.0)
+		_throw(_muzzle_from(global_position), current_target, 1.0)
 #endregion
 
 
