@@ -20,6 +20,15 @@ const SWEEP_LENGTH := 2.1
 const THROW_LENGTH := 2.6
 const ERUPT_LENGTH := 3.4
 const BREAK_LENGTH := 2.5
+## The lord of the abyss's own clips.
+const LASH_HIT := 1.3
+const LASH_LENGTH := 2.3
+const DIVE_LENGTH := 0.6
+const RISE_LENGTH := 1.3
+const WAVE_HITS: Array[float] = [1.2, 2.5, 3.8]
+const WAVES_LENGTH := 4.8
+const ECLIPSE_HIT := 3.2
+const ECLIPSE_LENGTH := 4.2
 
 ## How a key is reached: SNAP speeds into a blow, LINEAR keeps that speed, SMOOTH and SLOW carry
 ## through.
@@ -214,6 +223,76 @@ static func _clips() -> Dictionary:
 				[1.72, prone, SNAP], [1.9, bounce, SLOW], [2.08, prone, SNAP], [2.6, prone, SMOOTH]],
 		&"Stun": [[0.0, slumped, SMOOTH], [0.8, sway, SMOOTH], [1.6, slumped, SMOOTH]],
 	}
+
+
+## The lord of the abyss's clips: the anchor whirled overhead in both hands and let fly, the dive into
+## the floor and the leap back out, the pounding that sends out waves, and the eclipse it calls down.
+static func _own_abyss_clips() -> Dictionary:
+	# Both hands on the chain over its head; the trunk rolls with the anchor's round.
+	var hoist := _arms(Vector3(0.12, 0.9, 0.42), Vector3(-0.62, 0.76, 0.2), {"hips": Vector3(0, -0.2, 0),
+			"pelvis": Vector3(0, 0, 0), "chest": Vector3(2, 0, 0), "head": Vector3(-8, 0, 0), "fist": Vector3(70, 0, 0),
+			"foot_l": Vector3(0.5, ANKLE, 0.16), "foot_r": Vector3(-0.5, ANKLE, -0.14), "jaw": Vector3(14, 0, 0)})
+	var roll: Array[Dictionary] = []
+	for i in 4:
+		var turn := TAU * i / 4.0
+		roll.append(_with(hoist, {"chest": Vector3(2.0 + 11.0 * cos(turn), 0, 11.0 * sin(turn)),
+				"hips": Vector3(-0.09 * sin(turn), -0.2, 0.08 * cos(turn))}))
+	# Leaning back against the anchor's weight, arms straight out along the chain.
+	var heave := _arms(Vector3(-0.02, 0.02, 1.0), Vector3(-0.38, 0.02, 0.92), {"hips": Vector3(0, -0.34, -0.16),
+			"pelvis": Vector3(-6, 0, 0), "chest": Vector3(-14, 0, 0), "head": Vector3(6, 0, 0), "fist": Vector3(75, 0, 0),
+			"foot_l": Vector3(0.52, ANKLE, 0.3), "foot_r": Vector3(-0.52, ANKLE, -0.1), "jaw": Vector3(26, 0, 0)})
+	var spent := _with(heave, {"hips": Vector3(0, -0.4, 0.06), "chest": Vector3(24, 0, 0), "head": Vector3(-26, 0, 0),
+			"arm_l": Vector3(0.12, -0.55, 0.83), "arm_r": Vector3(-0.12, -0.55, 0.83)})
+
+	var crouch := _arms(Vector3(0.5, 0.1, -0.86), Vector3(0.2, 0.3, -0.93), {"hips": Vector3(0, -0.42, 0),
+			"pelvis": Vector3(20, 0, 0), "chest": Vector3(30, 0, 0), "head": Vector3(-30, 0, 0)})
+	var plunge := _arms(Vector3(0.12, 0.2, 0.97), Vector3(-0.2, -0.3, 0.93), {"hips": Vector3(0, -0.6, 0.2),
+			"pelvis": Vector3(36, 0, 0), "chest": Vector3(48, 0, 0), "head": Vector3(-10, 0, 0)})
+	var burst := _arms(Vector3(0.42, 0.88, 0.2), Vector3(0.12, 0.98, 0.1), {"hips": Vector3(0, 0.05, 0),
+			"pelvis": Vector3(-6, 0, 0), "chest": Vector3(-22, 0, 0), "head": Vector3(-6, 0, 0), "jaw": Vector3(38, 0, 0)})
+	var landed := _arms(Vector3(0.7, -0.6, 0.38), Vector3(0.25, -0.9, 0.35), {"hips": Vector3(0, -0.46, 0.04),
+			"pelvis": Vector3(18, 0, 0), "chest": Vector3(28, 0, 0), "head": Vector3(-34, 0, 0),
+			"foot_l": Vector3(0.52, ANKLE, 0.24), "foot_r": Vector3(-0.52, ANKLE, -0.2), "jaw": Vector3(20, 0, 0)})
+
+	var raise := _arms(Vector3(0.4, 0.9, -0.15), Vector3(-0.1, 0.9, -0.4), {"hips": Vector3(0, -0.02, -0.14),
+			"pelvis": Vector3(-8, 0, 0), "chest": Vector3(-22, 0, 0), "head": Vector3(12, 0, 0), "jaw": Vector3(30, 0, 0)})
+	var pound := _arms(Vector3(0.3, -0.86, 0.42), Vector3(0.02, -0.94, 0.34), {"hips": Vector3(0, -0.54, 0.12),
+			"pelvis": Vector3(24, 0, 0), "chest": Vector3(42, 0, 0), "head": Vector3(-48, 0, 0), "fist": Vector3(75, 0, 0),
+			"foot_l": Vector3(0.5, ANKLE, 0.32), "foot_r": Vector3(-0.5, ANKLE, -0.24), "jaw": Vector3(34, 0, 0)})
+
+	# Arms spread wide and up, drawing the light in; then clapped down.
+	var call := _arms(Vector3(0.86, 0.46, 0.2), Vector3(0.3, 0.94, 0.16), {"hips": Vector3(0, -0.08, -0.06),
+			"pelvis": Vector3(-4, 0, 0), "chest": Vector3(-14, 0, 0), "head": Vector3(-16, 0, 0), "jaw": Vector3(30, 0, 0)})
+	var call_more := _with(call, {"chest": Vector3(-20, 5, 0), "head": Vector3(-22, -8, 4), "hips": Vector3(0, -0.02, -0.1),
+			"arm_l": Vector3(0.74, 0.64, 0.2), "arm_r": Vector3(-0.74, 0.64, 0.2), "jaw": Vector3(38, 0, 0)})
+
+	return {
+		&"Lash": [[0.0, STAND, SMOOTH], [0.3, hoist, SMOOTH], [0.5, roll[0], SMOOTH], [0.65, roll[1], SMOOTH],
+				[0.79, roll[2], SMOOTH], [0.91, roll[3], SMOOTH], [1.02, roll[0], SMOOTH], [1.12, roll[1], SMOOTH],
+				[1.2, roll[2], SMOOTH], [LASH_HIT, heave, SNAP], [1.72, heave, SMOOTH], [1.95, spent, SMOOTH],
+				[LASH_LENGTH, STAND, SMOOTH]],
+		&"Dive": [[0.0, STAND, SMOOTH], [0.26, crouch, SMOOTH], [DIVE_LENGTH, plunge, SNAP]],
+		&"Rise": [[0.0, plunge, SMOOTH], [0.16, burst, SNAP], [0.42, burst, SMOOTH], [0.58, landed, SNAP],
+				[0.9, landed, SMOOTH], [RISE_LENGTH, STAND, SMOOTH]],
+		&"Waves": [[0.0, STAND, SMOOTH], [0.7, raise, SMOOTH], [1.04, raise, SMOOTH], [WAVE_HITS[0], pound, SNAP],
+				[1.6, pound, SMOOTH], [2.1, raise, SMOOTH], [2.34, raise, SMOOTH], [WAVE_HITS[1], pound, SNAP],
+				[2.9, pound, SMOOTH], [3.4, raise, SMOOTH], [3.64, raise, SMOOTH], [WAVE_HITS[2], pound, SNAP],
+				[4.25, pound, SMOOTH], [WAVES_LENGTH, STAND, SMOOTH]],
+		&"Eclipse": [[0.0, STAND, SMOOTH], [0.5, call, SMOOTH], [1.1, call_more, SMOOTH], [1.7, call, SMOOTH],
+				[2.3, call_more, SMOOTH], [2.8, raise, SMOOTH], [3.02, raise, SMOOTH], [ECLIPSE_HIT, pound, SNAP],
+				[3.7, pound, SMOOTH], [ECLIPSE_LENGTH, STAND, SMOOTH]],
+	}
+
+
+## The library "abyss", for the lord of the abyss alone: the other golems do not pay for baking it.
+static func abyss_library(skeleton: Skeleton3D, path: String) -> AnimationLibrary:
+	var library := AnimationLibrary.new()
+	var clips := _own_abyss_clips()
+	for name: StringName in clips:
+		var keys: Array = clips[name]
+		library.add_animation(name, _bake(skeleton, path, keys[-1][0], false,
+				func(t: float) -> Dictionary: return _sample(keys, t)))
+	return library
 
 
 ## Every clip for this skeleton, in the libraries Enemy plays from ("general", "move") and the

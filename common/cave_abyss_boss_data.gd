@@ -1,8 +1,8 @@
 class_name CaveAbyssBossData
 extends CaveGolemBossData
 
-## Chủ Vực, the cave's wave 30 boss (levels/cave/enemies/boss_abyss.gd): stalactites, the chain lash and
-## the maw. Damage numbers are multiples of the boss's attack damage.
+## Chủ Vực, the cave's wave 30 boss (levels/cave/enemies/boss_abyss.gd): stalactites, the chain lash, the
+## maw, the rifts, the dive, the waves and the eclipse. Damage numbers are multiples of the boss's attack damage.
 
 @export var drops: int = 6
 @export var drop_radius: float = 2.1
@@ -33,3 +33,48 @@ extends CaveGolemBossData
 @export var maw_damage: float = 1.4
 @export var maw_knockback: float = 6.0
 @export var maw_cooldown: float = 14.0
+
+## At half health (the dark floor) its moves come back this much sooner.
+@export var dark_cooldown_mult: float = 0.75
+## It lands a plain blow after this many of its big moves in a row, when the commander is close.
+@export var specials_in_row: int = 2
+
+## The rifts: cracks fanned out from its fists that run along the floor. One more pair in the dark.
+@export var rift_min: float = 3.0
+@export var rift_reach: float = 13.0
+@export var rifts: int = 3
+@export var rift_fan: float = 26.0
+@export var rift_width: float = 1.7
+@export var rift_seconds: float = 0.4
+@export var rift_damage: float = 1.2
+@export var rift_cooldown: float = 9.0
+
+## The dive: it sinks, hunts the commander from under the floor, holds still under the warned ring and
+## bursts out. Twice over in the dark.
+@export var dive_min: float = 0.0
+@export var dive_max: float = 20.0
+@export var dive_hunt: float = 1.1
+@export var dive_speed: float = 9.5
+@export var dive_warning: float = 0.75
+@export var dive_radius: float = 3.1
+@export var dive_damage: float = 1.5
+@export var dive_knockback: float = 7.0
+@export var dive_cooldown: float = 15.0
+
+## The waves: walls of dark running out from it, each with one opening. Dash through or find the
+## opening. One more in the dark.
+@export var waves: int = 2
+@export var wave_max: float = 10.0
+@export var wave_reach: float = 13.0
+@export var wave_speed: float = 9.0
+@export var wave_opening: float = 80.0
+@export var wave_damage: float = 1.1
+@export var wave_cooldown: float = 14.0
+
+## The eclipse, only in the dark: the whole field is struck but for a few lit circles.
+@export var eclipse_radius: float = 15.0
+@export var eclipse_lights: int = 3
+@export var eclipse_light_radius: float = 2.3
+@export var eclipse_nearest: float = 4.5
+@export var eclipse_damage: float = 2.2
+@export var eclipse_cooldown: float = 26.0
