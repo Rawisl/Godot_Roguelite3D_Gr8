@@ -392,11 +392,12 @@ Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B,
 | --- | --- | --- | --- |
 | Số của từng chiêu (tầm, thời gian báo, hồi chiêu, bội số damage) | `data/enemies/skills/*.tres`, mặc định trong `common/enemy_skills/` | không có | xem từng file; damage là bội số đòn thường của quân đó |
 | Khoảng cách Sát thủ hiện hình | `data/enemies/assassin.tres` (`stealth_reveal_radius`) | luôn ẩn với tháp | hiện trong 6 m quanh Chỉ huy |
+| Cỡ chiêu của tinh anh so với bản thường | `GameConfig.enemy_elite_skill_size` | không có | 1.3 (bán kính, chiều rộng, tầm chém) |
 | Số quân cùng tung chiêu vào Chỉ huy | `GameConfig.enemy_skill_max_casters` | không có | 3 |
 
 Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đổi. Máu, damage và cột trong `balance.xlsx` không đổi.
 
 ### Số liệu
-- Bot nhóm quái (`tests/run_group_bot.ps1`), 8 seed mỗi ô, tỉ lệ Chỉ huy chết trước -> sau: 3 quân C 0/48 -> 0/48; 5 quân có B 2/40 -> 2/40; 10 quân 27/48 -> 31/48 (mục tiêu 55-85%).
-- Cùng bot với một con tinh anh trong nhóm, 6 seed: 3 quân C 0/36 -> 0/36; 5 quân có B 6/30 -> 4/30.
+- Bot nhóm quái (`tests/run_group_bot.ps1`), 8 seed mỗi ô, tỉ lệ Chỉ huy chết trước -> sau: 5 quân có B 2/40 -> 2/40; 10 quân 27/48 -> 32/48 (mục tiêu 55-85%). 3 quân C 0/48 -> 0/48, đo trước khi nới vùng đánh.
+- Cùng bot với một con tinh anh trong nhóm, 6 seed, đo trước khi nới vùng đánh và thêm hệ số cỡ 1.3: 3 quân C 0/36 -> 0/36; 5 quân có B 6/30 -> 4/30.
 - Chưa đo riêng Lực sĩ và Hiệp sĩ tinh anh, và chưa có số của người chơi thật.
