@@ -1053,3 +1053,25 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
 | survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
 | run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
+
+## Chiêu của quân thường (map 1)
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| enemy_arrow_rain | `#EDDBB8` | Mũi tên rơi của mưa tên (Cung thủ tinh anh) | `art/materials/enemy_arrow_rain.tres` |
+| enemy_arrow_rain_zone | `#FF2D2D` đục 18% | Đĩa đỏ mờ dưới vùng mưa tên | `art/materials/enemy_arrow_rain_zone.tres` |
+| enemy_aim_beam | `#FF4033` đục 55% | Tia ngắm mảnh của Xạ thủ tinh anh | `art/materials/enemy_aim_beam.tres` |
+| enemy_aim_beam_tracer | `#FFD98C` đục 95% | Vệt đạn khi Xạ thủ tinh anh bắn | `art/materials/enemy_aim_beam_tracer.tres` |
+| assassin_smear | không màu | Viền nhòe của Sát thủ khi tàng hình và thời gian hiện, ẩn | `art/characters/stealth_model.gd` (`hidden_smear`, `fade_seconds`) |
+| enemy_fire_pool | lõi `#F23814`, viền `#FF5229`, tối `#6B0505` | Vùng cháy của Lính cảm tử tinh anh và Đội trưởng, đỏ hơn Bom lửa của Chỉ huy | `art/materials/enemy_fire_pool.tres` |
+| enemy_bomb | thân `#240A0A`, phát sáng `#FF3814` | Bom Đội trưởng ném và bom con | `art/materials/enemy_bomb.tres` |
+| enemy_phantom | thân `#B81A24` đục 40%, viền `#FF9E85` | Bóng ma kỵ sĩ của Kỵ binh tinh anh | `art/materials/enemy_phantom.tres` |
+| enemy_scythe_path | `#F2291F` đục 75% | Vòng mảnh trên đất báo đường bay lưỡi hái của Xác sống tinh anh | `art/materials/enemy_scythe_path.tres` |
+| enemy_scythe_trail | `#99FF8C` đục 45% | Vệt xoáy quanh lưỡi hái đang bay | `art/materials/enemy_scythe_trail.tres` |
+| enemy_guard_shield | `#FFF7D9` / `#FAB340` / `#8C470D` | Khiên nửa vòng của Lực sĩ tinh anh | `art/materials/enemy_guard_shield.tres` |
+| enemy_guard_crack | `#FFEBB3` / `#D98026` | Vết nứt đất của đòn phản | `art/materials/enemy_guard_crack.tres` |
+| enemy_guard_dust | `#D1AD73` | Bụi đòn phản và chớp khi khiên vỡ | `art/materials/enemy_guard_dust.tres` |
+| enemy_holy_ring | `#FFD459` đục 40% | Vòng đất thánh quanh Hiệp sĩ | `art/materials/enemy_holy_ring.tres` |
+| enemy_holy_cue | `#BFF266` đục 70% | Đốm sáng trên đồng minh được hồi máu | `art/materials/enemy_holy_cue.tres` |
+| enemy_ward_shell | `#FFFAE0` / `#FFD973` / `#996B1A` | Vỏ khiên một đòn của Hiệp sĩ tinh anh | `art/materials/enemy_ward_shell.tres` |
+| enemy_ward_burst | `#FFE68C` đục 85% | Chớp khi khiên một đòn vỡ | `art/materials/enemy_ward_burst.tres` |

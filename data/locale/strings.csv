@@ -1038,25 +1038,25 @@ bestiary.target.ranged,Tháp › Chỉ huy › Rào chắn › Thành
 bestiary.target.ranged_note,Bắn được cả tháp trên tường.
 bestiary.target.charger,Đi thẳng về Thành
 bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."
-bestiary.grunt.notes,Lính bộ thường đi thành bầy.
+bestiary.grunt.notes,Lính bộ thường đi thành bầy. Lính bộ tinh anh chém một vòng rộng rồi đâm thẳng.
 bestiary.archer.lore,"Cùng sinh ra từ ổ xương với Lính bộ. Lính bộ xông lên trước, Cung thủ bắn yểm trợ phía sau."
-bestiary.archer.notes,Tên bay tới vị trí mục tiêu lúc bắn và vượt qua Rào chắn. Có thể lướt né.
+bestiary.archer.notes,Tên bay tới vị trí mục tiêu lúc bắn và vượt qua Rào chắn. Có thể lướt né. Cung thủ tinh anh gọi mưa tên xuống chỗ Chỉ huy đang đứng.
 bestiary.sniper.lore,"Những Cung thủ ưu tú đổi cung thường lấy trường cung. Bắn chậm, nhưng phát nào cũng nặng tay."
-bestiary.sniper.notes,"Xạ thủ đứng ngoài tầm Tháp cung cấp 1. Tháp cung hoặc Tháp pháo trúng tên bắn chậm 30% trong 5 giây, trúng lại chỉ làm mới thời gian."
+bestiary.sniper.notes,"Xạ thủ đứng ngoài tầm Tháp cung cấp 1. Tháp cung hoặc Tháp pháo trúng tên bắn chậm 30% trong 5 giây, trúng lại chỉ làm mới thời gian. Xạ thủ tinh anh tụ lực ngắm theo Chỉ huy, khóa hướng rồi mới bắn: thấy dải đỏ thì bước ra."
 bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí. Thường là toán đầu tiên áp sát phòng tuyến.
-bestiary.rider.notes,Kỵ binh chạy nhanh nhất và đánh cận chiến như Lính bộ.
+bestiary.rider.notes,"Kỵ binh ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém hình quạt. Kỵ binh tinh anh gọi thêm một bóng ma kỵ sĩ húc theo."
 bestiary.assassin.trait,Tàng hình
 bestiary.assassin.lore,"Lính bộ sinh ra từ những ổ xương tăm tối hơn, mạnh và bền hơn, lẩn khuất trong bóng tối."
-bestiary.assassin.notes,"Tháp không thể nhắm Sát thủ tàng hình. Chỉ huy vẫn đánh trúng, đạn nổ lan vẫn gây sát thương."
+bestiary.assassin.notes,"Ở xa Chỉ huy, Sát thủ tàng hình và Tháp không nhắm được. Lại gần thì nó hiện rõ và lướt chém. Đạn nổ lan vẫn trúng nó khi tàng hình. Sát thủ tinh anh lướt chém hai lần liền."
 bestiary.suicide_squad.trait,Tự nổ
 bestiary.suicide_squad.lore,"Lũ quái vật khát máu, không màng mạng sống. Mục tiêu duy nhất của chúng là hủy diệt."
-bestiary.suicide_squad.notes,"Châm ngòi {windup} giây rồi nổ trúng Chỉ huy và công trình. Lướt để né, hạ trước khi nổ để nhận thưởng."
+bestiary.suicide_squad.notes,"Nhảy vào mục tiêu rồi nổ, trúng Chỉ huy và công trình. Lướt để né, hạ trước khi nó chạm đất để nhận thưởng. Bản tinh anh để lại vùng cháy."
 bestiary.captain.trait,Tự nổ khi chết
 bestiary.captain.lore,Kẻ liều mạng và mạnh nhất trong đám cảm tử. Hắn gục xuống thì quả bom trên lưng vẫn nổ.
-bestiary.captain.notes,Đánh cận chiến và phát nổ tại chỗ {windup} giây sau khi chết. Hạ Đội trưởng vẫn nhận thưởng.
+bestiary.captain.notes,"Đánh cận chiến, ném bom lửa từ xa và phát nổ tại chỗ {windup} giây sau khi chết. Bản tinh anh ném thêm bom hột nhãn, nổ tung thành nhiều quả nhỏ. Hạ Đội trưởng vẫn nhận thưởng."
 bestiary.knight.trait,Bất tử một lần
 bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
-bestiary.knight.notes,"Miễn đẩy lùi. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh."
+bestiary.knight.notes,"Miễn đẩy lùi. Vùng đất thánh quanh Hiệp sĩ hồi máu cho đồng đội. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh; bản tinh anh khi đó còn cho đồng đội xung quanh một lớp khiên chặn một đòn."
 bestiary.bone_miner.lore,"Thợ đào khoáng bỏ mạng dưới vực, xương cốt bị quỷ khí dựng dậy vẫn cầm chiếc cuốc cũ."
 bestiary.bone_miner.notes,Đánh như Lính bộ và đi thành bầy.
 bestiary.frost_archer.lore,"Xạ thủ xương ủ mình trong băng, tên bắn ra lạnh đến buốt tay."
@@ -1183,10 +1183,10 @@ bestiary.cave_abyss.skill_4.desc,"Mở vực dưới chân, hút Chỉ huy lại
 bestiary.cave_abyss.skill_4.from,Lần 1
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
-bestiary.undead.notes,"Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai."
+bestiary.undead.notes,Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai. Bản tinh anh phóng lưỡi hái bay vòng rồi quay về.
 bestiary.brute.trait,Ủi thẳng
 bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng trong các cuộc xâm lược tổng lực."
-bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi."
+bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi. Bản tinh anh dựng khiên trước mặt: đánh vào khiên sẽ bị phản lại một đường chấn động, hãy đánh từ sau lưng."
 bestiary.bulwark.title,Pháo Đài Bất Diệt
 bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
 bestiary.bulwark.appear,"Wave 5, 15 và 25. Từ wave 31, mọi wave boss đều là Bulwark."

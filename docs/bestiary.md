@@ -43,7 +43,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 3.5
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Rào chắn → Tháp mặt đất → Thành; bị đánh thì đuổi Chỉ huy
-- **Đặc điểm:** Quân xương cơ bản, rẻ (cost 1), đi thành bầy. Không có đặc tính riêng.
+- **Đặc điểm:** Quân xương cơ bản, rẻ (cost 1), đi thành bầy. **Tinh anh:** chém nón 120° rồi đâm thẳng.
 - _Thưởng:_ 9 vàng · 1 uy tín · 1 XP
 
 ### Cung thủ (`archer`)
@@ -56,7 +56,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 3.0
 - **Tầm đánh:** 11 (tầm xa, đạn 20 m/s)
 - **Ưu tiên mục tiêu:** Tháp (cả trên tường) → Chỉ huy → Rào chắn → Thành, trong tầm 11 m
-- **Đặc điểm:** Đứng xa bắn tên cong vào vị trí mục tiêu lúc bắn, không tự dẫn, Dodge né được, Rào chắn không chặn được tên. Bắn được tháp trên tường mà quân cận chiến không với tới. Máu thấp.
+- **Đặc điểm:** Đứng xa bắn tên cong vào vị trí mục tiêu lúc bắn, không tự dẫn, Dodge né được, Rào chắn không chặn được tên. Bắn được tháp trên tường mà quân cận chiến không với tới. Máu thấp. **Tinh anh:** mưa tên trong vòng 2.5 m tại chỗ Chỉ huy đứng lúc bắt đầu.
 - _Thưởng:_ 10 vàng · 2 uy tín · 2 XP
 
 ### Xạ thủ (`sniper`)
@@ -69,7 +69,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 2.6
 - **Tầm đánh:** 17 (tầm xa, đạn 30 m/s), xa hơn tầm tháp Arrow cấp 1
 - **Ưu tiên mục tiêu:** Như Cung thủ, trong tầm 17 m
-- **Đặc điểm:** Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám. Bắn trúng Tháp cung hoặc Tháp pháo thì tháp đó **chậm bắn 30% trong 5 s** (trúng lại chỉ làm mới thời gian, không cộng dồn). Trúng Chỉ huy, Rào chắn, Trạm hồi phục hay Thành thì chỉ gây sát thương.
+- **Đặc điểm:** Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám. Bắn trúng Tháp cung hoặc Tháp pháo thì tháp đó **chậm bắn 30% trong 5 s** (trúng lại chỉ làm mới thời gian, không cộng dồn). Trúng Chỉ huy, Rào chắn, Trạm hồi phục hay Thành thì chỉ gây sát thương. **Tinh anh:** tụ lực 2.5 s, 1.5 s đầu tia ngắm bám Chỉ huy, 1 s cuối khóa hướng rồi bắn thẳng.
 - _Thưởng:_ 9 vàng · 2 uy tín · 3 XP
 
 ### Kỵ binh (`rider`)
@@ -82,7 +82,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 6.0 (nhanh nhất)
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Đánh như Lính bộ, không có luật riêng.
+- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém quạt 140°. **Tinh anh:** thêm một bóng ma kỵ sĩ húc theo lúc chém quạt.
 - _Thưởng:_ 8 vàng · 2 uy tín · 2 XP
 
 ### Sát thủ (`assassin`)
@@ -95,7 +95,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 4.0
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Tháp không thấy và không nhắm Sát thủ (cũng không tính là quân trong tầm tháp). Chỉ huy thấy nó mờ 50% và đánh được bằng kiếm, skill, hiệu ứng vũ khí. Nổ lan của Cannon vào mục tiêu khác vẫn trúng nó. Máu giấy nhưng đánh nhanh.
+- **Đặc điểm:** Cách Chỉ huy quá 6 m thì tàng hình: mờ nhòe, tháp không nhắm được và không tính là quân trong tầm. Trong 6 m thì hiện rõ, tháp bắn được, và nó lướt chém Chỉ huy rồi đi tiếp tới Thành. Nổ lan của Cannon vẫn trúng nó khi tàng hình. **Tinh anh:** lướt chém 2 lần liên tiếp.
 - _Thưởng:_ 10 vàng · 3 uy tín · 3 XP
 
 ### Lính cảm tử (`suicide_squad`)
@@ -108,7 +108,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 4.0
 - **Tầm đánh:** 1.5 (tới tầm thì châm ngòi)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Cõng bom lao vào mục tiêu; tới tầm thì châm ngòi 1 s (có vòng đỏ cảnh báo) rồi nổ, trúng Chỉ huy (Frontline), tháp kể cả trên tường, Rào chắn, Thành trong bán kính. Nổ xong thì chết **không cho thưởng**. Giết được trước khi nổ thì không nổ và thưởng bình thường. Dodge né được.
+- **Đặc điểm:** Cõng bom, cách mục tiêu 5 m thì khuỵu xuống rồi nhảy tới, chạm đất là nổ (vòng đỏ báo ở điểm rơi), trúng Chỉ huy (Frontline), tháp kể cả trên tường, Thành trong bán kính. Nổ xong thì chết **không cho thưởng**. Giết được trước khi chạm đất thì không nổ và thưởng bình thường. Dodge né được. **Tinh anh:** để lại vùng cháy 4 s.
 - _Thưởng (khi bị giết trước lúc nổ):_ 9 vàng · 2 uy tín · 2 XP
 
 ### Đội trưởng cảm tử (`captain`)
@@ -121,7 +121,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 3.2
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Vừa cầm kiếm vừa cõng bom. Đánh tay như Lính bộ; khi hết máu thì nổ tại chỗ sau 1 s, vẫn cho thưởng bình thường. Đừng đứng sát lúc nó gục.
+- **Đặc điểm:** Vừa cầm kiếm vừa cõng bom. Đánh tay như Lính bộ; khi hết máu thì nổ tại chỗ sau 1 s, vẫn cho thưởng bình thường. Đừng đứng sát lúc nó gục. Ở khoảng 4-9 m thì ném bom lửa, chỗ rơi cháy 3 s. **Tinh anh:** xen kẽ bom lửa và bom hột nhãn (nổ tung thành 6 quả nhỏ).
 - _Thưởng:_ 17 vàng · 4 uy tín · 4 XP
 
 ### Hiệp sĩ (`knight`)
@@ -134,7 +134,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 2.4
 - **Tầm đánh:** 1.8 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Giáp toàn thân, miễn đẩy lùi. Lần đầu máu tụt dưới 50% thì bất tử 5 s (giáp phát sáng, đòn trúng hiện "IMMUNE", tháp bỏ qua nó). Chỉ một lần mỗi con. Một đòn đủ mạnh hạ thẳng từ trên 50% về 0 thì vẫn chết, không kịp bất tử.
+- **Đặc điểm:** Giáp toàn thân, miễn đẩy lùi. Lần đầu máu tụt dưới 50% thì bất tử 5 s (giáp phát sáng, đòn trúng hiện "IMMUNE", tháp bỏ qua nó). Chỉ một lần mỗi con. Một đòn đủ mạnh hạ thẳng từ trên 50% về 0 thì vẫn chết, không kịp bất tử. Đồng minh trong vòng 5 m hồi 2% máu tối đa mỗi giây, nhiều Hiệp sĩ không cộng dồn. **Tinh anh:** lúc vào trạng thái bất tử, cho đồng minh trong vùng một lớp khiên chặn 1 đòn.
 - _Thưởng:_ 24 vàng · 6 uy tín · 6 XP
 
 ### Xác sống (`undead`)
@@ -147,7 +147,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 3.0
 - **Tầm đánh:** 1.8 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Xương cầm lưỡi hái. Lần chết đầu tiên nằm xuống 3 s (không bị nhắm), rồi đứng dậy đầy máu và đánh mạnh hơn ×1.5. Chỉ tính thưởng ở lần chết thứ hai. Không tự nổ.
+- **Đặc điểm:** Xương cầm lưỡi hái. Lần chết đầu tiên nằm xuống 3 s (không bị nhắm), rồi đứng dậy đầy máu và đánh mạnh hơn ×1.5. Chỉ tính thưởng ở lần chết thứ hai. Không tự nổ. **Tinh anh:** phóng lưỡi hái bay nửa vòng tròn qua chỗ Chỉ huy rồi quay về theo nửa vòng còn lại.
 - _Thưởng (lần chết thứ hai):_ 14 vàng · 4 uy tín · 4 XP
 
 ### Lực sĩ (`brute`)
@@ -160,7 +160,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 2.0
 - **Tầm đánh:** 2.0 (cận chiến)
 - **Ưu tiên mục tiêu:** Chỉ Thành, không đổi mục tiêu (không chịu khiêu khích, Battle Cry)
-- **Đặc điểm:** Ủi thẳng dọc đường về Thành. Va tháp hoặc Rào chắn trên đường thì gây 15 sát thương (một lần mỗi công trình) rồi đi vòng tiếp, không dừng lại đánh. Va Chỉ huy (Frontline) thì đánh và hất văng, tối đa 2 s một lần. Miễn đẩy lùi và choáng. Tới Thành mới đứng đánh.
+- **Đặc điểm:** Ủi thẳng dọc đường về Thành. Va tháp hoặc Rào chắn trên đường thì gây 15 sát thương (một lần mỗi công trình) rồi đi vòng tiếp, không dừng lại đánh. Va Chỉ huy (Frontline) thì đánh và hất văng, tối đa 2 s một lần. Miễn đẩy lùi và choáng. Tới Thành mới đứng đánh. **Tinh anh:** dựng khiên nửa vòng tròn trước mặt 3 s, chặn 1 đòn của Chỉ huy rồi phản lại bằng một đường chấn động 8 x 2 m sau 2 s.
 - _Thưởng:_ 20 vàng · 5 uy tín · 5 XP
 
 ---
