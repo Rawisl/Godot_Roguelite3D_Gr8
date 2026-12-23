@@ -1075,6 +1075,7 @@ func ready_battle_cry_now() -> void:
 
 func ready_dodge_now() -> void:
 	_dodge_cooldown_timer = 0.0
+	EventBus.skill_cooldown_changed.emit(&"dodge", 0.0, 1.0)
 
 
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
