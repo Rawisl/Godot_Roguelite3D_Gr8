@@ -34,6 +34,11 @@ var glows: Array[Dictionary] = []
 ## Materials that paint those spots; the map gives them the glow map once everything is built.
 var rock_materials: Array[ShaderMaterial] = []
 var rng := RandomNumberGenerator.new()
+## What the toon shader cools its shadows toward, and the colour the models are washed with.
+var shadow_tint := Color(0.18, 0.29, 0.42)
+var prop_tint := Color(0.86, 0.8, 0.9)
+## Whether prisms get a floor too, for a level seen from below.
+var closed := false
 
 var _materials := {}
 var _stone_meshes := {}
@@ -86,7 +91,7 @@ func toon(color: Color, rim := 0.0, texture: Texture2D = null) -> ShaderMaterial
 			material.set_shader_parameter(&"albedo_texture", texture)
 		material.set_shader_parameter(&"albedo_color", color)
 		material.set_shader_parameter(&"bands", 2)
-		material.set_shader_parameter(&"shadow_tint", Color(0.18, 0.29, 0.42))
+		material.set_shader_parameter(&"shadow_tint", shadow_tint)
 		material.set_shader_parameter(&"light_strength", 0.8)
 		material.set_shader_parameter(&"ambient_strength", 0.7)
 		material.set_shader_parameter(&"rim_strength", rim)
@@ -236,37 +241,39 @@ func prism(sides: int, bottom: float, top: float, height: float, tip := 0.0) -> 
 		_tri(surface, low_a, low_b, high_b, facing)
 		_tri(surface, low_a, high_b, high_a, facing)
 		_tri(surface, high_a, high_b, apex, facing + Vector3.UP)
+		if closed:
+			_tri(surface, low_a, low_b, Vector3.ZERO, Vector3.DOWN)
 	var mesh := surface.commit()
 	_materials[key] = mesh
 	return mesh
 
 
 ## A tapering six-sided rod from one point to another: logs, ropes, beams, ribs.
-func rod(from: Vector3, to: Vector3, start: float, end: float, material: Material, parent: Node3D = self) -> void:
+func rod(from: Vector3, to: Vector3, start: float, end: float, material: Material, parent: Node3D = self, sides := 6) -> void:
 	var length := from.distance_to(to)
 	if length < 0.01:
 		return
 	var up := (to - from) / length
 	var side := up.cross(Vector3.RIGHT if absf(up.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD).normalized()
 	var turn := Basis(side, up, side.cross(up))
-	add(prism(6, start, end, length), material, Transform3D(turn, from), parent)
+	add(prism(sides, start, end, length), material, Transform3D(turn, from), parent)
 
 
 ## A KayKit prop ("dungeon/barrel_large"), drawn with the toon shader over its own atlas.
 func kit(id: String, at: Vector3, size := 1.0, yaw := 0.0, parent: Node3D = self,
-		tint := Color(0.86, 0.8, 0.9)) -> Node3D:
+		tint := Color.TRANSPARENT) -> Node3D:
 	var path := KIT_DIR + id + ".gltf.glb"
 	for ending: String in [".gltf", ".glb"]:
 		if not ResourceLoader.exists(path):
 			path = KIT_DIR + id + ending
-	return _prop(path, at, size, yaw, parent, tint)
+	return _prop(path, at, size, yaw, parent, prop_tint if tint.a == 0.0 else tint)
 
 
 ## One of Quaternius's models ("egg", "tentacle"), drawn like the kit's. lit, when given, is worn by
 ## every mesh of it in place of its own colours.
 func extra(id: String, at: Vector3, size := 1.0, yaw := 0.0, parent: Node3D = self,
 		lit: Material = null) -> Node3D:
-	var holder := _prop(EXTRA_DIR + id + ".glb", at, size, yaw, parent, Color(0.86, 0.8, 0.9))
+	var holder := _prop(EXTRA_DIR + id + ".glb", at, size, yaw, parent, prop_tint)
 	if lit != null:
 		for mesh: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
 			for surface in mesh.mesh.get_surface_count():

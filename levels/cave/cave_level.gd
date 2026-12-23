@@ -52,25 +52,52 @@ func _ready() -> void:
 	model.add_to_group(&"fortress_model")
 	var damage := FortressDamageFx.new()
 	damage.name = "FortressDamageFx"
+	_dress_damage(damage)
+	_arena.add_child(damage)
+	damage.setup(model)
+	var slots: Array[Vector3] = _camp.slots()
+	for i in slots.size():
+		(%Slots.get_node("W%d" % (i + 1)) as Node3D).global_position = slots[i] + Vector3.UP * 0.06
+	# Only the top of a tower is built here: the platform is the rest of it.
+	for slot: Node in %Slots.find_children("*", "Slot", true, false):
+		var anchor := (slot as Slot).anchor
+		anchor.child_entered_tree.connect(_on_tower_placed, CONNECT_DEFERRED)
+	_add_director()
+	# The Hazard Trial room sits outside the cavern; hide the cavern while it is in use.
+	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void: _arena.visible = false)
+	EventBus.hazard_trial_exited.connect(func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void: _arena.visible = true)
+
+
+# What another underground level changes.
+
+## The walkable ground's edge, as (x, z).
+func _outline() -> Array[Vector2]:
+	return SceneryScript.OUTLINE
+
+
+## Ground inside the edge that no enemy walks on.
+func _holes() -> Array[PackedVector2Array]:
+	return []
+
+
+## What the wall sheds and where it burns. Set before the effects are built.
+func _dress_damage(damage: FortressDamageFx) -> void:
 	damage.timber = true
 	damage.smoke_spots = SMOKE_SPOTS
 	damage.fire_spots = FIRE_SPOTS
 	# Past the rubble footing, or the fallen blocks lie hidden inside it.
 	damage.block_reach = Vector2(1.6, 3.4)
-	_arena.add_child(damage)
-	damage.setup(model)
-	for i in CampScript.SLOTS.size():
-		(%Slots.get_node("W%d" % (i + 1)) as Node3D).global_position = CampScript.SLOTS[i] + Vector3.UP * 0.06
-	# Only the top of a tower is built here: the platform is the rest of it.
-	for slot: Node in %Slots.find_children("*", "Slot", true, false):
-		var anchor := (slot as Slot).anchor
-		anchor.child_entered_tree.connect(_on_tower_placed, CONNECT_DEFERRED)
+
+
+## Height of the invisible walls along the edge. The chase camera stops at them too.
+func _edge_height() -> float:
+	return 6.0
+
+
+func _add_director() -> void:
 	var broods := BroodDirector.new()
 	broods.name = "BroodDirector"
 	add_child(broods)
-	# The Hazard Trial room sits outside the cavern; hide the cavern while it is in use.
-	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void: _arena.visible = false)
-	EventBus.hazard_trial_exited.connect(func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void: _arena.visible = true)
 
 
 ## The hover preview of a tower is cut down like the tower it stands for.
@@ -93,16 +120,16 @@ func _floors() -> void:
 	_add_shape(ground, box, Vector3(-3.0, -0.5, 0.0))
 	add_child(ground)
 
-	var rim: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(SceneryScript.OUTLINE), -EDGE_INSET)[0]
+	var rim: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(_outline()), -EDGE_INSET)[0]
 	var edges := StaticBody3D.new()
 	edges.collision_mask = 0
 	for i in rim.size():
 		var from := rim[i]
 		var to := rim[(i + 1) % rim.size()]
 		var wall := BoxShape3D.new()
-		wall.size = Vector3(from.distance_to(to) + 0.4, 6.0, 0.4)
+		wall.size = Vector3(from.distance_to(to) + 0.4, _edge_height(), 0.4)
 		var middle := (from + to) * 0.5
-		var shape := _add_shape(edges, wall, Vector3(middle.x, 3.0, middle.y))
+		var shape := _add_shape(edges, wall, Vector3(middle.x, _edge_height() * 0.5, middle.y))
 		shape.rotation.y = -(to - from).angle()
 	add_child(edges)
 
@@ -111,18 +138,19 @@ func _floors() -> void:
 			Vector2(NAV_WEST, 40.0)])
 	var field: PackedVector2Array = Geometry2D.intersect_polygons(rim, east)[0]
 	var faces := PackedVector3Array()
-	var indices := Geometry2D.triangulate_polygon(field)
-	for i in range(0, indices.size(), 3):
-		var a := field[indices[i]]
-		var b := field[indices[i + 1]]
-		var c := field[indices[i + 2]]
-		# Wound clockwise seen from above, so the face looks up.
-		if (b - a).cross(c - a) < 0.0:
-			var swap := b
-			b = c
-			c = swap
-		for point: Vector2 in [a, b, c]:
-			faces.append(Vector3(point.x, 0.0, point.y))
+	for piece: PackedVector2Array in _cut_holes(field):
+		var indices := Geometry2D.triangulate_polygon(piece)
+		for i in range(0, indices.size(), 3):
+			var a := piece[indices[i]]
+			var b := piece[indices[i + 1]]
+			var c := piece[indices[i + 2]]
+			# Wound clockwise seen from above, so the face looks up.
+			if (b - a).cross(c - a) < 0.0:
+				var swap := b
+				b = c
+				c = swap
+			for point: Vector2 in [a, b, c]:
+				faces.append(Vector3(point.x, 0.0, point.y))
 	var mesh := ConcavePolygonShape3D.new()
 	mesh.set_faces(faces)
 	var floor_body := StaticBody3D.new()
@@ -130,6 +158,25 @@ func _floors() -> void:
 	floor_body.collision_mask = 0
 	_add_shape(floor_body, mesh, Vector3.ZERO)
 	%Geometry.add_child(floor_body)
+
+
+## The floor in pieces with the holes taken out. A polygon cannot be triangulated with a hole inside
+## it, so each piece is first halved through the hole's middle.
+func _cut_holes(field: PackedVector2Array) -> Array[PackedVector2Array]:
+	var pieces: Array[PackedVector2Array] = [field]
+	for hole in _holes():
+		var middle := 0.0
+		for point in hole:
+			middle += point.x / hole.size()
+		var next: Array[PackedVector2Array] = []
+		for piece in pieces:
+			for side: float in [-200.0, 200.0]:
+				var half := PackedVector2Array([Vector2(middle, -100.0), Vector2(middle + side, -100.0),
+						Vector2(middle + side, 100.0), Vector2(middle, 100.0)])
+				for part in Geometry2D.intersect_polygons(piece, half):
+					next.append_array(Geometry2D.clip_polygons(part, hole))
+		pieces = next
+	return pieces
 
 
 func _add_shape(body: StaticBody3D, shape: Shape3D, at: Vector3) -> CollisionShape3D:

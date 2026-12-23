@@ -51,8 +51,8 @@ func build() -> void:
 	rng.seed = 911
 	var first := get_child_count()
 	_wall()
-	for i in SLOTS.size():
-		_platform(SLOTS[i], "W%d" % (i + 1))
+	for i in slots().size():
+		_platform(slots()[i], "W%d" % (i + 1))
 	_gateway()
 	_doors()
 	_command_deck()
@@ -69,6 +69,11 @@ func build() -> void:
 	_quarters()
 	_stores()
 	_cook_fire(Vector3(-33.0, 0.0, 7.5))
+
+
+## The wall slots another camp on the same plan may move.
+func slots() -> Array[Vector3]:
+	return SLOTS
 
 
 ## The wall, platforms, gateway and deck join the gate's model, so all of it fades as one Fortress
@@ -190,7 +195,7 @@ func _log(holder: Node3D, from: Vector3, to: Vector3, thick: float, material: Ma
 
 
 func _behind_platform(z: float) -> bool:
-	for slot in SLOTS:
+	for slot in slots():
 		if absf(z - slot.z) < 1.9:
 			return true
 	return false
