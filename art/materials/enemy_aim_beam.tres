@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cmy4jete7ces6"]
+
+[resource]
+resource_name = "enemy_aim_beam"
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.2, 0.55)
