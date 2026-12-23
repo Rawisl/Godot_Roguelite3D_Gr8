@@ -30,16 +30,14 @@ const WIND_WIDTH := 1.7
 const HOOF_SPREAD := 0.28
 ## Degrees it leans into the turn after a charge.
 const TURN_LEAN := 9.0
+## Degrees the model pitches forward while charging.
+const CHARGE_LEAN := 12.0
 
 const CHARGE_WARNING := &"enemy_charge"
 const SLASH_WARNING := &"enemy_slash"
 ## How finely the charge line is checked against the floor, and how far off it counts as leaving.
 const FLOOR_STEP := 0.5
 const FLOOR_TOLERANCE := 0.3
-
-## Degrees the model pitches forward while charging, and degrees a second it comes round after it.
-@export var lean_degrees := 12.0
-@export var turn_rate_degrees := 220.0
 
 var _phase := Phase.AIM
 var _phase_time := 0.0
@@ -53,16 +51,6 @@ var _next_paw := 0.0
 var _wind: MeshInstance3D
 var _phantom_called := false
 var _streams: Array[CPUParticles3D] = []
-
-
-func _exit_tree() -> void:
-	cancel_skill()
-
-
-func cull(reason: StringName) -> bool:
-	if not is_dead and can_be_culled():
-		cancel_skill()
-	return super(reason)
 
 
 func is_steady() -> bool:
@@ -128,7 +116,7 @@ func _tick_aim() -> void:
 	_hit = false
 	_phantom_called = false
 	rotation.y = atan2(_way.x, _way.z)
-	_lean(lean_degrees)
+	_lean(CHARGE_LEAN)
 	follow_through(LANCE_SPEED, LANCE_OUT)
 	_sound_attack(&"rider_charge")
 	_start_charge_look()
@@ -190,7 +178,7 @@ func _tick_turn(delta: float) -> void:
 		_start_slash(hero)
 		return
 	var wanted := _way_to(_next_step_to(hero.global_position))
-	var limit := deg_to_rad(turn_rate_degrees) * delta
+	var limit := deg_to_rad(numbers.turn_rate_deg) * delta
 	var bend := clampf(heading.signed_angle_to(wanted, Vector3.UP), -limit, limit)
 	heading = heading.rotated(Vector3.UP, bend)
 	_lean_into_turn(bend / maxf(limit, 0.0001), delta)
@@ -239,8 +227,9 @@ func _tick_slash() -> void:
 		Fx.slash(get_parent(), global_position + Vector3.UP * SADDLE_HEIGHT * scale.y, rotation.y, sized(numbers.slash_reach),
 				numbers.slash_arc_deg, SLASH_LOOK, has_elite_skill(), 0.55, 0.12)
 		_sound_attack(&"rider_slash")
+		var hero := _get_valid_commander()
 		if strike_cone(_facing(), sized(numbers.slash_reach), numbers.slash_arc_deg, numbers.slash_damage, 0.0):
-			Fx.star(get_parent(), _get_valid_commander().global_position + Vector3.UP, 1.0)
+			Fx.star(get_parent(), hero.global_position + Vector3.UP, 1.0)
 	if _phase_time >= numbers.slash_windup + numbers.recover and is_clip_done():
 		end_skill(numbers.cooldown)
 

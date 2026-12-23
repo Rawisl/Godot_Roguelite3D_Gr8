@@ -108,14 +108,14 @@ func _tick_recover(delta: float) -> void:
 	var numbers := data.skill as AssassinSkillData
 	_step_time += delta
 	if _step_time >= numbers.recover:
-		_finish(numbers.cooldown)
+		end_skill(numbers.cooldown)
 
 
 func _begin_dash(windup: float) -> void:
 	var numbers := data.skill as AssassinSkillData
 	var hero := _get_valid_commander()
 	if hero == null:
-		_finish(numbers.cooldown)
+		end_skill(numbers.cooldown)
 		return
 	_step = Step.WINDUP
 	_step_time = 0.0
@@ -168,14 +168,3 @@ func _dash_end(length: float) -> Vector3:
 			break
 		reached = point
 	return reached
-
-
-## The end of a skill that ran its course: a unit in frenzy goes back to it.
-func _finish(cooldown: float) -> void:
-	end_skill(cooldown)
-	if is_frenzied:
-		change_state(Enums.EnemyState.FRENZY)
-
-
-func _exit_tree() -> void:
-	cancel_skill()

@@ -145,7 +145,3 @@ func _spark(landed: bool) -> void:
 func _on_skill_cancelled() -> void:
 	if is_instance_valid(_glint):
 		_glint.queue_free()
-
-
-func _exit_tree() -> void:
-	cancel_skill()

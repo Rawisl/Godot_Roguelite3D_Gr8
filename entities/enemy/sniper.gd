@@ -57,9 +57,12 @@ func _track(numbers: SniperSkillData) -> void:
 	_sound_attack(&"sniper_lock")
 
 
+## The aim is taken from where the strip lies, which a push does not move.
 func _aim_at(hero: Node3D) -> void:
 	face(hero.global_position)
-	_aim = _facing()
+	var to := hero.global_position - _blow_from
+	to.y = 0.0
+	_aim = to.normalized() if to.length_squared() > 0.001 else _facing()
 
 
 func _fire(numbers: SniperSkillData) -> void:
@@ -81,6 +84,6 @@ func _muzzle_position() -> Vector3:
 
 ## The point reach metres along the locked aim, at the muzzle's height.
 func _end_of_shot(reach: float) -> Vector3:
-	var end := global_position + _aim * reach
+	var end := _blow_from + _aim * reach
 	end.y = _muzzle_position().y
 	return end

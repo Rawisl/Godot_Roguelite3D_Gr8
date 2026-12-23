@@ -115,7 +115,3 @@ func _start_revive() -> void:
 	# Before the death pose: ending a skill puts the walk clip back.
 	cancel_skill()
 	super()
-
-
-func _exit_tree() -> void:
-	cancel_skill()

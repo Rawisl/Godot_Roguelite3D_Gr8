@@ -110,7 +110,3 @@ func _loose_rain() -> void:
 	act(RELEASE_UP_CLIP, 0.01, 0.01)
 	follow_through()
 	_sound_attack(&"archer_loose")
-
-
-func _exit_tree() -> void:
-	cancel_skill()

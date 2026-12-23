@@ -15,10 +15,6 @@ var _thrown := false
 var _throws := 0
 
 
-func _exit_tree() -> void:
-	cancel_skill()
-
-
 ## The blast as it dies runs out over all it hits.
 func detonate() -> Array[Node3D]:
 	if data != null and data.skill != null and is_inside_tree():
@@ -73,6 +69,7 @@ func _release() -> void:
 		bomb.cluster_delay = numbers.cluster_delay
 		bomb.cluster_ripple = numbers.cluster_ripple
 		bomb.cluster_damage = roundi(hit_damage() * numbers.cluster_damage)
+		bomb.cluster_max_hits = numbers.cluster_max_hits
 	else:
 		bomb.fire_seconds = numbers.fire_seconds
 		bomb.fire_tick = numbers.fire_tick

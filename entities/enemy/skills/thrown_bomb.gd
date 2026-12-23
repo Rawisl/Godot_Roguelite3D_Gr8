@@ -3,7 +3,6 @@ extends Node3D
 ## it lands, even if the thrower is dead by then. Depending on what it was given it then leaves fire,
 ## or scatters small bombs that blast in turn.
 
-const SELF_SCRIPT_PATH := "res://entities/enemy/skills/thrown_bomb.gd"
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
 const Fx := preload("res://art/vfx/enemy_move_fx.gd")
 const SHELL := preload("res://art/materials/enemy_bomb_shell.tres")
@@ -15,8 +14,6 @@ const BLAST := preload("res://art/materials/enemy_blast.tres")
 const FIRST_HOP := 0.45
 const SECOND_HOP := 0.7
 const WARNING := &"enemy_bomb"
-## Small bombs of one cluster that can hurt the commander, where their circles overlap.
-const MAX_CLUSTER_HITS := 2
 
 ## Size of the bomb and the height of its arc.
 @export var body_radius := 0.25
@@ -35,7 +32,9 @@ var cluster_radius := 0.0
 var cluster_delay := 0.0
 var cluster_ripple := 0.0
 var cluster_damage := 0
-## Shared by the small bombs of one cluster: {"hits": int}. Empty for a bomb on its own.
+## Small bombs of the cluster that can hurt the commander, where their circles overlap.
+var cluster_max_hits := 0
+## Shared by the small bombs of one cluster: {"hits": int, "max": int}. Empty for a bomb on its own.
 var hit_budget: Dictionary = {}
 
 var _source: Node = null
@@ -159,7 +158,7 @@ func _land() -> void:
 
 
 func _blast() -> void:
-	if not hit_budget.is_empty() and int(hit_budget["hits"]) >= MAX_CLUSTER_HITS:
+	if not hit_budget.is_empty() and int(hit_budget["hits"]) >= int(hit_budget["max"]):
 		return
 	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if hero == null:
@@ -174,13 +173,13 @@ func _blast() -> void:
 
 
 func _scatter() -> void:
-	var budget := {"hits": 0}
-	var scene := load(SELF_SCRIPT_PATH) as GDScript
+	var budget := {"hits": 0, "max": cluster_max_hits}
+	var script := get_script() as GDScript
 	for i in cluster_points.size():
 		var point := cluster_points[i]
 		# A petal of light throws each seed out.
 		Fx.cut(get_parent(), _to + Vector3.UP * 0.3, point + Vector3.UP * 0.3, body_radius * 2.4, BLAST, 0.12, 0.05)
-		var small: Node3D = scene.new()
+		var small: Node3D = script.new()
 		small.setup(_source if is_instance_valid(_source) else null, _to, point,
 				cluster_delay + cluster_ripple * i / cluster_points.size(), cluster_radius,
 				cluster_damage)

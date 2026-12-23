@@ -154,9 +154,3 @@ func _drop_shield() -> void:
 	if is_instance_valid(_shield):
 		_shield.queue_free()
 	_shield = null
-
-
-func _exit_tree() -> void:
-	for warning in _warnings:
-		EventBus.telegraph_cancelled.emit(warning[0], warning[1])
-	_warnings.clear()

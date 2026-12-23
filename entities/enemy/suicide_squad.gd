@@ -18,16 +18,6 @@ var _leaps_at_hero := false
 var _stand_time := 0.0
 
 
-func _exit_tree() -> void:
-	cancel_skill()
-
-
-func cull(reason: StringName) -> bool:
-	if not is_dead and can_be_culled():
-		cancel_skill()
-	return super(reason)
-
-
 func _update_state(delta: float) -> void:
 	if not _stands_at_target():
 		super(delta)
@@ -50,7 +40,7 @@ func _update_state(delta: float) -> void:
 	if skill != &"":
 		return
 	_stand_time += delta
-	if _stand_time >= OPENING_DELAY:
+	if _stand_time >= (data.skill as BomberSkillData).fuse_after:
 		_stand_time = 0.0
 		_light_fuse()
 

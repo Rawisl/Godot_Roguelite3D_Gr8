@@ -29,6 +29,9 @@ var holding_ground := false
 
 ## Ground warnings of the running skill: [kind, position].
 var _warnings: Array[Array] = []
+## Where the strip or cone of the running skill was laid: its blow is measured from here, so a unit
+## pushed while winding up still hits what was warned.
+var _blow_from := Vector3.ZERO
 var _anchor := Vector3.ZERO
 var _anchor_time := 0.0
 var _blocked_left := 0.0
@@ -51,6 +54,9 @@ func _update_state(delta: float) -> void:
 		_tick_skill(delta)
 		return
 	skill_cooldown = maxf(0.0, skill_cooldown - delta)
+	# A skill leaves the unit in ADVANCE; one in frenzy goes back to it.
+	if is_frenzied and current_state == Enums.EnemyState.ADVANCE:
+		change_state(Enums.EnemyState.FRENZY)
 	var held := holding_ground
 	holding_ground = false
 	_blocked_left = maxf(0.0, _blocked_left - delta)
@@ -285,6 +291,7 @@ func start_skill(id: StringName) -> void:
 	skill_time = 0.0
 	_clip_length = 0.0
 	_clip_hold = -1.0
+	_blow_from = global_position
 	velocity.x = 0.0
 	velocity.z = 0.0
 
@@ -315,10 +322,35 @@ func cancel_skill(cooldown: float = OPENING_DELAY) -> void:
 	end_skill(cooldown)
 
 
+## The unit may turn on the commander mid-cast (a blow from them, a taunt): it changes state, but the
+## clip of the skill goes on.
 func change_state(new_state: Enums.EnemyState) -> void:
 	if new_state == Enums.EnemyState.STAGGER or new_state == Enums.EnemyState.DEAD:
 		cancel_skill()
+	var clip := ""
+	if skill != &"" and anim_player != null:
+		clip = anim_player.current_animation
+	if clip.is_empty():
+		super(new_state)
+		return
+	var at := anim_player.current_animation_position
+	var speed := _base_anim_speed
 	super(new_state)
+	if anim_player.current_animation != clip:
+		anim_player.play(clip)
+		anim_player.seek(at)
+	_base_anim_speed = speed
+	_update_anim_speed()
+
+
+func cull(reason: StringName) -> bool:
+	if not is_dead and can_be_culled():
+		cancel_skill()
+	return super(reason)
+
+
+func _exit_tree() -> void:
+	cancel_skill()
 
 
 ## Red circle on the ground that fills over duration.
@@ -329,12 +361,14 @@ func warn_circle(kind: StringName, at: Vector3, radius: float, duration: float) 
 
 ## Red strip from here along forward.
 func warn_line(kind: StringName, forward: Vector3, reach: float, width: float, duration: float) -> void:
+	_blow_from = global_position
 	_warnings.append([kind, global_position])
 	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, 0.0, width, duration)
 
 
 ## Red cone in front of the unit, arc_deg wide.
 func warn_cone(kind: StringName, forward: Vector3, reach: float, arc_deg: float, duration: float) -> void:
+	_blow_from = global_position
 	_warnings.append([kind, global_position])
 	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, arc_deg, 0.0, duration)
 
@@ -398,19 +432,19 @@ func strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: 
 	return not dodged
 
 
-## Hits the commander if it stands in the cone from this unit along forward. True on a hit that landed.
+## Hits the commander if it stands in the warned cone along forward. True on a hit that landed.
 func strike_cone(forward: Vector3, reach: float, arc_deg: float, damage_mult: float, knockback: float) -> bool:
 	var hero := _get_valid_commander()
-	if hero == null or not in_cone(hero.global_position - global_position, forward, reach, arc_deg):
+	if hero == null or not in_cone(hero.global_position - _blow_from, forward, reach, arc_deg):
 		return false
 	return hurt_commander(hero, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback,
-			hero.global_position - global_position)
+			hero.global_position - _blow_from)
 
 
-## Hits the commander if it stands on the strip from this unit along forward. True on a hit that landed.
+## Hits the commander if it stands on the warned strip along forward. True on a hit that landed.
 func strike_line(forward: Vector3, reach: float, width: float, damage_mult: float, knockback: float) -> bool:
 	var hero := _get_valid_commander()
-	if hero == null or not in_strip(hero.global_position - global_position, forward, reach, width):
+	if hero == null or not in_strip(hero.global_position - _blow_from, forward, reach, width):
 		return false
 	return hurt_commander(hero, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback, forward)
 
