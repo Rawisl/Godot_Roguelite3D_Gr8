@@ -55,7 +55,9 @@ func _show_aura(shown: bool) -> void:
 		add_child(_aura)
 		_aura.build(sized(numbers.aura_radius))
 		# A crowd of Knights does not all heal in the same frame.
-		_heal_left = randf() * numbers.heal_tick
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([hero_rng.seed, "aura"])
+		_heal_left = rng.randf() * numbers.heal_tick
 	_aura.visible = shown
 	# The radius is in metres of the world, whatever the size of the unit.
 	_aura.scale = Vector3.ONE / global_basis.get_scale()
@@ -149,6 +151,14 @@ func _ward_allies() -> void:
 		ally.grant_ward()
 		if ally.has_ward:
 			WardBubble.put_on(ally)
+
+
+## A culled unit skips change_state, so its ground is put out here too.
+func cull(reason: StringName) -> bool:
+	var culled := super(reason)
+	if culled and _aura != null:
+		_aura.visible = false
+	return culled
 
 
 func change_state(new_state: Enums.EnemyState) -> void:
