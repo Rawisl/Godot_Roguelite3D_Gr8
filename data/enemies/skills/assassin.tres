@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="AssassinSkillData" format=3 uid="uid://bewl7nlygthdw"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/assassin_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 5.0
+cast_range = 6.0

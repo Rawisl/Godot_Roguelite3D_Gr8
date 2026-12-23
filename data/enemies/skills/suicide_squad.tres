@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BomberSkillData" format=3 uid="uid://dexyk2w6bl4n5"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/bomber_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 0.0

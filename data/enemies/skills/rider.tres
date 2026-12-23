@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RiderSkillData" format=3 uid="uid://bovs8df64j31y"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/rider_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 7.0
+cast_range = 10.0
