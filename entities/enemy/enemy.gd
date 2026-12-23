@@ -65,8 +65,8 @@ const INTERCEPT_BLEND_DISTANCE: float = 4.0
 ## Survival challenge: the fastest a running unit turns, in radians per second.
 const CHALLENGE_TURN_RATE: float = 9.0
 const INTERCEPT_MIN_COMMANDER_SPEED: float = 1.0
-## Wind-ups at least this long show a telegraph on the ground.
-const TELEGRAPH_MIN_WINDUP: float = 0.6
+## Kind of the telegraph a common swing at the hero lays on the ground.
+const SWING_MARK := &"enemy_swing"
 ## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
 const RELOCATE_DUST := preload("res://art/vfx/build_dust.tscn")
 ## A navmesh snap shorter than this slides over SNAP_SLIDE_TIME instead of jumping with dust.
@@ -184,6 +184,11 @@ var spawn_grace_timer: float = 0.0
 var _spawn_zone_min_x: float = 8.0
  
 var attack_windup_timer: float = 0.0
+## The swing being wound up shows its cone on the ground: where that cone starts, and how far the unit
+## has stepped into the swing since (the cone already counts the step).
+var _swing_marked := false
+var _swing_mark_pos := Vector3.ZERO
+var _swing_mark_step := Vector3.ZERO
 var attack_recovery_timer: float = 0.0
 var is_attacking_active: bool = false
  
@@ -680,6 +685,7 @@ func _will_revive() -> bool:
 func _start_revive() -> void:
 	revives_used += 1
 	is_reviving = true
+	_cancel_swing_mark()
 	_revive_timer = data.revive_delay
 	_release_melee_slot()
 	current_target = null
@@ -914,6 +920,7 @@ func _notification(what: int) -> void:
 	# Freed while the fuse is lit or the blast is pending (wave cleanup, scene exit): no blast comes.
 	if what == NOTIFICATION_EXIT_TREE:
 		_cancel_blast()
+		_cancel_swing_mark()
 
 
 ## Captures the bomb's world position under Model before detonation side effects or fallback height.
@@ -1069,6 +1076,7 @@ func cull(reason: StringName) -> bool:
 		stuck_cull_count += 1
 	_log_stuck_event(4 if reason == &"STUCK" else 0, reason)
 	_cancel_blast()
+	_cancel_swing_mark()
 	is_dead = true
 	_release_melee_slot()
 	remove_from_group(&"enemy")
@@ -1466,6 +1474,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		return
 	var old_state := current_state
 	current_state = new_state
+	_cancel_swing_mark()
 	_aiming_swing = false
 	_swing_commit = -1.0
 	_run_dir = Vector3.ZERO
@@ -2007,10 +2016,14 @@ func _update_state(delta: float) -> void:
 				# so the blade still passes as the hit lands.
 				if not _attack_clip_frozen():
 					attack_windup_timer += delta
+					var step_from := global_position
 					_step_into_swing(delta)
+					_swing_mark_step += global_position - step_from
+				_update_swing_mark()
 				if attack_windup_timer >= _get_attack_windup():
 					is_attacking_active = true
 					attack_windup_timer = 0.0
+					_swing_marked = false  # it lands: the cone fades by itself
 					if _syncs_attack_clip():
 						# The rest of the swing plays at its own pace.
 						_base_anim_speed = 1.0
@@ -2182,18 +2195,38 @@ func _start_aiming_swing() -> void:
 	play_anim(&"general/Idle_B", 1.0)
 
 
-## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged. In the
-## survival challenge every swing does, since it reaches further than the weapon.
+## Every melee swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
+## Ranged units have none: their shot hurts along its flight, not in an area.
 ## Bosses send their own telegraph for each attack, so they skip this one.
 func _send_swing_telegraph(windup: float) -> void:
+	_cancel_swing_mark()
 	if not _is_hero(current_target) or data == null or data.is_ranged:
-		return
-	if windup < TELEGRAPH_MIN_WINDUP and not chase_commander_only:
 		return
 	if is_boss():
 		return
-	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
+	_swing_marked = true
+	_swing_mark_pos = global_position
+	_swing_mark_step = Vector3.ZERO
+	EventBus.melee_telegraph_started.emit(SWING_MARK, _swing_mark_pos, _facing(),
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)
+
+
+## Keeps the cone true to the swing: a sword hit or a skill slides the unit without stopping its
+## wind-up, and the hit lands from where it stands then. A hit pause or arena time holds the fill too.
+func _update_swing_mark() -> void:
+	if not _swing_marked:
+		return
+	var from := _swing_mark_pos
+	_swing_mark_pos = global_position - _swing_mark_step
+	EventBus.telegraph_updated.emit(SWING_MARK, from, _swing_mark_pos, attack_windup_timer)
+
+
+## The swing was cut short (stagger, stun, death, lost target): its cone goes away with it.
+func _cancel_swing_mark() -> void:
+	if not _swing_marked:
+		return
+	_swing_marked = false
+	EventBus.telegraph_cancelled.emit(SWING_MARK, _swing_mark_pos)
 
 
 ## t is left without a type on purpose: a freed target may not be passed as a Node3D, and is nobody's hero.
@@ -3317,6 +3350,7 @@ func _poise_slide_back(direction: Vector3, distance: float) -> void:
 		return
 	if current_state == Enums.EnemyState.ATTACK and not is_attacking_active:
 		attack_windup_timer = 0.0
+		_cancel_swing_mark()
 		_lunge_left = 0.0
 		_lunge_started = false
 		_play_attack_anim()

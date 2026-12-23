@@ -150,6 +150,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 |---|---|---|
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
+| danger_swing | `#FF2D2D` viền 55%, nền 16% alpha | Hình quạt báo đòn chém thường của quân địch nhắm vào chỉ huy, khi thời gian vung dưới 0.6 s. Nhạt hơn `danger` vì có tới 8 quạt chồng nhau quanh chỉ huy; đòn nặng (từ 0.6 s) và đòn boss vẫn dùng `telegraph_ring.tres` (`art/materials/telegraph_swing.tres`) |
 | battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | action_icons | cáo chỉ huy chụp từ model, viền ngoài `#140B06`; Lướt: bóng mờ `#96E1FA` và `#5ABEEB`, vệt gió `#FFF0CE`; Khiêu khích: vầng nổ tiếng hét `#EC3E22`, lòng `#FFB048` | Icon nút Lướt và Khiêu khích trên PC, điện thoại và lúc hướng dẫn tặng chiêu | `art/icons/dash_icon.png`, `art/icons/battle_cry_icon.png` |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
