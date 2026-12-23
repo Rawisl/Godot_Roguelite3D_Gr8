@@ -14,6 +14,9 @@ extends DemonBossData
 ## Times the wind-up and the power of the last cut of the plain chain.
 @export var last_cut_windup: float = 1.6
 @export var last_cut_power: float = 1.4
+## The last cut comes straight down: its strip is this many times the reach of the others long, and so many metres wide.
+@export var chop_reach: float = 1.2
+@export var chop_width: float = 2.6
 ## The twin flurry: warning of each cut after the first, how many cuts at its end are the big ones, and how much
 ## larger, slower and harder those are.
 @export var flurry_windup: float = 0.34

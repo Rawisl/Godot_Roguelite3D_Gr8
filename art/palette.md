@@ -1147,10 +1147,12 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | chained_dragon_dive_shadow | `#050305` | Bóng dưới Bổ nhào | `art/materials/chained_dragon_dive_shadow.tres` |
 | abyss_duelist_fx | lấy từ look `abyss` | Gợn phản đòn; sóng kiếm của Chúa quỷ | `art/materials/abyss_duelist_ripple.tres`, `art/materials/abyss_duelist_wave.tres` |
 | abyss_blade | lấy từ look của chiêu | Lưỡi chém khối 3D: lõi, thân, sống tối, mép rách | `art/materials/abyss_blade.tres` (`heat`, `core_width`, `ink_from`, `torn`) |
+| abyss_trail | lấy từ look của kiếm | Vệt để lại đúng đường lưỡi kiếm đi qua | `art/materials/abyss_trail.tres` (`strength`) |
 | abyss_ground | lấy từ look của chiêu | Vết nứt và ánh sáng trào lên từ khe | `art/materials/abyss_rift.tres` (`hot_width`), `art/materials/abyss_gush.tres` (`strength`, `rise_time`, `sink_time`) |
+| abyss_scar | muội `#080509`, than lấy từ look của chiêu | Vết cháy sém mà đòn chém để lại trên đất | `art/materials/abyss_scar.tres` (`soot`, `hot_width`, `grains`) |
 | abyss_stone | đá `#211C26`, mặt sáng `#6B5C7A` | Đất bật và đá văng | `art/materials/abyss_stone.tres` (`foot_heat`) |
 | abyss_crystal | thân `#0D040A`, mặt sáng `#381424`, ánh lấy từ look | Gai tinh thể, kiếm nhỏ bay trên ấn bẫy | `art/materials/abyss_crystal.tres` (`crystal`, `foot_heat`) |
-| abyss_fire | lấy từ look của chiêu | Cột lửa, lửa bùng từ thân, lửa bám lưỡi kiếm | `art/materials/abyss_fire.tres`, `art/materials/abyss_fire_core.tres`, `art/materials/abyss_blade_fire.tres` (`tongues`, `swell`, `torn`, `reach`) |
+| abyss_fire | lấy từ look của chiêu | Lửa thành từng lưỡi khối: cột lửa, lửa bám kiếm, vòng lửa Thách đấu | `art/materials/abyss_fire.tres`, `art/materials/abyss_blade_fire.tres`, `art/materials/abyss_duelist_fence.tres` (`pace`, `bend`, `whip`, `white_to`, `black_from`) |
 | abyss_aura | lấy từ look `abyss` | Vết nứt sáng trên lưỡi kiếm lúc nén lửa, trên giáp lúc thủ thế | `art/materials/abyss_aura_blade.tres`, `art/materials/abyss_aura_armour.tres` (`crack_width`, `vein_strength`, `rim_strength`) |
 | abyss_stream | lấy từ look của chiêu | Dòng năng lượng xoắn ở Đấu cuối, dây lửa của Thách đấu | `art/materials/abyss_stream.tres` (`twist`, `apart`, `strand_width`) |
 | abyss_bits | lấy từ look của chiêu | Tàn lửa, mảnh vỡ, sóng đất thấp | `art/materials/abyss_ember.tres`, `art/materials/abyss_chip.tres` (`brightness`), `art/materials/abyss_shock.tres` |

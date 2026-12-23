@@ -35,6 +35,6 @@ func _process(delta: float) -> void:
 
 
 func _show() -> void:
-	var left := 1.0 - _age / _seconds
+	var gone := _age / _seconds
 	for part in _parts:
-		ShaderParams.set_param(part, &"fade", left * left)
+		ShaderParams.set_param(part, &"fade", 1.0 - gone * gone)

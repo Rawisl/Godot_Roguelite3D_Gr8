@@ -94,7 +94,7 @@ func test_chains() -> void:
 	var sword := model.find_child("SecondSword") as Node3D
 	assert_true(not sword.visible, "which it does not hold yet")
 	set_hp_share(boss, 0.45)
-	await frames(2)
+	await until(func() -> bool: return sword.visible, 1.0)
 	assert_true(boss.stage == 2 and sword.visible, "at half its HP it draws it")
 	marks = 0
 	await play(boss, &"three_cuts")

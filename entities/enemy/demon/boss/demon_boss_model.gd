@@ -42,6 +42,9 @@ const POSES: Dictionary[StringName, Dictionary] = {
 ## Degrees the wings beat by in the air, and how fast.
 @export var flap_deg: float = 34.0
 @export var flap_speed: float = 9.0
+## How fast it goes up to its lift and comes down from it.
+@export var rise_rate: float = 5.0
+@export var fall_rate: float = 5.0
 ## How fast the parts follow a pose.
 @export var follow: float = 14.0
 ## How much of the body's lean back the tail makes up for, so that the end of a long one stays out of the ground.
@@ -53,6 +56,9 @@ const FASTEST_STEP := 15.0
 const JUMP_SPEED := 45.0
 ## Metres from its middle its feet stand, for the steps it takes to turn on the spot.
 const TURN_RADIUS := 1.5
+
+## It goes on moving after its boss has died, for a fall of its own.
+var plays_dead := false
 
 var _boss: DemonBoss
 var _parts: Dictionary[String, Node3D] = {}
@@ -105,13 +111,14 @@ func own_poses() -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	if _boss != null and (_boss.is_dead or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
 		return
 	_clock += delta
 	_measure_speed(delta)
 	_phase += minf(_speed * _step_rate(), FASTEST_STEP) * delta
 	var walk := clampf(_speed / 1.5, 0.0, 1.0)
-	_lift = lerpf(_lift, _boss.lift if _boss != null else 0.0, minf(1.0, delta * 5.0))
+	var height := _boss.lift if _boss != null else 0.0
+	_lift = lerpf(_lift, height, minf(1.0, delta * (rise_rate if height > _lift else fall_rate)))
 	position.y = _lift + absf(sin(_phase)) * bob * walk
 	var wanted := _wanted_turns()
 	var ground := walk * _on_ground()
@@ -125,11 +132,16 @@ func _process(delta: float) -> void:
 			turn.x -= minf((wanted.get("Body", Vector3.ZERO) as Vector3).x, 0.0) * tail_level
 		elif (part == "WingL" or part == "WingR") and _lift > 0.2:
 			turn.z += sin(_clock * flap_speed) * flap_deg * (1.0 if part == "WingL" else -1.0)
-		_turn[part] = _turn[part].lerp(turn, minf(1.0, delta * follow))
+		_turn[part] = _turned(part, turn, delta)
 		var rest := _rest[part]
 		# A foot is lifted while it swings forward and stands while the body passes over it.
 		var raised := Vector3.UP * step_height * maxf(0.0, -cos(_phase) * foot) * ground
 		_parts[part].transform = Transform3D(rest.basis * Basis.from_euler(_turn[part] * (PI / 180.0)), rest.origin + raised)
+
+
+## Where a part is this frame on its way to a turn. Override for a body with weight of its own.
+func _turned(part: String, wanted: Vector3, delta: float) -> Vector3:
+	return _turn[part].lerp(wanted, minf(1.0, delta * follow))
 
 
 ## Which way a part swings as the walk begins: 1, -1, or 0 for one that does not walk. A front leg goes against the hind

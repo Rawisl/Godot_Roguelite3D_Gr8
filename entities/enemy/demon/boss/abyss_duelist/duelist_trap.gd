@@ -9,7 +9,11 @@ const POINTS_AT := 0.72
 ## Metres over the ground the small swords circle.
 const SWORDS_HIGH := 0.9
 const SWORD_LOOK := preload("res://art/materials/abyss_crystal.tres")
-const CRYSTAL_TALL := 2.3
+## Rings of blades its blast throws up: [how many, how far out as a share of its reach, metres tall, how far they lean out].
+const RINGS: Array[Array] = [[5, 0.2, 3.1, 0.2], [11, 0.52, 2.4, 0.38], [20, 0.88, 1.7, 0.6]]
+## Seconds from one ring to the next, and that they stand before they break.
+const RING_GAP := 0.07
+const STAND_TIME := 0.62
 
 ## The colours of its blast: its own, unlike the cuts of its layer.
 @export var fx_look: DemonFxLook
@@ -70,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	elif _arm <= 0.0 and _is_stepped_on():
 		_set_off = true
 		_area.mark(_fuse)
-		_crack_open()
+		_draw_in()
 
 
 ## Draws itself while it arms, steady once it can be set off, bright as its fuse burns.
@@ -134,33 +138,38 @@ func _turn_swords() -> void:
 				_area.origin + out * _area.reach * POINTS_AT + Vector3.UP * height))
 
 
-## Violet cracks run from its middle to the points, where power is drawn together.
-func _crack_open() -> void:
-	var starts: Array = []
+## Power is drawn out of the ground to the points and on to the middle, faster and faster.
+func _draw_in() -> void:
 	for i in POINTS:
-		var out := (_point(i) - _area.origin).normalized()
-		starts.append([_area.origin + out * 0.5, out, _area.reach * POINTS_AT - 0.5])
-		AbyssSparks.gather(get_parent(), _point(i) + Vector3.UP * 0.3, 1.3, _fuse_time * 0.85, 7, fx_look)
-	AbyssRupture.from_places(get_parent(), starts, fx_look, 0.55).smoulder(_fuse_time + 0.2)
+		AbyssSparks.gather(get_parent(), _point(i) + Vector3.UP * 0.3, 1.4, _fuse_time * 0.8, 6, fx_look)
+	AbyssSparks.gather(get_parent(), _area.origin + Vector3.UP * 0.8, _area.reach * 0.8, _fuse_time, 26, fx_look)
 
 
-## The ground gives way at the points, one just after the other, and stone blades come up through it.
+## Blades of violet stone burst up in rings from the middle to its edge, one ring after the other, round a pillar of fire,
+## stand a moment and fly to pieces.
 func _break_out() -> void:
-	var starts: Array = []
-	for i in POINTS:
-		var out := (_point(i) - _area.origin).normalized()
-		for turn: float in [-0.9, 0.0, 0.9]:
-			starts.append([_point(i), out.rotated(Vector3.UP, turn), _area.reach * 0.26])
-	var ground := AbyssRupture.from_places(get_parent(), starts, fx_look, strength).with_stones(16, 18)
-	for i in POINTS:
-		var out := (_point(i) - _area.origin).normalized()
-		ground.with_cluster(_point(i), Vector3.UP + out * 0.45, CRYSTAL_TALL * randf_range(0.85, 1.15), 0.05 + 0.02 * (i % 4))
-	for i in 3:
-		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 3.0 + 0.4)
-		ground.with_cluster(_area.origin + out * _area.reach * 0.3, Vector3.UP + out * 0.3, CRYSTAL_TALL * 0.75, 0.0)
-	ground.with_embers(26, 9).smoulder(1.0)
-	AbyssShock.roll(get_parent(), _area.origin + Vector3.UP * 0.05, _area.reach, fx_look, 0.9, 0.4)
-	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, _area.origin + Vector3.UP * 0.6, Vector3.UP, 26, fx_look, 11.0, 70.0, _area.reach * 0.6)
+	var look := fx_look
+	var middle := _area.origin
+	AbyssFire.rise(get_parent(), middle, 7.0, 1.9, look, 0.75)
+	var points := PackedVector3Array([middle])
+	for i in 11:
+		points.append(middle + Vector3.BACK.rotated(Vector3.UP, i * 2.4) * _area.reach * sqrt((i + 1) / 12.0) * 0.9)
+	var ground := AbyssRupture.loose(get_parent(), points, Vector3.BACK, look, strength).with_stones(0, 26)
+	for ring in RINGS.size():
+		var count: int = RINGS[ring][0]
+		var far: float = _area.reach * RINGS[ring][1]
+		for i in count:
+			var out := Vector3.BACK.rotated(Vector3.UP, TAU * (i + 0.5 * (ring % 2) + randf_range(-0.15, 0.15)) / count)
+			ground.with_blade(middle + out * far * randf_range(0.94, 1.04), Vector3.UP + out * (RINGS[ring][3] as float), (RINGS[ring][2] as float) * randf_range(0.8, 1.2),
+					RING_GAP * ring + randf_range(0.0, 0.03))
+	ground.shattering(STAND_TIME).smoulder(0.8)
+	for i in 6:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 6.0 + 0.3)
+		AbyssFire.rise(get_parent(), middle + out * _area.reach * 0.62, 2.4, 0.8, look, 0.55)
+	AbyssShock.roll(get_parent(), middle + Vector3.UP * 0.05, _area.reach, look, 1.0, 0.35)
+	AbyssFlash.light(get_parent(), middle + Vector3.UP * 2.0, look, 14.0, 7.0, 0.5)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, middle + Vector3.UP * 0.5, Vector3.UP, 30, look, 15.0, 65.0, 1.0)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, middle + Vector3.UP * 0.4, Vector3.UP, 12, look, 4.0, 80.0, _area.reach * 0.6)
 #endregion
 
 

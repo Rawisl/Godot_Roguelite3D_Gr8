@@ -13,6 +13,7 @@ const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
 const BAR_HEIGHT := 6.0
 const BAR_SCALE := 1.7
 const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
+const STEEL_GLOW := preload("res://art/materials/abyss_aura_blade.tres")
 const STREAM_LOOK := preload("res://art/materials/abyss_stream.tres")
 ## Of the duel: gold, unlike its cuts.
 const DUEL_LOOK := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_look.tres")
@@ -32,6 +33,8 @@ const THREAD_THICK := 0.5
 ## space of the body.
 const HEART := 3.0
 const BREAST := Vector3(0.0, 0.75, 0.3)
+## Cuts of the hand that holds the second sword.
+const LEFT_HAND: Array[StringName] = [&"left_cut", &"cross_left"]
 ## A pose taken from the one before without going through its rest: its arms are up already.
 const CARRIED_POSES: Array[StringName] = [&"final_cut"]
 ## The cuts of a chain, each with a shape of its own: degrees it leans, share of the reach its blade goes out to, times the
@@ -47,8 +50,15 @@ const CROSS_LEAN := 34.0
 ## Seconds the first of them hangs whole, until the second is through it.
 const CROSS_HOLD := 0.62
 ## Afterimages of a dash or a leap, and the game seconds each stays.
-const GHOSTS := 4
+const GHOSTS := 3
 const GHOST_TIME := 0.32
+## Seconds it stays down when it dies, and its shape takes to go.
+const DOWN_TIME := 1.0
+const APART_TIME := 0.9
+## The swords it plants are those off its back: how much bigger, metres they come down from and seconds they take.
+const PLANTED_SCALE := 1.6
+const PLANTED_DROP := 5.0
+const PLANTED_TIME := 0.12
 
 ## True while the guard stands: the model wears its red rim by it.
 var guarding := false
@@ -66,6 +76,8 @@ var _fires: Dictionary[String, AbyssBladeFire] = {}
 ## Fire and smoke round it while it is in the air.
 var _wake: Array[AbyssSparks] = []
 var _cuts_shown := 0
+## Planted swords still in the air, and the game seconds each has fallen.
+var _falling_steel: Dictionary = {}
 var _threads: Dictionary[DemonProp, DemonBeam] = {}
 var _ties: Array[DemonBeam] = []
 ## The ground of the turn it whirls through, which goes along with it, and when that turn was marked.
@@ -104,6 +116,11 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 		&"duel":
 			return not is_dueling()
 	return true
+
+
+## How far through the channel of the final duel it is, 0 to 1.
+func channel_share() -> float:
+	return clampf((move_time - _channel_from) / maxf(move.duration, 0.01), 0.0, 1.0) if channeling and move != null else 0.0
 
 
 ## Whether the ring of a duel stands.
@@ -145,6 +162,9 @@ func _three_cuts(m: DemonBossMove, target: Node3D) -> void:
 	last.windup *= own().last_cut_windup
 	last.power *= own().last_cut_power
 	last.pose = &"strike"
+	last.ground = DemonBossMove.Ground.LINE
+	last.size *= own().chop_reach
+	last.width = own().chop_width
 	_chain_cut(cuts - 1, m.gap * (cuts - 1), last, target, last.pose)
 
 
@@ -164,7 +184,7 @@ func _twin_flurry(m: DemonBossMove, target: Node3D) -> void:
 			cut.size *= own().big_cut_size
 			cut.power *= own().big_cut_power
 			cut.strength = minf(m.strength * 1.6, 1.6)
-		_chain_cut(i, lands - cut.windup, cut, target)
+		_chain_cut(i, lands - cut.windup, cut, target, (&"cross_left" if i == cuts - 1 else &"cross_right") if is_big else &"")
 
 
 ## One cut of a chain. It steps after the target first, and changes hands when it holds two swords.
@@ -180,7 +200,9 @@ func _chain_cut(index: int, start: float, m: DemonBossMove, target: Node3D, want
 func _hand_pose(index: int) -> StringName:
 	if index % 2 == 0:
 		return &"sweep"
-	return &"left_cut" if stage >= 2 else &"back_cut"
+	if stage >= 2:
+		return &"left_cut"
+	return &"rise_cut" if index % 4 == 1 else &"back_cut"
 
 
 func _step_after(target: Node3D) -> Vector3:
@@ -250,7 +272,7 @@ func _pierce(m: DemonBossMove, target: Node3D) -> void:
 	_leave_ghosts(m.windup, own().dash_time)
 	var cut := m.duplicate() as DemonBossMove
 	cut.ground = DemonBossMove.Ground.CONE
-	cut.pose = &"back_cut"
+	cut.pose = &"pivot_cut"
 	strike(m.windup + own().dash_time, cut, func() -> DemonArea: return ground_of(cut, target))
 
 
@@ -353,6 +375,7 @@ func _spin(m: DemonBossMove, target: Node3D) -> void:
 	_spin_seconds = m.gap * (m.hits - 1) + 0.2
 	beat(m.windup, func() -> void:
 		spinning = true
+		_trail_sword(true)
 		_spin_from = move_time)
 	strike(0.0, m, func() -> DemonArea: return _turn_ground(m, target))
 	var turn := m.duplicate() as DemonBossMove
@@ -361,6 +384,7 @@ func _spin(m: DemonBossMove, target: Node3D) -> void:
 		strike(m.windup + m.gap * i, turn, func() -> DemonArea: return _turn_ground(turn, target))
 	beat(m.windup + m.gap * (m.hits - 1) + 0.2, func() -> void:
 		spinning = false
+		_trail_sword(false)
 		_spin_ground = null)
 
 
@@ -447,7 +471,7 @@ func _duel(m: DemonBossMove, target: Node3D) -> void:
 		for body: Node3D in [self, target]:
 			if is_instance_valid(body):
 				AbyssRupture.burst(get_parent(), body.global_position * Vector3(1.0, 0.0, 1.0), 2.0, 6, DUEL_LOOK, 0.6)
-				_ripple(body.global_position + Vector3.UP * 1.4, 4.5, DUEL_LOOK))
+				AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, body.global_position + Vector3.UP * 0.2, Vector3.UP, 16, DUEL_LOOK, 9.0, 25.0, 0.8))
 	hold(m.windup + m.recover)
 
 
@@ -497,10 +521,50 @@ func _plant_swords() -> void:
 		var sword := own().sword_scene.instantiate() as DemonProp
 		place(sword, floor_spot(feet() + _facing().rotated(Vector3.UP, TAU * i / 3.0) * own().sword_distance))
 		_swords.append(sword)
+		_forge(sword, i)
 		sword.broken.connect(_on_sword_broken.bind(sword))
 
 
+## Gives a planted sword the shape of the one that is gone from its back, coming down out of the air.
+func _forge(sword: DemonProp, index: int) -> void:
+	# The straight one: the other two are made slanted, as they hang.
+	var worn := find_child("BackSword2", true, false) as MeshInstance3D
+	var stand := sword.get_node_or_null(^"Model") as Node3D
+	if worn == null or stand == null:
+		return
+	for plain: Node3D in stand.get_children():
+		plain.hide()
+	var steel := MeshInstance3D.new()
+	steel.name = "Steel"
+	steel.mesh = worn.mesh
+	steel.scale = Vector3.ONE * PLANTED_SCALE
+	steel.rotation = Vector3(0.14, TAU * index / 3.0, 0.0)
+	stand.add_child(steel)
+	var glow := MeshInstance3D.new()
+	glow.mesh = worn.mesh
+	glow.material_override = STEEL_GLOW
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	steel.add_child(glow)
+	look_of_fx().paint(glow)
+	_falling_steel[steel] = 0.0
+	_drop_steel(0.0)
+
+
+func _drop_steel(delta: float) -> void:
+	for steel: Variant in _falling_steel.keys():
+		if not is_instance_valid(steel):
+			_falling_steel.erase(steel)
+			continue
+		_falling_steel[steel] += delta
+		var share := minf(_falling_steel[steel] / PLANTED_TIME, 1.0)
+		(steel as Node3D).position = Vector3.UP * (PLANTED_DROP * (1.0 - share) - 0.3)
+		if share >= 1.0:
+			_falling_steel.erase(steel)
+
+
 func _on_sword_broken(sword: DemonProp) -> void:
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, sword.global_position + Vector3.UP * 1.4, Vector3.UP, 22, look_of_fx(), 9.0, 70.0, 0.4)
 	_swords.erase(sword)
 	_cut_thread(sword)
 	if not channeling or not _swords.is_empty():
@@ -552,7 +616,7 @@ func show_windup(m: DemonBossMove, area: DemonArea) -> void:
 		&"final_duel":
 			_glow_blade("Weapon", m.windup, 1.6)
 		_:
-			_glow_blade("SecondSword" if m.pose == &"left_cut" else "Weapon", m.windup, 1.2 if m.pose == &"strike" or _is_big(m) else 0.75)
+			_glow_blade("SecondSword" if LEFT_HAND.has(m.pose) else "Weapon", m.windup, 1.2 if m.pose == &"strike" or _is_big(m) else 0.75)
 
 
 ## The ground answers in show_hit, move by move: no spikes of its own accord.
@@ -590,7 +654,7 @@ func _is_big(m: DemonBossMove) -> bool:
 	return m.id == &"twin_flurry" and _blows_left < own().flurry_big_cuts
 
 
-## One cut of a chain: a blade of its own shape, and the furrow its point leaves at the edge of the ground it covers.
+## One cut of a chain: a blade of its own shape, and the scorched band it leaves at the edge of the ground it covers.
 func _show_cut(area: DemonArea, side: float, weight: float) -> void:
 	var shape := CUT_SHAPES[_cuts_shown % CUT_SHAPES.size()]
 	var radius: float = area.reach * shape[1]
@@ -602,8 +666,8 @@ func _show_cut(area: DemonArea, side: float, weight: float) -> void:
 
 
 func _score(area: DemonArea, side: float, weight: float) -> void:
-	AbyssRupture.scored(get_parent(), area.origin, area.way, area.reach * 0.93, area.arc_deg * 0.92 * side, look_of_fx(), weight) \
-			.with_stones(4, 5, area.way).smoulder(0.8)
+	AbyssScar.arc(get_parent(), area.origin, area.way, area.reach * 0.88, area.arc_deg * 0.95 * side, look_of_fx(), 0.6 + weight) \
+			.with_dust(roundi(10.0 * weight), roundi(8.0 * weight)).smoulder(0.7)
 
 
 ## A lean no steeper than keeps the low end of a blade over the ground.
@@ -613,13 +677,26 @@ func _kept_up(lean: float, height: float, radius: float, arc_deg: float) -> floa
 	return clampf(lean, -most, most)
 
 
-## Straight down in front of it: the blade comes over its head, and the ground splits away from where it falls.
+## Straight down in front of it: the blade comes over its head, and the force of it runs on along the ground to the end of
+## the strip.
 func _show_chop(area: DemonArea) -> void:
-	var radius := area.reach * 0.68
-	AbyssBlade.sweep(get_parent(), area.origin + Vector3.UP * 1.6, area.way, radius, 125.0, look_of_fx(), radius * 0.4, 0.55, 90.0, 0.12, 42.0) \
-			.linger(0.3).with_embers(16, 9.0)
-	AbyssRupture.along(get_parent(), area.origin + area.way * 1.4, area.way, area.reach - 1.4, look_of_fx(), 1.05) \
-			.with_stones(10, 14, area.way).with_embers(18, 5).smoulder(1.5)
+	var radius := area.reach * 0.58
+	AbyssBlade.sweep(get_parent(), area.origin + Vector3.UP * 1.6 + area.way * 0.6, area.way, radius, 125.0, look_of_fx(), radius * 0.4, 0.55, 90.0,
+			0.12, 42.0).linger(0.3).with_embers(16, 9.0)
+	var from := area.origin + area.way * area.reach * 0.3
+	AbyssBlade.thrust(get_parent(), from + Vector3.UP * 0.35, area.way, area.reach * 0.7, area.width * 0.55, look_of_fx(), 0.7, 0.14) \
+			.after(0.05).linger(0.28).with_embers(16, 12.0)
+	AbyssFlash.light(get_parent(), area.origin + area.way * 2.5 + Vector3.UP * 1.5, look_of_fx(), 8.0, 4.0)
+	AbyssScar.line(get_parent(), area.origin + area.way * 1.2, area.way, area.reach - 1.2, look_of_fx(), area.width * 0.75).with_dust(10, 14).smoulder(1.3)
+	_throw_stones(from, area.way, area.reach * 0.65, 16)
+
+
+## Stones off the ground on both sides of a cut.
+func _throw_stones(from: Vector3, way: Vector3, length: float, count: int) -> void:
+	var points := PackedVector3Array()
+	for i in 8:
+		points.append(from + way * length * i / 7.0)
+	AbyssRupture.loose(get_parent(), points, way, look_of_fx(), 0.9).with_stones(0, count, way)
 
 
 ## The two that end the flurry lie across each other. The first hangs until the second is there, and where they meet the
@@ -636,10 +713,9 @@ func _show_cross(area: DemonArea) -> void:
 		return
 	var heart := middle + area.way * radius * 0.95
 	_ripple(heart, 4.0)
+	AbyssFlash.light(get_parent(), heart, look_of_fx(), 10.0, 5.0)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, heart, area.way + Vector3.UP * 0.3, 26, look_of_fx(), 13.0, 50.0, 0.4)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, heart, area.way + Vector3.UP * 0.2, 22, look_of_fx(), 12.0, 60.0, 0.3)
-	var from := area.origin + area.way * area.reach * 0.35
-	AbyssRupture.burst(get_parent(), from, area.reach * 0.6, 2, look_of_fx(), 0.95, area.way, 100.0).with_stones(8, 10, area.way).smoulder(1.2)
 
 
 ## The dash: a lance of light along it, dust drawn after, sparks where the point goes in.
@@ -652,8 +728,7 @@ func _show_thrust(area: DemonArea) -> void:
 		points.append(area.point_at((i + 0.5) / 8.0, 0.7 if i % 2 == 0 else -0.7) + Vector3.UP * 0.25)
 		ways.append((area.way * 0.9 + Vector3.UP * 0.35).normalized())
 	AbyssSparks.throw_from(get_parent(), AbyssSparks.Kind.SMOKE, points, ways, 16, look_of_fx(), 5.0, 15.0)
-	AbyssRupture.along(get_parent(), area.origin + area.way, area.way, area.reach - 1.0, look_of_fx(), 0.55, own().dash_time * 0.8) \
-			.with_stones(4, 6, area.way).smoulder(0.8)
+	AbyssScar.line(get_parent(), area.origin + area.way, area.way, area.reach - 1.0, look_of_fx(), 0.9, own().dash_time * 0.8).with_dust(6)
 	var who := hero()
 	if who != null and area.touches(who.global_position, 0.5):
 		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, who.global_position + Vector3.UP * 1.2, area.way, 26, look_of_fx(), 16.0, 22.0)
@@ -703,7 +778,6 @@ func _show_turn(area: DemonArea, index: int) -> void:
 	if not is_last:
 		return
 	AbyssShock.roll(get_parent(), area.origin + Vector3.UP * 0.05, area.reach * 1.15, look_of_fx(), 0.8, 0.4)
-	AbyssRupture.burst(get_parent(), area.origin, area.reach * 0.8, 7, look_of_fx(), 0.6).with_stones(8, 10)
 
 
 ## Both hands down: the streak of the sword is there before the blow is.
@@ -713,17 +787,20 @@ func _show_fall(at: Vector3) -> void:
 			.linger(0.4).with_embers(20, 12.0)
 
 
-## The cleave comes down: a low cone of fire under a pillar with a white heart, stones thrown out all round, and the cut in
-## the ground that glows on after everything else is gone.
+## The cleave comes down: a low cone of fire under a pillar with a white heart, stones thrown out all round.
 func _show_landing(area: DemonArea) -> void:
 	var look := look_of_fx()
 	var at := area.origin
 	var way := _facing()
+	AbyssFlash.light(get_parent(), at + Vector3.UP * 2.0, look, 12.0, 6.0, 0.45)
 	AbyssFire.rise(get_parent(), at, 1.7, area.reach * 0.62, look, 0.5)
 	AbyssFire.rise(get_parent(), at, 7.0, 1.0, look, 0.75)
 	AbyssShock.roll(get_parent(), at + Vector3.UP * 0.05, area.reach, look, 0.9, 0.35)
-	AbyssRupture.burst(get_parent(), at, area.reach, 8, look, 1.0).with_stones(14, 24).with_embers(24, 6).smoulder(1.3)
-	AbyssRupture.along(get_parent(), at - way * area.reach * 0.85, way, area.reach * 1.7, look, 1.3, 0.08).smoulder(2.6)
+	AbyssScar.arc(get_parent(), at, way, area.reach * 0.5, 358.0, look, area.reach * 0.95, 0.08).with_dust(10, 16).smoulder(1.4)
+	var points := PackedVector3Array()
+	for i in 9:
+		points.append(at + way.rotated(Vector3.UP, i * 2.4) * area.reach * 0.6 * sqrt((i + 0.5) / 9.0))
+	AbyssRupture.loose(get_parent(), points, way, look, 1.1).with_stones(0, 26)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at + Vector3.UP * 0.4, Vector3.UP, 26, look, 14.0, 55.0, 0.6)
 
 
@@ -749,6 +826,7 @@ func _trail_fire(on: bool) -> void:
 func _show_final_cut(area: DemonArea) -> void:
 	var look := look_of_fx()
 	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	AbyssFlash.light(get_parent(), feet() + area.way * 2.5 + Vector3.UP * 2.5, look, 18.0, 8.0, 0.6)
 	AbyssFire.rise(get_parent(), feet(), 6.0, 1.7, look, 0.7)
 	AbyssShock.roll(get_parent(), feet() + Vector3.UP * 0.05, area.reach * 0.75, look, 1.2, 0.45)
 	AbyssBlade.sweep(get_parent(), over + Vector3.UP * 0.5, area.way, area.reach, area.arc_deg, look, 4.2, 1.3, 4.0, 0.26) \
@@ -757,7 +835,7 @@ func _show_final_cut(area: DemonArea) -> void:
 	AbyssBlade.sweep(get_parent(), over, area.way, area.reach * 0.5, area.arc_deg * 1.1, look, 1.5, 0.6, -6.0, 0.2).linger(0.35).after(0.09)
 	AbyssRupture.burst(get_parent(), area.origin + area.way * 1.2, area.reach - 1.2, 7, look, 1.25, area.way, area.arc_deg * 0.9) \
 			.with_stones(22, 30, area.way).with_crystals(16, area.way, 2.9).with_embers(34, 10).smoulder(2.4)
-	AbyssRupture.scored(get_parent(), area.origin, area.way, area.reach * 0.93, area.arc_deg * 0.95, look, 0.9, 0.24).smoulder(1.8)
+	AbyssScar.arc(get_parent(), area.origin, area.way, area.reach * 0.9, area.arc_deg * 0.95, look, 1.7, 0.24).with_dust(12, 10).smoulder(1.8)
 	EventBus.screen_shake_requested.emit(own().final_shake, &"boss")
 
 
@@ -767,6 +845,8 @@ func _show_parry() -> void:
 	var way := _way_to(who) if who != null else _facing()
 	var at := feet() + way * 1.5 + Vector3.UP * 2.0
 	_ripple(at, 3.2)
+	AbyssFlash.light(get_parent(), at, look_of_fx(), 7.0, 5.0, 0.2)
+	_model().jolt(1.0)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, way + Vector3.UP * 0.35, 26, look_of_fx(), 13.0, 48.0)
 
 
@@ -791,6 +871,12 @@ func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bo
 	var fire := _fire_of(part_name)
 	if fire != null:
 		fire.charge(seconds, strength, runs_up)
+
+
+func _trail_sword(on: bool) -> void:
+	var fire := _fire_of("Weapon")
+	if fire != null:
+		fire.trail_on(on)
 
 
 func _burn_low(strength: float) -> void:
@@ -833,9 +919,82 @@ func _cut_thread(sword: Variant) -> void:
 #endregion
 
 
+#region Broken armour, the second sword, the fall
+func _model() -> AbyssDuelistModel:
+	return find_child("AbyssDuelistModel", true, false) as AbyssDuelistModel
+
+
+## Pieces of its armour fly and it goes down on its sword.
+func _start_armor_break_transition() -> void:
+	var breaks := not phase_broken
+	super()
+	if not breaks:
+		return
+	_model().stagger(_transition_timer)
+	var chest := feet() + Vector3.UP * HEART
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, chest, Vector3.UP - _facing() * 0.4, 34, look_of_fx(), 11.0, 75.0, 0.9)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, chest, Vector3.UP, 24, look_of_fx(), 9.0, 80.0, 0.6)
+	_ripple(chest, 5.0)
+	AbyssFlash.light(get_parent(), chest, look_of_fx(), 10.0, 5.0, 0.35)
+	AbyssRupture.burst(get_parent(), feet() + _facing() * 1.2, 2.4, 6, look_of_fx(), 0.7).with_stones(6, 8).smoulder(_transition_timer)
+
+
+## It is up again, and burns.
+func _on_transition_finished() -> void:
+	super()
+	if is_dead or not _model().is_staggered():
+		return
+	AbyssFire.rise(get_parent(), feet(), 5.0, 1.5, look_of_fx(), 0.7)
+	AbyssShock.roll(get_parent(), feet() + Vector3.UP * 0.05, 5.0, look_of_fx(), 1.0, 0.4)
+	AbyssFlash.light(get_parent(), feet() + Vector3.UP * 2.5, look_of_fx(), 12.0, 5.0, 0.5)
+	EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
+
+
+func _on_stage(new_stage: int) -> void:
+	super(new_stage)
+	if new_stage == 2:
+		_glow_blade("SecondSword", AbyssDuelistModel.DRAW_TIME, 1.2, true)
+
+
+## Down on its sword while light eats through its cracks, then it goes to pieces.
+func _play_death_anim() -> void:
+	var model := _model()
+	if model == null or not is_inside_tree():
+		super()
+		return
+	model.fall()
+	var last := create_tween()
+	last.tween_interval(DOWN_TIME)
+	last.tween_callback(_fly_apart.bind(model))
+	last.tween_interval(APART_TIME)
+	last.tween_callback(queue_free)
+
+
+func _fly_apart(model: AbyssDuelistModel) -> void:
+	var look := look_of_fx()
+	var chest := feet() + Vector3.UP * 1.8
+	_leave_shape(model)
+	model.hide()
+	AbyssFire.rise(get_parent(), feet(), 6.5, 1.6, look, 0.8)
+	AbyssShock.roll(get_parent(), feet() + Vector3.UP * 0.05, 6.0, look, 1.1, 0.45)
+	AbyssFlash.light(get_parent(), chest, look, 16.0, 8.0, 0.6)
+	AbyssRupture.burst(get_parent(), feet(), 4.0, 8, look, 1.0).with_stones(12, 18).with_embers(24, 8).smoulder(2.0)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, chest, Vector3.UP, 40, look, 13.0, 80.0, 1.0)
+	EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
+
+
+## Its last shape, going slowly.
+func _leave_shape(model: Node3D) -> void:
+	var ghost := Ghost.new()
+	get_parent().add_child(ghost)
+	ghost.stand_in_for(model, APART_TIME)
+#endregion
+
+
 #region Each tick and the end
 func _update_state(delta: float) -> void:
 	super(delta)
+	_drop_steel(delta)
 	if guarding:
 		_turn_toward_target(delta)
 	if spinning:
@@ -857,6 +1016,7 @@ func _beat_heart(delta: float, share: float) -> void:
 	_pulse_left = lerpf(1.5, 0.5, share)
 	var heart := feet() + Vector3.UP * HEART
 	_ripple(heart, lerpf(2.5, 5.5, share))
+	AbyssFlash.light(get_parent(), heart, look_of_fx(), 8.0, lerpf(1.5, 4.5, share), _pulse_left * 0.7)
 	# Every beat draws power in and shakes embers off its body.
 	AbyssSparks.gather(get_parent(), heart, lerpf(3.0, 4.5, share), _pulse_left, roundi(lerpf(10.0, 22.0, share)), look_of_fx())
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.MOTE, heart, Vector3.UP, roundi(lerpf(6.0, 16.0, share)), look_of_fx(), 5.0, 80.0, 0.6)

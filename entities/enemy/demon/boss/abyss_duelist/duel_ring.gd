@@ -12,6 +12,8 @@ const LEASH_LOOK := preload("res://art/materials/abyss_stream.tres")
 const FX_LOOK := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_look.tres")
 ## Colour of its fire once the commander is out.
 const WRATH_LOOK := preload("res://art/vfx/demon/looks/abyss.tres")
+## Tongues of fire for each metre of its edge.
+const TONGUES_PER_METRE := 1.9
 ## Beats a second its signs flare at.
 const PULSE := 0.9
 ## Metres a sword falls, and the share of the wind-up that takes it.
@@ -38,7 +40,7 @@ var _turn := 0.0
 ## 0 while the commander keeps inside, 1 while it is out: the fire stands up.
 var _wrath := 0.0
 var _beat := 0.0
-var _fence: MeshInstance3D
+var _fence: MultiMeshInstance3D
 var _swords: MultiMeshInstance3D
 var _landed := 0
 var _leash: DemonBeam
@@ -98,11 +100,15 @@ func _grow(share: float) -> void:
 
 #region Its look
 func _build_fence() -> void:
-	_fence = _hang(MeshInstance3D.new(), "Fence") as MeshInstance3D
-	_fence.mesh = AbyssShapes.sleeve(72, 5)
-	_fence.material_override = FENCE
+	var count := roundi(TAU * _radius * TONGUES_PER_METRE)
+	_fence = _hang(AbyssFire.bed(count, FENCE), "Fence") as MultiMeshInstance3D
 	_fence.global_position = global_position
-	_fence.global_basis = Basis.from_scale(Vector3(_radius, fence_height, _radius))
+	for i in count:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / count)
+		# Two rows, the low one inside, so that the ring has some depth.
+		var is_low := i % 2 == 0
+		AbyssFire.set_tongue(_fence, i, out * (_radius - (0.35 if is_low else 0.0)), Vector3.UP, out,
+				fence_height * randf_range(0.3, 0.5) if is_low else fence_height * randf_range(0.6, 1.0), randf_range(1.7, 2.6), 1.0 if is_low else 0.7)
 	FX_LOOK.paint(_fence)
 
 
@@ -135,7 +141,7 @@ func _show() -> void:
 	ShaderParams.set_param(self, &"wrath", _wrath)
 	# The fire catches once the last sword stands.
 	ShaderParams.set_param(self, &"pulse", pow(0.5 + 0.5 * sin(TAU * _beat), 3.0))
-	ShaderParams.set_param(_fence, &"power", smoothstep(0.75, 1.0, opened) * going * lerpf(0.55, 1.0, _wrath))
+	ShaderParams.set_param(_fence, &"power", smoothstep(0.75, 1.0, opened) * going * lerpf(0.7, 1.0, _wrath))
 	ShaderParams.set_param(_fence, &"clock", _beat / PULSE)
 	ShaderParams.set_param(_fence, &"core_color", FX_LOOK.core.lerp(WRATH_LOOK.core, _wrath))
 	ShaderParams.set_param(_fence, &"glow_color", FX_LOOK.glow.lerp(WRATH_LOOK.glow, _wrath))

@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 func _show_cut() -> void:
 	AbyssBlade.sweep(get_parent(), _area.origin + Vector3.UP * AbyssDuelist.SWEEP_HEIGHT, _area.way, _area.reach * 0.92, _area.arc_deg, FX_LOOK,
 			_area.reach * 0.3, 0.45, 8.0).linger(0.32).wavering(0.09).with_embers(18)
-	AbyssRupture.scored(get_parent(), _area.origin, _area.way, _area.reach * 0.93, _area.arc_deg * 0.9, FX_LOOK, STRENGTH).with_stones(4, 4)
+	AbyssScar.arc(get_parent(), _area.origin, _area.way, _area.reach * 0.88, _area.arc_deg * 0.95, FX_LOOK, 0.6 + STRENGTH).with_dust(5, 5).smoulder(0.7)
 	# Its body goes the way of the cut, in pieces.
 	var points := PackedVector3Array()
 	var ways := PackedVector3Array()
