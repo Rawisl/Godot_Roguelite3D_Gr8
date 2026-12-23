@@ -39,7 +39,8 @@ func _begin_swing() -> void:
 
 func _tick_swing() -> void:
 	var model := get_node(^"Model") as Node3D
-	model.rotation.y = -0.6 * (move_time / _two_head_data().swing_warning) if _strikes == 0 else 0.5
+	var hit := _two_head_data().swing_warning
+	model.rotation.y = _drive(hit, -0.6 * minf(move_time / hit, 1.0), 0.5)
 	if _strikes == 0 and move_time >= _two_head_data().swing_warning:
 		_strikes = 1
 		var reach := _two_head_data().swing_reach * _size()
@@ -51,12 +52,6 @@ func _tick_swing() -> void:
 			_execute_melee_strike()
 	if move_time >= _two_head_data().swing_warning + 0.6:
 		_end_move()
-
-
-func _clear_move() -> void:
-	var model := get_node_or_null(^"Model") as Node3D
-	if model != null:
-		model.rotation = Vector3.ZERO
 
 
 func _play_break() -> void:
