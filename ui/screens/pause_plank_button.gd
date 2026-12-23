@@ -1,12 +1,19 @@
 extends Button
 
+## An arrow plank of the pause sign. Its wood and iron are those of the buttons of the wood screens.
+
 const WOOD := preload("res://ui/screens/pause_board_art.gd")
 
 
 enum Symbol { PLAY, SHOP, LEADERBOARD, SETTINGS, SMALL }
 
-@export var stain := Color("#825d39")
 @export_group("Colours")
+## Colour over the wood at rest and when chosen.
+@export var wood := Color(0.78, 0.74, 0.7)
+@export var wood_lit := Color(1.25, 1.17, 1.08)
+## The iron bands at rest and when chosen.
+@export var metal := Color("#867e76")
+@export var metal_lit := Color("#d9a548")
 ## Caption colour on the play plank.
 @export var play_ink := Color("#fff6cf")
 ## Caption colour on the other planks.
@@ -33,10 +40,11 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _draw() -> void:
-	var wood_color := stain.lightened(0.09) if is_hovered() else stain
-	if button_pressed:
-		wood_color = wood_color.darkened(0.08)
-	WOOD.draw_plaque(self, size, name.hash(), get_index() * 2, wood_color, has_focus(), points_left)
+	var chosen := has_focus() or is_hovered()
+	var face := wood_lit if chosen else wood
+	if is_pressed():
+		face = face.darkened(0.15)
+	WOOD.draw_plaque(self, size, get_index(), face, metal_lit if chosen else metal, float(chosen), points_left)
 	var ink := play_ink if symbol == Symbol.PLAY else caption_ink
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
