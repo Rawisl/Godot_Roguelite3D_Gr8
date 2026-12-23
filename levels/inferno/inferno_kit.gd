@@ -30,11 +30,3 @@ func model(id: String, at: Vector3, size: float, yaw := 0.0, tint := CHARRED, pa
 	if tilt != 0.0:
 		holder.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, tilt) * Basis.from_scale(Vector3.ONE * size)
 	return holder
-
-
-## The cave's drifting motes, round: a square of ash reads as a mistake.
-func motes(at: Vector3, extents: Vector3, count: int, color: Color, rise: float, size := 0.07) -> void:
-	super(at, extents, count, color, rise, size * 1.3)
-	var material := (get_child(get_child_count() - 1) as CPUParticles3D).mesh.surface_get_material(0) as StandardMaterial3D
-	material.albedo_texture = InfernoFx.dot()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

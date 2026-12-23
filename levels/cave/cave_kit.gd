@@ -10,6 +10,7 @@ const ROCK := preload("res://levels/cave/cave_rock.gdshader")
 const GRAIN := preload("res://levels/arena_blockout/textures/ground_dirt_albedo_height.png")
 const STONE_TEXTURE := preload("res://contents/assets/environment/stone/Textures/T_Stone.png")
 const STONE_DIR := "res://contents/assets/environment/stone/Fbx/"
+const SOFT_DOT := preload("res://art/materials/soft_dot.tres")
 ## CC0 models by Kay Lousberg, see CREDITS.md.
 const KIT_DIR := "res://contents/assets/environment/kaykit_cave/"
 const EXTRA_DIR := "res://contents/assets/environment/cave_quaternius/"
@@ -464,12 +465,15 @@ func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D
 	return light
 
 
-## Slow specks in a box: cave dust, or sparks over a fire.
+## Slow specks in a box: cave dust, or sparks over a fire. Round and soft: a square reads as a mistake.
 func motes(at: Vector3, extents: Vector3, count: int, color: Color, rise: float, size := 0.07) -> void:
 	var particles := CPUParticles3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
+	# A soft dot looks smaller than its quad.
+	quad.size = Vector2.ONE * size * 1.3
 	var material := StandardMaterial3D.new()
+	material.albedo_texture = SOFT_DOT
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.billboard_keep_scale = true

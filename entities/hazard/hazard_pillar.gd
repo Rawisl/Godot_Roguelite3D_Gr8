@@ -24,6 +24,7 @@ const WARNING_COLOR := Color(1.0, 0.15, 0.25, 0.35)
 const WARNING_FILL_COLOR := Color(1.0, 0.25, 0.3, 0.7)
 const BEAM_COLOR := Color(1.0, 0.85, 0.9, 1.0)
 const DUST_COLOR := Color(0.75, 0.68, 0.85, 0.8)
+const SOFT_DOT := preload("res://art/materials/soft_dot.tres")
 
 ## 1-based place in the firing and breaking order.
 var order: int = 1
@@ -167,12 +168,13 @@ static func make_dust(colour: Color = DUST_COLOR) -> CPUParticles3D:
 	dust.scale_amount_max = 1.2
 	dust.color = colour
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.3, 0.3)
+	quad.size = Vector2(0.4, 0.4)
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = SOFT_DOT
 	quad.material = material
 	dust.mesh = quad
 	dust.position.y = 0.1

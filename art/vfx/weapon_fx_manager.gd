@@ -344,9 +344,9 @@ func _drop_gone(map: Dictionary) -> void:
 func _build_resources() -> void:
 	# Frost: slow grey-blue mist drifting up, wider and softer than the flames.
 	_frost_template = _rising_emitter(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end,
-			_particle_quad(Vector2(0.3, 0.3), false), 0.9)
+			_particle_quad(Vector2(0.4, 0.4), false), 0.9)
 	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
-			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
+			_particle_quad(Vector2(0.3, 0.4), true), 0.6)
 	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
 	_tint_material.albedo_color = frost_tint
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)

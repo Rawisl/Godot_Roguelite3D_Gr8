@@ -338,7 +338,7 @@ func _command_deck() -> void:
 		block(Vector3(2.0, 4.0, 2.0), at + Vector3.UP * 2.0)
 		for t: float in [0.3, 0.65, 0.97]:
 			rod(at.lerp(top, t - 0.02), at.lerp(top, t + 0.02), 1.05 - t * 0.2, 1.05 - t * 0.2, toon(BRASS, 0.4))
-		motes(top + Vector3.UP * 0.5, Vector3(0.4, 0.3, 0.4), 20, Color(0.3, 0.2, 0.19), 1.2, 0.7)
+		motes(top + Vector3.UP * 0.5, Vector3(0.4, 0.3, 0.4), 20, Color(0.3, 0.2, 0.19, 0.8), 1.2, 0.7)
 
 
 ## In the place of the cave's lift: the stair the company came down, climbing to the arch in the rock
