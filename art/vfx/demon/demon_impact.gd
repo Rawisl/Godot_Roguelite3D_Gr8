@@ -7,6 +7,8 @@ extends MeshInstance3D
 const LOOK := preload("res://art/materials/demon_impact.tres")
 const LIFT := 0.07
 const MARGIN := 0.4
+## Higher than this a blow is on top of something.
+const RAISED := 0.3
 
 ## Game seconds the ring takes to the edge, and the cracks to fade.
 @export var wave_time: float = 0.28
@@ -31,7 +33,9 @@ func _lay(area: DemonArea, look: DemonFxLook, strength: float) -> void:
 	mesh = plane
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = LOOK
-	global_position = Vector3(area.origin.x, LIFT, area.origin.z)
+	# On the ground its height is the ground's, whatever the feet of the one who struck say.
+	var height := area.origin.y if area.origin.y > RAISED else 0.0
+	global_position = Vector3(area.origin.x, height + LIFT, area.origin.z)
 	rotation.y = atan2(area.way.x, area.way.z)
 	look.paint(self)
 	ShaderParams.set_param(self, &"shape", _shape_of(area))

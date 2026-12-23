@@ -19,6 +19,7 @@ extends Node3D
 
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 const Mark := preload("res://entities/enemy/demon/demon_mark.gd")
+const Footing := preload("res://entities/enemy/demon/demon_footing.gd")
 ## The way it comes from, for each metre of drop_height.
 const FALL_WAY := Vector3(0.35, 1.0, -0.2)
 const GROUND := 0.08
@@ -36,13 +37,26 @@ var _tail: DemonBeam
 
 
 func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void:
-	global_position = at
+	global_position = _landing_of(at)
 	_radius = radius
 	_delay = maxf(delay, 0.05)
 	_strike = strike
 	_rock.visible = false
-	EventBus.telegraph_started.emit(&"demon_meteor", global_position, radius, _delay)
-	_show_omen()
+	# The circle that hurts lies on the ground; on a pedestal its top wears one of its own, no wider than it is.
+	EventBus.telegraph_started.emit(&"demon_meteor", global_position * Vector3(1.0, 0.0, 1.0), radius, _delay)
+	var shown := radius
+	if Footing.is_raised(global_position):
+		shown = Footing.room_on_top(get_world_3d(), global_position, radius)
+		EventBus.telegraph_started.emit(&"demon_meteor_top", global_position, shown, _delay)
+	_show_omen(shown)
+
+
+## The surface under the point it is called on: one called beside a pedestal comes down to the ground.
+func _landing_of(at: Vector3) -> Vector3:
+	if not Footing.is_raised(at):
+		return at
+	var height := Footing.height_at(get_world_3d(), at, at.y)
+	return Vector3(at.x, 0.0 if is_nan(height) else height, at.z)
 
 
 func _physics_process(delta: float) -> void:
@@ -65,9 +79,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## While it is still out of sight: a spot that darkens where it will land, and a thread of light down to it.
-func _show_omen() -> void:
+func _show_omen(reach: float) -> void:
 	if omen_material != null:
-		Mark.lay(self, global_position + Vector3.UP * GROUND, _radius, omen_material, fx_look, _delay)
+		Mark.lay(self, global_position + Vector3.UP * GROUND, reach, omen_material, fx_look, _delay)
 	if fx_look != null:
 		var light := DemonBeam.link(self, self, self, fx_look, _delay, OMEN_WIDTH)
 		light.set_lifts(FALL_WAY * drop_height, Vector3.UP * GROUND)
