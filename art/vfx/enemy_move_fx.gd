@@ -17,6 +17,8 @@ static var _strip: ArrayMesh
 static var _spear: ArrayMesh
 static var _star: ArrayMesh
 static var _shell: ArrayMesh
+static var _ring: ArrayMesh
+static var _slab: ArrayMesh
 static var _puff: SphereMesh
 
 
@@ -41,6 +43,65 @@ static func thrust(holder: Node, at: Vector3, way: Vector3, length: float, width
 	node.rotation.y = atan2(way.x, way.z)
 	node.scale = Vector3(width, width * 0.6, length)
 	_run(node, seconds, 1.2, 0.16, elite)
+
+
+## A burst running over the floor from at out to exactly radius metres, then falling apart: the size of
+## what it hit, whatever else shows the blow.
+static func ring(holder: Node, at: Vector3, radius: float, material: Material, seconds := 0.12, elite := false) -> void:
+	var node := _mesh(holder, _ring_mesh(), material)
+	node.global_position = Vector3(at.x, at.y + 0.08, at.z)
+	node.rotation.y = randf() * TAU
+	node.scale = Vector3(radius * 0.25, minf(radius, 2.5), radius * 0.25)
+	ShaderParams.set_param(node, &"tail", 1000.0)
+	ShaderParams.set_param(node, &"elite", 1.0 if elite else 0.0)
+	ShaderParams.set_param(node, &"seed", float(node.get_instance_id() % 97))
+	var set_breakup := func(value: float) -> void: ShaderParams.set_param(node, &"breakup", value)
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", Vector3(radius, minf(radius, 2.5), radius), seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_method(set_breakup, 0.0, 1.0, 0.22)
+	tween.parallel().tween_property(node, "scale:y", 0.2, 0.22)
+	tween.tween_callback(node.queue_free)
+
+
+## Slabs of rock heaved out of the floor one after the other from from along way, length by width
+## metres; they stand a moment and sink back.
+static func slabs(holder: Node, from: Vector3, way: Vector3, length: float, width: float, material: Material) -> void:
+	var rows := maxi(2, roundi(length / 0.9))
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = _slab_mesh()
+	multi.instance_count = rows * 2
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The slabs move inside it: a box that holds them all, so it is never culled too soon.
+	node.custom_aabb = AABB(Vector3(-width, -2.0, -1.0), Vector3(width * 2.0, 5.0, length + 2.0))
+	holder.add_child(node)
+	node.global_position = from
+	node.rotation.y = atan2(way.x, way.z)
+	var rests: Array[Transform3D] = []
+	for i in rows * 2:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var size := Vector3(width * randf_range(0.46, 0.54), randf_range(0.75, 1.25), length / rows * 1.15)
+		# Each leans away from the middle and towards where the shock runs.
+		var lean := Basis.from_euler(Vector3(randf_range(0.35, 0.6), randf_range(-0.25, 0.25), -side * randf_range(0.15, 0.4)))
+		rests.append(Transform3D(lean * Basis.from_scale(size),
+				Vector3(side * width * 0.25, 0.0, length * (floorf(i * 0.5) + 0.5) / rows)))
+	const RUN := 0.2
+	const RISE := 0.08
+	const STAND := 0.3
+	const SINK := 0.4
+	var place := func(time: float) -> void:
+		for i in rests.size():
+			var since := time - RUN * rests[i].origin.z / length
+			var up := clampf(since / RISE, 0.0, 1.0) - clampf((since - RISE - STAND) / SINK, 0.0, 1.0)
+			multi.set_instance_transform(i, rests[i].translated(Vector3.DOWN * 1.4 * (1.0 - up)))
+	place.call(0.0)
+	var total := RUN + RISE + STAND + SINK
+	var tween := node.create_tween()
+	tween.tween_method(place, 0.0, total, total)
+	tween.tween_callback(node.queue_free)
 
 
 ## A straight cut from from to to, drawn in seconds and then held for hold before it breaks up from its
@@ -396,3 +457,38 @@ static func _shell_mesh() -> ArrayMesh:
 		along.append(t)
 	_shell = _loft(rows, along)
 	return _shell
+
+
+## A flat ring of unit radius with a ridge near its rim, open in the middle.
+static func _ring_mesh() -> ArrayMesh:
+	if _ring != null:
+		return _ring
+	var rows: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	for i in 27:
+		var angle := TAU * i / 26.0
+		var out := Vector3(sin(angle), 0.0, cos(angle))
+		rows[0].append(out * 0.3)
+		rows[1].append(out * 0.84 + Vector3.UP * (0.3 if i % 2 == 0 else 0.16))
+		rows[2].append(out)
+	_ring = _loft(rows, PackedFloat32Array([0.0, 0.7, 1.0]))
+	return _ring
+
+
+## A rough slab of unit size, its top broken off at a slant.
+static func _slab_mesh() -> ArrayMesh:
+	if _slab != null:
+		return _slab
+	var low: Array[Vector3] = [Vector3(-0.5, -0.6, -0.5), Vector3(0.5, -0.6, -0.5), Vector3(0.5, -0.6, 0.5), Vector3(-0.5, -0.6, 0.5)]
+	var high: Array[Vector3] = [Vector3(-0.38, 0.45, -0.3), Vector3(0.3, 0.7, -0.36), Vector3(0.42, 0.35, 0.3), Vector3(-0.32, 0.2, 0.38)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	for i in 4:
+		var j := (i + 1) % 4
+		for point: Vector3 in [low[i], high[j], high[i], low[i], low[j], high[j]]:
+			tool.add_vertex(point)
+	for point: Vector3 in [high[0], high[1], high[2], high[0], high[2], high[3]]:
+		tool.add_vertex(point)
+	tool.generate_normals()
+	_slab = tool.commit()
+	return _slab

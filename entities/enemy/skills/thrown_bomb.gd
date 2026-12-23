@@ -5,7 +5,15 @@ extends Node3D
 
 const SELF_SCRIPT_PATH := "res://entities/enemy/skills/thrown_bomb.gd"
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
-const MATERIAL := preload("res://art/materials/enemy_bomb.tres")
+const Fx := preload("res://art/vfx/enemy_move_fx.gd")
+const SHELL := preload("res://art/materials/enemy_bomb_shell.tres")
+const FUSE := preload("res://art/materials/enemy_bomb.tres")
+const FLAME := preload("res://art/materials/enemy_flame.tres")
+const SEED := preload("res://art/materials/enemy_bomb_seed.tres")
+const BLAST := preload("res://art/materials/enemy_blast.tres")
+## Share of a small bomb's flight before it touches down; it hops once more and lies still.
+const FIRST_HOP := 0.45
+const SECOND_HOP := 0.7
 const WARNING := &"enemy_bomb"
 ## Small bombs of one cluster that can hurt the commander, where their circles overlap.
 const MAX_CLUSTER_HITS := 2
@@ -25,6 +33,7 @@ var fire_damage := 0
 var cluster_points: Array[Vector3] = []
 var cluster_radius := 0.0
 var cluster_delay := 0.0
+var cluster_ripple := 0.0
 var cluster_damage := 0
 ## Shared by the small bombs of one cluster: {"hits": int}. Empty for a bomb on its own.
 var hit_budget: Dictionary = {}
@@ -35,6 +44,8 @@ var _to := Vector3.ZERO
 var _flight := 0.0
 var _age := 0.0
 var _landed := false
+var _body: Node3D
+var _tail: CPUParticles3D
 
 
 ## Call before the bomb is added to the tree.
@@ -50,14 +61,21 @@ func setup(source: Node, from: Vector3, to: Vector3, flight: float, p_radius: fl
 func _ready() -> void:
 	add_to_group(&"enemy_skill_object")
 	global_position = _from
-	var sphere := SphereMesh.new()
-	sphere.radius = body_radius
-	sphere.height = body_radius * 2.0
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = sphere
-	mesh.material_override = MATERIAL
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mesh)
+	_body = Node3D.new()
+	add_child(_body)
+	_add_ball(Vector3.ZERO, body_radius, SHELL)
+	if fire_seconds > 0.0:
+		# A fire bomb burns at the fuse and drags its flame behind it.
+		_add_ball(Vector3.UP * body_radius, body_radius * 0.45, FUSE)
+		_tail = Fx.stream(self, Vector3.ZERO, (_from - _to).normalized() + Vector3.UP * 0.4, body_radius * 1.1, FLAME)
+	elif not cluster_points.is_empty():
+		# A cluster bomb wears the seeds it will scatter, and has no flame.
+		for i in cluster_points.size():
+			var turn := TAU * i / cluster_points.size()
+			_add_ball(Vector3(cos(turn), 0.35 if i % 2 == 0 else -0.35, sin(turn)).normalized() * body_radius,
+					body_radius * 0.38, SEED)
+	else:
+		_add_ball(Vector3.UP * body_radius * 0.6, body_radius * 0.7, SEED)
 	EventBus.telegraph_started.emit(WARNING, _to, radius, _flight)
 
 
@@ -76,15 +94,52 @@ func tick(delta: float) -> void:
 		return
 	_age += delta
 	var t := minf(_age / _flight, 1.0)
-	global_position = _from.lerp(_to, t) + Vector3.UP * sin(PI * t) * arc_height
+	if hit_budget.is_empty():
+		global_position = _from.lerp(_to, t) + Vector3.UP * sin(PI * t) * arc_height
+		_body.rotation += Vector3(7.0, 4.0, 0.0) * delta
+	else:
+		_hop(t)
 	if t >= 1.0:
 		_land()
+
+
+func _add_ball(at: Vector3, ball_radius: float, material: Material) -> void:
+	var sphere := SphereMesh.new()
+	sphere.radius = ball_radius
+	sphere.height = ball_radius * 2.0
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = sphere
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position = at
+	_body.add_child(mesh)
+
+
+## A small bomb is thrown to its place, hops once and lies there, swelling faster and faster.
+func _hop(t: float) -> void:
+	var away := minf(t / FIRST_HOP, 1.0)
+	var height := sin(PI * away) * arc_height
+	if t > FIRST_HOP:
+		height = sin(PI * clampf((t - FIRST_HOP) / (SECOND_HOP - FIRST_HOP), 0.0, 1.0)) * arc_height * 0.25
+	global_position = _from.lerp(_to, away) + Vector3.UP * (height + body_radius)
+	if t > SECOND_HOP:
+		var pulse := (t - SECOND_HOP) / (1.0 - SECOND_HOP)
+		_body.scale = Vector3.ONE * (1.0 + 0.35 * absf(sin(pulse * pulse * PI * 3.0)))
 
 
 func _land() -> void:
 	_landed = true
 	_blast()
-	EventBus.enemy_exploded.emit(_to + Vector3.UP * body_radius, radius, _to)
+	Fx.ring(get_parent(), _to, radius, BLAST, 0.12)
+	# A fire bomb shatters and spills; the others go off with a burst.
+	if fire_seconds > 0.0:
+		Fx.dust(get_parent(), _to + Vector3.UP * 0.3, Vector3.ZERO, 7, body_radius * 0.8, 6.0, SHELL)
+		Fx.dust(get_parent(), _to + Vector3.UP * 0.2, Vector3.ZERO, 12, body_radius * 2.0, 7.0, FLAME)
+		EventBus.sfx_requested.emit(&"enemy_explode", _to, -1)
+	else:
+		EventBus.enemy_exploded.emit(_to + Vector3.UP * body_radius, radius, _to)
 	if fire_seconds > 0.0:
 		var pool := FirePool.new()
 		pool.setup(_source if is_instance_valid(_source) else null, radius, fire_seconds, fire_tick, fire_damage)
@@ -112,9 +167,13 @@ func _blast() -> void:
 func _scatter() -> void:
 	var budget := {"hits": 0}
 	var scene := load(SELF_SCRIPT_PATH) as GDScript
-	for point in cluster_points:
+	for i in cluster_points.size():
+		var point := cluster_points[i]
+		# A petal of light throws each seed out.
+		Fx.cut(get_parent(), _to + Vector3.UP * 0.3, point + Vector3.UP * 0.3, body_radius * 2.4, BLAST, 0.12, 0.05)
 		var small: Node3D = scene.new()
-		small.setup(_source if is_instance_valid(_source) else null, _to, point, cluster_delay, cluster_radius,
+		small.setup(_source if is_instance_valid(_source) else null, _to, point,
+				cluster_delay + cluster_ripple * i / cluster_points.size(), cluster_radius,
 				cluster_damage)
 		small.damage_type = damage_type
 		small.hit_budget = budget

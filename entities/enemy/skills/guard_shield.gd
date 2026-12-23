@@ -3,6 +3,9 @@ extends Node3D
 ## with a flash on the blow it takes. Also draws the shock that answers that blow.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
+const MoveFx := preload("res://art/vfx/enemy_move_fx.gd")
+const ROCK := preload("res://art/materials/enemy_rock.tres")
+const EARTH := preload("res://art/materials/enemy_dust_earth.tres")
 const SHIELD_MATERIAL := preload("res://art/materials/enemy_guard_shield.tres")
 const CRACK_MATERIAL := preload("res://art/materials/enemy_guard_crack.tres")
 const DUST_MATERIAL := preload("res://art/materials/enemy_guard_dust.tres")
@@ -54,8 +57,9 @@ func shatter() -> void:
 	tween.chain().tween_callback(queue_free)
 
 
-## Cracks and dust running from from along way for length metres.
+## Slabs of rock heaved up from from along way for length metres, over cracks that stay a little longer.
 static func shock(holder: Node, from: Vector3, way: Vector3, length: float, width: float) -> void:
+	MoveFx.slabs(holder, from, way, length, width, ROCK)
 	var count := maxi(1, ceili(length / CRACK_SPACING))
 	for i in count:
 		var at := from + way * (length * (i + 0.5) / count)
@@ -72,7 +76,7 @@ static func shock(holder: Node, from: Vector3, way: Vector3, length: float, widt
 		patch.global_position = at + Vector3.UP * 0.05
 		var tween := patch.create_tween()
 		tween.tween_property(material, "shader_parameter/progress", 1.0, 0.15).set_delay(0.03 * i)
-		tween.tween_interval(0.4)
+		tween.tween_interval(0.7)
 		tween.tween_property(material, "shader_parameter/fade", 0.0, 0.5)
 		tween.tween_callback(patch.queue_free)
-		Fx.cloud(holder, at + Vector3.UP * 0.2, width * 0.4, 6, 0.6, DUST_MATERIAL.albedo_color)
+		MoveFx.dust(holder, at + Vector3.UP * 0.2, Vector3.ZERO, 5, 0.4, 2.6, EARTH)

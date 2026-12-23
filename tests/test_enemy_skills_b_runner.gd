@@ -322,7 +322,7 @@ func test_captain_cluster() -> void:
 				assert_true(_rings.size() == 6 and is_equal_approx(_rings[0][2], numbers.cluster_radius),
 						"Each with its own ring")
 				assert_true(_pools() == 0, "A cluster leaves no fire")
-				_tick_objects(numbers.cluster_delay + STEP)
+				_tick_objects(numbers.cluster_delay + numbers.cluster_ripple + STEP)
 				assert_true(_objects().is_empty(), "They all blast")
 			for node in _objects():
 				node.free()

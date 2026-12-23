@@ -3,6 +3,8 @@ extends SkillEnemy
 ## reach; an elite throws a cluster bomb every other time.
 
 const ThrownBomb := preload("res://entities/enemy/skills/thrown_bomb.gd")
+const Fx := preload("res://art/vfx/enemy_move_fx.gd")
+const BLAST_LOOK := preload("res://art/materials/enemy_blast.tres")
 const THROW_CLIP := &"general/Throw"
 ## Seconds into the throw when the bomb leaves the hand, and the height of the hand.
 const RELEASE_TIME := 0.6
@@ -15,6 +17,13 @@ var _throws := 0
 
 func _exit_tree() -> void:
 	cancel_skill()
+
+
+## The blast as it dies runs out over all it hits.
+func detonate() -> Array[Node3D]:
+	if data != null and data.skill != null and is_inside_tree():
+		Fx.ring(get_parent(), global_position, get_explode_radius(), BLAST_LOOK, 0.12, has_elite_skill())
+	return super()
 
 
 func _try_skill() -> void:
@@ -61,6 +70,7 @@ func _release() -> void:
 		bomb.cluster_points = _cluster_points(_target)
 		bomb.cluster_radius = numbers.cluster_radius
 		bomb.cluster_delay = numbers.cluster_delay
+		bomb.cluster_ripple = numbers.cluster_ripple
 		bomb.cluster_damage = roundi(hit_damage() * numbers.cluster_damage)
 	else:
 		bomb.fire_seconds = numbers.fire_seconds

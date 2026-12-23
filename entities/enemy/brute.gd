@@ -74,6 +74,8 @@ func _tick_counter(numbers: BruteSkillData) -> void:
 	var way := _facing()
 	strike_line(way, numbers.line_length, numbers.line_width, numbers.line_damage, numbers.line_knockback)
 	GuardShield.shock(get_parent(), global_position, way, numbers.line_length, numbers.line_width)
+	_sound_attack(&"enemy_siege")
+	EventBus.screen_shake_requested.emit(0.25, SHOCK)
 	_warnings.clear()
 	_phase = Phase.RECOVER
 	skill_time = 0.0

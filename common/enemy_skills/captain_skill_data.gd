@@ -20,5 +20,7 @@ extends EnemySkillData
 @export var cluster_spread: float = 4.5
 @export var cluster_radius: float = 2.0
 @export var cluster_delay: float = 0.6
+## Seconds from the first small blast to the last: they go off round the circle.
+@export var cluster_ripple: float = 0.15
 @export var cluster_damage: float = 0.6
 @export var recover: float = 0.5

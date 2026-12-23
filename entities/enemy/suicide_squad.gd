@@ -3,6 +3,8 @@ extends SkillEnemy
 ## leaves the ground burning. Without one (the cave's bombers) it lights its fuse on contact as before.
 
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
+const Fx := preload("res://art/vfx/enemy_move_fx.gd")
+const BLAST_LOOK := preload("res://art/materials/enemy_blast.tres")
 const CROUCH_CLIP := &"move/Jump_Start"
 const AIR_CLIP := &"move/Jump_Idle"
 ## Share of the crouch clip where the unit is lowest.
@@ -152,6 +154,7 @@ func _blow_up() -> void:
 				maxi(1, roundi(get_explode_damage() * numbers.fire_damage)))
 		get_parent().add_child(pool)
 		pool.global_position = global_position
+	Fx.ring(get_parent(), global_position, get_explode_radius(), BLAST_LOOK, 0.12, has_elite_skill())
 	_self_destruct()
 
 
