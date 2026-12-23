@@ -47,21 +47,31 @@ const CRACKED: Array[ShaderMaterial] = [
 
 func _enter_tree() -> void:
 	if not RunLoader.has_pending():
-		var config := RunLoader.build_config(RunLoader.saved_meta_levels())
-		RunLoader.snapshot_skill_collection(config)
-		config.tutorial = false
-		config.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
-		RunLoader.mode_id = GameModeData.DARK_POINT
-		RunLoader.hand_over(config)
-	var holder := get_node(^"LevelHolder")
+		RunLoader.hand_over(new_config())
+	lay_level(self)
+
+
+## A run of this mode with the meta levels and skill cards of the account.
+static func new_config() -> RunConfig:
+	var config := RunLoader.build_config(RunLoader.saved_meta_levels())
+	RunLoader.snapshot_skill_collection(config)
+	config.tutorial = false
+	config.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
+	RunLoader.mode_id = GameModeData.DARK_POINT
+	return config
+
+
+## Swaps the arena under a main.tscn for this map, with its waves. Call it as main enters the tree.
+static func lay_level(main: Node) -> void:
+	var holder := main.get_node(^"LevelHolder")
 	var arena := holder.get_node(^"Level")
 	holder.remove_child(arena)
 	arena.free()
 	look_into_cracks(not PhoneInput.enabled)
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
-	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
-	dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
+	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
+	dress_waves(main.get_node(^"Gameplay/WaveManager") as WaveManager)
 
 
 ## The cracks with walls that turn with the camera cost too much on a phone: there they are only lit.
@@ -70,11 +80,15 @@ static func look_into_cracks(deep: bool) -> void:
 		material.set_shader_parameter(&"parallax", 1.0 if deep else 0.0)
 
 
+func _ready() -> void:
+	dress_hud(self)
+
+
 ## The Dark Seals under the status plate, which carries them along on a phone; the names of this map's bosses for
 ## the parts of the HUD that show one; and the smear of a blinded commander.
-func _ready() -> void:
-	add_child(BlindVeil.new())
-	var hud := find_child("Hud", true, false)
+static func dress_hud(main: Node) -> void:
+	main.add_child(BlindVeil.new())
+	var hud := main.find_child("Hud", true, false)
 	if hud == null:
 		return
 	hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
