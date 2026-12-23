@@ -1,26 +1,23 @@
 class_name DuelistWave
 extends DemonWave
-## The blade of force the Abyss Duelist sends off: a sickle that rides low over the ground with a mane of fire standing up
-## behind it, highest in the middle, thinner sickles left in its wake and the ground scorched under it. Where it ends it
-## bursts into flame and chips. It hits as every DemonWave does.
+## The force the Abyss Duelist sends off along the ground: a front of fire as wide as what it hits, highest in the middle
+## and bent back at its ends, that leaves the ground scorched. Where it ends it goes up in flame and chips. No blade of its
+## own is drawn. It hits as every DemonWave does.
 
-## Degrees of its arc, and its depth and thickness against half its width.
+## Degrees of the arc its front is bent to, and metres from its first tongues to its last.
 const ARC := 140.0
-const DEPTH := 0.38
-const THICK := 0.22
+const DEPTH := 1.3
 const HOVER := 0.55
-## Degrees its back is raised.
-const TIP := 24.0
-const MANE_LOOK := preload("res://art/materials/abyss_blade_fire.tres")
-const TONGUES := 34
-## Metres the mane is high in the middle and at its ends, and how wide a tongue is.
-const MANE_HIGH := 2.7
-const MANE_LOW := 0.8
+const FIRE_LOOK := preload("res://art/materials/abyss_blade_fire.tres")
+const TONGUES := 52
+## Metres the fire is high in the middle and at its ends, and how wide a tongue is.
+const FIRE_HIGH := 2.7
+const FIRE_LOW := 0.8
 const TONGUE_WIDE := 1.5
-## Metres from one thing it leaves behind to the next: a thin sickle, a scorched patch.
+## Metres from one scorched patch to the next.
 const WAKE_STEP := 1.5
 
-var _mane: MultiMeshInstance3D
+var _fire: MultiMeshInstance3D
 var _left_at := 0.0
 var _round_by := 1.0
 
@@ -30,29 +27,26 @@ func send(from: Vector3, way: Vector3, speed: float, length: float, radius: floa
 	super(from, way, speed, length, radius, strike, look, fx, depth)
 	scale = Vector3.ONE
 	_round_by = radius / sin(deg_to_rad(ARC * 0.5))
-	_crescent.mesh = AbyssShapes.crescent(_round_by, ARC, radius * DEPTH, radius * THICK, 0.5, 1.0)
-	_crescent.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TIP)), Vector3(0.0, HOVER, 0.0)) \
-			* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -_round_by * 0.92))
-	ShaderParams.set_param(_crescent, &"share", 1.0)
-	ShaderParams.set_param(_crescent, &"tail", 90.0)
-	_raise_mane()
+	_light()
 	_trail(AbyssSparks.Kind.EMBER, 30, 3.5)
 	_trail(AbyssSparks.Kind.SMOKE, 16, 1.2)
 
 
-## Fire along the back of the sickle, blown backward by its run.
-func _raise_mane() -> void:
-	_mane = AbyssFire.bed(TONGUES, MANE_LOOK)
-	add_child(_mane)
-	_look.paint(_mane)
+## Tongues all over the front, blown backward by its run: low ones ahead, the tall ones behind them.
+func _light() -> void:
+	_fire = AbyssFire.bed(TONGUES, FIRE_LOOK)
+	add_child(_fire)
+	_look.paint(_fire)
 	for i in TONGUES:
 		var share := (i + 0.5) / TONGUES
-		var angle := deg_to_rad(ARC * 0.92) * (0.5 - share)
+		var angle := deg_to_rad(ARC) * (0.5 - share)
 		var out := Vector3(sin(angle), 0.0, cos(angle))
-		var at := out * (_round_by - _radius * DEPTH * randf_range(0.2, 0.75)) + Vector3(0.0, 0.15, -_round_by * 0.92)
-		var high := lerpf(MANE_LOW, MANE_HIGH, pow(sin(PI * share), 1.4)) * randf_range(0.7, 1.15)
-		AbyssFire.set_tongue(_mane, i, at, Vector3(-out.x * 0.15, 1.0, -0.75).normalized(), Vector3.FORWARD, high, TONGUE_WIDE * randf_range(0.7, 1.1),
-				1.0 - absf(share - 0.5))
+		# By turns in three rows.
+		var back := (i % 3) / 2.0
+		var at := out * (_round_by - DEPTH * (back + randf_range(-0.1, 0.1))) + Vector3(0.0, 0.0, -_round_by * 0.92)
+		var high := lerpf(FIRE_LOW, FIRE_HIGH, pow(sin(PI * share), 1.4)) * lerpf(0.5, 1.0, back) * randf_range(0.8, 1.15)
+		AbyssFire.set_tongue(_fire, i, at, Vector3(-out.x * 0.15, 1.0, -0.6).normalized(), Vector3.FORWARD, high, TONGUE_WIDE * randf_range(0.75, 1.15),
+				1.0 - back * 0.5)
 
 
 ## Left behind it over its whole width.
@@ -70,16 +64,13 @@ func _trail(kind: AbyssSparks.Kind, count: int, speed: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	ShaderParams.set_param(_crescent, &"clock", _run * 0.12)
-	if _mane == null:
+	if _fire == null:
 		return
-	ShaderParams.set_param(_mane, &"clock", _run * 0.09)
-	ShaderParams.set_param(_mane, &"power", clampf(_run / 1.2, 0.05, 1.0) * clampf(_left / THIN_OUT, 0.3, 1.0))
+	ShaderParams.set_param(_fire, &"clock", _run * 0.09)
+	ShaderParams.set_param(_fire, &"power", clampf(_run / 1.2, 0.05, 1.0) * clampf(_left / THIN_OUT, 0.3, 1.0))
 	if _run - _left_at < WAKE_STEP or is_queued_for_deletion():
 		return
 	_left_at = _run
-	var middle := global_position - _way * _round_by * 0.92
-	AbyssBlade.sweep(get_parent(), middle + Vector3.UP * 0.4, _way, _round_by * 0.97, ARC * 0.9, _look, _radius * 0.16, 0.2, 0.0, 0.02).linger(0.22)
 	for i in 2:
 		var side := randf_range(-0.75, 0.75)
 		var from := global_position + _way.cross(Vector3.UP) * _radius * side - _way * (WAKE_STEP + absf(side) * _radius * 0.5)
