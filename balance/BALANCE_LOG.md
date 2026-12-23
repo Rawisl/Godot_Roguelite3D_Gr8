@@ -381,3 +381,22 @@ Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B,
 ### Số liệu
 - Mô hình sau đổi: người chơi trung bình hạ boss wave 15 / 20 / 25 / 30 trong 64.7 / 63.3 / 112.5 / 94.5 s (trước: 43.1 / 42.2 / 56.3 / 47.3 s).
 - Chưa chạy bot sau đổi.
+
+## 2026-12-23: chiêu của 10 loại quân map 1 và quân tinh anh
+
+### Lý do
+- Quân thường chỉ đi tới và đánh, tinh anh chỉ to và trâu hơn. Mỗi loại có cách đánh riêng, tinh anh có chiêu riêng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số của từng chiêu (tầm, thời gian báo, hồi chiêu, bội số damage) | `data/enemies/skills/*.tres`, mặc định trong `common/enemy_skills/` | không có | xem từng file; damage là bội số đòn thường của quân đó |
+| Khoảng cách Sát thủ hiện hình | `data/enemies/assassin.tres` (`stealth_reveal_radius`) | luôn ẩn với tháp | hiện trong 6 m quanh Chỉ huy |
+| Số quân cùng tung chiêu vào Chỉ huy | `GameConfig.enemy_skill_max_casters` | không có | 3 |
+
+Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đổi. Máu, damage và cột trong `balance.xlsx` không đổi.
+
+### Số liệu
+- Bot nhóm quái (`tests/run_group_bot.ps1`), 8 seed mỗi ô, tỉ lệ Chỉ huy chết trước -> sau: 3 quân C 0/48 -> 0/48; 5 quân có B 2/40 -> 2/40; 10 quân 27/48 -> 31/48 (mục tiêu 55-85%).
+- Cùng bot với một con tinh anh trong nhóm, 6 seed: 3 quân C 0/36 -> 0/36; 5 quân có B 6/30 -> 4/30.
+- Chưa đo riêng Lực sĩ và Hiệp sĩ tinh anh, và chưa có số của người chơi thật.
