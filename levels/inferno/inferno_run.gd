@@ -1,18 +1,34 @@
 extends "res://tests/cheat_main.gd"
 ## A playtest run on the inferno map (open inferno_run.tscn and press F6): the real run with the
-## level swapped, on the playtest rules of tests/cheat_main. The waves and enemies are still the
-## campaign's: the inferno has none of its own yet.
+## level, waves and monsters swapped (inferno_game.gd), on the playtest rules of tests/cheat_main:
+## nothing is saved, PageUp opens the cheat panel, and the meta shop levels of the save apply.
 
-const LEVEL := preload("res://levels/inferno/inferno_level.tscn")
+const InfernoGame := preload("res://levels/inferno/inferno_game.gd")
+const InfernoCheat := preload("res://levels/inferno/inferno_cheat.gd")
 
 
 func _enter_tree() -> void:
-	var holder := get_node(^"LevelHolder")
-	var arena_level := holder.get_node(^"Level")
-	holder.remove_child(arena_level)
-	arena_level.free()
-	var level := LEVEL.instantiate()
-	holder.add_child(level)
-	# The run scene points the spawner at the arena's marker.
-	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
+	InfernoGame.dress_run(self)
 	super()
+
+
+## The panel lists the campaign's units; the inferno's are added so any can be called in, and the
+## inferno gets a page of its own beside it (inferno_cheat.gd).
+func _ready() -> void:
+	super()
+	var panel := get_node(^"CheatPanel")
+	for scene: PackedScene in InfernoGame.UNITS.values():
+		panel.call(&"add_summon_scene", scene)
+	var page := InfernoCheat.new()
+	page.name = "InfernoCheat"
+	page.panel = panel
+	add_child(page)
+
+
+## The inferno's own rules, not the campaign's the menu leaves in RunLoader.
+func _run_config() -> RunConfig:
+	RunLoader.mode_id = GameModeData.INFERNO
+	var config := super()
+	# A scene opened with F6 has no config waiting, and the one built for it plays by the endless rules.
+	config.mode = GameModeData.load_mode(GameModeData.INFERNO)
+	return config

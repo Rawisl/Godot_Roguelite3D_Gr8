@@ -7,6 +7,7 @@ const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
+const INFERNO := &"inferno"
 const PATH := "res://data/config/game_modes/%s.tres"
 
 @export var id: StringName = ENDLESS
