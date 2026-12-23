@@ -8,6 +8,7 @@ const Thread_ := preload("res://levels/inferno/enemies/spider_thread.gd")
 const Fist := preload("res://levels/inferno/enemies/ember_fist.gd")
 const Fissure := preload("res://levels/inferno/enemies/fissure.gd")
 const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
+const Blow := preload("res://levels/inferno/enemies/blow_fx.gd")
 
 var passes := 0
 var fails := 0
@@ -40,6 +41,7 @@ func _ready() -> void:
 	await test_fire_golem()
 	await test_lava()
 	await test_basalt()
+	await test_blows()
 	await test_bench()
 	test_sounds()
 	print("=======================================================")
@@ -111,11 +113,15 @@ func test_slime() -> void:
 	_put("fire_slime", Vector3(4, 0, 0))
 	var watcher := _put("crimson_elemental", Vector3(3, 0, 4))
 	watcher.set_physics_process(false)
-	var merged := await _until(func() -> bool: return _living("fire_slime").size() == 1, 10.0)
+	await _seconds(3.0)
+	check(_living("fire_slime").size() == 2 and not a.is_ready_to_merge(),
+			"Fresh slimes do not merge where they appeared")
+	var merged := await _until(func() -> bool: return _living("fire_slime").size() == 1, 12.0)
 	check(merged, "Two slimes that meet become one")
 	var big: Enemy = _living("fire_slime")[0] if merged else a
 	check(big.level == 2 and big.health.max_hp == base * 2, "The big slime has both their health (%d)" % big.health.max_hp)
 	check(watcher.fed == 0 and watcher._coming == 0, "A merge is no death for the crimson elemental")
+	check(not big.is_ready_to_merge(), "A slime that has just swallowed one waits before the next")
 
 
 func test_spider() -> void:
@@ -215,24 +221,35 @@ func _wall_at(at: Vector3, way: Vector3) -> StaticBody3D:
 func test_wolf() -> void:
 	await _field()
 	var wolf := _put("ash_wolf", Vector3(3, 0, 0))
+	var shades := func() -> Array:
+		return _living("ash_wolf").filter(func(node: Node) -> bool: return node.shade)
 	check(await _until(func() -> bool: return wolf.skill == &"circle", 8.0), "The wolf howls and runs rings")
-	var shades: Array = _living("ash_wolf").filter(func(node: Node) -> bool: return node.shade)
-	check(shades.size() == 2, "It is three now, two of them ash")
-	var held: WeakRef = weakref(shades[0])
-	_hit(shades[0], 500, self)
-	check(await _until(func() -> bool: return held.get_ref() == null, 1.0), "A shade goes at any blow")
-	check(wolf.skill == &"circle", "And the real one runs on")
-	_hit(wolf, 10)
-	check(wolf.skill == &"reel", "A blow on the real one leaves it reeling")
-	check(is_equal_approx(wolf.get_resist(Enums.DamageType.PHYSICAL), 1.4), "Reeling, it takes more")
+	var pair: Array = shades.call()
+	check(pair.size() == 2, "It is three now, two of them ash")
+	_hit(pair[0], 500, self)
+	check(not pair[0].is_dead, "A tower's shot goes through a shade")
+	_hit(pair[0], 5)
+	check(shades.call().size() == 1 and wolf.skill in wolf.HUNTING, "One shade cut, and the hunt goes on")
+	_hit(wolf, 5)
+	check(wolf.skill in wolf.HUNTING, "A blow on the real one does not throw it")
+	check(await _until(func() -> bool: return shades.call().size() == 2, 4.0),
+			"The cut shade stands again when the other is left")
+	pair = shades.call()
+	_hit(pair[0], 5)
+	await _seconds(0.5)
+	_hit(pair[1], 5)
+	check(wolf.skill == &"daze", "Both cut close together throw the real one off its feet (%s)" % wolf.skill)
+	check(is_equal_approx(wolf.get_resist(Enums.DamageType.PHYSICAL), 1.4), "Down, it takes more")
 	await _frames(3)
-	check(_living("ash_wolf").size() == 1, "The other shade is gone with it")
-	check(await _until(func() -> bool: return wolf.skill == &"", 4.0), "It gets its feet back")
+	check(_living("ash_wolf").size() == 1, "No shade is left")
+	check(await _until(func() -> bool: return wolf.skill == &"reel", 1.0), "It lies there dazed")
+	check(await _until(func() -> bool: return wolf.skill == &"", 5.0), "It gets its feet back")
 	wolf.skill_cooldown = 0.0
 	var before: int = hero.health.hp
 	check(await _until(func() -> bool: return bench._units.has_node(^"AshBlind"), 12.0), "A shade that pounces blinds")
-	check(await _until(func() -> bool: return hero.health.hp < before, 6.0), "The real pounce bites")
-	check(await _until(func() -> bool: return _living("ash_wolf").size() == 1, 6.0), "No shade is left after the pounces")
+	check(await _until(func() -> bool: return hero.health.hp < before, 8.0), "The real pounce bites")
+	check(await _until(func() -> bool: return _living("ash_wolf").size() == 1 and wolf.skill == &"", 16.0),
+			"A pack nobody breaks gives up on its own")
 
 
 func test_spore() -> void:
@@ -319,6 +336,25 @@ func test_crimson() -> void:
 	await _seconds(0.7)
 	check(hero.health.hp == hp, "Off the mark, it misses")
 
+	await _field(Vector3(-12, 0, 0))
+	var near := _put("crimson_elemental", Vector3(1, 0, 0))
+	var far := _put("crimson_elemental", Vector3(5, 0, 0))
+	var meal := _put("cinder_beetle", Vector3(0, 0, 0))
+	meal.skill_cooldown = 60.0
+	_hit(meal, 9999)
+	check(await _until(func() -> bool: return near.fed == 1, 3.0) and far.fed == 0,
+			"With two about, the nearer one alone takes the ember")
+	near.apply_commander_taunt(hero, 30.0)
+	far.apply_commander_taunt(hero, 30.0)
+	hero.global_position = Vector3(3, hero.global_position.y, 4)
+	var together := [false]
+	var waited := 0
+	while waited < 360:
+		await _frames(1)
+		waited += 1
+		together[0] = together[0] or near.skill == &"charge" and far.skill == &"charge"
+	check(not together[0], "Two never throw themselves at once")
+
 
 func test_flame() -> void:
 	await _field(Vector3(-12, 0, 0))
@@ -337,6 +373,14 @@ func test_flame() -> void:
 	_hit(flame, 9999)
 	check(await _until(func() -> bool: return not beetle.has_node(^"FireBuff"), 8.0), "The fire burns out")
 	check(is_equal_approx(beetle.speed_multiplier, 1.0), "And the ally is as it was")
+
+	await _field()
+	flame = _put("flame_elemental", Vector3(7, 0, 0))
+	flame.skill_cooldown = 60.0
+	flame.apply_commander_taunt(hero, 30.0)
+	check(await _until(func() -> bool: return get_tree().get_nodes_in_group(&"projectile").any(
+			func(bolt: Node) -> bool: return bolt.source == flame), 6.0), "It shoots bolts of fire from range")
+	check(flame.flat_distance(hero.global_position) > 4.0, "Without walking up to do it")
 
 	await _field()
 	flame = _put("flame_elemental", Vector3(3, 0, 0))
@@ -399,6 +443,10 @@ func test_basalt() -> void:
 	var golem := _put("basalt_golem", Vector3(2, 0, 0))
 	await _frames(5)
 	check(_hit(golem, 100) == 20, "Its hide turns all but a fifth")
+	_hit(golem, golem.health.max_hp - 150)
+	check(not golem.cracked, "Short of its health in blows, the hide holds")
+	_hit(golem, 100)
+	check(golem.cracked, "Battered enough, it splits without a stone")
 
 	# Armoured: it rolls over the commander and leaps onto it.
 	await _field()
@@ -439,6 +487,26 @@ func test_basalt() -> void:
 
 
 ## Every entry of the bench runs for a while on its own, then is cleared in the middle of it.
+func test_blows() -> void:
+	for id: StringName in Blow.KINDS:
+		await _field(Vector3(-4, 0, 0))
+		var unit := _put(String(id), hero.global_position + Vector3(1.3, 0, 0))
+		unit.current_target = hero
+		unit.face(hero.global_position)
+		var before: int = bench._units.get_child_count()
+		unit._execute_melee_strike()
+		check(bench._units.get_child_count() > before, "The %s's plain blow leaves its mark" % id)
+	await _field(Vector3(-4, 0, 0))
+	await _seconds(1.5)
+	var crab := _put("magma_crab", hero.global_position + Vector3(6, 0, 0))
+	var count: int = bench._units.get_child_count()
+	check(crab.strike_hero(hero.global_position, 1.0, 0.5, 0.0) and bench._units.get_child_count() > count,
+			"A skill that lands sparks on the commander")
+	count = bench._units.get_child_count()
+	check(not crab.strike_hero(hero.global_position + Vector3(9, 0, 0), 1.0, 0.5, 0.0)
+			and bench._units.get_child_count() == count, "And one that misses does not")
+
+
 func test_bench() -> void:
 	bench.auto = true
 	for i in bench.ROSTER.size():

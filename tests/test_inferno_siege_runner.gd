@@ -7,6 +7,7 @@ extends Node
 
 const RUN := preload("res://levels/inferno/inferno_run.tscn")
 const Director := preload("res://levels/inferno/siege_director.gd")
+const InfernoGame := preload("res://levels/inferno/inferno_game.gd")
 const Wagon := preload("res://levels/inferno/siege_wagon.gd")
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 const Decor := preload("res://levels/inferno/inferno_decor.gd")
@@ -35,14 +36,18 @@ func _ready() -> void:
 	waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	director = run.find_child("SiegeDirector", true, false)
 	check(waves != null and director != null, "The inferno run has a wave manager and a siege director")
+	test_waves()
 	test_rolls()
 	test_sites()
 	test_throwers_at_start()
 	await test_wagon()
 	await test_wagon_at_gate()
+	await test_queue()
 	await test_engine_repaired()
 	await test_engine_taken()
 	await test_hitboxes()
+	await test_apart()
+	await test_cheat()
 	test_sounds()
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -136,6 +141,33 @@ func _hurry_wagons() -> void:
 		entry.wait = 0.0
 
 
+func test_waves() -> void:
+	print("\n[GROUP 0] The inferno's own waves")
+	check(run.get_node(^"Gameplay/RunState").mode.id == GameModeData.INFERNO and waves.wave_script == InfernoGame.WAVES,
+			"The run plays the inferno's rules and waves")
+	var bad := PackedStringArray()
+	for wave in range(1, GameConfig.victory_wave + 1):
+		var units := waves.generate_wave_composition(wave, waves.run_seed)
+		if units.is_empty() or units.any(func(unit: Dictionary) -> bool: return not InfernoGame.UNITS.has(unit.id)):
+			bad.append(str(wave))
+	check(bad.is_empty(), "Every wave sends inferno monsters and nothing else %s" % ", ".join(bad))
+	check(waves.get_boss_id(5) == &"bulwark" and waves.get_boss_id(10) == &"skeletal_centipede",
+			"The campaign's bosses stand in on the boss waves")
+	for id: StringName in [&"fire_slime", &"cinder_beetle"]:
+		check(not director._about(InfernoGame.UNITS[id]).fighter, "%s is never picked to work a thrower" % id)
+	for id: StringName in [&"fire_golem", &"lava_elemental", &"basalt_golem"]:
+		check(director._about(InfernoGame.UNITS[id]).hp >= Director.TOO_BIG, "%s is too big for a wagon" % id)
+	var short: Array[int] = []
+	for wave in range(Director.FIRST_CATAPULT.x, 31):
+		if wave % GameConfig.boss_wave_interval == 0:
+			continue
+		var fighters := waves.generate_wave_composition(wave, waves.run_seed).filter(
+				func(unit: Dictionary) -> bool: return director._about(InfernoGame.UNITS[unit.id]).fighter)
+		if fighters.size() < Director.SAPPERS:
+			short.append(wave)
+	check(short.is_empty(), "Every wave a thrower can be taken on has sappers to send (short: %s)" % str(short))
+
+
 func test_hitboxes() -> void:
 	print("\n[GROUP 7] Hitboxes")
 	await _start(Director.first_wagon_wave(waves.run_seed))
@@ -175,6 +207,53 @@ func test_hitboxes() -> void:
 			reached += 1
 	check(stopped.min() >= Catapult.BODY_RADIUS, "Nothing walks into the machine (nearest %.1f m)" % stopped.min())
 	check(reached == 8, "The commander's blade reaches the demons' one from every side (%d of 8)" % reached)
+	await _hull_stays(engine, hero)
+
+
+## Everything that moves a demon, tried on the hit box of their thrower.
+func _hull_stays(engine: Catapult, hero: Node3D) -> void:
+	var hull := engine.hull
+	hull.health.max_hp = 1000000
+	hull.health.hp = 1000000
+	var home := engine.global_position
+	var off := func() -> float: return hull.global_position.distance_to(home)
+	hero.global_position = home + Vector3(-8.0, 0.1, 0.0)
+	await _seconds(1.0)
+	check(off.call() < 0.05, "Left alone, its hit box stands on the engine (%.2f m off)" % off.call())
+	var before: float = off.call()
+	for i in 10:
+		# As the commander's sword lands: a poise hit that does not break it, and a small shove.
+		var blow := DamageInfo.new(1, Enums.DamageType.PHYSICAL, hero, 0.0, Vector3.RIGHT)
+		blow.sword_knockback = 0.5
+		blow.poise_damage = 1
+		hull.take_damage(blow)
+		hull.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, hero, 5.0, Vector3.RIGHT))
+		await _frames(4)
+	check(off.call() < 0.05, "Sword blows and knockback do not shift it (%.2f m off, %.2f before)" % [off.call(), before])
+	hull.apply_skill_slide(Vector3(3.0, 0.0, 1.0), 0.2, true)
+	hull.apply_displacement(Vector3.RIGHT, 3.0)
+	await _seconds(0.5)
+	check(off.call() < 0.05, "Nor do a skill's pull and push (%.2f m off)" % off.call())
+	var crowd: Array[Node] = []
+	for i in 12:
+		var foe := InfernoGame.UNITS[&"magma_crab"].instantiate() as Enemy
+		foe.position = home + Vector3(0.1 * (i % 3), 0.0, 0.1 * (i % 4))
+		director.get_parent().add_child(foe)
+		crowd.append(foe)
+	var worst := 0.0
+	for i in 90:
+		await _frames(1)
+		worst = maxf(worst, off.call())
+	check(worst < 0.05, "Nor does a crowd piled on it (%.2f m off at worst)" % worst)
+	for foe in crowd:
+		foe.queue_free()
+	hull.global_position = home + Vector3(2.5, 0.0, 0.0)
+	await _frames(2)
+	check(off.call() < 0.05, "Carried off by anything else, it goes back (%.2f m off)" % off.call())
+	var hp: int = hull.health.hp
+	hull.apply_burn(100.0, 2.0, Enums.DamageType.MAGIC, hero)
+	await _seconds(2.5)
+	check(hull.health.hp < hp, "Held still, a burn still eats at it")
 
 
 func test_sounds() -> void:
@@ -224,8 +303,82 @@ func test_sites() -> void:
 func test_throwers_at_start() -> void:
 	print("\n[GROUP 2b] The throwers as the run finds them")
 	check(director._engines.size() == 2 and director._engines.all(func(e: Catapult) -> bool:
-		return e.stage == Catapult.Stage.BROKEN and e.ready_wave == Catapult.FIRST_READY_WAVE and e.visible),
-			"Two stand on the field from the start, broken")
+		return e.stage == Catapult.Stage.BROKEN and e.visible), "Two stand on the field from the start, broken")
+	check(director._engines[1].ready_wave - director._engines[0].ready_wave >= Catapult.APART_WAVES,
+			"They are mended on different waves (%d and %d)" % [director._engines[0].ready_wave,
+			director._engines[1].ready_wave])
+
+
+func test_cheat() -> void:
+	print("\n[GROUP 10] The inferno's cheat page")
+	await _start(21, 999)
+	await _only()
+	ScreenManager.close_all_dialogs()
+	var panel := run.get_node(^"CheatPanel") as CanvasLayer
+	var cheat := run.get_node(^"InfernoCheat")
+	panel.toggle_panel()
+	check(cheat._page.visible and cheat._page.is_in_group(&"frees_cursor"), "Its page opens with the panel and frees the cursor")
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	hero.global_position = Vector3(5.0, 0.1, 12.0)
+	cheat._unit.select(cheat._ids.find(&"crimson_elemental"))
+	cheat._count.select(1)
+	cheat._summon()
+	await _frames(3)
+	var called := get_tree().get_nodes_in_group(&"enemy").filter(func(node: Node) -> bool:
+		return node.data.id == &"crimson_elemental" and node.global_position.distance_to(hero.global_position) < 14.0)
+	check(called.size() == 3, "Three called in stand by the commander (%d)" % called.size())
+	cheat._mend_engines()
+	check(director._engines.all(func(e: Catapult) -> bool:
+		return e.stage == Catapult.Stage.READY and e.stones == Catapult.OUR_STONES), "Both throwers are mended")
+	cheat._break_engines()
+	check(director._engines.all(func(e: Catapult) -> bool: return e.stage == Catapult.Stage.BROKEN), "And broken")
+	var rolling: int = director._wagons.size()
+	cheat._send_wagon()
+	check(director._wagons.size() == rolling + 1, "A wagon is sent")
+	cheat._send_sappers()
+	check(director._target != null and director._crew.size() == Director.SAPPERS, "Sappers are sent")
+	cheat._clear_wave()
+	await _seconds(1.5)
+	var left := get_tree().get_nodes_in_group(&"enemy").filter(func(node: Node) -> bool: return not node.is_dead)
+	check(left.is_empty(), "The wave is cleared (%d left)" % left.size())
+	cheat._unit.select(cheat._ids.find(&"flame_elemental"))
+	ScreenManager.close_all_dialogs()
+	await cheat._fight_first()
+	await _frames(3)
+	check(waves.current_wave == 16 and waves.wave_state == Enums.WaveState.COMBAT,
+			"It fights the first wave with the chosen monster (wave %d, state %d)" % [waves.current_wave, waves.wave_state])
+	panel.toggle_panel()
+	check(not cheat._page.visible and not cheat._page.is_in_group(&"frees_cursor"), "Closed, the cursor is the game's")
+
+
+## Takes the rest of the wave off the field and out of the queue, keep apart.
+func _only(keep: Enemy = null) -> void:
+	waves.spawn_queue.clear()
+	waves._spawn_waves.clear()
+	waves._spawn_group_starts.clear()
+	waves._spawn_delays.clear()
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if node != keep:
+			node.queue_free()
+	await _frames(3)
+
+
+func test_apart() -> void:
+	print("\n[GROUP 9] Strong ones are not set down side by side")
+	await _start(21, 999)
+	await _only()
+	var scene := waves.get_enemy_scene(&"crimson_elemental")
+	var at := waves.get_wave_zones(21)[0].global_position
+	at.y = 0.1
+	var one := waves.spawn_wave_unit(scene, 21, at)
+	var two := waves.spawn_wave_unit(scene, 21, at + Vector3(0.0, 0.0, 1.0))
+	check(signf(one.global_position.z) != signf(two.global_position.z),
+			"The second crimson elemental takes the other trench (z %.0f and %.0f)"
+			% [one.global_position.z, two.global_position.z])
+	check(two.lane_path == waves.get_zone_lane_curve(two.spawn_zone_area) and two.lane_path != one.lane_path,
+			"And walks that trench")
+	check(director._about(scene).kin and not director._about(scene).fighter,
+			"It rides no wagon and goes out as no sapper")
 
 
 func test_wagon() -> void:
@@ -240,6 +393,8 @@ func test_wagon() -> void:
 	var held := wagon.share.size()
 	check(held > 0 and waves.enemies_alive >= 1, "It carries %d of the wave and counts in it" % held)
 	check(not wagon.visible and not wagon.is_in_group(&"enemy"), "It waits out of sight before setting off")
+	# Nothing else of the wave comes out to stand in the way of the shove.
+	await _only(wagon)
 	_hurry_wagons()
 	await _frames(3)
 	check(wagon.visible and wagon.is_in_group(&"enemy") and wagon.can_be_targeted(), "It sets off and can be hit")
@@ -292,6 +447,10 @@ func test_wagon_at_gate() -> void:
 	check(absf(wagon.global_position.z) > 1.8, "It stands to its trench's side of the gate (z %.1f)" % wagon.global_position.z)
 	check(wagon.share.is_empty() and waves.total_wave_enemies == total + 3, "Everything left jumps out at once")
 	check(wagon._count.visible and wagon._count.text.begins_with("HÚC"), "It counts down to the next blow")
+	var stand := wagon.global_position
+	wagon.global_position = stand + Vector3(-1.0, 0.0, 3.0)
+	await _frames(3)
+	check(wagon.global_position.distance_to(stand) < 0.1, "Pushed out of its place, it is back at once")
 	hp = fortress.health.hp
 	await _seconds(Wagon.RAM_EVERY * 2.0)
 	check(hp - fortress.health.hp >= blow * 2 and waves._wave_units.has(wagon),
@@ -302,6 +461,25 @@ func test_wagon_at_gate() -> void:
 	hp = fortress.health.hp
 	await _seconds(Wagon.RAM_EVERY + 1.0)
 	check(not waves._wave_units.has(wagon) and not is_instance_valid(wagon), "Broken, it leaves the wave and is gone")
+
+
+## Units taken for a wagon or as sappers leave the rest of the queue with its own pauses.
+func test_queue() -> void:
+	print("\n[GROUP 4b] The queue keeps its pauses")
+	await _start(2, 999)
+	await _only()
+	var scene := waves.get_enemy_scene(&"fire_slime")
+	for i in 6:
+		waves.spawn_queue.append(scene)
+		waves._spawn_waves.append(2)
+		waves._spawn_delays.append(float(i + 1))
+		waves._spawn_group_starts.append(i % 3 == 0)
+	waves._spawn_delay_armed = false
+	var taken: Array[PackedScene] = director._take(waves, 2, func(seen: int, _scene: PackedScene) -> bool: return seen % 2 == 0)
+	check(taken.size() == 3 and waves.spawn_queue.size() == 3, "Every second unit is taken")
+	# Unit 4 led the second group: its pause passes to unit 5, the next of that group.
+	check(waves._spawn_delays == [1.0, 3.0, 4.0], "Each unit left keeps its pause (%s)" % str(waves._spawn_delays))
+	await _only()
 
 
 func test_engine_repaired() -> void:
@@ -338,7 +516,12 @@ func test_engine_repaired() -> void:
 	check(engine.stage == Catapult.Stage.BROKEN and engine.ready_wave == engine.wave + Catapult.REPAIR_WAVES + 1
 			and not waves._wave_units.has(hull), "Its hull broken, it is a wreck again and leaves the wave")
 	check(not engine.begin_wave(engine.ready_wave - 1) and engine.begin_wave(engine.ready_wave)
-			and engine.stage == Catapult.Stage.READY, "It is mended after two whole waves")
+			and engine.stage == Catapult.Stage.READY, "It is mended after %d whole waves" % Catapult.REPAIR_WAVES)
+	var other := director._engines[1 - director._engines.find(engine)] as Catapult
+	other.stage = Catapult.Stage.BROKEN
+	other.ready_wave = engine.wave + Catapult.REPAIR_WAVES + 1
+	engine._break()
+	check(absi(engine.ready_wave - other.ready_wave) >= Catapult.APART_WAVES, "Two broken together come back apart")
 
 
 func test_engine_taken() -> void:
@@ -411,6 +594,10 @@ func test_engine_taken() -> void:
 	check(engine.stones == Catapult.OUR_STONES - 1, "One press looses one stone and it reloads before the next")
 	await _seconds(Catapult.SWING + 1.6 + 0.3)
 	check(foe.health.hp < foe.health.max_hp, "The stone comes down on the mark")
+	var full := foe.health.max_hp
+	check(engine.stone_damage(foe, 0.0) > full * 0.7 and engine.stone_damage(foe, Catapult.OUR_BLAST) > full * 0.4
+			and engine.stone_damage(foe, 0.0) > engine.stone_damage(foe, Catapult.OUR_BLAST),
+			"A stone takes a share of full health, most where it lands")
 	hero.global_position = engine.global_position + Vector3(Catapult.USE_RADIUS + 4.0, 0.1, 0.0)
 	await _frames(5)
 	check(not engine.manned and not input.attack_override.is_valid() and not engine._mark.visible
