@@ -187,6 +187,14 @@ func _exit_tree() -> void:
 		EventBus.boss_enraged.disconnect(enter_enrage)
 
 
+## A hit of the commander's, whether it gets through or not, has the boss go for it from farther
+## for a while.
+func _remember_attacker(info: DamageInfo) -> void:
+	if info.source != null and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+		provoked_by_player = true
+		provoked_timer = GameConfig.aggro_duration
+
+
 ## Faster movement, quicker stomps and harder hits for the rest of the fight. Idempotent.
 func enter_enrage() -> void:
 	if is_enraged or is_dead:
@@ -352,9 +360,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info == null:
 		return 0
 
-	if info.source != null and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
-		provoked_by_player = true
-		provoked_timer = GameConfig.aggro_duration
+	_remember_attacker(info)
 
 	var effective_damage: int = DamageCalc.resolve(info, self)
 	if effective_damage <= 0:

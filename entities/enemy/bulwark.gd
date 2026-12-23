@@ -254,6 +254,7 @@ func is_absorbing() -> bool:
 func _refuse_hit(info: DamageInfo) -> void:
 	if info == null or not info.is_from_commander():
 		return
+	_remember_attacker(info)
 	if is_spinning():
 		if not info.is_dot:
 			EventBus.damage_immune.emit(self, info)
@@ -306,6 +307,13 @@ func _ready() -> void:
 	# After the measure: the weapons of a style never move where the stomp lands.
 	_gear = BulwarkGear.new(get_node_or_null(^"Model") as Node3D)
 	_set_style(_pick_style())
+
+
+func _exit_tree() -> void:
+	super()
+	# A thrown axe is its parent's child, not its own, and would stay when the boss is freed mid-throw.
+	if _gear != null:
+		_gear.catch_axe()
 
 
 func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave_num: int = 1, p_scale_config: ScaleConfig = null) -> void:
@@ -1557,11 +1565,11 @@ func get_step_hitbox(attack_id: int, step_name: StringName) -> Dictionary:
 			return {"shape": &"sector", "reach": boss_data.combo_slash_range, "arc_deg": boss_data.combo_slash_arc_deg}
 		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.charge_width}
 	if attack_id == RUSH_ID:
-		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.rush_width}
+		return {"shape": &"box", "reach": _rush_strip(), "width": boss_data.rush_width}
 	if attack_id == SPIN_ID:
 		return {"shape": &"circle", "radius": boss_data.spin_radius, "height": boss_data.swing_hit_height, "forward_offset": 0.0}
 	if attack_id == THROW_ID:
-		return {"shape": &"box", "reach": _charge_from.distance_to(_charge_to), "width": boss_data.axe_throw_width}
+		return {"shape": &"box", "reach": _throw_strip(), "width": boss_data.axe_throw_width}
 	if attack_id == NORMAL_ATTACK_ID and step_name == &"SLASH_1H":
 		return {"shape": &"sector", "reach": boss_data.combo_slash_range, "arc_deg": boss_data.combo_slash_arc_deg}
 	if attack_id == COMBO_SLAM_ID:
@@ -1850,6 +1858,16 @@ func _aim_dash(extra: float, longest: float, dash_speed: float, on_foot: bool = 
 	_charge_stopped = false
 
 
+## How far the rush and the throw can hit, so how long their strips are drawn: the shield reaches its
+## width past where the dash stops, the axe half its own past where it turns back.
+func _rush_strip() -> float:
+	return _charge_from.distance_to(_charge_to) + (data as BossData).rush_width
+
+
+func _throw_strip() -> float:
+	return _charge_from.distance_to(_charge_to) + (data as BossData).axe_throw_width * 0.5
+
+
 ## Shield rush: a marked strip, then a dash behind the shield that throws the commander off its feet.
 func play_shield_rush() -> void:
 	_begin_rush(false)
@@ -1864,7 +1882,7 @@ func _begin_rush(from_ai: bool) -> void:
 	_aim_dash(boss_data.rush_overshoot, boss_data.rush_max_distance, boss_data.rush_speed)
 	var speed := _combo_speed()
 	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
-			_charge_from.distance_to(_charge_to), 0.0, boss_data.rush_width, boss_data.rush_windup / speed)
+			_rush_strip(), 0.0, boss_data.rush_width, boss_data.rush_windup / speed)
 	attack_step_started.emit(RUSH_ID, &"RUSH_WINDUP", CLIP_BLOCKING, boss_data.rush_windup / speed)
 	_play_special_clip(CLIP_BLOCKING, speed)
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"charge")
@@ -2027,7 +2045,7 @@ func _begin_throw(from_ai: bool) -> void:
 	_aim_dash(boss_data.axe_throw_overshoot, boss_data.axe_throw_max_distance + boss_data.axe_throw_overshoot, boss_data.axe_throw_speed, false)
 	var speed := _combo_speed()
 	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
-			_charge_from.distance_to(_charge_to), 0.0, boss_data.axe_throw_width, boss_data.axe_throw_windup / speed)
+			_throw_strip(), 0.0, boss_data.axe_throw_width, boss_data.axe_throw_windup / speed)
 	attack_step_started.emit(THROW_ID, &"THROW_WINDUP", CLIP_SLASH_1H, boss_data.axe_throw_windup / speed)
 	_play_special_clip(CLIP_SLASH_1H, speed * THROW_CLIP_RELEASE / maxf(0.1, boss_data.axe_throw_windup))
 

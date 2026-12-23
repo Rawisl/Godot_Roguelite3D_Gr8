@@ -45,9 +45,11 @@ func _ready() -> void:
 	await test_shield_bash()
 	await test_charge()
 	await test_shield_rush()
+	await test_strips_cover_hits()
 	await test_absorb()
 	await test_spin()
 	await test_axe_throw()
+	await test_axe_freed_mid_throw()
 	await test_armor_break()
 	await test_preview()
 	test_gear_is_exported()
@@ -266,6 +268,48 @@ func test_shield_rush() -> void:
 	_done([boss, cmd, ground])
 
 
+## The rush and the throw, each aimed at 6 m and then met by a commander near the end of its strip.
+func test_strips_cover_hits() -> void:
+	var ground := _body(1, Vector3(60, 1, 60), Vector3(0, -0.5, 0))
+	for move: StringName in [Bulwark.MOVE_RUSH, Bulwark.MOVE_THROW]:
+		var rush := move == Bulwark.MOVE_RUSH
+		var reaches: Array[float] = []
+		var record := func(_kind: StringName, _origin: Vector3, _forward: Vector3, reach: float,
+				_arc: float, _width: float, _duration: float) -> void:
+			reaches.append(reach)
+		EventBus.melee_telegraph_started.connect(record)
+		# The commander's capsule is 0.4 m round: past reach + 0.4 nothing may touch it.
+		for past: float in [-0.2, 1.0]:
+			var boss := _make(Bulwark.Style.SHIELD if rush else Bulwark.Style.BUTCHER)
+			var cmd := _commander(Vector3(0, 0, 6))
+			await _settle()
+			reaches.clear()
+			if rush:
+				boss.play_shield_rush()
+			else:
+				boss.play_axe_throw()
+			cmd.position.z = reaches[0] + past
+			await _settle()
+			_run(boss, 3.0)
+			assert_true(cmd.hits == (1 if past < 0.0 else 0), "%s: %.1f m %s the end of the %.1f m strip, %d hit(s)"
+					% [move, absf(past), "short of" if past < 0.0 else "past", reaches[0], cmd.hits])
+			_done([boss, cmd])
+		EventBus.melee_telegraph_started.disconnect(record)
+	_done([ground])
+
+
+func test_axe_freed_mid_throw() -> void:
+	var boss := _make(Bulwark.Style.BUTCHER)
+	var cmd := _commander(Vector3(0, 0, 8))
+	await _settle()
+	boss.play_axe_throw()
+	_run(boss, (boss.data as BossData).axe_throw_windup + 0.1)
+	var axe := boss._gear._flying_axe
+	assert_true(is_instance_valid(axe) and axe.get_parent() == self, "The axe in the air is not the boss's child")
+	_done([boss, cmd])
+	assert_true(axe.is_queued_for_deletion(), "and goes with a boss that is freed mid-throw")
+
+
 func test_absorb() -> void:
 	var boss := _make(Bulwark.Style.SHIELD)
 	var data := boss.data as BossData
@@ -280,7 +324,11 @@ func test_absorb() -> void:
 	boss.play_absorb()
 	_run(boss, data.absorb_windup + 0.1)
 	var before := boss.health.hp
+	boss.provoked_by_player = false
+	boss.provoked_timer = 0.0
 	assert_true(_hit(boss, cmd, 50) == 0 and boss.health.hp == before + 50, "50 damage of the commander heals 50")
+	assert_true(boss.provoked_by_player and is_equal_approx(boss.provoked_timer, GameConfig.aggro_duration),
+			"and the boss remembers who hits it")
 	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL, tower)) == 0
 			and boss.health.hp == before + 50, "A tower neither hurts nor heals it")
 	_hit(boss, cmd, 5000)
