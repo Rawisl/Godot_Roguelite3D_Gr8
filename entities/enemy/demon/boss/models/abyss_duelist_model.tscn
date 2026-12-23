@@ -5,7 +5,6 @@
 
 [node name="AbyssDuelistModel" type="Node3D" unique_id=1582473893]
 script = ExtResource("1_33ao6")
-stride = 1.3
 bob = 0.06
 leg_swing_deg = 32.0
 follow = 20.0

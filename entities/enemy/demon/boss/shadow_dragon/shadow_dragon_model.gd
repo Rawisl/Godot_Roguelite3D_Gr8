@@ -83,7 +83,6 @@ func _process(delta: float) -> void:
 	if _double != null:
 		if _double.is_dead or TimeManager.is_paused:
 			return
-		_phase += _pace() * stride * delta
 	super(delta)
 	if TimeManager.is_paused or (_boss != null and _boss.is_dead):
 		return
@@ -104,12 +103,6 @@ func _process(delta: float) -> void:
 
 func _wanted_turns() -> Dictionary:
 	var turns := _bite_turns() if _double != null else super()
-	var step := sin(_phase) * leg_swing_deg * clampf(_pace() / 2.0, 0.0, 1.0)
-	_add(turns, "ArmL", Vector3(-step, 0, 0))
-	_add(turns, "ArmR", Vector3(step, 0, 0))
-	if _double != null:
-		_add(turns, "LegL", Vector3(step, 0, 0))
-		_add(turns, "LegR", Vector3(-step, 0, 0))
 	var sway := sin(_clock * 2.1) * fin_sway_deg
 	_add(turns, "WingL", Vector3(0, 0, sway))
 	_add(turns, "WingR", Vector3(0, 0, -sway))
@@ -124,10 +117,8 @@ func _bite_turns() -> Dictionary:
 	return turns
 
 
-## Metres a second its body walks at.
-func _pace() -> float:
-	var body: CharacterBody3D = _double if _double != null else _boss
-	return Vector2(body.velocity.x, body.velocity.z).length() if body != null else 0.0
+func _walker() -> Node3D:
+	return _double if _double != null else super()
 
 
 static func _add(turns: Dictionary, part: String, turn: Vector3) -> void:

@@ -34,11 +34,9 @@ func _process(delta: float) -> void:
 
 func _wanted_turns() -> Dictionary:
 	var turns := super()
-	var flying := clampf(_lift / 0.6, 0.0, 1.0)
-	var speed := Vector2(_boss.velocity.x, _boss.velocity.z).length() if _boss != null else 0.0
-	var step := sin(_phase) * leg_swing_deg * clampf(speed / 2.0, 0.0, 1.0) * (1.0 - flying)
-	_add(turns, "ArmL", Vector3(-step + tuck_deg * flying, 0, 0))
-	_add(turns, "ArmR", Vector3(step + tuck_deg * flying, 0, 0))
+	var flying := 1.0 - _on_ground()
+	_add(turns, "ArmL", Vector3(tuck_deg * flying, 0, 0))
+	_add(turns, "ArmR", Vector3(tuck_deg * flying, 0, 0))
 	_add(turns, "LegL", Vector3(tuck_deg * flying, 0, 0))
 	_add(turns, "LegR", Vector3(tuck_deg * flying, 0, 0))
 	return turns

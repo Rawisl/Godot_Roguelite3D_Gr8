@@ -28,7 +28,14 @@ const POSES: Dictionary[StringName, Dictionary] = {
 			"Head": [Vector3(-15, 0, 0), Vector3(-25, 0, 0)]},
 }
 
+## Radians the walk turns by for each metre, for a boss with no legs to measure. One with legs steps as often as its feet
+## need to stay where they are put down: step_pace times that.
 @export var stride: float = 1.6
+@export var step_pace: float = 1.15
+## Metres a foot comes off the ground on its way forward.
+@export var step_height: float = 0.25
+## Its arms are front legs.
+@export var arms_walk: bool = false
 @export var bob: float = 0.1
 @export var leg_swing_deg: float = 26.0
 @export var tail_sway_deg: float = 14.0
@@ -40,6 +47,13 @@ const POSES: Dictionary[StringName, Dictionary] = {
 ## How much of the body's lean back the tail makes up for, so that the end of a long one stays out of the ground.
 @export_range(0.0, 1.0) var tail_level: float = 0.0
 
+## Radians a second a walk never turns faster than, in a dash.
+const FASTEST_STEP := 15.0
+## Faster than this, in metres a second, it did not walk there: it was put there.
+const JUMP_SPEED := 45.0
+## Metres from its middle its feet stand, for the steps it takes to turn on the spot.
+const TURN_RADIUS := 1.5
+
 var _boss: DemonBoss
 var _parts: Dictionary[String, Node3D] = {}
 var _rest: Dictionary[String, Transform3D] = {}
@@ -49,6 +63,10 @@ var _clock := 0.0
 var _lift := 0.0
 var _folded: Array[Node] = []
 var _opened: Array[Node] = []
+## Metres a second it moves over the ground, whatever moves it: its feet, or a move that slides it along.
+var _speed := 0.0
+var _last_place := Vector3.INF
+var _last_turn := 0.0
 
 
 func _ready() -> void:
@@ -90,16 +108,18 @@ func _process(delta: float) -> void:
 	if _boss != null and (_boss.is_dead or TimeManager.is_paused):
 		return
 	_clock += delta
-	var speed := Vector2(_boss.velocity.x, _boss.velocity.z).length() if _boss != null else 0.0
-	_phase += speed * stride * delta
-	var walk := clampf(speed / 2.0, 0.0, 1.0)
+	_measure_speed(delta)
+	_phase += minf(_speed * _step_rate(), FASTEST_STEP) * delta
+	var walk := clampf(_speed / 1.5, 0.0, 1.0)
 	_lift = lerpf(_lift, _boss.lift if _boss != null else 0.0, minf(1.0, delta * 5.0))
 	position.y = _lift + absf(sin(_phase)) * bob * walk
 	var wanted := _wanted_turns()
+	var ground := walk * _on_ground()
 	for part in _parts:
 		var turn: Vector3 = wanted.get(part, Vector3.ZERO)
-		if part == "LegL" or part == "LegR":
-			turn.x += sin(_phase) * leg_swing_deg * walk * (1.0 if part == "LegL" else -1.0)
+		var foot := _foot_of(part)
+		if foot != 0.0:
+			turn.x += sin(_phase) * leg_swing_deg * ground * foot
 		elif part == "Tail":
 			turn.y += sin(_clock * 1.7) * tail_sway_deg
 			turn.x -= minf((wanted.get("Body", Vector3.ZERO) as Vector3).x, 0.0) * tail_level
@@ -107,7 +127,58 @@ func _process(delta: float) -> void:
 			turn.z += sin(_clock * flap_speed) * flap_deg * (1.0 if part == "WingL" else -1.0)
 		_turn[part] = _turn[part].lerp(turn, minf(1.0, delta * follow))
 		var rest := _rest[part]
-		_parts[part].transform = Transform3D(rest.basis * Basis.from_euler(_turn[part] * (PI / 180.0)), rest.origin)
+		# A foot is lifted while it swings forward and stands while the body passes over it.
+		var raised := Vector3.UP * step_height * maxf(0.0, -cos(_phase) * foot) * ground
+		_parts[part].transform = Transform3D(rest.basis * Basis.from_euler(_turn[part] * (PI / 180.0)), rest.origin + raised)
+
+
+## Which way a part swings as the walk begins: 1, -1, or 0 for one that does not walk. A front leg goes against the hind
+## leg of its side.
+func _foot_of(part: String) -> float:
+	match part:
+		"LegL":
+			return 1.0
+		"LegR":
+			return -1.0
+		"ArmL":
+			return -1.0 if arms_walk else 0.0
+		"ArmR":
+			return 1.0 if arms_walk else 0.0
+	return 0.0
+
+
+## 1 with its feet on the ground, 0 in the air.
+func _on_ground() -> float:
+	return 1.0 - clampf(_lift / 0.6, 0.0, 1.0)
+
+
+## The body this model walks for.
+func _walker() -> Node3D:
+	return _boss
+
+
+func _measure_speed(delta: float) -> void:
+	var body := _walker()
+	if body == null or delta <= 0.0:
+		return
+	var place := body.global_position * Vector3(1.0, 0.0, 1.0)
+	var moved := place.distance_to(_last_place) / delta if _last_place.is_finite() else 0.0
+	var turned := absf(angle_difference(_last_turn, body.global_rotation.y)) / delta * TURN_RADIUS
+	_last_place = place
+	_last_turn = body.global_rotation.y
+	if moved > JUMP_SPEED:
+		return
+	_speed = lerpf(_speed, maxf(moved, minf(turned, 3.0)), minf(1.0, delta * 12.0))
+
+
+## Radians of the walk for a metre of ground. Half a round of it carries the body as far as one foot reaches from front
+## to back, so the foot that stands does not slide.
+func _step_rate() -> float:
+	var leg := _parts.get("LegL") as MeshInstance3D
+	if leg == null or leg.mesh == null:
+		return stride
+	var length := -leg.mesh.get_aabb().position.y * leg.global_basis.get_scale().y
+	return step_pace * PI / maxf(2.0 * length * sin(deg_to_rad(leg_swing_deg)), 0.1)
 
 
 func _wanted_turns() -> Dictionary:

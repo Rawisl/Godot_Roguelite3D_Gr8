@@ -5,6 +5,5 @@
 
 [node name="DemonLordModel" type="Node3D" unique_id=841580148]
 script = ExtResource("1_ik5xp")
-stride = 0.85
 
 [node name="Parts" parent="." unique_id=781332840 instance=ExtResource("2_parts")]
