@@ -65,6 +65,9 @@ const CARDS_PER_CHECK := 5
 const DODGE_LEAD := 0.2
 ## Extra distance around a telegraph area that still counts as inside it.
 const DODGE_MARGIN := 0.5
+## A common swing faster than this is not dodged although it shows its cone, so results stay
+## comparable with the runs made when only slow swings showed one.
+const QUICK_SWING := 0.6
 ## Share of max health under which the bot drinks a potion.
 const POTION_AT := 0.4
 ## Units this close to the Fortress are fought first, the boss too.
@@ -630,8 +633,10 @@ func _on_telegraph(_kind: StringName, position: Vector3, radius: float, duration
 
 
 ## Plans a dodge for a telegraphed swing that reaches the commander from the front of the unit.
-func _on_melee_telegraph(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+func _on_melee_telegraph(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		_arc_deg: float, _width: float, duration: float) -> void:
+	if kind == Enemy.SWING_MARK and duration < QUICK_SWING:
+		return
 	if mode != &"frontline" or _commander == null or not is_instance_valid(_commander):
 		return
 	var to := _commander.global_position - origin

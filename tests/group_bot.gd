@@ -30,6 +30,9 @@ const WALK_SPEED := 5.0
 const DODGE_LEAD := 0.2
 ## Extra distance around a telegraph area that still counts as inside it.
 const DODGE_MARGIN := 0.5
+## A common swing faster than this is not dodged although it shows its cone, so results stay
+## comparable with the runs made when only slow swings showed one.
+const QUICK_SWING := 0.6
 
 ## First wave and commander level at its start (target_levels in balance/balance.xlsx) of each block.
 const BLOCK_WAVE := [1, 6, 11, 16, 21, 26]
@@ -253,8 +256,10 @@ func _on_telegraph(_kind: StringName, position: Vector3, radius: float, duration
 
 
 ## Plans a dodge for a telegraphed swing that reaches the commander from the front of the unit.
-func _on_melee_telegraph(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+func _on_melee_telegraph(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		_arc_deg: float, _width: float, duration: float) -> void:
+	if kind == Enemy.SWING_MARK and duration < QUICK_SWING:
+		return
 	if _commander == null or not is_instance_valid(_commander):
 		return
 	var to := _commander.global_position - origin

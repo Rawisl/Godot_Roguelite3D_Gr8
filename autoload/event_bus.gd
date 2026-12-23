@@ -96,7 +96,7 @@ signal boss_hp_changed(armor_hp: int, core_hp: int, phase: StringName)
 signal boss_phase_changed(phase: StringName)  # ARMORED | TRANSITION | EXPOSED
 signal boss_enraged  # once per boss wave, when boss_timer reaches 0 with the boss still alive
 signal telegraph_started(kind: StringName, position: Vector3, radius: float, duration: float)
-## Wind-up of a boss melee swing: a sector of arc_deg (width 0) or a box width wide,
+## Wind-up of a melee swing (a boss, or any unit swinging at the commander): a sector of arc_deg (width 0) or a box width wide,
 ## reach long, laid from origin along forward, filling until the hit in duration game seconds.
 signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		arc_deg: float, width: float, duration: float)
@@ -105,6 +105,9 @@ signal band_telegraph_started(kind: StringName, position: Vector3, inner: float,
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
+## The telegraph of this kind laid at position now starts at new_position, elapsed game seconds into
+## its wind-up: its unit was pushed, or its wind-up held for a moment.
+signal telegraph_updated(kind: StringName, position: Vector3, new_position: Vector3, elapsed: float)
 ## The strip or cone of this kind laid at this position turns to forward while its attack still aims.
 signal telegraph_turned(kind: StringName, position: Vector3, forward: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)

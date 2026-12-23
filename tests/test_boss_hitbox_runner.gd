@@ -397,7 +397,7 @@ func test_tc7_locked_area_when_boss_turns() -> void:
 func test_tc9_boss_skips_common_swing_cone() -> void:
 	print("
 [TC9] A boss winding up at the commander does not add the common swing cone")
-	var long_windup := Enemy.TELEGRAPH_MIN_WINDUP + 1.0
+	var long_windup := 1.6
 	var melee: Array = []
 	var callbacks := _watch_telegraphs([], melee)
 

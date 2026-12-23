@@ -1,8 +1,9 @@
 class_name TelegraphFxManager
 extends Node
-## Boss AoE telegraphs: a red ring on the ground for every EventBus.telegraph_started, and a
-## sector or box in front of the boss for every EventBus.melee_telegraph_started (slash, stab),
-## and a ring with a clear middle for every EventBus.band_telegraph_started.
+## Attack telegraphs: a red ring on the ground for every EventBus.telegraph_started, a sector or
+## box in front of the attacker for every EventBus.melee_telegraph_started (slash, stab, the swing
+## of a common enemy), and a ring with a clear middle for every EventBus.band_telegraph_started.
+## EventBus.telegraph_updated moves one whose attacker was pushed, telegraph_turned turns one that still aims.
 ## The area fills from the centre and a countdown arc sweeps round over the wind-up, so the
 ## hit time reads without sound. Drawn without depth test, so nothing hides it.
 ## Runs on game time: it follows x2 / x3 and holds while the game is paused, like the wind-up.
@@ -18,6 +19,11 @@ const SHAPE_BOX := 2
 
 ## Colour, line and hatching are tuned in this material; radius, progress and fade are set per ring.
 @export var ring_material: ShaderMaterial = preload("res://art/materials/telegraph_ring.tres")
+## Fainter look for the quick swing of a common enemy: up to eight overlap round the commander, and
+## a heavy swing or a boss attack has to stand out over them.
+@export var swing_material: ShaderMaterial = preload("res://art/materials/telegraph_swing.tres")
+## A common swing with a wind-up at least this long is a heavy one and keeps ring_material.
+@export var heavy_swing_time := 0.6
 ## Seconds to fade out after the hit. Fades, never blinks.
 @export var fade_time := 0.15
 ## Height above the given position, enough to stay above the floor.
@@ -32,6 +38,7 @@ func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
 	EventBus.telegraph_cancelled.connect(_on_telegraph_cancelled)
+	EventBus.telegraph_updated.connect(_on_telegraph_updated)
 	EventBus.band_telegraph_started.connect(_on_band_telegraph_started)
 	EventBus.telegraph_turned.connect(_on_telegraph_turned)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
@@ -78,6 +85,17 @@ func _on_telegraph_cancelled(kind: StringName, pos: Vector3) -> void:
 			_rings.remove_at(i)
 
 
+func _on_telegraph_updated(kind: StringName, pos: Vector3, new_pos: Vector3, elapsed: float) -> void:
+	# Backwards: the newest one, not one still fading at the same place.
+	for i in range(_rings.size() - 1, -1, -1):
+		var ring := _rings[i]
+		if ring.kind == kind and (ring.pos as Vector3).is_equal_approx(pos):
+			ring.pos = new_pos
+			ring.elapsed = elapsed
+			ring.mesh.global_position = new_pos + Vector3.UP * ring_lift
+			return
+
+
 ## Turns the telegraphs of this kind laid at pos: the attack still follows its target.
 func _on_telegraph_turned(kind: StringName, pos: Vector3, forward: Vector3) -> void:
 	for ring in _rings:
@@ -94,7 +112,8 @@ func _add_shape(kind: StringName, shape: int, pos: Vector3, forward: Vector3, ra
 	mesh.name = "Telegraph"
 	mesh.mesh = plane
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh.material_override = ring_material
+	var quick_swing := kind == Enemy.SWING_MARK and duration < heavy_swing_time
+	mesh.material_override = swing_material if quick_swing else ring_material
 	ShaderParams.set_param(mesh, &"shape", shape)
 	ShaderParams.set_param(mesh, &"radius", radius)
 	ShaderParams.set_param(mesh, &"half_arc", half_arc)
