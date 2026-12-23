@@ -1109,7 +1109,7 @@ bestiary.cave_jailer.skill_1.name,Quăng xích
 bestiary.cave_jailer.skill_1.desc,"Xoay móc trên đầu, bám theo và ném đón đầu chỗ Chỉ huy sắp chạy tới. Vạch đỏ chỉ hiện ngay trước lúc ném: lướt xuyên qua, hoặc cắt ngang thật muộn. Trúng thì bị kéo tới chân nó."
 bestiary.cave_jailer.skill_1.from,Lần 1
 bestiary.cave_jailer.skill_2.name,Giậm sau khi kéo
-bestiary.cave_jailer.skill_2.desc,Kéo xong nó giậm quanh mình. Lướt ra khỏi vòng đỏ.
+bestiary.cave_jailer.skill_2.desc,"Kéo xong nó giậm một vòng rộng quanh mình, chạy bộ không kịp ra. Vừa bị kéo tới nơi thì được hồi Lướt: lướt ra ngay."
 bestiary.cave_jailer.skill_2.from,Lần 1
 bestiary.cave_jailer.skill_3.name,Bổ và quét rìu
 bestiary.cave_jailer.skill_3.desc,Đứng gần thì bị bổ xuống trước mặt hoặc quét một cung rộng.
@@ -1168,12 +1168,12 @@ bestiary.cave_crystal.skill_3.from,Lần 1
 bestiary.cave_abyss.title,Chúa Của Đáy
 bestiary.cave_abyss.lore,Thứ bị xích dưới đáy vực lâu hơn cả Quân đoàn tồn tại. Xích đã đứt.
 bestiary.cave_abyss.appear,Wave 30 của Vực Băng: hạ nó là thắng.
-bestiary.cave_abyss.phase_two,Còn nửa máu thì sàn hang tối đi và nhũ băng rơi dày hơn.
+bestiary.cave_abyss.phase_two,"Còn nửa máu thì sàn hang tối đi: chiêu ra dày hơn, nhiều hơn, và nó bắt đầu gọi Nhật thực."
 bestiary.cave_abyss.skill_1.name,Nhũ băng rơi
 bestiary.cave_abyss.skill_1.desc,"Nhũ băng rơi xuống các vòng đỏ, một vòng ngay chỗ Chỉ huy đứng."
 bestiary.cave_abyss.skill_1.from,Lần 1
 bestiary.cave_abyss.skill_2.name,Quét xích
-bestiary.cave_abyss.skill_2.desc,"Quay xích trên đầu mỗi lúc một nhanh, rồi thả dài quất gần trọn một vòng. Đứng ngay sau lưng nó hoặc chạy ra ngoài tầm."
+bestiary.cave_abyss.skill_2.desc,"Hai tay quay mỏ neo trên đầu mỗi lúc một nhanh, rồi xoay cả người quất gần trọn một vòng. Đứng ngay sau lưng nó hoặc chạy ra ngoài tầm."
 bestiary.cave_abyss.skill_2.from,Lần 1
 bestiary.cave_abyss.skill_3.name,Đập và quét tay
 bestiary.cave_abyss.skill_3.desc,Đòn gần giống Băng Thạch.
@@ -1181,6 +1181,18 @@ bestiary.cave_abyss.skill_3.from,Lần 1
 bestiary.cave_abyss.skill_4.name,Miệng vực
 bestiary.cave_abyss.skill_4.desc,"Mở vực dưới chân, hút Chỉ huy lại gần trong lúc gầm rồi nện quanh mình. Chạy ngược ra hoặc lướt ra khỏi vòng tím."
 bestiary.cave_abyss.skill_4.from,Lần 1
+bestiary.cave_abyss.skill_5.name,Vết nứt vực
+bestiary.cave_abyss.skill_5.desc,"Nện đất cho nhiều vết nứt xoè ra, chạy dọc sàn. Đứng vào khoảng trống giữa hai vạch đỏ. Khi sàn tối thì nhiều vết hơn."
+bestiary.cave_abyss.skill_5.from,Lần 1
+bestiary.cave_abyss.skill_6.name,Lặn vực
+bestiary.cave_abyss.skill_6.desc,"Lặn xuống sàn, đuổi theo Chỉ huy từ bên dưới rồi trồi lên ngay dưới chân. Lúc lặn không đánh trúng được. Vòng đỏ hiện thì rời khỏi đó. Khi sàn tối thì lặn hai lần liền."
+bestiary.cave_abyss.skill_6.from,Lần 1
+bestiary.cave_abyss.skill_7.name,Sóng vực
+bestiary.cave_abyss.skill_7.desc,"Nện từng nhịp, mỗi nhịp một bức sóng tối chạy ra xa. Mỗi sóng hở một khoảng sáng xanh: chạy vào khoảng đó, hoặc lướt xuyên qua sóng."
+bestiary.cave_abyss.skill_7.from,Lần 1
+bestiary.cave_abyss.skill_8.name,Nhật thực
+bestiary.cave_abyss.skill_8.desc,"Cả sân bị đánh, trừ vài vòng sáng xanh. Chạy vào một vòng sáng trước khi nó đập tay xuống."
+bestiary.cave_abyss.skill_8.from,Còn nửa máu
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
 bestiary.undead.notes,"Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai."
