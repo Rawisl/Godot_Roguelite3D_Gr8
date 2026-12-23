@@ -1,9 +1,13 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://wbawdnj2l4yh"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://wbawdnj2l4yh"]
 
-[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="1_x6euf"]
+[ext_resource type="Shader" path="res://art/shaders/demon_flesh.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
 
 [resource]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-albedo_texture = ExtResource("1_x6euf")
-metallic_specular = 0.0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/rim_strength = 2.0
+shader_parameter/rim_width = 0.6
+shader_parameter/rim_below = 0.25
