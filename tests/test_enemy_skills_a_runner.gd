@@ -49,6 +49,8 @@ func _ready() -> void:
 	test_arrow_rain_stays_put()
 	test_arrow_rain_and_the_archer()
 	test_sniper_locks_its_aim()
+	test_sniper_pushed_mid_aim()
+	test_clip_outlasts_a_state_change()
 	test_assassin_stealth()
 	test_assassin_dashes()
 	test_assassin_skill_ends()
@@ -317,6 +319,28 @@ func test_sniper_locks_its_aim() -> void:
 	left[0].call(&"tick", 1.0)
 	assert_true(_objects().is_empty(), "And it goes")
 	_clear([sniper, hero])
+
+
+func test_sniper_pushed_mid_aim() -> void:
+	var hero := _hero(Vector3(0, 0, 10))
+	var sniper := _unit(SNIPER_SCENE, true, hero)
+	sniper._update_state(STEP)
+	while not sniper.get(&"_locked"):
+		_step(sniper)
+	sniper.global_position.x += 3.0
+	assert_true(_run_skill(sniper) and hero.hits.size() == 1, "Pushed aside, it still shoots along the strip it showed")
+	_clear([sniper, hero])
+
+
+func test_clip_outlasts_a_state_change() -> void:
+	var hero := _hero(Vector3(0, 0, 2))
+	var grunt := _unit(GRUNT_SCENE, true, hero)
+	grunt._update_state(STEP)
+	var clip: String = grunt.anim_player.current_animation
+	grunt.change_state(Enums.EnemyState.CHASE)
+	assert_true(grunt.skill != &"" and not clip.is_empty() and grunt.anim_player.current_animation == clip,
+			"Turning on the commander mid-cast does not replace the clip of the skill")
+	_clear([grunt, hero])
 
 
 func test_assassin_stealth() -> void:

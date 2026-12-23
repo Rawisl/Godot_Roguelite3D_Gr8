@@ -34,6 +34,15 @@ class Hero extends Node3D:
 			hits.append(info)
 
 
+class Mortal extends Hero:
+	func take_damage(info: DamageInfo) -> void:
+		super(info)
+		if health.hp <= info.amount:
+			health.hp = 0
+		else:
+			health.hp -= info.amount
+
+
 class Structure extends Node3D:
 	var health := HealthComponent.new()
 	var hits: Array[DamageInfo] = []
@@ -70,6 +79,7 @@ func _ready() -> void:
 	test_rider_charge_and_slash()
 	test_rider_phantom()
 	test_rider_cut_short()
+	test_rider_slash_kills()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -357,6 +367,7 @@ func test_cluster_hit_cap() -> void:
 	bomb.cluster_radius = 1.0
 	bomb.cluster_delay = 0.2
 	bomb.cluster_damage = 4
+	bomb.cluster_max_hits = 2
 	add_child(bomb)
 	_tick_objects(0.25)
 	_tick_objects(0.25)
@@ -420,6 +431,21 @@ func test_rider_phantom() -> void:
 	_tick_objects(0.5)
 	assert_true(_objects().is_empty(), "Then fades")
 	_clean([hero])
+
+
+## The dead commander is no longer handed out, so the blow that kills must not ask for it again.
+func test_rider_slash_kills() -> void:
+	var hero := Mortal.new()
+	add_child(hero)
+	var rider := _unit(RIDER_SCENE, Vector3(2.0, 0.0, 0.0), hero)
+	rider.start_skill(&"charge")
+	rider.rotation.y = -PI * 0.5
+	rider.call(&"_start_slash", hero)
+	hero.health.hp = 1
+	var shown := get_child_count()
+	_run(rider, (rider.data.skill as RiderSkillData).slash_windup + STEP)
+	assert_true(hero.health.hp == 0 and get_child_count() >= shown + 2, "The killing slash still shows its arc and star")
+	_clean([rider, hero])
 
 
 func test_rider_cut_short() -> void:

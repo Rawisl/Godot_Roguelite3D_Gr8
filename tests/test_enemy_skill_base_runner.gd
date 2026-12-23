@@ -43,6 +43,8 @@ func _ready() -> void:
 	test_stealth()
 	test_swing_warning()
 	test_elite_size()
+	test_frenzy_kept()
+	test_cull_ends_the_skill()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -81,9 +83,16 @@ func _caster(skill: EnemySkillData, elite: bool, hero: Node3D) -> Caster:
 	return unit as Caster
 
 
+func _skill() -> EnemySkillData:
+	var skill := EnemySkillData.new()
+	skill.cooldown = 6.0
+	skill.cast_range = 5.0
+	return skill
+
+
 func test_who_may_cast() -> void:
 	var hero := _hero()
-	var for_elites := EnemySkillData.new()
+	var for_elites := _skill()
 	for_elites.elite_only = true
 	var normal := _caster(for_elites, false, hero)
 	normal._update_state(STEP)
@@ -94,7 +103,7 @@ func test_who_may_cast() -> void:
 	for i in 11:
 		elite._update_state(STEP)
 	assert_true(elite.skill == &"" and is_equal_approx(elite.skill_cooldown, for_elites.cooldown), "It ends and cools down")
-	var common := _caster(EnemySkillData.new(), false, hero)
+	var common := _caster(_skill(), false, hero)
 	common._update_state(STEP)
 	assert_true(common.skill == &"test", "A skill for all is used by a normal unit")
 	common.change_state(Enums.EnemyState.STAGGER)
@@ -112,7 +121,7 @@ func test_caster_limit() -> void:
 	var hero := _hero()
 	var units: Array[Caster] = []
 	for i in GameConfig.enemy_skill_max_casters + 2:
-		units.append(_caster(EnemySkillData.new(), false, hero))
+		units.append(_caster(_skill(), false, hero))
 	for unit in units:
 		unit._update_state(STEP)
 	var casting := units.filter(func(u: Caster) -> bool: return u.skill != &"").size()
@@ -212,10 +221,34 @@ func test_swing_warning() -> void:
 	hero.free()
 
 
+func test_frenzy_kept() -> void:
+	var hero := _hero()
+	var unit := _caster(_skill(), false, hero)
+	unit.enter_frenzy()
+	unit.set_target(hero)
+	unit._update_state(STEP)
+	assert_true(unit.skill == &"test", "A unit in frenzy still uses its skill")
+	for i in 12:
+		unit._update_state(STEP)
+	assert_true(unit.skill == &"" and unit.current_state == Enums.EnemyState.FRENZY, "Then goes back to its frenzy")
+	unit.free()
+	hero.free()
+
+
+func test_cull_ends_the_skill() -> void:
+	var hero := _hero()
+	var unit := _caster(_skill(), false, hero)
+	unit._update_state(STEP)
+	unit.cull(&"STUCK")
+	assert_true(unit.skill == &"" and not unit.is_in_group(SkillEnemy.CASTER_GROUP), "A culled unit ends its skill at once")
+	unit.free()
+	hero.free()
+
+
 func test_elite_size() -> void:
 	var hero := _hero()
-	var normal := _caster(EnemySkillData.new(), false, hero)
-	var elite := _caster(EnemySkillData.new(), true, hero)
+	var normal := _caster(_skill(), false, hero)
+	var elite := _caster(_skill(), true, hero)
 	assert_true(is_equal_approx(normal.sized(2.0), 2.0) and is_equal_approx(elite.sized(2.0), 2.6), "An elite's skill is 1.3 times as big")
 	normal.free()
 	elite.free()
