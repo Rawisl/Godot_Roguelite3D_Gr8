@@ -344,7 +344,7 @@ Material một màu còn dùng:
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| dmg_normal | `#FFFFFF` | Sát thương thường |
+| dmg_normal | `#FFFFFF` → `#FFD64A` → `#FF8A1F` → `#FF3B1F` | Sát thương lên quân, đổi dần theo tổng đã gộp. Màu ở `art/materials/damage_number_ramp.tres`; sàn là một đòn đánh thường của Chỉ huy, đỏ hẳn ở 1600% đòn đó; trần, cỡ, độ phình và khoảng cách gộp là `@export` trong `art/vfx/damage_number_layer.gd` |
 | dmg_resist | `#A0A0A0` | RESIST, IMMUNE |
 | dmg_player | `#FF4A4A` | Chỉ huy nhận sát thương |
 | heal | `#5BE37A` | Hồi máu |
