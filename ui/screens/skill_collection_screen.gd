@@ -19,6 +19,7 @@ const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var title_color := Color(1.0, 0.99, 0.93, 1.0)
 ## The headings on the stones.
 @export var heading_color := Color("f0b95a")
+@export var heading_outline_color := Color("120a06")
 @export var deck_columns := 8
 @export var cell_gap := 8
 ## Colours of the deck counter: under the least, in range, at the most.
@@ -312,7 +313,7 @@ func _heading(key: StringName) -> Label:
 	label.add_theme_font_override(&"font", TEXT_FONT)
 	label.add_theme_font_size_override(&"font_size", heading_size)
 	label.add_theme_color_override(&"font_color", heading_color)
-	label.add_theme_color_override(&"font_outline_color", Color("120a06"))
+	label.add_theme_color_override(&"font_outline_color", heading_outline_color)
 	label.add_theme_constant_override(&"outline_size", 7)
 	label.add_to_group(CapsText.KEEP_CASE)
 	return label

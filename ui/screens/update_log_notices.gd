@@ -9,6 +9,8 @@ const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 ## Colour over the planks of the board, and the dark gaps between them.
 @export var plank_tint := Color(0.5, 0.45, 0.41)
 @export var plank_gap := Color("#120a06")
+## Iron rivets at both ends of each plank.
+@export var rivet := Color("#615a53")
 ## Shadow under each notice.
 @export var paper_shadow := Color("#301e16aa")
 ## Wanted poster paper and its tape strips.
@@ -54,7 +56,7 @@ func _draw_board(board: Rect2) -> void:
 			var place := Rect2(from, board.position.y + high * row, to - from, high)
 			draw_texture_rect(picture, place, false, plank_tint.darkened(0.12 * ((row + i) % 2)))
 			for x: float in [from + 20.0, to - 20.0]:
-				ChestPlate.draw_rivet(get_canvas_item(), Vector2(x, place.get_center().y), 4.0, Color("615a53"))
+				ChestPlate.draw_rivet(get_canvas_item(), Vector2(x, place.get_center().y), 4.0, rivet)
 
 
 func _draw_notice(center: Vector2, angle: float, wanted: bool) -> void:
