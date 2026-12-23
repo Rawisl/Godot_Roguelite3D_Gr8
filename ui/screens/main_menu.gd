@@ -303,6 +303,7 @@ func _start_run(quiet := false) -> void:
 		_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
 		_room.leave()
 	await _room.left_room
+	_starting_run = false
 	_skip_hint.hide()
 	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
@@ -311,8 +312,33 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
+	var played_intro := false
+	if not quiet and RunLoader.mode_id not in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
+		played_intro = await _play_intro(scene.resource_path)
 	RunLoader.hand_over(RunLoader.build_player_config())
-	GameState.change_state(GameState.AppState.RUN, scene)
+	GameState.change_state(GameState.AppState.RUN, scene, played_intro)
+
+## Only fresh runs from the menu pass here. Restarts go straight to run_loading.
+func _play_intro(path: String) -> bool:
+	var intro_path: String = {
+		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
+		"res://levels/cave/cave_game.tscn": "res://levels/cave/comic/cave_intro.tscn",
+		"res://levels/dark_point/dark_point_game.tscn": "res://levels/dark_point/comic/dark_point_intro.tscn",
+	}.get(path, "")
+	if intro_path.is_empty():
+		return false
+	var scene := load(intro_path) as PackedScene
+	if scene == null:
+		return false
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	var intro := scene.instantiate()
+	layer.add_child(intro)
+	ScreenManager.clear_arena_loading()
+	await intro.finished
+	layer.queue_free()
+	return true
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.

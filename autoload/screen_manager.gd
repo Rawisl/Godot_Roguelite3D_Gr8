@@ -147,7 +147,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 
 	if prepared_scene == null and not already_black and not cut:
 		await _tween_fade(1.0)
-	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
+	# A cinematic after the loading card hands off on black without a second spinner.
+	if prepared_scene != null and not already_black and RunLoader.is_run_scene(scene_path):
 		show_loading(true)
 		# Paint the spinner before instantiating the arena can block the next frame.
 		if DisplayServer.get_name() != "headless":
@@ -380,6 +381,9 @@ func hide_arena_loading() -> void:
 	var fade_out := create_tween().set_ignore_time_scale(true)
 	fade_out.tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
 	await fade_out.finished
+	clear_arena_loading()
+
+func clear_arena_loading() -> void:
 	_arena_loading_card.hide()
 	hide_loading()
 

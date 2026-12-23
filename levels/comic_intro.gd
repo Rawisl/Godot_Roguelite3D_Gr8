@@ -9,6 +9,18 @@ const GOLD := Color("ffc570")
 
 const TEXT_SIZE := 25
 const TEXT_WIDTH := 810.0
+# Fundamental frequency and relative strengths of the second and third harmonics.
+const VOICE_TONES := {
+    "Lời dẫn": Vector3(165, 0.12, 0.18),
+    "Lính gác": Vector3(247, 0.52, 0.16),
+    "Người lính": Vector3(147, 0.32, 0.42),
+    "Chỉ huy Cáo": Vector3(330, 0.24, 0.26),
+    "Lính trinh sát": Vector3(294, 0.45, 0.08),
+    "Vua Rỗng": Vector3(98, 0.55, 0.44),
+}
+var voice := AudioStreamPlayer.new()
+var _tones := {}
+var _next_sound := 0
 var pages: Array
 var crop_offsets: Array[int]
 var page := 0
@@ -22,12 +34,49 @@ var _duration := 0.0
 
 
 func _ready() -> void:
+    var skip := Button.new()
+    skip.name = "Skip"
+    skip.text = tr(&"reward.skip") + "  »"
+    skip.add_theme_font_override("font", FONT)
+    skip.add_theme_font_size_override("font_size", 20)
+    skip.focus_mode = Control.FOCUS_NONE
+    add_child(skip)
+    skip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    skip.offset_left = -162
+    skip.offset_right = -24
+    skip.offset_top = 14
+    skip.offset_bottom = 62
+    skip.pressed.connect(_finish)
+    voice.bus = &"SFX"
+    add_child(voice)
     artwork.draw.connect(_draw_artwork)
     resized.connect(artwork.queue_redraw)
     _start_page()
 
 
+func _make_tone(tone: Vector3) -> AudioStreamWAV:
+    var clip := AudioStreamWAV.new()
+    clip.format = AudioStreamWAV.FORMAT_8_BITS
+    clip.mix_rate = 16000
+    var samples := PackedByteArray()
+    samples.resize(roundi(clip.mix_rate * 0.082))
+    for i in samples.size():
+        var t := float(i) / clip.mix_rate
+        var phase := TAU * tone.x * t
+        var wave := sin(phase) + tone.y * sin(2 * phase) + tone.z * sin(3 * phase)
+        var envelope := smoothstep(0.0, 0.004, t) * (1.0 - smoothstep(0.012, 0.082, t))
+        samples[i] = roundi(38.0 * tanh(wave * 1.6) * envelope) & 255
+    clip.data = samples
+    return clip
+
+
 func _start_page() -> void:
+    voice.stop()
+    var speaker: String = pages[page][1]
+    if not _tones.has(speaker):
+        _tones[speaker] = _make_tone(VOICE_TONES.get(speaker, VOICE_TONES["Lời dẫn"]))
+    voice.stream = _tones[speaker]
+    _next_sound = 0
     artwork.queue_redraw()
     var line: String = pages[page][2]
     _words = _word_pattern.search_all(line)
@@ -59,6 +108,10 @@ func _start_page() -> void:
 
 func _process(delta: float) -> void:
     _elapsed += delta
+    if _next_sound < _starts.size() and _elapsed >= _starts[_next_sound]:
+        _next_sound = _starts.bsearch(_elapsed, false)
+        if _elapsed < _duration:
+            voice.play()
     if _elapsed >= _duration:
         set_process(false)
     queue_redraw()
@@ -84,17 +137,33 @@ func _gui_input(event: InputEvent) -> void:
         _turn(1)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
     if not event.is_pressed() or event.is_echo():
         return
-    if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_RIGHT]:
+    if event.is_action_pressed("ui_cancel"):
+        get_viewport().set_input_as_handled()
+        _finish()
+    elif event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_right"):
+        get_viewport().set_input_as_handled()
         _turn(1)
-    elif event.keycode == KEY_LEFT:
+    elif event.is_action_pressed("ui_left"):
+        get_viewport().set_input_as_handled()
         _turn(-1)
+
+
+func _finish() -> void:
+    if not visible:
+        return
+    voice.stop()
+    set_process(false)
+    set_process_input(false)
+    hide()
+    finished.emit()
 
 
 func _turn(step: int) -> void:
     if step > 0 and is_processing():
+        voice.stop()
         set_process(false)
         _elapsed = _duration
         queue_redraw()
@@ -102,9 +171,7 @@ func _turn(step: int) -> void:
     if step < 0 and page == 0:
         return
     if page + step == pages.size():
-        page = 0
-        _start_page()
-        finished.emit()
+        _finish()
         return
     page += step
     _start_page()
