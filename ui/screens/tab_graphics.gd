@@ -70,8 +70,8 @@ func _ready() -> void:
 	# A page is as big as the browser makes it and is drawn at the screen's refresh rate: the size
 	# and VSync rows would do nothing there.
 	if OS.has_feature("web"):
-		for path: NodePath in [^"Scroll/Rows/ResolutionRow", ^"Scroll/Rows/Sep2", ^"Scroll/Rows/VSync", ^"Scroll/Rows/Sep3"]:
-			(get_node(path) as Control).visible = false
+		for row: Control in [%ResolutionRow, %Sep2, _vsync, %Sep3]:
+			row.visible = false
 	_mode.item_selected.connect(func(i: int) -> void: _change_window(&"window_mode", i))
 	_resolution.item_selected.connect(func(i: int) -> void: _change_window(&"resolution", DisplaySettings.RESOLUTIONS[i]))
 	_vsync.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"vsync", on))
