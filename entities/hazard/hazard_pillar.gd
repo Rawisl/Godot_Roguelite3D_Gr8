@@ -32,6 +32,8 @@ var broken: bool = false
 ## True while its turn to break has not come (PillarSequence).
 var shielded: bool = false
 
+## The map's hazard colours, null for the violet ones.
+var _theme: HazardTheme
 var _body: Node3D
 var _shield: PillarShield
 var _model: LaserPillar
@@ -98,20 +100,25 @@ func _ready() -> void:
 	var model_scale := LaserPillar.scale_for_orb(CORE_HEIGHT)
 	_model.model_scale = model_scale
 	_model.body_count = order - 1
+	_theme = HazardTheme.current(get_tree())
+	if _theme != null:
+		_theme.dress(_model)
 	_body.add_child(_model)
 	# Under _body, so it comes up out of the floor with the pillar.
-	_shield = PillarShield.make(height)
+	_shield = PillarShield.make(height, _theme.shield_color if _theme != null else PillarShield.COLOR)
 	_shield.visible = shielded
 	_body.add_child(_shield)
 	# Once, when placed: the orb faces the middle of the room. The pillar never turns after that.
 	_face_room.call_deferred()
 
-	_beam = _flat_mesh(BoxMesh.new(), _beam_material, BEAM_COLOR)
-	_warning = _flat_mesh(PlaneMesh.new(), StandardMaterial3D.new(), WARNING_COLOR)
-	_warning_fill = _flat_mesh(PlaneMesh.new(), _warning_fill_material, WARNING_FILL_COLOR)
+	_beam = _flat_mesh(BoxMesh.new(), _beam_material, _theme.beam_color if _theme != null else BEAM_COLOR)
+	_warning = _flat_mesh(PlaneMesh.new(), StandardMaterial3D.new(),
+			_theme.warning_color if _theme != null else WARNING_COLOR)
+	_warning_fill = _flat_mesh(PlaneMesh.new(), _warning_fill_material,
+			_theme.warning_fill if _theme != null else WARNING_FILL_COLOR)
 	_warning_fill.sorting_offset = 0.1
 
-	_dust = make_dust()
+	_dust = make_dust(_theme.dust_color if _theme != null else DUST_COLOR)
 	add_child(_dust)
 	set_rise(_rise)
 
@@ -137,7 +144,7 @@ func _flat_mesh(mesh: PrimitiveMesh, material: StandardMaterial3D, color: Color)
 
 ## Stone dust thrown out round the foot while the pillar rises or breaks. CPU particles: GPU ones
 ## compiled a process shader of about two seconds while the web build loaded.
-static func make_dust() -> CPUParticles3D:
+static func make_dust(colour: Color = DUST_COLOR) -> CPUParticles3D:
 	var dust := CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.emitting = false
@@ -158,7 +165,7 @@ static func make_dust() -> CPUParticles3D:
 	dust.gravity = Vector3(0.0, -4.0, 0.0)
 	dust.scale_amount_min = 0.6
 	dust.scale_amount_max = 1.2
-	dust.color = DUST_COLOR
+	dust.color = colour
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.3, 0.3)
 	var material := StandardMaterial3D.new()
@@ -176,7 +183,8 @@ func _process(delta: float) -> void:
 	if _beam_flash_left > 0.0:
 		_beam_flash_left -= delta
 		var fade := clampf(_beam_flash_left / BEAM_FLASH_TIME, 0.0, 1.0)
-		_beam_material.albedo_color = Color(BEAM_COLOR, BEAM_COLOR.a * fade)
+		var beam := _theme.beam_color if _theme != null else BEAM_COLOR
+		_beam_material.albedo_color = Color(beam, beam.a * fade)
 		if _beam_flash_left <= 0.0:
 			_beam.visible = false
 	if _wrong_flash_left > 0.0:

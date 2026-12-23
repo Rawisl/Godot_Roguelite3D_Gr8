@@ -7,6 +7,8 @@ uniform vec3 crevices : source_color = vec3(0.040, 0.021, 0.081);
 uniform vec3 exposed_faces : source_color = vec3(0.235, 0.117, 0.350);
 uniform vec3 haze : source_color = vec3(0.292, 0.145, 0.412);
 uniform vec3 edge_light : source_color = vec3(0.51, 0.25, 0.65);
+// The sea of cloud under the mountains, taken as it is.
+uniform vec3 cloud_sea = vec3(0.49, 0.29, 0.67);
 varying vec3 local_position;
 varying vec3 local_normal;
 uniform float rock_rise = 1.0;
@@ -35,7 +37,7 @@ void fragment() {
 	float distant = smoothstep(18.0, 35.0, length(local_position.xz)) * 0.27;
 	vec3 fog = haze * (0.79 + COLOR.g * 0.23 + banks);
 	float cloud_bank = (1.0 - smoothstep(-29.0, -13.0, local_position.y + banks * 20.0)) * 0.83;
-	vec3 color = mix(stone, mix(fog, vec3(0.49, 0.29, 0.67), cloud_bank),
+	vec3 color = mix(stone, mix(fog, cloud_sea, cloud_bank),
 			max(cloud_bank, mix(distant, 0.95, buried)));
 	ALBEDO = color * hazard_light_amount(hazard_light_edge(SCREEN_UV));
 }

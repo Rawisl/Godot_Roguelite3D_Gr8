@@ -55,6 +55,11 @@ func _prepare_snapshot(camera: Camera3D) -> void:
 	_material.set_shader_parameter(&"arena_frame", _snapshot.get_texture())
 	_material.set_shader_parameter(&"rim_radius", HazardRoom.OUTER_RADIUS)
 	_material.set_shader_parameter(&"wall_height", HazardRoom.PAD_WALL_HEIGHT)
+	var theme := HazardTheme.current(get_tree())
+	if theme != null:
+		_material.set_shader_parameter(&"entry_shade", theme.entry_shade)
+		_material.set_shader_parameter(&"entry_glow", theme.entry_glow)
+		_material.set_shader_parameter(&"entry_core", theme.entry_core)
 
 	_overlay = ColorRect.new()
 	_overlay.hide()
