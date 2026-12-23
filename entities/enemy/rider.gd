@@ -91,6 +91,7 @@ func _try_skill() -> void:
 	_end = _line_end(_from, _way, numbers.charge_length)
 	face(hero.global_position)
 	_next_paw = 0.0
+	_sound_attack(&"rider_rear")
 	act(LANCE_CLIP, LANCE_BACK, numbers.aim_time * 0.6)
 	warn_line(CHARGE_WARNING, _way, flat_distance(_end), sized(numbers.charge_width), numbers.aim_time)
 
@@ -129,6 +130,7 @@ func _tick_aim() -> void:
 	rotation.y = atan2(_way.x, _way.z)
 	_lean(lean_degrees)
 	follow_through(LANCE_SPEED, LANCE_OUT)
+	_sound_attack(&"rider_charge")
 	_start_charge_look()
 	_pass_through_commander()
 
@@ -172,7 +174,7 @@ func _trample(step: float) -> void:
 	if hurt_commander(hero, roundi(hit_damage() * numbers.charge_damage), data.damage_type, self,
 			numbers.charge_knockback, _way):
 		Fx.star(get_parent(), hero.global_position + Vector3.UP * CHEST_HEIGHT, 2.0)
-		_sound_attack(&"enemy_siege")
+		_sound_attack(&"rider_hit")
 		EventBus.screen_shake_requested.emit(0.15, &"enemy_charge")
 
 
@@ -236,7 +238,7 @@ func _tick_slash() -> void:
 		follow_through()
 		Fx.slash(get_parent(), global_position + Vector3.UP * SADDLE_HEIGHT * scale.y, rotation.y, sized(numbers.slash_reach),
 				numbers.slash_arc_deg, SLASH_LOOK, has_elite_skill(), 0.55, 0.12)
-		_sound_attack(&"enemy_swing")
+		_sound_attack(&"rider_slash")
 		if strike_cone(_facing(), sized(numbers.slash_reach), numbers.slash_arc_deg, numbers.slash_damage, 0.0):
 			Fx.star(get_parent(), _get_valid_commander().global_position + Vector3.UP, 1.0)
 	if _phase_time >= numbers.slash_windup + numbers.recover and is_clip_done():

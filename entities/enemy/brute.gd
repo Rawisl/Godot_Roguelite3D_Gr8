@@ -46,6 +46,7 @@ func _try_skill() -> void:
 	_shield = GuardShield.new()
 	add_child(_shield)
 	_shield.build(numbers.guard_arc_deg)
+	_sound_attack(&"guard_up")
 	_keep_guard_clip()
 
 
@@ -74,7 +75,7 @@ func _tick_counter(numbers: BruteSkillData) -> void:
 	var way := _facing()
 	strike_line(way, numbers.line_length, numbers.line_width, numbers.line_damage, numbers.line_knockback)
 	GuardShield.shock(get_parent(), global_position, way, numbers.line_length, numbers.line_width)
-	_sound_attack(&"enemy_siege")
+	_sound_attack(&"brute_shock")
 	EventBus.screen_shake_requested.emit(0.25, SHOCK)
 	_warnings.clear()
 	_phase = Phase.RECOVER
@@ -101,6 +102,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	_on_hit_by_hero()
 	EventBus.damage_immune.emit(self, info)
 	_shield.shatter()
+	_sound_attack(&"guard_break")
 	_shield = null
 	_counter()
 	return 0
@@ -135,6 +137,7 @@ func _counter() -> void:
 	_phase = Phase.COUNTER
 	skill_time = 0.0
 	act(SMASH_CLIP, SMASH_UP, RAISE_TIME)
+	_sound_attack(&"brute_raise")
 	warn_line(SHOCK, _facing(), numbers.line_length, numbers.line_width, numbers.counter_windup)
 
 

@@ -53,6 +53,7 @@ func _tick_skill(_delta: float) -> void:
 func _release() -> void:
 	_thrown = true
 	follow_through()
+	_sound_attack(&"bomb_throw")
 	var hero := _get_valid_commander()
 	if hero == null:
 		return

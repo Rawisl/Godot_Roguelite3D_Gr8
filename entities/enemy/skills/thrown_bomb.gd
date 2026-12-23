@@ -44,6 +44,7 @@ var _to := Vector3.ZERO
 var _flight := 0.0
 var _age := 0.0
 var _landed := false
+var _ticking := false
 var _body: Node3D
 var _tail: CPUParticles3D
 
@@ -125,6 +126,9 @@ func _hop(t: float) -> void:
 		height = sin(PI * clampf((t - FIRST_HOP) / (SECOND_HOP - FIRST_HOP), 0.0, 1.0)) * arc_height * 0.25
 	global_position = _from.lerp(_to, away) + Vector3.UP * (height + body_radius)
 	if t > SECOND_HOP:
+		if not _ticking:
+			_ticking = true
+			EventBus.sfx_requested.emit(&"seed_ticks", _to, -1)
 		var pulse := (t - SECOND_HOP) / (1.0 - SECOND_HOP)
 		_body.scale = Vector3.ONE * (1.0 + 0.35 * absf(sin(pulse * pulse * PI * 3.0)))
 
@@ -133,12 +137,17 @@ func _land() -> void:
 	_landed = true
 	_blast()
 	Fx.ring(get_parent(), _to, radius, BLAST, 0.12)
-	# A fire bomb shatters and spills; the others go off with a burst.
+	# A fire bomb shatters and spills, a cluster goes off with a burst, its small bombs with a pop.
 	if fire_seconds > 0.0:
 		Fx.dust(get_parent(), _to + Vector3.UP * 0.3, Vector3.ZERO, 7, body_radius * 0.8, 6.0, SHELL)
 		Fx.dust(get_parent(), _to + Vector3.UP * 0.2, Vector3.ZERO, 12, body_radius * 2.0, 7.0, FLAME)
-		EventBus.sfx_requested.emit(&"enemy_explode", _to, -1)
+		EventBus.sfx_requested.emit(&"fire_burst", _to, -1)
+	elif not hit_budget.is_empty():
+		Fx.star(get_parent(), _to + Vector3.UP * 0.6, radius * 1.3, SEED)
+		EventBus.sfx_requested.emit(&"seed_pop", _to, -1)
 	else:
+		if not cluster_points.is_empty():
+			EventBus.sfx_requested.emit(&"cluster_split", _to, -1)
 		EventBus.enemy_exploded.emit(_to + Vector3.UP * body_radius, radius, _to)
 	if fire_seconds > 0.0:
 		var pool := FirePool.new()

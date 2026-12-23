@@ -80,6 +80,7 @@ func _try_skill() -> void:
 	face(_rain_at)
 	start_skill(&"arrow_rain")
 	warn_circle(&"arrow_rain", _rain_at, numbers.radius, numbers.warning)
+	_sound_attack(&"archer_draw")
 	act(DRAW_UP_CLIP, DRAWN_AT, minf(LOOSE_TIME, numbers.warning))
 
 
@@ -108,7 +109,7 @@ func _loose_rain() -> void:
 	_warnings.clear()
 	act(RELEASE_UP_CLIP, 0.01, 0.01)
 	follow_through()
-	_sound_attack(&"enemy_bow")
+	_sound_attack(&"archer_loose")
 
 
 func _exit_tree() -> void:

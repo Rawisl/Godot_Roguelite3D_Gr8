@@ -62,7 +62,7 @@ func _tick_slash() -> void:
 		follow_through(SLASH_FOLLOW)
 		Fx.slash(get_parent(), _blow_at(), atan2(_way.x, _way.z), numbers.slash_reach, numbers.slash_arc_deg,
 				SLASH_LOOK, true, 0.45)
-		_sound_attack(&"enemy_swing")
+		_sound_attack(&"grunt_slash")
 		_spark(strike_cone(_way, numbers.slash_reach, numbers.slash_arc_deg, numbers.slash_damage, data.knockback_force))
 	if _struck and is_clip_done():
 		_begin_stab()
@@ -78,7 +78,7 @@ func _tick_stab() -> void:
 		_warnings.clear()
 		follow_through()
 		_show_stab(numbers)
-		_sound_attack(&"enemy_swing")
+		_sound_attack(&"grunt_stab")
 		_spark(strike_line(_way, numbers.stab_reach, numbers.stab_width, numbers.stab_damage, data.knockback_force))
 	if _struck and _step_time >= numbers.stab_windup + numbers.recover and is_clip_done():
 		end_skill(numbers.cooldown)
@@ -86,6 +86,7 @@ func _tick_stab() -> void:
 
 func _begin_slash() -> void:
 	var numbers := data.skill as GruntSkillData
+	_sound_attack(&"grunt_windup")
 	_begin_step(Step.SLASH)
 	warn_cone(&"grunt_slash", _way, numbers.slash_reach, numbers.slash_arc_deg, numbers.slash_windup)
 	act(SLASH_CLIP, SLASH_HIT, numbers.slash_windup)

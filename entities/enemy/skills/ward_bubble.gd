@@ -45,6 +45,7 @@ func _ready() -> void:
 
 func _on_ward_changed(on: bool) -> void:
 	if not on:
+		EventBus.sfx_requested.emit(&"ward_break", global_position, -1)
 		_burst()
 
 

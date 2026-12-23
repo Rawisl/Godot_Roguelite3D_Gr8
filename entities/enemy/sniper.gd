@@ -26,6 +26,7 @@ func _try_skill() -> void:
 	_locked = false
 	_fired = false
 	start_skill(&"aimed_shot")
+	_sound_attack(&"sniper_draw")
 	act(DRAW_CLIP, FULL_DRAW_AT, DRAW_TIME)
 	_aim_at(hero)
 	var numbers := data.skill as SniperSkillData
@@ -50,7 +51,10 @@ func _track(numbers: SniperSkillData) -> void:
 		return
 	_aim_at(hero)
 	turn_warning(WARNING, _aim)
-	_locked = skill_time >= numbers.track_time
+	if skill_time < numbers.track_time:
+		return
+	_locked = true
+	_sound_attack(&"sniper_lock")
 
 
 func _aim_at(hero: Node3D) -> void:
@@ -66,7 +70,7 @@ func _fire(numbers: SniperSkillData) -> void:
 	tracer.trace(_muzzle_position(), _end_of_shot(numbers.reach), TRACER_SECONDS)
 	act(RELEASE_CLIP, 0.01, 0.01)
 	follow_through()
-	_sound_attack(&"enemy_bow")
+	_sound_attack(&"sniper_shot")
 	strike_line(_aim, numbers.reach, numbers.width, numbers.damage, data.knockback_force)
 
 

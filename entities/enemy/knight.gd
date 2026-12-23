@@ -104,7 +104,10 @@ static func _forget_old(now: float, window: float) -> void:
 func _check_invuln_trigger() -> void:
 	var used := invuln_used
 	super()
-	_ward_due = not used and invuln_used and data.skill != null and has_elite_skill()
+	if used or not invuln_used or data.skill == null:
+		return
+	_sound_attack(&"knight_invuln")
+	_ward_due = has_elite_skill()
 
 
 ## Its one skill: the ward, once it is due and whatever it is after.
@@ -141,6 +144,7 @@ func _tick_skill(_delta: float) -> void:
 
 
 func _ward_allies() -> void:
+	_sound_attack(&"knight_ward")
 	for ally in _allies_within(sized((data.skill as KnightSkillData).aura_radius)):
 		ally.grant_ward()
 		if ally.has_ward:

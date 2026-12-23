@@ -68,6 +68,11 @@ layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `sk
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
 
+## Skills of the arena's enemies (`audio/sfx/enemy/`)
+
+Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
 ## Centipede and wave cues (`audio/sfx/centipede/`)
 
 Made by the team with `tools/audio/make_boss_sfx.py`, which also writes `combat/wave_horn.wav`,

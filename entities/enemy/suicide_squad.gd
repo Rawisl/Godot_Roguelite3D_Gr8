@@ -105,6 +105,7 @@ func _try_skill() -> void:
 	_airborne = false
 	_land = point
 	face(point)
+	_sound_attack(&"bomber_fuse")
 	act(CROUCH_CLIP, _length_of(CROUCH_CLIP) * CROUCH_SHARE, numbers.crouch_time)
 	warn_circle(&"explode", point, get_explode_radius(), numbers.crouch_time + numbers.leap_time)
 	_set_model_flag(&"set_fuse", true)
@@ -133,6 +134,7 @@ func _tick_skill(_delta: float) -> void:
 		_from = global_position
 		_clip_hold = -1.0
 		play_anim(AIR_CLIP)
+		_sound_attack(&"bomber_leap")
 	var t := clampf((skill_time - numbers.crouch_time) / maxf(numbers.leap_time, 0.01), 0.0, 1.0)
 	# Placed rather than walked, so nothing on the ground stops a unit that is in the air.
 	global_position.x = lerpf(_from.x, _land.x, t)
@@ -159,6 +161,10 @@ func _blow_up() -> void:
 
 
 func _on_skill_cancelled() -> void:
+	AudioManager.stop_sound(&"bomber_fuse")
+	if is_dead:
+		# Killed before it landed: the fuse goes out, and is heard to.
+		_sound_attack(&"bomber_dud")
 	_airborne = false
 	set_model_height(0.0)
 	_set_model_flag(&"set_fuse", false)

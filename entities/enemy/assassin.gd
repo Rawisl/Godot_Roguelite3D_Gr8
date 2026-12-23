@@ -84,7 +84,7 @@ func _tick_windup(delta: float) -> void:
 	# The blades pass as the unit is halfway.
 	follow_through((DASH_HIT - DRAWN_AT) / maxf(numbers.dash_time * 0.5, 0.01), DASH_HIT)
 	Fx.cut(get_parent(), _origin + up, _end + up, sized(numbers.dash_width) * CUT_SHARE, CUT_LOOK, numbers.dash_time, CUT_HOLD, has_elite_skill())
-	_sound_attack(&"enemy_swing")
+	_sound_attack(&"assassin_dash")
 
 
 func _tick_dash(delta: float) -> void:
@@ -128,6 +128,7 @@ func _begin_dash(windup: float) -> void:
 	_length = flat_distance(_end)
 	warn_line(&"assassin_dash", _way, _length, sized(numbers.dash_width), windup)
 	act(DASH_CLIP, DRAWN_AT, windup)
+	_sound_attack(&"assassin_gather")
 	Fx.gather(get_parent(), global_position + Vector3.UP * 0.15, 1.0, windup, SMOKE_LOOK)
 
 

@@ -58,6 +58,7 @@ func _ready() -> void:
 		mesh.material_override = _material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fade_left = fade_time
+	EventBus.sfx_requested.emit(&"phantom_rise", _from, -1)
 	EventBus.melee_telegraph_started.emit(WARNING, _from, _way, _length(), 0.0, width, _windup)
 
 
@@ -79,6 +80,7 @@ func tick(delta: float) -> void:
 		_material.set_shader_parameter(&"dissolve", lerpf(1.0, SMOKE, _age / _windup))
 		return
 	if _wind == null:
+		EventBus.sfx_requested.emit(&"phantom_charge", _from, -1)
 		_wind = Fx.wind(self, Vector3(0.0, 0.8, 1.5), 1.7, 6.5, WIND_LOOK)
 	if _travelled >= _length():
 		_fade_left -= delta

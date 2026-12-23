@@ -45,6 +45,7 @@ func _ready() -> void:
 	test_grunt_blows_can_be_dodged()
 	test_skill_waits_for_the_swing()
 	test_skills_have_a_motion()
+	test_skills_are_heard()
 	test_arrow_rain_stays_put()
 	test_arrow_rain_and_the_archer()
 	test_sniper_locks_its_aim()
@@ -178,6 +179,30 @@ func test_skills_have_a_motion() -> void:
 				"%s casts with %s" % [id, clip])
 		unit.free()
 	_clear([hero])
+
+
+## Each skill asks for sounds of its own as it starts and as it lands, and the library has them all.
+func test_skills_are_heard() -> void:
+	var known: Array = (load("res://audio/sfx_library.tres") as SfxLibrary).entries.map(func(e: SfxEntry) -> StringName: return e.id)
+	var heard: Array[StringName] = []
+	var on_sound := func(id: StringName, _at: Vector3, _priority: int) -> void: heard.append(id)
+	EventBus.sfx_requested.connect(on_sound)
+	var wanted := {
+		"grunt": [&"grunt_windup", &"grunt_slash", &"grunt_stab"], "archer": [&"archer_draw", &"archer_loose"],
+		"sniper": [&"sniper_draw", &"sniper_lock", &"sniper_shot"], "assassin": [&"assassin_gather", &"assassin_dash"],
+		"captain": [&"bomb_throw"], "rider": [&"rider_rear", &"rider_charge", &"rider_hit"], "brute": [&"guard_up"],
+	}
+	for id: String in wanted:
+		var hero := _hero(Vector3(0, 0, 5.0 if id != "grunt" else 2.0))
+		heard.clear()
+		var unit := _unit(load("res://entities/enemy/%s.tscn" % id) as PackedScene, true, hero)
+		_step(unit)
+		_run_skill(unit)
+		var missing: Array = wanted[id].filter(func(sound: StringName) -> bool: return not sound in heard)
+		var unknown := heard.filter(func(sound: StringName) -> bool: return not sound in known)
+		assert_true(missing.is_empty() and unknown.is_empty(), "%s is heard: missing %s, not in the library %s" % [id, missing, unknown])
+		_clear([unit, hero])
+	EventBus.sfx_requested.disconnect(on_sound)
 
 
 func test_grunt_blows_can_be_dodged() -> void:

@@ -36,6 +36,8 @@ var _zone: MeshInstance3D
 var _spots: Array[Vector3] = []
 var _shadows: MultiMeshInstance3D
 var _wave := -1
+## The last wave heard coming down.
+var _heard := -1
 
 
 func _ready() -> void:
@@ -124,6 +126,9 @@ func _show() -> void:
 		if wave > 0:
 			_scatter()
 	var since := _time - (delay + gap * wave)
+	if since >= -FALL_SECONDS and _heard != wave:
+		_heard = wave
+		EventBus.sfx_requested.emit(&"archer_volley", global_position, -1)
 	_arrows.visible = since >= -FALL_SECONDS and since <= STUCK_SECONDS + 0.1
 	var shade := clampf((since + SHADOW_SECONDS) / SHADOW_SECONDS, 0.0, 1.0) if wave == 0 \
 			else clampf((since + FALL_SECONDS) / FALL_SECONDS, 0.0, 1.0)

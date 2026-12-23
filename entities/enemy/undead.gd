@@ -53,6 +53,7 @@ func _tick_skill(_delta: float) -> void:
 	if _blade != null or not _scythe_shown():
 		_blade = null
 		_show_scythe(true)
+		_sound_attack(&"scythe_catch")
 		follow_through()
 	if is_clip_done():
 		end_skill(numbers.cooldown)
@@ -84,7 +85,8 @@ func _throw(numbers: UndeadSkillData) -> void:
 	_blade.hit_radius = numbers.blade_radius
 	_blade.launch(self, _from, _to, _scythe())
 	_show_scythe(false)
-	_sound_attack(&"enemy_bow")
+	_sound_attack(&"scythe_throw")
+	_sound_attack(&"scythe_fly")
 
 
 func _scythe() -> Node3D:
