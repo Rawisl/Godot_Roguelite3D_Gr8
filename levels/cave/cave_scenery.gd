@@ -39,11 +39,28 @@ func build() -> void:
 	_edge_litter()
 	glows.append_array(decor.glows)
 	motes(Vector3(0.0, 1.0, 0.0), Vector3(48.0, 4.0, 30.0), 240, Color(0.45, 0.679, 1.0), 0.3)
+	_join_still()
 	# The editor's camera is a perspective one: a roof there would hide the map being worked on.
 	if not Engine.is_editor_hint():
 		var vault := VaultScript.new()
 		add_child(vault)
 		vault.build()
+
+
+## The loose pieces (stones, bones, cracks) joined as the decor's are: some five hundred meshes drawn
+## one by one become about a hundred. Each climb spot's warning is joined on its own, as it shows and
+## hides as one; the decor has joined its own already.
+func _join_still() -> void:
+	var still := Node3D.new()
+	add_child(still)
+	for child: Node in get_children():
+		var loose := child is MeshInstance3D or child.get_class() == "Node3D"
+		if loose and child != still and child.get_script() == null and not child in _warnings:
+			remove_child(child)
+			still.add_child(child)
+	join(still, DecorScript.CELL)
+	for warning in _warnings:
+		join(warning, 1000.0)
 
 
 ## Lights the spots the next wave comes from (indices into CLIMBS).
