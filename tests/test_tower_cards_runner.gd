@@ -10,6 +10,7 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 const ARROW_SHOT_SCENE: PackedScene = preload("res://entities/projectile/arrow_projectile.tscn")
 const CANNON_SHOT_SCENE: PackedScene = preload("res://entities/projectile/cannon_projectile.tscn")
+const BAT_SCENE: PackedScene = preload("res://levels/cave/enemies/units/bat.tscn")
 
 @export var quit_when_done := true
 
@@ -46,6 +47,10 @@ func _ready() -> void:
 	await test_gravity_card()
 	await test_mark_card()
 	await test_giant_card()
+	await test_giant_volley()
+	await test_chain_veiled_bat()
+	await test_laser_fire_of_fallen_tower()
+	await test_tower_gone_under_a_chaser()
 
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:
@@ -567,3 +572,79 @@ func test_giant_card() -> void:
 	t.free()
 	if own_pool:
 		pool.free()
+
+
+func test_giant_volley() -> void:
+	print("\n[GROUP 12b] Cu Tien: the normal arrows of a volley keep the normal range")
+	_state.levels[TowerCards.GIANT] = 3
+	var t := _tower(ARROW_SCENE, 3, &"W1")
+	var near := _grunt(Vector3(-10, 0, 0), "Near")
+	var beyond := _grunt(Vector3(-t._lv.attack_range * 1.25, 0, 0), "Beyond")
+	await _frames()
+	var names: Array[String] = []
+	t.shot_released.connect(func(_from: Vector3, to: Node3D) -> void: names.append(String(to.name)))
+	# The 4th volley: the one after it opens with the giant arrow.
+	t._shots_since_giant = 3
+	t.target = t._pick_target()
+	t._start_shot()
+	for i in t._lv.arrows_per_volley:
+		t._release_shot()
+		# Scans go on between the arrows of a volley.
+		await _frames()
+		t._scan()
+	assert_true(names.size() == 3 and not names.has("Beyond"), "no arrow of the volley flies past the range (%s)" % [names])
+	assert_true(t.giant_mult == 5.0 and is_equal_approx((t.range_shape.shape as CylinderShape3D).radius, t._lv.attack_range * 1.5),
+			"after the volley the tower looks further for its giant arrow")
+	(get_tree().get_first_node_in_group(&"projectile_pool") as ProjectilePool).release_all()
+	_state.levels.erase(TowerCards.GIANT)
+	for node: Node in [near, beyond, t]:
+		node.free()
+
+
+func test_chain_veiled_bat() -> void:
+	print("\n[GROUP 8b] Ten Set: lightning is not spent on a bat nothing from a tower can hurt")
+	var t := _tower(ARROW_SCENE, 1, &"W1")
+	var first := _grunt(Vector3(-3, 0, 0), "First")
+	var bat := BAT_SCENE.instantiate() as Enemy
+	bat.position = Vector3(-5, 0, 0)
+	add_child(bat)
+	bat.set_physics_process(false)
+	bat.spawn_grace = false
+	bat.is_in_spawn_zone = false
+	var next := _grunt(Vector3(-7, 0, 0), "Next")
+	await _frames()
+	assert_true(bat.is_hidden_from_towers() and bat.can_be_targeted(), "the bat is on its way, veiled")
+	_state.levels[TowerCards.CHAIN] = 1
+	t.strike_chain(first, 100.0)
+	assert_true(_lost(next) == 30, "the jump goes to the enemy it can hurt (%d)" % _lost(next))
+	_state.levels.erase(TowerCards.CHAIN)
+	for node: Node in [first, bat, next, t]:
+		node.free()
+
+
+func test_laser_fire_of_fallen_tower() -> void:
+	print("\n[GROUP 10d] The hole of a fallen cannon still counts as that cannon's fire")
+	var e := _grunt(Vector3.ZERO, "Burnt")
+	var t := _tower(CANNON_SCENE, 1, &"W1")
+	var hole := LaserHole.new()
+	hole.setup(1.5, 30.0, 1.0, t)
+	add_child(hole)
+	hole.set_physics_process(false)
+	LaserHole.ignite(e, 30.0, 1.0, t)
+	t.free()
+	hole.tick(0.1)
+	assert_true(is_equal_approx(e.burn_per_tick, 10.0), "one cannon's fire stays one cannon's fire (%s)" % e.burn_per_tick)
+	hole.free()
+	e.free()
+
+
+func test_tower_gone_under_a_chaser() -> void:
+	print("\n[GROUP 13] A tower removed while a unit walks up to it")
+	var t := _tower(ARROW_SCENE, 1, &"W1")
+	var e := _grunt(Vector3(-20, 0, 0), "Chaser")
+	e.current_state = Enums.EnemyState.CHASE
+	e.current_target = t
+	t.free()
+	# A script error inside would give back 0 instead of a speed factor.
+	assert_true(GameConfig.lane_march_mult > 1.0 and e._march_target_mult() >= 1.0, "the unit still reads its march speed")
+	e.free()

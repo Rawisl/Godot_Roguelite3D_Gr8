@@ -17,6 +17,8 @@ var dealt_mult := 1.0
 ## Untyped: the tower can be destroyed while the hole still burns.
 var source: Variant = null
 
+## The cannon that burnt the hole, kept after it falls so its fire never counts twice.
+var _cannon_id := 0
 var _age := 0.0
 var _check_t := 0.0
 var _mesh: MeshInstance3D
@@ -28,11 +30,15 @@ func setup(p_radius: float, total: float, mult: float, tower: Tower) -> void:
 	burn_total = total
 	dealt_mult = mult
 	source = tower
+	_cannon_id = tower.get_instance_id() if tower != null else 0
 
 
 ## Sets e on fire for a tower. A stronger fire already on it (the commander's sword, a skill) is kept.
-static func ignite(e: Enemy, total: float, mult: float, tower: Node) -> bool:
-	return e.apply_laser_fire(total * mult / TowerCards.BURN_DURATION, TowerCards.BURN_DURATION, tower)
+## cannon_id names the cannon when tower is gone.
+static func ignite(e: Enemy, total: float, mult: float, tower: Node, cannon_id := 0) -> bool:
+	if tower != null:
+		cannon_id = tower.get_instance_id()
+	return e.apply_laser_fire(total * mult / TowerCards.BURN_DURATION, TowerCards.BURN_DURATION, cannon_id, tower)
 
 
 func _ready() -> void:
@@ -71,4 +77,4 @@ func tick(delta: float) -> void:
 		if e == null or not e.can_be_targeted() or (e.data != null and e.data.is_flying):
 			continue
 		if e.flat_hit_distance_sq(global_position) <= radius * radius:
-			ignite(e, burn_total, dealt_mult, tower)
+			ignite(e, burn_total, dealt_mult, tower, _cannon_id)

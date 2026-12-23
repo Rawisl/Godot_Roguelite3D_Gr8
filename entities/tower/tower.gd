@@ -46,6 +46,8 @@ var _shot_target: Enemy = null
 ## Shots since the last giant arrow, and the range multiplier while the next shot is one.
 var _shots_since_giant: int = 0
 var _reach_mult: float = 1.0
+## True between the first and the last arrow of a volley: the ones after the first are never giant.
+var _in_volley: bool = false
 ## Time left before a gravity shell takes the place of a shot (Phao Trong Truong card); below 0 once due.
 var _gravity_t: float = 0.0
 ## Volley in progress: arrows already fired, the targets they took, and the seeded picker for the rest.
@@ -275,7 +277,8 @@ func _physics_process(delta: float) -> void:
 	if _cooldown > 0.0:
 		# Slowed fire runs the cooldown out slower: the gap is 1 / (fire_rate * (1 - pct)).
 		_cooldown -= delta * get_fire_rate_mult()
-	_gravity_t = maxf(_gravity_t - delta * get_fire_rate_mult(), -_shot_wait())
+	if data.id == &"cannon":
+		_gravity_t = maxf(_gravity_t - delta * get_fire_rate_mult(), -_shot_wait())
 	status.tick(delta)
 	if _fire_slow_mark != null:
 		_fire_slow_mark.visible = _is_fire_slowed()
@@ -350,7 +353,8 @@ func _arrow_card(card: StringName) -> int:
 ## while one is ready.
 func _refresh_giant() -> void:
 	var card := _arrow_card(TowerCards.GIANT)
-	var ready := card > 0 and _shots_since_giant + 1 >= int(TowerCards.giant_value(&"every_shots", card))
+	var ready := card > 0 and not _in_volley \
+			and _shots_since_giant + 1 >= int(TowerCards.giant_value(&"every_shots", card))
 	giant_mult = TowerCards.giant_value(&"size_mult", card) if ready else 0.0
 	var reach_mult := TowerCards.giant_value(&"range_mult", card) if ready else 1.0
 	if reach_mult != _reach_mult:
@@ -514,6 +518,7 @@ func _start_shot() -> void:
 		_cooldown = _shot_gap()
 	_shot_target = target
 	_release_t = TowerCards.LASER_WINDUP if laser_level > 0 else minf(data.release_delay, _cooldown)
+	_in_volley = false
 	_volley_fired = 0
 	_volley_targets.clear()
 	_volley_targets.append(target)
@@ -530,6 +535,7 @@ func _release_shot() -> void:
 			_release_t = -1.0
 			if _volley_fired == 0:
 				_cooldown = 0.0  # nothing left to hit; the shot is not spent
+			_end_volley()
 			return
 	if _throw_gravity():
 		_release_t = -1.0
@@ -556,15 +562,24 @@ func _release_shot() -> void:
 		(p as ArrowProjectile).set_size(size)
 	if _volley_fired == 0:
 		_shots_since_giant = 0 if giant else _shots_since_giant + 1
-		_refresh_giant()
 	EventBus.sfx_requested.emit(&"tower_giant_arrow_shot" if giant else StringName("tower_%s_shot" % data.id), from, -1)
 	_shot_target = null
 	_volley_fired += 1
 	if _volley_fired < _lv.arrows_per_volley:
-		# The next arrow of the volley leaves volley_gap seconds later.
+		# Back to the normal range before the next arrow picks its target.
+		_in_volley = true
+		_refresh_giant()
+		# It leaves volley_gap seconds later.
 		_shot_target = _pick_volley_target()
 		if _shot_target != null:
 			_release_t = _lv.volley_gap
+			return
+	_end_volley()
+
+## Looks further again when the shot after this volley is a giant arrow.
+func _end_volley() -> void:
+	_in_volley = false
+	_refresh_giant()
 
 ## Phao Laser: one heavy hit that sets the target on fire and leaves a burning hole under it.
 func _fire_laser(e: Enemy) -> void:
@@ -676,6 +691,9 @@ func _nearest_unstruck(from: Vector3, reach: float, struck: Array[Enemy]) -> Ene
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var e := node as Enemy
 		if e == null or struck.has(e) or not e.can_be_targeted() or e.get_untyped_resist() <= 0.0:
+			continue
+		# A bat on its way takes nothing from a tower, so no jump is spent on it.
+		if e.has_method(&"is_veiled") and e.call(&"is_veiled"):
 			continue
 		var d2 := e.flat_hit_distance_sq(from)
 		if d2 <= best_d2:

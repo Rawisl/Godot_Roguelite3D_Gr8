@@ -40,7 +40,7 @@ func _start_run() -> void:
 		EventBus.save_failed.disconnect(ScreenManager._on_save_failed)
 	super()
 	# The reward drawer covers the field; the cards are given in the panel.
-	$Hud/Root/RewardPick.visible = false
+	($Hud.find_child("RewardPick", true, false) as CanvasItem).visible = false
 	$CheatPanel.set_invincible(true)
 	var waves := _waves()
 	waves.clock_held = true
@@ -185,7 +185,7 @@ func _near_spot() -> Vector3:
 func clear_enemies() -> void:
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		node.queue_free()
-	for node in get_tree().get_nodes_in_group(LaserHole.GROUP):
+	for node in get_tree().get_nodes_in_group(LaserHole.GROUP) + get_tree().get_nodes_in_group(GravityShot.GROUP):
 		node.queue_free()
 	for node in get_tree().get_nodes_in_group(&"projectile_pool"):
 		(node as ProjectilePool).release_all()

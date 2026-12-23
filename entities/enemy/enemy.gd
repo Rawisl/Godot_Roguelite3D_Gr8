@@ -1770,13 +1770,14 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 	return true
 
 
-## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (instance id ->
+## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (cannon_id ->
 ## {per_second, left}). The strongest fire counts whole, every other one TowerCards.LASER_FIRE_SHARE of
 ## itself. False when a stronger fire of another kind (the commander's sword, a skill) burns on.
-func apply_laser_fire(per_second: float, duration: float, tower: Node = null) -> bool:
+## tower is null once that cannon fell, its id still names its fire.
+func apply_laser_fire(per_second: float, duration: float, cannon_id: int, tower: Node = null) -> bool:
 	if is_dead or spawn_grace or duration <= 0.0 or per_second <= 0.0:
 		return false
-	_laser_fires[tower.get_instance_id() if tower != null else 0] = {"per_second": per_second, "left": duration}
+	_laser_fires[cannon_id] = {"per_second": per_second, "left": duration}
 	var total := _laser_fire_total()
 	if burn_timer > 0.0 and not burn_typeless and burn_per_tick * burn_dealt_mult > total + 0.001:
 		return false
@@ -2203,8 +2204,9 @@ func _send_swing_telegraph(windup: float) -> void:
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)
 
 
-func _is_hero(t: Node3D) -> bool:
-	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
+## Untyped: the target can be a tower freed this frame, which a typed argument refuses.
+func _is_hero(t: Variant) -> bool:
+	return is_instance_valid(t) and (t as Node).is_in_group(&"commander")
 
 
 ## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
