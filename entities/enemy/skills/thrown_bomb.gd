@@ -1,0 +1,123 @@
+extends Node3D
+## A bomb a Captain has thrown: it flies in an arc under its own red ring and blasts the commander where
+## it lands, even if the thrower is dead by then. Depending on what it was given it then leaves fire,
+## or scatters small bombs that blast in turn.
+
+const SELF_SCRIPT_PATH := "res://entities/enemy/skills/thrown_bomb.gd"
+const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
+const MATERIAL := preload("res://art/materials/enemy_bomb.tres")
+const WARNING := &"enemy_bomb"
+## Small bombs of one cluster that can hurt the commander, where their circles overlap.
+const MAX_CLUSTER_HITS := 2
+
+## Size of the bomb and the height of its arc.
+@export var body_radius := 0.25
+@export var arc_height := 2.5
+
+var radius := 0.0
+var damage := 0
+var damage_type := Enums.DamageType.PHYSICAL
+## Above 0 the landing leaves a fire pool of the same radius.
+var fire_seconds := 0.0
+var fire_tick := 0.5
+var fire_damage := 0
+## Where the small bombs of a cluster land; empty for a plain bomb.
+var cluster_points: Array[Vector3] = []
+var cluster_radius := 0.0
+var cluster_delay := 0.0
+var cluster_damage := 0
+## Shared by the small bombs of one cluster: {"hits": int}. Empty for a bomb on its own.
+var hit_budget: Dictionary = {}
+
+var _source: Node = null
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
+var _flight := 0.0
+var _age := 0.0
+var _landed := false
+
+
+## Call before the bomb is added to the tree.
+func setup(source: Node, from: Vector3, to: Vector3, flight: float, p_radius: float, p_damage: int) -> void:
+	_source = source
+	_from = from
+	_to = to
+	_flight = maxf(flight, 0.01)
+	radius = p_radius
+	damage = p_damage
+
+
+func _ready() -> void:
+	add_to_group(&"enemy_skill_object")
+	global_position = _from
+	var sphere := SphereMesh.new()
+	sphere.radius = body_radius
+	sphere.height = body_radius * 2.0
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = sphere
+	mesh.material_override = MATERIAL
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	EventBus.telegraph_started.emit(WARNING, _to, radius, _flight)
+
+
+func _exit_tree() -> void:
+	# Removed in the air (the field was cleared): no blast comes.
+	if not _landed:
+		EventBus.telegraph_cancelled.emit(WARNING, _to)
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta * TimeManager.arena_scale_for(self))
+
+
+func tick(delta: float) -> void:
+	if _landed:
+		return
+	_age += delta
+	var t := minf(_age / _flight, 1.0)
+	global_position = _from.lerp(_to, t) + Vector3.UP * sin(PI * t) * arc_height
+	if t >= 1.0:
+		_land()
+
+
+func _land() -> void:
+	_landed = true
+	_blast()
+	EventBus.enemy_exploded.emit(_to + Vector3.UP * body_radius, radius, _to)
+	if fire_seconds > 0.0:
+		var pool := FirePool.new()
+		pool.setup(_source if is_instance_valid(_source) else null, radius, fire_seconds, fire_tick, fire_damage)
+		get_parent().add_child(pool)
+		pool.global_position = _to
+	_scatter()
+	queue_free()
+
+
+func _blast() -> void:
+	if not hit_budget.is_empty() and int(hit_budget["hits"]) >= MAX_CLUSTER_HITS:
+		return
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if hero == null:
+		return
+	var away := hero.global_position - _to
+	away.y = 0.0
+	if away.length() > radius:
+		return
+	var from: Node = _source if is_instance_valid(_source) else null
+	if SkillEnemy.hurt_commander(hero, damage, damage_type, from, 0.0, away) and not hit_budget.is_empty():
+		hit_budget["hits"] = int(hit_budget["hits"]) + 1
+
+
+func _scatter() -> void:
+	var budget := {"hits": 0}
+	var scene := load(SELF_SCRIPT_PATH) as GDScript
+	for point in cluster_points:
+		var small: Node3D = scene.new()
+		small.setup(_source if is_instance_valid(_source) else null, _to, point, cluster_delay, cluster_radius,
+				cluster_damage)
+		small.damage_type = damage_type
+		small.hit_budget = budget
+		small.body_radius = body_radius * 0.6
+		small.arc_height = arc_height * 0.5
+		get_parent().add_child(small)
