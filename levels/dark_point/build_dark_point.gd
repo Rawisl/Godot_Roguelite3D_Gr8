@@ -1,6 +1,6 @@
 extends Node
 ## Builds the dark point level from the layout below: rocks, pillars, pedestals, lane curves, spawn
-## zones, slots, markers and the two navigation meshes, all out of plain blocks.
+## zones, slots, markers and the two navigation meshes out of plain shapes, and the models of the kit over them.
 ##   godot --headless --path . res://levels/dark_point/build_dark_point.tscn
 ## Move a lane, a pillar or a pedestal here and run it again; dark_point_level.tscn is overwritten.
 ##
@@ -27,8 +27,24 @@ const HALF_MAP := 63.0
 const CELL := 1.5
 const ROCK_HEIGHT := 2.6
 const MIN_CLUMP := 10
+## The rock that is seen is measured in squares of GRAIN metres and cut into tiles of TILE squares; an outline may stray
+## from it by OUTLINE_SLACK squares. Lower than STEP_HEIGHT it is no obstacle.
+const GRAIN := 0.2
+const TILE := 105
+const OUTLINE_SLACK := 1.8
+const STEP_HEIGHT := 0.6
+## Squares a part has to be wide on the whole.
+const SPLINTER := 0.35
+## From this far behind the edge of the ground on, all is solid.
+const EDGE_DEPTH := 1.7
+## Squares of GRAIN more the units keep from an island of rock. Without them the straight way in from lane 2 hugs the
+## island of W5, out of reach of the tower on W4.
+const ISLAND_ROOM := 4
 const PILLAR_HEIGHT := 5.0
-const PEDESTAL_HEIGHT := 1.2
+## The two pedestals by the barrier; the island ones have ISLAND_PEDESTAL_TOP.
+const PEDESTAL_HEIGHT := 0.8
+## The CommandPost marker, over the middle of the map.
+const COMMAND_POST_HEIGHT := 1.2
 const PEDESTAL_RADIUS := 1.5
 
 ## From the spawn zone in, about a quarter turn apart: toward the four corners of the screen, up left first. Each
@@ -91,6 +107,17 @@ const CLEARING_RADIUS := 7.0
 ## here, so it stands farther out.
 const CAMERA_SIZE := 26.0
 
+## What has been left on the ground. Each entry: metres from the middle of the map, bearing, turn in degrees, size.
+## Claw marks, two in each quarter of the map, off the lanes.
+const CLAWS: Array[Vector4] = [
+	Vector4(32.9, 13, 312, 1.0), Vector4(30.5, 58, 33, 0.9), Vector4(34.8, 125, 98, 1.1), Vector4(31.6, 159, 265, 0.9),
+	Vector4(20.4, -145, 342, 1.0), Vector4(33.5, -132, 47, 1.15), Vector4(32.1, -19, 328, 1.0), Vector4(39.7, -54, 106, 0.85)]
+## The floor of a hall that once stood round the altar. Its sheet is painted for this place, away from the lanes:
+## moved or turned here, it has to be painted again.
+const PAVING: Array[Vector4] = [Vector4(24.76, -46.6, 24, 1.0)]
+## Blood dragged to the altar: the end with the pool points at it.
+const DRAGS: Array[Vector4] = [Vector4(27.6, -37, 160, 1.0), Vector4(19.4, -58, 20, 0.9), Vector4(30.3, -55, -100, 1.0)]
+
 const SLOT_SCENE := preload("res://systems/build/slot.tscn")
 const CIRCLE_SCENE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn")
 const BARRIER_SCENE := preload("res://levels/dark_point/barrier.tscn")
@@ -119,19 +146,22 @@ const MANAGERS: Dictionary[String, Script] = {
 	"SummonFxManager": preload("res://art/vfx/summon_fx_manager.gd"),
 }
 
+## Where every model of the kit stands, written by the export of the Blender file.
+const PLACES_PATH := "res://contents/assets/environment/dark_point/dark_point_places.json"
+## Too far back in the rock, or too low, for their shadow to be seen.
+const UNSHADOWED: Array[StringName] = [&"Behind", &"Litter"]
+## Splinters that hang in the air by the crystal, and the seconds one round of their drift takes.
+const DRIFTING: Dictionary[String, float] = {"ENV_05_Crystal_Shard_A": 5.0, "ENV_05_Crystal_Shard_B": 6.3}
+
 const CHASE_CAMERA := preload("res://data/config/dark_point_chase_camera.tres")
 const ROAD_MAT := preload("res://art/materials/dark_point_road.tres")
 const LANE_GLOW_MAT := preload("res://art/materials/dark_point_lane_glow.tres")
 const LANE_RUNE_MAT := preload("res://art/materials/dark_point_lane_rune.tres")
 const LANE_SHAFT_MAT := preload("res://art/materials/dark_point_lane_shaft.tres")
 const FLOOR_MAT := preload("res://art/materials/dark_point_floor.tres")
-const ROCK_MAT := preload("res://art/materials/dark_point_rock.tres")
-const PILLAR_MAT := preload("res://art/materials/dark_point_pillar.tres")
-const PEDESTAL_MAT := preload("res://art/materials/dark_point_pedestal.tres")
-const HOME_MAT := preload("res://art/materials/dark_point_home.tres")
-const IRON_MAT := preload("res://art/materials/dark_point_iron.tres")
-const CLOTH_MAT := preload("res://art/materials/dark_point_cloth.tres")
-const CRYSTAL_MAT := preload("res://art/materials/dark_point_crystal.tres")
+const CLAWS_MAT := preload("res://art/materials/dark_point_claws.tres")
+const PAVING_MAT := preload("res://art/materials/dark_point_paving.tres")
+const DRAG_MAT := preload("res://art/materials/dark_point_drag.tres")
 
 var _level: Node3D
 var _curves: Array[Curve3D] = []
@@ -151,6 +181,8 @@ func _ready() -> void:
 	_level.name = "Level"
 	_build_look()
 	_build_ground()
+	_build_dressing()
+	_build_marks()
 	_build_lanes()
 	_build_slots()
 	_build_markers()
@@ -282,34 +314,6 @@ func _lay_rock() -> void:
 				_rock[cell.y][cell.x] = 0
 
 
-## A clump as few boxes as a greedy merge gives.
-func _boxes_of(clump: Array[Vector2i]) -> Array[Rect2]:
-	var side := _rock.size()
-	var rock: Array[PackedByteArray] = []
-	for row in side:
-		var line := PackedByteArray()
-		line.resize(side)
-		rock.append(line)
-	for cell in clump:
-		rock[cell.y][cell.x] = 1
-	var boxes: Array[Rect2] = []
-	for row in side:
-		for column in side:
-			if rock[row][column] == 0:
-				continue
-			var wide := 1
-			while column + wide < side and wide < 6 and rock[row][column + wide] == 1:
-				wide += 1
-			var deep := 1
-			while row + deep < side and deep < 6 and _is_full(rock[row + deep], column, wide):
-				deep += 1
-			for r in range(row, row + deep):
-				for c in range(column, column + wide):
-					rock[r][c] = 0
-			boxes.append(Rect2(column * CELL - HALF_MAP, row * CELL - HALF_MAP, wide * CELL, deep * CELL))
-	return boxes
-
-
 ## The spot for a pedestal on each clump of rock that does not reach the edge of the map, clockwise from the
 ## first lane.
 func _island_tops() -> Array[Vector3]:
@@ -427,14 +431,6 @@ func _clumps() -> Array[Array]:
 	return clumps
 
 
-func _is_full(line: PackedByteArray, from: int, count: int) -> bool:
-	for i in range(from, from + count):
-		if line[i] == 0:
-			return false
-	return true
-#endregion
-
-
 #region Pieces
 func _add(parent: Node, node: Node, called: String) -> Node:
 	node.name = called
@@ -461,21 +457,6 @@ func _mesh(parent: Node, called: String, mesh: PrimitiveMesh, material: Material
 	node.rotation.y = turn
 	_add(parent, node, called)
 	return node
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
-
-
-func _tube(bottom: float, top: float, height: float, sides := 24) -> CylinderMesh:
-	var mesh := CylinderMesh.new()
-	mesh.bottom_radius = bottom
-	mesh.top_radius = top
-	mesh.height = height
-	mesh.radial_segments = sides
-	return mesh
 
 
 func _collision(parent: Node, called: String, shape: Shape3D, place: Vector3) -> void:
@@ -556,15 +537,25 @@ func _build_ground() -> void:
 	# The rock round the map and the pillars are one body. Each island is its own, so that the tower on it can
 	# look out over it (Tower) and still not through a pillar.
 	var rocks := _rock_body(geometry, "Rocks")
-	var edge: Array[Vector2i] = []
+	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLACES_PATH))
 	var islands := 0
 	for clump in _clumps():
 		if _is_edge(clump):
-			edge.append_array(clump)
 			continue
 		islands += 1
-		_fill_rock(_rock_body(geometry, "Island%d" % islands), clump)
-	_fill_rock(rocks, edge)
+		var model := "ENV_07_Stone_Island_%d" % islands
+		var shown := _rock_shown({model: groups.Islands[model]})
+		# Closes the gaps between the blocks of an island: nobody fits in there.
+		shown.grow_mask(2, Rect2i(Vector2i.ZERO, shown.get_size()))
+		shown.grow_mask(-2, Rect2i(Vector2i.ZERO, shown.get_size()))
+		_fill_rock(_rock_body(geometry, "Island%d" % islands), shown, shown.get_size().x)
+		_keep_off(geometry, "Island%dRoom" % islands, shown)
+	var edge: Dictionary = {}
+	for group: String in ["Walls", "Behind", "Entrances", "Decoration"]:
+		edge.merge(groups[group])
+	var wall := _rock_shown(edge)
+	_fill_depth(wall)
+	_fill_rock(rocks, wall, TILE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 
@@ -575,8 +566,6 @@ func _build_ground() -> void:
 		var place := _pillar_spots[i] + Vector3.UP * PILLAR_HEIGHT * 0.5
 		_collision(rocks, "Pillar%d" % (i + 1), shape, place)
 		rocks.get_node("Pillar%d" % (i + 1)).add_to_group(PillarStalker.PILLAR_GROUP, true)
-		_mesh(rocks, "PillarMesh%d" % (i + 1), _tube(PILLAR_RADIUS * 1.1, PILLAR_RADIUS * 0.8, PILLAR_HEIGHT, 7), PILLAR_MAT, place,
-				rng.randf() * TAU)
 
 	var pedestals := StaticBody3D.new()
 	pedestals.collision_mask = 0
@@ -588,7 +577,6 @@ func _build_ground() -> void:
 		shape.height = _pedestal_spots[i].y
 		var place := _pedestal_spots[i] + Vector3.DOWN * shape.height * 0.5
 		_collision(pedestals, "Pedestal%d" % (i + 1), shape, place)
-		_mesh(pedestals, "PedestalMesh%d" % (i + 1), _tube(PEDESTAL_RADIUS * 1.1, PEDESTAL_RADIUS, shape.height, 8), PEDESTAL_MAT, place)
 
 	_add(geometry, _instance(BARRIER_SCENE), "Barrier")
 
@@ -602,18 +590,179 @@ func _rock_body(parent: Node, called: String) -> StaticBody3D:
 	return body
 
 
-func _fill_rock(body: StaticBody3D, clump: Array[Vector2i]) -> void:
-	var boxes := _boxes_of(clump)
-	for i in boxes.size():
-		var box := boxes[i]
-		var middle := box.get_center()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(box.size.x, ROCK_HEIGHT, box.size.y)
-		_collision(body, "Rock%d" % (i + 1), shape, Vector3(middle.x, ROCK_HEIGHT * 0.5, middle.y))
-	var drawn := RockBlocks.new()
-	drawn.material = ROCK_MAT
-	_add(body, drawn, "Blocks")
-	print("[build] %s: %d blocks" % [body.name, boxes.size()])
+## Gives a body the shape of the rock that is seen on it, cut into convex pieces as high as the rock counts for shots.
+## The rock round the map goes in tiles, since it has the open ground for a hole; an island goes whole, or a tower could
+## stand over the seam of two tiles and find no footing.
+func _fill_rock(body: StaticBody3D, shown: BitMap, tile_size: int) -> void:
+	var count := 0
+	for corner_y in range(0, shown.get_size().y, tile_size):
+		for corner_x in range(0, shown.get_size().x, tile_size):
+			var tile := Rect2i(corner_x, corner_y, tile_size, tile_size).intersection(Rect2i(Vector2i.ZERO, shown.get_size()))
+			for outline in shown.opaque_to_polygons(tile, OUTLINE_SLACK):
+				for part in Geometry2D.decompose_polygon_in_convex(outline):
+					if _is_splinter(part):
+						continue
+					var points := PackedVector3Array()
+					for point in part:
+						var spot := (point + Vector2(tile.position)) * GRAIN - Vector2(HALF_MAP, HALF_MAP)
+						points.append(Vector3(spot.x, 0.0, spot.y))
+						points.append(Vector3(spot.x, ROCK_HEIGHT, spot.y))
+					var shape := ConvexPolygonShape3D.new()
+					shape.points = points
+					count += 1
+					_collision(body, "Rock%d" % count, shape, Vector3.ZERO)
+	print("[build] %s: %d parts" % [body.name, count])
+
+
+## Keeps the walkable ground a little off an island. Nothing bumps into it, only the bake of the ground reads it.
+func _keep_off(parent: Node, called: String, shown: BitMap) -> void:
+	var all := Rect2i(Vector2i.ZERO, shown.get_size())
+	shown.grow_mask(ISLAND_ROOM, all)
+	var widest := PackedVector2Array()
+	for outline in shown.opaque_to_polygons(all, OUTLINE_SLACK):
+		if outline.size() > widest.size():
+			widest = outline
+	var corners := PackedVector3Array()
+	for point in widest:
+		corners.append(Vector3(point.x * GRAIN - HALF_MAP, 0.0, point.y * GRAIN - HALF_MAP))
+	var room := NavigationObstacle3D.new()
+	room.affect_navigation_mesh = true
+	room.avoidance_enabled = false
+	room.height = ROCK_HEIGHT
+	room.vertices = corners
+	_add(parent, room, called)
+
+
+## Too thin to be rock: what the tracing leaves along the edge of a tile.
+func _is_splinter(part: PackedVector2Array) -> bool:
+	var area := 0.0
+	var round_it := 0.0
+	for i in part.size():
+		var next := part[(i + 1) % part.size()]
+		area += part[i].cross(next) * 0.5
+		round_it += part[i].distance_to(next)
+	return absf(area) * 2.0 / maxf(round_it, 0.001) < SPLINTER
+
+
+## Where rock of these models stands higher than a step, seen from above, in squares of GRAIN metres.
+func _rock_shown(models: Dictionary) -> BitMap:
+	var side := roundi(HALF_MAP * 2.0 / GRAIN)
+	var shown := BitMap.new()
+	shown.create(Vector2i(side, side))
+	for piece: String in models:
+		var faces := KitPieces.mesh_of(piece).get_faces()
+		for spot: Dictionary in models[piece]:
+			var n: Array = spot.at
+			var place := Transform3D(_basis_of(n), Vector3(n[9], n[10], n[11]))
+			for i in range(0, faces.size(), 3):
+				_mark_face(shown, place * faces[i], place * faces[i + 1], place * faces[i + 2])
+	return shown
+
+
+func _mark_face(shown: BitMap, a: Vector3, b: Vector3, c: Vector3) -> void:
+	if maxf(a.y, maxf(b.y, c.y)) < STEP_HEIGHT:
+		return
+	var flat: Array[Vector2] = []
+	for corner: Vector3 in [a, b, c]:
+		flat.append((Vector2(corner.x, corner.z) + Vector2(HALF_MAP, HALF_MAP)) / GRAIN - Vector2(0.5, 0.5))
+	var area := (flat[1] - flat[0]).cross(flat[2] - flat[0])
+	if absf(area) < 0.0001:
+		return
+	var low := flat[0].min(flat[1]).min(flat[2]).ceil().max(Vector2.ZERO)
+	var high := flat[0].max(flat[1]).max(flat[2]).floor().min(Vector2(shown.get_size()) - Vector2.ONE)
+	for y in range(int(low.y), int(high.y) + 1):
+		for x in range(int(low.x), int(high.x) + 1):
+			var spot := Vector2(x, y)
+			var v := (spot - flat[0]).cross(flat[2] - flat[0]) / area
+			var w := (flat[1] - flat[0]).cross(spot - flat[0]) / area
+			if v >= 0.0 and w >= 0.0 and v + w <= 1.0 and a.y + v * (b.y - a.y) + w * (c.y - a.y) >= STEP_HEIGHT:
+				shown.set_bit(x, y, true)
+
+
+## Behind the first metre of the edge everything is rock, whatever gaps the models leave there.
+func _fill_depth(shown: BitMap) -> void:
+	var side := shown.get_size().x
+	var ways: Array[Vector3] = [Vector3.ZERO]
+	for i in 8:
+		ways.append(Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * EDGE_DEPTH)
+	for y in side:
+		for x in side:
+			var spot := Vector3((x + 0.5) * GRAIN - HALF_MAP, 0.0, (y + 0.5) * GRAIN - HALF_MAP)
+			if ways.all(func(way: Vector3) -> bool: return _is_rock(spot + way)):
+				shown.set_bit(x, y, true)
+
+
+func _is_rock(spot: Vector3) -> bool:
+	var cell := Vector2i(floori((spot.x + HALF_MAP) / CELL), floori((spot.z + HALF_MAP) / CELL))
+	if cell.x < 0 or cell.y < 0 or cell.y >= _rock.size() or cell.x >= _rock[0].size():
+		return true
+	return _rock[cell.y][cell.x] == 1
+
+
+## The models of the kit where they stand on the map, as the Blender file laid them out. The bodies under them are the
+## ones of _build_ground and _build_home.
+func _build_dressing() -> void:
+	var dressing := _add(_level, Node3D.new(), "Dressing")
+	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLACES_PATH))
+	for group: String in groups:
+		var under := _add(dressing, Node3D.new(), group)
+		for piece: String in groups[group]:
+			var plain: Array = []
+			var flipped: Array = []
+			for spot: Dictionary in groups[group][piece]:
+				(flipped if _basis_of(spot.at).determinant() < 0.0 else plain).append(spot)
+			_lay_pieces(under, piece, plain, false)
+			_lay_pieces(under, piece, flipped, true)
+
+
+## Mirrored pieces hang under a mirrored node, which is what tells the engine to turn their faces round.
+func _lay_pieces(under: Node, piece: String, spots: Array, mirrored: bool) -> void:
+	if spots.is_empty():
+		return
+	var pieces := KitPieces.new()
+	pieces.piece = piece
+	var numbers := PackedFloat32Array()
+	var tints := PackedColorArray()
+	for spot: Dictionary in spots:
+		var n: Array = (spot.at as Array).duplicate()
+		if mirrored:
+			for k: int in [0, 1, 2, 9]:
+				n[k] = -float(n[k])
+		numbers.append_array(PackedFloat32Array(n))
+		tints.append(Color(pow(spot.tint[0], 1.0 / 2.2), pow(spot.tint[1], 1.0 / 2.2), pow(spot.tint[2], 1.0 / 2.2)))
+	pieces.places = numbers
+	if Array(tints).any(func(tint: Color) -> bool: return not tint.is_equal_approx(Color.WHITE)):
+		pieces.tints = tints
+	if mirrored:
+		pieces.scale.x = -1.0
+	if under.name in UNSHADOWED:
+		pieces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if piece in DRIFTING:
+		pieces.drift = 0.12
+		pieces.drift_time = DRIFTING[piece]
+	_add(under, pieces, piece.trim_prefix("ENV_") + ("_Mirrored" if mirrored else ""))
+
+
+func _basis_of(n: Array) -> Basis:
+	return Basis(Vector3(n[0], n[3], n[6]), Vector3(n[1], n[4], n[7]), Vector3(n[2], n[5], n[8]))
+
+
+## Sheets just over the floor and under the tracks of the lanes, the later kinds over the earlier ones.
+func _build_marks() -> void:
+	var marks := _add(_level, Node3D.new(), "Marks")
+	_lay_marks(marks, "Paving", PAVING, PAVING_MAT, 0.01)
+	_lay_marks(marks, "Claws", CLAWS, CLAWS_MAT, 0.015)
+	_lay_marks(marks, "Drag", DRAGS, DRAG_MAT, 0.02)
+
+
+func _lay_marks(parent: Node, called: String, places: Array[Vector4], material: ShaderMaterial, lift: float) -> void:
+	var sheet := PlaneMesh.new()
+	sheet.size = material.get_shader_parameter(&"mark_size")
+	for i in places.size():
+		var spot := places[i]
+		var mark := _mesh(parent, "%s%d" % [called, i + 1], sheet, material, at(Vector2(spot.x, spot.y)) + Vector3.UP * lift, deg_to_rad(spot.z))
+		mark.scale = Vector3(spot.w, 1.0, spot.w)
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_lanes() -> void:
@@ -633,7 +782,6 @@ func _build_lanes() -> void:
 		guide.glow_material = LANE_GLOW_MAT
 		guide.rune_material = LANE_RUNE_MAT
 		guide.shaft_material = LANE_SHAFT_MAT
-		guide.stone_material = PEDESTAL_MAT
 		guide.road_half_width = ROAD_HALF_WIDTH
 		guide.mirrored = i % 2 == 1
 		_add(lane, guide, "Guide")
@@ -678,7 +826,7 @@ func _build_markers() -> void:
 	_marker(markers, "CameraStart", Vector3.ZERO)
 	var deploy := _marker(markers, "DeployPoint", out * (HOME + 3.0))
 	deploy.basis = Basis.looking_at(out)
-	_marker(markers, "CommandPost", Vector3.UP * PEDESTAL_HEIGHT)
+	_marker(markers, "CommandPost", Vector3.UP * COMMAND_POST_HEIGHT)
 	var zone := Area3D.new()
 	zone.position = Vector3.UP * 2.0
 	zone.collision_layer = 0
@@ -721,28 +869,17 @@ func _build_home() -> void:
 	var home := StaticBody3D.new()
 	home.collision_mask = 0
 	_add(_level, home, "Home")
-	var disc := _tube(HOME, HOME, 0.04, 64)
-	_mesh(home, "Paving", disc, HOME_MAT, Vector3.UP * 0.02)
-	_mesh(home, "Core", _tube(1.5, 1.2, 0.7, 8), PEDESTAL_MAT, Vector3.UP * 0.35)
-	_mesh(home, "CrystalLower", _tube(0.15, 0.8, 1.1, 6), CRYSTAL_MAT, Vector3.UP * 1.3)
-	_mesh(home, "CrystalUpper", _tube(0.8, 0.0, 2.6, 6), CRYSTAL_MAT, Vector3.UP * 3.15)
 	var core := CylinderShape3D.new()
 	core.radius = 1.35
 	core.height = 3.0
 	_collision(home, "CoreShape", core, Vector3.UP * 1.5)
 
 	var anvil := at(Vector2(4.8, 130))
-	_mesh(home, "AnvilBlock", _box(Vector3(0.9, 0.7, 0.9)), PILLAR_MAT, anvil + Vector3.UP * 0.35, deg_to_rad(-34))
-	_mesh(home, "Anvil", _box(Vector3(1.6, 0.45, 0.6)), IRON_MAT, anvil + Vector3.UP * 0.95, deg_to_rad(-34))
 	var anvil_shape := CylinderShape3D.new()
 	anvil_shape.radius = 0.8
 	anvil_shape.height = 2.0
 	_collision(home, "AnvilShape", anvil_shape, anvil + Vector3.UP)
 
-	var merchant := at(Vector2(5.1, -140))
-	_mesh(home, "MerchantRobe", _tube(0.6, 0.22, 1.5, 10), CLOTH_MAT, merchant + Vector3.UP * 0.75)
-	_mesh(home, "MerchantHood", _tube(0.36, 0.05, 0.6, 10), CLOTH_MAT, merchant + Vector3.UP * 1.75)
-	_mesh(home, "MerchantTable", _box(Vector3(1.7, 0.75, 0.7)), PILLAR_MAT, at(Vector2(4.2, -140)) + Vector3.UP * 0.37, deg_to_rad(-34))
 	var table := CylinderShape3D.new()
 	table.radius = 0.9
 	table.height = 2.0

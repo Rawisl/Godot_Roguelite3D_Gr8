@@ -46,6 +46,7 @@ func _ready() -> void:
 		if i >= 5 and _is_map_ready(map):
 			break
 	test_layout()
+	test_ground()
 	test_paths()
 	test_crossways()
 	test_coverage()
@@ -169,6 +170,38 @@ func test_no_darkness_elsewhere() -> void:
 	unit.free()
 
 
+## The floor, the tracks, the light in their cracks and the marks are materials of their own that have to look alike.
+func test_ground() -> void:
+	const GAME := preload("res://levels/dark_point/dark_point_game.gd")
+	var ground := GAME.CRACKED[0]
+	for other in GAME.CRACKED:
+		var strays: Array[String] = []
+		for uniform in ground.shader.get_shader_uniform_list():
+			var value: Variant = other.get_shader_parameter(uniform.name)
+			var laid: Variant = ground.get_shader_parameter(uniform.name)
+			# One without the ground in it may use a name of the ground for something else.
+			if typeof(value) == typeof(laid) and value != laid:
+				strays.append(uniform.name)
+		assert_true(strays.is_empty(), "%s is laid over the same ground as the floor %s" % [other.resource_name, strays])
+	var bare: Array[String] = []
+	var laid := 0
+	for pieces: KitPieces in _level.get_node(^"Dressing").find_children("*", "KitPieces", true, false):
+		laid += pieces.multimesh.instance_count
+		if pieces.multimesh.mesh == null or pieces.multimesh.instance_count == 0:
+			bare.append(pieces.piece)
+	assert_true(bare.is_empty() and laid > 400, "every model of the kit stands on the map %s" % [bare])
+	var lanes := get_tree().get_nodes_in_group(&"lane_curve")
+	var marks := _level.get_node(^"Marks").get_children()
+	assert_true(marks.size() == 12, "twelve marks lie on the ground")
+	for mark: Node3D in marks:
+		if String(mark.name).begins_with("Claws"):
+			var near := lanes.map(func(lane: Path3D) -> float: return lane.curve.get_closest_point(mark.global_position).distance_to(mark.global_position))
+			assert_true(float(near.min()) > 4.0, "%s keeps off the lanes" % mark.name)
+	GAME.look_into_cracks(false)
+	assert_true(ground.get_shader_parameter(&"parallax") == 0.0 and ground.get_shader_parameter(&"relief") > 0.0, "a phone keeps the light and drops the look into the cracks")
+	GAME.look_into_cracks(true)
+
+
 func test_layout() -> void:
 	assert_true(get_tree().get_nodes_in_group(&"spawn_zone").size() == LANES, "four spawn zones")
 	assert_true(get_tree().get_nodes_in_group(&"lane_curve").size() == LANES, "four lane curves")
@@ -176,6 +209,7 @@ func test_layout() -> void:
 	assert_true(slots.get_layout_problems().is_empty(), "the slots are laid out right")
 	var near := slots.get_all_slots().filter(func(slot: Slot) -> bool: return _flat(slot.global_position) < 16.0)
 	assert_true(near.size() == 2, "exactly two pedestals stand by the barrier")
+	assert_true(near.all(func(slot: Slot) -> bool: return slot.global_position.y < 0.9), "low enough to see the crystal over them")
 	assert_true(slots.get_all_slots().size() == 10, "and eight more farther out")
 	var turn := 0.0
 	for i in LANES:
@@ -563,6 +597,14 @@ func test_island_towers() -> void:
 	var slots := (_level.get_node(^"Slots") as SlotManager).get_all_slots().filter(
 			func(slot: Slot) -> bool: return slot.global_position.y > 3.0)
 	assert_true(slots.size() == 8, "eight pedestals stand on the islands of rock")
+	var space := _level.get_world_3d().direct_space_state
+	var hollow := 0
+	for slot: Slot in slots:
+		for i in 24:
+			var spot := slot.global_position + Vector3.RIGHT.rotated(Vector3.UP, i) * 0.02 * i
+			var down := PhysicsRayQueryParameters3D.create(spot, spot + Vector3.DOWN * Tower.FOOTING_DEPTH, Tower.SHOT_BLOCKER_LAYER)
+			hollow += 1 if space.intersect_ray(down).is_empty() else 0
+	assert_true(hollow == 0, "with whole rock under each, or a tower could not look out over its own island")
 	var least := 1.0
 	var map := _level.get_world_3d().navigation_map
 	for slot: Slot in slots:

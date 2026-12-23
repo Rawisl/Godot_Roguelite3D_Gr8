@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://58s2rm7br1w2"]
+
+[ext_resource type="Shader" uid="uid://baodvvh773c03" path="res://art/shaders/dark_point_stone.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://chw8xq2adw6eq" path="res://art/textures/dark_point_stone.png" id="2_grain"]
+
+[resource]
+resource_name = "dark_point_stone"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/brightness = 1.0
+shader_parameter/shine = 0.4

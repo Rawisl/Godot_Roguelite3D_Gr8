@@ -15,14 +15,18 @@ const COMING := 0.45
 @export var glow_material: ShaderMaterial
 @export var rune_material: ShaderMaterial
 @export var shaft_material: ShaderMaterial
-@export var stone_material: Material
 @export var road_half_width: float = 6.0
 @export var mirrored: bool = false
 ## Metres from the middle of the track to a stone, and from one pair of stones to the next.
 @export var stone_out: float = 3.5
 @export var stone_gap: float = 6.0
-@export var stone_height: float = 0.95
-@export var rune_height: float = 0.75
+## Models of the kit: the stones take turns, the rune hangs over each of them.
+@export var stone_pieces: Array[StringName] = [&"ENV_19_Lane_Stone_A", &"ENV_19_Lane_Stone_B"]
+@export var rune_piece: StringName = &"ENV_19_Lane_Rune"
+@export var stone_scale: float = 1.75
+@export var rune_scale: float = 1.35
+## Metres from the ground to the rune while it sleeps.
+@export var rune_lift: float = 1.0
 @export var shaft_height: float = 2.6
 @export var fade_time: float = 0.6
 
@@ -134,19 +138,6 @@ func _own(source: ShaderMaterial) -> ShaderMaterial:
 
 
 func _lay_stones(curve: Curve3D) -> void:
-	var stone := CylinderMesh.new()
-	stone.top_radius = 0.3
-	stone.bottom_radius = 0.55
-	stone.height = stone_height
-	stone.radial_segments = 5
-	stone.rings = 0
-	stone.material = stone_material
-	var rune := SphereMesh.new()
-	rune.radius = 0.23
-	rune.height = rune_height
-	rune.radial_segments = 4
-	rune.rings = 1
-	rune.material = _own(rune_material)
 	var shaft := CylinderMesh.new()
 	shaft.top_radius = 0.34
 	shaft.bottom_radius = 0.14
@@ -155,7 +146,6 @@ func _lay_stones(curve: Curve3D) -> void:
 	shaft.rings = 0
 	shaft.cap_top = false
 	shaft.cap_bottom = false
-	shaft.material = _own(shaft_material)
 	var spots: Array[Transform3D] = []
 	var metres := PackedFloat32Array()
 	var length := curve.get_baked_length()
@@ -173,22 +163,34 @@ func _lay_stones(curve: Curve3D) -> void:
 			spots.append(Transform3D(Basis(Vector3.UP, offset * turn), curve.sample_baked(offset) + side * turn))
 			metres.append(offset)
 			stone_spots.append(spots[-1].origin)
-	_scatter("Stones", stone, spots, metres, stone_height * 0.5)
-	_scatter("Runes", rune, spots, metres, stone_height + rune_height * 0.5 + 0.05)
-	_scatter("Shafts", shaft, spots, metres, stone_height + shaft_height * 0.5)
+	for k in stone_pieces.size():
+		var turns: Array[Transform3D] = []
+		for i in range(k, spots.size(), stone_pieces.size()):
+			turns.append(spots[i].scaled_local(Vector3.ONE * stone_scale))
+		_scatter("Stones%d" % (k + 1), KitPieces.mesh_of(stone_pieces[k]), KitPieces.MATERIAL, turns)
+	var runes: Array[Transform3D] = []
+	var shafts: Array[Transform3D] = []
+	for spot in spots:
+		runes.append(spot.translated(Vector3.UP * rune_lift).scaled_local(Vector3.ONE * rune_scale))
+		shafts.append(spot.translated(Vector3.UP * (rune_lift + shaft_height * 0.5)))
+	_scatter("Runes", KitPieces.mesh_of(rune_piece), _own(rune_material), runes, metres)
+	_scatter("Shafts", shaft, _own(shaft_material), shafts, metres)
 
 
-func _scatter(called: String, mesh: Mesh, spots: Array[Transform3D], metres: PackedFloat32Array, up: float) -> void:
+## metres, how far along the lane each one stands, is for the light that runs past them.
+func _scatter(called: String, mesh: Mesh, material: Material, spots: Array[Transform3D], metres := PackedFloat32Array()) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_custom_data = true
+	many.use_custom_data = not metres.is_empty()
 	many.mesh = mesh
 	many.instance_count = spots.size()
 	for i in spots.size():
-		many.set_instance_transform(i, spots[i].translated(Vector3.UP * up))
-		many.set_instance_custom_data(i, Color(metres[i], 0.0, 0.0))
+		many.set_instance_transform(i, spots[i])
+		if many.use_custom_data:
+			many.set_instance_custom_data(i, Color(metres[i], 0.0, 0.0))
 	var node := MultiMeshInstance3D.new()
 	node.name = called
 	node.multimesh = many
+	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
