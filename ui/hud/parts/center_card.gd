@@ -73,6 +73,13 @@ func _ready() -> void:
 	_button.pressed.connect(close)
 
 
+## A card taken from the tree while it is up, as its run scene is left, never gets to close(): its
+## hold is given back here, or the next screen would stay paused.
+func _exit_tree() -> void:
+	if visible:
+		TimeManager.release_pause(TimeManager.REASON_GUIDE)
+
+
 func open(auto_close := false) -> void:
 	if visible:
 		return
