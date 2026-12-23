@@ -1,7 +1,8 @@
 class_name DamageNumberLayer
 extends Control
 ## Floating damage numbers over enemies and the commander, from a fixed pool of labels.
-## Hits from the same tower on the same target within MERGE_TIME add up into one number.
+## Hits on enemies that land close together on screen, one soon after another, add up into one number.
+## Each hit added makes the number swell and settle, and the total drives its size and colour.
 ## Heals add up per target and show as one "+N" every HEAL_TICK, counted from the first heal;
 ## if healing stops before the tick, the total still shows at the tick.
 ## Points a skill's ward soaked for the commander show in shield_color.
@@ -15,13 +16,16 @@ const GOLD_ICON_GAP := 5.0
 const GOLD_SCREEN_OFFSET := Vector2(30, -22)
 
 const MAX_NUMBERS := 60
-const MERGE_TIME := 0.2
 const HEAL_TICK := 0.5
 const LIFE := 0.8
 ## A heavy hit's number (DamageInfo.heavy_number): seconds it stays and its size against an ordinary one.
 const HEAVY_LIFE := 2.0
 const HEAVY_SCALE := 1.7
 const RISE := 1.2
+## Labels are drawn this many times bigger and scaled down, so a grown number stays sharp.
+const SUPERSAMPLE := 2.0
+## Kinds that add up with nearby numbers of the same kind.
+const MERGING_KINDS: Array[Kind] = [Kind.NORMAL, Kind.RESIST]
 const JITTER := 0.3
 const HEAD_OFFSET := Vector3(0, 2.0, 0)
 const COLORS := {
@@ -37,11 +41,37 @@ const COLORS := {
 @export var enabled := true
 ## Colour of the points a skill's ward soaked for the commander (see art/palette.md).
 @export var shield_color := Color("#5AB8FF")
+@export var font_size := 28
+@export var outline_size := 9
+
+@export_group("Merge")
+## Screen pixels between a hit and a shown number for the two to add up.
+@export var merge_radius := 70.0
+## Seconds after the last hit during which a number still takes another one.
+@export var merge_window := 0.5
+## Seconds from its first hit after which a number stops growing and floats off.
+@export var merge_max_time := 1.2
+
+@export_group("Growth")
+## A number is plain up to one normal attack of the commander, and reaches full size and the last
+## colour at this many of them (16 = 1600%).
+@export var full_growth_attacks := 16.0
+@export var max_scale := 2.0
+## Colour of a damage number from one normal attack to full growth (see art/palette.md).
+@export var damage_ramp: Gradient = preload("res://art/materials/damage_number_ramp.tres")
+
+@export_group("Pop")
+## How far past its size a number swells when it appears and each time a hit is added.
+@export var spawn_pop := 1.15
+@export var merge_pop := 1.35
+@export var swell_time := 0.06
+@export var settle_time := 0.15
+## Seconds the white flash of an added hit takes to fade.
+@export var flash_time := 0.12
 
 var _labels: Array[Label] = []
 var _gold_icons: Array[TextureRect] = []
-var _items: Array[Dictionary] = []  # one per label: world, born, amount, kind, key
-var _merge: Dictionary = {}  # [target, tower] -> label index, while inside MERGE_TIME
+var _items: Array[Dictionary] = []  # one per label, filled by _spawn_number
 var _last_hp: Dictionary = {}  # HealthComponent -> hp, to spot heals
 var _heal_pending: Dictionary = {}  # target -> {amount, due}, healed since the last "+N"
 
@@ -50,8 +80,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var settings := LabelSettings.new()
-	settings.font_size = 26
-	settings.outline_size = 8
+	settings.font_size = roundi(font_size * SUPERSAMPLE)
+	settings.outline_size = roundi(outline_size * SUPERSAMPLE)
 	settings.outline_color = Color(0, 0, 0, 1)
 	for i in MAX_NUMBERS:
 		var label := Label.new()
@@ -65,7 +95,7 @@ func _ready() -> void:
 		icon.texture = GOLD_ICON
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.size = Vector2.ONE * GOLD_ICON_SIZE
+		icon.size = Vector2.ONE * GOLD_ICON_SIZE * SUPERSAMPLE
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.hide()
 		label.add_child(icon)
@@ -103,8 +133,7 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 		kind = Kind.COMMANDER
 	elif info != null and info.resist < 1.0:
 		kind = Kind.RESIST
-	var tower: Node = info.source if info != null and info.source is Tower else null
-	show_number(target, amount, kind, tower, info != null and info.heavy_number)
+	show_number(target, amount, kind, info != null and info.heavy_number)
 
 
 func _on_damage_immune(target: Node3D, _info: DamageInfo) -> void:
@@ -138,22 +167,60 @@ func _flush_heals(now: float) -> void:
 			show_number(target, pending.amount, Kind.HEAL)
 
 
-## Shows a number above target. Pass the tower as merge_source to add up its hits within MERGE_TIME.
+## Shows a number above target, or adds it to a number of the same kind already close by.
 ## RESIST adds the "RESIST" tag; IMMUNE shows only the "IMMUNE" tag.
-func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_source: Node = null, heavy := false) -> void:
+func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, heavy := false) -> void:
 	if not enabled or not is_instance_valid(target):
 		return
 	var now := TimeManager.pausable_real_time
-	if merge_source != null:
-		var key := [target, merge_source]
-		var idx: int = _merge.get(key, -1)
-		if idx >= 0 and _items[idx].get("key") == key and now - _items[idx].born_merge <= MERGE_TIME:
-			_items[idx].amount += amount
-			_items[idx].born_merge = now
-			_items[idx].born = now
-			_set_text(idx)
-			return
-	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null, heavy)
+	var idx := _find_merge(target, kind, now)
+	if idx >= 0:
+		_add_to_number(idx, amount, now, heavy)
+		return
+	_spawn_number(target.global_position, amount, kind, now, target.get_instance_id(), heavy)
+
+
+## The label a new hit on target adds to, or -1. The nearest one wins; a number already on the same
+## target counts as nearest.
+func _find_merge(target: Node3D, kind: Kind, now: float) -> int:
+	if not kind in MERGING_KINDS:
+		return -1
+	var cam := get_viewport().get_camera_3d()
+	var head := target.global_position + HEAD_OFFSET
+	var can_measure := cam != null and not cam.is_position_behind(head)
+	var best := -1
+	var best_distance := merge_radius
+	for i in _items.size():
+		var item: Dictionary = _items[i]
+		if item.is_empty() or item.kind != kind:
+			continue
+		if now - item.born > merge_window or now - item.first > merge_max_time:
+			continue
+		if item.target_id == target.get_instance_id():
+			return i
+		if not can_measure or cam.is_position_behind(item.world):
+			continue
+		var distance := cam.unproject_position(head).distance_to(cam.unproject_position(item.world))
+		if distance <= best_distance:
+			best_distance = distance
+			best = i
+	return best
+
+
+func _add_to_number(idx: int, amount: int, now: float, heavy: bool) -> void:
+	var item: Dictionary = _items[idx]
+	# The float restarts from the height already reached, so the number never jumps back down.
+	item.lift = _lift(item, now)
+	item.pop_from = _scale_of(item, now)
+	item.amount += amount
+	item.born = now
+	item.pop = merge_pop
+	item.flash = GameState.get_setting(&"reduce_flash", false) != true
+	if heavy:
+		item.heavy = true
+		item.life = HEAVY_LIFE
+	_set_text(idx)
+	_labels[idx].reset_size()
 
 
 func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
@@ -161,25 +228,78 @@ func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
 		_spawn_number(world_position, amount, Kind.GOLD, TimeManager.pausable_real_time)
 
 
-func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null, heavy := false) -> void:
+func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, target_id := 0, heavy := false) -> void:
 	var slot := _free_slot(now)
 	var offset := Vector3(randf_range(-JITTER, JITTER), 0, randf_range(-JITTER, JITTER))
 	_items[slot] = {
 		"world": world_position + HEAD_OFFSET + offset,
-		"born": now,
-		"born_merge": now,
+		"first": now,
+		"born": now,  # the last hit added
 		"amount": amount,
 		"kind": kind,
-		"key": key,
+		"target_id": target_id,
+		"attack": _normal_attack_damage(),
 		"life": HEAVY_LIFE if heavy else LIFE,
 		"heavy": heavy,
+		"lift": 0.0,
+		"pop": spawn_pop,
+		"pop_from": 0.5,
+		"flash": false,
 	}
-	if key != null:
-		_merge[key] = slot
-	_labels[slot].label_settings.font_color = shield_color if kind == Kind.SHIELD else COLORS[kind]
+	_labels[slot].label_settings.font_color = _color_of(_items[slot], now)
 	_gold_icons[slot].visible = kind == Kind.GOLD
 	_set_text(slot)
 	_labels[slot].reset_size()
+
+
+## Damage of the commander's plain sword hit at the current level and weapon. Skill bonuses are left
+## out, so a hit they strengthen still shows bigger than a plain one.
+func _normal_attack_damage() -> float:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	if commander == null or not commander.has_method(&"get_sword_raw_damage"):
+		return DamageInfo.skill_base_damage(commander)
+	var raw: float = commander.call(&"get_sword_raw_damage")
+	return raw * (1.0 + float(commander.call(&"get_weapon_dealt_bonus")))
+
+
+## 0 up to one normal attack, 1 at full_growth_attacks. Logarithmic: the first hits added change a
+## number the most.
+func _ramp(item: Dictionary) -> float:
+	var attacks: float = item.amount / maxf(item.attack, 1.0)
+	if attacks <= 1.0:
+		return 0.0
+	return minf(log(attacks) / log(full_growth_attacks), 1.0)
+
+
+## Metres the number has floated up: nearly still while hits keep coming, then faster.
+func _lift(item: Dictionary, now: float) -> float:
+	var t: float = (now - item.born) / item.life
+	return item.lift + RISE * t * t * (0.5 if item.heavy else 1.0)
+
+
+## Swells to its pop size, dips just under its own size, then rests there.
+func _scale_of(item: Dictionary, now: float) -> float:
+	var size_now := 1.0
+	if item.kind in MERGING_KINDS:
+		size_now = lerpf(1.0, max_scale, _ramp(item))
+	if item.heavy:
+		size_now = maxf(size_now, HEAVY_SCALE)
+	var age: float = now - item.born
+	if age < swell_time:
+		return lerpf(item.pop_from, size_now * item.pop, age / swell_time)
+	var settle := minf((age - swell_time) / settle_time, 1.0)
+	return size_now * (1.0 + (item.pop - 1.0) * (1.0 - settle) * cos(settle * PI * 1.5))
+
+
+func _color_of(item: Dictionary, now: float) -> Color:
+	if item.kind == Kind.SHIELD:
+		return shield_color
+	if item.kind != Kind.NORMAL:
+		return COLORS[item.kind]
+	var color := damage_ramp.sample(_ramp(item))
+	if not item.flash:
+		return color
+	return Color.WHITE.lerp(color, minf((now - item.born) / flash_time, 1.0))
 
 
 func active_count() -> int:
@@ -208,10 +328,10 @@ func _free_slot(now: float) -> int:
 	var oldest := 0
 	var oldest_born := INF
 	for i in _items.size():
-		if _items[i].is_empty() or now - _items[i].born > float(_items[i].get("life", LIFE)):
+		if _items[i].is_empty() or now - _items[i].born > _items[i].life:
 			_release(i)
 			return i
-		var born: float = _items[i].born + (1000.0 if _items[i].get("heavy", false) else 0.0)
+		var born: float = _items[i].born + (1000.0 if _items[i].heavy else 0.0)
 		if born < oldest_born:
 			oldest_born = born
 			oldest = i
@@ -220,9 +340,6 @@ func _free_slot(now: float) -> int:
 
 
 func _release(idx: int) -> void:
-	var key = _items[idx].get("key")
-	if key != null and _merge.get(key, -1) == idx:
-		_merge.erase(key)
 	_items[idx] = {}
 	_labels[idx].visible = false
 
@@ -235,11 +352,11 @@ func _process(_delta: float) -> void:
 		var item: Dictionary = _items[i]
 		if item.is_empty():
 			continue
-		var t: float = (now - item.born) / float(item.get("life", LIFE))
+		var t: float = (now - item.born) / item.life
 		if t > 1.0:
 			_release(i)
 			continue
-		var world: Vector3 = item.world + Vector3.UP * RISE * t * (0.5 if item.get("heavy", false) else 1.0)
+		var world: Vector3 = item.world + Vector3.UP * _lift(item, now)
 		if cam == null or cam.is_position_behind(world):
 			_labels[i].visible = false
 			continue
@@ -247,8 +364,13 @@ func _process(_delta: float) -> void:
 		label.position = cam.unproject_position(world) - label.size * 0.5
 		if item.kind == Kind.GOLD:
 			label.position += GOLD_SCREEN_OFFSET - Vector2((GOLD_ICON_SIZE + GOLD_ICON_GAP) * 0.5, 0)
-			_gold_icons[i].position = Vector2(label.size.x + GOLD_ICON_GAP, (label.size.y - GOLD_ICON_SIZE) * 0.5)
+			_gold_icons[i].position = Vector2(label.size.x + GOLD_ICON_GAP * SUPERSAMPLE, (label.size.y - GOLD_ICON_SIZE * SUPERSAMPLE) * 0.5)
 		label.pivot_offset = label.size * 0.5
-		label.scale = Vector2.ONE * (HEAVY_SCALE if item.get("heavy", false) else 1.0)
+		label.scale = Vector2.ONE * _scale_of(item, now) / SUPERSAMPLE
+		# Bigger totals draw over smaller ones.
+		label.z_index = roundi(_ramp(item) * 10.0) if item.kind == Kind.NORMAL else 0
+		var color := _color_of(item, now)
+		if label.label_settings.font_color != color:
+			label.label_settings.font_color = color
 		label.modulate.a = 1.0 - maxf(0.0, t - 0.6) / 0.4
 		label.visible = true

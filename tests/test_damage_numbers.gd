@@ -5,7 +5,8 @@ extends Node
 ## - heals add up and show once per 0.5 s tick, even if healing stops before the tick
 ## - the first hit on a unit that sets its HP in _ready (wave-scaled, over 100) is not a heal
 ## - RESIST and IMMUNE show their tag in gray
-## - hits from the same tower on the same target within 0.2 s add up into one number
+## - hits close together on screen and in time add up into one number, whoever dealt them
+## - an added hit makes the number swell then settle; a bigger total is larger and redder, up to a cap
 ## - at most 60 numbers on screen; the oldest is reused
 ## - nothing shows when disabled
 
@@ -85,12 +86,13 @@ func _ready() -> void:
 	var before := layer.active_count()
 	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
 	e_health.take_damage(DamageInfo.new(12, Enums.DamageType.PHYSICAL, tower))
-	assert_true(layer.active_count() == before + 1 and _last().amount == 22, "two tower hits within 0.2 s merge into 22")
+	assert_true(layer.active_count() == before + 1 and _last().amount == 22, "two hits in a row merge into 22")
 
-	await get_tree().create_timer(0.3, true, false, true).timeout
+	await get_tree().create_timer(layer.merge_window + 0.1, true, false, true).timeout
 	before = layer.active_count()
 	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
-	assert_true(layer.active_count() == before + 1 and _last().amount == 10, "a hit after 0.2 s starts a new number")
+	assert_true(layer.active_count() == before + 1 and _last().amount == 10, "a hit after the merge window starts a new number")
+	await _test_merge_and_growth(enemy)
 
 	var wallet := GoldManager.new()
 	add_child(wallet)
@@ -110,7 +112,7 @@ func _ready() -> void:
 
 
 	for i in 100:
-		layer.show_number(enemy, i + 1)
+		layer.show_number(enemy, i + 1, DamageNumberLayer.Kind.COMMANDER)
 	assert_true(layer.active_count() == 60 and layer.get_child_count() == 60, "never more than 60 numbers")
 
 	await get_tree().create_timer(1.0, true, false, true).timeout
@@ -133,6 +135,73 @@ func _ready() -> void:
 	layer.enabled = true
 	_demo(cam)
 
+func _test_merge_and_growth(enemy: Node3D) -> void:
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	var near := _target(&"enemy", enemy.position + Vector3(0.3, 0, 0))
+	var far := _target(&"enemy", enemy.position + Vector3(-6, 0, 0))
+
+	layer.show_number(enemy, 10)
+	var slot := _last_index()
+	layer.show_number(near, 15)
+	assert_true(layer.active_count() == 1 and layer._items[slot].amount == 25 and layer._labels[slot].text == "25",
+		"hits on two enemies side by side merge")
+	layer.show_number(far, 5)
+	assert_true(layer.active_count() == 2 and layer._items[slot].amount == 25, "a hit far away keeps its own number")
+	layer.show_number(near, 3, DamageNumberLayer.Kind.RESIST)
+	layer.show_number(near, 3, DamageNumberLayer.Kind.COMMANDER)
+	assert_true(layer.active_count() == 4 and layer._items[slot].amount == 25, "other kinds do not merge into plain damage")
+
+	# The curves are read at chosen times, so frame pacing cannot change the result.
+	var item: Dictionary = layer._items[slot]
+	var rest: float = layer._scale_of(item, item.born + layer.swell_time + layer.settle_time)
+	var peak: float = layer._scale_of(item, item.born + layer.swell_time)
+	var dip: float = layer._scale_of(item, item.born + layer.swell_time + layer.settle_time * 0.8)
+	assert_true(is_equal_approx(peak, rest * layer.merge_pop) and dip < rest, "an added hit swells the number, then it dips and settles")
+	var mid: float = item.born + layer.swell_time * 0.5
+	var before_add: float = layer._scale_of(item, mid)
+	var lift_before: float = layer._lift(item, mid)
+	layer._add_to_number(slot, 10, mid, false)
+	assert_true(is_equal_approx(layer._scale_of(item, mid), before_add) and is_equal_approx(layer._lift(item, mid), lift_before),
+		"a hit added mid-pop carries on from the current size and height")
+
+	item.first = TimeManager.pausable_real_time - layer.merge_max_time - 0.1
+	layer.show_number(enemy, 1)
+	assert_true(layer._items[slot].amount == 35, "a number past its longest merge time takes no more hits")
+
+	var last_scale := 0.0
+	var last_green := 2.0
+	var grows := true
+	for amount: int in [20, 60, 160, 320]:
+		var sample := {"kind": DamageNumberLayer.Kind.NORMAL, "amount": amount, "attack": 20.0, "heavy": false, "born": 0.0, "pop": 1.0, "pop_from": 1.0, "flash": false}
+		var size_now: float = layer._scale_of(sample, 1.0)
+		var green: float = layer._color_of(sample, 1.0).g
+		grows = grows and size_now > last_scale and green < last_green
+		last_scale = size_now
+		last_green = green
+	assert_true(grows, "a bigger total is larger and closer to red")
+	var huge := {"kind": DamageNumberLayer.Kind.NORMAL, "amount": 99999, "attack": 20.0, "heavy": false, "born": 0.0, "pop": 1.0, "pop_from": 1.0, "flash": false}
+	assert_true(is_equal_approx(layer._scale_of(huge, 1.0), layer.max_scale) and is_equal_approx(last_scale, layer.max_scale),
+		"size reaches its cap at 1600% of a normal attack and stops there")
+	var plain := {"amount": 20, "attack": 20.0}
+	var below := {"amount": 319, "attack": 20.0}
+	assert_true(layer._ramp(plain) == 0.0 and layer._ramp(below) < 1.0, "one normal attack is plain, just under 1600% is not full yet")
+
+	for stand_in in get_tree().get_nodes_in_group(&"commander"):
+		stand_in.remove_from_group(&"commander")
+		stand_in.add_to_group(&"_stand_in")
+	var fighter := StrongCommander.new()
+	fighter.add_to_group(&"commander")
+	add_child(fighter)
+	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level and weapon")
+	fighter.free()
+	for stand_in in get_tree().get_nodes_in_group(&"_stand_in"):
+		stand_in.add_to_group(&"commander")
+	for i in layer._items.size():
+		layer._release(i)
+	near.free()
+	far.free()
+
+
 ## Visual check: one dummy per kind, spread along a row, each firing on its own beat forever.
 func _demo(cam: Camera3D) -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -149,7 +218,7 @@ func _demo(cam: Camera3D) -> void:
 	ground.material_override = preload("res://art/materials/env_grass.tres")
 	add_child(ground)
 
-	var names := ["Thường", "Chỉ huy", "Hồi máu (0.5 s)", "RESIST", "IMMUNE", "Tower gộp 0.2 s"]
+	var names := ["Thường", "Chỉ huy", "Hồi máu (0.5 s)", "RESIST", "IMMUNE", "Gộp dồn dập"]
 	var dummies: Array[Node3D] = []
 	for i in names.size():
 		var d := _target(&"commander" if i == 1 else &"enemy", Vector3(-10 + i * 4, 0, 0))
@@ -169,7 +238,6 @@ func _demo(cam: Camera3D) -> void:
 		dummies.append(d)
 	await get_tree().process_frame
 
-	var tower := Tower.new()
 	var healths: Array[HealthComponent] = []
 	for d in dummies:
 		healths.append(d.get_node("Health"))
@@ -182,10 +250,10 @@ func _demo(cam: Camera3D) -> void:
 		healths[1].take_damage(DamageInfo.new(randi_range(5, 20)))
 		layer.show_number(dummies[3], randi_range(2, 10), DamageNumberLayer.Kind.RESIST)
 		layer.show_number(dummies[4], 0, DamageNumberLayer.Kind.IMMUNE)
-		# Four hits 0.04 s apart from one tower land as a single "40".
-		for k in 4:
-			healths[5].take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
-			await get_tree().create_timer(0.04).timeout
+		# Ten growing hits add up into one number that swells on each and climbs from white to red.
+		for k in 10:
+			layer.show_number(dummies[5], 8 + k * 6)
+			await get_tree().create_timer(0.1).timeout
 		await get_tree().create_timer(0.9).timeout
 
 ## 1 HP every 0.05 s like the heal station, stopping mid-tick so the wait-for-tick case shows too.
@@ -197,6 +265,15 @@ func _drip_heal(h: HealthComponent) -> void:
 			h.heal(1)
 			await get_tree().create_timer(0.05).timeout
 		await get_tree().create_timer(0.6).timeout
+
+## A levelled commander whose weapon adds 50%.
+class StrongCommander extends Node3D:
+	func get_sword_raw_damage() -> float:
+		return 50.0
+
+	func get_weapon_dealt_bonus() -> float:
+		return 0.5
+
 
 ## Sets its HP in _ready like Enemy does after the wave scale, above the HealthComponent default of 100.
 class ScaledEnemy extends Node3D:
