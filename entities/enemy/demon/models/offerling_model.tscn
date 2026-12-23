@@ -10,3 +10,4 @@ bob = 0.06
 leg_swing_deg = 34.0
 
 [node name="Parts" parent="." unique_id=1477668032 instance=ExtResource("2_0a66u")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)

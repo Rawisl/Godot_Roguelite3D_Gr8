@@ -10,3 +10,4 @@ hover = 0.06
 hover_drift = 0.05
 
 [node name="Parts" parent="." unique_id=168054712 instance=ExtResource("2_0omlk")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
