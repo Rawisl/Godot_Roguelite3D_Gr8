@@ -2,16 +2,19 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Basalt golem, in two states.
 ## Armoured: its stone hide turns all but a fifth of a blow. It smashes, curls into a boulder and rolls
 ## over the commander, or leaps and comes down on both arms.
-## Broken (one stone from a dwarven thrower splits it open): the stone runs red hot and every blow
+## Broken (one stone from a dwarven thrower splits it open, or blows worth its whole health have
+## battered at the hide, for when no thrower is left to use): the stone runs red hot and every blow
 ## counts. It is quicker, hooks twice, whirls its loose stones round itself and flings them, and leaves
 ## lava where it lands.
 
 const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
-const MOLTEN := "res://contents/assets/characters/inferno_monsters/basalt_golem_molten.png"
+const MOLTEN := preload("res://contents/assets/characters/inferno_monsters/basalt_golem_molten.png")
 const BROKEN_CLIPS := {&"idle": &"idle_broken", &"walk": &"walk_broken", &"attack": &"swipe"}
 
 const HIDE := 0.2
 const CRACK := 2.0
+## Raw damage, as a share of its health, that splits the hide without a stone.
+const BATTER := 1.0
 const SLAM_RADIUS := 1.8
 
 const CURL := 0.9
@@ -45,6 +48,7 @@ const BROKEN_INTERVAL := 1.5
 const SECOND_HOOK := 0.2
 
 var cracked := false
+var _battered := 0
 
 var _way := Vector3.FORWARD
 var _length := 8.0
@@ -66,11 +70,29 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 	if not cracked and info != null and is_instance_valid(info.source) and info.source.is_in_group(&"siege_catapult") \
 			and not is_dead and not spawn_grace:
 		crack()
+	# Read first: the blow is turned by the hide inside.
+	var raw := info.amount if info != null else 0
 	var taken := super(damage_input, damage_type)
-	if not cracked and taken > 0 and info != null and not info.is_dot:
-		sfx(&"inf_clank")
-		Fx.embers(holder(), global_position + Vector3.UP * 2.0, 5, 3.0, Fx.ASH, 0.4)
+	if not cracked and taken > 0 and info != null:
+		if not info.is_dot:
+			sfx(&"inf_clank")
+			Fx.embers(holder(), global_position + Vector3.UP * 2.0, 5, 3.0, Fx.ASH, 0.4)
+		_batter(raw)
 	return taken
+
+
+## Blows on the armoured hide add up. Half way there, chips fly off to say it is giving.
+func _batter(amount: int) -> void:
+	if is_dead:
+		return
+	var half := health.max_hp * BATTER * 0.5
+	var was := _battered
+	_battered += amount
+	if was < half and _battered >= half:
+		sfx(&"inf_crack")
+		Fx.rocks(holder(), global_position + Vector3.UP * 2.2, 8, 2.2, 0.3, global_position.y)
+	if _battered >= health.max_hp * BATTER:
+		crack()
 
 
 func crack() -> void:
@@ -91,14 +113,13 @@ func crack() -> void:
 
 ## The plates that are left glow red hot.
 func _coat() -> void:
-	var molten := load(MOLTEN) as Texture2D
 	for mesh: MeshInstance3D in look().find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as BaseMaterial3D
 			if material == null:
 				continue
 			var lit := material.duplicate() as BaseMaterial3D
-			lit.albedo_texture = molten
+			lit.albedo_texture = MOLTEN
 			lit.emission_enabled = true
 			lit.emission_energy_multiplier = 1.4
 			if lit.emission_texture == null:
@@ -214,7 +235,7 @@ func _tick_roll(delta: float) -> void:
 		Fx.dust(holder(), global_position, 1.2, 5)
 		Fx.rocks(holder(), global_position + Vector3.UP * 0.3, 2, 1.4, 0.2, global_position.y, 0.45)
 	if not _hit:
-		_hit = strike_hero(global_position + _way * 0.8, 1.7, ROLL_MULT, 9.0)
+		_hit = strike_hero(global_position + _way * 0.8, 1.7, ROLL_MULT, 3.5)
 	var bumped := false
 	for i in get_slide_collision_count():
 		var bump := get_slide_collision(i)
@@ -240,7 +261,7 @@ func _tick_leap(delta: float) -> void:
 		_hit = true
 		_warnings.clear()
 		set_model_height(0.0)
-		strike_hero(global_position, LEAP_RADIUS, LEAP_MULT, 8.0)
+		strike_hero(global_position, LEAP_RADIUS, LEAP_MULT, 3.0)
 		sfx(&"inf_slam")
 		Fx.ring(holder(), global_position, LEAP_RADIUS, Fx.FIRE if cracked else Fx.ASH, 0.35, 0.5)
 		Fx.cracks(holder(), global_position, LEAP_RADIUS)
@@ -265,7 +286,7 @@ func _tick_storm(delta: float) -> void:
 		_tick -= delta
 		if _tick <= 0.0:
 			_tick = STORM_TICK
-			strike_hero(global_position, STORM_RADIUS, STORM_MULT, 4.0)
+			strike_hero(global_position, STORM_RADIUS, STORM_MULT, 1.5)
 			Fx.ring(holder(), global_position, STORM_RADIUS, Fx.FIRE, 0.3, 0.3)
 			sfx(&"inf_golem_whirl")
 		if skill_time >= STORM_UNTIL:
@@ -326,7 +347,7 @@ func _throw_stone(spot: Vector3) -> void:
 		if is_instance_valid(thrower):
 			thrower.sfx(&"inf_golem_land", spot)
 			if not thrower.is_dead:
-				thrower.strike_hero(spot, SPLASH, 0.8, 3.0)
+				thrower.strike_hero(spot, SPLASH, 0.8, 1.0)
 				Pool.pour(parent, spot, SPLASH * 0.85, 2.5, thrower)
 		stone.queue_free())
 
@@ -368,5 +389,5 @@ func _physics_process(delta: float) -> void:
 	_second -= delta
 	if _second <= 0.0 and current_state == Enums.EnemyState.ATTACK:
 		sfx(&"inf_atk_basalt")
-		strike_hero(ahead(1.6), 1.7, 0.7, 3.0)
+		strike_hero(ahead(1.6), 1.7, 0.7, 1.0)
 		Fx.arc(holder(), global_position + Vector3.UP * 1.4, rotation.y, 2.4, Fx.GOLD, 160.0, -0.25)

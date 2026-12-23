@@ -9,6 +9,8 @@ const KICK_SPEED := 11.0
 const KICK_TIME := 1.5
 const KICK_DAMAGE := 90.0
 ## It bursts after bowling over this many.
+## A force f slides a demon about 4f - 0.8 metres: this one a couple.
+const KICK_PUSH := 0.8
 const KICK_HITS := 5
 const BURST_RADIUS := 2.4
 ## Seconds it smoulders with nobody pushing before it falls apart.
@@ -46,6 +48,9 @@ func _ready() -> void:
 		_core.add_child(seam)
 	var sparks := Fx.rising(SIZE * 0.5, 10)
 	_core.add_child(sparks)
+	# A thing the beetle made, not a unit left over from a wave: it never wears the straggler outline.
+	for part in _core.find_children("*", "GeometryInstance3D", true, false):
+		part.set_meta(UnitMarkers.NO_OUTLINE_META, true)
 
 
 func grow(seconds: float) -> void:
@@ -145,7 +150,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		_struck.append(enemy)
 		var source: Node = get_tree().get_first_node_in_group(&"commander")
-		enemy.take_damage(DamageInfo.new(roundi(KICK_DAMAGE * wave_hp_mult), Enums.DamageType.PHYSICAL, source, 6.0, _way))
+		enemy.take_damage(DamageInfo.new(roundi(KICK_DAMAGE * wave_hp_mult), Enums.DamageType.PHYSICAL, source, KICK_PUSH, _way))
 		Fx.embers(get_parent(), enemy.global_position + Vector3.UP * 0.6, 8, 4.0)
 	var wall := blocked != null and not (blocked.get_collider() is Enemy) and absf(blocked.get_normal().y) < 0.5
 	if _time >= KICK_TIME or _struck.size() >= KICK_HITS or wall:

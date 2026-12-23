@@ -70,6 +70,9 @@ func _loose() -> void:
 		fist.reach = REACH
 		holder().add_child(fist)
 		_fists.append(fist)
+		# Blown off the wrist.
+		Fx.flash(holder(), fist.start, Fx.FIRE, 1.3, 0.16)
+	Fx.dust(holder(), global_position, 1.1, 8)
 
 
 func get_untyped_resist() -> float:

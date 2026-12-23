@@ -47,7 +47,7 @@ func _slam_if_near() -> bool:
 	return true
 
 
-func _tick_skill(_delta: float) -> void:
+func _tick_skill(delta: float) -> void:
 	match skill:
 		&"slam":
 			if skill_time < AIMED:
@@ -64,7 +64,7 @@ func _tick_skill(_delta: float) -> void:
 				skill_time = 0.0
 				act(&"wedged")
 		&"wedged":
-			if fmod(skill_time, 0.6) < _delta:
+			if fmod(skill_time, 0.6) < delta:
 				Fx.embers(holder(), ahead(FISTS, 0.2), 8, 3.0)
 			if skill_time >= WEDGED:
 				skill = &"wrench"
@@ -72,6 +72,10 @@ func _tick_skill(_delta: float) -> void:
 				act(&"wrench", WRENCH)
 				sfx(&"inf_golem_wrench")
 		&"wrench":
+			# The floor gives up its fists half way through the heave.
+			if skill_time >= WRENCH * 0.5 and skill_time - delta < WRENCH * 0.5:
+				Fx.rocks(holder(), ahead(FISTS, 0.3), 6, 1.3, 0.26, global_position.y)
+				Fx.dust(holder(), ahead(FISTS), 1.0, 8)
 			if skill_time >= WRENCH:
 				end_skill(7.0)
 

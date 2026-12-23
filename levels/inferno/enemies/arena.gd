@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	_floor.set_shader_parameter(&"left", 1.0 - _age / LASTS)
 	_keep(champion, RADIUS - champion.data.agent_radius - 0.2, false)
 	for node in get_tree().get_nodes_in_group(&"enemy"):
-		if node != champion and node is Enemy and node.data.move_speed > 0.0:
+		if node != champion and node is Enemy and node.data.move_speed > 0.0 and not node.is_in_group(&"siege_wagon"):
 			_keep(node, RADIUS + node.data.agent_radius + 0.2, true)
 	_rebuff(delta)
 

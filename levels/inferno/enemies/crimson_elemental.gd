@@ -1,6 +1,7 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Crimson elemental. Every demon that dies near it feeds it its last ember: it swells, mends and
-## hits harder, up to five times. Kill it first, or fight away from it.
+## hits harder, up to five times. Kill it first, or fight away from it. With two about, each ember goes to
+## the nearer one only and they do not throw themselves together.
 ## At the commander it throws itself: it rears, then flies at where the commander is heading and
 ## brings both fists down. Walking does not clear the blast in time; a dodge does.
 
@@ -21,6 +22,8 @@ const SLAM_MULT := 1.6
 const RUSH_RANGE := 8.0
 const RUSH_MOST := 9.0
 const RUSH_COOLDOWN := 4.5
+## Another one charging within this keeps it waiting.
+const TURNS := 12.0
 
 var fed := 0
 var _coming := 0
@@ -41,7 +44,7 @@ func _on_death_near(type: StringName, _wave: int, _gold: int, _xp: float, _mithr
 		_killer: StringName, _by_hero: bool, in_room: bool) -> void:
 	if type == &"" or is_dead or spawn_grace or in_room != in_hazard_room or fed + _coming >= MAX_FED:
 		return
-	if flat_distance(at) > RANGE or flat_distance(at) < 0.3:
+	if flat_distance(at) > RANGE or flat_distance(at) < 0.3 or _nearer_twin(at):
 		return
 	_coming += 1
 	var orb := Orb.new()
@@ -58,6 +61,18 @@ func _on_death_near(type: StringName, _wave: int, _gold: int, _xp: float, _mithr
 	sfx(&"inf_absorb", at)
 
 
+## True when another that could still feed is nearer the ember than this one.
+func _nearer_twin(at: Vector3) -> bool:
+	var mine := flat_distance(at)
+	for other in others_within(RANGE * 2.0):
+		if other.get_script() != get_script() or other.spawn_grace or other.fed >= MAX_FED:
+			continue
+		var theirs: float = other.flat_distance(at)
+		if theirs < mine or theirs == mine and other.get_instance_id() < get_instance_id():
+			return true
+	return false
+
+
 func _update_state(delta: float) -> void:
 	if _ready_to_swell > 0 and skill == &"" and _is_free_to_act():
 		_swell()
@@ -70,6 +85,9 @@ func _try_skill() -> void:
 	var prey := hero_within(RUSH_RANGE)
 	if prey == null:
 		return
+	for other in others_within(TURNS):
+		if other.get_script() == get_script() and other.skill == &"charge":
+			return
 	start_skill(&"charge")
 	_struck = false
 	face(prey.global_position)
@@ -110,6 +128,8 @@ func _tick_charge(delta: float) -> void:
 		warn_circle(&"inf_charge", _land, SLAM_RADIUS, RUSH)
 	if skill_time < CHARGE + RUSH:
 		glide_to(_land, CHARGE + RUSH - skill_time, delta)
+		if fmod(skill_time, 0.06) < delta:
+			Fx.embers(holder(), global_position + Vector3.UP * 0.9, 4, 1.2, Fx.RED, 0.35)
 		return
 	if not _struck:
 		_struck = true
@@ -121,7 +141,7 @@ func _tick_charge(delta: float) -> void:
 		Fx.cracks(holder(), centre, SLAM_RADIUS)
 		Fx.ring(holder(), centre, SLAM_RADIUS, Fx.RED, 0.35, 0.5)
 		EventBus.screen_shake_requested.emit(0.3, &"inferno_slam")
-		strike_hero(centre, SLAM_RADIUS, SLAM_MULT, 6.0)
+		strike_hero(centre, SLAM_RADIUS, SLAM_MULT, 2.0)
 	if skill_time >= CHARGE + RUSH + SLAM:
 		end_skill(RUSH_COOLDOWN - 0.3 * fed)
 

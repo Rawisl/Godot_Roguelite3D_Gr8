@@ -114,7 +114,7 @@ func _open_piece(i: int) -> void:
 		EventBus.sfx_requested.emit(&"inf_fissure_step", at, -1)
 	if not _struck and _on_it(i, i + 1):
 		_struck = true
-		_hurt(FRONT_MULT, 5.0)
+		_hurt(FRONT_MULT, 1.5)
 	if _wall_blow > 0 and i == _pieces.size() - 1:
 		var keep := get_tree().get_first_node_in_group(&"fortress")
 		if keep != null and keep.has_method(&"take_damage"):

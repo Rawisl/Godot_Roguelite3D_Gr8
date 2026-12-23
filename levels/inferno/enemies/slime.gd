@@ -8,8 +8,13 @@ const TOUCH := 1.0
 const MAX_LEVEL := 4
 ## Scale of the body at each level.
 const SIZES: Array[float] = [1.0, 1.35, 1.65, 1.95]
-## How long a new one marches before it looks for company.
-const SHY := 2.0
+## Seconds a new one marches, counted from when it has left the spawn, before it looks for company:
+## long enough to be fought on its own.
+const SHY := 9.0
+## Seconds after swallowing one before it looks again, so four never pile up in one go.
+const DIGEST := 7.0
+## Seconds it goes after one partner before giving up: something stands between them.
+const PATIENCE := 4.0
 
 var level := 1
 ## The slime diving into this one, if any.
@@ -17,21 +22,42 @@ var claimed: Node
 var _partner: Node
 var _check := 0.0
 var _age := 0.0
+var _sought := 0.0
+var _full := 0.0
 
 
 func _update_state(delta: float) -> void:
-	_age += delta
+	if not (spawn_grace or is_in_spawn_zone):
+		_age += delta
+		_full = maxf(0.0, _full - delta)
 	super(delta)
 
 
+## Old enough, and not busy with the last one, to merge: neither diving nor being dived into before.
+func is_ready_to_merge() -> bool:
+	return _age >= SHY and _full <= 0.0 and not spawn_grace and not is_in_spawn_zone
+
+
+## Never picked to work a stone thrower (siege_director): it would leave to merge.
+func keeps_own_business() -> bool:
+	return true
+
+
 func _hold_ground(delta: float) -> bool:
-	if level >= MAX_LEVEL or _age < SHY or spawn_grace or is_in_spawn_zone:
+	if level >= MAX_LEVEL or not is_ready_to_merge():
 		return false
 	_check -= delta
 	if _check <= 0.0:
 		_check = 0.3
 		_partner = _find_partner()
 	if _partner == null or not is_instance_valid(_partner) or _partner.is_dead:
+		_sought = 0.0
+		return false
+	_sought += delta
+	if _sought >= PATIENCE:
+		_sought = 0.0
+		_partner = null
+		_full = DIGEST
 		return false
 	# The smaller does the diving; the bigger only drifts to meet it.
 	if _is_diver(_partner) and flat_distance(_partner.global_position) <= TOUCH + 0.4 * level \
@@ -42,6 +68,8 @@ func _hold_ground(delta: float) -> bool:
 		sfx(&"inf_slime_leap")
 		return true
 	walk_to(_partner.global_position)
+	# Off the lane on purpose, not wedged: PATIENCE is what gives up on a partner out of reach.
+	_reset_stuck_tracking()
 	return true
 
 
@@ -49,7 +77,8 @@ func _find_partner() -> Node:
 	var best: Node = null
 	var nearest := SEEK
 	for other in others_within(SEEK):
-		if other.get_script() != get_script() or other.spawn_grace or other.level + level > MAX_LEVEL:
+		if other.get_script() != get_script() or not other.is_ready_to_merge() \
+				or other.level + level > MAX_LEVEL:
 			continue
 		var distance := flat_distance(other.global_position)
 		if distance < nearest:
@@ -95,6 +124,7 @@ func swallow(other: Node) -> void:
 	grown.agent_radius = data.agent_radius * SIZES[level - 1] / SIZES[was_level - 1]
 	data = grown
 	nav.radius = data.agent_radius
+	_full = DIGEST
 	other.absorbed()
 	_swell(SIZES[level - 1])
 	start_skill(&"gulp")

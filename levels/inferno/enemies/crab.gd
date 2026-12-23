@@ -20,6 +20,8 @@ var _way := Vector3.FORWARD
 var _grip: Node
 var _hp_at_grab := 0
 var _squeeze := 0.0
+## Seconds before the next lunge, kept while it lets go.
+var _rest := 0.0
 
 
 func _try_skill() -> void:
@@ -52,6 +54,8 @@ func _tick_skill(delta: float) -> void:
 				Fx.dust(holder(), global_position, 1.0, 10)
 		&"lunge":
 			velocity = _way * LUNGE_SPEED
+			if fmod(skill_time, 0.09) < delta:
+				Fx.dust(holder(), global_position, 0.6, 4)
 			var target := hero()
 			if target != null and target.get(&"is_dodging") != true and flat_distance(target.global_position) <= GRAB_REACH:
 				_grab(target)
@@ -67,12 +71,12 @@ func _tick_skill(delta: float) -> void:
 				_squeeze = SQUEEZE_EVERY
 				hurt_hero(SQUEEZE_MULT)
 				sfx(&"inf_crab_squeeze")
-				Fx.embers(holder(), target.global_position + Vector3.UP, 8, 3.0)
+				Fx.Cave.bite(holder(), ahead(HELD_AT, 0.9), rotation.y, 1.0, Fx.FIRE)
 			if _hp_at_grab - health.hp >= health.max_hp * BREAK_SHARE or skill_time >= HOLD_MAX:
 				_let_go(7.0)
 		&"release":
 			if skill_time >= RELEASE:
-				end_skill(6.0)
+				end_skill(_rest)
 
 
 func _grab(target: Node3D) -> void:
@@ -86,12 +90,13 @@ func _grab(target: Node3D) -> void:
 	target.add_child(_grip)
 	act(&"hold")
 	sfx(&"inf_crab_grab")
-	Fx.flash(holder(), ahead(HELD_AT, 0.9), Fx.GOLD, 1.8)
+	Fx.Cave.bite(holder(), ahead(HELD_AT, 0.9), rotation.y, 1.5, Fx.GOLD)
 	EventBus.screen_shake_requested.emit(0.2, &"inferno_crab")
 
 
 func _let_go(cooldown: float) -> void:
 	var held := _grip != null
+	_rest = cooldown
 	_drop()
 	if held:
 		skill = &"release"

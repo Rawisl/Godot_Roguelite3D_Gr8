@@ -69,7 +69,7 @@ func _land(blow: Array) -> void:
 	sfx(&"inf_swing_heavy")
 	Fx.arc(holder(), global_position + Vector3.UP * 1.3, rotation.y + blow[1], blow[3], Fx.FIRE, 170.0,
 			0.35 if blow[1] > 0.0 else -0.35)
-	strike_hero(centre, blow[3] * 0.6, blow[2], 4.0 + blow[2] * 2.0)
+	strike_hero(centre, blow[3] * 0.6, blow[2], 1.0 + blow[2])
 	if blow[1] == 0.0:
 		sfx(&"inf_slam")
 		Fx.cracks(holder(), centre, 2.4)

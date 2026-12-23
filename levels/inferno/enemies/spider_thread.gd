@@ -103,8 +103,6 @@ func _physics_process(delta: float) -> void:
 			and from.hurt_hero(DAMAGE):
 		_burn = TICK
 		from.sfx(&"inf_burn", hero.global_position)
-		Fx.flash(get_parent(), hero.global_position + Vector3.UP * 0.6, Fx.FIRE, 1.2, 0.18)
-		Fx.embers(get_parent(), hero.global_position + Vector3.UP * 0.5, 12, 3.5)
 
 
 func _stretch() -> void:

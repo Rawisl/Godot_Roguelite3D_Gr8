@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	global_position = place
-	if _hit_leg != leg and thrower.strike_hero(Vector3(place.x, thrower.global_position.y, place.z), HIT, MULT, 5.0):
+	if _hit_leg != leg and thrower.strike_hero(Vector3(place.x, thrower.global_position.y, place.z), HIT, MULT, 2.0):
 		_hit_leg = leg
 		thrower.sfx(&"inf_fist_hit", place)
 		Fx.flash(get_parent(), place, Fx.GOLD, 1.6)

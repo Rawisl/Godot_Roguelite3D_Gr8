@@ -15,6 +15,11 @@ var ball: Node
 var _rolled := 0.0
 
 
+## Never picked to work a stone thrower (siege_director): its ball would take it away.
+func keeps_own_business() -> bool:
+	return true
+
+
 func _hold_ground(delta: float) -> bool:
 	if ball != null and (not is_instance_valid(ball) or ball.is_dead):
 		ball = null
@@ -28,8 +33,9 @@ func _hold_ground(delta: float) -> bool:
 		_gather(keep.global_position)
 		return true
 	walk_to(keep.global_position)
-	velocity.x = signf(velocity.x) * minf(absf(velocity.x), PUSH_SPEED)
-	velocity.z = signf(velocity.z) * minf(absf(velocity.z), PUSH_SPEED)
+	var slow := Vector3(velocity.x, 0.0, velocity.z).limit_length(PUSH_SPEED)
+	velocity.x = slow.x
+	velocity.z = slow.z
 	keep_clip(&"push")
 	ball.ride(ahead(REACH), Vector3(velocity.x, 0, velocity.z), delta)
 	_rolled += delta
@@ -55,9 +61,9 @@ func _gather(toward: Vector3) -> void:
 	ball.grow(GATHER)
 
 
-func _tick_skill(_delta: float) -> void:
+func _tick_skill(delta: float) -> void:
 	if skill == &"gather":
-		if fmod(skill_time, 0.3) < 0.02:
+		if fmod(skill_time, 0.3) < delta:
 			Fx.dust(holder(), ahead(REACH), 0.7, 4)
 		if skill_time >= GATHER:
 			end_skill(0.0)

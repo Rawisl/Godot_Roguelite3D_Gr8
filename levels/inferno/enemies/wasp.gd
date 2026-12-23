@@ -70,6 +70,7 @@ func _tick_skill(delta: float) -> void:
 				skill_time = 0.0
 				act(&"dive", DIVE)
 				sfx(&"inf_wasp_dive")
+				Blow.needle(holder(), ahead(0.6, 1.0), rotation.y, 2.4, Fx.GOLD)
 		&"dive":
 			# Not on the first tick: its collisions are still those of the walk before.
 			if skill_time > delta * 1.5 and _hit_solid():
@@ -79,7 +80,7 @@ func _tick_skill(delta: float) -> void:
 			set_model_height(lerpf(0.5, -0.1, skill_time / DIVE))
 			Fx.embers(holder(), global_position + Vector3.UP * 0.7, 2, 1.0, Fx.GOLD, 0.3)
 			if not _hit:
-				_hit = strike_hero(global_position + _way * 0.4, 1.2, DIVE_MULT, 4.0)
+				_hit = strike_hero(global_position + _way * 0.4, 1.2, DIVE_MULT, 1.5)
 			if skill_time >= DIVE:
 				velocity = Vector3.ZERO
 				skill = &"rise"

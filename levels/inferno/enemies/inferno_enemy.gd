@@ -4,6 +4,7 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 ## sounds and effects of this map.
 
 const Fx := preload("res://levels/inferno/enemies/inferno_fx.gd")
+const Blow := preload("res://levels/inferno/enemies/blow_fx.gd")
 ## Metres between the thuds of a heavy walker.
 const STRIDE := 1.5
 
@@ -36,9 +37,31 @@ func _physics_process(delta: float) -> void:
 
 
 func _execute_melee_strike() -> void:
+	var target: Node3D = current_target
+	var struck := target != null and is_instance_valid(target) and _is_target_valid(target)
+	var before := _health_left(target) if struck else 0
 	super()
 	if attack_sfx != &"":
 		sfx(attack_sfx)
+	if not struck or not is_instance_valid(target):
+		return
+	var at_hero := _is_hero(target)
+	if Blow.swing(self, at_hero) and _health_left(target) < before:
+		Blow.impact(self, target if at_hero else null)
+
+
+## Every skill that lands on the commander sparks on it.
+func strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float) -> bool:
+	var target := hero()
+	var landed := super(centre, radius, damage_mult, knockback)
+	if landed:
+		Blow.impact(self, target)
+	return landed
+
+
+static func _health_left(target: Node) -> int:
+	var whole := target.get(&"health") as HealthComponent
+	return whole.hp if whole != null else 0
 
 
 func _on_slain() -> void:

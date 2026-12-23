@@ -1,30 +1,46 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
-## Ash wolf. It howls and bursts into three, two of them ash. They run rings round the commander and
-## pounce one after another. Only the real one leaves burning paw prints. A blow on it scatters the
-## others and leaves it reeling; a shade that is cut, or that reaches the commander, bursts in its face.
+## Ash wolf. It howls and bursts into three, two of them ash. They run rings round the commander,
+## pounce one after another and stand panting where they land. Only the real one leaves burning paw
+## prints, and only the commander can cut a shade down. A shade that is cut gathers itself again
+## unless the other is cut within a few seconds: cut both and the real one is thrown off its feet.
 
 const Blind := preload("res://levels/inferno/enemies/ash_blind.gd")
 const HOWL := 0.8
-const RING := 4.5
+const RING := 4.0
 ## Radians a second round the ring.
-const TURN_RATE := 2.1
+const TURN_RATE := 1.7
 const RUN_MOST := 11.0
-## Seconds into the run of the first pounce, and between one and the next.
+## Seconds into the first run of the first pounce, between one wolf and the next, and into every
+## later run.
 const FIRST := 2.0
 const BETWEEN := 0.8
+const AGAIN := 1.6
 const CROUCH := 0.45
 ## Seconds into the crouch at which the line of the pounce is set.
 const AIMED := 0.15
 const LEAP := 0.4
-const LAND := 0.5
-const REEL := 2.2
+## Seconds to get back onto its feet, then to stand panting. The model ends the leap SLIDE metres
+## ahead of the unit: the unit catches up while the "recover" clip brings the model home.
+const RECOVER := 0.5
+const SLIDE := 0.48
+const PANT := 0.7
+## Seconds a pack lasts if nobody breaks it.
+const HUNT := 11.0
+## Seconds after one shade is cut in which the other must be.
+const BOTH_WITHIN := 3.0
+## Thrown off its feet: seconds going down, lying there and getting up.
+const DAZE := 0.55
+const REEL := 2.4
+const SHAKE := 0.7
 const REEL_TAKES := 1.4
 const POUNCE_MULT := 1.5
-const BLINDS := 2.2
+const BLINDS := 1.5
 const PRINT_EVERY := 0.85
+const HUNTING: Array[StringName] = [&"circle", &"crouch", &"leap", &"land"]
 
-## One of the two made of ash. Set before it starts its run.
+## One of the two made of ash, and the wolf that made it. Set before it starts its run.
 var shade := false
+var maker: Node
 
 var _pack: Array[Node] = []
 var _angle := 0.0
@@ -35,11 +51,11 @@ var _length := 5.0
 var _hit := false
 var _last_print := Vector3.ZERO
 var _left_paw := false
-
-
-func _ready() -> void:
-	super()
-	health.damaged.connect(_on_hurt)
+## Seconds this pack has hunted, seconds left to cut the second shade, where the first one was cut.
+var _hunted := 0.0
+var _window := 0.0
+var _cut_at := Vector3.ZERO
+var _blinded := false
 
 
 func _hold_ground(_delta: float) -> bool:
@@ -56,12 +72,18 @@ func _hold_ground(_delta: float) -> bool:
 
 func _tick_skill(delta: float) -> void:
 	var prey := hero()
-	if prey == null:
-		if shade:
-			_burst(false)
-		else:
-			cancel_skill(4.0)
+	if shade and (prey == null or not is_instance_valid(maker) or maker.is_dead):
+		_burst()
 		return
+	if prey == null:
+		cancel_skill(4.0)
+		return
+	if not shade and skill in HUNTING:
+		_hunted += delta
+		if _window > 0.0:
+			_window -= delta
+			if _window <= 0.0:
+				_reform(prey)
 	match skill:
 		&"howl":
 			face(prey.global_position)
@@ -105,25 +127,46 @@ func _tick_skill(delta: float) -> void:
 				if shade:
 					if Vector2(prey.global_position.x - mouth.x, prey.global_position.z - mouth.z).length() <= 1.0 \
 							and prey.get(&"is_dodging") != true:
-						_burst(true)
-						return
+						_hit = true
+						maker.throw_ash(mouth)
 				else:
-					_hit = strike_hero(mouth, 1.1, POUNCE_MULT, 4.0)
+					_hit = strike_hero(mouth, 1.1, POUNCE_MULT, 1.2)
 					if _hit:
 						sfx(&"inf_atk_wolf")
 			if skill_time >= LEAP:
-				velocity = Vector3.ZERO
 				set_model_height(0.0)
-				if shade:
-					_burst(false)
-					return
+				# The shades rake the same air, or the claws would tell them apart.
+				Blow.claw(holder(), global_position + _way * 0.9 + Vector3.UP * 0.7, rotation.y, 1.3,
+						Blow.COLOURS[&"claw"])
 				skill = &"land"
 				skill_time = 0.0
+				act(&"recover", RECOVER)
 		&"land":
-			if skill_time >= LAND:
+			if skill_time < RECOVER:
+				velocity = _way * (SLIDE / RECOVER)
+				return
+			keep_clip(&"idle")
+			if skill_time < RECOVER + PANT:
+				return
+			if not shade and _hunted >= HUNT:
+				_scatter()
 				end_skill(10.0)
+				return
+			var out := global_position - prey.global_position
+			_run(atan2(out.z, out.x), _spin, AGAIN)
+		&"daze":
+			if skill_time >= DAZE:
+				skill = &"reel"
+				skill_time = 0.0
+				act(&"reel")
 		&"reel":
 			if skill_time >= REEL:
+				skill = &"shake"
+				skill_time = 0.0
+				act(&"shake", SHAKE)
+				sfx(&"inf_wolf_growl")
+		&"shake":
+			if skill_time >= SHAKE:
 				end_skill(10.0)
 
 
@@ -134,6 +177,9 @@ func _split(prey: Node3D) -> void:
 	var order: Array = [0, 1, 2]
 	order.shuffle()
 	_pack.clear()
+	_hunted = 0.0
+	_window = 0.0
+	_blinded = false
 	for k in [1, 2]:
 		var other := _make_shade()
 		_pack.append(other)
@@ -157,6 +203,7 @@ func _run(angle: float, spin: float, pounce_at: float) -> void:
 func _make_shade() -> Enemy:
 	var other := (load(scene_file_path) as PackedScene).instantiate() as Enemy
 	other.shade = true
+	other.maker = self
 	other.position = position
 	other.rotation.y = rotation.y
 	other.lane_path = lane_path
@@ -175,38 +222,83 @@ func _make_shade() -> Enemy:
 	return other
 
 
-func _on_hurt(_amount: int, info: DamageInfo) -> void:
-	var from_hero := info != null and info.is_from_commander()
-	if shade:
-		_burst(from_hero)
-	elif from_hero and skill in [&"circle", &"crouch", &"leap", &"land"]:
-		_reel()
+## A shade has no life to wear down: a blow of the commander's cuts it, anything else goes through.
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if not shade:
+		return super(damage_input, p_damage_type)
+	if is_dead or not (damage_input is DamageInfo) or not (damage_input as DamageInfo).is_from_commander():
+		return 0
+	if is_instance_valid(maker) and not maker.is_dead:
+		maker.shade_cut(self)
+	_burst()
+	return 1
 
 
-## Caught out: the shades go and it loses its feet.
-func _reel() -> void:
+func apply_stun(duration: float) -> bool:
+	return false if shade else super(duration)
+
+
+## The commander has cut down one of its shades.
+func shade_cut(cut: Node3D) -> void:
+	_pack.erase(cut)
+	if not skill in HUNTING:
+		return
+	if _pack.is_empty() and _window > 0.0:
+		_caught_out()
+		return
+	_window = BOTH_WITHIN
+	_cut_at = cut.global_position
+
+
+## The other shade was not cut in time: the ash gathers where the first one fell and it stands again.
+func _reform(prey: Node3D) -> void:
+	_window = 0.0
+	var other := _make_shade()
+	other.global_position = _cut_at
+	var out := _cut_at - prey.global_position
+	other._run(atan2(out.z, out.x), _spin, AGAIN)
+	_pack.append(other)
+	sfx(&"inf_wolf_split", _cut_at)
+	Fx.dust(holder(), _cut_at + Vector3.UP * 0.5, 1.4, 16, Fx.ASH)
+	Fx.ring(holder(), _cut_at, 1.2)
+
+
+## Both shades cut: it loses its feet.
+func _caught_out() -> void:
 	for warning in _warnings:
 		EventBus.telegraph_cancelled.emit(warning[0], warning[1])
 	_warnings.clear()
+	_window = 0.0
 	_scatter()
-	skill = &"reel"
+	skill = &"daze"
 	skill_time = 0.0
 	velocity = Vector3.ZERO
 	set_model_height(0.0)
-	act(&"reel")
-	_show_stun_halo(REEL)
+	act(&"daze", DAZE)
+	_show_stun_halo(DAZE + REEL)
 	sfx(&"inf_wolf_yelp")
+	Fx.ring(holder(), global_position, 2.0)
+	Fx.embers(holder(), global_position + Vector3.UP * 0.6, 18, 4.5, Fx.ASH, 0.6)
+
+
+## A shade has reached the commander: ash in the eyes, once a hunt.
+func throw_ash(at: Vector3) -> void:
+	Fx.dust(holder(), at + Vector3.UP * 0.6, 1.1, 12, Fx.ASH)
+	if _blinded:
+		return
+	_blinded = true
+	Blind.throw(holder(), BLINDS)
 
 
 func _scatter() -> void:
 	for other in _pack:
 		if is_instance_valid(other):
-			other._burst(false)
+			other._burst()
 	_pack.clear()
 
 
-## A shade goes up in ash; thrown in the commander's face it blinds for a moment.
-func _burst(blinding: bool) -> void:
+## A shade goes up in ash.
+func _burst() -> void:
 	if is_dead:
 		return
 	is_dead = true
@@ -217,8 +309,6 @@ func _burst(blinding: bool) -> void:
 	sfx(&"inf_wolf_fade")
 	Fx.dust(holder(), global_position + Vector3.UP * 0.6, 1.3, 14, Fx.ASH)
 	Fx.embers(holder(), global_position + Vector3.UP * 0.6, 8, 3.0, Fx.ASH, 0.5)
-	if blinding and hero() != null and flat_distance(hero().global_position) <= 4.5:
-		Blind.throw(holder(), BLINDS)
 	queue_free()
 
 
@@ -251,16 +341,16 @@ func _leave_prints() -> void:
 
 
 func is_steady() -> bool:
-	return skill in [&"circle", &"crouch", &"leap", &"land", &"reel"]
+	return skill in HUNTING or skill in [&"daze", &"reel", &"shake"]
 
 
 func get_untyped_resist() -> float:
-	return super() * (REEL_TAKES if skill == &"reel" else 1.0)
+	return super() * (REEL_TAKES if skill in [&"daze", &"reel"] else 1.0)
 
 
 func _on_skill_cancelled() -> void:
 	set_model_height(0.0)
 	if shade:
-		_burst.call_deferred(false)
+		_burst.call_deferred()
 	else:
 		_scatter()
