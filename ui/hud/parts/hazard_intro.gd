@@ -26,6 +26,9 @@ func _on_room_shown() -> void:
 		for i in 2:
 			await RenderingServer.frame_post_draw
 	await get_tree().create_timer(room_seen_time, true, false, true).timeout
+	# The player may have left the run while the card waited; the screen is still fading out.
+	if GameState.current != GameState.AppState.RUN:
+		return
 	var hero := get_tree().get_first_node_in_group(&"commander")
 	if hero != null and hero.has_method(&"is_in_hazard_room") and hero.call(&"is_in_hazard_room"):
 		open()
