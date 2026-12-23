@@ -138,7 +138,9 @@ func _tick_move(delta: float) -> void:
 				_strike_hero_arc(_facing(), reach, _shield_data().shield_bash_arc, _shield_data().shield_bash_damage, 14.0)
 				if not _at_hero:
 					_execute_melee_strike()
-			model.position.z = 0.7 if _strikes > 0 else -0.3 * move_time / _shield_data().shield_bash_warning
+			# Drawn back, driven out behind the shields, then brought home, all in one motion.
+			var hit := _shield_data().shield_bash_warning
+			model.position.z = _drive(hit, -0.3 * smoothstep(0.0, hit, move_time), 0.7) * (1.0 - smoothstep(hit + 0.15, hit + 0.6, move_time))
 			if move_time >= _shield_data().shield_bash_warning + 0.6:
 				_end_move()
 		CHARGE:
@@ -159,7 +161,7 @@ func _tick_move(delta: float) -> void:
 			if move_time >= _shield_data().quake_warning + 0.8:
 				_end_move()
 		DAZED:
-			model.rotation.x = 0.35
+			model.rotation.x = lerpf(model.rotation.x, 0.35, 0.2)
 			if move_time >= _shield_data().dazed_seconds:
 				_end_move()
 
@@ -171,7 +173,7 @@ func _tick_charge(delta: float) -> void:
 		model.rotation.x = -0.18 * move_time / _shield_data().shield_charge_warning
 		_ran = global_position
 		return
-	model.rotation.x = 0.3
+	model.rotation.x = _drive(_shield_data().shield_charge_warning + 0.08, -0.18, 0.3, 0.16)
 	if _strikes == 0:
 		_strikes = 1
 		_charge_left = _shield_data().shield_charge_cooldown
@@ -221,8 +223,8 @@ func _tick_leap() -> void:
 		return
 	var air := clampf((move_time - _shield_data().leap_crouch) / _shield_data().leap_flight, 0.0, 1.0)
 	if _strikes == 0:
-		model.rotation.x = 0.25
-		model.position.y = 4.0 * _shield_data().leap_height * air * (1.0 - air)
+		model.rotation.x = _drive(_shield_data().leap_crouch + 0.08, -0.2, 0.25, 0.16)
+		model.position.y = 4.0 * _shield_data().leap_height * air * (1.0 - air) - 0.25 * (1.0 - air)
 		var flat := _leap_from.lerp(_spot, air)
 		global_position = Vector3(flat.x, global_position.y, flat.z)
 		velocity = Vector3.ZERO
@@ -230,7 +232,7 @@ func _tick_leap() -> void:
 			_strikes = 1
 			_leap_left = _shield_data().leap_cooldown
 			model.position.y = 0.0
-			model.rotation.x = 0.0
+			_settling = true
 			var radius := _shield_data().leap_radius * _size()
 			_sound(&"impact")
 			Fx.flash(get_parent(), _spot + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
@@ -294,9 +296,6 @@ func _raise_pillars() -> void:
 
 func _clear_move() -> void:
 	super()
-	var model := get_node_or_null(^"Model") as Node3D
-	if model != null:
-		model.position = Vector3.ZERO
 	_show_stun_stars(false)
 
 
@@ -305,9 +304,6 @@ func _on_cut(id: StringName) -> void:
 		_charge_left = _shield_data().shield_charge_cooldown
 	elif id == LEAP:
 		_leap_left = _shield_data().leap_cooldown
-		var model := get_node_or_null(^"Model") as Node3D
-		if model != null:
-			model.position = Vector3.ZERO
 
 
 func _on_boss_gone() -> void:

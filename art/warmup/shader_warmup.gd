@@ -58,6 +58,10 @@ var list: ShaderWarmupList
 ## False for a warm-up behind which the player sees and uses the game (the menu's): it must not
 ## let the engine skip anything.
 var covered := true
+## True for such a warm-up drawn in a hidden view of its own (WarmupView.HIDDEN_SIZE): the patched
+## template then compiles in the background for that view alone, so the game in use never stops for
+## these shaders.
+var hidden_view := false
 ## Items drawn in each batch of FRAMES frames; 0 draws them all in one batch. The web boot draws a
 ## few at a time: WebGL compiles every new shader in the frame that first draws it, so one batch
 ## of everything froze the page for over a minute with the bar standing still.
@@ -100,9 +104,12 @@ func _ready() -> void:
 	var ui_parts := _warm_ui_parts()
 	var per_batch := jobs.size() if items_per_frame <= 0 else items_per_frame
 	# Compiling in the background, a sample must stay drawn until its program is ready.
+	var behind := hidden_view and not covered and WarmupView.compiles_hidden_views()
 	if covered:
 		WarmupView.allow_background(self)
-	var background := covered and WarmupView.shaders_pending() >= 0
+	elif behind:
+		WarmupView.allow_background_hidden(self)
+	var background := (covered or behind) and WarmupView.shaders_pending() >= 0
 	if background:
 		per_batch *= BACKGROUND_BATCH
 	var share := SUBMIT_SHARE if background else 1.0

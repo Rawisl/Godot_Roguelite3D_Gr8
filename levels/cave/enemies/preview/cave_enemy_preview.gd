@@ -2,6 +2,7 @@ extends Node3D
 ## Every monster of the cave map, one at a time, on the map, fighting the real commander. Run this
 ## scene with F6. Arrows or the list change monster, T switches between the fox fighting on its own
 ## and you playing it, Enter starts the fight again, 0 lines the whole roster up.
+## 9 stages a boss's armour breaking (BreakCutscene): the boss on screen, else the crystal golem.
 ## In here every unit hunts the commander, so the fight comes to you; on the map most of them
 ## march on the Fortress. The commander is healed when it runs low.
 
@@ -16,13 +17,16 @@ const FX: Array[String] = [
 	"res://entities/projectile/projectile_pool.tscn",
 	"res://art/vfx/telegraph_fx_manager.gd",
 	"res://art/vfx/hit_fx_manager.gd",
-	"res://art/vfx/hit_reaction_manager.gd",
 	"res://art/vfx/immune_fx_manager.gd",
 	"res://art/vfx/weapon_fx_manager.gd",
 	"res://art/vfx/skill_fx_manager.gd",
 	"res://art/vfx/enemy_explosion_fx_manager.tscn",
 ]
 const DAMAGE_NUMBERS := preload("res://art/vfx/damage_number_layer.gd")
+const BreakCutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+const CaveBoss := preload("res://levels/cave/enemies/cave_boss.gd")
+## Seconds into a staged fight before the armour is broken for you.
+const BREAK_AFTER := 1.5
 ## Where the commander stands for most fights, and for the bats, close under the wall.
 const HOME := Vector3(-2.0, 0.0, 4.0)
 const WALL_HOME := Vector3(-13.0, 0.0, 2.0)
@@ -79,7 +83,7 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["ice_golem", Vector3(9, 0, 0)]], "chase": true},
 	{"title": "Băng Thạch: vỡ giáp", "text": "Vân rực sáng, thêm Gai băng ba vòng: nện ba nhịp, mỗi nhịp một vòng xa hơn.",
 		"units": [["ice_golem", Vector3(8, 0, 0)]], "chase": true, "broken": true},
-	{"title": "Cai Ngục (boss)", "text": "Quay móc trên đầu, bám theo và ném đón đầu cáo (vạch đỏ chỉ hiện lúc sắp ném: lướt qua để né); trúng thì kéo về rồi giậm. Gần thì chém quét, vung, và Lốc xích: quay xích quanh người vừa đi vừa quất.\nĐánh hết giáp thì sang pha hai.",
+	{"title": "Cai Ngục (boss)", "text": "Quay móc trên đầu, bám theo và ném đón đầu cáo (vạch đỏ chỉ hiện lúc sắp ném: lướt qua để né); trúng thì kéo về rồi giậm một vòng rộng: phải lướt mới kịp ra. Gần thì chém quét, vung, và Lốc xích: quay xích quanh người vừa đi vừa quất.\nĐánh hết giáp thì sang pha hai.",
 		"units": [["cave_jailer", Vector3(8, 0, 0)]], "chase": true},
 	{"title": "Cai Ngục: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_jailer", Vector3(7, 0, 0)]], "chase": true, "broken": true},
@@ -95,7 +99,7 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["cave_crystal", Vector3(9, 0, 0)]], "chase": true},
 	{"title": "Tinh Thạch: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_crystal", Vector3(8, 0, 0)]], "chase": true, "broken": true},
-	{"title": "Chủ Vực (boss)", "text": "Thạch nhũ rơi từ trần (vòng đỏ); quay xích trên đầu rồi quất vòng 300°; Miệng vực: hút cáo vào rồi nện quanh chân, chạy ra hoặc lướt; nửa máu thì sàn tối lại.\nĐánh hết giáp thì sang pha hai.",
+	{"title": "Chủ Vực (boss)", "text": "Thạch nhũ rơi (vòng đỏ); quay mỏ neo rồi quất vòng 300°; Miệng vực hút cáo vào; Vết nứt xoè theo sàn; Lặn vực rồi trồi dưới chân; Sóng vực có khoảng hở xanh.\nNửa máu thì sàn tối, thêm Nhật thực: chạy vào vòng sáng. Đánh hết giáp thì sang pha hai.",
 		"units": [["cave_abyss", Vector3(10, 0, 0)]], "chase": true},
 	{"title": "Chủ Vực: vỡ giáp", "text": "Pha hai: cùng chiêu, nhanh và hung hơn.",
 		"units": [["cave_abyss", Vector3(9, 0, 0)]], "chase": true, "broken": true},
@@ -118,6 +122,11 @@ var _clock := 0.0
 var _empty_for := 0.0
 var _swing_left := 0.0
 var _arrow_due := false
+var _cutscene := BreakCutscene.new()
+## The boss whose break is to be staged, and the seconds until its armour is broken for you; below
+## zero, it is not.
+var _staged: CaveBoss
+var _break_in := -1.0
 
 
 func _ready() -> void:
@@ -132,6 +141,8 @@ func _ready() -> void:
 			node = (resource as GDScript).new()
 		add_child(node)
 	_add_damage_numbers()
+	add_child(_cutscene)
+	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
 	_units = Node3D.new()
 	_units.name = "Units"
 	add_child(_units)
@@ -143,7 +154,14 @@ func _ready() -> void:
 	_lineup_camera.size = 20.0
 	add_child(_lineup_camera)
 	_build_ui()
-	show_entry(0)
+	# "-- cave_abyss" on the command line opens on that unit's first fight.
+	var asked := OS.get_cmdline_user_args()
+	var first := 0
+	for i in ROSTER.size():
+		if not asked.is_empty() and ROSTER[i].units[0][0] == asked[0]:
+			first = i
+			break
+	show_entry(first)
 
 
 func _add_damage_numbers() -> void:
@@ -214,6 +232,41 @@ func show_entry(entry: int) -> void:
 		_arrow_due = true
 	for i in _buttons.size():
 		_buttons[i].modulate = Color(0.65, 0.95, 1.0) if i == index else Color.WHITE
+
+
+## Starts a boss's fight over and breaks its armour shortly, staged: the boss on screen when it is
+## one, else the crystal golem.
+func stage_break() -> void:
+	var entry := index
+	if _lineup or _boss_on_field() == null:
+		for i in ROSTER.size():
+			if ROSTER[i].units[0][0] == "cave_crystal":
+				entry = i
+				break
+	show_entry(entry)
+	_staged = _boss_on_field()
+	# A row that shows a boss already broken has nothing left to stage.
+	if _staged != null and _staged.phase_broken:
+		show_entry(entry - 1)
+		_staged = _boss_on_field()
+	_break_in = BREAK_AFTER
+
+
+func _boss_on_field() -> CaveBoss:
+	for child in _units.get_children():
+		var boss := child as CaveBoss
+		if boss != null and not boss.is_dead and not boss.is_queued_for_deletion():
+			return boss
+	return null
+
+
+func _on_boss_phase_changed(phase: StringName) -> void:
+	if phase != &"TRANSITION" or not is_instance_valid(_staged) \
+			or _staged.current_phase != Enums.BossPhase.TRANSITION:
+		return
+	# Once the blow that broke it is done with.
+	_cutscene.play.call_deferred(_staged)
+	_staged = null
 
 
 ## Puts one unit of the cave on the field.
@@ -287,6 +340,8 @@ func _clear() -> void:
 	_empty_for = 0.0
 	_swing_left = 0.0
 	_arrow_due = false
+	_break_in = -1.0
+	_staged = null
 
 
 func _place_commander(at: Vector3) -> void:
@@ -314,6 +369,13 @@ func _physics_process(delta: float) -> void:
 		_commander.set(&"auto_aim", Vector3.INF)
 		return
 	_clock += delta
+	if _break_in >= 0.0:
+		_break_in -= delta
+		if _break_in < 0.0 and is_instance_valid(_staged):
+			_staged.spawn_grace = false
+			# Exactly the armour left, whatever shields the boss.
+			_staged.lose_current_hp_share(float(_staged.current_armor_hp)
+					/ (_staged.current_armor_hp + _staged.current_core_hp))
 	if _arrow_due and _clock >= 9.0:
 		_arrow_due = false
 		_place_tower("W2", ARROW)
@@ -375,7 +437,7 @@ func _update_text() -> void:
 		return
 	_title.text = "%d/%d  %s" % [index + 1, ROSTER.size(), ROSTER[index].title]
 	var health: HealthComponent = _commander.health
-	_label.text = "%s\nCáo: %d/%d máu, tốc độ %.1f   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   Enter diễn lại   0 cả đội" % [
+	_label.text = "%s\nCáo: %d/%d máu, tốc độ %.1f   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   Enter diễn lại   0 cả đội\n9: xem boss vỡ giáp (đang ở mục boss nào thì diễn boss đó)" % [
 			ROSTER[index].text, health.hp, health.max_hp, _commander.get_move_speed(),
 			"đang TỰ DIỄN" if auto else "BẠN ĐANG CHƠI (WASD, chuột, Space)"]
 
@@ -393,6 +455,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_entry(index)
 		KEY_0:
 			show_lineup()
+		KEY_9:
+			stage_break()
 		KEY_T:
 			auto = not auto
 		_:

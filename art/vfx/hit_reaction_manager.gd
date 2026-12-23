@@ -17,6 +17,8 @@ extends Node
 
 ## Group for effect nodes attached to an entity whose meshes must not flash.
 const NO_FLASH_GROUP: StringName = &"no_hit_flash"
+## The managers' own group, for end_flashes.
+const GROUP: StringName = &"hit_reaction"
 
 @export var flash_material: Material = preload("res://art/materials/hit_flash.tres")
 ## Seconds the white flash stays on.
@@ -40,6 +42,7 @@ var _handed_back: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
 	get_tree().node_added.connect(_on_node_added)
@@ -50,6 +53,14 @@ func _ready() -> void:
 ## True while target shows the white flash.
 func is_flashing(target: Node3D) -> bool:
 	return _hits.has(target) and _hits[target].flash_until > TimeManager.pausable_real_time
+
+
+## Takes every flash off now. Their time stands still while the tree is paused, so whatever pauses it
+## to show the field has to call this, or a unit hit that instant stays white until the battle goes on.
+func end_flashes() -> void:
+	for hit: Dictionary in _hits.values():
+		hit.flash_until = 0.0
+		_set_flash(hit, false)
 
 
 ## True while target's own animation is stopped by a hit.
