@@ -126,8 +126,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 ## Makes the next screen change a plain cut. Boot asks for it so the white fade does not flash
-## between its loading bar and the main menu. Input stays locked until the new
-## screen is in, and notices still wait for it like after a fade.
+## between its loading bar and the main menu, and GameState for the pages of the menu. Input stays
+## locked until the new screen is in, and notices still wait for it like after a fade.
 func cut_next_change() -> void:
 	_cut_next_change = true
 
@@ -145,6 +145,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
 	_fade.visible = not cut
 
+	var still := _hold_last_frame() if cut else null
 	if prepared_scene == null and not already_black and not cut:
 		await _tween_fade(1.0)
 	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
@@ -167,10 +168,12 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		await _warm_hazard(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if (prepared_scene != null or already_black) and err == OK and DisplayServer.get_name() != "headless":
+	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
 	hide_loading()
+	if still != null:
+		still.queue_free()
 	if not cut:
 		await _tween_fade(0.0)
 
@@ -179,6 +182,23 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+
+## A picture of the screen as it is, over everything: a cut has a frame with no screen at all between
+## the old and the new one, which would show as a grey blink. Null when nothing is drawn.
+func _hold_last_frame() -> TextureRect:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var picture := get_viewport().get_texture().get_image()
+	if picture == null or picture.is_empty():
+		return null
+	var still := TextureRect.new()
+	still.texture = ImageTexture.create_from_image(picture)
+	still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	still.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(still)
+	return still
+
 
 ## Draws shader_warmup_list once per launch, the first time the run scene opens, while the fade
 ## still covers the screen.
