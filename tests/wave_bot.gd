@@ -18,6 +18,8 @@ extends "res://tests/cheat_main.gd"
 ##                     be measured over many waves
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
+##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare, or
+##                     cave (the underground map). A mode that ends at the victory wave stops there
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
 ## The waves run on their own clock (no Start wave button) and PREP only comes
@@ -40,7 +42,8 @@ extends "res://tests/cheat_main.gd"
 ##   quarter under FULL_REPAIR_AT it buys the full repair.
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
 ## a commander stuck off the mesh on its way is put back on it.
-## The Hazard Trial is skipped.
+## In the campaign a fall still costs the Fortress the share the mode sets.
+## The Hazard Trial is skipped, and so is what follows the victory wave of the campaign.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
 ## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
 ## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
@@ -49,6 +52,8 @@ extends "res://tests/cheat_main.gd"
 ## tower_kills) for the gold economy.
 ## A wave counts as hung when its combat lasts past the hard cap plus its spawn duration plus
 ## HANG_MARGIN game seconds; the run then stops.
+
+const CaveGame := preload("res://levels/cave/cave_game.gd")
 
 const HANG_MARGIN := 60.0
 ## A unit this close to the Fortress or the commander counts as near, for idle_s and peak_near.
@@ -89,6 +94,7 @@ var soak := false
 var keep_alive := false
 var cap_upgrades := 0
 var out_path := ""
+var game_mode: StringName = GameModeData.ENDLESS
 var early := true
 
 var _wm: WaveManager
@@ -166,12 +172,38 @@ func _enter_tree() -> void:
 	if tutorial != null:
 		tutorial.get_parent().remove_child(tutorial)
 		tutorial.queue_free()
-	RunLoader.hand_over(RunLoader.build_config({"CMD_LEVEL_CAP": cap_upgrades}, seed_value))
+	if not _set_up_mode():
+		return
 	# Test rules of the bot, not of the game: a fall costs the Fortress nothing and the commander comes
 	# back at once, so a run measures the waves and not the falls.
 	GameConfig.revive_fortress_cost_pct = 0.0
 	GameConfig.revive_countdown = 0.01
+	# No Hazard Trial: the unstick step would carry the commander out of the room and hang the wave.
+	GameConfig.hazard_event_chance = 0.0
+	GameConfig.hazard_event_step_min = 0.0
+	GameConfig.hazard_event_step_max = 0.0
+	GameConfig.hazard_event_max_misses = 1000000
 	super._enter_tree()
+
+
+## Hands over the run config of the asked mode and puts its map in. False when there is no such mode:
+## the bot quits instead of measuring another mode under that name.
+func _set_up_mode() -> bool:
+	if not ResourceLoader.exists(GameModeData.PATH % game_mode):
+		push_error("[bot] no game mode '%s'" % game_mode)
+		_finished = true
+		get_tree().quit(2)
+		return false
+	var config := RunLoader.build_config({"CMD_LEVEL_CAP": cap_upgrades}, seed_value)
+	config.mode = GameModeData.load_mode(game_mode)
+	config.start_mult *= config.mode.prestige_mult
+	RunLoader.mode_id = game_mode
+	RunLoader.hand_over(config)
+	if config.mode.ends_at_victory:
+		max_waves = mini(max_waves, GameConfig.victory_wave)
+	if game_mode == GameModeData.CAVE:
+		CaveGame.dress_run(self)
+	return true
 
 
 func _ready() -> void:
@@ -206,7 +238,7 @@ func _start_run() -> void:
 	# The first PREP queue was built before the seed was set.
 	_wm._build_spawn_queue_for_wave(_wm.current_wave)
 	_started = true
-	print("[bot] seed %d, mode %s, %d waves at x%d%s%s%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else "", ", keep-alive" if keep_alive else "", ", early" if early else ""])
+	print("[bot] seed %d, %s, mode %s, %d waves at x%d%s%s%s" % [seed_value, game_mode, mode, max_waves, speed, ", soak" if soak else "", ", keep-alive" if keep_alive else "", ", early" if early else ""])
 
 
 func _read_args() -> void:
@@ -226,6 +258,7 @@ func _read_args() -> void:
 			"march": GameConfig.lane_march_mult = float(value)
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
+			"game-mode": game_mode = StringName(value)
 
 
 func _physics_process(delta: float) -> void:
@@ -275,6 +308,7 @@ func _physics_process(delta: float) -> void:
 			var limit := GameConfig.wave_hard_cap + _wm.get_spawn_duration(_wm.current_wave) + HANG_MARGIN
 			if _combat_time > limit:
 				_wave_row["hung"] = true
+				_print_hang()
 				_finish(&"WAVE_HUNG")
 	if mode == &"frontline":
 		_card_timer -= delta
@@ -1068,7 +1102,7 @@ func _finish(result: StringName) -> void:
 	TimeManager.reset_time_scale()
 	_merge_recorder_rows()
 	var row := {
-		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
+		"seed": seed_value, "game_mode": String(game_mode), "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
 		"hero_damage": _hero_damage, "tower_damage": _tower_damage, "other_damage": _other_damage,
 		"hero_pct": 100.0 * float(_hero_damage) / float(maxi(1, _hero_damage + _tower_damage)),
 		"hero_kills": _hero_kills, "tower_kills": _tower_kills,
@@ -1096,3 +1130,15 @@ func _finish(result: StringName) -> void:
 			f.store_line(line)
 			f.close()
 	get_tree().quit(0 if result == &"DONE" else 1)
+
+
+## What is still on the map when a wave hangs, to see which unit the bot never got to.
+func _print_hang() -> void:
+	print("[bot] HANG wave %d, alive %d, queue %d, commander at %s, target %s" % [
+			_wm.current_wave, _wm.enemies_alive, _wm.spawn_queue.size(), _commander.global_position, _pick_target()])
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Enemy
+		if e == null or e.health == null:
+			continue
+		print("[bot] HANG unit %s (wave %d) at %s, hp %d/%d, targetable %s" % [
+				e.data.id if e.data != null else &"?", e.spawn_wave, e.global_position, e.health.hp, e.health.max_hp, e.can_be_targeted()])

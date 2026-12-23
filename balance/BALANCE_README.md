@@ -95,7 +95,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
 & $godot --headless --path . res://tests/wave_bot.tscn -- --seed=1 --waves=30 --out="$env:TEMP\wave_bot.jsonl"
 ```
 
-Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--out=PATH`. Bỏ `--headless` để xem bot chơi. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
+Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave`, `--out=PATH`. Bỏ `--headless` để xem bot chơi. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
 
 Bot chơi thế nào:
 - Chọn mục tiêu theo thứ tự: boss đang nhắm thành hoặc tower, quân sát thành (12 m), quân đã vượt qua chỉ huy trong 35 m quanh thành, boss đang nhắm chỉ huy, quân gần nhất. Đi tới điểm gần nhất trên hitbox, đi theo navmesh.
@@ -104,7 +104,9 @@ Bot chơi thế nào:
 - Giữ đủ 3 bình máu, uống khi máu dưới 40%. Thành dưới 50% thì về sửa khẩn cấp; trong thành mà thành dưới 60% thì mua sửa toàn bộ.
 - Luôn gọi wave sớm khi nút hiện.
 
-Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu, hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
+Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng. Campaign, nightmare và cave dừng ở wave 30 dù `--waves` lớn hơn; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Tên chế độ sai thì bot thoát với mã 2. Dòng kết quả ghi chế độ ở cột `game_mode` (cột `mode` là cách đánh, `afk` hay `frontline`). Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
+
+Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu (trừ campaign, vẫn mất phần máu mà chế độ quy định), hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
 
 Chạy nhiều seed và xuất báo cáo: `tests/run_balance_report.ps1` (mục 9). `tests/run_wave_bot.ps1` là bộ chạy cũ, cố định một tổ hợp soak, AFK và Frontline 15 wave; không dùng cho báo cáo theo wave. Mỗi tiến trình Godot chiếm khoảng một nhân CPU.
 
@@ -177,6 +179,12 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
    ```
 
    20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
+   `-GameModes` chọn chế độ: một tên, nhiều tên cách nhau dấu phẩy, hoặc `all`. Chạy nhiều chế độ thì mỗi chế độ có thư mục riêng trong `-Out` (`campaign`, `cave`, `endless`, `nightmare`), mỗi thư mục một báo cáo; `-Runs` là số run của từng chế độ. Vạch mục tiêu của model chỉ vẽ cho endless vì model tính theo số của chế độ này. `-Players` chỉ lấy run người chơi cùng chế độ.
+
+   ```powershell
+   .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -GameModes all -Parallel 8 -Out "$env:TEMP\balance_report"
+   ```
+
 5. Nếu cần đo nhóm quái: `.\tests\run_group_bot.ps1` (mục 5).
 6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), rồi xuất lại báo cáo mà không chạy lại bot:
 

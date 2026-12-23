@@ -12,6 +12,9 @@ Every JSON line is one run of tests/wave_bot.tscn. For each wave the page shows 
 runs that reached it, with the 25th and 75th percentiles as a band, and the target of the balance
 model (tools/balance/model.py) where it has one: commander level, XP and gold per wave, damage taken
 by the Fortress, the towers and the commander, deaths and cards bought.
+
+The results must all be of one game mode; the players' line takes their runs of that mode. The model's
+targets are the endless mode's numbers, so the other modes are drawn without them.
 """
 
 from __future__ import annotations
@@ -32,6 +35,8 @@ import openpyxl  # noqa: E402
 
 import generate  # noqa: E402
 import model  # noqa: E402
+
+ENDLESS = "endless"
 
 # Per-wave values read from each run: (key in the wave row, label, unit).
 SERIES = [
@@ -89,6 +94,15 @@ def read_runs(paths: list[Path]) -> list[dict]:
             if line.strip():
                 runs.append(json.loads(line))
     return runs
+
+
+def game_mode(run: dict) -> str:
+    """Game mode of a bot run (game_mode) or a player run (mode; the bot's own mode key is how it
+    fights). Runs from before the modes existed played by the endless rules."""
+    if "game_mode" in run:
+        return run["game_mode"]
+    mode = run.get("mode", ENDLESS)
+    return ENDLESS if mode in ("afk", "frontline") else mode
 
 
 def model_targets() -> dict[str, list]:
@@ -153,7 +167,8 @@ def write_csv(path: Path, table: dict[str, dict[int, tuple]], targets: dict[str,
                 header.append(f"{key}_player_median")
             if key in targets:
                 header.append(f"{key}_target")
-        header += ["gold_target_low", "gold_target_high"]
+        if targets:
+            header += ["gold_target_low", "gold_target_high"]
         writer.writerow(header)
         for w in waves:
             row = [w, table["_runs"].get(w, 0)]
@@ -166,8 +181,9 @@ def write_csv(path: Path, table: dict[str, dict[int, tuple]], targets: dict[str,
                 if key in targets:
                     value = targets[key][w - 1] if w <= len(targets[key]) else None
                     row.append(round(value, 2) if value is not None else "")
-            row += [round(targets["gold_low"][w - 1], 1) if w <= len(targets["gold_low"]) else "",
-                    round(targets["gold_high"][w - 1], 1) if w <= len(targets["gold_high"]) else ""]
+            if targets:
+                row += [round(targets["gold_low"][w - 1], 1) if w <= len(targets["gold_low"]) else "",
+                        round(targets["gold_high"][w - 1], 1) if w <= len(targets["gold_high"]) else ""]
             writer.writerow(row)
 
 
@@ -234,7 +250,7 @@ def svg_chart(title: str, unit: str, waves: list[int], q: dict[int, tuple], targ
 
 
 PAGE = """<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Wave bot report</title>
+<html lang="en"><head><meta charset="utf-8"><title>Wave bot report: {mode}</title>
 <style>
 body {{ font-family: Arial, sans-serif; margin: 24px; color: #222; background: #fafafa; }}
 h1 {{ font-size: 20px; margin: 0 0 4px; }}
@@ -257,10 +273,10 @@ p.meta {{ color: #555; margin: 0 0 16px; font-size: 13px; }}
 table {{ border-collapse: collapse; font-size: 12px; margin-top: 16px; background: #fff; }}
 td, th {{ border: 1px solid #ddd; padding: 3px 6px; text-align: right; }}
 </style></head><body>
-<h1>Wave bot report</h1>
+<h1>Wave bot report: {mode}</h1>
 <p class="meta">{runs} bot runs · results: {results} · source: {sources}{player_meta}</p>
 <p class="legend"><span><i style="background:#2a6fdb"></i>bot median (band: 25th to 75th percentile)</span>
-<span><i style="background:#d9480f"></i>balance model target (band: gold range)</span>{player_legend}</p>
+{target_legend}{player_legend}</p>
 <div class="grid-charts">{charts}</div>
 <table><tr><th>wave</th><th>runs</th>{head}</tr>{rows}</table>
 </body></html>
@@ -277,20 +293,24 @@ def main(argv: list[str]) -> int:
     if not runs:
         print("no runs")
         return 1
-    targets = model_targets()
+    modes = sorted({game_mode(run) for run in runs})
+    if len(modes) > 1:
+        print(f"runs of several game modes ({', '.join(modes)}): write one report per mode")
+        return 1
+    targets = model_targets() if modes[0] == ENDLESS else {}
     table: dict = {"_runs": {}}
     for key, _, _ in SERIES:
         table[key] = {w: quantiles(v) for w, v in per_wave(runs, key).items()}
     for w, v in per_wave(runs, "wave").items():
         table["_runs"][w] = len(v)
-    player_runs = read_runs(args.players) if args.players else []
+    player_runs = [run for run in read_runs(args.players) if game_mode(run) == modes[0]]
     players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES} if player_runs else None
     waves = sorted(set(table["_runs"]) | {w for w in (per_wave(player_runs, "wave") if player_runs else {})})
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(args.out / "wave_bot_report.csv", table, targets, waves, players)
     charts = []
     for key, label, unit in SERIES:
-        band = (targets["gold_low"], targets["gold_high"]) if key == "gold_earned" else None
+        band = (targets["gold_low"], targets["gold_high"]) if key == "gold_earned" and targets else None
         charts.append(svg_chart(label, unit, waves, table[key], targets.get(key), band, players[key] if players else None))
     head = "".join(f"<th>{html.escape(key)}</th>" for key, _, _ in SERIES)
     rows = "".join(
@@ -300,7 +320,8 @@ def main(argv: list[str]) -> int:
     results: dict[str, int] = {}
     for run in runs:
         results[run.get("result", "?")] = results.get(run.get("result", "?"), 0) + 1
-    page = PAGE.format(runs=len(runs), results=html.escape(json.dumps(results)),
+    page = PAGE.format(mode=html.escape(modes[0]), runs=len(runs),
+                       target_legend='<span><i style="background:#d9480f"></i>balance model target (band: gold range)</span>' if targets else "", results=html.escape(json.dumps(results)),
                        sources=html.escape(", ".join(p.name for p in args.results)),
                        charts="".join(charts), head=head, rows=rows,
                        player_legend='<span><i style="background:#2b8a3e"></i>players median (band: 25th to 75th percentile)</span>' if player_runs else "",
