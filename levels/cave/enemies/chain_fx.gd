@@ -1,5 +1,5 @@
 extends MultiMeshInstance3D
-## An iron chain stretched between two points of the world, a grapnel on its far end.
+## An iron chain stretched between two points of the world, a grapnel or an anchor on its far end.
 
 const SPACING := 0.34
 const MOST := 64
@@ -10,9 +10,15 @@ const BEND := 0.26
 const THICK := 0.075
 ## The grapnel's size over its mesh, so it reads from the game's camera.
 const HOOK_SCALE := 1.6
+const ANCHOR_SCALE := 2.3
+## Metres the hook, and the anchor, stand out past the chain's end.
+const HOOK_LENGTH := (SHANK + BEND) * HOOK_SCALE
+const ANCHOR_LENGTH := (SHANK + BEND) * ANCHOR_SCALE
 
-## Off for a chain that is not thrown, such as the abyss lord's flail.
+## Off for a length of chain with nothing on its end, such as the one between two hands.
 var with_hook := true
+
+var _hook_scale := HOOK_SCALE
 
 var _hook := MeshInstance3D.new()
 
@@ -50,6 +56,17 @@ func _init() -> void:
 	add_child(_hook)
 
 
+## Hangs an anchor glowing in color on the end in place of the grapnel.
+func wear_anchor(color: Color) -> void:
+	_hook.mesh = grapnel(2, true)
+	_hook_scale = ANCHOR_SCALE
+	var steel := (_hook.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+	steel.albedo_color = Color(0.5, 0.48, 0.6)
+	steel.emission = color
+	steel.emission_energy_multiplier = 0.9
+	_hook.material_override = steel
+
+
 func span(from: Vector3, to: Vector3) -> void:
 	global_transform = Transform3D.IDENTITY
 	var way := to - from
@@ -72,7 +89,7 @@ func span(from: Vector3, to: Vector3) -> void:
 	multimesh.visible_instance_count = count
 	# The grapnel points on down the chain, its prongs curling back toward the thrower.
 	_hook.visible = with_hook
-	_hook.global_transform = Transform3D(Basis(side, up, along).scaled_local(Vector3.ONE * HOOK_SCALE), to)
+	_hook.global_transform = Transform3D(Basis(side, up, along).scaled_local(Vector3.ONE * _hook_scale), to)
 
 
 ## Hides chain and hook together.
@@ -81,9 +98,9 @@ func hide_all() -> void:
 	_hook.visible = false
 
 
-## The grapnel's mesh, about its eye at the origin, pointing down +Z: a shank and PRONGS curved
-## barbs that bend back toward -Z.
-static func grapnel() -> ArrayMesh:
+## The grapnel's mesh, about its eye at the origin, pointing down +Z: a shank and curved barbs that
+## bend back toward -Z. Two barbs and a stock across the shank make an anchor.
+static func grapnel(prongs := PRONGS, stock := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_tube(st, [Vector3(0, 0, -0.08), Vector3(0, 0, SHANK)], THICK * 1.15, THICK)
@@ -93,8 +110,10 @@ static func grapnel() -> ArrayMesh:
 		var a := TAU * i / 12.0
 		eye.append(Vector3(cos(a) * 0.12, sin(a) * 0.12, -0.1))
 	_tube(st, eye, THICK * 0.6, THICK * 0.6)
-	for p in PRONGS:
-		var turn := Basis(Vector3.BACK, TAU * p / PRONGS)
+	if stock:
+		_tube(st, [Vector3(-0.26, 0, 0.06), Vector3(0.26, 0, 0.06)], THICK * 0.8, THICK * 0.8)
+	for p in prongs:
+		var turn := Basis(Vector3.BACK, TAU * p / prongs)
 		var points: Array[Vector3] = []
 		for i in 11:
 			# Out from the shank's head, round 210 degrees, so the tip hangs back like a barb.

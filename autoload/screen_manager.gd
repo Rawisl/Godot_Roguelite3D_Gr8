@@ -330,8 +330,11 @@ func _warm_in_menu() -> void:
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list.menu_list()
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
-	# The menu is on screen and in use while this draws.
+	# The menu is on screen and in use while this draws. A view of this size lets the patched Web
+	# template compile these in the background rather than stop the menu at each.
 	stage.covered = false
+	stage.hidden_view = true
+	view.size = WarmupView.HIDDEN_SIZE
 	var done := [false]
 	stage.finished.connect(func() -> void: done[0] = true)
 	view.add_child(stage)

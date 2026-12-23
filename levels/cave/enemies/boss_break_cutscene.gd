@@ -1,0 +1,416 @@
+extends Node
+## The moment a cave boss's armour gives way, staged: the battle stands still and the view goes down
+## before the boss between two black bars. The clip slows while the boss gathers itself, the armour
+## bursts with a held frame and a white flash, the view springs back to take it in, rests on the boss,
+## and goes back. Every boss is shot its own way (SHOTS).
+## The pause goes through TimeManager: the shot runs at x1 and the chosen speed comes back after, and
+## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. The
+## reduced_motion setting leaves it out, and screen_shake and reduce_flash tone it down.
+## Call play right after the armour breaks, before the fight has run on (cave_boss.gd, BREAK_STAGE).
+
+signal finished
+
+const CaveBoss := preload("res://levels/cave/enemies/cave_boss.gd")
+
+## Each boss's shot.
+## from, to, drift: degrees round from the game's view as it begins, at the burst, and moved on after.
+## pitch: degrees looked down (up, below zero) as it begins, as the armour goes, and after.
+## shown: metres the picture shows top to bottom at the boss, at the same three moments.
+## focus, rise: metres over its feet looked at, and how far that climbs after the burst.
+## lean: degrees the picture tips while it gathers.
+## build, crawl, snap, after: how fast the break clip runs gathering, crawling for the last CRAWL clip
+## seconds before the burst, snapping through the last SNAP of them, and after it.
+## hitstop, hold: seconds of the held frame at the burst, and of the rest on the boss.
+## kicks: how far through the gathering the view is jolted. again: seconds after the burst, again.
+const SHOTS := {
+	# Bang Thach: low and heavy, jolted as the stone comes up.
+	&"golem": {"from": 46.0, "to": 24.0, "drift": -7.0, "pitch": [-3.0, -5.0, -12.0], "shown": [7.4, 5.6, 9.6],
+			"focus": 2.0, "rise": 0.8, "lean": 0.0, "build": 0.85, "crawl": 0.38, "snap": 1.15, "after": 0.65,
+			"hitstop": 0.16, "hold": 1.35, "kicks": [0.18, 0.42, 0.66, 0.86], "again": []},
+	# Tinh Thach: a wide turn across its front, from above down to the crystals.
+	&"crystal": {"from": -55.0, "to": 10.0, "drift": 16.0, "pitch": [17.0, 3.0, -6.0], "shown": [9.6, 6.8, 11.0],
+			"focus": 2.2, "rise": 0.6, "lean": 0.0, "build": 0.8, "crawl": 0.6, "snap": 1.5, "after": 0.65,
+			"hitstop": 0.22, "hold": 1.2, "kicks": [], "again": []},
+	# Chu Vuc: from the floor, looking up at what hangs over it; a long dread and a long held frame.
+	&"abyss": {"from": 6.0, "to": 20.0, "drift": 9.0, "pitch": [-6.0, -16.0, -12.0], "shown": [9.6, 7.8, 11.6],
+			"focus": 3.0, "rise": 0.6, "lean": 0.0, "build": 0.8, "crawl": 0.3, "snap": 1.0, "after": 0.55,
+			"hitstop": 0.3, "hold": 1.45, "kicks": [], "again": []},
+	# Cai Nguc: from the other side, tipped, jolted by each chain that catches; it breaks out fast.
+	&"jailer": {"from": -48.0, "to": -22.0, "drift": -6.0, "pitch": [-7.0, -3.0, -10.0], "shown": [8.6, 6.0, 9.8],
+			"focus": 2.0, "rise": 0.8, "lean": 8.0, "build": 1.0, "crawl": 0.28, "snap": 1.8, "after": 0.8,
+			"hitstop": 0.1, "hold": 1.15, "kicks": [0.13, 0.22, 0.31, 0.4, 0.49, 0.58], "again": []},
+	# Khien Mo: swings round from its flank to dead ahead, for the hoops; jolted by both claps.
+	&"shield": {"from": 74.0, "to": 3.0, "drift": -3.0, "pitch": [3.0, -2.0, -5.0], "shown": [8.6, 6.4, 10.4],
+			"focus": 2.0, "rise": 0.5, "lean": 0.0, "build": 0.95, "crawl": 0.5, "snap": 1.3, "after": 1.2,
+			"hitstop": 0.06, "hold": 1.6, "kicks": [], "again": [0.34]},
+	# Chu Te: a crane, down from over the rite and then up the column of fire.
+	&"priest": {"from": 30.0, "to": 18.0, "drift": 8.0, "pitch": [27.0, -3.0, -16.0], "shown": [10.0, 6.4, 12.0],
+			"focus": 2.2, "rise": 1.7, "lean": 0.0, "build": 0.8, "crawl": 0.35, "snap": 1.0, "after": 0.65,
+			"hitstop": 0.14, "hold": 1.75, "kicks": [], "again": []},
+}
+## The metres the picture closes in while the view rests.
+const HEIGHT_DRIFT := 0.8
+## Seconds: the way in and the way out.
+const IN := 0.6
+const WAY_OUT := 0.45
+## Clip seconds before the burst that crawl, and that then snap.
+const CRAWL := 0.52
+const SNAP := 0.14
+## The longest it may run, whatever goes wrong.
+const LONGEST := 9.0
+## What is left of the armour break once the battle runs again.
+const BREAK_LEFT := 0.5
+## Seconds the boss takes to turn to the lens, and how far off it stays, for a three-quarter face.
+const TURN := 0.3
+const FACE_OFF := 0.35
+const PERSPECTIVE_FOV := 45.0
+## What is nearer the lens than this far short of the boss is cut away: rock and pillars in the way.
+const CLEARANCE := 9.0
+## Units standing this close to the line from the boss to the lens are hidden.
+const STAGE_HALF_WIDTH := 2.0
+## Each black bar's share of the screen.
+const BAR_SHARE := 0.11
+## The shake of the burst and the seconds it takes to die, and the rumble while the boss gathers.
+const SHAKE := 0.3
+const KICK := 0.11
+const SHAKE_SECONDS := 0.6
+const RUMBLE := 0.035
+const FLASH := 0.6
+const FLASH_SECONDS := 0.35
+const SHADE := 0.75
+## Seconds before a press can skip it, so one already on its way does not.
+const SKIP_AFTER := 0.6
+const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
+const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
+
+var playing := false
+
+var _boss: CaveBoss
+## The boss's shot, and the jolts of it still to come.
+var _shot: Dictionary
+var _kicks: Array = []
+var _again: Array = []
+var _time := 0.0
+## Seconds into the boss's break clip.
+var _clip := 0.0
+## When the armour burst, and when the way out starts.
+var _burst_time := 0.0
+var _out := INF
+var _burst_done := false
+## The voices set running through the pause (AudioManager.keep_voices_through_pause).
+var _voices: Array = []
+var _screen := ColorRect.new()
+var _screen_material := ShaderMaterial.new()
+var _shake := 0.0
+var _camera: Camera3D
+var _previous: Camera3D
+## The two ends of the camera's way: {at, yaw, pitch, height, distance}.
+var _from: Dictionary = {}
+var _to: Dictionary = {}
+var _boss_yaw := 0.0
+## The speed the game ran at, given back after.
+var _speed := 1
+## Standing still because something else holds the game.
+var _held := false
+## The player's screen_shake and reduce_flash settings.
+var _shake_scale := 1.0
+var _flashes := true
+## Hidden for the shot, to be shown again.
+var _hidden: Array[Node] = []
+## Effects born during the shot, which run although the battle stands: [node, the mode it had].
+var _kept: Array[Array] = []
+## The mode the boss's model had.
+var _model_mode := Node.PROCESS_MODE_INHERIT
+var _holder: Node
+var _bars: CanvasLayer
+var _top := ColorRect.new()
+var _bottom := ColorRect.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_bars = CanvasLayer.new()
+	_bars.layer = 120
+	_bars.visible = false
+	add_child(_bars)
+	_screen_material.shader = SCREEN
+	_screen.material = _screen_material
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.anchor_right = 1.0
+	_screen.anchor_bottom = 1.0
+	_bars.add_child(_screen)
+	for bar: ColorRect in [_top, _bottom]:
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.anchor_right = 1.0
+		_bars.add_child(bar)
+
+
+func _exit_tree() -> void:
+	# Never leaves the battle frozen or changed behind it. The speed is not given back: a run that is
+	# being left goes to x1 by itself.
+	if playing:
+		playing = false
+		_give_back()
+
+
+## Stages the break of boss. Does nothing while one runs, while the game is paused, or with motion
+## reduced; the break then plays where it is.
+func play(boss: CaveBoss) -> void:
+	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
+			or GameState.get_setting(&"reduced_motion", false) == true or not _can_stage(boss):
+		return
+	_previous = get_viewport().get_camera_3d()
+	if _previous == null:
+		return
+	playing = true
+	_boss = boss
+	_held = false
+	_shake_scale = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0)
+	_flashes = GameState.get_setting(&"reduce_flash", false) != true
+	_time = 0.0
+	_burst_done = false
+	_shake = 0.0
+	_clip = boss.anim_player.current_animation_position
+	_burst_time = 0.0
+	_out = INF
+	_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
+	_kicks = (_shot.kicks as Array).duplicate()
+	_again = (_shot.again as Array).duplicate()
+	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
+	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
+	_speed = TimeManager.get_time_scale()
+	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
+	TimeManager.request_pause(TimeManager.REASON_BOSS_BREAK)
+	# The blow that broke the armour has only just flashed it white, and that flash would hold.
+	get_tree().call_group(HitReactionManager.GROUP, &"end_flashes")
+	var model := boss.get_node(^"Model") as Node3D
+	_model_mode = model.process_mode
+	model.process_mode = Node.PROCESS_MODE_ALWAYS
+	_boss_yaw = boss.rotation.y + model.rotation.y
+	_holder = boss.get_parent()
+	_holder.child_entered_tree.connect(_keep_running)
+	boss.anim_player.speed_scale = _shot.build
+	boss.crack_break()
+	# The fight may have cracked the armour already, before the holder was being watched.
+	var effect := boss.break_effect()
+	if effect != null and effect.process_mode != Node.PROCESS_MODE_ALWAYS:
+		_keep_running(effect)
+	_let_sounds_play()
+	_set_camera()
+	_clear_the_view()
+	_bars.visible = true
+	_show_moment()
+
+
+## Only a break still on its way to the burst, on a boss that has what the shot needs.
+func _can_stage(boss: CaveBoss) -> bool:
+	return boss.is_inside_tree() and boss.is_burst_due() and boss.anim_player != null \
+			and String(boss.anim_player.current_animation).ends_with("/Break") and boss.has_node(^"Model")
+
+
+## Ends the shot now and lets the battle run.
+func stop() -> void:
+	if not playing:
+		return
+	playing = false
+	if is_instance_valid(_boss):
+		if not _burst_done:
+			_boss.burst_break()
+		_boss.end_break_within(BREAK_LEFT)
+	# A run reset under the shot has dropped its hold, and its speed is not to be brought back.
+	var ours := TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
+	_give_back()
+	if ours:
+		TimeManager.restore_time_scale(_speed)
+	if is_instance_valid(_previous) and _previous.is_inside_tree():
+		_previous.make_current()
+	_camera.queue_free()
+	finished.emit()
+
+
+## Puts back all the shot changed but the camera and the game's speed, and lets go of the pause.
+func _give_back() -> void:
+	if is_instance_valid(_boss):
+		(_boss.get_node(^"Model") as Node).process_mode = _model_mode
+		_boss.anim_player.speed_scale = 1.0
+	if is_instance_valid(_holder) and _holder.child_entered_tree.is_connected(_keep_running):
+		_holder.child_entered_tree.disconnect(_keep_running)
+	for entry in _kept:
+		if is_instance_valid(entry[0]):
+			entry[0].process_mode = entry[1]
+	_kept.clear()
+	AudioManager.give_voices_back(_voices)
+	_voices.clear()
+	for node in _hidden:
+		if is_instance_valid(node):
+			node.call(&"show")
+	_hidden.clear()
+	_bars.visible = false
+	TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
+
+
+## The shot has the controls while it runs: nothing pressed reaches the game under it (the HUD key
+## would bring the HUD back over the picture). Esc or a tap skips it; in its first moment neither
+## does, and Esc opens the pause menu then. A click does not skip: it is the attack button.
+func _input(event: InputEvent) -> void:
+	if not playing or not event.is_pressed() or ScreenManager.has_dialog() \
+			or TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK):
+		return
+	var esc := event.is_action_pressed(&"pause")
+	if esc and _time < SKIP_AFTER:
+		return
+	get_viewport().set_input_as_handled()
+	if _time >= SKIP_AFTER and (esc or event is InputEventScreenTouch):
+		stop()
+
+
+func _process(delta: float) -> void:
+	if not playing:
+		return
+	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, LONGEST) \
+			or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK):
+		stop()
+		return
+	if TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK) != _held:
+		_hold(not _held)
+	if _held:
+		return
+	_time += delta
+	# The clip ran at the speed set last frame.
+	_clip += delta * _boss.anim_player.speed_scale
+	_shake = maxf(0.0, _shake - delta * SHAKE / SHAKE_SECONDS)
+	if not _burst_done and not _kicks.is_empty() and _boss.break_progress() >= _kicks[0]:
+		_kicks.pop_front()
+		_shake = maxf(_shake, KICK)
+	if _burst_done and not _again.is_empty() and _time - _burst_time >= _again[0]:
+		_again.pop_front()
+		_shake = SHAKE
+	if not _burst_done and _clip >= _boss.break_burst_at():
+		_burst_done = true
+		_burst_time = _time
+		_out = _time + _shot.hitstop + _shot.hold
+		_boss.burst_break()
+		_let_sounds_play()
+		_shake = SHAKE
+	_boss.anim_player.speed_scale = _clip_speed()
+	_show_moment()
+
+
+func _clip_speed() -> float:
+	if _burst_done:
+		return 0.0 if _time - _burst_time < _shot.hitstop else float(_shot.after)
+	var left := _boss.break_burst_at() - _clip
+	if left <= SNAP:
+		return _shot.snap
+	return lerpf(_shot.crawl, _shot.build, smoothstep(CRAWL - 0.15, CRAWL, left))
+
+
+## The camera, the boss's facing, the bars and the screen as they are at _time.
+func _show_moment() -> void:
+	var k := smoothstep(0.0, IN, _time) * (1.0 - smoothstep(_out, _out + WAY_OUT, _time))
+	var lens_yaw := float(_from.yaw) + deg_to_rad(float(_shot.to) + 6.0)
+	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - FACE_OFF, smoothstep(0.0, TURN, _time)))
+	_top.anchor_bottom = BAR_SHARE * k
+	_bottom.anchor_top = 1.0 - BAR_SHARE * k
+	_bottom.anchor_bottom = 1.0
+
+	var charge := 1.0 if _burst_done else _boss.break_progress()
+	# After the burst: how far the view has sprung back, and drifted on.
+	var since := _time - _burst_time if _burst_done else 0.0
+	var hitstop: float = _shot.hitstop
+	var spring := 1.0 - pow(1.0 - clampf((since - hitstop * 0.5) / 0.3, 0.0, 1.0), 3.0)
+	var drift := clampf(since / (hitstop + float(_shot.hold)), 0.0, 1.0)
+	_screen_material.set_shader_parameter(&"shade", SHADE * k * (0.55 + 0.45 * charge - 0.5 * spring))
+	_screen_material.set_shader_parameter(&"flash",
+			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done and _flashes else 0.0)
+
+	var size := _boss.scale.y
+	var gathered := smoothstep(0.0, 1.0, charge)
+	var turn := lerpf(_shot.from, _shot.to, gathered) + float(_shot.drift) * drift
+	var shown := lerpf(lerpf(_shot.shown[0], _shot.shown[1], gathered), _shot.shown[2], spring)
+	shown = (shown - HEIGHT_DRIFT * drift) * size
+	var looked: Vector3 = (_to.at as Vector3) + Vector3.UP * float(_shot.rise) * size * spring
+	var at: Vector3 = (_from.at as Vector3).lerp(looked, k)
+	var yaw := lerp_angle(_from.yaw, float(_from.yaw) + deg_to_rad(turn), k)
+	var pitch := lerpf(_from.pitch, deg_to_rad(lerpf(lerpf(_shot.pitch[0], _shot.pitch[1], gathered),
+			_shot.pitch[2], spring)), k)
+	var distance := lerpf(_from.distance, shown * 0.5 / tan(deg_to_rad(PERSPECTIVE_FOV) * 0.5), k)
+	var height := lerpf(_from.height, shown, k)
+	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	_camera.global_position = at + back * distance
+	_camera.look_at(at)
+	# Tipped while it strains, level again the moment it is free.
+	_camera.rotate_object_local(Vector3.BACK, deg_to_rad(_shot.lean) * k * gathered * (1.0 - spring))
+	_camera.fov = rad_to_deg(2.0 * atan(height * 0.5 / distance))
+	_camera.near = lerpf(_previous.near, maxf(_previous.near, distance - CLEARANCE), k)
+	var shake := (_shake + (0.0 if _burst_done else RUMBLE * charge * k)) * _shake_scale
+	_camera.h_offset = _previous.h_offset * (1.0 - k) + sin(_time * 71.0) * shake
+	_camera.v_offset = _previous.v_offset * (1.0 - k) + sin(_time * 53.0) * shake
+
+
+## A camera of its own that starts on the game's picture and ends low before the boss. It is drawn in
+## perspective from the start, narrow enough at the game's distance to look as the game does.
+func _set_camera() -> void:
+	_camera = Camera3D.new()
+	add_child(_camera)
+	_camera.environment = _previous.environment
+	_camera.attributes = _previous.attributes
+	_camera.far = _previous.far
+	_camera.keep_aspect = _previous.keep_aspect
+
+	var back := _previous.global_basis.z.normalized()
+	var focus := _boss.global_position + Vector3.UP * float(_shot.focus) * _boss.scale.y
+	var distance := maxf((_previous.global_position - focus).dot(back), 1.0)
+	var height := _previous.size
+	if _previous.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
+	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
+			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
+	_to = {"at": focus, "yaw": float(_from.yaw) + deg_to_rad(_shot.to)}
+	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_camera.make_current()
+
+
+## Freezes the shot where it is, or lets it go on. The bars make way for whatever holds the game.
+func _hold(held: bool) -> void:
+	_held = held
+	_bars.visible = not held
+	(_boss.get_node(^"Model") as Node).process_mode = _model_mode if held else Node.PROCESS_MODE_ALWAYS
+	for entry in _kept:
+		if is_instance_valid(entry[0]):
+			entry[0].process_mode = entry[1] if held else Node.PROCESS_MODE_ALWAYS
+
+
+## Hides the HUD, and whoever stands between the lens and the boss.
+func _clear_the_view() -> void:
+	# The run's own screens only: the pause menu and the fades belong to autoloads.
+	var run: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	for node in run.find_children("*", "CanvasLayer", true, false):
+		var layer := node as CanvasLayer
+		if layer != _bars and layer.visible:
+			layer.hide()
+			_hidden.append(layer)
+	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
+	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
+			+ get_tree().get_nodes_in_group(&"hazard_pillar")
+	for node in units:
+		var unit := node as Node3D
+		if unit == null or unit == _boss or not unit.visible:
+			continue
+		var off := unit.global_position - _boss.global_position
+		off.y = 0.0
+		var ahead := off.dot(toward)
+		if ahead > 0.0 and (off - toward * ahead).length() < STAGE_HALF_WIDTH:
+			unit.hide()
+			_hidden.append(unit)
+
+
+func _keep_running(node: Node) -> void:
+	_kept.append([node, node.process_mode])
+	node.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## Battle sounds stop with the battle; the burst has to be heard over the still field.
+func _let_sounds_play() -> void:
+	_voices.append_array(AudioManager.keep_voices_through_pause())

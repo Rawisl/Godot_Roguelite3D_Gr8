@@ -66,6 +66,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ResolutionRow" type="HBoxContainer" parent="Scroll/Rows" unique_id=899656721]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 theme_override_constants/separation = 24
@@ -83,6 +84,7 @@ layout_mode = 2
 size_flags_vertical = 4
 
 [node name="Sep2" type="HSeparator" parent="Scroll/Rows" unique_id=1172163302]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="VSync" type="CheckButton" parent="Scroll/Rows" unique_id=994647479]
@@ -91,6 +93,7 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 
 [node name="Sep3" type="HSeparator" parent="Scroll/Rows" unique_id=1172163303]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="MaxFpsRow" type="HBoxContainer" parent="Scroll/Rows" unique_id=200308460]

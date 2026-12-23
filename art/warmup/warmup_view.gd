@@ -8,6 +8,9 @@ extends RefCounted
 const FRAMED_HEIGHT := 128
 ## Size of a view whose camera only looks at what the warm-up puts in front of it.
 const SMALL := Vector2i(64, 64)
+## A view of this size is one the patched Web template may compile for while the game is in use; the
+## engine knows it by the size (ShaderGLES3::HIDDEN_VIEW_*).
+const HIDDEN_SIZE := Vector2i(61, 59)
 ## Real seconds with no program finishing after which a wait on background compiles is given up.
 static var stall_seconds := 20.0
 
@@ -15,6 +18,8 @@ static var stall_seconds := 20.0
 static var pending_source := Callable()
 ## Nodes now asking for background compiles; see allow_background.
 static var _asking := 0
+## Nodes now asking for them in hidden views only; see allow_background_hidden.
+static var _asking_hidden := 0
 
 
 ## A view not yet in the tree. `framed` keeps the window's aspect (at FRAMED_HEIGHT pixels high), so
@@ -60,10 +65,26 @@ static func background_allowed() -> bool:
 	return _asking > 0
 
 
-static func _set_asking(step: int) -> void:
+## True on a Web template that can compile in the background for hidden views alone.
+static func compiles_hidden_views() -> bool:
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval("window.godotShadersHiddenViews === true", true))
+
+
+## Lets that template compile in the background, for views of HIDDEN_SIZE only, for as long as owner
+## is in the tree. The player may be using the game meanwhile: what they see compiles as usual and
+## is never left out.
+static func allow_background_hidden(owner: Node) -> void:
+	assert(owner.is_inside_tree())
+	_set_asking(0, 1)
+	owner.tree_exiting.connect(_set_asking.bind(0, -1), CONNECT_ONE_SHOT)
+
+
+static func _set_asking(step: int, hidden_step := 0) -> void:
 	_asking += step
+	_asking_hidden += hidden_step
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.godotShadersBackground = %s" % ("true" if _asking > 0 else "false"), true)
+		var asked := "true" if _asking > 0 else ("2" if _asking_hidden > 0 else "false")
+		JavaScriptBridge.eval("window.godotShadersBackground = %s" % asked, true)
 
 
 ## Shader programs the browser is still compiling in the background. Only the project's patched Web

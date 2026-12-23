@@ -25,3 +25,4 @@ commander_leash = 16.0
 elite_aura_size = Vector2(1.5, 3.6)
 xp_value = 30
 ai_turn_rate_deg = 75.0
+hazard_turn_rate_mult = 1.0
