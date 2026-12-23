@@ -68,7 +68,7 @@ void fragment() {
 
 	float field = smoothstep(0.6, 0.82, value_noise(point * 0.075 + 31.0));
 	float line = abs(value_noise(point * 0.5) - value_noise(point * 0.9 + 7.0) * 0.8 - 0.1);
-	vec3 shine = ember.rgb * (1.0 - smoothstep(0.0, 0.035, line)) * field * (1.0 - dug) * 0.75;
+	vec3 shine = ember.rgb * (1.0 - smoothstep(0.0, 0.035, line)) * field * (1.0 - dug) * 0.45;
 
 	// Rising ground shows its rock in bands, the steepest most.
 	float rise = smoothstep(0.6, 6.0, world_position.y);

@@ -10,6 +10,8 @@ const IRON_OLD := Color(0.24, 0.21, 0.21)
 const BRASS := Color(0.62, 0.43, 0.18)
 const CLOTH := Color(0.46, 0.09, 0.07)
 const BONE_TINT := Color(0.72, 0.64, 0.54)
+## Ground left bare to each side of a trench's middle.
+const CLEAR_OF_LANES := 3.4
 
 var _wreck: PackedVector2Array
 var _inside: PackedVector2Array
@@ -40,18 +42,19 @@ func build(wreck: PackedVector2Array, rim: PackedVector2Array, lanes: Array) -> 
 	_engine("castle/siege-ballista-demolished", Vector3(5.0, 0.0, -20.0), 2.2, 4.4)
 	_engine("castle/siege-ram-demolished", Vector3(-0.5, 0.0, 21.6), 2.0, 2.7)
 	_fallen_king(Vector3(23.0, 0.0, -20.5))
-	_strew(9, 2.2, _crater)
-	_strew(7, 0.9, _vent)
-	_strew(14, 1.1, _banner)
-	_strew(38, 0.8, _weapons)
-	_strew(30, 0.75, _shield)
-	_strew(24, 0.6, _helm)
-	_strew(34, 0.9, _bones)
-	_strew(8, 1.0, _cannon_balls)
-	_strew(14, 0.8, _stump)
-	_strew(10, 1.2, _fence)
-	_strew(30, 0.6, _debris)
-	_strew(110, 0.45, _pebble)
+	# Sparingly: in a fight the ground has to read at a glance.
+	_strew(5, 2.2, _crater)
+	_strew(3, 0.9, _vent)
+	_strew(7, 1.1, _banner)
+	_strew(15, 0.8, _weapons)
+	_strew(10, 0.75, _shield)
+	_strew(8, 0.6, _helm)
+	_strew(13, 0.9, _bones)
+	_strew(4, 1.0, _cannon_balls)
+	_strew(7, 0.8, _stump)
+	_strew(5, 1.2, _fence)
+	_strew(10, 0.6, _debris)
+	_strew(36, 0.45, _pebble)
 	join(self, 24.0)
 
 
@@ -65,7 +68,7 @@ func _off_lanes(point: Vector2) -> float:
 
 
 ## Takes the ground if it is on the field, clear of the fallen boiler, the camp's face, the two
-## spawns and everything else. Only small things lie in a trench.
+## spawns, the trenches the fight runs down and everything else.
 func _take(at: Vector3, radius: float) -> bool:
 	var point := Vector2(at.x, at.z)
 	if not Geometry2D.is_point_in_polygon(point, _inside) or point.x < -11.5:
@@ -75,9 +78,9 @@ func _take(at: Vector3, radius: float) -> bool:
 	if Geometry2D.is_point_in_polygon(point, _wreck):
 		return false
 	for i in _wreck.size():
-		if Geometry2D.get_closest_point_to_segment(point, _wreck[i], _wreck[(i + 1) % _wreck.size()]).distance_to(point) < radius + 0.8:
+		if Geometry2D.get_closest_point_to_segment(point, _wreck[i], _wreck[(i + 1) % _wreck.size()]).distance_to(point) < radius + 1.6:
 			return false
-	if radius > 0.45 and _off_lanes(point) < radius + 2.4:
+	if _off_lanes(point) < radius + CLEAR_OF_LANES:
 		return false
 	return claim(at, radius)
 
@@ -94,15 +97,16 @@ func _strew(count: int, radius: float, make: Callable) -> void:
 			make.call(at)
 
 
-## One of the siege engines left where it broke.
+## One of the siege engines left where it broke. Placed by hand, so its ground is taken even where it
+## reaches into a thrower's ring: claim() would take none of it, and the strewn things would pile on it.
 func _engine(id: String, at: Vector3, size: float, yaw: float) -> void:
-	claim(at, size * 1.2)
+	taken.append(Vector3(at.x, at.z, size * 1.5))
 	model(id, at, size, yaw)
 
 
 ## A dwarf king's statue thrown down, its head half sunk in the ash and its columns snapped.
 func _fallen_king(at: Vector3) -> void:
-	claim(at, 3.2)
+	taken.append(Vector3(at.x, at.z, 4.2))
 	model("nature/statue_head", at + Vector3.DOWN * 0.7, 3.6, 0.7, Color(0.34, 0.27, 0.25), self, 0.45)
 	model("nature/statue_columnDamaged", at + Vector3(3.0, -0.2, 0.8), 4.0, 1.1, Color(0.3, 0.23, 0.22))
 	model("nature/statue_obelisk", at + Vector3(-4.0, -0.4, -0.2), 3.4, 2.0, Color(0.3, 0.23, 0.22), self, 1.1)

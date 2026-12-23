@@ -66,9 +66,9 @@ func build() -> void:
 	glows.append_array(decor.glows)
 	# The wreck, the stakes and the gate are hundreds of small parts: one mesh per material and patch.
 	join(self, 24.0)
-	motes(Vector3(0.0, 1.0, 0.0), Vector3(48.0, 3.0, 30.0), 220, Color(1.0, 0.5, 0.14), 0.7)
+	motes(Vector3(0.0, 1.0, 0.0), Vector3(48.0, 3.0, 30.0), 100, Color(1.0, 0.5, 0.14), 0.7)
 	# Grey flakes of ash hanging in the air.
-	motes(Vector3(0.0, 5.0, 0.0), Vector3(50.0, 4.0, 30.0), 200, Color(0.42, 0.34, 0.32), 0.15, 0.09)
+	motes(Vector3(0.0, 5.0, 0.0), Vector3(50.0, 4.0, 30.0), 80, Color(0.42, 0.34, 0.32), 0.15, 0.09)
 
 
 ## The ash itself, for the land the terrain lays.
