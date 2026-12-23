@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://cufhia2itiib6"]
 [ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag_scroll_ext"]
 
-[ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_icon"]
 [ext_resource type="Script" uid="uid://bfh7r6iy6fawc" path="res://ui/screens/leaderboard.gd" id="1_lbd"]
 [ext_resource type="PackedScene" uid="uid://5nwf0881hn64" path="res://ui/screens/leaderboard_row.tscn" id="2_row"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="10_bold"]
-[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="frame"]
-[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
 [ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 [ext_resource type="Texture2D" uid="uid://3dykj0s5njch" path="res://art/ui/hud/hud_parts/white_skull.png" id="best_skull"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="wood_board"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="wood_tile"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 
 [sub_resource type="ShaderMaterial" id="GoldStoneTitle"]
 shader = ExtResource("stone_text")
@@ -26,33 +26,27 @@ shader_parameter/bevel_strength = 0.45
 shader_parameter/keep_shading = 0.0
 shader_parameter/stone_until_v = 1.0
 
-[sub_resource type="Theme" id="action_ink"]
-Button/colors/font_color = Color(1, 0.915, 0.775, 1)
-Button/colors/font_focus_color = Color(1, 0.84, 0.53, 1)
-Button/colors/font_hover_color = Color(1, 0.84, 0.53, 1)
-Button/colors/font_hover_pressed_color = Color(0.97, 0.75, 0.43, 1)
-Button/colors/font_outline_color = Color(0.18, 0.1, 0.055, 1)
-Button/colors/font_pressed_color = Color(0.97, 0.75, 0.43, 1)
-Button/constants/outline_size = 5
+[sub_resource type="StyleBox" id="table_board"]
+script = ExtResource("wood_board")
+wood = Color(0.72, 0.68, 0.64, 1)
+metal_light = Color(0.5255, 0.4941, 0.4627, 1)
+beam = 18.0
+bracket = 46.0
+content_margin_left = 40.0
+content_margin_top = 34.0
+content_margin_right = 40.0
+content_margin_bottom = 34.0
 
-[sub_resource type="StyleBoxFlat" id="best_plate"]
+[sub_resource type="StyleBox" id="best_plate"]
+script = ExtResource("wood_tile")
+wooden = true
+wood = Color(0.62, 0.57, 0.53, 1)
+rim = Color(0.7059, 0.5255, 0.2588, 1)
+rim_width = 4.0
 content_margin_left = 22.0
-content_margin_top = 10.0
+content_margin_top = 12.0
 content_margin_right = 28.0
-content_margin_bottom = 10.0
-bg_color = Color(0.16, 0.098, 0.059, 0.94)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 8
-shadow_offset = Vector2(0, 4)
+content_margin_bottom = 14.0
 
 [node name="Leaderboard" type="MarginContainer" unique_id=1739300027]
 texture_filter = 2
@@ -64,15 +58,15 @@ grow_vertical = 2
 theme = ExtResource("wood")
 script = ExtResource("1_lbd")
 
-[node name="Background" type="Control" parent="." unique_id=312935688]
+[node name="Background" type="Panel" parent="." unique_id=312935688]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("frame")
+theme_type_variation = &"ChestFrame"
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=217754460]
 layout_mode = 2
 theme_override_constants/margin_left = 112
-theme_override_constants/margin_top = 78
+theme_override_constants/margin_top = 66
 theme_override_constants/margin_right = 112
 theme_override_constants/margin_bottom = 68
 
@@ -83,7 +77,7 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Margin/Content" unique_id=1739300029]
 unique_name_in_owner = true
 material = SubResource("GoldStoneTitle")
-custom_minimum_size = Vector2(510, 94)
+custom_minimum_size = Vector2(600, 94)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"LightHeading"
@@ -92,13 +86,13 @@ theme_override_constants/outline_size = 0
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HangingSign" type="Control" parent="Margin/Content/Title" unique_id=1309099369]
+[node name="HangingSign" type="Panel" parent="Margin/Content/Title" unique_id=1309099369]
 show_behind_parent = true
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("sign")
+theme_type_variation = &"ChestSign"
 
 [node name="TitleOutline" type="Label" parent="Margin/Content/Title" unique_id=1839976584]
 show_behind_parent = true
@@ -119,7 +113,7 @@ vertical_alignment = 1
 [node name="Panel" type="PanelContainer" parent="Margin/Content" unique_id=1739320003]
 layout_mode = 2
 size_flags_vertical = 3
-theme_type_variation = &"WoodBoard"
+theme_override_styles/panel = SubResource("table_board")
 
 [node name="Inner" type="VBoxContainer" parent="Margin/Content/Panel" unique_id=1739320004]
 layout_mode = 2
@@ -128,12 +122,14 @@ theme_override_constants/separation = 12
 [node name="Status" type="Label" parent="Margin/Content/Panel/Inner" unique_id=1739300034]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
 theme_override_font_sizes/font_size = 26
 
 [node name="Retry" type="Button" parent="Margin/Content/Panel/Inner" unique_id=1739300035]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(260, 56)
+custom_minimum_size = Vector2(280, 72)
+theme_type_variation = &"ChestPlainSilver"
 layout_mode = 2
 size_flags_horizontal = 0
 
@@ -156,6 +152,7 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 
@@ -163,6 +160,7 @@ theme_override_font_sizes/font_size = 22
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 
@@ -170,6 +168,7 @@ theme_override_font_sizes/font_size = 22
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
@@ -178,6 +177,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
@@ -404,7 +404,7 @@ theme_override_constants/separation = 6
 [node name="OwnTitle" type="Label" parent="Margin/Content/Panel/Inner/OwnBox" unique_id=1739300095]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
+theme_override_colors/font_color = Color(0.8157, 0.7373, 0.5922, 1)
 theme_override_font_sizes/font_size = 20
 
 [node name="OwnRow" parent="Margin/Content/Panel/Inner/OwnBox" unique_id=1739300096 instance=ExtResource("2_row")]
@@ -413,15 +413,7 @@ layout_mode = 2
 
 [node name="Actions" type="HBoxContainer" parent="Margin/Content" unique_id=1739300030]
 layout_mode = 2
-theme = SubResource("action_ink")
 theme_override_constants/separation = 16
-
-[node name="Back" type="Button" parent="Margin/Content/Actions" unique_id=1739300031]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 76)
-layout_mode = 2
-size_flags_vertical = 4
-icon = ExtResource("back_icon")
 
 [node name="Spacer" type="Control" parent="Margin/Content/Actions"]
 layout_mode = 2
@@ -431,13 +423,15 @@ mouse_filter = 2
 [node name="SignIn" type="Button" parent="Margin/Content/Actions" unique_id=1739300033]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(340, 64)
+custom_minimum_size = Vector2(430, 76)
+theme_type_variation = &"ChestPlainSilver"
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="Refresh" type="Button" parent="Margin/Content/Actions" unique_id=1739300032]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 64)
+custom_minimum_size = Vector2(280, 76)
+theme_type_variation = &"ChestPlainSilver"
 layout_mode = 2
 size_flags_vertical = 4
 
@@ -484,3 +478,11 @@ theme_override_colors/font_color = Color(1, 0.94, 0.84, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.03, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 40
+
+[node name="Corner" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Back" parent="Corner" instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1

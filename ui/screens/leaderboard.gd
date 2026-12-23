@@ -47,7 +47,7 @@ func _ready() -> void:
 	_guest.pressed.connect(_open_login)
 	AuthService.session_changed.connect(_on_session_changed)
 	refresh()
-	_back.grab_focus()
+	_back.grab_focus(true)
 
 func _show_local_record() -> void:
 	var best := int(SaveManager.get_section(&"profile").get("max_wave_cleared", 0))

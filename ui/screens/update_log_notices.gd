@@ -1,14 +1,14 @@
 extends Control
-## Two pinned notices flank the readable changelog on the castle noticeboard.
+## The board of rough planks the changelog is pinned to, and a notice on each side of it.
 
-const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
 const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 
 @export_group("Colours")
 ## Ink for notice headings, portraits and route lines.
 @export var ink := Color("#4d3428")
-## Frame around the notice board.
-@export var board_frame := Color("#513724")
+## Colour over the planks of the board, and the dark gaps between them.
+@export var plank_tint := Color(0.5, 0.45, 0.41)
+@export var plank_gap := Color("#120a06")
 ## Shadow under each notice.
 @export var paper_shadow := Color("#301e16aa")
 ## Wanted poster paper and its tape strips.
@@ -30,14 +30,32 @@ const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 ## Head of the pin at the top.
 @export var pin_head := Color("#bba17d")
 @export_group("")
+## How far the board stays from the edges of the frame, and the height of one plank.
+@export var board_inset := Vector2(62, 78)
+@export var plank_height := 100.0
 
 func _draw() -> void:
-	var board := Rect2(Vector2(66, 92), size - Vector2(132, 162))
-	draw_texture_rect(OAK, board, true)
-	draw_rect(board, board_frame, false, 6)
+	_draw_board(Rect2(board_inset, size - board_inset * 2.0))
 	_draw_notice(Vector2(158, size.y * 0.43), -0.074, true)
 	_draw_notice(Vector2(size.x - 158, size.y * 0.54), 0.062, false)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## Rows of the planks the buttons are made of, two or three to a row, the joints never above each other.
+func _draw_board(board: Rect2) -> void:
+	draw_rect(board.grow(5.0), plank_gap)
+	var rows := maxi(1, roundi(board.size.y / plank_height))
+	var high := board.size.y / rows
+	for row in rows:
+		var joints: Array = [[0.0, 0.36, 1.0], [0.0, 0.62, 1.0], [0.0, 0.3, 0.7, 1.0]][row % 3]
+		for i in joints.size() - 1:
+			var from := board.position.x + board.size.x * float(joints[i])
+			var to := board.position.x + board.size.x * float(joints[i + 1])
+			var picture := ChestPlate.PLANKS[(row + i * 2) % ChestPlate.PLANKS.size()]
+			var place := Rect2(from, board.position.y + high * row, to - from, high)
+			draw_texture_rect(picture, place, false, plank_tint.darkened(0.12 * ((row + i) % 2)))
+			for x: float in [from + 20.0, to - 20.0]:
+				ChestPlate.draw_rivet(get_canvas_item(), Vector2(x, place.get_center().y), 4.0, Color("615a53"))
+
 
 func _draw_notice(center: Vector2, angle: float, wanted: bool) -> void:
 	var paper := PackedVector2Array([Vector2(-81,-108), Vector2(-31,-106), Vector2(18,-109),
