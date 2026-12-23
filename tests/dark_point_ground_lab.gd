@@ -10,6 +10,12 @@ const FLOOR := "res://art/materials/dark_point_floor.tres"
 const ROAD := "res://art/materials/dark_point_road.tres"
 const GLOW := "res://art/materials/dark_point_lane_glow.tres"
 const RUNE := "res://art/materials/dark_point_lane_rune.tres"
+const CLAWS := "res://art/materials/dark_point_claws.tres"
+const PAVING := "res://art/materials/dark_point_paving.tres"
+const DRAG := "res://art/materials/dark_point_drag.tres"
+## Everything that is drawn over the ground has to know its colours.
+const GROUND: Array[String] = [FLOOR, ROAD, CLAWS, PAVING, DRAG]
+const CRACKED: Array[String] = [FLOOR, ROAD, CLAWS, PAVING, DRAG, GLOW]
 const SHAFT := "res://art/materials/dark_point_lane_shaft.tres"
 ## Metres of a whole lane, and the radius of the trodden and of the burnt ground as a share of their size.
 const LANE_LONG := 44.7
@@ -31,16 +37,29 @@ const KNOBS: Array[Array] = [
 	["Running light", &"surge", [GLOW], Vector2(0.0, 2.0)],
 	["Ground centre"],
 	["Radius (m)", &"radius", [], Vector2(8.0, 30.0)],
-	["Dark colour", &"hub_dark", [FLOOR, ROAD]],
-	["Light colour", &"hub_light", [FLOOR, ROAD]],
+	["Dark colour", &"hub_dark", GROUND],
+	["Light colour", &"hub_light", GROUND],
 	["Spawn zone"],
 	["Radius (m)", &"spawn_radius", [], Vector2(4.0, 14.0)],
-	["Dark colour", &"spawn_dark", [FLOOR, ROAD]],
-	["Light colour", &"spawn_light", [FLOOR, ROAD]],
-	["Vein colour", &"spawn_vein", [FLOOR, ROAD]],
+	["Dark colour", &"spawn_dark", GROUND],
+	["Light colour", &"spawn_light", GROUND],
+	["Vein colour", &"spawn_vein", GROUND],
 	["Ground beyond"],
-	["Dark colour", &"ground_dark", [FLOOR, ROAD]],
-	["Light colour", &"ground_light", [FLOOR, ROAD]],
+	["Dark colour", &"ground_dark", GROUND],
+	["Light colour", &"ground_light", GROUND],
+	["Cracks"],
+	["Depth (m)", &"crack_depth", CRACKED, Vector2(0.0, 0.2)],
+	["Lit edges", &"relief", CRACKED, Vector2(0.0, 3.0)],
+	["Dark bottom", &"crack_shade", GROUND, Vector2(0.0, 1.0)],
+	["Ash and scorch"],
+	["Ash", &"ash_amount", GROUND, Vector2(0.0, 1.0)],
+	["Ash colour", &"ash", GROUND],
+	["Scorch", &"scorch_amount", GROUND, Vector2(0.0, 1.0)],
+	["Scorch colour", &"scorch", GROUND],
+	["Claw marks, paving, blood"],
+	["Claws deep", &"depth_share", [CLAWS], Vector2(0.0, 3.0)],
+	["Paving colour", &"mark_light", [PAVING]],
+	["Blood colour", &"stain", [DRAG]],
 ]
 
 var _level: Node3D
@@ -74,7 +93,7 @@ func _ready() -> void:
 	for file in [ROAD, GLOW]:
 		_remember(file, &"track_start")
 		_remember(file, &"track_end")
-	for file in [FLOOR, ROAD]:
+	for file in GROUND:
 		_remember(file, &"hub_size")
 		_remember(file, &"spawn_size")
 	_build_panel()
@@ -131,10 +150,10 @@ func _change(knob: Array, value: Variant) -> void:
 		&"length", &"gap":
 			_set_span()
 		&"radius":
-			for file in [FLOOR, ROAD]:
+			for file in GROUND:
 				_put(file, &"hub_size", snappedf(float(value) / HUB_SHARE, 0.1))
 		&"spawn_radius":
-			for file in [FLOOR, ROAD]:
+			for file in GROUND:
 				_put(file, &"spawn_size", snappedf(float(value) / SPAWN_SHARE, 0.1))
 		_:
 			for file: String in knob[2]:
@@ -251,7 +270,7 @@ func _knob_row(knob: Array) -> Control:
 	var slider := HSlider.new()
 	slider.min_value = knob[3].x
 	slider.max_value = knob[3].y
-	slider.step = 0.01 if knob[3].y <= 2.0 else 0.1
+	slider.step = 0.01 if knob[3].y <= 3.0 else 0.1
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var number := _label(str(slider.value), 15)

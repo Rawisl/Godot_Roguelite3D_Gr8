@@ -5,11 +5,14 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
 #include "res://art/shaders/lane_span.gdshaderinc"
+#include "res://art/shaders/ground_relief.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(0.78, 0.35, 1.0, 1.0);
 // The texture of dark_point_road: G the cracks, R the ground, A its cover.
 uniform sampler2D track : hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float track_length = 44.7;
+// The light comes from the bottom of the cracks: they lie as in dark_point_road.
+uniform sampler2D track_relief : hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_disable;
 // 0 asleep, 1 fully awake.
 uniform float level : hint_range(0.0, 1.0) = 0.0;
 // Metres from one surge to the next, metres a second they run, and metres of tail behind a surge.
@@ -23,12 +26,34 @@ uniform float ground_light : hint_range(0.0, 1.0) = 0.2;
 
 varying vec2 place;
 
+struct Spot {
+	vec2 uv;
+	mat2 lay;
+	vec2 across;
+	vec2 down;
+};
+
+vec4 track_at(sampler2D painting, vec2 offset, Spot spot) {
+	return textureGrad(painting, spot.uv + spot.lay * offset, spot.lay * spot.across, spot.lay * spot.down);
+}
+
+float depth_below(vec2 offset, Spot spot) {
+	return depth_of(track_at(track_relief, offset, spot));
+}
+
+#include "res://art/shaders/crack_march.gdshaderinc"
+
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 void fragment() {
-	vec4 worn = texture(track, lane_texture(UV, place, track_length));
+	vec2 uv = lane_texture(UV, place, track_length);
+	vec2 across = dFdx(place);
+	vec2 down = dFdy(place);
+	Spot spot = Spot(uv, uv_from_ground(uv, across, down), across, down);
+	vec2 lean = look_lean((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec4 worn = track_at(track, crack_shift(lean, look_depth(across, down), spot), spot);
 	// The front of a surge is as uneven as the ground it runs over.
 	float behind = mod(TIME * pulse_speed - UV.y + worn.r * 1.5, pulse_gap);
 	float front = smoothstep(0.0, 0.5, behind) * pow(1.0 - clamp(behind / pulse_tail, 0.0, 1.0), 1.6);

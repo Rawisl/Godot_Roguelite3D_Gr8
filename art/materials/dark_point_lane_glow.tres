@@ -2,6 +2,7 @@
 
 [ext_resource type="Shader" uid="uid://e7biheoqpccw" path="res://art/shaders/lane_glow.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" uid="uid://dq864in1hi2ps" path="res://art/textures/dark_point_lane_track.png" id="2_track"]
+[ext_resource type="Texture2D" uid="uid://c8ex4wlnhr4cm" path="res://art/textures/dark_point_lane_track_relief.png" id="6_track_relief"]
 
 [resource]
 resource_name = "dark_point_lane_glow"
@@ -19,3 +20,7 @@ shader_parameter/surge = 0.23
 shader_parameter/ground_light = 0.08
 shader_parameter/track_start = 5.2
 shader_parameter/track_end = 36.7
+shader_parameter/crack_depth = 0.09
+shader_parameter/relief = 1.6
+shader_parameter/parallax = 1.0
+shader_parameter/track_relief = ExtResource("6_track_relief")

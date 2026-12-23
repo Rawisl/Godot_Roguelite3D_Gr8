@@ -34,6 +34,15 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 }
 const HIDDEN_BOSS := &"demon_lord"
 const BOSS_DATA := "res://data/bosses/demon/%s.tres"
+## The ground whose cracks can be looked into.
+const CRACKED: Array[ShaderMaterial] = [
+	preload("res://art/materials/dark_point_floor.tres"),
+	preload("res://art/materials/dark_point_road.tres"),
+	preload("res://art/materials/dark_point_claws.tres"),
+	preload("res://art/materials/dark_point_paving.tres"),
+	preload("res://art/materials/dark_point_drag.tres"),
+	preload("res://art/materials/dark_point_lane_glow.tres"),
+]
 
 
 func _enter_tree() -> void:
@@ -48,10 +57,17 @@ func _enter_tree() -> void:
 	var arena := holder.get_node(^"Level")
 	holder.remove_child(arena)
 	arena.free()
+	look_into_cracks(not PhoneInput.enabled)
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
 	get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
 	dress_waves(get_node(^"Gameplay/WaveManager") as WaveManager)
+
+
+## The cracks with walls that turn with the camera cost too much on a phone: there they are only lit.
+static func look_into_cracks(deep: bool) -> void:
+	for material in CRACKED:
+		material.set_shader_parameter(&"parallax", 1.0 if deep else 0.0)
 
 
 ## The Dark Seals under the status plate, which carries them along on a phone; the names of this map's bosses for

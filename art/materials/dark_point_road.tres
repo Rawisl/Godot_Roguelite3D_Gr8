@@ -5,6 +5,10 @@
 [ext_resource type="Texture2D" uid="uid://btq7258v5i7re" path="res://art/textures/dark_point_floor.png" id="3_ground"]
 [ext_resource type="Texture2D" uid="uid://djv7wbf2ids0s" path="res://art/textures/dark_point_hub.png" id="4_hub"]
 [ext_resource type="Texture2D" uid="uid://ddyexalpadd2" path="res://art/textures/dark_point_spawn.png" id="5_spawn"]
+[ext_resource type="Texture2D" uid="uid://c205n41bt5vjy" path="res://art/textures/dark_point_floor_relief.png" id="6_ground_relief"]
+[ext_resource type="Texture2D" uid="uid://j5uo5675ii1l" path="res://art/textures/dark_point_hub_relief.png" id="7_hub_relief"]
+[ext_resource type="Texture2D" uid="uid://cs7wj1u4lkluw" path="res://art/textures/dark_point_spawn_relief.png" id="8_spawn_relief"]
+[ext_resource type="Texture2D" uid="uid://c8ex4wlnhr4cm" path="res://art/textures/dark_point_lane_track_relief.png" id="9_track_relief"]
 
 [resource]
 resource_name = "dark_point_road"
@@ -30,3 +34,16 @@ shader_parameter/spawn_zones = PackedVector4Array(-3.63, -51.87, 0, 0, 51.87, -3
 shader_parameter/spawn_dark = Color(0.085, 0.05, 0.092, 1)
 shader_parameter/spawn_light = Color(0.42, 0.25, 0.42, 1)
 shader_parameter/spawn_vein = Color(0.36, 0.08, 0.385, 1)
+shader_parameter/crack_depth = 0.09
+shader_parameter/relief = 1.6
+shader_parameter/crack_shade = 0.45
+shader_parameter/parallax = 1.0
+shader_parameter/ash = Color(0.52, 0.51, 0.53, 1)
+shader_parameter/scorch = Color(0.05, 0.045, 0.055, 1)
+shader_parameter/ash_amount = 0.45
+shader_parameter/scorch_amount = 0.6
+shader_parameter/patch_size = 60.0
+shader_parameter/ground_relief = ExtResource("6_ground_relief")
+shader_parameter/hub_relief = ExtResource("7_hub_relief")
+shader_parameter/spawn_relief = ExtResource("8_spawn_relief")
+shader_parameter/track_relief = ExtResource("9_track_relief")
