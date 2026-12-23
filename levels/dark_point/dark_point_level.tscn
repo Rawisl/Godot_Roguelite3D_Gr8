@@ -2329,7 +2329,7 @@ metadata/scene_shadow = true
 script = ExtResource("1_o5ckb")
 size = Vector2(98, 98)
 frontline_depth = 98.0
-camera_size_frontline = 26.0
+camera_size_frontline = 20.0
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1964263173 node_paths=PackedStringArray("bounds")]
 process_mode = 3
@@ -2342,7 +2342,7 @@ corridor_chase = ExtResource("3_chodc")
 transform = Transform3D(0.8290315, 0.3442762, -0.4406593, 0, 0.78801477, 0.6156564, 0.55920184, -0.51039857, 0.6532891, -13.22, 18.47, 19.599)
 projection = 1
 current = true
-size = 26.0
+size = 20.0
 
 [node name="Arena" type="Node3D" parent="." unique_id=1165022265]
 

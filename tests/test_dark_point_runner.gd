@@ -273,7 +273,7 @@ func test_hidden_lane() -> void:
 
 func test_camera() -> void:
 	var camera := _level.get_node(^"CameraRig/Camera3D") as Camera3D
-	assert_true(camera.size > 14.0 * 1.5, "the top-down camera shows more than in the arena (%.0f m)" % camera.size)
+	assert_true(camera.size > 14.0 * 1.3, "the top-down camera shows more than in the arena (%.0f m)" % camera.size)
 	var chase := (_level.get_node(^"CameraRig") as CameraRig).corridor_chase
 	var arena := load("res://data/config/corridor_chase_camera.tres") as ChaseCameraSettings
 	assert_true(chase.distance > arena.distance and chase.distance_near > arena.distance_near, "and so does the third-person one")

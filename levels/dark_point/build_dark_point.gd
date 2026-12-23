@@ -105,7 +105,7 @@ const CLEARING_RADIUS := 7.0
 
 ## What the top-down camera shows from top to bottom, in metres. The arena shows 14; units come from four sides
 ## here, so it stands farther out.
-const CAMERA_SIZE := 26.0
+const CAMERA_SIZE := 20.0
 
 ## What has been left on the ground. Each entry: metres from the middle of the map, bearing, turn in degrees, size.
 ## Claw marks, two in each quarter of the map, off the lanes.
