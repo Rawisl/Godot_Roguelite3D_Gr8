@@ -6,6 +6,7 @@
 [ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="5_pool"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn" id="6_altar"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/blood.tres" id="7_look"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
@@ -27,6 +28,7 @@ ground = 0
 size = 0.6
 power = 0.8
 count = 3
+strength = 0.6
 
 [sub_resource type="Resource" id="Move_sacrifice_demon"]
 script = ExtResource("2_move")
@@ -42,6 +44,8 @@ ground = 0
 size = 3.2
 power = 1.5
 push = 2.0
+shake = 0.35
+strength = 1.4
 
 [sub_resource type="Resource" id="Move_call_offerlings"]
 script = ExtResource("2_move")
@@ -52,6 +56,7 @@ cooldown = 16.0
 pose = &"raise"
 ground = 0
 count = 3
+strength = 0.6
 
 [sub_resource type="Resource" id="Move_raise_altar"]
 script = ExtResource("2_move")
@@ -108,6 +113,7 @@ size = 5.8
 arc_deg = 140.0
 power = 1.3
 push = 1.5
+strength = 0.9
 
 [sub_resource type="Resource" id="Move_trade_lives"]
 script = ExtResource("2_move")
@@ -122,6 +128,7 @@ pose = &"raise"
 ground = 0
 size = 2.6
 power = 0.9
+strength = 1.1
 
 [sub_resource type="Resource" id="Move_grasp_spots"]
 script = ExtResource("2_move")
@@ -136,6 +143,7 @@ ground = 0
 size = 1.7
 power = 0.9
 slows = true
+strength = 0.5
 
 [sub_resource type="Resource" id="Move_blood_rain"]
 script = ExtResource("2_move")
@@ -153,6 +161,7 @@ ground = 0
 size = 1.9
 power = 0.8
 count = 9
+strength = 0.5
 
 [sub_resource type="Resource" id="Move_death_seal"]
 script = ExtResource("2_move")
@@ -167,6 +176,8 @@ pose = &"point"
 ground = 0
 size = 2.6
 power = 2.2
+shake = 0.5
+strength = 1.5
 
 [sub_resource type="Resource" id="Move_last_rite"]
 script = ExtResource("2_move")
@@ -184,6 +195,8 @@ gap = 1.5
 pose = &"bleed"
 ground = 0
 power = 1.3
+shake = 0.5
+strength = 1.3
 
 [resource]
 script = ExtResource("1_data")
@@ -194,6 +207,7 @@ stages = Array[float]([0.6, 0.25])
 moves = Array[ExtResource("2_move")]([SubResource("Move_blood_orbs"), SubResource("Move_sacrifice_demon"), SubResource("Move_call_offerlings"), SubResource("Move_raise_altar"), SubResource("Move_blood_chain"), SubResource("Move_ring_of_sacrifice"), SubResource("Move_blood_scythe"), SubResource("Move_trade_lives"), SubResource("Move_grasp_spots"), SubResource("Move_blood_rain"), SubResource("Move_death_seal"), SubResource("Move_last_rite")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
+fx_look = ExtResource("7_look")
 armor_hp = 480
 core_hp = 720
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body")])

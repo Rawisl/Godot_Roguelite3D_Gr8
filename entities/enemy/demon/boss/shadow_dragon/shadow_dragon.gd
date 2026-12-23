@@ -12,6 +12,19 @@ const NIGHT := preload("res://entities/enemy/demon/boss/shadow_dragon/night_veil
 const ECLIPSE_RING := preload("res://entities/enemy/demon/boss/shadow_dragon/eclipse_ring.tscn")
 const HAND := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_hand.tscn")
 const RIFT := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_rift.tscn")
+const MIST := preload("res://art/vfx/demon_mist.gd")
+const SHARDS := preload("res://art/vfx/dragon_shards.gd")
+const SHROUD := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_shroud.gd")
+const SHARD_LOOK := preload("res://art/materials/shadow_dragon_rim.tres")
+## What a copy shows, dimmer than its own.
+const DOUBLE_LOOK := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_double_look.tres")
+const DOUBLE_SPIKES := preload("res://art/materials/shadow_dragon_double_spine.tres")
+## Where energy gathers on the jaw and on a front foot, in the part's own space.
+const MOUTH := Vector3(0.0, 0.2, 1.4)
+const PAW := Vector3(0.0, -2.5, 1.0)
+## Its body from the end of the tail to the head, and the scraps that come off each part as it melts.
+const SPINE: Array[String] = ["Coil3", "Coil2", "Coil1", "Tail", "Body", "Neck", "Head"]
+const SCRAPS := 4
 ## Parts a blow that runs along a strip is hit in.
 const STRIP_PARTS := 5
 ## The shortest dash worth making, metres.
@@ -29,6 +42,8 @@ var eclipse_left := 0.0
 ## What the running move has put down.
 var _lent: Array[Node] = []
 var _night: NightVeil
+## The breath that still pours.
+var _mist: MIST
 ## Its collision layer and mask while it passes through bodies, null when it stands.
 var _ground_layers: Variant = null
 
@@ -101,14 +116,18 @@ func _sink_away(m: DemonBossMove) -> void:
 	var spot: Array[Vector3] = []
 	beat(0.0, func() -> void:
 		take_pose(&"melt", own().melt_time)
+		_crumble(own().melt_time)
 		lift = -own().melt_depth
 		stain(feet(), own().stain_radius, own().melt_time + ShadowStain.SPREAD_TIME))
 	beat(own().melt_time, func() -> void:
 		var who := hero()
 		spot.append(spots_round(who.global_position if who != null else feet(), own().rise_ring, 1)[0])
+		var from := feet()
 		_go_under()
 		_stand_at(spot[0])
-		stain(spot[0], own().stain_radius, m.duration + ShadowStain.SPREAD_TIME))
+		stain(spot[0], own().stain_radius, m.duration + ShadowStain.SPREAD_TIME)
+		var run := m.duration * 0.4
+		stain(from, own().stain_radius * 0.6, run + ShadowStain.SPREAD_TIME).run_to(spot[0], run))
 	beat(up_at, _come_up)
 	strike(up_at - m.windup, m, func() -> DemonArea: return DemonArea.circle(spot[0], m.size))
 
@@ -119,6 +138,7 @@ func _split(m: DemonBossMove, target: Node3D) -> void:
 	var spots := spots_round(aim_point(target), own().double_ring, number + 1)
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		_crumble(m.windup)
 		stain(feet(), own().stain_radius, m.windup)
 		for spot in spots:
 			stain(spot, own().stain_radius, m.windup + ShadowStain.SPREAD_TIME))
@@ -141,7 +161,7 @@ func _add_copy(spot: Vector3) -> void:
 	lend(copy, spot)
 	var who := hero()
 	copy.rotation.y = atan2(who.global_position.x - spot.x, who.global_position.z - spot.z) if who != null else rotation.y
-	_puff(spot)
+	_puff_dim(spot)
 
 
 func _breath_strip(m: DemonBossMove, target: Node3D) -> DemonArea:
@@ -172,11 +192,17 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 	var middle := aim_point(target)
 	var turned := _ai_roll() * TAU
 	var blow: Array[DemonStrike] = []
-	beat(0.0, func() -> void: take_pose(m.pose, m.windup))
+	beat(0.0, func() -> void:
+		take_pose(m.pose, m.windup)
+		charge_on("ArmL", m.windup, 1.0, PAW)
+		charge_on("ArmR", m.windup, 1.0, PAW))
 	for i in m.count:
 		var out := Vector3.ZERO if i == 0 else Vector3.FORWARD.rotated(Vector3.UP, turned + TAU * i / (m.count - 1)) * own().hand_ring
 		var area := DemonArea.circle(floor_spot(middle + out), m.size)
-		beat(m.gap * i, func() -> void: mark(area, m.windup))
+		beat(m.gap * i, func() -> void:
+			mark(area, m.windup)
+			# Small: the red round it has to stay in sight.
+			stain(area.origin, area.reach * 0.45, m.windup + ShadowStain.SPREAD_TIME))
 		beat(m.gap * i + m.windup, func() -> void:
 			_marks.erase(area)
 			if blow.is_empty():
@@ -184,9 +210,11 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 				show_blow()
 				_sound_blow()
 			var hand := HAND.instantiate() as ShadowHand
+			hand.look = look_of_fx()
 			lend(hand, area.origin)
 			if hit_once(area, m, blow[0]):
-				hand.grip(hero().get(&"status") as StatusComponent, own().grip_slow, own().grip_time))
+				hand.grip(hero().get(&"status") as StatusComponent, own().grip_slow, own().grip_time)
+				_bind_feet(own().grip_time))
 	hold(m.gap * (m.count - 1) + m.windup + m.recover)
 
 
@@ -195,10 +223,13 @@ func _rend(m: DemonBossMove, target: Node3D) -> void:
 	var middle := aim_point(target)
 	var first := _way_to(target)
 	var blow: Array[DemonStrike] = [strike_of(m.power)]
-	beat(0.0, func() -> void: take_pose(m.pose, m.windup))
+	beat(0.0, func() -> void:
+		take_pose(m.pose, m.windup)
+		charge_on("ArmR", m.windup, 1.3, PAW))
 	beat(m.windup, func() -> void:
 		show_blow()
-		_sound_blow())
+		_sound_blow()
+		DemonSweep.cut(get_parent(), feet() + _facing() * 3.0 + Vector3.UP * 0.4, _facing(), 3.5, 2.2, look_of_fx(), 0.12, 3))
 	for i in m.count:
 		var way := first.rotated(Vector3.UP, PI * i / m.count)
 		var back := open_run(middle, -way, m.size * 0.5)
@@ -208,7 +239,9 @@ func _rend(m: DemonBossMove, target: Node3D) -> void:
 		beat(start, func() -> void:
 			mark(line, m.windup)
 			rift.append(_lay_rift(line)))
-		run_strip(start + m.windup, m.duration, m, line, blow)
+		beat(start + m.windup, func() -> void:
+			DemonSweep.cut(get_parent(), line.origin + Vector3.UP * 0.12, line.way, line.reach, line.width, look_of_fx(), m.duration))
+		run_strip(start + m.windup, m.duration, m, line, blow, _stand_cut)
 		beat(start + m.windup + m.duration, func() -> void: _remove(rift[0]))
 	hold(m.gap * (m.count - 1) + m.windup + m.duration + m.recover)
 
@@ -231,6 +264,7 @@ func _swap(m: DemonBossMove) -> void:
 	var picked: Array[ShadowDouble] = [far[mini(int(_ai_roll() * far.size()), far.size() - 1)]]
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		_crumble(m.windup)
 		stain(feet(), own().stain_radius, m.windup + ShadowStain.SPREAD_TIME)
 		var under := stain(picked[0].global_position, own().stain_radius, m.windup + ShadowStain.SPREAD_TIME)
 		under.follows = picked[0])
@@ -243,8 +277,9 @@ func _swap(m: DemonBossMove) -> void:
 		var here := feet()
 		_stand_at(other.global_position)
 		other.carry_to(here)
-		_puff(here)
-		_puff(feet()))
+		_puff_dim(here)
+		_puff(feet())
+		DemonBeam.link(get_parent(), self, other, look_of_fx(), 0.35, 0.7))
 	hold(m.windup + m.recover)
 
 
@@ -255,11 +290,15 @@ func _dash(m: DemonBossMove, target: Node3D) -> void:
 	var blow: Array[DemonStrike] = [strike_of(m.power)]
 	beat(0.0, func() -> void:
 		mark(line, m.windup)
-		take_pose(m.pose, m.windup))
+		take_pose(m.pose, m.windup)
+		charge_on("Head", m.windup, 1.2, MOUTH)
+		# Its shadow slips ahead, narrower than the red strip.
+		stain(line.origin, line.width * 0.32, m.windup).run_to(line.origin + line.way * line.reach, m.windup))
 	beat(m.windup, func() -> void:
 		_pass_bodies()
 		show_blow()
-		_sound_blow())
+		_sound_blow()
+		DemonSweep.cut(get_parent(), line.origin + Vector3.UP * 1.3, line.way, line.reach, line.width, look_of_fx(), m.duration).linger(0.45))
 	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(line.origin + line.way * line.reach))
 	run_strip(m.windup, m.duration, m, line, blow)
 	beat(m.windup + m.duration, func() -> void:
@@ -272,19 +311,100 @@ func _dash(m: DemonBossMove, target: Node3D) -> void:
 func _eclipse(m: DemonBossMove) -> void:
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		charge_on("Jaw", m.windup, 1.4, MOUTH)
 		var who := hero()
 		if who == null or not _can_eclipse():
 			return
 		var ring := ECLIPSE_RING.instantiate() as ShadowStain
 		ring.follows = who
 		lend(ring, who.global_position)
-		ring.spread(own().eclipse_light, m.windup + ShadowStain.SPREAD_TIME))
+		ring.spread(own().eclipse_light, m.windup + ShadowStain.SPREAD_TIME)
+		ring.close_from(own().eclipse_light * 1.9, m.windup))
 	beat(m.windup, func() -> void:
 		show_blow()
 		_sound_blow()
 		if _can_eclipse():
 			eclipse_left = m.duration)
 	hold(m.windup + m.recover)
+#endregion
+
+
+#region What the moves show
+func show_windup(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"shadow_bite":
+			charge_on("Jaw", m.windup, 1.1, MOUTH)
+		&"void_breath":
+			charge_on("Jaw", m.windup, 1.9, MOUTH)
+		&"night_veil":
+			charge_on("Jaw", m.windup, 1.4, MOUTH)
+		&"shadow_sink":
+			var ring := ECLIPSE_RING.instantiate() as ShadowStain
+			lend(ring, area.origin)
+			ring.spread(0.7, m.windup + ShadowStain.SPREAD_TIME)
+			ring.close_from(area.reach * 1.25, m.windup)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"shadow_bite":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 1.4, area.way, area.reach, area.arc_deg * 0.7, look_of_fx(), 0.1, 1.8)
+		&"void_breath":
+			_mist = MIST.new()
+			get_parent().add_child(_mist)
+			_mist.pour(find_child("Jaw", true, false) as Node3D, MOUTH, area, look_of_fx())
+		&"shadow_sink":
+			var spots: Array[Vector3] = []
+			for i in 12:
+				spots.append(area.point_at(randf() * 0.5, randf_range(-1.0, 1.0)))
+			_scatter(spots, Vector3.UP * 5.0, 2.5, 0.0)
+
+
+## Its body comes apart into scraps of shadow, the tail first.
+func _crumble(seconds: float) -> void:
+	var spots: Array[Vector3] = []
+	for part_name in SPINE:
+		var part := find_child(part_name, true, false) as Node3D
+		if part == null:
+			continue
+		for i in SCRAPS:
+			spots.append(part.global_position + Vector3(randf_range(-0.8, 0.8), randf_range(-0.6, 0.8), randf_range(-0.8, 0.8)))
+	_scatter(spots, Vector3.UP * 1.5, 1.4, seconds)
+
+
+func _scatter(spots: Array[Vector3], push: Vector3, spray: float, lag: float) -> void:
+	var scrap := PrismMesh.new()
+	scrap.size = Vector3(0.34, 0.6, 0.12)
+	var scraps := SHARDS.new()
+	lend(scraps, feet())
+	scraps.fling(spots, scrap, SHARD_LOOK, push, spray, lag)
+
+
+## A gash that stands over a point a rift bursts at, turned to the camera.
+func _stand_cut(piece: DemonArea) -> void:
+	var at := piece.origin + piece.way * piece.reach * 0.5
+	var eye := get_viewport().get_camera_3d()
+	var way := (eye.global_position - at) * Vector3(1.0, 0.0, 1.0) if eye != null else Vector3.BACK
+	var gash := DemonSweep.cut(get_parent(), at + Vector3.UP * 0.05, way, 2.6, 0.7, look_of_fx(), 0.08)
+	gash.rotation.x = -PI * 0.5
+
+
+## The skills are locked: shadow clings to the commander for as long.
+func lock_skills(seconds: float) -> void:
+	super(seconds)
+	var who := hero()
+	if who == null:
+		return
+	var shroud := SHROUD.new()
+	shroud.lock = get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	get_parent().add_child(shroud)
+	shroud.wrap(who, seconds, 0.75, 1.9, look_of_fx())
+
+
+func _bind_feet(seconds: float) -> void:
+	var shroud := SHROUD.new()
+	lend(shroud, feet())
+	shroud.wrap(hero(), seconds, 0.7, 0.5, look_of_fx())
 #endregion
 
 
@@ -295,12 +415,16 @@ func _way_to(target: Node3D) -> Vector3:
 
 
 ## Hits the parts of a strip one after the other over some seconds. blow holds the one strike, so nobody is hit twice.
-func run_strip(start: float, seconds: float, m: DemonBossMove, line: DemonArea, blow: Array[DemonStrike]) -> void:
+## after(piece) runs with each part.
+func run_strip(start: float, seconds: float, m: DemonBossMove, line: DemonArea, blow: Array[DemonStrike], after := Callable()) -> void:
 	var part := line.reach / STRIP_PARTS
 	beat(start, func() -> void: _marks.erase(line))
 	for i in STRIP_PARTS:
 		var piece := DemonArea.line(line.origin + line.way * part * i, line.way, part, line.width)
-		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void: hit_once(piece, m, blow[0]))
+		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void:
+			hit_once(piece, m, blow[0])
+			if after.is_valid():
+				after.call(piece))
 
 
 ## One part of a blow that lasts: hits whoever it has not hit yet. True when the commander bled.
@@ -361,6 +485,13 @@ func stain(at: Vector3, radius: float, seconds: float) -> ShadowStain:
 
 func _puff(at: Vector3) -> void:
 	burst(DemonArea.circle(at * Vector3(1.0, 0.0, 1.0), 1.4))
+
+
+## Where a copy comes to stand: duller than where it stands itself.
+func _puff_dim(at: Vector3) -> void:
+	var spikes := BURST.instantiate() as DemonBurst
+	get_parent().add_child(spikes)
+	spikes.burst(DemonArea.circle(at * Vector3(1.0, 0.0, 1.0), 1.4), DOUBLE_SPIKES, DOUBLE_LOOK, 0.4)
 
 
 ## Puts something down that goes when the running move is cut short.
@@ -461,6 +592,12 @@ func _physics_process(delta: float) -> void:
 	var rule := DarknessRule.find(get_tree())
 	if rule != null:
 		rule.dim_commander(own().eclipse_light, ECLIPSE_TICK)
+
+
+func _forget_move() -> void:
+	super()
+	if is_instance_valid(_mist):
+		_mist.stop()
 
 
 func _after_move(done: DemonBossMove) -> void:

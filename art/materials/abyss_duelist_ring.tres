@@ -1,12 +1,13 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://jfeu7mtleuwa"]
 
-[ext_resource type="Shader" path="res://art/shaders/demon_ring.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/demon_duelist_ring.gdshader" id="1_shader"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/rim_color = Color(1, 0.75, 0.2, 1)
-shader_parameter/fill_color = Color(1, 0.6, 0.15, 0.1)
-shader_parameter/rim_width = 0.09
-shader_parameter/tongues = 24.0
-shader_parameter/speed = 0.6
+shader_parameter/rim_color = Color(1, 0.75, 0.2, 0.9)
+shader_parameter/fill_color = Color(1, 0.6, 0.15, 0.05)
+shader_parameter/runner_color = Color(1, 0.96, 0.8, 1)
+shader_parameter/line_width = 0.014
+shader_parameter/inner = 0.91
+shader_parameter/runner_tail = 0.16

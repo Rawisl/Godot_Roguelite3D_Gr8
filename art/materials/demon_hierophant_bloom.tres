@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dayklx53uskks"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_hierophant_bloom.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/closed_at = 0.4
+shader_parameter/wave_gap = 0.3
+shader_parameter/wave_width = 0.09
+shader_parameter/toward_camera = 1.6

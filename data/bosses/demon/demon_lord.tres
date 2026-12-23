@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/demon_void.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/demon_lord_fire.tres" id="5_pool"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/lord.tres" id="7_look"]
 
 [sub_resource type="Resource" id="Move_cage_bolt"]
 script = ExtResource("2_move")
@@ -43,6 +44,8 @@ ground = 3
 size = 10.0
 width = 2.6
 power = 1.5
+shake = 0.3
+strength = 1.3
 pool_seconds = 1.8
 pool_power = 0.15
 
@@ -60,6 +63,7 @@ size = 6.2
 arc_deg = 180.0
 power = 1.1
 push = 2.0
+strength = 1.1
 
 [sub_resource type="Resource" id="Move_armour_stomp"]
 script = ExtResource("2_move")
@@ -72,6 +76,8 @@ recover = 0.9
 pose = &"slam"
 size = 5.8
 slows = true
+shake = 0.3
+strength = 1.3
 
 [sub_resource type="Resource" id="Move_lord_chain"]
 script = ExtResource("2_move")
@@ -102,6 +108,8 @@ ground = 4
 size = 8.5
 arc_deg = 300.0
 power = 1.6
+shake = 0.35
+strength = 1.2
 pool_seconds = 4.0
 
 [sub_resource type="Resource" id="Move_open_gates"]
@@ -149,6 +157,7 @@ size = 26.0
 width = 4.4
 power = 1.4
 blind = 2.5
+shake = 0.3
 pool_seconds = 4.0
 
 [sub_resource type="Resource" id="Move_shade_shadow"]
@@ -203,6 +212,7 @@ ground = 0
 size = 1.7
 power = 0.7
 count = 3
+strength = 0.8
 
 [sub_resource type="Resource" id="Move_wing_glide"]
 script = ExtResource("2_move")
@@ -220,6 +230,7 @@ ground = 0
 size = 16.0
 width = 3.0
 power = 1.2
+strength = 0.8
 pool_seconds = 3.0
 
 [sub_resource type="Resource" id="Move_pounce"]
@@ -237,6 +248,8 @@ pose = &"slam"
 ground = 0
 power = 1.6
 push = 2.0
+shake = 0.5
+strength = 1.6
 
 [sub_resource type="Resource" id="Move_lord_combo"]
 script = ExtResource("2_move")
@@ -247,6 +260,8 @@ cooldown = 10.0
 recover = 3.0
 hits = 3
 ground = 0
+shake = 0.3
+strength = 1.4
 
 [sub_resource type="Resource" id="Move_abyss_eye"]
 script = ExtResource("2_move")
@@ -277,6 +292,7 @@ pose = &"wings"
 ground = 0
 size = 2.5
 power = 2.0
+strength = 0.9
 
 [sub_resource type="Resource" id="Move_ruin_landing"]
 script = ExtResource("2_move")
@@ -285,6 +301,8 @@ windup = 0.9
 recover = 2.6
 pose = &"slam"
 size = 3.6
+shake = 0.35
+strength = 1.3
 
 [resource]
 script = ExtResource("1_data")
@@ -296,6 +314,7 @@ stages = Array[float]([0.65, 0.3])
 moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_chain"), SubResource("Move_throne_of_fire"), SubResource("Move_open_gates"), SubResource("Move_soul_drain"), SubResource("Move_shade_black"), SubResource("Move_shade_shadow"), SubResource("Move_shade_chained"), SubResource("Move_shade_brood"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_combo"), SubResource("Move_abyss_eye"), SubResource("Move_black_apocalypse")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
+fx_look = ExtResource("7_look")
 armor_hp = 700
 core_hp = 1300
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body")])

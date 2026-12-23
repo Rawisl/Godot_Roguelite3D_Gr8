@@ -9,6 +9,9 @@ signal opened
 const CHAIN := preload("res://entities/enemy/demon/boss/demon_lord/lord_chain.tscn")
 const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn")
 const CORNERS := 4
+## The light that joins the posts once it is shut, and how high on them.
+const FX_LOOK := preload("res://art/vfx/demon/looks/chain.tres")
+const EDGE_WIDTH := 0.22
 ## Metres past the cage and above the ground the chains come from.
 const ANCHOR_REACH := 8.0
 const ANCHOR_HEIGHT := 5.0
@@ -78,11 +81,16 @@ func _shut() -> void:
 		return
 	shut = true
 	_ring.visible = true
+	var posts: Array[Node3D] = []
 	for i in CORNERS:
 		var chain := CHAIN.instantiate() as DemonProp
 		chain.hits_to_break = _lord.own().chain_hits
 		_lord.lend(chain, post(i))
 		chain.broken.connect(open)
+		posts.append(chain)
+	for i in CORNERS:
+		var edge := DemonBeam.link(self, posts[i], posts[(i + 1) % CORNERS], FX_LOOK, _move.duration + 1.0, EDGE_WIDTH)
+		edge.set_lifts(Vector3.UP * POST_HEIGHT, Vector3.UP * POST_HEIGHT)
 
 
 func _hold(delta: float) -> void:

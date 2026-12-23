@@ -9,6 +9,12 @@ const HEIGHT := 1.1
 const SINK_SPEED := 3.0
 
 @export var burst_material: Material
+## Turns a second of the whirl round it, and the game seconds its tail takes to draw out.
+@export var whirl_speed: float = 0.9
+@export var tail_time: float = 0.35
+
+## 1 or -1: which way round its whirl turns.
+var whirl_way := 1.0
 
 var _prey: Node3D
 var _strike: DemonStrike
@@ -19,6 +25,12 @@ var _turn := 0.0
 var _left := 0.0
 var _age := 0.0
 var _gather := 0.01
+var _look: DemonFxLook
+var _heaviness := 1.0
+var _hunted := 0.0
+
+@onready var _whirl := %Whirl as MeshInstance3D
+@onready var _tail := %Tail as MeshInstance3D
 
 
 ## Hangs there and grows for so many seconds, until it is told to hunt.
@@ -31,6 +43,8 @@ func gather(at: Vector3, seconds: float) -> void:
 func hunt(prey: Node3D, priest: SacrificeHierophant, radius: float, strike: DemonStrike) -> void:
 	_prey = prey
 	_strike = strike
+	_look = priest.look_of_fx()
+	_heaviness = priest.move.strength if priest.move != null else 1.0
 	_radius = radius
 	_speed = priest.own().orb_speed
 	_turn = priest.own().orb_turn
@@ -47,6 +61,7 @@ func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
 	scale = Vector3.ONE * clampf(_age / _gather, 0.05, 1.0)
+	_show_whirl(delta)
 	if not is_hunting() or is_queued_for_deletion():
 		return
 	_left -= delta
@@ -63,6 +78,18 @@ func _physics_process(delta: float) -> void:
 	if _touches_prey() or _touches_barrier():
 		_strike.land(get_tree(), global_position * Vector3(1.0, 0.0, 1.0), _radius)
 		_burst()
+
+
+func _show_whirl(delta: float) -> void:
+	# From 0 up or down, never 0 itself: the sign is the way it turns.
+	ShaderParams.set_param(_whirl, &"turn", (_age * whirl_speed + 0.01) * whirl_way)
+	_tail.visible = is_hunting()
+	if not _tail.visible:
+		return
+	_hunted += delta
+	_tail.rotation.y = atan2(_way.x, _way.z)
+	_tail.scale.z = clampf(_hunted / maxf(tail_time, 0.01), 0.05, 1.0)
+	ShaderParams.set_param(_tail, &"turn", _age * whirl_speed)
 
 
 func _steer(delta: float) -> void:
@@ -100,5 +127,5 @@ func _flat_way(to: Vector3) -> Vector3:
 func _burst() -> void:
 	var spikes := BURST.instantiate() as DemonBurst
 	get_parent().add_child(spikes)
-	spikes.burst(DemonArea.circle(global_position * Vector3(1.0, 0.0, 1.0), _radius), burst_material)
+	spikes.burst(DemonArea.circle(global_position * Vector3(1.0, 0.0, 1.0), _radius), burst_material, _look, _heaviness)
 	queue_free()

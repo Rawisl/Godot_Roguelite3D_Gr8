@@ -20,11 +20,14 @@ rings = 1
 
 [node name="BloodDrop" type="Node3D"]
 script = ExtResource("1")
+swells = true
 
 [node name="Drop" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+cast_shadow = 0
 mesh = SubResource("Drop")
 
 [node name="Tip" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+cast_shadow = 0
 mesh = SubResource("Tip")

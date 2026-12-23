@@ -7,6 +7,9 @@ extends MultiMeshInstance3D
 ## Lowest a hanging link lies.
 @export var ground_height: float = 0.06
 
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
+
 
 func _init() -> void:
 	top_level = true
@@ -15,6 +18,8 @@ func _init() -> void:
 ## slack is how many metres the middle hangs below the straight line.
 func span(from: Vector3, to: Vector3, slack: float = 0.0) -> void:
 	global_transform = Transform3D.IDENTITY
+	_from = from
+	_to = to
 	var length := from.distance_to(to) + slack
 	var count := maxi(1, ceili(length / link_length))
 	if multimesh == null:
@@ -28,6 +33,19 @@ func span(from: Vector3, to: Vector3, slack: float = 0.0) -> void:
 		var next := _point(from, to, slack, (i + 1.0) / count)
 		multimesh.set_instance_transform(i, _link(last, next, i))
 		last = next
+
+
+## How hot the iron glows, 0 to 1. Nothing on a chain of another material.
+func glow(heat: float) -> void:
+	ShaderParams.set_param(self, &"heat", heat)
+
+
+## So many points along it as it was last drawn, for the pieces it breaks into.
+func pieces(number: int) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for i in number:
+		spots.append(_from.lerp(_to, (i + 0.5) / number))
+	return spots
 
 
 func _point(from: Vector3, to: Vector3, slack: float, share: float) -> Vector3:

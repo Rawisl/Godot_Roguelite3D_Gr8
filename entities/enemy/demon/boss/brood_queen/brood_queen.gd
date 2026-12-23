@@ -7,6 +7,20 @@ const EGG := preload("res://entities/enemy/demon/boss/brood_queen/dragon_egg.tsc
 const WHELP := preload("res://entities/enemy/demon/boss/brood_queen/dragon_whelp.tscn")
 const PORTAL := preload("res://entities/enemy/demon/boss/brood_queen/brood_portal.tscn")
 const MARK := preload("res://entities/enemy/demon/boss/brood_queen/brood_mark.tscn")
+const TOSS := preload("res://entities/enemy/demon/boss/brood_queen/egg_toss.gd")
+const BREATH := preload("res://art/vfx/demon_breath.gd")
+## Colours of the thread to a whelp she covers, and of what she eats and feeds to them.
+const GUARD_LOOK := preload("res://art/vfx/demon/looks/ward.tres")
+const FEED_LOOK := preload("res://entities/enemy/demon/boss/brood_queen/feeding_look.tres")
+## Where its effects sit on the parts of her model, in each part's own space.
+const MOUTH := Vector3(0.0, -0.3, 1.5)
+const PAW := Vector3(-0.8, -1.9, 1.4)
+const TAIL_TIP := Vector3(0.0, -0.7, -3.9)
+const NEST := Vector3(0.0, 0.6, 0.1)
+## Game seconds her breath pours, an egg flies from her nest, and a thread to a whelp holds.
+const BREATH_TIME := 0.55
+const TOSS_TIME := 0.5
+const THREAD_TIME := 0.6
 const CLUTCH := &"emergency_clutch"
 ## Tries at finding room for one egg.
 const SPOT_TRIES := 10
@@ -29,6 +43,8 @@ var _fly_radius := 5.0
 var _fly_angle := 0.0
 ## Radians a second, the sign being the way round.
 var _fly_turn := 0.0
+## Pictures that go with the move when it is cut short.
+var _shown: Array[Node] = []
 
 
 func _ready() -> void:
@@ -280,6 +296,8 @@ func _pose_through(m: DemonBossMove) -> void:
 ## Eggs come down on marked ground and stay there.
 func _drop_eggs(m: DemonBossMove, spots: Array[Vector3]) -> void:
 	_pose_through(m)
+	beat(0.0, func() -> void: charge_on("BroodOpen", m.windup, 2.4, NEST))
+	beat(maxf(0.0, m.windup - TOSS_TIME), func() -> void: _toss_eggs(spots))
 	_strike_all(0.0, m,
 			func() -> Array: return spots.map(func(spot: Vector3) -> DemonArea: return DemonArea.circle(spot, m.size)),
 			func(areas: Array[DemonArea]) -> void:
@@ -297,9 +315,12 @@ func _call_brood(m: DemonBossMove) -> void:
 		_portal = PORTAL.instantiate() as BroodPortal
 		place(_portal, spot)
 		_portal.open(m.windup)
+		charge_on("BroodOpen", m.windup, 2.0, NEST)
 		EventBus.sfx_requested.emit(&"film_portal", spot, -1))
 	for i in count:
 		beat(m.windup + m.gap * i, func() -> void:
+			if is_instance_valid(_portal):
+				_portal.pulse()
 			_adopt(raise(WHELP, spot + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / count))))
 	beat(m.windup + m.gap * count, _close_portal)
 	hold(m.windup + m.gap * count + m.recover)
@@ -322,15 +343,21 @@ func _cover(m: DemonBossMove) -> void:
 		_drop_mark()
 		if is_instance_valid(whelp) and not whelp.is_dead:
 			whelp.guard(m.duration)
+			_reach_over(whelp)
 			EventBus.sfx_requested.emit(&"heal_start", whelp.global_position, -1))
 
 
 ## Fire round every egg that still stands.
 func _burn_nests(m: DemonBossMove) -> void:
 	_pose_through(m)
-	_strike_all(0.0, m, func() -> Array:
-		return eggs().map(func(egg: DragonEgg) -> DemonArea:
-			return DemonArea.circle(egg.global_position * Vector3(1.0, 0.0, 1.0), m.size)))
+	beat(0.0, func() -> void: charge_on("Jaw", m.windup, 1.6, MOUTH))
+	_strike_all(0.0, m,
+			func() -> Array:
+				return eggs().map(func(egg: DragonEgg) -> DemonArea:
+					return DemonArea.circle(egg.global_position * Vector3(1.0, 0.0, 1.0), m.size)),
+			func(_areas: Array[DemonArea]) -> void:
+				for egg in eggs():
+					egg.scorch(m.pool_seconds))
 
 
 ## She goes for a demon of the wave and eats it, unless it is killed or gets away first.
@@ -341,7 +368,8 @@ func _feed(m: DemonBossMove) -> void:
 		return
 	beat(0.0, func() -> void:
 		face(prey.global_position)
-		_ring_round(prey, 1.3, prey_material, m.windup))
+		_ring_round(prey, 1.3, prey_material, m.windup)
+		_thread(prey, _part("Jaw"), FEED_LOOK, m.windup))
 	slide(0.0, m.windup, func() -> Vector3:
 		return feet() + _facing() * clear_way(_facing(), maxf(0.0, _flat_distance_to(prey) - 4.5)))
 	beat(m.windup, func() -> void:
@@ -349,6 +377,7 @@ func _feed(m: DemonBossMove) -> void:
 		if not is_instance_valid(prey) or prey.is_dead or _flat_distance_to(prey) > brood().bite_reach:
 			return
 		burst(DemonArea.circle(prey.global_position * Vector3(1.0, 0.0, 1.0), 1.0))
+		_feed_threads(prey)
 		prey.cull(&"EATEN")
 		for whelp in whelps():
 			whelp.health.heal(maxi(1, roundi(whelp.health.max_hp * brood().feed_heal)))
@@ -377,6 +406,7 @@ func _circle(m: DemonBossMove, target: Node3D) -> void:
 	_fly_turn = TAU / maxf(m.duration, 0.1) * (1.0 if _ai_roll() < 0.5 else -1.0)
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		charge_on("Jaw", m.windup, 1.6, MOUTH)
 		lift = brood().flight_height)
 	slide(0.0, m.windup, func() -> Vector3: return _lap_point(_fly_angle))
 	beat(m.windup, func() -> void:
@@ -385,6 +415,9 @@ func _circle(m: DemonBossMove, target: Node3D) -> void:
 	var drops := floori((m.duration - m.windup) / m.gap)
 	for i in drops:
 		_strike_all(m.windup + m.gap * i, m, func() -> Array: return _drop_areas(i))
+	var steps := maxi(1, roundi(m.duration / m.gap))
+	for i in steps:
+		beat(m.windup + m.duration * i / steps, func() -> void: _trail_fire(m.duration / steps))
 	beat(landing, _come_down)
 	hold(landing + m.recover)
 
@@ -435,4 +468,93 @@ func _on_cut(_cut: DemonBossMove) -> void:
 	if is_instance_valid(_portal):
 		_portal.queue_free()
 	_portal = null
+	for picture: Variant in _shown:
+		if is_instance_valid(picture):
+			(picture as Node).queue_free()
+	_shown.clear()
+
+
+func _after_move(_done: DemonBossMove) -> void:
+	_shown.clear()
+#endregion
+
+
+#region What she shows
+func show_windup(m: DemonBossMove, _area: DemonArea) -> void:
+	match m.id:
+		&"claw":
+			charge_on("ArmR", m.windup, 1.4, PAW)
+		&"tail_lash":
+			charge_on("Tail", m.windup, 1.6, TAIL_TIP)
+		&"mother_breath":
+			charge_on("Jaw", m.windup, 2.2, MOUTH)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"claw":
+			_rake(area)
+		&"tail_lash":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.5, area.way, area.reach, -area.arc_deg, look_of_fx(),
+					0.2, 1.7).linger(0.4)
+		&"mother_breath":
+			_breathe(area)
+
+
+## Thin claw marks from her right to her left.
+func _rake(area: DemonArea) -> void:
+	for i in 3:
+		DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.12, area.way, area.reach - 0.3 - 1.1 * i, -area.arc_deg * 0.8,
+				look_of_fx(), 0.13, 0.45).linger(0.5)
+
+
+func _breathe(area: DemonArea) -> void:
+	var jaw := _part("Jaw")
+	if jaw == null:
+		return
+	var breath := BREATH.new()
+	get_parent().add_child(breath)
+	breath.pour(jaw, MOUTH, area, look_of_fx(), BREATH_TIME)
+	_shown.append(breath)
+
+
+func _toss_eggs(spots: Array[Vector3]) -> void:
+	var nest := _part("BroodOpen")
+	var from := nest.global_transform * NEST if nest != null else feet() + Vector3.UP * 3.0
+	for spot in spots:
+		var egg := TOSS.new()
+		get_parent().add_child(egg)
+		egg.fly(from, spot, TOSS_TIME)
+		_shown.append(egg)
+
+
+## The cover runs down from both her wings.
+func _reach_over(whelp: DragonWhelp) -> void:
+	for wing: String in ["WingL", "WingR"]:
+		_thread(_part(wing), whelp, GUARD_LOOK, THREAD_TIME)
+
+
+## What she ate goes to every whelp, which lights up as it heals.
+func _feed_threads(prey: Node3D) -> void:
+	for whelp in whelps():
+		_thread(prey, whelp, FEED_LOOK, THREAD_TIME)
+		DemonCharge.gather(whelp, 0.35, FEED_LOOK, 1.8, Vector3.UP * 1.1)
+
+
+func _thread(from: Node3D, to: Node3D, look: DemonFxLook, seconds: float) -> void:
+	if from == null or to == null:
+		return
+	_shown.append(DemonBeam.link(get_parent(), from, to, look, seconds, 0.3))
+
+
+## A thin line of fire along the next stretch of her lap, drawn as fast as she flies it.
+func _trail_fire(seconds: float) -> void:
+	var stretch := _fly_turn * seconds
+	var middle := _fly_angle + stretch * 0.5
+	_shown.append(DemonSweep.arc(get_parent(), _fly_centre + Vector3.UP, Vector3(cos(middle), 0.0, sin(middle)), _fly_radius + 0.3,
+			rad_to_deg(stretch), look_of_fx(), seconds, 0.6).linger(0.4))
+
+
+func _part(part_name: String) -> Node3D:
+	return find_child(part_name, true, false) as Node3D
 #endregion

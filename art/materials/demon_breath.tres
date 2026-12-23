@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://baxngj7d0m48h"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_breath.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/touch = 0.6
+shader_parameter/ground_lift = 0.3
+shader_parameter/bulge = 0.4
+shader_parameter/ragged = 0.5

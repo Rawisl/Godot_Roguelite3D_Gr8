@@ -6,6 +6,9 @@ extends Node3D
 ## wound (an arrow of a tower) takes its place while it bleeds, so that one gets through the chain.
 
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
+const MARK := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_mark.gd")
+const RING := preload("res://art/materials/chained_dragon_bond_ring.tres")
+const RING_SIZE := 0.95
 ## Renewed every tick; the moment the chain is gone it runs out by itself.
 const HOLD := 0.3
 const COLLAR := Vector3(0.0, 1.5, 0.9)
@@ -13,7 +16,7 @@ const CHEST := Vector3(0.0, 1.0, 0.0)
 
 var _dragon: ChainedDragon
 var _left := 0.0
-## [Enemy, DragonLinks]
+## [Enemy, DragonLinks, the ring under it]
 var _bonds: Array[Array] = []
 
 
@@ -26,7 +29,18 @@ func setup(p_dragon: ChainedDragon, kin: Array[Enemy]) -> void:
 		var links := LINKS.instantiate() as DragonLinks
 		links.material_override = _dragon.own().bond_material
 		add_child(links)
-		_bonds.append([unit, links])
+		_bonds.append([unit, links, null])
+
+
+## Whoever is chained stands in a dark ring.
+func _ready() -> void:
+	for bond in _bonds:
+		var ring := MARK.new()
+		add_child(ring)
+		ring.follows = bond[0]
+		ring.throbs = true
+		ring.lay(RING, RING_SIZE, _left)
+		bond[2] = ring
 
 
 ## An ordinary demon on its feet and in reach: no boss, no altar, nothing a boss put down.
@@ -74,7 +88,11 @@ func _spare(unit: Enemy) -> void:
 
 func _let_go(bond: Array) -> void:
 	_bonds.erase(bond)
-	(bond[1] as Node).queue_free()
+	var links := bond[1] as DragonLinks
+	_dragon.fling_links(links.pieces(8), Vector3.UP, 1.5, _dragon.own().bond_material)
+	links.queue_free()
+	if is_instance_valid(bond[2]):
+		(bond[2] as Node).queue_free()
 	_stop_sparing(bond[0])
 
 

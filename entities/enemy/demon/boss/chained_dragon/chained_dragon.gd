@@ -20,6 +20,21 @@ const LEAST_RUSH := 5.0
 const RUSH_PARTS := 5
 ## Metres its chains drag behind it in the rush.
 const DRAGGED := 4.0
+## Where energy gathers, in the space of the jaw, of a front foot, and of a hind foot with its iron.
+const MOUTH := Vector3(0.0, 0.0, 1.5)
+const PAW := Vector3(0.0, -2.5, 1.3)
+const SHACKLE := Vector3(0.84, -2.0, -0.4)
+## Where the links of the wing chain fly off from, in its own space.
+const WING_WRECK := Vector3(3.0, 4.2, -0.8)
+const POST_MARK := preload("res://art/materials/chained_dragon_post.tres")
+const HOLD_MARK := preload("res://art/materials/chained_dragon_bond_ring.tres")
+const DIVE_SHADOW := preload("res://art/materials/chained_dragon_dive_shadow.tres")
+## Game seconds the hook takes to fly out.
+const HOOK_TIME := 0.12
+## Breaths it draws after the free roar, the game seconds from one to the next, and the smoke of each.
+const BREATHS := 3
+const BREATH_GAP := 0.95
+const BREATH_SMOKE := 6
 
 var legs_free := false
 var wings_free := false
@@ -33,6 +48,10 @@ var _due: Array[StringName] = []
 var _shown: Dictionary[StringName, bool] = {}
 ## Game seconds until it rises or dives.
 var _mode_left := 0.0
+## The breath that still pours.
+var _mist: MIST
+## The line its hook is aimed along.
+var _aim: DemonBeam
 
 
 func _ready() -> void:
@@ -207,6 +226,66 @@ func kin_near(m: DemonBossMove) -> Array[Enemy]:
 #endregion
 
 
+#region What the moves show
+func show_windup(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"chain_lunge", &"hook_bite", &"roar_bite":
+			charge_on("Jaw", m.windup, 1.2, MOUTH)
+		&"binding_breath":
+			charge_on("Jaw", m.windup, 1.9, MOUTH)
+		&"chain_stakes", &"chain_hook":
+			charge_on("ArmR", m.windup, 1.2, PAW)
+		&"break_leg_chain":
+			charge_on("LegL", m.windup, 1.5, SHACKLE)
+			charge_on("LegR", m.windup, 1.5, SHACKLE * Vector3(-1.0, 1.0, 1.0))
+		&"break_wing_chain":
+			charge_on("WingL", m.windup, 1.7)
+			charge_on("WingR", m.windup, 1.7)
+		&"roar_slam":
+			charge_on("ArmL", m.windup, 0.9, PAW)
+			charge_on("ArmR", m.windup, 0.9, PAW)
+		&"dive":
+			_lend_mark(DIVE_SHADOW, area.origin, area.reach * 0.6, m.windup)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"chain_lunge", &"roar_bite":
+			DemonSweep.cut(get_parent(), area.origin + Vector3.UP * 1.4, area.way, area.reach, area.width * 0.6, look_of_fx(), 0.1)
+		&"hook_bite":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 1.4, area.way, area.reach, area.arc_deg * 0.7, look_of_fx(), 0.1, 1.8)
+		&"chain_sweep", &"roar_sweep":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.6, area.way, area.reach, 350.0, look_of_fx(), 0.2, 1.3)
+		&"rush_lash":
+			DemonSweep.cut(get_parent(), area.origin + area.way * area.reach + Vector3.UP * 0.5, -area.way, area.reach, area.width,
+					look_of_fx(), 0.18, 2)
+		&"binding_breath":
+			_mist = MIST.new()
+			get_parent().add_child(_mist)
+			_mist.pour(find_child("Jaw", true, false) as Node3D, MOUTH, area, look_of_fx())
+
+
+## The lunge that catches nobody only kicks up dust where the head stops.
+func burst(area: DemonArea) -> void:
+	if _landing == null or _landing.id != &"chain_lunge" or not _misses(area):
+		super(area)
+		return
+	DemonDust.puff_at(get_parent(), area.origin + area.way * area.reach + Vector3.UP * 0.2, look_of_fx())
+
+
+func _misses(area: DemonArea) -> bool:
+	var who := hero()
+	return who != null and not area.touches(who.global_position, Enemy.HERO_HIT_RADIUS)
+
+
+## Smoke out of its mouth with each breath.
+func _breathe_out() -> void:
+	var jaw := find_child("Jaw", true, false) as Node3D
+	if jaw != null:
+		DemonDust.puff_at(get_parent(), jaw.global_transform * MOUTH, look_of_fx(), BREATH_SMOKE, 0.3)
+#endregion
+
+
 #region Moves
 func start_move(m: DemonBossMove, target: Node3D) -> void:
 	if is_tethered():
@@ -284,7 +363,8 @@ func _sweep(m: DemonBossMove, target: Node3D) -> void:
 			var turn := move_time * lerpf(4.0, 13.0, share)
 			for i in 2:
 				var out := Vector3.FORWARD.rotated(Vector3.UP, turn + PI * i)
-				(chains[i] as DragonLinks).span(joint(COLLAR), feet() + out * ring[0].reach * share + Vector3.UP * 0.7))
+				(chains[i] as DragonLinks).span(joint(COLLAR), feet() + out * ring[0].reach * share + Vector3.UP * 0.7)
+				(chains[i] as DragonLinks).glow(share))
 	beat(m.windup + 0.3, _take_back)
 
 
@@ -298,12 +378,15 @@ func _stakes(m: DemonBossMove, target: Node3D) -> void:
 	beat(m.windup * 0.4, func() -> void:
 		var posts := DragonCage.posts(ring[0].origin, ring[0].reach, m.count)
 		var chains := posts.map(func(_post: Vector3) -> DragonLinks: return _lend_links())
+		for post in posts:
+			_lend_mark(POST_MARK, post, 0.5, m.windup * 0.6)
 		_each_tick = func(_delta: float) -> void:
 			var share := clampf((move_time - m.windup * 0.4) / (m.windup * 0.6), 0.05, 1.0)
 			var from := joint(COLLAR)
 			for i in posts.size():
 				var tip := from.lerp(posts[i], share) + Vector3.UP * sin(share * PI) * 3.0
-				(chains[i] as DragonLinks).span(from, tip))
+				(chains[i] as DragonLinks).span(from, tip)
+				(chains[i] as DragonLinks).glow(share))
 
 
 ## Only round a commander who is still in there.
@@ -319,20 +402,41 @@ func _shut_cage(area: DemonArea, m: DemonBossMove) -> void:
 
 ## Whoever it catches is hauled to its jaws, and those are marked before they shut.
 func _hook(m: DemonBossMove, target: Node3D) -> void:
-	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(area: DemonArea, bled: bool) -> void:
+	strike(0.0, m, func() -> DemonArea:
+		var strip := ground_of(m, target)
+		_aim_hook(strip, m.windup)
+		return strip, func(area: DemonArea, bled: bool) -> void:
 		var chain := _lend_links()
+		chain.glow(1.0)
 		var caught := hero() if bled else null
+		if caught != null:
+			_lend_mark(HOLD_MARK, caught.global_position, 0.9, PULL_TIME).follows = caught
 		_each_tick = func(_delta: float) -> void:
 			var tip := area.origin + area.way * area.reach
 			if is_instance_valid(caught):
 				tip = caught.global_position
-			chain.span(joint(COLLAR), tip + Vector3.UP * 0.9)
+			var share := clampf((move_time - m.windup) / HOOK_TIME, 0.05, 1.0)
+			var from := joint(COLLAR)
+			chain.span(from, from.lerp(tip + Vector3.UP * 0.9, share) + Vector3.UP * sin(share * PI) * 1.2)
 		beat(m.windup + PULL_TIME, _take_back)
 		if bled and own().hook_bite != null:
 			strike(m.windup + PULL_TIME, own().hook_bite, func() -> DemonArea: return ground_of(own().hook_bite, target)))
 
 
+## A thin line of light down the middle of the strip the hook will fly along.
+func _aim_hook(strip: DemonArea, seconds: float) -> void:
+	var end := Node3D.new()
+	place(end, strip.origin + strip.way * strip.reach)
+	_lent.append(end)
+	_aim = DemonBeam.link(get_parent(), self, end, look_of_fx(), seconds, 0.12)
+	_aim.set_lifts(joint(COLLAR) - global_position, Vector3.UP * 0.3)
+
+
 func _break_leg(m: DemonBossMove, target: Node3D) -> void:
+	beat(0.0, func() -> void:
+		_each_tick = func(_delta: float) -> void:
+			if tether() != null:
+				_tether.wrench = clampf(move_time / m.windup, 0.0, 1.0))
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void:
 		legs_free = true
 		_due.erase(m.id)
@@ -346,6 +450,10 @@ func _break_wing(m: DemonBossMove, target: Node3D) -> void:
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void:
 		wings_free = true
 		_due.erase(m.id)
+		var spots: Array[Vector3] = []
+		for i in 18:
+			spots.append(joint(WING_WRECK * Vector3(randf_range(-1.0, 1.0), randf_range(0.6, 1.1), randf_range(-1.0, 1.0))))
+		fling_links(spots, Vector3.UP * 3.0, 5.0)
 		take_off())
 
 
@@ -357,7 +465,8 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 		face(aim_point(target))
 		strip.append(DemonArea.line(feet(), _facing(), maxf(clear_way(_facing(), m.size), LEAST_STRIP), m.width))
 		mark(strip[0], m.windup)
-		take_pose(m.pose, m.windup))
+		take_pose(m.pose, m.windup)
+		charge_on("Head", m.windup, 1.4, Vector3(0.0, 0.8, 4.2)))
 	beat(m.windup, func() -> void:
 		_marks.erase(strip[0])
 		_pass_through()
@@ -372,7 +481,8 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 				blow.append(strike_of(m.power))
 				blow[0].push = m.push
 			var part := strip[0].reach / RUSH_PARTS
-			hit_once(DemonArea.line(strip[0].origin + strip[0].way * part * i, strip[0].way, part, m.width), m, blow[0]))
+			hit_once(DemonArea.line(strip[0].origin + strip[0].way * part * i, strip[0].way, part, m.width), m, blow[0])
+			_spark(feet() - strip[0].way * DRAGGED))
 	beat(over, _stand_firm)
 	hold(over + m.recover)
 	var lash := own().rush_lash
@@ -385,6 +495,8 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 ## Two chains slither after it, side to side.
 func _drag_chains() -> void:
 	var chains := [_lend_links(), _lend_links()]
+	for chain: DragonLinks in chains:
+		chain.glow(0.6)
 	var ends := [feet(), feet()]
 	_each_tick = func(_delta: float) -> void:
 		for i in 2:
@@ -398,7 +510,9 @@ func _drag_chains() -> void:
 ## Up in a leap and down on the circle; a flight ends with it.
 func _dive(m: DemonBossMove, target: Node3D) -> void:
 	var spot := _dive_spot(target, m.max_range)
-	beat(0.0, func() -> void: lift = own().leap_lift)
+	beat(0.0, func() -> void:
+		lift = own().leap_lift
+		DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.2, look_of_fx(), 9, 1.8))
 	slide(m.windup * 0.35, m.windup * 0.55, func() -> Vector3: return spot)
 	beat(m.windup * 0.85, func() -> void: lift = 0.0)
 	strike(0.0, m, func() -> DemonArea: return DemonArea.circle(spot, m.size), func(_area: DemonArea, _bled: bool) -> void:
@@ -426,6 +540,7 @@ func _chain_kin(m: DemonBossMove) -> void:
 	var kin := kin_near(m)
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		charge_on("Jaw", m.windup, 1.3, MOUTH)
 		EventBus.sfx_requested.emit(&"war_horn", global_position, -1)
 		var chains := kin.map(func(_unit: Enemy) -> DragonLinks: return _lend_links(own().bond_material))
 		_each_tick = func(_delta: float) -> void:
@@ -457,7 +572,10 @@ func _free_roar(m: DemonBossMove, target: Node3D) -> void:
 			slide(m.gap * i - 0.15, 0.15, func() -> Vector3: return _step_after(target, m.width))
 		strike(m.gap * i, blow, func() -> DemonArea: return ground_of(blow, target))
 		hold(m.gap * i + blow.windup + m.recover)
-	beat(_ends_at - m.recover + 0.3, func() -> void: take_pose(&"spent", 0.4))
+	var spent_at := _ends_at - m.recover + 0.3
+	beat(spent_at, func() -> void: take_pose(&"spent", 0.4))
+	for i in BREATHS:
+		beat(spent_at + 0.5 + BREATH_GAP * i, _breathe_out)
 
 
 func _step_after(target: Node3D, metres: float) -> Vector3:
@@ -473,6 +591,12 @@ func _step_after(target: Node3D, metres: float) -> Vector3:
 func _forget_move() -> void:
 	super()
 	lift = own().hover_lift if airborne else 0.0
+	if is_instance_valid(_mist):
+		_mist.stop()
+	if is_instance_valid(_aim):
+		_aim.snap_off()
+	if tether() != null:
+		_tether.wrench = 0.0
 
 
 func _after_move(done: DemonBossMove) -> void:

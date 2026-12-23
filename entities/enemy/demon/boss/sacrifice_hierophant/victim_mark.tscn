@@ -1,8 +1,7 @@
 [gd_scene format=3 uid="uid://chyphd2vdmsma"]
 
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/victim_mark.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_mark.tres" id="2"]
-[ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_drain.tres" id="3"]
+[ext_resource type="Material" path="res://art/materials/demon_hierophant_victim.tres" id="2"]
 
 [sub_resource type="PlaneMesh" id="Quad"]
 size = Vector2(1, 1)
@@ -10,15 +9,8 @@ size = Vector2(1, 1)
 [node name="VictimMark" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Rim" type="MeshInstance3D" parent="."]
+[node name="Circle" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 material_override = ExtResource("2")
-cast_shadow = 0
-mesh = SubResource("Quad")
-
-[node name="Fill" type="MeshInstance3D" parent="."]
-unique_name_in_owner = true
-material_override = ExtResource("3")
 cast_shadow = 0
 mesh = SubResource("Quad")

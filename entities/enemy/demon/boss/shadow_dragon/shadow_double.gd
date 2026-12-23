@@ -4,6 +4,9 @@ extends DemonProp
 ## eyes, and in the dark nothing of it shows but the mark of its bite.
 
 var layer: ShadowDragon
+## Where energy gathers in its jaw, in the jaw's own space.
+const MOUTH := Vector3(0.0, 0.2, 1.4)
+
 ## Game seconds until its next bite.
 var wait := 1.0
 ## What its model shows, as on a DemonBoss.
@@ -22,6 +25,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	super()
 	broken.connect(_drop_mark)
+	broken.connect(_puff_away)
 	var veil := get_node_or_null(^"DarkVeil")
 	if veil != null:
 		# The dark shows a pair of eyes for every unit; a copy has none.
@@ -66,6 +70,7 @@ func _wind_up(who: Node3D) -> void:
 	_area = DemonArea.cone(global_position * Vector3(1.0, 0.0, 1.0), way, m.size, m.arc_deg)
 	_wind = m.windup
 	_area.mark(m.windup)
+	charge_on("Jaw", m.windup, 0.8, MOUTH)
 
 
 func _tick_bite(delta: float) -> void:
@@ -75,11 +80,22 @@ func _tick_bite(delta: float) -> void:
 	if _wind > 0.0:
 		return
 	layer.strike_of(m.power).land_in(get_tree(), _area)
-	layer.burst(_area)
+	_show_bite()
 	_area = null
 	pose_wind = 0.0
 	pose_blow = 1.0
 	wait = m.cooldown
+
+
+## Everything it does is dimmer than what the true one does.
+func _show_bite() -> void:
+	var spikes := BURST.instantiate() as DemonBurst
+	get_parent().add_child(spikes)
+	spikes.burst(_area, blow_material, look_of_fx(), blow_strength)
+
+
+func _puff_away() -> void:
+	DemonDust.puff_at(get_parent(), global_position + Vector3.UP * 1.5, look_of_fx(), 10, 1.4)
 
 
 ## Stands somewhere else from now on; a bite it was winding up is off.
@@ -90,6 +106,7 @@ func carry_to(point: Vector3) -> void:
 
 func _drop_mark() -> void:
 	pose_wind = 0.0
+	_drop_charges()
 	if _area == null:
 		return
 	_area.unmark()

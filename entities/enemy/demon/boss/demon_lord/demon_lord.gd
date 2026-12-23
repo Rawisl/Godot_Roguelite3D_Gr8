@@ -26,6 +26,27 @@ const LEAST_GLIDE := 5.0
 const RITE_LIFT := 0.8
 ## Metres the commander keeps from the lord when the chain has pulled it in.
 const PULL_ROOM := 2.6
+const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_glow.gd")
+const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
+const LordFlames := preload("res://entities/enemy/demon/boss/demon_lord/lord_flames.gd")
+## Of what its wings and its leap leave in the air.
+const WING_LOOK := preload("res://art/vfx/demon/looks/void.tres")
+## Hilt and point of its greatsword, its hands, its breast and the edge of its left wing, each in the space of its part.
+const HILT := Vector3(-0.05, -0.1, 0.4)
+const POINT := Vector3(-0.4, -0.9, 4.75)
+const HAND_L := Vector3(0.35, -2.45, 0.2)
+const HAND_R := Vector3(-0.37, -2.36, 0.26)
+const BREAST := Vector3(0.0, 1.1, 1.1)
+const WING_ROOT := Vector3(0.2, 0.3, 0.0)
+const WING_TIP := Vector3(6.1, 1.4, -1.2)
+## Metres over the ground a trail is drawn at the height of its arm, and one that cuts into the ground.
+const SWEEP_HEIGHT := 1.8
+const GROUND_HEIGHT := 0.12
+## Metres from its feet to each fist as they come down, to the side and ahead.
+const FIST_SIDE := 1.3
+const FIST_AHEAD := 1.5
+## How thick the look of the eye is.
+const GAZE_WIDTH := 0.16
 
 var ritual := LordRitual.new(self)
 ## Where the rite is held, once it has begun.
@@ -42,6 +63,10 @@ var _cast_from := 0.0
 var _cast_time := 0.0
 ## Its collision layer and mask while it is off the ground, null when it stands.
 var _ground_layers: Variant = null
+## Effects that let go when the move is over or cut: lights on its parts and threads.
+var _kept: Array[Node] = []
+## Landings of the black apocalypse still to come.
+var _landings_left := 0
 
 
 func own() -> DemonLordData:
@@ -94,6 +119,11 @@ func count_shade(id: StringName) -> void:
 func _on_stage(_new_stage: int) -> void:
 	EventBus.sfx_requested.emit(&"war_horn", global_position, -1)
 	EventBus.screen_shake_requested.emit(0.8, &"boss")
+	if stage < 3:
+		return
+	# The wings break out in a cloud of black smoke.
+	ripple(breast(), 7.0, WING_LOOK)
+	DemonDust.puff_at(get_parent(), global_position + Vector3.UP * 4.0 - _facing(), WING_LOOK, 14, 1.6)
 
 
 ## It does not walk after the commander while it holds the rite.
@@ -126,8 +156,8 @@ func perform(m: DemonBossMove, target: Node3D) -> void:
 func lay_armour_move(start: float, m: DemonBossMove, target: Node3D, gap_spread: float) -> void:
 	match m.id:
 		&"lord_chain":
-			strike(start, m, func() -> DemonArea: return _chain_ground(m, target), func(area: DemonArea, _bled: bool) -> void:
-				_show_chain(area))
+			strike(start, m, func() -> DemonArea: return _chain_ground(m, target), func(area: DemonArea, bled: bool) -> void:
+				_show_chain(area, hero() if bled else null))
 		&"throne_of_fire":
 			strike(start, m, func() -> DemonArea: return _throne_ground(m, target, gap_spread))
 		_:
@@ -141,11 +171,19 @@ func _chain_ground(m: DemonBossMove, target: Node3D) -> DemonArea:
 	return area
 
 
-func _show_chain(area: DemonArea) -> void:
+## The chain flies out and drags in whoever it caught, drawn tight; with nobody caught it bites the ground.
+func _show_chain(area: DemonArea, caught: Node3D) -> void:
 	var links := LINKS.instantiate() as LordLinks
 	lend(links, area.origin)
-	links.span(area.origin + Vector3.UP * 1.6, area.origin + area.way * area.reach + Vector3.UP * 0.8)
-	links.stay(PULL_TIME)
+	var goal := area.origin + area.way * area.reach + Vector3.UP * 0.3
+	links.throw_at(self, Vector3.UP * 1.6, goal, caught, PULL_TIME)
+	if caught == null:
+		DemonDust.puff_at(get_parent(), goal, look_of_fx(), 8, 0.6)
+		return
+	var taut := DemonBeam.link(get_parent(), self, caught, look_of_fx(), PULL_TIME, 0.3)
+	taut.set_lifts(Vector3.UP * 1.6, Vector3.UP)
+	keep(taut)
+	ripple(caught.global_position + Vector3.UP, 2.4, look_of_fx())
 
 
 ## All round it but for one way out, on a side that is open ground.
@@ -194,15 +232,21 @@ func _glide(m: DemonBossMove, target: Node3D) -> void:
 		face(aim_point(target))
 		strip.append(DemonArea.line(feet(), _facing(), maxf(clear_way(_facing(), m.size), 1.0), m.width))
 		mark(strip[0], m.windup)
-		take_pose(m.pose, m.windup))
+		take_pose(m.pose, m.windup)
+		show_windup(m, strip[0]))
 	beat(m.windup, func() -> void:
 		_marks.erase(strip[0])
 		_leave_ground(RITE_LIFT)
 		show_blow()
-		_sound_blow())
+		_sound_blow()
+		DemonSweep.cut(get_parent(), strip[0].origin + Vector3.UP * SWEEP_HEIGHT, strip[0].way, strip[0].reach, m.width,
+				WING_LOOK, m.duration).linger(0.35))
 	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
 	run_strip(m.windup, m.duration, m, strip)
-	beat(m.windup + m.duration, _come_down)
+	beat(m.windup + m.duration, func() -> void:
+		_come_down()
+		# The wings close behind it.
+		DemonSweep.arc(get_parent(), feet() + Vector3.UP * SWEEP_HEIGHT, _facing(), 4.5, 210.0, WING_LOOK, 0.15, 1.5))
 	hold(m.windup + m.duration + m.recover)
 
 
@@ -213,11 +257,16 @@ func _pounce(m: DemonBossMove) -> void:
 		take_pose(&"wings", m.duration)
 		var shadow := SHADOW.instantiate() as Node3D
 		lend(shadow, feet())
-		shadow.scale = Vector3(m.size, 1.0, m.size)
+		DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.2, look_of_fx(), 10, 1.2)
 		_each_tick = func(delta: float) -> void:
 			if move_time < m.duration:
 				_drift_to_hero(own().leap_speed * delta)
-			shadow.global_position = feet() + Vector3.UP * 0.06)
+			shadow.global_position = feet() + Vector3.UP * 0.06
+			# It draws in and its rim lights up as the fall comes nearer.
+			var share := clampf(move_time / maxf(m.duration, 0.01), 0.0, 1.0)
+			var wide := m.size * lerpf(2.0, 1.1, share)
+			shadow.scale = Vector3(wide, 1.0, wide)
+			ShaderParams.set_param(shadow as MeshInstance3D, &"rim_width", lerpf(0.05, 0.22, share)))
 	strike(m.duration, m, func() -> DemonArea: return DemonArea.circle(feet(), m.size))
 	# The model takes a moment to come down.
 	beat(m.duration + maxf(m.windup - 0.3, 0.0), func() -> void: lift = 0.0)
@@ -253,6 +302,10 @@ func _combo(m: DemonBossMove, target: Node3D) -> void:
 		lay_armour_move(start, quick, target, PI * 0.5)
 		start += quick.windup + quick.recover
 	beat(start, func() -> void: take_pose(&"kneel", 0.3))
+	# Its breath while it rests, and nothing else.
+	for i in floori(m.recover):
+		beat(start + i + 0.5, func() -> void:
+			DemonDust.puff_at(get_parent(), breast(), look_of_fx(), 5, 0.3))
 	hold(start + m.recover)
 
 
@@ -264,15 +317,29 @@ func _open_eye(m: DemonBossMove) -> void:
 		eyes.append(eye)
 		lend(eye, feet())
 		eye.open(m.windup)
+		_show_gaze(eye, m.windup)
 		take_pose(m.pose, m.windup)
 		EventBus.sfx_requested.emit(&"war_horn", global_position, -1))
 	beat(m.windup, func() -> void:
 		show_blow()
+		_each_tick = Callable()
 		eyes[0].shut()
 		var who := hero()
 		if who != null and is_seen_by_eye(who):
 			who.call(&"apply_stun", m.stun))
 	hold(m.windup + m.recover)
+
+
+## A thin thread from the eye to the commander for as long as the eye would catch it: gone once it looks away or stands
+## behind a pillar.
+func _show_gaze(eye: LordEye, seconds: float) -> void:
+	var who := hero()
+	if who == null:
+		return
+	var gaze := DemonBeam.link(eye, eye, who, look_of_fx(), seconds + 1.0, 0.0)
+	gaze.set_lifts(Vector3.UP * eye.height, Vector3.UP * 1.2)
+	_each_tick = func(_delta: float) -> void:
+		gaze.width = GAZE_WIDTH if is_seen_by_eye(who) else 0.0
 
 
 func is_seen_by_eye(who: Node3D) -> bool:
@@ -288,10 +355,12 @@ func is_seen_by_eye(who: Node3D) -> bool:
 func _ruin(m: DemonBossMove) -> void:
 	var landing := own().ruin_landing
 	var start := go_to_rite()
+	_landings_left = m.hits
 	for i in m.hits:
 		beat(start, func() -> void:
 			_leave_ground(own().leap_lift)
 			take_pose(m.pose, m.windup)
+			show_windup(m, null)
 			_lay_ruin(m))
 		start += m.windup + own().ruin_stagger * 2.0
 		strike(start, landing, func() -> DemonArea: return DemonArea.circle(feet(), landing.size))
@@ -349,6 +418,98 @@ func _afflict(who: Node3D, m: DemonBossMove) -> void:
 #endregion
 
 
+#region Effects
+## Where the energy of a move gathers: on the sword, in the fists, in the hand that throws, along the wings. area may be
+## null for a move that marks its ground some other way.
+func show_windup(m: DemonBossMove, _area: DemonArea) -> void:
+	match m.id:
+		&"great_cleave":
+			_glow("Weapon", HILT, POINT, m.windup, 0.9, look_of_fx())
+		&"wide_sweep":
+			_glow("Weapon", HILT, POINT, m.windup, 0.7, look_of_fx())
+		&"throne_of_fire":
+			_glow("Weapon", HILT, POINT, m.windup, 1.1, look_of_fx())
+		&"lord_chain", &"cage_bolt":
+			charge_on("ArmL", m.windup, 1.5, HAND_L)
+		&"wing_glide", &"black_apocalypse":
+			_glow("WingL", WING_ROOT, WING_TIP, m.windup, 0.6, WING_LOOK)
+			_glow("WingR", WING_ROOT * Vector3(-1.0, 1.0, 1.0), WING_TIP * Vector3(-1.0, 1.0, 1.0), m.windup, 0.6, WING_LOOK)
+		_:
+			charge_on("ArmL", m.windup, 1.5, HAND_L)
+			charge_on("ArmR", m.windup, 1.5, HAND_R)
+	# The cracks of its breast light up as it calls.
+	if ritual.is_rite(m.id):
+		charge_on("Body", m.windup, 1.4, BREAST)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"great_cleave":
+			DemonSweep.cut(get_parent(), area.origin + Vector3.UP * GROUND_HEIGHT, area.way, area.reach, area.width * 0.7,
+					look_of_fx()).linger(0.35)
+		&"wide_sweep":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, area.way, area.reach, area.arc_deg,
+					look_of_fx(), 0.18, 1.6)
+		&"throne_of_fire":
+			var flames := LordFlames.new()
+			get_parent().add_child(flames)
+			flames.light(area, m.pool_seconds, look_of_fx())
+		&"armour_stomp", &"pounce":
+			_show_fists(look_of_fx() if m.id == &"armour_stomp" else WING_LOOK)
+		&"ruin_landing":
+			_show_fists(WING_LOOK)
+			_landings_left -= 1
+			EventBus.screen_shake_requested.emit(own().last_landing_shake if _landings_left <= 0 else m.shake, &"boss")
+
+
+## Two points of contact, one under each fist.
+func _show_fists(look: DemonFxLook) -> void:
+	var ahead := feet() + _facing() * FIST_AHEAD + Vector3.UP * 0.4
+	var side := _facing().cross(Vector3.UP) * FIST_SIDE
+	for at: Vector3 in [ahead - side, ahead + side]:
+		ripple(at, 2.4, look)
+		DemonDust.puff_at(get_parent(), at, look, 6, 0.4)
+
+
+## The point before its breast souls are drawn into.
+func breast() -> Vector3:
+	return global_position + Vector3.UP * (lift + 3.9) + _facing() * 0.9
+
+
+func ripple(at: Vector3, width: float, look: DemonFxLook) -> void:
+	var ring := ParryRipple.new()
+	get_parent().add_child(ring)
+	ring.play(at, look, width)
+
+
+## An effect that must let go as the move ends.
+func keep(effect: Node) -> void:
+	_kept.append(effect)
+
+
+func _glow(part_name: String, from: Vector3, to: Vector3, seconds: float, thickness: float, look: DemonFxLook) -> void:
+	var part := find_child(part_name, true, false) as Node3D
+	if part == null:
+		return
+	var glow := BladeGlow.new()
+	part.add_child(glow)
+	glow.run(from, to, seconds, look, thickness)
+	keep(glow)
+
+
+func _drop_charges() -> void:
+	super()
+	for effect: Variant in _kept:
+		if not is_instance_valid(effect):
+			continue
+		if effect is DemonBeam:
+			(effect as DemonBeam).snap_off()
+		elif effect is BladeGlow:
+			(effect as BladeGlow).stop()
+	_kept.clear()
+#endregion
+
+
 #region Helpers for the moves
 func roll_index(count: int) -> int:
 	return mini(int(_ai_roll() * count), count - 1)
@@ -378,6 +539,7 @@ func finish_in(seconds: float) -> void:
 	_marks.clear()
 	_beats.clear()
 	_each_tick = Callable()
+	_drop_charges()
 	_take_back()
 	_ends_at = move_time + seconds
 	take_pose(&"kneel", 0.3)

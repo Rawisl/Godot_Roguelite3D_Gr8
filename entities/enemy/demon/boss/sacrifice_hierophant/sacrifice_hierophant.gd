@@ -11,6 +11,7 @@ const ORB := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood
 const CHAIN := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.tscn")
 const DROP := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_drop.tscn")
 const DRAIN := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/drain_ring.tscn")
+const RiteRing := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd")
 const THREAD := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.tscn")
 ## The moves the Dark Seals make stronger.
 const SACRIFICES: Array[StringName] = [&"sacrifice_demon", &"call_offerlings", &"ring_of_sacrifice", &"last_rite"]
@@ -19,10 +20,23 @@ const ORB_RADIUS := 0.6
 const ORB_HEIGHT := 4.4
 ## Metres a drop of blood falls from.
 const DROP_HEIGHT := 12.0
+## Game seconds the thread of one beat of the ring lasts: nearly to the next beat.
+const DRAIN_THREAD := 0.55
 ## Metres of open floor round a place something is set down at.
 const SPOT_ROOM := 1.0
 ## Metres the chain leaves between the boss and a commander it drags in.
 const CHAIN_ROOM := 2.0
+## Where energy gathers on its parts, each in the part's own space: its two hands, the blade, the heart in its chest.
+const HAND_L := Vector3(-0.2, -1.9, 0.0)
+const HAND_R := Vector3(0.2, -1.9, 0.0)
+const BLADE := Vector3(0.75, 2.6, 0.9)
+const HEART := Vector3(0.0, 0.7, 1.0)
+## Metres above the ground the trail of the scythe runs at, and how deep it is.
+const REAP_HEIGHT := 1.1
+const REAP_BAND := 1.5
+
+## A blow of the commander or a tower fell on the shell its altar gives it, from that side.
+signal shell_struck(way: Vector3)
 
 var rites := HierophantRites.new(self)
 ## The altar that shields it, null when none stands.
@@ -89,6 +103,13 @@ func _on_stage(_new_stage: int) -> void:
 
 
 func perform(m: DemonBossMove, target: Node3D) -> void:
+	_lay_out(m, target)
+	# strike() shows the wind-up of the scythe itself.
+	if m.id != &"blood_scythe":
+		beat(0.0, func() -> void: show_windup(m, null))
+
+
+func _lay_out(m: DemonBossMove, target: Node3D) -> void:
 	if rites.perform(m, target):
 		return
 	match m.id:
@@ -96,7 +117,27 @@ func perform(m: DemonBossMove, target: Node3D) -> void:
 		&"blood_chain": _cast_chain(m, target)
 		&"ring_of_sacrifice": _drain(m)
 		&"blood_rain": _rain(m, target)
-		_: super(m, target)
+		_: super.perform(m, target)
+
+
+func show_windup(m: DemonBossMove, _area: DemonArea) -> void:
+	match m.id:
+		&"blood_scythe":
+			charge_on("Weapon", m.windup, 1.5, BLADE)
+		&"sacrifice_demon", &"blood_chain", &"death_seal":
+			charge_on("ArmL", m.windup, 1.3, HAND_L)
+		&"last_rite":
+			charge_on("Body", m.windup, 2.4, HEART)
+		_:
+			charge_on("ArmL", m.windup, 1.0, HAND_L)
+			charge_on("ArmR", m.windup, 1.0, HAND_R)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	if m.id != &"blood_scythe":
+		return
+	# From its right to its left, as the arm goes.
+	DemonSweep.arc(get_parent(), area.origin + Vector3.UP * REAP_HEIGHT, area.way, area.reach, -area.arc_deg, look_of_fx(), 0.16, REAP_BAND)
 #endregion
 
 
@@ -108,6 +149,7 @@ func _throw_orbs(m: DemonBossMove, target: Node3D) -> void:
 		take_pose(m.pose, m.windup)
 		for i in m.count:
 			var orb := ORB.instantiate() as BloodOrb
+			orb.whirl_way = 1.0 if i % 2 == 0 else -1.0
 			place(orb, feet())
 			var side := _facing().cross(Vector3.UP) * (i - (m.count - 1) * 0.5) * 1.5
 			orb.gather(feet() + side + Vector3.UP * ORB_HEIGHT, m.windup)
@@ -150,24 +192,24 @@ func yank(who: Node3D, m: DemonBossMove) -> bool:
 ## The ring round it burns: on every beat whoever stands inside bleeds, and the boss takes as much for itself.
 func _drain(m: DemonBossMove) -> void:
 	var ground: Array[DemonArea] = []
-	var rings: Array[Node3D] = []
+	var rings: Array[RiteRing] = []
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
 		ground.append(DemonArea.circle(feet(), m.size))
 		mark(ground[0], m.windup))
 	beat(m.windup, func() -> void:
 		_marks.erase(ground[0])
-		var ring := DRAIN.instantiate() as Node3D
+		var ring := DRAIN.instantiate() as RiteRing
 		rings.append(ring)
 		place(ring, feet())
 		ring.global_position.y = 0.06
-		ring.scale = Vector3(m.size * 2.0, 1.0, m.size * 2.0)
+		ring.open(m.size, INF)
 		show_blow()
 		take_pose(m.pose, 0.3)
 		_sound_blow())
 	for i in floori(m.duration / m.gap):
 		beat(m.windup + m.gap * i, func() -> void: _drain_beat(ground[0], m))
-	beat(m.windup + m.duration, func() -> void: rings[0].queue_free())
+	beat(m.windup + m.duration, func() -> void: rings[0].close())
 	hold(m.windup + m.duration + m.recover)
 
 
@@ -180,7 +222,7 @@ func _drain_beat(ground: DemonArea, m: DemonBossMove) -> void:
 	var taken := before - _hero_hp(who)
 	if taken <= 0:
 		return
-	tie_thread(who, self, 0.3)
+	tie_thread(who, self, DRAIN_THREAD)
 	heal_core(taken)
 
 
@@ -219,6 +261,7 @@ func blast(area: DemonArea, m: DemonBossMove, factor: float = 1.0) -> bool:
 	blow.land_in(get_tree(), area)
 	burst(area)
 	EventBus.sfx_requested.emit(&"enemy_siege", area.origin, -1)
+	shake_by(m)
 	var bled := who != null and _hero_hp(who) < before
 	if bled:
 		_afflict(who, m)
@@ -243,7 +286,41 @@ func spare_towers(blow: DemonStrike) -> void:
 func tie_thread(from: Node3D, to: Node3D, seconds: float) -> void:
 	var thread := THREAD.instantiate() as BloodThread
 	place(thread, feet())
-	thread.tie(from, to, seconds)
+	thread.tie(from, to, seconds, look_of_fx())
+
+
+## A stream of life from a point to its chest, with nobody left at the point.
+func drink_from(at: Vector3, seconds: float, thickness: float) -> void:
+	var source := Node3D.new()
+	get_parent().add_child(source)
+	source.global_position = at
+	var stream := DemonBeam.link(get_parent(), source, self, look_of_fx(), seconds, thickness)
+	stream.set_lifts(Vector3.UP, Vector3.UP * BloodThread.PRIEST_HEIGHT)
+	# The stream keeps the point.
+	source.queue_free()
+
+
+## burst() for something that goes off on its own, whatever move runs by then.
+func throw_up(area: DemonArea, strength: float) -> void:
+	var spikes := BURST.instantiate() as DemonBurst
+	get_parent().add_child(spikes)
+	spikes.burst(area, boss().blow_material, look_of_fx(), strength)
+
+
+## Shakes the screen as hard as the move says, for a blow that _sound_blow() does not sound.
+func shake_by(m: DemonBossMove) -> void:
+	if m.shake > 0.0:
+		EventBus.screen_shake_requested.emit(m.shake, &"boss")
+
+
+## A circle of its magic on the ground, gone after its time.
+func lay_circle(at: Vector3, metres: float, seconds: float, material: Material, grow: float = 0.25) -> void:
+	var ring := DRAIN.instantiate() as RiteRing
+	ring.name = "Circle"
+	ring.material_override = material
+	place(ring, at)
+	ring.global_position.y = 0.055
+	ring.open(metres, seconds, grow)
 
 
 func remove_thing(thing: Node) -> void:
@@ -327,6 +404,8 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var dealt := super(damage_input, p_damage_type)
 	var info := damage_input as DamageInfo
+	if dealt > 0 and is_shielded():
+		shell_struck.emit(info.hit_direction if info != null else Vector3.ZERO)
 	if dealt > 0 and is_sealing() and info != null and info.is_from_commander() and not info.is_dot:
 		seal.count_hit()
 	return dealt

@@ -11,6 +11,19 @@ const SOUL := preload("res://entities/enemy/demon/boss/demon_lord/lord_soul.tscn
 const DRAGON := preload("res://entities/enemy/demon/boss/demon_lord/lord_dragon.tscn")
 const FALLING_EGG := preload("res://entities/enemy/demon/boss/demon_lord/lord_egg.tscn")
 const EGG_SCENE := "res://entities/enemy/demon/boss/brood_queen/dragon_egg.tscn"
+const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
+## Colours of the dragon a shade stands for: of the sign under the lord and of what the shade leaves.
+const SHADE_LOOKS: Dictionary[StringName, DemonFxLook] = {
+	&"shade_black": preload("res://art/vfx/demon/looks/dragonfire.tres"),
+	&"shade_shadow": preload("res://art/vfx/demon/looks/shadow.tres"),
+	&"shade_chained": preload("res://art/vfx/demon/looks/chain.tres"),
+	&"shade_brood": preload("res://art/vfx/demon/looks/brood.tres"),
+}
+const SOUL_LOOK := preload("res://art/vfx/demon/looks/void.tres")
+## Metres across the sign under the lord, and the one behind the gate, which stands that far over the ground.
+const SIGN_WIDTH := 6.0
+const GATE_SIGN_WIDTH := 5.2
+const GATE_HEIGHT := 1.6
 const GATE_LANE := &"LaneCurve1"
 ## Metres an egg falls from.
 const EGG_DROP := 12.0
@@ -26,6 +39,8 @@ var _seeking := false
 var _gate_units: Array[Enemy] = []
 ## Eggs of the running move, taken back when it is cut short.
 var _laid: Array[Node] = []
+## The sign behind the gate that is open.
+var _gate_seal: LordSeal
 
 
 func _init(p_lord: DemonLord) -> void:
@@ -44,6 +59,11 @@ func perform(m: DemonBossMove, _target: Node3D) -> bool:
 		_:
 			return false
 	return true
+
+
+## Whether a move belongs to the rite.
+func is_rite(id: StringName) -> bool:
+	return id == &"open_gates" or id == &"soul_drain" or SHADE_LOOKS.has(id)
 
 
 func forget() -> void:
@@ -66,8 +86,22 @@ func _begin(m: DemonBossMove) -> float:
 		if who != null:
 			lord.face(who.global_position)
 		lord.take_pose(m.pose, m.windup)
-		lord.show_cast(m.windup))
+		lord.show_cast(m.windup)
+		_show_rite(m))
 	return start
+
+
+## Light in its hands and in the cracks of its breast, and a sign on the ground in the colours of what it calls.
+func _show_rite(m: DemonBossMove) -> void:
+	lord.show_windup(m, null)
+	var seal := LordSeal.new()
+	lord.lend(seal, lord.feet())
+	seal.position.y = 0.08
+	seal.open(_look_of(m), SIGN_WIDTH, m.windup + 0.3)
+
+
+func _look_of(m: DemonBossMove) -> DemonFxLook:
+	return SHADE_LOOKS.get(m.id, lord.look_of_fx())
 
 
 #region The gate
@@ -95,12 +129,23 @@ func _open_gates(m: DemonBossMove) -> void:
 		# It serves no wave: it is only the door of this move.
 		portal.wave = -1
 		lord.lend(portal, spots[0])
+		_set_gate_seal(portal, m.windup + m.gap * m.count + m.recover)
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.demon_portal", {})
 		EventBus.sfx_requested.emit(&"film_portal", spots[0], -1))
 	var count := 2 + lord.roll_index(maxi(m.count - 1, 1))
 	for i in count:
 		lord.beat(start + m.windup + m.gap * i, func() -> void: _let_out(spots[0], lane))
 	lord.hold(start + m.windup + m.gap * count + m.recover)
+
+
+## Behind the portal, its face turned the way the portal's is.
+func _set_gate_seal(portal: DemonPortal, seconds: float) -> void:
+	var out := (portal.get_node(^"Face") as Node3D).global_basis.z.normalized()
+	_gate_seal = LordSeal.new()
+	lord.lend(_gate_seal, portal.global_position)
+	_gate_seal.global_position = portal.global_position + Vector3.UP * GATE_HEIGHT - out * 0.3
+	_gate_seal.open(lord.look_of_fx(), GATE_SIGN_WIDTH, seconds)
+	_gate_seal.stand(atan2(out.x, out.z))
 
 
 func _let_out(at: Vector3, lane: Path3D) -> void:
@@ -114,6 +159,9 @@ func _let_out(at: Vector3, lane: Path3D) -> void:
 	if lane != null:
 		unit.lane_path = lane
 	_gate_units.append(unit)
+	if is_instance_valid(_gate_seal):
+		_gate_seal.pulse()
+	lord.ripple(at + Vector3.UP * GATE_HEIGHT, 3.0, lord.look_of_fx())
 
 
 func _gate_lane() -> Path3D:
@@ -141,6 +189,9 @@ func _drain(m: DemonBossMove) -> void:
 	var start := _begin(m)
 	lord.beat(start, func() -> void:
 		lord._each_tick = func(_delta: float) -> void: _sweep_spot())
+	# They gather to one soul before its breast.
+	lord.beat(start + m.windup, func() -> void:
+		lord.charge_on("Body", m.gap * m.count + lord.own().soul_flight, 2.0, DemonLord.BREAST))
 	for i in m.count:
 		lord.beat(start + m.windup + m.gap * i, _draw_soul)
 	lord.hold(start + m.windup + m.gap * m.count + lord.own().soul_flight + m.recover)
@@ -166,9 +217,13 @@ func _draw_soul() -> void:
 		return
 	var soul := SOUL.instantiate() as LordGhost
 	lord.lend(soul, from)
-	soul.fly(from + Vector3.UP * 0.5, lord.global_position + Vector3.UP * 2.0, 0.0, lord.own().soul_flight)
+	soul.fly(from + Vector3.UP * 0.5, lord.breast(), 0.0, lord.own().soul_flight)
+	var smoke := DemonBeam.link(lord.get_parent(), soul, lord, SOUL_LOOK, lord.own().soul_flight, 0.3)
+	smoke.set_lifts(Vector3.ZERO, lord.breast() - lord.global_position)
+	lord.keep(smoke)
 	lord.beat(lord.move_time + lord.own().soul_flight, func() -> void:
-		lord.heal_core(roundi(lord.max_core_hp * lord.own().soul_heal)))
+		lord.heal_core(roundi(lord.max_core_hp * lord.own().soul_heal))
+		lord.ripple(lord.breast(), 2.6, lord.look_of_fx()))
 #endregion
 
 
@@ -191,7 +246,9 @@ func _shade_black(m: DemonBossMove) -> void:
 	lord.beat(start + m.windup, func() -> void:
 		lord._marks.erase(strip[0])
 		lord.show_blow()
-		lord._sound_blow())
+		lord._sound_blow()
+		DemonSweep.cut(lord.get_parent(), strip[0].origin + Vector3.UP * 0.3, strip[0].way, strip[0].reach, strip[0].width,
+				_look_of(m), m.duration).linger(0.4))
 	lord.run_strip(start + m.windup, m.duration, m, strip)
 	lord.hold(start + m.windup + m.duration + m.recover)
 
@@ -229,6 +286,7 @@ func _shade_shadow(m: DemonBossMove) -> void:
 		spots.append_array(_double_spots(m.count + 1))
 		lord.take_pose(m.pose, m.windup)
 		lord.show_cast(m.windup)
+		_show_rite(m)
 		for at in spots:
 			lord.mark(DemonArea.circle(at, m.size), m.windup))
 	lord.slide(start + m.windup, 0.05, func() -> Vector3: return spots[true_one])
@@ -333,12 +391,16 @@ func _shade_brood(m: DemonBossMove) -> void:
 			lord.mark(spots[0], m.windup)
 			var falling := FALLING_EGG.instantiate() as LordGhost
 			lord.lend(falling, spots[0].origin)
-			falling.fly(spots[0].origin + Vector3.UP * EGG_DROP, spots[0].origin, m.windup * 0.5, m.windup * 0.5))
+			falling.fly(spots[0].origin + Vector3.UP * EGG_DROP, spots[0].origin, m.windup * 0.5, m.windup * 0.5)
+			# A tail of fire over it, unseen as long as the egg is.
+			var tail := DemonBeam.link(falling, falling, falling, _look_of(m), m.windup, 0.7)
+			tail.set_lifts(Vector3.UP * 4.0, Vector3.UP * 0.8))
 		lord.beat(from + m.windup, func() -> void:
 			if spots.is_empty():
 				return
 			lord._marks.erase(spots[0])
 			lord.land(spots[0], m)
+			lord.ripple(spots[0].origin + Vector3.UP * 0.8, 3.2, _look_of(m))
 			_lay_egg(spots[0].origin))
 	lord.hold(start + m.windup + m.gap * m.count + m.recover)
 

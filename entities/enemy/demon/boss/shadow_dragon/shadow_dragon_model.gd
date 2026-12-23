@@ -25,6 +25,11 @@ const OWN_POSES := {
 ## Open wings for this one.
 const WIDE_POSE := &"howl"
 const MELT_POSE := &"melt"
+## Parts that go as it melts, from the end of the tail on, and how far it is wound up by then.
+const MELTS: Dictionary[String, float] = {"Coil3": 0.25, "Coil2": 0.42, "Coil1": 0.6, "Tail": 0.78}
+## The glow on the spines, and the duller one of a false copy.
+const SPINE := preload("res://art/materials/demon_magic.tres")
+const DOUBLE_SPINE := preload("res://art/materials/shadow_dragon_double_spine.tres")
 
 @export var coil_deg: float = 16.0
 @export var coil_speed: float = 2.6
@@ -32,6 +37,7 @@ const MELT_POSE := &"melt"
 
 var _double: ShadowDouble
 var _coils: Array[Node] = []
+var _melting: Dictionary[Node3D, float] = {}
 var _neck: Node3D
 var _neck_rest := Transform3D.IDENTITY
 
@@ -44,6 +50,12 @@ func _ready() -> void:
 	_double = node as ShadowDouble
 	_coils = find_children("Coil*", "Node3D", true, false)
 	show_part("Loose", false)
+	for part in MELTS:
+		var found := find_child(part) as Node3D
+		if found != null:
+			_melting[found] = MELTS[part]
+	if _double != null:
+		_dull_spines()
 	_neck = find_child("Neck") as Node3D
 	if _neck != null:
 		_neck_rest = _neck.transform
@@ -54,6 +66,13 @@ func _ready() -> void:
 	# The dark leaves them alone, whether they are there or not.
 	eyes.add_to_group(DarkVeil.SHOWN_GROUP)
 	eyes.visible = _double == null
+
+
+func _dull_spines() -> void:
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(i) == SPINE:
+				part.set_surface_override_material(i, DOUBLE_SPINE)
 
 
 func own_poses() -> Dictionary:
@@ -72,6 +91,8 @@ func _process(delta: float) -> void:
 		var posing := maxf(_boss.pose_wind, _boss.pose_blow) > 0.0
 		open_wings(posing and _boss.pose == WIDE_POSE)
 		show_part("Loose", posing and _boss.pose == MELT_POSE)
+		for part in _melting:
+			part.visible = _boss.pose != MELT_POSE or _boss.pose_wind < _melting[part]
 	for i in _coils.size():
 		(_coils[i] as Node3D).rotation.y = deg_to_rad(coil_deg) * sin(_clock * coil_speed - (i + 1) * 0.9)
 	if _neck != null:

@@ -5,14 +5,24 @@ extends ShadowStain
 const BEAT := 0.2
 ## Never shortens a longer slow that runs already.
 const MOST_SECONDS := 3.0
+## Game seconds the dark in it takes to deepen.
+const DEEPEN_TIME := 0.9
 
 var slow := 0.4
 var linger := 0.5
 
 var _clock := 0.0
+## Its colour at its darkest.
+var _dark := Color.BLACK
+
+
+func _ready() -> void:
+	_dark = ShaderParams.get_param(self, &"fill_color")
+	_deepen()
 
 
 func _tick(delta: float) -> void:
+	_deepen()
 	_clock += delta
 	if _clock < BEAT:
 		return
@@ -24,6 +34,11 @@ func _tick(delta: float) -> void:
 	# A hand's grip is stronger and short: slowing on top of it would draw it out.
 	if status.strength(StatusComponent.SLOW) <= slow:
 		status.apply(StatusComponent.SLOW, slow, linger, MOST_SECONDS)
+
+
+## The light goes little by little, not at once.
+func _deepen() -> void:
+	ShaderParams.set_param(self, &"fill_color", Color(_dark, _dark.a * minf(_age / DEEPEN_TIME, 1.0)))
 
 
 func covers(point: Vector3) -> bool:

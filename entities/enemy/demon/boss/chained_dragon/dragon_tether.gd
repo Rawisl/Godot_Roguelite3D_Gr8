@@ -14,15 +14,24 @@ const HAUL_TILT_DEG := 38.0
 const HAUL_HEIGHT := 0.25
 ## Metres a second the anchor slides up when it was left far behind.
 const HAUL_SPEED := 6.0
+## Pieces each chain breaks into.
+const WRECKED := 9
+## Metres and radians a second a chain that is about to break shakes by, and how hot it gets by straining alone.
+const SHAKE := 0.07
+const SHAKE_SPEED := 45.0
+const STRAIN_HEAT := 0.5
 
 var planted := false
 ## Game seconds the target has been out of reach.
 var strain := 0.0
 ## Whether it has been driven in once: the first walk in is no slower than any other.
 var was_planted := false
+## How near the chain is to breaking, 0 to 1: it glows and shakes. Only a picture.
+var wrench := 0.0
 
 var _dragon: ChainedDragon
 var _links: Array[DragonLinks] = []
+var _clock := 0.0
 
 @onready var _model := $Model as Node3D
 
@@ -78,6 +87,8 @@ func uproot() -> void:
 ## The leg chain breaks: the anchor bursts and is gone.
 func snap() -> void:
 	_dragon.burst(DemonArea.circle(global_position * Vector3(1.0, 0.0, 1.0), 1.4))
+	for links in _links:
+		_dragon.fling_links(links.pieces(WRECKED), Vector3.UP * 4.0, 4.5)
 	queue_free()
 
 
@@ -130,7 +141,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_dragon):
 		queue_free()
 		return
-	var share := minf(1.0, delta * TimeManager.arena_scale_for(self) * 10.0)
+	delta *= TimeManager.arena_scale_for(self)
+	_clock += delta
+	var share := minf(1.0, delta * 10.0)
 	var toward := (_dragon.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
 	if toward.length_squared() > 0.01:
 		rotation.y = atan2(toward.x, toward.z)
@@ -138,5 +151,8 @@ func _process(delta: float) -> void:
 	_model.position.y = lerpf(_model.position.y, 0.0 if planted else HAUL_HEIGHT, share)
 	var slack := clampf((_dragon.own().chain_length - toward.length()) * 0.35, 0.0, 1.2) if planted else 0.15
 	var ring := _model.global_transform * (Vector3.UP * RING_HEIGHT)
+	ring.y += sin(_clock * SHAKE_SPEED) * SHAKE * wrench
+	var heat := maxf(wrench, clampf(strain / maxf(_dragon.own().drag_after, 0.01), 0.0, 1.0) * STRAIN_HEAT)
 	for i in ANKLES.size():
-		_links[i].span(ring, _dragon.joint(ANKLES[i]), slack)
+		_links[i].span(ring, _dragon.joint(ANKLES[i]), slack * (1.0 - wrench))
+		_links[i].glow(heat)

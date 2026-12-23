@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1"]
 [ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="2"]
-[ext_resource type="Material" path="res://art/materials/demon_bone.tres" id="2_3ckai"]
 [ext_resource type="Material" path="res://art/materials/demon_ember.tres" id="3_wy64f"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_egg_shell.tres" id="4_shell"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_ml5ld"]
-material = ExtResource("2_3ckai")
+material = ExtResource("4_shell")
 radial_segments = 10
 rings = 6
 

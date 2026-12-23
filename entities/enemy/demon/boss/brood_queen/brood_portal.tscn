@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bkvjxgvkfum6u"]
 
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/brood_portal.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/demon_portal.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_portal.tres" id="2"]
 [ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="3"]
 
 [sub_resource type="QuadMesh" id="Face"]
@@ -25,4 +25,5 @@ mesh = SubResource("Face")
 
 [node name="Frame" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.829, -0.559, 0, 0, 0, -1.2, 0.559, 0.829, 0, 0, 1.6, 0)
+cast_shadow = 0
 mesh = SubResource("Frame")

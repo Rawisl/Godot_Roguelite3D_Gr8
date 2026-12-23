@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_double.gd" id="2_script"]
 [ext_resource type="Resource" path="res://data/enemies/lord_double.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/demon_lord_model.tscn" id="4_model"]
-[ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="m"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_double_rim.tres" id="m"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.9

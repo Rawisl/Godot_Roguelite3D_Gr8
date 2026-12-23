@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cgmidap64v81"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_shadow_rim.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.03, 0.02, 0.07, 1)
+shader_parameter/rim_color = Color(0.5, 0.22, 0.95, 1)
+shader_parameter/rim_power = 1.6

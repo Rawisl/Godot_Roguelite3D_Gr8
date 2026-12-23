@@ -4,7 +4,11 @@ extends DemonBoss
 ## It fights on foot at first. From the second stage it hovers for a while, comes down with a crash, walks, and rises
 ## again; in the last one its fire spreads wider and lies longer. Each notch makes burning ground last longer.
 
-const METEOR := preload("res://entities/enemy/demon/meteor.tscn")
+const METEOR := preload("res://entities/enemy/demon/boss/black_dragon/dragon_meteor.tscn")
+const METEOR_SCRIPT := preload("res://entities/enemy/demon/boss/black_dragon/dragon_meteor.gd")
+const BREATH := preload("res://art/vfx/demon_breath.gd")
+## Colours of the darkness it roars out.
+const DARK_LOOK := preload("res://art/vfx/demon/looks/shadow.tres")
 ## Game seconds a drop of the chase shows in red before it burns.
 const DROP_WARNING := 0.4
 ## Metres behind the dragon the chase drops its fire.
@@ -14,6 +18,17 @@ const PASS_NEAR := 1.2
 const PASS_FAR := 4.0
 ## A breath that starts against a rock is still this long.
 const LEAST_FIRE := 1.5
+## Where its effects sit on the parts of its model, in each part's own space.
+const MOUTH := Vector3(0.0, -0.4, 2.3)
+const PAW := Vector3(-0.4, -2.7, 1.4)
+const TAIL_TIP := Vector3(5.0, 0.6, -3.6)
+const WING_VEINS := Vector3(3.0, 1.6, -1.0)
+const BELLY := Vector3(0.0, -1.0, 0.6)
+## Game seconds a breath pours, and one slice of the sweep.
+const BREATH_TIME := 0.5
+const SLICE_TIME := 0.18
+## Share of a slice its fire fills, so the six can be told apart.
+const SLICE_FILL := 0.8
 
 var airborne := false
 
@@ -32,6 +47,8 @@ var _turn_from := 0.0
 var _turn_to := 0.0
 var _turn_start := 0.0
 var _turn_end := -1.0
+## Pictures that go with the move when it is cut short.
+var _shown: Array[Node] = []
 
 
 func dragon() -> BlackDragonData:
@@ -58,6 +75,7 @@ func take_off() -> void:
 	airborne = true
 	lift = dragon().hover_lift
 	_mode_left = dragon().air_time
+	DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.3, look_of_fx(), 10, 1.6)
 
 
 ## Its time in the air is up: whatever it would have done, it lands.
@@ -92,6 +110,7 @@ func perform(m: DemonBossMove, target: Node3D) -> void:
 		&"landing": _landing(m, target)
 		&"fire_rain": _fire_rain(m, target)
 		&"chase_fire": _chase_fire(m, target)
+		&"dark_roar": _dark_roar(m, target)
 		_: super(m, target)
 
 
@@ -121,7 +140,9 @@ func _fire_sweep(m: DemonBossMove) -> void:
 		ways.append(_facing().rotated(Vector3.UP, deg_to_rad((slice_deg * (i + 0.5) - m.arc_deg * 0.5) * side)))
 	turn(0.0, m.windup * 0.4, ways[0])
 	turn(m.windup, m.gap * (slices - 1), ways[-1])
-	beat(0.0, func() -> void: take_pose(m.pose, m.windup))
+	beat(0.0, func() -> void:
+		take_pose(m.pose, m.windup)
+		charge_on("Jaw", m.windup, 2.0, MOUTH))
 	var burnt: Array[Node3D] = []
 	for i in slices:
 		var area := DemonArea.cone(feet(), ways[i], _fire_reach(ways[i], m.size * spread()), slice_deg)
@@ -133,6 +154,7 @@ func _fire_sweep(m: DemonBossMove) -> void:
 			blow.spared = burnt
 			burnt.append_array(blow.land_in(get_tree(), area))
 			burst(area)
+			_breathe(area, SLICE_TIME, SLICE_FILL)
 			lay_pool(area, m)
 			if i == 0:
 				_sound_blow())
@@ -144,7 +166,9 @@ func _fire_orbs(m: DemonBossMove, target: Node3D) -> void:
 	var middle := aim_point(target)
 	var turned := _ai_roll() * TAU
 	var others := maxi(1, m.count - 1)
-	beat(0.0, func() -> void: take_pose(m.pose, m.windup * 0.6))
+	beat(0.0, func() -> void:
+		take_pose(m.pose, m.windup * 0.6)
+		charge_on("Jaw", m.windup * 0.6, 1.6, MOUTH))
 	beat(m.windup * 0.6, show_blow)
 	for i in m.count:
 		var out := Vector3.ZERO if i == 0 else Vector3.FORWARD.rotated(Vector3.UP, turned + TAU * i / others) * m.size
@@ -155,7 +179,9 @@ func _fire_orbs(m: DemonBossMove, target: Node3D) -> void:
 ## Its shadow comes first: the red circle where it will land, then the dragon.
 func _landing(m: DemonBossMove, target: Node3D) -> void:
 	var spot := landing_spot(target, m.max_range)
-	beat(0.0, func() -> void: lift = dragon().landing_lift)
+	beat(0.0, func() -> void:
+		lift = dragon().landing_lift
+		_draw_smoke_up(m.windup * 0.5))
 	slide(m.windup * 0.35, m.windup * 0.6, func() -> Vector3: return spot)
 	beat(m.windup * 0.9, func() -> void: lift = 0.0)
 	strike(0.0, m, func() -> DemonArea: return DemonArea.circle(spot, m.size), func(_area: DemonArea, _bled: bool) -> void:
@@ -168,6 +194,7 @@ func _fire_rain(m: DemonBossMove, target: Node3D) -> void:
 	var middle: Array[Vector3] = [aim_point(target)]
 	beat(0.0, func() -> void:
 		take_pose(m.pose, 0.5)
+		charge_on("Jaw", m.gap * (m.count - 1), 1.4, MOUTH)
 		lift = dragon().rain_lift
 		_fly_by(func(delta: float) -> void:
 			var prey := hero()
@@ -200,12 +227,23 @@ func _chase_fire(m: DemonBossMove, target: Node3D) -> void:
 		var marked: Array[DemonArea] = []
 		beat(at, func() -> void:
 			marked.append(DemonArea.circle(floor_spot(feet() - _facing() * DROP_BEHIND), m.width * spread()))
-			mark(marked[0], DROP_WARNING))
+			mark(marked[0], DROP_WARNING)
+			_trail_fire())
 		beat(at + DROP_WARNING, func() -> void:
 			_marks.erase(marked[0])
-			lay_pool(marked[0], m))
+			lay_pool(marked[0], m)
+			DemonDust.puff_at(get_parent(), marked[0].origin + Vector3.UP * 0.2, look_of_fx()))
 	beat(over, _stop_flying)
 	hold(over + m.recover)
+
+
+## Halfway through, the light in its mouth turns dark.
+func _dark_roar(m: DemonBossMove, target: Node3D) -> void:
+	super.perform(m, target)
+	beat(m.windup * 0.5, func() -> void:
+		var jaw := find_child("Jaw", true, false) as Node3D
+		if jaw != null:
+			_charges.append(DemonCharge.gather(jaw, m.windup * 0.5, DARK_LOOK, 2.8, MOUTH)))
 
 
 ## A meteor called at a time of the move; m.windup later it lands.
@@ -214,10 +252,102 @@ func drop(start: float, m: DemonBossMove, at: Vector3) -> void:
 
 
 func _drop_now(m: DemonBossMove, at: Vector3) -> void:
-	var meteor := METEOR.instantiate() as DemonMeteor
+	var meteor := METEOR.instantiate() as METEOR_SCRIPT
+	meteor.look = look_of_fx()
+	meteor.strength = m.strength
 	get_parent().add_child(meteor)
 	_falling.append(meteor)
 	meteor.fall(floor_spot(at), m.width * spread(), m.windup, strike_of(m.power))
+#endregion
+
+
+#region What it shows
+func show_windup(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"claw":
+			charge_on("ArmR", m.windup, 1.5, PAW)
+		&"tail":
+			charge_on("Tail", m.windup, 1.6, TAIL_TIP)
+		&"black_breath":
+			charge_on("Jaw", m.windup, 2.2, MOUTH)
+		&"bite":
+			charge_on("Jaw", m.windup, 1.3, MOUTH * 0.5)
+		&"dark_roar":
+			charge_on("Jaw", m.windup * 0.5, 1.6, MOUTH)
+		&"wing_beat":
+			charge_on("WingL", m.windup, 2.0, WING_VEINS)
+			charge_on("WingR", m.windup, 2.0, WING_VEINS * Vector3(-1.0, 1.0, 1.0))
+		&"chase_fire":
+			charge_on("Body", m.windup, 2.4, BELLY)
+			# Which way it is about to rush.
+			DemonSweep.cut(get_parent(), area.origin + _facing() * area.reach + Vector3.UP * 0.15, _facing(), 6.0, 1.4,
+					look_of_fx(), m.windup * 0.7, 3).linger(m.windup * 0.3)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"claw":
+			_rake(area)
+		&"tail":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.5, area.way, area.reach, area.arc_deg, look_of_fx(),
+					0.2, 1.9).linger(0.4)
+		&"black_breath":
+			_breathe(area, BREATH_TIME, 1.0)
+		&"bite":
+			_snap_shut(area)
+		&"wing_beat":
+			_blow_gusts(area)
+		&"dark_roar":
+			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.3, area.way, area.reach, 359.0, DARK_LOOK, 0.3,
+					3.0).linger(0.5)
+
+
+## Three claw marks that smoulder on, from its right to its left.
+func _rake(area: DemonArea) -> void:
+	for i in 3:
+		DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.12, area.way, area.reach - 0.3 - 1.2 * i, -area.arc_deg * 0.8,
+				look_of_fx(), 0.13, 0.65).linger(0.8)
+
+
+func _breathe(area: DemonArea, seconds: float, fill: float) -> void:
+	var jaw := find_child("Jaw", true, false) as Node3D
+	if jaw == null:
+		return
+	var breath := BREATH.new()
+	get_parent().add_child(breath)
+	breath.pour(jaw, MOUTH, area, look_of_fx(), seconds, 0.4, fill)
+	_shown.append(breath)
+
+
+## A spark between its teeth, and the air drawn in to it.
+func _snap_shut(area: DemonArea) -> void:
+	charge_on("Jaw", 0.1, 2.0, MOUTH * 0.7)
+	DemonSweep.cut(get_parent(), area.origin + area.way * area.reach + Vector3.UP * 0.8, -area.way, area.reach * 0.45,
+			area.width * 0.8, look_of_fx(), 0.1, 2)
+
+
+func _blow_gusts(area: DemonArea) -> void:
+	for side: float in [-1.0, 0.0, 1.0]:
+		var way := area.way.rotated(Vector3.UP, deg_to_rad(area.arc_deg) * 0.3 * side)
+		DemonSweep.cut(get_parent(), area.origin + way * 2.5 + Vector3.UP * 0.4, way, maxf(area.reach - 2.5, 1.0), 2.2,
+				look_of_fx(), 0.22, 3).linger(0.3)
+
+
+## Fire left hanging in the air behind it as it glides.
+func _trail_fire() -> void:
+	DemonSweep.cut(get_parent(), feet() + Vector3.UP, -_facing(), 4.5, 1.8, look_of_fx(), 0.15, 2).linger(0.45)
+
+
+## Smoke drawn up after it from where it left the ground.
+func _draw_smoke_up(seconds: float) -> void:
+	var ground := Node3D.new()
+	get_parent().add_child(ground)
+	ground.global_position = feet()
+	var smoke := DemonBeam.link(get_parent(), ground, self, look_of_fx(), seconds, 1.6)
+	smoke.set_lifts(Vector3.ZERO, Vector3.UP * (dragon().landing_lift + 2.5))
+	smoke.tree_exited.connect(ground.queue_free)
+	_shown.append(smoke)
+	DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.3, look_of_fx(), 12, 1.8)
 #endregion
 
 
@@ -342,11 +472,15 @@ func _on_cut(_cut: DemonBossMove) -> void:
 		EventBus.telegraph_cancelled.emit(&"demon_meteor", (meteor as Node3D).global_position)
 		meteor.queue_free()
 	_falling.clear()
+	for picture in _still_there(_shown):
+		picture.queue_free()
+	_shown.clear()
 	_put_out(_older_fires)
 
 
 func _after_move(_done: DemonBossMove) -> void:
 	_falling.clear()
+	_shown.clear()
 
 
 func _on_died() -> void:

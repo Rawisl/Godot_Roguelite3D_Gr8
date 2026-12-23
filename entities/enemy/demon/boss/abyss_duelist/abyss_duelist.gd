@@ -12,6 +12,24 @@ const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
 ## Metres above its feet the channel bar hangs, and how much bigger than a demon's it is.
 const BAR_HEIGHT := 6.0
 const BAR_SCALE := 1.7
+const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_glow.gd")
+const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
+## Hilt and point of each sword it holds, in the space of that part.
+const BLADES: Dictionary[String, Array] = {
+	"Weapon": [Vector3(0.1, -0.2, 0.3), Vector3(0.45, -1.5, 3.05)],
+	"SecondSword": [Vector3(-0.1, -0.15, 0.2), Vector3(-0.38, -1.15, 2.3)],
+}
+## Its hands, in the space of the arms.
+const HAND_L := Vector3(-0.32, -1.63, 0.16)
+const HAND_R := Vector3(0.32, -1.38, 0.11)
+## Metres over the ground its trails are drawn.
+const SWEEP_HEIGHT := 1.4
+## Metres the trail of the cut that sends the blade of force reaches.
+const WAVE_SWEEP := 3.6
+## Metres over a planted sword its thread starts, and how thick the threads are as the channel starts and ends.
+const POMMEL := 2.2
+const THREAD_THIN := 0.16
+const THREAD_THICK := 0.5
 
 ## True while the guard stands: the model wears its red rim by it.
 var guarding := false
@@ -23,6 +41,10 @@ var channeling := false
 var _swords: Array[DemonProp] = []
 var _bar: DemonCastBar
 var _channel_from := 0.0
+## Blows still to come of a chain, 0 when the move is none.
+var _blows_left := 0
+var _glows: Array[Node] = []
+var _threads: Dictionary[DemonProp, DemonBeam] = {}
 
 
 ## The numbers of its own; plain defaults for one built without them.
@@ -59,6 +81,7 @@ func is_dueling() -> bool:
 
 
 func perform(m: DemonBossMove, target: Node3D) -> void:
+	_blows_left = 0
 	match m.id:
 		&"three_cuts": _three_cuts(m, target)
 		&"guard": _guard(m)
@@ -83,6 +106,7 @@ func extra_cuts() -> int:
 
 func _three_cuts(m: DemonBossMove, target: Node3D) -> void:
 	var cuts := m.hits + extra_cuts() + (own().second_sword_cuts if stage >= 2 else 0)
+	_blows_left = cuts
 	for i in cuts - 1:
 		_chain_cut(i, m.gap * i, m, target)
 	var last := m.duplicate() as DemonBossMove
@@ -94,6 +118,7 @@ func _three_cuts(m: DemonBossMove, target: Node3D) -> void:
 
 func _twin_flurry(m: DemonBossMove, target: Node3D) -> void:
 	var cuts := m.hits + extra_cuts()
+	_blows_left = cuts
 	var before_pause := ceili(cuts * 0.5)
 	for i in cuts:
 		_chain_cut(i, m.gap * i + (own().flurry_pause if i >= before_pause else 0.0), m, target)
@@ -142,6 +167,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if not guarding or is_dead or away_in_hazard or not _is_sword_hit(info):
 		return super(damage_input, p_damage_type)
 	EventBus.damage_immune.emit(self, info)
+	_show_parry()
 	_counter()
 	return 0
 
@@ -186,7 +212,8 @@ func _sword_wave(m: DemonBossMove, target: Node3D) -> void:
 		place(wave, area.origin)
 		var blow := strike_of(m.power)
 		blow.push = m.push
-		wave.send(area.origin, area.way, own().wave_speed, area.reach, m.width * 0.5, blow, boss().blow_material)
+		wave.send(area.origin, area.way, own().wave_speed, area.reach, m.width * 0.5, blow, boss().blow_material, look_of_fx())
+		show_hit(m, area)
 		_sound_blow())
 
 
@@ -200,7 +227,10 @@ func _wave_ground(m: DemonBossMove, target: Node3D) -> DemonArea:
 
 func _sky_cleave(m: DemonBossMove, target: Node3D) -> void:
 	var crouch := own().leap_crouch
-	beat(0.0, func() -> void: take_pose(&"crouch", crouch))
+	beat(0.0, func() -> void:
+		take_pose(&"crouch", crouch)
+		charge_on("ArmL", crouch + m.windup, 1.2, HAND_L)
+		charge_on("ArmR", crouch + m.windup, 1.2, HAND_R))
 	var spot: Array[DemonArea] = []
 	strike(crouch, m, func() -> DemonArea:
 		face(target.global_position)
@@ -210,11 +240,14 @@ func _sky_cleave(m: DemonBossMove, target: Node3D) -> void:
 	slide(crouch + 0.1, m.windup - 0.25, func() -> Vector3:
 		var way := spot[0].origin - feet()
 		return floor_spot(spot[0].origin - way.limit_length(own().leap_short)))
-	beat(crouch + m.windup - 0.15, func() -> void: lift = 0.0)
+	beat(crouch + m.windup - 0.15, func() -> void:
+		lift = 0.0
+		_show_fall())
 
 
 ## The mark stays from the first turn to the last.
 func _spin(m: DemonBossMove, target: Node3D) -> void:
+	_blows_left = m.hits
 	beat(m.windup, func() -> void: spinning = true)
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target))
 	var turn := m.duplicate() as DemonBossMove
@@ -230,7 +263,8 @@ func _tell(start: float, m: DemonBossMove, area_maker: Callable, act: Callable) 
 	beat(start, func() -> void:
 		marked.append(area_maker.call())
 		mark(marked[0], m.windup)
-		take_pose(m.pose, m.windup))
+		take_pose(m.pose, m.windup)
+		show_windup(m, marked[0]))
 	beat(start + m.windup, func() -> void:
 		_marks.erase(marked[0])
 		show_blow()
@@ -241,9 +275,12 @@ func _tell(start: float, m: DemonBossMove, area_maker: Callable, act: Callable) 
 
 #region What stays behind
 func _backstep_trap(m: DemonBossMove) -> void:
-	beat(0.0, func() -> void: take_pose(m.pose, m.windup))
+	beat(0.0, func() -> void:
+		take_pose(m.pose, m.windup)
+		_glow_blade("Weapon", m.windup, 0.5))
 	beat(m.windup, func() -> void:
 		show_blow()
+		DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.2, look_of_fx(), 8, 0.8)
 		var trap := TRAP.instantiate() as DuelistTrap
 		place(trap, feet())
 		trap.lay(self, m, own()))
@@ -257,6 +294,7 @@ func _backstep_trap(m: DemonBossMove) -> void:
 func _duel(m: DemonBossMove, target: Node3D) -> void:
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
+		_glow_blade("Weapon", m.windup, 0.6)
 		var ring := RING.instantiate() as DuelRing
 		place(ring, (feet() + target.global_position) * 0.5)
 		ring.open(m.size, m.windup, m.duration))
@@ -278,11 +316,14 @@ func _echo(m: DemonBossMove, target: Node3D) -> void:
 #region Final duel
 ## Three swords in the ground, a channel nearly nothing hurts it in, and one huge cut unless all three are broken.
 func _final_duel(m: DemonBossMove, target: Node3D) -> void:
-	beat(0.0, func() -> void: take_pose(&"plant", own().plant_windup))
+	beat(0.0, func() -> void:
+		take_pose(&"plant", own().plant_windup)
+		_glow_blade("Weapon", own().plant_windup, 0.6))
 	beat(own().plant_windup, func() -> void:
 		show_blow()
 		_sound_blow()
 		_plant_swords()
+		_tie_swords(m.duration)
 		take_pose(&"gather", m.duration)
 		channeling = true
 		_channel_from = move_time
@@ -305,6 +346,7 @@ func _plant_swords() -> void:
 
 func _on_sword_broken(sword: DemonProp) -> void:
 	_swords.erase(sword)
+	_cut_thread(sword)
 	if not channeling or not _swords.is_empty():
 		return
 	# Only the move is lost: it fights on at once.
@@ -319,6 +361,8 @@ func _end_channel() -> void:
 	if is_instance_valid(_bar):
 		_bar.queue_free()
 	_bar = null
+	for sword: Variant in _threads.keys():
+		_cut_thread(sword)
 	var standing := _swords.duplicate()
 	_swords.clear()
 	for sword: DemonProp in standing:
@@ -330,13 +374,135 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 #endregion
 
 
+#region Effects
+## The light runs up the sword that is about to cut.
+func show_windup(m: DemonBossMove, area: DemonArea) -> void:
+	match m.id:
+		&"guard":
+			# The answer to a caught sword gathers at the point.
+			charge_on("Weapon", m.windup, 1.3, BLADES["Weapon"][1])
+		&"pierce":
+			_glow_blade("Weapon", m.windup, 0.6)
+			if area.shape == DemonArea.Shape.LINE:
+				charge_on("LegL", m.windup, 0.8, Vector3(0.0, -1.7, 0.0))
+				charge_on("LegR", m.windup, 0.8, Vector3(0.0, -1.7, 0.0))
+			else:
+				# It turns at the end of its dash.
+				_ripple(feet() + Vector3.UP * SWEEP_HEIGHT, 1.8)
+		&"final_duel":
+			_glow_blade("Weapon", m.windup, 1.5)
+			charge_on("Weapon", m.windup, 2.4, BLADES["Weapon"][1])
+		_:
+			_glow_blade("SecondSword" if m.pose == &"left_cut" else "Weapon", m.windup, 0.9 if m.pose == &"strike" else 0.55)
+
+
+func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	_blows_left -= 1
+	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	match m.id:
+		&"sky_cleave":
+			return
+		&"pierce" when area.shape == DemonArea.Shape.LINE:
+			DemonSweep.cut(get_parent(), over, area.way, area.reach, area.width * 0.7, look_of_fx(), own().dash_time)
+		&"sword_wave":
+			DemonSweep.arc(get_parent(), over, area.way, WAVE_SWEEP, 130.0, look_of_fx())
+		&"spin":
+			_show_turn(area, m.hits - 1 - _blows_left)
+		&"final_duel":
+			_show_final_cut(area)
+		&"three_cuts" when m.pose == &"strike":
+			DemonSweep.cut(get_parent(), over, area.way, area.reach, 1.3, look_of_fx())
+		_:
+			# Each cut runs the way its arm does, so one chain goes from side to side.
+			var side := 1.0 if m.pose == &"sweep" else -1.0
+			DemonSweep.arc(get_parent(), over, area.way, area.reach, area.arc_deg * side, look_of_fx())
+	if _blows_left == 0:
+		EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
+
+
+## One turn of the whirl: an arc of its own, each starting further round, the last one the widest.
+func _show_turn(area: DemonArea, index: int) -> void:
+	var last := _blows_left == 0
+	var way := _facing().rotated(Vector3.UP, TAU * index / 3.0)
+	DemonSweep.arc(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, way, area.reach, -320.0 if last else -210.0,
+			look_of_fx(), 0.2, 1.5 if last else 0.8)
+
+
+## Both hands down: one upright streak where the blade falls.
+func _show_fall() -> void:
+	var streak := DemonBeam.link(get_parent(), self, self, look_of_fx(), 0.35, 0.8)
+	var ahead := _facing() * own().leap_short
+	streak.set_lifts(ahead + Vector3.UP * (own().leap_height + 2.0), ahead + Vector3.UP * 0.1)
+
+
+## The cut across the whole ground, and the scar it leaves down its middle for a moment.
+func _show_final_cut(area: DemonArea) -> void:
+	DemonSweep.arc(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, area.way, area.reach, area.arc_deg, look_of_fx(), 0.25, 3.5).linger(0.4)
+	var scar := DemonSweep.cut(get_parent(), area.origin + Vector3.UP * 0.1, area.way, area.reach, 0.8, look_of_fx(), 0.2).linger(1.3)
+	ShaderParams.set_param(scar, &"tail", 1.5)
+	EventBus.screen_shake_requested.emit(own().final_shake, &"boss")
+
+
+func _show_parry() -> void:
+	var who := hero()
+	var way := _way_to(who) if who != null else _facing()
+	_ripple(feet() + way * 1.4 + Vector3.UP * 2.0, 2.6)
+
+
+func _ripple(at: Vector3, width: float) -> void:
+	var ring := ParryRipple.new()
+	get_parent().add_child(ring)
+	ring.play(at, look_of_fx(), width)
+
+
+func _glow_blade(part_name: String, seconds: float, thickness: float) -> void:
+	var part := find_child(part_name, true, false) as Node3D
+	if part == null:
+		return
+	var glow := BladeGlow.new()
+	part.add_child(glow)
+	glow.run(BLADES[part_name][0], BLADES[part_name][1], seconds, look_of_fx(), thickness)
+	_glows.append(glow)
+
+
+func _drop_charges() -> void:
+	super()
+	for glow: Variant in _glows:
+		if is_instance_valid(glow):
+			(glow as BladeGlow).stop()
+	_glows.clear()
+
+
+## A crack under each planted sword and a thread from it to the sword held up, which fills with light meanwhile.
+func _tie_swords(seconds: float) -> void:
+	_glow_blade("Weapon", seconds, 1.1)
+	var held := find_child("Weapon", true, false) as Node3D
+	for sword in _swords:
+		DemonImpact.play(get_parent(), DemonArea.circle(sword.global_position, 1.2), look_of_fx(), 0.5)
+		var thread := DemonBeam.link(get_parent(), sword, held if held != null else self, look_of_fx(), seconds, THREAD_THIN)
+		thread.set_lifts(Vector3.UP * POMMEL, Vector3.ZERO)
+		_threads[sword] = thread
+
+
+func _cut_thread(sword: Variant) -> void:
+	var thread: Variant = _threads.get(sword)
+	_threads.erase(sword)
+	if is_instance_valid(thread):
+		(thread as DemonBeam).snap_off()
+#endregion
+
+
 #region Each tick and the end
 func _update_state(delta: float) -> void:
 	super(delta)
 	if guarding:
 		_turn_toward_target(delta)
 	if channeling and move != null:
-		_bar.show_progress((move_time - _channel_from) / maxf(move.duration, 0.01))
+		var share := (move_time - _channel_from) / maxf(move.duration, 0.01)
+		_bar.show_progress(share)
+		for thread: Variant in _threads.values():
+			if is_instance_valid(thread):
+				(thread as DemonBeam).width = lerpf(THREAD_THIN, THREAD_THICK, clampf(share, 0.0, 1.0))
 
 
 func _drop_pose() -> void:

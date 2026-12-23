@@ -4,6 +4,7 @@
 [ext_resource type="Material" path="res://art/materials/demon_lord_plate.tres" id="p"]
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_eye.gd" id="s"]
 [ext_resource type="Material" path="res://art/materials/demon_void.tres" id="v"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_dark.tres" id="k"]
 
 [sub_resource type="SphereMesh" id="White"]
 material = ExtResource("v")
@@ -49,6 +50,7 @@ layer = 0
 
 [node name="Screen" type="ColorRect" parent="Dark"]
 unique_name_in_owner = true
+material = ExtResource("k")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

@@ -47,3 +47,5 @@ extends DemonBossData
 @export var ruin_lane: float = 2.4
 @export var ruin_stagger: float = 0.2
 @export var ruin_landing: DemonBossMove
+## How hard the landing after the last wave shakes the screen; the others take their move's shake.
+@export_range(0.0, 1.0) var last_landing_shake: float = 0.7

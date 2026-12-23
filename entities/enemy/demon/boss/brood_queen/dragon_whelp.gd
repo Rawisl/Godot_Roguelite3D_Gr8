@@ -7,6 +7,10 @@ extends DemonEnemy
 const TRAIL_HOLD := 0.3
 ## Times its own speed while it keeps up with her.
 const TRAIL_SPEED := 1.8
+const BREATH := preload("res://art/vfx/demon_breath.gd")
+## End of its snout in the head's own space, and the game seconds its fire pours.
+const SNOUT := Vector3(0.0, -0.04, 0.4)
+const BREATH_TIME := 0.25
 
 ## Game seconds nothing hurts it.
 var guard_left := 0.0
@@ -63,6 +67,20 @@ func _may_blow() -> bool:
 
 func _move_speed() -> float:
 	return super() * (TRAIL_SPEED if is_trailing() else 1.0)
+
+
+func _show_windup(seconds: float) -> void:
+	charge_on("Head", seconds, 0.7, SNOUT)
+
+
+func _show_burst() -> void:
+	super()
+	var head := find_child("Head", true, false) as Node3D
+	if head == null:
+		return
+	var breath := BREATH.new()
+	get_parent().add_child(breath)
+	breath.pour(head, SNOUT, _blow_area, look_of_fx(), BREATH_TIME, 0.12)
 
 
 func _play_death_anim() -> void:

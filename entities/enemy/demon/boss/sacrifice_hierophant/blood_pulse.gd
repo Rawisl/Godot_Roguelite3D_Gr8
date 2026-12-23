@@ -2,9 +2,11 @@ class_name BloodPulse
 extends Node3D
 ## One pulse of the last rite: a ring of blood that grows out of the priest band by band. The band that comes next
 ## shows on the ground while a bright front runs across it, and strikes as the front reaches its far edge; every other
-## band is safe ground at that moment.
+## band is safe ground at that moment. Bands are bright at their edges and dark between, so pulses never run together.
 
-const FLASH_TIME := 0.22
+const FLASH_TIME := 0.3
+## How high a struck band stands up, of the depth of the band.
+const STRUCK_HEIGHT := 0.35
 
 var _priest: SacrificeHierophant
 var _move: DemonBossMove
@@ -15,7 +17,6 @@ var _flash := 0.0
 
 @onready var _next := %Next as MeshInstance3D
 @onready var _struck := %Struck as MeshInstance3D
-@onready var _front := %Front as Node3D
 
 
 ## The first band takes first_time to fill, the others what the priest's numbers say.
@@ -47,7 +48,7 @@ func _physics_process(delta: float) -> void:
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	_flash -= delta
-	_struck.visible = _flash > 0.0
+	_show_struck()
 	if _step >= _priest.own().rite_steps:
 		if _flash <= 0.0:
 			queue_free()
@@ -60,7 +61,6 @@ func _physics_process(delta: float) -> void:
 		_step += 1
 		if _step >= _priest.own().rite_steps:
 			_next.visible = false
-			_front.visible = false
 			return
 		_lay_band(_next, _step)
 	_run_front()
@@ -68,8 +68,8 @@ func _physics_process(delta: float) -> void:
 
 func _strike() -> void:
 	_lay_band(_struck, _step)
-	_struck.visible = true
 	_flash = FLASH_TIME
+	_show_struck()
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
 	var who := _priest.hero()
 	if who == null:
@@ -80,8 +80,15 @@ func _strike() -> void:
 
 
 func _run_front() -> void:
-	var at := lerpf(inner(_step), inner(_step + 1), clampf(_age / _step_time, 0.0, 1.0))
-	_front.scale = Vector3(at, 1.0, at)
+	ShaderParams.set_param(_next, &"front", lerpf(inner(_step), inner(_step + 1), clampf(_age / _step_time, 0.0, 1.0)))
+
+
+## The band that was struck stands up and falls back.
+func _show_struck() -> void:
+	_struck.visible = _flash > 0.0
+	var share := clampf(_flash / FLASH_TIME, 0.0, 1.0)
+	_struck.scale.y = STRUCK_HEIGHT * maxf(share, 0.05)
+	ShaderParams.set_param(_struck, &"fade", share)
 
 
 func _lay_band(band: MeshInstance3D, step_index: int) -> void:
@@ -89,3 +96,5 @@ func _lay_band(band: MeshInstance3D, step_index: int) -> void:
 	# The outer edge first: the two may never be the same.
 	ring.outer_radius = inner(step_index + 1)
 	ring.inner_radius = inner(step_index)
+	ShaderParams.set_param(band, &"inner", ring.inner_radius)
+	ShaderParams.set_param(band, &"outer", ring.outer_radius)

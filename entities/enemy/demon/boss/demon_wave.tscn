@@ -1,14 +1,17 @@
 [gd_scene format=3 uid="uid://cvjwvji1gds5f"]
 
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_wave.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/abyss_duelist_wave.tres" id="2"]
 
-[sub_resource type="PrismMesh" id="Blade"]
-size = Vector3(2, 0.9, 0.35)
+[sub_resource type="PlaneMesh" id="Crescent"]
+material = ExtResource("2")
+size = Vector2(2.6, 2.6)
 
 [node name="Wave" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Blade" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.707, -0.707, 0, 0.707, 0.707, 0, 0.5, 0)
+[node name="Crescent" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.35)
 cast_shadow = 0
-mesh = SubResource("Blade")
+mesh = SubResource("Crescent")

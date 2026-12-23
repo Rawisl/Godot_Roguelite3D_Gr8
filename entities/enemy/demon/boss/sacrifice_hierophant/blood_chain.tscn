@@ -2,14 +2,19 @@
 
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.gd" id="1"]
 [ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_leash.tres" id="2"]
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.gd" id="3"]
-[ext_resource type="Material" path="res://art/materials/demon_link.tres" id="4"]
+[ext_resource type="Material" path="res://art/materials/demon_hierophant_coil.tres" id="3"]
 
 [sub_resource type="PlaneMesh" id="Quad"]
 size = Vector2(1, 1)
 
-[sub_resource type="BoxMesh" id="Thread"]
-material = ExtResource("4")
+[sub_resource type="CylinderMesh" id="Coil"]
+top_radius = 0.6
+bottom_radius = 0.7
+height = 0.9
+radial_segments = 16
+rings = 1
+cap_top = false
+cap_bottom = false
 
 [node name="BloodChain" type="Node3D"]
 script = ExtResource("1")
@@ -20,10 +25,12 @@ material_override = ExtResource("2")
 cast_shadow = 0
 mesh = SubResource("Quad")
 
-[node name="Thread" type="MeshInstance3D" parent="."]
+[node name="Tip" type="Node3D" parent="."]
 unique_name_in_owner = true
-process_mode = 4
-top_level = true
+
+[node name="Coil" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+material_override = ExtResource("3")
 cast_shadow = 0
-mesh = SubResource("Thread")
-script = ExtResource("3")
+mesh = SubResource("Coil")

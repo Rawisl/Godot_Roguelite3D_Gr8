@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dm0xbq8yis1m6"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_duelist_ripple.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ring_width = 0.16
+shader_parameter/toward_camera = 0.6

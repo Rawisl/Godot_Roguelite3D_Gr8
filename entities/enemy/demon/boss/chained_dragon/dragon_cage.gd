@@ -12,11 +12,15 @@ const PULL_SECONDS := 0.45
 const RETRY := 0.1
 ## A stake this far off its place would stand in rock or against the barrier: none goes there.
 const OFF_PLACE := 0.8
+## The chains flare as the cage shuts and then keep a faint glow: how long the flare takes to go, and that glow.
+const FLARE_TIME := 0.8
+const GLOW := 0.3
 
 var _dragon: ChainedDragon
 var _size := 3.0
 var _left := 0.0
 var _next_blow := 0.0
+var _age := 0.0
 var _stakes: Array[DemonProp] = []
 ## Stakes that can be walked past: those broken, and those that never stood.
 var _gone: Array[bool] = []
@@ -59,6 +63,7 @@ func shut(count: int) -> void:
 			add_child(links)
 			links.span(spots[i] + Vector3.UP * height, spots[next] + Vector3.UP * height, 0.2)
 			_chains.append([links, i, next])
+	_glow()
 
 
 func stakes() -> Array[DemonProp]:
@@ -68,8 +73,16 @@ func stakes() -> Array[DemonProp]:
 func _on_broken(index: int) -> void:
 	_gone[index] = true
 	for chain in _chains:
-		if chain[1] == index or chain[2] == index:
-			(chain[0] as Node3D).visible = false
+		var links := chain[0] as DragonLinks
+		if links.visible and (chain[1] == index or chain[2] == index):
+			links.visible = false
+			if is_instance_valid(_dragon):
+				_dragon.fling_links(links.pieces(4), Vector3.UP * 2.0, 2.0)
+
+
+func _glow() -> void:
+	for chain in _chains:
+		(chain[0] as DragonLinks).glow(lerpf(1.0, GLOW, minf(_age / FLARE_TIME, 1.0)))
 
 
 func _physics_process(delta: float) -> void:
@@ -80,6 +93,9 @@ func _physics_process(delta: float) -> void:
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	_left -= delta
+	if _age < FLARE_TIME:
+		_age += delta
+		_glow()
 	_next_blow = maxf(0.0, _next_blow - delta)
 	var who := _dragon.hero()
 	if _left <= 0.0 or who == null:

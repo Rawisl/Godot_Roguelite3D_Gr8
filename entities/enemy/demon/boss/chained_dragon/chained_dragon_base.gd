@@ -4,6 +4,13 @@ extends DemonBoss
 ## blows that last, and running through the commander. The dragon itself is ChainedDragon.
 
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
+const MARK := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_mark.gd")
+const MIST := preload("res://art/vfx/demon_mist.gd")
+const SHARDS := preload("res://art/vfx/dragon_shards.gd")
+const LINK_LOOK := preload("res://art/materials/chained_dragon_links.tres")
+const SPARK_LOOK := preload("res://art/materials/demon_ember.tres")
+## Hot chains that show under the fire of its breath.
+const FIRE_CHAINS := preload("res://art/materials/chained_dragon_fire_chains.tres")
 ## Metres left between its middle and the commander when it stops before it, or hauls it in.
 const JAW_ROOM := 4.8
 
@@ -14,6 +21,8 @@ var _lent: Array[Node] = []
 var _laid: Array[Node] = []
 ## Its collision layer and mask while it runs through the commander, null otherwise.
 var _solid: Variant = null
+## The blow that lands right now: a move may strike with the numbers of another.
+var _landing: DemonBossMove
 
 
 ## The numbers of its own; plain defaults for one built without them.
@@ -31,6 +40,13 @@ func _tick_move(delta: float) -> void:
 	super(delta)
 	if move != null and _each_tick.is_valid():
 		_each_tick.call(delta)
+
+
+func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
+	_landing = m
+	var bled := super(area, m, power)
+	_landing = null
+	return bled
 
 
 ## Part of a blow that lasts: hits whoever the blow has not hit yet.
@@ -69,10 +85,21 @@ func hit_hero(who: Node3D, power: float) -> bool:
 
 
 func burst(area: DemonArea) -> void:
+	var m := _landing if _landing != null else move
 	var spikes := BURST.instantiate() as DemonBurst
 	get_parent().add_child(spikes)
-	var burning := move != null and move.pool_seconds > 0.0 and own().fire_material != null
-	spikes.burst(area, own().fire_material if burning else boss().blow_material)
+	var burning := m != null and m.pool_seconds > 0.0 and own().fire_material != null
+	spikes.burst(area, own().fire_material if burning else boss().blow_material, look_of_fx(), m.strength if m != null else 1.0)
+
+
+## The shake is that of the blow, not of the move it belongs to.
+func _sound_blow() -> void:
+	if _landing == null or _landing == move:
+		super()
+		return
+	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
+	if _landing.shake > 0.0:
+		EventBus.screen_shake_requested.emit(_landing.shake, &"boss")
 
 
 ## Its fire stops short of the barrier, goes out with a breath cut short, and dies with the dragon.
@@ -81,6 +108,7 @@ func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> Demon
 	if area.shape == DemonArea.Shape.LINE:
 		ground = DemonArea.line(area.origin, area.way, minf(area.reach, maxf(1.0, clear_way(area.way, area.reach))), area.width)
 	var pool := super(ground, m, seconds)
+	pool.material_overlay = FIRE_CHAINS
 	_things.append(pool)
 	_laid.append(pool)
 	return pool
@@ -93,10 +121,41 @@ func _lay(thing: Node3D, at: Vector3) -> void:
 
 func _lend_links(look: Material = null) -> DragonLinks:
 	var links := LINKS.instantiate() as DragonLinks
-	links.material_override = look
+	if look != null:
+		links.material_override = look
 	place(links, feet())
 	_lent.append(links)
 	return links
+
+
+## A flat sign on the ground, gone with the running move.
+func _lend_mark(look: Material, at: Vector3, radius: float, seconds: float) -> MARK:
+	var spot := MARK.new()
+	place(spot, at)
+	_lent.append(spot)
+	spot.lay(look, radius, seconds)
+	return spot
+
+
+## Links of a broken chain fly off and clatter to the ground. They go by themselves, whatever becomes of the dragon.
+func fling_links(spots: Array[Vector3], push: Vector3, spray: float, look: Material = LINK_LOOK) -> void:
+	var link := BoxMesh.new()
+	link.size = Vector3(0.36, 0.12, 0.6)
+	var wreck := SHARDS.new()
+	get_parent().add_child(wreck)
+	wreck.fling(spots, link, look, push, spray)
+	wreck.raise_dust(look_of_fx())
+
+
+## A few sparks where iron scrapes over the ground.
+func _spark(at: Vector3) -> void:
+	var spark := BoxMesh.new()
+	spark.size = Vector3(0.09, 0.09, 0.28)
+	var spots: Array[Vector3] = [at, at, at, at]
+	var sparks := SHARDS.new()
+	sparks.life = 0.45
+	get_parent().add_child(sparks)
+	sparks.fling(spots, spark, SPARK_LOOK, Vector3.UP * 2.5, 2.5)
 
 
 func _take_back() -> void:

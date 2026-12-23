@@ -5,9 +5,12 @@ extends Node3D
 ## Loaded as it is needed: the model's script knows the boss, which knows its echoes.
 const MODEL_PATH := "res://entities/enemy/demon/boss/models/abyss_duelist_model.tscn"
 const LOOK := preload("res://art/materials/abyss_duelist_echo.tres")
+## Colours of its cut, colder than those of the true one.
+const FX_LOOK := preload("res://art/vfx/demon/looks/void.tres")
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 ## Game seconds it still stands after its cut.
 const FADE := 0.35
+const STRENGTH := 0.7
 
 var _model: AbyssDuelistModel
 var _strike: DemonStrike
@@ -51,7 +54,8 @@ func _physics_process(delta: float) -> void:
 	_strike.land_in(get_tree(), _area)
 	var spikes := BURST.instantiate() as DemonBurst
 	get_parent().add_child(spikes)
-	spikes.burst(_area, _blow_material)
+	spikes.burst(_area, _blow_material, FX_LOOK, STRENGTH)
+	DemonSweep.arc(get_parent(), _area.origin + Vector3.UP * AbyssDuelist.SWEEP_HEIGHT, _area.way, _area.reach, _area.arc_deg, FX_LOOK)
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
 
 

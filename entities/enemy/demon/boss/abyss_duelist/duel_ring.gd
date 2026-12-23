@@ -6,11 +6,15 @@ extends MeshInstance3D
 ## Game seconds from one slow to the next.
 const BEAT := 0.25
 
+## Rounds a second the light on it makes.
+@export var runner_speed: float = 0.35
+
 var _radius := 0.0
 var _opening := 0.0
 var _open_time := 0.01
 var _left := 0.0
 var _clock := 0.0
+var _turn := 0.0
 
 
 func open(radius: float, opening: float, seconds: float) -> void:
@@ -31,6 +35,8 @@ func _physics_process(delta: float) -> void:
 	if _radius <= 0.0:
 		return
 	delta *= TimeManager.arena_scale_for(self)
+	_turn = fmod(_turn + delta * runner_speed, 1.0)
+	ShaderParams.set_param(self, &"turn", _turn)
 	if _opening > 0.0:
 		_opening -= delta
 		_grow(1.0 - _opening / _open_time)

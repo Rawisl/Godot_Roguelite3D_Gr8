@@ -16,6 +16,8 @@ extends DemonBossData
 @export var last_cut_power: float = 1.4
 ## Game seconds of rest in the middle of the twin flurry.
 @export var flurry_pause: float = 1.4
+## How hard the last blow of any chain shakes the screen; the others do not.
+@export_range(0.0, 1.0) var ender_shake: float = 0.35
 
 @export_group("Guard")
 ## Game seconds it takes to raise the sword, before the rim lights up and it blocks.
@@ -62,3 +64,5 @@ extends DemonBossData
 @export var plant_windup: float = 0.8
 ## What it takes of any damage while it channels.
 @export_range(0.0, 1.0) var channel_taken: float = 0.05
+## How hard the one cut at the end of it shakes the screen.
+@export_range(0.0, 1.0) var final_shake: float = 0.7

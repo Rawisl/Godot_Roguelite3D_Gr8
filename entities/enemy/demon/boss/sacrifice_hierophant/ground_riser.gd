@@ -1,0 +1,28 @@
+extends Node3D
+## Lifts the model it hangs on out of the ground, then is gone. Only the model moves, never the body of the unit.
+
+var _model: Node3D
+var _height := 0.0
+var _depth := 0.0
+var _seconds := 1.0
+var _age := 0.0
+
+
+static func lift(model: Node3D, depth: float, seconds: float) -> void:
+	var riser := new()
+	riser.name = "Riser"
+	riser._model = model
+	riser._height = model.position.y
+	riser._depth = depth
+	riser._seconds = maxf(seconds, 0.05)
+	model.position.y -= depth
+	model.add_child(riser)
+
+
+func _process(delta: float) -> void:
+	_age += delta * TimeManager.arena_scale_for(self)
+	var share := minf(_age / _seconds, 1.0)
+	# Fast out of the ground, slow into its place.
+	_model.position.y = _height - _depth * pow(1.0 - share, 2.0)
+	if share >= 1.0:
+		queue_free()
