@@ -28,7 +28,9 @@ const REASON_HAZARD_OUTRO := &"HAZARD_OUTRO"
 const REASON_VICTORY_OUTRO := &"VICTORY_OUTRO"
 ## LateWarmup draws shaders during a boss intro: the intro clock and its splash hold until it is done.
 const REASON_WARMUP := &"WARMUP"
-const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP]
+## A cave boss's armour giving way, staged (levels/cave/enemies/boss_break_cutscene.gd).
+const REASON_BOSS_BREAK := &"BOSS_BREAK"
+const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK]
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
@@ -176,6 +178,10 @@ func release_pause(reason: StringName) -> void:
 
 func has_pause_reason(reason: StringName) -> bool:
 	return _pause_requests.has(reason)
+
+## Whether anything but reason holds the game paused.
+func is_paused_besides(reason: StringName) -> bool:
+	return _pause_requests.size() > (1 if _pause_requests.has(reason) else 0)
 
 ## Sets the arena speed. Sends arena_scale_changed when it changes.
 func set_arena_scale(value: float) -> void:

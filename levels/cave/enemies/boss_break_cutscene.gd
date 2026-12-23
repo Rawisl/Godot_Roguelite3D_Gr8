@@ -3,9 +3,10 @@ extends Node
 ## before the boss between two black bars. The clip slows while the boss gathers itself, the armour
 ## bursts with a held frame and a white flash, the view springs back to take it in, rests on the boss,
 ## and goes back. Every boss is shot its own way (SHOTS).
-## A prototype, played by the enemy preview only: in the game the pause has to go through TimeManager
-## (x2 and x3, the pause menu, the music) rather than the tree.
-## Call play right after the armour breaks, before the fight has run on.
+## The pause goes through TimeManager: the shot runs at x1 and the chosen speed comes back after, and
+## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. The
+## reduced_motion setting leaves it out, and screen_shake and reduce_flash tone it down.
+## Call play right after the armour breaks, before the fight has run on (cave_boss.gd, BREAK_STAGE).
 
 signal finished
 
@@ -77,6 +78,8 @@ const RUMBLE := 0.035
 const FLASH := 0.6
 const FLASH_SECONDS := 0.35
 const SHADE := 0.75
+## Seconds before a press can skip it, so one already on its way does not.
+const SKIP_AFTER := 0.6
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
 
@@ -105,6 +108,13 @@ var _previous: Camera3D
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _boss_yaw := 0.0
+## The speed the game ran at, given back after.
+var _speed := 1
+## Standing still because something else holds the game.
+var _held := false
+## The player's screen_shake and reduce_flash settings.
+var _shake_scale := 1.0
+var _flashes := true
 ## Hidden for the shot, to be shown again.
 var _hidden: Array[Node] = []
 ## Effects born during the shot, which run although the battle stands.
@@ -137,18 +147,23 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	# Never leaves the battle frozen behind it.
 	if playing:
-		get_tree().paused = false
+		TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
 
 
-## Stages the break of boss. Does nothing while one runs.
+## Stages the break of boss. Does nothing while one runs, while the game is paused, or with motion
+## reduced; the break then plays where it is.
 func play(boss: CaveBoss) -> void:
-	if playing or not is_instance_valid(boss) or boss.is_dead:
+	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
+			or GameState.get_setting(&"reduced_motion", false) == true:
 		return
 	_previous = get_viewport().get_camera_3d()
 	if _previous == null:
 		return
 	playing = true
 	_boss = boss
+	_held = false
+	_shake_scale = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0)
+	_flashes = GameState.get_setting(&"reduce_flash", false) != true
 	_time = 0.0
 	_burst_done = false
 	_shake = 0.0
@@ -160,7 +175,9 @@ func play(boss: CaveBoss) -> void:
 	_again = (_shot.again as Array).duplicate()
 	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
-	get_tree().paused = true
+	_speed = TimeManager.get_time_scale()
+	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
+	TimeManager.request_pause(TimeManager.REASON_BOSS_BREAK)
 	# The blow that broke the armour has only just flashed it white, and that flash would hold.
 	get_tree().call_group(HitReactionManager.GROUP, &"end_flashes")
 	var model := boss.get_node(^"Model") as Node3D
@@ -210,8 +227,18 @@ func stop() -> void:
 	if is_instance_valid(_previous) and _previous.is_inside_tree():
 		_previous.make_current()
 	_camera.queue_free()
-	get_tree().paused = false
+	TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
+	TimeManager.set_time_scale(_speed)
 	finished.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not playing or _held or _time < SKIP_AFTER:
+		return
+	var tap := event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed
+	if tap or event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		stop()
 
 
 func _process(delta: float) -> void:
@@ -219,6 +246,10 @@ func _process(delta: float) -> void:
 		return
 	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, LONGEST):
 		stop()
+		return
+	if TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK) != _held:
+		_hold(not _held)
+	if _held:
 		return
 	_time += delta
 	# The clip ran at the speed set last frame.
@@ -267,7 +298,7 @@ func _show_moment() -> void:
 	var drift := clampf(since / (hitstop + float(_shot.hold)), 0.0, 1.0)
 	_screen_material.set_shader_parameter(&"shade", SHADE * k * (0.55 + 0.45 * charge - 0.5 * spring))
 	_screen_material.set_shader_parameter(&"flash",
-			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done else 0.0)
+			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done and _flashes else 0.0)
 
 	var size := _boss.scale.y
 	var gathered := smoothstep(0.0, 1.0, charge)
@@ -288,7 +319,7 @@ func _show_moment() -> void:
 	_camera.rotate_object_local(Vector3.BACK, deg_to_rad(_shot.lean) * k * gathered * (1.0 - spring))
 	_camera.fov = rad_to_deg(2.0 * atan(height * 0.5 / distance))
 	_camera.near = lerpf(_previous.near, maxf(_previous.near, distance - CLEARANCE), k)
-	var shake := _shake + (0.0 if _burst_done else RUMBLE * charge * k)
+	var shake := (_shake + (0.0 if _burst_done else RUMBLE * charge * k)) * _shake_scale
 	_camera.h_offset = _previous.h_offset * (1.0 - k) + sin(_time * 71.0) * shake
 	_camera.v_offset = _previous.v_offset * (1.0 - k) + sin(_time * 53.0) * shake
 
@@ -316,15 +347,29 @@ func _set_camera() -> void:
 	_camera.make_current()
 
 
+## Freezes the shot where it is, or lets it go on. The bars make way for whatever holds the game.
+func _hold(held: bool) -> void:
+	_held = held
+	_bars.visible = not held
+	var mode := Node.PROCESS_MODE_PAUSABLE if held else Node.PROCESS_MODE_ALWAYS
+	(_boss.get_node(^"Model") as Node).process_mode = mode
+	for node in _kept:
+		if is_instance_valid(node):
+			node.process_mode = mode
+
+
 ## Hides the HUD, and whoever stands between the lens and the boss.
 func _clear_the_view() -> void:
-	for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+	# The run's own screens only: the pause menu and the fades belong to autoloads.
+	var run: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	for node in run.find_children("*", "CanvasLayer", true, false):
 		var layer := node as CanvasLayer
 		if layer != _bars and layer.visible:
 			layer.hide()
 			_hidden.append(layer)
 	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
-	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander")
+	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
+			+ get_tree().get_nodes_in_group(&"hazard_pillar")
 	for node in units:
 		var unit := node as Node3D
 		if unit == null or unit == _boss or not unit.visible:

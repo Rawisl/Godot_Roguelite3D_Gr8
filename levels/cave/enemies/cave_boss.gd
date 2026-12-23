@@ -7,6 +7,9 @@ extends BossEnemy
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Twist := preload("res://levels/cave/enemies/boss_twist.gd")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
+## Whoever stages a break for the camera joins this group and takes play(boss); with nobody in it
+## the break plays where it is.
+const BREAK_STAGE := &"boss_break_stage"
 ## Each boss's own break.
 const BREAK_LOOKS := {
 	&"golem": preload("res://levels/cave/enemies/breaks/golem.gd"),
@@ -60,6 +63,11 @@ var _burst_due := false
 ## Seconds of fight until the burst.
 var _burst_left := 0.0
 var _break_fx: BreakFx
+## A boss that came without armour has no second phase, so its break would never be seen: it goes
+## through it at its Enrage instead, for show. Waiting for the running move to end; then the seconds
+## of it left.
+var _enrage_show_due := false
+var _enrage_show_left := 0.0
 
 static var _cave_data_defaults: CaveBossData
 
@@ -92,6 +100,9 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	var scaled := delta * TimeManager.arena_scale_for(self)
+	if _enrage_show_due or _enrage_show_left > 0.0:
+		if _tick_enrage_show(delta, scaled):
+			return
 	_gap = maxf(0.0, _gap - scaled)
 	if not is_dead and not hazard_hold:
 		_tick_cooldowns(scaled)
@@ -124,7 +135,8 @@ func _pose_body(delta: float) -> void:
 	if _twist == null:
 		return
 	var lead := 0.0
-	if move == &"" and current_phase != Enums.BossPhase.TRANSITION and current_target != null \
+	if move == &"" and current_phase != Enums.BossPhase.TRANSITION and _enrage_show_left <= 0.0 \
+			and current_target != null \
 			and is_instance_valid(current_target) and _is_hero(current_target):
 		var to := (current_target as Node3D).global_position - global_position
 		if Vector2(to.x, to.z).length_squared() > 0.01:
@@ -321,6 +333,12 @@ func _start_armor_break_transition() -> void:
 	_crack_due = true
 	_burst_due = true
 	_burst_left = break_burst_at()
+	_stage_break()
+
+
+## At the end of the frame: the blow that broke it is still being dealt.
+func _stage_break() -> void:
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, BREAK_STAGE, &"play", self)
 
 
 func _on_transition_finished() -> void:
@@ -338,6 +356,56 @@ func _tick_break(delta: float) -> void:
 	_burst_left -= delta
 	if _burst_left <= 0.0:
 		burst_break()
+
+
+func enter_enrage() -> void:
+	var first := not is_enraged and not is_dead
+	super()
+	if not first or not armorless:
+		return
+	# Left on the arena while the fight is in the Hazard room, its stand-in there has the show: it only
+	# takes on what the break leaves, so the same break is not staged again on the way back.
+	if away_in_hazard:
+		_burst()
+	else:
+		_enrage_show_due = true
+
+
+## Plays the break out for an Enrage: the boss stands where it is, open to blows as ever, and nothing
+## about its armour, phase or numbers changes. True while it holds the boss. A hazard or a stun takes
+## the boss over, and ends it burst.
+func _tick_enrage_show(delta: float, scaled: float) -> bool:
+	if is_dead:
+		_enrage_show_due = false
+		_enrage_show_left = 0.0
+		return false
+	var taken := hazard_hold or hazard_stun_left > 0.0 or away_in_hazard
+	if _enrage_show_due:
+		# The move it is in lands first.
+		if taken or move != &"":
+			return false
+		_enrage_show_due = false
+		var boss_data := data as BossData
+		_enrage_show_left = boss_data.transition_duration if boss_data != null else 2.5
+		_play_break()
+		_crack_due = true
+		_burst_due = true
+		_burst_left = break_burst_at()
+		_stage_break()
+	_enrage_show_left = 0.0 if taken else _enrage_show_left - scaled
+	if _enrage_show_left <= 0.0:
+		crack_break()
+		burst_break()
+		if not taken:
+			_play_locomotion_anim()
+		return false
+	velocity = Vector3.ZERO
+	_update_hurt_parts()
+	_tick_status(delta)
+	_tick_break(scaled)
+	_let_dodge_through()
+	_pose_body(scaled)
+	return true
 
 
 ## The blow that empties the armour: its sound, and the gathering that leads to the burst. Once a
@@ -412,6 +480,7 @@ func snap_pose(yaw: float) -> void:
 ## What is left of the armour break takes no more than seconds.
 func end_break_within(seconds: float) -> void:
 	_transition_timer = minf(_transition_timer, seconds)
+	_enrage_show_left = minf(_enrage_show_left, seconds)
 
 
 func _commander_in_reach(cmd: Node3D) -> bool:

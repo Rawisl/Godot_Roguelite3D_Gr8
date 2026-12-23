@@ -312,6 +312,17 @@ func summon(scene: PackedScene, angle: float = NAN) -> Node:
 	return enemy
 
 
+## Offers one more enemy in the summon list, for a run scene with units of its own.
+func add_summon_scene(scene: PackedScene) -> void:
+	var inst := scene.instantiate()
+	var enemy := inst as Enemy
+	if enemy != null and enemy.data != null:
+		_summon_scenes.append(scene)
+		summon_option.add_item(tr(enemy.data.display_name_key))
+		refresh()
+	inst.free()
+
+
 ## Restarts PREP at the given wave. Only allowed during PREP of a run that is still going.
 func jump_to_wave(wave: int) -> bool:
 	var wm := _wave_manager()

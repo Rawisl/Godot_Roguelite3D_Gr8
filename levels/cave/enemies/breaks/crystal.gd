@@ -53,7 +53,7 @@ func _tick_charge(_delta: float) -> void:
 		var from := node.position + Vector3.UP * 0.5 * _size
 		var pulse := 0.8 + 0.35 * sin(_time * 22.0 - i * 1.7)
 		_lay(_beams[i], from, from.lerp(heart, fed), (0.06 + 0.22 * _charge) * pulse * _size if fed > 0.0 else 0.0)
-	_gem.position = heart + Vector3(0.0, 0.0, 0.0)
+	_gem.position = heart
 	_gem.rotation.y = _time * (2.0 + 9.0 * _charge)
 	_gem.scale = Vector3.ONE * smoothstep(0.15, 1.0, _charge) * 1.5 * _size
 	_gem_material.albedo_color = Color(_color, 0.25 + 0.3 * _charge)

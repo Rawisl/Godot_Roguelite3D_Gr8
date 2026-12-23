@@ -397,9 +397,11 @@ func play_defeat_sting() -> void:
 		play_sting(music.lose_sting, music.run_end)
 
 func _update_music_volume() -> void:
-	# The boss intro and the film of a won run freeze the battle but their music plays at full volume.
+	# The boss intro, a cave boss's armour break and the film of a won run freeze the battle but their
+	# music plays at full volume.
 	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO)
+			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO) \
+			and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
 	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0

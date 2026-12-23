@@ -23,6 +23,8 @@ const STYLES := {
 const AFTER := 2.6
 
 var _boss: Node3D
+## Its skeleton, looked up once: chains ask after its bones every frame.
+var _skeleton: Skeleton3D
 ## The id its sounds are sent under, kept for when the boss is gone.
 var _boss_id := 0
 var _size := 1.0
@@ -42,6 +44,8 @@ func setup(boss: Node3D, style: StringName) -> void:
 	_boss_id = boss.get_instance_id()
 	_size = boss.scale.y
 	_color = STYLES.get(style, STYLES[&"golem"]).color
+	var found := boss.find_children("*", "Skeleton3D", true, false)
+	_skeleton = found[0] as Skeleton3D if not found.is_empty() else null
 
 
 func _ready() -> void:
@@ -118,12 +122,10 @@ func _chest() -> Vector3:
 
 ## Where the boss's bone is, in the node's space; fallback without it.
 func _bone(bone: String, fallback: Vector3) -> Vector3:
-	var found := _boss.find_children("*", "Skeleton3D", true, false)
-	if not found.is_empty():
-		var skeleton := found[0] as Skeleton3D
-		var index := skeleton.find_bone(bone)
+	if is_instance_valid(_skeleton):
+		var index := _skeleton.find_bone(bone)
 		if index >= 0:
-			return skeleton.global_transform * skeleton.get_bone_global_pose(index).origin - global_position
+			return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin - global_position
 	return fallback * _size
 
 
