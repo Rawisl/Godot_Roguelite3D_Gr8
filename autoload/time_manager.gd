@@ -50,6 +50,7 @@ var _stop: float = 1.0
 ## Real seconds (TimeManager.real_time) at which the running hit stop ends, and before which no new one starts.
 var _stop_until: float = 0.0
 var _stop_ready_at: float = 0.0
+var _pre_stop_scale: float = 0.0
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
@@ -82,10 +83,15 @@ func _on_state_changed(new_state: StringName) -> void:
 		reset_time_scale()
 
 func _process(delta: float) -> void:
-	_end_hit_stop_when_due()
-	# delta is already multiplied by Engine.time_scale.
-	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+	# Godot computes this frame's delta before a physics hit changes the scale.
+	var frame_scale := _pre_stop_scale if _pre_stop_scale > 0.0 else Engine.time_scale
+	var real_delta := delta / maxf(frame_scale, 0.001)
+	if _pre_stop_scale > 0.0:
+		# The elapsed frame preceded contact, even when loading caused a long frame.
+		_stop_until += real_delta
+		_pre_stop_scale = 0.0
 	real_time += real_delta
+	_end_hit_stop_when_due()
 	# Checks the tree, not is_paused, so a pause set outside TimeManager also stops the clocks.
 	if not get_tree().paused:
 		pausable_real_time += real_delta
@@ -208,6 +214,7 @@ func reset() -> void:
 	_apply_pause(false)
 	_stop = 1.0
 	_stop_ready_at = 0.0
+	_pre_stop_scale = 0.0
 	set_slow(1.0)
 	_apply_time_scale(SCALE_MIN)
 	set_arena_scale(1.0)
@@ -245,6 +252,8 @@ func hit_stop(seconds: float) -> void:
 		return
 	if now < _stop_ready_at:
 		return
+	if Engine.is_in_physics_frame():
+		_pre_stop_scale = Engine.time_scale
 	_stop = HIT_STOP_SCALE
 	_stop_until = until
 	_apply_engine_scale()

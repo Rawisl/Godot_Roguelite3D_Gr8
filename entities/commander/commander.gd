@@ -124,6 +124,12 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"Combo7_1", &"Combo7_2", &"Combo7_3", &"Combo7_4", &"Combo7_5", &"Combo7_6", &"Combo7_7"
 ]
 const FINISHER := 7
+const COMBO_PLAYBACK_SPEED := 1.20
+const HIT4_STOP := 0.075
+const FINISHER_HIT_STOP := 0.14
+const HIT4_SHAKE := 0.36
+const FINISHER_MISS_SHAKE := 0.30
+const FINISHER_SHAKE := 0.48
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
 const CONTACT_FX := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
@@ -1938,6 +1944,8 @@ func _start_attack(hit_index: int) -> void:
 	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
+	# Scale playback, contact and recovery together before accounting for lunge travel.
+	interval /= COMBO_PLAYBACK_SPEED
 	var clip := COMBO_LIBRARY.get_animation(COMBO_ANIM_CLIPS[hit_index - 1])
 	var contact: float = CONTACT[hit_index - 1]
 	_windup_left = 0.0
@@ -2262,7 +2270,15 @@ func _execute_sword_strike(combo_step: int) -> void:
 func _announce_sword_hit(combo_step: int, hit_nodes: Array[Node]) -> void:
 	var targets: Array = hit_nodes.filter(func(node: Node) -> bool: return is_instance_valid(node))
 	if targets.is_empty():
+		if combo_step == FINISHER:
+			EventBus.screen_shake_requested.emit(FINISHER_MISS_SHAKE, &"sword_swing")
 		return
+	if combo_step == 4:
+		TimeManager.hit_stop(HIT4_STOP)
+		EventBus.screen_shake_requested.emit(HIT4_SHAKE, &"sword_hit")
+	elif combo_step == FINISHER:
+		TimeManager.hit_stop(FINISHER_HIT_STOP)
+		EventBus.screen_shake_requested.emit(FINISHER_SHAKE, &"sword_hit")
 	EventBus.commander_sword_hit.emit(combo_step, _attack_strike_dir, targets)
 
 
@@ -2494,7 +2510,9 @@ func take_damage(damage_input: Variant) -> void:
 		info.knockback_force,
 		info.hit_direction
 	)
-	health.take_damage(processed_info)
+	var damage_taken := health.take_damage(processed_info)
+	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
+		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
 
 	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:

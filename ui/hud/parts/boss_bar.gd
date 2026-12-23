@@ -12,8 +12,12 @@ var _max_core := 0
 var _stage_text := ""
 ## Boss the bar shows, kept for a bar that hides and comes back within one fight.
 var _data: BossData = null
-## Bar -> the tween draining it.
-var _drains := {}
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+var _feedback := Feedback.new()
+var _overlay: Control
+var _joined_fills := {}
+var _rounded_fills := {}
+var _joined_bar: ProgressBar
 @onready var _name: Label = %BossName
 @onready var _bars: Control = %Bars
 @onready var _core: ProgressBar = %CoreBar
@@ -24,6 +28,17 @@ var _drains := {}
 
 func _ready() -> void:
 	visible = false
+	_overlay = Feedback.overlay(_bars)
+	for bar: ProgressBar in [_armor, _core]:
+		var rounded := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
+		var joined := rounded.duplicate() as StyleBoxFlat
+		joined.corner_radius_top_right = 0
+		joined.corner_radius_bottom_right = 0
+		_rounded_fills[bar] = rounded
+		_joined_fills[bar] = joined
+	_overlay.draw.connect(_draw_feedback)
+	_stop_feedback()
+	EventBus.settings_changed.connect(_on_feedback_setting)
 	_layer_tag.text = "x2"
 	for type_name: String in Enums.DamageType.keys():
 		var icon := preload("res://ui/hud/parts/damage_type_icon.gd").new()
@@ -69,8 +84,8 @@ func _show_boss(data: BossData) -> void:
 	# The bar is full as soon as it shows, before the boss reports its numbers at the end of the intro.
 	var practice := RunLoader.lesson == &"combat"
 	var armored := not practice and (data == null or data.armor_hp > 0)
+	_stop_feedback()
 	for bar: ProgressBar in [_armor, _core]:
-		_stop_drain(bar)
 		bar.max_value = 1
 		bar.value = 1
 	_armor.value = 1 if armored else 0
@@ -89,11 +104,11 @@ func _on_boss_hp_changed(armor_hp: int, core_hp: int, _phase: StringName) -> voi
 	if armor_hp <= 0 and core_hp <= 0:
 		_hide()
 		return
+	var first := not visible or _max_core == 0
 	if not visible:
 		var keep := _max_core
 		_show_boss(_data if _data != null else BossInfo.find(bosses, &""))
 		_max_core = keep
-	var first := _max_core == 0
 	# While the armor stands, the boss has two HP layers to get through; a boss in its second
 	# stage shows II instead.
 	_layer_tag.visible = armor_hp > 0 or _stage_text != ""
@@ -103,34 +118,53 @@ func _on_boss_hp_changed(armor_hp: int, core_hp: int, _phase: StringName) -> voi
 	_max_core = maxi(_max_core, core_hp)
 	_armor.max_value = maxi(1, _max_armor)
 	_core.max_value = maxi(1, _max_core)
-	# The first numbers replace the full placeholder at once; only later hits drain.
-	if first:
-		_armor.value = armor_hp
-		_core.value = core_hp
-		return
-	_drain(_armor, armor_hp)
-	_drain(_core, core_hp)
+	var armor_changed := _armor.value != armor_hp
+	var segment := _armor if armor_changed else _core
+	var old := segment.ratio
+	_armor.value = armor_hp
+	_core.value = core_hp
+	if first or drain_time <= 0.0 or not Feedback.enabled():
+		_stop_feedback()
+	elif old != segment.ratio:
+		if _joined_bar != segment:
+			_stop_feedback()
+			_joined_bar = segment
+			segment.add_theme_stylebox_override(&"fill", _joined_fills[segment])
+		_feedback.play(old, segment.ratio, drain_time)
+		_overlay.show()
+		set_process(true)
+		_process(0.0)
 
-## A loss slides down; the first fill and any gain show at once.
-func _drain(bar: ProgressBar, value: float) -> void:
-	_stop_drain(bar)
-	if drain_time <= 0.0 or value >= bar.value:
-		bar.value = value
+func _process(_delta: float) -> void:
+	var now := TimeManager.pausable_real_time
+	if now - _feedback.started >= _feedback.duration:
+		_stop_feedback()
 		return
-	var tween := create_tween().set_ignore_time_scale().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(bar, "value", value, drain_time)
-	_drains[bar] = tween
+	_bars.position = _feedback.offset(now, 3.0)
+	_overlay.queue_redraw()
 
-func _stop_drain(bar: ProgressBar) -> void:
-	if _drains.has(bar):
-		(_drains[bar] as Tween).kill()
-		_drains.erase(bar)
+func _draw_feedback() -> void:
+	_feedback.paint(_overlay, TimeManager.pausable_real_time, true)
+
+func _stop_feedback() -> void:
+	if _joined_bar != null:
+		_joined_bar.add_theme_stylebox_override(&"fill", _rounded_fills[_joined_bar])
+		_joined_bar = null
+	set_process(false)
+	_bars.position = Vector2.ZERO
+	_overlay.hide()
+	_feedback.started = -INF
+
+func _on_feedback_setting(_section: StringName, key: StringName, value: Variant) -> void:
+	if key in [&"reduce_flash", &"reduced_motion"] and bool(value):
+		_stop_feedback()
 
 func _on_state_changed(new_state: StringName) -> void:
 	if new_state == &"PREP":
 		_hide()
 
 func _hide() -> void:
+	_stop_feedback()
 	visible = false
 	_show_calm_frame()
 	if not _boss_alive():

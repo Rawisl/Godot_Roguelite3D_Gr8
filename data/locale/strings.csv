@@ -458,6 +458,7 @@ settings.gfx.shadow_off,Tắt
 settings.gfx.shadow_low,Thấp
 settings.gfx.shadow_high,Cao
 settings.gfx.particles,Mật độ hạt:
+settings.gfx.combat_effects,Hiệu ứng chiến đấu:
 settings.gfx.particles_value,{value} hạt
 settings.gfx.see_through,Kiểu xuyên thấu:
 settings.gfx.see_through_dither,Làm mờ vật che
