@@ -38,8 +38,21 @@ extends CaveGolemBossData
 @export var dark_cooldown_mult: float = 0.75
 ## It lands a plain blow after this many of its big moves in a row, when the commander is close.
 @export var specials_in_row: int = 2
+## What the dark adds to its moves.
+@export var dark_extra_drops: int = 3
+@export var dark_extra_rifts: int = 2
+@export var dark_extra_dives: int = 1
+@export var dark_extra_waves: int = 1
 
-## The rifts: cracks fanned out from its fists that run along the floor. One more pair in the dark.
+## Seconds into the fight before each big move may first come.
+@export var drop_first_wait: float = 1.0
+@export var rift_first_wait: float = 4.0
+@export var lash_first_wait: float = 6.0
+@export var maw_first_wait: float = 8.0
+@export var wave_first_wait: float = 10.0
+@export var dive_first_wait: float = 12.0
+
+## The rifts: cracks fanned out from its fists that run along the floor. More in the dark.
 @export var rift_min: float = 3.0
 @export var rift_reach: float = 13.0
 @export var rifts: int = 3
@@ -47,10 +60,11 @@ extends CaveGolemBossData
 @export var rift_width: float = 1.7
 @export var rift_seconds: float = 0.4
 @export var rift_damage: float = 1.2
+@export var rift_knockback: float = 5.0
 @export var rift_cooldown: float = 9.0
 
 ## The dive: it sinks, hunts the commander from under the floor, holds still under the warned ring and
-## bursts out. Twice over in the dark.
+## bursts out. Again in the dark.
 @export var dive_min: float = 0.0
 @export var dive_max: float = 20.0
 @export var dive_hunt: float = 1.1
@@ -62,13 +76,14 @@ extends CaveGolemBossData
 @export var dive_cooldown: float = 15.0
 
 ## The waves: walls of dark running out from it, each with one opening. Dash through or find the
-## opening. One more in the dark.
+## opening. More in the dark.
 @export var waves: int = 2
 @export var wave_max: float = 10.0
 @export var wave_reach: float = 13.0
 @export var wave_speed: float = 9.0
 @export var wave_opening: float = 80.0
 @export var wave_damage: float = 1.1
+@export var wave_knockback: float = 5.0
 @export var wave_cooldown: float = 14.0
 
 ## The eclipse, only in the dark: the whole field is struck but for a few lit circles.
@@ -77,4 +92,5 @@ extends CaveGolemBossData
 @export var eclipse_light_radius: float = 2.3
 @export var eclipse_nearest: float = 4.5
 @export var eclipse_damage: float = 2.2
+@export var eclipse_knockback: float = 7.0
 @export var eclipse_cooldown: float = 26.0

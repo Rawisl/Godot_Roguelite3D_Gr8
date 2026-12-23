@@ -23,20 +23,17 @@ const ECLIPSE := &"abyss_eclipse"
 const VIOLET := Color(0.5, 0.25, 1.0)
 const LILAC := Color(0.7, 0.45, 1.0)
 const LIGHT := Color(0.45, 0.95, 1.0)
-## Seconds before each big move may first come.
-const OPENING_WAITS: Dictionary[StringName, float] = {STALACTITE: 1.0, RIFT: 4.0, LASH: 6.0, MAW: 8.0,
-		WAVES: 10.0, DIVE: 12.0, ECLIPSE: 0.0}
 ## Metres under the floor its look goes in the dive, at size 1.
 const DIVE_DEPTH := 4.4
-## Seconds after a wave sets out that the next one's opening shows.
-const NEXT_OPENING_AFTER := 0.55
+## Metres either side of a wave's radius that it strikes.
+const WAVE_HALF_DEPTH := 0.45
 ## The dive's parts, in order.
 enum Dive {SINK, HUNT, LOCK, RISE}
 
 var dark := false
 
 ## Seconds until each big move is ready; below zero, how long it has waited.
-var _waits: Dictionary[StringName, float] = OPENING_WAITS.duplicate()
+var _waits: Dictionary[StringName, float] = {}
 var _specials := 0
 var _pull_tick := 0.0
 ## Where the anchor starts its sweep, as an angle on the ground.
@@ -70,6 +67,14 @@ func _abyss_data() -> CaveAbyssBossData:
 	if _abyss_data_defaults == null:
 		_abyss_data_defaults = CaveAbyssBossData.new()
 	return _abyss_data_defaults
+
+
+func _ready() -> void:
+	super()
+	var own := _abyss_data()
+	# The eclipse has no wait of its own to start with: it comes with the dark.
+	_waits = {STALACTITE: own.drop_first_wait, RIFT: own.rift_first_wait, LASH: own.lash_first_wait,
+			MAW: own.maw_first_wait, WAVES: own.wave_first_wait, DIVE: own.dive_first_wait, ECLIPSE: 0.0}
 
 
 func _tick_cooldowns(delta: float) -> void:
@@ -180,13 +185,13 @@ func _begin(id: StringName, target: Node3D) -> void:
 			_sound(&"downswing")
 			_rift_front = 0.0
 			_rifts.clear()
-			var count := _abyss_data().rifts + (2 if dark else 0)
+			var count := _abyss_data().rifts + (_abyss_data().dark_extra_rifts if dark else 0)
 			for i in count:
 				var way := _facing().rotated(Vector3.UP, deg_to_rad((i - (count - 1) * 0.5) * _abyss_data().rift_fan))
 				_rifts.append(way)
 				_warn_line(RIFT, way, _abyss_data().rift_reach * _size(), _abyss_data().rift_width, Clips.SLAM_HIT)
 		DIVE:
-			_dives_left = 2 if dark else 1
+			_dives_left = 1 + (_abyss_data().dark_extra_dives if dark else 0)
 			_sink()
 		WAVES:
 			play_anim(&"abyss/Waves")
@@ -229,7 +234,7 @@ func _mark_drops(target: Node3D) -> void:
 	var under := target.global_position if target != null else global_position
 	under.y = 0.0
 	_spots.append(under)
-	var count := _abyss_data().drops + (3 if dark else 0)
+	var count := _abyss_data().drops + (_abyss_data().dark_extra_drops if dark else 0)
 	var tries := 0
 	while _spots.size() < count and tries < 60:
 		tries += 1
@@ -380,7 +385,7 @@ func _tick_rifts(delta: float) -> void:
 				if ahead < before - 0.5 or ahead > _rift_front \
 						or (to - way * ahead).length() > _abyss_data().rift_width * 0.5 + 0.25:
 					continue
-				if _strike_hero(cmd.global_position, 0.5, _abyss_data().rift_damage, 5.0, way):
+				if _strike_hero(cmd.global_position, 0.5, _abyss_data().rift_damage, _abyss_data().rift_knockback, way):
 					_strikes = 2
 				break
 	if move_time >= Clips.SLAM_HIT + _abyss_data().rift_seconds + 0.6:
@@ -423,6 +428,8 @@ func _tick_dive(delta: float) -> void:
 			if move_time >= _abyss_data().dive_hunt:
 				_dive = Dive.LOCK
 				move_time = 0.0
+				# The hunt may run out over ground that is no floor.
+				global_position = _floor_spot(global_position, global_position.y)
 				_spot = global_position
 				_warn_circle(DIVE, _spot, radius, _abyss_data().dive_warning)
 				EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
@@ -458,6 +465,8 @@ func _go_under() -> void:
 	(get_node(^"Model") as Node3D).visible = false
 	_solid_layer = collision_layer
 	collision_layer = 0
+	for shape in _hurt_shapes:
+		shape.set_deferred(&"disabled", true)
 
 
 func _come_up() -> void:
@@ -466,6 +475,8 @@ func _come_up() -> void:
 	_under = false
 	(get_node(^"Model") as Node3D).visible = true
 	collision_layer = _solid_layer
+	for shape in _hurt_shapes:
+		shape.set_deferred(&"disabled", false)
 
 
 ## Under the floor nothing can aim at it or hurt it.
@@ -478,7 +489,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 
 func _wave_count() -> int:
-	return mini(_abyss_data().waves + (1 if dark else 0), Clips.WAVE_HITS.size())
+	return mini(_abyss_data().waves + (_abyss_data().dark_extra_waves if dark else 0), Clips.WAVE_HITS.size())
 
 
 ## Shows where the next wave opens: off to one side of the commander, near enough to reach.
@@ -499,6 +510,9 @@ func _mark_opening() -> void:
 func _tick_waves(delta: float) -> void:
 	var count := _wave_count()
 	if _strikes < count and move_time >= Clips.WAVE_HITS[_strikes]:
+		# The last one has not reached a commander this far out: the light moves on all the same.
+		if _opening_due:
+			_mark_opening()
 		_strikes += 1
 		_sound(&"impact")
 		Fx.flash(get_parent(), global_position + Vector3.UP * 0.5, VIOLET, 5.0, 0.25)
@@ -506,16 +520,23 @@ func _tick_waves(delta: float) -> void:
 		EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
 		_send_wave()
 		_opening_due = true
+	_run_waves(delta)
 	# The light stays with its own wave until that has gone by, then moves to the next one's opening.
-	if _opening_due and move_time >= Clips.WAVE_HITS[_strikes - 1] + NEXT_OPENING_AFTER:
+	if _opening_due and _wave_gone_by():
 		_opening_due = false
 		if _strikes < count:
 			_mark_opening()
 		else:
 			_drop_marks()
-	_run_waves(delta)
 	if _strikes >= count and _wave_rings.is_empty() and move_time >= Clips.WAVE_HITS[count - 1] + 1.0:
 		_finish()
+
+
+## True once the last wave sent is past the commander, or has run out.
+func _wave_gone_by() -> bool:
+	var cmd := _get_valid_commander()
+	return cmd == null or _wave_rings.is_empty() \
+			or _wave_rings.back().radius > _flat_distance(cmd.global_position) + WAVE_HALF_DEPTH
 
 
 func _send_wave() -> void:
@@ -540,11 +561,11 @@ func _run_waves(delta: float) -> void:
 			continue
 		var to := cmd.global_position - global_position
 		to.y = 0.0
-		if absf(to.length() - wave.radius) > 0.45:
+		if absf(to.length() - wave.radius) > WAVE_HALF_DEPTH:
 			continue
 		if absf(angle_difference(atan2(to.z, to.x), wave.opening)) <= deg_to_rad(_abyss_data().wave_opening) * 0.5:
 			continue
-		if _strike_hero(global_position, wave.radius + 1.0, _abyss_data().wave_damage, 5.0):
+		if _strike_hero(global_position, wave.radius + 1.0, _abyss_data().wave_damage, _abyss_data().wave_knockback):
 			wave.hit = true
 	for wave: Dictionary in _wave_rings.filter(func(w: Dictionary) -> bool: return w.radius >= _abyss_data().wave_reach):
 		(wave.node as Node3D).queue_free()
@@ -596,7 +617,7 @@ func _tick_eclipse() -> void:
 		EventBus.screen_shake_requested.emit(0.8, &"cave_enemy")
 		var cmd := _get_valid_commander()
 		if cmd != null and not _is_lit(cmd.global_position):
-			_strike_hero(global_position, reach, _abyss_data().eclipse_damage, 7.0)
+			_strike_hero(global_position, reach, _abyss_data().eclipse_damage, _abyss_data().eclipse_knockback)
 		_drop_marks()
 	if move_time >= Clips.ECLIPSE_LENGTH:
 		_finish()

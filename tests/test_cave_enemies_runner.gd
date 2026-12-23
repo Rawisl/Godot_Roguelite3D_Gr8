@@ -56,6 +56,7 @@ func _ready() -> void:
 	await test_cave_bosses()
 	await test_boss_feel()
 	await test_abyss_moves()
+	await test_jailer_whirl_turn()
 	await test_bat_veil_and_cry()
 	test_unit_numbers()
 	await test_chill_window()
@@ -900,6 +901,35 @@ func test_boss_feel() -> void:
 	camera.queue_free()
 
 
+## A strip of floor mesh from x = from to x = to, gone with the field.
+func _add_floor_mesh(from: float, to: float) -> void:
+	var mesh := NavigationMesh.new()
+	mesh.vertices = PackedVector3Array([Vector3(from, 0.0, -6.0), Vector3(to, 0.0, -6.0),
+			Vector3(to, 0.0, 6.0), Vector3(from, 0.0, 6.0)])
+	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = mesh
+	_field.add_child(region)
+
+
+## A whirl cut short leaves the jailer no turns to unwind.
+func test_jailer_whirl_turn() -> void:
+	print("\n[GROUP 23d] The jailer's whirl turn")
+	await _reset()
+	var boss := _spawn("cave_jailer", Vector3(3.0, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	boss.call(&"start_move", &"jailer_whirl", _hero)
+	var model := boss.get_node(^"Model") as Node3D
+	var most := 0.0
+	while boss.get(&"move") == &"jailer_whirl" and boss.get(&"move_time") < 2.0:
+		await _frames(1)
+		_hero.health.hp = _hero.health.max_hp
+		most = maxf(most, absf(model.rotation.y))
+	assert_true(most > 0.5 and most <= PI + 0.001, "Its body turns within half a turn (%.1f rad)" % most)
+	boss.stop_attack_sequence()
+	await _reset()
+
+
 func test_abyss_moves() -> void:
 	print("\n[GROUP 23c] The lord of the abyss's moves")
 	var camera := _boss_camera()
@@ -920,16 +950,28 @@ func test_abyss_moves() -> void:
 	await _frames(2)
 	abyss.call(&"start_move", &"abyss_dive", _hero)
 	assert_true(await _until(func() -> bool: return abyss.get(&"_under"), 90), "It dives into the floor")
-	assert_true(not abyss.can_be_targeted() and abyss.take_damage(DamageInfo.new(50)) == 0 and abyss.collision_layer == 0,
-			"Down there nothing reaches it")
+	assert_true(not abyss.can_be_targeted() and abyss.take_damage(DamageInfo.new(50)) == 0 and abyss.collision_layer == 0
+			and not abyss.has_hurt_shape(), "Down there nothing reaches it, its hurt box either")
 	assert_true(await _until(_hurt, 200), "It bursts out under the commander")
 	await _until(ends.bind(abyss), 200)
-	assert_true(abyss.can_be_targeted() and abyss.collision_layer == 4 and (abyss.get_node(^"Model") as Node3D).visible,
-			"Out again, it is solid")
+	assert_true(abyss.can_be_targeted() and abyss.collision_layer == 4 and (abyss.get_node(^"Model") as Node3D).visible
+			and abyss.has_hurt_shape(), "Out again, it is solid")
 	abyss.call(&"start_move", &"abyss_dive", _hero)
 	await _until(func() -> bool: return abyss.get(&"_under"), 90)
 	abyss.stop_attack_sequence()
-	assert_true(abyss.collision_layer == 4 and not abyss.get(&"_under"), "Cut short under the floor, it is put back")
+	await _frames(1)
+	assert_true(abyss.collision_layer == 4 and not abyss.get(&"_under") and abyss.has_hurt_shape(),
+			"Cut short under the floor, it is put back")
+	# The hunt runs out between two floors: it still comes up on one.
+	await _reset()
+	_add_floor_mesh(-4.0, 4.0)
+	_add_floor_mesh(14.0, 22.0)
+	abyss = _spawn("cave_abyss", Vector3(18.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	await _until(func() -> bool: return abyss.get(&"_dive") == 2, 200)
+	var x := abyss.global_position.x
+	assert_true((x > -4.5 and x < 4.5) or (x > 13.5 and x < 22.5), "It comes up on the floor (x %.1f)" % x)
 	# The waves: standing still, then in the openings.
 	for opening: bool in [false, true]:
 		await _reset()
@@ -937,13 +979,29 @@ func test_abyss_moves() -> void:
 		await _frames(2)
 		abyss.call(&"start_move", &"abyss_waves", _hero)
 		await _until(func() -> bool:
-			if opening and not is_equal_approx(_hero.get_meta(&"at", 99.0), abyss.get(&"_opening")) \
-					and (abyss.get(&"_wave_rings") as Array).is_empty():
+			if opening and not is_equal_approx(_hero.get_meta(&"at", 99.0), abyss.get(&"_opening")):
 				var at: float = abyss.get(&"_opening")
 				_hero.set_meta(&"at", at)
 				_hero.global_position = abyss.global_position + Vector3(cos(at), 0.0, sin(at)) * 6.0
 			return ends.call(abyss), 420)
 		assert_true(_hurt() != opening, "The opening lets the commander through" if opening else "A wave hits who stays")
+	# Far out: the light stays until its wave is past.
+	await _reset()
+	abyss = _spawn("cave_abyss", Vector3(9.5, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	abyss.call(&"start_move", &"abyss_waves", _hero)
+	var rings: Array = abyss.get(&"_wave_rings")
+	var first: float = abyss.get(&"_opening")
+	await _until(func() -> bool: return not rings.is_empty(), 120)
+	var stand := _hero.global_position
+	# Held where it stands, or the wave that hits it throws it out of the waves' reach.
+	await _until(func() -> bool:
+		_hero.global_position = stand
+		return not is_equal_approx(abyss.get(&"_opening"), first), 120)
+	var passed: float = 0.0 if rings.is_empty() else rings[0].radius
+	var away := stand - abyss.global_position
+	assert_true(passed > Vector2(away.x, away.z).length(), "The light moves on once the wave is past (%.1f m)" % passed)
+	abyss.stop_attack_sequence()
 	# Half health: the eclipse.
 	for lit: bool in [false, true]:
 		await _reset()

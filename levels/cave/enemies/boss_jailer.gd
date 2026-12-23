@@ -161,7 +161,9 @@ func _tick_whirl(delta: float) -> void:
 	if move_time >= _jailer_data().whirl_warning:
 		# The body turns with the chain, its arm on it, taking the turn up over the first moments.
 		var to_chain := angle_difference(rotation.y, PI * 0.5 - spin)
-		model.rotation.y = lerp_angle(model.rotation.y, to_chain, clampf((move_time - _jailer_data().whirl_warning) / 0.25, 0.0, 1.0))
+		# Held within half a turn, so a whirl cut short eases back the short way.
+		model.rotation.y = wrapf(lerp_angle(model.rotation.y, to_chain,
+				clampf((move_time - _jailer_data().whirl_warning) / 0.25, 0.0, 1.0)), -PI, PI)
 	if move_time < _jailer_data().whirl_warning:
 		return
 	if _strikes == 0:
