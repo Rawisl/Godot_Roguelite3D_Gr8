@@ -48,6 +48,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="Group 8 Project"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/web_pck_split/plugin.cfg")
+
 [gui]
 
 theme/custom="uid://cprtjtrtp26"
