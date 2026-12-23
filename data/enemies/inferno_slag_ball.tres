@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; The cinder beetle's ball of slag (levels/inferno/enemies/slag_ball.gd).
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"inferno_slag_ball"
+display_name_key = "enemy.inferno_slag_ball"
+base_hp = 100
+base_damage = 0
+move_speed = 0.0
+knockback_force = 0.0
+poise = 0
+knockback_immune = true
+aggro_range = 0.0
+ignores_hero = true
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

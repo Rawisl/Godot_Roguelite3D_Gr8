@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; An Inferno monster (levels/inferno/enemies). Not in balance.xlsx yet: a first guess, not balanced.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"ember_wasp"
+display_name_key = "enemy.ember_wasp"
+base_hp = 70
+base_damage = 10
+attack_interval = 1.6
+attack_range = 1.6
+move_speed = 4.6
+attack_windup = 0.45
+poise = 1
+agent_radius = 0.45
+aggro_range = 10
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 3
+gold_reward = 12
+prestige_reward = 1
+xp_value = 3
+anim_walk = &"walk"
+anim_attack = &"attack"
+anim_attack_hit_time = 0.65
+structure_damage_mult = 0.8
+is_flying = true

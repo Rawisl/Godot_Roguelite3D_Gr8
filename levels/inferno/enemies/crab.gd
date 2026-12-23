@@ -1,0 +1,120 @@
+extends "res://levels/inferno/enemies/inferno_enemy.gd"
+## Magma crab. It rears, lunges down a marked line and takes the commander in its claws, squeezing.
+## Cut at it until it lets go; a stun frees at once.
+
+const Pin := preload("res://levels/inferno/enemies/pin.gd")
+const WINDUP := 0.7
+const LUNGE := 0.35
+const LUNGE_SPEED := 13.0
+const GRAB_REACH := 1.9
+## How far in front the commander is held.
+const HELD_AT := 1.5
+const HOLD_MAX := 4.0
+const SQUEEZE_EVERY := 0.8
+const SQUEEZE_MULT := 0.45
+## Share of its health that, taken while holding, makes it let go.
+const BREAK_SHARE := 0.22
+const RELEASE := 0.6
+
+var _way := Vector3.FORWARD
+var _grip: Node
+var _hp_at_grab := 0
+var _squeeze := 0.0
+
+
+func _try_skill() -> void:
+	if hero_within(5.0) == null or _someone_holds():
+		return
+	start_skill(&"windup")
+	face(hero().global_position)
+	_way = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	warn_line(&"inf_grab", _way, LUNGE * LUNGE_SPEED + 1.2, 1.8, WINDUP)
+	act(&"grab_windup", WINDUP)
+	sfx(&"inf_crab_snap")
+
+
+## One claw on the commander at a time.
+func _someone_holds() -> bool:
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if node != self and node.get_script() == get_script() and node.skill in [&"hold", &"lunge", &"windup"]:
+			return true
+	return false
+
+
+func _tick_skill(delta: float) -> void:
+	match skill:
+		&"windup":
+			if skill_time >= WINDUP:
+				_warnings.clear()
+				skill = &"lunge"
+				skill_time = 0.0
+				act(&"grab_lunge", LUNGE)
+				Fx.dust(holder(), global_position, 1.0, 10)
+		&"lunge":
+			velocity = _way * LUNGE_SPEED
+			var target := hero()
+			if target != null and target.get(&"is_dodging") != true and flat_distance(target.global_position) <= GRAB_REACH:
+				_grab(target)
+			elif skill_time >= LUNGE:
+				_let_go(4.0)
+		&"hold":
+			var target := hero()
+			if target == null:
+				_let_go(6.0)
+				return
+			_squeeze -= delta
+			if _squeeze <= 0.0:
+				_squeeze = SQUEEZE_EVERY
+				hurt_hero(SQUEEZE_MULT)
+				sfx(&"inf_crab_squeeze")
+				Fx.embers(holder(), target.global_position + Vector3.UP, 8, 3.0)
+			if _hp_at_grab - health.hp >= health.max_hp * BREAK_SHARE or skill_time >= HOLD_MAX:
+				_let_go(7.0)
+		&"release":
+			if skill_time >= RELEASE:
+				end_skill(6.0)
+
+
+func _grab(target: Node3D) -> void:
+	skill = &"hold"
+	skill_time = 0.0
+	velocity = Vector3.ZERO
+	_hp_at_grab = health.hp
+	_squeeze = 0.3
+	_grip = Pin.new()
+	_grip.centre = ahead(HELD_AT)
+	target.add_child(_grip)
+	act(&"hold")
+	sfx(&"inf_crab_grab")
+	Fx.flash(holder(), ahead(HELD_AT, 0.9), Fx.GOLD, 1.8)
+	EventBus.screen_shake_requested.emit(0.2, &"inferno_crab")
+
+
+func _let_go(cooldown: float) -> void:
+	var held := _grip != null
+	_drop()
+	if held:
+		skill = &"release"
+		skill_time = 0.0
+		act(&"release", RELEASE)
+		sfx(&"inf_crab_snap")
+	else:
+		end_skill(cooldown)
+
+
+func _drop() -> void:
+	if _grip != null and is_instance_valid(_grip):
+		_grip.queue_free()
+	_grip = null
+
+
+func is_steady() -> bool:
+	return skill == &"lunge" or skill == &"hold"
+
+
+func _on_skill_cancelled() -> void:
+	_drop()
+
+
+func _exit_tree() -> void:
+	_drop()

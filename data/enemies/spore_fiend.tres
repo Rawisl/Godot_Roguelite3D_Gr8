@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; An Inferno monster (levels/inferno/enemies). Not in balance.xlsx yet: a first guess, not balanced.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"spore_fiend"
+display_name_key = "enemy.spore_fiend"
+base_hp = 100
+base_damage = 7
+attack_interval = 1.6
+attack_range = 1.5
+move_speed = 2.8
+attack_windup = 0.55
+poise = 2
+agent_radius = 0.5
+aggro_range = 10
+target_rules = Array[StringName]([&"FORTRESS"])
+spawn_cost = 4
+gold_reward = 16
+prestige_reward = 1
+xp_value = 4
+anim_walk = &"walk"
+anim_attack = &"attack"
+anim_attack_hit_time = 0.57
+structure_damage_mult = 0.8
