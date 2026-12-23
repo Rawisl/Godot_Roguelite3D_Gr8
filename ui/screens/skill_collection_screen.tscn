@@ -2,24 +2,9 @@
 
 [ext_resource type="Script" uid="uid://do0bwcbuhkial" path="res://ui/screens/skill_collection_screen.gd" id="1_coll"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
-[ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_title_sign.tscn" id="title_sign"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="text_font"]
 [ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
-
-[sub_resource type="ShaderMaterial" id="GoldStoneTitle"]
-shader = ExtResource("stone_text")
-shader_parameter/stone_light = Color(1, 0.86, 0.5, 1)
-shader_parameter/stone_dark = Color(0.66, 0.46, 0.18, 1)
-shader_parameter/use_stone_texture = false
-shader_parameter/texture_scale = 0.004
-shader_parameter/grain_scale = 0.06
-shader_parameter/crack_scale = 0.045
-shader_parameter/crack_width = 0.05
-shader_parameter/crack_cut = 0.6
-shader_parameter/bevel_pixels = 1.5
-shader_parameter/bevel_strength = 0.45
-shader_parameter/keep_shading = 0.0
-shader_parameter/stone_until_v = 1.0
 
 [node name="SkillCollectionScreen" type="Control"]
 layout_mode = 3
@@ -71,42 +56,11 @@ size_flags_vertical = 8
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Margin/Content/Head"]
+[node name="Title" parent="Margin/Content/Head" instance=ExtResource("title_sign")]
 unique_name_in_owner = true
-material = SubResource("GoldStoneTitle")
-custom_minimum_size = Vector2(600, 94)
 layout_mode = 2
-theme_type_variation = &"LightHeading"
-theme_override_colors/font_color = Color(1, 0.81, 0.39, 1)
-theme_override_constants/outline_size = 0
-text = "pool.deck_title"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="HangingSign" type="Panel" parent="Margin/Content/Head/Title"]
-show_behind_parent = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_type_variation = &"ChestSign"
-
-[node name="TitleOutline" type="Label" parent="Margin/Content/Head/Title"]
-show_behind_parent = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"LightHeading"
-theme_override_colors/font_color = Color(0.06, 0.035, 0.02, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 1)
-theme_override_constants/outline_size = 16
-text = "pool.deck_title"
-horizontal_alignment = 1
-vertical_alignment = 1
+size_flags_horizontal = 1
+title = &"pool.deck_title"
 
 [node name="Count" type="Label" parent="Margin/Content/Head"]
 unique_name_in_owner = true

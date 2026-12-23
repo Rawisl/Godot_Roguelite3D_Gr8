@@ -12,12 +12,10 @@ var is_overlay: bool = false
 
 @onready var _tabs: TabContainer = %Tabs
 @onready var _back: Button = %Back
-@onready var _title: Label = %Title
 @onready var _graphics: Control = %TabGraphics
 
 
 func _ready() -> void:
-	_title.text = tr(&"menu.settings")
 	for i in TAB_KEYS.size():
 		_tabs.set_tab_title(i, tr(TAB_KEYS[i]))
 	_back.text = tr(&"menu.back")
@@ -47,7 +45,6 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():
 		return
 	# New language: put the strings back, then upper-case them again.
-	_title.text = tr(&"menu.settings")
 	for i in TAB_KEYS.size():
 		_tabs.set_tab_title(i, tr(TAB_KEYS[i]))
 	_back.text = tr(&"menu.back")
