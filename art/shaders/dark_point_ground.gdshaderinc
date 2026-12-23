@@ -28,6 +28,8 @@ uniform vec4 scorch : source_color = vec4(0.05, 0.045, 0.055, 1.0);
 uniform float ash_amount : hint_range(0.0, 1.0) = 0.45;
 uniform float scorch_amount : hint_range(0.0, 1.0) = 0.6;
 uniform float patch_size = 60.0;
+// How far the dark lines of the cracks painted in the textures are lifted to the ground round them: 0 not at all.
+uniform float crack_fade : hint_range(0.0, 1.0) = 0.0;
 // How the cracks lie, see ground_relief.gdshaderinc.
 uniform sampler2D ground_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D hub_relief : hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -76,6 +78,11 @@ vec3 burnt(vec3 around, Ground at) {
 	return mix(around, mix(mix(spawn_dark.rgb, spawn_light.rgb, cinder.r), spawn_vein.rgb, cinder.g), cinder.a);
 }
 
+// shade without its thin dark lines: never much darker than around, the same place read far out of focus.
+float without_cracks(float shade, float around) {
+	return mix(shade, max(shade, around - 0.04), crack_fade);
+}
+
 // Ash and scorch over the bare ground, frayed by its own stains.
 vec3 weathered(vec3 bare, vec2 place, float shade) {
 	float fray = (shade - 0.5) * 0.34;
@@ -87,14 +94,17 @@ vec3 weathered(vec3 bare, vec2 place, float shade) {
 
 vec3 ground_color(Ground at) {
 	float shade = LAID(ground, at.place / ground_size, mat2(1.0), ground_size, at).r;
+	shade = without_cracks(shade, textureLod(ground, at.place / ground_size, 5.0).r);
 	// A second, larger and turned copy over it, so the repeat does not show.
 	mat2 aside = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	float wide = LAID(ground, aside * at.place / (ground_size * 2.7), aside, ground_size * 2.7, at).r;
+	wide = without_cracks(wide, textureLod(ground, aside * at.place / (ground_size * 2.7), 5.0).r);
 	vec3 bare = mix(ground_dark.rgb, ground_light.rgb, clamp(shade + (wide - 0.5) * 0.7, 0.0, 1.0));
 	bare = weathered(bare, at.place, shade);
 	vec2 spot = at.place / hub_size;
 	if (on_sheet(spot)) {
 		vec4 worn = LAID(hub, spot + 0.5, mat2(1.0), hub_size, at);
+		worn.r = without_cracks(worn.r, textureLod(hub, spot + 0.5, 5.0).r);
 		bare = mix(bare, mix(hub_dark.rgb, hub_light.rgb, worn.r), worn.a);
 	}
 	return burnt(bare, at);

@@ -21,6 +21,6 @@ shader_parameter/ground_light = 0.08
 shader_parameter/track_start = 5.2
 shader_parameter/track_end = 36.7
 shader_parameter/crack_depth = 0.09
-shader_parameter/relief = 1.2
+shader_parameter/relief = 0.6
 shader_parameter/parallax = 1.0
 shader_parameter/track_relief = ExtResource("6_track_relief")

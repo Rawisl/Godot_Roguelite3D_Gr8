@@ -64,6 +64,7 @@ void fragment() {
 	worn = track_at(track, shift, spot);
 	vec3 lie = track_lie(shift, spot);
 	at.place += shift;
+	worn.r = without_cracks(worn.r, textureLod(track, uv, 5.0).r);
 	ALBEDO = mix(ground_color(at), mix(track_dark.rgb, track_light.rgb, worn.r), worn.a * shows) * (1.0 - crack_shade * lie.z);
 	NORMAL = normalize((VIEW_MATRIX * vec4(relief_normal(lie.xy), 0.0)).xyz);
 	ROUGHNESS = 1.0;
