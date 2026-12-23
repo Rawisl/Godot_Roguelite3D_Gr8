@@ -7,6 +7,7 @@ extends Node
 ## - RESIST and IMMUNE show their tag in gray
 ## - hits close together on screen and in time add up into one number, whoever dealt them
 ## - an added hit makes the number swell then settle; a bigger total is larger and redder, up to a cap
+## - hits landing in quick succession flash a number at most 3 times a second
 ## - at most 60 numbers on screen; the oldest is reused
 ## - nothing shows when disabled
 
@@ -58,10 +59,15 @@ func _ready() -> void:
 		"heal stopped early still shows its total +6 at the tick")
 
 	await get_tree().create_timer(0.9, true, false, true).timeout
+	# Counted as they appear: at 60 fps the loop outlasts the first number.
+	var shown := {}
 	for k in 22:
 		c_health.heal(1)
 		await get_tree().create_timer(0.05, true, false, true).timeout
-	var ticks := _count(DamageNumberLayer.Kind.HEAL)
+		for number in layer._items:
+			if number != null and number.kind == DamageNumberLayer.Kind.HEAL:
+				shown[number] = true
+	var ticks := shown.size()
 	assert_true(ticks >= 2 and ticks <= 3, "steady healing shows one number per 0.5 s tick (%d)" % ticks)
 	await get_tree().create_timer(0.6, true, false, true).timeout
 
@@ -135,6 +141,7 @@ func _ready() -> void:
 	layer.enabled = true
 	_demo(cam)
 
+
 func _test_merge_and_growth(enemy: Node3D) -> void:
 	await get_tree().create_timer(1.0, true, false, true).timeout
 	var near := _target(&"enemy", enemy.position + Vector3(0.3, 0, 0))
@@ -152,7 +159,7 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 	assert_true(layer.active_count() == 4 and layer._items[slot].amount == 25, "other kinds do not merge into plain damage")
 
 	# The curves are read at chosen times, so frame pacing cannot change the result.
-	var item: Dictionary = layer._items[slot]
+	var item: DamageNumberLayer.FloatingNumber = layer._items[slot]
 	var rest: float = layer._scale_of(item, item.born + layer.swell_time + layer.settle_time)
 	var peak: float = layer._scale_of(item, item.born + layer.swell_time)
 	var dip: float = layer._scale_of(item, item.born + layer.swell_time + layer.settle_time * 0.8)
@@ -172,19 +179,29 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 	var last_green := 2.0
 	var grows := true
 	for amount: int in [20, 60, 160, 320]:
-		var sample := {"kind": DamageNumberLayer.Kind.NORMAL, "amount": amount, "attack": 20.0, "heavy": false, "born": 0.0, "pop": 1.0, "pop_from": 1.0, "flash": false}
+		var sample := _sample(amount)
 		var size_now: float = layer._scale_of(sample, 1.0)
 		var green: float = layer._color_of(sample, 1.0).g
 		grows = grows and size_now > last_scale and green < last_green
 		last_scale = size_now
 		last_green = green
 	assert_true(grows, "a bigger total is larger and closer to red")
-	var huge := {"kind": DamageNumberLayer.Kind.NORMAL, "amount": 99999, "attack": 20.0, "heavy": false, "born": 0.0, "pop": 1.0, "pop_from": 1.0, "flash": false}
+	var huge := _sample(99999)
 	assert_true(is_equal_approx(layer._scale_of(huge, 1.0), layer.max_scale) and is_equal_approx(last_scale, layer.max_scale),
 		"size reaches its cap at 1600% of a normal attack and stops there")
-	var plain := {"amount": 20, "attack": 20.0}
-	var below := {"amount": 319, "attack": 20.0}
-	assert_true(layer._ramp(plain) == 0.0 and layer._ramp(below) < 1.0, "one normal attack is plain, just under 1600% is not full yet")
+	assert_true(layer._ramp(_sample(20)) == 0.0 and layer._ramp(_sample(319)) < 1.0,
+		"one normal attack is plain, just under 1600% is not full yet")
+
+	# A hit every 0.1 s for 3 s, at chosen times.
+	var flashes := {}
+	for k in 30:
+		layer._add_to_number(slot, 1, 100.0 + k * 0.1, false)
+		flashes[item.flash_at] = true
+	var most_per_second := 0
+	for start: float in flashes:
+		var in_second := flashes.keys().filter(func(at: float) -> bool: return at >= start and at < start + 1.0)
+		most_per_second = maxi(most_per_second, in_second.size())
+	assert_true(flashes.size() > 1 and most_per_second <= 3, "rapid hits flash a number at most 3 times a second (%d)" % most_per_second)
 
 	for stand_in in get_tree().get_nodes_in_group(&"commander"):
 		stand_in.remove_from_group(&"commander")
@@ -195,11 +212,20 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level and weapon")
 	fighter.free()
 	for stand_in in get_tree().get_nodes_in_group(&"_stand_in"):
+		stand_in.remove_from_group(&"_stand_in")
 		stand_in.add_to_group(&"commander")
 	for i in layer._items.size():
 		layer._release(i)
 	near.free()
 	far.free()
+
+
+## A settled plain number of this total, for a commander whose normal attack does 20.
+func _sample(amount: int) -> DamageNumberLayer.FloatingNumber:
+	var sample := DamageNumberLayer.FloatingNumber.new()
+	sample.amount = amount
+	sample.attack = 20.0
+	return sample
 
 
 ## Visual check: one dummy per kind, spread along a row, each firing on its own beat forever.
@@ -218,7 +244,7 @@ func _demo(cam: Camera3D) -> void:
 	ground.material_override = preload("res://art/materials/env_grass.tres")
 	add_child(ground)
 
-	var names := ["Thường", "Chỉ huy", "Hồi máu (0.5 s)", "RESIST", "IMMUNE", "Gộp dồn dập"]
+	var names := ["Normal", "Commander", "Heal (0.5 s)", "RESIST", "IMMUNE", "Rapid merge"]
 	var dummies: Array[Node3D] = []
 	for i in names.size():
 		var d := _target(&"commander" if i == 1 else &"enemy", Vector3(-10 + i * 4, 0, 0))
@@ -266,6 +292,7 @@ func _drip_heal(h: HealthComponent) -> void:
 			await get_tree().create_timer(0.05).timeout
 		await get_tree().create_timer(0.6).timeout
 
+
 ## A levelled commander whose weapon adds 50%.
 class StrongCommander extends Node3D:
 	func get_sword_raw_damage() -> float:
@@ -298,8 +325,8 @@ func _last_index() -> int:
 	var best := -1
 	var best_born := -INF
 	for i in layer._items.size():
-		var it: Dictionary = layer._items[i]
-		if not it.is_empty() and it.born >= best_born:
+		var it: DamageNumberLayer.FloatingNumber = layer._items[i]
+		if it != null and it.born >= best_born:
 			best_born = it.born
 			best = i
 	return best
@@ -307,11 +334,11 @@ func _last_index() -> int:
 func _count(kind: DamageNumberLayer.Kind) -> int:
 	var n := 0
 	for it in layer._items:
-		if not it.is_empty() and it.kind == kind:
+		if it != null and it.kind == kind:
 			n += 1
 	return n
 
-func _last() -> Dictionary:
+func _last() -> DamageNumberLayer.FloatingNumber:
 	return layer._items[_last_index()]
 
 func assert_true(cond: bool, test_name: String) -> void:

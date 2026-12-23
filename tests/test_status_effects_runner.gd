@@ -239,7 +239,7 @@ func test_bulwark_status() -> void:
 func _count_items(kind: DamageNumberLayer.Kind) -> int:
 	var n := 0
 	for item in _layer._items:
-		if not item.is_empty() and item.kind == kind:
+		if item != null and item.kind == kind:
 			n += 1
 	return n
 

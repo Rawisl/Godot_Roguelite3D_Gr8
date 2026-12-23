@@ -26,6 +26,14 @@ const RISE := 1.2
 const SUPERSAMPLE := 2.0
 ## Kinds that add up with nearby numbers of the same kind.
 const MERGING_KINDS: Array[Kind] = [Kind.NORMAL, Kind.RESIST]
+## Size a new number swells up from, against its own size.
+const SPAWN_SCALE := 0.5
+## Seconds between two white flashes of one number: hits landing faster must not strobe it.
+const MIN_FLASH_GAP := 1.0 / 3.0
+## Draw layers between a plain total and a fully grown one.
+const Z_STEPS := 10
+## When all labels are in use, a heavy number counts as this many seconds younger.
+const HEAVY_KEEP := 1000.0
 const JITTER := 0.3
 const HEAD_OFFSET := Vector3(0, 2.0, 0)
 const COLORS := {
@@ -69,9 +77,27 @@ const COLORS := {
 ## Seconds the white flash of an added hit takes to fade.
 @export var flash_time := 0.12
 
+
+## One number on screen.
+class FloatingNumber:
+	var world := Vector3.ZERO  # where it floats up from
+	var kind := Kind.NORMAL
+	var target_id := 0
+	var amount := 0
+	var attack := 1.0  # one normal attack of the commander, where growth starts
+	var first := 0.0  # when it appeared
+	var born := 0.0  # the last hit added
+	var life := LIFE
+	var heavy := false
+	var lift := 0.0  # metres already risen when the last hit was added
+	var pop := 1.0  # how far past its size it swells
+	var pop_from := 1.0
+	var flash_at := -INF
+
+
 var _labels: Array[Label] = []
 var _gold_icons: Array[TextureRect] = []
-var _items: Array[Dictionary] = []  # one per label, filled by _spawn_number
+var _items: Array[FloatingNumber] = []  # one per label, null while the label is free
 var _last_hp: Dictionary = {}  # HealthComponent -> hp, to spot heals
 var _heal_pending: Dictionary = {}  # target -> {amount, due}, healed since the last "+N"
 
@@ -100,7 +126,7 @@ func _ready() -> void:
 		icon.hide()
 		label.add_child(icon)
 		_gold_icons.append(icon)
-		_items.append({})
+		_items.append(null)
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.damage_immune.connect(_on_damage_immune)
 	EventBus.ward_soaked.connect(_on_ward_soaked)
@@ -188,11 +214,12 @@ func _find_merge(target: Node3D, kind: Kind, now: float) -> int:
 	var cam := get_viewport().get_camera_3d()
 	var head := target.global_position + HEAD_OFFSET
 	var can_measure := cam != null and not cam.is_position_behind(head)
+	var head_on_screen := cam.unproject_position(head) if can_measure else Vector2.ZERO
 	var best := -1
 	var best_distance := merge_radius
 	for i in _items.size():
-		var item: Dictionary = _items[i]
-		if item.is_empty() or item.kind != kind:
+		var item := _items[i]
+		if item == null or item.kind != kind:
 			continue
 		if now - item.born > merge_window or now - item.first > merge_max_time:
 			continue
@@ -200,7 +227,7 @@ func _find_merge(target: Node3D, kind: Kind, now: float) -> int:
 			return i
 		if not can_measure or cam.is_position_behind(item.world):
 			continue
-		var distance := cam.unproject_position(head).distance_to(cam.unproject_position(item.world))
+		var distance := head_on_screen.distance_to(cam.unproject_position(item.world))
 		if distance <= best_distance:
 			best_distance = distance
 			best = i
@@ -208,19 +235,19 @@ func _find_merge(target: Node3D, kind: Kind, now: float) -> int:
 
 
 func _add_to_number(idx: int, amount: int, now: float, heavy: bool) -> void:
-	var item: Dictionary = _items[idx]
+	var item := _items[idx]
 	# The float restarts from the height already reached, so the number never jumps back down.
 	item.lift = _lift(item, now)
 	item.pop_from = _scale_of(item, now)
 	item.amount += amount
 	item.born = now
 	item.pop = merge_pop
-	item.flash = GameState.get_setting(&"reduce_flash", false) != true
+	if GameState.get_setting(&"reduce_flash", false) != true and now - item.flash_at >= MIN_FLASH_GAP:
+		item.flash_at = now
 	if heavy:
 		item.heavy = true
 		item.life = HEAVY_LIFE
 	_set_text(idx)
-	_labels[idx].reset_size()
 
 
 func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
@@ -231,25 +258,22 @@ func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
 func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, target_id := 0, heavy := false) -> void:
 	var slot := _free_slot(now)
 	var offset := Vector3(randf_range(-JITTER, JITTER), 0, randf_range(-JITTER, JITTER))
-	_items[slot] = {
-		"world": world_position + HEAD_OFFSET + offset,
-		"first": now,
-		"born": now,  # the last hit added
-		"amount": amount,
-		"kind": kind,
-		"target_id": target_id,
-		"attack": _normal_attack_damage(),
-		"life": HEAVY_LIFE if heavy else LIFE,
-		"heavy": heavy,
-		"lift": 0.0,
-		"pop": spawn_pop,
-		"pop_from": 0.5,
-		"flash": false,
-	}
-	_labels[slot].label_settings.font_color = _color_of(_items[slot], now)
+	var item := FloatingNumber.new()
+	item.world = world_position + HEAD_OFFSET + offset
+	item.kind = kind
+	item.target_id = target_id
+	item.amount = amount
+	item.attack = _normal_attack_damage()
+	item.first = now
+	item.born = now
+	item.life = HEAVY_LIFE if heavy else LIFE
+	item.heavy = heavy
+	item.pop = spawn_pop
+	item.pop_from = SPAWN_SCALE
+	_items[slot] = item
+	_labels[slot].label_settings.font_color = _color_of(item, now)
 	_gold_icons[slot].visible = kind == Kind.GOLD
 	_set_text(slot)
-	_labels[slot].reset_size()
 
 
 ## Damage of the commander's plain sword hit at the current level and weapon. Skill bonuses are left
@@ -264,54 +288,51 @@ func _normal_attack_damage() -> float:
 
 ## 0 up to one normal attack, 1 at full_growth_attacks. Logarithmic: the first hits added change a
 ## number the most.
-func _ramp(item: Dictionary) -> float:
-	var attacks: float = item.amount / maxf(item.attack, 1.0)
+func _ramp(item: FloatingNumber) -> float:
+	var attacks := item.amount / maxf(item.attack, 1.0)
 	if attacks <= 1.0:
 		return 0.0
 	return minf(log(attacks) / log(full_growth_attacks), 1.0)
 
 
 ## Metres the number has floated up: nearly still while hits keep coming, then faster.
-func _lift(item: Dictionary, now: float) -> float:
-	var t: float = (now - item.born) / item.life
+func _lift(item: FloatingNumber, now: float) -> float:
+	var t := (now - item.born) / item.life
 	return item.lift + RISE * t * t * (0.5 if item.heavy else 1.0)
 
 
 ## Swells to its pop size, dips just under its own size, then rests there.
-func _scale_of(item: Dictionary, now: float) -> float:
+func _scale_of(item: FloatingNumber, now: float) -> float:
 	var size_now := 1.0
 	if item.kind in MERGING_KINDS:
 		size_now = lerpf(1.0, max_scale, _ramp(item))
 	if item.heavy:
 		size_now = maxf(size_now, HEAVY_SCALE)
-	var age: float = now - item.born
+	var age := now - item.born
 	if age < swell_time:
 		return lerpf(item.pop_from, size_now * item.pop, age / swell_time)
 	var settle := minf((age - swell_time) / settle_time, 1.0)
 	return size_now * (1.0 + (item.pop - 1.0) * (1.0 - settle) * cos(settle * PI * 1.5))
 
 
-func _color_of(item: Dictionary, now: float) -> Color:
+func _color_of(item: FloatingNumber, now: float) -> Color:
 	if item.kind == Kind.SHIELD:
 		return shield_color
 	if item.kind != Kind.NORMAL:
 		return COLORS[item.kind]
 	var color := damage_ramp.sample(_ramp(item))
-	if not item.flash:
+	var since_flash := now - item.flash_at
+	if since_flash >= flash_time:
 		return color
-	return Color.WHITE.lerp(color, minf((now - item.born) / flash_time, 1.0))
+	return Color.WHITE.lerp(color, since_flash / flash_time)
 
 
 func active_count() -> int:
-	var n := 0
-	for item in _items:
-		if not item.is_empty():
-			n += 1
-	return n
+	return _items.size() - _items.count(null)
 
 
 func _set_text(idx: int) -> void:
-	var item: Dictionary = _items[idx]
+	var item := _items[idx]
 	match item.kind:
 		Kind.IMMUNE:
 			_labels[idx].text = tr("fbk.immune")
@@ -321,17 +342,19 @@ func _set_text(idx: int) -> void:
 			_labels[idx].text = "+%d" % item.amount
 		_:
 			_labels[idx].text = str(item.amount)
+	_labels[idx].reset_size()
 
 
-## A free label, or the oldest one when all 60 are in use (a heavy number is let go last).
+## A free label, or the oldest one when all are in use (a heavy number is let go last).
 func _free_slot(now: float) -> int:
 	var oldest := 0
 	var oldest_born := INF
 	for i in _items.size():
-		if _items[i].is_empty() or now - _items[i].born > _items[i].life:
+		var item := _items[i]
+		if item == null or now - item.born > item.life:
 			_release(i)
 			return i
-		var born: float = _items[i].born + (1000.0 if _items[i].heavy else 0.0)
+		var born := item.born + (HEAVY_KEEP if item.heavy else 0.0)
 		if born < oldest_born:
 			oldest_born = born
 			oldest = i
@@ -340,7 +363,7 @@ func _free_slot(now: float) -> int:
 
 
 func _release(idx: int) -> void:
-	_items[idx] = {}
+	_items[idx] = null
 	_labels[idx].visible = false
 
 
@@ -349,14 +372,14 @@ func _process(_delta: float) -> void:
 	var now := TimeManager.pausable_real_time
 	_flush_heals(now)
 	for i in _items.size():
-		var item: Dictionary = _items[i]
-		if item.is_empty():
+		var item := _items[i]
+		if item == null:
 			continue
-		var t: float = (now - item.born) / item.life
+		var t := (now - item.born) / item.life
 		if t > 1.0:
 			_release(i)
 			continue
-		var world: Vector3 = item.world + Vector3.UP * _lift(item, now)
+		var world := item.world + Vector3.UP * _lift(item, now)
 		if cam == null or cam.is_position_behind(world):
 			_labels[i].visible = false
 			continue
@@ -368,7 +391,7 @@ func _process(_delta: float) -> void:
 		label.pivot_offset = label.size * 0.5
 		label.scale = Vector2.ONE * _scale_of(item, now) / SUPERSAMPLE
 		# Bigger totals draw over smaller ones.
-		label.z_index = roundi(_ramp(item) * 10.0) if item.kind == Kind.NORMAL else 0
+		label.z_index = roundi(_ramp(item) * Z_STEPS) if item.kind in MERGING_KINDS else 0
 		var color := _color_of(item, now)
 		if label.label_settings.font_color != color:
 			label.label_settings.font_color = color
