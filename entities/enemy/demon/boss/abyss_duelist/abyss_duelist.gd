@@ -5,31 +5,50 @@ extends DemonBoss
 ## What outlives the move that made it (the seal of the backstep, the ring of the duel, an echo, the planted
 ## swords, a blade of force) is put down with place(), and goes when a move is cut or the boss dies.
 
-const WAVE := preload("res://entities/enemy/demon/boss/demon_wave.tscn")
+const WAVE := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_wave.tscn")
 const TRAP := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_trap.tscn")
 const RING := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_ring.tscn")
 const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
 ## Metres above its feet the channel bar hangs, and how much bigger than a demon's it is.
 const BAR_HEIGHT := 6.0
 const BAR_SCALE := 1.7
-const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_glow.gd")
 const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
+const STREAM_LOOK := preload("res://art/materials/abyss_stream.tres")
+## Of the duel: gold, unlike its cuts.
+const DUEL_LOOK := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_look.tres")
+const Ghost := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_ghost.gd")
 ## Hilt and point of each sword it holds, in the space of that part.
 const BLADES: Dictionary[String, Array] = {
 	"Weapon": [Vector3(0.1, -0.2, 0.3), Vector3(0.45, -1.5, 3.05)],
 	"SecondSword": [Vector3(-0.1, -0.15, 0.2), Vector3(-0.38, -1.15, 2.3)],
 }
-## Its hands, in the space of the arms.
-const HAND_L := Vector3(-0.32, -1.63, 0.16)
-const HAND_R := Vector3(0.32, -1.38, 0.11)
 ## Metres over the ground its trails are drawn.
 const SWEEP_HEIGHT := 1.4
-## Metres the trail of the cut that sends the blade of force reaches.
-const WAVE_SWEEP := 3.6
 ## Metres over a planted sword its thread starts, and how thick the threads are as the channel starts and ends.
 const POMMEL := 2.2
 const THREAD_THIN := 0.16
 const THREAD_THICK := 0.5
+## Metres over its feet the middle of its body is, where the light of the planted swords runs, and that place in the
+## space of the body.
+const HEART := 3.0
+const BREAST := Vector3(0.0, 0.75, 0.3)
+## A pose taken from the one before without going through its rest: its arms are up already.
+const CARRIED_POSES: Array[StringName] = [&"final_cut"]
+## The cuts of a chain, each with a shape of its own: degrees it leans, share of the reach its blade goes out to, times the
+## arc of the move, how deep the blade is against its radius, and metres over the ground its middle is.
+const CUT_SHAPES: Array[Array] = [
+	[7.0, 0.95, 1.05, 0.3, 1.4],
+	[-24.0, 0.74, 1.0, 0.42, 2.0],
+	[16.0, 0.85, 1.35, 0.24, 1.7],
+	[-14.0, 0.9, 0.8, 0.46, 1.6],
+]
+## Degrees the two big cuts that end the flurry lean, one each way, to make a cross.
+const CROSS_LEAN := 34.0
+## Seconds the first of them hangs whole, until the second is through it.
+const CROSS_HOLD := 0.62
+## Afterimages of a dash or a leap, and the game seconds each stays.
+const GHOSTS := 4
+const GHOST_TIME := 0.32
 
 ## True while the guard stands: the model wears its red rim by it.
 var guarding := false
@@ -43,8 +62,20 @@ var _bar: DemonCastBar
 var _channel_from := 0.0
 ## Blows still to come of a chain, 0 when the move is none.
 var _blows_left := 0
-var _glows: Array[Node] = []
+var _fires: Dictionary[String, AbyssBladeFire] = {}
+## Fire and smoke round it while it is in the air.
+var _wake: Array[AbyssSparks] = []
+var _cuts_shown := 0
 var _threads: Dictionary[DemonProp, DemonBeam] = {}
+var _ties: Array[DemonBeam] = []
+## The ground of the turn it whirls through, which goes along with it, and when that turn was marked.
+var _spin_ground: DemonArea
+var _spin_marked := 0.0
+var _spin_from := 0.0
+## Whoever its leap goes over.
+var _flown_over: PhysicsBody3D
+var _spin_seconds := 1.0
+var _pulse_left := 0.0
 
 
 ## The numbers of its own; plain defaults for one built without them.
@@ -82,6 +113,7 @@ func is_dueling() -> bool:
 
 func perform(m: DemonBossMove, target: Node3D) -> void:
 	_blows_left = 0
+	_cuts_shown = 0
 	match m.id:
 		&"three_cuts": _three_cuts(m, target)
 		&"guard": _guard(m)
@@ -116,12 +148,23 @@ func _three_cuts(m: DemonBossMove, target: Node3D) -> void:
 	_chain_cut(cuts - 1, m.gap * (cuts - 1), last, target, last.pose)
 
 
+## One cut on the heels of the other: the first is told in full, the rest only as long as the one before lets them, and
+## the last ones reach farther.
 func _twin_flurry(m: DemonBossMove, target: Node3D) -> void:
 	var cuts := m.hits + extra_cuts()
 	_blows_left = cuts
-	var before_pause := ceili(cuts * 0.5)
+	var lands := m.windup
 	for i in cuts:
-		_chain_cut(i, m.gap * i + (own().flurry_pause if i >= before_pause else 0.0), m, target)
+		var cut := m.duplicate() as DemonBossMove
+		var is_big := i >= cuts - own().flurry_big_cuts
+		if i > 0:
+			cut.windup = own().flurry_windup * (own().big_cut_time if is_big else 1.0)
+			lands += m.gap * (own().big_cut_time if is_big else 1.0)
+		if is_big:
+			cut.size *= own().big_cut_size
+			cut.power *= own().big_cut_power
+			cut.strength = minf(m.strength * 1.6, 1.6)
+		_chain_cut(i, lands - cut.windup, cut, target)
 
 
 ## One cut of a chain. It steps after the target first, and changes hands when it holds two swords.
@@ -153,12 +196,15 @@ func _step_after(target: Node3D) -> Vector3:
 ## The sword goes up, then for the length of the move a sword of the commander is caught and answered.
 func _guard(m: DemonBossMove) -> void:
 	beat(0.0, func() -> void: take_pose(m.pose, own().guard_raise))
-	beat(own().guard_raise, func() -> void: guarding = true)
+	beat(own().guard_raise, func() -> void:
+		guarding = true
+		_burn_low(0.5))
 	beat(own().guard_raise + m.duration, _lower_guard)
 
 
 func _lower_guard() -> void:
 	guarding = false
+	_burn_low(0.0)
 	_drop_pose()
 
 
@@ -181,6 +227,7 @@ func _is_sword_hit(info: DamageInfo) -> bool:
 ## The guard is over: one marked cut at whoever swung into it.
 func _counter() -> void:
 	guarding = false
+	_burn_low(0.0)
 	_beats.clear()
 	_ends_at = move_time
 	var cut := move.duplicate() as DemonBossMove
@@ -200,6 +247,7 @@ func _pierce(m: DemonBossMove, target: Node3D) -> void:
 		path.append(DemonArea.line(feet(), way, clear_way(way, gap_to(target) + own().pierce_past), m.width))
 		return path[0])
 	slide(m.windup, own().dash_time, func() -> Vector3: return floor_spot(path[0].origin + path[0].way * path[0].reach))
+	_leave_ghosts(m.windup, own().dash_time)
 	var cut := m.duplicate() as DemonBossMove
 	cut.ground = DemonBossMove.Ground.CONE
 	cut.pose = &"back_cut"
@@ -212,7 +260,8 @@ func _sword_wave(m: DemonBossMove, target: Node3D) -> void:
 		place(wave, area.origin)
 		var blow := strike_of(m.power)
 		blow.push = m.push
-		wave.send(area.origin, area.way, own().wave_speed, area.reach, m.width * 0.5, blow, boss().blow_material, look_of_fx())
+		wave.send(area.origin, area.way, own().wave_speed, area.reach, m.width * 0.5, blow, boss().blow_material, look_of_fx(),
+				own().wave_depth)
 		show_hit(m, area)
 		_sound_blow())
 
@@ -229,32 +278,115 @@ func _sky_cleave(m: DemonBossMove, target: Node3D) -> void:
 	var crouch := own().leap_crouch
 	beat(0.0, func() -> void:
 		take_pose(&"crouch", crouch)
-		charge_on("ArmL", crouch + m.windup, 1.2, HAND_L)
-		charge_on("ArmR", crouch + m.windup, 1.2, HAND_R))
+		_glow_blade("Weapon", crouch + m.windup, 1.5)
+		AbyssSparks.gather(get_parent(), feet() + Vector3.UP * 0.5, 2.8, crouch, 20, look_of_fx()))
+	var cleave := m.duplicate() as DemonBossMove
+	var seal := _standing_seal()
 	var spot: Array[DemonArea] = []
-	strike(crouch, m, func() -> DemonArea:
+	strike(crouch, cleave, func() -> DemonArea:
 		face(target.global_position)
 		lift = own().leap_height
-		spot.append(DemonArea.circle(floor_spot(aim_point(target)), m.size))
+		_fly_over(target)
+		_trail_fire(true)
+		AbyssFire.rise(get_parent(), feet(), 2.6, 1.1, look_of_fx(), 0.45)
+		spot.append(DemonArea.circle(_cleave_spot(target, seal), m.size))
 		return spot[0])
 	slide(crouch + 0.1, m.windup - 0.25, func() -> Vector3:
 		var way := spot[0].origin - feet()
-		return floor_spot(spot[0].origin - way.limit_length(own().leap_short)))
+		return floor_spot(spot[0].origin - way.limit_length(0.0 if is_instance_valid(seal) else own().leap_short)))
+	_leave_ghosts(crouch + 0.05, 0.3)
 	beat(crouch + m.windup - 0.15, func() -> void:
+		_leave_ghost()
 		lift = 0.0
-		_show_fall())
+		if is_instance_valid(target):
+			face(target.global_position)
+			if is_instance_valid(seal):
+				# As far as the seal lies from the target now.
+				var gap := _flat_length(target.global_position - seal.global_position)
+				cleave.push = clampf(gap, own().throw_least, own().throw_most)
+		_show_fall(spot[0].origin))
+	beat(crouch + m.windup + 0.1, _stop_flying)
 
 
-## The mark stays from the first turn to the last.
+## In the air its body goes over whoever stands below instead of shoving it along.
+func _fly_over(body: Node3D) -> void:
+	_stop_flying()
+	_flown_over = body as PhysicsBody3D
+	if _flown_over == null:
+		return
+	add_collision_exception_with(_flown_over)
+	_flown_over.add_collision_exception_with(self)
+
+
+func _stop_flying() -> void:
+	_trail_fire(false)
+	if is_instance_valid(_flown_over):
+		remove_collision_exception_with(_flown_over)
+		_flown_over.remove_collision_exception_with(self)
+	_flown_over = null
+
+
+## Its seal, still waiting on the ground. Null when there is none.
+func _standing_seal() -> DuelistTrap:
+	for thing in placed():
+		var trap := thing as DuelistTrap
+		if trap != null and not trap.is_set_off():
+			return trap
+	return null
+
+
+## Where the leap comes down: on the target, or past it when a seal waits on its other side.
+func _cleave_spot(target: Node3D, seal: DuelistTrap) -> Vector3:
+	var at := aim_point(target)
+	if not is_instance_valid(seal) or not _is_hero(target):
+		return floor_spot(at)
+	var away := (at - seal.global_position) * Vector3(1.0, 0.0, 1.0)
+	away = away.normalized() if away.length_squared() > 0.01 else -_way_to(target)
+	var past := floor_spot(at + away * own().leap_past)
+	# A rock or the barrier behind the target: then it comes down on it as ever.
+	return past if (past - at).dot(away) >= own().leap_past_room else floor_spot(at)
+
+
+## The mark stays from the first turn to the last. It walks after the target as it whirls, and the mark goes along.
 func _spin(m: DemonBossMove, target: Node3D) -> void:
 	_blows_left = m.hits
-	beat(m.windup, func() -> void: spinning = true)
-	strike(0.0, m, func() -> DemonArea: return ground_of(m, target))
+	_spin_seconds = m.gap * (m.hits - 1) + 0.2
+	beat(m.windup, func() -> void:
+		spinning = true
+		_spin_from = move_time)
+	strike(0.0, m, func() -> DemonArea: return _turn_ground(m, target))
 	var turn := m.duplicate() as DemonBossMove
 	turn.windup = m.gap
 	for i in m.hits - 1:
-		strike(m.windup + m.gap * i, turn, func() -> DemonArea: return ground_of(turn, target))
-	beat(m.windup + m.gap * (m.hits - 1) + 0.2, func() -> void: spinning = false)
+		strike(m.windup + m.gap * i, turn, func() -> DemonArea: return _turn_ground(turn, target))
+	beat(m.windup + m.gap * (m.hits - 1) + 0.2, func() -> void:
+		spinning = false
+		_spin_ground = null)
+
+
+func _turn_ground(m: DemonBossMove, target: Node3D) -> DemonArea:
+	_spin_ground = ground_of(m, target)
+	_spin_marked = move_time
+	return _spin_ground
+
+
+## How far through the whirl it is, 0 to 1.
+func spin_share() -> float:
+	return clampf((move_time - _spin_from) / maxf(_spin_seconds, 0.01), 0.0, 1.0) if spinning else 0.0
+
+
+## After the target, faster and faster, its ground with it.
+func _whirl_on() -> void:
+	if is_instance_valid(_target) and gap_to(_target) > own().spin_stop:
+		var way := _way_to(_target)
+		var pace := lerpf(own().spin_speed, own().spin_speed_end, spin_share())
+		velocity.x = way.x * pace
+		velocity.z = way.z * pace
+	if _spin_ground == null or not _marks.has(_spin_ground):
+		return
+	var from := _spin_ground.origin
+	_spin_ground.origin = feet()
+	EventBus.telegraph_updated.emit(DemonArea.MARK, from, _spin_ground.origin, move_time - _spin_marked)
 
 
 ## A blow that sends something off instead of hitting the marked ground at once.
@@ -287,7 +419,16 @@ func _backstep_trap(m: DemonBossMove) -> void:
 	slide(m.windup, own().backstep_time, func() -> Vector3:
 		var way := -_facing()
 		return floor_spot(feet() + way * clear_way(way, own().backstep_length)))
+	_leave_ghosts(m.windup, own().backstep_time)
 	hold(m.windup + own().backstep_time + m.recover)
+
+
+## Out of the backstep it leaps at once, whatever the leap's own turn and range say.
+func _after_move(done: DemonBossMove) -> void:
+	super(done)
+	if done.id != &"backstep_trap" or is_dead or not is_instance_valid(_target):
+		return
+	start_move_id(&"sky_cleave", _target)
 
 
 ## The ring grows while it points its sword, and binds once it has.
@@ -297,7 +438,16 @@ func _duel(m: DemonBossMove, target: Node3D) -> void:
 		_glow_blade("Weapon", m.windup, 0.6)
 		var ring := RING.instantiate() as DuelRing
 		place(ring, (feet() + target.global_position) * 0.5)
-		ring.open(m.size, m.windup, m.duration))
+		var sword := find_child("BackSword2", true, false) as MeshInstance3D
+		ring.open(m.size, m.windup, m.duration, sword.mesh if sword != null else null)
+		_ripple(feet() + Vector3.UP * HEART, 4.0, DUEL_LOOK))
+	beat(m.windup, func() -> void:
+		show_blow()
+		EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
+		for body: Node3D in [self, target]:
+			if is_instance_valid(body):
+				AbyssRupture.burst(get_parent(), body.global_position * Vector3(1.0, 0.0, 1.0), 2.0, 6, DUEL_LOOK, 0.6)
+				_ripple(body.global_position + Vector3.UP * 1.4, 4.5, DUEL_LOOK))
 	hold(m.windup + m.recover)
 
 
@@ -322,17 +472,23 @@ func _final_duel(m: DemonBossMove, target: Node3D) -> void:
 	beat(own().plant_windup, func() -> void:
 		show_blow()
 		_sound_blow()
+		EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
 		_plant_swords()
 		_tie_swords(m.duration)
-		take_pose(&"gather", m.duration)
+		take_pose(&"gather", own().gather_raise)
+		charge_on("Body", m.duration, 3.2, BREAST)
 		channeling = true
+		_pulse_left = 0.0
 		_channel_from = move_time
 		_bar = CAST_BAR.instantiate() as DemonCastBar
 		add_child(_bar)
 		_bar.position.y = BAR_HEIGHT
 		_bar.scale = Vector3.ONE * BAR_SCALE)
 	var done := own().plant_windup + m.duration
-	beat(done, _end_channel)
+	beat(done, func() -> void:
+		_end_channel()
+		_ripple(feet() + Vector3.UP * HEART, 7.0))
+	# Its arms stay up between the two: see CARRIED_POSES.
 	strike(done, m, func() -> DemonArea: return ground_of(m, target))
 
 
@@ -351,18 +507,24 @@ func _on_sword_broken(sword: DemonProp) -> void:
 		return
 	# Only the move is lost: it fights on at once.
 	_end_channel()
+	_drop_pose()
+	_drop_charges()
 	_beats.clear()
 	_ends_at = move_time
 
 
 func _end_channel() -> void:
 	channeling = false
-	_drop_pose()
 	if is_instance_valid(_bar):
 		_bar.queue_free()
 	_bar = null
 	for sword: Variant in _threads.keys():
 		_cut_thread(sword)
+	for tie: Variant in _ties:
+		if is_instance_valid(tie):
+			(tie as DemonBeam).snap_off()
+	_ties.clear()
+	_burn_low(0.0)
 	var standing := _swords.duplicate()
 	_swords.clear()
 	for sword: DemonProp in standing:
@@ -375,113 +537,292 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 
 
 #region Effects
-## The light runs up the sword that is about to cut.
+## The fire of the sword that is about to cut.
 func show_windup(m: DemonBossMove, area: DemonArea) -> void:
 	match m.id:
 		&"guard":
-			# The answer to a caught sword gathers at the point.
-			charge_on("Weapon", m.windup, 1.3, BLADES["Weapon"][1])
+			# The blow it caught runs up the blade from the hilt and is thrown back.
+			_glow_blade("Weapon", m.windup, 1.2, true)
 		&"pierce":
-			_glow_blade("Weapon", m.windup, 0.6)
+			_glow_blade("Weapon", m.windup, 1.0)
 			if area.shape == DemonArea.Shape.LINE:
-				charge_on("LegL", m.windup, 0.8, Vector3(0.0, -1.7, 0.0))
-				charge_on("LegR", m.windup, 0.8, Vector3(0.0, -1.7, 0.0))
+				AbyssSparks.gather(get_parent(), feet() + Vector3.UP * 0.4, 2.2, m.windup, 16, look_of_fx())
 			else:
-				# It turns at the end of its dash.
-				_ripple(feet() + Vector3.UP * SWEEP_HEIGHT, 1.8)
+				_show_pivot()
 		&"final_duel":
-			_glow_blade("Weapon", m.windup, 1.5)
-			charge_on("Weapon", m.windup, 2.4, BLADES["Weapon"][1])
+			_glow_blade("Weapon", m.windup, 1.6)
 		_:
-			_glow_blade("SecondSword" if m.pose == &"left_cut" else "Weapon", m.windup, 0.9 if m.pose == &"strike" else 0.55)
+			_glow_blade("SecondSword" if m.pose == &"left_cut" else "Weapon", m.windup, 1.2 if m.pose == &"strike" or _is_big(m) else 0.75)
+
+
+## The ground answers in show_hit, move by move: no spikes of its own accord.
+func burst(_area: DemonArea) -> void:
+	pass
 
 
 func show_hit(m: DemonBossMove, area: DemonArea) -> void:
 	_blows_left -= 1
-	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
 	match m.id:
 		&"sky_cleave":
-			return
+			_show_landing(area)
 		&"pierce" when area.shape == DemonArea.Shape.LINE:
-			DemonSweep.cut(get_parent(), over, area.way, area.reach, area.width * 0.7, look_of_fx(), own().dash_time)
+			_show_thrust(area)
 		&"sword_wave":
-			DemonSweep.arc(get_parent(), over, area.way, WAVE_SWEEP, 130.0, look_of_fx())
+			# The blade it sends off is the trail of this cut.
+			return
 		&"spin":
 			_show_turn(area, m.hits - 1 - _blows_left)
 		&"final_duel":
 			_show_final_cut(area)
 		&"three_cuts" when m.pose == &"strike":
-			DemonSweep.cut(get_parent(), over, area.way, area.reach, 1.3, look_of_fx())
+			_show_chop(area)
+		&"twin_flurry" when _is_big(m):
+			_show_cross(area)
 		_:
 			# Each cut runs the way its arm does, so one chain goes from side to side.
-			var side := 1.0 if m.pose == &"sweep" else -1.0
-			DemonSweep.arc(get_parent(), over, area.way, area.reach, area.arc_deg * side, look_of_fx())
+			_show_cut(area, 1.0 if m.pose == &"sweep" else -1.0, m.strength)
+	_cuts_shown += 1
 	if _blows_left == 0:
 		EventBus.screen_shake_requested.emit(own().ender_shake, &"boss")
 
 
-## One turn of the whirl: an arc of its own, each starting further round, the last one the widest.
+func _is_big(m: DemonBossMove) -> bool:
+	return m.id == &"twin_flurry" and _blows_left < own().flurry_big_cuts
+
+
+## One cut of a chain: a blade of its own shape, and the furrow its point leaves at the edge of the ground it covers.
+func _show_cut(area: DemonArea, side: float, weight: float) -> void:
+	var shape := CUT_SHAPES[_cuts_shown % CUT_SHAPES.size()]
+	var radius: float = area.reach * shape[1]
+	var arc: float = minf(area.arc_deg * shape[2], 170.0)
+	var middle := area.origin + Vector3.UP * (shape[4] as float)
+	AbyssBlade.sweep(get_parent(), middle, area.way, radius, arc * side, look_of_fx(), radius * (shape[3] as float), 0.5,
+			_kept_up(shape[0] * side, shape[4], radius, arc)).linger(0.24).with_embers(16)
+	_score(area, side, 0.45 + 0.2 * weight)
+
+
+func _score(area: DemonArea, side: float, weight: float) -> void:
+	AbyssRupture.scored(get_parent(), area.origin, area.way, area.reach * 0.93, area.arc_deg * 0.92 * side, look_of_fx(), weight) \
+			.with_stones(4, 5, area.way).smoulder(0.8)
+
+
+## A lean no steeper than keeps the low end of a blade over the ground.
+func _kept_up(lean: float, height: float, radius: float, arc_deg: float) -> float:
+	var aside := radius * sin(minf(deg_to_rad(arc_deg) * 0.5, PI * 0.5))
+	var most := rad_to_deg(asin(clampf((height - 0.3) / maxf(aside, 0.1), 0.0, 1.0)))
+	return clampf(lean, -most, most)
+
+
+## Straight down in front of it: the blade comes over its head, and the ground splits away from where it falls.
+func _show_chop(area: DemonArea) -> void:
+	var radius := area.reach * 0.68
+	AbyssBlade.sweep(get_parent(), area.origin + Vector3.UP * 1.6, area.way, radius, 125.0, look_of_fx(), radius * 0.4, 0.55, 90.0, 0.12, 42.0) \
+			.linger(0.3).with_embers(16, 9.0)
+	AbyssRupture.along(get_parent(), area.origin + area.way * 1.4, area.way, area.reach - 1.4, look_of_fx(), 1.05) \
+			.with_stones(10, 14, area.way).with_embers(18, 5).smoulder(1.5)
+
+
+## The two that end the flurry lie across each other. The first hangs until the second is there, and where they meet the
+## force flies out.
+func _show_cross(area: DemonArea) -> void:
+	var is_last := _blows_left == 0
+	var side := -1.0 if is_last else 1.0
+	var radius := area.reach * 0.62
+	var middle := area.origin + Vector3.UP * 2.3 + area.way * area.reach * 0.18
+	AbyssBlade.sweep(get_parent(), middle, area.way, radius, 110.0 * side, look_of_fx(), radius * 0.36, 0.7,
+			_kept_up(CROSS_LEAN * side, 2.3, radius, 110.0)).linger(0.35).held(0.12 if is_last else CROSS_HOLD).with_embers(20, 9.0)
+	_score(area, side, 0.7)
+	if not is_last:
+		return
+	var heart := middle + area.way * radius * 0.95
+	_ripple(heart, 4.0)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, heart, area.way + Vector3.UP * 0.3, 26, look_of_fx(), 13.0, 50.0, 0.4)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, heart, area.way + Vector3.UP * 0.2, 22, look_of_fx(), 12.0, 60.0, 0.3)
+	var from := area.origin + area.way * area.reach * 0.35
+	AbyssRupture.burst(get_parent(), from, area.reach * 0.6, 2, look_of_fx(), 0.95, area.way, 100.0).with_stones(8, 10, area.way).smoulder(1.2)
+
+
+## The dash: a lance of light along it, dust drawn after, sparks where the point goes in.
+func _show_thrust(area: DemonArea) -> void:
+	AbyssBlade.thrust(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, area.way, area.reach, area.width * 0.8, look_of_fx(), 0.6,
+			own().dash_time * 0.8).linger(0.25).with_embers(18, 12.0)
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for i in 8:
+		points.append(area.point_at((i + 0.5) / 8.0, 0.7 if i % 2 == 0 else -0.7) + Vector3.UP * 0.25)
+		ways.append((area.way * 0.9 + Vector3.UP * 0.35).normalized())
+	AbyssSparks.throw_from(get_parent(), AbyssSparks.Kind.SMOKE, points, ways, 16, look_of_fx(), 5.0, 15.0)
+	AbyssRupture.along(get_parent(), area.origin + area.way, area.way, area.reach - 1.0, look_of_fx(), 0.55, own().dash_time * 0.8) \
+			.with_stones(4, 6, area.way).smoulder(0.8)
+	var who := hero()
+	if who != null and area.touches(who.global_position, 0.5):
+		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, who.global_position + Vector3.UP * 1.2, area.way, 26, look_of_fx(), 16.0, 22.0)
+
+
+## It brakes and turns at the end of its dash: a small sickle round its feet.
+func _show_pivot() -> void:
+	AbyssBlade.sweep(get_parent(), feet() + Vector3.UP * 0.7, _facing(), 2.0, -230.0, look_of_fx(), 0.7, 0.3, 0.0, 0.2).linger(0.25).with_embers(14, 5.0)
+	DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.2, look_of_fx(), 8, 1.2)
+
+
+## Afterimages along a dash or a leap.
+func _leave_ghosts(start: float, seconds: float) -> void:
+	for i in GHOSTS:
+		beat(start + seconds * i / GHOSTS, _leave_ghost)
+
+
+func _leave_ghost() -> void:
+	var model := get_node_or_null(^"Model") as Node3D
+	if model == null or in_dark:
+		return
+	var ghost := Ghost.new()
+	get_parent().add_child(ghost)
+	ghost.stand_in_for(model, GHOST_TIME)
+
+
+## One turn of the whirl. Each starts further round, stands at another height and is deeper than the one before, so it
+## winds up like a storm; the last one throws a low wave out over the ground.
 func _show_turn(area: DemonArea, index: int) -> void:
-	var last := _blows_left == 0
+	var is_last := _blows_left == 0
 	var way := _facing().rotated(Vector3.UP, TAU * index / 3.0)
-	DemonSweep.arc(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, way, area.reach, -320.0 if last else -210.0,
-			look_of_fx(), 0.2, 1.5 if last else 0.8)
+	var share := spin_share()
+	var height := 0.9 + 0.55 * (index % 3)
+	var lean := [6.0, -9.0, 3.0][index % 3] as float
+	# Hung on the boss: it walks while it turns.
+	AbyssBlade.sweep(get_parent(), area.origin + Vector3.UP * height, way, area.reach * (1.0 if is_last else 0.82 + 0.06 * (index % 3)),
+			-320.0 if is_last else -230.0, look_of_fx(), lerpf(0.9, 1.7, share), lerpf(0.35, 0.65, share),
+			_kept_up(lean, height, area.reach, 180.0), 0.24).linger(0.34 if is_last else 0.16).carried_by(self).with_embers(roundi(lerpf(10.0, 18.0, share)))
+	# Dust and embers drawn round its feet the way it turns.
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for i in 10:
+		var out := way.rotated(Vector3.UP, TAU * i / 10.0)
+		points.append(area.origin + out * area.reach * 0.5 + Vector3.UP * 0.2)
+		ways.append((out.cross(Vector3.DOWN) + out * 0.3 + Vector3.UP * 0.35).normalized())
+	AbyssSparks.throw_from(get_parent(), AbyssSparks.Kind.SMOKE, points, ways, roundi(lerpf(6.0, 12.0, share)), look_of_fx(), 5.0, 12.0)
+	if not is_last:
+		return
+	AbyssShock.roll(get_parent(), area.origin + Vector3.UP * 0.05, area.reach * 1.15, look_of_fx(), 0.8, 0.4)
+	AbyssRupture.burst(get_parent(), area.origin, area.reach * 0.8, 7, look_of_fx(), 0.6).with_stones(8, 10)
 
 
-## Both hands down: one upright streak where the blade falls.
-func _show_fall() -> void:
-	var streak := DemonBeam.link(get_parent(), self, self, look_of_fx(), 0.35, 0.8)
-	var ahead := _facing() * own().leap_short
-	streak.set_lifts(ahead + Vector3.UP * (own().leap_height + 2.0), ahead + Vector3.UP * 0.1)
+## Both hands down: the streak of the sword is there before the blow is.
+func _show_fall(at: Vector3) -> void:
+	var way := _facing()
+	AbyssBlade.sweep(get_parent(), at + Vector3.UP * 2.4 - way * 2.2, way, 4.6, 135.0, look_of_fx(), 1.7, 0.6, 90.0, 0.13, 48.0) \
+			.linger(0.4).with_embers(20, 12.0)
 
 
-## The cut across the whole ground, and the scar it leaves down its middle for a moment.
+## The cleave comes down: a low cone of fire under a pillar with a white heart, stones thrown out all round, and the cut in
+## the ground that glows on after everything else is gone.
+func _show_landing(area: DemonArea) -> void:
+	var look := look_of_fx()
+	var at := area.origin
+	var way := _facing()
+	AbyssFire.rise(get_parent(), at, 1.7, area.reach * 0.62, look, 0.5)
+	AbyssFire.rise(get_parent(), at, 7.0, 1.0, look, 0.75)
+	AbyssShock.roll(get_parent(), at + Vector3.UP * 0.05, area.reach, look, 0.9, 0.35)
+	AbyssRupture.burst(get_parent(), at, area.reach, 8, look, 1.0).with_stones(14, 24).with_embers(24, 6).smoulder(1.3)
+	AbyssRupture.along(get_parent(), at - way * area.reach * 0.85, way, area.reach * 1.7, look, 1.3, 0.08).smoulder(2.6)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at + Vector3.UP * 0.4, Vector3.UP, 26, look, 14.0, 55.0, 0.6)
+
+
+## Fire and black smoke roll off it while it is in the air.
+func _trail_fire(on: bool) -> void:
+	if on and _wake.is_empty():
+		for kind: AbyssSparks.Kind in [AbyssSparks.Kind.EMBER, AbyssSparks.Kind.SMOKE]:
+			var trail := AbyssSparks.stream(get_node(^"Model"), kind, 26 if kind == AbyssSparks.Kind.EMBER else 14, look_of_fx())
+			trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			trail.emission_sphere_radius = 0.9
+			trail.position = Vector3.UP * 2.2
+			trail.tangential_accel_min = 6.0
+			trail.tangential_accel_max = 12.0
+			trail.initial_velocity_min = 0.5
+			trail.initial_velocity_max = 2.0
+			_wake.append(trail)
+	for trail in _wake:
+		trail.flow(on)
+
+
+## The cut across the whole ground: fire bursts out of its body, three blades one inside the other sweep past, broken
+## swords fly on the way it went, and the ground splits open in a fan with crystal forced out along the push.
 func _show_final_cut(area: DemonArea) -> void:
-	DemonSweep.arc(get_parent(), area.origin + Vector3.UP * SWEEP_HEIGHT, area.way, area.reach, area.arc_deg, look_of_fx(), 0.25, 3.5).linger(0.4)
-	var scar := DemonSweep.cut(get_parent(), area.origin + Vector3.UP * 0.1, area.way, area.reach, 0.8, look_of_fx(), 0.2).linger(1.3)
-	ShaderParams.set_param(scar, &"tail", 1.5)
+	var look := look_of_fx()
+	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	AbyssFire.rise(get_parent(), feet(), 6.0, 1.7, look, 0.7)
+	AbyssShock.roll(get_parent(), feet() + Vector3.UP * 0.05, area.reach * 0.75, look, 1.2, 0.45)
+	AbyssBlade.sweep(get_parent(), over + Vector3.UP * 0.5, area.way, area.reach, area.arc_deg, look, 4.2, 1.3, 4.0, 0.26) \
+			.linger(0.5).with_embers(34, 13.0).with_chips(30, 15.0)
+	AbyssBlade.sweep(get_parent(), over + Vector3.UP * 1.2, area.way, area.reach * 0.72, area.arc_deg * 0.9, look, 2.2, 0.8, 11.0, 0.22).linger(0.4).after(0.05)
+	AbyssBlade.sweep(get_parent(), over, area.way, area.reach * 0.5, area.arc_deg * 1.1, look, 1.5, 0.6, -6.0, 0.2).linger(0.35).after(0.09)
+	AbyssRupture.burst(get_parent(), area.origin + area.way * 1.2, area.reach - 1.2, 7, look, 1.25, area.way, area.arc_deg * 0.9) \
+			.with_stones(22, 30, area.way).with_crystals(16, area.way, 2.9).with_embers(34, 10).smoulder(2.4)
+	AbyssRupture.scored(get_parent(), area.origin, area.way, area.reach * 0.93, area.arc_deg * 0.95, look, 0.9, 0.24).smoulder(1.8)
 	EventBus.screen_shake_requested.emit(own().final_shake, &"boss")
 
 
+## Steel on steel: sparks fly back from where the sword was caught.
 func _show_parry() -> void:
 	var who := hero()
 	var way := _way_to(who) if who != null else _facing()
-	_ripple(feet() + way * 1.4 + Vector3.UP * 2.0, 2.6)
+	var at := feet() + way * 1.5 + Vector3.UP * 2.0
+	_ripple(at, 3.2)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, way + Vector3.UP * 0.35, 26, look_of_fx(), 13.0, 48.0)
 
 
-func _ripple(at: Vector3, width: float) -> void:
+func _ripple(at: Vector3, width: float, look: DemonFxLook = null) -> void:
 	var ring := ParryRipple.new()
 	get_parent().add_child(ring)
-	ring.play(at, look_of_fx(), width)
+	ring.play(at, look if look != null else look_of_fx(), width)
 
 
-func _glow_blade(part_name: String, seconds: float, thickness: float) -> void:
+## The fire of one of its swords, made the first time it burns.
+func _fire_of(part_name: String) -> AbyssBladeFire:
+	if _fires.has(part_name):
+		return _fires[part_name]
 	var part := find_child(part_name, true, false) as Node3D
 	if part == null:
-		return
-	var glow := BladeGlow.new()
-	part.add_child(glow)
-	glow.run(BLADES[part_name][0], BLADES[part_name][1], seconds, look_of_fx(), thickness)
-	_glows.append(glow)
+		return null
+	_fires[part_name] = AbyssBladeFire.hang_on(part, BLADES[part_name][0], BLADES[part_name][1], look_of_fx())
+	return _fires[part_name]
+
+
+func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bool = false) -> void:
+	var fire := _fire_of(part_name)
+	if fire != null:
+		fire.charge(seconds, strength, runs_up)
+
+
+func _burn_low(strength: float) -> void:
+	var fire := _fire_of("Weapon")
+	if fire != null:
+		fire.burn_low(strength)
 
 
 func _drop_charges() -> void:
 	super()
-	for glow: Variant in _glows:
-		if is_instance_valid(glow):
-			(glow as BladeGlow).stop()
-	_glows.clear()
+	for fire: AbyssBladeFire in _fires.values():
+		fire.put_out()
 
 
-## A crack under each planted sword and a thread from it to the sword held up, which fills with light meanwhile.
+## The planted swords crack the ground, are joined to one another, and each feeds a wound stream of power into its breast.
 func _tie_swords(seconds: float) -> void:
-	_glow_blade("Weapon", seconds, 1.1)
-	var held := find_child("Weapon", true, false) as Node3D
-	for sword in _swords:
-		DemonImpact.play(get_parent(), DemonArea.circle(sword.global_position, 1.2), look_of_fx(), 0.5)
-		var thread := DemonBeam.link(get_parent(), sword, held if held != null else self, look_of_fx(), seconds, THREAD_THIN)
-		thread.set_lifts(Vector3.UP * POMMEL, Vector3.ZERO)
-		_threads[sword] = thread
+	_burn_low(0.7)
+	for i in _swords.size():
+		var sword := _swords[i]
+		var next := _swords[(i + 1) % _swords.size()]
+		AbyssRupture.burst(get_parent(), sword.global_position, 1.8, 5, look_of_fx(), 0.8).with_stones(5, 8).smoulder(2.0)
+		var between := (next.global_position - sword.global_position) * Vector3(1.0, 0.0, 1.0)
+		AbyssRupture.along(get_parent(), sword.global_position, between.normalized(), between.length(), look_of_fx(), 0.55, 0.4).smoulder(seconds)
+		# Into its body, not the hand that holds the sword.
+		_threads[sword] = _stream_between(sword, self, seconds, THREAD_THIN, Vector3.UP * HEART)
+		_ties.append(_stream_between(sword, next, seconds, THREAD_THIN * 0.7, Vector3.UP * POMMEL))
+
+
+func _stream_between(from: Node3D, to: Node3D, seconds: float, thick: float, to_lift: Vector3) -> DemonBeam:
+	var stream := DemonBeam.link(get_parent(), from, to, look_of_fx(), seconds, thick).wind(STREAM_LOOK, look_of_fx())
+	stream.set_lifts(Vector3.UP * POMMEL, to_lift)
+	return stream
 
 
 func _cut_thread(sword: Variant) -> void:
@@ -497,12 +838,37 @@ func _update_state(delta: float) -> void:
 	super(delta)
 	if guarding:
 		_turn_toward_target(delta)
+	if spinning:
+		_whirl_on()
 	if channeling and move != null:
 		var share := (move_time - _channel_from) / maxf(move.duration, 0.01)
 		_bar.show_progress(share)
+		_beat_heart(delta, share)
 		for thread: Variant in _threads.values():
 			if is_instance_valid(thread):
 				(thread as DemonBeam).width = lerpf(THREAD_THIN, THREAD_THICK, clampf(share, 0.0, 1.0))
+
+
+## Rings run out of its body as it fills up, closer together toward the end, never more than two a second.
+func _beat_heart(delta: float, share: float) -> void:
+	_pulse_left -= delta
+	if _pulse_left > 0.0:
+		return
+	_pulse_left = lerpf(1.5, 0.5, share)
+	var heart := feet() + Vector3.UP * HEART
+	_ripple(heart, lerpf(2.5, 5.5, share))
+	# Every beat draws power in and shakes embers off its body.
+	AbyssSparks.gather(get_parent(), heart, lerpf(3.0, 4.5, share), _pulse_left, roundi(lerpf(10.0, 22.0, share)), look_of_fx())
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.MOTE, heart, Vector3.UP, roundi(lerpf(6.0, 16.0, share)), look_of_fx(), 5.0, 80.0, 0.6)
+	if share > 0.55:
+		AbyssRupture.burst(get_parent(), feet(), lerpf(1.5, 3.2, share), 5, look_of_fx(), share * 0.7).with_stones(3, 6)
+
+
+func take_pose(pose_name: StringName, windup: float) -> void:
+	super(pose_name, windup)
+	if CARRIED_POSES.has(pose_name):
+		pose_wind = 1.0
+		_pose_to = _pose_from
 
 
 func _drop_pose() -> void:
@@ -514,6 +880,8 @@ func _on_cut(cut: DemonBossMove) -> void:
 	super(cut)
 	guarding = false
 	spinning = false
+	_spin_ground = null
+	_stop_flying()
 	lift = 0.0
 	_end_channel()
 	for thing in placed():

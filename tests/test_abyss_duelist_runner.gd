@@ -102,13 +102,16 @@ func test_chains() -> void:
 	marks = 0
 	start(&"twin_flurry")
 	var flurry := boss.move
-	await after(flurry.gap * 2.0 + flurry.windup + 0.05)
-	var before := marks
+	var reaches: Array[float] = []
+	var on_reach := func(_k: StringName, _o: Vector3, _f: Vector3, reach: float, _a: float, _w: float, _t: float) -> void: reaches.append(reach)
+	EventBus.melee_telegraph_started.connect(on_reach)
 	hp = hero_hp()
-	await after(flurry.gap * 3.0 + boss.own().flurry_pause - 0.15)
-	assert_true(before == 3 and marks == 3 and hero_hp() == hp, "the flurry rests after three cuts")
+	await after(flurry.windup + flurry.gap * 2.0 + 0.05)
+	assert_true(marks >= 3 and hero_hp() < hp, "the flurry does not rest between its cuts")
 	await until(func() -> bool: return boss.move == null, 10.0)
-	assert_true(marks == 6 and hero_hp() < hp, "then makes three more")
+	EventBus.melee_telegraph_started.disconnect(on_reach)
+	assert_true(marks == 5 and reaches.size() == 4, "five cuts in all")
+	assert_true(reaches[1] < reaches[2] and is_equal_approx(reaches[2], reaches[3]), "and the last two reach farther")
 	assert_true(await whiffs(&"twin_flurry"), "who walks off is not hit by it")
 	await clean()
 
@@ -169,13 +172,29 @@ func test_wave() -> void:
 func test_trap() -> void:
 	await meet(3.0)
 	var from := boss.global_position
-	await play(boss, &"backstep_trap")
+	await _step_back()
 	var traps := left("DuelistTrap")
 	assert_true(traps.size() == 1 and flat((traps[0] as Node3D).global_position, from) < 0.5, "it leaves a seal where it stood")
-	assert_true(flat(boss.global_position, commander.global_position) > 5.0, "and jumps back")
+	assert_true(boss.move != null and boss.move.id == &"sky_cleave", "and out of the jump back it leaps at once")
+	var seal := traps[0] as DuelistTrap
+	await until(func() -> bool: return boss.move == null, 6.0)
+	assert_true(flat(boss.global_position, seal.global_position if is_instance_valid(seal) else from) > 3.0, "over the commander, to the side away from the seal")
+	await until(func() -> bool: return not is_instance_valid(seal) or seal.is_set_off(), 1.5)
+	assert_true(not is_instance_valid(seal) or seal.is_set_off(), "so that the blow throws the commander into the seal")
+	await clean()
+	await meet(3.0)
+	await _step_back()
+	boss.stop_attack_sequence()
+	assert_true(left("DuelistTrap").all(func(trap: Node) -> bool: return trap.is_queued_for_deletion()), "a leap cut short takes the seal along")
+	await clean()
+	await meet(3.0)
+	from = boss.global_position
+	_lay_trap()
+	traps = left("DuelistTrap")
 	await frames(40)
 	var hp := hero_hp()
-	assert_true(marks == 0 and not (traps[0] as DuelistTrap).is_set_off(), "the seal waits")
+	marks = 0
+	assert_true(not (traps[0] as DuelistTrap).is_set_off(), "the seal waits")
 	commander.global_position = from
 	await until(func() -> bool: return marks == 1, 2.0)
 	assert_true(marks == 1 and hero_hp() == hp, "stepped on it warns")
@@ -184,7 +203,7 @@ func test_trap() -> void:
 	await clean()
 	await meet(3.0)
 	from = boss.global_position
-	await play(boss, &"backstep_trap")
+	_lay_trap()
 	hp = hero_hp()
 	await frames(30)
 	commander.global_position = from
@@ -192,11 +211,24 @@ func test_trap() -> void:
 	commander.global_position = at(30.0, LANE - 40.0)
 	await until(func() -> bool: return left("DuelistTrap").is_empty(), 3.0)
 	assert_true(marks == 1 and hero_hp() == hp, "who runs on is not hit")
-	await play(boss, &"backstep_trap")
+	_lay_trap()
 	marks = 0
 	await until(func() -> bool: return left("DuelistTrap").is_empty(), 12.0)
 	assert_true(left("DuelistTrap").is_empty() and marks == 0, "left alone it fades")
 	await clean()
+
+
+## Plays the backstep up to the leap that follows it.
+func _step_back() -> void:
+	start(&"backstep_trap")
+	await until(func() -> bool: return boss.move == null or boss.move.id == &"sky_cleave", 5.0)
+
+
+## A seal at its feet without the moves round it.
+func _lay_trap() -> void:
+	var trap := AbyssDuelist.TRAP.instantiate() as DuelistTrap
+	boss.place(trap, boss.feet())
+	trap.lay(boss, boss.boss().find_move(&"backstep_trap"), boss.own())
 
 
 func test_duel() -> void:
@@ -242,9 +274,27 @@ func test_leap_and_spin() -> void:
 	assert_true(marks == 1 and not boss.spinning, "the whirl is marked")
 	await after(spin.windup + 0.1)
 	var first := hero_hp()
+	var one_turn := hp - first
 	assert_true(boss.spinning and first < hp, "then it turns")
+	assert_true(spin.gap * (spin.hits - 1) > 3.0, "for more than three seconds")
+	commander.global_position = at(30.0, LANE) + (at(30.0, LANE) - boss.feet()).normalized() * 4.0
+	var stood := boss.feet()
+	await frames(20)
+	var slow := flat(boss.feet(), stood)
+	assert_true(slow > 0.6 and flat(boss._spin_ground.origin, boss.feet()) < 0.3, "walking after the commander, its mark with it")
+	await after(spin.windup + spin.gap * (spin.hits - 2))
+	stood = boss.feet()
+	commander.global_position = boss.global_position + (at(30.0, LANE) - boss.feet()).normalized() * 6.0
+	await frames(20)
+	var fast := flat(boss.feet(), stood)
+	assert_true(fast > slow * 1.4, "faster and faster (%.1f m, then %.1f m in as long)" % [slow, fast])
 	await until(func() -> bool: return boss.move == null, 6.0)
-	assert_true(hp - hero_hp() == (hp - first) * spin.hits and not boss.spinning, "hitting as often as it says")
+	assert_true(hero_hp() < first and not boss.spinning, "and stops after its last turn")
+	await clean()
+	await meet(2.5)
+	hp = hero_hp()
+	await play(boss, &"spin")
+	assert_true(hp - hero_hp() == one_turn * spin.hits, "it hits whoever stays as often as it says")
 	assert_true(await whiffs(&"spin"), "who walks off is not hit")
 	await clean()
 

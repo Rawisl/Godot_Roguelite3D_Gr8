@@ -5,9 +5,9 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/rim_color = Color(1, 0.75, 0.2, 0.9)
-shader_parameter/fill_color = Color(1, 0.6, 0.15, 0.05)
-shader_parameter/runner_color = Color(1, 0.96, 0.8, 1)
-shader_parameter/line_width = 0.014
-shader_parameter/inner = 0.91
-shader_parameter/runner_tail = 0.16
+shader_parameter/rim_color = Color(1, 0.62, 0.12, 0.95)
+shader_parameter/fill_color = Color(0.28, 0.05, 0.02, 0.28)
+shader_parameter/runner_color = Color(1, 0.95, 0.78, 1)
+shader_parameter/wrath_color = Color(1, 0.16, 0.08, 1)
+shader_parameter/signs = 20.0
+shader_parameter/sigil_alpha = 0.22

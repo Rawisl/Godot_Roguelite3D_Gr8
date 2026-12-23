@@ -1094,10 +1094,10 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | brood_queen_guard | `#59FFCC` mờ 38% | Vòm che rồng non của Long hậu | `art/materials/brood_queen_guard.tres` |
 | brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
 | brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
-| abyss_duelist_rim | `#FF141F` | Viền khi Kiếm quỷ vực sâu thủ thế | `art/materials/abyss_duelist_rim.tres` |
 | abyss_duelist_seal | viền `#BF33FF` 80%, nền `#4D0880` 22%, lúc nổ `#F5DBFF` | Dấu ấn của Lùi bẫy | `art/materials/abyss_duelist_seal.tres` |
-| abyss_duelist_ring | viền `#FFBF33` 90%, nền `#FF9926` 5%, vạch chạy `#FFF5CC` | Vòng Thách đấu | `art/materials/abyss_duelist_ring.tres` |
-| abyss_duelist_echo | thân `#731FB3`, viền `#D973FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
+| abyss_duelist_ring | viền `#FF9E1F`, nền `#470D05` 28%, sáng `#FFF2C7`; khi chỉ huy ra ngoài `#FF2914` | Mặt đất vòng Thách đấu: mép cháy, dấu kiếm xoay, hai kiếm chéo | `art/materials/abyss_duelist_ring.tres` |
+| abyss_duelist_fence | lấy từ look của vòng, lúc nổi giận lấy từ look `abyss` | Màn lửa và kiếm cắm quanh vòng Thách đấu, dây lửa giữ người ra ngoài | `art/materials/abyss_duelist_fence.tres` (`calm_height`, `wrath_height`, `strength`), `abyss_duelist_ring_sword.tres`, `entities/enemy/demon/boss/abyss_duelist/duel_look.tres` |
+| abyss_duelist_echo | thân `#1F053D`, viền `#CC66FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
 | demon_lord_plate | `#262133` | Giáp của Chúa quỷ | `art/materials/demon_lord_plate.tres` |
 | demon_lord_ghost | `#802ED9` mờ 50% | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_ghost.tres` |
 | demon_lord_fire | viền `#B833FF`, nền `#12031F` mờ 72% | Lửa đen của Chúa quỷ | `art/materials/demon_lord_fire.tres` |
@@ -1145,7 +1145,16 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | chained_dragon_post | viền `#FF9933`, nền `#1A0D0A` | Điểm cắm Cọc xích | `art/materials/chained_dragon_post.tres` |
 | chained_dragon_bond_ring | viền `#990D1F`, nền `#08030A` | Vòng dưới quỷ bị nối và chỉ huy bị móc | `art/materials/chained_dragon_bond_ring.tres` |
 | chained_dragon_dive_shadow | `#050305` | Bóng dưới Bổ nhào | `art/materials/chained_dragon_dive_shadow.tres` |
-| abyss_duelist_fx | lấy từ look `abyss` | Gợn phản đòn, sóng kiếm | `art/materials/abyss_duelist_ripple.tres`, `art/materials/abyss_duelist_wave.tres` |
+| abyss_duelist_fx | lấy từ look `abyss` | Gợn phản đòn; sóng kiếm của Chúa quỷ | `art/materials/abyss_duelist_ripple.tres`, `art/materials/abyss_duelist_wave.tres` |
+| abyss_blade | lấy từ look của chiêu | Lưỡi chém khối 3D: lõi, thân, sống tối, mép rách | `art/materials/abyss_blade.tres` (`heat`, `core_width`, `ink_from`, `torn`) |
+| abyss_ground | lấy từ look của chiêu | Vết nứt và ánh sáng trào lên từ khe | `art/materials/abyss_rift.tres` (`hot_width`), `art/materials/abyss_gush.tres` (`strength`, `rise_time`, `sink_time`) |
+| abyss_stone | đá `#211C26`, mặt sáng `#6B5C7A` | Đất bật và đá văng | `art/materials/abyss_stone.tres` (`foot_heat`) |
+| abyss_crystal | thân `#0D040A`, mặt sáng `#381424`, ánh lấy từ look | Gai tinh thể, kiếm nhỏ bay trên ấn bẫy | `art/materials/abyss_crystal.tres` (`crystal`, `foot_heat`) |
+| abyss_fire | lấy từ look của chiêu | Cột lửa, lửa bùng từ thân, lửa bám lưỡi kiếm | `art/materials/abyss_fire.tres`, `art/materials/abyss_fire_core.tres`, `art/materials/abyss_blade_fire.tres` (`tongues`, `swell`, `torn`, `reach`) |
+| abyss_aura | lấy từ look `abyss` | Vết nứt sáng trên lưỡi kiếm lúc nén lửa, trên giáp lúc thủ thế | `art/materials/abyss_aura_blade.tres`, `art/materials/abyss_aura_armour.tres` (`crack_width`, `vein_strength`, `rim_strength`) |
+| abyss_stream | lấy từ look của chiêu | Dòng năng lượng xoắn ở Đấu cuối, dây lửa của Thách đấu | `art/materials/abyss_stream.tres` (`twist`, `apart`, `strand_width`) |
+| abyss_bits | lấy từ look của chiêu | Tàn lửa, mảnh vỡ, sóng đất thấp | `art/materials/abyss_ember.tres`, `art/materials/abyss_chip.tres` (`brightness`), `art/materials/abyss_shock.tres` |
+| abyss_duelist_ghost | thân `#21030D`, viền `#FF3847` | Bóng để lại khi lao, nhảy, lùi | `art/materials/abyss_duelist_ghost.tres` |
 | demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_flame.tres`, `art/materials/demon_lord_dark.tres` |
 | demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |
 | demon_hierophant_drain | viền `#FF1F33`, mạch `#D90A24`, nền `#73000F` 30% | Vòng tế lúc hút máu | `art/materials/demon_hierophant_drain.tres` |
