@@ -6,3 +6,6 @@
 script = ExtResource("1_skill")
 cooldown = 0.0
 cast_range = 0.0
+aura_radius = 5.0
+heal_rate = 0.02
+heal_tick = 0.5

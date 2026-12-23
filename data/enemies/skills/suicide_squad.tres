@@ -5,3 +5,12 @@
 [resource]
 script = ExtResource("1_skill")
 cooldown = 0.0
+cast_range = 5.0
+fuse_after = 1.5
+crouch_time = 0.5
+leap_time = 0.6
+leap_height = 2.0
+fire_radius = 2.5
+fire_seconds = 4.0
+fire_tick = 0.5
+fire_damage = 0.15
