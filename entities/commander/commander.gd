@@ -247,6 +247,8 @@ var _spin_loop_left: float = 0.0
 
 # Dodge state
 var is_dodging: bool = false
+## Seconds left in which no skill can be cast (the spore fiend's cloud).
+var silenced_left := 0.0
 var _dodge_timer: float = 0.0
 var _dodge_cooldown_timer: float = 0.0
 var _dodge_trail: DodgeTrail
@@ -526,6 +528,10 @@ func has_iframe() -> bool:
 
 
 ## Nothing outside can hurt or target the commander in the fortress quarter.
+func silence(seconds: float) -> void:
+	silenced_left = maxf(silenced_left, seconds)
+
+
 func is_untouchable() -> bool:
 	return is_in_town()
 
@@ -682,6 +688,7 @@ func _physics_process(delta: float) -> void:
 		_recover_from_fall()
 
 	_update_cooldowns_and_timers(delta)
+	silenced_left = maxf(0.0, silenced_left - delta)
 	_refresh_aura()
 
 	if is_in_town():
@@ -1074,7 +1081,7 @@ func auto_skill_spot(slot: int) -> Vector3:
 func can_cast_skill(slot: int, early_by := 0.0) -> bool:
 	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog() or is_hazard_held():
 		return false
-	if skill_runner == null or not skill_runner.can_use(slot):
+	if silenced_left > 0.0 or skill_runner == null or not skill_runner.can_use(slot):
 		return false
 	return _command_busy_left(SkillRunner.SLOT_IDS[slot]) <= early_by
 
@@ -1087,7 +1094,7 @@ func cast_phone_skill(slot: int, point: Vector3) -> void:
 	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 
 func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3.INF) -> void:
-	if is_dodging or is_using_skill or is_stunned:
+	if is_dodging or is_using_skill or is_stunned or silenced_left > 0.0:
 		return
 	if health != null and health.hp <= 0:
 		return

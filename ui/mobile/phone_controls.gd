@@ -746,6 +746,10 @@ func _interact_now() -> StringName:
 	var gate := get_node_or_null(^"../TownGatePrompt")
 	if gate != null and gate.call(&"can_interact"):
 		return gate.call(&"interact_label")
+	# Things on the field worked with the same button, such as a stone thrower.
+	for prompt in get_tree().get_nodes_in_group(&"interact_prompt"):
+		if prompt.call(&"can_interact"):
+			return prompt.call(&"interact_label")
 	return &""
 
 
