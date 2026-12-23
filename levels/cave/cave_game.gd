@@ -12,6 +12,8 @@ extends Node
 ## - Previews (F6): levels/cave/enemies/preview/cave_enemy_preview.tscn. Tests: tests/test_cave_enemies_runner.tscn.
 
 const CAVE_LEVEL := preload("res://levels/cave/cave_level.tscn")
+const CaveBoss := preload("res://levels/cave/enemies/cave_boss.gd")
+const BreakCutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
 const WAVES := preload("res://levels/cave/waves/cave_wave_script.tres")
 const TABLE := preload("res://levels/cave/waves/cave_wave_table.tres")
 ## Spawner id -> unit scene. The campaign ids are here too, so that what a boss summons comes out
@@ -68,6 +70,11 @@ static func dress_run(main: Node) -> void:
 	# The run scene points the spawner at the arena's marker.
 	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
 	dress_waves(main.get_node(^"Gameplay/WaveManager") as WaveManager)
+	# Stages the armour breaks of the cave's bosses, on the arena and in the Hazard room alike.
+	var stage := BreakCutscene.new()
+	stage.name = "BossBreakStage"
+	stage.add_to_group(CaveBoss.BREAK_STAGE)
+	holder.add_child(stage)
 
 
 ## Gives the run's spawner the cave's waves, monsters and bosses (also used by cave_run.tscn).

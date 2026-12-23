@@ -33,6 +33,10 @@ const Growths := preload("res://levels/cave/enemies/boss_growths.gd")
 ## Skin and glow mask of each form, made once and shared.
 static var _paint: Dictionary = {}
 static var _clips: Dictionary = {}
+## The clips only the lord of the abyss has.
+static var _abyss_clips: AnimationLibrary
+## The golem library of each other form: the ice golem's clips with a break of its own.
+static var _golem_clips: Dictionary = {}
 
 ## crystal or abyss for the other golem bosses; empty is the ice golem.
 @export var variant: StringName = &""
@@ -69,10 +73,29 @@ func _ready() -> void:
 	if _clips.is_empty():
 		_clips = Clips.libraries(_skeleton, String(model.get_path_to(_skeleton)), factor)
 	for library: StringName in _clips:
-		player.add_animation_library(library, _clips[library])
+		if library == &"golem" and variant != &"":
+			player.add_animation_library(library, _own_golem_clips(String(model.get_path_to(_skeleton))))
+		else:
+			player.add_animation_library(library, _clips[library])
+	if variant == &"abyss":
+		if _abyss_clips == null:
+			_abyss_clips = Clips.abyss_library(_skeleton, String(model.get_path_to(_skeleton)))
+		player.add_animation_library(&"abyss", _abyss_clips)
 	player.play(&"general/Idle_A")
 	if variant != &"":
 		Growths.dress(_skeleton, self, variant)
+
+
+func _own_golem_clips(path: String) -> AnimationLibrary:
+	if not _golem_clips.has(variant):
+		var shared: AnimationLibrary = _clips[&"golem"]
+		var own := AnimationLibrary.new()
+		for clip in shared.get_animation_list():
+			if clip != &"Break":
+				own.add_animation(clip, shared.get_animation(clip))
+		own.add_animation(&"Break", Clips.break_clip(_skeleton, path, variant))
+		_golem_clips[variant] = own
+	return _golem_clips[variant]
 
 
 ## Where the head is now, in the world.
@@ -84,11 +107,19 @@ func head_position() -> Vector3:
 
 ## Between a hand and the other, in the world: where it holds what it throws.
 func grip_position() -> Vector3:
+	var hands := hand_positions()
+	return (hands[0] + hands[1]) * 0.5
+
+
+## Its left and right hand, in the world.
+func hand_positions() -> Array[Vector3]:
 	if _skeleton == null:
-		return global_position + Vector3.UP * HEIGHT
-	var left := _skeleton.get_bone_global_pose(_skeleton.find_bone("B-hand.L")).origin
-	var right := _skeleton.get_bone_global_pose(_skeleton.find_bone("B-hand.R")).origin
-	return _skeleton.global_transform * ((left + right) * 0.5)
+		var over := global_position + Vector3.UP * HEIGHT
+		return [over, over]
+	var hands: Array[Vector3] = []
+	for bone: String in ["B-hand.L", "B-hand.R"]:
+		hands.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin)
+	return hands
 
 
 ## The stone skin cracks away: the crevices and eyes blaze from here on.
