@@ -90,7 +90,7 @@ func test_choice() -> void:
 	var near := _plain(&"near", DemonBossMove.Ground.SELF)
 	near.max_range = 5.0
 	var far := _plain(&"far", DemonBossMove.Ground.SELF)
-	far.min_range = 6.0
+	far.min_range = 5.0
 	far.max_range = 20.0
 	# From where a large boss stands it still reaches the barrier.
 	far.size = 8.0

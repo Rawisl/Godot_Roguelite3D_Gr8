@@ -12,7 +12,7 @@ const SPARK_LOOK := preload("res://art/materials/demon_ember.tres")
 ## Hot chains that show under the fire of its breath.
 const FIRE_CHAINS := preload("res://art/materials/chained_dragon_fire_chains.tres")
 ## Metres left between its middle and the commander when it stops before it, or hauls it in.
-const JAW_ROOM := 4.8
+const JAW_ROOM := 3.9
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()

@@ -6,7 +6,7 @@ extends Node3D
 
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
 ## Where the chains hold, in the dragon's own space and in the anchor's.
-const ANKLES: Array[Vector3] = [Vector3(1.9, 0.6, -2.4), Vector3(-1.9, 0.6, -2.4)]
+const ANKLES: Array[Vector3] = [Vector3(1.5, 0.5, -1.9), Vector3(-1.5, 0.5, -1.9)]
 const RING_HEIGHT := 1.35
 ## Metres past the chain at which the dragon was carried off, not walked: the anchor goes with it.
 const TORN_AWAY := 1.5

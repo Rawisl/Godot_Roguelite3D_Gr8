@@ -371,7 +371,7 @@ func _feed(m: DemonBossMove) -> void:
 		_ring_round(prey, 1.3, prey_material, m.windup)
 		_thread(prey, _part("Jaw"), FEED_LOOK, m.windup))
 	slide(0.0, m.windup, func() -> Vector3:
-		return feet() + _facing() * clear_way(_facing(), maxf(0.0, _flat_distance_to(prey) - 4.5)))
+		return feet() + _facing() * clear_way(_facing(), maxf(0.0, _flat_distance_to(prey) - 3.6)))
 	beat(m.windup, func() -> void:
 		_drop_mark()
 		if not is_instance_valid(prey) or prey.is_dead or _flat_distance_to(prey) > brood().bite_reach:

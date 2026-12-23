@@ -9,9 +9,9 @@ const TETHER := "res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.ts
 ## The moves that break a chain, by the stage that starts with them. Never picked: they are due.
 const BREAKS: Dictionary[int, StringName] = {2: &"break_leg_chain", 3: &"break_wing_chain"}
 ## Where a chain leaves its collar, in its own space.
-const COLLAR := Vector3(0.0, 4.0, 4.0)
+const COLLAR := Vector3(0.0, 3.2, 3.2)
 ## Metres its head reaches past its body, and the game seconds it shoots out in.
-const HEAD_REACH := 6.5
+const HEAD_REACH := 5.2
 const LUNGE_TIME := 0.14
 ## A strip that starts against a rock is still this long.
 const LEAST_STRIP := 2.0
@@ -19,13 +19,13 @@ const LEAST_STRIP := 2.0
 const LEAST_RUSH := 5.0
 const RUSH_PARTS := 5
 ## Metres its chains drag behind it in the rush.
-const DRAGGED := 4.0
+const DRAGGED := 3.2
 ## Where energy gathers, in the space of the jaw, of a front foot, and of a hind foot with its iron.
 const MOUTH := Vector3(0.0, 0.0, 1.5)
 const PAW := Vector3(0.0, -2.5, 1.3)
 const SHACKLE := Vector3(0.84, -2.0, -0.4)
 ## Where the links of the wing chain fly off from, in its own space.
-const WING_WRECK := Vector3(3.0, 4.2, -0.8)
+const WING_WRECK := Vector3(2.4, 3.4, -0.65)
 const POST_MARK := preload("res://art/materials/chained_dragon_post.tres")
 const HOLD_MARK := preload("res://art/materials/chained_dragon_bond_ring.tres")
 const DIVE_SHADOW := preload("res://art/materials/chained_dragon_dive_shadow.tres")

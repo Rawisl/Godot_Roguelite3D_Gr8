@@ -5,9 +5,10 @@
 
 [node name="ShadowDragonModel" type="Node3D" unique_id=1872088176]
 script = ExtResource("1_phx23")
-stride = 0.95
+arms_walk = true
 bob = 0.06
 tail_sway_deg = 10.0
 tail_level = 0.9
 
 [node name="Parts" parent="." unique_id=1710726764 instance=ExtResource("2_parts")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 0)
