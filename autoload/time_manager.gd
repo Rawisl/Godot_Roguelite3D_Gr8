@@ -156,6 +156,10 @@ func toggle_time_scale(level: int) -> bool:
 		return set_time_scale(SCALE_MIN)
 	return set_time_scale(level)
 
+## Gives a speed back even while paused, for what held it at x1 for a while (a staged moment).
+func restore_time_scale(level: int) -> void:
+	_apply_time_scale(clampi(level, SCALE_MIN, SCALE_MAX))
+
 ## Back to x1 even while paused, for automatic resets on state changes.
 func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)

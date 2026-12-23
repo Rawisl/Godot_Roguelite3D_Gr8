@@ -32,7 +32,7 @@ func _build() -> void:
 
 ## A stone stood on end and leaning out, hidden under the floor until raised.
 func _tooth(i: int, turn: float, radius: float, height: float) -> Dictionary:
-	var tooth := _piece(_kit[i % 4], 1.0, Vector3(1.15, height * 2.6, 1.15))
+	var tooth := _piece(_kit[i % mini(4, _kit.size())], 1.0, Vector3(1.15, height * 2.6, 1.15))
 	var out := Vector3(cos(turn), 0.0, sin(turn))
 	var node := tooth.node as Node3D
 	node.basis = Basis(out.cross(Vector3.DOWN).normalized(), randf_range(0.2, 0.42)) * Basis(Vector3.UP, randf() * TAU)

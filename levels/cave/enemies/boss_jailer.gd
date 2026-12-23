@@ -241,7 +241,6 @@ func _free_dash(cmd: Node3D) -> void:
 	if cmd == null or not cmd.has_method(&"ready_dodge_now"):
 		return
 	cmd.ready_dodge_now()
-	EventBus.skill_cooldown_changed.emit(&"dodge", 0.0, 1.0)
 
 
 func _tick_stomp() -> void:

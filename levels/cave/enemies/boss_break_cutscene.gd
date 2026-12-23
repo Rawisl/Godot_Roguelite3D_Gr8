@@ -97,7 +97,7 @@ var _clip := 0.0
 var _burst_time := 0.0
 var _out := INF
 var _burst_done := false
-## The voices set running through the pause, each with the mode it had.
+## The voices set running through the pause (AudioManager.keep_voices_through_pause).
 var _voices: Array = []
 var _screen := ColorRect.new()
 var _screen_material := ShaderMaterial.new()
@@ -117,8 +117,10 @@ var _shake_scale := 1.0
 var _flashes := true
 ## Hidden for the shot, to be shown again.
 var _hidden: Array[Node] = []
-## Effects born during the shot, which run although the battle stands.
-var _kept: Array[Node] = []
+## Effects born during the shot, which run although the battle stands: [node, the mode it had].
+var _kept: Array[Array] = []
+## The mode the boss's model had.
+var _model_mode := Node.PROCESS_MODE_INHERIT
 var _holder: Node
 var _bars: CanvasLayer
 var _top := ColorRect.new()
@@ -145,16 +147,18 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# Never leaves the battle frozen behind it.
+	# Never leaves the battle frozen or changed behind it. The speed is not given back: a run that is
+	# being left goes to x1 by itself.
 	if playing:
-		TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
+		playing = false
+		_give_back()
 
 
 ## Stages the break of boss. Does nothing while one runs, while the game is paused, or with motion
 ## reduced; the break then plays where it is.
 func play(boss: CaveBoss) -> void:
 	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
-			or GameState.get_setting(&"reduced_motion", false) == true:
+			or GameState.get_setting(&"reduced_motion", false) == true or not _can_stage(boss):
 		return
 	_previous = get_viewport().get_camera_3d()
 	if _previous == null:
@@ -181,6 +185,7 @@ func play(boss: CaveBoss) -> void:
 	# The blow that broke the armour has only just flashed it white, and that flash would hold.
 	get_tree().call_group(HitReactionManager.GROUP, &"end_flashes")
 	var model := boss.get_node(^"Model") as Node3D
+	_model_mode = model.process_mode
 	model.process_mode = Node.PROCESS_MODE_ALWAYS
 	_boss_yaw = boss.rotation.y + model.rotation.y
 	_holder = boss.get_parent()
@@ -198,6 +203,12 @@ func play(boss: CaveBoss) -> void:
 	_show_moment()
 
 
+## Only a break still on its way to the burst, on a boss that has what the shot needs.
+func _can_stage(boss: CaveBoss) -> bool:
+	return boss.is_inside_tree() and boss.is_burst_due() and boss.anim_player != null \
+			and String(boss.anim_player.current_animation).ends_with("/Break") and boss.has_node(^"Model")
+
+
 ## Ends the shot now and lets the battle run.
 func stop() -> void:
 	if not playing:
@@ -206,45 +217,59 @@ func stop() -> void:
 	if is_instance_valid(_boss):
 		if not _burst_done:
 			_boss.burst_break()
-		(_boss.get_node(^"Model") as Node).process_mode = Node.PROCESS_MODE_INHERIT
-		_boss.anim_player.speed_scale = 1.0
 		_boss.end_break_within(BREAK_LEFT)
-	if is_instance_valid(_holder):
+	# A run reset under the shot has dropped its hold, and its speed is not to be brought back.
+	var ours := TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
+	_give_back()
+	if ours:
+		TimeManager.restore_time_scale(_speed)
+	if is_instance_valid(_previous) and _previous.is_inside_tree():
+		_previous.make_current()
+	_camera.queue_free()
+	finished.emit()
+
+
+## Puts back all the shot changed but the camera and the game's speed, and lets go of the pause.
+func _give_back() -> void:
+	if is_instance_valid(_boss):
+		(_boss.get_node(^"Model") as Node).process_mode = _model_mode
+		_boss.anim_player.speed_scale = 1.0
+	if is_instance_valid(_holder) and _holder.child_entered_tree.is_connected(_keep_running):
 		_holder.child_entered_tree.disconnect(_keep_running)
-	for node in _kept:
-		if is_instance_valid(node):
-			node.process_mode = Node.PROCESS_MODE_INHERIT
+	for entry in _kept:
+		if is_instance_valid(entry[0]):
+			entry[0].process_mode = entry[1]
 	_kept.clear()
-	for voice: Array in _voices:
-		if is_instance_valid(voice[0]):
-			voice[0].process_mode = voice[1]
+	AudioManager.give_voices_back(_voices)
 	_voices.clear()
 	for node in _hidden:
 		if is_instance_valid(node):
 			node.call(&"show")
 	_hidden.clear()
 	_bars.visible = false
-	if is_instance_valid(_previous) and _previous.is_inside_tree():
-		_previous.make_current()
-	_camera.queue_free()
 	TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
-	TimeManager.set_time_scale(_speed)
-	finished.emit()
 
 
+## The shot has the controls while it runs: nothing pressed reaches the game under it (the HUD key
+## would bring the HUD back over the picture). Esc or a tap skips it; in its first moment neither
+## does, and Esc opens the pause menu then. A click does not skip: it is the attack button.
 func _input(event: InputEvent) -> void:
-	if not playing or _held or _time < SKIP_AFTER:
+	if not playing or not event.is_pressed() or ScreenManager.has_dialog() \
+			or TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK):
 		return
-	var tap := event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed
-	if tap or event.is_action_pressed(&"pause"):
-		get_viewport().set_input_as_handled()
+	var esc := event.is_action_pressed(&"pause")
+	if esc and _time < SKIP_AFTER:
+		return
+	get_viewport().set_input_as_handled()
+	if _time >= SKIP_AFTER and (esc or event is InputEventScreenTouch):
 		stop()
 
 
 func _process(delta: float) -> void:
 	if not playing:
 		return
-	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, LONGEST):
+	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, LONGEST) \
+			or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK):
 		stop()
 		return
 	if TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK) != _held:
@@ -351,11 +376,10 @@ func _set_camera() -> void:
 func _hold(held: bool) -> void:
 	_held = held
 	_bars.visible = not held
-	var mode := Node.PROCESS_MODE_PAUSABLE if held else Node.PROCESS_MODE_ALWAYS
-	(_boss.get_node(^"Model") as Node).process_mode = mode
-	for node in _kept:
-		if is_instance_valid(node):
-			node.process_mode = mode
+	(_boss.get_node(^"Model") as Node).process_mode = _model_mode if held else Node.PROCESS_MODE_ALWAYS
+	for entry in _kept:
+		if is_instance_valid(entry[0]):
+			entry[0].process_mode = entry[1] if held else Node.PROCESS_MODE_ALWAYS
 
 
 ## Hides the HUD, and whoever stands between the lens and the boss.
@@ -383,14 +407,10 @@ func _clear_the_view() -> void:
 
 
 func _keep_running(node: Node) -> void:
+	_kept.append([node, node.process_mode])
 	node.process_mode = Node.PROCESS_MODE_ALWAYS
-	_kept.append(node)
 
 
-## Battle sounds stop with the battle; the burst has to be heard over the still field. AudioManager
-## sets a voice's process mode afresh every time it plays it.
+## Battle sounds stop with the battle; the burst has to be heard over the still field.
 func _let_sounds_play() -> void:
-	for node in AudioManager.find_children("*", "AudioStreamPlayer", true, false):
-		if (node as AudioStreamPlayer).has_stream_playback() and node.process_mode != Node.PROCESS_MODE_ALWAYS:
-			_voices.append([node, node.process_mode])
-			node.process_mode = Node.PROCESS_MODE_ALWAYS
+	_voices.append_array(AudioManager.keep_voices_through_pause())

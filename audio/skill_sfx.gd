@@ -299,7 +299,7 @@ func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
 			if _cut_on[player] == key:
 				_fade_out(player)
 	if BREAK_CUES.has(action):
-		_play_cue({"sounds": [BREAK_DIR + action + ".ogg"], "volume_db": BREAK_CUES[action], "cut": charging}, key, 0.0)
+		_play_cue({"sounds": [BREAK_DIR + String(action) + ".ogg"], "volume_db": BREAK_CUES[action], "cut": charging}, key, 0.0)
 		return
 	if not BULWARK_CUES.has(action):
 		return

@@ -67,8 +67,8 @@ reversed, filtered and stacked; nothing new is synthesised. CC0: the Monster Cry
 from `skills/License.txt` Fear Riser (NickSamples), thunder blast (bajko), Flying Saucer fly-by
 (CCW3505), Rock Smash (NeoSpica), Sword sound 1 (Merrick079), swosh-22 (qubodup) and Fire_Crackle_1
 (KieranKeegan); Kenney's `reward_cards.wav` and `fortress_heavy_hit.wav`; and the `necromancer/`
-mixes `phantom`, `summon`, `death` and `vortex`, listed below. The jailer's chains are
-`sign_chain.wav` from the castle menus, which has no source recorded here.
+mixes `phantom`, `summon`, `death` and `vortex`, listed below. The jailer's chains are links made
+from the first instants of Sword sound 1, struck one after another.
 
 ## Combat and building (`audio/sfx/combat/`)
 

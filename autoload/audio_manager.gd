@@ -573,6 +573,23 @@ func _pick_voice(id: StringName, priority: int, limit: int) -> Voice:
 		return extra
 	return null
 
+## Lets what is playing now carry on through a pause, for a moment staged over a held battle.
+## Returns what give_voices_back takes.
+func keep_voices_through_pause() -> Array:
+	var kept: Array = []
+	for node in find_children("*", "AudioStreamPlayer", true, false):
+		var player := node as AudioStreamPlayer
+		if player.has_stream_playback() and player.process_mode != Node.PROCESS_MODE_ALWAYS:
+			kept.append([player, player.process_mode, player.stream])
+			player.process_mode = Node.PROCESS_MODE_ALWAYS
+	return kept
+
+## A player given another sound since was set up afresh by that play, and is left alone.
+func give_voices_back(kept: Array) -> void:
+	for voice: Array in kept:
+		if is_instance_valid(voice[0]) and voice[0].stream == voice[2]:
+			voice[0].process_mode = voice[1]
+
 func _start(voice: Voice, entry: SfxEntry, priority: int, gameplay: bool, now: float) -> void:
 	var player := voice.player
 	player.stop()

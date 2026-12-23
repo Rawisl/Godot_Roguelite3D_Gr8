@@ -3,6 +3,9 @@ extends CaveGolemBossData
 
 ## Chủ Vực, the cave's wave 30 boss (levels/cave/enemies/boss_abyss.gd): stalactites, the chain lash, the
 ## maw, the rifts, the dive, the waves and the eclipse. Damage numbers are multiples of the boss's attack damage.
+## Reaches measured from the body (sweeps, lash, maw, dive, the rifts' length, the ranges a move is picked
+## in) are metres at size 1 and grow with the boss. What is laid over the field (rift_width, drop_*,
+## wave_reach, eclipse_*) is plain metres: the field does not grow with it.
 
 @export var drops: int = 6
 @export var drop_radius: float = 2.1

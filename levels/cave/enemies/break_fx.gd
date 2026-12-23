@@ -22,6 +22,11 @@ const STYLES := {
 ## Seconds the burst lasts before the node goes.
 const AFTER := 2.6
 
+## Shapes and the sparks' material are the same for every break, so they are made once.
+static var _beam: ArrayMesh
+static var _flame: ArrayMesh
+static var _spark_glow: StandardMaterial3D
+
 var _boss: Node3D
 ## Its skeleton, looked up once: chains ask after its bones every frame.
 var _skeleton: Skeleton3D
@@ -206,6 +211,8 @@ func _stream(piece: Dictionary, way: Vector3) -> void:
 
 ## A beam a metre long along +Z from the origin: two crossed bands, soft at both ends.
 func _beam_mesh() -> ArrayMesh:
+	if _beam != null:
+		return _beam
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := [[0.0, 0.0], [0.15, 0.85], [0.75, 0.65], [1.0, 0.0]]
@@ -219,7 +226,8 @@ func _beam_mesh() -> ArrayMesh:
 						[side * edge + Vector3(0, 0, far[0]), 0.0], [Vector3(0, 0, far[0]), far[1]]]:
 					tool.set_color(Color(1.0, 1.0, 1.0, point[1]))
 					tool.add_vertex(point[0])
-	return tool.commit()
+	_beam = tool.commit()
+	return _beam
 
 
 ## Lays a beam from from to to, width metres across.
@@ -237,6 +245,8 @@ func _lay(beam: Node3D, from: Vector3, to: Vector3, width: float) -> void:
 
 ## A tongue of fire a metre tall standing on the origin: two crossed leaves.
 func _flame_mesh() -> ArrayMesh:
+	if _flame != null:
+		return _flame
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Height, half width and strength up the leaf.
@@ -251,7 +261,8 @@ func _flame_mesh() -> ArrayMesh:
 						[side * edge * high[1] + Vector3.UP * high[0], 0.0], [Vector3(0.0, high[0], 0.0), high[2]]]:
 					tool.set_color(Color(1.0, 1.0, 1.0, point[1]))
 					tool.add_vertex(point[0])
-	return tool.commit()
+	_flame = tool.commit()
+	return _flame
 
 
 ## One puff of soft sparks, radius metres round at, going up and out.
@@ -267,9 +278,10 @@ func _sparks(at: Vector3, count: int, radius: float, slow: float, fast: float, s
 	sparks.gravity = Vector3(0.0, gravity, 0.0)
 	sparks.initial_velocity_min = slow
 	sparks.initial_velocity_max = fast
-	var glow := Fx._puff_material().duplicate() as StandardMaterial3D
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	(sparks.mesh as QuadMesh).material = glow
+	if _spark_glow == null:
+		_spark_glow = Fx._puff_material().duplicate() as StandardMaterial3D
+		_spark_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	(sparks.mesh as QuadMesh).material = _spark_glow
 	sparks.position = at
 	add_child(sparks)
 	sparks.emitting = true

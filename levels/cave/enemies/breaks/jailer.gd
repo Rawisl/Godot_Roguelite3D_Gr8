@@ -79,8 +79,10 @@ func _burst() -> void:
 					+ Vector3.UP * randf_range(2.0, 4.0 + 6.0 * u))
 		_throw(chain.stake, anchor.normalized() * 3.0 + Vector3.UP * randf_range(6.0, 9.0))
 		_sparks(end, 22, 0.2, 4.0, 10.0, 130.0, -12.0)
+	# The iron that grows on it follows the four links in the kit; links again when that did not load.
+	var first := 4 if _kit.size() > 4 else 0
 	for i in 8:
-		var iron := _piece(_kit[4 + i % (_kit.size() - 4)], randf_range(0.7, 1.2))
+		var iron := _piece(_kit[first + i % (_kit.size() - first)], randf_range(0.7, 1.2))
 		(iron.node as Node3D).position = _chest()
 		var turn := TAU * i / 8.0
 		_throw(iron, Vector3(cos(turn) * 7.0, randf_range(3.0, 8.0), sin(turn) * 7.0))

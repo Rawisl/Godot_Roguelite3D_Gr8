@@ -6,6 +6,7 @@ extends RefCounted
 const Growth := preload("res://levels/cave/enemies/fx/growth.gdshader")
 const ChainFx := preload("res://levels/cave/enemies/chain_fx.gd")
 const TOON := preload("res://art/shaders/toon.gdshader")
+const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const STONES := "res://contents/assets/environment/stone/Fbx/Stone_lit_%03d.fbx"
 const SKULL := "res://contents/assets/environment/kaykit_cave/halloween/skull.gltf"
 const BONE := "res://contents/assets/environment/kaykit_cave/halloween/bone_A.gltf"
@@ -67,6 +68,10 @@ static func kit(style: StringName, boss: Node3D, color: Color) -> Array[Dictiona
 				out.append(bone)
 	if out.is_empty():
 		_stones(out, [3, 5, 7, 12], _stone(Color("5d7882"), color, 0.3), 0.7)
+	if out.is_empty():
+		# Nothing of the kit loaded: still something to throw, so no break indexes an empty list.
+		out.append({"mesh": Fx.spike_mesh(), "basis": Basis(), "material": _stone(Color("5d7882"), color, 0.3),
+				"longest": 0.7})
 	return out
 
 
@@ -82,13 +87,14 @@ static func _stones(out: Array[Dictionary], ids: Array, material: Material, long
 static func _scene_entry(path: String, longest: float) -> Dictionary:
 	if not _scenes.has(path):
 		var found := {}
-		if ResourceLoader.exists(path):
-			var scene := (load(path) as PackedScene).instantiate()
+		var packed := load(path) as PackedScene if ResourceLoader.exists(path) else null
+		if packed != null:
+			var scene := packed.instantiate()
 			var meshes := scene.find_children("*", "MeshInstance3D", true, false)
 			if scene is MeshInstance3D:
 				meshes.push_front(scene)
-			if not meshes.is_empty():
-				var shape := meshes[0] as MeshInstance3D
+			var shape := meshes[0] as MeshInstance3D if not meshes.is_empty() else null
+			if shape != null and shape.mesh != null and shape.mesh.get_surface_count() > 0:
 				var basis := Basis()
 				var at: Node = shape
 				while at is Node3D:
@@ -132,7 +138,11 @@ static func _growths(out: Array[Dictionary], variant: String, color: Color, glow
 		material.shader = Growth
 		material.set_shader_parameter(&"glow", glow)
 		_made[key] = material
-	for mesh: Mesh in load(path).get(&"meshes"):
+	var growth := load(path)
+	var meshes: Variant = growth.get(&"meshes") if growth != null else null
+	if not meshes is Array:
+		return
+	for mesh: Mesh in meshes:
 		# The small studs would read as crumbs.
 		if mesh.get_aabb().get_longest_axis_size() > 0.3:
 			out.append({"mesh": mesh, "material": _made[key], "basis": Basis(), "longest": longest})

@@ -31,7 +31,8 @@ void fragment() {
 		float seed = float(layer) * 13.0;
 		float at = turn * count + jag(r, seed + floor(turn * count)) * 0.55;
 		float away = abs(fract(at) - 0.5) / count * TAU * r;
-		float ends = reach * far * (0.6 + 0.4 * hash(floor(at) + seed));
+		// Wrapped, so the split astride the angle's seam (-X) is as long on both sides of it.
+		float ends = reach * far * (0.6 + 0.4 * hash(mod(floor(at), count) + seed));
 		float width = 0.022 * (1.0 - r / max(ends, 0.001)) + 0.004;
 		float inside = step(r, ends);
 		glow += inside * (smoothstep(width, width * 0.25, away) + 0.3 * smoothstep(width * 5.0, 0.0, away));

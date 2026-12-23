@@ -369,7 +369,7 @@ func _tick_rifts(delta: float) -> void:
 		EventBus.screen_shake_requested.emit(0.5, &"cave_enemy")
 	if _rift_front < reach:
 		var before := _rift_front
-		_rift_front = minf(reach, _rift_front + reach / _abyss_data().rift_seconds * delta)
+		_rift_front = minf(reach, _rift_front + reach / maxf(_abyss_data().rift_seconds, 0.01) * delta)
 		const STEP := 1.9
 		for i in range(floori(before / STEP), floori(_rift_front / STEP)):
 			for way in _rifts:
@@ -461,6 +461,9 @@ func _tick_dive(delta: float) -> void:
 
 
 func _go_under() -> void:
+	# Twice over, the layer kept for coming up would be the empty one.
+	if _under:
+		return
 	_under = true
 	(get_node(^"Model") as Node3D).visible = false
 	_solid_layer = collision_layer
@@ -509,6 +512,9 @@ func _mark_opening() -> void:
 
 func _tick_waves(delta: float) -> void:
 	var count := _wave_count()
+	if count <= 0:
+		_finish()
+		return
 	if _strikes < count and move_time >= Clips.WAVE_HITS[_strikes]:
 		# The last one has not reached a commander this far out: the light moves on all the same.
 		if _opening_due:

@@ -169,7 +169,6 @@ def main():
     fire = load("skills/firebomb.ogg", 1.8)
     boom = load("fortress_heavy_hit.wav")
     glass = load("reward_cards.wav")
-    chain = load("sign_chain.wav")
     moan = load("necromancer/phantom.wav")
     summon = load("necromancer/summon.wav")
     death = load("necromancer/death.wav")
@@ -217,7 +216,12 @@ def main():
           (band(speed(hum, 0.45), 20, 200), 0.5, 0.3))
 
     # Cai Nguc, iron: chains clank taut one after another and creak; then they snap, links ring
-    # down and it roars free.
+    # down and it roars free. A chain shaken is links striking: each the first instants of a sword's
+    # ring, pitched its own way.
+    link = blade[:int(0.12 * RATE)]
+    chain = mix(*[(speed(link, 0.55 + 0.13 * (i * 5 % 7)), 0.9 - 0.05 * i, 0.045 * i + 0.012 * (i % 3))
+                  for i in range(12)])
+    chain /= np.abs(chain).max() + 1e-9
     catches = [(band(speed(chain, 0.8 + 0.08 * (i % 3)), 150, 3000)[:int(0.3 * RATE)], 0.5 + 0.05 * i,
                 0.06 + 0.2 * i) for i in range(6)]
     charge("jailer", (band(speed(greatblade, 0.4), 100, 1800), 0.7, 0.0),

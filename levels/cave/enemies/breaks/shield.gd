@@ -56,7 +56,7 @@ func _hoop() -> void:
 	var toward := Vector3.BACK
 	if camera != null:
 		toward = (camera.global_position - node.global_position).normalized()
-	var side := toward.cross(Vector3.UP).normalized()
+	var side := toward.cross(Vector3.UP if absf(toward.y) < 0.99 else Vector3.RIGHT).normalized()
 	# A torus lies flat about its own up, so that is pointed at the lens.
 	_hoops.append({"node": node, "basis": Basis(side, toward, side.cross(toward)), "when": _since})
 	Fx.flash(self, global_position + _chest() + toward * 1.2 * _size, _color.lerp(Color.WHITE, 0.5), 7.0 * _size, 0.22)

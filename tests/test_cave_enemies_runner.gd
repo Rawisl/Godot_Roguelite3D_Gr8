@@ -60,6 +60,7 @@ func _ready() -> void:
 	await test_break_cutscene()
 	await test_enrage_show()
 	await test_break_stage()
+	await test_break_stage_edges()
 	test_break_pieces_ship()
 	await test_bat_veil_and_cry()
 	test_unit_numbers()
@@ -1127,6 +1128,95 @@ func test_break_stage() -> void:
 	GameState._settings.erase(&"reduced_motion")
 	camera.queue_free()
 	stage.queue_free()
+	await _reset()
+
+
+## Counts the HUD key reaching the game.
+class HudKeyProbe extends Node:
+	var seen := 0
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed(&"toggle_hud"):
+			seen += 1
+
+
+func _press(action: StringName) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	get_viewport().push_input(press)
+
+
+## A boss with its armour just gone and a stage beside it that has not been told to play.
+func _broken_boss(unit: String) -> BossEnemy:
+	var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+	await _frames(2)
+	return boss
+
+
+func test_break_stage_edges() -> void:
+	print("\n[GROUP 23i] The staged break gives back what it took, whatever cuts it short")
+	var stage_script := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+	for ending: String in ["held", "reset", "freed"]:
+		await _reset()
+		var camera := _boss_camera()
+		var stage := stage_script.new()
+		_field.add_child(stage)
+		var probe := HudKeyProbe.new()
+		probe.process_mode = Node.PROCESS_MODE_ALWAYS
+		_field.add_child(probe)
+		var boss := await _broken_boss("cave_priest")
+		var model := boss.get_node(^"Model")
+		TimeManager.set_time_scale(3)
+		stage.play(boss)
+		await _frames(10)
+		assert_true(stage.playing, "%s: the shot runs" % ending)
+		match ending:
+			"held":
+				_press(&"toggle_hud")
+				assert_true(probe.seen == 0, "The HUD key does not reach the game under the shot")
+				TimeManager.request_pause(TimeManager.REASON_USER)
+				stage.stop()
+				assert_true(TimeManager.get_time_scale() == 3 and get_tree().paused,
+						"Ended while the pause menu holds the game, x3 still comes back")
+				TimeManager.release_pause(TimeManager.REASON_USER)
+				_press(&"toggle_hud")
+				assert_true(probe.seen == 1, "After it, the HUD key works again")
+			"reset":
+				TimeManager.reset()
+				await _frames(3)
+				assert_true(not stage.playing and TimeManager.get_time_scale() == 1,
+						"A run reset under the shot ends it and stays at x1")
+			"freed":
+				stage.free()
+				assert_true(not get_tree().paused and model.process_mode == Node.PROCESS_MODE_INHERIT,
+						"Freed in the middle, it lets the battle and the boss go")
+		TimeManager.reset_time_scale()
+		probe.queue_free()
+		camera.queue_free()
+		if is_instance_valid(stage):
+			stage.queue_free()
+	# A break that has already burst is not staged.
+	await _reset()
+	var camera := _boss_camera()
+	var stage := stage_script.new()
+	_field.add_child(stage)
+	var burst := await _broken_boss("cave_priest")
+	await _until(func() -> bool: return not burst.call(&"is_burst_due"), 240)
+	stage.play(burst)
+	assert_true(not stage.playing and not get_tree().paused, "A break already burst is not staged")
+	stage.queue_free()
+	camera.queue_free()
+	# The jailer with only its chain links to throw.
+	await _reset()
+	var jailer := await _broken_boss("cave_jailer")
+	var effect: Node3D = jailer.call(&"break_effect")
+	effect.set(&"_kit", (effect.get(&"_kit") as Array).slice(0, 4))
+	jailer.call(&"burst_break")
+	assert_true((effect.get(&"_flying") as Array).size() == 50,
+			"With no grown iron the jailer's burst still throws all of it (%d)" % (effect.get(&"_flying") as Array).size())
 	await _reset()
 
 
