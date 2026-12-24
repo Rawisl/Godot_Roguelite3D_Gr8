@@ -1,0 +1,490 @@
+[gd_resource type="Resource" script_class="SfxLibrary" format=3 uid="uid://cjt5t0kbqam0o"]
+
+[ext_resource type="Script" path="res://audio/sfx_entry.gd" id="1_entry"]
+[ext_resource type="Script" path="res://audio/sfx_library.gd" id="2_library"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/heart.ogg" id="heart"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/heart_heavy.ogg" id="heart_heavy"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/reap_windup.ogg" id="reap_windup"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/reap_swing.ogg" id="reap_swing"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/clot_break_1.ogg" id="clot_break_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/clot_break_2.ogg" id="clot_break_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/orb_cast.ogg" id="orb_cast"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/orb_launch.ogg" id="orb_launch"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/orb_burst_1.ogg" id="orb_burst_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/orb_burst_2.ogg" id="orb_burst_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/orb_burst_3.ogg" id="orb_burst_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_charge.ogg" id="rain_charge"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_fall.ogg" id="rain_fall"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_hit_1.ogg" id="rain_hit_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_hit_2.ogg" id="rain_hit_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_hit_3.ogg" id="rain_hit_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rain_hit_4.ogg" id="rain_hit_4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/whisper.ogg" id="whisper"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/vein_link.ogg" id="vein_link"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/squeeze.ogg" id="squeeze"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/body_burst.ogg" id="body_burst"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/absorb.ogg" id="absorb"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_cast.ogg" id="chain_cast"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_pulse.ogg" id="chain_pulse"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_taut_1.ogg" id="chain_taut_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_taut_2.ogg" id="chain_taut_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_yank.ogg" id="chain_yank"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chain_snap.ogg" id="chain_snap"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/seal_sign.ogg" id="seal_sign"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/seal_tick.ogg" id="seal_tick"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/seal_collapse.ogg" id="seal_collapse"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/seal_burst.ogg" id="seal_burst"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/seal_break.ogg" id="seal_break"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/earth.ogg" id="earth"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_rise_1.ogg" id="corpse_rise_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_rise_2.ogg" id="corpse_rise_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_rise_3.ogg" id="corpse_rise_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_breath_1.ogg" id="corpse_breath_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_breath_2.ogg" id="corpse_breath_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/corpse_breath_3.ogg" id="corpse_breath_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/altar_rise.ogg" id="altar_rise"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/shield_form.ogg" id="shield_form"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/shield_hit_1.ogg" id="shield_hit_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/shield_hit_2.ogg" id="shield_hit_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/shield_hit_3.ogg" id="shield_hit_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/void_crack.ogg" id="void_crack"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/void_emerge.ogg" id="void_emerge"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/void_slam.ogg" id="void_slam"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/void_close.ogg" id="void_close"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/trade_cast.ogg" id="trade_cast"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/trade_melt.ogg" id="trade_melt"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/trade_form.ogg" id="trade_form"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/thick_burst.ogg" id="thick_burst"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/chant.ogg" id="chant"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/drain.ogg" id="drain"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rite_absorb.ogg" id="rite_absorb"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rite_pulse.ogg" id="rite_pulse"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/rite_final.ogg" id="rite_final"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/band_hit_1.ogg" id="band_hit_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/band_hit_2.ogg" id="band_hit_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/band_hit_3.ogg" id="band_hit_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/stage.ogg" id="stage"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/death_cry.ogg" id="death_cry"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/scythe_fall.ogg" id="scythe_fall"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/death_drag.ogg" id="death_drag"]
+[ext_resource type="AudioStream" path="res://audio/sfx/hierophant/death_burst.ogg" id="death_burst"]
+
+[sub_resource type="Resource" id="e_heart"]
+script = ExtResource("1_entry")
+id = &"heart"
+stream = ExtResource("heart")
+volume_db = -4.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_heart_heavy"]
+script = ExtResource("1_entry")
+id = &"heart_heavy"
+stream = ExtResource("heart_heavy")
+volume_db = 0.0
+priority = 2
+min_gap = 0.3
+
+[sub_resource type="Resource" id="e_reap_windup"]
+script = ExtResource("1_entry")
+id = &"reap_windup"
+stream = ExtResource("reap_windup")
+volume_db = -7.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_reap_swing"]
+script = ExtResource("1_entry")
+id = &"reap_swing"
+stream = ExtResource("reap_swing")
+volume_db = -3.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_clot_break"]
+script = ExtResource("1_entry")
+id = &"clot_break"
+stream = ExtResource("clot_break_1")
+volume_db = -5.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("clot_break_2")])
+min_gap = 0.08
+
+[sub_resource type="Resource" id="e_orb_cast"]
+script = ExtResource("1_entry")
+id = &"orb_cast"
+stream = ExtResource("orb_cast")
+volume_db = -6.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_orb_launch"]
+script = ExtResource("1_entry")
+id = &"orb_launch"
+stream = ExtResource("orb_launch")
+volume_db = -4.0
+priority = 2
+min_gap = 0.05
+
+[sub_resource type="Resource" id="e_orb_burst"]
+script = ExtResource("1_entry")
+id = &"orb_burst"
+stream = ExtResource("orb_burst_1")
+volume_db = -3.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("orb_burst_2"), ExtResource("orb_burst_3")])
+min_gap = 0.05
+
+[sub_resource type="Resource" id="e_rain_charge"]
+script = ExtResource("1_entry")
+id = &"rain_charge"
+stream = ExtResource("rain_charge")
+volume_db = -7.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_rain_fall"]
+script = ExtResource("1_entry")
+id = &"rain_fall"
+stream = ExtResource("rain_fall")
+volume_db = -13.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_rain_hit"]
+script = ExtResource("1_entry")
+id = &"rain_hit"
+stream = ExtResource("rain_hit_1")
+volume_db = -6.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("rain_hit_2"), ExtResource("rain_hit_3"), ExtResource("rain_hit_4")])
+min_gap = 0.05
+
+[sub_resource type="Resource" id="e_whisper"]
+script = ExtResource("1_entry")
+id = &"whisper"
+stream = ExtResource("whisper")
+volume_db = -7.0
+priority = 2
+min_gap = 0.3
+
+[sub_resource type="Resource" id="e_vein_link"]
+script = ExtResource("1_entry")
+id = &"vein_link"
+stream = ExtResource("vein_link")
+volume_db = -5.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_squeeze"]
+script = ExtResource("1_entry")
+id = &"squeeze"
+stream = ExtResource("squeeze")
+volume_db = -5.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_body_burst"]
+script = ExtResource("1_entry")
+id = &"body_burst"
+stream = ExtResource("body_burst")
+volume_db = -1.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_absorb"]
+script = ExtResource("1_entry")
+id = &"absorb"
+stream = ExtResource("absorb")
+volume_db = -3.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_chain_cast"]
+script = ExtResource("1_entry")
+id = &"chain_cast"
+stream = ExtResource("chain_cast")
+volume_db = -6.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_chain_pulse"]
+script = ExtResource("1_entry")
+id = &"chain_pulse"
+stream = ExtResource("chain_pulse")
+volume_db = -9.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_chain_taut"]
+script = ExtResource("1_entry")
+id = &"chain_taut"
+stream = ExtResource("chain_taut_1")
+volume_db = -7.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("chain_taut_2")])
+min_gap = 0.25
+
+[sub_resource type="Resource" id="e_chain_yank"]
+script = ExtResource("1_entry")
+id = &"chain_yank"
+stream = ExtResource("chain_yank")
+volume_db = -1.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_chain_snap"]
+script = ExtResource("1_entry")
+id = &"chain_snap"
+stream = ExtResource("chain_snap")
+volume_db = -5.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_seal_sign"]
+script = ExtResource("1_entry")
+id = &"seal_sign"
+stream = ExtResource("seal_sign")
+volume_db = -9.0
+priority = 2
+min_gap = 0.05
+
+[sub_resource type="Resource" id="e_seal_tick"]
+script = ExtResource("1_entry")
+id = &"seal_tick"
+stream = ExtResource("seal_tick")
+volume_db = -8.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_seal_collapse"]
+script = ExtResource("1_entry")
+id = &"seal_collapse"
+stream = ExtResource("seal_collapse")
+volume_db = -3.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_seal_burst"]
+script = ExtResource("1_entry")
+id = &"seal_burst"
+stream = ExtResource("seal_burst")
+volume_db = 1.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_seal_break"]
+script = ExtResource("1_entry")
+id = &"seal_break"
+stream = ExtResource("seal_break")
+volume_db = -4.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_earth"]
+script = ExtResource("1_entry")
+id = &"earth"
+stream = ExtResource("earth")
+volume_db = -4.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_corpse_rise"]
+script = ExtResource("1_entry")
+id = &"corpse_rise"
+stream = ExtResource("corpse_rise_1")
+volume_db = -6.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("corpse_rise_2"), ExtResource("corpse_rise_3")])
+min_gap = 0.04
+
+[sub_resource type="Resource" id="e_corpse_breath"]
+script = ExtResource("1_entry")
+id = &"corpse_breath"
+stream = ExtResource("corpse_breath_1")
+volume_db = -9.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("corpse_breath_2"), ExtResource("corpse_breath_3")])
+min_gap = 0.07
+
+[sub_resource type="Resource" id="e_altar_rise"]
+script = ExtResource("1_entry")
+id = &"altar_rise"
+stream = ExtResource("altar_rise")
+volume_db = -2.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_shield_form"]
+script = ExtResource("1_entry")
+id = &"shield_form"
+stream = ExtResource("shield_form")
+volume_db = -5.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_shield_hit"]
+script = ExtResource("1_entry")
+id = &"shield_hit"
+stream = ExtResource("shield_hit_1")
+volume_db = -10.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("shield_hit_2"), ExtResource("shield_hit_3")])
+min_gap = 0.12
+
+[sub_resource type="Resource" id="e_void_crack"]
+script = ExtResource("1_entry")
+id = &"void_crack"
+stream = ExtResource("void_crack")
+volume_db = -4.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_void_emerge"]
+script = ExtResource("1_entry")
+id = &"void_emerge"
+stream = ExtResource("void_emerge")
+volume_db = -4.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_void_slam"]
+script = ExtResource("1_entry")
+id = &"void_slam"
+stream = ExtResource("void_slam")
+volume_db = 0.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_void_close"]
+script = ExtResource("1_entry")
+id = &"void_close"
+stream = ExtResource("void_close")
+volume_db = -5.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_trade_cast"]
+script = ExtResource("1_entry")
+id = &"trade_cast"
+stream = ExtResource("trade_cast")
+volume_db = -6.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_trade_melt"]
+script = ExtResource("1_entry")
+id = &"trade_melt"
+stream = ExtResource("trade_melt")
+volume_db = -4.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_trade_form"]
+script = ExtResource("1_entry")
+id = &"trade_form"
+stream = ExtResource("trade_form")
+volume_db = -4.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_thick_burst"]
+script = ExtResource("1_entry")
+id = &"thick_burst"
+stream = ExtResource("thick_burst")
+volume_db = -1.0
+priority = 2
+min_gap = 0.1
+
+[sub_resource type="Resource" id="e_chant"]
+script = ExtResource("1_entry")
+id = &"chant"
+stream = ExtResource("chant")
+volume_db = -4.0
+priority = 2
+min_gap = 0.3
+
+[sub_resource type="Resource" id="e_drain"]
+script = ExtResource("1_entry")
+id = &"drain"
+stream = ExtResource("drain")
+volume_db = -8.0
+priority = 2
+min_gap = 0.5
+
+[sub_resource type="Resource" id="e_rite_absorb"]
+script = ExtResource("1_entry")
+id = &"rite_absorb"
+stream = ExtResource("rite_absorb")
+volume_db = -3.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_rite_pulse"]
+script = ExtResource("1_entry")
+id = &"rite_pulse"
+stream = ExtResource("rite_pulse")
+volume_db = -2.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_rite_final"]
+script = ExtResource("1_entry")
+id = &"rite_final"
+stream = ExtResource("rite_final")
+volume_db = 2.0
+priority = 2
+min_gap = 0.3
+
+[sub_resource type="Resource" id="e_band_hit"]
+script = ExtResource("1_entry")
+id = &"band_hit"
+stream = ExtResource("band_hit_1")
+volume_db = -8.0
+priority = 2
+variants = Array[AudioStream]([ExtResource("band_hit_2"), ExtResource("band_hit_3")])
+min_gap = 0.06
+
+[sub_resource type="Resource" id="e_stage"]
+script = ExtResource("1_entry")
+id = &"stage"
+stream = ExtResource("stage")
+volume_db = -2.0
+priority = 2
+min_gap = 0.5
+
+[sub_resource type="Resource" id="e_death_cry"]
+script = ExtResource("1_entry")
+id = &"death_cry"
+stream = ExtResource("death_cry")
+volume_db = 0.0
+priority = 2
+min_gap = 0.5
+
+[sub_resource type="Resource" id="e_scythe_fall"]
+script = ExtResource("1_entry")
+id = &"scythe_fall"
+stream = ExtResource("scythe_fall")
+volume_db = -5.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_death_drag"]
+script = ExtResource("1_entry")
+id = &"death_drag"
+stream = ExtResource("death_drag")
+volume_db = -2.0
+priority = 2
+min_gap = 0.2
+
+[sub_resource type="Resource" id="e_death_burst"]
+script = ExtResource("1_entry")
+id = &"death_burst"
+stream = ExtResource("death_burst")
+volume_db = 3.0
+priority = 2
+min_gap = 0.5
+
+[resource]
+script = ExtResource("2_library")
+entries = Array[ExtResource("1_entry")]([SubResource("e_heart"), SubResource("e_heart_heavy"), SubResource("e_reap_windup"), SubResource("e_reap_swing"), SubResource("e_clot_break"), SubResource("e_orb_cast"), SubResource("e_orb_launch"), SubResource("e_orb_burst"), SubResource("e_rain_charge"), SubResource("e_rain_fall"), SubResource("e_rain_hit"), SubResource("e_whisper"), SubResource("e_vein_link"), SubResource("e_squeeze"), SubResource("e_body_burst"), SubResource("e_absorb"), SubResource("e_chain_cast"), SubResource("e_chain_pulse"), SubResource("e_chain_taut"), SubResource("e_chain_yank"), SubResource("e_chain_snap"), SubResource("e_seal_sign"), SubResource("e_seal_tick"), SubResource("e_seal_collapse"), SubResource("e_seal_burst"), SubResource("e_seal_break"), SubResource("e_earth"), SubResource("e_corpse_rise"), SubResource("e_corpse_breath"), SubResource("e_altar_rise"), SubResource("e_shield_form"), SubResource("e_shield_hit"), SubResource("e_void_crack"), SubResource("e_void_emerge"), SubResource("e_void_slam"), SubResource("e_void_close"), SubResource("e_trade_cast"), SubResource("e_trade_melt"), SubResource("e_trade_form"), SubResource("e_thick_burst"), SubResource("e_chant"), SubResource("e_drain"), SubResource("e_rite_absorb"), SubResource("e_rite_pulse"), SubResource("e_rite_final"), SubResource("e_band_hit"), SubResource("e_stage"), SubResource("e_death_cry"), SubResource("e_scythe_fall"), SubResource("e_death_drag"), SubResource("e_death_burst")])

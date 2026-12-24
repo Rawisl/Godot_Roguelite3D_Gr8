@@ -181,6 +181,11 @@ They are mono 16-bit 44.1 kHz WAV files at approximately -13 to -14 LUFS before 
 | saturdaysoundguy, [Slingshot Fly by 2](https://freesound.org/s/394186/) | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` from the project | star, slash |
 | Kenney, [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactPunch_heavy_001.wav` from the project | shield, impact, slam, column |
 
+## Sacrifice Hierophant (`audio/sfx/hierophant/*.ogg`)
+
+Made by the team with `tools/audio/make_hierophant_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed. The script also writes the list the boss reads, `audio/hierophant_sfx.tres`.
+
 ## Weather ambience (`audio/ambience/`)
 
 Made by the team with `tools/audio/weather_ambience.py`: synthesized in Python (numpy) from filtered noise, sine partials and a noise
