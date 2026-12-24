@@ -58,6 +58,8 @@ var _grave: ShadowStain
 var _wisps := 0.0
 ## What the running move has put down.
 var _lent: Array[Node] = []
+## Says where its copies go.
+var pack := ShadowPack.new(self)
 var _night: NightVeil
 var _night_scraps: UmbraScraps
 ## The breath that still pours, one sheet over the other.
@@ -124,8 +126,22 @@ func copies() -> Array[ShadowDouble]:
 	return found
 
 
+## It walks as fast as its copies while there are any.
+func _move_speed() -> float:
+	return super() * (own().pack_speed if not copies().is_empty() else 1.0)
+
+
 func _far_copies() -> Array[ShadowDouble]:
-	return copies().filter(func(copy: ShadowDouble) -> bool: return _flat_distance_to(copy) >= own().swap_least)
+	return copies().filter(func(copy: ShadowDouble) -> bool: return _flat_distance_to(copy) >= own().swap_least and not copy.is_under())
+
+
+func is_swapping() -> bool:
+	return move != null and move.id == &"swap"
+
+
+## A sound of its own voice from where a copy of it is.
+func voice_of(copy: Node3D, cue_name: StringName) -> void:
+	_voice.cue_from(copy, cue_name)
 
 
 func _is_night() -> bool:

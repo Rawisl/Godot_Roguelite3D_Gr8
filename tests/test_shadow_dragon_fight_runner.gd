@@ -15,6 +15,8 @@ func run() -> void:
 	await test_follow()
 	await test_sky()
 	await test_split()
+	await test_pack()
+	await test_slip()
 	await test_dark()
 	await test_swap()
 	await test_eclipse()
@@ -465,3 +467,95 @@ func test_feel() -> void:
 	var calm := await _felt(&"shadow_bite", 4.0, false)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", before)
 	assert_true(calm.stops == 0 and calm.most < bitten.most * 0.7, "with flashes reduced nothing stops and it shakes half as much")
+
+
+## Runs the commander for some game seconds at five metres a second, turning round every so many (0 for never), and tells
+## what its copies did: [share of the time one of them was ahead, share two bodies lay over each other, least and mean gap].
+func _hunted(notches: int, seconds: float, turns_every: float) -> Dictionary:
+	var boss := await _meet(8.0, notches)
+	commander.set_physics_process(false)
+	await play(boss, &"split")
+	var seen := {"ahead": 0.0, "over": 0.0, "low": INF, "mean": 0.0, "slips": 0}
+	var clock := [0.0, HOME_DEG, 0]
+	var were_under := {}
+	await until(func() -> bool:
+		var delta := get_physics_process_delta_time()
+		clock[0] += delta
+		var side := -1.0 if turns_every > 0.0 and fposmod(clock[0], turns_every * 2.0) >= turns_every else 1.0
+		var before := commander.global_position
+		clock[1] += side * rad_to_deg(5.0 * delta / 31.0)
+		commander.global_position = at(31.0, clock[1]) + Vector3.UP * 0.05
+		var way := commander.global_position - before
+		var bodies: Array[Node3D] = [boss]
+		for copy in boss.copies():
+			if copy.is_under() and not were_under.get(copy, false):
+				seen.slips += 1
+			were_under[copy] = copy.is_under()
+			if copy.visible:
+				bodies.append(copy)
+		var least := INF
+		var is_ahead := false
+		for i in bodies.size():
+			for j in range(i + 1, bodies.size()):
+				least = minf(least, flat(bodies[i].global_position, bodies[j].global_position))
+			var to := (bodies[i].global_position - commander.global_position) * Vector3(1.0, 0.0, 1.0)
+			is_ahead = is_ahead or (i > 0 and to.length() < 14.0 and to.angle_to(way) < deg_to_rad(50.0))
+		clock[2] += 1
+		seen.ahead += 1.0 if is_ahead else 0.0
+		if least < INF:
+			seen.low = minf(seen.low, least)
+			seen.mean += least
+			seen.over += 1.0 if least < 3.0 else 0.0
+		return false, seconds)
+	for key: String in ["ahead", "over", "mean"]:
+		seen[key] /= clock[2]
+	commander.set_physics_process(true)
+	await clean()
+	print("pack n%d turns %.0f: %s" % [notches, turns_every, seen])
+	return seen
+
+
+## The copies come out ahead of a commander that runs instead of trailing behind it, and keep off each other without a
+## collision between them.
+func test_pack() -> void:
+	var straight := await _hunted(0, 12.0, 0.0)
+	assert_true(straight.ahead > 0.25 and straight.slips > 0, "a copy left behind comes up ahead of a commander that runs on")
+	var turning := await _hunted(0, 12.0, 3.0)
+	assert_true(turning.ahead > 0.3 and turning.mean > 5.0 and turning.over < 0.15, "one that turns back meets another, and they are spread out")
+	var many := await _hunted(3, 12.0, 3.0)
+	assert_true(many.ahead > 0.7 and many.over < 0.5, "five of them close every way and lie over each other less than half the time")
+
+	var boss := await _meet(6.0, 1)
+	await play(boss, &"split")
+	var enemies := 1 << 2
+	assert_true(boss.copies().all(func(copy: ShadowDouble) -> bool:
+		return copy.collision_layer == enemies and copy.collision_mask & enemies == 0), "nothing of one stops another")
+	assert_true(boss.copies().all(func(copy: ShadowDouble) -> bool: return is_equal_approx(copy.pace(), boss._move_speed())), "they walk at the pace of the true one")
+	await clean()
+
+
+## Under the ground a copy cannot be hit or seen; it comes up whole, with a stain there first.
+func test_slip() -> void:
+	var boss := await _meet(8.0)
+	boss._add_copy(at(31.0, HOME_DEG + 20.0))
+	var copy := boss.copies()[0]
+	await wait(1.4)
+	var hits: int = copy.health.hp
+	copy.slip()
+	await until(func() -> bool: return not copy.visible, 2.0)
+	await frames(2)
+	copy.take_damage(sword_hit(1))
+	assert_true(not copy.visible and not copy.can_be_targeted() and copy.is_hidden_from_towers() and copy.health.hp == hits, "under the ground nothing reaches it")
+	var there := copy.global_position
+	assert_true(left("ShadowStain").any(func(patch: Node3D) -> bool: return flat(patch.global_position, there) < 0.1), "a stain shows where it comes up")
+	assert_true(flat(there, commander.global_position) > 5.0, "not on top of the commander")
+	await until(func() -> bool: return not copy.is_under(), 3.0)
+	await frames(2)
+	copy.take_damage(sword_hit(1))
+	assert_true(copy.visible and copy.can_be_targeted() and copy.health.hp < hits and copy.collision_layer != 0, "and there it can be fought again")
+	copy.slip()
+	await until(func() -> bool: return not copy.visible, 2.0)
+	boss.kill_as_commander()
+	await frames(3)
+	assert_true(not is_instance_valid(copy) or copy.is_dead, "it goes with the dragon from under the ground too")
+	await clean()

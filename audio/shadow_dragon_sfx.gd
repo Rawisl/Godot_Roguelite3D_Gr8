@@ -106,6 +106,17 @@ func cue(cue_name: StringName, pitch: float = 1.0) -> void:
 	_playing[_next] = cue_name
 
 
+## A cue once from somewhere else than the dragon.
+func cue_from(who: Node3D, cue_name: StringName) -> void:
+	var player := _new_player(who)
+	var takes := _streams[cue_name]
+	player.stream = takes[randi() % takes.size()]
+	player.volume_db = CUES[cue_name][2]
+	player.pitch_scale = randf_range(0.95, 1.05)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+
 ## One that is silent, else the one after the last.
 func _free_voice() -> int:
 	for i in VOICES:
