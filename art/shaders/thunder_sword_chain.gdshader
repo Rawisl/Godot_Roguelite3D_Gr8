@@ -1,5 +1,5 @@
 shader_type spatial;
-// The lightning that jumps from one enemy to the next (weapon_fx_manager.gd): one quad laid from the node's origin
+// The lightning that jumps from one enemy to the next (weapon_fx_manager.gd) or down out of the sky (thunder_gather.gd): one quad laid from the node's origin
 // along `way`, turned to the camera. UV.x is the share of the way, UV.y -1..1 across. A white line in a violet rim
 // jumps from shape to shape between two ends that stay put, thinner branches fork off it, and with `age` it breaks up.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, depth_test_disabled, blend_premul_alpha;
@@ -13,6 +13,8 @@ uniform float seed = 0.0;
 uniform float half_width = 0.6;
 uniform float line_width = 0.06;
 uniform float wander = 0.55;
+// Turns of the line in a metre: fewer for a long bolt.
+uniform float crook = 1.6;
 uniform int branches : hint_range(0, 4) = 3;
 // Under "Reduce flashing": one steady dim line.
 uniform bool calm = false;
@@ -34,7 +36,7 @@ void fragment() {
 	float jump = calm ? seed * 17.0 : floor(clock * jumps) + seed * 17.0;
 	// Both ends stay on the enemies.
 	float pinned = smoothstep(0.0, 0.3, UV.x) * smoothstep(0.0, 0.3, 1.0 - UV.x);
-	float middle = stray(along * 1.6, seed * 9.0, jump) * wander * pinned;
+	float middle = stray(along * crook, seed * 9.0, jump) * wander * pinned;
 	float torn = texture(noise_tex, vec2(along * 0.5 + seed * 5.0, jump * 0.057)).b;
 	float whole = smoothstep(age * 1.3 - 0.25, age * 1.3 - 0.08, torn);
 	vec4 acc = bolt(abs(side - middle), line_width * mix(1.0, 0.35, age), 0.1) * whole;
@@ -44,7 +46,7 @@ void fragment() {
 			float root = fract(seed * 3.7 + n * 0.37) * 0.7 + 0.05;
 			float run = UV.x - root;
 			float turn = mod(n, 2.0) < 0.5 ? 1.0 : -1.0;
-			float line = middle + turn * run * reach * 0.55 + stray(along * 2.2, n + 2.0, jump) * 0.12;
+			float line = middle + turn * run * reach * 0.55 + stray(along * crook * 1.4, n + 2.0, jump) * 0.12;
 			float shown = step(0.0, run) * (1.0 - smoothstep(0.1, 0.32, run)) * whole;
 			acc = over(acc, bolt(abs(side - line), line_width * 0.42 * shown, 0.04) * shown);
 		}

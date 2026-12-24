@@ -1,81 +1,67 @@
 class_name ThunderBolts
 extends Node3D
-## The bolts the lightning sword's last blow calls down round the commander: they strike on a wide ring, spread
-## evenly, and each of them turns aside to an enemy that stands near its place. As they land, every enemy whose
-## hurt box a bolt touches takes one hit, however many bolts touch it. The hits do not push, stagger or start a
-## chain. The looks are ThunderStrike.
-## The numbers are WeaponData params: bolt_count, bolt_area (metres from the commander the bolts strike within),
-## bolt_radius (metres round its foot a bolt hurts) and bolt_damage_pct (share of the sword's base damage).
+## The columns of lightning the lightning sword's dragon calls down (ThunderDragon). Each strikes one place, and as
+## it lands every enemy whose hurt box lies within its radius takes one hit of it. Every column hurts by itself, so
+## where enemies stand close together two of them overlap and hurt twice. The hits do not push, stagger or start a
+## chain. The looks are the ThunderColumn children, the longest unused one first.
 
-## Seconds from the blow to the hits: the bolts are on the ground by then (thunder_sword_column.gdshader).
+## Seconds from the call to the hits: the column is on the ground by then (thunder_sword_column.gdshader).
 const LAND_TIME := 0.06
-## Share of bolt_area the ring lies at, so a bolt may turn aside outward too.
-const RING := 0.78
-## Furthest a bolt turns aside to an enemy, in metres.
-const PULL := 1.5
 
 ## Metres above the ground an enemy may be touched.
 @export var hit_height := 2.0
+@export var sounds: Array[AudioStream] = []
+## Seconds between two sounds of columns, at the least.
+@export var sound_every := 0.09
 
-var _due: Array[Volley] = []
+var _due: Array[Column] = []
 var _circle := CylinderShape3D.new()
 var _query: HitboxQuery
+var _looks: Array[ThunderColumn] = []
+var _since_sound := INF
+var _last_sound := 0
+
+@onready var _audio := $Sound as AudioStreamPlayer
+
+
+class Column:
+	var at := Vector3.ZERO
+	var radius := 0.0
+	var raw := 0.0
+	var dealt_mult := 1.0
+	var damage_type := Enums.DamageType.MAGIC
+	var source: Node3D
+	var age := 0.0
 
 
 func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	_query = SkillGeometry.make_query(_circle, &"thunder_bolts")
+	for child in get_children():
+		if child is ThunderColumn:
+			_looks.append(child)
 	set_physics_process(false)
 
 
-## Calls the bolts down round a point, the first of them straight along way, and returns where they strike.
-func call_down(from: Vector3, way: Vector3, weapon: WeaponData, raw: float, dealt_mult: float,
-		damage_type: Enums.DamageType) -> PackedVector3Array:
-	var volley := Volley.new()
-	var area := weapon.get_param(&"bolt_area")
-	volley.feet = _aim(from, way, roundi(weapon.get_param(&"bolt_count")), area)
-	volley.radius = weapon.get_param(&"bolt_radius")
-	volley.raw = raw * weapon.get_param(&"bolt_damage_pct")
-	volley.dealt_mult = dealt_mult
-	volley.damage_type = damage_type
-	if volley.raw > 0.0 and volley.radius > 0.0:
-		_due.append(volley)
-		set_physics_process(true)
-	return volley.feet
+## Calls a column down on a place on the ground, for source.
+func call_down(at: Vector3, radius: float, raw: float, dealt_mult: float, damage_type: Enums.DamageType, source: Node3D) -> void:
+	var column := Column.new()
+	column.at = at
+	column.radius = radius
+	column.raw = raw
+	column.dealt_mult = dealt_mult
+	column.damage_type = damage_type
+	column.source = source
+	_due.append(column)
+	set_physics_process(true)
+	var look: ThunderColumn = _looks.pop_front()
+	_looks.append(look)
+	look.strike(at, radius)
 
 
-## Places on the ring, each moved to the nearest enemy within PULL that no other bolt has taken.
-func _aim(from: Vector3, way: Vector3, count: int, area: float) -> PackedVector3Array:
-	var feet := PackedVector3Array()
-	var ahead := Vector3(way.x, 0.0, way.z).normalized()
-	if ahead.is_zero_approx():
-		ahead = Vector3.FORWARD
-	var near := _within(from, area)
-	for i in count:
-		var foot := from + ahead.rotated(Vector3.UP, TAU * i / count) * area * RING
-		var pick: Node3D = null
-		var best := PULL
-		for enemy in near:
-			var off := Vector2(enemy.global_position.x - foot.x, enemy.global_position.z - foot.z).length()
-			if off < best:
-				best = off
-				pick = enemy
-		if pick != null:
-			near.erase(pick)
-			foot = Vector3(pick.global_position.x, from.y, pick.global_position.z)
-		feet.append(foot)
-	return feet
-
-
-func _within(at: Vector3, radius: float) -> Array[Node3D]:
-	var world := get_world_3d()
-	if world == null or radius <= 0.0:
-		return []
-	_circle.radius = radius
-	_circle.height = hit_height
-	var found := _query.hit(world.direct_space_state, Transform3D(Basis.IDENTITY, at + Vector3.UP * hit_height * 0.5))
-	return SkillGeometry.damageable(found)
+func _process(delta: float) -> void:
+	_since_sound += delta
 
 
 func _physics_process(delta: float) -> void:
@@ -84,32 +70,34 @@ func _physics_process(delta: float) -> void:
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
-	for volley in _due:
-		volley.age += delta
-		if volley.age >= LAND_TIME:
-			_land(volley)
-	_due = _due.filter(func(volley: Volley) -> bool: return volley.age < LAND_TIME)
+	for column in _due:
+		column.age += delta
+		if column.age >= LAND_TIME:
+			_land(column)
+	_due = _due.filter(func(column: Column) -> bool: return column.age < LAND_TIME)
 	if _due.is_empty():
 		set_physics_process(false)
 
 
-func _land(volley: Volley) -> void:
-	var struck: Dictionary[Node3D, bool] = {}
-	for foot in volley.feet:
-		for enemy in _within(foot, volley.radius):
-			if struck.has(enemy):
-				continue
-			struck[enemy] = true
-			var info := DamageInfo.outgoing(volley.raw, volley.dealt_mult, volley.damage_type, get_parent())
-			info.is_weapon_effect = true
-			info.is_area = true
-			enemy.call(&"take_damage", info)
+func _land(column: Column) -> void:
+	_sound()
+	var world := get_world_3d()
+	if world == null or column.radius <= 0.0 or column.raw <= 0.0 or not is_instance_valid(column.source):
+		return
+	_circle.radius = column.radius
+	_circle.height = hit_height
+	for enemy in SkillGeometry.damageable(_query.hit(world.direct_space_state, SkillGeometry.standing_transform(column.at, hit_height))):
+		var info := DamageInfo.outgoing(column.raw, column.dealt_mult, column.damage_type, column.source)
+		info.is_weapon_effect = true
+		info.is_area = true
+		enemy.call(&"take_damage", info)
 
 
-class Volley:
-	var feet := PackedVector3Array()
-	var radius := 0.0
-	var raw := 0.0
-	var dealt_mult := 1.0
-	var damage_type := Enums.DamageType.MAGIC
-	var age := 0.0
+func _sound() -> void:
+	if sounds.is_empty() or _since_sound < sound_every:
+		return
+	_since_sound = 0.0
+	_last_sound = (_last_sound + randi_range(1, maxi(sounds.size() - 1, 1))) % sounds.size()
+	_audio.stream = sounds[_last_sound]
+	_audio.pitch_scale = randf_range(1.0 - SwordFx.SKILL_SFX.PITCH_JITTER, 1.0 + SwordFx.SKILL_SFX.PITCH_JITTER)
+	_audio.play()

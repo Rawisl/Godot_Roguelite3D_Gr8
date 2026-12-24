@@ -5,8 +5,7 @@
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
 [ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="4"]
 [ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_sword_fx.tscn" id="5"]
-[ext_resource type="Script" path="res://art/vfx/frost_sword/frost_crust.gd" id="6"]
-[ext_resource type="Material" path="res://art/materials/frost_sword_crust.tres" id="7"]
+[ext_resource type="Resource" path="res://art/vfx/fox_commander/carries/carry_greatsword.tres" id="carry"]
 
 [sub_resource type="QuadMesh" id="quad"]
 size = Vector2(1, 1)
@@ -28,8 +27,9 @@ shader_parameter/streak = 0.0
 [node name="SwordBlade" type="Node3D"]
 script = ExtResource("1")
 effects = ExtResource("5")
+carry = ExtResource("carry")
 guard_y = 0.44
-tip_y = 2.2
+tip_y = 2.32
 flare_power = 1.6
 calm_power = 0.7
 still_reach = 0.4
@@ -49,7 +49,3 @@ lifetime = 1.1
 visibility_aabb = AABB(-3, -3, -3, 6, 6, 6)
 process_material = SubResource("bits_motion")
 draw_pass_1 = SubResource("quad")
-
-[node name="Crust" type="MeshInstance3D" parent="."]
-material_override = ExtResource("7")
-script = ExtResource("6")

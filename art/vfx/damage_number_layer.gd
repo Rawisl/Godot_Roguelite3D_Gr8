@@ -282,8 +282,7 @@ func _normal_attack_damage() -> float:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	if commander == null or not commander.has_method(&"get_sword_raw_damage"):
 		return DamageInfo.skill_base_damage(commander)
-	var raw: float = commander.call(&"get_sword_raw_damage")
-	return raw * (1.0 + float(commander.call(&"get_weapon_dealt_bonus")))
+	return float(commander.call(&"get_sword_raw_damage"))
 
 
 ## 0 up to one normal attack, 1 at full_growth_attacks. Logarithmic: the first hits added change a

@@ -6,7 +6,7 @@
 [node name="FrostSlash" type="Node3D"]
 script = ExtResource("1")
 guard_at = 0.45
-edge_at = 1.9
+edge_at = 2.55
 life = 0.7
 close_time = 0.12
 

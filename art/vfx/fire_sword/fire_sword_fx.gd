@@ -9,8 +9,8 @@ extends SwordFx
 @onready var _ignite_audio := $IgniteSound as AudioStreamPlayer
 
 
-func take_up(held: SwordBlade) -> void:
-	super(held)
+func take_up(held: SwordBlade, other: SwordBlade = null) -> void:
+	super(held, other)
 	_ignite.play(held)
 	_sound(_ignite_audio)
 	_shine(last_light * 0.6, held.middle())

@@ -1,7 +1,7 @@
 shader_type spatial;
 // What the lightning sword's last blow leaves on the ground (thunder_strike.gd), flat pieces with UV in metres
 // from their middle. UV2: x the delay in seconds, y a number of its own, less than 0 for the wave.
-// - Under each column: pointed rays that open from its foot and are gone, then a black mark with cracks that
+// - Where the blade came down: pointed rays that open from there and are gone, then a black mark with cracks that
 //   glow violet for a moment and stays longest.
 // - The wave: thin crooked lines of lightning that run outward over the ground from the middle, and the violet
 //   light they throw on it.

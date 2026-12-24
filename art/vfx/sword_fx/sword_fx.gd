@@ -3,7 +3,8 @@ extends SwordFxPart
 ## What a sword of an element (fire, ice, lightning) shows in a fight, on top of what always lies on its blade
 ## (SwordBlade, part of its model, which names this scene). It watches the clip the commander plays, so it keeps
 ## time with the attack speed, a hit stop and a swing broken off:
-## - every swing of the combo lays a cut along the way of the blade (SwordCut) and throws bits off its edge;
+## - every swing of the combo lays a cut along the way of the blade (SwordCut) and throws bits off its edge; a last
+##   blow that does not cut, as the ice sword's, which is driven into the ground, only sounds and flares up;
 ## - before the last one something gathers at the raised blade (SwordGlint);
 ## - as the last one meets the ground the commander says so and a SwordSlam starts there;
 ## - each enemy a swing hits gets a SwordSpray at the place it was struck, so a miss shows and sounds like a miss.
@@ -26,11 +27,22 @@ const SKILL_SFX := preload("res://audio/skill_sfx.gd")
 @export_group("Edge bits")
 ## Share of the blade's speed the bits off its edge keep.
 @export_range(0.0, 1.0) var bit_push := 0.35
+@export_group("Swings")
+## The clips of the swings of a weapon that swings its own way, in order; empty for the plain combo. Each carries the
+## way of its blade in a meta, path, as last_clip does.
+@export var swing_clips: Array[StringName] = []
 @export_group("Last blow")
+## The clip the commander ends the combo with while it holds this sword. Another than the plain one carries the way
+## of its blade in a meta, path (see tools/anim/bake_sword_blows.gd).
+@export var last_clip := LAST_BLOW
 ## Clip seconds into the last blow the raised blade flares up.
 @export var raised_at := 0.03
 ## Seconds its cut lasts.
 @export var last_cut_life := 0.55
+@export_group("Weight")
+## How hard a swing that hits and a last blow shake the screen, for a heavy sword.
+@export var hit_shake := 0.0
+@export var slam_shake := 0.0
 @export_group("Sounds")
 ## One of these at random for each swing, never the same twice in a row.
 @export var swing_sounds: Array[AudioStream] = []
@@ -41,13 +53,21 @@ var player: AnimationPlayer
 var fox: Node3D
 ## The blade of the model in the commander's hand.
 var blade: SwordBlade
+## The one in the other hand, of a weapon that comes in two.
+var off_blade: SwordBlade
+## Holds the sword between the swings.
+var carry: FoxSwordCarry
 
 var _paths: Dictionary = DATA.get_meta(&"paths")
 var _clip := StringName()
 var _last_time := 0.0
 var _cut: SwordCut
+var _left_cut: SwordCut
 var _cut_done := false
 var _raised_done := false
+## Clip seconds the blade is pulled out of the ground, INF for a last blow that does not stick, and whether it is.
+var _out_at := INF
+var _out_done := false
 var _tint := Color(1, 1, 1, 0)
 var _last_edge := Vector3.INF
 var _edge_speed := Vector3.ZERO
@@ -59,6 +79,8 @@ var _sprays: Array[SwordSpray] = []
 
 @onready var _slashes: Array[SwordCut] = [$Slash1, $Slash2, $Slash3]
 @onready var _last_slash := $LastSlash as SwordCut
+## The cut of the other hand's blade in a last blow with two of them (path_left of its clip).
+@onready var _last_slash_left := get_node_or_null(^"LastSlashLeft") as SwordCut
 @onready var _glint := $Glint as SwordGlint
 @onready var _edge_bits := $EdgeBits as GPUParticles3D
 @onready var _light := $Light as OmniLight3D
@@ -84,18 +106,47 @@ func _ready() -> void:
 	_light.hide()
 
 
-## The sword was taken in hand.
-func take_up(held: SwordBlade) -> void:
+## The sword was taken in hand; other is the blade of the other hand, if it has one.
+func take_up(held: SwordBlade, other: SwordBlade = null) -> void:
 	blade = held
-	held.flare()
+	off_blade = other
+	_paths = _paths.duplicate()
+	for clip in swing_clips:
+		if player != null and player.has_animation(clip):
+			_paths[clip] = player.get_animation(clip).get_meta(&"path")
+	if last_clip != LAST_BLOW and player != null and player.has_animation(last_clip):
+		_out_at = player.get_animation(last_clip).get_meta(&"out_time", INF)
+		_paths[last_clip] = player.get_animation(last_clip).get_meta(&"path", {"t0": DATA.get_meta(&"sweep_start")})
+	_flare(1.0)
 	_shine(slash_light, held.middle())
+
+
+## The clip of combo hit hit_index, or an empty name for the plain one.
+func clip_of(hit_index: int) -> StringName:
+	return swing_clips[hit_index - 1] if hit_index >= 1 and hit_index <= swing_clips.size() else &""
+
+
+func _flare(share: float) -> void:
+	for each in _blades():
+		each.flare(share)
+
+
+## The blades still in the commander's hands: one may be gone a frame before this effect is.
+func _blades() -> Array[SwordBlade]:
+	var held: Array[SwordBlade] = []
+	if is_instance_valid(blade):
+		held.append(blade)
+	if is_instance_valid(off_blade):
+		held.append(off_blade)
+	return held
 
 
 ## Colours the swing being played for a passive card; Color(1, 1, 1, 0) for the sword's own colours.
 func tint_swing(color: Color) -> void:
 	_tint = color
-	if is_instance_valid(_cut) and _cut.is_cutting() and color.a > 0.0:
-		_cut.tint(color)
+	for cut: SwordCut in [_cut, _left_cut]:
+		if is_instance_valid(cut) and cut.is_cutting() and color.a > 0.0:
+			cut.tint(color)
 
 
 func _process(delta: float) -> void:
@@ -103,8 +154,8 @@ func _process(delta: float) -> void:
 	_fade_light(delta)
 	if player == null or fox == null:
 		return
-	if is_instance_valid(blade):
-		blade.floor_y = fox.global_position.y
+	for each in _blades():
+		each.floor_y = fox.global_position.y
 	var clip := StringName(player.current_animation)
 	var at := player.current_animation_position if clip != &"" else 0.0
 	if clip != _clip or at < _last_time - 0.02:
@@ -112,17 +163,23 @@ func _process(delta: float) -> void:
 		_clip = clip
 		_cut_done = false
 		_raised_done = false
+		_out_done = false
 	_last_time = at
 	if not _paths.has(clip):
 		return
 	var stands := fox.global_transform
-	if clip == LAST_BLOW and not _raised_done and at >= raised_at:
+	if clip == last_clip and not _raised_done and at >= raised_at:
 		_raised_done = true
 		_raise_sword(stands)
+	if clip == last_clip and not _out_done and at >= _out_at:
+		_out_done = true
+		_tear_out(stands)
 	var path: Dictionary = _paths[clip]
 	if not _cut_done and at >= float(path.t0):
 		_cut_done = true
-		_begin_cut(path, stands, clip == LAST_BLOW)
+		_begin_cut(path, stands, clip == last_clip)
+	if _left_cut != null and _left_cut.is_cutting():
+		_left_cut.advance(at, stands)
 	if _cut != null and _cut.is_cutting():
 		_cut.advance(at, stands)
 		_throw_bits(delta)
@@ -132,13 +189,18 @@ func _process(delta: float) -> void:
 
 
 func _begin_cut(path: Dictionary, stands: Transform3D, last: bool) -> void:
-	_cut = _last_slash if last else _free_slash()
-	_cut.begin(path, stands, last_cut_life if last else -1.0)
-	if _tint.a > 0.0:
-		_cut.tint(_tint)
+	if path.has("tip"):
+		_cut = _last_slash if last else _free_slash()
+		_cut.begin(path, stands, last_cut_life if last else -1.0)
+		if _tint.a > 0.0:
+			_cut.tint(_tint)
+	if last and _last_slash_left != null and player.get_animation(last_clip).has_meta(&"path_left"):
+		_left_cut = _last_slash_left
+		_left_cut.begin(player.get_animation(last_clip).get_meta(&"path_left"), stands, last_cut_life)
+		if _tint.a > 0.0:
+			_left_cut.tint(_tint)
 	_sound_one_of(_swing_audio, swing_sounds)
-	if is_instance_valid(blade):
-		blade.flare(1.0 if last else 0.5)
+	_flare(1.0 if last else 0.5)
 	_shine(last_light if last else slash_light, stands.origin)
 
 
@@ -155,21 +217,30 @@ func _free_slash() -> SwordCut:
 func _raise_sword(stands: Transform3D) -> void:
 	_glint.play(blade.tip() if is_instance_valid(blade) else stands * Vector3(0.0, 2.2, 0.0), _attack_rate(), blade)
 	_sound(_raise_audio)
-	if is_instance_valid(blade):
-		blade.flare()
+	_flare(1.0)
 	_shine(slash_light, stands.origin)
 
 
+## The blade comes out of the ground it was driven into, and the ground flies up after it.
+func _tear_out(stands: Transform3D) -> void:
+	var hole: Vector3 = player.get_animation(last_clip).get_meta(&"floor_point")
+	if not _sprays.is_empty():
+		_sprays[0].play(stands * (hole + Vector3.UP * 0.15), Vector3.UP)
+	_sound_one_of(_swing_audio, swing_sounds)
+	_flare(0.6)
+	_shine(slash_light, stands.origin)
+	_shake(hit_shake)
+
+
 ## The blade of the last blow meets the ground at from, struck along way. rate is the attack speed against the
-## plain one; distance is how far the effect reaches where the weapon's data sets it, else 0, and places where it
-## strikes, for a sword that strikes at more than one.
-func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0, places := PackedVector3Array()) -> void:
+## plain one; distance is how far the effect reaches where the weapon's data sets it, else 0.
+func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0) -> void:
 	_sound(_slam_audio)
+	_shake(slam_shake)
 	if _slams.is_empty():
 		return
 	var next: SwordSlam = _slams.pop_front()
 	_slams.append(next)
-	next.places = places
 	next.launch(from, way, distance, rate)
 
 
@@ -180,6 +251,7 @@ func struck(at: Vector3, across: Vector3) -> void:
 		_hit_frame = frame
 		if _hit_audio != null:
 			_sound_one_of(_hit_audio, hit_sounds)
+		_shake(hit_shake)
 	if _sprays.is_empty():
 		return
 	var next: SwordSpray = _sprays.pop_front()
@@ -194,7 +266,7 @@ func _attack_rate() -> float:
 	var speed := absf(player.get_playing_speed())
 	if is_zero_approx(speed):
 		return 1.0
-	var plain := 0.6 if player.current_animation_position < float((_paths[LAST_BLOW] as Dictionary).t0) else 1.45
+	var plain := 0.6 if player.current_animation_position < float((_paths[last_clip] as Dictionary).t0) else 1.45
 	return clampf(speed / plain, 0.5, 2.5)
 
 
@@ -211,8 +283,9 @@ func _throw_bits(delta: float) -> void:
 
 ## The swing was cut short or another began: what the blade laid down so far goes out where it lies.
 func _break_off() -> void:
-	if _cut != null:
-		_cut.end()
+	for cut: SwordCut in [_cut, _left_cut]:
+		if cut != null:
+			cut.end()
 	_edge_bits.emitting = false
 	_last_edge = Vector3.INF
 	_edge_speed = Vector3.ZERO
@@ -231,6 +304,11 @@ func _sound_one_of(audio: AudioStreamPlayer, sounds: Array[AudioStream]) -> void
 	_last_sound[audio] = pick
 	audio.stream = sounds[pick]
 	_sound(audio)
+
+
+func _shake(strength: float) -> void:
+	if strength > 0.0:
+		EventBus.screen_shake_requested.emit(strength, &"sword")
 
 
 func _shine(energy: float, at: Vector3) -> void:

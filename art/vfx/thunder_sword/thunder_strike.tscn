@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_strike.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/thunder_sword_column.tres" id="2"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_ground.tres" id="3"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="5"]
@@ -45,16 +44,11 @@ script = ExtResource("1")
 material_override = ExtResource("3")
 cast_shadow = 0
 
-[node name="Columns" type="MeshInstance3D" parent="."]
-material_override = ExtResource("2")
-cast_shadow = 0
-extra_cull_margin = 2.0
-
 [node name="Bits" type="GPUParticles3D" parent="."]
 material_override = ExtResource("5")
 cast_shadow = 0
 emitting = false
-amount = 96
+amount = 48
 lifetime = 1
 one_shot = true
 explosiveness = 0.92
@@ -66,7 +60,7 @@ draw_pass_1 = SubResource("quad")
 material_override = ExtResource("5")
 cast_shadow = 0
 emitting = false
-amount = 18
+amount = 12
 lifetime = 1.2
 one_shot = true
 explosiveness = 0.9

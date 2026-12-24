@@ -48,8 +48,6 @@ var _equipped: StringName = RunState.BASE_WEAPON
 var _durability := {}
 var _cd_end := 0.0
 var _cd_total := 0.0
-var _chain_end := 0.0
-var _chain_total := 0.0
 var _slide: Tween
 var _shake: Tween
 var _flash: Tween
@@ -150,11 +148,7 @@ func _place_icons() -> void:
 ## Game time, so the seconds hold on Pause like the skill cells.
 func _process(_delta: float) -> void:
 	var left := maxf(_cd_end - TimeManager.game_time, 0.0)
-	var total := _cd_total
-	if left <= 0.0 and _equipped == &"chain_lightning":
-		left = maxf(_chain_end - TimeManager.game_time, 0.0)
-		total = _chain_total
-	_sweep.ratio = left / total if total > 0.0 else 0.0
+	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
 	_sweep.visible = left > 0.0
 	_cooldown.visible = left > 0.0
 	_cooldown.text = SkillRound.format_seconds(left)
@@ -164,8 +158,6 @@ func _reset() -> void:
 	_durability.clear()
 	_cd_end = 0.0
 	_cd_total = 0.0
-	_chain_end = 0.0
-	_chain_total = 0.0
 	_end_card()
 	_old_icon.hide()
 	_icon.position.x = _icon_x
@@ -215,9 +207,6 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	if skill_id == RunState.SWAP_COOLDOWN_ID:
 		_cd_end = TimeManager.game_time + remaining
 		_cd_total = maxf(total, remaining)
-	elif skill_id == &"chain_lightning":
-		_chain_end = TimeManager.game_time + remaining
-		_chain_total = maxf(total, remaining)
 
 func _on_key_changed(down: bool) -> void:
 	if _press != null:

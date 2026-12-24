@@ -8,6 +8,8 @@ extends SwordFxPart
 
 ## The sword's effects in a fight; the commander brings them up as the sword is taken in hand.
 @export var effects: PackedScene
+## How the fox carries it.
+@export var carry: FoxCarry
 @export var guard_y := 0.36
 @export var tip_y := 1.4
 ## Seconds the sheath takes to catch up with the blade, and the furthest it may fall behind it, in metres.

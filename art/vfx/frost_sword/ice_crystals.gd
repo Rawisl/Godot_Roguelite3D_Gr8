@@ -1,7 +1,7 @@
 class_name IceCrystals
 extends RefCounted
 ## Builds the crystals of the ice sword's effects into one mesh: the ones its last blow drives out of the ground
-## (FrostBurst), those round the foot of a block of ice (IceBlock) and those that grow on the blade (FrostCrust).
+## (FrostBurst) and those round the foot of a block of ice (IceBlock).
 ## Every face has its own flat normal. UV: x across a face, y up the crystal; UV2: x what the caller gives, y a
 ## number of its own; CUSTOM0: its foot.
 

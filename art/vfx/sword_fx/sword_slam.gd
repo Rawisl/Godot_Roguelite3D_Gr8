@@ -4,10 +4,6 @@ extends SwordFxPart
 ## What the last blow of an element's sword sets off where the blade meets the ground. It stays where it started
 ## and plays to its end by itself, whatever the commander does next.
 
-## Where it strikes, in the world, for a slam that strikes at more than one place; set before launch.
-var places := PackedVector3Array()
-
-
 @abstract func launch(from: Vector3, way: Vector3, distance: float, rate: float) -> void
 
 

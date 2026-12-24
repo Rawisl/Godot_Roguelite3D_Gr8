@@ -74,7 +74,8 @@ var hazard_session: Dictionary = {}
 # --- Weapons ---
 var owned_weapons: Array[StringName] = [BASE_WEAPON]
 var equipped_weapon: StringName = BASE_WEAPON
-var chain_cd: float = 0.0
+## Rage of Ma Kiếm since it last called its units up: enemies it cut or an active skill hit (Commander writes it).
+var sword_rage: int = 0
 ## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
 var weapon_durability: Dictionary[StringName, int] = {}
 ## Off while the beginner run teaches how to change weapons: a boss weapon then stays in the pack.
@@ -276,7 +277,7 @@ func init_from_config(config: RunConfig) -> void:
 	mithril = 0
 	owned_weapons = [BASE_WEAPON]
 	equipped_weapon = BASE_WEAPON
-	chain_cd = 0.0
+	sword_rage = 0
 	weapon_durability.clear()
 	weapon_swap_cd = 0.0
 	boss_weapon_by_wave.clear()
@@ -423,16 +424,17 @@ func next_usable_weapon() -> StringName:
 	return &""
 
 
-## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
-## back at once, without the change cooldown. Nothing wears in the Hazard Trial or training room.
-func wear_equipped_weapon() -> void:
+## Wears the equipped weapon by points: one for a kill by the commander, more for a last blow that costs the weapon.
+## At 0 the commander takes the base sword back at once, without the change cooldown. Nothing wears in the Hazard
+## Trial or training room.
+func wear_equipped_weapon(points := 1) -> void:
 	if _run_is_ended or is_training or _is_in_hazard():
 		return
 	var id := equipped_weapon
 	var max_value := get_max_durability(id)
 	if max_value <= 0 or get_durability(id) <= 0:
 		return
-	weapon_durability[id] = get_durability(id) - 1
+	weapon_durability[id] = maxi(get_durability(id) - points, 0)
 	EventBus.weapon_durability_changed.emit(id, weapon_durability[id], max_value)
 	if is_weapon_broken(id) and equipped_weapon == id:
 		_set_equipped(BASE_WEAPON)

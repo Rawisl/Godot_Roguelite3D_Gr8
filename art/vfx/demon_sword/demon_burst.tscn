@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/demon_sword/demon_burst.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_sword_ground.tres" id="3"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
+[ext_resource type="Material" path="res://art/materials/demon_sword_bit.tres" id="5"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.35
+shader_parameter/throw = Vector2(0.6, 4.4)
+shader_parameter/rise = Vector2(0.6, 4.6)
+shader_parameter/lift = 0.3
+shader_parameter/spark_lift = -4.0
+shader_parameter/drag = 1.4
+shader_parameter/size = Vector2(0.7, 1.5)
+shader_parameter/tongues = 0.62
+shader_parameter/smoke = 0.2
+shader_parameter/coals = true
+shader_parameter/streak = 0.05
+
+[sub_resource type="ShaderMaterial" id="haze_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.7
+shader_parameter/throw = Vector2(0.8, 2.6)
+shader_parameter/rise = Vector2(0.1, 0.7)
+shader_parameter/lift = 0.2
+shader_parameter/spark_lift = 0.0
+shader_parameter/drag = 1.2
+shader_parameter/size = Vector2(1.2, 2.2)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 1.0
+shader_parameter/streak = 0.0
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="DemonBurst" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = ExtResource("3")
+cast_shadow = 0
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 54
+lifetime = 1
+one_shot = true
+explosiveness = 0.92
+visibility_aabb = AABB(-9, -9, -9, 18, 18, 18)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Haze" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 1.2
+one_shot = true
+explosiveness = 0.9
+visibility_aabb = AABB(-9, -9, -9, 18, 18, 18)
+process_material = SubResource("haze_motion")
+draw_pass_1 = SubResource("quad")

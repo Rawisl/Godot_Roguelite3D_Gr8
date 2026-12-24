@@ -5,15 +5,15 @@ extends SwordSlam
 ## inner ones break up while the rim still stands. The enemies it freezes are FrostNova's, which keeps time with it.
 
 ## Metres it reaches where the weapon does not say.
-@export var radius := 4.5
+@export var radius := 6.5
 ## Metres round the commander that stay free of crystals.
 @export var clear_radius := 1.15
 ## Rings of crystals, and metres between two clusters of a ring.
-@export var rings := 5
-@export var gap := 0.85
+@export var rings := 6
+@export var gap := 1.0
 @export var per_cluster := 3
 ## Heights of a cluster's tall crystal and of its low ones, in metres.
-@export var tall := Vector2(0.6, 1.15)
+@export var tall := Vector2(0.65, 1.3)
 @export var low := Vector2(0.22, 0.55)
 ## Seconds the last dust and glitter hang after the rim has come up.
 @export var fade_time := 1.3

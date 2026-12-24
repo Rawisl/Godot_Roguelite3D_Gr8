@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://art/vfx/sword_fx/sword_fx.gd" id="1"]
 [ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_slash.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_glint.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_gather.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_strike.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_spray.tscn" id="5"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="6"]
@@ -42,6 +42,8 @@ slash_light = 0.8
 last_light = 1.6
 light_fade = 11.0
 bit_push = 0.1
+last_clip = &"combo/Sword_Call"
+raised_at = 0.06
 last_cut_life = 0.24
 swing_sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
 hit_sounds = Array[AudioStream]([ExtResource("h0"), ExtResource("h1"), ExtResource("h2")])

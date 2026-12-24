@@ -4,7 +4,7 @@ shader_type particles;
 // Particles start on the line from_point..to_point (the blade, the way the wave goes) or on a ring round it,
 // and fly off by `throw`, a share of `push` (the world speed of what sheds them) and up.
 // CUSTOM: x a random turn, y the age 0..1, z the size, w the kind, drawn by the element's own
-// shader (fire_sword_bit, frost_sword_bit, thunder_sword_bit). The names below are what they are in the fire: a
+// shader (fire_sword_bit, frost_sword_bit, thunder_sword_bit, demon_sword_bit). The names below are what they are in the fire: a
 // tongue also is a needle of ice or a crack of lightning, a coal a shard of ice or a dot of light.
 render_mode disable_velocity;
 

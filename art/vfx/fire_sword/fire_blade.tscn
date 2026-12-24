@@ -5,6 +5,7 @@
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
 [ext_resource type="PackedScene" path="res://art/vfx/fire_sword/fire_sword_fx.tscn" id="5"]
 [ext_resource type="Material" path="res://art/materials/fire_sword_bit.tres" id="4"]
+[ext_resource type="Resource" path="res://art/vfx/fox_commander/carries/carry_long_sword.tres" id="carry"]
 
 [sub_resource type="QuadMesh" id="fire_quad"]
 size = Vector2(1, 1)
@@ -29,6 +30,7 @@ size = Vector2(1, 1)
 [node name="SwordBlade" type="Node3D"]
 script = ExtResource("1")
 effects = ExtResource("5")
+carry = ExtResource("carry")
 
 [node name="Sheath" type="MeshInstance3D" parent="."]
 material_override = ExtResource("2")

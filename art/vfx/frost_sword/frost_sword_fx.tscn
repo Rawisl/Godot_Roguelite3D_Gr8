@@ -16,6 +16,7 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_gather.wav" id="r"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_burst.wav" id="w"]
 [ext_resource type="Material" path="res://art/materials/frost_sword_last_slash.tres" id="l"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_drag.tscn" id="d"]
 
 [sub_resource type="ShaderMaterial" id="edgebits_motion"]
 resource_local_to_scene = true
@@ -41,7 +42,10 @@ slash_light = 0.8
 last_light = 1.9
 light_fade = 4.0
 bit_push = 0.06
+last_clip = &"combo/Sword_Plant"
 last_cut_life = 0.8
+hit_shake = 0.16
+slam_shake = 0.3
 swing_sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
 hit_sounds = Array[AudioStream]([ExtResource("h0"), ExtResource("h1"), ExtResource("h2")])
 
@@ -71,6 +75,8 @@ band_material = ExtResource("l")
 [node name="Spray3" parent="." instance=ExtResource("5")]
 
 [node name="Spray4" parent="." instance=ExtResource("5")]
+
+[node name="Drag" parent="." instance=ExtResource("d")]
 
 [node name="EdgeBits" type="GPUParticles3D" parent="."]
 material_override = ExtResource("7")
