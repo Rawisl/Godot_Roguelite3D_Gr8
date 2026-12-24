@@ -16,7 +16,10 @@ const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
 const COMBO_HIT3_ARC_DEG: float = 90.0
-const ROTATION_LERP_SPEED: float = 16.0
+## How fast the model turns to where it goes. It speeds up and slows down on the way, so a turn never starts with a jerk.
+const TURN_RATE: float = 21.0
+## Seconds the idle and run clips blend into each other.
+const RUN_BLEND: float = 0.2
 
 # Animation clips
 const ANIM_IDLE: StringName = &"general/Idle_A"
@@ -161,6 +164,11 @@ var _chain_shape := CylinderShape3D.new()
 var _equipped_weapon_data: WeaponData
 var _weapon_run_state: RunState
 var _weapon_model: Node
+## Radians a second the model is turning, kept between ticks so its turns are smooth.
+var _yaw_speed: float = 0.0
+## Where the last eased turn left the model; anywhere else means it was placed or snapped since, and starts at rest.
+var _eased_yaw: float = 0.0
+var _body_sway: FoxBodySway
 var _warned_weapon_mount := false
 var is_dead: bool = false
 
@@ -455,6 +463,7 @@ func _setup_animation_player() -> void:
 
 func _setup_slash_trails() -> void:
 	if _anim_player != null and _anim_player.get_parent().has_node("Fox_Rig"):
+		_body_sway = _anim_player.get_parent().get_node_or_null(^"Fox_Rig/Skeleton3D/FoxBodySway") as FoxBodySway
 		if not _anim_player.has_animation_library(&""):
 			_anim_player.add_animation_library(&"", COMBO_LIBRARY)
 		# Only the combo keys the root bone. Blend unkeyed tracks back to rest
@@ -1842,7 +1851,7 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 					_play_run()
 				elif not is_playing_hit:
 					if _anim_player.current_animation != ANIM_IDLE:
-						_anim_player.play(ANIM_IDLE, 0.15)
+						_anim_player.play(ANIM_IDLE, RUN_BLEND)
 
 
 ## The way the model faces, flattened to the ground (not where the mouse points).
@@ -1867,7 +1876,7 @@ func _play_idle_when_free() -> void:
 	if _anim_player == null or not _anim_player.has_animation(ANIM_IDLE):
 		return
 	if not _anim_player.is_playing() or _anim_player.current_animation == ANIM_RUN:
-		_anim_player.play(ANIM_IDLE, 0.15)
+		_anim_player.play(ANIM_IDLE, RUN_BLEND)
 
 
 func _update_aim(camera: Camera3D) -> void:
@@ -1945,10 +1954,11 @@ func _move_facing() -> Vector3:
 ## Plays the run clip forwards, faster by the commander's speed-up after a dash and by the extra run animation share. Left alone when it
 ## already runs at that rate.
 func _play_run() -> void:
-	var rate := GameConfig.dodge_recovery_speed_mult * GameConfig.dodge_recovery_run_anim_mult if _dodge_recovering() else 1.0
+	var rate := GameConfig.dodge_recovery_speed_mult * GameConfig.dodge_recovery_run_anim_mult if _dodge_recovering() \
+			else GameConfig.run_anim_mult
 	if _anim_player.current_animation == ANIM_RUN and is_equal_approx(_anim_player.get_playing_speed(), rate):
 		return
-	_anim_player.play(ANIM_RUN, 0.15, rate)
+	_anim_player.play(ANIM_RUN, RUN_BLEND, rate)
 
 
 ## A camera's facing laid on the ground, zero when it looks straight up or down.
@@ -1959,6 +1969,9 @@ static func flat_forward(basis: Basis) -> Vector3:
 
 func _update_model_facing(delta: float) -> void:
 	_turn_model(delta, _move_facing())
+	# In the third-person view the head turns with the camera before the body does.
+	if _body_sway != null:
+		_body_sway.look_dir = aim_dir if _is_view_locked() else Vector3.ZERO
 
 
 ## Turns the model for the action going on. free_dir is where it turns when no action sets the
@@ -2007,8 +2020,22 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 		if snap_instantly:
 			_aim_pivot.rotation.y = target_yaw
 		else:
-			var weight := 1.0 - exp(-ROTATION_LERP_SPEED * delta)
-			_aim_pivot.rotation.y = lerp_angle(_aim_pivot.rotation.y, target_yaw, weight)
+			_ease_yaw(target_yaw, delta)
+	else:
+		# Nothing to face: a turn still going on comes to rest softly.
+		_ease_yaw(_aim_pivot.rotation.y, delta)
+
+
+## One tick of a turn to yaw that starts and ends softly (a critically damped spring, exact at any tick length).
+func _ease_yaw(yaw: float, delta: float) -> void:
+	if _aim_pivot.rotation.y != _eased_yaw:
+		_yaw_speed = 0.0
+	var behind := -angle_difference(_aim_pivot.rotation.y, yaw)
+	var pull := _yaw_speed + TURN_RATE * behind
+	var left := exp(-TURN_RATE * delta)
+	_yaw_speed = (_yaw_speed - TURN_RATE * pull * delta) * left
+	_aim_pivot.rotation.y = wrapf(yaw + (behind + pull * delta) * left, -PI, PI)
+	_eased_yaw = _aim_pivot.rotation.y
 
 
 func _try_attack() -> void:
@@ -2425,6 +2452,7 @@ func can_start_weapon_chain() -> bool:
 
 func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, sword_raw: float) -> void:
 	if not can_start_weapon_chain():
+		return
 		return
 	_weapon_run_state.chain_cd = weapon.get_param(&"chain_cooldown")
 	EventBus.skill_cooldown_changed.emit(&"chain_lightning", _weapon_run_state.chain_cd, _weapon_run_state.chain_cd)
@@ -2849,6 +2877,8 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 	default_model.hide()
 
 
+		return
+		return
 func _weapon_attack_speed() -> float:
 	var weapon := _equipped_weapon_data
 	if weapon == null or weapon.effect_id != &"swift":

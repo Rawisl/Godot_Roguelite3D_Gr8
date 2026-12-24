@@ -1007,7 +1007,7 @@ func test_dodge_recovery() -> void:
 	commander._update_cooldowns_and_timers(0.1)
 	assert_true(is_equal_approx(commander.get_move_speed(), base_speed), "the speed-up ends when the dodge is ready")
 	commander._play_run()
-	assert_true(is_equal_approx(commander._anim_player.get_playing_speed(), 1.0), "the run clip is back to normal speed")
+	assert_true(is_equal_approx(commander._anim_player.get_playing_speed(), GameConfig.run_anim_mult), "the run clip is back to normal speed")
 	await get_tree().create_timer(0.3).timeout
 	assert_true(float(ShaderParams.get_param(lines, &"intensity")) < 0.05, "the speed lines fade out")
 	var dust := commander.get_node("FootDust") as FootDust
