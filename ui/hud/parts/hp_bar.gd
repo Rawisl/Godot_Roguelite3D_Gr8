@@ -34,6 +34,11 @@ extends Control
 		if _label != null:
 			_label.visible = show_it
 
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+## Matches the glint of the enemy and boss bars.
+const HEAL_TIME := Feedback.HEAL_TIME
+const LOSS_TIME := 0.42
+
 var fill_color := Color(0.702, 0.149, 0.118)
 var trail_color := Color(1, 1, 1, 0.4)
 
@@ -42,14 +47,16 @@ var max_value := 0.0
 var trail_value := 0.0
 var is_low := false
 
-var _hold := 0.0
+## Eases heals and losses; see set_animated. A bar that never calls it keeps the plain trail.
 var animate_changes := false
+
+var _hold := 0.0
+## Set by set_animated(false): changes show at once, without any trail.
 var _instant := false
+## HP the fill is drawn at; it trails value while a heal eases in.
 var _fill := 0.0
 var _heal_start := 0.0
 var _heal_elapsed := 0.0
-const HEAL_TIME := 0.46
-const LOSS_TIME := 0.42
 var _loss_start := 0.0
 var _loss_elapsed := 0.0
 var _has_value := false

@@ -20,6 +20,7 @@ extends Node3D
 ## Walking into the fortress quarter changes nothing: the angle, the size and the view stay as they
 ## were, and only the focus limits reach far enough to take the quarter in.
 
+const SwordOverlay := preload("res://art/vfx/sword_impact_overlay.gd")
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const NO_BODIES: Array[RID] = []
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
@@ -93,7 +94,7 @@ var _size_total: float = 0.0
 var _size_left: float = 0.0
 var _last_real_time: float = 0.0
 var _camera: Camera3D
-var _sword_overlay := preload("res://art/vfx/sword_impact_overlay.gd").new()
+var _sword_overlay: SwordOverlay
 var _trauma: float = 0.0
 ## True while the trauma comes from an impact shake.
 var _impact: bool = false
@@ -157,6 +158,7 @@ func _ready() -> void:
 	_camera = find_child("*", true, false) as Camera3D
 	_make_chase_camera()
 	_make_crosshair()
+	_sword_overlay = SwordOverlay.new()
 	add_child(_sword_overlay)
 	_last_real_time = TimeManager.real_time
 	_last_game_time = TimeManager.game_time

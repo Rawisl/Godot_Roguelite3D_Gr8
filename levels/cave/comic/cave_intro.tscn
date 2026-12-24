@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://levels/cave/comic/cave_intro.gd" id="1"]
-[ext_resource type="Shader" path="res://levels/arena/comic/comic_filter.gdshader" id="2"]
+[ext_resource type="Shader" path="res://levels/comic_filter.gdshader" id="2"]
 
 [sub_resource type="ShaderMaterial" id="Comic"]
 shader = ExtResource("2")

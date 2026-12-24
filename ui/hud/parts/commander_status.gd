@@ -3,6 +3,8 @@ extends Control
 
 signal details_requested
 
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+
 ## Portrait inside the avatar ring.
 @export var avatar_icon: Texture2D
 ## Disc behind the portrait. It reaches under the XP ring, which is the border of the avatar, and it
@@ -74,8 +76,7 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 		_bar.set_low(_low, bool(value), blink_period)
 
 func _update_motion() -> void:
-	_bar.set_animated(not bool(GameState.get_setting(&"reduced_motion", false))
-		and not bool(GameState.get_setting(&"reduce_flash", false)))
+	_bar.set_animated(Feedback.enabled())
 
 func _on_run_started() -> void:
 	_bar.reset()

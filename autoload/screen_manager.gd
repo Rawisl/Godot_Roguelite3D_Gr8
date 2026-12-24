@@ -572,9 +572,13 @@ func wait_for_arena_load(status: Callable) -> void:
 ## How long the arena card stays at least. None on the Web run that still has to warm its shaders:
 ## the card stays up through that wait, so there is time to read it without holding it first.
 func arena_hold_seconds() -> float:
-	if OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed:
+	if _run_still_warms():
 		return 0.0
 	return ARENA_LOADING_MINIMUM_SECONDS
+
+## True while the first Web run still has its shaders to compile under the opening fade.
+func _run_still_warms() -> bool:
+	return OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed
 
 func hide_arena_loading() -> void:
 	var fade_out := create_tween().set_ignore_time_scale(true)
@@ -582,6 +586,7 @@ func hide_arena_loading() -> void:
 	await fade_out.finished
 	clear_arena_loading()
 
+## Takes the arena card and its spinner off at once, without the fade.
 func clear_arena_loading() -> void:
 	_arena_loading_card.hide()
 	hide_loading()
