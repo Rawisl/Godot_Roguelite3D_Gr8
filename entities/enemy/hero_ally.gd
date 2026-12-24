@@ -1,0 +1,195 @@
+class_name HeroAlly
+extends Node3D
+## Makes a unit fight for the commander for a few seconds, then lets it die: Ma Kiếm calls some up (call_up) and turns
+## some of the enemy's (turn). It is a child of the unit. It puts the unit on the commander's side (BattleSide), lays
+## the black green of that side over it with a ring on the ground that runs down with its time, and at the end drains
+## its HP. The unit fights with its own moves; enemies go for it as they do for the commander.
+
+## Seconds the unit's HP takes to run out once its time is up.
+const DRAIN_TIME := 0.5
+## Seconds the pool under it takes to spread, and a unit called up to rise out of it.
+const RISE_TIME := 0.45
+## Seconds between two looks for a nearer foe, while it is not mid-attack.
+const LOOK_EVERY := 0.4
+## How much faster than its kind an ally runs.
+const HASTE := 1.4
+## The pool's radius over the unit's own.
+const POOL_SIZE := 1.9
+const LOOK := preload("res://art/materials/enemy_ally.tres")
+const POOL := preload("res://art/materials/demon_ally_pool.tres")
+const SPRAY := preload("res://art/vfx/demon_sword/demon_spray.tscn")
+
+var unit: Enemy
+var seconds := 5.0
+## Game seconds the unit has left.
+var left := 5.0
+var _age := 0.0
+var _rising := false
+var _hp_at_end := 0.0
+var _look_again := 0.0
+var _pool: MeshInstance3D
+var _dressed: Array[GeometryInstance3D] = []
+
+
+## Adds a unit that is not in the tree yet to holder, at a place on the ground, as an ally: it rises out of the
+## ground and fights for seconds. Its damage is set by whoever makes it (Enemy.set_ally_damage).
+static func call_up(new_unit: Enemy, holder: Node, at: Vector3, yaw: float, for_seconds: float) -> HeroAlly:
+	new_unit.is_ally = true
+	new_unit.spawn_grace = false
+	new_unit.is_in_spawn_zone = false
+	new_unit.reward_scale = Vector4.ZERO
+	new_unit.position = at
+	new_unit.rotation.y = yaw
+	holder.add_child(new_unit)
+	return _join(new_unit, for_seconds, true)
+
+
+## Turns an enemy that is alive on the field. It counts as killed by the commander first. Null when it cannot turn:
+## a boss, one that is dying or not out yet, one that already fights for the commander. damage_mult is over the wave's HP
+## factor, as for those called up.
+static func turn(enemy: Enemy, for_seconds: float, damage_mult: float) -> HeroAlly:
+	if not can_turn(enemy):
+		return null
+	var waves := enemy.get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if waves != null:
+		waves.forget_unit(enemy)
+	enemy.be_counted_as_kill()
+	enemy.is_ally = true
+	enemy.reward_scale = Vector4.ZERO
+	enemy.shake_off_effects()
+	enemy.remove_from_group(&"enemy")
+	enemy.add_to_group(BattleSide.ALLY_GROUP)
+	enemy.set_ally_damage(enemy.wave_hp_mult * damage_mult)
+	enemy.set_target(null)
+	return _join(enemy, for_seconds, false)
+
+
+static func can_turn(enemy: Enemy) -> bool:
+	return enemy != null and is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.is_boss() \
+			and not enemy.is_in_group(&"boss") and not enemy.is_ally and enemy.can_be_targeted() \
+			and enemy.data != null and enemy.can_change_sides() and not enemy.is_fuse_lit()
+
+
+static func _join(new_unit: Enemy, for_seconds: float, rises: bool) -> HeroAlly:
+	var ally := HeroAlly.new()
+	ally.name = "HeroAlly"
+	ally.unit = new_unit
+	ally.seconds = for_seconds
+	ally.left = for_seconds
+	ally._rising = rises
+	new_unit.add_child(ally)
+	return ally
+
+
+func _ready() -> void:
+	# Before the unit's own tick, so it never runs with a target that is gone.
+	process_physics_priority = -1
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	Enemy.allies.append(unit)
+	unit.collision_layer = 0
+	var hurt_box := unit.get_node_or_null(^"HurtBox") as Area3D
+	if hurt_box != null:
+		hurt_box.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+	unit.join_hero_side()
+	_dress()
+	_lay_pool()
+	_spray()
+	if unit.current_state != Enums.EnemyState.ADVANCE:
+		unit.change_state(Enums.EnemyState.ADVANCE)
+	unit.pick_foe()
+	if _rising:
+		_sink(1.0)
+
+
+func _exit_tree() -> void:
+	Enemy.allies.erase(unit)
+	_let_go()
+
+
+func _physics_process(delta: float) -> void:
+	delta *= TimeManager.arena_scale_for(unit)
+	_age += delta
+	_show_time()
+	if unit.is_dead:
+		_let_go()
+		set_physics_process(false)
+		return
+	if _rising:
+		_sink(1.0 - clampf(_age / RISE_TIME, 0.0, 1.0))
+	_look_again -= delta
+	if is_instance_valid(unit.current_target) and not unit.is_foe_alive(unit.current_target):
+		unit.pick_foe()
+	elif _look_again <= 0.0 and not unit.is_in_attack_state():
+		_look_again = LOOK_EVERY
+		unit.pick_foe()
+	left -= delta
+	if left <= 0.0:
+		_drain(delta)
+
+
+## Its time is up: the HP runs out and it falls.
+func _drain(delta: float) -> void:
+	if _hp_at_end <= 0.0:
+		_hp_at_end = maxf(1.0, unit.health.get_precise_hp())
+	var next := unit.health.get_precise_hp() - _hp_at_end * delta / DRAIN_TIME
+	if next <= 0.0:
+		unit.fall_as_ally()
+	else:
+		unit.drain_to(next)
+
+
+#region Look
+func _dress() -> void:
+	_dressed.assign(HitReactionManager.body_meshes(unit))
+	for mesh in _dressed:
+		UnitMarkers.dye(mesh, LOOK)
+
+
+func _lay_pool() -> void:
+	var radius := maxf(0.7, unit.data.agent_radius * POOL_SIZE if unit.data != null else 0.9)
+	_pool = MeshInstance3D.new()
+	_pool.name = "Pool"
+	_pool.mesh = DemonBurst.ground_quad(radius * 1.25)
+	_pool.material_override = POOL
+	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_pool)
+	ShaderParams.set_param(_pool, &"radius", radius)
+	ShaderParams.set_param(_pool, &"seed", fmod(float(unit.get_instance_id() % 997) * 0.137, 1.0))
+
+
+func _show_time() -> void:
+	if _pool == null:
+		return
+	var spread := clampf(_age / RISE_TIME, 0.0, 1.0)
+	ShaderParams.set_param(_pool, &"spread", (1.0 - (1.0 - spread) * (1.0 - spread)) * (0.0 if unit.is_dead else 1.0))
+	ShaderParams.set_param(_pool, &"clock", _age)
+	ShaderParams.set_param(_pool, &"left", clampf(left / maxf(seconds, 0.01), 0.0, 1.0))
+
+
+## Puts the model down into the pool by a share of its height; the body stays on the ground.
+func _sink(share: float) -> void:
+	var model := unit.get_node_or_null(^"Model") as Node3D
+	if model == null:
+		_rising = false
+		return
+	model.position.y = -unit.head_height() * share * share
+	if share <= 0.0:
+		model.position.y = 0.0
+		_rising = false
+
+
+func _spray() -> void:
+	var spray := SPRAY.instantiate() as SwordSpray
+	add_child(spray)
+	spray.play(unit.global_position + Vector3.UP * unit.head_height() * 0.5, Vector3.UP)
+#endregion
+
+
+## Nobody goes on fighting a unit that is down.
+func _let_go() -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.current_target == unit:
+			enemy.set_target(null)

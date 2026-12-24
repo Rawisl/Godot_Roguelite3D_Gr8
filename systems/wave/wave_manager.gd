@@ -265,6 +265,11 @@ var _boss_defeated_this_wave: bool = false
 var _boss_reward_pending: bool = false
 var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
+## Every kind of boss that fell in this run, however it fell: scene path -> {scene, look (the wave the last one of it
+## came with, which sets its looks)}.
+var _beaten_bosses: Dictionary[String, Dictionary] = {}
+## Every kind of unit that was killed in this run, each once (keys of enemy_scenes).
+var _beaten_kinds: Array[StringName] = []
 var _boss_reward_position := Vector3.INF
 ## Boss wave whose boss has not come out yet, 0 when none. It counts as a queued unit of that wave.
 var _boss_pending_wave: int = 0
@@ -329,6 +334,8 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_this_wave = true
 	_boss_reward_position = _boss_instance.global_position if is_instance_valid(_boss_instance) else Vector3.INF
+	if is_instance_valid(_boss_instance) and not _boss_instance.scene_file_path.is_empty():
+		_beaten_bosses[_boss_instance.scene_file_path] = {"scene": load(_boss_instance.scene_file_path), "look": _boss_instance.spawn_wave}
 	_boss_instance = null
 	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
 	# cancels it, whichever signal arrives first.
@@ -2088,7 +2095,60 @@ func register_wave_unit(enemy: Enemy) -> void:
 	total_wave_enemies += 1
 
 
-func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
+func has_beaten_boss() -> bool:
+	return not _beaten_bosses.is_empty()
+
+
+## A boss to be called back by Ma Kiếm, of one of the kinds that fell in this run, each as likely as the others: null
+## when none did.
+func make_beaten_boss(rng: RandomNumberGenerator, damage_mult: float) -> Enemy:
+	if _beaten_bosses.is_empty():
+		return null
+	var one: Dictionary = _beaten_bosses.values()[rng.randi_range(0, _beaten_bosses.size() - 1)]
+	return _make_ally(one["scene"], int(one["look"]), damage_mult, false)
+
+
+## A unit to fight for the commander, of a kind that was killed in this run; while none was yet, of a kind the
+## running wave sends.
+func make_ally_unit(rng: RandomNumberGenerator, elite: bool, damage_mult: float) -> Enemy:
+	var pool: Array[PackedScene] = []
+	for kind in _beaten_kinds:
+		pool.append(enemy_scenes[kind])
+	if pool.is_empty():
+		for item in generate_wave_composition(current_wave, run_seed):
+			if item.scene != null:
+				pool.append(item.scene)
+	if pool.is_empty():
+		pool.assign(enemy_scenes.values())
+	return _make_ally(pool[rng.randi_range(0, pool.size() - 1)], current_wave, damage_mult, elite) if not pool.is_empty() else null
+
+
+## It has the HP of the running wave. HP grows far faster than damage over a run, so its blows grow with the HP: an
+## ally takes the same share off its own kind in every wave.
+func _make_ally(scene: PackedScene, look_wave: int, damage_mult: float, elite: bool) -> Enemy:
+	var unit := scene.instantiate() as Enemy
+	if unit == null:
+		return null
+	unit.is_ally = true
+	var cfg := _scale_config()
+	var mults := get_wave_mults(maxi(current_wave, 1))
+	var hp := mults.x * _mode().enemy_hp_mult
+	unit.apply_wave_scale(hp * (cfg.elite_hp_mult if elite else 1.0), hp * damage_mult * (cfg.elite_damage_mult if elite else 1.0),
+			mults.z, look_wave, cfg)
+	if elite:
+		unit.make_elite(cfg.elite_size)
+	return unit
+
+
+## Takes a unit off the wave's count: it does not hold the clear back any more. Its death, or enemy_died sent for
+## it, brings the numbers up to date.
+func forget_unit(enemy: Enemy) -> void:
+	_wave_units.erase(enemy)
+
+
+func _on_enemy_died(enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
+	if killer != &"OTHER" and enemy_scenes.has(enemy_type) and not _beaten_kinds.has(enemy_type):
+		_beaten_kinds.append(enemy_type)
 	if survival_active:
 		return
 	# The kill already paid its gold and prestige; the wave only counts who is left.

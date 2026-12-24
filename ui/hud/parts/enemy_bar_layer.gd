@@ -65,14 +65,14 @@ func _pick() -> void:
 	var now := TimeManager.pausable_real_time
 	var candidates: Array[Enemy] = []
 	for e in _shown_until.keys():
-		if not is_instance_valid(e) or e.is_dead or now > _shown_until[e]:
+		if not is_instance_valid(e) or e.is_dead or e.is_ally or now > _shown_until[e]:
 			_shown_until.erase(e)
 			continue
 		candidates.append(e)
 	var hovered_enemy: Enemy = null
 	if is_instance_valid(hovered):
 		hovered_enemy = hovered as Enemy
-	if hovered_enemy != null and (hovered_enemy.is_dead or hovered_enemy.is_in_group(&"boss")):
+	if hovered_enemy != null and (hovered_enemy.is_dead or hovered_enemy.is_ally or hovered_enemy.is_in_group(&"boss")):
 		hovered_enemy = null
 	if hovered_enemy != null and hovered_enemy not in candidates:
 		candidates.append(hovered_enemy)

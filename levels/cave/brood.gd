@@ -326,3 +326,8 @@ func _make_rift() -> Node3D:
 	light.set_shader_parameter(&"strength", 0.14)
 	kit.add(surface.commit(), light, Transform3D(Basis(), Vector3.DOWN * 2.0)).set_meta(UnitMarkers.NO_OUTLINE_META, true)
 	return kit
+
+
+## It does not walk or fight, so no blade turns it.
+func can_change_sides() -> bool:
+	return false

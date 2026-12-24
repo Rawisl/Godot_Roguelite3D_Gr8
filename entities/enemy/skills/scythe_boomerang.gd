@@ -23,10 +23,12 @@ var _to := Vector3.ZERO
 var _hand := Vector3.ZERO
 var _leg_seconds := 1.0
 var _progress := 0.0
-var _cut_out := false
-var _cut_back := false
-## The blade is still in the commander it has just cut: turning at the far end, it does not cut again.
-var _in_hero := false
+## Whom the blade has cut on the way out and on the way back.
+var _cut_out: Array[Node3D] = []
+var _cut_back: Array[Node3D] = []
+## Those the blade is still in after it cut them: turning at the far end, it does not cut them again.
+var _in_hero: Array[Node3D] = []
+var _for_ally := false
 var _spinner: Node3D
 
 
@@ -36,6 +38,7 @@ func _ready() -> void:
 
 func launch(source: Node3D, from: Vector3, to: Vector3, scythe: Node3D) -> void:
 	_source = weakref(source)
+	_for_ally = BattleSide.is_ally(source)
 	_from = from
 	_to = to
 	_hand = from
@@ -117,25 +120,20 @@ func _follow_thrower() -> void:
 
 
 func _cut(at: Vector3) -> void:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null:
-		return
-	var away := hero.global_position - at
-	away.y = 0.0
-	if away.length() > hit_radius:
-		_in_hero = false
-		return
-	var back := _progress > 1.0
-	if _in_hero or (_cut_back if back else _cut_out):
-		return
-	_in_hero = true
-	# A dodge through the blade spends this half's cut too.
-	if back:
-		_cut_back = true
-	else:
-		_cut_out = true
 	var source := _source.get_ref() as Node if _source != null else null
-	SkillEnemy.hurt_commander(hero, damage, damage_type, source, 0.0, away)
+	var spent := _cut_back if _progress > 1.0 else _cut_out
+	for foe in BattleSide.foes(get_tree(), _for_ally):
+		var away := foe.global_position - at
+		away.y = 0.0
+		if away.length() > hit_radius:
+			_in_hero.erase(foe)
+			continue
+		if foe in _in_hero or foe in spent:
+			continue
+		_in_hero.append(foe)
+		# A dodge through the blade spends this half's cut too.
+		spent.append(foe)
+		SkillEnemy.hurt_commander(foe, damage, damage_type, source, 0.0, away)
 
 
 func _finish() -> void:

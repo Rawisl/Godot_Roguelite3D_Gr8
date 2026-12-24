@@ -37,7 +37,7 @@ signal hazard_fortress_attacked  # Fortress lost HP while the commander is in th
 signal enemy_spawned(enemy: Node)
 signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
-signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
+signal commander_enemy_killed(commander: Node, by_sword: bool)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit. by_sword: the sword or its own effect struck the last blow, no skill
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
 signal straggler_marker_shown(enemy: Node)  # after 60s
 signal frenzy_started(enemy: Node)  # after 240s
@@ -50,6 +50,7 @@ signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
+signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: enemies cut by the sword in hand or hit by an active skill toward what its rage needs; max_value 0 for a sword without a rage
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
 signal weapon_swap_key_changed(down: bool)  # Commander (F or the phone's button) -> HUD cell: it looks pushed in while down

@@ -218,3 +218,8 @@ func _make_crystal() -> Node3D:
 	heart.scale = Vector3(0.4, 1.4, 0.4)
 	root.add_child(heart)
 	return root
+
+
+## It does not walk or fight, so no blade turns it.
+func can_change_sides() -> bool:
+	return false

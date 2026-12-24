@@ -90,6 +90,9 @@ func get_age_tier() -> int:
 
 
 func _refresh_outline() -> void:
+	# An ally wears the green of its side there (HeroAlly) and is no straggler.
+	if _enemy.is_ally:
+		return
 	var tier := get_age_tier()
 	if tier == _age_tier:
 		return
@@ -113,6 +116,13 @@ static func _set_overlay(node: Node, mat: Material) -> void:
 			geometry.material_overlay = mat
 	for child in node.get_children():
 		_set_overlay(child, mat)
+
+
+## Gives a mesh a look of its own for good, in the place of the outline; an effect that borrows the slot hands it back.
+static func dye(geometry: GeometryInstance3D, look: Material) -> void:
+	geometry.set_meta(BASE_OVERLAY_META, look)
+	if geometry.material_overlay == null or is_outline(geometry.material_overlay):
+		geometry.material_overlay = look
 
 
 ## The overlay a mesh goes back to when an effect that borrowed the slot ends: the ice while the
@@ -200,7 +210,8 @@ static func _aura_material(color: Color) -> Material:
 
 
 func _refresh_elite_aura() -> void:
-	if not _enemy.is_elite or _enemy.is_dead:
+	# An ally wears its side's green instead: this light means a strong enemy.
+	if not _enemy.is_elite or _enemy.is_dead or _enemy.is_ally:
 		if _elite_aura != null:
 			_elite_aura.visible = false
 		return

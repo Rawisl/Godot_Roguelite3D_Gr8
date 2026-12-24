@@ -77,7 +77,7 @@ func _begin(id: StringName, target: Node3D) -> void:
 			play_anim(&"golem/Sweep")
 			_sound(&"slash")
 			_warnings.append([SWEEP, global_position])
-			EventBus.melee_telegraph_started.emit(SWEEP, global_position, _facing(), _golem_data().sweep_reach * size,
+			send_swing_warning(SWEEP, global_position, _facing(), _golem_data().sweep_reach * size,
 					_golem_data().sweep_arc, 0.0, Clips.SWEEP_HIT)
 		THROW:
 			play_anim(&"golem/Throw")
