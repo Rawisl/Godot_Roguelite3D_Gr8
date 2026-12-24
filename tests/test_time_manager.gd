@@ -52,6 +52,9 @@ func _run() -> void:
 	# The three clocks, x3 for 0.5 s of real time.
 	TimeManager.reset()
 	TimeManager.set_time_scale(3)
+	# The frame that loaded the scene still counts at x1.
+	for i in 2:
+		await get_tree().process_frame
 	var g0 := TimeManager.game_time
 	var p0 := TimeManager.pausable_real_time
 	var r0 := TimeManager.real_time
@@ -90,6 +93,8 @@ func _run() -> void:
 	var took := TimeManager.real_time - t0
 	_check("wait_game(0.6) at x3 took %.2f real s (expect ~0.2)" % took, absf(took - 0.2) < 0.1)
 
+	await _check_hit_stop()
+	await _check_run_clock()
 	_check_boss_intro()
 
 	# reset() when leaving a run.
@@ -127,6 +132,39 @@ func _check_boss_intro() -> void:
 	_check("a cancelled intro frees the game silently", not TimeManager.is_paused and finished.size() == 1)
 	TimeManager.boss_intro_finished.disconnect(on_finished)
 	TimeManager.reset()
+
+## A hit stop holds the game for the time it was asked for, whether a physics tick or a frame asks for it.
+func _check_hit_stop() -> void:
+	TimeManager.set_time_scale(1)
+	for ask: Signal in [get_tree().physics_frame, get_tree().process_frame]:
+		await TimeManager.wait_real(0.3)
+		await ask
+		var real := TimeManager.real_time
+		var began := Time.get_ticks_usec()
+		TimeManager.hit_stop(0.12)
+		while TimeManager.is_hit_stopped():
+			await get_tree().process_frame
+		var held := (Time.get_ticks_usec() - began) / 1000000.0
+		_check("a hit stop of 0.12 s holds %.3f s" % held, held > 0.1 and held < 0.2)
+		_check("and the real clock does not jump (%.3f s)" % (TimeManager.real_time - real), TimeManager.real_time - real < 0.2)
+
+
+## A hit stop holds the game, not the clock of the run, and does not push it forward either.
+func _check_run_clock() -> void:
+	var run := RunState.new()
+	add_child(run)
+	for i in 2:
+		await get_tree().process_frame
+	run.run_elapsed = 0.0
+	var began := Time.get_ticks_usec()
+	for i in 3:
+		await get_tree().physics_frame
+		TimeManager.hit_stop(0.1)
+		await TimeManager.wait_real(0.4)
+	var real := (Time.get_ticks_usec() - began) / 1000000.0
+	_check("run_elapsed over three hit stops: %.2f of %.2f s" % [run.run_elapsed, real], absf(run.run_elapsed - real) < 0.1)
+	run.queue_free()
+
 
 func _check(label: String, ok: bool) -> void:
 	if ok:

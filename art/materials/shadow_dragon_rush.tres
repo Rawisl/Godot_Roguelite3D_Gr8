@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cy481778slqo4"]
+
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_rush.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="9_smoke"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("9_smoke")
+shader_parameter/wave_height = 0.22

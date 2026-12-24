@@ -36,6 +36,10 @@ const OMNI_RANGE := 1.0
 ## With background compiles, how many times more items a batch holds (submitting is cheap) and the
 ## share of the progress that submitting them is, the rest being the wait for the compiler.
 const BACKGROUND_BATCH := 4
+## A batch drawn within this many seconds had little to compile: the next one may hold twice as many items, up to
+## MOST_ITEMS. A slower one brings the batches back to items_per_frame. See grows.
+const QUICK_BATCH := 0.08
+const MOST_ITEMS := 32
 const SUBMIT_SHARE := 0.3
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
@@ -66,6 +70,9 @@ var hidden_view := false
 ## few at a time: WebGL compiles every new shader in the frame that first draws it, so one batch
 ## of everything froze the page for over a minute with the bar standing still.
 var items_per_frame := 0
+## Lets the batches grow while they draw quickly: shaders the driver has kept from an earlier launch cost next to nothing,
+## and a few items a frame would only make that launch wait for frames.
+var grows := false
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
 var live_root: Node
 
@@ -112,6 +119,7 @@ func _ready() -> void:
 	var background := (covered or behind) and WarmupView.shaders_pending() >= 0
 	if background:
 		per_batch *= BACKGROUND_BATCH
+	var least := per_batch
 	var share := SUBMIT_SHARE if background else 1.0
 	var done := 0
 	while true:
@@ -126,8 +134,11 @@ func _ready() -> void:
 		for i in range(done, batch_end):
 			jobs[i].call(plain, lit)
 		done = batch_end
+		var began := TimeManager.real_time
 		for i in FRAMES:
 			await WarmupView.frame_drawn(get_tree())
+		if grows and not background:
+			per_batch = clampi(per_batch * 2, least, maxi(least, MOST_ITEMS)) if TimeManager.real_time - began < QUICK_BATCH else least
 		progress.emit(int(done * share), jobs.size())
 		if done >= jobs.size():
 			break
@@ -386,6 +397,9 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant,
 func _add_sprite(group: Node3D, node: Node3D) -> void:
 	node.transform = Transform3D.IDENTITY
 	node.visible = true
+	if node is Label3D and (node as Label3D).text.is_empty():
+		# With no text it draws nothing.
+		(node as Label3D).text = "0123456789"
 	group.add_child(node)
 
 

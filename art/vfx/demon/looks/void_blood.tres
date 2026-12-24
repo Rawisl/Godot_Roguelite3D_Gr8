@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DemonFxLook" format=3 uid="uid://dc3xris8xe8pi"]
+
+[ext_resource type="Script" path="res://art/vfx/demon/demon_fx_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+core = Color(1, 0.55, 0.8, 1)
+glow = Color(0.72, 0.08, 0.42, 1)
+ink = Color(0.03, 0, 0.04, 1)
+dust = Color(0.16, 0.09, 0.18, 0.7)

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c1x0oe4hmowhm"]
+
+[ext_resource type="Shader" path="res://art/shaders/brood_breath.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/brood_fire_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.97, 0.89, 1, 1)
+shader_parameter/glow_color = Color(0.71, 0.21, 1, 1)
+shader_parameter/ink_color = Color(0.12, 0.02, 0.22, 1)
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/tongue = Vector2(5, 2.6)
+shader_parameter/height = 2.4
+shader_parameter/pace = 2.3
+shader_parameter/brightness = 0.72

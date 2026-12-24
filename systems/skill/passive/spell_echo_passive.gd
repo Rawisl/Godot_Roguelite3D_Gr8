@@ -84,14 +84,14 @@ func fire(dir: Vector3) -> PassiveBolt:
 	return bolt
 
 
-## The live enemy nearest to the commander within range, null when there is none.
+## The live enemy nearest to the commander within range that is not hidden in the dark, null when there is none.
 func nearest_enemy() -> Node3D:
 	var who := caster()
 	if who == null:
 		return null
 	var best: Node3D = null
 	var best_gap := INF
-	for enemy in PassiveFx.enemies_round(who, who.global_position, value(&"range")):
+	for enemy in Enemy.seen_only(PassiveFx.enemies_round(who, who.global_position, value(&"range"))):
 		var gap := who.global_position.distance_squared_to(enemy.global_position)
 		if gap < best_gap:
 			best_gap = gap

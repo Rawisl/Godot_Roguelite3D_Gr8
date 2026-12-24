@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bgkrdb0najfmw"]
+
+[ext_resource type="Material" path="res://art/materials/demon_lord_cage_ring.tres" id="m"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_cage.gd" id="s"]
+
+[sub_resource type="PlaneMesh" id="Plane"]
+material = ExtResource("m")
+size = Vector2(1, 1)
+
+[node name="LordCage" type="Node3D"]
+script = ExtResource("s")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+mesh = SubResource("Plane")

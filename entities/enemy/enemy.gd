@@ -65,8 +65,8 @@ const INTERCEPT_BLEND_DISTANCE: float = 4.0
 ## Survival challenge: the fastest a running unit turns, in radians per second.
 const CHALLENGE_TURN_RATE: float = 9.0
 const INTERCEPT_MIN_COMMANDER_SPEED: float = 1.0
-## Wind-ups at least this long show a telegraph on the ground.
-const TELEGRAPH_MIN_WINDUP: float = 0.6
+## Kind of the telegraph a common swing at the hero lays on the ground.
+const SWING_MARK := &"enemy_swing"
 ## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
 const RELOCATE_DUST := preload("res://art/vfx/build_dust.tscn")
 ## A navmesh snap shorter than this slides over SNAP_SLIDE_TIME instead of jumping with dust.
@@ -124,6 +124,9 @@ var slow_timer: float:
 ## Wound (the Trong thuong card): share of extra damage taken and game seconds left.
 var wound_pct: float = 0.0
 var wound_timer: float = 0.0
+## Game seconds a ward still keeps every effect off this unit (a Ward Bearer near it renews it): no slow,
+## burn, wound, stun, freeze, pull, push or taunt. Damage lands as usual.
+var effect_ward_left: float = 0.0
 ## Burn: damage per tick, game seconds left, progress to the next tick and who set it.
 var burn_per_tick: float = 0.0
 var burn_timer: float = 0.0
@@ -145,8 +148,6 @@ var reward_scale: Vector4 = Vector4.ONE
 static var _prestige_carry: float = 0.0
 ## True for a unit the spawner sent out elite: bigger, stronger, with a purple aura (UnitMarkers).
 var is_elite: bool = false
-## Where the warning of the swing being wound up lies; Vector3.INF when there is none.
-var _swing_warning_at := Vector3.INF
 ## Extra factor of an elite's hits on the Fortress (StructureDamage), set by the spawner so the elite
 ## damage bonus does not carry over to the walls; 1 for every other unit.
 var elite_fortress_factor: float = 1.0
@@ -174,10 +175,20 @@ var _previous_state: Enums.EnemyState = Enums.EnemyState.ADVANCE
  
 var spawn_grace: bool = true
 var is_in_spawn_zone: bool = true
+## Outside every light of a dark map: only its eyes show, and nothing picks it as a target by itself.
+## Written by DarkVeil; always false on other maps.
+var in_dark: bool = false
+## A boss so long in the dark that its silhouette is gone too.
+var lost_in_dark: bool = false
 var spawn_grace_timer: float = 0.0
 var _spawn_zone_min_x: float = 8.0
  
 var attack_windup_timer: float = 0.0
+## The swing being wound up shows its cone on the ground: where that cone starts, and how far the unit
+## has stepped into the swing since (the cone already counts the step).
+var _swing_marked := false
+var _swing_mark_pos := Vector3.ZERO
+var _swing_mark_step := Vector3.ZERO
 var attack_recovery_timer: float = 0.0
 var is_attacking_active: bool = false
  
@@ -391,6 +402,8 @@ func _ready() -> void:
 	_collect_hurt_shapes()
 	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
 	MeshMerger.merge_under(self)
+	# On a dark map the darkness rule hides the unit outside the lights.
+	get_tree().call_group(&"darkness", &"watch", self)
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -608,6 +621,19 @@ func _get_main_lane() -> Path3D:
 		_lane_ref_length = maxf(_lane_ref_length, path.curve.get_baked_length())
 	return _lane
 
+## The one check of everything that picks a target by itself (aiming skills, homing effects): false
+## for a unit in the dark. Area damage still hits it. True for anything that is not an enemy.
+static func is_seen(node: Node) -> bool:
+	return node != null and node.get(&"in_dark") != true
+
+
+## The units of a list something may pick from by itself, in the same order.
+static func seen_only(units: Array[Node3D]) -> Array[Node3D]:
+	var seen: Array[Node3D] = []
+	seen.assign(units.filter(is_seen))
+	return seen
+
+
 func can_be_targeted() -> bool:
 	if is_dead or spawn_grace or is_in_spawn_zone or is_reviving:
 		return false
@@ -692,9 +718,9 @@ func _will_revive() -> bool:
 func _start_revive() -> void:
 	revives_used += 1
 	is_reviving = true
+	_cancel_swing_mark()
 	_revive_timer = data.revive_delay
 	_release_melee_slot()
-	_cancel_swing_telegraph()
 	current_target = null
 	has_target_position = false
 	is_attacking_active = false
@@ -936,7 +962,7 @@ func _notification(what: int) -> void:
 	# Freed while the fuse is lit or the blast is pending (wave cleanup, scene exit): no blast comes.
 	if what == NOTIFICATION_EXIT_TREE:
 		_cancel_blast()
-		_cancel_swing_telegraph()
+		_cancel_swing_mark()
 
 
 ## Captures the bomb's world position under Model before detonation side effects or fallback height.
@@ -1092,6 +1118,7 @@ func cull(reason: StringName) -> bool:
 		stuck_cull_count += 1
 	_log_stuck_event(4 if reason == &"STUCK" else 0, reason)
 	_cancel_blast()
+	_cancel_swing_mark()
 	is_dead = true
 	_release_melee_slot()
 	remove_from_group(&"enemy")
@@ -1489,7 +1516,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		return
 	var old_state := current_state
 	current_state = new_state
-	_cancel_swing_telegraph()
+	_cancel_swing_mark()
 	_aiming_swing = false
 	_swing_commit = -1.0
 	_run_dir = Vector3.ZERO
@@ -1544,6 +1571,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	# A tower sold, rebuilt or torn down since the last tick: nothing below may be handed the freed node.
+	if not is_instance_valid(current_target):
+		current_target = null
 	# Arena units run on arena time while the boss fight is in the Hazard room.
 	var time_factor := TimeManager.arena_scale_for(self)
 	_apply_arena_time_factor(time_factor)
@@ -1734,12 +1764,39 @@ func _hit_charge_commander(commander: Node3D) -> void:
 	commander.take_damage(DamageInfo.new(damage, data.damage_type, self, data.impact_knockback, hit_direction))
 	end_rush(true)
  
+func is_effect_warded() -> bool:
+	return effect_ward_left > 0.0
+
+
+## Keeps every effect off the unit for the next seconds, and rids it of those already on it.
+func hold_effect_ward(seconds: float) -> void:
+	if is_dead or seconds <= 0.0:
+		return
+	if not is_effect_warded():
+		_shake_off_effects()
+	effect_ward_left = maxf(effect_ward_left, seconds)
+
+
+func _shake_off_effects() -> void:
+	_slows.clear()
+	wound_timer = 0.0
+	wound_pct = 0.0
+	burn_timer = 0.0
+	stagger_timer = 0.0
+	_nudge_timer = 0.0
+	_pulled = false
+	if taunted_by_player:
+		_clear_taunt_flags()
+		taunt_timer = 0.0
+		_find_best_target()
+
+
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
 ## the slow, it never adds up. Refused for dead or spawning units and when the hit cannot hurt the
 ## unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
 ## get_untyped_resist.
 func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
-	if is_dead or spawn_grace or duration <= 0.0 or pct <= 0.0:
+	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
 		return false
 	var resist := get_untyped_resist() if damage_type < 0 else float(call(&"get_resist", damage_type))
 	if resist <= 0.0:
@@ -1771,7 +1828,7 @@ static func slow_total(slows: Dictionary) -> float:
 ## Wound: the unit takes pct more damage for duration game seconds. A new hit only refreshes the
 ## time (and the share, when the card level went up); it never stacks.
 func apply_wound(pct: float, duration: float) -> bool:
-	if is_dead or pct <= 0.0 or duration <= 0.0:
+	if is_dead or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
 		return false
 	wound_pct = pct
 	wound_timer = duration
@@ -1782,7 +1839,7 @@ func apply_wound(pct: float, duration: float) -> bool:
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
 ## damage. Refused under the same rules as apply_slow.
 func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0) -> bool:
-	if is_dead or spawn_grace or duration <= 0.0 or raw_total <= 0.0:
+	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
 	if has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
 		return false
@@ -1833,6 +1890,7 @@ func _burn_tick() -> void:
 func _update_timers(delta: float) -> void:
 	life_timer += delta
 
+	effect_ward_left = maxf(0.0, effect_ward_left - delta)
 	_tick_status(delta)
 
 	_progress_timer -= delta
@@ -2000,15 +2058,18 @@ func _update_state(delta: float) -> void:
 				# so the blade still passes as the hit lands.
 				if not _attack_clip_frozen():
 					attack_windup_timer += delta
+					var step_from := global_position
 					_step_into_swing(delta)
+					_swing_mark_step += global_position - step_from
+				_update_swing_mark()
 				if attack_windup_timer >= _get_attack_windup():
 					is_attacking_active = true
 					attack_windup_timer = 0.0
+					_swing_marked = false  # it lands: the cone fades by itself
 					if _syncs_attack_clip():
 						# The rest of the swing plays at its own pace.
 						_base_anim_speed = 1.0
 						_update_anim_speed()
-					_swing_warning_at = Vector3.INF
 					_execute_attack_action()
 					_swing_commit = -1.0
 					var total_interval: float = _get_attack_interval()
@@ -2176,37 +2237,49 @@ func _start_aiming_swing() -> void:
 	play_anim(&"general/Idle_B", 1.0)
 
 
-## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged. In the
-## survival challenge every swing does, since it reaches further than the weapon.
+## Every melee swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
+## Ranged units have none: their shot hurts along its flight, not in an area.
 ## Bosses send their own telegraph for each attack, so they skip this one.
 func _send_swing_telegraph(windup: float) -> void:
+	_cancel_swing_mark()
 	if not _is_hero(current_target) or data == null or data.is_ranged:
-		return
-	if windup < TELEGRAPH_MIN_WINDUP and not chase_commander_only:
 		return
 	if is_boss():
 		return
-	_swing_warning_at = global_position
-	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
+	_swing_marked = true
+	_swing_mark_pos = global_position
+	_swing_mark_step = Vector3.ZERO
+	EventBus.melee_telegraph_started.emit(SWING_MARK, _swing_mark_pos, _facing(),
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)
 
 
-## Takes the warning of a swing that will not land off the ground.
-func _cancel_swing_telegraph() -> void:
-	if not _swing_warning_at.is_finite():
+## Keeps the cone true to the swing: a sword hit or a skill slides the unit without stopping its
+## wind-up, and the hit lands from where it stands then. A hit pause or arena time holds the fill too.
+func _update_swing_mark() -> void:
+	if not _swing_marked:
 		return
-	EventBus.telegraph_cancelled.emit(&"enemy_swing", _swing_warning_at)
-	_swing_warning_at = Vector3.INF
+	var from := _swing_mark_pos
+	_swing_mark_pos = global_position - _swing_mark_step
+	EventBus.telegraph_updated.emit(SWING_MARK, from, _swing_mark_pos, attack_windup_timer)
 
 
-func _is_hero(t: Node3D) -> bool:
-	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
+## The swing was cut short (stagger, stun, death, lost target): its cone goes away with it.
+func _cancel_swing_mark() -> void:
+	if not _swing_marked:
+		return
+	_swing_marked = false
+	EventBus.telegraph_cancelled.emit(SWING_MARK, _swing_mark_pos)
+
+
+## t is left without a type on purpose: a freed target may not be passed as a Node3D, and is nobody's hero.
+func _is_hero(t: Variant) -> bool:
+	return is_instance_valid(t) and (t as Node).is_in_group(&"commander")
 
 
 ## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
 ## and waits round on the wait ring.
-func _is_crowd_target(t: Node3D) -> bool:
-	return _is_hero(t) or (taunted_by_decoy and t == taunt_anchor and is_instance_valid(t))
+func _is_crowd_target(t: Variant) -> bool:
+	return _is_hero(t) or (taunted_by_decoy and is_instance_valid(t) and t == taunt_anchor)
 
 
 ## Flat direction the unit faces (the model looks along +Z of its yaw).
@@ -2375,8 +2448,26 @@ func _update_node_cache() -> void:
 		_cached_towers = get_tree().get_nodes_in_group(&"tower")
 		_cached_enemies = get_tree().get_nodes_in_group(&"enemy")
  
+## The way this unit pushes on: west to the straight wall, or to the middle of a round Fortress,
+## which units reach from every side.
+func _advance_direction() -> Vector3:
+	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D if is_inside_tree() else null
+	if _ring_radius(fortress) <= 0.0:
+		return Vector3(-1.0, 0.0, 0.0)
+	var way := fortress.global_position - global_position
+	way.y = 0.0
+	return way.normalized()
+
+
+## Radius of the circle units stand on to hit a round Fortress, 0 for a straight one.
+static func _ring_radius(fortress: Node3D) -> float:
+	if fortress == null or not fortress.has_method(&"get_ring_radius"):
+		return 0.0
+	return fortress.call(&"get_ring_radius")
+
+
 func _is_target_ahead(target_pos: Vector3, tolerance: float = 0.5) -> bool:
-	var advance_dir := Vector3(-1.0, 0.0, 0.0)
+	var advance_dir := _advance_direction()
 	var to_target := (target_pos - global_position)
 	to_target.y = 0.0
 	return to_target.dot(advance_dir) >= -tolerance
@@ -2704,6 +2795,10 @@ func _try_hold_melee_slot(t: Node3D) -> bool:
 ## Distance used by crowd_claim_distance and crowd_wait_ring. The Fortress measures along the
 ## corridor (X axis) to the gate, since its slots are spread across the gate width; towers and
 func _slot_target_distance(t: Node3D) -> float:
+	var ring := _ring_radius(t)
+	if ring > 0.0:
+		var out := global_position - t.global_position
+		return absf(Vector2(out.x, out.z).length() - ring)
 	if t.is_in_group(&"fortress"):
 		return absf(global_position.x - t.get_melee_slot_position(self).x)
 	var d := t.global_position - global_position
@@ -2712,7 +2807,7 @@ func _slot_target_distance(t: Node3D) -> float:
 
 ## The place to wait on the wait ring, crowd_wait_ring from the target on the unit's side.
 func _wait_ring_point(t: Node3D) -> Vector3:
-	if t.is_in_group(&"fortress"):
+	if t.is_in_group(&"fortress") and _ring_radius(t) <= 0.0:
 		var gate: Vector3 = t.get_melee_slot_position(self)
 		var side := signf(global_position.x - gate.x)
 		return Vector3(gate.x + (side if side != 0.0 else 1.0) * GameConfig.crowd_wait_ring, global_position.y, global_position.z)
@@ -2720,7 +2815,7 @@ func _wait_ring_point(t: Node3D) -> Vector3:
 	away.y = 0.0
 	if away.length_squared() < 0.0001:
 		return global_position
-	var p := t.global_position + away.normalized() * GameConfig.crowd_wait_ring
+	var p := t.global_position + away.normalized() * (GameConfig.crowd_wait_ring + _ring_radius(t))
 	p.y = global_position.y
 	return p
 
@@ -2987,7 +3082,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 
 
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
-	if is_dead or spawn_grace or is_in_spawn_zone:
+	if is_dead or spawn_grace or is_in_spawn_zone or is_effect_warded():
 		return
 	if commander_node == null or not is_instance_valid(commander_node):
 		return
@@ -3046,7 +3141,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		kb_dir.y = 0.0
 		var dir_norm := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector3.FORWARD
 		apply_knockback(dir_norm * info.knockback_force)
-	if info.poise_damage > 0 and not _holds_its_siege() and not _take_poise_hit(info):
+	if info.poise_damage > 0 and not _holds_its_siege() and not is_effect_warded() and not _take_poise_hit(info):
 		_start_sword_nudge(info)
  
 	var actual_damage := health.take_damage(info)
@@ -3100,7 +3195,7 @@ func turn_on_hero() -> void:
 
 
 func _ignores_knockback() -> bool:
-	if is_dead or spawn_grace or _holds_its_siege():
+	if is_dead or spawn_grace or _holds_its_siege() or is_effect_warded():
 		return true
 	return is_boss() or is_in_group(&"boss") or knockback_immune or knockback_immunity_timer > 0.0
 
@@ -3303,6 +3398,7 @@ func _poise_slide_back(direction: Vector3, distance: float) -> void:
 		return
 	if current_state == Enums.EnemyState.ATTACK and not is_attacking_active:
 		attack_windup_timer = 0.0
+		_cancel_swing_mark()
 		_lunge_left = 0.0
 		_lunge_started = false
 		_play_attack_anim()
@@ -3333,7 +3429,7 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 ## pull (pull true) also stops its own steps while it lasts. Refused for bosses, knockback-immune
 ## units and dead or spawning ones. Returns whether it slides.
 func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
-	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
+	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune or is_effect_warded():
 		return false
 	var flat := Vector3(offset.x, 0.0, offset.z)
 	if flat.length_squared() <= 0.0001:
@@ -3347,7 +3443,7 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
 ## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
 func apply_stun(duration: float) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
 		return false
 	if stun_immunity_timer > 0.0:
 		return false

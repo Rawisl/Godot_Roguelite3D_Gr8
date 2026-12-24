@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://berd4iemtydbf"]
+
+[ext_resource type="Material" path="res://art/materials/demon_iron.tres" id="m"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_links.gd" id="s"]
+
+[sub_resource type="BoxMesh" id="Link"]
+material = ExtResource("m")
+size = Vector3(0.36, 0.11, 0.7)
+
+[node name="LordLinks" type="MultiMeshInstance3D"]
+script = ExtResource("s")
+link_mesh = SubResource("Link")
+link_length = 0.6

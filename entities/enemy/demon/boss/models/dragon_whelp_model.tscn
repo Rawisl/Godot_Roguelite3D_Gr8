@@ -1,0 +1,130 @@
+[gd_scene format=3 uid="uid://c87teghhm8mjx"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/dragon_whelp_model.gd" id="1_68ruu"]
+[ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/demon_skin.tres" id="2_cg8xh"]
+[ext_resource type="Material" path="res://art/materials/demon_bone.tres" id="3_eqc4l"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_fire.tres" id="4_s4dcc"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_mokvt"]
+material = ExtResource("2_cg8xh")
+radius = 0.28
+height = 0.56
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_sbi34"]
+material = ExtResource("3_eqc4l")
+radius = 0.26
+height = 0.52
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_morvu"]
+material = ExtResource("2_cg8xh")
+size = Vector3(0.32, 0.28, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_up61t"]
+material = ExtResource("2_cg8xh")
+size = Vector3(0.2, 0.14, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hdkdp"]
+material = ExtResource("4_s4dcc")
+size = Vector3(0.05, 0.09, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_38iep"]
+material = ExtResource("4_s4dcc")
+size = Vector3(0.05, 0.09, 0.1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qqway"]
+material = ExtResource("3_eqc4l")
+top_radius = 0.0
+bottom_radius = 0.05
+height = 0.3
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7xl46"]
+material = ExtResource("3_eqc4l")
+top_radius = 0.0
+bottom_radius = 0.05
+height = 0.3
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_86oal"]
+material = ExtResource("2_cg8xh")
+top_radius = 0.03
+bottom_radius = 0.14
+height = 0.7
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_tnpla"]
+material = ExtResource("2")
+size = Vector3(0.8, 0.04, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u6771"]
+material = ExtResource("2")
+size = Vector3(0.8, 0.04, 0.5)
+
+[node name="DragonWhelpModel" type="Node3D" unique_id=1529882514]
+script = ExtResource("1_68ruu")
+bob = 0.0
+hover = 0.65
+hover_drift = 0.12
+
+[node name="Body" type="Node3D" parent="." unique_id=750709869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Trunk" type="MeshInstance3D" parent="Body" unique_id=558662112]
+transform = Transform3D(1, 0, 0, 0, 0.9, 0, 0, 0, 1.45, 0, 0, 0)
+mesh = SubResource("SphereMesh_mokvt")
+
+[node name="Belly" type="MeshInstance3D" parent="Body" unique_id=90590823]
+transform = Transform3D(0.9, 0, 0, 0, 0.8, 0, 0, 0, 1.35, 0, -0.07, 0.04)
+mesh = SubResource("SphereMesh_sbi34")
+
+[node name="Head" type="Node3D" parent="Body" unique_id=2085395144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.42)
+
+[node name="Skull" type="MeshInstance3D" parent="Body/Head" unique_id=878761906]
+mesh = SubResource("BoxMesh_morvu")
+
+[node name="Snout" type="MeshInstance3D" parent="Body/Head" unique_id=1154367155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.25)
+mesh = SubResource("BoxMesh_up61t")
+
+[node name="EyeL" type="MeshInstance3D" parent="Body/Head" unique_id=1021360]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16, 0.04, 0.08)
+mesh = SubResource("BoxMesh_hdkdp")
+
+[node name="EyeR" type="MeshInstance3D" parent="Body/Head" unique_id=312979564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 0.04, 0.08)
+mesh = SubResource("BoxMesh_38iep")
+
+[node name="CrestL" type="MeshInstance3D" parent="Body/Head" unique_id=1319540786]
+transform = Transform3D(0.9396926, 0.34202012, 0, -0.2961981, 0.81379765, 0.5, 0.17101006, -0.4698463, 0.8660254, 0.12, 0.2, -0.1)
+mesh = SubResource("CylinderMesh_qqway")
+
+[node name="CrestR" type="MeshInstance3D" parent="Body/Head" unique_id=388096575]
+transform = Transform3D(0.9396926, -0.34202012, 0, 0.2961981, 0.81379765, 0.5, -0.17101006, -0.4698463, 0.8660254, -0.12, 0.2, -0.1)
+mesh = SubResource("CylinderMesh_7xl46")
+
+[node name="TailBone" type="MeshInstance3D" parent="Body" unique_id=775341790]
+transform = Transform3D(1, 0, 0, 0, -0.08715577, 0.9961947, 0, -0.9961947, -0.08715577, 0, -0.02, -0.65)
+mesh = SubResource("CylinderMesh_86oal")
+
+[node name="WingL" type="Node3D" parent="Body" unique_id=895043672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.14, 0)
+
+[node name="WingLSkin" type="MeshInstance3D" parent="Body/WingL" unique_id=745463428]
+transform = Transform3D(0.9781476, -0.2079117, 0, 0.2079117, 0.9781476, 0, 0, 0, 1, 0.42, 0.08, -0.08)
+mesh = SubResource("BoxMesh_tnpla")
+
+[node name="WingR" type="Node3D" parent="Body" unique_id=2036054020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.14, 0)
+
+[node name="WingRSkin" type="MeshInstance3D" parent="Body/WingR" unique_id=532517032]
+transform = Transform3D(0.9781476, 0.2079117, 0, -0.2079117, 0.9781476, 0, 0, 0, 1, -0.42, 0.08, -0.08)
+mesh = SubResource("BoxMesh_u6771")

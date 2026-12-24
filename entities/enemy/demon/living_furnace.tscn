@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://bdrrefcqo28x0"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/living_furnace.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/living_furnace.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/models/living_furnace_model.tscn" id="4_model"]
+[ext_resource type="Material" path="res://art/materials/demon_bile_ring.tres" id="5_aura"]
+[ext_resource type="Material" path="res://art/materials/demon_bile.tres" id="7_blow"]
+[ext_resource type="Material" path="res://art/materials/demon_bile_pool.tres" id="8_pool"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/bile.tres" id="9_look"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.75
+height = 2.2
+
+[sub_resource type="CapsuleShape3D" id="Hurt"]
+radius = 0.95
+height = 2.5
+
+[sub_resource type="PlaneMesh" id="Ring"]
+material = ExtResource("5_aura")
+size = Vector2(1, 1)
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+blow_material = ExtResource("7_blow")
+fx_look = ExtResource("9_look")
+blow_strength = 1.1
+pool_material = ExtResource("8_pool")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("Body")
+
+[node name="LivingFurnaceModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("Hurt")
+
+[node name="AuraRing" type="MeshInstance3D" parent="." index="5" groups=["no_hit_flash", "shown_in_dark"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+cast_shadow = 0
+mesh = SubResource("Ring")

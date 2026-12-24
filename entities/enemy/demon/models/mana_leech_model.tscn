@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bgry7mm843xqc"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/mana_leech_model.gd" id="1_5wwwd"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/mana_leech.glb" id="2_utmr7"]
+
+[node name="ManaLeechModel" type="Node3D" unique_id=1035570921]
+script = ExtResource("1_5wwwd")
+bob = 0.0
+sway_deg = 4.0
+hover = 0.05
+hover_drift = 0.1
+
+[node name="Parts" parent="." unique_id=1504919739 instance=ExtResource("2_utmr7")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)

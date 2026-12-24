@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://dqckcmjdcln7"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_prop.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/lord_chain.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/lord_chain_model.tscn" id="4_model"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.55
+height = 1.9
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+hits_to_break = 3
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Body")
+
+[node name="LordChainModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Body")

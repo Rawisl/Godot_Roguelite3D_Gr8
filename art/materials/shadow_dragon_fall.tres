@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://8o5gel8wr3au"]
+
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_fall.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="9_smoke"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("9_smoke")
+shader_parameter/mouth_radius = 0.35
+shader_parameter/body_radius = 1.35
+shader_parameter/foot_radius = 3.4
+shader_parameter/density = 0.95

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://87jjg3k6ooyq"]
+
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_spike.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="9_smoke"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("9_smoke")
+shader_parameter/foot_color = Color(0.02, 0.012, 0.051, 1)
+shader_parameter/body_color = Color(0.42, 0.14, 0.86, 1)
+shader_parameter/edge_color = Color(0.72, 0.25, 1, 1)
+shader_parameter/dark_to = 0.8
+shader_parameter/vein_light = 1.0

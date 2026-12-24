@@ -66,12 +66,18 @@ func _process(delta: float) -> void:
 ## The flame stays upright however the staff is held; a soul flies its circle head first.
 func _place() -> void:
 	if beat < 0.0:
-		if is_inside_tree():
-			var size := global_basis.get_scale()
-			global_basis = Basis().scaled(size)
+		_stand_up()
 		return
 	var at := _path(_time)
 	transform = Transform3D(Basis.looking_at(_path(_time + 0.05) - at, Vector3.UP), at)
+
+
+func _stand_up() -> void:
+	var staff := get_parent() as Node3D
+	# A staff at no size, on a boss whose bones have not grown yet, has no upright to turn to.
+	if not is_inside_tree() or staff == null or is_zero_approx(staff.global_basis.determinant()):
+		return
+	global_basis = Basis().scaled(staff.global_basis.get_scale())
 
 
 func _path(t: float) -> Vector3:

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b3rbuxvqay10i"]
+
+[ext_resource type="Script" path="res://art/vfx/abyss/abyss_warmup.gd" id="1"]
+
+[node name="AbyssWarmup" type="Node3D"]
+script = ExtResource("1")

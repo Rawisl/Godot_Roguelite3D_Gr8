@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c2ep5wo57hgg4"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_beam.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/sag = 0.25
+shader_parameter/pulse_gap = 1.6

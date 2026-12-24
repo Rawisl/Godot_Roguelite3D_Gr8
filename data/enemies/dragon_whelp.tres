@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://b5gcoclpwrk0c"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 3
+blow_range = 3.6
+blow_size = 4.0
+blow_arc_deg = 50.0
+blow_windup = 0.75
+blow_rest = 6.0
+blow_power = 1.0
+id = &"dragon_whelp"
+display_name_key = "enemy.dragon_whelp"
+base_hp = 55
+move_speed = 4.0
+attack_windup = 0.45
+poise = 2
+aggro_range = 12.0
+target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

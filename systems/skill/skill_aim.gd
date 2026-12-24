@@ -273,6 +273,8 @@ func _in_reach(caster: Node3D) -> Array[Node3D]:
 			continue
 		if enemy.has_method(&"can_be_targeted") and not enemy.call(&"can_be_targeted"):
 			continue
+		if not Enemy.is_seen(enemy):
+			continue
 		if Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length() <= reach:
 			found.append(enemy)
 	# In the Hazard room the pillars to cut are targets too.

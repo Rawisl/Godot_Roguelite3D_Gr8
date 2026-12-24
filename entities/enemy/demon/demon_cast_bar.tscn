@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://ckatvu2ci8nx7"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_cast_bar.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_cast_bar.tres" id="2"]
+
+[sub_resource type="QuadMesh" id="Bar"]
+material = ExtResource("2")
+size = Vector2(1.5, 0.22)
+
+[node name="CastBar" type="MeshInstance3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+cast_shadow = 0
+mesh = SubResource("Bar")
+script = ExtResource("1")

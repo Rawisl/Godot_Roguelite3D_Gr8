@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://ccc4bbma0jacb"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant_model.gd" id="1_hto5p"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/sacrifice_hierophant.glb" id="2_parts"]
+[ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_shield.tres" id="7_d135o"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_r6vka"]
+material = ExtResource("7_d135o")
+radius = 3.4
+height = 7.6
+radial_segments = 40
+rings = 22
+
+[node name="SacrificeHierophantModel" type="Node3D" unique_id=146423666]
+script = ExtResource("1_hto5p")
+bob = 0.03
+
+[node name="Parts" parent="." unique_id=127511592 instance=ExtResource("2_parts")]
+
+[node name="Shell" type="MeshInstance3D" parent="." unique_id=1934012091]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_r6vka")
+
+[node name="Halo" type="Node3D" parent="."]
+unique_name_in_owner = true
