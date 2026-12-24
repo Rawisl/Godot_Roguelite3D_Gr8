@@ -1,6 +1,6 @@
 class_name BlackDragonModel
 extends DemonBossModel
-## The Black Dragon on its skeleton (DragonRig). Under everything it breathes, watches the commander and swings its tail;
+## The Black Dragon on its skeleton (BlackDragonRig). Under everything it breathes, watches the commander and swings its tail;
 ## it walks on four feet that stay where they stand, and beats its wings in the air. Over that it plays the motion of a
 ## pose (DragonMotions): act() winds one up, strike() lets it go. Every part is on a spring and each part of the neck and
 ## the tail comes a little after the one before. Without a boss it is the shade the Demon Lord sends over the field.
@@ -73,7 +73,7 @@ const WHOLE := 11.0
 @export var beat_up_deg: float = 34.0
 @export var beat_down_deg: float = 30.0
 
-var rig: DragonRig
+var rig: BlackDragonRig
 
 var _goal: Dictionary[String, Vector3] = {}
 var _now: Dictionary[String, Vector3] = {}
@@ -138,7 +138,7 @@ var _unburnt: Array[String] = []
 
 func _ready() -> void:
 	super()
-	rig = DragonRig.new(find_child("Skeleton3D", true, false) as Skeleton3D)
+	rig = BlackDragonRig.new(find_child("Skeleton3D", true, false) as Skeleton3D)
 	for bone in TURNED + PLACED:
 		_now[bone] = Vector3.ZERO
 		_speed_of[bone] = Vector3.ZERO
@@ -579,7 +579,7 @@ func _spring_all(delta: float, wing: Vector3) -> void:
 	_wing = moved[0]
 	_wing_speed = moved[1]
 	var walk := _tread_share * _on_ground()
-	for side in DragonRig.SIDES:
+	for side in BlackDragonRig.SIDES:
 		var way := 1.0 if side == "L" else -1.0
 		# The shoulder under it goes up and down with the foot of its side; the inner wing of a turn is drawn in.
 		var own := Vector3(way * sin(_round * TAU - 0.5) * 6.0 * walk + sin(_clock * 0.83 + way) * 1.6 - way * _yaw_speed * 5.0,
@@ -722,7 +722,7 @@ func _pose() -> void:
 	var ground := _on_ground()
 	var body := rig.place("Body")
 	var lean := body.basis.orthonormalized()
-	for side in DragonRig.SIDES:
+	for side in BlackDragonRig.SIDES:
 		var own := _wing_own[side]
 		rig.spread(side, _wing.x, Vector3(_wing.y + own.x, _drag.x + own.x * 1.3, _drag.y + own.x * 1.7), _wing.z + own.y,
 				Vector2(_clock * 1.9 + (0.0 if side == "L" else 1.3), 2.2 + 0.05 * _wing_speed.length()))

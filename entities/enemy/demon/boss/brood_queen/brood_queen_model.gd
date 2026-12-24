@@ -757,7 +757,7 @@ func _stir_nest(delta: float) -> void:
 		_egg_gone[i] = maxf(0.0, _egg_gone[i] - delta)
 		var grown := smoothstep(0.0, 1.0, 1.0 - _egg_gone[i] / REGROW)
 		rig.swell(bone, Vector3.ONE * maxf(grown * grown, 0.01))
-		rig.raise(bone, Vector3.UP * maxf(0.0, open - 0.4) * 0.16 * (1.0 + 0.4 * sin(i * 1.9)))
+		rig.slide(bone, Vector3.UP * maxf(0.0, open - 0.4) * 0.16 * (1.0 + 0.4 * sin(i * 1.9)))
 
 
 ## Holds the tail up out of the ground when the body leans back or sinks.
