@@ -33,12 +33,11 @@ struct Spot {
 	vec2 down;
 };
 
-vec4 track_at(sampler2D painting, vec2 offset, Spot spot) {
-	return textureGrad(painting, spot.uv + spot.lay * offset, spot.lay * spot.across, spot.lay * spot.down);
-}
+// Not a function: Direct3D, which browsers on Windows draw with, does not compile one that is handed a texture here.
+#define TRACK_AT(painting, offset, spot) textureGrad(painting, spot.uv + spot.lay * (offset), spot.lay * spot.across, spot.lay * spot.down)
 
 float depth_below(vec2 offset, Spot spot) {
-	return depth_of(track_at(track_relief, offset, spot));
+	return depth_of(TRACK_AT(track_relief, offset, spot));
 }
 
 #include "res://art/shaders/crack_march.gdshaderinc"
@@ -53,7 +52,7 @@ void fragment() {
 	vec2 down = dFdy(place);
 	Spot spot = Spot(uv, uv_from_ground(uv, across, down), across, down);
 	vec2 lean = look_lean((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	vec4 worn = track_at(track, crack_shift(lean, look_depth(across, down), spot), spot);
+	vec4 worn = TRACK_AT(track, crack_shift(lean, look_depth(across, down), spot), spot);
 	// The front of a surge is as uneven as the ground it runs over.
 	float behind = mod(TIME * pulse_speed - UV.y + worn.r * 1.5, pulse_gap);
 	float front = smoothstep(0.0, 0.5, behind) * pow(1.0 - clamp(behind / pulse_tail, 0.0, 1.0), 1.6);
