@@ -2,29 +2,21 @@
 
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/meteor.tscn" id="1_base"]
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/black_dragon/dragon_meteor.gd" id="2_script"]
-[ext_resource type="Material" path="res://art/materials/black_dragon_trail.tres" id="3_trail"]
+[ext_resource type="Material" path="res://art/materials/dragon_meteor_rock.tres" id="3_rock"]
 
-[sub_resource type="CylinderMesh" id="Trail"]
-material = ExtResource("3_trail")
-top_radius = 0.12
-bottom_radius = 0.78
-height = 5.0
-radial_segments = 12
-cap_top = false
-cap_bottom = false
+[sub_resource type="SphereMesh" id="Rock"]
+radius = 0.72
+height = 1.44
+radial_segments = 16
+rings = 9
 
 [node name="Meteor" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 
 [node name="Core" parent="Rock" index="0"]
+material_override = ExtResource("3_rock")
 cast_shadow = 0
+mesh = SubResource("Rock")
 
 [node name="Shard" parent="Rock" index="1"]
-cast_shadow = 0
-
-[node name="Trail" type="MeshInstance3D" parent="." index="1"]
-unique_name_in_owner = true
-transform = Transform3D(0.945845, 0.324617, 0, -0.318313, 0.927478, 0.196116, 0.063663, -0.185496, 0.980581, 0.7791, 2.226, -0.4452)
 visible = false
-cast_shadow = 0
-mesh = SubResource("Trail")

@@ -48,8 +48,13 @@ _subresources={
 },
 "demon_flesh": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/demon_flesh.tres",
-"use_external/path": "uid://wbawdnj2l4yh"
+"use_external/fallback_path": "res://art/materials/black_dragon_hide.tres",
+"use_external/path": "uid://bq7nrnmvm2pb2"
+},
+"dragon_vein": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/black_dragon_vein.tres",
+"use_external/path": "uid://cptd2qogdng8r"
 }
 }
 }
