@@ -13,10 +13,17 @@ extends Node3D
 ##   --seconds=N       stop the fight after N seconds from the moment both players are in, then quit
 ##   --players=N       practice fight: players to wait for before it starts (default 1)
 ##   --code=TEXT       code a player has to give to get in (default: none)
+##   --room            one room of the room service (tools/coop_rooms): it says who a player is and whether they
+##                     may come in, hears how the room stands on lines that begin with "@room", and the process
+##                     ends when the room closes
+##   --bind=ADDRESS    address to listen on (default: all)
 ##   --unit-hp=X       factor on the HP of units, for tests (default 1)
 ##   --out=PATH        write what was measured there as JSON when it ends
 
 const TICK_RATE := 60.0
+## Seconds the end of a run may stay on the players' screens, and a new room waits for its first player.
+const RESULT_TIME := 300.0
+const FIRST_WITHIN := 90.0
 const SNAPSHOT_EVERY := 4
 const PLAYERS_MAX := 2
 const NO_TARGET := 255
@@ -31,6 +38,7 @@ const TAKE_OVER_AFTER := 5.0
 ## Packets beyond this in one second are thrown away. A line that was stuck delivers seconds at once,
 ## so only a client that keeps it up is dropped.
 const PACKETS_PER_SECOND := 1200
+const ASKS_PER_SECOND := 30
 const FLOOD_SECONDS := 5
 const FULL_EVERY := 1.0
 ## Snapshots a client may be behind on top of what its trip explains, and the queue that ends it.
@@ -49,6 +57,8 @@ const SKILL_SWINGS_MAX := 120.0
 const EFFECT_TIME_MAX := 12.0
 const RUN_REACH_MAX := 2.0
 const RUN_DAMAGE_MAX := 30.0
+## Damage of one player to one unit in a second, in swings of a plain sword: more than one full skill hit.
+const UNIT_SWINGS_PER_SECOND := 180.0
 const PUSH_MAX := 12.0
 const RETARGET_EVERY := 0.5
 const TAUNT_TIME := 3.0
@@ -74,8 +84,15 @@ var run: CoopHostRun = null
 var run_seed := 0
 var first_wave := 1
 var room_code := ""
+## Behind the room service (--room).
+var serves_room := false
+var bind_address := "*"
 ## Players whose line broke in a run, by ticket: {slot, name, ready, towers, until}. The place is kept for them.
 var _absent: Dictionary = {}
+var _seen_anybody := false
+var _closing := false
+var _over_for := -1.0
+var _last_state := ""
 var seconds_max := 0.0
 var players_wanted := 1
 var unit_hp := 1.0
@@ -120,13 +137,14 @@ func _ready() -> void:
 	else:
 		_open_practice()
 	_nav_map = get_world_3d().navigation_map
-	var error := transport.host(port)
+	var error := transport.host(port, bind_address)
 	if error != OK:
 		printerr("[coop server] cannot listen on port %d: %s" % [port, error_string(error)])
 		get_tree().quit(1)
 		return
 	print("[coop server] listening on port %d, %s, version %d" % [port,
 			"%d units" % units_wanted if run == null else "run %d" % run_seed, CoopProtocol.VERSION])
+	_tell_service()
 
 
 func _open_run() -> void:
@@ -154,13 +172,54 @@ func _id_of(unit: Object) -> int:
 	return id if id != null else 0
 
 
-## The room starts over with a new run once the players have seen how this one ended.
+## The players look at how it ended for as long as they like; the room closes when the last one has left.
 func _on_run_over() -> void:
 	print("[coop server] the run is over at wave %d" % run.waves.current_wave)
-	await get_tree().create_timer(CoopHostRun.START_OVER_AFTER).timeout
-	for peer: int in _peers.keys():
-		_drop(peer, "the run is over")
-	get_tree().reload_current_scene()
+	_over_for = 0.0
+	_absent.clear()
+
+
+## Closes a room nobody is in and nobody is coming back to. Without the room service there is only one room:
+## it opens again with a new run.
+func _watch_room(delta: float) -> void:
+	for ticket: int in _absent.keys():
+		if _absent[ticket]["until"] < now:
+			_absent.erase(ticket)
+	if _over_for >= 0.0:
+		_over_for += delta
+		if _over_for > RESULT_TIME:
+			for peer: int in _peers.keys():
+				_drop(peer, "the run is long over")
+	_tell_service()
+	var is_empty := _heroes().is_empty() and _absent.is_empty()
+	if not is_empty or seconds_max > 0.0 or not (_seen_anybody or serves_room and now > FIRST_WITHIN):
+		return
+	_closing = true
+	print("[coop server] nobody is left: the room closes")
+	_close_room()
+
+
+func _close_room() -> void:
+	if serves_room:
+		get_tree().quit()
+	else:
+		transport.close()
+		get_tree().reload_current_scene()
+
+
+## One line for the room service whenever something of it changes.
+func _tell_service() -> void:
+	if not serves_room:
+		return
+	var here := []
+	for client: Dictionary in _peers.values():
+		if client["proxy"] != null:
+			here.append(client["ticket"])
+	var state := JSON.stringify({"here": here, "kept": _absent.keys(), "wave": run.waves.current_wave if run != null else 0,
+		"started": run != null and run.is_started(), "over": _over_for >= 0.0})
+	if state != _last_state:
+		_last_state = state
+		print("@room ", state)
 
 
 func _read_args() -> void:
@@ -173,6 +232,8 @@ func _read_args() -> void:
 			"seconds": seconds_max = maxf(0.0, float(value))
 			"players": players_wanted = clampi(int(value), 1, PLAYERS_MAX)
 			"code": room_code = value.strip_edges().to_upper()
+			"room": serves_room = true
+			"bind": bind_address = value
 			"wave": first_wave = clampi(int(value), 1, GameConfig.victory_wave)
 			"seed": run_seed = maxi(0, int(value))
 			"unit-hp": unit_hp = maxf(0.01, float(value))
@@ -188,6 +249,8 @@ static func fight_middle(level: Node) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if _closing:
+		return
 	now += delta
 	if _ended:
 		if Engine.get_physics_frames() % SNAPSHOT_EVERY == 0:
@@ -197,6 +260,7 @@ func _physics_process(delta: float) -> void:
 		_watch_peer(peer, delta)
 	if run != null:
 		_tick_run(delta)
+		_watch_room(delta)
 		return
 	if _heroes().is_empty():
 		_clear_units()
@@ -247,7 +311,7 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "full_at": -INF, "wants_full": false, "ticket": 0}
+		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "full_at": -INF, "wants_full": false, "ticket": 0}
 	_seq[peer] = 0
 
 
@@ -258,7 +322,8 @@ func _on_peer_left(peer: int) -> void:
 	if proxy != null:
 		print("[coop server] %s left" % proxy.player_name)
 		var ticket: int = _peers[peer]["ticket"]
-		if run != null and ticket != 0:
+		# Somebody who has pressed leave does not come back, and a run that is over has no place to keep.
+		if run != null and ticket != 0 and not _peers[peer]["quits"] and _over_for < 0.0:
 			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "towers": proxy.towers_placed, "until": now + KEEP_PLACE}
 		proxy.remove_from_group(&"commander")
 		proxy.queue_free()
@@ -277,6 +342,8 @@ func _watch_peer(peer: int, delta: float) -> void:
 		client["floods"] = client["floods"] + 1 if client["packets"] > PACKETS_PER_SECOND else 0
 		client["packets"] = 0
 		client["hits"] = 0
+		client["asks"] = 0
+		client["dealt"].clear()
 		if client["floods"] >= FLOOD_SECONDS:
 			_drop(peer, "too many packets")
 			return
@@ -334,12 +401,35 @@ func _unit_at(id: int) -> Enemy:
 	return _units[id] if _units.has(id) and is_instance_valid(_units[id]) else null
 
 
+## The room service has checked who this is and wrote it into the address: ?seat=N&name=A. Nobody else reaches
+## the port of a room.
+func _named_by_service(peer: int) -> Dictionary:
+	var query := transport.requested_url(peer).get_slice("?", 1)
+	var who := {}
+	for part in query.split("&"):
+		who[part.get_slice("=", 0)] = part.get_slice("=", 1).uri_decode()
+	return who
+
+
+## A name for a label: no line breaks or other control characters.
+static func clean_name(wanted: String) -> String:
+	var clean := wanted.strip_escapes().strip_edges().left(CoopProtocol.NAME_MAX)
+	return clean if clean != "" else "?"
+
+
 func _welcome(peer: int, packet: Dictionary) -> void:
 	if packet["version"] != CoopProtocol.VERSION:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.VERSION))
 		return
 	if packet["code"].strip_edges().to_upper() != room_code:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.CODE))
+		return
+	if serves_room:
+		var who := _named_by_service(peer)
+		packet["ticket"] = int(who.get("seat", "0"))
+		packet["name"] = str(who.get("name", ""))
+	if _over_for >= 0.0:
+		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.OVER))
 		return
 	var ticket: int = packet["ticket"]
 	_drop_ghost(ticket)
@@ -359,7 +449,7 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 		return
 	var proxy := CoopHeroProxy.new()
 	proxy.slot = slot[0]
-	proxy.player_name = packet["name"]
+	proxy.player_name = clean_name(packet["name"])
 	proxy.name = "Hero%d" % proxy.slot
 	proxy.position = _middle
 	proxy.swing_landed.connect(_on_swing_landed.bind(proxy))
@@ -370,6 +460,7 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 		proxy.is_ready = kept.get("ready", false)
 		proxy.towers_placed = kept.get("towers", 0)
 	add_child(proxy)
+	_seen_anybody = true
 	_peers[peer]["slot"] = proxy.slot
 	_peers[peer]["proxy"] = proxy
 	_peers[peer]["ticket"] = ticket
@@ -421,8 +512,13 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 		CoopProtocol.Kind.SWING_RESULT:
 			stats["swing_hits"] += int(packet["hit"])
 		CoopProtocol.Kind.ASK:
-			if run != null:
+			client["asks"] += 1
+			if run != null and client["asks"] <= ASKS_PER_SECOND:
 				run.take_ask(client["proxy"], packet, _heroes())
+		CoopProtocol.Kind.LEAVE:
+			client["quits"] = true
+			transport.kick(peer)
+			_on_peer_left(peer)
 		CoopProtocol.Kind.RESYNC:
 			client["wants_full"] = true
 		_:
@@ -512,6 +608,14 @@ func _land_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
 	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
 	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
 	info.is_area = flags & CoopProtocol.HIT_AREA != 0
+	# Many small hits add up to no more than a few big ones.
+	for client: Dictionary in _peers.values():
+		if client["proxy"] == hero:
+			var dealt: Dictionary = client["dealt"]
+			dealt[packet["id"]] = float(dealt.get(packet["id"], 0.0)) + info.raw * info.dealt_mult
+			if dealt[packet["id"]] > STATS.sword_damage * UNIT_SWINGS_PER_SECOND:
+				_refuse(&"too_much")
+				return
 	unit.take_damage(info)
 
 
@@ -913,6 +1017,7 @@ func _write_report() -> void:
 	report["units"] = _units.size()
 	report["tick_ms_p50"] = _tick_ms[count / 2] if count > 0 else 0.0
 	report["tick_ms_p99"] = _tick_ms[int(count * 0.99)] if count > 0 else 0.0
+	report["strayed"] = _heroes().map(func(hero: CoopHeroProxy) -> int: return hero.strayed)
 	report["memory_mb"] = OS.get_static_memory_usage() / 1048576.0
 	if run != null:
 		report["run"] = run.get_report()

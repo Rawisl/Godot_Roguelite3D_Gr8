@@ -2245,14 +2245,11 @@ hud.gore,Dụ hắn húc vào rìu!
 mode.coop,Hai người
 coop.title,Chơi hai người
 coop.your_name,Tên của bạn
-coop.address,Địa chỉ phòng
-coop.room_code,"Mã phòng (để trống nếu không có)"
-coop.fake_delay,"Độ trễ giả để thử (ms, khứ hồi)"
 coop.join,Vào phòng
 coop.default_name,Cáo
 coop.connecting,Đang vào phòng...
 coop.full,Phòng đã đủ người.
-coop.wrong_code,Sai mã phòng.
+coop.wrong_code,Không có phòng nào với mã này.
 coop.other_version,"Khác phiên bản game với phòng. Cả hai cần cùng một bản."
 coop.bad_address,Địa chỉ không hợp lệ.
 coop.lost_line,Mất kết nối với phòng.
@@ -2262,7 +2259,6 @@ coop.reconnecting,Mất kết nối. Đang vào lại...
 coop.won,Chiến thắng!
 coop.lost_run,Thành đã vỡ ở wave {wave}.
 coop.practice_over,Trận thử đã kết thúc.
-coop.esc_leaves,Nhấn Esc để rời trận.
 coop.ally_down,đã gục
 coop.ally_away,không ở ngoài trận
 coop.alone,Đang chờ người chơi thứ hai
@@ -2274,3 +2270,33 @@ coop.press_start,Đặt trụ rồi gọi wave khi cả hai sẵn sàng.
 coop.call_here,Tới đây!
 coop.call_help,Cần giúp!
 coop.call_wall,Về thành!
+coop.create,Tạo phòng
+coop.create_busy,Hết chỗ tạo phòng
+coop.by_code,Nhập mã
+coop.public,Công khai
+coop.public_note,Hiện trong danh sách. Ai cũng tìm thấy và vào được.
+coop.private,Riêng tư
+coop.private_note,Không hiện trong danh sách. Chỉ người có mã mới vào được.
+coop.code_note,Nhập mã 6 ký tự mà chủ phòng gửi cho bạn.
+coop.col_room,Phòng
+coop.col_players,Người
+coop.col_run,Trận
+coop.col_ping,Ping
+coop.room_of,Phòng của {name}
+coop.room_of_guest,Phòng của {name} (khách)
+coop.room_wave,Wave {wave}
+coop.room_waits,Đang chờ
+coop.room_full,Đã đủ
+coop.room_enter,Vào
+coop.no_rooms,Chưa có phòng công khai nào. Hãy tạo một phòng.
+coop.looking,Đang tìm phòng...
+coop.opening,Đang mở phòng...
+coop.room_gone,Phòng đã đóng.
+coop.err_offline,Không kết nối được với máy chủ phòng.
+coop.err_login,Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở menu chính.
+coop.err_busy,Máy chủ đang hết chỗ. Thử lại sau ít phút.
+coop.err_slow,Thử quá nhiều lần. Chờ một phút rồi thử lại.
+coop.err_elsewhere,Tài khoản này đang ở trong một phòng khác.
+coop.code_is,Mã phòng {code}
+coop.esc_again,"Nhấn Esc lần nữa để rời trận. Rời rồi thì chỗ của bạn không được giữ."
+coop.to_menu,Về menu chính

@@ -8,27 +8,39 @@ Trận co-op không ghi gì vào tài khoản.
 
 Sau khi lấy code mới, mở dự án bằng editor một lần, hoặc chạy `godot --headless --path . --import`.
 
-Thay `godot` bằng đường dẫn tới Godot 4.7. Mở ba cửa sổ dòng lệnh ở thư mục dự án:
+Cần Python 3. Thay `godot` bằng đường dẫn tới Godot 4.7. Mở ba cửa sổ dòng lệnh ở thư mục dự án:
+
+```
+python tools/coop_rooms/rooms.py --no-accounts --godot godot
+godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
+godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
+```
+
+Cửa sổ thứ nhất bấm **Tạo phòng**, cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Từ menu chính thì chọn chế độ **Hai người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
+
+Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc hai lần để rời trận.
+
+Đưa dịch vụ phòng lên máy chủ: xem `tools/coop_rooms/README.md`.
+
+## Một phòng, không cần dịch vụ phòng
 
 ```
 godot --headless --path . res://levels/coop/coop_server.tscn
-godot --path . res://levels/coop/coop_game.tscn
-godot --path . res://levels/coop/coop_game.tscn
+godot --path . res://levels/coop/coop_game.tscn -- --connect=ws://<IP máy server>:8770 --name=A
 ```
 
-Ở mỗi cửa sổ game: gõ tên, đổi địa chỉ thành `ws://127.0.0.1:8770`, bấm **Vào phòng**. Địa chỉ điền sẵn là server chơi thử của nhóm (`DEFAULT_URL` trong `coop_hud.gd`); server đó tắt rồi bật lại thì IP đổi, phải sửa theo. Cũng vào được từ menu chính, chọn chế độ **Hai người**.
+Mọi người vào chung một phòng. Hết người thì phòng tự mở trận mới. Chỉ dùng để thử trong mạng nội bộ hoặc qua Hamachi.
 
-Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc để rời trận.
+## Phòng
 
-Trận xong, server mở trận mới sau 20 giây.
+| Chuyện xảy ra | Phòng |
+|---|---|
+| Trận kết thúc, thua hoặc thắng | Hiện kết quả. Ai thoát thì về menu chính luôn; người cuối cùng thoát thì phòng đóng. Để quá 5 phút thì phòng tự đóng |
+| Cả hai bấm thoát giữa trận | Đóng ngay |
+| Một người thoát giữa trận | Người còn lại chơi tiếp, giữ độ khó hai người. Chỗ trống có người khác vào được |
+| Rớt mạng | Giữ chỗ 60 giây, tự vào lại. Hết hạn mà không còn ai thì đóng |
 
-## Chạy qua Hamachi
-
-1. Một máy chạy server như trên. Cho Godot qua tường lửa Windows ở cổng TCP 8770.
-2. Người chơi nhập `ws://<IP Hamachi của máy server>:8770`.
-3. Mọi máy phải cùng một commit.
-
-`ws://` không mã hóa, chỉ dùng để thử. Bản web mở bằng HTTPS cần `wss://`, tức là cần proxy có TLS.
+Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng mã. Khách chơi được như người có tài khoản; người đã đăng nhập dùng tên tài khoản, nếu địa chỉ dịch vụ là `https://`.
 
 ## Luật
 
@@ -40,14 +52,15 @@ Trận xong, server mở trận mới sau 20 giây.
 | Sửa thành khẩn cấp | Chung lượt và hồi chiêu; người bấm trả Mithril |
 | Sửa toàn bộ | Một lần mỗi wave cho cả đội |
 | Một người gục | Thành mất 2,5% máu |
-| Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ. Trong lúc đó độ khó về mức một người |
+| Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ |
+| Độ khó | Trận đã bắt đầu với hai người thì giữ độ khó hai người tới hết. Người thứ hai vào giữa trận thì độ khó tăng lên |
 | Thời gian | Luôn x1. Mở menu không dừng trận |
 
 ## Tham số
 
-Server: `--port`, `--code` (mã phòng), `--seed`. Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật).
+Server của một phòng: `--port`, `--bind`, `--code` (mã phòng khi không có dịch vụ phòng), `--seed`. Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật). `--room` là do dịch vụ phòng thêm vào.
 
-Game: `--connect=ws://...`, `--name`, `--code`. Để thử: `--bot` (tự chơi), `--delay` (ms mỗi chiều), `--loss` (phần trăm mất gói), `--cut=N` (đứt mạng một lần sau N giây), `--shots=THƯMỤC` (chụp màn hình), `--out`.
+Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`), hoặc `--connect=ws://...`, `--name`, `--code` để vào thẳng một phòng. Để thử: `--bot` (tự chơi), `--delay` (ms mỗi chiều), `--loss` (phần trăm mất gói), `--cut=N` (đứt mạng một lần sau N giây), `--shots=THƯMỤC` (chụp màn hình), `--out`.
 
 ## Code
 
@@ -57,6 +70,9 @@ Game: `--connect=ws://...`, `--name`, `--code`. Để thử: `--bot` (tự chơi
 | `coop_protocol.gd` | Gói tin. Đổi gói nào thì tăng `VERSION` |
 | `coop_transport.gd` | Đường truyền WebSocket. Đổi sang WebRTC thì chỉ sửa file này |
 | `coop_clock.gd` | Đồng hồ chung và độ trễ khi vẽ |
+| `coop_rooms.gd` | Hỏi dịch vụ phòng: danh sách, tạo, vào |
+| `ui/screens/coop_lobby.gd`, `coop_room_row.gd` | Panel tìm phòng |
+| `tools/coop_rooms/rooms.py` | Dịch vụ phòng: mỗi phòng một tiến trình Godot, kiểm vé, nối người chơi vào phòng |
 | `coop_server.gd` | Phòng: người vào ra, kiểm tra gói tin, quái, ảnh chụp |
 | `coop_host_run.gd` | Trận thật trên server: `main.tscn` không có HUD và tướng |
 | `coop_hero_proxy.gd` | Bóng của tướng trên server |
@@ -80,7 +96,7 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 
 ## Chưa chặn
 
-Server kiểm tra tầm, sát thương và nhịp đánh ở mức vô lý, nhưng tin vị trí và máu tướng mà máy người chơi báo. Chỉ chơi với người quen, và đừng để cổng 8770 mở ra Internet.
+Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và số lần sửa thành, nhưng máy của người bị đánh tự quyết mình có trúng đòn không. Người sửa game vẫn có thể bất tử hoặc có thẻ không trả tiền. Vì vậy trận co-op không ghi gì vào tài khoản hay bảng xếp hạng. Tên khách chỉ được bỏ ký tự lạ, chưa lọc từ bậy.
 
 ## Test
 
@@ -88,5 +104,7 @@ Server kiểm tra tầm, sát thương và nhịp đánh ở mức vô lý, như
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.
+- `test_coop_rooms_runner`: khi nào phòng đóng, và dịch vụ phòng thật với hai phòng cùng lúc. Cần Python 3. Khoảng 1 phút.
+- `python -m unittest tools/coop_rooms/test_rooms.py`: dịch vụ phòng với phòng giả.
 - `test_coop_net_runner`: sân tập, một server và hai bot. Khoảng 1 phút.
 - `test_coop_run_runner`: trận thật wave 5 có boss, một bot đứt mạng rồi vào lại. Khoảng 1 phút.

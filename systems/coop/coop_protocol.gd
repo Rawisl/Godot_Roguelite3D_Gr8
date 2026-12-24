@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 3
+const VERSION := 4
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -17,7 +17,7 @@ const WORLD_LIMIT := 320.0
 
 enum Kind {
 	# Client to server.
-	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK,
+	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE,
 	# Server to client.
 	WELCOME = 32, REJECT, SNAPSHOT, PONG, FULL, WORLD,
 	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW,
@@ -26,7 +26,7 @@ enum Kind {
 const EVENTS: Array[Kind] = [Kind.SPAWN, Kind.DEATH, Kind.SWING, Kind.SWING_LAND, Kind.SWING_CUT, Kind.SHOT, Kind.END,
 	Kind.SIGNAL, Kind.HURT, Kind.CONTROL, Kind.SHOW]
 
-enum Reject { VERSION = 1, FULL, BAD_PACKET, CODE }
+enum Reject { VERSION = 1, FULL, BAD_PACKET, CODE, OVER }
 
 ## Flags of a hero.
 const HERO_DODGING := 1
@@ -177,6 +177,11 @@ static func ask(what: Ask, number: float, text: String, other: String) -> Packed
 
 static func resync() -> PackedByteArray:
 	return _start(Kind.RESYNC).data_array
+
+
+## The player goes on purpose: the place is free at once, unlike after a broken line.
+static func leave() -> PackedByteArray:
+	return _start(Kind.LEAVE).data_array
 #endregion
 
 
@@ -418,7 +423,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["other"] = r.text(ID_MAX)
 			if out["what"] >= Ask.size():
 				return {}
-		Kind.RESYNC:
+		Kind.RESYNC, Kind.LEAVE:
 			pass
 		Kind.WELCOME:
 			out["slot"] = r.u8()

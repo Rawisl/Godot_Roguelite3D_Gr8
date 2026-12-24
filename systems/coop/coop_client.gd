@@ -5,7 +5,8 @@ extends Node3D
 ## (CoopClock.render_time), and swings and shots at this commander are judged at the moment they are
 ## seen here, against where the commander stands now. See systems/coop/README.md.
 ##
-## Arguments after "--": --connect=ws://host:port  --name=A  --code=ROOM  --bot  --delay=MS (each way)  --loss=PERCENT
+## Arguments after "--": --service=http://host:port (another room service than GameConfig's), or straight into a
+## room without one: --connect=ws://host:port  --name=A  --code=ROOM  --bot  --delay=MS (each way)  --loss=PERCENT
 ## --out=PATH (write what was measured as JSON when the server ends the fight, then quit)
 ## --cut=SECONDS (for tests: the line breaks once, that long into the fight)
 ## --shots=FOLDER (with --bot: a picture of the screen every few seconds)
@@ -38,6 +39,9 @@ const NOTHING_MEASURED := {"frames": 0, "starved": 0, "jumps": 0, "late_events":
 	"damage_taken": 0, "falls": 0, "blows": 0, "blows_outside": 0, "breaks": 0, "jumps_of": {}, "clock_error_max": 0.0, "buffer_max": 0.0}
 
 var transport := CoopTransport.new()
+var rooms := CoopRooms.new()
+## The place the room service gave out, {ticket, code, name, public}; empty when connected without it.
+var place := {}
 ## The run being played; null on the practice ground and outside a fight.
 var run: CoopGuestRun = null
 var clock := CoopClock.new()
@@ -84,6 +88,12 @@ var stats := NOTHING_MEASURED.duplicate()
 
 func _ready() -> void:
 	add_child(transport)
+	add_child(rooms)
+	# On the way into a room this is a page of the menu, also when the scene was opened by itself. Deferred, after
+	# GameState has looked at which scene it is.
+	(func() -> void:
+		if run == null:
+			GameState.current = GameState.AppState.MAIN_MENU).call_deferred()
 	add_child(_relay)
 	_relay.unit_of = func(id: int) -> Node: return units[id].enemy if units.has(id) else null
 	transport.opened.connect(func() -> void: transport.send(CoopTransport.SERVER, CoopProtocol.hello(player_name, room_code, _ticket)))
@@ -99,6 +109,7 @@ func _ready() -> void:
 		var value := parts[1] if parts.size() > 1 else ""
 		match parts[0]:
 			"connect": url = value
+			"service": rooms.url = value
 			"name": player_name = value
 			"code": room_code = value
 			"bot": is_bot = true
@@ -116,6 +127,7 @@ func _ready() -> void:
 
 func connect_to(url: String) -> void:
 	_clear()
+	place = {}
 	_url = url
 	_ticket = randi() | 1
 	_set_state(State.CONNECTING)
@@ -123,8 +135,16 @@ func connect_to(url: String) -> void:
 		_lose(tr("coop.bad_address"))
 
 
+## Into the room the service found.
+func enter(p_place: Dictionary) -> void:
+	player_name = str(p_place["name"])
+	connect_to(rooms.play_url(str(p_place["ticket"])))
+	place = p_place
+
+
+## Goes for good: the room does not keep the place.
 func leave() -> void:
-	transport.close()
+	transport.close_with(CoopProtocol.leave())
 	_clear()
 	_set_state(State.IDLE)
 
@@ -148,9 +168,33 @@ func _open_run(run_seed: int) -> void:
 	run.stats = stats
 	run.scenery.unit_of = _relay.unit_of
 	add_child(run)
+	GameState.current = GameState.AppState.RUN
 	run.open(self, slot, run_seed)
 	run.over.connect(_on_run_over)
 	commander = run.commander
+
+
+## The window closes in the middle of a fight: that is leaving, not a broken line.
+func _exit_tree() -> void:
+	if state == State.PLAYING:
+		transport.close_at_exit(CoopProtocol.leave())
+
+
+## Esc on the way in (ScreenManager asks the scene). False leaves the key to the run.
+func go_back() -> bool:
+	if state == State.PLAYING or state == State.BROKEN:
+		return false
+	if not (%CoopHud as CoopHud).close_box():
+		to_menu()
+	return true
+
+
+## Leaves whatever room this is in for the main menu.
+func to_menu() -> void:
+	if ScreenManager.is_fading():
+		return
+	leave()
+	ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 
 
 ## The run stays on screen under the notice; the way out is the player's.
@@ -204,7 +248,13 @@ func _try_again(delta: float) -> void:
 	elif _retry_in <= 0.0:
 		_retry_in = RETRY_EVERY
 		transport.close()
-		transport.join(_url)
+		# A room that has gone looks like a broken line; only the service can tell them apart.
+		if not place.is_empty() and (await rooms.resume(place["ticket"]))["error"] == &"GONE":
+			if state == State.BROKEN:
+				_lose(tr("coop.room_gone"))
+			return
+		if state == State.BROKEN:
+			transport.join(_url)
 
 
 ## Everything that came over the line; the server sends it anew.
@@ -239,6 +289,7 @@ func _clear() -> void:
 		run.free()
 		run = null
 		commander = null
+		GameState.current = GameState.AppState.MAIN_MENU
 	elif commander != null:
 		commander.queue_free()
 		commander = null
@@ -286,7 +337,7 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			_quiet = 0.0
 			_set_state(State.PLAYING)
 		CoopProtocol.Kind.REJECT:
-			_lose(tr({CoopProtocol.Reject.FULL: "coop.full", CoopProtocol.Reject.CODE: "coop.wrong_code"}.get(packet["reason"], "coop.other_version")))
+			_lose(tr({CoopProtocol.Reject.FULL: "coop.full", CoopProtocol.Reject.CODE: "coop.wrong_code", CoopProtocol.Reject.OVER: "coop.room_gone"}.get(packet["reason"], "coop.other_version")))
 		CoopProtocol.Kind.PONG:
 			clock.on_pong(packet["sent"], packet["now"])
 		CoopProtocol.Kind.SNAPSHOT:

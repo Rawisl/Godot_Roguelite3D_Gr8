@@ -11,6 +11,11 @@ signal fell
 const HURT_LAYER := HitboxQuery.COMMANDER_HURT_LAYER
 const BODY_LAYER := 2
 const CARRY_MAX := 0.1
+## Metres a second a commander may cover, dashes and skills included, and how much of it can be saved up.
+## A report that goes further is followed at that pace, so nobody jumps across the field.
+const PACE_MAX := 16.0
+const STRIDE_MAX := 24.0
+const HP_MAX := 5000
 
 var slot := 0
 var player_name := ""
@@ -24,6 +29,10 @@ var silent := 0.0
 ## It has loaded its run and pressed start.
 var is_ready := false
 var towers_placed := 0
+## Reports that went further than a commander can.
+var strayed := 0
+var _stride := STRIDE_MAX
+var _was_seen := false
 var is_dead: bool:
 	get: return flags & CoopProtocol.HERO_DEAD != 0
 var is_dodging: bool:
@@ -61,8 +70,19 @@ static func _capsule() -> CollisionShape3D:
 
 
 func report(pose: Dictionary) -> void:
+	_stride = minf(STRIDE_MAX, _stride + PACE_MAX * silent)
 	silent = 0.0
-	global_position = pose["pos"]
+	# Coming out of the quarter is no walk.
+	var walks: bool = _was_seen and (flags | int(pose["flags"])) & CoopProtocol.HERO_AWAY == 0
+	_was_seen = true
+	if walks:
+		var gap := global_position.distance_to(pose["pos"])
+		strayed += int(gap > _stride)
+		global_position = global_position.move_toward(pose["pos"], _stride)
+		_stride = maxf(0.0, _stride - gap)
+	else:
+		global_position = pose["pos"]
+		_stride = STRIDE_MAX
 	velocity = pose["velocity"]
 	yaw = pose["yaw"]
 	clip = pose["clip"]
@@ -71,8 +91,8 @@ func report(pose: Dictionary) -> void:
 	flags = pose["flags"]
 	if was_up and is_dead:
 		fell.emit()
-	health.max_hp = pose["max_hp"]
-	health.hp = pose["hp"]
+	health.max_hp = clampi(pose["max_hp"], 1, HP_MAX)
+	health.hp = clampi(pose["hp"], 0, health.max_hp)
 
 
 ## The place is carried on by the time since the report: reports and snapshots do not beat together,

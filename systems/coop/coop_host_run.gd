@@ -9,8 +9,9 @@ const RUN_SCENE := preload("res://main.tscn")
 const NOT_HERE: Array[NodePath] = [^"Hud", ^"Gameplay/TutorialService", ^"Gameplay/BeginnerMarks", ^"Gameplay/BeginnerRun",
 	^"Gameplay/BeginnerStage", ^"Gameplay/CommanderSpawner", ^"Gameplay/RewardService", ^"Gameplay/RunStatsRecorder"]
 const WORLD_EVERY := 0.25
-## Seconds the end of a run stays up before the room starts over.
-const START_OVER_AFTER := 20.0
+## An emergency repair comes no sooner after the last one than this share of its cooldown: the players'
+## clocks are not quite the server's.
+const COOLDOWN_SLACK := 0.9
 
 signal relayed(index: int, args: Array)
 ## Something for the clients to see (CoopProtocol.show).
@@ -32,8 +33,12 @@ var _players := 2
 var _toughness := 1.0
 var _world_left := 0.0
 var _started := false
-## Wave whose full repair is used up.
+## Wave whose full repair is used up, and the one whose towers were put up again.
 var _restored_wave := -1
+var _rebuilt_wave := -1
+var _repairs := 0
+var _repaired_at := -INF
+var _clock := 0.0
 
 
 ## first_wave and toughness (a factor on the HP of units) are for tests.
@@ -86,10 +91,10 @@ static func _drop(from: Node, path: NodePath) -> void:
 		node.free()
 
 
-## The rules follow the number of players, also for the units already out: somebody left alone by a broken
-## line does not face what was meant for two.
+## The rules follow the number of players until the first wave, and go up when a second one comes in later.
+## They never go down in a run: it stays one for two when a player leaves or loses the line.
 func set_players(count: int) -> void:
-	count = clampi(count, 1, 2)
+	count = clampi(count, _players if _started else 1, 2)
 	if count == _players:
 		return
 	var alone := GameModeData.load_mode(GameModeData.CAMPAIGN).duplicate() as GameModeData
@@ -126,6 +131,7 @@ func entry_point() -> Vector3:
 
 ## The state of the run for CoopProtocol.world, when it is due again.
 func due_world(delta: float, heroes: Array[CoopHeroProxy]) -> Dictionary:
+	_clock += delta
 	_world_left -= delta
 	if _world_left > 0.0:
 		return {}
@@ -160,6 +166,10 @@ func _placements_of(hero: CoopHeroProxy, heroes: Array[CoopHeroProxy]) -> int:
 	return clampi(share - hero.towers_placed, 0, left)
 
 
+func is_started() -> bool:
+	return _started
+
+
 func get_report() -> Dictionary:
 	return {"wave": waves.current_wave, "cleared": waves.waves_cleared, "fort": fortress.get_hp(), "towers": builds.get_tower_levels(),
 		"phase": GameState.wave_state}
@@ -184,7 +194,9 @@ func take_ask(hero: CoopHeroProxy, packet: Dictionary, heroes: Array[CoopHeroPro
 		CoopProtocol.Ask.CAST:
 			shown.emit(["cast", hero.slot, packet["text"], clampf(packet["number"], 0.0, 20.0)])
 		CoopProtocol.Ask.RESTORE_TOWERS:
-			builds.restore_wall_towers()
+			if _rebuilt_wave != waves.current_wave:
+				_rebuilt_wave = waves.current_wave
+				builds.restore_wall_towers()
 		CoopProtocol.Ask.TOWER_CARD:
 			_take_tower_card(packet["text"], int(packet["number"]))
 
@@ -208,6 +220,12 @@ func _repair(hero: CoopHeroProxy, pct: float) -> void:
 			return
 		_restored_wave = waves.current_wave
 	else:
+		if _repairs >= GameConfig.emg_repair_charges_start + GameConfig.emg_repair_boss_refund * _run_state.run_bosses_defeated \
+				or _clock - _repaired_at < GameConfig.emergency_repair_cooldown * COOLDOWN_SLACK:
+			return
+		_repairs += 1
+		_repaired_at = _clock
+		pct = minf(pct, GameConfig.emg_repair_base_heal_pct)
 		shown.emit(["repair", hero.slot])
 	fortress.repair(minf(pct, 1.0))
 
@@ -222,7 +240,8 @@ func _take_tower_card(card: StringName, card_level: int) -> void:
 		EventBus.reward_picked.emit(card, &"", card_level)
 		return
 	var levels := _run_state.stat_stacks
-	levels[card] = clampi(card_level, levels.get(card, 0), 20)
+	# One card at a time: a level that was not bought does not count.
+	levels[card] = clampi(card_level, levels.get(card, 0), int(levels.get(card, 0)) + 1)
 #endregion
 
 

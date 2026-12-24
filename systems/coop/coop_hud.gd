@@ -3,8 +3,8 @@ extends CanvasLayer
 ## What co-op adds to the screen: the way into a room, the other player's name, HP and calls, an arrow to them
 ## when they are off screen, who is ready, the line's delay, and how a run ended.
 
-## The playtest server. Its address changes when the machine is stopped and started again.
-const DEFAULT_URL := "ws://13.203.221.30:8770"
+## Seconds a second Esc is taken as leaving for good.
+const SURE_FOR := 3.0
 const EDGE := 60.0
 const CALLS: Array[String] = ["coop.call_here", "coop.call_help", "coop.call_wall"]
 
@@ -22,46 +22,40 @@ var _said := ""
 var _said_left := 0.0
 var _is_call := false
 var _rest_left := 0.0
+var _sure_left := 0.0
 var _listening_to: CoopGuestRun = null
 
-@onready var _panel: Control = %ConnectPanel
-@onready var _address: LineEdit = %Address
-@onready var _name: LineEdit = %PlayerName
-@onready var _code: LineEdit = %RoomCode
-@onready var _delay: SpinBox = %Delay
-@onready var _message: Label = %Message
-@onready var _button: Button = %ConnectButton
-@onready var _back: Button = %BackButton
+@onready var _lobby: CoopLobby = %Lobby
+@onready var _leave: Button = %LeaveButton
 @onready var _status: Label = %Status
 @onready var _notice: Label = %Notice
 @onready var _arrow: Label = %AllyArrow
 
 
+func _enter_tree() -> void:
+	# Before the lobby is ready.
+	(%Lobby as CoopLobby).rooms = client.rooms
+
+
 func _ready() -> void:
-	_address.text = DEFAULT_URL
-	_button.pressed.connect(_on_connect)
-	# Enter goes on from the name, and joins from the other two.
-	_name.text_submitted.connect(func(_text: String) -> void: _address.edit())
-	_address.text_submitted.connect(_on_connect.unbind(1))
-	_code.text_submitted.connect(_on_connect.unbind(1))
+	_lobby.place_found.connect(client.enter)
+	_lobby.closed.connect(client.to_menu)
+	_leave.pressed.connect(client.to_menu)
 	client.state_changed.connect(_refresh)
-	# Only when it was opened from the menu, not as a scene of its own.
-	_back.visible = GameState.current == GameState.AppState.MAIN_MENU
-	_back.pressed.connect(_go_back)
 	_refresh()
-	# Ready to type into without a click.
-	if _panel.visible:
-		_name.edit.call_deferred()
 
 
-func _go_back() -> void:
-	client.leave()
-	ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
+## Closes a box of the lobby; false when none was open.
+func close_box() -> bool:
+	return _lobby.go_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and client.state in [CoopClient.State.PLAYING, CoopClient.State.BROKEN]:
-		client.leave()
+		# The place is not kept for somebody who leaves, so once by accident is not enough.
+		if client.problem != "" or _sure_left > 0.0:
+			client.to_menu()
+		_sure_left = SURE_FOR
 		get_viewport().set_input_as_handled()
 		return
 	var key := event as InputEventKey
@@ -74,26 +68,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _on_connect() -> void:
-	client.player_name = _name.text.strip_edges() if _name.text.strip_edges() != "" else tr("coop.default_name")
-	client.room_code = _code.text.strip_edges()
-	client.transport.fake_delay = _delay.value / 2000.0
-	var url := _address.text.strip_edges()
-	if not url.contains("://"):
-		url = "ws://" + url
-	client.connect_to(url)
-
-
 func _refresh() -> void:
 	var inside := client.state in [CoopClient.State.PLAYING, CoopClient.State.BROKEN]
-	_panel.visible = not inside
+	_lobby.visible = not inside
 	_status.visible = inside
 	_notice.visible = inside
-	_button.disabled = client.state == CoopClient.State.CONNECTING
+	_leave.visible = inside and client.problem != ""
 	match client.state:
-		CoopClient.State.CONNECTING: _message.text = tr("coop.connecting")
-		CoopClient.State.LOST: _message.text = client.problem
-		_: _message.text = ""
+		CoopClient.State.CONNECTING: _lobby.say(tr("coop.connecting"))
+		CoopClient.State.LOST: _lobby.say(client.problem)
 	if client.run != _listening_to:
 		_listening_to = client.run
 		if client.run != null:
@@ -115,8 +98,9 @@ func _process(delta: float) -> void:
 	_arrow.visible = false
 	_said_left = maxf(0.0, _said_left - delta)
 	_rest_left = maxf(0.0, _rest_left - delta)
+	_sure_left = maxf(0.0, _sure_left - delta)
 	if client.state == CoopClient.State.BROKEN:
-		_notice.text = tr("coop.reconnecting")
+		_notice.text = tr("coop.reconnecting") if _sure_left <= 0.0 else tr("coop.esc_again")
 		return
 	if client.state != CoopClient.State.PLAYING or client.commander == null:
 		return
@@ -133,6 +117,8 @@ func _process(delta: float) -> void:
 		_point_at(ally, saying and _is_call)
 	else:
 		lines.append(tr("coop.alone"))
+		if not client.place.is_empty():
+			lines.append(tr("coop.code_is").format({"code": client.place["code"]}))
 	lines.append(tr("coop.line").format({"ping": roundi(client.clock.rtt * 1000.0)}))
 	_status.text = "\n".join(lines)
 
@@ -149,7 +135,9 @@ func _practice_lines() -> PackedStringArray:
 ## The end of the run, else who the first wave still waits for.
 func _notice_text() -> String:
 	if client.problem != "":
-		return "%s\n%s" % [client.problem, tr("coop.esc_leaves")]
+		return client.problem
+	if _sure_left > 0.0:
+		return tr("coop.esc_again")
 	if client.run == null or client.run.world.is_empty() or client.run.world["started"] or client.names.size() < 2:
 		return ""
 	var ready: Array = client.run.world["ready"]

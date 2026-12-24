@@ -5,6 +5,25 @@ extends Node
 ## For tests it can add delay, and stalls like the ones a lost packet causes on TCP: everything behind
 ## the lost packet waits for it.
 
+## A line that has said its last word and waits for the server to end it.
+class LastWord extends Node:
+	const PATIENCE := 3.0
+	var peer: WebSocketMultiplayerPeer
+	var _for := 0.0
+
+	func _ready() -> void:
+		process_mode = PROCESS_MODE_ALWAYS
+
+	func _process(delta: float) -> void:
+		_for += delta
+		peer.poll()
+		while peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and peer.get_available_packet_count() > 0:
+			peer.get_packet()
+		if _for > PATIENCE or peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
+			peer.close()
+			queue_free()
+
+
 signal peer_joined(peer: int)
 signal peer_left(peer: int)
 signal packet_received(peer: int, bytes: PackedByteArray)
@@ -23,6 +42,7 @@ var fake_delay := 0.0
 ## Share of packets lost each way; a lost one arrives after RESEND_TIME more, and holds back the rest.
 var fake_loss := 0.0
 const RESEND_TIME := 0.2
+const EXIT_PAUSE := 80
 
 var bytes_in := 0
 var bytes_out := 0
@@ -65,6 +85,35 @@ func close() -> void:
 	_held_out.clear()
 	_here.clear()
 	_was_open = false
+
+
+## Sends one last packet that asks the server to hang up, and lets go of the line at once. A server drops what
+## arrives together with the end of a line, so the line lives on by itself until the server has ended it.
+func close_with(bytes: PackedByteArray) -> void:
+	if is_open():
+		bytes_out += bytes.size()
+		_put(SERVER, bytes)
+		_peer.poll()
+		var last := LastWord.new()
+		last.peer = _peer
+		_peer = null
+		get_tree().root.add_child.call_deferred(last)
+	close()
+
+
+## The same while the game quits, when nothing lives on: it waits a moment instead.
+func close_at_exit(bytes: PackedByteArray) -> void:
+	if is_open():
+		_put(SERVER, bytes)
+		_peer.poll()
+		OS.delay_msec(EXIT_PAUSE)
+	close()
+
+
+## Server: the path and query a client asked for, where the room service writes who it is.
+func requested_url(peer: int) -> String:
+	var socket := _socket(peer)
+	return socket.get_requested_url() if socket != null else ""
 
 
 func is_open() -> bool:

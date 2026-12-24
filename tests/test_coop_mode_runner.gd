@@ -4,7 +4,8 @@ extends Node
 ## - nothing of the run reaches the account
 ## - the config both sides build is the same, and pays a unit of the bigger waves in full
 ## - a blow the server saw land is refused outside its warning, and only then
-## - the way into a room can be typed into and clicked when its scene is opened on its own
+## - the lobby lists rooms and goes into them, by mouse, also when its scene is opened on its own
+## - a run for two keeps its rules when one leaves
 
 var passes: int = 0
 var fails: int = 0
@@ -15,7 +16,9 @@ func _ready() -> void:
 	test_account()
 	test_rules()
 	test_warnings()
-	await test_join_fields()
+	await test_lobby()
+	await test_focus_in_a_run()
+	test_kept_rules()
 	test_late_wave_button()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -119,31 +122,110 @@ class MemoryRepository extends SaveRepository:
 		return stored
 
 
-## Opened on its own the scene counts as a run, where buttons give the focus back at once.
-func test_join_fields() -> void:
+## The rooms of a service that is not there.
+class FakeRooms extends CoopRooms:
+	var asked: Array = []
+	var rows: Array = []
+	var version := CoopProtocol.VERSION
+	var answer := {"ok": false, "error": &"FULL", "data": {}}
+
+	func list() -> Dictionary:
+		return {"ok": true, "error": &"", "data": {"version": version, "accounts": false, "free": 1, "rooms": rows}}
+
+	func open(is_public: bool, player_name := "") -> Dictionary:
+		asked = ["open", is_public, player_name]
+		return answer
+
+	func join(room_id: String, player_name := "") -> Dictionary:
+		asked = ["join", room_id, player_name]
+		return answer
+
+	func join_by_code(code: String, player_name := "") -> Dictionary:
+		asked = ["code", code, player_name]
+		return answer
+
+
+## The way into a room, by mouse, as it is when its scene was opened by itself.
+func test_lobby() -> void:
+	var game := (load("res://levels/coop/coop_game.tscn") as PackedScene).instantiate() as CoopClient
+	var fake := FakeRooms.new()
+	fake.rows = [{"id": "a", "name": "An", "players": 1, "places": 2, "wave": 1, "started": false},
+		{"id": "b", "name": "Binh", "players": 2, "places": 2, "wave": 7, "started": true}]
+	game.rooms.free()
+	game.rooms = fake
 	var before := GameState.current
 	GameState.current = GameState.AppState.RUN
-	var game: Node = load("res://levels/coop/coop_game.tscn").instantiate()
 	add_child(game)
-	var hud := game.get_node("CoopHud")
+	await _frames(6)
+	var lobby := game.get_node("CoopHud").get_node("%Lobby") as CoopLobby
+	var rows := lobby.get_node("%Rows").get_children()
+	assert_true(GameState.current == GameState.AppState.MAIN_MENU, "looking for a room is a page of the menu, not a run")
+	assert_true(rows.size() == 2 and rows[0].can_enter() and not rows[1].can_enter(), "every public room is listed, and a full one cannot be entered")
+	var name_field := lobby.get_node("%PlayerName") as LineEdit
+	await _click(name_field)
+	assert_true(name_field.has_focus() and name_field.is_editing(), "a field can be typed into after a click")
+	name_field.text = "Chi"
+	name_field.text_changed.emit("Chi")
+	await _click(rows[0].get_node("%Enter"))
+	assert_true(fake.asked == ["join", "a", "Chi"], "a click goes for that room")
+	assert_true((lobby.get_node("%Message") as Label).text == tr("coop.full") and lobby.can_play(), "who comes too late reads that it is full, and can try another")
+	await _click(lobby.get_node("%Create"))
+	await _click(lobby.get_node("%Private"))
+	assert_true(fake.asked == ["open", false, "Chi"], "a private room is opened as one")
+	lobby.close_box()
+	await _click(lobby.get_node("%Create"))
+	await _click(lobby.get_node("%Public"))
+	assert_true(fake.asked == ["open", true, "Chi"], "and a public one as one")
+	assert_true(game.go_back() and not (lobby.get_node("%Shade") as Control).visible and lobby.is_visible_in_tree(), "Esc closes the box first")
+	await _click(lobby.get_node("%ByCode"))
+	var code := lobby.get_node("%Code") as LineEdit
+	assert_true(code.is_editing(), "the code can be typed at once")
+	code.text = " kx7-m4p "
+	code.text_changed.emit(code.text)
+	fake.answer = {"ok": false, "error": &"CODE", "data": {}}
+	await _click(lobby.get_node("%CodeGo"))
+	assert_true(fake.asked == ["code", "KX7M4P", "Chi"] and (lobby.get_node("%CodeError") as Label).text == tr("coop.wrong_code"),
+			"a code counts however it is typed, and a wrong one is told so")
+	lobby.close_box()
+	fake.rows = [fake.rows[1], {"id": "c", "name": "Dung", "players": 1, "places": 2, "wave": 1, "started": false}]
+	lobby._look()
 	await _frames(3)
-	assert_true((hud.get_node("%PlayerName") as LineEdit).is_editing(), "the name can be typed as soon as the screen opens")
-	for field: String in ["%Address", "%RoomCode"]:
-		var edit: LineEdit = hud.get_node(field)
-		edit.edit()
-		await _frames(3)
-		assert_true(edit.has_focus() and edit.is_editing(), "%s keeps the focus it is given" % field)
-	var button := Button.new()
-	hud.add_child(button)
-	button.grab_focus()
+	var names := lobby.get_node("%Rows").get_children().map(func(row: CoopRoomRow) -> StringName: return row.room_id)
+	assert_true(names == [&"b", &"c"], "a closed room leaves the list and a new one comes last (%s)" % [names])
+	fake.version += 1
+	lobby._look()
 	await _frames(3)
-	assert_true(not button.has_focus(), "a button still gives it back in a run")
-	# Nobody listens there: only that the click counts matters.
-	(hud.get_node("%Address") as LineEdit).text = "ws://127.0.0.1:1"
-	await _click(hud.get_node("%ConnectButton"))
-	assert_true((game as CoopClient).state != CoopClient.State.IDLE, "a click on the button goes for the room")
+	assert_true(not lobby.can_play() and not lobby.get_node("%Rows").get_child(1).can_enter(), "with another version nothing can be entered")
 	game.queue_free()
 	GameState.current = before
+
+
+## Buttons of a run give the focus back, text fields keep it.
+func test_focus_in_a_run() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	var edit := LineEdit.new()
+	var button := Button.new()
+	add_child(edit)
+	add_child(button)
+	edit.edit()
+	await _frames(3)
+	assert_true(edit.has_focus() and edit.is_editing(), "a text field keeps the focus in a run")
+	button.grab_focus()
+	await _frames(3)
+	assert_true(not button.has_focus(), "a button gives it back")
+	edit.queue_free()
+	button.queue_free()
+	GameState.current = before
+
+
+## A run for two stays one, whoever leaves.
+func test_kept_rules() -> void:
+	var run := CoopHostRun.new()
+	run._started = true
+	run.set_players(1)
+	assert_true(run._players == 2, "the rules for two stay when one leaves a run")
+	run.free()
 
 
 ## The server says a wave can be called when its run opens, before anybody is in the room.
