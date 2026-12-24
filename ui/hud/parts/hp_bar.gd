@@ -52,8 +52,6 @@ const HEAL_TIME := 0.46
 const LOSS_TIME := 0.42
 var _loss_start := 0.0
 var _loss_elapsed := 0.0
-var _sweep_left := 0.0
-var _healing := false
 var _has_value := false
 var _blink: Tween
 var _hit_blink: Tween
@@ -73,7 +71,6 @@ func _ready() -> void:
 ## Forgets the last value, so the next one appears without a trail.
 func reset() -> void:
 	_has_value = false
-	_sweep_left = 0.0
 	_hold = 0.0
 	set_process(false)
 
@@ -81,7 +78,6 @@ func set_animated(enabled: bool) -> void:
 	animate_changes = enabled
 	_instant = not enabled
 	if not enabled:
-		_sweep_left = 0.0
 		_fill = value
 		trail_value = value
 		_hold = 0.0
@@ -91,11 +87,6 @@ func set_animated(enabled: bool) -> void:
 func set_hp(hp: int, max_hp: int) -> void:
 	var changing := animate_changes and _has_value and max_hp == max_value and value > 0.0
 	var heal := changing and hp > value
-	if changing and hp != value:
-		_healing = heal
-		_sweep_left = HEAL_TIME
-	elif not changing:
-		_sweep_left = 0.0
 	if heal:
 		_heal_start = _fill
 		_heal_elapsed = 0.0
@@ -114,7 +105,7 @@ func set_hp(hp: int, max_hp: int) -> void:
 	trail_value = clampf(trail_value, value, maxf(max_value, value))
 	if trail_value <= value:
 		_hold = 0.0
-	set_process(trail_value > value or _fill < value or _sweep_left > 0.0)
+	set_process(trail_value > value or _fill < value)
 	_label.text = UiFormat.tr_fmt(&"hud.ratio", {"value": hp, "max": max_hp})
 	queue_redraw()
 
@@ -165,9 +156,6 @@ func is_pulsing() -> bool:
 ## Real time, so the trail does not run faster at x2 and x3.
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.001)
-	if _sweep_left > 0.0:
-		_sweep_left = maxf(0.0, _sweep_left - real)
-		queue_redraw()
 	if _fill < value:
 		_heal_elapsed += real
 		_fill = value if _heal_elapsed >= HEAL_TIME else lerpf(_heal_start, value, 1.0 - pow(1.0 - _heal_elapsed / HEAL_TIME, 3.0))
@@ -181,7 +169,7 @@ func _process(delta: float) -> void:
 		trail_value = minf(trail_value, lerpf(_loss_start, value, t * (2.0 - t)))
 	else:
 		trail_value = maxf(value, trail_value - trail_speed * max_value * real)
-	set_process(trail_value > value or _fill < value or _sweep_left > 0.0)
+	set_process(trail_value > value or _fill < value)
 	queue_redraw()
 
 ## Outline of the slanted bar, `inset` px inside the control.
@@ -224,21 +212,9 @@ func _draw() -> void:
 		_fill_art(0.0, filled)
 	if ratio > filled:
 		_fill_band(filled, ratio, Color(0.32, 0.92, 0.62, 0.9))
-	if _sweep_left > 0.0 and ratio > 0.0:
-		_draw_sweep(ratio)
 	var outline := _shape(border_width * 0.5)
 	outline.append(outline[0])
 	draw_polyline(outline, border_color, border_width, true)
-
-## Highlight the change even when one HP spans just a few pixels. Stay inside the real HP edge.
-func _draw_sweep(ratio: float) -> void:
-	var remaining := _sweep_left / HEAL_TIME
-	var travel := minf(0.32, ratio)
-	var head := ratio - travel * (remaining if _healing else 1.0 - remaining)
-	var tint := Color(0.46, 1.0, 0.72) if _healing else Color(1.0, 0.79, 0.48)
-	for width in [0.11, 0.065, 0.025]:
-		tint.a = remaining * (0.52 if width < 0.03 else 0.24)
-		draw_colored_polygon(_band(maxf(0.0, head - width), minf(ratio, head + width)), tint)
 
 ## A filled piece of the bar with a thin antialiased line over its outline, so the slanted edges are smooth.
 func _fill_band(from: float, to: float, color: Color) -> void:

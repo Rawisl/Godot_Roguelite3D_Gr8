@@ -45,7 +45,7 @@ func _test_commander_health() -> void:
 	_check("healing settles", bar._fill == 100 and not bar.is_processing())
 	EventBus.commander_hp_changed.emit(99, 100)
 	bar._process(0.2 * Engine.time_scale)
-	_check("one HP hit keeps a visible sweep and trail", bar._sweep_left > 0 and bar.trail_value == 100)
+	_check("one HP hit keeps a trail", bar.trail_value == 100)
 	bar._process(0.11 * Engine.time_scale)
 	bar._process(0.5 * Engine.time_scale)
 	_check("small hit settles", bar.trail_value == 99 and not bar.is_processing())
