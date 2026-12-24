@@ -5,6 +5,9 @@ extends Node
 
 const ROOM_SCENE: PackedScene = preload("res://levels/corridor/hazard_room.tscn")
 
+## Boss waves of a 30 wave map.
+const MAP_BOSS_WAVES := 6
+
 var passes: int = 0
 var fails: int = 0
 var _wm: WaveManager
@@ -182,37 +185,40 @@ func test_roll() -> void:
 		if trial.event_roll(boss_wave):
 			on += 1
 	_wm.run_seed = seed_before
-	assert_true(on > 150 and on < 250, "About two boss waves in ten roll the first event (%d / 1000)" % on)
+	assert_true(on > 60 and on < 140, "About one boss wave in ten rolls the first event (%d / 1000)" % on)
 	_rolls.clear()
 	trial.roll_event(boss_wave - 1)
 	assert_true(_rolls.is_empty() and trial.event_wave == 0, "A normal wave never rolls the event")
 
 
-## Boss waves without a fall raise the chance until it is certain.
+## Boss waves without a fall raise the chance, and a map's worth of them never makes it certain.
 func test_pity() -> void:
 	var trial := _trial()
 	var interval := GameConfig.boss_wave_interval
 	var seed_before := _wm.run_seed
 	var steps_ok := true
+	var open_ok := true
 	var certain_ok := true
 	for run in 200:
 		_wm.run_seed = 9000 + run
 		trial.reset()
 		var last := trial.event_chance()
 		steps_ok = steps_ok and is_equal_approx(last, GameConfig.hazard_event_chance)
-		for i in GameConfig.hazard_event_max_misses:
+		for i in MAP_BOSS_WAVES:
 			trial.roll_event(interval * (i + 1))
 			var now := trial.event_chance()
-			if i + 1 < GameConfig.hazard_event_max_misses:
-				steps_ok = steps_ok and now - last >= GameConfig.hazard_event_step_min - 0.001 \
-						and now - last <= GameConfig.hazard_event_step_max + 0.001
+			steps_ok = steps_ok and now - last >= GameConfig.hazard_event_step_min - 0.001 \
+					and now - last <= GameConfig.hazard_event_step_max + 0.001
 			last = now
-		var wave := interval * (GameConfig.hazard_event_max_misses + 1)
-		certain_ok = certain_ok and is_equal_approx(last, 1.0)
+		open_ok = open_ok and last < 1.0
+		# The miss limit still makes a wave certain, for a lower limit than today's.
+		trial._misses = GameConfig.hazard_event_max_misses
+		var wave := interval * 4
 		trial.roll_event(wave)
 		certain_ok = certain_ok and trial.event_wave == wave
-	assert_true(steps_ok, "Each missed boss wave adds a random step to the chance")
-	assert_true(certain_ok, "After the missed boss waves the event is certain")
+	assert_true(steps_ok, "Each missed boss wave adds its step to the chance")
+	assert_true(open_ok, "A map's boss waves without a fall leave the event uncertain")
+	assert_true(certain_ok, "At the miss limit the event is certain")
 	var odds := trial.odds()
 	assert_true(odds.on and is_equal_approx(odds.chance, 1.0) and odds.pull_hp >= GameConfig.hazard_pull_hp_min, "The cheat panel reads the certain roll")
 	var pity := trial.get_pity()
@@ -227,7 +233,7 @@ func test_pity() -> void:
 func test_certain_pull() -> void:
 	var trial := _trial()
 	var interval := GameConfig.boss_wave_interval
-	var wave := interval * (GameConfig.hazard_event_max_misses + 1)
+	var wave := interval * 4
 	var boss := _start_boss_wave(wave)
 	# The stand-in start of a wave resets the trial: set the misses after it.
 	trial._misses = GameConfig.hazard_event_max_misses
