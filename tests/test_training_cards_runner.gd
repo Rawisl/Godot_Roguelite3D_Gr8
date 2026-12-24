@@ -60,7 +60,7 @@ func _test_after_a_chest() -> void:
 	SkillCollection.unlock(SaveManager.get_section(SaveManager.META), SkillCard.make_id(data.id, low))
 	_hud._fill_board()
 	_check(not _button(data.id).disabled, "its card from a chest opens the skill")
-	_hud._ask_tier(data, 1)
+	_hud._ask_tier(data)
 	_hud._on_tier(0)
 	_hud._on_slot(0)
 	_check(_rewards.state.active[0] == data.id and _rewards.state.get_tier(data.id) == low, "the picked card goes into the slot at its tier")

@@ -353,9 +353,8 @@ func fight_wave(wave: int) -> bool:
 
 
 ## Asks the reward service to give a card as if it were picked, without using a pick: it goes into
-## slot_index of its group (0..2, replacing what sits there) and levels up by one. Stat cards ignore
-## the slot. An active skill already at the top level of its low rarity tier moves to its high tier
-## and starts again at level 1 (_step_tier). Returns false when the run has ended, otherwise true
+## slot_index of its group (0..2, replacing what sits there) and a stat card goes up by one. Stat cards ignore
+## the slot. An active skill already held at its low rarity tier moves to its high tier (_step_tier). Returns false when the run has ended, otherwise true
 ## once the request is sent.
 func add_skill(skill_id: StringName, slot_index: int) -> bool:
 	var run_state := _run_state()
@@ -367,8 +366,8 @@ func add_skill(skill_id: StringName, slot_index: int) -> bool:
 
 
 ## Before a grant of skill_id: an active skill the commander does not hold starts on its low tier;
-## one held at its max level on the low tier switches to the high tier (SkillRunner.high_tier) with
-## its level cleared, so the grant puts it at level 1. The high tier at max level stays there.
+## one held on the low tier switches to the high tier (SkillRunner.high_tier) with its level cleared, so
+## the grant puts it at level 1. The high tier stays there.
 func _step_tier(skill_id: StringName) -> void:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	var runner := commander.get(&"skill_runner") as SkillRunner if commander != null else null

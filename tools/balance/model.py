@@ -22,10 +22,9 @@ Target sheets (generate.py does not read them):
                  model's health at the start of the wave when commander_hp is empty); dmg_tune is a factor
                  on the boss damage left after that cap (1 when missing)
 
-  target_skills  rank, cooldown, dps, radius, width, range: cooldown and damage per second (level 1) of an
+  target_skills  rank, cooldown, dps, radius, width, range: cooldown and damage per second of an
                  active skill held at that rank and the size of its hit area; skill_model.py fits the
-                 active rows of the skills sheet to them (targets keys skill_growth_level2/3 scale the
-                 damage per second of levels 2 and 3)
+                 active rows of the skills sheet to them
 
 Run:        python tools/balance/model.py              (writes the enemies, waves, wave_rewards and skills sheets)
 Dry run:    python tools/balance/model.py --dry-run    (prints the report, writes nothing)
