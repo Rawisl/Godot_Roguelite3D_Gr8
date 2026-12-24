@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cmp42kvbmbk21"]
+
+[ext_resource type="Shader" path="res://art/shaders/chained_dragon_irons.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/iron_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/iron_color = Color(0.36, 0.19, 0.1, 1)
+shader_parameter/sheen_color = Color(0.9, 0.68, 0.5, 1)
+shader_parameter/hot_color = Color(1, 0.3, 0.06, 1)
+shader_parameter/core_color = Color(1, 0.78, 0.4, 1)
+shader_parameter/roughness = 0.6
+shader_parameter/sheen = 0.4
+shader_parameter/glow = 1.6
+shader_parameter/heat = null

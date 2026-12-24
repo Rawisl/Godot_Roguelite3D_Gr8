@@ -1143,6 +1143,13 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | chained_dragon_links | sắt `#804224`, nóng `#FF4D0F` | Xích vẽ trong chiêu, mắt xích văng | `art/materials/chained_dragon_links.tres` |
 | chained_dragon_fire_chains | `#FF8C29` 85% | Xích dưới lửa Hơi trói | `art/materials/chained_dragon_fire_chains.tres` |
 | chained_dragon_post | viền `#FF9933`, nền `#1A0D0A` | Điểm cắm Cọc xích | `art/materials/chained_dragon_post.tres` |
+| chained_dragon_hide | lấy từ màu đỉnh của model, nhân `#BDC29E`; viền `#B847FF`; lúc chết than `#120B0A`, rìa `#F2420F` | Da tím xám của Xích long, hóa than và vỡ vụn khi chết | `art/materials/chained_dragon_hide.tres` |
+| chained_dragon_irons | sắt `#804224`, mặt sáng `#E6AD80`, nóng `#FF4D0F`, lõi `#FFC766` | Vòng cổ, cùm, chùy đuôi, xích cánh; cọc của lồng dùng `chained_dragon_stake` | `art/materials/chained_dragon_irons.tres`, `art/materials/chained_dragon_stake.tres` |
+| chained_dragon_cracks | lấy từ look `chain` | Vết nứt trên mặt, thân và hơi nóng trên sừng | `art/materials/chained_dragon_cracks.tres` |
+| chained_dragon_scorch | muội `#1A0D0A`, nứt `#FF6B1A`, viền `#8C1F0A`, xích `#FF4D0F` | Đất cháy của Hơi trói | `art/materials/chained_dragon_scorch.tres` |
+| chained_dragon_stone | đá `#453B38`, mặt sáng `#85736B` | Đất và đá bật lên | `art/materials/chained_dragon_stone.tres` |
+| iron_fx | lấy từ look `chain`; khói ngả về xám đất `#45454D` | Khói, lửa, chớp, sóng đất, vệt xích, khe nứt, quả lửa tụ và luồng hơi, đều vỡ theo texture nhiễu `art/textures/iron_noise.png` | `art/materials/iron_smoke.tres`, `art/materials/iron_smoke_hot.tres`, `art/materials/iron_plume.tres`, `art/materials/iron_flash.tres`, `art/materials/iron_wave.tres`, `art/materials/iron_trail.tres`, `art/materials/iron_streak.tres`, `art/materials/iron_rift.tres`, `art/materials/iron_charge.tres`, `art/materials/iron_breath.tres` |
+| iron_spike | sắt `#331F14`, mặt sáng `#8C4D2B` | Gai sắt trồi lên, ăn sáng thật | `art/materials/iron_spike.tres` |
 | chained_dragon_bond_ring | viền `#990D1F`, nền `#08030A` | Vòng dưới quỷ bị nối và chỉ huy bị móc | `art/materials/chained_dragon_bond_ring.tres` |
 | chained_dragon_dive_shadow | `#050305` | Bóng dưới Bổ nhào | `art/materials/chained_dragon_dive_shadow.tres` |
 | abyss_duelist_fx | lấy từ look `abyss` | Gợn phản đòn; sóng kiếm của Chúa quỷ | `art/materials/abyss_duelist_ripple.tres`, `art/materials/abyss_duelist_wave.tres` |

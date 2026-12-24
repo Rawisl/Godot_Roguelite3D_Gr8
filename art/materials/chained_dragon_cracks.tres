@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://iha54pbo1idj"]
+
+[ext_resource type="Shader" path="res://art/shaders/chained_dragon_cracks.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/iron_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/power = 0.3
+shader_parameter/clock = null
+shader_parameter/along_horn = null
