@@ -220,6 +220,11 @@ func is_third_person_chosen() -> bool:
 	return _third_person_chosen
 
 
+## The top-down view's camera, whether or not it is the one shown.
+func get_top_down_camera() -> Camera3D:
+	return _camera
+
+
 ## The view sent last on camera_view_changed: TOP_DOWN or THIRD_PERSON.
 func get_view() -> StringName:
 	return _view

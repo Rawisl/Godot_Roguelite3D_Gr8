@@ -280,7 +280,8 @@ extends Node
 @export var no_damage_timeout: float = 10.0
 
 @export_group("Boss")
-@export var boss_intro_duration: float = 2.0
+## As long as TOTAL in entities/enemy/cutscene/boss_entrance.gd.
+@export var boss_intro_duration: float = 2.4
 @export var boss_transition_time: float = 2.5
 ## Every boss enrages 30 game seconds into BOSS_COMBAT: the same countdown on every boss wave.
 @export var boss_timer_base: float = 30.0

@@ -73,6 +73,8 @@ var _layer: CanvasLayer
 
 
 func _ready() -> void:
+	# The run it draws in may be held (TimeManager.REASON_OPENING), and particles need to run to be drawn.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))

@@ -33,6 +33,12 @@ static var _beam: ArrayMesh
 static var _flame: ArrayMesh
 static var _spark_glow: StandardMaterial3D
 
+## Fewer sparks and no light of its own, for a phone. Set before it is added.
+var lean := false
+## How far the gathering has come, 0 to 1, when a stage of its own (a boss's entrance) says so; below
+## zero it goes by the boss's break.
+var progress := -1.0
+
 var _boss: Node3D
 ## Its skeleton, looked up once: chains ask after its bones every frame.
 var _skeleton: Skeleton3D
@@ -66,6 +72,8 @@ func _ready() -> void:
 	_light.omni_range = 9.0 * _size
 	_light.light_energy = 0.0
 	_light.position = Vector3(0.0, 2.2, 1.4) * _size
+	# Hidden, not left out: every break moves its strength.
+	_light.visible = not lean
 	add_child(_light)
 	_build()
 
@@ -79,7 +87,7 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 		global_position = _boss.global_position
-		_charge = maxf(_charge, _boss.call(&"break_progress"))
+		_charge = maxf(_charge, progress if progress >= 0.0 else float(_boss.call(&"break_progress")))
 		_light.light_energy = 3.0 * _charge * _charge
 		_tick_charge(delta)
 	else:
@@ -187,9 +195,29 @@ func _piece(entry: Dictionary, size := 1.0, shape := Vector3.ONE) -> Dictionary:
 
 
 func _throw(piece: Dictionary, velocity: Vector3) -> void:
+	if progress >= 0.0:
+		velocity = _past_lens(piece, velocity)
 	piece.velocity = velocity * _size
 	(piece.node as Node3D).visible = true
 	_flying.append(piece)
+
+
+## An entrance shows the boss's name with the lens close: nothing is thrown at it, and what would have
+## been goes past, smaller.
+func _past_lens(piece: Dictionary, velocity: Vector3) -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if camera == null or flat.is_zero_approx():
+		return velocity
+	var lens := camera.global_position - global_position
+	lens.y = 0.0
+	lens = lens.normalized()
+	var way := flat.normalized()
+	var near := way.dot(lens)
+	if near < -0.2:
+		return velocity
+	piece.size *= 0.6
+	return (way - lens * (near + 0.4)).normalized() * flat.length() + Vector3.UP * velocity.y
 
 
 func _fly(delta: float) -> void:
@@ -280,7 +308,7 @@ func _flame_mesh() -> ArrayMesh:
 ## One puff of soft sparks, radius metres round at, going up and out.
 func _sparks(at: Vector3, count: int, radius: float, slow: float, fast: float, spread := 25.0,
 		gravity := 0.8) -> void:
-	var sparks := Fx._particles(count, 1.4, 0.16, _color)
+	var sparks := Fx._particles(maxi(1, count / 2) if lean else count, 1.4, 0.16, _color)
 	sparks.one_shot = true
 	sparks.explosiveness = 0.7
 	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -302,7 +330,7 @@ func _sparks(at: Vector3, count: int, radius: float, slow: float, fast: float, s
 ## Dust thrown out along the floor.
 func _dust(count: int, speed: float) -> void:
 	var tone := Color(0.46, 0.44, 0.47).lerp(_color, 0.2)
-	var dust := Fx._particles(count, 1.3, 1.5 * _size, tone)
+	var dust := Fx._particles(maxi(1, count / 2) if lean else count, 1.3, 1.5 * _size, tone)
 	# Dust from the first, not the white heart a mist has.
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])

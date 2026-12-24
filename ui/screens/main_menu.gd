@@ -314,33 +314,21 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
-	var played_intro := false
+	var opening: PackedScene = null
 	if not quiet and RunLoader.mode_id not in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
-		played_intro = await _play_intro(scene.resource_path)
+		opening = _opening_of(scene.resource_path)
 	RunLoader.hand_over(RunLoader.build_player_config())
-	GameState.change_state(GameState.AppState.RUN, scene, played_intro)
+	GameState.change_state(GameState.AppState.RUN, scene, false, opening)
 
-## Only fresh runs from the menu pass here. Restarts go straight to run_loading.
-func _play_intro(path: String) -> bool:
+## The comic of a story map, shown once the run is ready behind the loading card (ScreenManager.change_scene),
+## so the fight follows it at once. Only fresh runs from the menu pass here. Restarts go straight to run_loading.
+func _opening_of(path: String) -> PackedScene:
 	var intro_path: String = {
 		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
 		"res://levels/cave/cave_game.tscn": "res://levels/cave/comic/cave_intro.tscn",
 		"res://levels/dark_point/dark_point_game.tscn": "res://levels/dark_point/comic/dark_point_intro.tscn",
 	}.get(path, "")
-	if intro_path.is_empty():
-		return false
-	var scene := load(intro_path) as PackedScene
-	if scene == null:
-		return false
-	var layer := CanvasLayer.new()
-	layer.layer = BOARD_LAYER
-	add_child(layer)
-	var intro := scene.instantiate()
-	layer.add_child(intro)
-	ScreenManager.clear_arena_loading()
-	await intro.finished
-	layer.queue_free()
-	return true
+	return load(intro_path) as PackedScene if not intro_path.is_empty() else null
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.

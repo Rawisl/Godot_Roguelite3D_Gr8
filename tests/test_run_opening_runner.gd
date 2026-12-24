@@ -1,0 +1,92 @@
+extends Node
+## Checks how a run opens (ScreenManager.change_scene): it waits, paused, while the loading screen covers
+## it; the map's comic is shown once the run is ready behind it, and the fight starts when it is closed,
+## with its opening countdown whole.
+
+const COMIC := preload("res://levels/arena/comic/arena_intro.tscn")
+
+var passes := 0
+var fails := 0
+
+
+func _ready() -> void:
+	print("\n=== RUN OPENING ===")
+	# It outlives the scene it was opened in.
+	get_parent().remove_child.call_deferred(self)
+	await tree_exited
+	(Engine.get_main_loop() as SceneTree).root.add_child(self)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	await _test_with_comic()
+	await _test_without()
+	TimeManager.reset()
+	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func _check(ok: bool, text: String) -> void:
+	passes += int(ok)
+	fails += int(not ok)
+	print("  [%s] %s" % ["PASS" if ok else "FAIL", text])
+
+
+func _hand_over() -> void:
+	var config := RunLoader.build_config({})
+	config.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	RunLoader.hand_over(config)
+
+
+func _until(check: Callable, frames := 1200) -> bool:
+	for i in frames:
+		if check.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _countdown() -> float:
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	return waves._clock_seconds_left()
+
+
+func _test_with_comic() -> void:
+	_hand_over()
+	ScreenManager.change_scene(RunLoader.RUN_SCENE, load(RunLoader.RUN_SCENE), false, COMIC)
+	_check(await _until(func() -> bool: return ScreenManager._opening != null), "the comic comes")
+	var scene := get_tree().current_scene
+	_check(scene != null and scene.scene_file_path == RunLoader.RUN_SCENE, "the run is ready behind it")
+	await get_tree().process_frame
+	var comic := ScreenManager._opening
+	_check(get_tree().paused and TimeManager.has_pause_reason(TimeManager.REASON_OPENING), "the run waits meanwhile")
+	var whole := _countdown()
+	for i in 120:
+		await get_tree().process_frame
+	_check(is_equal_approx(_countdown(), whole) and whole > GameConfig.opening_countdown - 0.5,
+			"its countdown is whole (%.1f of %.1f s)" % [_countdown(), GameConfig.opening_countdown])
+	_check(comic.can_process() and comic.is_visible_in_tree(), "the comic itself plays")
+	var page: int = comic.page
+	for i in 2:
+		var press := InputEventKey.new()
+		press.keycode = KEY_RIGHT
+		press.physical_keycode = KEY_RIGHT
+		press.pressed = true
+		get_viewport().push_input(press)
+		await get_tree().process_frame
+	_check(comic.page == page + 1, "it takes the player's keys while the change still locks the rest")
+	comic._finish()
+	_check(await _until(func() -> bool: return not ScreenManager.is_fading()), "closing it ends the change")
+	_check(ScreenManager._opening == null and not TimeManager.has_pause_reason(TimeManager.REASON_OPENING)
+			and get_tree().current_scene == scene, "and the same run goes on")
+	var before := _countdown()
+	for i in 60:
+		await get_tree().process_frame
+	_check(TimeManager.is_paused or _countdown() < before, "its clock runs")
+
+
+func _test_without() -> void:
+	_hand_over()
+	TimeManager.reset()
+	ScreenManager.change_scene(RunLoader.RUN_SCENE, load(RunLoader.RUN_SCENE))
+	_check(await _until(func() -> bool: return not ScreenManager.is_fading()), "a run without a comic opens")
+	for i in 5:
+		await get_tree().process_frame
+	_check(not TimeManager.has_pause_reason(TimeManager.REASON_OPENING), "and is not left waiting")
