@@ -4,6 +4,7 @@ extends Node
 ## - nothing of the run reaches the account
 ## - the config both sides build is the same, and pays a unit of the bigger waves in full
 ## - a blow the server saw land is refused outside its warning, and only then
+## - the way into a room can be typed into when its scene is opened on its own
 
 var passes: int = 0
 var fails: int = 0
@@ -14,6 +15,7 @@ func _ready() -> void:
 	test_account()
 	test_rules()
 	test_warnings()
+	await test_join_fields()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -114,3 +116,30 @@ class MemoryRepository extends SaveRepository:
 
 	func load_data() -> Dictionary:
 		return stored
+
+
+## Opened on its own the scene counts as a run, where buttons give the focus back at once.
+func test_join_fields() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	var game: Node = load("res://levels/coop/coop_game.tscn").instantiate()
+	add_child(game)
+	var hud := game.get_node("CoopHud")
+	await _frames(3)
+	assert_true((hud.get_node("%PlayerName") as LineEdit).is_editing(), "the name can be typed as soon as the screen opens")
+	for field: String in ["%Address", "%RoomCode"]:
+		var edit: LineEdit = hud.get_node(field)
+		edit.edit()
+		await _frames(3)
+		assert_true(edit.has_focus() and edit.is_editing(), "%s keeps the focus it is given" % field)
+	var button: Button = hud.get_node("%ConnectButton")
+	button.grab_focus()
+	await _frames(3)
+	assert_true(not button.has_focus(), "a button still gives it back in a run")
+	game.queue_free()
+	GameState.current = before
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame

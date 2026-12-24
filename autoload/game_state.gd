@@ -182,8 +182,10 @@ func resume() -> void:
 
 ## Run HUD buttons give focus back right away so Space and Enter never press them again.
 ## Dialogs and anything shown while the run is paused (pause menu, Settings)
-## keep focus for arrow and Enter navigation.
+## keep focus for arrow and Enter navigation. So does a text field, which cannot be typed into without it.
 func _on_gui_focus_changed(control: Control) -> void:
+	if control is LineEdit:
+		return
 	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	(func() -> void:

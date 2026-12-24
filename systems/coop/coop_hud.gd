@@ -39,12 +39,18 @@ var _listening_to: CoopGuestRun = null
 func _ready() -> void:
 	_address.text = DEFAULT_URL
 	_button.pressed.connect(_on_connect)
+	# Enter goes on from the name, and joins from the other two.
+	_name.text_submitted.connect(func(_text: String) -> void: _address.edit())
 	_address.text_submitted.connect(_on_connect.unbind(1))
+	_code.text_submitted.connect(_on_connect.unbind(1))
 	client.state_changed.connect(_refresh)
 	# Only when it was opened from the menu, not as a scene of its own.
 	_back.visible = GameState.current == GameState.AppState.MAIN_MENU
 	_back.pressed.connect(_go_back)
 	_refresh()
+	# Ready to type into without a click.
+	if _panel.visible:
+		_name.edit.call_deferred()
 
 
 func _go_back() -> void:
