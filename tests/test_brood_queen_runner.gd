@@ -15,10 +15,10 @@ var cleared := 0
 
 
 func run() -> void:
-	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += int(kind == DemonArea.MARK))
+	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += int(DemonArea.is_mark(kind)))
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, _o: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _t: float) -> void:
-		marks += int(kind == DemonArea.MARK))
-	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: cleared += int(kind == DemonArea.MARK))
+		marks += int(DemonArea.is_mark(kind)))
+	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: cleared += int(DemonArea.is_mark(kind)))
 	await test_plain_blows()
 	await test_eggs()
 	await test_clutch()

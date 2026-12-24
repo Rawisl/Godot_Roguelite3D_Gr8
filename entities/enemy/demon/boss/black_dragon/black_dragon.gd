@@ -1112,8 +1112,7 @@ func _forget_move() -> void:
 ## The fire of a move that was cut short goes with it; what earlier moves left burns on.
 func _on_cut(_cut: DemonBossMove) -> void:
 	for meteor in _still_there(_falling):
-		EventBus.telegraph_cancelled.emit(&"demon_meteor", (meteor as Node3D).global_position)
-		meteor.queue_free()
+		(meteor as DemonMeteor).call_off()
 	_falling.clear()
 	_drop_pictures()
 	if _breath != null and _breath.visible:

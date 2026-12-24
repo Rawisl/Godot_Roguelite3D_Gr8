@@ -53,8 +53,8 @@ func _plain(id: StringName, ground: DemonBossMove.Ground) -> DemonBossMove:
 
 func test_plain_move() -> void:
 	var marks := [0, 0]
-	var on_mark := func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks[0] += 1 if kind == DemonArea.MARK else 0
-	var on_clear := func(kind: StringName, _p: Vector3) -> void: marks[1] += 1 if kind == DemonArea.MARK else 0
+	var on_mark := func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks[0] += 1 if DemonArea.is_mark(kind) else 0
+	var on_clear := func(kind: StringName, _p: Vector3) -> void: marks[1] += 1 if DemonArea.is_mark(kind) else 0
 	EventBus.telegraph_started.connect(on_mark)
 	EventBus.telegraph_cancelled.connect(on_clear)
 	await put_commander(at(30.0, 79.0))

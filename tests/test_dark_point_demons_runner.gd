@@ -63,6 +63,7 @@ func _ready() -> void:
 	await test_blows()
 	await test_blow_tricks()
 	await test_barrage_and_volley()
+	await test_marks_on_one_spot()
 	await test_pedestal_sweep()
 	await test_cast_in_the_dark()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -371,7 +372,7 @@ func test_meteor() -> void:
 	var caller := _spawn(&"meteor_caller", _at(46.0, 83.0), 3)
 	var rings := [0]
 	var count := func(kind: StringName, _at_point: Vector3, _radius: float, _time: float) -> void:
-		if kind == &"demon_meteor":
+		if kind.begins_with(DemonMeteor.MARK):
 			rings[0] += 1
 	EventBus.telegraph_started.connect(count)
 	var hp := tower.health.hp
@@ -595,11 +596,11 @@ func test_blows() -> void:
 			&"corpse_pile": 5.5, &"pile_giant": 2.5, &"ward_bearer": 2.0, &"mana_leech": 4.5, &"blade_breaker": 2.4}
 	var marks := [0, 0]
 	var on_circle := func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void:
-		marks[0] += 1 if kind == DemonArea.MARK else 0
+		marks[0] += 1 if DemonArea.is_mark(kind) else 0
 	var on_shape := func(kind: StringName, _p: Vector3, _w: Vector3, _r: float, _a: float, _b: float, _t: float) -> void:
-		marks[0] += 1 if kind == DemonArea.MARK else 0
+		marks[0] += 1 if DemonArea.is_mark(kind) else 0
 	var on_cancel := func(kind: StringName, _p: Vector3) -> void:
-		marks[1] += 1 if kind == DemonArea.MARK else 0
+		marks[1] += 1 if DemonArea.is_mark(kind) else 0
 	EventBus.telegraph_started.connect(on_circle)
 	EventBus.melee_telegraph_started.connect(on_shape)
 	EventBus.telegraph_cancelled.connect(on_cancel)
@@ -746,6 +747,37 @@ func test_barrage_and_volley() -> void:
 		await get_tree().physics_frame
 		thorns += maxi(0, clock - stalker._volley_left)
 	assert_true(thorns == stalker.demon().volley_count, "every third shot from a pillar is a volley (%d thorns)" % thorns)
+	await _clean()
+
+
+func test_marks_on_one_spot() -> void:
+	var fx := TelegraphFxManager.new()
+	add_child(fx)
+	await _put_commander(_at(29.0, 79.0))
+	var pile := _spawn_still(&"corpse_pile", _at(34.0, 79.0))
+	var warden := _spawn_still(&"portal_warden", _at(34.0, 87.0))
+	pile.start_blow(_commander)
+	warden.start_blow(_commander)
+	assert_true(pile._blow_area.origin.is_equal_approx(warden._blow_area.origin) and fx.get_active_count() == 2, "two demons mark the spot the commander stands on")
+	pile.cancel_blow()
+	assert_true(fx.get_active_count() == 1 and warden.is_blowing(), "the one cut short takes only its own mark away")
+	warden.cancel_blow()
+	assert_true(fx.get_active_count() == 0, "and the other one its own")
+	var place := _at(33.0, 121.0)
+	var tower := _build_tower(place)
+	await _frames(3)
+	var meteors: Array[DemonMeteor] = []
+	for i in 2:
+		var meteor := MeteorCaller.METEOR.instantiate() as DemonMeteor
+		_level.add_child(meteor)
+		meteor.fall(tower.global_position + Vector3.UP * 3.0, 2.2, 5.0, DemonStrike.new(warden, 14))
+		meteors.append(meteor)
+	assert_true(meteors[0].global_position.y > 0.3 and fx.get_active_count() == 4, "a meteor over a pedestal marks its top and the ground")
+	meteors[0].call_off()
+	assert_true(fx.get_active_count() == 2, "called off it takes both marks along and leaves those of the next one")
+	meteors[1].call_off()
+	assert_true(fx.get_active_count() == 0, "no mark stays behind")
+	fx.queue_free()
 	await _clean()
 
 

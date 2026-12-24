@@ -23,6 +23,10 @@ const Footing := preload("res://entities/enemy/demon/demon_footing.gd")
 ## The way it comes from, for each metre of drop_height.
 const FALL_WAY := Vector3(0.35, 1.0, -0.2)
 const GROUND := 0.08
+## What the kinds of its two circles begin with, on the ground and on top of a pedestal. A number of its own follows, so
+## one called off leaves those of the others that fall on the same spot.
+const MARK := "demon_meteor"
+const TOP_MARK := "demon_meteor_top"
 const OMEN_WIDTH := 0.18
 const TAIL_LENGTH := 3.4
 const TAIL_WIDTH := 1.1
@@ -32,6 +36,8 @@ var _delay := 0.0
 var _age := 0.0
 var _strike: DemonStrike
 var _tail: DemonBeam
+var _mark_kind := StringName("%s_%d" % [MARK, get_instance_id()])
+var _top_kind := StringName("%s_%d" % [TOP_MARK, get_instance_id()])
 
 @onready var _rock := $Rock as Node3D
 
@@ -43,12 +49,23 @@ func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void
 	_strike = strike
 	_rock.visible = false
 	# The circle that hurts lies on the ground; on a pedestal its top wears one of its own, no wider than it is.
-	EventBus.telegraph_started.emit(&"demon_meteor", global_position * Vector3(1.0, 0.0, 1.0), radius, _delay)
+	EventBus.telegraph_started.emit(_mark_kind, _circle_spot(), radius, _delay)
 	var shown := radius
 	if Footing.is_raised(global_position):
 		shown = Footing.room_on_top(get_world_3d(), global_position, radius)
-		EventBus.telegraph_started.emit(&"demon_meteor_top", global_position, shown, _delay)
+		EventBus.telegraph_started.emit(_top_kind, global_position, shown, _delay)
 	_show_omen(shown)
+
+
+func _circle_spot() -> Vector3:
+	return global_position * Vector3(1.0, 0.0, 1.0)
+
+
+## Whoever called it was cut short: it does not come, and its circles go.
+func call_off() -> void:
+	EventBus.telegraph_cancelled.emit(_mark_kind, _circle_spot())
+	EventBus.telegraph_cancelled.emit(_top_kind, global_position)
+	queue_free()
 
 
 ## The surface under the point it is called on: one called beside a pedestal comes down to the ground.

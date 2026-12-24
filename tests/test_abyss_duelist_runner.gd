@@ -14,10 +14,10 @@ var clears := 0
 func watch() -> void:
 	# No demons of a wave: every mark counted here is the boss's.
 	waves.process_mode = Node.PROCESS_MODE_DISABLED
-	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1 if kind == DemonArea.MARK else 0)
+	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1 if DemonArea.is_mark(kind) else 0)
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, _o: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _t: float) -> void:
-		marks += 1 if kind == DemonArea.MARK else 0)
-	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: clears += 1 if kind == DemonArea.MARK else 0)
+		marks += 1 if DemonArea.is_mark(kind) else 0)
+	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: clears += 1 if DemonArea.is_mark(kind) else 0)
 
 
 func run() -> void:

@@ -76,7 +76,7 @@ func test_armour_moves() -> void:
 	for id: StringName in [&"great_cleave", &"wide_sweep", &"armour_stomp"]:
 		await setup(2.8)
 		lord.start_move_id(id, commander)
-		assert_true(_marks.has(DemonArea.MARK) and not hurt(), "%s warns first" % id)
+		assert_true(_marks.any(DemonArea.is_mark) and not hurt(), "%s warns first" % id)
 		await over()
 		assert_true(hurt(), "%s hits who stays" % id)
 		await setup(2.8)
@@ -130,7 +130,7 @@ func test_glide() -> void:
 	await setup(8.0, 0.25)
 	var from := lord.feet()
 	lord.start_move_id(&"wing_glide", commander)
-	assert_true(_marks.has(DemonArea.MARK) and lord.feet().is_equal_approx(from), "the glide warns before it goes")
+	assert_true(_marks.any(DemonArea.is_mark) and lord.feet().is_equal_approx(from), "the glide warns before it goes")
 	await over()
 	assert_true(hurt() and flat(from, lord.feet()) > 6.0, "it goes through the commander")
 	assert_true(left("DemonPool").size() == 1 and lord.lift == 0.0 and lord.collision_layer != 0, "leaves its fire and stands again")

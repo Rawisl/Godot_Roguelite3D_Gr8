@@ -89,7 +89,7 @@ func test_reach() -> void:
 	var worst := [0.0]
 	var anchor := [Vector3.ZERO]
 	var on_circle := func(kind: StringName, point: Vector3, radius: float, _t: float) -> void:
-		if kind == DemonArea.MARK:
+		if DemonArea.is_mark(kind):
 			worst[0] = maxf(worst[0], flat(point, anchor[0]) + radius)
 	var on_strip := func(_k: StringName, from: Vector3, way: Vector3, reach: float, _a: float, _w: float, _t: float) -> void:
 		worst[0] = maxf(worst[0], flat(from + way * reach, anchor[0]))

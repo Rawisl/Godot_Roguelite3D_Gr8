@@ -13,10 +13,10 @@ var clears := 0
 
 ## Counts the marks the boss lays on the ground, and those it takes back.
 func watch() -> void:
-	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1 if kind == DemonArea.MARK else 0)
+	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1 if DemonArea.is_mark(kind) else 0)
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, _o: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _t: float) -> void:
-		marks += 1 if kind == DemonArea.MARK else 0)
-	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: clears += 1 if kind == DemonArea.MARK else 0)
+		marks += 1 if DemonArea.is_mark(kind) else 0)
+	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: clears += 1 if DemonArea.is_mark(kind) else 0)
 
 
 func run() -> void:

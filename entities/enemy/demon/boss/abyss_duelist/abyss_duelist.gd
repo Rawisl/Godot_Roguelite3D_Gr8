@@ -416,9 +416,7 @@ func _whirl_on() -> void:
 		velocity.z = way.z * pace
 	if _spin_ground == null or not _marks.has(_spin_ground):
 		return
-	var from := _spin_ground.origin
-	_spin_ground.origin = feet()
-	EventBus.telegraph_updated.emit(DemonArea.MARK, from, _spin_ground.origin, move_time - _spin_marked)
+	_spin_ground.carry_to(feet(), move_time - _spin_marked)
 
 
 ## A blow that sends something off instead of hitting the marked ground at once.

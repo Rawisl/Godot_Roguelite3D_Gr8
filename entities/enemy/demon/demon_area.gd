@@ -5,7 +5,9 @@ extends RefCounted
 
 enum Shape { CIRCLE, LINE, CONE }
 
-const MARK := &"demon_blow"
+## What the kind of every mark begins with. Each area goes on with a number of its own: two demons that aim at one spot
+## have two marks there, and a blow cut short takes away only its own.
+const MARK := "demon_blow"
 
 var shape: Shape
 ## Middle of a circle; where a strip or a cone starts.
@@ -15,6 +17,8 @@ var way := Vector3.FORWARD
 var reach: float
 var width := 0.0
 var arc_deg := 0.0
+
+var _kind := StringName("%s_%d" % [MARK, get_instance_id()])
 
 
 static func circle(centre: Vector3, radius: float) -> DemonArea:
@@ -74,10 +78,22 @@ func point_at(share: float, side: float) -> Vector3:
 ## Marks the ground in red for the wind-up.
 func mark(seconds: float) -> void:
 	if shape == Shape.CIRCLE:
-		EventBus.telegraph_started.emit(MARK, origin, reach, seconds)
+		EventBus.telegraph_started.emit(_kind, origin, reach, seconds)
 		return
-	EventBus.melee_telegraph_started.emit(MARK, origin, way, reach, arc_deg, width, seconds)
+	EventBus.melee_telegraph_started.emit(_kind, origin, way, reach, arc_deg, width, seconds)
 
 
 func unmark() -> void:
-	EventBus.telegraph_cancelled.emit(MARK, origin)
+	EventBus.telegraph_cancelled.emit(_kind, origin)
+
+
+## Carries the ground and its mark to another place, elapsed game seconds into the wind-up.
+func carry_to(place: Vector3, elapsed: float) -> void:
+	var from := origin
+	origin = place
+	EventBus.telegraph_updated.emit(_kind, from, origin, elapsed)
+
+
+## Whether a telegraph of this kind is the mark of a demon's blow.
+static func is_mark(kind: StringName) -> bool:
+	return kind.begins_with(MARK)
