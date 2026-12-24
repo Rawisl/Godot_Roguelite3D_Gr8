@@ -125,6 +125,8 @@ Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách 
 |---|---|---|
 | ally_primary | `#3F7FD0` | Vòng chọn chỉ huy, thanh máu phe ta, cờ Fortress |
 | ally_accent | `#E8C25A` | Điểm nhấn phe ta, vòng aura Frontline quanh chỉ huy (`aura_ring.tres`) và icon aura trên tháp |
+| guard_ring_calm | `#3399FF` | Vòng dưới chân chỉ huy khi thành yên ổn (`art/vfx/guard_ring.gd`, `calm_color`) |
+| guard_ring_alarm | `#FF3D33` | Vòng đó và mũi tên chỉ về thành khi thành vừa mất máu (`alarm_color`, giữ `alarm_time` giây) |
 | enemy_primary | `#7A4FA0` | Viền, aura, thanh máu quân địch |
 | enemy_boss | `#B0402E` | Điểm nhấn boss (không trùng telegraph) |
 
