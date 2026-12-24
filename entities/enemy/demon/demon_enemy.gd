@@ -310,6 +310,14 @@ func _show_burst() -> void:
 	burst.burst(_blow_area, blow_material, look_of_fx(), blow_strength)
 
 
+## What its blow builds in code, for the shader warm-up (ShaderWarmup).
+func get_warmup_nodes() -> Array[Node]:
+	var nodes: Array[Node] = []
+	if blow_material != null:
+		nodes.append(DemonBurst.sample(blow_material))
+	return nodes
+
+
 func look_of_fx() -> DemonFxLook:
 	return fx_look if fx_look != null else DemonFxLook.of_material(blow_material)
 

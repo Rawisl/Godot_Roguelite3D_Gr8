@@ -14,4 +14,11 @@ func get_warmup_nodes() -> Array[Node]:
 		body.mesh = piece[1]
 		body.material_override = load(MATERIALS % piece[0])
 		nodes.append(body)
+	var motes := MultiMeshInstance3D.new()
+	motes.multimesh = MultiMesh.new()
+	motes.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	motes.multimesh.mesh = AbyssShapes.shard()
+	motes.multimesh.instance_count = 1
+	motes.material_override = BroodWard.MOTE
+	nodes.append(motes)
 	return nodes

@@ -34,6 +34,24 @@ func burst(area: DemonArea, material: Material, look: DemonFxLook = null, streng
 	elif area.shape == DemonArea.Shape.CONE:
 		ground = PI * area.reach * area.reach * area.arc_deg / 360.0
 	var count := clampi(roundi(ground * density), 5, most)
+	_grow(material, count)
+	for i in count:
+		var spot := area.point_at((i + randf()) / count, randf_range(-1.0, 1.0))
+		var lean := Basis.from_euler(Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35)))
+		_spots.append(Transform3D(lean.scaled(Vector3.ONE * randf_range(0.6, 1.2)), spot))
+	if raised:
+		_stand_on_top(area, colours, strength)
+	_show(0.0)
+
+
+## One spike of that material as a burst draws it, for the shader warm-up.
+static func sample(material: Material) -> DemonBurst:
+	var burst := DemonBurst.new()
+	burst._grow(material, 1)
+	return burst
+
+
+func _grow(material: Material, count: int) -> void:
 	var spike := CylinderMesh.new()
 	spike.top_radius = 0.0
 	spike.bottom_radius = spike_radius
@@ -46,13 +64,6 @@ func burst(area: DemonArea, material: Material, look: DemonFxLook = null, streng
 	spikes.mesh = spike
 	spikes.instance_count = count
 	multimesh = spikes
-	for i in count:
-		var spot := area.point_at((i + randf()) / count, randf_range(-1.0, 1.0))
-		var lean := Basis.from_euler(Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35)))
-		_spots.append(Transform3D(lean.scaled(Vector3.ONE * randf_range(0.6, 1.2)), spot))
-	if raised:
-		_stand_on_top(area, colours, strength)
-	_show(0.0)
 
 
 ## Puts every spike on what is under it, drops those over rock, and lays the impact on the top alone, with another on

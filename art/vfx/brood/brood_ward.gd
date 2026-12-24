@@ -5,6 +5,7 @@ extends Node3D
 
 const LOOK := preload("res://art/vfx/demon/looks/ward.tres")
 const DOME := preload("res://art/materials/brood_queen_ward.tres")
+const MOTE := preload("res://art/materials/brood_queen_ward_mote.tres")
 const MOTES := 7
 const GROW_TIME := 0.28
 const BREAK_TIME := 0.4
@@ -35,10 +36,7 @@ func _ready() -> void:
 	many.instance_count = MOTES
 	_motes = MultiMeshInstance3D.new()
 	_motes.multimesh = many
-	var bright := StandardMaterial3D.new()
-	bright.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bright.albedo_color = LOOK.glow.lerp(LOOK.core, 0.4)
-	_motes.material_override = bright
+	_motes.material_override = MOTE
 	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motes.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(_motes)

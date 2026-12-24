@@ -1086,6 +1086,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | black_dragon_ground | mép cháy `#B857FF`, khe lửa `#8C1FB8`, vỏ đá `#21082E` 86% | Đất cháy và dải đất đang bị phun của Hắc long: vỏ đá cháy nứt, mép rách còn đỏ lửa | `art/materials/black_dragon_ground.tres` (`rim_color`, `fire_color`, `fill_color`, `rim_width`, `torn`) |
 | black_dragon_vein | lấy từ look `dragon_claw`, họng lấy từ look của chiêu | Ánh sáng chạy dọc cánh, gai lưng, móng và họng Hắc long | `art/materials/black_dragon_vein.tres` (`pulses`, `pace`, `ember`) |
 | brood_queen_ward | vỏ `#59FFCC` mờ 16%, đường nối `#59FFCC`, chỗ bị đánh `#E0FFF5` | Vòm vảy che rồng non của Long hậu | `art/materials/brood_queen_ward.tres` |
+| brood_queen_ward_mote | `#80E3C7` (từ `ward.tres`) | Mảnh sáng bay quanh vòm vảy che rồng non | `art/materials/brood_queen_ward_mote.tres` |
 | brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
 | brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
 | abyss_duelist_seal | viền `#BF33FF` 80%, nền `#4D0880` 22%, lúc nổ `#F5DBFF` | Dấu ấn của Lùi bẫy | `art/materials/abyss_duelist_seal.tres` |
