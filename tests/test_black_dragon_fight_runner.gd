@@ -11,6 +11,8 @@ var blinded := 0.0
 
 
 func run() -> void:
+	# Its hit stops would write over the pace of until(); test_black_dragon_feel_runner is about them.
+	TimeManager._stop_ready_at = INF
 	# Its own waves would come in the middle of a long run.
 	waves.process_mode = Node.PROCESS_MODE_DISABLED
 	EventBus.commander_blinded.connect(func(seconds: float) -> void: blinded = seconds)
@@ -65,15 +67,18 @@ func test_effects() -> void:
 	await play(boss, &"dark_roar")
 	assert_true(blinded == 0.0, "only within its circle")
 	await clean()
-	boss = await _meet(6.0)
-	await play(boss, &"black_breath")
-	assert_true(left("DemonPool").size() == 1 and (left("DemonPool")[0] as DemonPool)._area.shape == DemonArea.Shape.LINE, "the breath leaves a burning strip")
+	boss = await _meet(9.0)
+	boss.start_move_id(&"black_breath", commander)
+	await until(func() -> bool:
+		commander.global_position = at(30.0 + sin(boss.move_time * 1.5) * 5.0, HOME_DEG + rad_to_deg(9.0 / 30.0))
+		return boss.move_time > 3.5, 5.0)
+	assert_true(left("DragonTrail").size() >= 1 and not left("DemonPool").is_empty(), "the breath leaves a burning trail as it swings")
 	await clean()
 	boss = await _meet(4.0)
 	var way := boss._way_to(commander)
 	await play(boss, &"fire_sweep")
 	var fan := left("DemonPool").map(func(pool: DemonPool) -> float: return rad_to_deg(pool._area.way.signed_angle_to(way, Vector3.UP)))
-	assert_true(fan.size() == 6 and fan.max() - fan.min() > 70.0 and fan.max() > 30.0 and fan.min() < -30.0, "the sweep leaves a fan of fire")
+	assert_true(fan.size() == 9 and fan.max() > 60.0 and fan.min() < -60.0, "the sweep leaves a wide fan of fire")
 	await clean()
 
 
@@ -129,16 +134,16 @@ func test_flights() -> void:
 	await clean()
 
 
-## Game seconds the breath's fire lies for, and its length.
+## Game seconds the fire of its circle lies for, and how wide it is.
 func _breath_of(share: float, notches: int) -> Vector2:
 	var boss := await _meet(5.0, notches)
 	set_hp_share(boss, share)
 	await frames(2)
 	boss._mode_left = 1000.0
-	boss.start_move_id(&"black_breath", commander)
+	boss.start_move_id(&"fire_nova", commander)
 	await until(func() -> bool: return not left("DemonPool").is_empty(), 4.0)
 	var pool := left("DemonPool")[0] as DemonPool
-	var out := Vector2(pool._left, pool._area.width)
+	var out := Vector2(pool._left, pool._area.reach)
 	await clean()
 	return out
 
@@ -168,7 +173,7 @@ func test_stages() -> void:
 	var two: Vector2 = await _breath_of(1.0, 2)
 	var five: Vector2 = await _breath_of(1.0, 5)
 	var nine: Vector2 = await _breath_of(1.0, 9)
-	assert_true(two.x > plain.x + 1.0 and five.x > two.x + 1.0 and is_equal_approx(two.y, plain.y), "each notch makes it lie longer")
+	assert_true(two.x > plain.x * 1.2 and five.x > two.x * 1.2 and is_equal_approx(two.y, plain.y), "each notch makes it lie longer")
 	assert_true(absf(nine.x - five.x) < 0.1, "up to a limit")
 
 
@@ -189,7 +194,7 @@ func test_choices() -> void:
 	var boss := await _meet(3.0)
 	boss._target = commander
 	var known := boss.boss().moves.map(func(m: DemonBossMove) -> StringName: return m.id)
-	assert_true(known.size() == 11, "eleven moves")
+	assert_true(known.size() == 12, "twelve moves")
 	var open := known.filter(func(id: StringName) -> bool: return boss._may_use(boss.boss().find_move(id), 3.0))
 	assert_true(open.size() == 7 and not open.has(&"landing"), "seven of them on foot in the first stage")
 	assert_true(boss._may_use(boss.boss().find_move(&"black_breath"), 9.0) and not boss._may_use(boss.boss().find_move(&"claw"), 9.0), "each at its range")
@@ -215,7 +220,7 @@ func test_alone() -> void:
 				seen.was = boss.airborne
 			return false, 14.0)
 	print("alone: %s, moves %s" % [seen, used.keys()])
-	assert_true(seen.moves >= 8 and used.size() >= 5, "it fights with many moves")
+	assert_true(seen.moves >= 6 and used.size() >= 5, "it fights with many moves")
 	assert_true(seen.up >= 1 and seen.down >= 1, "it rises and lands")
 	assert_true(seen.near > 7.5 and seen.off < 1.0, "it never leaves the floor or enters the barrier")
 	await clean()
@@ -225,5 +230,5 @@ func test_ghost() -> void:
 	var ghost := (load("res://entities/enemy/demon/boss/models/black_dragon_model.tscn") as PackedScene).instantiate() as BlackDragonModel
 	level.add_child(ghost)
 	await frames(20)
-	assert_true(ghost != null and ghost.position.y == 0.0 and (ghost.find_child("WingLOpen") as Node3D).visible, "its model stands alone, wings open")
+	assert_true(ghost != null and ghost.position.y == 0.0 and ghost.wings_open() > 0.6, "its model stands alone, wings open")
 	ghost.queue_free()

@@ -685,7 +685,8 @@ debug.move.black_dragon.claw,Cào
 debug.move.black_dragon.bite,Đớp
 debug.move.black_dragon.tail,Quét đuôi
 debug.move.black_dragon.wing_beat,Đập cánh
-debug.move.black_dragon.black_breath,Phun lửa
+debug.move.black_dragon.black_breath,Phun lửa bám theo
+debug.move.black_dragon.fire_nova,Phun lửa vòng tròn
 debug.move.black_dragon.fire_sweep,Quét quạt lửa
 debug.move.black_dragon.dark_roar,Gầm tối
 debug.move.black_dragon.fire_orbs,Cầu lửa

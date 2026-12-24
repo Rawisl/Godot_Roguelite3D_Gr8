@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bf5otipn0yuku"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_ground.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(0.72, 0.34, 1, 1)
+shader_parameter/fire_color = Color(0.55, 0.12, 0.72, 1)
+shader_parameter/fill_color = Color(0.13, 0.03, 0.18, 1)
+shader_parameter/fill_alpha = 0.86
+shader_parameter/rim_width = 0.75
+shader_parameter/torn = 0.7
+shader_parameter/noise_map = ExtResource("2_noise")

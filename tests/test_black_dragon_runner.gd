@@ -5,7 +5,7 @@ extends DemonBossTest
 
 ## Move -> metres to the commander.
 const MOVES: Dictionary[StringName, float] = {
-	&"claw": 3.0, &"tail": 3.0, &"black_breath": 6.0, &"fire_sweep": 4.0, &"fire_orbs": 7.0, &"wing_beat": 4.0,
+	&"claw": 3.0, &"tail": 3.0, &"black_breath": 8.0, &"fire_nova": 4.0, &"fire_sweep": 4.0, &"fire_orbs": 7.0, &"wing_beat": 4.0,
 	&"landing": 7.0, &"dark_roar": 5.0, &"bite": 3.0, &"fire_rain": 5.0, &"chase_fire": 6.0,
 }
 const HOME_DEG := 79.0
@@ -14,6 +14,8 @@ var marks := 0
 
 
 func run() -> void:
+	# Its hit stops would write over the pace of until(); test_black_dragon_feel_runner is about them.
+	TimeManager._stop_ready_at = INF
 	# Its own waves would come in the middle of a long run.
 	waves.process_mode = Node.PROCESS_MODE_DISABLED
 	EventBus.telegraph_started.connect(func(_k: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1)

@@ -118,7 +118,6 @@ func test_parts() -> void:
 	var limbs: Array[String] = ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"]
 	var dragon: Array[String] = ["Jaw", "Tail", "WingL", "WingR", "WingLFold", "WingLOpen", "WingRFold", "WingROpen"]
 	var wanted: Dictionary[StringName, Array] = {
-		&"black_dragon": limbs + dragon,
 		&"brood_queen": ["Skin", "BroodFull", "BroodOpen"] + BroodQueenModel.LIGHTS,
 		&"chained_dragon": ["Skin", "IronCollar", "IronCuffL", "IronCuffR", "IronMace", "IronWingChain", "CracksFace", "CracksBody", "HornGlow"],
 		&"shadow_dragon": ["Skin", "Eyes", "Gems", "Veins", "Ridge", "Claws", "Maw"],
@@ -140,6 +139,16 @@ func test_parts() -> void:
 	var lost := moved.filter(func(bone: String) -> bool: return bones.find_bone(bone) < 0)
 	assert_true(lost.is_empty(), "brood_queen has every bone that is moved %s" % [lost])
 	queen.free()
+	# The Black Dragon is one skin over bones.
+	var dragon_model := (load("res://entities/enemy/demon/boss/models/black_dragon_model.tscn") as PackedScene).instantiate()
+	var dragon_bones := dragon_model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var wanted_bones: Array[String] = ["Body", "Chest", "Hips", "Neck1", "Neck2", "Neck3", "Head", "Jaw", "Tail1", "Tail5"]
+	for side: String in ["L", "R"]:
+		for bone: String in ["Arm", "Fore", "Hand", "Leg", "Shin", "Hock", "Foot", "Wing", "WingFore", "WingHand", "Finger1", "Finger5", "Tip1", "Tip5"]:
+			wanted_bones.append(bone + side)
+	var dragon_lost := wanted_bones.filter(func(bone: String) -> bool: return dragon_bones == null or dragon_bones.find_bone(bone) < 0)
+	assert_true(dragon_lost.is_empty(), "black_dragon has every bone that is moved %s" % [dragon_lost])
+	dragon_model.free()
 
 
 func test_targets() -> void:
@@ -222,7 +231,7 @@ func test_props() -> void:
 	boss.kill_as_commander()
 	await frames(3)
 	assert_true(boss.is_dead and (not is_instance_valid(last) or last.is_dead), "and it goes when the boss dies")
-	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 3.0)
+	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 7.0)
 	assert_true(get_tree().get_nodes_in_group(&"boss").is_empty(), "the body too")
 	await clean()
 

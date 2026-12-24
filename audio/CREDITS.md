@@ -60,6 +60,12 @@ Made by the team with `tools/audio/make_bulwark_sfx.py`: synthesized in Python (
 to credit, except that `charge.wav` and `death.wav` layer the CC0 monster cry listed above (565954,
 Algoto), pitched down.
 
+## Black Dragon (`audio/sfx/black_dragon/`)
+
+Made by the team with `tools/audio/make_black_dragon_sfx.py`: synthesized in Python (numpy), no licence
+to credit, except that `dark_roar_hit.wav`, `rage.wav` and `death_cry.wav` layer the CC0 monster cry listed
+above (565954, Algoto), pitched down.
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes
