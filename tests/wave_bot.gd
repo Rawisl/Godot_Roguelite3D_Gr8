@@ -55,6 +55,12 @@ extends "res://tests/cheat_main.gd"
 
 const CaveGame := preload("res://levels/cave/cave_game.gd")
 
+## The modes the bot can play as they are in the game. A mode with its own map belongs here only once
+## _set_up_mode lays that map; the dark point does not yet.
+const GAME_MODES: Array[StringName] = [
+	GameModeData.CAMPAIGN, GameModeData.ENDLESS, GameModeData.NIGHTMARE, GameModeData.CAVE,
+]
+
 const HANG_MARGIN := 60.0
 ## A unit this close to the Fortress or the commander counts as near, for idle_s and peak_near.
 const NEAR_RANGE := 25.0
@@ -189,11 +195,11 @@ func _enter_tree() -> void:
 	super._enter_tree()
 
 
-## Hands over the run config of the asked mode and puts its map in. False when there is no such mode:
+## Hands over the run config of the asked mode and puts its map in. False when the bot cannot play it:
 ## the bot quits instead of measuring another mode under that name.
 func _set_up_mode() -> bool:
-	if not ResourceLoader.exists(GameModeData.PATH % game_mode):
-		push_error("[bot] no game mode '%s'" % game_mode)
+	if game_mode not in GAME_MODES:
+		push_error("[bot] cannot play game mode '%s', use: %s" % [game_mode, ", ".join(GAME_MODES)])
 		_finished = true
 		get_tree().quit(2)
 		return false

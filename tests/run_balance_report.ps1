@@ -31,8 +31,9 @@ param(
 
 $project = Split-Path -Parent $PSScriptRoot
 $known = @("campaign", "cave", "endless", "nightmare")
-# "a,b" comes in as one text when the script is started with powershell -File.
-$modes = @($GameModes | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+# "a,b" comes in as one text when the script is started with powershell -File. The bot and the exporter
+# only know the names in lower case.
+$modes = @($GameModes | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
 if ($modes -contains "all") { $modes = $known }
 foreach ($mode in $modes) {
     if ($known -notcontains $mode) { throw "unknown game mode '$mode', use: $($known -join ', ') or all" }

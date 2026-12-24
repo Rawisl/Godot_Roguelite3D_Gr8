@@ -104,7 +104,7 @@ Bot chơi thế nào:
 - Giữ đủ 3 bình máu, uống khi máu dưới 40%. Thành dưới 50% thì về sửa khẩn cấp; trong thành mà thành dưới 60% thì mua sửa toàn bộ.
 - Luôn gọi wave sớm khi nút hiện.
 
-Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng. Campaign, nightmare và cave dừng ở wave 30 dù `--waves` lớn hơn; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Tên chế độ sai thì bot thoát với mã 2. Dòng kết quả ghi chế độ ở cột `game_mode` (cột `mode` là cách đánh, `afk` hay `frontline`). Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
+Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng. Campaign, nightmare và cave dừng ở wave 30 dù `--waves` lớn hơn; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Tên chế độ sai, hoặc chế độ bot chưa chơi được (`dark_point`), thì bot thoát với mã 2. Dòng kết quả ghi chế độ ở cột `game_mode` (cột `mode` là cách đánh, `afk` hay `frontline`). Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
 
 Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu (trừ campaign, vẫn mất phần máu mà chế độ quy định), hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
 
