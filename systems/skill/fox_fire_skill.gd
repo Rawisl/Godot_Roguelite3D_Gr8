@@ -121,7 +121,8 @@ func _serve_waiting(now: float) -> void:
 ## Flies orb index at the enemies in range. False when there is none in range.
 func _fire(index: int, now: float) -> bool:
 	var range_m := value(&"range")
-	var in_range := SkillGeometry.enemies_in_circle(caster, caster.global_position, range_m, data.hit_height, data.id)
+	var in_range := Enemy.seen_only(SkillGeometry.enemies_in_circle(
+			caster, caster.global_position, range_m, data.hit_height, data.id))
 	var picked := pick_targets(caster.global_position, in_range, range_m, ORB_COUNT)
 	if picked.is_empty():
 		return false

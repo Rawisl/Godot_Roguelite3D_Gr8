@@ -755,8 +755,9 @@ func _find_structure_target() -> Node3D:
 	return _get_valid_fortress()
 
 
-func _is_commander(target: Node3D) -> bool:
-	return target != null and is_instance_valid(target) and target.is_in_group(&"commander")
+## Without a type on purpose, as Enemy._is_hero: the target may have been freed.
+func _is_commander(target: Variant) -> bool:
+	return is_instance_valid(target) and (target as Node).is_in_group(&"commander")
 
 
 ## The boss minds the commander when it is close, or hit the boss recently and is within the
@@ -955,6 +956,9 @@ func _steers_without_avoidance() -> bool:
 
 
 func _get_boss_melee_point() -> Node3D:
+	var points := get_tree().get_nodes_in_group(&"boss_melee_point")
+	if points.size() > 1:
+		return _nearest_point(points)
 	if _cached_boss_melee_point == null or not is_instance_valid(_cached_boss_melee_point):
 		_cached_boss_melee_point = get_tree().get_first_node_in_group(&"boss_melee_point") as Node3D
 		if _cached_boss_melee_point == null:
@@ -962,6 +966,19 @@ func _get_boss_melee_point() -> Node3D:
 			if root != null:
 				_cached_boss_melee_point = root.find_child("BossMeleePoint", true, false) as Node3D
 	return _cached_boss_melee_point if is_instance_valid(_cached_boss_melee_point) else null
+
+
+## A Fortress reached from several sides has a point on each: the boss takes the one it is nearest to.
+func _nearest_point(points: Array[Node]) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for node in points:
+		var point := node as Node3D
+		var d := global_position.distance_squared_to(point.global_position)
+		if d < best_d:
+			best = point
+			best_d = d
+	return best
 
 
 func _get_attack_point(t: Node3D) -> Vector3:
@@ -1083,7 +1100,13 @@ func _resolve_stuck_tier_3() -> void:
 	if tree != null:
 		var fortress := tree.get_first_node_in_group(&"fortress") as Node3D
 		if fortress != null and not in_hazard_room:
-			if forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
+			var ring := _ring_radius(fortress)
+			var out := (target_hop_pos - fortress.global_position) * Vector3(1.0, 0.0, 1.0)
+			if ring > 0.0 and out.length() < ring + 1.0:
+				# Never over or into a round Fortress: back to the side the boss came from.
+				var side := (global_position - fortress.global_position) * Vector3(1.0, 0.0, 1.0)
+				target_hop_pos = fortress.global_position + side.normalized() * (ring + 1.0)
+			elif ring <= 0.0 and forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
 				target_hop_pos.x = fortress.global_position.x + 1.0
 	var map := nav.get_navigation_map()
 	var land := _closest_point_on_own_layers(map, target_hop_pos) if map.is_valid() else target_hop_pos

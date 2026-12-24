@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bfsv6noymw6pn"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_rite_wall.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/grow_from = 0.15
+shader_parameter/strength = 0.75
+shader_parameter/shards = 26.0

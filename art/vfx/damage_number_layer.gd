@@ -127,12 +127,24 @@ func _ready() -> void:
 		label.add_child(icon)
 		_gold_icons.append(icon)
 		_items.append(null)
+	add_to_group(ShaderWarmup.UI_GROUP)
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.damage_immune.connect(_on_damage_immune)
 	EventBus.ward_soaked.connect(_on_ward_soaked)
 	EventBus.kill_gold_paid.connect(_on_kill_gold_paid)
 	for h in get_tree().root.find_children("*", "HealthComponent", true, false):
 		_on_node_added(h)
+
+
+## Draws every digit once behind the loading card: drawing them the first time takes longer than a frame has.
+func warm_up() -> void:
+	_labels[0].text = "+0123456789"
+	_labels[0].show()
+
+
+func end_warm_up() -> void:
+	if _items[0] == null:
+		_labels[0].hide()
 
 
 func _on_node_added(node: Node) -> void:

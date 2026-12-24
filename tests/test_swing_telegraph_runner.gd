@@ -14,7 +14,9 @@ const MELEE_UNITS: PackedStringArray = [
 	"res://entities/enemy/grunt.tscn", "res://entities/enemy/assassin.tscn",
 	"res://entities/enemy/brute.tscn", "res://entities/enemy/captain.tscn",
 	"res://entities/enemy/knight.tscn", "res://entities/enemy/rider.tscn",
-	"res://entities/enemy/undead.tscn",
+	"res://entities/enemy/undead.tscn", "res://entities/enemy/demon/blade_breaker.tscn",
+	"res://entities/enemy/demon/corpse_pile.tscn", "res://entities/enemy/demon/living_furnace.tscn",
+	"res://entities/enemy/demon/mana_leech.tscn", "res://entities/enemy/demon/pile_giant.tscn",
 ]
 const RANGED_UNITS: PackedStringArray = [
 	"res://entities/enemy/archer.tscn", "res://entities/enemy/sniper.tscn",
@@ -174,6 +176,9 @@ func _start_swing(scene: PackedScene, target: Node3D) -> Enemy:
 	unit.spawn_grace = false
 	unit.is_in_spawn_zone = false
 	unit.current_target = target
+	# Straight to the plain swing: no blow of its kind first.
+	if unit is DemonEnemy:
+		(unit as DemonEnemy)._blow_rest_left = 100.0
 	unit.change_state(Enums.EnemyState.ATTACK)
 	_run(unit, STEP)
 	return unit

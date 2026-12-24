@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b7o7aw78a7pj"]
+
+[ext_resource type="Script" path="res://tests/boss_lab.gd" id="1"]
+
+[node name="BossLab" type="Node"]
+script = ExtResource("1")

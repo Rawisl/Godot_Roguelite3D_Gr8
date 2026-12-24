@@ -15,6 +15,7 @@ func _ready() -> void:
 	test_files()
 	test_centipedes()
 	test_necromancer()
+	test_bones_at_no_size()
 	await test_wave_card_and_bar()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -27,6 +28,55 @@ func assert_true(cond: bool, test_name: String) -> void:
 	else:
 		fails += 1
 		push_error("  [FAIL] %s" % test_name)
+
+
+## Counts the errors of the engine while it listens.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
+
+
+## The clip a boss comes out of the ground with starts with every bone at no size. What hangs from them waits, and is
+## back at its size once they have grown.
+func test_bones_at_no_size() -> void:
+	var boss := NECROMANCER.instantiate() as Node3D
+	add_child(boss)
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	var skeleton := boss.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	boss.get(&"_look").wear(&"underlord")
+	var parts: Array[Node] = []
+	for node in boss.find_children("*", "Node3D", true, false):
+		if node is SoulFire or node.get_script() in [NecromancerLook.Staff, BossLooks.Cloth]:
+			parts.append(node)
+	assert_true(parts.size() > 3, "The Underlord has a staff, a robe and fire (%d parts)" % parts.size())
+	var tick := func() -> void:
+		skeleton.force_update_all_bone_transforms()
+		for hold in skeleton.find_children("*", "BoneAttachment3D", false, false):
+			(hold as BoneAttachment3D).on_skeleton_update()
+		for part in parts:
+			part._process(0.016)
+	tick.call()
+	var sizes := parts.map(func(part: Node3D) -> float: return part.global_basis.get_scale().x)
+	var root := skeleton.find_bone("root")
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
+	skeleton.set_bone_pose_scale(root, Vector3.ZERO)
+	for i in 3:
+		tick.call()
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "Bones at no size: no errors (%d)" % errors.count)
+	skeleton.set_bone_pose_scale(root, Vector3.ONE)
+	for i in 2:
+		tick.call()
+	var same := true
+	for i in parts.size():
+		same = same and is_equal_approx((parts[i] as Node3D).global_basis.get_scale().x, sizes[i])
+	assert_true(same and sizes.min() > 0.1, "They have their size back once the bones have grown")
+	boss.free()
 
 
 func _all() -> Array[StringName]:

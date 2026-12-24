@@ -40,6 +40,7 @@ func _export_end() -> void:
 		push_warning("Web pack split: %s has no %s, so %s is left whole." % [page, MARKER, pack])
 		return
 	var names := PackedStringArray()
+	var sizes := PackedInt64Array()
 	var left := file.get_length()
 	while left > 0:
 		var part := "%s.part%d.pck" % [base, names.size()]
@@ -58,9 +59,10 @@ func _export_end() -> void:
 			return
 		out.close()
 		names.append(part.get_file())
+		sizes.append(size)
 		left -= size
 	file.close()
-	var told := "/*gr8-pck-split*/" + JSON.stringify({"pack": pack.get_file(), "parts": names})
+	var told := "/*gr8-pck-split*/" + JSON.stringify({"pack": pack.get_file(), "parts": names, "sizes": sizes})
 	var out_page := FileAccess.open(page, FileAccess.WRITE)
 	if out_page == null or not out_page.store_string(html.replace(MARKER, told)):
 		push_error("Web pack split: could not write %s; %s is left whole." % [page, pack])

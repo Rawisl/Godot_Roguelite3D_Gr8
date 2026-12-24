@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bcd8aeeskfojq"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_pool.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/rim_color = Color(0.95, 0.26, 0.06, 0.95)
+shader_parameter/fill_color = Color(0.05, 0.02, 0.015, 0.5)
+shader_parameter/hot_color = Color(1, 0.78, 0.4, 1)
+shader_parameter/rim_width = 0.12
+shader_parameter/speed = 2.0
+shader_parameter/detail = 0.22

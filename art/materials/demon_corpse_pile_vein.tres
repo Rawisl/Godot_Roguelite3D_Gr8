@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ccyulq8mgocr7"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_pile_giant_crack.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/crack_width = 0.08
+shader_parameter/cracks_per_turn = 8.0
+shader_parameter/inward = 1.0
+shader_parameter/hole = 0.0
+shader_parameter/run_speed = 2.5
+shader_parameter/pulse_gap = 1.0

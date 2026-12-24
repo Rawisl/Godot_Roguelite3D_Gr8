@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://byh8jm24tb3ii"]
+
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/shadow_hand.glb" id="1_parts"]
+
+[node name="ShadowHandModel" type="Node3D" unique_id=32294222]
+
+[node name="Parts" parent="." unique_id=1463002614 instance=ExtResource("1_parts")]

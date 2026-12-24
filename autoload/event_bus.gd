@@ -36,6 +36,8 @@ signal hazard_fortress_attacked  # Fortress lost HP while the commander is in th
 
 signal enemy_spawned(enemy: Node)
 signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | ALLY (the other player of a co-op run) | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
+signal dark_seals_changed(count: int, per_surge: int)  # DemonRules -> HUD: sacrifices so far; each multiple of per_surge strengthens the running wave
+signal commander_blinded(seconds: float)  # A dark point boss -> BlindVeil: the picture smears for that many game seconds
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
@@ -163,6 +165,7 @@ signal camera_frame_changed(frame: StringName)  # FRONTLINE | OVERVIEW | BOSS_IN
 signal camera_view_changed(view: StringName)  # CameraRig -> Commander: TOP_DOWN | THIRD_PERSON, the camera that shows the game
 signal alert_requested(tier: int, key: StringName, params: Dictionary)  # tier 1 | 2 | 3; key = locale key
 signal screen_shake_requested(intensity: float, source: StringName)
+signal camera_kick_requested(push: Vector3)  # heavy boss blows -> CameraRig: metres the view is shoved in the world, it springs back
 signal sfx_requested(sound_id: StringName, position: Vector3, priority: int)
 signal duck_requested(amount_db: float, duration: float)
 signal tutorial_step_completed(step_id: StringName)

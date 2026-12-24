@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bgo4u6r3o5su4"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/abyss_duelist/duelist_trap.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/abyss_duelist_seal.tres" id="2"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/void.tres" id="3"]
+
+[sub_resource type="PlaneMesh" id="Ground"]
+size = Vector2(1, 1)
+
+[node name="DuelistTrap" type="MeshInstance3D"]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("Ground")
+script = ExtResource("1")
+fx_look = ExtResource("3")

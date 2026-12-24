@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://j5d7ckfcec6s"]
+
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_light.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/strength = 1.1

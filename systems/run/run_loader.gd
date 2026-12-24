@@ -3,6 +3,8 @@ extends RefCounted
 ## Builds the RunConfig of a new run while the loading screen is up, and hands it to the
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
+# TODO(kiezroth): once a won ice map is kept in the save, open GameModeData.DARK_POINT in mode_unlocked() only after it
+# (and say so in mode.dark_point_locked).
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"
@@ -13,6 +15,8 @@ const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
 ## The co-op scenes, which hold the run scene as a child: a player's machine and the server.
 const COOP_SCENES: Array[String] = ["res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn"]
+## The dark point map's own run scene.
+const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
@@ -57,11 +61,18 @@ static func scene_path() -> String:
 	if tutorial and not lesson in PRACTICE:
 		return TUTORIAL_SCENE
 	var mode: StringName = _pending.mode.id if _pending != null else mode_id
-	return CAVE_SCENE if mode == GameModeData.CAVE and lesson == &"" else RUN_SCENE
+	if lesson != &"":
+		return RUN_SCENE
+	match mode:
+		GameModeData.CAVE:
+			return CAVE_SCENE
+		GameModeData.DARK_POINT:
+			return DARK_POINT_SCENE
+	return RUN_SCENE
 
 
 static func is_run_scene(path: String) -> bool:
-	return path == RUN_SCENE or path == CAVE_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE or path in COOP_SCENES
+	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE] or path in COOP_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.

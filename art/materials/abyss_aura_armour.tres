@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ym7upytlpdgr"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_aura.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 4
+shader = ExtResource("1_shader")
+shader_parameter/stand_off = 0.05
+shader_parameter/cracks = 1.7
+shader_parameter/crack_width = 0.09
+shader_parameter/rim_strength = 1.7
+shader_parameter/vein_strength = 1.3

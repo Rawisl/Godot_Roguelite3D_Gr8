@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://dksx6acwh7eil"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/offerling.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/offerling.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/models/offerling_model.tscn" id="4_model"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/offering.tres" id="8_look"]
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+fx_look = ExtResource("8_look")
+
+[node name="OfferlingModel" parent="Model" index="0" instance=ExtResource("4_model")]

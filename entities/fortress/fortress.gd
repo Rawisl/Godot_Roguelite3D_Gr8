@@ -185,6 +185,11 @@ func get_melee_slot_position(attacker: Node3D) -> Vector3:
 	return _melee_slots.position_for(attacker)
 
 
+## Radius of the circle units stand on to hit a round Fortress, 0 for a straight wall.
+func get_ring_radius() -> float:
+	return _melee_slots.ring_radius
+
+
 func get_free_melee_slots() -> int:
 	return _melee_slots.free_count()
 

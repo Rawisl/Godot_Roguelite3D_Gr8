@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://cr2tjfveuiqw8"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"meteor_caller"
+display_name_key = "enemy.meteor_caller"
+base_hp = 75
+base_damage = 14
+attack_interval = 4.5
+attack_range = 13.5
+move_speed = 2.6
+attack_windup = 0.8
+poise = 3
+sword_nudge = 1.0
+structure_damage_mult = 0.8
+spawn_cost = 4
+is_ranged = true
+aggro_range = 13.5
+target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
+gold_reward = 14
+prestige_reward = 3
+xp_value = 3

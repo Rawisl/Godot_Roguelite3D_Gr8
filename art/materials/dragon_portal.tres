@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bwu68m1dbbioy"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_portal.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/bright_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/noise_map = ExtResource("2_noise")

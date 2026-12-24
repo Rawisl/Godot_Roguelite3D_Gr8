@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="DemonRulesData" format=3 uid="uid://dgwv3ltnosj04"]
+
+[ext_resource type="Script" path="res://common/demon_rules_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")

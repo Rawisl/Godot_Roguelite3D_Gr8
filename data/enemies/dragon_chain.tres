@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://cqw06umtva2w3"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"dragon_chain"
+display_name_key = "enemy.dragon_chain"
+base_hp = 60
+move_speed = 0.0
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

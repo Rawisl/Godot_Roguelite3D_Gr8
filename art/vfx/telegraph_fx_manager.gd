@@ -26,6 +26,8 @@ const SHAPE_BOX := 2
 @export var heavy_swing_time := 0.6
 ## Seconds to fade out after the hit. Fades, never blinks.
 @export var fade_time := 0.15
+## Seconds before the hit in which the shape brightens: the moment to be gone.
+@export var last_call_time := 0.25
 ## Height above the given position, enough to stay above the floor.
 @export var ring_lift := 0.05
 ## Room outside the radius for the outline.
@@ -42,6 +44,13 @@ func _ready() -> void:
 	EventBus.band_telegraph_started.connect(_on_band_telegraph_started)
 	EventBus.telegraph_turned.connect(_on_telegraph_turned)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+
+
+## Lays a ring in each look at pos for the moment, so their shader is ready before an attack needs them (RunRehearsal).
+## clear() takes them away.
+func show_samples(pos: Vector3) -> void:
+	for kind: StringName in [&"", Enemy.SWING_MARK]:
+		_add_shape(kind, SHAPE_RING, pos, Vector3.FORWARD, 1.0, PI, 0.0, heavy_swing_time * 0.5)
 
 
 ## Number of telegraphs still on screen, fading ones included.
@@ -138,6 +147,8 @@ func _process(delta: float) -> void:
 		var progress: float = minf(ring.elapsed / ring.duration, 1.0)
 		var fade := 1.0 - clampf((ring.elapsed - ring.duration) / maxf(fade_time, 0.001), 0.0, 1.0)
 		ShaderParams.set_param(mesh, &"progress", progress)
+		var to_hit: float = ring.duration - ring.elapsed
+		ShaderParams.set_param(mesh, &"last_call", clampf(1.0 - to_hit / maxf(last_call_time, 0.001), 0.0, 1.0))
 		ShaderParams.set_param(mesh, &"fade", fade)
 		if fade <= 0.0:
 			mesh.queue_free()

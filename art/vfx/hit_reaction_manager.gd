@@ -12,11 +12,16 @@ extends Node
 ## Entities are found the way DamageNumberLayer finds them: every HealthComponent whose parent
 ## is in the enemy or commander group. Nothing is added to the entity scenes.
 ## Timers run on TimeManager's pausable real time: the same length at x2 and x3, held on Pause.
-## A mesh under a node in NO_FLASH_GROUP (below the entity, not counting the entity itself or its
-## ancestors) is not flashed: use it for effects attached to the entity.
+## Only the solid body flashes (is_body): text, sprites, particles and see-through or glowing meshes never do,
+## since the overlay would fill their whole flat shape with white. A solid mesh that is an effect goes under a
+## node in NO_FLASH_GROUP (below the entity, not counting the entity itself or its ancestors).
 
 ## Group for effect nodes attached to an entity whose meshes must not flash.
 const NO_FLASH_GROUP: StringName = &"no_hit_flash"
+## On a mesh whose material_override something borrows for a while (DarkVeil): the override it had before.
+const OWN_OVERRIDE_META: StringName = &"own_override"
+## On a shader: whether it draws a solid surface, so its code is read once.
+const SOLID_META: StringName = &"draws_solid"
 ## The managers' own group, for end_flashes.
 const GROUP: StringName = &"hit_reaction"
 
@@ -122,20 +127,70 @@ func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
 	return armour_sound if data != null and "id" in data and armoured_types.has(data.id) else bone_sound
 
 
-## Every mesh under target except those below a node in NO_FLASH_GROUP.
+## The body meshes of target.
 func _flash_meshes(target: Node3D) -> Array:
 	return body_meshes(target)
 
 
 ## Every mesh of the entity's own body under target, leaving out the meshes of effects attached to
-## it (below a node in NO_FLASH_GROUP). Other overlays on the body (the Frost tint) use it too, so
+## it (see is_body, or below a node in NO_FLASH_GROUP). Other overlays on the body (the Frost tint) use it too, so
 ## an effect's see-through mesh never gets a solid overlay that shows its shape.
 static func body_meshes(target: Node) -> Array:
 	var meshes: Array = []
 	for mesh in target.find_children("*", "GeometryInstance3D", true, false):
-		if not _under_no_flash(mesh, target):
+		if is_body(mesh) and not _under_no_flash(mesh, target):
 			meshes.append(mesh)
 	return meshes
+
+
+## True for a solid piece of a model. Text, sprites, particles and a mesh with a see-through, glowing or
+## camera-facing material are effects: an overlay ignores their texture and alpha and shows a flat white shape.
+static func is_body(geometry: GeometryInstance3D) -> bool:
+	if geometry is SpriteBase3D or geometry is Label3D:
+		return false
+	if geometry is GPUParticles3D or geometry is CPUParticles3D:
+		return false
+	var override := geometry.material_override
+	if geometry.has_meta(OWN_OVERRIDE_META):
+		override = geometry.get_meta(OWN_OVERRIDE_META) as Material
+	if override != null:
+		return _is_solid(override)
+	var instance := geometry as MeshInstance3D
+	if instance == null or instance.mesh == null:
+		return true
+	if instance.mesh is TextMesh:
+		return false
+	for surface in instance.mesh.get_surface_count():
+		var own := instance.get_surface_override_material(surface)
+		if not _is_solid(own if own != null else instance.mesh.surface_get_material(surface)):
+			return false
+	return true
+
+
+static func _is_solid(material: Material) -> bool:
+	var base := material as BaseMaterial3D
+	if base != null:
+		if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or base.no_depth_test:
+			return false
+		return base.blend_mode == BaseMaterial3D.BLEND_MODE_MIX and base.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED
+	var shaded := material as ShaderMaterial
+	if shaded == null or shaded.shader == null:
+		return true
+	if not shaded.shader.has_meta(SOLID_META):
+		shaded.shader.set_meta(SOLID_META, _draws_solid(shaded.shader.code))
+	return shaded.shader.get_meta(SOLID_META)
+
+
+## A dither (discard) still counts as solid: the toon body fades that way.
+static func _draws_solid(code: String) -> bool:
+	var see_through := RegEx.create_from_string("(?m)^(?!\\s*//).*(\\bALPHA\\s*[*+-]?=|\\bblend_(add|sub|mul|premul_alpha)\\b|\\bdepth_test_disabled\\b)")
+	if see_through.search(code) != null:
+		return false
+	for include in RegEx.create_from_string("(?m)^\\s*#include\\s+\"([^\"]+)\"").search_all(code):
+		var shared := load(include.get_string(1)) as ShaderInclude
+		if shared != null and not _draws_solid(shared.code):
+			return false
+	return true
 
 
 ## True when a node in NO_FLASH_GROUP sits between node and target (target itself is not checked).
