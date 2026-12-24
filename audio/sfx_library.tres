@@ -81,6 +81,7 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_siege_3.wav" id="combat_enemy_siege_3"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/boss_enraged.wav" id="combat_boss_enraged"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/stomp_windup.wav" id="combat_stomp_windup"]
+[ext_resource type="AudioStream" path="res://audio/sfx/shadow_dragon/eclipse_start.wav" id="shadow_eclipse_start"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
@@ -587,6 +588,16 @@ min_gap = 0.25
 max_instances = 2
 crowd = true
 
+[sub_resource type="Resource" id="sd0"]
+script = ExtResource("1_entry")
+id = &"shadow_eclipse"
+stream = ExtResource("shadow_eclipse_start")
+volume_db = -3.0
+priority = 2
+max_instances = 1
+duck_db = -9.0
+duck_time = 6.0
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble"), SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("h0"), SubResource("h1"), SubResource("h2"), SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("en0"), SubResource("en1"), SubResource("en2")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble"), SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("h0"), SubResource("h1"), SubResource("h2"), SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("en0"), SubResource("en1"), SubResource("en2"), SubResource("sd0")])
