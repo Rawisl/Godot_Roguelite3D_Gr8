@@ -675,6 +675,7 @@ debug.boss_lab.free,Boss tự đánh
 debug.boss_lab.immortal,Bất tử (chỉ huy và cổng)
 debug.boss_lab.slow,Quay chậm x0.3
 debug.boss_lab.demons,Thả 3 quỷ cạnh boss
+debug.boss_lab.kill,Cho boss chết
 debug.boss_lab.hint,"Enter: ra chiêu đang chọn. PageUp: ẩn, hiện bảng"
 debug.boss_lab.move,Ra chiêu
 debug.boss_lab.move_repeat,Lặp lại chiêu này
