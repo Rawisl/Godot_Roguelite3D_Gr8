@@ -56,6 +56,11 @@ func slash(heavy: bool) -> void:
 	_play(_strike, takes[_rng.randi() % takes.size()], -4.0 if heavy else -7.0, 1.0)
 
 
+## The bones creaking as it draws back to spring.
+func coil() -> void:
+	_play(_bones, HEAVY_SLASHES[0], -3.0, 0.55)
+
+
 ## The rolling body, share 0..1 of its top speed: louder and faster the faster it goes.
 func roll(share: float) -> void:
 	if share <= 0.05:

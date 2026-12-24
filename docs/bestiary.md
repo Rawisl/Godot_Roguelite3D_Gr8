@@ -208,7 +208,8 @@ Kháng: mỗi boss kháng một loại sát thương. Loại bị kháng nhận 
 
 - **Danh hiệu:** Pháo Đài Bất Diệt
 - **Lore:** Bulwark là con Lính bộ mạnh nhất trong lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời hắn chưa từng nếm mùi thất bại, trong đầu chỉ còn bạo lực và chém giết. Hắn là pháo đài đúng nghĩa của Quân đoàn.
-- **Đợt xuất hiện:** Wave 5, 15, 25 (từ wave 31, mọi wave boss đều là Bulwark)
+- **Tên và ngoại hình:** Phá Thành (wave 5: búa công thành, cọc gãy trên lưng), Thiết Bích (wave 15: khiên cổng thành, áo choàng), Đồ Tể (wave 25: kiếm cắm lưng, rìu lớn)
+- **Đợt xuất hiện:** Wave 5, 15, 25 (từ wave 31, mọi wave boss đều là một trong ba con này)
 - **Máu giáp:** 900 gốc (wave 5: 1231 · wave 15: 2437 · wave 25: 4183)
 - **Máu lõi:** 700 gốc (wave 5: 958 · wave 15: 1896 · wave 25: 3254)
 - **Đồng hồ Cuồng nộ:** 90 s (wave 5) · 96 s (wave 15) · 102 s (wave 25)

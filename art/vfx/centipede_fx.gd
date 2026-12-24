@@ -17,15 +17,6 @@ extends Node3D
 @export var eye_glow_rise_time: float = 0.8
 ## Seconds after the roar starts before the eye sparks begin.
 @export var eye_sparks_delay: float = 0.15
-## The body glow when a roll ends: seconds to rise, to hold, to fall.
-@export var body_glow_rise: float = 0.15
-@export var body_glow_hold: float = 0.6
-@export var body_glow_fall: float = 0.23
-## Overlay material that lights the whole body; needs a uniform named "glow"; bind() gives the boss its own copy.
-@export var body_glow_material: Material = preload("res://art/materials/boss_roll_body_glow.tres")
-
-var _body_mesh: MeshInstance3D
-var _body_glow: ShaderMaterial
 
 @onready var _vfx_player: AnimationPlayer = $VfxPlayer
 @onready var _eyes: Array[MeshInstance3D] = [%EyeL, %EyeR]
@@ -45,9 +36,9 @@ func _ready() -> void:
 	_apply_rest_values()
 
 
-## Points every bone attachment at the model's skeleton and puts the glow overlay on the body
-## mesh. Call once, after the model is in the tree.
-func bind(skeleton: Skeleton3D, body_mesh: MeshInstance3D) -> void:
+## Points every bone attachment at the model's skeleton. Call once,
+## after the model is in the tree.
+func bind(skeleton: Skeleton3D) -> void:
 	for node in find_children("*", "BoneAttachment3D", true, false):
 		var attachment := node as BoneAttachment3D
 		attachment.use_external_skeleton = true
@@ -57,12 +48,6 @@ func bind(skeleton: Skeleton3D, body_mesh: MeshInstance3D) -> void:
 			skeleton.skeleton_updated.connect(attachment.on_skeleton_update)
 		# A skeleton at rest sends no update, so place the attachment on its bone now.
 		attachment.on_skeleton_update()
-	_body_mesh = body_mesh
-	if _body_mesh != null:
-		# Each boss lights its own copy, so another boss sharing the export does not glow with it.
-		_body_glow = body_glow_material.duplicate() as ShaderMaterial
-		_body_mesh.material_overlay = _body_glow
-	set_body_glow(0.0)
 
 
 ## Plays the blade clip of a strike (la1_vfx, la2_vfx, la3_vfx, combo_vfx) at the boss's
@@ -91,14 +76,13 @@ func resume_slash(at_time: float, speed: float = 1.0) -> void:
 	_vfx_player.seek(at_time, true)
 
 
-## Stops every effect: blade glow, sparks, eyes, speed lines, body glow and the spit.
+## Stops every effect: blade glow, sparks, eyes, speed lines and the spit.
 func stop_all() -> void:
 	_vfx_player.stop()
 	_reset_blades()
 	set_eye_glow(0.0)
 	set_eye_sparks(false)
 	set_speed_lines(0.0)
-	set_body_glow(0.0)
 	set_spit_emitting(false)
 
 
@@ -117,11 +101,6 @@ func set_eye_sparks(on: bool) -> void:
 
 func set_speed_lines(value: float) -> void:
 	ShaderParams.set_param(_speed_lines, &"intensity", value)
-
-
-func set_body_glow(value: float) -> void:
-	if _body_glow != null:
-		_body_glow.set_shader_parameter(&"glow", value)
 
 
 func set_spit_emitting(on: bool) -> void:

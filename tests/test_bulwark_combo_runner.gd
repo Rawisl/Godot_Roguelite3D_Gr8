@@ -68,6 +68,8 @@ func _make_bulwark() -> Bulwark:
 	bulwark.spawn_grace = false
 	bulwark.spawn_wave = 25  # third appearance: every move unlocked
 	bulwark.is_in_spawn_zone = false
+	# The first style's stakes have their own runner (test_boss_skills_runner).
+	bulwark._stakes.throw_cooldown_left = INF
 	return bulwark
 
 

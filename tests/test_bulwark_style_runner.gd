@@ -46,7 +46,6 @@ func _ready() -> void:
 	await test_charge()
 	await test_shield_rush()
 	await test_strips_cover_hits()
-	await test_absorb()
 	await test_spin()
 	await test_axe_throw()
 	await test_axe_freed_mid_throw()
@@ -61,7 +60,8 @@ func _ready() -> void:
 func test_gear_is_exported() -> void:
 	var presets := ConfigFile.new()
 	assert_true(presets.load("res://export_presets.cfg") == OK, "The export presets load")
-	var gear := FileAccess.get_file_as_string("res://entities/enemy/bulwark_gear.gd")
+	var gear := FileAccess.get_file_as_string("res://entities/enemy/bulwark_gear.gd") \
+			+ FileAccess.get_file_as_string("res://entities/enemy/looks/boss_looks.gd")
 	var preload_path := RegEx.create_from_string('preload\\("res://([^"]+)"\\)')
 	var missing: Array[String] = []
 	for section in presets.get_sections():
@@ -146,20 +146,26 @@ func test_looks() -> void:
 	var plain := _make(Bulwark.Style.MACE)
 	var height := plain.get_model_height()
 	_done([plain])
-	for style in [Bulwark.Style.SHIELD, Bulwark.Style.BUTCHER]:
+	for style in [Bulwark.Style.MACE, Bulwark.Style.SHIELD, Bulwark.Style.BUTCHER]:
 		var boss := _make(style)
-		assert_true(boss._gear.held_visible(), "Style %d holds its weapon" % style)
+		var look := BossLooks.BULWARKS[style]
+		assert_true(boss._gear.held_visible() == (style != Bulwark.Style.MACE), "Style %d and the weapon it can lose" % style)
+		assert_true(is_instance_valid(boss._gear._hammer) == (style == Bulwark.Style.MACE), "Style %d and the hammer" % style)
 		assert_true(is_equal_approx(boss.get_model_height(), height), "Style %d stomps where the mace one does" % style)
 		assert_true(boss._gear._mace.visible == (style == Bulwark.Style.SHIELD), "Style %d and the mace" % style)
 		var body := boss.find_children("*Body", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		var tint: Color = (body.material_override as ShaderMaterial).get_shader_parameter(&"cloth_color")
-		assert_true(tint.r > tint.g * 2.0, "Style %d is red" % style)
+		assert_true((body.material_override as ShaderMaterial).get_shader_parameter(&"albedo_texture")
+				== BossLooks.material(look).get_shader_parameter(&"albedo_texture"), "Style %d wears the colours of %s" % [style, look])
+		var worn: int = boss._gear._worn.size()
+		boss._gear.wear(style)
+		assert_true(worn > 0 and boss._gear._worn.size() == worn, "Style %d put on twice is worn once" % style)
 		boss.enter_enrage()
 		assert_true((body.material_override as ShaderMaterial).get_shader_parameter(&"glow_energy") > 0.0,
 				"Style %d glows when enraged" % style)
+		assert_true(float(BossLooks.material(look).get_shader_parameter(&"glow_energy")) == 0.0
+				if BossLooks.material(look).get_shader_parameter(&"glow_energy") != null else true,
+				"The shared paint of %s is left alone" % look)
 		_done([boss])
-	assert_true(BulwarkGear.BASE_MATERIAL.get_shader_parameter(&"cloth_color") in [null, Color.WHITE],
-			"The shared skeleton material is left alone")
 
 
 func test_shield_block() -> void:
@@ -187,6 +193,8 @@ func test_shield_block() -> void:
 func test_shield_bash() -> void:
 	var boss := _make(Bulwark.Style.SHIELD)
 	var cmd := _commander(Vector3(0, 0, 2.5))
+	# No march in the way here.
+	boss._march.cooldown_left = 99.0
 	await _settle()
 	assert_true(boss._pick_special() == &"", "No bash before the shield is hit")
 	for i in 3:
@@ -255,6 +263,8 @@ func test_shield_rush() -> void:
 	var boss := _make(Bulwark.Style.SHIELD)
 	var data := boss.data as BossData
 	var cmd := _commander(Vector3(0, 0, 6))
+	# No march in the way here.
+	boss._march.cooldown_left = 99.0
 	await _settle()
 	boss.provoked_by_player = true
 	assert_true(boss._pick_special() == Bulwark.MOVE_RUSH, "The shield rushes a commander at 6 m")
@@ -310,36 +320,6 @@ func test_axe_freed_mid_throw() -> void:
 	assert_true(axe.is_queued_for_deletion(), "and goes with a boss that is freed mid-throw")
 
 
-func test_absorb() -> void:
-	var boss := _make(Bulwark.Style.SHIELD)
-	var data := boss.data as BossData
-	var cmd := _commander(Vector3(0, 0, -3))
-	var tower := Node3D.new()
-	add_child(tower)
-	await _settle()
-	boss.provoked_by_player = true
-	assert_true(boss._pick_special() != Bulwark.MOVE_ABSORB, "Nothing to heal, no absorb")
-	_hit(boss, cmd, 400)
-	assert_true(boss._pick_special() == Bulwark.MOVE_ABSORB, "A hurt shield bearer absorbs")
-	boss.play_absorb()
-	_run(boss, data.absorb_windup + 0.1)
-	var before := boss.health.hp
-	boss.provoked_by_player = false
-	boss.provoked_timer = 0.0
-	assert_true(_hit(boss, cmd, 50) == 0 and boss.health.hp == before + 50, "50 damage of the commander heals 50")
-	assert_true(boss.provoked_by_player and is_equal_approx(boss.provoked_timer, GameConfig.aggro_duration),
-			"and the boss remembers who hits it")
-	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL, tower)) == 0
-			and boss.health.hp == before + 50, "A tower neither hurts nor heals it")
-	_hit(boss, cmd, 5000)
-	assert_true(boss.current_armor_hp == boss.max_armor_hp and boss.health.hp == boss.health.max_hp, "It never heals past full")
-	_run(boss, data.absorb_duration - 0.4)
-	assert_true(boss.is_absorbing() and boss.global_position.length() < 0.01, "It stands still to the end")
-	_run(boss, 0.5)
-	assert_true(not boss.is_absorbing() and _hit(boss, cmd, 50) == 50, "After 5 seconds hits hurt again")
-	_done([boss, cmd, tower])
-
-
 func test_spin() -> void:
 	var ground := _body(1, Vector3(60, 1, 60), Vector3(0, -0.5, 0))
 	var boss := _make(Bulwark.Style.BUTCHER)
@@ -391,7 +371,11 @@ func test_armor_break() -> void:
 	var cmd := _commander(Vector3(0, 0, 3))
 	await _settle()
 	shield._start_armor_break_transition()
-	assert_true(not shield.has_shield() and not shield._gear.held_visible(), "The armour break takes the shield")
+	assert_true(not shield.has_shield(), "The armour break takes the shield at once")
+	assert_true(shield._gear.held_visible(), "It leaves the hand as the armour bursts, not before")
+	shield.crack_break()
+	shield.burst_break()
+	assert_true(not shield._gear.held_visible(), "and then it is gone")
 	assert_true(_hit(shield, cmd) == 100, "No shield, no block")
 	assert_true(shield.build_situation().combo_unlocked, "Without it the combo is always unlocked")
 	var butcher := _make(Bulwark.Style.BUTCHER)

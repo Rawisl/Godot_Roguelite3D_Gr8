@@ -1,8 +1,13 @@
 class_name Bulwark
-extends BossEnemy
+extends StagedBoss
 # TODO(Ender-Via): move the structure pick into BulwarkBrain as a scored action so _find_best_target only reads the result and no longer changes push state or uses the AI roll.
 
 const WALK_ANIM_BASE_SPEED: float = 1.42
+const BreakClips := preload("res://entities/enemy/cutscene/break_clips.gd")
+## Each style's own armour break (clip and effect), in the order of Style.
+const BREAKS := [preload("res://entities/enemy/cutscene/gatebreaker_break.gd"),
+		preload("res://entities/enemy/cutscene/iron_wall_break.gd"),
+		preload("res://entities/enemy/cutscene/butcher_break.gd")]
 const STRIKE_FX := preload("res://art/vfx/bulwark_strike_fx.gd")
 var _strike_fx: STRIKE_FX
 
@@ -72,20 +77,18 @@ const SLAM_TRAIL_START := 0.8
 
 enum ComboStep { NONE = -1, SLASH = 0, STAB = 1, SLAM = 2 }
 
-## How this Bulwark looks and fights: the mace, the mace and a shield, or a great axe. The first,
-## second and third time a run meets it, in that order; random past victory_wave.
+## Its three arms, met in this order, one each time, and at random past victory_wave: a hammer with
+## stakes (BulwarkStakes), a mace with a shield, a great axe.
 enum Style { MACE, SHIELD, BUTCHER }
 const MOVE_BASH: StringName = &"bash"
 const MOVE_CHARGE: StringName = &"charge"
 ## The shield's dash and its stand behind the raised shield, the axe's whirl and its throw.
 const MOVE_RUSH: StringName = &"rush"
-const MOVE_ABSORB: StringName = &"absorb"
 const MOVE_SPIN: StringName = &"spin"
 const MOVE_THROW: StringName = &"throw"
 const BASH_ID: int = 16
 const CHARGE_ID: int = 17
 const RUSH_ID: int = 18
-const ABSORB_ID: int = 19
 const SPIN_ID: int = 20
 const THROW_ID: int = 21
 ## Clip second of the slash with the arm stretched out: the pose the whirl holds.
@@ -125,13 +128,18 @@ var _bash_pending := false
 var bash_cooldown_left: float = 0.0
 var charge_cooldown_left: float = 0.0
 var rush_cooldown_left: float = 0.0
-var absorb_cooldown_left: float = 0.0
 var spin_cooldown_left: float = 0.0
 var throw_cooldown_left: float = 0.0
 ## Front attacks since the last whirl.
 var _melee_since_spin := 0
 ## The last of charge and throw, so the two take turns.
 var _last_ranged: StringName = &""
+## The Gatebreaker's stakes and what he does with them.
+var _stakes := BulwarkStakes.new(self)
+var _march := BulwarkMarch.new(self)
+var _rally := BulwarkRally.new(self)
+var _gore := BulwarkGore.new(self)
+var _tremor := BulwarkTremor.new(self)
 var _spin_center := Vector3.INF
 var _model_yaw := NAN
 var _axe_from := Vector3.ZERO
@@ -226,6 +234,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		return 0
 	var blocked := info != null and blocks_hit(info)
 	var dealt := super.take_damage(damage_input, p_damage_type)
+	if info != null and dealt > 0:
+		_march.feed(info)
 	if blocked and dealt > 0 and has_shield():
 		_on_blocked()
 	if info != null and not info.is_dot and _is_commander(info.source):
@@ -233,10 +243,9 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	return dealt
 
 
-## True while no hit gets through: the whirl, and the stand behind the raised shield. Only true
-## damage (a Hazard pillar, a fall) still does.
+## True while no hit gets through: the whirl. Only true damage (a Hazard pillar, a fall) still does.
 func is_untouchable() -> bool:
-	return is_spinning() or is_absorbing()
+	return is_spinning()
 
 
 func is_spinning() -> bool:
@@ -245,41 +254,13 @@ func is_spinning() -> bool:
 			and _special_time < boss_data.spin_windup + boss_data.spin_duration
 
 
-func is_absorbing() -> bool:
-	var boss_data := data as BossData
-	return _special == MOVE_ABSORB and _special_time >= boss_data.absorb_windup
-
-
-## A hit that does nothing: one of the commander's says so, or heals a boss that absorbs.
+## A hit that does nothing: one of the commander's says so.
 func _refuse_hit(info: DamageInfo) -> void:
 	if info == null or not info.is_from_commander():
 		return
 	_remember_attacker(info)
-	if is_spinning():
-		if not info.is_dot:
-			EventBus.damage_immune.emit(self, info)
-		return
-	_heal(DamageCalc.resolve(info, self))
-	if info.is_dot:
-		return
-	_gear.kick_bubble()
-	if _block_sound_left <= 0.0:
-		_block_sound_left = BLOCK_SOUND_GAP
-		EventBus.bulwark_sfx.emit(get_instance_id(), &"block")
-
-
-## Gives HP back to the layer that is being hit: the armour while it stands, the core after.
-func _heal(amount: int) -> void:
-	if amount <= 0:
-		return
-	if current_phase == Enums.BossPhase.ARMORED:
-		current_armor_hp = mini(max_armor_hp, current_armor_hp + amount)
-	else:
-		current_core_hp = mini(max_core_hp, current_core_hp + amount)
-	if health != null:
-		health.hp = current_core_hp + current_armor_hp
-		health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	if not info.is_dot:
+		EventBus.damage_immune.emit(self, info)
 
 
 func _roll_retaliation(cmd: Node3D) -> void:
@@ -314,6 +295,13 @@ func _exit_tree() -> void:
 	# A thrown axe is its parent's child, not its own, and would stay when the boss is freed mid-throw.
 	if _gear != null:
 		_gear.catch_axe()
+	_stakes.clear_field(true)
+	_march.cut()
+	_rally.cut()
+	_gore.cut()
+	_tremor.cut()
+	if _gear != null:
+		_gear.drop_lost_axe()
 
 
 func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave_num: int = 1, p_scale_config: ScaleConfig = null) -> void:
@@ -325,15 +313,13 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 func _pick_style() -> Style:
 	if forced_style >= 0:
 		return forced_style as Style
-	if practice_boss or spawn_wave <= 0:
+	if practice_boss:
 		return Style.MACE
-	if spawn_wave > GameConfig.victory_wave:
-		var rng := RandomNumberGenerator.new()
-		var run_state := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
-		var run_seed := int(run_state.run_seed) if run_state != null and "run_seed" in run_state else 0
-		rng.seed = hash([run_seed, "bulwark_style", spawn_wave])
-		return rng.randi_range(0, Style.size() - 1) as Style
-	return clampi(get_appearance() - 1, 0, Style.size() - 1) as Style
+	return BossLooks.BULWARKS.find(BossLooks.of(&"bulwark", spawn_wave)) as Style
+
+
+func get_name_key() -> String:
+	return BossLooks.look_name_key(BossLooks.BULWARKS[style])
 
 
 func _set_style(value: Style) -> void:
@@ -343,6 +329,11 @@ func _set_style(value: Style) -> void:
 	# A boss that never had armour keeps its weapon: there is no break to lose it in.
 	_gear_broken = style != Style.MACE and phase_broken and not armorless
 	_gear.wear(style)
+	_stakes.reset()
+	_march.reset()
+	_rally.reset()
+	_gore.reset()
+	_tremor.reset()
 	if _gear_broken:
 		_gear.break_off(self, true)
 	if is_enraged:
@@ -361,12 +352,23 @@ func is_unarmed() -> bool:
 	return style == Style.BUTCHER and _gear_broken
 
 
-func _break_gear() -> void:
+func lost_gate() -> bool:
+	return style == Style.SHIELD and _gear_broken
+
+
+## The weapon is lost for good, and what the boss can do changes at once. keep_in_hand leaves it
+## there to be seen until the break throws it off (_burst).
+func _break_gear(keep_in_hand: bool = false) -> void:
 	if _gear_broken or style == Style.MACE or _gear == null:
 		return
 	_gear_broken = true
 	_bash_pending = false
 	_blocked_hits = 0
+	# The move that comes with the loss waits a breath from here.
+	_gore.reset()
+	_tremor.reset()
+	if keep_in_hand:
+		return
 	_gear.break_off(self)
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"shield_break" if style == Style.SHIELD else &"axe_throw")
 
@@ -403,6 +405,10 @@ func blocks_hit(info: DamageInfo) -> bool:
 
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var mult := super.get_taken_mult(info)
+	# Towers' shots break on the gate while he marches behind it.
+	if info != null and info.typeless and _march.is_guarding():
+		_march.take_shot()
+		return 0.0
 	if info != null and blocks_hit(info):
 		mult *= (data as BossData).block_damage_mult
 	return mult
@@ -448,9 +454,14 @@ func _process(delta: float) -> void:
 	bash_cooldown_left = maxf(0.0, bash_cooldown_left - delta)
 	charge_cooldown_left = maxf(0.0, charge_cooldown_left - delta)
 	rush_cooldown_left = maxf(0.0, rush_cooldown_left - delta)
-	absorb_cooldown_left = maxf(0.0, absorb_cooldown_left - delta)
 	spin_cooldown_left = maxf(0.0, spin_cooldown_left - delta)
 	throw_cooldown_left = maxf(0.0, throw_cooldown_left - delta)
+	_stakes.cool_down(delta)
+	_march.cool_down(delta)
+	_rally.cool_down(delta)
+	_gore.cool_down(delta)
+	_tremor.cool_down(delta)
+	_stakes.watch(delta)
 	_block_memory_left = maxf(0.0, _block_memory_left - delta)
 	if _block_memory_left <= 0.0:
 		_blocked_hits = 0
@@ -647,12 +658,20 @@ func _start_move(move: StringName) -> void:
 			_begin_charge(true)
 		MOVE_RUSH:
 			_begin_rush(true)
-		MOVE_ABSORB:
-			_begin_absorb(true)
 		MOVE_SPIN:
 			_begin_spin(true)
 		MOVE_THROW:
 			_begin_throw(true)
+		BulwarkStakes.THROW, BulwarkStakes.HAMMER:
+			_stakes.begin(move, true)
+		BulwarkMarch.MARCH:
+			_march.begin(true)
+		BulwarkRally.RALLY:
+			_rally.begin(true)
+		BulwarkGore.GORE:
+			_gore.begin(true)
+		BulwarkTremor.TREMOR:
+			_tremor.begin(true)
 		MOVE_TRIPLE:
 			play_triple_stomp(true)
 		MOVE_COMBO:
@@ -1320,10 +1339,15 @@ func _lock_swing_area() -> void:
 
 func _sized_fields() -> Array[StringName]:
 	return [&"bash_range", &"charge_min_distance", &"charge_max_distance", &"charge_width",
-		&"rush_min_distance", &"rush_max_distance", &"rush_width", &"absorb_distance",
-		&"spin_radius", &"axe_throw_min_distance", &"axe_throw_max_distance", &"axe_throw_width",
-		&"attack_range", &"stomp_radius", &"stomp_forward_offset_heights", &"retaliate_stomp_radius", &"stomp_hit_height", &"swing_hit_height",
-		&"combo_slash_range", &"combo_stab_range", &"combo_stab_width"]
+		&"rush_min_distance", &"rush_max_distance", &"rush_width", &"spin_radius",
+		&"axe_throw_min_distance", &"axe_throw_max_distance", &"axe_throw_width",
+		&"stake_throw_min_distance", &"stake_throw_max_distance", &"stake_reach", &"stake_radius",
+		&"march_distance", &"march_reach", &"march_shove_reach", &"march_slam_radius", &"rally_distance",
+		&"rally_space", &"rally_slide", &"gore_distance", &"gore_length", &"gore_width",
+		&"gore_axe_offset", &"gore_axe_reach", &"tremor_distance", &"tremor_inner", &"tremor_outer",
+		&"hammer_reach", &"split_length", &"split_width", &"attack_range", &"stomp_radius",
+		&"stomp_forward_offset_heights", &"retaliate_stomp_radius", &"stomp_hit_height",
+		&"swing_hit_height", &"combo_slash_range", &"combo_stab_range", &"combo_stab_width"]
 
 
 ## Nodes the slash sector or the stab box touches, laid out from the locked origin and facing
@@ -1716,7 +1740,66 @@ func _start_armor_break_transition() -> void:
 		return
 	super._start_armor_break_transition()
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"armor_break")
-	_break_gear()
+	_break_gear(true)
+
+
+func _physics_process(delta: float) -> void:
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	if _tick_enrage_show(delta, scaled):
+		return
+	super(delta)
+	if not is_dead:
+		_tick_break(scaled)
+
+
+# --- The armour break, staged (StagedBoss) -----------------------------------------------------
+
+func break_style() -> StringName:
+	return BREAKS[style].STYLE
+
+
+func break_burst_at() -> float:
+	return BREAKS[style].BURST
+
+
+func _play_break() -> void:
+	var skeleton := find_child("Skeleton3D", true, false) as Skeleton3D
+	if anim_player == null or skeleton == null:
+		return
+	var clip := BreakClips.make(anim_player, skeleton, break_style(), BREAKS[style].recipe())
+	if clip == &"":
+		return
+	anim_player.speed_scale = 1.0
+	anim_player.play(clip, 0.15)
+
+
+func _new_break_fx() -> BreakFx:
+	return BREAKS[style].new()
+
+
+func _break_can_start() -> bool:
+	return not is_swinging()
+
+
+func _settle_clip() -> StringName:
+	return _idle_clip()
+
+
+## The weapon it lost leaves its hand as the armour does; the break's own sound carries it.
+func _burst() -> void:
+	throw_axe_now()
+
+
+## Lets go of what the break took, if it is still in its hand: Do Te's break throws the axe before
+## the armour goes.
+func throw_axe_now() -> void:
+	if _gear_broken and _gear != null and _gear.held_visible():
+		_gear.break_off(self)
+
+
+## Where the thrown axe is, for the break's camera; INF without one.
+func thrown_axe_at() -> Vector3:
+	return _gear.lost_axe_at() if _gear != null else Vector3.INF
 
 
 func _on_transition_finished() -> void:
@@ -1731,6 +1814,11 @@ func _on_died() -> void:
 		var burst := STRIKE_FX.new()
 		get_parent().add_child(burst)
 		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged, scale.x)
+		_stakes.clear_field()
+		_march.cut()
+		_rally.cut()
+		_gore.cut()
+		_tremor.cut()
 	super._on_died()
 
 
@@ -1739,7 +1827,7 @@ func _on_died() -> void:
 ## The style move the boss would start now, empty when neither is possible.
 func _pick_special() -> StringName:
 	var boss_data := data as BossData
-	if boss_data == null or style == Style.MACE or is_dead or spawn_grace or push_commit_left > 0.0:
+	if boss_data == null or practice_boss or is_dead or spawn_grace or push_commit_left > 0.0:
 		return &""
 	var cmd := _get_valid_commander()
 	if cmd == null:
@@ -1756,13 +1844,20 @@ func _pick_special() -> StringName:
 	# A commander that hit it lately is gone for from farther than the usual leash.
 	if not (provoked_by_player or _is_engaged(cmd)):
 		return &""
+	if style == Style.MACE:
+		return _stakes.pick(cmd, dist)
+	if is_unarmed():
+		return _gore.pick(dist)
+	if lost_gate():
+		return _tremor.pick(dist)
 	if has_shield():
-		if absorb_cooldown_left <= 0.0 and dist <= boss_data.absorb_distance \
-				and get_hp_fraction() < boss_data.absorb_hp_threshold:
-			return MOVE_ABSORB
+		if _march.pick(dist) != &"":
+			return BulwarkMarch.MARCH
 		if rush_cooldown_left <= 0.0 and dist >= boss_data.rush_min_distance and dist <= boss_data.rush_max_distance:
 			return MOVE_RUSH
 	if has_axe():
+		if _rally.pick(dist) != &"":
+			return BulwarkRally.RALLY
 		if spin_cooldown_left <= 0.0 and _melee_since_spin >= boss_data.spin_after_melee \
 				and dist <= boss_data.spin_radius:
 			return MOVE_SPIN
@@ -1909,35 +2004,6 @@ func _tick_rush() -> void:
 		EventBus.screen_shake_requested.emit(0.35, &"stomp")
 		_play_special_clip(CLIP_BLOCK_ATTACK, _combo_speed())
 	if _special_time >= boss_data.rush_windup + _charge_dash_time + boss_data.rush_recovery:
-		_finish_special()
-
-
-## Absorb: stands still behind the raised shield for absorb_duration.
-func play_absorb() -> void:
-	_begin_absorb(false)
-
-
-func _begin_absorb(from_ai: bool) -> void:
-	var boss_data := data as BossData
-	if is_dead or boss_data == null:
-		return
-	_begin_special(MOVE_ABSORB, ABSORB_ID, from_ai)
-	absorb_cooldown_left = boss_data.absorb_windup + boss_data.absorb_duration + boss_data.absorb_cooldown
-	attack_step_started.emit(ABSORB_ID, &"ABSORB", CLIP_BLOCKING, boss_data.absorb_windup + boss_data.absorb_duration)
-	_play_special_clip(CLIP_BLOCKING, 1.0)
-
-
-func _tick_absorb() -> void:
-	var boss_data := data as BossData
-	if _special_time < boss_data.absorb_windup:
-		return
-	if _special_hits_done == 0:
-		_special_hits_done = 1
-		_gear.show_bubble(self)
-		EventBus.bulwark_sfx.emit(get_instance_id(), &"block")
-	if anim_player != null and not anim_player.is_playing() and anim_player.has_animation(CLIP_BLOCKING):
-		anim_player.play(CLIP_BLOCKING)
-	if _special_time >= boss_data.absorb_windup + boss_data.absorb_duration:
 		_finish_special()
 
 
@@ -2096,6 +2162,47 @@ func _cut_with_axe(from: Vector3, to: Vector3) -> void:
 			attack_hit.emit(THROW_ID, &"AXE_THROW", [target])
 
 
+## The Gatebreaker throws a stake off his back at the commander.
+func play_stake_throw() -> void:
+	_stakes.begin(BulwarkStakes.THROW, false)
+
+
+## The Gatebreaker runs up to a stake and splits the ground with it.
+func play_stake_hammer() -> void:
+	_stakes.begin(BulwarkStakes.HAMMER, false)
+
+
+## The Butcher throws his axe at the commander, who sends it back.
+func play_axe_rally() -> void:
+	_rally.begin(false)
+
+
+## The Butcher, armour gone: he drives the axe into the ground and charges bare-handed.
+func play_axe_gore() -> void:
+	_gore.begin(false)
+
+
+## The Iron Wall, gate gone: a run of blows on the ground.
+func play_gate_tremor() -> void:
+	_tremor.begin(false)
+
+
+## The Iron Wall marches on behind his gate.
+func play_gate_march() -> void:
+	_march.begin(false)
+
+
+## Patches up a share of his armour, while he still has it.
+func regain_armor(share: float) -> void:
+	if is_dead or phase_broken or current_phase != Enums.BossPhase.ARMORED:
+		return
+	current_armor_hp = mini(max_armor_hp, current_armor_hp + roundi(max_armor_hp * share))
+	if health != null:
+		health.hp = current_core_hp + current_armor_hp
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+
+
 ## Puts back what a style move changed on the body, whether it ran out or was cut short.
 func _end_special_looks() -> void:
 	_spin_center = Vector3.INF
@@ -2107,8 +2214,17 @@ func _end_special_looks() -> void:
 			model.rotation.y = _model_yaw
 		_model_yaw = NAN
 		_gear.set_spin_glow(false)
-	_gear.hide_bubble()
 	_gear.catch_axe()
+	if _special in [BulwarkStakes.THROW, BulwarkStakes.HAMMER]:
+		_stakes.cut()
+	elif _special == BulwarkMarch.MARCH:
+		_march.cut()
+	elif _special == BulwarkRally.RALLY:
+		_rally.cut()
+	elif _special == BulwarkGore.GORE:
+		_gore.cut()
+	elif _special == BulwarkTremor.TREMOR:
+		_tremor.cut()
 
 
 func _clamp_to_navmesh(point: Vector3) -> Vector3:
@@ -2126,19 +2242,27 @@ func _tick_special(delta: float) -> void:
 	if is_dead or (_special_from_ai and current_state != Enums.EnemyState.ATTACK):
 		stop_attack_sequence()
 		return
-	# The whirl and the absorb last their seconds in every phase; the strikes speed up with it.
-	_special_time += delta * (1.0 if _special in [MOVE_ABSORB, MOVE_SPIN] else _combo_speed())
+	# The whirl lasts its seconds in every phase; the strikes speed up with it.
+	_special_time += delta * (1.0 if _special == MOVE_SPIN else _combo_speed())
 	match _special:
 		MOVE_BASH:
 			_tick_bash()
 		MOVE_RUSH:
 			_tick_rush()
-		MOVE_ABSORB:
-			_tick_absorb()
 		MOVE_SPIN:
 			_tick_spin(delta)
 		MOVE_THROW:
 			_tick_throw()
+		BulwarkStakes.THROW, BulwarkStakes.HAMMER:
+			_stakes.tick(delta)
+		BulwarkMarch.MARCH:
+			_march.tick(delta)
+		BulwarkRally.RALLY:
+			_rally.tick(delta)
+		BulwarkGore.GORE:
+			_gore.tick(delta)
+		BulwarkTremor.TREMOR:
+			_tremor.tick(delta)
 		_:
 			_tick_charge()
 
@@ -2259,6 +2383,8 @@ func _hit_sector(reach: float, arc_deg: float, damage: int, knockback: float) ->
 func _finish_special() -> void:
 	var from_ai := _special_from_ai
 	var attack_id := current_attack_id
+	# The phase-two moves end on an opening of their own: no long pause on top of it.
+	var heavy := _special != BulwarkGore.GORE and _special != BulwarkTremor.TREMOR
 	_end_special_looks()
 	_special = &""
 	_special_from_ai = false
@@ -2269,7 +2395,7 @@ func _finish_special() -> void:
 		anim_player.speed_scale = 1.0
 		anim_player.play(_idle_clip(), 0.2)
 	if from_ai:
-		_hand_back_to_attack_state(_combo_speed(), true)
+		_hand_back_to_attack_state(_combo_speed(), heavy)
 
 
 ## Returns every node the stomp damaged.

@@ -54,7 +54,7 @@ loading.tip.1,Sửa Fortress trong lúc chuẩn bị để giữ máu thành
 loading.fallen.title,Những người nằm lại
 loading.fallen.fact,"Sau mỗi đợt quân, người gác thành đi dọc chiến tuyến để tìm dấu hiệu của những người đã ngã xuống. Có hôm, thứ mang về chỉ là một mảnh giáp."
 loading.bulwark.title,Pháo Đài Bất Diệt
-loading.bulwark.fact,"Bulwark có một điểm yếu ngay dưới lớp giáp. Khi giáp vỡ, hắn khựng lại và để lộ lõi. Đó là lúc tốt nhất để dồn đòn."
+loading.bulwark.fact,"Thiết Bích có một điểm yếu ngay dưới lớp giáp. Khi giáp vỡ, hắn khựng lại và để lộ lõi. Đó là lúc tốt nhất để dồn đòn."
 loading.bomb_squad.title,Đội cảm tử
 loading.bomb_squad.fact,"Khi đội cảm tử chạy sát nhau, hãy coi cả nhóm như một mồi nổ đang lao tới. Lùi khỏi đường chạy của chúng trước khi quay lại phản công."
 loading.sword_training.title,Bài tập đầu tiên
@@ -151,9 +151,18 @@ enemy.cave_brood,Kén quỷ
 enemy.cave_anchor,Vật tế
 enemy.cave_anchor_cocoon,Kén tế
 enemy.cave_anchor_crystal,Tinh thể khoá trụ
+enemy.siege_stake,Cọc công thành
 enemy.undead,Xác sống
 enemy.brute,Lực sĩ
 enemy.bulwark,Bulwark
+boss.look.gatebreaker,Phá Thành
+boss.look.white_bone,Bạch Cốt
+boss.look.iron_wall,Thiết Bích
+boss.look.stinger,Độc Vĩ
+boss.look.butcher,Đồ Tể
+boss.look.night_blade,Dạ Đao
+boss.look.soul_caller,Chiêu Hồn
+boss.look.underlord,Minh Đế
 enemy.skeletal_centipede,Skeletal Centipede
 fbk.resist,RESIST
 fbk.immune,IMMUNE
@@ -1201,7 +1210,7 @@ bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng tron
 bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi. Bản tinh anh dựng khiên trước mặt: đánh vào khiên sẽ bị phản lại một đường chấn động, hãy đánh từ sau lưng."
 bestiary.bulwark.title,Pháo Đài Bất Diệt
 bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
-bestiary.bulwark.appear,"Wave 5, 15 và 25. Từ wave 31, mọi wave boss đều là Bulwark."
+bestiary.bulwark.appear,"Phá Thành ở wave 5, Thiết Bích ở wave 15, Đồ Tể ở wave 25. Từ wave 31, mọi wave boss đều là một trong ba con này."
 bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc. Sau đó lộ lõi: kháng Phép yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.bulwark.skill_1.name,Nện chùy
 bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
@@ -1221,7 +1230,7 @@ bestiary.bulwark.skill_5.from,Lần 3
 bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Né sang hông và phản công sau Nện chùy ba lần hoặc Combo."
 bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
 bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
-bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
+bestiary.skeletal_centipede.appear,"Bạch Cốt ở wave 10, Độc Vĩ ở wave 20, Dạ Đao ở wave 30."
 bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc. Lõi pha lê trên ngực sáng lên: kháng Vật lý yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
 bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
@@ -1244,7 +1253,7 @@ bestiary.skeletal_centipede.skill_6.from,Lần 3
 bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
 bestiary.necromancer.title,Kẻ Gọi Hồn
 bestiary.necromancer.lore,"Chủ nhân thật sự của Quân đoàn Ác mộng, kẻ đã dựng nên cả hai đại tướng. Hắn chỉ lộ mặt khi tưởng như trận chiến đã xong, gọi bóng ma của những kẻ đã ngã xuống trở lại chiến trường."
-bestiary.necromancer.appear,"Wave ẩn ngay sau chiến thắng wave {victory_wave}. Ở Endless, mỗi wave boss có {hidden_chance}% gặp hắn, tối đa một lần trong mỗi {hidden_block} wave."
+bestiary.necromancer.appear,"Giai đoạn 1 là Chiêu Hồn, giai đoạn 2 là Minh Đế. Wave ẩn ngay sau chiến thắng wave {victory_wave}. Ở Endless, mỗi wave boss có {hidden_chance}% gặp hắn, tối đa một lần trong mỗi {hidden_block} wave."
 bestiary.necromancer.phase_two.title,Giai đoạn 2
 bestiary.necromancer.phase_two,"Hết máu ở giai đoạn 1, boss chìm vào hố đen rồi rơi xuống từ cổng trên cao với đầy máu, kèm một trận mưa cột laser. Từ đây boss ra đòn dày hơn, gọi quân mạnh hơn và mở thêm Combo bóng ma, Đại laser và Khiên cuối."
 bestiary.necromancer.enrage,"Không có Cuồng nộ: boss không bị giới hạn thời gian. Đổi lại, nếu lâu không đánh trúng Chỉ huy, boss bắn Đại laser thẳng vào Tường thành."
@@ -2226,3 +2235,9 @@ bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một 
 skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
 skill.elemental_resonance.desc,Một quân trúng cả kỹ năng Vật lý lẫn kỹ năng Phép trong thời gian ngắn sẽ nổ cộng hưởng.
 bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **80 / 120 / 160%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."
+hud.grab_struggle,Bấm đánh liên tục để vùng ra!
+hud.posture_break,Phá thế
+hud.hunt_still,Đứng yên!
+hud.rally,Đánh bật rìu!
+hud.rally_round,Rìu vòng bên hông!
+hud.gore,Dụ hắn húc vào rìu!
