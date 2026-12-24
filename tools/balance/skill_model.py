@@ -427,7 +427,8 @@ def read_targets(book) -> dict:
 
 def apply(book, tiers: dict[str, int]) -> list[str]:
     """Rewrites the active skill rows of the skills sheet for the rank targets: damage and area rows of
-    both tiers, no cooldown rows (the rank sets it). Other rows stay as they are."""
+    both tiers, no cooldown rows (the rank sets it). Other rows stay as they are. An active row of
+    another level, or a key given twice, stops the run: one of the two numbers would be lost."""
     targets = read_targets(book)
     sheet = book["skills"]
     header = [str(cell.value) for cell in sheet[1]]
@@ -435,8 +436,13 @@ def apply(book, tiers: dict[str, int]) -> list[str]:
     grouped: dict[str, dict[str, list[float]]] = {}
     for row in rows:
         if row["kind"] == "ACTIVE":
-            keys = grouped.setdefault(str(row["skill_id"]), {})
-            keys[str(row["key"])] = [float(row["value"])]
+            skill, key = str(row["skill_id"]), str(row["key"])
+            if row["level"] != 1:
+                raise ValueError(f"skills sheet: {skill}.{key} has a row of level {row['level']}, an active skill has level 1 only")
+            keys = grouped.setdefault(skill, {})
+            if key in keys:
+                raise ValueError(f"skills sheet: {skill}.{key} is given twice")
+            keys[key] = [float(row["value"])]
     report = []
     new_rows = [row for row in rows if row["kind"] != "ACTIVE"]
     active_rows = []

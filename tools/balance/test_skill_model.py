@@ -14,6 +14,23 @@ class SkillModelTests(unittest.TestCase):
         self.tiers, self.cooldowns = skill_model.read_reward_tiers()
         self.skills = skill_model.read_skills()
 
+    def _book_with_extra_row(self, level, key):
+        """The real sheets with one more whirlwind row, as a paste of old rows leaves behind."""
+        book = openpyxl.load_workbook(generate.XLSX, data_only=True)
+        self.addCleanup(book.close)
+        header = [cell.value for cell in book["skills"][1]]
+        row = {"skill_id": "whirlwind", "kind": "ACTIVE", "level": level, "key": key, "modifier": "NONE", "value": 999}
+        book["skills"].append([row[column] for column in header])
+        return book
+
+    def test_apply_refuses_an_active_row_of_another_level(self):
+        with self.assertRaisesRegex(ValueError, "whirlwind.*level 3"):
+            skill_model.apply(self._book_with_extra_row(3, "extra"), self.tiers)
+
+    def test_apply_refuses_a_key_given_twice(self):
+        with self.assertRaisesRegex(ValueError, "whirlwind.damage.*twice"):
+            skill_model.apply(self._book_with_extra_row(1, "damage"), self.tiers)
+
     def test_cooldown_by_rank(self):
         self.assertEqual(self.cooldowns, [6.0, 7.0, 8.0, 10.0])
         self.assertEqual(self.targets["cooldown"], self.cooldowns)
