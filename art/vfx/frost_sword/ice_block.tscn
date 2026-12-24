@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/frost_sword/ice_block.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_block.tres" id="2"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_1.wav" id="h1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_2.wav" id="h2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_3.wav" id="h3"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/scatter = 0.12
+shader_parameter/throw = Vector2(0.8, 3.2)
+shader_parameter/rise = Vector2(0.6, 3.4)
+shader_parameter/lift = 0.2
+shader_parameter/spark_lift = -8.0
+shader_parameter/drag = 1.0
+shader_parameter/size = Vector2(0.8, 1.7)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 0.62
+shader_parameter/coals = true
+shader_parameter/streak = 0.03
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="IceBlock" type="Node3D"]
+script = ExtResource("1")
+break_sounds = Array[AudioStream]([ExtResource("h1"), ExtResource("h2"), ExtResource("h3")])
+
+[node name="Ice" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("4")
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.7
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-4, -4, -4, 8, 8, 8)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="."]
+volume_db = -6.0
+unit_size = 18.0
+bus = &"SFX"

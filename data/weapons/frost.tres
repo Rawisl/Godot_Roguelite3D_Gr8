@@ -17,5 +17,7 @@ effect_id = &"slow"
 params = Dictionary[StringName, float]({
 &"frost_slow_pct": 0.2,
 &"frost_duration": 3,
-&"max_durability": 40
+&"max_durability": 40,
+&"freeze_radius": 4.5,
+&"freeze_duration": 2
 })

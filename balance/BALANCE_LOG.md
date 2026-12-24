@@ -446,3 +446,19 @@ Vệt cháy đánh theo nhịp 0,5 giây, loại Phép, tính là hiệu ứng c
 ### Số liệu
 - Chưa chạy bot sau đổi.
 
+## 2026-12-24: Đòn cuối của Hàn Sương Kiếm đóng băng quanh người
+
+### Lý do
+- Góp ý chơi thử: đòn cuối cần đánh ra một vòng quanh Chỉ huy, kẻ địch trong vòng bị đóng băng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bán kính đóng băng | `balance.xlsx`, sheet `weapons`, `frost` / `freeze_radius` | không có | 4.5 m |
+| Thời gian đóng băng | `freeze_duration` | không có | 2 s |
+
+Đóng băng là choáng có sẵn (`Enemy.apply_freeze`): boss không bị, và sau khi tan băng kẻ địch miễn choáng 3 giây (`enemy_stun_immunity_time`) nên không giữ được mãi. Hơi lạnh không gây sát thương. Các nhát trúng vẫn làm chậm 20% trong 3 giây như cũ.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+

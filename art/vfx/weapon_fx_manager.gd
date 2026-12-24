@@ -1,7 +1,7 @@
 class_name WeaponFxManager
 extends Node
 ## Effects the weapon effects leave on the units they hit:
-## - Frost: icy grey mist rising off every slowed unit and a light blue tint on its body, while the
+## - Frost: icy grey mist rising off every slowed unit and a layer of clear ice over its body, while the
 ##   slow lasts. Only the Frost weapon slows units, so slow_timer > 0 means Frost.
 ## - Burn: small flames on every burning unit, while the burn lasts.
 ## - Chain Lightning: a burst at the first unit hit, then a jagged violet bolt with thinner white
@@ -28,7 +28,6 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 @export var frost_height := 0.6
 @export var frost_color_start := Color(0.85, 0.92, 1.0, 0.9)
 @export var frost_color_end := Color(0.55, 0.62, 0.7, 0.0)
-@export var frost_tint := Color(0.45, 0.75, 1.0, 0.35)
 
 @export_group("Burn")
 @export var fire_amount := 14
@@ -75,7 +74,7 @@ var _reduce_flash := false
 ## process shader of about two seconds per kind while the web build loaded.
 var _frost_template: CPUParticles3D
 var _fire_template: CPUParticles3D
-var _tint_material: StandardMaterial3D
+var _tint_material: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 
 
@@ -142,15 +141,18 @@ func _process(delta: float) -> void:
 func _update_emitter(map: Dictionary, enemy: Enemy, on: bool, amount: int, height: float,
 		template: CPUParticles3D) -> void:
 	var emitter: CPUParticles3D = map.get(enemy)
+	var at := enemy.global_position + Vector3.UP * height
 	if emitter == null:
 		if not on or not ParticleBudget.has_room(get_tree(), amount, true):
 			return
 		emitter = template.duplicate() as CPUParticles3D
 		emitter.amount = amount
+		# In place first: it lets its first particle go the moment it enters the tree.
+		emitter.position = at
 		add_child(emitter)
 		map[enemy] = emitter
+	emitter.global_position = at
 	emitter.emitting = on
-	emitter.global_position = enemy.global_position + Vector3.UP * height
 
 
 # --- Frost tint ---
@@ -344,11 +346,10 @@ func _drop_gone(map: Dictionary) -> void:
 func _build_resources() -> void:
 	# Frost: slow grey-blue mist drifting up, wider and softer than the flames.
 	_frost_template = _rising_emitter(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end,
-			_particle_quad(Vector2(0.3, 0.3), false), 0.9)
+			_particle_quad(Vector2(0.55, 0.55), false), 0.9)
 	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
 			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
-	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
-	_tint_material.albedo_color = frost_tint
+	_tint_material = TINT_MATERIAL.duplicate() as ShaderMaterial
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 
 

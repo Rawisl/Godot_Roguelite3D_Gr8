@@ -249,6 +249,25 @@ Mọi lớp lửa dùng chung dải màu này, đi từ nóng tới nguội. Mà
 | fire_sword_steel | `#FF590F` (`glow_energy` 0,5) | Thép nung đỏ dưới lớp lửa mỏng, để vẫn thấy dáng lưỡi kiếm | `contents/assets/weapons/materials/wpn_burn_blade.tres` (`glow`) |
 | fire_sword_light | `#FF8A33` | Đèn hắt lên đất và nhân vật khi chém, tắt trên điện thoại và mức hạt thấp nhất | `art/vfx/fire_sword/fire_sword_fx.tscn` (`light_color`) |
 
+#### Băng của Hàn Sương Kiếm (`art/vfx/frost_sword/`)
+
+Mọi lớp băng dùng chung dải màu này, đi từ sáng tới tối. Màu nằm ở `art/shaders/frost_sword.gdshaderinc`, sửa một chỗ là đổi hết, trừ lớp băng phủ trên quái có màu riêng.
+
+| Tên màu | Mã màu | Dùng ở đâu | Tham số |
+|---|---|---|---|
+| frost_sword_white | `#EDFAFF` (nhân `white_gain` 1.5) | Mép vệt chém sát lưỡi, cạnh tinh thể, cạnh và vết nứt của khối băng, điểm sáng khi tụ gió | `white_color` |
+| frost_sword_pale | `#9FD8FF` | Sợi sáng trong vệt chém, mặt hướng sáng của tinh thể và của lớp băng trên lưỡi | `pale_color` |
+| frost_sword_ice | `#3E99F1` | Thân tinh thể, thân khối băng bọc quái, mảnh băng văng | `ice_color` |
+| frost_sword_deep | `#113B8F` | Mặt khuất của tinh thể, mảng đậm của lớp băng trên lưỡi, vòng gió xanh đậm trước đòn bổ | `deep_color` |
+| frost_sword_mist | `#80B2F2` | Sương quanh lưỡi, đuôi vệt đang tan, bụi lạnh trên đất | `mist_color` |
+| frost_sword_light | `#73B8FF` | Đèn hắt khi chém, tắt trên điện thoại và mức hạt thấp nhất | `art/vfx/frost_sword/frost_sword_fx.tscn` (`light_color`) |
+| frost_cover_rim | `#EDFAFF` | Cạnh sáng của lớp băng trong phủ trên quái bị làm chậm | `art/shaders/weapon_frost_cover.gdshader` (`rim_color`) |
+| frost_cover_ice | `#52A9FF` | Thân lớp băng đó | `ice_color` |
+| frost_cover_hollow | `#0E3AB2` | Khoảng lõm xanh đậm của lớp băng đó | `hollow_color` |
+| wpn_frost_blade | `#336BD9`, phát sáng `#1A459E` | Lưỡi thép dưới lớp băng, tối hơn băng để lớp băng nổi lên | `contents/assets/weapons/materials/wpn_frost_blade.tres` |
+
+Lớp băng trên lưỡi (`frost_sword_crust`) chia đậm nhạt theo từng mặt bằng `contrast`, độ sáng chung là `level`. Khối băng bọc quái (`frost_sword_block`) trong hay đục là do `clear_alpha`.
+
 ### Nộ Kiếm (`art/materials/palettes/skill_palette_rampage.tres`)
 
 | Tên | Hex | Dùng cho |
@@ -720,8 +739,8 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | weapon_blade_particle | Hạt quanh lưỡi kiếm Rampage (cộng màu, billboard hạt) | `art/materials/weapon_blade_particle.tres` |
 | weapon_chain_orb | Quả cầu trắng tại đơn vị trúng Chain Lightning (màu `orb_color` ở `weapon_fx_manager.gd`) | `art/materials/weapon_chain_orb.tres` |
 | weapon_chain_line | Tia sét Chain Lightning và cung nhỏ quanh quả cầu | `art/materials/weapon_chain_line.tres` |
-| weapon_frost_tint | Lớp phủ xanh nhạt trên đơn vị bị Frost làm chậm (màu `frost_tint`) | `art/materials/weapon_frost_tint.tres` |
-| weapon_particle_alpha | Sương Frost (hạt billboard, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
+| weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
+| weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
 | weapon_particle_add | Lửa Burn (hạt billboard, cộng màu) | `art/materials/weapon_particle_add.tres` |
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
 | range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |

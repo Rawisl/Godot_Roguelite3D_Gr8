@@ -92,6 +92,10 @@ rest has no licence to credit.
 from the sound track of a reference video. **Its author and licence are not known: get permission or
 replace them before the game is released.**
 
+`frost_*.wav` (the ice sword) and `thunder_*.wav` (the lightning sword) are cut from the sound tracks of
+three more reference videos; the swings are laid over our own `swing.wav`. **The same goes for them:
+author and licence unknown, get permission or replace them before the game is released.**
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

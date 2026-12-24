@@ -139,8 +139,10 @@ const WINDUP_SPEED := 0.60
 var _combo_trail: TRAIL
 ## Cuts, slam and sounds of a sword with an element (fire, ice, lightning); null while another sword is held.
 var _sword_fx: SwordFx
-## The ground the fire sword's last blows set on fire; made with the first of them.
+## What the last blows of the fire and the ice sword do to enemies beside the hit; each is made with the first
+## of them.
 var _burning_ground: BurningGround
+var _frost_nova: FrostNova
 ## Weapon whose colours the sword trail shows when no passive card tints a swing.
 var _combo_weapon_id: StringName = &"sword_base"
 var _contact_fx: CONTACT_FX
@@ -2399,7 +2401,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does to enemies beside
-## the hit comes from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword).
+## the hit comes from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword),
+## freeze_duration freezes those round the commander (the ice sword).
 func _slam_ground(sword_raw: float) -> void:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
@@ -2414,6 +2417,13 @@ func _slam_ground(sword_raw: float) -> void:
 			add_child(_burning_ground)
 		_burning_ground.lay(from, way, weapon, sword_raw, get_sword_dealt_mult(), get_sword_damage_type(), rate)
 		reach = weapon.get_param(&"ground_length")
+	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
+		if _frost_nova == null:
+			_frost_nova = FrostNova.new()
+			_frost_nova.name = "FrostNova"
+			add_child(_frost_nova)
+		_frost_nova.spread(global_position, weapon, rate)
+		reach = weapon.get_param(&"freeze_radius")
 	if _sword_fx != null:
 		_sword_fx.slam(from, way, rate, reach)
 

@@ -3395,14 +3395,11 @@ func _show_stun_halo(seconds: float) -> void:
 	_stun_halo_left = maxf(_stun_halo_left, seconds)
 	if is_instance_valid(_stun_halo):
 		return
-	# Measured once: a stun on a whole crowd would otherwise walk every model in the same frame.
-	if _head_height < 0.0:
-		_head_height = _head_top()
 	_stun_halo = StunStars.new()
 	# The stars are not the body: no hit flash, tint or ice on them.
 	_stun_halo.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(_stun_halo)
-	_stun_halo.position = Vector3.UP * (_head_height + STUN_HALO_GAP)
+	_stun_halo.position = Vector3.UP * (head_height() + STUN_HALO_GAP)
 
 
 func _tick_stun_halo(delta: float) -> void:
@@ -3413,11 +3410,25 @@ func _tick_stun_halo(delta: float) -> void:
 		_hide_stun_halo()
 
 
+## For what shows better than the stars that the unit cannot move (the block of ice round it).
+func cover_stun_stars() -> void:
+	if is_instance_valid(_stun_halo):
+		_stun_halo.hide()
+
+
 func _hide_stun_halo() -> void:
 	_stun_halo_left = 0.0
 	if is_instance_valid(_stun_halo):
 		_stun_halo.queue_free()
 	_stun_halo = null
+
+
+## Metres from the feet to the top of the model. Measured once: a stun on a whole crowd would otherwise walk every
+## model in the same frame.
+func head_height() -> float:
+	if _head_height < 0.0:
+		_head_height = _head_top()
+	return _head_height
 
 
 ## Height of the highest visible mesh above the unit's feet.

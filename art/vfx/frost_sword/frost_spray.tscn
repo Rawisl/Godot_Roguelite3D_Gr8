@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/sword_fx/sword_spray.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="2"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/scatter = 0.16
+shader_parameter/throw = Vector2(0.2, 2.2)
+shader_parameter/rise = Vector2(-0.4, 2.0)
+shader_parameter/lift = -6.0
+shader_parameter/spark_lift = -7.0
+shader_parameter/drag = 2.2
+shader_parameter/size = Vector2(0.7, 1.5)
+shader_parameter/tongues = 0.42
+shader_parameter/smoke = 0.3
+shader_parameter/coals = true
+shader_parameter/streak = 0.03
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="FrostSpray" type="Node3D"]
+script = ExtResource("1")
+star_time = 0.13
+star_size = 1.5
+push = 9.0
+
+[node name="Star" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("quad")
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+emitting = false
+amount = 34
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-6, -6, -6, 12, 12, 12)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
