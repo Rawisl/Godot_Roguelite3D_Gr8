@@ -80,6 +80,7 @@ func _ready() -> void:
 		return
 	_press("%Play")
 	_press("%Campaign")
+	_press("%CitadelMap")
 	if not await _wait_for_scene(RUN_SCENE):
 		_finish(false, "The tavern door did not open the production run")
 		return
