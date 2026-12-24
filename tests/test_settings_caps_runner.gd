@@ -29,12 +29,12 @@ func _run() -> void:
 	test_rows_keep_the_font_of_the_wood_theme(tabs)
 	test_title_is_brighter_and_less_cracked(title)
 	test_labels_render_in_capitals(settings)
-	test_back_button_text_is_upper_case(back)
+	test_back_button_is_the_one_of_every_screen(back)
 	test_tab_titles_are_upper_case(settings, tabs)
 	test_dropdown_items_are_upper_case(settings)
 	test_numbers_stay_the_same(settings)
 	test_email_keeps_its_case(settings)
-	await test_a_button_changed_later_is_fixed_on_tab_change(back, tabs)
+	await test_a_button_changed_later_is_fixed_on_tab_change(settings, tabs)
 	test_helper_is_idempotent(settings, tabs)
 	settings.queue_free()
 
@@ -70,8 +70,9 @@ func test_labels_render_in_capitals(settings: Node) -> void:
 	_check("labels render in capitals (%s)" % ", ".join(bad), bad.is_empty())
 
 
-func test_back_button_text_is_upper_case(back: Button) -> void:
-	_check("back button text is upper case", back.text == tr(&"menu.back").to_upper())
+func test_back_button_is_the_one_of_every_screen(back: Button) -> void:
+	_check("back is the shared button, with its words as on the other screens",
+		back is WoodBackButton and back.text == tr(&"menu.back"))
 
 
 func test_tab_titles_are_upper_case(settings: Node, tabs: TabContainer) -> void:
@@ -116,11 +117,13 @@ func test_email_keeps_its_case(settings: Node) -> void:
 		and account.is_in_group(&"keep_case") and not account.uppercase)
 
 
-func test_a_button_changed_later_is_fixed_on_tab_change(back: Button, tabs: TabContainer) -> void:
-	back.text = "quay lại"
+func test_a_button_changed_later_is_fixed_on_tab_change(settings: Node, tabs: TabContainer) -> void:
+	var button := Button.new()
+	button.text = "quay lại"
+	settings.get_node("Margin").add_child(button)
 	tabs.current_tab = 1
 	await get_tree().process_frame
-	_check("a button changed later is fixed on tab change", back.text == "QUAY LẠI")
+	_check("a button changed later is fixed on tab change", button.text == "QUAY LẠI")
 
 
 func test_helper_is_idempotent(settings: Node, tabs: TabContainer) -> void:

@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/stakes/siege_stake.gd" id="2_stake"]
+[ext_resource type="Script" path="res://common/enemy_data.gd" id="3_data"]
+
+[sub_resource type="CapsuleShape3D" id="wood"]
+radius = 0.55
+height = 2.2
+
+[sub_resource type="Resource" id="numbers"]
+resource_local_to_scene = true
+script = ExtResource("3_data")
+id = &"siege_stake"
+display_name_key = "enemy.siege_stake"
+base_hp = 100
+base_damage = 0
+move_speed = 0.0
+knockback_immune = true
+aggro_range = 0.0
+ignores_hero = true
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0
+
+[node name="SiegeStake" instance=ExtResource("1_base")]
+script = ExtResource("2_stake")
+data = SubResource("numbers")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("wood")
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("wood")

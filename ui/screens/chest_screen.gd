@@ -2,8 +2,8 @@ class_name ChestScreen
 extends Control
 ## The chest screen of the main menu, over the tavern room: the camera looks at a spot of the floor where
 ## a portal opens and a chest of the chosen type falls out of it. Over the chest: a tab for each type with
-## how many are held, and its name once the portal has shut. Left, on one pair of chains: the way back, the odds of the tiers and a button each to
-## open one, ten or all of them. Right: the cards that can come, grey while not owned, with the bar of their
+## how many are held, and its name once the portal has shut. Left, on one pair of chains: the odds of the tiers, a button each to
+## open one, ten or all of them, and at the bottom the way back. Right: the cards that can come, grey while not owned, with the bar of their
 ## shards, on a signpost of the room (ChestSignpost, ChestList) that falls from above into the stone floor. Without a
 ## room (the tests, the lab) the chest stands in a viewport of its own and the cards on a plain board.
 ## The result is saved before the first card turns. The cards that came are gathered (the same card once) and
@@ -239,9 +239,18 @@ func _place_list() -> void:
 		_list.lie_on(PackedVector2Array([board.position, Vector2(board.end.x, board.position.y), board.end, Vector2(board.position.x, board.end.y)]))
 
 
+## The chains go on from the board of the open buttons down to the Back button, which keeps to its corner.
+func _hang_back() -> void:
+	var board := %Opens as PanelContainer
+	var chains := board.get_theme_stylebox(&"panel") as ChestBoard
+	chains.tail_length = maxf((%Back as Control).offset_top + size.y - board.offset_bottom, 0.0) + 8.0
+	board.queue_redraw()
+
+
 ## The tabs stand over the chest, which is not in the middle of the room's view, or as near as the boards on
 ## both sides let them.
 func _place() -> void:
+	_hang_back()
 	_place_list()
 	var half := _tabs_line.get_combined_minimum_size().x * 0.5 + tab_gap
 	var from := _rates.offset_right + half

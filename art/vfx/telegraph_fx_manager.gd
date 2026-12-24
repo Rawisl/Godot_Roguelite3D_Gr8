@@ -1,7 +1,8 @@
 class_name TelegraphFxManager
 extends Node
 ## Boss AoE telegraphs: a red ring on the ground for every EventBus.telegraph_started, and a
-## sector or box in front of the boss for every EventBus.melee_telegraph_started (slash, stab).
+## sector or box in front of the boss for every EventBus.melee_telegraph_started (slash, stab),
+## and a ring with a clear middle for every EventBus.band_telegraph_started.
 ## The area fills from the centre and a countdown arc sweeps round over the wind-up, so the
 ## hit time reads without sound. Drawn without depth test, so nothing hides it.
 ## Runs on game time: it follows x2 / x3 and holds while the game is paused, like the wind-up.
@@ -31,6 +32,8 @@ func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
 	EventBus.telegraph_cancelled.connect(_on_telegraph_cancelled)
+	EventBus.band_telegraph_started.connect(_on_band_telegraph_started)
+	EventBus.telegraph_turned.connect(_on_telegraph_turned)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
@@ -61,6 +64,11 @@ func _on_melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vec
 	_add_shape(kind, shape, origin, forward, reach, deg_to_rad(arc_deg) * 0.5, width, duration)
 
 
+## A ring whose middle, out to inner, is safe.
+func _on_band_telegraph_started(kind: StringName, pos: Vector3, inner: float, radius: float, duration: float) -> void:
+	_add_shape(kind, SHAPE_RING, pos, Vector3.FORWARD, radius, PI, 0.0, duration, inner)
+
+
 ## Drops the telegraphs of this kind laid at pos: their attack will not come.
 func _on_telegraph_cancelled(kind: StringName, pos: Vector3) -> void:
 	for i in range(_rings.size() - 1, -1, -1):
@@ -70,8 +78,15 @@ func _on_telegraph_cancelled(kind: StringName, pos: Vector3) -> void:
 			_rings.remove_at(i)
 
 
+## Turns the telegraphs of this kind laid at pos: the attack still follows its target.
+func _on_telegraph_turned(kind: StringName, pos: Vector3, forward: Vector3) -> void:
+	for ring in _rings:
+		if ring.kind == kind and (ring.pos as Vector3).is_equal_approx(pos):
+			(ring.mesh as MeshInstance3D).rotation.y = atan2(forward.x, forward.z)
+
+
 func _add_shape(kind: StringName, shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float,
-		width: float, duration: float) -> void:
+		width: float, duration: float, hole := 0.0) -> void:
 	var plane := PlaneMesh.new()
 	# A box wider than it is long needs the plane to cover its half width too, or its sides are cut off.
 	plane.size = Vector2.ONE * 2.0 * (maxf(radius, width * 0.5) + ring_margin)
@@ -85,6 +100,7 @@ func _add_shape(kind: StringName, shape: int, pos: Vector3, forward: Vector3, ra
 	ShaderParams.set_param(mesh, &"half_arc", half_arc)
 	ShaderParams.set_param(mesh, &"box_width", width)
 	ShaderParams.set_param(mesh, &"progress", 0.0)
+	ShaderParams.set_param(mesh, &"hole", hole)
 	ShaderParams.set_param(mesh, &"fade", 1.0)
 	add_child(mesh)
 	mesh.global_position = pos + Vector3.UP * ring_lift

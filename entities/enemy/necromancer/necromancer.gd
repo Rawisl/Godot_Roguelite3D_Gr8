@@ -75,11 +75,16 @@ var _spells: Array[NecroSpell] = []
 ## Warnings still filling on the ground: x, y, z of each and the time_alive it ends at.
 var _warnings: Array[Vector4] = []
 var _aura: NecroCastAura
+## His robes and staff, one set for each stage.
+var _look: NecromancerLook
 ## The bubble shield on screen, so a hit can flare it.
 var _bubble: NecroOrb
 
 
 func _ready() -> void:
+	# Before the parts of the model are joined, so the crown keeps a colour of its own.
+	_look = NecromancerLook.new(_model().get_child(0) as Node3D if _model() != null else null)
+	_look.wear(BossLooks.NECROMANCERS[0])
 	super._ready()
 	add_to_group(&"boss")
 	var d := _nd()
@@ -130,7 +135,7 @@ func get_warmup_nodes() -> Array[Node]:
 	# Skinned models: without their skeletons the first phantom still stalls.
 	claw.set_meta(ShaderWarmup.WHOLE_META, true)
 	slammer.set_meta(ShaderWarmup.WHOLE_META, true)
-	return [NecroCastAura.new(), beam, meteor, star, core, shield, ring, wave, column, pillar, cloud, trail,
+	return [SoulFire.flame(), NecroCastAura.new(), beam, meteor, star, core, shield, ring, wave, column, pillar, cloud, trail,
 			claw, slammer, NecroBurst.impact(d.meteor_radius, true), NecroBurst.impact(2.0, false),
 			NecroBurst.pop(0.6), NecroBurst.eruption(1.0), NecroBurst.crown(d.slam_small_radius),
 			NecroBurst.slash(3.0, 3.0, 1.2), NecroBurst.collapse(d.vortex_radius), NecroBurst.whirl(d.vortex_radius, 1.0),
@@ -160,6 +165,10 @@ func _sized_fields() -> Array[StringName]:
 
 func _nd() -> NecromancerBossData:
 	return data as NecromancerBossData
+
+
+func get_name_key() -> String:
+	return BossLooks.look_name_key(BossLooks.NECROMANCERS[clampi(stage - 1, 0, 1)])
 
 
 func _model() -> Node3D:
@@ -418,6 +427,7 @@ func _tick_revive(delta: float) -> void:
 				revive_step = ReviveStep.HIDDEN
 				_revive_left = d.revive_hidden_time
 				_set_model_visible(false)
+				_look.wear(BossLooks.NECROMANCERS[1])
 				_saved_layer = collision_layer
 				collision_layer = 0
 		ReviveStep.HIDDEN:
@@ -715,7 +725,7 @@ func _update_state(delta: float) -> void:
 
 
 func _idle() -> void:
-	if anim_player != null and anim_player.current_animation != CLIP_IDLE:
+	if anim_player != null and anim_player.current_animation != _clip(CLIP_IDLE):
 		_play(CLIP_IDLE)
 
 
@@ -743,7 +753,7 @@ func _wander(_delta: float) -> bool:
 	var speed := _move_speed() * d.wander_speed_mult
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
-	if anim_player != null and anim_player.current_animation != CLIP_WALK:
+	if anim_player != null and anim_player.current_animation != _clip(CLIP_WALK):
 		_play(CLIP_WALK)
 	return true
 
@@ -1083,7 +1093,15 @@ func _face_commander(delta: float, rate_deg: float) -> void:
 	rotation.y = rotation.y + clampf(wrapf(want - rotation.y, -PI, PI), -step, step)
 
 
+## The clip as the form he wears carries it.
+func _clip(base: StringName) -> StringName:
+	if anim_player == null or _look == null:
+		return base
+	return NecromancerPosture.clip(anim_player, base, _look.worn)
+
+
 func _play(clip: StringName, speed: float = 1.0) -> void:
+	clip = _clip(clip)
 	if anim_player == null or not anim_player.has_animation(clip):
 		return
 	anim_player.play(clip, 0.15, speed)
@@ -1091,6 +1109,7 @@ func _play(clip: StringName, speed: float = 1.0) -> void:
 
 ## Plays clip stretched to last seconds; backwards plays it from its end to its start.
 func _play_fit(clip: StringName, seconds: float, backwards: bool = false) -> void:
+	clip = _clip(clip)
 	if anim_player == null or not anim_player.has_animation(clip):
 		return
 	var speed := anim_player.get_animation(clip).length / maxf(0.05, seconds)

@@ -35,6 +35,8 @@ const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
+## Pages of the main menu: they open and close with a plain cut, as the white fade flashes between two dark screens.
+const MENU_PAGES: Array[AppState] = [AppState.SETTINGS, AppState.LEADERBOARD]
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "settings"
 
@@ -160,6 +162,8 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 		TimeManager.reset()
 	app_state_changed.emit(new_state, old_state)
 	var path: String = RunLoader.scene_path() if new_state == AppState.RUN else SCENES[new_state]
+	if new_state in MENU_PAGES or old_state in MENU_PAGES:
+		ScreenManager.cut_next_change()
 	ScreenManager.change_scene(path, prepared_scene, already_black)
 	return true
 

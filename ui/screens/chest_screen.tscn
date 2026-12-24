@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://ogq5h52am5gm" path="res://ui/screens/drag_scroll.gd" id="6_drag"]
 [ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="7_board"]
 [ext_resource type="Script" path="res://ui/screens/chest_list.gd" id="8_list"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 
 [sub_resource type="StyleBox" id="cards"]
 content_margin_left = 30.0
@@ -31,6 +32,7 @@ bracket = 32.0
 rivet_radius = 3.0
 corner = 14.0
 chain_length = 44.0
+chain_inset = 68.0
 
 [sub_resource type="StyleBox" id="sign"]
 content_margin_left = 30.0
@@ -42,7 +44,8 @@ beam = 13.0
 bracket = 32.0
 rivet_radius = 3.0
 corner = 14.0
-chain_length = 190.0
+chain_length = 70.0
+chain_inset = 68.0
 
 [sub_resource type="StyleBoxLine" id="groove"]
 color = Color(0.42, 0.27, 0.15, 1)
@@ -161,9 +164,9 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 40.0
-offset_top = 492.0
+offset_top = 372.0
 offset_right = 380.0
-offset_bottom = 818.0
+offset_bottom = 698.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("sign_open")
 
@@ -197,9 +200,9 @@ theme_override_font_sizes/font_size = 26
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 40.0
-offset_top = 172.0
+offset_top = 52.0
 offset_right = 380.0
-offset_bottom = 456.0
+offset_bottom = 336.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("sign")
 
@@ -465,15 +468,9 @@ theme_override_font_sizes/font_size = 26
 text = "chest.empty"
 horizontal_alignment = 1
 
-[node name="Back" type="Button" parent="Hud" groups=["keep_case"]]
+[node name="Back" parent="Hud" instance=ExtResource("back_button")]
 unique_name_in_owner = true
-layout_mode = 0
-theme_type_variation = &"ChestPlainSilver"
-offset_left = 40.0
-offset_top = 40.0
-offset_right = 380.0
-offset_bottom = 130.0
-text = "menu.back"
+layout_mode = 1
 
 [node name="Reveal" type="Control" parent="."]
 unique_name_in_owner = true

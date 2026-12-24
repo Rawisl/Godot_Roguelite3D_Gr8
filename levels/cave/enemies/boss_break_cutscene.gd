@@ -1,16 +1,15 @@
 extends Node
-## The moment a cave boss's armour gives way, staged: the battle stands still and the view goes down
+## The moment a boss's armour gives way, staged: the battle stands still and the view goes down
 ## before the boss between two black bars. The clip slows while the boss gathers itself, the armour
 ## bursts with a held frame and a white flash, the view springs back to take it in, rests on the boss,
 ## and goes back. Every boss is shot its own way (SHOTS).
 ## The pause goes through TimeManager: the shot runs at x1 and the chosen speed comes back after, and
 ## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. The
 ## reduced_motion setting leaves it out, and screen_shake and reduce_flash tone it down.
-## Call play right after the armour breaks, before the fight has run on (cave_boss.gd, BREAK_STAGE).
+## Call play right after the armour breaks, before the fight has run on (staged_boss.gd,
+## BREAK_STAGE). The cave's bosses and the campaign's Bulwarks and centipedes are both filmed here.
 
 signal finished
-
-const CaveBoss := preload("res://levels/cave/enemies/cave_boss.gd")
 
 ## Each boss's shot.
 ## from, to, drift: degrees round from the game's view as it begins, at the burst, and moved on after.
@@ -47,6 +46,30 @@ const SHOTS := {
 	&"priest": {"from": 30.0, "to": 18.0, "drift": 8.0, "pitch": [27.0, -3.0, -16.0], "shown": [10.0, 6.4, 12.0],
 			"focus": 2.2, "rise": 1.7, "lean": 0.0, "build": 0.8, "crawl": 0.35, "snap": 1.0, "after": 0.65,
 			"hitstop": 0.14, "hold": 1.75, "kicks": [], "again": []},
+	# Campaign. Pha Thanh: from low in front, up at the raised mace; the ground takes the blow.
+	&"gatebreaker": {"from": 34.0, "to": 10.0, "drift": -6.0, "pitch": [1.0, -9.0, -11.0], "shown": [9.0, 7.6, 11.4],
+			"focus": 2.2, "rise": 0.5, "lean": 0.0, "build": 0.85, "crawl": 0.35, "snap": 1.6, "after": 0.7,
+			"hitstop": 0.2, "hold": 1.35, "kicks": [0.34, 0.62], "again": [0.22]},
+	# Bach Cot: round from its flank as it rears, jolted by each clatter of its ribs.
+	&"white_bone": {"from": -70.0, "to": -16.0, "drift": 10.0, "pitch": [16.0, 6.0, -13.0], "shown": [9.4, 8.4, 10.8],
+			"focus": 1.5, "rise": 1.1, "lean": -6.0, "build": 0.8, "crawl": 0.45, "snap": 1.3, "after": 0.7,
+			"hitstop": 0.14, "hold": 1.5, "kicks": [0.4, 0.93], "again": []},
+	# Thiet Bich: dead ahead of the gate, closing in on it until it goes.
+	&"iron_wall": {"from": -3.0, "to": 3.0, "drift": 5.0, "pitch": [-2.0, -4.0, -9.0], "shown": [9.4, 6.0, 11.0],
+			"focus": 2.0, "rise": 0.5, "lean": 0.0, "build": 0.8, "crawl": 0.3, "snap": 1.5, "after": 0.7,
+			"hitstop": 0.24, "hold": 1.3, "kicks": [0.5, 0.74, 0.9], "again": []},
+	# Doc Vi: from behind its flank, where the tail is, and round to its face.
+	&"stinger": {"from": 108.0, "to": 40.0, "drift": -14.0, "pitch": [15.0, 1.0, -8.0], "shown": [9.6, 7.4, 10.4],
+			"focus": 1.8, "rise": 0.6, "lean": 0.0, "build": 0.8, "crawl": 0.35, "snap": 1.4, "after": 0.65,
+			"hitstop": 0.16, "hold": 1.45, "kicks": [], "again": [0.45]},
+	# Do Te: the whole of him for the throw, off after the axe, back for what he tears off.
+	&"butcher": {"from": -30.0, "to": -8.0, "drift": 5.0, "pitch": [-3.0, -5.0, -9.0], "shown": [9.6, 7.4, 11.0],
+			"focus": 2.0, "rise": 0.3, "lean": 0.0, "build": 0.85, "crawl": 0.45, "snap": 1.5, "after": 0.75,
+			"hitstop": 0.14, "hold": 1.4, "kicks": [0.43, 0.83, 0.92], "again": []},
+	# Da Dao: low on the coil in the dark, then out and above as the blades go round.
+	&"night_blade": {"from": 14.0, "to": -16.0, "drift": -10.0, "pitch": [-6.0, -4.0, 14.0], "shown": [9.0, 7.6, 12.4],
+			"focus": 2.0, "rise": -0.3, "lean": 0.0, "build": 0.75, "crawl": 0.7, "snap": 0.8, "after": 0.6,
+			"hitstop": 0.12, "hold": 1.5, "kicks": [], "again": [0.2]},
 }
 ## The metres the picture closes in while the view rests.
 const HEIGHT_DRIFT := 0.8
@@ -68,6 +91,10 @@ const PERSPECTIVE_FOV := 45.0
 const CLEARANCE := 9.0
 ## Units standing this close to the line from the boss to the lens are hidden.
 const STAGE_HALF_WIDTH := 2.0
+## A Fortress wall this near the boss on the lens's side would fill the picture, so the shot is taken
+## from another side: these are tried in turn, in degrees added to the shot's own (NAN: mirrored).
+const WALL_REACH := 9.0
+const OTHER_SIDES: Array[float] = [0.0, NAN, 90.0, -90.0, 180.0]
 ## Each black bar's share of the screen.
 const BAR_SHARE := 0.11
 ## The shake of the burst and the seconds it takes to die, and the rumble while the boss gathers.
@@ -85,7 +112,7 @@ const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
 
 var playing := false
 
-var _boss: CaveBoss
+var _boss: StagedBoss
 ## The boss's shot, and the jolts of it still to come.
 var _shot: Dictionary
 var _kicks: Array = []
@@ -108,6 +135,8 @@ var _previous: Camera3D
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _boss_yaw := 0.0
+## Degrees added to the shot's angles to keep a wall out of the way.
+var _turned := 0.0
 ## The speed the game ran at, given back after.
 var _speed := 1
 ## Standing still because something else holds the game.
@@ -156,7 +185,7 @@ func _exit_tree() -> void:
 
 ## Stages the break of boss. Does nothing while one runs, while the game is paused, or with motion
 ## reduced; the break then plays where it is.
-func play(boss: CaveBoss) -> void:
+func play(boss: StagedBoss) -> void:
 	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
 			or GameState.get_setting(&"reduced_motion", false) == true or not _can_stage(boss):
 		return
@@ -204,7 +233,7 @@ func play(boss: CaveBoss) -> void:
 
 
 ## Only a break still on its way to the burst, on a boss that has what the shot needs.
-func _can_stage(boss: CaveBoss) -> bool:
+func _can_stage(boss: StagedBoss) -> bool:
 	return boss.is_inside_tree() and boss.is_burst_due() and boss.anim_player != null \
 			and String(boss.anim_player.current_animation).ends_with("/Break") and boss.has_node(^"Model")
 
@@ -309,7 +338,7 @@ func _clip_speed() -> float:
 ## The camera, the boss's facing, the bars and the screen as they are at _time.
 func _show_moment() -> void:
 	var k := smoothstep(0.0, IN, _time) * (1.0 - smoothstep(_out, _out + WAY_OUT, _time))
-	var lens_yaw := float(_from.yaw) + deg_to_rad(float(_shot.to) + 6.0)
+	var lens_yaw := float(_from.yaw) + deg_to_rad(float(_shot.to) + 6.0 + _turned)
 	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - FACE_OFF, smoothstep(0.0, TURN, _time)))
 	_top.anchor_bottom = BAR_SHARE * k
 	_bottom.anchor_top = 1.0 - BAR_SHARE * k
@@ -327,10 +356,11 @@ func _show_moment() -> void:
 
 	var size := _boss.scale.y
 	var gathered := smoothstep(0.0, 1.0, charge)
-	var turn := lerpf(_shot.from, _shot.to, gathered) + float(_shot.drift) * drift
+	var turn := lerpf(_shot.from, _shot.to, gathered) + float(_shot.drift) * drift + _turned
 	var shown := lerpf(lerpf(_shot.shown[0], _shot.shown[1], gathered), _shot.shown[2], spring)
 	shown = (shown - HEIGHT_DRIFT * drift) * size
 	var looked: Vector3 = (_to.at as Vector3) + Vector3.UP * float(_shot.rise) * size * spring
+	looked = _boss.break_look(looked, since if _burst_done else -1.0)
 	var at: Vector3 = (_from.at as Vector3).lerp(looked, k)
 	var yaw := lerp_angle(_from.yaw, float(_from.yaw) + deg_to_rad(turn), k)
 	var pitch := lerpf(_from.pitch, deg_to_rad(lerpf(lerpf(_shot.pitch[0], _shot.pitch[1], gathered),
@@ -367,9 +397,24 @@ func _set_camera() -> void:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_to = {"at": focus, "yaw": float(_from.yaw) + deg_to_rad(_shot.to)}
+	_turned = _clear_side(float(_from.yaw))
+	_to = {"at": focus, "yaw": float(_from.yaw) + deg_to_rad(float(_shot.to) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
+
+
+## Degrees to add to the shot's angles so that no Fortress wall stands between lens and boss.
+func _clear_side(base: float) -> float:
+	var space := _previous.get_world_3d().direct_space_state
+	var from := _boss.global_position + Vector3.UP * float(_shot.focus) * _boss.scale.y
+	for other in OTHER_SIDES:
+		var turned: float = -2.0 * float(_shot.to) if is_nan(other) else other
+		var yaw := base + deg_to_rad(float(_shot.to) + turned)
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(sin(yaw), 0.0, cos(yaw)) * WALL_REACH)
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or not (hit.collider as Node).is_in_group(&"fortress"):
+			return turned
+	return 0.0
 
 
 ## Freezes the shot where it is, or lets it go on. The bars make way for whatever holds the game.

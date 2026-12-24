@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AssassinSkillData" format=3 uid="uid://bewl7nlygthdw"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/assassin_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 5.0
+cast_range = 6.0
+dash_length = 7.0
+dash_width = 3.2
+dash_time = 0.18
+windup = 0.45
+damage = 1.0
+elite_dashes = 2
+elite_next_windup = 0.3
+elite_damage = 0.7
+recover = 0.4

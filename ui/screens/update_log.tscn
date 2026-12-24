@@ -3,16 +3,16 @@
 [ext_resource type="Script" uid="uid://cggchyctgagud" path="res://ui/screens/update_log.gd" id="1_log"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
 [ext_resource type="Script" path="res://ui/screens/update_log_notices.gd" id="notices"]
-[ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="castle"]
-[ext_resource type="Script" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
 [ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="close"]
-[ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="arrow"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/next_icon.svg" id="arrow"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="serif"]
 
 [ext_resource type="Texture2D" path="res://ui/icons/wood/notice_checked.svg" id="skip_checked"]
 [ext_resource type="Texture2D" path="res://ui/icons/wood/notice_unchecked.svg" id="skip_unchecked"]
 
 [ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="wood_board"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
 content_margin_left = 16.0
@@ -39,20 +39,33 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_on"]
-bg_color = Color(0.3765, 0.1686, 0.04314, 1)
+bg_color = Color(1, 0.8118, 0.3608, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_off"]
-bg_color = Color(0.749, 0.6235, 0.4588, 1)
+bg_color = Color(0.5, 0.41, 0.31, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
+
+[sub_resource type="StyleBox" id="parchment"]
+script = ExtResource("wood_board")
+wood = Color(0.72, 0.68, 0.64, 1)
+metal_light = Color(0.5255, 0.4941, 0.4627, 1)
+beam = 20.0
+bracket = 52.0
+recess_top = Color(0.9294, 0.851, 0.6902, 1)
+recess_bottom = Color(0.8706, 0.7686, 0.5804, 1)
+content_margin_left = 56.0
+content_margin_top = 42.0
+content_margin_right = 56.0
+content_margin_bottom = 38.0
 
 [node name="UpdateLog" type="Control" unique_id=335457139]
 texture_filter = 2
@@ -89,13 +102,14 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Case" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(1600, 960)
 clip_contents = true
 theme = ExtResource("2_wood")
 theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
 
-[node name="CastleFrame" type="Control" parent="Center/Case"]
+[node name="Frame" type="Panel" parent="Center/Case"]
 mouse_filter = 2
-script = ExtResource("castle")
+theme_type_variation = &"ChestFrame"
 
 [node name="Notices" type="Control" parent="Center/Case"]
 mouse_filter = 2
@@ -125,12 +139,12 @@ vertical_alignment = 1
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="HangingSign" type="Control" parent="Center/Case/Padding/Column/Banner"]
+[node name="HangingSign" type="Panel" parent="Center/Case/Padding/Column/Banner"]
 show_behind_parent = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("sign")
+theme_type_variation = &"ChestSign"
 
 [node name="Panel" type="PanelContainer" parent="Center/Case/Padding/Column" unique_id=1709142519]
 unique_name_in_owner = true
@@ -196,12 +210,16 @@ theme_override_constants/separation = 12
 
 [node name="Newer" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=246475476]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 60)
+custom_minimum_size = Vector2(64, 64)
 size_flags_vertical = 0
-flat = true
-theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
-script = ExtResource("arrow")
-points_left = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestIcon"
+theme_override_constants/icon_max_width = 30
+icon = ExtResource("arrow")
+icon_alignment = 1
+offset_transform_enabled = true
+offset_transform_scale = Vector2(-1, 1)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 
 [node name="Head" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=1938012802]
 unique_name_in_owner = true
@@ -232,11 +250,13 @@ alignment = 1
 
 [node name="Older" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=1877907083]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 60)
+custom_minimum_size = Vector2(64, 64)
 size_flags_vertical = 0
-flat = true
-theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
-script = ExtResource("arrow")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestIcon"
+theme_override_constants/icon_max_width = 30
+icon = ExtResource("arrow")
+icon_alignment = 1
 
 [node name="Sections" type="GridContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page" unique_id=124788349]
 unique_name_in_owner = true
@@ -249,14 +269,15 @@ theme_override_constants/v_separation = 28
 [node name="Detail" type="PanelContainer" parent="Center/Case/Padding/Column"]
 unique_name_in_owner = true
 visible = false
-theme_type_variation = &"WoodBoard"
-custom_minimum_size = Vector2(1075, 750)
+theme_override_styles/panel = SubResource("parchment")
+custom_minimum_size = Vector2(1075, 640)
+size_flags_vertical = 0
 
 [node name="Inset" type="MarginContainer" parent="Center/Case/Padding/Column/Detail"]
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_bottom = 0
 
 [node name="Sheet" type="VBoxContainer" parent="Center/Case/Padding/Column/Detail/Inset"]
 theme_override_constants/separation = 18
@@ -288,15 +309,19 @@ theme_override_constants/separation = 16
 
 [node name="More" type="Button" parent="Center/Case/Padding/Column/Detail/Inset/Sheet/Actions"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 68)
+theme_type_variation = &"ChestPlainSilver"
+theme_override_font_sizes/font_size = 26
 toggle_mode = true
 text = "update_log.more"
 
-[node name="DetailBack" type="Button" parent="Center/Case/Padding/Column/Detail/Inset/Sheet/Actions"]
-unique_name_in_owner = true
-text = "menu.back"
-
 [node name="Corner" type="Control" parent="Center/Case"]
 mouse_filter = 2
+
+[node name="DetailBack" parent="Center/Case/Corner" instance=ExtResource("back_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="Close" type="Button" parent="Center/Case/Corner" unique_id=774841516]
 unique_name_in_owner = true
@@ -322,8 +347,8 @@ anchor_bottom = 1.0
 anchor_right = 1.0
 offset_top = -55
 offset_bottom = -6
-offset_left = 102
-offset_right = -102
+offset_left = 116
+offset_right = -116
 
 [node name="Skip" type="CheckBox" parent="Center/Case/Corner/Foot" unique_id=339765270]
 unique_name_in_owner = true
@@ -336,6 +361,8 @@ theme_override_colors/font_hover_color = Color(1, 0.91, 0.74, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.91, 0.74, 1)
 theme_override_icons/checked = ExtResource("skip_checked")
 theme_override_icons/unchecked = ExtResource("skip_unchecked")
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 7
 theme_override_constants/h_separation = 12
 theme_override_font_sizes/font_size = 23
 theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
@@ -349,4 +376,6 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LightHeading"
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 23

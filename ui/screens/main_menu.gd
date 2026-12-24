@@ -37,6 +37,8 @@ var _collection_screen: SkillCollectionScreen
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
 @export var row_step := 0.15
+## The same step on the first page: its ten rows must end inside the lettering, or the last one is not drawn.
+@export var menu_row_step := 0.135
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -88,7 +90,7 @@ func _ready() -> void:
 	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
 	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	_bind_rows(_rows)
+	_bind_rows(_rows, menu_row_step)
 	_set_up_modes()
 	_play.pressed.connect(_open_modes)
 	_replay_row.pressed.connect(_open_lessons)
@@ -134,9 +136,9 @@ func _ready() -> void:
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
 
-func _bind_rows(rows: Array[TEXT_BUTTON]) -> void:
+func _bind_rows(rows: Array[TEXT_BUTTON], step: float) -> void:
 	for i in range(rows.size()):
-		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
+		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - step * i)
 		rows[i].emphasis_changed.connect(_space_rows.bind(rows))
 
 
@@ -182,7 +184,7 @@ func _set_up_modes() -> void:
 	for button: Button in _mode_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_mode_back.pressed.connect(_close_modes)
-	_bind_rows(_mode_rows)
+	_bind_rows(_mode_rows, row_step)
 	_refresh_mode_locks()
 	SaveManager.save_loaded.connect(_refresh_mode_locks)
 
@@ -443,12 +445,16 @@ func _open_collection() -> void:
 		_collection_row.grab_focus())
 
 
-## Esc in the shop and on the mode page does what their Back button does.
-func go_back() -> void:
+## Esc in the shop and on the mode page does what their Back button does. False otherwise, so that Esc
+## reaches the page open over the menu (lessons, deck, chests), which closes itself.
+func go_back() -> bool:
 	if _shop != null:
 		_shop.go_back()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
+	else:
+		return false
+	return true
 
 ## Opens over the menu on the dialog layer, so Esc and the dimmed backdrop work like a dialog.
 func _open_login() -> void:

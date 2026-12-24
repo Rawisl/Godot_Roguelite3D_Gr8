@@ -4,7 +4,7 @@ extends Control
 ## The rounded frame behind the HP; the enraged one has the dark red rim and the red glow.
 @export var calm_style: StyleBox
 @export var enraged_style: StyleBox
-## Real seconds a hit takes to drain from the bar; a new hit starts again from where the bar is.
+## Seconds for the damage trail to shrink after its initial hold.
 @export var drain_time := 0.35
 var _max_armor := 0
 var _max_core := 0
@@ -12,6 +12,8 @@ var _max_core := 0
 var _stage_text := ""
 ## Boss the bar shows, kept for a bar that hides and comes back within one fight.
 var _data: BossData = null
+## The wave determines the boss's display name.
+var _wave := 0
 const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
 var _feedback := Feedback.new()
 var _overlay: Control
@@ -57,19 +59,26 @@ func _ready() -> void:
 	EventBus.run_started.connect(_hide)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
-func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
+func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
+	_wave = wave_index
 	_show_boss(BossInfo.find(bosses, boss_id))
 
 func _on_boss_spawned() -> void:
 	if not visible:
 		_show_boss(_data if _data != null else BossInfo.find(bosses, &""))
 
-## A boss that rose into its second stage: the tag reads II.
+## A boss that rose into its second stage: the tag reads II and it goes by its new name.
 func _on_boss_phase_changed(phase: StringName) -> void:
 	_stage_text = "II" if phase == &"STAGE_2" else ""
+	if visible:
+		_show_name()
 	if visible and _stage_text != "":
 		_layer_tag.text = _stage_text
 		_layer_tag.visible = true
+
+func _show_name() -> void:
+	var risen := _stage_text != "" and _data != null and _data.id == &"necromancer"
+	_name.text = tr(BossLooks.look_name_key(BossLooks.NECROMANCERS[1]) if risen else BossLooks.name_key(_data, _wave))
 
 ## Text of the stage tag, empty when it does not show.
 func get_stage_text() -> String:
@@ -80,7 +89,7 @@ func _show_boss(data: BossData) -> void:
 	_max_armor = 0
 	_max_core = 0
 	_layer_tag.text = "x2"
-	_name.text = tr(data.display_name_key) if data != null else ""
+	_show_name()
 	# The bar is full as soon as it shows, before the boss reports its numbers at the end of the intro.
 	var practice := RunLoader.lesson == &"combat"
 	var armored := not practice and (data == null or data.armor_hp > 0)

@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://beloig1l3yqqm"]
+
+[resource]
+resource_name = "enemy_arrow_rain"
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.93, 0.86, 0.72, 1)

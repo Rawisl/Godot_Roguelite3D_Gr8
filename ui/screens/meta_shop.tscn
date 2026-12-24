@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b1tsbvbhrmocw"]
 
 [ext_resource type="Script" path="res://ui/screens/shop_table.gd" id="table_depth"]
-[ext_resource type="Texture2D" path="res://art/ui/chest/arrow_back.svg" id="back_arrow"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 [ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="page_arrow"]
 [ext_resource type="Script" path="res://ui/screens/market_stall_button.gd" id="stall_button"]
 [ext_resource type="Texture2D" path="res://ui/screens/market_street.png" id="market"]
@@ -252,13 +252,13 @@ layout_mode = 2
 [node name="Row9" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300024 instance=ExtResource("2_row")]
 layout_mode = 2
 
-[node name="Back" type="Button" parent="Margin/Columns/VBoxContainer" unique_id=810106182]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 76)
+[node name="BackCorner" type="Control" parent="."]
 layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"ChestPlainSilver"
-icon = ExtResource("back_arrow")
+mouse_filter = 2
+
+[node name="Back" parent="BackCorner" instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="MetaShopService" type="Node" parent="." unique_id=783914223]
 script = ExtResource("10_service")
