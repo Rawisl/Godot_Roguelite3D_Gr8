@@ -155,6 +155,9 @@ var aim_point: Vector3 = Vector3.INF
 ## the start of each Blade Rain until such a tap. Its swords chase this instead of a cursor, so the
 ## finger on the walking stick never steers them.
 var tap_point: Vector3 = Vector3.INF
+## Phones only: true while a finger is on the open field and steers Blade Rain's swords. Without one they pick their
+## own target (SkillFxManager).
+var field_held: bool = false
 ## One cached sector prism per arc kind (0: normal swing, 1: wide finisher), rebuilt only when the reach or arc changes.
 var _sword_prisms: Array = [[], [], [], []]
 var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]

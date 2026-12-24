@@ -30,7 +30,7 @@ extends Node
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
-## cursor on the floor, on a phone the last tap on the open field (_rain_aim);
+## cursor on the floor, on a phone the finger on the open field or, without one, an enemy (_rain_aim);
 ## EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
 ## sword when its first cut ends (get_sky_blade_cut_time), not at the cast. Nothing is added to the commander scene. A
@@ -222,6 +222,8 @@ var particle_budget: int:
 var _effects: Array[Dictionary] = []
 var _skill_data: Dictionary = {}  # StringName -> SkillData, or null when there is no file
 var _commander: Node3D
+## The enemy Blade Rain's swords go for by themselves on a phone.
+var _rain_mark: Node3D
 var _particle_mesh: SphereMesh
 var _spark_mesh: SphereMesh
 var _flicker := 1.0
@@ -1348,16 +1350,31 @@ func _aim_dir() -> Vector3:
 	return aim if aim is Vector3 else -c.global_basis.z
 
 
-## Where Blade Rain's swords chase: the cursor on the floor at height y, or on a phone the last tap
-## on the open field (Commander.tap_point). Null on a phone before any tap: the swords stay round the
-## spot they were cast at.
+## Where Blade Rain's swords chase: the cursor on the floor at height y, or on a phone the finger
+## on the open field and, while none is there, an enemy in range. With no enemy either, the last spot the finger
+## was at (Commander.tap_point), or null before any: the swords stay round the spot they were cast at.
 func _rain_aim(y: float) -> Variant:
 	if not PhoneInput.enabled:
 		return _cursor_on_floor(y)
 	var c := _get_commander() as COMMANDER
-	if c == null or not c.tap_point.is_finite():
+	if c == null:
 		return null
-	return c.tap_point
+	if not c.field_held:
+		var mark := _find_rain_mark(c)
+		if mark != null:
+			return Vector3(mark.global_position.x, y, mark.global_position.z)
+	return c.tap_point if c.tap_point.is_finite() else null
+
+
+## The enemy Blade Rain goes for by itself, picked as the auto_target setting says and kept until it falls or
+## leaves the range, so the swords do not waver between two.
+func _find_rain_mark(c: COMMANDER) -> Node3D:
+	var seek := SkillAim.new()
+	seek.reach = GameConfig.skill_blade_rain_range
+	var near := seek.in_reach(c)
+	if not is_instance_valid(_rain_mark) or not near.has(_rain_mark):
+		_rain_mark = SkillAim.pick_among(near, c.global_position, Vector3.ZERO)
+	return _rain_mark
 
 
 ## Where the mouse cursor points on the floor at height y, or the commander when it cannot tell.

@@ -452,6 +452,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
 	if hit is Vector3:
 		commander.tap_point = hit
+		commander.field_held = true
 
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
@@ -649,6 +650,9 @@ func _reset() -> void:
 func _process(_delta: float) -> void:
 	if _aim_slot >= 0:
 		_show_aim()
+	if _commander() != null:
+		# A finger that rests where it is still steers.
+		_commander().field_held = _field_finger >= 0
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label

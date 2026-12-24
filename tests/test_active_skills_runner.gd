@@ -50,6 +50,7 @@ func _ready() -> void:
 	await test_pull_stops_own_steps()
 	await test_triple_dash_shockwave()
 	await test_blade_rain_seeks()
+	await test_blade_rain_aims_itself()
 	test_skill_armor_resist()
 	await test_sword_damage_type()
 	await test_dodge_keeps_effects()
@@ -731,6 +732,43 @@ func test_pushes() -> void:
 	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2),
 			"then the high tier Whirlwind is pushed 5.2 m, the radius of its air rush")
 	near.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+## On a phone the swords pick an enemy by themselves, except while a finger on the field steers them.
+func test_blade_rain_aims_itself() -> void:
+	print("\n[GROUP] Blade Rain on a phone goes for an enemy by itself while no finger steers it")
+	var was_phone := PhoneInput.enabled
+	PhoneInput.enabled = true
+	var commander := _new_commander()
+	var near := _new_enemy(GRUNT, Vector3(4.0, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(-8.0, 0, 0))
+	var outside := _new_enemy(GRUNT, Vector3(0, 0, GameConfig.skill_blade_rain_range + 2.0))
+	await get_tree().physics_frame
+	var fx := SkillFxManager.new()
+	add_child(fx)
+	fx._commander = commander
+	commander.tap_point = Vector3.INF
+	assert_true(fx._rain_aim(0.0) == near.global_position, "From the cast on they go for the nearest enemy")
+	near.global_position = Vector3(9.0, 0, 0)
+	assert_true(fx._rain_aim(0.0) == near.global_position, "They keep it while it is in range, a nearer one or not")
+	commander.tap_point = Vector3(0, 0, -5.0)
+	commander.field_held = true
+	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "A finger on the field takes them over")
+	commander.field_held = false
+	assert_true(fx._rain_aim(0.0) == near.global_position, "The moment it lifts they aim by themselves again")
+	near.free()
+	assert_true(fx._rain_aim(0.0) == far.global_position, "With their enemy gone they pick the next one")
+	far.free()
+	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "With none in range they stay where the finger was")
+	commander.tap_point = Vector3.INF
+	assert_true(fx._rain_aim(0.0) == null, "Or round the spot of the cast before any finger")
+	PhoneInput.enabled = false
+	assert_true(fx._rain_aim(0.0) == fx._cursor_on_floor(0.0), "On a PC they follow the cursor as before")
+	PhoneInput.enabled = was_phone
+	fx.free()
+	outside.free()
 	commander.free()
 	await get_tree().process_frame
 
