@@ -12,7 +12,8 @@ func get_warmup_nodes() -> Array[Node]:
 	for piece: Array in [["abyss_stone", AbyssShapes.slab()], ["abyss_stone", AbyssShapes.rock()], ["abyss_crystal", AbyssShapes.crystal()]]:
 		nodes.append(_many(piece[1], load(MATERIALS % piece[0])))
 	for piece: Array in [["abyss_blade", AbyssShapes.crescent(3.0, 90.0, 1.0, 0.3)], ["abyss_shock", AbyssShapes.shock()],
-			["abyss_stream", AbyssShapes.strands()], ["abyss_trail", QuadMesh.new()], ["abyss_rift", QuadMesh.new()], ["abyss_gush", QuadMesh.new()], ["abyss_scar", QuadMesh.new()]]:
+			["abyss_stream", AbyssShapes.strands()], ["abyss_trail", QuadMesh.new()], ["abyss_rift", QuadMesh.new()], ["abyss_gush", QuadMesh.new()], ["abyss_scar", QuadMesh.new()],
+			["abyss_duelist_ash", AbyssShapes.rock()]]:
 		var body := MeshInstance3D.new()
 		body.mesh = piece[1]
 		body.material_override = load(MATERIALS % piece[0])

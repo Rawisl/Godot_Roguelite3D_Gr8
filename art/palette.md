@@ -1156,6 +1156,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | abyss_aura | lấy từ look `abyss` | Vết nứt sáng trên lưỡi kiếm lúc nén lửa, trên giáp lúc thủ thế | `art/materials/abyss_aura_blade.tres`, `art/materials/abyss_aura_armour.tres` (`crack_width`, `vein_strength`, `rim_strength`) |
 | abyss_stream | lấy từ look của chiêu | Dòng năng lượng xoắn ở Đấu cuối, dây lửa của Thách đấu | `art/materials/abyss_stream.tres` (`twist`, `apart`, `strand_width`) |
 | abyss_bits | lấy từ look của chiêu | Tàn lửa, mảnh vỡ, sóng đất thấp | `art/materials/abyss_ember.tres`, `art/materials/abyss_chip.tres` (`brightness`), `art/materials/abyss_shock.tres` |
+| abyss_duelist_ash | thân `#120308`, viền cháy `#FF383D` | Mảnh thân và thanh kiếm cháy thành tro khi Kiếm quỷ vực sâu chết | `art/materials/abyss_duelist_ash.tres` (`flakes`, `burn`) |
 | abyss_duelist_ghost | thân `#21030D`, viền `#FF3847` | Bóng để lại khi lao, nhảy, lùi | `art/materials/abyss_duelist_ghost.tres` |
 | demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_flame.tres`, `art/materials/demon_lord_dark.tres` |
 | demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |

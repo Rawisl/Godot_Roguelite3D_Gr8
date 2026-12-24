@@ -51,6 +51,9 @@ func test_cuts() -> void:
 		await frames(3)
 		assert_true(boss.is_dead and bare(), "nor does its death in %s" % id)
 		await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 3.0)
+		assert_true(get_tree().get_nodes_in_group(&"boss").is_empty() and left("DuelistFall").size() == 1, "its body goes first")
+		await until(func() -> bool: return left("DuelistFall").is_empty(), 4.0)
+		assert_true(left("DuelistFall").is_empty(), "then what is left of it")
 		await clean()
 
 

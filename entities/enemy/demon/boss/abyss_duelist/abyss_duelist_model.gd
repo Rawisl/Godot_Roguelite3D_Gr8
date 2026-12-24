@@ -109,7 +109,9 @@ const STEPS: Dictionary[StringName, Array] = {
 	&"guard": [Vector3(0.0, -0.35, -0.35), Vector3(0.0, -0.35, -0.35), Vector3(0, 0, 0), Vector3(0, 0, 0)],
 	&"final_cut": [Vector3(0.0, 0.9, -0.7), Vector3(0.0, -0.7, 1.4), Vector3(-16, 0, 0), Vector3(18, 0, 0)],
 }
-## What it goes through outside of its moves: driven to its knees behind its sword, and up again with a roar.
+## What it goes through outside of its moves: driven to its knees behind its sword, and up again with a roar. Then its
+## death (DuelistFall): thrown back, sword up for one more cut, down on its knees with both hands on the sword it has
+## driven in, and lifted off the ground by the light that tears out of it.
 const ACTS: Dictionary[StringName, Dictionary] = {
 	&"broken": {"Body": Vector3(46, 6, 0), "Head": Vector3(26, 0, 0), "ArmR": Vector3(-78, -14, 0), "ForeR": Vector3(-18, 0, 0),
 			"Weapon": Vector3(96, 0, 0), "ArmL": Vector3(-14, 0, -12), "ForeL": Vector3(-30, 0, 0), "LegL": Vector3(-34, 0, -4),
@@ -117,7 +119,32 @@ const ACTS: Dictionary[StringName, Dictionary] = {
 	&"roar": {"Body": Vector3(-24, 0, 0), "Head": Vector3(-34, 0, 0), "ArmR": Vector3(-34, 0, 70), "ForeR": Vector3(-34, 0, 0),
 			"Weapon": Vector3(80, 0, 0), "ArmL": Vector3(-34, 0, -70), "ForeL": Vector3(-60, 0, 0), "LegL": Vector3(-26, 0, -8),
 			"LegR": Vector3(24, 0, 8)},
+	&"struck": {"Body": Vector3(-34, 22, 6), "Head": Vector3(-30, 14, 0), "ArmR": Vector3(24, 0, 48), "ForeR": Vector3(-30, 0, 0),
+			"Weapon": Vector3(40, 0, 0), "ArmL": Vector3(-40, 0, -74), "ForeL": Vector3(-20, 0, 0), "LegL": Vector3(-30, 0, -4),
+			"LegR": Vector3(34, 0, 4)},
+	&"defiant": {"Body": Vector3(-20, 10, 0), "Head": Vector3(6, -8, 0), "ArmR": Vector3(-178, 16, 0), "ForeR": Vector3(-46, 0, 0),
+			"Weapon": Vector3(22, 0, 0), "ArmL": Vector3(-150, -20, 0), "ForeL": Vector3(-60, 0, 0), "LegL": Vector3(-26, 0, -4),
+			"LegR": Vector3(28, 0, 4)},
+	&"down": {"Body": Vector3(34, 0, 0), "Head": Vector3(30, 0, 0), "ArmR": Vector3(-104, -30, 0), "ForeR": Vector3(-14, 0, 0),
+			"Weapon": Vector3(96, 0, 0), "ArmL": Vector3(-104, 46, 0), "ForeL": Vector3(-14, 0, 0), "LegL": Vector3(-30, 0, -6),
+			"LegR": Vector3(40, 0, 6)},
+	&"torn": {"Body": Vector3(-38, 0, 0), "Head": Vector3(-42, 0, 0), "ArmR": Vector3(-24, 0, 84), "ForeR": Vector3(-24, 0, 0),
+			"Weapon": Vector3(40, 0, 0), "ArmL": Vector3(-24, 0, -84), "ForeL": Vector3(-24, 0, 0), "LegL": Vector3(6, 0, -8),
+			"LegR": Vector3(26, 0, 8)},
 }
+## Metres its hips go with each of them, and those it goes into as fast as into a blow.
+const ACT_STEPS: Dictionary[StringName, Vector3] = {
+	&"broken": Vector3(0.0, -KNEEL, -0.2), &"roar": Vector3(0.0, 0.05, 0.2), &"struck": Vector3(0.0, -0.2, -0.9),
+	&"defiant": Vector3(0.0, 0.05, -0.3), &"down": Vector3(0.0, -KNEEL * 1.15, 0.1), &"torn": Vector3(0.0, 0.95, -0.35),
+}
+const SUDDEN: Array[StringName] = [&"roar", &"struck", &"down"]
+## Its sword as it is driven in: along the blade in the space of the part, how far over it leans, seconds it takes to
+## turn point down, and metres of it that go into the ground.
+const HILT := Vector3(0.1, -0.2, 0.3)
+const POINT := Vector3(0.45, -1.5, 3.05)
+const SWORD_LEANS := 0.14
+const SWORD_TURNS := 0.17
+const SWORD_BURIED := 1.0
 ## Seconds before the end of its stagger it roars.
 const ROAR_TIME := 0.55
 ## Drawing the second sword: seconds the hand takes to the back, and until the blade is down at its side.
@@ -224,6 +251,10 @@ var _stagger := 0.0
 ## Seconds since it reached for the second sword, more than DRAW_TIME when it is not at it.
 var _drawing := 100.0
 var _aura_top := 1.0
+## How far its sword is turned point down, and where it stands once it is driven in.
+var _upright := 0.0
+var _is_stuck := false
+var _stuck_at := Transform3D.IDENTITY
 ## For each leg [thigh, shin, foot, hip at rest, knee from the hip, hock from the knee, 1 or -1 as it steps].
 var _legs: Array[Array] = []
 ## For each strip [cloth, hem, way out, angle, pace, hem's angle, hem's pace].
@@ -307,6 +338,7 @@ func _process(delta: float) -> void:
 	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
 		return
 	_carry_body(delta)
+	_hold_sword(delta)
 	if duelist == null:
 		return
 	_show_aura(duelist.guarding or _act != &"", delta)
@@ -356,7 +388,7 @@ func _wind_now() -> float:
 ## 0 winding up, 1 striking, 2 at rest.
 func _stage_of_motion() -> int:
 	if _act != &"":
-		return 1 if _act == &"roar" else 0
+		return 1 if SUDDEN.has(_act) else 0
 	if _last_blow > 0.0:
 		return 1
 	return 0 if _wind_now() > 0.0 else 2
@@ -382,20 +414,82 @@ func is_staggered() -> bool:
 	return _act != &""
 
 
-## Its last fall. It stays down and burns out of its own cracks.
+## Its last fall, thrown back by the blow that killed it. DuelistFall tells it what comes next with act_out().
 func fall() -> void:
 	plays_dead = true
-	_stagger = 100.0
-	_act = &"broken"
-	_aura_top = 2.6
+	_aura_top = 0.6
+	# It draws no sword any more.
+	_drawing = 100.0
+	act_out(&"struck")
 	jolt(2.2)
+
+
+func act_out(act: StringName) -> void:
+	_act = act
+
+
+## How bright it burns out of its own cracks.
+func burn(power: float) -> void:
+	_aura_top = power
+
+
+func breast() -> Vector3:
+	return _parts["Body"].to_global(Vector3.UP * 0.75)
+
+
+## Drives its sword into the ground at that height. It stays there, whatever the hands do.
+func stick_sword(ground: float) -> void:
+	var sword := _parts.get("Weapon") as Node3D
+	if sword == null:
+		return
+	_upright = 1.0
+	_turn_down(sword)
+	sword.global_position.y += ground - SWORD_BURIED - sword.to_global(POINT).y
+	_stuck_at = sword.global_transform
+	_is_stuck = true
+
+
+## Where the blade goes into the ground.
+func sword_foot(ground: float) -> Vector3:
+	var sword := _parts.get("Weapon") as Node3D
+	if sword == null:
+		return global_position * Vector3(1.0, 0.0, 1.0) + Vector3.UP * ground
+	var point := sword.to_global(POINT)
+	return Vector3(point.x, ground, point.z)
+
+
+func _hold_sword(delta: float) -> void:
+	if not _is_stuck and _act != &"down":
+		return
+	var sword := _parts.get("Weapon") as Node3D
+	if sword == null:
+		return
+	if _is_stuck:
+		sword.global_transform = _stuck_at
+		return
+	_upright = move_toward(_upright, 1.0, delta / SWORD_TURNS)
+	_turn_down(sword)
+
+
+func _turn_down(sword: Node3D) -> void:
+	var blade := (sword.global_basis * (POINT - HILT)).normalized()
+	var down := (Vector3.DOWN + global_basis.z * SWORD_LEANS).normalized()
+	var share := smoothstep(0.0, 1.0, _upright)
+	sword.global_basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(blade, down), share)) * sword.global_basis
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	# The flat of the blade to whoever looks on, by whichever side is nearer.
+	var flat := sword.global_basis.x.slide(down)
+	var aside := flat.signed_angle_to(camera.global_basis.z.slide(down), down)
+	sword.global_basis = Basis(down, wrapf(aside, -PI * 0.5, PI * 0.5) * share) * sword.global_basis
 
 
 func _act_on(delta: float) -> void:
 	_drawing += delta
 	if _drawing >= REACH_TIME and not _two_swords and _drawing < 50.0:
 		show_second_sword(true)
-	if _act == &"":
+	if _act == &"" or plays_dead:
 		return
 	_stagger -= delta
 	if _stagger <= ROAR_TIME:
@@ -440,7 +534,7 @@ func _carry_body(delta: float) -> void:
 	var lean := Vector3.ZERO
 	var now: Array = STEPS.get(_pose_now(), [])
 	if _act != &"":
-		step = Vector3(0.0, -KNEEL, -0.2) if _act == &"broken" else Vector3(0.0, 0.05, 0.2)
+		step = ACT_STEPS[_act]
 	elif stage == 0 and not now.is_empty():
 		var wind := _coiled(_wind_now())
 		step = now[0] * wind
@@ -663,8 +757,10 @@ func _wanted_pose() -> Dictionary:
 	var turns := _at_ease()
 	if _act != &"":
 		turns.merge(ACTS[_act], true)
-		# Its breath shakes it while it is down.
+		# Its breath shakes it while it is down, and the light that is in it much more.
 		turns["Body"] += Vector3(sin(_clock * 5.0) * 3.0, 0.0, 0.0)
+		if plays_dead and _act != &"struck":
+			_shiver(turns, 5.0 if _act == &"torn" else 2.0)
 		return turns
 	_blend_pose(turns)
 	if _drawing < DRAW_TIME:
@@ -704,6 +800,10 @@ func _strain(turns: Dictionary) -> void:
 	var much := smoothstep(0.6, 1.0, _wind_now()) * 1.6
 	if duelist != null and duelist.channeling:
 		much = lerpf(1.0, 7.0, duelist.channel_share())
+	_shiver(turns, much)
+
+
+func _shiver(turns: Dictionary, much: float) -> void:
 	for part: String in ["ArmR", "ArmL", "Weapon"]:
 		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + Vector3(sin(_clock * 61.0), sin(_clock * 47.0 + 2.0), 0.0) * much
 

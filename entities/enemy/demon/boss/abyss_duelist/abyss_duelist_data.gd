@@ -24,8 +24,23 @@ extends DemonBossData
 @export var big_cut_size: float = 1.3
 @export var big_cut_time: float = 1.4
 @export var big_cut_power: float = 1.3
-## How hard the last blow of any chain shakes the screen; the others do not.
-@export_range(0.0, 1.0) var ender_shake: float = 0.35
+
+@export_group("Impact")
+## The last blow of a chain: how hard it strikes the camera and the real seconds it holds the game (HeavyBlow). The cuts
+## before it are light. The first of the two big cuts of the flurry has first_big_share of both.
+@export_range(0.0, 1.0) var ender_shake: float = 0.5
+@export_range(0.0, 0.15) var ender_stop: float = 0.08
+@export_range(0.0, 1.0) var first_big_share: float = 0.6
+## Its guard catches a sword.
+@export_range(0.0, 1.0) var parry_shake: float = 0.32
+@export_range(0.0, 0.15) var parry_stop: float = 0.06
+## Its armour breaks, or the last of its planted swords.
+@export_range(0.0, 1.0) var break_shake: float = 0.6
+@export_range(0.0, 0.15) var break_stop: float = 0.12
+## The blow that kills it, and its body flying apart.
+@export_range(0.0, 0.15) var death_stop: float = 0.15
+@export_range(0.0, 1.0) var apart_shake: float = 0.8
+@export_range(0.0, 0.15) var apart_stop: float = 0.1
 
 @export_group("Guard")
 ## Game seconds it takes to raise the sword, before the rim lights up and it blocks.
@@ -88,5 +103,3 @@ extends DemonBossData
 @export var gather_raise: float = 0.6
 ## What it takes of any damage while it channels.
 @export_range(0.0, 1.0) var channel_taken: float = 0.05
-## How hard the one cut at the end of it shakes the screen.
-@export_range(0.0, 1.0) var final_shake: float = 0.7

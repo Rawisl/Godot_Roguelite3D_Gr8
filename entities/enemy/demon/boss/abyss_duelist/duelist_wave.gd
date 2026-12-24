@@ -17,6 +17,9 @@ const TONGUE_WIDE := 1.5
 ## Metres from one scorched patch to the next.
 const WAKE_STEP := 1.5
 
+## The move that sent it: how hard it is felt as it runs over the commander.
+var told_by: DemonBossMove
+
 var _fire: MultiMeshInstance3D
 var _left_at := 0.0
 var _round_by := 1.0
@@ -63,7 +66,10 @@ func _trail(kind: AbyssSparks.Kind, count: int, speed: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var hp := HeavyBlow.hero_hp(get_tree())
 	super(delta)
+	if told_by != null and HeavyBlow.hero_hp(get_tree()) < hp:
+		HeavyBlow.of_move(told_by, self, true)
 	if _fire == null:
 		return
 	ShaderParams.set_param(_fire, &"clock", _run * 0.09)
