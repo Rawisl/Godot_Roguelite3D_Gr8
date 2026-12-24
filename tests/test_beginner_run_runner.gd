@@ -100,6 +100,7 @@ func _test_desktop() -> void:
 	await test_reminder_in_break()
 	await test_potions()
 	await test_mithril()
+	await test_smithy_hand()
 	await test_clock_stands_still()
 	await test_real_run_is_left_alone()
 	await test_wave_two_cleared_early()
@@ -404,12 +405,10 @@ func _play_step(at: StringName, read_prompts: bool) -> void:
 	if at == S.TAUNT and _run.practice.is_empty():
 		# Handed over as the fight goes on: it lands by itself.
 		return
-	if at == S.GIFT_MITHRIL:
-		if _run.walks_to_repair():
-			_hero.global_position = _run.stage.repair_spot()
-		elif _run.gift == &"" and not _run.mithril_repaired():
-			await _press_repair()
-	elif not read_prompts or not _run.prompt_pending():
+	if at in S.HAND_STEPS:
+		# The hand goes by itself.
+		return
+	if not read_prompts or not _run.prompt_pending():
 		_play(at)
 
 
@@ -862,8 +861,8 @@ func test_potions() -> void:
 	await _close()
 
 
-## The Fortress down to its Mithril mark in a wave: the lesson waits for the break after that wave,
-## hands the Mithril over, leads the commander to the gate and lights the repair there.
+## The Fortress down to its Mithril mark in a wave: the lesson waits for the break after that wave, hands the
+## Mithril over and points a hand at the repair for a moment, whether it is used or not.
 func test_mithril() -> void:
 	print("\n[CASE] test_mithril")
 	await _open()
@@ -878,26 +877,64 @@ func test_mithril() -> void:
 			_kill_all()
 		return _run.step == S.GIFT_MITHRIL, 12.0)
 	assert_true(came, "The break after it brings the Mithril lesson")
-	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.clock_held, "The break's clock waits for it")
-	assert_true(_run.allows(&"emergency_repair") == (_run.gift == &""), "The repair waits for the Mithril to land")
+	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen() and not _run.holds_clicks(), "Nothing stops for it")
+	assert_true(_run.gift != &"" and not (_gift_hud().get_node(^"%Dim") as Control).visible, "The Mithril flies to the bag over a bright screen")
 	await _until(func() -> bool: return _run.gift == &"", 4.0)
-	var spot := _run.stage.repair_spot()
-	var out := (spot - _run.stage.fortress().global_position) * Vector3(1, 0, 1)
-	_hero.global_position = spot + out.normalized() * 12.0
-	await _frames(5)
-	assert_true(_run.walks_to_repair() and not _run.stage.is_fight_frozen() and _run.allows(&"move_up"), "Away from the gate the commander walks there")
-	assert_true(not _pointer()._has_target and _pointer()._guide_arrow.shown_rect() != Rect2(), "Nothing is lit, an arrow leads to the gate")
+	_hero.global_position = _run.stage.repair_spot() + (_run.stage.repair_spot() - wall.global_position).normalized() * 12.0
+	assert_true(await _until(_hand_shows, 2.0) and _rs.mithril >= GameConfig.repair_mithril_cost, "It lands, and a hand points at the repair wherever the commander is")
+	assert_true(_hand_at(_pointer().fortress_repair) and _is_bright(), "At its button, over a screen that stays bright")
+	assert_true(S.HELD.all(func(action: StringName) -> bool: return _run.allows(action)) and not _run.holds_clicks(), "Every key and click goes on working")
 	var hp := wall.get_hp()
+	var from := TimeManager.pausable_real_time
+	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_MITHRIL, 8.0) and wall.get_hp() == hp, "It is done with nothing repaired")
+	assert_true(TimeManager.pausable_real_time - from <= _run.data.hand_time + 0.1, "After %.1f s at most" % _run.data.hand_time)
+	await _frames(10)
+	assert_true(not _hand_shows() and BeginnerRun.is_learned(S.GIFT_MITHRIL), "The hand is gone, and it never comes again")
+	_hero.global_position = _run.stage.repair_spot()
 	await _press_repair()
-	await _frames(5)
-	assert_true(wall.get_hp() == hp and _rs.mithril >= GameConfig.repair_mithril_cost, "Away from the gate the repair is refused")
-	_hero.global_position = spot
-	var lit := await _until(func() -> bool: return _pointer()._has_target, 2.0)
-	assert_true(not _run.walks_to_repair() and lit, "At the gate the repair is lit")
-	await _press_repair()
-	assert_true(await _until(func() -> bool: return _run.mithril_repaired(), 3.0) and wall.get_hp() > hp, "The repair mends the Fortress")
-	assert_true(await _until(func() -> bool: return not _pointer()._has_target, 1.0), "Nothing stays lit once it is mended")
-	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_MITHRIL, 8.0) and not _wm.clock_held, "The break goes on once the enlarged bar has shown the repair")
+	assert_true(await _until(func() -> bool: return wall.get_hp() > hp, 3.0), "The repair works later as always")
+	await _close()
+
+
+func _gift_hud() -> BeginnerGift:
+	return get_tree().current_scene.find_child("BeginnerGift", true, false) as BeginnerGift
+
+
+func _hand_shows() -> bool:
+	return _pointer()._hand.is_visible_in_tree()
+
+
+## The fingertip rests on the edge of this button.
+func _hand_at(button: Control) -> bool:
+	return button.get_global_rect().grow(4.0).has_point(_pointer().get_global_transform() * _pointer()._hand.point_at)
+
+
+func _is_bright() -> bool:
+	return not _pointer()._has_target and _pointer()._strength == 0.0
+
+
+func test_smithy_hand() -> void:
+	print("\n[CASE] test_smithy_hand")
+	await _open(false)
+	BeginnerRun.mark_learned(S.LESSON_WEAPON)
+	var weapon: StringName = GameConfig.boss_drop_weapons[0]
+	_rs.grant_weapon(weapon)
+	_rs.set_weapon_durability(weapon, 5)
+	_wm.start_prep()
+	_run.stage.put_in_town()
+	await _frames(3)
+	var panel := _pointer().smithy_panel
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	assert_true(await _until(func() -> bool: return _run.step == S.GIFT_SMITHY, 5.0), "The smithy opened with a worn weapon brings its Mithril")
+	assert_true(not _run.stage.is_fight_frozen() and not _run.holds_clicks() and not (_gift_hud().get_node(^"%Dim") as Control).visible, "Nothing stops for it, the screen stays bright")
+	assert_true(await _until(_hand_shows, 5.0) and _rs.mithril >= _rs.repair_full_cost(weapon), "Then a hand points at the full repair")
+	assert_true(_hand_at(panel.call(&"get_button", weapon, &"RepairFull")) and _is_bright(), "At its button, over a screen that stays bright")
+	assert_true(await _until(func() -> bool: return _run.step != S.GIFT_SMITHY, 8.0), "Once, for a moment")
+	assert_true(_rs.get_durability(weapon) == 5 and panel.visible and BeginnerRun.is_learned(S.GIFT_SMITHY), "The weapon need not be mended, the smithy stays open")
+	panel.hide()
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	await _frames(20)
+	assert_true(_run.step != S.GIFT_SMITHY and not _hand_shows(), "Opened again, no hand comes")
 	await _close()
 
 

@@ -31,8 +31,6 @@ signal broken_card_due(weapon: StringName)
 const GROUP := &"beginner_run"
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const ACTION_REST := 1.0
-## Real seconds the fight stays still after the enlarged Fortress bar shrinks back.
-const REPAIR_SETTLE := 0.3
 const COMBAT_REST := 2.0
 const SUPPLY_FLIGHT_TIME := 0.95
 const HEALTH_FOCUS := 2.0
@@ -157,9 +155,8 @@ var _potion_told := false
 var _repairs_told: Array[StringName] = []
 ## An emergency repair was made in the frame that is running.
 var _repaired_now := false
-## When the Mithril lesson ends once the repair is made, in pausable real time: the enlarged bar
-## pauses the clock while it shows the change.
-var _repair_done_at := INF
+## When the hand of a lesson of BeginnerSteps.HAND_STEPS goes, in pausable real time; INF until its gift lands.
+var _hand_until := INF
 ## False while the step to come back to after a lesson that came as a step ended is not set up yet.
 var _back_set_up := true
 ## The Fortress HP as the wait for the Battlecry starts.
@@ -291,13 +288,17 @@ func _keeps_hidden(action: StringName) -> bool:
 	return practice.is_empty() and run_state.is_beginner and not _is_over and not _handed.has(action)
 
 
-## True while the Mithril lesson waits for the commander to reach a place the repair works from
-## (EmergencyRepair.is_near_fortress): the gate is lit and an arrow leads to the spot in front of it.
-func walks_to_repair() -> bool:
-	if step != BeginnerSteps.GIFT_MITHRIL or gift != &"" or _repair_done_at != INF:
-		return false
-	var repair := _emergency_repair()
-	return repair != null and not repair.is_near_fortress()
+## Real seconds the hand still points at the repair a gift of Mithril pays for; 0 when there is none.
+func hand_left() -> float:
+	if step not in BeginnerSteps.HAND_STEPS or gift != &"" or _hand_until == INF:
+		return 0.0
+	return maxf(0.0, _hand_until - TimeManager.pausable_real_time)
+
+
+## True while a thing is handed over or a hand points at the repair it pays for: nothing else comes up over it.
+static func is_handing_over(tree: SceneTree) -> bool:
+	var run := find(tree)
+	return run != null and (run.gift != &"" or run.step in BeginnerSteps.HAND_STEPS)
 
 
 ## The HUD and commander parts the steps look at every frame, found once and kept while they live.
@@ -327,11 +328,6 @@ func _reward_drawer() -> RewardTray:
 ## True once only the late lessons are left, in this run or from its start.
 func is_late() -> bool:
 	return _is_over
-
-
-## True once the Mithril lesson's repair is made: only the enlarged bar is left of it.
-func mithril_repaired() -> bool:
-	return step == BeginnerSteps.GIFT_MITHRIL and _repair_done_at != INF
 
 
 ## The current step owns the delay. Completing it early cancels its pending prompt.
@@ -381,15 +377,18 @@ func view_free() -> bool:
 
 func allows(action: StringName) -> bool:
 	if gift != &"" and action in BeginnerSteps.HELD:
-		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. The
-		# Recall Scroll and the potion hold nothing back.
-		return _plays_through_gift() and (gift in [BeginnerSteps.GIFT_ITEM_SCROLL, BeginnerSteps.GIFT_ITEM_POTION]
-				or action not in [&"dodge", &"battle_cry"])
+		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. What
+		# goes into the bag holds nothing back.
+		if gift in BeginnerSteps.ITEM_GIFTS and _plays_through_gift():
+			return not _keeps_hidden(action)
+		return _plays_through_gift() and action not in [&"dodge", &"battle_cry"]
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
 	if _quiet:
 		return action != &"battle_cry" or _handed.has(BeginnerSteps.GIFT_BATTLE_CRY)
+	if step in BeginnerSteps.HAND_STEPS:
+		return not _keeps_hidden(action)
 	if step == BeginnerSteps.FULL_HP and practice.is_empty() and action == &"interact":
 		return TownStallPanel.is_any_open(get_tree())
 	if practice == &"trade" and step == BeginnerSteps.DRINK and action == &"use_potion" and _drunk > 0:
@@ -634,13 +633,6 @@ func _input(event: InputEvent) -> void:
 			stage.unfreeze()
 			stage.commander().command_input().register_press(&"dodge")
 			return
-		if step == BeginnerSteps.GIFT_MITHRIL and event.is_action_pressed(&"emergency_repair"):
-			# The repair belongs to the commander, which stands still: it is asked for here.
-			get_viewport().set_input_as_handled()
-			var repair := _emergency_repair()
-			if repair != null:
-				repair.try_use()
-			return
 	# A key let go always gets through, so nothing it started stays on.
 	for action in BeginnerSteps.HELD:
 		if event.is_action_pressed(action, true) and not allows(action):
@@ -749,9 +741,6 @@ func guides_to_shop() -> bool:
 
 
 func market_target() -> StringName:
-	if practice.is_empty() and step == BeginnerSteps.GIFT_SMITHY:
-		# The smithy stays open until the weapon is mended.
-		return TownArea.STALL_SMITHY
 	if practice != &"trade":
 		return TownArea.STALL_NONE
 	if step in [BeginnerSteps.VISIT_SMITHY, BeginnerSteps.WEAPON_ARRIVAL, BeginnerSteps.SMITHY, BeginnerSteps.SMITHY_DONE]:
@@ -950,11 +939,6 @@ func _process(_delta: float) -> void:
 	if step == BeginnerSteps.SMITHY:
 		# Mithril also pays the Fortress repair, so it may be spent before the weapon is mended.
 		stage.ensure_mithril(run_state.repair_full_cost(_weapon))
-	if step == BeginnerSteps.GIFT_MITHRIL and practice.is_empty():
-		if walks_to_repair():
-			stage.show_repair_spot()
-		else:
-			stage.marks.hide_gate()
 	_look_for_lesson()
 	_look_for_trigger()
 	while step != BeginnerSteps.OFF and _is_done():
@@ -1014,11 +998,11 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
-## The Recall Scroll, the potion and a skill swap of a real run let the fight and the break's clock go
-## on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
+## The Recall Scroll, the potion, the Mithril and a skill swap of a real run let the fight and the break's
+## clock go on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
-	return not (practice.is_empty() and lesson in [BeginnerSteps.GIFT_SCROLL, BeginnerSteps.GIFT_POTION,
-			BeginnerSteps.SWAP_PICK])
+	return not (practice.is_empty() and (lesson in BeginnerSteps.HAND_STEPS or lesson in [BeginnerSteps.GIFT_SCROLL,
+			BeginnerSteps.GIFT_POTION, BeginnerSteps.SWAP_PICK]))
 
 
 ## True while a step of a real run lets the commander act as in any fight.
@@ -1153,7 +1137,7 @@ func _watch_fortress() -> void:
 
 ## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the first boss the
 ## account meets has finished coming in (the potion), and so on down the list. The Mithril lesson waits for the break after the wave that brought the
-## Fortress down to its mark, as the cards do: the commander walks to the gate for the repair.
+## Fortress down to its mark, as the cards do.
 func _due_trigger() -> StringName:
 	var wall := stage.fortress()
 	if not _mithril_given and wall != null and not wall.is_destroyed() \
@@ -1217,11 +1201,11 @@ func _give(item: StringName) -> void:
 	gift_changed.emit(gift)
 
 
-## True while the dash, the Battlecry, the Recall Scroll or the potion flies to the HUD in the beginner
-## run: the fight and the keys go on, only the dash or the Battlecry waits for its own to land.
+## True while the dash, the Battlecry or something for the bag flies to the HUD in a real run: the fight and
+## the keys go on, only the dash or the Battlecry waits for its own to land.
 func _plays_through_gift() -> bool:
-	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY, BeginnerSteps.GIFT_ITEM_SCROLL,
-			BeginnerSteps.GIFT_ITEM_POTION]
+	return practice.is_empty() and (gift in BeginnerSteps.ITEM_GIFTS
+			or gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY])
 
 
 ## True while what is handed over waits for the press that sends it on.
@@ -1249,8 +1233,6 @@ func _land_gift() -> void:
 			_handed.append(landed)
 		BeginnerSteps.GIFT_ITEM_MITHRIL:
 			stage.ready_repair()
-			# The break has no enemies: the commander is free to walk to where the repair works from.
-			stage.unfreeze()
 		BeginnerSteps.GIFT_ITEM_POTION:
 			stage.supplies().give_potion()
 		BeginnerSteps.GIFT_ITEM_SCROLL:
@@ -1263,6 +1245,8 @@ func _land_gift() -> void:
 			_scroll_at = TimeManager.pausable_real_time + data.card_to_scroll
 			if _card_froze:
 				stage.unfreeze()
+	if step in BeginnerSteps.HAND_STEPS:
+		_hand_until = TimeManager.pausable_real_time + data.hand_time
 	if step == BeginnerSteps.DASH and get_striker() == null:
 		# No swing waits for the dodge: the fight goes on until one comes.
 		stage.unfreeze()
@@ -1303,9 +1287,6 @@ func _tell_repair(before: int, after: int, max_hp: int) -> void:
 	var kind := &"mithril" if _repaired_now else (&"full" if bag != null and bag.repair_used else &"")
 	_repaired_now = false
 	var lesson := StringName("repair_%s" % kind)
-	# The Mithril lesson ends with its repair, whether the enlarged bar shows it again or not.
-	if kind == &"mithril" and step == BeginnerSteps.GIFT_MITHRIL and _repair_done_at == INF:
-		_repair_done_at = TimeManager.pausable_real_time + REPAIR_SETTLE
 	if kind == &"" or _repairs_told.has(kind) or is_learned(lesson):
 		return
 	_repairs_told.append(kind)
@@ -1492,16 +1473,13 @@ func _is_done() -> bool:
 			return stage.nearest_enemy_distance() <= _battle_cry_reach() or _is_wave_over(maxi(1, _dash_wave) + 1) \
 					or stage.fortress().health.hp < _wall_hp
 		BeginnerSteps.GIFT_MITHRIL:
-			# A Fortress mended or lost some other way has nothing left to repair.
+			# A Fortress mended or lost has nothing left to repair.
 			var wall := stage.fortress()
-			if _repair_done_at == INF and gift == &"" and (wall.is_full() or wall.is_destroyed()):
-				return true
-			return TimeManager.pausable_real_time >= _repair_done_at
+			return _is_hand_gone() or gift == &"" and (_repaired or wall.is_full() or wall.is_destroyed())
 		BeginnerSteps.GIFT_POTION:
 			return gift == &""
 		BeginnerSteps.GIFT_SMITHY:
-			# A smithy closed some other way ends the lesson too: the fight would stay frozen.
-			return gift == &"" and (run_state.get_durability(_smithy_weapon) >= run_state.get_max_durability(_smithy_weapon)
+			return _is_hand_gone() or gift == &"" and (run_state.get_durability(_smithy_weapon) >= run_state.get_max_durability(_smithy_weapon)
 					or not TownStallPanel.is_any_open(get_tree()))
 		BeginnerSteps.BROKEN_WEAPON, BeginnerSteps.GIFT_SCROLL:
 			return gift == &""
@@ -1591,6 +1569,11 @@ func _is_done() -> bool:
 	return true
 
 
+## The hand has pointed at the repair long enough, or a boss comes in and takes the screen.
+func _is_hand_gone() -> bool:
+	return gift == &"" and (hand_left() <= 0.0 or wave_manager.wave_state == Enums.WaveState.BOSS_INTRO)
+
+
 ## The step left is over: what it taught is learned now, never as it starts, so a run left in the
 ## middle of a lesson teaches it again.
 func _finish_step(left: StringName, next: StringName) -> void:
@@ -1614,8 +1597,6 @@ func _finish_step(left: StringName, next: StringName) -> void:
 	# Scroll: a run left before the scroll tells it all again the next time a weapon breaks.
 	if left == BeginnerSteps.GIFT_SCROLL:
 		mark_learned(BeginnerSteps.BROKEN_WEAPON)
-	if left == BeginnerSteps.GIFT_MITHRIL:
-		stage.marks.hide_gate()
 	if BeginnerSteps.CARD_LESSON.has(left) and not BeginnerSteps.CARD_LESSON.has(next):
 		mark_learned(BeginnerSteps.LESSON_CARDS)
 	# The opening is done once the Battlecry is handed over and the cards are learned, whichever came last.
@@ -1735,7 +1716,7 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.GIFT_MITHRIL:
 			_mithril_given = true
 			_repaired = false
-			_repair_done_at = INF
+			_hand_until = INF
 			_give(BeginnerSteps.GIFT_ITEM_MITHRIL)
 		BeginnerSteps.GIFT_POTION:
 			_potion_given = true
@@ -1745,6 +1726,7 @@ func _go(next: StringName) -> void:
 			_smithy_told = true
 			_smithy_weapon = smithy_weapon()
 			smithy_mithril = run_state.repair_full_cost(_smithy_weapon)
+			_hand_until = INF
 			_give(BeginnerSteps.GIFT_ITEM_MITHRIL_PACK)
 		BeginnerSteps.BROKEN_WEAPON:
 			_broken_told = true
