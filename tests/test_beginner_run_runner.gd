@@ -1645,7 +1645,7 @@ func test_lesson_pause() -> void:
 	await _open()
 	GameState.open_pause()
 	var pause := GameState._pause_menu
-	assert_true(pause._abandon.text == tr("menu.abandon") and pause._quit.visible, "Live opening retains Abandon and Quit")
+	assert_true(pause._abandon.text == tr("menu.abandon") and pause._rows.size() == 4, "Live opening has Abandon as the last plank")
 	GameState.resume()
 	await _close()
 
@@ -1655,7 +1655,7 @@ func test_lesson_pause() -> void:
 	GameState.open_pause()
 	pause = GameState._pause_menu
 	await _until(func() -> bool: return pause._swing_time >= pause.SETTLE_TIME)
-	assert_true(pause._rows.size() == 4 and not pause._quit.visible and pause._abandon.text == tr("menu.exit_lesson"), "Lesson pause has one exit plank")
+	assert_true(pause._rows.size() == 4 and pause._abandon.text == tr("menu.exit_lesson"), "Lesson pause has one exit plank")
 	_click_practice(pause._abandon)
 	await _frames(2)
 	assert_true(ScreenManager.has_dialog(), "Exit opens the lesson prompt")

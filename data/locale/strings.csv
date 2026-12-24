@@ -83,8 +83,6 @@ photo_mode.rain_summon,Kiếm Vũ · Gọi kiếm
 photo_mode.rain_launch,Kiếm Vũ · Phóng kiếm
 dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
-dialog.quit_run.title,Thoát game?
-dialog.quit_run.body,"Nếu thoát bây giờ, lượt chơi này sẽ được tính là bỏ cuộc."
 run_end.play_again,Chơi lại
 run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
@@ -473,8 +471,6 @@ hud.fortress_hint,Sửa Fortress bằng Mithril trước khi bắt đầu wave.
 menu.paused_info,Wave {wave} · {time}
 dialog.abandon.body_run,Lượt chơi sẽ kết thúc ở wave {wave} và được tính là thất bại.
 dialog.abandon.body_survived,Kết quả sẽ ghi nhận bạn đã sống sót đến wave {wave}.
-dialog.quit_run.body_run,Lượt chơi sẽ được tính là thất bại ở wave {wave} trước khi thoát.
-dialog.quit_run.body_survived,"Trước khi thoát, game sẽ ghi nhận bạn đã sống sót đến wave {wave}."
 settings.gfx.window_mode,Chế độ cửa sổ:
 settings.gfx.windowed,Cửa sổ
 settings.gfx.fullscreen,Toàn màn hình

@@ -9,7 +9,9 @@ const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 const RELEASE_TIME := 0.52
 const CHAIN_SLACK := 48.0
 const GRAVITY := 2200.0
-const CATCH_DELAYS := [0.0, 0.12, 0.17, 0.21, 0.08]
+const CATCH_DELAYS := [0.0, 0.12, 0.17, 0.21]
+## Share of a phone screen's height the board takes.
+const PHONE_HEIGHT := 0.78
 const SETTLE_TIME := BOARD_ART.SWAY_DURATION
 
 var _swing_time := SETTLE_TIME
@@ -26,25 +28,16 @@ var _snapshot: Dictionary = {}
 @onready var _settings: Button = %Settings
 @onready var _encyclopedia: Button = %Encyclopedia
 @onready var _abandon: Button = %Abandon
-@onready var _quit: Button = %Quit
 @onready var _rows: Array[Button] = [_resume, _settings, _encyclopedia, _abandon]
 
 func _ready() -> void:
 	set_run_snapshot(GameState.run_snapshot())
 	if _snapshot.get("tutorial", false):
-		# The fourth plank is the only way out of a lesson. Centre the shorter chains.
-		_quit.hide()
-		var inset := (_quit.position.y - _abandon.position.y) * 0.5
-		_board.offset_top += inset
-		_board.offset_bottom -= inset
 		_abandon.text = tr(&"menu.exit_lesson")
 		_abandon.pressed.connect(_confirm_exit_lesson)
 	else:
-		_rows.append(_quit)
 		_abandon.text = tr(&"menu.abandon")
-		_quit.text = tr(&"menu.quit")
-		_abandon.pressed.connect(_confirm_end.bind(&"dialog.abandon.title", "dialog.abandon", GameState.abandon_run))
-		_quit.pressed.connect(_confirm_end.bind(&"dialog.quit_run.title", "dialog.quit_run", GameState.quit_from_run))
+		_abandon.pressed.connect(_confirm_abandon)
 	var last := _rows[-1]
 	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, last.position.y + last.pivot_offset.y - 3.0))
 	resized.connect(_board.queue_redraw)
@@ -68,7 +61,7 @@ func _ready() -> void:
 
 func _fit_phone_board() -> void:
 	_board.pivot_offset = _board.size * 0.5
-	_board.scale = Vector2.ONE * minf(size.x * 0.94 / _board.size.x, size.y * 0.94 / _board.size.y)
+	_board.scale = Vector2.ONE * minf(size.x * 0.94 / _board.size.x, size.y * PHONE_HEIGHT / _board.size.y)
 
 func _drop_board() -> void:
 	var rest_top := _board.offset_top
@@ -160,21 +153,17 @@ func _confirm_exit_lesson() -> void:
 	dialog.cancelled.connect(_abandon.grab_focus)
 	ScreenManager.open_dialog(dialog)
 
-## Ending the run says what it gives: the wave, defeat or survived, and the prestige.
-func _confirm_end(title_key: StringName, body_prefix: String, on_confirm: Callable) -> void:
-	if _snapshot.is_empty():
-		_confirm(title_key, StringName(body_prefix + ".body"), on_confirm)
-		return
-	var survived := bool(_snapshot.get("victory_reached", false))
-	_confirm(title_key, StringName(body_prefix + (".body_survived" if survived else ".body_run")), on_confirm,
-		{"wave": int(_snapshot.get("wave_index", 0)), "gain": int(_snapshot.get("prestige_gain", 0))})
-
-## System dialog: not bound to PREP rules.
-func _confirm(title_key: StringName, body_key: StringName, on_confirm: Callable, params: Dictionary = {}) -> void:
+## Ending the run says what it gives: the wave, defeat or survived, and the prestige. System dialog: not
+## bound to PREP rules.
+func _confirm_abandon() -> void:
 	var dialog := DIALOG_SCENE.instantiate()
-	dialog.setup(title_key, body_key, params)
-	dialog.set_buttons(&"menu.abandon" if title_key == &"dialog.abandon.title" else &"menu.quit")
-	if params.has("gain"):
-		dialog.set_result(&"dialog.run_recovered.gain", params.gain)
-	dialog.confirmed.connect(on_confirm)
+	if _snapshot.is_empty():
+		dialog.setup(&"dialog.abandon.title", &"dialog.abandon.body", {})
+	else:
+		var survived := bool(_snapshot.get("victory_reached", false))
+		dialog.setup(&"dialog.abandon.title", &"dialog.abandon.body_survived" if survived else &"dialog.abandon.body_run",
+			{"wave": int(_snapshot.get("wave_index", 0))})
+		dialog.set_result(&"dialog.run_recovered.gain", int(_snapshot.get("prestige_gain", 0)))
+	dialog.set_buttons(&"menu.abandon")
+	dialog.confirmed.connect(GameState.abandon_run)
 	ScreenManager.open_dialog(dialog)
