@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 4
+const VERSION := 5
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -19,12 +19,12 @@ enum Kind {
 	# Client to server.
 	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE,
 	# Server to client.
-	WELCOME = 32, REJECT, SNAPSHOT, PONG, FULL, WORLD,
-	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW,
+	WELCOME = 32, REJECT, SNAPSHOT, PONG, FULL, WORLD, ROOM,
+	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW, HITS,
 }
 ## Sent once and in order: each carries the sequence number that shows a lost one.
 const EVENTS: Array[Kind] = [Kind.SPAWN, Kind.DEATH, Kind.SWING, Kind.SWING_LAND, Kind.SWING_CUT, Kind.SHOT, Kind.END,
-	Kind.SIGNAL, Kind.HURT, Kind.CONTROL, Kind.SHOW]
+	Kind.SIGNAL, Kind.HURT, Kind.CONTROL, Kind.SHOW, Kind.HITS]
 
 enum Reject { VERSION = 1, FULL, BAD_PACKET, CODE, OVER }
 
@@ -44,6 +44,9 @@ const UNIT_SCENES: Array[String] = [
 	"res://entities/enemy/necromancer/necromancer.tscn", "res://entities/enemy/stakes/siege_stake.tscn",
 ]
 
+## Weapons in a player's hand, by their place in this list.
+const WEAPONS: Array[StringName] = [&"sword_base", &"burn", &"chain_lightning", &"frost", &"rampage", &"swift"]
+
 ## Enemy.killer_source on the wire.
 const DEATHS: Array[StringName] = [&"HERO", &"TOWER", &"OTHER"]
 
@@ -54,6 +57,9 @@ const HIT_SKILL := 4
 const HIT_PASSIVE := 8
 const HIT_AREA := 16
 const HIT_TRUE := 32
+## Its number stays longer and bigger; the unit resists its type.
+const HIT_HEAVY := 64
+const HIT_RESISTED := 128
 
 ## What a player asks of the server: number, text and other as each needs them.
 enum Ask {
@@ -68,8 +74,15 @@ enum Ask {
 	TOWER_CARD,
 	## number: 0 come here, 1 help me, 2 back to the wall.
 	CALL,
-	## text: skill id, number: its radius. Only to show it to the other player.
+	## text: skill id, number: its level, other: "1" when it shows its high tier. Only to show it to the other
+	## player, like the next one.
 	CAST,
+	## text: skill id, number: 1 when a click cut it short, 0 when the cast was broken off.
+	CUT,
+	## The owner of the room: everybody in it goes into the run.
+	BEGIN,
+	## The owner of the room: the run ends for both.
+	ABANDON,
 }
 
 ## What a unit does to a commander besides damage.
@@ -129,7 +142,7 @@ static func hit(id: int, shown_at: float, struck_at: float, from: Vector3, info:
 	w.put_float(info.sword_knockback)
 	w.put_u8(_pack_yaw(atan2(info.hit_direction.x, info.hit_direction.z)))
 	w.put_u8(int(info.is_dot) * HIT_DOT | int(info.is_weapon_effect) * HIT_WEAPON_EFFECT | int(info.is_skill) * HIT_SKILL
-			| int(info.is_passive) * HIT_PASSIVE | int(info.is_area) * HIT_AREA)
+			| int(info.is_passive) * HIT_PASSIVE | int(info.is_area) * HIT_AREA | int(info.heavy_number) * HIT_HEAVY)
 	return w.data_array
 
 
@@ -342,6 +355,29 @@ static func hurt(seq: int, now: float, id: int, target: int, info: DamageInfo) -
 	return w.data_array
 
 
+## What units have lost, for everybody to see: rows of {id, from (slot of the player whose own machine has shown it
+## already, 255 for none), amount, damage_type, flags, yaw}.
+static func hits(seq: int, now: float, rows: Array) -> PackedByteArray:
+	var w := _start_event(Kind.HITS, seq, now)
+	w.put_u8(mini(rows.size(), 255))
+	for row: Dictionary in rows.slice(0, 255):
+		w.put_u16(row["id"])
+		w.put_u8(row["from"])
+		w.put_u16(clampi(row["amount"], 0, 65535))
+		w.put_u8(row["damage_type"])
+		w.put_u8(row["flags"])
+		w.put_u8(_pack_yaw(row["yaw"]))
+	return w.data_array
+
+
+## The room before its run and after: whose it is, and whether everybody goes into the run.
+static func room(owner: int, has_begun: bool) -> PackedByteArray:
+	var w := _start(Kind.ROOM)
+	w.put_u8(owner)
+	w.put_u8(int(has_begun))
+	return w.data_array
+
+
 static func control(seq: int, now: float, target: int, what: Grip, seconds: float, toward := Vector3.ZERO, speed := 0.0, stop := 0.0) -> PackedByteArray:
 	var w := _start_event(Kind.CONTROL, seq, now)
 	w.put_u8(target)
@@ -525,6 +561,16 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["knockback"] = r.number()
 			out["yaw"] = r.yaw()
 			out["flags"] = r.u8()
+		Kind.HITS:
+			var rows: Array[Dictionary] = []
+			for i in r.u8():
+				if r.failed:
+					break
+				rows.append({"id": r.u16(), "from": r.u8(), "amount": r.u16(), "damage_type": r.u8(), "flags": r.u8(), "yaw": r.yaw()})
+			out["rows"] = rows
+		Kind.ROOM:
+			out["owner"] = r.u8()
+			out["begun"] = r.u8() == 1
 		Kind.CONTROL:
 			out["target"] = r.u8()
 			out["what"] = r.u8()
@@ -598,11 +644,17 @@ static func _put_hero(w: StreamPeerBuffer, pose: Dictionary) -> void:
 	w.put_u16(clampi(int(pose["hp"]), 0, 65535))
 	w.put_u16(clampi(int(pose["max_hp"]), 1, 65535))
 	w.put_u8(int(pose["flags"]))
+	_put_flat(w, pose["aim"])
+	var lift: Vector3 = pose["lift"]
+	for axis in 3:
+		w.put_8(clampi(roundi(lift[axis] * 10.0), -127, 127))
+	w.put_u8(int(pose["weapon"]))
 
 
 static func _get_hero(r: Reader) -> Dictionary:
 	return {"pos": r.vector(), "velocity": r.flat(), "yaw": r.yaw(), "clip": r.u8(), "phase": r.share(),
-		"hp": r.u16(), "max_hp": r.u16(), "flags": r.u8()}
+		"hp": r.u16(), "max_hp": r.u16(), "flags": r.u8(), "aim": r.flat(),
+		"lift": Vector3(r.s8(), r.s8(), r.s8()) / 10.0, "weapon": r.u8()}
 
 
 static func _put_unit(w: StreamPeerBuffer, unit: Dictionary) -> void:

@@ -84,7 +84,8 @@ func _ready() -> void:
 	rng.randomize()
 	for i in TALISMAN_COUNT:
 		_kinds.append(rng.randi_range(0, Kind.size() - 1))
-	EventBus.commander_sword_hit.connect(_on_sword_hit)
+	if not SkillActor.is_shown_only(caster):
+		EventBus.commander_sword_hit.connect(_on_sword_hit)
 
 
 ## The colour (Kind) of the talisman in fan place index.

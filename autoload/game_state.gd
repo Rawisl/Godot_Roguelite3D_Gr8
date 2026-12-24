@@ -138,9 +138,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause_menu.go_back()
 	get_viewport().set_input_as_handled()
 
+## The keys of an open menu stop here in a co-op run, which is not paused: none reaches the commander behind it.
+func _shortcut_input(event: InputEvent) -> void:
+	if not is_menu_over_run():
+		return
+	if event.is_action_pressed(&"pause"):
+		_pause_menu.go_back()
+	get_viewport().set_input_as_handled()
+
+## Whether the menu is open over a run that goes on.
+func is_menu_over_run() -> bool:
+	return _pause_menu != null and CoopMode.is_on()
+
 func _notification(what: int) -> void:
 	# Regaining focus does not resume: the player closes the pause menu.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro() and not CoopMode.is_on():
 		open_pause()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_dirty:
 		# A window change still waiting for Keep counts as no answer, so it is not saved.
@@ -167,9 +179,8 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 	ScreenManager.change_scene(path, prepared_scene, already_black)
 	return true
 
+## In a co-op run the menu opens as well, but the run goes on behind it (TimeManager does not stop it).
 func open_pause() -> void:
-	if CoopMode.is_on():
-		return
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
 	_pause_layer.add_child(_pause_menu)

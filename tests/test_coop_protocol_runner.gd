@@ -39,7 +39,8 @@ func assert_true(cond: bool, test_name: String) -> void:
 
 func _pose() -> Dictionary:
 	return {"slot": 1, "pos": Vector3(12.34, 0.5, -7.89), "velocity": Vector3(6.0, 0.0, -1.5), "yaw": 1.5, "clip": 7,
-		"phase": 0.5, "hp": 83, "max_hp": 100, "flags": CoopProtocol.HERO_DODGING}
+		"phase": 0.5, "hp": 83, "max_hp": 100, "flags": CoopProtocol.HERO_DODGING,
+		"aim": Vector3(3.0, 0.0, -4.0), "lift": Vector3(0.5, 2.0, 0.0), "weapon": 3}
 
 
 func _unit(id: int) -> Dictionary:
@@ -65,6 +66,8 @@ func _samples() -> Array[PackedByteArray]:
 		CoopProtocol.swing_land(13, 3.0, 5, 1, 1.9, 100.0, 4, Enums.DamageType.PHYSICAL, 0.0), CoopProtocol.swing_cut(14, 3.0, 5),
 		CoopProtocol.shot(15, 3.0, 5, 0, Vector3(1.0, 1.2, 1.0), Vector3(5.0, 0.9, 1.0), 20.0, 4, Enums.DamageType.PHYSICAL),
 		CoopProtocol.end(16, 3.0, {5: 0.5}), CoopProtocol.ask(CoopProtocol.Ask.BUILD, 0.0, "W3", "arrow"),
+		CoopProtocol.leave(), CoopProtocol.room(1, true),
+		CoopProtocol.hits(21, 3.0, [{"id": 5, "from": 1, "amount": 70, "damage_type": 1, "flags": 4, "yaw": 1.0}]),
 		CoopProtocol.world(3.0, {"fort": [900, 1000], "towers": [["W1", "arrow", 2, 80]]}),
 		CoopProtocol.relayed(17, 3.0, 4, [&"main", 3, Vector3.ONE]), CoopProtocol.show(18, 3.0, ["call", 1, 2]),
 		CoopProtocol.hurt(19, 3.0, 5, 1, _hit()), CoopProtocol.control(20, 3.0, 0, CoopProtocol.Grip.PULL, 0.5, Vector3(3.0, 0.0, 1.0), 9.0),
@@ -263,7 +266,8 @@ func test_ally_runs_like_the_commander() -> void:
 	for swing: StringName in commander.get(&"COMBO_ANIM_CLIPS"):
 		for clip: StringName in [swing, commander.get(&"ANIM_RUN")]:
 			player.play(clip, 0.1)
-			ally.show_pose(Vector3.ZERO, 0.0, {"clip": clips[String(clip)], "phase": 0.0, "hp": 1, "max_hp": 1, "flags": 0})
+			ally.show_pose(Vector3.ZERO, 0.0, {"clip": clips[String(clip)], "phase": 0.0, "hp": 1, "max_hp": 1, "flags": 0,
+				"velocity": Vector3.ZERO, "aim": Vector3.FORWARD, "lift": Vector3.ZERO, "weapon": 0})
 			# Past the blend, and into the part of the swing that turns the whole body.
 			for i in 5:
 				player.advance(0.05)

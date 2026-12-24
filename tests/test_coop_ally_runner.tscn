@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dry3d56fwtmbb"]
+
+[ext_resource type="Script" path="res://tests/test_coop_ally_runner.gd" id="1_test"]
+
+[node name="TestCoopAllyRunner" type="Node3D"]
+script = ExtResource("1_test")

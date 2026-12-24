@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://42jmrxsw3tmr"]
+
+[ext_resource type="Script" path="res://ui/screens/coop_waiting_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://ui/screens/coop_player_card.tscn" id="2_card"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="3_bold"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_title_sign.tscn" id="4_title"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="5_wood"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="6_board"]
+
+[sub_resource type="StyleBox" id="table_board"]
+content_margin_left = 40.0
+content_margin_top = 34.0
+content_margin_right = 40.0
+content_margin_bottom = 34.0
+script = ExtResource("6_board")
+metal_light = Color(0.5255, 0.4941, 0.4627, 1)
+
+[node name="CoopWaitingRoom" type="MarginContainer"]
+texture_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("5_wood")
+script = ExtResource("1_room")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ChestFrame"
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 112
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_right = 112
+theme_override_constants/margin_bottom = 68
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" parent="Margin/Content" instance=ExtResource("4_title")]
+layout_mode = 2
+title = &"coop.waiting_title"
+
+[node name="Panel" type="PanelContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("table_board")
+
+[node name="Inner" type="VBoxContainer" parent="Margin/Content/Panel"]
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="RoomTitle" type="Label" parent="Margin/Content/Panel/Inner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="CodeRow" type="HBoxContainer" parent="Margin/Content/Panel/Inner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="CodeTitle" type="Label" parent="Margin/Content/Panel/Inner/CodeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+theme_override_font_sizes/font_size = 28
+text = "coop.code_title"
+
+[node name="RoomCode" type="Label" parent="Margin/Content/Panel/Inner/CodeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8784, 0.5412, 1)
+theme_override_font_sizes/font_size = 44
+
+[node name="Copy" type="Button" parent="Margin/Content/Panel/Inner/CodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 76)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainSilver"
+theme_override_font_sizes/font_size = 28
+text = "coop.copy"
+
+[node name="Card1" parent="Margin/Content/Panel/Inner" instance=ExtResource("2_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Card2" parent="Margin/Content/Panel/Inner" instance=ExtResource("2_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Margin/Content/Panel/Inner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8784, 0.5412, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Leave" type="Button" parent="Margin/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 76)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainSilver"
+theme_override_font_sizes/font_size = 28
+text = "coop.leave_room"
+
+[node name="Space" type="Control" parent="Margin/Content/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Begin" type="Button" parent="Margin/Content/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 76)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainSilver"
+theme_override_font_sizes/font_size = 28
+text = "coop.begin"

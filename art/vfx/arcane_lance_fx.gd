@@ -117,6 +117,8 @@ func _charge_sprites(at: Vector3, dir: Vector3) -> void:
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID:
 		return
 	match moment:

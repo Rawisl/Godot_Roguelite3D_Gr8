@@ -92,6 +92,15 @@ var _absent: Dictionary = {}
 var _seen_anybody := false
 var _closing := false
 var _over_for := -1.0
+## The players wait in the room until its owner lets everybody into the run. The owner is whoever of those here
+## came first.
+var _has_begun := false
+var _next_order := 1
+var _room_told := []
+## What units lost since the last snapshot, for CoopProtocol.hits.
+var _lost: Array[Dictionary] = []
+## True while a hit is taken off that a player's own machine has shown already.
+var _landing := false
 var _last_state := ""
 var seconds_max := 0.0
 var players_wanted := 1
@@ -160,6 +169,7 @@ func _open_run() -> void:
 
 
 func _open_practice() -> void:
+	_has_begun = true
 	var level := (load(PRACTICE_LEVEL) as PackedScene).instantiate()
 	for path in LEVEL_EXTRAS:
 		CoopHostRun._drop(level, path)
@@ -191,6 +201,7 @@ func _watch_room(delta: float) -> void:
 			for peer: int in _peers.keys():
 				_drop(peer, "the run is long over")
 	_tell_service()
+	_tell_room()
 	var is_empty := _heroes().is_empty() and _absent.is_empty()
 	if not is_empty or seconds_max > 0.0 or not (_seen_anybody or serves_room and now > FIRST_WITHIN):
 		return
@@ -216,7 +227,7 @@ func _tell_service() -> void:
 		if client["proxy"] != null:
 			here.append(client["ticket"])
 	var state := JSON.stringify({"here": here, "kept": _absent.keys(), "wave": run.waves.current_wave if run != null else 0,
-		"started": run != null and run.is_started(), "over": _over_for >= 0.0})
+		"started": _has_begun, "over": _over_for >= 0.0})
 	if state != _last_state:
 		_last_state = state
 		print("@room ", state)
@@ -286,6 +297,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _tick_run(delta: float) -> void:
+	if not _has_begun:
+		return
 	_bury_dead()
 	_remember_places()
 	if Engine.get_physics_frames() % SNAPSHOT_EVERY == 0:
@@ -311,7 +324,7 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "full_at": -INF, "wants_full": false, "ticket": 0}
+		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0}
 	_seq[peer] = 0
 
 
@@ -324,7 +337,7 @@ func _on_peer_left(peer: int) -> void:
 		var ticket: int = _peers[peer]["ticket"]
 		# Somebody who has pressed leave does not come back, and a run that is over has no place to keep.
 		if run != null and ticket != 0 and not _peers[peer]["quits"] and _over_for < 0.0:
-			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "towers": proxy.towers_placed, "until": now + KEEP_PLACE}
+			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "towers": proxy.towers_placed, "order": _peers[peer]["order"], "until": now + KEEP_PLACE}
 		proxy.remove_from_group(&"commander")
 		proxy.queue_free()
 	_peers.erase(peer)
@@ -375,6 +388,42 @@ func _heroes() -> Array[CoopHeroProxy]:
 		if client["proxy"] != null:
 			heroes.append(client["proxy"])
 	return heroes
+
+
+func _owner() -> CoopHeroProxy:
+	var first: CoopHeroProxy = null
+	var order := 0
+	for client: Dictionary in _peers.values():
+		if client["proxy"] != null and (first == null or client["order"] < order):
+			first = client["proxy"]
+			order = client["order"]
+	return first
+
+
+## Who owns the room and whether its run has begun, whenever one of them changes.
+func _tell_room() -> void:
+	var owner := _owner()
+	var state := [owner.slot if owner != null else NO_TARGET, _has_begun]
+	if state == _room_told:
+		return
+	_room_told = state
+	for peer: int in _peers:
+		if _peers[peer]["proxy"] != null:
+			transport.send(peer, CoopProtocol.room(state[0], state[1]))
+
+
+## What only the owner may ask. Returns whether it was such a wish.
+func _take_owners_ask(hero: CoopHeroProxy, what: int) -> bool:
+	if what != CoopProtocol.Ask.BEGIN and what != CoopProtocol.Ask.ABANDON:
+		return false
+	if hero == _owner():
+		if what == CoopProtocol.Ask.BEGIN and not _has_begun:
+			_has_begun = true
+			print("[coop server] the run begins with %d" % _heroes().size())
+			_tell_room()
+		elif what == CoopProtocol.Ask.ABANDON and _has_begun:
+			run.abandon()
+	return true
 
 
 ## A player who lost the line and comes back finds the old connection still in the place.
@@ -464,12 +513,17 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 	_peers[peer]["slot"] = proxy.slot
 	_peers[peer]["proxy"] = proxy
 	_peers[peer]["ticket"] = ticket
+	_peers[peer]["order"] = kept["order"] if not kept.is_empty() else (ticket if serves_room else _next_order)
+	_next_order += 1
 	print("[coop server] player %d %s" % [proxy.slot + 1, "joined" if kept.is_empty() else "is back"])
 	if run != null:
 		run.set_players(_heroes().size())
 	transport.send(peer, CoopProtocol.welcome(proxy.slot, now, Time.get_unix_time_from_system() - now,
 			run_seed if run != null else 0))
 	_send_full_to_all()
+	if run != null:
+		_room_told = []
+		_tell_room()
 #endregion
 
 
@@ -486,6 +540,9 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 		stats["bad_packets"] += 1
 		_drop(peer, "sent a bad packet")
 		return
+	if not _has_begun and client["proxy"] != null:
+		# Nobody moves about in the room; that the line lives is enough.
+		(client["proxy"] as CoopHeroProxy).silent = 0.0
 	match packet["kind"]:
 		CoopProtocol.Kind.HELLO:
 			if client["proxy"] == null:
@@ -513,7 +570,7 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			stats["swing_hits"] += int(packet["hit"])
 		CoopProtocol.Kind.ASK:
 			client["asks"] += 1
-			if run != null and client["asks"] <= ASKS_PER_SECOND:
+			if run != null and client["asks"] <= ASKS_PER_SECOND and not _take_owners_ask(client["proxy"], packet["what"]) and _has_begun:
 				run.take_ask(client["proxy"], packet, _heroes())
 		CoopProtocol.Kind.LEAVE:
 			client["quits"] = true
@@ -608,6 +665,7 @@ func _land_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
 	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
 	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
 	info.is_area = flags & CoopProtocol.HIT_AREA != 0
+	info.heavy_number = flags & CoopProtocol.HIT_HEAVY != 0
 	# Many small hits add up to no more than a few big ones.
 	for client: Dictionary in _peers.values():
 		if client["proxy"] == hero:
@@ -616,7 +674,36 @@ func _land_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
 			if dealt[packet["id"]] > STATS.sword_damage * UNIT_SWINGS_PER_SECOND:
 				_refuse(&"too_much")
 				return
+	_landing = true
 	unit.take_damage(info)
+	_landing = false
+
+
+## Something took HP off a unit: a player, a tower, a fire that burns on. One row for all of a kind until the next
+## snapshot.
+func _note_loss(amount: int, info: DamageInfo, id: int) -> void:
+	if info == null or amount <= 0:
+		return
+	var hero := info.source as CoopHeroProxy if is_instance_valid(info.source) else null
+	var flags := int(info.is_dot) * CoopProtocol.HIT_DOT | int(info.is_weapon_effect) * CoopProtocol.HIT_WEAPON_EFFECT \
+			| int(info.is_skill) * CoopProtocol.HIT_SKILL | int(info.is_passive) * CoopProtocol.HIT_PASSIVE | int(info.is_area) * CoopProtocol.HIT_AREA \
+			| int(info.heavy_number) * CoopProtocol.HIT_HEAVY | int(info.resist < 1.0) * CoopProtocol.HIT_RESISTED
+	var from := hero.slot if hero != null and _landing else NO_TARGET
+	for row in _lost:
+		if row["id"] == id and row["from"] == from and row["flags"] == flags and row["damage_type"] == info.damage_type:
+			row["amount"] += amount
+			return
+	_lost.append({"id": id, "from": from, "amount": amount, "damage_type": info.damage_type, "flags": flags,
+		"yaw": atan2(info.hit_direction.x, info.hit_direction.z)})
+
+
+## Before the snapshot, and before the death of a unit, which its last hit comes with.
+func _send_losses() -> void:
+	if _lost.is_empty():
+		return
+	var rows := _lost
+	_lost = []
+	_send_event(CoopProtocol.hits.bind(rows))
 
 
 static func _flat_gap(a: Node3D, b: Node3D) -> float:
@@ -729,6 +816,7 @@ func _adopt(unit: Enemy) -> int:
 	_units[id] = unit
 	_types[id] = type
 	unit.swing_started.connect(_on_swing_started.bind(id, unit))
+	unit.health.damaged.connect(_note_loss.bind(id))
 	unit.swing_cut.connect(func() -> void: _send_event(CoopProtocol.swing_cut.bind(id)))
 	_send_event(CoopProtocol.spawn.bind(_unit_row(id)))
 	return id
@@ -764,6 +852,7 @@ func _on_unit_died(id: int, unit: Enemy) -> void:
 	var killer := _killer_of(unit)
 	if killer < PLAYERS_MAX:
 		stats["kills"][killer] += 1
+	_send_losses()
 	_forget(id)
 	var how := maxi(0, CoopProtocol.DEATHS.find(unit.killer_source))
 	_send_event(CoopProtocol.death.bind(id, killer, how, unit.health.hit_by_commander))
@@ -939,6 +1028,7 @@ func _send_full(peer: int) -> void:
 
 
 func _send_snapshots() -> void:
+	_send_losses()
 	var heroes: Array[Dictionary] = []
 	for hero in _heroes():
 		heroes.append(hero.pose())

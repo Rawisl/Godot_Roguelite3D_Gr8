@@ -1,5 +1,6 @@
 extends MarginContainer
-## Lives on GameState's pause layer while the tree is paused.
+## Lives on GameState's pause layer while the tree is paused. A co-op run goes on behind it: there only the owner of
+## the room can give the run up, for both, and everybody can leave it.
 
 const SETTINGS_SCENE := preload("res://ui/screens/settings.tscn")
 const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
@@ -31,12 +32,21 @@ var _snapshot: Dictionary = {}
 
 func _ready() -> void:
 	set_run_snapshot(GameState.run_snapshot())
-	if _snapshot.get("tutorial", false):
-		# The fourth plank is the only way out of a lesson. Centre the shorter chains.
-		_quit.hide()
-		var inset := (_quit.position.y - _abandon.position.y) * 0.5
-		_board.offset_top += inset
-		_board.offset_bottom -= inset
+	# The CoopClient; by name only, so the menu does not load all of co-op.
+	var coop := CoopMode.link if CoopMode.is_client() else null
+	if coop != null:
+		var leave := _abandon
+		if coop.get(&"is_owner"):
+			leave = _quit
+			_rows.append(_quit)
+			_abandon.text = tr(&"menu.abandon")
+			_abandon.pressed.connect(_ask.bind(&"dialog.abandon.title", &"coop.give_up_body", &"menu.abandon", Callable(coop, &"abandon")))
+		else:
+			_drop_last_plank()
+		leave.text = tr(&"coop.leave_run")
+		leave.pressed.connect(_ask.bind(&"coop.leave_run_title", &"coop.leave_run_body", &"coop.leave_run", Callable(coop, &"to_menu")))
+	elif _snapshot.get("tutorial", false):
+		_drop_last_plank()
 		_abandon.text = tr(&"menu.exit_lesson")
 		_abandon.pressed.connect(_confirm_exit_lesson)
 	else:
@@ -65,6 +75,13 @@ func _ready() -> void:
 		_rows[i + 1].focus_neighbor_top = _rows[i + 1].get_path_to(_rows[i])
 	_resume.grab_focus()
 	_drop_board()
+
+## The fourth plank is the only way out here. Centres the shorter chains.
+func _drop_last_plank() -> void:
+	_quit.hide()
+	var inset := (_quit.position.y - _abandon.position.y) * 0.5
+	_board.offset_top += inset
+	_board.offset_bottom -= inset
 
 func _fit_phone_board() -> void:
 	_board.pivot_offset = _board.size * 0.5
@@ -168,6 +185,14 @@ func _confirm_end(title_key: StringName, body_prefix: String, on_confirm: Callab
 	var survived := bool(_snapshot.get("victory_reached", false))
 	_confirm(title_key, StringName(body_prefix + (".body_survived" if survived else ".body_run")), on_confirm,
 		{"wave": int(_snapshot.get("wave_index", 0)), "gain": int(_snapshot.get("prestige_gain", 0))})
+
+## A question with its own words on the button.
+func _ask(title_key: StringName, body_key: StringName, button_key: StringName, on_confirm: Callable) -> void:
+	var dialog := DIALOG_SCENE.instantiate()
+	dialog.setup(title_key, body_key)
+	dialog.set_buttons(button_key)
+	dialog.confirmed.connect(on_confirm)
+	ScreenManager.open_dialog(dialog)
 
 ## System dialog: not bound to PREP rules.
 func _confirm(title_key: StringName, body_key: StringName, on_confirm: Callable, params: Dictionary = {}) -> void:

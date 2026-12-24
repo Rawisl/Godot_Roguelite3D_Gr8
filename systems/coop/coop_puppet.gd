@@ -134,6 +134,9 @@ static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: 
 
 ## Sends the hit on and shows it. Returns the damage expected.
 func send_hit(info: DamageInfo) -> int:
+	# A skill of the other player, played here for its looks: it goes on as if it had hit.
+	if SkillActor.current != null:
+		return DamageCalc.resolve(info, enemy) if info != null and not enemy.is_dead and not enemy.spawn_grace else 0
 	# A tower's shot here is only for show: the server's own tower does the damage.
 	if info == null or enemy.is_dead or enemy.spawn_grace or not info.is_from_commander() or DamageCalc.resolve(info, enemy) <= 0:
 		return 0
@@ -144,9 +147,27 @@ func send_hit(info: DamageInfo) -> int:
 	return shown
 
 
+## Damage from elsewhere, as the server took it off: the number, the bar, the flash. The HP itself comes with the
+## snapshots.
+func show_hit(row: Dictionary, by: Node3D) -> void:
+	if enemy.is_dead:
+		return
+	var flags: int = row["flags"]
+	var info := DamageInfo.new(row["amount"], row["damage_type"], by)
+	info.hit_direction = Vector3(sin(row["yaw"]), 0.0, cos(row["yaw"]))
+	info.is_dot = flags & CoopProtocol.HIT_DOT != 0
+	info.is_weapon_effect = flags & CoopProtocol.HIT_WEAPON_EFFECT != 0
+	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
+	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
+	info.is_area = flags & CoopProtocol.HIT_AREA != 0
+	info.heavy_number = flags & CoopProtocol.HIT_HEAVY != 0
+	info.resist = 0.5 if flags & CoopProtocol.HIT_RESISTED != 0 else 1.0
+	enemy.health.damaged.emit(row["amount"], info)
+
+
 ## Returns whether the server is expected to let it through.
 func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.ZERO, damage_type := -1, source := &"") -> bool:
-	if enemy.is_dead or enemy.spawn_grace:
+	if enemy.is_dead or enemy.spawn_grace or SkillActor.current != null:
 		return false
 	if what in HOLDS_OF_REGULARS and enemy.is_boss():
 		return false
@@ -159,7 +180,7 @@ func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.Z
 
 
 func send_taunt(seconds: float) -> void:
-	if _taunt_left > 0.0:
+	if _taunt_left > 0.0 or SkillActor.current != null:
 		return
 	# Battle Cry asks every frame until this is set.
 	enemy.taunted_by_player = true

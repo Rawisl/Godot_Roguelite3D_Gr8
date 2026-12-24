@@ -46,7 +46,8 @@ static func flat_aim(dir: Vector3) -> Vector3:
 
 func _ready() -> void:
 	super._ready()
-	EventBus.commander_swing_started.connect(_on_swing_started)
+	if not SkillActor.is_shown_only(caster):
+		EventBus.commander_swing_started.connect(_on_swing_started)
 	_stats = caster.get(&"stat_block") as StatBlock if caster != null else null
 	if _stats != null:
 		# The swing takes 1 / (1 + attack_speed) of its time.

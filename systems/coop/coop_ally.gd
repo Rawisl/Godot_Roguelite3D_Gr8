@@ -19,6 +19,18 @@ var hp := 1
 var max_hp := 1
 var is_away := false
 var is_dead := false
+## What skills and their effects ask of a caster.
+var velocity := Vector3.ZERO
+var aim_point := Vector3.ZERO
+var yaw := 0.0
+var aim_dir: Vector3:
+	get:
+		var way := aim_point - global_position
+		way.y = 0.0
+		return way.normalized() if way.length_squared() > 0.01 else model_facing()
+var skill_runner: SkillRunner:
+	get: return fx.runner
+var fx := CoopAllyFx.new()
 var _model: Node3D
 var _player: AnimationPlayer
 var _clips: PackedStringArray = []
@@ -26,9 +38,15 @@ var _label := Label3D.new()
 var _ring := MeshInstance3D.new()
 
 
+func _init() -> void:
+	add_to_group(SkillActor.SHOWN)
+
+
 func setup(p_slot: int, player_name: String) -> void:
 	slot = p_slot
 	_model = MODEL.instantiate() as Node3D
+	# Mirror Fox and Phantom Echo copy the model by this name.
+	_model.name = "CommanderModel"
 	add_child(_model)
 	paint(_model, slot)
 	_player = _model.find_child("FoxAnimationPlayer", true, false) as AnimationPlayer
@@ -52,6 +70,8 @@ func setup(p_slot: int, player_name: String) -> void:
 	_ring.position.y = 0.06
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
+	add_child(fx)
+	fx.setup(self, _player)
 
 
 ## Gives a fox model the fur of a slot.
@@ -68,9 +88,25 @@ func say(text: String, color: Color) -> void:
 	_label.modulate = color if text != "" else Color.WHITE
 
 
-func show_pose(pos: Vector3, yaw: float, pose: Dictionary) -> void:
+## Called by SkillRunner for a cast of this fox.
+func show_cast_fx(skill_id: StringName, level: int, origin: Vector3, radius: float) -> void:
+	fx.show_cast_fx(skill_id, level, origin, radius)
+
+
+func model_facing() -> Vector3:
+	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+
+func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
 	global_position = pos
+	yaw = p_yaw
+	velocity = pose["velocity"]
+	aim_point = pose["aim"]
+	aim_point.y = pos.y
 	_model.rotation.y = yaw
+	# In a leaping skill the model leaves the body.
+	_model.position = pose["lift"]
+	var was_up := not is_dead and not is_away
 	hp = pose["hp"]
 	max_hp = pose["max_hp"]
 	is_away = int(pose["flags"]) & CoopProtocol.HERO_AWAY != 0
@@ -78,6 +114,10 @@ func show_pose(pos: Vector3, yaw: float, pose: Dictionary) -> void:
 	visible = not is_away
 	_ring.visible = not is_dead
 	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"], 1.0)
+	if was_up and (is_dead or is_away):
+		fx.drop_carried()
+	fx.follow(StringName(_player.assigned_animation), int(pose["flags"]) & CoopProtocol.HERO_DODGING != 0,
+			CoopProtocol.WEAPONS[pose["weapon"]] if int(pose["weapon"]) < CoopProtocol.WEAPONS.size() else &"sword_base")
 
 
 static func dashed_ring() -> ArrayMesh:

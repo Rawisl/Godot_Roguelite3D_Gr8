@@ -166,8 +166,9 @@ func _placements_of(hero: CoopHeroProxy, heroes: Array[CoopHeroProxy]) -> int:
 	return clampi(share - hero.towers_placed, 0, left)
 
 
-func is_started() -> bool:
-	return _started
+## The owner of the room gives the run up, for both.
+func abandon() -> void:
+	_run_state.end_run(&"ABANDONED")
 
 
 func get_report() -> Dictionary:
@@ -192,7 +193,9 @@ func take_ask(hero: CoopHeroProxy, packet: Dictionary, heroes: Array[CoopHeroPro
 		CoopProtocol.Ask.CALL:
 			shown.emit(["call", hero.slot, clampi(int(packet["number"]), 0, 2)])
 		CoopProtocol.Ask.CAST:
-			shown.emit(["cast", hero.slot, packet["text"], clampf(packet["number"], 0.0, 20.0)])
+			shown.emit(["cast", hero.slot, packet["text"], clampi(int(packet["number"]), 1, 20), packet["other"] == "1"])
+		CoopProtocol.Ask.CUT:
+			shown.emit(["cut", hero.slot, packet["text"], packet["number"] > 0.5])
 		CoopProtocol.Ask.RESTORE_TOWERS:
 			if _rebuilt_wave != waves.current_wave:
 				_rebuilt_wave = waves.current_wave

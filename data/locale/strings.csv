@@ -2298,5 +2298,22 @@ coop.err_busy,Máy chủ đang hết chỗ. Thử lại sau ít phút.
 coop.err_slow,Thử quá nhiều lần. Chờ một phút rồi thử lại.
 coop.err_elsewhere,Tài khoản này đang ở trong một phòng khác.
 coop.code_is,Mã phòng {code}
-coop.esc_again,"Nhấn Esc lần nữa để rời trận. Rời rồi thì chỗ của bạn không được giữ."
+coop.waiting_title,Phòng chờ
+coop.code_title,Mã phòng
+coop.copy,Chép mã
+coop.copied,Đã chép
+coop.free_place,Đang chờ người chơi...
+coop.tag_owner,Chủ phòng
+coop.tag_me,Bạn
+coop.leave_room,Rời phòng
+coop.begin,Bắt đầu
+coop.entering,Đang vào trận...
+coop.wait_owner,Chờ {name} bắt đầu trận.
+coop.wait_others,"Gửi mã phòng cho bạn mình, hoặc bắt đầu một mình."
+coop.can_begin,Đã đủ hai người. Bấm Bắt đầu để vào trận.
+coop.given_up,Chủ phòng đã bỏ cuộc ở wave {wave}.
+coop.leave_run,Rời trận
+coop.leave_run_title,Rời trận?
+coop.leave_run_body,Đồng đội sẽ chơi tiếp một mình. Chỗ của bạn không được giữ lại.
+coop.give_up_body,Trận sẽ kết thúc ngay cho cả hai người.
 coop.to_menu,Về menu chính

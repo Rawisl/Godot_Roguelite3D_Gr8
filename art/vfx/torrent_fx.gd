@@ -129,6 +129,8 @@ func _landing_sprites(origin: Vector3, radius: float) -> void:
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id == SKILL_ID and moment == &"tick":
 		_add_ripple(point, tick_ripple_strength, tick_ripple_time)
 		for i in tick_drops:

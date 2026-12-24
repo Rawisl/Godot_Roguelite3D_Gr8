@@ -278,6 +278,7 @@ var _rain_landed := false
 func _ready() -> void:
 	# Gameplay sounds stop on Pause.
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_to_group(&"skill_sfx")
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)

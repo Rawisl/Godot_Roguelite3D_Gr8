@@ -107,7 +107,8 @@ func test_closing() -> void:
 	c.queue_free()
 
 	var hero := server._heroes()[0]
-	var pose := {"pos": server._middle, "velocity": Vector3.ZERO, "yaw": 0.0, "clip": 0, "phase": 0.0, "hp": 100, "max_hp": 100, "flags": 0}
+	var pose := {"pos": server._middle, "velocity": Vector3.ZERO, "yaw": 0.0, "clip": 0, "phase": 0.0, "hp": 100, "max_hp": 100, "flags": 0,
+		"aim": Vector3.ZERO, "lift": Vector3.ZERO, "weapon": 0}
 	hero.report(pose)
 	hero.report(pose)
 	pose["pos"] += Vector3(200.0, 0.0, 0.0)
@@ -199,6 +200,13 @@ func test_service() -> void:
 	var hidden: Dictionary = opened[false]["data"]
 	var seen: Dictionary = (await b.list())["data"]
 	assert_true(seen["rooms"].size() == 1 and seen["rooms"][0]["name"] == "Ownera", "only the public one is listed")
+	var left := _rooms_of("left")
+	var heard := []
+	(func() -> void: heard.append(await left.list())).call()
+	remove_child(left)
+	await get_tree().create_timer(0.5).timeout
+	assert_true(heard.size() == 1 and heard[0]["error"] == CoopRooms.OFFLINE, "a screen that goes away in the middle of a call ends the call")
+	left.free()
 	assert_true(seen["rooms"][0]["guest"], "and says it is a guest's")
 	assert_true(int(seen["free"]) == 0 and (await _rooms_of("d").open(true))["error"] == &"BUSY", "a third room finds no space")
 	assert_true((await b.join_by_code("ZZZZZZ"))["error"] == &"CODE", "a wrong code leads nowhere")

@@ -24,6 +24,9 @@ var clip := 0
 var phase := 0.0
 var yaw := 0.0
 var flags := CoopProtocol.HERO_AWAY
+var aim := Vector3.ZERO
+var lift := Vector3.ZERO
+var weapon := 0
 ## Seconds since the last report.
 var silent := 0.0
 ## It has loaded its run and pressed start.
@@ -87,6 +90,9 @@ func report(pose: Dictionary) -> void:
 	yaw = pose["yaw"]
 	clip = pose["clip"]
 	phase = pose["phase"]
+	aim = pose["aim"]
+	lift = pose["lift"]
+	weapon = pose["weapon"]
 	var was_up := not is_dead
 	flags = pose["flags"]
 	if was_up and is_dead:
@@ -99,7 +105,8 @@ func report(pose: Dictionary) -> void:
 ## and without it the other player sees this one speed up and slow down.
 func pose() -> Dictionary:
 	return {"slot": slot, "pos": global_position + velocity * minf(silent, CARRY_MAX), "velocity": velocity, "yaw": yaw, "clip": clip, "phase": phase,
-		"hp": health.hp, "max_hp": health.max_hp, "flags": flags | (CoopProtocol.HERO_AWAY if is_away() else 0)}
+		"hp": health.hp, "max_hp": health.max_hp, "flags": flags | (CoopProtocol.HERO_AWAY if is_away() else 0),
+		"aim": aim, "lift": lift, "weapon": weapon}
 
 
 func is_away() -> bool:

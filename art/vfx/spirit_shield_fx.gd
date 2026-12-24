@@ -97,6 +97,8 @@ func play(commander: Node3D, hits: int, burst_radius: float, duration: float, ti
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID:
 		return
 	var shell := _live_shell()

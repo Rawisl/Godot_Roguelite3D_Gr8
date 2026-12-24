@@ -16,9 +16,9 @@ godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:87
 godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
 ```
 
-Cửa sổ thứ nhất bấm **Tạo phòng**, cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Từ menu chính thì chọn chế độ **Hai người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
+Cửa sổ thứ nhất bấm **Tạo phòng**, cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ; chủ phòng bấm **Bắt đầu** thì cùng vào trận. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì chọn chế độ **Hai người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
 
-Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc hai lần để rời trận.
+Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc mở menu nhưng trận vẫn chạy: ai cũng có **Rời trận**, chỉ chủ phòng có **Bỏ cuộc**, kết thúc trận cho cả hai.
 
 Đưa dịch vụ phòng lên máy chủ: xem `tools/coop_rooms/README.md`.
 
@@ -81,9 +81,14 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_puppet.gd` | Quái bản sao: chỉ hiển thị, gửi mọi tác động về server |
 | `coop_relay.gd` | Tín hiệu `EventBus` nào của server được chuyển sang máy người chơi |
 | `coop_scenery.gd` | Vật thể và hiệu ứng do quái tạo ra (bom, mưa tên, vũng độc) |
-| `coop_ally.gd`, `coop_hud.gd`, `coop_bot.gd` | Đồng đội, giao diện, người chơi giả để test |
+| `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
+| `common/skill_actor.gd` | Lúc này kỹ năng đang chạy là của ai |
+| `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ |
+| `coop_hud.gd`, `coop_bot.gd` | Giao diện trong trận, người chơi giả để test |
 
 Mình có trúng đòn không: máy của người bị đánh quyết định. Đòn có báo vùng trên đất thì chỉ trúng khi đang đứng trong vùng đó trên màn hình của mình.
+
+Kỹ năng của đồng đội được chạy lại trên máy mình với con cáo đồng đội là người tung chiêu (`SkillRunner.show_cast`). Trong lúc đó `SkillActor.current` khác null và quái không nhận tác động nào; sát thương thật do server báo về (`CoopProtocol.hits`). Kỹ năng mới dùng `TimedSkill` thì tự chạy được. Nếu nó nghe tín hiệu của tướng, kiểm `SkillActor.is_shown_only(caster)` trước khi nối.
 
 Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái tạo ra vật thể mới: xem `CoopScenery.PROPS`.
 
@@ -91,7 +96,7 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
-- Kỹ năng của đồng đội chỉ hiện tên chiêu trên đầu họ, chưa có hiệu ứng.
+- Hiệu ứng của thẻ bị động bên đồng đội.
 - Chỉ có map 1.
 
 ## Chưa chặn
@@ -104,6 +109,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.
+- `test_coop_ally_runner`: 32 kỹ năng của đồng đội, sát thương từ nơi khác, phòng chờ và chủ phòng.
 - `test_coop_rooms_runner`: khi nào phòng đóng, và dịch vụ phòng thật với hai phòng cùng lúc. Cần Python 3. Khoảng 1 phút.
 - `python -m unittest tools/coop_rooms/test_rooms.py`: dịch vụ phòng với phòng giả.
 - `test_coop_net_runner`: sân tập, một server và hai bot. Khoảng 1 phút.

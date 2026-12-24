@@ -79,7 +79,7 @@ func play(origin: Vector3, radius: float, duration: float, tier: int) -> void:
 ## A copy of the commander's fox, in the same pose and facing, drawn as the ghost; its meshes go
 ## into meshes. Falls back to a plain capsule when the commander is not found.
 func _make_fox(origin: Vector3, meshes: Array[MeshInstance3D]) -> Node3D:
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var commander := _feel.hero_node()
 	var model := commander.find_child(MODEL_NODE, true, false) as Node3D if commander != null else null
 	if model == null:
 		var body := CapsuleMesh.new()
@@ -131,6 +131,8 @@ func _set_decoy(decoy: Dictionary, fade: float, grow: float) -> void:
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID:
 		return
 	match moment:

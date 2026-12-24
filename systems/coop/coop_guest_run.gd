@@ -15,7 +15,8 @@ const ZONE_EDGE := 0.1
 signal over(end_type: StringName)
 ## The other player calls (CoopProtocol.Ask.CALL) or casts a skill.
 signal ally_called(which: int)
-signal ally_cast(skill_id: StringName, radius: float)
+signal ally_cast(skill_id: StringName, level: int, high: bool)
+signal ally_cut(skill_id: StringName, is_release: bool)
 
 var commander: CharacterBody3D
 var run_seed := 0
@@ -60,8 +61,11 @@ func open(client: Node, slot: int, p_seed: int) -> void:
 		for zone in _zones:
 			if _is_zone(zone, kind, at):
 				zone["at"] = new_at)
-	EventBus.skill_cast.connect(func(skill_id: StringName, _slot_index: int, _level: int, _origin: Vector3, radius: float) -> void:
-		CoopMode.ask(CoopProtocol.Ask.CAST, radius, skill_id))
+	EventBus.skill_cast.connect(func(skill_id: StringName, _slot_index: int, level: int, _origin: Vector3, _radius: float) -> void:
+		var runner := commander.get(&"skill_runner") as SkillRunner
+		CoopMode.ask(CoopProtocol.Ask.CAST, level, skill_id, &"1" if runner.is_high_tier(skill_id) else &"0"))
+	EventBus.skill_cast_interrupted.connect(func(skill_id: StringName) -> void: CoopMode.ask(CoopProtocol.Ask.CUT, 0.0, skill_id))
+	EventBus.skill_release_requested.connect(func(skill_id: StringName) -> void: CoopMode.ask(CoopProtocol.Ask.CUT, 1.0, skill_id))
 	add_child(_run)
 	scenery.holder = _run.get_node(^"Gameplay").get_node(^"Effects") as Node3D
 	add_child(scenery)
@@ -130,7 +134,10 @@ func show(what: Array) -> void:
 				ally_called.emit(what[2])
 		"cast":
 			if what[1] != _slot:
-				ally_cast.emit(what[2], what[3])
+				ally_cast.emit(StringName(what[2]), what[3], what[4])
+		"cut":
+			if what[1] != _slot:
+				ally_cut.emit(StringName(what[2]), what[3])
 		"repair":
 			var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
 			if what[1] != _slot and repair != null:

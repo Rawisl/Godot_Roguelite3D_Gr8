@@ -343,7 +343,7 @@ func _effect_alive(skill_id: StringName) -> bool:
 ## Keeps the effect node of a cast so its slot stays locked, and lengthens the cooldown that started
 ## at the cast by the effect's length.
 func _track(skill_id: StringName, effect: TimedSkill) -> void:
-	if effect == null:
+	if effect == null or SkillActor.current != null:
 		return
 	_effects[skill_id] = effect
 	if STACKED_SKILLS.has(skill_id):
@@ -459,123 +459,145 @@ func activate(slot: int) -> SkillData:
 	_emit_cooldown(slot)
 	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
 	mult *= SkillCollection.CONFIG.damage_mult(SkillCard.tier_of(held_card(data.id)), meta_level(data.id))
+	_cast(data, slot, level, mult)
+	return data
+
+
+## Plays a cast of the other player of a co-op run, whose fox is the caster: no slot, no cooldown, no harm done.
+func show_cast(skill_id: StringName, level: int, high: bool) -> void:
+	var data := _find(skill_id)
+	if data == null or not SkillActor.is_shown_only(caster):
+		return
+	high_tier[skill_id] = high
+	SkillActor.play(caster, _cast.bind(data, -1, level, 1.0))
+
+
+## Tells of a cast: everybody for the commander's own, only that player's effects for the other one's.
+func _announce(skill_id: StringName, slot: int, level: int, origin: Vector3, radius: float) -> void:
+	if SkillActor.current != null:
+		SkillActor.current.call(&"show_cast_fx", skill_id, level, origin, radius)
+	else:
+		EventBus.skill_cast.emit(skill_id, slot, level, origin, radius)
+
+
+## The skill itself, from where the caster stands and aims.
+func _cast(data: SkillData, slot: int, level: int, mult: float) -> void:
 	match data.id:
 		&"whirlwind":
 			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"sword_wave":
 			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir(), is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"width", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"width", level))
 		&"firebomb":
 			var aim_point: Variant = caster.get("aim_point")
 			var point := FirebombSkill.landing_point(caster, aim_point if aim_point is Vector3 else Vector3.INF, _aim_dir())
 			FirebombSkill.cast(caster, data, level, mult, point, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, point, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, point, tier_value(data, &"radius", level))
 		&"blade_tempest":
 			_track(data.id, TimedSkill.spawn(BladeTempestSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"ground_pound":
 			GroundPoundSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"vortex_pull":
 			_track(data.id, TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"gravity_well":
 			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), tier_value(data, &"cast_range", level))
 			_track(data.id, TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, well, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, well, tier_value(data, &"radius", level))
 		&"sky_blade":
 			# The commander leaps at the same spot: it clamps its aim point the same way.
 			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
 			_track(data.id, TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, target, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, target, tier_value(data, &"radius", level))
 		&"triple_dash":
 			_track(data.id, TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"reach", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"reach", level))
 		&"blade_rain":
 			_track(data.id, TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
+			_announce(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"spirit_shield":
 			_track(data.id, TimedSkill.spawn(SpiritShieldSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"burst_radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"burst_radius", level))
 		&"celestial_rupture":
 			var strike := CelestialRuptureSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(CelestialRuptureSkill.new(), caster, data, level, mult, strike, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, strike, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, strike, data.get_value(&"radius", level))
 		&"arcane_lance":
 			_track(data.id, TimedSkill.spawn(ArcaneLanceSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"phantom_echo":
 			_track(data.id, TimedSkill.spawn(PhantomEchoSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, PhantomEchoSkill.OFFSET)
+			_announce(data.id, slot, level, caster.global_position, PhantomEchoSkill.OFFSET)
 		&"mirror_fox":
 			_track(data.id, TimedSkill.spawn(MirrorFoxSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"torrent":
 			var fall := TorrentSkill.fall_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(TorrentSkill.new(), caster, data, level, mult, fall, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, fall, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, fall, data.get_value(&"radius", level))
 		&"spirit_talisman":
 			_track(data.id, TimedSkill.spawn(SpiritTalismanSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"nine_tails":
 			_track(data.id, TimedSkill.spawn(NineTailsSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"soul_lantern":
 			_track(data.id, TimedSkill.spawn(SoulLanternSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"blood_pact":
 			_track(data.id, TimedSkill.spawn(BloodPactSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"eclipse":
 			_track(data.id, TimedSkill.spawn(EclipseSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"spirit_line":
 			_track(data.id, TimedSkill.spawn(SpiritLineSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"mirror_array":
 			var centre := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(MirrorArraySkill.new(), caster, data, level, mult, centre, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, centre, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, centre, data.get_value(&"radius", level))
 		&"ice_lotus":
 			var bud := LightningStrikeSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(IceLotusSkill.new(), caster, data, level, mult, bud, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, bud, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, bud, data.get_value(&"radius", level))
 		&"star_shower":
 			var first := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			_track(data.id, TimedSkill.spawn(StarShowerSkill.new(), caster, data, level, mult, first, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, first, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, first, data.get_value(&"radius", level))
 		&"chain_bolt":
 			_track(data.id, TimedSkill.spawn(ChainBoltSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			# A skill thrown at a spot reports that spot (held to range) as its place, for the stars of Star Chart.
 			var bolt_spot := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"range", level))
-			EventBus.skill_cast.emit(data.id, slot, level, bolt_spot, data.get_value(&"range", level))
+			_announce(data.id, slot, level, bolt_spot, data.get_value(&"range", level))
 		&"after_image":
 			_track(data.id, TimedSkill.spawn(AfterImageSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"moon_beat":
 			_track(data.id, TimedSkill.spawn(MoonBeatSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"star_chart":
 			# The stars in reach are used up here, before this cast's own signal; the recorder ignores that one.
 			var chart := StarChartSkill.new()
 			if _recorder != null:
 				chart.stars = _recorder.take_in_reach(caster.global_position)
 			_track(data.id, TimedSkill.spawn(chart, caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"wind_step":
 			_track(data.id, TimedSkill.spawn(WindStepSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"fox_fire":
 			_track(data.id, TimedSkill.spawn(FoxFireSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
+			_announce(data.id, slot, level, caster.global_position, data.get_value(&"range", level))
 		&"lightning_strike":
 			var strike := LightningStrikeSkill.strike_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
 			LightningStrikeSkill.cast(caster, data, level, mult, strike)
-			EventBus.skill_cast.emit(data.id, slot, level, strike, data.get_value(&"radius", level))
+			_announce(data.id, slot, level, strike, data.get_value(&"radius", level))
 		_:
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
-	return data
+			_announce(data.id, slot, level, caster.global_position, 0.0)
 
 
 ## Puts an active skill at an absolute level. A new skill takes the lowest empty slot.

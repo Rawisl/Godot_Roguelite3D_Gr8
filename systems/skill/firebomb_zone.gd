@@ -41,7 +41,7 @@ func setup(p_caster: Node3D, data: SkillData, level: int, p_mult: float, high_ti
 
 
 func _physics_process(delta: float) -> void:
-	tick(delta)
+	SkillActor.play(caster, tick.bind(delta))
 
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
