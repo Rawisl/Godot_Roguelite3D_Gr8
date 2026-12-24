@@ -143,7 +143,8 @@ func _open(beginner := true, keep_cards := false, profile: SaveRepository = null
 	if profile == null:
 		SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
 	if not _shows_armor:
-		SaveManager.mark_guide_page_seen(BossArmorIntro.SEEN_KEY)
+		for key: String in BossArmorIntro.SEEN_KEYS.values():
+			SaveManager.mark_guide_page_seen(key)
 	if not beginner:
 		SaveManager.mark_beginner_done()
 	GameState.current = GameState.AppState.RUN
@@ -1163,17 +1164,44 @@ func test_boss_armor_card() -> void:
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and not TimeManager.is_paused, "Then the card shows, the fight going on")
-	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar and the sign alone")
+	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar alone")
+	assert_true(int(card._shader.get_shader_parameter(&"shape_count")) == 1, "Nothing else is lit, no ring by the boss's name")
 	await _until(func() -> bool: return false, 5.0)
 	assert_true(card.visible and not TimeManager.is_paused and card._asking, "Then the notice waits for any key, button or tap")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
-	assert_true(card._resisted_sign.damage_type == resisted and card._full_sign.damage_type != resisted, "It names what this boss resists")
-	var actives := _active_ids(99).size()
-	assert_true(card._resisted_skills.get_child_count() > 0 and card._full_skills.get_child_count() > 0 \
-			and card._resisted_skills.get_child_count() + card._full_skills.get_child_count() == actives, "With every active skill under its type")
+	_check_resist_lesson(card, resisted)
 	card.close()
-	assert_true(not TimeManager.is_paused and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEY), "Closed, the fight goes on, and it comes once per account")
+	assert_true(not TimeManager.is_paused and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[resisted]), "Closed, the fight goes on, and it comes once per account")
+	var other := Enums.DamageType.MAGIC if resisted == Enums.DamageType.PHYSICAL else Enums.DamageType.PHYSICAL
+	assert_true(not SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[other]) and card._unknown_boss() == null, "A boss of the same kind has nothing new, the other lesson is still to come")
+	await _until(func() -> bool: return not card.visible, 2.0)
+	var second := _boss().data.duplicate() as BossData
+	second.resisted_types = [other]
+	_boss().data = second
+	card._on_state_changed(&"BOSS_COMBAT")
+	assert_true(await _until(func() -> bool: return card.visible, 6.0) and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[other]), "The first boss that resists the other type brings its own lesson")
+	await _frames(3)
+	_check_resist_lesson(card, other)
 	await _close()
+
+
+## The lesson about bosses that resist a type: names it, and shows the active skills of the other type only.
+func _check_resist_lesson(card: BossArmorIntro, resisted: Enums.DamageType) -> void:
+	var kind := Enums.damage_type_key(resisted)
+	assert_true(card._resisted_sign.damage_type == resisted and card._full_sign.damage_type != resisted \
+			and card._title.text.contains(card._type_name(resisted)), "%s: it names what this boss resists" % kind)
+	var usable: Array[String] = []
+	for data: SkillData in _run.stage.rewards().get_catalog():
+		if data.kind == SkillData.Kind.ACTIVE and data.damage_type != resisted:
+			usable.append(tr(data.name_key))
+	var shown: Array[String] = []
+	for cell in card._full_skills.get_children():
+		shown.append((cell.get_child(1) as Label).text)
+	usable.sort()
+	shown.sort()
+	assert_true(not shown.is_empty() and shown == usable, "%s: it shows every active skill that loses nothing on it, and no other (%d)" % [kind, shown.size()])
+	var screen := card.get_global_rect()
+	assert_true(screen.encloses((card.get_node(^"%Notice") as Control).get_global_rect()) and screen.encloses((card.get_node(^"%Frame") as Control).get_global_rect()), "%s: all of it on the screen" % kind)
 
 
 func test_lost_on_wave_three() -> void:

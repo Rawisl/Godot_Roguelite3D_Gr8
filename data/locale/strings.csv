@@ -1827,10 +1827,10 @@ beginner.more_potions.body,Vào shop trong thành để có thể mua thêm bìn
 phone.beginner.more_potions,Vào shop trong thành để có thể mua thêm bình máu
 beginner.key.back_out,Bấm ra ngoài để thoát
 beginner.key.give_up,Chọn kỹ năng để bỏ
-boss_armor.title,Boss có giáp
-boss_armor.resisted.text,"Dùng sát thương {type} đánh vào giáp sẽ bị giảm {armor}% sát thương"
-boss_armor.full.text,"Sát thương {other} không bị giảm khi đánh vào giáp nên có thể dùng để {hot}phá giáp{/hot}"
-boss_armor.tower.text,"{hot}Tháp{/hot} {hot}luôn{/hot} gây sát thương lên giáp"
+boss_resist.title,Boss kháng {type}
+boss_resist.resisted,Giáp của boss giảm {armor}% sát thương {type}
+boss_resist.use,"Dùng các kỹ năng {other} này để {hot}phá giáp{/hot}, không bị giảm sát thương"
+boss_resist.tower,"{hot}Tháp{/hot} {hot}luôn{/hot} gây sát thương lên giáp"
 intro_film.farewell,[Hãy...bảo...trọng!]
 intro_film.skip,Giữ để bỏ qua
 intro_film.line.wake,Đi chậm một chút cũng được. Ở đây còn nhiều thứ đáng nhìn lắm.
