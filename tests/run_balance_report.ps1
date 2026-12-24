@@ -4,8 +4,8 @@
 #   .\tests\run_balance_report.ps1 -Godot "C:\path\Godot_console.exe" -Runs 20 -Waves 30
 #   .\tests\run_balance_report.ps1 -Godot $godot -Runs 100 -Waves 30 -Parallel 8 -Players balance_logs_rows.csv
 #
-# -GameModes picks the modes to play: endless (default), campaign, nightmare, cave, several with commas,
-# or all. Every mode plays all the seeds. One mode writes to -Out, several to one folder each in -Out.
+# -GameModes picks the modes to play: endless (default), campaign, nightmare, cave, dark_point, several
+# with commas, or all. Every mode plays all the seeds. One mode writes to -Out, several to one folder each in -Out.
 #
 #   .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -GameModes all -Parallel 8
 #
@@ -30,7 +30,7 @@ param(
 )
 
 $project = Split-Path -Parent $PSScriptRoot
-$known = @("campaign", "cave", "endless", "nightmare")
+$known = @("campaign", "cave", "dark_point", "endless", "nightmare")
 # "a,b" comes in as one text when the script is started with powershell -File. The bot and the exporter
 # only know the names in lower case.
 $modes = @($GameModes | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)

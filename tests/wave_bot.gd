@@ -18,8 +18,9 @@ extends "res://tests/cheat_main.gd"
 ##                     be measured over many waves
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
-##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare, or
-##                     cave (the underground map). A mode that ends at the victory wave stops there
+##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare,
+##                     cave (the underground map) or dark_point (the map in the dark). A mode that
+##                     ends at the victory wave stops there
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
 ## The waves run on their own clock (no Start wave button) and PREP only comes
@@ -43,7 +44,8 @@ extends "res://tests/cheat_main.gd"
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
 ## a commander stuck off the mesh on its way is put back on it.
 ## In the campaign a fall still costs the Fortress the share the mode sets.
-## The Hazard Trial is skipped, and so is what follows the victory wave of the campaign.
+## The Hazard Trial is skipped, and so is what follows the victory wave of the campaign and the dark point.
+## On the dark point the bot goes for units in the dark as well, and gives no blood at the Living Altar.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
 ## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
 ## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
@@ -54,11 +56,13 @@ extends "res://tests/cheat_main.gd"
 ## HANG_MARGIN game seconds; the run then stops.
 
 const CaveGame := preload("res://levels/cave/cave_game.gd")
+const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 
 ## The modes the bot can play as they are in the game. A mode with its own map belongs here only once
-## _set_up_mode lays that map; the dark point does not yet.
+## _set_up_mode lays that map.
 const GAME_MODES: Array[StringName] = [
 	GameModeData.CAMPAIGN, GameModeData.ENDLESS, GameModeData.NIGHTMARE, GameModeData.CAVE,
+	GameModeData.DARK_POINT,
 ]
 
 const HANG_MARGIN := 60.0
@@ -162,6 +166,8 @@ var _full_repairs := 0
 ## Walk progress, to notice a commander that cannot get anywhere.
 var _walk_anchor := Vector3.INF
 var _walk_stuck := 0.0
+## The unit that got past the commander and is being chased (_leaked_unit).
+var _chased: Enemy
 var _unsticks := 0
 ## Towers whose damage is counted, by instance id, and run gold earned at the last look.
 var _towers_hooked := {}
@@ -210,13 +216,18 @@ func _set_up_mode() -> bool:
 	RunLoader.hand_over(config)
 	if config.mode.ends_at_victory:
 		max_waves = mini(max_waves, GameConfig.victory_wave)
-	if game_mode == GameModeData.CAVE:
-		CaveGame.dress_run(self)
+	match game_mode:
+		GameModeData.CAVE:
+			CaveGame.dress_run(self)
+		GameModeData.DARK_POINT:
+			DarkPointGame.lay_level(self)
 	return true
 
 
 func _ready() -> void:
 	super._ready()
+	if game_mode == GameModeData.DARK_POINT:
+		DarkPointGame.dress_hud(self)
 	_wm = get_node(^"Gameplay/WaveManager") as WaveManager
 	_rs = get_node(^"Gameplay/RunState") as RunState
 	_build = get_node(^"Gameplay/BuildService") as BuildService
@@ -234,6 +245,7 @@ func _ready() -> void:
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
 	EventBus.fortress_destroyed.connect(func() -> void: _finish(&"FORTRESS_DESTROYED"))
 	EventBus.telegraph_started.connect(_on_telegraph)
+	EventBus.town_state_changed.connect(func(inside: bool) -> void: _town_exits += int(not inside))
 	EventBus.commander_died.connect(func() -> void:
 		_deaths += 1
 		_add_to_wave(&"deaths", 1))
@@ -438,7 +450,9 @@ func _pick_target() -> Enemy:
 
 
 ## The unit nearest to the Fortress among those that are closer to it than the commander and within
-## LEAK_RADIUS of it: it got past the commander and walks on to the walls.
+## LEAK_RADIUS of it: it got past the commander and walks on to the walls. The one already chased stays in,
+## also once the commander is the closer one: a caster that stands off would otherwise be dropped and picked
+## again at every step, with lanes all round the Fortress.
 func _leaked_unit() -> Enemy:
 	if _fortress == null or not is_instance_valid(_fortress):
 		return null
@@ -450,9 +464,10 @@ func _leaked_unit() -> Enemy:
 		if e == null or not e.can_be_targeted() or e.is_boss():
 			continue
 		var d := e.global_position.distance_squared_to(_fortress.global_position)
-		if d < hero_d and d < best_d:
+		if (d < hero_d or e == _chased) and d < best_d:
 			best_d = d
 			best = e
+	_chased = best
 	return best
 
 
@@ -653,13 +668,7 @@ func _shop_trip(delta: float) -> void:
 		return
 	if not wants:
 		return
-	var area := TownArea.find(get_tree())
-	if area == null or area.outside_gate == null:
-		return
-	if town.is_near_gate():
-		town.try_use_gate()
-		return
-	_walk_to(area.outside_gate.global_position, delta)
+	_enter_town(town, delta)
 
 
 ## Plans a dodge for a blast or stomp circle the commander stands in.
@@ -1008,13 +1017,28 @@ func _go_buy_full_repair(delta: float) -> bool:
 		return false
 	if town.gate_refusal() != TownState.REASON_NONE:
 		return false
+	return _enter_town(town, delta)
+
+
+## One step toward the fortress quarter and through its gate. A gate with no spot in front of it is a ring
+## round the home zone (the dark point): it is walked across anywhere, and TownState takes the commander in.
+## The mesh stops short of that line, so the last steps go straight.
+## False when the map has no way in.
+func _enter_town(town: TownState, delta: float) -> bool:
 	var area := TownArea.find(get_tree())
-	if area == null or area.outside_gate == null:
+	if area == null:
 		return false
-	if town.is_near_gate():
+	if area.outside_gate == null:
+		if area.gate == null:
+			return false
+		if absf(area.gate.offset_of(_commander.global_position).x) <= TownGate.REACH:
+			_step_straight(area.gate.global_position, delta)
+		else:
+			_walk_to(area.gate.global_position, delta)
+	elif town.is_near_gate():
 		town.try_use_gate()
-		return true
-	_walk_to(area.outside_gate.global_position, delta)
+	else:
+		_walk_to(area.outside_gate.global_position, delta)
 	return true
 
 
@@ -1065,21 +1089,38 @@ func _leave_town(delta: float) -> bool:
 	if town == null or not town.in_town:
 		return false
 	var area := TownArea.find(get_tree())
-	if area == null or area.inside_gate == null:
+	if area == null:
 		return true
 	if OS.has_environment("BOT_TRACE") and Engine.get_physics_frames() % 60 == 0:
 		print("[bot] in town near %s refusal %s paused %s/%s dialog %s landing %s dead %s" % [town.is_near_gate(), town.gate_refusal(), TimeManager.is_paused, get_tree().paused, ScreenManager.has_dialog(), town.is_landing(), _commander.get(&"is_dead")])
 	_buy_potions()
 	_buy_full_repair()
-	if town.is_near_gate():
-		if town.try_use_gate():
-			_town_exits += 1
+	if area.inside_gate == null:
+		_walk_out_of_ring(town, delta)
 		return true
-	var to := area.inside_gate.global_position - _commander.global_position
-	to.y = 0.0
-	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
+	if town.is_near_gate():
+		town.try_use_gate()
+		return true
+	_step_straight(area.inside_gate.global_position, delta)
 	town.clamp_position()
 	return true
+
+
+## Out of a home zone whose whole edge is the gate: straight toward the unit the bot goes for next, else
+## toward the deploy point. TownState lets the commander out as it crosses the line.
+func _walk_out_of_ring(town: TownState, delta: float) -> void:
+	var target := _pick_target()
+	var locator := _commander.get_node_or_null(^"DeployLocator") as DeployLocator
+	if target == null and locator == null:
+		return
+	_step_straight(target.global_position if target != null else locator.find_deploy_position(), delta)
+	town.clamp_position()
+
+
+func _step_straight(goal: Vector3, delta: float) -> void:
+	var to := goal - _commander.global_position
+	to.y = 0.0
+	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
 
 
 ## Pace and pressure of a wave, to compare spawn changes: seconds in combat with no unit within
