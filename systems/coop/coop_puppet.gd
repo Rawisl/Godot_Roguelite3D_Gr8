@@ -23,6 +23,8 @@ var _taunt_left := 0.0
 ## Seconds until it can be stunned again, as far as this player's own stuns go.
 var _stun_rest := 0.0
 var _status := 0
+## Speed of the clip as last set here.
+var _clip_speed := 1.0
 
 
 func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
@@ -62,12 +64,23 @@ func _physics_process(delta: float) -> void:
 func show(pos: Vector3, yaw: float, state: Dictionary) -> void:
 	enemy.global_position = pos
 	enemy.rotation.y = yaw
-	show_clip(enemy.anim_player, _clips, state["clip"], state["phase"], state["speed"])
+	show_clip(enemy.anim_player, _clips, state["clip"], state["phase"])
+	_show_clip_speed(state["speed"])
 	if int(state["status"]) != _status:
 		_show_status(state["status"])
 	var wanted := maxi(1, roundi(float(state["hp"]) * enemy.health.max_hp))
 	if wanted != enemy.health.hp and (_hold_left <= 0.0 or wanted < enemy.health.hp):
 		enemy.health.restore_state(wanted, enemy.health.max_hp, 0.0)
+
+
+## The server holds a clip still at speed 0, as in the wind-up of a dash. A clip that stands still without that is
+## the pause of a hit (HitReactionManager), which ends by itself.
+func _show_clip_speed(speed: float) -> void:
+	var player := enemy.anim_player
+	if player == null or (player.speed_scale == 0.0 and _clip_speed != 0.0 and speed != 0.0):
+		return
+	player.speed_scale = speed
+	_clip_speed = speed
 
 
 ## Sets the fields the effects, the bars and the damage numbers read, without the clocks behind them:
@@ -109,7 +122,7 @@ static func status_of(unit: Enemy) -> int:
 			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED
 
 
-static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float, speed: float) -> void:
+static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float) -> void:
 	if player == null or index >= names.size():
 		return
 	var clip := names[index]
@@ -127,9 +140,6 @@ static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: 
 		off = minf(off, 1.0 - off)
 	if off > PHASE_SLACK:
 		player.seek(phase * length)
-	# A hit pause of HitReactionManager holds the clip at 0: leave it to end by itself.
-	if player.speed_scale != 0.0 and not is_equal_approx(player.speed_scale, speed):
-		player.speed_scale = speed
 
 
 ## Sends the hit on and shows it. Returns the damage expected.

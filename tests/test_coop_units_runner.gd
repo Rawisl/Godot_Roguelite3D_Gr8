@@ -4,6 +4,7 @@ extends Node3D
 ## - every effect of a skill, a card or a weapon reaches the server's unit, and shows on the copy
 ## - a boss shrugs off what stuns or moves a regular unit, a tower's shot on a client does nothing
 ## - a skill hit out of reach or too strong is refused, one of several in a row is not
+## - a clip the server holds still for a moment goes on afterwards, and a hit still stops one for a moment
 ## - a kill pays both players, and is a kill of the commander only for the one who made it
 
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
@@ -32,6 +33,7 @@ func _ready() -> void:
 	test_boss_and_towers()
 	test_skill_hits()
 	test_kills()
+	test_held_clip()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	server.free()
 	get_tree().quit(0 if fails == 0 else 1)
@@ -59,6 +61,29 @@ class Wire extends Node:
 
 
 #region Tests
+## The wind-up of a dash stands still at its last pose; the run after it does not.
+func test_held_clip() -> void:
+	var unit := GRUNT.instantiate() as Enemy
+	add_child(unit)
+	var puppet := CoopPuppet.new()
+	puppet.setup(unit, 9, self)
+	var player := unit.anim_player
+	var show := func(clip: int, speed: float) -> void:
+		puppet.show(Vector3.ZERO, 0.0, {"clip": clip, "phase": 0.1, "speed": speed, "hp": 1.0, "status": 0})
+	show.call(0, 1.0)
+	show.call(0, 0.0)
+	assert_true(player.speed_scale == 0.0, "a clip the server holds stands still here too")
+	show.call(1, 1.4)
+	assert_true(is_equal_approx(player.speed_scale, 1.4), "the next one plays again (speed %.1f)" % player.speed_scale)
+	player.speed_scale = 0.0
+	show.call(1, 1.4)
+	assert_true(player.speed_scale == 0.0, "the pause of a hit is left to end by itself")
+	player.speed_scale = 1.4
+	show.call(1, 0.7)
+	assert_true(is_equal_approx(player.speed_scale, 0.7), "and then the server's speed counts again")
+	unit.queue_free()
+
+
 func test_effects() -> void:
 	var pair := _pair(GRUNT)
 	var unit: Enemy = pair[0]

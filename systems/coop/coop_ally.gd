@@ -113,7 +113,7 @@ func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
 	is_dead = int(pose["flags"]) & CoopProtocol.HERO_DEAD != 0
 	visible = not is_away
 	_ring.visible = not is_dead
-	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"], 1.0)
+	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"])
 	if was_up and (is_dead or is_away):
 		fx.drop_carried()
 	fx.follow(StringName(_player.assigned_animation), int(pose["flags"]) & CoopProtocol.HERO_DODGING != 0,
