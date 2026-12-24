@@ -83,6 +83,12 @@ writes `combat/enemy_hit_*`, `enemy_swing_*`, `enemy_bow_*` and `enemy_siege_*`.
 Made by the team with `tools/audio/make_shadow_dragon_sfx.py`: synthesized in Python (numpy). `roar_short.wav`
 and `roar_eclipse.wav` layer the CC0 monster cry listed above (565954, Algoto), pitched down.
 
+## Brood Queen (`audio/sfx/brood_queen/`)
+
+Made by the team with `tools/audio/make_brood_queen_sfx.py`: synthesized in Python (numpy) from filtered noise, struck
+partials and a noise reverb. The roars and the whelps' cries (`call_roar`, `clutch_link`, `wrath_up`, `wrath_full`, `fall`,
+`hatch`, `whelp_out`) layer the CC0 monster cry listed above (565954, Algoto), pitched down or up.
+
 ## The fall of the fortress (`audio/sfx/defeat/`)
 
 Made by the team with `tools/audio/defeat_sounds.py`: synthesized in Python (numpy) from filtered

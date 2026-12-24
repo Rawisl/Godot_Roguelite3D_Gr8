@@ -4,8 +4,8 @@
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/shell_color = Color(0.8, 0.72, 0.58, 1)
-shader_parameter/crack_color = Color(1, 0.36, 0.05, 1)
+shader_parameter/shell_color = Color(0.82, 0.76, 0.86, 1)
+shader_parameter/crack_color = Color(0.76, 0.3, 1, 1)
 shader_parameter/crack_energy = 1.6
 shader_parameter/heat_energy = 0.5
 shader_parameter/crack_width = 0.09

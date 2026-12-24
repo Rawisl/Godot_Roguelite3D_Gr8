@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://esesxtkasljv"]
+
+[ext_resource type="Shader" path="res://art/shaders/brood_ward.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/brood_fire_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/shell_color = Color(0.349, 1, 0.8, 0.16)
+shader_parameter/seam_color = Color(0.349, 1, 0.8, 0.8)
+shader_parameter/bright_color = Color(0.88, 1, 0.96, 1)
+shader_parameter/seam_width = 0.06

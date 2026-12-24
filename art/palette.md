@@ -1091,7 +1091,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
 | black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Hắc long và Xích long ra đòn | `art/materials/black_dragon_fire.tres` |
 | black_dragon_fire_pool | viền `#9E57F2`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Hắc long và Xích long | `art/materials/black_dragon_fire_pool.tres` |
-| brood_queen_guard | `#59FFCC` mờ 38% | Vòm che rồng non của Long hậu | `art/materials/brood_queen_guard.tres` |
+| brood_queen_ward | vỏ `#59FFCC` mờ 16%, đường nối `#59FFCC`, chỗ bị đánh `#E0FFF5` | Vòm vảy che rồng non của Long hậu | `art/materials/brood_queen_ward.tres` |
 | brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
 | brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
 | abyss_duelist_seal | viền `#BF33FF` 80%, nền `#4D0880` 22%, lúc nổ `#F5DBFF` | Dấu ấn của Lùi bẫy | `art/materials/abyss_duelist_seal.tres` |
@@ -1130,7 +1130,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_look_ward | lõi `#E0FFF5`, thân `#40D1A8`, viền tối `#052621`, bụi `#405C57` | Mọi hiệu ứng đòn của Quỷ miễn nhiễm, khiên che con của Long hậu | `art/vfx/demon/looks/ward.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_iron | lõi `#F5FAFF`, thân `#99A6BD`, viền tối `#171A21`, bụi `#54545C` | Mọi hiệu ứng đòn của Quỷ bẻ vũ khí | `art/vfx/demon/looks/iron.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_dragonfire | lõi `#FF9938`, thân `#8C1FB8`, viền tối `#170521`, bụi `#382B42` | Mọi hiệu ứng đòn của Hắc long | `art/vfx/demon/looks/dragonfire.tres` (`core`, `glow`, `ink`, `dust`) |
-| demon_look_brood | lõi `#FFDB73`, thân `#FF5714`, viền tối `#3D0A03`, bụi `#5C4033` | Mọi hiệu ứng đòn của Long hậu, rồng non | `art/vfx/demon/looks/brood.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_brood | lõi `#F7E3FF`, thân `#B536FF`, viền tối `#1F0538`, bụi `#4D3D61` | Mọi hiệu ứng đòn của Long hậu, rồng non | `art/vfx/demon/looks/brood.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_abyss | lõi `#FFCCC7`, thân `#B20D2E`, viền tối `#17031A`, bụi `#402B3B` | Mọi hiệu ứng đòn của Kiếm quỷ vực sâu | `art/vfx/demon/looks/abyss.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_shadow | lõi `#DBBDFF`, thân `#6B24DB`, viền tối `#05030D`, bụi `#211A33` | Mọi hiệu ứng đòn của Ảnh long | `art/vfx/demon/looks/shadow.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_shadow_mist | lõi `#9961EB`, thân `#33126B`, viền tối `#05030D` | Sương của chiêu Phun hơi khóa kỹ năng | `art/vfx/demon/looks/shadow_mist.tres` (`core`, `glow`, `ink`) |
@@ -1139,12 +1139,20 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_fx | lấy từ look của từng con | Va chạm, năng lượng tụ, sợi nối, vệt chém, bụi, luồng phun dùng chung | `art/materials/demon_impact.tres`, `art/materials/demon_charge.tres`, `art/materials/demon_beam.tres`, `art/materials/demon_sweep.tres`, `art/materials/demon_dust.tres`, `art/materials/demon_breath.tres`, `art/materials/demon_mist.tres` |
 | demon_ground_sign | lấy từ look của từng con | Mạch, vết xước, vết nứt, khe đất, vòng hút và hơi phun của nhóm đánh mặt đất | `art/materials/demon_life_trader_vein.tres`, `art/materials/demon_mana_leech_vein.tres`, `art/materials/demon_mana_leech_drain.tres`, `art/materials/demon_blade_breaker_scratch.tres`, `art/materials/demon_pile_giant_crack.tres`, `art/materials/demon_corpse_pile_vein.tres`, `art/materials/demon_corpse_pile_rift.tres`, `art/materials/demon_living_furnace_inhale.tres`, `art/materials/demon_living_furnace_breath.tres` |
 | black_dragon_trail | lấy từ look `dragonfire` | Đuôi lửa của thiên thạch Hắc long | `art/materials/black_dragon_trail.tres` |
-| brood_queen_egg_shell | vỏ `#CCB894`, vết nứt `#FF5C0D` | Trứng rồng | `art/materials/brood_queen_egg_shell.tres` |
-| brood_queen_egg_ring | viền `#FF8029`, nền `#CC380D` | Vòng dưới trứng đã đẻ | `art/materials/brood_queen_egg_ring.tres` |
-| brood_queen_portal | vệt xoáy `#FF6614`, lõi `#290500` | Cổng gọi con | `art/materials/brood_queen_portal.tres` |
-| brood_queen_fire | `#BF290D`, ánh `#FF4D0F` | Gai lửa của Long hậu | `art/materials/brood_queen_fire.tres` |
-| brood_queen_fire_pool | viền `#FF801F`, nền `#8C1A05` | Vùng cháy của Long hậu | `art/materials/brood_queen_fire_pool.tres` |
+| brood_queen_egg_shell | vỏ `#D1C2DB`, vết nứt `#C24DFF` | Trứng rồng | `art/materials/brood_queen_egg_shell.tres` |
+| brood_queen_egg_ring | viền `#C766FF`, nền `#6B1AB8` | Vòng dưới trứng đã đẻ | `art/materials/brood_queen_egg_ring.tres` |
+| brood_queen_portal | màu lửa của `brood_queen_flame` | Lòng cổng gọi con | `art/materials/brood_queen_portal.tres` |
+| brood_queen_fire | `#6B1FB3`, ánh `#9E33FF` | Gai lửa của Long hậu, đốm trên trứng và rồng non | `art/materials/brood_queen_fire.tres` |
+| brood_queen_fire_pool | màu lửa của `brood_queen_flame`, vỏ cháy sém từ `#1F0538` | Vùng cháy của Long hậu | `art/materials/brood_queen_fire_pool.tres` |
 | brood_queen_feeding | lõi `#FFD1F0`, thân `#FF33BF` | Sợi nối và ánh hồi máu khi Ăn quỷ | `entities/enemy/demon/boss/brood_queen/feeding_look.tres` |
+| brood_queen_ribbon, brood_queen_link | lõi `#F7E3FF`, thân `#B536FF`, viền `#1F0538` (từ `brood.tres`) | Vệt cào, cung quật đuôi, vệt bay, cánh xoáy của cổng; đường nối trứng, vệt trứng bay | `art/materials/brood_queen_ribbon.tres`, `art/materials/brood_queen_link.tres` |
+| brood_queen_veil | như trên, mờ 42% | Sóng đẩy của Quật đuôi | `art/materials/brood_queen_veil.tres` |
+| brood_queen_breath | như trên, nhạt ở miệng tới gần đen ở cuối luồng | Luồng lửa Long hậu và rồng non | `art/materials/brood_queen_breath.tres` |
+| brood_queen_flame | lõi `#F7E3FF`, thân `#B536FF`, khói `#1F0538` | Lửa quanh ổ, trên vũng cháy, cột lửa, cầu lửa | `art/materials/brood_queen_flame.tres` |
+| brood_queen_glow | lõi `#F7E3FF`, quầng `#B536FF` | Quầng sáng quanh lửa, cú đánh, cổng | `art/materials/brood_queen_glow.tres` |
+| brood_queen_burn | da như `demon_flesh`, mép cháy `#B536FF` | Thân Long hậu cháy tan khi chết | `art/materials/brood_queen_burn.tres` |
+| brood_queen_light | màu theo chiêu: lửa, xanh ngọc khi Che con, hồng khi Ăn quỷ | Ánh sáng trên cánh, gai đuôi, móng, họng, viền ổ | `art/materials/brood_queen_light.tres` |
+| brood_queen_egg_piece | `#D1C2DB`, ánh `#C24DFF` | Mảnh vỏ trứng khi nở | `art/materials/brood_queen_egg_piece.tres` |
 | shadow_dragon_rim | thân `#05030D`, viền `#9940FF` | Tay bóng, mảnh bóng, dải trói | `art/materials/shadow_dragon_rim.tres`, `art/materials/shadow_dragon_shroud.tres` |
 | shadow_dragon_double | gai `#4D406B`, viền thân `#6B5494` mờ, gai đất `#3D2E5C`; look riêng tối hơn bản thật | Phân thân Ảnh long | `art/materials/shadow_dragon_double_hide.tres`, `art/materials/shadow_dragon_double_spine.tres`, `art/materials/shadow_dragon_double_spike.tres`, `entities/enemy/demon/boss/shadow_dragon/shadow_double_look.tres` |
 | chained_dragon_links | sắt `#804224`, nóng `#FF4D0F` | Xích vẽ trong chiêu, mắt xích văng | `art/materials/chained_dragon_links.tres` |

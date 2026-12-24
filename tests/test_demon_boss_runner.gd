@@ -119,7 +119,7 @@ func test_parts() -> void:
 	var dragon: Array[String] = ["Jaw", "Tail", "WingL", "WingR", "WingLFold", "WingLOpen", "WingRFold", "WingROpen"]
 	var wanted: Dictionary[StringName, Array] = {
 		&"black_dragon": limbs + dragon,
-		&"brood_queen": limbs + ["Jaw", "Tail", "WingL", "WingR", "BroodFull", "BroodOpen", "Wrath"],
+		&"brood_queen": ["Skin", "BroodFull", "BroodOpen"] + BroodQueenModel.LIGHTS,
 		&"chained_dragon": ["Skin", "IronCollar", "IronCuffL", "IronCuffR", "IronMace", "IronWingChain", "CracksFace", "CracksBody", "HornGlow"],
 		&"shadow_dragon": ["Skin", "Eyes", "Gems", "Veins", "Ridge", "Claws", "Maw"],
 		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
@@ -133,6 +133,13 @@ func test_parts() -> void:
 		var missing := wanted[id].filter(func(part: String) -> bool: return not model.find_child(part) is MeshInstance3D)
 		assert_true(missing.is_empty(), "%s has every part that moves or changes %s" % [id, missing])
 		model.free()
+	var queen := (load("res://entities/enemy/demon/boss/models/brood_queen_model.tscn") as PackedScene).instantiate()
+	var bones := queen.find_child("Skeleton3D", true, false) as Skeleton3D
+	var moved: Array = ["Chest", "Hips"] + BroodQueenModel.MARKS.values().map(func(mark: Array) -> String: return mark[0]) + BroodRig.PLATES
+	moved += BroodQueenModel.TURNED.filter(func(bone: String) -> bool: return bone != "Lean")
+	var lost := moved.filter(func(bone: String) -> bool: return bones.find_bone(bone) < 0)
+	assert_true(lost.is_empty(), "brood_queen has every bone that is moved %s" % [lost])
+	queen.free()
 
 
 func test_targets() -> void:
