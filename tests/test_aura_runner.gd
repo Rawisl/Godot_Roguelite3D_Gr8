@@ -228,7 +228,9 @@ func test_cannon_rounding() -> void:
 	var p := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 	add_child(p)
 	p.setup_blast(35, 2.5, 0.5, t)
+	# The falloff goes by the distance to the hurt box, so its edge stands at half the radius.
 	var g := _grunt(Vector3(1.25, 0, 0))
+	g.position.x += 1.25 - sqrt(g.flat_hit_distance_sq(Vector3.ZERO))
 	g.health.max_hp = 1000
 	g.health.hp = 1000
 	_hits.clear()

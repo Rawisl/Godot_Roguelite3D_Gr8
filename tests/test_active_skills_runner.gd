@@ -691,7 +691,7 @@ func test_pushes() -> void:
 	await get_tree().physics_frame
 	var pound := load("res://data/skills/ground_pound.tres") as SkillData
 	GroundPoundSkill.cast(commander, pound, 1, 1.0)
-	assert_true(is_equal_approx(near._nudge_offset.length(), 2.0), "the low tier Ground Pound pushes 2 m")
+	assert_true(near._nudge_offset == Vector3.ZERO, "the low tier Ground Pound pushes nothing")
 	near._nudge_offset = Vector3.ZERO
 	var hits: Array[int] = []
 	var on_hit := func(amount: int, _info: DamageInfo) -> void: hits.append(amount)
