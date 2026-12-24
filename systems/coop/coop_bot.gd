@@ -83,8 +83,10 @@ func _run_the_run() -> void:
 		if not free.is_empty():
 			_built = builds.build((free[client.slot % free.size()] as Slot).slot_id, &"arrow" if client.slot == 0 else &"cannon")
 			return
-	if client.run.waves.wave_state == Enums.WaveState.PREP:
-		EventBus.next_wave_requested.emit()
+	# By the button, so a run cannot go on for a bot where it would not for a player.
+	var button := client.run.find_child("StartWaveButton", true, false) as StartWaveButton
+	if client.run.waves.wave_state == Enums.WaveState.PREP and button != null and button.is_visible_in_tree() and not button.disabled:
+		button.pressed.emit()
 	if _offer.is_empty():
 		EventBus.reward_offer_requested.emit()
 		return

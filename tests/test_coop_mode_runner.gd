@@ -16,6 +16,7 @@ func _ready() -> void:
 	test_rules()
 	test_warnings()
 	await test_join_fields()
+	test_late_wave_button()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -143,6 +144,25 @@ func test_join_fields() -> void:
 	assert_true((game as CoopClient).state != CoopClient.State.IDLE, "a click on the button goes for the room")
 	game.queue_free()
 	GameState.current = before
+
+
+## The server says a wave can be called when its run opens, before anybody is in the room.
+func test_late_wave_button() -> void:
+	var button: StartWaveButton = load("res://ui/hud/parts/start_wave_button.tscn").instantiate()
+	add_child(button)
+	CoopMode.start(CoopMode.Role.CLIENT)
+	var waves := WaveManager.new()
+	var state := waves.get_followed()
+	state["can_call"] = true
+	assert_true(not button.visible, "no wave button before the server has been heard")
+	waves.follow(state)
+	assert_true(button.visible, "somebody who comes in later gets the wave button")
+	state["can_call"] = false
+	waves.follow(state)
+	assert_true(not button.visible, "and it goes when no wave can be called")
+	CoopMode.stop()
+	waves.free()
+	button.queue_free()
 
 
 ## Down and up some frames apart, as from a hand.

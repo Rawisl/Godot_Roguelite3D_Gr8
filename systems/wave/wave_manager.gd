@@ -2264,7 +2264,8 @@ func rebuild_first_wave() -> void:
 	_send_wave_preview()
 
 
-## Co-op client: what the server's wave manager stands at. The signals it sent come on their own.
+## Co-op client: what the server's wave manager stands at. The signals it sends come on their own, but
+## whether a wave can be called was said before anybody was in the room, so that is told again here.
 func follow(state: Dictionary) -> void:
 	current_wave = state["wave"]
 	waves_cleared = state["cleared"]
@@ -2274,7 +2275,7 @@ func follow(state: Dictionary) -> void:
 	_latest_started_wave = state["started"]
 	_clock = state["clock"]
 	_early_called_for = state["early"]
-	_next_wave_available = state["can_call"]
+	_set_next_wave_available(state["can_call"])
 	if absf(wave_timer - float(state["timer"])) > 0.5:
 		wave_timer = state["timer"]
 
