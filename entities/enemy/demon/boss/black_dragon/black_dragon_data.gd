@@ -1,6 +1,6 @@
 class_name BlackDragonData
-extends DemonBossData
-## DemonBossData of the Black Dragon: when it takes to the air, how it flies there, and how far its fire goes.
+extends DragonData
+## DragonData of the Black Dragon: when it takes to the air, how it flies there, and how far its fire goes.
 
 @export_group("Air")
 ## Moves it may use in the air, and those it uses nowhere else.
@@ -28,14 +28,6 @@ extends DemonBossData
 @export var chase_turn_deg: float = 130.0
 
 @export_group("Breath")
-## Degrees its head follows the commander to each side, how fast it turns at most, and how fast it gets up to that and
-## down from it, in degrees a second each second.
-@export var aim_limit_deg: float = 60.0
-@export var aim_speed_deg: float = 38.0
-@export var aim_rise_deg: float = 70.0
-## Metres ahead of its feet its neck turns round, and from there to its mouth: the breath starts under it.
-@export var neck_ahead: float = 2.2
-@export var mouth_ahead: float = 3.6
 ## Metres the trail it burns on the ground is wide.
 @export var trail_width: float = 2.8
 

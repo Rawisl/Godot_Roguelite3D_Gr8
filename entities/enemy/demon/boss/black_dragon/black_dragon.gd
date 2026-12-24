@@ -1,5 +1,5 @@
 class_name BlackDragon
-extends DemonBoss
+extends DragonBoss
 ## The Black Dragon: every move is announced plainly, and its fire leaves the ground burning.
 ## It fights on foot at first. From the second stage it hovers for a while, comes down with a crash, walks, and rises
 ## again; in the last one its fire spreads wider and lies longer. Each notch makes burning ground last longer.
@@ -84,9 +84,6 @@ var _sweeps_from := 0.0
 var _last_flinch := -1.0
 ## What a breath that lasts does each tick: takes the game seconds.
 var _beam := Callable()
-## Radians the breath points to a side of the body, and radians a second it turns.
-var _aim := 0.0
-var _aim_pace := 0.0
 var _sear: DragonSear
 var _trails: Array[Node] = []
 var _portals: Array[DragonPortal] = []
@@ -181,7 +178,9 @@ func start_move(m: DemonBossMove, target: Node3D) -> void:
 func perform(m: DemonBossMove, target: Node3D) -> void:
 	match m.id:
 		&"tail": _tail(m, target)
-		&"black_breath": _follow_breath(m, target)
+		&"black_breath":
+			_goes_on = m.duration
+			follow_breath(m, target)
 		&"fire_nova": _fire_nova(m, target)
 		&"fire_sweep": _fire_sweep(m)
 		&"fire_orbs": _fire_orbs(m, target)
@@ -201,86 +200,35 @@ func _tail(m: DemonBossMove, target: Node3D) -> void:
 #region The breath that follows
 ## A strip from under its mouth. For as long as it pours the head goes after the target, slow to turn and slow to turn
 ## back, no farther than its neck allows: whoever is quick, near or beside it gets away.
-func _follow_breath(m: DemonBossMove, target: Node3D) -> void:
-	var warned: Array[DemonArea] = []
-	beat(0.0, func() -> void:
-		if is_instance_valid(target):
-			face(target.global_position)
-		_aim = 0.0
-		_aim_pace = 0.0
-		_goes_on = m.duration
-		take_pose(m.pose, m.windup)
-		_sfx.play(&"black_breath_charge")
-		_fill_with_fire(m.windup, 2.3)
-		warned.append(_breath_line(m, target))
-		mark(warned[0], m.windup))
-	beat(m.windup, func() -> void:
-		_marks.erase(warned[0])
-		show_blow()
-		_douse_all_but_maw()
-		_sfx.play(&"black_breath_hit")
-		_sfx.pour(m.duration)
-		feel(&"black_breath", false, warned[0].origin, 1.0, warned[0].way)
-		_pour(warned[0], m.duration, 1.0)
-		_sear = DragonSear.lay(get_parent(), warned[0])
-		_shown.append(_sear)
-		var ticks := {"hit": 0.0, "burn": _burning(_lay_trail(m, dragon().trail_width, 0.05, m.pool_seconds), m, dragon().trail_width, m.pool_seconds)}
-		_beam = func(delta: float) -> void: _tick_breath(m, target, ticks, delta))
-	beat(m.windup + m.duration, _end_beam)
-	hold(m.windup + m.duration + m.recover)
+## Under its fire the ground burns along a trail, a stretch short of the end of the breath.
+func show_stream(m: DemonBossMove, line: DemonArea) -> void:
+	_douse_all_but_maw()
+	_sfx.play(&"black_breath_hit")
+	_sfx.pour(m.duration)
+	feel(&"black_breath", false, line.origin, 1.0, line.way)
+	_pour(line, m.duration, 1.0)
+	_sear = DragonSear.lay(get_parent(), line)
+	_shown.append(_sear)
+	var burn := _burning(_lay_trail(m, dragon().trail_width, 0.05, m.pool_seconds), m, dragon().trail_width, m.pool_seconds)
+	_beam = func(delta: float) -> void: _burn_along(burn, _stream.origin + _stream.way * _stream.reach * TRAIL_AT, delta)
 
 
-## The ground under the breath as it points now.
-func _breath_line(m: DemonBossMove, target: Node3D) -> DemonArea:
-	var way := _facing().rotated(Vector3.UP, _aim)
-	var from := _neck() + way * dragon().mouth_ahead
-	var length := m.size * spread()
-	# At the barrier the breath reaches it.
-	if _is_hero(target):
-		length = minf(length, maxf(LEAST_FIRE, _clear_from(from, way, length)))
-	return DemonArea.line(from, way, length, m.width * spread())
-
-
-func _neck() -> Vector3:
-	return feet() + _facing() * dragon().neck_ahead
-
-
-func _tick_breath(m: DemonBossMove, target: Node3D, ticks: Dictionary, delta: float) -> void:
-	_turn_breath(target, delta)
-	var area := _breath_line(m, target)
+func move_stream(line: DemonArea) -> void:
 	if _breath != null and _breath.visible:
-		_breath.aim(area.origin, area.way, area.reach, BREATH_TOUCH)
+		_breath.aim(line.origin, line.way, line.reach, BREATH_TOUCH)
 	if is_instance_valid(_sear):
-		_sear.move_to(area)
+		_sear.move_to(line)
 	if _body != null:
-		_body.aim(rad_to_deg(_aim))
-	ticks.hit -= delta
-	if ticks.hit <= 0.0:
-		ticks.hit += m.gap
-		# Tick after tick: only its first moment is felt.
-		var blow := strike_of(m.power)
-		blow.is_dot = true
-		blow.land_in(get_tree(), area)
-	_burn_along(ticks.burn, area.origin + area.way * area.reach * TRAIL_AT, delta)
+		_body.aim(aim_deg)
 
 
-## The head gathers speed toward the target and loses it again as it comes round to it or has to turn back.
-func _turn_breath(target: Node3D, delta: float) -> void:
-	var limit := deg_to_rad(dragon().aim_limit_deg)
-	var most := deg_to_rad(dragon().aim_speed_deg) * get_slow_factor()
-	var goal := _aim
-	if is_instance_valid(target):
-		var to := (target.global_position - _neck()) * Vector3(1.0, 0.0, 1.0)
-		if to.length_squared() > 0.01:
-			goal = clampf(angle_difference(rotation.y, atan2(to.x, to.z)), -limit, limit)
-	var rise := deg_to_rad(dragon().aim_rise_deg)
-	var off := goal - _aim
-	# No faster than it can still stop by the time it is there.
-	var wanted := signf(off) * minf(most, sqrt(1.4 * rise * absf(off)))
-	_aim_pace = move_toward(_aim_pace, wanted, rise * delta)
-	_aim = clampf(_aim + _aim_pace * delta, -limit, limit)
-	if absf(_aim) >= limit and signf(_aim_pace) == signf(_aim):
-		_aim_pace = 0.0
+func end_stream() -> void:
+	_end_beam()
+
+
+## Cold slows its head too.
+func head_pace() -> float:
+	return get_slow_factor()
 
 
 func _end_beam() -> void:
@@ -297,20 +245,6 @@ func _end_beam() -> void:
 		_body.light_up("Maw", 0.0)
 
 
-## Metres clear that way from a point on the ground, before a rock, a pillar or the barrier.
-func _clear_from(from: Vector3, way: Vector3, length: float) -> float:
-	var eye := from + Vector3.UP
-	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * length, Tower.SHOT_BLOCKER_LAYER)
-	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	var free := length if hit.is_empty() else eye.distance_to(hit.position)
-	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
-	var ring := _ring_radius(fortress) + 0.6 if fortress != null else 0.0
-	if ring <= 0.6:
-		return free
-	var step := 0.0
-	while step < free and _flat_length(from + way * step - fortress.global_position) >= ring:
-		step += 0.5
-	return minf(free, step)
 #endregion
 
 
@@ -802,6 +736,8 @@ func show_windup(m: DemonBossMove, area: DemonArea) -> void:
 		&"landing":
 			_body.light_up("Claws", 1.0)
 			_body.light_up("Veins", 0.6)
+		&"black_breath":
+			_fill_with_fire(m.windup, 2.3)
 		&"chase_fire":
 			_fill_with_fire(m.windup, 2.0)
 
@@ -1086,23 +1022,21 @@ func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> Demon
 
 ## Metres a fire runs that way before a rock, a pillar or the barrier.
 func _fire_reach(way: Vector3, length: float) -> float:
-	return minf(length, maxf(LEAST_FIRE, clear_way(way, length)))
-
-
-func _way_to(target: Node3D) -> Vector3:
-	var way := (target.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return way.normalized() if way.length_squared() > 0.01 else _facing()
+	return minf(length, maxf(LEAST_BREATH, clear_way(way, length)))
 #endregion
 
 
 #region Endings
+func ground_lift() -> float:
+	return dragon().hover_lift if airborne else 0.0
+
+
 func _forget_move() -> void:
 	super()
 	_stop_flying()
 	_end_beam()
 	_portals.clear()
 	_turn_end = -1.0
-	lift = dragon().hover_lift if airborne else 0.0
 	_douse()
 	_sfx.end_loop()
 	if _body != null:

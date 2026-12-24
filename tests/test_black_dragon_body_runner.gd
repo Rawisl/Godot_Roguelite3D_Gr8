@@ -205,28 +205,28 @@ func test_breath_follows() -> void:
 	await until(func() -> bool: return boss.move_time > m.windup, 4.0)
 	# The last tick at four times the speed is still to come.
 	await frames(3)
-	var seen := {"most": 0.0, "least": 0.0, "pace": 0.0, "jump": 0.0, "last": rad_to_deg(boss._aim_pace), "off": 0.0}
+	var seen := {"most": 0.0, "least": 0.0, "pace": 0.0, "jump": 0.0, "last": boss.aim_pace, "off": 0.0}
 	var watch := func(seconds: float) -> void:
 		var end := boss.move_time + seconds
 		while boss.move != null and boss.move_time < end:
 			await get_tree().physics_frame
-			var pace := rad_to_deg(boss._aim_pace)
+			var pace := boss.aim_pace
 			# Its neck stops it at the end of its reach.
-			if absf(rad_to_deg(boss._aim)) < 59.5:
+			if absf(boss.aim_deg) < 59.5:
 				seen.jump = maxf(seen.jump, absf(pace - seen.last) / get_physics_process_delta_time())
 			seen.last = pace
 			seen.pace = maxf(seen.pace, absf(pace))
-			seen.most = maxf(seen.most, rad_to_deg(boss._aim))
-			seen.least = minf(seen.least, rad_to_deg(boss._aim))
+			seen.most = maxf(seen.most, boss.aim_deg)
+			seen.least = minf(seen.least, boss.aim_deg)
 	commander.global_position = boss.feet() + way.rotated(Vector3.UP, deg_to_rad(100.0)) * 9.0
 	await watch.call(2.2)
 	var ahead := boss._body.rig.place("Head").basis.z
-	seen.off = absf(rad_to_deg(atan2(ahead.x, ahead.z)) - rad_to_deg(boss._aim))
+	seen.off = absf(rad_to_deg(atan2(ahead.x, ahead.z)) - boss.aim_deg)
 	var mouth_gap := flat(boss._sear.global_position - boss._sear.global_basis.z * 0.5, boss.mouth().global_position)
 	commander.global_position = boss.feet() + way.rotated(Vector3.UP, deg_to_rad(-100.0)) * 9.0
 	await watch.call(2.6)
 	assert_true(seen.most > 45.0 and seen.most <= 60.1 and seen.least >= -60.1 and seen.least < 0.0, "its head follows no farther than sixty degrees (%.0f, %.0f)" % [seen.most, seen.least])
-	assert_true(seen.pace <= boss.dragon().aim_speed_deg + 0.1 and seen.jump <= boss.dragon().aim_rise_deg * 1.05, "it gathers and loses speed (%.0f, %.0f)" % [seen.pace, seen.jump])
+	assert_true(seen.pace <= boss.dragon().aim_speed + 0.1 and seen.jump <= boss.dragon().aim_gain * 1.05, "it gathers and loses speed (%.0f, %.0f)" % [seen.pace, seen.jump])
 	assert_true(seen.off < 12.0, "the head points where the fire goes (%.1f degrees off)" % seen.off)
 	assert_true(mouth_gap < 2.0, "the fire starts under its mouth (%.1f m off)" % mouth_gap)
 	assert_true(is_equal_approx(boss.rotation.y, facing), "its body stays")
