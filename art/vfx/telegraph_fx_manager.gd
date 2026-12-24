@@ -46,6 +46,13 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
+## Lays a ring in each look at pos for the moment, so their shader is ready before an attack needs them (RunRehearsal).
+## clear() takes them away.
+func show_samples(pos: Vector3) -> void:
+	for kind: StringName in [&"", Enemy.SWING_MARK]:
+		_add_shape(kind, SHAPE_RING, pos, Vector3.FORWARD, 1.0, PI, 0.0, heavy_swing_time * 0.5)
+
+
 ## Number of telegraphs still on screen, fading ones included.
 func get_active_count() -> int:
 	return _rings.size()
