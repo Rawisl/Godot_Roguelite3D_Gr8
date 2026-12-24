@@ -2341,7 +2341,7 @@ func _finish_wave_clear() -> void:
 		return
 
 	var won: bool = cleared_before < GameConfig.victory_wave and cleared >= GameConfig.victory_wave
-	if won and _hidden_wave_ahead():
+	if won and is_hidden_wave_ahead():
 		_begin_fake_victory()
 		return
 	if hidden_wave == HiddenWave.FIGHT:
@@ -2363,7 +2363,7 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 
 	var rs := _get_run_state()
 	# With a hidden boss to come, the run is only won once it falls (_finish_hidden_wave).
-	if rs != null and wave_num == GameConfig.victory_wave and not _hidden_wave_ahead():
+	if rs != null and wave_num == GameConfig.victory_wave and not is_hidden_wave_ahead():
 		rs.victory_reached = true
 
 	EventBus.wave_cleared.emit(wave_num)
@@ -2596,7 +2596,7 @@ func _hidden_wave_enabled() -> bool:
 
 
 ## True while the wave 30 victory still has the hidden boss after it.
-func _hidden_wave_ahead() -> bool:
+func is_hidden_wave_ahead() -> bool:
 	return _hidden_wave_enabled() and hidden_wave == HiddenWave.NONE
 
 

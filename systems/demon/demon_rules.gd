@@ -4,7 +4,8 @@ extends Node3D
 ## - Dark Seals: every sacrifice at an altar adds one. Each time the count reaches a multiple of
 ##   DemonRulesData.seals_per_surge the running wave surges: more HP and speed for all its units, those
 ##   still to come too, once per wave. The count a boss wave starts with is that boss's strength
-##   (boss_notches); it goes back to 0 when the wave is cleared
+##   (boss_notches); it goes back to 0 when the wave is cleared. Those of the victory wave wait for the hidden boss
+##   behind it and go with that one
 ## - black spots: where a demon was killed, for the kinds that feed on them
 ## - the Living Altar that rises on a lane of the wave every few waves, and the bargain it offers
 ## Levels without the node have none of it.
@@ -38,6 +39,8 @@ func _ready() -> void:
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.hidden_wave_started.connect(_on_hidden_wave_started.unbind(1))
+	EventBus.hidden_wave_ended.connect(_spend_seals)
 	EventBus.run_started.connect(_reset)
 
 
@@ -285,10 +288,22 @@ func _on_wave_cleared(wave: int) -> void:
 	if wave >= _altar_wave:
 		_drop_living_altar()
 	var manager := waves()
-	if manager != null and manager.is_boss_wave(wave):
-		_notches = 0
-		seals = 0
-		EventBus.dark_seals_changed.emit(0, data.seals_per_surge)
+	if manager == null or not manager.is_boss_wave(wave):
+		return
+	if wave == GameConfig.victory_wave and manager.is_hidden_wave_ahead():
+		return
+	_spend_seals()
+
+
+## The hidden boss is no wave of its own: it comes with what the victory wave left.
+func _on_hidden_wave_started() -> void:
+	_notches = seals
+
+
+func _spend_seals() -> void:
+	_notches = 0
+	seals = 0
+	EventBus.dark_seals_changed.emit(0, data.seals_per_surge)
 
 
 func _reset() -> void:

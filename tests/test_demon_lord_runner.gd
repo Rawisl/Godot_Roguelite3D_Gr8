@@ -26,6 +26,7 @@ func run() -> void:
 	await test_feet()
 	await test_feel()
 	await test_alone()
+	await test_seals_of_the_run()
 
 
 ## The lord in the open crossway with the commander so many metres from it, at a share of its HP.
@@ -372,4 +373,35 @@ func test_alone() -> void:
 			return false, 25.0)
 		assert_true(played.size() >= 3, "at %d%% it plays its moves: %s" % [roundi(share * 100.0), played.keys()])
 		assert_true(worst[0] > 0.5 and worst[1] < 2.0, "never in the barrier nor off the ground (%.1f, %.1f)" % worst)
+	await clean()
+
+
+## The way a run goes: the seals of the victory wave are still there when the hidden boss comes behind it.
+func test_seals_of_the_run() -> void:
+	await clean()
+	waves.enemy_container = level
+	for i in 9:
+		rules.add_seal()
+	EventBus.wave_started.emit(10, true)
+	waves._clear_wave(10, 10)
+	assert_true(rules.seals == 0 and rules.boss_notches() == 0, "an ordinary boss wave uses its seals up")
+	for i in 9:
+		rules.add_seal()
+	waves.current_wave = GameConfig.victory_wave
+	EventBus.wave_started.emit(GameConfig.victory_wave, true)
+	waves._clear_wave(GameConfig.victory_wave, GameConfig.victory_wave)
+	assert_true(rules.seals == 9, "clearing the victory wave keeps them")
+	waves._begin_fake_victory()
+	waves._on_hidden_victory_closed()
+	waves._start_hidden_fight()
+	var hidden := waves._boss_instance as DemonLord
+	assert_true(hidden != null and hidden.notches == 9, "the Demon Lord comes with them")
+	if hidden != null:
+		for id: StringName in DemonLord.SHADES:
+			hidden.count_shade(id)
+		assert_true(hidden.shades_left.size() == hidden.own().notch_cap, "and calls its shades again for them")
+	EventBus.hidden_wave_ended.emit()
+	assert_true(rules.seals == 0 and rules.boss_notches() == 0, "once it has fallen they start over")
+	waves.hidden_wave = WaveManager.HiddenWave.NONE
+	TimeManager.reset()
 	await clean()
