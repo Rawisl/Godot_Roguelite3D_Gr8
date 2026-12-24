@@ -104,11 +104,12 @@ extends Node
 @export_group("Hazard Trial and Mithril")
 ## Chance of the first boss wave to roll the Hazard event (seeded per wave). Each boss wave that
 ## passes without a fall adds a random step to it; a fall puts it back to this value.
-@export var hazard_event_chance: float = 0.2
-@export var hazard_event_step_min: float = 0.15
-@export var hazard_event_step_max: float = 0.25
+@export var hazard_event_chance: float = 0.1
+@export var hazard_event_step_min: float = 0.05
+@export var hazard_event_step_max: float = 0.05
 ## After this many boss waves in a row without a fall, the next one has the event for certain.
-@export var hazard_event_max_misses: int = 3
+## 999: no run gets that far, so there is no certain wave.
+@export var hazard_event_max_misses: int = 999
 ## On that certain wave the hits are not needed once the boss is down to a share of its HP drawn
 ## between these two: the commander only has to be within hazard_trigger_range.
 @export var hazard_pull_hp_min: float = 0.4
