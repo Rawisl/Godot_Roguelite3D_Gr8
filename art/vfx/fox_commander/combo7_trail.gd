@@ -20,6 +20,8 @@ const FINISHER_SWING_SPEED := 1.45
 
 var player: AnimationPlayer
 var fox: Node3D
+## False while the sword cuts and sounds its own way (SwordFx): only the dust of the last blow is left.
+var plain_cuts := true
 
 var _paths: Dictionary = DATA.get_meta(&"paths")            # clip -> {t0, t1, base: PackedVector3Array, tip: PackedVector3Array}
 var _clip := StringName()
@@ -63,8 +65,9 @@ func _process(delta: float) -> void:
 		_swing_audio.pitch_scale = randf_range(pitch, 1.0 + SKILL_SFX.PITCH_JITTER)
 		if finisher:
 			_swing_audio.pitch_scale *= SKILL_SFX.FINISHER_PITCH
-		_swing_audio.play()
-		_spawn(path)
+		if plain_cuts:
+			_swing_audio.play()
+			_spawn(path)
 
 
 ## Draws one trail of the first swing that has one, which fades out on its own; for the run's
@@ -134,6 +137,7 @@ func _spawn_floor_impact() -> void:
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glow.albedo_color = support_color.lerp(Color.WHITE, 0.62)
 	ring.material_override = glow
+	ring.visible = plain_cuts
 	impact.add_child(ring)
 
 	var dust := CPUParticles3D.new()

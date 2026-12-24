@@ -88,6 +88,10 @@ layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `sk
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
 
+`fire_swing_1..4.wav`, `fire_burst.wav`, `fire_wave.wav` and `fire_ignite.wav` (the fire sword) are cut
+from the sound track of a reference video. **Its author and licence are not known: get permission or
+replace them before the game is released.**
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

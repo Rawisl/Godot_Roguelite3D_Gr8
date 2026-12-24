@@ -429,3 +429,20 @@ Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đ
 ### Số liệu
 - Chưa chạy bot sau đổi.
 
+## 2026-12-24: Đòn cuối của Xích Tiêu Kiếm để lại vệt cháy
+
+### Lý do
+- Góp ý chơi thử: đòn bổ xuống đất cần to hơn và để lại vùng cháy gây sát thương trong 5 giây.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tổng sát thương của vệt cháy lên một kẻ địch đứng trong vệt cả 5 giây | `balance.xlsx`, sheet `weapons`, `burn` / `ground_total_pct` | không có | 1.5 (150% sát thương cơ bản của kiếm, tức 30% mỗi giây; Bom lửa cấp 1 là 48% mỗi giây) |
+| Thời gian cháy | `ground_duration` | không có | 5 s |
+| Chiều dài, chiều rộng vệt | `ground_length`, `ground_width` | không có | 9 m, 2.4 m |
+
+Vệt cháy đánh theo nhịp 0,5 giây, loại Phép, tính là hiệu ứng của vũ khí nên không đẩy lùi và không làm choáng. Nhiều vệt chồng lên nhau không cộng dồn: mỗi nhịp một kẻ địch chỉ trúng một lần. Cú chém cuối vẫn giữ sát thương và tầm cũ.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+

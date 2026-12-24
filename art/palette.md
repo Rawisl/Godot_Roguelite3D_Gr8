@@ -234,6 +234,21 @@ Nhịp 3 của Sky Blade high tier là 2 vòm sáng dựng đứng trên 2 vết
 | skill_burn_tail | `#4F1A0A` | Thân vệt, đoạn cuối đuôi |
 | skill_burn_spark | `#FFE0A0` | Tia bay từ lưỡi Sword Wave về sau theo sóng và tia sáng bay vào tâm của Whirlwind |
 
+#### Lửa trên lưỡi và các đòn chém của Xích Tiêu Kiếm (`art/vfx/fire_sword/`)
+
+Mọi lớp lửa dùng chung dải màu này, đi từ nóng tới nguội. Màu nằm ở `art/shaders/fire_sword.gdshaderinc`, sửa một chỗ là đổi hết. Bản Compatibility không có HDR nên `brightness` giữ thấp: sáng hơn thì cam bị ngả vàng chanh rồi trắng.
+
+| Token | Hex | Dùng cho | Nằm ở |
+|---|---|---|---|
+| fire_sword_core | `#FFEEA8` (nhân `core_gain` 1.7) | Lõi trắng vàng trên lưỡi, mép vệt chém, mũi lưỡi lửa chạm đất, lõi ngọn lửa trên đất | `core_color` |
+| fire_sword_hot | `#FF9B1D` | Lửa nóng sát lõi | `hot_color` |
+| fire_sword_flame | `#FF5308` | Thân lửa, thân vệt chém | `flame_color` |
+| fire_sword_deep | `#961605` | Đuôi vệt đang nguội, viền vòng lửa lúc cầm kiếm, vết nứt trên vệt cháy | `deep_color` |
+| fire_sword_soot | `#170805` | Muội ở đuôi vệt, đất cháy sém của vệt cháy 5 giây, hòn than | `soot_color` |
+| fire_sword_cool | `#5C38FF` | Vài sợi xanh tím trong đòn bổ xuống đất (`cool_share`) | `cool_color` |
+| fire_sword_steel | `#FF590F` (`glow_energy` 0,5) | Thép nung đỏ dưới lớp lửa mỏng, để vẫn thấy dáng lưỡi kiếm | `contents/assets/weapons/materials/wpn_burn_blade.tres` (`glow`) |
+| fire_sword_light | `#FF8A33` | Đèn hắt lên đất và nhân vật khi chém, tắt trên điện thoại và mức hạt thấp nhất | `art/vfx/fire_sword/fire_sword_fx.tscn` (`light_color`) |
+
 ### Nộ Kiếm (`art/materials/palettes/skill_palette_rampage.tres`)
 
 | Tên | Hex | Dùng cho |

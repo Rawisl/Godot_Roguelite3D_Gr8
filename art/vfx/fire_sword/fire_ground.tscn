@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/fire_sword/fire_ground.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_ground.tres" id="3"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_flames.tres" id="2"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_bit.tres" id="5"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.9
+shader_parameter/throw = Vector2(0, 0.35)
+shader_parameter/rise = Vector2(0.5, 2.2)
+shader_parameter/lift = 0.7
+shader_parameter/spark_lift = -1.2
+shader_parameter/drag = 1.2
+shader_parameter/size = Vector2(0.5, 1.2)
+shader_parameter/tongues = 0.3
+shader_parameter/smoke = 0.14
+shader_parameter/streak = 0.03
+
+[sub_resource type="QuadMesh" id="bits_quad"]
+size = Vector2(1, 1)
+
+[node name="FireGround" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = ExtResource("3")
+cast_shadow = 0
+
+[node name="Flames" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 110
+lifetime = 0.8
+visibility_aabb = AABB(-9.0, -9.0, -9.0, 18.0, 18.0, 18.0)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("bits_quad")

@@ -137,6 +137,10 @@ const CUT_AXIS := [Vector3(0.83,0.55,0), Vector3(-0.9,0.43,0), Vector3(0.81,0.58
 	Vector3.RIGHT, Vector3(0.88,-0.47,0), Vector3(-0.89,0.45,0), Vector3.DOWN]
 const WINDUP_SPEED := 0.60
 var _combo_trail: TRAIL
+## Cuts, slam and sounds of a sword with an element (fire, ice, lightning); null while another sword is held.
+var _sword_fx: SwordFx
+## The ground the fire sword's last blows set on fire; made with the first of them.
+var _burning_ground: BurningGround
 ## Weapon whose colours the sword trail shows when no passive card tints a swing.
 var _combo_weapon_id: StringName = &"sword_base"
 var _contact_fx: CONTACT_FX
@@ -2315,6 +2319,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index]
 
 	if combo_step == FINISHER:
+		_slam_ground(sword_raw)
 		sword_raw *= stats.combo_hit3_mult
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
@@ -2380,14 +2385,37 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.set("provoked_by_player", true)
 
 		if target_node.has_method("take_damage"):
+			var struck_at: Vector3 = target_node.global_position + Vector3.UP * stats.sword_hit_center_y
+			var across: Vector3 = _aim_pivot.global_basis * CUT_AXIS[combo_step - 1]
 			if _contact_fx != null and _contact_fx.visible:
-				var at: Vector3 = target_node.global_position + Vector3.UP * stats.sword_hit_center_y
-				_contact_fx.spawn_hit(at, _aim_pivot.global_basis * CUT_AXIS[combo_step - 1])
+				_contact_fx.spawn_hit(struck_at, across)
+			if _sword_fx != null:
+				_sword_fx.struck(struck_at, across)
 			target_node.take_damage(info)
 			if target_node is Enemy:
 				enemies_hit.append(target_node)
 	_announce_sword_hit(combo_step, enemies_hit)
 	EventBus.commander_swing_struck.emit(combo_step, _attack_strike_dir)
+
+
+## The blade of the last blow meets the ground: the sword's own effect starts there. What it does to enemies beside
+## the hit comes from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword).
+func _slam_ground(sword_raw: float) -> void:
+	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
+	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
+	var from := global_position + Basis(Vector3.UP.cross(way), Vector3.UP, way) * Vector3(blade_lands.x, 0.0, blade_lands.z * 0.6)
+	var rate := _swing_speed / TRAIL.FINISHER_SWING_SPEED
+	var weapon := _equipped_weapon_data
+	var reach := 0.0
+	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
+		if _burning_ground == null:
+			_burning_ground = BurningGround.new()
+			_burning_ground.name = "BurningGround"
+			add_child(_burning_ground)
+		_burning_ground.lay(from, way, weapon, sword_raw, get_sword_dealt_mult(), get_sword_damage_type(), rate)
+		reach = weapon.get_param(&"ground_length")
+	if _sword_fx != null:
+		_sword_fx.slam(from, way, rate, reach)
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
@@ -2818,6 +2846,8 @@ func _set_combo_visibility(reduced: bool) -> void:
 		_combo_trail.visible = not reduced
 	if _contact_fx != null:
 		_contact_fx.visible = not reduced
+	if _sword_fx != null:
+		_sword_fx.visible = not reduced
 
 
 func _set_combo_color(weapon_id: StringName) -> void:
@@ -2826,6 +2856,8 @@ func _set_combo_color(weapon_id: StringName) -> void:
 		var palette: SkillPalette = PALETTES.get(weapon_id, PALETTES[&"sword_base"])
 		_combo_trail.support_color = palette.band
 		_contact_fx.sword_color = palette.band
+	if _sword_fx != null:
+		_sword_fx.tint_swing(Color(1, 1, 1, 0))
 
 
 ## Colours the sword trail and the contact sparks of the swing being played (a passive card's look on the
@@ -2835,6 +2867,8 @@ func tint_swing(color: Color) -> void:
 		return
 	_combo_trail.support_color = color
 	_contact_fx.sword_color = color
+	if _sword_fx != null:
+		_sword_fx.tint_swing(color)
 
 
 func _apply_weapon(weapon_id: StringName) -> void:
@@ -2843,6 +2877,7 @@ func _apply_weapon(weapon_id: StringName) -> void:
 	_equipped_weapon_data = load(path) as WeaponData if ResourceLoader.exists(path) else null
 	var weapon := _equipped_weapon_data
 	_swap_weapon_model(weapon)
+	_bring_up_sword_fx()
 	if weapon == null:
 		push_warning("Commander: no WeaponData at %s, the sword keeps the base range" % path)
 	var range_mult := weapon.range_mult if weapon != null else 1.0
@@ -2880,8 +2915,28 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 	default_model.hide()
 
 
+## A sword with an element, told by the SwordBlade in its model, cuts and sounds its own way instead of with the
+## plain slash trail.
+func _bring_up_sword_fx() -> void:
+	if _combo_trail == null:
 		return
+	var blade := _weapon_model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(_weapon_model) else null
+	var effects := blade.effects if blade != null else null
+	_combo_trail.plain_cuts = effects == null
+	if _sword_fx != null and (effects == null or _sword_fx.scene_file_path != effects.resource_path):
+		_sword_fx.queue_free()
+		_sword_fx = null
+	if effects == null:
 		return
+	if _sword_fx == null:
+		_sword_fx = effects.instantiate() as SwordFx
+		_sword_fx.player = _anim_player
+		_sword_fx.fox = _anim_player.get_parent() as Node3D
+		_sword_fx.visible = _combo_trail.visible
+		add_child(_sword_fx)
+	_sword_fx.take_up(blade)
+
+
 func _weapon_attack_speed() -> float:
 	var weapon := _equipped_weapon_data
 	if weapon == null or weapon.effect_id != &"swift":
