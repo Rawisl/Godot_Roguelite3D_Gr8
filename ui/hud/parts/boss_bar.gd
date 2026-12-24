@@ -1,5 +1,7 @@
 extends Control
 
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+
 @export var bosses: Array[BossData] = []
 ## The rounded frame behind the HP; the enraged one has the dark red rim and the red glow.
 @export var calm_style: StyleBox
@@ -14,11 +16,13 @@ var _stage_text := ""
 var _data: BossData = null
 ## The wave determines the boss's display name.
 var _wave := 0
-const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
 var _feedback := Feedback.new()
+## Draws the damage trail or heal glint over the bars.
 var _overlay: Control
+## Bar -> its fill style with square right corners, so it meets the trail, and its usual one.
 var _joined_fills := {}
 var _rounded_fills := {}
+## Bar wearing the square fill, or null.
 var _joined_bar: ProgressBar
 @onready var _name: Label = %BossName
 @onready var _bars: Control = %Bars
@@ -31,6 +35,8 @@ var _joined_bar: ProgressBar
 func _ready() -> void:
 	visible = false
 	_overlay = Feedback.overlay(_bars)
+	# Under the stage tag, which the trail would otherwise paint over.
+	_bars.move_child(_overlay, _layer_tag.get_index())
 	for bar: ProgressBar in [_armor, _core]:
 		var rounded := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
 		var joined := rounded.duplicate() as StyleBoxFlat

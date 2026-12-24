@@ -11,9 +11,6 @@ const BAR_SIZE := Vector2(56, 8)
 const HEAD_OFFSET := Vector3(0, 2.2, 0)
 const PICK_INTERVAL := 0.1
 const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
-var _feedback: Dictionary = {}
-var _last_hp: Dictionary = {}
-var _overlays: Array[Control] = []
 
 var hovered: Node = null
 
@@ -23,6 +20,9 @@ var _assigned: Array[Enemy] = []
 var _next_pick := 0.0
 var _hover_since := 0.0
 var _hover_shown_for: Node = null
+var _feedback: Dictionary = {}  # Enemy -> Feedback
+var _last_hp: Dictionary = {}  # Enemy -> HP at its last change
+var _overlays: Array[Control] = []  # one per bar, same order as _bars
 
 @onready var _hover_info: PanelContainer = %HoverInfo
 @onready var _hover_name: Label = %HoverName

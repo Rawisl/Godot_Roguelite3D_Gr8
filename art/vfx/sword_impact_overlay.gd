@@ -1,4 +1,6 @@
 extends CanvasLayer
+## A short colour split and blur at the screen edges when the commander's heavy sword hits land or an
+## enemy hurts them. Off at low combat effects, reduced flash or reduced motion.
 
 const MEDIUM_HURT_INTERVAL := 0.25
 
@@ -14,7 +16,6 @@ var _reduced_motion := false
 
 func _ready() -> void:
 	layer = -2 # Above the 3D scene, below weather and HUD.
-	_stop()
 	_material.shader = preload("res://art/shaders/sword_impact.gdshader")
 	_apply_quality()
 	var rect := ColorRect.new()

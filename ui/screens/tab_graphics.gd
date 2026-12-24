@@ -134,10 +134,9 @@ func _add_quality_rows() -> void:
 	var rows := _keep_panel.get_parent()
 	_preset = _add_row(rows, &"settings.gfx.preset", PRESET_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	_shadow = _add_row(rows, &"settings.gfx.shadows", SHADOW_KEYS.map(func(k: StringName) -> String: return tr(k)))
-	_particles = _add_row(rows, &"settings.gfx.particles",
-		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
-	_combat_effects = _add_row(rows, &"settings.gfx.combat_effects",
-		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
+	var level_names := PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k))
+	_particles = _add_row(rows, &"settings.gfx.particles", level_names)
+	_combat_effects = _add_row(rows, &"settings.gfx.combat_effects", level_names)
 	_see_through = _add_row(rows, &"settings.gfx.see_through", SEE_THROUGH_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	rows.move_child(_keep_panel, -1)
 	_show_quality()

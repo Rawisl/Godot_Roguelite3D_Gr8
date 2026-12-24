@@ -2243,3 +2243,41 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
+comic.speaker.narrator,"Lời dẫn"
+comic.speaker.guard,"Lính gác"
+comic.speaker.soldier,"Người lính"
+comic.speaker.fox,"Chỉ huy Cáo"
+comic.speaker.scout,"Lính trinh sát"
+comic.speaker.hollow_king,"Vua Rỗng"
+comic.arena.1,"Suốt bao đời, người trong thành chỉ nghe tiếng chuông
+khi chợ mở và lúc chiều buông."
+comic.arena.2,"Kéo chuông báo động! Ngoài bìa rừng…
+người chết đang kéo về phía cổng thành!"
+comic.arena.3,"Chỉ huy… bọn tôi đã hạ chúng rồi.
+Vậy mà chúng cứ đứng dậy… hết lần này đến lần khác."
+comic.arena.4,"Sau cánh cổng này là nhà của chúng ta.
+Chừng nào ta còn đứng đây, chúng sẽ không qua được."
+comic.arena.5,"Chúng tới từ cả ba hướng!
+Vào vị trí! Giữ vững phòng tuyến!"
+comic.cave.1,"Ta cứ ngỡ những linh hồn ấy sẽ về nhà.
+Nhưng họ lại dẫn chúng ta vào lòng núi."
+comic.cave.2,"Nhìn đôi tai trên bức phù điêu kìa…
+Tổ tiên ta từng phong ấn thứ gì đó ở đây."
+comic.cave.3,"Ta nhận ra anh… Anh đã ngã xuống ở cổng thành.
+Bao nhiêu người của ta còn mắc kẹt trong đá?"
+comic.cave.4,"Chỉ huy! Đường hầm sập rồi!
+Nhện đang bò lên từ vực. Cả thợ mỏ cũng sống dậy!"
+comic.cave.5,"Dựng trại ngay trên đường ray. Đóng cọc hai bên!
+Cánh cổng kia đang mở… Ta sẽ tử thủ ở đây."
+comic.dark.1,"Một nghìn năm…
+Cuối cùng cũng có kẻ phá phong ấn cho ta."
+comic.dark.2,"Bóng tối tràn khỏi hang, nuốt chửng rừng cây và thành lũy.
+Sáng hôm sau, mặt trời không mọc."
+comic.dark.3,"Ta đập vỡ tinh thể vì nghe thấy họ gọi…
+Ta chỉ muốn cứu họ thôi mà."
+comic.dark.4,"Chỉ huy, còn nhớ lời hứa trước cổng thành chứ?
+Đứng lên đi. Bọn tôi vẫn ở đây."
+comic.dark.5,"Mảnh đá cuối cùng… ấm quá.
+Hóa ra mọi người vẫn cùng ta giữ lửa."
+comic.dark.6,"Chừng nào ta còn đứng đây, ngọn lửa này sẽ còn cháy.
+Cứ để bóng tối đến đây!"
