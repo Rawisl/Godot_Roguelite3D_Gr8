@@ -61,6 +61,17 @@ func _ready() -> void:
 		voice.bus = &"SFX"
 		add_child(voice)
 		_flat.append(voice)
+	_read_all()
+
+
+## Now and not in the fight, where a frame would wait for the disk.
+func _read_all() -> void:
+	for cue in _cues:
+		var takes: int = _cues[cue][2]
+		if takes == 0:
+			stream_of(String(cue))
+		for i in takes:
+			stream_of("%s_%d" % [cue, i + 1])
 
 
 func new_player() -> AudioStreamPlayer3D:

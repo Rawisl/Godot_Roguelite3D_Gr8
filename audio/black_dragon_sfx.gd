@@ -52,6 +52,18 @@ func _ready() -> void:
 	_loop = AudioStreamPlayer.new()
 	_loop.bus = &"SFX"
 	add_child(_loop)
+	_read_all()
+
+
+## Now and not in the fight, where a frame would wait for the disk.
+func _read_all() -> void:
+	for cue in CUES:
+		var takes: int = CUES[cue][1]
+		if takes == 1:
+			_stream(String(cue))
+			continue
+		for i in takes:
+			_stream("%s_%d" % [cue, i + 1])
 
 
 func _process(delta: float) -> void:

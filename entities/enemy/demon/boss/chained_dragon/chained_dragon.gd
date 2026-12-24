@@ -74,6 +74,7 @@ var _wind: DemonFxLook
 
 func _ready() -> void:
 	super()
+	VOICE.read_all()
 	var model := body()
 	if model != null:
 		model.stepped.connect(_on_stepped)

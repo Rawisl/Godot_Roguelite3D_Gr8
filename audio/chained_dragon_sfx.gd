@@ -52,11 +52,27 @@ var _next_allowed: Dictionary[StringName, float] = {}
 var _clock := 0.0
 var _silent := false
 
+## File -> its sound, read once: the disk is not to be waited for in a fight.
+static var _streams: Dictionary[String, AudioStream] = {}
+
 
 func setup(dragon: Node) -> void:
 	name = "ChainedDragonSfx"
 	_dragon = dragon
 	_silent = DisplayServer.get_name() == "headless"
+
+
+## Called as the dragon comes and not in the fight, where a frame would wait for the disk.
+static func read_all() -> void:
+	for cue in CUES:
+		for file: String in CUES[cue].files:
+			_stream(file)
+
+
+static func _stream(file: String) -> AudioStream:
+	if not _streams.has(file):
+		_streams[file] = load(DIR % file) as AudioStream
+	return _streams[file]
 
 
 func _process(delta: float) -> void:
@@ -74,7 +90,7 @@ func play_cue(cue: StringName, pitch: float = 1.0) -> void:
 			return
 		_next_allowed[cue] = _clock + said.gap
 	var voice := _free_voice()
-	voice.stream = load(DIR % (said.files as Array).pick_random())
+	voice.stream = _stream((said.files as Array).pick_random())
 	voice.volume_db = said.db
 	voice.pitch_scale = pitch
 	voice.play()
