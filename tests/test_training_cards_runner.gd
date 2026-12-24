@@ -48,7 +48,7 @@ func _test_new_account() -> void:
 		if _button(data.id).disabled == owned:
 			wrong.append(data.id)
 	_check(wrong.is_empty(), "a skill is off exactly when the account has no card of it (wrong: %s)" % [wrong])
-	_check(_button(&"fox_fire").disabled and _button(&"fox_fire").text.contains(tr(&"training.locked")), "the button that is off says where the card comes from")
+	_check(_button(&"torrent").disabled and _button(&"torrent").text.contains(tr(&"training.locked")), "the button that is off says where the card comes from")
 	var passives := _hud._passive_grid.get_children()
 	_check(not passives.is_empty() and passives.all(func(cell: Node) -> bool: return not (cell.get_child(0) as Button).disabled), "every passive skill can be tried")
 

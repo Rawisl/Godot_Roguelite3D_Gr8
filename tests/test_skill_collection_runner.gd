@@ -60,7 +60,7 @@ func test_cards_and_config() -> void:
 	assert_true(cards.size() == 42, "42 active skill cards")
 	assert_true(cards.has(&"whirlwind:C") and cards.has(&"whirlwind:B"), "two-tier skill has two cards")
 	assert_true(cards.has(&"phantom_echo:S") and not cards.has(&"phantom_echo:A"), "single-tier skill has one card")
-	assert_true(cfg.starter_cards.size() == 20, "20 starter cards")
+	assert_true(cfg.starter_cards.size() == 22, "22 starter cards")
 	for c in cfg.starter_cards:
 		assert_true(cards.has(c), "starter %s is a real card" % c)
 	assert_true(SkillCard.tier_of(&"blade_rain:S") == RewardConfig.Tier.S, "tier from id")
@@ -100,11 +100,11 @@ func test_collection_defaults() -> void:
 	var meta := _meta()
 	assert_true(SkillCollection.is_owned(meta, &"whirlwind:C"), "starter owned on an empty save")
 	assert_true(not SkillCollection.is_owned(meta, &"phantom_echo:S"), "new card not owned")
-	assert_true(SkillCollection.get_pool(meta).size() == 20, "empty pool means the starter cards")
-	assert_true(SkillCollection.owned_cards(meta).size() == 20, "20 owned")
+	assert_true(SkillCollection.get_pool(meta).size() == 22, "empty pool means the starter cards")
+	assert_true(SkillCollection.owned_cards(meta).size() == 22, "22 owned")
 	var old_meta: Dictionary = SaveManager._merge_defaults({"levels": {"FORT_HP": 2}}, SaveManager.DEFAULT_DATA["meta"])
 	assert_true(old_meta.has("cards") and old_meta.has("skill_pool") and SkillCollection.chest_count(old_meta, &"ash") == 0, "old save gets the new keys")
-	assert_true(SkillCollection.get_pool(old_meta).size() == 20 and SkillCollection.owned_cards(old_meta).size() == 20, "old save owns the 20 starter cards")
+	assert_true(SkillCollection.get_pool(old_meta).size() == 22 and SkillCollection.owned_cards(old_meta).size() == 22, "old save owns the 22 starter cards")
 	old_meta["skill_pool"] = ["whirlwind:C"]
 	assert_true(SkillCollection.get_pool(old_meta).size() == 1, "the merged pool array can be replaced")
 
@@ -112,15 +112,14 @@ func test_collection_defaults() -> void:
 func test_unlock_and_pool() -> void:
 	var meta := _meta()
 	SkillCollection.unlock(meta, &"phantom_echo:S")
-	assert_true(SkillCollection.is_owned(meta, &"phantom_echo:S") and SkillCollection.get_pool(meta).size() == 21, "new card joins a pool under 24")
-	for id in [&"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
-		SkillCollection.unlock(meta, id)
+	assert_true(SkillCollection.is_owned(meta, &"phantom_echo:S") and SkillCollection.get_pool(meta).size() == 23, "new card joins a pool under 24")
+	SkillCollection.unlock(meta, &"torrent:B")
 	SkillCollection.unlock(meta, &"arcane_lance:A")
 	assert_true(SkillCollection.get_pool(meta).size() == 24 and not SkillCollection.get_pool(meta).has(&"arcane_lance:A"), "full pool takes no more")
 	assert_true(SkillCollection.is_owned(meta, &"arcane_lance:A"), "the card is owned all the same")
 	var fresh := _meta()
 	SkillCollection.unlock(fresh, &"whirlwind:C")
-	assert_true(SkillCollection.get_pool(fresh).size() == 20 and fresh["skill_pool"].is_empty(), "unlocking a starter card changes no pool")
+	assert_true(SkillCollection.get_pool(fresh).size() == 22 and fresh["skill_pool"].is_empty(), "unlocking a starter card changes no pool")
 
 
 func test_level_up() -> void:
@@ -258,6 +257,7 @@ func test_summary() -> void:
 
 func test_pool_edit() -> void:
 	var meta := _meta()
+	SkillCollection.set_pool(meta, SkillCollection.CONFIG.starter_cards.slice(0, SkillCollection.CONFIG.pool_min))
 	assert_true(not SkillCollection.can_remove_from_pool(meta, &"whirlwind:C"), "no card leaves a pool of 20")
 	assert_true(not SkillCollection.can_add_to_pool(meta, &"phantom_echo:S"), "a card not owned cannot join")
 	SkillCollection.unlock(meta, &"phantom_echo:S")
@@ -279,11 +279,12 @@ func test_pool_tier_min() -> void:
 			and config.tier_min(RewardConfig.Tier.A) == 5 and config.tier_min(RewardConfig.Tier.S) == 2, "the deck needs C 5, B 5, A 5, S 2")
 	var meta := _meta()
 	var starter := SkillCollection.get_pool(meta)
-	assert_true(SkillCollection.tier_counts(starter) == PackedInt32Array([5, 8, 5, 2]), "the starter deck holds C 5, B 8, A 5, S 2")
+	assert_true(SkillCollection.tier_counts(starter) == PackedInt32Array([7, 8, 5, 2]), "the starter deck holds C 7, B 8, A 5, S 2")
 	assert_true(SkillCollection.short_tier(starter) == -1 and SkillCollection.is_valid_pool(meta, starter), "the starter deck is valid")
 	SkillCollection.unlock(meta, &"phantom_echo:S")
 	var no_c := SkillCollection.get_pool(meta)
-	no_c.erase(&"whirlwind:C")
+	for id: StringName in [&"whirlwind:C", &"fox_fire:C", &"wind_step:C"]:
+		no_c.erase(id)
 	assert_true(no_c.size() == 20 and SkillCollection.short_tier(no_c) == RewardConfig.Tier.C, "20 cards with 4 of C are short of C")
 	assert_true(not SkillCollection.apply_pool(meta, no_c) and SkillCollection.get_pool(meta).has(&"whirlwind:C"), "a deck short of a tier is not saved")
 	var one_s := SkillCollection.get_pool(meta)
@@ -310,8 +311,8 @@ func test_pool_tier_min() -> void:
 func test_auto_pool() -> void:
 	var meta := _meta()
 	var starter := SkillCollection.auto_pool(meta)
-	assert_true(starter.size() == 20 and starter.all(func(id: StringName) -> bool: return id in SkillCollection.CONFIG.starter_cards),
-			"with only the 20 starter cards, auto pick takes them all")
+	assert_true(starter.size() == 22 and starter.all(func(id: StringName) -> bool: return id in SkillCollection.CONFIG.starter_cards),
+			"with only the 22 starter cards, auto pick takes them all")
 	for id in [&"phantom_echo:S", &"arcane_lance:A", &"spirit_shield:A", &"fox_fire:C", &"wind_step:C", &"torrent:B", &"mirror_fox:B"]:
 		SkillCollection.unlock(meta, id)
 	meta["cards"]["fox_fire:C"]["level"] = 2
