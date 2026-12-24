@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bp6vl12vboglb"]
+
+[ext_resource type="Shader" path="res://art/shaders/necro_energy.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color_core = Color(1, 0.98, 0.88, 1)
+shader_parameter/color_mid = Color(1, 0.85, 0.45, 1)
+shader_parameter/color_edge = Color(0.6, 0.42, 0.1, 1)
+shader_parameter/fade = null
+shader_parameter/alpha_max = 0.6
+shader_parameter/scroll = 0.3
+shader_parameter/tile_u = 5.0
+shader_parameter/tile_v = 4.0
+shader_parameter/shell = 1.0

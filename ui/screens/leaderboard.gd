@@ -8,7 +8,6 @@ const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 var _loading := false
 var _request := 0
 
-@onready var _title: Label = %Title
 @onready var _status: Label = %Status
 @onready var _retry: Button = %Retry
 @onready var _refresh: Button = %Refresh
@@ -26,7 +25,6 @@ var _request := 0
 @onready var _header_time: Label = %HeaderTime
 
 func _ready() -> void:
-	_title.text = tr(&"lbd.title")
 	_retry.text = tr(&"lbd.retry")
 	_refresh.text = tr(&"lbd.refresh")
 	_guest.text = tr(&"lbd.sign_in")
@@ -47,7 +45,7 @@ func _ready() -> void:
 	_guest.pressed.connect(_open_login)
 	AuthService.session_changed.connect(_on_session_changed)
 	refresh()
-	_back.grab_focus()
+	_back.grab_focus(true)
 
 func _show_local_record() -> void:
 	var best := int(SaveManager.get_section(&"profile").get("max_wave_cleared", 0))

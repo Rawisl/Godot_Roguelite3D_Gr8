@@ -172,6 +172,8 @@ var _pull_decay: float = 0.0
 ## The pull ends this close to _pull_point, however the commander moves meanwhile; 0 sets no limit.
 var _pull_stop: float = 0.0
 var _pull_point: Vector3 = Vector3.ZERO
+## What holds the commander in its jaws, null when free. It carries him; sword presses go to it.
+var _grabber: Node = null
 # True if knockback was applied to velocity during this physics frame
 var _was_pushed: bool = false
 var _hit_reaction_timer: float = 0.0
@@ -569,6 +571,7 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
 	_pull_velocity = Vector3.ZERO
+	_grabber = null
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -715,6 +718,10 @@ func _physics_process(delta: float) -> void:
 		_physics_hazard_held(camera, delta)
 		return
 
+	if is_grabbed():
+		_physics_grabbed(camera)
+		return
+
 	if is_stunned:
 		_cmd_input.discard()
 		velocity.x = 0.0
@@ -800,6 +807,64 @@ func _physics_hazard_held(camera: Camera3D, delta: float) -> void:
 	_turn_model(delta, face.normalized() if not face.is_zero_approx() else Vector3.ZERO)
 	if _anim_player != null and _anim_player.current_animation != ANIM_IDLE and _anim_player.has_animation(ANIM_IDLE):
 		_anim_player.play(ANIM_IDLE, 0.2)
+
+
+## Held by a boss: no walking, dodging or casting. Each sword press tears at what holds him.
+func _physics_grabbed(camera: Camera3D) -> void:
+	if not is_instance_valid(_grabber):
+		release_grab()
+		return
+	_cmd_input.aiming = &""
+	_cmd_input.cast_locked = false
+	if _cmd_input.next_command(func(_command: StringName) -> float: return 0.0) == &"attack":
+		if _grabber.has_method(&"struggle"):
+			_grabber.call(&"struggle")
+		if _anim_player != null and _anim_player.has_animation(ANIM_HIT):
+			_anim_player.play(ANIM_HIT, 0.05)
+			_anim_player.seek(0.0, true)
+	velocity = Vector3.ZERO
+	_update_aim(camera)
+	if _anim_player != null and not _anim_player.is_playing() and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.2)
+
+
+## A boss takes hold of the commander. False when it cannot: down, in town or mid dodge.
+func grab(grabber: Node) -> bool:
+	if is_dead or is_grabbed() or is_untouchable() or is_dodging or _cast_iframe or is_hazard_held():
+		return false
+	if is_attacking:
+		_interrupt_attack()
+	if is_using_skill:
+		_interrupt_skill()
+	_grabber = grabber
+	_knockback_velocity = Vector3.ZERO
+	_pull_velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
+	return true
+
+
+## Lets go of the commander, throwing him the length of fling.
+func release_grab(fling: Vector3 = Vector3.ZERO) -> void:
+	_grabber = null
+	_cmd_input.discard()
+	if not fling.is_zero_approx():
+		_set_pull(global_position + fling, fling.length() * 2.0, 0.5)
+
+
+func is_grabbed() -> bool:
+	return _grabber != null
+
+
+## The part of velocity that is not the commander's own doing: a shove or a pull.
+func pushed_velocity() -> Vector3:
+	return _knockback_velocity + _pull_velocity
+
+
+## Which way the swing or skill now out is aimed; zero between them.
+func swing_direction() -> Vector3:
+	if is_attacking:
+		return _attack_strike_dir
+	return aim_dir if is_using_skill else Vector3.ZERO
 
 
 ## In the fortress quarter the commander walks and dodges.
@@ -1075,6 +1140,7 @@ func ready_battle_cry_now() -> void:
 
 func ready_dodge_now() -> void:
 	_dodge_cooldown_timer = 0.0
+	EventBus.skill_cooldown_changed.emit(&"dodge", 0.0, 1.0)
 
 
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim

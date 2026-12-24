@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://rhg16u0mphil"]
+
+[ext_resource type="Shader" uid="uid://b7tjbdrrwtv8f" path="res://art/shaders/enemy_wind.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_wind_phantom"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/nose_color = Color(0.86, 0.68, 1, 0.85)
+shader_parameter/line_color = Color(0.6, 0.32, 0.95, 0.75)
+shader_parameter/elite_color = Color(0.7, 0.36, 1, 1)
+shader_parameter/elite = null
+shader_parameter/lanes = 20.0
+shader_parameter/line_width = 0.3
+shader_parameter/line_length = 0.45
+shader_parameter/nose = 0.1
+shader_parameter/travel = null
+shader_parameter/fade = null

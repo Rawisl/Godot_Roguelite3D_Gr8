@@ -56,7 +56,7 @@ func _process(_delta: float) -> void:
 		_tooltip.visible = false
 		return
 	var e := _tooltip_target
-	_name_label.text = tr(e.data.display_name_key)
+	_name_label.text = tr(e.get_name_key())
 	_health_label.text = UiFormat.tr_fmt(&"panel.tower.hp", {"value": e.health.hp, "max": e.health.max_hp})
 	_health_bar.max_value = maxi(e.health.max_hp, 1)
 	_health_bar.value = e.health.hp

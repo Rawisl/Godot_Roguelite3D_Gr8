@@ -477,6 +477,7 @@ rivet_radius = 4.2
 [sub_resource type="StyleBox" id="chest_frame"]
 script = ExtResource("board")
 wall = ExtResource("wall")
+backed = true
 metal_light = Color(0.3804, 0.3529, 0.3255, 1)
 beam = 44.0
 bracket = 92.0

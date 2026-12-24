@@ -35,6 +35,7 @@ var _slide: Tween
 
 
 func _ready() -> void:
+	WorldCover.add(self)
 	%Title.text = tr(&"tutorial.board.title")
 	%Lead.text = tr(&"tutorial.board.lead")
 	_back.text = tr(&"menu.back")

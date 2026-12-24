@@ -44,7 +44,8 @@ func _ready() -> void:
 	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
 
 	assert_true(_runs == 1 and run_state.mode.id == GameModeData.DARK_POINT and waves.wave_state == Enums.WaveState.PREP, "one run of the dark point mode starts")
-	assert_true(DemonRules.find(get_tree()) != null and cheat.get_node(^"LevelHolder").get_child_count() == 1, "on its own level")
+	var levels := cheat.get_node(^"LevelHolder").get_children().filter(func(child: Node) -> bool: return child is Node3D)
+	assert_true(DemonRules.find(get_tree()) != null and levels.size() == 1, "on its own level")
 	var written: bool = memory.stored.get("data", {}).get("run_flag", {}).get("run_in_progress", false)
 	assert_true(not SaveManager.can_write and not written, "nothing is written to the save")
 	var scenes: Array[PackedScene] = panel.get_summon_scenes()

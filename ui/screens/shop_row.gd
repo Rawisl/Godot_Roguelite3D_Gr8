@@ -82,7 +82,7 @@ func _get_tooltip(_at_position: Vector2) -> String:
 func _process(_delta: float) -> void:
 	var hovered := get_viewport().gui_get_hovered_control()
 	var inside := hovered != null and (hovered == self or is_ancestor_of(hovered))
-	if not is_visible_in_tree() or (not inside and not _buy.has_focus()):
+	if not is_visible_in_tree() or (not inside and not _buy.has_focus(true)):
 		_hide_tip()
 		return
 	_place_tip()
@@ -131,7 +131,7 @@ func _place_tip() -> void:
 	_tip.global_position = pos
 
 func _highlight() -> void:
-	var active := not _buy.disabled and (_buy.is_hovered() or _buy.has_focus())
+	var active := not _buy.disabled and (_buy.is_hovered() or _buy.has_focus(true))
 	%Art.self_modulate = Color(1.22, 1.17, 1.06) if active else Color.WHITE
 
 func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BomberSkillData" format=3 uid="uid://dexyk2w6bl4n5"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/bomber_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 0.0
+cast_range = 5.0
+fuse_after = 1.5
+crouch_time = 0.5
+leap_time = 0.6
+leap_height = 2.0
+fire_radius = 2.5
+fire_seconds = 4.0
+fire_tick = 0.5
+fire_damage = 0.15

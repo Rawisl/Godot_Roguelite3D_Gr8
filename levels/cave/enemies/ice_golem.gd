@@ -286,34 +286,25 @@ func _on_cut(id: StringName) -> void:
 
 
 func _play_break() -> void:
-	_blaze()
 	play_anim(&"golem/Break")
 
 
-func _init_boss_stats() -> void:
-	super()
-	# A boss that starts bare starts blazing.
-	if armorless:
-		_blaze()
+func break_burst_at() -> float:
+	var look := get_node_or_null(^"Model/Look")
+	return Clips.BREAK_BURST.get(look.get(&"variant") if look != null else &"", 0.0)
 
 
-func _blaze() -> void:
+func break_style() -> StringName:
+	var look := get_node_or_null(^"Model/Look")
+	var variant: StringName = look.get(&"variant") if look != null else &""
+	return variant if variant != &"" else &"golem"
+
+
+## The crevices and eyes come alight with the burst.
+func _burst() -> void:
 	var look := get_node_or_null(^"Model/Look")
 	if look != null and look.is_inside_tree():
 		look.call(&"blaze")
-	if is_inside_tree():
-		var holder := get_parent()
-		var chest := global_position + Vector3.UP * 2.1 * _size()
-		Fx.flash(holder, chest, Fx.FROST, 4.8, 0.35)
-		Fx.shards(holder, chest, 28, 3.6, 0.4, 0.9)
-		Rubble.burst(holder, global_position, 14, 5.0, 0.22 * _size())
-		EventBus.screen_shake_requested.emit(0.4, &"cave_enemy")
-
-
-func _ready() -> void:
-	super()
-	if armorless:
-		_blaze()
 
 
 ## The veins and eyes show the second phase: no core on the chest, and no metal plates flying off.

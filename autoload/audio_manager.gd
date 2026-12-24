@@ -397,9 +397,11 @@ func play_defeat_sting() -> void:
 		play_sting(music.lose_sting, music.run_end)
 
 func _update_music_volume() -> void:
-	# The boss intro and the film of a won run freeze the battle but their music plays at full volume.
+	# The boss intro, a cave boss's armour break and the film of a won run freeze the battle but their
+	# music plays at full volume.
 	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO)
+			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO) \
+			and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
 	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
@@ -570,6 +572,23 @@ func _pick_voice(id: StringName, priority: int, limit: int) -> Voice:
 		_voices.append(extra)
 		return extra
 	return null
+
+## Lets what is playing now carry on through a pause, for a moment staged over a held battle.
+## Returns what give_voices_back takes.
+func keep_voices_through_pause() -> Array:
+	var kept: Array = []
+	for node in find_children("*", "AudioStreamPlayer", true, false):
+		var player := node as AudioStreamPlayer
+		if player.has_stream_playback() and player.process_mode != Node.PROCESS_MODE_ALWAYS:
+			kept.append([player, player.process_mode, player.stream])
+			player.process_mode = Node.PROCESS_MODE_ALWAYS
+	return kept
+
+## A player given another sound since was set up afresh by that play, and is left alone.
+func give_voices_back(kept: Array) -> void:
+	for voice: Array in kept:
+		if is_instance_valid(voice[0]) and voice[0].stream == voice[2]:
+			voice[0].process_mode = voice[1]
 
 func _start(voice: Voice, entry: SfxEntry, priority: int, gameplay: bool, now: float) -> void:
 	var player := voice.player

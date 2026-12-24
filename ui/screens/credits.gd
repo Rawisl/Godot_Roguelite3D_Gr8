@@ -4,7 +4,7 @@ extends Control
 ## with its licence (from GameCredits), the thanks line and the Godot Engine licence. Each section
 ## heading sits on a parchment band. The list scrolls up slowly on its own; scrolling it by hand
 ## (wheel, drag, scroll bar, arrow or page keys) pauses that for a moment. With Reduced motion it
-## never scrolls on its own. Close, Back and Esc close it.
+## never scrolls on its own. Close and Esc close it.
 
 const SCROLL_SPEED := 40.0  # px per second
 ## How long auto scroll waits after the player scrolled by hand.
@@ -40,7 +40,6 @@ const OUTLINE_COLOR := Color("#120c07")
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _list: VBoxContainer = %List
 @onready var _close: Button = %Close
-@onready var _back: Button = %Back
 
 var _scroll_pos := 0.0
 var _hold := START_DELAY
@@ -49,18 +48,15 @@ var _reduced_motion := false
 
 func _ready() -> void:
 	_title.text = tr(&"credits.title")
-	_back.text = tr(&"menu.back")
 	_close.tooltip_text = tr(&"menu.back")
 	_close.pressed.connect(close)
-	_back.pressed.connect(close)
 	CapsText.apply(self)
-	for button: Button in [_close, _back]:
-		button.mouse_entered.connect(button.grab_focus)
+	_close.mouse_entered.connect(_close.grab_focus)
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
 	_scroll.get_v_scroll_bar().scrolling.connect(_pause_auto_scroll)
 	_scroll.gui_input.connect(_on_scroll_input)
 	_build_list()
-	_back.grab_focus()
+	_close.grab_focus(true)
 
 
 ## Esc on the dialog layer calls this through ScreenManager.close_top_dialog.
@@ -86,7 +82,7 @@ func _process(delta: float) -> void:
 	_scroll.scroll_vertical = int(_scroll_pos)
 
 
-## Arrow and page keys scroll the list; Up and Down never move focus off Back.
+## Arrow and page keys scroll the list; Up and Down never move focus off Close.
 func _unhandled_input(event: InputEvent) -> void:
 	var step := 0
 	if event.is_action_pressed(&"ui_up", true):

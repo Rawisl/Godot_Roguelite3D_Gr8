@@ -122,6 +122,22 @@ static func ring(holder: Node, at: Vector3, radius: float, color: Color, seconds
 	_free_after(node.get_parent(), seconds + 0.05)
 
 
+## An upright strip of light of unit radius from angle from to angle to, bright at the floor and gone
+## a metre up. Scale x and z by the radius and y by the height wanted.
+static func curtain(from: float, to: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var steps := maxi(8, ceili((to - from) / 0.13))
+	for i in steps + 1:
+		var angle := lerpf(from, to, float(i) / steps)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		tool.set_color(Color.WHITE)
+		tool.add_vertex(out)
+		tool.set_color(Color(1.0, 1.0, 1.0, 0.0))
+		tool.add_vertex(out + Vector3.UP)
+	return tool.commit()
+
+
 ## Frozen cracks splitting the floor out to radius, then fading.
 static func cracks(holder: Node, at: Vector3, radius: float, seconds: float = 1.4) -> void:
 	var material := ShaderMaterial.new()

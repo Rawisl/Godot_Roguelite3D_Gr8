@@ -103,7 +103,7 @@ func _make_rig(model_scale: float = 1.0) -> Dictionary:
 	holder.add_child(fx)
 	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var mesh := skeleton.get_node("SkeletalCentipede_Mesh") as MeshInstance3D
-	fx.bind(skeleton, mesh)
+	fx.bind(skeleton)
 	return {"holder": holder, "model": model, "fx": fx, "skeleton": skeleton, "mesh": mesh}
 
 
@@ -179,7 +179,6 @@ func test_head_follows_bone() -> void:
 	assert_true(d < 0.05, "tc3 the head attachment sits on the Head bone at rest (off by %.3f)" % d)
 	var scythe := fx.get_node("ScytheR") as BoneAttachment3D
 	assert_true(scythe.global_position.x < -0.3, "tc3 ScytheR sits on the right (negative x) scythe")
-	assert_true((rig.mesh as MeshInstance3D).material_overlay != null, "tc3 bind puts the glow overlay on the body mesh")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -210,8 +209,7 @@ func test_roll_switches() -> void:
 	assert_true((fx.get_node("Head/EyeL/SparksL") as CPUParticles3D).emitting and (fx.get_node("Head/EyeR/SparksR") as CPUParticles3D).emitting, "tc5 eye sparks switch on")
 	fx.set_speed_lines(0.5)
 	assert_true(is_equal_approx(_uniform(fx.get_node("RollSpeedLines"), &"intensity"), 0.5), "tc5 speed line intensity is set")
-	fx.set_body_glow(0.4)
-	assert_true(is_equal_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow")), 0.4), "tc5 body glow is set on the body mesh")
+	assert_true((rig.mesh as MeshInstance3D).material_overlay == null, "tc5 nothing lies over the body")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -224,7 +222,6 @@ func test_stop_all_clears() -> void:
 	fx.set_eye_glow(1.0)
 	fx.set_eye_sparks(true)
 	fx.set_speed_lines(1.0)
-	fx.set_body_glow(1.0)
 	fx.set_spit_emitting(true)
 	fx.stop_all()
 	var player := fx.get_node("VfxPlayer") as AnimationPlayer
@@ -233,7 +230,7 @@ func test_stop_all_clears() -> void:
 			and not (fx.get_node("Head/SpitEmitter/Core") as CPUParticles3D).emitting \
 			and not (fx.get_node("ScytheR/StarParticlesR") as CPUParticles3D).emitting
 	assert_true(quiet, "tc6 stop_all silences sparks, spit and stars")
-	assert_true(is_zero_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow"))) and is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
+	assert_true(is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
 	_free_rig(rig)
 	await get_tree().process_frame
 

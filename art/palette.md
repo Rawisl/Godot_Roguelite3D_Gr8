@@ -345,7 +345,7 @@ Material một màu còn dùng:
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| dmg_normal | `#FFFFFF` | Sát thương thường |
+| dmg_normal | `#FFFFFF` → `#FFD64A` → `#FF8A1F` → `#FF3B1F` | Sát thương lên quân, đổi dần theo tổng đã gộp. Màu ở `art/materials/damage_number_ramp.tres`; sàn là một đòn đánh thường của Chỉ huy, đỏ hẳn ở 1600% đòn đó; trần, cỡ, độ phình và khoảng cách gộp là `@export` trong `art/vfx/damage_number_layer.gd` |
 | dmg_resist | `#A0A0A0` | RESIST, IMMUNE |
 | dmg_player | `#FF4A4A` | Chỉ huy nhận sát thương |
 | heal | `#5BE37A` | Hồi máu |
@@ -477,7 +477,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_roll_eye | `#FF2A2A` (alpha 0,45, cộng sáng) | Mắt sáng đỏ khi boss cuộn lại (`boss_roll_eye_glow.tres`), không viền |
 | boss_roll_eye_halo | `#FF8C1F` (alpha 0,8, cộng sáng) | Quầng cam sáng sau mỗi mắt khi boss gầm, luôn quay về camera, hiện xuyên đầu để thấy được ở camera game (`boss_roll_eye_halo.tres`, chỉnh `falloff` cho độ mềm, kích thước ở `Halo` trong `centipede_fx.tscn`) |
 | boss_roll_eye_spark | `#8C0005` | Hạt đỏ đậm bay ra từ mắt khi mắt sáng (`boss_roll_eye_particle.tres`) |
-| boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền |
+| boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền. Hiện không dùng: lệch màu với các ngoại hình mới |
 | commander_dodge_lines | `#FFFFFF` (alpha 0,8, cùng `boss_roll_speed_lines.tres`) | Nét tốc độ sau lưng chỉ huy từ chân tới đầu khi dodge hồi chiêu (`dodge_trail.gd`) |
 | commander_foot_dust | `#ECD5A7` (`env_dirt` sáng hơn để nổi trên nền đất, alpha 0,8) | Bụi nhẹ dưới chân chỉ huy khi di chuyển (`foot_dust.gd`, `dust_color`) |
 | boss_roll_line | `#FFFFFF` (alpha 0,8) | Nét tốc độ phía sau boss khi lăn (`boss_roll_speed_lines.tres`), không viền |
@@ -587,21 +587,12 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `pause_board_art.gd` | CHAIN_LINK | #756E63 | Iron body of the hanging chain |
 | `pause_board_art.gd` | CHAIN_SHINE | #B8AFA1 | Light glint on the lower chain links |
 | `pause_board_art.gd` | BORE_SHINE | #8B7963 | Lit lower edge of the chain hole |
-| `pause_board_art.gd` | PLANK_SIDE | #39291F | Dark side face of a plaque plank |
-| `pause_board_art.gd` | PLANK_GRAIN_TINT | #AD8763, độ đục 0,26 | Tint over the wood grain texture on a plaque face |
-| `pause_board_art.gd` | FIBRE_LIGHT | #D19C61, độ đục 0,33 | Pale splintered fibres at the plank tip |
-| `pause_board_art.gd` | FIBRE_DARK | #2E1C12, độ đục 0,65 | Dark crack line beside the splintered fibres |
-| `pause_board_art.gd` | RIM_FOCUSED | #EDC083 | Plaque rim while the button has focus |
-| `pause_board_art.gd` | RIM_IDLE | #977B5C | Plaque rim while the button is idle |
-| `pause_board_art.gd` | NAIL_SLOT | #382D26 | Slot line on the plaque nail heads |
-| `pause_board_art.gd` | GOUGE_SHADOW | #29180B, độ đục 0,28 | Shadow inside knife gouges on the wood |
-| `pause_board_art.gd` | GOUGE_RIDGE | #F5C282, độ đục 0,23 | Lit ridge along knife gouges |
-| `pause_board_art.gd` | SCRATCH_DARK | #1F140D, độ đục 0,30 | Dark weathering scratches |
-| `pause_board_art.gd` | SCRATCH_LIGHT | #E8C291, độ đục 0,36 | Pale edge of weathering scratches |
-| `pause_board_art.gd` | CRACK_LINE | #2E1C12, độ đục 0,31 | Thin weathering cracks along the grain |
-| `pause_board_art.gd` | RIVET_SHADOW | #33251D | Drop shadow under a rivet |
-| `pause_board_art.gd` | RIVET_HEAD | #95714B | Brass rivet head |
-| `pause_board_art.gd` | RIVET_SHINE | #D0AB76 | Lit top edge of a rivet |
+| `pause_board_art.gd` | PLANK_SIDE | #1D110A | Dark side face of a plaque plank |
+| `pause_board_art.gd` | INK | #120A06 | Gaps, outlines and shaded edges of a plank |
+| `pause_board_art.gd` | EDGE_LIGHT | #FFE6C4 | Plank edges towards the light |
+| `pause_board_art.gd` | LAMP | #FFC56B | Light behind the chosen plank |
+| `pause_plank_button.gd` | wood / wood_lit | #C7BDB3 / sáng 125% | Wood of a plank at rest and when chosen |
+| `pause_plank_button.gd` | metal / metal_lit | #867E76 / #D9A548 | Iron bands at rest and when chosen |
 | `pause_plank_button.gd` | play_ink | #FFF6CF | Caption colour on the play plank |
 | `pause_plank_button.gd` | caption_ink | #FFFDF6 | Caption colour on the other planks |
 | `pause_plank_button.gd` | stamp_ink | #211810 | Burnt-in symbol stamp |
@@ -623,7 +614,9 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `update_log_paper.gd` | pin_head | #CEB37D | Brass head of the pin |
 | `update_log_paper.gd` | unread_badge | #BD3133 | Red unread badge |
 | `update_log_notices.gd` | ink | #4D3428 | Ink for notice headings, portraits and route lines |
-| `update_log_notices.gd` | board_frame | #513724 | Frame around the notice board |
+| `update_log_notices.gd` | plank_tint | #807369 | Colour over the rough planks of the board |
+| `update_log_notices.gd` | plank_gap | #120A06 | Dark gaps between the planks |
+| `update_log_notices.gd` | rivet | #615A53 | Iron rivets at both ends of each plank |
 | `update_log_notices.gd` | paper_shadow | #301E16, độ đục 0,67 | Shadow under each notice |
 | `update_log_notices.gd` | wanted_paper | #D9B985 | Wanted poster paper and its tape strips |
 | `update_log_notices.gd` | patrol_paper | #E3CDA5 | Patrol notice paper |
@@ -682,12 +675,6 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `shop_mystery_traveller.gd` | cloak_fold | #2D272A | Fold line on the cloak |
 | `market_stall_button.gd` | focus_outline | #795018 | Dark outer focus outline |
 | `market_stall_button.gd` | focus_glow | #FFDA60 | Bright inner focus outline |
-| `leaderboard_sign.gd` | plank_frame | #39281D | Dark outer frame of the sign |
-| `leaderboard_sign.gd` | plank_trim | #AB8353 | Inner trim line of the sign |
-| `leaderboard_sign.gd` | chain_shadow | #2E2928 | Dark band behind the hanging chain |
-| `leaderboard_sign.gd` | chain_link | #ACA191 | Hanging chain links |
-| `leaderboard_sign.gd` | nail_shadow | #47382B | Dark base of the nails |
-| `leaderboard_sign.gd` | nail_head | #C4A374 | Nail heads |
 | `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
 | `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
 | `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |
@@ -1016,12 +1003,17 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | wood_field | hốc `#0E0906` xuống `#20140C`, viền sắt `#867E76`; đang nhập: viền và con trỏ `#FFC45C` | Ô nhập và nút hình (đóng, quay lại, mắt) của bảng đăng nhập | `ui/screens/wood_theme_vi.tres` (`ChestField`, `ChestFieldEye`, `ChestIcon`, `ChestEye`) |
 | wood_stall_row | mặt gỗ nhân `#6B625C`, viền sắt; rê chuột: gỗ `#8F8278`, viền `#FFC45C`; ô hình viền đồng `#B48642`; phím `#EDDAB3` viền `#8A7354`; thiếu tiền `#FF9B8B` | Một dòng hàng hoặc vũ khí ở cửa hàng và lò rèn | `ui/hud/parts/town_stall_row.tscn` |
 | wood_buy | ván sáng đai đồng `#B48642`, chữ `#FFF3D6`; chưa bấm được: ván xám, chữ `#B8B1A9`, giá thiếu tiền `#FF8A7B` | Nút mua và nút sửa | `ui/hud/parts/wood_stall_button.tscn` |
-| pool_panel | bảng `ChestBoard` lòng tối, tiêu đề `#F0B95A`; ô lọc viền theo màu bậc, đang bật thì tô màu bậc tối đi 60-72% | Khung bộ chọn kỹ năng | `ui/screens/skill_collection_screen.gd` (`heading_color`, `beam`, `panel_margin`) |
+| pool_panel | cả màn hình: khung `ChestFrame`, biển gỗ treo `ChestSign`, thẻ nằm thẳng trên tường đá, không có viền trong; tiêu đề Kho `#F0B95A` viền chữ `#120A06`; ô lọc viền theo màu bậc, đang bật thì tô màu bậc tối đi 60-72% | Màn Bộ thẻ kỹ năng | `ui/screens/skill_collection_screen.tscn`, `skill_collection_screen.gd` (`heading_color`, `heading_outline_color`) |
 | pool_card | mặt gỗ (`art/ui/chest/face.png`) nhân `#5C544F`, viền sắt đập búa 4 px theo màu bậc `TierRing.color(tier)` (chưa có thẻ thì tối đi 50%), viền nút "i" `#A1978D` | Thẻ kỹ năng trong bộ bài và kho | `ui/screens/pool_card.gd` (`wood`, `rim_width`, `info_border`), vẽ bằng `ui/screens/parts/chest_tile.gd` |
 | chest_board | khung là đà gỗ gồ ghề (`beam_lying.png`, `beam_upright.png`) nhân `#B8ADA3`; sắt góc là sắt đập búa (`iron.png`) và xích, màu `#867E76` (cùng sắt với rương, không đổi theo loại rương); lòng bảng `#120B07` xuống `#20140C`, vạch ngăn `#6B4526` | Bảng tỉ lệ và bảng ba nút mở của màn Rương, treo xích nối tiếp dưới nút Quay lại. Không dùng xanh đen ở màn này | `ui/screens/parts/chest_board.gd`, `ui/screens/chest_screen.tscn` (`sign`, `sign_open`, `groove`) |
 | chest_signpost | vật 3D thật trong phòng: ván gỗ của phòng (`mat_wood`) nhân màu để lên hình ra nâu cùng khung `#6B4023`; khung gỗ sậm còn 36% độ sáng, ván tiêu đề 50%; sắt góc `#454B56`, đinh `#868B94`; độ gồ ghề của gỗ và sắt đập búa dùng chung với nút (`art/ui/chest/wood_relief.png`, `iron.png`); khung và sắt tự sáng nhẹ `#6E4A2C`, `#555C68` nhân với vân của chúng; đá vỡ dùng đá sàn (`mat_floor`), khe nứt `#050403`; đèn riêng `#FFEBD1` chỉ rọi biển. Chữ tiêu đề `#FFF6DE`, số thẻ đã có `#FFD766`, cùng viền chữ `#120A05` | Bảng gỗ chứa danh sách thẻ có thể nhận, xoay nhẹ sang trái, cắm từ trên xuống làm vỡ sàn đá khi vào màn Rương | `ui/screens/chest_signpost.gd` (`wood_tint`, `frame_tone`, `title_tone`, `iron_color`, `nail_color`, `frame_glow`, `iron_glow`, `crack_color`, `lamp_color`), `ui/screens/chest_screen.tscn` (`List`) |
 | chest_tab | cùng ván gỗ và đai như `chest_button`: rương thường luôn đai sắt, rương đặc biệt luôn đai đồng, treo xích cùng màu đai; chưa chọn: gỗ còn 60%, đai 70%, chữ 78%; đang chọn: gỗ sáng 115%, ánh `#FFCF5C` ở khe quanh ván và quầng đèn `#FFC56B` quanh biển; số rương còn `#FFCF5C` | Hai ô chọn loại rương phía trên rương | `ui/screens/wood_theme_vi.tres` (`ChestTabSilver`, `ChestTabGold`), `ui/screens/chest_screen.gd` |
 | chest_button | mặt nút là ván gồ ghề nứt mép trên đà gỗ sậm (`art/ui/chest/plank_*.png`, làm từ vân gỗ của phòng `wood_column_face.png`, sáng từ góc trên trái) nhân `#FFF2E6`, nút phụ còn 72%; hai đai sắt đập búa (`band.png`, `nail.png`) theo rương đang chọn: rương thường sắt `#867E76`, rương đặc biệt đồng `#B48642`; rê chuột: gỗ sáng 125%, ánh `#FFCF5C` ở khe; khóa: gỗ ngả xám; viền và khe `#140B06`; chữ `#FFF3D6`, rê chuột `#FFFFFF` (sắt), `#FFE08A` (đồng), viền chữ `#1D100A` | Các nút của màn Rương | `ui/screens/parts/chest_plate.gd`, `ui/screens/wood_theme_vi.tres` (`ChestOpen*`, `ChestPlain*`), `button_metal` của `data/config/chests/*.tres` |
+| wood_title_sign | chữ đá vàng `#FFDB80` xuống `#A8752E` (Cài đặt sáng hơn: `#FFEDB8`, ít nứt hơn), viền chữ `#0F0905`, ván treo xích `ChestSign` | Biển tên dùng chung của Cài đặt, Xếp hạng và Bộ thẻ kỹ năng | `ui/screens/parts/wood_title_sign.tscn` (`stone_light`, `crack_cut`) |
+| wood_back | ván như `chest_button` phụ; rê chuột hoặc chọn bằng bàn phím: gỗ sáng `#FFFFFF` x1,3, đai sắt chuyển đồng `#D9A548`, ánh `#FFCF5C` ở khe và quầng `#FFC56B` thở 1,6 s, nút lớn thêm 5%; chữ `#FFE08A` | Nút Quay lại dùng chung của mọi màn, luôn ở góc dưới trái (cách mép 68 px) | `ui/screens/parts/wood_back_button.tscn` (`lit_wood`, `lit_metal`, `grow`, `breath_time`) |
+| wood_table | bảng `ChestBoard` lòng tối; dòng: mặt gỗ `#5C544F` viền sắt `#615A53` 2 px, dòng của mình gỗ `#A8998C` viền `#FFC45C` 3 px, nhãn Bạn `#FFCF5C`; tiêu đề cột `#F0B95A`, chữ `#F6EAD0` | Bảng xếp hạng | `ui/screens/leaderboard.tscn`, `leaderboard_row.tscn` |
+| wood_lesson_card | khung đà gỗ `#B8ADA3`, sắt góc `#867E76`; rê chuột: gỗ sáng, góc đồng `#D9A548`, lòng `#2B1A0D` xuống `#543317`; khóa: gỗ `#5C5C5E`, sắt `#504B47`; ô hình viền đồng `#B48642` | Thẻ bài học của màn Hướng dẫn | `ui/screens/lesson_card.tscn` |
+| wood_parchment | khung đà gỗ, giấy da `#EDD9B0` xuống `#DEC494` | Nội dung một mục của nhật ký cập nhật; chấm trang đang xem `#FFCF5C`, còn lại `#80694F` | `ui/screens/update_log.tscn` (`parchment`, `StyleBoxFlat_dot_*`) |
 | chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.tscn`, `chest_result_card.tscn`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
 | chest_card_frame | nền `#1D120B`, viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
 | chest_scroll | rãnh `#0E0906`, tay nắm `#8F6633`, đang rê hoặc kéo `#B48642` | Thanh cuộn danh sách thẻ khi mở nhiều rương | `ui/screens/wood_theme_vi.tres` (`ChestScrollBar`) |
@@ -1036,8 +1028,8 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
 | pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
 | pool_slot | lòng `#120A06`, viền `#4A3A2C`, ô còn thiếu `#9C3B30` | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
-| pool_tier_chip | ô lõm tối, chữ và viền màu bậc (TierRing); bậc thiếu thì chữ sáng, viền và lòng `#E05749` | Ô số thẻ theo bậc cạnh tiêu đề bộ bài ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `head_gap`) |
-| pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
+| pool_tier_chip | ô lõm tối, chữ và viền màu bậc (TierRing); bậc thiếu thì chữ sáng, viền và lòng `#E05749` | Ô số thẻ theo bậc bên trái biển tên màn, chữ 28 ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `tier_chip_font_size`) |
+| pool_card_size | thẻ bộ bài cao 144, rộng chia đều theo màn hình (ít nhất 144), thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/skill_collection_screen.gd` (`slot_size`), `ui/screens/pool_card.gd` (`shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
 | upgrade_ping | `#FFE894` | Nút "i" của thẻ đủ mảnh để nâng cấp: rung nhẹ và tỏa vòng neon vàng nhạt từ viền nút, to dần 1,9 lần rồi mờ, mỗi 1,8 giây một lần | `ui/screens/upgrade_ping.gd` (`ring_color`, `period`, `ring_time`, `ring_grow`, `ring_width`, `glow_width`, `glow_alpha`, `shake_angle`, `shake_turns`, `shake_time`) |
 | pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
 | detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A`; sắt góc là `#867E76` pha 55% màu bậc rồi tối đi 20%, viền các ô `#867E76` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`rim_color`, `corner_tint`, `value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |
@@ -1234,3 +1226,41 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_warden_portal | lõi `#08000F`, vệt xoáy `#BF33FF`, xung `#F5DBFF` | Cổng của Kẻ mở cổng | `art/materials/demon_warden_portal.tres` |
 | demon_stalker_trail | `#D9142E` 55% | Vệt sau gai của Quỷ bắn tỉa | `art/materials/demon_stalker_trail.tres` |
 | seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |
+
+## Chiêu của quân thường (map 1)
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| enemy_arrow_rain | `#EDDBB8` | Mũi tên rơi của mưa tên (Cung thủ tinh anh) | `art/materials/enemy_arrow_rain.tres` |
+| enemy_arrow_rain_zone | `#FF2D2D` đục 18% | Đĩa đỏ mờ dưới vùng mưa tên | `art/materials/enemy_arrow_rain_zone.tres` |
+| enemy_shot_tracer | `#FFD98C` đục 95% | Vệt đạn khi Xạ thủ tinh anh bắn | `art/materials/enemy_shot_tracer.tres` |
+| assassin_smear | không màu | Viền nhòe của Sát thủ khi tàng hình và thời gian hiện, ẩn | `art/characters/stealth_model.gd` (`hidden_smear`, `fade_seconds`) |
+| enemy_fire_pool | lõi `#F23814`, viền `#FF5229`, tối `#6B0505` | Vùng cháy của Lính cảm tử tinh anh và Đội trưởng, đỏ hơn Bom lửa của Chỉ huy | `art/materials/enemy_fire_pool.tres` |
+| enemy_bomb | thân `#240A0A`, phát sáng `#FF3814` | Ngòi cháy của bom lửa Đội trưởng | `art/materials/enemy_bomb.tres` |
+| enemy_scythe_trail | `#99FF8C` đục 45% | Vệt xoáy quanh lưỡi hái đang bay | `art/materials/enemy_scythe_trail.tres` |
+| enemy_guard_shield | `#FFF7D9` / `#FAB340` / `#8C470D` | Khiên nửa vòng của Lực sĩ tinh anh | `art/materials/enemy_guard_shield.tres` |
+| enemy_guard_crack | `#805C33` / `#4D3017` | Vết nứt đất còn lại sau đòn phản, không sáng | `art/materials/enemy_guard_crack.tres` |
+| enemy_guard_dust | `#D1AD73` | Bụi đòn phản và chớp khi khiên vỡ | `art/materials/enemy_guard_dust.tres` |
+| enemy_holy_ring | `#FFD459` đục 40% | Vòng đất thánh quanh Hiệp sĩ | `art/materials/enemy_holy_ring.tres` |
+| enemy_holy_cue | `#BFF266` đục 70% | Đốm sáng trên đồng minh được hồi máu | `art/materials/enemy_holy_cue.tres` |
+| enemy_ward_shell | `#FFFAE0` / `#FFD973` / `#996B1A` | Vỏ khiên một đòn của Hiệp sĩ tinh anh | `art/materials/enemy_ward_shell.tres` |
+| enemy_ward_burst | `#FFE68C` đục 85% | Chớp khi khiên một đòn vỡ | `art/materials/enemy_ward_burst.tres` |
+| enemy_slash_grunt | lõi `#5C6978`, mép `#FFF5DE`, viền tinh anh `#B35CFF` | Cung chém và mũi đâm của Lính bộ | `art/materials/enemy_slash_grunt.tres` |
+| enemy_slash_rider | lõi `#5C4029`, mép `#FFEDCC`, viền tinh anh `#B35CFF` | Quạt chém của Kỵ binh | `art/materials/enemy_slash_rider.tres` |
+| enemy_cut_assassin | lõi `#331C5C`, mép `#B8173D`, viền tinh anh `#B35CFF` | Vệt cắt của Sát thủ | `art/materials/enemy_cut_assassin.tres` |
+| enemy_shade_assassin | thân `#2B1C4D`, viền `#992452` | Tàn ảnh khi Sát thủ lướt | `art/materials/enemy_shade_assassin.tres` |
+| enemy_smoke_assassin | `#3B2661` | Khói dồn dưới chân Sát thủ | `art/materials/enemy_smoke_assassin.tres` |
+| enemy_spark | `#FFF5DE` | Tia chữ thập lúc trúng, ánh chạy dọc kiếm Lính bộ, chớp cú húc | `art/materials/enemy_spark.tres` |
+| enemy_spark_wine | `#F2335C` | Đường cắt lóe trên Chỉ huy khi Sát thủ chém trúng | `art/materials/enemy_spark_wine.tres` |
+| enemy_dust_earth | `#8F7354` | Bụi khối của Kỵ binh | `art/materials/enemy_dust_earth.tres` |
+| enemy_breath | `#DBD9D1` | Hơi thở của ngựa | `art/materials/enemy_breath.tres` |
+| enemy_scar | `#17120F` đục 50% | Vết xước và dấu vó tối trên đất, không còn gây sát thương | `art/materials/enemy_scar.tres` |
+| enemy_shade_phantom | thân `#401A6B`, viền `#C77AFF` | Bóng ma kỵ sĩ của Kỵ binh tinh anh | `art/materials/enemy_shade_phantom.tres` |
+| enemy_wind_rider | mũi `#FFFAEB`, vệt gió `#F2F2EB`, vệt tinh anh `#B35CFF` | Luồng gió bị xé quanh Kỵ binh khi húc | `art/materials/enemy_wind_rider.tres` |
+| enemy_wind_phantom | mũi `#DBADFF`, vệt gió `#9952F2` | Luồng gió của bóng ma kỵ sĩ | `art/materials/enemy_wind_phantom.tres` |
+| enemy_blast | lõi `#DB4D12`, mép `#FFCC59`, viền tinh anh `#B35CFF` | Quầng nổ chạy tới đúng bán kính vùng trúng: Lính cảm tử, Đội trưởng, bom; tia văng bom con | `art/materials/enemy_blast.tres` |
+| enemy_bomb_shell | `#211C1F` | Vỏ bom của Đội trưởng và mảnh vỏ khi vỡ | `art/materials/enemy_bomb_shell.tres` |
+| enemy_bomb_seed | `#FFEDBD` | Hạt sáng trên bom hột nhãn và bom con | `art/materials/enemy_bomb_seed.tres` |
+| enemy_flame | `#FF801F` | Đuôi lửa và lửa văng của bom lửa | `art/materials/enemy_flame.tres` |
+| enemy_arrow_dust | lõi `#998061` đục 12%, mép `#DBC299` đục 50% | Vòng bụi mỗi đợt mưa tên chạm đất | `art/materials/enemy_arrow_dust.tres` |
+| enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/boss_looks/bake_boss_looks.gd" id="1"]
+
+[node name="BakeBossLooks" type="Node3D"]
+script = ExtResource("1")

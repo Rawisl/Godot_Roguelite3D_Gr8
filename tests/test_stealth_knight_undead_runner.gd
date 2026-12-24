@@ -87,6 +87,8 @@ func test_assassin() -> void:
 	var data := load("res://data/enemies/assassin.tres") as EnemyData
 	assert_true(data.is_stealth and is_equal_approx(data.stealth_opacity, 0.5), "Assassin data is stealth at opacity 0.5")
 
+	# Far enough that the Assassin stays hidden; it is in the open within its reveal radius.
+	_commander.position = Vector3(20, 0, 0)
 	var tower := ARROW_SCENE.instantiate() as Tower
 	add_child(tower)
 	var assassin := _unit(ASSASSIN_SCENE, Vector3(-2, 0, 0), "Assassin")
@@ -113,6 +115,8 @@ func test_assassin() -> void:
 
 	var model := assassin.get_node(^"Model").get_child(0)
 	assert_true(model.has_method(&"get_opacity") and is_equal_approx(model.get_opacity(), 0.5), "The Assassin is drawn at opacity 0.5")
+	_commander.position = Vector3.ZERO
+	assert_true(tower._is_valid_target(assassin), "Near the commander the Arrow can pick it")
 	for n in [tower, assassin, grunt, blast]:
 		n.free()
 
