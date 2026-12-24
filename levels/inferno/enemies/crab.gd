@@ -31,7 +31,7 @@ func _try_skill() -> void:
 	face(hero().global_position)
 	_way = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 	warn_line(&"inf_grab", _way, LUNGE * LUNGE_SPEED + 1.2, 1.8, WINDUP)
-	act(&"grab_windup", WINDUP)
+	play_timed(&"grab_windup", WINDUP)
 	sfx(&"inf_crab_snap")
 
 
@@ -50,7 +50,7 @@ func _tick_skill(delta: float) -> void:
 				_warnings.clear()
 				skill = &"lunge"
 				skill_time = 0.0
-				act(&"grab_lunge", LUNGE)
+				play_timed(&"grab_lunge", LUNGE)
 				Fx.dust(holder(), global_position, 1.0, 10)
 		&"lunge":
 			velocity = _way * LUNGE_SPEED
@@ -88,7 +88,7 @@ func _grab(target: Node3D) -> void:
 	_grip = Pin.new()
 	_grip.centre = ahead(HELD_AT)
 	target.add_child(_grip)
-	act(&"hold")
+	play_timed(&"hold")
 	sfx(&"inf_crab_grab")
 	Fx.Cave.bite(holder(), ahead(HELD_AT, 0.9), rotation.y, 1.5, Fx.GOLD)
 	EventBus.screen_shake_requested.emit(0.2, &"inferno_crab")
@@ -101,7 +101,7 @@ func _let_go(cooldown: float) -> void:
 	if held:
 		skill = &"release"
 		skill_time = 0.0
-		act(&"release", RELEASE)
+		play_timed(&"release", RELEASE)
 		sfx(&"inf_crab_snap")
 	else:
 		end_skill(cooldown)
@@ -122,4 +122,5 @@ func _on_skill_cancelled() -> void:
 
 
 func _exit_tree() -> void:
+	super()
 	_drop()

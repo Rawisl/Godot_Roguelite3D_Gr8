@@ -1,4 +1,4 @@
-extends BossEnemy
+extends StagedBoss
 ## The brain the cave's bosses share. It walks and picks targets as the campaign's bosses do
 ## (BossEnemy), and while it fights it runs moves of its own, each showing its ground before it
 ## lands. A boss says which move to make (_pick_move), starts it (_begin), ticks it (_tick_move) and
@@ -6,10 +6,6 @@ extends BossEnemy
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Twist := preload("res://levels/cave/enemies/boss_twist.gd")
-const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
-## Whoever stages a break for the camera joins this group and takes play(boss); with nobody in it
-## the break plays where it is.
-const BREAK_STAGE := &"boss_break_stage"
 ## Each boss's own break.
 const BREAK_LOOKS := {
 	&"golem": preload("res://levels/cave/enemies/breaks/golem.gd"),
@@ -57,18 +53,6 @@ var _stepping := false
 var _twist: Twist
 ## The commander dodging through its body, when one is.
 var _passing: CharacterBody3D
-## The armour's crack and, later, its burst, still to come.
-var _crack_due := false
-var _burst_due := false
-## Seconds of fight until the burst.
-var _burst_left := 0.0
-var _break_fx: BreakFx
-## A boss that came without armour has no second phase, so its break would never be seen: it goes
-## through it at its Enrage instead, for show. Waiting for the running move to end; then the seconds
-## of it left.
-var _enrage_show_due := false
-var _enrage_show_left := 0.0
-
 static var _cave_data_defaults: CaveBossData
 
 ## This boss's numbers, from its data (CaveBossData). The defaults when the data is of another kind,
@@ -100,9 +84,8 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	var scaled := delta * TimeManager.arena_scale_for(self)
-	if _enrage_show_due or _enrage_show_left > 0.0:
-		if _tick_enrage_show(delta, scaled):
-			return
+	if _tick_enrage_show(delta, scaled):
+		return
 	_gap = maxf(0.0, _gap - scaled)
 	if not is_dead and not hazard_hold:
 		_tick_cooldowns(scaled)
@@ -135,7 +118,7 @@ func _pose_body(delta: float) -> void:
 	if _twist == null:
 		return
 	var lead := 0.0
-	if move == &"" and current_phase != Enums.BossPhase.TRANSITION and _enrage_show_left <= 0.0 \
+	if move == &"" and current_phase != Enums.BossPhase.TRANSITION and not is_showing_break() \
 			and current_target != null \
 			and is_instance_valid(current_target) and _is_hero(current_target):
 		var to := (current_target as Node3D).global_position - global_position
@@ -325,136 +308,22 @@ func _on_died() -> void:
 	super()
 
 
-func _start_armor_break_transition() -> void:
-	if phase_broken:
-		return
-	super()
-	_play_break()
-	_crack_due = true
-	_burst_due = true
-	_burst_left = break_burst_at()
-	_stage_break()
+func _break_can_start() -> bool:
+	return move == &""
 
 
-## At the end of the frame: the blow that broke it is still being dealt.
-func _stage_break() -> void:
-	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, BREAK_STAGE, &"play", self)
+## Its own moves keep their own state, and the show waits for the running one (_break_can_start).
+func _on_show_started() -> void:
+	pass
 
 
-func _on_transition_finished() -> void:
-	# A break cut short still ends burst.
-	if not is_dead:
-		crack_break()
-		burst_break()
-	super()
-
-
-func _tick_break(delta: float) -> void:
-	crack_break()
-	if not _burst_due:
-		return
-	_burst_left -= delta
-	if _burst_left <= 0.0:
-		burst_break()
-
-
-func enter_enrage() -> void:
-	var first := not is_enraged and not is_dead
-	super()
-	if not first or not armorless:
-		return
-	# Left on the arena while the fight is in the Hazard room, its stand-in there has the show: it only
-	# takes on what the break leaves, so the same break is not staged again on the way back.
-	if away_in_hazard:
-		_burst()
-	else:
-		_enrage_show_due = true
-
-
-## Plays the break out for an Enrage: the boss stands where it is, open to blows as ever, and nothing
-## about its armour, phase or numbers changes. True while it holds the boss. A hazard or a stun takes
-## the boss over, and ends it burst.
-func _tick_enrage_show(delta: float, scaled: float) -> bool:
-	if is_dead:
-		_enrage_show_due = false
-		_enrage_show_left = 0.0
-		return false
-	var taken := hazard_hold or hazard_stun_left > 0.0 or away_in_hazard
-	if _enrage_show_due:
-		# The move it is in lands first.
-		if taken or move != &"":
-			return false
-		_enrage_show_due = false
-		var boss_data := data as BossData
-		_enrage_show_left = boss_data.transition_duration if boss_data != null else 2.5
-		_play_break()
-		_crack_due = true
-		_burst_due = true
-		_burst_left = break_burst_at()
-		_stage_break()
-	_enrage_show_left = 0.0 if taken else _enrage_show_left - scaled
-	if _enrage_show_left <= 0.0:
-		crack_break()
-		burst_break()
-		if not taken:
-			_play_locomotion_anim()
-		return false
-	velocity = Vector3.ZERO
-	_update_hurt_parts()
-	_tick_status(delta)
-	_tick_break(scaled)
+func _tick_show(_delta: float, scaled: float) -> void:
 	_let_dodge_through()
 	_pose_body(scaled)
-	return true
 
 
-## The blow that empties the armour: its sound, and the gathering that leads to the burst. Once a
-## break.
-func crack_break() -> void:
-	if not _crack_due or not is_inside_tree():
-		return
-	_crack_due = false
-	_sound(StringName("break_charge_%s" % break_style()))
-	EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
-	_break_fx = BREAK_LOOKS.get(break_style(), BREAK_LOOKS[&"golem"]).new()
-	_break_fx.setup(self, break_style())
-	get_parent().add_child(_break_fx)
-	# Under the effect, so whatever keeps that running keeps the flash running too.
-	Fx.flash(_break_fx, global_position + Vector3.UP * 2.3 * _size(), Color.WHITE, 3.0 * _size(), 0.18)
-
-
-## The armour bursts off, as the boss comes up out of its break. Once a break.
-func burst_break() -> void:
-	if not _burst_due or not is_inside_tree():
-		return
-	_burst_due = false
-	_sound(StringName("break_%s" % break_style()))
-	if is_instance_valid(_break_fx):
-		_break_fx.burst()
-	EventBus.screen_shake_requested.emit(0.6, &"cave_enemy")
-	_burst()
-
-
-## Whether the armour has cracked and not yet burst.
-func is_burst_due() -> bool:
-	return _burst_due
-
-
-## Seconds into its break clip at which the armour bursts.
-func break_burst_at() -> float:
-	return 0.0
-
-
-## How far its break clip is on the way to the burst, 0 to 1.
-func break_progress() -> float:
-	if anim_player == null or not String(anim_player.current_animation).ends_with("/Break"):
-		return 1.0
-	return clampf(anim_player.current_animation_position / maxf(break_burst_at(), 0.01), 0.0, 1.0)
-
-
-## The effect of the break under way; null before the armour cracks and once it has played out.
-func break_effect() -> Node3D:
-	return _break_fx if is_instance_valid(_break_fx) else null
+func _new_break_fx() -> BreakFx:
+	return BREAK_LOOKS.get(break_style(), BREAK_LOOKS[&"golem"]).new()
 
 
 ## Which break it has: its effect, colour and sounds.
@@ -462,9 +331,8 @@ func break_style() -> StringName:
 	return &"golem"
 
 
-# For a cutscene, which runs while the battle, and so the easing in _pose_body, stands still.
-
-## Stands the body straight and faces it to yaw, look and all, at once.
+## For a stage, which runs while the battle, and so the easing in _pose_body, stands still: the body
+## stands straight and faces yaw, look and all, at once.
 func snap_pose(yaw: float) -> void:
 	_rest_body()
 	rotation.y = yaw
@@ -473,14 +341,6 @@ func snap_pose(yaw: float) -> void:
 	var look := get_node_or_null(^"Model/Look") as Node3D
 	if look != null:
 		look.rotation.y = 0.0
-	if _twist != null:
-		_twist.lead = 0.0
-
-
-## What is left of the armour break takes no more than seconds.
-func end_break_within(seconds: float) -> void:
-	_transition_timer = minf(_transition_timer, seconds)
-	_enrage_show_left = minf(_enrage_show_left, seconds)
 
 
 func _commander_in_reach(cmd: Node3D) -> bool:

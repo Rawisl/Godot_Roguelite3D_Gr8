@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dq6xc2btgaqlc"]
+
+[resource]
+resource_name = "enemy_flame"
+shading_mode = 0
+specular_mode = 2
+albedo_color = Color(1, 0.5, 0.12, 1)

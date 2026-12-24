@@ -52,7 +52,7 @@ func _hold_ground(delta: float) -> bool:
 func _gather(toward: Vector3) -> void:
 	start_skill(&"gather")
 	face(toward)
-	act(&"gather", GATHER)
+	play_timed(&"gather", GATHER)
 	sfx(&"inf_gather")
 	ball = BALL.instantiate()
 	ball.owner_unit = self
@@ -78,7 +78,7 @@ func lost_ball() -> void:
 		return
 	cancel_skill(0.0)
 	start_skill(&"reel")
-	act(&"hit", 0.9)
+	play_timed(&"hit", 0.9)
 
 
 func _on_skill_cancelled() -> void:

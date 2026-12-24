@@ -102,7 +102,7 @@ func crack() -> void:
 	cracked = true
 	look().swap(BROKEN_CLIPS)
 	start_skill(&"crack")
-	act(&"crack", CRACK)
+	play_timed(&"crack", CRACK)
 	sfx(&"inf_crack")
 	Fx.rocks(holder(), global_position + Vector3.UP * 2.2, 14, 3.0, 0.45, global_position.y, 0.8)
 	Fx.blast(holder(), global_position + Vector3.UP * 1.5, 2.2)
@@ -162,7 +162,7 @@ func _try_skill() -> void:
 func _start_roll(prey: Node3D) -> void:
 	start_skill(&"curl")
 	face(prey.global_position)
-	act(&"curl", CURL * 0.75)
+	play_timed(&"curl", CURL * 0.75)
 	sfx(&"inf_golem_curl")
 
 
@@ -173,7 +173,7 @@ func _start_leap(prey: Node3D) -> void:
 	away.y = 0.0
 	_spot = global_position + away - away.limit_length(0.8)
 	_hit = false
-	act(&"leap", LEAP)
+	play_timed(&"leap", LEAP)
 	sfx(&"inf_golem_wind")
 	warn_circle(&"inf_leap", _spot, LEAP_RADIUS, LAND)
 
@@ -182,7 +182,7 @@ func _start_storm() -> void:
 	start_skill(&"storm")
 	_tick = 0.0
 	_hit = false
-	act(&"storm", STORM)
+	play_timed(&"storm", STORM)
 	sfx(&"inf_golem_storm")
 	warn_circle(&"inf_storm", global_position, STORM_RADIUS, STORM_FROM)
 
@@ -221,7 +221,7 @@ func _tick_curl() -> void:
 		_tick = 0.0
 		skill = &"roll"
 		skill_time = 0.0
-		act(&"roll")
+		play_timed(&"roll")
 		sfx(&"inf_golem_roll")
 
 
@@ -250,7 +250,7 @@ func _tick_roll(delta: float) -> void:
 			EventBus.screen_shake_requested.emit(0.3, &"inferno_roll")
 		skill = &"uncurl"
 		skill_time = 0.0
-		act(&"uncurl", UNCURL)
+		play_timed(&"uncurl", UNCURL)
 
 
 func _tick_leap(delta: float) -> void:

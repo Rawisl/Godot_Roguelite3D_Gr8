@@ -65,7 +65,7 @@ func _hold_ground(_delta: float) -> bool:
 		return false
 	start_skill(&"howl")
 	face(hero().global_position)
-	act(&"howl", HOWL)
+	play_timed(&"howl", HOWL)
 	sfx(&"inf_wolf_howl")
 	return true
 
@@ -103,7 +103,7 @@ func _tick_skill(delta: float) -> void:
 				skill_time = 0.0
 				velocity = Vector3.ZERO
 				face(prey.global_position)
-				act(&"crouch", CROUCH)
+				play_timed(&"crouch", CROUCH)
 				sfx(&"inf_wolf_growl")
 		&"crouch":
 			if skill_time < AIMED:
@@ -117,7 +117,7 @@ func _tick_skill(delta: float) -> void:
 				_hit = false
 				skill = &"leap"
 				skill_time = 0.0
-				act(&"leap", LEAP)
+				play_timed(&"leap", LEAP)
 				sfx(&"inf_wolf_pounce")
 		&"leap":
 			velocity = _way * (_length / LEAP)
@@ -140,7 +140,7 @@ func _tick_skill(delta: float) -> void:
 						Blow.COLOURS[&"claw"])
 				skill = &"land"
 				skill_time = 0.0
-				act(&"recover", RECOVER)
+				play_timed(&"recover", RECOVER)
 		&"land":
 			if skill_time < RECOVER:
 				velocity = _way * (SLIDE / RECOVER)
@@ -158,12 +158,12 @@ func _tick_skill(delta: float) -> void:
 			if skill_time >= DAZE:
 				skill = &"reel"
 				skill_time = 0.0
-				act(&"reel")
+				play_timed(&"reel")
 		&"reel":
 			if skill_time >= REEL:
 				skill = &"shake"
 				skill_time = 0.0
-				act(&"shake", SHAKE)
+				play_timed(&"shake", SHAKE)
 				sfx(&"inf_wolf_growl")
 		&"shake":
 			if skill_time >= SHAKE:
@@ -195,7 +195,7 @@ func _run(angle: float, spin: float, pounce_at: float) -> void:
 	_pounce_at = pounce_at
 	_last_print = global_position
 	start_skill(&"circle")
-	act(&"dash")
+	play_timed(&"dash")
 
 
 ## A twin that looks in every way like this one, is worth nothing and goes at a touch. Not counted
@@ -274,7 +274,7 @@ func _caught_out() -> void:
 	skill_time = 0.0
 	velocity = Vector3.ZERO
 	set_model_height(0.0)
-	act(&"daze", DAZE)
+	play_timed(&"daze", DAZE)
 	_show_stun_halo(DAZE + REEL)
 	sfx(&"inf_wolf_yelp")
 	Fx.ring(holder(), global_position, 2.0)

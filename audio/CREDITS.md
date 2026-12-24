@@ -70,6 +70,16 @@ from `skills/License.txt` Fear Riser (NickSamples), thunder blast (bajko), Flyin
 mixes `phantom`, `summon`, `death` and `vortex`, listed below. The jailer's chains are links made
 from the first instants of Sword sound 1, struck one after another.
 
+## Campaign boss armour break (also `audio/sfx/boss_break/`)
+
+Made by the team with `tools/audio/make_campaign_break_sfx.py`: sounds already in the project,
+slowed, reversed, filtered, stacked and given a room (the echo is filtered noise). CC0: the Monster
+Cry (algoto, 565954), `spray.mp3` (BernzSed, 53413), Kenney's `impactPunch_heavy_001` and
+`fortress_heavy_hit`, and from `skills/License.txt` Sword sound 1 (Merrick079), swosh-22 (qubodup),
+swoosh-1 (lesaucisson), Fear Riser (NickSamples) and Flying Saucer fly-by (CCW3505). The rest are the
+team's own: `table_collapse`, `bulwark/`, `centipede/`, `combat/`, `defeat/wall_crumble` and the
+`skills/` mixes (ground pound, mirror crack, torrent drip, moon beat, eclipse).
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes
@@ -77,6 +87,11 @@ replace the slingshot fly-by as the tower arrow shot. `swing.wav` and `swing_fin
 layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `skills/License.txt`);
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
+
+## Skills of the arena's enemies (`audio/sfx/enemy/`)
+
+Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
 
 ## Centipede and wave cues (`audio/sfx/centipede/`)
 

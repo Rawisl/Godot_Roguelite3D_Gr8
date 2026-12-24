@@ -42,7 +42,7 @@ func _slam_if_near() -> bool:
 	_at_fortress = not at_hero
 	start_skill(&"slam")
 	face(keep.global_position if _at_fortress else hero().global_position)
-	act(&"slam", SLAM)
+	play_timed(&"slam", SLAM)
 	sfx(&"inf_golem_wind")
 	return true
 
@@ -62,14 +62,14 @@ func _tick_skill(delta: float) -> void:
 				_split()
 				skill = &"wedged"
 				skill_time = 0.0
-				act(&"wedged")
+				play_timed(&"wedged")
 		&"wedged":
 			if fmod(skill_time, 0.6) < delta:
 				Fx.embers(holder(), ahead(FISTS, 0.2), 8, 3.0)
 			if skill_time >= WEDGED:
 				skill = &"wrench"
 				skill_time = 0.0
-				act(&"wrench", WRENCH)
+				play_timed(&"wrench", WRENCH)
 				sfx(&"inf_golem_wrench")
 		&"wrench":
 			# The floor gives up its fists half way through the heave.

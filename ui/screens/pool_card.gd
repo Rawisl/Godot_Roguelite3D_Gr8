@@ -15,9 +15,9 @@ enum Look { DECK, SHELF }
 
 @export var deck_size := Vector2(144, 124)
 @export var shelf_size := Vector2(172, 206)
-@export var deck_icon := 62.0
+@export var deck_icon := 72.0
 @export var shelf_icon := 88.0
-@export var deck_name_size := 17
+@export var deck_name_size := 20
 @export var shelf_name_size := 20
 @export var rim_width := 4.0
 ## Colour over the wood of the card: dark, so that the icon and the name stand out.

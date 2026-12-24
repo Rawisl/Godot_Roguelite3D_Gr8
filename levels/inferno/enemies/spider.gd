@@ -49,7 +49,7 @@ func _pair_up() -> void:
 func _weave() -> void:
 	start_skill(&"weave")
 	face(mate.global_position)
-	act(&"weave")
+	play_timed(&"weave")
 
 
 func _tick_skill(_delta: float) -> void:

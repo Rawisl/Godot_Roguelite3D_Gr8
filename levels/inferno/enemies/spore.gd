@@ -39,7 +39,7 @@ func _spit_if_near() -> bool:
 	_spat = false
 	_target = hero().global_position
 	face(_target)
-	act(&"spit", SPIT)
+	play_timed(&"spit", SPIT)
 	sfx(&"inf_spore_inhale")
 	return true
 

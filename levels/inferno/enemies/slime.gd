@@ -64,7 +64,7 @@ func _hold_ground(delta: float) -> bool:
 			and _partner.skill == &"" and _partner.claimed == null:
 		_partner.claimed = self
 		start_skill(&"dive")
-		act(&"merge", 0.45)
+		play_timed(&"merge", 0.45)
 		sfx(&"inf_slime_leap")
 		return true
 	walk_to(_partner.global_position)
@@ -128,7 +128,7 @@ func swallow(other: Node) -> void:
 	other.absorbed()
 	_swell(SIZES[level - 1])
 	start_skill(&"gulp")
-	act(&"gulp", 0.7)
+	play_timed(&"gulp", 0.7)
 	sfx(&"inf_slime_merge")
 	Fx.ring(holder(), global_position, 0.8 + 0.4 * level)
 	Fx.embers(holder(), global_position + Vector3.UP * 0.5, 14, 4.0)

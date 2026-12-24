@@ -91,7 +91,7 @@ func _try_skill() -> void:
 	start_skill(&"charge")
 	_struck = false
 	face(prey.global_position)
-	act(&"charge", CHARGE)
+	play_timed(&"charge", CHARGE)
 	sfx(&"inf_flame_cast")
 	Fx.ring(holder(), global_position, 1.4, Fx.RED, CHARGE)
 	Fx.embers(holder(), global_position + Vector3.UP * 1.5, 14, 2.5, Fx.RED, CHARGE)
@@ -123,7 +123,7 @@ func _tick_charge(delta: float) -> void:
 	if skill_time - delta < CHARGE:
 		_land = _lead()
 		face(_land)
-		act(&"rush", RUSH)
+		play_timed(&"rush", RUSH)
 		sfx(&"inf_flame_throw")
 		warn_circle(&"inf_charge", _land, SLAM_RADIUS, RUSH)
 	if skill_time < CHARGE + RUSH:
@@ -134,7 +134,7 @@ func _tick_charge(delta: float) -> void:
 	if not _struck:
 		_struck = true
 		_warnings.clear()
-		act(&"slam", SLAM)
+		play_timed(&"slam", SLAM)
 		sfx(&"inf_slam")
 		var centre := global_position
 		Fx.blast(holder(), centre, SLAM_RADIUS)
@@ -164,7 +164,7 @@ func _swell() -> void:
 	scaled_damage = roundi(_base_damage * (1.0 + DAMAGE_GROWTH * fed))
 	_aura.amount = 16 + 8 * fed
 	start_skill(&"absorb")
-	act(&"absorb", ABSORB)
+	play_timed(&"absorb", ABSORB)
 
 
 func _tick_skill(delta: float) -> void:

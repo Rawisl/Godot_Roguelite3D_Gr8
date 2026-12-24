@@ -20,7 +20,7 @@ func _try_skill() -> void:
 		return
 	start_skill(&"wind")
 	face(hero().global_position)
-	act(&"wind", WIND)
+	play_timed(&"wind", WIND)
 	sfx(&"inf_golem_wind")
 
 
@@ -36,20 +36,20 @@ func _tick_skill(delta: float) -> void:
 			if skill_time >= WIND:
 				skill = &"throw"
 				skill_time = 0.0
-				act(&"throw", THROW)
+				play_timed(&"throw", THROW)
 		&"throw":
 			if skill_time >= LOOSE and _fists.is_empty():
 				_loose()
 			if skill_time >= THROW:
 				skill = &"handless"
 				skill_time = 0.0
-				act(&"handless")
+				play_timed(&"handless")
 		&"handless":
 			if _fists.all(func(fist: Variant) -> bool: return not is_instance_valid(fist)):
 				_fists.clear()
 				skill = &"catch"
 				skill_time = 0.0
-				act(&"catch", CATCH)
+				play_timed(&"catch", CATCH)
 				sfx(&"inf_fist_catch")
 				Fx.flash(holder(), ahead(0.8, 1.2), Fx.GOLD, 1.8)
 		&"catch":

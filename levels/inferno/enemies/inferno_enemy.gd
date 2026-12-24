@@ -84,7 +84,7 @@ func sfx(id: StringName, at := Vector3.INF) -> void:
 
 
 ## Plays clip from its start, to take seconds (0: at its own pace).
-func act(clip: StringName, seconds := 0.0) -> void:
+func play_timed(clip: StringName, seconds := 0.0) -> void:
 	if anim_player == null or not anim_player.has_animation(clip):
 		return
 	var speed := 1.0

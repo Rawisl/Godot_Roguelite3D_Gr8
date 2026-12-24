@@ -3,47 +3,12 @@
 
 [ext_resource type="Script" path="res://ui/screens/lesson_board.gd" id="1_board"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
-[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="3_castle"]
-[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="4_sign"]
 [ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="5_close"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="6_regular"]
 [ext_resource type="Texture2D" path="res://art/icons/ui/next_icon.svg" id="7_next"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
-
-[sub_resource type="StyleBoxFlat" id="arrow"]
-content_margin_left = 14.0
-content_margin_top = 14.0
-content_margin_right = 14.0
-content_margin_bottom = 14.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.92)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.7882, 0.6039, 0.2392, 1)
-corner_radius_top_left = 36
-corner_radius_top_right = 36
-corner_radius_bottom_right = 36
-corner_radius_bottom_left = 36
-corner_detail = 8
-
-[sub_resource type="StyleBoxFlat" id="arrow_hover"]
-content_margin_left = 14.0
-content_margin_top = 14.0
-content_margin_right = 14.0
-content_margin_bottom = 14.0
-bg_color = Color(0.2, 0.2, 0.24, 0.95)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.9294, 0.7216, 1)
-corner_radius_top_left = 36
-corner_radius_top_right = 36
-corner_radius_bottom_right = 36
-corner_radius_bottom_left = 36
-corner_detail = 8
 
 [node name="LessonBoard" type="Control"]
 texture_filter = 2
@@ -72,26 +37,22 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 16.0
-offset_right = -24.0
-offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_wood")
 theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
 
-[node name="CastleFrame" type="Control" parent="Case"]
+[node name="Frame" type="Panel" parent="Case"]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("3_castle")
+theme_type_variation = &"ChestFrame"
 
 [node name="Padding" type="MarginContainer" parent="Case"]
 layout_mode = 2
-theme_override_constants/margin_left = 100
-theme_override_constants/margin_top = 56
-theme_override_constants/margin_right = 100
-theme_override_constants/margin_bottom = 40
+theme_override_constants/margin_left = 112
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_right = 112
+theme_override_constants/margin_bottom = 160
 
 [node name="Content" type="VBoxContainer" parent="Case/Padding"]
 layout_mode = 2
@@ -100,17 +61,14 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Case/Padding/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
+custom_minimum_size = Vector2(510, 94)
 layout_mode = 2
-theme_type_variation = &"LightHeading"
-theme_override_colors/font_color = Color(1, 0.99, 0.93, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 36
+size_flags_horizontal = 4
+theme_type_variation = &"ChestSignWords"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HangingSign" type="Control" parent="Case/Padding/Content/Title"]
+[node name="HangingSign" type="Panel" parent="Case/Padding/Content/Title"]
 show_behind_parent = true
 layout_mode = 1
 anchors_preset = 15
@@ -119,7 +77,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("4_sign")
+theme_type_variation = &"ChestSign"
 
 [node name="Lead" type="Label" parent="Case/Padding/Content"]
 unique_name_in_owner = true
@@ -143,12 +101,8 @@ custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestIcon"
 theme_override_constants/icon_max_width = 36
-theme_override_styles/normal = SubResource("arrow")
-theme_override_styles/hover = SubResource("arrow_hover")
-theme_override_styles/pressed = SubResource("arrow_hover")
-theme_override_styles/focus = SubResource("arrow_hover")
-theme_override_styles/disabled = SubResource("arrow")
 icon = ExtResource("7_next")
 icon_alignment = 1
 
@@ -174,24 +128,18 @@ custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestIcon"
 theme_override_constants/icon_max_width = 36
-theme_override_styles/normal = SubResource("arrow")
-theme_override_styles/hover = SubResource("arrow_hover")
-theme_override_styles/pressed = SubResource("arrow_hover")
-theme_override_styles/focus = SubResource("arrow_hover")
-theme_override_styles/disabled = SubResource("arrow")
 icon = ExtResource("7_next")
 icon_alignment = 1
-
-[node name="Back" type="Button" parent="Case/Padding/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 60)
-layout_mode = 2
-size_flags_horizontal = 4
 
 [node name="Corner" type="Control" parent="Case"]
 layout_mode = 2
 mouse_filter = 2
+
+[node name="Back" parent="Case/Corner" instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="Close" type="Button" parent="Case/Corner"]
 unique_name_in_owner = true

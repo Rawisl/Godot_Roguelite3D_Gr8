@@ -100,9 +100,13 @@ signal telegraph_started(kind: StringName, position: Vector3, radius: float, dur
 ## reach long, laid from origin along forward, filling until the hit in duration game seconds.
 signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		arc_deg: float, width: float, duration: float)
+## A telegraph_started with a safe middle: only the ground between inner and radius is struck.
+signal band_telegraph_started(kind: StringName, position: Vector3, inner: float, radius: float, duration: float)
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
+## The strip or cone of this kind laid at this position turns to forward while its attack still aims.
+signal telegraph_turned(kind: StringName, position: Vector3, forward: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated

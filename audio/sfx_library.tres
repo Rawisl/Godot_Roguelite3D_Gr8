@@ -81,6 +81,44 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/enemy_siege_3.wav" id="combat_enemy_siege_3"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/boss_enraged.wav" id="combat_boss_enraged"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/stomp_windup.wav" id="combat_stomp_windup"]
+[ext_resource type="AudioStream" uid="uid://blnu44b2ucnng" path="res://audio/sfx/enemy/grunt_windup.wav" id="enemy_grunt_windup"]
+[ext_resource type="AudioStream" uid="uid://dkydedbllv35x" path="res://audio/sfx/enemy/grunt_slash.wav" id="enemy_grunt_slash"]
+[ext_resource type="AudioStream" uid="uid://c22gu8a6l404m" path="res://audio/sfx/enemy/grunt_stab.wav" id="enemy_grunt_stab"]
+[ext_resource type="AudioStream" uid="uid://bm3d8f3iewtjg" path="res://audio/sfx/enemy/archer_draw.wav" id="enemy_archer_draw"]
+[ext_resource type="AudioStream" uid="uid://b4d48w811b206" path="res://audio/sfx/enemy/archer_loose.wav" id="enemy_archer_loose"]
+[ext_resource type="AudioStream" uid="uid://b0l0jw0msflgv" path="res://audio/sfx/enemy/archer_volley_1.wav" id="enemy_archer_volley_1"]
+[ext_resource type="AudioStream" uid="uid://blrr3b8tap70b" path="res://audio/sfx/enemy/archer_volley_2.wav" id="enemy_archer_volley_2"]
+[ext_resource type="AudioStream" uid="uid://ch7xrvqnw55nv" path="res://audio/sfx/enemy/sniper_draw.wav" id="enemy_sniper_draw"]
+[ext_resource type="AudioStream" uid="uid://r0yyjac3rync" path="res://audio/sfx/enemy/sniper_lock.wav" id="enemy_sniper_lock"]
+[ext_resource type="AudioStream" uid="uid://c3selcfw0gkqx" path="res://audio/sfx/enemy/sniper_shot.wav" id="enemy_sniper_shot"]
+[ext_resource type="AudioStream" uid="uid://plvcm318ybd" path="res://audio/sfx/enemy/assassin_gather.wav" id="enemy_assassin_gather"]
+[ext_resource type="AudioStream" uid="uid://bs2vm5vc047o5" path="res://audio/sfx/enemy/assassin_dash.wav" id="enemy_assassin_dash"]
+[ext_resource type="AudioStream" uid="uid://d5q36s7i8t86" path="res://audio/sfx/enemy/bomber_fuse.wav" id="enemy_bomber_fuse"]
+[ext_resource type="AudioStream" uid="uid://b5sr8eeqnp2qp" path="res://audio/sfx/enemy/bomber_leap.wav" id="enemy_bomber_leap"]
+[ext_resource type="AudioStream" uid="uid://b35t55dr8l3bq" path="res://audio/sfx/enemy/bomber_dud.wav" id="enemy_bomber_dud"]
+[ext_resource type="AudioStream" uid="uid://dfskg0i3718i0" path="res://audio/sfx/enemy/bomb_throw.wav" id="enemy_bomb_throw"]
+[ext_resource type="AudioStream" uid="uid://doqtjavgy72vl" path="res://audio/sfx/enemy/fire_burst.wav" id="enemy_fire_burst"]
+[ext_resource type="AudioStream" uid="uid://bf0ulgmc4j8up" path="res://audio/sfx/enemy/cluster_split.wav" id="enemy_cluster_split"]
+[ext_resource type="AudioStream" uid="uid://c0um638qlf40b" path="res://audio/sfx/enemy/seed_ticks.wav" id="enemy_seed_ticks"]
+[ext_resource type="AudioStream" uid="uid://be6g8ehkel5im" path="res://audio/sfx/enemy/seed_pop_1.wav" id="enemy_seed_pop_1"]
+[ext_resource type="AudioStream" uid="uid://gribrbriytm3" path="res://audio/sfx/enemy/seed_pop_2.wav" id="enemy_seed_pop_2"]
+[ext_resource type="AudioStream" uid="uid://deatbw60tpfb5" path="res://audio/sfx/enemy/seed_pop_3.wav" id="enemy_seed_pop_3"]
+[ext_resource type="AudioStream" uid="uid://dkvsraq07pbrg" path="res://audio/sfx/enemy/rider_rear.wav" id="enemy_rider_rear"]
+[ext_resource type="AudioStream" uid="uid://d1ntbtok24o11" path="res://audio/sfx/enemy/rider_charge.wav" id="enemy_rider_charge"]
+[ext_resource type="AudioStream" uid="uid://btjqifiksf62j" path="res://audio/sfx/enemy/rider_hit.wav" id="enemy_rider_hit"]
+[ext_resource type="AudioStream" uid="uid://f1wad0s2nspj" path="res://audio/sfx/enemy/rider_slash.wav" id="enemy_rider_slash"]
+[ext_resource type="AudioStream" uid="uid://cw6ibuneuoccm" path="res://audio/sfx/enemy/phantom_rise.wav" id="enemy_phantom_rise"]
+[ext_resource type="AudioStream" uid="uid://cbnab803dnwje" path="res://audio/sfx/enemy/phantom_charge.wav" id="enemy_phantom_charge"]
+[ext_resource type="AudioStream" uid="uid://cfmwwkiggoumw" path="res://audio/sfx/enemy/scythe_throw.wav" id="enemy_scythe_throw"]
+[ext_resource type="AudioStream" uid="uid://calceb5vdorrb" path="res://audio/sfx/enemy/scythe_fly.wav" id="enemy_scythe_fly"]
+[ext_resource type="AudioStream" uid="uid://dbwmm55tllkct" path="res://audio/sfx/enemy/scythe_catch.wav" id="enemy_scythe_catch"]
+[ext_resource type="AudioStream" uid="uid://ce2vlo2wcnxqv" path="res://audio/sfx/enemy/guard_up.wav" id="enemy_guard_up"]
+[ext_resource type="AudioStream" uid="uid://bmmdas6834iv0" path="res://audio/sfx/enemy/guard_break.wav" id="enemy_guard_break"]
+[ext_resource type="AudioStream" uid="uid://c16cdc5q6ti41" path="res://audio/sfx/enemy/brute_raise.wav" id="enemy_brute_raise"]
+[ext_resource type="AudioStream" uid="uid://dj2fnciy6mvj6" path="res://audio/sfx/enemy/brute_shock.wav" id="enemy_brute_shock"]
+[ext_resource type="AudioStream" uid="uid://cjry7lyr2tjd2" path="res://audio/sfx/enemy/knight_invuln.wav" id="enemy_knight_invuln"]
+[ext_resource type="AudioStream" uid="uid://rl3i1e40bqor" path="res://audio/sfx/enemy/knight_ward.wav" id="enemy_knight_ward"]
+[ext_resource type="AudioStream" uid="uid://cccjt25eyytpf" path="res://audio/sfx/enemy/ward_break.wav" id="enemy_ward_break"]
 [ext_resource type="AudioStream" path="res://audio/sfx/siege/take.wav" id="siege_file_take"]
 [ext_resource type="AudioStream" path="res://audio/sfx/siege/leave.wav" id="siege_file_leave"]
 [ext_resource type="AudioStream" path="res://audio/sfx/siege/launch_1.wav" id="siege_file_launch_1"]
@@ -710,6 +748,288 @@ volume_db = -12.0
 priority = 0
 variants = Array[AudioStream]([ExtResource("combat_enemy_siege_2"), ExtResource("combat_enemy_siege_3")])
 min_gap = 0.25
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_grunt_windup"]
+script = ExtResource("1_entry")
+id = &"grunt_windup"
+stream = ExtResource("enemy_grunt_windup")
+volume_db = -15.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_grunt_slash"]
+script = ExtResource("1_entry")
+id = &"grunt_slash"
+stream = ExtResource("enemy_grunt_slash")
+volume_db = -9.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_grunt_stab"]
+script = ExtResource("1_entry")
+id = &"grunt_stab"
+stream = ExtResource("enemy_grunt_stab")
+volume_db = -9.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_archer_draw"]
+script = ExtResource("1_entry")
+id = &"archer_draw"
+stream = ExtResource("enemy_archer_draw")
+volume_db = -13.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_archer_loose"]
+script = ExtResource("1_entry")
+id = &"archer_loose"
+stream = ExtResource("enemy_archer_loose")
+volume_db = -10.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_archer_volley"]
+script = ExtResource("1_entry")
+id = &"archer_volley"
+stream = ExtResource("enemy_archer_volley_1")
+volume_db = -8.0
+priority = 1
+variants = Array[AudioStream]([ExtResource("enemy_archer_volley_2")])
+max_instances = 2
+
+[sub_resource type="Resource" id="es_sniper_draw"]
+script = ExtResource("1_entry")
+id = &"sniper_draw"
+stream = ExtResource("enemy_sniper_draw")
+volume_db = -12.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_sniper_lock"]
+script = ExtResource("1_entry")
+id = &"sniper_lock"
+stream = ExtResource("enemy_sniper_lock")
+volume_db = -7.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_sniper_shot"]
+script = ExtResource("1_entry")
+id = &"sniper_shot"
+stream = ExtResource("enemy_sniper_shot")
+volume_db = -6.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_assassin_gather"]
+script = ExtResource("1_entry")
+id = &"assassin_gather"
+stream = ExtResource("enemy_assassin_gather")
+volume_db = -12.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_assassin_dash"]
+script = ExtResource("1_entry")
+id = &"assassin_dash"
+stream = ExtResource("enemy_assassin_dash")
+volume_db = -8.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_bomber_fuse"]
+script = ExtResource("1_entry")
+id = &"bomber_fuse"
+stream = ExtResource("enemy_bomber_fuse")
+volume_db = -12.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_bomber_leap"]
+script = ExtResource("1_entry")
+id = &"bomber_leap"
+stream = ExtResource("enemy_bomber_leap")
+volume_db = -11.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_bomber_dud"]
+script = ExtResource("1_entry")
+id = &"bomber_dud"
+stream = ExtResource("enemy_bomber_dud")
+volume_db = -12.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_bomb_throw"]
+script = ExtResource("1_entry")
+id = &"bomb_throw"
+stream = ExtResource("enemy_bomb_throw")
+volume_db = -11.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_fire_burst"]
+script = ExtResource("1_entry")
+id = &"fire_burst"
+stream = ExtResource("enemy_fire_burst")
+volume_db = -7.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_cluster_split"]
+script = ExtResource("1_entry")
+id = &"cluster_split"
+stream = ExtResource("enemy_cluster_split")
+volume_db = -7.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_seed_ticks"]
+script = ExtResource("1_entry")
+id = &"seed_ticks"
+stream = ExtResource("enemy_seed_ticks")
+volume_db = -13.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_seed_pop"]
+script = ExtResource("1_entry")
+id = &"seed_pop"
+stream = ExtResource("enemy_seed_pop_1")
+volume_db = -9.0
+variants = Array[AudioStream]([ExtResource("enemy_seed_pop_2"), ExtResource("enemy_seed_pop_3")])
+max_instances = 4
+crowd = true
+
+[sub_resource type="Resource" id="es_rider_rear"]
+script = ExtResource("1_entry")
+id = &"rider_rear"
+stream = ExtResource("enemy_rider_rear")
+volume_db = -10.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_rider_charge"]
+script = ExtResource("1_entry")
+id = &"rider_charge"
+stream = ExtResource("enemy_rider_charge")
+volume_db = -8.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_rider_hit"]
+script = ExtResource("1_entry")
+id = &"rider_hit"
+stream = ExtResource("enemy_rider_hit")
+volume_db = -6.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_rider_slash"]
+script = ExtResource("1_entry")
+id = &"rider_slash"
+stream = ExtResource("enemy_rider_slash")
+volume_db = -8.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_phantom_rise"]
+script = ExtResource("1_entry")
+id = &"phantom_rise"
+stream = ExtResource("enemy_phantom_rise")
+volume_db = -10.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_phantom_charge"]
+script = ExtResource("1_entry")
+id = &"phantom_charge"
+stream = ExtResource("enemy_phantom_charge")
+volume_db = -9.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_scythe_throw"]
+script = ExtResource("1_entry")
+id = &"scythe_throw"
+stream = ExtResource("enemy_scythe_throw")
+volume_db = -9.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_scythe_fly"]
+script = ExtResource("1_entry")
+id = &"scythe_fly"
+stream = ExtResource("enemy_scythe_fly")
+volume_db = -11.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_scythe_catch"]
+script = ExtResource("1_entry")
+id = &"scythe_catch"
+stream = ExtResource("enemy_scythe_catch")
+volume_db = -11.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_guard_up"]
+script = ExtResource("1_entry")
+id = &"guard_up"
+stream = ExtResource("enemy_guard_up")
+volume_db = -9.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_guard_break"]
+script = ExtResource("1_entry")
+id = &"guard_break"
+stream = ExtResource("enemy_guard_break")
+volume_db = -6.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_brute_raise"]
+script = ExtResource("1_entry")
+id = &"brute_raise"
+stream = ExtResource("enemy_brute_raise")
+volume_db = -9.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_brute_shock"]
+script = ExtResource("1_entry")
+id = &"brute_shock"
+stream = ExtResource("enemy_brute_shock")
+volume_db = -4.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_knight_invuln"]
+script = ExtResource("1_entry")
+id = &"knight_invuln"
+stream = ExtResource("enemy_knight_invuln")
+volume_db = -10.0
+max_instances = 2
+crowd = true
+
+[sub_resource type="Resource" id="es_knight_ward"]
+script = ExtResource("1_entry")
+id = &"knight_ward"
+stream = ExtResource("enemy_knight_ward")
+volume_db = -8.0
+priority = 1
+max_instances = 2
+
+[sub_resource type="Resource" id="es_ward_break"]
+script = ExtResource("1_entry")
+id = &"ward_break"
+stream = ExtResource("enemy_ward_break")
+volume_db = -10.0
 max_instances = 2
 crowd = true
 
@@ -1502,4 +1822,4 @@ max_instances = 3
 
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble"), SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("h0"), SubResource("h1"), SubResource("h2"), SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("en0"), SubResource("en1"), SubResource("en2"), SubResource("entry_siege_take"), SubResource("entry_siege_leave"), SubResource("entry_siege_launch"), SubResource("entry_siege_impact"), SubResource("entry_siege_wind"), SubResource("entry_siege_ready"), SubResource("entry_siege_break"), SubResource("entry_siege_mended"), SubResource("entry_siege_hammer"), SubResource("entry_siege_roll"), SubResource("entry_siege_ram"), SubResource("entry_inf_atk_slime"), SubResource("entry_inf_atk_spider"), SubResource("entry_inf_atk_beetle"), SubResource("entry_inf_atk_crab"), SubResource("entry_inf_atk_wasp"), SubResource("entry_inf_atk_wolf"), SubResource("entry_inf_atk_spore"), SubResource("entry_inf_atk_golem"), SubResource("entry_inf_atk_spirit"), SubResource("entry_inf_atk_furnace"), SubResource("entry_inf_atk_lava"), SubResource("entry_inf_atk_basalt"), SubResource("entry_inf_die_small"), SubResource("entry_inf_die_slime"), SubResource("entry_inf_die_bug"), SubResource("entry_inf_die_beast"), SubResource("entry_inf_die_stone"), SubResource("entry_inf_die_spirit"), SubResource("entry_inf_step_heavy"), SubResource("entry_inf_burn"), SubResource("entry_inf_blast"), SubResource("entry_inf_slime_leap"), SubResource("entry_inf_slime_merge"), SubResource("entry_inf_thread"), SubResource("entry_inf_gather"), SubResource("entry_inf_ball_roll"), SubResource("entry_inf_ball_kick"), SubResource("entry_inf_wasp_aim"), SubResource("entry_inf_wasp_dive"), SubResource("entry_inf_sting"), SubResource("entry_inf_wasp_stuck"), SubResource("entry_inf_wolf_howl"), SubResource("entry_inf_wolf_split"), SubResource("entry_inf_wolf_growl"), SubResource("entry_inf_wolf_pounce"), SubResource("entry_inf_wolf_fade"), SubResource("entry_inf_wolf_yelp"), SubResource("entry_inf_spore_inhale"), SubResource("entry_inf_spore_spit"), SubResource("entry_inf_spore_splat"), SubResource("entry_inf_crab_snap"), SubResource("entry_inf_crab_grab"), SubResource("entry_inf_crab_squeeze"), SubResource("entry_inf_golem_wind"), SubResource("entry_inf_fist_launch"), SubResource("entry_inf_fist_hit"), SubResource("entry_inf_fist_catch"), SubResource("entry_inf_absorb"), SubResource("entry_inf_grow"), SubResource("entry_inf_flame_cast"), SubResource("entry_inf_flame_throw"), SubResource("entry_inf_flame_land"), SubResource("entry_inf_orbs"), SubResource("entry_inf_orb_burst"), SubResource("entry_inf_golem_wrench"), SubResource("entry_inf_fissure"), SubResource("entry_inf_fissure_step"), SubResource("entry_inf_challenge"), SubResource("entry_inf_ring"), SubResource("entry_inf_ring_touch"), SubResource("entry_inf_swing_heavy"), SubResource("entry_inf_slam"), SubResource("entry_inf_clank"), SubResource("entry_inf_crack"), SubResource("entry_inf_golem_curl"), SubResource("entry_inf_golem_roll"), SubResource("entry_inf_golem_storm"), SubResource("entry_inf_golem_whirl"), SubResource("entry_inf_golem_fling"), SubResource("entry_inf_golem_land")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_result_clash_left"), SubResource("entry_result_clash_right"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat"), SubResource("entry_gate_ram"), SubResource("entry_gate_burst"), SubResource("entry_invader_roar"), SubResource("entry_war_horn"), SubResource("entry_horde_march"), SubResource("entry_defeat_drums"), SubResource("entry_wall_crumble"), SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("h0"), SubResource("h1"), SubResource("h2"), SubResource("w0"), SubResource("w1"), SubResource("w2"), SubResource("en0"), SubResource("en1"), SubResource("en2"), SubResource("entry_siege_take"), SubResource("entry_siege_leave"), SubResource("entry_siege_launch"), SubResource("entry_siege_impact"), SubResource("entry_siege_wind"), SubResource("entry_siege_ready"), SubResource("entry_siege_break"), SubResource("entry_siege_mended"), SubResource("entry_siege_hammer"), SubResource("entry_siege_roll"), SubResource("entry_siege_ram"), SubResource("entry_inf_atk_slime"), SubResource("entry_inf_atk_spider"), SubResource("entry_inf_atk_beetle"), SubResource("entry_inf_atk_crab"), SubResource("entry_inf_atk_wasp"), SubResource("entry_inf_atk_wolf"), SubResource("entry_inf_atk_spore"), SubResource("entry_inf_atk_golem"), SubResource("entry_inf_atk_spirit"), SubResource("entry_inf_atk_furnace"), SubResource("entry_inf_atk_lava"), SubResource("entry_inf_atk_basalt"), SubResource("entry_inf_die_small"), SubResource("entry_inf_die_slime"), SubResource("entry_inf_die_bug"), SubResource("entry_inf_die_beast"), SubResource("entry_inf_die_stone"), SubResource("entry_inf_die_spirit"), SubResource("entry_inf_step_heavy"), SubResource("entry_inf_burn"), SubResource("entry_inf_blast"), SubResource("entry_inf_slime_leap"), SubResource("entry_inf_slime_merge"), SubResource("entry_inf_thread"), SubResource("entry_inf_gather"), SubResource("entry_inf_ball_roll"), SubResource("entry_inf_ball_kick"), SubResource("entry_inf_wasp_aim"), SubResource("entry_inf_wasp_dive"), SubResource("entry_inf_sting"), SubResource("entry_inf_wasp_stuck"), SubResource("entry_inf_wolf_howl"), SubResource("entry_inf_wolf_split"), SubResource("entry_inf_wolf_growl"), SubResource("entry_inf_wolf_pounce"), SubResource("entry_inf_wolf_fade"), SubResource("entry_inf_wolf_yelp"), SubResource("entry_inf_spore_inhale"), SubResource("entry_inf_spore_spit"), SubResource("entry_inf_spore_splat"), SubResource("entry_inf_crab_snap"), SubResource("entry_inf_crab_grab"), SubResource("entry_inf_crab_squeeze"), SubResource("entry_inf_golem_wind"), SubResource("entry_inf_fist_launch"), SubResource("entry_inf_fist_hit"), SubResource("entry_inf_fist_catch"), SubResource("entry_inf_absorb"), SubResource("entry_inf_grow"), SubResource("entry_inf_flame_cast"), SubResource("entry_inf_flame_throw"), SubResource("entry_inf_flame_land"), SubResource("entry_inf_orbs"), SubResource("entry_inf_orb_burst"), SubResource("entry_inf_golem_wrench"), SubResource("entry_inf_fissure"), SubResource("entry_inf_fissure_step"), SubResource("entry_inf_challenge"), SubResource("entry_inf_ring"), SubResource("entry_inf_ring_touch"), SubResource("entry_inf_swing_heavy"), SubResource("entry_inf_slam"), SubResource("entry_inf_clank"), SubResource("entry_inf_crack"), SubResource("entry_inf_golem_curl"), SubResource("entry_inf_golem_roll"), SubResource("entry_inf_golem_storm"), SubResource("entry_inf_golem_whirl"), SubResource("entry_inf_golem_fling"), SubResource("entry_inf_golem_land"), SubResource("es_grunt_windup"), SubResource("es_grunt_slash"), SubResource("es_grunt_stab"), SubResource("es_archer_draw"), SubResource("es_archer_loose"), SubResource("es_archer_volley"), SubResource("es_sniper_draw"), SubResource("es_sniper_lock"), SubResource("es_sniper_shot"), SubResource("es_assassin_gather"), SubResource("es_assassin_dash"), SubResource("es_bomber_fuse"), SubResource("es_bomber_leap"), SubResource("es_bomber_dud"), SubResource("es_bomb_throw"), SubResource("es_fire_burst"), SubResource("es_cluster_split"), SubResource("es_seed_ticks"), SubResource("es_seed_pop"), SubResource("es_rider_rear"), SubResource("es_rider_charge"), SubResource("es_rider_hit"), SubResource("es_rider_slash"), SubResource("es_phantom_rise"), SubResource("es_phantom_charge"), SubResource("es_scythe_throw"), SubResource("es_scythe_fly"), SubResource("es_scythe_catch"), SubResource("es_guard_up"), SubResource("es_guard_break"), SubResource("es_brute_raise"), SubResource("es_brute_shock"), SubResource("es_knight_invuln"), SubResource("es_knight_ward"), SubResource("es_ward_break")])

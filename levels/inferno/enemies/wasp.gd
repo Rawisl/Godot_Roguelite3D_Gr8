@@ -49,7 +49,7 @@ func _hold_ground(_delta: float) -> bool:
 func _line_up(target: Node3D) -> void:
 	start_skill(&"aim")
 	face(target.global_position)
-	act(&"aim")
+	play_timed(&"aim")
 	sfx(&"inf_wasp_aim")
 
 
@@ -68,7 +68,7 @@ func _tick_skill(delta: float) -> void:
 				_warnings.clear()
 				skill = &"dive"
 				skill_time = 0.0
-				act(&"dive", DIVE)
+				play_timed(&"dive", DIVE)
 				sfx(&"inf_wasp_dive")
 				Blow.needle(holder(), ahead(0.6, 1.0), rotation.y, 2.4, Fx.GOLD)
 		&"dive":
@@ -85,7 +85,7 @@ func _tick_skill(delta: float) -> void:
 				velocity = Vector3.ZERO
 				skill = &"rise"
 				skill_time = 0.0
-				act(&"walk")
+				play_timed(&"walk")
 		&"rise":
 			set_model_height(lerpf(-0.1, 0.5, skill_time / RISE))
 			if skill_time >= RISE:
@@ -118,7 +118,7 @@ func _stick() -> void:
 	velocity = Vector3.ZERO
 	_warnings.clear()
 	set_model_height(0.0)
-	act(&"stuck")
+	play_timed(&"stuck")
 	sfx(&"inf_sting")
 	Fx.flash(holder(), ahead(0.8, 1.2), Fx.GOLD, 1.1, 0.14)
 	Fx.rocks(holder(), ahead(0.8, 1.2), 5, 1.2, 0.18, global_position.y)
@@ -128,7 +128,7 @@ func _stick() -> void:
 func _pull_free() -> void:
 	skill = &"pull"
 	skill_time = 0.0
-	act(&"pull", PULL)
+	play_timed(&"pull", PULL)
 
 
 func get_untyped_resist() -> float:

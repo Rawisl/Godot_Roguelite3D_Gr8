@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c8r7v3gytjnjc"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_fire_zone.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_fire_pool"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.95, 0.22, 0.08, 0.65)
+shader_parameter/rim_color = Color(1, 0.32, 0.16, 0.95)
+shader_parameter/dark_color = Color(0.42, 0.02, 0.02, 0.5)
+shader_parameter/rim_width = 0.18
+shader_parameter/edge_softness = null
+shader_parameter/noise_scale = null
+shader_parameter/drift_speed = null
+shader_parameter/flicker_hz = null
+shader_parameter/flicker_amount = null
+shader_parameter/radius = null
+shader_parameter/game_time = null
+shader_parameter/flicker = null
+shader_parameter/fade = null

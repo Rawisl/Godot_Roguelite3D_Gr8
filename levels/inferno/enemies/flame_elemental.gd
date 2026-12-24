@@ -84,6 +84,7 @@ func _physics_process(delta: float) -> void:
 
 ## Removed without dying (a wave cleared away, the run left) takes them too.
 func _exit_tree() -> void:
+	super()
 	_drop_balls()
 
 
@@ -102,14 +103,14 @@ func _volley() -> bool:
 			return false
 		start_skill(&"summon")
 		face(hero().global_position)
-		act(&"summon", SUMMON)
+		play_timed(&"summon", SUMMON)
 		sfx(&"inf_orbs")
 		return true
 	if _next_ball > 0.0:
 		return false
 	start_skill(&"fling")
 	face(hero().global_position)
-	act(&"fling", FLING)
+	play_timed(&"fling", FLING)
 	return true
 
 
@@ -134,7 +135,7 @@ func _lead(seconds: float) -> Vector3:
 func _execute_attack_action() -> void:
 	if current_target == null or not is_instance_valid(current_target) or not _is_target_valid(current_target):
 		return
-	act(&"shoot")
+	play_timed(&"shoot")
 	var from := ahead(HAND.x, HAND.y)
 	var aim := current_target.global_position
 	if current_target is CharacterBody3D or current_target is StaticBody3D:
@@ -186,7 +187,7 @@ func _hold_ground(delta: float) -> bool:
 		if _ally != null:
 			start_skill(&"cast")
 			face(_ally.global_position)
-			act(&"cast", CAST)
+			play_timed(&"cast", CAST)
 			sfx(&"inf_flame_cast")
 			return true
 		skill_cooldown = 0.6
@@ -262,7 +263,7 @@ func _tick_skill(delta: float) -> void:
 			else:
 				# The next of the burst.
 				skill_time = 0.0
-				act(&"fling", FLING)
+				play_timed(&"fling", FLING)
 		return
 	if _ally != null and is_instance_valid(_ally) and skill_time < RELEASE:
 		face(_ally.global_position)

@@ -26,12 +26,12 @@ func _try_skill() -> void:
 			and get_tree().get_first_node_in_group(&"inferno_arena") == null:
 		start_skill(&"challenge")
 		face(hero().global_position)
-		act(&"challenge", CHALLENGE)
+		play_timed(&"challenge", CHALLENGE)
 		sfx(&"inf_challenge")
 	elif hero_within(3.2) != null:
 		start_skill(&"combo")
 		face(hero().global_position)
-		act(&"combo", COMBO)
+		play_timed(&"combo", COMBO)
 		_struck = 0
 
 
@@ -82,5 +82,6 @@ func is_steady() -> bool:
 
 
 func _exit_tree() -> void:
+	super()
 	if arena != null and is_instance_valid(arena):
 		arena.close()
