@@ -15,6 +15,8 @@ func test_alone() -> void:
 		await clean()
 		await put_commander(at(30.0, LANE))
 		boss = spawn_boss(&"sacrifice_hierophant", at(37.0, LANE), false, 1) as SacrificeHierophant
+		# With this one the thirty picks or so of the three stages come upon nearly every move.
+		boss.set_ai_seed(11)
 		set_hp_share(boss, share)
 		var used := {}
 		boss.move_started.connect(func(id: StringName) -> void:
