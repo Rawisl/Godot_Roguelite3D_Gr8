@@ -367,6 +367,9 @@ var blast_pending: bool = false
 var _blast_telegraph_pos: Vector3 = Vector3.ZERO
 ## Sent when the blast of this unit has dealt its damage.
 signal blast_done
+## True from the first blow of this unit that lands, on the commander or on a structure. A stealth unit is in the
+## open from then on.
+var has_struck: bool = false
 ## The one-hit ward came on or was used up, for whatever draws it.
 signal ward_changed(on: bool)
 ## True while the next hit is taken whole by a ward (grant_ward).
@@ -620,9 +623,9 @@ func is_hidden_from_towers() -> bool:
 	return besieging or is_in_stealth()
 
 
-## True for a stealth unit, except within stealth_reveal_radius of the commander.
+## True for a stealth unit until its first blow lands, except within stealth_reveal_radius of the commander.
 func is_in_stealth() -> bool:
-	if data == null or not data.is_stealth:
+	if data == null or not data.is_stealth or has_struck:
 		return false
 	if data.stealth_reveal_radius <= 0.0 or not is_inside_tree():
 		return true
@@ -2271,6 +2274,7 @@ func _execute_melee_strike() -> void:
 		if _is_charger() and current_target.is_in_group(&"commander"):
 			kb_force = 0.0
 		var info := DamageInfo.new(dmg, dmg_type, self, kb_force, hit_dir)
+		has_struck = true
 		current_target.take_damage(info)
 		if not at_hero:
 			_sound_attack(&"enemy_siege")

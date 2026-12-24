@@ -415,3 +415,17 @@ Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đ
 ### Số liệu
 - Chưa chạy bot sau đổi.
 
+## 2026-12-24: Sát thủ đánh trúng là mất tàng hình, Kiếm Vũ tự nhắm trên điện thoại
+
+### Lý do
+- Góp ý chơi thử: Sát thủ đứng chém thành mà tháp vẫn không bắn được; Kiếm Vũ trên điện thoại đứng yên nếu không chạm sân.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tàng hình của Sát thủ | `entities/enemy/enemy.gd` (`has_struck`) | luôn ẩn khi cách Chỉ huy hơn 6 m | mất hẳn từ đòn đầu tiên trúng Chỉ huy, tháp hoặc thành |
+| Ngắm của Kiếm Vũ trên điện thoại | `art/vfx/skill_fx_manager.gd` (`_rain_aim`) | đứng yên tới khi chạm sân | tự tìm kẻ địch trong 12 m, ngón tay đặt trên sân thì theo ngón tay |
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
