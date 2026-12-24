@@ -96,6 +96,10 @@ replace them before the game is released.**
 three more reference videos; the swings are laid over our own `swing.wav`. **The same goes for them:
 author and licence unknown, get permission or replace them before the game is released.**
 
+`twin_*.wav` (the twin blades) and `demon_*.wav` (Ma Kiếm) are cut the same way from the sound tracks of
+more reference videos, over our own `swing.wav`. **Author and licence unknown here too: get permission or
+replace them before the game is released.**
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no
