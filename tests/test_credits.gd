@@ -2,8 +2,8 @@ extends Node
 ## Credits: every folder that ships a licence file is credited, Kevin MacLeod's CC BY tracks keep
 ## their exact attribution, CREDITS.md names the same assets as the screen, every text key of the
 ## screen exists, and the dialog opens from the menu, scrolls on its own (not with Reduced
-## motion), pauses when scrolled by hand, lets the wheel through its gaps and closes with Close,
-## Back and Esc. Headless: checks and quits.
+## motion), pauses when scrolled by hand, lets the wheel through its gaps and closes with Close
+## and Esc. Headless: checks and quits.
 
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 ## Licence file names, compared lower case.
@@ -111,8 +111,10 @@ func _ready() -> void:
 	dialog = CREDITS_SCENE.instantiate()
 	add_child(dialog)
 	await get_tree().process_frame
-	(dialog.get_node("%Back") as Button).pressed.emit()
-	_check("Back closes it", dialog.is_queued_for_deletion())
+	_check("Close has the focus when it opens", (dialog.get_node("%Close") as Button).has_focus())
+	_check("Close is the only button to leave with", dialog.get_node_or_null("%Back") == null)
+	dialog.cancel()
+	_check("Esc closes it", dialog.is_queued_for_deletion())
 	await get_tree().process_frame
 	dialog = CREDITS_SCENE.instantiate()
 	add_child(dialog)

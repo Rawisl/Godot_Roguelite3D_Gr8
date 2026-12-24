@@ -20,7 +20,7 @@ var unread := 0:
 
 func _draw() -> void:
 	var center := size * 0.5
-	var gold := gold_active if is_hovered() or has_focus() else gold_idle
+	var gold := gold_active if is_hovered() or has_focus(true) else gold_idle
 	draw_set_transform(center, 0, Vector2.ONE)
 	if draw_notice_glyph:
 		draw_colored_polygon(PackedVector2Array([Vector2(0,-16),Vector2(5,-11),Vector2(2,4),Vector2(0,7),Vector2(-2,4),Vector2(-5,-11)]), gold)

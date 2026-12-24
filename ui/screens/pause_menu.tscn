@@ -68,7 +68,6 @@ theme_override_fonts/font = SubResource("PauseBold")
 theme_override_font_sizes/font_size = 46
 text = "menu.resume"
 script = ExtResource("3_button")
-stain = Color(0.83,0.62,0.33,1)
 symbol = 0
 points_left = false
 
@@ -85,7 +84,6 @@ theme_override_fonts/font = SubResource("PauseBold")
 theme_override_font_sizes/font_size = 40
 text = "menu.settings"
 script = ExtResource("3_button")
-stain = Color(0.37,0.39,0.31,1)
 symbol = 3
 points_left = true
 
@@ -102,7 +100,6 @@ theme_override_fonts/font = SubResource("PauseBold")
 theme_override_font_sizes/font_size = 40
 text = "menu.encyclopedia"
 script = ExtResource("3_button")
-stain = Color(0.42,0.36,0.27,1)
 symbol = 4
 points_left = false
 
@@ -119,7 +116,6 @@ theme_override_fonts/font = SubResource("PauseBold")
 theme_override_font_sizes/font_size = 40
 text = "menu.abandon"
 script = ExtResource("3_button")
-stain = Color(0.48,0.33,0.24,1)
 symbol = 4
 points_left = true
 
@@ -136,6 +132,5 @@ theme_override_fonts/font = SubResource("PauseBold")
 theme_override_font_sizes/font_size = 40
 text = "menu.quit"
 script = ExtResource("3_button")
-stain = Color(0.38,0.31,0.24,1)
 symbol = 4
 points_left = false

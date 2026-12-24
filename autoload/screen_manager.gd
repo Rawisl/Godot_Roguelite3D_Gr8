@@ -1,8 +1,10 @@
 extends CanvasLayer
 ## Switches screens with a fade and owns the system dialog layer.
-## Screens that support Back implement go_back(); Esc calls the same function
+## Screens that support Back implement go_back(); Esc calls the same function. A go_back that returns
+## false had nothing of its own to close, and Esc goes on to the page open over the screen.
 ## Dialogs that support Esc implement cancel(); otherwise they are freed.
 ## A save problem found while loading at start, before this node listens, is shown once after the first screen change.
+## Where a finger is the pointer, focus that code puts on a button is not drawn: see _hide_focus_from_finger.
 
 signal screen_changed(scene_path: String)
 signal dialog_context_changed
@@ -70,6 +72,9 @@ var dialogs_held := false:
 		if not value:
 			_open_next_notice.call_deferred()
 
+## A tablet in a browser: a finger, though not a phone (PhoneInput).
+var _touch_page := false
+
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
 @onready var _loading: LoadingSpinner = %LoadingSpinner
@@ -97,6 +102,14 @@ func _ready() -> void:
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.run_recovered.connect(_on_run_recovered)
 	_watch_startup_load_failure()
+	_touch_page = WebTextFields.wanted()
+	get_viewport().gui_focus_changed.connect(_hide_focus_from_finger)
+
+## A finger has no keys to move the focus with, so a button that code focused would stay lit like a
+## choice the player never made, however often they touch elsewhere. Typing fields keep their lit look.
+func _hide_focus_from_finger(control: Control) -> void:
+	if (PhoneInput.enabled or _touch_page) and not control is LineEdit and control.has_focus(true):
+		control.grab_focus(true)
 
 func _exit_tree() -> void:
 	for notice in _pending_notices:
@@ -122,12 +135,13 @@ func _input(event: InputEvent) -> void:
 	# The Run scene has no go_back(), so Esc falls through to handling.
 	var screen := get_tree().current_scene
 	if screen != null and screen.has_method(&"go_back"):
-		screen.go_back()
-		get_viewport().set_input_as_handled()
+		var taken: Variant = screen.call(&"go_back")
+		if typeof(taken) != TYPE_BOOL or taken:
+			get_viewport().set_input_as_handled()
 
 ## Makes the next screen change a plain cut. Boot asks for it so the white fade does not flash
-## between its loading bar and the main menu. Input stays locked until the new
-## screen is in, and notices still wait for it like after a fade.
+## between its loading bar and the main menu, and GameState for the pages of the menu. Input stays
+## locked until the new screen is in, and notices still wait for it like after a fade.
 func cut_next_change() -> void:
 	_cut_next_change = true
 
@@ -145,6 +159,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
 	_fade.visible = not cut
 
+	var still := _hold_last_frame() if cut else null
 	if prepared_scene == null and not already_black and not cut:
 		await _tween_fade(1.0)
 	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
@@ -167,10 +182,12 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		await _warm_hazard(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if (prepared_scene != null or already_black) and err == OK and DisplayServer.get_name() != "headless":
+	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
 	hide_loading()
+	if still != null:
+		still.queue_free()
 	if not cut:
 		await _tween_fade(0.0)
 
@@ -179,6 +196,23 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+
+## A picture of the screen as it is, over everything: a cut has a frame with no screen at all between
+## the old and the new one, which would show as a grey blink. Null when nothing is drawn.
+func _hold_last_frame() -> TextureRect:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var picture := get_viewport().get_texture().get_image()
+	if picture == null or picture.is_empty():
+		return null
+	var still := TextureRect.new()
+	still.texture = ImageTexture.create_from_image(picture)
+	still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	still.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(still)
+	return still
+
 
 ## Draws shader_warmup_list once per launch, the first time the run scene opens, while the fade
 ## still covers the screen.

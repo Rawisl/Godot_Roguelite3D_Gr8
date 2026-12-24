@@ -1,10 +1,6 @@
 extends RefCounted
 
 const SWAY_DURATION := 3.55
-const WOOD_MARKS := preload("res://ui/screens/pause_wood_marks.png")
-
-const GRAIN := preload("res://contents/assets/environment/menu_room/textures/wood_column_face.png")
-
 
 ## Dark socket ring around the chain hole.
 const BORE_SOCKET := Color("#2c211a")
@@ -19,25 +15,18 @@ const LINK_SOURCE := Vector2(40, 56)
 ## Lit lower edge of the chain hole.
 const BORE_SHINE := Color("#8b7963")
 ## Dark side face of a plaque plank.
-const PLANK_SIDE := Color("#39291f")
-## Tint over the wood grain texture on a plaque face.
-const PLANK_GRAIN_TINT := Color(0.68,0.53,0.39,0.26)
-## Pale splintered fibres at the plank tip.
-const FIBRE_LIGHT := Color(0.82,0.61,0.38,0.33)
-## Dark crack line beside the splintered fibres.
-const FIBRE_DARK := Color(0.18,0.11,0.07,0.65)
-## Plaque rim while the button has focus.
-const RIM_FOCUSED := Color("#edc083")
-## Plaque rim while the button is idle.
-const RIM_IDLE := Color("#977b5c")
-## Slot line on the plaque nail heads.
-const NAIL_SLOT := Color("#382d26")
-## Drop shadow under a rivet.
-const RIVET_SHADOW := Color("#33251d")
-## Brass rivet head.
-const RIVET_HEAD := Color("#95714b")
-## Lit top edge of a rivet.
-const RIVET_SHINE := Color("#d0ab76")
+const PLANK_SIDE := Color("#1d110a")
+## Gaps, outlines and the shaded edges of a plank, and its edges towards the light.
+const INK := Color("#120a06")
+const EDGE_LIGHT := Color("#ffe6c4")
+## Light behind the chosen plank.
+const LAMP := Color("#ffc56b")
+const LAMP_RINGS := 14
+const LAMP_STOPS: Array[int] = [0, 3, 6, 9, 12, 14]
+## The iron bands: how wide, and how far from the blunt end and from the tip.
+const BAND_WIDTH := 20.0
+const BAND_INSET := 34.0
+const BAND_TIP_INSET := 66.0
 
 static func draw_noticeboard(canvas: Control, time: float, bottom_y: float) -> void:
 	var w := canvas.size.x
@@ -88,39 +77,71 @@ static func plank_outline(extent: Vector2, points_left: bool) -> PackedVector2Ar
 	return points
 
 
-static func draw_plaque(canvas: CanvasItem, extent: Vector2, seed_value: int, marks_row: int, stain: Color, focused: bool, points_left: bool) -> void:
+## One arrow plank of the pause sign, of the same rough wood and hammered iron as the buttons of the wood
+## screens (ChestPlate). light is 0 at rest and 1 for the chosen one: light then comes from behind it.
+static func draw_plaque(canvas: CanvasItem, extent: Vector2, pick: int, wood: Color, metal: Color, light: float, points_left: bool) -> void:
+	var item := canvas.get_canvas_item()
 	var face := plank_outline(extent, points_left)
-	var side := PackedVector2Array()
-	var shade := PackedColorArray()
+	var mesh := WoodMesh.new(item)
+	if light > 0.0:
+		_add_lamp(mesh, face, light)
 	var uv := PackedVector2Array()
 	for point in face:
-		side.append(point + Vector2(2, 7))
-		shade.append(stain.lightened(0.10).lerp(stain.darkened(0.25), point.y / extent.y))
-		uv.append(Vector2(point.y / 195.0, (point.x + seed_value % 145) / 530.0))
-	canvas.draw_colored_polygon(side, PLANK_SIDE)
-	canvas.draw_polygon(face, shade)
-	canvas.draw_polygon(face, PackedColorArray([PLANK_GRAIN_TINT]), uv, GRAIN)
-	# Pale fractured wood on the broken ends contrasts with the old, darker face.
-	for i in range(face.size()):
-		var start := face[i]
-		var end := face[(i+1) % face.size()]
-		if absf(start.x-end.x) < 75.0 and absf(start.y-end.y) > 1.0:
-			var inward := 1.0 if start.x < extent.x*0.5 else -1.0
-			var fibre := end + Vector2(inward*10.0, 0)
-			canvas.draw_colored_polygon(PackedVector2Array([start,end,fibre]), FIBRE_LIGHT)
-			canvas.draw_line(end, fibre+Vector2(inward*9.0,0), FIBRE_DARK,1,true)
-	# Each row stores the original scratches and gouges at twice their design resolution.
-	var marks := Rect2(Vector2(70, 6), extent - Vector2(140, 19))
-	canvas.draw_texture_rect_region(WOOD_MARKS, marks, Rect2(2, marks_row * 160 + 2, 1020, 154))
-	face.append(face[0])
-	var rim := RIM_FOCUSED if focused else RIM_IDLE
-	canvas.draw_polyline(face, rim, 2.5 if focused else 1.1, true)
-	for pos in [Vector2(78,12), Vector2(extent.x-79, extent.y-18)]:
-		_rivet(canvas, pos, 4.8)
-		canvas.draw_line(pos-Vector2(2,-1),pos+Vector2(2,-1),NAIL_SLOT,1.5,true)
+		uv.append(Vector2(0.03 + 0.94 * point.x / extent.x, 0.06 + 0.88 * point.y / (extent.y - 7.0)))
+	mesh.shape(Transform2D(0.0, Vector2(2, 7)) * face, PLANK_SIDE)
+	mesh.shape(face, INK)
+	mesh.shape(face, wood, uv, ChestPlate.PLANKS[posmod(pick, ChestPlate.PLANKS.size())].get_rid())
+	# The edges towards the light shine, the others are dark.
+	for i in face.size():
+		var from := face[i]
+		var to := face[(i + 1) % face.size()]
+		var out := (to - from).orthogonal().normalized() * (-1.0 if points_left else 1.0)
+		var lit := out.dot(Vector2(-0.54, -0.84))
+		mesh.line(from, to, 2.0, Color(EDGE_LIGHT, 0.4 * lit) if lit > 0.0 else Color(INK, -0.9 * lit))
+	if light > 0.0:
+		mesh.outline(face, 2.5, Color(LAMP, 0.9 * light))
+	# Iron bands round the plank, a little longer than it is high.
+	var high := extent.y - 7.0
+	var bands: Array[Rect2] = []
+	for x: float in [BAND_INSET, extent.x - BAND_TIP_INSET - BAND_WIDTH]:
+		bands.append(Rect2((extent.x - x - BAND_WIDTH) if points_left else x, 0.0, BAND_WIDTH, high + 3.0))
+	for band in bands:
+		mesh.fill(ChestPlate.cut(Rect2(band.position + Vector2(0.0, 2.0), band.size + Vector2(4.0, 3.0)), 3.0), Color(INK, 0.6))
+		mesh.fill(ChestPlate.cut(band.grow(1.4), 2.0), INK)
+	mesh.flush()
+	for band in bands:
+		RenderingServer.canvas_item_add_texture_rect(item, band, ChestPlate.BAND.get_rid(), false, ChestPlate.metal_tint(metal))
+	for band in bands:
+		for y: float in [band.position.y + band.size.y * 0.2, band.end.y - band.size.y * 0.2]:
+			ChestPlate.draw_rivet(item, Vector2(band.get_center().x, y), 4.4, metal)
 
 
-static func _rivet(canvas: CanvasItem, center: Vector2, radius: float) -> void:
-	canvas.draw_circle(center + Vector2(1,2), radius+1, RIVET_SHADOW, true, -1, true)
-	canvas.draw_circle(center, radius, RIVET_HEAD, true, -1, true)
-	canvas.draw_arc(center, radius-1, PI, TAU, 10, RIVET_SHINE, 1.3, true)
+## The light behind the chosen plank, round the shape the plank fits in.
+static func _add_lamp(mesh: WoodMesh, face: PackedVector2Array, light: float) -> void:
+	var hull := Geometry2D.convex_hull(face)
+	hull.remove_at(hull.size() - 1)  # The hull comes closed.
+	var alphas := WoodMesh.stacked(LAMP_RINGS, 0.07 * light)
+	var outlines: Array[PackedVector2Array] = []
+	var shown := PackedFloat32Array()
+	for ring: int in LAMP_STOPS:
+		outlines.append(_rounded_out(hull, 1.0 + ring * 1.9))
+		shown.append(alphas[ring])
+	mesh.halo(outlines, shown, LAMP)
+
+
+## A convex shape moved out by `by`, each corner rounded with three points, so every ring has as many.
+static func _rounded_out(hull: PackedVector2Array, by: float) -> PackedVector2Array:
+	var count := hull.size()
+	var middle := Vector2.ZERO
+	for point in hull:
+		middle += point / count
+	var normals := PackedVector2Array()
+	for i in count:
+		var normal := (hull[(i + 1) % count] - hull[i]).orthogonal().normalized()
+		normals.append(normal if normal.dot(hull[i] - middle) > 0.0 else -normal)
+	var points := PackedVector2Array()
+	for i in count:
+		var before := normals[(i - 1 + count) % count]
+		for way: Vector2 in [before, (before + normals[i]).normalized(), normals[i]]:
+			points.append(hull[i] + way * by)
+	return points

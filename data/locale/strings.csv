@@ -13,7 +13,7 @@ mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống �
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
-training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bất kỳ, đặt vào ô và thử lên bia xương.
+training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bạn đã có, đặt vào ô và thử lên bia xương.
 
 Bạn muốn quay về sảnh hay tiếp tục khám phá?"
 training.unlocked.explore,Tiếp tục khám phá
@@ -27,6 +27,7 @@ training.ask,Đặt {name} cấp {level} vào ô nào?
 training.slot,Ô {slot}
 training.ask_tier,Bậc hạng của {name} ở mức nào?
 training.tier,Bậc {tier}
+training.locked,Chưa có. Mở rương để nhận.
 training.empty,Trống
 training.cancel,Hủy
 training.damage.title,Sát thương lên bia
@@ -2031,7 +2032,7 @@ pool.count,{n}/{max}
 pool.apply,Áp dụng
 pool.auto,Tự động chọn
 pool.msg.auto,Đã chọn thẻ tự động. Bấm Áp dụng để lưu.
-pool.close,Đóng
+pool.msg.auto_same,"Không cần đổi: bộ đang dùng đã là bộ tốt nhất từ {n} thẻ bạn có."
 pool.confirm.title,Lưu bộ thẻ?
 pool.confirm.body,Bộ thẻ kỹ năng đã thay đổi. Bạn có muốn lưu lại không?
 pool.confirm.save,Lưu
