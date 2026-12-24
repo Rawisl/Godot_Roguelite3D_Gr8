@@ -62,6 +62,12 @@ enum Ground { NONE, SELF, TARGET, LINE, CONE, BEHIND }
 @export_group("Looks")
 ## How hard each hit shakes the screen: 0 for a light blow, 0.35 for a heavy one, up to 0.8 for the end of a chain.
 @export_range(0.0, 1.0) var shake: float = 0.0
+## Real seconds the game holds still as a hit catches the commander (HeavyBlow), at most 0.15. Above 0 the move is a
+## heavy one: its shake is then a blow to the camera, not a tremble. 0.04 to 0.06 for a heavy cut, 0.08 to 0.12 for a
+## slam or the end of a chain, 0.15 for the one great blow of a fight.
+@export_range(0.0, 0.15) var hit_stop: float = 0.0
+## The ground takes the blow too: it is felt, for half as long, even when it catches nobody.
+@export var slams: bool = false
 ## How heavy the hit looks (DemonImpact).
 @export_range(0.3, 1.6) var strength: float = 1.0
 

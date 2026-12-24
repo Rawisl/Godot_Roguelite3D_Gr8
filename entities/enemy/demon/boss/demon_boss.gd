@@ -276,6 +276,7 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	burst(area)
 	show_hit(m, area)
 	_sound_blow()
+	HeavyBlow.of_move(m, self, bled)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
 	if bled:
@@ -532,8 +533,8 @@ static func _flat_length(way: Vector3) -> float:
 
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
-	# Only a move that says so shakes the screen: a light one must not.
-	if move != null and move.shake > 0.0:
+	# Only a move that says so shakes the screen: a light one must not. A heavy one does it with its hold (HeavyBlow).
+	if move != null and move.shake > 0.0 and move.hit_stop <= 0.0:
 		EventBus.screen_shake_requested.emit(move.shake, &"boss")
 #endregion
 
