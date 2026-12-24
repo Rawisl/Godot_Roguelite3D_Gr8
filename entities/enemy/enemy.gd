@@ -445,6 +445,11 @@ func _drop_cheap_shadows() -> void:
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Locale key of what this unit is called: a boss is named by the look its wave gives it.
+func get_name_key() -> String:
+	return data.display_name_key
+
+
 func _setup_anim_player() -> void:
 	anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_update_anim_speed()

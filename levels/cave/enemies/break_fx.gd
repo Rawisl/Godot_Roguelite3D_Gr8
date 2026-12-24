@@ -1,8 +1,8 @@
 extends Node3D
-## What every cave boss's armour break shares: it follows the boss's break clip while the boss
+## What every staged armour break shares: it follows the boss's break clip while the boss
 ## gathers itself, so it keeps step when that is slowed, lights it, throws what flies at the burst and
-## frees itself. How it looks is each boss's own, in breaks/. Add it under the boss's holder after
-## setup.
+## frees itself. How it looks is each boss's own, in breaks/ (the campaign's in
+## entities/enemy/cutscene/). Add it under the boss's holder after setup.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Pieces := preload("res://levels/cave/enemies/break_pieces.gd")
@@ -18,6 +18,12 @@ const STYLES := {
 	&"jailer": {"color": Color("ff9a2e")},
 	&"shield": {"color": Color("ffd45e")},
 	&"priest": {"color": Color("ff3f6e")},
+	&"gatebreaker": {"color": Color("ff6a3d")},
+	&"white_bone": {"color": Color("ff4a3a")},
+	&"iron_wall": {"color": Color("9fc4ff")},
+	&"stinger": {"color": Color("8fe05a")},
+	&"butcher": {"color": Color("ffb03a")},
+	&"night_blade": {"color": Color("c98bff")},
 }
 ## Seconds the burst lasts before the node goes.
 const AFTER := 2.6
@@ -67,7 +73,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if _since < 0.0:
-		if not is_instance_valid(_boss) or _boss.get(&"is_dead"):
+		if not is_instance_valid(_boss) or not _boss.is_inside_tree() or _boss.get(&"is_dead"):
 			# The gathering's sound ends with it.
 			EventBus.bulwark_sfx.emit(_boss_id, &"cancel")
 			queue_free()
@@ -91,6 +97,12 @@ func burst() -> void:
 		return
 	_since = 0.0
 	_burst()
+
+
+## Where a stage should look, since seconds after the burst (below zero before it): at, unless the
+## effect has something of its own to show.
+func look(at: Vector3, _since_burst: float) -> Vector3:
+	return at
 
 
 ## Each boss's own: what it sets up, shows while gathering, does at the burst and after it.
@@ -127,7 +139,7 @@ func _chest() -> Vector3:
 
 ## Where the boss's bone is, in the node's space; fallback without it.
 func _bone(bone: String, fallback: Vector3) -> Vector3:
-	if is_instance_valid(_skeleton):
+	if is_instance_valid(_skeleton) and _skeleton.is_inside_tree():
 		var index := _skeleton.find_bone(bone)
 		if index >= 0:
 			return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin - global_position

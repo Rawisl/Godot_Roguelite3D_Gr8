@@ -200,6 +200,121 @@ extends BossData
 @export var roll_cooldown: float = 30.0
 @export var roll_unlock_appearance: int = 2
 
+## The Stinger's tail. Each stab asks for another answer: the first lands where a running commander
+## will be (turn round or stop), the second follows at once near where it is (dodge), the third comes
+## late, wide and ahead again (leave), and sticks in the ground: the opening. A hit slows, so the next
+## one is harder to walk out of. The body turns to each mark, rears and lunges; past what it can turn
+## to in time the sting goes wide: the quick second stab cannot reach one behind it. Once its armour is gone it
+## swings round with the tail out behind. Seconds are on the move's clock.
+@export_group("Sting")
+## Per stab: seconds from its warning to the hit, its radius in metres (not scaled), its damage, and
+## the share of the commander's run it aims ahead.
+@export var sting_leads: Array[float] = [0.95, 0.5, 1.0]
+@export var sting_radii: Array[float] = [1.9, 1.9, 2.8]
+@export var sting_damages: Array[int] = [18, 14, 26]
+@export var sting_ahead: Array[float] = [1.0, 0.4, 0.8]
+## Seconds between a stab and the next warning.
+@export var sting_pause: float = 0.28
+@export var sting_knockback: float = 2.0
+@export var sting_cooldown: float = 9.0
+## Metres off the tail's root: nearer it would hit its own head, further it could not arch over it.
+@export var sting_near: float = 3.5
+@export var sting_far: float = 5.9
+## The AI starts the move with the commander this near.
+@export var sting_range: float = 8.0
+## How fast the body turns to its mark, and how far it throws itself forward with each stab.
+@export var sting_turn_rate_deg: float = 220.0
+@export var sting_lunge: float = 0.7
+@export var sting_recovery: float = 0.6
+@export var sting_stuck_time: float = 1.6
+## While it is stuck the commander's hits from this near the sting deal this many times the damage.
+@export var sting_open_radius: float = 3.0
+@export var sting_open_mult: float = 2.0
+@export var sting_pool_radius: float = 1.6
+## Long enough for the boss to come free, roar and roll through them.
+@export var sting_pool_lifetime: float = 11.0
+@export var sting_sweep_radius: float = 6.0
+@export var sting_sweep_width: float = 1.5
+@export var sting_sweep_lead: float = 0.9
+@export var sting_sweep_time: float = 0.55
+@export var sting_sweep_damage: int = 22
+@export var sting_sweep_knockback: float = 5.0
+## A sting brings the next roll this near, so it can roll through the pools it just made.
+@export var sting_roll_cooldown: float = 1.0
+## Rolling through a pool drags it out behind the boss: this many small pools this far apart.
+@export var drag_pools: int = 8
+@export var drag_step: float = 1.7
+@export var drag_pool_radius: float = 1.7
+@export var drag_pool_lifetime: float = 7.0
+
+## The White Bone's grab (CentipedeGrab). It rears with its chest open, turning with the commander,
+## then lunges: walking off does not save, a dodge through it does and leaves it nose down, an
+## opening. Caught, he is hauled away from the Fortress and squeezed until grab_presses swings of the
+## sword tear him out. It also rolls from its first wave on, lighter than the others' roll.
+@export_group("Grab")
+@export var white_roll_damage: int = 22
+@export var white_roll_cooldown: float = 14.0
+## Metres: it tries the grab on a commander this close.
+@export var grab_range: float = 8.0
+@export var grab_cooldown: float = 11.0
+@export var grab_rear: float = 0.85
+## Degrees per second it turns while it rears, and in the leap itself.
+@export var grab_turn_deg: float = 220.0
+@export var grab_lunge_turn_deg: float = 0.0
+## Seconds before the leap at which the strip stops turning: the time to get off it.
+@export var grab_lock: float = 0.3
+@export var grab_speed: float = 14.5
+## How far ahead of a running commander it aims, 0 at him, 1 where he would be as it arrives.
+@export var grab_lead: float = 1.0
+@export var grab_reach: float = 10.0
+## (body) How far ahead the jaws are, and the reach of the bite round that point (metres).
+@export var grab_mouth: float = 0.7
+@export var grab_radius: float = 1.3
+@export var grab_miss: float = 1.6
+@export var grab_hold: float = 3.0
+## (body) Where the held commander sits, ahead and up.
+@export var grab_hold_at: float = 0.75
+@export var grab_hold_height: float = 0.25
+@export var grab_bite: int = 12
+@export var grab_squeeze: float = 0.6
+@export var grab_squeeze_damage: int = 8
+@export var grab_spit: int = 12
+## Metres the commander is thrown, spat out or torn free.
+@export var grab_throw: float = 5.0
+@export var grab_presses: int = 8
+@export var grab_drag_speed: float = 3.0
+@export var grab_drag_turn_deg: float = 130.0
+
+@export_group("Hunt")
+## The dark falls, then it listens hunt_listens times with a creep round between. Making any noise
+## after the first hunt_react seconds of a listen brings it down on you.
+@export var hunt_range: float = 14.0
+@export var hunt_first_delay: float = 8.0
+@export var hunt_cooldown: float = 24.0
+@export var hunt_darken: float = 1.0
+@export var hunt_listens: int = 2
+@export var hunt_listen: float = 1.5
+@export var hunt_react: float = 0.45
+## Metres per second that count as moving.
+@export var hunt_noise_speed: float = 0.8
+@export var hunt_blink: float = 1.1
+@export var hunt_creep: float = 5.0
+## Metres it keeps from him as it creeps.
+@export var hunt_circle: float = 6.5
+@export var hunt_rear: float = 0.45
+@export var hunt_speed: float = 22.0
+@export var hunt_reach: float = 18.0
+## (body) How far ahead of it the blades land, and the reach round that point (metres).
+@export var hunt_mouth: float = 0.8
+@export var hunt_radius: float = 2.0
+@export var hunt_chop: float = 0.3
+@export var hunt_damage: int = 34
+@export var hunt_knockback: float = 7.0
+@export var hunt_recovery: float = 0.7
+## Metres beyond the blades' reach that a blind strike keeps from him.
+@export var hunt_clear: float = 1.8
+@export var hunt_stuck: float = 2.6
+
 @export_group("Charge Roll")
 ## A roll that homes in on the commander: slower than the plain roll, bends harder, runs for a time
 ## instead of a distance and stops shortly after it lands a hit. Needs no front-facing commander.
@@ -277,6 +392,10 @@ extends BossData
 @export var weight_spit: float = 0.9
 @export var weight_roll: float = 1.2
 @export var weight_charge_roll: float = 1.0
+## The Stinger only (the second centipede): see the Sting group.
+@export var weight_sting: float = 1.4
+@export var weight_grab: float = 2.0
+@export var weight_hunt: float = 3.0
 @export var weight_dash: float = 0.6
 @export var weight_dash_front: float = 1.5
 ## Share of the combo weight (on top of the HP rule) while the forward dash cools down.

@@ -10,6 +10,8 @@ extends Node3D
 
 const HIT_MASK: int = HitboxQuery.COMMANDER_HURT_LAYER | HitboxQuery.STRUCTURE_LAYER
 
+const GROUP := &"poison_pool"
+
 const SIZZLE := preload("res://audio/sfx/centipede/sizzle_loop.wav")
 
 var _data: CentipedeBossData
@@ -23,6 +25,8 @@ var _tick_clock: float = 0.0
 var _dying: bool = false
 var _sizzle := AudioStreamPlayer.new()
 var _bubbles: CPUParticles3D
+## One pool of the trail a roll drags out of another: silent, few bubbles, starts no trail itself.
+var trail := false
 
 @onready var _mesh: PoisonPoolMesh = $Mesh
 
@@ -49,11 +53,15 @@ func _notification(what: int) -> void:
 func _ready() -> void:
 	if _data == null:
 		return
+	add_to_group(GROUP)
 	_mesh.disc = true
 	_mesh.length = _data.pool_radius
 	var flair: Variant = _source.get(&"flair") if is_instance_valid(_source) else null
 	if flair is CentipedeFlair:
-		_bubbles = CentipedeFlair.dress_pool(self, _mesh, _data.pool_radius, flair.variant)
+		_bubbles = CentipedeFlair.dress_pool(self, _mesh, _data.pool_radius, flair.variant, trail)
+	if trail:
+		_update_look()
+		return
 	var sizzle := SIZZLE.duplicate() as AudioStreamWAV
 	sizzle.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	sizzle.loop_end = int(sizzle.get_length() * sizzle.mix_rate)
@@ -120,7 +128,29 @@ func _hurt_targets() -> void:
 func _can_hurt(target: Node3D) -> bool:
 	if not target.is_in_group(&"commander"):
 		return true
+	if _is_nearer_pool(target.global_position):
+		return false
 	return target.get(&"is_dodging") != true and target.get(&"is_dead") != true
+
+
+## Game seconds until it is gone.
+func time_left() -> float:
+	return _life_left
+
+
+## True for a place in the pool (or within margin of its edge), on the floor.
+func covers(at: Vector3, margin := 0.0) -> bool:
+	return Vector2(at.x - global_position.x, at.z - global_position.z).length() <= _data.pool_radius + margin
+
+
+## Pools of one boss that overlap hurt the commander once: the one whose middle is nearest does it.
+func _is_nearer_pool(at: Vector3) -> bool:
+	var own := at.distance_squared_to(global_position)
+	for other: PoisonPool in get_tree().get_nodes_in_group(GROUP):
+		if other != self and other._source == _source and not other._dying and other.covers(at) \
+				and at.distance_squared_to(other.global_position) < own:
+			return true
+	return false
 
 
 func _damage(target: Node3D) -> void:

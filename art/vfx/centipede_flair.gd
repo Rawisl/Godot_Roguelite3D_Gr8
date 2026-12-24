@@ -1,15 +1,15 @@
 class_name CentipedeFlair
 extends Node3D
-## The centipede's extra dressing, next to CentipedeFx: a colour of bone and venom for each
+## The centipede's extra dressing, next to CentipedeFx: the look (BossLooks) and the venom of each
 ## appearance, dust under its roll, a mark on the ground where its scythes land, the shell flying
 ## off when the armour breaks, embers off the bare body, and the pile it leaves. Looks only.
 
-## Appearance 1, 2, 3 (waves 10, 20, 30), then round again. hue is the venom's, -1 keeps the
-## authored green.
+## In the order of BossLooks.CENTIPEDES (waves 10, 20, 30), then round again: the tint of the shell
+## that flies off, the venom's hue (-1 keeps the authored green) and the glow of its effects.
 const VARIANTS: Array[Dictionary] = [
 	{"body": Color(1, 1, 1), "hue": -1.0, "aura": Color(0.55, 1.0, 0.22)},
-	{"body": Color(0.7, 0.56, 1.2), "hue": 0.77, "aura": Color(0.72, 0.36, 1.0)},
-	{"body": Color(1.25, 0.4, 0.32), "hue": 0.085, "aura": Color(1.0, 0.42, 0.1)},
+	{"body": Color(0.62, 0.42, 0.34), "hue": 0.1, "aura": Color(1.0, 0.62, 0.16)},
+	{"body": Color(0.3, 0.29, 0.38), "hue": 0.99, "aura": Color(1.0, 0.24, 0.16)},
 ]
 ## Hue of the authored venom green.
 const BASE_HUE := 0.27
@@ -27,7 +27,10 @@ var _width := 3.3
 var _roll_dust: CPUParticles3D
 var _roll_chips: CPUParticles3D
 var _embers: CPUParticles3D
-var _originals: Array[Material] = []
+var _worn: Array[Node] = []
+## The model's own body, for a look that does not cut it.
+var _whole: Mesh
+var _tail: Node3D
 var _ramps: Dictionary = {}  # CPUParticles3D -> authored Gradient
 
 
@@ -47,22 +50,12 @@ func setup(length: float, width: float) -> void:
 		add_child(node)
 
 
-## Colours the body and the spit for one appearance. Always from the authored materials, so
-## calling it again does not stack.
+## Dresses the body and colours the spit for one appearance, whatever was worn before.
 func wear(index: int, body: MeshInstance3D, fx: Node) -> void:
 	variant = posmod(index, VARIANTS.size())
 	var look := VARIANTS[variant]
 	if body != null and body.mesh != null:
-		if _originals.is_empty():
-			for i in body.mesh.get_surface_count():
-				_originals.append(body.get_active_material(i))
-		for i in _originals.size():
-			var material := _originals[i] as BaseMaterial3D
-			if material == null:
-				continue
-			var tinted := material.duplicate() as BaseMaterial3D
-			tinted.albedo_color = material.albedo_color * (look.body as Color)
-			body.set_surface_override_material(i, tinted if variant != 0 else null)
+		_dress(body)
 	_embers.color = look.aura
 	if fx == null:
 		return
@@ -84,6 +77,27 @@ func wear(index: int, body: MeshInstance3D, fx: Node) -> void:
 			particles.material_override = copy
 
 
+func _dress(body: MeshInstance3D) -> void:
+	var id := BossLooks.CENTIPEDES[variant]
+	if _whole == null:
+		_whole = body.mesh
+	var parts := BossLooks.parts(id)
+	var cut: Mesh = parts.body if parts != null else null
+	var mesh := cut if cut != null else _whole
+	if body.mesh != mesh:
+		body.mesh = mesh
+	body.set_surface_override_material(0, BossLooks.material(id))
+	BossLooks.take_off(_worn)
+	_tail = null
+	if parts == null:
+		return
+	_worn = BossLooks.put_on(body.get_parent() as Skeleton3D, id, BossLooks.material(id, "_parts"))
+	for hold in _worn:
+		for child in hold.get_children():
+			if child.has_method(&"whip"):
+				_tail = child as Node3D
+
+
 ## color turned to the variant's venom hue.
 static func venom(color: Color, index: int) -> Color:
 	var hue: float = VARIANTS[posmod(index, VARIANTS.size())].hue
@@ -93,18 +107,21 @@ static func venom(color: Color, index: int) -> Color:
 
 
 ## Colours a spit pool and lets it bubble: called by the pool itself once it stands.
-static func dress_pool(pool: Node3D, mesh: GeometryInstance3D, radius: float, index: int) -> CPUParticles3D:
+## small: a pool of a trail of many, with few bubbles and no splash.
+static func dress_pool(pool: Node3D, mesh: GeometryInstance3D, radius: float, index: int, small := false) -> CPUParticles3D:
 	for param: StringName in [&"core_color", &"rim_color", &"bubble_color"]:
 		var color: Variant = ShaderParams.get_param(mesh, param)
 		if color != null:
 			ShaderParams.set_param(mesh, param, venom(color, index))
 	var aura: Color = VARIANTS[posmod(index, VARIANTS.size())].aura
-	var bubbles := _particles(22, 1.1, false, Color(aura, 0.85), 0.3, Vector2(0.2, 0.9), Vector3(0, 0.9, 0), 25.0, 0.0)
+	var bubbles := _particles(6 if small else 22, 1.1, false, Color(aura, 0.85), 0.3, Vector2(0.2, 0.9), Vector3(0, 0.9, 0), 25.0, 0.0)
 	bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	bubbles.emission_box_extents = Vector3(radius * 0.65, 0.05, radius * 0.65)
 	bubbles.position.y = 0.15
 	pool.add_child(bubbles)
 	bubbles.emitting = true
+	if small:
+		return bubbles
 	var splash := _particles(26, 0.7, true, Color(aura, 0.95), 0.5, Vector2(3.0, 6.5), Vector3(0, -14, 0), 60.0, radius * 0.2)
 	splash.position.y = 0.2
 	pool.add_child(splash)
@@ -116,10 +133,52 @@ static func dress_pool(pool: Node3D, mesh: GeometryInstance3D, radius: float, in
 func roll(share: float) -> void:
 	_roll_dust.emitting = share > 0.15
 	_roll_chips.emitting = share > 0.5
+	if _tail != null:
+		_tail.call(&"curl", 1.0 if share > 0.0 else 0.0)
+
+
+func sting_root() -> Vector3:
+	return _tail.global_position if _tail != null else global_position
+
+
+## The sting goes for a point, over another: out -1 drawn back, 1 on it. Every frame until sting_rest().
+func sting(point: Vector3, out: float, over := Vector3.INF) -> void:
+	if _tail != null:
+		_tail.call(&"aim", point, out, over)
+
+
+## The tail lies out behind the body, until sting_rest().
+func sting_trail() -> void:
+	if _tail != null:
+		_tail.call(&"trail")
+
+
+func sting_rest() -> void:
+	if _tail != null:
+		_tail.call(&"rest")
+
+
+## The sting goes into the ground, or strikes sparks of venom when it is hit there.
+func sting_burst(point: Vector3, dust: bool) -> void:
+	if dust:
+		_burst(point + Vector3.UP * 0.15, 12, DUST, 1.1, Vector2(1.5, 4.0), Vector3(0, -2, 0), 80.0, 0.4)
+	_burst(point + Vector3.UP * 0.4, 14, VARIANTS[variant].aura, 0.24, Vector2(3.0, 7.0), Vector3(0, -12, 0), 60.0, 0.3)
+
+
+## The tail goes all the way round the body.
+func sweep(radius: float) -> void:
+	_ring(global_position + Vector3.UP * 0.2, radius, Color(VARIANTS[variant].aura, 0.9), 0.4)
+
+
+## The head ploughing into the ground after a lunge that caught nothing.
+func snap_dust(at: Vector3) -> void:
+	_burst(at + Vector3.UP * 0.2, 18, DUST, 1.4, Vector2(2.0, 5.0), Vector3(0, -3, 0), 80.0, 0.6)
 
 
 ## The scythes landing in the box that starts at origin and reaches reach metres along forward.
 func strike(origin: Vector3, forward: Vector3, reach: float, heavy: bool) -> void:
+	if _tail != null:
+		_tail.call(&"whip")
 	var at := origin + forward * reach * 0.6
 	at.y = global_position.y + 0.15
 	_burst(at, 16 if heavy else 8, DUST, 1.4 if heavy else 0.9, Vector2(1.5, 4.0), Vector3(0, -2, 0), 85.0, 0.6)
@@ -171,8 +230,14 @@ func _world() -> Node:
 
 func _burst(at: Vector3, amount: int, color: Color, size: float, speed: Vector2, gravity: Vector3,
 		spread: float, radius: float) -> void:
+	burst(_world(), at, amount, color, size, speed, gravity, spread, radius)
+
+
+## One puff thrown up at a place in world, which it outlives by itself.
+static func burst(world: Node, at: Vector3, amount: int, color: Color, size: float, speed: Vector2, gravity: Vector3,
+		spread: float, radius: float) -> void:
 	var particles := _particles(amount, 0.75, true, color, size, speed, gravity, spread, radius)
-	_world().add_child(particles)
+	world.add_child(particles)
 	particles.global_position = at
 	particles.finished.connect(particles.queue_free)
 	particles.emitting = true

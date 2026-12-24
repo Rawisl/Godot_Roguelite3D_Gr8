@@ -85,7 +85,7 @@ func _run_checks() -> void:
 	EventBus.boss_intro_started.emit(&"bulwark", 10)
 	EventBus.boss_timer_changed.emit(90.0)
 	_check(intro.visible, "intro card shows in BOSS_INTRO")
-	_check((intro.get_node("%BossName") as Label).text == tr(&"enemy.bulwark"), "intro card names the boss")
+	_check((intro.get_node("%BossName") as Label).text == tr(&"boss.look.gatebreaker"), "intro card names the boss of the wave")
 	_check((intro.get_node("%Immune") as Label).text != "", "intro card lists the armor phase immunities")
 	_check(bar.visible and not bar.has_node("%Timer"), "compact boss bar omits the countdown")
 	_check((bar.get_node("%Bars") as Control).visible and armor.value == armor.max_value and core.value == core.max_value,
