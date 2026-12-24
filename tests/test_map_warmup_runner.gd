@@ -7,7 +7,7 @@ const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
 ## Under res://levels/, yet drawn whatever the map: the spawn circles, the comics of the menu and the
 ## bosses' armour breaks and entrances.
 const SHARED: Array[String] = [
-	"res://levels/arena/spawn_circle/", "res://levels/arena/comic/", "res://levels/cave/enemies/fx/break_",
+	"res://levels/arena/spawn_circle/", "res://levels/comic_filter.gdshader", "res://levels/cave/enemies/fx/break_",
 ]
 
 var passes := 0
