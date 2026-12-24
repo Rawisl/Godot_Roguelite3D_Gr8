@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cdkm1nqcaet6q"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_breath.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/bright_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/pace = 2.1
+shader_parameter/wound = 0.55
+shader_parameter/touch = 0.5
+shader_parameter/mouth = null
+shader_parameter/reach = null
+shader_parameter/half_width = null
+shader_parameter/throat = null
+shader_parameter/clock = null
+shader_parameter/share = null
+shader_parameter/gone = null
+shader_parameter/noise_map = ExtResource("2_noise")

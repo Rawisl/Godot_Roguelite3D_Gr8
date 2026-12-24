@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://mrlqkt0kdbwc"]
+
+[resource]
+resource_name = "enemy_breath"
+shading_mode = 2
+specular_mode = 2
+albedo_color = Color(0.86, 0.85, 0.82, 1)

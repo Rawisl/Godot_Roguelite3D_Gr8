@@ -40,6 +40,12 @@ func _ready() -> void:
 	_run.bar_shown.connect(_on_bar_shown, CONNECT_DEFERRED)
 
 
+## Freed midway, as the run is left, it never reaches _put_back: its hold is given back here.
+func _exit_tree() -> void:
+	if _moved != null:
+		TimeManager.release_pause(TimeManager.REASON_GUIDE)
+
+
 func _on_bar_shown(bar: StringName, zoom: bool, before: int, after: int, max_hp: int) -> void:
 	var holder := fortress_bar if bar == &"fortress" else commander_status
 	if holder == null or not holder.is_visible_in_tree():

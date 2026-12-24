@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="1_wood"]
+[ext_resource type="Script" path="res://ui/screens/parts/wood_back_button.gd" id="2_script"]
+
+[node name="Back" type="Button" groups=["keep_case"]]
+custom_minimum_size = Vector2(280, 76)
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 68.0
+offset_top = -144.0
+offset_right = 348.0
+offset_bottom = -68.0
+grow_vertical = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("1_wood")
+theme_type_variation = &"ChestPlainSilver"
+theme_override_colors/font_hover_color = Color(1, 0.8784, 0.5412, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.8784, 0.5412, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.8784, 0.5412, 1)
+text = "menu.back"
+script = ExtResource("2_script")

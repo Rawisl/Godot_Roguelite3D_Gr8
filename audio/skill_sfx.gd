@@ -29,6 +29,37 @@ const BULWARK_CUES: Dictionary[StringName, Dictionary] = {
 	&"armor_break": {files = ["armor_break"], db = -3.0},
 	&"death": {files = ["death"], db = -2.0},
 }
+## The bosses' staged armour breaks (tools/audio/make_break_sfx.py for the cave's,
+## make_campaign_break_sfx.py for the campaign's), layered from recordings and sent on
+## bulwark_sfx like the rest of what those bosses sound like. A break_charge_ cue is cut by the burst.
+const BREAK_DIR := "res://audio/sfx/boss_break/"
+const BREAK_CUES: Dictionary[StringName, float] = {
+	&"break_charge_golem": -8.0,
+	&"break_charge_crystal": -8.0,
+	&"break_charge_abyss": -8.0,
+	&"break_charge_jailer": -8.0,
+	&"break_charge_shield": -8.0,
+	&"break_charge_priest": -8.0,
+	&"break_golem": -5.0,
+	&"break_crystal": -5.0,
+	&"break_abyss": -5.0,
+	&"break_jailer": -5.0,
+	&"break_shield": -5.0,
+	&"break_priest": -5.0,
+	# The campaign's.
+	&"break_charge_gatebreaker": -8.0,
+	&"break_charge_white_bone": -8.0,
+	&"break_charge_iron_wall": -8.0,
+	&"break_charge_stinger": -8.0,
+	&"break_charge_butcher": -8.0,
+	&"break_charge_night_blade": -8.0,
+	&"break_gatebreaker": -5.0,
+	&"break_white_bone": -5.0,
+	&"break_iron_wall": -5.0,
+	&"break_stinger": -5.0,
+	&"break_butcher": -5.0,
+	&"break_night_blade": -5.0,
+}
 const PITCH_FIT_MIN := 0.85
 const PITCH_FIT_MAX := 1.2
 const PITCH_JITTER := 0.06
@@ -275,10 +306,15 @@ func _on_app_state_changed(state: int, _previous: int) -> void:
 func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
 	# Only the interrupted boss's moving weapon fades. Impacts and defeat can ring out.
 	var key := StringName("bulwark_%d" % boss_id)
-	if action == &"cancel" or action == &"impact":
+	var charging := String(action).begins_with("break_charge")
+	var burst := BREAK_CUES.has(action) and not charging
+	if action == &"cancel" or action == &"impact" or burst:
 		for player: AudioStreamPlayer in _cut_on.keys():
 			if _cut_on[player] == key:
 				_fade_out(player)
+	if BREAK_CUES.has(action):
+		_play_cue({"sounds": [BREAK_DIR + String(action) + ".ogg"], "volume_db": BREAK_CUES[action], "cut": charging}, key, 0.0)
+		return
 	if not BULWARK_CUES.has(action):
 		return
 	var cue: Dictionary = BULWARK_CUES[action]
@@ -457,7 +493,8 @@ func _watch_dodge() -> void:
 	if commander == null:
 		_was_dodging = false
 		return
-	var dodging := bool(commander.get(&"is_dodging"))
+	# Compared, not converted: a stand-in without is_dodging gives null, which bool() rejects.
+	var dodging: bool = commander.get(&"is_dodging") == true
 	if dodging and not _was_dodging:
 		var stats: Variant = commander.get(&"stats")
 		var length: float = stats.dodge_iframe if stats != null else 0.3

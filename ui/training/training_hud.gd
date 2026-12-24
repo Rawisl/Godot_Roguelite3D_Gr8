@@ -2,7 +2,8 @@ class_name TrainingHud
 extends CanvasLayer
 ## The training room's own HUD over the run HUD. Top right, a button opens the skill board: every
 ## active and passive skill of the reward pool with its level now, then every weapon, which is in
-## hand as soon as it is picked. Picking an active skill first asks
+## hand as soon as it is picked. An active skill the account has no card of is off until a chest gives
+## one. Picking an active skill first asks
 ## which tier of its pair it takes (the low or the high one), in the same window as the slot question;
 ## then picking asks which of the three slots of its kind it goes into (each slot shows what sits there); RewardService.grant puts it
 ## there, and picking the skill already in that slot raises its level. The run pauses while the board
@@ -38,6 +39,8 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 @export var icon_ring_color := Color("#D92B2B")
 @export var icon_ring_inner := 0.74
 @export var icon_ring_outer := 0.96
+## The icon and its ring on a button that is off.
+@export var off_icon_color := Color(1.0, 1.0, 1.0, 0.35)
 ## Keyboard focus ring on the board's buttons (palette `training_focus`).
 @export var focus_color := Color("#F2EFE6")
 
@@ -151,11 +154,18 @@ func _fill_board() -> void:
 	_fill_weapons()
 
 
+## True when the account has a card of the skill, at any tier. Only active skills come from chests.
+func _is_owned(data: SkillData, owned: Array[StringName]) -> bool:
+	return data.kind != SkillData.Kind.ACTIVE \
+			or owned.any(func(card_id: StringName) -> bool: return SkillCard.skill_of(card_id) == data.id)
+
+
 func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
 	var rewards := _rewards()
+	var owned := SkillCollection.owned_cards(SaveManager.get_section(SaveManager.META))
 	for data in cards:
 		var cell := VBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -173,6 +183,10 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 				else UiFormat.tr_fmt(&"training.skill_level", {"name": tr(data.name_key), "level": level})
 		button.tooltip_text = UiFormat.plain(SkillText.description(data))
 		button.focus_mode = Control.FOCUS_ALL
+		if not _is_owned(data, owned):
+			button.disabled = true
+			button.focus_mode = Control.FOCUS_NONE
+			button.text = "%s\n%s" % [tr(data.name_key), tr(&"training.locked")]
 		cell.add_child(button)
 		# The levels open under the skill: one button per level, each asks for a slot.
 		var levels := HBoxContainer.new()
@@ -339,6 +353,7 @@ func _dress(button: Button) -> void:
 	for colour: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
 		button.add_theme_color_override(colour, stall.ready_color)
 	button.add_theme_color_override(&"font_disabled_color", stall.off_color)
+	button.add_theme_color_override(&"icon_disabled_color", off_icon_color)
 	button.add_theme_font_override(&"font", BUTTON_FONT)
 	button.add_theme_font_size_override(&"font_size", card_font_size)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -375,7 +390,8 @@ func _ring_icon(button: Button) -> void:
 		var half := minf(icon_size.x, icon_size.y) * 0.5
 		var width := half * (icon_ring_outer - icon_ring_inner)
 		var radius := half * (icon_ring_outer + icon_ring_inner) * 0.5
-		button.draw_arc(corner + icon_size * 0.5, radius, 0.0, TAU, 64, icon_ring_color, width, true))
+		button.draw_arc(corner + icon_size * 0.5, radius, 0.0, TAU, 64,
+				icon_ring_color * off_icon_color if button.disabled else icon_ring_color, width, true))
 
 
 func _close_ask() -> void:

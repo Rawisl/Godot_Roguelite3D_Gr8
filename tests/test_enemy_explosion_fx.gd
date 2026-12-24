@@ -631,6 +631,10 @@ func _unit(scene: PackedScene, pos: Vector3, label: String) -> Enemy:
 	var e := scene.instantiate() as Enemy
 	e.name = label
 	e.position = pos
+	# This runner is about the standing fuse, which a Bomber without a skill still has.
+	if e.data.skill is BomberSkillData:
+		e.data = e.data.duplicate()
+		e.data.skill = null
 	add_child(e)
 	e.set_physics_process(false)
 	e.spawn_grace = false

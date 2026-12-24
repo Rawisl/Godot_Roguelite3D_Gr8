@@ -34,8 +34,13 @@ uniform float arc_gap = 0.08;
 uniform int shape = 0;
 uniform float half_arc = 3.1415927;
 uniform float box_width = 1.0;
+// Ring only: the middle out to here is left clear, and the fill runs from its edge outward.
+uniform float hole = 0.0;
 // 0 at the start of the wind-up, 1 at the hit.
 uniform float progress = 0.0;
+// 0 to 1 over the last moment before the hit: the fill and the border brighten, once, without blinking.
+uniform float last_call = 0.0;
+uniform float last_call_boost = 0.35;
 // 0 hidden, 1 shown. Fades out right after the hit.
 uniform float fade = 1.0;
 
@@ -62,7 +67,7 @@ float shape_sdf(vec2 p) {
 	if (shape == 2) {
 		return max(max(-p.y, p.y - radius), abs(p.x) - box_width * 0.5);
 	}
-	return r - radius;
+	return hole > 0.0 ? max(r - radius, hole - r) : r - radius;
 }
 
 void fragment() {
@@ -82,7 +87,8 @@ void fragment() {
 	float stripe = fract(local_xz.x / hatch_spacing);
 	float hatch = 1.0 - smoothstep(hatch_width, hatch_width + edge_softness * 2.0, stripe);
 
-	float filled = 1.0 - smoothstep(progress * radius, progress * radius + edge_softness, reach_d);
+	float front = shape == 0 ? mix(hole, radius, progress) : progress * radius;
+	float filled = 1.0 - smoothstep(front, front + edge_softness, reach_d);
 
 	// Arc swept clockwise from the top of the screen as the wind-up runs. Screen up on the
 	// ground is (-X, -Z) and screen right is (+X, -Z) for the game camera.
@@ -105,6 +111,9 @@ void fragment() {
 	alpha = max(alpha, outline * outline_color.a);
 	color = mix(color, arc_color.rgb, arc);
 	alpha = max(alpha, arc * arc_color.a);
+	float call = last_call * last_call_boost;
+	color = mix(color, arc_color.rgb, border * call);
+	alpha = max(alpha, inside * (alpha + call * 0.6));
 	ALBEDO = color;
 	ALPHA = clamp(alpha, 0.0, 1.0) * fade;
 }

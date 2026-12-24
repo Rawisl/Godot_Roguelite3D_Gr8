@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://csa6eetlwnwh2"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/shadow_dragon/night_veil.gd" id="1_script"]
+[ext_resource type="Material" path="res://art/materials/shadow_dragon_night.tres" id="2_look"]
+
+[sub_resource type="PlaneMesh" id="Plane"]
+material = ExtResource("2_look")
+size = Vector2(1, 1)
+
+[node name="NightVeil" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Plane")
+script = ExtResource("1_script")

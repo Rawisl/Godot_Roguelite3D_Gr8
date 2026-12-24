@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b0o6cu1xvtyqb"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_flame.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 4
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/climb = 2.4
+shader_parameter/girth = 1.5
+shader_parameter/stature = 1.15
+shader_parameter/lick = 0.5
+shader_parameter/body = 0.5
+shader_parameter/brightness = 1.0

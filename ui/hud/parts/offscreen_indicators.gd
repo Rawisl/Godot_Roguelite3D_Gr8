@@ -141,7 +141,8 @@ func _boss() -> Node3D:
 	var boss := get_tree().get_first_node_in_group(&"boss") as Node3D
 	if boss == null or (&"is_dead" in boss and boss.is_dead):
 		return null
-	return boss
+	# A boss lost in the dark is not given away by its arrow.
+	return null if boss.get(&"lost_in_dark") == true else boss
 
 func _fortress() -> Node3D:
 	var f := get_tree().get_first_node_in_group(&"fortress") as Fortress

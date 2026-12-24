@@ -186,19 +186,28 @@ func _draw_sweep() -> void:
 	var phase := fmod(TimeManager.real_time, sweep_period) / sweep_time
 	if phase >= 1.0:
 		return
+	var colour := sweep_color
+	colour.a /= 3.0
+	for piece in sweep_pieces(phase):
+		_sweep.draw_colored_polygon(piece, colour)
+
+## What shows of the streak at a phase of its way across (0 to 1). As it touches or leaves a corner the cut
+## can be a sliver too thin to be made into triangles; drawing one is an error, and nobody would see it.
+func sweep_pieces(phase: float) -> Array[PackedVector2Array]:
 	var w := size.x
 	var h := size.y
 	var inside := _corners(w * edge_ratio)
 	var centre := lerpf(-w * 0.4, w * 1.4, phase)
 	var slant := h * sweep_slant * 0.5
+	var pieces: Array[PackedVector2Array] = []
 	for share: float in [1.0, 0.6, 0.3]:
 		var half := w * sweep_width * 0.5 * share
 		var strip := PackedVector2Array([Vector2(centre - half + slant, 0), Vector2(centre + half + slant, 0),
 				Vector2(centre + half - slant, h), Vector2(centre - half - slant, h)])
-		var colour := sweep_color
-		colour.a /= 3.0
 		for piece in Geometry2D.intersect_polygons(strip, inside):
-			_sweep.draw_colored_polygon(piece, colour)
+			if not Geometry2D.triangulate_polygon(piece).is_empty():
+				pieces.append(piece)
+	return pieces
 
 func _draw_letter() -> void:
 	var lay := layout()

@@ -4,13 +4,18 @@ extends Node3D
 
 const BOSS := preload("res://entities/enemy/bulwark.tscn")
 const GRASS: Material = preload("res://art/materials/env_grass.tres")
-const STYLE_NAMES: Array[String] = ["1. Chùy (wave 5)", "2. Khiên (wave 15)", "3. Đồ tể (wave 25)"]
+const BreakCutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+const STYLE_NAMES: Array[String] = ["1. Phá Thành (wave 5)", "2. Thiết Bích (wave 15)", "3. Đồ Tể (wave 25)"]
 const DUMMY_SPEED := 6.0
 const HELP := """1 / 2 / 3: đổi biến thể        Mũi tên: di chuyển hình nhân
 Q: chém thường    W: combo    E: giậm    R: giậm ba lần
 T: chiêu riêng (Khiên: hất khiên, Đồ tể: lao tới)
+Y: Khiên: húc khiên, Đồ tể: xoay rìu    U: Thiết Bích: ủi thành (F để phá thế), Đồ tể: ném rìu
+I: Đồ tể: ném rìu (trỏ chuột vào rìu, bấm F khi nó tới, ba lần)
+O: đòn sau vỡ giáp (bấm B trước). Đồ tể: đứng sau cây rìu cho nó húc vào. Thiết Bích: theo vùng đỏ trên sàn
+Phá Thành: Y ném cọc, U chạy tới nện cọc, H đánh gãy cọc gần hình nhân nhất
 F: đánh Bulwark (đánh 3 lần từ phía trước là nó phản khiên)
-B: vỡ giáp    G: nổi điên    C: bật/tắt Bulwark xoay theo
+B: vỡ giáp    G: nổi điên    C: bật/tắt Bulwark xoay theo    N: xem cắt cảnh (Esc bỏ qua)
 V: camera gần/xa    Space: làm lại"""
 
 
@@ -18,6 +23,21 @@ V: camera gần/xa    Space: làm lại"""
 class Dummy extends Node3D:
 	var is_dodging := false
 	var taken := 0
+	## F swings for a moment, which is what knocks a flying axe back.
+	var is_attacking := false
+	var _swing_left := 0.0
+	var aim := Vector3.ZERO
+
+	func swing_direction() -> Vector3:
+		return aim if is_attacking else Vector3.ZERO
+
+	func swing() -> void:
+		is_attacking = true
+		_swing_left = 0.45
+
+	func _process(delta: float) -> void:
+		_swing_left -= delta
+		is_attacking = _swing_left > 0.0
 
 	func _init() -> void:
 		add_to_group(&"commander")
@@ -65,6 +85,11 @@ func _ready() -> void:
 	add_child(TelegraphFxManager.new())
 	_dummy = Dummy.new()
 	add_child(_dummy)
+	var stage := BreakCutscene.new()
+	stage.add_to_group(StagedBoss.BREAK_STAGE)
+	# What is left of the break plays out, then the boss stands again.
+	stage.finished.connect(func() -> void: _transition_left = 0.6)
+	add_child(stage)
 	_spawn()
 
 
@@ -155,6 +180,17 @@ func _process(delta: float) -> void:
 			"  (đã vỡ giáp)" if _boss.phase_broken else "", HELP, _dummy.taken, _note]
 
 
+## The boss's break as a run films it, on a fresh boss with the dummy out of the way: at the armour
+## break, or for the one that comes without armour, as its Enrage shows it.
+func _play_cutscene() -> void:
+	_spawn()
+	_dummy.position = Vector3(-7.0, 0.0, 0.0)
+	if _style == Bulwark.Style.MACE:
+		_boss.begin_break()
+	else:
+		_boss._start_armor_break_transition()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -170,6 +206,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_V:
 			_close = not _close
 			_place_camera()
+		KEY_N:
+			_play_cutscene()
 		KEY_G:
 			_boss.enter_enrage()
 		KEY_B:
@@ -177,11 +215,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_boss._start_armor_break_transition()
 				_transition_left = (_boss.data as BossData).transition_duration
 		KEY_F:
+			_aim_dummy()
+			_dummy.swing()
 			var dealt := _boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, _dummy))
 			_note = "Đòn 40 sát thương vào được %d" % dealt
 		_:
 			if _transition_left <= 0.0:
 				_attack(key.physical_keycode)
+
+
+## The dummy swings toward the mouse.
+func _aim_dummy() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var mouse := get_viewport().get_mouse_position()
+	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
+	if hit != null:
+		_dummy.aim = ((hit as Vector3) - _dummy.global_position).slide(Vector3.UP).normalized()
 
 
 func _attack(key: Key) -> void:
@@ -194,6 +243,38 @@ func _attack(key: Key) -> void:
 			_boss.play_attack_1()
 		KEY_R:
 			_boss.play_triple_stomp()
+		KEY_Y:
+			if _boss.has_shield():
+				_boss.play_shield_rush()
+			elif _boss.has_axe():
+				_boss.play_spin()
+			else:
+				_boss.play_stake_throw()
+		KEY_I:
+			if _boss.has_axe():
+				_boss.play_axe_rally()
+		KEY_O:
+			if _boss.is_unarmed():
+				_boss.play_axe_gore()
+			elif _boss.lost_gate():
+				_boss.play_gate_tremor()
+			else:
+				_note = "Chỉ Thiết Bích và Đồ tể, sau khi vỡ giáp (B)"
+		KEY_U:
+			if _boss.has_shield():
+				_boss.play_gate_march()
+			elif _boss.has_axe():
+				_boss.play_axe_throw()
+			else:
+				_boss.play_stake_hammer()
+		KEY_H:
+			var near: SiegeStake = null
+			for stake: SiegeStake in _boss._stakes.standing:
+				if is_instance_valid(stake) and not stake.is_dead and (near == null or
+						stake.position.distance_to(_dummy.position) < near.position.distance_to(_dummy.position)):
+					near = stake
+			if near != null:
+				near.take_damage(DamageInfo.new(9999, Enums.DamageType.PHYSICAL, _dummy))
 		KEY_T:
 			if _boss.has_shield():
 				_boss.play_shield_bash()

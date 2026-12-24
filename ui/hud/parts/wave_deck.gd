@@ -232,7 +232,7 @@ func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 		if merged:
 			_types[id]["count"] = int(_types[id]["count"]) + amount
 		else:
-			_types[id] = {"count": amount, "boss": boss, "order": _order}
+			_types[id] = {"count": amount, "boss": boss, "order": _order, "wave": wave_index}
 			_order += 1
 		drawn.append({"id": id, "boss": boss, "merged": merged})
 	# Boss first, then in the order the wave lists them.
@@ -404,8 +404,8 @@ func _list_entries() -> Array[Dictionary]:
 	for id in type_ids():
 		var boss: bool = _types[id]["boss"]
 		entries.append({"kind": FlipCard.Kind.BOSS if boss else FlipCard.Kind.ENEMY,
-				"title": _name(id, boss), "number": "×%d" % count_of(id),
-				"icon": _portrait(id)})
+				"title": _name(id, boss, _types[id]["wave"]), "number": "×%d" % count_of(id),
+				"icon": _portrait(id, _types[id]["wave"] if boss else 0)})
 	var curses := _curses.duplicate()
 	var room := maxi(max_list - entries.size(), 0)
 	curses = curses.slice(maxi(curses.size() - room, 0))
@@ -598,10 +598,10 @@ func _make_card(entry: Dictionary) -> FlipCard:
 		return card
 	var id: StringName = entry["id"]
 	card.kind = FlipCard.Kind.BOSS if entry["boss"] else FlipCard.Kind.ENEMY
-	card.title = _name(id, entry["boss"])
+	card.title = _name(id, entry["boss"], _show_wave)
 	card.count = count_of(id)
 	card.traits = _boss_note(id, _show_wave) if entry["boss"] else _traits(id)
-	card.portrait = _portrait(id)
+	card.portrait = _portrait(id, _show_wave if entry["boss"] else 0)
 	return card
 
 
@@ -649,9 +649,13 @@ func _finish_show(landed: bool) -> void:
 
 # ---------------------------------------------------------------- helpers
 
-## A boss's data reuses the name key of its stand-in enemy, so a boss is named by its own key.
-func _name(id: StringName, boss: bool) -> String:
-	return tr("enemy.%s" % id) if boss else EnemyTraits.display_name(id)
+## A boss is named by the look its wave gives it, or by its own key: its data reuses the name key of
+## its stand-in enemy.
+func _name(id: StringName, boss: bool, wave: int) -> String:
+	if not boss:
+		return EnemyTraits.display_name(id)
+	var look := BossLooks.of(id, wave)
+	return tr("enemy.%s" % id if look == &"" else BossLooks.look_name_key(look))
 
 
 func _traits(id: StringName) -> String:
@@ -669,8 +673,10 @@ func _boss_note(id: StringName, wave_index: int) -> String:
 	return _traits(id)
 
 
-func _portrait(id: StringName) -> Texture2D:
-	var path := PORTRAITS % id
+## wave is the one a boss comes with, 0 for any other enemy.
+func _portrait(id: StringName, wave := 0) -> Texture2D:
+	var look := BossLooks.of(id, wave) if wave > 0 else &""
+	var path := PORTRAITS % (id if look == &"" else look)
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 

@@ -29,6 +29,8 @@ extends Resource
 ## For each deferred path, the boss wave whose intro draws it while the splash holds still, before
 ## the wave that first sends it. A path with no entry here goes with the first boss intro.
 @export var intro_waves: PackedInt32Array = []
+## Maps with files of their own, held back too. See RunWarmup.
+@export var run_warmups: Array[RunWarmup] = []
 
 ## Paths the Web boot leaves to the main menu: files that compile quickly (a tenth of a second or
 ## less each on WebGL), so ScreenManager draws them one at a time while the menu is up with little
@@ -51,7 +53,40 @@ func skips(path: String) -> bool:
 
 
 func defers(path: String) -> bool:
-	return _matches(path, deferred_paths)
+	return _matches(path, deferred_paths) or run_warmups.any(func(run: RunWarmup) -> bool: return run.holds(path))
+
+
+## The warm-up of the map of a mode, null when it has none of its own.
+func run_warmup_of(mode: StringName) -> RunWarmup:
+	for run in run_warmups:
+		if run.mode == mode:
+			return run
+	return null
+
+
+## The files a RunWarmup holds back, as a list of their own with no folders.
+func files_of(run: RunWarmup) -> ShaderWarmupList:
+	var part := ShaderWarmupList.new()
+	var files := _listed_files()
+	part.scenes = PackedStringArray(files[0])
+	part.shader_files = PackedStringArray(files[1])
+	return part.picked(func(path: String) -> bool: return not skips(path) and run.holds(path))
+
+
+## The scenes and shader files `wanted` takes of the ones listed by name.
+func picked(wanted: Callable) -> ShaderWarmupList:
+	var part := ShaderWarmupList.new()
+	part.scenes = PackedStringArray(Array(scenes).filter(wanted))
+	part.shader_files = PackedStringArray(Array(shader_files).filter(wanted))
+	return part
+
+
+## This list as small ones of up to that many shader files each, its scenes left out.
+func shader_parts(shaders_per_part := 3) -> Array[ShaderWarmupList]:
+	var parts: Array[ShaderWarmupList] = []
+	for i in range(0, shader_files.size(), shaders_per_part):
+		parts.append(_shader_part(shader_files.slice(i, i + shaders_per_part)))
+	return parts
 
 
 ## Boss wave whose intro draws the deferred path at index i.

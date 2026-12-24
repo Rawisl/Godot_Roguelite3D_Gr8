@@ -54,6 +54,14 @@ func _ready() -> void:
 	test_trial_room_navmesh()
 	await test_gate_walls_and_stalls()
 	await test_cave_bosses()
+	await test_boss_feel()
+	await test_abyss_moves()
+	await test_jailer_whirl_turn()
+	await test_break_cutscene()
+	await test_enrage_show()
+	await test_break_stage()
+	await test_break_stage_edges()
+	test_break_pieces_ship()
 	await test_bat_veil_and_cry()
 	test_unit_numbers()
 	await test_chill_window()
@@ -809,6 +817,529 @@ func test_cave_bosses() -> void:
 	assert_true(boss.get(&"dark"), "At half health the floor goes dark")
 	boss.take_damage(DamageInfo.new(99999))
 	assert_true(boss.is_dead, "It dies")
+	await _reset()
+	camera.queue_free()
+
+
+func _boss_camera() -> Camera3D:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.global_position = Vector3(0.0, 20.0, 12.0)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	return camera
+
+
+func _apart(boss: Node3D) -> float:
+	return Vector2(_hero.global_position.x - boss.global_position.x, _hero.global_position.z - boss.global_position.z).length()
+
+
+## The move key that takes the commander straight away from from, for this test's camera.
+func _run_from(from: Vector3) -> Vector2:
+	var camera := get_viewport().get_camera_3d()
+	var away := _hero.global_position - from
+	away.y = 0.0
+	away = away.normalized()
+	var ahead := Vector3(-camera.global_basis.z.x, 0.0, -camera.global_basis.z.z).normalized()
+	return Vector2(away.dot(ahead.cross(Vector3.UP)), -away.dot(ahead))
+
+
+func test_boss_feel() -> void:
+	print("\n[GROUP 23b] The bosses' blows: fair to dodge, and smooth")
+	var camera := _boss_camera()
+	var input: CommanderInput = _hero.get(&"_cmd_input")
+	# Hooked, running all the way does not clear the stamp and a dash does.
+	for dashes: bool in [false, true]:
+		await _reset()
+		var jailer := _spawn("cave_jailer", Vector3(10.0, 0.0, 0.0)) as BossEnemy
+		await _until(func() -> bool: return jailer.get(&"_caught"), 400)
+		await _until(func() -> bool:
+			input.guided_move = _run_from(jailer.global_position)
+			return jailer.get(&"move") == &"jailer_stomp", 60)
+		assert_true(_apart(jailer) < 3.3, "Running against the chain does not hold it off (%.1f m)" % _apart(jailer))
+		_hero.health.hp = _hero.health.max_hp
+		# A moment to react.
+		for i in 18:
+			input.guided_move = _run_from(jailer.global_position)
+			await _frames(1)
+		if dashes:
+			input.register_press(&"dodge")
+		await _until(func() -> bool:
+			input.guided_move = _run_from(jailer.global_position)
+			return jailer.get(&"_strikes") == 1 or jailer.get(&"move") != &"jailer_stomp", 90)
+		await _frames(2)
+		assert_true(_hurt() != dashes, "Dashing clears the stamp" if dashes else "Running alone does not")
+		input.guided_move = Vector2.ZERO
+	# No blow jumps the body from one frame to the next.
+	await _reset()
+	var shield := _spawn("cave_shield", Vector3(3.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	for id: StringName in [&"shield_bash", &"giant_swing"]:
+		var boss := shield if id == &"shield_bash" else _spawn("cave_jailer", Vector3(3.0, 0.0, 6.0)) as BossEnemy
+		await _frames(2)
+		boss.call(&"start_move", id, _hero)
+		var model := boss.get_node(^"Model") as Node3D
+		var most := 0.0
+		var before := model.transform
+		for i in 130:
+			await _frames(1)
+			most = maxf(most, maxf(model.position.distance_to(before.origin),
+					model.basis.get_rotation_quaternion().angle_to(before.basis.get_rotation_quaternion())))
+			before = model.transform
+			if boss.get(&"move") != id and not boss.get(&"_settling"):
+				break
+		assert_true(most > 0.02 and most < 0.3, "%s moves the body smoothly (%.2f a frame at most)" % [id, most])
+	# Pressed against a wall, the commander dodges out through the boss.
+	await _reset()
+	shield = _spawn("cave_shield", Vector3(2.0, 0.0, 0.0)) as BossEnemy
+	await _frames(3)
+	shield.hazard_hold = true
+	_hero.global_position = shield.global_position + Vector3(-1.75, 0.0, 0.0)
+	await _frames(100)
+	input.guided_move = -_run_from(shield.global_position)
+	_hero.call(&"ready_dodge_now")
+	input.register_press(&"dodge")
+	await _frames(24)
+	input.guided_move = Vector2.ZERO
+	assert_true(_hero.global_position.x > shield.global_position.x, "A dodge goes through the boss's body")
+	await _reset()
+	camera.queue_free()
+
+
+## A strip of floor mesh from x = from to x = to, gone with the field.
+func _add_floor_mesh(from: float, to: float) -> void:
+	var mesh := NavigationMesh.new()
+	mesh.vertices = PackedVector3Array([Vector3(from, 0.0, -6.0), Vector3(to, 0.0, -6.0),
+			Vector3(to, 0.0, 6.0), Vector3(from, 0.0, 6.0)])
+	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = mesh
+	_field.add_child(region)
+
+
+## A whirl cut short leaves the jailer no turns to unwind.
+func test_jailer_whirl_turn() -> void:
+	print("\n[GROUP 23d] The jailer's whirl turn")
+	await _reset()
+	var boss := _spawn("cave_jailer", Vector3(3.0, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	boss.call(&"start_move", &"jailer_whirl", _hero)
+	var model := boss.get_node(^"Model") as Node3D
+	var most := 0.0
+	while boss.get(&"move") == &"jailer_whirl" and boss.get(&"move_time") < 2.0:
+		await _frames(1)
+		_hero.health.hp = _hero.health.max_hp
+		most = maxf(most, absf(model.rotation.y))
+	assert_true(most > 0.5 and most <= PI + 0.001, "Its body turns within half a turn (%.1f rad)" % most)
+	boss.stop_attack_sequence()
+	await _reset()
+
+
+## Each boss's armour break: its own clip, the burst at its moment in an unstaged fight, and staged,
+## the battle standing still until all comes back.
+func test_break_cutscene() -> void:
+	print("\n[GROUP 23e] The armour breaks, plain and staged")
+	var cutscene_script := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+	var cues: Dictionary = preload("res://audio/skill_sfx.gd").BREAK_CUES
+	var wanted: Array[StringName] = []
+	for style: StringName in preload("res://levels/cave/enemies/break_fx.gd").STYLES:
+		wanted.append_array([StringName("break_%s" % style), StringName("break_charge_%s" % style)])
+	for cue in wanted:
+		assert_true(cues.has(cue) and ResourceLoader.exists("res://audio/sfx/boss_break/%s.ogg" % cue),
+				"%s is there" % cue)
+	for unit: String in ["ice_golem", "cave_jailer", "cave_shield", "cave_priest", "cave_crystal", "cave_abyss"]:
+		for staged: bool in [false, true]:
+			await _reset()
+			var camera := _boss_camera()
+			var reactions := HitReactionManager.new()
+			_field.add_child(reactions)
+			reactions.set(&"_reduce_flash", false)
+			var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
+			await _frames(2)
+			boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+			var clip: StringName = boss.anim_player.current_animation
+			var at: float = boss.call(&"break_burst_at")
+			if not staged:
+				assert_true(String(clip).ends_with("/Break") and at > 1.0, "%s breaks in its own way (%s)" % [unit, clip])
+				await _frames(int(at * 60.0) - 10)
+				assert_true(boss.call(&"is_burst_due"), "%s: the burst waits for its moment" % unit)
+				await _frames(20)
+				assert_true(not boss.call(&"is_burst_due"), "%s: and comes" % unit)
+			else:
+				var stage := cutscene_script.new()
+				_field.add_child(stage)
+				# A blow that lands as the armour goes: lose_current_hp_share itself flashes nothing.
+				reactions.call(&"_on_damaged", 1, null, boss)
+				assert_true(reactions.is_flashing(boss), "%s: the blow flashes it" % unit)
+				stage.play(boss)
+				var white := HitReactionManager.body_meshes(boss).filter(func(mesh: GeometryInstance3D) -> bool:
+					return mesh.material_overlay == reactions.flash_material)
+				assert_true(white.is_empty(), "%s staged: the flash does not stay on it (%d meshes)" % [unit, white.size()])
+				assert_true(get_tree().paused and get_viewport().get_camera_3d() != camera,
+						"%s staged: the battle stands and the view is the cutscene's" % unit)
+				for i in 50:
+					await get_tree().process_frame
+				assert_true(boss.call(&"is_burst_due"), "%s staged: the burst waits for its moment" % unit)
+				var effect: Node3D = boss.call(&"break_effect")
+				var own := "breaks/%s.gd" % boss.call(&"break_style")
+				assert_true(effect != null and (effect.get_script() as Script).resource_path.ends_with(own),
+						"%s staged: the break is its own" % unit)
+				assert_true(effect != null and float(effect.get(&"_charge")) > 0.2,
+						"%s staged: the armour gathers while the battle stands still" % unit)
+				var frames := 50
+				while stage.playing and frames < 600:
+					await get_tree().process_frame
+					frames += 1
+				assert_true(frames > 180 and frames < 360, "%s staged: it takes its time (%.1f s)" % [unit, frames / 60.0])
+				assert_true(not stage.playing and not get_tree().paused and not boss.call(&"is_burst_due")
+						and get_viewport().get_camera_3d() == camera and _hero.visible,
+						"%s staged: burst, and the battle and the view come back" % unit)
+				stage.queue_free()
+			assert_true(await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 180),
+					"%s: its second phase starts" % unit)
+			camera.queue_free()
+			reactions.queue_free()
+	await _reset()
+
+
+func test_enrage_show() -> void:
+	print("\n[GROUP 23f] A boss that came bare goes through its break at its Enrage")
+	for unit: String in ["ice_golem", "cave_jailer"]:
+		await _reset()
+		var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
+		# As the spawner does it on wave 5: no armour.
+		boss.apply_wave_scale(1.0, 1.0, 1.0, 5)
+		await _frames(30)
+		assert_true(boss.armorless and boss.break_effect() == null, "%s: bare on wave 5, nothing breaks yet" % unit)
+		var look := boss.get_node(^"Model/Look")
+		var glow := func() -> float:
+			var material: ShaderMaterial = look.get(&"_material")
+			return float(material.get_shader_parameter(&"glow_energy")) if material != null else -1.0
+		var calm: float = glow.call() if unit == "ice_golem" else 0.0
+		var speed := boss.speed_multiplier
+		var hp: int = boss.health.hp
+		EventBus.boss_enraged.emit()
+		assert_true(await _until(func() -> bool: return boss.break_effect() != null, 300),
+				"%s: its Enrage sets the break off" % unit)
+		var at := boss.global_position
+		assert_true(String(boss.anim_player.current_animation).ends_with("/Break"), "%s: with its break clip" % unit)
+		await _frames(30)
+		assert_true(boss.global_position.distance_to(at) < 0.05 and boss.get(&"move") == &"", "%s: it stands for it" % unit)
+		assert_true(boss.current_phase == Enums.BossPhase.EXPOSED and boss.health.hp == hp
+				and boss.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, _hero)) > 0,
+				"%s: no new phase, and open to blows as ever" % unit)
+		assert_true(await _until(func() -> bool: return not boss.call(&"is_burst_due"), 180), "%s: it bursts" % unit)
+		await _frames(120)
+		assert_true(float(boss.get(&"_enrage_show_left")) <= 0.0
+				and not String(boss.anim_player.current_animation).ends_with("/Break"), "%s: then it goes on" % unit)
+		assert_true(is_equal_approx(boss.speed_multiplier, speed * GameConfig.enrage_speed_mult),
+				"%s: only the Enrage quickens it" % unit)
+		if unit == "ice_golem" and calm >= 0.0:
+			assert_true(glow.call() > calm, "The golem's crevices blaze from then on")
+		await _until(func() -> bool: return boss.break_effect() == null, 240)
+		boss.enter_enrage()
+		await _frames(30)
+		assert_true(boss.break_effect() == null, "%s: once only" % unit)
+	# A stun or a hazard takes it over.
+	await _reset()
+	var stunned := _spawn("cave_jailer", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	stunned.apply_wave_scale(1.0, 1.0, 1.0, 5)
+	await _frames(5)
+	stunned.enter_enrage()
+	await _until(func() -> bool: return stunned.break_effect() != null, 300)
+	stunned.hazard_stun_left = 0.5
+	await _frames(2)
+	assert_true(float(stunned.get(&"_enrage_show_left")) <= 0.0 and not stunned.call(&"is_burst_due"),
+			"Stunned in the middle of it, the break ends burst")
+	# The boss left on the arena for the Hazard room: its stand-in has the show.
+	await _reset()
+	var away := _spawn("ice_golem", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	away.apply_wave_scale(1.0, 1.0, 1.0, 5)
+	await _frames(5)
+	away.set_away_in_hazard(true)
+	away.enter_enrage()
+	await _frames(5)
+	away.set_away_in_hazard(false)
+	await _frames(240)
+	assert_true(away.break_effect() == null and float(away.get(&"_enrage_show_left")) <= 0.0,
+			"Enraged while the fight is in the Hazard room, it shows nothing on the way back")
+	# With armour the break belongs to the armour.
+	await _reset()
+	var armoured := _spawn("cave_shield", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	armoured.enter_enrage()
+	await _frames(240)
+	assert_true(armoured.is_enraged and armoured.break_effect() == null and not armoured.phase_broken,
+			"An armoured boss enrages as before")
+	await _reset()
+
+
+func test_break_stage() -> void:
+	print("\n[GROUP 23g] In a run the break is staged, on the arena and in the Hazard room")
+	var cave_boss := preload("res://levels/cave/enemies/cave_boss.gd")
+	for in_room: bool in [false, true]:
+		await _reset()
+		var camera := _boss_camera()
+		var stage := preload("res://levels/cave/enemies/boss_break_cutscene.gd").new()
+		stage.add_to_group(cave_boss.BREAK_STAGE)
+		_field.add_child(stage)
+		var boss := _spawn("cave_priest", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+		boss.in_hazard_room = in_room
+		await _frames(5)
+		TimeManager.set_time_scale(2)
+		boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+		await _frames(2)
+		var where := "in the Hazard room" if in_room else "on the arena"
+		assert_true(stage.playing and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
+				and TimeManager.get_time_scale() == 1 and get_viewport().get_camera_3d() != camera,
+				"Breaking %s: the cutscene takes the view and holds the game at x1" % where)
+		# The pause menu over it.
+		TimeManager.request_pause(TimeManager.REASON_USER)
+		await _frames(2)
+		var held: float = stage.get(&"_time")
+		await _frames(60)
+		assert_true(is_equal_approx(stage.get(&"_time"), held) and not (stage.get(&"_bars") as CanvasLayer).visible,
+				"%s: the pause menu holds the shot" % where)
+		TimeManager.release_pause(TimeManager.REASON_USER)
+		await _frames(50)
+		var press := InputEventAction.new()
+		press.action = &"pause"
+		press.pressed = true
+		stage._input(press)
+		assert_true(not stage.playing and not get_tree().paused and TimeManager.get_time_scale() == 2
+				and get_viewport().get_camera_3d() == camera and not boss.call(&"is_burst_due"),
+				"%s: Esc skips it, and the game goes on at x2" % where)
+		TimeManager.reset_time_scale()
+		camera.queue_free()
+		stage.queue_free()
+	# With motion reduced the break plays where it is.
+	await _reset()
+	var stage := preload("res://levels/cave/enemies/boss_break_cutscene.gd").new()
+	stage.add_to_group(cave_boss.BREAK_STAGE)
+	_field.add_child(stage)
+	var camera := _boss_camera()
+	GameState._settings[&"reduced_motion"] = true
+	var boss := _spawn("cave_priest", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+	await _frames(5)
+	assert_true(not stage.playing and not get_tree().paused and boss.break_effect() != null,
+			"Reduced motion: no cutscene, the break still plays")
+	GameState._settings.erase(&"reduced_motion")
+	camera.queue_free()
+	stage.queue_free()
+	await _reset()
+
+
+## Counts the HUD key reaching the game.
+class HudKeyProbe extends Node:
+	var seen := 0
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed(&"toggle_hud"):
+			seen += 1
+
+
+func _press(action: StringName) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	get_viewport().push_input(press)
+
+
+## A boss with its armour just gone and a stage beside it that has not been told to play.
+func _broken_boss(unit: String) -> BossEnemy:
+	var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
+	await _frames(2)
+	return boss
+
+
+func test_break_stage_edges() -> void:
+	print("\n[GROUP 23i] The staged break gives back what it took, whatever cuts it short")
+	var stage_script := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+	for ending: String in ["held", "reset", "freed"]:
+		await _reset()
+		var camera := _boss_camera()
+		var stage := stage_script.new()
+		_field.add_child(stage)
+		var probe := HudKeyProbe.new()
+		probe.process_mode = Node.PROCESS_MODE_ALWAYS
+		_field.add_child(probe)
+		var boss := await _broken_boss("cave_priest")
+		var model := boss.get_node(^"Model")
+		TimeManager.set_time_scale(3)
+		stage.play(boss)
+		await _frames(10)
+		assert_true(stage.playing, "%s: the shot runs" % ending)
+		match ending:
+			"held":
+				_press(&"toggle_hud")
+				assert_true(probe.seen == 0, "The HUD key does not reach the game under the shot")
+				TimeManager.request_pause(TimeManager.REASON_USER)
+				stage.stop()
+				assert_true(TimeManager.get_time_scale() == 3 and get_tree().paused,
+						"Ended while the pause menu holds the game, x3 still comes back")
+				TimeManager.release_pause(TimeManager.REASON_USER)
+				_press(&"toggle_hud")
+				assert_true(probe.seen == 1, "After it, the HUD key works again")
+			"reset":
+				TimeManager.reset()
+				await _frames(3)
+				assert_true(not stage.playing and TimeManager.get_time_scale() == 1,
+						"A run reset under the shot ends it and stays at x1")
+			"freed":
+				stage.free()
+				assert_true(not get_tree().paused and model.process_mode == Node.PROCESS_MODE_INHERIT,
+						"Freed in the middle, it lets the battle and the boss go")
+		TimeManager.reset_time_scale()
+		probe.queue_free()
+		camera.queue_free()
+		if is_instance_valid(stage):
+			stage.queue_free()
+	# A break that has already burst is not staged.
+	await _reset()
+	var camera := _boss_camera()
+	var stage := stage_script.new()
+	_field.add_child(stage)
+	var burst := await _broken_boss("cave_priest")
+	await _until(func() -> bool: return not burst.call(&"is_burst_due"), 240)
+	stage.play(burst)
+	assert_true(not stage.playing and not get_tree().paused, "A break already burst is not staged")
+	stage.queue_free()
+	camera.queue_free()
+	# The jailer with only its chain links to throw.
+	await _reset()
+	var jailer := await _broken_boss("cave_jailer")
+	var effect: Node3D = jailer.call(&"break_effect")
+	effect.set(&"_kit", (effect.get(&"_kit") as Array).slice(0, 4))
+	jailer.call(&"burst_break")
+	assert_true((effect.get(&"_flying") as Array).size() == 50,
+			"With no grown iron the jailer's burst still throws all of it (%d)" % (effect.get(&"_flying") as Array).size())
+	await _reset()
+
+
+## The pieces are loaded by path, so nothing else says when a web preset leaves one out.
+func test_break_pieces_ship() -> void:
+	print("\n[GROUP 23h] The web build carries what the breaks throw")
+	var pieces := preload("res://levels/cave/enemies/break_pieces.gd")
+	var dummy := Node3D.new()
+	for style: StringName in preload("res://levels/cave/enemies/break_fx.gd").STYLES:
+		assert_true(not pieces.kit(style, dummy, Color.WHITE).is_empty(), "%s has pieces" % style)
+	dummy.free()
+	var presets := ConfigFile.new()
+	assert_true(presets.load("res://export_presets.cfg") == OK, "The export presets load")
+	var left_out: Array[String] = []
+	for section in presets.get_sections():
+		if presets.get_value(section, "platform", "") != "Web":
+			continue
+		for pattern: String in String(presets.get_value(section, "exclude_filter", "")).split(",", false):
+			for path: String in pieces._scenes:
+				var filter := pattern.strip_edges()
+				if path.trim_prefix("res://").match(filter) and not left_out.has(path):
+					left_out.append(path)
+	assert_true(left_out.is_empty(), "No web preset leaves a thrown piece out %s" % str(left_out))
+
+
+func test_abyss_moves() -> void:
+	print("\n[GROUP 23c] The lord of the abyss's moves")
+	var camera := _boss_camera()
+	var ends := func(boss: BossEnemy) -> bool: return boss.get(&"move") == &""
+	# The rifts: on the line, then between two.
+	for on_line: bool in [true, false]:
+		await _reset()
+		var boss := _spawn("cave_abyss", Vector3(9.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		boss.call(&"start_move", &"abyss_rift", _hero)
+		if not on_line:
+			_hero.global_position = Vector3(0.0, 0.05, 2.1)
+		await _until(ends.bind(boss), 240)
+		assert_true(_hurt() == on_line, "A rift hits on its line" if on_line else "Between two rifts is safe")
+	# The dive.
+	await _reset()
+	var abyss := _spawn("cave_abyss", Vector3(11.0, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	assert_true(await _until(func() -> bool: return abyss.get(&"_under"), 90), "It dives into the floor")
+	assert_true(not abyss.can_be_targeted() and abyss.take_damage(DamageInfo.new(50)) == 0 and abyss.collision_layer == 0
+			and not abyss.has_hurt_shape(), "Down there nothing reaches it, its hurt box either")
+	assert_true(await _until(_hurt, 200), "It bursts out under the commander")
+	await _until(ends.bind(abyss), 200)
+	assert_true(abyss.can_be_targeted() and abyss.collision_layer == 4 and (abyss.get_node(^"Model") as Node3D).visible
+			and abyss.has_hurt_shape(), "Out again, it is solid")
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	await _until(func() -> bool: return abyss.get(&"_under"), 90)
+	abyss.stop_attack_sequence()
+	await _frames(1)
+	assert_true(abyss.collision_layer == 4 and not abyss.get(&"_under") and abyss.has_hurt_shape(),
+			"Cut short under the floor, it is put back")
+	# The hunt runs out between two floors: it still comes up on one.
+	await _reset()
+	_add_floor_mesh(-4.0, 4.0)
+	_add_floor_mesh(14.0, 22.0)
+	abyss = _spawn("cave_abyss", Vector3(18.0, 0.0, 0.0)) as BossEnemy
+	await _frames(5)
+	abyss.call(&"start_move", &"abyss_dive", _hero)
+	await _until(func() -> bool: return abyss.get(&"_dive") == 2, 200)
+	var x := abyss.global_position.x
+	assert_true((x > -4.5 and x < 4.5) or (x > 13.5 and x < 22.5), "It comes up on the floor (x %.1f)" % x)
+	# The waves: standing still, then in the openings.
+	for opening: bool in [false, true]:
+		await _reset()
+		abyss = _spawn("cave_abyss", Vector3(6.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		abyss.call(&"start_move", &"abyss_waves", _hero)
+		await _until(func() -> bool:
+			if opening and not is_equal_approx(_hero.get_meta(&"at", 99.0), abyss.get(&"_opening")):
+				var at: float = abyss.get(&"_opening")
+				_hero.set_meta(&"at", at)
+				_hero.global_position = abyss.global_position + Vector3(cos(at), 0.0, sin(at)) * 6.0
+			return ends.call(abyss), 420)
+		assert_true(_hurt() != opening, "The opening lets the commander through" if opening else "A wave hits who stays")
+	# Far out: the light stays until its wave is past.
+	await _reset()
+	abyss = _spawn("cave_abyss", Vector3(9.5, 0.0, 0.0)) as BossEnemy
+	await _frames(2)
+	abyss.call(&"start_move", &"abyss_waves", _hero)
+	var rings: Array = abyss.get(&"_wave_rings")
+	var first: float = abyss.get(&"_opening")
+	await _until(func() -> bool: return not rings.is_empty(), 120)
+	var stand := _hero.global_position
+	# Held where it stands, or the wave that hits it throws it out of the waves' reach.
+	await _until(func() -> bool:
+		_hero.global_position = stand
+		return not is_equal_approx(abyss.get(&"_opening"), first), 120)
+	var passed: float = 0.0 if rings.is_empty() else rings[0].radius
+	var away := stand - abyss.global_position
+	assert_true(passed > Vector2(away.x, away.z).length(), "The light moves on once the wave is past (%.1f m)" % passed)
+	abyss.stop_attack_sequence()
+	# Half health: the eclipse.
+	for lit: bool in [false, true]:
+		await _reset()
+		abyss = _spawn("cave_abyss", Vector3(9.0, 0.0, 0.0)) as BossEnemy
+		await _frames(2)
+		abyss.set(&"dark", true)
+		abyss.call(&"start_move", &"abyss_eclipse", _hero)
+		var lights: Array = abyss.get(&"_spots")
+		assert_true(lights.size() >= 2 and (lights[0] as Vector3).distance_to(_hero.global_position) < 6.5,
+				"The eclipse leaves lights, one near")
+		if lit:
+			_hero.global_position = lights[0] + Vector3.UP * 0.05
+		await _until(ends.bind(abyss), 320)
+		assert_true(_hurt() != lit, "In the light it is spared" if lit else "Out of the light it is struck")
+		assert_true((abyss.get(&"_marks") as Array).is_empty(), "The lights go out after")
+	# Left to itself it shows most of what it has.
+	await _reset()
+	abyss = _spawn("cave_abyss", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	var seen := {}
+	for i in 60 * 45:
+		await _frames(1)
+		_hero.health.hp = _hero.health.max_hp
+		var id: StringName = abyss.get(&"move")
+		if id != &"":
+			seen[id] = true
+	assert_true(seen.size() >= 6, "In 45 s it uses %d moves: %s" % [seen.size(), seen.keys()])
 	await _reset()
 	camera.queue_free()
 

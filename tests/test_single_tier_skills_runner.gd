@@ -1448,7 +1448,7 @@ func test_eclipse() -> void:
 	var numbers := DamageNumberLayer.new()
 	add_child(numbers)
 	EventBus.ward_soaked.emit(commander, 7)
-	var shown := range(numbers._items.size()).filter(func(i: int) -> bool: return not numbers._items[i].is_empty() and numbers._items[i].kind == DamageNumberLayer.Kind.SHIELD)
+	var shown := range(numbers._items.size()).filter(func(i: int) -> bool: return numbers._items[i] != null and numbers._items[i].kind == DamageNumberLayer.Kind.SHIELD)
 	assert_true(shown.size() == 1 and numbers._labels[shown[0]].text == "7" and numbers._labels[shown[0]].label_settings.font_color == numbers.shield_color
 			and numbers.shield_color.b > numbers.shield_color.r, "the soaked points show as a blue number over the commander")
 	numbers.free()

@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://2vx2wl6wluxp"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_burst.gd" id="1"]
+
+[node name="Burst" type="MultiMeshInstance3D"]
+cast_shadow = 0
+script = ExtResource("1")

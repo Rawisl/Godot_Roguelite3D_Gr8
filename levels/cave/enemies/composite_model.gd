@@ -16,6 +16,7 @@ const Dress := preload("res://levels/cave/enemies/skeleton_dress.gd")
 const MonsterModel := preload("res://levels/cave/enemies/cave_monster_model.gd")
 const Kit := preload("res://levels/cave/cave_kit.gd")
 const Growths := preload("res://levels/cave/enemies/boss_growths.gd")
+const Breaks := preload("res://levels/cave/enemies/giant_clips.gd")
 
 const TEAL := Color(0.35, 0.95, 1.0)
 const AMBER := Color(1.0, 0.55, 0.12)
@@ -31,6 +32,8 @@ const SADDLE := Vector3(0.0, 0.66, -0.2)
 
 ## One material per picture, tint and glow, shared by every unit.
 static var _materials: Dictionary = {}
+## Each two-headed boss's armour break, baked once.
+static var _breaks: Dictionary = {}
 
 var _body: Node3D
 var _time := 0.0
@@ -119,6 +122,29 @@ func _ice_giant() -> void:
 	_paint(func(_mesh: MeshInstance3D) -> Material: return bone)
 	if variant != &"":
 		Growths.dress(skeleton, self, variant)
+		_add_break(skeleton)
+
+
+## Gives a two-headed boss its own armour break, with each head on a neck of its own for it to move.
+func _add_break(skeleton: Skeleton3D) -> void:
+	var necks := {}
+	# Head 0 is on its right.
+	for side: Array in [[0, "neck_r"], [1, "neck_l"]]:
+		var hold := Dress._attach(skeleton, "head")
+		hold.name = "Neck%d" % side[0]
+		var turn := Node3D.new()
+		turn.name = "Turn"
+		hold.add_child(turn)
+		for mesh: MeshInstance3D in _heads[side[0]]:
+			var placed := mesh.transform
+			mesh.get_parent().remove_child(mesh)
+			turn.add_child(mesh)
+			mesh.transform = placed
+		necks[side[1]] = turn
+	if not _breaks.has(variant):
+		var held: Array = ["l", "r"] if variant == &"shield" else ["r"]
+		_breaks[variant] = Breaks.library(skeleton, _body, variant, necks, held)
+	(_body.get_node(^"AnimationPlayer") as AnimationPlayer).add_animation_library(&"boss", _breaks[variant])
 
 
 ## A weapon or shield of the pack in a hand, in the boss's own colours, moved by push (this model's

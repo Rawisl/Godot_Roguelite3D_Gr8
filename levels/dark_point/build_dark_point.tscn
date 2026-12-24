@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://8kuicoglmfw1"]
+
+[ext_resource type="Script" path="res://levels/dark_point/build_dark_point.gd" id="1_build"]
+
+[node name="BuildDarkPoint" type="Node"]
+script = ExtResource("1_build")

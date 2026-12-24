@@ -24,24 +24,29 @@ const FACE := preload("res://art/ui/chest/face.png")
 func _draw(item: RID, rect: Rect2) -> void:
 	if rect.size.x < rim_width * 4.0 or rect.size.y < rim_width * 4.0:
 		return
-	ChestPlate.fill(item, ChestPlate.cut(Rect2(rect.position + Vector2(0.0, 3.0), rect.size), corner), shadow_color, shadow_color)
-	ChestPlate.fill(item, ChestPlate.cut(rect, corner), ink, ink)
+	var mesh := WoodMesh.new(item)
+	# Ring inside ring, none drawn under another: the deck has dozens of these.
+	var face := ChestPlate.cut(rect, corner)
+	mesh.band(ChestPlate.cut(Rect2(rect.position, rect.size + Vector2(0.0, 3.0)), corner), face, shadow_color, shadow_color)
 	var metal := rect.grow(-1.5)
-	ChestPlate.iron(item, ChestPlate.cut(metal, corner - 0.5), metal.position, rim, maxf(metal.size.x, metal.size.y))
+	var inside := ChestPlate.cut(metal, corner - 0.5)
+	mesh.band(face, inside, ink, ink)
 	var hole := metal.grow(-rim_width)
 	var turn := maxf(corner - rim_width * 0.6, 1.0)
-	ChestPlate.fill(item, ChestPlate.cut(hole, turn), ink, ink)
+	var mouth := ChestPlate.cut(hole, turn)
+	var iron := ChestPlate.metal_tint(rim)
+	mesh.band(inside, mouth, iron, iron, ChestPlate.IRON.get_rid(), metal.position, maxf(metal.size.x, metal.size.y))
 	hole = hole.grow(-1.5)
 	var points := ChestPlate.cut(hole, turn)
-	if not wooden:
-		ChestPlate.fill(item, points, recess_top, recess_bottom)
-		return
-	var size := FACE.get_size()
-	var used := (hole.size * ChestPlate.PICTURE_SCALE).min(size * 0.9)
-	var from := size * 0.05 + (size * 0.9 - used) * Vector2(posmod(pick, 7) / 6.0, posmod(pick / 7, 5) / 4.0)
-	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	for point in points:
-		uvs.append((from + (point - hole.position) / hole.size * used) / size)
-		colors.append(wood)
-	RenderingServer.canvas_item_add_polygon(item, points, colors, uvs, FACE.get_rid())
+	mesh.band(mouth, points, ink, ink)
+	if wooden:
+		var size := FACE.get_size()
+		var used := (hole.size * ChestPlate.PICTURE_SCALE).min(size * 0.9)
+		var from := size * 0.05 + (size * 0.9 - used) * Vector2(posmod(pick, 7) / 6.0, posmod(pick / 7, 5) / 4.0)
+		var uvs := PackedVector2Array()
+		for point in points:
+			uvs.append((from + (point - hole.position) / hole.size * used) / size)
+		mesh.shape(points, wood, uvs, FACE.get_rid())
+	else:
+		mesh.shaded(points, recess_top, recess_bottom)
+	mesh.flush()

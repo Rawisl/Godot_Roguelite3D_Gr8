@@ -377,6 +377,88 @@ window.addEventListener('keydown', function (event) {
 	}
 }, true);
 		</script>
+		<script>
+// A pack over itch.io's 200 MB per file limit is cut into parts at export (addons/web_pck_split),
+// which writes their names and sizes here. The engine still asks for the one pack and gets them as
+// one stream. A download that ends early (a dropped connection) would hand the engine a cut pack,
+// which it reports as a missing .pck: each part is counted, and a short one is fetched again.
+(function () {
+	const split = /*gr8-pck-split*/null;
+	if (!split) {
+		return;
+	}
+	const TRIES = 4;
+	const nativeFetch = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		const url = typeof input === 'string' ? input : input.url;
+		if (url !== split.pack && !url.endsWith('/' + split.pack)) {
+			return nativeFetch(input, init);
+		}
+		const folder = url.slice(0, url.length - split.pack.length);
+		return Promise.all(split.parts.map((part) => nativeFetch(folder + part, init))).then((responses) => {
+			const failed = responses.find((response) => !response.ok);
+			if (failed) {
+				return failed;
+			}
+			const readers = responses.map((response) => response.body.getReader());
+			let index = 0;
+			let tries = 1;
+			let sent = 0; // bytes of this part already given to the engine
+			let seen = 0; // bytes of this part read from the current download
+			// Downloads the part again, past the browser's cache; the bytes already sent are skipped.
+			const again = (reason) => {
+				const part = split.parts[index];
+				console.warn('Pack part ' + part + ' came short (' + reason + '), try ' + tries);
+				if (tries >= TRIES) {
+					window.alert('Tải dữ liệu game bị ngắt giữa chừng. Hãy kiểm tra mạng rồi tải lại trang.');
+					return Promise.reject(new Error('Incomplete download of ' + part));
+				}
+				tries += 1;
+				seen = 0;
+				return new Promise((resolve) => setTimeout(resolve, 1000 * tries))
+					.then(() => nativeFetch(folder + part, Object.assign({}, init, { cache: 'reload' })))
+					.then((response) => {
+						if (!response.ok) {
+							throw new Error('HTTP ' + response.status);
+						}
+						readers[index] = response.body.getReader();
+					})
+					.catch((error) => again(error.message));
+			};
+			const next = (controller) => readers[index].read().then(({ done, value }) => {
+				if (!done) {
+					seen += value.length;
+					if (seen <= sent) {
+						return next(controller);
+					}
+					controller.enqueue(value.subarray(value.length - (seen - sent)));
+					sent = seen;
+					return undefined;
+				}
+				if (sent < split.sizes[index]) {
+					return again(sent + ' of ' + split.sizes[index] + ' bytes').then(() => next(controller));
+				}
+				index += 1;
+				tries = 1;
+				sent = 0;
+				seen = 0;
+				if (index === readers.length) {
+					controller.close();
+					return undefined;
+				}
+				return next(controller);
+			}, (error) => again(error.message).then(() => next(controller)));
+			const stream = new ReadableStream({
+				pull: next,
+				cancel(reason) {
+					readers.forEach((reader) => reader.cancel(reason));
+				},
+			});
+			return new Response(stream, { headers: { 'Content-Type': 'application/octet-stream' } });
+		});
+	};
+})();
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const activeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;

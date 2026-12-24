@@ -38,7 +38,7 @@ func _on_hovered_changed(node: Node) -> void:
 	_set_occlusion_target(node as Node3D)
 	if node is Tower:
 		var t := node as Tower
-		var attack_range := t.data.levels[t.level - 1].attack_range
+		var attack_range := t.get_attack_range()
 		if attack_range > 0.0:
 			_ring.show_at(t.global_position, attack_range, false, null, t.data.min_range)
 	elif node is Enemy:
@@ -51,10 +51,12 @@ func _process(_delta: float) -> void:
 		_tooltip.visible = false
 		_tooltip_target = null
 		return
-	if TimeManager.real_time < _tooltip_at:
+	# Nothing to read off a pair of eyes in the dark.
+	if TimeManager.real_time < _tooltip_at or not Enemy.is_seen(_tooltip_target):
+		_tooltip.visible = false
 		return
 	var e := _tooltip_target
-	_name_label.text = tr(e.data.display_name_key)
+	_name_label.text = tr(e.get_name_key())
 	_health_label.text = UiFormat.tr_fmt(&"panel.tower.hp", {"value": e.health.hp, "max": e.health.max_hp})
 	_health_bar.max_value = maxi(e.health.max_hp, 1)
 	_health_bar.value = e.health.hp

@@ -19,6 +19,8 @@ const BOARD_LAYER := 40
 var _rows: Array[TEXT_BUTTON] = []
 ## Rows of the mode page, which takes the place of the menu rows after Play.
 var _mode_rows: Array[TEXT_BUTTON] = []
+## Rows of the campaign's maps, which take the place of the mode rows after Campaign.
+var _map_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
 var _run_started := 0.0
@@ -37,6 +39,8 @@ var _collection_screen: SkillCollectionScreen
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
 @export var row_step := 0.15
+## The same step on the first page: its ten rows must end inside the lettering, or the last one is not drawn.
+@export var menu_row_step := 0.135
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -52,6 +56,10 @@ var _collection_screen: SkillCollectionScreen
 @onready var _nightmare: Button = %Nightmare
 @onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
+@onready var _map_page: Control = %CampaignMaps
+@onready var _citadel_map: Button = %CitadelMap
+@onready var _dark_point_map: Button = %DarkPointMap
+@onready var _map_back: Button = %CampaignBack
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
@@ -88,7 +96,7 @@ func _ready() -> void:
 	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
 	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	_bind_rows(_rows)
+	_bind_rows(_rows, menu_row_step)
 	_set_up_modes()
 	_play.pressed.connect(_open_modes)
 	_replay_row.pressed.connect(_open_lessons)
@@ -134,9 +142,9 @@ func _ready() -> void:
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
 
-func _bind_rows(rows: Array[TEXT_BUTTON]) -> void:
+func _bind_rows(rows: Array[TEXT_BUTTON], step: float) -> void:
 	for i in range(rows.size()):
-		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
+		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - step * i)
 		rows[i].emphasis_changed.connect(_space_rows.bind(rows))
 
 
@@ -172,17 +180,22 @@ func _unhandled_input(event: InputEvent) -> void:
 #region Mode page
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
-	# The two maps of the campaign first, in story order: the citadel, then the cave under it.
-	_mode_rows.assign([_campaign, _cave, _endless, _nightmare, _mode_back])
-	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
-		_nightmare: GameModeData.NIGHTMARE, _cave: GameModeData.CAVE}
+	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
+	_map_back.text = tr(&"menu.back")
+	_map_rows.assign([_citadel_map, _cave, _dark_point_map, _map_back])
+	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
+		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE, _dark_point_map: GameModeData.DARK_POINT}
 	for button: Button in modes:
 		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
 		button.pressed.connect(_pick_mode.bind(modes[button]))
-	for button: Button in _mode_rows:
+	_campaign.text = tr(&"mode.campaign_page")
+	for button: Button in _mode_rows + _map_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	_campaign.pressed.connect(_open_campaign)
 	_mode_back.pressed.connect(_close_modes)
-	_bind_rows(_mode_rows)
+	_map_back.pressed.connect(_close_campaign)
+	_bind_rows(_mode_rows, row_step)
+	_bind_rows(_map_rows, row_step)
 	_refresh_mode_locks()
 	SaveManager.save_loaded.connect(_refresh_mode_locks)
 
@@ -191,6 +204,7 @@ func _refresh_mode_locks() -> void:
 	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
 	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
 	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
+	_dark_point_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.DARK_POINT))
 
 
 func _open_modes() -> void:
@@ -209,6 +223,23 @@ func _close_modes() -> void:
 	_play.grab_focus()
 
 
+## The campaign is a list of maps in story order, each a mode of its own with its run scene.
+func _open_campaign() -> void:
+	if _leaving_menu or ScreenManager.has_dialog():
+		return
+	_mode_page.hide()
+	_map_page.show()
+	_title.text = tr(&"mode.campaign_page").to_upper()
+	_citadel_map.grab_focus()
+
+
+func _close_campaign() -> void:
+	_map_page.hide()
+	_mode_page.show()
+	_title.text = tr(&"mode.title").to_upper()
+	_campaign.grab_focus()
+
+
 ## A locked mode says what opens it. The campaign plays the guided waves until the account has learned
 ## them, and the conditional lessons come in every mode (RunLoader.build_player_config).
 func _pick_mode(id: StringName) -> void:
@@ -216,7 +247,7 @@ func _pick_mode(id: StringName) -> void:
 		return
 	var mode := GameModeData.load_mode(id)
 	if not RunLoader.mode_unlocked(id):
-		ScreenManager.show_notice(mode.name_key, &"mode.cave_locked" if id == GameModeData.CAVE else &"mode.locked")
+		ScreenManager.show_notice(mode.name_key, mode.locked_key)
 		return
 	RunLoader.mode_id = id
 	_start_run()
@@ -417,12 +448,18 @@ func _open_collection() -> void:
 		_collection_row.grab_focus())
 
 
-## Esc in the shop and on the mode page does what their Back button does.
-func go_back() -> void:
+## Esc in the shop, on the mode page and on the campaign's maps does what their Back button does. False
+## otherwise, so that Esc reaches the page open over the menu (lessons, deck, chests), which closes itself.
+func go_back() -> bool:
 	if _shop != null:
 		_shop.go_back()
+	elif _map_page.visible and not _leaving_menu:
+		_close_campaign()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
+	else:
+		return false
+	return true
 
 ## Opens over the menu on the dialog layer, so Esc and the dimmed backdrop work like a dialog.
 func _open_login() -> void:

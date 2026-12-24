@@ -125,6 +125,7 @@ func cast(i: int) -> void:
 	var stage := int(skill[3])
 	boss.stage = stage if stage > 0 else (2 if _stage_2.button_pressed else 1)
 	_shown_stage = boss.stage
+	boss.get(&"_look").wear(BossLooks.NECROMANCERS[boss.stage - 1])
 	match action:
 		&"stage_change":
 			boss.take_damage(DamageInfo.true_damage(boss.health.hp + 1))

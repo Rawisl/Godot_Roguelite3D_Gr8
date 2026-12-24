@@ -1,10 +1,12 @@
 [gd_scene format=3 uid="uid://b2tvngu1v8sl1"]
 
 [ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_715x1"]
+[ext_resource type="Script" uid="uid://c3nml46o6k7wl" path="res://entities/enemy/grunt.gd" id="9_script"]
 [ext_resource type="Resource" uid="uid://squ7eu0cinai" path="res://data/enemies/grunt.tres" id="2_tms1j"]
 [ext_resource type="PackedScene" uid="uid://dwbtltd50lqes" path="res://contents/assets/characters/enemy and boss/grunt_model.tscn" id="3_grunt_model"]
 
 [node name="EnemyBase" unique_id=829913656 instance=ExtResource("1_715x1")]
+script = ExtResource("9_script")
 data = ExtResource("2_tms1j")
 
 [node name="GruntModel" parent="Model" parent_id_path=PackedInt32Array(1049866202) index="0" unique_id=664745781 instance=ExtResource("3_grunt_model")]

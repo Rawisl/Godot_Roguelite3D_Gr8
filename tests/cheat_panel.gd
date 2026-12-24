@@ -11,6 +11,9 @@ extends CanvasLayer
 @export var instant_kill_mult: float = 1000.0
 ## Bosses the summon list offers next to the plain enemies, by BossData id.
 @export var summon_boss_ids: Array[StringName] = [&"skeletal_centipede", &"bulwark"]
+## The only units the summon list offers, in this order, for a map with units of its own. Empty: every plain
+## enemy in ENEMY_DIR and the bosses above.
+@export var only_scenes: Array[PackedScene] = []
 ## AI test: units the crowd button drops, and how far from the commander summoned units appear.
 @export var crowd_size: int = 16
 @export var near_distance: float = 8.0
@@ -312,6 +315,17 @@ func summon(scene: PackedScene, angle: float = NAN) -> Node:
 	return enemy
 
 
+## Offers one more enemy in the summon list, for a run scene with units of its own.
+func add_summon_scene(scene: PackedScene) -> void:
+	var inst := scene.instantiate()
+	var enemy := inst as Enemy
+	if enemy != null and enemy.data != null:
+		_summon_scenes.append(scene)
+		summon_option.add_item(tr(enemy.data.display_name_key))
+		refresh()
+	inst.free()
+
+
 ## Restarts PREP at the given wave. Only allowed during PREP of a run that is still going.
 func jump_to_wave(wave: int) -> bool:
 	var wm := _wave_manager()
@@ -559,8 +573,15 @@ func _invincible_targets() -> Array[Node]:
 
 
 ## Spawnable enemy scenes, sorted by file name; the base scene and bosses outside
-## summon_boss_ids are left out.
+## summon_boss_ids are left out. only_scenes takes their place when it is set.
 func _build_summon_list() -> void:
+	for scene in only_scenes:
+		var unit := scene.instantiate() as Enemy
+		_summon_scenes.append(scene)
+		summon_option.add_item(tr(unit.data.display_name_key))
+		unit.free()
+	if not only_scenes.is_empty():
+		return
 	var files: Array[String] = []
 	for file in ResourceLoader.list_directory(ENEMY_DIR):
 		if file.ends_with(".tscn") and file != BASE_ENEMY_SCENE:

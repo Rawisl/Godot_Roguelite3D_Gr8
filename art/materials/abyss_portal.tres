@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://baxfxudw6veej"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_portal.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/widest = 0.62
+shader_parameter/ragged = 0.16
+shader_parameter/open = null
+shader_parameter/lit = null
+shader_parameter/clock = null

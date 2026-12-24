@@ -678,7 +678,7 @@ func test_n25_stage_change_sequence() -> void:
 	var glow_node: Node = boss.get_node("Model").get_child(0)
 	assert_true(glow_node.has_method(&"is_invulnerable") and glow_node.is_invulnerable(), "N25 glowing like an undying Knight while it comes back")
 	assert_true(_flat(boss.global_position, died_at) < 0.01, "N25 where it fell")
-	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_CAST_LONG), "N25 casting as it comes down")
+	assert_eq(boss.anim_player.current_animation, String(boss._clip(Necromancer.CLIP_CAST_LONG)), "N25 casting as it comes down")
 	var portals := boss._spells.filter(func(s): return s is NecroRing and (s as Node3D).global_position.y > d.revive_descent_height)
 	assert_eq(portals.size(), 1, "N25 out of a portal in the sky")
 	assert_true(_rings.any(func(r): return is_equal_approx(r[1], d.revive_beam_radius) and is_equal_approx(r[2], d.revive_beam_windup)),
@@ -829,7 +829,7 @@ func test_n29_wanders_between_moves() -> void:
 	var v := Vector3(boss.velocity.x, 0, boss.velocity.z)
 	var to_cmd := (_commander.global_position - boss.global_position).normalized()
 	assert_true(v.length() > 0.1 and absf(v.normalized().dot(to_cmd)) < 0.5, "N29 it circles the commander meanwhile")
-	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_WALK), "N29 walking")
+	assert_eq(boss.anim_player.current_animation, String(boss._clip(Necromancer.CLIP_WALK)), "N29 walking")
 	boss.ai_moves = false
 	boss._physics_process(STEP)
 	assert_true(Vector2(boss.velocity.x, boss.velocity.z).length() < 0.01, "N29 not with moves off")

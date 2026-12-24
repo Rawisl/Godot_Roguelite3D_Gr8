@@ -93,7 +93,7 @@ func _button(caption: String, child: bool) -> Button:
 	b.add_theme_color_override("font_hover_color", Color("#ffe19a"))
 	b.draw.connect(func():
 		var y := b.size.y - 4
-		if b.is_hovered() or b.has_focus() or b.button_pressed:
+		if b.is_hovered() or b.has_focus(true) or b.button_pressed:
 			b.draw_rect(Rect2(Vector2.ZERO, b.size), Color("#ffc58112"))
 		var inset := 16 if child else 3
 		var groove := PackedVector2Array([Vector2(inset,y), Vector2(b.size.x*0.31,y-1),

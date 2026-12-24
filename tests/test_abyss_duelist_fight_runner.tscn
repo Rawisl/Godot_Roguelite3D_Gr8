@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://db6xhgerbyoov"]
+
+[ext_resource type="Script" path="res://tests/test_abyss_duelist_fight_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")
