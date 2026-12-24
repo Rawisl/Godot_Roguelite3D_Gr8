@@ -1,6 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bf770867gflib"]
 
 [ext_resource type="Shader" path="res://art/shaders/demon_hierophant_rite.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
 
 [resource]
 render_priority = 1
@@ -13,3 +14,4 @@ shader_parameter/rim_width = 0.09
 shader_parameter/veins = 9.0
 shader_parameter/runes = 0.0
 shader_parameter/vein_width = 0.08
+shader_parameter/flow_map = ExtResource("t_flow_map")

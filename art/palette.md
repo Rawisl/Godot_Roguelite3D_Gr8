@@ -1108,12 +1108,10 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | shadow_dragon_night | viền `#8C59FF`, nền `#050314` mờ 60% | Màn đêm | `art/materials/shadow_dragon_night.tres` |
 | shadow_dragon_eclipse | viền `#D999FF`, nền `#0D001F` mờ 25% | Vòng báo trước Nhật thực | `art/materials/shadow_dragon_eclipse.tres` |
 | shadow_dragon_trail | viền `#8040FF`, nền `#0A001F` mờ 78% | Vệt Lao bóng | `art/materials/shadow_dragon_trail.tres` |
-| sacrifice_hierophant_robe | `#5C0D17` | Áo, mũ và bệ của Huyết tế sư | `art/materials/sacrifice_hierophant_robe.tres` |
-| sacrifice_hierophant_gold | `#CC943D` | Viền trang trí | `art/materials/sacrifice_hierophant_gold.tres` |
 | sacrifice_hierophant_ring | viền `#8C081A` 60%, nền mờ 5% | Vòng tế mang theo | `art/materials/sacrifice_hierophant_ring.tres` |
 | sacrifice_hierophant_mark | viền `#FF598C`, nền mờ 14% | Vòng dưới con quỷ bị chọn, Huyết ấn tử | `art/materials/sacrifice_hierophant_mark.tres` |
 | sacrifice_hierophant_leash | viền `#FF4073` | Độ dài Xích máu | `art/materials/sacrifice_hierophant_leash.tres` |
-| sacrifice_hierophant_shield | lõi `#FF808C`, quầng `#FF1433` | Khiên khi bệ còn đứng | `art/materials/sacrifice_hierophant_shield.tres` |
+| sacrifice_hierophant_shield | lõi `#FFB8BD`, thân `#DB0F2B`, tối `#4D030F` | Khiên máu quấn thành dòng khi bệ còn đứng, lõm chỗ bị đánh | `art/materials/sacrifice_hierophant_shield.tres` (`body_alpha`, `stream_alpha`, `dent`) |
 | chained_dragon_iron | `#804224` | Vòng cổ, cùm và xích | `art/materials/chained_dragon_iron.tres` |
 | chained_dragon_bond | `#0D0814`, ánh `#6B1AB8` | Xích đen nối với quỷ | `art/materials/chained_dragon_bond.tres` |
 | demon_look_blood | lõi `#FFB8BD`, thân `#C70F29`, viền tối `#29030A`, bụi `#4C292E` | Mọi hiệu ứng đòn của Kẻ đổi mạng, Xác chồng, Quỷ bắn tỉa, Huyết tế sư | `art/vfx/demon/looks/blood.tres` (`core`, `glow`, `ink`, `dust`) |
@@ -1167,13 +1165,24 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | abyss_duelist_ghost | thân `#21030D`, viền `#FF3847` | Bóng để lại khi lao, nhảy, lùi | `art/materials/abyss_duelist_ghost.tres` |
 | demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_flame.tres`, `art/materials/demon_lord_dark.tres` |
 | demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |
+| blood_palette | máu khô `#7C0F27`, phép `#C70F29`, lõi `#FFB8BD`, máu đông `#29030A`, con mồi `#FF598C`, hư không `#B8146B` | Vai trò từng màu của Huyết tế sư: máu thường sẫm và ít sáng, máu phép tươi và có lõi hồng, máu đông gần đen, xương và thịt không phát sáng | `art/vfx/demon/looks/blood.tres`, `art/vfx/demon/looks/void_blood.tres` |
+| blood_surface | không có màu riêng | Bề mặt gồ ghề và ánh ướt của mọi hiệu ứng máu, tia máu bắn và sương | `art/textures/blood_flow.png`, `art/textures/blood_burst.png`, `art/textures/blood_crown.png`, `art/textures/blood_wisp.png` (tạo bằng `tools/vfx/make_blood_textures.py`); `rough_flow`, `gloss` trong từng material |
+| blood_splash | lấy từ look của chiêu | Tia máu bắn từng khung: nổ ra mọi phía, tóe lên từ đất | `art/materials/blood_splash_burst.tres`, `art/materials/blood_splash_crown.tres` |
+| blood_bits | lấy từ look của chiêu | Giọt máu có đuôi, mảnh máu đông, sương máu, vệt sau giọt và cầu máu | `art/materials/blood_liquid.tres`, `art/materials/blood_clot.tres`, `art/materials/blood_mist.tres`, `art/materials/blood_tail.tres` (`inner`, `wobble`, `lit`, `density`) |
+| blood_thread | lấy từ look của chiêu | Sợi máu: một sợi chính có cục máu chạy, hai sợi mảnh quấn quanh | `art/materials/blood_thread.tres` (`sag_metres`, `bead_gap`, `twist`, `thin`) |
+| blood_slash | lấy từ look của chiêu | Cung chém của lưỡi hái: lõi hồng ở mép, thân đỏ, lưng đen đông đặc | `art/materials/blood_slash.tres` (`core_width`, `ink_from`) |
+| blood_ground | lấy từ look của chiêu | Gai máu đông mọc lên rồi tan, vũng máu, bốn kiểu vành (mảnh, có gai, có ký hiệu, sương), tường máu thấp | `art/materials/blood_spike.tres`, `art/materials/blood_puddle.tres`, `art/materials/blood_wave_thin.tres`, `art/materials/blood_wave_thorn.tres`, `art/materials/blood_wave_signs.tres`, `art/materials/blood_wave_mist.tres`, `art/materials/blood_surge.tres` (`rise_time`, `stand_time`, `sink_time`, `thick`, `tongues`) |
+| blood_shapes | lấy từ look của chiêu | Thân cầu máu, mây máu Đổi mạng, cột máu Vòng tế, mạch sáng dưới da | `art/materials/blood_orb.tres`, `art/materials/blood_cloud.tres`, `art/materials/blood_column.tres`, `art/materials/blood_veins.tres` (`per_metre`, `vein_width`) |
+| blood_portal | miệng `#B8146B`, mép sáng `#FF8CCC`, lòng `#030005` | Đốm đen mở ra như vết thương | `art/materials/blood_portal.tres` |
+| blood_void | thân `#0D0516`, mặt sáng `#3B1F54`, mạch `#B8146B` | Bàn tay từ đốm đen | `art/materials/blood_void.tres` |
+| hierophant_body | máu `#C70F29`, tối `#33050F` | Máu trong chậu ngực, dòng máu trên thân, ba giọt quay quanh, mạch trên lưỡi hái, đống xác mềm bên dưới, tấm da ở lưng (viền tím giảm còn 0.35) | `art/materials/hierophant_basin.tres`, `art/materials/hierophant_spill.tres`, `art/materials/hierophant_drop.tres`, `art/materials/hierophant_scythe_veins.tres`, `art/materials/hierophant_flesh.tres`, `art/materials/hierophant_hide.tres` |
+| hierophant_circles | viền `#E6142E` và `#B80A24` | Vòng ấn trên không của Mưa máu, rễ mạch dưới chỗ Dựng bệ | `art/materials/hierophant_sky_circle.tres`, `art/materials/hierophant_roots.tres` |
 | demon_hierophant_drain | viền `#FF1F33`, mạch `#D90A24`, nền `#73000F` 30% | Vòng tế lúc hút máu | `art/materials/demon_hierophant_drain.tres` |
 | demon_hierophant_victim | viền `#FF598C`, mạch `#F21F59`, nền `#CC001F` 42% | Dưới con quỷ bị chọn, hai chỗ Đổi mạng | `art/materials/demon_hierophant_victim.tres` |
 | demon_hierophant_seal | `#F21A38`, nền `#38000F` 40% | Ấn tử | `art/materials/demon_hierophant_seal.tres` |
 | demon_hierophant_circle | viền `#B80A24`, nền `#33000A` 35% | Dưới bệ và kẻ hiến tế trồi lên | `art/materials/demon_hierophant_circle.tres` |
-| demon_hierophant_spot | viền `#B8146B`, nền `#08000A` 88% | Đốm đen bàn tay trồi lên | `art/materials/demon_hierophant_spot.tres` |
-| demon_hierophant_band | mép `#FF1A33`, lõi `#29000A` 50%; vành vừa nổ `#E60D29` | Vành của Tự hiến cuối | `art/materials/demon_hierophant_band.tres`, `art/materials/demon_hierophant_struck.tres` |
-| demon_hierophant_blood | `#E61433`, lõi `#FFC7CC` | Cầu máu, xích quấn, vệt giọt máu, mây Đổi mạng | `art/materials/demon_hierophant_whirl.tres`, `art/materials/demon_hierophant_tail.tres`, `art/materials/demon_hierophant_coil.tres`, `art/materials/demon_hierophant_trail.tres`, `art/materials/demon_hierophant_bloom.tres` |
+| demon_hierophant_band | mép `#FF1A33`, lõi `#29000A` 50%, chỗ đã qua `#9E0517` 62%; vành vừa nổ `#CC0A21` | Vành của Tự hiến cuối | `art/materials/demon_hierophant_band.tres`, `art/materials/demon_hierophant_struck.tres` |
+| demon_hierophant_blood | `#E61433`, lõi `#FFC7CC` | Vòng xoáy quanh cầu máu, xích quấn chỉ huy | `art/materials/demon_hierophant_whirl.tres`, `art/materials/demon_hierophant_coil.tres` |
 | demon_rite | lấy từ look của từng con | Vòng tế, vệt dẫn, vòng ký hiệu, khe nứt, thành sáng và xác tan của nhóm nghi lễ, đánh xa | `art/materials/demon_offerling_rite.tres`, `art/materials/demon_offerling_trail.tres`, `art/materials/demon_altar_runes.tres`, `art/materials/demon_altar_wake.tres`, `art/materials/demon_altar_wall.tres`, `art/materials/demon_husk.tres`, `art/materials/demon_warden_rite.tres`, `art/materials/demon_warden_rift.tres`, `art/materials/demon_warden_snare.tres`, `art/materials/demon_warden_snap.tres`, `art/materials/demon_ward_runes.tres`, `art/materials/demon_ward_fist.tres`, `art/materials/demon_ward_wall.tres`, `art/materials/demon_meteor_omen.tres`, `art/materials/demon_stalker_perch.tres`, `art/materials/demon_stalker_lock.tres` |
 | demon_warden_portal | lõi `#08000F`, vệt xoáy `#BF33FF`, xung `#F5DBFF` | Cổng của Kẻ mở cổng | `art/materials/demon_warden_portal.tres` |
 | demon_stalker_trail | `#D9142E` 55% | Vệt sau gai của Quỷ bắn tỉa | `art/materials/demon_stalker_trail.tres` |

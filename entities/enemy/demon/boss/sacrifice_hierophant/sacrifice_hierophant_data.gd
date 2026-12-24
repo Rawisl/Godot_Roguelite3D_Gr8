@@ -69,3 +69,9 @@ extends DemonBossData
 @export var rite_band: float = 2.4
 @export var rite_steps: int = 5
 @export var rite_step_time: float = 0.75
+
+@export_group("Feel")
+## What each blow does to the camera and to the clock, by the name it is played under (BossFeel): a move's id, or one of
+## stage, chain_yank, drain_beat, rite_pulse, rite_last, seal_collapse, altar_broken, seal_broken, death_blow, death_pull, death_last,
+## scythe_fall.
+@export var impacts: Dictionary[StringName, BossImpact] = {}
