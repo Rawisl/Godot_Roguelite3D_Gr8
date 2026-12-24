@@ -13,6 +13,11 @@ extends BossEnemy
 ## Beats run on game time, stop with the pause and are dropped when the move is cut short, so a move never needs a
 ## timer, a tween or an await of its own.
 
+## Metres of room a boss that moves leaves to the barrier, and to a rock or a pillar.
+const BODY_ROOM := 1.4
+const ROCK_ROOM := 1.6
+## Parts a blow that runs along a strip is hit in.
+const STRIP_PARTS := 5
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 const COLLAPSE_TIME := 0.8
 ## Game seconds a pull takes the commander.
@@ -58,6 +63,10 @@ var _slide_start := 0.0
 var _slide_end := -1.0
 var _things: Array[Node] = []
 var _charges: Array[DemonCharge] = []
+## What the running move has put down only for itself: see lend().
+var _lent: Array[Node] = []
+## Its collision layer and mask while it passes through bodies, null when it stands.
+var _solid: Variant = null
 
 
 func _ready() -> void:
@@ -295,6 +304,26 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	return bled
 
 
+## Part of a blow that lasts: hits whoever the blow has not hit yet. True when the commander bled. What it shows and how
+## it is felt is each boss's own.
+func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
+	var who := hero()
+	var before := _hero_hp(who)
+	blow.spared.append_array(blow.land_in(get_tree(), area))
+	var bled := who != null and _hero_hp(who) < before
+	if bled:
+		_afflict(who, m)
+	return bled
+
+
+## A blow that runs along a strip over some seconds, in equal parts one after the other: act(piece) for each. strip()
+## gives the ground when a part is due.
+func along_strip(start: float, seconds: float, strip: Callable, act: Callable) -> void:
+	for i in STRIP_PARTS:
+		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void:
+			act.call((strip.call() as DemonArea).part(i, STRIP_PARTS)))
+
+
 ## Lets a moment of the fight be felt, by its name in DemonBossData.feel. See BossFeelPlayer.play.
 func feel(cue: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, share: float = 1.0, way: Vector3 = Vector3.ZERO) -> void:
 	if felt != null:
@@ -470,6 +499,7 @@ func _forget_move() -> void:
 	_turns.clear()
 	_marks.clear()
 	_drop_charges()
+	_stand_firm()
 	_slide_end = -1.0
 	pose_wind = 0.0
 	_pose_to = _pose_from
@@ -485,6 +515,29 @@ func face(point: Vector3) -> void:
 	var way := (point - global_position) * Vector3(1.0, 0.0, 1.0)
 	if way.length_squared() > 0.01:
 		rotation.y = atan2(way.x, way.z)
+
+
+## The way to a target over the ground, straight ahead when it stands on the boss.
+func _way_to(target: Node3D) -> Vector3:
+	var way := (target.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
+	return way.normalized() if way.length_squared() > 0.01 else _facing()
+
+
+## No body stands in the commander's way until _stand_firm(), or the end of the move; the sword still reaches it.
+func _pass_through() -> void:
+	if _solid != null:
+		return
+	_solid = Vector2i(collision_layer, collision_mask)
+	collision_layer = 0
+	collision_mask = 1
+
+
+func _stand_firm() -> void:
+	if _solid == null:
+		return
+	collision_layer = _solid.x
+	collision_mask = _solid.y
+	_solid = null
 
 
 func hero() -> Node3D:
@@ -509,16 +562,21 @@ func floor_spot(point: Vector3) -> Vector3:
 
 ## Metres a dash that way can go before a rock or a pillar, or before the barrier.
 func clear_way(way: Vector3, length: float) -> float:
-	var from := global_position + Vector3.UP
-	var ray := PhysicsRayQueryParameters3D.create(from, from + way * length, Tower.SHOT_BLOCKER_LAYER)
+	return open_run(feet(), way, length, BODY_ROOM, ROCK_ROOM)
+
+
+## Metres open ground runs from a point before a rock, a pillar or the barrier, less the room left to either.
+func open_run(from: Vector3, way: Vector3, length: float, barrier_room: float = BODY_ROOM, rock_room: float = 0.0) -> float:
+	var eye := from * Vector3(1.0, 0.0, 1.0) + Vector3.UP
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * length, Tower.SHOT_BLOCKER_LAYER)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	var free := length if hit.is_empty() else maxf(0.0, from.distance_to(hit.position) - 1.6)
+	var free := length if hit.is_empty() else maxf(0.0, eye.distance_to(hit.position) - rock_room)
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
-	var ring := _ring_radius(fortress) + 1.4 if fortress != null else 0.0
-	if ring <= 1.4:
+	var ring := _ring_radius(fortress)
+	if ring <= 0.0:
 		return free
 	var step := 0.0
-	while step < free and _flat_length(feet() + way * step - fortress.global_position) >= ring:
+	while step < free and _flat_length(from + way * step - fortress.global_position) >= ring + barrier_room:
 		step += 0.5
 	return minf(free, step)
 
@@ -543,6 +601,42 @@ func place(thing: Node3D, at: Vector3) -> void:
 		rules.waves().apply_wave_scale_to(thing as DemonProp, spawn_wave)
 	get_parent().add_child(thing)
 	_things.append(thing)
+
+
+## Puts something down for the running move only.
+func lend(thing: Node3D, at: Vector3) -> void:
+	place(thing, at)
+	_lent.append(thing)
+
+
+## Takes away what the running move had put down for itself.
+func _take_back() -> void:
+	for thing: Variant in _lent:
+		remove_thing(thing)
+	_lent.clear()
+
+
+static func remove_thing(thing: Variant, why: StringName = &"MOVE_OVER") -> void:
+	if not is_instance_valid(thing):
+		return
+	if thing is Enemy:
+		(thing as Enemy).cull(why)
+	else:
+		(thing as Node).queue_free()
+
+
+## Gives back HP to the core, never past its maximum. The armour does not grow again.
+func heal_core(amount: int) -> void:
+	if is_dead or current_phase != Enums.BossPhase.EXPOSED or current_core_hp >= max_core_hp:
+		return
+	_set_core(mini(max_core_hp, current_core_hp + amount))
+
+
+func _set_core(amount: int) -> void:
+	current_core_hp = amount
+	health.hp = current_core_hp
+	health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 ## What place() put down that is still there.
@@ -582,10 +676,7 @@ func _on_died() -> void:
 	if not is_dead:
 		return
 	for thing in placed():
-		if thing is Enemy:
-			(thing as Enemy).cull(&"BOSS_GONE")
-		else:
-			thing.queue_free()
+		remove_thing(thing, &"BOSS_GONE")
 	_things.clear()
 
 

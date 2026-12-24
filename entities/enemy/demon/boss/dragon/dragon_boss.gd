@@ -77,11 +77,21 @@ func follow_breath(m: DemonBossMove, target: Node3D) -> void:
 func stream_line(m: DemonBossMove) -> DemonArea:
 	var way := _facing().rotated(Vector3.UP, deg_to_rad(aim_deg))
 	var from := neck_foot() + way * dragon().neck_reach
-	var long := m.size
+	var long := m.size * spread()
 	# At the barrier the breath reaches it.
 	if _is_hero(_aims_at):
-		long = maxf(open_run(from, way, m.size), LEAST_BREATH)
-	return DemonArea.line(from, way, long, m.width)
+		long = minf(long, maxf(open_run(from, way, long, dragon().barrier_room), LEAST_BREATH))
+	return DemonArea.line(from, way, long, m.width * spread())
+
+
+## Times its plain size its breath is long and wide now. Override.
+func spread() -> float:
+	return 1.0
+
+
+## Share of its speed its head turns at now. Override.
+func head_pace() -> float:
+	return 1.0
 
 
 ## The ground under the root of its neck, which its head turns round.
@@ -103,7 +113,7 @@ func wanted_aim() -> float:
 func _turn_head(delta: float) -> void:
 	var off := wanted_aim() - aim_deg
 	# A little slower than it could stop from, so it never swings past.
-	var fastest := minf(dragon().aim_speed, sqrt(2.0 * dragon().aim_gain * STOPS_EARLY * absf(off)))
+	var fastest := minf(dragon().aim_speed * head_pace(), sqrt(2.0 * dragon().aim_gain * STOPS_EARLY * absf(off)))
 	aim_pace = move_toward(aim_pace, signf(off) * fastest, dragon().aim_gain * delta)
 	aim_deg += aim_pace * delta
 	if absf(aim_deg) >= dragon().aim_most:
@@ -204,22 +214,6 @@ func breathe_on(area: DemonArea, m: DemonBossMove) -> void:
 	_has_afflicted = true
 	_afflict(who, m)
 	feel(&"breath_hit", true)
-
-
-## Metres open ground runs from a point before a rock, a pillar or the barrier.
-func open_run(from: Vector3, way: Vector3, length: float) -> float:
-	var eye := from * Vector3(1.0, 0.0, 1.0) + Vector3.UP
-	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * length, Tower.SHOT_BLOCKER_LAYER)
-	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	var free := length if hit.is_empty() else eye.distance_to(hit.position)
-	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
-	if fortress == null:
-		return free
-	var ring := _ring_radius(fortress) + 1.4
-	var step := 0.0
-	while step < free and _flat_length(from + way * step - fortress.global_position) >= ring:
-		step += 0.5
-	return minf(free, step)
 
 
 func _forget_move() -> void:

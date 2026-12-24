@@ -602,7 +602,7 @@ func _end_channel() -> void:
 	var standing := _swords.duplicate()
 	_swords.clear()
 	for sword: DemonProp in standing:
-		_remove(sword)
+		remove_thing(sword, &"BOSS_GONE")
 
 
 func get_taken_mult(info: DamageInfo = null) -> float:
@@ -1032,17 +1032,6 @@ func _on_cut(cut: DemonBossMove) -> void:
 	lift = 0.0
 	_end_channel()
 	for thing in placed():
-		_remove(thing)
+		remove_thing(thing, &"BOSS_GONE")
 
-
-func _remove(thing: Node) -> void:
-	if thing is Enemy:
-		(thing as Enemy).cull(&"BOSS_GONE")
-	elif is_instance_valid(thing):
-		thing.queue_free()
-
-
-func _way_to(target: Node3D) -> Vector3:
-	var way := (target.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return way.normalized() if way.length_squared() > 0.01 else _facing()
 #endregion

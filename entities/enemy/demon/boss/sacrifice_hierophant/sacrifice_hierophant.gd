@@ -473,13 +473,6 @@ func lay_circle(at: Vector3, metres: float, seconds: float, material: Material, 
 	return ring
 
 
-func remove_thing(thing: Node) -> void:
-	if thing is Enemy:
-		(thing as Enemy).cull(&"BOSS_GONE")
-	else:
-		thing.queue_free()
-
-
 ## Open ground that many metres from a point and in sight of it, with some room round it, looked for all the way
 ## round from a turn on.
 func open_spot(middle: Vector3, distance: float, turn: float) -> Vector3:
@@ -510,20 +503,6 @@ func _is_in_sight(from: Vector3, to: Vector3) -> bool:
 ## Whether an offering would do it any good. Nothing mends its armour, so not while that is up.
 func wants_blood() -> bool:
 	return current_phase == Enums.BossPhase.EXPOSED and current_core_hp < max_core_hp
-
-
-## Gives back HP to the core, never past its maximum. The armour does not grow again.
-func heal_core(amount: int) -> void:
-	if is_dead or not wants_blood():
-		return
-	_set_core(mini(max_core_hp, current_core_hp + amount))
-
-
-func _set_core(amount: int) -> void:
-	current_core_hp = amount
-	health.hp = current_core_hp
-	health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 ## Its own blood for the last rite, a little every tick, and never the last of it.
@@ -587,7 +566,7 @@ func _on_cut(cut: DemonBossMove) -> void:
 	super(cut)
 	bleeding = false
 	for thing in placed():
-		remove_thing(thing)
+		remove_thing(thing, &"BOSS_GONE")
 	forming.emit(0.15)
 #endregion
 

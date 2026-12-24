@@ -22,11 +22,8 @@ const JAW_ROOM := 3.9
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()
-## Pictures of the running move, gone with it; and what it laid for longer, which goes only when it is cut short.
-var _lent: Array[Node] = []
+## What the running move laid for longer than itself: it goes only when the move is cut short.
 var _laid: Array[Node] = []
-## Its collision layer and mask while it runs through the commander, null otherwise.
-var _solid: Variant = null
 var _voice: VOICE
 var _body: ChainedDragonModel
 ## The blow that lands right now: a move may strike with the numbers of another.
@@ -85,20 +82,12 @@ func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
 	feel(m.id, bled, middle_of(area), m.strength / move.strength if move != null and move.id == m.id else 1.0)
 
 
-## Part of a blow that lasts: hits whoever the blow has not hit yet.
-func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> void:
-	var who := hero()
-	var before := _hero_hp(who)
-	blow.spared.append_array(blow.land_in(get_tree(), area))
+func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
+	var bled := super(area, m, blow)
 	burst(area)
-	if who != null and _hero_hp(who) < before:
+	if bled:
 		feel(m.id, true)
-		_afflict(who, m)
-
-
-func _way_to(who: Node3D) -> Vector3:
-	var way := (who.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return way.normalized() if way.length_squared() > 0.01 else _facing()
+	return bled
 
 
 ## Its hook stops the commander before its jaws instead of dragging it through.
@@ -233,23 +222,6 @@ static func _free_all(things: Array[Node]) -> void:
 	things.clear()
 
 
-## It runs through the commander without shoving it along; the sword still reaches it.
-func _pass_through() -> void:
-	if _solid != null:
-		return
-	_solid = Vector2i(collision_layer, collision_mask)
-	collision_layer = 0
-	collision_mask = 1
-
-
-func _stand_firm() -> void:
-	if _solid == null:
-		return
-	collision_layer = _solid.x
-	collision_mask = _solid.y
-	_solid = null
-
-
 ## Its own fire in place of the ball every demon has.
 func charge_on(part_name: String, seconds: float, size: float = 1.0, offset := Vector3.ZERO) -> void:
 	var before := _charges.size()
@@ -279,7 +251,6 @@ func _forget_move() -> void:
 		body().let_go()
 		body().cool_down()
 		body().chains.rest()
-	_stand_firm()
 	_take_back()
 
 

@@ -64,6 +64,12 @@ func touches(point: Vector3, radius: float) -> bool:
 	return gap <= reach + radius and acos(clampf(ahead / gap, -1.0, 1.0)) <= deg_to_rad(arc_deg) * 0.5 + asin(radius / gap)
 
 
+## One of the equal parts of a strip, the first at its foot.
+func part(index: int, count: int) -> DemonArea:
+	var long := reach / count
+	return DemonArea.line(origin + way * long * index, way, long, width)
+
+
 ## A point inside, spread evenly; share runs from 0 near the origin to 1 at the far edge.
 func point_at(share: float, side: float) -> Vector3:
 	var right := way.cross(Vector3.UP)

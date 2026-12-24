@@ -13,6 +13,8 @@ extends DemonBossData
 ## can turn back.
 @export var aim_speed: float = 42.0
 @export var aim_gain: float = 60.0
+## Metres before the barrier it stops at while it follows the commander.
+@export var barrier_room: float = 1.4
 
 @export_group("Breath from above")
 ## Game seconds it takes to get off the ground, and metres it hangs at.

@@ -18,9 +18,8 @@ const HEAD_REACH := 5.2
 const LUNGE_TIME := 0.14
 ## A strip that starts against a rock is still this long.
 const LEAST_STRIP := 2.0
-## The shortest rush worth making, metres, and the parts its strip is hit in.
+## The shortest rush worth making, metres.
 const LEAST_RUSH := 5.0
-const RUSH_PARTS := 5
 const POST_MARK := preload("res://art/materials/chained_dragon_post.tres")
 const HOLD_MARK := preload("res://art/materials/chained_dragon_bond_ring.tres")
 const DIVE_SHADOW := preload("res://art/materials/chained_dragon_dive_shadow.tres")
@@ -751,14 +750,12 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 			body().chains.drag(m.duration))
 	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
 	var blow: Array[DemonStrike] = []
-	for i in RUSH_PARTS:
-		beat(m.windup + m.duration * (i + 0.5) / RUSH_PARTS, func() -> void:
-			if blow.is_empty():
-				blow.append(strike_of(m.power))
-				blow[0].push = m.push
-			var part := strip[0].reach / RUSH_PARTS
-			hit_once(DemonArea.line(strip[0].origin + strip[0].way * part * i, strip[0].way, part, m.width), m, blow[0])
-			sound(&"footstep", 0.85))
+	along_strip(m.windup, m.duration, func() -> DemonArea: return strip[0], func(piece: DemonArea) -> void:
+		if blow.is_empty():
+			blow.append(strike_of(m.power))
+			blow[0].push = m.push
+		hit_once(piece, m, blow[0])
+		sound(&"footstep", 0.85))
 	beat(over, func() -> void:
 		_stand_firm()
 		# Both front feet stop it.

@@ -18,8 +18,6 @@ const Footing := preload("res://entities/enemy/demon/demon_footing.gd")
 const VOICE := preload("res://audio/shadow_dragon_sfx.gd")
 ## Scraps that come off its body as it melts, and as it comes apart.
 const MELT_SCRAPS := 28
-## Parts a blow that runs along a strip is hit in.
-const STRIP_PARTS := 5
 ## Game seconds a pose of a blow goes on for after it fell.
 const SUSTAINS: Dictionary[StringName, float] = {&"howl_night": 0.5, &"howl_eclipse": 0.8}
 ## Game seconds it takes to be out of the ground, and before that the ground cracks for.
@@ -56,8 +54,6 @@ var eclipse_left := 0.0
 var _halo_scene := load(HALO_PATH) as PackedScene
 var _grave: ShadowStain
 var _wisps := 0.0
-## What the running move has put down.
-var _lent: Array[Node] = []
 ## Says where its copies go.
 var pack := ShadowPack.new(self)
 var _night: NightVeil
@@ -79,8 +75,6 @@ var _trail: DemonArea
 var _trail_left := 0.0
 ## What clings to the feet of the commander while something of this dragon slows it.
 var _cling: ShadowShroud
-## Its collision layer and mask while it passes through bodies, null when it stands.
-var _ground_layers: Variant = null
 
 
 func _ready() -> void:
@@ -467,7 +461,7 @@ func _dash(m: DemonBossMove, target: Node3D) -> void:
 		var last := maxf(line.reach - UmbraShapes.SHADE[0].y * size, 0.5)
 		_lend_free(UmbraShade.slip(get_parent(), line.origin, line.origin + line.way * last, m.windup, size)))
 	beat(m.windup, func() -> void:
-		_pass_bodies()
+		_pass_through()
 		show_blow()
 		_sound_blow()
 		_voice.cue(&"dash")
@@ -745,36 +739,22 @@ func _afflict(who: Node3D, m: DemonBossMove) -> void:
 
 
 #region Helpers for the moves
-func _way_to(target: Node3D) -> Vector3:
-	var way := (target.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return way.normalized() if way.length_squared() > 0.01 else _facing()
-
-
 ## Hits the parts of a strip one after the other over some seconds. blow holds the one strike, so nobody is hit twice.
 ## after(piece) runs with each part. cue is how the one that hits is felt.
 func run_strip(start: float, seconds: float, m: DemonBossMove, line: DemonArea, blow: Array[DemonStrike], after := Callable(),
 		cue: StringName = &"") -> void:
-	var part := line.reach / STRIP_PARTS
 	beat(start, func() -> void: _marks.erase(line))
-	for i in STRIP_PARTS:
-		var piece := DemonArea.line(line.origin + line.way * part * i, line.way, part, line.width)
-		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void:
-			if hit_once(piece, m, blow[0]) and cue != &"":
-				feel(cue, true, Vector3.INF, STRIP_HIT_SHARE)
-			if after.is_valid():
-				after.call(piece))
+	along_strip(start, seconds, func() -> DemonArea: return line, func(piece: DemonArea) -> void:
+		if hit_once(piece, m, blow[0]) and cue != &"":
+			feel(cue, true, Vector3.INF, STRIP_HIT_SHARE)
+		if after.is_valid():
+			after.call(piece))
 
 
-## One part of a blow that lasts: hits whoever it has not hit yet. True when the commander bled.
 ## thorns is the share of its spikes that come up, 0 for none.
 func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike, thorns: float = 1.0) -> bool:
-	var who := hero()
-	var before := _hero_hp(who)
-	blow.spared.append_array(blow.land_in(get_tree(), area))
+	var bled := super(area, m, blow)
 	_raise_spikes(area, thorns)
-	var bled := who != null and _hero_hp(who) < before
-	if bled:
-		_afflict(who, m)
 	return bled
 
 
@@ -850,13 +830,7 @@ func stain(at: Vector3, radius: float, seconds: float) -> ShadowStain:
 	return patch
 
 
-## Puts something down that goes when the running move is cut short.
-func lend(thing: Node3D, at: Vector3) -> void:
-	place(thing, at)
-	_lent.append(thing)
-
-
-## The same for something that has put itself in the world.
+## The same as lend() for something that has put itself in the world.
 func _lend_free(thing: Node) -> void:
 	if thing == null:
 		return
@@ -870,15 +844,6 @@ func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> Demon
 	_things.append(pool)
 	_lent.append(pool)
 	return pool
-
-
-static func _remove(thing: Variant) -> void:
-	if not is_instance_valid(thing):
-		return
-	if thing is Enemy:
-		(thing as Enemy).cull(&"MOVE_OVER")
-	else:
-		(thing as Node).queue_free()
 
 
 func _stand_at(spot: Vector3) -> void:
@@ -895,7 +860,7 @@ func _go_under() -> void:
 	sunk = true
 	visible = false
 	_drop_night()
-	_pass_bodies()
+	_pass_through()
 	_set_hurt_shapes(false)
 
 
@@ -913,23 +878,6 @@ func _come_up() -> void:
 func _set_hurt_shapes(on: bool) -> void:
 	for shape in _hurt_shapes:
 		shape.set_deferred(&"disabled", not on)
-
-
-## No body stands in the commander's way until _stand_firm().
-func _pass_bodies() -> void:
-	if _ground_layers != null:
-		return
-	_ground_layers = Vector2i(collision_layer, collision_mask)
-	collision_layer = 0
-	collision_mask = 1
-
-
-func _stand_firm() -> void:
-	if _ground_layers == null:
-		return
-	collision_layer = _ground_layers.x
-	collision_mask = _ground_layers.y
-	_ground_layers = null
 
 
 func can_be_targeted() -> bool:
@@ -1127,7 +1075,5 @@ func _on_cut(cut: DemonBossMove) -> void:
 	if cut.id == &"eclipse":
 		eclipse_left = 0.0
 		_voice.eclipse(false)
-	for thing: Variant in _lent:
-		_remove(thing)
-	_lent.clear()
+	_take_back()
 #endregion

@@ -18,8 +18,6 @@ const LordDeath := preload("res://entities/enemy/demon/boss/demon_lord/lord_deat
 const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn")
 const SHADOW := preload("res://entities/enemy/demon/boss/demon_lord/lord_shadow.tscn")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
-## Parts a blow that runs along a strip is hit in.
-const STRIP_PARTS := 5
 const CAST_BAR_HEIGHT := 4.6
 ## The shortest dash worth making, metres.
 const LEAST_GLIDE := 5.0
@@ -42,13 +40,10 @@ var shades_left: Array[StringName] = SHADES.duplicate()
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()
-var _lent: Array[Node] = []
 var _seals_round := false
 var _cast_bar: DemonCastBar
 var _cast_from := 0.0
 var _cast_time := 0.0
-## Its collision layer and mask while it is off the ground, null when it stands.
-var _ground_layers: Variant = null
 ## Effects that let go when the move is over or cut: lights on its parts and threads.
 var _kept: Array[Node] = []
 ## Blows of its chain still to come: the last lands harder.
@@ -212,28 +207,22 @@ func _throne_ground(m: DemonBossMove, target: Node3D, gap_spread: float) -> Demo
 ## Hits the parts of a strip one after the other over some seconds, each body once, and leaves the strip's pool.
 func run_strip(start: float, seconds: float, m: DemonBossMove, strip: Array[DemonArea]) -> void:
 	var blow: Array[DemonStrike] = []
-	for i in STRIP_PARTS:
-		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void:
-			if blow.is_empty():
-				blow.append(strike_of(m.power))
-				blow[0].push = m.push
-			var whole := strip[0]
-			var part := whole.reach / STRIP_PARTS
-			hit_once(DemonArea.line(whole.origin + whole.way * part * i, whole.way, part, whole.width), m, blow[0]))
+	along_strip(start, seconds, func() -> DemonArea: return strip[0], func(piece: DemonArea) -> void:
+		if blow.is_empty():
+			blow.append(strike_of(m.power))
+			blow[0].push = m.push
+		hit_once(piece, m, blow[0]))
 	beat(start + seconds, func() -> void:
 		if m.pool_seconds > 0.0:
 			lay_pool(strip[0], m))
 
 
-## One part of a blow that lasts: hits whoever the blow has not hit yet. True when the commander bled.
 func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
+	# Asked before the blow: one that fell to it is no longer the hero.
 	var who := hero()
-	var before := _hero_hp(who)
-	blow.spared.append_array(blow.land_in(get_tree(), area))
+	var bled := super(area, m, blow)
 	burst(area)
-	var bled := who != null and _hero_hp(who) < before
 	if bled:
-		_afflict(who, m)
 		feel(m.id, true, who.global_position)
 	return bled
 
@@ -582,21 +571,10 @@ func roll_index(count: int) -> int:
 	return mini(int(_ai_roll() * count), count - 1)
 
 
-func _way_to(who: Node3D) -> Vector3:
-	var way := (who.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return way.normalized() if way.length_squared() > 0.01 else _facing()
-
-
 ## Metres from a point to the barrier's line; INF without one.
 func barrier_gap(at: Vector3) -> float:
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
 	return _flat_length(at - fortress.global_position) - _ring_radius(fortress) if fortress != null else INF
-
-
-## Puts something down for the running move only.
-func lend(thing: Node3D, at: Vector3) -> void:
-	place(thing, at)
-	_lent.append(thing)
 
 
 ## Ends the running move so many seconds from now, whatever was still to come. What it lent goes at once.
@@ -671,20 +649,12 @@ func _to_middle(at: Vector3) -> float:
 ## The model goes up and no body stands in the commander's way; the sword still reaches it.
 func _leave_ground(height: float) -> void:
 	lift = height
-	if _ground_layers != null:
-		return
-	_ground_layers = Vector2i(collision_layer, collision_mask)
-	collision_layer = 0
-	collision_mask = 1
+	_pass_through()
 
 
 func _come_down() -> void:
 	lift = 0.0
-	if _ground_layers == null:
-		return
-	collision_layer = _ground_layers.x
-	collision_mask = _ground_layers.y
-	_ground_layers = null
+	_stand_firm()
 
 
 func _process(delta: float) -> void:
@@ -713,16 +683,6 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	return dealt
 
 
-## Gives back HP to the core, never past its maximum. The armour does not grow again.
-func heal_core(amount: int) -> void:
-	if is_dead or current_phase != Enums.BossPhase.EXPOSED:
-		return
-	current_core_hp = mini(max_core_hp, current_core_hp + amount)
-	health.hp = current_core_hp
-	health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
-
-
 func _play_death_anim() -> void:
 	voice.fall(get_parent())
 	if _model == null or not is_inside_tree():
@@ -749,18 +709,4 @@ func _tidy() -> void:
 	_take_back()
 	ritual.forget()
 
-
-func _take_back() -> void:
-	for thing: Variant in _lent:
-		remove_thing(thing)
-	_lent.clear()
-
-
-func remove_thing(thing: Variant) -> void:
-	if not is_instance_valid(thing):
-		return
-	if thing is Enemy:
-		(thing as Enemy).cull(&"MOVE_OVER")
-	else:
-		(thing as Node).queue_free()
 #endregion
