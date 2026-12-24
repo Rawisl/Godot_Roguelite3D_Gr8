@@ -268,6 +268,20 @@ Mọi lớp băng dùng chung dải màu này, đi từ sáng tới tối. Màu 
 
 Lớp băng trên lưỡi (`frost_sword_crust`) chia đậm nhạt theo từng mặt bằng `contrast`, độ sáng chung là `level`. Khối băng bọc quái (`frost_sword_block`) trong hay đục là do `clear_alpha`.
 
+#### Sét của Lôi Kiếm (`art/vfx/thunder_sword/`)
+
+Màu nằm ở `art/shaders/thunder_sword.gdshaderinc`. Lõi luôn mảnh và gần trắng, tím chỉ ở viền, để không lẫn với vệt băng.
+
+| Tên màu | Mã màu | Dùng ở đâu | Tham số |
+|---|---|---|---|
+| thunder_sword_core | `#F6F6FF` (nhân `core_gain` 1.8) | Lõi nét điện, lõi tám cột sét, lõi tia sét nhảy giữa các quái | `core_color` |
+| thunder_sword_bolt | `#8A84FF` | Phần sát lõi | `bolt_color` |
+| thunder_sword_rim | `#552EF4` | Viền tím của nét điện, vân tím trên vết cháy lúc còn nóng | `rim_color` |
+| thunder_sword_deep | `#220E65` | Quầng tối quanh nét điện, để nét điện nổi trên nền sáng | `deep_color` |
+| thunder_sword_scorch | `#09060F` | Tám vết cháy nứt trên đất | `art/shaders/thunder_sword_ground.gdshader` (`scorch_color`) |
+| thunder_sword_light | `#8575FF` | Đèn hắt khi chém, tắt trên điện thoại và mức hạt thấp nhất | `art/vfx/thunder_sword/thunder_sword_fx.tscn` (`light_color`) |
+| wpn_chain_blade | `#5738C7`, phát sáng `#331F85` | Lưỡi thép dưới các tia sét, tối hơn tia để thấy tia chạy quanh lưỡi | `contents/assets/weapons/materials/wpn_chain_blade.tres` |
+
 ### Nộ Kiếm (`art/materials/palettes/skill_palette_rampage.tres`)
 
 | Tên | Hex | Dùng cho |
@@ -737,8 +751,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
 | skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
 | weapon_blade_particle | Hạt quanh lưỡi kiếm Rampage (cộng màu, billboard hạt) | `art/materials/weapon_blade_particle.tres` |
-| weapon_chain_orb | Quả cầu trắng tại đơn vị trúng Chain Lightning (màu `orb_color` ở `weapon_fx_manager.gd`) | `art/materials/weapon_chain_orb.tres` |
-| weapon_chain_line | Tia sét Chain Lightning và cung nhỏ quanh quả cầu | `art/materials/weapon_chain_line.tres` |
+| thunder_sword_chain | Tia sét Chain Lightning nhảy từ quái này sang quái kia (màu `thunder_sword_*`) | `art/materials/thunder_sword_chain.tres` |
 | weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
 | weapon_particle_add | Lửa Burn (hạt billboard, cộng màu) | `art/materials/weapon_particle_add.tres` |

@@ -328,8 +328,8 @@ weapon.burn.name,Xích Tiêu Kiếm
 weapon.rampage.name,Nộ Kiếm
 weapon.swift.name,Truy Phong Kiếm
 weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng."
-weapon.chain_lightning.desc,"Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% sát thương cơ bản. Hồi {chain_cooldown} s."
 weapon.frost.desc,"Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Đòn cuối đóng băng mọi kẻ địch trong {freeze_radius} m quanh Chỉ huy {freeze_duration} s, trừ boss."
+weapon.chain_lightning.desc,"Mỗi nhát trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% sát thương cơ bản (kỹ năng: hồi {chain_cooldown} s). Đòn cuối gọi {bolt_count} tia sét quanh Chỉ huy, con trúng nhận {bolt_damage_pct_x100}%."
 weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% sát thương cơ bản trong {burn_duration} s. Đòn cuối để lại vệt lửa {ground_duration} s gây tổng {ground_total_pct_x100}%.
 weapon.rampage.desc,"Khi máu còn {rampage_hp_hi}% / {rampage_hp_mid}% / {rampage_hp_lo}% trở xuống, kiếm và kỹ năng chủ động tăng lần lượt {rampage_bonus_hi}% / {rampage_bonus_mid}% / {rampage_bonus_lo}% sát thương."
 weapon.swift.desc,"Tốc độ đánh x{swift_attack_speed_mult}, đổi lại tầm đánh ngắn hơn."

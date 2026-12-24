@@ -29,7 +29,7 @@ class WarmPart extends Control:
 const CODE_BUILT_MATERIALS := [
 	"bomb_glow", "boss_core_sphere", "boss_armor_plate",
 	"boss_steam_puff", "energy_orb_spark", "skill_fx_particle", "weapon_blade_particle",
-	"weapon_chain_orb", "weapon_chain_line", "weapon_frost_tint", "weapon_particle_alpha",
+	"weapon_frost_tint", "weapon_particle_alpha",
 	"weapon_particle_add", "projectile_fallback", "range_ring", "range_ring_ghost",
 ]
 ## Code-built materials of units that only show from wave 6 on: LateWarmup draws them instead.

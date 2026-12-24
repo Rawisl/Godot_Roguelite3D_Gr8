@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/sword_fx/sword_glint.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="2"]
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="ThunderGlint" type="Node3D"]
+script = ExtResource("1")
+star_time = 0.16
+star_size = 3.2
+follows_blade = true
+
+[node name="Star" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("quad")

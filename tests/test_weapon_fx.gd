@@ -71,23 +71,28 @@ func _ready() -> void:
 		var bolt := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 		bolt.is_weapon_effect = true
 		target.take_damage(bolt)
-	_check("the chain bursts at the first unit first, with a bigger orb", fx.bolt_count() == 0 and fx.orb_count() == 1 and fx.pending_jump_count() == 2 and (fx._orbs[0].mesh as SphereMesh).radius > fx.orb_radius)
-	await _seconds(fx.chain_step_delay * 0.5)
+	_check("the chain bursts at the first unit first, with a bigger star", fx.bolt_count() == 0 and fx.star_count() == 1 and fx.pending_jump_count() == 2 and _of(fx._stars[0], &"base_size") > fx.star_size * 0.5)
+	await get_tree().process_frame
 	_check("the next jump waits for its step", fx.bolt_count() == 0)
-	await _seconds(fx.chain_step_delay * 1.5)
+	await _until(func() -> bool: return fx.pending_jump_count() == 0)
 	_check("then the chain spreads to the other units: two bolts", fx.bolt_count() == 2 and fx.pending_jump_count() == 0)
-	_check("every unit the chain hits shows a white orb", fx.orb_count() == 3 and fx._orbs[0].get_child_count() == 1)
+	_check("every unit the chain hits shows a star of lightning", fx.star_count() == 3)
 	_check("chain bolts play no sword slash", hit_fx._pools[HitFxManager.SWORD_HIT].all(func(n: Node) -> bool: return not n.is_playing()))
 	var first: MeshInstance3D = fx._bolts[0]
 	var second: MeshInstance3D = fx._bolts[1]
-	_check("the first bolt, with its white and yellow strands, starts at the first unit hit, not the commander", (first.mesh as ImmediateMesh).get_surface_count() == 1 + fx.bolt_strand_colors.size() and _bolt_start(first).distance_to(a.global_position + Vector3.UP * fx.bolt_height) < 0.01)
-	_check("the next bolt starts at the previous target", _bolt_start(second).distance_to(b.global_position + Vector3.UP * fx.bolt_height) < 0.01)
-	await _seconds(maxf(fx.bolt_time, fx.orb_time) + 0.1)
-	_check("the bolts and orbs fade out", fx.bolt_count() == 0 and fx.orb_count() == 0)
+	_check("the first bolt runs from the first unit hit, not the commander, to the second", _joins(first, a, b, fx.bolt_height) and not _of(first, &"calm"))
+	_check("the next bolt starts at the previous target", _joins(second, b, c, fx.bolt_height))
+	await _seconds(maxf(fx.bolt_time, fx.star_time) + 0.1)
+	_check("the bolts and stars fade out", fx.bolt_count() == 0 and fx.star_count() == 0)
 	var tick := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander, 0.0, Vector3.ZERO, true)
 	tick.is_weapon_effect = true
 	a.take_damage(tick)
-	_check("a burn tick draws no bolt and no orb", fx.bolt_count() == 0 and fx.orb_count() == 0)
+	_check("a burn tick draws no bolt and no star", fx.bolt_count() == 0 and fx.star_count() == 0)
+	var from_sky := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
+	from_sky.is_weapon_effect = true
+	from_sky.is_area = true
+	a.take_damage(from_sky)
+	_check("nor do the lightning sword's bolts from the sky", fx.bolt_count() == 0 and fx.star_count() == 0)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var dim := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	dim.is_weapon_effect = true
@@ -96,8 +101,8 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	a.take_damage(dim)
 	b.take_damage(dim_next)
-	await _seconds(fx.chain_step_delay + 0.02)
-	_check("Reduce flashing: the bolt is the violet strand only", fx.bolt_count() == 1 and (fx._bolts[0].mesh as ImmediateMesh).get_surface_count() == 1 and fx._orbs[0].get_child_count() == 0)
+	await _until(func() -> bool: return fx.pending_jump_count() == 0)
+	_check("Reduce flashing: the bolt is one steady line, without stars", fx.bolt_count() == 1 and _of(fx._bolts[0], &"calm") and fx.star_count() == 0)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 
 	# Every weapon model carries its blade effect.
@@ -184,10 +189,23 @@ func _grunt(pos: Vector3) -> Enemy:
 	return enemy
 
 
-func _bolt_start(bolt: MeshInstance3D) -> Vector3:
-	var arrays := (bolt.mesh as ImmediateMesh).surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	return (verts[0] + verts[1]) * 0.5
+## True if the bolt runs from one unit's body to another's.
+func _joins(bolt: MeshInstance3D, from: Node3D, to: Node3D, height: float) -> bool:
+	var start := bolt.global_position
+	var end: Vector3 = start + _of(bolt, &"way")
+	return start.distance_to(from.global_position + Vector3.UP * height) < 0.01 and end.distance_to(to.global_position + Vector3.UP * height) < 0.01
+
+
+func _of(mesh: GeometryInstance3D, param: StringName) -> Variant:
+	return (mesh.material_override as ShaderMaterial).get_shader_parameter(param)
+
+
+## Waits for something to come true, two seconds at most.
+func _until(test: Callable) -> void:
+	for i in 120:
+		if test.call():
+			return
+		await get_tree().process_frame
 
 
 func _frames(count: int) -> void:

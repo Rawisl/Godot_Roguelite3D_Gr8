@@ -4,21 +4,18 @@ extends Node
 ## - Frost: icy grey mist rising off every slowed unit and a layer of clear ice over its body, while the
 ##   slow lasts. Only the Frost weapon slows units, so slow_timer > 0 means Frost.
 ## - Burn: small flames on every burning unit, while the burn lasts.
-## - Chain Lightning: a burst at the first unit hit, then a jagged violet bolt with thinner white
-##   and yellow strands around it from each target to the next, drawn once per chain
-##   (the chain has a 5 s cooldown, so it never flashes fast). The strands hug the main bolt.
-##   Every unit it hits shows a white orb with a few small arcs at its body for a moment. The first
-##   target bursts at once with a bigger orb and each next jump follows chain_step_delay later.
+## - Chain Lightning: a star of lightning bursts at the first unit hit, then a white line in a violet
+##   rim with small branches jumps from each target to the next, each jump chain_step_delay after the
+##   one before it, and bursts there in a smaller star. In the look of the lightning sword (thunder_sword_*).
 ## Reads the Enemy state each frame and the HealthComponent damaged signal; nothing is added to the
 ## enemy scenes. Mist and flames are extras of the particle budget: a unit that starts burning or
 ## freezing while the budget is full gets no particles (the Frost tint still shows).
 ## The tint uses material_overlay only while it is free or already the tint, so the hit flash and
-## the glows some enemy models draw there keep priority. "Reduce flashing" draws the bolt as the
-## violet strand only, dimmer and without the white and yellow strands, and the orbs dimmer
-## and without arcs.
+## the glows some enemy models draw there keep priority. "Reduce flashing" draws the bolt as one steady
+## dim line without branches, and no stars.
 
-const ORB_MATERIAL := preload("res://art/materials/weapon_chain_orb.tres")
-const LINE_MATERIAL := preload("res://art/materials/weapon_chain_line.tres")
+const STAR_MATERIAL := preload("res://art/materials/thunder_sword_bit.tres")
+const BOLT_MATERIAL := preload("res://art/materials/thunder_sword_chain.tres")
 const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
 const PARTICLE_ALPHA_MATERIAL := preload("res://art/materials/weapon_particle_alpha.tres")
 const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.tres")
@@ -36,39 +33,28 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 @export var fire_color_end := Color(0.9, 0.15, 0.05, 0.0)
 
 @export_group("Chain Lightning")
-@export var bolt_color := Color(0.75, 0.6, 1.0)
-## Thinner strands drawn around the main bolt, each with its own jags.
-@export var bolt_strand_colors: Array[Color] = [Color(1, 1, 1), Color(1.0, 0.9, 0.3), Color(1, 1, 1)]
-@export var bolt_width := 0.12
-@export var bolt_strand_width := 0.05
 @export var bolt_time := 0.3
 @export var bolt_height := 1.0
-## Jag points per metre of bolt.
-@export var bolt_jags_per_m := 3.0
-@export var bolt_jag := 0.25
-## How far the white and yellow strands stray from the main bolt.
-@export var bolt_strand_offset := 0.05
-## White orb with small arcs at the body of every unit the chain hits.
-@export var orb_radius := 0.22
-@export var orb_color := Color(1, 1, 1, 0.75)
-@export var orb_arc_color := Color(0.85, 0.8, 1.0, 0.8)
-@export var orb_arcs := 4
-@export var orb_time := 0.4
+## Metres across the star at a unit the chain hits, and at the first one.
+@export var star_size := 1.3
+@export var first_star_size := 1.9
+@export var star_time := 0.22
 ## The first target bursts first; each next jump of the chain shows this many seconds after the
 ## previous one, so the lightning reads as spreading out from the first unit. Damage is not delayed.
-@export var chain_step_delay := 0.1
-## Size of the first target's orb against the others.
-@export var first_orb_scale := 1.6
+@export var chain_step_delay := 0.06
 
 var _frost: Dictionary = {}  # Enemy -> CPUParticles3D
 var _fire: Dictionary = {}  # Enemy -> CPUParticles3D
 var _tinted: Dictionary = {}  # Enemy -> Array[GeometryInstance3D]
 var _bolts: Array[MeshInstance3D] = []
-var _orbs: Array[MeshInstance3D] = []
+var _stars: Array[MeshInstance3D] = []
 var _chain_frame := -1
 var _chain_last := Vector3.ZERO
 var _chain_hop := 0
 var _pending_jumps: Array[Dictionary] = []  # {wait, from, to}, shown in order
+var _chain_clock := 0.0
+var _bolt_quad: ArrayMesh
+var _star_quad: QuadMesh
 var _reduce_flash := false
 ## Not in the tree; each slowed or burning unit gets a copy. CPU particles: GPU ones compiled a
 ## process shader of about two seconds per kind while the web build loaded.
@@ -196,7 +182,8 @@ func _flash_pending(enemy: Enemy) -> bool:
 # --- Chain Lightning ---
 
 func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
-	if info == null or not info.is_weapon_effect or info.is_dot or not is_instance_valid(target):
+	# An area hit is the lightning sword's bolts from the sky, which have a look of their own.
+	if info == null or not info.is_weapon_effect or info.is_dot or info.is_area or not is_instance_valid(target):
 		return
 	if info.source == null or not info.source.is_in_group(&"commander") or not target.is_in_group(&"enemy"):
 		return
@@ -209,105 +196,59 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 	_chain_last = to
 	if _chain_hop == 0:
 		# The chain starts at the first unit hit; no bolt from the commander.
-		_spawn_orb(to, first_orb_scale)
+		_spawn_star(to, first_star_size)
 	else:
 		_pending_jumps.append({"wait": chain_step_delay * _chain_hop, "from": from, "to": to})
 
 
 func _spawn_bolt(from: Vector3, to: Vector3) -> void:
-	var bolt := MeshInstance3D.new()
-	bolt.name = "ChainBolt"
-	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mesh := ImmediateMesh.new()
-	var main := _jag_points(from, to, bolt_jag)
-	_add_ribbon(mesh, main, bolt_width, bolt_color)
-	if not _reduce_flash:
-		# The strands follow the main bolt's path closely, so the three colours read as one bolt.
-		for color in bolt_strand_colors:
-			var strand := main.duplicate()
-			for i in range(1, strand.size() - 1):
-				strand[i] += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * bolt_strand_offset
-			_add_ribbon(mesh, strand, bolt_strand_width, color)
-	bolt.mesh = mesh
-	var mat := _line_material()
-	if _reduce_flash:
-		mat.albedo_color = Color(0.8, 0.8, 0.8, 0.8)
-	bolt.material_override = mat
-	bolt.set_meta(&"life", bolt_time)
-	add_child(bolt)
+	var bolt := _chain_part("ChainBolt", _bolt_quad, BOLT_MATERIAL, bolt_time)
+	bolt.position = from
+	# The shader lays the quad along its way, far from the mesh's own box.
+	bolt.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).expand(to - from).grow(1.0)
+	ShaderParams.set_param(bolt, &"way", to - from)
+	ShaderParams.set_param(bolt, &"seed", _rng.randf())
+	ShaderParams.set_param(bolt, &"calm", _reduce_flash)
 	_bolts.append(bolt)
 
 
-## Both ends stay exact so the strands meet the main bolt at each target.
-func _jag_points(from: Vector3, to: Vector3, jag: float) -> PackedVector3Array:
-	var points := PackedVector3Array([from])
-	var steps := maxi(int(from.distance_to(to) * bolt_jags_per_m), 2)
-	for i in range(1, steps):
-		var p := from.lerp(to, float(i) / float(steps))
-		p += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jag
-		points.append(p)
-	points.append(to)
-	return points
+## A star of lightning at a struck unit's body.
+func _spawn_star(center: Vector3, size: float) -> void:
+	if _reduce_flash:
+		return
+	var star := _chain_part("ChainStar", _star_quad, STAR_MATERIAL, star_time)
+	star.position = center
+	ShaderParams.set_param(star, &"kind_of_mesh", 5.0)
+	ShaderParams.set_param(star, &"base_size", size * 0.5)
+	ShaderParams.set_param(star, &"mesh_turn", _rng.randf())
+	_stars.append(star)
 
 
-## A flat ribbon facing up and toward the default camera tilt, wide enough to read from above.
-func _add_ribbon(mesh: ImmediateMesh, points: PackedVector3Array, width: float, color: Color) -> void:
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in points.size():
-		var dir := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
-		var side := dir.cross(Vector3(0.0, 0.7, 0.7).normalized()).normalized() * width * 0.5
-		mesh.surface_set_color(color)
-		mesh.surface_add_vertex(points[i] + side)
-		mesh.surface_set_color(color)
-		mesh.surface_add_vertex(points[i] - side)
-	mesh.surface_end()
-
-
-## A white orb at the struck unit's body, with a few short arcs crackling out of it.
-func _spawn_orb(center: Vector3, size := 1.0) -> void:
-	var orb := MeshInstance3D.new()
-	orb.name = "ChainOrb"
-	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sphere := SphereMesh.new()
-	sphere.radius = orb_radius * size
-	sphere.height = orb_radius * size * 2.0
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	var mat := ORB_MATERIAL.duplicate() as StandardMaterial3D
-	mat.albedo_color = orb_color * Color(1, 1, 1, 0.6 if _reduce_flash else 1.0)
-	sphere.material = mat
-	orb.mesh = sphere
-	orb.position = center
-	if not _reduce_flash:
-		var arcs := MeshInstance3D.new()
-		var mesh := ImmediateMesh.new()
-		for i in orb_arcs:
-			var dir := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.5, 1), _rng.randf_range(-1, 1)).normalized()
-			_add_ribbon(mesh, _jag_points(dir * orb_radius * size * 0.8, dir * orb_radius * size * 2.2, orb_radius * 0.25), bolt_strand_width, orb_arc_color)
-		arcs.mesh = mesh
-		arcs.material_override = _line_material()
-		orb.add_child(arcs)
-	orb.set_meta(&"life", orb_time)
-	add_child(orb)
-	_orbs.append(orb)
-
-
-func _line_material() -> StandardMaterial3D:
-	return LINE_MATERIAL.duplicate() as StandardMaterial3D
+func _chain_part(part_name: String, mesh: Mesh, material: Material, time: float) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.mesh = mesh
+	part.material_override = material
+	part.set_meta(&"life", time)
+	add_child(part)
+	return part
 
 
 func _update_bolts(delta: float) -> void:
+	_chain_clock += delta
 	for jump in _pending_jumps.duplicate():
 		jump.wait -= delta
 		if jump.wait <= 0.0:
 			_pending_jumps.erase(jump)
 			_spawn_bolt(jump.from, jump.to)
-			_spawn_orb(jump.to)
-	_fade(_bolts, bolt_time, delta)
-	_fade(_orbs, orb_time, delta)
+			_spawn_star(jump.to, star_size)
+	_grow_old(_bolts, bolt_time, &"age", delta)
+	_grow_old(_stars, star_time, &"mesh_age", delta)
 
 
-func _fade(list: Array[MeshInstance3D], time: float, delta: float) -> void:
+## param is the shader's own age, 0 to 1.
+func _grow_old(list: Array[MeshInstance3D], time: float, param: StringName, delta: float) -> void:
 	for node in list.duplicate():
 		var life := float(node.get_meta(&"life")) - delta
 		if life <= 0.0:
@@ -315,10 +256,8 @@ func _fade(list: Array[MeshInstance3D], time: float, delta: float) -> void:
 			node.queue_free()
 			continue
 		node.set_meta(&"life", life)
-		var fade := 1.0 - life / time
-		node.transparency = fade
-		for child in node.get_children():
-			(child as GeometryInstance3D).transparency = fade
+		ShaderParams.set_param(node, param, 1.0 - life / time)
+		ShaderParams.set_param(node, &"clock", _chain_clock)
 
 
 # --- Shared ---
@@ -349,6 +288,10 @@ func _build_resources() -> void:
 			_particle_quad(Vector2(0.55, 0.55), false), 0.9)
 	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
 			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
+	var band := MeshRows.new()
+	band.quad([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3.ONE], [Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)], Vector2.ZERO)
+	_bolt_quad = band.done()
+	_star_quad = QuadMesh.new()
 	_tint_material = TINT_MATERIAL.duplicate() as ShaderMaterial
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 
@@ -413,8 +356,8 @@ func pending_jump_count() -> int:
 
 
 ## For tests.
-func orb_count() -> int:
-	return _orbs.size()
+func star_count() -> int:
+	return _stars.size()
 
 
 ## For tests.

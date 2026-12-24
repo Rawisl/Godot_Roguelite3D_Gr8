@@ -20,6 +20,8 @@ const COMBO_HIT3_ARC_DEG: float = 90.0
 const TURN_RATE: float = 21.0
 ## Seconds the idle and run clips blend into each other.
 const RUN_BLEND: float = 0.2
+## Chain of a swing with a weapon that has chain_every_swing: a swing opens one and only one.
+enum SwingChain { NONE, OPEN, SPENT }
 
 # Animation clips
 const ANIM_IDLE: StringName = &"general/Idle_A"
@@ -139,10 +141,13 @@ const WINDUP_SPEED := 0.60
 var _combo_trail: TRAIL
 ## Cuts, slam and sounds of a sword with an element (fire, ice, lightning); null while another sword is held.
 var _sword_fx: SwordFx
-## What the last blows of the fire and the ice sword do to enemies beside the hit; each is made with the first
-## of them.
+## What the last blows of the fire, the ice and the lightning sword do to enemies beside the hit; each is made with
+## the first of them.
 var _burning_ground: BurningGround
 var _frost_nova: FrostNova
+var _thunder_bolts: ThunderBolts
+## Whether the swing that strikes now may still open its one chain.
+var _swing_chain := SwingChain.NONE
 ## Weapon whose colours the sword trail shows when no passive card tints a swing.
 var _combo_weapon_id: StringName = &"sword_base"
 var _contact_fx: CONTACT_FX
@@ -2365,6 +2370,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 	if combo_step == FINISHER:
 		EventBus.sfx_requested.emit(&"sword_finisher", global_position, -1)
 	var enemies_hit: Array[Node] = []
+	if _equipped_weapon_data != null and _equipped_weapon_data.get_param(&"chain_every_swing") > 0.0:
+		_swing_chain = SwingChain.OPEN
 	for i in range(target_count):
 		var target_data: Dictionary = candidates[i]
 		var target_node: Node = target_data.body
@@ -2396,13 +2403,14 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.take_damage(info)
 			if target_node is Enemy:
 				enemies_hit.append(target_node)
+	_swing_chain = SwingChain.NONE
 	_announce_sword_hit(combo_step, enemies_hit)
 	EventBus.commander_swing_struck.emit(combo_step, _attack_strike_dir)
 
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does to enemies beside
 ## the hit comes from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword),
-## freeze_duration freezes those round the commander (the ice sword).
+## freeze_duration freezes those round the commander (the ice sword), bolt_count calls lightning down on them.
 func _slam_ground(sword_raw: float) -> void:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
@@ -2410,6 +2418,7 @@ func _slam_ground(sword_raw: float) -> void:
 	var rate := _swing_speed / TRAIL.FINISHER_SWING_SPEED
 	var weapon := _equipped_weapon_data
 	var reach := 0.0
+	var places := PackedVector3Array()
 	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
 		if _burning_ground == null:
 			_burning_ground = BurningGround.new()
@@ -2424,8 +2433,15 @@ func _slam_ground(sword_raw: float) -> void:
 			add_child(_frost_nova)
 		_frost_nova.spread(global_position, weapon, rate)
 		reach = weapon.get_param(&"freeze_radius")
+	elif weapon != null and weapon.get_param(&"bolt_count") > 0.0:
+		if _thunder_bolts == null:
+			_thunder_bolts = ThunderBolts.new()
+			_thunder_bolts.name = "ThunderBolts"
+			add_child(_thunder_bolts)
+		places = _thunder_bolts.call_down(global_position, way, weapon, sword_raw, get_sword_dealt_mult(), get_sword_damage_type())
+		reach = weapon.get_param(&"bolt_area")
 	if _sword_fx != null:
-		_sword_fx.slam(from, way, rate, reach)
+		_sword_fx.slam(from, way, rate, reach, places)
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
@@ -2492,11 +2508,16 @@ func can_start_weapon_chain() -> bool:
 
 
 func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, sword_raw: float) -> void:
-	if not can_start_weapon_chain():
+	if _swing_chain == SwingChain.SPENT:
 		return
+	if _swing_chain == SwingChain.OPEN:
+		# A swing neither waits for the cool-down nor starts it: that is for the skills, which hit far more often.
+		_swing_chain = SwingChain.SPENT
+	elif can_start_weapon_chain():
+		_weapon_run_state.chain_cd = weapon.get_param(&"chain_cooldown")
+		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _weapon_run_state.chain_cd, _weapon_run_state.chain_cd)
+	else:
 		return
-	_weapon_run_state.chain_cd = weapon.get_param(&"chain_cooldown")
-	EventBus.skill_cooldown_changed.emit(&"chain_lightning", _weapon_run_state.chain_cd, _weapon_run_state.chain_cd)
 	var raw := sword_raw * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target

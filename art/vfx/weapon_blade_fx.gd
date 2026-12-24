@@ -1,7 +1,8 @@
 class_name WeaponBladeFx
 extends Node3D
 ## Root of a weapon model scene: the sword mesh plus the effect along its blade.
-## - Frost: snow drifting off the blade. Chain Lightning: small violet sparks. Burn: embers.
+## - Frost, Chain Lightning, Burn: nothing from here (amount 0); what lies on those blades is SwordBlade, in the
+##   sword's own effects (art/vfx/sword_fx/).
 ## - Swift: particles left in world space, so a swing draws a fast streak behind the blade.
 ## - Rampage: dark red embers rise off the blade at all times; the blade glows and the embers thicken
 ##   as the commander's HP drops through the three Rampage

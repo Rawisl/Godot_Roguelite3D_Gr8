@@ -462,3 +462,21 @@ Vệt cháy đánh theo nhịp 0,5 giây, loại Phép, tính là hiệu ứng c
 ### Số liệu
 - Chưa chạy bot sau đổi.
 
+## 2026-12-24: Lôi Kiếm đánh lan mỗi nhát, đòn cuối gọi tám tia sét
+
+### Lý do
+- Góp ý chơi thử: đòn cuối cần giáng 7 đến 8 tia sét lớn trên một vùng rộng, và mỗi nhát chém lan sang kẻ địch đứng gần.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Sét lan khi chém thường | `balance.xlsx`, sheet `weapons`, `chain_lightning` / `chain_every_swing` | mỗi 5 s một lần | 1: nhát nào trúng cũng lan một lần (0 là như cũ); kỹ năng vẫn chờ 5 s |
+| Số tia của đòn cuối | `bolt_count` | không có | 8 |
+| Bán kính vùng sét | `bolt_area` | không có | 5 m |
+| Bán kính trúng của một tia | `bolt_radius` | không có | 1.2 m |
+| Sát thương của tia | `bolt_damage_pct` | không có | 0.8 (80% sát thương cơ bản của kiếm; 0 là chỉ còn hình) |
+
+Mỗi tia ngả vào kẻ địch gần chỗ nó nhất trong 1,5 m. Một kẻ địch chỉ trúng một lần dù đứng giữa hai tia. Tia tính là hiệu ứng của vũ khí: không đẩy lùi, không choáng, không kéo thêm sét lan. Số lần lan tối đa (3 kẻ địch), tầm lan (2 m) và 20% sát thương giữ nguyên.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
