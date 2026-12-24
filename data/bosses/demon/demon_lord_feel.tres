@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="LordFeelData" format=3 uid="uid://dtmdr73343d51"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_feel_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+beats = Dictionary[StringName, int]({
+&"abyss_eye": 2,
+&"armour_burst": 3,
+&"armour_crack": 1,
+&"armour_stomp": 2,
+&"black_apocalypse": 2,
+&"body_opens": 2,
+&"cage_bolt_1": 0,
+&"cage_bolt_2": 1,
+&"cage_bolt_3": 2,
+&"cage_lock": 1,
+&"death_burns": 3,
+&"death_falls": 2,
+&"death_knees": 0,
+&"death_struck": 4,
+&"dragon_pass": 1,
+&"great_cleave": 2,
+&"lord_chain": 1,
+&"pounce": 3,
+&"ruin_blast": 1,
+&"ruin_landing": 2,
+&"ruin_last": 4,
+&"shade_black": 2,
+&"throne_of_fire": 3,
+&"wide_sweep": 1,
+&"wing_dash": 0,
+&"wing_glide": 1,
+&"wings_out": 2
+})
+needs_hit = Array[StringName]([&"black_apocalypse", &"lord_chain", &"shade_black", &"wide_sweep", &"wing_glide"])
+shake = PackedFloat32Array(0.35, 0.5, 0.45, 0.6, 0.75)
+hit_stop = PackedFloat32Array(0, 0.045, 0.075, 0.105, 0.14)
+aftershock = PackedFloat32Array(0, 0, 0, 0.18, 0.25)

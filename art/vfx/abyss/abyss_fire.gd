@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## smoke torn off its rim. It shoots up, holds and dies down.
 
 const LOOK := preload("res://art/materials/abyss_fire.tres")
+const SOFT := preload("res://art/materials/abyss_soft_fire.tres")
 const TONGUES := 26
 
 var _seconds := 0.6
@@ -11,18 +12,18 @@ var _age := 0.0
 var _turn := 0.0
 
 
-## A bed of tongues to be placed with set_tongue().
-static func bed(count: int, material: Material) -> MultiMeshInstance3D:
+## A bed of tongues to be placed with set_tongue(). Soft ones are cards for a material of abyss_soft_flame.
+static func bed(count: int, material: Material, soft: bool = false) -> MultiMeshInstance3D:
 	var tongues := MultiMeshInstance3D.new()
-	_fill(tongues, count, material)
+	_fill(tongues, count, material, soft)
 	return tongues
 
 
-static func _fill(tongues: MultiMeshInstance3D, count: int, material: Material) -> void:
+static func _fill(tongues: MultiMeshInstance3D, count: int, material: Material, soft: bool = false) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
-	many.mesh = AbyssShapes.lick()
+	many.mesh = AbyssShapes.card() if soft else AbyssShapes.lick()
 	many.instance_count = count
 	tongues.multimesh = many
 	tongues.material_override = material
@@ -45,10 +46,10 @@ static func set_tongue(tongues: MultiMeshInstance3D, index: int, at: Vector3, up
 
 ## height and radius in metres; it lives for seconds.
 static func rise(parent: Node, at: Vector3, height: float, radius: float, look: DemonFxLook, seconds: float = 0.6) -> AbyssFire:
-	var fire := AbyssPool.take(parent, AbyssFire) as AbyssFire
+	var fire := AbyssPool.take(parent, AbyssFire, look.soft) as AbyssFire
 	fire.name = "Fire"
 	if fire.multimesh == null:
-		_fill(fire, TONGUES, LOOK)
+		_fill(fire, TONGUES, SOFT if look.soft else LOOK, look.soft)
 	fire.global_position = at
 	fire._seconds = maxf(seconds, 0.1)
 	fire._age = 0.0

@@ -23,6 +23,8 @@ func run() -> void:
 	await test_ruin()
 	await test_cut()
 	await test_stages()
+	await test_feet()
+	await test_feel()
 	await test_alone()
 
 
@@ -272,7 +274,87 @@ func test_stages() -> void:
 	lord.kill_as_commander()
 	await frames(4)
 	assert_true(lord.is_dead and left("LordShadow").is_empty() and get_tree().get_nodes_in_group(&"enemy").is_empty(), "dead it leaves nothing")
-	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 3.0)
+	assert_true(is_instance_valid(lord) and lord.find_child("Death", true, false) != null, "it falls before it is gone")
+	assert_true(await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 9.0), "it burns to nothing")
+	assert_true(await until(func() -> bool: return left("LordSoul").is_empty() and left("LordGhost").is_empty(), 3.0), "and so do the souls it let go")
+
+
+## Walking, the foot that stands stays where it was put down.
+func test_feet() -> void:
+	await setup(20.0)
+	var model := lord.find_child("DemonLordModel", true, false) as DemonLordModel
+	var worst := 0.0
+	var steps := [0]
+	model.stepped.connect(func() -> void: steps[0] += 1)
+	var from := lord.global_position
+	var was: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	for i in 240:
+		await get_tree().process_frame
+		for k in 2:
+			var stands: bool = not model._gait.in_swing(k) and model._on_feet >= 1.0
+			var at: Vector3 = model._gait.spots[k]
+			if stands and was[k].is_finite():
+				worst = maxf(worst, at.distance_to(was[k]))
+			was[k] = at if stands else Vector3.INF
+	assert_true(flat(from, lord.global_position) > 2.0 and steps[0] >= 2, "it walks up step by step (%.1f m, %d steps)" % [flat(from, lord.global_position), steps[0]])
+	assert_true(worst < 0.01, "a standing foot does not slide (%.3f m)" % worst)
+
+
+## A heavy blow shakes the camera once and holds the game for a moment; one that strikes nothing or falls far off does not.
+func test_feel() -> void:
+	var numbers := (load("res://data/bosses/demon/demon_lord.tres") as DemonLordData).feel
+	var shakes: Array[Array] = []
+	var on_shake := func(much: float, source: StringName) -> void: shakes.append([much, source])
+	EventBus.screen_shake_requested.connect(on_shake)
+	await setup(5.0)
+	shakes.clear()
+	lord.start_move_id(&"great_cleave", commander)
+	var held: float = await longest_stop(3.0)
+	assert_true(hurt() and shakes.size() == 1 and shakes[0][1] == &"boss_impact", "a heavy blow is one impact shake %s" % [shakes])
+	var wanted: float = numbers.hit_stop[numbers.beats[&"great_cleave"]]
+	assert_true(held > wanted * 0.5 and held <= TimeManager.HIT_STOP_MAX + 0.05, "and holds the game for a moment (%.3f s of %.3f)" % [held, wanted])
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "which then runs on as before")
+	await setup(5.0)
+	shakes.clear()
+	lord.start_move_id(&"wide_sweep", commander)
+	await frames(6)
+	commander.global_position = lord.global_position - lord._facing() * 9.0
+	held = await longest_stop(2.5)
+	assert_true(not hurt() and shakes.is_empty() and held == 0.0, "a sweep through empty air is not felt %s" % [shakes])
+	lord.feel.strike(&"pounce", commander.global_position + Vector3(numbers.far + 1.0, 0.0, 0.0))
+	assert_true(shakes.is_empty(), "nor is a blow far off")
+	await frames(20)
+	lord.feel.strike(&"armour_stomp", commander.global_position)
+	lord.feel.strike(&"cage_lock", commander.global_position)
+	lord.feel.strike(&"pounce", commander.global_position)
+	var sum := 0.0
+	for shake in shakes:
+		sum += shake[0]
+	assert_true(is_equal_approx(sum, numbers.shake[numbers.beats[&"pounce"]]), "blows on top of each other are as strong as the strongest (%.2f)" % sum)
+	await longest_stop(0.6)
+	shakes.clear()
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
+	lord.feel.strike(&"armour_stomp", commander.global_position)
+	held = await longest_stop(0.5)
+	assert_true(held == 0.0 and shakes[0][0] < numbers.shake[numbers.beats[&"armour_stomp"]], "with less flashing it only shakes, and less")
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
+	EventBus.screen_shake_requested.disconnect(on_shake)
+
+
+## Real seconds of the longest hit stop in the next seconds of real time.
+func longest_stop(seconds: float) -> float:
+	var from := TimeManager.real_time
+	var began := -1.0
+	var longest := 0.0
+	while TimeManager.real_time - from < seconds:
+		await get_tree().process_frame
+		if not TimeManager.is_hit_stopped():
+			began = -1.0
+			continue
+		if began < 0.0:
+			began = TimeManager.real_time
+		longest = maxf(longest, TimeManager.real_time - began)
+	return longest
 
 
 ## Left to itself in its first and its last stage it plays different moves and stays on the ground it can walk.

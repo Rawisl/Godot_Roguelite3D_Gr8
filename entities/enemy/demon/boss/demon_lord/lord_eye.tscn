@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://c5lmsdveigsg2"]
 
-[ext_resource type="Material" path="res://art/materials/demon_ember.tres" id="e"]
-[ext_resource type="Material" path="res://art/materials/demon_lord_plate.tres" id="p"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_eye_iris.tres" id="e"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_eye_core.tres" id="p"]
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_eye.gd" id="s"]
-[ext_resource type="Material" path="res://art/materials/demon_void.tres" id="v"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_eye_ball.tres" id="v"]
 [ext_resource type="Material" path="res://art/materials/demon_lord_dark.tres" id="k"]
 
 [sub_resource type="SphereMesh" id="White"]
@@ -20,8 +20,8 @@ rings = 8
 
 [sub_resource type="SphereMesh" id="Pupil"]
 material = ExtResource("p")
-radius = 0.2
-height = 0.85
+radius = 0.16
+height = 1.05
 radial_segments = 12
 rings = 6
 
@@ -36,12 +36,12 @@ cast_shadow = 0
 mesh = SubResource("White")
 
 [node name="Iris" type="MeshInstance3D" parent="Ball"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.3, 0, 0, 0.28)
+transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 0.3, 0, 0, 0.28)
 cast_shadow = 0
 mesh = SubResource("Iris")
 
 [node name="Pupil" type="MeshInstance3D" parent="Ball"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0, 0, 0.4)
+transform = Transform3D(1, 0, 0, 0, 1.1, 0, 0, 0, 0.4, 0, 0, 0.45)
 cast_shadow = 0
 mesh = SubResource("Pupil")
 

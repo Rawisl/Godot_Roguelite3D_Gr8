@@ -4,6 +4,7 @@ extends MeshInstance3D
 ## bright tip runs along the stroke, embers fly off it the way it goes, and it breaks into flakes. Runs on arena time.
 
 const LOOK := preload("res://art/materials/abyss_blade.tres")
+const SOFT := preload("res://art/materials/abyss_soft_blade.tres")
 ## Degrees between two places embers leave the edge at.
 const EMBER_STEP := 12.0
 
@@ -26,7 +27,11 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 		band: float = 1.4, thick: float = 0.45, lean: float = 0.0, swing: float = 0.14, turn: float = 0.0) -> AbyssBlade:
 	var blade := _take(parent, middle, way, lean, look, swing)
 	blade.rotate_object_local(Vector3.UP, deg_to_rad(turn))
-	blade.mesh = AbyssShapes.crescent(radius, absf(arc_deg), minf(band, radius * 0.72), thick, 0.6, signf(arc_deg))
+	var deep := minf(band, radius * 0.72)
+	if look.soft:
+		blade.mesh = AbyssShapes.slash(radius, absf(arc_deg), minf(deep * 1.3, radius * 0.85), thick)
+	else:
+		blade.mesh = AbyssShapes.crescent(radius, absf(arc_deg), deep, thick, 0.6, signf(arc_deg))
 	var side := signf(arc_deg)
 	ShaderParams.set_param(blade, &"side", side)
 	blade._show()
@@ -49,7 +54,7 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 static func thrust(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook,
 		thick: float = 0.4, swing: float = 0.1) -> AbyssBlade:
 	var blade := _take(parent, from, way, 0.0, look, swing)
-	blade.mesh = AbyssShapes.lance(length, width, thick)
+	blade.mesh = AbyssShapes.spear(length, width * 1.25) if look.soft else AbyssShapes.lance(length, width, thick)
 	ShaderParams.set_param(blade, &"side", 1.0)
 	blade._show()
 	blade._embers = func(count: int, speed: float) -> void:
@@ -65,11 +70,11 @@ static func thrust(parent: Node, from: Vector3, way: Vector3, length: float, wid
 
 
 static func _take(parent: Node, at: Vector3, way: Vector3, lean: float, look: DemonFxLook, swing: float) -> AbyssBlade:
-	var blade := AbyssPool.take(parent, AbyssBlade) as AbyssBlade
+	var blade := AbyssPool.take(parent, AbyssBlade, look.soft) as AbyssBlade
 	blade.name = "Blade"
 	blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if blade.material_override == null:
-		blade.material_override = LOOK
+		blade.material_override = SOFT if look.soft else LOOK
 	blade.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.BACK, deg_to_rad(lean)), at)
 	blade._swing = maxf(swing, 0.02)
 	blade._fade = 0.22

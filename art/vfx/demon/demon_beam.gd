@@ -5,6 +5,7 @@ extends MeshInstance3D
 ## by itself. Only a picture.
 
 const LOOK := preload("res://art/materials/demon_beam.tres")
+const SOFT := preload("res://art/materials/abyss_soft_beam.tres")
 const FADE_TIME := 0.2
 
 @export var width: float = 0.34
@@ -31,7 +32,7 @@ static func link(parent: Node, from: Node3D, to: Node3D, look: DemonFxLook, seco
 	quad.subdivide_width = 12
 	beam.mesh = quad
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.material_override = LOOK
+	beam.material_override = SOFT if look.soft else LOOK
 	# The shader lays the ribbon out: the box of the quad says nothing about where it is.
 	beam.extra_cull_margin = 40.0
 	parent.add_child(beam)

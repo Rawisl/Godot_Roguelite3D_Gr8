@@ -1,12 +1,15 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://f048vdcla6r1"]
 
-[ext_resource type="Shader" path="res://art/shaders/demon_ring.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_pool.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
 shader_parameter/rim_color = Color(0.58, 0.16, 0.95, 0.95)
-shader_parameter/fill_color = Color(0.02, 0, 0.04, 0.62)
+shader_parameter/fill_color = Color(0.02, 0, 0.04, 0.72)
+shader_parameter/hot_color = Color(0.96, 0.86, 1, 1)
 shader_parameter/rim_width = 0.12
-shader_parameter/tongues = 5.0
-shader_parameter/speed = 0.6
+shader_parameter/speed = 2.0
+shader_parameter/detail = 0.22

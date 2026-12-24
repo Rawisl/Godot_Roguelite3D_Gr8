@@ -52,6 +52,55 @@ static func lance(length: float, width: float, thick: float) -> Mesh:
 		return _skin(rings, PackedFloat32Array([1.0, 0.0, 1.0, 0.0])))
 
 
+## The cut of a soft blade: three thin sheets one inside the other round +Z, from the left to the right, bowed up, level and
+## bowed down so that it has depth from every side. UV.x along it, UV.y 0 on the outer edge to 1 inside, UV2.x the sheet.
+static func slash(radius: float, arc_deg: float, band: float, thick: float) -> Mesh:
+	return _keep("slash %.1f %.0f %.1f %.2f" % [radius, arc_deg, band, thick], func() -> Mesh:
+		var steps := clampi(roundi(arc_deg / 5.0), 14, 64)
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for sheet in 3:
+			var outer := radius * (1.0 - 0.035 * sheet)
+			var place := func(i: int, k: int) -> void:
+				var t := float(i) / steps
+				var v := k / 6.0
+				var angle := deg_to_rad(arc_deg) * (0.5 - t)
+				var bow := sin(PI * minf(v * 1.3, 1.0)) * thick * (sheet - 1) * 0.9
+				tool.set_uv(Vector2(t, v))
+				tool.set_uv2(Vector2(sheet / 3.0, 0.0))
+				tool.add_vertex(Vector3(sin(angle), 0.0, cos(angle)) * (outer - band * v) + Vector3.UP * bow)
+			for i in steps:
+				for k in 6:
+					for corner: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
+						place.call(corner[0], corner[1])
+		return tool.commit())
+
+
+## A soft lance along +Z from the origin: three sheets through one line. UV.y is 0 on that line and 1 at the sides.
+static func spear(length: float, width: float) -> Mesh:
+	return _keep("spear %.1f %.2f" % [length, width], func() -> Mesh:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for sheet in 3:
+			var out := Vector3.RIGHT.rotated(Vector3.BACK, PI * sheet / 3.0)
+			for i in 12:
+				for side: float in [-0.5, 0.5]:
+					for corner: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 0.0], [i + 1, 1.0], [i, 1.0]]:
+						var t: float = corner[0] / 12.0
+						tool.set_uv(Vector2(t, corner[1]))
+						tool.set_uv2(Vector2(sheet / 3.0, 0.0))
+						tool.add_vertex(Vector3.BACK * length * t + out * width * side * corner[1])
+		return tool.commit())
+
+
+## A card of unit size standing on the origin, for a tongue of fire that is drawn and not modelled.
+static func card() -> Mesh:
+	return _keep("card", func() -> Mesh:
+		var quad := QuadMesh.new()
+		quad.center_offset = Vector3.UP * 0.5
+		return quad)
+
+
 ## Flat faces between one ring of four points and the next. across is UV.y of each of the four.
 static func _skin(rings: Array[PackedVector3Array], across: PackedFloat32Array) -> Mesh:
 	var tool := SurfaceTool.new()

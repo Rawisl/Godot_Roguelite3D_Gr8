@@ -95,6 +95,12 @@ Made by the team with `tools/audio/make_brood_queen_sfx.py`: synthesized in Pyth
 partials and a noise reverb. The roars and the whelps' cries (`call_roar`, `clutch_link`, `wrath_up`, `wrath_full`, `fall`,
 `hatch`, `whelp_out`) layer the CC0 monster cry listed above (565954, Algoto), pitched down or up.
 
+## Demon Lord (`audio/sfx/demon_lord/`)
+
+Made by the team with `tools/audio/make_demon_lord_sfx.py`: synthesized in Python (numpy) from struck-metal partials,
+filtered noise and a noise reverb. The roars (`dragon_cast`, `dragon_pass`, `dragon_end`, `gate_spawn`, `armour_burst`,
+`wings_out`, `ruin_start`, `ruin_last`, `fall`) layer the CC0 monster cry listed above (565954, Algoto), pitched down.
+
 ## The fall of the fortress (`audio/sfx/defeat/`)
 
 Made by the team with `tools/audio/defeat_sounds.py`: synthesized in Python (numpy) from filtered

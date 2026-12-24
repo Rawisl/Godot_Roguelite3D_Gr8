@@ -3,6 +3,7 @@ extends MeshInstance3D
 ## steel, a soul drawn in, something let out of a gate. One quad.
 
 const LOOK := preload("res://art/materials/abyss_duelist_ripple.tres")
+const SOFT := preload("res://art/materials/abyss_soft_ripple.tres")
 
 ## Game seconds it takes to its full size.
 @export var run_time: float = 0.3
@@ -17,7 +18,7 @@ func play(at: Vector3, look: DemonFxLook, width: float) -> void:
 	quad.size = Vector2.ONE * width
 	mesh = quad
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	material_override = LOOK
+	material_override = SOFT if look.soft else LOOK
 	global_position = at
 	look.paint(self)
 	ShaderParams.set_param(self, &"flash", 0.35 if GameState.get_setting(&"reduce_flash", false) == true else 1.0)

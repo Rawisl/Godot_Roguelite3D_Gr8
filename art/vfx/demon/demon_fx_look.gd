@@ -12,6 +12,9 @@ extends Resource
 ## Dust the blow kicks up.
 @export var dust := Color(0.3, 0.25, 0.34, 0.7)
 
+## Its effects of the abyss kit (art/vfx/abyss/) are fire, smoke and light with no body, instead of solid low-poly pieces.
+@export var soft := false
+
 static var _by_material: Dictionary[Material, DemonFxLook] = {}
 
 

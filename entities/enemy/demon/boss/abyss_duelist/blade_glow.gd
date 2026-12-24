@@ -3,6 +3,7 @@ extends MeshInstance3D
 ## the part that is the blade (or on a wing, along its edge) and follows it. One ribbon turned to the camera.
 
 const LOOK := preload("res://art/materials/demon_beam.tres")
+const SOFT := preload("res://art/materials/abyss_soft_beam.tres")
 const FADE_TIME := 0.15
 ## Metres it is drawn toward the camera, so the blade does not hide it.
 const TOWARD_CAMERA := 0.4
@@ -32,7 +33,7 @@ func run(hilt: Vector3, tip: Vector3, seconds: float, look: DemonFxLook, thickne
 	quad.subdivide_width = 6
 	mesh = quad
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	material_override = LOOK
+	material_override = SOFT if look.soft else LOOK
 	# The shader lays the ribbon out: the box of the quad says nothing about where it is.
 	extra_cull_margin = 20.0
 	add_to_group(DarkVeil.SHOWN_GROUP)

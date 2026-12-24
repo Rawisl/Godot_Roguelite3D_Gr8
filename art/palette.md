@@ -1101,9 +1101,10 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | abyss_duelist_fence | lấy từ look của vòng, lúc nổi giận lấy từ look `abyss` | Màn lửa và kiếm cắm quanh vòng Thách đấu, dây lửa giữ người ra ngoài | `art/materials/abyss_duelist_fence.tres` (`calm_height`, `wrath_height`, `strength`), `abyss_duelist_ring_sword.tres`, `entities/enemy/demon/boss/abyss_duelist/duel_look.tres` |
 | abyss_duelist_echo | thân `#1F053D`, viền `#CC66FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
 | demon_lord_plate | `#262133` | Giáp của Chúa quỷ | `art/materials/demon_lord_plate.tres` |
-| demon_lord_ghost | `#802ED9` mờ 50% | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_ghost.tres` |
-| demon_lord_fire | viền `#B833FF`, nền `#12031F` mờ 72% | Lửa đen của Chúa quỷ | `art/materials/demon_lord_fire.tres` |
-| demon_lord_shadow | viền `#9429F2`, nền `#05000A` 62% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
+| demon_lord_spirit | thân `#17052B` 72%, viền `#B847FF` | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_spirit.tres` (`wind`, `bends`, `wind_speed`) |
+| demon_lord_fire | khe lửa `#B81252`, tim lửa `#FFC2DB`, đất cháy `#0D030A` 66% | Mặt đất cháy do kiếm Chúa quỷ | `art/materials/demon_lord_fire.tres` (`rim_width`, `detail`) |
+| demon_lord_wing_fire | khe lửa `#9E33FF`, tim lửa `#F5DBFF`, đất cháy `#09030F` 66% | Mặt đất cháy do cánh và bóng rồng | `art/materials/demon_lord_wing_fire.tres` (`rim_width`, `detail`) |
+| demon_lord_shadow | viền `#9429F2`, nền `#05000A` 72% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
 | shadow_dragon_hide | da tím xám, viền sáng `#B847FF`, chỗ tan `#05030D` | Thân Ảnh long, chỗ thân chìm vào bóng và vỡ thành mảnh | `art/materials/shadow_dragon_hide.tres` (`rim_strength`, `edge_strength`, `splinters`, `dark_height`) |
 | shadow_dragon_light | lấy từ look `shadow` | Sáng gai lưng, móng, cổ họng, viền cánh | `art/materials/shadow_dragon_light.tres` (`strength`); `spine_light` trong `shadow_dragon_model.tscn` |
 | shadow_dragon_stain | viền `#9940FF`, lõi viền `#DBBDFF`, nền `#05030D` 93% | Vệt bóng chỗ Ảnh long lặn, trồi, tách, đổi chỗ, đốm tay bóng | `art/materials/shadow_dragon_stain.tres` (`swirl`, `vein_light`, `uneven`, `fog`, `fog_height`) |
@@ -1190,8 +1191,27 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | abyss_bits | lấy từ look của chiêu | Tàn lửa, mảnh vỡ, sóng đất thấp | `art/materials/abyss_ember.tres`, `art/materials/abyss_chip.tres` (`brightness`), `art/materials/abyss_shock.tres` |
 | abyss_duelist_ash | thân `#120308`, viền cháy `#FF383D` | Mảnh thân và thanh kiếm cháy thành tro khi Kiếm quỷ vực sâu chết | `art/materials/abyss_duelist_ash.tres` (`flakes`, `burn`) |
 | abyss_duelist_ghost | thân `#21030D`, viền `#FF3847` | Bóng để lại khi lao, nhảy, lùi | `art/materials/abyss_duelist_ghost.tres` |
-| demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_flame.tres`, `art/materials/demon_lord_dark.tres` |
+| demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_dark.tres` |
+| lord (look) | lõi `#FFC2DB`, thân `#A80F4D`, mép `#0F0317` | Đòn đánh và sát thương của Chúa quỷ | `art/vfx/demon/looks/lord.tres` |
+| lord_magic (look) | thân `#B847FF` | Cổng, ấn và phép của Chúa quỷ | `art/vfx/demon/looks/lord_magic.tres` |
+| lord_spikes (look) | thân `#D15CFF` | Gai tinh thể Chúa quỷ đẩy lên | `art/vfx/demon/looks/lord_spikes.tres` |
+| demon_lord_cape | vải nhân `#9E4D66`, viền `#800D33` 0,35 | Áo choàng Chúa quỷ | `art/materials/demon_lord_cape.tres` (`rim_strength`) |
+| demon_lord_wing | nhân `#CC9ECC`, viền `#9E33FF` 0,6 | Cánh Chúa quỷ | `art/materials/demon_lord_wing.tres` (`rim_strength`) |
+| demon_lord_armour_cracks | lấy từ look `lord` | Vết nứt sáng trên giáp lúc giáp sắp vỡ | `art/materials/demon_lord_armour_cracks.tres` (`cracks`, `crack_width`, `vein_strength`) |
+| demon_lord_links | sắt `#333040`, ánh lấy từ look | Mắt xích của Chúa quỷ | `art/materials/demon_lord_links.tres` (`spacing`, `pace`, `ember`) |
+| demon_lord_eye | lòng `#1C0526`, mống `#A80F4D`, con ngươi `#FFC2DB` | Mắt vực thẳm | `art/materials/demon_lord_eye_ball.tres`, `demon_lord_eye_iris.tres`, `demon_lord_eye_core.tres` |
+| demon_lord_warp | rìa `#A80F4D` | Méo hình khi trúng Mắt vực thẳm | `art/materials/demon_lord_warp.tres` (`strength`) |
+| demon_lord_ruin | đỏ lấy từ look, đã nổ `#B840FF` | Lưới vòng của Tận thế | `art/materials/demon_lord_ruin.tres` (`line_width`) |
+| demon_lord_soul | lấy từ look `void` | Linh hồn bị hút | `art/materials/demon_lord_soul.tres` (`size`) |
+| demon_lord_double | nhân `#9E8CD9`, viền `#B88CFF` | Thân Chúa quỷ giả | `art/materials/demon_lord_double.tres` (`solid`) |
+| abyss_blaze | lấy từ look của chiêu | Lửa đứng trên đất: vệt chém, vòng lửa, vệt lướt | `art/materials/abyss_blaze.tres` (`pace`, `white_to`, `black_from`) |
+| abyss_portal | lấy từ look của chiêu | Khe nứt không gian | `art/materials/abyss_portal.tres` (`widest`, `ragged`) |
 | demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |
+| demon_lord_cage_ring | viền `#F2420F`, nền `#0D0504` 50% | Đất cháy trong lồng xích của Chúa quỷ | `art/materials/demon_lord_cage_ring.tres` |
+| demon_lord_ash | vết nứt và mép cháy `#A80F4D`, tim lửa `#FFC2DB` | Thân Chúa quỷ khi chết, cháy thành tro | `art/materials/demon_lord_ash.tres` (`detail`, `edge_width`) |
+| abyss_soft | lấy từ look của chiêu (look có bật `soft`) | Lửa, khói, vệt chém, sóng, vết nứt, tia dạng mềm của Chúa quỷ | `art/materials/abyss_soft_*.tres`, màu theo nhiệt ở `art/shaders/abyss_vapour.gdshaderinc` |
+| abyss_soft_stone | đá `#1A161F`, ánh `#4D4259` | Đá bật lên quanh đòn của Chúa quỷ | `art/materials/abyss_soft_stone.tres` (`veins`, `foot_heat`) |
+| abyss_soft_crystal | lõi `#09030B`, ánh `#2B1A36` | Gai tinh thể của Chúa quỷ | `art/materials/abyss_soft_crystal.tres` (`veins`, `foot_heat`) |
 | blood_palette | máu khô `#7C0F27`, phép `#C70F29`, lõi `#FFB8BD`, máu đông `#29030A`, con mồi `#FF598C`, hư không `#B8146B` | Vai trò từng màu của Huyết tế sư: máu thường sẫm và ít sáng, máu phép tươi và có lõi hồng, máu đông gần đen, xương và thịt không phát sáng | `art/vfx/demon/looks/blood.tres`, `art/vfx/demon/looks/void_blood.tres` |
 | blood_surface | không có màu riêng | Bề mặt gồ ghề và ánh ướt của mọi hiệu ứng máu, tia máu bắn và sương | `art/textures/blood_flow.png`, `art/textures/blood_burst.png`, `art/textures/blood_crown.png`, `art/textures/blood_wisp.png` (tạo bằng `tools/vfx/make_blood_textures.py`); `rough_flow`, `gloss` trong từng material |
 | blood_splash | lấy từ look của chiêu | Tia máu bắn từng khung: nổ ra mọi phía, tóe lên từ đất | `art/materials/blood_splash_burst.tres`, `art/materials/blood_splash_crown.tres` |

@@ -14,6 +14,8 @@ var _left := 0.0
 var _age := 0.0
 var _turn := 0.0
 var _pulse := 0.0
+## What is left of its light: each pulse of dim() takes some.
+var _strength := 1.0
 
 
 ## In the tree already. width is in metres.
@@ -39,6 +41,17 @@ func pulse() -> void:
 	_pulse = 1.0
 
 
+## As pulse(), and it burns lower from then on.
+func dim(share: float) -> void:
+	pulse()
+	_strength *= 1.0 - share
+
+
+## See DemonLord.keep().
+func put_out() -> void:
+	close()
+
+
 func close() -> void:
 	_left = minf(_left, CLOSE_TIME)
 
@@ -57,6 +70,6 @@ func _process(delta: float) -> void:
 
 func _show() -> void:
 	ShaderParams.set_param(self, &"spread", minf(_age / OPEN_TIME, 1.0) * (1.0 - 0.12 * _pulse))
-	ShaderParams.set_param(self, &"fade", clampf(_left / CLOSE_TIME, 0.0, 1.0))
+	ShaderParams.set_param(self, &"fade", clampf(_left / CLOSE_TIME, 0.0, 1.0) * maxf(_strength, _pulse))
 	ShaderParams.set_param(self, &"turn", _turn)
 	ShaderParams.set_param(self, &"lit", _pulse)

@@ -9,6 +9,9 @@ enum Kind { EMBER, CHIP, SMOKE, MOTE }
 const BIT := preload("res://art/materials/abyss_ember.tres")
 const CHIP := preload("res://art/materials/abyss_chip.tres")
 const SMOKE := preload("res://art/materials/demon_dust.tres")
+const SOFT_BIT := preload("res://art/materials/abyss_soft_ember.tres")
+const SOFT_CHIP := preload("res://art/materials/abyss_soft_chip.tres")
+const SOFT_SMOKE := preload("res://art/materials/abyss_soft_smoke.tres")
 
 var _life_left := 0.0
 var _streaming := false
@@ -90,7 +93,7 @@ func stop() -> void:
 static func _take(parent: Node, kind: Kind, count: int, look: DemonFxLook) -> AbyssSparks:
 	if count <= 0 or not ParticleBudget.has_room(parent.get_tree(), count, true):
 		return null
-	var sparks := AbyssPool.take(parent, AbyssSparks) as AbyssSparks
+	var sparks := AbyssPool.take(parent, AbyssSparks, look.soft) as AbyssSparks
 	sparks._dress(kind, count, look)
 	return sparks
 
@@ -116,6 +119,7 @@ func _dress(kind: Kind, count: int, look: DemonFxLook) -> void:
 	angle_max = 0.0
 	particle_flag_align_y = kind == Kind.EMBER
 	particle_flag_rotate_y = false
+	anim_offset_max = 0.0
 	match kind:
 		Kind.EMBER:
 			_shape(AbyssShapes.spark(), BIT, 0.45, Vector2(0.28, 0.75), Vector3(0.0, -5.0, 0.0))
@@ -146,6 +150,31 @@ func _dress(kind: Kind, count: int, look: DemonFxLook) -> void:
 			var dark := look.ink.lerp(look.dust, 0.35)
 			color_ramp = _ramp([Color(dark, 0.0), Color(dark, 0.6), Color(dark, 0.0)])
 			scale_amount_curve = _swelling()
+	if look.soft:
+		_soften(kind, look)
+
+
+## No solid piece but the chips: sparks are streaks of light, smoke rolls.
+func _soften(kind: Kind, look: DemonFxLook) -> void:
+	if _quad == null:
+		_quad = QuadMesh.new()
+	match kind:
+		Kind.EMBER, Kind.MOTE:
+			mesh = _quad
+			material_override = SOFT_BIT
+			particle_flag_align_y = true
+			color_ramp = _ramp([look.core, look.glow.lightened(0.2), Color(look.glow.darkened(0.4), 0.0)])
+		Kind.CHIP:
+			material_override = SOFT_CHIP
+			color_ramp = _ramp([look.glow.lightened(0.1), look.ink.lerp(look.glow, 0.3), look.ink.lightened(0.06)])
+		Kind.SMOKE:
+			material_override = SOFT_SMOKE
+			lifetime = 1.15
+			# Which piece of the noise each puff is cut from.
+			anim_offset_max = 1.0
+			var dark := look.ink.lerp(look.dust, 0.55)
+			color_ramp = _ramp([Color(look.ink.lerp(look.glow, 0.55), 0.0), Color(dark, 0.85), Color(dark, 0.0)])
+			color_ramp.offsets = PackedFloat32Array([0.0, 0.22, 1.0])
 
 
 func _shape(what: Mesh, material: Material, life: float, sizes: Vector2, pull: Vector3) -> void:

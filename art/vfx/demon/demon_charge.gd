@@ -4,6 +4,7 @@ extends MeshInstance3D
 ## faster toward the end. It faces the camera, hangs on its part and goes by itself. One quad, no particles.
 
 const LOOK := preload("res://art/materials/demon_charge.tres")
+const SOFT := preload("res://art/materials/abyss_soft_charge.tres")
 const FADE_TIME := 0.12
 
 var _seconds := 1.0
@@ -23,7 +24,7 @@ static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float 
 	quad.size = Vector2.ONE * size
 	charge.mesh = quad
 	charge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	charge.material_override = LOOK
+	charge.material_override = SOFT if look.soft else LOOK
 	part.add_child(charge)
 	charge.position = offset
 	look.paint(charge)

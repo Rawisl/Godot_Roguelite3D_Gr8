@@ -6,13 +6,14 @@
 [ext_resource type="Material" path="res://art/materials/demon_void.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/demon_lord_fire.tres" id="5_pool"]
 [ext_resource type="Resource" path="res://art/vfx/demon/looks/lord.tres" id="7_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/demon_lord_feel.tres" id="8_feel"]
 
 [sub_resource type="Resource" id="Move_cage_bolt"]
 script = ExtResource("2_move")
 id = &"cage_bolt"
 windup = 0.9
 recover = 0.3
-pose = &"cast"
+pose = &"call_down"
 ground = 2
 size = 1.9
 power = 0.8
@@ -44,7 +45,6 @@ ground = 3
 size = 10.0
 width = 2.6
 power = 1.5
-shake = 0.3
 strength = 1.3
 pool_seconds = 1.8
 pool_power = 0.15
@@ -76,7 +76,6 @@ recover = 0.9
 pose = &"slam"
 size = 5.8
 slows = true
-shake = 0.3
 strength = 1.3
 
 [sub_resource type="Resource" id="Move_lord_chain"]
@@ -108,7 +107,6 @@ ground = 4
 size = 8.5
 arc_deg = 300.0
 power = 1.6
-shake = 0.35
 strength = 1.2
 pool_seconds = 4.0
 
@@ -122,7 +120,7 @@ cooldown = 24.0
 hits_barrier = false
 windup = 1.5
 gap = 0.6
-pose = &"cast"
+pose = &"gate"
 ground = 0
 count = 4
 
@@ -135,7 +133,7 @@ max_range = 60.0
 cooldown = 18.0
 hits_barrier = false
 windup = 1.2
-pose = &"cast"
+pose = &"drain"
 ground = 0
 count = 8
 
@@ -157,7 +155,6 @@ size = 26.0
 width = 4.4
 power = 1.4
 blind = 2.5
-shake = 0.3
 pool_seconds = 4.0
 
 [sub_resource type="Resource" id="Move_shade_shadow"]
@@ -171,7 +168,7 @@ cooldown = 3.0
 hits_barrier = false
 recover = 2.5
 duration = 9.0
-pose = &"cast"
+pose = &"divide"
 ground = 0
 size = 1.8
 count = 3
@@ -207,7 +204,7 @@ hits_barrier = false
 windup = 1.2
 recover = 1.0
 gap = 0.35
-pose = &"cast"
+pose = &"call_down"
 ground = 0
 size = 1.7
 power = 0.7
@@ -248,7 +245,6 @@ pose = &"slam"
 ground = 0
 power = 1.6
 push = 2.0
-shake = 0.5
 strength = 1.6
 
 [sub_resource type="Resource" id="Move_lord_combo"]
@@ -260,7 +256,6 @@ cooldown = 10.0
 recover = 3.0
 hits = 3
 ground = 0
-shake = 0.3
 strength = 1.4
 
 [sub_resource type="Resource" id="Move_abyss_eye"]
@@ -301,7 +296,6 @@ windup = 0.9
 recover = 2.6
 pose = &"slam"
 size = 3.6
-shake = 0.35
 strength = 1.3
 
 [resource]
@@ -333,3 +327,4 @@ knockback_immune = true
 agent_radius = 1.6
 target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
 xp_value = 30
+feel = ExtResource("8_feel")

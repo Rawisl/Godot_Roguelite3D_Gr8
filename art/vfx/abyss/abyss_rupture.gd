@@ -10,6 +10,12 @@ const RIFT := preload("res://art/materials/abyss_rift.tres")
 const GUSH := preload("res://art/materials/abyss_gush.tres")
 const STONE := preload("res://art/materials/abyss_stone.tres")
 const CRYSTAL := preload("res://art/materials/abyss_crystal.tres")
+const SOFT_RIFT := preload("res://art/materials/abyss_soft_rift.tres")
+const SOFT_GUSH := preload("res://art/materials/abyss_soft_gush.tres")
+const SOFT_STONE := preload("res://art/materials/abyss_soft_stone.tres")
+const SOFT_CRYSTAL := preload("res://art/materials/abyss_soft_crystal.tres")
+## A soft crack is laid this much wider: the scorched and lit ground beside it is part of it.
+const SOFT_WIDER := 3.4
 const LIFT := 0.06
 ## Metres from one bend of a crack to the next.
 const STEP := 0.55
@@ -107,9 +113,9 @@ static func from_places(parent: Node, starts: Array, look: DemonFxLook, weight: 
 
 
 static func _take(parent: Node, middle: Vector3, look: DemonFxLook, weight: float) -> AbyssRupture:
-	var rupture := AbyssPool.take(parent, AbyssRupture) as AbyssRupture
+	var rupture := AbyssPool.take(parent, AbyssRupture, look.soft) as AbyssRupture
 	rupture.name = "Rupture"
-	rupture._build()
+	rupture._build(look.soft)
 	rupture._look = look
 	rupture._weight = weight
 	rupture._age = 0.0
@@ -125,7 +131,9 @@ static func _take(parent: Node, middle: Vector3, look: DemonFxLook, weight: floa
 	if rupture._other_ground:
 		rupture._other_ground = false
 		rupture._gush.visible = true
-		for part: Array in [[rupture._slabs, STONE], [rupture._rocks, STONE], [rupture._crystals, CRYSTAL], [rupture._rift, RIFT]]:
+		var stone := SOFT_STONE if look.soft else STONE
+		for part: Array in [[rupture._slabs, stone], [rupture._rocks, stone], [rupture._crystals, SOFT_CRYSTAL if look.soft else CRYSTAL],
+				[rupture._rift, SOFT_RIFT if look.soft else RIFT]]:
 			(part[0] as Node).remove_meta(ShaderParams.OWNED_META)
 			(part[0] as GeometryInstance3D).material_override = part[1]
 	for many: MultiMeshInstance3D in [rupture._slabs, rupture._rocks, rupture._crystals]:
@@ -140,16 +148,17 @@ static func _take(parent: Node, middle: Vector3, look: DemonFxLook, weight: floa
 	return rupture
 
 
-func _build() -> void:
+func _build(soft: bool) -> void:
 	if _rift != null:
 		return
 	_rift = MeshInstance3D.new()
-	_rift.material_override = RIFT
+	_rift.material_override = SOFT_RIFT if soft else RIFT
 	_gush = MeshInstance3D.new()
-	_gush.material_override = GUSH
-	_slabs = _many(AbyssShapes.slab(), STONE)
-	_rocks = _many(AbyssShapes.rock(), STONE)
-	_crystals = _many(AbyssShapes.crystal(), CRYSTAL)
+	_gush.material_override = SOFT_GUSH if soft else GUSH
+	var stone := SOFT_STONE if soft else STONE
+	_slabs = _many(AbyssShapes.slab(), stone)
+	_rocks = _many(AbyssShapes.rock(), stone)
+	_crystals = _many(AbyssShapes.crystal(), SOFT_CRYSTAL if soft else CRYSTAL)
 	for part: GeometryInstance3D in [_rift, _gush, _slabs, _rocks, _crystals]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(part)
@@ -210,10 +219,13 @@ func _lay(points: PackedVector3Array, start: float, seconds: float, width: float
 		var when := start + seconds * share
 		edges.append([kept[i], way.cross(Vector3.UP) * half, when])
 		_places.append([kept[i], when, way, half])
+	var wider := SOFT_WIDER if _look.soft else 1.0
 	for i in count - 1:
 		var a := edges[i]
 		var b := edges[i + 1]
-		_quad(_rift_tool, a[0] - a[1], a[0] + a[1], b[0] + b[1], b[0] - b[1], a[2], b[2], LIFT)
+		var side_a: Vector3 = a[1] * wider
+		var side_b: Vector3 = b[1] * wider
+		_quad(_rift_tool, a[0] - side_a, a[0] + side_a, b[0] + side_b, b[0] - side_b, a[2], b[2], LIFT)
 		var tall_a := randf_range(0.35, 1.0) * _weight * 1.3
 		var tall_b := randf_range(0.35, 1.0) * _weight * 1.3
 		_sheet(a[0], b[0], tall_a, tall_b, a[2], b[2])
@@ -300,6 +312,12 @@ func with_crystals(count: int, push: Vector3 = Vector3.ZERO, tall: float = 1.3) 
 		var lean := push if push != Vector3.ZERO else (place[2] as Vector3)
 		var up := (Vector3.UP + lean.normalized() * randf_range(0.15, 0.45) + Vector3(randf() - 0.5, 0.0, randf() - 0.5) * 0.35).normalized()
 		_grow_crystal(place[0], up, tall * randf_range(0.55, 1.15), (place[1] as float) + CRYSTAL_WAIT)
+	return self
+
+
+## Its crystals in colours of their own, whatever the ground glows in.
+func crystals_of(look: DemonFxLook) -> AbyssRupture:
+	look.paint(_crystals)
 	return self
 
 

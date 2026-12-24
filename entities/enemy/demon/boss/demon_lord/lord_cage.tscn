@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bgkrdb0najfmw"]
 
-[ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="m"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_cage_ring.tres" id="m"]
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_cage.gd" id="s"]
 
 [sub_resource type="PlaneMesh" id="Plane"]

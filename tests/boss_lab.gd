@@ -1,14 +1,15 @@
 extends DemonBossTest
 ## Boss lab of the dark point map. Run it with F6. The real commander and one boss stand on the map with no waves round
 ## them. The panel picks the boss and the move it makes, once or over and over (boss_lab_moves.gd); left alone the boss
-## stands and waits, or fights by itself with "free" on. Some moves need demons near the boss: a button drops three, and
-## the last one kills the boss. Enter plays the picked move again, PageUp hides the panel. Nothing is saved.
+## stands and waits, or fights by itself with "free" on. Some moves need demons near the boss: one button drops three,
+## another kills the boss where it stands. Enter plays the picked move again, PageUp hides the panel. Nothing is saved.
 
 const BossMoves := preload("res://tests/boss_lab_moves.gd")
 const BOSS_SPOT := Vector2(30.0, 60.0)
 const HERO_SPOT := Vector2(30.0, 79.0)
 const DEMONS: Array[StringName] = [&"mana_leech", &"blade_breaker", &"mana_leech"]
 const SLOW := 0.3
+const ARMOURED_WAVE := 30
 const PANEL_WIDTH := 330.0
 
 var picker := BossMoves.new()
@@ -38,6 +39,8 @@ func call_boss() -> void:
 		thing.queue_free()
 	put_commander(at(HERO_SPOT.x, HERO_SPOT.y))
 	boss = spawn_boss(_boss_option.get_selected_metadata(), at(BOSS_SPOT.x, BOSS_SPOT.y), not picker.is_free)
+	# The bosses of the first waves come without armour; here it is to be seen breaking.
+	boss.apply_wave_scale(1.0, 1.0, 1.0, ARMOURED_WAVE)
 
 
 func drop_demons() -> void:
@@ -52,10 +55,12 @@ func drop_demons() -> void:
 	Enemy.invalidate_node_cache()
 
 
-## Kills it where it stands, to see how it ends.
+## Kills it where it stands, to watch how it dies.
 func kill_boss() -> void:
-	if is_instance_valid(boss) and not boss.is_dead:
-		boss.kill_as_commander()
+	if not is_instance_valid(boss) or boss.is_dead:
+		return
+	picker.let_go()
+	boss.kill_as_commander()
 
 
 func _exit_tree() -> void:

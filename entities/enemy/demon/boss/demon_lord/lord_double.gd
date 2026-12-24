@@ -4,15 +4,18 @@ extends DemonProp
 ## its eyes, which are out.
 
 const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_glow.gd")
-const FX_LOOK := preload("res://art/vfx/demon/looks/shadow.tres")
+const FX_LOOK := preload("res://art/vfx/demon/looks/lord_shadow.tres")
 const EYE := preload("res://art/materials/demon_eye.tres")
 const DEAD_EYE := preload("res://art/materials/demon_lord_plate.tres")
+const FLESH := preload("res://art/materials/demon_flesh.tres")
+const FALSE_FLESH := preload("res://art/materials/demon_lord_double.tres")
 
 var layer: DemonLord
 ## Game seconds until its next blow.
 var wait := 1.0
 
 var _wind := 0.0
+var _blow := 0.0
 var _area: DemonArea
 var _glow: BladeGlow
 
@@ -20,16 +23,20 @@ var _glow: BladeGlow
 func _ready() -> void:
 	super()
 	broken.connect(_drop_mark)
-	_put_out_eyes()
+	broken.connect(vanish)
+	_dress_as_shade()
 
 
-func _put_out_eyes() -> void:
+## Eyes that are out, and flesh the ground shows through.
+func _dress_as_shade() -> void:
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
 		for i in mesh.mesh.get_surface_count():
 			if mesh.mesh.surface_get_material(i) == EYE:
 				mesh.set_surface_override_material(i, DEAD_EYE)
+			elif mesh.get_active_material(i) in [FLESH, DemonLordModel.CAPE]:
+				mesh.set_surface_override_material(i, FALSE_FLESH)
 
 
 func _exit_tree() -> void:
@@ -41,7 +48,13 @@ func wind_share() -> float:
 	return clampf(1.0 - _wind / maxf(layer.own().double_blow.windup, 0.01), 0.01, 1.0) if _area != null else 0.0
 
 
+## How much of its last blow is left, 1 to 0.
+func thrown_share() -> float:
+	return _blow
+
+
 func _tick_prop(delta: float) -> void:
+	_blow = move_toward(_blow, 0.0, delta * 3.0)
 	if not is_instance_valid(layer) or layer.own().double_blow == null:
 		return
 	if _area != null:
@@ -67,16 +80,26 @@ func _wind_up(who: Node3D) -> void:
 	if blade != null:
 		_glow = BladeGlow.new()
 		blade.add_child(_glow)
-		_glow.run(DemonLord.HILT, DemonLord.POINT, m.windup, FX_LOOK, 0.6)
+		_glow.run(LordFx.HILT, LordFx.POINT, m.windup, FX_LOOK, 0.6)
 
 
 func _land() -> void:
 	var m := layer.own().double_blow
 	layer.strike_of(m.power).land_in(get_tree(), _area)
-	layer.burst(_area)
-	DemonSweep.cut(get_parent(), _area.origin + Vector3.UP * 0.12, _area.way, _area.reach, m.width * 0.6, FX_LOOK)
+	AbyssBlade.thrust(get_parent(), _area.origin + _area.way * 1.5 + Vector3.UP * 0.4, _area.way, _area.reach - 1.5, m.width * 0.5, FX_LOOK, 0.5) \
+			.linger(0.3).with_embers(10, 8.0).wavering(0.06)
+	AbyssScar.line(get_parent(), _area.origin + _area.way, _area.way, _area.reach - 1.0, FX_LOOK, m.width * 0.5).with_dust(5)
+	layer.sound(&"double_cut", global_position)
 	_area = null
+	_blow = 1.0
 	wait = m.cooldown
+
+
+## It goes to violet smoke, struck down or not.
+func vanish() -> void:
+	var heart := global_position + Vector3.UP * 3.0
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, heart, Vector3.UP, 12, FX_LOOK, 3.0, 80.0, 1.5)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, heart, Vector3.UP, 14, FX_LOOK, 6.0, 80.0, 1.2)
 
 
 func _drop_mark() -> void:
