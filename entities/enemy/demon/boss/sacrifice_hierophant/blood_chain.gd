@@ -4,7 +4,7 @@ extends Node3D
 ## length of the move: beyond the ring that shows how long it is the commander is hurt and dragged back, again and
 ## again. Its light runs back to the boss, faster and wider the tauter it is, and once tied it winds round the commander.
 
-const SLACK_WIDTH := 0.24
+const SLACK_WIDTH := 0.26
 const TAUT_WIDTH := 0.5
 ## Metres a second the light on it runs.
 const SLACK_FLOW := 4.0
@@ -16,6 +16,9 @@ const RETRY := 0.1
 ## Game seconds the turns round the commander flare at a pull.
 const FLASH_TIME := 0.35
 const COIL_HEIGHT := 0.95
+## Game seconds from one knock of blood drawn out of the commander to the next, loose and taut.
+const KNOCK_SLACK := 1.0
+const KNOCK_TAUT := 0.42
 
 var tied := false
 
@@ -27,6 +30,8 @@ var _next := 0.0
 var _beam: DemonBeam
 var _flow := 0.0
 var _flash := 0.0
+var _knock_in := 0.0
+var _drop: MeshInstance3D
 
 @onready var _ring := %Ring as Node3D
 ## Its far end, on its way to the commander.
@@ -41,8 +46,14 @@ func cast(priest: SacrificeHierophant, prey: Node3D, m: DemonBossMove) -> void:
 	_ring.scale = Vector3(m.size * 2.0, 1.0, m.size * 2.0)
 	_tip.global_position = _hand()
 	# Beside this node, not under it: it fades after the chain is gone.
-	_beam = DemonBeam.link(get_parent(), _tip, priest, priest.look_of_fx(), INF, SLACK_WIDTH)
-	_beam.set_lifts(Vector3.ZERO, Vector3.UP * BloodThread.PRIEST_HEIGHT)
+	_beam = BloodThread.spin(get_parent(), _tip, priest.heart(), priest.look_of_fx(), INF, SLACK_WIDTH)
+	_beam.set_lifts(Vector3.ZERO, Vector3.UP * BloodThread.HEART_LIFT)
+	# The drop that draws it out.
+	_drop = MeshInstance3D.new()
+	_drop.mesh = BloodShapes.drop()
+	_drop.material_override = SacrificeHierophantModel.LIQUID
+	_drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tip.add_child(_drop)
 	_draw(0.0, 0.0)
 
 
@@ -70,16 +81,25 @@ func _pull() -> float:
 	if not _priest.yank(_prey, _move):
 		return RETRY
 	_flash = 0.4 if GameState.get_setting(&"reduce_flash", false) == true else 1.0
-	DemonSweep.cut(get_parent(), _prey.global_position + Vector3.UP * COIL_HEIGHT, way.normalized(), minf(way.length() * 0.5, 4.0),
-			0.7, _priest.look_of_fx())
+	var at := _prey.global_position + Vector3.UP * COIL_HEIGHT
+	BloodSpray.throw(get_parent(), BloodSpray.Kind.DROP, at, way.normalized() + Vector3.UP * 0.4, 14, _priest.look_of_fx(), 8.5, 26.0, 0.3)
+	BloodPuddle.lay(get_parent(), at * Vector3(1.0, 0.0, 1.0), 0.8, _priest.look_of_fx(), 1.4)
+	_priest.sound(&"chain_yank", at)
 	return _priest.own().chain_interval
 
 
-## Its time is up: it falls to drops.
+## Its time is up: it breaks into drops all along, and what hangs in the air goes back to the one it came from.
 func _let_go() -> void:
 	if tied and is_instance_valid(_priest):
-		DemonDust.puff_at(get_parent(), _tip.global_position, _priest.look_of_fx())
-		DemonDust.puff_at(get_parent(), _tip.global_position.lerp(_hand(), 0.5), _priest.look_of_fx())
+		var look := _priest.look_of_fx()
+		var points := PackedVector3Array()
+		var ways := PackedVector3Array()
+		for i in 9:
+			points.append(_tip.global_position.lerp(_hand(), i / 9.0))
+			ways.append((_hand() - _tip.global_position).normalized())
+		BloodSpray.throw_from(get_parent(), BloodSpray.Kind.DROP, points, ways, 18, look, 5.0, 45.0)
+		BloodSpray.gather(get_parent(), BloodSpray.Kind.DROP, _hand(), 2.6, 0.5, 10, look)
+		_priest.sound(&"chain_snap", _tip.global_position)
 	queue_free()
 
 
@@ -93,10 +113,11 @@ func _tie() -> void:
 		queue_free()
 		return
 	tied = true
+	_priest.feel(_move.id, _prey.global_position, true)
 
 
 func _hand() -> Vector3:
-	return _priest.global_position + Vector3.UP * BloodThread.PRIEST_HEIGHT
+	return _priest.heart().global_position + Vector3.UP * BloodThread.HEART_LIFT
 
 
 func _gap() -> float:
@@ -112,6 +133,17 @@ func _draw(share: float, delta: float) -> void:
 	if is_instance_valid(_beam):
 		_beam.width = lerpf(SLACK_WIDTH, TAUT_WIDTH, maxf(taut, _flash))
 		_beam.flow_speed = lerpf(SLACK_FLOW, TAUT_FLOW, taut)
+		ShaderParams.set_param(_beam, &"tension", maxf(taut, _flash) if tied else 0.35)
+	_drop.visible = not tied
+	if _drop.visible:
+		var way := (_prey.global_position + Vector3.UP * COIL_HEIGHT - _hand()).normalized()
+		var side := way.cross(Vector3.UP).normalized()
+		_drop.global_basis = Basis(side, way, side.cross(way)).scaled_local(Vector3(0.8, 1.25, 0.8))
+	elif tied:
+		_knock_in -= delta
+		if _knock_in <= 0.0:
+			_knock_in = lerpf(KNOCK_SLACK, KNOCK_TAUT, taut)
+			_priest.sound(&"chain_taut" if taut > 0.6 else &"chain_pulse", _tip.global_position)
 	_coil.visible = tied
 	_coil.global_position = _prey.global_position + Vector3.UP * COIL_HEIGHT
 	_coil.scale = Vector3.ONE * (1.0 + 0.25 * _flash)

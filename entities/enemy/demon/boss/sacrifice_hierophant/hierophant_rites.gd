@@ -9,29 +9,38 @@ const OFFERLING := preload("res://entities/enemy/demon/boss/sacrifice_hierophant
 const HAND := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/shadow_hand.tscn")
 const SEAL := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/death_seal.tscn")
 const PULSE := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.tscn")
-const BloodBloom := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_bloom.gd")
 const RiteRing := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd")
 const GroundRiser := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/ground_riser.gd")
 const CIRCLE := preload("res://art/materials/demon_hierophant_circle.tres")
-const SPOT := preload("res://art/materials/demon_hierophant_spot.tres")
+const ROOTS := preload("res://art/materials/hierophant_roots.tres")
+const VOID_LOOK := preload("res://art/vfx/demon/looks/void_blood.tres")
 ## The most black spots one call wakes.
 const MOST_HANDS := 10
+## Signs round the seal of death.
+const SEAL_SIGNS := 8
 ## Game seconds a hand grips before it sinks again.
-const HAND_STAYS := 0.6
+const HAND_STAYS := 0.55
 ## Metres off the priest's own height a demon may stand at: one on a pillar is out of its reach.
 const LEVEL_GROUND := 0.8
 ## Metres round an offerling's place that are marked before it rises.
 const RISE_RADIUS := 0.8
-## Metres under the ground an offerling and the altar come up from, and the game seconds it takes them.
-const OFFERLING_DEPTH := 1.8
-const ALTAR_DEPTH := 2.8
-const RISE_TIME := 0.45
-## Metres of the circle that lights under what it called.
-const CALL_CIRCLE := 1.3
-const ALTAR_CIRCLE := 1.7
-## Width and height of the clouds that hide a trade of places, round the priest and round the demon.
-const PRIEST_CLOUD := Vector2(6.5, 8.5)
-const DEMON_CLOUD := Vector2(3.4, 4.2)
+## Metres under the ground an offerling comes up from, and the game seconds it takes.
+const OFFERLING_DEPTH := 2.0
+const RISE_TIME := 0.75
+## Metres of the circles that are drawn where it calls something up.
+const CALL_CIRCLE := 1.45
+const ALTAR_CIRCLE := 2.6
+## Metres a hand stands back from the middle of its spot, to come down on it, and the depth it comes from.
+const HAND_BACK := 1.15
+const HAND_DEPTH := 3.6
+## Width and height of the clouds a trade of places is carried in, round the priest and round the demon, how far their
+## ways bow out, and the game seconds a cloud takes to close, to cross over and to open.
+const PRIEST_CLOUD := Vector2(5.4, 6.4)
+const DEMON_CLOUD := Vector2(2.8, 3.0)
+const CLOUD_BOW := 3.0
+const CLOUD_CLOSE := 0.2
+const CLOUD_CROSS := 0.36
+const CLOUD_OPEN := 0.42
 
 var priest: SacrificeHierophant
 var _offerlings: Array[Enemy] = []
@@ -111,7 +120,7 @@ func _is_there(unit: Variant) -> bool:
 	return is_instance_valid(unit) and not (unit as Enemy).is_dead
 
 
-func _mark_unit(unit: Node3D, metres: float, seconds: float) -> void:
+func mark_unit(unit: Node3D, metres: float, seconds: float) -> void:
 	var ring := MARK.instantiate() as VictimMark
 	priest.place(ring, unit.global_position)
 	ring.follow(unit, metres, seconds)
@@ -125,10 +134,16 @@ func _sacrifice(m: DemonBossMove) -> void:
 		if chosen[0] == null:
 			return
 		priest.face(chosen[0].global_position)
-		_mark_unit(chosen[0], m.size, m.windup)
-		# Its life already runs to the priest, and draws together into a core.
-		priest.tie_thread(chosen[0], priest, m.windup)
-		priest._charges.append(DemonCharge.gather(chosen[0], m.windup, priest.look_of_fx(), 2.0, Vector3.UP * 1.2)))
+		mark_unit(chosen[0], m.size, m.windup)
+		# Its life already runs to the priest, faster and faster, and it shows on it.
+		priest.tie_thread(chosen[0], priest, m.windup, true)
+		var offering := BloodOffering.new()
+		priest.place(offering, chosen[0].global_position)
+		offering.take(chosen[0], m.windup, priest.look_of_fx())
+		priest.sound(&"vein_link", chosen[0].global_position))
+	priest.beat(m.windup * 0.6, func() -> void:
+		if _is_there(chosen[0]):
+			priest.sound(&"squeeze", chosen[0].global_position))
 	priest.beat(m.windup, func() -> void:
 		priest.show_blow()
 		if not _is_there(chosen[0]):
@@ -137,30 +152,47 @@ func _sacrifice(m: DemonBossMove) -> void:
 		if not chosen[0].cull(&"SACRIFICED"):
 			return
 		priest.blast(DemonArea.circle(at, m.size), m, priest.sacrifice_factor())
-		priest.drink_from(at, 0.6, 0.55)
+		# What burst is drawn together again and runs back into the breast that asked for it.
+		priest.drink_from(at, 0.75, 0.42, 4)
+		BloodSpray.gather(priest.get_parent(), BloodSpray.Kind.DROP, at + Vector3.UP, m.size * 0.8, 0.5, 14, priest.look_of_fx())
+		priest.sound(&"absorb")
 		var rules := DemonRules.find(priest.get_tree())
 		if rules != null:
 			rules.drop_spot(at))
+	priest.beat(m.windup + 0.45, func() -> void:
+		if _is_there(chosen[0]):
+			return
+		priest.sound(&"heart_heavy")
+		BloodWave.run(priest.get_parent(), priest.heart().global_position, BloodWave.Kind.THIN, 1.9, 0.4, priest.look_of_fx()))
 	priest.hold(m.windup + m.recover)
 
 
-## It and a demon take each other's place; the ground where it comes out is hit. Slain in time, it stays where it is.
+## It and a demon melt to two clouds that cross over to each other's place; the ground where the priest comes out is hit.
+## Slain in time, it stays where it is.
 func _trade(m: DemonBossMove) -> void:
 	var chosen: Array[Enemy] = [find_double()]
 	priest.beat(0.0, func() -> void:
 		priest.take_pose(m.pose, m.windup)
 		if chosen[0] == null:
 			return
-		_mark_unit(chosen[0], m.size, m.windup)
-		_mark_unit(priest, m.size, m.windup)
-		priest.tie_thread(priest, chosen[0], m.windup))
-	priest.beat(maxf(m.windup - BloodBloom.closing_time(), 0.0), func() -> void:
+		mark_unit(chosen[0], m.size, m.windup)
+		mark_unit(priest, m.size, m.windup)
+		priest.tie_thread(priest, chosen[0], m.windup - CLOUD_CROSS, true))
+	priest.beat(maxf(m.windup - CLOUD_CROSS - CLOUD_CLOSE, 0.0), func() -> void:
 		if not _is_there(chosen[0]):
 			return
-		_cloud_over(priest.feet(), PRIEST_CLOUD)
-		_cloud_over(chosen[0].global_position, DEMON_CLOUD))
+		var from := priest.feet()
+		var to := chosen[0].global_position * Vector3(1.0, 0.0, 1.0)
+		var look := priest.look_of_fx()
+		priest.melt(CLOUD_CLOSE * 1.3)
+		priest.keep(BloodCloud.carry(priest.get_parent(), from, to, PRIEST_CLOUD, CLOUD_CLOSE, CLOUD_CROSS, CLOUD_OPEN, CLOUD_BOW, look))
+		var small := BloodCloud.carry(priest.get_parent(), to, from, DEMON_CLOUD, CLOUD_CLOSE, CLOUD_CROSS, CLOUD_OPEN, CLOUD_BOW, look)
+		small.hide_in_it(chosen[0].get_node_or_null(^"Model") as Node3D)
+		priest.keep(small))
 	priest.beat(m.windup, func() -> void:
 		priest.show_blow()
+		# Its breast is there first, then the rest of it.
+		priest.take_shape(0.5)
 		if not _is_there(chosen[0]):
 			return
 		var from := priest.global_position
@@ -173,18 +205,11 @@ func _trade(m: DemonBossMove) -> void:
 		if who != null:
 			priest.face(who.global_position)
 		priest.blast(DemonArea.circle(priest.feet(), m.size), m)
-		# Where it stood only a low ring is left: nothing is hit there.
-		var ring := BloodBloom.waves(m.size, 1, priest.look_of_fx())
-		priest.get_parent().add_child(ring)
-		ring.global_position = Vector3(from.x, 0.1, from.z))
+		# Where it stood only a thin ring is left, and closes: nothing is hit there.
+		var left := Vector3(from.x, 0.0, from.z)
+		BloodWave.run(priest.get_parent(), left, BloodWave.Kind.THIN, m.size * 0.8, 0.7, priest.look_of_fx(), 0.0, true)
+		BloodSpray.throw(priest.get_parent(), BloodSpray.Kind.MIST, left + Vector3.UP * 0.3, Vector3.UP, 4, priest.look_of_fx(), 1.2, 80.0, 0.8))
 	priest.hold(m.windup + m.recover)
-
-
-## Closes over a body just before it is moved.
-func _cloud_over(at: Vector3, size: Vector2) -> void:
-	var cloud := BloodBloom.cloud(size, priest.look_of_fx())
-	priest.place(cloud, at)
-	cloud.position.y = size.y * 0.45
 #endregion
 
 
@@ -198,6 +223,7 @@ func offerlings_alive() -> int:
 	return alive.size()
 
 
+## Its blood runs over the ground and draws three circles; hands feel about in them; then those they belong to come up.
 func _call_offerlings(m: DemonBossMove) -> void:
 	var spots: Array[Vector3] = []
 	var turn := priest._ai_roll() * TAU
@@ -205,13 +231,19 @@ func _call_offerlings(m: DemonBossMove) -> void:
 		priest.take_pose(m.pose, m.windup)
 		for i in m.count:
 			spots.append(priest.open_spot(priest.feet(), priest.own().offering_distance, turn + TAU * i / m.count))
-			priest.mark(DemonArea.circle(spots[i], RISE_RADIUS), m.windup))
+			priest.mark(DemonArea.circle(spots[i], RISE_RADIUS), m.windup)
+			var circle := priest.lay_circle(spots[i], CALL_CIRCLE, m.windup + 1.0, CIRCLE, 0.2)
+			circle.write(CALL_CIRCLE, m.windup * 0.7, m.windup + 1.0)
+			priest.tie_thread(priest, circle, m.windup + 0.45)
+			var hands := BuriedHands.new()
+			priest.place(hands, spots[i])
+			hands.reach(CALL_CIRCLE * 0.7, m.windup * 1.1))
 	priest.beat(m.windup, func() -> void:
 		priest._marks.clear()
 		priest.show_blow()
-		priest._sound_blow()
 		for spot in spots:
-			_raise_offerling(spot))
+			_raise_offerling(spot)
+		priest.feel(m.id, priest.feet()))
 	priest.hold(m.windup + m.recover)
 
 
@@ -224,15 +256,16 @@ func _raise_offerling(at: Vector3) -> void:
 	unit.offered.connect(_on_offered)
 	_offerlings.append(unit)
 	GroundRiser.lift(unit.get_node(^"Model").get_child(0) as Node3D, OFFERLING_DEPTH, RISE_TIME)
-	priest.lay_circle(unit.global_position, CALL_CIRCLE, 1.0, CIRCLE)
 	priest.burst(DemonArea.circle(unit.global_position * Vector3(1.0, 0.0, 1.0), RISE_RADIUS))
+	priest.sound(&"corpse_rise", unit.global_position)
+	priest.sound(&"corpse_breath", unit.global_position)
 
 
 ## One reached the ring and died there.
 func _on_offered(at: Vector3) -> void:
 	priest.heal_core(roundi(priest.max_core_hp * priest.own().offering_heal * priest.sacrifice_factor()))
-	EventBus.sfx_requested.emit(&"heal_start", priest.global_position, -1)
-	priest.drink_from(at, 0.7, 0.4)
+	priest.sound(&"absorb")
+	priest.drink_from(at, 0.7, 0.34, 2)
 
 
 func _raise_altar(m: DemonBossMove) -> void:
@@ -243,10 +276,14 @@ func _raise_altar(m: DemonBossMove) -> void:
 		priest.take_pose(m.pose, m.windup)
 		var turn := priest.rotation.y + PI + side
 		spots.append(DemonArea.circle(priest.open_spot(priest.feet(), priest.own().altar_distance, turn), m.size))
-		priest.mark(spots[0], m.windup))
+		priest.mark(spots[0], m.windup)
+		# Veins run out under the place like roots, and all its blood to the middle.
+		priest.lay_circle(spots[0].origin, ALTAR_CIRCLE, m.windup + 1.4, ROOTS, 0.3).write(ALTAR_CIRCLE, m.windup * 0.8, m.windup + 1.4)
+		BloodSpray.gather(priest.get_parent(), BloodSpray.Kind.DROP, spots[0].origin + Vector3.UP * 0.2, ALTAR_CIRCLE, m.windup * 0.8, 14, priest.look_of_fx(), true))
 	priest.beat(m.windup, func() -> void:
 		priest._marks.clear()
 		priest.land(spots[0], m)
+		priest.sound(&"altar_rise", spots[0].origin)
 		if priest.own().altar_scene == null:
 			return
 		priest.altar = priest.own().altar_scene.instantiate() as DemonProp
@@ -255,19 +292,28 @@ func _raise_altar(m: DemonBossMove) -> void:
 		var link := priest.THREAD.instantiate() as BloodThread
 		priest.place(link, spots[0].origin)
 		link.tie(priest.altar, priest, INF, priest.look_of_fx())
-		GroundRiser.lift(priest.altar.get_node(^"Model").get_child(0) as Node3D, ALTAR_DEPTH, RISE_TIME)
 		# Under the altar itself, to go with it.
 		var circle := priest.DRAIN.instantiate() as RiteRing
 		circle.name = "Circle"
 		circle.material_override = CIRCLE
 		priest.altar.add_child(circle)
 		circle.position.y = 0.055
-		circle.open(ALTAR_CIRCLE, INF, RISE_TIME))
+		circle.open(ALTAR_CIRCLE * 0.66, INF, 0.4))
+	# It stands: the shield closes over the priest.
+	priest.beat(m.windup + minf(m.recover, 0.85), func() -> void:
+		if not priest.is_shielded():
+			return
+		priest.sound(&"shield_form")
+		BloodWave.run(priest.get_parent(), spots[0].origin, BloodWave.Kind.THIN, ALTAR_CIRCLE, 0.45, priest.look_of_fx()))
 	priest.hold(m.windup + m.recover)
 
 
 func _on_altar_broken(which: DemonProp) -> void:
-	priest.throw_up(DemonArea.circle(which.global_position * Vector3(1.0, 0.0, 1.0), 1.4), 1.0)
+	var at := which.global_position * Vector3(1.0, 0.0, 1.0)
+	priest.throw_up(DemonArea.circle(at, 1.6), 1.0)
+	BloodSpray.throw(priest.get_parent(), BloodSpray.Kind.FLESH, at + Vector3.UP, Vector3.UP, 12, priest.look_of_fx(), 7.0, 70.0, 0.6)
+	priest.sound(&"body_burst", at)
+	priest.feel(&"altar_broken", at, true)
 #endregion
 
 
@@ -286,23 +332,38 @@ func _grasp(m: DemonBossMove) -> void:
 		for at in _take_spots():
 			areas.append(DemonArea.circle(at, m.size))
 			priest.mark(areas[-1], m.windup)
+			var portal := priest.keep(BloodPortal.tear(priest.get_parent(), at, m.size, m.windup * 0.5, m.windup + HAND_STAYS + 0.55)) as BloodPortal
 			var hand := HAND.instantiate() as BloodMover
-			priest.place(hand, at)
-			hand.go(at + Vector3.DOWN * 2.6, at, m.windup * 0.85, m.windup * 0.15)
+			# Each from a side of its own, so that they do not come down as one.
+			var turn := portal.rotation.y
+			var back := Vector3(sin(turn), 0.0, cos(turn)) * HAND_BACK
+			hand.rotation.y = turn
+			priest.place(hand, at - back)
+			hand.go(at - back + Vector3.DOWN * HAND_DEPTH, at - back, m.windup * 0.3, m.windup * 0.7)
 			hand.linger = HAND_STAYS
-			priest.lay_circle(at, m.size, m.windup + HAND_STAYS + hand.sink_time, SPOT, m.windup * 0.7))
+			BloodSpray.gather(priest.get_parent(), BloodSpray.Kind.SOUL, at + Vector3.UP * 0.2, m.size, m.windup * 0.6, 8, VOID_LOOK, true)
+		if not areas.is_empty():
+			priest.sound(&"void_emerge", areas[0].origin))
 	priest.beat(m.windup, func() -> void:
 		priest._marks.clear()
 		priest.show_blow()
-		priest._sound_blow()
 		var who := priest.hero()
 		var before := priest._hero_hp(who)
 		var blow := priest.strike_of(m.power)
 		for area in areas:
 			blow.spared.append_array(blow.land_in(priest.get_tree(), area))
-			DemonImpact.play(priest.get_parent(), area, priest.look_of_fx(), m.strength)
-		if who != null and priest._hero_hp(who) < before:
-			priest._afflict(who, m))
+			BloodWave.run(priest.get_parent(), area.origin, BloodWave.Kind.THIN, area.reach * 1.15, 0.36, VOID_LOOK)
+			DemonDust.puff(priest.get_parent(), area, VOID_LOOK, 0.8)
+		if not areas.is_empty():
+			priest.sound(&"void_slam", areas[0].origin)
+		var held := who != null and priest._hero_hp(who) < before
+		if held:
+			priest._afflict(who, m)
+		if not areas.is_empty():
+			priest.feel(m.id, who.global_position if held else areas[0].origin, held))
+	priest.beat(m.windup + HAND_STAYS, func() -> void:
+		if not areas.is_empty():
+			priest.sound(&"void_close", areas[0].origin))
 	priest.hold(m.windup + m.recover)
 
 
@@ -333,24 +394,44 @@ func _lay_seal(m: DemonBossMove) -> void:
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.death_seal",
 				{"kills": priest.own().seal_kills, "hits": priest.own().seal_hits})
 		priest.tie_thread(priest, who, m.windup))
+	for i in SEAL_SIGNS:
+		priest.beat(m.windup * i / SEAL_SIGNS, func() -> void:
+			if priest.is_sealing():
+				priest.sound(&"seal_sign", priest.seal.global_position, 0.8 + 0.06 * i))
 	priest.beat(m.windup, func() -> void:
 		priest.show_blow()
 		EventBus.sfx_requested.emit(&"war_horn", priest.global_position, -1))
 	priest.hold(m.windup + m.recover)
 
 
-## Pulse after pulse out of its own blood. Each shows its first band during the wind-up.
+## Pulse after pulse out of its own blood, each heavier than the one before. Each shows its first band during the wind-up.
 func _last_rite(m: DemonBossMove) -> void:
 	priest.beat(0.0, func() -> void:
 		priest.bleeding = true
-		priest.take_pose(m.pose, m.windup))
+		priest.take_pose(m.pose, m.windup)
+		# Whatever blood is near is drawn into its breast.
+		BloodSpray.gather(priest.get_parent(), BloodSpray.Kind.DROP, priest.heart().global_position, 4.5, m.windup * 0.9, 26, priest.look_of_fx())
+		BloodSpray.gather(priest.get_parent(), BloodSpray.Kind.DUST, priest.feet() + Vector3.UP * 0.6, 5.0, m.windup, 14, priest.look_of_fx(), true)
+		var circle := priest.lay_circle(priest.feet(), priest.own().ring_radius, m.windup + m.gap * (m.hits - 1) + 0.6, CIRCLE, 0.4)
+		circle.write(priest.own().ring_radius, m.windup * 0.8, m.windup + m.gap * (m.hits - 1) + 0.6))
+	priest.beat(m.windup * 0.5, func() -> void: priest.sound(&"heart_heavy", Vector3.INF, 0.7))
 	for i in m.hits:
 		priest.beat(m.gap * i, func() -> void:
 			var pulse := PULSE.instantiate() as BloodPulse
 			priest.place(pulse, priest.feet())
-			pulse.start(priest, m, m.windup))
-	priest.beat(m.windup, func() -> void:
-		priest.show_blow()
-		priest.shake_by(m))
+			pulse.start(priest, m, m.windup, i * (BloodPulse.KINDS - 1) / maxi(m.hits - 1, 1)))
+		priest.beat(m.windup + m.gap * i, func() -> void:
+			priest.show_blow()
+			_let_go_pulse(m, i))
 	priest.hold(m.windup + m.gap * (m.hits - 1) + m.recover)
+
+
+func _let_go_pulse(m: DemonBossMove, i: int) -> void:
+	var last := i == m.hits - 1
+	priest.feel(&"rite_last" if last else &"rite_pulse", priest.feet(), last, 1.0 + 0.14 * i)
+	priest.sound(&"rite_final" if last else &"rite_pulse", Vector3.INF, 1.0 - 0.07 * i, 1.5 * i)
+	var look := priest.look_of_fx()
+	var heart := priest.heart().global_position
+	BloodSpray.throw(priest.get_parent(), BloodSpray.Kind.DROP, heart, Vector3.UP, 8 + 4 * i, look, 7.0 + i, 70.0, 0.3)
+	BloodWave.run(priest.get_parent(), heart, BloodWave.Kind.THIN if i < 2 else BloodWave.Kind.THORN, 1.8 + 0.5 * i, 0.35, look)
 #endregion

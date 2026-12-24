@@ -13,6 +13,7 @@ func run() -> void:
 	await test_cuts()
 	await test_deaths()
 	await test_barrier()
+	await test_end()
 
 
 ## Nothing a move changed or put down may stay when it is cut, or when the boss dies in it.
@@ -99,4 +100,25 @@ func test_barrier() -> void:
 	print("moves at the barrier: %s" % [used.keys()])
 	assert_true(barrier.health.hp < hp and near[0] > 7.0, "without a commander it strikes the barrier from outside (%.1f m)" % near[0])
 	assert_true(used.keys().all(func(id: StringName) -> bool: return boss.boss().find_move(id).hits_barrier), "with the moves that are for it")
+	await clean()
+
+
+## Its end is a scene of its own: it is taken down where it stood, is gone in time, and nothing of it stays on the field.
+func test_end() -> void:
+	await meet(9.0)
+	set_hp_share(boss, 0.2)
+	await frames(5)
+	var model := boss.find_children("*", "SacrificeHierophantModel", true, false)[0] as SacrificeHierophantModel
+	var stood := model.global_position.y
+	boss.kill_as_commander()
+	await until(func() -> bool: return false, 1.7)
+	assert_true(boss.is_dead and is_instance_valid(model) and model.plays_dead and model.global_position.y < stood - 1.0, "those it stood on pull it under")
+	assert_true(left("FallenScythe").size() == 1 and left("BuriedHands").size() == 1, "the scythe has fallen from its hand, and hands have hold of it")
+	assert_true(hurt() == 0, "its end hurts nobody")
+	var body: WeakRef = weakref(model)
+	await until(func() -> bool: return body.get_ref() == null, 3.0)
+	assert_true(body.get_ref() == null, "then it is gone")
+	await until(func() -> bool: return false, 7.0)
+	for kind: String in ["BloodPicture", "BloodSpikes", "FallenScythe", "BuriedHands", "BloodTail", "DemonBeam"]:
+		assert_true(left(kind).is_empty(), "nothing of it stays: %s" % kind)
 	await clean()

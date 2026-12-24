@@ -123,7 +123,9 @@ func test_parts() -> void:
 		&"chained_dragon": limbs + dragon + ["WingChain", "WingEnds", "ChainDrag", "ChainDragL", "ChainDragR", "ChainTaut", "LegEndL", "LegEndR"],
 		&"shadow_dragon": limbs + dragon + ["Neck", "Eyes", "Coil1", "Coil2", "Coil3", "Loose"],
 		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
-		&"sacrifice_hierophant": ["Body", "Head", "ArmL", "ArmR", "Weapon", "Halo", "PrayL", "PrayR", "Offering"],
+		&"sacrifice_hierophant": ["Body", "Head", "Heap", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "FingersL", "TipsL",
+				"ThumbL", "Weapon", "PrayL", "PrayR", "PrayForeL", "PrayHandL", "PrayFingersL", "PrayThumbL", "HandEyeL", "RibsL", "RibsR", "Basin",
+				"Spill", "Offering", "Face1", "Face5", "Reach1", "Reach8", "Hide1", "Hide5"],
 		&"demon_lord": limbs + ["Weapon", "WingL", "WingR", "MawL", "MawR", "PlateChest", "PlateWholeMask", "CrackChest", "GrowthBack"],
 	}
 	for id in wanted:

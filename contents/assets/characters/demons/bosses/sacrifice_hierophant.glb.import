@@ -54,7 +54,7 @@ _subresources={
 "demon_gore": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/demon_gore.tres",
-"use_external/path": "res://art/materials/demon_gore.tres"
+"use_external/path": "uid://cdudm10jsalj5"
 }
 }
 }

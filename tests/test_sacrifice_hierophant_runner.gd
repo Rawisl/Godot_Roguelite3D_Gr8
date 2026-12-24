@@ -33,6 +33,8 @@ func run() -> void:
 	await test_seal()
 	await test_last_rite()
 	await test_stages()
+	await test_body()
+	await test_feel()
 
 
 ## A fresh idle boss that many metres from the commander, who stands on the open crossway.
@@ -456,3 +458,125 @@ func test_stages() -> void:
 	await until(func() -> bool: return flat(boss.feet(), stood) > 1.5, 4.0)
 	assert_true(boss.stage == 1 and flat(boss.feet(), stood) > 1.5, "a commander far off is walked after in the first stage too")
 	await clean()
+
+
+## Its body says which move comes, is cut out of a trade of places whole, and every sound it asks for is there.
+func test_body() -> void:
+	await meet(8.0)
+	var poses := {}
+	for m in boss.boss().moves:
+		poses[m.pose] = true
+		assert_true(HierophantPoses.POSES.has(m.pose), "%s has a pose of its own (%s)" % [m.id, m.pose])
+	assert_true(poses.size() == boss.boss().moves.size(), "no two moves share one")
+	var model := boss.find_children("*", "SacrificeHierophantModel", true, false)[0] as SacrificeHierophantModel
+	var hand := model.find_child("HandL", true, false) as Node3D
+	var fore := model.find_child("ForeL", true, false) as Node3D
+	var arm := model.find_child("ArmL", true, false) as Node3D
+	var upper := arm.global_position.distance_to(fore.global_position)
+	var lower := fore.global_position.distance_to(hand.global_position)
+	start(&"blood_orbs")
+	await after(0.7)
+	assert_true(hand.global_position.y > arm.global_position.y, "the hand goes up over the shoulder to call the orbs")
+	assert_true(absf(arm.global_position.distance_to(fore.global_position) - upper) < 0.02 and absf(fore.global_position.distance_to(hand.global_position) - lower) < 0.02,
+			"the arm bends and does not stretch")
+	await until(func() -> bool: return boss.move == null, 5.0)
+	var side := boss.global_basis.x
+	await until(func() -> bool:
+		boss.global_position += side * 2.6 * get_physics_process_delta_time()
+		return false, 1.0)
+	assert_true(model._heap_low.length() > 0.2, "the heap trails behind on its way (%.2f m)" % model._heap_low.length())
+	boss.rotation.y += PI * 0.5
+	await frames(2)
+	assert_true(absf(model._yaw) > 0.8, "its body comes round after the boss has turned")
+	await until(func() -> bool: return absf(model._yaw) < 0.1, 2.0)
+	assert_true(absf(model._yaw) < 0.1, "and then looks the same way")
+	await meet(12.0)
+	set_hp_share(boss, 0.55)
+	await frames(2)
+	var unit := demon(at(30.0, LANE - 3.5))
+	var shown := unit.get_node(^"Model") as Node3D
+	start(&"trade_lives")
+	await after(0.85)
+	assert_true(left("BloodCloud").size() == 2, "two clouds cross over in a trade")
+	boss.stop_attack_sequence()
+	await until(func() -> bool: return false, 0.5)
+	model = boss.find_children("*", "SacrificeHierophantModel", true, false)[0] as SacrificeHierophantModel
+	assert_true(left("BloodCloud").is_empty() and shown.visible and model._form == 1.0, "cut short, both have their bodies back")
+	for entry in HierophantVoice.LIBRARY.entries:
+		assert_true(entry.stream != null, "the sound %s is there" % entry.id)
+
+
+## A heavy blow holds the game for an instant and strikes the camera, more when it reached the commander; one that comes
+## many times in a row never holds it.
+func test_feel() -> void:
+	var shakes: Array[Array] = []
+	var on_shake := func(force: float, source: StringName) -> void: shakes.append([force, source])
+	EventBus.screen_shake_requested.connect(on_shake)
+	await meet(3.0)
+	shakes.clear()
+	start(&"blood_scythe")
+	var held := await _held_in_move()
+	var full := _strongest(shakes)
+	assert_true(held and full[1] == BossFeel.HEAVY, "the scythe holds the game as it bites and strikes the camera")
+	await meet(3.0)
+	shakes.clear()
+	start(&"blood_scythe")
+	commander.global_position = at(30.0, LANE - 12.0)
+	held = await _held_in_move()
+	assert_true(not held and _strongest(shakes)[0] < full[0], "dodged it holds nothing, and shakes less")
+	await meet(8.0)
+	shakes.clear()
+	start(&"blood_rain")
+	held = await _held_in_move()
+	assert_true(not held and hurt() > 0 and shakes.size() > 3, "the drops of the rain only shake it, one by one")
+	GameState._settings[&"reduce_flash"] = true
+	await meet(3.0)
+	shakes.clear()
+	start(&"blood_scythe")
+	held = await _held_in_move()
+	GameState._settings[&"reduce_flash"] = false
+	assert_true(not held and _strongest(shakes)[0] < full[0] * 0.6, "with flashing reduced nothing is held, and the shake is halved")
+	await meet(3.0)
+	shakes.clear()
+	boss.feel(&"stage", commander.global_position, true)
+	boss.feel(&"scythe_fall", commander.global_position)
+	await until(func() -> bool: return false, 0.1)
+	var sum := 0.0
+	for shake in shakes:
+		sum += shake[0]
+	assert_true(sum <= boss.own().impacts[&"stage"].shake_hit + 0.001, "two blows at once are felt as the stronger one (%.2f)" % sum)
+	# A blow falls in a physics step; what it asks for must last all the same.
+	await get_tree().create_timer(TimeManager.HIT_STOP_MAX + TimeManager.HIT_STOP_GAP + 0.1, true, false, true).timeout
+	await frames(1)
+	boss.feel(&"altar_broken", commander.global_position, true)
+	await _until_held(true)
+	var began := Time.get_ticks_msec()
+	await _until_held(false)
+	var lasted := Time.get_ticks_msec() - began
+	assert_true(lasted >= 50, "a hit stop of 70 ms is not over at once (%d ms)" % lasted)
+	EventBus.screen_shake_requested.disconnect(on_shake)
+	await clean()
+
+
+## Real seconds: a held game does not get on with its own.
+func _until_held(wanted: bool) -> void:
+	var gives_up := Time.get_ticks_msec() + 1500
+	while TimeManager.is_hit_stopped() != wanted and Time.get_ticks_msec() < gives_up:
+		await get_tree().process_frame
+
+
+## Whether the game was held at any time in the running move.
+func _held_in_move() -> bool:
+	var held := [false]
+	await until(func() -> bool:
+		held[0] = held[0] or TimeManager.is_hit_stopped()
+		return boss.move == null, 10.0)
+	return held[0]
+
+
+func _strongest(shakes: Array[Array]) -> Array:
+	var best: Array = [0.0, &""]
+	for shake in shakes:
+		if shake[0] > best[0]:
+			best = shake
+	return best
