@@ -43,9 +43,10 @@ static func link(parent: Node, from: Node3D, to: Node3D, look: DemonFxLook, seco
 	return beam
 
 
-## Winds it out of three strands instead of one ribbon. Before the first set_lifts() call or after, it makes no odds.
-func wind(material: Material, look: DemonFxLook) -> DemonBeam:
-	mesh = AbyssShapes.strands()
+## Winds it out of three strands instead of one ribbon, or out of whatever strands are given. Before the first set_lifts()
+## call or after, it makes no odds.
+func wind(material: Material, look: DemonFxLook, strands: Mesh = null) -> DemonBeam:
+	mesh = strands if strands != null else AbyssShapes.strands()
 	material_override = material
 	look.paint(self)
 	_show()

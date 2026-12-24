@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://qdkx8fq22gm7"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_void.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.05, 0.02, 0.085, 1)
+shader_parameter/lit_color = Color(0.23, 0.12, 0.33, 1)
+shader_parameter/vein_color = Color(0.72, 0.08, 0.42, 1)
+shader_parameter/hot_color = Color(1, 0.55, 0.8, 1)
+shader_parameter/per_metre = 2.3
+shader_parameter/clock = null
+shader_parameter/power = null
