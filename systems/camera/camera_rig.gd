@@ -20,6 +20,8 @@ extends Node3D
 ## Walking into the fortress quarter changes nothing: the angle, the size and the view stay as they
 ## were, and only the focus limits reach far enough to take the quarter in.
 
+## Sources of a screen shake that make it an impact shake: see impact_offset_scale.
+const IMPACT_SOURCES: Array[StringName] = [&"skill_impact", &"boss_impact"]
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const NO_BODIES: Array[RID] = []
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
@@ -54,7 +56,7 @@ const PHONE_ZOOM := 1.12
 @export var shake_frequency: float = 15.0
 ## 1 normal, 0.5 reduced, 0 off, from the Accessibility tab. Also set through the "screen_shake" setting.
 @export_range(0.0, 1.0) var shake_scale: float = 1.0
-## An impact shake (EventBus.screen_shake_requested with the source &"skill_impact", the heaviest skill hits): the
+## An impact shake (EventBus.screen_shake_requested with a source of IMPACT_SOURCES, the heaviest skill and boss hits): the
 ## offset is this many times the ordinary one, it settles slower, wobbles slower so each swing reads as a blow, and
 ## does not fade while a hit stop holds the game, so the full force lands as the game moves again.
 @export var impact_offset_scale: float = 3.0
@@ -1126,7 +1128,7 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 
 
 func _on_screen_shake_requested(intensity: float, source: StringName) -> void:
-	if source == &"skill_impact":
+	if IMPACT_SOURCES.has(source):
 		add_impact_shake(intensity)
 	else:
 		add_shake(intensity)
