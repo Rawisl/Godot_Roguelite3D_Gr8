@@ -69,12 +69,13 @@ func frames(count: int) -> void:
 
 ## Runs at four times the speed until the condition holds or that many game seconds passed.
 func until(condition: Callable, seconds: float) -> bool:
-	Engine.time_scale = 4.0
+	# Through the clock of the game: a hit stop gives back the speed it finds there.
+	TimeManager.set_slow(4.0)
 	var left := seconds
 	while left > 0.0 and not condition.call():
 		await get_tree().physics_frame
 		left -= get_physics_process_delta_time()
-	Engine.time_scale = 1.0
+	TimeManager.set_slow(1.0)
 	return condition.call()
 
 

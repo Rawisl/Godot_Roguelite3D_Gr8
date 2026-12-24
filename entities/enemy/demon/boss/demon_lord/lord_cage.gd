@@ -10,8 +10,15 @@ const CHAIN := preload("res://entities/enemy/demon/boss/demon_lord/lord_chain.ts
 const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn")
 const CORNERS := 4
 ## The light that joins the posts once it is shut, and how high on them.
-const FX_LOOK := preload("res://art/vfx/demon/looks/chain.tres")
+const FX_LOOK := preload("res://art/vfx/demon/looks/lord_chain.tres")
 const EDGE_WIDTH := 0.22
+## The tears in the sky the chains come out of, and how long the chains take to be drawn back up.
+const TEAR_SIZE := Vector2(1.6, 2.8)
+const LIFT_TIME := 0.45
+## Turns each chain is wound by, metres it shakes by on its way and as it is held.
+const WOUND := 1.6
+const SHAKE_OUT := 0.22
+const SHAKE_HELD := 0.05
 ## Metres past the cage and above the ground the chains come from.
 const ANCHOR_REACH := 8.0
 const ANCHOR_HEIGHT := 5.0
@@ -27,6 +34,7 @@ var _move: DemonBossMove
 var _age := 0.0
 var _next_blow := 0.0
 var _links: Array[LordLinks] = []
+var _tears: Array[AbyssPortal] = []
 
 @onready var _ring := $Ring as Node3D
 
@@ -42,7 +50,8 @@ func _ready() -> void:
 	for i in CORNERS:
 		var links := LINKS.instantiate() as LordLinks
 		add_child(links)
-		_links.append(links)
+		_links.append(links.colour(FX_LOOK).strained(WOUND, SHAKE_OUT))
+		_tears.append(AbyssPortal.tear(get_parent(), _anchor(i), 0.0, TEAR_SIZE, FX_LOOK, _move.windup * 0.35).facing_camera())
 	_draw_links(0.0)
 
 
@@ -54,11 +63,15 @@ func _corner(index: int) -> Vector3:
 	return Vector3.FORWARD.rotated(Vector3.UP, PI * 0.25 + TAU * index / CORNERS)
 
 
-## The chains, from their corner to that share of the way in.
+func _anchor(index: int) -> Vector3:
+	return post(index) + _corner(index) * ANCHOR_REACH + Vector3.UP * ANCHOR_HEIGHT
+
+
+## The chains, from their corner to that share of the way in: they hang in their tears at first and come down all at once.
 func _draw_links(share: float) -> void:
+	var out := smoothstep(0.35, 1.0, share)
 	for i in CORNERS:
-		var anchor := post(i) + _corner(i) * ANCHOR_REACH + Vector3.UP * ANCHOR_HEIGHT
-		_links[i].span(anchor, anchor.lerp(post(i) + Vector3.UP * POST_HEIGHT, maxf(share, 0.05)))
+		_links[i].span(_anchor(i), _anchor(i).lerp(post(i) + Vector3.UP * POST_HEIGHT, maxf(out * out, 0.05)))
 
 
 func _physics_process(delta: float) -> void:
@@ -81,6 +94,12 @@ func _shut() -> void:
 		return
 	shut = true
 	_ring.visible = true
+	for i in CORNERS:
+		_links[i].strained(WOUND, SHAKE_HELD)
+		AbyssRupture.burst(get_parent(), post(i), 1.1, 4, FX_LOOK, 0.6).with_stones(3, 4).smoulder(1.0)
+		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, post(i) + Vector3.UP * 0.3, Vector3.UP, 8, FX_LOOK, 9.0, 55.0, 0.2)
+	_lord.sound(&"cage_lock", global_position)
+	_lord.feel.strike(&"cage_lock", global_position)
 	var posts: Array[Node3D] = []
 	for i in CORNERS:
 		var chain := CHAIN.instantiate() as DemonProp
@@ -90,10 +109,12 @@ func _shut() -> void:
 		posts.append(chain)
 	for i in CORNERS:
 		var edge := DemonBeam.link(self, posts[i], posts[(i + 1) % CORNERS], FX_LOOK, _move.duration + 1.0, EDGE_WIDTH)
+		edge.wind(preload("res://art/materials/abyss_soft_stream.tres"), FX_LOOK)
 		edge.set_lifts(Vector3.UP * POST_HEIGHT, Vector3.UP * POST_HEIGHT)
 
 
 func _hold(delta: float) -> void:
+	_draw_links(1.0)
 	var who := _lord.hero()
 	if who == null:
 		open()
@@ -131,5 +152,26 @@ func _gap(who: Node3D) -> float:
 func open() -> void:
 	if is_queued_for_deletion():
 		return
+	_lift_chains()
 	queue_free()
 	opened.emit()
+
+
+## The chains are drawn back up and the sky closes over them. They are only a picture by now, so they outlive the cage.
+func _lift_chains() -> void:
+	for tear in _tears:
+		if is_instance_valid(tear):
+			tear.shut()
+	_tears.clear()
+	for links in _links:
+		links.reparent(get_parent())
+		links.let_go(LIFT_TIME)
+	_links.clear()
+	_lord.sound(&"chains_up", global_position)
+
+
+## Taken back with its move, cut short or not.
+func _exit_tree() -> void:
+	for tear in _tears:
+		if is_instance_valid(tear):
+			tear.shut()

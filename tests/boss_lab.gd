@@ -1,14 +1,15 @@
 extends DemonBossTest
 ## Boss lab of the dark point map. Run it with F6. The real commander and one boss stand on the map with no waves round
 ## them. The panel picks the boss and the move it makes, once or over and over (boss_lab_moves.gd); left alone the boss
-## stands and waits, or fights by itself with "free" on. Some moves need demons near the boss: the last button drops
-## three. Enter plays the picked move again, PageUp hides the panel. Nothing is saved.
+## stands and waits, or fights by itself with "free" on. Some moves need demons near the boss: one button drops three,
+## another kills the boss where it stands. Enter plays the picked move again, PageUp hides the panel. Nothing is saved.
 
 const BossMoves := preload("res://tests/boss_lab_moves.gd")
 const BOSS_SPOT := Vector2(30.0, 60.0)
 const HERO_SPOT := Vector2(30.0, 79.0)
 const DEMONS: Array[StringName] = [&"mana_leech", &"blade_breaker", &"mana_leech"]
 const SLOW := 0.3
+const ARMOURED_WAVE := 30
 const PANEL_WIDTH := 330.0
 
 var picker := BossMoves.new()
@@ -38,6 +39,8 @@ func call_boss() -> void:
 		thing.queue_free()
 	put_commander(at(HERO_SPOT.x, HERO_SPOT.y))
 	boss = spawn_boss(_boss_option.get_selected_metadata(), at(BOSS_SPOT.x, BOSS_SPOT.y), not picker.is_free)
+	# The bosses of the first waves come without armour; here it is to be seen breaking.
+	boss.apply_wave_scale(1.0, 1.0, 1.0, ARMOURED_WAVE)
 
 
 func drop_demons() -> void:
@@ -52,8 +55,16 @@ func drop_demons() -> void:
 	Enemy.invalidate_node_cache()
 
 
+## Kills it where it stands, to watch how it dies.
+func fell_boss() -> void:
+	if not is_instance_valid(boss) or boss.is_dead:
+		return
+	picker.let_go()
+	boss.kill_as_commander()
+
+
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	TimeManager.set_slow(1.0)
 
 
 func _physics_process(_delta: float) -> void:
@@ -99,8 +110,9 @@ func _build_panel() -> void:
 	box.add_child(picker)
 	box.add_child(_check(CheckButton.new(), &"debug.boss_lab.free", false, func(on: bool) -> void: picker.is_free = on))
 	box.add_child(_check(_immortal, &"debug.boss_lab.immortal", true, Callable()))
-	box.add_child(_check(CheckButton.new(), &"debug.boss_lab.slow", false, func(on: bool) -> void: Engine.time_scale = SLOW if on else 1.0))
+	box.add_child(_check(CheckButton.new(), &"debug.boss_lab.slow", false, func(on: bool) -> void: TimeManager.set_slow(SLOW if on else 1.0)))
 	box.add_child(_button(&"debug.boss_lab.demons", drop_demons))
+	box.add_child(_button(&"debug.boss_lab.kill", fell_boss))
 	var hint := Label.new()
 	hint.text = tr(&"debug.boss_lab.hint")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

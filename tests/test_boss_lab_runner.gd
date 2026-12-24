@@ -8,7 +8,7 @@ func run() -> void:
 	DarknessRule.find(get_tree()).light_map()
 	_build_panel()
 	assert_true(picker.play_button.disabled, "no move can be picked without a boss")
-	Engine.time_scale = 4.0
+	TimeManager.set_slow(4.0)
 	for index in _boss_option.item_count:
 		_boss_option.select(index)
 		await _check_moves(_boss_option.get_item_metadata(index))
