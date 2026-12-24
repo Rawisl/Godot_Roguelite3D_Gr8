@@ -796,6 +796,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hp_bar_border | `#0D0D0F`, dày 1,5 px | Viền đen của thanh HP hero và Fortress | `hp_bar.gd` (`border_color`) |
 | hud_plate | `#3F342C` nền, `#F7E4BF` viền | Nền ô nút tua, nút thoát Hazard (kiểu ô wave) | `hud_plate.png` |
 | status_plate | `#3F342C` nền độ đục 0,92, `#F7E4BF` viền | Tấm nền góc trên trái (avatar, HP, tiền, sửa thành) | `status_plate.gd` (`fill_color`, `rim_color`) |
+| status_guard | nền `#3F342C` 92%, viền và chữ `#F7E4BF` (cùng `status_plate`) | Ô buff khi chỉ huy ở trong thành: thành nhận ít sát thương hơn | `ui/hud/parts/status_row.tscn` (`chip`, `GuardText`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
 | repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |
 | xp_ring_gold | `#E8B04A` | Vòng kinh nghiệm quanh avatar, bắt đầu ở 6 giờ | `xp_bar.gd` (`xp_color`) |

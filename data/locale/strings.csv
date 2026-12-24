@@ -176,6 +176,8 @@ hud.speed.locked,Chỉ chạy x1 khi giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
 hud.status.slow,Bị làm chậm
 hud.status.stun,Bị choáng
+hud.status.guard,Thành chịu ít hơn {pct}% sát thương
+hud.status.guard_tip,"Chỉ huy ở trong thành nên quái gây ít hơn {pct}% sát thương lên thành"
 menu.account,Đăng nhập
 login.field.display_name,Tên hiển thị
 login.field.email,Email

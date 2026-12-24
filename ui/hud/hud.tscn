@@ -442,9 +442,9 @@ character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
 layout_mode = 1
 anchors_preset = -1
 offset_left = 28.0
-offset_top = 236.0
+offset_top = 276.0
 offset_right = 498.0
-offset_bottom = 456.0
+offset_bottom = 496.0
 stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
 
 [node name="BeginnerCardKinds" parent="Root" node_paths=PackedStringArray("hint_card") instance=ExtResource("70_bkinds")]
@@ -503,9 +503,9 @@ alerts = NodePath("../AlertLayer")
 layout_mode = 1
 anchors_preset = -1
 offset_left = 28.0
-offset_top = 236.0
+offset_top = 276.0
 offset_right = 498.0
-offset_bottom = 456.0
+offset_bottom = 496.0
 stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
 
 [node name="BeginnerGift" parent="Root" node_paths=PackedStringArray("dash_cell", "battle_cry_cell", "mithril_label", "supplies_bar", "weapon_cell") instance=ExtResource("71_bgift")]

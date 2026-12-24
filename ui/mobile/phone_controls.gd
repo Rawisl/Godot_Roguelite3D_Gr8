@@ -140,6 +140,8 @@ var status_share := 0.27
 ## shares of the button unit.
 var deck_edge := 0.1
 var deck_gap := 0.2
+## Gap above and below the commander's effects, in units.
+var effects_gap := 0.08
 
 func _layout() -> void:
 	_reset()
@@ -202,13 +204,17 @@ func _layout() -> void:
 	var deck_rect := _deck.get_global_rect()
 	var deck_at := area.position + Vector2(deck_edge * unit, plate.end.y - area.position.y + deck_gap * unit) + deck_rect.size * 0.5
 	_deck.global_position += deck_at - deck_rect.get_center()
+	# The commander's effects stand right of them, a lesson card under the effects.
+	var effects: Control = $"../StatusRow"
+	effects.global_position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + effects_gap * unit)
+	var effects_end := effects.position.y + effects.custom_minimum_size.y * effects.scale.y
 	for hint: Control in [$"../TutorialHint", $"../BeginnerHint"]:
 		hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 		# Under the status plate, and high enough that the card ends above the stick.
 		hint.position = at.call(0.012, 0.23 if portrait else 0.0)
 		if not portrait:
 			# Right of the wave's cards, which sit under the portrait.
-			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + 0.25 * unit)
+			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, effects_end + effects_gap * unit)
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)
