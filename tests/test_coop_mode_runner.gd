@@ -20,6 +20,8 @@ func _ready() -> void:
 	await test_focus_in_a_run()
 	test_kept_rules()
 	test_late_wave_button()
+	await test_menu_frees_cursor()
+	await test_menu_by_mouse()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -226,6 +228,46 @@ func test_kept_rules() -> void:
 	run.set_players(1)
 	assert_true(run._players == 2, "the rules for two stay when one leaves a run")
 	run.free()
+
+
+## Over the shoulder the mouse belongs to the camera, but not while the menu is open, though the run goes on.
+func test_menu_frees_cursor() -> void:
+	var rig: Node3D = load("res://systems/camera/camera_rig.gd").new()
+	rig._chase_on = true
+	add_child(rig)
+	rig.set_process(false)
+	CoopMode.start(CoopMode.Role.CLIENT)
+	assert_true(rig._wants_captured_cursor(), "over the shoulder the camera holds the mouse")
+	GameState.open_pause()
+	assert_true(not get_tree().paused and not rig._wants_captured_cursor(), "the open menu frees it, though the run goes on")
+	GameState.resume()
+	assert_true(rig._wants_captured_cursor(), "and closing the menu gives it back")
+	CoopMode.stop()
+	rig.queue_free()
+	await _frames(2)
+
+
+## The menu of a run that goes on, by mouse: every plank can be pressed.
+func test_menu_by_mouse() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	CoopMode.start(CoopMode.Role.CLIENT)
+	for plank: String in ["%Resume", "%Settings", "%Encyclopedia"]:
+		GameState.open_pause()
+		var menu := GameState._pause_menu
+		# The board drops in first.
+		await get_tree().create_timer(2.6).timeout
+		var pressed := [false]
+		var button := menu.get_node(plank) as Button
+		button.pressed.connect(func() -> void: pressed[0] = true)
+		await _click(button)
+		assert_true(pressed[0], "a click on %s counts" % plank.trim_prefix("%"))
+		GameState.resume()
+		for child in GameState._pause_layer.get_children():
+			child.queue_free()
+		await _frames(2)
+	CoopMode.stop()
+	GameState.current = before
 
 
 ## The server says a wave can be called when its run opens, before anybody is in the room.

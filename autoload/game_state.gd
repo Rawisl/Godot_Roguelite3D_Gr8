@@ -197,7 +197,7 @@ func resume() -> void:
 func _on_gui_focus_changed(control: Control) -> void:
 	if control is LineEdit:
 		return
-	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
+	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or is_menu_over_run():
 		return
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():
