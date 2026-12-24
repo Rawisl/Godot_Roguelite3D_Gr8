@@ -4,7 +4,7 @@ extends Node
 ## - nothing of the run reaches the account
 ## - the config both sides build is the same, and pays a unit of the bigger waves in full
 ## - a blow the server saw land is refused outside its warning, and only then
-## - the way into a room can be typed into when its scene is opened on its own
+## - the way into a room can be typed into and clicked when its scene is opened on its own
 
 var passes: int = 0
 var fails: int = 0
@@ -132,12 +132,29 @@ func test_join_fields() -> void:
 		edit.edit()
 		await _frames(3)
 		assert_true(edit.has_focus() and edit.is_editing(), "%s keeps the focus it is given" % field)
-	var button: Button = hud.get_node("%ConnectButton")
+	var button := Button.new()
+	hud.add_child(button)
 	button.grab_focus()
 	await _frames(3)
 	assert_true(not button.has_focus(), "a button still gives it back in a run")
+	# Nobody listens there: only that the click counts matters.
+	(hud.get_node("%Address") as LineEdit).text = "ws://127.0.0.1:1"
+	await _click(hud.get_node("%ConnectButton"))
+	assert_true((game as CoopClient).state != CoopClient.State.IDLE, "a click on the button goes for the room")
 	game.queue_free()
 	GameState.current = before
+
+
+## Down and up some frames apart, as from a hand.
+func _click(control: Control) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = control.get_global_transform_with_canvas() * (control.size * 0.5)
+		event.global_position = event.position
+		get_viewport().push_input(event, true)
+		await _frames(4)
 
 
 func _frames(count: int) -> void:
