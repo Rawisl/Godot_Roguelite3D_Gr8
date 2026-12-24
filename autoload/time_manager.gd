@@ -54,8 +54,9 @@ var _stop_until: float = 0.0
 var _stop_ready_at: float = 0.0
 ## Engine.time_scale the running frame's delta was made with, when it changed before _process came; 0 otherwise.
 var _delta_scale: float = 0.0
-## The last frame (Engine.get_process_frames) _process has counted.
+## The last frame (Engine.get_process_frames) _process has counted, and the scale its delta was made with.
 var _counted_frame: int = -1
+var _counted_scale: float = 1.0
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
@@ -88,11 +89,10 @@ func _on_state_changed(new_state: StringName) -> void:
 		reset_time_scale()
 
 func _process(delta: float) -> void:
-	# delta is already multiplied by Engine.time_scale, as it was when the frame began: a hit stop set earlier in
-	# this frame, by a physics tick, would make it fifty frames long and end at once.
-	var real_delta := delta / maxf(_delta_scale if _delta_scale > 0.0 else Engine.time_scale, 0.001)
+	_counted_scale = _delta_scale if _delta_scale > 0.0 else Engine.time_scale
 	_delta_scale = 0.0
 	_counted_frame = Engine.get_process_frames()
+	var real_delta := real_seconds(delta)
 	_end_hit_stop_when_due()
 	real_time += real_delta
 	# Checks the tree, not is_paused, so a pause set outside TimeManager also stops the clocks.
@@ -101,6 +101,15 @@ func _process(delta: float) -> void:
 		game_time += delta
 	tick_boss_intro(real_delta)
 	check_frame_rate(real_delta, Engine.get_frames_per_second())
+
+## Real seconds of a _process delta of the running frame. delta is multiplied by Engine.time_scale as it was when the
+## frame began, so it must not be divided by the scale of now: a hit stop set since, by a physics tick, would make
+## the frame fifty times as long.
+func real_seconds(delta: float) -> float:
+	var scale := _counted_scale
+	if _counted_frame != Engine.get_process_frames():
+		scale = _delta_scale if _delta_scale > 0.0 else Engine.time_scale
+	return delta / maxf(scale, 0.001)
 
 ## Drops x3 to x2 when the frame rate stays under fps_downscale_floor for fps_downscale_duration
 ## real seconds, without a message. Slowing the game comes before touching AI or scan rates.
