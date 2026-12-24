@@ -2005,6 +2005,11 @@ chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
+wheel.title,Vòng quay kỹ năng
+wheel.buy,Kỹ năng này đang chờ bạn mua ở ngăn thẻ
+wheel.deck_joined,Đã thêm vào bộ thẻ của bạn
+wheel.deck_full,"Bộ thẻ đã đầy {max}/{max}, hết trận kỹ năng này sẽ rời bộ"
+wheel.go_on,Tiếp tục
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp

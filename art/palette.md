@@ -368,6 +368,11 @@ Material một màu còn dùng:
 | wood_words | `#F6EAD0`, tiêu đề nhóm `#F0B95A`, chữ phụ `#BDAA8B`; trên ván gỗ `#FFF3D6` viền `#1D100A` 7 px, tab đang chọn `#FFE08A` | Chữ màn Cài đặt trên bảng gỗ tối (`ui/screens/rough_wood_theme.tres`) |
 | wood_controls | công tắc và thanh trượt đang bật `#D9973A`, rãnh `#0E0906`, núm sắt `#8E857B` | Công tắc và thanh trượt màn Cài đặt (`art/ui/chest/switch_*.svg`, `knob*.svg`, `rough_wood_theme.tres`) |
 | wood_line | `#8A6540` 70% | Đường kẻ giữa các dòng Cài đặt |
+| wheel_dim | `#090604` 80% | Nền tối sau vòng quay kỹ năng (`ui/hud/parts/boss_wheel.tscn`) |
+| wheel_tongue | `#D9A441`, đinh `#A39A90` | Kim đồng chỉ thẻ của vòng quay (`boss_wheel_pointer.gd`) |
+| wheel_line | giữa `#FFEDAD`, mép `#FFCC5C` mờ về 0 | Vạch sáng giữa dải thẻ của vòng quay (`boss_wheel.tscn`) |
+| wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền và thanh dưới dùng màu bậc (`TierRing.color`) (`boss_wheel_card.gd`) |
+| wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.

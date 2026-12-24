@@ -23,6 +23,8 @@ var _guided: Array[Dictionary] = []
 var _guided_rerolls := 0
 var free_practice := false
 var _guided_seen: Array[StringName] = []
+## Skill card (SkillCard id) that has to be on the set, until a card is taken or the set is rerolled.
+var _featured: StringName = &""
 
 func _ready() -> void:
 	add_to_group(&"reward_service")
@@ -114,12 +116,40 @@ func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> S
 		left.assign(fresh)
 	return left[rng.randi_range(0, left.size() - 1)] if not left.is_empty() else null
 
+## A new set with this skill card on it, at its usual price: a card the run has just gained. When the
+## skill cannot be taken now (can_feature) the new set comes without it. A guided set stays as it is.
+func feature_card(card_id: StringName) -> void:
+	state.featured_sets += 1
+	_featured = card_id
+	refresh_offer()
+
+## True when a set can show this skill card: its skill is not held, or held below its top level at the same
+## tier, or held at the low tier of its pair when the card is the high one.
+func can_feature(card_id: StringName) -> bool:
+	return not _make_featured(card_id).is_empty()
+
+func _make_featured(card_id: StringName) -> Dictionary:
+	var data := find_card_data(SkillCard.skill_of(card_id)) if card_id != &"" else null
+	if data == null or config == null:
+		return {}
+	var tier := SkillCard.tier_of(card_id)
+	if state.active.has(data.id):
+		var held := state.get_tier(data.id, config.tier_of(data.id))
+		if tier > held and RewardOfferGenerator.can_rank_up(state, data, config):
+			return RewardOfferGenerator.make_rank_up_card(state, data, tier, config)
+		if tier != held:
+			return {}
+	if not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
+		return {}
+	return RewardOfferGenerator.make_card(state, data, tier, config)
+
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
 ## seed give the same cards, so a reload shows the set the player had.
 func refresh_offer() -> Array[Dictionary]:
-	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
+	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used, state.featured_sets)
 	_offer = _draw_guided(rng) if not _guided.is_empty() \
-			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
+			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config,
+					_tower_levels(), _make_featured(_featured))
 	if free_practice:
 		for card in _offer:
 			card.price = 0
@@ -135,7 +165,9 @@ func reroll() -> bool:
 	if not _try_pay(get_reroll_price()):
 		return false
 	state.rerolls_used += 1
-	if not _guided.is_empty():
+	if _guided.is_empty():
+		_featured = &""
+	else:
 		_guided_rerolls -= 1
 		_guided_seen.assign(_offer.map(func(card: Dictionary) -> StringName: return card.id))
 	refresh_offer()
@@ -187,6 +219,8 @@ func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
 ## Counts the pick; a card that cost nothing uses up one free pick.
 func _count_pick(card: Dictionary) -> void:
 	state.picks_used += 1
+	if _guided.is_empty():
+		_featured = &""
 	_guided.pop_front()
 	_open_guided_set()
 	if int(card.get("price", 0)) == 0:
@@ -354,6 +388,7 @@ func _on_run_started() -> void:
 	_use_run_state_skills()
 	state.reset()
 	_guided.clear()
+	_featured = &""
 	_offer = []
 	_emit_slots()
 	refresh_offer.call_deferred()

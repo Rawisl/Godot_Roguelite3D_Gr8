@@ -400,6 +400,7 @@ func _pay_boss_reward() -> void:
 	var chests := _mode().boss_chests(current_wave)
 	if chests > 0 and _boss_reward_position.is_finite():
 		EventBus.boss_chests_dropped.emit(_boss_reward_position, _mode().boss_chest_id, chests)
+	EventBus.boss_reward_paid.emit(current_wave)
 
 
 ## Boss gold: table gold, Enrage cut, gold bonus, rounded down once.
