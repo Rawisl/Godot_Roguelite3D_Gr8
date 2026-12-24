@@ -3,7 +3,7 @@ extends Node
 ## Visuals of the area skills that reuse the slam and Whirlwind looks. SkillFxManager makes one as
 ## its child and hands it these casts:
 ## - Ground Pound: the Bulwark slam (contact flash, dust) round the commander in the colours of
-##   the equipped sword, with cracks in darker shades of the soil (ground_color) under the stomp, and
+##   the skills, with cracks in darker shades of the soil (ground_color) under the stomp, and
 ##   small blocks of soil thrown out round it; the high tier adds the slam's air
 ##   rush, throws the blocks higher and farther and puffs thicker dust
 ## - Vortex Pull: a dark disc with a bold rim fades in on the floor growing out to the radius, and
@@ -693,7 +693,7 @@ func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float,
 ## Every dash but the last ends in a sweep across a cone ahead, each one the other way round; the
 ## last ends in a quick spin and a sweep a little over a full turn round the caster (the high tier
 ## adds an air rush). With a caster, the effects follow where it really is, an afterimage of it in
-## the sword's colours is left on each dash, and a neon trail streams behind its body while it
+## the palette's colours is left on each dash, and a neon trail streams behind its body while it
 ## dashes; without one, the dashes are laid out from origin.
 func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, caster: Node3D = null,
 		high_tier := false, aim: Callable = Callable(), reach := -1.0, cone := -1.0) -> void:

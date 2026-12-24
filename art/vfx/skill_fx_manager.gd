@@ -18,9 +18,8 @@ extends Node
 ## Sword Wave takes its direction from the commander's aim_dir.
 ## Other sizes come from the skill's SkillData in data/skills/ when it has the value, otherwise
 ## from the fallbacks here. Runs on game time: follows x2 / x3 and holds while paused.
-## Whirlwind and Sword Wave take their colours from the equipped sword (EventBus.weapon_equipped):
-## the material of the skill is cloned once per sword and recoloured from that sword's SkillPalette.
-## An effect keeps the material it was made with, so changing sword never recolours one in flight.
+## Whirlwind, Sword Wave and the area skills have colours of their own (palette), the same whichever sword
+## is in hand: the material of the skill is cloned once and coloured from that SkillPalette.
 ## Whirlwind and Sword Wave lie flat; when the camera looks at one flatter than min_view_angle it
 ## tilts up towards the camera, each at most its own max tilt. Sword Wave also rises so no corner
 ## dips into the floor. Whirlwind sits at the middle of the commander and turns about its centre
@@ -29,7 +28,7 @@ extends Node
 ## Waves from the ring edge (play_tempest_blade), with the turns and waves of BladeTempestSkill, whose
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
-## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
+## SkillAreaFx made as a child here, in the same palette. Blade Rain chases the mouse
 ## cursor on the floor, on a phone the finger on the open field or, without one, an enemy (_rain_aim);
 ## EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
@@ -44,7 +43,6 @@ const SKILL_DIR := "res://data/skills/%s.tres"
 const WAVE_SPARK_POINTS := 12
 ## How far across the arc the spark points reach, as a part of its half width.
 const WAVE_SPARK_SPAN := 0.9
-## The sword whose palette is used before any sword is announced and for swords with no palette.
 ## The effect of each skill that draws itself from its logic node.
 var _cast_fx := {
 	&"spirit_talisman": SpiritTalismanFx,
@@ -63,27 +61,19 @@ var _cast_fx := {
 }
 ## The ones whose setup also takes the radius of the cast.
 const SIZED_FX: Array[StringName] = [&"spirit_talisman", &"blood_pact", &"eclipse"]
-const BASE_WEAPON := &"sword_base"
 ## skill_cast comes before the commander marks itself as using the skill, so its swing is not
 ## checked for this long after the cast.
 const SWING_GRACE := 0.05
 ## Rounds of tilt-then-lift; each round works the tilt out again from the last lifted spot.
 const TILT_PASSES := 6
 
-@export_group("Palettes")
-## Colours of Whirlwind and Sword Wave per sword id; tuned in art/materials/palettes/.
-@export var palettes: Dictionary = {
-	&"sword_base": preload("res://art/materials/palettes/skill_palette_sword_base.tres"),
-	&"frost": preload("res://art/materials/palettes/skill_palette_frost.tres"),
-	&"chain_lightning": preload("res://art/materials/palettes/skill_palette_chain_lightning.tres"),
-	&"burn": preload("res://art/materials/palettes/skill_palette_burn.tres"),
-	&"rampage": preload("res://art/materials/palettes/skill_palette_rampage.tres"),
-	&"swift": preload("res://art/materials/palettes/skill_palette_swift.tres"),
-}
+@export_group("Palette")
+## Colours of the skills that have no look of their own, whichever sword is in hand.
+@export var palette: SkillPalette = preload("res://art/materials/palettes/skill_palette.tres")
 
 @export_group("Whirlwind")
-## Trail shape is tuned in this material, its colours come from the palette of the equipped
-## sword; radius, sweep, fade and flicker are set per sweep.
+## Trail shape is tuned in this material, its colours come from palette;
+## radius, sweep, fade and flicker are set per sweep.
 @export var whirlwind_material: ShaderMaterial = preload("res://art/materials/skill_whirlwind.tres")
 ## Height of the blades above the floor: the middle of the commander (its capsule centre).
 @export var whirlwind_height := 0.9
@@ -227,8 +217,7 @@ var _rain_mark: Node3D
 var _particle_mesh: SphereMesh
 var _spark_mesh: SphereMesh
 var _flicker := 1.0
-var _weapon_id := BASE_WEAPON
-var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
+var _material_cache: Dictionary[StringName, ShaderMaterial] = {}
 var _area: SkillAreaFx
 ## Hit feedback of the single tier skills (light flash, shake, bolt).
 var _feel: SkillFeelFx
@@ -307,11 +296,6 @@ func _ready() -> void:
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
-	EventBus.weapon_equipped.connect(_on_weapon_equipped)
-
-
-func _on_weapon_equipped(weapon_id: StringName) -> void:
-	_weapon_id = weapon_id
 
 
 func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector3, radius: float) -> void:
@@ -331,20 +315,20 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"blade_tempest":
 			play_tempest_blade(origin, _aim_dir(), level, high)
 		&"ground_pound":
-			_area.play_ground_pound(origin, radius, current_palette(), high)
+			_area.play_ground_pound(origin, radius, palette, high)
 		&"vortex_pull":
-			_area.play_vortex_pull(origin, radius, current_palette(), high)
+			_area.play_vortex_pull(origin, radius, palette, high)
 		&"gravity_well":
-			_area.play_gravity_well(origin, radius, current_palette(), _get_commander(), high, _feel,
+			_area.play_gravity_well(origin, radius, palette, _get_commander(), high, _feel,
 				SkillRunner.REWARD_CONFIG.tier_of(skill_id))
 		&"sky_blade":
 			_play_sky_blade_at_cut(origin, radius, high)
 		&"triple_dash":
-			_area.play_triple_dash(origin, _aim_dir(), current_palette(), _get_commander(), high,
+			_area.play_triple_dash(origin, _aim_dir(), palette, _get_commander(), high,
 				_commander_aim.bind(origin.y), _value(skill_id, &"reach", level, -1.0, high),
 				_value(skill_id, &"cone", level, -1.0, high))
 		&"blade_rain":
-			_area.play_blade_rain(origin, radius, current_palette(), _rain_aim.bind(origin.y),
+			_area.play_blade_rain(origin, radius, palette, _rain_aim.bind(origin.y),
 				_get_commander(), high)
 		&"lightning_strike":
 			play_zone(origin, radius, 0.5)
@@ -493,7 +477,7 @@ func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) 
 	var strike: Vector3 = c.call(&"get_sky_blade_strike_point") if c != null and c.has_method(&"get_sky_blade_strike_point") else Vector3.INF
 	if strike != Vector3.INF:
 		origin = strike
-	_area.play_sky_blade(origin, radius, current_palette(), high_tier, caster_at, sword_at)
+	_area.play_sky_blade(origin, radius, palette, high_tier, caster_at, sword_at)
 	if not high_tier:
 		return
 	await TimeManager.wait_game(SkyBladeSkill.FALL_TIME + SkyBladeSkill.WAVE_DELAY)
@@ -523,32 +507,18 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 		_set_reduce_flash(value == true)
 
 
-## The palette of the equipped sword, the base sword's when that sword has none.
-func current_palette() -> SkillPalette:
-	var palette := palettes.get(_weapon_id) as SkillPalette
-	if palette == null:
-		palette = palettes.get(BASE_WEAPON) as SkillPalette
-	return palette
-
-
-## base cloned and coloured for the equipped sword, made once per skill and sword.
+## base cloned and coloured with palette, made once per skill.
 func _skill_material(skill_id: StringName, base: ShaderMaterial) -> ShaderMaterial:
-	var palette := current_palette()
 	if palette == null:
 		return base
-	var weapon := _weapon_id if palettes.get(_weapon_id) is SkillPalette else BASE_WEAPON
-	var key := "%s:%s" % [skill_id, weapon]
-	var cached := _material_cache.get(key) as ShaderMaterial
-	if cached != null:
-		return cached
-	var material := base.duplicate() as ShaderMaterial
-	palette.apply_to(material)
-	_material_cache[key] = material
-	return material
+	if not _material_cache.has(skill_id):
+		var material := base.duplicate() as ShaderMaterial
+		palette.apply_to(material)
+		_material_cache[skill_id] = material
+	return _material_cache[skill_id]
 
 
 func _spark_color() -> Color:
-	var palette := current_palette()
 	return palette.spark if palette != null else Color.WHITE
 
 
@@ -712,7 +682,7 @@ func _update_whirlwind(fx: Dictionary) -> bool:
 	if not alive and fx.get("wave", false):
 		fx.wave = false
 		_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
-			current_palette())
+			palette)
 	return alive
 
 

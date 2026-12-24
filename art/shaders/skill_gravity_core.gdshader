@@ -1,5 +1,5 @@
 shader_type spatial;
-// Body of the Gravity Well sphere: flat black with a thin glow on its outline in the sword's
+// Body of the Gravity Well sphere: flat black with a thin glow on its outline in the palette's
 // colour, like the edge of a black hole. SkillAreaFx scales the sphere and sets fade.
 // It covers what is behind it, so rubble inside the sphere stays hidden.
 render_mode unshaded, cull_back, shadows_disabled, depth_draw_always, blend_premul_alpha;

@@ -1,8 +1,8 @@
 class_name WeaponFxManager
 extends Node
 ## Effects the weapon effects leave on the units they hit:
-## - Frost: icy grey mist rising off every slowed unit and a layer of clear ice over its body, while the
-##   slow lasts. Only the Frost weapon slows units, so slow_timer > 0 means Frost.
+## - Frost: icy grey mist rising off every unit slowed by ice and a layer of clear ice over its body, while the
+##   slow lasts. Ice is the Frost weapon and the tower card (ICY_SLOWS); the slow of a skill shows none of it.
 ## - Burn: small flames on every burning unit, while the burn lasts.
 ## - Chain Lightning: a star of lightning bursts at the first unit hit, then a white line in a violet
 ##   rim with small branches jumps from each target to the next, each jump chain_step_delay after the
@@ -14,6 +14,8 @@ extends Node
 ## the glows some enemy models draw there keep priority. "Reduce flashing" draws the bolt as one steady
 ## dim line without branches, and no stars.
 
+## Sources of a slow (Enemy.apply_slow) that ice the unit over.
+const ICY_SLOWS: Array[StringName] = [&"frost_sword", TowerCards.SLOW_SOURCE_FROST_CARD]
 const STAR_MATERIAL := preload("res://art/materials/thunder_sword_bit.tres")
 const BOLT_MATERIAL := preload("res://art/materials/thunder_sword_chain.tres")
 const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
@@ -110,7 +112,7 @@ func _process(delta: float) -> void:
 		if enemy == null:
 			continue
 		var alive := not enemy.is_dead and enemy.is_inside_tree()
-		var frozen := alive and enemy.slow_timer > 0.0
+		var frozen := alive and enemy.is_slowed_by(ICY_SLOWS)
 		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_template)
 		_update_tint(enemy, frozen)
 		_update_emitter(_fire, enemy, alive and enemy.burn_timer > 0.0, fire_amount, fire_height, _fire_template)
@@ -166,7 +168,7 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 		for mesh in _tinted[enemy]:
 			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
 				any_left = true
-		if not any_left and enemy.slow_timer <= 0.0 and not _flash_pending(enemy):
+		if not any_left and not enemy.is_slowed_by(ICY_SLOWS) and not _flash_pending(enemy):
 			_tinted.erase(enemy)
 
 

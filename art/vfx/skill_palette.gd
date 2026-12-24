@@ -1,6 +1,7 @@
 class_name SkillPalette
 extends Resource
-## The colours of the Whirlwind and Sword Wave visuals for one sword. The first six are the colour
+## The colours of the Whirlwind, Sword Wave and area skill visuals (skill_palette.tres), or of the cut marks one
+## sword leaves (skill_palette_<sword>.tres). The first six are the colour
 ## parameters of the skill shaders; spark colours the sparks that fly with the effect.
 
 @export var core: Color = Color.WHITE

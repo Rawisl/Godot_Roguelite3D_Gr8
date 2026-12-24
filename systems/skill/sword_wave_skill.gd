@@ -8,7 +8,6 @@ extends RefCounted
 ## CROSS_DELAY later, with its upright slash. The VFX takes START_OFFSET, EXTRA_DISTANCE, HIGH_DISTANCE_SCALE
 ## and CROSS_DELAY from here. strike() is the instant whole box other skills reuse.
 
-const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 const WORLD_MASK := 1
 ## Height of the blocker ray above the caster's feet.
 const RAY_HEIGHT := 0.6
@@ -115,7 +114,7 @@ class Sweep extends TimedSkill:
 		var centre := global_position + dir * (back + (front - back) * 0.5)
 		var xform := SkillGeometry.standing_transform(centre, data.hit_height, Basis.looking_at(dir, Vector3.UP))
 		var found := _blade_query.hit(world.direct_space_state, xform)
-		for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, dir)):
+		for enemy in SkillGeometry.damageable(found):
 			var key := enemy.get_instance_id()
 			if _hit.has(key):
 				continue
@@ -147,7 +146,7 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	var xform := SkillGeometry.standing_transform(centre, hit_height, Basis.looking_at(flat, Vector3.UP))
 	var found := SkillGeometry.make_query(box, tag).hit(world.direct_space_state, xform)
 	var hits := 0
-	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, flat)):
+	for enemy in SkillGeometry.damageable(found):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))
 		hits += 1
 	return hits
