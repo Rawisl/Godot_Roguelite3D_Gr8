@@ -1,10 +1,12 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bavfnkyvpfji5"]
 
 [ext_resource type="Shader" path="res://art/shaders/demon_lord_seal.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/line_width = 0.025
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/line_width = 0.036
 shader_parameter/outer_marks = 16.0
 shader_parameter/inner_marks = 9.0

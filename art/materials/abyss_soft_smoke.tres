@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b7cgc264xaf4p"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/size = 2.3
+shader_parameter/detail = 0.2
+shader_parameter/relief = 2.0
+shader_parameter/density = 0.72

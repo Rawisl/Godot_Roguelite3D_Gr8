@@ -5,6 +5,7 @@ extends Node3D
 ## steel, which cracks open with light, and it bursts out again with the cut. Hangs on the part that is the sword.
 
 const LOOK := preload("res://art/materials/abyss_blade_fire.tres")
+const SOFT := preload("res://art/materials/abyss_soft_blade_fire.tres")
 const STEEL := preload("res://art/materials/abyss_aura_blade.tres")
 ## Share of a wind-up the fire grows for; for the rest of it, it is drawn in.
 const DRAW_IN := 0.62
@@ -33,6 +34,10 @@ var _strength := 1.0
 var _clock := 0.0
 ## True while it runs up from the hilt instead of catching everywhere at once.
 var _runs_up := false
+## See hang_on().
+var _alone := false
+## Where along it the fire starts: 0 at the hilt, 0.5 in the middle.
+var _starts_at := 0.0
 ## Kept burning low for as long as this is above 0.
 var _low := 0.0
 ## Seconds since it was let go, below 0 while it is held.
@@ -45,11 +50,13 @@ var _hilt := Vector3.ZERO
 var _point := Vector3.ZERO
 
 
-## hilt and tip are in the space of part.
-static func hang_on(part: Node3D, hilt: Vector3, tip: Vector3, look: DemonFxLook) -> AbyssBladeFire:
+## hilt and tip are in the space of part. With alone only the part itself lights up, not what hangs on it: a fist and
+## not the sword it holds.
+static func hang_on(part: Node3D, hilt: Vector3, tip: Vector3, look: DemonFxLook, alone: bool = false) -> AbyssBladeFire:
 	var fire := AbyssBladeFire.new()
 	fire.name = "BladeFire"
 	fire._look = look
+	fire._alone = alone
 	part.add_child(fire)
 	fire._build(part, hilt, tip)
 	return fire
@@ -58,7 +65,9 @@ static func hang_on(part: Node3D, hilt: Vector3, tip: Vector3, look: DemonFxLook
 func _build(part: Node3D, hilt: Vector3, tip: Vector3) -> void:
 	add_to_group(DarkVeil.SHOWN_GROUP)
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
-	var meshes := part.find_children("*", "MeshInstance3D", true, false)
+	var meshes: Array[Node] = []
+	if not _alone:
+		meshes = part.find_children("*", "MeshInstance3D", true, false)
 	if part is MeshInstance3D:
 		meshes.append(part)
 	for mesh: MeshInstance3D in meshes:
@@ -99,7 +108,7 @@ func _build(part: Node3D, hilt: Vector3, tip: Vector3) -> void:
 
 ## Tongues out of the blade all along it, swept toward its point, the longest in the middle.
 func _light_tongues() -> MultiMeshInstance3D:
-	var flame := AbyssFire.bed(TONGUES, LOOK)
+	var flame := AbyssFire.bed(TONGUES, SOFT if _look.soft else LOOK, _look.soft)
 	flame.name = "FireShell"
 	flame.add_to_group(DarkVeil.SHOWN_GROUP)
 	flame.add_to_group(HitReactionManager.NO_FLASH_GROUP)
@@ -147,6 +156,29 @@ func charge(seconds: float, strength: float = 1.0, runs_up: bool = false) -> voi
 	_runs_up = runs_up
 	_loose = -1.0
 	_bursts = false
+
+
+## With runs_up it catches from this place along the blade toward both ends: 0 the hilt, 0.5 the middle.
+func catching_from(place: float) -> AbyssBladeFire:
+	if is_equal_approx(place, _starts_at):
+		return self
+	_starts_at = place
+	for i in TONGUES:
+		var share := (i + 0.5) / TONGUES
+		var far := absf(share - place) / maxf(place, 1.0 - place)
+		_flame.multimesh.set_instance_custom_data(i, Color(1.0 - share * 0.5, far, 0.0, 0.0))
+	return self
+
+
+## Burns in other colours from now on, as soft or as solid as before.
+func wear(look: DemonFxLook) -> void:
+	if look == _look:
+		return
+	_look = look
+	_trail.wear(look)
+	look.paint(_flame)
+	for shell in _steel:
+		look.paint(shell)
 
 
 ## Burns low and steady until told 0: a guard, a channel.

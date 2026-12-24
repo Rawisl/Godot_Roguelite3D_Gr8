@@ -4,6 +4,7 @@ extends MeshInstance3D
 ## where the steel was over the last moment. It hangs on nothing and lives in the world. Runs on arena time.
 
 const LOOK := preload("res://art/materials/abyss_trail.tres")
+const SOFT := preload("res://art/materials/abyss_soft_trail.tres")
 ## Seconds a place on it lasts, and the most of them.
 const LIFE := 0.2
 const MOST := 40
@@ -26,6 +27,7 @@ func _init() -> void:
 
 
 func wear(look: DemonFxLook) -> void:
+	material_override = SOFT if look.soft else LOOK
 	look.paint(self)
 
 

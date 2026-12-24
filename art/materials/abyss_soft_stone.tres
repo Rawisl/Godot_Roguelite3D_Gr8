@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bcre47k3fhegx"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_stone.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/stone_color = Color(0.1, 0.085, 0.12, 1)
+shader_parameter/sheen_color = Color(0.3, 0.26, 0.35, 1)
+shader_parameter/crystal = 0.0
+shader_parameter/foot_heat = 0.25
+shader_parameter/veins = 0.5
