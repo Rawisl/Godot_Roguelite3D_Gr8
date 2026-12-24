@@ -965,9 +965,9 @@ func _zoom_chase(notches: float) -> void:
 
 ## The chase view keeps the cursor captured unless the game is paused, a dialog is open, a panel
 ## without a pause owns input (the wave summary, the end of the run), a slot or tower is selected
-## (so its panel can be clicked), a node in the group "frees_cursor" is in the tree (the slot wheel or the
-## weapon wheel while open) or free_cursor_key is held, so the pause menu, dialogs, panels and the Leave
-## button can be clicked.
+## (so its panel can be clicked), the skill drawer is open or its cards stand for a quick buy, a node in the
+## group "frees_cursor" is in the tree (the slot wheel or the weapon wheel while open) or free_cursor_key is
+## held, so the pause menu, dialogs, panels and the Leave button can be clicked.
 func _wants_captured_cursor() -> bool:
 	if not _chase_on:
 		return false
@@ -984,7 +984,7 @@ func _wants_captured_cursor() -> bool:
 		return false
 	# The drawer may already be open when the player switches to chase view.
 	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
-	if drawer != null and drawer.opened and drawer.tray.is_visible_in_tree():
+	if drawer != null and (drawer.opened and drawer.tray.is_visible_in_tree() or drawer.is_quick_buying()):
 		return false
 	return not Input.is_physical_key_pressed(free_cursor_key)
 

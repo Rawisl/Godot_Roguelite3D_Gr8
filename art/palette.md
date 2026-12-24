@@ -373,6 +373,7 @@ Material một màu còn dùng:
 | wheel_line | giữa `#FFEDAD`, mép `#FFCC5C` mờ về 0 | Vạch sáng giữa dải thẻ của vòng quay (`boss_wheel.tscn`) |
 | wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền và thanh dưới dùng màu bậc (`TierRing.color`) (`boss_wheel_card.gd`) |
 | wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
+| risen_shine | `#FFF5D1` 60% | Vệt sáng quét qua thẻ khi vừa xoay xong (`ui/screens/risen_cards.gd`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.

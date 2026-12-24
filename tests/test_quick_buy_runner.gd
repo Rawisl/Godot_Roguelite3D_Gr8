@@ -1,0 +1,364 @@
+extends Node
+## Acceptance runner for the quick buy: when the cards of the set rise out of the shut drawer, the moment they
+## take no click, how long they stand, the slow game while they are out, buying one, and what takes them away.
+## Prints PASS/FAIL then quits.
+
+const TRAY_SCENE: PackedScene = preload("res://ui/screens/reward_pick.tscn")
+const POOL: RewardPool = preload("res://data/config/reward_pool.tres")
+
+var passes: int = 0
+var fails: int = 0
+var _world: Node
+var _tray: RewardTray
+var _gold: GoldManager
+var _service: RewardService
+var _risen: RisenCards
+var _picked: Array[StringName] = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	print("\n================ QUICK BUY ================")
+	EventBus.reward_picked.connect(func(id: StringName, _kind: StringName, _level: int) -> void: _picked.append(id))
+	test_speed_holds()
+	await test_when_they_rise()
+	await test_times()
+	await test_buying()
+	await test_swap()
+	await test_what_takes_them_away()
+	await test_third_person_cursor()
+	print("QUICK BUY TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func _open() -> void:
+	TimeManager.reset()
+	_picked.clear()
+	_world = Node.new()
+	add_child(_world)
+	var run_state := RunState.new()
+	_world.add_child(run_state)
+	run_state.init_from_config(RunConfig.create_default(11))
+	_gold = GoldManager.new()
+	_world.add_child(_gold)
+	_service = RewardService.new()
+	_service.pool = POOL
+	_world.add_child(_service)
+	_tray = TRAY_SCENE.instantiate()
+	_world.add_child(_tray)
+	_risen = _tray._risen
+	await _frames(2)
+	_service.state.reset()
+	_service.state.pool = SkillCollection.CONFIG.starter_cards.duplicate()
+	_gold.gold = 0
+	EventBus.gold_changed.emit(0)
+	_service.refresh_offer()
+	_tray.collapse()
+	await _frames(2)
+
+
+func _close() -> void:
+	if is_instance_valid(_world):
+		_world.free()
+	TimeManager.reset()
+	await _frames(1)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _set_gold(value: int) -> void:
+	_gold.gold = value
+	EventBus.gold_changed.emit(value)
+
+
+func _dearest() -> int:
+	return _service.get_current_offer().map(func(card: Dictionary) -> int: return card["price"]).max()
+
+
+## Puts the clock of the risen cards at a moment; the next frame goes on from there.
+func _at(moment: float) -> void:
+	_risen.show_at(moment)
+	await _frames(1)
+
+
+func _click(place: Vector2) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = place
+		event.global_position = place
+		get_viewport().push_input(event, true)
+
+
+func test_speed_holds() -> void:
+	print("\n[GROUP 1] Holding the game speed")
+	TimeManager.reset()
+	TimeManager.set_time_scale(3)
+	TimeManager.hold_speed(&"A", 0.3)
+	assert_true(is_equal_approx(Engine.time_scale, 0.3) and TimeManager.get_time_scale() == 3, "x3 goes down to 0.3, the chosen speed is kept")
+	TimeManager.hold_speed(&"B", 0.5)
+	TimeManager.release_speed(&"A")
+	assert_true(is_equal_approx(Engine.time_scale, 0.5), "the slowest hold left counts")
+	TimeManager.release_speed(&"B")
+	assert_true(is_equal_approx(Engine.time_scale, 3.0), "with none left the game is back at x3")
+	TimeManager.hold_speed(&"A", 0.3)
+	TimeManager.reset()
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "leaving a run drops every hold")
+
+
+func test_when_they_rise() -> void:
+	print("\n[GROUP 2] When they rise")
+	await _open()
+	_service.feature_card(&"spirit_line:A")
+	await _frames(1)
+	assert_true(_dearest() == 500, "a set with a dear card")
+	_set_gold(499)
+	await _frames(2)
+	assert_true(not _risen.is_out(), "gold for two of the three cards brings nothing up")
+	_set_gold(500)
+	await _frames(2)
+	assert_true(_risen.is_out() and _tray.risen_rects().size() == 3, "gold for any of the three brings all three up")
+	_risen.clear()
+	_set_gold(0)
+	_set_gold(900)
+	await _frames(2)
+	assert_true(not _risen.is_out(), "only once for the same set")
+	_service.feature_card(&"star_shower:A")
+	await _frames(2)
+	assert_true(not _risen.is_out(), "a new set the gold covers already is not news")
+	_set_gold(0)
+	_set_gold(900)
+	await _frames(2)
+	assert_true(_risen.is_out(), "a new set has its own turn")
+	_risen.clear()
+	_service.refresh_offer()
+	_set_gold(0)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	_set_gold(900)
+	await _frames(2)
+	assert_true(not _risen.is_out(), "nothing rises while the game is paused")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	await _frames(2)
+	assert_true(_risen.is_out(), "it comes right after")
+	_risen.clear()
+	_service.refresh_offer()
+	_set_gold(0)
+	_tray.expand()
+	_set_gold(900)
+	_tray.collapse()
+	await _frames(3)
+	assert_true(not _risen.is_out(), "seen in the open drawer, they do not rise again")
+	_service.refresh_offer()
+	_tray.expand()
+	_tray.collapse()
+	_set_gold(0)
+	_set_gold(900)
+	await _frames(2)
+	assert_true(_risen.is_out(), "a look into the drawer before that does not use up their turn")
+	await _close()
+
+
+func test_times() -> void:
+	print("\n[GROUP 3] Coming up, locked, standing")
+	await _open()
+	TimeManager.set_time_scale(2)
+	_set_gold(900)
+	await _frames(2)
+	assert_true(is_equal_approx(Engine.time_scale, 0.3), "the game slows to 0.3 as they come up, also from x2")
+	assert_true(_risen.stand_from() < 1.0, "they stand after %.2f s (it was 1.8 s)" % _risen.stand_from())
+	var turned: Array[float] = []
+	var dark := 0
+	for i in 200:
+		_risen.show_at(i * 0.01)
+		var box := _risen._outs[0].box as Control
+		turned.append(box.scale.x)
+		dark += int(minf(box.modulate.r, minf(box.modulate.g, box.modulate.b)) < 1.0)
+	var flips := 0
+	for i in turned.size() - 1:
+		flips += int(signf(turned[i]) != signf(turned[i + 1]))
+	assert_true(flips == 4, "each spins twice on the way (%d edges)" % flips)
+	assert_true(dark == 0, "and is never darker than it is")
+	await _at(_risen.stand_from() + 0.5)
+	var buttons := _risen.find_children("*", "RewardCard", true, false)
+	assert_true(_risen.is_standing() and not _risen.can_choose() and buttons.all(func(card: Control) -> bool: return card.mouse_filter == Control.MOUSE_FILTER_IGNORE), "for the first second they take no click")
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(2)
+	assert_true(_picked.is_empty() and _gold.gold == 900 and _risen.is_out(), "a click in it buys nothing")
+	_click(Vector2(40, 40))
+	await _frames(1)
+	assert_true(_risen.is_out(), "one beside them does not send them back yet")
+	assert_true(_tray.is_quick_buying(), "the cursor is free while they stand")
+	await _at(_risen.stand_from() + 1.01)
+	assert_true(_risen.can_choose(), "then they can be clicked")
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	var before := _risen.moment
+	await _frames(4)
+	assert_true(_risen.moment == before, "the pause menu stops their time")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	await _at(_risen.stand_from() + 4.9)
+	assert_true(_risen.is_out(), "they still stand just before 5 s")
+	await _at(_risen.stand_from() + 5.0)
+	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 2.0), "after 5 s they leave and the game is back at x2")
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	assert_true(_risen.get_child_count() == 0 and _tray.risen_rects().is_empty(), "and they are gone")
+	await _open_again(true)
+	assert_true(_risen.is_standing(), "with reduced motion they are there at once")
+	await _close()
+
+
+func _open_again(still: bool) -> void:
+	await _close()
+	await _open()
+	_tray.reduced_motion = still
+	_set_gold(900)
+	await _frames(2)
+
+
+func test_buying() -> void:
+	print("\n[GROUP 4] Buying")
+	await _open_again(false)
+	await _at(_risen.stand_from() + 1.2)
+	var card: Dictionary = _service.get_current_offer()[1]
+	_click(_tray.risen_rects()[1].get_center())
+	await _frames(1)
+	assert_true(_picked == [card["id"]] and _gold.gold == 900 - int(card["price"]), "a click on the middle card buys that one")
+	assert_true(is_equal_approx(Engine.time_scale, 1.0) and not _risen.is_out(), "the game moves on at once, the others sink")
+	await get_tree().create_timer(0.8, true, false, true).timeout
+	assert_true(_tray._picking < 0 and _risen.get_child_count() == 0 and _tray.get_cards().all(func(shown: RewardCard) -> bool: return not shown.is_picked()), "the new set waits in the drawer")
+	await _open_again(false)
+	await _at(_risen.stand_from() + 0.3)
+	_press_key(KEY_1)
+	await _frames(1)
+	assert_true(_picked.is_empty(), "Ctrl+1 is locked too for the first second")
+	await _at(_risen.stand_from() + 1.2)
+	card = _service.get_current_offer()[0]
+	_press_key(KEY_1)
+	await _frames(1)
+	assert_true(_picked == [card["id"]], "then it buys the first card")
+	await _open_again(false)
+	await _at(_risen.stand_from() + 1.2)
+	_set_gold(10)
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(1)
+	assert_true(_picked.is_empty(), "gold spent elsewhere meanwhile: nothing can be bought on credit")
+	await _close()
+
+
+func _press_key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.ctrl_pressed = true
+	event.pressed = true
+	get_viewport().push_input(event)
+
+
+func test_swap() -> void:
+	print("\n[GROUP 5] A card that needs a slot")
+	await _open()
+	var held: Array[StringName] = [&"torrent", &"whirlwind", &"firebomb"]
+	for i in held.size():
+		_service.state.active[i] = held[i]
+		_service.state.levels[held[i]] = 1
+	# The skill runner tells the drawer what is held; there is none here.
+	EventBus.skill_slots_changed.emit(_service.state.active, _service.state.passive, _service.state.levels)
+	_service.feature_card(&"spirit_line:A")
+	await _frames(1)
+	var card: Dictionary = _service.get_current_offer()[0]
+	_set_gold(900)
+	await _frames(2)
+	await _at(_risen.stand_from() + 1.2)
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(2)
+	assert_true(card.get("needs_slot", false) and _tray._swap_index == 0 and _tray.get_swap_choices().size() == _service.state.active.size(), "the held skills are shown to give one up")
+	var row: Rect2 = _tray._swap_row.get_global_rect()
+	assert_true(row.end.y <= _tray.risen_rects()[0].position.y, "over the risen cards")
+	var before := _risen.moment
+	await _frames(5)
+	assert_true(_risen.moment == before and is_equal_approx(Engine.time_scale, 0.3), "the cards wait, and the game stays slow, until one is chosen")
+	_tray._cancel_swap()
+	await _frames(3)
+	assert_true(_risen.moment > before and _risen.can_choose() and _picked.is_empty(), "dropping the choice leaves the cards up")
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(1)
+	_tray._on_swap_slot(1)
+	await _frames(1)
+	assert_true(_picked == [&"spirit_line"] and is_equal_approx(Engine.time_scale, 1.0), "choosing a slot buys the card")
+	await _close()
+
+
+func test_what_takes_them_away() -> void:
+	print("\n[GROUP 6] What takes them away")
+	await _open_again(false)
+	_tray.expand()
+	await _frames(1)
+	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0), "opening the drawer")
+	await _open_again(false)
+	EventBus.commander_died.emit()
+	await _frames(1)
+	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0), "the fall of the commander")
+	await _open_again(false)
+	_service.refresh_offer()
+	await _frames(1)
+	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0), "a new set")
+	await _open_again(false)
+	await _at(_risen.stand_from() + 1.2)
+	_click(_tray.risen_rects()[0].position + Vector2(-12, 30))
+	await _frames(1)
+	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0) and _picked.is_empty() and _gold.gold == 900, "a click beside them, once they can be clicked")
+	await _open_again(false)
+	await _at(_risen.stand_from() + 1.2)
+	var touch := InputEventScreenTouch.new()
+	touch.index = 1
+	touch.pressed = true
+	touch.position = Vector2(200, 700)
+	get_viewport().push_input(touch, true)
+	await _frames(1)
+	assert_true(not _risen.is_out(), "a second finger on the stick does it too")
+	await _open_again(false)
+	_world.free()
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "leaving the run")
+	await _open()
+	_set_gold(900)
+	_tray._risen.clear()
+	_tray.show_payable()
+	await _frames(1)
+	assert_true(_risen.is_guided() and is_equal_approx(Engine.time_scale, 1.0) and _tray.risen_rects().size() == 3, "in a lesson they show themselves at full speed")
+	await _at(_risen.stand_from() + 1.2)
+	assert_true(not _risen.can_choose() and not _tray.is_quick_buying(), "and cannot be clicked")
+	await _close()
+
+
+func test_third_person_cursor() -> void:
+	print("\n[GROUP 7] The cursor of the third-person view")
+	await _open()
+	var bounds := CameraBounds.new()
+	_world.add_child(bounds)
+	var rig := CameraRig.new()
+	rig.bounds = bounds
+	rig.add_child(Camera3D.new())
+	_world.add_child(rig)
+	rig._chase_on = true
+	assert_true(rig._wants_captured_cursor(), "with the drawer shut the view holds the cursor")
+	_set_gold(900)
+	await _frames(2)
+	assert_true(_risen.is_out() and rig._wants_captured_cursor(), "it still does while the cards come up")
+	await _at(_risen.stand_from() + 0.1)
+	assert_true(not rig._wants_captured_cursor(), "the cards standing free it")
+	_risen.sink()
+	assert_true(rig._wants_captured_cursor(), "once they leave the view takes it back")
+	rig._chase_on = false
+	await _close()

@@ -1177,6 +1177,10 @@ func _can_trigger(at: StringName) -> bool:
 		return false
 	if wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
+	# The cards that rose for a quick buy leave first.
+	var drawer := _reward_drawer()
+	if drawer != null and not drawer.risen_rects().is_empty():
+		return false
 	return not stage.is_fight_frozen() or step != at
 
 

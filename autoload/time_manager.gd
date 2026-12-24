@@ -49,6 +49,8 @@ var real_time: float = 0.0
 var _time_scale: int = SCALE_MIN
 ## Slows the whole game under the chosen speed; real time clocks do not follow it. 1.0 for none.
 var _slow: float = 1.0
+## Name -> most the game speed may be while that name holds it (see hold_speed).
+var _speed_holds: Dictionary[StringName, float] = {}
 ## Factor of a hit stop (see hit_stop): HIT_STOP_SCALE while one runs, 1.0 otherwise.
 var _stop: float = 1.0
 ## Real seconds (TimeManager.real_time) at which the running hit stop ends, and before which no new one starts.
@@ -220,6 +222,7 @@ func reset() -> void:
 	_apply_pause(false)
 	_stop = 1.0
 	_stop_ready_at = 0.0
+	_speed_holds.clear()
 	set_slow(1.0)
 	_apply_time_scale(SCALE_MIN)
 	set_arena_scale(1.0)
@@ -241,6 +244,18 @@ func wait_real(seconds: float) -> Signal:
 func set_slow(factor: float) -> void:
 	_slow = factor
 	_apply_engine_scale()
+
+
+## Keeps the game at speed or slower, whatever speed the player chose, until release_speed; 1.0 is the normal
+## speed. The slowest hold counts. The chosen speed itself does not change, so it is back on release.
+func hold_speed(holder: StringName, speed: float) -> void:
+	_speed_holds[holder] = speed
+	_apply_engine_scale()
+
+
+func release_speed(holder: StringName) -> void:
+	if _speed_holds.erase(holder):
+		_apply_engine_scale()
 
 
 ## A hit stop: the whole game all but stands still for seconds of real time (at most HIT_STOP_MAX), so a heavy
@@ -279,7 +294,10 @@ func _end_hit_stop_when_due() -> void:
 
 
 func _apply_engine_scale() -> void:
-	Engine.time_scale = float(_time_scale) * _slow * _stop
+	var speed := float(_time_scale) * _slow
+	for held: float in _speed_holds.values():
+		speed = minf(speed, held)
+	Engine.time_scale = speed * _stop
 
 func _apply_time_scale(level: int) -> void:
 	if level == _time_scale:
