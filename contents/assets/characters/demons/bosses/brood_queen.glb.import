@@ -41,6 +41,11 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"brood_light": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/brood_queen_light.tres",
+"use_external/path": "res://art/materials/brood_queen_light.tres"
+},
 "demon_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/demon_eye.tres",
@@ -59,7 +64,7 @@ _subresources={
 "demon_sac": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/demon_sac.tres",
-"use_external/path": "res://art/materials/demon_sac.tres"
+"use_external/path": "uid://cv0ma7ecnhgxn"
 }
 }
 }

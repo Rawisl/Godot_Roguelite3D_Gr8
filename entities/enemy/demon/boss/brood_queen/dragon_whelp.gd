@@ -7,23 +7,38 @@ extends DemonEnemy
 const TRAIL_HOLD := 0.3
 ## Times its own speed while it keeps up with her.
 const TRAIL_SPEED := 1.8
-const BREATH := preload("res://art/vfx/demon_breath.gd")
 ## End of its snout in the head's own space, and the game seconds its fire pours.
 const SNOUT := Vector3(0.0, -0.04, 0.4)
 const BREATH_TIME := 0.25
+
+## Its cover was struck, or is over.
+signal cover_struck
+signal cover_over
 
 ## Game seconds nothing hurts it.
 var guard_left := 0.0
 
 var _trail_point := Vector3.ZERO
 var _trail_left := 0.0
+var _snout: Marker3D
 
 @onready var _guard_ring := get_node_or_null(^"GuardRing") as Node3D
+@onready var _ward := get_node_or_null(^"Ward") as BroodWard
 
 
 func guard(seconds: float) -> void:
 	guard_left = maxf(guard_left, seconds)
 	_show_guard()
+
+
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if guard_left > 0.0 and not is_dead and _ward != null:
+		var info := damage_input as DamageInfo
+		var from := info.source as Node3D if info != null else null
+		if info == null or not info.is_dot:
+			_ward.struck_from(from.global_position if is_instance_valid(from) else global_position + Vector3.BACK)
+			cover_struck.emit()
+	return super(damage_input, p_damage_type)
 
 
 func is_invulnerable() -> bool:
@@ -46,12 +61,20 @@ func _update_timers(delta: float) -> void:
 	if guard_left <= 0.0:
 		return
 	guard_left = maxf(0.0, guard_left - delta)
+	if guard_left <= 0.0:
+		cover_over.emit()
 	_show_guard()
 
 
 func _show_guard() -> void:
 	if _guard_ring != null:
 		_guard_ring.visible = guard_left > 0.0
+	if _ward == null:
+		return
+	if guard_left > 0.0:
+		_ward.raise_up()
+	else:
+		_ward.break_up()
 
 
 func _run_errand(_delta: float) -> bool:
@@ -78,12 +101,14 @@ func _show_burst() -> void:
 	var head := find_child("Head", true, false) as Node3D
 	if head == null:
 		return
-	var breath := BREATH.new()
-	get_parent().add_child(breath)
-	breath.pour(head, SNOUT, _blow_area, look_of_fx(), BREATH_TIME, 0.12)
+	if _snout == null:
+		_snout = Marker3D.new()
+		head.add_child(_snout)
+		_snout.position = SNOUT
+	BroodBreath.pour(get_parent(), _snout, _blow_area, look_of_fx(), BREATH_TIME, 0.12)
 
 
 func _play_death_anim() -> void:
-	if _guard_ring != null:
-		_guard_ring.visible = false
+	guard_left = 0.0
+	_show_guard()
 	super()

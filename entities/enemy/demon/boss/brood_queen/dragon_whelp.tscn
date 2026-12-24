@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/dragon_whelp.gd" id="2_script"]
 [ext_resource type="Resource" path="res://data/enemies/dragon_whelp.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/dragon_whelp_model.tscn" id="4_model"]
-[ext_resource type="Material" path="res://art/materials/demon_ember.tres" id="5_blow"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_fire.tres" id="5_blow"]
 [ext_resource type="Material" path="res://art/materials/brood_queen_guard_ring.tres" id="6_guard"]
-[ext_resource type="Material" path="res://art/materials/brood_queen_guard.tres" id="7_shell"]
+[ext_resource type="Script" path="res://art/vfx/brood/brood_ward.gd" id="7_ward"]
 [ext_resource type="Resource" uid="uid://becoa3h5g034e" path="res://art/vfx/demon/looks/brood.tres" id="8_look"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
@@ -16,13 +16,6 @@ height = 1.8
 [sub_resource type="PlaneMesh" id="Ring"]
 material = ExtResource("6_guard")
 size = Vector2(2.4, 2.4)
-
-[sub_resource type="SphereMesh" id="Shell"]
-material = ExtResource("7_shell")
-radius = 0.95
-height = 1.9
-radial_segments = 16
-rings = 8
 
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -49,7 +42,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 cast_shadow = 0
 mesh = SubResource("Ring")
 
-[node name="Shell" type="MeshInstance3D" parent="GuardRing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-cast_shadow = 0
-mesh = SubResource("Shell")
+[node name="Ward" type="Node3D" parent="." index="6" groups=["no_hit_flash", "shown_in_dark"]]
+script = ExtResource("7_ward")

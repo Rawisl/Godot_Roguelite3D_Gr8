@@ -28,6 +28,8 @@ func run() -> void:
 	await test_vengeance()
 	await test_feeding()
 	await test_flight()
+	await test_body()
+	await test_feel()
 	await test_cuts()
 	await test_death()
 	await test_thinking()
@@ -50,6 +52,10 @@ func _whelp(point: Vector3) -> DragonWhelp:
 ## Runs the move to the given game second.
 func _run_to(seconds: float) -> void:
 	await until(func() -> bool: return queen.move == null or queen.move_time >= seconds, 20.0)
+
+
+func _hearth() -> BroodHearth:
+	return queen.find_child("Wrath", true, false) as BroodHearth
 
 
 func _over() -> bool:
@@ -175,7 +181,11 @@ func test_shelter() -> void:
 	var hp := whelp.health.hp
 	whelp.take_damage(sword_hit(30))
 	assert_true(whelp.health.hp == hp and whelp.guard_left > 3.0 and whelp._guard_ring.visible, "covered it takes nothing, and shows it")
+	await _over()
+	assert_true(queen.body().is_covering() and queen.move == null, "her wings stay round it after the move, she is free")
 	await until(func() -> bool: return whelp.guard_left <= 0.0, 6.0)
+	await frames(3)
+	assert_true(not queen.body().is_covering(), "and open when the cover goes")
 	whelp.take_damage(sword_hit(30))
 	assert_true(whelp.health.hp < hp and not whelp._guard_ring.visible and left("BroodMark").is_empty(), "for a while only")
 	await clean()
@@ -215,14 +225,16 @@ func test_nest_fire() -> void:
 func test_vengeance() -> void:
 	await _start(6.0)
 	var plain := queen.strike_of(1.0).amount
-	assert_true(queen.wrath() == 0.0 and not (queen.find_child("Wrath", true, false) as Node3D).visible, "she starts calm")
+	assert_true(queen.wrath() == 0.0 and _hearth().level == 0, "she starts calm")
 	for i in 2:
 		_whelp(at(40.0, LANE + i * 4.0)).take_damage(sword_hit(5000))
 	await frames(2)
 	assert_true(queen.avenged == 2 and queen.strike_of(1.0).amount > plain, "each dead whelp adds to her damage")
-	assert_true((queen.find_child("Wrath", true, false) as Node3D).visible, "and fire stands on her back")
+	assert_true(_hearth().level == 2, "and the fire on her back stands higher")
 	queen.avenged = 100
 	assert_true(is_equal_approx(queen.damage_factor(), 1.4), "up to a limit")
+	await until(func() -> bool: return _hearth().level == BroodQueenModel.LAST_ANGER, 1.0)
+	assert_true(_hearth().level == BroodQueenModel.LAST_ANGER, "and so does what it looks like")
 	await clean()
 
 
@@ -264,6 +276,7 @@ func test_flight() -> void:
 	var seen := {}
 	var far := [0.0, 0.0, INF]
 	var near := [INF]
+	var along := [1.0]
 	queen.start_move(m, commander)
 	await until(func() -> bool:
 		if queen._flying:
@@ -272,11 +285,14 @@ func test_flight() -> void:
 			near[0] = minf(near[0], away)
 			far[2] = minf(far[2], flat(queen.global_position, Vector3.ZERO))
 			seen[int(rad_to_deg(queen._fly_angle)) / 60] = true
+			if queen.move_time > m.windup + 0.1:
+				along[0] = minf(along[0], absf(queen._facing().cross((queen.global_position - middle).normalized()).y))
 			for whelp in queen.whelps():
 				far[1] = maxf(far[1], float(whelp.is_trailing()))
 		return queen._flying and queen.move_time > m.windup + m.duration - 0.3, 12.0)
-	assert_true(queen.lift > 1.0 and queen.lift < 2.0, "she flies low, where a sword reaches")
+	assert_true(queen.lift > 3.0 and queen.global_position.y < 1.0, "she is seen well over the ground, her body stays where a sword reaches")
 	assert_true(near[0] > 2.5 and far[0] < 9.0 and seen.size() >= 6, "once round the commander (%.1f to %.1f m)" % [near[0], far[0]])
+	assert_true(along[0] > 0.8, "looking the way she flies (%.2f)" % along[0])
 	assert_true(far[2] > 7.5, "and never over the barrier")
 	assert_true(far[1] > 0.0, "the whelps follow her")
 	assert_true(marks > 7 and left("DemonPool").size() >= 3, "fire comes down along the way, marked first")
@@ -301,6 +317,82 @@ func test_flight() -> void:
 	queen.global_position = at(12.0, LANE + 180.0)
 	commander.global_position = at(12.0, LANE)
 	assert_true(not queen._may_use(m, 5.0), "she does not take off across the barrier")
+	await clean()
+
+
+## Her body does what the move says for as long as it does, and comes to rest after it.
+func test_body() -> void:
+	await _start(6.0)
+	var body := queen.body()
+	for m in queen.boss().moves:
+		assert_true(BroodMotions.MOTIONS.has(m.pose), "%s has a motion" % m.id)
+	queen.start_move_id(&"mother_breath", commander)
+	var m := queen.move
+	await _run_to(m.windup + BroodQueen.BREATH_TIME * 0.8)
+	assert_true(body._now["Jaw"].x > 30.0, "her mouth is open while fire comes out of it (%.0f deg)" % body._now["Jaw"].x)
+	await _over()
+	assert_true(body._now["Jaw"].x < 20.0, "and shut after")
+	queen.start_move_id(&"tail_lash", commander)
+	await _run_to(queen.move.windup - 0.02)
+	var in_front := func() -> bool: return absf(wrapf(body._spin, -180.0, 180.0)) > 90.0
+	assert_true(await until(in_front, 0.25), "her tail comes round in front as it hits")
+	await _over()
+	await frames(40)
+	assert_true(absf(wrapf(body._spin, -180.0, 180.0)) < 8.0, "she ends the way she began")
+	queen.start_move_id(&"claw", commander)
+	await _run_to(0.3)
+	queen.stop_attack_sequence()
+	queen._rest = 100000.0
+	await frames(70)
+	assert_true(body._weight == 0.0 and body._now["HandR"].length() < 0.2, "cut short she puts her paw down")
+	var feet_low := minf(body.mark("ArmL").global_position.y, body.mark("LegL").global_position.y)
+	assert_true(feet_low > -0.1 and feet_low < 0.7, "and stands on her feet (%.2f m)" % feet_low)
+	await clean()
+
+
+## Heavy blows shake the camera and hold the game, light ones do not, and nothing piles up.
+func test_feel() -> void:
+	var shakes: Array[float] = []
+	var heard := func(intensity: float, _source: StringName) -> void: shakes.append(intensity)
+	EventBus.screen_shake_requested.connect(heard)
+	for id: StringName in [&"claw", &"tail_lash", &"mother_breath"]:
+		for stays: bool in [true, false]:
+			await _start(3.5)
+			await until(func() -> bool: return queen.feel.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
+			shakes.clear()
+			var m := queen.boss().find_move(id)
+			queen.start_move(m, commander)
+			await _run_to(m.windup * 0.8)
+			var early := shakes.size()
+			if not stays:
+				commander.global_position = queen.global_position - queen._facing() * 6.0
+			await _run_to(m.windup + 0.01)
+			var impact := queen.brood().feel[id]
+			assert_true(early == 0 and not shakes.is_empty() and is_equal_approx(shakes[0], impact.shake), "%s shakes the camera as it lands, not before" % id)
+			assert_true(is_equal_approx(queen.feel._stop_for, impact.stop if stays else 0.0), "%s: the game holds still only when it hits (%s)" % [id, "hit" if stays else "dodged"])
+			await clean()
+	await _start(6.0)
+	await until(func() -> bool: return queen.feel.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
+	queen.feel.play(&"tail_lash", true)
+	var held := false
+	for i in 20:
+		await get_tree().process_frame
+		held = held or TimeManager.is_hit_stopped()
+	assert_true(held, "the clock of the game does stand still")
+	while TimeManager.is_hit_stopped():
+		await get_tree().process_frame
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "and goes on as before")
+	await until(func() -> bool: return queen.feel.level() <= 0.0, 6.0)
+	shakes.clear()
+	for i in 5:
+		queen.feel.play(&"nest_fire")
+	assert_true(shakes.size() == 1 and queen.feel.level() <= 0.69, "five at once are felt as one")
+	commander.global_position = queen.global_position + Vector3.RIGHT * 55.0
+	await until(func() -> bool: return queen.feel.level() <= 0.0, 6.0)
+	shakes.clear()
+	queen.feel.play(&"tail_lash")
+	assert_true(shakes.size() == 1 and shakes[0] < 0.3, "far off it is weak")
+	EventBus.screen_shake_requested.disconnect(heard)
 	await clean()
 
 
@@ -341,7 +433,11 @@ func test_death() -> void:
 	await _run_to(0.7)
 	set_hp_share(queen, 0.01)
 	queen.kill_as_commander()
-	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 3.0)
+	assert_true(queen.is_dead and left("BroodPortal").is_empty(), "she is dead at once, whatever is still to be seen of her")
+	await until(func() -> bool: return left("BroodQueenDeath").is_empty() or (left("BroodQueenDeath")[0] as BroodQueenDeath)._age > BroodQueenDeath.FIRE_FROM + 0.2, 6.0)
+	assert_true(left("BroodQueenDeath").size() == 1 and not (left("BroodQueenDeath")[0] as BroodQueenDeath)._burning.is_empty(), "she falls, then her own fire takes her")
+	await until(func() -> bool: return get_tree().get_nodes_in_group(&"boss").is_empty(), 5.0)
+	assert_true(get_tree().get_nodes_in_group(&"boss").is_empty(), "and nothing of her stays")
 	assert_true(left("DragonEgg").is_empty() and left("BroodPortal").is_empty() and left("BroodMark").is_empty(), "with her go her eggs and her portal")
 	assert_true(is_instance_valid(whelp) and not whelp.is_dead, "a whelp stays to be fought")
 	await clean()
