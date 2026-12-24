@@ -99,6 +99,9 @@ func _empower(unit: Enemy) -> void:
 		return
 	if unit.is_in_group(LIVING_ALTAR) or unit.has_meta(&"surged"):
 		return
+	# Its HP is the number of hits it takes, not a strength.
+	if unit is DemonProp and (unit as DemonProp).hits_to_break > 0:
+		return
 	unit.set_meta(&"surged", true)
 	unit.health.set_max_hp(roundi(unit.health.max_hp * data.surge_hp_mult), true)
 	unit.wave_speed_mult *= data.surge_speed_mult
