@@ -1,0 +1,87 @@
+class_name CoopAlly
+extends Node3D
+## The other player as this machine shows it: the fox in that player's colour, a name and a dashed ring.
+## It is not in the group "commander", so the camera, the HUD and the effects keep to the local one.
+
+const MODEL := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
+const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
+## Fur of each player, by slot; the first keeps the fox as it is.
+const FUR: Array[Material] = [null, preload("res://contents/assets/characters/fox_commander/fox_material_blue.tres")]
+const RING := preload("res://art/materials/coop_ally_ring.tres")
+const BODY_MESH := "model_low_25"
+const NAME_HEIGHT := 2.5
+const RING_RADIUS := 0.75
+const RING_WIDTH := 0.08
+const RING_DASHES := 10
+
+var slot := 0
+var hp := 1
+var max_hp := 1
+var is_away := false
+var is_dead := false
+var _model: Node3D
+var _player: AnimationPlayer
+var _clips: PackedStringArray = []
+var _label := Label3D.new()
+var _ring := MeshInstance3D.new()
+
+
+func setup(p_slot: int, player_name: String) -> void:
+	slot = p_slot
+	_model = MODEL.instantiate() as Node3D
+	add_child(_model)
+	paint(_model, slot)
+	_player = _model.find_child("FoxAnimationPlayer", true, false) as AnimationPlayer
+	# The commander adds the same library to its own player, so both lists of clips match.
+	if not _player.has_animation_library(&""):
+		_player.add_animation_library(&"", COMBO_LIBRARY)
+	_clips = CoopPuppet.clip_names(_player)
+	_label.text = player_name
+	_label.position.y = NAME_HEIGHT
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.font_size = 40
+	_label.outline_size = 10
+	_label.pixel_size = 0.007
+	add_child(_label)
+	_ring.mesh = dashed_ring()
+	_ring.material_override = RING
+	_ring.position.y = 0.06
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ring)
+
+
+## Gives a fox model the fur of a slot.
+static func paint(model: Node, p_slot: int) -> void:
+	var body := model.find_child(BODY_MESH, true, false) as MeshInstance3D
+	if body != null and p_slot < FUR.size() and FUR[p_slot] != null:
+		body.material_override = FUR[p_slot]
+
+
+func show_pose(pos: Vector3, yaw: float, pose: Dictionary) -> void:
+	global_position = pos
+	_model.rotation.y = yaw
+	hp = pose["hp"]
+	max_hp = pose["max_hp"]
+	is_away = int(pose["flags"]) & CoopProtocol.HERO_AWAY != 0
+	is_dead = int(pose["flags"]) & CoopProtocol.HERO_DEAD != 0
+	visible = not is_away
+	_ring.visible = not is_dead
+	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"], 1.0)
+
+
+static func dashed_ring() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 4
+	for dash in RING_DASHES:
+		for step in steps:
+			var from := TAU * (dash + 0.6 * step / steps) / RING_DASHES
+			var to := TAU * (dash + 0.6 * (step + 1) / steps) / RING_DASHES
+			var corners: Array[Vector3] = []
+			for angle: float in [from, to]:
+				for radius: float in [RING_RADIUS - RING_WIDTH, RING_RADIUS]:
+					corners.append(Vector3(cos(angle), 0.0, sin(angle)) * radius)
+			for i: int in [0, 1, 2, 2, 1, 3]:
+				tool.add_vertex(corners[i])
+	return tool.commit()

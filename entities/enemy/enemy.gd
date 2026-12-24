@@ -374,6 +374,11 @@ signal blast_done
 signal ward_changed(on: bool)
 ## True while the next hit is taken whole by a ward (grant_ward).
 var has_ward: bool = false
+## Co-op server: a swing at the hero began, or was cut short before it landed.
+signal swing_started(windup: float)
+signal swing_cut
+## Co-op client: set on a copy of a unit the server runs. Hits and taunts go there instead of landing here.
+var net_link: CoopPuppet = null
 ## Knight: the one invulnerable window was used, and the game seconds it has left.
 var invuln_used: bool = false
 var _invuln_timer: float = 0.0
@@ -2192,6 +2197,7 @@ func _send_swing_telegraph(windup: float) -> void:
 		return
 	if is_boss():
 		return
+	swing_started.emit(windup)
 	_swing_marked = true
 	_swing_mark_pos = global_position
 	_swing_mark_step = Vector3.ZERO
@@ -2214,6 +2220,7 @@ func _cancel_swing_mark() -> void:
 	if not _swing_marked:
 		return
 	_swing_marked = false
+	swing_cut.emit()
 	EventBus.telegraph_cancelled.emit(SWING_MARK, _swing_mark_pos)
 
 
@@ -2271,6 +2278,12 @@ func _execute_melee_strike() -> void:
 		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
 		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
 				_get_attack_point(current_target))
+	# Co-op server: the player's own machine judges the hit, against what that player sees.
+	if at_hero and current_target.has_method(&"judge_swing"):
+		current_target.call(&"judge_swing", self, _melee_reach() - _attack_lunge(), data.attack_arc_deg)
+		_lunge_left = 0.0
+		_lunge_started = false
+		return
 	if dist > _melee_reach():
 		return
 	if _is_hero(current_target) and not _in_swing_arc(current_target):
@@ -2454,6 +2467,9 @@ func _is_target_valid(t: Node3D) -> bool:
 	return false
  
 func _get_valid_commander() -> Node3D:
+	# With two players on the field the one it already goes for counts, not the first to have joined.
+	if _is_hero(current_target) and _is_target_valid(current_target):
+		return current_target
 	var cmd := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if cmd != null and _is_target_valid(cmd):
 		return cmd
@@ -3006,6 +3022,9 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 
 
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
+	if net_link != null:
+		net_link.send_taunt(duration)
+		return
 	if is_dead or spawn_grace or is_in_spawn_zone:
 		return
 	if commander_node == null or not is_instance_valid(commander_node):
@@ -3044,6 +3063,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
  
 	if info == null:
 		return 0
+	if net_link != null:
+		return net_link.send_hit(info)
  
 	# Burn ticks are not fresh hits: they neither turn the unit nor keep its chase going.
 	if not info.is_dot and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
