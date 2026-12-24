@@ -31,7 +31,7 @@ static var _streams: Dictionary[String, AudioStream] = {}
 var _rng := RandomNumberGenerator.new()
 var _voices: Array[AudioStreamPlayer] = []
 var _what: Dictionary[AudioStreamPlayer, StringName] = {}
-var _loop := AudioStreamPlayer.new()
+var _loop: AudioStreamPlayer
 var _loop_left := INF
 var _fade: Tween
 var _raging := false
@@ -49,6 +49,7 @@ func _ready() -> void:
 		voice.bus = &"SFX"
 		add_child(voice)
 		_voices.append(voice)
+	_loop = AudioStreamPlayer.new()
 	_loop.bus = &"SFX"
 	add_child(_loop)
 

@@ -34,7 +34,7 @@ const LOCK_LEAD := 0.8
 
 var ritual := LordRitual.new(self)
 var fx := LordFx.new(self)
-var voice := DemonLordSfx.new()
+var voice: DemonLordSfx
 ## Where the rite is held, once it has begun.
 var rite := Vector3.INF
 ## Shades still to come before the round is over.
@@ -60,6 +60,7 @@ var _model: DemonLordModel
 
 func _ready() -> void:
 	_model = find_child("DemonLordModel", true, false) as DemonLordModel
+	voice = DemonLordSfx.new()
 	super()
 	add_child(voice)
 	voice.listen_to(self)

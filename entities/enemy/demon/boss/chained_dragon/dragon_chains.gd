@@ -30,7 +30,7 @@ var _model: ChainedDragonModel
 var _long: Array[IronRope] = []
 var _torn: Array[IronRope] = []
 var _trails: Array[AbyssTrail] = []
-var _mace_trail := AbyssTrail.new()
+var _mace_trail: AbyssTrail
 var _traced: Array[bool] = [false, false]
 var _last_ends: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _was_up: Array[bool] = [false, false]
@@ -47,6 +47,7 @@ func setup(model: ChainedDragonModel) -> void:
 	name = "Chains"
 	_model = model
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	_mace_trail = AbyssTrail.new()
 	_mace_trail.material_override = TRAIL
 	add_child(_mace_trail)
 	_mace_trail.wear(TRAIL_LOOK)

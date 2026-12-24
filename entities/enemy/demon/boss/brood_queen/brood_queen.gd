@@ -53,12 +53,13 @@ var _fly_turn := 0.0
 var _shown: Array[Node] = []
 ## Game seconds her body stays in the blow of the pose she takes next.
 var _stay := 0.0
-var voice := BroodQueenSfx.new()
+var voice: BroodQueenSfx
 
 @onready var _body := find_child("BroodQueenModel", true, false) as BroodQueenModel
 
 
 func _ready() -> void:
+	voice = BroodQueenSfx.new()
 	super()
 	notches = mini(notches, brood().max_notches)
 	add_child(voice)
