@@ -137,6 +137,11 @@ recordings and no licence needed.
 Made by the team with `tools/audio/make_soul_lantern_sfx.py`: synthesized in Python (numpy), no
 recordings and no licence needed.
 
+## Chained Dragon (`audio/sfx/chained_dragon/rl_*.ogg`)
+
+Made by the team with `tools/audio/make_chained_dragon_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
 ## Eclipse (`audio/sfx/skills/eclipse_*.ogg`)
 
 Made by the team with `tools/audio/make_eclipse_sfx.py`: synthesized in Python (numpy), no

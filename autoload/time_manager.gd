@@ -50,6 +50,10 @@ var _stop: float = 1.0
 ## Real seconds (TimeManager.real_time) at which the running hit stop ends, and before which no new one starts.
 var _stop_until: float = 0.0
 var _stop_ready_at: float = 0.0
+## Engine.time_scale the running frame's delta was made with, when it changed before _process came; 0 otherwise.
+var _delta_scale: float = 0.0
+## The last frame (Engine.get_process_frames) _process has counted.
+var _counted_frame: int = -1
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
@@ -82,9 +86,12 @@ func _on_state_changed(new_state: StringName) -> void:
 		reset_time_scale()
 
 func _process(delta: float) -> void:
+	# delta is already multiplied by Engine.time_scale, as it was when the frame began: a hit stop set earlier in
+	# this frame, by a physics tick, would make it fifty frames long and end at once.
+	var real_delta := delta / maxf(_delta_scale if _delta_scale > 0.0 else Engine.time_scale, 0.001)
+	_delta_scale = 0.0
+	_counted_frame = Engine.get_process_frames()
 	_end_hit_stop_when_due()
-	# delta is already multiplied by Engine.time_scale.
-	var real_delta := delta / maxf(Engine.time_scale, 0.001)
 	real_time += real_delta
 	# Checks the tree, not is_paused, so a pause set outside TimeManager also stops the clocks.
 	if not get_tree().paused:
@@ -267,6 +274,8 @@ func _end_hit_stop_when_due() -> void:
 
 
 func _apply_engine_scale() -> void:
+	if _delta_scale <= 0.0 and _counted_frame != Engine.get_process_frames():
+		_delta_scale = Engine.time_scale
 	Engine.time_scale = float(_time_scale) * _slow * _stop
 
 func _apply_time_scale(level: int) -> void:

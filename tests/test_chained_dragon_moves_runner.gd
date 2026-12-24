@@ -1,6 +1,6 @@
 extends DemonBossTest
 ## What single moves of the Chained Dragon add to a plain blow: the burning strip, the haul and the bite, the cage, the
-## lash behind the rush, the dive that stays in the field, the chained demons, the free roar.
+## lash behind the rush, the dive that stays in the field, the chained demons, the free roar, and how hard its blows are felt.
 
 const HOME_DEG := 79.0
 const DEMONS := preload("res://levels/dark_point/dark_point_game.gd").DEMONS
@@ -12,6 +12,7 @@ func run() -> void:
 	EventBus.telegraph_started.connect(func(_k: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1)
 	EventBus.melee_telegraph_started.connect(
 			func(_k: StringName, _o: Vector3, _w: Vector3, _r: float, _a: float, _b: float, _t: float) -> void: marks += 1)
+	await test_sweep()
 	await test_breath()
 	await test_hook()
 	await test_cage()
@@ -19,6 +20,7 @@ func run() -> void:
 	await test_dive()
 	await test_bonds()
 	await test_roar()
+	await test_feel()
 
 
 ## The dragon in place in a stage, its chains broken as they are by then, with the commander so many metres further
@@ -38,6 +40,25 @@ func _meet(metres: float, stage: int = 1) -> ChainedDragon:
 
 func wait(seconds: float) -> void:
 	await until(func() -> bool: return false, seconds)
+
+
+## Two rounds, the second marked as the first strikes and as long after it as the move says.
+func test_sweep() -> void:
+	var boss := await _meet(4.0)
+	var m := boss.boss().find_move(&"chain_sweep")
+	var seen := {"at": [], "hp": commander.health.hp}
+	marks = 0
+	boss.start_move(m, commander)
+	var home := commander.global_position
+	await until(func() -> bool:
+		if commander.health.hp < seen.hp:
+			seen.at.append(boss.move_time)
+			commander.global_position = home
+		seen.hp = commander.health.hp
+		return boss.move == null, 6.0)
+	assert_true(marks == 2 and seen.at.size() == 2, "the chains go round twice, each round marked (%d marks, %d hits)" % [marks, seen.at.size()])
+	assert_true(seen.at.size() == 2 and absf(seen.at[1] - seen.at[0] - m.gap) < 0.1 and is_equal_approx(m.gap, 0.8), "with a rest between them")
+	await clean()
 
 
 func test_breath() -> void:
@@ -128,7 +149,7 @@ func test_rush() -> void:
 	var way := boss._facing()
 	await until(func() -> bool: return boss.move_time > m.windup * 0.5, 3.0)
 	# A step to the side: clear of the body, not of the chains.
-	commander.global_position = from + way * 6.0 + way.cross(Vector3.UP) * 2.1 + Vector3.UP * 0.05
+	commander.global_position = from + way * 6.0 + way.cross(Vector3.UP) * 2.8 + Vector3.UP * 0.05
 	marks = 0
 	await until(func() -> bool: return boss.move_time > m.windup + m.duration + 0.05, 3.0)
 	assert_true(flat(boss.global_position, from) > 8.0 and commander.health.hp == hp, "it dashes past who stepped aside")
@@ -236,4 +257,66 @@ func test_roar() -> void:
 		return boss.move == null, 20.0)
 	assert_true(marks == m.hits and seen.hits >= 4, "blow after blow, each one marked (%d marks, %d hits)" % [marks, seen.hits])
 	assert_true(seen.end - seen.last > 3.0, "then it stands open for a while (%.1f s)" % (seen.end - seen.last))
+	await clean()
+
+
+## Plays a move from a stage, the commander so many metres off, and tells what was felt of it: each shake with its game
+## second into the move, and how often the game held still. At the speed of the game: both are kept in real time.
+func _felt(id: StringName, metres: float, stage: int, dodges: bool) -> Dictionary:
+	var boss := await _meet(metres, stage)
+	# Real time passes first, so that nothing is left of the shakes and stops before.
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	var felt := {"shakes": [], "stops": 0, "source": &""}
+	var listen := func(strength: float, source: StringName) -> void:
+		felt.shakes.append([boss.move_time, strength])
+		felt.source = source
+	EventBus.screen_shake_requested.connect(listen)
+	boss.start_move_id(id, commander)
+	var held := false
+	while boss.move != null:
+		# Dodging it stands where the blow lands and is not hit.
+		commander.is_dodging = dodges
+		commander.health.hp = commander.health.max_hp
+		if TimeManager.is_hit_stopped() and not held:
+			felt.stops += 1
+		held = TimeManager.is_hit_stopped()
+		# Hardly a physics frame falls into a stop.
+		await get_tree().process_frame
+	EventBus.screen_shake_requested.disconnect(listen)
+	commander.is_dodging = false
+	await clean()
+	return felt
+
+
+func _hardest(felt: Dictionary) -> float:
+	return felt.shakes.reduce(func(most: float, one: Array) -> float: return maxf(most, one[1]), 0.0)
+
+
+## A blow that hits holds the game a moment and shakes harder than one that only meets the ground; the great ones are felt
+## either way, after smaller beats before them. Shakes close together do not add up, and "Reduce flashing" calms it all.
+func test_feel() -> void:
+	var hit := await _felt(&"chain_sweep", 4.0, 1, false)
+	var miss := await _felt(&"chain_sweep", 4.0, 1, true)
+	assert_true(hit.stops == 2 and miss.stops == 0, "each round of the sweep that hits holds the game, a dodged one does not (%d, %d)" % [hit.stops, miss.stops])
+	assert_true(hit.source == &"skill_impact" and miss.shakes.size() == 2 and _hardest(hit) > _hardest(miss) + 0.05, "and shakes harder (%.2f, %.2f)" % [_hardest(hit), _hardest(miss)])
+	assert_true(miss.shakes.size() == 2 and miss.shakes[1][1] > miss.shakes[0][1], "the second round comes harder than the first")
+	var dive := await _felt(&"dive", 8.0, 3, true)
+	assert_true(dive.stops == 1 and dive.shakes[0][1] < _hardest(dive), "a dive holds the game even dodged, after the lighter beat of its leap")
+	var leg := await _felt(&"break_leg_chain", 5.0, 1, true)
+	assert_true(leg.stops == 1 and leg.shakes.size() >= 3 and leg.shakes[0][1] < 0.3 and _hardest(leg) > 0.5, "the anchor gives twice before the chain breaks")
+	var boss := await _meet(5.0)
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	var sent := [0.0]
+	var listen := func(strength: float, _source: StringName) -> void: sent[0] += strength
+	EventBus.screen_shake_requested.connect(listen)
+	for i in 4:
+		boss.weigh(&"dive")
+	assert_true(is_equal_approx(sent[0], boss.own().weight_shakes[3]), "four at once shake no harder than one (%.2f)" % sent[0])
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	GameState._settings[&"reduce_flash"] = true
+	sent[0] = 0.0
+	boss.weigh(&"dive", true)
+	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(sent[0], boss.own().weight_shakes[4] * boss.own().calm_shake), "reduced flashing: no stop, half the shake")
+	GameState._settings.erase(&"reduce_flash")
+	EventBus.screen_shake_requested.disconnect(listen)
 	await clean()

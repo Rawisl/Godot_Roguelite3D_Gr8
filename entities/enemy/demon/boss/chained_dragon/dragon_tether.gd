@@ -5,8 +5,9 @@ extends Node3D
 ## own neck beyond that. When the target stays out of that, the anchor is torn out and hauled after it.
 
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
-## Where the chains hold, in the dragon's own space and in the anchor's.
-const ANKLES: Array[Vector3] = [Vector3(1.5, 0.5, -1.9), Vector3(-1.5, 0.5, -1.9)]
+const WRECK := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_wreck.gd")
+## Where the chains hold on the dragon, and how high on the anchor.
+const ANKLES: Array[String] = ["CuffEyeL", "CuffEyeR"]
 const RING_HEIGHT := 1.35
 ## Metres past the chain at which the dragon was carried off, not walked: the anchor goes with it.
 const TORN_AWAY := 1.5
@@ -15,9 +16,11 @@ const HAUL_HEIGHT := 0.25
 ## Metres a second the anchor slides up when it was left far behind.
 const HAUL_SPEED := 6.0
 ## Pieces each chain breaks into.
-const WRECKED := 9
+const WRECKED := 12
+## Its links, times the size of a loose chain's.
+const THICK := 1.3
 ## Metres and radians a second a chain that is about to break shakes by, and how hot it gets by straining alone.
-const SHAKE := 0.07
+const SHAKE := 0.13
 const SHAKE_SPEED := 45.0
 const STRAIN_HEAT := 0.5
 
@@ -32,6 +35,8 @@ var wrench := 0.0
 var _dragon: ChainedDragon
 var _links: Array[DragonLinks] = []
 var _clock := 0.0
+## How far the ground round it has given way: 0 whole, 1 and 2 as the pull grows.
+var _split := 0
 
 @onready var _model := $Model as Node3D
 
@@ -43,6 +48,7 @@ func setup(p_dragon: ChainedDragon) -> void:
 func _ready() -> void:
 	for ankle in ANKLES:
 		var links := LINKS.instantiate() as DragonLinks
+		links.stout = THICK
 		add_child(links)
 		_links.append(links)
 
@@ -75,8 +81,9 @@ func plant() -> void:
 	strain = 0.0
 	var spot := _dragon.floor_spot(global_position)
 	global_position = spot
-	_dragon.burst(DemonArea.circle(spot, 0.9))
-	EventBus.sfx_requested.emit(&"enemy_siege", spot, -1)
+	IronImpact.strike(get_parent(), DemonArea.circle(spot, 1.5), _dragon.look_of_fx(), 0.7).stones(4, 6).sparks(8, spot + Vector3.UP * 0.4)
+	_dragon.sound(&"stake_drive", 0.8)
+	_dragon.weigh(&"anchor_planted")
 
 
 func uproot() -> void:
@@ -84,12 +91,29 @@ func uproot() -> void:
 	strain = 0.0
 
 
-## The leg chain breaks: the anchor bursts and is gone.
+## The leg chain breaks: every link of it goes its own way, and the anchor is wrenched over.
 func snap() -> void:
-	_dragon.burst(DemonArea.circle(global_position * Vector3(1.0, 0.0, 1.0), 1.4))
 	for links in _links:
-		_dragon.fling_links(links.pieces(WRECKED), Vector3.UP * 4.0, 4.5)
+		_dragon.fling_links(links.pieces(WRECKED), Vector3.UP * 5.0, 8.0, ChainedDragonBase.LINK_LOOK, 1.5, 4)
+	IronWave.flash_at(get_parent(), global_position + Vector3.UP * RING_HEIGHT, _dragon.look_of_fx(), 2.2)
+	IronDust.burst(get_parent(), global_position, 1.6, 1.0, _dragon.look_of_fx())
+	WRECK.topple(get_parent(), _model)
 	queue_free()
+
+
+## The ground round the anchor cracks as the chain is hauled at.
+func _give_way() -> void:
+	var wanted := 2 if wrench > 0.75 else (1 if wrench > 0.3 else 0)
+	if wrench <= 0.0:
+		_split = 0
+	if wanted <= _split:
+		return
+	_split = wanted
+	var look := _dragon.look_of_fx()
+	AbyssRupture.burst(get_parent(), global_position * Vector3(1.0, 0.0, 1.0), 1.5 + 0.9 * wanted, 5 + wanted, look, 0.5 + 0.2 * wanted) \
+			.made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(2 * wanted, 3 * wanted).smoulder(1.0)
+	IronDust.puff(get_parent(), IronDust.Kind.RISING, global_position, 1.4, 6 + 3 * wanted, look, 1.8)
+	_dragon.weigh(&"anchor_gives", false, 0.8 + 0.2 * wanted)
 
 
 func _trail(delta: float) -> void:
@@ -151,8 +175,12 @@ func _process(delta: float) -> void:
 	_model.position.y = lerpf(_model.position.y, 0.0 if planted else HAUL_HEIGHT, share)
 	var slack := clampf((_dragon.own().chain_length - toward.length()) * 0.35, 0.0, 1.2) if planted else 0.15
 	var ring := _model.global_transform * (Vector3.UP * RING_HEIGHT)
-	ring.y += sin(_clock * SHAKE_SPEED) * SHAKE * wrench
+	ring.y += sin(_clock * SHAKE_SPEED) * SHAKE * 0.5 * wrench
+	if planted and wrench > 0.0:
+		# It is pulled over toward the dragon, a little at a time.
+		_model.rotation.x = lerpf(_model.rotation.x, 0.3 * wrench * wrench, share)
 	var heat := maxf(wrench, clampf(strain / maxf(_dragon.own().drag_after, 0.01), 0.0, 1.0) * STRAIN_HEAT)
+	_give_way()
 	for i in ANKLES.size():
-		_links[i].span(ring, _dragon.joint(ANKLES[i]), slack * (1.0 - wrench))
+		_links[i].span(ring, _dragon.spot(ANKLES[i]), slack * (1.0 - wrench), SHAKE * maxf(wrench, heat * 0.4), _clock + i)
 		_links[i].glow(heat)

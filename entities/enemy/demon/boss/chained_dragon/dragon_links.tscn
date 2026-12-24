@@ -1,15 +1,9 @@
-[gd_scene format=3 uid="uid://bb3tmv45tncyp"]
+[gd_scene format=3]
 
-[ext_resource type="Material" path="res://art/materials/chained_dragon_iron.tres" id="m"]
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/chained_dragon/dragon_links.gd" id="s"]
 [ext_resource type="Material" path="res://art/materials/chained_dragon_links.tres" id="l"]
-
-[sub_resource type="BoxMesh" id="Link"]
-material = ExtResource("m")
-size = Vector3(0.28, 0.08, 0.46)
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/chained_dragon/dragon_links.gd" id="s"]
 
 [node name="DragonLinks" type="MultiMeshInstance3D"]
 material_override = ExtResource("l")
 cast_shadow = 0
 script = ExtResource("s")
-link_mesh = SubResource("Link")

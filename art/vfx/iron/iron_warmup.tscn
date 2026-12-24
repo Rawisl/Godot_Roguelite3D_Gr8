@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dclcwdfhuxxbj"]
+
+[ext_resource type="Script" path="res://art/vfx/iron/iron_warmup.gd" id="1"]
+
+[node name="IronWarmup" type="Node3D"]
+script = ExtResource("1")

@@ -5,9 +5,6 @@
 
 [node name="ChainedDragonModel" type="Node3D" unique_id=864792686]
 script = ExtResource("1_gqb2w")
-arms_walk = true
 tail_sway_deg = 9.0
-tail_level = 0.9
 
 [node name="Parts" parent="." unique_id=398619191 instance=ExtResource("2_parts")]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0, 0)

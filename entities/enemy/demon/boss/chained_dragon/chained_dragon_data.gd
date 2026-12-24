@@ -52,6 +52,35 @@ extends DemonBossData
 @export var air_time: float = 9.0
 @export var foot_time: float = 8.0
 
-@export_group("Looks")
-## What its fire throws up; the rest of its blows use blow_material.
-@export var fire_material: Material
+@export_group("Pace")
+## Times its walking speed in each stage: every chain that goes makes it quicker.
+@export var stage_pace: Array[float] = [1.0, 1.15, 1.25]
+
+@export_group("Weight of its blows")
+## What each weight does, from none to its last fall: the shake sent to the camera, and the real seconds the game holds still.
+@export var weight_shakes: Array[float] = [0.0, 0.25, 0.4, 0.55, 0.72, 0.8]
+@export var weight_stops: Array[float] = [0.0, 0.0, 0.04, 0.07, 0.11, 0.15]
+## The weight of a blow or beat that meets only the ground, and of one that hits somebody: 1 light, 2 middling, 3 heavy,
+## 4 great, 5 its last. One that hits is never lighter than on the ground.
+@export var ground_weights: Dictionary[StringName, int] = {
+	&"chain_lunge": 1, &"chain_sweep": 2, &"binding_breath": 1, &"chain_stakes": 2, &"hook_bite": 2, &"demon_chains": 1,
+	&"rush": 1, &"rush_halt": 1, &"rush_lash": 2, &"dive_leap": 1, &"dive": 3, &"flap": 1,
+	&"roar_slam": 2, &"roar_bite": 1, &"roar_sweep": 1,
+	&"anchor_planted": 1, &"anchor_gives": 1, &"strap_gives": 1, &"break_leg_chain": 4, &"break_wing_chain": 4,
+	&"death_irons": 3, &"death_knees": 1, &"death_body": 5, &"death_head": 1, &"death_ball": 2,
+}
+@export var hit_weights: Dictionary[StringName, int] = {
+	&"chain_lunge": 3, &"chain_sweep": 3, &"binding_breath": 2, &"chain_stakes": 3, &"chain_hook": 2, &"hook_bite": 3,
+	&"rush": 3, &"rush_lash": 3, &"dive": 4, &"roar_slam": 3, &"roar_bite": 2, &"roar_sweep": 2, &"stake_broken": 2,
+}
+## A blow on the ground alone holds the game from this weight on, with the commander no farther than so many metres.
+@export var ground_stop_from: int = 3
+@export var ground_stop_reach: float = 16.0
+## Share of the shake kept with "Reduce flashing", which also turns the stops off.
+@export_range(0.0, 1.0) var calm_shake: float = 0.5
+
+
+## The weight of a blow or beat, 0 for one that is not felt.
+func weight_of(cue: StringName, hit: bool) -> int:
+	var on_ground: int = ground_weights.get(cue, 0)
+	return maxi(on_ground, hit_weights.get(cue, 0)) if hit else on_ground

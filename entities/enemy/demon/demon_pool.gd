@@ -52,9 +52,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _resize() -> void:
-	var share := clampf(_left / SHRINK_TIME, 0.05, 1.0)
+	# Ground whose picture goes out by itself does not draw in.
+	ShaderParams.set_param(self, &"seconds_left", _left)
+	var share := 1.0 if _fades_by_itself() else clampf(_left / SHRINK_TIME, 0.05, 1.0)
 	if _area.shape == DemonArea.Shape.LINE:
 		scale = Vector3(_area.width * share, 1.0, _area.reach)
 		return
 	var size := _area.reach * 2.0 * share
 	scale = Vector3(size, 1.0, size)
+
+
+func _fades_by_itself() -> bool:
+	return ShaderParams.get_param(self, &"seconds_left") != null

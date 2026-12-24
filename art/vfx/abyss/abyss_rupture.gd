@@ -31,6 +31,8 @@ var _glow := 0.8
 var _height := 0.0
 ## The second its crystals break, never when below 0.
 var _shatter_at := -1.0
+## Its pieces wear materials of another ground: see made_of().
+var _other_ground := false
 var _rift: MeshInstance3D
 var _gush: MeshInstance3D
 var _slabs: MultiMeshInstance3D
@@ -62,6 +64,25 @@ static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look:
 		var turn := (i + randf_range(-0.25, 0.25)) / rays if is_round else (i + 0.5) / rays - 0.5
 		var out := way.rotated(Vector3.UP, deg_to_rad(spread_deg) * turn)
 		rupture._crack(middle, out, radius * randf_range(0.65, 0.95), 0.0, 0.16, 0.26 * weight, 0.6)
+	return rupture._finish()
+
+
+## Cracks out of one point like a web: rays on all sides, and jagged rounds of cracks from ray to ray.
+static func web(parent: Node, middle: Vector3, radius: float, rays: int, look: DemonFxLook, weight: float = 1.0) -> AbyssRupture:
+	var rupture := _take(parent, middle, look, weight)
+	var outs: Array[Vector3] = []
+	for i in rays:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * (i + randf_range(-0.22, 0.22)) / rays)
+		outs.append(out)
+		rupture._crack(middle, out, radius * randf_range(0.7, 1.0), 0.0, 0.2, 0.27 * weight, 0.45)
+	for share: float in [0.36, 0.66]:
+		for i in rays:
+			# Here and there a piece of a round is missing.
+			if randf() < 0.22:
+				continue
+			var from := middle + outs[i] * radius * share * randf_range(0.88, 1.08)
+			var to := middle + outs[(i + 1) % rays] * radius * share * randf_range(0.88, 1.08)
+			rupture._crack(from, (to - from).normalized(), from.distance_to(to), 0.2 * share, 0.06, 0.13 * weight, 0.0)
 	return rupture._finish()
 
 
@@ -101,6 +122,12 @@ static func _take(parent: Node, middle: Vector3, look: DemonFxLook, weight: floa
 	rupture._slab_facts.clear()
 	rupture._crystal_facts.clear()
 	rupture._rock_facts.clear()
+	if rupture._other_ground:
+		rupture._other_ground = false
+		rupture._gush.visible = true
+		for part: Array in [[rupture._slabs, STONE], [rupture._rocks, STONE], [rupture._crystals, CRYSTAL], [rupture._rift, RIFT]]:
+			(part[0] as Node).remove_meta(ShaderParams.OWNED_META)
+			(part[0] as GeometryInstance3D).material_override = part[1]
 	for many: MultiMeshInstance3D in [rupture._slabs, rupture._rocks, rupture._crystals]:
 		many.multimesh.visible_instance_count = 0
 		look.paint(many)
@@ -213,6 +240,27 @@ func _finish() -> AbyssRupture:
 	_rift_tool = null
 	_gush_tool = null
 	ShaderParams.set_param(_gush, &"calm", 0.4 if GameState.get_setting(&"reduce_flash", false) == true else 1.0)
+	_show()
+	return self
+
+
+## Where its cracks run: [point, second the crack gets there, way it runs, half its width] each.
+func places() -> Array[Array]:
+	return _places
+
+
+## Its slabs, stones, crystals and cracks of other ground than the abyss's, and no light welling up through them.
+func made_of(stone: Material, crystal: Material, rift: Material) -> AbyssRupture:
+	_gush.visible = false
+	for part: Array in [[_slabs, stone], [_rocks, stone], [_crystals, crystal]]:
+		var many := part[0] as MultiMeshInstance3D
+		many.remove_meta(ShaderParams.OWNED_META)
+		many.material_override = part[1]
+		_look.paint(many)
+	_rift.remove_meta(ShaderParams.OWNED_META)
+	_rift.material_override = rift
+	_look.paint(_rift)
+	_other_ground = true
 	_show()
 	return self
 

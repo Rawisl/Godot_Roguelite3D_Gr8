@@ -21,10 +21,11 @@ var _size := 3.0
 var _left := 0.0
 var _next_blow := 0.0
 var _age := 0.0
+var _spots: Array[Vector3] = []
 var _stakes: Array[DemonProp] = []
 ## Stakes that can be walked past: those broken, and those that never stood.
 var _gone: Array[bool] = []
-## [links, first stake, second stake]
+## [links, first stake, second stake, whether it hangs loose]
 var _chains: Array[Array] = []
 
 
@@ -44,6 +45,7 @@ static func posts(middle: Vector3, size: float, count: int) -> Array[Vector3]:
 
 func shut(count: int) -> void:
 	var spots := posts(global_position * Vector3(1.0, 0.0, 1.0), _size, count)
+	_spots = spots
 	for i in count:
 		_gone.append(DemonBoss._flat_length(_dragon.floor_spot(spots[i]) - spots[i]) > OFF_PLACE)
 		if _gone[i]:
@@ -53,6 +55,8 @@ func shut(count: int) -> void:
 		stake.hits_to_break = _dragon.own().stake_hits
 		_dragon.place(stake, spots[i])
 		stake.broken.connect(_on_broken.bind(i))
+		if stake is DragonStake:
+			(stake as DragonStake).dragon = _dragon
 		_stakes.append(stake)
 	for i in count:
 		var next := (i + 1) % count
@@ -61,8 +65,9 @@ func shut(count: int) -> void:
 		for height in CHAIN_HEIGHTS:
 			var links := LINKS.instantiate() as DragonLinks
 			add_child(links)
+			links.stout = 1.15
 			links.span(spots[i] + Vector3.UP * height, spots[next] + Vector3.UP * height, 0.2)
-			_chains.append([links, i, next])
+			_chains.append([links, i, next, false])
 	_glow()
 
 
@@ -74,15 +79,34 @@ func _on_broken(index: int) -> void:
 	_gone[index] = true
 	for chain in _chains:
 		var links := chain[0] as DragonLinks
-		if links.visible and (chain[1] == index or chain[2] == index):
-			links.visible = false
-			if is_instance_valid(_dragon):
-				_dragon.fling_links(links.pieces(4), Vector3.UP * 2.0, 2.0)
+		if chain[3] or (chain[1] != index and chain[2] != index):
+			continue
+		chain[3] = true
+		_drop(links, chain[2] if chain[1] == index else chain[1])
+	if is_instance_valid(_dragon):
+		var spots: Array[Vector3] = []
+		for i in 7:
+			spots.append(_spots[index] + Vector3.UP * (0.3 + 0.16 * i))
+		_dragon.fling_links(spots, Vector3.UP * 3.0, 3.5)
+		_dragon.weigh(&"stake_broken", true)
+
+
+## A chain that lost one of its stakes hangs from the other and lies on the ground, cold.
+func _drop(links: DragonLinks, held: int) -> void:
+	links.glow(0.0)
+	if _gone[held]:
+		links.visible = false
+		return
+	var from := _spots[held] + Vector3.UP * 0.8
+	var out := (links._to - links._from) * Vector3(1.0, 0.0, 1.0)
+	var away := (out if links._from.distance_to(from) < links._to.distance_to(from) else -out).rotated(Vector3.UP, randf_range(-0.5, 0.5))
+	links.span(from, from * Vector3(1.0, 0.0, 1.0) + away * 0.7 + Vector3.UP * links.ground_height, 1.6)
 
 
 func _glow() -> void:
 	for chain in _chains:
-		(chain[0] as DragonLinks).glow(lerpf(1.0, GLOW, minf(_age / FLARE_TIME, 1.0)))
+		if not chain[3]:
+			(chain[0] as DragonLinks).glow(lerpf(1.0, GLOW, minf(_age / FLARE_TIME, 1.0)))
 
 
 func _physics_process(delta: float) -> void:

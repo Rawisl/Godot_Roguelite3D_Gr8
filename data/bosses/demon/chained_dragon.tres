@@ -4,8 +4,7 @@
 [ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/chained_dragon_iron.tres" id="4_blow"]
-[ext_resource type="Material" path="res://art/materials/black_dragon_fire_pool.tres" id="5_pool"]
-[ext_resource type="Material" path="res://art/materials/black_dragon_fire.tres" id="6_fire"]
+[ext_resource type="Material" path="res://art/materials/chained_dragon_scorch.tres" id="5_pool"]
 [ext_resource type="Material" path="res://art/materials/chained_dragon_bond.tres" id="7_bond"]
 [ext_resource type="Resource" path="res://art/vfx/demon/looks/chain.tres" id="9_look"]
 
@@ -14,12 +13,11 @@ script = ExtResource("2_move")
 id = &"hook_bite"
 windup = 0.8
 recover = 1.2
-pose = &"bite"
+pose = &"haul_bite"
 ground = 4
 size = 8.0
 arc_deg = 95.0
 power = 1.5
-shake = 0.3
 strength = 1.2
 
 [sub_resource type="Resource" id="Hurt_body"]
@@ -34,8 +32,8 @@ center = Vector3(0, 2.46, 4)
 
 [sub_resource type="Resource" id="Hurt_tail"]
 script = ExtResource("3_hurt")
-size = Vector3(2.2, 2.2, 4.84)
-center = Vector3(-0.4, 1.34, -4.32)
+size = Vector3(2.2, 2.2, 5.4)
+center = Vector3(0, 1.3, -5.1)
 
 [sub_resource type="Resource" id="Move_chain_lunge"]
 script = ExtResource("2_move")
@@ -61,10 +59,11 @@ max_range = 8.0
 cooldown = 7.0
 windup = 0.9
 recover = 0.9
+hits = 2
+gap = 0.8
 pose = &"sweep"
 size = 9.8
 push = 3.0
-shake = 0.3
 strength = 1.1
 
 [sub_resource type="Resource" id="Move_binding_breath"]
@@ -83,7 +82,6 @@ slows = true
 pool_seconds = 4.0
 pool_power = 0.15
 pool_slows = true
-shake = 0.25
 strength = 1.1
 
 [sub_resource type="Resource" id="Move_chain_stakes"]
@@ -93,12 +91,11 @@ max_range = 11.0
 cooldown = 16.0
 hits_barrier = false
 windup = 1.1
-pose = &"hurl"
+pose = &"cast_paw"
 ground = 2
 size = 3.2
 power = 0.7
 count = 6
-shake = 0.25
 strength = 0.8
 
 [sub_resource type="Resource" id="Move_chain_hook"]
@@ -110,10 +107,10 @@ cooldown = 10.0
 hits_barrier = false
 windup = 0.9
 recover = 1.0
-pose = &"hurl"
+pose = &"cast_hook"
 ground = 3
 size = 12.0
-width = 2.0
+width = 3.4
 power = 0.5
 pull = 12.0
 strength = 0.6
@@ -126,11 +123,10 @@ max_range = 100.0
 cooldown = 0.0
 windup = 1.3
 recover = 1.2
-pose = &"tear"
+pose = &"tear_legs"
 size = 11.0
 power = 1.2
 push = 7.0
-shake = 0.75
 strength = 1.6
 
 [sub_resource type="Resource" id="Move_rush"]
@@ -148,10 +144,9 @@ duration = 0.55
 pose = &"rush"
 ground = 0
 size = 13.0
-width = 3.0
+width = 4.4
 power = 1.4
 push = 3.0
-shake = 0.3
 strength = 0.7
 
 [sub_resource type="Resource" id="Move_break_wing_chain"]
@@ -162,12 +157,11 @@ max_range = 100.0
 cooldown = 0.0
 windup = 1.4
 recover = 1.0
-pose = &"tear"
+pose = &"tear_wings"
 size = 9.9
 power = 0.9
 push = 5.0
 stun = 0.8
-shake = 0.8
 strength = 1.6
 
 [sub_resource type="Resource" id="Move_dive"]
@@ -183,7 +177,6 @@ ground = 2
 size = 6.0
 power = 1.7
 push = 3.0
-shake = 0.5
 strength = 1.5
 
 [sub_resource type="Resource" id="Move_demon_chains"]
@@ -194,7 +187,7 @@ max_range = 14.0
 cooldown = 20.0
 windup = 1.1
 recover = 0.6
-pose = &"roar"
+pose = &"summon"
 ground = 0
 size = 10.0
 power = 0.0
@@ -212,7 +205,7 @@ windup = 0.7
 recover = 3.5
 hits = 7
 gap = 0.65
-pose = &"tear"
+pose = &"slam_right"
 ground = 0
 
 [sub_resource type="Resource" id="Move_roar_slam"]
@@ -220,11 +213,10 @@ script = ExtResource("2_move")
 id = &"roar_slam"
 windup = 0.7
 recover = 0.0
-pose = &"slam"
+pose = &""
 ground = 2
 size = 2.9
 power = 0.8
-shake = 0.3
 strength = 1.2
 
 [sub_resource type="Resource" id="Move_roar_bite"]
@@ -232,7 +224,7 @@ script = ExtResource("2_move")
 id = &"roar_bite"
 windup = 0.7
 recover = 0.0
-pose = &"bite"
+pose = &""
 ground = 3
 size = 9.0
 width = 2.8
@@ -244,7 +236,7 @@ script = ExtResource("2_move")
 id = &"roar_sweep"
 windup = 0.75
 recover = 0.0
-pose = &"sweep"
+pose = &""
 size = 7.9
 power = 0.7
 strength = 0.9
@@ -254,12 +246,11 @@ script = ExtResource("2_move")
 id = &"rush_lash"
 windup = 0.75
 recover = 1.2
-pose = &"sweep"
+pose = &"lash"
 ground = 3
 width = 5.1
 power = 0.8
 slows = true
-shake = 0.3
 strength = 1.1
 
 [resource]
@@ -268,7 +259,6 @@ bond_material = ExtResource("7_bond")
 hook_bite = SubResource("Move_hook_bite")
 rush_lash = SubResource("Move_rush_lash")
 roar_blows = Array[ExtResource("2_move")]([SubResource("Move_roar_slam"), SubResource("Move_roar_bite"), SubResource("Move_roar_sweep")])
-fire_material = ExtResource("6_fire")
 stages = Array[float]([0.7, 0.35])
 moves = Array[ExtResource("2_move")]([SubResource("Move_chain_lunge"), SubResource("Move_chain_sweep"), SubResource("Move_binding_breath"), SubResource("Move_chain_stakes"), SubResource("Move_chain_hook"), SubResource("Move_break_leg_chain"), SubResource("Move_rush"), SubResource("Move_break_wing_chain"), SubResource("Move_dive"), SubResource("Move_demon_chains"), SubResource("Move_free_roar")])
 blow_material = ExtResource("4_blow")
