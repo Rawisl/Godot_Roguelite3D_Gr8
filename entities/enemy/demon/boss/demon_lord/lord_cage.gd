@@ -99,7 +99,7 @@ func _shut() -> void:
 		AbyssRupture.burst(get_parent(), post(i), 1.1, 4, FX_LOOK, 0.6).with_stones(3, 4).smoulder(1.0)
 		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, post(i) + Vector3.UP * 0.3, Vector3.UP, 8, FX_LOOK, 9.0, 55.0, 0.2)
 	_lord.sound(&"cage_lock", global_position)
-	_lord.feel.strike(&"cage_lock", global_position)
+	_lord.feel(&"cage_lock", true, global_position)
 	var posts: Array[Node3D] = []
 	for i in CORNERS:
 		var chain := CHAIN.instantiate() as DemonProp

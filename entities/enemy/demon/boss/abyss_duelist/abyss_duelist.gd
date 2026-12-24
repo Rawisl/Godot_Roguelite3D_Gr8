@@ -6,6 +6,9 @@ extends DemonBoss
 ## swords, a blade of force) is put down with place(), and goes when a move is cut or the boss dies.
 
 const WAVE := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_wave.tscn")
+## How the last cut of a chain is felt, and the big one before it (BossFeel).
+const CHAIN_END := &"chain_end"
+const CHAIN_BIG := &"chain_big"
 const TRAP := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_trap.tscn")
 const RING := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_ring.tscn")
 const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
@@ -162,14 +165,8 @@ func _three_cuts(m: DemonBossMove, target: Node3D) -> void:
 	last.ground = DemonBossMove.Ground.LINE
 	last.size *= own().chop_reach
 	last.width = own().chop_width
-	_make_heavy(last, 1.0)
+	last.cue = CHAIN_END
 	_chain_cut(cuts - 1, m.gap * (cuts - 1), last, target, last.pose)
-
-
-## A cut of a chain that is felt: share of the force of the chain's last.
-func _make_heavy(cut: DemonBossMove, share: float) -> void:
-	cut.shake = own().ender_shake * share
-	cut.hit_stop = own().ender_stop * share
 
 
 ## One cut on the heels of the other: the first is told in full, the rest only as long as the one before lets them, and
@@ -188,7 +185,7 @@ func _twin_flurry(m: DemonBossMove, target: Node3D) -> void:
 			cut.size *= own().big_cut_size
 			cut.power *= own().big_cut_power
 			cut.strength = minf(m.strength * 1.6, 1.6)
-			_make_heavy(cut, 1.0 if i == cuts - 1 else own().first_big_share)
+			cut.cue = CHAIN_END if i == cuts - 1 else CHAIN_BIG
 		_chain_cut(i, lands - cut.windup, cut, target, (&"cross_left" if i == cuts - 1 else &"cross_right") if is_big else &"")
 
 
@@ -269,9 +266,8 @@ func _pierce(m: DemonBossMove, target: Node3D) -> void:
 	var path: Array[DemonArea] = []
 	var dash := m.duplicate() as DemonBossMove
 	dash.power *= own().dash_power
-	# The cut after it is the heavy one.
-	dash.shake = 0.0
-	dash.hit_stop = 0.0
+	# Only the cut after it is felt: there is no such cue.
+	dash.cue = &"dash"
 	strike(0.0, dash, func() -> DemonArea:
 		var way := _way_to(target)
 		path.append(DemonArea.line(feet(), way, clear_way(way, gap_to(target) + own().pierce_past), m.width))
@@ -288,7 +284,7 @@ func _sword_wave(m: DemonBossMove, target: Node3D) -> void:
 	_tell(0.0, m, func() -> DemonArea: return _wave_ground(m, target), func(area: DemonArea) -> void:
 		var wave := WAVE.instantiate() as DuelistWave
 		place(wave, area.origin)
-		wave.told_by = m
+		wave.told_by = self
 		var blow := strike_of(m.power)
 		blow.push = m.push
 		wave.send(area.origin, area.way, own().wave_speed, area.reach, m.width * 0.5, blow, boss().blow_material, look_of_fx(),
@@ -390,7 +386,7 @@ func _spin(m: DemonBossMove, target: Node3D) -> void:
 	var turn := m.duplicate() as DemonBossMove
 	turn.windup = m.gap
 	var last := turn.duplicate() as DemonBossMove
-	_make_heavy(last, own().first_big_share)
+	last.cue = CHAIN_BIG
 	for i in m.hits - 1:
 		var now := last if i == m.hits - 2 else turn
 		strike(m.windup + m.gap * i, now, func() -> DemonArea: return _turn_ground(now, target))
@@ -479,7 +475,7 @@ func _duel(m: DemonBossMove, target: Node3D) -> void:
 		_ripple(feet() + Vector3.UP * HEART, 4.0, DUEL_LOOK))
 	beat(m.windup, func() -> void:
 		show_blow()
-		HeavyBlow.strike(self, own().ender_shake)
+		feel(&"duel")
 		for body: Node3D in [self, target]:
 			if is_instance_valid(body):
 				AbyssRupture.burst(get_parent(), body.global_position * Vector3(1.0, 0.0, 1.0), 2.0, 6, DUEL_LOOK, 0.6)
@@ -508,7 +504,7 @@ func _final_duel(m: DemonBossMove, target: Node3D) -> void:
 	beat(own().plant_windup, func() -> void:
 		show_blow()
 		_sound_blow()
-		HeavyBlow.strike(self, own().ender_shake)
+		feel(&"swords_planted")
 		_plant_swords()
 		_tie_swords(m.duration)
 		take_pose(&"gather", own().gather_raise)
@@ -582,9 +578,9 @@ func _on_sword_broken(sword: DemonProp) -> void:
 	if not channeling:
 		return
 	if not _swords.is_empty():
-		HeavyBlow.strike(self, own().parry_shake)
+		feel(&"sword_broken")
 		return
-	HeavyBlow.strike(self, own().break_shake, own().break_stop)
+	feel(&"swords_gone")
 	# Only the move is lost: it fights on at once.
 	_end_channel()
 	_drop_pose()
@@ -860,7 +856,7 @@ func _show_parry() -> void:
 	_ripple(at, 3.2)
 	AbyssFlash.light(get_parent(), at, look_of_fx(), 7.0, 5.0, 0.2)
 	_model().jolt(1.0)
-	HeavyBlow.strike(self, own().parry_shake, own().parry_stop)
+	feel(&"parry")
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, way + Vector3.UP * 0.35, 26, look_of_fx(), 13.0, 48.0)
 
 
@@ -945,7 +941,7 @@ func _start_armor_break_transition() -> void:
 	if not breaks:
 		return
 	_model().stagger(_transition_timer)
-	HeavyBlow.strike(self, own().break_shake, own().break_stop)
+	feel(&"armour")
 	var chest := feet() + Vector3.UP * HEART
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, chest, Vector3.UP - _facing() * 0.4, 34, look_of_fx(), 11.0, 75.0, 0.9)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, chest, Vector3.UP, 24, look_of_fx(), 9.0, 80.0, 0.6)
@@ -962,7 +958,7 @@ func _on_transition_finished() -> void:
 	AbyssFire.rise(get_parent(), feet(), 5.0, 1.5, look_of_fx(), 0.7)
 	AbyssShock.roll(get_parent(), feet() + Vector3.UP * 0.05, 5.0, look_of_fx(), 1.0, 0.4)
 	AbyssFlash.light(get_parent(), feet() + Vector3.UP * 2.5, look_of_fx(), 12.0, 5.0, 0.5)
-	HeavyBlow.strike(self, own().ender_shake)
+	feel(&"rage")
 
 
 func _on_stage(new_stage: int) -> void:
@@ -980,7 +976,7 @@ func _play_death_anim() -> void:
 	_drop_charges()
 	var fall := DuelistFall.new()
 	get_parent().add_child(fall)
-	fall.begin(self, model, look_of_fx(), own())
+	fall.begin(self, model, look_of_fx())
 #endregion
 
 

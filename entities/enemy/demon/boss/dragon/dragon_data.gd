@@ -22,8 +22,3 @@ extends DemonBossData
 @export var landing_size: float = 5.0
 @export var landing_windup: float = 0.8
 @export var landing_power: float = 1.2
-
-@export_group("Feel")
-## Hit stops and camera shakes of its blows. The cues every dragon has: breath_start, breath (a rumble), breath_hit, take_off,
-## landing.
-@export var feel: BossFeel

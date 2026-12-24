@@ -1,39 +1,100 @@
-[gd_resource type="Resource" script_class="LordFeelData" format=3 uid="uid://dtmdr73343d51"]
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://dtmdr73343d51"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_feel_data.gd" id="1"]
+[ext_resource type="Script" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_heavy"]
+script = ExtResource("2_cue")
+stop_ground = 0.0375
+stop_hit = 0.075
+stop_after = 0.035
+shakes = PackedFloat32Array(0.45)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_huge"]
+script = ExtResource("2_cue")
+stop_ground = 0.0525
+stop_hit = 0.105
+stop_after = 0.035
+shakes = PackedFloat32Array(0.6, 0.18)
+shake_times = PackedFloat32Array(0, 0.24)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_medium"]
+script = ExtResource("2_cue")
+stop_ground = 0.0225
+stop_hit = 0.045
+stop_after = 0.035
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_heavy_only_as_it_hits"]
+script = ExtResource("2_cue")
+stop_hit = 0.075
+stop_after = 0.035
+shakes = PackedFloat32Array(0.45)
+shake_times = PackedFloat32Array()
+heavy = true
+miss_share = 0.0
+
+[sub_resource type="Resource" id="Cue_light"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.35)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_final"]
+script = ExtResource("2_cue")
+stop_ground = 0.07
+stop_hit = 0.14
+stop_after = 0.035
+shakes = PackedFloat32Array(0.75, 0.25)
+shake_times = PackedFloat32Array(0, 0.24)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_medium_only_as_it_hits"]
+script = ExtResource("2_cue")
+stop_hit = 0.045
+stop_after = 0.035
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+miss_share = 0.0
 
 [resource]
-script = ExtResource("1")
-beats = Dictionary[StringName, int]({
-&"abyss_eye": 2,
-&"armour_burst": 3,
-&"armour_crack": 1,
-&"armour_stomp": 2,
-&"black_apocalypse": 2,
-&"body_opens": 2,
-&"cage_bolt_1": 0,
-&"cage_bolt_2": 1,
-&"cage_bolt_3": 2,
-&"cage_lock": 1,
-&"death_burns": 3,
-&"death_falls": 2,
-&"death_knees": 0,
-&"death_struck": 4,
-&"dragon_pass": 1,
-&"great_cleave": 2,
-&"lord_chain": 1,
-&"pounce": 3,
-&"ruin_blast": 1,
-&"ruin_landing": 2,
-&"ruin_last": 4,
-&"shade_black": 2,
-&"throne_of_fire": 3,
-&"wide_sweep": 1,
-&"wing_dash": 0,
-&"wing_glide": 1,
-&"wings_out": 2
+script = ExtResource("1_feel")
+cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"abyss_eye": SubResource("Cue_heavy"),
+&"armour_burst": SubResource("Cue_huge"),
+&"armour_crack": SubResource("Cue_medium"),
+&"armour_stomp": SubResource("Cue_heavy"),
+&"armour_stomp_end": SubResource("Cue_huge"),
+&"black_apocalypse": SubResource("Cue_heavy_only_as_it_hits"),
+&"body_opens": SubResource("Cue_heavy"),
+&"cage_bolt_1": SubResource("Cue_light"),
+&"cage_bolt_2": SubResource("Cue_medium"),
+&"cage_bolt_3": SubResource("Cue_heavy"),
+&"cage_lock": SubResource("Cue_medium"),
+&"death_burns": SubResource("Cue_huge"),
+&"death_falls": SubResource("Cue_heavy"),
+&"death_knees": SubResource("Cue_light"),
+&"death_struck": SubResource("Cue_final"),
+&"dragon_pass": SubResource("Cue_medium"),
+&"great_cleave": SubResource("Cue_heavy"),
+&"great_cleave_end": SubResource("Cue_huge"),
+&"lord_chain": SubResource("Cue_medium_only_as_it_hits"),
+&"lord_chain_end": SubResource("Cue_heavy_only_as_it_hits"),
+&"pounce": SubResource("Cue_huge"),
+&"ruin_blast": SubResource("Cue_medium"),
+&"ruin_landing": SubResource("Cue_heavy"),
+&"ruin_last": SubResource("Cue_final"),
+&"shade_black": SubResource("Cue_heavy_only_as_it_hits"),
+&"throne_of_fire": SubResource("Cue_huge"),
+&"throne_of_fire_end": SubResource("Cue_final"),
+&"wide_sweep": SubResource("Cue_medium_only_as_it_hits"),
+&"wide_sweep_end": SubResource("Cue_heavy_only_as_it_hits"),
+&"wing_dash": SubResource("Cue_light"),
+&"wing_glide": SubResource("Cue_medium_only_as_it_hits"),
+&"wings_out": SubResource("Cue_heavy")
 })
-needs_hit = Array[StringName]([&"black_apocalypse", &"lord_chain", &"shade_black", &"wide_sweep", &"wing_glide"])
-shake = PackedFloat32Array(0.35, 0.5, 0.45, 0.6, 0.75)
-hit_stop = PackedFloat32Array(0, 0.045, 0.075, 0.105, 0.14)
-aftershock = PackedFloat32Array(0, 0, 0, 0.18, 0.25)
+far_share = 0.0
+ground_stop_reach = 20.0

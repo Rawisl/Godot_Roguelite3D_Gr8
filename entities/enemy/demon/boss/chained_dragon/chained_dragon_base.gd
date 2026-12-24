@@ -15,6 +15,8 @@ const GROUND: Dictionary[StringName, Array] = {
 	&"hook_bite": [5, 0.9, 5, 8], &"break_leg_chain": [22, 1.5, 14, 22], &"rush": [7, 1.35, 3, 5], &"rush_lash": [0, 0.0, 6, 9],
 	&"break_wing_chain": [8, 1.1, 8, 14], &"dive": [24, 1.7, 16, 26], &"roar_slam": [6, 1.1, 5, 8], &"roar_bite": [2, 0.7, 3, 5], &"roar_sweep": [4, 0.8, 4, 8],
 }
+## Trauma of a blow on the ground from which on it lights up the ground too.
+const LIT_FROM := 0.35
 ## Metres left between its middle and the commander when it stops before it, or hauls it in.
 const JAW_ROOM := 3.9
 
@@ -29,7 +31,6 @@ var _voice: VOICE
 var _body: ChainedDragonModel
 ## The blow that lands right now: a move may strike with the numbers of another.
 var _landing: DemonBossMove
-var _feel: DragonFeel
 
 
 ## The numbers of its own; plain defaults for one built without them.
@@ -66,13 +67,6 @@ func sound(cue: StringName, pitch: float = 1.0) -> void:
 	_voice.play_cue(cue, pitch)
 
 
-## The camera and the game feel a blow or beat: see DragonFeel.
-func weigh(cue: StringName, hit: bool = false, gain: float = 1.0) -> void:
-	if _feel == null:
-		_feel = DragonFeel.new(self)
-	_feel.weigh(cue, hit, gain)
-
-
 func _tick_move(delta: float) -> void:
 	super(delta)
 	if move != null and _each_tick.is_valid():
@@ -83,9 +77,12 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	_landing = m
 	var bled := super(area, m, power)
 	_landing = null
-	# The later rounds of a move come harder than its first.
-	weigh(m.id, bled, m.strength / move.strength if move != null and move.id == m.id else 1.0)
 	return bled
+
+
+## The later rounds of a move come harder than its first.
+func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
+	feel(m.id, bled, middle_of(area), m.strength / move.strength if move != null and move.id == m.id else 1.0)
 
 
 ## Part of a blow that lasts: hits whoever the blow has not hit yet.
@@ -95,7 +92,7 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> void:
 	blow.spared.append_array(blow.land_in(get_tree(), area))
 	burst(area)
 	if who != null and _hero_hp(who) < before:
-		weigh(m.id, true)
+		feel(m.id, true)
 		_afflict(who, m)
 
 
@@ -143,11 +140,12 @@ func burst(area: DemonArea) -> void:
 	var impact := IronImpact.strike(get_parent(), area, look_of_fx(), m.strength).stones(ground[2], ground[3])
 	if ground[0] > 0:
 		impact.spikes(ground[0], ground[1])
-	if own().weight_of(m.id, false) >= 2:
+	var cue := own().feel.find_cue(m.id) if own().feel != null else null
+	if cue != null and cue.strength(false) >= LIT_FROM:
 		impact.light()
 
 
-## Only the sound: how hard it is felt depends on whether it hit (weigh).
+## Only the sound: how hard it is felt depends on whether it hit (_feel_blow).
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
 

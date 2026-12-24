@@ -52,7 +52,6 @@ class Piece:
 var _boss: DemonBoss
 var _model: AbyssDuelistModel
 var _look: DemonFxLook
-var _numbers: AbyssDuelistData
 var _age := 0.0
 var _next := 0
 var _ground := 0.0
@@ -66,12 +65,11 @@ var _glow: MeshInstance3D
 
 
 ## In the tree beside the boss already.
-func begin(boss: DemonBoss, model: AbyssDuelistModel, look: DemonFxLook, numbers: AbyssDuelistData) -> void:
+func begin(boss: DemonBoss, model: AbyssDuelistModel, look: DemonFxLook) -> void:
 	name = "DuelistFall"
 	_boss = boss
 	_model = model
 	_look = look
-	_numbers = numbers
 	_middle = boss.feet()
 	_ground = _middle.y
 	_play_beats()
@@ -102,7 +100,7 @@ func _play_beats() -> void:
 #region Beats
 func _throw_back() -> void:
 	_model.fall()
-	HeavyBlow.strike(_boss, _numbers.break_shake, _numbers.death_stop)
+	_boss.feel(&"death_blow")
 	var chest := _model.breast()
 	var back := -_model.global_basis.z
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, chest, back + Vector3.UP * 0.7, 26, _look, 10.0, 50.0, 0.6)
@@ -139,7 +137,7 @@ func _drive_in() -> void:
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, Vector3.UP, 16, _look, 8.0, 60.0, 0.2)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, at, Vector3.UP, 5, _look, 2.0, 80.0, 0.8)
 	AbyssFlash.light(get_parent(), at + Vector3.UP, _look, 7.0, 3.0, 0.25)
-	HeavyBlow.strike(_boss, _numbers.ender_shake)
+	_boss.feel(&"death_plant")
 
 
 ## The light lifts it off its sword, and draws in all round before it breaks.
@@ -165,7 +163,7 @@ func _fly_apart() -> void:
 	AbyssSparks.throw(level, AbyssSparks.Kind.CHIP, chest, Vector3.UP, 30, _look, 13.0, 75.0, 0.8)
 	AbyssSparks.throw(level, AbyssSparks.Kind.EMBER, chest, Vector3.UP, 26, _look, 14.0, 90.0, 0.6)
 	AbyssSparks.throw(level, AbyssSparks.Kind.SMOKE, chest, Vector3.UP, 8, _look, 4.0, 60.0, 1.4)
-	HeavyBlow.strike(_boss, _numbers.apart_shake, _numbers.apart_stop)
+	_boss.feel(&"death_apart")
 	if is_instance_valid(_boss):
 		_boss.queue_free()
 #endregion

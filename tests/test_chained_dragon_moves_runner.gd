@@ -298,7 +298,7 @@ func test_feel() -> void:
 	var hit := await _felt(&"chain_sweep", 4.0, 1, false)
 	var miss := await _felt(&"chain_sweep", 4.0, 1, true)
 	assert_true(hit.stops == 2 and miss.stops == 0, "each round of the sweep that hits holds the game, a dodged one does not (%d, %d)" % [hit.stops, miss.stops])
-	assert_true(hit.source == &"skill_impact" and miss.shakes.size() == 2 and _hardest(hit) > _hardest(miss) + 0.05, "and shakes harder (%.2f, %.2f)" % [_hardest(hit), _hardest(miss)])
+	assert_true(hit.source == BossFeelPlayer.HEAVY and miss.shakes.size() == 2 and _hardest(hit) > _hardest(miss) + 0.05, "and shakes harder (%.2f, %.2f)" % [_hardest(hit), _hardest(miss)])
 	assert_true(miss.shakes.size() == 2 and miss.shakes[1][1] > miss.shakes[0][1], "the second round comes harder than the first")
 	var dive := await _felt(&"dive", 8.0, 3, true)
 	assert_true(dive.stops == 1 and dive.shakes[0][1] < _hardest(dive), "a dive holds the game even dodged, after the lighter beat of its leap")
@@ -310,13 +310,13 @@ func test_feel() -> void:
 	var listen := func(strength: float, _source: StringName) -> void: sent[0] += strength
 	EventBus.screen_shake_requested.connect(listen)
 	for i in 4:
-		boss.weigh(&"dive")
-	assert_true(is_equal_approx(sent[0], boss.own().weight_shakes[3]), "four at once shake no harder than one (%.2f)" % sent[0])
+		boss.feel(&"dive")
+	assert_true(is_equal_approx(sent[0], boss.own().feel.find_cue(&"dive").strength(false)), "four at once shake no harder than one (%.2f)" % sent[0])
 	await get_tree().create_timer(1.0, true, false, true).timeout
 	GameState._settings[&"reduce_flash"] = true
 	sent[0] = 0.0
-	boss.weigh(&"dive", true)
-	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(sent[0], boss.own().weight_shakes[4] * boss.own().calm_shake), "reduced flashing: no stop, half the shake")
+	boss.feel(&"dive", true)
+	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(sent[0], boss.own().feel.find_cue(&"dive").strength(true) * boss.own().feel.reduced_share), "reduced flashing: no stop, half the shake")
 	GameState._settings.erase(&"reduce_flash")
 	EventBus.screen_shake_requested.disconnect(listen)
 	await clean()

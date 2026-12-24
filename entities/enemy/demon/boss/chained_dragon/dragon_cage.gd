@@ -88,7 +88,7 @@ func _on_broken(index: int) -> void:
 		for i in 7:
 			spots.append(_spots[index] + Vector3.UP * (0.3 + 0.16 * i))
 		_dragon.fling_links(spots, Vector3.UP * 3.0, 3.5)
-		_dragon.weigh(&"stake_broken", true)
+		_dragon.feel(&"stake_broken", true)
 
 
 ## A chain that lost one of its stakes hangs from the other and lies on the ground, cold.

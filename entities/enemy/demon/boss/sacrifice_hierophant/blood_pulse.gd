@@ -92,7 +92,7 @@ func _strike() -> void:
 	var gap := DemonBoss._flat_length(who.global_position - global_position)
 	if gap >= inner(_step) and gap <= inner(_step + 1):
 		if _priest.blast_hero(who, _move, _priest.sacrifice_factor()):
-			_priest.feel(_move.id, who.global_position, true)
+			_priest.feel(_move.id, true, who.global_position)
 
 
 func _run_front() -> void:

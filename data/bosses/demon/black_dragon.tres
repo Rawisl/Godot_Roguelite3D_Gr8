@@ -5,8 +5,8 @@
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/black_dragon_fire.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/black_dragon_ground.tres" id="5_pool"]
-[ext_resource type="Resource" uid="uid://ynuwkm24ng2j" path="res://art/vfx/demon/looks/dragonfire.tres" id="6_look"]
-[ext_resource type="Script" path="res://common/blow_feel.gd" id="7_feel"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/dragonfire.tres" id="6_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/black_dragon_feel.tres" id="20_feel"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
@@ -223,158 +223,13 @@ power = 0.8
 strength = 0.8
 pool_power = 0.15
 
-[sub_resource type="Resource" id="Feel_claw"]
-script = ExtResource("7_feel")
-stop_hit = 0.07
-shake = 0.32
-push = 0.32
-
-[sub_resource type="Resource" id="Feel_bite"]
-script = ExtResource("7_feel")
-stop_hit = 0.1
-shake = 0.36
-push = 0.42
-lift = -0.1
-beats = PackedVector2Array(0.26, 0.2)
-
-[sub_resource type="Resource" id="Feel_tail"]
-script = ExtResource("7_feel")
-stop_hit = 0.09
-shake = 0.38
-push = 0.42
-
-[sub_resource type="Resource" id="Feel_wing_beat"]
-script = ExtResource("7_feel")
-stop_hit = 0.04
-shake = 0.32
-push = 0.5
-beats = PackedVector2Array(0.17, 0.24)
-
-[sub_resource type="Resource" id="Feel_black_breath"]
-script = ExtResource("7_feel")
-stop_hit = 0.05
-shake = 0.4
-push = 0.3
-beats = PackedVector2Array(0.45, 0.26, 1, 0.2)
-
-[sub_resource type="Resource" id="Feel_fire_nova"]
-script = ExtResource("7_feel")
-stop_hit = 0.07
-shake = 0.46
-lift = -0.4
-beats = PackedVector2Array(0.3, 0.24)
-
-[sub_resource type="Resource" id="Feel_nova_landing"]
-script = ExtResource("7_feel")
-stop_hit = 0.12
-stop_ground = 0.05
-shake = 0.55
-heavy = true
-lift = -0.65
-beats = PackedVector2Array(0.28, 0.26)
-
-[sub_resource type="Resource" id="Feel_fire_sweep"]
-script = ExtResource("7_feel")
-stop_hit = 0.06
-shake = 0.34
-push = 0.22
-
-[sub_resource type="Resource" id="Feel_slice"]
-script = ExtResource("7_feel")
-stop_hit = 0.06
-push = 0.12
-
-[sub_resource type="Resource" id="Feel_dark_roar"]
-script = ExtResource("7_feel")
-stop_hit = 0.06
-shake = 0.42
-lift = 0.4
-beats = PackedVector2Array(0.14, 0.3, 0.3, 0.26, 0.46, 0.22, 0.62, 0.16)
-
-[sub_resource type="Resource" id="Feel_landing"]
-script = ExtResource("7_feel")
-stop_hit = 0.14
-stop_ground = 0.06
-shake = 0.66
-heavy = true
-lift = -0.8
-beats = PackedVector2Array(0.28, 0.32, 0.5, 0.18)
-
-[sub_resource type="Resource" id="Feel_meteor"]
-script = ExtResource("7_feel")
-stop_hit = 0.05
-shake = 0.3
-lift = -0.2
-
-[sub_resource type="Resource" id="Feel_meteor_small"]
-script = ExtResource("7_feel")
-stop_hit = 0.03
-shake = 0.14
-lift = -0.08
-
-[sub_resource type="Resource" id="Feel_chase_fire"]
-script = ExtResource("7_feel")
-stop_hit = 0.05
-shake = 0.32
-push = 0.15
-lift = -0.2
-
-[sub_resource type="Resource" id="Feel_armour"]
-script = ExtResource("7_feel")
-stop_ground = 0.11
-shake = 0.3
-push = -0.4
-lift = 0.15
-beats = PackedVector2Array(0.3, 0.24)
-
-[sub_resource type="Resource" id="Feel_death_fall"]
-script = ExtResource("7_feel")
-stop_ground = 0.12
-shake = 0.7
-heavy = true
-lift = -0.85
-beats = PackedVector2Array(0.3, 0.34, 0.55, 0.18)
-
-[sub_resource type="Resource" id="Feel_death_burst"]
-script = ExtResource("7_feel")
-stop_ground = 0.12
-shake = 0.62
-heavy = true
-lift = 0.6
-beats = PackedVector2Array(0.24, 0.24)
-
-[sub_resource type="Resource" id="Feel_struck"]
-script = ExtResource("7_feel")
-stop_ground = 0.05
-shake = 0.16
-push = 0.2
-
 [resource]
 script = ExtResource("1_data")
-feel = Dictionary[StringName, ExtResource("7_feel")]({
-&"claw": SubResource("Feel_claw"),
-&"bite": SubResource("Feel_bite"),
-&"tail": SubResource("Feel_tail"),
-&"wing_beat": SubResource("Feel_wing_beat"),
-&"black_breath": SubResource("Feel_black_breath"),
-&"fire_nova": SubResource("Feel_fire_nova"),
-&"nova_landing": SubResource("Feel_nova_landing"),
-&"fire_sweep": SubResource("Feel_fire_sweep"),
-&"slice": SubResource("Feel_slice"),
-&"dark_roar": SubResource("Feel_dark_roar"),
-&"landing": SubResource("Feel_landing"),
-&"meteor": SubResource("Feel_meteor"),
-&"meteor_small": SubResource("Feel_meteor_small"),
-&"chase_fire": SubResource("Feel_chase_fire"),
-&"armour": SubResource("Feel_armour"),
-&"death_fall": SubResource("Feel_death_fall"),
-&"death_burst": SubResource("Feel_death_burst"),
-&"struck": SubResource("Feel_struck")
-})
 moves = Array[ExtResource("2_move")]([SubResource("Move_claw"), SubResource("Move_tail"), SubResource("Move_black_breath"), SubResource("Move_fire_nova"), SubResource("Move_fire_sweep"), SubResource("Move_fire_orbs"), SubResource("Move_wing_beat"), SubResource("Move_landing"), SubResource("Move_dark_roar"), SubResource("Move_bite"), SubResource("Move_fire_rain"), SubResource("Move_chase_fire")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("6_look")
+feel = ExtResource("20_feel")
 armor_hp = 520
 core_hp = 780
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body"), SubResource("Hurt_head"), SubResource("Hurt_tail")])

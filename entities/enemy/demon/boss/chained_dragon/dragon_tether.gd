@@ -83,7 +83,7 @@ func plant() -> void:
 	global_position = spot
 	IronImpact.strike(get_parent(), DemonArea.circle(spot, 1.5), _dragon.look_of_fx(), 0.7).stones(4, 6).sparks(8, spot + Vector3.UP * 0.4)
 	_dragon.sound(&"stake_drive", 0.8)
-	_dragon.weigh(&"anchor_planted")
+	_dragon.feel(&"anchor_planted")
 
 
 func uproot() -> void:
@@ -113,7 +113,7 @@ func _give_way() -> void:
 	AbyssRupture.burst(get_parent(), global_position * Vector3(1.0, 0.0, 1.0), 1.5 + 0.9 * wanted, 5 + wanted, look, 0.5 + 0.2 * wanted) \
 			.made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(2 * wanted, 3 * wanted).smoulder(1.0)
 	IronDust.puff(get_parent(), IronDust.Kind.RISING, global_position, 1.4, 6 + 3 * wanted, look, 1.8)
-	_dragon.weigh(&"anchor_gives", false, 0.8 + 0.2 * wanted)
+	_dragon.feel(&"anchor_gives", false, Vector3.INF, 0.8 + 0.2 * wanted)
 
 
 func _trail(delta: float) -> void:

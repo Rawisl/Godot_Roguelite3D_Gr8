@@ -27,11 +27,6 @@ extends DemonBossData
 @export var chase_speed: float = 4.6
 @export var chase_turn_deg: float = 130.0
 
-@export_group("Feel")
-## Blow -> how it is felt. By the id of its move, or: nova_landing, slice (each part of the sweep), meteor, meteor_small,
-## armour (its armour breaks), death_fall, death_burst, and struck for a heavy cut of the commander's own that it takes.
-@export var feel: Dictionary[StringName, BlowFeel] = {}
-
 @export_group("Breath")
 ## Degrees its head follows the commander to each side, how fast it turns at most, and how fast it gets up to that and
 ## down from it, in degrees a second each second.

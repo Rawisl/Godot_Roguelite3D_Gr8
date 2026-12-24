@@ -54,13 +54,13 @@ func _lay_out() -> void:
 	_at(0.35, func() -> void: BroodFire.rise(level, _nest(), 3.2, 1.3, LOOK, 0.9))
 	_at(FIRST_FALL, func() -> void:
 		_come_down(_body.mark("ArmR").global_position, 0.7)
-		_queen.feel.play(&"first_fall"))
+		_queen.feel(&"first_fall"))
 	_at(1.35, func() -> void:
 		_body.light_up("Maw", 0.0)
 		_body.light_up("Rim", 0.5))
 	_at(LAST_FALL, func() -> void:
 		_come_down(_body.global_position, 1.25)
-		_queen.feel.play(&"last_fall"))
+		_queen.feel(&"last_fall"))
 	# Her head comes down last, and her last breath goes out of it.
 	_at(LAST_FALL + 0.3, func() -> void:
 		var mouth := _body.mark("Mouth").global_position
@@ -78,7 +78,7 @@ func _lay_out() -> void:
 		BroodRibbon.arc(level, at * Vector3(1.0, 0.0, 1.0) + Vector3.UP * 0.3, Vector3.BACK, 7.0, 360.0, LOOK, 2.4, 0.7, 0.9).as_veil(0.2).timed(0.05, 0.1, 0.6)
 		AbyssSparks.throw(level, AbyssSparks.Kind.MOTE, at, Vector3.UP, 26, LOOK, 5.0, 70.0, 2.0)
 		AbyssSparks.throw(level, AbyssSparks.Kind.SMOKE, at, Vector3.UP, 12, LOOK, 4.0, 60.0, 2.0)
-		_queen.feel.play(&"last_light"))
+		_queen.feel(&"last_light"))
 
 
 func _at(second: float, what: Callable) -> void:

@@ -23,7 +23,7 @@ const STAND_TIME := 0.62
 @export var strength: float = 1.0
 
 var _strike: DemonStrike
-var _move: DemonBossMove
+var _layer: DemonBoss
 var _area: DemonArea
 var _trigger := 0.0
 var _arm := 0.0
@@ -43,7 +43,7 @@ func lay(layer: DemonBoss, m: DemonBossMove, numbers: AbyssDuelistData) -> void:
 	_area = DemonArea.circle(position * Vector3(1.0, 0.0, 1.0), m.size)
 	_strike = layer.strike_of(m.power)
 	_strike.push = m.push
-	_move = m
+	_layer = layer
 	_trigger = numbers.trap_trigger
 	_arm = numbers.trap_arm
 	_arm_time = maxf(_arm, 0.01)
@@ -94,9 +94,11 @@ func _is_stepped_on() -> bool:
 
 
 func _blow_up() -> void:
-	var hp := HeavyBlow.hero_hp(get_tree())
+	var has_layer := is_instance_valid(_layer)
+	var hp := _layer._hero_hp(_layer.hero()) if has_layer else 0
 	_strike.land_in(get_tree(), _area)
-	HeavyBlow.of_move(_move, self, HeavyBlow.hero_hp(get_tree()) < hp)
+	if has_layer:
+		_layer.feel(&"backstep_trap", _layer._hero_hp(_layer.hero()) < hp, global_position)
 	_strike = null
 	_set_off = false
 	_break_out()

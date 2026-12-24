@@ -84,7 +84,7 @@ func count_hit() -> void:
 
 func _break() -> void:
 	_priest.sound(&"seal_break", global_position)
-	_priest.feel(&"seal_broken", global_position, true)
+	_priest.feel(&"seal_broken", true, global_position)
 	BloodSpray.throw(get_parent(), BloodSpray.Kind.DROP, global_position + Vector3.UP * 0.3, Vector3.UP, 14, _priest.look_of_fx(), 5.0, 80.0, _move.size * 0.5)
 	var pieces := RITE_RING.instantiate() as MeshInstance3D
 	pieces.name = "BrokenSeal"
@@ -115,7 +115,7 @@ func _go_off() -> void:
 	BloodSpray.throw(world, BloodSpray.Kind.DROP, at + Vector3.UP * BURST_HEIGHT, Vector3.UP, 16, look, 7.0, 70.0, 0.3)
 	BloodPuddle.lay(world, at, _move.size * 0.7, look, 2.4)
 	_priest.sound(&"seal_burst", at)
-	_priest.feel(_move.id, at, bled)
+	_priest.feel(_move.id, bled, at)
 	queue_free()
 
 
@@ -137,7 +137,7 @@ func _show(delta: float) -> void:
 	if pulled > 0.0 and not _collapsing:
 		_collapsing = true
 		_priest.sound(&"seal_collapse", global_position)
-		_priest.feel(&"seal_collapse", global_position)
+		_priest.feel(&"seal_collapse", false, global_position)
 		BloodSpray.gather(get_parent(), BloodSpray.Kind.DROP, global_position + Vector3.UP * 0.5, _move.size, COLLAPSE * 1.4, 16, _priest.look_of_fx(), true)
 	var wide := _move.size * 2.0 * _width * lerpf(1.0, 0.55, pulled * pulled)
 	_circle.scale = Vector3(wide, 1.0, wide)

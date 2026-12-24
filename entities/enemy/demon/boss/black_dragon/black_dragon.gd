@@ -220,7 +220,7 @@ func _follow_breath(m: DemonBossMove, target: Node3D) -> void:
 		_douse_all_but_maw()
 		_sfx.play(&"black_breath_hit")
 		_sfx.pour(m.duration)
-		_feel(&"black_breath", warned[0].origin, warned[0].way, false)
+		feel(&"black_breath", false, warned[0].origin, 1.0, warned[0].way)
 		_pour(warned[0], m.duration, 1.0)
 		_sear = DragonSear.lay(get_parent(), warned[0])
 		_shown.append(_sear)
@@ -350,7 +350,7 @@ func _fire_nova(m: DemonBossMove, target: Node3D) -> void:
 		blow.push = dragon().nova_landing_push
 		var hurt := _hurts_hero(blow, warned[0])
 		_sfx.play(&"landing_hit")
-		_feel(&"nova_landing", warned[0].origin, Vector3.ZERO, hurt)
+		feel(&"nova_landing", hurt, warned[0].origin)
 		_crash(warned[0]))
 	beat(over + AFTERSHOCK, func() -> void: _sfx.play(&"aftershock"))
 	hold(over + m.recover)
@@ -396,7 +396,7 @@ func _fire_sweep(m: DemonBossMove) -> void:
 			blow.spared = burnt
 			var hp := _hero_hp(hero())
 			burnt.append_array(blow.land_in(get_tree(), area))
-			_feel(&"fire_sweep" if i == 0 else &"slice", area.origin + area.way * 5.0, area.way, _hero_hp(hero()) < hp)
+			feel(&"fire_sweep" if i == 0 else &"slice", _hero_hp(hero()) < hp, area.origin + area.way * 5.0, 1.0, area.way)
 			_pour(area, SLICE_TIME, SLICE_FILL)
 			DragonFlame.burst(get_parent(), area.origin + area.way * area.reach * 0.72, 2.2, 0.8, look_of_fx(), 0.5)
 			lay_pool(area, m, dragon().last_sweep_pool if whole else -1.0)
@@ -637,7 +637,7 @@ func _on_struck(_amount: int, info: DamageInfo) -> void:
 	if _body != null:
 		_body.flinch(way, 1.0 if heavy or info.heavy_number else 0.45)
 	if heavy and move_is_open():
-		_feel(&"struck", feet(), way, false)
+		feel(&"struck", false, feet(), 1.0, way)
 
 
 ## Whether a stop now takes nothing from a blow of its own that is about to fall.
@@ -653,7 +653,7 @@ func _start_armor_break_transition() -> void:
 		return
 	_body.act(&"broken", BROKEN_TIME)
 	_sfx.play(&"rage")
-	_feel(&"armour", feet(), _facing(), false)
+	feel(&"armour", false, feet(), 1.0, _facing())
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, _body.mark("Heart").global_position, _facing() + Vector3.UP, _more(18), CLAW_LOOK, 12.0, 70.0, 1.0)
 	DragonRing.roll(get_parent(), feet() + Vector3.UP * 0.05, 6.0, CLAW_LOOK, 1.0, 0.5)
 #endregion
@@ -718,16 +718,13 @@ func burst(_area: DemonArea) -> void:
 	pass
 
 
-## What a blow sounds like is with its picture, how it is felt in _feel().
+## What a blow sounds like is with its picture.
 func _sound_blow() -> void:
 	pass
 
 
-## A blow of its own: felt once, however many it hits, the harder when the commander is hurt.
-func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	var bled := super(area, m, power)
-	_feel(m.id, area.origin + (Vector3.ZERO if area.shape == DemonArea.Shape.CIRCLE else area.way * minf(area.reach * 0.5, 5.0)), _way_of_blow(m, area), bled)
-	return bled
+func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
+	feel(m.id, bled, middle_of(area), 1.0, _way_of_blow(m, area))
 
 
 ## Where a blow shoves whoever sees it: claws and tail along their stroke, the rest straight ahead.
@@ -740,33 +737,8 @@ func _way_of_blow(m: DemonBossMove, area: DemonArea) -> Vector3:
 	return area.way if area.shape != DemonArea.Shape.CIRCLE else _facing()
 
 
-## Plays how a blow is felt: the shove and the shake now, the stop an instant later when its picture stands, the rest of
-## the beats after that. See BlackDragonData.feel.
-func _feel(blow: StringName, at: Vector3, way: Vector3, hurt: bool) -> void:
-	var felt: BlowFeel = dragon().feel.get(blow)
-	if felt == null:
-		return
-	felt.strike(at, way, hero())
-	var share := BlowFeel.share_at(at, hero())
-	if move == null:
-		_feel_later(felt, share, hurt)
-		return
-	beat(move_time + felt.stop_after, func() -> void: felt.hold(hurt))
-	for later in felt.beats:
-		beat(move_time + later.x, func() -> void: felt.shake_by(later.y * share * BlowFeel.calm()))
-
-
-## The same with no move to keep the time: its death, its armour.
-func _feel_later(felt: BlowFeel, share: float, hurt: bool) -> void:
-	var clock := create_tween()
-	clock.tween_interval(felt.stop_after)
-	clock.tween_callback(felt.hold.bind(hurt))
-	for later in felt.beats:
-		create_tween().tween_callback(felt.shake_by.bind(later.y * share * BlowFeel.calm())).set_delay(later.x)
-
-
 func _on_meteor(at: Vector3, large: bool, hurt: bool) -> void:
-	_feel(&"meteor" if large else &"meteor_small", at, Vector3.ZERO, hurt)
+	feel(&"meteor" if large else &"meteor_small", hurt, at)
 
 
 func _hurts_hero(blow: DemonStrike, area: DemonArea) -> bool:
@@ -1210,7 +1182,7 @@ func _break_open(at: String) -> void:
 func _hit_the_ground() -> void:
 	var level := get_parent()
 	_sfx.play(&"death_fall")
-	_feel(&"death_fall", feet(), Vector3.ZERO, false)
+	feel(&"death_fall")
 	DragonRift.burst(level, feet() + _facing() * 1.0, 6.0, 9, CLAW_LOOK, 1.2).with_stones(10, 14).smoulder(DEATH_BURN + 0.6)
 	DragonRing.roll(level, feet() + Vector3.UP * 0.05, 8.0, CLAW_LOOK, 1.0, 0.5)
 	for i in 6:
@@ -1239,7 +1211,7 @@ func _burst_heart() -> void:
 	var level := get_parent()
 	var at := _body.mark("Heart").global_position
 	var ground := at * Vector3(1.0, 0.0, 1.0)
-	_feel(&"death_burst", ground, Vector3.ZERO, false)
+	feel(&"death_burst", false, ground)
 	AbyssFlash.light(level, at, CLAW_LOOK, 16.0, 8.0, 0.6)
 	DragonHaze.ring(level, at, 16.0, 0.5, 0.03)
 	for i in 2:

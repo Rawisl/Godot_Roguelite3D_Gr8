@@ -669,7 +669,7 @@ func _break_wing(m: DemonBossMove, target: Node3D) -> void:
 		beat(m.windup * (0.45 + 0.17 * i), func() -> void:
 			var at := _on_strap(randf(), i % 2)
 			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, Vector3.UP, 7, look_of_fx(), 7.0, 65.0, 0.4)
-			weigh(&"strap_gives", false, 0.8 + 0.2 * i))
+			feel(&"strap_gives", false, Vector3.INF, 0.8 + 0.2 * i))
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void:
 		wings_free = true
 		_due.erase(m.id)
@@ -694,7 +694,7 @@ func _on_strap(share: float, round_of: int) -> Vector3:
 ## A stroke of the wings: the dust is blown out from under it to both sides.
 func _flap(strength: float) -> void:
 	sound(&"wing_flap_heavy", randf_range(0.92, 1.06))
-	weigh(&"flap", false, strength)
+	feel(&"flap", false, Vector3.INF, strength)
 	IronWave.roll(get_parent(), feet() + Vector3.UP * 0.08, FLAP_REACH * strength, _wind_look(), 0.35, 0.5, 0.0).cold()
 	var aside := _facing().cross(Vector3.UP)
 	for way: Vector3 in [aside, -aside, -_facing()]:
@@ -738,7 +738,7 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 		show_blow()
 		_sound_blow()
 		sound(&"charge")
-		weigh(&"rush")
+		feel(&"rush")
 		IronDust.burst(get_parent(), feet() - _facing() * 1.5, 1.6, 1.1, look_of_fx(), -_facing())
 		if body() != null:
 			body().chains.heat_up(0.7)
@@ -757,7 +757,7 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 	beat(over, func() -> void:
 		_stand_firm()
 		# Both front feet stop it.
-		weigh(&"rush_halt")
+		feel(&"rush_halt")
 		for at: String in ["ArmL", "ArmR"]:
 			IronDust.puff(get_parent(), IronDust.Kind.LOW, spot(at) * Vector3(1.0, 0.0, 1.0), 0.6, 7, look_of_fx(), 5.0, strip[0].way))
 	hold(over + m.recover)
@@ -780,7 +780,7 @@ func _dive(m: DemonBossMove, target: Node3D) -> void:
 				.made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(0, 9)
 		IronDust.burst(get_parent(), feet(), 1.8, 0.9, look_of_fx())
 		sound(&"dive_takeoff")
-		weigh(&"dive_leap"))
+		feel(&"dive_leap"))
 	beat(m.windup * 0.26, _flap.bind(0.8))
 	slide(m.windup * 0.35, m.windup * 0.55, func() -> Vector3: return goal)
 	beat(m.windup * 0.8, func() -> void: lift = 0.0)
@@ -839,7 +839,7 @@ func _chain_kin(m: DemonBossMove) -> void:
 		links.setup(self, kin)
 		_lay(links, feet())
 		sound(&"link_connect")
-		weigh(m.id))
+		feel(m.id))
 	hold(m.windup + m.recover)
 
 

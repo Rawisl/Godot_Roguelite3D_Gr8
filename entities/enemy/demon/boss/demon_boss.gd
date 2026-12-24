@@ -32,6 +32,8 @@ var stage := 1
 var notches := 0
 ## Metres the model floats, for a boss in the air. Its body stays on the ground, where the sword reaches it.
 var lift := 0.0
+## Holds the game still and shakes the camera at its blows, by DemonBossData.feel. Null until it is in the tree.
+var felt: BossFeelPlayer
 
 ## What the model shows: a pose, how far it is wound up (0 to 1), and how much of the blow is left (1 to 0).
 var pose: StringName = &""
@@ -61,6 +63,8 @@ func _ready() -> void:
 	super()
 	var rules := DemonRules.find(get_tree())
 	notches = rules.boss_notches() if rules != null else 0
+	felt = BossFeelPlayer.new(boss().feel)
+	add_child(felt)
 
 
 ## The numbers of this boss; plain defaults for one built without DemonBossData, as in a test.
@@ -276,12 +280,28 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	burst(area)
 	show_hit(m, area)
 	_sound_blow()
-	HeavyBlow.of_move(m, self, bled)
+	_feel_blow(m, area, bled)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
 	if bled:
 		_afflict(hero, m)
 	return bled
+
+
+## Lets a moment of the fight be felt, by its name in DemonBossData.feel. See BossFeelPlayer.play.
+func feel(cue: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, share: float = 1.0, way: Vector3 = Vector3.ZERO) -> void:
+	if felt != null:
+		felt.play(cue, has_hit, at, share, way)
+
+
+## A blow of a move has landed. Override for one that is felt in more than one way.
+func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
+	feel(m.cue if m.cue != &"" else m.id, bled, middle_of(area))
+
+
+## Where a blow is felt from: out along a strip or a cone, not at its foot.
+static func middle_of(area: DemonArea) -> Vector3:
+	return area.origin if area.shape == DemonArea.Shape.CIRCLE else area.origin + area.way * minf(area.reach * 0.5, 5.0)
 
 
 ## A blow of this boss with its wave's strength, power times its plain hit.
@@ -533,9 +553,6 @@ static func _flat_length(way: Vector3) -> float:
 
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
-	# Only a move that says so shakes the screen: a light one must not. A heavy one does it with its hold (HeavyBlow).
-	if move != null and move.shake > 0.0 and move.hit_stop <= 0.0:
-		EventBus.screen_shake_requested.emit(move.shake, &"boss")
 #endregion
 
 

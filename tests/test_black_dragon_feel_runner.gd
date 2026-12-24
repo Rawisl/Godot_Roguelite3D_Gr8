@@ -63,9 +63,11 @@ func test_numbers() -> void:
 	var data := load("res://data/bosses/demon/black_dragon.tres") as BlackDragonData
 	for id: StringName in [&"claw", &"bite", &"tail", &"wing_beat", &"black_breath", &"fire_nova", &"nova_landing", &"fire_sweep", &"slice", &"dark_roar", &"landing",
 			&"meteor", &"meteor_small", &"chase_fire", &"armour", &"death_fall", &"death_burst", &"struck"]:
-		var felt: BlowFeel = data.feel.get(id)
-		assert_true(felt != null and felt.stop_hit <= TimeManager.HIT_STOP_MAX and felt.stop_ground <= TimeManager.HIT_STOP_MAX and felt.shake <= 0.75, "%s: is felt, within bounds" % id)
-	assert_true(data.feel[&"landing"].stop_hit > data.feel[&"claw"].stop_hit and data.feel[&"landing"].shake > data.feel[&"claw"].shake, "the heavier the blow the more")
+		var felt := data.feel.find_cue(id)
+		assert_true(felt != null and felt.stop_hit <= TimeManager.HIT_STOP_MAX and felt.stop_ground <= TimeManager.HIT_STOP_MAX and felt.strength(true) <= 0.75, "%s: is felt, within bounds" % id)
+	var landing := data.feel.find_cue(&"landing")
+	var claw := data.feel.find_cue(&"claw")
+	assert_true(landing.stop_hit > claw.stop_hit and landing.strength(true) > claw.strength(true), "the heavier the blow the more")
 
 
 func test_hits() -> void:

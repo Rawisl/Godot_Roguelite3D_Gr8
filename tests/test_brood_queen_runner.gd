@@ -358,7 +358,7 @@ func test_feel() -> void:
 	for id: StringName in [&"claw", &"tail_lash", &"mother_breath"]:
 		for stays: bool in [true, false]:
 			await _start(3.5)
-			await until(func() -> bool: return queen.feel.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
+			await until(func() -> bool: return queen.felt.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
 			shakes.clear()
 			var m := queen.boss().find_move(id)
 			queen.start_move(m, commander)
@@ -367,13 +367,13 @@ func test_feel() -> void:
 			if not stays:
 				commander.global_position = queen.global_position - queen._facing() * 6.0
 			await _run_to(m.windup + 0.01)
-			var impact := queen.brood().feel[id]
-			assert_true(early == 0 and not shakes.is_empty() and is_equal_approx(shakes[0], impact.shake), "%s shakes the camera as it lands, not before" % id)
-			assert_true(is_equal_approx(queen.feel._stop_for, impact.stop if stays else 0.0), "%s: the game holds still only when it hits (%s)" % [id, "hit" if stays else "dodged"])
+			var impact := queen.brood().feel.find_cue(id)
+			assert_true(early == 0 and not shakes.is_empty() and is_equal_approx(shakes[0], impact.strength(true)), "%s shakes the camera as it lands, not before" % id)
+			assert_true(is_equal_approx(queen.felt._stop_for, impact.stop_hit if stays else 0.0), "%s: the game holds still only when it hits (%s)" % [id, "hit" if stays else "dodged"])
 			await clean()
 	await _start(6.0)
-	await until(func() -> bool: return queen.feel.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
-	queen.feel.play(&"tail_lash", true)
+	await until(func() -> bool: return queen.felt.level() <= 0.0 and TimeManager.real_time > TimeManager._stop_ready_at, 6.0)
+	queen.feel(&"tail_lash", true)
 	var held := false
 	for i in 20:
 		await get_tree().process_frame
@@ -382,15 +382,15 @@ func test_feel() -> void:
 	while TimeManager.is_hit_stopped():
 		await get_tree().process_frame
 	assert_true(is_equal_approx(Engine.time_scale, 1.0), "and goes on as before")
-	await until(func() -> bool: return queen.feel.level() <= 0.0, 6.0)
+	await until(func() -> bool: return queen.felt.level() <= 0.0, 6.0)
 	shakes.clear()
 	for i in 5:
-		queen.feel.play(&"nest_fire")
-	assert_true(shakes.size() == 1 and queen.feel.level() <= 0.69, "five at once are felt as one")
+		queen.feel(&"nest_fire")
+	assert_true(shakes.size() == 1 and queen.felt.level() <= 0.69, "five at once are felt as one")
 	commander.global_position = queen.global_position + Vector3.RIGHT * 55.0
-	await until(func() -> bool: return queen.feel.level() <= 0.0, 6.0)
+	await until(func() -> bool: return queen.felt.level() <= 0.0, 6.0)
 	shakes.clear()
-	queen.feel.play(&"tail_lash")
+	queen.feel(&"tail_lash")
 	assert_true(shakes.size() == 1 and shakes[0] < 0.3, "far off it is weak")
 	EventBus.screen_shake_requested.disconnect(heard)
 	await clean()

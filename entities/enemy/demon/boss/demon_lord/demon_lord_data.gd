@@ -47,7 +47,3 @@ extends DemonBossData
 @export var ruin_lane: float = 2.4
 @export var ruin_stagger: float = 0.2
 @export var ruin_landing: DemonBossMove
-
-@export_group("Feel")
-## How hard its blows and the turns of the fight land: camera shake and hit stop. The shake of a move is not used.
-@export var feel: LordFeelData

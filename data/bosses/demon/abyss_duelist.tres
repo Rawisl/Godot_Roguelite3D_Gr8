@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://art/materials/demon_lord_fire.tres" id="5_pool"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/abyss_duelist/planted_sword.tscn" id="6_sword"]
 [ext_resource type="Resource" path="res://art/vfx/demon/looks/abyss.tres" id="7_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/abyss_duelist_feel.tres" id="20_feel"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
@@ -46,8 +47,6 @@ arc_deg = 100.0
 power = 1.3
 push = 2.0
 strength = 0.9
-shake = 0.4
-hit_stop = 0.07
 
 [sub_resource type="Resource" id="Move_pierce"]
 script = ExtResource("2_move")
@@ -65,8 +64,6 @@ size = 7.6
 width = 1.8
 arc_deg = 130.0
 strength = 0.8
-shake = 0.4
-hit_stop = 0.06
 
 [sub_resource type="Resource" id="Move_sword_wave"]
 script = ExtResource("2_move")
@@ -82,8 +79,6 @@ ground = 3
 size = 15.0
 width = 6.4
 power = 0.9
-shake = 0.32
-hit_stop = 0.05
 
 [sub_resource type="Resource" id="Move_backstep_trap"]
 script = ExtResource("2_move")
@@ -99,9 +94,6 @@ pose = &"crouch"
 ground = 0
 size = 6.6
 power = 1.3
-shake = 0.5
-hit_stop = 0.08
-slams = true
 
 [sub_resource type="Resource" id="Move_duel"]
 script = ExtResource("2_move")
@@ -130,15 +122,11 @@ ground = 2
 size = 3.8
 power = 1.6
 push = 4.0
-shake = 0.65
 strength = 1.5
-hit_stop = 0.11
-slams = true
 
 [sub_resource type="Resource" id="Move_spin"]
 script = ExtResource("2_move")
 id = &"spin"
-max_range = 6.0
 cooldown = 7.0
 windup = 0.8
 recover = 1.1
@@ -161,8 +149,6 @@ size = 7.4
 arc_deg = 120.0
 power = 0.9
 strength = 0.8
-shake = 0.35
-hit_stop = 0.05
 
 [sub_resource type="Resource" id="Move_twin_flurry"]
 script = ExtResource("2_move")
@@ -193,16 +179,13 @@ hits_barrier = false
 windup = 0.6
 recover = 1.5
 duration = 8.0
+pose = &"final_cut"
 ground = 4
 size = 11.0
 arc_deg = 150.0
 power = 2.2
 push = 6.0
 strength = 1.6
-pose = &"final_cut"
-shake = 0.85
-hit_stop = 0.15
-slams = true
 
 [resource]
 script = ExtResource("1_data")
@@ -212,6 +195,7 @@ moves = Array[ExtResource("2_move")]([SubResource("Move_three_cuts"), SubResourc
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("7_look")
+feel = ExtResource("20_feel")
 armor_hp = 650
 core_hp = 650
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body")])

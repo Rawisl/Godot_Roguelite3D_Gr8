@@ -1,0 +1,202 @@
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://b375frmopdfuf"]
+
+[ext_resource type="Script" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_blood_scythe"]
+script = ExtResource("2_cue")
+stop_hit = 0.085
+stop_after = 0.07
+shakes = PackedFloat32Array(0.55)
+shake_times = PackedFloat32Array(0.07)
+heavy = true
+miss_share = 0.5455
+
+[sub_resource type="Resource" id="Cue_blood_orbs"]
+script = ExtResource("2_cue")
+stop_hit = 0.035
+shakes = PackedFloat32Array(0.62)
+shake_times = PackedFloat32Array()
+miss_share = 0.0
+
+[sub_resource type="Resource" id="Cue_blood_rain"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.62)
+shake_times = PackedFloat32Array()
+miss_share = 0.6774
+
+[sub_resource type="Resource" id="Cue_sacrifice_demon"]
+script = ExtResource("2_cue")
+stop_ground = 0.03
+stop_hit = 0.075
+stop_after = 0.03
+shakes = PackedFloat32Array(0.6)
+shake_times = PackedFloat32Array(0.03)
+heavy = true
+miss_share = 0.7
+
+[sub_resource type="Resource" id="Cue_blood_chain"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_chain_yank"]
+script = ExtResource("2_cue")
+stop_hit = 0.07
+stop_after = 0.05
+shakes = PackedFloat32Array(0.52)
+shake_times = PackedFloat32Array(0.05)
+heavy = true
+miss_share = 0.0
+
+[sub_resource type="Resource" id="Cue_call_offerlings"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.6)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_raise_altar"]
+script = ExtResource("2_cue")
+stop_hit = 0.05
+stop_after = 0.04
+shakes = PackedFloat32Array(0.72)
+shake_times = PackedFloat32Array(0.04)
+miss_share = 0.9722
+
+[sub_resource type="Resource" id="Cue_grasp_spots"]
+script = ExtResource("2_cue")
+stop_ground = 0.03
+stop_hit = 0.08
+shakes = PackedFloat32Array(0.58)
+shake_times = PackedFloat32Array()
+heavy = true
+miss_share = 0.7241
+
+[sub_resource type="Resource" id="Cue_trade_lives"]
+script = ExtResource("2_cue")
+stop_ground = 0.03
+stop_hit = 0.065
+stop_after = 0.04
+shakes = PackedFloat32Array(0.55)
+shake_times = PackedFloat32Array(0.04)
+heavy = true
+miss_share = 0.7273
+
+[sub_resource type="Resource" id="Cue_drain_beat"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.46)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_ring_of_sacrifice"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.74)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_death_seal"]
+script = ExtResource("2_cue")
+stop_ground = 0.04
+stop_hit = 0.12
+stop_after = 0.03
+shakes = PackedFloat32Array(0.74)
+shake_times = PackedFloat32Array(0.03)
+heavy = true
+miss_share = 0.8108
+
+[sub_resource type="Resource" id="Cue_rite_pulse"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.58)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_rite_last"]
+script = ExtResource("2_cue")
+stop_ground = 0.06
+stop_hit = 0.06
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_last_rite"]
+script = ExtResource("2_cue")
+stop_hit = 0.06
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+heavy = true
+miss_share = 0.0
+
+[sub_resource type="Resource" id="Cue_stage"]
+script = ExtResource("2_cue")
+stop_ground = 0.08
+stop_hit = 0.08
+stop_after = 0.03
+shakes = PackedFloat32Array(0.62)
+shake_times = PackedFloat32Array(0.03)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_altar_broken"]
+script = ExtResource("2_cue")
+stop_ground = 0.07
+stop_hit = 0.07
+shakes = PackedFloat32Array(0.55)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_seal_broken"]
+script = ExtResource("2_cue")
+stop_ground = 0.05
+stop_hit = 0.05
+shakes = PackedFloat32Array(0.42)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_death_blow"]
+script = ExtResource("2_cue")
+stop_ground = 0.15
+stop_hit = 0.15
+shakes = PackedFloat32Array(0.75)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_death_pull"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.66)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_death_last"]
+script = ExtResource("2_cue")
+stop_ground = 0.09
+stop_hit = 0.09
+stop_after = 0.04
+shakes = PackedFloat32Array(0.88)
+shake_times = PackedFloat32Array(0.04)
+heavy = true
+
+[resource]
+script = ExtResource("1_feel")
+cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"altar_broken": SubResource("Cue_altar_broken"),
+&"blood_chain": SubResource("Cue_blood_chain"),
+&"blood_orbs": SubResource("Cue_blood_orbs"),
+&"blood_rain": SubResource("Cue_blood_rain"),
+&"blood_scythe": SubResource("Cue_blood_scythe"),
+&"call_offerlings": SubResource("Cue_call_offerlings"),
+&"chain_yank": SubResource("Cue_chain_yank"),
+&"death_blow": SubResource("Cue_death_blow"),
+&"death_last": SubResource("Cue_death_last"),
+&"death_pull": SubResource("Cue_death_pull"),
+&"death_seal": SubResource("Cue_death_seal"),
+&"drain_beat": SubResource("Cue_drain_beat"),
+&"grasp_spots": SubResource("Cue_grasp_spots"),
+&"last_rite": SubResource("Cue_last_rite"),
+&"raise_altar": SubResource("Cue_raise_altar"),
+&"ring_of_sacrifice": SubResource("Cue_ring_of_sacrifice"),
+&"rite_last": SubResource("Cue_rite_last"),
+&"rite_pulse": SubResource("Cue_rite_pulse"),
+&"sacrifice_demon": SubResource("Cue_sacrifice_demon"),
+&"scythe_fall": SubResource("Cue_blood_chain"),
+&"seal_broken": SubResource("Cue_seal_broken"),
+&"seal_collapse": SubResource("Cue_blood_chain"),
+&"stage": SubResource("Cue_stage"),
+&"trade_lives": SubResource("Cue_trade_lives")
+})
+near = 9.0
+far = 26.0
+ground_stop_reach = 100.0

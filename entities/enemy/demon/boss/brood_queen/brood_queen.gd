@@ -54,7 +54,6 @@ var _shown: Array[Node] = []
 ## Game seconds her body stays in the blow of the pose she takes next.
 var _stay := 0.0
 var voice := BroodQueenSfx.new()
-var feel := BroodFeel.new(self)
 
 @onready var _body := find_child("BroodQueenModel", true, false) as BroodQueenModel
 
@@ -64,7 +63,6 @@ func _ready() -> void:
 	notches = mini(notches, brood().max_notches)
 	add_child(voice)
 	voice.listen_to(self)
-	add_child(feel)
 
 
 func body() -> BroodQueenModel:
@@ -139,7 +137,7 @@ func _on_whelp_died() -> void:
 	avenged += 1
 	if is_equal_approx(wrath(), brood().wrath_most) and not is_equal_approx((avenged - 1) * brood().wrath_step, brood().wrath_most):
 		say(&"wrath_full")
-		feel.play(&"wrath_full")
+		feel(&"wrath_full")
 	else:
 		say(&"wrath_up")
 
@@ -324,13 +322,13 @@ func _strike_all(start: float, m: DemonBossMove, areas_maker: Callable, after :=
 				var met := false
 				for area in areas:
 					met = _hit_one(area, m, blow) or met
-				_feel_blow(m, met)
+				feel(m.id, met)
 				if after.is_valid():
 					after.call(areas))
 			return
 		for i in areas.size():
 			beat(start + m.windup + gap * i, func() -> void:
-				_feel_blow(m, _hit_one(areas[i], m, blow))
+				feel(m.id, _hit_one(areas[i], m, blow))
 				if after.is_valid():
 					after.call([areas[i]] as Array[DemonArea])))
 	# Never over before the ground it is about to mark is hit.
@@ -349,17 +347,7 @@ func _hit_one(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	return _hero_hp(target) < before
 
 
-func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	var bled := super(area, m, power)
-	_feel_blow(m, bled)
-	return bled
-
-
-func _feel_blow(m: DemonBossMove, met: bool) -> void:
-	feel.play(m.id, met)
-
-
-## Her blows have sounds of their own, and BroodFeel shakes the camera.
+## Her blows have sounds of their own.
 func _sound_blow() -> void:
 	pass
 
@@ -416,7 +404,7 @@ func _call_brood(m: DemonBossMove) -> void:
 		say(&"portal_open", spot)
 		_shown.append(BroodRibbon.along(get_parent(), _way_down(spot), look_of_fx(), 0.6, 0.15).as_line().timed(m.windup * 0.8, 0.2, 0.4)))
 	# Her roar, at the top of her rise.
-	beat(m.windup * 0.75, func() -> void: feel.play(m.id))
+	beat(m.windup * 0.75, func() -> void: feel(m.id))
 	for i in count:
 		var comes := m.windup + m.gap * i
 		beat(maxf(0.0, comes - BroodPortal.SWELL_TIME), func() -> void:
@@ -521,7 +509,7 @@ func _feed(m: DemonBossMove) -> void:
 		AbyssSparks.gather(get_parent(), _body.mark("Mouth").global_position, 2.6, 0.45, 18, FEED_LOOK)
 		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, at + Vector3.UP, Vector3.UP, 8, FEED_LOOK, 6.0, 60.0, 0.4)
 		say(&"bite")
-		feel.play(m.id, true)
+		feel(m.id, true)
 		prey.cull(&"EATEN")
 		for whelp in whelps():
 			whelp.health.heal(maxi(1, roundi(whelp.health.max_hp * brood().feed_heal)))
@@ -555,7 +543,7 @@ func _circle(m: DemonBossMove, target: Node3D) -> void:
 	# Crouched first; she leaves the ground with the beat of her wings.
 	beat(m.windup * 0.6, func() -> void:
 		lift = brood().flight_height
-		feel.play(&"take_off")
+		feel(&"take_off")
 		_raise_dust(1.0))
 	slide(0.0, m.windup, func() -> Vector3: return _lap_point(_fly_angle))
 	beat(m.windup, func() -> void:
@@ -574,7 +562,7 @@ func _circle(m: DemonBossMove, target: Node3D) -> void:
 	beat(landing + 0.4, func() -> void:
 		say(&"land")
 		_raise_dust(1.4)
-		feel.play(&"land"))
+		feel(&"land"))
 	hold(landing + m.recover)
 
 
@@ -634,7 +622,7 @@ func _on_cut(_cut: DemonBossMove) -> void:
 			(picture as Node).queue_free()
 	_shown.clear()
 	voice.let_go()
-	feel.let_go()
+	felt.hush()
 	if _body != null:
 		_body.let_go()
 		_body.open_brood(false)
@@ -824,7 +812,7 @@ func _warn_ring(spots: Array[Vector3], m: DemonBossMove) -> void:
 ## Fire from each egg of the ring to the next, for as long as both stand.
 func _link_eggs(laid: Array[Node3D]) -> void:
 	say(&"clutch_link")
-	feel.play(&"clutch_link")
+	feel(&"clutch_link")
 	if laid.size() < 3:
 		return
 	for i in laid.size():
@@ -895,7 +883,7 @@ func _raise_dust(weight: float) -> void:
 ## She does not cave in like the lesser demons: see BroodQueenDeath.
 func _play_death_anim() -> void:
 	voice.fall(get_parent())
-	feel.play(&"killed", true)
+	feel(&"killed", true)
 	if _body == null or not is_inside_tree():
 		super()
 		return

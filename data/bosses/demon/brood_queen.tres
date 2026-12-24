@@ -5,8 +5,8 @@
 [ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
 [ext_resource type="Material" path="res://art/materials/brood_queen_fire.tres" id="4_blow"]
 [ext_resource type="Material" path="res://art/materials/brood_queen_fire_pool.tres" id="5_pool"]
-[ext_resource type="Resource" uid="uid://becoa3h5g034e" path="res://art/vfx/demon/looks/brood.tres" id="6_look"]
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/brood_impact.gd" id="7_impact"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/brood.tres" id="6_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/brood_queen_feel.tres" id="20_feel"]
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
@@ -79,13 +79,13 @@ max_range = 16.0
 cooldown = 13.0
 windup = 1.1
 recover = 1.0
+gap = 0.16
 pose = &"lay"
 ground = 0
 size = 1.61
 power = 0.5
 push = 1.5
 count = 3
-gap = 0.16
 strength = 0.5
 
 [sub_resource type="Resource" id="Move_brood_call"]
@@ -170,138 +170,23 @@ max_range = 30.0
 hits_barrier = false
 windup = 1.3
 recover = 1.2
+gap = 0.11
 pose = &"clutch"
 ground = 0
 size = 1.61
 power = 0.6
 push = 1.5
 count = 6
-gap = 0.11
 strength = 0.6
-
-[sub_resource type="Resource" id="Feel_claw"]
-script = ExtResource("7_impact")
-shake = 0.5
-stop = 0.05
-
-[sub_resource type="Resource" id="Feel_tail_lash"]
-script = ExtResource("7_impact")
-shake = 0.72
-is_heavy = true
-stop = 0.1
-
-[sub_resource type="Resource" id="Feel_mother_breath"]
-script = ExtResource("7_impact")
-shake = 0.55
-is_heavy = true
-stop = 0.06
-rumble = 0.42
-rumble_for = 0.55
-
-[sub_resource type="Resource" id="Feel_lay_eggs"]
-script = ExtResource("7_impact")
-shake = 0.32
-stop = 0.04
-
-[sub_resource type="Resource" id="Feel_nest_fire"]
-script = ExtResource("7_impact")
-shake = 0.68
-is_heavy = true
-stop = 0.08
-rumble = 0.35
-rumble_for = 0.3
-
-[sub_resource type="Resource" id="Feel_brood_call"]
-script = ExtResource("7_impact")
-shake = 0.45
-rumble = 0.42
-rumble_for = 0.8
-
-[sub_resource type="Resource" id="Feel_feeding"]
-script = ExtResource("7_impact")
-shake = 0.55
-is_heavy = true
-stop = 0.07
-
-[sub_resource type="Resource" id="Feel_menace_flight"]
-script = ExtResource("7_impact")
-shake = 0.3
-stop = 0.04
-
-[sub_resource type="Resource" id="Feel_emergency_clutch"]
-script = ExtResource("7_impact")
-shake = 0.38
-stop = 0.04
-
-[sub_resource type="Resource" id="Feel_take_off"]
-script = ExtResource("7_impact")
-shake = 0.42
-
-[sub_resource type="Resource" id="Feel_land"]
-script = ExtResource("7_impact")
-shake = 0.65
-is_heavy = true
-
-[sub_resource type="Resource" id="Feel_clutch_link"]
-script = ExtResource("7_impact")
-shake = 0.6
-is_heavy = true
-rumble = 0.35
-rumble_for = 0.5
-
-[sub_resource type="Resource" id="Feel_wrath_full"]
-script = ExtResource("7_impact")
-shake = 0.5
-
-[sub_resource type="Resource" id="Feel_killed"]
-script = ExtResource("7_impact")
-shake = 0.6
-is_heavy = true
-stop = 0.13
-
-[sub_resource type="Resource" id="Feel_first_fall"]
-script = ExtResource("7_impact")
-shake = 0.52
-is_heavy = true
-
-[sub_resource type="Resource" id="Feel_last_fall"]
-script = ExtResource("7_impact")
-shake = 0.8
-is_heavy = true
-
-[sub_resource type="Resource" id="Feel_last_light"]
-script = ExtResource("7_impact")
-shake = 0.7
-is_heavy = true
-rumble = 0.35
-rumble_for = 0.4
 
 [resource]
 script = ExtResource("1_data")
-feel = Dictionary[StringName, ExtResource("7_impact")]({
-&"claw": SubResource("Feel_claw"),
-&"tail_lash": SubResource("Feel_tail_lash"),
-&"mother_breath": SubResource("Feel_mother_breath"),
-&"lay_eggs": SubResource("Feel_lay_eggs"),
-&"nest_fire": SubResource("Feel_nest_fire"),
-&"brood_call": SubResource("Feel_brood_call"),
-&"feeding": SubResource("Feel_feeding"),
-&"menace_flight": SubResource("Feel_menace_flight"),
-&"emergency_clutch": SubResource("Feel_emergency_clutch"),
-&"take_off": SubResource("Feel_take_off"),
-&"land": SubResource("Feel_land"),
-&"clutch_link": SubResource("Feel_clutch_link"),
-&"wrath_full": SubResource("Feel_wrath_full"),
-&"killed": SubResource("Feel_killed"),
-&"first_fall": SubResource("Feel_first_fall"),
-&"last_fall": SubResource("Feel_last_fall"),
-&"last_light": SubResource("Feel_last_light")
-})
 stages = Array[float]([0.5, 0.2])
 moves = Array[ExtResource("2_move")]([SubResource("Move_claw"), SubResource("Move_tail_lash"), SubResource("Move_mother_breath"), SubResource("Move_lay_eggs"), SubResource("Move_brood_call"), SubResource("Move_shelter"), SubResource("Move_nest_fire"), SubResource("Move_feeding"), SubResource("Move_menace_flight"), SubResource("Move_emergency_clutch")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("6_look")
+feel = ExtResource("20_feel")
 armor_hp = 700
 core_hp = 700
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body"), SubResource("Hurt_neck"), SubResource("Hurt_tail")])

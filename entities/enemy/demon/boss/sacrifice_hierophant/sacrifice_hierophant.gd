@@ -47,7 +47,6 @@ var bleeding := false
 
 var _blood_owed := 0.0
 var _voice: HierophantVoice
-var _feel: HierophantFeel
 var _heart: Node3D
 
 @onready var _ring := %Ring as Node3D
@@ -56,7 +55,6 @@ var _heart: Node3D
 func _ready() -> void:
 	super()
 	_ring.scale = Vector3(own().ring_radius * 2.0, 1.0, own().ring_radius * 2.0)
-	_feel = HierophantFeel.new(self, own().impacts)
 	_voice = HierophantVoice.new()
 	_voice.name = "HierophantVoice"
 	get_parent().add_child.call_deferred(_voice)
@@ -75,12 +73,6 @@ func own() -> SacrificeHierophantData:
 func sound(id: StringName, at: Vector3 = Vector3.INF, pitch: float = 1.0, louder: float = 0.0) -> void:
 	if is_instance_valid(_voice) and _voice.is_inside_tree():
 		_voice.play(id, at if at.is_finite() else heart().global_position, pitch, louder)
-
-
-## Lets a blow be felt (see BossImpact): hit when the commander was hurt by it, share for one of a row that grows.
-func feel(id: StringName, at: Vector3, hit: bool = false, share: float = 1.0) -> void:
-	if _feel != null:
-		_feel.play(id, at, hit, share)
 
 
 ## The basin of blood in its breast: whatever is drunk goes there, whatever it casts comes from there.
@@ -129,7 +121,7 @@ func _on_stage(_new_stage: int) -> void:
 	EventBus.sfx_requested.emit(&"war_horn", global_position, -1)
 	sound(&"stage")
 	sound(&"heart_heavy")
-	feel(&"stage", global_position, true)
+	feel(&"stage", true, global_position)
 	BloodWave.run(get_parent(), feet(), BloodWave.Kind.MIST, own().ring_radius * 1.4, 0.8, look_of_fx())
 
 
@@ -185,12 +177,6 @@ func show_hit(m: DemonBossMove, area: DemonArea) -> void:
 	sound(&"reap_swing", area.origin + area.way * 2.0)
 	# From its right to its left, as the arm goes.
 	BloodSlash.cut(get_parent(), area.origin + Vector3.UP * REAP_HEIGHT, area.way, area.reach, area.arc_deg, look_of_fx(), 0.17, REAP_BAND, REAP_DIP)
-
-
-func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	var bled := super(area, m, power)
-	feel(m.id, area.origin + (area.way * area.reach * 0.5 if area.shape == DemonArea.Shape.CONE else Vector3.ZERO), bled)
-	return bled
 
 
 ## What a blow of blood throws up, a different thing for each move. The common spikes and cracks are not used.
@@ -302,7 +288,7 @@ func _cast_chain(m: DemonBossMove, target: Node3D) -> void:
 func yank(who: Node3D, m: DemonBossMove) -> bool:
 	if not blast_hero(who, m, 1.0):
 		return false
-	feel(&"chain_yank", who.global_position, true)
+	feel(&"chain_yank", true, who.global_position)
 	var way := clampf(_flat_distance_to(who) - m.size + 1.0, 0.0, _flat_distance_to(who) - CHAIN_ROOM)
 	if way > 0.0:
 		who.call(&"apply_pull", global_position, way * 2.0 / PULL_TIME, PULL_TIME)
@@ -336,7 +322,7 @@ func _drain(m: DemonBossMove) -> void:
 	for i in floori(m.duration / m.gap):
 		beat(m.windup + m.gap * i, func() -> void:
 			rings[0].knock()
-			feel(&"drain_beat", feet(), false, 1.0 + 0.06 * i)
+			feel(&"drain_beat", false, feet(), 1.0 + 0.06 * i)
 			sound(&"heart", Vector3.INF, 1.0 + 0.03 * i)
 			_drain_beat(ground[0], m))
 	beat(m.windup + m.duration, func() -> void:
@@ -350,7 +336,7 @@ func _drain(m: DemonBossMove) -> void:
 		BloodPuddle.lay(get_parent(), feet(), 2.2, look_of_fx(), 1.6)
 		sound(&"absorb")
 		sound(&"heart_heavy")
-		feel(m.id, feet()))
+		feel(m.id, false, feet()))
 	hold(m.windup + m.duration + m.recover)
 
 
@@ -406,7 +392,7 @@ func blast(area: DemonArea, m: DemonBossMove, factor: float = 1.0) -> bool:
 	blow.land_in(get_tree(), area)
 	burst(area)
 	var bled := who != null and _hero_hp(who) < before
-	feel(m.id, area.origin, bled)
+	feel(m.id, bled, area.origin)
 	if bled:
 		_afflict(who, m)
 	return bled
@@ -617,7 +603,7 @@ func _play_death_anim() -> void:
 	body.fall()
 	sound(&"death_cry")
 	sound(&"heart_heavy")
-	feel(&"death_blow", at, true)
+	feel(&"death_blow", true, at)
 	BloodSplash.burst(world, heart().global_position, 2.6, look, 0.7)
 	BloodSpray.throw(world, BloodSpray.Kind.DROP, heart().global_position, Vector3.UP + _facing() * 0.6, 26, look, 8.0, 55.0, 0.3)
 	AbyssFlash.light(world, heart().global_position + _facing(), look, 11.0, 4.0, 0.5)
@@ -647,7 +633,7 @@ func _drop_scythe(body: SacrificeHierophantModel) -> void:
 	scythe.drop(body.let_go_of_scythe(), _facing().cross(Vector3.UP) * -1.0 + _facing() * 0.4, 2.7)
 	scythe.struck.connect(func(where: Vector3) -> void:
 		sound(&"scythe_fall", where)
-		feel(&"scythe_fall", where)
+		feel(&"scythe_fall", false, where)
 		DemonDust.puff_at(get_parent(), where, look_of_fx(), 6, 0.9))
 
 
@@ -656,7 +642,7 @@ func _pulled_down(at: Vector3, i: int) -> void:
 	var look := look_of_fx()
 	var world := get_parent()
 	sound(&"death_drag", at + Vector3.UP, 1.0 - 0.09 * i, 1.5 * i)
-	feel(&"death_pull", at, false, 1.0 + 0.16 * i)
+	feel(&"death_pull", false, at, 1.0 + 0.16 * i)
 	for k in 4:
 		var out := Vector3.BACK.rotated(Vector3.UP, TAU * (k + 0.3 * i) / 4.0)
 		BloodSplash.crown(world, at + out * randf_range(0.9, 1.6), randf_range(1.6, 2.4), look, 0.6)
@@ -670,7 +656,7 @@ func _last_of_it(at: Vector3) -> void:
 	var look := look_of_fx()
 	var world := get_parent()
 	sound(&"death_burst", at + Vector3.UP * 2.0)
-	feel(&"death_last", at, true)
+	feel(&"death_last", true, at)
 	AbyssFlash.light(world, at + Vector3.UP * 2.5, look, 18.0, 8.0, 0.8)
 	BloodColumn.rise(world, at, 1.5, 7.5, 1.15, look, 0.45)
 	BloodSplash.crown(world, at, 6.0, look, 1.0)

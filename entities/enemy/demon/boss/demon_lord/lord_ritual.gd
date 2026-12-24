@@ -287,7 +287,7 @@ func _shade_black(m: DemonBossMove) -> void:
 	lord.beat(start + m.windup, func() -> void:
 		lord._marks.erase(strip[0])
 		lord.show_blow()
-		lord.feel.strike(&"dragon_pass", strip[0].origin + strip[0].way * strip[0].reach * 0.5, false)
+		lord.feel(&"dragon_pass", false, strip[0].origin + strip[0].way * strip[0].reach * 0.5)
 		lord.sound(&"dragon_pass", strip[0].origin + strip[0].way * strip[0].reach * 0.5)
 		lord.fx.fire_behind(strip[0], m.duration, m.pool_seconds, LordFx.DRAGON, 2.2))
 	lord.beat(start + m.windup + m.duration, func() -> void:

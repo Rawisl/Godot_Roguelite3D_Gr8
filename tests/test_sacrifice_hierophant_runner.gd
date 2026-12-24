@@ -517,7 +517,7 @@ func test_feel() -> void:
 	start(&"blood_scythe")
 	var held := await _held_in_move()
 	var full := _strongest(shakes)
-	assert_true(held and full[1] == HierophantFeel.HEAVY, "the scythe holds the game as it bites and strikes the camera")
+	assert_true(held and full[1] == BossFeelPlayer.HEAVY, "the scythe holds the game as it bites and strikes the camera")
 	await meet(3.0)
 	shakes.clear()
 	start(&"blood_scythe")
@@ -527,7 +527,11 @@ func test_feel() -> void:
 	await meet(8.0)
 	shakes.clear()
 	start(&"blood_rain")
-	held = await _held_in_move()
+	held = false
+	# At the pace of the game: a shake dies down in real time.
+	while boss.move != null:
+		await get_tree().physics_frame
+		held = held or TimeManager.is_hit_stopped()
 	assert_true(not held and hurt() > 0 and shakes.size() > 3, "the drops of the rain only shake it, one by one")
 	GameState._settings[&"reduce_flash"] = true
 	await meet(3.0)
@@ -538,17 +542,17 @@ func test_feel() -> void:
 	assert_true(not held and _strongest(shakes)[0] < full[0] * 0.6, "with flashing reduced nothing is held, and the shake is halved")
 	await meet(3.0)
 	shakes.clear()
-	boss.feel(&"stage", commander.global_position, true)
-	boss.feel(&"scythe_fall", commander.global_position)
-	await until(func() -> bool: return false, 0.1)
-	var sum := 0.0
-	for shake in shakes:
-		sum += shake[0]
-	assert_true(sum <= boss.own().impacts[&"stage"].shake_hit + 0.001, "two blows at once are felt as the stronger one (%.2f)" % sum)
+	boss.feel(&"stage", true, commander.global_position)
+	boss.feel(&"scythe_fall", false, commander.global_position)
+	var most := boss.felt.level()
+	for i in 12:
+		await get_tree().process_frame
+		most = maxf(most, boss.felt.level())
+	assert_true(most <= boss.own().feel.find_cue(&"stage").strength(true) + 0.001 and shakes.size() == 2, "two blows at once are felt as the stronger one (%.2f)" % most)
 	# A blow falls in a physics step; what it asks for must last all the same.
 	await get_tree().create_timer(TimeManager.HIT_STOP_MAX + TimeManager.HIT_STOP_GAP + 0.1, true, false, true).timeout
 	await frames(1)
-	boss.feel(&"altar_broken", commander.global_position, true)
+	boss.feel(&"altar_broken", true, commander.global_position)
 	await _until_held(true)
 	var began := Time.get_ticks_msec()
 	await _until_held(false)

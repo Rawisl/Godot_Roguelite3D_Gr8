@@ -31,13 +31,10 @@ var _aiming := false
 var _stream: DemonArea
 ## Blows of the running breath have locked, slowed... the commander already.
 var _has_afflicted := false
-var _feel := BossFeelPlayer.new()
 
 
 func _ready() -> void:
 	super()
-	_feel.feel = dragon().feel
-	add_child(_feel)
 
 
 func dragon() -> DragonData:
@@ -66,8 +63,8 @@ func follow_breath(m: DemonBossMove, target: Node3D) -> void:
 		show_blow()
 		_sound_blow()
 		show_stream(m, _stream)
-		_feel.play(&"breath_start")
-		_feel.rumble(&"breath"))
+		feel(&"breath_start")
+		felt.rumble(&"breath"))
 	for i in _beats_of(m):
 		beat(m.windup + m.gap * i, func() -> void:
 			breathe_on(_stream, m)
@@ -130,7 +127,7 @@ func _end_stream() -> void:
 		return
 	_aiming = false
 	_aims_at = null
-	_feel.calm()
+	felt.calm()
 	end_stream()
 #endregion
 
@@ -150,7 +147,7 @@ func sky_breath(m: DemonBossMove) -> void:
 		show_rise(m))
 	beat(numbers.rise_time * LEAVES_AT, func() -> void:
 		lift = numbers.sky_lift
-		_feel.play(&"take_off"))
+		feel(&"take_off"))
 	beat(minf(numbers.rise_time, m.windup), func() -> void:
 		take_pose(RAIN_POSE, maxf(m.windup - numbers.rise_time, 0.05))
 		show_windup(m, marked[0]))
@@ -159,15 +156,15 @@ func sky_breath(m: DemonBossMove) -> void:
 		show_blow()
 		_sound_blow()
 		show_rain(m, marked[0])
-		_feel.play(&"breath_start")
-		_feel.rumble(&"breath"))
+		feel(&"breath_start")
+		felt.rumble(&"breath"))
 	for i in _beats_of(m):
 		beat(m.windup + m.gap * i, func() -> void:
 			breathe_on(marked[0], m)
 			show_rain_beat(m, marked[0]))
 	beat(fall_at, func() -> void:
 		end_rain()
-		_feel.calm()
+		felt.calm()
 		mark(marked[1], numbers.landing_windup)
 		take_pose(LAND_POSE, numbers.landing_windup))
 	beat(fall_at + numbers.landing_windup * FALLS_AT, func() -> void: lift = ground_lift())
@@ -179,7 +176,7 @@ func sky_breath(m: DemonBossMove) -> void:
 		var has_hit := _hero_hp(hero()) < before
 		burst(marked[1])
 		show_landing(marked[1])
-		_feel.play(&"landing", has_hit))
+		feel(&"landing", has_hit))
 	hold(fall_at + numbers.landing_windup + m.recover)
 
 
@@ -206,7 +203,7 @@ func breathe_on(area: DemonArea, m: DemonBossMove) -> void:
 	# Only the first of its beats that hits is felt, or the game would stutter through the whole of it.
 	_has_afflicted = true
 	_afflict(who, m)
-	_feel.play(&"breath_hit", true)
+	feel(&"breath_hit", true)
 
 
 ## Metres open ground runs from a point before a rock, a pillar or the barrier.
@@ -229,7 +226,7 @@ func _forget_move() -> void:
 	super()
 	_end_stream()
 	end_rain()
-	_feel.calm()
+	felt.calm()
 	lift = ground_lift()
 
 

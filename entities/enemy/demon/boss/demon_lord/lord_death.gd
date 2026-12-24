@@ -98,7 +98,7 @@ func _struck() -> void:
 	_lord.ripple(at, 7.0, _look())
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.EMBER, at, -_lord._facing() + Vector3.UP * 0.6, 34, _look(), 14.0, 50.0, 0.6)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.SMOKE, at, -_lord._facing() + Vector3.UP * 0.4, 12, _look(), 5.0, 45.0, 0.6)
-	_lord.feel.strike(&"death_struck", at)
+	_lord.feel(&"death_struck", true, at)
 	# From now on fire and smoke leak out of it wherever it has split.
 	for kind: AbyssSparks.Kind in [AbyssSparks.Kind.MOTE, AbyssSparks.Kind.SMOKE]:
 		var leak := AbyssSparks.stream(_breast if _breast != null else _lord.model(), kind, 30 if kind == AbyssSparks.Kind.MOTE else 12, _look())
@@ -117,7 +117,7 @@ func _on_its_knees() -> void:
 		var at := _lord.feet() + ahead * 0.5 + ahead.cross(Vector3.UP) * side
 		AbyssSparks.throw(_level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.15, Vector3.UP * 0.4 + ahead, 6, _look(), 3.0, 80.0, 0.4)
 	AbyssRupture.burst(_level(), _lord.feet() + ahead * 0.5, 1.8, 5, _look(), 0.6).with_stones(4, 6).smoulder(1.6)
-	_lord.feel.strike(&"death_knees", _lord.global_position)
+	_lord.feel(&"death_knees", true, _lord.global_position)
 
 
 func _heart_races() -> void:
@@ -135,7 +135,7 @@ func _comes_down() -> void:
 	AbyssShock.roll(_level(), at + Vector3.UP * 0.05, 7.0, _look(), 0.9, 0.55)
 	AbyssRupture.burst(_level(), at, 3.6, 8, _look(), 0.9).with_stones(10, 14).smoulder(3.2)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.2, Vector3.UP * 0.5, 14, _look(), 5.0, 90.0, 1.2)
-	_lord.feel.strike(&"death_falls", at)
+	_lord.feel(&"death_falls", true, at)
 
 
 func _catches_fire() -> void:
@@ -169,4 +169,4 @@ func _last_fire() -> void:
 	_lord.ripple(at + Vector3.UP * HEART_DOWN.x, 11.0, VIOLET)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.MOTE, at + Vector3.UP, Vector3.UP, 40, _look(), 8.0, 45.0, 1.4)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP, Vector3.UP, 16, _look(), 4.0, 60.0, 1.4)
-	_lord.feel.strike(&"death_burns", at)
+	_lord.feel(&"death_burns", true, at)

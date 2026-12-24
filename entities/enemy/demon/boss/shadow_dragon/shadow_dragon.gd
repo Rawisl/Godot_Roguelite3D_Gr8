@@ -35,8 +35,7 @@ const SHADE_SIZE := 0.3
 const MIST_DRAG := 1.4
 ## Game seconds its hold on the commander shows for after each beat of slowing ground.
 const CLING_TIME := 0.45
-## Blow of a plain move -> how it is felt, and the share of the shakes a strip that has burst already adds as it hits.
-const FELT: Dictionary[StringName, StringName] = {&"shadow_bite": &"bite", &"shadow_sink": &"emerge", &"night_veil": &"howl"}
+## Share of the shakes left for a strip that hits after it has burst.
 const STRIP_HIT_SHARE := 0.5
 ## Seconds of its death: until it lies, and until all of it is gone.
 const FALL_TIME := 1.7
@@ -190,7 +189,7 @@ func _sink_away(m: DemonBossMove) -> void:
 
 ## Light in cracks that run out from where it is about to come up, and scraps that are drawn there.
 func _crack_ground(at: Vector3, reach: float) -> void:
-	_feel.rumble(&"crack")
+	felt.rumble(&"crack")
 	var turned := randf() * TAU
 	for i in 5:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, turned + TAU * i / 5.0 + randf_range(-0.3, 0.3))
@@ -303,8 +302,8 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 				show_blow()
 				_sound_blow()
 				UmbraWave.roll(get_parent(), feet() + _facing() * 2.6, 3.2, look_of_fx(), 0.5, 0.35)
-				_feel.play(&"plant")
-			_feel.play(&"hand")
+				feel(&"plant")
+			feel(&"hand")
 			_voice.cue(&"hand", 1.0 + 0.05 * i)
 			UmbraWave.roll(get_parent(), area.origin, area.reach, look_of_fx(), 0.3, 0.3)
 			_lend_free(UmbraSmoke.puff(get_parent(), area.origin, 3, 0.7, 0.85, look_of_fx(), Vector3.UP * 0.7, 0.6, 1.4))
@@ -316,7 +315,7 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 			if hit_once(area, m, blow[0], 0.0):
 				hand.grip(hero().get(&"status") as StatusComponent, own().grip_slow, own().grip_time)
 				_voice.cue(&"grab")
-				_feel.play(&"grab", true)
+				feel(&"grab", true)
 				UmbraWave.roll(get_parent(), hero().global_position, 1.3, look_of_fx(), 0.3, 0.25)
 				_cling_on(own().grip_time))
 	hold(m.gap * (m.count - 1) + m.windup + m.recover)
@@ -337,7 +336,7 @@ func _rend(m: DemonBossMove, target: Node3D) -> void:
 		show_blow()
 		_sound_blow()
 		_voice.cue(&"slash")
-		_feel.play(&"slash")
+		feel(&"slash")
 		var ahead := feet() + _facing() * 1.5 + Vector3.UP * 1.3
 		for i in 3:
 			UmbraSlash.sweep(get_parent(), ahead + Vector3.UP * 0.5 * (i - 1), _facing(), 4.6 - 0.5 * absf(i - 1), 120.0, look_of_fx(), 1.1, 0.15, 24.0, 0.1, 0.26))
@@ -357,7 +356,7 @@ func _rend(m: DemonBossMove, target: Node3D) -> void:
 			if is_instance_valid(tear[0]):
 				tear[0].burst(m.duration, 0.3)
 			_voice.cue(&"rift_burst", 0.78 if is_last else 1.1 - 0.1 * i)
-			_feel.play(&"rift_last" if is_last else &"rift")
+			feel(&"rift_last" if is_last else &"rift")
 			_lend_free(UmbraScraps.hover(get_parent(), _along(line, 9), 1.5, 0.75, 0.5))
 			_lend_free(UmbraSmoke.along(get_parent(), line.origin, line.way, line.reach, line.width * 0.6, 15, 1.5, look_of_fx(), m.duration, 0.85, Vector3.UP * 2.4, 0.7))
 			UmbraTear.stand(get_parent(), middle, 4.6 if is_last else 3.6, 1.1, look_of_fx())
@@ -410,7 +409,7 @@ func _swap(m: DemonBossMove) -> void:
 		_stand_at(other.global_position)
 		other.carry_to(here)
 		_voice.cue(&"snap")
-		_feel.play(&"snap")
+		feel(&"snap")
 		UmbraWave.roll(get_parent(), here, 1.8, other.look_of_fx(), 0.25, 0.25)
 		UmbraWave.roll(get_parent(), feet(), 2.8, look_of_fx(), 0.35, 0.3)
 		UmbraScraps.scatter(get_parent(), _body.spots(10), 2.0, 0.2, 0.4, 0.45))
@@ -446,7 +445,7 @@ func _dash(m: DemonBossMove, target: Node3D) -> void:
 		show_blow()
 		_sound_blow()
 		_voice.cue(&"dash")
-		_feel.play(&"launch")
+		feel(&"launch")
 		UmbraRush.run(get_parent(), line.origin, line.way, line.reach, line.width, look_of_fx(), m.duration, 0.55)
 		UmbraScraps.scatter(get_parent(), _along(line, 16), 2.0, 1.2, 0.5, 0.55, m.duration, -line.way * 4.0)
 		UmbraSmoke.along(get_parent(), line.origin + Vector3.UP * 0.9, line.way, line.reach, line.width * 0.8, 22, 2.1, look_of_fx(), m.duration, 1.0, -line.way * 1.8 + Vector3.UP * 0.6, 0.4))
@@ -455,7 +454,7 @@ func _dash(m: DemonBossMove, target: Node3D) -> void:
 	beat(m.windup + m.duration, func() -> void:
 		_stand_firm()
 		_voice.cue(&"footstep", 0.7)
-		_feel.play(&"touch_down")
+		feel(&"touch_down")
 		UmbraWave.roll(get_parent(), feet() + _facing() * 1.5, 2.8, look_of_fx(), 0.35, 0.3)
 		lay_pool(line, m)
 		_trail = line
@@ -474,7 +473,7 @@ func _eclipse(m: DemonBossMove) -> void:
 		var who := hero()
 		if who == null or not _can_eclipse():
 			return
-		_feel.rumble(&"closing")
+		felt.rumble(&"closing")
 		_ring(who.global_position, own().eclipse_light, own().eclipse_light * 1.9, m.windup).follows = who
 		_lend_free(UmbraScraps.pull(get_parent(), who, Vector3.UP * 0.2, own().eclipse_light * 2.2, m.windup, 20, 0.36)))
 	beat(m.windup, func() -> void:
@@ -485,8 +484,8 @@ func _eclipse(m: DemonBossMove) -> void:
 		if who == null or not _can_eclipse():
 			return
 		eclipse_left = m.duration
-		_feel.calm()
-		_feel.play(&"eclipse")
+		felt.calm()
+		feel(&"eclipse")
 		EventBus.sfx_requested.emit(&"shadow_eclipse", who.global_position, -1)
 		_voice.eclipse(true)
 		AbyssFlash.light(get_parent(), who.global_position + Vector3.UP * 2.5, look_of_fx(), own().eclipse_light * 2.0, 2.4, 0.3)
@@ -726,16 +725,16 @@ func _way_to(target: Node3D) -> Vector3:
 
 
 ## Hits the parts of a strip one after the other over some seconds. blow holds the one strike, so nobody is hit twice.
-## after(piece) runs with each part. felt is how the one that hits is felt.
+## after(piece) runs with each part. cue is how the one that hits is felt.
 func run_strip(start: float, seconds: float, m: DemonBossMove, line: DemonArea, blow: Array[DemonStrike], after := Callable(),
-		felt: StringName = &"") -> void:
+		cue: StringName = &"") -> void:
 	var part := line.reach / STRIP_PARTS
 	beat(start, func() -> void: _marks.erase(line))
 	for i in STRIP_PARTS:
 		var piece := DemonArea.line(line.origin + line.way * part * i, line.way, part, line.width)
 		beat(start + seconds * (i + 0.5) / STRIP_PARTS, func() -> void:
-			if hit_once(piece, m, blow[0]) and felt != &"":
-				_feel.play(felt, true, STRIP_HIT_SHARE)
+			if hit_once(piece, m, blow[0]) and cue != &"":
+				feel(cue, true, Vector3.INF, STRIP_HIT_SHARE)
 			if after.is_valid():
 				after.call(piece))
 
@@ -759,11 +758,8 @@ func _sound_blow() -> void:
 
 
 func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	var has_hit := super(area, m, power)
-	if FELT.has(m.id):
-		_feel.calm()
-		_feel.play(FELT[m.id], has_hit)
-	return has_hit
+	felt.calm()
+	return super(area, m, power)
 
 
 ## Places on open ground round a point and in sight of it, apart from each other while there is room.
@@ -931,7 +927,7 @@ func lose_current_hp_share(share: float) -> int:
 ## Its armour is gone, or it is at its last: the fight turns.
 func _on_stage(new_stage: int) -> void:
 	super(new_stage)
-	_feel.play(&"stage")
+	feel(&"stage")
 	_voice.cue(&"roar_short", 0.85)
 	UmbraWave.roll(get_parent(), feet(), 6.0, look_of_fx(), 0.7, 0.5)
 
@@ -945,7 +941,7 @@ func _play_death_anim() -> void:
 	visible = true
 	lift = 0.0
 	_voice.cue(&"death_cry")
-	_feel.play(&"killed", true)
+	feel(&"killed", true)
 	_body.fall(FALL_TIME)
 	for part: String in ["Ridge", "Veins", "Maw"]:
 		_body.light_up(part, 1.0)
@@ -981,7 +977,7 @@ func _hit_the_ground() -> void:
 	if not is_inside_tree():
 		return
 	_voice.cue(&"death_fall")
-	_feel.play(&"death_fall")
+	feel(&"death_fall")
 	var middle := feet() + _facing() * 1.5
 	UmbraWave.roll(get_parent(), middle, 7.0, look_of_fx(), 0.8, 0.5)
 	UmbraSmoke.puff(get_parent(), middle, 14, 3.4, 2.4, look_of_fx(), Vector3.UP * 1.6, 1.3, 3.6)
@@ -990,7 +986,7 @@ func _hit_the_ground() -> void:
 ## The ground under it opens for it.
 func _begin_to_go() -> void:
 	_voice.cue(&"death_unmake")
-	_feel.rumble(&"unmaking")
+	felt.rumble(&"unmaking")
 	_grave = STAIN.instantiate() as ShadowStain
 	get_parent().add_child(_grave)
 	_grave.global_position = _heart()
@@ -1022,12 +1018,12 @@ func _go(share: float) -> void:
 func _close_over() -> void:
 	_body.visible = false
 	_voice.cue(&"death_end")
-	_feel.calm()
+	felt.calm()
 	var heart := _heart()
 	UmbraSmoke.pull_in(get_parent(), heart + Vector3.UP * 0.8, 6.0, 0.4, 20, 2.0, look_of_fx(), 0.7)
 	UmbraScraps.pull_in(get_parent(), heart, 6.5, 0.4, 20, 0.5)
 	get_tree().create_timer(0.38, false).timeout.connect(_go_out.bind(get_parent(), heart, look_of_fx()))
-	get_tree().create_timer(0.38, false).timeout.connect(_feel.play.bind(&"death_end"))
+	get_tree().create_timer(0.38, false).timeout.connect(feel.bind(&"death_end"))
 
 
 static func _go_out(parent: Node, heart: Vector3, look: DemonFxLook) -> void:
@@ -1100,7 +1096,7 @@ func _on_cut(cut: DemonBossMove) -> void:
 	_come_up()
 	_body.stand_whole()
 	_voice.hush()
-	_feel.hush()
+	felt.hush()
 	_trail_left = 0.0
 	if cut.id == &"eclipse":
 		eclipse_left = 0.0

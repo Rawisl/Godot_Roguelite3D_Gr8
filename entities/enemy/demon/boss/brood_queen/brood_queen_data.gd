@@ -29,10 +29,6 @@ extends DemonBossData
 @export var wrath_step: float = 0.05
 @export var wrath_most: float = 0.4
 
-@export_group("Feel")
-## What the camera and the clock do at a blow: by the id of its move, or by the name of a moment of it (BroodFeel).
-@export var feel: Dictionary[StringName, BroodImpact] = {}
-
 @export_group("Menace flight")
 ## Metres her picture flies at. Her body stays on the ground, where a sword reaches it.
 @export var flight_height: float = 3.2

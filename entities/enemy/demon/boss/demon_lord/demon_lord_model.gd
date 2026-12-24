@@ -54,7 +54,7 @@ const CORE_MOVES: Array[StringName] = [&"abyss_eye", &"black_apocalypse"]
 ## The longest step a spring is reckoned in, in seconds.
 const SPRING_STEP := 0.008
 ## Seconds a blow is thrown before it lands, and it stops for as it bites: it is held from the moment the hit stop comes
-## (LordFeelData.stop_delay), so that the two are one.
+## (BossFeelCue.stop_after), so that the two are one.
 const THROW_LEAD := 0.09
 const BITE_AT := 0.035
 const BITE_TIME := 0.07

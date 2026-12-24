@@ -17,6 +17,8 @@ extends BossData
 @export var pool_material: Material
 ## Colours of its effects, drawn from blow_material when empty.
 @export var fx_look: DemonFxLook
+## How its blows and the turns of its fight are felt: hit stops, camera shakes. Nothing is felt without it.
+@export var feel: BossFeel
 
 
 func find_move(move_id: StringName) -> DemonBossMove:

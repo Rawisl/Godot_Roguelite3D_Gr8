@@ -1,5 +1,5 @@
 extends "res://tests/test_abyss_duelist_runner.gd"
-## How the heavy blows of the Abyss Duelist are felt: the shake of the camera and the hold of the game (HeavyBlow).
+## How the heavy blows of the Abyss Duelist are felt: the shake of the camera and the hold of the game (BossFeel).
 
 
 func run() -> void:
@@ -16,7 +16,7 @@ func test_impacts() -> void:
 	var began := [0]
 	var held := [0]
 	EventBus.screen_shake_requested.connect(func(force: float, source: StringName) -> void:
-		if source == HeavyBlow.SOURCE:
+		if source == BossFeelPlayer.HEAVY:
 			shakes.append(force))
 	get_tree().process_frame.connect(func() -> void:
 		if TimeManager.is_hit_stopped() and not stops[0]:
@@ -47,11 +47,11 @@ func test_impacts() -> void:
 	held[0] = 0
 	await play(boss, &"sky_cleave")
 	GameState._settings.erase(&"reduce_flash")
-	var full := boss.boss().find_move(&"sky_cleave").shake
+	var full := boss.boss().feel.find_cue(&"sky_cleave").strength(true)
 	assert_true(held[0] == 0 and shakes.size() == 1 and shakes[0] < full, "with less flashing it only shakes, and less")
 	commander.global_position = at(30.0, LANE - 90.0)
 	shakes.clear()
-	HeavyBlow.strike(boss, 0.5, 0.1)
+	boss.feel(&"armour")
 	await frames(20)
 	assert_true(shakes.is_empty() and held[0] == 0, "far from the commander nothing is felt")
 	await clean()

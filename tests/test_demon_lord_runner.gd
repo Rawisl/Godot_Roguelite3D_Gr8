@@ -311,7 +311,7 @@ func test_feel() -> void:
 	lord.start_move_id(&"great_cleave", commander)
 	var held: float = await longest_stop(3.0)
 	assert_true(hurt() and shakes.size() == 1 and shakes[0][1] == &"boss_impact", "a heavy blow is one impact shake %s" % [shakes])
-	var wanted: float = numbers.hit_stop[numbers.beats[&"great_cleave"]]
+	var wanted: float = numbers.find_cue(&"great_cleave").stop_hit
 	assert_true(held > wanted * 0.5 and held <= TimeManager.HIT_STOP_MAX + 0.05, "and holds the game for a moment (%.3f s of %.3f)" % [held, wanted])
 	assert_true(is_equal_approx(Engine.time_scale, 1.0), "which then runs on as before")
 	await setup(5.0)
@@ -321,22 +321,22 @@ func test_feel() -> void:
 	commander.global_position = lord.global_position - lord._facing() * 9.0
 	held = await longest_stop(2.5)
 	assert_true(not hurt() and shakes.is_empty() and held == 0.0, "a sweep through empty air is not felt %s" % [shakes])
-	lord.feel.strike(&"pounce", commander.global_position + Vector3(numbers.far + 1.0, 0.0, 0.0))
+	lord.feel(&"pounce", true, commander.global_position + Vector3(numbers.far + 1.0, 0.0, 0.0))
 	assert_true(shakes.is_empty(), "nor is a blow far off")
 	await frames(20)
-	lord.feel.strike(&"armour_stomp", commander.global_position)
-	lord.feel.strike(&"cage_lock", commander.global_position)
-	lord.feel.strike(&"pounce", commander.global_position)
+	lord.feel(&"armour_stomp", true, commander.global_position)
+	lord.feel(&"cage_lock", true, commander.global_position)
+	lord.feel(&"pounce", true, commander.global_position)
 	var sum := 0.0
 	for shake in shakes:
 		sum += shake[0]
-	assert_true(is_equal_approx(sum, numbers.shake[numbers.beats[&"pounce"]]), "blows on top of each other are as strong as the strongest (%.2f)" % sum)
+	assert_true(is_equal_approx(sum, numbers.find_cue(&"pounce").strength(true)), "blows on top of each other are as strong as the strongest (%.2f)" % sum)
 	await longest_stop(0.6)
 	shakes.clear()
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
-	lord.feel.strike(&"armour_stomp", commander.global_position)
+	lord.feel(&"armour_stomp", true, commander.global_position)
 	held = await longest_stop(0.5)
-	assert_true(held == 0.0 and shakes[0][0] < numbers.shake[numbers.beats[&"armour_stomp"]], "with less flashing it only shakes, and less")
+	assert_true(held == 0.0 and shakes[0][0] < numbers.find_cue(&"armour_stomp").strength(true), "with less flashing it only shakes, and less")
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	EventBus.screen_shake_requested.disconnect(on_shake)
 

@@ -35,7 +35,6 @@ const LOCK_LEAD := 0.8
 var ritual := LordRitual.new(self)
 var fx := LordFx.new(self)
 var voice := DemonLordSfx.new()
-var feel: LordFeel
 ## Where the rite is held, once it has begun.
 var rite := Vector3.INF
 ## Shades still to come before the round is over.
@@ -64,11 +63,9 @@ func _ready() -> void:
 	super()
 	add_child(voice)
 	voice.listen_to(self)
-	feel = LordFeel.new(self, own().feel)
-	add_child(feel)
 	_model.wings_out.connect(func() -> void:
 		fx.wings_are_out()
-		feel.strike(&"wings_out", global_position)
+		feel(&"wings_out", true, global_position)
 		sound(&"wings_out", global_position))
 
 
@@ -121,11 +118,11 @@ func count_shade(id: StringName) -> void:
 
 func _on_stage(_new_stage: int) -> void:
 	if stage < 3:
-		feel.strike(&"armour_burst", global_position)
+		feel(&"armour_burst", true, global_position)
 		fx.armour_goes()
 		sound(&"armour_burst", global_position)
 		return
-	feel.strike(&"body_opens", global_position)
+	feel(&"body_opens", true, global_position)
 	fx.body_opens()
 	sound(&"body_opens", global_position)
 
@@ -137,7 +134,7 @@ func _start_armor_break_transition() -> void:
 	super()
 	_model.strain(_transition_timer)
 	fx.armour_cracks(_transition_timer)
-	feel.strike(&"armour_crack", global_position)
+	feel(&"armour_crack", true, global_position)
 
 
 ## It does not walk after the commander while it holds the rite.
@@ -236,7 +233,7 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	var bled := who != null and _hero_hp(who) < before
 	if bled:
 		_afflict(who, m)
-		feel.strike(m.id, who.global_position)
+		feel(m.id, true, who.global_position)
 	return bled
 
 
@@ -255,7 +252,7 @@ func _glide(m: DemonBossMove, target: Node3D) -> void:
 		fx.take_off(true)
 		fx.trail_wings(true)
 		fx.fire_behind(strip[0], m.duration, m.pool_seconds, fx.WINGS, 2.0)
-		feel.strike(&"wing_dash", global_position)
+		feel(&"wing_dash", true, global_position)
 		sound(&"wing_dash", global_position))
 	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
 	run_strip(m.windup, m.duration, m, strip)
@@ -358,7 +355,7 @@ func _open_eye(m: DemonBossMove) -> void:
 				(thread as DemonBeam).snap_off()
 		sound(&"eye_hit" if caught else &"eye_close", global_position)
 		if caught:
-			feel.strike(m.id, who.global_position)
+			feel(m.id, true, who.global_position)
 			who.call(&"apply_stun", m.stun))
 	hold(m.windup + m.recover)
 
@@ -443,7 +440,7 @@ func _lay_ruin(m: DemonBossMove) -> void:
 			areas.assign(layers[ring])
 			fx.ruin_bursts(areas, middle)
 			if not areas.is_empty():
-				feel.strike(&"ruin_blast", middle, false))
+				feel(&"ruin_blast", false, middle))
 
 
 ## [middle, ring] of every circle of a wave: a honeycomb round the commander, turned at random, without what falls
@@ -498,19 +495,21 @@ func burst(_area: DemonArea) -> void:
 	pass
 
 
-## Each blow sounds of its own (LordFx) and is felt by its own weight (LordFeel).
+## Each blow sounds of its own (LordFx) and is felt by its own weight (demon_lord_feel.tres).
 func _sound_blow() -> void:
 	pass
 
 
 func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	var bled := super(area, m, power)
-	var harder := 0
 	if move != null and move.id == &"lord_combo":
 		_chain_left -= 1
-		harder = 1 if _chain_left == 0 else 0
-	feel.strike(_beat_of(m), _middle_of(area), bled, harder)
-	return bled
+	return super(area, m, power)
+
+
+## The last move of the lord's chain comes harder: it has a cue of its own.
+func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
+	var is_last := move != null and move.id == &"lord_combo" and _chain_left == 0
+	feel(StringName("%s_end" % m.id) if is_last else _beat_of(m), bled, middle_of(area))
 
 
 func _beat_of(m: DemonBossMove) -> StringName:
@@ -520,11 +519,6 @@ func _beat_of(m: DemonBossMove) -> StringName:
 		&"ruin_landing":
 			return &"ruin_last" if _landings_left <= 0 else &"ruin_landing"
 	return m.id
-
-
-## Where a blow is felt from: out along a strip or a cone, not at its foot.
-static func _middle_of(area: DemonArea) -> Vector3:
-	return area.origin if area.shape == DemonArea.Shape.CIRCLE else area.origin + area.way * area.reach * 0.5
 
 
 func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> DemonPool:

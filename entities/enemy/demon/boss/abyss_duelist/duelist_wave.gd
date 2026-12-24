@@ -17,8 +17,8 @@ const TONGUE_WIDE := 1.5
 ## Metres from one scorched patch to the next.
 const WAKE_STEP := 1.5
 
-## The move that sent it: how hard it is felt as it runs over the commander.
-var told_by: DemonBossMove
+## The boss that sent it: it lets it be felt as it runs over the commander.
+var told_by: DemonBoss
 
 var _fire: MultiMeshInstance3D
 var _left_at := 0.0
@@ -66,10 +66,10 @@ func _trail(kind: AbyssSparks.Kind, count: int, speed: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var hp := HeavyBlow.hero_hp(get_tree())
+	var hp := _hero_hp()
 	super(delta)
-	if told_by != null and HeavyBlow.hero_hp(get_tree()) < hp:
-		HeavyBlow.of_move(told_by, self, true)
+	if _hero_hp() < hp:
+		told_by.feel(&"sword_wave", true, global_position)
 	if _fire == null:
 		return
 	ShaderParams.set_param(_fire, &"clock", _run * 0.09)
@@ -102,3 +102,8 @@ func _break_up(at: Vector3, strength: float) -> void:
 		AbyssFire.rise(get_parent(), Vector3(global_position.x, 0.0, global_position.z) + right * side * _radius - _way * absf(side) * 0.8,
 				3.0 - absf(side) * 2.0, 0.8, _look, 0.45)
 	AbyssFlash.light(get_parent(), global_position + Vector3.UP * 1.5, _look, 9.0, 4.0, 0.3)
+
+
+## 0 once the boss that sent it is gone.
+func _hero_hp() -> int:
+	return told_by._hero_hp(told_by.hero()) if is_instance_valid(told_by) else 0

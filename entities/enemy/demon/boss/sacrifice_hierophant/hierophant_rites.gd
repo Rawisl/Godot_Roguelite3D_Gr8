@@ -243,7 +243,7 @@ func _call_offerlings(m: DemonBossMove) -> void:
 		priest.show_blow()
 		for spot in spots:
 			_raise_offerling(spot)
-		priest.feel(m.id, priest.feet()))
+		priest.feel(m.id, false, priest.feet()))
 	priest.hold(m.windup + m.recover)
 
 
@@ -313,7 +313,7 @@ func _on_altar_broken(which: DemonProp) -> void:
 	priest.throw_up(DemonArea.circle(at, 1.6), 1.0)
 	BloodSpray.throw(priest.get_parent(), BloodSpray.Kind.FLESH, at + Vector3.UP, Vector3.UP, 12, priest.look_of_fx(), 7.0, 70.0, 0.6)
 	priest.sound(&"body_burst", at)
-	priest.feel(&"altar_broken", at, true)
+	priest.feel(&"altar_broken", true, at)
 #endregion
 
 
@@ -360,7 +360,7 @@ func _grasp(m: DemonBossMove) -> void:
 		if held:
 			priest._afflict(who, m)
 		if not areas.is_empty():
-			priest.feel(m.id, who.global_position if held else areas[0].origin, held))
+			priest.feel(m.id, held, who.global_position if held else areas[0].origin))
 	priest.beat(m.windup + HAND_STAYS, func() -> void:
 		if not areas.is_empty():
 			priest.sound(&"void_close", areas[0].origin))
@@ -428,7 +428,7 @@ func _last_rite(m: DemonBossMove) -> void:
 
 func _let_go_pulse(m: DemonBossMove, i: int) -> void:
 	var last := i == m.hits - 1
-	priest.feel(&"rite_last" if last else &"rite_pulse", priest.feet(), last, 1.0 + 0.14 * i)
+	priest.feel(&"rite_last" if last else &"rite_pulse", last, priest.feet(), 1.0 + 0.14 * i)
 	priest.sound(&"rite_final" if last else &"rite_pulse", Vector3.INF, 1.0 - 0.07 * i, 1.5 * i)
 	var look := priest.look_of_fx()
 	var heart := priest.heart().global_position

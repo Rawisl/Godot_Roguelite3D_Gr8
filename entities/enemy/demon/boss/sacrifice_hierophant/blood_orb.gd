@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		var before := _priest._hero_hp(who) if who != null else 0
 		_strike.land(get_tree(), global_position * Vector3(1.0, 0.0, 1.0), _radius)
 		if who != null:
-			_priest.feel(&"blood_orbs", global_position, _priest._hero_hp(who) < before)
+			_priest.feel(&"blood_orbs", _priest._hero_hp(who) < before, global_position)
 		_burst()
 
 

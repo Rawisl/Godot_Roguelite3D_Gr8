@@ -113,7 +113,7 @@ func _tie() -> void:
 		queue_free()
 		return
 	tied = true
-	_priest.feel(_move.id, _prey.global_position, true)
+	_priest.feel(_move.id, true, _prey.global_position)
 
 
 func _hand() -> Vector3:

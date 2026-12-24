@@ -84,7 +84,7 @@ func _lose_irons() -> void:
 	IronWave.flash_at(_level(), neck, _look(), 3.4)
 	IronWave.roll(_level(), neck, 6.0, _look(), 0.6, 0.34, 0.0)
 	AbyssFlash.light(_level(), neck, _look(), 13.0, 6.0, 0.45)
-	_dragon.weigh(&"death_irons")
+	_dragon.feel(&"death_irons")
 
 
 func _lose_wing_chain() -> void:
@@ -102,27 +102,27 @@ func _knees() -> void:
 	for at: String in ["ArmL", "ArmR"]:
 		var ground := _dragon.spot(at) * Vector3(1.0, 0.0, 1.0)
 		IronDust.burst(_level(), ground, 1.0, 0.6, _look())
-	_dragon.weigh(&"death_knees")
+	_dragon.feel(&"death_knees")
 
 
 func _body_falls() -> void:
 	var middle := _dragon.feet() + _dragon._facing() * 0.8
 	IronImpact.strike(_level(), DemonArea.circle(middle, 6.5), _look(), 1.45).stones(14, 22).spikes(10, 1.1).light(4.0)
-	_dragon.weigh(&"death_body")
+	_dragon.feel(&"death_body")
 	_body.go_out(1.6)
 
 
 func _head_falls() -> void:
 	var at := _dragon.spot("Mouth") * Vector3(1.0, 0.0, 1.0)
 	IronImpact.strike(_level(), DemonArea.circle(at, 2.2), _look(), 0.7).stones(3, 7)
-	_dragon.weigh(&"death_head")
+	_dragon.feel(&"death_head")
 
 
 func _ball_falls() -> void:
 	var at := _dragon.spot("Tail") * Vector3(1.0, 0.0, 1.0)
 	IronImpact.strike(_level(), DemonArea.circle(at, 1.8), _look(), 0.7).stones(4, 6).sparks(12, at + Vector3.UP * 0.3)
 	_body.heat("Mace", 0.0)
-	_dragon.weigh(&"death_ball")
+	_dragon.feel(&"death_ball")
 
 
 func _breathe_last() -> void:
