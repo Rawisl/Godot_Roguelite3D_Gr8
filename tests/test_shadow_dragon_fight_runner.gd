@@ -12,12 +12,17 @@ func run() -> void:
 	await test_slows()
 	await test_sink()
 	await test_lock()
+	await test_follow()
+	await test_sky()
 	await test_split()
 	await test_dark()
 	await test_swap()
 	await test_eclipse()
 	await test_choices()
 	await test_armour()
+	await test_feel()
+	await test_death()
+	await test_steps()
 
 
 ## The dragon in place, with the commander so many metres further along the crossway.
@@ -80,6 +85,11 @@ func test_slows() -> void:
 	await clean()
 
 
+## Nothing of the dragon's body stays apart or under the ground once it stands again.
+func _is_whole(model: ShadowDragonModel) -> bool:
+	return model._dive == 0.0 and model._gone == 0.0
+
+
 func test_sink() -> void:
 	var boss := await _meet(8.0)
 	var from := boss.global_position
@@ -101,17 +111,83 @@ func test_sink() -> void:
 	await frames(2)
 	boss.take_damage(sword_hit(50))
 	assert_true(boss.visible and boss.can_be_targeted() and boss.health.hp < hp and not boss._hurt_shapes[0].disabled, "and can be fought again")
+	await wait(0.5)
+	assert_true(_is_whole(boss._body), "all of it out of the ground")
 	await clean()
 
 
 func test_lock() -> void:
-	var boss := await _meet(6.0)
+	var boss := await _meet(10.0)
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
 	boss.start_move_id(&"void_breath", commander)
 	await until(func() -> bool: return runner.lock_left() > 0.0, 3.0)
 	assert_true(runner.lock_left() > 2.0, "the breath locks the skills for a few seconds")
 	runner.reset()
 	await clean()
+
+
+## The head goes after the commander, no faster and no further than its neck gives, and needs time to turn back.
+func test_follow() -> void:
+	var boss := await _meet(11.0)
+	var numbers := boss.dragon()
+	var m := boss.own().find_move(&"void_breath")
+	boss.start_move(m, commander)
+	await until(func() -> bool: return boss.move_time > m.windup + 0.1, 3.0)
+	var line := boss._stream
+	assert_true(flat(line.origin, boss.global_position) > 5.0, "the strip begins under its mouth, not under its body")
+	var middle := boss.neck_foot()
+	var seen := {"most": 0.0, "pace": 0.0, "jump": 0.0, "pace_before": boss.aim_pace}
+	var walk := func(degrees: float, seconds: float) -> void:
+		var spot := middle + boss._facing().rotated(Vector3.UP, deg_to_rad(degrees)) * 6.0
+		commander.global_position = Vector3(spot.x, commander.global_position.y, spot.z)
+		await until(func() -> bool:
+			seen.most = maxf(seen.most, absf(boss.aim_deg))
+			seen.pace = maxf(seen.pace, absf(boss.aim_pace))
+			seen.jump = maxf(seen.jump, absf(boss.aim_pace - seen.pace_before))
+			seen.pace_before = boss.aim_pace
+			return boss.move == null, seconds)
+	await walk.call(100.0, 2.4)
+	print("follow: %s aim %.1f" % [seen, boss.aim_deg])
+	assert_true(absf(boss.aim_deg - numbers.aim_most) < 1.5 and seen.most <= numbers.aim_most + 0.01, "it follows as far as its neck goes and no further")
+	assert_true(rad_to_deg(boss._facing().angle_to(line.way)) > 55.0, "and the strip with it")
+	assert_true(seen.pace <= numbers.aim_speed + 0.01 and seen.pace > 20.0, "never faster than it can")
+	# until() runs at four times the speed, and may see two steps as one; a snap would be all of its speed at once.
+	assert_true(seen.jump <= numbers.aim_gain * 4.0 / Engine.physics_ticks_per_second * 3.0, "it gathers speed and loses it, never all at once")
+	await walk.call(-30.0, 0.35)
+	assert_true(boss.aim_deg > 40.0, "it takes a while to turn back")
+	await walk.call(-30.0, 1.7)
+	assert_true(boss.aim_deg < 30.0, "but it does")
+	await until(func() -> bool: return boss.move == null, 5.0)
+	assert_true(left("DragonStreamSign").is_empty(), "its red strip goes with it")
+	await clean()
+	assert_true(m.duration == 5.0 and numbers.aim_most == 60.0, "five seconds, sixty degrees to either side")
+
+
+## It is in the air while it breathes on the ground under it, and the landing hurts once more on a smaller circle.
+func test_sky() -> void:
+	var boss := await _meet(4.0)
+	var numbers := boss.dragon()
+	var m := boss.own().find_move(&"sky_breath")
+	var end := m.windup + m.duration
+	boss.start_move(m, commander)
+	await until(func() -> bool: return boss.move_time > end - 0.1, 5.0)
+	assert_true(boss._body.position.y > numbers.sky_lift * 0.8, "it hangs in the air")
+	await until(func() -> bool: return boss.move_time > end + 0.1, 5.0)
+	var hp: int = commander.health.hp
+	await until(func() -> bool: return boss.move_time > end + numbers.landing_windup - 0.1, 5.0)
+	assert_true(commander.health.hp == hp, "a pause before it lands")
+	await until(func() -> bool: return boss.move == null, 5.0)
+	assert_true(commander.health.hp < hp and boss.lift == 0.0 and boss._body.position.y < 0.3, "and the landing hurts")
+	await clean()
+	for spot: Array in [[6.0, true, false], [8.6, false, false]]:
+		boss = await _meet(spot[0])
+		hp = commander.health.hp
+		boss.start_move(m, commander)
+		await until(func() -> bool: return boss.move_time > end + 0.1, 5.0)
+		var after: int = commander.health.hp
+		await until(func() -> bool: return boss.move == null, 5.0)
+		assert_true((after < hp) == spot[1] and (commander.health.hp < after) == spot[2], "at %.1f m: breath %s, landing %s" % spot)
+		await clean()
 
 
 func _copies_after(notches: int) -> int:
@@ -130,7 +206,13 @@ func test_split() -> void:
 	var copies := boss.copies()
 	assert_true(copies.size() == 2, "it splits off two copies")
 	var on_floor := copies.all(func(copy: ShadowDouble) -> bool: return flat(copy.global_position, boss.floor_spot(copy.global_position)) < 1.0)
-	assert_true(on_floor and flat(copies[0].global_position, copies[1].global_position) > 1.5, "on open ground, apart")
+	assert_true(on_floor, "on open ground")
+	var three: Array[Node3D] = [boss, copies[0], copies[1]]
+	var least := INF
+	for i in 3:
+		least = minf(least, flat(three[i].global_position, three[(i + 1) % 3].global_position))
+	print("split: least gap %.1f m" % least)
+	assert_true(least > 7.0, "far enough apart to be told from each other")
 	assert_true(not boss._may_use(boss.own().find_move(&"split"), 5.0), "it does not split again while they stand")
 	boss.set_physics_process(false)
 	var hp: int = commander.health.hp
@@ -176,12 +258,14 @@ func test_dark() -> void:
 	boss._add_copy(at(31.0, HOME_DEG + 14.0))
 	var copy := boss.copies()[0]
 	copy.set_physics_process(false)
-	await frames(6)
+	# It comes together out of splinters first.
+	await wait(0.8)
 	var eyes := boss.find_child("Eyes", true, false) as Node3D
 	var none := copy.find_child("ShadowDragonModel", true, false).find_child("Eyes", true, false) as Node3D
 	assert_true(eyes.is_visible_in_tree() and not none.is_visible_in_tree(), "only the true one has red eyes")
 	var whole := _shown_meshes(copy)
-	assert_true(whole > 10 and _shown_meshes(boss) == whole + 1, "else they look the same")
+	# Light over the spines and the eyes are the true one's alone.
+	assert_true(whole >= 2 and _shown_meshes(boss) == whole + 2, "else they have the same body")
 	commander.global_position = at(31.0, HOME_DEG - 60.0)
 	await until(func() -> bool: return boss.lost_in_dark, 8.0)
 	assert_true(boss.lost_in_dark and copy.in_dark and _shown_meshes(boss) == 1 and eyes.is_visible_in_tree(), "in the dark its eyes are all that shows")
@@ -189,7 +273,7 @@ func test_dark() -> void:
 	assert_true(_shown_meshes(copy) == 0 and (veil.get_node(^"Eyes") as MeshInstance3D).mesh == null, "and nothing of a copy")
 	commander.global_position = at(31.0, HOME_DEG)
 	await until(func() -> bool: return not copy.in_dark, 3.0)
-	assert_true(_shown_meshes(copy) == whole and _shown_meshes(boss) == whole + 1, "in the light both show whole again")
+	assert_true(_shown_meshes(copy) == whole and _shown_meshes(boss) == whole + 2, "in the light both show whole again")
 	await clean()
 
 
@@ -212,6 +296,8 @@ func test_swap() -> void:
 	await until(func() -> bool: return boss.move == null, 4.0)
 	assert_true(flat(boss.global_position, its) < 0.5 and flat(copy.global_position, mine) < 0.5, "they change places")
 	assert_true(boss._rest <= boss.own().quick_rest, "and its next move comes soon")
+	await wait(0.4)
+	assert_true(_is_whole(boss._body), "whole again where it came to stand")
 	boss._rest = 100000.0
 	boss.start_move(m, commander)
 	copy.take_damage(sword_hit(1))
@@ -259,9 +345,10 @@ func test_choices() -> void:
 	boss._target = commander
 	var names := func() -> Array: return boss.own().moves.map(func(m: DemonBossMove) -> StringName: return m.id)
 	var open := func(gap: float) -> Array: return names.call().filter(func(id: StringName) -> bool: return boss._may_use(boss.own().find_move(id), gap))
-	assert_true(names.call().size() == 10, "ten moves")
+	assert_true(names.call().size() == 11, "eleven moves")
 	assert_true(open.call(4.0).size() == 7 and not open.call(4.0).has(&"split"), "seven of them in the first stage")
 	assert_true(not open.call(9.0).has(&"shadow_bite") and open.call(9.0).has(&"void_breath"), "each at its range")
+	assert_true(open.call(4.0).has(&"sky_breath") and not open.call(4.0).has(&"void_breath") and not open.call(9.0).has(&"sky_breath"), "from above on who is near, along a strip on who is far")
 	set_hp_share(boss, 0.45)
 	await frames(2)
 	assert_true(boss.stage == 2 and open.call(4.0).has(&"split") and not open.call(4.0).has(&"eclipse"), "it splits in the second")
@@ -284,3 +371,97 @@ func test_armour() -> void:
 	await frames(2)
 	assert_true(boss.stage == 2 and boss.current_phase == Enums.BossPhase.EXPOSED, "and opens the second stage")
 	await clean()
+
+
+## It falls, comes apart and is gone, its copies with it; nobody is hurt by any of it.
+func test_death() -> void:
+	var boss := await _meet(8.0)
+	boss._add_copy(at(31.0, HOME_DEG - 14.0))
+	await wait(0.8)
+	var hp: int = commander.health.hp
+	var body := boss._body
+	boss.kill_as_commander()
+	await wait(boss.FALL_TIME)
+	assert_true(is_instance_valid(boss) and boss.is_dead and body.rig.place("Body").origin.y < 1.3, "it lies on the ground")
+	assert_true(left("ShadowDouble").all(func(copy: Enemy) -> bool: return copy.is_dead), "its copies are gone by then")
+	await wait(0.35 + boss.GO_TIME * 0.6)
+	assert_true(body._gone > 0.35 and body._gone < 1.0, "it comes apart")
+	assert_true(await until(func() -> bool: return not is_instance_valid(boss), 4.0), "and is gone")
+	await wait(1.5)
+	assert_true(commander.health.hp == hp and left("ShadowStain").is_empty() and left("UmbraSmoke").is_empty(), "nothing of it stays, nobody was hurt")
+	await clean()
+
+
+## A foot stays where it was put down while the body goes over it, and comes after when the body turns.
+func test_steps() -> void:
+	var boss := await _meet(20.0)
+	var gait := boss._body._gait
+	var landed := {}
+	gait.landed.connect(func(foot: String, _at: Vector3, _force: float) -> void: landed[foot] = landed.get(foot, 0) + 1)
+	var seen := {"slid": 0.0, "before": {}}
+	await until(func() -> bool:
+		for foot in DragonGait.ORDER:
+			var spot: Vector3 = gait._spots[foot]
+			if gait._swings[foot] < 0.0 and seen.before.has(foot):
+				seen.slid = maxf(seen.slid, flat(spot, seen.before[foot]))
+			if gait._swings[foot] < 0.0:
+				seen.before[foot] = spot
+			else:
+				seen.before.erase(foot)
+		return false, 5.0)
+	print("steps: %s slid %.3f" % [landed, seen.slid])
+	assert_true(landed.size() == 4 and landed.values().all(func(times: int) -> bool: return times >= 2), "all four feet take their steps")
+	assert_true(seen.slid < 0.01, "and none slides while it stands")
+	await clean()
+
+
+## What a move makes the player feel: [real seconds the game held still, stops, shakes of the camera, strongest of them].
+func _felt(id: StringName, metres: float, leaves: bool) -> Dictionary:
+	var boss := await _meet(metres)
+	var felt := {"still": 0.0, "stops": 0, "shakes": 0, "most": 0.0}
+	var on_shake := func(trauma: float, _source: StringName) -> void:
+		felt.shakes += 1
+		felt.most = maxf(felt.most, trauma)
+	EventBus.screen_shake_requested.connect(on_shake)
+	boss.start_move_id(id, commander)
+	var was := false
+	var from := 0.0
+	while boss.move != null:
+		if leaves and boss.move_time > boss.move.windup * 0.6:
+			commander.global_position = at(31.0, HOME_DEG - 60.0)
+		if TimeManager.is_hit_stopped() != was:
+			was = not was
+			if was:
+				felt.stops += 1
+				from = Time.get_ticks_usec() / 1000000.0
+			else:
+				felt.still += Time.get_ticks_usec() / 1000000.0 - from
+		await get_tree().process_frame
+	await frames(3)
+	EventBus.screen_shake_requested.disconnect(on_shake)
+	await clean()
+	return felt
+
+
+## A heavy blow holds the game for a moment when it hits and shakes the camera more than once; one that misses is felt less,
+## and with flashes reduced nothing stops.
+func test_feel() -> void:
+	var bitten := await _felt(&"shadow_bite", 4.0, false)
+	var missed := await _felt(&"shadow_bite", 4.0, true)
+	print("feel: bite %s, missed %s" % [bitten, missed])
+	assert_true(bitten.stops == 1 and bitten.still > 0.04 and missed.stops == 0, "the game holds still for a bite that hits, not for one that misses")
+	assert_true(missed.most < bitten.most * 0.7, "which shakes less, too")
+	var torn := await _felt(&"rend", 6.0, false)
+	print("feel: rend %s" % torn)
+	assert_true(torn.stops >= 1 and torn.still < 0.4 and torn.shakes >= 5, "three tears are felt one after the other, and the game does not stand still for them")
+	var landed := await _felt(&"sky_breath", 3.0, false)
+	print("feel: sky breath %s" % landed)
+	assert_true(landed.stops >= 1 and landed.most > 0.6 and landed.shakes >= 8, "a landing is the heaviest of all, after a tremor")
+	var poured := await _felt(&"void_breath", 10.0, false)
+	print("feel: breath %s" % poured)
+	assert_true(poured.stops <= 1 and poured.shakes >= 12, "a breath trembles as long as it lasts and stops the game once at most")
+	var before: Variant = GameState.get_setting(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
+	var calm := await _felt(&"shadow_bite", 4.0, false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", before)
+	assert_true(calm.stops == 0 and calm.most < bitten.most * 0.7, "with flashes reduced nothing stops and it shakes half as much")

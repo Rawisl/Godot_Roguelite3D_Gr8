@@ -1,9 +1,13 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dhh0kp3s4akno"]
 
 [ext_resource type="Shader" path="res://art/shaders/demon_shadow_shroud.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="9_smoke"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/band_width = 0.12
-shader_parameter/band_sway = 0.2
+shader_parameter/smoke_tex = ExtResource("9_smoke")
+shader_parameter/band_width = 0.15
+shader_parameter/turns = 1.3
+shader_parameter/pieces = 5.0
 shader_parameter/haze_alpha = 0.42

@@ -1,4 +1,4 @@
-class_name BossFeel
+class_name HierophantFeel
 extends RefCounted
 ## Plays the hit stops and the camera shakes of one boss from its table of BossImpact. Blows that fall together are felt as
 ## one: the strongest counts, they never add up. The farther a blow is from the commander the less it shakes. "Reduce

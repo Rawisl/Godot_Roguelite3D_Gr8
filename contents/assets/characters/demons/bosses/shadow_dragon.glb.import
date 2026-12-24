@@ -46,15 +46,20 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/demon_eye.tres",
 "use_external/path": "uid://e3054xxtk6cc"
 },
-"demon_flesh": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/demon_flesh.tres",
-"use_external/path": "uid://wbawdnj2l4yh"
-},
 "demon_magic": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/demon_magic.tres",
 "use_external/path": "uid://bjrk78oneoauy"
+},
+"shadow_dragon_hide": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/shadow_dragon_hide.tres",
+"use_external/path": "uid://by6i085kkes1n"
+},
+"shadow_dragon_light": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/shadow_dragon_light.tres",
+"use_external/path": "uid://j5d7ckfcec6s"
 }
 }
 }

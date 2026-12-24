@@ -1,0 +1,210 @@
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://mbyogcpbmsem"]
+
+[ext_resource type="Script" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_bite"]
+script = ExtResource("2_cue")
+id = &"bite"
+stop_hit = 0.07
+shakes = PackedFloat32Array(0.42)
+shake_times = PackedFloat32Array(0)
+heavy = true
+miss_share = 0.4
+
+[sub_resource type="Resource" id="Cue_crack"]
+script = ExtResource("2_cue")
+id = &"crack"
+pulse_from = 0.12
+pulse_to = 0.38
+pulse_grow = 0.7
+pulse_gap = 0.3
+
+[sub_resource type="Resource" id="Cue_emerge"]
+script = ExtResource("2_cue")
+id = &"emerge"
+stop_ground = 0.05
+stop_hit = 0.11
+shakes = PackedFloat32Array(0.62, 0.2, 0.12)
+shake_times = PackedFloat32Array(0, 0.3, 0.55)
+heavy = true
+miss_share = 0.9
+
+[sub_resource type="Resource" id="Cue_plant"]
+script = ExtResource("2_cue")
+id = &"plant"
+stop_ground = 0.03
+shakes = PackedFloat32Array(0.42)
+shake_times = PackedFloat32Array(0)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_hand"]
+script = ExtResource("2_cue")
+id = &"hand"
+shakes = PackedFloat32Array(0.16)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_grab"]
+script = ExtResource("2_cue")
+id = &"grab"
+stop_hit = 0.07
+shakes = PackedFloat32Array(0.4)
+shake_times = PackedFloat32Array(0)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_slash"]
+script = ExtResource("2_cue")
+id = &"slash"
+shakes = PackedFloat32Array(0.3)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_rift"]
+script = ExtResource("2_cue")
+id = &"rift"
+stop_hit = 0.05
+shakes = PackedFloat32Array(0.38)
+shake_times = PackedFloat32Array(0)
+heavy = true
+miss_share = 0.7
+
+[sub_resource type="Resource" id="Cue_rift_last"]
+script = ExtResource("2_cue")
+id = &"rift_last"
+stop_ground = 0.04
+stop_hit = 0.11
+shakes = PackedFloat32Array(0.58, 0.2)
+shake_times = PackedFloat32Array(0, 0.28)
+heavy = true
+miss_share = 0.85
+
+[sub_resource type="Resource" id="Cue_launch"]
+script = ExtResource("2_cue")
+id = &"launch"
+shakes = PackedFloat32Array(0.34)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_dash_hit"]
+script = ExtResource("2_cue")
+id = &"dash_hit"
+stop_hit = 0.09
+shakes = PackedFloat32Array(0.52)
+shake_times = PackedFloat32Array(0)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_touch_down"]
+script = ExtResource("2_cue")
+id = &"touch_down"
+shakes = PackedFloat32Array(0.3, 0.2)
+shake_times = PackedFloat32Array(0, 0.16)
+
+[sub_resource type="Resource" id="Cue_howl"]
+script = ExtResource("2_cue")
+id = &"howl"
+stop_hit = 0.05
+shakes = PackedFloat32Array(0.45, 0.2, 0.14)
+shake_times = PackedFloat32Array(0, 0.3, 0.6)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_breath_start"]
+script = ExtResource("2_cue")
+id = &"breath_start"
+shakes = PackedFloat32Array(0.36)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_breath_hit"]
+script = ExtResource("2_cue")
+id = &"breath_hit"
+stop_hit = 0.05
+shakes = PackedFloat32Array(0.34)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_breath"]
+script = ExtResource("2_cue")
+id = &"breath"
+pulse_from = 0.26
+pulse_to = 0.38
+pulse_grow = 5.0
+pulse_gap = 0.34
+
+[sub_resource type="Resource" id="Cue_take_off"]
+script = ExtResource("2_cue")
+id = &"take_off"
+shakes = PackedFloat32Array(0.38)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_landing"]
+script = ExtResource("2_cue")
+id = &"landing"
+stop_ground = 0.06
+stop_hit = 0.13
+shakes = PackedFloat32Array(0.72, 0.24, 0.15)
+shake_times = PackedFloat32Array(0, 0.3, 0.58)
+heavy = true
+miss_share = 0.9
+
+[sub_resource type="Resource" id="Cue_snap"]
+script = ExtResource("2_cue")
+id = &"snap"
+shakes = PackedFloat32Array(0.24)
+shake_times = PackedFloat32Array(0)
+
+[sub_resource type="Resource" id="Cue_closing"]
+script = ExtResource("2_cue")
+id = &"closing"
+pulse_from = 0.14
+pulse_to = 0.38
+pulse_grow = 1.2
+pulse_gap = 0.32
+
+[sub_resource type="Resource" id="Cue_eclipse"]
+script = ExtResource("2_cue")
+id = &"eclipse"
+stop_ground = 0.08
+shakes = PackedFloat32Array(0.62, 0.22, 0.16)
+shake_times = PackedFloat32Array(0, 0.4, 0.8)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_stage"]
+script = ExtResource("2_cue")
+id = &"stage"
+stop_ground = 0.12
+shakes = PackedFloat32Array(0.66, 0.2)
+shake_times = PackedFloat32Array(0, 0.35)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_killed"]
+script = ExtResource("2_cue")
+id = &"killed"
+stop_ground = 0.15
+stop_hit = 0.15
+shakes = PackedFloat32Array(0.6)
+shake_times = PackedFloat32Array(0)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_death_fall"]
+script = ExtResource("2_cue")
+id = &"death_fall"
+stop_ground = 0.05
+shakes = PackedFloat32Array(0.64, 0.22, 0.14)
+shake_times = PackedFloat32Array(0, 0.22, 0.5)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_unmaking"]
+script = ExtResource("2_cue")
+id = &"unmaking"
+pulse_from = 0.12
+pulse_to = 0.4
+pulse_grow = 1.9
+pulse_gap = 0.34
+
+[sub_resource type="Resource" id="Cue_death_end"]
+script = ExtResource("2_cue")
+id = &"death_end"
+stop_ground = 0.08
+shakes = PackedFloat32Array(0.74, 0.24, 0.15)
+shake_times = PackedFloat32Array(0, 0.35, 0.75)
+heavy = true
+
+[resource]
+script = ExtResource("1_feel")
+cues = Array[ExtResource("2_cue")]([SubResource("Cue_bite"), SubResource("Cue_crack"), SubResource("Cue_emerge"), SubResource("Cue_plant"), SubResource("Cue_hand"), SubResource("Cue_grab"), SubResource("Cue_slash"), SubResource("Cue_rift"), SubResource("Cue_rift_last"), SubResource("Cue_launch"), SubResource("Cue_dash_hit"), SubResource("Cue_touch_down"), SubResource("Cue_howl"), SubResource("Cue_breath_start"), SubResource("Cue_breath_hit"), SubResource("Cue_breath"), SubResource("Cue_take_off"), SubResource("Cue_landing"), SubResource("Cue_snap"), SubResource("Cue_closing"), SubResource("Cue_eclipse"), SubResource("Cue_stage"), SubResource("Cue_killed"), SubResource("Cue_death_fall"), SubResource("Cue_unmaking"), SubResource("Cue_death_end")])

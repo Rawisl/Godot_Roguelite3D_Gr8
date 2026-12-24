@@ -1102,12 +1102,20 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_lord_ghost | `#802ED9` mờ 50% | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_ghost.tres` |
 | demon_lord_fire | viền `#B833FF`, nền `#12031F` mờ 72% | Lửa đen của Chúa quỷ | `art/materials/demon_lord_fire.tres` |
 | demon_lord_shadow | viền `#9429F2`, nền `#05000A` 62% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
-| shadow_dragon_hide | `#141226`, ánh tím mờ | Thân Ảnh long | `art/materials/shadow_dragon_hide.tres` |
-| shadow_dragon_smoke | `#5C33A8` mờ 55% | Khói và vây rách của Ảnh long | `art/materials/shadow_dragon_smoke.tres` |
-| shadow_dragon_stain | viền `#9940FF`, nền `#030008` mờ 88% | Vệt bóng chỗ Ảnh long lặn, trồi, tách, đổi chỗ | `art/materials/shadow_dragon_stain.tres` |
-| shadow_dragon_night | viền `#8C59FF`, nền `#050314` mờ 60% | Màn đêm | `art/materials/shadow_dragon_night.tres` |
-| shadow_dragon_eclipse | viền `#D999FF`, nền `#0D001F` mờ 25% | Vòng báo trước Nhật thực | `art/materials/shadow_dragon_eclipse.tres` |
-| shadow_dragon_trail | viền `#8040FF`, nền `#0A001F` mờ 78% | Vệt Lao bóng | `art/materials/shadow_dragon_trail.tres` |
+| shadow_dragon_hide | da tím xám, viền sáng `#B847FF`, chỗ tan `#05030D` | Thân Ảnh long, chỗ thân chìm vào bóng và vỡ thành mảnh | `art/materials/shadow_dragon_hide.tres` (`rim_strength`, `edge_strength`, `splinters`, `dark_height`) |
+| shadow_dragon_light | lấy từ look `shadow` | Sáng gai lưng, móng, cổ họng, viền cánh | `art/materials/shadow_dragon_light.tres` (`strength`); `spine_light` trong `shadow_dragon_model.tscn` |
+| shadow_dragon_stain | viền `#9940FF`, lõi viền `#DBBDFF`, nền `#05030D` 93% | Vệt bóng chỗ Ảnh long lặn, trồi, tách, đổi chỗ, đốm tay bóng | `art/materials/shadow_dragon_stain.tres` (`swirl`, `vein_light`, `uneven`, `fog`, `fog_height`) |
+| shadow_dragon_night | viền `#B847FF`, nền `#05030D` mờ 62% | Màn đêm | `art/materials/shadow_dragon_night.tres` |
+| shadow_dragon_eclipse | viền `#B880FF`, lõi `#DBBDFF` | Vòng báo trước Nhật thực, chỗ trồi, hai đầu Đổi chỗ | `art/materials/shadow_dragon_eclipse.tres` (`pieces`) |
+| shadow_dragon_halo | viền `#9E6BF2`, lõi `#DBBDFF`, nền `#6B578C` mờ 7% | Mép vùng sáng còn lại khi Nhật thực | `art/materials/shadow_dragon_halo.tres` |
+| shadow_dragon_spike | chân `#05030D`, thân `#6B24DB`, cạnh `#B840FF` | Gai bóng từ đất | `art/materials/shadow_dragon_spike.tres` |
+| shadow_dragon_tear | lấy từ look `shadow` | Đường rách không gian, vết cắt đứng, vết nứt trước khi trồi | `art/materials/shadow_dragon_tear.tres` (`rim_share`, `glow_strength`) |
+| umbra_smoke | texture nhiễu (đỏ: cuộn khói, lục: sợi, lam: vết nứt), màu lấy từ look | Khói bóng, sóng mặt đất, vệt đớp và cào, mảnh bóng của Ảnh long | `art/textures/umbra_smoke.png` (vẽ bằng `tools/textures/make_umbra_smoke.py`), `art/materials/umbra_{smoke,wave,slash,scrap,thread}.tres` (`density`, `edge_light`) |
+| dragon_stream_sign | đỏ `#FF2D2D` như `telegraph_ring`, nền mờ 14% | Dải đỏ di động dưới luồng phun của rồng | `art/materials/dragon_stream_sign.tres` (`fill_alpha`) |
+| shadow_dragon_fall | lấy từ look `shadow_mist` | Cột hơi khi bay lên phun xuống | `art/materials/shadow_dragon_fall.tres` (`body_radius`, `foot_radius`, `density`) |
+| shadow_dragon_rush | lấy từ look `shadow` | Dải ribbon Lao bóng | `art/materials/shadow_dragon_rush.tres` |
+| shadow_dragon_shade | viền `#9940FF` 75%, nền `#05030D` 92% | Bóng đầu rồng chạy trước khi Lao bóng | `art/materials/shadow_dragon_shade.tres` |
+| shadow_dragon_trail | viền `#9940FF`, nền `#05030D` mờ 82% | Vệt Lao bóng | `art/materials/shadow_dragon_trail.tres` |
 | sacrifice_hierophant_ring | viền `#8C081A` 60%, nền mờ 5% | Vòng tế mang theo | `art/materials/sacrifice_hierophant_ring.tres` |
 | sacrifice_hierophant_mark | viền `#FF598C`, nền mờ 14% | Vòng dưới con quỷ bị chọn, Huyết ấn tử | `art/materials/sacrifice_hierophant_mark.tres` |
 | sacrifice_hierophant_leash | viền `#FF4073` | Độ dài Xích máu | `art/materials/sacrifice_hierophant_leash.tres` |
@@ -1125,6 +1133,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_look_brood | lõi `#FFDB73`, thân `#FF5714`, viền tối `#3D0A03`, bụi `#5C4033` | Mọi hiệu ứng đòn của Long hậu, rồng non | `art/vfx/demon/looks/brood.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_abyss | lõi `#FFCCC7`, thân `#B20D2E`, viền tối `#17031A`, bụi `#402B3B` | Mọi hiệu ứng đòn của Kiếm quỷ vực sâu | `art/vfx/demon/looks/abyss.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_shadow | lõi `#DBBDFF`, thân `#6B24DB`, viền tối `#05030D`, bụi `#211A33` | Mọi hiệu ứng đòn của Ảnh long | `art/vfx/demon/looks/shadow.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_shadow_mist | lõi `#9961EB`, thân `#33126B`, viền tối `#05030D` | Sương của chiêu Phun hơi khóa kỹ năng | `art/vfx/demon/looks/shadow_mist.tres` (`core`, `glow`, `ink`) |
 | demon_look_chain | lõi `#FFC766`, thân `#F2420F`, viền tối `#1A0D0A`, bụi `#54453D` | Mọi hiệu ứng đòn của Xích long | `art/vfx/demon/looks/chain.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_lord | lõi `#FFC2DB`, thân `#A80F4C`, viền tối `#0F0317`, bụi `#38293D` | Mọi hiệu ứng đòn của Chúa quỷ | `art/vfx/demon/looks/lord.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_fx | lấy từ look của từng con | Va chạm, năng lượng tụ, sợi nối, vệt chém, bụi, luồng phun dùng chung | `art/materials/demon_impact.tres`, `art/materials/demon_charge.tres`, `art/materials/demon_beam.tres`, `art/materials/demon_sweep.tres`, `art/materials/demon_dust.tres`, `art/materials/demon_breath.tres`, `art/materials/demon_mist.tres` |
@@ -1136,8 +1145,8 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | brood_queen_fire | `#BF290D`, ánh `#FF4D0F` | Gai lửa của Long hậu | `art/materials/brood_queen_fire.tres` |
 | brood_queen_fire_pool | viền `#FF801F`, nền `#8C1A05` | Vùng cháy của Long hậu | `art/materials/brood_queen_fire_pool.tres` |
 | brood_queen_feeding | lõi `#FFD1F0`, thân `#FF33BF` | Sợi nối và ánh hồi máu khi Ăn quỷ | `entities/enemy/demon/boss/brood_queen/feeding_look.tres` |
-| shadow_dragon_rim | thân `#080512`, viền `#8038F2` | Tay bóng, mảnh bóng | `art/materials/shadow_dragon_rim.tres`, `art/materials/shadow_dragon_shroud.tres` |
-| shadow_dragon_double | gai `#4D406B`; look riêng tối hơn bản thật | Phân thân Ảnh long | `art/materials/shadow_dragon_double_spine.tres`, `entities/enemy/demon/boss/shadow_dragon/shadow_double_look.tres` |
+| shadow_dragon_rim | thân `#05030D`, viền `#9940FF` | Tay bóng, mảnh bóng, dải trói | `art/materials/shadow_dragon_rim.tres`, `art/materials/shadow_dragon_shroud.tres` |
+| shadow_dragon_double | gai `#4D406B`, viền thân `#6B5494` mờ, gai đất `#3D2E5C`; look riêng tối hơn bản thật | Phân thân Ảnh long | `art/materials/shadow_dragon_double_hide.tres`, `art/materials/shadow_dragon_double_spine.tres`, `art/materials/shadow_dragon_double_spike.tres`, `entities/enemy/demon/boss/shadow_dragon/shadow_double_look.tres` |
 | chained_dragon_links | sắt `#804224`, nóng `#FF4D0F` | Xích vẽ trong chiêu, mắt xích văng | `art/materials/chained_dragon_links.tres` |
 | chained_dragon_fire_chains | `#FF8C29` 85% | Xích dưới lửa Hơi trói | `art/materials/chained_dragon_fire_chains.tres` |
 | chained_dragon_post | viền `#FF9933`, nền `#1A0D0A` | Điểm cắm Cọc xích | `art/materials/chained_dragon_post.tres` |

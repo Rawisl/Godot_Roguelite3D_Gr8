@@ -47,7 +47,7 @@ var bleeding := false
 
 var _blood_owed := 0.0
 var _voice: HierophantVoice
-var _feel: BossFeel
+var _feel: HierophantFeel
 var _heart: Node3D
 
 @onready var _ring := %Ring as Node3D
@@ -56,7 +56,7 @@ var _heart: Node3D
 func _ready() -> void:
 	super()
 	_ring.scale = Vector3(own().ring_radius * 2.0, 1.0, own().ring_radius * 2.0)
-	_feel = BossFeel.new(self, own().impacts)
+	_feel = HierophantFeel.new(self, own().impacts)
 	_voice = HierophantVoice.new()
 	_voice.name = "HierophantVoice"
 	get_parent().add_child.call_deferred(_voice)

@@ -1,11 +1,10 @@
 class_name ShadowDragonData
-extends DemonBossData
-## DemonBossData of the Shadow Dragon: how it hides in the ground, its false copies and what its darkness does.
+extends DragonData
+## DragonData of the Shadow Dragon: how it hides in the ground, its false copies and what its darkness does.
 
 @export_group("Shadow")
-## Game seconds it takes to melt into the ground, and metres its model goes down.
+## Game seconds it takes to go into the ground.
 @export var melt_time: float = 0.6
-@export var melt_depth: float = 3.2
 ## Metres from the commander it rises again.
 @export var rise_ring: float = 2.4
 ## Radius of the stain on the ground where it hides or will rise.
@@ -15,8 +14,12 @@ extends DemonBossData
 ## The bite of a copy, and the game seconds a copy stays unless it is broken first.
 @export var double_bite: DemonBossMove
 @export var double_life: float = 20.0
-## Metres from the commander the dragon and its copies stand after a split.
-@export var double_ring: float = 5.0
+## Metres from the commander the dragon and its copies stand after a split, nearer or further where the ground asks for it.
+@export var double_ring: float = 7.0
+## Metres from one of them to the next that are enough: closer and their bodies lie over each other.
+@export var double_room: float = 13.0
+## Game seconds the copies stand where they appeared.
+@export var double_settle: float = 0.7
 ## Most copies the notches add to the plain number.
 @export var most_notches: int = 3
 ## Metres to a copy that make changing places worth it.

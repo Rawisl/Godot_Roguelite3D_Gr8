@@ -517,7 +517,7 @@ func test_feel() -> void:
 	start(&"blood_scythe")
 	var held := await _held_in_move()
 	var full := _strongest(shakes)
-	assert_true(held and full[1] == BossFeel.HEAVY, "the scythe holds the game as it bites and strikes the camera")
+	assert_true(held and full[1] == HierophantFeel.HEAVY, "the scythe holds the game as it bites and strikes the camera")
 	await meet(3.0)
 	shakes.clear()
 	start(&"blood_scythe")

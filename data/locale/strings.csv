@@ -714,7 +714,8 @@ debug.move.abyss_duelist.duel,Thách đấu
 debug.move.abyss_duelist.twin_flurry,Song kiếm liên hoàn
 debug.move.abyss_duelist.final_duel,Đấu cuối
 debug.move.shadow_dragon.shadow_bite,Đớp
-debug.move.shadow_dragon.void_breath,Phun hơi khóa kỹ năng
+debug.move.shadow_dragon.void_breath,Phun hơi bám theo
+debug.move.shadow_dragon.sky_breath,Bay lên phun hơi
 debug.move.shadow_dragon.shadow_sink,Lặn bóng
 debug.move.shadow_dragon.shadow_hands,Tay bóng
 debug.move.shadow_dragon.rend,Xé không gian

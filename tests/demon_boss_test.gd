@@ -74,7 +74,7 @@ func until(condition: Callable, seconds: float) -> bool:
 	var left := seconds
 	while left > 0.0 and not condition.call():
 		await get_tree().physics_frame
-		# A hit stop that ended has put the speed back.
+		# A hit stop sets the plain speed again when it ends.
 		if not TimeManager.is_hit_stopped():
 			Engine.time_scale = 4.0
 		left -= get_physics_process_delta_time()

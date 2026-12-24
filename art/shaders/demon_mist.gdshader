@@ -14,6 +14,8 @@ uniform float width = 2.2;
 uniform float front = 1.0;
 uniform float fade = 1.0;
 uniform float flow = 0.0;
+// Metres its end is drawn aside while it turns.
+uniform float bend = 0.0;
 // Metres it is wide at the mouth, and how much of its length it spends coming down.
 uniform float mouth_width = 0.7;
 uniform float fall_share : hint_range(0.1, 0.9) = 0.4;
@@ -44,7 +46,7 @@ void vertex() {
 	float side = 0.5 * mix(mouth_width, width, smoothstep(0.0, 1.0, fall));
 	float height = max(mouth.y, 0.0) * (1.0 - fall * fall) + sqrt(max(1.0 - at.x * at.x, 0.0)) * side * vault + 0.1;
 	along = at.y * (abs(reach - mouth.z) + mouth.y);
-	VERTEX = vec3(mouth.x * (1.0 - fall) + at.x * side, height, ahead);
+	VERTEX = vec3(mouth.x * (1.0 - fall) + at.x * side + bend * at.y * at.y, height, ahead);
 }
 
 void fragment() {

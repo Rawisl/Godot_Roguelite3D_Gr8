@@ -1,12 +1,19 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dx5qd1uiku70m"]
 
-[ext_resource type="Shader" path="res://art/shaders/demon_ring.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_pool.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="2_smoke"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("2_smoke")
 shader_parameter/rim_color = Color(0.6, 0.25, 1, 0.9)
-shader_parameter/fill_color = Color(0.01, 0, 0.03, 0.88)
-shader_parameter/rim_width = 0.16
-shader_parameter/tongues = 9.0
-shader_parameter/speed = 1.6
+shader_parameter/fill_color = Color(0.02, 0.012, 0.051, 0.95)
+shader_parameter/core_color = Color(0.86, 0.74, 1, 0.7)
+shader_parameter/rim_width = 0.2
+shader_parameter/speed = 1.5
+shader_parameter/swirl = 1.3
+shader_parameter/vein_light = 0.55
+shader_parameter/uneven = 0.13
+shader_parameter/fog_height = 0.5
+shader_parameter/fog = 0.6

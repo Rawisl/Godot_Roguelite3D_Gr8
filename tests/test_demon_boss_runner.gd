@@ -121,7 +121,7 @@ func test_parts() -> void:
 		&"black_dragon": limbs + dragon,
 		&"brood_queen": limbs + ["Jaw", "Tail", "WingL", "WingR", "BroodFull", "BroodOpen", "Wrath"],
 		&"chained_dragon": ["Skin", "IronCollar", "IronCuffL", "IronCuffR", "IronMace", "IronWingChain", "CracksFace", "CracksBody", "HornGlow"],
-		&"shadow_dragon": limbs + dragon + ["Neck", "Eyes", "Coil1", "Coil2", "Coil3", "Loose"],
+		&"shadow_dragon": ["Skin", "Eyes", "Gems", "Veins", "Ridge", "Claws", "Maw"],
 		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
 		&"sacrifice_hierophant": ["Body", "Head", "Heap", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "FingersL", "TipsL",
 				"ThumbL", "Weapon", "PrayL", "PrayR", "PrayForeL", "PrayHandL", "PrayFingersL", "PrayThumbL", "HandEyeL", "RibsL", "RibsR", "Basin",

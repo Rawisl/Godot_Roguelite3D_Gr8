@@ -1,7 +1,7 @@
 class_name BossImpact
 extends Resource
 ## How one blow of a boss is felt: how long the game holds still as it bites, and how hard the camera is struck. A blow that
-## reaches the commander is felt more than one that was dodged. Played by BossFeel.
+## reaches the commander is felt more than one that was dodged. Played by HierophantFeel.
 
 ## Real seconds the whole game holds still (TimeManager.hit_stop, at most 0.15): when the commander was hit, and when not.
 ## Leave both 0 for a blow that comes many times in a row.
