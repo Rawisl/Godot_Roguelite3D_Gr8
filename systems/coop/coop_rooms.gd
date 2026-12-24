@@ -75,13 +75,13 @@ func _call_as_player(path: String, body: Dictionary, limit := LIMIT) -> Dictiona
 
 
 func _call(method: HTTPClient.Method, path: String, body := {}, token := "", limit := LIMIT) -> Dictionary:
-	while _busy:
+	while _busy and is_inside_tree():
 		await get_tree().process_frame
 	_busy = true
 	# A connection the service has let go in the meantime only shows when it is used: once more on a new one.
 	var was_open := _http.get_status() == HTTPClient.STATUS_CONNECTED
 	var answer := await _ask(method, path, body, token, limit)
-	if answer["error"] == OFFLINE and was_open:
+	if answer["error"] == OFFLINE and was_open and is_inside_tree():
 		answer = await _ask(method, path, body, token, limit)
 	_busy = false
 	return answer
@@ -107,7 +107,7 @@ func _ask(method: HTTPClient.Method, path: String, body: Dictionary, token: Stri
 	var status := _http.get_response_code()
 	var bytes := PackedByteArray()
 	while _http.get_status() == HTTPClient.STATUS_BODY:
-		if CoopClock.real_now() > until:
+		if CoopClock.real_now() > until or not is_inside_tree():
 			return _offline()
 		_http.poll()
 		var chunk := _http.read_response_body_chunk()
@@ -120,10 +120,10 @@ func _ask(method: HTTPClient.Method, path: String, body: Dictionary, token: Stri
 	return {"ok": status == 200, "error": StringName(str(data.get("error", ""))), "data": data}
 
 
-## False when time is up first.
+## False when time is up first, or when the screen that asked has gone.
 func _wait(while_in: Array, until: float) -> bool:
 	while _http.get_status() in while_in:
-		if CoopClock.real_now() > until:
+		if CoopClock.real_now() > until or not is_inside_tree():
 			return false
 		_http.poll()
 		await get_tree().process_frame
