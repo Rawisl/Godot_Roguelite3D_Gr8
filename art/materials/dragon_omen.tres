@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1vo3ymhj6s7v"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_omen.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/red = Color(1, 0.149, 0.243, 1)
+shader_parameter/deep = Color(0.35, 0, 0.06, 1)
+shader_parameter/marks = 6.0
+shader_parameter/cracks = null
+shader_parameter/share = null
+shader_parameter/turned = null
+shader_parameter/radius = null

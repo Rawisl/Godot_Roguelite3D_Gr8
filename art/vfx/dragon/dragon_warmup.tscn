@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cn8ux7327qb38"]
+
+[ext_resource type="Script" path="res://art/vfx/dragon/dragon_warmup.gd" id="1"]
+
+[node name="DragonWarmup" type="Node3D"]
+script = ExtResource("1")

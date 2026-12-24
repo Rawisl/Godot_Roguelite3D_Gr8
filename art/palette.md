@@ -1089,8 +1089,10 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_cast_bar | đầy `#F259FF`, nền `#0D0514` | Thanh gồng trên đầu quân quỷ, hiện cả trong tối | `art/materials/demon_cast_bar.tres` (`fill_color`, `back_color`) |
 | demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
 | blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
-| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Hắc long và Xích long ra đòn | `art/materials/black_dragon_fire.tres` |
-| black_dragon_fire_pool | viền `#9E57F2`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Hắc long và Xích long | `art/materials/black_dragon_fire_pool.tres` |
+| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Xích long ra đòn | `art/materials/black_dragon_fire.tres` |
+| black_dragon_fire_pool | viền `#9E57F2`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Xích long | `art/materials/black_dragon_fire_pool.tres` |
+| black_dragon_ground | mép cháy `#B857FF`, khe lửa `#8C1FB8`, vỏ đá `#21082E` 86% | Đất cháy và dải đất đang bị phun của Hắc long: vỏ đá cháy nứt, mép rách còn đỏ lửa | `art/materials/black_dragon_ground.tres` (`rim_color`, `fire_color`, `fill_color`, `rim_width`, `torn`) |
+| black_dragon_vein | lấy từ look `dragon_claw`, họng lấy từ look của chiêu | Ánh sáng chạy dọc cánh, gai lưng, móng và họng Hắc long | `art/materials/black_dragon_vein.tres` (`pulses`, `pace`, `ember`) |
 | brood_queen_guard | `#59FFCC` mờ 38% | Vòm che rồng non của Long hậu | `art/materials/brood_queen_guard.tres` |
 | brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
 | brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
@@ -1124,6 +1126,15 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_look_ward | lõi `#E0FFF5`, thân `#40D1A8`, viền tối `#052621`, bụi `#405C57` | Mọi hiệu ứng đòn của Quỷ miễn nhiễm, khiên che con của Long hậu | `art/vfx/demon/looks/ward.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_iron | lõi `#F5FAFF`, thân `#99A6BD`, viền tối `#171A21`, bụi `#54545C` | Mọi hiệu ứng đòn của Quỷ bẻ vũ khí | `art/vfx/demon/looks/iron.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_dragonfire | lõi `#FF9938`, thân `#8C1FB8`, viền tối `#170521`, bụi `#382B42` | Mọi hiệu ứng đòn của Hắc long | `art/vfx/demon/looks/dragonfire.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_dragon_claw | lõi `#C870FF`, thân `#8C1FB8`, viền tối `#170521`, bụi `#382B42` | Cào, đớp, quét đuôi, đập cánh, dậm đất và hào quang của Hắc long: tím, không có cam | `art/vfx/demon/looks/dragon_claw.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_dragon_void | lõi `#A884FF`, thân `#6B24DB`, viền tối `#170521`, bụi `#241C38` | Gầm tối của Hắc long, không có cam | `art/vfx/demon/looks/dragon_void.tres` (`core`, `glow`, `ink`, `dust`) |
+| dragon_fx | lấy từ look của Hắc long, giữa lửa là tím sáng `#B847FF` | Luồng phun, ngọn lửa, khói, quầng sáng, vệt chém, sợi năng lượng, luồng gió, vòng gầm, không khí méo; vân lấy từ `art/textures/dragon_noise.png` | `art/materials/dragon_breath.tres`, `dragon_flame.tres`, `dragon_blaze.tres`, `dragon_ring.tres`, `dragon_slash.tres` (`bright_color`), `dragon_smoke.tres` (`thick`), `dragon_halo.tres`, `dragon_stream.tres`, `dragon_gust.tres`, `dragon_haze.tres` |
+| dragon_trail | báo trước `#FF263E`, còn lại như `black_dragon_ground` | Vệt cháy nối liền của Lướt đuổi và Phun lửa bám theo | `art/materials/dragon_trail.tres` |
+| dragon_meteor_rock | đá `#1A0D1F`, khe nứt lấy từ look | Lõi thiên thạch của Hắc long | `art/materials/dragon_meteor_rock.tres` (`slag_color`) |
+| black_dragon_hide | viền `#B847FF`, còn lại là màu vẽ sẵn trên model | Da, vảy và màng cánh Hắc long | `art/materials/black_dragon_hide.tres` (`relief`, `shine`, `rim_strength`, `rim_on_wings`) |
+| dragon_portal | lấy từ look `dragonfire`, viền tím sáng `#B847FF` | Cổng trên không bắn ra thiên thạch của Bay vòng rải lửa | `art/materials/dragon_portal.tres` (`bright_color`) |
+| black_dragon_burn | mép cháy `#C770FF`, đốm nóng `#FF9938`, than `#0D0512` | Da Hắc long cháy rụi khi chết | `art/materials/black_dragon_burn.tres` (`edge_color`, `heat_color`, `char_color`, `edge`, `flakes`) |
+| dragon_omen | đỏ `#FF263E`, nền `#59000F` | Vòng cảnh báo dưới thiên thạch và chỗ Hắc long đáp | `art/materials/dragon_omen.tres` (`red`, `deep`, `marks`) |
 | demon_look_brood | lõi `#FFDB73`, thân `#FF5714`, viền tối `#3D0A03`, bụi `#5C4033` | Mọi hiệu ứng đòn của Long hậu, rồng non | `art/vfx/demon/looks/brood.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_abyss | lõi `#FFCCC7`, thân `#B20D2E`, viền tối `#17031A`, bụi `#402B3B` | Mọi hiệu ứng đòn của Kiếm quỷ vực sâu | `art/vfx/demon/looks/abyss.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_look_shadow | lõi `#DBBDFF`, thân `#6B24DB`, viền tối `#05030D`, bụi `#211A33` | Mọi hiệu ứng đòn của Ảnh long | `art/vfx/demon/looks/shadow.tres` (`core`, `glow`, `ink`, `dust`) |
@@ -1131,7 +1142,6 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_look_lord | lõi `#FFC2DB`, thân `#A80F4C`, viền tối `#0F0317`, bụi `#38293D` | Mọi hiệu ứng đòn của Chúa quỷ | `art/vfx/demon/looks/lord.tres` (`core`, `glow`, `ink`, `dust`) |
 | demon_fx | lấy từ look của từng con | Va chạm, năng lượng tụ, sợi nối, vệt chém, bụi, luồng phun dùng chung | `art/materials/demon_impact.tres`, `art/materials/demon_charge.tres`, `art/materials/demon_beam.tres`, `art/materials/demon_sweep.tres`, `art/materials/demon_dust.tres`, `art/materials/demon_breath.tres`, `art/materials/demon_mist.tres` |
 | demon_ground_sign | lấy từ look của từng con | Mạch, vết xước, vết nứt, khe đất, vòng hút và hơi phun của nhóm đánh mặt đất | `art/materials/demon_life_trader_vein.tres`, `art/materials/demon_mana_leech_vein.tres`, `art/materials/demon_mana_leech_drain.tres`, `art/materials/demon_blade_breaker_scratch.tres`, `art/materials/demon_pile_giant_crack.tres`, `art/materials/demon_corpse_pile_vein.tres`, `art/materials/demon_corpse_pile_rift.tres`, `art/materials/demon_living_furnace_inhale.tres`, `art/materials/demon_living_furnace_breath.tres` |
-| black_dragon_trail | lấy từ look `dragonfire` | Đuôi lửa của thiên thạch Hắc long | `art/materials/black_dragon_trail.tres` |
 | brood_queen_egg_shell | vỏ `#CCB894`, vết nứt `#FF5C0D` | Trứng rồng | `art/materials/brood_queen_egg_shell.tres` |
 | brood_queen_egg_ring | viền `#FF8029`, nền `#CC380D` | Vòng dưới trứng đã đẻ | `art/materials/brood_queen_egg_ring.tres` |
 | brood_queen_portal | vệt xoáy `#FF6614`, lõi `#290500` | Cổng gọi con | `art/materials/brood_queen_portal.tres` |
