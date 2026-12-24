@@ -188,7 +188,12 @@ func _layout() -> void:
 		part.scale = original.get_scale() * status_ratio
 		part.position = area.position + original.origin * status_ratio
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
-	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
+	var counter: Control = $"../WaveCounter"
+	_place(counter, wave_center, area.size.x * (0.30 if portrait else 0.15))
+	# The sword's rage hangs under the clock, which is under the counter.
+	var rage: Control = $"../RageBar"
+	var clock_end := (counter.get_node(^"Clock") as Control).get_rect().end.y - counter.size.y * 0.5
+	_place(rage, wave_center + Vector2(0.0, (clock_end + 8.0 + rage.size.y * 0.5) * counter.scale.y), rage.size.x * counter.scale.x)
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:

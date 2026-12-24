@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" uid="uid://dt46xx58li850" path="res://ui/hud/parts/offscreen_indicators.tscn" id="8_gfles"]
 [ext_resource type="PackedScene" uid="uid://csopdaxvf7sac" path="res://ui/hud/parts/speed_buttons.tscn" id="9_aixkq"]
 [ext_resource type="PackedScene" uid="uid://cq44hfvyi502b" path="res://ui/hud/parts/wave_counter.tscn" id="10_cxhb7"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/rage_bar.tscn" id="66_rage"]
 [ext_resource type="PackedScene" uid="uid://b0k826c63b0wy" path="res://ui/panels/fortress_panel.tscn" id="10_m6r7j"]
 [ext_resource type="PackedScene" uid="uid://c3jndrrp8vrgp" path="res://ui/hud/parts/start_wave_button.tscn" id="12_uyo40"]
 [ext_resource type="Script" uid="uid://chy1j70x80shi" path="res://ui/world/selection_controller.gd" id="14_olkg6"]
@@ -215,6 +216,17 @@ offset_left = -136.0
 offset_top = 43.0
 offset_right = 136.0
 offset_bottom = 123.0
+grow_horizontal = 2
+
+[node name="RageBar" parent="Root" instance=ExtResource("66_rage")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 184.0
+offset_right = 150.0
+offset_bottom = 276.0
 grow_horizontal = 2
 
 [node name="StartWaveButton" parent="Root" unique_id=1260135002 instance=ExtResource("12_uyo40")]
