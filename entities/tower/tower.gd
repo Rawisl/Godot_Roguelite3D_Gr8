@@ -364,16 +364,20 @@ func _enemies_in_range() -> Array[Enemy]:
 	return result
 
 func _consider(e: Enemy, picker: _TargetPicker) -> void:
-	var d2 := _target_distance_sq(e)
+	var d2 := _reach_distance_sq(e)
 	if d2 == IMMUNE:
-		picker.saw_immune = true
+		picker.saw_immune = picker.saw_immune or not (_shots_can_be_blocked and _is_shot_blocked(e))
 	if d2 < 0.0:
 		return
 	var s := _score(e, d2)
-	if picker.best == null or _is_better(s, d2, e, picker.best_score, picker.best_d2, picker.best):
-		picker.best = e
-		picker.best_score = s
-		picker.best_d2 = d2
+	if picker.best != null and not _is_better(s, d2, e, picker.best_score, picker.best_d2, picker.best):
+		return
+	# Last, since it costs a ray: only for one that would be shot.
+	if _shots_can_be_blocked and _is_shot_blocked(e):
+		return
+	picker.best = e
+	picker.best_score = s
+	picker.best_d2 = d2
 
 class _TargetPicker:
 	var best: Enemy = null
@@ -396,6 +400,13 @@ func _is_valid_target(obj) -> bool:
 ## Flat distance squared to obj when it is a valid target, IMMUNE when only its
 ## resistance rules it out, -1 when it is not valid for any other reason.
 func _target_distance_sq(obj) -> float:
+	var d2 := _reach_distance_sq(obj)
+	if d2 != -1.0 and _shots_can_be_blocked and _is_shot_blocked(obj as Enemy):
+		return -1.0
+	return d2
+
+## The same without looking for a rock in the way, which costs a ray.
+func _reach_distance_sq(obj) -> float:
 	if ( obj == null 
 		or not is_instance_valid(obj) 
 		or not obj is Enemy):
@@ -419,8 +430,6 @@ func _target_distance_sq(obj) -> float:
 		return -1.0
 	# Inside the minimum range: too close to hit.
 	if d2 < data.min_range * data.min_range:
-		return -1.0
-	if _shots_can_be_blocked and _is_shot_blocked(e):
 		return -1.0
 	if e.has_method(&"get_untyped_resist") and e.get_untyped_resist() <= 0.0:
 		return IMMUNE
