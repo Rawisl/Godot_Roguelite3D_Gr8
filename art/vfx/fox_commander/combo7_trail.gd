@@ -12,6 +12,7 @@ const SKILL_SFX := preload("res://audio/skill_sfx.gd")
 const DATA := preload("res://art/vfx/fox_commander/combo7_paths.tres")
 static var FINISHER_SWEEP_START: float = DATA.get_meta(&"sweep_start")
 const FINISHER_SWING_SPEED := 1.45
+const LAST_BLOW := &"Combo7_7"
 
 @export var support_color := Color(0.5412, 0.5922, 0.651)
 ## Seconds the head takes to run the path (0 or less: as long as the blade took).
@@ -27,6 +28,8 @@ var _paths: Dictionary = DATA.get_meta(&"paths")            # clip -> {t0, t1, b
 var _clip := StringName()
 var _spawned := false
 var _swing_audio: AudioStreamPlayer
+## The clip that ends the combo, and when and where its blade meets the ground.
+var _last_clip := LAST_BLOW
 var _floor_time: float = DATA.get_meta(&"floor_time")
 var _floor_point: Vector3 = DATA.get_meta(&"floor_point")
 var _floor_played := false
@@ -43,6 +46,16 @@ func _ready() -> void:
 	add_child(_swing_audio)
 
 
+## Takes the clip that ends the combo. One with a floor_time and a floor_point of its own throws up its dust there.
+func last_blow(clip: StringName) -> void:
+	_last_clip = clip
+	var from: Object = DATA
+	if player != null and player.has_animation(clip) and player.get_animation(clip).has_meta(&"floor_time"):
+		from = player.get_animation(clip)
+	_floor_time = from.get_meta(&"floor_time")
+	_floor_point = from.get_meta(&"floor_point")
+
+
 func _process(delta: float) -> void:
 	_tick(delta)
 	if player == null or fox == null:
@@ -51,7 +64,7 @@ func _process(delta: float) -> void:
 		_clip = player.current_animation
 		_spawned = false
 		_floor_played = false
-	if _clip == &"Combo7_7" and not _floor_played and player.current_animation_position >= _floor_time:
+	if _clip == _last_clip and not _floor_played and player.current_animation_position >= _floor_time:
 		_floor_played = true
 		_spawn_floor_impact()
 	if _spawned or not _paths.has(_clip):
@@ -59,7 +72,7 @@ func _process(delta: float) -> void:
 	var path: Dictionary = _paths[_clip]
 	if player.current_animation_position >= float(path.t0):
 		_spawned = true
-		var finisher := _clip == &"Combo7_7"
+		var finisher := _clip == LAST_BLOW
 		_swing_audio.stream = FINISHER_SOUND if finisher else SWING_SOUND
 		var pitch := 1.0 - SKILL_SFX.PITCH_JITTER
 		_swing_audio.pitch_scale = randf_range(pitch, 1.0 + SKILL_SFX.PITCH_JITTER)
@@ -96,7 +109,7 @@ func _spawn(path: Dictionary) -> void:
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"support_color", support_color)
 	mat.set_shader_parameter(&"seed", randf() * 100.0)
-	var finisher := _clip == &"Combo7_7"
+	var finisher := _clip == LAST_BLOW
 	if finisher:
 		mat.set_shader_parameter(&"base_length", 0.29)
 		mat.set_shader_parameter(&"base_from", 0.56)

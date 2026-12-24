@@ -1,13 +1,13 @@
 class_name FoxBodySway
-extends SkeletonModifier3D
+extends FoxPoseLayer
 ## Loosens the fox up on top of its run and idle clips, which hold the hips and the tail stiff: a bounce with every
 ## step, hips and shoulders that turn against each other, a wider swing of arms and legs, a lean into turns
 ## and into the start and stop of a run, a head that looks ahead of the body, and a tail that trails behind. It reads the
 ## clip's own time, so it stays in step at any speed. Other clips (swings, skills, death) are left as they are;
 ## there only the tail still trails behind a turn.
+## How much of it there is in a run is the carry of the sword in hand (FoxCarry).
 ## Angles are in degrees, around the fox's own axes.
 
-@export var player_path: NodePath = ^"../../../FoxAnimationPlayer"
 @export var run_clips: Array[StringName] = [&"move/Running_A"]
 @export var idle_clips: Array[StringName] = [&"general/Idle_A"]
 ## Clips whose tail is already moved by the clip, or that must stay still.
@@ -15,24 +15,7 @@ extends SkeletonModifier3D
 	&"general/Defeat_Kneel_Loop", &"menu/Sit_Swing", &"menu/Sit_JumpDown", &"melee/Melee_2H_Attack_Spinning"]
 ## Seconds the added movement takes to come and go when the clip changes.
 @export var fade_time := 0.18
-
-@export_group("Run")
-## Metres the body rises between two steps. It is never pushed down, so the feet stay above the ground.
-@export var bounce := 0.05
-## Metres the chest and the head sink into each landing.
-@export var landing_dip := 0.022
-@export var landing_nod := 4.0
-@export var hip_turn := 9.0
-@export var shoulder_turn := 15.0
-## The hips tip over the leg that carries the body.
-@export var hip_tip := 5.0
-@export var left_arm_swing := 20.0
-@export var right_arm_swing := 4.0
-## Turn of the sword hand that keeps the blade off the ground as the arm swings back.
-@export var wrist_lift := 10.0
-@export var leg_swing := 9.0
-@export var tail_swing := 17.0
-@export var tail_lift := 9.0
+@export var change_time := 0.25
 
 @export_group("Idle")
 ## Breaths a second.
@@ -58,6 +41,8 @@ extends SkeletonModifier3D
 
 ## Where the fox looks, flat on the ground; zero looks straight ahead. Set by its owner every tick.
 var look_dir := Vector3.ZERO
+## How the sword in hand is carried. Set by its owner; the steps change over to a new one within change_time.
+var carry := FoxCarry.new()
 
 const ROOT := &"root"
 const HIPS := &"hips"
@@ -70,16 +55,16 @@ const LEG_L := &"thigh.L"
 const LEG_R := &"thigh.R"
 const TAIL_1 := &"tail.1"
 const TAIL_2 := &"tail.2"
+const STEP_VALUES: Array[StringName] = [&"bounce", &"landing_dip", &"landing_nod", &"hip_turn", &"shoulder_turn", &"hip_tip",
+	&"left_arm_swing", &"right_arm_swing", &"wrist_lift", &"leg_swing", &"tail_swing", &"tail_lift"]
 const BONES: Array[StringName] = [ROOT, HIPS, SPINE, HEAD, ARM_L, ARM_R, HAND_R, LEG_L, LEG_R, TAIL_1, TAIL_2]
 ## Share of a loop between the start of the run clip and the left foot at its furthest forward.
 const LEFT_FOOT_FORWARD := -0.03
 ## A jump further than this in one tick is a placement, not a move.
 const PLACED_FROM := 1.5
 
-var _player: AnimationPlayer
-var _ids: Dictionary[StringName, int] = {}
-## Bone -> turn from the fox's own axes to the axes of the bone's parent.
-var _axes: Dictionary[StringName, Quaternion] = {}
+## The steps as they are now, on their way to those of carry.
+var _steps := FoxCarry.new()
 var _run := 0.0
 var _idle := 0.0
 var _tail := 0.0
@@ -116,24 +101,23 @@ class Spring:
 		speed = 0.0
 
 
-func _ready() -> void:
-	_player = get_node_or_null(player_path) as AnimationPlayer
-	var skeleton := get_skeleton()
-	if skeleton == null:
-		return
-	for bone in BONES:
-		var id := skeleton.find_bone(bone)
-		_ids[bone] = id
-		if id < 0:
-			continue
-		var parent := skeleton.get_bone_parent(id)
-		_axes[bone] = Quaternion.IDENTITY if parent < 0 \
-				else skeleton.get_bone_global_rest(parent).basis.get_rotation_quaternion()
+func _bones() -> Array[StringName]:
+	return BONES
 
 
 ## How much of the run's and of the idle's movement is on, 0 to 1.
 func run_weight() -> float:
 	return _run
+
+
+## Radians into its steps, 0 with the left foot at its furthest forward.
+func step_angle() -> float:
+	return (_phase - LEFT_FOOT_FORWARD) * TAU
+
+
+## Degrees whatever hangs loose behind the fox swings out in a turn, as the tail does.
+func trailing() -> float:
+	return _drag.at
 
 
 func idle_weight() -> float:
@@ -144,6 +128,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _player == null:
 		return
+	var change := 1.0 - exp(-3.0 * delta / maxf(change_time, 0.01))
+	for value in STEP_VALUES:
+		_steps.set(value, lerpf(_steps.get(value), carry.get(value), change))
 	var clip := _player.assigned_animation
 	var step := delta / maxf(fade_time, 0.01)
 	_run = move_toward(_run, 1.0 if run_clips.has(clip) else 0.0, step)
@@ -186,6 +173,11 @@ func _physics_process(delta: float) -> void:
 	_look.step(_look_angle(yaw), delta)
 
 
+## Sets the body rocking to a side, as it lands from a leap: degrees a second, above 0 to its right.
+func rock(speed: float) -> void:
+	_lean.speed += speed
+
+
 ## Degrees from the way the body faces to look_dir, within what the neck can do.
 func _look_angle(yaw: float) -> float:
 	if look_dir.is_zero_approx():
@@ -221,57 +213,39 @@ func _pose_body(skeleton: Skeleton3D, free: float) -> void:
 	# The whole body leans around the ground between the feet; half of the lean is in the chest.
 	var lean := _lean.at * free
 	_turn(skeleton, ROOT, Vector3(0.0, 0.0, lean * 0.55))
-	_shift(skeleton, ROOT, bounce * (0.5 - 0.5 * load) * _run + absf(sin(deg_to_rad(lean * 0.55))) * 0.12)
+	_shift(skeleton, ROOT, _steps.bounce * (0.5 - 0.5 * load) * _run + absf(sin(deg_to_rad(lean * 0.55))) * 0.12)
 
-	var hips := Vector3(0.0, -hip_turn * stride, hip_tip * carried_left)
+	var hips := Vector3(0.0, -_steps.hip_turn * stride, _steps.hip_tip * carried_left)
 	_turn(skeleton, HIPS, hips)
 	# The legs hang straight under hips that turn.
-	_turn(skeleton, LEG_L, Vector3(-leg_swing * stride, 0.0, 0.0) - hips)
-	_turn(skeleton, LEG_R, Vector3(leg_swing * stride, 0.0, 0.0) - hips)
+	_turn(skeleton, LEG_L, Vector3(-_steps.leg_swing * stride, 0.0, 0.0) - hips)
+	_turn(skeleton, LEG_R, Vector3(_steps.leg_swing * stride, 0.0, 0.0) - hips)
 
 	var look := _look.at * free
 	var pitch := _pitch.at * free
-	var chest := Vector3(pitch + landing_nod * late_load * _run - breathing,
-			shoulder_turn * stride + look * 0.35, lean * 0.45 - hip_tip * 1.3 * carried_left)
+	var chest := Vector3(pitch + _steps.landing_nod * late_load * _run - breathing,
+			_steps.shoulder_turn * stride + look * 0.35, lean * 0.45 - _steps.hip_tip * 1.3 * carried_left)
 	_turn(skeleton, SPINE, chest)
-	_shift(skeleton, SPINE, -landing_dip * (0.5 + 0.5 * load) * _run)
+	_shift(skeleton, SPINE, -_steps.landing_dip * (0.5 + 0.5 * load) * _run)
 	# The head stays level and looks where the fox goes.
-	_turn(skeleton, HEAD, Vector3(-pitch * 0.6 - landing_nod * 0.8 * load * _run + late_breathing * 0.8,
-			-(shoulder_turn - hip_turn) * stride + look * 0.65, -lean * 0.6 + hip_tip * 0.3 * carried_left))
-	_shift(skeleton, HEAD, -landing_dip * 0.7 * (0.5 + 0.5 * late_load) * _run)
+	_turn(skeleton, HEAD, Vector3(-pitch * 0.6 - _steps.landing_nod * 0.8 * load * _run + late_breathing * 0.8,
+			-(_steps.shoulder_turn - _steps.hip_turn) * stride + look * 0.65, -lean * 0.6 + _steps.hip_tip * 0.3 * carried_left))
+	_shift(skeleton, HEAD, -_steps.landing_dip * 0.7 * (0.5 + 0.5 * late_load) * _run)
 
-	_turn(skeleton, ARM_L, Vector3(left_arm_swing * stride + pitch - late_breathing, 0.0, -late_breathing))
-	_turn(skeleton, ARM_R, Vector3(-right_arm_swing * stride + pitch - late_breathing, 0.0, late_breathing))
+	_turn(skeleton, ARM_L, Vector3(_steps.left_arm_swing * stride + pitch - late_breathing, 0.0, -late_breathing))
+	_turn(skeleton, ARM_R, Vector3(-_steps.right_arm_swing * stride + pitch - late_breathing, 0.0, late_breathing))
 	# The wrist takes back the nod of the chest. Its turn is around the arm as it is posed now, not at rest.
 	_axes[HAND_R] = skeleton.get_bone_global_pose(skeleton.get_bone_parent(_ids[HAND_R])).basis.get_rotation_quaternion() \
 			if _ids[HAND_R] >= 0 else Quaternion.IDENTITY
-	_turn(skeleton, HAND_R, Vector3(-chest.x * 0.7 - wrist_lift * (0.5 - 0.5 * stride) * _run, 0.0, 0.0))
+	_turn(skeleton, HAND_R, Vector3(-chest.x * 0.7 - _steps.wrist_lift * (0.5 - 0.5 * stride) * _run, 0.0, 0.0))
 
 
 func _pose_tail(skeleton: Skeleton3D) -> void:
 	var step := (_phase - LEFT_FOOT_FORWARD) * TAU
 	var wag := _time * breath_rate * 1.35 * TAU
-	var side := tail_swing * sin(step - 0.6) * _run + idle_tail_swing * sin(wag) * _idle
-	var late_side := tail_swing * 1.4 * sin(step - 1.7) * _run + idle_tail_swing * 1.5 * sin(wag - 1.0) * _idle
-	var lift := tail_lift * cos(step * 2.0 - 0.9) * _run + idle_tail_swing * 0.25 * sin(wag * 2.0 - 0.6) * _idle
-	var late_lift := tail_lift * 1.3 * cos(step * 2.0 - 2.0) * _run
+	var side := _steps.tail_swing * sin(step - 0.6) * _run + idle_tail_swing * sin(wag) * _idle
+	var late_side := _steps.tail_swing * 1.4 * sin(step - 1.7) * _run + idle_tail_swing * 1.5 * sin(wag - 1.0) * _idle
+	var lift := _steps.tail_lift * cos(step * 2.0 - 0.9) * _run + idle_tail_swing * 0.25 * sin(wag * 2.0 - 0.6) * _idle
+	var late_lift := _steps.tail_lift * 1.3 * cos(step * 2.0 - 2.0) * _run
 	_turn(skeleton, TAIL_1, Vector3(lift - _pitch.at * 0.8, side + _drag.at, 0.0) * _tail)
 	_turn(skeleton, TAIL_2, Vector3(late_lift - _pitch.at, late_side + _drag_end.at, 0.0) * _tail)
-
-
-## Turns a bone on top of its clip: degrees around the fox's own right, up and front axes.
-func _turn(skeleton: Skeleton3D, bone: StringName, degrees: Vector3) -> void:
-	var id := _ids[bone]
-	if id < 0:
-		return
-	var axes := _axes[bone]
-	var turn := axes.inverse() * Quaternion.from_euler(degrees * (PI / 180.0)) * axes
-	skeleton.set_bone_pose_rotation(id, turn * skeleton.get_bone_pose_rotation(id))
-
-
-## Raises a bone by metres on top of its clip.
-func _shift(skeleton: Skeleton3D, bone: StringName, metres: float) -> void:
-	var id := _ids[bone]
-	if id < 0:
-		return
-	skeleton.set_bone_pose_position(id, skeleton.get_bone_pose_position(id) + _axes[bone].inverse() * (Vector3.UP * metres))
