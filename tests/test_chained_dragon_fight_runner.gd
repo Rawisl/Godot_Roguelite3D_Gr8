@@ -17,6 +17,7 @@ func run() -> void:
 	await test_break_effects()
 	await test_notches()
 	await test_flight()
+	await test_death()
 
 
 func wait(seconds: float) -> void:
@@ -267,3 +268,25 @@ func test_flight() -> void:
 	await until(func() -> bool: return boss.airborne, 11.0)
 	assert_true(boss.airborne, "after a while on foot it rises again")
 	await clean()
+
+
+## Dead it plays its last and is gone by itself, from the chain as from the air, and hurts nobody any more.
+func test_death() -> void:
+	for flies: bool in [false, true]:
+		await put_commander(at(30.0, HOME_DEG))
+		var boss := _dragon(at(30.0, HOME_DEG + 10.0))
+		await frames(4)
+		if flies:
+			boss.stage = 3
+			boss.legs_free = true
+			boss.wings_free = true
+			boss.take_off()
+			await wait(0.6)
+		var hp: int = commander.health.hp
+		var kept: Array = [boss]
+		boss.kill_as_commander()
+		await wait(1.0)
+		assert_true(is_instance_valid(kept[0]) and boss.is_dead and boss.lift == 0.0, "it comes down before it is gone (%s)" % ("flying" if flies else "chained"))
+		await until(func() -> bool: return not is_instance_valid(kept[0]), 7.0)
+		assert_true(not is_instance_valid(kept[0]) and commander.health.hp == hp, "then nothing is left of it, and it hurt nobody")
+		await clean()

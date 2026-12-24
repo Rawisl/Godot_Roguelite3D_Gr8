@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_1c67j"]
 [ext_resource type="Material" path="res://art/materials/demon_stone.tres" id="2_lpxf8"]
-[ext_resource type="Material" path="res://art/materials/demon_iron.tres" id="3_hf815"]
-[ext_resource type="Material" path="res://art/materials/chained_dragon_iron.tres" id="4_oys6q"]
+[ext_resource type="Material" path="res://art/materials/chained_dragon_stake.tres" id="3_hf815"]
+[ext_resource type="Material" path="res://art/materials/chained_dragon_stake.tres" id="4_oys6q"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_mk8og"]
 material = ExtResource("2_lpxf8")

@@ -3,13 +3,16 @@ extends ChainedDragonBase
 ## The Chained Dragon. It starts on a chain: it fights only round the anchor it hauls along (DragonTether). Each
 ## stage breaks a chain with a move of its own: with the leg chain gone it runs free, with the wing chain gone it
 ## flies low by turns. One Dark Seal or more and it comes with the leg chain already broken; more do nothing.
+# TODO(kiezroth): when the breath logic of the dragons is shared (follow_breath and sky_breath, first written for the
+# Shadow Dragon), split binding_breath into two moves on it: far from the commander a strip that starts at the mouth and
+# pours for 5 s while the head follows them, clamped to 60 degrees either side, speeding up and slowing down as it turns
+# back; near them a breath from the air over a circle of 7 m, ended by a landing that strikes a circle of 5 m. Replace
+# IronBreath's fixed strip and the data of Move_binding_breath then.
 
 ## Loaded when it is needed: its script knows this one.
 const TETHER := "res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.tscn"
 ## The moves that break a chain, by the stage that starts with them. Never picked: they are due.
 const BREAKS: Dictionary[int, StringName] = {2: &"break_leg_chain", 3: &"break_wing_chain"}
-## Where a chain leaves its collar, in its own space.
-const COLLAR := Vector3(0.0, 3.2, 3.2)
 ## Metres its head reaches past its body, and the game seconds it shoots out in.
 const HEAD_REACH := 5.2
 const LUNGE_TIME := 0.14
@@ -18,23 +21,36 @@ const LEAST_STRIP := 2.0
 ## The shortest rush worth making, metres, and the parts its strip is hit in.
 const LEAST_RUSH := 5.0
 const RUSH_PARTS := 5
-## Metres its chains drag behind it in the rush.
-const DRAGGED := 3.2
-## Where energy gathers, in the space of the jaw, of a front foot, and of a hind foot with its iron.
-const MOUTH := Vector3(0.0, 0.0, 1.5)
-const PAW := Vector3(0.0, -2.5, 1.3)
-const SHACKLE := Vector3(0.84, -2.0, -0.4)
-## Where the links of the wing chain fly off from, in its own space.
-const WING_WRECK := Vector3(2.4, 3.4, -0.65)
 const POST_MARK := preload("res://art/materials/chained_dragon_post.tres")
 const HOLD_MARK := preload("res://art/materials/chained_dragon_bond_ring.tres")
 const DIVE_SHADOW := preload("res://art/materials/chained_dragon_dive_shadow.tres")
-## Game seconds the hook takes to fly out.
+## Where the chain goes round its wings, for the links that fly off: half its width and height, the height of its middle,
+## and how far ahead its two rounds lie. The links that break off, and in how many clusters.
+const STRAP := Vector3(2.7, 2.1, 2.6)
+const STRAP_AHEAD: Array[float] = [-0.2, -1.05]
+const STRAP_LINKS := 18
+const STRAP_CLUSTERS := 6
+## Game seconds after the wings are free of their first stroke, and how far its wind reaches in metres.
+const FIRST_FLAP := 0.3
+const FLAP_REACH := 8.5
+## Game seconds the hooks take to fly out, and the share of the strip's half width each flies off its middle.
 const HOOK_TIME := 0.12
-## Breaths it draws after the free roar, the game seconds from one to the next, and the smoke of each.
+const HOOK_APART := 0.55
+## Metres high and aside the six chains of the cage are thrown.
+const TOSS_HIGH := 4.2
+const TOSS_LEAN := 2.2
+## The motion of the second round of its whirl.
+const SWEEP_BACK := &"sweep_back"
+## Its blows in the free roar, one out of the other, and the game seconds each lets the one before it land in.
+const ROAR_ROUND: Array[StringName] = [&"slam_right", &"snap_out", &"tail_left", &"slam_left", &"snap_down", &"tail_right", &"slam_both"]
+const ROAR_LAG := 0.11
+## Breaths it draws after the free roar, and the game seconds from one to the next.
 const BREATHS := 3
 const BREATH_GAP := 0.95
-const BREATH_SMOKE := 6
+## Loaded when it is needed: its script knows this one.
+const DEATH_SCENE := "res://entities/enemy/demon/boss/chained_dragon/dragon_death.gd"
+## Least and most game seconds between two sounds it makes by itself.
+const IDLE_SOUNDS := Vector2(2.6, 5.0)
 
 var legs_free := false
 var wings_free := false
@@ -49,13 +65,20 @@ var _shown: Dictionary[StringName, bool] = {}
 ## Game seconds until it rises or dives.
 var _mode_left := 0.0
 ## The breath that still pours.
-var _mist: MIST
+var _breath: IronBreath
 ## The line its hook is aimed along.
 var _aim: DemonBeam
+var _next_sound := 1.0
+var _wind: DemonFxLook
 
 
 func _ready() -> void:
 	super()
+	var model := body()
+	if model != null:
+		model.stepped.connect(_on_stepped)
+		model.chains.scraped.connect(_on_scraped)
+		model.chains.landed.connect(_on_chain_landed)
 	if notches > 0:
 		legs_free = true
 		stage = 2
@@ -81,18 +104,57 @@ func _update_state(delta: float) -> void:
 		_mode_left -= delta
 		if _mode_left <= 0.0 and move == null and not airborne and _due.is_empty():
 			take_off()
+	_breathe(delta)
+
+
+## What is heard of it between its moves: breath, a growl, iron dragged along.
+func _breathe(delta: float) -> void:
+	_next_sound -= delta
+	if _next_sound > 0.0 or move != null or current_state == Enums.EnemyState.SPAWN:
+		return
+	_next_sound = randf_range(IDLE_SOUNDS.x, IDLE_SOUNDS.y)
+	if randf() < 0.55:
+		sound(&"idle_growl", randf_range(0.92, 1.08))
+		if body() != null and not airborne and not held_back:
+			body().fidget()
+	else:
+		sound(&"idle_breath", randf_range(0.92, 1.05))
+
+
+func _on_stepped(at: Vector3) -> void:
+	sound(&"footstep", randf_range(0.9, 1.08))
+	IronDust.puff(get_parent(), IronDust.Kind.LOW, at, 0.5, 5, look_of_fx(), 2.2)
+	if is_tethered() and randf() < 0.5:
+		sound(&"chain_drag", randf_range(0.9, 1.1))
+
+
+func _on_scraped(at: Vector3, way: Vector3) -> void:
+	scrape(at, way)
+
+
+func _on_chain_landed(at: Vector3) -> void:
+	sound(&"chain_impact", randf_range(0.8, 1.05))
+	IronDust.puff(get_parent(), IronDust.Kind.LOW, at, 0.5, 6, look_of_fx(), 2.6)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, Vector3.UP, 5, look_of_fx(), 5.0, 70.0)
 
 
 func _tend_tether(delta: float) -> void:
 	_forge_tether()
 	if move != null:
+		_strain_at_it(0.0)
 		return
 	var hunting := current_state != Enums.EnemyState.SPAWN
 	_tether.tend(_target if hunting and is_instance_valid(_target) else null, delta)
 	# It leans into the chain while the target is out of reach.
-	pose_wind = clampf(_tether.strain / maxf(own().drag_after, 0.01), 0.0, 1.0)
-	if pose_wind > 0.0:
-		pose = &"strain"
+	_strain_at_it(clampf(_tether.strain / maxf(own().drag_after, 0.01), 0.0, 1.0))
+
+
+func _strain_at_it(share: float) -> void:
+	if body() == null:
+		return
+	body().strain(share)
+	body().heat("CuffL", share * 0.6)
+	body().heat("CuffR", share * 0.6)
 
 
 func _forge_tether() -> void:
@@ -127,7 +189,7 @@ func _physics_process(delta: float) -> void:
 
 func _move_speed() -> float:
 	var hauling := is_tethered() and tether() != null and _tether.was_planted and not _tether.planted
-	return super() * (own().drag_speed if hauling else 1.0)
+	return super() * (own().drag_speed if hauling else 1.0) * own().stage_pace[clampi(stage, 1, own().stage_pace.size()) - 1]
 #endregion
 
 
@@ -228,49 +290,140 @@ func kin_near(m: DemonBossMove) -> Array[Enemy]:
 
 #region What the moves show
 func show_windup(m: DemonBossMove, area: DemonArea) -> void:
+	var model := body()
+	if model == null:
+		return
 	match m.id:
-		&"chain_lunge", &"hook_bite", &"roar_bite":
-			charge_on("Jaw", m.windup, 1.2, MOUTH)
+		&"chain_lunge":
+			_gather("Mouth", m.windup, 3.4, 8)
+			model.light_up("CracksFace", 1.1)
+			sound(&"energy_charge_small")
+		&"hook_bite":
+			_gather("Mouth", m.windup, 3.2, 6)
+			model.light_up("CracksFace", 1.1)
+			sound(&"chain_tension")
 		&"binding_breath":
-			charge_on("Jaw", m.windup, 1.9, MOUTH)
-		&"chain_stakes", &"chain_hook":
-			charge_on("ArmR", m.windup, 1.2, PAW)
+			_gather("Mouth", m.windup, 5.4, 16)
+			model.light_up("CracksFace", 1.7)
+			model.light_up("CracksBody", 0.8)
+			sound(&"energy_charge_large")
+		&"chain_stakes":
+			charge_on("ArmR", m.windup * 0.42, 2.4)
+			model.light_up("CracksBody", 0.6)
+		&"chain_hook":
+			model.heat("Collar", 0.7)
+			sound(&"chain_tension")
+		&"chain_sweep":
+			model.heat("Collar", 1.0)
+			model.light_up("CracksBody", 0.7)
 		&"break_leg_chain":
-			charge_on("LegL", m.windup, 1.5, SHACKLE)
-			charge_on("LegR", m.windup, 1.5, SHACKLE * Vector3(-1.0, 1.0, 1.0))
+			charge_on("CuffEyeL", m.windup, 3.0)
+			charge_on("CuffEyeR", m.windup, 3.0)
+			model.heat("CuffL", 1.0)
+			model.heat("CuffR", 1.0)
+			model.light_up("CracksBody", 1.0)
+			sound(&"chain_tension", 0.8)
+			sound(&"chain_heat")
 		&"break_wing_chain":
-			charge_on("WingL", m.windup, 1.7)
-			charge_on("WingR", m.windup, 1.7)
-		&"roar_slam":
-			charge_on("ArmL", m.windup, 0.9, PAW)
-			charge_on("ArmR", m.windup, 0.9, PAW)
+			model.heat("WingChain", 1.0)
+			model.light_up("CracksBody", 1.6)
+			model.light_up("CracksFace", 0.8)
+			charge_on("Back", m.windup, 4.2)
+			sound(&"chain_tension", 0.9)
+			sound(&"chain_heat", 0.85)
 		&"dive":
-			_lend_mark(DIVE_SHADOW, area.origin, area.reach * 0.6, m.windup)
+			model.light_up("CracksBody", 1.0)
+			_lend_mark(DIVE_SHADOW, area.origin, area.reach * 0.62, m.windup)
+		&"rush_lash":
+			model.heat("Mace", 0.9)
+		&"roar_bite":
+			_gather("Mouth", m.windup, 2.8, 4)
+		&"roar_sweep":
+			charge_on("Tail", m.windup, 2.8)
+
+
+## Energy on a part of it, drawn in from round about.
+func _gather(at: String, seconds: float, size: float, motes: int) -> void:
+	charge_on(at, seconds, size)
+	AbyssSparks.gather(get_parent(), spot(at), 2.6, seconds, motes, look_of_fx())
 
 
 func show_hit(m: DemonBossMove, area: DemonArea) -> void:
+	var look := look_of_fx()
+	var level := get_parent()
 	match m.id:
-		&"chain_lunge", &"roar_bite":
-			DemonSweep.cut(get_parent(), area.origin + Vector3.UP * 1.4, area.way, area.reach, area.width * 0.6, look_of_fx(), 0.1)
+		&"chain_lunge":
+			_shear(area, 1.5)
+			sound(&"neck_thrust")
+		&"roar_bite":
+			_shear(area, 1.0)
+			sound(&"rampage_02", randf_range(0.94, 1.06))
 		&"hook_bite":
-			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 1.4, area.way, area.reach, area.arc_deg * 0.7, look_of_fx(), 0.1, 1.8)
-		&"chain_sweep", &"roar_sweep":
-			DemonSweep.arc(get_parent(), area.origin + Vector3.UP * 0.6, area.way, area.reach, 350.0, look_of_fx(), 0.2, 1.3)
+			_shear(area, 1.3)
+			sound(&"rampage_02", 0.85)
+		&"chain_sweep":
+			_throw_along(area, 18)
+			sound(&"chain_whirl_hit")
+		&"roar_sweep":
+			_throw_along(area, 10)
+			sound(&"rampage_03", randf_range(0.94, 1.06))
+		&"roar_slam":
+			sound(&"rampage_01", randf_range(0.92, 1.06))
 		&"rush_lash":
-			DemonSweep.cut(get_parent(), area.origin + area.way * area.reach + Vector3.UP * 0.5, -area.way, area.reach, area.width,
-					look_of_fx(), 0.18, 2)
+			_throw_along(area, 8)
+			sound(&"chain_whirl_hit", 0.9)
 		&"binding_breath":
-			_mist = MIST.new()
-			get_parent().add_child(_mist)
-			_mist.pour(find_child("Jaw", true, false) as Node3D, MOUTH, area, look_of_fx())
+			_breath = IronBreath.new()
+			level.add_child(_breath)
+			_breath.pour(body().mark("Mouth") if body() != null else self, area, look)
+			for i in 3:
+				IronDust.puff(level, IronDust.Kind.HIGH, area.point_at(0.35 + 0.3 * i, 0.0), area.width * 0.7, 6, look, 5.0, area.way)
+			AbyssFlash.light(level, area.origin + area.way * area.reach * 0.5 + Vector3.UP * 1.5, look, area.reach, 3.5, 0.5)
+			sound(&"binding_breath")
 
 
-## The lunge that catches nobody only kicks up dust where the head stops.
+## The air the head has torn through: fire off its jaws, sparks and dust drawn along the way it went.
+func _shear(area: DemonArea, weight: float) -> void:
+	var look := look_of_fx()
+	var level := get_parent()
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for i in 9:
+		points.append(area.point_at(0.3 + 0.08 * i, randf_range(-0.7, 0.7)) + Vector3.UP * randf_range(0.5, 1.8))
+		ways.append((area.way + Vector3.UP * 0.1).normalized())
+	AbyssSparks.throw_from(level, AbyssSparks.Kind.EMBER, points, ways, roundi(16.0 * weight), look, 17.0, 8.0)
+	for share: float in [0.45, 0.65, 0.85]:
+		IronDust.puff(level, IronDust.Kind.FIRE, area.point_at(share, 0.0) + Vector3.UP * 0.9, 0.8, roundi(5.0 * weight), look, 13.0, area.way)
+	IronDust.puff(level, IronDust.Kind.HAZE, area.point_at(0.8, 0.0), 1.2, roundi(6.0 * weight), look, 7.0, area.way)
+	IronWave.flash_at(level, spot("Mouth"), look, 1.5 * weight)
+
+
+## Sparks and dust thrown round the way a sweep went, off the edge of its ground.
+func _throw_along(area: DemonArea, count: int) -> void:
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for i in 12:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 12.0)
+		if area.shape == DemonArea.Shape.LINE:
+			points.append(area.point_at((i + 0.5) / 12.0, 0.6) + Vector3.UP * 0.4)
+			ways.append(area.way.cross(Vector3.UP))
+		else:
+			points.append(area.origin + out * area.reach * 0.9 + Vector3.UP * 0.4)
+			ways.append((out.cross(Vector3.UP) + out * 0.5).normalized())
+	AbyssSparks.throw_from(get_parent(), AbyssSparks.Kind.EMBER, points, ways, count, look_of_fx(), 13.0)
+	for i in range(0, 12, 3):
+		IronDust.puff(get_parent(), IronDust.Kind.LOW, points[i] * Vector3(1.0, 0.0, 1.0), 0.8, 4, look_of_fx(), 4.5, ways[i])
+
+
+## The lunge that catches nobody only ploughs up a little earth where the head stops.
 func burst(area: DemonArea) -> void:
 	if _landing == null or _landing.id != &"chain_lunge" or not _misses(area):
 		super(area)
 		return
-	DemonDust.puff_at(get_parent(), area.origin + area.way * area.reach + Vector3.UP * 0.2, look_of_fx())
+	var at := area.origin + area.way * area.reach * 0.9
+	IronDust.burst(get_parent(), at, 1.0, 0.6, look_of_fx(), area.way)
+	AbyssRupture.loose(get_parent(), PackedVector3Array([at, at + area.way * 0.5]), area.way, look_of_fx(), 0.6) \
+			.made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(0, 5, area.way)
 
 
 func _misses(area: DemonArea) -> bool:
@@ -278,11 +431,14 @@ func _misses(area: DemonArea) -> bool:
 	return who != null and not area.touches(who.global_position, Enemy.HERO_HIT_RADIUS)
 
 
-## Smoke out of its mouth with each breath.
+## Grey smoke out of its mouth with each breath, hardly an ember left in it.
 func _breathe_out() -> void:
-	var jaw := find_child("Jaw", true, false) as Node3D
-	if jaw != null:
-		DemonDust.puff_at(get_parent(), jaw.global_transform * MOUTH, look_of_fx(), BREATH_SMOKE, 0.3)
+	sound(&"exhausted_breath")
+	var look := look_of_fx()
+	var out := (_facing() + Vector3.DOWN * 0.35).normalized()
+	IronDust.puff(get_parent(), IronDust.Kind.RISING, spot("Mouth") + Vector3.DOWN * 0.2, 0.5, 9, look, 2.4, out)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, spot("Mouth"), out, 5, look, 2.6, 20.0, 0.2)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.MOTE, spot("Mouth"), out, 2, look, 2.0, 25.0, 0.1)
 #endregion
 
 
@@ -350,43 +506,60 @@ func _lunge(m: DemonBossMove, target: Node3D) -> void:
 		return feet() + way * maxf(length, 0.0))
 
 
-## Two chains whirl round it as the blow lands.
+## Two chains whirl round it, faster and faster, and strike; then the body is thrown round the other way and they come back
+## harder. Each round is marked from the moment the one before it has struck.
 func _sweep(m: DemonBossMove, target: Node3D) -> void:
-	var ring: Array[DemonArea] = []
-	strike(0.0, m, func() -> DemonArea:
-		ring.append(ground_of(m, target))
-		return ring[0])
-	beat(m.windup * 0.35, func() -> void:
-		var chains := [_lend_links(), _lend_links()]
-		_each_tick = func(_delta: float) -> void:
-			var share := clampf((move_time - m.windup * 0.35) / (m.windup * 0.65), 0.0, 1.0)
-			var turn := move_time * lerpf(4.0, 13.0, share)
-			for i in 2:
-				var out := Vector3.FORWARD.rotated(Vector3.UP, turn + PI * i)
-				(chains[i] as DragonLinks).span(joint(COLLAR), feet() + out * ring[0].reach * share + Vector3.UP * 0.7)
-				(chains[i] as DragonLinks).glow(share))
-	beat(m.windup + 0.3, _take_back)
+	for i in maxi(m.hits, 1):
+		var blow := m
+		if i > 0:
+			blow = m.duplicate() as DemonBossMove
+			blow.windup = m.gap
+			blow.pose = SWEEP_BACK if i % 2 == 1 else m.pose
+			blow.strength = m.strength + 0.25
+		var start := m.windup + m.gap * (i - 1) if i > 0 else 0.0
+		var ring: Array[DemonArea] = []
+		strike(start, blow, func() -> DemonArea:
+			ring.append(ground_of(blow, target))
+			return ring[0], func(_area: DemonArea, _bled: bool) -> void:
+			if i == m.hits - 1 and body() != null:
+				body().chains.throw_back())
+		beat(start + blow.windup * (0.2 if i == 0 else 0.05), func() -> void:
+			if body() != null:
+				body().chains.whirl(blow.windup * (0.8 if i == 0 else 0.95), ring[0].reach, 1.0 if i % 2 == 0 else -1.0)
+				body().chains.tremble(0.03)
+			sound(&"chain_whirl", 1.0 + 0.12 * i))
 
 
+## Six chains leave its paw over a high bow, each to a sign of its own, and are driven into the ground.
 func _stakes(m: DemonBossMove, target: Node3D) -> void:
 	var ring: Array[DemonArea] = []
+	var posts: Array[Vector3] = []
 	strike(0.0, m, func() -> DemonArea:
 		ring.append(ground_of(m, target))
-		return ring[0], func(area: DemonArea, _bled: bool) -> void:
-			_take_back()
-			_shut_cage(area, m))
-	beat(m.windup * 0.4, func() -> void:
-		var posts := DragonCage.posts(ring[0].origin, ring[0].reach, m.count)
-		var chains := posts.map(func(_post: Vector3) -> DragonLinks: return _lend_links())
+		posts.assign(DragonCage.posts(ring[0].origin, ring[0].reach, m.count))
 		for post in posts:
-			_lend_mark(POST_MARK, post, 0.5, m.windup * 0.6)
+			_lend_mark(POST_MARK, post, 0.75, m.windup)
+		sound(&"stake_mark")
+		return ring[0], func(area: DemonArea, _bled: bool) -> void:
+		_take_back()
+		for post in posts:
+			IronWave.flash_at(get_parent(), post, look_of_fx(), 1.1)
+			AbyssRupture.burst(get_parent(), post, 1.0, 5, look_of_fx(), 0.5).made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(1, 2).smoulder(0.9)
+			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, post + Vector3.UP * 0.2, Vector3.UP, 4, look_of_fx(), 7.0, 55.0)
+		sound(&"stake_drive")
+		_shut_cage(area, m))
+	beat(m.windup * 0.42, func() -> void:
+		sound(&"chain_cage")
+		var chains := posts.map(func(_post: Vector3) -> DragonLinks: return _lend_links())
+		var from := spot("ArmR")
 		_each_tick = func(_delta: float) -> void:
-			var share := clampf((move_time - m.windup * 0.4) / (m.windup * 0.6), 0.05, 1.0)
-			var from := joint(COLLAR)
+			var share := clampf((move_time - m.windup * 0.42) / (m.windup * 0.58), 0.04, 1.0)
 			for i in posts.size():
-				var tip := from.lerp(posts[i], share) + Vector3.UP * sin(share * PI) * 3.0
-				(chains[i] as DragonLinks).span(from, tip)
-				(chains[i] as DragonLinks).glow(share))
+				# One a little after the other, all down at once.
+				var own_share := clampf((share - 0.05 * i) / (1.0 - 0.05 * i), 0.04, 1.0)
+				var lean := TOSS_LEAN * (1.0 if i % 2 == 0 else -1.0) * (0.6 + 0.15 * i)
+				(chains[i] as DragonLinks).toss(from, posts[i], own_share * own_share * (3.0 - 2.0 * own_share), TOSS_HIGH + 0.4 * (i % 3), lean)
+				(chains[i] as DragonLinks).glow(0.5 + 0.5 * share))
 
 
 ## Only round a commander who is still in there.
@@ -398,66 +571,149 @@ func _shut_cage(area: DemonArea, m: DemonBossMove) -> void:
 	bars.setup(self, area.reach)
 	_lay(bars, area.origin)
 	bars.shut(m.count)
+	sound(&"cage_shut")
 
 
-## Whoever it catches is hauled to its jaws, and those are marked before they shut.
+## It draws both its chains back and throws them side by side. Whoever it catches is hauled to its jaws, and those are marked before
+## they shut.
 func _hook(m: DemonBossMove, target: Node3D) -> void:
 	strike(0.0, m, func() -> DemonArea:
 		var strip := ground_of(m, target)
 		_aim_hook(strip, m.windup)
+		if body() != null:
+			body().chains.draw_back(_hook_ends(strip, 0.8))
 		return strip, func(area: DemonArea, bled: bool) -> void:
-		var chain := _lend_links()
-		chain.glow(1.0)
 		var caught := hero() if bled else null
+		sound(&"chain_harpoon")
 		if caught != null:
-			_lend_mark(HOLD_MARK, caught.global_position, 0.9, PULL_TIME).follows = caught
-		_each_tick = func(_delta: float) -> void:
-			var tip := area.origin + area.way * area.reach
-			if is_instance_valid(caught):
-				tip = caught.global_position
-			var share := clampf((move_time - m.windup) / HOOK_TIME, 0.05, 1.0)
-			var from := joint(COLLAR)
-			chain.span(from, from.lerp(tip + Vector3.UP * 0.9, share) + Vector3.UP * sin(share * PI) * 1.2)
-		beat(m.windup + PULL_TIME, _take_back)
+			_lend_mark(HOLD_MARK, caught.global_position, 1.15, PULL_TIME + (own().hook_bite.windup if own().hook_bite != null else 0.0)).follows = caught
+			IronWave.flash_at(get_parent(), caught.global_position + Vector3.UP, look_of_fx(), 1.3)
+			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, caught.global_position + Vector3.UP, -area.way, 10, look_of_fx(), 9.0, 45.0)
+		if body() != null:
+			var ends := _hook_ends(area, 0.3)
+			body().chains.throw_out(func(side: int) -> Vector3:
+				if not is_instance_valid(caught):
+					return ends[side]
+				return caught.global_position + Vector3.UP * (0.75 + 0.45 * side), HOOK_TIME)
 		if bled and own().hook_bite != null:
-			strike(m.windup + PULL_TIME, own().hook_bite, func() -> DemonArea: return ground_of(own().hook_bite, target)))
+			_haul(m.windup)
+			strike(m.windup + PULL_TIME, own().hook_bite, func() -> DemonArea: return ground_of(own().hook_bite, target),
+					func(_bitten: DemonArea, _bled: bool) -> void: _let_chain_go())
+		else:
+			beat(m.windup + PULL_TIME, _let_chain_go))
 
 
-## A thin line of light down the middle of the strip the hook will fly along.
+## Where the two hooks come down, on both sides of the middle of the strip.
+func _hook_ends(strip: DemonArea, height: float) -> Array[Vector3]:
+	var end := strip.origin + strip.way * strip.reach + Vector3.UP * height
+	# The first chain hangs on its left.
+	var left := strip.way.cross(Vector3.UP) * -strip.width * 0.5 * HOOK_APART
+	return [end + left, end - left]
+
+
+## The chain between them shakes the harder the longer it pulls, and sparks where it holds.
+func _haul(from: float) -> void:
+	var seconds := PULL_TIME + own().hook_bite.windup
+	var next := [0.0]
+	_each_tick = func(delta: float) -> void:
+		var share := clampf((move_time - from - HOOK_TIME) / seconds, 0.0, 1.0)
+		if body() != null:
+			body().chains.tremble(lerpf(0.05, 0.2, share))
+		next[0] -= delta
+		if next[0] <= 0.0 and body() != null:
+			next[0] = 0.12
+			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, body().chains.rope(randi() % 2).end(), Vector3.UP, 3, look_of_fx(), 5.0, 80.0)
+
+
+func _let_chain_go() -> void:
+	_each_tick = Callable()
+	if body() != null:
+		body().chains.rest()
+
+
+## A thin line of light over the ground the hook will fly along, a sign at the end of it.
 func _aim_hook(strip: DemonArea, seconds: float) -> void:
 	var end := Node3D.new()
 	place(end, strip.origin + strip.way * strip.reach)
 	_lent.append(end)
-	_aim = DemonBeam.link(get_parent(), self, end, look_of_fx(), seconds, 0.12)
-	_aim.set_lifts(joint(COLLAR) - global_position, Vector3.UP * 0.3)
+	for hook in _hook_ends(strip, 0.0):
+		_lend_mark(POST_MARK, hook, 0.55, seconds)
+	_aim = DemonBeam.link(get_parent(), self, end, look_of_fx(), seconds, 0.14)
+	_aim.set_lifts(strip.way * 3.2 + Vector3.UP * 0.12, Vector3.UP * 0.12)
 
 
+## It hauls its hind legs out of the irons; all that force has nothing left to hold it as the chain goes.
 func _break_leg(m: DemonBossMove, target: Node3D) -> void:
 	beat(0.0, func() -> void:
 		_each_tick = func(_delta: float) -> void:
 			if tether() != null:
 				_tether.wrench = clampf(move_time / m.windup, 0.0, 1.0))
+	beat(m.windup * 0.55, func() -> void:
+		IronDust.puff(get_parent(), IronDust.Kind.RISING, spot("LegL"), 1.0, 6, look_of_fx(), 2.0)
+		IronDust.puff(get_parent(), IronDust.Kind.RISING, spot("LegR"), 1.0, 6, look_of_fx(), 2.0))
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void:
 		legs_free = true
 		_due.erase(m.id)
 		if tether() != null:
-			_tether.snap())
+			_tether.snap()
+		for at: String in ["CuffEyeL", "CuffEyeR"]:
+			IronWave.flash_at(get_parent(), spot(at), look_of_fx(), 1.6)
+		sound(&"leg_break"))
+	beat(m.windup + 0.32, func() -> void: sound(&"roar"))
 
 
-## It rises as it tears at the chain, and stays up.
+## It rises as it tears at the chain, link after link goes, the wings fly open, and their first stroke holds it up.
 func _break_wing(m: DemonBossMove, target: Node3D) -> void:
-	beat(m.windup * 0.3, func() -> void: lift = own().hover_lift * 1.6)
+	beat(m.windup * 0.3, func() -> void: lift = own().hover_lift * 0.7)
+	for i in 3:
+		beat(m.windup * (0.45 + 0.17 * i), func() -> void:
+			var at := _on_strap(randf(), i % 2)
+			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, Vector3.UP, 7, look_of_fx(), 7.0, 65.0, 0.4)
+			weigh(&"strap_gives", false, 0.8 + 0.2 * i))
 	strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void:
 		wings_free = true
 		_due.erase(m.id)
 		var spots: Array[Vector3] = []
-		for i in 18:
-			spots.append(joint(WING_WRECK * Vector3(randf_range(-1.0, 1.0), randf_range(0.6, 1.1), randf_range(-1.0, 1.0))))
-		fling_links(spots, Vector3.UP * 3.0, 5.0)
+		for i in STRAP_LINKS:
+			spots.append(_on_strap(float(i) / STRAP_LINKS, i % 2))
+		fling_links(spots, Vector3.UP * 4.5, 9.0, LINK_LOOK, 1.55, STRAP_CLUSTERS)
+		IronWave.flash_at(get_parent(), spot("Back"), look_of_fx(), 3.4)
+		IronWave.roll(get_parent(), spot("Back"), 9.0, _wind_look(), 0.7, 0.5, 0.0).cold()
+		sound(&"wing_break")
 		take_off())
+	beat(m.windup + FIRST_FLAP, _flap.bind(1.0))
 
 
-## Straight ahead through whatever stands there; then the chains it drags lash the way it came, wider than it is.
+## A place on the chain round its wings, share of the way round.
+func _on_strap(share: float, round_of: int) -> Vector3:
+	var turn := TAU * share
+	var local := Vector3(cos(turn) * STRAP.x, STRAP.z + maxf(sin(turn), -0.6) * STRAP.y, STRAP_AHEAD[round_of])
+	return global_transform * local + Vector3.UP * lift
+
+
+## A stroke of the wings: the dust is blown out from under it to both sides.
+func _flap(strength: float) -> void:
+	sound(&"wing_flap_heavy", randf_range(0.92, 1.06))
+	weigh(&"flap", false, strength)
+	IronWave.roll(get_parent(), feet() + Vector3.UP * 0.08, FLAP_REACH * strength, _wind_look(), 0.35, 0.5, 0.0).cold()
+	var aside := _facing().cross(Vector3.UP)
+	for way: Vector3 in [aside, -aside, -_facing()]:
+		IronDust.puff(get_parent(), IronDust.Kind.LOW, feet() + way * 1.8, 1.4, roundi(9.0 * strength), look_of_fx(), 7.5 * strength, way)
+
+
+## Wind has no fire in it: only the colour of the dust.
+func _wind_look() -> DemonFxLook:
+	if _wind == null:
+		_wind = DemonFxLook.new()
+		var look := look_of_fx()
+		_wind.core = Color(look.dust.lightened(0.45), 1.0)
+		_wind.glow = Color(look.dust, 1.0)
+		_wind.ink = Color(look.dust.darkened(0.4), 1.0)
+	return _wind
+
+
+## Straight ahead through whatever stands there, spikes coming up behind it; then its chains lash the way it came, wider
+## than it is.
 func _rush(m: DemonBossMove, target: Node3D) -> void:
 	var over := m.windup + m.duration
 	var strip: Array[DemonArea] = []
@@ -466,13 +722,28 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 		strip.append(DemonArea.line(feet(), _facing(), maxf(clear_way(_facing(), m.size), LEAST_STRIP), m.width))
 		mark(strip[0], m.windup)
 		take_pose(m.pose, m.windup)
-		charge_on("Head", m.windup, 1.4, Vector3(0.0, 0.8, 4.2)))
+		_gather("Brow", m.windup, 3.4, 8)
+		if body() != null:
+			body().light_up("HornGlow", 1.4)
+			body().light_up("CracksFace", 1.3)
+		sound(&"charge_growl"))
+	# A paw rakes the ground, twice.
+	for share: float in [0.4, 0.68]:
+		beat(m.windup * share, func() -> void:
+			IronDust.puff(get_parent(), IronDust.Kind.LOW, spot("ArmR"), 0.5, 6, look_of_fx(), 4.0, -_facing())
+			sound(&"footstep", 1.25))
 	beat(m.windup, func() -> void:
 		_marks.erase(strip[0])
 		_pass_through()
 		show_blow()
 		_sound_blow()
-		_drag_chains())
+		sound(&"charge")
+		weigh(&"rush")
+		IronDust.burst(get_parent(), feet() - _facing() * 1.5, 1.6, 1.1, look_of_fx(), -_facing())
+		if body() != null:
+			body().chains.heat_up(0.7)
+			body().gallop(m.duration)
+			body().chains.drag(m.duration))
 	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
 	var blow: Array[DemonStrike] = []
 	for i in RUSH_PARTS:
@@ -482,41 +753,47 @@ func _rush(m: DemonBossMove, target: Node3D) -> void:
 				blow[0].push = m.push
 			var part := strip[0].reach / RUSH_PARTS
 			hit_once(DemonArea.line(strip[0].origin + strip[0].way * part * i, strip[0].way, part, m.width), m, blow[0])
-			_spark(feet() - strip[0].way * DRAGGED))
-	beat(over, _stand_firm)
+			sound(&"footstep", 0.85))
+	beat(over, func() -> void:
+		_stand_firm()
+		# Both front feet stop it.
+		weigh(&"rush_halt")
+		for at: String in ["ArmL", "ArmR"]:
+			IronDust.puff(get_parent(), IronDust.Kind.LOW, spot(at) * Vector3(1.0, 0.0, 1.0), 0.6, 7, look_of_fx(), 5.0, strip[0].way))
 	hold(over + m.recover)
 	var lash := own().rush_lash
 	if lash != null:
-		strike(over + m.gap, lash,
-				func() -> DemonArea: return DemonArea.line(strip[0].origin, strip[0].way, strip[0].reach, lash.width),
-				func(_area: DemonArea, _bled: bool) -> void: _take_back())
+		strike(over + m.gap, lash, func() -> DemonArea:
+			if body() != null:
+				body().chains.lash(-strip[0].way, strip[0].reach, lash.width, lash.windup)
+			sound(&"tail_swing", 0.9)
+			return DemonArea.line(strip[0].origin, strip[0].way, strip[0].reach, lash.width))
 
 
-## Two chains slither after it, side to side.
-func _drag_chains() -> void:
-	var chains := [_lend_links(), _lend_links()]
-	for chain: DragonLinks in chains:
-		chain.glow(0.6)
-	var ends := [feet(), feet()]
-	_each_tick = func(_delta: float) -> void:
-		for i in 2:
-			var from := joint(DragonTether.ANKLES[i])
-			var behind: Vector3 = ((ends[i] as Vector3) - feet()).limit_length(DRAGGED)
-			ends[i] = feet() + behind
-			var side := _facing().cross(Vector3.UP) * sin(move_time * 14.0 + PI * i) * 0.5
-			(chains[i] as DragonLinks).span(from, (ends[i] as Vector3) + side + Vector3.UP * 0.1, 0.3)
-
-
-## Up in a leap and down on the circle; a flight ends with it.
+## Up in a leap and down on the circle with both front feet; a flight ends with it.
 func _dive(m: DemonBossMove, target: Node3D) -> void:
-	var spot := _dive_spot(target, m.max_range)
+	var goal := _dive_spot(target, m.max_range)
 	beat(0.0, func() -> void:
 		lift = own().leap_lift
-		DemonDust.puff_at(get_parent(), feet() + Vector3.UP * 0.2, look_of_fx(), 9, 1.8))
-	slide(m.windup * 0.35, m.windup * 0.55, func() -> Vector3: return spot)
-	beat(m.windup * 0.85, func() -> void: lift = 0.0)
-	strike(0.0, m, func() -> DemonArea: return DemonArea.circle(spot, m.size), func(_area: DemonArea, _bled: bool) -> void:
+		IronWave.roll(get_parent(), feet() + Vector3.UP * 0.05, 3.2, look_of_fx(), 0.45, 0.28, 0.0)
+		AbyssRupture.loose(get_parent(), PackedVector3Array([spot("LegL"), spot("LegR")]), Vector3.UP, look_of_fx(), 0.9) \
+				.made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(0, 9)
+		IronDust.burst(get_parent(), feet(), 1.8, 0.9, look_of_fx())
+		sound(&"dive_takeoff")
+		weigh(&"dive_leap"))
+	beat(m.windup * 0.26, _flap.bind(0.8))
+	slide(m.windup * 0.35, m.windup * 0.55, func() -> Vector3: return goal)
+	beat(m.windup * 0.8, func() -> void: lift = 0.0)
+	strike(0.0, m, func() -> DemonArea: return DemonArea.circle(goal, m.size), func(area: DemonArea, _bled: bool) -> void:
+		# A wave from under each of the two feet it came down on.
+		var aside := _facing().cross(Vector3.UP) * 1.8
+		for way: Vector3 in [aside, -aside]:
+			IronWave.roll(get_parent(), area.origin + _facing() * 1.6 + way + Vector3.UP * 0.05, area.reach * 0.75, look_of_fx(), 0.9, 0.34, 2.2)
+		sound(&"dive_impact")
 		_touch_down())
+	beat(m.windup + 0.55, func() -> void:
+		IronDust.puff(get_parent(), IronDust.Kind.RISING, feet(), 3.0, 12, look_of_fx(), 1.4)
+		sound(&"exhausted_breath", 1.15))
 
 
 func _touch_down() -> void:
@@ -540,23 +817,29 @@ func _chain_kin(m: DemonBossMove) -> void:
 	var kin := kin_near(m)
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
-		charge_on("Jaw", m.windup, 1.3, MOUTH)
-		EventBus.sfx_requested.emit(&"war_horn", global_position, -1)
+		_gather("Throat", m.windup, 2.6, 6)
+		if body() != null:
+			body().light_up("CracksFace", 0.8)
+		sound(&"roar")
+		sound(&"demonic_link")
 		var chains := kin.map(func(_unit: Enemy) -> DragonLinks: return _lend_links(own().bond_material))
+		for unit in kin:
+			_lend_mark(HOLD_MARK, unit.global_position, DragonBonds.RING_SIZE, m.windup).follows = unit
 		_each_tick = func(_delta: float) -> void:
 			var share := clampf(move_time / m.windup, 0.05, 1.0)
 			for i in kin.size():
 				var unit: Variant = kin[i]
 				(chains[i] as Node3D).visible = is_instance_valid(unit)
 				if is_instance_valid(unit):
-					var from := joint(COLLAR)
-					(chains[i] as DragonLinks).span(from, from.lerp((unit as Node3D).global_position + DragonBonds.CHEST, share), 0.3))
+					(chains[i] as DragonLinks).crawl(spot("ChainL"), (unit as Node3D).global_position + DragonBonds.CHEST, share, move_time))
 	beat(m.windup, func() -> void:
 		show_blow()
 		_take_back()
 		var links := DragonBonds.new()
 		links.setup(self, kin)
-		_lay(links, feet()))
+		_lay(links, feet())
+		sound(&"link_connect")
+		weigh(m.id))
 	hold(m.windup + m.recover)
 
 
@@ -565,15 +848,29 @@ func _free_roar(m: DemonBossMove, target: Node3D) -> void:
 	var blows := own().roar_blows
 	beat(0.0, func() -> void:
 		_touch_down()
-		EventBus.sfx_requested.emit(&"war_horn", global_position, -1))
+		if body() != null:
+			body().light_up("CracksFace", 1.4)
+			body().light_up("CracksBody", 1.4)
+		sound(&"roar"))
 	for i in (m.hits if not blows.is_empty() else 0):
 		var blow := blows[i % blows.size()]
 		if i > 0:
 			slide(m.gap * i - 0.15, 0.15, func() -> Vector3: return _step_after(target, m.width))
 		strike(m.gap * i, blow, func() -> DemonArea: return ground_of(blow, target))
+		# Its body goes from blow to blow: the next begins once the one before has landed.
+		var lag := ROAR_LAG if i > 0 else 0.0
+		beat(m.gap * i + lag, func() -> void:
+			if body() != null:
+				var motion := ROAR_ROUND[i % ROAR_ROUND.size()]
+				body().act(motion, blow.windup - lag)
+				body().heat("Mace", 1.0 if ChainedDragonModel.TAIL_BLOWS.has(motion) else 0.0))
 		hold(m.gap * i + blow.windup + m.recover)
 	var spent_at := _ends_at - m.recover + 0.3
-	beat(spent_at, func() -> void: take_pose(&"spent", 0.4))
+	beat(spent_at, func() -> void:
+		take_pose(&"spent", 0.8)
+		if body() != null:
+			body().cool_down()
+		sound(&"roar_cut"))
 	for i in BREATHS:
 		beat(spent_at + 0.5 + BREATH_GAP * i, _breathe_out)
 
@@ -591,12 +888,27 @@ func _step_after(target: Node3D, metres: float) -> Vector3:
 func _forget_move() -> void:
 	super()
 	lift = own().hover_lift if airborne else 0.0
-	if is_instance_valid(_mist):
-		_mist.stop()
+	if is_instance_valid(_breath):
+		_breath.stop()
 	if is_instance_valid(_aim):
 		_aim.snap_off()
 	if tether() != null:
 		_tether.wrench = 0.0
+
+
+func _on_died() -> void:
+	super()
+	if is_dead:
+		sound(&"death")
+
+
+func _play_death_anim() -> void:
+	if body() == null or not is_inside_tree():
+		super()
+		return
+	var last := (load(DEATH_SCENE) as GDScript).new() as Node
+	add_child(last)
+	last.call(&"begin", self)
 
 
 func _after_move(done: DemonBossMove) -> void:

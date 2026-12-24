@@ -120,7 +120,7 @@ func test_parts() -> void:
 	var wanted: Dictionary[StringName, Array] = {
 		&"black_dragon": limbs + dragon,
 		&"brood_queen": limbs + ["Jaw", "Tail", "WingL", "WingR", "BroodFull", "BroodOpen", "Wrath"],
-		&"chained_dragon": limbs + dragon + ["WingChain", "WingEnds", "ChainDrag", "ChainDragL", "ChainDragR", "ChainTaut", "LegEndL", "LegEndR"],
+		&"chained_dragon": ["Skin", "IronCollar", "IronCuffL", "IronCuffR", "IronMace", "IronWingChain", "CracksFace", "CracksBody", "HornGlow"],
 		&"shadow_dragon": limbs + dragon + ["Neck", "Eyes", "Coil1", "Coil2", "Coil3", "Loose"],
 		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
 		&"sacrifice_hierophant": ["Body", "Head", "ArmL", "ArmR", "Weapon", "Halo", "PrayL", "PrayR", "Offering"],

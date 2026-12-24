@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bgndusuxmf7k4"]
 
 [ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
-[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_prop.gd" id="2_script"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/chained_dragon/dragon_stake.gd" id="2_script"]
 [ext_resource type="Resource" path="res://data/enemies/dragon_chain.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/dragon_chain_model.tscn" id="4_model"]
 

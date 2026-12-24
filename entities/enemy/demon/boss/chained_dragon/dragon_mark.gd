@@ -5,6 +5,9 @@ extends MeshInstance3D
 
 const OPEN_TIME := 0.18
 const HEIGHT := 0.07
+## Game seconds before its end it flares up, and those a broken one takes to go.
+const FLARE_TIME := 0.25
+const BREAK_TIME := 0.35
 ## A mark that throbs draws in and out once a second, by this share of its size.
 const THROB := 0.1
 
@@ -18,6 +21,7 @@ var _radius := 1.0
 var _left := 0.0
 var _age := 0.0
 var _is_led := false
+var _cracked := false
 
 
 ## Call it once it is in the tree.
@@ -30,6 +34,13 @@ func lay(look: Material, radius: float, seconds: float) -> void:
 	_radius = radius
 	_left = seconds
 	_show()
+
+
+## It cracks and goes out where it lies.
+func crack() -> void:
+	_cracked = true
+	follows = null
+	_left = BREAK_TIME
 
 
 func _process(delta: float) -> void:
@@ -45,7 +56,10 @@ func _process(delta: float) -> void:
 func _show() -> void:
 	var at := follows.global_position if _is_led else global_position
 	global_position = Vector3(at.x, HEIGHT, at.z)
-	var width := _radius * 2.0 * clampf(minf(_age, _left) / OPEN_TIME, 0.05, 1.0)
+	ShaderParams.set_param(self, &"flare", 0.0 if _cracked else 1.0 - clampf(_left / FLARE_TIME, 0.0, 1.0))
+	ShaderParams.set_param(self, &"broken", 1.0 - _left / BREAK_TIME if _cracked else 0.0)
+	# It stays open to the end, but for one that shows a shadow.
+	var width := _radius * 2.0 * clampf(_age / OPEN_TIME, 0.05, 1.0)
 	if throbs:
 		width *= 1.0 + THROB * sin(_age * TAU)
 	scale = Vector3(width, 1.0, width)

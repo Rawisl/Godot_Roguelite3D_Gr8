@@ -11,11 +11,11 @@ const RING := preload("res://art/materials/chained_dragon_bond_ring.tres")
 const RING_SIZE := 0.95
 ## Renewed every tick; the moment the chain is gone it runs out by itself.
 const HOLD := 0.3
-const COLLAR := Vector3(0.0, 1.5, 0.9)
 const CHEST := Vector3(0.0, 1.0, 0.0)
 
 var _dragon: ChainedDragon
 var _left := 0.0
+var _clock := 0.0
 ## [Enemy, DragonLinks, the ring under it]
 var _bonds: Array[Array] = []
 
@@ -67,14 +67,16 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_dragon):
 		queue_free()
 		return
-	_left -= delta * TimeManager.arena_scale_for(self)
+	delta *= TimeManager.arena_scale_for(self)
+	_left -= delta
+	_clock += delta
 	for bond in _bonds.duplicate():
 		var unit: Variant = bond[0]
 		if not is_instance_valid(unit) or not may_hold(_dragon, unit as Enemy):
 			_let_go(bond)
 			continue
 		_spare(unit as Enemy)
-		(bond[1] as DragonLinks).span(_dragon.joint(COLLAR), (unit as Enemy).global_position + CHEST, 0.3)
+		(bond[1] as DragonLinks).bind(_dragon.spot("ChainL"), (unit as Enemy).global_position + CHEST, _clock)
 	if _left <= 0.0 or _bonds.is_empty():
 		queue_free()
 
@@ -89,10 +91,11 @@ func _spare(unit: Enemy) -> void:
 func _let_go(bond: Array) -> void:
 	_bonds.erase(bond)
 	var links := bond[1] as DragonLinks
-	_dragon.fling_links(links.pieces(8), Vector3.UP, 1.5, _dragon.own().bond_material)
+	_dragon.fling_links(links.pieces(14), Vector3.UP * 2.5, 4.5, _dragon.own().bond_material, 1.0, 2)
+	_dragon.sound(&"chain_break", 1.25)
 	links.queue_free()
 	if is_instance_valid(bond[2]):
-		(bond[2] as Node).queue_free()
+		(bond[2] as MARK).crack()
 	_stop_sparing(bond[0])
 
 
