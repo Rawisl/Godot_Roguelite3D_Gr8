@@ -8,6 +8,7 @@ extends Node
 ##   what has arrived
 ## - a unit goes for the nearer player, does not turn to and fro, and with two players keeps the second
 ## - a swing hurts the local commander inside its cone, and not outside it, in a dodge, or far too late
+## - the other player runs upright after any swing of the combo, like the commander on its own machine
 
 var passes: int = 0
 var fails: int = 0
@@ -22,6 +23,7 @@ func _ready() -> void:
 	test_pick_hero()
 	test_second_player_counts()
 	test_swing_judged_here()
+	test_ally_runs_like_the_commander()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -240,6 +242,51 @@ func test_swing_judged_here() -> void:
 	client.units.clear()
 	for node: Node in [commander, unit, client.transport, client]:
 		node.free()
+
+
+func test_ally_runs_like_the_commander() -> void:
+	var commander := preload("res://entities/commander/commander.tscn").instantiate() as CharacterBody3D
+	add_child(commander)
+	commander.set_physics_process(false)
+	var player: AnimationPlayer = commander.get(&"_anim_player")
+	var clips := CoopServer._index_clips(player)
+	var ally := CoopAlly.new()
+	add_child(ally)
+	ally.setup(0, "B")
+	var farthest := 0.0
+	var worst := ""
+	for swing: StringName in commander.get(&"COMBO_ANIM_CLIPS"):
+		for clip: StringName in [swing, commander.get(&"ANIM_RUN")]:
+			player.play(clip, 0.1)
+			ally.show_pose(Vector3.ZERO, 0.0, {"clip": clips[String(clip)], "phase": 0.0, "hp": 1, "max_hp": 1, "flags": 0})
+			# Past the blend, and into the part of the swing that turns the whole body.
+			for i in 5:
+				player.advance(0.05)
+				ally._player.advance(0.05)
+		var apart := _farthest_bone(player, ally._player)
+		if apart > farthest:
+			farthest = apart
+			worst = swing
+	assert_true(farthest < 0.05, "the ally runs in the commander's pose after every swing (at most %.2f m apart, %s)" % [farthest, worst])
+	commander.free()
+	ally.free()
+
+
+## Metres between the same bone of two foxes, for the bone where it is the most.
+func _farthest_bone(a: AnimationPlayer, b: AnimationPlayer) -> float:
+	var places: Array[PackedVector3Array] = []
+	for player: AnimationPlayer in [a, b]:
+		var model := player.get_parent() as Node3D
+		var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var to_model := model.global_transform.affine_inverse() * skeleton.global_transform
+		var bones := PackedVector3Array()
+		for bone in skeleton.get_bone_count():
+			bones.append(to_model * skeleton.get_bone_global_pose(bone).origin)
+		places.append(bones)
+	var farthest := 0.0
+	for bone in places[0].size():
+		farthest = maxf(farthest, places[0][bone].distance_to(places[1][bone]))
+	return farthest
 
 
 class Seeker extends Node3D:

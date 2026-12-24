@@ -35,6 +35,9 @@ func setup(p_slot: int, player_name: String) -> void:
 	# The commander adds the same library to its own player, so both lists of clips match.
 	if not _player.has_animation_library(&""):
 		_player.add_animation_library(&"", COMBO_LIBRARY)
+	# Like the commander's own: only the swings turn the root bone, and without this the next clip keeps
+	# that turn, so the fox runs lying on its side.
+	_player.deterministic = true
 	_clips = CoopPuppet.clip_names(_player)
 	_label.text = player_name
 	_label.position.y = NAME_HEIGHT
