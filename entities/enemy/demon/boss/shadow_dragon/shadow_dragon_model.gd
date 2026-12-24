@@ -1,5 +1,5 @@
 class_name ShadowDragonModel
-extends DemonBossModel
+extends DragonModel
 ## The Shadow Dragon on its skeleton (ShadowDragonRig). Under everything it breathes, keeps its head on the commander with
 ## the neck coming after, winds its tail and crouches when the commander is near. It walks like a hunting cat (DragonGait): the
 ## feet stay where they are put down, the shoulder blades rise over the foot that bears it, the spine bends from side to
@@ -8,8 +8,6 @@ extends DemonBossModel
 ## splinters and put it together.
 ## Under a false copy it moves the same on a clock of its own, but has no eyes, dull spines and hardly any light on it.
 
-## A foot was put down there, in the world.
-signal stepped(at: Vector3)
 ## Its wings have been thrown open, or are folding.
 signal wings_moved(open: bool)
 
@@ -36,8 +34,6 @@ const HIP := Vector2(0.1, 0.09)
 const SNAP_TURN := 0.12
 const JAW_PACE: Array[Vector2] = [Vector2(16.0, 0.9), Vector2(75.0, 0.75), Vector2(12.0, 0.8)]
 const WING_PACE: Array[Vector2] = [Vector2(12.0, 0.85), Vector2(24.0, 0.62), Vector2(7.0, 0.7)]
-## The longest step a spring is reckoned in, in seconds; a copy goes by longer ones.
-const SPRING_STEP := 0.008
 const DOUBLE_STEP := 0.017
 ## Metres it stands lower than with its legs straight.
 const CROUCH := 0.22
@@ -109,31 +105,8 @@ var rig: ShadowDragonRig
 
 var _double: ShadowDouble
 var _dragon: ShadowDragon
-var _goal: Dictionary[String, Vector3] = {}
-var _now: Dictionary[String, Vector3] = {}
-var _speed_of: Dictionary[String, Vector3] = {}
-## The wings [open, raised, swept] and what drags behind: the forearm and the hand.
-var _wing := Vector3.ZERO
-var _wing_speed := Vector3.ZERO
 var _is_spread := false
-var _drag := Vector2.ZERO
-var _drag_speed := Vector2.ZERO
 
-var _motion: StringName = &""
-var _seconds := 0.0
-var _wind := 1.0
-var _blown := INF
-## Seconds it goes on in the pose of the blow, trembling.
-var _sustain := 0.0
-## 1 in the motion, falling to 0 as it comes out of it.
-var _weight := 0.0
-var _let_go := false
-## A motion it was still coming out of when the next began: how it stood then, and how much of it is left.
-var _old: Dictionary[String, Vector3] = {}
-var _old_wing := Vector3.ZERO
-var _old_left := 0.0
-
-var _marks_of: Dictionary[String, Node3D] = {}
 var _gait: DragonGait
 ## What the walk adds to each part this frame, past the springs: they would smooth it away.
 var _live: Dictionary[String, Vector3] = {}
@@ -173,6 +146,11 @@ var _skin: MeshInstance3D
 var _eyes: Node3D
 var _gems: MeshInstance3D
 var _aura: UmbraSmoke
+
+
+func _init() -> void:
+	_keys = ShadowDragonMotions.keys
+	_lags = LAGS
 
 
 func _ready() -> void:
@@ -231,42 +209,11 @@ func _dress_double() -> void:
 	_skin.set_surface_override_material(0, DOUBLE_HIDE)
 
 
-## The wings fold and open by themselves.
-func open_wings(_open: bool) -> void:
-	pass
-
-
-## A place on its body that moves with it: see MARKS.
-func mark(at: String) -> Node3D:
-	return _marks_of[at]
-
-
 #region Being told
-## Winds up a motion over seconds. A blow goes on for sustain seconds after it falls.
-func act(motion: StringName, seconds: float, sustain: float = 0.0) -> void:
-	if not ShadowDragonMotions.MOTIONS.has(motion):
-		return
-	if _weight > 0.01 and _motion != &"":
-		_old = _motion_now()
-		_old_wing = _old.get("Wings", Vector3.ZERO)
-		_old_left = _weight
-	_motion = motion
-	_seconds = 0.0
-	_wind = maxf(seconds, 0.01)
-	_blown = INF
-	_sustain = sustain
-	_weight = 1.0
-	_let_go = false
-
-
-## The blow falls. Another of the same motion goes on in it.
 func strike() -> void:
 	# It is thrown open by itself once it is out of the ground.
-	if _motion == &"emerge":
-		return
-	if _motion == &"" or _blown < INF or (ShadowDragonMotions.MOTIONS[_motion]["blow"] as Array).is_empty():
-		return
-	_blown = _seconds
+	if _motion != &"emerge":
+		super()
 
 
 ## Comes out of the motion now, whatever is left of it.
@@ -445,27 +392,14 @@ func _move_on(delta: float) -> void:
 
 
 #region Time
-func _time_motion(delta: float) -> void:
-	_old_left = move_toward(_old_left, 0.0, delta / 0.18)
-	if _motion == &"":
-		return
-	_seconds += delta
-	# While it winds up it goes by the boss's clock, which a slow or a stop may hold back.
-	if _boss != null and _boss.pose_wind > 0.0 and _boss.pose_wind < 1.0 and _blown == INF and _boss.pose == _motion:
-		_seconds = _boss.pose_wind * _wind
+func _follows_boss() -> bool:
+	return _boss.pose == _motion
+
+
+## It breaks out of the ground with no blow of the boss's behind it.
+func _strike_by_itself() -> void:
 	if _motion == &"emerge" and _blown == INF and _seconds >= _wind:
 		_blown = _seconds
-	var motion := ShadowDragonMotions.MOTIONS[_motion]
-	var stays: bool = motion.get("stays", false)
-	var over := ShadowDragonMotions.last_key(_motion, _wind, _blown) + (motion["hold"] as float) + _sustain
-	if motion.has("release"):
-		over += motion["release"][0]
-	if _seconds > over and not stays:
-		_let_go = true
-	if _let_go and (_seconds > over or _blown == INF or stays):
-		_weight = move_toward(_weight, 0.0, delta / maxf(motion["ease"], 0.05))
-		if _weight <= 0.0:
-			_motion = &""
 
 
 ## The way through the ground and in and out of splinters.
@@ -615,42 +549,21 @@ func _prey() -> Node3D:
 ## The motion as it is this moment, name -> value, Wings among them.
 func _motion_now() -> Dictionary[String, Vector3]:
 	var out: Dictionary[String, Vector3] = {}
-	var tracks := ShadowDragonMotions.tracks_of(_motion)
-	var motion := ShadowDragonMotions.MOTIONS[_motion]
-	var end := ShadowDragonMotions.last_key(_motion, _wind, _blown) + _sustain
-	var after := ShadowDragonMotions.spelled_out(motion["release"][1]) if motion.has("release") and _seconds > end else {}
+	var tracks := _keys.tracks_of(_motion)
+	var motion := _keys.motions[_motion]
+	var end := _keys.last_key(_motion, _wind, _blown) + _sustain
+	var after := _keys.spelled_out(motion["release"][1]) if motion.has("release") and _seconds > end else {}
 	for bone: String in tracks:
-		out[bone] = ShadowDragonMotions.value_at(tracks[bone], _seconds - (LAGS.get(bone, 0.0) as float), _wind, _blown)
+		out[bone] = DragonKeys.value_at(tracks[bone], _seconds - (LAGS.get(bone, 0.0) as float), _wind, _blown)
 		if after.has(bone):
 			out[bone] = out[bone].lerp(after[bone], smoothstep(0.0, motion["release"][0], _seconds - end))
 	return out
 
 
-func _blend_motion(wing: Vector3) -> Vector3:
-	if _old_left > 0.0:
-		for bone in _old:
-			if _goal.has(bone):
-				_goal[bone] += _old[bone] * _old_left
-		if _old.has("Wings"):
-			wing = wing.lerp(_old_wing, _old_left)
-	if _motion == &"" or _weight <= 0.0:
-		return wing
-	var now := _motion_now()
-	var share := smoothstep(0.0, 1.0, _weight)
-	for bone in now:
-		if _goal.has(bone):
-			_goal[bone] += now[bone] * share
-	if now.has("Wings"):
-		# The wings go over to the motion's as it begins, whatever they were at.
-		wing = wing.lerp(now["Wings"], share * smoothstep(0.0, 0.3, _seconds / _wind))
+## A howl and a breath shake the neck they go through, and it turns its mouth to where it breathes.
+func _tremble(share: float) -> void:
 	for bone in AIM_SHARES:
 		_goal[bone] += Vector3(0.0, _aim * AIM_SHARES[bone], 0.0)
-	_tremble(share)
-	return wing
-
-
-## A howl and a breath shake the neck they go through.
-func _tremble(share: float) -> void:
 	if _sustain <= 0.0 or _blown == INF or _seconds < _blown or _seconds > _blown + _sustain:
 		return
 	var force := share * (1.0 - smoothstep(_sustain * 0.7, _sustain, _seconds - _blown))
@@ -660,34 +573,24 @@ func _tremble(share: float) -> void:
 
 
 #region Springs
+func _pace_of(bone: String, stage: int) -> Vector2:
+	if bone.begins_with("Tail"):
+		return TAIL_PACE[stage]
+	if bone == "Jaw":
+		return JAW_PACE[stage]
+	if bone.begins_with("Hand") or bone.begins_with("Paw") or bone.begins_with("Foot"):
+		return PACE[stage] * Vector2(1.2, 1.35)
+	return PACE[stage] * Vector2(0.85, 1.15) if bone == "Step" else PACE[stage]
+
+
 func _spring_all(delta: float, wing: Vector3) -> void:
 	var stage := _stage_of_motion()
-	for bone in _goal:
-		var pace := PACE[stage]
-		if bone.begins_with("Tail"):
-			pace = TAIL_PACE[stage]
-		elif bone == "Jaw":
-			pace = JAW_PACE[stage]
-		elif bone.begins_with("Hand") or bone.begins_with("Paw") or bone.begins_with("Foot"):
-			pace = PACE[stage] * Vector2(1.2, 1.35)
-		elif bone == "Step":
-			pace = PACE[stage] * Vector2(0.85, 1.15)
-		var moved := _sprung(_now[bone], _speed_of[bone], _goal[bone], pace, delta)
-		_now[bone] = moved[0]
-		_speed_of[bone] = moved[1]
-	var moved := _sprung(_wing, _wing_speed, wing, WING_PACE[stage], delta)
-	_wing = moved[0]
-	_wing_speed = moved[1]
+	_spring_parts(delta, stage)
+	_spring_wings(delta, wing, WING_PACE[stage])
 	if _is_spread != (_wing.x > (0.35 if _is_spread else 0.55)):
 		_is_spread = not _is_spread
 		wings_moved.emit(_is_spread)
-	var steps := _steps(delta)
-	for i in steps:
-		var step := minf(delta, SPRING_STEP * 12.0) / steps
-		_drag_speed.x += ((_wing.y - _drag.x) * 520.0 - _drag_speed.x * 30.0) * step
-		_drag.x += _drag_speed.x * step
-		_drag_speed.y += ((_drag.x - _drag.y) * 300.0 - _drag_speed.y * 21.0) * step
-		_drag.y += _drag_speed.y * step
+	_drag_wing_tips(delta, Vector2(520.0, 30.0), Vector2(300.0, 21.0))
 
 
 func _steps(delta: float) -> int:

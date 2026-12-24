@@ -1,13 +1,11 @@
 class_name BroodQueenModel
-extends DemonBossModel
+extends DragonModel
 ## The Brood Queen on her skeleton (BroodRig). Layer over layer: she breathes, watches the commander and walks on four
 ## feet that stay where they stand; over that she plays the motion of a pose (BroodMotions), told by act(), strike() and
 ## let_go(); her wings may hold a whelp's cover meanwhile, whatever the rest of her does; and with every whelp she has to
 ## avenge she burns higher, breathes faster and carries her head lower. Every part is on a spring, and each part of the
 ## neck and the tail comes a little after the one before.
 
-## A foot was put down there, in the world.
-signal stepped(at: Vector3)
 ## Her wings came down once in the air.
 signal wing_beat(at: Vector3)
 
@@ -27,8 +25,6 @@ const TAIL_PACE: Array[Vector2] = [Vector2(12.0, 0.85), Vector2(26.0, 0.5), Vect
 const JAW_PACE: Array[Vector2] = [Vector2(16.0, 0.9), Vector2(64.0, 0.78), Vector2(12.0, 0.8)]
 const WING_PACE: Array[Vector2] = [Vector2(12.0, 0.85), Vector2(30.0, 0.62), Vector2(8.0, 0.55)]
 const NEST_PACE := Vector2(15.0, 0.6)
-## The longest step a spring is reckoned in, in seconds.
-const SPRING_STEP := 0.008
 ## Feet in the order they are put down, the share of a round each starts at, and the share of a round it stands for.
 const FEET: Dictionary[String, float] = {"LegL": 0.0, "ArmL": 0.24, "LegR": 0.5, "ArmR": 0.74}
 const STANDS := 0.63
@@ -93,30 +89,8 @@ const LIGHT_OUT := 0.35
 
 var rig: BroodRig
 
-var _goal: Dictionary[String, Vector3] = {}
-var _now: Dictionary[String, Vector3] = {}
-var _speed_of: Dictionary[String, Vector3] = {}
-## Her wings [gathered, raised, brought forward] and what drags behind: the forearm and the hand.
-var _wing := Vector3.ZERO
-var _wing_speed := Vector3.ZERO
-var _drag := Vector2.ZERO
-var _drag_speed := Vector2.ZERO
 var _spin := 0.0
 var _spin_speed := 0.0
-
-var _motion: StringName = &""
-var _seconds := 0.0
-var _wind := 1.0
-var _blown := INF
-## Seconds she goes on in the pose of the blow.
-var _sustain := 0.0
-## 1 in the motion, falling to 0 as she comes out of it.
-var _weight := 0.0
-var _let_go := false
-## A motion she was still coming out of when the next began: how she stood then, and how much of it is left.
-var _old: Dictionary[String, Vector3] = {}
-var _old_wing := Vector3.ZERO
-var _old_left := 0.0
 
 var _cover_left := 0.0
 var _covered: Node3D
@@ -139,14 +113,11 @@ var _tilt_goal := Vector2.ZERO
 var _fidget := -2.0
 var _fidget_kind := 0
 
-var _marks_of: Dictionary[String, Node3D] = {}
 var _round := 0.0
 var _down: Dictionary[String, bool] = {}
 var _look := Vector2.ZERO
 var _yaw_speed := 0.0
 var _yaw := 0.0
-var _climb := 0.0
-var _lift_before := 0.0
 var _beat_before := 0.0
 var _lights: Dictionary[String, MeshInstance3D] = {}
 var _light: Dictionary[String, float] = {}
@@ -155,6 +126,12 @@ var _light_goal: Dictionary[String, float] = {}
 var _lit: Dictionary[String, float] = {}
 var _lit_rate: Dictionary[String, float] = {}
 var _hearth: BroodHearth
+
+
+func _init() -> void:
+	_keys = BroodMotions.keys
+	_lags = LAGS
+	_old_fade = 0.2
 
 
 func _ready() -> void:
@@ -194,46 +171,16 @@ func own_poses() -> Dictionary:
 	return BroodMotions.MOTIONS
 
 
-## A place on her body that moves with it: see MARKS.
-func mark(at: String) -> Node3D:
-	return _marks_of[at]
-
-
 ## Where an egg lies in her nest, in the world.
 func egg_place(index: int) -> Vector3:
 	return global_transform * (rig.place("Egg%d" % (index % BroodRig.EGGS + 1)) * Vector3(0.0, 0.35, 0.0))
 
 
 #region Being told
-## Winds up a motion over seconds. She stays in its blow for sustain seconds after it falls.
-func act(motion: StringName, seconds: float, sustain: float = 0.0) -> void:
-	if not BroodMotions.MOTIONS.has(motion):
-		return
-	if _weight > 0.01 and _motion != &"":
-		_old = _motion_now()
-		_old_wing = _old.get("Wings", Vector3.ZERO)
-		_old_left = _weight
-	_motion = motion
-	_seconds = 0.0
-	_wind = maxf(seconds, 0.01)
-	_blown = INF
-	_sustain = sustain
-	_weight = 1.0
-	_let_go = false
-
-
-## The blow falls. Another of the same motion goes on in it.
-func strike() -> void:
-	if _motion == &"" or _blown < INF:
-		return
-	if not (BroodMotions.MOTIONS[_motion]["blow"] as Array).is_empty():
-		_blown = _seconds
-
-
 ## Comes out of the motion now, whatever is left of it.
 func let_go() -> void:
 	_let_go = true
-	_seconds = INF if _motion == &"" else maxf(_seconds, BroodMotions.last_key(_motion, _wind, minf(_blown, _seconds)) + _sustain + 10.0)
+	_seconds = INF if _motion == &"" else maxf(_seconds, _keys.last_key(_motion, _wind, minf(_blown, _seconds)) + _sustain + 10.0)
 	for part in LIGHTS:
 		light_up(part, 0.0)
 
@@ -331,43 +278,7 @@ func _move_on(delta: float) -> void:
 
 
 #region Time
-func _rise(delta: float) -> void:
-	var height := _boss.lift if _boss != null else 0.0
-	_lift = lerpf(_lift, height, minf(1.0, delta * (rise_rate if height > _lift else fall_rate)))
-	position.y = _lift
-	if delta > 0.0:
-		_climb = lerpf(_climb, (_lift - _lift_before) / delta, minf(1.0, delta * 10.0))
-	_lift_before = _lift
 
-
-func _time_motion(delta: float) -> void:
-	_old_left = move_toward(_old_left, 0.0, delta / 0.2)
-	if _motion == &"":
-		return
-	_seconds += delta
-	# While she winds up she goes by the boss's clock, which a slow or a stop may hold back.
-	if _boss != null and _boss.pose_wind > 0.0 and _boss.pose_wind < 1.0 and _blown == INF:
-		_seconds = _boss.pose_wind * _wind
-	var motion := BroodMotions.MOTIONS[_motion]
-	var over := BroodMotions.last_key(_motion, _wind, _blown) + (motion["hold"] as float) + _sustain
-	if motion.has("release"):
-		over += motion["release"][0]
-	if _seconds > over:
-		_let_go = true
-	# One cut in its wind-up has no blow to wait for.
-	if _let_go and (_seconds > over or _blown == INF):
-		_weight = move_toward(_weight, 0.0, delta / maxf(motion["ease"], 0.05))
-		if _weight <= 0.0:
-			_motion = &""
-
-
-## 0 winding up, 1 striking, 2 at rest.
-func _stage_of_motion() -> int:
-	if _motion == &"" or _weight < 1.0:
-		return 2
-	if _seconds > _blown - 0.02 or _seconds > _wind * 0.87:
-		return 1
-	return 0
 #endregion
 
 
@@ -578,46 +489,13 @@ func _hold_cover(wing: Vector3) -> Vector3:
 
 
 #region Motion
-## The motion as it is this moment, name -> value, Wings among them.
-func _motion_now() -> Dictionary[String, Vector3]:
-	var out: Dictionary[String, Vector3] = {}
-	var tracks := BroodMotions.tracks_of(_motion)
-	var motion := BroodMotions.MOTIONS[_motion]
-	var end := BroodMotions.last_key(_motion, _wind, _blown) + _sustain
-	for bone: String in tracks:
-		var seconds := _seconds - (LAGS.get(bone, 0.0) as float)
-		out[bone] = BroodMotions.value_at(tracks[bone], seconds, _wind, _blown)
-		if motion.has("release") and _blown < INF and seconds > end:
-			var after := BroodMotions.spelled_out(motion["release"][1])
-			if after.has(bone):
-				out[bone] = out[bone].lerp(after[bone], smoothstep(0.0, motion["release"][0], seconds - end))
-	return out
-
-
-func _blend_motion(wing: Vector3) -> Vector3:
-	if _old_left > 0.0:
-		for bone in _old:
-			if _goal.has(bone):
-				_goal[bone] += _old[bone] * _old_left
-		if _old.has("Wings"):
-			wing = wing.lerp(_old_wing, _old_left)
-	if _motion == &"" or _weight <= 0.0:
-		return wing
-	var now := _motion_now()
-	var share := smoothstep(0.0, 1.0, _weight)
-	for bone in now:
-		if _goal.has(bone):
-			_goal[bone] += now[bone] * share
-	# What her wings do in a motion gives way to a whelp under them, unless the motion is about the wings.
-	if now.has("Wings"):
-		var held := 0.0 if _motion in [&"take_wing", &"call", &"clutch", &"shelter"] else _cover * 0.8
-		wing = wing.lerp(now["Wings"], share * smoothstep(0.0, 0.3, _seconds / _wind) * (1.0 - held))
-	_shake(share)
-	return wing
+## What her wings do in a motion gives way to a whelp under them, unless the motion is about the wings.
+func _wing_share() -> float:
+	return 1.0 if _motion in [&"take_wing", &"call", &"clutch", &"shelter"] else 1.0 - _cover * 0.8
 
 
 ## What goes on after the blow trembles with the force that goes through it.
-func _shake(share: float) -> void:
+func _tremble(share: float) -> void:
 	if _sustain <= 0.0 or _blown == INF or _seconds < _blown or _seconds > _blown + _sustain:
 		return
 	var force := share * (1.0 - smoothstep(_sustain * 0.8, _sustain, _seconds - _blown))
@@ -629,8 +507,8 @@ func _shake(share: float) -> void:
 ## The turn on the spot of a tail lash. It is not on a spring: the ground of the blow is where it says.
 func _turn_round(delta: float) -> void:
 	var before := _spin
-	if _motion != &"" and _weight >= 1.0 and BroodMotions.tracks_of(_motion).has("Spin"):
-		_spin = BroodMotions.value_at(BroodMotions.tracks_of(_motion)["Spin"], _seconds, _wind, _blown).y
+	if _motion != &"" and _weight >= 1.0 and _keys.tracks_of(_motion).has("Spin"):
+		_spin = DragonKeys.value_at(_keys.tracks_of(_motion)["Spin"], _seconds, _wind, _blown).y
 	elif _spin != 0.0:
 		_spin = move_toward(wrapf(_spin, -180.0, 180.0), 0.0, UNWIND * delta)
 		before = _spin
@@ -639,49 +517,28 @@ func _turn_round(delta: float) -> void:
 
 
 #region Springs
+func _pace_of(bone: String, stage: int) -> Vector2:
+	if bone.begins_with("Tail"):
+		return TAIL_PACE[stage] * Vector2(1.0 + _anger * 0.3, 1.0)
+	if bone == "Jaw":
+		return JAW_PACE[stage]
+	if bone == "Nest":
+		return NEST_PACE
+	if bone.begins_with("Hand") or bone.begins_with("Paw"):
+		return PACE[stage] * Vector2(1.2, 1.35)
+	return PACE[stage] * Vector2(0.85, 1.15) if bone == "Step" else PACE[stage]
+
+
 func _spring_all(delta: float, wing: Vector3) -> void:
 	var stage := _stage_of_motion()
-	for bone in _goal:
-		var pace := PACE[stage]
-		if bone.begins_with("Tail"):
-			pace = TAIL_PACE[stage] * Vector2(1.0 + _anger * 0.3, 1.0)
-		elif bone == "Jaw":
-			pace = JAW_PACE[stage]
-		elif bone == "Nest":
-			pace = NEST_PACE
-		elif bone.begins_with("Hand") or bone.begins_with("Paw"):
-			pace = PACE[stage] * Vector2(1.2, 1.35)
-		elif bone == "Step":
-			pace = PACE[stage] * Vector2(0.85, 1.15)
-		var moved := _sprung(_now[bone], _speed_of[bone], _goal[bone], pace, delta)
-		_now[bone] = moved[0]
-		_speed_of[bone] = moved[1]
+	_spring_parts(delta, stage)
 	# In the air it is the beat that drives them, not the pose.
-	var wing_pace := WING_PACE[stage] if _motion != &"" else WING_PACE[2].lerp(Vector2(26.0, 0.9), 1.0 - _on_ground())
-	var moved := _sprung(_wing, _wing_speed, wing, wing_pace, delta)
-	_wing = moved[0]
-	_wing_speed = moved[1]
+	_spring_wings(delta, wing, WING_PACE[stage] if _motion != &"" else WING_PACE[2].lerp(Vector2(26.0, 0.9), 1.0 - _on_ground()))
 	_tilt = _tilt.lerp(_tilt_goal, minf(1.0, delta * 9.0))
-	var steps := _steps(delta)
-	for i in steps:
-		var step := minf(delta, SPRING_STEP * 12.0) / steps
-		_drag_speed.x += ((_wing.y - _drag.x) * 700.0 - _drag_speed.x * 32.0) * step
-		_drag.x += _drag_speed.x * step
-		_drag_speed.y += ((_drag.x - _drag.y) * 430.0 - _drag_speed.y * 23.0) * step
-		_drag.y += _drag_speed.y * step
+	_drag_wing_tips(delta, Vector2(700.0, 32.0), Vector2(430.0, 23.0))
 
 
-static func _steps(delta: float) -> int:
-	return clampi(ceili(delta / SPRING_STEP), 1, 12)
 
-
-static func _sprung(at: Vector3, speed: Vector3, wanted: Vector3, pace: Vector2, delta: float) -> Array[Vector3]:
-	var steps := _steps(delta)
-	var step := minf(delta, SPRING_STEP * 12.0) / steps
-	for i in steps:
-		speed += ((wanted - at) * pace.x * pace.x - speed * 2.0 * pace.x * pace.y) * step
-		at += speed * step
-	return [at, speed]
 #endregion
 
 

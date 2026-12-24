@@ -1,4 +1,4 @@
-class_name DragonMotions
+class_name BlackDragonMotions
 extends RefCounted
 ## What the body of the Black Dragon does in each of its poses, as keys in time.
 ##     "wind": [[share of the wind-up, keys], ...]    "blow": [[seconds after the blow, keys], ...]
@@ -228,58 +228,9 @@ const MOTIONS: Dictionary[StringName, Dictionary] = {
 	},
 }
 
-## Pose -> name -> [[true once it is after the blow, share or seconds, value], ...].
-static var _tracks: Dictionary[StringName, Dictionary] = {}
+## Parts of its neck and of its tail that Neck and Tail stand for.
+const NECK_PARTS := 3
+const TAIL_PARTS := 5
 
 
-static func tracks_of(pose: StringName) -> Dictionary:
-	if _tracks.has(pose):
-		return _tracks[pose]
-	var tracks := {}
-	var motion: Dictionary = MOTIONS.get(pose, {})
-	for part: String in ["wind", "blow"]:
-		for key: Array in motion.get(part, []):
-			for bone: String in _spelled_out(key[1]):
-				(tracks.get_or_add(bone, []) as Array).append([part == "blow", key[0], _spelled_out(key[1])[bone]])
-	_tracks[pose] = tracks
-	return tracks
-
-
-## Neck and Tail stand for each of their parts.
-static func _spelled_out(keys: Dictionary) -> Dictionary:
-	var out := {}
-	for bone: String in keys:
-		match bone:
-			"Neck":
-				for i in 3:
-					out["Neck%d" % (i + 1)] = keys[bone]
-			"Tail":
-				for i in 5:
-					out["Tail%d" % (i + 1)] = keys[bone]
-			_:
-				out[bone] = keys[bone]
-	return out
-
-
-## The value of a track at so many seconds: wind is how long the wind-up takes, blown the second the blow fell, INF while it has not.
-static func value_at(track: Array, seconds: float, wind: float, blown: float, rest: Vector3) -> Vector3:
-	var before := 0.0
-	var value := rest
-	for key: Array in track:
-		var at: float = blown + key[1] if key[0] else minf(key[1] * wind, blown)
-		if at == INF:
-			break
-		if seconds < at:
-			return value.lerp(key[2], smoothstep(0.0, 1.0, (seconds - before) / maxf(at - before, 0.001)))
-		before = at
-		value = key[2]
-	return value
-
-
-## The second the last key of a pose falls at.
-static func last_key(pose: StringName, wind: float, blown: float) -> float:
-	var motion: Dictionary = MOTIONS.get(pose, {})
-	var blows: Array = motion.get("blow", [])
-	if blows.is_empty():
-		return wind
-	return blown + (blows[-1][0] as float)
+static var keys := DragonKeys.new(MOTIONS, NECK_PARTS, TAIL_PARTS)

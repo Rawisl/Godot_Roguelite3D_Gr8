@@ -50,14 +50,14 @@ func test_lists() -> void:
 	var model := (load("res://entities/enemy/demon/boss/models/black_dragon_model.tscn") as PackedScene).instantiate() as BlackDragonModel
 	level.add_child(model)
 	var strange: Array[String] = []
-	for motion in DragonMotions.MOTIONS:
-		for bone: String in DragonMotions.tracks_of(motion):
+	for motion in BlackDragonMotions.MOTIONS:
+		for bone: String in BlackDragonMotions.keys.tracks_of(motion):
 			if not model.rig.has(bone) and not BlackDragonModel.PLACED.has(bone) and bone != "Lean" and bone != "Wings":
 				strange.append("%s %s" % [motion, bone])
 	assert_true(strange.is_empty(), "every motion moves parts it has %s" % [strange])
 	model.free()
 	var data := load("res://data/bosses/demon/black_dragon.tres") as BlackDragonData
-	var still := data.moves.filter(func(m: DemonBossMove) -> bool: return not DragonMotions.MOTIONS.has(m.pose)).map(func(m: DemonBossMove) -> StringName: return m.id)
+	var still := data.moves.filter(func(m: DemonBossMove) -> bool: return not BlackDragonMotions.MOTIONS.has(m.pose)).map(func(m: DemonBossMove) -> StringName: return m.id)
 	assert_true(still.is_empty(), "every move has a motion %s" % [still])
 	var missing: Array[String] = []
 	for cue: StringName in BlackDragon.Sfx.CUES:

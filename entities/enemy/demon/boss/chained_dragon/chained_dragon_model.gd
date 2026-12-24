@@ -1,13 +1,11 @@
 class_name ChainedDragonModel
-extends DemonBossModel
+extends DragonModel
 ## The Chained Dragon on its skeleton (ChainedDragonRig). Under everything it breathes, watches the commander and drags its
 ## tail; it walks on four feet that stay where they stand (ChainedDragonGait), hobbled while its hind legs are chained, and beats its wings in
 ## the air. Over that it plays the motion of a pose (ChainedDragonMotions): act() winds one up, strike() lets it go. Every
 ## part is on a spring, and each part of the neck and the tail comes after the one before it, the iron ball last. Its irons
 ## heat up and its cracks light up as the moves ask. Without a boss it stands bound.
 
-## A foot was put down there, in the world.
-signal stepped(at: Vector3)
 
 ## Its own hide: darker than the other demons', so that iron and the light in its cracks stand out on it.
 const HIDE := preload("res://art/materials/chained_dragon_hide.tres")
@@ -31,8 +29,6 @@ const TAIL_PACE: Array[Vector2] = [Vector2(12.0, 0.85), Vector2(30.0, 0.5), Vect
 ## At rest and on the walk the neck comes after the breast, the head last.
 const NECK_LATE: Dictionary[String, float] = {"Neck2": 0.92, "Neck3": 0.84, "Neck4": 0.78, "Head": 0.8}
 const LOOSER: Dictionary[String, float] = {"Tail1": 1.0, "Tail2": 0.92, "Tail3": 0.82, "Tail4": 0.72, "Mace": 0.6}
-## The longest step a spring is reckoned in, in seconds.
-const SPRING_STEP := 0.008
 ## Where the feet hang in the air, in metres from where they stand under the body.
 const TUCKED_HAND := Vector3(0.05, 1.05, -0.9)
 const TUCKED_FOOT := Vector3(-0.1, 1.0, -2.0)
@@ -108,28 +104,12 @@ var rig: ChainedDragonRig
 var chains: DragonChains
 
 var _dragon: ChainedDragon
-var _goal: Dictionary[String, Vector3] = {}
-var _now: Dictionary[String, Vector3] = {}
-var _speed_of: Dictionary[String, Vector3] = {}
-## The wings [open, raised, swept], and what comes after the arm: how far the forearm and the fingers are open and raised.
-var _wing := Vector3.ZERO
-var _wing_speed := Vector3.ZERO
 var _late_open := Vector2.ZERO
-var _drag := Vector2.ZERO
-var _drag_speed := Vector2.ZERO
 
-var _motion: StringName = &""
-var _seconds := 0.0
-var _wind := 1.0
-var _blown := INF
-## 1 in the motion, falling to 0 as it comes out of it.
-var _weight := 0.0
-var _let_go := false
 ## Where each part stood as the motion began.
 var _from: Dictionary[String, Vector3] = {}
 var _strain := 0.0
 
-var _marks_of: Dictionary[String, Node3D] = {}
 var _round := 0.0
 var _gait := ChainedDragonGait.new()
 var _down: Dictionary[String, bool] = {}
@@ -150,8 +130,6 @@ var _lag: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _look := Vector2.ZERO
 var _yaw_speed := 0.0
 var _yaw := 0.0
-var _climb := 0.0
-var _lift_before := 0.0
 var _iron_of: Dictionary[String, MeshInstance3D] = {}
 var _heat: Dictionary[String, float] = {}
 var _heat_goal: Dictionary[String, float] = {}
@@ -170,6 +148,10 @@ var _skin: MeshInstance3D
 var _reeling := false
 var _gallop_left := 0.0
 var _gallop := 0.0
+
+
+func _init() -> void:
+	_wing_ease = 0.2
 
 
 func _ready() -> void:
@@ -214,19 +196,9 @@ func _ready() -> void:
 	_move_on(0.0)
 
 
-## The wings fold and open by themselves.
-func open_wings(_open: bool) -> void:
-	pass
-
-
-## A place on its body that moves with it: see MARKS.
-func mark(at: String) -> Node3D:
-	return _marks_of[at]
-
-
 #region Being told
 ## Winds up a motion over seconds.
-func act(motion: StringName, seconds: float) -> void:
+func act(motion: StringName, seconds: float, _sustained: float = 0.0) -> void:
 	if not ChainedDragonMotions.has(motion):
 		return
 	_from.clear()
@@ -375,15 +347,6 @@ func _wings_free() -> bool:
 
 
 #region Time
-func _rise(delta: float) -> void:
-	var height := _boss.lift if _boss != null else 0.0
-	_lift = lerpf(_lift, height, minf(1.0, delta * (rise_rate if height > _lift else fall_rate)))
-	position.y = _lift
-	if delta > 0.0:
-		_climb = lerpf(_climb, (_lift - _lift_before) / delta, minf(1.0, delta * 10.0))
-	_lift_before = _lift
-
-
 func _time_motion(delta: float) -> void:
 	_gallop_left -= delta
 	_gallop = move_toward(_gallop, 1.0 if _gallop_left > 0.0 else 0.0, delta * 9.0)
@@ -592,20 +555,6 @@ func _motion_now() -> Dictionary[String, Vector3]:
 	return out
 
 
-func _blend_motion(wing: Vector3) -> Vector3:
-	if _motion == &"" or _weight <= 0.0:
-		return wing
-	var now := _motion_now()
-	var share := smoothstep(0.0, 1.0, _weight)
-	for bone in now:
-		if _goal.has(bone):
-			_goal[bone] += now[bone] * share
-	if now.has("Wings"):
-		wing = wing.lerp(now["Wings"], share * smoothstep(0.0, 0.2, _seconds / _wind))
-	_tremble(share)
-	return wing
-
-
 ## What it strains against goes through all of it.
 func _tremble(share: float) -> void:
 	var hard: float = ChainedDragonMotions.facts(_motion).get("shakes", 0.0)
@@ -620,55 +569,34 @@ func _tremble(share: float) -> void:
 
 
 #region Springs
+func _pace_of(bone: String, stage: int) -> Vector2:
+	if LOOSER.has(bone):
+		return TAIL_PACE[stage] * Vector2(LOOSER[bone], lerpf(0.75, 1.0, LOOSER[bone]))
+	if stage == 2 and NECK_LATE.has(bone):
+		return PACE[stage] * NECK_LATE[bone]
+	if bone == "Jaw":
+		return JAW_PACE[stage]
+	if bone.begins_with("Hand") or bone.begins_with("Paw") or bone.begins_with("Foot"):
+		return PACE[stage] * Vector2(1.3, 1.4)
+	if bone == "Step":
+		return PACE[stage] * Vector2(0.85, 1.05)
+	return PACE[stage] * Vector2(1.2, 1.2) if bone == "Stretch" else PACE[stage]
+
+
 func _spring_all(delta: float, wing: Vector3) -> void:
 	var stage := _stage_of_motion()
 	if _bites():
 		return
-	for bone in _goal:
-		var pace := PACE[stage]
-		if LOOSER.has(bone):
-			pace = TAIL_PACE[stage] * Vector2(LOOSER[bone], lerpf(0.75, 1.0, LOOSER[bone]))
-		elif stage == 2 and NECK_LATE.has(bone):
-			pace *= NECK_LATE[bone]
-		elif bone == "Jaw":
-			pace = JAW_PACE[stage]
-		elif bone.begins_with("Hand") or bone.begins_with("Paw") or bone.begins_with("Foot"):
-			pace = PACE[stage] * Vector2(1.3, 1.4)
-		elif bone == "Step":
-			pace = PACE[stage] * Vector2(0.85, 1.05)
-		elif bone == "Stretch":
-			pace = PACE[stage] * Vector2(1.2, 1.2)
-		var moved := _sprung(_now[bone], _speed_of[bone], _goal[bone], pace, delta)
-		_now[bone] = moved[0]
-		_speed_of[bone] = moved[1]
+	_spring_parts(delta, stage)
 	# In the air it is the beat that drives them, not the pose.
-	var pace := WING_PACE[stage] if _motion != &"" else WING_PACE[2].lerp(Vector2(20.0, 0.9), 1.0 - _on_ground())
-	var moved := _sprung(_wing, _wing_speed, wing, pace, delta)
-	_wing = moved[0]
-	_wing_speed = moved[1]
+	_spring_wings(delta, wing, WING_PACE[stage] if _motion != &"" else WING_PACE[2].lerp(Vector2(20.0, 0.9), 1.0 - _on_ground()))
 	# The frame opens from the shoulder out.
 	_late_open.x = lerpf(_late_open.x, _wing.x, minf(1.0, delta * 16.0))
 	_late_open.y = lerpf(_late_open.y, _late_open.x, minf(1.0, delta * 12.0))
-	var steps := _steps(delta)
-	for i in steps:
-		var step := minf(delta, SPRING_STEP * 12.0) / steps
-		_drag_speed.x += ((_wing.y - _drag.x) * 560.0 - _drag_speed.x * 28.0) * step
-		_drag.x += _drag_speed.x * step
-		_drag_speed.y += ((_drag.x - _drag.y) * 330.0 - _drag_speed.y * 19.0) * step
-		_drag.y += _drag_speed.y * step
+	_drag_wing_tips(delta, Vector2(560.0, 28.0), Vector2(330.0, 19.0))
 
 
-static func _steps(delta: float) -> int:
-	return clampi(ceili(delta / SPRING_STEP), 1, 12)
 
-
-static func _sprung(at: Vector3, speed: Vector3, wanted: Vector3, pace: Vector2, delta: float) -> Array[Vector3]:
-	var steps := _steps(delta)
-	var step := minf(delta, SPRING_STEP * 12.0) / steps
-	for i in steps:
-		speed += ((wanted - at) * pace.x * pace.x - speed * 2.0 * pace.x * pace.y) * step
-		at += speed * step
-	return [at, speed]
 #endregion
 
 
