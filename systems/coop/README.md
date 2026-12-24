@@ -16,7 +16,7 @@ godot --path . res://levels/coop/coop_game.tscn
 godot --path . res://levels/coop/coop_game.tscn
 ```
 
-Ở mỗi cửa sổ game: gõ tên, giữ địa chỉ `ws://127.0.0.1:8770`, bấm **Vào phòng**. Cũng vào được từ menu chính, chọn chế độ **Hai người**.
+Ở mỗi cửa sổ game: gõ tên, đổi địa chỉ thành `ws://127.0.0.1:8770`, bấm **Vào phòng**. Địa chỉ điền sẵn là server chơi thử của nhóm (`DEFAULT_URL` trong `coop_hud.gd`); server đó tắt rồi bật lại thì IP đổi, phải sửa theo. Cũng vào được từ menu chính, chọn chế độ **Hai người**.
 
 Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc để rời trận.
 

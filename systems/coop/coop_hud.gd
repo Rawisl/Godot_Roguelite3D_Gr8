@@ -3,7 +3,8 @@ extends CanvasLayer
 ## What co-op adds to the screen: the way into a room, the other player's name, HP and calls, an arrow to them
 ## when they are off screen, who is ready, the line's delay, and how a run ended.
 
-const DEFAULT_URL := "ws://127.0.0.1:8770"
+## The playtest server. Its address changes when the machine is stopped and started again.
+const DEFAULT_URL := "ws://13.203.221.30:8770"
 const EDGE := 60.0
 const CALLS: Array[String] = ["coop.call_here", "coop.call_help", "coop.call_wall"]
 
