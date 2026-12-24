@@ -19,7 +19,6 @@ const COLLAPSE_TIME := 0.35
 ## Metres the channel bar keeps above the head of a demon too tall for the bar's own height.
 const CAST_BAR_GAP := 0.3
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
-const POOL := preload("res://entities/enemy/demon/demon_pool.tscn")
 ## Share of the rest a blow that was cut short still costs.
 const CUT_REST_SHARE := 0.5
 ## Game seconds a pull takes the commander.
@@ -348,7 +347,7 @@ func _lay_pool() -> void:
 	var ground := _blow_area
 	if ground.shape != DemonArea.Shape.CONE:
 		ground = DemonArea.circle(_blow_area.origin, demon().pool_radius)
-	var pool := POOL.instantiate() as DemonPool
+	var pool := DemonPool.create()
 	get_parent().add_child(pool)
 	pool.lay(ground, demon().pool_seconds, demon().pool_interval, demon().pool_slows,
 			DemonStrike.new(self, maxi(1, roundi(hit_damage() * demon().pool_power))), pool_material)

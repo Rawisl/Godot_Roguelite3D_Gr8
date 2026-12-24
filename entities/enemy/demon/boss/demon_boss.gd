@@ -13,7 +13,6 @@ extends BossEnemy
 ## Beats run on game time, stop with the pause and are dropped when the move is cut short, so a move never needs a
 ## timer, a tween or an await of its own.
 
-const POOL := preload("res://entities/enemy/demon/demon_pool.tscn")
 const BURST := preload("res://entities/enemy/demon/demon_burst.tscn")
 const COLLAPSE_TIME := 0.8
 ## Game seconds a pull takes the commander.
@@ -375,7 +374,7 @@ func _drop_charges() -> void:
 
 ## Leaves ground behind, of the area's own shape. seconds below 0 takes the move's.
 func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> DemonPool:
-	var pool := POOL.instantiate() as DemonPool
+	var pool := DemonPool.create()
 	get_parent().add_child(pool)
 	pool.lay(area, seconds if seconds >= 0.0 else m.pool_seconds, m.pool_interval, m.pool_slows, strike_of(m.pool_power),
 			boss().pool_material)

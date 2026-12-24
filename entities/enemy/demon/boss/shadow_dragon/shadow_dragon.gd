@@ -5,12 +5,12 @@ extends DragonBoss
 ## From the second stage it splits and changes places with a copy; in the last one it eclipses the commander's light.
 ## Each notch adds a copy. What a move puts down goes through lend() and is gone when the move is cut short.
 
-## Loaded at run time: its model's script knows this one.
+## Loaded at run time: their scripts, or that of their model, know this one.
 const DOUBLE_PATH := "res://entities/enemy/demon/boss/shadow_dragon/shadow_double.tscn"
+const HALO_PATH := "res://entities/enemy/demon/boss/shadow_dragon/eclipse_halo.tscn"
 const STAIN := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_stain.tscn")
 const NIGHT := preload("res://entities/enemy/demon/boss/shadow_dragon/night_veil.tscn")
 const ECLIPSE_RING := preload("res://entities/enemy/demon/boss/shadow_dragon/eclipse_ring.tscn")
-const HALO := preload("res://entities/enemy/demon/boss/shadow_dragon/eclipse_halo.tscn")
 const HAND := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_hand.tscn")
 const MIST := preload("res://art/vfx/demon_mist.gd")
 const MIST_LOOK := preload("res://art/vfx/demon/looks/shadow_mist.tres")
@@ -53,6 +53,7 @@ var sunk := false
 var eclipse_left := 0.0
 
 ## The dark ground it dies into, and the share of it that was gone when something last came off it.
+var _halo_scene := load(HALO_PATH) as PackedScene
 var _grave: ShadowStain
 var _wisps := 0.0
 ## What the running move has put down.
@@ -489,7 +490,7 @@ func _eclipse(m: DemonBossMove) -> void:
 		EventBus.sfx_requested.emit(&"shadow_eclipse", who.global_position, -1)
 		_voice.eclipse(true)
 		AbyssFlash.light(get_parent(), who.global_position + Vector3.UP * 2.5, look_of_fx(), own().eclipse_light * 2.0, 2.4, 0.3)
-		var halo := HALO.instantiate() as EclipseHalo
+		var halo := _halo_scene.instantiate() as EclipseHalo
 		lend(halo, who.global_position)
 		halo.ring(who, self, own().eclipse_light)
 		var past := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)

@@ -4,6 +4,7 @@ extends MeshInstance3D
 ## commander. It has the shape of the area it is given: a circle, a cone or a strip. It stays its time whether the demon that laid it lives or not, and shows in the dark.
 
 const SHRINK_TIME := 0.4
+const SCENE := "res://entities/enemy/demon/demon_pool.tscn"
 
 var _strike: DemonStrike
 var _area: DemonArea
@@ -11,6 +12,12 @@ var _left := 0.0
 var _beat := 0.0
 var _clock := 0.0
 var _slows := false
+
+
+## A new pool, not in the tree yet. Loaded when it is needed: its script knows the demons, and a preload in theirs lost
+## the script of the pool when this file happened to load first.
+static func create() -> DemonPool:
+	return (load(SCENE) as PackedScene).instantiate() as DemonPool
 
 
 func lay(area: DemonArea, seconds: float, interval: float, slows: bool, strike: DemonStrike, look: Material) -> void:

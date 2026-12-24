@@ -4,11 +4,13 @@ extends RefCounted
 ## the altar, the black spots, the seal of death and the last rite. It lays out the beats of those moves on the
 ## priest; whatever they put down belongs to the priest.
 
+## Loaded with the boss and not with this script: their scripts know it, and a scene loses its script when that one
+## loads first.
+const SEAL_PATH := "res://entities/enemy/demon/boss/sacrifice_hierophant/death_seal.tscn"
+const PULSE_PATH := "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.tscn"
 const MARK := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/victim_mark.tscn")
 const OFFERLING := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/ring_offerling.tscn")
 const HAND := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/shadow_hand.tscn")
-const SEAL := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/death_seal.tscn")
-const PULSE := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.tscn")
 const RiteRing := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd")
 const GroundRiser := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/ground_riser.gd")
 const CIRCLE := preload("res://art/materials/demon_hierophant_circle.tres")
@@ -44,6 +46,8 @@ const CLOUD_OPEN := 0.42
 
 var priest: SacrificeHierophant
 var _offerlings: Array[Enemy] = []
+var _seal_scene := load(SEAL_PATH) as PackedScene
+var _pulse_scene := load(PULSE_PATH) as PackedScene
 
 
 func _init(p_priest: SacrificeHierophant) -> void:
@@ -289,7 +293,7 @@ func _raise_altar(m: DemonBossMove) -> void:
 		priest.altar = priest.own().altar_scene.instantiate() as DemonProp
 		priest.place(priest.altar, spots[0].origin)
 		priest.altar.broken.connect(_on_altar_broken.bind(priest.altar))
-		var link := priest.THREAD.instantiate() as BloodThread
+		var link := priest._thread_scene.instantiate() as BloodThread
 		priest.place(link, spots[0].origin)
 		link.tie(priest.altar, priest, INF, priest.look_of_fx())
 		# Under the altar itself, to go with it.
@@ -388,7 +392,7 @@ func _lay_seal(m: DemonBossMove) -> void:
 		var who := priest.hero()
 		if who == null:
 			return
-		priest.seal = SEAL.instantiate() as DeathSeal
+		priest.seal = _seal_scene.instantiate() as DeathSeal
 		priest.place(priest.seal, who.global_position)
 		priest.seal.lay(priest, who, m)
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.death_seal",
@@ -417,7 +421,7 @@ func _last_rite(m: DemonBossMove) -> void:
 	priest.beat(m.windup * 0.5, func() -> void: priest.sound(&"heart_heavy", Vector3.INF, 0.7))
 	for i in m.hits:
 		priest.beat(m.gap * i, func() -> void:
-			var pulse := PULSE.instantiate() as BloodPulse
+			var pulse := _pulse_scene.instantiate() as BloodPulse
 			priest.place(pulse, priest.feet())
 			pulse.start(priest, m, m.windup, i * (BloodPulse.KINDS - 1) / maxi(m.hits - 1, 1)))
 		priest.beat(m.windup + m.gap * i, func() -> void:

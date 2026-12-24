@@ -7,12 +7,14 @@ extends DemonBoss
 ## What outlives the move that made it (orbs, the chain, the altar, the seal) is put down with place(), and goes when
 ## a move is cut or the boss dies.
 
-const ORB := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_orb.tscn")
-const CHAIN := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.tscn")
+## Loaded with the boss and not with this script: their scripts know it, and a scene loses its script when that one
+## loads first.
+const ORB_PATH := "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_orb.tscn"
+const CHAIN_PATH := "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.tscn"
+const THREAD_PATH := "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.tscn"
 const DROP := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_drop.tscn")
 const DRAIN := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/drain_ring.tscn")
 const RiteRing := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd")
-const THREAD := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.tscn")
 ## The moves the Dark Seals make stronger.
 const SACRIFICES: Array[StringName] = [&"sacrifice_demon", &"call_offerlings", &"ring_of_sacrifice", &"last_rite"]
 ## Metres a drop of blood falls from.
@@ -46,6 +48,9 @@ var seal: DeathSeal
 var bleeding := false
 
 var _blood_owed := 0.0
+var _orb_scene := load(ORB_PATH) as PackedScene
+var _chain_scene := load(CHAIN_PATH) as PackedScene
+var _thread_scene := load(THREAD_PATH) as PackedScene
 var _voice: HierophantVoice
 var _heart: Node3D
 
@@ -248,7 +253,7 @@ func _throw_orbs(m: DemonBossMove, target: Node3D) -> void:
 		take_pose(m.pose, m.windup)
 		sound(&"orb_cast")
 		for i in m.count:
-			var orb := ORB.instantiate() as BloodOrb
+			var orb := _orb_scene.instantiate() as BloodOrb
 			orb.whirl_way = 1.0 if i % 2 == 0 else -1.0
 			place(orb, feet())
 			var row := SacrificeHierophantModel.ORB_ROW
@@ -275,7 +280,7 @@ func _cast_chain(m: DemonBossMove, target: Node3D) -> void:
 	beat(0.0, func() -> void:
 		take_pose(m.pose, m.windup)
 		rites.mark_unit(target, 1.3, m.windup)
-		var chain := CHAIN.instantiate() as BloodChain
+		var chain := _chain_scene.instantiate() as BloodChain
 		place(chain, feet())
 		chain.cast(self, target, m))
 	beat(m.windup, func() -> void:
@@ -414,7 +419,7 @@ func spare_towers(blow: DemonStrike) -> void:
 
 
 func tie_thread(from: Node3D, to: Node3D, seconds: float, tightens: bool = false) -> void:
-	var thread := THREAD.instantiate() as BloodThread
+	var thread := _thread_scene.instantiate() as BloodThread
 	place(thread, feet())
 	thread.tie(from, to, seconds, look_of_fx(), tightens)
 

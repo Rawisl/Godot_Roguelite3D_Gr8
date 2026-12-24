@@ -4,7 +4,9 @@ extends Node3D
 ## held: each time it pushes through between two standing stakes it is hit and dragged back. A broken stake leaves the
 ## way on both its sides open. It opens by itself after its time, or once the commander is out.
 
-const STAKE := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn")
+## Loaded with the cage and not with this script: that of the stake knows it, and the scene loses its script when that
+## one loads first.
+const STAKE_PATH := "res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn"
 const LINKS := preload("res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn")
 const CHAIN_HEIGHTS: Array[float] = [0.55, 1.15]
 const PULL_SECONDS := 0.45
@@ -27,6 +29,7 @@ var _stakes: Array[DemonProp] = []
 var _gone: Array[bool] = []
 ## [links, first stake, second stake, whether it hangs loose]
 var _chains: Array[Array] = []
+var _stake_scene := load(STAKE_PATH) as PackedScene
 
 
 func setup(p_dragon: ChainedDragon, size: float) -> void:
@@ -51,7 +54,7 @@ func shut(count: int) -> void:
 		if _gone[i]:
 			_stakes.append(null)
 			continue
-		var stake := STAKE.instantiate() as DemonProp
+		var stake := _stake_scene.instantiate() as DemonProp
 		stake.hits_to_break = _dragon.own().stake_hits
 		_dragon.place(stake, spots[i])
 		stake.broken.connect(_on_broken.bind(i))

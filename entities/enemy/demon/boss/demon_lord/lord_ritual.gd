@@ -3,9 +3,11 @@ extends RefCounted
 ## The rite of the Demon Lord: the gate, the drawing of souls and the shades of the four dragons. It lays out the
 ## beats of those moves on the lord; whatever they leave standing belongs to the lord.
 
+## Loaded with the boss and not with this script: their scripts know it, and a scene loses its script when that one
+## loads first.
+const DOUBLE_PATH := "res://entities/enemy/demon/boss/demon_lord/lord_double.tscn"
+const CAGE_PATH := "res://entities/enemy/demon/boss/demon_lord/lord_cage.tscn"
 const PORTAL := preload("res://systems/demon/demon_portal.tscn")
-const DOUBLE := preload("res://entities/enemy/demon/boss/demon_lord/lord_double.tscn")
-const CAGE := preload("res://entities/enemy/demon/boss/demon_lord/lord_cage.tscn")
 const RIM := preload("res://entities/enemy/demon/boss/demon_lord/lord_rim.tscn")
 const SOUL := preload("res://entities/enemy/demon/boss/demon_lord/lord_soul.tscn")
 const DRAGON := preload("res://entities/enemy/demon/boss/demon_lord/lord_dragon.tscn")
@@ -46,6 +48,8 @@ const DRAGON_LEAD := 5.0
 var lord: DemonLord
 ## The false lords of the running move; empty when none is.
 var doubles: Array[LordDouble] = []
+var _double_scene := load(DOUBLE_PATH) as PackedScene
+var _cage_scene := load(CAGE_PATH) as PackedScene
 var _seeking := false
 ## Units that came out of the gates.
 var _gate_units: Array[Enemy] = []
@@ -390,7 +394,7 @@ func _come_out(at: Vector3) -> void:
 
 
 func _set_double(at: Vector3, index: int) -> void:
-	var false_lord := DOUBLE.instantiate() as LordDouble
+	var false_lord := _double_scene.instantiate() as LordDouble
 	false_lord.layer = lord
 	false_lord.wait = 0.6 + 0.8 * index
 	lord.lend(false_lord, at)
@@ -441,7 +445,7 @@ func _shade_chained(m: DemonBossMove) -> void:
 		var who := lord.hero()
 		var middle := lord.floor_spot(who.global_position if who != null else lord.feet() + lord._facing() * 5.0)
 		lord.mark(DemonArea.circle(middle, m.size), m.windup)
-		var cage := CAGE.instantiate() as LordCage
+		var cage := _cage_scene.instantiate() as LordCage
 		cage.setup(lord, m)
 		lord.lend(cage, middle)
 		lord.fx.blade_comes_first()
