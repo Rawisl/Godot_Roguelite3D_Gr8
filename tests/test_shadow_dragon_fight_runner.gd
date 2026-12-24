@@ -16,6 +16,7 @@ func run() -> void:
 	await test_sky()
 	await test_split()
 	await test_pack()
+	await test_lost_copy()
 	await test_slip()
 	await test_dark()
 	await test_swap()
@@ -531,6 +532,25 @@ func test_pack() -> void:
 	assert_true(boss.copies().all(func(copy: ShadowDouble) -> bool:
 		return copy.collision_layer == enemies and copy.collision_mask & enemies == 0), "nothing of one stops another")
 	assert_true(boss.copies().all(func(copy: ShadowDouble) -> bool: return is_equal_approx(copy.pace(), boss._move_speed())), "they walk at the pace of the true one")
+	await clean()
+
+
+## A copy that breaks and is gone while no other one thinks leaves the pack all the same: the rest still get their places.
+func test_lost_copy() -> void:
+	var boss := await _meet(8.0)
+	boss._add_copy(at(31.0, HOME_DEG + 20.0))
+	boss._add_copy(at(31.0, HOME_DEG - 20.0))
+	var copies := boss.copies()
+	assert_true(await until(func() -> bool: return boss.pack._goals.size() == 2, 3.0), "both copies have a place")
+	var other := copies[1]
+	other.settle = 60.0
+	copies[0].health.take_damage(DamageInfo.true_damage(1000))
+	assert_true(await until(func() -> bool: return left("ShadowDouble").size() == 1, 5.0), "one is gone while the other stands still")
+	boss._add_copy(at(31.0, HOME_DEG + 25.0))
+	var fresh := boss.copies()[1]
+	other.settle = 0.0
+	assert_true(await until(func() -> bool: return boss.pack._goals.has(fresh), 3.0), "a copy that comes after it gets a place")
+	assert_true(boss.pack._sides.size() == 2 and boss.pack._goals.size() == 2 and boss.pack._bearings.size() == 2, "and the pack holds only those that stand")
 	await clean()
 
 

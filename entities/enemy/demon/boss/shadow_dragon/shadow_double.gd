@@ -60,6 +60,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_drop_mark()
+	if is_instance_valid(layer):
+		layer.pack.forget(self)
 
 
 func _tick_prop(delta: float) -> void:
