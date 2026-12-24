@@ -40,7 +40,7 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _draw() -> void:
-	var chosen := has_focus() or is_hovered()
+	var chosen := has_focus(true) or is_hovered()
 	var face := wood_lit if chosen else wood
 	if is_pressed():
 		face = face.darkened(0.15)

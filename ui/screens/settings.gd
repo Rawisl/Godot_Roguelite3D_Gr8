@@ -16,6 +16,7 @@ var is_overlay: bool = false
 
 
 func _ready() -> void:
+	WorldCover.add(self)
 	for i in TAB_KEYS.size():
 		_tabs.set_tab_title(i, tr(TAB_KEYS[i]))
 	_back.text = tr(&"menu.back")

@@ -20,7 +20,7 @@ extends BaseButton
 @export_group("")
 
 func _draw() -> void:
-	var highlighted := is_hovered() or has_focus()
+	var highlighted := is_hovered() or has_focus(true)
 	var edge := edge_color
 	var brass := brass_idle
 	var bevel := bevel_idle

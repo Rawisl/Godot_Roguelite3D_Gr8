@@ -6,6 +6,8 @@ extends Button
 ## The resting look is the ChestPlate of the button's own theme variation, so a screen can still choose its metal.
 
 const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed"]
+## The breathing light moves in this many steps: the plank is redrawn when it takes one, not every frame.
+const LIGHT_STEPS := 32.0
 
 @export_group("Lit")
 @export var lit_wood := Color(1.3, 1.2, 1.08)
@@ -65,10 +67,13 @@ func _take_look() -> void:
 
 func _process(delta: float) -> void:
 	var lit := is_visible_in_tree() and not disabled and (is_hovered() or has_focus(true))
-	_light = move_toward(_light, 1.0 if lit else 0.0, delta / light_time)
-	_breath = fposmod(_breath + delta / breath_time, 1.0) if lit else 0.0
+	var goal := 1.0 if lit else 0.0
+	var still: bool = GameState.get_setting(&"reduced_motion", false) == true
+	_light = move_toward(_light, goal, delta / light_time)
+	_breath = fposmod(_breath + delta / breath_time, 1.0) if lit and not still else 0.0
 	_show_light()
-	if not lit and _light <= 0.0:
+	# Once it has arrived it only goes on while it breathes.
+	if _light == goal and (still or not lit):
 		set_process(false)
 
 
@@ -78,11 +83,17 @@ func _show_light() -> void:
 	var still: bool = GameState.get_setting(&"reduced_motion", false) == true
 	var share := smoothstep(0.0, 1.0, _light)
 	var breath := 1.0 if still else 1.0 - breath_depth * (0.5 - 0.5 * cos(_breath * TAU))
+	var shine := snappedf(share * breath, 1.0 / LIGHT_STEPS)
+	var face_wood := _rest_wood.lerp(lit_wood, share)
 	var down := press_depth if is_pressed() else 0.0
-	_face.wood = _rest_wood.lerp(lit_wood, share)
+	pivot_offset = size * 0.5
+	scale = Vector2.ONE * (1.0 if still else 1.0 + grow * share)
+	if shine == _face.glow and face_wood == _face.wood and down == _face.sunk:
+		return
+	_face.wood = face_wood
 	_face.metal_light = _rest_metal.lerp(lit_metal, share)
-	_face.glow = share * breath
-	_face.lamp = share * breath
+	_face.glow = shine
+	_face.lamp = shine
 	_face.sunk = down
 	if _face.content_margin_top != _rest_margins.x + down:
 		# The words go down with the plank. A new margin reports a change of the theme: not one to answer.
@@ -90,6 +101,4 @@ func _show_light() -> void:
 		_face.content_margin_top = _rest_margins.x + down
 		_face.content_margin_bottom = _rest_margins.y - down
 		_taking_look = false
-	pivot_offset = size * 0.5
-	scale = Vector2.ONE * (1.0 if still else 1.0 + grow * share)
 	queue_redraw()

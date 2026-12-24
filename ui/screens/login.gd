@@ -117,6 +117,18 @@ func _size_for_phone() -> void:
 	for button: Button in [_submit, _guest]:
 		button.custom_minimum_size.y = PHONE_BUTTON
 
+## The engine leaves a field focused, and a phone's keyboard up, after a touch or a click elsewhere: the
+## field lets go. Another field or a button takes the focus by itself.
+func _input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var edit := get_viewport().gui_get_focus_owner() as LineEdit
+	if edit == null or not is_ancestor_of(edit):
+		return
+	if not Rect2(Vector2.ZERO, edit.size).has_point((edit.make_input_local(click) as InputEventMouseButton).position):
+		edit.release_focus()
+
 ## Esc, sent by ScreenManager to the top dialog: Register goes back to Sign in,
 ## Sign in closes the form.
 func cancel() -> void:
@@ -301,9 +313,11 @@ func _visible_fields() -> Array[LineEdit]:
 	return _all_fields().filter(func(edit: LineEdit) -> bool: return edit.is_visible_in_tree())
 
 func _focus_field(edit: LineEdit) -> void:
+	if _web_fields != null:
+		_web_fields.focus_field(edit)
+		return
 	edit.grab_focus()
-	if _web_fields == null:
-		edit.edit()
+	edit.edit()
 
 func _show_message(text: String, is_error: bool) -> void:
 	_message.text = text

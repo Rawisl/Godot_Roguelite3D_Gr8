@@ -5,6 +5,9 @@ extends StyleBox
 ## recess, held at the corners by riveted iron. The words stand on the plain recess. It can hang on two chains.
 ## With a wall it is the frame of a screen: the stones show between the beams.
 
+## From each corner, the way into the board.
+const SIDES: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
+
 ## Colour over the wood of the room.
 @export var wood := Color(0.72, 0.68, 0.64)
 @export var metal_light := Color("867e76")
@@ -16,6 +19,8 @@ extends StyleBox
 @export var wall_tint := Color(0.24, 0.215, 0.19)
 @export var wall_tile := 660.0
 @export var shadow_color := Color(0.0, 0.0, 0.0, 0.4)
+## The frame of a whole screen: its cut corners are filled, as nothing but the clear colour is behind them.
+@export var backed := false
 @export_group("Shape")
 @export var corner := 16.0
 @export var beam := 18.0
@@ -32,46 +37,68 @@ extends StyleBox
 func _draw(item: RID, rect: Rect2) -> void:
 	if rect.size.x < bracket * 2.0 or rect.size.y < bracket * 2.0:
 		return
+	var mesh := WoodMesh.new(item)
 	for x: float in [rect.position.x + chain_inset, rect.end.x - chain_inset]:
 		if chain_length > 0.0:
-			ChestPlate.draw_chain(item, Vector2(x, rect.position.y + 6.0), chain_length, metal_light, ink)
+			ChestPlate.add_chain(mesh, Vector2(x, rect.position.y + 6.0), chain_length, metal_light, ink)
 		if tail_length > 0.0:
-			ChestPlate.draw_chain(item, Vector2(x, rect.end.y + tail_length), tail_length + 6.0, metal_light, ink)
+			ChestPlate.add_chain(mesh, Vector2(x, rect.end.y + tail_length), tail_length + 6.0, metal_light, ink)
+	var face := ChestPlate.cut(rect, corner)
+	# The shadow, only where it shows round the board.
 	for step: float in [10.0, 6.0]:
-		ChestPlate.fill(item, ChestPlate.cut(Rect2(rect.position + Vector2(0.0, step), rect.size).grow(step * 0.3), corner), shadow_color, shadow_color)
-	ChestPlate.fill(item, ChestPlate.cut(rect, corner), ink, ink)
-	RenderingServer.canvas_item_add_polyline(item, ChestPlate.closed(ChestPlate.cut(rect, corner)), [ink], 1.5, true)
+		var by := step * 0.3
+		mesh.band(ChestPlate.cut(rect.grow_individual(by, 0.0, by, step + by), corner), face, shadow_color, shadow_color)
+	if backed:
+		_add_corners(mesh, rect)
 	var frame := rect.grow(-2.5)
-	_draw_beams(item, frame)
 	var hole := rect.grow(-2.5 - beam)
-	ChestPlate.fill(item, ChestPlate.cut(hole, corner * 0.6), ink, ink)
-	hole = hole.grow(-3.0)
-	ChestPlate.fill(item, ChestPlate.cut(hole, corner * 0.5), recess_top, recess_bottom)
-	if wall != null:
-		_draw_wall(item, hole)
+	var recess := hole.grow(-3.0)
+	# The dark only where it shows, round the beams and between them and the recess: a screen is large,
+	# and each layer under another is drawn all the same.
+	var opening := ChestPlate.cut(hole, corner * 0.6)
+	mesh.band(face, opening, ink, ink)
+	mesh.outline(face, 1.5, ink)
+	_add_beams(mesh, frame)
+	var floor_points := ChestPlate.cut(recess, corner * 0.5)
+	mesh.band(opening, floor_points, ink, ink)
+	if wall == null:
+		mesh.shaded(floor_points, recess_top, recess_bottom)
+	else:
+		mesh.flush()
+		_draw_wall(item, recess)
+		_add_wall_shade(mesh, recess)
 	# The edge of the lower beam catches the light.
-	RenderingServer.canvas_item_add_line(item, Vector2(hole.position.x + 8.0, hole.end.y + 2.5), Vector2(hole.end.x - 8.0, hole.end.y + 2.5), Color(1.0, 0.8, 0.55, 0.3), 1.5)
-	for side: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		_draw_bracket(item, frame, side)
+	mesh.line(Vector2(recess.position.x + 8.0, recess.end.y + 2.5), Vector2(recess.end.x - 8.0, recess.end.y + 2.5), 1.5, Color(1.0, 0.8, 0.55, 0.3))
+	_draw_brackets(item, mesh, frame)
 
 
-## The stones, darker towards the beams that stand out over them.
+func _add_corners(mesh: WoodMesh, rect: Rect2) -> void:
+	for side: Vector2 in SIDES:
+		var at := _corner_of(rect, side)
+		mesh.fill(PackedVector2Array([at, at + Vector2(corner * side.x, 0.0), at + Vector2(0.0, corner * side.y)]), ink)
+
+
+## The stones, over the whole recess.
 func _draw_wall(item: RID, hole: Rect2) -> void:
 	var share := wall_tile / wall.get_width()
 	RenderingServer.canvas_item_add_set_transform(item, Transform2D(0.0, Vector2(share, share), 0.0, hole.position))
 	RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2.ZERO, hole.size / share), wall.get_rid(), true, wall_tint)
 	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+
+
+## The stones are darker towards the beams that stand out over them.
+func _add_wall_shade(mesh: WoodMesh, hole: Rect2) -> void:
 	for step in 12:
-		var ring := PackedVector2Array(_corners(hole.grow(-2.0 - step * 4.0)))
-		RenderingServer.canvas_item_add_polyline(item, ChestPlate.closed(ring), [Color(ink, 0.5 * pow(1.0 - step / 12.0, 1.6))], 4.0)
+		var shade := Color(ink, 0.5 * pow(1.0 - step / 12.0, 1.6))
+		mesh.band(_corners(hole.grow(-step * 4.0)), _corners(hole.grow(-step * 4.0 - 4.0)), shade, shade)
 
 
 ## Four beams of the room's wood, the grain along each, the upright ones between the others.
-func _draw_beams(item: RID, frame: Rect2) -> void:
+func _add_beams(mesh: WoodMesh, frame: Rect2) -> void:
 	var deep := beam + 2.0
 	for side: float in [0.0, 1.0]:
 		var post := Rect2(frame.position.x + (frame.size.x - deep) * side, frame.position.y + deep, deep, frame.size.y - deep * 2.0)
-		ChestPlate.beam(item, _corners(post), post, wood, 4 + int(side) * 7)
+		ChestPlate.add_beam(mesh, _corners(post), post, wood, 4 + int(side) * 7)
 	for side: float in [0.0, 1.0]:
 		var bar := Rect2(frame.position.x, frame.position.y + (frame.size.y - deep) * side, frame.size.x, deep)
 		var c := corner - 1.0
@@ -80,36 +107,54 @@ func _draw_beams(item: RID, frame: Rect2) -> void:
 		if side > 0.0:
 			points = PackedVector2Array([bar.position, Vector2(bar.end.x, bar.position.y), bar.end - Vector2(0.0, c),
 					bar.end - Vector2(c, 0.0), Vector2(bar.position.x + c, bar.end.y), Vector2(bar.position.x, bar.end.y - c)])
-		ChestPlate.beam(item, points, bar, wood, 9 + int(side) * 14)
+		ChestPlate.add_beam(mesh, points, bar, wood, 9 + int(side) * 14)
 
 
 static func _corners(rect: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
 
 
-## The iron round one corner; side points from the corner into the board.
-func _draw_bracket(item: RID, frame: Rect2, side: Vector2) -> void:
-	var at := Vector2(frame.position.x if side.x > 0.0 else frame.end.x, frame.position.y if side.y > 0.0 else frame.end.y)
-	var cut := corner - 1.0
-	var shape := func(grow: float) -> PackedVector2Array:
-		var wide := beam + grow
-		var arm := bracket + grow
-		var points := PackedVector2Array([Vector2(cut, 0), Vector2(arm, 0), Vector2(arm + 7.0, wide * 0.5), Vector2(arm, wide),
-				Vector2(wide + 6.0, wide), Vector2(wide, wide + 6.0), Vector2(wide, arm), Vector2(wide * 0.5, arm + 7.0),
-				Vector2(0, arm), Vector2(0, cut)])
-		for i in points.size():
-			points[i] = at + points[i] * side
-		return points
-	ChestPlate.fill(item, shape.call(2.5), ink, ink)
+## The corner of rect from which side points into it.
+static func _corner_of(rect: Rect2, side: Vector2) -> Vector2:
+	return Vector2(rect.position.x if side.x > 0.0 else rect.end.x, rect.position.y if side.y > 0.0 else rect.end.y)
+
+
+## The iron round the four corners, layer by layer so that each picture is drawn once. The four never
+## overlap. It sends what is left in mesh.
+func _draw_brackets(item: RID, mesh: WoodMesh, frame: Rect2) -> void:
+	for side: Vector2 in SIDES:
+		mesh.shape(_bracket(frame, side, 2.5), ink)
 	var over := maxf(60.0, bracket + 10.0)
-	var face: PackedVector2Array = shape.call(0.0)
-	ChestPlate.iron(item, face, at - Vector2(over, over) * Vector2(float(side.x < 0.0), float(side.y < 0.0)), metal_light, over)
-	# The edges towards the light shine, the others are dark.
-	for i in face.size():
-		var a := face[i]
-		var b := face[(i + 1) % face.size()]
-		var out := (b - a).orthogonal().normalized() * -side.x * side.y
-		var lit := out.dot(Vector2(0.54, 0.84))
-		RenderingServer.canvas_item_add_line(item, a, b, Color(1.0, 0.95, 0.86, 0.35 * lit) if lit > 0.0 else Color(ink, -0.6 * lit), 1.8, true)
-	for spot: Vector2 in [Vector2(bracket - 7.0, beam * 0.5), Vector2(beam * 0.5, bracket - 7.0)]:
-		ChestPlate.draw_rivet(item, at + spot * side, rivet_radius, metal_light)
+	for side: Vector2 in SIDES:
+		var from := _corner_of(frame, side) - Vector2(over, over) * Vector2(float(side.x < 0.0), float(side.y < 0.0))
+		var face := _bracket(frame, side, 0.0)
+		var uvs := Transform2D(0.0, Vector2(1.0, 1.0) / over, 0.0, -from / over) * face
+		mesh.shape(face, ChestPlate.metal_tint(metal_light), uvs, ChestPlate.IRON.get_rid())
+	mesh.flush()
+	# Lines and rivets the canvas batches by itself.
+	for side: Vector2 in SIDES:
+		var face := _bracket(frame, side, 0.0)
+		# The edges towards the light shine, the others are dark.
+		for i in face.size():
+			var a := face[i]
+			var b := face[(i + 1) % face.size()]
+			var out := (b - a).orthogonal().normalized() * -side.x * side.y
+			var lit := out.dot(Vector2(0.54, 0.84))
+			RenderingServer.canvas_item_add_line(item, a, b, Color(1.0, 0.95, 0.86, 0.35 * lit) if lit > 0.0 else Color(ink, -0.6 * lit), 1.8, true)
+	for side: Vector2 in SIDES:
+		for spot: Vector2 in [Vector2(bracket - 7.0, beam * 0.5), Vector2(beam * 0.5, bracket - 7.0)]:
+			ChestPlate.draw_rivet(item, _corner_of(frame, side) + spot * side, rivet_radius, metal_light)
+
+
+## The shape of the iron on one corner, wider all round by grow.
+func _bracket(frame: Rect2, side: Vector2, grow: float) -> PackedVector2Array:
+	var cut := corner - 1.0
+	var wide := beam + grow
+	var arm := bracket + grow
+	var at := _corner_of(frame, side)
+	var points := PackedVector2Array([Vector2(cut, 0), Vector2(arm, 0), Vector2(arm + 7.0, wide * 0.5), Vector2(arm, wide),
+			Vector2(wide + 6.0, wide), Vector2(wide, wide + 6.0), Vector2(wide, arm), Vector2(wide * 0.5, arm + 7.0),
+			Vector2(0, arm), Vector2(0, cut)])
+	for i in points.size():
+		points[i] = at + points[i] * side
+	return points

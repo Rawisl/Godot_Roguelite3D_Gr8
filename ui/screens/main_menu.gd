@@ -419,12 +419,16 @@ func _open_collection() -> void:
 		_collection_row.grab_focus())
 
 
-## Esc in the shop and on the mode page does what their Back button does.
-func go_back() -> void:
+## Esc in the shop and on the mode page does what their Back button does. False otherwise, so that Esc
+## reaches the page open over the menu (lessons, deck, chests), which closes itself.
+func go_back() -> bool:
 	if _shop != null:
 		_shop.go_back()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
+	else:
+		return false
+	return true
 
 ## Opens over the menu on the dialog layer, so Esc and the dimmed backdrop work like a dialog.
 func _open_login() -> void:

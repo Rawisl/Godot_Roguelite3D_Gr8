@@ -69,6 +69,7 @@ var _saved: Array[StringName] = []
 
 
 func _ready() -> void:
+	WorldCover.add(self)
 	for data in SkillRunner.SKILLS:
 		_skills[data.id] = data
 	_build_tier_chips()

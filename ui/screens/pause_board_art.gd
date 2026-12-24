@@ -22,6 +22,7 @@ const EDGE_LIGHT := Color("#ffe6c4")
 ## Light behind the chosen plank.
 const LAMP := Color("#ffc56b")
 const LAMP_RINGS := 14
+const LAMP_STOPS: Array[int] = [0, 3, 6, 9, 12, 14]
 ## The iron bands: how wide, and how far from the blunt end and from the tip.
 const BAND_WIDTH := 20.0
 const BAND_INSET := 34.0
@@ -81,39 +82,66 @@ static func plank_outline(extent: Vector2, points_left: bool) -> PackedVector2Ar
 static func draw_plaque(canvas: CanvasItem, extent: Vector2, pick: int, wood: Color, metal: Color, light: float, points_left: bool) -> void:
 	var item := canvas.get_canvas_item()
 	var face := plank_outline(extent, points_left)
+	var mesh := WoodMesh.new(item)
 	if light > 0.0:
-		for ring in LAMP_RINGS:
-			var share := 1.0 - float(ring) / LAMP_RINGS
-			for halo in Geometry2D.offset_polygon(face, 1.0 + ring * 1.9, Geometry2D.JOIN_ROUND):
-				canvas.draw_colored_polygon(halo, Color(LAMP, 0.07 * share * light))
-	var side := PackedVector2Array()
+		_add_lamp(mesh, face, light)
 	var uv := PackedVector2Array()
 	for point in face:
-		side.append(point + Vector2(2, 7))
 		uv.append(Vector2(0.03 + 0.94 * point.x / extent.x, 0.06 + 0.88 * point.y / (extent.y - 7.0)))
-	canvas.draw_colored_polygon(side, PLANK_SIDE)
-	canvas.draw_colored_polygon(face, INK)
-	canvas.draw_polygon(face, PackedColorArray([wood]), uv, ChestPlate.PLANKS[posmod(pick, ChestPlate.PLANKS.size())])
+	mesh.shape(Transform2D(0.0, Vector2(2, 7)) * face, PLANK_SIDE)
+	mesh.shape(face, INK)
+	mesh.shape(face, wood, uv, ChestPlate.PLANKS[posmod(pick, ChestPlate.PLANKS.size())].get_rid())
 	# The edges towards the light shine, the others are dark.
 	for i in face.size():
 		var from := face[i]
 		var to := face[(i + 1) % face.size()]
 		var out := (to - from).orthogonal().normalized() * (-1.0 if points_left else 1.0)
 		var lit := out.dot(Vector2(-0.54, -0.84))
-		canvas.draw_line(from, to, Color(EDGE_LIGHT, 0.4 * lit) if lit > 0.0 else Color(INK, -0.9 * lit), 2.0, true)
+		mesh.line(from, to, 2.0, Color(EDGE_LIGHT, 0.4 * lit) if lit > 0.0 else Color(INK, -0.9 * lit))
 	if light > 0.0:
-		var rim := face.duplicate()
-		rim.append(face[0])
-		canvas.draw_polyline(rim, Color(LAMP, 0.9 * light), 2.5, true)
+		mesh.outline(face, 2.5, Color(LAMP, 0.9 * light))
+	# Iron bands round the plank, a little longer than it is high.
+	var high := extent.y - 7.0
+	var bands: Array[Rect2] = []
 	for x: float in [BAND_INSET, extent.x - BAND_TIP_INSET - BAND_WIDTH]:
-		_draw_band(item, (extent.x - x - BAND_WIDTH) if points_left else x, extent.y - 7.0, metal)
+		bands.append(Rect2((extent.x - x - BAND_WIDTH) if points_left else x, 0.0, BAND_WIDTH, high + 3.0))
+	for band in bands:
+		mesh.fill(ChestPlate.cut(Rect2(band.position + Vector2(0.0, 2.0), band.size + Vector2(4.0, 3.0)), 3.0), Color(INK, 0.6))
+		mesh.fill(ChestPlate.cut(band.grow(1.4), 2.0), INK)
+	mesh.flush()
+	for band in bands:
+		RenderingServer.canvas_item_add_texture_rect(item, band, ChestPlate.BAND.get_rid(), false, ChestPlate.metal_tint(metal))
+	for band in bands:
+		for y: float in [band.position.y + band.size.y * 0.2, band.end.y - band.size.y * 0.2]:
+			ChestPlate.draw_rivet(item, Vector2(band.get_center().x, y), 4.4, metal)
 
 
-## An iron band round the plank, a little longer than it is high, with two nails.
-static func _draw_band(item: RID, x: float, high: float, metal: Color) -> void:
-	var band := Rect2(x, 0.0, BAND_WIDTH, high + 3.0)
-	ChestPlate.fill(item, ChestPlate.cut(Rect2(band.position + Vector2(0.0, 2.0), band.size + Vector2(4.0, 3.0)), 3.0), Color(INK, 0.6), Color(INK, 0.6))
-	ChestPlate.fill(item, ChestPlate.cut(band.grow(1.4), 2.0), INK, INK)
-	RenderingServer.canvas_item_add_texture_rect(item, band, ChestPlate.BAND.get_rid(), false, ChestPlate.metal_tint(metal))
-	for y: float in [band.position.y + band.size.y * 0.2, band.end.y - band.size.y * 0.2]:
-		ChestPlate.draw_rivet(item, Vector2(band.get_center().x, y), 4.4, metal)
+## The light behind the chosen plank, round the shape the plank fits in.
+static func _add_lamp(mesh: WoodMesh, face: PackedVector2Array, light: float) -> void:
+	var hull := Geometry2D.convex_hull(face)
+	hull.remove_at(hull.size() - 1)  # The hull comes closed.
+	var alphas := WoodMesh.stacked(LAMP_RINGS, 0.07 * light)
+	var outlines: Array[PackedVector2Array] = []
+	var shown := PackedFloat32Array()
+	for ring: int in LAMP_STOPS:
+		outlines.append(_rounded_out(hull, 1.0 + ring * 1.9))
+		shown.append(alphas[ring])
+	mesh.halo(outlines, shown, LAMP)
+
+
+## A convex shape moved out by `by`, each corner rounded with three points, so every ring has as many.
+static func _rounded_out(hull: PackedVector2Array, by: float) -> PackedVector2Array:
+	var count := hull.size()
+	var middle := Vector2.ZERO
+	for point in hull:
+		middle += point / count
+	var normals := PackedVector2Array()
+	for i in count:
+		var normal := (hull[(i + 1) % count] - hull[i]).orthogonal().normalized()
+		normals.append(normal if normal.dot(hull[i] - middle) > 0.0 else -normal)
+	var points := PackedVector2Array()
+	for i in count:
+		var before := normals[(i - 1 + count) % count]
+		for way: Vector2 in [before, (before + normals[i]).normalized(), normals[i]]:
+			points.append(hull[i] + way * by)
+	return points
