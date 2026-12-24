@@ -19,12 +19,8 @@ const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.ts
 const SHADOW := preload("res://entities/enemy/demon/boss/demon_lord/lord_shadow.tscn")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
 const CAST_BAR_HEIGHT := 4.6
-## The shortest dash worth making, metres.
-const LEAST_GLIDE := 5.0
 ## Metres the lord hovers while it slides to its rite.
 const RITE_LIFT := 0.8
-## Metres the commander keeps from the lord when the chain has pulled it in.
-const PULL_ROOM := 2.6
 const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
 ## How thick the look of the eye is, and the seconds before it opens it has found whom it looks at.
 const GAZE_WIDTH := 0.3
@@ -82,7 +78,7 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 		&"soul_drain":
 			return ritual.has_spots()
 		&"wing_glide":
-			return clear_way(_way_to(_target), m.size) >= LEAST_GLIDE
+			return clear_way(_way_to(_target), m.size) >= own().least_glide
 		&"abyss_eye":
 			return has_cover_near(_target, m.windup)
 	return true
@@ -461,7 +457,7 @@ func _afflict(who: Node3D, m: DemonBossMove) -> void:
 	if m.pull <= 0.0:
 		super(who, m)
 		return
-	var way := minf(m.pull, _flat_distance_to(who) - PULL_ROOM)
+	var way := minf(m.pull, _flat_distance_to(who) - own().pull_room)
 	if way > 0.0:
 		who.call(&"apply_pull", global_position, way * 2.0 / PULL_TIME, PULL_TIME)
 #endregion

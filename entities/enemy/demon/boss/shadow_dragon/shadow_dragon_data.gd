@@ -9,6 +9,8 @@ extends DragonData
 @export var rise_ring: float = 2.4
 ## Radius of the stain on the ground where it hides or will rise.
 @export var stain_radius: float = 2.2
+## The shortest dash worth making, metres.
+@export var least_dash: float = 5.0
 
 @export_group("False copies")
 ## The bite of a copy, and the game seconds a copy stays unless it is broken first.

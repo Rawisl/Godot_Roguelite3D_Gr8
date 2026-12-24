@@ -37,3 +37,5 @@ extends DemonBossData
 @export var whelp_drop_radius: float = 1.2
 ## Metres between two whelps in her wake.
 @export var wake_gap: float = 2.2
+## Times its own speed a whelp flies at while it keeps up with her.
+@export var wake_haste: float = 1.8

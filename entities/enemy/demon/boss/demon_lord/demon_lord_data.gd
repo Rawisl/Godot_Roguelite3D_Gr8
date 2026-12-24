@@ -35,7 +35,13 @@ extends DemonBossData
 ## Game seconds a soul flies.
 @export var soul_flight: float = 0.9
 
+@export_group("Armour")
+## Metres the commander keeps from the lord when the chain has pulled it in.
+@export var pull_room: float = 2.6
+
 @export_group("True body")
+## The shortest dash worth making, metres.
+@export var least_glide: float = 5.0
 ## Metres the model leaps up, and how fast its shadow follows the commander.
 @export var leap_lift: float = 4.0
 @export var leap_speed: float = 7.5

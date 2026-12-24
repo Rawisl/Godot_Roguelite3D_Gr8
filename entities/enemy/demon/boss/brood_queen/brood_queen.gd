@@ -599,7 +599,7 @@ func _fly(delta: float) -> void:
 		# None of them keeps exactly to the line.
 		var stray := 0.9 * sin(move_time * 2.1 + i * 2.4)
 		var place_of := _lap_point(_fly_angle - signf(_fly_turn) * brood().wake_gap * (i + 1) / _fly_radius)
-		young[i].trail(floor_spot(place_of + (place_of - _fly_centre).normalized() * stray))
+		young[i].trail(floor_spot(place_of + (place_of - _fly_centre).normalized() * stray), brood().wake_haste)
 
 
 func _come_down() -> void:

@@ -5,8 +5,6 @@ extends DemonEnemy
 
 ## Game seconds a place in her wake holds without being told again.
 const TRAIL_HOLD := 0.3
-## Times its own speed while it keeps up with her.
-const TRAIL_SPEED := 1.8
 ## End of its snout in the head's own space, and the game seconds its fire pours.
 const SNOUT := Vector3(0.0, -0.04, 0.4)
 const BREATH_TIME := 0.25
@@ -20,6 +18,7 @@ var guard_left := 0.0
 
 var _trail_point := Vector3.ZERO
 var _trail_left := 0.0
+var _trail_haste := 1.0
 var _snout: Marker3D
 
 @onready var _guard_ring := get_node_or_null(^"GuardRing") as Node3D
@@ -45,9 +44,10 @@ func is_invulnerable() -> bool:
 	return guard_left > 0.0 or super()
 
 
-## A place to fly to. Told again every tick for as long as it is to follow.
-func trail(point: Vector3) -> void:
+## A place to fly to, at haste times its own speed. Told again every tick for as long as it is to follow.
+func trail(point: Vector3, haste: float) -> void:
 	_trail_point = point
+	_trail_haste = haste
 	_trail_left = TRAIL_HOLD
 
 
@@ -89,7 +89,7 @@ func _may_blow() -> bool:
 
 
 func _move_speed() -> float:
-	return super() * (TRAIL_SPEED if is_trailing() else 1.0)
+	return super() * (_trail_haste if is_trailing() else 1.0)
 
 
 func _show_windup(seconds: float) -> void:

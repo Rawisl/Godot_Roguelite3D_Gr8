@@ -10,16 +10,9 @@ const Sfx := preload("res://audio/black_dragon_sfx.gd")
 ## Colours of its fire with no heat in it, for claws, tail and wings, and of the darkness it roars out.
 const CLAW_LOOK := preload("res://art/vfx/demon/looks/dragon_claw.tres")
 const DARK_LOOK := preload("res://art/vfx/demon/looks/dragon_void.tres")
-## Game seconds a drop of the chase shows in red before it burns.
-const DROP_WARNING := 0.4
 ## Metres its fire comes down ahead of it while it chases, its head hanging, and how far from there to the end of the fire.
 const FIRE_AHEAD := 3.6
 const FIRE_RUN := 1.8
-## Metres from the commander the chase flies on straight at, and turns back at.
-const PASS_NEAR := 1.2
-const PASS_FAR := 4.0
-## A breath that starts against a rock is still this long.
-const LEAST_FIRE := 1.5
 ## Share of the breath that follows at which it comes down on the ground.
 const BREATH_TOUCH := 0.26
 ## Game seconds one slice of the sweep pours.
@@ -31,10 +24,6 @@ const TRAIL_AT := 0.72
 const TRAIL_BREAK := 2.5
 ## Metres it hangs back from the middle of the circle it breathes on.
 const NOVA_BACK := 2.6
-## Seconds before it comes down out of the circle of fire that the ground is marked.
-const NOVA_WARNING := 0.9
-## Game seconds a drop of the rain waits in its gate.
-const GATE_WAIT := 0.25
 ## Share of a slice its fire fills, so the six can be told apart.
 const SLICE_FILL := 0.8
 ## Game seconds its body goes on in the roar.
@@ -265,10 +254,10 @@ func _fire_nova(m: DemonBossMove, target: Node3D) -> void:
 	# Its head hangs ahead of it: that is what must be over the middle.
 	slide(m.windup * 0.2, m.windup * 0.75, func() -> Vector3: return floor_spot(centre[0] - _facing() * NOVA_BACK))
 	var warned: Array[DemonArea] = []
-	beat(over - NOVA_WARNING, func() -> void:
+	beat(over - dragon().nova_warning, func() -> void:
 		warned.append(DemonArea.circle(_under(target, m.max_range), m.width))
-		mark(warned[0], NOVA_WARNING)
-		_shown.append(DragonOmen.warn(get_parent(), warned[0].origin, m.width, NOVA_WARNING, true)))
+		mark(warned[0], dragon().nova_warning)
+		_shown.append(DragonOmen.warn(get_parent(), warned[0].origin, m.width, dragon().nova_warning, true)))
 	beat(over - 0.5, func() -> void:
 		take_pose(&"slam", 0.5)
 		_sfx.play(&"dive"))
@@ -383,7 +372,7 @@ func _landing(m: DemonBossMove, target: Node3D) -> void:
 ## stand.
 func _fire_rain(m: DemonBossMove, target: Node3D) -> void:
 	var middle: Array[Vector3] = [aim_point(target)]
-	var lasts := m.gap * (m.count - 1) + GATE_WAIT + 0.5
+	var lasts := m.gap * (m.count - 1) + dragon().gate_wait + 0.5
 	var turned := _ai_roll() * TAU
 	beat(0.0, func() -> void:
 		take_pose(m.pose, 0.5)
@@ -409,8 +398,8 @@ func _fire_rain(m: DemonBossMove, target: Node3D) -> void:
 			if i % 3 != 0:
 				out = Vector3.FORWARD.rotated(Vector3.UP, _ai_roll() * TAU) * lerpf(m.width * 1.5, m.size, _ai_roll())
 			# Not the one next to the last: they flare all round.
-			_drop_now(m, middle[0] + out, GATE_WAIT, 0.8, _portals[(i * 2) % _portals.size()]))
-		beat(m.gap * i + GATE_WAIT, func() -> void:
+			_drop_now(m, middle[0] + out, dragon().gate_wait, 0.8, _portals[(i * 2) % _portals.size()]))
+		beat(m.gap * i + dragon().gate_wait, func() -> void:
 			_sfx.play(&"spit_aimed" if i % 3 == 0 else &"spit")
 			var gate: DragonPortal = _portals[(i * 2) % _portals.size()]
 			if is_instance_valid(gate):
@@ -476,11 +465,11 @@ func _pour_down(m: DemonBossMove) -> void:
 	if _body != null:
 		_body.paint_light("Maw", look_of_fx())
 		_body.light_up("Maw", 1.3)
-	var trail := _lay_trail(m, wide, DROP_WARNING, dragon().chase_burn)
+	var trail := _lay_trail(m, wide, dragon().drop_warning, dragon().chase_burn)
 	trail.lead_to(floor_spot(_fire_spot()))
 	var burn := _burning(trail, m, wide, dragon().chase_burn)
 	_beam = func(delta: float) -> void:
-		_burn_along(burn, floor_spot(_fire_spot() + _facing() * dragon().chase_speed * DROP_WARNING), delta)
+		_burn_along(burn, floor_spot(_fire_spot() + _facing() * dragon().chase_speed * dragon().drop_warning), delta)
 		if _breath == null or not _breath.visible or not is_instance_valid(burn.trail):
 			return
 		var fire := (burn.trail as DragonTrail).fire_at()
@@ -957,7 +946,7 @@ func _circle(middle: Vector3, delta: float) -> void:
 ## Passes right over the commander and comes round again.
 func _chase(point: Vector3, delta: float) -> void:
 	var to := (point - global_position) * Vector3(1.0, 0.0, 1.0)
-	_passing = to.length() < (PASS_FAR if _passing else PASS_NEAR) and not _blocked
+	_passing = to.length() < (dragon().pass_far if _passing else dragon().pass_near) and not _blocked
 	if not _passing:
 		rotation.y = rotate_toward(rotation.y, atan2(to.x, to.z), deg_to_rad(dragon().chase_turn_deg) * delta)
 	var before := feet()

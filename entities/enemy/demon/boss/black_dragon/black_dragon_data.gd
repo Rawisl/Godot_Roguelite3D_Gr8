@@ -20,12 +20,19 @@ extends DragonData
 ## Times its plain hit the blow is that it drops back with into the circle it burnt.
 @export var nova_landing_power: float = 1.2
 @export var nova_landing_push: float = 4.0
+## Game seconds before it comes down out of that circle that the ground is marked.
+@export var nova_warning: float = 0.9
 ## Metres round the commander and metres a second it circles at during the fire rain.
 @export var rain_circle: float = 5.0
 @export var rain_speed: float = 7.0
 ## Metres a second of the chase, under the commander's own, and how fast it turns.
 @export var chase_speed: float = 4.6
 @export var chase_turn_deg: float = 130.0
+## Game seconds a drop of the chase shows in red before it burns.
+@export var drop_warning: float = 0.4
+## Metres from the commander the chase flies on straight at, and turns back at.
+@export var pass_near: float = 1.2
+@export var pass_far: float = 4.0
 
 @export_group("Breath")
 ## Metres the trail it burns on the ground is wide.
@@ -37,6 +44,8 @@ extends DragonData
 @export var portal_ring: float = 7.5
 @export var portal_height: float = 6.8
 @export var portal_width: float = 3.6
+## Game seconds a drop waits in its gate.
+@export var gate_wait: float = 0.25
 
 @export_group("Fire")
 ## Game seconds the trail of the chase burns.

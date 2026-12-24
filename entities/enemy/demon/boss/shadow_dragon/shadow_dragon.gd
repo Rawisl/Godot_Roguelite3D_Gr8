@@ -38,8 +38,6 @@ const STRIP_HIT_SHARE := 0.5
 ## Seconds of its death: until it lies, and until all of it is gone.
 const FALL_TIME := 1.7
 const GO_TIME := 1.9
-## The shortest dash worth making, metres.
-const LEAST_DASH := 5.0
 ## Game seconds each tick of the eclipse holds the light down for, so it ends by itself with the dragon.
 const ECLIPSE_TICK := 0.25
 ## Metres between two spots of a split.
@@ -105,7 +103,7 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 		&"night_veil":
 			return not _is_night()
 		&"shadow_dash":
-			return clear_way(_way_to(_target), m.size) >= LEAST_DASH
+			return clear_way(_way_to(_target), m.size) >= own().least_dash
 		&"eclipse":
 			return _can_eclipse()
 	return true
