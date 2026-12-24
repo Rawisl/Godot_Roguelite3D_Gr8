@@ -11,7 +11,7 @@ extends "res://ui/screens/reward_drawer.gd"
 ## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
 ## least one. When the gold comes to cover the whole set while the drawer is shut, the cards rise out of it
-## for a quick buy in slow time (RisenCards). Talks to RewardService through EventBus only; the swap icons
+## for a quick buy in slow time (RisenCards), but not again right after the last ones left. Talks to RewardService through EventBus only; the swap icons
 ## read the skill runner to lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
@@ -57,6 +57,9 @@ const CARD_SIZE := Vector2(340, 440)
 @export var show_lift := 60.0
 ## How far right (screen pixels) a risen card sits from its place in the drawer.
 @export var show_nudge_x := 100.0
+## Seconds of play, by the real clock, from the moment risen cards leave until others may rise. A set the gold covers
+## in that time waits for its end, and stays down if the gold is spent before.
+@export var rise_gap := 5.0
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -91,6 +94,8 @@ var _covered := false
 ## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
 var _want_rise := false
 var _rose := false
+## What is left of rise_gap.
+var _rest_left := 0.0
 
 
 func _ready() -> void:
@@ -123,20 +128,17 @@ func _ready() -> void:
 	EventBus.reward_offer_requested.emit.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	beat_alert()
 	var paused := TimeManager.is_paused or get_tree().paused
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
+	if _risen.is_out():
+		_rest_left = rise_gap
+	elif not _paused:
+		_rest_left -= delta / maxf(Engine.time_scale, 0.001)
 	_tend_risen()
-
-
-## Each time the drawer has finished opening, the NEW tags of the shown cards pop.
-func _on_opened() -> void:
-	for i in mini(CARDS, _holders.size()):
-		if _holders[i].visible:
-			_cards[i].pop_new()
 
 
 ## True while the set is in the drawer, open or closed.
@@ -340,7 +342,7 @@ func _tend_risen() -> void:
 	if _risen.is_out() and not is_visible_in_tree():
 		_risen.clear()
 	_risen.held = _swap_index >= 0
-	if not _want_rise or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
+	if not _want_rise or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
 			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()):
 		return
 	_want_rise = false
@@ -674,6 +676,7 @@ func _tween_for(holder: Control, channel: StringName) -> Tween:
 func _reset() -> void:
 	_risen.clear()
 	_want_rise = false
+	_rest_left = 0.0
 	for tween: Tween in _tweens.values():
 		if tween != null and tween.is_valid():
 			tween.kill()

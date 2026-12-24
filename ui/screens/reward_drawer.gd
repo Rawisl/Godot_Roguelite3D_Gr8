@@ -270,13 +270,6 @@ func _toggle(value: bool) -> void:
 	motion = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(tray, "position:y", _target(), 0.26)
 	motion.parallel().tween_property(frame, "shadow_size", 12 if opened else 0, 0.26)
-	# Closing again before the slide ends kills the tween, so a cut-short opening plays nothing.
-	if value:
-		motion.finished.connect(_on_opened, CONNECT_ONE_SHOT)
-
-## Called each time the drawer has finished opening; the tray plays its cards' entrance from here.
-func _on_opened() -> void:
-	pass
 
 func _decorate() -> void:
 	tray.draw.connect(_wood)
