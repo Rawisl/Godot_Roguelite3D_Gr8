@@ -1518,10 +1518,10 @@ hud.shop.scroll,Cuộn dịch chuyển
 hud.shop.scroll_desc,Niệm {seconds} giây để về thành
 hud.shop.full_repair,Sửa chữa toàn bộ
 hud.shop.full_repair_desc,Hồi đầy Thành và mọi tháp trên thành
-hud.shop.once_per_wave,1 lần mỗi wave
+hud.shop.once_per_run,1 lần mỗi run
 hud.shop.carry_full,Đã đầy túi
 hud.shop.no_gold,Không đủ vàng
-hud.shop.used,Đã mua wave này
+hud.shop.used,Đã mua trong run này
 hud.shop.nothing,Chưa hư hại
 hud.smithy.subtitle,Sửa vũ khí nhận từ boss
 hud.smithy.repair,+{amount} độ bền
@@ -1746,8 +1746,8 @@ beginner.walk_to_gate.action,Cổng thành đã khóa
 beginner.walk_to_gate.where,Còn địch ngoài kia thì bạn không tự vào thành được.
 phone.beginner.walk_to_gate,Còn địch ngoài kia thì bạn không tự vào thành được.
 beginner.full_repair.action,Mua Sửa chữa toàn bộ
-beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
-phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
+beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi run chỉ mua được 1 lần."
+phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi run chỉ mua được 1 lần."
 beginner.key.hold_swap,Giữ để mở vòng chọn
 beginner.hold_swap_key,Giữ {key}
 phone.beginner.hold_swap_key,Nhấn giữ

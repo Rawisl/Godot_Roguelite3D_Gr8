@@ -86,7 +86,7 @@ func _ready() -> void:
 			var row := _add_row(item, [&"Buy"])
 			var key := "" if trade_lesson and PhoneInput.enabled else key_text(ITEM_KEYS.get(item, &""))
 			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key)
-			row.show_tag(tr(&"hud.shop.once_per_wave") if item == TownSupplies.FULL_REPAIR else "")
+			row.show_tag(tr(&"hud.shop.once_per_run") if item == TownSupplies.FULL_REPAIR else "")
 	else:
 		for id in GameConfig.boss_drop_weapons:
 			var weapon := load(WEAPON_PATH % id) as WeaponData

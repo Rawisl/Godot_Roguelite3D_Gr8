@@ -401,3 +401,17 @@ Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đ
 - Bot nhóm quái (`tests/run_group_bot.ps1`), 8 seed mỗi ô, tỉ lệ Chỉ huy chết trước -> sau: 5 quân có B 2/40 -> 2/40; 10 quân 27/48 -> 32/48 (mục tiêu 55-85%). 3 quân C 0/48 -> 0/48, đo trước khi nới vùng đánh.
 - Cùng bot với một con tinh anh trong nhóm, 6 seed, đo trước khi nới vùng đánh và thêm hệ số cỡ 1.3: 3 quân C 0/36 -> 0/36; 5 quân có B 6/30 -> 4/30.
 - Chưa đo riêng Lực sĩ và Hiệp sĩ tinh anh, và chưa có số của người chơi thật.
+
+## 2026-12-24: Sửa chữa toàn bộ một lần mỗi run
+
+### Lý do
+- Góp ý chơi thử: mỗi wave mua lại được thì thành hầu như không bao giờ nguy hiểm.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số lần mua Sửa chữa toàn bộ ở cửa hàng trong thành | `entities/commander/town_supplies.gd` | 1 lần mỗi wave | 1 lần mỗi run (giá giữ nguyên) |
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
