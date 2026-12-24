@@ -490,7 +490,9 @@ func test_tc1_brain_scores() -> void:
 	assert_true(not boss.build_situation().engaged, "Past the engage range and not hit: not engaged")
 	cmd.global_position = Vector3(0.0, 0.0, BOSS_DATA.body(5.2))
 	boss.spawn_wave = 10
-	assert_true(boss.choose_attack() == CentipedeBrain.CHASE, "First appearance has no roll: CHASE")
+	assert_true(boss.choose_attack() == CentipedeBrain.ROLL and not boss.build_situation().spit_unlocked, "The White Bone rolls from its first wave on, and has no spit")
+	boss.roll_cooldown_left = 99.0
+	assert_true(boss.choose_attack() == CentipedeBrain.CHASE, "Its roll cooling down: CHASE")
 	assert_true(boss.build_situation().dash_unlocked, "First appearance already has the dash")
 	cmd.global_position = Vector3(0.0, 0.0, -2.0)
 	assert_true(boss.choose_attack() == CentipedeBrain.FACE, "Commander behind: FACE")

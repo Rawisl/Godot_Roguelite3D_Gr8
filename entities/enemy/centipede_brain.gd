@@ -18,9 +18,12 @@ const DASH_FRONT: StringName = &"dash_front"
 const CHASE: StringName = &"chase"
 const FACE: StringName = &"face"
 const PUSH: StringName = &"push"
+const STING: StringName = &"sting"
+const GRAB: StringName = &"grab"
+const HUNT: StringName = &"hunt"
 
 ## Fixed order, so a tie roll is the same for the same seed.
-const ACTIONS: Array[StringName] = [SLASH, COMBO, SPIT, ROLL, CHARGE_ROLL, DASH_LEFT, DASH_RIGHT, DASH_FRONT, CHASE, FACE, PUSH]
+const ACTIONS: Array[StringName] = [SLASH, COMBO, SPIT, ROLL, CHARGE_ROLL, DASH_LEFT, DASH_RIGHT, DASH_FRONT, CHASE, FACE, PUSH, STING, GRAB, HUNT]
 ## Moves that compete as one entry: the best of a group stands for it, then the group is split by score.
 const MELEE_GROUP: Array[StringName] = [SLASH, COMBO]
 const DASH_GROUP: Array[StringName] = [DASH_LEFT, DASH_RIGHT]
@@ -56,6 +59,11 @@ class Situation extends RefCounted:
 	var charge_roll_ready: bool = false
 	var spit_unlocked: bool = false
 	var spit_ready: bool = false
+	## The tail is there, ready, and reaches the commander.
+	var sting_ready: bool = false
+	## The commander is close enough to lunge at.
+	var grab_ready: bool = false
+	var hunt_ready: bool = false
 	var dash_unlocked: bool = false
 	var dash_ready: bool = false
 	## Long enough since the last turn onto the commander.
@@ -131,6 +139,10 @@ static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
 		ROLL: d.weight_roll * buff_roll * hurt_roll * fight * _b(s.roll_unlocked) * _b(s.roll_ready)
 				* lerpf(1.0, d.turn_roll_max_mult, turn_pressure),
 		CHARGE_ROLL: d.weight_charge_roll * buff_charge * hurt_roll * fight * _b(s.charge_roll_unlocked) * _b(s.charge_roll_ready),
+		# The tail turns on its own, so where the commander stands does not matter.
+		STING: d.weight_sting * fight * _b(s.sting_ready),
+		GRAB: d.weight_grab * fight * _b(s.grab_ready),
+		HUNT: d.weight_hunt * fight * _b(s.hunt_ready),
 		DASH_LEFT: dash_base * s.dash_left_share * _dash_away_share(s, 1.0, d),
 		DASH_RIGHT: dash_base * s.dash_right_share * _dash_away_share(s, -1.0, d),
 		DASH_FRONT: d.weight_dash_front * fight * front * _b(not s.in_slash) * _b(s.dash_unlocked)

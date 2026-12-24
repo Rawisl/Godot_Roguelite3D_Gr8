@@ -145,6 +145,8 @@ var reward_scale: Vector4 = Vector4.ONE
 static var _prestige_carry: float = 0.0
 ## True for a unit the spawner sent out elite: bigger, stronger, with a purple aura (UnitMarkers).
 var is_elite: bool = false
+## Where the warning of the swing being wound up lies; Vector3.INF when there is none.
+var _swing_warning_at := Vector3.INF
 ## Extra factor of an elite's hits on the Fortress (StructureDamage), set by the spawner so the elite
 ## damage bonus does not carry over to the walls; 1 for every other unit.
 var elite_fortress_factor: float = 1.0
@@ -365,6 +367,10 @@ var blast_pending: bool = false
 var _blast_telegraph_pos: Vector3 = Vector3.ZERO
 ## Sent when the blast of this unit has dealt its damage.
 signal blast_done
+## The one-hit ward came on or was used up, for whatever draws it.
+signal ward_changed(on: bool)
+## True while the next hit is taken whole by a ward (grant_ward).
+var has_ward: bool = false
 ## Knight: the one invulnerable window was used, and the game seconds it has left.
 var invuln_used: bool = false
 var _invuln_timer: float = 0.0
@@ -437,6 +443,11 @@ func _drop_cheap_shadows() -> void:
 		return
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Locale key of what this unit is called: a boss is named by the look its wave gives it.
+func get_name_key() -> String:
+	return data.display_name_key
 
 
 func _setup_anim_player() -> void:
@@ -603,10 +614,34 @@ func can_be_targeted() -> bool:
 	return true
 
 
-## Stealth units are never picked by a tower and do not count as a unit in its range. Area
+## Units in stealth are never picked by a tower and do not count as a unit in its range. Area
 ## damage (a Cannon blast aimed at another unit) still hits them.
 func is_hidden_from_towers() -> bool:
-	return besieging or (data != null and data.is_stealth)
+	return besieging or is_in_stealth()
+
+
+## True for a stealth unit, except within stealth_reveal_radius of the commander.
+func is_in_stealth() -> bool:
+	if data == null or not data.is_stealth:
+		return false
+	if data.stealth_reveal_radius <= 0.0 or not is_inside_tree():
+		return true
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	return hero == null or _flat_distance_to(hero) > data.stealth_reveal_radius
+
+
+## Puts a ward on the unit that takes the next hit whole, whoever deals it. It does not stack, and
+## burning goes through it without using it up.
+func grant_ward() -> void:
+	if is_dead or has_ward:
+		return
+	has_ward = true
+	ward_changed.emit(true)
+
+
+func _spend_ward() -> void:
+	has_ward = false
+	ward_changed.emit(false)
 
 
 ## Damage multiplier by type: 0 while the Knight is invulnerable (commander hits show IMMUNE),
@@ -659,6 +694,7 @@ func _start_revive() -> void:
 	is_reviving = true
 	_revive_timer = data.revive_delay
 	_release_melee_slot()
+	_cancel_swing_telegraph()
 	current_target = null
 	has_target_position = false
 	is_attacking_active = false
@@ -855,6 +891,15 @@ func flat_hit_distance_sq(from: Vector3) -> float:
 	return best
 
 
+## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
+func skill_size_mult() -> float:
+	return 1.0
+
+
+func get_explode_radius() -> float:
+	return data.explode_radius * skill_size_mult() if data != null else 0.0
+
+
 ## Blast damage of this unit: explode_damage scaled by the wave damage multiplier.
 func get_explode_damage() -> int:
 	if data == null or data.explode_damage <= 0:
@@ -872,7 +917,7 @@ func _light_fuse() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_blast_telegraph_pos = global_position
-	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, data.explode_radius, data.explode_windup)
+	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
 	_set_model_flag(&"set_fuse", true)
 
 
@@ -891,6 +936,7 @@ func _notification(what: int) -> void:
 	# Freed while the fuse is lit or the blast is pending (wave cleanup, scene exit): no blast comes.
 	if what == NOTIFICATION_EXIT_TREE:
 		_cancel_blast()
+		_cancel_swing_telegraph()
 
 
 ## Captures the bomb's world position under Model before detonation side effects or fallback height.
@@ -914,7 +960,7 @@ func detonate() -> Array[Node3D]:
 	var tree := get_tree() if is_inside_tree() else null
 	if tree == null or data == null:
 		return hits
-	var radius: float = data.explode_radius
+	var radius: float = get_explode_radius()
 	var center := global_position
 	var explosion_pos := _get_explosion_position()
 	var amount := get_explode_damage()
@@ -975,7 +1021,7 @@ func _self_destruct() -> void:
 func _schedule_death_blast() -> void:
 	blast_pending = true
 	_blast_telegraph_pos = global_position
-	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, data.explode_radius, data.explode_windup)
+	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
 	_set_model_flag(&"set_fuse", true)
 	var tree := get_tree() if is_inside_tree() else null
 	if tree == null or data.explode_windup <= 0.0:
@@ -1443,6 +1489,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		return
 	var old_state := current_state
 	current_state = new_state
+	_cancel_swing_telegraph()
 	_aiming_swing = false
 	_swing_commit = -1.0
 	_run_dir = Vector3.ZERO
@@ -1961,6 +2008,7 @@ func _update_state(delta: float) -> void:
 						# The rest of the swing plays at its own pace.
 						_base_anim_speed = 1.0
 						_update_anim_speed()
+					_swing_warning_at = Vector3.INF
 					_execute_attack_action()
 					_swing_commit = -1.0
 					var total_interval: float = _get_attack_interval()
@@ -2138,8 +2186,17 @@ func _send_swing_telegraph(windup: float) -> void:
 		return
 	if is_boss():
 		return
+	_swing_warning_at = global_position
 	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)
+
+
+## Takes the warning of a swing that will not land off the ground.
+func _cancel_swing_telegraph() -> void:
+	if not _swing_warning_at.is_finite():
+		return
+	EventBus.telegraph_cancelled.emit(&"enemy_swing", _swing_warning_at)
+	_swing_warning_at = Vector3.INF
 
 
 func _is_hero(t: Node3D) -> bool:
@@ -2975,6 +3032,12 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 	if DamageCalc.resolve(info, self) <= 0:
 		if info.immune and info.is_from_commander():
+			EventBus.damage_immune.emit(self, info)
+		return 0
+
+	if has_ward and not info.is_dot and not info.is_true:
+		_spend_ward()
+		if info.is_from_commander():
 			EventBus.damage_immune.emit(self, info)
 		return 0
  

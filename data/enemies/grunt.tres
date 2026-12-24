@@ -2,6 +2,7 @@
 ; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
 
 [ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_h4kaj"]
+[ext_resource type="Resource" uid="uid://nxoycuwswsdi" path="res://data/enemies/skills/grunt.tres" id="skill"]
 
 [resource]
 script = ExtResource("1_h4kaj")
@@ -28,9 +29,9 @@ aggro_range = 10
 ignores_hero = false
 spawn_rush_speed_mult = 1
 gold_reward = 9
-basic_mithril = true
 prestige_reward = 1
 xp_value = 1
+basic_mithril = true
 tower_fire_slow_pct = 0
 tower_fire_slow_duration = 0
 is_stealth = false
@@ -50,4 +51,5 @@ revive_count = 0
 revive_delay = 0
 revive_dmg_mult = 1
 revive_hp_pct = 1
+skill = ExtResource("skill")
 metadata/_custom_type_script = "uid://b5nxx0eyswlc0"

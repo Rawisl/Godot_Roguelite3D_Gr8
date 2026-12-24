@@ -20,12 +20,16 @@
 [ext_resource type="Resource" path="res://data/config/beginner_run.tres" id="25_beginner_data"]
 [ext_resource type="Script" path="res://systems/tutorial/beginner_marks.gd" id="26_beginner_marks"]
 [ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
+[ext_resource type="Script" path="res://levels/cave/enemies/boss_break_cutscene.gd" id="boss_break_stage"]
 
 [node name="Main" type="Node" unique_id=631834920]
 
 [node name="LevelHolder" type="Node3D" parent="." unique_id=1116750832]
 
 [node name="Level" parent="LevelHolder" unique_id=1239096197 instance=ExtResource("1_0xm2m")]
+
+[node name="BossBreakStage" type="Node" parent="LevelHolder" groups=["boss_break_stage"]]
+script = ExtResource("boss_break_stage")
 
 [node name="Gameplay" type="Node3D" parent="." unique_id=471339749]
 

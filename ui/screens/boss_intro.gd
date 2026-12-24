@@ -9,10 +9,13 @@ extends Control
 # too much to hold from the start of a run in a phone browser.
 const BULWARK_SPLASH := "res://ui/screens/bulwark_intro/intro.tscn"
 
-const CENTIPEDE_ART := "res://ui/screens/bulwark_intro/centipede.png"
-const CENTIPEDE_TITLE := "res://ui/screens/bulwark_intro/centipede_title.png"
+## The campaign's bosses, by look (BossLooks): rendered by tools/boss_looks/pictures.tscn, lettering by
+## finish_pictures.py. The Necromancer keeps his comic art.
+const LOOK_ART := "res://ui/screens/bulwark_intro/looks/%s.png"
+const LOOK_TITLE := "res://ui/screens/bulwark_intro/looks/%s_title.png"
+const LOOK_AT := Vector2(790, -30)
+const LOOK_WIDTH := 1180.0
 const NECROMANCER_ART := "res://ui/screens/bulwark_intro/necromancer.png"
-const NECROMANCER_TITLE := "res://ui/screens/bulwark_intro/necromancer_title.png"
 ## The Necromancer stands larger and higher: its staff reaches over the red band at the top.
 const NECROMANCER_AT := Vector2(745, -92)
 const NECROMANCER_WIDTH := 1290.0
@@ -24,6 +27,7 @@ const CAVE_WIDTH := 1180.0
 
 var _splash: Control
 var _boss_id := &""
+var _wave := 0
 
 @onready var _name: Label = %BossName
 @onready var _immune_row: HBoxContainer = %ImmuneRow
@@ -40,32 +44,31 @@ func _reset() -> void:
 	_boss_id = &""
 	_on_state_changed(&"")
 
-func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
+func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	_boss_id = boss_id
+	_wave = wave_index
 	if visible:
 		_fill()
-		# Every boss has its splash: the Bulwark's own, or art swapped in for the others.
+		# Every boss has its splash, with its own art swapped in.
 		if BossData.is_boss_id(boss_id) and not is_instance_valid(_splash):
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)
-			var art := splash_art(boss_id)
+			var art := splash_art(boss_id, wave_index)
 			if boss_id == &"necromancer":
 				_splash.use_centipede_art(load(art[0]), load(art[1]), NECROMANCER_AT, NECROMANCER_WIDTH)
 			elif _is_cave_boss(boss_id):
 				_splash.use_centipede_art(load(art[0]), load(art[1]), CAVE_AT, CAVE_WIDTH)
 			elif art.size() == 2:
-				_splash.use_centipede_art(load(art[0]), load(art[1]))
+				_splash.use_centipede_art(load(art[0]), load(art[1]), LOOK_AT, LOOK_WIDTH)
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
 
 ## Paths of the portrait and title lettering the splash swaps in for a boss, loaded when it shows;
-## empty keeps the Bulwark's own.
-static func splash_art(boss_id: StringName) -> PackedStringArray:
-	match boss_id:
-		&"skeletal_centipede":
-			return PackedStringArray([CENTIPEDE_ART, CENTIPEDE_TITLE])
-		&"necromancer":
-			return PackedStringArray([NECROMANCER_ART, NECROMANCER_TITLE])
+## empty keeps what the splash has.
+static func splash_art(boss_id: StringName, wave := 0) -> PackedStringArray:
+	var look := BossLooks.of(boss_id, wave)
+	if look != &"":
+		return PackedStringArray([NECROMANCER_ART if boss_id == &"necromancer" else LOOK_ART % look, LOOK_TITLE % look])
 	if _is_cave_boss(boss_id):
 		return PackedStringArray([CAVE_ART % boss_id, CAVE_TITLE % boss_id])
 	return PackedStringArray()
@@ -86,7 +89,7 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _fill() -> void:
 	var data := BossInfo.find(bosses, _boss_id)
-	_name.text = tr(data.display_name_key) if data != null else ""
+	_name.text = tr(BossLooks.name_key(data, _wave))
 	var names := BossInfo.resist_text(data)
 	_immune_row.visible = names != ""
 	_immune.text = UiFormat.tr_fmt(&"hud.boss.resist", {"types": names})

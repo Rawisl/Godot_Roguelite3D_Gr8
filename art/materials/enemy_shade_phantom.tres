@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dm6mxfae3fp3g"]
+
+[ext_resource type="Shader" uid="uid://bsh1x2e0oy4gj" path="res://art/shaders/enemy_shade.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_shade_phantom"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.25, 0.1, 0.42, 1)
+shader_parameter/rim_color = Color(0.78, 0.48, 1, 1)
+shader_parameter/rim_width = 0.35
+shader_parameter/block_size = 0.12
+shader_parameter/height = 2.6
+shader_parameter/dissolve = null

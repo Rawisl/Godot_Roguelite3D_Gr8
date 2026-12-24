@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CaptainSkillData" format=3 uid="uid://duu6haitxw7dc"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/captain_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+cooldown = 7.0
+cast_range = 9.0
+min_range = 4.0
+throw_time = 0.9
+bomb_radius = 4.0
+bomb_damage = 1.0
+fire_seconds = 3.0
+fire_tick = 0.5
+fire_damage = 0.15
+cluster_bomb_radius = 4.0
+cluster_count = 6
+cluster_spread = 4.5
+cluster_radius = 2.0
+cluster_delay = 0.6
+cluster_ripple = 0.15
+cluster_damage = 0.6
+cluster_max_hits = 2
+recover = 0.5

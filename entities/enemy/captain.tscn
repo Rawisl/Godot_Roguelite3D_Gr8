@@ -3,8 +3,10 @@
 [ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
 [ext_resource type="Resource" path="res://data/enemies/captain.tres" id="2_data"]
 [ext_resource type="PackedScene" uid="uid://brf4wyyayp7br" path="res://contents/assets/characters/enemy and boss/captain_model.tscn" id="3_model"]
+[ext_resource type="Script" uid="uid://c7xeo0rmpgc04" path="res://entities/enemy/captain.gd" id="4_script"]
 
 [node name="EnemyBase" unique_id=829913656 instance=ExtResource("1_base")]
+script = ExtResource("4_script")
 data = ExtResource("2_data")
 explosion_min_height = 1.2
 

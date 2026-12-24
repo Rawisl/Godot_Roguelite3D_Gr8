@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GruntSkillData" format=3 uid="uid://nxoycuwswsdi"]
+
+[ext_resource type="Script" path="res://common/enemy_skills/grunt_skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+elite_only = true
+cooldown = 6.0
+cast_range = 3.2
+slash_reach = 2.8
+slash_arc_deg = 120.0
+slash_windup = 0.6
+slash_damage = 0.8
+stab_reach = 3.2
+stab_width = 0.9
+stab_windup = 0.4
+stab_damage = 1.0
+recover = 0.4

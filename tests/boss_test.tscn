@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://og55jctucxje" path="res://main.tscn" id="1_main"]
+[ext_resource type="Script" path="res://tests/boss_test.gd" id="2_boss_test"]
+[ext_resource type="PackedScene" uid="uid://dm4dwcfqrn816" path="res://tests/cheat_panel.tscn" id="3_cheat_panel"]
+
+[node name="Main" instance=ExtResource("1_main")]
+script = ExtResource("2_boss_test")
+
+[node name="CheatPanel" parent="." index="3" instance=ExtResource("3_cheat_panel")]

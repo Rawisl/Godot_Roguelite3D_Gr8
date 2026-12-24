@@ -1,5 +1,5 @@
 class_name SkeletalCentipede
-extends BossEnemy
+extends StagedBoss
 
 ## Skeletal Centipede: a long, low boss that slashes with its scythes, spits a poison stream that
 ## leaves a pool, and rolls over the commander from a distance. It shares the boss rules (armor
@@ -27,6 +27,11 @@ extends BossEnemy
 ## comes into reach. No move carries the body onto a structure: a step that lifts it is undone.
 
 const POOL_SCENE: PackedScene = preload("res://entities/enemy/poison_pool.tscn")
+const BreakClips := preload("res://entities/enemy/cutscene/break_clips.gd")
+## Each variant's own armour break (clip and effect), in the order of BossLooks.CENTIPEDES.
+const BREAKS := [preload("res://entities/enemy/cutscene/white_bone_break.gd"),
+		preload("res://entities/enemy/cutscene/stinger_break.gd"),
+		preload("res://entities/enemy/cutscene/night_blade_break.gd")]
 const ROLL_EXTRA_LIBRARY: AnimationLibrary = preload("res://contents/assets/characters/enemy and boss/skeletal_centipede/skeletal_centipede_roll_extra.res")
 ## Shape value of the telegraph shader for a box laid along local +Z.
 const ROLL_ZONE_SHAPE_BOX := 2
@@ -94,6 +99,30 @@ const MOVE_ROLL: StringName = &"roll"
 const MOVE_CHARGE_ROLL: StringName = &"charge_roll"
 const MOVE_DASH: StringName = &"dash"
 const MOVE_TURN: StringName = &"turn"
+const MOVE_STING: StringName = &"sting"
+const MOVE_GRAB: StringName = &"grab"
+const MOVE_HUNT: StringName = &"hunt"
+## The flair variant with a tail: wave 20's Stinger.
+const STINGER := 1
+## Seconds the tail takes to snap down at the end of a stab, to come out of the ground, and to go home.
+const STING_SNAP := 0.14
+const STING_PULL_TIME := 0.25
+const STING_HOME_TIME := 0.5
+const STUCK_NAME := "StuckSting"
+const STUCK_RADIUS := 0.9
+## Within this of its mark the body stops turning and crouches.
+const STING_FACING := 0.12
+## Degrees the body tips: back before a stab, forward with it, and as it hauls at a stuck tail.
+const REAR_PITCH := -9.0
+const LUNGE_PITCH := 14.0
+const HAUL_PITCH := 3.0
+## (body) From the head's bone to the top of its horns.
+const HEAD_CREST := 0.2
+## A pool worth rolling through: this far off in metres, with this long still to live. Further off its
+## facing than this, the Stinger turns onto it first.
+const MARK_RANGE := Vector2(3.0, 14.0)
+const MARK_LIFE := 3.5
+const MARK_TURN_DEG := 15.0
 
 const VFX_SLASH_1: StringName = &"la1_vfx"
 const VFX_SLASH_2: StringName = &"la2_vfx"
@@ -162,6 +191,34 @@ var combo_cooldown_left: float = 0.0
 var la3_cooldown_left: float = 0.0
 var spit_cooldown_left: float = 0.0
 var face_cooldown_left: float = 0.0
+var sting_cooldown_left: float = 0.0
+## The stab that is running, where it goes, and how much of the move is done.
+var _stab := -1
+var _stab_landed := false
+var _sting_point := Vector3.ZERO
+var _sting_sweeps := false
+var _sweep_warned := false
+## The yaw the sweep began at, INF outside it, which way it goes and who it hit.
+var _sweep_from := INF
+var _sweep_way := 1.0
+var _sweep_hit: Array[Node3D] = []
+var _sweep_shape := BoxShape3D.new()
+## The hurt box at a sting stuck in the ground, null otherwise.
+var _stuck_box: CollisionShape3D = null
+var _sting_shape := CylinderShape3D.new()
+var _sting_query := HitboxQuery.new(HIT_MASK)
+## Small pools the running roll may still leave, and the roll distance of the next one.
+var _drag_left := 0
+var _drag_next := 0.0
+## The pool the Stinger rolls through on its way to the commander, INF without one, and whether it is
+## turning onto it now: the roll follows the turn.
+var _roll_mark := Vector3.INF
+var _roll_owed := false
+var _small_pools: Dictionary = {}
+## The White Bone's lunge.
+var _grab := CentipedeGrab.new(self)
+## The Night Blade's hunt in the dark.
+var _hunt := CentipedeHunt.new(self)
 ## True from a turn onto the commander until the attack that must follow it.
 var _strike_owed: bool = false
 ## Shared by the roll and the charge roll: starting either puts both on cooldown.
@@ -296,12 +353,18 @@ func _ready() -> void:
 	_apply_model_scale()
 	_build_hitboxes()
 	if _fx != null and _skeleton != null:
-		_fx.bind(_skeleton, _body_mesh)
+		_fx.bind(_skeleton)
 		_fx.apply_scale(cdata.model_scale)
 		_fx.set_spit_speed_scale(cdata.fx_spit_speed_scale)
 	add_child(flair)
 	flair.setup(cdata.body(cdata.body_box_size.z), cdata.body(cdata.body_box_size.x))
 	_wear_variant()
+
+
+func _exit_tree() -> void:
+	super()
+	_grab.cut()
+	_hunt.cut()
 
 
 func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave_num: int = 1, p_scale_config: ScaleConfig = null) -> void:
@@ -313,6 +376,7 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 func _wear_variant() -> void:
 	flair.wear(get_appearance() - 1 if spawn_wave > 0 else 0, _body_mesh, _fx)
+	_hunt.reset()
 
 
 func enter_enrage() -> void:
@@ -611,6 +675,9 @@ func _process(delta: float) -> void:
 	combo_cooldown_left = maxf(0.0, combo_cooldown_left - delta)
 	la3_cooldown_left = maxf(0.0, la3_cooldown_left - delta)
 	spit_cooldown_left = maxf(0.0, spit_cooldown_left - delta)
+	sting_cooldown_left = maxf(0.0, sting_cooldown_left - delta)
+	_grab.cool_down(delta)
+	_hunt.cool_down(delta)
 	roll_cooldown_left = maxf(0.0, roll_cooldown_left - delta)
 	dash_cooldown_left = maxf(0.0, dash_cooldown_left - delta)
 	dash_front_cooldown_left = maxf(0.0, dash_front_cooldown_left - delta)
@@ -624,9 +691,14 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	if _tick_enrage_show(delta, scaled):
+		return
 	var before := global_position
 	super._physics_process(delta)
 	_track_chase_block(before, delta)
+	if not is_dead:
+		_tick_break(scaled)
 
 
 # --- Held back by a structure ------------------------------------------------------------------
@@ -773,7 +845,7 @@ func _tick_attack_state(delta: float) -> void:
 	if _recovery_left > 0.0:
 		return
 	_end_turn_in_place()
-	_act_in_attack(choose_attack())
+	_act_in_attack(MOVE_ROLL if _roll_owed else choose_attack())
 
 
 ## Plays the walk clip in place while the boss turns without a move, at a speed matching the
@@ -825,11 +897,11 @@ func _act_in_attack(action: StringName) -> void:
 		if cmd != null:
 			set_target(cmd)
 			_pushing = false
-			if action not in [CentipedeBrain.SLASH, CentipedeBrain.COMBO, CentipedeBrain.SPIT]:
+			if action not in [CentipedeBrain.SLASH, CentipedeBrain.COMBO, CentipedeBrain.SPIT, CentipedeBrain.STING, CentipedeBrain.GRAB, CentipedeBrain.HUNT]:
 				action = CentipedeBrain.SLASH
 	match action:
 		CentipedeBrain.SLASH, CentipedeBrain.COMBO, CentipedeBrain.SPIT, CentipedeBrain.ROLL, \
-				CentipedeBrain.CHARGE_ROLL, CentipedeBrain.DASH_LEFT, CentipedeBrain.DASH_RIGHT, CentipedeBrain.DASH_FRONT:
+				CentipedeBrain.CHARGE_ROLL, CentipedeBrain.DASH_LEFT, CentipedeBrain.DASH_RIGHT, CentipedeBrain.DASH_FRONT, CentipedeBrain.STING, CentipedeBrain.GRAB, CentipedeBrain.HUNT:
 			_retarget_commander()
 			_start_move(action)
 		CentipedeBrain.PUSH:
@@ -865,12 +937,21 @@ func _start_move(move: StringName) -> void:
 			spit_cooldown_left = cdata.spit_cooldown
 			_begin_spit()
 		MOVE_ROLL:
-			roll_cooldown_left = cdata.roll_cooldown
+			if _turn_to_poison():
+				return
+			roll_cooldown_left = cdata.white_roll_cooldown if has_grab() else cdata.roll_cooldown
 			_turn_times.clear()
 			_begin_roll()
 		MOVE_CHARGE_ROLL:
 			roll_cooldown_left = cdata.roll_cooldown
 			_begin_charge_roll()
+		MOVE_STING:
+			sting_cooldown_left = cdata.sting_cooldown
+			_begin_sting()
+		MOVE_GRAB:
+			_begin_grab()
+		MOVE_HUNT:
+			_begin_hunt()
 		CentipedeBrain.DASH_LEFT, CentipedeBrain.DASH_RIGHT, CentipedeBrain.DASH_FRONT:
 			_begin_dash(move)
 
@@ -1025,6 +1106,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		return dealt
 	if info.source.is_in_group(&"commander"):
 		_hurt_times.append(_ai_clock)
+	if _is_open_hit(info):
+		flair.sting_burst(_sting_point, false)
 	return dealt
 
 
@@ -1060,8 +1143,8 @@ func build_situation() -> CentipedeBrain.Situation:
 	s.has_objective = not in_hazard_trial and _find_structure_target() != null
 	var appearance := get_moveset_appearance()
 	s.combo_unlocked = appearance >= cdata.combo_unlock_appearance
-	s.spit_unlocked = appearance >= cdata.spit_unlock_appearance
-	s.roll_unlocked = appearance >= cdata.roll_unlock_appearance
+	s.spit_unlocked = appearance >= cdata.spit_unlock_appearance and not has_grab()
+	s.roll_unlocked = appearance >= cdata.roll_unlock_appearance or has_grab()
 	s.charge_roll_unlocked = appearance >= cdata.charge_roll_unlock_appearance
 	s.dash_unlocked = appearance >= cdata.dash_unlock_appearance
 	s.combo_ready = combo_cooldown_left <= 0.0
@@ -1083,6 +1166,9 @@ func build_situation() -> CentipedeBrain.Situation:
 	s.off_angle_deg = absf(rad_to_deg(_yaw_to(cmd)))
 	s.commander_lateral = sin(_yaw_to(cmd))
 	s.in_spit_reach = _in_spit_pool(cmd)
+	s.sting_ready = has_sting() and sting_cooldown_left <= 0.0 and s.distance <= cdata.sting_range
+	s.grab_ready = has_grab() and _grab.may_grab(cmd)
+	s.hunt_ready = has_hunt() and _hunt.may_hunt(cmd)
 	_set_faced_reach(s, cmd)
 	_set_dash_shares(s)
 	s.chase_fortress_share = _chase_fortress_share(cmd)
@@ -1389,6 +1475,14 @@ func _tick_move(delta: float) -> void:
 			_tick_windows()
 		MOVE_SPIT:
 			_tick_spit()
+		MOVE_STING:
+			_tick_sting(step)
+		MOVE_GRAB:
+			_tick_roar_fx(_move_time)
+			_grab.tick(_move_time, step)
+		MOVE_HUNT:
+			_tick_roar_fx(_move_time)
+			_hunt.tick(_move_time, step)
 		MOVE_ROLL, MOVE_CHARGE_ROLL:
 			_tick_roll(delta, step)
 			return
@@ -1402,7 +1496,8 @@ func _tick_move(delta: float) -> void:
 
 ## True for the moves the AI never cuts short: the roll, the charge roll and the dash.
 func _runs_to_its_end() -> bool:
-	return _move == MOVE_ROLL or _move == MOVE_CHARGE_ROLL or _move == MOVE_DASH
+	return _move == MOVE_ROLL or _move == MOVE_CHARGE_ROLL or _move == MOVE_DASH or _move == MOVE_GRAB \
+			or _move == MOVE_HUNT
 
 
 func _has_valid_target() -> bool:
@@ -1456,6 +1551,8 @@ func _recovery_after(finished: StringName, on_structure: bool, real_duration: fl
 			return 0.0
 		MOVE_DASH:
 			return cdata.dash_recovery / speed
+		MOVE_STING:
+			return cdata.sting_recovery / speed
 		MOVE_SLASH:
 			if on_structure:
 				return maxf(cdata.attack_recovery / speed, _get_attack_interval() - real_duration)
@@ -1469,6 +1566,12 @@ func _clear_move_state() -> void:
 	_sfx.end_motion()
 	if flair.is_inside_tree():
 		flair.roll(0.0)
+	if _move == MOVE_STING:
+		_end_sting()
+	elif _move == MOVE_GRAB:
+		_grab.cut()
+	elif _move == MOVE_HUNT:
+		_hunt.cut()
 	_move = &""
 	_move_time = 0.0
 	_windows.clear()
@@ -1487,6 +1590,7 @@ func stop_attack_sequence() -> void:
 	if not _dying:
 		_sfx.stop_move()
 	_strike_owed = false
+	_roll_owed = false
 	_pending_move = &""
 	_recovery_left = 0.0
 	_clear_move_state()
@@ -1512,15 +1616,55 @@ func _end_hazard_stun_anim() -> void:
 	_set_lean(0.0)
 
 
-## The armor break freezes the animation player; show the resting pose instead of a stopped swing.
 func _start_armor_break_transition() -> void:
 	if phase_broken:
 		return
 	super._start_armor_break_transition()
 	_sfx.break_armor()
-	if flair.is_inside_tree():
+
+
+# --- The armour break, staged (StagedBoss) -----------------------------------------------------
+
+func break_style() -> StringName:
+	return BREAKS[flair.variant].STYLE
+
+
+func break_burst_at() -> float:
+	return BREAKS[flair.variant].BURST
+
+
+## The break's own clip; without one, the resting pose instead of a stopped swing.
+func _play_break() -> void:
+	var clip := &""
+	if anim_player != null and _skeleton != null:
+		clip = BreakClips.make(anim_player, _skeleton, break_style(), BREAKS[flair.variant].recipe())
+	if clip == &"":
+		_play_idle(0.1)
+	else:
+		_play_clip(clip, 0.15, 1.0)
+
+
+func _new_break_fx() -> BreakFx:
+	return BREAKS[flair.variant].new()
+
+
+func _break_can_start() -> bool:
+	return _move == &"" and _roar_left <= 0.0
+
+
+func _settle_clip() -> StringName:
+	return CLIP_IDLE
+
+
+## The plates fly as the armour goes, not as it cracks.
+func _burst() -> void:
+	if not armorless and flair.is_inside_tree():
 		flair.break_armor()
-	_play_idle(0.1)
+
+
+## The ribs' shape, for the break's clatter.
+func close_ribs(value: float) -> void:
+	_set_ribs_close(value)
 
 
 func _play_locomotion_anim() -> void:
@@ -1935,16 +2079,314 @@ func _spit_stream_reach(apex: Vector3) -> float:
 
 
 func _spawn_pool() -> void:
-	var pool := POOL_SCENE.instantiate() as PoisonPool
-	pool.setup(self, _scale_attack_damage(cdata.pool_tick_damage), cdata)
 	_sfx.splash()
+	# Where the telegraph was drawn, even if the boss turned since.
+	_drop_pool(_spit_pool_center if _spit_pool_center.is_finite() else _pool_center_world(), cdata)
+
+
+func _drop_pool(at: Vector3, numbers: CentipedeBossData, trail := false) -> void:
+	var pool := POOL_SCENE.instantiate() as PoisonPool
+	pool.trail = trail
+	pool.setup(self, _scale_attack_damage(cdata.pool_tick_damage), numbers)
 	var world := get_tree().current_scene
 	if world == null:
 		world = get_parent()
-	world.add_child(pool)
-	# Where the telegraph was drawn, even if the boss turned since.
-	pool.global_position = _spit_pool_center if _spit_pool_center.is_finite() else _pool_center_world()
+	# In place before it enters: its splash bursts the moment it does.
+	pool.position = (world as Node3D).to_local(at) if world is Node3D else at
 	pool.rotation.y = rotation.y
+	world.add_child(pool)
+
+
+## The pool's numbers with another size and life.
+func _small_pool(radius: float, lifetime: float) -> CentipedeBossData:
+	if not _small_pools.has(radius):
+		var numbers := cdata.duplicate() as CentipedeBossData
+		numbers.pool_radius = radius
+		numbers.pool_lifetime = lifetime
+		numbers.pool_spread_time = 0.4
+		_small_pools[radius] = numbers
+	return _small_pools[radius]
+
+
+# --- Grab (the White Bone) ---------------------------------------------------------------------
+
+func has_grab() -> bool:
+	return spawn_wave > 0 and BossLooks.CENTIPEDES[posmod(get_appearance() - 1, BossLooks.CENTIPEDES.size())] == &"white_bone"
+
+
+func _begin_grab() -> void:
+	_begin_move(MOVE_GRAB, CLIP_ROAR, _grab.begin())
+	_sfx.roar()
+
+
+## The held commander swings at its ribs.
+func struggle() -> void:
+	if _move == MOVE_GRAB:
+		_grab.struggle()
+
+
+# --- Hunt (the Night Blade) --------------------------------------------------------------------
+
+func has_hunt() -> bool:
+	return spawn_wave > 0 and BossLooks.CENTIPEDES[posmod(get_appearance() - 1, BossLooks.CENTIPEDES.size())] == &"night_blade"
+
+
+func _begin_hunt() -> void:
+	_begin_move(MOVE_HUNT, CLIP_ROAR, _hunt.begin())
+	_sfx.roar()
+
+
+# --- Sting (the Stinger's tail) ----------------------------------------------------------------
+
+func has_sting() -> bool:
+	return flair.is_inside_tree() and flair.variant == STINGER
+
+
+func _begin_sting() -> void:
+	_stab = -1
+	_sweep_warned = false
+	_sweep_from = INF
+	_sting_sweeps = phase_broken
+	roll_cooldown_left = minf(roll_cooldown_left, cdata.sting_roll_cooldown)
+	_begin_move(MOVE_STING, CLIP_IDLE, _stuck_until() + STING_HOME_TIME
+			+ (STING_PULL_TIME + cdata.sting_sweep_time if _sting_sweeps else 0.0))
+	_sfx.roar()
+
+
+## On the move's clock: the warning of a stab, and when the sting comes free again.
+func _stab_from(index: int) -> float:
+	var at := 0.0
+	for i in index:
+		at += cdata.sting_leads[i] + cdata.sting_pause
+	return at
+
+
+func _stuck_until() -> float:
+	var last := cdata.sting_leads.size() - 1
+	return _stab_from(last) + cdata.sting_leads[last] + cdata.sting_stuck_time
+
+
+func _tick_sting(step: float) -> void:
+	if _move_time >= _stuck_until():
+		_tick_sting_out(_move_time - _stuck_until())
+		return
+	var last := cdata.sting_leads.size() - 1
+	if _stab < last and _move_time >= _stab_from(_stab + 1):
+		_warn_stab()
+	var into := _move_time - _stab_from(_stab)
+	var lead := cdata.sting_leads[_stab]
+	var snap_at := lead - STING_SNAP
+	if into < snap_at:
+		_draw_sting(into / snap_at, step)
+		return
+	if into < lead:
+		# The whole body goes with it.
+		var share := (into - snap_at) / STING_SNAP
+		_pitch_body(lerpf(REAR_PITCH, LUNGE_PITCH, share))
+		if (_sting_point - flair.sting_root()).slide(Vector3.UP).length() > cdata.sting_near + cdata.sting_lunge:
+			_move_body(_combo_forward() * cdata.sting_lunge * step / STING_SNAP)
+		_aim_sting(lerpf(-1.0, 1.0, share * share))
+		return
+	if not _stab_landed:
+		_land_stab()
+		# The hit may have ended the move.
+		if _move != MOVE_STING:
+			return
+	if _stab < last:
+		var back := smoothstep(lead + 0.08, lead + cdata.sting_pause, into)
+		_pitch_body(lerpf(LUNGE_PITCH, 0.0, back))
+		_aim_sting(lerpf(1.0, 0.0, back))
+		return
+	# Stuck: it hauls at its tail.
+	var haul := absf(sin((into - lead) * 7.0))
+	_pitch_body(lerpf(LUNGE_PITCH, HAUL_PITCH, haul))
+	_aim_sting(1.0)
+	if _stuck_box != null:
+		_stuck_box.global_position = _sting_point + Vector3.UP * STUCK_RADIUS
+	if _sting_sweeps and not _sweep_warned and _move_time >= _stuck_until() + STING_PULL_TIME - cdata.sting_sweep_lead:
+		_sweep_warned = true
+		EventBus.telegraph_started.emit(&"stomp", global_position, cdata.sting_sweep_radius, cdata.sting_sweep_lead / _move_clip_speed)
+
+
+func _warn_stab() -> void:
+	_stab += 1
+	_stab_landed = false
+	_sting_point = _sting_spot()
+	EventBus.telegraph_started.emit(&"poison", _sting_point, cdata.sting_radii[_stab], cdata.sting_leads[_stab] / _move_clip_speed)
+
+
+## Turns to the mark on its feet, then crouches and rears with the tail drawn back.
+func _draw_sting(share: float, step: float) -> void:
+	var yaw := _yaw_to_point(_sting_point)
+	var turn := clampf(yaw, -deg_to_rad(cdata.sting_turn_rate_deg) * step, deg_to_rad(cdata.sting_turn_rate_deg) * step)
+	rotation.y += turn
+	if absf(yaw) > STING_FACING:
+		_animate_turn_in_place(turn, step)
+	elif anim_player != null and anim_player.assigned_animation != CLIP_DASH_CHARGE_FRONT:
+		_turning_in_place = false
+		anim_player.speed_scale = _move_clip_speed * 1.5
+		anim_player.play(CLIP_DASH_CHARGE_FRONT, 0.12)
+	_pitch_body(REAR_PITCH * smoothstep(0.2, 1.0, share))
+	_aim_sting(-smoothstep(0.0, 0.9, share))
+
+
+func _aim_sting(out: float) -> void:
+	flair.sting(_sting_point, out, _head_crest())
+
+
+func _head_crest() -> Vector3:
+	if _skeleton == null:
+		return Vector3.INF
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("Head")).origin \
+			+ Vector3.UP * cdata.body(HEAD_CREST)
+
+
+## Tips the body forward (or back), about its feet.
+func _pitch_body(degrees: float) -> void:
+	if _model != null:
+		_model.rotation.x = deg_to_rad(degrees)
+
+
+## Ahead of a running commander, but only where the body can turn and the tail can arch.
+func _sting_spot() -> Vector3:
+	var root := flair.sting_root()
+	var lead := cdata.sting_leads[_stab]
+	var cmd := _get_valid_commander()
+	var at := lead_commander(cmd, lead / _move_clip_speed, cdata.sting_ahead[_stab]) if cmd != null else current_target.global_position
+	var offset := (at - root).slide(Vector3.UP)
+	if offset.length() < 0.1:
+		offset = _combo_forward()
+	var facing := _combo_forward()
+	var most := deg_to_rad(cdata.sting_turn_rate_deg) * (lead - STING_SNAP) * 0.85
+	var way := facing.rotated(Vector3.UP, clampf(facing.signed_angle_to(offset.normalized(), Vector3.UP), -most, most))
+	var spot := root + way * clampf(offset.length(), cdata.sting_near, cdata.sting_far)
+	spot.y = global_position.y
+	return spot
+
+
+func _land_stab() -> void:
+	_stab_landed = true
+	var heavy := _stab == cdata.sting_leads.size() - 1
+	_pitch_body(LUNGE_PITCH)
+	_aim_sting(1.0)
+	flair.sting_burst(_sting_point, true)
+	_sfx.slash(heavy)
+	_sfx.splash()
+	EventBus.screen_shake_requested.emit(0.35 if heavy else 0.2, &"stomp")
+	_drop_pool(_sting_point + Vector3.UP * 0.012, _small_pool(cdata.sting_pool_radius, cdata.sting_pool_lifetime))
+	if heavy:
+		_open_sting()
+	_sting_shape.radius = cdata.sting_radii[_stab]
+	_sting_shape.height = cdata.spit_hit_height
+	_hit_with_tail(_sting_shape, Transform3D(Basis.IDENTITY, _sting_point + Vector3.UP * _sting_shape.height * 0.5),
+			cdata.sting_damages[_stab], cdata.sting_knockback, [])
+
+
+## Everything the shape touches takes one hit and is slowed; hit holds who had theirs.
+func _hit_with_tail(shape: Shape3D, place: Transform3D, damage: int, knockback: float, hit: Array[Node3D]) -> void:
+	_sting_query.set_exclude([get_rid()])
+	_sting_query.set_shape(shape)
+	var stab := _stab
+	var struck: Array[Node3D] = []
+	for target in _valid_targets(_sting_query.hit(get_world_3d().direct_space_state, place)):
+		if target in hit:
+			continue
+		if _strike_target(target, damage, knockback, true):
+			hit.append(target)
+			struck.append(target)
+			if target.has_method(&"apply_slow_status"):
+				target.call(&"apply_slow_status")
+	move_hit.emit(MOVE_STING, stab, struck)
+
+
+## After the last stab: out of the ground, once round with the tail out when its armour is gone, home.
+func _tick_sting_out(into: float) -> void:
+	_close_sting()
+	_pitch_body(lerpf(LUNGE_PITCH, 0.0, minf(into / STING_PULL_TIME, 1.0)))
+	var spun := into - STING_PULL_TIME
+	if not _sting_sweeps or spun >= cdata.sting_sweep_time:
+		if _sweep_from != INF:
+			rotation.y = _sweep_from
+			_sweep_from = INF
+			_sting_sweeps = false
+			_end_turn_in_place()
+		flair.sting_rest()
+		return
+	flair.sting_trail()
+	if spun < 0.0:
+		return
+	if _sweep_from == INF:
+		_sweep_from = rotation.y
+		_stab = cdata.sting_leads.size()
+		_sweep_hit.clear()
+		# The long way round to the commander: time to see it come.
+		_sweep_way = 1.0 if _yaw_to(current_target) < 0.0 else -1.0
+		_sfx.slash(true)
+		flair.sweep(cdata.sting_sweep_radius)
+		EventBus.screen_shake_requested.emit(0.35, &"stomp")
+	var before := rotation.y
+	var to := _sweep_from + _sweep_way * TAU * spun / cdata.sting_sweep_time
+	var steps := maxi(1, ceili(absf(to - before) / deg_to_rad(9.0)))
+	_sweep_shape.size = Vector3(cdata.sting_sweep_width, cdata.spit_hit_height, cdata.sting_sweep_radius)
+	for i in steps:
+		rotation.y = lerpf(before, to, float(i + 1) / steps)
+		var middle := global_position - _combo_forward() * cdata.sting_sweep_radius * 0.5 + Vector3.UP * cdata.spit_hit_height * 0.5
+		_hit_with_tail(_sweep_shape, Transform3D(Basis(Vector3.UP, rotation.y), middle),
+				cdata.sting_sweep_damage, cdata.sting_sweep_knockback, _sweep_hit)
+		if _move != MOVE_STING:
+			return
+	_animate_turn_in_place(_sweep_way * 0.04, 1.0 / 60.0)
+
+
+## The sting is stuck: it can be hit where it went in.
+func _open_sting() -> void:
+	var hurt_box := get_node_or_null(^"HurtBox")
+	if hurt_box == null or _stuck_box != null:
+		return
+	_stuck_box = CollisionShape3D.new()
+	_stuck_box.name = STUCK_NAME
+	var ball := SphereShape3D.new()
+	ball.radius = STUCK_RADIUS
+	_stuck_box.shape = ball
+	hurt_box.add_child(_stuck_box)
+	_stuck_box.global_position = _sting_point + Vector3.UP * STUCK_RADIUS
+	_collect_hurt_shapes()
+
+
+func _close_sting() -> void:
+	if _stuck_box == null:
+		return
+	_stuck_box.get_parent().remove_child(_stuck_box)
+	_stuck_box.queue_free()
+	_stuck_box = null
+	_collect_hurt_shapes()
+
+
+func _end_sting() -> void:
+	_close_sting()
+	flair.sting_rest()
+	# A warning still on the floor has nothing behind it any more.
+	if _stab >= 0 and not _stab_landed:
+		EventBus.telegraph_cancelled.emit(&"poison", _sting_point)
+	if _sweep_warned and _sting_sweeps and _sweep_from == INF:
+		EventBus.telegraph_cancelled.emit(&"stomp", global_position)
+	_pitch_body(0.0)
+	_turning_in_place = false
+
+
+## A fresh hit of the commander standing at the stuck sting.
+func _is_open_hit(info: DamageInfo) -> bool:
+	if _stuck_box == null or info == null:
+		return false
+	var from := info.source as Node3D
+	if info.is_dot or not info.is_from_commander() or from == null:
+		return false
+	return (from.global_position - _sting_point).slide(Vector3.UP).length() <= cdata.sting_open_radius
+
+
+func get_taken_mult(info: DamageInfo = null) -> float:
+	var mult := super.get_taken_mult(info)
+	return mult * cdata.sting_open_mult if _is_open_hit(info) else mult
 
 
 # --- Roll --------------------------------------------------------------------------------------
@@ -1969,6 +2411,7 @@ func _start_roll_frame(move: StringName) -> void:
 	_roll_distance = 0.0
 	_roll_blocked_time = 0.0
 	_roll_hit.clear()
+	_drag_left = 0
 	_begin_move(move, CLIP_ROAR, _clip_length(CLIP_ROAR))
 	_sfx.roar()
 
@@ -1983,7 +2426,9 @@ func _roll_turn_rate_rad() -> float:
 
 
 func _roll_damage() -> int:
-	return cdata.charge_roll_damage if _roll_charge else cdata.roll_damage
+	if _roll_charge:
+		return cdata.charge_roll_damage
+	return cdata.white_roll_damage if has_grab() else cdata.roll_damage
 
 
 func _enter_roll_phase(phase: RollPhase) -> void:
@@ -2038,7 +2483,6 @@ func _tick_roll(delta: float, step: float) -> void:
 			var slide := maxf(0.001, cdata.roll_end_slide_time)
 			_roll_speed = _roll_end_speed * (1.0 - clampf(_roll_phase_time / slide, 0.0, 1.0))
 			_roll_travel(delta, false)
-			_tick_end_glow()
 			if _roll_phase_time >= _clip_length(CLIP_ROLL_END):
 				_finish_roll()
 	if _fx != null and _roll_phase != RollPhase.ROAR:
@@ -2100,7 +2544,62 @@ func _roll_travel(delta: float, steer: bool) -> void:
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_roll_distance += moved
 	_track_roll_block(moved, wanted, delta)
+	if has_sting():
+		_drag_poison()
 	_roll_hits()
+
+
+## Before a roll the Stinger turns onto one of its pools. True when it has to turn first.
+func _turn_to_poison() -> bool:
+	_roll_mark = _find_poison() if has_sting() else Vector3.INF
+	var turned := _roll_owed
+	_roll_owed = false
+	if turned or not _roll_mark.is_finite():
+		return false
+	var yaw := _yaw_to_point(_roll_mark)
+	if absf(rad_to_deg(yaw)) < MARK_TURN_DEG:
+		return false
+	_roll_owed = true
+	_begin_turn(yaw)
+	return true
+
+
+## The pool that lies closest to the way to the commander, INF when none is worth it.
+func _find_poison() -> Vector3:
+	var best := Vector3.INF
+	var best_off := INF
+	var to_target := _yaw_to(current_target) if _has_valid_target() else 0.0
+	for pool: PoisonPool in get_tree().get_nodes_in_group(PoisonPool.GROUP):
+		var distance := (pool.global_position - global_position).slide(Vector3.UP).length()
+		if pool.trail or pool.time_left() < MARK_LIFE or distance < MARK_RANGE.x or distance > MARK_RANGE.y:
+			continue
+		var off := absf(angle_difference(to_target, _yaw_to_point(pool.global_position)))
+		if off < best_off:
+			best_off = off
+			best = pool.global_position
+	return best
+
+
+## The Stinger rolling through one of its pools drags the poison out behind it.
+func _drag_poison() -> void:
+	if _drag_left <= 0:
+		if _drag_left < 0:
+			return
+		for pool: PoisonPool in get_tree().get_nodes_in_group(PoisonPool.GROUP):
+			if not pool.trail and pool.covers(global_position, cdata.body(cdata.body_box_size.x) * 0.5):
+				_drag_left = cdata.drag_pools
+				_roll_mark = Vector3.INF
+				_drag_next = _roll_distance + cdata.drag_step
+				_sfx.splash()
+				break
+		return
+	if _roll_distance < _drag_next:
+		return
+	_drag_next += cdata.drag_step
+	_drag_left -= 1
+	if _drag_left == 0:
+		_drag_left = -1  # one trail a roll
+	_drop_pool(global_position + Vector3.UP * 0.012, _small_pool(cdata.drag_pool_radius, cdata.drag_pool_lifetime), true)
 
 
 ## True when the boss's next spot is off the navmesh (only checked where there is one).
@@ -2131,7 +2630,14 @@ func _steer_roll(delta: float) -> void:
 		_set_lean_toward(0.0, delta)
 		return
 	var max_step := _roll_turn_rate_rad() * delta
-	var step := clampf(_yaw_to(target), -max_step, max_step)
+	var yaw := _yaw_to(target)
+	if _roll_mark.is_finite():
+		var to_mark := _yaw_to_point(_roll_mark)
+		if absf(to_mark) > PI * 0.5:
+			_roll_mark = Vector3.INF  # missed it
+		else:
+			yaw = to_mark
+	var step := clampf(yaw, -max_step, max_step)
 	rotation.y += step
 	var share := step / maxf(0.0001, max_step)
 	_set_lean_toward(-share * deg_to_rad(cdata.roll_lean_max_deg), delta)
@@ -2186,21 +2692,6 @@ func _roll_throw_direction(target: Node3D) -> Vector3:
 	if lateral.length_squared() < 0.0001:
 		return Vector3.UP.cross(forward).normalized()
 	return lateral.normalized()
-
-
-## The body glows as the roll ends: rises, holds, falls.
-func _tick_end_glow() -> void:
-	if _fx == null:
-		return
-	var rise := maxf(0.001, _fx.body_glow_rise)
-	var glow := 0.0
-	if _roll_phase_time < rise:
-		glow = _roll_phase_time / rise
-	elif _roll_phase_time < rise + _fx.body_glow_hold:
-		glow = 1.0
-	else:
-		glow = 1.0 - (_roll_phase_time - rise - _fx.body_glow_hold) / maxf(0.001, _fx.body_glow_fall)
-	_fx.set_body_glow(clampf(glow, 0.0, 1.0))
 
 
 ## Shows the danger box while the roll runs (its start and loop, where it hits) and fades it out
@@ -2417,6 +2908,8 @@ func _tick_turn() -> void:
 
 func _play_death_anim() -> void:
 	_dying = true
+	_grab.cut()
+	_hunt.cut()
 	_sfx.die()
 	_death_left = cdata.death_duration if cdata != null else 2.0
 	if flair.is_inside_tree():

@@ -4,11 +4,12 @@ extends Node3D
 
 const BOSS := preload("res://entities/enemy/skeletal_centipede.tscn")
 const GRASS: Material = preload("res://art/materials/env_grass.tres")
-const VARIANT_NAMES: Array[String] = ["1. Nọc xanh (wave 10)", "2. Nọc tím (wave 20)", "3. Nọc lửa (wave 30)"]
+const BreakCutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
+const VARIANT_NAMES: Array[String] = ["1. Bạch Cốt (wave 10)", "2. Độc Vĩ (wave 20)", "3. Dạ Đao (wave 30)"]
 const DUMMY_SPEED := 8.0
 const HELP := """1 / 2 / 3: đổi màu        Mũi tên: di chuyển hình nhân
-Q: chém    W: combo    E: phun độc    R: lăn    T: lăn đuổi    Y: lao tới
-B: vỡ giáp    G: nổi điên    K: hạ gục
+Q: chém    W: combo    E: phun độc    R: lăn    T: lăn đuổi    Y: lao tới    U: đâm đuôi (Độc Vĩ), ngoạm (Bạch Cốt), săn đêm (Dạ Đao)    J: chém để vùng ra    H: đánh boss
+B: vỡ giáp    G: nổi điên    K: hạ gục    N: xem cắt cảnh (Esc bỏ qua)
 V: camera gần/xa    Space: làm lại"""
 
 
@@ -50,6 +51,12 @@ class Dummy extends Node3D:
 	func apply_slow_status() -> void:
 		pass
 
+	func grab(_by: Node) -> bool:
+		return true
+
+	func release_grab(_fling := Vector3.ZERO) -> void:
+		pass
+
 
 var _boss: SkeletalCentipede
 var _dummy: Dummy
@@ -58,6 +65,7 @@ var _label: Label
 var _variant := 0
 var _close := false
 var _transition_left := 0.0
+var _note := ""
 
 
 func _ready() -> void:
@@ -65,6 +73,11 @@ func _ready() -> void:
 	add_child(TelegraphFxManager.new())
 	_dummy = Dummy.new()
 	add_child(_dummy)
+	var stage := BreakCutscene.new()
+	stage.add_to_group(StagedBoss.BREAK_STAGE)
+	# What is left of the break plays out, then the boss stands again.
+	stage.finished.connect(func() -> void: _transition_left = 0.6)
+	add_child(stage)
 	_spawn()
 
 
@@ -154,8 +167,19 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	_label.text = "%s%s\n%s\n\nHình nhân đã mất: %d máu" % [VARIANT_NAMES[_variant],
-			"  (đã vỡ giáp)" if is_instance_valid(_boss) and _boss.phase_broken else "", HELP, _dummy.taken]
+	_label.text = "%s%s\n%s\n\nHình nhân đã mất: %d máu\n%s" % [VARIANT_NAMES[_variant],
+			"  (đã vỡ giáp)" if is_instance_valid(_boss) and _boss.phase_broken else "", HELP, _dummy.taken, _note]
+
+
+## The boss's break as a run films it, on a fresh boss with the dummy out of the way: at the armour
+## break, or for the one that comes without armour, as its Enrage shows it.
+func _play_cutscene() -> void:
+	_spawn()
+	_dummy.position = Vector3(-7.0, 0.0, 0.0)
+	if _boss.has_grab():
+		_boss.begin_break()
+	else:
+		_boss._start_armor_break_transition()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -190,6 +214,19 @@ func _act(key: Key) -> void:
 			_start(CentipedeBrain.CHARGE_ROLL)
 		KEY_Y:
 			_start(CentipedeBrain.DASH_FRONT)
+		KEY_U:
+			if _boss.has_sting():
+				_start(CentipedeBrain.STING)
+			elif _boss.has_grab():
+				_start(CentipedeBrain.GRAB)
+			elif _boss.has_hunt():
+				_start(CentipedeBrain.HUNT)
+		KEY_J:
+			_boss.struggle()
+		KEY_H:
+			_note = "Đòn 40 sát thương vào được %d" % _boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, _dummy))
+		KEY_N:
+			_play_cutscene()
 		KEY_G:
 			_boss.enter_enrage()
 		KEY_B:
