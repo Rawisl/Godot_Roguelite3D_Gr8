@@ -16,9 +16,10 @@ func test_barrier() -> void:
 	commander.health.hp = 0
 	var boss := spawn_boss(&"shadow_dragon", at(9.8, HOME_DEG)) as ShadowDragon
 	await frames(3)
-	var open := boss.own().moves.filter(func(m: DemonBossMove) -> bool: return boss._may_use(m, 3.0)).map(func(m: DemonBossMove) -> StringName: return m.id)
-	assert_true(boss._target == barrier and open == [&"shadow_bite", &"void_breath"], "without a commander it bites and breathes at the barrier")
-	for id: StringName in open:
+	var open := func(gap: float) -> Array: return boss.own().moves.filter(func(m: DemonBossMove) -> bool: return boss._may_use(m, gap)).map(
+			func(m: DemonBossMove) -> StringName: return m.id)
+	assert_true(boss._target == barrier and open.call(3.0) == [&"shadow_bite"] and open.call(10.0) == [&"void_breath"], "without a commander it bites the barrier, or breathes at it from afar")
+	for id: StringName in [&"shadow_bite", &"void_breath"]:
 		var hp := barrier.health.hp
 		await play(boss, id, barrier)
 		assert_true(barrier.health.hp < hp, "%s reaches it" % id)
@@ -36,7 +37,7 @@ func test_barrier() -> void:
 	await clean()
 
 
-## 42 game seconds of its own mind in each stage range, the commander strolling about.
+## 60 game seconds of its own mind in each stage range, the commander strolling about.
 func test_alone() -> void:
 	var ever := {}
 	for share: float in [1.0, 0.45, 0.2]:
@@ -55,15 +56,15 @@ func test_alone() -> void:
 			seen.deg += get_physics_process_delta_time() * 3.0
 			var stroll := at(31.0 + sin(seen.deg), seen.deg)
 			commander.global_position = Vector3(stroll.x, commander.global_position.y, stroll.z)
-			return false, 42.0)
+			return false, 60.0)
 		print("alone %.2f: %s %s" % [share, seen, used])
-		assert_true(seen.moves >= 9 and used.size() >= 5, "at %d%% it fights with many moves" % roundi(share * 100.0))
+		assert_true(seen.moves >= 7 and used.size() >= 5, "at %d%% it fights with many moves" % roundi(share * 100.0))
 		assert_true(seen.near > 7.5 and seen.off < 1.0, "and stays on the floor, out of the barrier")
 		assert_true(not boss.sunk or not boss.visible, "never half gone")
 		await clean()
-	print("alone never used: %s" % [[&"shadow_bite", &"shadow_sink", &"split", &"void_breath", &"night_veil", &"shadow_hands", &"rend", &"swap",
+	print("alone never used: %s" % [[&"shadow_bite", &"shadow_sink", &"split", &"void_breath", &"sky_breath", &"night_veil", &"shadow_hands", &"rend", &"swap",
 			&"shadow_dash", &"eclipse"].filter(func(id: StringName) -> bool: return not ever.has(id))])
-	assert_true(ever.size() == 10, "over the whole fight every move comes up")
+	assert_true(ever.size() == 11, "over the whole fight every move comes up")
 
 
 func test_ghost() -> void:

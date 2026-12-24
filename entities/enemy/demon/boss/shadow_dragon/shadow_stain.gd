@@ -5,6 +5,8 @@ extends MeshInstance3D
 
 const SPREAD_TIME := 0.3
 const HEIGHT := 0.06
+## Sheets its picture is laid in, one over the other.
+const SHEETS := 5
 ## How much longer than wide a patch is while it runs.
 const RUN_STRETCH := 1.8
 ## Game seconds the rim of a ring that has closed flares for, and how many times its width.
@@ -29,12 +31,31 @@ var _run_time := 0.0
 var _open_radius := 0.0
 var _close_time := 0.0
 var _rim := 0.0
+## How much longer than wide it lies, and the room its picture has past its reach.
+var _stretch := 1.0
+var _room := 1.0
+
+
+func _enter_tree() -> void:
+	# The flat mesh of the scene only holds the material.
+	if material_override == null and mesh != null:
+		material_override = mesh.surface_get_material(0)
+		mesh = UmbraShapes.shell(SHEETS)
 
 
 ## Starts it. Call it once it is in the tree.
 func spread(radius: float, seconds: float) -> void:
 	_radius = radius
 	_left = seconds
+	var room: Variant = ShaderParams.get_param(self, &"room")
+	_room = room if room != null else 1.0
+	_resize()
+
+
+## Lies drawn out along a way: under a long body, or a spot that is not quite round.
+func lie_along(way: Vector3, stretch: float) -> void:
+	_stretch = stretch
+	rotation.y = atan2(way.x, way.z)
 	_resize()
 
 
@@ -68,6 +89,8 @@ func _physics_process(delta: float) -> void:
 	if _close_time > 0.0:
 		var flare := clampf(1.0 - absf(_age - _close_time) / FLARE_TIME, 0.0, 1.0)
 		ShaderParams.set_param(self, &"rim_width", _rim * lerpf(1.0, FLARE, flare))
+		# A ring made of pieces is whole a little before it has closed.
+		ShaderParams.set_param(self, &"built", minf(_age / (_close_time * 0.9), 1.0))
 	_resize()
 	_tick(delta)
 
@@ -79,8 +102,9 @@ func _tick(_delta: float) -> void:
 
 func _resize() -> void:
 	var width := _radius_now() * 2.0 * clampf(minf(_age, _left) / SPREAD_TIME, 0.05, 1.0)
-	scale = Vector3(width, 1.0, width * (RUN_STRETCH if _run_time > 0.0 else 1.0))
+	scale = Vector3(width * _room, 1.0, width * _room * (RUN_STRETCH if _run_time > 0.0 else _stretch))
 	global_position.y = HEIGHT
+	ShaderParams.set_param(self, &"metres", _radius_now())
 
 
 func _radius_now() -> float:

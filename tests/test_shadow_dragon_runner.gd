@@ -6,7 +6,7 @@ extends DemonBossTest
 
 ## Move -> metres to the commander.
 const MOVES: Dictionary[StringName, float] = {
-	&"shadow_bite": 3.0, &"shadow_sink": 6.0, &"void_breath": 6.0, &"night_veil": 4.0, &"shadow_hands": 6.0,
+	&"shadow_bite": 3.0, &"shadow_sink": 6.0, &"void_breath": 10.0, &"sky_breath": 4.0, &"night_veil": 4.0, &"shadow_hands": 6.0,
 	&"rend": 6.0, &"shadow_dash": 5.0,
 }
 const HOME_DEG := 79.0
