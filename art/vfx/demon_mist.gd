@@ -39,9 +39,18 @@ func pour(mouth: Node3D, offset: Vector3, area: DemonArea, look: DemonFxLook) ->
 	_show()
 
 
+## Turns to where the strip lies now; its end is drawn aside by bend metres. For a breath that sweeps.
+func aim(area: DemonArea, bend: float = 0.0) -> void:
+	global_position = Vector3(area.origin.x, 0.0, area.origin.z)
+	rotation.y = atan2(area.way.x, area.way.z)
+	ShaderParams.set_param(self, &"reach", area.reach)
+	ShaderParams.set_param(self, &"bend", bend)
+
+
 ## Thins out from now on: the breath was cut short.
 func stop() -> void:
-	_age = maxf(_age, run_time + pour_time)
+	# From its own clock on: what is there goes out, however long it was to pour.
+	pour_time = minf(pour_time, maxf(_age - run_time, 0.0))
 
 
 func _process(delta: float) -> void:
