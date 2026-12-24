@@ -4,7 +4,7 @@ extends "res://tests/skill_lab.gd"
 ## change the attack speed, slow the game down, look from the game's own camera, from behind or close up,
 ## draw the area a swing really hits, and see each effect as a phone or a low particle limit shows it.
 ## WASD moves, the mouse aims, the left button attacks, Space dodges, the wheel zooms.
-## 1-6 swords, F the ground slam, R the combo without end, C the camera, Q and E turn the view from behind,
+## 1-6 swords, F the ground slam, G fills the rage of Ma Kiếm, R the combo without end, C the camera, Q and E turn the view from behind,
 ## H the panel. The enemies and the commander are healed as in the skill lab; the crowd dies for good.
 
 ## The game's camera: where it stands from the commander (levels/arena/arena_level.tscn).
@@ -26,6 +26,9 @@ const CROWD: Array[int] = [0, 4, 10, 20]
 const CROWD_RADIUS := 1.1
 const LAST_HIT := 7
 const SPEED_SOURCE := &"sword_lab"
+## The bosses Ma Kiếm can be made to call up, as the picker lists them.
+const BOSSES: Array[String] = ["", "res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn",
+	"res://entities/enemy/necromancer/necromancer.tscn", "res://levels/cave/enemies/units/ice_golem.tscn"]
 const SWORD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 
 var _view := View.GAME
@@ -40,6 +43,8 @@ var _damage := 0
 var _last_damage := 0
 var _was_phone := false
 var _was_limit := 0
+## Only there to remember the boss that Ma Kiếm calls up: it runs no wave.
+var _waves: WaveManager
 
 @onready var _swords: HFlowContainer = %Swords
 @onready var _strikes: HFlowContainer = %Strikes
@@ -51,6 +56,8 @@ var _was_limit := 0
 @onready var _limit_pick: OptionButton = %Limit
 @onready var _crowd_pick: OptionButton = %Crowd
 @onready var _endless_check: CheckButton = %Endless
+@onready var _fight_back: CheckButton = %FightBack
+@onready var _boss_pick: OptionButton = %Boss
 @onready var _numbers: Label = %Numbers
 
 
@@ -104,6 +111,24 @@ func _attack_when_free() -> void:
 	_commander._try_attack()
 
 
+## The next swing of Ma Kiếm calls its dead up.
+func _fill_rage() -> void:
+	_commander._set_sword_rage(_commander.rage_max())
+
+
+## Which boss counts as beaten just now.
+func _set_boss(index: int) -> void:
+	if _waves == null:
+		_waves = WaveManager.new()
+		_waves.set_process(false)
+		_waves.set_physics_process(false)
+		add_child(_waves)
+	_waves.current_wave = 10
+	_waves._beaten_bosses.clear()
+	if index > 0:
+		_waves._beaten_bosses[BOSSES[index]] = {"scene": load(BOSSES[index]), "look": 10}
+
+
 func _apply_attack_speed() -> void:
 	_speed_label.text = "Tốc độ đánh x%.2f" % _attack_speed
 	# The sword's own speed is a share of the same stat, so both together must come to it over this one.
@@ -146,6 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_F:
 			_swing(LAST_HIT)
+		KEY_G:
+			_fill_rage()
 		KEY_R:
 			_endless_check.button_pressed = not _endless_check.button_pressed
 		KEY_C:
@@ -175,13 +202,16 @@ func _build_skill_rows() -> void:
 	_view_pick.item_selected.connect(func(index: int) -> void: _set_view(index as View))
 	_floor_pick.item_selected.connect(_set_floor)
 	_crowd_pick.item_selected.connect(func(_index: int) -> void: _spawn_crowd())
+	_fight_back.toggled.connect(func(_on: bool) -> void: _spawn_crowd())
+	_boss_pick.item_selected.connect(_set_boss)
+	(%FullRage as Button).pressed.connect(_fill_rage)
 	(%CrowdAgain as Button).pressed.connect(_spawn_crowd)
 
 
 func _build_hit_rows() -> void:
 	(%HitArea as CheckButton).toggled.connect(func(on: bool) -> void:
 		_hit_on[&""] = on
-		for tag: StringName in [&"burning_ground", &"frost_nova", &"thunder_bolts"]:
+		for tag: StringName in [&"burning_ground", &"frost_nova", &"thunder_dragon"]:
 			_hit_on[tag] = on)
 	(%Phone as CheckButton).toggled.connect(func(on: bool) -> void:
 		PhoneInput.enabled = on
@@ -241,13 +271,16 @@ func _spawn_crowd() -> void:
 		unit.global_position = DUMMY_SPOT + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0 + ring) * CROWD_RADIUS * (ring + 0.4)
 		unit.spawn_grace = false
 		unit.is_in_spawn_zone = false
-		unit.speed_multiplier = 0.0
+		unit.chase_commander_only = _fight_back.button_pressed
+		unit.speed_multiplier = 1.0 if _fight_back.button_pressed else 0.0
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		_crowd.append(unit)
 
 
 func _steer_dummy() -> void:
 	super()
+	if _fight_back.button_pressed:
+		return
 	for unit in _crowd:
 		if is_instance_valid(unit) and not unit.is_dead:
 			unit.current_target = null

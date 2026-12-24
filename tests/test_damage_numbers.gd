@@ -209,7 +209,7 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 	var fighter := StrongCommander.new()
 	fighter.add_to_group(&"commander")
 	add_child(fighter)
-	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level and weapon")
+	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level")
 	fighter.free()
 	for stand_in in get_tree().get_nodes_in_group(&"_stand_in"):
 		stand_in.remove_from_group(&"_stand_in")
@@ -293,13 +293,10 @@ func _drip_heal(h: HealthComponent) -> void:
 		await get_tree().create_timer(0.6).timeout
 
 
-## A levelled commander whose weapon adds 50%.
+## A levelled commander.
 class StrongCommander extends Node3D:
 	func get_sword_raw_damage() -> float:
-		return 50.0
-
-	func get_weapon_dealt_bonus() -> float:
-		return 0.5
+		return 75.0
 
 
 ## Sets its HP in _ready like Enemy does after the wave scale, above the HealthComponent default of 100.

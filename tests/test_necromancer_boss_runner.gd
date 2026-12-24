@@ -901,7 +901,7 @@ func test_n31_cut_move_takes_its_warning_away() -> void:
 
 func test_n32_stage_1_end_is_no_kill_and_no_target() -> void:
 	var kills := [0]
-	var count_kill := func(_c: Node) -> void: kills[0] += 1
+	var count_kill := func(_c: Node, _by_sword: bool) -> void: kills[0] += 1
 	EventBus.commander_enemy_killed.connect(count_kill)
 	var boss := await _spawn_boss()
 	boss.take_damage(DamageInfo.new(boss.health.max_hp * 2, Enums.DamageType.PHYSICAL, _commander))

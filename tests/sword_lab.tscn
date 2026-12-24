@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://gb185fgx6dar" path="res://tests/skill_lab.tscn" id="1_lab"]
 [ext_resource type="Script" path="res://tests/sword_lab.gd" id="2_swords"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/rage_bar.tscn" id="9_rage"]
 
 [node name="SwordLab" instance=ExtResource("1_lab")]
 script = ExtResource("2_swords")
@@ -68,6 +69,11 @@ text = "Đánh liên tục (R)"
 [node name="Again" type="Button" parent="UI/Panel/Box/Rows/Play"]
 unique_name_in_owner = true
 text = "Cầm lại kiếm"
+
+[node name="FullRage" type="Button" parent="UI/Panel/Box/Rows/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Đầy thanh nộ (G)"
 
 [node name="AttackSpeedLabel" type="Label" parent="UI/Panel/Box/Rows/Play"]
 unique_name_in_owner = true
@@ -178,6 +184,41 @@ popup/item_3/id = 3
 unique_name_in_owner = true
 text = "Thả lại"
 
+[node name="FightBack" type="CheckButton" parent="UI/Panel/Box/Rows/Enemies"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Lính đánh lại"
+
+[node name="BossLabel" type="Label" parent="UI/Panel/Box/Rows/Enemies"]
+layout_mode = 2
+text = "Boss Ma Kiếm gọi lên:"
+
+[node name="Boss" type="OptionButton" parent="UI/Panel/Box/Rows/Enemies"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 5
+popup/item_0/text = "Không có"
+popup/item_0/id = 0
+popup/item_1/text = "Bulwark"
+popup/item_1/id = 1
+popup/item_2/text = "Rết xương"
+popup/item_2/id = 2
+popup/item_3/text = "Necromancer"
+popup/item_3/id = 3
+popup/item_4/text = "Golem băng"
+popup/item_4/id = 4
+
 [node name="Numbers" type="Label" parent="UI/Panel/Box/Rows/Enemies"]
 unique_name_in_owner = true
 text = "Bù nhìn: 0 nhát"
+
+[node name="RageBar" parent="UI" instance=ExtResource("9_rage")]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 24.0
+offset_right = 150.0
+offset_bottom = 116.0
+grow_horizontal = 2

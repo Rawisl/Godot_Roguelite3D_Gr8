@@ -18,8 +18,7 @@ extends Node3D
 ##   never past their own max tilt, and stay flat when min_view_angle is 0; the wave reaches
 ##   min_view_angle and stays clear of the floor, Whirlwind turns about its centre at the middle of
 ##   the commander and its edge never reaches the floor
-## - the colours follow the equipped sword: six palettes, base sword by default and for unknown swords, never
-##   changed under an effect already flying
+## - the colours are the skills' own, the same whichever sword is in hand
 ## - Blade Tempest: the sweeps fade out by the end of the channel or faster when it is cut; the ring
 ##   lasts the whole channel, follows the commander, ends in a moment when the channel is cut, and
 ##   run_started clears it; its waves start narrow 0.3 m out, widen to the ring edge and stop at a wall; Sword Wave itself
@@ -74,12 +73,8 @@ func _ready() -> void:
 	test_sword_wave_shader_rules()
 	await test_particle_budget()
 	await test_run_started_clears()
-	test_palettes_complete()
-	await test_default_palette_is_base()
-	await test_burn_palette_on_both_skills()
-	await test_sword_change_keeps_flying_effect()
-	await test_unknown_sword_uses_base()
-	await test_sword_change_after_readd()
+	test_palette_complete()
+	await test_same_colours_with_every_sword()
 	await test_tilt_toward_low_camera()
 	await test_tempest_cast_plays_burst()
 	await test_tempest_lives_whole_channel()
@@ -466,101 +461,33 @@ func test_run_started_clears() -> void:
 	assert_true(left.is_empty(), "no mesh or particle node is left behind")
 
 
-func test_palettes_complete() -> void:
-	var ids: Array[StringName] = [&"sword_base", &"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
-	var whole := true
-	var seen: Array[String] = []
-	for id in ids:
-		var palette := _fx.palettes.get(id) as SkillPalette
-		if palette == null:
-			whole = false
-			continue
-		var colours: Array[Color] = [palette.core, palette.rim, palette.band, palette.shard, palette.mid, palette.tail, palette.spark]
-		var key := ""
-		for colour in colours:
-			whole = whole and colour.a == 1.0
-			key += colour.to_html(false)
-		for other in colours.size() - 1:
-			whole = whole and colours[other] != colours[other + 1]
-		seen.append(key)
-	assert_true(whole and _fx.palettes.size() == ids.size(), "every sword has a palette of seven colours")
-	var unique := {}
-	for key in seen:
-		unique[key] = true
-	assert_true(seen.size() == ids.size() and unique.size() == ids.size(), "the six palettes differ from each other")
+func test_palette_complete() -> void:
+	var palette := _fx.palette
+	var colours: Array[Color] = [palette.core, palette.rim, palette.band, palette.shard, palette.mid, palette.tail, palette.spark]
+	var whole := colours.all(func(colour: Color) -> bool: return colour.a == 1.0)
+	for i in colours.size() - 1:
+		whole = whole and colours[i] != colours[i + 1]
+	assert_true(whole, "the skills have a palette of seven colours")
 
 
-func test_default_palette_is_base() -> void:
-	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
-	await _frames(1)
-	var base := _fx.palettes[&"sword_base"] as SkillPalette
-	assert_true(_mesh_colours_match(_fx.get_effect_mesh(&"whirlwind"), base), "before any sword is announced the base sword colours are used")
-	await _clear()
-
-
-func test_burn_palette_on_both_skills() -> void:
-	var burn := _fx.palettes[&"burn"] as SkillPalette
-	EventBus.weapon_equipped.emit(&"burn")
-	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
-	_aim(Vector3.LEFT)
-	_cast(&"sword_wave", _commander.global_position, 0.0)
-	await _frames(1)
-	var ring_ok := _mesh_colours_match(_fx.get_effect_mesh(&"whirlwind"), burn)
-	for sweep in _fx.get_whirlwind_sweeps():
-		ring_ok = ring_ok and _mesh_colours_match(sweep, burn)
-	assert_true(ring_ok, "after equipping burn the Whirlwind uses the burn colours")
-	assert_true(_mesh_colours_match(_fx.get_effect_mesh(&"sword_wave"), burn), "after equipping burn the Sword Wave uses the burn colours")
-	var whirl_sparks := _fx.get_effect_particles(&"whirlwind")
-	var wave_sparks := _fx.get_effect_particles(&"sword_wave")
-	assert_true(whirl_sparks != null and whirl_sparks.color_ramp.get_color(0).is_equal_approx(burn.spark), "the Whirlwind sparks have the burn spark colour")
-	assert_true(wave_sparks != null and wave_sparks.color_ramp.get_color(0).is_equal_approx(burn.spark), "the Sword Wave sparks have the burn spark colour")
-	assert_true(_fx.whirlwind_material.get_shader_parameter(&"core_color") != burn.core, "the shared source material is not recoloured")
+func test_same_colours_with_every_sword() -> void:
+	var own := _fx.palette
+	for sword: StringName in [&"sword_base", &"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]:
+		EventBus.weapon_equipped.emit(sword)
+		_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
+		_aim(Vector3.LEFT)
+		_cast(&"sword_wave", _commander.global_position, 0.0)
+		await _frames(1)
+		var same := _mesh_colours_match(_fx.get_effect_mesh(&"whirlwind"), own) and _mesh_colours_match(_fx.get_effect_mesh(&"sword_wave"), own)
+		for sweep in _fx.get_whirlwind_sweeps():
+			same = same and _mesh_colours_match(sweep, own)
+		for skill: StringName in [&"whirlwind", &"sword_wave"]:
+			var sparks := _fx.get_effect_particles(skill)
+			same = same and sparks != null and sparks.color_ramp.get_color(0).is_equal_approx(own.spark)
+		assert_true(same, "%s in hand: Whirlwind and Sword Wave keep the skills' own colours" % sword)
+		await _clear()
+	assert_true(_fx.whirlwind_material.get_shader_parameter(&"core_color") != own.core, "the shared source material is not recoloured")
 	EventBus.weapon_equipped.emit(&"sword_base")
-	await _clear()
-
-
-func test_sword_change_keeps_flying_effect() -> void:
-	var base := _fx.palettes[&"sword_base"] as SkillPalette
-	_aim(Vector3.LEFT)
-	_cast(&"sword_wave", _commander.global_position, 0.0)
-	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
-	await _frames(1)
-	var wave := _fx.get_effect_mesh(&"sword_wave")
-	var whirl := _fx.get_effect_mesh(&"whirlwind")
-	EventBus.weapon_equipped.emit(&"swift")
-	await _frames(2)
-	assert_true(_mesh_colours_match(wave, base) and _mesh_colours_match(whirl, base), "changing sword does not recolour an effect already flying")
-	_cast(&"sword_wave", _commander.global_position, 0.0)
-	await _frames(1)
-	assert_true(_mesh_colours_match(_fx.get_effect_mesh(&"sword_wave"), _fx.palettes[&"swift"]), "the next cast uses the new sword colours")
-	EventBus.weapon_equipped.emit(&"sword_base")
-	await _clear()
-
-
-func test_unknown_sword_uses_base() -> void:
-	var base := _fx.palettes[&"sword_base"] as SkillPalette
-	EventBus.weapon_equipped.emit(&"no_such_sword")
-	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
-	await _frames(1)
-	assert_true(_mesh_colours_match(_fx.get_effect_mesh(&"whirlwind"), base), "a sword with no palette falls back to the base sword colours")
-	var sparks := _fx.get_effect_particles(&"whirlwind")
-	assert_true(sparks != null and sparks.color_ramp.get_color(0).is_equal_approx(base.spark), "its sparks use the base spark colour")
-	EventBus.weapon_equipped.emit(&"sword_base")
-	await _clear()
-
-
-func test_sword_change_after_readd() -> void:
-	var parent := _fx.get_parent()
-	parent.remove_child(_fx)
-	parent.add_child(_fx)
-	EventBus.weapon_equipped.emit(&"swift")
-	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
-	await _frames(1)
-	var swift := _fx.palettes[&"swift"] as SkillPalette
-	assert_true(_mesh_colours_match(_fx.get_effect_mesh(&"whirlwind"), swift),
-		"a manager taken out of the tree and added back still follows the sword change")
-	EventBus.weapon_equipped.emit(&"sword_base")
-	await _clear()
 #endregion
 
 

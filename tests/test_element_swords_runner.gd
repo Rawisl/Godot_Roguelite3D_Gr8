@@ -4,7 +4,7 @@ extends Node
 ## follow the blade like the fire sword's (test_fire_sword_runner), a swing that hits shows and sounds different
 ## from a miss, their last blows start as the blade lands and stay there, and the blade itself hits what the plain
 ## sword's does. Beside that the ice sword's last blow freezes the enemies round the commander (FrostNova, IceBlock),
-## the lightning sword's calls bolts down on them (ThunderBolts), and each of its swings opens one chain.
+## the lightning sword's lets a dragon loose (ThunderDragon), and each of its swings opens one chain.
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
@@ -13,7 +13,6 @@ const SLAMS := {&"frost": "FrostBurst", &"chain_lightning": "ThunderStrike"}
 const LAST := 7
 const FROST := preload("res://data/weapons/frost.tres")
 const THUNDER := preload("res://data/weapons/chain_lightning.tres")
-var _floor_time: float = SwordFx.DATA.get_meta(&"floor_time")
 ## Metres the band's edge may lie beside the line of the blade.
 const SIDEWAYS := 0.15
 ## Milliseconds the test waits for a swing or an effect to end before it calls that a failure.
@@ -44,15 +43,19 @@ func _ready() -> void:
 		await test_reduce_flash_and_phone(sword)
 	print("\n[shapes]")
 	test_ice_burst()
-	test_thunder_ring()
+	test_thunder_strike()
 	await test_ice_cover()
 	print("\n[freeze]")
 	await test_last_blow_freezes()
 	await test_ice_block()
-	print("\n[bolts and chain]")
-	await test_bolts_strike()
-	await test_bolts_seek_enemies()
+	print("\n[dragon and chain]")
+	await test_dragon_hunts()
+	await test_dragon_touch()
+	await test_column_radius()
+	test_dragon_slides()
+	await test_one_dragon_and_its_price()
 	await test_chain_every_swing()
+	await test_skills_go_without()
 	await test_only_their_last_blows()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -131,9 +134,9 @@ func test_swords_change_hands() -> void:
 	var first: SwordFx = commander._sword_fx
 	commander._apply_weapon(&"frost")
 	assert_true(commander._sword_fx == first and is_instance_valid(first.blade), "Taking the same sword again keeps them, on the new blade")
-	commander._apply_weapon(&"swift")
+	commander._apply_weapon(&"sword_base")
 	await get_tree().process_frame
-	assert_true(commander._sword_fx == null and not is_instance_valid(first) and commander._combo_trail.plain_cuts, "Lưu Vân takes them away again")
+	assert_true(commander._sword_fx == null and not is_instance_valid(first) and commander._combo_trail.plain_cuts, "The plain sword takes them away again")
 	commander.free()
 
 
@@ -152,6 +155,9 @@ func test_cuts_follow_the_blade(sword: StringName) -> void:
 			var off := cut.edge_now() - guard
 			off_by.append((off - along * off.dot(along)).length())
 			short_by[0] = maxf(short_by[0], guard.distance_to(fx.blade.tip()) - off.dot(along)))
+		if hit == LAST and not fx._paths[fx.last_clip].has("tip"):
+			assert_true(off_by.is_empty(), "The last blow goes straight down and cuts nothing in the air")
+			continue
 		off_by.sort()
 		# Where the slam's clip is moved on between two frames, the arm's pose may be one frame behind it.
 		var worst: float = off_by[-2] if off_by.size() > 1 else INF
@@ -164,6 +170,7 @@ func test_cuts_follow_the_blade(sword: StringName) -> void:
 func test_last_blow(sword: StringName) -> void:
 	var commander := await _commander(sword)
 	var fx: SwordFx = commander._sword_fx
+	var lands: float = fx.player.get_animation(fx.last_clip).get_meta(&"floor_time")
 	var seen := {"glint": -1.0, "slam": -1.0, "sound": false}
 	await _swing(commander, LAST, func() -> void:
 		if seen.glint < 0.0 and fx._glint.is_playing():
@@ -172,7 +179,7 @@ func test_last_blow(sword: StringName) -> void:
 			seen.slam = fx.player.current_animation_position
 			seen.sound = fx._slam_audio.playing)
 	assert_true(seen.glint >= 0.0 and seen.glint < 0.12, "Something gathers as the sword goes up (%.2f s into the clip)" % seen.glint)
-	assert_true(absf(seen.slam - _floor_time) < 0.06, "The slam starts as the blade meets the ground (%.2f s, the ground at %.2f)" % [seen.slam, _floor_time])
+	assert_true(absf(seen.slam - lands) < 0.06, "The slam starts as the blade meets the ground (%.2f s, the ground at %.2f)" % [seen.slam, lands])
 	assert_true(seen.sound, "and is heard then")
 	var slam := _slam_of(fx)
 	assert_true(slam != null and slam.get_script().get_global_name() == SLAMS[sword], "It is a %s" % SLAMS[sword])
@@ -235,14 +242,18 @@ func test_broken_off(sword: StringName) -> void:
 	commander.free()
 
 
+## The ice sword is a greatsword: it reaches further, and its fan is broader.
 func test_hits_like_the_plain_sword(sword: StringName) -> void:
+	if sword == &"frost":
+		await test_greatsword_reach()
+		return
 	var seen: Array[Array] = []
 	for held: StringName in [&"sword_base", sword]:
 		var commander := await _commander(held)
 		commander.aim_dir = Vector3.FORWARD
 		var queries: Array[String] = []
 		HitboxQuery.observer = func(tag: StringName, shapes: Array, xform: Transform3D, _mask: int = 0) -> void:
-			if tag == &"frost_nova" or tag == &"thunder_bolts":
+			if tag == &"frost_nova" or tag == &"thunder_dragon":
 				return
 			for shape: Shape3D in shapes:
 				queries.append("%s %s" % [shape.get_debug_mesh().get_aabb().size.snappedf(0.01), xform.basis.z.snappedf(0.01)])
@@ -252,6 +263,34 @@ func test_hits_like_the_plain_sword(sword: StringName) -> void:
 		seen.append(queries)
 		commander.free()
 	assert_true(not seen[0].is_empty() and seen[0] == seen[1], "The blade of the last blow hits the same area as the plain sword's, once")
+
+
+func test_greatsword_reach() -> void:
+	var commander := await _commander(&"frost")
+	commander.aim_dir = Vector3.FORWARD
+	var crowd: Array[Enemy] = []
+	for i in 7:
+		crowd.append(_dummy(commander.global_position + Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(-54.0 + i * 18.0)) * (2.2 if i == 3 else 2.6)))
+	await _settle()
+	# It strikes at the middle one, which stands nearest.
+	await _swing(commander, 2)
+	var hurt := crowd.filter(func(enemy: Enemy) -> bool: return _lost(enemy) > 0).size()
+	assert_true(hurt == crowd.size(), "One swing hits all %d of a crowd standing 2.6 m off in a half circle (%d)" % [crowd.size(), hurt])
+	commander._start_attack(3)
+	var heavy: float = commander._attack_timer
+	commander._end_attack()
+	commander._apply_weapon(&"sword_base")
+	commander._start_attack(3)
+	assert_true(heavy > commander._attack_timer * 1.35, "but its swings come slower than the plain sword's (%.2f s, not %.2f)" % [heavy, commander._attack_timer])
+	commander._end_attack()
+	commander._apply_weapon(&"frost")
+	var blows: Array[int] = [1]
+	while blows[-1] != LAST and blows.size() < 9:
+		blows.append(commander._hit_after(blows[-1]))
+	assert_true(blows == [1, 2, 3, 4, 5, LAST], "Five swings, then the last blow %s" % [blows])
+	for enemy in crowd:
+		enemy.free()
+	commander.free()
 
 
 func test_reduce_flash_and_phone(sword: StringName) -> void:
@@ -300,22 +339,14 @@ func test_ice_burst() -> void:
 	burst.free()
 
 
-func test_thunder_ring() -> void:
+func test_thunder_strike() -> void:
 	var strike := (load("res://art/vfx/thunder_sword/thunder_strike.tscn") as PackedScene).instantiate() as ThunderStrike
 	add_child(strike)
 	var ahead: Vector3 = SwordFx.DATA.get_meta(&"floor_point")
-	strike.launch(Vector3(0, 0, -ahead.z * 0.6), Vector3.FORWARD, 0.0, 1.0)
-	assert_true(strike.global_position.length() < 0.01, "The ring of lightning lies round the commander")
-	var feet := strike.feet()
-	var gaps: Array[float] = []
-	for i in feet.size():
-		gaps.append(rad_to_deg(feet[i].angle_to(feet[(i + 1) % feet.size()])))
-	assert_true(feet.size() == 8 and gaps.all(func(gap: float) -> bool: return absf(gap - 45.0) < 0.5), "Eight columns, 45 degrees apart, where nobody says where they strike")
-	strike.places = PackedVector3Array([Vector3(3, 0, 1), Vector3(-2, 0, -4)])
-	strike.launch(Vector3(0, 0, -ahead.z * 0.6), Vector3.FORWARD, 5.0, 1.0)
-	var stand := strike.feet()
-	assert_true(stand.size() == 2 and (strike.global_transform * stand[0]).distance_to(Vector3(3, 0, 1)) < 0.01 and (strike.global_transform * stand[1]).distance_to(Vector3(-2, 0, -4)) < 0.01,
-			"else they stand where the bolts hurt")
+	strike.launch(Vector3(1, 0, 2 - ahead.z * 0.6), Vector3.FORWARD, 0.0, 1.0)
+	assert_true(strike.global_position.distance_to(Vector3(1, 0, 2 - ahead.z)) < 0.01 and strike.is_playing(), "The ground is marked where the sword struck it")
+	strike._process(strike.life + 0.1)
+	assert_true(not strike.is_playing() and not strike.visible, "and the mark goes out")
 	strike.free()
 
 
@@ -404,54 +435,194 @@ func test_ice_block() -> void:
 	block.free()
 
 
-func test_bolts_strike() -> void:
-	var commander := await _commander(&"chain_lightning")
+## The dragon of a lightning sword's last blow, with nobody ticking it and its columns but the test.
+func _call_dragon(commander: CharacterBody3D) -> ThunderDragon:
 	commander._attack_strike_dir = Vector3.FORWARD
-	var area: float = THUNDER.get_param(&"bolt_area")
-	var close := _dummy(Vector3(0, 0, -area * ThunderBolts.RING))
-	var beside := _dummy(close.position + Vector3(0.9, 0, 0))
-	var outside := _dummy(Vector3(area + 3.0, 0, 0))
+	commander._slam_ground(20.0)
+	var dragon := commander._thunder_dragon as ThunderDragon
+	_hold(dragon)
+	return dragon
+
+
+func _hold(dragon: ThunderDragon) -> void:
+	dragon.set_physics_process(false)
+	dragon._bolts.set_physics_process(false)
+
+
+func _tick(dragon: ThunderDragon) -> void:
+	dragon.tick(1.0 / 60.0)
+	dragon._bolts.tick(1.0 / 60.0)
+	_hold(dragon)
+
+
+func test_dragon_hunts() -> void:
+	var commander := await _commander(&"chain_lightning")
+	var grunt := _dummy(Vector3(0, 0, -7))
+	var other := _dummy(Vector3(5, 0, -2))
+	var boss := _dummy(Vector3(-6, 0, 1))
+	boss.data = BossData.new()
 	await _settle()
-	var hits: Array[DamageInfo] = []
-	for enemy: Enemy in [close, beside]:
-		enemy.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void: hits.append(info))
-	var raw: float = commander._get_sword_raw_damage()
-	commander._slam_ground(raw)
-	var bolts := commander._thunder_bolts as ThunderBolts
-	bolts.set_physics_process(false)
-	bolts.tick(ThunderBolts.LAND_TIME * 0.5)
-	assert_true(_lost(close) == 0, "Nothing hurts before the bolts are down")
-	bolts.tick(ThunderBolts.LAND_TIME)
-	var one := raw * THUNDER.get_param(&"bolt_damage_pct")
-	assert_true(absf(_lost(close) - one) <= 1.0 and absf(_lost(beside) - one) <= 1.0, "Each enemy a bolt touches takes %d%% of the sword's damage once (%d and %d of %d)" % [roundi(THUNDER.get_param(&"bolt_damage_pct") * 100.0), _lost(close), _lost(beside), raw])
-	assert_true(_lost(outside) == 0, "One outside the ring takes none")
-	assert_true(hits.size() == 2 and hits.all(func(info: DamageInfo) -> bool: return info.is_weapon_effect and info.is_area and info.is_from_commander() and info.poise_damage == 0), "They are the weapon's own effect: no stagger, no chain")
-	bolts.tick(ThunderBolts.LAND_TIME)
-	assert_true(hits.size() == 2 and bolts._due.is_empty(), "and strike once")
-	for enemy: Enemy in [close, beside, outside]:
+	var hits: Dictionary[Enemy, Array] = {}
+	for enemy: Enemy in [grunt, other, boss]:
+		hits[enemy] = []
+		enemy.health.damaged.connect(func(amount: int, info: DamageInfo) -> void:
+			hits[enemy].append([amount, info])
+			enemy.health.hp = enemy.health.max_hp)
+	var dragon := _call_dragon(commander)
+	assert_true(dragon.is_out() and dragon._look.visible, "The last blow lets the dragon loose")
+	var time: float = THUNDER.get_param(&"dragon_time")
+	assert_true(is_equal_approx(time, 15.0), "for 15 seconds")
+	var fastest := 0.0
+	var tightest := INF
+	for i in roundi((time - 0.05) * 60.0):
+		_tick(dragon)
+		fastest = maxf(fastest, dragon._speed)
+		if absf(dragon._turning) > 0.1:
+			tightest = minf(tightest, dragon._speed / absf(dragon._turning))
+	assert_true(dragon.is_out(), "It is still there just before they are over")
+	assert_true(hits.values().all(func(each: Array) -> bool: return each.size() >= 2), "It goes for every enemy again and again by itself (%d, %d and %d columns)" % [hits[grunt].size(), hits[other].size(), hits[boss].size()])
+	var share: float = THUNDER.get_param(&"bolt_damage_pct")
+	var hit := DamageInfo.outgoing(commander.get_sword_raw_damage() * share, commander.get_sword_dealt_mult(), THUNDER.damage_type, commander)
+	assert_true(hits.values().all(func(each: Array) -> bool: return each.all(func(one: Array) -> bool: return one[1].amount == hit.amount and not one[1].is_true)), "Each column has %d%% of a swing's damage, for bosses too" % roundi(share * 100.0))
+	assert_true(hits[grunt].all(func(one: Array) -> bool: return one[1].is_weapon_effect and one[1].is_area and one[1].is_from_commander() and one[1].poise_damage == 0), "It is the weapon's own effect: no stagger, no chain")
+	assert_true(fastest > dragon.call_speed * 1.3 and fastest <= dragon.top_speed, "It gathers speed on its way (%.0f m/s at most)" % fastest)
+	assert_true(tightest > dragon.turn_circle * 0.95, "and comes round in a wide bow, never tighter than %.1f m" % tightest)
+	for i in 60:
+		_tick(dragon)
+	assert_true(not dragon.is_out() and not dragon._look.visible, "Then it is gone")
+	var rest: float = THUNDER.get_param(&"dragon_cooldown")
+	assert_true(is_equal_approx(rest, 15.0) and dragon.rest_left() > rest - 1.0, "and the sword rests for 15 seconds")
+	assert_true(not dragon.call_out(Vector3.ZERO, Vector3.FORWARD, THUNDER, commander), "in which a last blow calls none")
+	for i in roundi(rest * 60.0):
+		_tick(dragon)
+	assert_true(dragon.call_out(Vector3.ZERO, Vector3.FORWARD, THUNDER, commander), "After them it calls the next one")
+	for enemy: Enemy in [grunt, other, boss]:
 		enemy.free()
 	commander.free()
 
 
-func test_bolts_seek_enemies() -> void:
+## An enemy the dragon touches: a column at once, the next only after it was out of it, or after a second in it.
+func test_dragon_touch() -> void:
 	var commander := await _commander(&"chain_lightning")
-	commander._attack_strike_dir = Vector3.FORWARD
-	var area: float = THUNDER.get_param(&"bolt_area")
-	var ring := area * ThunderBolts.RING
-	var off := _dummy(Vector3(1.1, 0, -ring))
+	var enemy := _dummy(Vector3(0, 0, -20))
 	await _settle()
-	var middle := commander.global_position
-	commander._slam_ground(20.0)
-	var strike := _slam_of(commander._sword_fx) as ThunderStrike
-	var places := strike.places
-	assert_true(places.size() == roundi(THUNDER.get_param(&"bolt_count")) and places.size() >= 7, "%d bolts come down" % places.size())
-	var on_it := Array(places).filter(func(place: Vector3) -> bool: return Vector2(place.x - off.position.x, place.z - off.position.z).length() < 0.01)
-	assert_true(on_it.size() == 1, "One of them, and only one, turns aside onto an enemy near its place")
-	assert_true(Array(places).all(func(place: Vector3) -> bool: return Vector2(place.x - middle.x, place.z - middle.z).length() < area + 0.5), "All of them strike within %.0f m" % area)
-	var others := Array(places).filter(func(place: Vector3) -> bool: return absf(Vector2(place.x - middle.x, place.z - middle.z).length() - ring) < 0.05)
-	assert_true(others.size() == places.size() - 1, "and the rest keep to the ring")
-	off.free()
+	var dragon := _call_dragon(commander)
+	var calls := {"at": []}
+	var ticks := {"now": 0}
+	var stand := func(at: Vector3, seconds: float) -> void:
+		for i in roundi(seconds * 60.0):
+			ticks.now += 1
+			dragon.spine.begin(at, Vector3.FORWARD)
+			var before := dragon._bolts._due.size()
+			dragon._touch(1.0 / 60.0)
+			if dragon._bolts._due.size() > before:
+				calls.at.append(ticks.now / 60.0)
+	dragon._bolts._due.clear()
+	stand.call(Vector3(0, 1.2, -20), 0.9)
+	assert_true(calls.at.size() == 1 and calls.at[0] < 0.1, "An enemy it touches is struck at once, and only once (%s)" % [calls.at])
+	stand.call(Vector3(0, 1.2, -20), 0.3)
+	assert_true(calls.at.size() == 2 and absf(calls.at[1] - calls.at[0] - THUNDER.get_param(&"bolt_again")) < 0.1, "After a second in the dragon it is struck again (%s)" % [calls.at])
+	stand.call(Vector3(9, 1.2, -20), 0.3)
+	stand.call(Vector3(0, 1.2, -20), 0.2)
+	assert_true(calls.at.size() == 3, "and at once when it was out of it (%s)" % [calls.at])
+	# The body behind the head strikes as well.
+	dragon._bolts._due.clear()
+	dragon._touched.clear()
+	dragon.spine.begin(Vector3(0, 1.2, -16), Vector3.FORWARD)
+	for i in 80:
+		dragon.spine.add(Vector3(0, 1.2, -16.0 - i * 0.1), Vector3.FORWARD, 0.0, 1.0)
+	dragon._touch(1.0)
+	assert_true(dragon._bolts._due.size() == 1, "The body touches it as the head does")
+	enemy.free()
 	commander.free()
+
+
+## A column hurts everybody within its radius; two that overlap both do.
+func test_column_radius() -> void:
+	var commander := await _commander(&"chain_lightning")
+	var radius: float = THUNDER.get_param(&"bolt_radius")
+	var bomb := (load("res://data/skills/firebomb.tres") as SkillData).values[&"radius"]
+	assert_true(radius < bomb[0] and radius > bomb[0] * 0.8, "A column reaches a little less far than the fire bomb (%.1f and %.1f m)" % [radius, bomb[0]])
+	var struck := _dummy(Vector3(0, 0, -20))
+	var near := _dummy(Vector3(radius - 0.4, 0, -20))
+	var far := _dummy(Vector3(-radius - 1.2, 0, -20))
+	await _settle()
+	var hits: Dictionary[Enemy, int] = {struck: 0, near: 0, far: 0}
+	for enemy: Enemy in hits.keys():
+		enemy.health.damaged.connect(func(_amount: int, _info: DamageInfo) -> void: hits[enemy] += 1)
+	var dragon := _call_dragon(commander)
+	for enemy: Enemy in [struck, near]:
+		dragon._strike(enemy, enemy.global_position)
+	assert_true(hits[struck] == 0, "It takes a moment to come down")
+	for i in 6:
+		dragon._bolts.tick(1.0 / 60.0)
+	assert_true(hits[struck] == 2 and hits[near] == 2, "Enemies that stand close are hurt by each other's columns too")
+	assert_true(hits[far] == 0, "One that stands off is not")
+	assert_true(dragon._bolts._looks.filter(func(look: ThunderColumn) -> bool: return look.is_playing()).size() == 2, "Each has a column of its own")
+	for enemy: Enemy in hits.keys():
+		enemy.free()
+	commander.free()
+
+
+func test_dragon_slides() -> void:
+	var dragon := commander_dragon()
+	var near := dragon.slide_length(3.0)
+	var far := dragon.slide_length(10.0)
+	assert_true(near >= dragon.least_slide and far > near * 2.0, "The further off the enemy was, the further it slides on behind it (%.1f m after 3 m, %.1f after 10)" % [near, far])
+	assert_true(dragon.slide_length(100.0) <= dragon.longest_slide, "but never further than %.0f m" % dragon.longest_slide)
+	dragon.free()
+
+
+func commander_dragon() -> ThunderDragon:
+	var dragon := (load("res://art/vfx/thunder_sword/thunder_dragon.tscn") as PackedScene).instantiate() as ThunderDragon
+	add_child(dragon)
+	return dragon
+
+
+func test_one_dragon_and_its_price() -> void:
+	var run_state := RunState.new()
+	add_child(run_state)
+	run_state.owned_weapons.append(&"chain_lightning")
+	run_state.equipped_weapon = &"chain_lightning"
+	var commander := await _commander(&"chain_lightning")
+	commander.aim_dir = Vector3.FORWARD
+	var struck := _dummy(Vector3(-0.2, 0, -1.4))
+	await _settle()
+	var full := run_state.get_durability(&"chain_lightning")
+	await _swing(commander, LAST)
+	var called := full - run_state.get_durability(&"chain_lightning")
+	var dragon := commander._thunder_dragon as ThunderDragon
+	assert_true(dragon != null and dragon.is_out(), "A last blow calls it")
+	assert_true(called == 3, "which wears the sword as much as three kills (%d)" % called)
+	full = run_state.get_durability(&"chain_lightning")
+	await _swing(commander, LAST)
+	var again := full - run_state.get_durability(&"chain_lightning")
+	assert_true(commander.find_children("*", "ThunderDragon", true, false).size() == 1, "There is only ever one of them")
+	assert_true(again == 0, "and a last blow that calls none wears it no more than any swing (%d)" % again)
+	struck.free()
+	commander.free()
+	run_state.free()
+
+
+## The hits of a skill carry nothing of the sword in hand.
+func test_skills_go_without() -> void:
+	for sword: StringName in [&"frost", &"chain_lightning", &"burn"]:
+		var run_state := RunState.new()
+		add_child(run_state)
+		var commander := await _commander(sword)
+		var struck := _dummy(Vector3(0.0, 0, -1.3))
+		await _settle()
+		var other := {"hits": 0}
+		struck.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+			if info.is_weapon_effect:
+				other.hits += 1)
+		struck.take_damage(DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.PHYSICAL, commander, Vector3.FORWARD))
+		assert_true(other.hits == 0 and struck.burn_timer == 0.0 and is_equal_approx(struck.get_slow_factor(), 1.0), "%s in hand: a skill's hit does not slow, burn or chain" % sword)
+		struck.take_damage(DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+		assert_true(other.hits > 0 or struck.burn_timer > 0.0 or struck.get_slow_factor() < 1.0, "and one of the sword does")
+		struck.free()
+		commander.free()
+		run_state.free()
 
 
 func test_chain_every_swing() -> void:
@@ -477,13 +648,6 @@ func test_chain_every_swing() -> void:
 		opened.append(chains.all)
 	assert_true(opened[0] > 0 and opened[0] <= roundi(THUNDER.get_param(&"chain_max_targets")), "A swing that hits two enemies opens one chain (%d hits of lightning)" % opened[0])
 	assert_true(opened[1] == opened[0], "and so does the next one right after it, without waiting (%d)" % opened[1])
-	assert_true(commander.can_start_weapon_chain(), "The skills' cool-down is left alone")
-	var hit := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander)
-	chains.all = 0
-	commander.on_weapon_hit(struck, hit)
-	var first: int = chains.all
-	commander.on_weapon_hit(struck, hit)
-	assert_true(first > 0 and chains.all == first and not commander.can_start_weapon_chain(), "A skill's hit opens one and then waits, as before (%d)" % first)
 	for enemy: Enemy in [struck, also, behind]:
 		enemy.free()
 	commander.free()
@@ -494,7 +658,7 @@ func test_only_their_last_blows() -> void:
 	for sword in SWORDS:
 		var commander := await _commander(sword)
 		await _swing(commander, 3)
-		assert_true(commander._frost_nova == null and commander._thunder_bolts == null, "%s: the lighter swings neither freeze nor call bolts" % sword)
+		assert_true(commander._frost_nova == null and commander._thunder_dragon == null, "%s: the lighter swings neither freeze nor call the dragon" % sword)
 		await _swing(commander, LAST)
-		assert_true((commander._frost_nova != null) == (sword == &"frost") and (commander._thunder_bolts != null) == (sword == &"chain_lightning"), "%s: its last blow does its own thing only" % sword)
+		assert_true((commander._frost_nova != null) == (sword == &"frost") and (commander._thunder_dragon != null) == (sword == &"chain_lightning"), "%s: its last blow does its own thing only" % sword)
 		commander.free()

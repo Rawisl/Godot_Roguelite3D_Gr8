@@ -22,6 +22,7 @@ func _ready() -> void:
 	EventBus.reward_picked.connect(func(id: StringName, _kind: StringName, _level: int) -> void: _picked.append(id))
 	test_speed_holds()
 	await test_when_they_rise()
+	await test_gap()
 	await test_times()
 	await test_buying()
 	await test_swap()
@@ -71,6 +72,13 @@ func _close() -> void:
 		_world.free()
 	TimeManager.reset()
 	await _frames(1)
+
+
+## Takes the risen cards away, with the rest until the next ones may come over.
+func _clear_and_rest() -> void:
+	_risen.clear()
+	await _frames(1)
+	_tray._rest_left = 0.0
 
 
 func _frames(count: int) -> void:
@@ -131,7 +139,7 @@ func test_when_they_rise() -> void:
 	_set_gold(500)
 	await _frames(2)
 	assert_true(_risen.is_out() and _tray.risen_rects().size() == 3, "gold for any of the three brings all three up")
-	_risen.clear()
+	await _clear_and_rest()
 	_set_gold(0)
 	_set_gold(900)
 	await _frames(2)
@@ -143,7 +151,7 @@ func test_when_they_rise() -> void:
 	_set_gold(900)
 	await _frames(2)
 	assert_true(_risen.is_out(), "a new set has its own turn")
-	_risen.clear()
+	await _clear_and_rest()
 	_service.refresh_offer()
 	_set_gold(0)
 	TimeManager.request_pause(TimeManager.REASON_USER)
@@ -153,7 +161,7 @@ func test_when_they_rise() -> void:
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	await _frames(2)
 	assert_true(_risen.is_out(), "it comes right after")
-	_risen.clear()
+	await _clear_and_rest()
 	_service.refresh_offer()
 	_set_gold(0)
 	_tray.expand()
@@ -168,6 +176,48 @@ func test_when_they_rise() -> void:
 	_set_gold(900)
 	await _frames(2)
 	assert_true(_risen.is_out(), "a look into the drawer before that does not use up their turn")
+	await _close()
+
+
+func test_gap() -> void:
+	print("\n[GROUP 2b] The rest between two risings")
+	await _open()
+	assert_true(_tray.rise_gap == 5.0, "five seconds")
+	_set_gold(900)
+	await _frames(2)
+	assert_true(_risen.is_out(), "the first of a run come at once")
+	_risen.sink()
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	_service.refresh_offer()
+	_set_gold(0)
+	_set_gold(900)
+	await _frames(3)
+	assert_true(not _risen.is_out() and _tray._rest_left > 4.0 and _tray._rest_left < 5.0, "the next set waits (%.1f s left)" % _tray._rest_left)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	var left := _tray._rest_left
+	await get_tree().create_timer(0.2, true, false, true).timeout
+	assert_true(_tray._rest_left == left, "the pause menu stops the wait")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	TimeManager.set_time_scale(3)
+	await _frames(1)
+	left = _tray._rest_left
+	var from := Time.get_ticks_usec()
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	var gone := (Time.get_ticks_usec() - from) / 1000000.0
+	assert_true(absf(left - _tray._rest_left - gone) < 0.15, "x3 does not shorten it (%.2f of %.2f s)" % [left - _tray._rest_left, gone])
+	_tray._rest_left = 0.15
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	assert_true(_risen.is_out(), "then it rises, the gold still covering it")
+	_risen.clear()
+	await _frames(1)
+	_service.refresh_offer()
+	_set_gold(0)
+	_set_gold(900)
+	await _frames(2)
+	_set_gold(10)
+	_tray._rest_left = 0.0
+	await _frames(3)
+	assert_true(not _risen.is_out(), "gold spent before its end: it stays down")
 	await _close()
 
 

@@ -90,7 +90,7 @@ func test_comes_and_goes_with_the_sword() -> void:
 	assert_true(not commander._combo_trail.plain_cuts, "The plain slash trail gives way to them")
 	assert_true(fx._ignite.is_playing(), "The sword catches fire as it is taken in hand")
 	assert_true(fx._ignite_audio.playing, "and is heard doing so")
-	commander._apply_weapon(&"swift")
+	commander._apply_weapon(&"sword_base")
 	await get_tree().process_frame
 	assert_true(commander._sword_fx == null and not is_instance_valid(fx), "Another sword takes them away")
 	assert_true(commander._combo_trail.plain_cuts, "and brings the plain trail back")

@@ -140,7 +140,6 @@ func test_init_resets_the_run() -> void:
 	rs.victory_reached = true
 	rs.emg_repair_charges = 1
 	rs.emg_repair_cd = 12.0
-	rs.chain_cd = 3.0
 	var config := RunLoader.build_config({"GOLD_PCT": 2}, 99)
 	rs.init_from_config(config)
 	assert_true(rs.xp == 0.0 and rs.commander_level == 0 and rs.pending_picks == 0 and rs.stat_stacks.is_empty(),
@@ -148,7 +147,6 @@ func test_init_resets_the_run() -> void:
 	assert_true(rs.mithril == 0 and not rs.hazard_used and not rs.victory_reached, "Mithril, Hazard Trial and victory reset")
 	assert_true(rs.emg_repair_charges == GameConfig.emg_repair_charges_start and rs.emg_repair_cd == 0.0,
 			"Emergency repair starts full with no cooldown")
-	assert_true(rs.chain_cd == 0.0, "Weapon cooldown reset")
 	assert_true(rs.run_seed == 99 and rs.gold == config.starting_gold and rs.wave_index == 1, "Seed, gold and wave come from the config")
 	assert_true(is_equal_approx(rs.gold_pct_meta, config.gold_pct_meta), "Gold bonus comes from the config")
 	rs.free()

@@ -171,7 +171,7 @@ func test_break_mid_attack() -> void:
 
 
 func test_indirect_commander_kills() -> void:
-	print("\n[CASE] Burn, Firebomb and the chain bolt")
+	print("\n[CASE] Burn, skills and the chain bolt")
 	var rs := _new_run([&"burn", &"frost"])
 	var burning := _enemy()
 	burning.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
@@ -192,9 +192,22 @@ func test_indirect_commander_kills() -> void:
 	if zone != null:
 		zone.tick(1.0)
 		zone.free()
-	assert_true(target.is_dead and rs.get_durability(&"frost") == 38, "a Firebomb tick kill wears the weapon")
+	assert_true(target.is_dead and rs.get_durability(&"frost") == 39, "a Firebomb tick kill does not wear the weapon")
 	target.free()
 	runner.reset()
+
+	for id: StringName in [&"whirlwind", &"sword_wave"]:
+		var cut := _enemy("grunt", 1.0)
+		cut.take_damage(DamageInfo.skill_hit(5000.0, 1.0, Enums.DamageType.PHYSICAL, _commander, Vector3.FORWARD))
+		assert_true(cut.is_dead and rs.get_durability(&"frost") == 39, "nor does a kill by %s" % id)
+		cut.free()
+	var scorched := _enemy()
+	scorched.apply_burn(500.0, 5.0, Enums.DamageType.MAGIC, _commander, 1.0, true)
+	scorched._tick_status(1.0)
+	assert_true(scorched.is_dead and rs.get_durability(&"frost") == 39, "nor one by the fire a skill left on it")
+	scorched.free()
+	_kill(_commander)
+	assert_true(rs.get_durability(&"frost") == 38, "The next one by the sword does")
 	rs.free()
 
 	rs = _new_run([&"burn"])
