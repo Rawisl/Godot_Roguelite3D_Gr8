@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://cnpwa4qypih3b"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/bosses/demon/sacrifice_hierophant.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/sacrifice_hierophant_model.tscn" id="4_model"]
+[ext_resource type="Material" path="res://art/materials/sacrifice_hierophant_ring.tres" id="5_ring"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.95
+height = 3.0
+
+[sub_resource type="PlaneMesh" id="Quad"]
+size = Vector2(1, 1)
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Body")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+material_override = ExtResource("5_ring")
+cast_shadow = 0
+mesh = SubResource("Quad")
+
+[node name="SacrificeHierophantModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Body")

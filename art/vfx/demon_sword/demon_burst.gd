@@ -1,7 +1,7 @@
-class_name DemonBurst
+class_name DemonCallBurst
 extends SwordSlam
 ## Ma Kiếm coming down on the ground: a mint flash, glowing cracks that shrink back and go out, needles of light
-## flying off and a broken ring of black smoke that runs outward (demon_sword_ground.gdshader). The units the blow
+## flying off and a broken ring of black smoke that runs outward (rampage_sword_ground.gdshader). The units the blow
 ## calls up are DemonHost's.
 
 ## Seconds until the cracks are gone.
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	ShaderParams.set_param(_ground, &"age", _age)
 
 
-## A flat square whose UV is metres from its middle, as demon_sword_ground.gdshader reads it.
+## A flat square whose UV is metres from its middle, as rampage_sword_ground.gdshader reads it.
 static func ground_quad(half: float) -> ArrayMesh:
 	var flat := MeshRows.new()
 	var corners: Array[Vector2] = [Vector2(-half, -half), Vector2(half, -half), Vector2(-half, half), Vector2(half, half)]

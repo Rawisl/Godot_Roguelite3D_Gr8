@@ -92,11 +92,14 @@ static func skill_hit(
 	p_hit_direction: Vector3,
 	p_is_dot: bool = false
 ) -> DamageInfo:
+	var dealt_mult := p_dealt_mult
 	var raw := p_raw * skill_base_damage(p_caster) / 100.0
 	if is_instance_valid(p_caster):
+		if p_caster.has_method(&"get_weapon_dealt_bonus"):
+			dealt_mult += float(p_caster.call(&"get_weapon_dealt_bonus"))
 		if p_caster.has_method(&"get_level_damage_scale"):
 			raw *= float(p_caster.call(&"get_level_damage_scale"))
-	var info := outgoing(raw, p_dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
+	var info := outgoing(raw, dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
 	info.is_skill = true
 	return info
 

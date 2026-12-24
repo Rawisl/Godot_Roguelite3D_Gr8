@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://cqskdkxbjh7lp"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_51ihk"]
+[ext_resource type="Material" path="res://art/materials/demon_lord_plate.tres" id="2_gqpv2"]
+[ext_resource type="Material" path="res://art/materials/demon_iron.tres" id="3_ydbkl"]
+[ext_resource type="Material" path="res://art/materials/demon_void.tres" id="4_wm5a6"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_y2jnc"]
+material = ExtResource("2_gqpv2")
+top_radius = 0.35
+bottom_radius = 0.55
+height = 0.35
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qycui"]
+material = ExtResource("3_ydbkl")
+top_radius = 0.12
+bottom_radius = 0.17
+height = 1.5
+radial_segments = 6
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_qar07"]
+material = ExtResource("3_ydbkl")
+inner_radius = 0.17
+outer_radius = 0.3
+rings = 14
+ring_segments = 5
+
+[sub_resource type="TorusMesh" id="TorusMesh_5umqh"]
+material = ExtResource("3_ydbkl")
+inner_radius = 0.17
+outer_radius = 0.3
+rings = 14
+ring_segments = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_dtqud"]
+material = ExtResource("4_wm5a6")
+radius = 0.18
+height = 0.36
+radial_segments = 10
+rings = 6
+
+[node name="LordChainModel" type="Node3D" unique_id=436115460]
+script = ExtResource("1_51ihk")
+
+[node name="Body" type="Node3D" parent="." unique_id=1064103803]
+
+[node name="Base" type="MeshInstance3D" parent="Body" unique_id=1462785838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("CylinderMesh_y2jnc")
+
+[node name="Post" type="MeshInstance3D" parent="Body" unique_id=969383181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CylinderMesh_qycui")
+
+[node name="RingA" type="MeshInstance3D" parent="Body" unique_id=2048625021]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.15, 0)
+mesh = SubResource("TorusMesh_qar07")
+
+[node name="RingB" type="MeshInstance3D" parent="Body" unique_id=134462384]
+transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, 0, 1.5, 0)
+mesh = SubResource("TorusMesh_5umqh")
+
+[node name="Glow" type="MeshInstance3D" parent="Body" unique_id=521075729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
+mesh = SubResource("SphereMesh_dtqud")

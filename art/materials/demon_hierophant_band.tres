@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://31h4b5homq5d"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_hierophant_band.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(1, 0.1, 0.2, 1)
+shader_parameter/core_color = Color(0.16, 0, 0.04, 0.5)
+shader_parameter/passed_color = Color(0.62, 0.02, 0.09, 0.62)
+shader_parameter/front_color = Color(1, 0.62, 0.66, 1)
+shader_parameter/rim_width = 0.16
+shader_parameter/front_width = 0.2
+shader_parameter/flow_map = ExtResource("t_flow_map")

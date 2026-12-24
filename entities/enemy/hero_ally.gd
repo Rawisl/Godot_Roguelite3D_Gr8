@@ -16,7 +16,7 @@ const HASTE := 1.4
 ## The pool's radius over the unit's own.
 const POOL_SIZE := 1.9
 const LOOK := preload("res://art/materials/enemy_ally.tres")
-const POOL := preload("res://art/materials/demon_ally_pool.tres")
+const POOL := preload("res://art/materials/rampage_ally_pool.tres")
 const SPRAY := preload("res://art/vfx/demon_sword/demon_spray.tscn")
 
 var unit: Enemy
@@ -149,7 +149,7 @@ func _lay_pool() -> void:
 	var radius := maxf(0.7, unit.data.agent_radius * POOL_SIZE if unit.data != null else 0.9)
 	_pool = MeshInstance3D.new()
 	_pool.name = "Pool"
-	_pool.mesh = DemonBurst.ground_quad(radius * 1.25)
+	_pool.mesh = DemonCallBurst.ground_quad(radius * 1.25)
 	_pool.material_override = POOL
 	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pool)

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dvfrgvau3a8wg"]
+
+[ext_resource type="Shader" path="res://art/shaders/darkness.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "darkness"
+render_priority = -120
+shader = ExtResource("1_shader")
+shader_parameter/dark_color = Color(0.02, 0.012, 0.045, 0.56)
+shader_parameter/edge_m = 1.6
+shader_parameter/vignette = 0.12

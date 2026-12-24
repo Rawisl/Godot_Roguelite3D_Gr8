@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://coec7j8kxlujn"]
+
+[ext_resource type="Shader" path="res://art/shaders/iron_stone.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/iron_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/stone_color = Color(0.27, 0.23, 0.22, 1)
+shader_parameter/sheen_color = Color(0.52, 0.45, 0.42, 1)
+shader_parameter/grain_scale = 0.8
+shader_parameter/gloss = 0.08
+shader_parameter/rough = 0.95
+shader_parameter/foot = 0.35
+shader_parameter/foot_heat = 0.7

@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://art/vfx/sword_fx/sword_blade.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/demon_sword_blade.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/rampage_sword_blade.tres" id="2"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
-[ext_resource type="Material" path="res://art/materials/demon_sword_bit.tres" id="4"]
+[ext_resource type="Material" path="res://art/materials/rampage_sword_bit.tres" id="4"]
 [ext_resource type="PackedScene" path="res://art/vfx/demon_sword/demon_sword_fx.tscn" id="5"]
 [ext_resource type="Resource" path="res://art/vfx/fox_commander/carries/carry_demon_sword.tres" id="carry"]
 

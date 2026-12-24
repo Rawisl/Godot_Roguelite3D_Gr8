@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b5bdrsk230a25"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_hierophant_coil.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.72, 0.74, 1)
+shader_parameter/glow_color = Color(0.78, 0.06, 0.16, 1)
+shader_parameter/turns = 2.0
+shader_parameter/strand_width = 0.17

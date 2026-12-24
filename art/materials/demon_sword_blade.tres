@@ -1,9 +1,0 @@
-[gd_resource type="ShaderMaterial" format=3]
-
-[ext_resource type="Shader" path="res://art/shaders/demon_sword_blade.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://art/vfx/sword_fx/sword_noise.png" id="2_noise"]
-
-[resource]
-render_priority = 1
-shader = ExtResource("1_shader")
-shader_parameter/noise_tex = ExtResource("2_noise")

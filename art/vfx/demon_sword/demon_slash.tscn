@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://art/vfx/sword_fx/sword_cut.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/demon_sword_slash.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/rampage_sword_slash.tres" id="2"]
 
 [node name="DemonSlash" type="Node3D"]
 script = ExtResource("1")

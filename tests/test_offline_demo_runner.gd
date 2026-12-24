@@ -81,6 +81,7 @@ func _ready() -> void:
 		return
 	_press("%Play")
 	_press("%Campaign")
+	_press("%CitadelMap")
 	await get_tree().process_frame
 	var question := ScreenManager.find_child("WoodConfirm", true, false) as WoodConfirm
 	if question == null:

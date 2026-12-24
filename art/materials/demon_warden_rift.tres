@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bt12j1vewuqa"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_warden_rift.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/swell_at = 0.93
+shader_parameter/crack_width = 0.22

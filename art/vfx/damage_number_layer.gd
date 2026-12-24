@@ -127,12 +127,24 @@ func _ready() -> void:
 		label.add_child(icon)
 		_gold_icons.append(icon)
 		_items.append(null)
+	add_to_group(ShaderWarmup.UI_GROUP)
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.damage_immune.connect(_on_damage_immune)
 	EventBus.ward_soaked.connect(_on_ward_soaked)
 	EventBus.kill_gold_paid.connect(_on_kill_gold_paid)
 	for h in get_tree().root.find_children("*", "HealthComponent", true, false):
 		_on_node_added(h)
+
+
+## Draws every digit once behind the loading card: drawing them the first time takes longer than a frame has.
+func warm_up() -> void:
+	_labels[0].text = "+0123456789"
+	_labels[0].show()
+
+
+func end_warm_up() -> void:
+	if _items[0] == null:
+		_labels[0].hide()
 
 
 func _on_node_added(node: Node) -> void:
@@ -282,7 +294,8 @@ func _normal_attack_damage() -> float:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	if commander == null or not commander.has_method(&"get_sword_raw_damage"):
 		return DamageInfo.skill_base_damage(commander)
-	return float(commander.call(&"get_sword_raw_damage"))
+	var raw: float = commander.call(&"get_sword_raw_damage")
+	return raw * (1.0 + float(commander.call(&"get_weapon_dealt_bonus")))
 
 
 ## 0 up to one normal attack, 1 at full_growth_attacks. Logarithmic: the first hits added change a

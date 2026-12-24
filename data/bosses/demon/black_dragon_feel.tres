@@ -1,0 +1,183 @@
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://80p1unvs7ff6"]
+
+[ext_resource type="Script" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_armour"]
+script = ExtResource("2_cue")
+stop_ground = 0.11
+stop_after = 0.045
+shakes = PackedFloat32Array(0.3, 0.24)
+shake_times = PackedFloat32Array(0, 0.3)
+push = -0.4
+lift = 0.15
+
+[sub_resource type="Resource" id="Cue_bite"]
+script = ExtResource("2_cue")
+stop_hit = 0.1
+stop_after = 0.045
+shakes = PackedFloat32Array(0.36, 0.2)
+shake_times = PackedFloat32Array(0, 0.26)
+push = 0.42
+lift = -0.1
+
+[sub_resource type="Resource" id="Cue_black_breath"]
+script = ExtResource("2_cue")
+stop_hit = 0.05
+stop_after = 0.045
+shakes = PackedFloat32Array(0.4, 0.26, 0.2)
+shake_times = PackedFloat32Array(0, 0.45, 1)
+push = 0.3
+
+[sub_resource type="Resource" id="Cue_chase_fire"]
+script = ExtResource("2_cue")
+stop_hit = 0.05
+stop_after = 0.045
+shakes = PackedFloat32Array(0.32)
+shake_times = PackedFloat32Array()
+push = 0.15
+lift = -0.2
+
+[sub_resource type="Resource" id="Cue_claw"]
+script = ExtResource("2_cue")
+stop_hit = 0.07
+stop_after = 0.045
+shakes = PackedFloat32Array(0.32)
+shake_times = PackedFloat32Array()
+push = 0.32
+
+[sub_resource type="Resource" id="Cue_dark_roar"]
+script = ExtResource("2_cue")
+stop_hit = 0.06
+stop_after = 0.045
+shakes = PackedFloat32Array(0.42, 0.3, 0.26, 0.22, 0.16)
+shake_times = PackedFloat32Array(0, 0.14, 0.3, 0.46, 0.62)
+lift = 0.4
+
+[sub_resource type="Resource" id="Cue_death_burst"]
+script = ExtResource("2_cue")
+stop_ground = 0.12
+stop_after = 0.045
+shakes = PackedFloat32Array(0.62, 0.24)
+shake_times = PackedFloat32Array(0, 0.24)
+heavy = true
+lift = 0.6
+
+[sub_resource type="Resource" id="Cue_death_fall"]
+script = ExtResource("2_cue")
+stop_ground = 0.12
+stop_after = 0.045
+shakes = PackedFloat32Array(0.7, 0.34, 0.18)
+shake_times = PackedFloat32Array(0, 0.3, 0.55)
+heavy = true
+lift = -0.85
+
+[sub_resource type="Resource" id="Cue_fire_nova"]
+script = ExtResource("2_cue")
+stop_hit = 0.07
+stop_after = 0.045
+shakes = PackedFloat32Array(0.46, 0.24)
+shake_times = PackedFloat32Array(0, 0.3)
+lift = -0.4
+
+[sub_resource type="Resource" id="Cue_fire_sweep"]
+script = ExtResource("2_cue")
+stop_hit = 0.06
+stop_after = 0.045
+shakes = PackedFloat32Array(0.34)
+shake_times = PackedFloat32Array()
+push = 0.22
+
+[sub_resource type="Resource" id="Cue_landing"]
+script = ExtResource("2_cue")
+stop_ground = 0.06
+stop_hit = 0.14
+stop_after = 0.045
+shakes = PackedFloat32Array(0.66, 0.32, 0.18)
+shake_times = PackedFloat32Array(0, 0.28, 0.5)
+heavy = true
+lift = -0.8
+
+[sub_resource type="Resource" id="Cue_meteor"]
+script = ExtResource("2_cue")
+stop_hit = 0.05
+stop_after = 0.045
+shakes = PackedFloat32Array(0.3)
+shake_times = PackedFloat32Array()
+lift = -0.2
+
+[sub_resource type="Resource" id="Cue_meteor_small"]
+script = ExtResource("2_cue")
+stop_hit = 0.03
+stop_after = 0.045
+shakes = PackedFloat32Array(0.14)
+shake_times = PackedFloat32Array()
+lift = -0.08
+
+[sub_resource type="Resource" id="Cue_nova_landing"]
+script = ExtResource("2_cue")
+stop_ground = 0.05
+stop_hit = 0.12
+stop_after = 0.045
+shakes = PackedFloat32Array(0.55, 0.26)
+shake_times = PackedFloat32Array(0, 0.28)
+heavy = true
+lift = -0.65
+
+[sub_resource type="Resource" id="Cue_slice"]
+script = ExtResource("2_cue")
+stop_hit = 0.06
+stop_after = 0.045
+shakes = PackedFloat32Array()
+shake_times = PackedFloat32Array()
+push = 0.12
+
+[sub_resource type="Resource" id="Cue_struck"]
+script = ExtResource("2_cue")
+stop_ground = 0.05
+stop_after = 0.045
+shakes = PackedFloat32Array(0.16)
+shake_times = PackedFloat32Array()
+push = 0.2
+
+[sub_resource type="Resource" id="Cue_tail"]
+script = ExtResource("2_cue")
+stop_hit = 0.09
+stop_after = 0.045
+shakes = PackedFloat32Array(0.38)
+shake_times = PackedFloat32Array()
+push = 0.42
+
+[sub_resource type="Resource" id="Cue_wing_beat"]
+script = ExtResource("2_cue")
+stop_hit = 0.04
+stop_after = 0.045
+shakes = PackedFloat32Array(0.32, 0.24)
+shake_times = PackedFloat32Array(0, 0.17)
+push = 0.5
+
+[resource]
+script = ExtResource("1_feel")
+cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"armour": SubResource("Cue_armour"),
+&"bite": SubResource("Cue_bite"),
+&"black_breath": SubResource("Cue_black_breath"),
+&"chase_fire": SubResource("Cue_chase_fire"),
+&"claw": SubResource("Cue_claw"),
+&"dark_roar": SubResource("Cue_dark_roar"),
+&"death_burst": SubResource("Cue_death_burst"),
+&"death_fall": SubResource("Cue_death_fall"),
+&"fire_nova": SubResource("Cue_fire_nova"),
+&"fire_sweep": SubResource("Cue_fire_sweep"),
+&"landing": SubResource("Cue_landing"),
+&"meteor": SubResource("Cue_meteor"),
+&"meteor_small": SubResource("Cue_meteor_small"),
+&"nova_landing": SubResource("Cue_nova_landing"),
+&"slice": SubResource("Cue_slice"),
+&"struck": SubResource("Cue_struck"),
+&"tail": SubResource("Cue_tail"),
+&"wing_beat": SubResource("Cue_wing_beat")
+})
+near = 9.0
+far = 24.0
+ground_stop_reach = 100.0

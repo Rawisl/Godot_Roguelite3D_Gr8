@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dhn56homnpd1f"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_gush.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/body = 0.35
+shader_parameter/stature = 1.35
+shader_parameter/rise_time = 0.1
+shader_parameter/sink_time = 0.6

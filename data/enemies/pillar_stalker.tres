@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://wf5ulwfq70cn"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"pillar_stalker"
+display_name_key = "enemy.pillar_stalker"
+base_hp = 80
+base_damage = 8
+attack_interval = 3.0
+attack_range = 15.0
+move_speed = 3.2
+projectile_speed = 17.0
+attack_windup = 0.5
+poise = 3
+spawn_cost = 4
+is_ranged = true
+target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
+ignores_hero = true
+gold_reward = 14
+prestige_reward = 3
+xp_value = 3

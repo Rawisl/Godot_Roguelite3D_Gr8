@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://art/vfx/demon_sword/demon_burst.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/demon_sword_ground.tres" id="3"]
+[ext_resource type="Material" path="res://art/materials/rampage_sword_ground.tres" id="3"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
-[ext_resource type="Material" path="res://art/materials/demon_sword_bit.tres" id="5"]
+[ext_resource type="Material" path="res://art/materials/rampage_sword_bit.tres" id="5"]
 
 [sub_resource type="ShaderMaterial" id="bits_motion"]
 resource_local_to_scene = true
@@ -37,7 +37,7 @@ shader_parameter/streak = 0.0
 [sub_resource type="QuadMesh" id="quad"]
 size = Vector2(1, 1)
 
-[node name="DemonBurst" type="Node3D"]
+[node name="DemonCallBurst" type="Node3D"]
 script = ExtResource("1")
 
 [node name="Ground" type="MeshInstance3D" parent="."]

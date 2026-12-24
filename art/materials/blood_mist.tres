@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c3ta4nwjxr6pt"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_mist.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_wisp.png" id="t_wisps"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/wisps = ExtResource("t_wisps")
+shader_parameter/density = 1.1

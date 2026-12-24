@@ -345,6 +345,8 @@ const SWORD_STEP_DURATION: float = 0.18
 const SWORD_STEP_MIN: float = 0.2
 ## Seconds a lunge's swing takes to recover after it lands.
 const LUNGE_RECOVERY: float = 0.12
+## Key in the StatBlock of a damage bonus for the sword and the skills.
+const WEAPON_DEALT_BONUS := &"weapon_dealt_bonus"
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -2253,7 +2255,8 @@ func _lunge_target() -> Node3D:
 	var candidates: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
-		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted():
+		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted() \
+				or not Enemy.is_seen(enemy):
 			continue
 		var to := enemy.get_flat_hit_point(global_position) - global_position
 		to.y = 0.0
@@ -2658,7 +2661,12 @@ func get_sword_damage_type() -> Enums.DamageType:
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
 func get_sword_dealt_mult() -> float:
-	return 1.0 + stat_block.get_mul_total(&"sword_damage")
+	return 1.0 + stat_block.get_mul_total(&"sword_damage") + get_weapon_dealt_bonus()
+
+
+## What a Living Altar adds to the damage of the sword and the skills for a while (DemonRules.grant_bargain).
+func get_weapon_dealt_bonus() -> float:
+	return stat_block.get_add_total(WEAPON_DEALT_BONUS)
 
 
 ## A hit of the commander took HP off target. Only the blows of the sword itself carry its effect; those of a skill
@@ -2700,7 +2708,8 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		var nearest := radius
 		for owner_node in _chain_hits(current, radius):
 			var candidate := owner_node as Enemy
-			if candidate == null or candidate in visited or candidate.is_dead or candidate.spawn_grace or candidate.is_queued_for_deletion():
+			if candidate == null or candidate in visited or candidate.is_dead or candidate.spawn_grace or candidate.is_queued_for_deletion() \
+					or not Enemy.is_seen(candidate):
 				continue
 			if candidate.in_hazard_room != target.in_hazard_room:
 				continue

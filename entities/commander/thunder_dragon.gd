@@ -275,7 +275,7 @@ func _pick_target(last: Enemy) -> Enemy:
 	var best_score := INF
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
-		if not _is_prey(enemy) or _flat(enemy.global_position - _caster.global_position).length() > _range:
+		if not _is_prey(enemy) or not Enemy.is_seen(enemy) or _flat(enemy.global_position - _caster.global_position).length() > _range:
 			continue
 		var to := _flat(enemy.global_position - global_position)
 		var off := _heading.angle_to(to) if not to.is_zero_approx() else 0.0

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://clgimevder15n"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_burn.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="3_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/edge_color = Color(0.78, 0.44, 1, 1)
+shader_parameter/heat_color = Color(1, 0.6, 0.22, 1)
+shader_parameter/char_color = Color(0.05, 0.02, 0.07, 1)
+shader_parameter/edge = 0.3
+shader_parameter/flakes = 1.0
+shader_parameter/noise_map = ExtResource("3_noise")

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://cr6srcexqu4m6"]
+
+[ext_resource type="Material" path="res://art/materials/demon_ward_ring.tres" id="m"]
+
+[sub_resource type="PlaneMesh" id="Plane"]
+material = ExtResource("m")
+size = Vector2(4.4, 4.4)
+
+[node name="LordRim" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Plane")

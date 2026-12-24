@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bregu83xswxv4"]
+
+[ext_resource type="Shader" path="res://art/shaders/vfx_soft_blob_mix.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/size = 0.55
+shader_parameter/softness = 0.7
+shader_parameter/noise_amount = 0.5

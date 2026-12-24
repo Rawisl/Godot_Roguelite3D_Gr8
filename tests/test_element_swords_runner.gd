@@ -355,7 +355,7 @@ func test_ice_cover() -> void:
 	var manager := WeaponFxManager.new()
 	add_child(manager)
 	var enemy := _dummy(Vector3(4, 0, 0))
-	enemy.apply_slow(0.2, 3.0)
+	enemy.apply_slow(0.2, 3.0, -1, &"frost_sword")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(manager.has_tint(enemy), "A slowed enemy wears a layer of ice")

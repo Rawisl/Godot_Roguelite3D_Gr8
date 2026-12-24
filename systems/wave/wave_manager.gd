@@ -92,6 +92,8 @@ var hazard_practice_spawn := Vector3.INF
 ]
 
 const FALLBACK_ENEMY_ID := &"grunt"
+## Metres round a portal its units appear in.
+const PORTAL_SPREAD := 1.4
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
@@ -158,6 +160,8 @@ var _spawn_group_starts: Array[bool] = []
 ## Spawn zone of the group coming out now, and the wave it was drawn for.
 var _group_zone: Area3D = null
 var _group_zone_wave: int = -1
+## The portal that group comes out of instead, null for the zone.
+var _group_portal: Node3D = null
 ## Number of the spawn group the last queued unit came out with, 1 for the first of its wave.
 var spawn_group: int = 0
 var _spawn_group_wave: int = -1
@@ -270,6 +274,8 @@ var _boss_instance: Enemy = null
 var _beaten_bosses: Dictionary[String, Dictionary] = {}
 ## Every kind of unit that was killed in this run, each once (keys of enemy_scenes).
 var _beaten_kinds: Array[StringName] = []
+## Who comes to fight for the commander on a map whose own units cannot; empty: the kinds that were killed.
+var ally_scenes: Array[PackedScene] = []
 var _boss_reward_position := Vector3.INF
 ## Boss wave whose boss has not come out yet, 0 when none. It counts as a queued unit of that wave.
 var _boss_pending_wave: int = 0
@@ -334,7 +340,7 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_this_wave = true
 	_boss_reward_position = _boss_instance.global_position if is_instance_valid(_boss_instance) else Vector3.INF
-	if is_instance_valid(_boss_instance) and not _boss_instance.scene_file_path.is_empty():
+	if is_instance_valid(_boss_instance) and _boss_instance.can_change_sides() and not _boss_instance.scene_file_path.is_empty():
 		_beaten_bosses[_boss_instance.scene_file_path] = {"scene": load(_boss_instance.scene_file_path), "look": _boss_instance.spawn_wave}
 	_boss_instance = null
 	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
@@ -502,6 +508,9 @@ func _collect_spawn_zones() -> void:
 ## waves and a level with one zone; otherwise one zone drawn by an RNG seeded from run_seed and
 ## the wave, so the same run_seed gives the same lanes.
 func get_wave_zone(wave_num: int) -> Area3D:
+	var cluster := _cluster_zones(wave_num)
+	if not cluster.is_empty():
+		return cluster[0]
 	var zones: Array[Area3D] = []
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
@@ -518,6 +527,9 @@ func get_wave_zone(wave_num: int) -> Area3D:
 ## level (all of them when it has fewer), drawn from run_seed and the wave; its units come out in one
 ## of them at random. Other waves use get_wave_zone.
 func get_wave_zones(wave_num: int) -> Array[Area3D]:
+	var cluster := _cluster_zones(wave_num)
+	if not cluster.is_empty():
+		return cluster
 	var zones: Array[Area3D] = []
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
@@ -541,6 +553,49 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 	var low: int = clampi(cfg.endless_min_lanes if endless else cfg.wave_min_lanes, 1, zones.size())
 	zones.resize(rng.randi_range(low, zones.size()))
 	return zones
+
+
+## The zones the mode sends this wave through: the neighbours its block of waves drew
+## (GameModeData.lane_clusters), or one of them alone. Drawn from run_seed. Empty in a mode without clusters.
+func _cluster_zones(wave_num: int) -> Array[Area3D]:
+	var names := _block_lanes(wave_num)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "lone_lane", wave_num])
+	if names.size() > 1 and rng.randf() < _mode().single_lane_chance:
+		names = PackedStringArray([names[rng.randi_range(0, names.size() - 1)]])
+	var zones: Array[Area3D] = []
+	for lane in names:
+		for zone in _spawn_zones:
+			if is_instance_valid(zone) and String(zone.name) == lane:
+				zones.append(zone)
+	return zones
+
+
+## The lanes open to every wave of the block wave_num lies in; each block draws others than the one before.
+func _block_lanes(wave_num: int) -> PackedStringArray:
+	var mode := _mode()
+	var count := mode.lane_clusters.size()
+	if count == 0:
+		return PackedStringArray()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "cluster"])
+	var drawn := rng.randi_range(0, count - 1)
+	for i in maxi(0, wave_num - 1) / maxi(1, mode.lane_block_waves):
+		drawn = (drawn + rng.randi_range(mini(1, count - 1), count - 1)) % count
+	return mode.lane_clusters[drawn]
+
+
+## The zone the boss of a wave comes out of: the middle one of the wave's cluster, or either of two;
+## the main zone in a mode without clusters and for the hidden boss.
+func get_boss_zone(wave_num: int) -> Area3D:
+	var cluster := _cluster_zones(wave_num)
+	if cluster.is_empty() or (_hidden_boss_out() and wave_num == GameConfig.victory_wave):
+		return _main_zone
+	if cluster.size() % 2 == 1:
+		return cluster[cluster.size() / 2]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "boss_lane", wave_num])
+	return cluster[cluster.size() / 2 - rng.randi_range(0, 1)]
 
 
 ## The zone of the wave a spawn point lies in, get_wave_zone when it lies in none of them.
@@ -1094,8 +1149,20 @@ func _announce_opening_prep() -> void:
 	EventBus.prep_started.emit(waves_cleared, 0, _clock_seconds_left())
 
 
+## Puts the boss marker in the zone this wave's boss comes out of, before the camera looks there.
+## Only in a mode with clusters: elsewhere the level places it.
+func _place_boss_marker() -> void:
+	if _mode().lane_clusters.is_empty():
+		return
+	var marker := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
+	var zone := get_boss_zone(current_wave)
+	if marker != null and zone != null:
+		marker.global_position = zone.global_position * Vector3(1.0, 0.0, 1.0)
+
+
 ## Freezes the battle to present the boss of the running wave.
 func start_boss_intro() -> void:
+	_place_boss_marker()
 	var old_state := wave_state
 	wave_state = Enums.WaveState.BOSS_INTRO
 	# Before the state is announced, so every listener already sees the frozen battle.
@@ -1232,20 +1299,45 @@ func _unit_entry(enemy_id: StringName) -> Dictionary:
 	return {"id": enemy_id, "scene": scene, "is_ranged": data != null and data.is_ranged}
 
 
-## Id of the boss wave w sends (current_wave when w < 0): the WaveScript row of that wave naming a
-## boss of boss_scenes on a scripted wave, the id of boss_data otherwise.
+## Id of the boss wave w sends (current_wave when w < 0): one of the mode's boss pool, else the
+## WaveScript row of that wave naming a boss of boss_scenes on a scripted wave, the id of boss_data otherwise.
 func get_boss_id(w: int = -1) -> StringName:
 	var wave_num: int = current_wave if w < 0 else w
 	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
 		return hidden_boss_id
 	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
 		return _endless_boss_id(wave_num)
+	if not _mode().boss_pool.is_empty() and is_boss_wave(wave_num):
+		return _pooled_boss_id(wave_num)
 	if is_scripted_wave(wave_num):
 		for entry in wave_script.get_wave(wave_num):
 			var id: StringName = entry.get("enemy_type", &"")
 			if boss_scenes.has(id):
 				return id
 	return boss_data.id if boss_data != null else &"bulwark"
+
+
+## The boss of an ordinary boss wave of a mode with a pool: the pool is dealt out in rounds, each shuffled by the
+## run seed, and no boss comes twice in a row.
+func _pooled_boss_id(wave_num: int) -> StringName:
+	var size := _mode().boss_pool.size()
+	var order := maxi(0, floori(float(wave_num) / float(maxi(1, GameConfig.boss_wave_interval))) - 1)
+	var last: StringName = &""
+	var dealt: Array[StringName] = []
+	for turn in floori(float(order) / float(size)) + 1:
+		dealt = _mode().boss_pool.duplicate()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([run_seed, "boss_pool", turn])
+		for i in range(size - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var swap := dealt[i]
+			dealt[i] = dealt[j]
+			dealt[j] = swap
+		if size > 1 and dealt[0] == last:
+			dealt[0] = dealt[1]
+			dealt[1] = last
+		last = dealt[size - 1]
+	return dealt[order % size]
 
 
 ## Scene of the boss wave w sends (current_wave when w < 0), bulwark_scene when boss_scenes has none.
@@ -1840,7 +1932,10 @@ func _try_spawn_next_enemy() -> void:
 	if _retry_elapsed <= 0.0 and (opens_group or _group_zone_wave != next_label or not is_instance_valid(_group_zone)):
 		_group_zone = _pick_wave_zone(next_label)
 		_group_zone_wave = next_label
+		_group_portal = _pick_portal(next_label)
 	var candidate_pos: Vector3 = _random_point_in_zone(_group_zone if is_instance_valid(_group_zone) else null)
+	if is_instance_valid(_group_portal):
+		candidate_pos = _portal_point(_group_portal)
 	_last_candidate_pos = candidate_pos
 
 	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
@@ -1885,7 +1980,53 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	elif entry.opens:
 		spawn_group += 1
 	_place_next_of_wave(enemy, spawn_pos, label)
+	if is_instance_valid(_group_portal):
+		# Out of the portal it stands on that lane at once, with no spawn zone to walk out of.
+		enemy.lane_path = _group_portal.get(&"lane")
+		enemy.spawn_zone_area = null
+		enemy.spawn_grace = false
+		enemy.is_in_spawn_zone = false
+		enemy.change_state(Enums.EnemyState.ADVANCE)
 	_count_boss_escort(label)
+
+
+## A portal opened for this wave (group wave_portal) that the group about to spawn comes out of, by the
+## chance the portal gives; null for the spawn zone. Boss waves come in by their lanes.
+func _pick_portal(wave_num: int) -> Node3D:
+	if is_boss_wave(wave_num):
+		return null
+	var open: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"wave_portal"):
+		if node.call(&"serves", wave_num) and _is_block_lane(node.get(&"lane") as Path3D, wave_num):
+			open.append(node as Node3D)
+	if open.is_empty() or _wave_rng.randf() >= float(open[0].get(&"share")):
+		return null
+	var picked := open[_wave_rng.randi_range(0, open.size() - 1)]
+	_light_portal_lane(picked.get(&"lane") as Path3D, wave_num)
+	return picked
+
+
+## Whether a lane is one of those open to the wave's block; any lane is in a mode without clusters.
+func _is_block_lane(lane: Path3D, wave_num: int) -> bool:
+	var names := _block_lanes(wave_num)
+	if names.is_empty():
+		return true
+	for zone in _spawn_zones:
+		if is_instance_valid(zone) and names.has(String(zone.name)) and get_zone_lane_curve(zone) == lane:
+			return true
+	return false
+
+
+## A portal may bring the wave onto the lane beside its own: that one is announced too.
+func _light_portal_lane(lane: Path3D, wave_num: int) -> void:
+	for zone in _spawn_zones:
+		if is_instance_valid(zone) and get_zone_lane_curve(zone) == lane and not get_wave_zones(wave_num).has(zone):
+			EventBus.wave_lane_chosen.emit(wave_num, StringName(zone.name))
+
+
+func _portal_point(portal: Node3D) -> Vector3:
+	var spread := Vector2.from_angle(_wave_rng.randf() * TAU) * _wave_rng.randf_range(0.2, PORTAL_SPREAD)
+	return portal.global_position + Vector3(spread.x, 0.0, spread.y)
 
 
 ## Places enemy as the next unit of wave_num, with its reward and elite place. extra is a unit on
@@ -2111,9 +2252,10 @@ func make_beaten_boss(rng: RandomNumberGenerator, damage_mult: float) -> Enemy:
 ## A unit to fight for the commander, of a kind that was killed in this run; while none was yet, of a kind the
 ## running wave sends.
 func make_ally_unit(rng: RandomNumberGenerator, elite: bool, damage_mult: float) -> Enemy:
-	var pool: Array[PackedScene] = []
-	for kind in _beaten_kinds:
-		pool.append(enemy_scenes[kind])
+	var pool: Array[PackedScene] = ally_scenes.duplicate()
+	if pool.is_empty():
+		for kind in _beaten_kinds:
+			pool.append(enemy_scenes[kind])
 	if pool.is_empty():
 		for item in generate_wave_composition(current_wave, run_seed):
 			if item.scene != null:
@@ -2263,7 +2405,7 @@ func _finish_wave_clear() -> void:
 		return
 
 	var won: bool = cleared_before < GameConfig.victory_wave and cleared >= GameConfig.victory_wave
-	if won and _hidden_wave_ahead():
+	if won and is_hidden_wave_ahead():
 		_begin_fake_victory()
 		return
 	if hidden_wave == HiddenWave.FIGHT:
@@ -2285,7 +2427,7 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 
 	var rs := _get_run_state()
 	# With a hidden boss to come, the run is only won once it falls (_finish_hidden_wave).
-	if rs != null and wave_num == GameConfig.victory_wave and not _hidden_wave_ahead():
+	if rs != null and wave_num == GameConfig.victory_wave and not is_hidden_wave_ahead():
 		rs.victory_reached = true
 
 	EventBus.wave_cleared.emit(wave_num)
@@ -2424,6 +2566,9 @@ func _spawn_boss(wave_num: int) -> void:
 		if root != null:
 			boss_sp = root.find_child("BossSpawnPoint", true, false) as Node3D
 	var boss_pos: Vector3 = boss_sp.global_position if boss_sp != null else spawn_point
+	var boss_zone := get_boss_zone(wave_num)
+	if boss_zone != null and boss_zone != _main_zone:
+		boss_pos = boss_zone.global_position
 	if hazard_practice_spawn.is_finite():
 		boss_pos = hazard_practice_spawn
 	boss_pos.y = 0.0
@@ -2431,7 +2576,9 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.position = boss_pos
 	boss_inst.spawn_grace = true
 	boss_inst.is_in_spawn_zone = true
-	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
+	boss_inst.lane_path = get_zone_lane_curve(boss_zone)
+	if not _mode().lane_clusters.is_empty():
+		boss_inst.spawn_zone_area = boss_zone
 
 	if practice_combat and boss_inst is BossEnemy:
 		boss_inst.practice_boss = true
@@ -2513,7 +2660,7 @@ func _hidden_wave_enabled() -> bool:
 
 
 ## True while the wave 30 victory still has the hidden boss after it.
-func _hidden_wave_ahead() -> bool:
+func is_hidden_wave_ahead() -> bool:
 	return _hidden_wave_enabled() and hidden_wave == HiddenWave.NONE
 
 

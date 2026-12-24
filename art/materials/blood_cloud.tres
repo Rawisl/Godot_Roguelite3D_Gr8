@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://x3aen35gbjxa"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_cloud.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_wisp.png" id="t_wisps"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/clock = null
+shader_parameter/flow_map = ExtResource("t_flow_map")
+shader_parameter/wisps = ExtResource("t_wisps")

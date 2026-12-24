@@ -296,7 +296,10 @@ func _drip_heal(h: HealthComponent) -> void:
 ## A levelled commander.
 class StrongCommander extends Node3D:
 	func get_sword_raw_damage() -> float:
-		return 75.0
+		return 50.0
+
+	func get_weapon_dealt_bonus() -> float:
+		return 0.5
 
 
 ## Sets its HP in _ready like Enemy does after the wave scale, above the HealthComponent default of 100.

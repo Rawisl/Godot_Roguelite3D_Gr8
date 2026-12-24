@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bubuwgf8vh0o6"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_thread.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/sag_metres = 0.55
+shader_parameter/bead_gap = 2.1
+shader_parameter/twist = 0.3
+shader_parameter/thin = 0.24
+shader_parameter/start = null
+shader_parameter/end = null
+shader_parameter/width = null
+shader_parameter/flow = null
+shader_parameter/tension = null
+shader_parameter/flow_map = ExtResource("t_flow_map")
