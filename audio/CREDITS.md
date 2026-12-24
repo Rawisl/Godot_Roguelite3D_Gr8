@@ -78,6 +78,12 @@ and `centipede/death.wav` start from the Monster Cry (algoto, CC0) listed above,
 and `combat/boss_enraged.wav`, the last starting from the same Monster Cry. `make_combat_sfx.py` also
 writes `combat/enemy_hit_*`, `enemy_swing_*`, `enemy_bow_*` and `enemy_siege_*`.
 
+## Demon Lord (`audio/sfx/demon_lord/`)
+
+Made by the team with `tools/audio/make_demon_lord_sfx.py`: synthesized in Python (numpy) from struck-metal partials,
+filtered noise and a noise reverb. The roars (`dragon_cast`, `dragon_pass`, `dragon_end`, `gate_spawn`, `armour_burst`,
+`wings_out`, `ruin_start`, `ruin_last`, `fall`) layer the CC0 monster cry listed above (565954, Algoto), pitched down.
+
 ## The fall of the fortress (`audio/sfx/defeat/`)
 
 Made by the team with `tools/audio/defeat_sounds.py`: synthesized in Python (numpy) from filtered
