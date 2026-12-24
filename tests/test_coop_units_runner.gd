@@ -1,0 +1,200 @@
+extends Node3D
+## Automated test runner for the units of a co-op fight, with the server's unit and the client's copy of it
+## in one process and the packets passed by hand:
+## - every effect of a skill, a card or a weapon reaches the server's unit, and shows on the copy
+## - a boss shrugs off what stuns or moves a regular unit, a tower's shot on a client does nothing
+## - a skill hit out of reach or too strong is refused, one of several in a row is not
+## - a kill pays both players, and is a kill of the commander only for the one who made it
+
+const GRUNT := preload("res://entities/enemy/grunt.tscn")
+const BULWARK := preload("res://entities/enemy/bulwark.tscn")
+
+var passes: int = 0
+var fails: int = 0
+var server: CoopServer
+var hero: CoopHeroProxy
+var commander: Node3D
+var _died: Array[Array] = []
+var _own_kills := 0
+
+
+func _ready() -> void:
+	server = CoopServer.new()
+	hero = CoopHeroProxy.new()
+	hero.flags = 0
+	add_child(hero)
+	commander = Node3D.new()
+	add_child(commander)
+	EventBus.enemy_died.connect(func(_type: StringName, _wave: int, gold: int, _xp: float, _mithril: int, _pos: Vector3,
+			killer: StringName, by_hero: bool, _hazard: bool) -> void: _died.append([gold, killer, by_hero]))
+	EventBus.commander_enemy_killed.connect(func(_c: Node) -> void: _own_kills += 1)
+	test_effects()
+	test_boss_and_towers()
+	test_skill_hits()
+	test_kills()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	server.free()
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+## Hands the packets of a copy to the server, as the network would.
+class Wire extends Node:
+	var server: CoopServer
+	var hero: CoopHeroProxy
+
+	func send_effect(packet: PackedByteArray) -> void:
+		server._take_effect(hero, CoopProtocol.decode(packet))
+
+	func send_hit(id: int, info: DamageInfo) -> void:
+		server._take_hit(hero, CoopProtocol.decode(CoopProtocol.hit(id, server.now, server.now, hero.global_position, info)))
+
+
+#region Tests
+func test_effects() -> void:
+	var pair := _pair(GRUNT)
+	var unit: Enemy = pair[0]
+	var copy: Enemy = pair[1]
+	copy.apply_slow(0.3, 2.0, Enums.DamageType.MAGIC, &"torrent")
+	assert_true(is_equal_approx(unit.get_slow_factor(), 0.7), "a slow reaches the server's unit")
+	copy.apply_slow(0.2, 2.0, -1, &"vortex")
+	assert_true(unit._slows.size() == 2, "the slows of two cards stay apart")
+	copy.apply_wound(0.25, 3.0)
+	assert_true(is_equal_approx(unit.wound_pct, 0.25), "a wound does")
+	copy.apply_burn(40.0, 4.0, Enums.DamageType.MAGIC, commander, 1.5)
+	assert_true(is_equal_approx(unit.burn_per_tick, 15.0) and unit.burn_source == hero, "a burn does, from the player who lit it")
+	copy.apply_skill_slide(Vector3(2.0, 0.0, 0.0), 0.3, true)
+	assert_true(unit._pulled and is_equal_approx(unit._nudge_offset.x, 2.0), "a pull does")
+	assert_true(copy.apply_freeze(1.0) and unit.frozen_timer > 0.0, "a freeze does")
+	assert_true(not copy.apply_stun(1.0), "right after it the unit cannot be stunned, and the copy knows")
+	_show(pair)
+	assert_true(copy.burn_timer > 0.0 and copy.wound_timer > 0.0 and copy.get_slow_factor() < 1.0 and copy.frozen_timer > 0.0,
+			"the copy shows it slowed, burning, wounded and frozen")
+	unit._slows.clear()
+	unit.burn_timer = 0.0
+	unit.wound_timer = 0.0
+	unit.frozen_timer = 0.0
+	_show(pair)
+	assert_true(copy.burn_timer == 0.0 and copy.wound_timer == 0.0 and copy.get_slow_factor() == 1.0 and copy.frozen_timer == 0.0
+			and copy._frozen_meshes.is_empty(), "and stops showing it once it is over")
+	_done(pair)
+
+	pair = _pair(GRUNT)
+	(pair[1] as Enemy).apply_displacement(Vector3.RIGHT, 2.0)
+	assert_true((pair[0] as Enemy).current_state == Enums.EnemyState.STAGGER and (pair[0] as Enemy).velocity.x > 0.0, "a push staggers it")
+	unit = pair[0]
+	unit.spawn_grace = true
+	_show(pair)
+	assert_true((pair[1] as Enemy).take_damage(_skill_hit(10.0)) == 0 and unit.health.hp == unit.health.max_hp,
+			"a unit still walking in takes no hit on either side")
+	_done(pair)
+
+
+func test_boss_and_towers() -> void:
+	var pair := _pair(BULWARK)
+	assert_true(not (pair[1] as Enemy).apply_stun(1.0) and not (pair[1] as Enemy).apply_skill_slide(Vector3.RIGHT, 0.2),
+			"a boss is not stunned or moved")
+	_done(pair)
+	pair = _pair(GRUNT)
+	var tower := Node3D.new()
+	add_child(tower)
+	var shot := DamageInfo.new(50, Enums.DamageType.PHYSICAL, tower)
+	assert_true((pair[1] as Enemy).take_damage(shot) == 0 and (pair[0] as Enemy).health.get_health_ratio() == 1.0,
+			"a tower's shot on a client takes nothing")
+	tower.free()
+	_done(pair)
+
+
+func test_skill_hits() -> void:
+	var pair := _pair(GRUNT)
+	var unit: Enemy = pair[0]
+	var full := unit.health.hp
+	(pair[1] as Enemy).take_damage(_skill_hit(3.0))
+	(pair[1] as Enemy).take_damage(_skill_hit(3.0))
+	assert_true(unit.health.hp <= full - 4, "two skill hits at once both count (%d of %d HP left)" % [unit.health.hp, full])
+	assert_true(unit.is_dead == false and server.stats["refused"] == 0, "none is refused")
+	(pair[1] as Enemy).health.hp = full
+	(pair[1] as Enemy).take_damage(_skill_hit(999999.0))
+	assert_true(server.stats["refused_why"].get(&"too_strong", 0) == 1, "an impossible one is")
+	hero.position.x = CoopServer.SKILL_REACH + 5.0
+	(pair[1] as Enemy).health.hp = full
+	(pair[1] as Enemy).take_damage(_skill_hit(3.0))
+	assert_true(server.stats["refused_why"].get(&"out_of_reach", 0) == 1, "and so is one from across the map")
+	hero.position.x = 0.0
+	_done(pair)
+
+
+func test_kills() -> void:
+	for who: Array in [[0, &"HERO"], [1, &"ALLY"]]:
+		_died.clear()
+		_own_kills = 0
+		var client := CoopClient.new()
+		client.slot = who[0]
+		client.commander = CharacterBody3D.new()
+		var copy := _unit(GRUNT)
+		copy.spawn_wave = 3
+		var puppet := CoopPuppet.new()
+		puppet.setup(copy, 5, client)
+		client.units[5] = puppet
+		client._run_event(CoopProtocol.decode(CoopProtocol.death(1, 1.0, 5, 0, 0, true)), 0.0)
+		assert_true(_died.size() == 1 and _died[0][0] > 0 and _died[0][1] == who[1] and _died[0][2],
+				"player %d is paid for the kill of player 0, as %s" % [who[0], who[1]])
+		assert_true(_own_kills == int(who[0] == 0), "it is a kill of the commander only for the one who made it")
+		assert_true(copy.is_dead and copy.current_state == Enums.EnemyState.DEAD, "the copy falls")
+		client.commander.free()
+		client.transport.free()
+		client.free()
+		copy.free()
+#endregion
+
+
+#region Helpers
+func _unit(scene: PackedScene) -> Enemy:
+	var unit := scene.instantiate() as Enemy
+	add_child(unit)
+	unit.set_physics_process(false)
+	unit.spawn_grace = false
+	unit.is_in_spawn_zone = false
+	return unit
+
+
+## The server's unit and the client's copy of it, joined by a Wire.
+func _pair(scene: PackedScene) -> Array:
+	var unit := _unit(scene)
+	server._units[1] = unit
+	server.stats["refused"] = 0
+	server.stats["refused_why"].clear()
+	var copy := _unit(scene)
+	var wire := Wire.new()
+	wire.server = server
+	wire.hero = hero
+	add_child(wire)
+	var puppet := CoopPuppet.new()
+	puppet.setup(copy, 1, wire)
+	return [unit, copy, wire, puppet]
+
+
+func _show(pair: Array) -> void:
+	(pair[3] as CoopPuppet)._show_status(CoopPuppet.status_of(pair[0]))
+
+
+func _skill_hit(raw: float) -> DamageInfo:
+	var info := DamageInfo.outgoing(raw, 1.0, Enums.DamageType.PHYSICAL, commander, 0.0, Vector3.RIGHT)
+	info.is_skill = true
+	info.hit_by_commander = true
+	return info
+
+
+func _done(pair: Array) -> void:
+	server._units.clear()
+	for i in 3:
+		(pair[i] as Node).free()
+#endregion

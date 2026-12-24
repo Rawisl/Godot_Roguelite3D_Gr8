@@ -1,14 +1,18 @@
 class_name CoopPuppet
 extends Node
 ## Runs a client's copy of a unit that lives on the server: a real Enemy scene whose own thinking is
-## off. Its place, clip and HP come from the server's snapshots, shown a little late. A hit of the local
-## commander is sent on, and shown at once with the damage it is expected to do. Only the server kills.
+## off. Its place, clip, HP and status come from the server's snapshots, shown a little late. What the local
+## commander does to it is sent on; a hit is shown at once with the damage it is expected to do. Only the
+## server slows, stuns or kills it.
 
 ## Seconds after a hit during which snapshots, which are older, may not raise the HP again.
 const HOLD_HP := 0.5
 const CLIP_BLEND := 0.1
 ## A clip this far from where the server has it, as a share of its length, is moved there.
 const PHASE_SLACK := 0.2
+## Effects a boss shrugs off.
+const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
+	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK]
 
 var id := 0
 var enemy: Enemy
@@ -16,6 +20,9 @@ var link: Node
 var _clips: PackedStringArray = []
 var _hold_left := 0.0
 var _taunt_left := 0.0
+## Seconds until it can be stunned again, as far as this player's own stuns go.
+var _stun_rest := 0.0
+var _status := 0
 
 
 func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
@@ -44,6 +51,7 @@ static func clip_names(player: AnimationPlayer) -> PackedStringArray:
 
 func _physics_process(delta: float) -> void:
 	_hold_left = maxf(0.0, _hold_left - delta)
+	_stun_rest = maxf(0.0, _stun_rest - delta)
 	if _taunt_left > 0.0:
 		_taunt_left -= delta
 		if _taunt_left <= 0.0:
@@ -55,9 +63,50 @@ func show(pos: Vector3, yaw: float, state: Dictionary) -> void:
 	enemy.global_position = pos
 	enemy.rotation.y = yaw
 	show_clip(enemy.anim_player, _clips, state["clip"], state["phase"], state["speed"])
+	if int(state["status"]) != _status:
+		_show_status(state["status"])
 	var wanted := maxi(1, roundi(float(state["hp"]) * enemy.health.max_hp))
 	if wanted != enemy.health.hp and (_hold_left <= 0.0 or wanted < enemy.health.hp):
 		enemy.health.restore_state(wanted, enemy.health.max_hp, 0.0)
+
+
+## Sets the fields the effects, the bars and the damage numbers read, without the clocks behind them:
+## those run on the server.
+func _show_status(status: int) -> void:
+	var changed := status ^ _status
+	_status = status
+	enemy.spawn_grace = status & CoopProtocol.UNIT_GUARDED != 0
+	enemy.burn_timer = 1.0 if status & CoopProtocol.UNIT_BURNING else 0.0
+	enemy.wound_timer = 1.0 if status & CoopProtocol.UNIT_WOUNDED else 0.0
+	if status & CoopProtocol.UNIT_SLOWED:
+		enemy._slows[&"coop"] = {"pct": 0.01, "left": 1.0}
+	else:
+		enemy._slows.clear()
+	if changed & CoopProtocol.UNIT_FROZEN:
+		enemy.frozen_timer = 1.0 if status & CoopProtocol.UNIT_FROZEN else 0.0
+		enemy._set_frozen_look(enemy.frozen_timer > 0.0)
+	if changed & CoopProtocol.UNIT_STUNNED:
+		if status & CoopProtocol.UNIT_STUNNED:
+			enemy._show_stun_halo(1.0)
+		else:
+			enemy._hide_stun_halo()
+	if changed & CoopProtocol.UNIT_POISE_BROKEN:
+		enemy.poise_break_timer = 1.0 if status & CoopProtocol.UNIT_POISE_BROKEN else 0.0
+		enemy._markers.set_poise_broken(enemy.poise_break_timer > 0.0)
+	if changed & CoopProtocol.UNIT_WARDED:
+		enemy.has_ward = status & CoopProtocol.UNIT_WARDED != 0
+		if enemy.has_ward:
+			CoopScenery.WardBubble.put_on(enemy)
+		enemy.ward_changed.emit(enemy.has_ward)
+
+
+## What a unit on the server shows, for its snapshot.
+static func status_of(unit: Enemy) -> int:
+	var guarded := unit.spawn_grace or unit.is_reviving or unit.is_invulnerable()
+	return int(not unit._slows.is_empty()) * CoopProtocol.UNIT_SLOWED | int(unit.burn_timer > 0.0) * CoopProtocol.UNIT_BURNING \
+			| int(unit.frozen_timer > 0.0) * CoopProtocol.UNIT_FROZEN | int(unit.is_long_stunned()) * CoopProtocol.UNIT_STUNNED \
+			| int(unit.is_poise_broken()) * CoopProtocol.UNIT_POISE_BROKEN | int(unit.wound_timer > 0.0) * CoopProtocol.UNIT_WOUNDED \
+			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED
 
 
 static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float, speed: float) -> void:
@@ -85,13 +134,28 @@ static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: 
 
 ## Sends the hit on and shows it. Returns the damage expected.
 func send_hit(info: DamageInfo) -> int:
-	if enemy.is_dead or DamageCalc.resolve(info, enemy) <= 0:
+	# A tower's shot here is only for show: the server's own tower does the damage.
+	if info == null or enemy.is_dead or enemy.spawn_grace or not info.is_from_commander() or DamageCalc.resolve(info, enemy) <= 0:
 		return 0
 	link.call(&"send_hit", id, info)
 	_hold_left = HOLD_HP
 	var shown := enemy.health.take_damage(info)
 	enemy._notify_weapon_hit(info, shown)
 	return shown
+
+
+## Returns whether the server is expected to let it through.
+func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.ZERO, damage_type := -1, source := &"") -> bool:
+	if enemy.is_dead or enemy.spawn_grace:
+		return false
+	if what in HOLDS_OF_REGULARS and enemy.is_boss():
+		return false
+	if what == CoopProtocol.Effect.STUN or what == CoopProtocol.Effect.FREEZE:
+		if _stun_rest > 0.0:
+			return false
+		_stun_rest = minf(x, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
+	link.call(&"send_effect", CoopProtocol.effect(id, what, x, y, way, damage_type, source))
+	return true
 
 
 func send_taunt(seconds: float) -> void:
@@ -103,10 +167,18 @@ func send_taunt(seconds: float) -> void:
 	link.call(&"send_taunt", id, seconds)
 
 
-## The server says it is dead: falls and goes, and pays nothing.
-func die() -> void:
+## The server says it is dead: falls, goes and pays this player what the kill pays in a normal run.
+## how is an Enemy.killer_source; by_hero: a player had hit it.
+func die(how: StringName, by_ally: bool, by_hero: bool) -> void:
 	if enemy.is_dead:
 		return
+	enemy.killer_source = how
+	enemy.killed_by_ally = by_ally
+	enemy.hit_by_commander = by_hero
+	if how == &"OTHER":
+		enemy._emit_died_without_reward()
+	elif enemy.data != null:
+		enemy._grant_kill_rewards()
 	enemy.is_dead = true
 	enemy.health.min_hp = 0
 	enemy.health.hp = 0

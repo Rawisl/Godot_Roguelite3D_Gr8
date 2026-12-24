@@ -228,6 +228,19 @@ func _init_boss_stats() -> void:
 		EventBus.boss_phase_changed.emit(_get_phase_name())
 
 
+## Makes the armour and the core factor times as big, and what is left of them with it.
+func scale_hp(factor: float) -> void:
+	max_armor_hp = roundi(max_armor_hp * factor)
+	max_core_hp = maxi(1, roundi(max_core_hp * factor))
+	current_armor_hp = mini(roundi(current_armor_hp * factor), max_armor_hp)
+	if current_core_hp > 0:
+		current_core_hp = clampi(roundi(current_core_hp * factor), 1, max_core_hp)
+	if health != null:
+		health.max_hp = max_armor_hp + max_core_hp
+		health.hp = current_core_hp + current_armor_hp
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+
+
 ## Makes a boss about to spawn size times as big: its body and hurt boxes grow with the node, and the
 ## reach of its attacks (_sized_fields) in a copy of its data, so the warnings on the ground follow.
 func set_size(size: float) -> void:
@@ -351,6 +364,8 @@ func get_resist(dmg_type: Enums.DamageType) -> float:
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if net_link != null:
+		return net_link.send_hit(damage_input as DamageInfo)
 	if is_dead or spawn_grace or away_in_hazard:
 		return 0
 
@@ -443,6 +458,20 @@ func _on_transition_finished() -> void:
 	_walk_on()
 	EventBus.boss_phase_changed.emit(&"EXPOSED")
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"EXPOSED")
+
+
+## Co-op client: the look and the resists of the phase the server's boss is in. Its clip comes with the snapshots.
+func follow_phase(phase: StringName) -> void:
+	var before := current_phase
+	current_phase = Enums.BossPhase.get(String(phase), current_phase)
+	phase_broken = current_phase != Enums.BossPhase.ARMORED
+	if before == Enums.BossPhase.ARMORED and phase_broken:
+		_show_broken()
+
+
+## The armour gone from the model, for a boss that wears any. Override.
+func _show_broken() -> void:
+	pass
 
 
 ## What the animation does as the armour goes, and as the boss comes out of it.

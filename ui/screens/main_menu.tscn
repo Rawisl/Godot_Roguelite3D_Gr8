@@ -301,6 +301,15 @@ theme_override_font_sizes/font_size = 35
 text = "mode.nightmare"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Endless")
+focus_neighbor_bottom = NodePath("../Coop")
+
+[node name="Coop" type="Button" parent="Interface/Layout/Menu/Modes"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "mode.coop"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Nightmare")
 focus_neighbor_bottom = NodePath("../ModeBack")
 
 [node name="ModeBack" type="Button" parent="Interface/Layout/Menu/Modes"]
@@ -309,7 +318,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.back"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Nightmare")
+focus_neighbor_top = NodePath("../Coop")
 focus_neighbor_bottom = NodePath("../Campaign")
 
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]

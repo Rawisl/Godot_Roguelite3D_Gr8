@@ -11,6 +11,8 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 ## The cave mode's run: the same run on the underground map.
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
+## The co-op scenes, which hold the run scene as a child: a player's machine and the server.
+const COOP_SCENES: Array[String] = ["res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn"]
 
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
@@ -59,7 +61,7 @@ static func scene_path() -> String:
 
 
 static func is_run_scene(path: String) -> bool:
-	return path == RUN_SCENE or path == CAVE_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE
+	return path == RUN_SCENE or path == CAVE_SCENE or path == TUTORIAL_SCENE or path == TRAINING_SCENE or path in COOP_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -165,6 +167,14 @@ static func build_player_config() -> RunConfig:
 	config.beginner = true
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
+	return config
+
+
+## The config both players and the server of a co-op run build from the same seed: no account goes into it, so
+## the two start alike.
+static func build_coop_config(run_seed: int) -> RunConfig:
+	var config := RunConfig.create_default(run_seed, MetaUpgrades.get_run_modifiers({}))
+	config.mode = GameModeData.load_mode(GameModeData.COOP)
 	return config
 
 

@@ -61,6 +61,13 @@ static func paint(model: Node, p_slot: int) -> void:
 		body.material_override = FUR[p_slot]
 
 
+## A line over the name: a call, or the skill just cast. Empty for none.
+func say(text: String, color: Color) -> void:
+	var name_line := _label.text.get_slice("\n", _label.text.get_slice_count("\n") - 1)
+	_label.text = name_line if text == "" else "%s\n%s" % [text, name_line]
+	_label.modulate = color if text != "" else Color.WHITE
+
+
 func show_pose(pos: Vector3, yaw: float, pose: Dictionary) -> void:
 	global_position = pos
 	_model.rotation.y = yaw

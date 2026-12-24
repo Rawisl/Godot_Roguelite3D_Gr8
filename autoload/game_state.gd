@@ -168,6 +168,8 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 	return true
 
 func open_pause() -> void:
+	if CoopMode.is_on():
+		return
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
 	_pause_layer.add_child(_pause_menu)
@@ -241,6 +243,9 @@ func _get_run_state() -> RunState:
 
 
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
+	# A co-op run ends on its own screen (CoopClient): it counts for no account.
+	if CoopMode.is_on():
+		return
 	last_run_end_type = end_type
 	last_run_summary = summary
 	# Empty when the run had no state to settle: nothing was counted, so there is no number to show.

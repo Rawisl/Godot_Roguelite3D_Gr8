@@ -164,6 +164,15 @@ func try_use() -> int:
 	return healed
 
 
+## Co-op: the other player used one of the charges both share.
+func share_use() -> void:
+	charges = maxi(0, charges - 1)
+	_cooldown_left = GameConfig.emergency_repair_cooldown
+	_last_whole_second = ceili(_cooldown_left)
+	_emit_state()
+	_emit_cooldown()
+
+
 func _on_boss_defeated() -> void:
 	if _charge_pending:
 		return

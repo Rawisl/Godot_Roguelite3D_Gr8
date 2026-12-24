@@ -2242,3 +2242,35 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
+mode.coop,Hai người
+coop.title,Chơi hai người
+coop.your_name,Tên của bạn
+coop.address,Địa chỉ phòng
+coop.room_code,"Mã phòng (để trống nếu không có)"
+coop.fake_delay,"Độ trễ giả để thử (ms, khứ hồi)"
+coop.join,Vào phòng
+coop.default_name,Cáo
+coop.connecting,Đang vào phòng...
+coop.full,Phòng đã đủ người.
+coop.wrong_code,Sai mã phòng.
+coop.other_version,"Khác phiên bản game với phòng. Cả hai cần cùng một bản."
+coop.bad_address,Địa chỉ không hợp lệ.
+coop.lost_line,Mất kết nối với phòng.
+coop.no_answer,Phòng không trả lời.
+coop.lost_place,Phòng đã bắt đầu một trận khác.
+coop.reconnecting,Mất kết nối. Đang vào lại...
+coop.won,Chiến thắng!
+coop.lost_run,Thành đã vỡ ở wave {wave}.
+coop.practice_over,Trận thử đã kết thúc.
+coop.esc_leaves,Nhấn Esc để rời trận.
+coop.ally_down,đã gục
+coop.ally_away,không ở ngoài trận
+coop.alone,Đang chờ người chơi thứ hai
+coop.line,Ping {ping} ms
+coop.revive_in,Trở lại sau {seconds} giây
+coop.wait_ally,Đã sẵn sàng. Chờ đồng đội...
+coop.ally_ready,Đồng đội đã sẵn sàng. Gọi wave để bắt đầu.
+coop.press_start,Đặt trụ rồi gọi wave khi cả hai sẵn sàng.
+coop.call_here,Tới đây!
+coop.call_help,Cần giúp!
+coop.call_wall,Về thành!

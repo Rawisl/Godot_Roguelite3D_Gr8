@@ -96,6 +96,8 @@ func _turn_to_hero(degrees: float, delta: float) -> void:
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if net_link != null:
+		return net_link.send_hit(damage_input as DamageInfo)
 	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
 	if not _guard_stops(info):
 		return super(damage_input, p_damage_type)

@@ -27,6 +27,7 @@ static var _puff: SphereMesh
 ## right. thickness is the share of the reach it covers, tail how much of the arc shows at once.
 static func slash(holder: Node, at: Vector3, yaw: float, reach: float, arc_deg: float, material: Material,
 		elite := false, thickness := 0.4, seconds := 0.1, tail := 1.1, tilt_deg := 8.0) -> MeshInstance3D:
+	CoopMode.echo(&"slash", [holder, at, yaw, reach, arc_deg, material, elite, thickness, seconds, tail, tilt_deg])
 	var node := _mesh(holder, _arc_mesh(arc_deg, thickness), material)
 	node.global_position = at
 	node.rotation = Vector3(0.0, yaw, deg_to_rad(tilt_deg))
@@ -38,6 +39,7 @@ static func slash(holder: Node, at: Vector3, yaw: float, reach: float, arc_deg: 
 ## A spearhead shooting length metres along way.
 static func thrust(holder: Node, at: Vector3, way: Vector3, length: float, width: float, material: Material,
 		elite := false, seconds := 0.07) -> void:
+	CoopMode.echo(&"thrust", [holder, at, way, length, width, material, elite, seconds])
 	var node := _mesh(holder, _spear_mesh(), material)
 	node.global_position = at
 	node.rotation.y = atan2(way.x, way.z)
@@ -48,6 +50,7 @@ static func thrust(holder: Node, at: Vector3, way: Vector3, length: float, width
 ## A burst running over the floor from at out to exactly radius metres, then falling apart: the size of
 ## what it hit, whatever else shows the blow.
 static func ring(holder: Node, at: Vector3, radius: float, material: Material, seconds := 0.12, elite := false) -> void:
+	CoopMode.echo(&"ring", [holder, at, radius, material, seconds, elite])
 	var node := _mesh(holder, _ring_mesh(), material)
 	node.global_position = Vector3(at.x, at.y + 0.08, at.z)
 	node.rotation.y = randf() * TAU
@@ -66,6 +69,7 @@ static func ring(holder: Node, at: Vector3, radius: float, material: Material, s
 ## Slabs of rock heaved out of the floor one after the other from from along way, length by width
 ## metres; they stand a moment and sink back.
 static func slabs(holder: Node, from: Vector3, way: Vector3, length: float, width: float, material: Material) -> void:
+	CoopMode.echo(&"slabs", [holder, from, way, length, width, material])
 	var rows := maxi(2, roundi(length / 0.9))
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -108,6 +112,7 @@ static func slabs(holder: Node, from: Vector3, way: Vector3, length: float, widt
 ## start. gap above 0 makes it a row of dashes.
 static func cut(holder: Node, from: Vector3, to: Vector3, width: float, material: Material, seconds := 0.1,
 		hold := 0.12, elite := false, gap := 0.0) -> void:
+	CoopMode.echo(&"cut", [holder, from, to, width, material, seconds, hold, elite, gap])
 	var way := to - from
 	if way.length_squared() < 0.0001:
 		return
@@ -123,12 +128,14 @@ static func cut(holder: Node, from: Vector3, to: Vector3, width: float, material
 
 ## A dark mark on the floor: no edge and no glow, so it never reads as ground that still hurts.
 static func scar(holder: Node, from: Vector3, to: Vector3, width: float, hold := 0.6, gap := 0.0, seconds := 0.08) -> void:
+	CoopMode.echo(&"scar", [holder, from, to, width, hold, gap, seconds])
 	cut(holder, Vector3(from.x, from.y + 0.04, from.z), Vector3(to.x, from.y + 0.04, to.z), width, SCAR, seconds, hold,
 			false, gap)
 
 
 ## A four-pointed star facing the camera where a blow lands, after delay seconds.
 static func star(holder: Node, at: Vector3, size: float, material: Material = SPARK, turn := 0.0, delay := 0.0) -> void:
+	CoopMode.echo(&"star", [holder, at, size, material, turn, delay])
 	var node := _mesh(holder, _star_mesh(), material)
 	node.global_position = at
 	var camera := node.get_viewport().get_camera_3d()
@@ -167,6 +174,7 @@ static func glint(weapon: MeshInstance3D, size: float, seconds: float, material:
 
 ## A burst of low, solid dust from at, thrown along way.
 static func dust(holder: Node, at: Vector3, way: Vector3, amount: int, size: float, speed: float, material: Material) -> void:
+	CoopMode.echo(&"dust", [holder, at, way, amount, size, speed, material])
 	if _too_many(holder):
 		return
 	var puffs := _puffs(amount, size, material)
@@ -207,6 +215,7 @@ static func stop_stream(puffs: CPUParticles3D) -> void:
 
 ## Smoke drawn together round at from radius away, for seconds.
 static func gather(holder: Node, at: Vector3, radius: float, seconds: float, material: Material) -> void:
+	CoopMode.echo(&"gather", [holder, at, radius, seconds, material])
 	if _too_many(holder):
 		return
 	var puffs := _puffs(9, 0.3, material)

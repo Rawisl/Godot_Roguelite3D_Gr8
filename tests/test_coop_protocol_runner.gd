@@ -43,7 +43,8 @@ func _pose() -> Dictionary:
 
 
 func _unit(id: int) -> Dictionary:
-	return {"id": id, "type": 1, "pos": Vector3(id * 0.5, 0.0, -3.0), "yaw": 3.0, "clip": 4, "phase": 0.25, "speed": 1.5, "hp": 0.5}
+	return {"id": id, "type": 1, "pos": Vector3(id * 0.5, 0.0, -3.0), "yaw": 3.0, "clip": 4, "phase": 0.25, "speed": 1.5, "hp": 0.5, "status": 5,
+		"max_hp": 90, "wave": 12, "size": 1.3, "look": 3, "pays": Vector4(1.0, 0.5, 1.0, 0.0)}
 
 
 func _hit() -> DamageInfo:
@@ -55,14 +56,18 @@ func _hit() -> DamageInfo:
 
 func _samples() -> Array[PackedByteArray]:
 	return [
-		CoopProtocol.hello("Cáo Tuyết"), CoopProtocol.hero(_pose(), 4.5), CoopProtocol.hit(65000, 12.5, 12.8, Vector3(1.0, 0.0, 2.0), _hit()),
+		CoopProtocol.hello("Cáo Tuyết", "AB12", 77), CoopProtocol.hero(_pose(), 4.5), CoopProtocol.hit(65000, 12.5, 12.8, Vector3(1.0, 0.0, 2.0), _hit()),
 		CoopProtocol.taunt(3, 4.0), CoopProtocol.ping(123456789), CoopProtocol.swing_result(4, true), CoopProtocol.resync(),
 		CoopProtocol.welcome(1, 10.0, 1700000000.5), CoopProtocol.reject(CoopProtocol.Reject.FULL), CoopProtocol.pong(5, 99.25),
 		CoopProtocol.snapshot(3.0, [_pose()], [_unit(1), _unit(2)]), CoopProtocol.full(9, 3.0, {0: "A", 1: "B"}, [_unit(1)]),
-		CoopProtocol.spawn(10, 3.0, _unit(5)), CoopProtocol.death(11, 3.0, 5, 0), CoopProtocol.swing(12, 3.0, 5, 1, 2.3, 100.0, 0.35),
+		CoopProtocol.spawn(10, 3.0, _unit(5)), CoopProtocol.death(11, 3.0, 5, 0, 1, false),
+		CoopProtocol.effect(7, CoopProtocol.Effect.SLOW, 0.3, 2.0, Vector3(1.0, 0.0, -2.0), -1, "torrent"), CoopProtocol.swing(12, 3.0, 5, 1, 2.3, 100.0, 0.35),
 		CoopProtocol.swing_land(13, 3.0, 5, 1, 1.9, 100.0, 4, Enums.DamageType.PHYSICAL, 0.0), CoopProtocol.swing_cut(14, 3.0, 5),
 		CoopProtocol.shot(15, 3.0, 5, 0, Vector3(1.0, 1.2, 1.0), Vector3(5.0, 0.9, 1.0), 20.0, 4, Enums.DamageType.PHYSICAL),
-		CoopProtocol.end(16, 3.0, {5: 0.5}),
+		CoopProtocol.end(16, 3.0, {5: 0.5}), CoopProtocol.ask(CoopProtocol.Ask.BUILD, 0.0, "W3", "arrow"),
+		CoopProtocol.world(3.0, {"fort": [900, 1000], "towers": [["W1", "arrow", 2, 80]]}),
+		CoopProtocol.relayed(17, 3.0, 4, [&"main", 3, Vector3.ONE]), CoopProtocol.show(18, 3.0, ["call", 1, 2]),
+		CoopProtocol.hurt(19, 3.0, 5, 1, _hit()), CoopProtocol.control(20, 3.0, 0, CoopProtocol.Grip.PULL, 0.5, Vector3(3.0, 0.0, 1.0), 9.0),
 	]
 
 

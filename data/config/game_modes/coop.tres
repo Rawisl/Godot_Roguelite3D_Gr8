@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://c8rfxo0tansry"]
+
+[ext_resource type="Script" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"coop"
+name_key = &"mode.coop"
+ends_at_victory = true
+gold_mult = 1.4
+enemy_hp_mult = 0.805
+enemy_count_mult = 1.4
+damage_to_commander_mult = 0.5
+damage_to_fortress_mult = 0.5
+commander_fall_cost_pct = 0.025
+grunt_speed_mult = 0.9
+speed_cap_over_grunt = 1.1
+boss_hp_mult = 1.6

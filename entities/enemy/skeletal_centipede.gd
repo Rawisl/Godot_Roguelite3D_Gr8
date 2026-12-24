@@ -1093,6 +1093,8 @@ func _commander_in_reach(cmd: Node3D) -> bool:
 
 ## Records a hit from the commander for the hurt pressure; other sources add nothing.
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if net_link != null:
+		return net_link.send_hit(damage_input as DamageInfo)
 	var dealt := super.take_damage(damage_input, p_damage_type)
 	if dealt <= 0 or cdata == null:
 		return dealt

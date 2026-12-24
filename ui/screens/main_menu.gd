@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const COOP_SCENE := "res://levels/coop/coop_game.tscn"
 const MOBILE_LAYOUT := preload("res://ui/mobile/menu_layout.tres")
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
@@ -52,6 +53,7 @@ var _collection_screen: SkillCollectionScreen
 @onready var _campaign: Button = %Campaign
 @onready var _endless: Button = %Endless
 @onready var _nightmare: Button = %Nightmare
+@onready var _coop: Button = %Coop
 @onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
 @onready var _play: Button = %Play
@@ -175,7 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
 	# The two maps of the campaign first, in story order: the citadel, then the cave under it.
-	_mode_rows.assign([_campaign, _cave, _endless, _nightmare, _mode_back])
+	_mode_rows.assign([_campaign, _cave, _endless, _nightmare, _coop, _mode_back])
 	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
 		_nightmare: GameModeData.NIGHTMARE, _cave: GameModeData.CAVE}
 	for button: Button in modes:
@@ -183,6 +185,8 @@ func _set_up_modes() -> void:
 		button.pressed.connect(_pick_mode.bind(modes[button]))
 	for button: Button in _mode_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	_coop.text = tr(GameModeData.load_mode(GameModeData.COOP).name_key)
+	_coop.pressed.connect(_open_coop)
 	_mode_back.pressed.connect(_close_modes)
 	_bind_rows(_mode_rows, row_step)
 	_refresh_mode_locks()
@@ -209,6 +213,14 @@ func _close_modes() -> void:
 	_menu_page.show()
 	_title.text = tr(&"menu.title").to_upper()
 	_play.grab_focus()
+
+
+## Two players: the way into a room, which is a scene of its own.
+func _open_coop() -> void:
+	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	_leaving_menu = true
+	ScreenManager.change_scene(COOP_SCENE)
 
 
 ## A locked mode says what opens it. The campaign plays the guided waves until the account has learned

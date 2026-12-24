@@ -1,16 +1,19 @@
 class_name CoopClient
 extends Node3D
-## The co-op prototype as a player runs it: the first map with this player's own commander, the other
-## player as a CoopAlly and the server's units as puppets. Units are shown a little in the past
+## Co-op as a player runs it: this player's own commander in a real run (CoopGuestRun) or on the practice
+## ground, the other player as a CoopAlly and the server's units as puppets. Units are shown a little in the past
 ## (CoopClock.render_time), and swings and shots at this commander are judged at the moment they are
 ## seen here, against where the commander stands now. See systems/coop/README.md.
 ##
-## Arguments after "--": --connect=ws://host:port  --name=A  --bot  --delay=MS (each way)  --loss=PERCENT
+## Arguments after "--": --connect=ws://host:port  --name=A  --code=ROOM  --bot  --delay=MS (each way)  --loss=PERCENT
 ## --out=PATH (write what was measured as JSON when the server ends the fight, then quit)
+## --cut=SECONDS (for tests: the line breaks once, that long into the fight)
+## --shots=FOLDER (with --bot: a picture of the screen every few seconds)
 
 signal state_changed
 
-enum State { IDLE, CONNECTING, PLAYING, LOST }
+## BROKEN: the line of a run broke; the run waits here while the client tries to get back in.
+enum State { IDLE, CONNECTING, PLAYING, LOST, BROKEN }
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const ARROW := preload("res://entities/projectile/enemy_projectile.tscn")
@@ -29,18 +32,24 @@ const CATCH_UP_MAX := 0.75
 const SETTLE := 1.0
 ## Seconds without a packet after which the server counts as gone.
 const SERVER_GONE := 10.0
+const RETRY_EVERY := 3.0
 const NOTHING_MEASURED := {"frames": 0, "starved": 0, "jumps": 0, "late_events": 0, "gaps": 0, "swings_at_me": 0, "swings_hit": 0,
 	"swings_dodged": 0, "swings_outside": 0, "swings_too_late": 0, "swing_shown_error_max": 0.0, "shots": 0, "hits_sent": 0,
-	"damage_taken": 0, "falls": 0, "clock_error_max": 0.0, "buffer_max": 0.0}
-
-@export var level_path: NodePath = ^"Level"
+	"damage_taken": 0, "falls": 0, "blows": 0, "blows_outside": 0, "breaks": 0, "jumps_of": {}, "clock_error_max": 0.0, "buffer_max": 0.0}
 
 var transport := CoopTransport.new()
+## The run being played; null on the practice ground and outside a fight.
+var run: CoopGuestRun = null
 var clock := CoopClock.new()
 var state := State.IDLE
 ## Why the last try ended, for the screen.
 var problem := ""
 var player_name := "Cáo"
+var room_code := ""
+var _url := ""
+var _ticket := 0
+var _broken_for := 0.0
+var _retry_in := 0.0
 var slot := -1
 var commander: CharacterBody3D
 var ally: CoopAlly
@@ -49,6 +58,8 @@ var kills := {}
 var units: Dictionary[int, CoopPuppet] = {}
 var out_path := ""
 var is_bot := false
+var shots_path := ""
+var _cut_at := -1.0
 
 var _snapshots: Array[Dictionary] = []
 ## Events still ahead of the shown moment, in order.
@@ -56,9 +67,11 @@ var _events: Array[Dictionary] = []
 var _last_seq := -1
 var _swings: Dictionary[int, Dictionary] = {}
 var _hero_clips: Dictionary = {}
+var _relay := CoopRelay.new()
 var _ping_left := 0.0
 var _pings := 0
 var _middle := Vector3.ZERO
+var _practice: Node = null
 var _played := 0.0
 var _quiet := 0.0
 var _unix_zero := 0.0
@@ -71,13 +84,13 @@ var stats := NOTHING_MEASURED.duplicate()
 
 func _ready() -> void:
 	add_child(transport)
-	transport.opened.connect(func() -> void: transport.send(CoopTransport.SERVER, CoopProtocol.hello(player_name)))
+	add_child(_relay)
+	_relay.unit_of = func(id: int) -> Node: return units[id].enemy if units.has(id) else null
+	transport.opened.connect(func() -> void: transport.send(CoopTransport.SERVER, CoopProtocol.hello(player_name, room_code, _ticket)))
 	transport.closed.connect(_on_closed)
 	transport.packet_received.connect(func(_peer: int, bytes: PackedByteArray) -> void: _on_packet(bytes))
-	_middle = CoopServer.fight_middle(get_node(level_path))
-	# No Fortress to pay for a fall here: that belongs to the server, in a later step.
-	for fortress in get_tree().get_nodes_in_group(&"fortress"):
-		fortress.remove_from_group(&"fortress")
+	# Loaded while the player types, so joining does not stall on it.
+	ResourceLoader.load_threaded_request(CoopGuestRun.RUN_SCENE, "PackedScene")
 	EventBus.commander_revived.connect(_on_revived)
 	EventBus.commander_died.connect(func() -> void: stats["falls"] += 1)
 	var url := ""
@@ -87,10 +100,13 @@ func _ready() -> void:
 		match parts[0]:
 			"connect": url = value
 			"name": player_name = value
+			"code": room_code = value
 			"bot": is_bot = true
 			"delay": transport.fake_delay = maxf(0.0, float(value)) / 1000.0
 			"loss": transport.fake_loss = clampf(float(value) / 100.0, 0.0, 0.5)
 			"out": out_path = value
+			"shots": shots_path = value
+			"cut": _cut_at = float(value)
 	if url != "":
 		# Once the level has been drawn, so its loading does not eat into the handshake.
 		for i in 3:
@@ -100,15 +116,47 @@ func _ready() -> void:
 
 func connect_to(url: String) -> void:
 	_clear()
+	_url = url
+	_ticket = randi() | 1
 	_set_state(State.CONNECTING)
 	if transport.join(url) != OK:
-		_lose("Địa chỉ không hợp lệ")
+		_lose(tr("coop.bad_address"))
 
 
 func leave() -> void:
 	transport.close()
 	_clear()
 	_set_state(State.IDLE)
+
+
+## What this player asks of the server (CoopMode.ask).
+func ask(what: int, number: float, text: StringName, other: StringName) -> void:
+	transport.send(CoopTransport.SERVER, CoopProtocol.ask(what, number, text, other))
+
+
+func _open_practice() -> void:
+	_practice = (load(CoopServer.PRACTICE_LEVEL) as PackedScene).instantiate()
+	add_child(_practice)
+	_middle = CoopServer.fight_middle(_practice)
+	# No Fortress to pay for a fall here.
+	for fortress in get_tree().get_nodes_in_group(&"fortress"):
+		fortress.remove_from_group(&"fortress")
+
+
+func _open_run(run_seed: int) -> void:
+	run = CoopGuestRun.new()
+	run.stats = stats
+	run.scenery.unit_of = _relay.unit_of
+	add_child(run)
+	run.open(self, slot, run_seed)
+	run.over.connect(_on_run_over)
+	commander = run.commander
+
+
+## The run stays on screen under the notice; the way out is the player's.
+func _on_run_over(end_type: StringName) -> void:
+	problem = tr("coop.won") if end_type == GameState.VICTORY else tr("coop.lost_run").format({"wave": run.waves.current_wave})
+	state_changed.emit()
 
 
 func _set_state(new_state: State) -> void:
@@ -127,11 +175,40 @@ func _lose(why: String) -> void:
 
 
 func _on_closed() -> void:
+	if run != null and problem != "":
+		# The run is over and the room starts anew: back to the door, with how it ended.
+		_lose(problem)
+		return
+	if run != null and (state == State.PLAYING or state == State.BROKEN):
+		_break_off()
+		return
 	if state == State.CONNECTING or state == State.PLAYING:
-		_lose("Mất kết nối với server" if state == State.PLAYING else "Không kết nối được tới server")
+		_lose(tr("coop.lost_line" if state == State.PLAYING else "coop.no_answer"))
 
 
-func _clear() -> void:
+## The line is gone but the run is not: this player's gold, cards and level stay, and the place is kept.
+func _break_off() -> void:
+	if state != State.BROKEN:
+		_broken_for = 0.0
+	_retry_in = RETRY_EVERY
+	transport.close()
+	_forget_fight()
+	_set_state(State.BROKEN)
+
+
+func _try_again(delta: float) -> void:
+	_broken_for += delta
+	_retry_in -= delta
+	if _broken_for > CoopServer.KEEP_PLACE:
+		_lose(tr("coop.lost_line"))
+	elif _retry_in <= 0.0:
+		_retry_in = RETRY_EVERY
+		transport.close()
+		transport.join(_url)
+
+
+## Everything that came over the line; the server sends it anew.
+func _forget_fight() -> void:
 	for puppet: CoopPuppet in units.values():
 		puppet.enemy.queue_free()
 	units.clear()
@@ -142,20 +219,33 @@ func _clear() -> void:
 	clock = CoopClock.new()
 	_pings = 0
 	_quiet = 0.0
-	_played = 0.0
 	_shown = -1.0
-	names = {}
-	kills = {}
-	stats = NOTHING_MEASURED.duplicate()
-	transport.bytes_in = 0
-	transport.bytes_out = 0
-	_settle_left = -1.0
 	if ally != null:
 		ally.queue_free()
 		ally = null
-	if commander != null:
+
+
+func _clear() -> void:
+	_forget_fight()
+	_played = 0.0
+	names = {}
+	kills = {}
+	stats = NOTHING_MEASURED.duplicate(true)
+	transport.bytes_in = 0
+	transport.bytes_out = 0
+	_settle_left = -1.0
+	if run != null:
+		# At once: its signals may not reach the next one.
+		run.free()
+		run = null
+		commander = null
+	elif commander != null:
 		commander.queue_free()
 		commander = null
+	if _practice != null:
+		_practice.free()
+		_practice = null
+	problem = ""
 
 
 #region Packets
@@ -163,7 +253,7 @@ func _on_packet(bytes: PackedByteArray) -> void:
 	_quiet = 0.0
 	var packet := CoopProtocol.decode(bytes)
 	if packet.is_empty():
-		_lose("Server gửi dữ liệu lạ, có thể khác phiên bản")
+		_lose(tr("coop.other_version"))
 		return
 	var kind: int = packet["kind"]
 	if kind in CoopProtocol.EVENTS:
@@ -175,13 +265,28 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		return
 	match kind:
 		CoopProtocol.Kind.WELCOME:
-			slot = packet["slot"]
 			_unix_zero = packet["unix_zero"]
-			clock.start(packet["now"])
-			_spawn_commander()
+			if run != null and run.run_seed == packet["seed"] and slot == packet["slot"]:
+				clock.start(packet["now"])
+				_set_state(State.PLAYING)
+				return
+			if run != null:
+				_lose(tr("coop.lost_place"))
+				return
+			slot = packet["slot"]
+			var asked_at := CoopClock.real_now()
+			if packet["seed"] != 0:
+				_open_run(packet["seed"])
+				_ready_commander()
+			else:
+				_open_practice()
+				_spawn_commander()
+			# Building the world takes seconds, and the server's clock went on.
+			clock.start(packet["now"] + CoopClock.real_now() - asked_at)
+			_quiet = 0.0
 			_set_state(State.PLAYING)
 		CoopProtocol.Kind.REJECT:
-			_lose("Phòng đã đủ người" if packet["reason"] == CoopProtocol.Reject.FULL else "Khác phiên bản game với server")
+			_lose(tr({CoopProtocol.Reject.FULL: "coop.full", CoopProtocol.Reject.CODE: "coop.wrong_code"}.get(packet["reason"], "coop.other_version")))
 		CoopProtocol.Kind.PONG:
 			clock.on_pong(packet["sent"], packet["now"])
 		CoopProtocol.Kind.SNAPSHOT:
@@ -197,11 +302,19 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			names = packet["names"]
 			_meet_ally()
 			_events.append(packet)
+		CoopProtocol.Kind.WORLD:
+			if run != null:
+				run.follow(packet["state"])
+				state_changed.emit()
 
 
 func send_hit(id: int, info: DamageInfo) -> void:
 	stats["hits_sent"] += 1
 	transport.send(CoopTransport.SERVER, CoopProtocol.hit(id, _shown, clock.server_now(), commander.global_position, info))
+
+
+func send_effect(packet: PackedByteArray) -> void:
+	transport.send(CoopTransport.SERVER, packet)
 
 
 func send_taunt(id: int, seconds: float) -> void:
@@ -236,6 +349,10 @@ func _spawn_commander() -> void:
 	commander = COMMANDER.instantiate() as CharacterBody3D
 	commander.position = _middle + Vector3(0.0, 0.0, -1.5 if slot == 0 else 1.5)
 	add_child(commander)
+	_ready_commander()
+
+
+func _ready_commander() -> void:
 	CoopAlly.paint(commander, slot)
 	_hero_clips = {}
 	var health: HealthComponent = commander.get(&"health")
@@ -248,7 +365,7 @@ func _spawn_commander() -> void:
 
 ## A fall ends in the quarter, as in the game; here the fight goes on at once.
 func _on_revived() -> void:
-	if commander == null:
+	if commander == null or run != null:
 		return
 	(commander.get(&"town_state") as TownState).reset()
 	# The buff of a fall is picked on a card this test does not show, and the server knows nothing of it.
@@ -271,12 +388,14 @@ func _meet_ally() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if state == State.BROKEN:
+		_try_again(delta)
 	if state != State.PLAYING:
 		return
 	# In frames that ran, so a hidden tab does not count as silence of the server.
 	_quiet += delta
 	if _quiet > SERVER_GONE:
-		_lose("Mất kết nối với server")
+		_on_closed()
 		return
 	clock.tick(delta)
 	_ping_left -= delta
@@ -289,6 +408,11 @@ func _physics_process(delta: float) -> void:
 	if _snapshots.is_empty():
 		return
 	_played += delta
+	if _cut_at >= 0.0 and _played > _cut_at:
+		_cut_at = -1.0
+		stats["breaks"] += 1
+		_break_off()
+		return
 	_advance_shown(delta)
 	_run_events(_shown)
 	_show(_shown)
@@ -341,6 +465,8 @@ func _show(shown: float) -> void:
 		puppet.show(pos, lerp_angle(from["yaw"], to["yaw"], share), from if share < 0.5 else to)
 		if puppet.has_meta(&"shown") and before.distance_to(pos) > JUMP_DISTANCE:
 			stats["jumps"] += 1
+			var kind := puppet.enemy.scene_file_path.get_file().get_basename()
+			stats["jumps_of"][kind] = int(stats["jumps_of"].get(kind, 0)) + 1
 		puppet.set_meta(&"shown", true)
 	if ally == null:
 		return
@@ -366,20 +492,43 @@ func _add_unit(row: Dictionary) -> void:
 	var unit := (load(CoopProtocol.UNIT_SCENES[row["type"]]) as PackedScene).instantiate() as Enemy
 	unit.position = row["pos"]
 	unit.rotation.y = row["yaw"]
+	unit.spawn_wave = row["wave"]
+	unit.reward_scale = row["pays"]
+	var curse := int(row["look"]) / CoopProtocol.LOOK_CURSE
+	if run != null and curse > 0 and curse <= run.waves.curse_cards.size():
+		unit.apply_curse(run.waves.curse_cards[curse - 1])
 	add_child(unit)
+	if int(row["look"]) & CoopProtocol.LOOK_ELITE:
+		unit.make_elite(1.0)
+	unit.scale = Vector3.ONE * float(row["size"])
+	var boss := unit as BossEnemy
+	if boss != null:
+		boss.scale_hp(float(row["max_hp"]) / maxf(1.0, boss.max_armor_hp + boss.max_core_hp))
+	unit.health.restore_state(float(row["hp"]) * int(row["max_hp"]), row["max_hp"], 0.0)
 	var puppet := CoopPuppet.new()
 	puppet.setup(unit, row["id"], self)
 	units[row["id"]] = puppet
+	if run != null:
+		run.greet(unit)
 
 
-func _remove_unit(id: int, dies: bool) -> void:
+func _remove_unit(id: int) -> CoopPuppet:
 	_end_swing(id, true)
 	var puppet := units[id]
 	units.erase(id)
-	if dies:
-		puppet.die()
-	else:
-		puppet.enemy.queue_free()
+	return puppet
+
+
+func _kill_unit(event: Dictionary) -> void:
+	if not units.has(event["id"]):
+		return
+	var killer: int = event["killer"]
+	kills[killer] = int(kills.get(killer, 0)) + 1
+	var how := CoopProtocol.DEATHS[event["how"]]
+	var puppet := _remove_unit(event["id"])
+	puppet.die(how, how == &"HERO" and killer != slot, event["by_hero"])
+	if killer == slot:
+		EventBus.commander_enemy_killed.emit(commander)
 #endregion
 
 
@@ -402,13 +551,11 @@ func _run_event(event: Dictionary, late: float) -> void:
 				_add_unit(row)
 			for id: int in units.keys():
 				if not alive.has(id):
-					_remove_unit(id, false)
+					_remove_unit(id).enemy.queue_free()
 		CoopProtocol.Kind.SPAWN:
 			_add_unit(event["unit"])
 		CoopProtocol.Kind.DEATH:
-			if units.has(event["id"]):
-				_remove_unit(event["id"], true)
-				kills[event["killer"]] = int(kills.get(event["killer"], 0)) + 1
+			_kill_unit(event)
 		CoopProtocol.Kind.SWING:
 			_begin_swing(event)
 		CoopProtocol.Kind.SWING_LAND:
@@ -417,10 +564,30 @@ func _run_event(event: Dictionary, late: float) -> void:
 			_end_swing(event["id"], true)
 		CoopProtocol.Kind.SHOT:
 			_fly_shot(event, late)
+		CoopProtocol.Kind.SIGNAL:
+			if run != null and event["index"] < CoopRelay.SIGNALS.size():
+				_run_signal(CoopRelay.SIGNALS[event["index"]], event)
+		CoopProtocol.Kind.SHOW:
+			if run != null and late <= TOO_LATE:
+				run.show(event["what"])
+		CoopProtocol.Kind.HURT:
+			if run != null and event["target"] == slot and late <= TOO_LATE:
+				run.take_hurt(event, units[event["id"]].enemy if units.has(event["id"]) else null)
+		CoopProtocol.Kind.CONTROL:
+			if run != null and event["target"] == slot and late <= TOO_LATE:
+				run.take_control(event)
 		CoopProtocol.Kind.END:
 			_final_hp = event["hp"]
 			_settle_left = SETTLE
 			commander.process_mode = PROCESS_MODE_DISABLED
+
+
+func _run_signal(signal_name: StringName, event: Dictionary) -> void:
+	# The local run ends itself, with its own numbers.
+	if signal_name != &"run_ended":
+		_relay.replay(event["index"], event["args"])
+	if run != null:
+		run.on_signal(signal_name, event["args"])
 
 
 func _begin_swing(event: Dictionary) -> void:
@@ -524,6 +691,8 @@ func _finish(hp: Dictionary) -> void:
 	report.merge({"slot": slot, "units_wrong": wrong, "units": units.size(), "rtt_ms": clock.rtt * 1000.0,
 		"kb_per_second_in": transport.bytes_in / 1024.0 / maxf(_played, 0.1),
 		"kb_per_second_out": transport.bytes_out / 1024.0 / maxf(_played, 0.1), "seconds": _played, "kills": kills})
+	if run != null:
+		report["run"] = run.get_report()
 	print("[coop client] RESULT ", JSON.stringify(report))
 	if out_path != "":
 		var file := FileAccess.open(out_path, FileAccess.WRITE)
@@ -532,5 +701,5 @@ func _finish(hp: Dictionary) -> void:
 		get_tree().quit()
 		return
 	leave()
-	problem = "Trận thử đã kết thúc"
+	problem = tr("coop.practice_over")
 	_set_state(State.LOST)

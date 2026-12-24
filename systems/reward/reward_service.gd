@@ -11,6 +11,9 @@ extends Node
 @export var pool: RewardPool
 @export var config: RewardConfig = preload("res://data/config/reward_config.tres")
 
+## Keeps the draws of the second player of a co-op run apart from the first one's.
+const SEAT_SEED := 7919
+
 var state := RunSkillState.new()
 var _offer: Array[Dictionary] = []
 
@@ -374,7 +377,7 @@ func _emit_slots() -> void:
 func _run_seed() -> int:
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null:
-		return int(run_state.get(&"run_seed"))
+		return int(run_state.get(&"run_seed")) + CoopMode.seat * SEAT_SEED
 	var node := get_tree().get_first_node_in_group(&"wave_manager")
 	if node == null:
 		return 0

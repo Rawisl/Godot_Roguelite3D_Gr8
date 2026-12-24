@@ -1,9 +1,12 @@
 class_name CoopHeroProxy
 extends CharacterBody3D
 ## Stands for one player on the server: what units see, chase and swing at. It follows what the
-## player's client reports. It never decides a hit: a swing is passed on for the client to judge.
+## player's client reports. It never decides a hit: a swing or a blow is passed on for the client to judge.
 
 signal swing_landed(unit: Enemy, reach: float, arc_deg: float)
+signal struck(info: DamageInfo)
+signal controlled(what: CoopProtocol.Grip, seconds: float, toward: Vector3, speed: float, stop: float)
+signal fell
 
 const HURT_LAYER := HitboxQuery.COMMANDER_HURT_LAYER
 const BODY_LAYER := 2
@@ -18,6 +21,9 @@ var yaw := 0.0
 var flags := CoopProtocol.HERO_AWAY
 ## Seconds since the last report.
 var silent := 0.0
+## It has loaded its run and pressed start.
+var is_ready := false
+var towers_placed := 0
 var is_dead: bool:
 	get: return flags & CoopProtocol.HERO_DEAD != 0
 var is_dodging: bool:
@@ -61,7 +67,10 @@ func report(pose: Dictionary) -> void:
 	yaw = pose["yaw"]
 	clip = pose["clip"]
 	phase = pose["phase"]
+	var was_up := not is_dead
 	flags = pose["flags"]
+	if was_up and is_dead:
+		fell.emit()
 	health.max_hp = pose["max_hp"]
 	health.hp = pose["hp"]
 
@@ -82,9 +91,35 @@ func judge_swing(unit: Enemy, reach: float, arc_deg: float) -> void:
 	swing_landed.emit(unit, reach, arc_deg)
 
 
-## Shots are flown again on the client, which takes the damage there.
-func take_damage(_info: Variant) -> void:
-	pass
+## Shots are flown again on the client (Projectile.spares_commander), so none of them ends here.
+func take_damage(damage: Variant) -> void:
+	var info: DamageInfo = damage if damage is DamageInfo else DamageInfo.new(int(damage))
+	if not is_dead and not is_untouchable():
+		struck.emit(info)
+
+
+## The client applies its own rules (a dodge, a rest after the last stun); units only hear that it was tried.
+func apply_stun(duration := -1.0) -> bool:
+	return _control(CoopProtocol.Grip.STUN, duration)
+
+
+func apply_slow_status() -> bool:
+	return _control(CoopProtocol.Grip.SLOW, 0.0)
+
+
+func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
+	_control(CoopProtocol.Grip.PULL, duration, toward, speed)
+
+
+func apply_strong_pull(toward: Vector3, speed: float, duration: float, stop_distance := 0.0) -> void:
+	_control(CoopProtocol.Grip.STRONG_PULL, duration, toward, speed, stop_distance)
+
+
+func _control(what: CoopProtocol.Grip, seconds: float, toward := Vector3.ZERO, speed := 0.0, stop := 0.0) -> bool:
+	if is_dead or is_untouchable():
+		return false
+	controlled.emit(what, seconds, toward, speed, stop)
+	return true
 
 
 ## Units leave alone a commander that is in the quarter.

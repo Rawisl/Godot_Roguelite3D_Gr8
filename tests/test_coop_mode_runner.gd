@@ -1,0 +1,116 @@
+extends Node
+## Automated test runner for what a co-op run changes in the systems of a normal run (CoopMode):
+## - time neither stops nor speeds up, and does again afterwards
+## - nothing of the run reaches the account
+## - the config both sides build is the same, and pays a unit of the bigger waves in full
+## - a blow the server saw land is refused outside its warning, and only then
+
+var passes: int = 0
+var fails: int = 0
+
+
+func _ready() -> void:
+	test_time()
+	test_account()
+	test_rules()
+	test_warnings()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func test_time() -> void:
+	CoopMode.start(CoopMode.Role.SERVER)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not TimeManager.is_paused and not get_tree().paused, "a menu does not stop a co-op run")
+	assert_true(not TimeManager.set_time_scale(3) and TimeManager.get_time_scale() == 1, "it does not run faster")
+	TimeManager.hit_stop(0.1)
+	assert_true(not TimeManager.is_hit_stopped() and Engine.time_scale == 1.0, "a heavy hit does not hold it")
+	TimeManager.begin_boss_intro()
+	assert_true(not get_tree().paused, "the fight runs on under a boss intro")
+	var ended := [false]
+	var on_end := func() -> void: ended[0] = true
+	TimeManager.boss_intro_finished.connect(on_end, CONNECT_ONE_SHOT)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
+	assert_true(ended[0], "which still ends after its time")
+	CoopMode.stop()
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(get_tree().paused, "after it a menu stops the game again")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+
+
+func test_account() -> void:
+	var repository := MemoryRepository.new()
+	SaveManager.set_repository(repository)
+	var before := SaveManager.data.duplicate(true)
+	repository.writes = 0
+	CoopMode.start(CoopMode.Role.CLIENT)
+	SaveManager.record_run_start(1, 1.0, GameModeData.COOP)
+	SaveManager.record_run_progress(3, 50, 1, 1.0, GameModeData.COOP)
+	SaveManager.mark_campaign_done()
+	SaveManager.mark_guide_page_seen("coop_test_page", true)
+	BookDiscovery.record("encyclopedia.quan_dich", "enemy.archer")
+	SaveManager.save_now()
+	assert_true(repository.writes == 0, "nothing is written during a co-op run")
+	CoopMode.stop()
+	assert_true(SaveManager.data.hash() == before.hash(), "and after it the account is what it was")
+	SaveManager.save_now()
+	assert_true(repository.writes == 1, "then saves work again")
+
+
+func test_rules() -> void:
+	var one := RunLoader.build_coop_config(77)
+	var other := RunLoader.build_coop_config(77)
+	assert_true(one.run_seed == 77 and one.starting_gold == other.starting_gold and one.fortress_max_hp == other.fortress_max_hp
+			and one.mode.id == GameModeData.COOP, "both sides build the same run from the seed")
+	var campaign := GameModeData.load_mode(GameModeData.CAMPAIGN)
+	assert_true(is_equal_approx(one.mode.enemy_hp_mult, campaign.enemy_hp_mult * 1.15) and is_equal_approx(one.mode.enemy_count_mult, 1.4)
+			and is_equal_approx(one.mode.boss_hp_mult, campaign.boss_hp_mult * 1.6), "units are 1.4 times as many and 1.15 times as tough, bosses 1.6 times")
+	assert_true(is_equal_approx(one.mode.get_fall_cost(), campaign.get_fall_cost() * 0.5), "one player's fall costs the Fortress half")
+
+
+func test_warnings() -> void:
+	var run := CoopGuestRun.new()
+	run.commander = CharacterBody3D.new()
+	add_child(run.commander)
+	run._lay(&"slam", Vector3.ZERO, Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
+	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
+	assert_true(run.is_out_of_it(), "outside a warning that is full the blow is refused")
+	run.commander.global_position = Vector3(2.0, 0.0, 0.0)
+	assert_true(not run.is_out_of_it(), "inside it is not")
+	run._zones[0]["left"] = 1.0
+	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
+	assert_true(not run.is_out_of_it(), "a warning that still fills says nothing about this blow")
+	run._zones.clear()
+	run._lay(&"line", Vector3.ZERO, Vector3.FORWARD, 6.0, 0.0, 2.0, 0.0, 0.0)
+	run.commander.global_position = Vector3(0.0, 0.0, -4.0)
+	assert_true(not run.is_out_of_it(), "a strip covers what lies along it")
+	run.commander.global_position = Vector3(2.0, 0.0, -4.0)
+	assert_true(run.is_out_of_it(), "and not what lies beside it")
+	run._zones.clear()
+	run._lay(&"band", Vector3.ZERO, Vector3.ZERO, 6.0, 360.0, 0.0, 3.0, 0.0)
+	run.commander.global_position = Vector3(1.0, 0.0, 0.0)
+	assert_true(run.is_out_of_it(), "the middle of a band is safe")
+	run.commander.free()
+	run.free()
+
+
+class MemoryRepository extends SaveRepository:
+	var writes := 0
+	var stored := {}
+
+	func save_data(envelope: Dictionary) -> Error:
+		writes += 1
+		stored = envelope.duplicate(true)
+		return OK
+
+	func load_data() -> Dictionary:
+		return stored

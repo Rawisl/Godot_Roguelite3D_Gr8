@@ -118,6 +118,7 @@ func begin_boss_intro() -> void:
 		return
 	_intro_resume_scale = _time_scale
 	_intro_left = maxf(GameConfig.boss_intro_duration, INTRO_EPSILON * 2.0)
+	# With two players the fight runs on under the intro: it only takes its time.
 	_apply_time_scale(SCALE_MIN)
 	request_pause(REASON_BOSS_INTRO)
 
@@ -145,7 +146,7 @@ func get_time_scale() -> int:
 
 ## Returns false and changes nothing when paused or when level is not 1..3.
 func set_time_scale(level: int) -> bool:
-	if is_paused or level < SCALE_MIN or level > SCALE_MAX:
+	if CoopMode.is_on() or is_paused or level < SCALE_MIN or level > SCALE_MAX:
 		return false
 	_apply_time_scale(level)
 	return true
@@ -164,7 +165,10 @@ func restore_time_scale(level: int) -> void:
 func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)
 
+## Refused in a co-op run: the other player's fight goes on.
 func request_pause(reason: StringName) -> void:
+	if CoopMode.is_on():
+		return
 	if not REASONS.has(reason):
 		push_warning("TimeManager: unknown pause reason '%s'" % reason)
 		return
@@ -237,6 +241,8 @@ func wait_real(seconds: float) -> Signal:
 
 ## Set by the beginner run around the first revive, and back to 1.0 after it.
 func set_slow(factor: float) -> void:
+	if CoopMode.is_on():
+		factor = 1.0
 	_slow = factor
 	_apply_engine_scale()
 
@@ -246,7 +252,7 @@ func set_slow(factor: float) -> void:
 ## the UI do not. A hit stop already running is lengthened when this one is longer, never stacked, and none starts
 ## within HIT_STOP_GAP after the last one ended. Nothing happens while paused.
 func hit_stop(seconds: float) -> void:
-	if seconds <= 0.0 or is_paused:
+	if seconds <= 0.0 or is_paused or CoopMode.is_on():
 		return
 	var now := TimeManager.real_time
 	var until := now + minf(seconds, HIT_STOP_MAX)

@@ -90,6 +90,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info == null:
 		return
 	struck.emit(info.source)
+	if CoopMode.is_client():
+		return
 	if not _can_take_damage():
 		return
 	StructureDamage.apply_fortress(info, get_tree())
@@ -112,17 +114,20 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 ## The price of a commander's fall: a share of max HP, taken in every wave state and past armor.
 ## Not an attack, so fortress_damaged is not sent. Returns the HP taken.
+## In a co-op run the server takes it, once for each fall.
 func apply_death_penalty(pct: float) -> int:
-	if _destroyed or pct <= 0.0:
+	if _destroyed or pct <= 0.0 or CoopMode.is_client():
 		return 0
 	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)))
 
 
-## True while the commander is down or inside the town, so nobody is out defending the walls.
+## True while every commander is down or inside the town, so nobody is out defending the walls.
 func _commander_away() -> bool:
-	var commander := get_tree().get_first_node_in_group(&"commander")
-	if commander == null:
-		return false
+	var heroes := Heroes.all(get_tree())
+	return not heroes.is_empty() and heroes.all(_is_away)
+
+
+func _is_away(commander: Node) -> bool:
 	return bool(commander.get(&"is_dead")) or (commander.has_method(&"is_in_town") and commander.is_in_town())
 
 
@@ -143,8 +148,22 @@ func repair(heal_pct: float) -> int:
 	if _destroyed or is_full() or heal_pct <= 0.0:
 		return 0
 	var amount := floori(health.max_hp * heal_pct + PCT_EPSILON)
+	if CoopMode.is_client():
+		CoopMode.ask(CoopProtocol.Ask.REPAIR, heal_pct)
+		return mini(amount, health.max_hp - health.hp)
 	return health.heal(amount)
 #endregion
+
+
+## Co-op client: takes the HP the server says.
+func follow(hp: int, max_hp: int) -> void:
+	if hp == health.hp and max_hp == health.max_hp:
+		return
+	health.max_hp = max_hp
+	health.hp = hp
+	health.hp_changed.emit(hp, max_hp)
+	if hp <= 0:
+		health.died.emit()
 
 
 #region Melee attack slots

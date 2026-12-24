@@ -1,20 +1,27 @@
 class_name CoopServer
 extends Node3D
-## The co-op prototype's room: runs headless on a machine of the team, never on a player's. It owns the
-## units of one fight on a piece of the first map; each client owns its commander. See systems/coop/README.md.
+## A co-op room: runs headless on a machine of the team, never on a player's. It owns the units, the waves,
+## the towers and the Fortress of one run (CoopHostRun); each client owns its commander. With --units it runs
+## a practice fight instead: so many units on a piece of the first map, for as long as anybody plays.
+## See systems/coop/README.md.
 ##
 ## Arguments after "--":
 ##   --port=N          port to listen on (default 8770)
-##   --units=N         units kept alive (default 8)
+##   --units=N         practice fight with N units kept alive, instead of a run
+##   --seed=N          seed of the run (default: a new one)
+##   --wave=N          wave the run starts at, for tests (default 1)
 ##   --seconds=N       stop the fight after N seconds from the moment both players are in, then quit
-##   --players=N       players to wait for before the fight starts (default 1)
-##   --unit-hp=X       factor on the HP of units (default 1)
+##   --players=N       practice fight: players to wait for before it starts (default 1)
+##   --code=TEXT       code a player has to give to get in (default: none)
+##   --unit-hp=X       factor on the HP of units, for tests (default 1)
 ##   --out=PATH        write what was measured there as JSON when it ends
 
 const TICK_RATE := 60.0
 const SNAPSHOT_EVERY := 4
 const PLAYERS_MAX := 2
 const NO_TARGET := 255
+## Seconds a run keeps the place of a player whose line broke.
+const KEEP_PLACE := 60.0
 ## A client that has not said hello, or whose commander has not reported, by then is dropped or stands down.
 const HELLO_WITHIN := 5.0
 const SILENT_AFTER := 1.0
@@ -23,7 +30,7 @@ const GIVE_UP_AFTER := 45.0
 const TAKE_OVER_AFTER := 5.0
 ## Packets beyond this in one second are thrown away. A line that was stuck delivers seconds at once,
 ## so only a client that keeps it up is dropped.
-const PACKETS_PER_SECOND := 300
+const PACKETS_PER_SECOND := 1200
 const FLOOD_SECONDS := 5
 const FULL_EVERY := 1.0
 ## Snapshots a client may be behind on top of what its trip explains, and the queue that ends it.
@@ -34,11 +41,17 @@ const REWIND_MAX := 0.4
 const REACH_SLACK := 0.5
 ## Fastest two hits of one player on one unit.
 const HIT_GAP := 0.1
-const HITS_PER_SECOND := 40
+## Hits and effects of one player in one second: a skill over a whole crowd, several times a second.
+const HITS_PER_SECOND := 700
+## Farthest from the player a skill reaches, and the most one hit of it does, in swings of the bare sword.
+const SKILL_REACH := 40.0
+const SKILL_SWINGS_MAX := 120.0
+const EFFECT_TIME_MAX := 12.0
+const RUN_REACH_MAX := 2.0
+const RUN_DAMAGE_MAX := 30.0
+const PUSH_MAX := 12.0
 const RETARGET_EVERY := 0.5
 const TAUNT_TIME := 3.0
-## The other player has to be this much nearer before a unit turns to them.
-const SWITCH_GAIN := 1.3
 const SPAWN_RADIUS := 12.0
 const SPAWN_EVERY := 0.25
 const STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -50,10 +63,19 @@ const LEVEL_EXTRAS: Array[NodePath] = [^"OcclusionManager", ^"BuildFxManager", ^
 	^"ImmuneFxManager", ^"Weather", ^"SummonFxManager", ^"WeaponFxManager", ^"LaneWarning"]
 
 @export var port := 8770
-@export var units_wanted := 8
-@export var level_path: NodePath = ^"Level"
+## Below 0 for a real run.
+@export var units_wanted := -1
+
+const PRACTICE_LEVEL := "res://levels/arena/arena_level.tscn"
 
 var transport := CoopTransport.new()
+## The run being played; null in a practice fight.
+var run: CoopHostRun = null
+var run_seed := 0
+var first_wave := 1
+var room_code := ""
+## Players whose line broke in a run, by ticket: {slot, name, ready, towers, until}. The place is kept for them.
+var _absent: Dictionary = {}
 var seconds_max := 0.0
 var players_wanted := 1
 var unit_hp := 1.0
@@ -92,20 +114,53 @@ func _ready() -> void:
 	transport.peer_joined.connect(_on_peer_joined)
 	transport.peer_left.connect(_on_peer_left)
 	transport.packet_received.connect(_on_packet)
-	var level := get_node(level_path)
-	for path in LEVEL_EXTRAS:
-		var extra := level.get_node_or_null(path)
-		if extra != null:
-			extra.queue_free()
-	_nav_map = get_world_3d().navigation_map
-	_middle = fight_middle(level)
 	get_tree().node_added.connect(_on_node_added)
+	if units_wanted < 0:
+		_open_run()
+	else:
+		_open_practice()
+	_nav_map = get_world_3d().navigation_map
 	var error := transport.host(port)
 	if error != OK:
 		printerr("[coop server] cannot listen on port %d: %s" % [port, error_string(error)])
 		get_tree().quit(1)
 		return
-	print("[coop server] listening on port %d, %d units, version %d" % [port, units_wanted, CoopProtocol.VERSION])
+	print("[coop server] listening on port %d, %s, version %d" % [port,
+			"%d units" % units_wanted if run == null else "run %d" % run_seed, CoopProtocol.VERSION])
+
+
+func _open_run() -> void:
+	run = CoopHostRun.new()
+	run.relay.id_of = _id_of
+	run.relayed.connect(func(index: int, args: Array) -> void: _send_event(CoopProtocol.relayed.bind(index, args)))
+	run.shown.connect(func(what: Array) -> void: _send_event(CoopProtocol.show.bind(what)))
+	run.over.connect(_on_run_over)
+	add_child(run)
+	run.open(run_seed if run_seed != 0 else RunLoader.new_seed(), LEVEL_EXTRAS, first_wave, unit_hp)
+	run_seed = run.run_seed
+	_middle = run.entry_point()
+
+
+func _open_practice() -> void:
+	var level := (load(PRACTICE_LEVEL) as PackedScene).instantiate()
+	for path in LEVEL_EXTRAS:
+		CoopHostRun._drop(level, path)
+	add_child(level)
+	_middle = fight_middle(level)
+
+
+func _id_of(unit: Object) -> int:
+	var id: Variant = _units.find_key(unit)
+	return id if id != null else 0
+
+
+## The room starts over with a new run once the players have seen how this one ended.
+func _on_run_over() -> void:
+	print("[coop server] the run is over at wave %d" % run.waves.current_wave)
+	await get_tree().create_timer(CoopHostRun.START_OVER_AFTER).timeout
+	for peer: int in _peers.keys():
+		_drop(peer, "the run is over")
+	get_tree().reload_current_scene()
 
 
 func _read_args() -> void:
@@ -117,6 +172,9 @@ func _read_args() -> void:
 			"units": units_wanted = clampi(int(value), 0, CoopProtocol.MAX_ENEMIES)
 			"seconds": seconds_max = maxf(0.0, float(value))
 			"players": players_wanted = clampi(int(value), 1, PLAYERS_MAX)
+			"code": room_code = value.strip_edges().to_upper()
+			"wave": first_wave = clampi(int(value), 1, GameConfig.victory_wave)
+			"seed": run_seed = maxi(0, int(value))
 			"unit-hp": unit_hp = maxf(0.01, float(value))
 			"out": out_path = value
 
@@ -137,6 +195,9 @@ func _physics_process(delta: float) -> void:
 		return
 	for peer: int in _peers.keys():
 		_watch_peer(peer, delta)
+	if run != null:
+		_tick_run(delta)
+		return
 	if _heroes().is_empty():
 		_clear_units()
 	if _started_at < 0.0:
@@ -160,10 +221,33 @@ func _physics_process(delta: float) -> void:
 		_end()
 
 
+func _tick_run(delta: float) -> void:
+	_bury_dead()
+	_remember_places()
+	if Engine.get_physics_frames() % SNAPSHOT_EVERY == 0:
+		_send_snapshots()
+	var world := run.due_world(delta, _heroes())
+	if not world.is_empty():
+		_send_world(world)
+	if seconds_max > 0.0 and not _heroes().is_empty():
+		if _started_at < 0.0:
+			_started_at = now
+		_tick_ms.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+		if now - _started_at >= seconds_max:
+			_end()
+
+
+func _send_world(state: Dictionary) -> void:
+	var bytes := CoopProtocol.world(now, state)
+	for peer: int in _peers:
+		if _peers[peer]["proxy"] != null:
+			transport.send(peer, bytes)
+
+
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "full_at": -INF, "wants_full": false}
+		"floods": 0, "hits": 0, "full_at": -INF, "wants_full": false, "ticket": 0}
 	_seq[peer] = 0
 
 
@@ -173,11 +257,16 @@ func _on_peer_left(peer: int) -> void:
 	var proxy := _peers[peer]["proxy"] as CoopHeroProxy
 	if proxy != null:
 		print("[coop server] %s left" % proxy.player_name)
+		var ticket: int = _peers[peer]["ticket"]
+		if run != null and ticket != 0:
+			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "towers": proxy.towers_placed, "until": now + KEEP_PLACE}
 		proxy.remove_from_group(&"commander")
 		proxy.queue_free()
 	_peers.erase(peer)
 	_seq.erase(peer)
 	_send_full_to_all()
+	if run != null:
+		run.set_players(_heroes().size())
 
 
 func _watch_peer(peer: int, delta: float) -> void:
@@ -230,14 +319,41 @@ func _free_silent_place() -> void:
 			return
 
 
+## The same player comes back before the server has noticed that the old line is dead.
+func _drop_ghost(ticket: int) -> void:
+	if ticket == 0:
+		return
+	for peer: int in _peers.keys():
+		if _peers[peer]["ticket"] == ticket:
+			_drop(peer, "came back over a new line")
+			return
+
+
+## The unit of that id while it is there. Between its death and the next tick the entry may be a freed one.
+func _unit_at(id: int) -> Enemy:
+	return _units[id] if _units.has(id) and is_instance_valid(_units[id]) else null
+
+
 func _welcome(peer: int, packet: Dictionary) -> void:
 	if packet["version"] != CoopProtocol.VERSION:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.VERSION))
 		return
+	if packet["code"].strip_edges().to_upper() != room_code:
+		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.CODE))
+		return
+	var ticket: int = packet["ticket"]
+	_drop_ghost(ticket)
+	for old: int in _absent.keys():
+		if _absent[old]["until"] < now:
+			_absent.erase(old)
+	var kept: Dictionary = _absent.get(ticket, {})
+	_absent.erase(ticket)
 	if _heroes().size() >= PLAYERS_MAX:
 		_free_silent_place()
 	var taken := _heroes().map(func(hero: CoopHeroProxy) -> int: return hero.slot)
-	var slot := range(PLAYERS_MAX).filter(func(i: int) -> bool: return not taken.has(i))
+	for place: Dictionary in _absent.values():
+		taken.append(place["slot"])
+	var slot := [kept["slot"]] if not kept.is_empty() and not taken.has(kept["slot"]) else range(PLAYERS_MAX).filter(func(i: int) -> bool: return not taken.has(i))
 	if slot.is_empty():
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.FULL))
 		return
@@ -247,11 +363,21 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 	proxy.name = "Hero%d" % proxy.slot
 	proxy.position = _middle
 	proxy.swing_landed.connect(_on_swing_landed.bind(proxy))
+	proxy.struck.connect(_on_struck.bind(proxy))
+	proxy.controlled.connect(_on_controlled.bind(proxy))
+	if run != null:
+		proxy.fell.connect(run.on_fell)
+		proxy.is_ready = kept.get("ready", false)
+		proxy.towers_placed = kept.get("towers", 0)
 	add_child(proxy)
 	_peers[peer]["slot"] = proxy.slot
 	_peers[peer]["proxy"] = proxy
-	print("[coop server] player %d joined" % (proxy.slot + 1))
-	transport.send(peer, CoopProtocol.welcome(proxy.slot, now, Time.get_unix_time_from_system() - now))
+	_peers[peer]["ticket"] = ticket
+	print("[coop server] player %d %s" % [proxy.slot + 1, "joined" if kept.is_empty() else "is back"])
+	if run != null:
+		run.set_players(_heroes().size())
+	transport.send(peer, CoopProtocol.welcome(proxy.slot, now, Time.get_unix_time_from_system() - now,
+			run_seed if run != null else 0))
 	_send_full_to_all()
 #endregion
 
@@ -284,10 +410,19 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 				_take_hit(client["proxy"], packet)
 			else:
 				_refuse(&"too_many")
+		CoopProtocol.Kind.EFFECT:
+			client["hits"] += 1
+			if client["hits"] <= HITS_PER_SECOND:
+				_take_effect(client["proxy"], packet)
+			else:
+				_refuse(&"too_many")
 		CoopProtocol.Kind.TAUNT:
 			_take_taunt(client["proxy"], packet)
 		CoopProtocol.Kind.SWING_RESULT:
 			stats["swing_hits"] += int(packet["hit"])
+		CoopProtocol.Kind.ASK:
+			if run != null:
+				run.take_ask(client["proxy"], packet, _heroes())
 		CoopProtocol.Kind.RESYNC:
 			client["wants_full"] = true
 		_:
@@ -307,16 +442,20 @@ func _refuse(why: StringName) -> void:
 	stats["refused_why"][why] = int(stats["refused_why"].get(why, 0)) + 1
 
 
-## A sword hit a client reports: checked against where the unit was at the moment that player saw.
+## A hit a client reports: checked against where the unit was at the moment that player saw. A skill, a
+## passive card and a weapon's effect have no swing behind them, so only their reach and size are checked.
 func _take_hit(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	var id: int = packet["id"]
-	var unit: Enemy = _units.get(id)
+	var unit := _unit_at(id)
 	if _ended or unit == null or unit.is_dead:
 		# The other player was first: no fault of this one.
 		return
 	stats["hits"] += 1
 	if hero.is_dead or hero.is_away():
 		_refuse(&"not_fighting")
+		return
+	if packet["flags"] & (CoopProtocol.HIT_SKILL | CoopProtocol.HIT_PASSIVE | CoopProtocol.HIT_WEAPON_EFFECT | CoopProtocol.HIT_DOT) != 0:
+		_take_skill_hit(hero, unit, packet)
 		return
 	var key := Vector2i(hero.slot, id)
 	# By the time it was struck, not the time of arrival: a stuck line delivers two swings at once.
@@ -335,27 +474,97 @@ func _take_hit(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	var place := _place_at(id, packet["shown_at"])
 	var gap := place - from
 	gap.y = 0.0
-	if gap.length() > reach_max() + REACH_SLACK:
+	# A weapon or a card may lengthen the sword of a run and make it stronger; the server knows of neither.
+	var stretch := 1.0 if run == null else RUN_REACH_MAX
+	if gap.length() > reach_max() * stretch + REACH_SLACK + _girth(unit):
 		_refuse(&"out_of_reach")
 		return
-	var most := STATS.sword_damage * STATS.combo_hit3_mult * 1.05
+	var most := STATS.sword_damage * STATS.combo_hit3_mult * (1.05 if run == null else RUN_DAMAGE_MAX)
 	if packet["raw"] <= 0.0 or packet["raw"] * packet["dealt_mult"] > most or packet["dealt_mult"] <= 0.0 \
 			or packet["push"] < 0.0 or packet["push"] > STATS.sword_knockback_hit3 + 0.01 or packet["poise"] > STATS.poise_hit3 \
 			or not packet["damage_type"] in Enums.DamageType.values():
 		_refuse(&"too_strong")
 		return
 	_last_hit[key] = struck_at
+	_land_hit(hero, unit, packet)
+
+
+func _take_skill_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
+	if _flat_gap(unit, hero) > SKILL_REACH:
+		_refuse(&"out_of_reach")
+		return
+	var damage: float = packet["raw"] * packet["dealt_mult"]
+	if packet["raw"] <= 0.0 or packet["dealt_mult"] <= 0.0 or damage > STATS.sword_damage * SKILL_SWINGS_MAX \
+			or packet["push"] < 0.0 or packet["push"] > PUSH_MAX or not packet["damage_type"] in Enums.DamageType.values():
+		_refuse(&"too_strong")
+		return
+	_land_hit(hero, unit, packet)
+
+
+func _land_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
 	var way := Vector3(sin(packet["yaw"]), 0.0, cos(packet["yaw"]))
-	var info := DamageInfo.outgoing(packet["raw"], packet["dealt_mult"], packet["damage_type"], hero, 0.0, way)
+	var flags: int = packet["flags"]
+	var info := DamageInfo.outgoing(packet["raw"], packet["dealt_mult"], packet["damage_type"], hero, 0.0, way,
+			flags & CoopProtocol.HIT_DOT != 0)
 	info.poise_damage = packet["poise"]
 	info.sword_knockback = packet["push"]
-	unit.set_meta(&"coop_hitter", hero.slot)
+	info.is_weapon_effect = flags & CoopProtocol.HIT_WEAPON_EFFECT != 0
+	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
+	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
+	info.is_area = flags & CoopProtocol.HIT_AREA != 0
 	unit.take_damage(info)
+
+
+static func _flat_gap(a: Node3D, b: Node3D) -> float:
+	var gap := a.global_position - b.global_position
+	gap.y = 0.0
+	return gap.length()
+
+
+## What a skill, a passive card or a weapon does to a unit besides damage. The unit's own rules decide
+## whether it takes: bosses are not stunned, a stun is followed by a rest.
+func _take_effect(hero: CoopHeroProxy, packet: Dictionary) -> void:
+	var unit := _unit_at(packet["id"])
+	if _ended or unit == null or unit.is_dead or hero.is_dead or hero.is_away():
+		return
+	var x: float = packet["x"]
+	var seconds := clampf(packet["y"], 0.0, EFFECT_TIME_MAX)
+	var way: Vector3 = (packet["way"] as Vector3).limit_length(PUSH_MAX)
+	var damage_type: int = packet["damage_type"]
+	if _flat_gap(unit, hero) > SKILL_REACH or x < 0.0 or (damage_type != -1 and not damage_type in Enums.DamageType.values()):
+		_refuse(&"bad_effect")
+		return
+	match packet["what"]:
+		CoopProtocol.Effect.SLOW:
+			# The two players' slows are kept apart, like those of two cards.
+			unit.apply_slow(minf(x, 0.95), seconds, damage_type, StringName("%s%d" % [packet["source"], hero.slot]))
+		CoopProtocol.Effect.WOUND:
+			unit.apply_wound(minf(x, 1.0), seconds)
+		CoopProtocol.Effect.BURN:
+			if damage_type != -1:
+				unit.apply_burn(minf(x, STATS.sword_damage * SKILL_SWINGS_MAX), seconds, damage_type, hero)
+		CoopProtocol.Effect.STUN:
+			unit.apply_stun(x)
+		CoopProtocol.Effect.FREEZE:
+			unit.apply_freeze(x)
+		CoopProtocol.Effect.PUSH:
+			unit.apply_displacement(way, minf(x, PUSH_MAX))
+		CoopProtocol.Effect.SLIDE:
+			unit.apply_skill_slide(way, minf(x, EFFECT_TIME_MAX))
+		CoopProtocol.Effect.PULL:
+			unit.apply_skill_slide(way, minf(x, EFFECT_TIME_MAX), true)
+		CoopProtocol.Effect.KNOCK:
+			unit.apply_knockback(way)
 
 
 ## Longest a sword reaches: the finisher, to the far side of a unit's body.
 static func reach_max() -> float:
 	return STATS.sword_range * STATS.combo_hit3_range_mult + 0.4
+
+
+## Metres from the middle of a unit to its side: a boss is hit long before its middle is in reach.
+static func _girth(unit: Enemy) -> float:
+	return 5.0 if unit.is_boss() else 0.5 * unit.scale.x
 
 
 func _place_at(id: int, time: float) -> Vector3:
@@ -371,10 +580,13 @@ func _place_at(id: int, time: float) -> Vector3:
 
 
 func _take_taunt(hero: CoopHeroProxy, packet: Dictionary) -> void:
-	var unit: Enemy = _units.get(packet["id"])
+	var unit := _unit_at(packet["id"])
 	if unit == null or unit.is_dead or hero.is_dead or hero.is_away():
 		return
 	if unit.global_position.distance_to(hero.global_position) > STATS.battle_cry_radius + 2.0:
+		return
+	if run != null:
+		unit.apply_commander_taunt(hero, clampf(packet["seconds"], 0.0, 10.0))
 		return
 	_forced[packet["id"]] = {"slot": hero.slot, "until": now + clampf(packet["seconds"], 0.0, 10.0)}
 	_retarget_left = 0.0
@@ -394,19 +606,39 @@ func _spawn_missing(delta: float) -> void:
 	unit.spawn_grace = false
 	unit.is_in_spawn_zone = false
 	unit.wave_hp_mult = unit_hp
+	add_child(unit)
+	unit.change_state(Enums.EnemyState.ADVANCE)
+	var id := _adopt(unit)
+	unit.health.died.connect(_on_unit_died.bind(id, unit))
+	_aim(id, unit, _heroes_on_field())
+
+
+## Takes a unit under the server's care: gives it an id and tells the clients. 0 for one they cannot show.
+func _adopt(unit: Enemy) -> int:
+	var type := CoopProtocol.UNIT_SCENES.find(unit.scene_file_path)
+	if type < 0 or unit.is_dead or _id_of(unit) != 0:
+		return 0
 	while _units.has(_next_id):
 		_next_id = _next_id % 60000 + 1
 	var id := _next_id
 	_next_id = _next_id % 60000 + 1
 	_units[id] = unit
 	_types[id] = type
-	add_child(unit)
-	unit.change_state(Enums.EnemyState.ADVANCE)
 	unit.swing_started.connect(_on_swing_started.bind(id, unit))
 	unit.swing_cut.connect(func() -> void: _send_event(CoopProtocol.swing_cut.bind(id)))
-	unit.health.died.connect(_on_unit_died.bind(id, unit))
 	_send_event(CoopProtocol.spawn.bind(_unit_row(id)))
-	_aim(id, unit, _heroes_on_field())
+	return id
+
+
+## Every way a unit of a run goes ends here: killed, culled, blown up, freed with its wave.
+func _bury_dead() -> void:
+	for id: int in _units.keys():
+		var unit: Variant = _units[id]
+		if not is_instance_valid(unit) or (unit as Node).is_queued_for_deletion() and not (unit as Enemy).is_dead:
+			_forget(id)
+			_send_event(CoopProtocol.death.bind(id, NO_TARGET, CoopProtocol.DEATHS.find(&"OTHER"), false))
+		elif (unit as Enemy).is_dead:
+			_on_unit_died(id, unit)
 
 
 func _on_nav(point: Vector3) -> Vector3:
@@ -416,18 +648,27 @@ func _on_nav(point: Vector3) -> Vector3:
 
 func _unit_row(id: int) -> Dictionary:
 	var unit := _units[id]
-	return {"id": id, "type": _types[id], "pos": unit.position, "yaw": unit.rotation.y,
-		"hp": unit.health.get_health_ratio() if unit.is_node_ready() else 1.0}
+	var curse := run.waves.curse_cards.find(unit.curse) + 1 if run != null and unit.curse != null else 0
+	return {"id": id, "type": _types[id], "pos": unit.global_position, "yaw": unit.rotation.y, "hp": unit.health.get_health_ratio(),
+		"max_hp": unit.health.max_hp, "wave": unit.spawn_wave, "size": unit.scale.x,
+		"look": int(unit.is_elite) * CoopProtocol.LOOK_ELITE | curse * CoopProtocol.LOOK_CURSE, "pays": unit.reward_scale}
 
 
 func _on_unit_died(id: int, unit: Enemy) -> void:
 	if not _units.has(id):
 		return
-	var killer: int = unit.get_meta(&"coop_hitter", NO_TARGET)
+	var killer := _killer_of(unit)
 	if killer < PLAYERS_MAX:
 		stats["kills"][killer] += 1
 	_forget(id)
-	_send_event(CoopProtocol.death.bind(id, killer))
+	var how := maxi(0, CoopProtocol.DEATHS.find(unit.killer_source))
+	_send_event(CoopProtocol.death.bind(id, killer, how, unit.health.hit_by_commander))
+
+
+## Slot of the player whose blow ended the unit, NO_TARGET for a tower's or its own end.
+func _killer_of(unit: Enemy) -> int:
+	var hero := unit.last_hitter as CoopHeroProxy if is_instance_valid(unit.last_hitter) else null
+	return hero.slot if hero != null else NO_TARGET
 
 
 func _forget(id: int) -> void:
@@ -449,6 +690,8 @@ func _clear_units() -> void:
 
 func _remember_places() -> void:
 	for id: int in _units:
+		if not is_instance_valid(_units[id]):
+			continue
 		var trail: Array = _trail.get_or_add(id, [])
 		trail.append([now, _units[id].global_position])
 		if trail.size() > int((REWIND_MAX + 0.1) * TICK_RATE):
@@ -497,19 +740,7 @@ func _forced_hero(id: int, heroes: Array) -> CoopHeroProxy:
 
 
 static func pick_hero(unit: Node3D, heroes: Array, forced: Node3D = null) -> Node3D:
-	if forced != null:
-		return forced
-	var best: Node3D = null
-	var best_gap := INF
-	for hero: Node3D in heroes:
-		var gap := unit.global_position.distance_to(hero.global_position)
-		# The one it already goes for counts as nearer than it is, so it does not turn to and fro.
-		if hero == unit.get(&"current_target"):
-			gap /= SWITCH_GAIN
-		if gap < best_gap:
-			best = hero
-			best_gap = gap
-	return best
+	return forced if forced != null else Heroes.pick(heroes, unit.global_position, unit.get(&"current_target"))
 
 
 func _on_swing_started(windup: float, id: int, unit: Enemy) -> void:
@@ -529,9 +760,27 @@ func _on_swing_landed(unit: Enemy, reach: float, arc_deg: float, hero: CoopHeroP
 
 
 ## A shot leaves: Archer adds it to the tree and launches it in the same call, so it is read just after.
+## A blow that is no common swing: a skill, a blast, a boss. The player's machine has the last word.
+func _on_struck(info: DamageInfo, hero: CoopHeroProxy) -> void:
+	var id := _id_of(info.source) if is_instance_valid(info.source) else 0
+	_send_event(CoopProtocol.hurt.bind(id, hero.slot, info))
+
+
+func _on_controlled(what: CoopProtocol.Grip, seconds: float, toward: Vector3, speed: float, stop: float, hero: CoopHeroProxy) -> void:
+	_send_event(CoopProtocol.control.bind(hero.slot, what, seconds, toward, speed, stop))
+
+
 func _on_node_added(node: Node) -> void:
 	if node is Projectile:
 		_send_shot.call_deferred(node)
+	elif node is Enemy and run != null:
+		# Once whoever made it has set it up.
+		_adopt_later.call_deferred(node)
+
+
+func _adopt_later(unit: Variant) -> void:
+	if is_instance_valid(unit) and (unit as Node).is_inside_tree():
+		_adopt(unit)
 
 
 func _send_shot(shot: Projectile) -> void:
@@ -542,9 +791,7 @@ func _send_shot(shot: Projectile) -> void:
 		return
 	var hero := shot.intended_target as CoopHeroProxy
 	# The clients fly it again and judge it against themselves; here it may still hit a wall.
-	shot.collision_mask &= ~CoopHeroProxy.HURT_LAYER
-	if hero != null:
-		shot.intended_target = null
+	shot.spares_commander = true
 	_send_event(CoopProtocol.shot.bind(id, hero.slot if hero != null else NO_TARGET, shot.start_pos, shot.target_pos,
 			shot.speed, shot.damage, shot.damage_type))
 #endregion
@@ -580,8 +827,11 @@ func _send_full(peer: int) -> void:
 		names[hero.slot] = hero.player_name
 	var rows: Array[Dictionary] = []
 	for id: int in _units:
-		rows.append(_unit_row(id))
+		if is_instance_valid(_units[id]):
+			rows.append(_unit_row(id))
 	transport.send(peer, CoopProtocol.full(_seq[peer], now, names, rows))
+	if run != null:
+		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
 
 
 func _send_snapshots() -> void:
@@ -590,7 +840,8 @@ func _send_snapshots() -> void:
 		heroes.append(hero.pose())
 	var rows: Array[Dictionary] = []
 	for id: int in _units:
-		rows.append(_pose_row(id))
+		if is_instance_valid(_units[id]):
+			rows.append(_pose_row(id))
 	var bytes := CoopProtocol.snapshot(now, heroes, rows)
 	for peer: int in _peers:
 		var client: Dictionary = _peers[peer]
@@ -612,7 +863,7 @@ func _send_snapshots() -> void:
 func _pose_row(id: int) -> Dictionary:
 	var unit := _units[id]
 	var row := {"id": id, "pos": unit.global_position, "yaw": unit.rotation.y, "clip": 255, "phase": 1.0, "speed": 1.0,
-		"hp": unit.health.get_health_ratio()}
+		"hp": unit.health.get_health_ratio(), "status": CoopPuppet.status_of(unit)}
 	row.merge(clip_state(unit.anim_player, _clip_ids.get_or_add(_types[id], _index_clips(unit.anim_player))), true)
 	return row
 
@@ -640,6 +891,9 @@ static func clip_state(player: AnimationPlayer, ids: Dictionary) -> Dictionary:
 
 func _end() -> void:
 	_ended = true
+	if run != null:
+		run.process_mode = PROCESS_MODE_DISABLED
+		_bury_dead()
 	var hp := {}
 	for id: int in _units:
 		hp[id] = _units[id].health.get_health_ratio()
@@ -660,6 +914,8 @@ func _write_report() -> void:
 	report["tick_ms_p50"] = _tick_ms[count / 2] if count > 0 else 0.0
 	report["tick_ms_p99"] = _tick_ms[int(count * 0.99)] if count > 0 else 0.0
 	report["memory_mb"] = OS.get_static_memory_usage() / 1048576.0
+	if run != null:
+		report["run"] = run.get_report()
 	print("[coop server] RESULT ", JSON.stringify(report))
 	if out_path != "":
 		var file := FileAccess.open(out_path, FileAccess.WRITE)

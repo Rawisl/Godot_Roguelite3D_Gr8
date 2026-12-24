@@ -224,6 +224,8 @@ extends Node
 @export var player_chase_budget: float = 15.0
 ## A unit that used up its budget only fights a hero this close (or within its attack range).
 @export var player_hit_back_radius: float = 3.0
+## With two players on the field: how many times nearer the other one has to be before a unit turns to it.
+@export var hero_switch_gain: float = 1.3
 @export var bat_max_per_target: int = 6
 ## Arena units that may use a skill on the commander at the same time.
 @export var enemy_skill_max_casters: int = 3

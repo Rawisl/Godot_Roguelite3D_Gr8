@@ -27,6 +27,8 @@ var dealt_mult: float = 1.0
 ## Fire slow this shot puts on a tower it hits. Copied at launch, so it still
 ## lands when the shooter dies while the shot flies.
 var tower_fire_slow_pct: float = 0.0
+## Co-op server: the player's own machine flies this shot too and judges it there.
+var spares_commander := false
 var tower_fire_slow_duration: float = 0.0
  
 var start_pos: Vector3 = Vector3.ZERO
@@ -161,6 +163,10 @@ func _on_area_entered(area: Area3D) -> void:
  
 func _apply_hit(target_node: Node) -> void:
 	if _has_hit or target_node == null or not is_instance_valid(target_node):
+		return
+	if spares_commander and target_node.is_in_group(&"commander"):
+		if target_node == intended_target:
+			queue_free()
 		return
 	_clean_source()
 	if source != null and target_node == source:

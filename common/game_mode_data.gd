@@ -7,6 +7,8 @@ const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
+## Two players on a server (CoopMode). Never picked on the mode page: the server names it.
+const COOP := &"coop"
 const PATH := "res://data/config/game_modes/%s.tres"
 
 @export var id: StringName = ENDLESS
@@ -29,6 +31,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
+## Units of a normal wave next to the campaign's; they pay in full, unlike ScaleConfig.enemy_count_mult.
+@export var enemy_count_mult: float = 1.0
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
 ## Share of its max HP the Fortress loses when the commander falls; below 0 keeps
