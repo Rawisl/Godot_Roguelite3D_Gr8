@@ -27,6 +27,8 @@ var _spots: Array[Vector3] = []
 var _stakes: Array[DemonProp] = []
 ## Stakes that can be walked past: those broken, and those that never stood.
 var _gone: Array[bool] = []
+## Stakes still to come out of the ground.
+var _to_drive: Array[int] = []
 ## [links, first stake, second stake, whether it hangs loose]
 var _chains: Array[Array] = []
 var _stake_scene := load(STAKE_PATH) as PackedScene
@@ -46,32 +48,41 @@ static func posts(middle: Vector3, size: float, count: int) -> Array[Vector3]:
 	return spots
 
 
+## Shuts it at once: it holds from now on, though its stakes come out of the ground one a tick.
 func shut(count: int) -> void:
 	var spots := posts(global_position * Vector3(1.0, 0.0, 1.0), _size, count)
 	_spots = spots
 	for i in count:
 		_gone.append(DemonBoss._flat_length(_dragon.floor_spot(spots[i]) - spots[i]) > OFF_PLACE)
-		if _gone[i]:
-			_stakes.append(null)
-			continue
-		var stake := _stake_scene.instantiate() as DemonProp
-		stake.hits_to_break = _dragon.own().stake_hits
-		_dragon.place(stake, spots[i])
-		stake.broken.connect(_on_broken.bind(i))
-		if stake is DragonStake:
-			(stake as DragonStake).dragon = _dragon
-		_stakes.append(stake)
-	for i in count:
-		var next := (i + 1) % count
-		if _stakes[i] == null or _stakes[next] == null:
-			continue
-		for height in CHAIN_HEIGHTS:
-			var links := LINKS.instantiate() as DragonLinks
-			add_child(links)
-			links.stout = 1.15
-			links.span(spots[i] + Vector3.UP * height, spots[next] + Vector3.UP * height, 0.2)
-			_chains.append([links, i, next, false])
+		_stakes.append(null)
+		if not _gone[i]:
+			_to_drive.append(i)
+
+
+## Drives one stake and hangs the chains to those beside it that stand already.
+func _drive(index: int) -> void:
+	var stake := _stake_scene.instantiate() as DemonProp
+	stake.hits_to_break = _dragon.own().stake_hits
+	_dragon.place(stake, _spots[index])
+	stake.broken.connect(_on_broken.bind(index))
+	if stake is DragonStake:
+		(stake as DragonStake).dragon = _dragon
+	_stakes[index] = stake
+	var count := _spots.size()
+	_hang(posmod(index - 1, count), index)
+	_hang(index, (index + 1) % count)
 	_glow()
+
+
+func _hang(first: int, second: int) -> void:
+	if _gone[first] or _gone[second] or _stakes[first] == null or _stakes[second] == null:
+		return
+	for height in CHAIN_HEIGHTS:
+		var links := LINKS.instantiate() as DragonLinks
+		add_child(links)
+		links.stout = 1.15
+		links.span(_spots[first] + Vector3.UP * height, _spots[second] + Vector3.UP * height, 0.2)
+		_chains.append([links, first, second, false])
 
 
 func stakes() -> Array[DemonProp]:
@@ -118,6 +129,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_dragon):
 		open()
 		return
+	if not _to_drive.is_empty():
+		_drive(_to_drive.pop_front())
 	delta *= TimeManager.arena_scale_for(self)
 	_left -= delta
 	if _age < FLARE_TIME:

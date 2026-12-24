@@ -50,6 +50,8 @@ var _ends_at := 0.0
 var _marks: Array[DemonArea] = []
 var _pose_from := 0.0
 var _pose_to := 0.0
+## Work of the running move still to be done, one piece a tick: see in_turn().
+var _turns: Array[Callable] = []
 var _slide_from := Vector3.ZERO
 var _slide_to := Vector3.ZERO
 var _slide_start := 0.0
@@ -210,6 +212,12 @@ func beat(seconds: float, act: Callable) -> void:
 		at -= 1
 	_beats.insert(at, [seconds, act])
 	_ends_at = maxf(_ends_at, seconds)
+
+
+## Work that is too much for one tick when a move does it many times over, such as setting up a body: the pieces are done one
+## a tick from the next one on, in the order they came. What is left goes with the move.
+func in_turn(act: Callable) -> void:
+	_turns.append(act)
 
 
 ## The move goes on at least until then.
@@ -417,6 +425,8 @@ func _tick_move(delta: float) -> void:
 		global_position = Vector3(at.x, global_position.y, at.z)
 		if share >= 1.0:
 			_slide_end = -1.0
+	if not _turns.is_empty():
+		(_turns.pop_front() as Callable).call()
 	var running := move
 	while move == running and not _beats.is_empty() and _beats[0][0] <= move_time:
 		var next: Array = _beats.pop_front()
@@ -457,6 +467,7 @@ func _on_cut(_cut: DemonBossMove) -> void:
 func _forget_move() -> void:
 	move = null
 	_beats.clear()
+	_turns.clear()
 	_marks.clear()
 	_drop_charges()
 	_slide_end = -1.0

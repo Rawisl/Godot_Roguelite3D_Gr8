@@ -544,9 +544,7 @@ func _stakes(m: DemonBossMove, target: Node3D) -> void:
 		return ring[0], func(area: DemonArea, _bled: bool) -> void:
 		_take_back()
 		for post in posts:
-			IronWave.flash_at(get_parent(), post, look_of_fx(), 1.1)
-			AbyssRupture.burst(get_parent(), post, 1.0, 5, look_of_fx(), 0.5).made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(1, 2).smoulder(0.9)
-			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, post + Vector3.UP * 0.2, Vector3.UP, 4, look_of_fx(), 7.0, 55.0)
+			in_turn(_break_ground_at.bind(post))
 		sound(&"stake_drive")
 		_shut_cage(area, m))
 	beat(m.windup * 0.42, func() -> void:
@@ -561,6 +559,12 @@ func _stakes(m: DemonBossMove, target: Node3D) -> void:
 				var lean := TOSS_LEAN * (1.0 if i % 2 == 0 else -1.0) * (0.6 + 0.15 * i)
 				(chains[i] as DragonLinks).toss(from, posts[i], own_share * own_share * (3.0 - 2.0 * own_share), TOSS_HIGH + 0.4 * (i % 3), lean)
 				(chains[i] as DragonLinks).glow(0.5 + 0.5 * share))
+
+
+func _break_ground_at(post: Vector3) -> void:
+	IronWave.flash_at(get_parent(), post, look_of_fx(), 1.1)
+	AbyssRupture.burst(get_parent(), post, 1.0, 5, look_of_fx(), 0.5).made_of(IronImpact.STONE, IronImpact.SPIKE, IronImpact.RIFT).with_stones(1, 2).smoulder(0.9)
+	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, post + Vector3.UP * 0.2, Vector3.UP, 4, look_of_fx(), 7.0, 55.0)
 
 
 ## Only round a commander who is still in there.

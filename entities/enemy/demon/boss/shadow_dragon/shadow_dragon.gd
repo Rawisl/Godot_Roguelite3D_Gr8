@@ -235,16 +235,25 @@ func _split(m: DemonBossMove, target: Node3D) -> void:
 	beat(m.windup, func() -> void:
 		show_blow()
 		_drop_night()
-		_stand_at(spots.pop_at(mini(int(_ai_roll() * spots.size()), spots.size() - 1)))
-		_body.gather(0.35)
-		_body.let_go()
-		_voice.cue(&"emerge")
-		_show_risen(feet(), look_of_fx())
+		var own_spot := mini(int(_ai_roll() * spots.size()), spots.size() - 1)
 		var side := 1.0
-		for spot in spots:
-			_add_copy(spot, side)
+		# In turn, the true one somewhere among them: it must not be told by coming first.
+		for i in spots.size():
+			if i == own_spot:
+				in_turn(_step_out.bind(spots[i]))
+				continue
+			in_turn(_add_copy.bind(spots[i], side))
 			side = -side)
 	hold(m.windup + m.recover)
+
+
+## Where the true one stands after a split.
+func _step_out(spot: Vector3) -> void:
+	_stand_at(spot)
+	_body.gather(0.35)
+	_body.let_go()
+	_voice.cue(&"emerge")
+	_show_risen(feet(), look_of_fx())
 
 
 ## side turns it a little off the commander, so no two of them look the same way.

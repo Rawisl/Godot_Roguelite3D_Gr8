@@ -99,7 +99,7 @@ func test_hook() -> void:
 func _caged() -> ChainedDragon:
 	var boss := await _meet(7.0)
 	boss.start_move_id(&"chain_stakes", commander)
-	await until(func() -> bool: return boss.cage() != null, 4.0)
+	await until(func() -> bool: return boss.cage() != null and boss.cage().stakes().size() == 6, 4.0)
 	return boss
 
 
