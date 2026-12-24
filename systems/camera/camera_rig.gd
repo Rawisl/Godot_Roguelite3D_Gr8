@@ -54,12 +54,17 @@ const PHONE_ZOOM := 1.12
 @export var shake_frequency: float = 15.0
 ## 1 normal, 0.5 reduced, 0 off, from the Accessibility tab. Also set through the "screen_shake" setting.
 @export_range(0.0, 1.0) var shake_scale: float = 1.0
-## An impact shake (EventBus.screen_shake_requested with the source &"skill_impact", the heaviest skill hits): the
+## An impact shake (EventBus.screen_shake_requested with the source &"skill_impact" or &"boss_impact", the heaviest hits): the
 ## offset is this many times the ordinary one, it settles slower, wobbles slower so each swing reads as a blow, and
 ## does not fade while a hit stop holds the game, so the full force lands as the game moves again.
 @export var impact_offset_scale: float = 3.0
 @export var impact_decay: float = 1.2
 @export var impact_frequency: float = 10.0
+## A kick (EventBus.camera_kick_requested): the view is shoved at once the way a blow went, at most so many metres on
+## screen, waits out a hit stop there and springs back. How fast it does, and how soon it is still (1 without a swing).
+@export var kick_max: float = 0.9
+@export var kick_pace: float = 21.0
+@export_range(0.1, 1.0) var kick_drag: float = 0.55
 
 @export_group("Corridor chase")
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
@@ -97,6 +102,8 @@ var _trauma: float = 0.0
 ## True while the trauma comes from an impact shake.
 var _impact: bool = false
 var _shake_time: float = 0.0
+var _kick := Vector2.ZERO
+var _kick_speed := Vector2.ZERO
 ## True while the state is BOSS_INTRO: the camera holds still and its input is blocked.
 var _intro: bool = false
 var _last_game_time: float = 0.0
@@ -168,6 +175,7 @@ func _ready() -> void:
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
+	EventBus.camera_kick_requested.connect(add_kick)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_crossing_started.connect(_on_crossing_started)
 	EventBus.hazard_trial_crossing_cancelled.connect(_on_crossing_cancelled)
@@ -276,6 +284,19 @@ func add_impact_shake(intensity: float) -> void:
 		return
 	_trauma = minf(_trauma + intensity, 1.0)
 	_impact = true
+
+
+## Shoves the view by metres of the world. The largest of several counts, they do not add up.
+func add_kick(push: Vector3) -> void:
+	var cam := _view_camera()
+	if cam == null or shake_scale <= 0.0 or reduced_motion:
+		return
+	var side := cam.global_basis.orthonormalized()
+	var shove := (Vector2(push.dot(side.x), push.dot(side.y)) * shake_scale).limit_length(kick_max)
+	if shove.length() < _kick.length():
+		return
+	_kick = shove
+	_kick_speed = Vector2.ZERO
 
 
 func get_shake_offset() -> Vector2:
@@ -459,7 +480,8 @@ func _update_shake(real_delta: float) -> void:
 	var cam := _view_camera()
 	if cam == null:
 		return
-	if _trauma <= 0.0:
+	_spring_kick(real_delta)
+	if _trauma <= 0.0 and _kick == Vector2.ZERO:
 		_impact = false
 		if cam.h_offset != 0.0 or cam.v_offset != 0.0:
 			cam.h_offset = 0.0
@@ -470,14 +492,30 @@ func _update_shake(real_delta: float) -> void:
 	_shake_time += real_delta
 	var amount := shake_max_offset * shake_scale * _trauma * _trauma * (impact_offset_scale if _impact else 1.0)
 	var phase := _shake_time * TAU * (impact_frequency if _impact else shake_frequency)
-	cam.h_offset = amount * (0.6 * sin(phase) + 0.4 * sin(phase * 2.3 + 1.7))
-	cam.v_offset = amount * (0.6 * sin(phase * 1.3 + 0.5) + 0.4 * sin(phase * 2.9 + 2.9))
+	cam.h_offset = _kick.x + amount * (0.6 * sin(phase) + 0.4 * sin(phase * 2.3 + 1.7))
+	cam.v_offset = _kick.y + amount * (0.6 * sin(phase * 1.3 + 0.5) + 0.4 * sin(phase * 2.9 + 2.9))
+
+
+## The kick on its way back, held where it is while a hit stop runs.
+func _spring_kick(real_delta: float) -> void:
+	if _kick == Vector2.ZERO or TimeManager.is_hit_stopped():
+		return
+	var steps := clampi(ceili(real_delta / 0.008), 1, 12)
+	var step := minf(real_delta, 0.1) / steps
+	for i in steps:
+		_kick_speed += (-_kick * kick_pace * kick_pace - _kick_speed * 2.0 * kick_pace * kick_drag) * step
+		_kick += _kick_speed * step
+	if _kick.length() < 0.004 and _kick_speed.length() < 0.05:
+		_kick = Vector2.ZERO
+		_kick_speed = Vector2.ZERO
 
 
 ## Clears the offset of both cameras, since the view may be about to switch between them.
 func _stop_shake() -> void:
 	_trauma = 0.0
 	_impact = false
+	_kick = Vector2.ZERO
+	_kick_speed = Vector2.ZERO
 	for cam: Camera3D in [_camera, _chase]:
 		if cam == null:
 			continue
@@ -1126,7 +1164,7 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 
 
 func _on_screen_shake_requested(intensity: float, source: StringName) -> void:
-	if source == &"skill_impact":
+	if source == &"skill_impact" or source == &"boss_impact":
 		add_impact_shake(intensity)
 	else:
 		add_shake(intensity)
