@@ -9,6 +9,9 @@ extends DemonBossTest
 func run() -> void:
 	test_waves()
 	await test_plain_move()
+	await test_in_turn()
+	await test_surge_and_props()
+	test_leaves_no_nodes()
 	await test_choice()
 	test_parts()
 	await test_targets()
@@ -81,6 +84,51 @@ func test_plain_move() -> void:
 	EventBus.telegraph_started.disconnect(on_mark)
 	EventBus.telegraph_cancelled.disconnect(on_clear)
 	await clean()
+
+
+func test_in_turn() -> void:
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(33.0, 79.0))
+	var m := _plain(&"test", DemonBossMove.Ground.SELF)
+	var done := [0]
+	boss.start_move(m, commander)
+	for i in 3:
+		boss.in_turn(func() -> void: done[0] += 1)
+	boss._tick_move(0.01)
+	assert_true(done[0] == 1, "work laid out in turn is done one piece a tick")
+	var layer := boss.collision_layer
+	boss._pass_through()
+	assert_true(layer != 0 and boss.collision_layer == 0, "a boss can pass through bodies")
+	boss.stop_attack_sequence()
+	await frames(3)
+	assert_true(done[0] == 1, "what is left goes with a move cut short")
+	assert_true(boss.collision_layer == layer, "and the boss is solid again")
+	await clean()
+
+
+func test_surge_and_props() -> void:
+	await put_commander(at(30.0, 79.0))
+	var boss := spawn_boss(&"black_dragon", at(33.0, 79.0))
+	var hits := _prop(boss, 3)
+	var egg := _prop(boss, 0)
+	rules.surge(boss.spawn_wave)
+	assert_true(egg.has_meta(&"surged") and not hits.has_meta(&"surged") and hits.health.max_hp == 3, "a surge leaves the hits a prop takes alone")
+	await clean()
+
+
+func _prop(boss: DemonBoss, hits: int) -> DemonProp:
+	var prop := (load("res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn") as PackedScene).instantiate() as DemonProp
+	prop.hits_to_break = hits
+	boss.place(prop, at(30.0, 84.0))
+	prop.spawn_wave = boss.spawn_wave
+	return prop
+
+
+func test_leaves_no_nodes() -> void:
+	for id in DarkPointGame.BOSSES:
+		var before := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+		DarkPointGame.BOSSES[id].instantiate().free()
+		assert_true(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == before, "%s freed before it came leaves nothing behind" % id)
 
 
 func test_choice() -> void:
