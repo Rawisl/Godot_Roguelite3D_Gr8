@@ -224,6 +224,8 @@ extends Node
 @export var player_chase_budget: float = 15.0
 ## A unit that used up its budget only fights a hero this close (or within its attack range).
 @export var player_hit_back_radius: float = 3.0
+## With two players on the field: how many times nearer the other one has to be before a unit turns to it.
+@export var hero_switch_gain: float = 1.3
 @export var bat_max_per_target: int = 6
 ## Arena units that may use a skill on the commander at the same time.
 @export var enemy_skill_max_casters: int = 3
@@ -302,6 +304,11 @@ extends Node
 ## Publishable key: meant to ship with the game, row level security limits what it can do.
 @export var backend_public_key: String = "sb_publishable_zc4q3uAYk2zWisObvTgL8Q_3G6BDbB3"
 @export var sync_timeout: float = 10.0
+## The room service of the co-op mode (tools/coop_rooms). The playtest machine has a fixed address, so it stays the
+## same when the machine is stopped and started again.
+@export var coop_service_url: String = "http://47.130.105.188:8770"
+## Seconds between two looks at the list of rooms while it is open.
+@export var coop_list_every: float = 3.0
 @export var lbd_top_n: int = 50
 ## The server enforces its own copy of this limit; this one is for the client to explain it.
 @export var lbd_min_seconds_per_wave: float = 5.0

@@ -54,6 +54,8 @@ extends Node
 @export var spark_size := 0.18
 @export var extra_sprite_scale := 0.55
 
+## Whose skills these effects belong to: the other player's fox in a co-op run, null for the local commander.
+var hero: Node3D = null
 var _reduce_flash := false
 var _effects: Array[Dictionary] = []
 var _last_play: Dictionary = {}
@@ -64,6 +66,16 @@ var _glow := Color(0.55, 0.72, 1.0)
 var _core := Color(1.0, 1.0, 1.0)
 ## Bolts that have not landed yet: {at (seconds of this node's clock), foot, scale}.
 var _strikes: Array[Dictionary] = []
+
+
+## Whether what is happening right now is the doing of the player these effects belong to.
+func is_ours() -> bool:
+	return SkillActor.current == hero
+
+
+## The fox the effects follow.
+func hero_node() -> Node3D:
+	return hero if hero != null else get_tree().get_first_node_in_group(&"commander") as Node3D
 
 
 func _ready() -> void:
@@ -175,6 +187,9 @@ func play_shake(skill_id: StringName, tier: int, share := 1.0) -> void:
 
 ## The global hit stop of the skill's tier, share of it (0..1). Off with "Reduce flashing".
 func play_hit_stop(tier: int, share := 1.0) -> void:
+	# The other player's blows neither hold this player's game nor shake the camera.
+	if hero != null:
+		return
 	if config == null or _reduce_flash:
 		return
 	TimeManager.hit_stop(config.hit_stop_of(tier) * share)
@@ -188,6 +203,8 @@ func play_impact_shake(tier: int, share := 1.0) -> void:
 
 
 func _shake(intensity: float, source := &"skill_hit") -> void:
+	if hero != null:
+		return
 	if _reduce_flash:
 		intensity *= config.reduced_shake_scale
 	if intensity > 0.0:

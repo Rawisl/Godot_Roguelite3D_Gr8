@@ -96,13 +96,15 @@ func play(commander: Node3D, life: float) -> void:
 
 
 func _on_scheduled(combo_step: int, dir: Vector3, start_in: float, speed: float, reach: float, arc_deg: float) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	_queue.append({"at": _time + start_in, "step": combo_step, "speed": speed, "dir": dir, "reach": reach, "arc": arc_deg,
 			"clip": PhantomEchoSkill.CLIPS[clampi(combo_step - 1, 0, PhantomEchoSkill.CLIPS.size() - 1)]})
 
 
 ## Brings the ghost of a swing ahead of the commander and starts its clip.
 func _appear(swing: Dictionary) -> void:
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var commander := _feel.hero_node()
 	if commander == null:
 		return
 	for old in _ghosts:
@@ -155,6 +157,8 @@ func _make_ghost(commander: Node3D, dir: Vector3, meshes: Array[MeshInstance3D])
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID or _ghosts.is_empty():
 		return
 	_play_wave(_ghosts[-1].swing, point)

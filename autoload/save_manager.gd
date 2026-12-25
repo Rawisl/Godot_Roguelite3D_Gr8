@@ -103,6 +103,8 @@ var _run_end_summary: Dictionary = {}
 var _saved_run_end_summary: Dictionary = {}
 ## True once recover_interrupted_run() ran in this session, so a later call never settles the run being played.
 var _recovery_checked: bool = false
+## The account as it stood when hold() was called; empty while saves are written as usual.
+var _held: Dictionary = {}
 
 func _ready() -> void:
 	set_repository(LocalSaveRepository.new(guest_path), true)
@@ -414,6 +416,26 @@ func set_update_log_skipped(version: String) -> Error:
 	flags["update_log_skipped"] = version
 	return save()
 
+## From here to release() nothing reaches the account: a co-op run counts for nobody, and whatever it marks
+## on the way (a run in progress, pages of the encyclopedia) is forgotten again.
+func hold() -> void:
+	if not _held.is_empty():
+		return
+	_flush_pending()
+	_held = {"data": data.duplicate(true), "recorded": _run_recorded, "end": _run_end_summary, "saved_end": _saved_run_end_summary}
+
+
+func release() -> void:
+	if _held.is_empty():
+		return
+	data = _held["data"]
+	_run_recorded = _held["recorded"]
+	_run_end_summary = _held["end"]
+	_saved_run_end_summary = _held["saved_end"]
+	_save_pending = false
+	_held = {}
+
+
 ## Asks for a save without blocking: requests made in the same frame become one write of the latest data.
 func request_save() -> void:
 	if _request_queued:
@@ -602,6 +624,8 @@ func _flush_request() -> void:
 	save()
 
 func _write() -> Error:
+	if not _held.is_empty():
+		return OK
 	var envelope := _envelope_extras.duplicate(true)
 	envelope["revision"] = int(_envelope_extras.get("revision", 0)) + 1
 	envelope["updated_at"] = _get_updated_at()

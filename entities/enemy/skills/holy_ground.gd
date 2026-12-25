@@ -7,7 +7,12 @@ const CUE_MATERIAL := preload("res://art/materials/enemy_holy_cue.tres")
 @export var band_width := 0.6
 
 
+## What build() was called with.
+var size := 0.0
+
+
 func build(radius: float) -> void:
+	size = radius
 	# Kept out of the body's hit flash and ice.
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	var tool := SurfaceTool.new()

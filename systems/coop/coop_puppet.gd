@@ -1,0 +1,279 @@
+class_name CoopPuppet
+extends Node
+## Runs a client's copy of a unit that lives on the server: a real Enemy scene whose own thinking is
+## off. Its place, clip, HP and status come from the server's snapshots, shown a little late. What the local
+## commander does to it is sent on; a hit is shown at once with the damage it is expected to do. Only the
+## server slows, stuns or kills it.
+
+## Seconds after a hit during which snapshots, which are older, may not raise the HP again.
+const HOLD_HP := 0.5
+const CLIP_BLEND := 0.1
+## A clip this far from where the server has it, as a share of its length, is moved there.
+const PHASE_SLACK := 0.2
+## Metres a second a demon's model walks at most: a leap or a jump of the line is no walk.
+const WALK_MAX := 12.0
+## Effects a boss shrugs off.
+const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
+	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK]
+
+var id := 0
+var enemy: Enemy
+var link: Node
+var _clips: PackedStringArray = []
+var _hold_left := 0.0
+var _taunt_left := 0.0
+## Seconds until it can be stunned again, as far as this player's own stuns go.
+var _stun_rest := 0.0
+var _status := 0
+## Speed of the clip as last set here.
+var _clip_speed := 1.0
+
+
+func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
+	enemy = p_enemy
+	id = p_id
+	link = p_link
+	name = "CoopPuppet"
+	enemy.add_child(self)
+	enemy.net_link = self
+	enemy.set_physics_process(false)
+	enemy.spawn_grace = false
+	enemy.is_in_spawn_zone = false
+	enemy.current_state = Enums.EnemyState.ADVANCE
+	enemy.nav.avoidance_enabled = false
+	# A hit shown early never empties the bar: the death comes from the server.
+	enemy.health.min_hp = 1
+	_clips = clip_names(enemy.anim_player)
+
+
+## Both sides build the same list from the same scene, so a clip travels as its place in it.
+static func clip_names(player: AnimationPlayer) -> PackedStringArray:
+	var names := player.get_animation_list() if player != null else PackedStringArray()
+	names.sort()
+	return names
+
+
+func _physics_process(delta: float) -> void:
+	_hold_left = maxf(0.0, _hold_left - delta)
+	_stun_rest = maxf(0.0, _stun_rest - delta)
+	if enemy is DemonBoss and (enemy as DemonBoss).move != null:
+		(enemy as DemonBoss).move_time += delta
+	if _taunt_left > 0.0:
+		_taunt_left -= delta
+		if _taunt_left <= 0.0:
+			enemy.taunted_by_player = false
+
+
+## Puts the unit where it was at the shown moment.
+func show(pos: Vector3, yaw: float, state: Dictionary) -> void:
+	var before := enemy.global_position
+	enemy.global_position = pos
+	enemy.rotation.y = yaw
+	if enemy is DemonBoss:
+		var boss := enemy as DemonBoss
+		# The body stays on the ground, where the sword reaches it; the model alone flies.
+		boss.lift = maxf(0.0, pos.y)
+		boss.global_position.y = 0.0
+		boss.pose_wind = state["phase"]
+		boss.pose_blow = state["speed"]
+		_walk(before)
+	elif enemy is DemonEnemy:
+		_show_act(enemy as DemonEnemy, state["clip"], state["phase"])
+		_walk(before)
+	else:
+		show_clip(enemy.anim_player, _clips, state["clip"], state["phase"])
+		_show_clip_speed(state["speed"])
+	if int(state["status"]) != _status:
+		_show_status(state["status"])
+	var wanted := maxi(1, roundi(float(state["hp"]) * enemy.health.max_hp))
+	if wanted != enemy.health.hp and (_hold_left <= 0.0 or wanted < enemy.health.hp):
+		enemy.health.restore_state(wanted, enemy.health.max_hp, 0.0)
+
+
+## A demon has no clips: its model walks by the unit's speed over the ground...
+func _walk(from: Vector3) -> void:
+	var delta := get_physics_process_delta_time()
+	var way := (enemy.global_position - from) / maxf(delta, 0.001)
+	way.y = 0.0
+	enemy.velocity = enemy.velocity.lerp(way.limit_length(WALK_MAX), 0.25)
+
+
+## ...and strikes by the clocks of its blow, its channel and its swing.
+func _show_act(demon: DemonEnemy, act: int, share: float) -> void:
+	demon.blow_left = (1.0 - share) * maxf(demon.demon().blow_windup, 0.01) if act == CoopProtocol.Act.BLOW else -1.0
+	if act == CoopProtocol.Act.CAST:
+		if not demon.is_casting():
+			demon.show_cast()
+		demon.cast_left = (1.0 - share) * maxf(demon.demon().cast_time, 0.01)
+		demon._cast_bar.show_progress(share)
+	elif demon.is_casting():
+		demon._close_cast()
+	demon.current_state = Enums.EnemyState.ATTACK if act == CoopProtocol.Act.SWING else Enums.EnemyState.ADVANCE
+	demon.is_attacking_active = false
+	demon.attack_windup_timer = share * demon._get_attack_windup() if act == CoopProtocol.Act.SWING else 0.0
+
+
+## What a demon boss is at now, as its model asks for it.
+func act(pose: StringName, move_id: StringName, stage: int) -> void:
+	var boss := enemy as DemonBoss
+	if boss == null:
+		return
+	boss.pose = pose
+	var move := boss.boss().find_move(move_id) if move_id != &"" else null
+	if move != boss.move:
+		boss.move = move
+		boss.move_time = 0.0
+		if move != null:
+			boss.move_started.emit(move_id)
+	if stage != boss.stage:
+		boss.stage = stage
+		boss.stage_changed.emit(stage)
+
+
+## The server holds a clip still at speed 0, as in the wind-up of a dash. A clip that stands still without that is
+## the pause of a hit (HitReactionManager), which ends by itself.
+func _show_clip_speed(speed: float) -> void:
+	var player := enemy.anim_player
+	if player == null or (player.speed_scale == 0.0 and _clip_speed != 0.0 and speed != 0.0):
+		return
+	player.speed_scale = speed
+	_clip_speed = speed
+
+
+## Sets the fields the effects, the bars and the damage numbers read, without the clocks behind them:
+## those run on the server.
+func _show_status(status: int) -> void:
+	var changed := status ^ _status
+	_status = status
+	enemy.spawn_grace = status & CoopProtocol.UNIT_GUARDED != 0
+	enemy.burn_timer = 1.0 if status & CoopProtocol.UNIT_BURNING else 0.0
+	enemy.wound_timer = 1.0 if status & CoopProtocol.UNIT_WOUNDED else 0.0
+	if status & CoopProtocol.UNIT_SLOWED:
+		enemy._slows[&"coop"] = {"pct": 0.01, "left": 1.0}
+	else:
+		enemy._slows.clear()
+	if changed & CoopProtocol.UNIT_FROZEN:
+		enemy.frozen_timer = 1.0 if status & CoopProtocol.UNIT_FROZEN else 0.0
+		enemy._set_frozen_look(enemy.frozen_timer > 0.0)
+	if changed & CoopProtocol.UNIT_STUNNED:
+		if status & CoopProtocol.UNIT_STUNNED:
+			enemy._show_stun_halo(1.0)
+		else:
+			enemy._hide_stun_halo()
+	if changed & CoopProtocol.UNIT_POISE_BROKEN:
+		enemy.poise_break_timer = 1.0 if status & CoopProtocol.UNIT_POISE_BROKEN else 0.0
+		enemy._markers.set_poise_broken(enemy.poise_break_timer > 0.0)
+	if changed & CoopProtocol.UNIT_WARDED:
+		enemy.has_ward = status & CoopProtocol.UNIT_WARDED != 0
+		if enemy.has_ward:
+			CoopScenery.WardBubble.put_on(enemy)
+		enemy.ward_changed.emit(enemy.has_ward)
+
+
+## What a unit on the server shows, for its snapshot.
+static func status_of(unit: Enemy) -> int:
+	var guarded := unit.spawn_grace or unit.is_reviving or unit.is_invulnerable()
+	return int(not unit._slows.is_empty()) * CoopProtocol.UNIT_SLOWED | int(unit.burn_timer > 0.0) * CoopProtocol.UNIT_BURNING \
+			| int(unit.frozen_timer > 0.0) * CoopProtocol.UNIT_FROZEN | int(unit.is_long_stunned()) * CoopProtocol.UNIT_STUNNED \
+			| int(unit.is_poise_broken()) * CoopProtocol.UNIT_POISE_BROKEN | int(unit.wound_timer > 0.0) * CoopProtocol.UNIT_WOUNDED \
+			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED
+
+
+static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float) -> void:
+	if player == null or index >= names.size():
+		return
+	var clip := names[index]
+	var length := player.get_animation(clip).length
+	var fresh := String(player.assigned_animation) != clip
+	if fresh or (phase < 0.99 and not player.is_playing()):
+		player.play(clip, CLIP_BLEND)
+		if fresh and phase > PHASE_SLACK:
+			player.seek(phase * length)
+	if not player.is_playing() or length <= 0.0:
+		return
+	var off := absf(player.current_animation_position / length - phase)
+	# The end of a loop is next to its start.
+	if player.get_animation(clip).loop_mode != Animation.LOOP_NONE:
+		off = minf(off, 1.0 - off)
+	if off > PHASE_SLACK:
+		player.seek(phase * length)
+
+
+## Sends the hit on and shows it. Returns the damage expected.
+func send_hit(info: DamageInfo) -> int:
+	# A skill of the other player, played here for its looks: it goes on as if it had hit.
+	if SkillActor.current != null:
+		return DamageCalc.resolve(info, enemy) if info != null and not enemy.is_dead and not enemy.spawn_grace else 0
+	# A tower's shot here is only for show: the server's own tower does the damage.
+	if info == null or enemy.is_dead or enemy.spawn_grace or not info.is_from_commander() or DamageCalc.resolve(info, enemy) <= 0:
+		return 0
+	link.call(&"send_hit", id, info)
+	_hold_left = HOLD_HP
+	var shown := enemy.health.take_damage(info)
+	enemy._notify_weapon_hit(info, shown)
+	return shown
+
+
+## Damage from elsewhere, as the server took it off: the number, the bar, the flash. The HP itself comes with the
+## snapshots.
+func show_hit(row: Dictionary, by: Node3D) -> void:
+	if enemy.is_dead:
+		return
+	var flags: int = row["flags"]
+	var info := DamageInfo.new(row["amount"], row["damage_type"], by)
+	info.hit_direction = Vector3(sin(row["yaw"]), 0.0, cos(row["yaw"]))
+	info.is_dot = flags & CoopProtocol.HIT_DOT != 0
+	info.is_weapon_effect = flags & CoopProtocol.HIT_WEAPON_EFFECT != 0
+	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
+	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
+	info.is_area = flags & CoopProtocol.HIT_AREA != 0
+	info.heavy_number = flags & CoopProtocol.HIT_HEAVY != 0
+	info.resist = 0.5 if flags & CoopProtocol.HIT_RESISTED != 0 else 1.0
+	enemy.health.damaged.emit(row["amount"], info)
+
+
+## Returns whether the server is expected to let it through.
+func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.ZERO, damage_type := -1, source := &"") -> bool:
+	if enemy.is_dead or enemy.spawn_grace or SkillActor.current != null:
+		return false
+	if what in HOLDS_OF_REGULARS and enemy.is_boss():
+		return false
+	if what == CoopProtocol.Effect.STUN or what == CoopProtocol.Effect.FREEZE:
+		if _stun_rest > 0.0:
+			return false
+		_stun_rest = minf(x, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
+	link.call(&"send_effect", CoopProtocol.effect(id, what, x, y, way, damage_type, source))
+	return true
+
+
+func send_taunt(seconds: float) -> void:
+	if _taunt_left > 0.0 or SkillActor.current != null:
+		return
+	# Battle Cry asks every frame until this is set.
+	enemy.taunted_by_player = true
+	_taunt_left = seconds
+	link.call(&"send_taunt", id, seconds)
+
+
+## The server says it is dead: falls, goes and pays this player what the kill pays in a normal run.
+## how is an Enemy.killer_source; by_hero: a player had hit it.
+func die(how: StringName, by_ally: bool, by_hero: bool) -> void:
+	if enemy.is_dead:
+		return
+	enemy.killer_source = how
+	enemy.killed_by_ally = by_ally
+	enemy.hit_by_commander = by_hero
+	if how == &"OTHER":
+		enemy._emit_died_without_reward()
+	elif enemy.data != null:
+		enemy._grant_kill_rewards()
+	enemy.is_dead = true
+	enemy.health.min_hp = 0
+	enemy.health.hp = 0
+	enemy.remove_from_group(&"enemy")
+	enemy.collision_layer = 0
+	enemy.collision_mask = 0
+	for shape in enemy._hurt_shapes:
+		shape.set_deferred(&"disabled", true)
+	enemy._markers.refresh()
+	enemy.change_state(Enums.EnemyState.DEAD)

@@ -9,6 +9,7 @@ signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int, is_boss: bool)
 signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled
 signal next_wave_requested  # UI -> Wave: spawn the next wave now
+signal wave_votes_changed(given: int, players: int, has_voted: bool)  # CoopGuestRun -> UI: votes for the next wave in a co-op run
 signal next_wave_available_changed(available: bool)  # Wave -> UI: show or hide the next wave button
 signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in the warning window, never for a wave called early
 signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name
@@ -35,7 +36,7 @@ signal hazard_fortress_attacked  # Fortress lost HP while the commander is in th
 #-----------------------Enemy-----------------------#
 
 signal enemy_spawned(enemy: Node)
-signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
+signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | ALLY (the other player of a co-op run) | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
 signal dark_seals_changed(count: int, per_surge: int)  # DemonRules -> HUD: sacrifices so far; each multiple of per_surge strengthens the running wave
 signal commander_blinded(seconds: float)  # A dark point boss -> BlindVeil: the picture smears for that many game seconds
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)

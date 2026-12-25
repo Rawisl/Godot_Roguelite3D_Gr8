@@ -1,0 +1,98 @@
+extends Node
+## Automated test runner for the other maps of the campaign over a real connection: for each a headless server and two
+## bots as processes of their own play the wave of its first boss. Every kind of unit, boss and boss's helper that a map
+## can send is known to the protocol. About half a minute.
+
+const FIRST_PORT := 8801
+const SECONDS := 18
+const LIMIT := 80.0
+const MAPS: Array[StringName] = [GameModeData.CAVE, GameModeData.DARK_POINT]
+
+var passes: int = 0
+var fails: int = 0
+var _pids: Array[int] = []
+
+
+func _ready() -> void:
+	test_units_are_known()
+	var folder := OS.get_user_data_dir().path_join("coop_maps_test")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var paths: Array[String] = []
+	for map in MAPS:
+		for who: String in ["server", "a", "b"]:
+			paths.append(folder.path_join("%s_%s.json" % [map, who]))
+			DirAccess.remove_absolute(paths[-1])
+	for i in MAPS.size():
+		_start("res://levels/coop/coop_server.tscn", ["--port=%d" % (FIRST_PORT + i), "--map=%s" % MAPS[i], "--seed=12", "--wave=5",
+				"--seconds=%d" % SECONDS, "--out=" + paths[i * 3]])
+	# A bot gives up when nobody answers.
+	await get_tree().create_timer(12.0).timeout
+	for i in MAPS.size():
+		for bot in 2:
+			_start("res://levels/coop/coop_game.tscn", ["--connect=ws://127.0.0.1:%d" % (FIRST_PORT + i), "--name=Bot%d" % bot, "--bot",
+					"--delay=30", "--out=" + paths[i * 3 + 1 + bot]])
+	var waited := 12.0
+	while waited < LIMIT and not paths.all(func(path: String) -> bool: return FileAccess.file_exists(path)):
+		await get_tree().create_timer(0.5).timeout
+		waited += 0.5
+	await get_tree().create_timer(0.5).timeout
+	for i in MAPS.size():
+		_judge(MAPS[i], _read(paths[i * 3]), [_read(paths[i * 3 + 1]), _read(paths[i * 3 + 2])])
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func test_units_are_known() -> void:
+	for map in CoopMaps.ALL:
+		var run := CoopMaps.build_run(map)
+		var waves := run.get_node(^"Gameplay").get_node(^"WaveManager") as WaveManager
+		var unknown := (waves.enemy_scenes.values() + waves.boss_scenes.values()).filter(func(scene: PackedScene) -> bool:
+			return scene != null and scene != waves.hidden_boss_scene and not scene.resource_path in CoopProtocol.UNIT_SCENES)
+		assert_true(unknown.is_empty(), "the players can see every unit of %s (%s)" % [map, unknown.map(func(scene: PackedScene) -> String: return scene.resource_path)])
+		run.free()
+	assert_true(CoopProtocol.UNIT_SCENES.size() < 256 and CoopProtocol.UNIT_SCENES.all(func(path: String) -> bool: return ResourceLoader.exists(path)),
+			"and none of the list is missing")
+
+
+func _judge(map: StringName, server: Dictionary, clients: Array) -> void:
+	assert_true(not server.is_empty(), "%s: the server plays to the end" % map)
+	if server.is_empty():
+		return
+	var run: Dictionary = server["run"]
+	assert_true(run["wave"] == 5 and run["phase"] == "BOSS_COMBAT" and server["units"] > 0, "%s: the boss is on the field (%s)" % [map, run["phase"]])
+	for i in clients.size():
+		var client: Dictionary = clients[i]
+		var who := "%s: player %d" % [map, i + 1]
+		assert_true(not client.is_empty(), "%s plays to the end" % who)
+		if client.is_empty():
+			continue
+		assert_true(client["units"] == server["units"] and client["units_wrong"] <= 1, "%s sees the %d units of the server" % [who, server["units"]])
+		assert_true(client["run"]["towers"].hash() == run["towers"].hash() and absf(client["run"]["fort"] - run["fort"]) < 1.0,
+				"%s sees the same towers and Fortress" % who)
+
+
+## Also when the test is closed half way: the servers and the bots would go on without it.
+func _exit_tree() -> void:
+	for pid in _pids:
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func _start(scene: String, arguments: Array) -> void:
+	var all: PackedStringArray = ["--headless", "--path", ProjectSettings.globalize_path("res://"), scene, "--"]
+	all.append_array(PackedStringArray(arguments))
+	_pids.append(OS.create_process(OS.get_executable_path(), all))
+
+
+func _read(path: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return data if data is Dictionary else {}

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/coop/coop_client.gd" id="1_client"]
+[ext_resource type="Script" path="res://systems/coop/coop_hud.gd" id="3_hud"]
+[ext_resource type="PackedScene" path="res://ui/screens/coop_lobby.tscn" id="4_lobby"]
+[ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="5_wood"]
+[ext_resource type="PackedScene" path="res://ui/screens/coop_waiting_room.tscn" id="6_waiting"]
+
+[node name="CoopGame" type="Node3D"]
+script = ExtResource("1_client")
+
+[node name="CoopHud" type="CanvasLayer" parent="." node_paths=PackedStringArray("client")]
+unique_name_in_owner = true
+layer = 20
+script = ExtResource("3_hud")
+client = NodePath("..")
+
+[node name="Status" type="Label" parent="CoopHud"]
+unique_name_in_owner = true
+offset_left = 20.0
+offset_top = 210.0
+offset_right = 420.0
+offset_bottom = 300.0
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+
+[node name="AllyArrow" type="Label" parent="CoopHud"]
+unique_name_in_owner = true
+visible = false
+offset_right = 48.0
+offset_bottom = 48.0
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Notice" type="Label" parent="CoopHud"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 200.0
+offset_right = 400.0
+offset_bottom = 290.0
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Lobby" parent="CoopHud" instance=ExtResource("4_lobby")]
+unique_name_in_owner = true
+
+[node name="WaitingRoom" parent="CoopHud" instance=ExtResource("6_waiting")]
+unique_name_in_owner = true
+visible = false

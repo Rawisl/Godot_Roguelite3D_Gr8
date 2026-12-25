@@ -81,7 +81,7 @@ func _hit(e: Enemy) -> void:
 ## Trong thuong card: a tower arrow that connects makes the enemy take more damage for a while.
 func _apply_wound(e: Enemy, info: DamageInfo) -> void:
 	# The firing tower can be destroyed and freed while the arrow is still in flight.
-	if info.immune or not is_instance_valid(source) or not (source is Tower):
+	if info.immune or e.net_link != null or not is_instance_valid(source) or not (source is Tower):
 		return
 	var pct := TowerCards.wound_pct(TowerCards.card_level(get_tree(), TowerCards.WOUND))
 	if pct > 0.0 and is_instance_valid(e) and not e.is_dead:

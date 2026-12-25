@@ -1,0 +1,364 @@
+extends Node
+## Automated test runner for what a co-op run changes in the systems of a normal run (CoopMode):
+## - time neither stops nor speeds up, and does again afterwards
+## - nothing of the run reaches the account
+## - the config both sides build is the same, and pays a unit of the bigger waves in full
+## - a blow the server saw land is refused outside its warning, and only then
+## - the lobby lists rooms and goes into them, by mouse, also when its scene is opened on its own
+## - a run for two keeps its rules when one leaves
+
+var passes: int = 0
+var fails: int = 0
+
+
+func _ready() -> void:
+	test_time()
+	test_account()
+	test_rules()
+	test_warnings()
+	await test_lobby()
+	await test_focus_in_a_run()
+	test_kept_rules()
+	test_late_wave_button()
+	await test_menu_frees_cursor()
+	await test_menu_by_mouse()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func test_time() -> void:
+	CoopMode.start(CoopMode.Role.SERVER)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not TimeManager.is_paused and not get_tree().paused, "a menu does not stop a co-op run")
+	assert_true(not TimeManager.set_time_scale(3) and TimeManager.get_time_scale() == 1, "it does not run faster")
+	TimeManager.hit_stop(0.1)
+	assert_true(not TimeManager.is_hit_stopped() and Engine.time_scale == 1.0, "a heavy hit does not hold it")
+	TimeManager.begin_boss_intro()
+	assert_true(not get_tree().paused, "the fight runs on under a boss intro")
+	var ended := [false]
+	var on_end := func() -> void: ended[0] = true
+	TimeManager.boss_intro_finished.connect(on_end, CONNECT_ONE_SHOT)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
+	assert_true(ended[0], "which still ends after its time")
+	CoopMode.stop()
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(get_tree().paused, "after it a menu stops the game again")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+
+
+func test_account() -> void:
+	var repository := MemoryRepository.new()
+	SaveManager.set_repository(repository)
+	var before := SaveManager.data.duplicate(true)
+	repository.writes = 0
+	CoopMode.start(CoopMode.Role.CLIENT)
+	SaveManager.record_run_start(1, 1.0, GameModeData.COOP)
+	SaveManager.record_run_progress(3, 50, 1, 1.0, GameModeData.COOP)
+	SaveManager.mark_campaign_done()
+	SaveManager.mark_guide_page_seen("coop_test_page", true)
+	BookDiscovery.record("encyclopedia.quan_dich", "enemy.archer")
+	SaveManager.save_now()
+	assert_true(repository.writes == 0, "nothing is written during a co-op run")
+	CoopMode.stop()
+	assert_true(SaveManager.data.hash() == before.hash(), "and after it the account is what it was")
+	SaveManager.save_now()
+	assert_true(repository.writes == 1, "then saves work again")
+
+
+func test_rules() -> void:
+	var one := RunLoader.build_coop_config(77)
+	var other := RunLoader.build_coop_config(77)
+	assert_true(one.run_seed == 77 and one.starting_gold == other.starting_gold and one.fortress_max_hp == other.fortress_max_hp
+			and one.mode.id == GameModeData.CAMPAIGN, "all sides build the same run from the seed")
+	for map in CoopMaps.ALL:
+		var rules := GameModeData.load_mode(map)
+		var config := RunLoader.build_coop_config(77, map)
+		assert_true(config.mode.id == map and config.mode != rules and not config.mode.has_survival_challenge,
+				"%s is played by its own rules, in a copy" % map)
+		var before := [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+		var scaling := CoopScaling.load_default()
+		scaling.apply(config.mode, rules, 1)
+		assert_true(before == [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+				and is_equal_approx(config.mode.get_fall_cost(), rules.get_fall_cost()), "somebody alone plays %s as it is" % map)
+		var last := before
+		for players in range(2, CoopServer.PLAYERS_MAX + 1):
+			scaling.apply(config.mode, rules, players)
+			var now := [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+			assert_true(range(4).all(func(i: int) -> bool: return now[i] > last[i]), "%s is harder for %d (%s)" % [map, players, now])
+			last = now
+
+
+func test_warnings() -> void:
+	var run := CoopGuestRun.new()
+	run.commander = CharacterBody3D.new()
+	add_child(run.commander)
+	run._lay(&"slam", Vector3.ZERO, Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
+	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
+	assert_true(run.is_out_of_it(), "outside a warning that is full the blow is refused")
+	run.commander.global_position = Vector3(2.0, 0.0, 0.0)
+	assert_true(not run.is_out_of_it(), "inside it is not")
+	run._zones[0]["left"] = 1.0
+	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
+	assert_true(not run.is_out_of_it(), "a warning that still fills says nothing about this blow")
+	run._zones.clear()
+	run._lay(&"line", Vector3.ZERO, Vector3.FORWARD, 6.0, 0.0, 2.0, 0.0, 0.0)
+	run.commander.global_position = Vector3(0.0, 0.0, -4.0)
+	assert_true(not run.is_out_of_it(), "a strip covers what lies along it")
+	run.commander.global_position = Vector3(2.0, 0.0, -4.0)
+	assert_true(run.is_out_of_it(), "and not what lies beside it")
+	run._zones.clear()
+	run._lay(&"band", Vector3.ZERO, Vector3.ZERO, 6.0, 360.0, 0.0, 3.0, 0.0)
+	run.commander.global_position = Vector3(1.0, 0.0, 0.0)
+	assert_true(run.is_out_of_it(), "the middle of a band is safe")
+	run.commander.free()
+	run.free()
+
+
+class MemoryRepository extends SaveRepository:
+	var writes := 0
+	var stored := {}
+
+	func save_data(envelope: Dictionary) -> Error:
+		writes += 1
+		stored = envelope.duplicate(true)
+		return OK
+
+	func load_data() -> Dictionary:
+		return stored
+
+
+## The rooms of a service that is not there.
+class FakeRooms extends CoopRooms:
+	var asked: Array = []
+	var rows: Array = []
+	var version := CoopProtocol.VERSION
+	var answer := {"ok": false, "error": &"FULL", "data": {}}
+
+	func list() -> Dictionary:
+		return {"ok": true, "error": &"", "data": {"version": version, "accounts": false, "free": 1, "rooms": rows}}
+
+	func open(is_public: bool, player_name := "", map: StringName = &"") -> Dictionary:
+		asked = ["open", is_public, player_name, map]
+		return answer
+
+	var is_open := false
+	var given_up := ""
+
+	func resume(_ticket: String) -> Dictionary:
+		return {"ok": true, "error": &"", "data": {"open": is_open}}
+
+	func give_up(ticket: String) -> Dictionary:
+		given_up = ticket
+		return {"ok": true, "error": &"", "data": {}}
+
+	func join(room_id: String, player_name := "") -> Dictionary:
+		asked = ["join", room_id, player_name]
+		return answer
+
+	func join_by_code(code: String, player_name := "") -> Dictionary:
+		asked = ["code", code, player_name]
+		return answer
+
+
+## The way into a room, by mouse, as it is when its scene was opened by itself.
+func test_lobby() -> void:
+	var game := (load("res://levels/coop/coop_game.tscn") as PackedScene).instantiate() as CoopClient
+	var fake := FakeRooms.new()
+	fake.rows = [{"id": "a", "name": "An", "players": 1, "places": 2, "wave": 1, "started": false},
+		{"id": "b", "name": "Binh", "players": 2, "places": 2, "wave": 7, "started": true}]
+	game.rooms.free()
+	game.rooms = fake
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	add_child(game)
+	await _frames(6)
+	var lobby := game.get_node("CoopHud").get_node("%Lobby") as CoopLobby
+	var rows := lobby.get_node("%Rows").get_children()
+	assert_true(GameState.current == GameState.AppState.MAIN_MENU, "looking for a room is a page of the menu, not a run")
+	assert_true(rows.size() == 2 and rows[0].can_enter() and not rows[1].can_enter(), "every public room is listed, and a full one cannot be entered")
+	var name_field := lobby.get_node("%PlayerName") as LineEdit
+	await _click(name_field)
+	assert_true(name_field.has_focus() and name_field.is_editing(), "a field can be typed into after a click")
+	name_field.text = "Chi"
+	name_field.text_changed.emit("Chi")
+	await _click(rows[0].get_node("%Enter"))
+	assert_true(fake.asked == ["join", "a", "Chi"], "a click goes for that room")
+	assert_true((lobby.get_node("%Message") as Label).text == tr("coop.full") and lobby.can_play(), "who comes too late reads that it is full, and can try another")
+	var page := game.get_node("CoopHud").get_node("%WaitingRoom") as CoopWaitingRoom
+	await _click(lobby.get_node("%Create"))
+	assert_true(page.is_visible_in_tree() and page.is_setting_up() and not lobby.is_visible_in_tree(), "a room of one's own is set up on its page")
+	var picks := page.get_node("%MapPick") as OptionButton
+	assert_true(picks.item_count == CoopMaps.ALL.size(), "every map of the campaign can be picked")
+	picks.select(1)
+	picks.item_selected.emit(1)
+	assert_true((page.get_node("%MapPicture") as TextureRect).texture == CoopMaps.picture_of(GameModeData.CAVE), "its picture stands beside")
+	await _click(page.get_node("%Private"))
+	await _click(page.get_node("%Begin"))
+	assert_true(fake.asked == ["open", false, "Chi", GameModeData.CAVE], "a private room is opened as one, on that map (%s)" % [fake.asked])
+	assert_true((page.get_node("%SetupMessage") as Label).text == tr("coop.full") and not (page.get_node("%Begin") as Button).disabled,
+			"what went wrong is told there, and it can be tried again")
+	await _click(page.get_node("%Public"))
+	await _click(page.get_node("%Begin"))
+	assert_true(fake.asked == ["open", true, "Chi", GameModeData.CAVE], "and a public one as one")
+	page.show_room({0: "An", 3: "Chi"}, 3, 0, {"code": "KX7M4P"}, GameModeData.CAVE)
+	assert_true((page.get_node("%Party") as Control).visible and not (page.get_node("%Setup") as Control).visible
+			and (page.get_node("%MapPicture") as TextureRect).texture == CoopMaps.picture_of(GameModeData.CAVE), "once it is open the party stands in that place")
+	var begin := page.get_node("%Begin") as Button
+	page.show_room({0: "An", 3: "Chi"}, 0, 0, {"code": "KX7M4P"}, GameModeData.CAVE)
+	page.show_loads({0: 1.0, 3: 0.4}, 1.0, false)
+	assert_true(begin.disabled and page._cards[3]._load._text.text == "40%" and page._cards[0]._load._text.text == tr("coop.loaded")
+			and (page.get_node("%Hint") as Label).text == tr("coop.wait_loads"), "each shows how much of the map is loaded, and the start waits for all")
+	assert_true(page._cards[0]._key.visible and not page._cards[1]._key.visible and not page._cards[3]._key.visible, "the key stands at the owner of the room alone")
+	assert_true(page._cards[0]._load.visible and not page._cards[1]._load.visible, "a free place shows none")
+	page.show_loads({0: 1.0, 3: 1.0}, 1.0, true)
+	assert_true(not begin.disabled, "with everybody ready it can begin")
+	fake.answer = {"ok": true, "error": &"", "data": {"ticket": "t1", "code": "KX7M4P", "name": "Chi", "public": true, "map": "cave", "owner": "Chi",
+		"mine": true, "open": false}}
+	page.show_setup()
+	await _click(begin)
+	await _frames(3)
+	assert_true(game.state == CoopClient.State.OPENING and page.is_visible_in_tree() and not page.is_setting_up()
+			and (page.get_node("%RoomCode") as Label).text == "KX7M4P", "a new room is there at once, with its code, while its server starts")
+	assert_true(begin.visible and begin.disabled and page._server_bar._text.text == tr("coop.server_starts"), "and says so")
+	assert_true(game.go_back() and fake.given_up == "t1" and game.state == CoopClient.State.IDLE, "going back gives the place up")
+	game._set_state(CoopClient.State.IDLE)
+	game.get_node("CoopHud")._set_creating(true)
+	fake.answer = {"ok": false, "error": &"FULL", "data": {}}
+	picks.select(0)
+	picks.item_selected.emit(0)
+	assert_true(game.go_back() and not page.visible and lobby.is_visible_in_tree(), "Esc goes back to the rooms first")
+	await _click(lobby.get_node("%ByCode"))
+	var code := lobby.get_node("%Code") as LineEdit
+	assert_true(code.is_editing(), "the code can be typed at once")
+	code.text = " kx7-m4p "
+	code.text_changed.emit(code.text)
+	fake.answer = {"ok": false, "error": &"CODE", "data": {}}
+	await _click(lobby.get_node("%CodeGo"))
+	assert_true(fake.asked == ["code", "KX7M4P", "Chi"] and (lobby.get_node("%CodeError") as Label).text == tr("coop.wrong_code"),
+			"a code counts however it is typed, and a wrong one is told so")
+	lobby.close_box()
+	fake.rows = [fake.rows[1], {"id": "c", "name": "Dung", "players": 1, "places": 2, "wave": 1, "started": false}]
+	lobby._look()
+	await _frames(3)
+	var names := lobby.get_node("%Rows").get_children().map(func(row: CoopRoomRow) -> StringName: return row.room_id)
+	assert_true(names == [&"b", &"c"], "a closed room leaves the list and a new one comes last (%s)" % [names])
+	fake.version += 1
+	lobby._look()
+	await _frames(3)
+	assert_true(not lobby.can_play() and not lobby.get_node("%Rows").get_child(1).can_enter(), "with another version nothing can be entered")
+	game.queue_free()
+	GameState.current = before
+
+
+## Buttons of a run give the focus back, text fields keep it.
+func test_focus_in_a_run() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	var edit := LineEdit.new()
+	var button := Button.new()
+	add_child(edit)
+	add_child(button)
+	edit.edit()
+	await _frames(3)
+	assert_true(edit.has_focus() and edit.is_editing(), "a text field keeps the focus in a run")
+	button.grab_focus()
+	await _frames(3)
+	assert_true(not button.has_focus(), "a button gives it back")
+	edit.queue_free()
+	button.queue_free()
+	GameState.current = before
+
+
+## A run for three stays one, whoever leaves.
+func test_kept_rules() -> void:
+	var run := CoopHostRun.new()
+	run._started = true
+	run._players = 3
+	run.set_players(1)
+	assert_true(run._players == 3, "the rules for three stay when two leave a run")
+	run.free()
+
+
+## Over the shoulder the mouse belongs to the camera, but not while the menu is open, though the run goes on.
+func test_menu_frees_cursor() -> void:
+	var rig: Node3D = load("res://systems/camera/camera_rig.gd").new()
+	rig._chase_on = true
+	add_child(rig)
+	rig.set_process(false)
+	CoopMode.start(CoopMode.Role.CLIENT)
+	assert_true(rig._wants_captured_cursor(), "over the shoulder the camera holds the mouse")
+	GameState.open_pause()
+	assert_true(not get_tree().paused and not rig._wants_captured_cursor(), "the open menu frees it, though the run goes on")
+	GameState.resume()
+	assert_true(rig._wants_captured_cursor(), "and closing the menu gives it back")
+	CoopMode.stop()
+	rig.queue_free()
+	await _frames(2)
+
+
+## The menu of a run that goes on, by mouse: every plank can be pressed.
+func test_menu_by_mouse() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	CoopMode.start(CoopMode.Role.CLIENT)
+	for plank: String in ["%Resume", "%Settings", "%Encyclopedia"]:
+		GameState.open_pause()
+		var menu := GameState._pause_menu
+		# The board drops in first.
+		await get_tree().create_timer(2.6).timeout
+		var pressed := [false]
+		var button := menu.get_node(plank) as Button
+		button.pressed.connect(func() -> void: pressed[0] = true)
+		await _click(button)
+		assert_true(pressed[0], "a click on %s counts" % plank.trim_prefix("%"))
+		GameState.resume()
+		for child in GameState._pause_layer.get_children():
+			child.queue_free()
+		await _frames(2)
+	CoopMode.stop()
+	GameState.current = before
+
+
+## The server says a wave can be called when its run opens, before anybody is in the room.
+func test_late_wave_button() -> void:
+	var button: StartWaveButton = load("res://ui/hud/parts/start_wave_button.tscn").instantiate()
+	add_child(button)
+	CoopMode.start(CoopMode.Role.CLIENT)
+	var waves := WaveManager.new()
+	var state := waves.get_followed()
+	state["can_call"] = true
+	assert_true(not button.visible, "no wave button before the server has been heard")
+	waves.follow(state)
+	assert_true(button.visible, "somebody who comes in later gets the wave button")
+	state["can_call"] = false
+	waves.follow(state)
+	assert_true(not button.visible, "and it goes when no wave can be called")
+	CoopMode.stop()
+	waves.free()
+	button.queue_free()
+
+
+## Down and up some frames apart, as from a hand.
+func _click(control: Control) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = control.get_global_transform_with_canvas() * (control.size * 0.5)
+		event.global_position = event.position
+		get_viewport().push_input(event, true)
+		await _frames(4)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame

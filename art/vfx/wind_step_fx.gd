@@ -51,6 +51,8 @@ func setup(feel: SkillFeelFx) -> void:
 
 
 func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vector3, radius: float) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID:
 		return
 	_radius = radius
@@ -60,6 +62,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vect
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID or moment != &"pulse":
 		return
 	if _pulses == 0 and _feel != null:
@@ -76,7 +80,7 @@ func _process(delta: float) -> void:
 
 ## Starts the ring and the trail for the length of the skill.
 func _start_run() -> void:
-	_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
+	_commander = _feel.hero_node()
 	if _commander == null:
 		return
 	_active_left = WindStepSkill.DURATION

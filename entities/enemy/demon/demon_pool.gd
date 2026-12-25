@@ -21,10 +21,18 @@ static func create() -> DemonPool:
 
 
 func lay(area: DemonArea, seconds: float, interval: float, slows: bool, strike: DemonStrike, look: Material) -> void:
-	global_position = Vector3(area.origin.x, 0.05, area.origin.z)
-	material_override = look
+	CoopMode.tell(["demon_pool", area.pack(), seconds, look.resource_path if look != null else ""])
+	show_ground(area, seconds, look)
 	_strike = strike
 	_strike.is_dot = true
+	_beat = maxf(interval, 0.1)
+	_slows = slows
+
+
+## Only the picture of it: without a strike it hurts nobody.
+func show_ground(area: DemonArea, seconds: float, look: Material) -> void:
+	global_position = Vector3(area.origin.x, 0.05, area.origin.z)
+	material_override = look
 	_area = area
 	if area.shape == DemonArea.Shape.CONE:
 		rotation.y = atan2(area.way.x, area.way.z)
@@ -34,13 +42,11 @@ func lay(area: DemonArea, seconds: float, interval: float, slows: bool, strike: 
 		global_position += area.way * area.reach * 0.5
 		ShaderParams.set_param(self, &"strip", area.reach / maxf(area.width, 0.01))
 	_left = seconds
-	_beat = maxf(interval, 0.1)
-	_slows = slows
 	_resize()
 
 
 func _physics_process(delta: float) -> void:
-	if _strike == null:
+	if _area == null:
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	_left -= delta
@@ -49,7 +55,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_resize()
 	_clock += delta
-	if _clock < _beat:
+	if _strike == null or _clock < _beat:
 		return
 	_clock -= _beat
 	for target in _strike.land_in(get_tree(), _area):

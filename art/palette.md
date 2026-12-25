@@ -150,6 +150,10 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 |---|---|---|
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
+| coop_fox_blue | xanh dương `#3B8CF0` (sắc độ 212) thay cho lông cam | Lông cáo của người chơi 2 trong co-op; mũ, quần và viền vàng giữ nguyên (`fox_material_blue.tres`, texture `fox_commander_blue.png`) |
+| coop_fox_green, coop_fox_violet, coop_fox_white | xanh lá (sắc độ 128), tím (sắc độ 282), trắng ngà, đổi từ texture xanh dương | Lông cáo của người chơi 3, 4, 5 trong co-op (`fox_material_green/violet/white.tres`). Màu chấm ở phòng chờ và mũi tên đồng đội: `CoopPlayerCard.FUR` |
+| coop_map_popup | nền `#21160F`, viền `#A47C4C`, dòng đang chọn `#5C3821` | Danh sách chọn màn khi tạo phòng (`ui/screens/coop_waiting_room.tscn`) |
+| coop_ally_ring | `#FFFFFF` 80% alpha, nét đứt | Vòng dưới chân đồng đội trong co-op (`art/materials/coop_ally_ring.tres`) |
 | danger_swing | `#FF2D2D` viền 55%, nền 16% alpha | Hình quạt báo đòn chém thường của quân địch nhắm vào chỉ huy, khi thời gian vung dưới 0.6 s. Nhạt hơn `danger` vì có tới 8 quạt chồng nhau quanh chỉ huy; đòn nặng (từ 0.6 s) và đòn boss vẫn dùng `telegraph_ring.tres` (`art/materials/telegraph_swing.tres`) |
 | battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | action_icons | cáo chỉ huy chụp từ model, viền ngoài `#140B06`; Lướt: bóng mờ `#96E1FA` và `#5ABEEB`, vệt gió `#FFF0CE`; Khiêu khích: vầng nổ tiếng hét `#EC3E22`, lòng `#FFB048` | Icon nút Lướt và Khiêu khích trên PC, điện thoại và lúc hướng dẫn tặng chiêu | `art/icons/dash_icon.png`, `art/icons/battle_cry_icon.png` |
@@ -835,6 +839,8 @@ Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` 
 | lesson_key_box | nền `#E8C25A` 14%, viền `#E8C25A` 75%; ô phím viền `#E8C25A`, chữ phím và chữ mô tả `#FFEDB8` | Dòng phím tắt dưới bước hướng dẫn, nổi hơn chữ hướng dẫn để người chơi thấy phím trước | `tutorial_hint.tscn` (`StyleBoxFlat_inset`, `StyleBoxFlat_key`, `CapText`, `KeyText`) |
 | lesson_key_ring | `#FFC83D`, nét 3 px, thở giữa 55% và 100% | Vòng quanh ô phím tắt của bước hướng dẫn (PC), kèm bàn tay nhỏ chạm ô phím đầu | `tutorial_hint.gd` (`key_ring_color`, `key_ring_width`) |
 | hand_pointer | thân `#FFF6E2`, viền `#2A1D14` | Bàn tay chỉ chỗ cần bấm trong bài học và ở menu | `ui/icons/hand_pointer.svg` |
+| room_key | thân `#F0B95A`, viền `#422E21` | Chìa khóa trước tên chủ phòng ở phòng chờ co-op | `ui/icons/room_key.svg`, gắn ở `ui/screens/coop_player_card.tscn` |
+| coop_load_bar | rãnh `#17120F`, viền `#A47C4C`, phần đã tải `#8C5C29`; chữ `#F6EAD0`, chữ Sẵn sàng `#9ED973` | Thanh tiến độ tải màn chơi ở phòng chờ co-op | `ui/screens/coop_load_bar.tscn` (`ready_color`, `busy_color`, `glide`) |
 
 ## Vòng chạm sạp trên điện thoại
 

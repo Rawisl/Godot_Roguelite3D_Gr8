@@ -132,7 +132,8 @@ func reset() -> void:
 
 ## Each wave that starts rolls once. Only a boss wave can have the event.
 func roll_event(wave: int) -> void:
-	if wave <= 0 or wave_manager == null:
+	# The room holds one commander, so the boss of a co-op run never leaves the arena.
+	if wave <= 0 or wave_manager == null or CoopMode.is_on():
 		return
 	var rs := _run_state()
 	if rs != null:

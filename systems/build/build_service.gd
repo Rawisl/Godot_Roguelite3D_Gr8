@@ -160,12 +160,46 @@ func _do_build(slot_id: StringName, type: StringName) -> bool:
 		return false
 	if not tower_scenes.has(type) or not slot.can_build(data):
 		return false
-	var tower := tower_scenes[type].instantiate() as Tower
-	slot.place_tower(tower)
+	if CoopMode.is_client():
+		CoopMode.ask(CoopProtocol.Ask.BUILD, 0.0, slot_id, type)
+		return true
+	place(slot, type)
 	_placements_left -= 1
 	EventBus.tower_placements_changed.emit(_placements_left)
 	EventBus.tower_built.emit(slot_id, type)
 	return true
+
+func place(slot: Slot, type: StringName) -> void:
+	slot.place_tower(tower_scenes[type].instantiate() as Tower)
+
+
+## Co-op client: puts up, raises or ruins the tower of a slot as the server has it; level 0 is a ruin.
+func follow(slot_id: StringName, type: StringName, level: int, hp: int) -> void:
+	var slot := find_slot(slot_id)
+	if slot == null or not tower_scenes.has(type):
+		return
+	if slot.is_free():
+		place(slot, type)
+		EventBus.tower_built.emit(slot_id, type)
+	if slot.state != Enums.SlotState.OCCUPIED:
+		return
+	if level <= 0:
+		slot.ruin()
+		return
+	if slot.tower.level != level:
+		slot.tower.apply_level(level)
+		EventBus.tower_upgraded.emit(slot_id, type, level)
+	if slot.tower.health.hp != hp:
+		slot.tower.health.restore_state(hp, slot.tower.health.max_hp, 0.0)
+
+
+## Co-op client: how many towers the players may still place together.
+func set_placements_left(left: int) -> void:
+	if left == _placements_left:
+		return
+	_placements_left = left
+	EventBus.tower_placements_changed.emit(left)
+
 
 ## Levels of the standing towers by type, e.g. {arrow: [1, 3], cannon: [2]}.
 func get_tower_levels() -> Dictionary:
@@ -182,6 +216,10 @@ func get_tower_levels() -> Dictionary:
 ## A tower upgrade card raises one random standing tower of its type that is below the top level.
 ## The choice is seeded from the run seed, the type and the number of picks, so a run replays.
 func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: int) -> void:
+	if CoopMode.is_client():
+		if card_id in TowerCards.ALL:
+			CoopMode.ask(CoopProtocol.Ask.TOWER_CARD, 0.0, card_id)
+		return
 	if holds_upgrades:
 		_held_upgrades.append(card_id)
 		return
@@ -226,6 +264,9 @@ func has_damaged_wall_tower() -> bool:
 ## Paid by the caller. Returns how many were healed.
 func restore_wall_towers() -> int:
 	var damaged := _damaged_wall_slots()
+	if CoopMode.is_client():
+		CoopMode.ask(CoopProtocol.Ask.RESTORE_TOWERS)
+		return damaged.size()
 	for slot in damaged:
 		slot.tower.restore_full_hp()
 	return damaged.size()
@@ -302,6 +343,8 @@ func _on_cycle_flag_reward() -> void:
 
 ## Every standing tower gets back floor(prep_tower_heal_pct x max HP), capped at max HP.
 func _heal_towers_for_prep() -> void:
+	if CoopMode.is_client():
+		return
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot
 		if slot != null and slot.state == Enums.SlotState.OCCUPIED and slot.tower != null:

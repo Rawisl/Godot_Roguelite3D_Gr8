@@ -103,7 +103,7 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 		point -= Vector3(dir.x, 0.0, dir.z).normalized() * hit_offset
 	var on_enemy := target.is_in_group(&"enemy")
 
-	if on_enemy and source != null and source.is_in_group(&"commander"):
+	if on_enemy and source != null and (source.is_in_group(&"commander") or source.is_in_group(SkillActor.SHOWN)):
 		play_sword(point, dir, slash, target.global_position.y)
 	elif on_enemy and source is Tower and not info.is_area:
 		play_arrow(point, dir)

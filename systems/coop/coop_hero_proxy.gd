@@ -1,0 +1,166 @@
+class_name CoopHeroProxy
+extends CharacterBody3D
+## Stands for one player on the server: what units see, chase and swing at. It follows what the
+## player's client reports. It never decides a hit: a swing or a blow is passed on for the client to judge.
+
+signal swing_landed(unit: Enemy, reach: float, arc_deg: float)
+signal struck(info: DamageInfo)
+signal controlled(what: CoopProtocol.Grip, seconds: float, toward: Vector3, speed: float, stop: float)
+signal fell
+
+const HURT_LAYER := HitboxQuery.COMMANDER_HURT_LAYER
+const BODY_LAYER := 2
+const CARRY_MAX := 0.1
+## Metres a second a commander may cover, dashes and skills included, and how much of it can be saved up.
+## A report that goes further is followed at that pace, so nobody jumps across the field.
+const PACE_MAX := 16.0
+const STRIDE_MAX := 24.0
+const HP_MAX := 5000
+
+var slot := 0
+var player_name := ""
+var health := HealthComponent.new()
+var clip := 0
+var phase := 0.0
+var yaw := 0.0
+var flags := CoopProtocol.HERO_AWAY
+var aim := Vector3.ZERO
+var lift := Vector3.ZERO
+var weapon := 0
+## Seconds since the last report.
+var silent := 0.0
+## Its player has voted for the next wave.
+var is_ready := false
+## Reports that went further than a commander can.
+var strayed := 0
+var _stride := STRIDE_MAX
+var _was_seen := false
+var is_dead: bool:
+	get: return flags & CoopProtocol.HERO_DEAD != 0
+var is_dodging: bool:
+	get: return flags & CoopProtocol.HERO_DODGING != 0
+var is_stunned := false
+
+
+func _init() -> void:
+	collision_layer = BODY_LAYER
+	collision_mask = 0
+	health.name = "Health"
+	add_child(health)
+	add_child(_capsule())
+	var hurt := Area3D.new()
+	hurt.name = "HurtBox"
+	hurt.collision_layer = HURT_LAYER
+	hurt.collision_mask = 0
+	hurt.monitoring = false
+	hurt.add_child(_capsule())
+	add_child(hurt)
+
+
+func _ready() -> void:
+	add_to_group(&"commander")
+
+
+static func _capsule() -> CollisionShape3D:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.8
+	var shape := CollisionShape3D.new()
+	shape.shape = capsule
+	shape.position.y = 0.9
+	return shape
+
+
+func report(pose: Dictionary) -> void:
+	_stride = minf(STRIDE_MAX, _stride + PACE_MAX * silent)
+	silent = 0.0
+	# Coming out of the quarter is no walk.
+	var walks: bool = _was_seen and (flags | int(pose["flags"])) & CoopProtocol.HERO_AWAY == 0
+	_was_seen = true
+	if walks:
+		var gap := global_position.distance_to(pose["pos"])
+		strayed += int(gap > _stride)
+		global_position = global_position.move_toward(pose["pos"], _stride)
+		_stride = maxf(0.0, _stride - gap)
+	else:
+		global_position = pose["pos"]
+		_stride = STRIDE_MAX
+	velocity = pose["velocity"]
+	yaw = pose["yaw"]
+	clip = pose["clip"]
+	phase = pose["phase"]
+	aim = pose["aim"]
+	lift = pose["lift"]
+	weapon = pose["weapon"]
+	var was_up := not is_dead
+	flags = pose["flags"]
+	if was_up and is_dead:
+		fell.emit()
+	health.max_hp = clampi(pose["max_hp"], 1, HP_MAX)
+	health.hp = clampi(pose["hp"], 0, health.max_hp)
+
+
+## The place is carried on by the time since the report: reports and snapshots do not beat together,
+## and without it the other player sees this one speed up and slow down.
+func pose() -> Dictionary:
+	return {"slot": slot, "pos": global_position + velocity * minf(silent, CARRY_MAX), "velocity": velocity, "yaw": yaw, "clip": clip, "phase": phase,
+		"hp": health.hp, "max_hp": health.max_hp, "flags": flags | (CoopProtocol.HERO_AWAY if is_away() else 0),
+		"aim": aim, "lift": lift, "weapon": weapon}
+
+
+func is_away() -> bool:
+	return flags & CoopProtocol.HERO_AWAY != 0 or silent > CoopServer.SILENT_AFTER
+
+
+#region What units ask a commander
+func judge_swing(unit: Enemy, reach: float, arc_deg: float) -> void:
+	swing_landed.emit(unit, reach, arc_deg)
+
+
+## Shots are flown again on the client (Projectile.spares_commander), so none of them ends here.
+func take_damage(damage: Variant) -> void:
+	var info: DamageInfo = damage if damage is DamageInfo else DamageInfo.new(int(damage))
+	if not is_dead and not is_untouchable():
+		struck.emit(info)
+
+
+## The client applies its own rules (a dodge, a rest after the last stun); units only hear that it was tried.
+func apply_stun(duration := -1.0) -> bool:
+	return _control(CoopProtocol.Grip.STUN, duration)
+
+
+func apply_slow_status() -> bool:
+	return _control(CoopProtocol.Grip.SLOW, 0.0)
+
+
+func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
+	_control(CoopProtocol.Grip.PULL, duration, toward, speed)
+
+
+func apply_strong_pull(toward: Vector3, speed: float, duration: float, stop_distance := 0.0) -> void:
+	_control(CoopProtocol.Grip.STRONG_PULL, duration, toward, speed, stop_distance)
+
+
+func _control(what: CoopProtocol.Grip, seconds: float, toward := Vector3.ZERO, speed := 0.0, stop := 0.0) -> bool:
+	if is_dead or is_untouchable():
+		return false
+	controlled.emit(what, seconds, toward, speed, stop)
+	return true
+
+
+## Units leave alone a commander that is in the quarter.
+func is_in_town() -> bool:
+	return is_away()
+
+
+func is_in_hazard_room() -> bool:
+	return false
+
+
+func is_untouchable() -> bool:
+	return is_away() or flags & CoopProtocol.HERO_UNTOUCHABLE != 0
+
+
+func is_aura_source() -> bool:
+	return not is_dead and not is_away()
+#endregion

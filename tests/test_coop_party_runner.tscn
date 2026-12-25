@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cs0hixm3ccnbs"]
+
+[ext_resource type="Script" path="res://tests/test_coop_party_runner.gd" id="1"]
+
+[node name="TestCoopPartyRunner" type="Node3D"]
+script = ExtResource("1")

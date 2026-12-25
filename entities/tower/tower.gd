@@ -51,7 +51,6 @@ var _volley_targets: Array[Enemy] = []
 var _volley_counter: int = 0
 var _volley_rng := RandomNumberGenerator.new()
 var _pool: ProjectilePool = null
-var _commander: Node3D = null
 var _aim_node: Node3D = null
 var _muzzle_node: Node3D = null
 
@@ -229,6 +228,9 @@ func _forget_visuals_in(root: Node) -> void:
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if damage_input is DamageInfo and is_inside_tree():
 		StructureDamage.apply(damage_input, get_tree())
+	# A co-op client's tower takes its HP from the server.
+	if CoopMode.is_client():
+		return 0
 	return health.take_damage(damage_input, p_damage_type)
 
 func set_visuals(aim: Node3D, muzzle_node: Node3D) -> void:
@@ -307,14 +309,7 @@ func get_dealt_mult() -> float:
 ## On when the commander is an aura source and within frontline_aura_radius (flat distance).
 ## 
 func _update_aura() -> void:
-	var c := _get_commander()
-	if not can_attack() or c == null or not c.has_method(&"is_aura_source") or not c.is_aura_source():
-		aura_active = false
-		return
-	var d := c.global_position - global_position
-	d.y = 0.0
-	var r := GameConfig.frontline_aura_radius
-	aura_active = d.length_squared() <= r * r
+	aura_active = is_inside_tree() and can_attack() and Heroes.all(get_tree()).any(_lends_aura)
 
 ## The source turning off (Commander mode, stun, deploy, death) clears the flag in the
 ## same frame instead of waiting for the next scan.
@@ -326,10 +321,13 @@ func _on_aura_changed(active: bool) -> void:
 
 ## aura_changed only says on or off, so the distance check reads the commander's position
 ## and is_aura_source() directly.
-func _get_commander() -> Node3D:
-	if _commander == null or not is_instance_valid(_commander):
-		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
-	return _commander
+func _lends_aura(commander: Node3D) -> bool:
+	if not commander.has_method(&"is_aura_source") or not commander.is_aura_source():
+		return false
+	var d := commander.global_position - global_position
+	d.y = 0.0
+	var r := GameConfig.frontline_aura_radius
+	return d.length_squared() <= r * r
 
 ## One pass over the area query: each candidate is checked and scored once.
 ## Enemies are found through their hurt box, so a wide body is reached at its surface; the

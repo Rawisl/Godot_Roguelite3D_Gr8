@@ -443,6 +443,7 @@ func test_mode_page() -> void:
 	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
 	add_child(menu)
 	await get_tree().process_frame
+	assert_true(menu._rows.slice(0, 2) == [menu._play, menu._coop] and menu._coop not in menu._mode_rows, "Playing with others stands right under playing alone")
 	menu._play.pressed.emit()
 	assert_true(menu._mode_page.visible and not menu._menu_page.visible and menu._campaign.has_focus(), "Play opens the mode page")
 	assert_true(not menu._campaign._dimmed and menu._endless._dimmed and menu._nightmare._dimmed, "The locked modes are dim")

@@ -24,6 +24,7 @@ var _age := 0.0
 
 ## look colours the impact, drawn from the material when there is none. strength is DemonImpact's.
 func burst(area: DemonArea, material: Material, look: DemonFxLook = null, strength: float = 1.0) -> void:
+	CoopMode.tell(["burst", area.pack(), material.resource_path if material != null else "", strength])
 	var colours := look if look != null else DemonFxLook.of_material(material)
 	var raised := Footing.is_raised(area.origin)
 	if not raised:

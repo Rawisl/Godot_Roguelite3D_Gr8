@@ -36,6 +36,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# In a co-op run they are the server's; the seals and the units come from there.
+	if CoopMode.is_client():
+		return
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)

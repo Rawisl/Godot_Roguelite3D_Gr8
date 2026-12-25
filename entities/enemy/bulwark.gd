@@ -227,6 +227,8 @@ var _melee_streak := 0
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if net_link != null:
+		return net_link.send_hit(damage_input as DamageInfo)
 	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
 	if is_untouchable() and (info == null or not info.is_true):
 		if not is_dead and not spawn_grace and not away_in_hazard:
@@ -371,6 +373,13 @@ func _break_gear(keep_in_hand: bool = false) -> void:
 		return
 	_gear.break_off(self)
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"shield_break" if style == Style.SHIELD else &"axe_throw")
+
+
+func _show_broken() -> void:
+	if _gear_broken or style == Style.MACE or _gear == null:
+		return
+	_gear_broken = true
+	_gear.break_off(self)
 
 
 func enter_enrage() -> void:

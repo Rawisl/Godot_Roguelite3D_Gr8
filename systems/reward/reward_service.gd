@@ -11,6 +11,9 @@ extends Node
 @export var pool: RewardPool
 @export var config: RewardConfig = preload("res://data/config/reward_config.tres")
 
+## Keeps the draws of the players of a co-op run apart from each other.
+const SEAT_SEED := 7919
+
 var state := RunSkillState.new()
 var _offer: Array[Dictionary] = []
 
@@ -119,14 +122,31 @@ func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> S
 func refresh_offer() -> Array[Dictionary]:
 	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
 	_offer = _draw_guided(rng) if not _guided.is_empty() \
-			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
+			else RewardOfferGenerator.generate(state, _drawable(), rng, get_level(), config, _tower_levels())
 	if free_practice:
 		for card in _offer:
 			card.price = 0
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
 	EventBus.reward_odds_changed.emit(get_odds())
+	_tell_table()
 	return _offer
+
+## Co-op: the tower cards come out of one pool, so what the others have on their tables is left out.
+func _drawable() -> Array[SkillData]:
+	return get_catalog().filter(func(data: SkillData) -> bool: return data == null or CoopMode.may_draw(data.id))
+
+## Co-op: tells the server which tower cards lie here now. It takes them out of the pool, or refuses one that
+## somebody else was faster with (CoopGuestRun draws again then).
+func _tell_table() -> void:
+	if not CoopMode.is_client():
+		return
+	var table := 0
+	for card in _offer:
+		var index := TowerCards.ALL.find(card["id"])
+		if index >= 0:
+			table |= 1 << index
+	CoopMode.ask(CoopProtocol.Ask.TABLE, table)
 
 ## Pays the reroll price for a new set. False when the gold is short.
 func reroll() -> bool:
@@ -150,6 +170,8 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		return false
 	var card := _find_card(card_id)
 	var data := card.get("data") as SkillData
+	if CoopMode.is_client() and card_id in TowerCards.ALL and data != null:
+		return _pick_tower_card(card)
 	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return false
 	var swap := _needs_swap(data)
@@ -165,6 +187,19 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		_take(data, int(card.get("tier", 0)))
 	_count_pick(card)
 	_emit_slots()
+	refresh_offer()
+	return true
+
+## Co-op: the towers belong to everybody, so the server raises them. A card that has nothing left to raise by now
+## (its tower fell, or is at its top level) is paid for all the same and does nothing.
+func _pick_tower_card(card: Dictionary) -> bool:
+	if not _try_pay(int(card.get("price", 0))):
+		return false
+	var data := card["data"] as SkillData
+	if not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.tower_card_wasted", {})
+	EventBus.reward_picked.emit(data.id, &"STAT", int(card.get("next_level", 1)))
+	_count_pick(card)
 	refresh_offer()
 	return true
 
@@ -358,7 +393,7 @@ func _emit_slots() -> void:
 func _run_seed() -> int:
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null:
-		return int(run_state.get(&"run_seed"))
+		return int(run_state.get(&"run_seed")) + CoopMode.seat * SEAT_SEED
 	var node := get_tree().get_first_node_in_group(&"wave_manager")
 	if node == null:
 		return 0

@@ -221,6 +221,9 @@ var particle_budget: int:
 
 var _effects: Array[Dictionary] = []
 var _skill_data: Dictionary = {}  # StringName -> SkillData, or null when there is no file
+## Set before it enters the tree for the skills of the other player in a co-op run (CoopAllyFx); null for the
+## local commander. Then it hears of casts by play_cast() only.
+var hero: Node3D = null
 var _commander: Node3D
 var _particle_mesh: SphereMesh
 var _spark_mesh: SphereMesh
@@ -245,7 +248,9 @@ var _sky_blade_cast := 0
 
 func _ready() -> void:
 	add_to_group(ParticleBudget.GROUP)
-	add_to_group(&"skill_fx")
+	if hero == null:
+		add_to_group(&"skill_fx")
+	_commander = hero
 	# A small sphere like the SwordHit dust. Billboard particles draw a black square at the
 	# emitter on the Compatibility renderer.
 	_particle_mesh = SphereMesh.new()
@@ -268,6 +273,7 @@ func _ready() -> void:
 	add_child(_area)
 	_feel = SkillFeelFx.new()
 	_feel.name = "SkillFeelFx"
+	_feel.hero = hero
 	add_child(_feel)
 	_wind = WindStepFx.new()
 	_wind.name = "WindStepFx"
@@ -297,15 +303,31 @@ func _ready() -> void:
 	_rupture.name = "CelestialRuptureFx"
 	add_child(_rupture)
 	_rupture.setup(_feel)
+	EventBus.settings_changed.connect(_on_settings_changed)
+	EventBus.run_started.connect(clear)
+	if hero != null:
+		return
 	EventBus.star_chart_recorder_changed.connect(_on_star_chart_recorder_changed)
 	for recorder in get_tree().get_nodes_in_group(&"star_chart_recorder"):
 		_on_star_chart_recorder_changed(recorder)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
-	EventBus.settings_changed.connect(_on_settings_changed)
-	EventBus.run_started.connect(clear)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
+
+
+## A cast of the hero these effects belong to, while SkillActor says so.
+func play_cast(skill_id: StringName, level: int, origin: Vector3, radius: float) -> void:
+	_on_skill_cast(skill_id, -1, level, origin, radius)
+	_wind._on_skill_cast(skill_id, -1, level, origin, radius)
+
+
+## The hero's cast was cut, or cut short by a click.
+func cut_cast(skill_id: StringName, is_release: bool) -> void:
+	if is_release:
+		_on_skill_release_requested(skill_id)
+	else:
+		_on_skill_cast_interrupted(skill_id)
 
 
 func _on_weapon_equipped(weapon_id: StringName) -> void:
@@ -1352,6 +1374,8 @@ func _aim_dir() -> Vector3:
 ## on the open field (Commander.tap_point). Null on a phone before any tap: the swords stay round the
 ## spot they were cast at.
 func _rain_aim(y: float) -> Variant:
+	if hero != null:
+		return hero.get(&"aim_point")
 	if not PhoneInput.enabled:
 		return _cursor_on_floor(y)
 	var c := _get_commander() as COMMANDER

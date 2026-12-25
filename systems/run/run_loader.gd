@@ -13,6 +13,8 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 ## The cave mode's run: the same run on the underground map.
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
+## The co-op scenes, which hold the run scene as a child: a player's machine and the server.
+const COOP_SCENES: Array[String] = ["res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn"]
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
@@ -70,7 +72,7 @@ static func scene_path() -> String:
 
 
 static func is_run_scene(path: String) -> bool:
-	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
+	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE] or path in COOP_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -176,6 +178,15 @@ static func build_player_config() -> RunConfig:
 	config.beginner = true
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
+	return config
+
+
+## The config every player and the server of a co-op run build from the same seed and map: no account goes into it,
+## so all start alike. The rules are a copy of the map's, because they grow with the players (CoopScaling).
+static func build_coop_config(run_seed: int, map: StringName = GameModeData.CAMPAIGN) -> RunConfig:
+	var config := RunConfig.create_default(run_seed, MetaUpgrades.get_run_modifiers({}))
+	config.mode = GameModeData.load_mode(map).duplicate() as GameModeData
+	config.mode.has_survival_challenge = false
 	return config
 
 

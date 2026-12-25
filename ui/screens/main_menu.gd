@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const COOP_SCENE := "res://levels/coop/coop_game.tscn"
 const MOBILE_LAYOUT := preload("res://ui/mobile/menu_layout.tres")
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
@@ -39,8 +40,8 @@ var _collection_screen: SkillCollectionScreen
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
 @export var row_step := 0.15
-## The same step on the first page: its ten rows must end inside the lettering, or the last one is not drawn.
-@export var menu_row_step := 0.135
+## The same step on the first page: its eleven rows must end inside the lettering, or the last one is not drawn.
+@export var menu_row_step := 0.1215
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -54,6 +55,7 @@ var _collection_screen: SkillCollectionScreen
 @onready var _campaign: Button = %Campaign
 @onready var _endless: Button = %Endless
 @onready var _nightmare: Button = %Nightmare
+@onready var _coop: Button = %Coop
 @onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
 @onready var _map_page: Control = %CampaignMaps
@@ -83,6 +85,7 @@ func _ready() -> void:
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
+	_coop.text = tr(GameModeData.load_mode(GameModeData.COOP).name_key)
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
@@ -93,12 +96,13 @@ func _ready() -> void:
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _coop, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _coop, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows, menu_row_step)
 	_set_up_modes()
 	_play.pressed.connect(_open_modes)
+	_coop.pressed.connect(_open_coop)
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -221,6 +225,14 @@ func _close_modes() -> void:
 	_menu_page.show()
 	_title.text = tr(&"menu.title").to_upper()
 	_play.grab_focus()
+
+
+## Several players: the way into a room, which is a scene of its own.
+func _open_coop() -> void:
+	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	_leaving_menu = true
+	ScreenManager.change_scene(COOP_SCENE)
 
 
 ## The campaign is a list of maps in story order, each a mode of its own with its run scene.

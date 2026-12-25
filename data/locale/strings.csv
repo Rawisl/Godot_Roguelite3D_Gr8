@@ -2,7 +2,7 @@ keys,vi
 hud.wave,Wave
 hud.gold,Vàng
 hud.cast_bar,Thi triển
-menu.play,Chơi
+menu.play,Chơi đơn
 mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
@@ -797,7 +797,7 @@ credits.role.ui,UI / UX
 credits.role.art,Art & Asset
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
-loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
+loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi đơn để thử lại.
 shop.price,{cost} danh vọng
 update_log.section.new,New Feature
 update_log.section.qol,QoL
@@ -2367,3 +2367,82 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
+mode.coop,Chơi nhiều người
+coop.title,Chơi nhiều người
+coop.your_name,Tên của bạn
+coop.join,Vào phòng
+coop.default_name,Cáo
+coop.connecting,Đang vào phòng...
+coop.full,Phòng đã đủ người.
+coop.wrong_code,Không có phòng nào với mã này.
+coop.other_version,Khác phiên bản game với phòng. Mọi người cần cùng một bản.
+coop.bad_address,Địa chỉ không hợp lệ.
+coop.lost_line,Mất kết nối với phòng.
+coop.no_answer,Phòng không trả lời.
+coop.lost_place,Phòng đã bắt đầu một trận khác.
+coop.reconnecting,Mất kết nối. Đang vào lại...
+coop.practice_over,Trận thử đã kết thúc.
+coop.ally_down,đã gục
+coop.ally_away,không ở ngoài trận
+coop.alone,Chưa có đồng đội nào
+coop.line,Ping {ping} ms
+coop.revive_in,Trở lại sau {seconds} giây
+coop.wait_ally,Đã bỏ phiếu. Chờ các đồng đội...
+coop.press_start,Đặt trụ rồi bấm gọi wave. Cả đội bấm thì trận bắt đầu.
+coop.call_here,Tới đây!
+coop.call_help,Cần giúp!
+coop.call_wall,Về thành!
+coop.create,Tạo phòng
+coop.create_busy,Hết chỗ tạo phòng
+coop.by_code,Nhập mã
+coop.public,Công khai
+coop.public_note,Hiện trong danh sách. Ai cũng tìm thấy và vào được.
+coop.private,Riêng tư
+coop.private_note,Không hiện trong danh sách. Chỉ người có mã mới vào được.
+coop.code_note,Nhập mã 6 ký tự mà chủ phòng gửi cho bạn.
+coop.col_room,Phòng
+coop.col_players,Người
+coop.col_run,Trận
+coop.col_ping,Ping
+coop.room_of,Phòng của {name}
+coop.room_of_guest,Phòng của {name} (khách)
+coop.room_wave,Wave {wave}
+coop.room_waits,Đang chờ
+coop.room_full,Đã đủ
+coop.room_enter,Vào
+coop.no_rooms,Chưa có phòng công khai nào. Hãy tạo một phòng.
+coop.looking,Đang tìm phòng...
+coop.opening,Đang mở phòng...
+coop.err_open,Không mở được phòng. Hãy thử lại.
+coop.server,Máy chủ
+coop.server_starts,Đang khởi động
+coop.loaded,Sẵn sàng
+coop.wait_loads,Đang tải màn chơi. Mọi người và máy chủ tải xong thì bắt đầu được.
+coop.room_gone,Phòng đã đóng.
+coop.err_offline,Không kết nối được với máy chủ phòng.
+coop.err_login,Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở menu chính.
+coop.err_busy,Máy chủ đang hết chỗ. Thử lại sau ít phút.
+coop.err_slow,Thử quá nhiều lần. Chờ một phút rồi thử lại.
+coop.err_elsewhere,Tài khoản này đang ở trong một phòng khác.
+coop.code_is,Mã phòng {code}
+coop.waiting_title,Phòng chờ
+coop.code_title,Mã phòng
+coop.copy,Chép mã
+coop.copied,Đã chép
+coop.free_place,Đang chờ người chơi...
+coop.leave_room,Rời phòng
+coop.begin,Bắt đầu
+coop.entering,Đang vào trận...
+coop.wait_owner,Chờ {name} bắt đầu trận.
+coop.wait_others,"Gửi mã phòng cho bạn mình, hoặc bắt đầu một mình."
+coop.can_begin,Phòng có {here}/{places} người. Bấm Bắt đầu để vào trận.
+coop.leave_run,Rời trận
+coop.leave_run_title,Rời trận?
+coop.leave_run_body,Đồng đội sẽ chơi tiếp. Chỗ của bạn không được giữ lại.
+coop.give_up_body,Trận sẽ kết thúc ngay cho cả đội.
+alert.tower_card_wasted,Không còn trụ nào để nâng: thẻ mất tác dụng
+coop.map_note.dark_point,Bốn phía tối đen. Chỉ thấy quái trong vùng sáng của trụ và của bạn.
+coop.map_note.cave,Quái tràn ra từ cổng quỷ và những chiếc kén rơi giữa vực.
+coop.map_note.campaign,Giữ thành trước ba ngả quân địch.
+coop.who_title,Ai vào được
+coop.map_title,Chọn màn

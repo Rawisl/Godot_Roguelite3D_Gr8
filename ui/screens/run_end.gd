@@ -7,6 +7,7 @@ extends Control
 ## fades and every digit that changes drops out for the new one. A click or key skips to the end.
 
 const SURVIVED := &"SURVIVED"
+const COOP_SCENE := "res://levels/coop/coop_game.tscn"
 const TIP_COUNT := 8
 
 const BOARD := preload("res://ui/screens/parts/run_board.gd")
@@ -87,7 +88,10 @@ func _ready() -> void:
 	_play_again.text = tr(&"run_end.play_again")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
-	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
+	if bool(GameState.last_run_summary.get("coop", false)):
+		_play_again.pressed.connect(_go_to_coop)
+	else:
+		_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
 	_style_summary()
@@ -150,6 +154,8 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(summary.get("commander_level", 0))}), tr(&"run_end.tile.level"))
 	_show_prestige(summary, balance)
 	_show_chests(summary)
+	if bool(summary.get("coop", false)):
+		_hide_account()
 
 	_tip.visible = not survived
 	if _tip.visible:
@@ -178,6 +184,22 @@ func _show_chests(summary: Dictionary) -> void:
 	_chests_line.modulate.a = 0.0
 	if _chests_line.visible:
 		create_tween().tween_property(_chests_line, ^"modulate:a", 1.0, 0.6).set_delay(chests_delay)
+
+
+## A co-op run counts for no account: no prestige, chests, record or shop on its board.
+func _hide_account() -> void:
+	(%PrestigeStrip as Control).hide()
+	_chests_line.hide()
+	_record.hide()
+	_meta_shop.hide()
+
+
+## Again with others: back to the rooms.
+func _go_to_coop() -> void:
+	if ScreenManager.is_fading():
+		return
+	GameState.current = GameState.AppState.MAIN_MENU
+	ScreenManager.change_scene(COOP_SCENE)
 
 
 ## The shop sits on the board in the menu room: back to the menu, which opens it there.

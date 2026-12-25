@@ -115,7 +115,8 @@ func _update_look() -> void:
 
 
 func _hurt_targets() -> void:
-	if not is_inside_tree():
+	# A co-op client only shows it: the server's own pool burns.
+	if not is_inside_tree() or CoopMode.is_client():
 		return
 	var center := global_position + Vector3.UP * (_hit_shape.height * 0.5)
 	var touched := _hit_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, center))

@@ -61,7 +61,7 @@ func _ready() -> void:
 
 # Using unhandled input means clicks swallowed by UI never reach the commander.
 func _unhandled_input(event: InputEvent) -> void:
-	if ScreenManager.has_dialog():
+	if ScreenManager.has_dialog() or GameState.is_menu_over_run():
 		return
 	# A phone swings with its attack button only: the click a touch on the field also sends is not one.
 	# A real mouse plugged into it still clicks.
@@ -115,7 +115,7 @@ func register_press(action: StringName) -> void:
 
 ## Movement vector from WASD with the same diagonal normalisation as Input.get_vector.
 func get_move_vector() -> Vector2:
-	if ScreenManager.has_dialog():
+	if ScreenManager.has_dialog() or GameState.is_menu_over_run():
 		return Vector2.ZERO
 	if guided_move != Vector2.ZERO:
 		return guided_move
