@@ -18,6 +18,8 @@ const TEXT_WIDTH := 810.0
 ## Seconds added before the next word after a sentence and after a comma.
 const SENTENCE_PAUSE := 0.18
 const COMMA_PAUSE := 0.08
+## How far the film holes jump between their two frames.
+const FILM_JUMP := 6.0
 ## Fields of a page, in order.
 const ART := 0
 const CROP_Y := 1
@@ -31,10 +33,14 @@ const VOICE_TONES := {
 	&"fox": Vector3(330, 0.24, 0.26),
 	&"scout": Vector3(294, 0.45, 0.08),
 	&"hollow_king": Vector3(98, 0.55, 0.44),
+	&"mage": Vector3(262, 0.30, 0.20),
+	&"mystery": Vector3(82, 0.60, 0.50),
 }
 
 @export_range(0.04, 0.4, 0.01) var seconds_per_word := 0.12
 @export_range(0.05, 0.5, 0.01) var word_fade_seconds := 0.20
+## Seconds each of the two frames of the film holes stays.
+@export_range(0.05, 1.0, 0.01) var film_frame_seconds := 0.25
 
 ## [picture, top of the strip cut from it, speaker id, locale key of the line] per page.
 var pages: Array[Array] = []
@@ -49,6 +55,8 @@ var _positions := PackedVector2Array()
 var _starts := PackedFloat64Array()
 var _elapsed := 0.0
 var _duration := 0.0
+var _film_shift := 0.0
+var _film_timer := Timer.new()
 
 @onready var artwork: Node2D = $Artwork
 
@@ -59,7 +67,21 @@ func _ready() -> void:
 	add_child(voice)
 	artwork.draw.connect(_draw_artwork)
 	resized.connect(artwork.queue_redraw)
+	_start_film()
 	_start_page()
+
+
+## Not in _process: processing means the line is still fading in.
+func _start_film() -> void:
+	add_child(_film_timer)
+	_film_timer.timeout.connect(_step_film)
+	if not GameState.get_setting(&"reduced_motion", false):
+		_film_timer.start(film_frame_seconds)
+
+
+func _step_film() -> void:
+	_film_shift = FILM_JUMP - _film_shift
+	queue_redraw()
 
 
 func _add_skip_button() -> void:
@@ -178,6 +200,7 @@ func _finish() -> void:
 	voice.stop()
 	set_process(false)
 	set_process_input(false)
+	_film_timer.stop()
 	hide()
 	finished.emit()
 
@@ -221,8 +244,8 @@ func _draw() -> void:
 
 func _draw_film_holes() -> void:
 	for y in [12, 696]:
-		for x in range(8, int(PAGE_SIZE.x), 32):
-			draw_rect(Rect2(x, y, 19, 11), Color("242b32"))
+		for x in range(5, int(PAGE_SIZE.x), 32):
+			draw_rect(Rect2(x + _film_shift, y, 19, 11), Color("242b32"))
 
 
 ## Shared by the speech box and the speaker's name plate.

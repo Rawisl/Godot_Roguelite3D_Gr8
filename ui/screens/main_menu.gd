@@ -326,7 +326,8 @@ func _opening_of(path: String) -> PackedScene:
 	var intro_path: String = {
 		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
 		RunLoader.CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
-		# The Dark Point map is not in the game yet; its comic waits for it.
+		# The Inferno and Dark Point maps are not in the game yet; their comics wait for them.
+		"res://levels/inferno/inferno_game.tscn": "res://levels/inferno/comic/inferno_intro.tscn",
 		"res://levels/dark_point/dark_point_game.tscn": "res://levels/dark_point/comic/dark_point_intro.tscn",
 	}.get(path, "")
 	return load(intro_path) as PackedScene if not intro_path.is_empty() else null

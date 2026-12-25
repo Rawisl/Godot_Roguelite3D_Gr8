@@ -4,6 +4,14 @@ extends Node
 ## with its opening countdown whole.
 
 const COMIC := preload("res://levels/arena/comic/arena_intro.tscn")
+## Every comic, those of the maps still to come included.
+const COMICS: Array[String] = [
+	"res://levels/arena/comic/arena_intro.tscn",
+	"res://levels/cave/comic/cave_intro.tscn",
+	"res://levels/inferno/comic/inferno_intro.tscn",
+	"res://levels/inferno/comic/inferno_end.tscn",
+	"res://levels/dark_point/comic/dark_point_intro.tscn",
+]
 
 var passes := 0
 var fails := 0
@@ -16,6 +24,7 @@ func _ready() -> void:
 	await tree_exited
 	(Engine.get_main_loop() as SceneTree).root.add_child(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_test_pages()
 	await _test_with_comic()
 	await _test_without()
 	TimeManager.reset()
@@ -48,6 +57,24 @@ func _countdown() -> float:
 	return waves._clock_seconds_left()
 
 
+func _test_pages() -> void:
+	for path in COMICS:
+		var comic := (load(path) as PackedScene).instantiate()
+		var faults: Array[String] = []
+		for page: Array in comic.pages:
+			var speaker := "comic.speaker.%s" % page[comic.SPEAKER]
+			if not comic.VOICE_TONES.has(page[comic.SPEAKER]) or tr(speaker) == speaker:
+				faults.append(speaker)
+			if tr(page[comic.LINE]) == String(page[comic.LINE]):
+				faults.append(page[comic.LINE])
+			if page[comic.CROP_Y] + comic.ART_RECT.size.y > page[comic.ART].get_height():
+				faults.append("crop of %s" % page[comic.LINE])
+		_check(not comic.pages.is_empty() and faults.is_empty(), "%s has its pictures, lines and voices %s" % [path.get_file(), faults])
+		comic.voice.free()
+		comic._film_timer.free()
+		comic.free()
+
+
 func _test_with_comic() -> void:
 	_hand_over()
 	ScreenManager.change_scene(RunLoader.RUN_SCENE, load(RunLoader.RUN_SCENE), false, COMIC)
@@ -72,7 +99,10 @@ func _test_with_comic() -> void:
 		get_viewport().push_input(press)
 		await get_tree().process_frame
 	_check(comic.page == page + 1, "it takes the player's keys while the change still locks the rest")
+	var shift: float = comic._film_shift
+	_check(await _until(func() -> bool: return comic._film_shift != shift), "the film holes move")
 	comic._finish()
+	_check(comic._film_timer.is_stopped(), "the film stops with the comic")
 	_check(await _until(func() -> bool: return not ScreenManager.is_fading()), "closing it ends the change")
 	_check(ScreenManager._opening == null and not TimeManager.has_pause_reason(TimeManager.REASON_OPENING)
 			and get_tree().current_scene == scene, "and the same run goes on")
