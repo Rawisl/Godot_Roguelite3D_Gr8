@@ -29,6 +29,7 @@ func setup(p_dragon: ChainedDragon, kin: Array[Enemy]) -> void:
 		var links := LINKS.instantiate() as DragonLinks
 		links.material_override = _dragon.own().bond_material
 		add_child(links)
+		_dragon.hide_with_me(links)
 		_bonds.append([unit, links, null])
 
 

@@ -27,6 +27,8 @@ var _eyes: MeshInstance3D
 ## its unit is in the dark.
 var _hidden: Dictionary[int, Array] = {}
 var _dark_for := 0.0
+## What belongs to the unit but hangs elsewhere in the level, a chain to its anchor: the dark takes it with the unit.
+var _outside: Array[Node] = []
 var _shell: DarkShell
 
 
@@ -67,6 +69,13 @@ func _process(delta: float) -> void:
 		return
 	_dark_for += delta
 	_refresh()
+
+
+func take_along(node: Node) -> void:
+	_outside = _outside.filter(func(other: Variant) -> bool: return is_instance_valid(other))
+	_outside.append(node)
+	if look != Look.LIT:
+		_cover(node)
 
 
 func add_light(light: LightZone) -> void:
@@ -167,6 +176,9 @@ func _show(wanted: Look) -> void:
 	_restore()
 	if look != Look.LIT:
 		_cover(unit)
+		for node: Variant in _outside:
+			if is_instance_valid(node):
+				_cover(node as Node)
 
 
 ## Hides every mesh from node down, or paints the solid ones as a silhouette (a ring painted over would be a
@@ -177,7 +189,7 @@ func _cover(node: Node) -> void:
 	var geometry := node as GeometryInstance3D
 	if geometry != null and not _hidden.has(geometry.get_instance_id()):
 		_hidden[geometry.get_instance_id()] = [geometry.layers, geometry.material_override]
-		if look == Look.SILHOUETTE and geometry is MeshInstance3D and HitReactionManager.is_body(geometry):
+		if look == Look.SILHOUETTE and (geometry is MeshInstance3D or geometry is MultiMeshInstance3D) and HitReactionManager.is_body(geometry):
 			geometry.set_meta(HitReactionManager.OWN_OVERRIDE_META, geometry.material_override)
 			geometry.material_override = _rule.silhouette
 		else:
@@ -194,6 +206,8 @@ func _restore() -> void:
 		geometry.layers = _hidden[id][0]
 		geometry.material_override = _hidden[id][1]
 		if geometry.has_meta(HitReactionManager.OWN_OVERRIDE_META):
+			# ShaderParams may have made it a copy of its own meanwhile.
+			geometry.material_override = geometry.get_meta(HitReactionManager.OWN_OVERRIDE_META) as Material
 			geometry.remove_meta(HitReactionManager.OWN_OVERRIDE_META)
 	_hidden.clear()
 

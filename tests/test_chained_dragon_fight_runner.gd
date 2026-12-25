@@ -10,6 +10,7 @@ const HOME_DEG := 79.0
 
 func run() -> void:
 	await test_chain()
+	await test_chains_in_the_dark()
 	await test_walk_in()
 	await test_reach()
 	await test_breaks()
@@ -62,6 +63,25 @@ func test_chain() -> void:
 	assert_true(trailing[0] < 9.6, "the anchor never falls behind (%.1f m)" % trailing[0])
 	await clean()
 	assert_true(left("DragonTether").is_empty(), "no anchor stays without its dragon")
+
+
+## The dark takes the chains to the anchor and those on its collar with the dragon.
+func test_chains_in_the_dark() -> void:
+	await put_commander(at(30.0, -94.0))
+	var boss := await _dragon(at(40.0, 79.0))
+	await wait(0.3)
+	var veil := boss.get_node(^"DarkVeil") as DarkVeil
+	var dark := DarknessRule.find(get_tree()).silhouette
+	var links: Array[Node] = boss.tether().find_children("*", "DragonLinks", true, false)
+	var ropes: Array[Node] = boss.find_children("*", "IronRope", true, false).filter(func(rope: Node3D) -> bool: return rope.is_visible_in_tree())
+	assert_true(links.size() == 2 and ropes.size() >= 2 and veil.look == DarkVeil.Look.SILHOUETTE, "it stands in the dark with its chains")
+	assert_true((links + ropes).all(func(chain: GeometryInstance3D) -> bool: return chain.layers != 0 and chain.material_override == dark), "all of them show as its silhouette does")
+	assert_true(await until(func() -> bool: return veil.look == DarkVeil.Look.LOST, 8.0), "then it is lost in the dark")
+	assert_true((links + ropes).all(func(chain: GeometryInstance3D) -> bool: return chain.layers == 0), "and so are they")
+	await put_commander(boss.global_position + Vector3(4.0, 0.0, 0.0))
+	await frames(6)
+	assert_true(veil.look == DarkVeil.Look.LIT and (links + ropes).all(func(chain: GeometryInstance3D) -> bool: return chain.layers != 0 and chain.material_override != dark), "in the light they are iron again")
+	await clean()
 
 
 ## From the far end of a lane.
