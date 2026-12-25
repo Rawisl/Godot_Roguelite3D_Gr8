@@ -3,7 +3,8 @@ textures turned to the map's colours and a skeleton for the ones that had none. 
 elemental, the dragon, the beetle and the wasp keep their own meshes and get textures painted by
 rule (handpaint.py); the ember golem, which keeps its original head, chest and feet with new parts around
 them, is painted the same way. All get the same four clips (idle,
-walk, attack, death), stand on the origin, face +Z and have a chosen size.
+walk, attack, death), stand on the origin, face +Z and have a chosen size. The forge knight is
+so far a look only: it keeps its own painted picture, turned to fire, and has no skeleton or clips.
 
 The originals are not kept in the project; their pages are listed in CREDITS.md.
 Needs numpy and ffmpeg. Run from the project root:
@@ -19,7 +20,11 @@ from types import SimpleNamespace
 import numpy as np
 
 from glb_tools import Glb, axis_quat, mat_quat, quat_mat, quat_mul, sample, slerp
-from handpaint import cells, grad, mix, noise, srgb, stick_eyes
+import dragon
+import dragon_anims
+import dragon_stand
+from decimate import decimate
+from handpaint import atlas, cells, edge_lines, grad, mix, noise, sharp_edges, soften, srgb, stick_eyes
 from handpaint import paint as hand_paint
 from lowpoly import Sculpt
 
@@ -542,7 +547,7 @@ class Model:
         raise_by = hover - lowest if stand else max(0.0, -0.08 - lowest)
         return shift + np.array([0, raise_by, 0]), turn, grow
 
-    def build(self, height=None, span=None, hover=0.0):
+    def build(self, height=None, span=None, hover=0.0, centre=None, scale=None):
         glb = self.glb
         rest = glb.pose()
         first_seconds, first_base, _, _, _ = self.clips["idle"]
@@ -551,8 +556,10 @@ class Model:
         points = np.vstack([p for _, _, p in glb.points(first_base(0.0))])
         low, high = points.min(0), points.max(0)
         size = high - low
-        scale = height / size[1] if height else span / max(size[0], size[2])
-        centre = np.array([(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2])
+        # Neither height, span nor scale: the size it already is.
+        scale = scale or (height / size[1] if height else span / max(size[0], size[2]) if span else 1.0)
+        if centre is None:
+            centre = np.array([(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2])
 
         frames = {}
         for name, (seconds, base, move, loop, close) in self.clips.items():
@@ -1016,7 +1023,6 @@ def ember_golem(source):
         "arm_L": {"shift": (0.4 * rise(u, 0.0, 0.5), -0.5 * rise(u, 0.05, 0.5) ** 2, 0)},
         "arm_R": {"shift": (-0.4 * rise(u, 0.0, 0.5), -0.5 * rise(u, 0.1, 0.55) ** 2, 0)}})
     fists = ("fist_L", "fist_R")
-    arms = ("arm_L", "arm_R")
     gone = {name: pose(size=0.001) for name in fists}
     wound = {"torso": pose(x=-12, y=-22), "head": pose(y=18), "arm_L": pose(at=(0.25, 0.35, -0.55)),
              "arm_R": pose(at=(-0.25, 0.55, -0.8)), "motion": pose(at=(0, -0.08, -0.15))}
@@ -1333,144 +1339,491 @@ def lava_elemental(source):
 
 
 def rock_dragon(source):
+    """The Inferno map's final boss: the downloaded dragon stood up on four jointed legs, its two
+    flat wing slabs drawn again as wings that fold, with horns, a crest, breast plates and a barbed
+    tail (tools/art/dragon.py, dragon_stand.py), and its own clips on the ground and in the air
+    (dragon_anims.py)."""
     glb = Glb(source("rock_dragon.glb"))
-    # Measured on the model: it faces +Z, its wings are loose pieces and its tail curls to +X.
+    # Measured on the model: it faces +Z, its wings and hind legs are loose pieces and its tail
+    # curls to +X.
     tail = np.array([(-60, 25, -10), (0, 20, -70), (125, 12, -65), (205, 8, -10), (265, 6, 65)], float)
-    bones = [("body", None, (-70, 55, 25)), ("neck", "body", (-80, 90, 75)), ("head", "neck", (-88, 120, 115)),
-             ("wing_L", "body", (-78, 63, 66)), ("wing_R", "body", (-103, 63, 58)),
-             ("tail1", "body", tuple(tail[0])), ("tail2", "tail1", tuple(tail[1])),
-             ("tail3", "tail2", tuple(tail[2])), ("tail4", "tail3", tuple(tail[3]))]
 
-    def weigh(p, parts, name):
-        out = {}
-        sizes = {label: int((parts == label).sum()) for label in np.unique(parts)}
-        order = sorted(sizes, key=lambda k: -sizes[k])
-        wing = np.zeros(len(p), bool)
-        for label in order[1:]:
-            mask = parts == label
-            if p[mask, 1].max() > 120:
-                side = "wing_L" if p[mask, 0].mean() > -70 else "wing_R"
-                out[side] = out.get(side, 0) + mask.astype(float)
-                wing |= mask
-        rest = (~wing).astype(float)
-        head = smooth(95, 115, p[:, 2]) * smooth(55, 85, p[:, 1]) * rest
-        neck = smooth(55, 80, p[:, 2]) * smooth(60, 90, p[:, 1]) * rest * (1 - head)
-        # How far along the tail each vertex sits, by the nearest stretch of it.
-        best = np.full(len(p), 1e9)
-        along = np.zeros(len(p))
-        for i in range(len(tail) - 1):
-            a, b = tail[i], tail[i + 1]
-            t = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            far = np.linalg.norm(p - (a + t[:, None] * (b - a)), axis=1)
-            along = np.where(far < best, i + t, along)
-            best = np.minimum(best, far)
-        behind = np.maximum(smooth(-25, -55, p[:, 2]), smooth(-25, 15, p[:, 0]))
-        is_tail = behind * (1 - smooth(45, 75, p[:, 1])) * (best < 70) * rest
-        for i, bone in enumerate(("tail1", "tail2", "tail3", "tail4")):
-            low = smooth(i - 0.25, i + 0.25, along) if i else 1.0
-            high = 1 - smooth(i + 0.75, i + 1.25, along) if i < 3 else 1.0
-            out[bone] = is_tail * low * high
-        out["head"] = head * (1 - is_tail)
-        out["neck"] = neck * (1 - is_tail)
-        out["body"] = np.clip(rest - out["head"] - out["neck"] - is_tail, 0, 1)
-        return out
+    (node, _, points), = glb.points(glb.pose())
+    primitive = glb.g["meshes"][glb.g["nodes"][node]["mesh"]]["primitives"][0]
+    world = glb.worlds(glb.pose())[node]
+    normals = glb.floats(primitive["attributes"]["NORMAL"]) @ np.linalg.inv(world[:3, :3])
+    indices = glb.acc(primitive["indices"])[:, 0].astype(int).reshape(-1, 3)
+    piece = loose_parts(points, indices)
+    main_piece = np.bincount(piece).argmax()
+    # Of the source only the trunk, neck, head and tail stay: its wings are slabs, and its legs lie
+    # folded under it, the front pair part of the trunk.
+    kept = indices[piece[indices[:, 0]] == main_piece]
+    legs = dragon_stand.front_legs(points[kept])
+    # Its old neck goes too: dragon_stand.neck() builds the new one.
+    pivot = np.array((-88.0, 120.0, 115.0))
 
-    rig(glb, bones, weigh)
+    def bigger(p, seat):
+        """A head a fifth bigger, to sit with the game's big-headed characters."""
+        return p + 0.22 * dragon_stand.neck_weights(seat)[0][:, None] * (p - pivot)
 
-    pivot = np.array(bones[2][2], float)
-    wing_root = {"wing_L": np.array(bones[3][2], float), "wing_R": np.array(bones[4][2], float)}
-    tip = tail[-1]
-    found = []
+    flat_points = points[kept].reshape(-1, 3)
+    stood_old = dragon_stand.stand(bigger(flat_points, flat_points))[0].reshape(-1, 3, 3)
+    gone = legs | dragon_stand.neck_faces(stood_old.mean(1))
+    caps = dragon_stand.caps(points[kept[~gone]], points[kept[gone]])
+    kept = kept[~gone]
+    # Its own horns are thin sticks: cut down to stubs among the new ones.
+    sticks = (points[:, 2] > 105) & (points[:, 1] > 152) & (np.abs(points[:, 0] + 92) < 36) & (piece == main_piece)
+    points = points.copy()
+    points[sticks, 1] = 152 + (points[sticks, 1] - 152) * 0.4
+    body, body_normals, sockets = dragon.carve(points[kept], normals[kept])
+    parts = dragon.Parts(body)
+    dragon.head(parts)
+    of_head = len(parts.faces)
+    keel = dragon.breast(parts)
+    dragon.tail_end(parts, tail)
+    for a, b, c in caps:
+        parts.face(a, b, c, "cap")
+    before_eyes = len(parts.faces)
+    dragon.eyes(parts, sockets)
 
-    def shape(positions, weight_of):
-        # A head a fifth bigger, to sit with the game's big-headed characters.
-        return positions + 0.22 * weight_of("head")[:, None] * (positions - pivot)
+    # Each face of the trunk and its parts: where it was, and the point each corner is carried by (a
+    # rigid part by where it is rooted).
+    was = [bigger(body.reshape(-1, 3), body.reshape(-1, 3)).reshape(-1, 3, 3)]
+    seats = [body.reshape(-1, 3)]
+    stood, turns, far_down = [], [], []
+    at, s, turn = dragon_stand.stand(was[0].reshape(-1, 3))
+    stood.append(at.reshape(-1, 3, 3))
+    turns.append(turn)
+    far_down.append(s)
+    for triangle, _, anchor, _, _ in parts.faces:
+        if anchor is None:
+            corners = bigger(triangle, triangle)
+            at, s, turn = dragon_stand.stand(corners)
+            seats.append(triangle)
+        else:
+            seat = np.repeat(anchor[None], 3, 0)
+            corners = bigger(triangle, seat)
+            root = bigger(anchor[None], anchor[None])
+            to, s, turn = dragon_stand.stand(root)
+            at = to + dragon_stand.turn_y(corners - root, np.repeat(turn, 3))
+            s, turn = np.repeat(s, 3), np.repeat(turn, 3)
+            seats.append(seat)
+        was.append(corners[None])
+        stood.append(at[None])
+        turns.append(turn)
+        far_down.append(s)
+    was, stood = np.vstack(was), np.vstack(stood)
+    dragon_stand.draw_in(stood.reshape(-1, 3))
+    seats = np.vstack([np.reshape(x, (-1, 3)) for x in seats])
+    # What is carried where it is rooted, and the head's own parts and eyes with the head.
+    rooted = stood.reshape(-1, 3).copy()
+    skull = np.zeros(len(rooted), bool)
+    for i, (_, _, anchor, _, _) in enumerate(parts.faces):
+        corners = slice((len(body) + i) * 3, (len(body) + i + 1) * 3)
+        if i < of_head or i >= before_eyes:
+            skull[corners] = True
+        if anchor is not None:
+            rooted[corners] = dragon_stand.stand(bigger(anchor[None], anchor[None]))[0]
+    weights = dragon_stand.body_weights(seats, rooted, np.concatenate(far_down), skull)
 
-    def eyes(triangles):
-        found.extend(stick_eyes(triangles, [((pivot[0] + 80 * side, 141, 150), (-side, 0, 0)) for side in (-1, 1)],
-                                (0, -0.3, 1), 8, 5))
-        return [(triangle, "eye", "head") for eye in found for triangle in eye.triangles]
+    limbs = dragon_stand.Limbs()
+    dragon_stand.neck(limbs)
+    bones = dragon_stand.skeleton()
+    names = [b[0] for b in bones]
+    faces = len(body) + len(parts.faces)
+    share = np.zeros((faces * 3, len(names)))
+    for bone, value in weights.items():
+        share[:, names.index(bone)] = value
+    # The crest is seated on the dragon as it stands, each blade carried as the skin at its root is.
+    necked = np.array([f[0] for f in limbs.faces])
+    ridge = dragon.Parts(np.concatenate([stood[:len(body)], necked]))
+    dragon_stand.crest(ridge)
+    skin = np.concatenate([stood[:len(body)].reshape(-1, 3), necked.reshape(-1, 3)])
+    skin_binds = [{names[i]: row[i] for i in np.flatnonzero(row)} for row in share[:len(body) * 3]]
+    skin_binds += [bind for f in limbs.faces for bind in f[3]]
+    for triangle, zone, root, mark, _ in ridge.faces:
+        bind = skin_binds[np.linalg.norm(skin - root, axis=1).argmin()]
+        limbs.faces.append((triangle, zone, mark, [bind] * 3))
+    dragon_stand.legs(limbs)
+    dragon_stand.wings(limbs)
+    new_share = np.zeros((len(limbs.faces) * 3, len(names)))
+    for f, (_, _, _, binds) in enumerate(limbs.faces):
+        for c, bind in enumerate(binds):
+            for bone, value in bind.items():
+                new_share[f * 3 + c, names.index(bone)] += value
+
+    # What zone each face of the source and its parts is, judged where it lay.
+    heights, middles = [y for y, _ in keel], [x for _, x in keel]
+    lead = share.reshape(faces, 3, -1).sum(1).argmax(1)
+    zones, marks = [], np.zeros((faces, 3))
+    lain = (was[:, :, 1] + 0.5) / 316.0  # how high it lay, for the hide's colours
+    for f in range(faces):
+        if f >= len(body):
+            _, zone, _, mark, _ = parts.faces[f - len(body)]
+            zones.append("skin" if zone == "cap" else zone)
+            marks[f] = lain[f] if zone == "cap" else mark
+            continue
+        x, y, z = was[f].mean(0)
+        normal = np.cross(was[f, 1] - was[f, 0], was[f, 2] - was[f, 0])
+        normal /= max(np.linalg.norm(normal), 1e-12)
+        bone = names[lead[f]]
+        wide = np.interp(y, [30.0, 60.0, 90.0, 130.0], [16.0, 20.0, 13.0, 9.0])
+        middle = np.interp(z, [25.0, 75.0, 115.0], [-70.0, -80.0, -88.0])
+        if bone in ("head", "jaw") and y > 154:
+            zones.append("horn")
+            marks[f] = np.clip((was[f, :, 1] - 146) / 16, 0, 1)
+            continue
+        # Fire behind the breast plates.
+        if 28 < y < 132 and z > 80 and normal[2] > 0.15 and abs(x - np.interp(y, heights, middles)) < wide:
+            zones.append("glow_breast")
+        elif abs(x - middle) < 17 and bone in ("hips", "spine", "chest") and normal[1] < -0.45:
+            zones.append("belly")
+        else:
+            zones.append("tail" if bone.startswith("tail") else "skin")
+        marks[f] = lain[f]
+
+    # The eyes go last: the boss drafts find the eyeballs at the end of the mesh.
+    cut = len(body) + before_eyes
+    extra = np.array([f[0] for f in limbs.faces])
+    everything = np.concatenate([stood[:cut], extra, stood[cut:]])
+    share = np.concatenate([share[:cut * 3], new_share, share[cut * 3:]])
+    zones = zones[:cut] + [f[1] for f in limbs.faces] + zones[cut:]
+    low_marks = [np.clip((t[:, 1] - 20) / 316.0, 0, 1) if z == "leg" else m for t, z, m, _ in limbs.faces]
+    marks = np.concatenate([marks[:cut], low_marks, marks[cut:]])
+
+    flat = np.cross(everything[:, 1] - everything[:, 0], everything[:, 2] - everything[:, 0])
+    flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-12)
+    normals = np.repeat(flat[:, None], 3, 1)
+    own = dragon_stand.turn_y(body_normals.reshape(-1, 3), turns[0]).reshape(-1, 3, 3)
+    normals[:len(body)] = own
+    everything = everything.reshape(-1, 3)
+    normals = normals.reshape(-1, 3)
+    back = np.linalg.inv(world)  # rig() bakes the node's own transform back in
+    primitive.pop("indices")
+    primitive["attributes"] = {
+        "POSITION": glb.add(everything @ back[:3, :3].T + back[:3, 3], 5126, "VEC3", True),
+        "NORMAL": glb.add(normals @ world[:3, :3], 5126, "VEC3"),
+        "TEXCOORD_0": glb.add(np.zeros((len(everything), 2)), 5126, "VEC2")}
+    rig(glb, bones, lambda p, pieces, name: {bone: share[:, i] for i, bone in enumerate(names) if share[:, i].any()})
+
+    wing = {side: dragon_stand.wing_points(side) for side in "LR"}
+    tail_tip = dragon_stand.stand(tail[-1:])[0][0]
 
     def zone_of(face):
-        if face.bone.startswith("wing"):
-            return face.bone
-        if face.high < 0.035:
-            return "claw"
-        if face.bone == "head" and face.at[1] > 160:
-            return "horn"
-        # One clean strip down the throat, chest and belly, not every face that looks down.
-        middle = np.interp(face.at[2], [25.0, 75.0, 115.0], [-70.0, -80.0, -88.0])
-        if abs(face.at[0] - middle) < 17 and ((face.bone == "body" and face.normal[1] < -0.45)
-                                             or (face.bone == "neck" and face.normal[2] > 0.3)):
-            return "belly"
-        return "tail" if face.bone.startswith("tail") else "skin"
+        return zones[face.index]
 
     def brush(t):
         x, y, z = t.p.T
         mottle = noise(t.p, 14.0, 8) - 0.5
-        if t.zone == "eye":
-            slit = np.full(len(x), 9e9)
-            for eye in found:
-                away = t.p - eye.at
-                slit = np.where(np.linalg.norm(away, axis=1) < 14, np.abs(away @ eye.forward), slit)
-            c = grad([(0.0, "3a0600"), (1.4, "3a0600"), (2.2, "ffb000"), (7.0, "fff06a")], slit)
+        if t.zone == "eye_iris":
+            c = grad([(0.0, "fff6a0"), (0.3, "ffd21c"), (0.68, "ff8a06"), (1.0, "c23404")], t.mark)
             return c * 0.15, c
+        if t.zone == "eye_pupil":
+            return grad([(0.0, "170200"), (1.0, "170200")], t.mark), None
+        if t.zone == "eye_glint":
+            c = grad([(0.0, "fffbe8"), (1.0, "fffbe8")], t.mark)
+            return c * 0.2, c
+        if t.zone == "eye_socket":
+            return grad([(0.0, "4a100e"), (0.35, "200608"), (1.0, "0a0203")], t.mark), None
+        if t.zone == "glow_breast":
+            warped = t.p + 14 * noise(t.p, 17.0, 5)[:, None]
+            heat = noise(warped, 26.0, 4)
+            c = grad([(0.0, "6a1404"), (0.4, "b42e08"), (0.68, "f06a0e"), (1.0, "ffb83a")], heat)
+            return c * 0.4, c * 0.85
+        if t.zone.startswith("wingbone"):
+            c = grad([(0.0, "4a1418"), (1.0, "2a0a10")], t.mark + mottle * 0.3)
+            return c, None
+        if t.zone.startswith("wingclaw") or t.zone == "claw":
+            return grad([(0.0, "3a1810"), (0.45, "a06a40"), (1.0, "fff0c4")], t.mark), None
         if t.zone.startswith("wing"):
-            away = np.linalg.norm(t.p - wing_root[t.zone], axis=1)
-            out = away / away.max() + mottle * 0.18
-            c = grad([(0.05, "58121a"), (0.35, "9c281c"), (0.65, "de5424"), (0.85, "ff8c32"), (1.0, "ffc65a")], out)
-            turn = np.arctan2(y - wing_root[t.zone][1], z - wing_root[t.zone][2])
-            vein = np.clip(1 - np.abs((turn / 0.2) % 1 - 0.5) / 0.13, 0, 1) * np.clip((0.92 - out) / 0.2, 0, 1)
-            c = mix(c, srgb("6a1614"), vein * 0.8)
-            arm = np.clip((t.high - 0.8) / 0.03, 0, 1)
-            c = mix(c, srgb("5a2420"), arm)
-            return c, c * (np.clip((out - 0.55) / 0.45, 0, 1) * 0.3 * (1 - arm) * (1 - vein))[:, None]
+            shoulder, _, wrist, _, _, _ = wing[t.zone[-1]]
+            out = t.mark + mottle * 0.16
+            c = grad([(0.0, "360a12"), (0.32, "621418"), (0.62, "9c2a1c"), (0.86, "d65422"), (1.0, "ff9a38")], out)
+            turn = np.arctan2(y - wrist[1], z - wrist[2])
+            vein = np.clip(1 - np.abs((turn / 0.23 + noise(t.p, 30.0, 9)) % 1 - 0.5) / 0.1, 0, 1)
+            vein *= np.clip((0.9 - t.mark) / 0.2, 0, 1) * np.clip(t.mark / 0.25, 0, 1)
+            c = mix(c, srgb("4a0c10"), vein * 0.75)
+            shine = np.clip((t.mark - 0.72) / 0.28, 0, 1) * 0.22 * (1 - vein)
+            return c, c * shine[:, None]
         if t.zone == "horn":
-            c = grad([(150, "5e2a20"), (170, "a8683c"), (188, "eccb8e"), (205, "fff0c4")], y)
-            return mix(c, srgb("7a4428"), np.clip(1 - np.abs((y / 8.0) % 1 - 0.5) / 0.14, 0, 1) * 0.45), None
-        if t.zone == "claw":
-            return grad([(0.0, "fff0c6"), (0.035, "c08c58")], t.high), None
+            c = grad([(0.0, "24100e"), (0.3, "4a2016"), (0.65, "a86c3e"), (1.0, "fff0c4")], t.mark)
+            return c, None
+        if t.zone == "fang":
+            return grad([(0.0, "c89060"), (0.6, "ffe8c0"), (1.0, "fff8e4")], t.mark), None
+        if t.zone == "spine":
+            c = grad([(0.0, "220810"), (0.45, "4c1014"), (0.72, "a82c14"), (1.0, "ffb040")], t.mark + mottle * 0.1)
+            return c, c * (np.clip((t.mark - 0.6) / 0.4, 0, 1) * 0.55)[:, None]
+        if t.zone == "tailblade":
+            c = grad([(0.0, "2a080e"), (0.5, "5c1214"), (0.8, "b83416"), (1.0, "ffb040")], t.mark + mottle * 0.12)
+            return c, c * (np.clip((t.mark - 0.65) / 0.35, 0, 1) * 0.6)[:, None]
+        if t.zone == "plate":
+            c = grad([(0.0, "4a1a10"), (0.45, "8a3c1c"), (0.82, "d07a2c"), (1.0, "ffcc6c")], t.mark + mottle * 0.15)
+            return c, None
+        if t.zone == "plate_edge":
+            return grad([(0.0, "6a2410"), (1.0, "6a2410")], t.mark), None
         if t.zone == "belly":
             band = ((z + y * 0.7) / 13.0) % 1
-            c = grad([(0.0, "8c3a1a"), (0.1, "8c3a1a"), (0.18, "ffc870"), (0.6, "f09a44"), (1.0, "cc6428")], band)
+            c = grad([(0.0, "5a2010"), (0.1, "5a2010"), (0.18, "e8a050"), (0.6, "c87030"), (1.0, "8c3a1a")], band)
             return c, None
-        # Hide: dark along the back, warmer down the flanks, covered in overlapping scales.
-        c = grad([(0.0, "b8462a"), (0.3, "a2301f"), (0.65, "8a241c"), (1.0, "aa3624")], t.high + mottle * 0.25)
-        c = mix(c, srgb("541420"), np.clip(t.n[:, 1], 0, 1) * 0.55)
+        # Hide: near black along the back, deep crimson down the flanks, covered in overlapping scales,
+        # split here and there by seams with the fire in them.
+        c = grad([(0.0, "a63a24"), (0.3, "8c241a"), (0.65, "6c161a"), (1.0, "7c1c1c")], t.mark + mottle * 0.25)
+        c = mix(c, srgb("2e0a14"), np.clip(t.n[:, 1], 0, 1) * 0.65)
         gap, offset, pick = cells(t.p, 16.0)
-        c = c * (0.96 + 0.08 * pick)[:, None]
-        c = mix(c, srgb("e86a34"), np.clip(-offset[:, 1] * 2.0 - 0.25, 0, 1) * 0.4)
-        c = c * (1 - 0.14 * np.clip((0.1 - gap) / 0.07, 0, 1))[:, None]
+        c = c * (0.94 + 0.12 * pick)[:, None]
+        c = mix(c, srgb("d4542c"), np.clip(-offset[:, 1] * 2.0 - 0.25, 0, 1) * 0.4)
+        c = c * (1 - 0.2 * np.clip((0.1 - gap) / 0.07, 0, 1))[:, None]
         if t.zone == "tail":
-            end = np.clip(1 - np.linalg.norm(t.p - tip, axis=1) / 120, 0, 1)
-            c = mix(c, srgb("f4d49a"), end * 1.4)
-        return c, None
+            end = np.clip(1 - np.linalg.norm(t.p - tail_tip, axis=1) / 110, 0, 1)
+            c = mix(c, srgb("2a080e"), end * 0.5)
+        split, _, _ = cells(t.p + 9 * noise(t.p, 12.0, 14)[:, None], 34.0, 11)
+        hot = np.clip((0.06 - split) / 0.035, 0, 1) * np.clip((noise(t.p, 48.0, 13) - 0.6) * 5, 0, 1)
+        hot *= np.clip((0.3 - t.mark) / 0.08, 0, 1)
+        c = mix(c, srgb("ff9a20"), hot)
+        return c, srgb("ff6a10") * (hot * 0.8)[:, None]
 
-    hand_paint(glb, zone_of, brush, encode, shape=shape, extra=eyes)
+    hand_paint(glb, zone_of, brush, encode, size=2048, marks=marks, line=0.007)
     model = Model(glb)
-    rest = model.base()
-
-    def wings(angle, sweep=0.0):
-        return {"wing_L": {"turn": [("z", -angle), ("y", sweep)]}, "wing_R": {"turn": [("z", angle), ("y", -sweep)]}}
-
-    def tail_sway(u, degrees):
-        return {name: {"turn": [("y", degrees * wave(u, 1, -0.12 * i))]}
-                for i, name in enumerate(("tail1", "tail2", "tail3", "tail4"))}
-
-    model.clip("idle", 2.6, rest, both(breathe(0.015), lambda u: wings(7 * wave(u)), lambda u: tail_sway(u, 6),
-                                       lambda u: {"neck": {"turn": [("x", 4 * wave(u, 1, 0.2))]},
-                                                  "head": {"turn": [("y", 8 * wave(u, 1, 0.45))]}}), True)
-    model.clip("walk", 1.2, rest, both(stride(0.14, 3, 3), lambda u: wings(16 * wave(u)), lambda u: tail_sway(u, 9),
-                                       lambda u: {"neck": {"turn": [("x", 6 * wave(u, 2))]}}), True)
-    model.clip("attack", 1.5, rest, both(lunge(0.9, 7, 0.2), lambda u: wings(34 * max(-strike(u), 0) - 12 * max(strike(u), 0)),
-                                         lambda u: {"neck": {"turn": [("x", 26 * strike(u))]},
-                                                    "head": {"turn": [("x", 18 * strike(u))]}}))
-    model.clip("death", 2.0, rest, lambda u: {
-        "motion": {"turn": [("z", 38 * rise(u, 0.35, 0.8) ** 1.5)]},
-        "neck": {"turn": [("x", 48 * rise(u, 0.15, 0.65))]}, "head": {"turn": [("x", 20 * rise(u, 0.3, 0.75))]},
-        **wings(-30 * rise(u, 0.2, 0.75), 10 * rise(u, 0.2, 0.75))})
-    model.build(height=3.6)
+    dragon_anims.animate(model, Legs(glb))
+    # 4.1 m of this dragon's height was its wings' reach when it lay: the body keeps that size.
+    model.build(scale=4.1 / 316.0, centre=np.array((0.0, 0.0, 36.0)))
     return model.glb
+
+
+# ---------------------------------------------------------------- the forge knight
+# Where the old picture has its slits and holes (left, top, right, bottom, in its 1024 pixels).
+KNIGHT_VISOR = (10, 814, 64, 876)
+KNIGHT_HOLES = ((108, 826, 136, 858), (20, 426, 74, 466), (162, 470, 181, 487), (119, 510, 144, 534),
+                (54, 688, 108, 720), (386, 738, 430, 770), (90, 126, 116, 160))
+KNIGHT_CLOTH = (128, 0, 362, 256)
+# Triangles left of the source's 3688, to sit with the other monsters' plain shapes.
+KNIGHT_TRIANGLES = 2500
+# Scorched plate, gilding run molten, dyed cloth and bone, each from shadow to light.
+SCORCHED = [(0.0, "0f0a0c"), (0.25, "23181d"), (0.5, "3d2b31"), (0.72, "644543"), (0.9, "8c5a48"), (1.0, "bc8464")]
+MOLTEN_TRIM = [(0.0, "2a0803"), (0.3, "751a05"), (0.55, "c23e08"), (0.78, "ff8616"), (1.0, "ffd468")]
+BRONZE = [(0.0, "0d0605"), (0.45, "2c140e"), (0.75, "6c361e"), (1.0, "c07844")]
+BANNER = [(0.0, "150405"), (0.35, "49090b"), (0.65, "86140e"), (1.0, "c83a1a")]
+
+
+def forge_knight(source):
+    """An empty suit of plate that never cooled: the downloaded knight's mesh and painting, the
+    steel scorched black, the gilding run molten, fire behind every slit, hole and strap, bone horns
+    and spikes, both grown. Its mesh is thinned, its faces cut flat and the painting's fine detail
+    smoothed into broad tones, or it looks far more real than the rest of the map's monsters."""
+    glb = Glb(source("chunky_knight.glb"))
+    (node, _, points), = glb.points(glb.pose())
+    world = glb.worlds(glb.pose())[node]
+    primitive = glb.g["meshes"][glb.g["nodes"][node]["mesh"]]["primitives"][0]
+    triangles = glb.acc(primitive["indices"])[:, 0].astype(int).reshape(-1, 3)
+    uv = glb.floats(primitive["attributes"]["TEXCOORD_0"])
+    normals = glb.floats(primitive["attributes"]["NORMAL"]) @ np.linalg.inv(world[:3, :3])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
+
+    # Vertices at one place as one, to follow the surface across the seams of the picture.
+    _, first, weld = np.unique(np.round(points / 2e-3).astype(np.int64), axis=0, return_index=True,
+                               return_inverse=True)
+    weld = weld.ravel()
+    spots, joined = points[first], weld[triangles]
+    near = [set() for _ in spots]
+    for a, b, c in joined:
+        near[a] |= {b, c}
+        near[b] |= {a, c}
+        near[c] |= {a, b}
+    # The studs of the shoulders are eight-sided cones: a point with eight neighbours all as far off.
+    tips = []
+    for v, ring in enumerate(near):
+        if len(ring) == 8 and abs(spots[v, 0]) > 0.6 and spots[v, 1] > 2.2:
+            far = np.linalg.norm(spots[list(ring)] - spots[v], axis=1)
+            if far.max() < 0.2 and far.max() < far.min() * 1.25:
+                tips.append(v)
+    studded = set(tips).union(*[near[v] for v in tips])
+    triangles = decimate(points, uv, triangles, KNIGHT_TRIANGLES, np.where(np.isin(weld, list(studded)))[0])
+    joined = weld[triangles]
+    part = loose_parts(points, triangles)[triangles[:, 0]]
+    horns = [label for label in np.unique(part) if points[triangles[part == label], 1].min() > 4.1]
+    assert len(horns) == 2 and len(tips) == 12, "the source model is not the one measured"
+
+    shaped = points.copy()
+    # How far along its horn or stud each vertex is, 0 at the root.
+    along = np.zeros(len(points))
+    for label in horns:
+        mine = np.unique(triangles[part == label])
+        root = points[mine][points[mine, 1] < points[mine, 1].min() + 0.25].mean(0)
+        far = np.linalg.norm(points[mine] - root, axis=1)
+        t = far / far.max()
+        along[mine] = t
+        shaped[mine] = root + (points[mine] - root) * (1 + 0.22 * t)[:, None]
+        shaped[mine, 1] += 0.3 * t ** 2
+        shaped[mine, 0] += np.sign(root[0]) * 0.18 * t
+    studs = np.isin(joined, tips).any(1)
+    for v in tips:
+        base = spots[list(near[v])].mean(0)
+        mine = np.where(weld == v)[0]
+        along[mine] = 1.0
+        shaped[mine] = base + (points[mine] - base) * 2.6
+    corners = shaped[triangles]
+    flat = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-9)
+    # Wound the way its own normals look, so that no face is lit from behind.
+    backward = (flat * normals[triangles].sum(1)).sum(1) < 0
+    triangles[backward] = triangles[backward][:, ::-1]
+    joined[backward] = joined[backward][:, ::-1]
+    corners[backward] = corners[backward][:, ::-1]
+    flat[backward] *= -1
+    # Mostly the face's own way, with a little of the old rounding.
+    shading = 0.82 * flat[:, None, :] + 0.18 * normals[triangles]
+    shading[studs] = flat[studs, None, :]
+    shading /= np.maximum(np.linalg.norm(shading, axis=2, keepdims=True), 1e-9)
+
+    size = 1024
+    old = decode(glb.image(0))
+    face, weight = atlas(uv[triangles], size)
+    used = face >= 0
+
+    def spread_over(values):
+        return np.einsum("nk,nkj->nj", weight[used], values[triangles][face[used]])
+
+    p = spread_over(points)
+    on_model = spread_over(shaped)
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    p = np.stack([x, y, z], 1)
+    up = flat[face[used], 1]
+    t_along = spread_over(along[:, None])[:, 0]
+    horn = np.isin(part, horns)[face[used]]
+    stud = studs[face[used]]
+    rows, columns = np.where(used)
+    # Colours and tones from the smoothed painting; slits and holes from the sharp one.
+    was = soften(old[..., :3], used, 3)[rows, columns]
+    hue, sat, value = hsv(was)
+    light = luma(was)
+    sharp = luma(old[rows, columns, :3])
+
+    def boxed(box):
+        return (columns >= box[0]) & (rows >= box[1]) & (columns < box[2]) & (rows < box[3])
+
+    cloth = boxed(KNIGHT_CLOTH) & ((hue < 22) | (hue > 335)) & (sat > 0.45)
+    gold = np.where(cloth, 0.0, within(hue, 21, 65, 5) * np.clip((sat - 0.4) / 0.12, 0, 1)
+                    * np.clip((value - 0.24) / 0.12, 0, 1))
+    strap = np.where(cloth, 0.0, ((hue < 22) | (hue > 340)) * np.clip((sat - 0.46) / 0.1, 0, 1)
+                     * np.clip((0.42 - value) / 0.08, 0, 1))
+    slit = np.clip((0.24 - sharp) / 0.08, 0, 1)
+    eyes = slit * boxed(KNIGHT_VISOR)
+    holes = slit * np.any([boxed(b) for b in KNIGHT_HOLES], axis=0)
+    visor = (y > 3.0) & (y < 4.7) & (x < 0.55) & (z > 0.25) & ~horn
+
+    low, high = np.percentile(light[(gold < 0.5) & ~cloth], [2, 98])
+    tone = np.clip((light - low) / (high - low), 0, 1)
+    # Broad tones: half of each face's own average, then gathered towards a few steps.
+    mine = face[used]
+    average = np.bincount(mine, tone, len(triangles)) / np.maximum(np.bincount(mine, minlength=len(triangles)), 1)
+    tone = tone + (average[mine] - tone) * 0.5
+    step = tone * 4
+    stepped = (np.floor(step) + smooth(0.3, 0.7, step - np.floor(step))) / 4
+    tone = tone + (stepped - tone) * 0.6
+    core = np.linalg.norm(p - (0.0, 2.55, 0.75), axis=1)
+    blotch = noise(p, 0.3, 17) - 0.5
+
+    # Plate: black with heat, warm where the light falls, and lit from below by the ground's fire.
+    colour = grad(SCORCHED, np.clip(tone + blotch * 0.14, 0, 1))
+    colour *= (0.86 + 0.26 * np.clip(y / 4.5, 0, 1))[:, None]
+    under = np.clip(np.maximum(-up, 0) * 0.55 + np.clip((1.3 - y) / 1.3, 0, 1) * 0.4, 0, 1)
+    colour = mix(colour, srgb("d2501a"), under * (0.35 + 0.5 * tone))
+    colour = mix(colour, srgb("e06a20"), np.clip(1 - core / 1.3, 0, 1) ** 2 * (0.2 + 0.5 * tone))
+    glow = srgb("ff5a12") * (under * 0.1)[:, None]
+
+    # The gilding: metal at a red heat, whiter near the furnace in the chest.
+    heat = np.clip(1.25 - core / 2.4, 0, 1)
+    molten = grad(MOLTEN_TRIM, np.clip(light * 0.95 + heat * 0.2 - 0.05 + blotch * 0.1, 0, 1))
+    colour = mix(colour, molten, gold)
+    glow = mix(glow, molten * (0.18 + 0.5 * heat * np.clip((light - 0.2) / 0.5, 0, 1))[:, None], gold)
+    colour = mix(colour, grad(BRONZE, np.clip(light * 1.15, 0, 1)), gold * visor)
+    glow = mix(glow, np.zeros(3), gold * visor)
+
+    # Under the plates, where the leather was, the fire that moves it.
+    seam, _, pick = cells(p, 0.5, 31)
+    lava = grad([(0.0, "ff9a1e"), (0.5, "e8500a"), (1.0, "8a1604")], np.clip(seam / 0.2, 0, 1))
+    crust = grad([(0.0, "1c0908"), (1.0, "4a160c")], pick)
+    inside = mix(lava, crust, np.clip((seam - 0.08) / 0.1, 0, 1))
+    colour = mix(colour, inside, strap)
+    glow = mix(glow, inside * (0.16 + 0.7 * np.clip((0.12 - seam) / 0.1, 0, 1))[:, None], strap)
+
+    # The banner: deep red, charred towards the hem, its last edge still burning.
+    if cloth.any():
+        hem = y[cloth].min()
+        ragged = y + (noise(p, 0.14, 37) - 0.5) * 0.3
+        red = grad(BANNER, np.clip(light / 0.36, 0, 1))
+        red = mix(red, srgb("150707"), np.clip((hem + 0.55 - ragged) / 0.3, 0, 1) * 0.92)
+        ember = np.clip((hem + 0.14 - ragged) / 0.12, 0, 1)
+        fire = grad([(0.0, "a82208"), (1.0, "ff8a1e")], ember)
+        red = mix(red, fire, ember)
+        colour[cloth] = red[cloth]
+        glow[cloth] = (fire * ember[:, None] + red * 0.08)[cloth]
+
+    # Bone: the horns charred at the root and heated at the point, the studs pale.
+    ringed = 1 - 0.3 * np.clip(1 - np.abs((t_along / 0.11) % 1 - 0.5) / 0.14, 0, 1) * (t_along < 0.75)
+    bone = grad([(0.0, "22100c"), (0.18, "4e2a1e"), (0.42, "a87a58"), (0.66, "ecd6ae"), (0.82, "ffb24c"),
+                 (1.0, "ff5408")], t_along) * (ringed * (0.72 + 0.42 * tone))[:, None]
+    colour[horn] = bone[horn]
+    glow[horn] = (bone * np.clip((t_along - 0.72) / 0.2, 0, 1)[:, None])[horn]
+    pale = grad([(0.0, "8a5c40"), (0.4, "cfa880"), (1.0, "fff0cc")], t_along)
+    colour[stud] = pale[stud]
+    glow[stud] = 0.0
+
+    # A light line along the ridges and a dark one in the creases, as on the other painted monsters.
+    ridge, crease = edge_lines(sharp_edges(corners, 5.0), mine, on_model, 5.0 * 0.009)
+    lit = np.clip(colour * 1.3 + np.array([0.08, 0.05, 0.03]), 0, 1)
+    colour = mix(colour, lit, ridge ** 1.3 * 0.55 * ~cloth)
+    colour *= (1 - 0.25 * crease)[:, None]
+
+    # Fire behind every opening, and what it lights round about.
+    for mask, centre, reach, strength in ((eyes, "fff6b4", 9, 0.9), (holes, "ffd450", 4, 0.55)):
+        sheet = np.zeros((size, size))
+        sheet[rows, columns] = mask
+        spill = np.clip(blur(blur(sheet, reach), reach)[rows, columns] * 3.2, 0, 1) * (1 - mask) * strength
+        colour = mix(colour, srgb("ff6a10"), spill)
+        glow = mix(glow, srgb("ff5008"), spill)
+        colour = mix(colour, srgb(centre), np.clip(mask * 1.6, 0, 1))
+        glow = mix(glow, srgb(centre), np.clip(mask * 1.6, 0, 1))
+
+    pictures = []
+    for values in (colour, glow):
+        sheet = np.zeros((size, size, 4))
+        sheet[rows, columns, :3] = np.clip(values, 0, 1)
+        filled = used.copy()
+        for _ in range(6):  # bleed outwards so that smaller mip levels do not pick up black
+            for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+                moved = np.roll(sheet, step, axis)
+                grow = ~filled & np.roll(filled, step, axis)
+                sheet[grow] = moved[grow]
+                filled |= grow
+        pictures.append(sheet)
+    pictures[0][..., 3] = old[..., 3]
+    pictures[1][..., 3] = 1.0
+
+    height = 3.1
+    floor, top = shaped.min(0), shaped.max(0)
+    scale = height / (top[1] - floor[1])
+    centre = np.array([(floor[0] + top[0]) / 2, floor[1], (floor[2] + top[2]) / 2])
+    primitive["attributes"] = {
+        "POSITION": glb.add((corners.reshape(-1, 3) - centre) * scale, 5126, "VEC3", True),
+        "NORMAL": glb.add(shading.reshape(-1, 3), 5126, "VEC3"),
+        "TEXCOORD_0": glb.add(uv[triangles].reshape(-1, 2), 5126, "VEC2")}
+    primitive.pop("indices", None)
+    primitive["material"] = 0
+    glb.g["materials"] = [{"name": "painted", "doubleSided": True, "alphaMode": "MASK", "alphaCutoff": 0.5,
+                           "emissiveFactor": [1.0, 1.0, 1.0], "emissiveTexture": {"index": 1},
+                           "pbrMetallicRoughness": {"baseColorTexture": {"index": 0},
+                                                    "metallicFactor": 0.0, "roughnessFactor": 1.0}}]
+    glb.g["images"] = [{"name": "painted"}, {"name": "glow"}]
+    glb.g["textures"] = [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]
+    glb.g["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+    glb.images = {0: encode(pictures[0], True), 1: encode(pictures[1], False)}
+    for unused in ("extensionsUsed", "extensionsRequired"):
+        glb.g.pop(unused, None)
+    glb.g["nodes"] = [{"name": "forge_knight", "mesh": 0}]
+    glb.g["scenes"] = [{"nodes": [0]}]
+    glb.g["scene"] = 0
+    return glb
 
 
 # ---------------------------------------------------------------- the monsters
@@ -1765,7 +2118,6 @@ def cinder_beetle(source):
 
     def brush(t):
         x, high = t.rel[:, 0], t.high
-        side = np.abs(t.rel[:, 2] - 0.5)
         mottle = noise(t.p, t.scale * 0.05, 21) - 0.5
         if t.zone == "eye":
             c = grad([(0.0, "ffc21a"), (1.0, "ffef70")], noise(t.p, t.scale * 0.02, 2))
@@ -2525,6 +2877,7 @@ MONSTERS = {
     "spore_fiend": spore_fiend,
     "fire_slime": fire_slime,
     "rock_dragon": rock_dragon,
+    "forge_knight": forge_knight,
     "flame_elemental": lambda source: elemental(source, "Skull001", FLAME, True, 25.0),
     "crimson_elemental": lambda source: elemental(source, "Skull_", CRIMSON_FIRE, False, 205.0),
 }

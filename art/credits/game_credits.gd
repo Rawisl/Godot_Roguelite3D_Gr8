@@ -94,6 +94,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Batulabapi, el cangrejo samurai", "by": "Damazo26", "licence": CC_BY_4, "url": "https://sketchfab.com/3d-models/batulabapi-el-cangrejo-samurai-bbc242bafcc345b5bd4c7fe8a603c65c"},
 			{"name": "Rock Dragon", "by": "drawsgood", "licence": CC_BY_4, "url": "https://sketchfab.com/3d-models/rock-dragon-306e47842dbb412992c755c9877d4197"},
 			{"name": "Lava Elemental", "by": "ikreinin (created by Asterman.co.il)", "licence": CC_BY_4, "url": "https://sketchfab.com/3d-models/lava-elemental-193bccb25d544a0a92dcbbaf21d7d75a"},
+			{"name": "Chunky knight", "by": "thanhtp", "licence": CC_BY_4, "url": "https://skfb.ly/6CwEJ"},
 			{"name": "Winter Monsters Pack", "by": "jakebassmaster (itch.io)", "licence": "Winter Monsters Pack licence", "source": ["contents/assets/characters/rime_monsters"]},
 			{"name": "Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08", "by": "Poly Haven (polyhaven.com)", "licence": CC0, "url": "https://polyhaven.com", "source": ["levels/arena_blockout/textures"]},
 			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/house", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},

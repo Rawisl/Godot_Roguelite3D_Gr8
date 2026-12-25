@@ -195,6 +195,25 @@ def _edges(triangles, scale):
     return out
 
 
+def edge_lines(edges, face, points, width):
+    """Per pixel (its face and where it is on the model), how strongly it lies on a sharp edge of
+    that face: (ridge, crease), 1 on the edge and 0 `width` away. edges is from _edges."""
+    ridge = np.zeros(len(face))
+    crease = np.zeros(len(face))
+    order_by_face = np.argsort(face, kind="stable")
+    starts = np.searchsorted(face[order_by_face], np.arange(len(edges) + 1))
+    for f, sharp in enumerate(edges):
+        mine = order_by_face[starts[f]:starts[f + 1]]
+        for a, b, kind in sharp:
+            along = b - a
+            t = np.clip((points[mine] - a) @ along / max(along @ along, 1e-20), 0, 1)
+            far = np.linalg.norm(points[mine] - a - t[:, None] * along, axis=1)
+            strength = np.clip(1 - far / width, 0, 1)
+            target = ridge if kind > 0 else crease
+            target[mine] = np.maximum(target[mine], strength)
+    return ridge, crease
+
+
 # ---------------------------------------------------------------- the new picture
 def _layout(triangles, order, size):
     """Lays every triangle flat in a size x size picture, all at one scale: their corners in pixels."""
@@ -255,12 +274,62 @@ def _pixels(corners, size):
     return tuple(np.concatenate(v) for v in (faces, weights, xs, ys))
 
 
-def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, line=0.011, size=1024, clear=(), alpha=0.72, scale=None):
+def sharp_edges(triangles, scale):
+    """The sharp edges of every face, for edge_lines."""
+    return _edges(triangles, scale)
+
+
+def soften(picture, used, radius):
+    """The picture (H x W x 3, 0..1) with its fine grain and hairlines taken out (a median), its
+    colours first bled past the used pixels so that nothing picks up the empty background."""
+    sheet = picture.copy()
+    filled = used.copy()
+    for _ in range(radius + 3):
+        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            grow = ~filled & np.roll(filled, step, axis)
+            sheet[grow] = np.roll(sheet, step, axis)[grow]
+            filled |= grow
+    width = 2 * radius + 1
+    padded = np.pad(np.round(sheet * 255).astype(np.uint8), ((radius, radius), (radius, radius), (0, 0)), "edge")
+    out = np.zeros_like(sheet)
+    for top in range(0, len(sheet), 64):
+        rows = padded[top:top + 64 + 2 * radius]
+        windows = np.lib.stride_tricks.sliding_window_view(rows, (width, width), (0, 1))
+        flat = windows.reshape(*windows.shape[:3], width * width)
+        out[top:top + 64] = np.partition(flat, width * width // 2, axis=-1)[..., width * width // 2] / 255.0
+    return out
+
+
+def atlas(uvs, size):
+    """For a model that keeps its own picture: which face (of uvs, F x 3 x 2) covers each pixel, -1
+    for none, and the weights of that face's corners there."""
+    face = np.full((size, size), -1)
+    weight = np.zeros((size, size, 3))
+    for f, uv in enumerate(uvs):
+        c = (uv - np.floor(uv.mean(0))) * size
+        low, high = np.floor(c.min(0)).astype(int) - 1, np.ceil(c.max(0)).astype(int) + 1
+        x, y = np.meshgrid(np.arange(low[0], high[0] + 1), np.arange(low[1], high[1] + 1))
+        (ax, ay), (bx, by), (cx, cy) = c
+        d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(d) < 1e-9:
+            continue
+        px, py = x + 0.5 - cx, y + 0.5 - cy
+        u = ((by - cy) * px + (cx - bx) * py) / d
+        v = ((cy - ay) * px + (ax - cx) * py) / d
+        w = np.stack([u, v, 1 - u - v], -1)
+        inside = w.min(-1) >= -0.02
+        face[y[inside] % size, x[inside] % size] = f
+        weight[y[inside] % size, x[inside] % size] = np.clip(w[inside], 0, 1)
+    return face, weight
+
+
+def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, line=0.011, size=1024, clear=(), alpha=0.72, scale=None, marks=None):
     """Gives a skinned model one new material painted by rule.
 
-    zone_of(face) names the zone of a face; a face has .at, .rel (its place in the model's box,
-    0..1), .high, .normal, .bone, .material (its old name) and .texel (samples of the old picture,
-    when given). Zones listed in `clear` stay see-through, at `alpha`.
+    zone_of(face) names the zone of a face; a face has .index (its place among the mesh's faces),
+    .at, .rel (its place in the model's box, 0..1), .high, .normal, .bone, .material (its old name)
+    and .texel (samples of the old picture, when given). marks, F x 3, is a number per corner of
+    those faces, given to the brush as t.mark (0 on added faces). Zones listed in `clear` stay see-through, at `alpha`.
     brush(t) colours all the pixels of zone t.zone at once: t.p, t.n, t.high, t.rel, t.near
     (distance to the glowing faces over the model's size) are arrays; it returns (colour, glow),
     glow being None for a surface that only reflects. shape(positions, weight_of) may move
@@ -289,6 +358,7 @@ def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, lin
     both_sides = any(m.get("doubleSided") for m in old)
     zones, triangles, keys, data = [], [], [], []
     was = []  # per face, where it sat on the old picture
+    marked = []  # per face, the caller's number at each corner
     for key, prim in primitives.items():
         points, names = posed[key], skins[key]
         joints = glb.acc(prim["attributes"]["JOINTS_0"]).astype(int)
@@ -311,8 +381,9 @@ def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, lin
                 xy = np.clip((spots % 1.0) * extent, 0, extent - 1).astype(int)
                 texel = picture[xy[:, 1], xy[:, 0], :3]
             middle = (a + b + c) / 3
+            marked.append(np.zeros(3) if marks is None else marks[len(triangles)])
             zones.append(zone_of(SimpleNamespace(
-                at=middle, rel=(middle - floor) / (top - floor), high=(middle[1] - floor[1]) / height,
+                index=len(triangles), at=middle, rel=(middle - floor) / (top - floor), high=(middle[1] - floor[1]) / height,
                 normal=normal, bone=names[pull.argmax()], texel=texel,
                 material=old[prim["material"]].get("name", "") if "material" in prim else "")))
             if picture is not None:
@@ -334,6 +405,7 @@ def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, lin
                 joint[:, 0] = at
                 if picture is not None:
                     was.append(np.full((3, 2), np.nan))
+                marked.append(np.zeros(3))
                 zones.append(zone)
                 triangles.append(triangle)
                 keys.append(key)
@@ -357,19 +429,7 @@ def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, lin
     high = (points[:, 1] - floor[1]) / height
     openness = (openness[face] * weight).sum(1)
 
-    ridge = np.zeros(len(face))
-    crease = np.zeros(len(face))
-    order_by_face = np.argsort(face, kind="stable")
-    starts = np.searchsorted(face[order_by_face], np.arange(len(triangles) + 1))
-    for f, sharp in enumerate(edges):
-        mine = order_by_face[starts[f]:starts[f + 1]]
-        for a, b, kind in sharp:
-            along = b - a
-            t = np.clip((points[mine] - a) @ along / max(along @ along, 1e-20), 0, 1)
-            far = np.linalg.norm(points[mine] - a - t[:, None] * along, axis=1)
-            strength = np.clip(1 - far / (scale * line), 0, 1)
-            target = ridge if kind > 0 else crease
-            target[mine] = np.maximum(target[mine], strength)
+    ridge, crease = edge_lines(edges, face, points, scale * line)
 
     near = nearest(points, triangles[shining & ~np.char.startswith(zones, "eye")].mean(1)) / scale
 
@@ -383,11 +443,12 @@ def paint(glb, zone_of, brush, encode, shape=None, extra=None, picture=None, lin
         before[known] = picture[xy[:, 1], xy[:, 0], :3]
     colour = np.zeros((len(face), 3))
     glow = np.zeros((len(face), 3))
+    mark = np.einsum("nk,nk->n", weight, np.array(marked)[face])
     for zone in np.unique(zones):
         mine = np.where(zones[face] == zone)[0]
         t = SimpleNamespace(zone=str(zone), p=points[mine], n=normals[mine], high=high[mine],
                             rel=(points[mine] - floor) / (top - floor), near=near[mine], scale=scale,
-                            old=before[mine])
+                            old=before[mine], mark=mark[mine])
         base, shine = brush(t)
         colour[mine] = base
         if shine is not None:
