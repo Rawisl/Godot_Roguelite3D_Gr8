@@ -29,6 +29,7 @@ func _ready() -> void:
 	await test_swings_change_hands()
 	await test_faster_and_harder()
 	await test_last_blow_turns_round()
+	await test_big_one_splits()
 	await test_four_ways()
 	await test_whirlwind_takes_enemies_along()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
@@ -152,13 +153,76 @@ func test_last_blow_turns_round() -> void:
 	commander.free()
 
 
-## Whirlwinds nobody but the test moves.
+## The small whirlwinds, already out of the big one, that nobody but the test moves.
 func _storms(commander: CharacterBody3D) -> SwordTornadoes:
+	var storms := _big_storm(commander)
+	storms._break_storm()
+	return storms
+
+
+func _big_storm(commander: CharacterBody3D) -> SwordTornadoes:
 	var storms := (load("res://art/vfx/twin_blades/twin_tornadoes.tscn") as PackedScene).instantiate() as SwordTornadoes
 	commander.add_child(storms)
 	storms.call_up(commander.global_position, Vector3.FORWARD, SWIFT, commander)
 	storms.set_physics_process(false)
 	return storms
+
+
+func test_big_one_splits() -> void:
+	print("\n[the big whirlwind]")
+	var commander := await _commander()
+	var near := _dummy(Vector3(0.0, 0.0, 1.0))
+	var edge := _dummy(Vector3(-2.8, 0.0, 0.0))
+	var away := _dummy(Vector3(0.0, 0.0, -6.5))
+	var boss := _dummy(Vector3(1.2, 0.0, 0.0))
+	boss.data = BossData.new()
+	var heavy := _dummy(Vector3(1.0, 0.0, 1.6))
+	heavy.data = heavy.data.duplicate()
+	heavy.data.knockback_immune = true
+	for enemy: Enemy in [near, edge, heavy]:
+		enemy.set_physics_process(true)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var stood := {near: near.global_position, edge: edge.global_position, heavy: heavy.global_position}
+	var storms := _big_storm(commander)
+	assert_true(storms._storm != null and storms._runs.is_empty(), "First there is one big whirlwind, round the commander")
+	assert_true(storms._storm.look.size.x > 1.5, "much bigger than the small ones")
+	var big := storms._storm.look
+	var highest := 0.0
+	var split_at := -1.0
+	for i in 72:
+		await get_tree().physics_frame
+		storms.tick(STEP)
+		highest = maxf(highest, near.thrown_height())
+		if split_at < 0.0 and storms._storm == null:
+			split_at = i * STEP
+			assert_true(storms._runs.size() == 4 and big.is_ending(), "It is gone as four small ones come out of it (%.2f s)" % split_at)
+		if i == 20:
+			assert_true(near.is_thrown_up() and near.current_state == Enums.EnemyState.STAGGER and near.is_long_stunned(), "Who stands near is thrown up and stunned")
+			assert_true(is_instance_valid(near._stun_halo) and near._stun_halo.position.y > near.head_height() + near.thrown_height(), "with the stars over its head up there")
+	assert_true(absf(split_at - SWIFT.get_param(&"storm_time")) < 0.1, "It splits when its time is up")
+	assert_true(highest > 2.0, "high enough to see (%.1f m)" % highest)
+	var near_went := near.global_position.distance_to(stood[near])
+	var edge_went := edge.global_position.distance_to(stood[edge])
+	assert_true(near_went > 2.0 and edge_went > 1.0 and near.global_position.z > 3.0, "and flung away from the middle (%.1f m, %.1f m)" % [near_went, edge_went])
+	assert_true(not away.is_thrown_up() and not boss.is_thrown_up() and boss.current_state != Enums.EnemyState.STAGGER, "One out of reach is not, nor a boss")
+	assert_true(heavy.current_state == Enums.EnemyState.STAGGER and not heavy.is_thrown_up() and heavy.global_position.distance_to(stood[heavy]) < 0.6, "One no blow can push is stunned where it stands")
+	storms.queue_free()
+	for i in 150:
+		await get_tree().physics_frame
+	assert_true(not near.is_thrown_up() and is_zero_approx((near.get_node(^"Model") as Node3D).position.y) and near.current_state != Enums.EnemyState.STAGGER, "Down again it stands and walks on")
+	assert_true(not near.apply_launch(1.0, 1.0), "and is not thrown again at once")
+	near.stun_immunity_timer = 0.0
+	near.apply_launch(2.0, 1.0)
+	for i in 12:
+		await get_tree().physics_frame
+	near._cancel_blast()
+	near.change_state(Enums.EnemyState.DEAD)
+	assert_true(not near.is_thrown_up(), "One that dies up there falls")
+	for enemy: Enemy in [near, edge, away, heavy, boss]:
+		if is_instance_valid(enemy):
+			enemy.free()
+	commander.free()
 
 
 func test_four_ways() -> void:
@@ -190,19 +254,25 @@ func test_whirlwind_takes_enemies_along() -> void:
 	var boss := _dummy(storms._runs[1].way * 2.4)
 	boss.data = BossData.new()
 	var beside := _dummy(Vector3.FORWARD * 6.0)
+	var lost := _dummy(storms._runs[2].way * 2.4)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var stood := caught.global_position
 	var held := false
+	var freed := false
 	var time: float = SWIFT.get_param(&"tornado_time")
 	for i in roundi(time / STEP):
 		await get_tree().physics_frame
 		storms.tick(STEP)
 		held = held or caught in storms.held()
+		if not freed and lost in storms.held():
+			lost.free()
+			freed = true
 	var went := caught.global_position - stood
 	assert_true(held and went.dot(way) > 2.5, "An enemy in its way is taken along (%.1f m)" % went.dot(way))
 	assert_true(boss.global_position.is_equal_approx(storms.global_position + Vector3(boss.global_position.x, 0, boss.global_position.z)) and not boss in storms.held(), "A boss is not")
 	assert_true(not beside in storms.held(), "nor one that stands beside")
+	assert_true(freed and storms.is_out(), "One that is gone from the field while carried is let go of")
 	assert_true(caught.health.hp == caught.health.max_hp, "Being carried does not hurt")
 	for i in 120:
 		await get_tree().physics_frame

@@ -917,6 +917,7 @@ func _is_bright() -> bool:
 func test_smithy_hand() -> void:
 	print("\n[CASE] test_smithy_hand")
 	await _open(false)
+	_leave_campaign()
 	BeginnerRun.mark_learned(S.LESSON_WEAPON)
 	var weapon: StringName = GameConfig.boss_drop_weapons[0]
 	_rs.grant_weapon(weapon)
@@ -1008,12 +1009,36 @@ func _start_boss_fight() -> void:
 	_boss().is_in_spawn_zone = false
 
 
+## Past the campaign: swords wear, and the smithy is open.
+func _leave_campaign() -> void:
+	SaveManager.mark_campaign_done()
+	_rs.mode = GameModeData.load_mode(GameModeData.ENDLESS)
+
+
+## The campaign's one sword comes long after wave 5: here its boss has it.
+func _put_sword_on_wave_five() -> void:
+	_rs.mode = _rs.mode.duplicate()
+	_rs.mode.single_sword_waves_left = GameConfig.victory_wave - 5
+
+
+## Wave 5 of the campaign leaves no sword: the guide ends with the wave, and nothing is told about changing weapons.
+func _check_no_sword(how: String) -> void:
+	assert_true(await _until(func() -> bool: return not _run.is_active(), 10.0) and RunLoader.beginner_done(), "%s: the guide ends with wave 5, for the whole account" % how)
+	await _wait_unpaused(1.0)
+	assert_true(_rs.boss_weapon_by_wave.is_empty() and _rs.dropped_weapons.is_empty() and not S.WHEEL_SWAP in _steps, "%s: its boss leaves no sword, so no lesson about changing it" % how)
+	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the run is a normal one" % how)
+
+
 func _check_weapon_lesson(how: String) -> void:
-	await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0)
+	var drops := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
+	assert_true(await _until(func() -> bool: return not drops.swords().is_empty() and drops.swords()[0].is_planted(), 12.0), "%s: the boss leaves a sword in the ground" % how)
 	var id: StringName = _rs.boss_weapon_by_wave.get(5, &"")
-	assert_true(_run.step == S.WHEEL_SWAP and id != &"" and _rs.equipped_weapon == RunState.BASE_WEAPON, "%s: the boss leaves a weapon, and it stays in the pack" % how)
-	assert_true(_rs.get_durability(id) == 40 and _rs.get_max_durability(id) == 40, "%s: it comes full, at 40 of 40" % how)
-	assert_true(RunLoader.beginner_done(), "%s: the account is done before the weapon is changed" % how)
+	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON and RunLoader.beginner_done(), "%s: the account is done before it is pulled out" % how)
+	_hero.global_position = drops.swords()[0].global_position + Vector3(1.4, 0.05, 0.0)
+	assert_true(await _until(func() -> bool: return _rs.equipped_weapon == id and not drops.is_drawing(), 20.0), "%s: pulled out, it is in hand" % how)
+	assert_true(_run.step == S.OFF, "%s: first the player has a moment with it" % how)
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0) and _rs.equipped_weapon == RunState.BASE_WEAPON, "%s: then the lesson about changing weapons starts from the old one" % how)
+	assert_true(_rs.get_max_durability(id) == 0 and not _rs.is_weapon_broken(id), "%s: in the campaign it never wears" % how)
 	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the break's clock runs through the weapon lesson" % how)
 	var clock := _wm.wave_timer
 	var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
@@ -1126,6 +1151,7 @@ func test_boss_in_the_hazard_room() -> void:
 	print("\n[CASE] test_boss_in_the_hazard_room")
 	await _open()
 	await _start_boss_fight()
+	_put_sword_on_wave_five()
 	var trial := _wm.hazard_trial
 	_hero.global_position = _boss().global_position + Vector3(GameConfig.hazard_trigger_range - 1.0, 0.0, 0.0)
 	assert_true(await _until(func() -> bool: return trial.is_active(), 5.0) and trial.hits_on_boss == 0, "Coming near the boss is enough to fall into the room")
@@ -1140,6 +1166,7 @@ func test_boss_killed_on_the_map() -> void:
 	print("\n[CASE] test_boss_killed_on_the_map")
 	await _open()
 	await _start_boss_fight()
+	_put_sword_on_wave_five()
 	_boss()._on_died()
 	await _check_weapon_lesson("Map")
 	await _close()
@@ -1160,6 +1187,8 @@ func test_boss_armor_card() -> void:
 	_shows_armor = false
 	await _start_boss_fight()
 	GameConfig.armorless_boss_waves = bare
+	# Left to walk, it reaches the commander who stands here reading, and takes both into the Hazard room.
+	_boss().set_physics_process(false)
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
@@ -1394,13 +1423,13 @@ func test_lessons_left_for_a_later_run() -> void:
 	await _open(false)
 	assert_true(not _run.is_active() and not BeginnerRun.holds_drawer(get_tree()), "A later run opens without a guide")
 	await _check_fourth_skill("Later run")
-	assert_true(not _rs.equips_boss_drop, "The first boss weapon will stay in the pack")
-	_rs.grant_weapon(&"frost")
-	await _frames(3)
-	assert_true(_run.step == S.WHEEL_SWAP and _rs.get_durability(&"frost") == 40 and not _wm.clock_held, "It opens its lesson before the next wave, the clock running")
+	_leave_campaign()
+	_rs.dropped_weapons.append(&"frost")
+	_rs.take_dropped_weapon(&"frost")
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0) and _rs.get_durability(&"frost") == 40 and not _wm.clock_held, "It opens its lesson before the next wave, the clock running")
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return S.CALL_WAVE in _steps, 6.0), "Which goes on to calling the wave")
-	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and not _wm.clock_held and _rs.equips_boss_drop, "Then the run is a normal one again")
+	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and not _wm.clock_held, "Then the run is a normal one again")
 	_wm.start_combat()
 	_fall()
 	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall of the account is explained")
@@ -1465,7 +1494,7 @@ func test_first_fall_in_the_hazard_room() -> void:
 	await _check_first_fall("Hazard room")
 	assert_true(_boss() != null and not _boss().is_dead, "The boss is still there")
 	_boss()._on_died()
-	await _check_weapon_lesson("After the fall")
+	await _check_no_sword("After the fall")
 	await _close()
 #endregion
 

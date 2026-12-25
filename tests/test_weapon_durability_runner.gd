@@ -312,6 +312,8 @@ func _boss_wave(alive: int) -> WaveManager:
 func test_boss_drop() -> void:
 	print("\n[CASE] the boss drop")
 	var rs := _new_run([&"frost"])
+	rs.mode = rs.mode.duplicate()
+	rs.mode.sword_drop_chance = 1.0
 	var wm := _boss_wave(1)
 	var expected := WeaponDrop.pick(rs.run_seed, 5, rs.owned_weapons, GameConfig.boss_drop_weapons)
 	var boss := _boss()
@@ -320,6 +322,8 @@ func test_boss_drop() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(rs.get_durability(&"frost") == 39, "the killing blow on the boss wears the old weapon")
+	assert_true(rs.dropped_weapons == [expected] and rs.equipped_weapon == &"frost", "the new weapon is on the ground")
+	rs.take_dropped_weapon(expected)
 	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 40 and rs.weapon_swap_cd == 0.0,
 			"the new weapon is in hand, full, without a cooldown")
 	assert_true(_cleared == [5], "the boss as last unit: the wave is cleared")
@@ -328,6 +332,8 @@ func test_boss_drop() -> void:
 	rs.free()
 
 	rs = _new_run([&"frost"])
+	rs.mode = rs.mode.duplicate()
+	rs.mode.sword_drop_chance = 1.0
 	wm = _boss_wave(2)
 	boss = _boss()
 	var escort := _enemy()
@@ -335,11 +341,11 @@ func test_boss_drop() -> void:
 	wm.register_wave_unit(escort)
 	_hit(boss, _commander)
 	await get_tree().process_frame
-	assert_true(rs.owned_weapons.size() == 3 and _cleared.is_empty(), "with an escort left the weapon comes at once, the clear later")
+	assert_true(rs.dropped_weapons.size() == 1 and _cleared.is_empty(), "with an escort left the weapon falls at once, the clear comes later")
 	escort.is_dead = true
 	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	await get_tree().process_frame
-	assert_true(_cleared == [5] and rs.owned_weapons.size() == 3, "clearing the escort grants no second weapon")
+	assert_true(_cleared == [5] and rs.dropped_weapons.size() == 1, "clearing the escort drops no second weapon")
 	escort.free()
 	boss.free()
 	wm.free()

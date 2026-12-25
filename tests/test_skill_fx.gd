@@ -18,7 +18,7 @@ extends Node3D
 ##   never past their own max tilt, and stay flat when min_view_angle is 0; the wave reaches
 ##   min_view_angle and stays clear of the floor, Whirlwind turns about its centre at the middle of
 ##   the commander and its edge never reaches the floor
-## - the colours are the skills' own, the same whichever sword is in hand
+## - the colours are the skills' own unless the commander's sword lends its cuts (test_sword_skills_runner)
 ## - Blade Tempest: the sweeps fade out by the end of the channel or faster when it is cut; the ring
 ##   lasts the whole channel, follows the commander, ends in a moment when the channel is cut, and
 ##   run_started clears it; its waves start narrow 0.3 m out, widen to the ring edge and stop at a wall; Sword Wave itself
@@ -484,7 +484,7 @@ func test_same_colours_with_every_sword() -> void:
 		for skill: StringName in [&"whirlwind", &"sword_wave"]:
 			var sparks := _fx.get_effect_particles(skill)
 			same = same and sparks != null and sparks.color_ramp.get_color(0).is_equal_approx(own.spark)
-		assert_true(same, "%s in hand: Whirlwind and Sword Wave keep the skills' own colours" % sword)
+		assert_true(same, "%s in hand: Whirlwind and Sword Wave keep the skills' own colours, for a commander with no effects of a sword" % sword)
 		await _clear()
 	assert_true(_fx.whirlwind_material.get_shader_parameter(&"core_color") != own.core, "the shared source material is not recoloured")
 	EventBus.weapon_equipped.emit(&"sword_base")

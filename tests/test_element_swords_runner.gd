@@ -1,6 +1,6 @@
 extends Node
 ## Run headless: godot --headless res://tests/test_element_swords_runner.tscn
-## The ice sword (Hàn Sương Kiếm) and the lightning sword (Lôi Kiếm): their effects come and go with the sword and
+## The ice sword (Hàn Sương Trọng Kiếm) and the lightning sword (Lôi Kiếm): their effects come and go with the sword and
 ## follow the blade like the fire sword's (test_fire_sword_runner), a swing that hits shows and sounds different
 ## from a miss, their last blows start as the blade lands and stay there, and the blade itself hits what the plain
 ## sword's does. Beside that the ice sword's last blow freezes the enemies round the commander (FrostNova, IceBlock),
@@ -50,6 +50,7 @@ func _ready() -> void:
 	await test_ice_block()
 	print("\n[dragon and chain]")
 	await test_dragon_hunts()
+	await test_dragon_loses_its_enemy()
 	await test_dragon_touch()
 	await test_column_radius()
 	test_dragon_slides()
@@ -200,7 +201,7 @@ func test_hit_and_miss(sword: StringName) -> void:
 	var commander := await _commander(sword)
 	commander.aim_dir = Vector3.FORWARD
 	var fx: SwordFx = commander._sword_fx
-	var spray := func() -> int: return fx._sprays.filter(func(each: SwordSpray) -> bool: return each.is_playing()).size()
+	var spray := func() -> int: return fx._sprays.reduce(func(sum: int, each: SwordSpray) -> int: return sum + each.places(), 0)
 	var most := [0, false]
 	var watch := func() -> void:
 		most[0] = maxi(most[0], spray.call())
@@ -419,7 +420,7 @@ func test_ice_block() -> void:
 	var enemy := _dummy(Vector3(3, 0, 2))
 	enemy.apply_freeze(2.0)
 	block.wrap(enemy)
-	var box: AABB = block._ice.global_transform * block._ice.mesh.get_aabb()
+	var box: AABB = block.ice_place() * IceBlock.shape().get_aabb()
 	var head := enemy.head_height()
 	assert_true(box.has_point(enemy.global_position + Vector3.UP * head * 0.5) and box.end.y > head, "The block closes round the whole enemy (%.1f m high, the enemy %.1f)" % [box.end.y, head])
 	assert_true(not is_instance_valid(enemy._stun_halo) or not enemy._stun_halo.visible, "The stun stars give way to it")
@@ -491,13 +492,40 @@ func test_dragon_hunts() -> void:
 		_tick(dragon)
 	assert_true(not dragon.is_out() and not dragon._look.visible, "Then it is gone")
 	var rest: float = THUNDER.get_param(&"dragon_cooldown")
-	assert_true(is_equal_approx(rest, 15.0) and dragon.rest_left() > rest - 1.0, "and the sword rests for 15 seconds")
+	assert_true(is_equal_approx(rest, 20.0) and dragon.rest_left() > rest - 1.0, "and the sword rests for 20 seconds")
 	assert_true(not dragon.call_out(Vector3.ZERO, Vector3.FORWARD, THUNDER, commander), "in which a last blow calls none")
 	for i in roundi(rest * 60.0):
 		_tick(dragon)
 	assert_true(dragon.call_out(Vector3.ZERO, Vector3.FORWARD, THUNDER, commander), "After them it calls the next one")
+	assert_true(not dragon.call_out(Vector3.ZERO, Vector3.FORWARD, THUNDER, commander), "but never a second one beside it")
+	var mate := await _commander(&"chain_lightning")
+	var theirs := _call_dragon(mate)
+	assert_true(theirs != dragon and theirs.is_out() and dragon.is_out(), "Another commander has a dragon of their own at the same time")
+	mate.free()
 	for enemy: Enemy in [grunt, other, boss]:
 		enemy.free()
+	commander.free()
+
+
+## The enemy it is after is gone from the field between two ticks (freed, not only dead).
+func test_dragon_loses_its_enemy() -> void:
+	var commander := await _commander(&"chain_lightning")
+	var gone := _dummy(Vector3(0, 0, -7))
+	var other := _dummy(Vector3(5, 0, 3))
+	await _settle()
+	var dragon := _call_dragon(commander)
+	for i in 5:
+		_tick(dragon)
+	assert_true(dragon._target == gone or dragon._target == other, "The dragon is after an enemy")
+	var left := other if dragon._target == gone else gone
+	dragon._target.free()
+	for i in 240:
+		_tick(dragon)
+	assert_true(dragon.is_out() and dragon._target == left, "That one is gone at once: it goes for the other")
+	left.free()
+	for i in 60:
+		_tick(dragon)
+	assert_true(dragon.is_out() and dragon._target == null, "None left: it goes round its commander")
 	commander.free()
 
 
@@ -558,7 +586,7 @@ func test_column_radius() -> void:
 		dragon._bolts.tick(1.0 / 60.0)
 	assert_true(hits[struck] == 2 and hits[near] == 2, "Enemies that stand close are hurt by each other's columns too")
 	assert_true(hits[far] == 0, "One that stands off is not")
-	assert_true(dragon._bolts._looks.filter(func(look: ThunderColumn) -> bool: return look.is_playing()).size() == 2, "Each has a column of its own")
+	assert_true(dragon._bolts._look.count() == 2, "Each has a column of its own")
 	for enemy: Enemy in hits.keys():
 		enemy.free()
 	commander.free()

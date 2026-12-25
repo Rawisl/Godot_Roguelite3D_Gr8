@@ -123,6 +123,7 @@ func _set_boss(index: int) -> void:
 		_waves.set_process(false)
 		_waves.set_physics_process(false)
 		add_child(_waves)
+		_waves._beaten_kinds.assign(_waves.enemy_scenes.keys())
 	_waves.current_wave = 10
 	_waves._beaten_bosses.clear()
 	if index > 0:

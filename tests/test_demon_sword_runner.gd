@@ -160,7 +160,7 @@ func test_sides() -> void:
 	assert_true(ally.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, friend)) == 0, "allies do not hurt each other")
 	assert_true(ally.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, wild)) > 0, "a wild one hurts it")
 	var mesh: GeometryInstance3D = HitReactionManager.body_meshes(ally)[0]
-	assert_true(mesh.material_overlay == HeroAlly.LOOK, "it wears the black green of its side")
+	assert_true(mesh.material_overlay == null and ShaderParams.get_param(mesh, &"is_ally") == true, "it wears the black green of its side")
 	for unit: Enemy in [ally, friend, wild]:
 		unit.queue_free()
 	await _wait(0.1)
@@ -330,6 +330,12 @@ func test_who_comes() -> void:
 	waves.current_wave = 12
 	var commander := await _commander()
 	var host: DemonHost = commander._host_of_demons()
+	assert_true(not host.call_up(Vector3.ZERO, Vector3.FORWARD, RAMPAGE, commander) and host._waiting.is_empty(), "nobody comes before the first kill")
+	commander._apply_weapon(&"rampage")
+	commander._set_sword_rage(commander.rage_max())
+	commander._slam_ground(10.0)
+	assert_true(commander._sword_rage == commander.rage_max(), "and the rage is kept")
+	waves._beaten_kinds.assign(waves.enemy_scenes.keys())
 	for has_boss: bool in [true, false]:
 		waves._beaten_bosses.clear()
 		if has_boss:
