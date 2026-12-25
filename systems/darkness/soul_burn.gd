@@ -1,54 +1,67 @@
 class_name SoulBurn
-extends Node3D
+extends MultiMeshInstance3D
 ## The blue fire of a burst soul lamp on an enemy, for as long as the burn lasts. Only a picture: the damage is the
-## burn of the enemy (Enemy.apply_burn). Shows in the dark as well.
+## burn of the enemy (Enemy.apply_burn). Shows in the dark as well. All its tongues are one draw call, and every one of
+## these shares the same mesh.
 
 const FLAME := preload("res://art/materials/dark_point_lamp_flame.tres")
 const FADE := 0.35
-## Round the body: metres to the side and to the front as shares of its height, up its height, and size.
+const RISE := 0.12
+## Round the body, as shares of its height: metres to the side, up, and to the front, and size.
 const TONGUES: Array[Vector4] = [
-	Vector4(0.0, 0.12, 0.05, 0.95), Vector4(-0.2, -0.05, 0.22, 0.7), Vector4(0.2, -0.02, 0.3, 0.62), Vector4(0.04, -0.14, 0.5, 0.55),
+	Vector4(0.0, 0.05, 0.12, 0.95), Vector4(-0.2, 0.22, -0.05, 0.7), Vector4(0.2, 0.3, -0.02, 0.62), Vector4(0.04, 0.5, -0.14, 0.55),
 ]
+
+static var _tongues: MultiMesh
 
 var _left := 0.0
 var _size := 0.0
-var _motes: AbyssSparks
+var _tall := 1.0
 
 
 ## Sets an enemy on fire, or keeps one that burns already burning.
-static func set_on(unit: Enemy, seconds: float, look: DemonFxLook) -> SoulBurn:
+static func set_on(unit: Enemy, seconds: float) -> SoulBurn:
 	var burn := unit.get_node_or_null(^"SoulBurn") as SoulBurn
 	if burn == null:
-		burn = SoulBurn.new()
+		burn = sample()
 		burn.name = "SoulBurn"
 		burn.add_to_group(DarkVeil.SHOWN_GROUP)
+		burn.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+		burn.set_meta(UnitMarkers.NO_OUTLINE_META, true)
+		burn._tall = unit._head_top()
+		burn.scale = Vector3.ONE * 0.01
 		unit.add_child(burn)
-		burn._light(unit._head_top(), look)
 		unit.health.died.connect(burn._end, CONNECT_ONE_SHOT)
 	burn._left = seconds
 	return burn
 
 
-func _light(tall: float, look: DemonFxLook) -> void:
-	for tongue in TONGUES:
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.83, 1.0) * tall * tongue.w
-		quad.center_offset = Vector3.UP * quad.size.y * 0.5
-		var flame := MeshInstance3D.new()
-		flame.mesh = quad
-		flame.material_override = FLAME
-		flame.position = Vector3(tongue.x, tongue.z, tongue.y) * tall
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.set_meta(UnitMarkers.NO_OUTLINE_META, true)
-		flame.add_to_group(HitReactionManager.NO_FLASH_GROUP)
-		add_child(flame)
-	_motes = AbyssSparks.stream(self, AbyssSparks.Kind.MOTE, 8, look)
-	_motes.add_to_group(HitReactionManager.NO_FLASH_GROUP)
-	_motes.position.y = tall * 0.4
-	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_motes.emission_sphere_radius = tall * 0.3
-	_motes.flow(true)
-	scale = Vector3.ONE * 0.01
+## One that hangs on nothing, for the shader warm-up.
+static func sample() -> SoulBurn:
+	if _tongues == null:
+		_tongues = flames(TONGUES.size(), Vector2(0.83, 1.0))
+		for i in TONGUES.size():
+			var tongue := TONGUES[i]
+			_tongues.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * tongue.w), Vector3(tongue.x, tongue.y, tongue.z)))
+	var burn := SoulBurn.new()
+	burn.multimesh = _tongues
+	burn.material_override = FLAME
+	burn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The flames turn to the camera, out of the box they are reckoned in.
+	burn.extra_cull_margin = 2.0
+	return burn
+
+
+## Room for count flames of one size, standing on their feet.
+static func flames(count: int, size: Vector2) -> MultiMesh:
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.center_offset = Vector3.UP * size.y * 0.5
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = quad
+	many.instance_count = count
+	return many
 
 
 func _end() -> void:
@@ -61,5 +74,5 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		queue_free()
 		return
-	_size = move_toward(_size, clampf(_left / FADE, 0.0, 1.0), delta / 0.12)
-	scale = Vector3.ONE * maxf(_size, 0.01)
+	_size = move_toward(_size, clampf(_left / FADE, 0.0, 1.0), delta / RISE)
+	scale = Vector3.ONE * _tall * maxf(_size, 0.01)

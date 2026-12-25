@@ -8,14 +8,17 @@ const TEAR_TIME := 0.35
 const ROOM := 1.15
 const THROWN := 1.4
 
+static var _ball: SphereMesh
+
 
 static func round_unit(unit: Enemy, material: ShaderMaterial) -> DarkShell:
 	var shell := DarkShell.new()
 	shell.name = "DarkShell"
-	var ball := SphereMesh.new()
-	ball.radial_segments = 20
-	ball.rings = 10
-	shell.mesh = ball
+	if _ball == null:
+		_ball = SphereMesh.new()
+		_ball.radial_segments = 20
+		_ball.rings = 10
+	shell.mesh = _ball
 	shell.material_override = material
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shell.set_meta(UnitMarkers.NO_OUTLINE_META, true)

@@ -18,6 +18,8 @@ const PROMPT_HEIGHT := 4.8
 ## Pixels round the lamp a tap on a phone counts in.
 const TAP_RADIUS := 110.0
 const BURST_SHAKE := 0.25
+## Seconds the wave of light of a burst takes to the edge of what it struck.
+const WAVE_SECONDS := 0.6
 ## Metres up to the bowl its fire stands in.
 const BOWL := 1.5
 
@@ -47,6 +49,8 @@ var _zone: LightZone
 var _prompt: Label3D
 var _motes: AbyssSparks
 var _calling := 0.0
+## Enemies a burst set alight that its wave has not reached yet, and the seconds until it does. Only the picture waits.
+var _to_light: Dictionary[int, float] = {}
 
 @onready var _flame: MeshInstance3D = %Flame
 @onready var _call: MeshInstance3D = %Call
@@ -154,6 +158,7 @@ func _process(delta: float) -> void:
 	_tend_light(delta)
 	_tend_flame(delta)
 	_call_for_fire(delta)
+	_run_wave(delta)
 	_prompt.visible = can_burst()
 	if _prompt.visible:
 		_prompt.text = _prompt_text()
@@ -187,7 +192,7 @@ func _show_burst(strength: float) -> void:
 	AbyssFlash.light(level, bowl + Vector3.UP, fire_look, _zone.radius * 0.8, lerpf(3.0, 6.0, strength), 0.45)
 	AbyssFire.rise(level, bowl, lerpf(burst_fire_least, burst_fire_most, strength), 1.2, fire_look, 0.8)
 	AbyssShock.roll(level, global_position, _zone.radius * 0.45, fire_look, 1.6, 0.3)
-	AbyssShock.roll(level, global_position, _zone.radius, fire_look, 1.0, 0.6)
+	AbyssShock.roll(level, global_position, _zone.radius, fire_look, 1.0, WAVE_SECONDS)
 	AbyssSparks.throw(level, AbyssSparks.Kind.EMBER, bowl, Vector3.UP, roundi(lerpf(14.0, 30.0, strength)), fire_look, 14.0, 70.0, 0.5)
 	AbyssSparks.throw(level, AbyssSparks.Kind.MOTE, bowl, Vector3.UP, 12, fire_look, 5.0, 80.0, 1.0)
 
@@ -204,7 +209,22 @@ func _strike(enemy: Enemy, strength: float) -> void:
 	enemy.apply_stun(_data.burst_stun)
 	var hero := get_tree().get_first_node_in_group(&"commander")
 	if enemy.apply_burn(burnt, _data.burst_burn_seconds, Enums.DamageType.MAGIC, hero):
-		SoulBurn.set_on(enemy, _data.burst_burn_seconds, fire_look)
+		var gap := (enemy.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
+		_to_light[enemy.get_instance_id()] = gap.length() / maxf(_zone.radius, 1.0) * WAVE_SECONDS * 0.5
+
+
+## The enemies catch fire as the wave runs over them, a few each frame and not all in one.
+func _run_wave(delta: float) -> void:
+	if _to_light.is_empty():
+		return
+	for id: int in _to_light.keys():
+		_to_light[id] -= delta
+		if _to_light[id] > 0.0:
+			continue
+		_to_light.erase(id)
+		var enemy := instance_from_id(id) as Enemy
+		if enemy != null and not enemy.is_dead and enemy.burn_timer > 0.0:
+			SoulBurn.set_on(enemy, enemy.burn_timer)
 
 
 func _unhandled_input(event: InputEvent) -> void:

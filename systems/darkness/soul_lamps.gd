@@ -71,6 +71,22 @@ func _process(delta: float) -> void:
 			lamp.take_fire(delta)
 
 
+## What a burst shows, for the shader warm-up: it is built in code when a lamp first bursts.
+func get_warmup_nodes() -> Array[Node]:
+	var look := _lamps[0].fire_look if not _lamps.is_empty() else null
+	if look == null:
+		return []
+	var shock := MeshInstance3D.new()
+	shock.mesh = AbyssShapes.shock()
+	shock.material_override = AbyssShock.SOFT
+	var nodes: Array[Node] = [SoulBurn.sample(), AbyssFire.bed(1, AbyssFire.SOFT, true), shock]
+	for kind: AbyssSparks.Kind in [AbyssSparks.Kind.EMBER, AbyssSparks.Kind.MOTE, AbyssSparks.Kind.SMOKE]:
+		var sparks := AbyssSparks.new()
+		sparks._dress(kind, 1, look)
+		nodes.append(sparks)
+	return nodes
+
+
 func _find_commander() -> Node3D:
 	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
 	var health := hero.get(&"health") as HealthComponent if hero != null else null

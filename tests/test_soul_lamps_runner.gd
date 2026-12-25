@@ -377,6 +377,7 @@ func test_burst() -> void:
 	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP at once (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
 	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.burst_stun - 0.2, "and stuns for two seconds")
 	assert_true(near.burn_timer > 0.0 and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * _data.burst_share * _data.burst_burn_part) < 1.0, "the rest burns off")
+	await _seconds(0.5)
 	var fire := near.get_node_or_null(^"SoulBurn") as SoulBurn
 	assert_true(fire != null and fire.visible, "in blue fire, seen on the demon")
 	assert_true(near.health.hit_by_commander, "it counts as the commander's hit")
@@ -417,8 +418,23 @@ func test_tower_reach() -> void:
 		lamp.add_fire(20.0)
 	await _frames(4)
 	assert_true(is_equal_approx((towers[0] as Tower).get_attack_range(), reach) and reach <= _data.tower_light, "a tower reaches no farther by a lamp")
-	var lights: int = (_rule.overlay.material_override as ShaderMaterial).get_shader_parameter(&"light_count")
-	assert_true(lights == 15 and lights <= DarknessRule.MAX_LIGHTS, "with every tower and lamp the %d lights fit the shader" % lights)
+	assert_true(_rule._zones.size() == 15 and _rule._zones.size() <= DarknessRule.MAX_LIGHTS, "with every tower and lamp the %d lights fit the shader" % _rule._zones.size())
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	camera.position = Vector3(0, 10, 200)
+	camera.look_at(Vector3(0, 0, 400))
+	var shown: Array[int] = []
+	for view in 2:
+		await _frames(2)
+		await get_tree().process_frame
+		shown.append((_rule.overlay.material_override as ShaderMaterial).get_shader_parameter(&"light_count"))
+		camera.position = _lamp(1).global_position + Vector3(0, 12, 0.1)
+		camera.look_at(_lamp(1).global_position)
+	await get_tree().process_frame
+	shown.append((_rule.overlay.material_override as ShaderMaterial).get_shader_parameter(&"light_count"))
+	assert_true(shown[0] == 0 and shown[2] > 0 and shown[2] < 15, "only the lights in the picture are drawn (%s)" % [shown])
+	camera.free()
 	await _remove(towers)
 
 

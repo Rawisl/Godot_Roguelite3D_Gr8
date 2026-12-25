@@ -15,7 +15,7 @@ uniform float falter : hint_range(0.0, 1.0) = 0.0;
 varying float own;
 
 void vertex() {
-	own = fract(dot(NODE_POSITION_WORLD.xz, vec2(0.07, 0.11)));
+	own = fract(dot(MODEL_MATRIX[3].xz, vec2(0.07, 0.11)));
 	float size = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * size, INV_VIEW_MATRIX[1] * size, INV_VIEW_MATRIX[2] * size, MODEL_MATRIX[3]);
 }

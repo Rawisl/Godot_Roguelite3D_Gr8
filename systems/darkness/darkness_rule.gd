@@ -168,6 +168,21 @@ func _process(delta: float) -> void:
 	_draw_dark()
 
 
+## The four side planes of what the camera sees; empty without a camera.
+func _sides_of_view() -> Array[Plane]:
+	var camera := get_viewport().get_camera_3d()
+	return camera.get_frustum().slice(2) if camera != null else ([] as Array[Plane])
+
+
+## A light wholly outside the picture is not worth a look at every pixel.
+func _in_view(zone: LightZone, sides: Array[Plane]) -> bool:
+	var middle := zone.global_position * Vector3(1.0, 0.0, 1.0)
+	for side in sides:
+		if side.distance_to(middle) > zone.radius:
+			return false
+	return true
+
+
 func _draw_dark() -> void:
 	if overlay == null:
 		return
@@ -177,8 +192,9 @@ func _draw_dark() -> void:
 	if not overlay.visible or material == null:
 		return
 	var lights := PackedVector4Array()
+	var sides := _sides_of_view()
 	for zone in _zones:
-		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS:
+		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS and _in_view(zone, sides):
 			lights.append(Vector4(zone.global_position.x, zone.global_position.z, zone.radius, 0.0))
 	var count := lights.size()
 	lights.resize(MAX_LIGHTS)
