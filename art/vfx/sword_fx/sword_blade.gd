@@ -1,6 +1,6 @@
 class_name SwordBlade
 extends SwordFxPart
-## What always lies on the blade of an element's sword (the fire on Xích Tiêu Kiếm, the frost on Hàn Sương Kiếm,
+## What always lies on the blade of an element's sword (the fire on Xích Tiêu Kiếm, the frost on Hàn Sương Trọng Kiếm,
 ## the arcs on Lôi Kiếm): one quad along the blade that faces the camera (Sheath, drawn by the element's own
 ## shader), which trails a little behind the blade, and loose bits that stay where they left it.
 ## Part of the weapon's model, so it shows wherever the sword is shown, and it names the effects the sword has in

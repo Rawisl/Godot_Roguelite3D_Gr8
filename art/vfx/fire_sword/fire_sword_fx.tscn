@@ -15,6 +15,7 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/fire_wave.wav" id="13"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/fire_ignite.wav" id="14"]
 [ext_resource type="Material" path="res://art/materials/fire_sword_last_slash.tres" id="15"]
+[ext_resource type="Resource" path="res://art/materials/palettes/skill_palette_burn.tres" id="skill_palette"]
 
 [sub_resource type="ShaderMaterial" id="edgebits_motion"]
 resource_local_to_scene = true
@@ -37,6 +38,7 @@ size = Vector2(1, 1)
 script = ExtResource("1")
 light_color = Color(1, 0.5412, 0.2, 1)
 swing_sounds = Array[AudioStream]([ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
+skill_palette = ExtResource("skill_palette")
 
 [node name="Slash1" parent="." instance=ExtResource("2")]
 

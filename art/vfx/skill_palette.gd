@@ -12,6 +12,19 @@ extends Resource
 @export var tail: Color = Color.WHITE
 @export var spark: Color = Color.WHITE
 
+var _deep: SkillPalette
+
+
+## The same colours one step deeper: the core is this rim, the rim this band. For looks that add up their light (ghost
+## swords, auras, runes), which would burn out to white with the bright ones and hide which sword they are of.
+func deep() -> SkillPalette:
+	if _deep == null:
+		_deep = duplicate() as SkillPalette
+		_deep.core = rim
+		_deep.rim = band
+		_deep.spark = shard
+	return _deep
+
 
 ## Writes the six shader colours onto material.
 func apply_to(material: ShaderMaterial) -> void:

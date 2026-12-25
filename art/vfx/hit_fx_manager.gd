@@ -105,6 +105,8 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 
 	if on_enemy and source != null and source.is_in_group(&"commander"):
 		play_sword(point, dir, slash, target.global_position.y)
+		if info.is_skill and not info.is_passive and info.damage_type == Enums.DamageType.PHYSICAL:
+			_skill_struck(source, point, dir)
 	elif on_enemy and source is Tower and not info.is_area:
 		play_arrow(point, dir)
 	elif not on_enemy and source is Archer:
@@ -112,6 +114,13 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 	elif not on_enemy and source is Enemy and not info.is_area:
 		# Area hits such as the Bulwark's Stomp have their own telegraph, not a slash.
 		play_sword(point, dir, slash, target.global_position.y)
+
+
+## A slashing skill hit: the sword in hand throws the same bits and makes the same sound as when it hits itself.
+func _skill_struck(commander: Node, point: Vector3, dir: Vector3) -> void:
+	var sword := commander.call(&"sword_effects") as SwordFx if commander.has_method(&"sword_effects") else null
+	if sword != null:
+		sword.struck(point, dir if not dir.is_zero_approx() else Vector3.UP, true)
 
 
 func _on_exploded(center: Vector3, radius: float, _hits: int, shell: CannonProjectile) -> void:

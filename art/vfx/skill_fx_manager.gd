@@ -18,8 +18,10 @@ extends Node
 ## Sword Wave takes its direction from the commander's aim_dir.
 ## Other sizes come from the skill's SkillData in data/skills/ when it has the value, otherwise
 ## from the fallbacks here. Runs on game time: follows x2 / x3 and holds while paused.
-## Whirlwind, Sword Wave and the area skills have colours of their own (palette), the same whichever sword
-## is in hand: the material of the skill is cloned once and coloured from that SkillPalette.
+## The skills that slash (Whirlwind, Sword Wave, Blade Tempest, Sky Blade, Triple Dash, Blade Rain, Phantom Echo) look
+## like the sword in hand: one with an element cuts them with its own cuts and bits (SkillRing, SkillWave) in its own
+## colours (SwordFx.skill_palette); the plain sword leaves them silver (palette), as the other skills always are.
+## Only their looks: what a skill does stays the same whichever sword is held.
 ## Whirlwind and Sword Wave lie flat; when the camera looks at one flatter than min_view_angle it
 ## tilts up towards the camera, each at most its own max tilt. Sword Wave also rises so no corner
 ## dips into the floor. Whirlwind sits at the middle of the commander and turns about its centre
@@ -68,7 +70,7 @@ const SWING_GRACE := 0.05
 const TILT_PASSES := 6
 
 @export_group("Palette")
-## Colours of the skills that have no look of their own, whichever sword is in hand.
+## Colours of the skills that do not slash, and of those that do while the sword in hand has no element.
 @export var palette: SkillPalette = preload("res://art/materials/palettes/skill_palette.tres")
 
 @export_group("Whirlwind")
@@ -324,12 +326,12 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"sky_blade":
 			_play_sky_blade_at_cut(origin, radius, high)
 		&"triple_dash":
-			_area.play_triple_dash(origin, _aim_dir(), palette, _get_commander(), high,
+			_area.play_triple_dash(origin, _aim_dir(), slash_palette(), _get_commander(), high,
 				_commander_aim.bind(origin.y), _value(skill_id, &"reach", level, -1.0, high),
-				_value(skill_id, &"cone", level, -1.0, high))
+				_value(skill_id, &"cone", level, -1.0, high), held_sword())
 		&"blade_rain":
-			_area.play_blade_rain(origin, radius, palette, _rain_aim.bind(origin.y),
-				_get_commander(), high)
+			_area.play_blade_rain(origin, radius, slash_palette(), _rain_aim.bind(origin.y),
+				_get_commander(), high, _sword_effects())
 		&"lightning_strike":
 			play_zone(origin, radius, 0.5)
 			_feel.play_bolt(skill_id, origin, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
@@ -477,7 +479,7 @@ func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) 
 	var strike: Vector3 = c.call(&"get_sky_blade_strike_point") if c != null and c.has_method(&"get_sky_blade_strike_point") else Vector3.INF
 	if strike != Vector3.INF:
 		origin = strike
-	_area.play_sky_blade(origin, radius, palette, high_tier, caster_at, sword_at)
+	_area.play_sky_blade(origin, radius, slash_palette(), high_tier, caster_at, sword_at, held_sword())
 	if not high_tier:
 		return
 	await TimeManager.wait_game(SkyBladeSkill.FALL_TIME + SkyBladeSkill.WAVE_DELAY)
@@ -507,19 +509,46 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 		_set_reduce_flash(value == true)
 
 
-## base cloned and coloured with palette, made once per skill.
+## base cloned and coloured for a slashing skill with the sword in hand, made once per skill and palette.
 func _skill_material(skill_id: StringName, base: ShaderMaterial) -> ShaderMaterial:
-	if palette == null:
+	var colours := slash_palette()
+	if colours == null:
 		return base
-	if not _material_cache.has(skill_id):
+	var key := StringName("%s:%d" % [skill_id, colours.get_instance_id()])
+	if not _material_cache.has(key):
 		var material := base.duplicate() as ShaderMaterial
-		palette.apply_to(material)
-		_material_cache[skill_id] = material
-	return _material_cache[skill_id]
+		colours.apply_to(material)
+		_material_cache[key] = material
+	return _material_cache[key]
 
 
 func _spark_color() -> Color:
-	return palette.spark if palette != null else Color.WHITE
+	var colours := slash_palette()
+	return colours.spark if colours != null else Color.WHITE
+
+
+## The effects of the sword in the commander's hand when it has an element, else null. With "Reduce flashing" it cuts
+## nothing of its own, so the skills only take its colours.
+func held_sword() -> SwordFx:
+	var sword := _sword_effects()
+	return sword if sword != null and sword.visible else null
+
+
+func _sword_effects() -> SwordFx:
+	var c := _get_commander()
+	return c.call(&"sword_effects") as SwordFx if c != null and c.has_method(&"sword_effects") else null
+
+
+## The colours of a slashing skill now: those of the sword in hand when it has an element.
+func slash_palette() -> SkillPalette:
+	var sword := _sword_effects()
+	return sword.skill_palette if sword != null and sword.skill_palette != null else palette
+
+
+## The colours of the sword in hand when it has an element, else null: for a skill with colours of its own.
+func sword_palette() -> SkillPalette:
+	var sword := _sword_effects()
+	return sword.skill_palette if sword != null else null
 
 
 func _set_reduce_flash(on: bool) -> void:
@@ -548,14 +577,18 @@ func whirlwind_size(radius: float) -> float:
 ## _effects. spin_time is how long the sweeps turn on their own when there is no sword to follow.
 func _make_whirlwind(kind: StringName, origin: Vector3, radius: float, start_dir: Vector3,
 		spin_time := whirlwind_swing_time) -> Dictionary:
+	var sword := held_sword()
 	var rings: Array[MeshInstance3D] = []
 	var start_head := atan2(-start_dir.z, start_dir.x)
 	var fx := {"kind": kind, "mesh": null, "rings": rings, "elapsed": 0.0, "radius": radius,
 		"at": origin + Vector3.UP * whirlwind_height, "start_head": start_head, "head": start_head,
 		"sweeps": [], "fade_from": -1.0, "fade_len": whirlwind_fade_time, "spin_time": spin_time,
 		"sword": _sword_of_commander(), "turned": 0.0, "turn_limit": INF,
-		"spin_speed": deg_to_rad(whirlwind_spin_speed), "close": 0.0}
+		"spin_speed": deg_to_rad(whirlwind_spin_speed), "close": 0.0, "palette": slash_palette()}
 	fx.head = _whirlwind_head(fx)
+	if sword != null and kind != &"blade_tempest":
+		fx["held"] = sword
+		return fx
 	_spawn_due_sweeps(fx)
 	if _has_room(whirlwind_spark_count):
 		fx["particles"] = _whirlwind_sparks(whirlwind_spark_count, radius, origin)
@@ -611,8 +644,33 @@ func _swing_over(fx: Dictionary) -> bool:
 	return fx.elapsed > SWING_GRACE and not c.is_using_skill
 
 
+## The turn drawn with the cuts of the sword in hand instead of the sweeps, begun where the sword is. fx knows by now
+## how far it turns.
+func _start_ring(fx: Dictionary) -> void:
+	var sword: SwordFx = fx.held
+	var inner: float = whirlwind_material.get_shader_parameter(&"inner_edge")
+	var ring := SkillRing.of(sword, fx.radius * inner, fx.radius, -float(fx.turn_limit), whirlwind_height)
+	add_child(ring)
+	fx["ring"] = ring
+	fx["ring_from"] = fx.head
+	fx.erase("held")
+
+
+func _place_ring(fx: Dictionary) -> bool:
+	var ring: SkillRing = fx.ring
+	var flat := _view_tilt(fx.at, whirlwind_max_tilt) * Basis(Vector3.UP, fx.ring_from)
+	# The swing of a Whirlwind always goes all the way round: what slow frames left of it is laid down at its end.
+	var share: float = 1.0 if fx.kind == &"whirlwind" and fx.fade_from >= 0.0 else fx.turned / fx.turn_limit
+	ring.turn(share, Transform3D(flat, fx.at))
+	if fx.fade_from >= 0.0:
+		ring.end()
+	return not ring.is_done()
+
+
 ## Starts every sweep whose delay has passed, at the sword.
 func _spawn_due_sweeps(fx: Dictionary) -> void:
+	if fx.has("ring"):
+		return
 	var sweeps: Array = fx.sweeps
 	while sweeps.size() < whirlwind_sweep_count() and fx.elapsed >= whirlwind_sweep_delays[sweeps.size()]:
 		var i := sweeps.size()
@@ -664,6 +722,8 @@ func _whirlwind_sparks(count: int, radius: float, origin: Vector3) -> CPUParticl
 ## Each sweep follows the sword and draws more of its trail as the sword turns clockwise; all
 ## fade together once the swing is over. The head stops once it has turned turn_limit.
 func _update_whirlwind(fx: Dictionary) -> bool:
+	if fx.has("held"):
+		_start_ring(fx)
 	_follow_sword_holder(fx)
 	var turned := 0.0
 	if fx.turned < fx.turn_limit:
@@ -682,7 +742,9 @@ func _update_whirlwind(fx: Dictionary) -> bool:
 	if not alive and fx.get("wave", false):
 		fx.wave = false
 		_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
-			palette)
+			fx.palette)
+	if fx.has("ring"):
+		alive = _place_ring(fx) or alive
 	return alive
 
 
@@ -847,7 +909,7 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 	var front: float = wave_material.get_shader_parameter(&"front_margin") * scale_m
 	var tail: float = wave_material.get_shader_parameter(&"tail_extent") * scale_m
 	var height := maxf(wave_height, width * 0.5 + ground_lift) if high_tier else wave_height
-	var mesh := _wave_mesh(width, side, front, tail)
+	var mesh := _wave_mesh(width, side, front, tail, origin.y)
 	mesh.global_basis = Basis.looking_at(flat, Vector3.UP)
 	mesh.global_position = start + Vector3.UP * height
 	var fx := {"kind": &"sword_wave", "mesh": mesh, "elapsed": 0.0, "tail": tail, "offset": offset,
@@ -858,7 +920,7 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 		fx["grow"] = [start_width / width, grow_end - offset]
 	_face_camera(mesh, fx.flat, mesh.global_position, fx.floor, wave_max_tilt)
 	var count := clampi(roundi(width * wave_spark_density), 8, 28)
-	if _has_room(count):
+	if not mesh is SkillWave and _has_room(count):
 		fx["particles"] = _wave_sparks(count, scale_m, mesh)
 	_effects.append(fx)
 
@@ -867,12 +929,12 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 ## the flat one's path.
 func _launch_cross(fx: Dictionary) -> void:
 	var size: Array = fx.size
-	var cross := _wave_mesh(size[0], size[1], size[2], size[3])
+	var cross := _wave_mesh(size[0], size[1], size[2], size[3], fx.floor)
 	cross.global_basis = Basis.looking_at(fx.dir, Vector3.UP) * Basis(Vector3.BACK, PI * 0.5)
 	cross.global_position = fx.start
 	fx["cross"] = cross
 	var count := clampi(roundi(float(size[0]) * wave_spark_density), 8, 28)
-	if _has_room(count):
+	if not cross is SkillWave and _has_room(count):
 		fx["cross_particles"] = _wave_sparks(count, size[4], cross)
 
 
@@ -925,8 +987,13 @@ func _update_sky_pillar(fx: Dictionary) -> bool:
 	return fade > 0.0
 
 
-## One Sword Wave crescent, its node on the front edge of the blade.
-func _wave_mesh(width: float, side: float, front: float, tail: float) -> MeshInstance3D:
+## One Sword Wave crescent, its node on the front edge of the blade: a cut of the sword in hand when it has an element.
+func _wave_mesh(width: float, side: float, front: float, tail: float, floor_y: float) -> MeshInstance3D:
+	var sword := held_sword()
+	if sword != null:
+		var wave := SkillWave.of(sword, width, floor_y)
+		add_child(wave)
+		return wave
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.0 * side, front + tail)
 	# Local -Z is forward: the node sits on the front edge, the plane reaches front ahead of it
@@ -991,14 +1058,17 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 		var grow: Array = fx.grow
 		var across := lerpf(float(grow[0]), 1.0, clampf(travelled / maxf(float(grow[1]), 0.001), 0.0, 1.0))
 		mesh.basis = mesh.basis * Basis.from_scale(Vector3(across, 1.0, 1.0))
+	if mesh is SkillWave:
+		mesh.basis = mesh.basis * Basis.from_scale(Vector3.ONE * SkillWave.size_at(fx.elapsed))
 	var fade := _fade_after(fx.elapsed, fx.fly_time)
 	_set_wave(fx, mesh, travelled, fade, fx.elapsed)
 	var sparks: CPUParticles3D = fx.get("particles")
 	if sparks != null and sparks.emitting:
 		sparks.global_position = mesh.global_position
 		sparks.emitting = fx.elapsed < fx.fly_time
+	var falling := mesh is SkillWave and not (mesh as SkillWave).is_done()
 	if not fx.high_tier:
-		return fade > 0.0
+		return fade > 0.0 or falling
 	var late: float = fx.elapsed - wave_cross_delay
 	if late < 0.0:
 		return true
@@ -1013,11 +1083,15 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 	if cross_sparks != null and cross_sparks.emitting:
 		cross_sparks.global_position = cross_at
 		cross_sparks.emitting = late < fx.fly_time
-	return fade > 0.0 or cross_fade > 0.0
+	falling = falling or cross is SkillWave and not (cross as SkillWave).is_done()
+	return fade > 0.0 or cross_fade > 0.0 or falling
 
 
 ## Shader values of one crescent that has flown travelled metres, t seconds into its flight.
 func _set_wave(fx: Dictionary, blade: MeshInstance3D, travelled: float, fade: float, t: float) -> void:
+	if blade is SkillWave:
+		(blade as SkillWave).fly(t, fade)
+		return
 	# The tail grows as the wave leaves, so it never reaches back past the commander.
 	ShaderParams.set_param(blade, &"tail_scale", clampf((travelled + fx.offset) / maxf(fx.tail, 0.001), 0.0, 1.0))
 	ShaderParams.set_param(blade, &"fade", fade)
@@ -1190,7 +1264,7 @@ func area_fx() -> SkillAreaFx:
 
 
 func _free_effect(fx: Dictionary) -> void:
-	for key in [&"mesh", &"bomb", &"particles", &"cross", &"cross_particles"]:
+	for key in [&"mesh", &"bomb", &"particles", &"cross", &"cross_particles", &"ring"]:
 		var node: Node = fx.get(key)
 		if node != null and is_instance_valid(node):
 			node.queue_free()
@@ -1287,6 +1361,10 @@ func active_particles() -> int:
 		var p: CPUParticles3D = fx.get("particles")
 		if p != null and p.emitting:
 			total += p.amount
+		for key in [&"mesh", &"cross", &"ring"]:
+			var cut: Node = fx.get(key)
+			if cut is SkillWave or cut is SkillRing:
+				total += int(cut.call(&"active_particles"))
 	return total
 
 

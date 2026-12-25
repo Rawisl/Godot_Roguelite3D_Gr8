@@ -32,6 +32,9 @@ const ROWS: Array[float] = [0.0, 0.4, 0.75, 1.0, 1.26]
 ## Metres the commander may move between two frames of a cut; more is a jump, which ends it.
 @export var longest_step := 1.5
 
+## Metres from where the model stands down to the ground, for a cut that goes round a point in the air.
+var floor_below := 0.0
+
 var _path: Dictionary = {}
 var _cutting := false
 var _done := 0
@@ -45,6 +48,7 @@ var _sides := PackedVector3Array()
 var _born := PackedFloat32Array()
 var _ended_at := 0.0
 var _mesh := ArrayMesh.new()
+var _look: ShaderMaterial
 
 @onready var _band := $Band as MeshInstance3D
 
@@ -56,8 +60,14 @@ func _ready() -> void:
 	_band.mesh = _mesh
 	if band_material != null:
 		_band.material_override = band_material
+	_look = _band.material_override as ShaderMaterial
 	ShaderParams.set_param(_band, &"band_width", edge_at - guard_at)
 	hide()
+
+
+## The material the scene was made with, before this cut wrote its own values to a copy.
+func look() -> ShaderMaterial:
+	return _look
 
 
 func is_free() -> bool:
@@ -83,7 +93,7 @@ func begin(path: Dictionary, fox: Transform3D, show_time := -1.0) -> void:
 	_mesh.clear_surfaces()
 	ShaderParams.set_param(_band, &"cut_length", _edge_length(path))
 	ShaderParams.set_param(_band, &"seed", randf())
-	ShaderParams.set_param(_band, &"floor_y", fox.origin.y)
+	ShaderParams.set_param(_band, &"floor_y", fox.origin.y - floor_below)
 	ShaderParams.set_param(_band, &"life", show_time if show_time > 0.0 else life)
 	ShaderParams.set_param(_band, &"closed", 0.0)
 	ShaderParams.set_param(_band, &"tint", Color(1, 1, 1, 0))

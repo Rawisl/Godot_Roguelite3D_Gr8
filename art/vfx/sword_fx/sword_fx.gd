@@ -9,6 +9,8 @@ extends SwordFxPart
 ## - as the last one meets the ground the commander says so and a SwordSlam starts there;
 ## - each enemy a swing hits gets a SwordSpray at the place it was struck, so a miss shows and sounds like a miss.
 ## Each of them has its own sound, played whether the picture shows or not.
+## The skills that slash (Whirlwind, Sword Wave, ...) are cut with the same sword, so they borrow from here: its cuts, its
+## bits, its colours and its sounds (see the region For the skills).
 ## Only looks and sounds; damage stays with the commander. One soft light without shadows shines on the ground and
 ## the commander while any of it is bright, but on phones and on the lowest particle limit.
 ## The commander hides it with "Reduce flashing", like the plain slash trail.
@@ -17,6 +19,8 @@ const DATA := preload("res://art/vfx/fox_commander/combo7_paths.tres")
 const LAST_BLOW := &"Combo7_7"
 const LOW_LIMIT := 500
 const SKILL_SFX := preload("res://audio/skill_sfx.gd")
+## Fewest seconds between two hit sounds of a skill, which may hit many times a second.
+const SKILL_HIT_GAP := 0.09
 
 @export_group("Light")
 @export var light_color := Color.WHITE
@@ -48,6 +52,13 @@ const SKILL_SFX := preload("res://audio/skill_sfx.gd")
 @export var swing_sounds: Array[AudioStream] = []
 ## One of these for a swing that hits, however many enemies it hits.
 @export var hit_sounds: Array[AudioStream] = []
+@export_group("Skills")
+## Its colours, for the parts of a slashing skill that are not cuts: ghosts, trails, sparks, rune circles.
+@export var skill_palette: SkillPalette
+## Seconds a point of a cut shows where a skill turns the sword right round the commander.
+@export var ring_life := 0.42
+## Half the width of the blade of its ghosts in Blade Rain, as a part of the guard's width.
+@export_range(0.05, 0.4) var ghost_blade_half := 0.14
 
 var player: AnimationPlayer
 var fox: Node3D
@@ -74,6 +85,7 @@ var _edge_speed := Vector3.ZERO
 var _glow := 0.0
 var _last_sound := {}
 var _hit_frame := -1
+var _skill_hit_at := -INF
 var _slams: Array[SwordSlam] = []
 var _sprays: Array[SwordSpray] = []
 
@@ -244,21 +256,69 @@ func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0) -> void:
 	next.launch(from, way, distance, rate)
 
 
-## The swing hit an enemy at that place; across is the way the blade crosses it.
-func struck(at: Vector3, across: Vector3) -> void:
+## The swing hit an enemy at that place; across is the way the blade crosses it. A skill's hit (by_skill) shows and
+## sounds the same, but does not shake the screen.
+func struck(at: Vector3, across: Vector3, by_skill := false) -> void:
 	var frame := Engine.get_physics_frames()
-	if frame != _hit_frame:
+	var first := frame != _hit_frame
+	if first:
 		_hit_frame = frame
-		if _hit_audio != null:
+		if _hit_audio != null and (not by_skill or clock - _skill_hit_at >= SKILL_HIT_GAP):
+			_skill_hit_at = clock
 			_sound_one_of(_hit_audio, hit_sounds)
-		_shake(hit_shake)
+		if not by_skill:
+			_shake(hit_shake)
 	if _sprays.is_empty():
+		return
+	if not first:
+		_sprays[-1].also_at(at)
 		return
 	var next: SwordSpray = _sprays.pop_front()
 	_sprays.append(next)
 	# The way the blade is really going, where it is known.
-	var way := _edge_speed.normalized() if _cut != null and _cut.is_cutting() and not _edge_speed.is_zero_approx() else across
+	var known := not by_skill and _cut != null and _cut.is_cutting() and not _edge_speed.is_zero_approx()
+	var way := _edge_speed.normalized() if known else across
 	next.play(at, way)
+
+
+#region For the skills
+## A cut of this sword that is nobody's yet; the skill places it and frees it.
+func new_cut() -> SwordCut:
+	return (load(_slashes[0].scene_file_path) as PackedScene).instantiate() as SwordCut
+
+
+## The look of its cuts.
+func cut_material() -> ShaderMaterial:
+	return _slashes[0].look()
+
+
+## An emitter of the bits off its edge, for an edge of a skill. It has a motion of its own.
+func new_bits() -> GPUParticles3D:
+	var bits := _edge_bits.duplicate() as GPUParticles3D
+	bits.process_material = _edge_bits.process_material.duplicate()
+	bits.emitting = false
+	bits.top_level = true
+	bits.transform = Transform3D.IDENTITY
+	bits.amount_ratio = _edge_bits.amount_ratio
+	return bits
+
+
+## Its bits fly up where a skill's cut goes into the ground.
+func splash(at: Vector3) -> void:
+	if visible and not _sprays.is_empty():
+		var next: SwordSpray = _sprays.pop_front()
+		_sprays.append(next)
+		next.play(at, Vector3.UP)
+
+
+## The sound of a swing for a skill's cut, and how loud its own swings are.
+func swing_sound() -> AudioStream:
+	return _pick(_swing_audio, swing_sounds)
+
+
+func swing_volume() -> float:
+	return _swing_audio.volume_db
+#endregion
 
 
 ## Attack speed against the plain one, read off the clip: the last blow winds up at 0.6 and falls at 1.45.
@@ -300,10 +360,17 @@ func _sound(audio: AudioStreamPlayer) -> void:
 func _sound_one_of(audio: AudioStreamPlayer, sounds: Array[AudioStream]) -> void:
 	if sounds.is_empty():
 		return
+	audio.stream = _pick(audio, sounds)
+	_sound(audio)
+
+
+## Another of sounds than the last one audio played; null when there are none.
+func _pick(audio: AudioStreamPlayer, sounds: Array[AudioStream]) -> AudioStream:
+	if sounds.is_empty():
+		return null
 	var pick: int = (_last_sound.get(audio, 0) + randi_range(1, maxi(sounds.size() - 1, 1))) % sounds.size()
 	_last_sound[audio] = pick
-	audio.stream = sounds[pick]
-	_sound(audio)
+	return sounds[pick]
 
 
 func _shake(strength: float) -> void:
