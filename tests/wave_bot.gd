@@ -42,6 +42,7 @@ extends "res://tests/cheat_main.gd"
 ##   card afterwards;
 ## - under REPAIR_AT of the Fortress health it walks back and uses the emergency repair; inside the
 ##   quarter under FULL_REPAIR_AT it buys the full repair.
+## With a window (no --headless) the run goes on when the window loses focus; Esc still pauses it.
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
 ## a commander stuck off the mesh on its way is put back on it.
 ## In the campaign a fall still costs the Fortress the share the mode sets.
@@ -179,6 +180,8 @@ var _boss_spawned_at := -1.0
 ## Damage the commander took, by unit id.
 var _hero_taken := {}
 var _hero_hooked: Node = null
+## True while the pause menu is open because someone asked for it.
+var _paused_by_hand := false
 
 
 func _enter_tree() -> void:
@@ -225,8 +228,17 @@ func _set_up_mode() -> bool:
 	return true
 
 
+## The game opens its pause menu when the window loses focus. Nobody plays this run, so it goes on; a pause
+## that was already there stays. GameState is an autoload, so it has opened the menu by now.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not _paused_by_hand:
+		GameState.resume()
+
+
 func _ready() -> void:
 	super._ready()
+	# Sent while the tree is paused too.
+	get_tree().process_frame.connect(func() -> void: _paused_by_hand = TimeManager.has_pause_reason(TimeManager.REASON_USER))
 	if game_mode == GameModeData.DARK_POINT:
 		DarkPointGame.dress_hud(self)
 	_wm = get_node(^"Gameplay/WaveManager") as WaveManager

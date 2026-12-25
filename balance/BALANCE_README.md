@@ -95,7 +95,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
 & $godot --headless --path . res://tests/wave_bot.tscn -- --seed=1 --waves=30 --out="$env:TEMP\wave_bot.jsonl"
 ```
 
-Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave|dark_point`, `--out=PATH`. Bỏ `--headless` để xem bot chơi. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
+Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave|dark_point`, `--out=PATH`. Bỏ `--headless` để xem bot chơi: bấm sang cửa sổ khác thì bot vẫn chạy, bấm Esc để dừng. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
 
 Bot chơi thế nào:
 - Chọn mục tiêu theo thứ tự: boss đang nhắm thành hoặc tower, quân sát thành (12 m), quân đã vượt qua chỉ huy trong 35 m quanh thành, boss đang nhắm chỉ huy, quân gần nhất. Đi tới điểm gần nhất trên hitbox, đi theo navmesh.
