@@ -241,6 +241,7 @@ func _land_rock(size: float) -> void:
 	EventBus.screen_shake_requested.emit(0.65, &"cave_enemy")
 	var pool := Pool.new()
 	pool.radius = _golem_data().throw_radius * size
+	pool.for_ally = is_ally
 	holder.add_child(pool)
 	pool.global_position = _spot
 	_strike_hero(_spot, _golem_data().throw_radius * size, _golem_data().throw_damage, 9.0)
