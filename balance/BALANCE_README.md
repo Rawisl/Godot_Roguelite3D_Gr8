@@ -107,7 +107,7 @@ Bot chơi thế nào:
 - Giữ đủ 3 bình máu, uống khi máu dưới 40%. Thành dưới 50% thì về sửa khẩn cấp; trong thành mà thành dưới 60% thì mua sửa toàn bộ.
 - Luôn gọi wave sớm khi nút hiện.
 
-Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng, `dark_point` ở map Điểm hắc ám. Campaign, nightmare, cave và dark_point dừng ở wave 18 dù `--waves` lớn hơn, không đánh boss ẩn sau đó; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Ở dark_point bot vẫn đánh quân đứng trong tối và không hiến máu ở bệ tế sống. Tên chế độ sai thì bot thoát với mã 2. Dòng kết quả ghi chế độ ở cột `game_mode` (cột `mode` là cách đánh, `afk` hay `frontline`). Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
+Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng, `dark_point` ở map Điểm hắc ám. Campaign, nightmare, cave và dark_point dừng ở wave 18 dù `--waves` lớn hơn, không đánh boss ẩn sau đó; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Ở dark_point bot vẫn đánh quân đứng trong tối và không hiến máu ở bệ tế sống. Tên chế độ sai thì bot thoát với mã 2. Dòng kết quả có đúng các field của log người chơi (mục 6), với `source` là `wave_bot`. Tham số của bot và số chỉ bot đo (cách đánh, `DONE` hay `WAVE_HUNG`, `idle_s`, quân kẹt...) nằm riêng trong field `bot`. Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
 
 Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu (trừ campaign, vẫn mất phần máu mà chế độ quy định), hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
 
@@ -125,7 +125,7 @@ Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (c
 
 ## 6. Log của người chơi thật
 
-`systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó gửi run (một dòng JSON) lên server; game không giữ bản sao `runs.jsonl` trên máy nữa, chỉ có hàng đợi gửi `balance_logs/pending.jsonl` trong thư mục dữ liệu của game (tối đa 20 run, run gửi xong thì xóa). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
+`systems/economy/run_stats_recorder.gd` ghi số của mọi trận. Người chơi và bot dùng chung hàm `build_run`, nên hai bên luôn cùng field; thêm field mới thì thêm ở đó. Dòng wave nào cũng có đủ các số đếm, không có gì xảy ra thì ghi 0. Hết run, nó gửi run (một dòng JSON) lên server; game không giữ bản sao `runs.jsonl` trên máy nữa, chỉ có hàng đợi gửi `balance_logs/pending.jsonl` trong thư mục dữ liệu của game (tối đa 20 run, run gửi xong thì xóa). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
 
 Run còn được gửi ngầm lên bảng `balance_logs` của Supabase (`systems/economy/balance_log_upload.gd`, `backend/008_balance_logs.sql`, `backend/009_guest_balance_logs.sql`, `docs/REQUEST_BALANCE_LOG_UPLOAD.md`). Bảng giữ 100 run chung cho mọi người chơi, chia ba nhóm theo số wave đã qua. Người chơi đã đăng nhập gửi theo tài khoản; khách gửi không tài khoản, chỉ kèm mã ngẫu nhiên của bản cài (cột `install_id`, `is_guest` là true). Trong editor, run của khách chỉ được gửi khi mở game bằng F5 (main scene); chạy riêng một scene (F6), runner và headless thì không gửi.
 
@@ -141,6 +141,10 @@ python tests/wave_bot_export.py "$env:TEMP\wave_bot.jsonl" --players balance_log
 
 Đọc một hay nhiều file `.jsonl` của bot (và `--players` nếu có), ghi `wave_bot_report.csv` và `wave_bot_report.html`. Mỗi cột theo wave có trung vị và phân vị 25/75%; trang HTML vẽ đường bot (xanh dương), người chơi (xanh lá) và mục tiêu model (cam nét đứt, dải là khoảng gold).
 
+`bot_balance_logs_rows.csv` là các run của bot theo đúng dạng file xuất từ bảng `balance_logs`: cùng 11 cột, cùng thứ tự, cột `run` cùng field. Bot không có tài khoản hay bản cài nên `user_id` và `install_id` để trống, `is_guest` là true. Đọc lại được bằng `wave_bot_export.py`; đưa nhầm vào `--players` thì các run này bị bỏ qua. Kết quả ghi như người chơi: `VICTORY`, `FORTRESS_DESTROYED`, còn run dừng trước khi hết map là `ABANDONED`. File `.jsonl` của bot bản cũ vẫn vẽ được báo cáo nhưng không ra file này.
+
+Trong `wave_bot_report.csv`, mỗi số có `_p25`, `_median`, `_p75` của bot và `_player_p25`, `_player_median`, `_player_p75` của người chơi; `runs` và `player_runs` là số run tới wave đó.
+
 Cột theo wave:
 
 | Nhóm | Cột |
@@ -149,11 +153,11 @@ Cột theo wave:
 | Gold | `gold_earned`, `gold_spent`, `card_gold` (gold trả cho thẻ) |
 | Máu thành | `fortress_hp_min` (thấp nhất trong wave), `fortress_hp_end` (cuối wave), `fortress_max_hp` |
 | Damage nhận | `fortress_taken`, `towers_taken`, `hero_taken`, `commander_hp_min`, `commander_max_hp`, `deaths` |
-| Damage gây ra, quân | `hero_damage`, `tower_damage`, `hero_kills`, `tower_kills`, `spawned`, `stuck_culls`, `hard_cap_culls` |
+| Damage gây ra, quân | `hero_damage` (gồm `basic_attack_damage` và `skill_damage`), `tower_damage`, `hero_kills`, `tower_kills`, `spawned`, `stuck_culls`, `hard_cap_culls` |
 | Thẻ | `cards_bought`, `cards_active`, `cards_passive`, `cards_stat`, `cards_tower`, `rerolls`, `swaps` |
 | Hành động | `skill_casts`, `dodges`, `potions_bought`, `potions_used`, `repairs`, `full_repairs` |
 
-Damage gây ra, số kết liễu và số quân ra được tính vào wave quân đó xuất hiện. Mỗi dòng log người chơi có thêm `fortress_taken_by` và `hero_taken_by`: damage thành và chỉ huy nhận theo từng loại quân trong cả run. Số của một wave là những gì xảy ra từ lúc nó bắt đầu tới lúc wave sau bắt đầu, vì các wave chồng lên nhau.
+Damage gây ra, số kết liễu và số quân ra được tính vào wave quân đó xuất hiện. `basic_attack_damage` là đánh thường cùng hiệu ứng vũ khí (cháy, sét lan), `skill_damage` là skill chủ động và thẻ bị động; hai số cộng lại bằng `hero_damage`. Mỗi dòng log người chơi có thêm `fortress_taken_by` và `hero_taken_by`: damage thành và chỉ huy nhận theo từng loại quân trong cả run. Số của một wave là những gì xảy ra từ lúc nó bắt đầu tới lúc wave sau bắt đầu, vì các wave chồng lên nhau.
 
 Mỗi dòng wave còn có `held` (thẻ trong ô, ghi kèm hạng: `sky_blade:B`), `fortress_by` và `hero_by` (damage nhận theo nguồn). Nguồn là id quân, `commander_fall` là phần máu thành mất khi chỉ huy chết, `other` là đòn không rõ nguồn. Mỗi run có `run_seconds` (giây thật, không tính lúc pause), `game_seconds` (quy về tốc độ x1), `cards_offered`, `cards_picked`, `damage_by`, `casts_by`. Run quá dài so với giới hạn 64 KB của server thì bỏ `held`, `fortress_by`, `hero_by`.
 
@@ -192,7 +196,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
    .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -Waves 30 -Parallel 6 -Out "$env:TEMP\balance_report"
    ```
 
-   20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
+   20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `bot_balance_logs_rows.csv`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
    `-GameModes` chọn chế độ: một tên, nhiều tên cách nhau dấu phẩy, hoặc `all`. Chạy nhiều chế độ thì mỗi chế độ có thư mục riêng trong `-Out` (`campaign`, `cave`, `dark_point`, `endless`, `nightmare`), mỗi thư mục một báo cáo; `-Runs` là số run của từng chế độ. Vạch mục tiêu của model chỉ vẽ cho endless vì model tính theo số của chế độ này. `-Players` chỉ lấy run người chơi cùng chế độ.
 
    ```powershell

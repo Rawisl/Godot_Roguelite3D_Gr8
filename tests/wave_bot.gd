@@ -1,5 +1,7 @@
 extends "res://tests/cheat_main.gd"
-## Wave bot: plays main.tscn by itself and writes what happened, one JSON line per run.
+## Wave bot: plays main.tscn by itself and writes what happened, one JSON line per run. The line has the
+## fields of a player's balance log (RunStatsRecorder.build_run) and, under "bot", its arguments and what
+## only the bot measures; wave_bot_export.py writes the runs as a CSV with the columns of balance_logs.
 ## Nothing reaches the save, the cloud or the leaderboard (see cheat_main.gd).
 ##
 ## Arguments after "--" on the command line:
@@ -153,9 +155,6 @@ var _card_timer := 0.0
 var _cards_bought := 0
 var _card_gold := 0
 var _town_exits := 0
-## Fortress damage by unit id, and the wave each unit came from, for the report.
-var _fortress_damage := {}
-var _fortress_hooked := false
 ## Planned dodges: game seconds left and where the hit comes from.
 var _dodges: Array[Dictionary] = []
 var _dodge_count := 0
@@ -177,12 +176,6 @@ var _gold_seen := 0
 var _rerolls := 0
 ## Combat seconds of the run when the current boss came in, -1 when none is up.
 var _boss_spawned_at := -1.0
-## Damage the commander took, by unit id.
-var _hero_taken := {}
-## Times each card came up and was taken, and the damage and casts of each, from the run's own count.
-var _card_totals := {}
-var _game_seconds := 0.0
-var _hero_hooked: Node = null
 ## True while the pause menu is open because someone asked for it.
 var _paused_by_hand := false
 
@@ -305,18 +298,8 @@ func _physics_process(delta: float) -> void:
 		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _fortress == null or not is_instance_valid(_fortress):
 		_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
-	if _commander != null and _hero_hooked != _commander:
-		var ch := _commander.get(&"health") as HealthComponent
-		if ch != null:
-			ch.damaged.connect(_on_hero_damaged)
-			_hero_hooked = _commander
 	_hook_towers()
 	_count_gold()
-	if _fortress != null and not _fortress_hooked:
-		var fh := _fortress.get(&"health") as HealthComponent
-		if fh != null:
-			fh.damaged.connect(_on_fortress_damaged)
-			_fortress_hooked = true
 	# Saves are blocked in this scene, so a save the run makes (after a fall) opens a notice; the bot
 	# closes it as a player would, since an open dialog keeps the gate shut.
 	if ScreenManager.has_dialog():
@@ -623,25 +606,38 @@ func _on_wave_cleared(index: int) -> void:
 		_finish(&"DONE")
 
 
-## The run's RunStatsRecorder counts every wave the same way it does for a player; its numbers replace
-## the bot's own for the same keys, and its damage taken by unit type goes in the run line.
-func _merge_recorder_rows() -> void:
+## The run as the balance log of a player keeps it, field for field: the run's RunStatsRecorder writes both.
+func _build_run() -> Dictionary:
 	var recorder := get_tree().get_first_node_in_group(&"run_stats_recorder") as RunStatsRecorder if is_inside_tree() else null
 	if recorder == null:
-		return
-	var by_wave := {}
-	for row in _waves:
-		by_wave[int(row["wave"])] = row
-	for rec in recorder.get_waves():
-		var w := int(rec["wave"])
-		if not by_wave.has(w):
-			continue
-		for key in rec:
-			by_wave[w][key] = rec[key]
-	_fortress_damage = recorder.get_taken_by()["fortress_taken_by"].duplicate()
-	_hero_taken = recorder.get_taken_by()["hero_taken_by"].duplicate()
-	_card_totals = recorder.get_card_totals().duplicate(true)
-	_game_seconds = recorder.get_game_seconds()
+		push_error("[bot] no RunStatsRecorder: the run has no balance log")
+		return {}
+	var end_type := _end_type()
+	return recorder.build_run(RunStatsRecorder.SOURCE_BOT, end_type, _rs.build_summary(end_type, _rs.get_run_result()))
+
+
+## The end type a player's run would have: a bot stopped before the end of the map left its run.
+func _end_type() -> StringName:
+	if _result == &"FORTRESS_DESTROYED":
+		return _result
+	return GameState.VICTORY if _rs.mode.ends_at_victory and _rs.waves_cleared >= GameConfig.victory_wave else &"ABANDONED"
+
+
+## Rows of the waves that started with what only the bot measures; the rest is in the rows of the run.
+func _bot_rows(run: Dictionary) -> Array[Dictionary]:
+	var shared := {}
+	for row: Dictionary in run.get("waves", []):
+		shared[int(row["wave"])] = row
+	var keys := _rows.keys()
+	keys.sort()
+	var result: Array[Dictionary] = []
+	for wave in keys:
+		var own: Dictionary = _rows[wave].duplicate()
+		for key in shared.get(wave, {}):
+			if key != "wave":
+				own.erase(key)
+		result.append(own)
+	return result
 
 
 func _supplies() -> TownSupplies:
@@ -731,20 +727,6 @@ func _run_dodges(delta: float) -> void:
 		_commander.call(&"_try_dodge", get_viewport().get_camera_3d())
 		if not before and bool(_commander.get(&"is_dodging")):
 			_dodge_count += 1
-
-
-func _on_hero_damaged(amount: int, info: DamageInfo) -> void:
-	var unit := info.source as Enemy if info != null else null
-	var key := String(unit.data.id) if unit != null and unit.data != null else "other"
-	_hero_taken[key] = int(_hero_taken.get(key, 0)) + amount
-	_add_to_wave(&"hero_taken", amount)
-
-
-func _on_fortress_damaged(amount: int, info: DamageInfo) -> void:
-	var unit := info.source as Enemy if info != null else null
-	var key := String(unit.data.id) if unit != null and unit.data != null else "other"
-	_fortress_damage[key] = int(_fortress_damage.get(key, 0)) + amount
-	_add_to_wave(&"fortress_taken", amount)
 
 
 ## Adds to a per-wave count of the latest wave that started; waves overlap, so a wave's numbers are
@@ -1178,8 +1160,8 @@ func _finish(result: StringName) -> void:
 	_finished = true
 	_result = result
 	TimeManager.reset_time_scale()
-	_merge_recorder_rows()
-	var row := {
+	var run := _build_run()
+	var own := {
 		"seed": seed_value, "game_mode": String(game_mode), "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
 		"hero_damage": _hero_damage, "tower_damage": _tower_damage, "other_damage": _other_damage,
 		"hero_pct": 100.0 * float(_hero_damage) / float(maxi(1, _hero_damage + _tower_damage)),
@@ -1192,16 +1174,14 @@ func _finish(result: StringName) -> void:
 		"commander_level": _levels_at, "top_tower_level": _tower_level_at,
 		"skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,
 		"cards_bought": _cards_bought, "card_gold": _card_gold, "town_exits": _town_exits,
-		"fortress_damage": _fortress_damage, "dodges": _dodge_count, "deaths": _deaths, "potions_bought": _potions_bought, "potions_used": _potions_used,
-		"swaps": _swaps, "rerolls": _rerolls, "repairs": _repairs, "full_repairs": _full_repairs, "unsticks": _unsticks, "hero_taken": _hero_taken,
+		"dodges": _dodge_count, "deaths": _deaths, "potions_bought": _potions_bought, "potions_used": _potions_used,
+		"swaps": _swaps, "rerolls": _rerolls, "repairs": _repairs, "full_repairs": _full_repairs, "unsticks": _unsticks,
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
-		"run_seconds": snappedf(_rs.run_elapsed, 0.1), "game_seconds": _game_seconds,
-		"waves": _waves,
-		"last_wave": _wave_row,
+		"waves": _bot_rows(run),
 	}
-	row.merge(_card_totals)
-	var line := JSON.stringify(row)
+	run["bot"] = own
+	var line := JSON.stringify(run)
 	print("[bot] RESULT ", line)
 	if out_path != "":
 		var f := FileAccess.open(out_path, FileAccess.READ_WRITE if FileAccess.file_exists(out_path) else FileAccess.WRITE)

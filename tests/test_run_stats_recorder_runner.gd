@@ -29,6 +29,7 @@ func _ready() -> void:
 	test_damage_by_card()
 	test_damage_taken_by_source()
 	test_long_run_fits_the_server()
+	test_bot_and_player_runs_have_the_same_fields()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -59,7 +60,7 @@ func test_counts_land_in_the_latest_wave() -> void:
 	EventBus.commander_died.emit()
 	assert_true(is_equal_approx(float(_row(1).get("xp_gained", 0.0)), 5.5), "XP before wave 2 starts belongs to wave 1")
 	assert_true(is_equal_approx(float(_row(2).get("xp_gained", 0.0)), 2.0), "XP after wave 2 starts belongs to wave 2")
-	assert_true(int(_row(2).get("deaths", 0)) == 1 and not _row(1).has("deaths"), "A fall counts in the latest wave")
+	assert_true(int(_row(2).get("deaths", 0)) == 1 and int(_row(1).get("deaths", -1)) == 0, "A fall counts in the latest wave")
 
 
 func test_gold_and_rerolls_follow_the_run() -> void:
@@ -230,6 +231,12 @@ func test_damage_by_card() -> void:
 	var totals := _recorder.get_card_totals()
 	assert_true(totals["damage_by"] == {"firebomb:B": 30, "sword": 20}, "The commander's damage splits by card and sword, the towers left out")
 	assert_true(totals["casts_by"] == {"firebomb:B": 1}, "Casts are counted by card")
+	var blade := DamageInfo.new(5, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.ZERO, true)
+	blade.is_weapon_effect = true
+	_recorder._on_unit_damaged(5, blade, 3)
+	var row := _row(3)
+	assert_true(int(row["skill_damage"]) == 30 and int(row["basic_attack_damage"]) == 25 and int(row["hero_damage"]) == 55,
+			"The wave splits the commander's damage between skills and the basic attack with its weapon effects")
 
 
 func test_damage_taken_by_source() -> void:
@@ -254,3 +261,21 @@ func test_long_run_fits_the_server() -> void:
 	RunStatsRecorder._fit_for_server(long)
 	assert_true(not long["waves"][0].has("held") and long["waves"][0].has("gold_earned"), "A very long one gives up the detail of its rows")
 	assert_true(rows[0].has("held"), "The recorder's own rows stay whole")
+
+
+func test_bot_and_player_runs_have_the_same_fields() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(1, false)
+	EventBus.wave_cleared.emit(1)
+	_rs.run_seed = 77
+	var summary := _rs.build_summary(&"ABANDONED", _rs.get_run_result())
+	var player := _recorder.build_run(RunStatsRecorder.SOURCE_PLAYER, &"ABANDONED", summary)
+	var bot := _recorder.build_run(RunStatsRecorder.SOURCE_BOT, &"ABANDONED", summary)
+	assert_true(player.keys() == bot.keys() and player["source"] != bot["source"], "Only the source tells a bot run from a player run")
+	assert_true(player["seed"] == 77 and player["mode"] == String(_rs.mode.id) and (player["waves"] as Array).size() == 1, "The run carries the seed, the mode and the waves")
+	var quiet := _row(1)
+	assert_true(RunStatsRecorder.COUNTS.all(func(key: StringName) -> bool: return quiet.has(String(key)) and int(quiet[String(key)]) == 0),
+			"A wave where nothing happened carries every count as 0")
+	for key in ["version", "recorded_at", "result", "beginner", "waves_cleared", "fortress_taken_by", "hero_taken_by",
+			"run_seconds", "game_seconds", "cards_offered", "cards_picked", "damage_by", "casts_by"]:
+		assert_true(player.has(key), "The run has the field %s" % key)

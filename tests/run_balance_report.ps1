@@ -1,5 +1,6 @@
 # Runs the wave bot (tests/wave_bot.tscn) headless on many seeds, then writes the balance report:
-# wave_bot_report.html and wave_bot_report.csv in -Out, next to the bot results (wave_bot.jsonl).
+# wave_bot_report.html and wave_bot_report.csv in -Out, next to the bot results (wave_bot.jsonl) and the same
+# runs as bot_balance_logs_rows.csv, with the columns of the players' balance_logs export.
 #
 #   .\tests\run_balance_report.ps1 -Godot "C:\path\Godot_console.exe" -Runs 20 -Waves 18
 #   .\tests\run_balance_report.ps1 -Godot $godot -Runs 100 -Waves 18 -Parallel 8 -Players balance_logs_rows.csv

@@ -17,6 +17,9 @@ Under the charts it writes three tables, each also as a CSV: how hard the mode i
 balance/difficulty_targets.json (difficulty.csv), how often each card is taken and how much it deals
 (cards.csv), and who hurts the Fortress and the commander in each part of the map (damage_sources.csv).
 
+It also writes the bot's runs as bot_balance_logs_rows.csv: the columns of the Supabase table and the same
+fields in the run column, so the file opens, filters and reads like the players' export.
+
 The results must all be of one game mode; the players' line takes their runs of that mode. The model's
 targets are the endless mode's numbers, so the other modes are drawn without them.
 """
@@ -81,6 +84,8 @@ SERIES = [
     ("boss_alive_s", "Time to kill the boss (from its spawn; Enrage at 40)", "s"),
     ("boss_enraged", "Bosses put down after Enrage (share)", "share"),
     ("hero_damage", "Damage dealt by the commander", "damage"),
+    ("basic_attack_damage", "Damage dealt by basic attacks", "damage"),
+    ("skill_damage", "Damage dealt by skills", "damage"),
     ("tower_damage", "Damage dealt by the towers", "damage"),
 ]
 
@@ -111,9 +116,38 @@ def distinct(runs: list[dict]) -> list[dict]:
     return list(seen.values())
 
 
+# Columns of the balance_logs table (backend/008_balance_logs.sql, 009_guest_balance_logs.sql) in the order
+# of its CSV export; the cuts of bucket are those of 011_balance_logs_buckets.sql.
+TABLE = ["id", "user_id", "created_at", "version", "seed", "result", "waves_cleared", "bucket", "run", "install_id", "is_guest"]
+BOT = "wave_bot"  # the source field of a bot run
+
+
+def as_stored(value):
+    """The value as the table's jsonb column gives it back: keys by length, then by letters, and whole
+    numbers without a decimal point."""
+    if isinstance(value, dict):
+        return {key: as_stored(value[key]) for key in sorted(value, key=lambda k: (len(k.encode()), k.encode()))}
+    if isinstance(value, list):
+        return [as_stored(item) for item in value]
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def table_rows(runs: list[dict]) -> list[list]:
+    """The bot's runs as rows of the table. A bot has no account and no install, so those columns are empty;
+    what only the bot measures (its bot key) stays in the .jsonl file."""
+    rows = []
+    for number, run in enumerate(runs, 1):
+        cleared = int(run["waves_cleared"])
+        log = as_stored({key: value for key, value in run.items() if key != "bot"})
+        rows.append([number, "", run["recorded_at"].replace("T", " ") + "+00", run["version"], int(run["seed"]), run["result"],
+                     cleared, 1 if cleared < 9 else 2 if cleared < 18 else 3,
+                     json.dumps(log, separators=(",", ":"), ensure_ascii=False), "", "true"])
+    return rows
+
+
 def game_mode(run: dict) -> str:
-    """Game mode of a bot run (game_mode) or a player run (mode; the bot's own mode key is how it
-    fights). Runs from before the modes existed played by the endless rules."""
+    """Game mode of a run. Old bot files have it in game_mode, their mode being how the bot fights. Runs from
+    before the modes existed played by the endless rules."""
     if "game_mode" in run:
         return run["game_mode"]
     mode = run.get("mode", ENDLESS)
@@ -269,24 +303,24 @@ def write_csv(path: Path, table: dict[str, dict[int, tuple]], targets: dict[str,
               players: dict[str, dict[int, tuple]] | None = None) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        header = ["wave", "runs"]
+        header = ["wave", "runs"] + (["player_runs"] if players else [])
         for key, _, _ in SERIES:
             header += [f"{key}_p25", f"{key}_median", f"{key}_p75"]
             if players:
-                header.append(f"{key}_player_median")
+                header += [f"{key}_player_p25", f"{key}_player_median", f"{key}_player_p75"]
             if key in targets:
                 header.append(f"{key}_target")
         if targets:
             header += ["gold_target_low", "gold_target_high"]
         writer.writerow(header)
         for w in waves:
-            row = [w, table["_runs"].get(w, 0)]
+            row = [w, table["_runs"].get(w, 0)] + ([players["_runs"].get(w, 0)] if players else [])
             for key, _, _ in SERIES:
                 q = table[key].get(w)
                 row += [round(v, 2) for v in q] if q else ["", "", ""]
                 if players:
                     pq = players[key].get(w)
-                    row.append(round(pq[1], 2) if pq else "")
+                    row += [round(v, 2) for v in pq] if pq else ["", "", ""]
                 if key in targets:
                     value = targets[key][w - 1] if w <= len(targets[key]) else None
                     row.append(round(value, 2) if value is not None else "")
@@ -413,11 +447,19 @@ def main(argv: list[str]) -> int:
         table[key] = {w: quantiles(v) for w, v in per_wave(runs, key).items()}
     for w, v in per_wave(runs, "wave").items():
         table["_runs"][w] = len(v)
-    player_runs = [run for run in distinct(read_runs(args.players)) if game_mode(run) == modes[0]]
-    players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES} if player_runs else None
+    player_runs = [run for run in distinct(read_runs(args.players)) if game_mode(run) == modes[0] and run.get("source") != BOT]
+    players: dict | None = None
+    if player_runs:
+        players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES}
+        players["_runs"] = {w: len(v) for w, v in per_wave(player_runs, "wave").items()}
     waves = sorted(set(table["_runs"]) | {w for w in (per_wave(player_runs, "wave") if player_runs else {})})
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(args.out / "wave_bot_report.csv", table, targets, waves, players)
+    logs = table_rows([run for run in runs if run.get("source") == BOT])
+    if logs:
+        write_table(args.out / "bot_balance_logs_rows.csv", TABLE, logs)
+    else:
+        print("no bot_balance_logs_rows.csv: these runs are from before the bot wrote the players' fields, play them again")
     charts = []
     for key, label, unit in SERIES:
         band = (targets["gold_low"], targets["gold_high"]) if key == "gold_earned" and targets else None

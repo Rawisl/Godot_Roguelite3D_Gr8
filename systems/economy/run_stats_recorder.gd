@@ -4,7 +4,8 @@ extends Node
 ## start to the start of the next one; damage dealt, kills and spawns go to the wave the unit came in.
 ##
 ## Per wave: commander_level, xp_gained, gold_earned, gold_spent, card_gold, fortress_taken,
-## towers_taken, hero_taken, commander_hp_min, commander_max_hp, hero_damage, tower_damage,
+## towers_taken, hero_taken, commander_hp_min, commander_max_hp, hero_damage (basic_attack_damage, with the
+## weapon effects, plus skill_damage, from active skills and passive cards), tower_damage,
 ## hero_kills, tower_kills, spawned, stuck_culls, hard_cap_culls, deaths, cards_bought and
 ## cards_active / cards_passive / cards_stat / cards_tower, swaps, rerolls, potions_bought,
 ## potions_used, repairs, full_repairs, skill_casts, dodges, top_tower_level, clear_s (game seconds
@@ -18,16 +19,28 @@ extends Node
 ##
 ## At the end of a run that may write the save, the run is queued and sent to the server in the
 ## background (BalanceLogUpload), for a signed-in player and for a guest alike. No copy is kept on
-## the player's machine besides that queue. The wave bot (tests/wave_bot.gd) keeps the same rows,
-## so a player line and a bot line compare one to one in tests/wave_bot_export.py.
+## the player's machine besides that queue. The wave bot (tests/wave_bot.gd) writes its runs with the same
+## build_run, so a player's run and a bot's run have the same fields (tests/wave_bot_export.py).
 
 ## Seconds between two looks for new towers to count.
 const TOWER_SCAN := 1.0
+
+## Who played the run (its source field).
+const SOURCE_PLAYER := "player"
+const SOURCE_BOT := "wave_bot"
 
 ## The server takes a run of up to 64 KB, counted with a space after every comma and colon. A longer one goes
 ## out without DETAIL_KEYS in its rows.
 const MAX_RUN_BYTES := 64000
 const DETAIL_KEYS: Array[StringName] = [&"held", &"fortress_by", &"hero_by"]
+
+## Counts every row carries from its start, so a wave where nothing happened says 0 and all rows have the same fields.
+const COUNTS: Array[StringName] = [
+	&"xp_gained", &"gold_earned", &"gold_spent", &"card_gold", &"fortress_taken", &"towers_taken", &"hero_taken",
+	&"hero_damage", &"basic_attack_damage", &"skill_damage", &"tower_damage", &"hero_kills", &"tower_kills", &"spawned", &"stuck_culls", &"hard_cap_culls",
+	&"deaths", &"cards_bought", &"cards_active", &"cards_passive", &"cards_stat", &"cards_tower", &"swaps", &"rerolls",
+	&"potions_bought", &"potions_used", &"repairs", &"full_repairs", &"skill_casts", &"dodges",
+]
 
 ## False keeps the rows in memory only and sends nothing (tests, the wave bot).
 var write_log: bool = true
@@ -167,7 +180,7 @@ func _on_run_started() -> void:
 
 func _on_wave_started(index: int, _is_boss: bool) -> void:
 	_count_gold_and_rerolls()
-	_row = _rows.get(index, {"wave": index})
+	_row = _rows[index] if _rows.has(index) else _new_row(index)
 	_rows[index] = _row
 	_started_at[index] = TimeManager.game_time
 	var commander := get_tree().get_first_node_in_group(&"commander")
@@ -179,6 +192,13 @@ func _on_wave_started(index: int, _is_boss: bool) -> void:
 	if fortress != null:
 		_on_fortress_hp_changed(fortress.health.hp, fortress.health.max_hp, 0)
 	_note_held()
+
+
+func _new_row(index: int) -> Dictionary:
+	var row := {"wave": index, "fortress_by": {}, "hero_by": {}}
+	for key in COUNTS:
+		row[String(key)] = 0
+	return row
 
 
 func _on_wave_cleared(index: int) -> void:
@@ -274,10 +294,17 @@ func _on_unit_damaged(amount: int, info: DamageInfo, wave: int) -> void:
 	if amount <= 0 or info == null or info.is_true:
 		return
 	if info.is_from_commander():
-		_add_to(_row_of(wave), &"hero_damage", amount)
+		var row := _row_of(wave)
+		_add_to(row, &"hero_damage", amount)
+		_add_to(row, &"skill_damage" if _is_from_card(info) else &"basic_attack_damage", amount)
 		_count_card(&"damage_by", _dealt_with(info), amount)
 	elif not (is_instance_valid(info.source) and info.source is Enemy):
 		_add_to(_row_of(wave), &"tower_damage", amount)
+
+
+## True for a hit of an active skill or a passive card. The rest is the basic attack, with what the weapon adds to it.
+func _is_from_card(info: DamageInfo) -> bool:
+	return info.is_skill or info.is_passive or info.cause != &""
 
 
 ## What the commander dealt the hit with.
@@ -364,9 +391,18 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	# The tutorial run and the training room are not real runs, so they leave no log.
 	if not write_log or not SaveManager.can_write or summary.get("tutorial", false) or summary.get("training", false):
 		return
-	var waves := get_waves()
+	var run := build_run(SOURCE_PLAYER, end_type, summary)
+	_fit_for_server(run)
+	if upload.queue(run):
+		upload.flush()
+
+
+## The run as the balance log keeps it, from the summary of RunState.build_summary. The only place that
+## names its fields: the wave bot calls it too.
+func build_run(source: String, end_type: StringName, summary: Dictionary) -> Dictionary:
+	_count_gold_and_rerolls()
 	var run := {
-		"source": "player",
+		"source": source,
 		"version": GameConfig.game_version,
 		"recorded_at": Time.get_datetime_string_from_system(true),
 		"seed": int(summary.get("run_seed", 0)),
@@ -378,12 +414,10 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		"hero_taken_by": _taken_by["hero_taken_by"],
 		"run_seconds": snappedf(float(summary.get("run_elapsed", 0.0)), 0.1),
 		"game_seconds": get_game_seconds(),
-		"waves": waves,
+		"waves": get_waves(),
 	}
 	run.merge(_by_card)
-	_fit_for_server(run)
-	if upload.queue(run):
-		upload.flush()
+	return run
 
 
 ## The server drops a run over its size limit, so a very long one gives up the detail of its rows.
