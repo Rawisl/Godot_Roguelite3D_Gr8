@@ -2186,16 +2186,16 @@ height = 3.7
 radius = 1.5
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_aypsh"]
-height = 1.6
-radius = 1.0
+height = 1.9
+radius = 1.2
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_j8iue"]
-height = 1.6
-radius = 1.0
+height = 1.9
+radius = 1.2
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_vnbku"]
-height = 1.6
-radius = 1.0
+height = 1.9
+radius = 1.2
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_wfrj6"]
 material = ExtResource("12_hm71y")
@@ -4582,15 +4582,15 @@ shape = SubResource("CylinderShape3D_m56fx")
 collision_mask = 0
 
 [node name="LampPost1" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1401616050]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.453773, 0.8, 13.392752)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.453773, 0.95, 13.392752)
 shape = SubResource("CylinderShape3D_aypsh")
 
 [node name="LampPost2" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1674092707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.392752, 0.8, 17.453773)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.392752, 0.95, 17.453773)
 shape = SubResource("CylinderShape3D_j8iue")
 
 [node name="LampPost3" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=979197686]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.603611, 0.8, -14.433298)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.603611, 0.95, -14.433298)
 shape = SubResource("CylinderShape3D_vnbku")
 
 [node name="Barrier" parent="NavigationRegion3D/Geometry" unique_id=1699724659 instance=ExtResource("10_hpw1c")]

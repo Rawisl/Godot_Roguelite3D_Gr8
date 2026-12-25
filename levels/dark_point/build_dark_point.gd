@@ -102,8 +102,8 @@ const ALTAR_WATCH := 9.5
 ## The soul lamps, in the other three openings, by place on the map and the lanes each lights: a lamp there reaches the
 ## lanes on both sides of it. The altar has the fourth opening, so lanes 1 and 2 share none.
 const LAMPS: Dictionary[Vector2, Array] = {Vector2(22, 37.5): [2, 3], Vector2(22, 127.5): [3, 4], Vector2(22, 221): [4, 1]}
-const LAMP_RADIUS := 1.0
-const LAMP_HEIGHT := 1.6
+const LAMP_RADIUS := 1.2
+const LAMP_HEIGHT := 1.9
 ## Ground kept open where the crossway passes that opening: its middle and radius.
 const CLEARING := Vector2(33, -49)
 const CLEARING_RADIUS := 7.0
