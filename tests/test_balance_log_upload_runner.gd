@@ -45,6 +45,7 @@ func _ready() -> void:
 	await test_guest_failure_keeps_the_run()
 	await test_queue_keeps_the_newest()
 	await test_run_queued_while_sending_stays()
+	await test_run_sent_after_the_scene_is_gone()
 	await test_signed_in_run_goes_out()
 	await test_failure_keeps_the_run()
 	await test_runs_wait_for_their_account()
@@ -194,6 +195,22 @@ func test_run_queued_while_sending_stays() -> void:
 		await get_tree().process_frame
 	assert_true(_auth.posts.size() == 1 and upload.pending_count() == 1,
 		"A run queued while sending is kept for the next send")
+
+
+## The run scene, and the recorder that holds the upload with it, is freed right after the run ends.
+func test_run_sent_after_the_scene_is_gone() -> void:
+	_reset("")
+	var upload := _upload()
+	upload.queue(_run(30))
+	upload.flush()  # waits on the fake request
+	upload = null
+	var next_run := _upload()
+	assert_true(await next_run.flush() == 0, "The next run's recorder sends nothing while the last one is still sending")
+	for i in 3:
+		await get_tree().process_frame
+	assert_true(_auth.posts.size() == 1 and next_run.pending_count() == 0, "The run leaves the queue although its recorder is gone")
+	await next_run.flush()
+	assert_true(_auth.posts.size() == 1, "So it goes out only once")
 
 
 func test_signed_in_run_goes_out() -> void:
