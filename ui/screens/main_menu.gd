@@ -5,6 +5,7 @@ const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
+const SMITHY_UNLOCKED_SCENE := preload("res://ui/screens/smithy_unlocked_dialog.tscn")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 ## Loaded when the shop opens, not with the menu: a constant would keep the shop and its 6 MB
@@ -141,6 +142,15 @@ func _ready() -> void:
 		_open_shop(true)
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
+	if SaveManager.has_smithy_news():
+		_tell_smithy_news()
+
+## The first menu after the campaign was won.
+func _tell_smithy_news() -> void:
+	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog()):
+		await get_tree().process_frame
+	if is_inside_tree() and ScreenManager.open_dialog(SMITHY_UNLOCKED_SCENE.instantiate()):
+		SaveManager.mark_smithy_news_read()
 
 func _bind_rows(rows: Array[TEXT_BUTTON], step: float) -> void:
 	for i in range(rows.size()):
