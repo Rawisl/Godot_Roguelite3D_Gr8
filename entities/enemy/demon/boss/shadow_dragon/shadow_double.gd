@@ -11,6 +11,8 @@ const THERE := 0.5
 const AWAY := 1.3
 ## How fast it turns to the commander while it stands.
 const TURN_PACE := 5.0
+## Share of its reach it has to be inside before the others may push it back.
+const CLOSE_ENOUGH := 0.95
 const STAIN := preload("res://entities/enemy/demon/boss/shadow_dragon/shadow_stain.tscn")
 ## Game seconds it takes to come up, and stands after that before it goes on or bites.
 const RISE_TIME := 0.32
@@ -108,7 +110,7 @@ func _move_speed() -> float:
 ## To its place, parting from whoever comes too near on the way.
 func _walk(who: Node3D, delta: float) -> void:
 	var goal := layer.pack.goal_of(self)
-	var push := layer.pack.push_on(self) * layer.own().pack_push
+	var push := _push_past(who) * layer.own().pack_push
 	var left := Vector2(goal.x - global_position.x, goal.z - global_position.z).length()
 	_stands = left < (AWAY if _stands else THERE) and push.length() < 0.35
 	if _stands:
@@ -124,6 +126,16 @@ func _walk(who: Node3D, delta: float) -> void:
 	_move_towards_direction(way)
 	velocity *= TimeManager.arena_scale_for(self)
 	move_and_slide()
+
+
+## How the others push it. Out of reach of the commander they may only push it aside, never back: where the way in is
+## narrow it would come to rest between them, too far off to bite.
+func _push_past(who: Node3D) -> Vector3:
+	var push := layer.pack.push_on(self)
+	var off := (global_position - who.global_position) * Vector3(1.0, 0.0, 1.0)
+	if off.length() <= layer.own().attack_range * CLOSE_ENOUGH:
+		return push
+	return push - off.normalized() * maxf(push.dot(off.normalized()), 0.0)
 
 
 func _turn_to(who: Node3D, delta: float) -> void:
