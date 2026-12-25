@@ -465,3 +465,33 @@ Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. 
 
 ### Số liệu
 - Bot campaign 3 seed: thắng cả 3, 8.8-9.9 phút, cấp 42-43 (trước đổi 8.5-10.2 phút, cấp 42-43). Đánh thường chiếm 39-57% damage của chỉ huy, skill phần còn lại.
+
+## 2026-12-25: campaign map 1 về chỉ số gốc
+
+### Lý do
+- Campaign đang có quân yếu hơn và nhiều gold hơn các chế độ khác; bot gần như không mất máu thành (còn 94-95% cuối map).
+
+### Thay đổi (`data/config/game_modes/campaign.tres`)
+| Tham số | Cũ | Mới |
+| --- | --- | --- |
+| `gold_mult` | 1.4 | 1 (bỏ dòng, dùng mặc định) |
+| `enemy_hp_mult` | 0.7 | 1 |
+| `damage_to_commander_mult`, `damage_to_fortress_mult` | 0.5 / 0.5 | 1 / 1 |
+| `grunt_speed_mult` | 0.9 | 1 |
+| `speed_cap_over_grunt` | 1.1 | 0 (không giới hạn) |
+
+- Giữ nguyên `prestige_mult` = 0.4 và `commander_fall_cost_pct` = 0.05.
+
+### Số liệu
+- Bot, chơi tới wave 18, trước 3 seed, sau 6 seed:
+
+| | Trước | Sau | Mục tiêu |
+| --- | --- | --- | --- |
+| Số phút (x1) | 8.8-9.9 | 10.4-11.1 | 12 cho người chơi |
+| Máu thành sau wave 6 | 100% | 93-95% | 85-100% |
+| Máu thành sau wave 12 | 95% | 73-88% | 65-90% |
+| Máu thành cuối map | 94-95% | 54-86%, trung vị 60% | 40-75% |
+| Gold cả map | 28000-31000 | 19800-21300 | |
+| Cấp cuối map | 42-43 | 42-43 | |
+
+- Bot vẫn thắng cả 6 run. Bot chơi gần tối đa nên tỉ lệ thắng của người chơi sẽ thấp hơn; chưa có số của người chơi thật.
