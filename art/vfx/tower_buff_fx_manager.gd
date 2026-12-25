@@ -1,8 +1,8 @@
 class_name TowerBuffFxManager
 extends Node
 ## Ground rings under the towers that a tower card buffs: Trong thuong (purple), Ten Set (violet blue),
-## Ten Chi Diem (gold) and Cu Tien (green) under Arrow towers, Bang gia (ice blue), Phao Laser (orange) and
-## Phao Trong Truong (violet)
+## Ten Chi Diem (gold) and Cu Tien (green) under Arrow towers, Bang gia (ice blue), Phao Laser (orange),
+## Phao Trong Truong (violet) and Dan Khoi (pale grey)
 ## under Cannon towers. Each card of a type has its own radius, one outside the other. A ring appears when the card is picked or when a
 ## tower of that type is built, and flashes once on the pick. The ring is a child of its tower, so
 ## it goes away with it. Nothing is added to the tower scenes.
@@ -15,12 +15,14 @@ const RING_MATERIALS := {
 	TowerCards.MARK: preload("res://art/materials/tower_buff_mark.tres"),
 	TowerCards.GIANT: preload("res://art/materials/tower_buff_giant.tres"),
 	TowerCards.GRAVITY: preload("res://art/materials/tower_buff_gravity.tres"),
+	TowerCards.SMOKE: preload("res://art/materials/tower_buff_smoke.tres"),
 }
 ## Tower type each card buffs.
 const CARD_TOWER := {
 	TowerCards.WOUND: &"arrow", TowerCards.CHAIN: &"arrow",
 	TowerCards.MARK: &"arrow", TowerCards.GIANT: &"arrow",
 	TowerCards.FROST: &"cannon", TowerCards.LASER: &"cannon", TowerCards.GRAVITY: &"cannon",
+	TowerCards.SMOKE: &"cannon",
 }
 ## Metres between the rings of two cards under one tower.
 const RING_GAP := 0.35

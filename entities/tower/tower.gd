@@ -7,14 +7,16 @@ signal shot_started(target: Node3D)
 signal shot_released(muzzle_pos: Vector3, target: Node3D)
 ## Emitted on the first level application and whenever the model tier changes.
 signal model_tier_changed(tier: int)
-## Ten Set: lightning ran along these enemies, starting from the one the arrow hit.
+## Loi Tien: lightning ran along these enemies, starting from the one the arrow hit.
 signal chain_struck(points: PackedVector3Array)
 ## Phao Laser: a beam left from for the enemy at to.
 signal laser_fired(from: Vector3, to: Vector3)
 ## Ten Chi Diem: an arrow marked e for the commander.
 signal enemy_marked(e: Enemy)
-## Cu Tien: a giant arrow, size times the normal one, hit something at pos.
-signal giant_struck(pos: Vector3, size: float)
+## Loi Tien: e now has this many zaps on it; stunned when they were enough.
+signal enemy_shocked(e: Enemy, stacks: int, stunned: bool)
+## Cu Tien: a giant arrow landed at pos and threw back the enemies within radius.
+signal giant_struck(pos: Vector3, radius: float)
 
 ## Melee attackers walk this close to their attack position before swinging (read by Enemy),
 ## so a unit does not stop short and block the way to the positions next to it.
@@ -61,10 +63,14 @@ var _shot_target: Enemy = null
 ## Shots since the last giant arrow, and the range multiplier while the next shot is one.
 var _shots_since_giant: int = 0
 var _reach_mult: float = 1.0
+## Laser shots since the last one that left a hole (Phao Laser card).
+var _shots_since_hole: int = 0
 ## True between the first and the last arrow of a volley: the ones after the first are never giant.
 var _in_volley: bool = false
 ## Time left before a gravity shell takes the place of a shot (Phao Trong Truong card); below 0 once due.
 var _gravity_t: float = 0.0
+## The same for the smoke shell (Dan Khoi).
+var _smoke_t: float = 0.0
 ## Volley in progress: arrows already fired, the targets they took, and the seeded picker for the rest.
 var _volley_fired: int = 0
 var _volley_targets: Array[Enemy] = []
@@ -303,6 +309,7 @@ func _physics_process(delta: float) -> void:
 		_cooldown -= delta * get_fire_rate_mult()
 	if data.id == &"cannon":
 		_gravity_t = maxf(_gravity_t - delta * get_fire_rate_mult(), -_shot_wait())
+		_smoke_t = maxf(_smoke_t - delta * get_fire_rate_mult(), -_shot_wait())
 	status.tick(delta)
 	if _fire_slow_mark != null:
 		_fire_slow_mark.visible = _is_fire_slowed()
@@ -360,6 +367,11 @@ func _pick_target() -> Enemy:
 	_refresh_giant()
 	if laser_level > 0:
 		return _pick_toughest()
+	if giant_mult > 0.0:
+		var crowded := _pick_crowded(TowerCards.giant_value(&"radius", _arrow_card(TowerCards.GIANT)), true)
+		if crowded != null:
+			_set_immune_blocked(false)
+			return crowded
 	var picker := _TargetPicker.new()
 	for e in _overlapping_enemies():
 		_consider(e, picker)
@@ -395,10 +407,10 @@ func _shot_gap() -> float:
 	return 1.0 / (_lv.fire_rate * (1.0 + (TowerCards.mark_value(&"fire_rate_bonus", card) if card > 0 else 0.0)))
 
 ## Damage of the next shot before the tower's dealt multiplier.
-func _shot_damage(size: float) -> int:
+func _shot_damage() -> int:
 	var card := _arrow_card(TowerCards.MARK)
 	var kept := 1.0 - (TowerCards.mark_value(&"arrow_damage_cut", card) if card > 0 else 0.0)
-	return maxi(1, roundi(float(_lv.damage) * kept * size))
+	return maxi(1, roundi(float(_lv.damage) * kept))
 
 ## The laser's target: the enemy with the most HP left anywhere on the field, the nearest one on a tie.
 func _pick_toughest() -> Enemy:
@@ -597,7 +609,7 @@ func _release_shot() -> void:
 				_cooldown = 0.0  # nothing left to hit; the shot is not spent
 			_end_volley()
 			return
-	if _throw_gravity():
+	if _throw_gravity() or _throw_smoke():
 		_release_t = -1.0
 		_shot_target = null
 		return
@@ -617,7 +629,7 @@ func _release_shot() -> void:
 	# Only the first arrow of a volley can be the giant one.
 	var giant := _volley_fired == 0 and giant_mult > 0.0
 	var size := giant_mult if giant else 1.0
-	p.fire(from, _shot_target, _shot_damage(size), data.projectile_speed, self)
+	p.fire(from, _shot_target, _shot_damage(), data.projectile_speed, self)
 	if giant and p is ArrowProjectile:
 		(p as ArrowProjectile).set_size(size)
 	if _volley_fired == 0:
@@ -641,7 +653,7 @@ func _end_volley() -> void:
 	_in_volley = false
 	_refresh_giant()
 
-## Phao Laser: one heavy hit that sets the target on fire and leaves a burning hole under it.
+## Phao Laser: a hit that sets the target on fire; every few shots it also leaves a burning hole under it.
 func _fire_laser(e: Enemy) -> void:
 	var from := _shot_origin()
 	var at := e.global_position
@@ -652,16 +664,15 @@ func _fire_laser(e: Enemy) -> void:
 	var burn := float(_lv.damage) * TowerCards.laser_value(&"burn_pct", laser_level)
 	if not info.immune and is_instance_valid(e) and not e.is_dead:
 		LaserHole.ignite(e, burn, get_dealt_mult(), self)
-		var frost := TowerCards.frost_pct(TowerCards.card_level(get_tree(), TowerCards.FROST))
-		if frost > 0.0:
-			e.apply_slow(frost, TowerCards.FROST_DURATION, -1, TowerCards.SLOW_SOURCE_FROST_CARD)
+		TowerCards.apply_frost(e, TowerCards.card_level(get_tree(), TowerCards.FROST))
+	_shots_since_hole += 1
+	if _shots_since_hole < int(TowerCards.laser_value(&"hole_every", laser_level)):
+		return
+	_shots_since_hole = 0
 	var hole := LaserHole.new()
 	hole.setup(TowerCards.laser_value(&"hole_radius", laser_level), burn, get_dealt_mult(), self)
 	# Beside the shells, so it outlives a tower that falls.
-	var holder: Node = _get_pool()
-	if holder == null:
-		holder = get_parent()
-	holder.add_child(hole)
+	_shot_holder().add_child(hole)
 	# Under a flying target the hole is on the ground.
 	hole.global_position = Vector3(at.x, 0.0 if e.data != null and e.data.is_flying else at.y, at.z)
 
@@ -678,7 +689,7 @@ func _throw_gravity() -> bool:
 	if card <= 0:
 		return false
 	var radius := TowerCards.gravity_value(&"radius", card)
-	var e := _pick_crowded(radius)
+	var e := _pick_crowded(radius, false)
 	if e == null:
 		return false
 	# The time it waited for the shot counts, so it stays one every interval on average.
@@ -690,17 +701,44 @@ func _throw_gravity() -> bool:
 			float(_lv.damage) * TowerCards.gravity_value(&"damage_mult", card), get_dealt_mult(), radius,
 			TowerCards.gravity_value(&"pull_speed", card), self)
 	# Beside the shells, so it outlives a tower that falls.
-	var holder: Node = _get_pool()
-	if holder == null:
-		holder = get_parent()
-	holder.add_child(shot)
+	_shot_holder().add_child(shot)
 	EventBus.sfx_requested.emit(&"tower_cannon_shot", from, -1)
 	return true
 
-## The ground enemy in the shells' range with the most others within radius of it, the nearest on a tie.
-func _pick_crowded(radius: float) -> Enemy:
+## Dan Khoi: when one is due, a smoke shell leaves instead of this shell or laser, at the thickest group that
+## stands in no smoke yet. False when the tower shoots as usual.
+func _throw_smoke() -> bool:
+	if data.id != &"cannon" or _smoke_t > 0.0:
+		return false
+	var card := TowerCards.card_level(get_tree(), TowerCards.SMOKE)
+	if card <= 0:
+		return false
+	var e := _pick_crowded(TowerCards.smoke_value(&"radius", card), false)
+	if e == null or SmokeShot.covers(get_tree(), e.global_position):
+		return false
+	_smoke_t += TowerCards.smoke_value(&"interval", card)
+	var from := _shot_origin()
+	shot_released.emit(from, e)
+	var shot := SmokeShot.new()
+	shot.setup(from, CannonProjectile.predict_landing(from, e, data.projectile_speed), data.projectile_speed, card)
+	# Beside the shells, so it outlives a tower that falls.
+	_shot_holder().add_child(shot)
+	EventBus.sfx_requested.emit(&"tower_cannon_shot", from, -1)
+	return true
+
+func _shot_holder() -> Node:
+	var pool := _get_pool()
+	return pool if pool != null else get_parent()
+
+## The enemy in range with the most others within radius of it, the nearest on a tie: one an arrow can be
+## shot at (aimed), or any on the ground for a gravity or smoke shell.
+func _pick_crowded(radius: float, aimed: bool) -> Enemy:
 	var near: Array[Enemy] = []
 	for e in _overlapping_enemies():
+		if aimed:
+			if not near.has(e) and _target_distance_sq(e) >= 0.0:
+				near.append(e)
+			continue
 		if near.has(e) or not e.can_be_targeted() or e.is_hidden_from_towers() or e.in_hazard_room \
 				or (e.data != null and e.data.is_flying):
 			continue
@@ -726,7 +764,30 @@ func _pick_crowded(radius: float) -> Enemy:
 			best_d2 = d2
 	return best
 
-## Ten Set: from the enemy an arrow hit, lightning jumps to the nearest enemy it has not struck yet.
+## Cu Tien: stuns the enemies within the card's radius of pos and throws them back, away from the tower and
+## out from the middle. The arrow alone does the damage, to the one it hit.
+func burst_giant(pos: Vector3) -> void:
+	var card := TowerCards.card_level(get_tree(), TowerCards.GIANT) if is_inside_tree() else 0
+	if card <= 0:
+		return
+	var radius := TowerCards.giant_value(&"radius", card)
+	var push := TowerCards.giant_value(&"push", card)
+	var stun := TowerCards.giant_value(&"stun", card)
+	var back := pos - global_position
+	back.y = 0.0
+	back = back.normalized()
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Enemy
+		if e == null or not e.can_be_targeted() or e.in_hazard_room or e.get_untyped_resist() <= 0.0 \
+				or e.flat_hit_distance_sq(pos) > radius * radius:
+			continue
+		var out := e.global_position - pos
+		out.y = 0.0
+		e.apply_stun_push((back + out.normalized() * 0.5).normalized() * push, stun)
+	giant_struck.emit(pos, radius)
+
+## Loi Tien: from the enemy an arrow hit, lightning jumps to the nearest enemy it has not struck yet. Each
+## one struck gets a zap (Enemy.add_shock).
 ## It does not aim, so it also reaches units a tower cannot target (stealth, the siege on the gate);
 ## only the ones nothing can hurt now are left out.
 func strike_chain(first: Enemy, arrow_damage: float) -> void:
@@ -744,7 +805,13 @@ func strike_chain(first: Enemy, arrow_damage: float) -> void:
 			break
 		struck.append(next)
 		points.append(next.global_position)
-		_hit_enemy(next, raw, next.global_position - from)
+		var info := _hit_enemy(next, raw, next.global_position - from)
+		if not info.immune and is_instance_valid(next) and not next.is_dead:
+			var stacks := next.shock_stacks
+			var stunned := next.add_shock(int(TowerCards.chain_value(&"stacks", card)),
+					TowerCards.chain_value(&"stack_duration", card), TowerCards.chain_value(&"stun", card))
+			if stunned or next.shock_stacks > stacks:
+				enemy_shocked.emit(next, next.shock_stacks, stunned)
 	if points.size() > 1:
 		chain_struck.emit(points)
 		EventBus.sfx_requested.emit(&"tower_chain_zap", points[1], -1)

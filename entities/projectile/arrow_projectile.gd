@@ -55,6 +55,7 @@ func _physics_process(delta: float) -> void:
 		if _homing:
 			_hit(target as Enemy)
 		else:
+			_burst()
 			release()
 		return
 	var dir := to_dest.normalized()
@@ -87,11 +88,15 @@ func _hit(e: Enemy) -> void:
 				&"", info.resist)
 		_apply_wound(e, info)
 		_apply_mark(e, info)
-		if _size > 1.0 and is_instance_valid(source) and source is Tower:
-			(source as Tower).giant_struck.emit(global_position, _size)
 		if is_instance_valid(source) and source is Tower:
 			(source as Tower).strike_chain(e, float(damage))
+	_burst()
 	release()
+
+## Cu Tien card: a giant arrow throws back everyone round the place it lands, also when its target is gone.
+func _burst() -> void:
+	if _size > 1.0 and is_instance_valid(source) and source is Tower:
+		(source as Tower).burst_giant(global_position)
 
 ## Trong thuong card: a tower arrow that connects makes the enemy take more damage for a while.
 func _apply_wound(e: Enemy, info: DamageInfo) -> void:

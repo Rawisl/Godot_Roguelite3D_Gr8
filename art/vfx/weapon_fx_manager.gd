@@ -2,7 +2,8 @@ class_name WeaponFxManager
 extends Node
 ## Effects the weapon effects leave on the units they hit:
 ## - Frost: icy grey mist rising off every slowed unit and a light blue tint on its body, while the
-##   slow lasts. Only the Frost weapon slows units, so slow_timer > 0 means Frost.
+##   slow lasts. Every slow looks like this but the one of a laser's burning hole (LaserHole): that one
+##   tints the body red, without mist, also when the unit is slowed by frost at the same time.
 ## - Burn: small flames on every burning unit, while the burn lasts.
 ## - Chain Lightning: a burst at the first unit hit, then a jagged violet bolt with thinner white
 ##   and yellow strands around it from each target to the next, drawn once per chain
@@ -29,6 +30,8 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 @export var frost_color_start := Color(0.85, 0.92, 1.0, 0.9)
 @export var frost_color_end := Color(0.55, 0.62, 0.7, 0.0)
 @export var frost_tint := Color(0.45, 0.75, 1.0, 0.35)
+## Body tint of a unit slowed by a burning hole.
+@export var heat_tint := Color(1.0, 0.2, 0.06, 0.4)
 
 @export_group("Burn")
 @export var fire_amount := 14
@@ -76,6 +79,7 @@ var _reduce_flash := false
 var _frost_template: CPUParticles3D
 var _fire_template: CPUParticles3D
 var _tint_material: StandardMaterial3D
+var _heat_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
 
@@ -125,9 +129,10 @@ func _process(delta: float) -> void:
 		if enemy == null:
 			continue
 		var alive := not enemy.is_dead and enemy.is_inside_tree()
-		var frozen := alive and enemy.slow_timer > 0.0
-		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_template)
-		_update_tint(enemy, frozen)
+		var slowed := alive and enemy.slow_timer > 0.0
+		var heated := slowed and enemy.has_slow(TowerCards.SLOW_SOURCE_LASER_HOLE)
+		_update_emitter(_frost, enemy, slowed and not heated, frost_amount, frost_height, _frost_template)
+		_update_tint(enemy, slowed, _heat_material if heated else _tint_material)
 		_update_emitter(_fire, enemy, alive and enemy.burn_timer > 0.0, fire_amount, fire_height, _fire_template)
 	_drop_gone(_frost)
 	_drop_gone(_fire)
@@ -153,9 +158,13 @@ func _update_emitter(map: Dictionary, enemy: Enemy, on: bool, amount: int, heigh
 	emitter.global_position = enemy.global_position + Vector3.UP * height
 
 
-# --- Frost tint ---
+# --- Frost and heat tint ---
 
-func _update_tint(enemy: Enemy, on: bool) -> void:
+func _is_tint(overlay: Material) -> bool:
+	return overlay != null and (overlay == _tint_material or overlay == _heat_material)
+
+
+func _update_tint(enemy: Enemy, on: bool, tint: Material) -> void:
 	if on:
 		var meshes: Array = _tinted.get(enemy, [])
 		if meshes.is_empty():
@@ -166,17 +175,20 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 					meshes.append(node)
 			_tinted[enemy] = meshes
 		for mesh in meshes:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == null:
-				(mesh as GeometryInstance3D).material_overlay = _tint_material
+			if not is_instance_valid(mesh):
+				continue
+			var overlay := (mesh as GeometryInstance3D).material_overlay
+			if overlay != tint and (overlay == null or _is_tint(overlay)):
+				(mesh as GeometryInstance3D).material_overlay = tint
 	elif _tinted.has(enemy):
 		for mesh in _tinted[enemy]:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+			if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 				(mesh as GeometryInstance3D).material_overlay = null
 		# Kept in the map: the hit flash can hand the tint back after the slow ended, and the next
 		# frame clears it again.
 		var any_left := false
 		for mesh in _tinted[enemy]:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+			if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 				any_left = true
 		if not any_left and enemy.slow_timer <= 0.0 and not _flash_pending(enemy):
 			_tinted.erase(enemy)
@@ -350,6 +362,9 @@ func _build_resources() -> void:
 	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
 	_tint_material.albedo_color = frost_tint
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
+	_heat_material = _tint_material.duplicate() as StandardMaterial3D
+	_heat_material.albedo_color = heat_tint
+	_heat_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 
 
 func _rising_emitter(radius: float, speed_min: float, speed_max: float, lift: float,
@@ -396,7 +411,7 @@ func has_frost(enemy: Enemy) -> bool:
 ## True while the unit wears the Frost tint. For tests.
 func has_tint(enemy: Enemy) -> bool:
 	for mesh in _tinted.get(enemy, []):
-		if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+		if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 			return true
 	return false
 

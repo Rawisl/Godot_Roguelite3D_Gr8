@@ -1,6 +1,6 @@
 class_name TowerSkillFxManager
 extends Node
-## Draws the shots of the tower cards: the lightning of Ten Set between the enemies it jumps to, and the
+## Draws the shots of the tower cards: the lightning of Loi Tien between the enemies it jumps to, and the
 ## beam of Phao Laser, the hit of a Cu Tien giant arrow and the ring under an enemy marked by Ten Chi Diem. Picks up towers as they enter the tree, like HitFxManager. Everything of a kind is
 ## one MultiMesh, and it runs on game time. The hole in the ground draws itself (LaserHole).
 
@@ -20,6 +20,9 @@ const MARK_FADE := 0.6
 @export var beam_life := 0.35
 ## Height on the enemy the lightning and the beam end at.
 @export var chest_height := 1.0
+## Height of the row of zaps over the feet, and how long it shows.
+@export var shock_height := 2.3
+@export var shock_life := 0.5
 @export var bolt_color := Color(0.6, 0.55, 1.0)
 @export var beam_color := Color(1.0, 0.55, 0.2)
 @export var giant_color := Color(0.45, 1.0, 0.78)
@@ -75,6 +78,7 @@ func _on_node_added(node: Node) -> void:
 	tower.laser_fired.connect(play_laser)
 	tower.enemy_marked.connect(show_mark)
 	tower.giant_struck.connect(play_giant_hit)
+	tower.enemy_shocked.connect(show_shock)
 
 
 func play_chain(points: PackedVector3Array) -> void:
@@ -96,12 +100,26 @@ func play_laser(from: Vector3, to: Vector3) -> void:
 				0.22, randf_range(0.3, 0.6), beam_color, 1.5, 9.0)
 
 
-func play_giant_hit(pos: Vector3, size: float) -> void:
-	_sprites.spawn(SkillSprites.KIND_BURST, pos, Vector3.ZERO, 0.7 * size, 0.3, giant_color)
-	_sprites.spawn(SkillSprites.KIND_RING, pos, Vector3.ZERO, 0.9 * size, 0.35, giant_color)
-	for i in int(3.0 * size):
+## A row of sparks over the head, one for each zap; a burst when they stun.
+func show_shock(e: Enemy, stacks: int, stunned: bool) -> void:
+	var at := e.global_position
+	if stunned:
+		_sprites.spawn(SkillSprites.KIND_BURST, at + Vector3.UP * chest_height, Vector3.ZERO, 2.4, 0.35, bolt_color)
+		_sprites.spawn(SkillSprites.KIND_RING, at + Vector3.UP * 0.1, Vector3.ZERO, 2.4, 0.35, bolt_color)
+		return
+	var camera := get_viewport().get_camera_3d()
+	var across := camera.global_basis.x if camera != null else Vector3.RIGHT
+	for i in stacks:
+		_sprites.spawn(SkillSprites.KIND_GLOW, at + Vector3.UP * shock_height + across * (float(i) - 0.5 * float(stacks - 1)) * 0.3,
+				Vector3.ZERO, 0.35, shock_life, bolt_color)
+
+
+func play_giant_hit(pos: Vector3, radius: float) -> void:
+	_sprites.spawn(SkillSprites.KIND_BURST, pos, Vector3.ZERO, radius, 0.3, giant_color)
+	_sprites.spawn(SkillSprites.KIND_RING, pos, Vector3.ZERO, 2.0 * radius, 0.35, giant_color)
+	for i in int(5.0 * radius):
 		var way := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-		_sprites.spawn(SkillSprites.KIND_SPARK, pos, way * randf_range(2.0, 5.0) + Vector3.UP * randf_range(1.0, 4.0),
+		_sprites.spawn(SkillSprites.KIND_SPARK, pos, way * randf_range(3.0, 7.0) + Vector3.UP * randf_range(1.0, 4.0),
 				0.2, randf_range(0.3, 0.5), giant_color, 1.5, 9.0)
 
 

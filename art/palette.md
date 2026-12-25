@@ -74,7 +74,7 @@ Vòng sáng trên đất quanh mỗi tower có thẻ bị động (`art/vfx/towe
 |---|---|---|---|
 | tower_buff_wound | `#A8579E` 85% alpha | Vòng thẻ Trọng thương, trên Tháp cung | `tower_buff_wound.tres` |
 | tower_buff_frost | `#7FD0F0` 85% alpha | Vòng thẻ Băng giá, trên Tháp pháo | `tower_buff_frost.tres` |
-| tower_buff_chain | `#8C80FF` 85% alpha | Vòng thẻ Tên Sét, trên Tháp cung | `tower_buff_chain.tres` |
+| tower_buff_chain | `#8C80FF` 85% alpha | Vòng thẻ Lôi Tiễn, trên Tháp cung | `tower_buff_chain.tres` |
 | tower_buff_laser | `#FF6B2E` 85% alpha | Vòng thẻ Pháo Laser, trên Tháp pháo | `tower_buff_laser.tres` |
 | tower_laser_beam | `#FF5A1F`, lõi `#FFF2D6` | Tia của Pháo Laser | `tower_laser_beam.tres` |
 | tower_laser_hole | `#FF7A26`, đáy `#140805` | Hố lửa Pháo Laser để lại | `tower_laser_hole.tres` |
@@ -84,6 +84,10 @@ Vòng sáng trên đất quanh mỗi tower có thẻ bị động (`art/vfx/towe
 | tower_buff_gravity | `#9E5CFF` 85% alpha | Vòng thẻ Pháo Trọng Trường, trên Tháp pháo | `tower_buff_gravity.tres` |
 | tower_gravity_field | `#9E5CFF`, đáy `#0F0524`, viền `#DBBDFF` | Vùng hút của đạn trọng trường | `tower_gravity_field.tres` |
 | tower_gravity_ball | `#B87AFF`, lõi `#0D051F` | Quả đạn trọng trường | `tower_gravity_ball.tres` |
+| tower_buff_smoke | `#C7C2D6` 85% alpha | Vòng thẻ Đạn Khói, trên Tháp pháo | `tower_buff_smoke.tres` |
+| tower_smoke_field | `#3B3845` | Mặt đất dưới đám khói, tan dần ra mép | `tower_smoke_field.tres` |
+| tower_smoke_puff | `#4D4A59` tới `#B8B3C4` | Cụm khói của Đạn Khói | `tower_smoke_puff.tres` |
+| tower_smoke_ball | `#45424F` | Quả đạn khói lúc bay | `tower_smoke_ball.tres` |
 
 ### Hazard Trial (tháp và phòng)
 
@@ -708,7 +712,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | weapon_blade_particle | Hạt quanh lưỡi kiếm Rampage (cộng màu, billboard hạt) | `art/materials/weapon_blade_particle.tres` |
 | weapon_chain_orb | Quả cầu trắng tại đơn vị trúng Chain Lightning (màu `orb_color` ở `weapon_fx_manager.gd`) | `art/materials/weapon_chain_orb.tres` |
 | weapon_chain_line | Tia sét Chain Lightning và cung nhỏ quanh quả cầu | `art/materials/weapon_chain_line.tres` |
-| weapon_frost_tint | Lớp phủ xanh nhạt trên đơn vị bị Frost làm chậm (màu `frost_tint`) | `art/materials/weapon_frost_tint.tres` |
+| weapon_frost_tint | Lớp phủ xanh nhạt trên đơn vị bị Frost làm chậm (màu `frost_tint`); đỏ khi bị hố lửa của Pháo Laser làm chậm (màu `heat_tint`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
 | weapon_particle_add | Lửa Burn (hạt billboard, cộng màu) | `art/materials/weapon_particle_add.tres` |
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |

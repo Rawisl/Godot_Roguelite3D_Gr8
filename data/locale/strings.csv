@@ -1479,12 +1479,13 @@ bestiary.skill.blade_rain.notes,"Gọi **12 thanh kiếm nhỏ** bay lên quanh 
 bestiary.skill.tower_upgrade_arrow.notes,Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3. Mỗi cấp bắn thêm mũi tên mỗi nhịp bắn.
 bestiary.skill.tower_upgrade_cannon.notes,Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3. Đạn to hơn và nổ rộng hơn.
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
-bestiary.skill.tower_frost.notes,Mọi Tháp pháo đều được. Quân trong vụ nổ bị làm chậm 10 / 20 / 30% trong 2 giây theo cấp thẻ.
-bestiary.skill.tower_chain.notes,"Mọi Tháp cung đều được. Mỗi mũi tên trúng quân sẽ phóng sét sang 1 / 2 / 3 quân khác theo cấp thẻ, mỗi lần nhảy xa tối đa 5 m và gây 30% sát thương mũi tên. Sét giật được cả quân mà tháp không ngắm được, trừ quân đang bất tử hoặc chưa vào trận."
-bestiary.skill.tower_laser.notes,"Mọi Tháp pháo đều được. Cứ 2 giây, tháp bắn một tia vào quân nhiều máu nhất trên sân, không giới hạn tầm và trúng cả quân bay. Tia gây 200 / 250 / 300% sát thương tháp, thiêu đốt thêm 80 / 90 / 100% trong 3 giây và để lại hố lửa bán kính 1.5 / 1.75 / 2 m trong 3 giây, quân đứng trong hố cũng bị thiêu đốt. Quân bị nhiều tháp đốt cùng lúc thì mỗi tháp thêm góp một nửa sức đốt. Thẻ Băng giá làm chậm quân trúng tia."
-bestiary.skill.tower_mark.notes,"Mọi Tháp cung đều được. Mũi tên giảm 70% sát thương, tốc độ bắn tăng 20%. Mỗi mũi tên trúng quân làm quân đó chịu thêm 30% sát thương từ chỉ huy, cộng dồn tối đa 120%, kéo dài 5 giây và tính lại từ đầu khi trúng tên mới. Vòng vàng dưới chân quân cho biết số tầng. Thẻ chỉ có một cấp."
-bestiary.skill.tower_giant.notes,"Mọi Tháp cung đều được. Cứ 10 / 7 / 5 phát bắn theo cấp thẻ, phát đó là một mũi tên to gấp 2 / 3 / 5 lần, sát thương cũng gấp 2 / 3 / 5 lần và tầm bắn xa gấp 1.5 lần."
+bestiary.skill.tower_frost.notes,"Mọi Tháp pháo đều được. Quân trong vụ nổ bị làm chậm 10 / 20 / 30% trong 2 giây theo cấp thẻ, và nhận ít hơn 25% hồi máu trong lúc đó. Hồi máu của trùm không bị giảm."
+bestiary.skill.tower_chain.notes,"Mọi Tháp cung đều được. Mỗi mũi tên trúng quân sẽ phóng sét sang 1 / 2 / 3 quân khác theo cấp thẻ, mỗi lần nhảy xa tối đa 5 m và gây 10% sát thương mũi tên. Mỗi lần giật cộng một điện tích, giữ được 4 giây và tính lại từ đầu khi bị giật tiếp; đủ 5 điện tích thì quân đó choáng 1 giây. Trùm không bị choáng. Sét giật được cả quân mà tháp không ngắm được, trừ quân đang bất tử hoặc chưa vào trận."
+bestiary.skill.tower_laser.notes,"Mọi Tháp pháo đều được. Cứ 2 giây, tháp bắn một tia vào quân nhiều máu nhất trên sân, không giới hạn tầm và trúng cả quân bay. Tia gây 120 / 135 / 150% sát thương tháp và thiêu đốt thêm 50 / 65 / 80% trong 5 giây. Cứ phát thứ ba lại để lại hố lửa bán kính 2 / 2.5 / 3 m trong 6 / 7 / 8 giây: quân đứng trong hố bị làm chậm 20 / 30 / 40%, bị thiêu đốt và nhận ít hơn 50% hồi máu (trừ trùm). Quân bị nhiều tháp đốt cùng lúc thì mỗi tháp thêm góp một nửa sức đốt. Thẻ Băng giá làm chậm và giảm hồi máu quân trúng tia."
+bestiary.skill.tower_mark.notes,"Mọi Tháp cung đều được. Mũi tên giảm 70% sát thương, tốc độ bắn tăng 10%. Mỗi mũi tên trúng quân làm quân đó chịu thêm 20% sát thương từ chỉ huy, cộng dồn tối đa 80%, kéo dài 5 giây và tính lại từ đầu khi trúng tên mới. Vòng vàng dưới chân quân cho biết số tầng. Thẻ chỉ có một cấp."
+bestiary.skill.tower_giant.notes,"Mọi Tháp cung đều được. Cứ 10 / 7 / 5 phát bắn theo cấp thẻ, phát đó là một mũi tên to gấp 2 / 3 / 5 lần, tầm bắn xa gấp 1.5 lần, nhắm vào chỗ quân đứng đông nhất. Mũi tên gây sát thương thường lên quân trúng tên, đồng thời hất văng mọi quân trong bán kính 2.5 / 3 / 3.5 m ra xa 3 / 3.5 / 4 m và làm choáng 0.4 / 0.6 / 0.8 giây. Trùm không bị choáng hay đẩy; quân vừa hết choáng miễn nhiễm trong 3 giây."
 bestiary.skill.tower_gravity.notes,"Mọi Tháp pháo đều được. Cứ khoảng 5 giây, một phát bắn của tháp được thay bằng đạn trọng trường, ném vào chỗ quân đứng đông nhất trong tầm. Đạn không nổ mà mở vùng hút bán kính 2.5 m trong 1.5 giây, kéo quân vào giữa và gây tổng cộng 100% sát thương tháp lên mỗi quân đứng trong đó. Trùm và quân không bị đẩy lùi vẫn chịu sát thương nhưng không bị kéo. Thẻ chỉ có một cấp."
+bestiary.skill.tower_smoke.notes,"Mọi Tháp pháo đều được. Cứ khoảng 6 giây, một phát bắn của tháp được thay bằng đạn khói, ném vào chỗ quân đứng đông nhất trong tầm mà chưa có khói. Đạn không gây sát thương mà để lại đám khói bán kính 3 m trong 4 giây: quân đứng trong khói gây ít hơn 25% sát thương lên chỉ huy, tháp và thành. Trùm chỉ bị giảm một nửa mức đó. Quân thường trong khói còn nhận ít hơn 25% hồi máu. Nhiều đám khói không cộng dồn. Thẻ chỉ có một cấp."
 bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
 bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 250 vàng, hết lượt thì mất."
 bestiary.currency.gold.sources,"Diệt quái, thử thách Hazard và bán công trình."
@@ -1649,17 +1650,19 @@ skill.tower_upgrade_cannon.desc,"Nâng một Tháp pháo ngẫu nhiên lên mộ
 skill.tower_wound.name,Trọng thương
 skill.tower_wound.desc,"Mũi tên của Tháp cung khiến quân địch chịu thêm sát thương trong một khoảng ngắn. Không cộng dồn."
 skill.tower_frost.name,Băng giá
-skill.tower_frost.desc,"Vụ nổ của Tháp pháo làm chậm quân địch trong một khoảng ngắn."
-skill.tower_chain.name,Tên Sét
-skill.tower_chain.desc,"Mũi tên của Tháp cung phóng sét lan sang quân địch đứng gần."
+skill.tower_frost.desc,"Vụ nổ của Tháp pháo làm chậm và giảm hồi máu của quân địch trong một khoảng ngắn."
+skill.tower_chain.name,Lôi Tiễn
+skill.tower_chain.desc,"Mũi tên của Tháp cung phóng sét yếu lan sang quân địch đứng gần. Bị giật đủ 5 lần thì choáng."
 skill.tower_laser.name,Pháo Laser
-skill.tower_laser.desc,"Tháp pháo thôi bắn đạn, chuyển sang bắn tia laser vào quân trâu nhất toàn sân, thiêu đốt nó và để lại hố lửa."
+skill.tower_laser.desc,"Tháp pháo thôi bắn đạn, chuyển sang bắn tia laser vào quân trâu nhất toàn sân. Cứ phát thứ ba lại tạo một hố lửa, làm chậm, thiêu đốt và giảm mạnh hồi máu của quân đứng trong đó."
 skill.tower_mark.name,Tên Chỉ Điểm
 skill.tower_mark.desc,"Tháp cung bắn nhanh hơn nhưng yếu đi nhiều. Quân trúng tên chịu thêm sát thương từ chỉ huy, cộng dồn."
 skill.tower_giant.name,Cự Tiễn
-skill.tower_giant.desc,"Cứ sau vài phát bắn, Tháp cung phóng một mũi tên khổng lồ, mạnh hơn và bay xa hơn."
+skill.tower_giant.desc,"Cứ sau vài phát bắn, Tháp cung phóng một mũi tên khổng lồ vào chỗ quân địch đông nhất, hất văng và làm choáng cả đám."
 skill.tower_gravity.name,Pháo Trọng Trường
 skill.tower_gravity.desc,"Cứ vài giây, Tháp pháo đổi một phát bắn thành đạn trọng trường, hút quân địch xung quanh dồn vào một chỗ."
+skill.tower_smoke.name,Đạn Khói
+skill.tower_smoke.desc,"Cứ vài giây, Tháp pháo đổi một phát bắn thành đạn khói. Quân địch đứng trong khói đánh yếu đi và hồi máu kém hơn."
 reward.level.random_tower,Nâng 1 tháp ngẫu nhiên
 reward.price,{value} vàng
 reward.price.free,Miễn phí

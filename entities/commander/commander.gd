@@ -2572,6 +2572,8 @@ func take_damage(damage_input: Variant) -> void:
 		return
 
 	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_commander_mult)
+	if not info.is_true and amount > 0 and is_instance_valid(info.source) and info.source is Enemy:
+		amount = maxi(1, roundi(float(amount) * (info.source as Enemy).get_weaken_mult()))
 	var final_amount: int = amount
 	if not info.is_true and stats != null and amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0

@@ -15,7 +15,10 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 tower_type = &"arrow"
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage_pct": PackedFloat32Array(0.3, 0.3, 0.3),
+&"damage_pct": PackedFloat32Array(0.1, 0.1, 0.1),
 &"jump_range": PackedFloat32Array(5, 5, 5),
-&"jumps": PackedFloat32Array(1, 2, 3)
+&"jumps": PackedFloat32Array(1, 2, 3),
+&"stack_duration": PackedFloat32Array(4, 4, 4),
+&"stacks": PackedFloat32Array(5, 5, 5),
+&"stun": PackedFloat32Array(1, 1, 1)
 })

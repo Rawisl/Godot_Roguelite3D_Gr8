@@ -185,7 +185,8 @@ func _near_spot() -> Vector3:
 func clear_enemies() -> void:
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		node.queue_free()
-	for node in get_tree().get_nodes_in_group(LaserHole.GROUP) + get_tree().get_nodes_in_group(GravityShot.GROUP):
+	for node in get_tree().get_nodes_in_group(LaserHole.GROUP) + get_tree().get_nodes_in_group(GravityShot.GROUP) \
+			+ get_tree().get_nodes_in_group(SmokeShot.GROUP):
 		node.queue_free()
 	for node in get_tree().get_nodes_in_group(&"projectile_pool"):
 		(node as ProjectilePool).release_all()

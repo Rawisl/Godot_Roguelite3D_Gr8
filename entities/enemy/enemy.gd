@@ -127,6 +127,14 @@ var wound_timer: float = 0.0
 ## Extra damage taken from the commander only (Ten Chi Diem card), and the time left of it.
 var mark_pct: float = 0.0
 var mark_timer: float = 0.0
+## Zaps of the Loi Tien card on this unit, and the game seconds they last without a new one.
+var shock_stacks: int = 0
+var shock_timer: float = 0.0
+## Share of its own damage the unit loses (the Dan Khoi cloud), and the game seconds left.
+var weaken_pct: float = 0.0
+var weaken_timer: float = 0.0
+## Healing cuts by source: {"pct", "left" (game seconds)}. Only the strongest counts.
+var _heal_cuts: Dictionary[StringName, Dictionary] = {}
 ## Game seconds a ward still keeps every effect off this unit (a Ward Bearer near it renews it): no slow,
 ## burn, wound, stun, freeze, pull, push or taunt. Damage lands as usual.
 var effect_ward_left: float = 0.0
@@ -1790,6 +1798,12 @@ func _shake_off_effects() -> void:
 	wound_pct = 0.0
 	mark_timer = 0.0
 	mark_pct = 0.0
+	shock_timer = 0.0
+	shock_stacks = 0
+	weaken_timer = 0.0
+	weaken_pct = 0.0
+	_heal_cuts.clear()
+	_refresh_heal_cut()
 	burn_timer = 0.0
 	_laser_fires.clear()
 	stagger_timer = 0.0
@@ -1822,6 +1836,11 @@ func get_slow_factor() -> float:
 	return 1.0 - slow_total(_slows)
 
 
+## True while the slow of this source is on the unit.
+func has_slow(source: StringName) -> bool:
+	return _slows.has(source)
+
+
 static func slow_total(slows: Dictionary) -> float:
 	var pcts: Array[float] = []
 	for entry in slows.values():
@@ -1852,6 +1871,55 @@ func apply_commander_mark(step: float, cap: float, duration: float) -> bool:
 		return false
 	mark_pct = minf(mark_pct + step, cap)
 	mark_timer = duration
+	return true
+
+
+## The unit deals pct less damage for duration game seconds. A new one only refreshes it, it never adds up.
+func apply_weaken(pct: float, duration: float) -> bool:
+	if is_dead or spawn_grace or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	weaken_pct = minf(pct, 1.0)
+	weaken_timer = duration
+	return true
+
+
+## Multiplies what this unit's hits deal to the commander, the towers and the Fortress. Read when the hit
+## lands, by whoever takes it.
+func get_weaken_mult() -> float:
+	return 1.0 - weaken_pct
+
+
+## The unit gets pct less from every heal for duration game seconds. Sources never add up: the strongest
+## one counts, and a weaker one takes over when it ends first. Bosses heal by their own rules and are left out.
+func apply_heal_cut(pct: float, duration: float, source: StringName) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	_heal_cuts[source] = {"pct": minf(pct, 1.0), "left": duration}
+	_refresh_heal_cut()
+	return true
+
+
+func _refresh_heal_cut() -> void:
+	var cut := 0.0
+	for entry: Dictionary in _heal_cuts.values():
+		cut = maxf(cut, entry["pct"])
+	health.heal_taken_mult = 1.0 - cut
+
+
+## One more zap on the unit, which starts their time over; at limit zaps it is stunned and they start
+## from nothing. None is added while the unit cannot be stunned (a boss, or just after a stun). Returns
+## whether this one stunned it.
+func add_shock(limit: int, duration: float, stun: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() \
+			or stun_immunity_timer > 0.0 or limit <= 0 or duration <= 0.0:
+		return false
+	shock_stacks = mini(shock_stacks + 1, limit)
+	shock_timer = duration
+	# Refused in the middle of a charge or a leap: the zaps stay for the next one.
+	if shock_stacks < limit or not apply_stun(stun):
+		return false
+	shock_stacks = 0
+	shock_timer = 0.0
 	return true
 
 
@@ -1932,6 +2000,20 @@ func _tick_status(delta: float) -> void:
 		mark_timer = maxf(0.0, mark_timer - delta)
 		if mark_timer == 0.0:
 			mark_pct = 0.0
+	if shock_timer > 0.0:
+		shock_timer = maxf(0.0, shock_timer - delta)
+		if shock_timer == 0.0:
+			shock_stacks = 0
+	if weaken_timer > 0.0:
+		weaken_timer = maxf(0.0, weaken_timer - delta)
+		if weaken_timer == 0.0:
+			weaken_pct = 0.0
+	if not _heal_cuts.is_empty():
+		for source: StringName in _heal_cuts.keys():
+			_heal_cuts[source]["left"] -= delta
+			if _heal_cuts[source]["left"] <= 0.0:
+				_heal_cuts.erase(source)
+		_refresh_heal_cut()
 	if burn_timer > 0.0:
 		var step := minf(delta, burn_timer)
 		burn_timer -= step
@@ -3532,6 +3614,25 @@ func apply_stun(duration: float) -> bool:
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	return true
+
+
+## Throws the unit back: a stun (apply_stun, with its cap and cool-down) that also slides it by offset.
+## A unit that ignores knockback is only stunned. Refused when the stun is.
+func apply_stun_push(offset: Vector3, duration: float) -> bool:
+	var stays := _ignores_knockback()
+	if not apply_stun(duration):
+		return false
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	var distance := flat.length()
+	if stays or distance <= 0.01:
+		return true
+	# The slide ends with the settle time of the stagger; a short one stops by itself before that.
+	var time := maxf(0.05, stagger_timer - GameConfig.enemy_poise_settle_time)
+	var speed := distance / time + 0.5 * KNOCKBACK_DECAY * time \
+			if distance > 0.5 * KNOCKBACK_DECAY * time * time else sqrt(2.0 * KNOCKBACK_DECAY * distance)
+	velocity.x = flat.x / distance * speed
+	velocity.z = flat.z / distance * speed
 	return true
 
 

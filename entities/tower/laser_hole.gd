@@ -1,6 +1,6 @@
 class_name LaserHole
 extends Node3D
-## The hole a cannon's laser (Phao Laser card) burns into the ground. For the card's hole_duration it sets every enemy standing in it on fire, then frees itself. The hole deals no damage of
+## The hole a cannon's laser (Phao Laser card) burns into the ground. For the card's hole_duration it slows every enemy standing in it, cuts its healing and sets it on fire, then frees itself. The hole deals no damage of
 ## its own: all of it is the burn, which a new touch of the same cannon
 ## refreshes; the fires of several cannons add up as Enemy.apply_laser_fire says. Units in the air pass.
 
@@ -9,6 +9,10 @@ const MATERIAL := preload("res://art/materials/tower_laser_hole.tres")
 ## Seconds between two looks for enemies in the hole.
 const CHECK_INTERVAL := 0.25
 const LIFT := 0.06
+## The slow is renewed on every look, so it ends this soon after the enemy leaves.
+const SLOW_TIME := 0.5
+## The hole looks fully hot until its last seconds.
+const FADE_TIME := 1.5
 
 var radius := 1.5
 var burn_total := 0.0
@@ -68,15 +72,19 @@ func tick(delta: float) -> void:
 		queue_free()
 		return
 	ShaderParams.set_param(_mesh, &"game_time", _age)
-	ShaderParams.set_param(_mesh, &"fade", 1.0 - _age / _duration)
+	ShaderParams.set_param(_mesh, &"fade", clampf((_duration - _age) / FADE_TIME, 0.0, 1.0))
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
 	_check_t += CHECK_INTERVAL
 	var tower: Node = source if is_instance_valid(source) else null
+	var slow := TowerCards.laser_now(get_tree(), &"hole_slow")
+	var heal_cut := TowerCards.laser_now(get_tree(), &"heal_cut")
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var e := node as Enemy
 		if e == null or not e.can_be_targeted() or (e.data != null and e.data.is_flying):
 			continue
 		if e.flat_hit_distance_sq(global_position) <= radius * radius:
 			ignite(e, burn_total, dealt_mult, tower, _cannon_id)
+			e.apply_slow(slow, SLOW_TIME, -1, TowerCards.SLOW_SOURCE_LASER_HOLE)
+			e.apply_heal_cut(heal_cut, SLOW_TIME, TowerCards.LASER)
