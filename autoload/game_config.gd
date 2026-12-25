@@ -360,11 +360,18 @@ extends Node
 ## Game seconds, counted from walking out through the gate.
 @export var revive_buff_duration: float = 15.0
 
+@export_group("Town Gate")
+## Game seconds the gate stays shut each time the commander has gone out of the quarter.
+@export var town_gate_cooldown: float = 5.0
+
 @export_group("Town Shop")
 @export var potion_price: int = 60
 ## Share of the commander max HP one potion gives back.
 @export var potion_heal_pct: float = 0.4
 @export var potion_max_carry: int = 3
+## Off: the teleport scroll is out of the game. The shop does not sell it, nothing hands it over or
+## teaches it, and its slot and key do nothing.
+@export var recall_scroll_enabled: bool = false
 @export var scroll_price: int = 150
 @export var scroll_max_carry: int = 3
 ## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.

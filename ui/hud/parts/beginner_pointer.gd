@@ -483,7 +483,7 @@ func _light_shop() -> void:
 		# The walk needs no clicks; a phone opens the stall with a tap.
 		_clicks.append(Rect2(Vector2.ZERO, size))
 		return
-	for item in TownSupplies.ITEMS:
+	for item in TownSupplies.items():
 		if _run.needs(item) > 0:
 			_buys.append(_rect_of(shop_panel.call(&"get_button", item, &"Buy") as Control))
 	_clicks.append_array(_buys)

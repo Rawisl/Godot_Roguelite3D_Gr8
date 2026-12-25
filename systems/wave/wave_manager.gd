@@ -1005,7 +1005,7 @@ func _can_call_next_wave() -> bool:
 
 
 ## True from the moment the latest flag is called early (cycle_clear_ratio of it died) until the
-## next flag or the boss starts. The town gate opens in that window as in PREP.
+## next flag or the boss starts.
 func is_flag_called_early() -> bool:
 	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
 

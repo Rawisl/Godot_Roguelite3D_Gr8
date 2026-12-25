@@ -1524,7 +1524,7 @@ bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không t
 bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
 bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
 bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
-bestiary.currency.shop.start_gold,Cộng vàng ngay từ đầu run để mua thuốc và cuộn ở quầy Thị trấn. Vàng không được giữ lại sang run sau.
+bestiary.currency.shop.start_gold,Cộng vàng ngay từ đầu run để mua thuốc ở quầy Thị trấn. Vàng không được giữ lại sang run sau.
 bestiary.currency.shop.start_level,Chỉ huy vào run với cấp cao hơn.
 bestiary.currency.shop.free_cards,"Vài thẻ bậc C và B đầu tiên của run không tốn vàng. Đổi bài vẫn tốn vàng."
 bestiary.currency.shop.extra_towers,Tăng số lượt đặt trụ miễn phí ở đầu mỗi run. Lượt chưa dùng sẽ mất khi đợt 1 bắt đầu.
@@ -1604,7 +1604,7 @@ panel.no_manage,Chỉ quản lý được khi chỉ huy còn sống và đang �
 hud.town.title,Cổng thành
 hud.town.enter,Vào khu chợ
 hud.town.leave,Ra trận
-hud.town.locked,Chỉ vào được khi sạch quái
+hud.town.locked,"Cổng thành vừa đóng, chờ vài giây để vào lại"
 hud.stall.shop,Cửa hàng
 hud.stall.smithy,Lò rèn
 hud.stall.open,Mở
@@ -1731,17 +1731,17 @@ tutorial.lesson.speed.how,"Bấm nút tốc độ ở góc trên bên phải đ�
 phone.tutorial.lesson.speed.how,"Chạm nút tốc độ ở góc trên bên phải để chuyển sang x2, chạm lại để về x1."
 tutorial.lesson.speed.done,tăng giảm tốc độ trận đấu và đổi góc nhìn
 tutorial.lesson.market.title,Khu chợ
-tutorial.lesson.market.desc,"Vào khu chợ trong thành, mua bình máu, cuộn giấy và sửa vũ khí ở lò rèn."
-tutorial.lesson.market.why,"Vũ khí mòn dần khi đánh và gãy nếu không sửa. Bình máu cứu cáo lúc nguy, cuộn giấy đưa cáo về thành ngay lập tức."
+tutorial.lesson.market.desc,"Vào khu chợ trong thành, mua bình máu và sửa vũ khí ở lò rèn."
+tutorial.lesson.market.why,"Vũ khí mòn dần khi đánh và gãy nếu không sửa. Bình máu cứu cáo lúc nguy."
 tutorial.lesson.market.how,Đi tới cổng thành và bấm {interact} để vào khu chợ. Đứng gần cửa hàng hoặc lò rèn rồi bấm {interact} để mở. Trong cửa hàng bấm Mua; ở lò rèn bấm Sửa để sửa vũ khí bằng Mithril.
 phone.tutorial.lesson.market.how,"Đi tới cổng thành và chạm nút Vào chợ. Đứng gần cửa hàng hoặc lò rèn, khi vòng vàng nhấp nháy quanh nó thì chạm thẳng vào nó để mở. Trong cửa hàng chạm Mua; ở lò rèn chạm Sửa để sửa vũ khí bằng Mithril."
 tutorial.lesson.market.done,"vào khu chợ, mua đồ và sửa vũ khí"
 tutorial.lesson.fortress.title,Thành & vật phẩm
-tutorial.lesson.fortress.desc,"Sửa thành khi bị phá, uống bình máu và đọc cuộn giấy để về thành."
+tutorial.lesson.fortress.desc,Sửa thành khi bị phá và uống bình máu.
 tutorial.lesson.fortress.why,Thành hết máu là thua cả ván. Cáo hết máu thì gục xuống và mất thời gian hồi sinh.
-tutorial.lesson.fortress.how,"Khi máu thành tụt, bấm {repair} để sửa thành bằng Mithril. Bấm {potion} để uống bình máu, bấm {scroll} để đọc cuộn giấy và dịch chuyển về thành."
-phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh khung nhân vật để hồi máu, chạm cuộn giấy để dịch chuyển về thành."
-tutorial.lesson.fortress.done,"sửa thành, uống bình máu và dùng cuộn giấy"
+tutorial.lesson.fortress.how,"Khi máu thành tụt, bấm {repair} để sửa thành bằng Mithril. Bấm {potion} để uống bình máu."
+phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh khung nhân vật để hồi máu."
+tutorial.lesson.fortress.done,sửa thành và uống bình máu
 hud.wave_hidden,WAVE ???
 enemy.necromancer,Necromancer
 beginner.title,Trận đầu tiên
@@ -1767,8 +1767,8 @@ beginner.attack.action,Dọn sạch đợt 1
 beginner.attack.where,Bấm chuột trái để chém.\nChỉ huy kết liễu thì nhận đủ vàng.
 phone.beginner.attack,Chạm nút kiếm để chém.\nChỉ huy kết liễu thì nhận đủ vàng.
 beginner.enter_town.action,Về khu chợ trong thành
-beginner.enter_town.where,"Giữa hai đợt, cổng thành mở.\nĐi tới cổng để vào."
-phone.beginner.enter_town,"Giữa hai đợt, cổng thành mở.\nĐi tới cổng rồi chạm nút Vào chợ."
+beginner.enter_town.where,"Cổng thành luôn mở, chỉ đóng vài giây sau khi bạn đi ra.\nĐi tới cổng để vào."
+phone.beginner.enter_town,"Cổng thành luôn mở, chỉ đóng vài giây sau khi bạn đi ra.\nĐi tới cổng rồi chạm nút Vào chợ."
 beginner.drink.action,Uống cả hai bình máu
 beginner.drink.where,Mỗi bình hồi 40% máu.\nUống được cả khi đang đánh.
 phone.beginner.drink,"Chạm vào ô bình máu.\nMỗi bình hồi 40% máu, uống được cả khi đang đánh."
@@ -1788,8 +1788,8 @@ beginner.repair.action,Sửa thành khẩn cấp
 beginner.repair.where,Dùng 1 mithril để sửa 1 phần độ bền của thành.
 phone.beginner.repair,Dùng 1 mithril để sửa 1 phần độ bền của thành.
 beginner.watch_wave2.action,Đợt 2 bắt đầu
-beginner.watch_wave2.where,Còn địch ngoài kia thì cổng thành đóng.
-phone.beginner.watch_wave2,Còn địch ngoài kia thì cổng thành đóng.
+beginner.watch_wave2.where,"Đang có địch bạn vẫn vào thành được. Mỗi lần đi ra, cổng đóng vài giây."
+phone.beginner.watch_wave2,"Đang có địch bạn vẫn vào thành được. Mỗi lần đi ra, cổng đóng vài giây."
 beginner.read_scroll.action,Dùng cuộn phép biến về
 beginner.read_scroll.where,"Cổng khóa khi đợt quái xuất hiện.\nCuộn phép biến về đưa bạn vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
 phone.beginner.read_scroll,"Cổng khóa khi đợt quái xuất hiện.\nChạm ô cuộn phép để vào thành ngay, đứng yên khi niệm.\nMẹo: ở xa thành thì dùng cuộn phép là về nhanh nhất."
@@ -1977,8 +1977,8 @@ practice.prepare.title,"Chuẩn bị cho thử thách"
 practice.prepare.body,"Chọn ít nhất một kỹ năng rồi đóng ngăn thẻ. Boss sẽ xuất hiện và kéo bạn vào Hazard.\nMua, nâng cấp và đổi thẻ đều miễn phí trong bài này."
 practice.gold.title,"+10.000 vàng"
 practice.gold.body,"Mua một vài kỹ năng ở ngăn thẻ dưới màn hình."
-practice.stock.title,"Nhận được 2 bình máu và 2 cuộn biến về"
-practice.stock.body,"Dùng bình máu để hồi phục hoặc cuộn biến về để trở lại thành khi cần."
+practice.stock.title,"Nhận được 2 bình máu"
+practice.stock.body,"Dùng bình máu để hồi phục khi cần."
 beginner.second_drink.action,"Uống bình máu thứ hai"
 beginner.second_drink.where,"Dùng thêm một bình máu để hồi đầy máu."
 phone.beginner.second_drink,"Chạm vào bình máu lần nữa để hồi đầy máu."
@@ -1996,7 +1996,7 @@ phone.beginner.close_cards,"Chạm vào thanh đang sáng để đóng ngăn th�
 practice.swap.phone,"Hãy chạm vào kỹ năng mà bạn muốn chọn.\nChạm vào 1 trong 3 kỹ năng đã chọn trước đó để thay bằng kỹ năng mới."
 practice.prepare.phone,"Chọn ít nhất một kỹ năng rồi chạm vào thanh ở dưới để đóng ngăn thẻ. Boss sẽ kéo bạn vào Hazard.\nMua, nâng cấp và đổi thẻ đều miễn phí trong bài này."
 practice.gold.phone,"Chạm vào ngăn thẻ ở cạnh dưới màn hình để mua một vài kỹ năng."
-practice.stock.phone,"Chạm vào bình máu để hồi phục hoặc cuộn biến về để trở lại thành khi cần."
+practice.stock.phone,"Chạm vào bình máu để hồi phục khi cần."
 beginner.view.action,"Chuyển góc nhìn linh hoạt"
 beginner.view.where,"Sử dụng phím {key} để đổi góc nhìn của nhân vật."
 phone.beginner.view,"Góc nhìn từ trên xuống."
@@ -2039,9 +2039,9 @@ practice.read_scroll.where,"Sử dụng cuộn biến về để trở lại th�
 practice.read_scroll.phone,"Chạm vào cuộn biến về để trở lại thành."
 practice.smithy.where,"Bấm vào lò rèn trong thành. Chọn Sửa toàn bộ để dùng Mithril khôi phục độ bền vũ khí."
 practice.smithy.phone,"Chạm vào lò rèn rồi chọn Sửa toàn bộ để khôi phục độ bền của kiếm."
-practice.buy_potions.action,"Mua hai bình máu và cuộn biến về"
+practice.buy_potions.action,"Mua hai bình máu"
 practice.buy_potions.where,"Tới cửa hàng để mua vật phẩm (Đi theo mũi tên màu vàng)"
-practice.buy_potions.phone,"Đi theo mũi tên vàng rồi chạm vào cửa hàng.\nChạm Mua để lấy hai bình máu và một cuộn biến về."
+practice.buy_potions.phone,"Đi theo mũi tên vàng rồi chạm vào cửa hàng.\nChạm Mua để lấy hai bình máu."
 practice.buy_scroll.phone,"Chạm Mua bên cạnh cuộn biến về."
 practice.card_more.action,"Mua thẻ kỹ năng chủ động"
 practice.card_more.where,"Mở ngăn thẻ ở phía dưới màn hình để mua một kỹ năng chủ động."
@@ -2110,7 +2110,7 @@ run_end.chests,Rương nhận được: {list}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
 survival.banner.title,Thử thách sinh tồn
 survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
-survival.banner.line2,Bước vào vòng ma pháp trận quanh thành hoặc dùng cuộn Biến về để dừng và giữ hệ số.
+survival.banner.line2,Bước vào vòng ma pháp trận quanh thành để dừng và giữ hệ số.
 survival.banner.line3,Chỉ có một mạng. Ngã xuống thì hệ số rơi về mốc nguyên.
 survival.multiplier,Phần thưởng x{mult}
 survival.ended,Kết thúc ở {mult}x

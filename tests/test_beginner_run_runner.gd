@@ -316,7 +316,7 @@ func _play(step: StringName) -> void:
 		S.CHARACTER:
 			_run.notice_character_read()
 		S.BUY_POTIONS, S.BUY_SCROLL, S.FULL_REPAIR:
-			for item in TownSupplies.ITEMS:
+			for item in TownSupplies.items():
 				if _run.needs(item) > 0:
 					bag.buy(item)
 		S.DRINK:
@@ -1768,8 +1768,8 @@ func test_chapter_replays() -> void:
 					continue
 				if _run.notice == &"stock":
 					_click_practice(guide._button)
-					assert_true(_run.step == S.SUPPLY_FLIGHT and guide._flight != null and bag.potions == 0 and bag.scrolls == 0, "Both rewards fly before the counts change")
-					for i in 2:
+					assert_true(_run.step == S.SUPPLY_FLIGHT and guide._flight != null and bag.potions == 0 and bag.scrolls == 0, "The potions fly before the count changes")
+					for i in guide._supply_count():
 						var slot := guide.supplies_bar.get_slot(TownSupplies.POTION if i == 0 else TownSupplies.SCROLL)
 						var target := slot.get_global_transform_with_canvas() * (slot.size * 0.5)
 						var landing := guide._flight.get_global_transform_with_canvas() * guide._flight_rect(i, 1.0).get_center()
@@ -1782,7 +1782,7 @@ func test_chapter_replays() -> void:
 					TimeManager.release_pause(TimeManager.REASON_USER)
 					await _until(func() -> bool: return _run.step != S.SUPPLY_FLIGHT)
 					supplies_at = TimeManager.pausable_real_time
-					assert_true(_run.step == S.SUPPLY_REST and bag.potions == 2 and bag.scrolls == 2 and guide._flight == null, "Both supplies arrive together")
+					assert_true(_run.step == S.SUPPLY_REST and bag.potions == 2 and bag.scrolls == 0 and guide._flight == null, "The potions arrive, with no scroll")
 					assert_true(not guide.visible and _run.get_boss_weapon().is_empty() and _wm.clock_held, "No sword or next wave on landing")
 					continue
 				if _run.step == S.FULL_REPAIR:
@@ -1828,7 +1828,7 @@ func test_chapter_replays() -> void:
 						assert_true(_pointer().shop_panel.visible, "Purchase window stays up")
 						var potion := _pointer().shop_panel.call(&"get_row", TownSupplies.POTION) as Control
 						assert_true(potion.get_node(^"%Key").visible != PhoneInput.enabled, "Only desktop practice shows keyboard hints in the shop")
-					for item in TownSupplies.ITEMS:
+					for item in TownSupplies.items():
 						if _run.needs(item) > 0:
 							var buy := _pointer().shop_panel.call(&"get_button", item, &"Buy") as Button
 							assert_true(buy != null and buy.is_visible_in_tree() and not buy.disabled, "Can buy %s" % item)
@@ -2083,7 +2083,7 @@ func test_chapter_replays() -> void:
 						assert_true(_boss().armorless and _boss().max_armor_hp == 0 and _boss().health.hp == _boss().current_core_hp, "No armor in combat practice")
 						var bar := get_tree().current_scene.find_child("BossBar", true, false)
 						assert_true(is_equal_approx(bar._core.ratio, 1.0) and bar._armor.value == 0 and not bar._layer_tag.visible, "Boss HUD shows a full bar and no armor")
-						assert_true(bag.potions == 2 and bag.scrolls == 2, "The second clear gives the supplies")
+						assert_true(bag.potions == 2 and bag.scrolls == 0, "The second clear gives the supplies")
 						boss_fell_at = TimeManager.pausable_real_time
 						_boss()._on_died()
 				_:
