@@ -51,8 +51,8 @@ func _enter() -> void:
 		_give("ChainL")
 		_give("ChainR")
 		_model.act(&"slam_both", LAND - GIVES[1]))
-	cue(LAND + 0.26, func() -> void: _model.act(&"breath", 0.36))
-	cue(LAND + 0.62, _bellow)
+	cue(LAND + 0.2, func() -> void: _model.act(&"bellow", 0.34))
+	cue(LAND + 0.54, _bellow)
 	cue(LAND + 1.2, _model.cool_down)
 
 
