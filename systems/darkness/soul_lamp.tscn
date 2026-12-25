@@ -3,22 +3,37 @@
 [ext_resource type="Script" path="res://systems/darkness/soul_lamp.gd" id="1_lamp"]
 [ext_resource type="Script" path="res://levels/dark_point/kit_pieces.gd" id="2_kit"]
 [ext_resource type="Material" path="res://art/materials/dark_point_lamp_flame.tres" id="3_flame"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/soul_lamp.tres" id="4_look"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/dark_point/soul_lamp.glb" id="5_model"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lamp_call.tres" id="6_call"]
 
 [sub_resource type="QuadMesh" id="Flame"]
-size = Vector2(2, 2.4)
+size = Vector2(2.4, 2.88)
+center_offset = Vector3(0, 1.44, 0)
+
+[sub_resource type="PlaneMesh" id="Call"]
+size = Vector2(5.6, 5.6)
 
 [node name="SoulLamp" type="Node3D" unique_id=2080226648]
 script = ExtResource("1_lamp")
+fire_look = ExtResource("4_look")
 
 [node name="Post" type="MultiMeshInstance3D" parent="." unique_id=472619590]
 script = ExtResource("2_kit")
-piece = &"ENV_06_Central_Pedestal"
-places = PackedFloat32Array(0.72, 0, 0, 0, 0.95, 0, 0, 0, 0.72, 0, 0, 0)
+kit = ExtResource("5_model")
+piece = &"ENV_23_Soul_Lamp"
+places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Flame" type="MeshInstance3D" parent="." unique_id=1062847423]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
-visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 material_override = ExtResource("3_flame")
 cast_shadow = 0
 mesh = SubResource("Flame")
+
+[node name="Call" type="MeshInstance3D" parent="." unique_id=953553138]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = ExtResource("6_call")
+cast_shadow = 0
+mesh = SubResource("Call")

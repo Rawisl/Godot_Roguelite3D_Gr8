@@ -8,6 +8,7 @@ extends Node3D
 const GROUP := &"soul_lamps"
 ## Game seconds between two looks at which lanes have units.
 const LOOK_INTERVAL := 0.25
+const CARRIED_FLAME := preload("res://systems/darkness/carried_flame.tscn")
 
 @export var data: DarknessData
 
@@ -17,6 +18,7 @@ var _lamps: Array[SoulLamp] = []
 var _busy_lanes: Dictionary[StringName, bool] = {}
 var _look_left := 0.0
 var _feed_left := 0.0
+var _flame: CarriedFlame
 
 
 func _enter_tree() -> void:
@@ -29,6 +31,8 @@ func _ready() -> void:
 		if lamp != null:
 			lamp.setup(data)
 			_lamps.append(lamp)
+	_flame = CARRIED_FLAME.instantiate() as CarriedFlame
+	add_child(_flame)
 	EventBus.run_started.connect(_reset)
 
 
@@ -44,12 +48,20 @@ func _process(delta: float) -> void:
 	var rule := DarknessRule.find(get_tree())
 	if rule == null or rule.is_lit():
 		_put_all_out()
+		for lamp in _lamps:
+			lamp.resting = true
+		_flame.trail(null, delta)
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	var hero := _find_commander()
 	if hero != null:
 		_pick_up(hero.global_position)
 		_feed(hero.global_position, delta)
+	_flame.trail(hero, delta)
+	for lamp in _lamps:
+		lamp.resting = false
+		lamp.hero_carries = hero != null and carried > 0
+		lamp.hero_near = hero != null and _flat_gap(lamp.global_position, hero.global_position) <= data.feed_reach
 	_look_left -= delta
 	if _look_left <= 0.0:
 		_look_left = LOOK_INTERVAL
@@ -116,11 +128,13 @@ func _flat_gap(a: Vector3, b: Vector3) -> float:
 
 func _carry(count: int) -> void:
 	carried = count
+	_flame.show_count(carried, data.carry_most)
 	EventBus.soul_sparks_changed.emit(carried, data.carry_most)
 
 
 func _put_all_out() -> void:
 	for lamp in _lamps:
+		lamp.hero_near = false
 		lamp.take_fire(lamp.fuel)
 
 

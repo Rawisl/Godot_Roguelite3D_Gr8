@@ -79,12 +79,10 @@ func light_tower(tower: Node3D) -> LightZone:
 	return _add_light(tower, data.tower_light)
 
 
-## Lights the ground round a soul lamp. Called by the lamp itself. Null once the whole map is lit.
+## Lights the ground round a soul lamp, which sets how far and whether it burns shells. Called by the lamp itself. Null
+## once the whole map is lit.
 func light_lamp(lamp: Node3D) -> LightZone:
-	var zone := _add_light(lamp, data.lamp_light)
-	if zone != null:
-		zone.burns_shells = true
-	return zone
+	return _add_light(lamp, data.lamp_rest)
 
 
 ## Holds the commander's light down to a radius for some game seconds. Nothing on a map that is lit.

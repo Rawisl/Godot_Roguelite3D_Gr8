@@ -13,16 +13,25 @@ extends Resource
 @export_group("Dark shell")
 ## Damage the shell of a demon takes, as a share of its max HP.
 @export var shell_share: float = 0.3
+## Game seconds a demon stands still when the light of a lamp burns its shell off.
+@export var shell_flinch: float = 0.4
 
 @export_group("Soul lamps")
-## Metres a burning lamp lights around itself. Its light burns the shells off.
-@export var lamp_light: float = 20.0
+## Metres a full lamp lights around itself, and the little flame of one without fire. Between them the light follows
+## the fire left. Only a fed lamp burns shells off.
+@export var lamp_light: float = 24.0
+@export var lamp_rest: float = 2.0
+## How the light grows with the fire: 1 is in step with it, less grows fast at first. The lanes are 15 m and more from a
+## lamp, so that a few spots already have to reach them.
+@export var lamp_growth: float = 0.5
 ## Black spots the commander can carry, and the game seconds a lamp burns on one.
 @export var carry_most: int = 10
-@export var spot_burn: float = 2.0
+@export var spot_burn: float = 3.0
 ## Game seconds of fire a lamp holds, and those left from which on its flame falters.
 @export var lamp_most: float = 30.0
 @export var lamp_low: float = 5.0
+## Game seconds the light of a full lamp takes to draw in when its fire goes all at once. It burns no shells meanwhile.
+@export var lamp_fade: float = 1.5
 ## Metres from the commander to a spot it picks up and to a lamp it feeds, and the game seconds between two spots fed.
 @export var pick_reach: float = 1.6
 @export var feed_reach: float = 2.8
@@ -30,3 +39,13 @@ extends Resource
 ## Metres from which a Mana Leech drinks from a burning lamp, once, and the game seconds of fire that costs.
 @export var leech_reach: float = 3.0
 @export var leech_drink: float = 6.0
+
+@export_group("Lamp burst")
+## Game seconds of fire a lamp needs before the commander can burst it.
+@export var burst_least: float = 12.0
+## What the burst of a full lamp takes off everything in its light, as a share of max HP, and the same for a boss. A
+## lamp with less fire does less, in step with the fire.
+@export var burst_share: float = 0.35
+@export var burst_boss_share: float = 0.03
+## Game seconds the burst of a full lamp stuns; bosses are not stunned.
+@export var burst_stun: float = 1.5
