@@ -1526,7 +1526,7 @@ func _make_sword(palette: SkillPalette, size: float, floor_y: float, extra_guard
 		# The shape is drawn in parts of the quad width: keep everything but the guard as wide.
 		var keep := width / (width + extra_guard)
 		for key in [&"blade_half", &"grip_half", &"pommel_r"]:
-			var value := float(material.get_shader_parameter(key)) * keep
+			var value := _sword_shape(key, material) * keep
 			material.set_shader_parameter(key, value)
 			ink.set_shader_parameter(key, value)
 	var mesh := MeshInstance3D.new()
@@ -1622,7 +1622,16 @@ func _pick_slant_target(fx: Dictionary, sword: Dictionary) -> void:
 
 ## Part of a sword's length that is blade, from the ghost sword material.
 func _blade_part() -> float:
-	return float(ghost_sword_material.get_shader_parameter(&"blade_end"))
+	return _sword_shape(&"blade_end")
+
+
+## A part of the ghost sword's shape, or of the one material draws. A material only holds the values changed from the shader's own, so the
+## others are read from the shader; 0 without a renderer (headless).
+func _sword_shape(part: StringName, material: ShaderMaterial = ghost_sword_material) -> float:
+	var value: Variant = material.get_shader_parameter(part)
+	if value == null:
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), part)
+	return float(value) if value != null else 0.0
 
 
 ## Height of the big sword's guard over the floor while it waits.
@@ -1736,8 +1745,7 @@ func _draw_trail(sword: Dictionary, t: float, fade: float, size := 1.0) -> void:
 	var blade := length * _blade_part()
 	var middle: Vector3 = (sword.pos as Vector3) + tip * (length * 0.5 - blade * 0.5)
 	history.append([t, middle, tip])
-	var grip := length * (float(ghost_sword_material.get_shader_parameter(&"grip_end"))
-		- float(ghost_sword_material.get_shader_parameter(&"guard_end")))
+	var grip := length * (_sword_shape(&"grip_end") - _sword_shape(&"guard_end"))
 	var speed := _sword_velocity(sword).length()
 	var time := rain_trail_time * clampf(speed / maxf(rain_speed, 0.001), rain_trail_min, rain_trail_max)
 	_draw_tube(sword.trail, history, t, time, grip, rain_trail_thickness, fade)

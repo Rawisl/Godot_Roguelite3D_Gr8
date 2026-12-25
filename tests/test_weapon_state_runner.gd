@@ -289,10 +289,11 @@ func test_demon_sword_damage() -> void:
 	var zone := get_node_or_null("FirebombZone") as FirebombZone
 	assert_true(zone != null, "Firebomb creates a burning zone")
 	if zone != null:
+		var burn: float = (load("res://data/skills/firebomb.tres") as SkillData).values[&"dps"][0] / 100.0 * 20.0 * 1.36
 		for tick in 2:
 			before = target.health.hp
 			zone.tick(1.0)
-			assert_true(before - target.health.hp == share.call(&"firebomb", &"dps"), "and so does each tick of Firebomb")
+			assert_true(before - target.health.hp == floori(burn * (tick + 1)) - floori(burn * tick), "so does each tick of Firebomb, which carries what is left of a point")
 		zone.free()
 
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)

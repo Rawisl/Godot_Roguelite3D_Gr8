@@ -102,7 +102,7 @@ func test_award() -> void:
 	var meta := {}
 	var result := BossWheel.award(meta, &"spirit_line:A", 1)
 	assert_true(result["is_new"] and SkillCollection.is_owned(meta, &"spirit_line:A") and SkillCollection.get_shards(meta, &"spirit_line:A") == 1, "a new card is unlocked with 1 shard")
-	assert_true(result["joined_deck"] and SkillCollection.in_pool(meta, &"spirit_line:A") and SkillCollection.get_pool(meta).size() == 21, "with room in the deck it joins it")
+	assert_true(result["joined_deck"] and SkillCollection.in_pool(meta, &"spirit_line:A") and SkillCollection.get_pool(meta).size() == SkillCollection.CONFIG.starter_cards.size() + 1, "with room in the deck it joins it")
 	result = BossWheel.award(meta, &"spirit_line:A", 1)
 	assert_true(not result["is_new"] and not result["joined_deck"] and result["in_deck"] and result["shards_total"] == 2, "the second time it only gets the shard")
 	for card: StringName in [&"arcane_lance:A", &"star_shower:A", &"spirit_shield:A"]:
@@ -183,17 +183,9 @@ func test_featured_set() -> void:
 	assert_true(service.pick(&"spirit_line") and service.state.active.has(&"spirit_line") and service.state.get_tier(&"spirit_line") == A, "it can be bought at once")
 	assert_true(service._featured == &"", "and it is off the table after that")
 	service.feature_card(&"spirit_line:A")
-	card = _on_table(service, &"spirit_line")
-	assert_true(not card.is_empty() and card["next_level"] == 2, "held already: its next level is offered")
-	service.state.levels[&"spirit_line"] = GameConfig.skill_max_level
-	service.feature_card(&"spirit_line:A")
-	assert_true(not service.can_feature(&"spirit_line:A") and _on_table(service, &"spirit_line").is_empty() and service.get_current_offer().size() == 3, "at its top level: a plain new set")
-	service.grant(service.find_card_data(&"gravity_well"), 1, 2, A)
-	service.feature_card(&"gravity_well:S")
-	card = _on_table(service, &"gravity_well")
-	assert_true(card.get("rank_up", false) and card["tier"] == S, "the high card of a held low one comes as a rank up")
-	service.grant(service.find_card_data(&"gravity_well"), 1, 2, S)
-	assert_true(not service.can_feature(&"gravity_well:A"), "the low card of a held high one cannot be bought")
+	assert_true(not service.can_feature(&"spirit_line:A") and _on_table(service, &"spirit_line").is_empty() and service.get_current_offer().size() == 3, "held already: a plain new set")
+	service.grant(service.find_card_data(&"gravity_well"), 1, 0, A)
+	assert_true(not service.can_feature(&"gravity_well:S") and not service.can_feature(&"gravity_well:A"), "a held skill does not come at its other tier either")
 	var before := service.get_current_offer().map(func(c: Dictionary) -> StringName: return c["id"])
 	var changed := false
 	for i in 4:

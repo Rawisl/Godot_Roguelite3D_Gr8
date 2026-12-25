@@ -407,9 +407,9 @@ func test_prep_heal() -> void:
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	health.restore_state(20.0, 100, 0.0)
 	EventBus.prep_started.emit(6, 0, 30.0)
-	assert_true(_hp() == 20.0, "in the room the room copy is not healed")
+	assert_true(_hp() == 30.0, "the fight in the room uses the real HP, so the PREP heal counts there too")
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-	assert_true(_hp() == 60.0, "the HP left outside got the heal")
+	assert_true(_hp() == 30.0, "and it is the HP the commander comes out with")
 	rs.free()
 
 

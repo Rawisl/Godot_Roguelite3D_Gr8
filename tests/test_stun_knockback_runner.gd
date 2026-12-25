@@ -260,11 +260,12 @@ func test_bulwark_stomp_mechanics() -> void:
 	var cmd_scene: PackedScene = load("res://entities/commander/commander.tscn")
 	# Physics nodes take their place when they enter the tree, so every position is set first.
 	var commander: CharacterBody3D = cmd_scene.instantiate()
-	commander.position = Vector3(0.0, 0.0, 1.5)
+	# Past where the mace lands, so the push away from there does not end against the boss's body.
+	var impact := bulwark.get_stomp_center()
+	commander.position = impact + Vector3(0.0, 0.0, 1.0)
 	add_child(commander)
 
 	# Allied structures inside and outside stomp radius, placed around where the mace lands
-	var impact := bulwark.get_stomp_center()
 	var tower := DummyStructure.new()
 	tower.add_to_group(&"tower")
 	tower.position = impact + Vector3(1.5, 0.0, 0.0)

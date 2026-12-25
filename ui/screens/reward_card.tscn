@@ -1,8 +1,6 @@
 [gd_scene format=3 uid="uid://3qupeh2kq53j"]
 
 [ext_resource type="Script" uid="uid://cup2jpn5fmsu5" path="res://ui/screens/reward_card.gd" id="1_card"]
-[ext_resource type="Script" path="res://ui/screens/card_glow.gd" id="2_glow"]
-[ext_resource type="Material" path="res://art/materials/card_upgrade_glow.tres" id="3_glow"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="4_bold"]
 
 [node name="RewardCard" type="Button" unique_id=2068423320]
@@ -76,20 +74,3 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"RewardFrameActive"
-
-[node name="Glow" type="ColorRect" parent="." unique_id=1604287519]
-unique_name_in_owner = true
-visible = false
-material = ExtResource("3_glow")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -28.0
-offset_top = -28.0
-offset_right = 28.0
-offset_bottom = 28.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("2_glow")

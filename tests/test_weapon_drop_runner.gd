@@ -645,6 +645,17 @@ func test_lessons_drop_nothing() -> void:
 
 # --- Hazard Trial ---
 
+## The boss of the Hazard room falls: its death never says a wave boss was beaten.
+func _room_boss_dies() -> void:
+	var boss := (load("res://entities/enemy/bulwark.tscn") as PackedScene).instantiate() as BossEnemy
+	boss.in_hazard_room = true
+	boss.in_hazard_trial = true
+	add_child(boss)
+	boss.set_physics_process(false)
+	boss._on_died()
+	boss.queue_free()
+
+
 func test_hazard_boss_gives_no_drop() -> void:
 	print("\n[CASE] test_hazard_boss_gives_no_drop")
 	_reset_logs()
@@ -652,7 +663,7 @@ func test_hazard_boss_gives_no_drop() -> void:
 	var wm := _new_wave_manager(5)
 	wm.wave_state = Enums.WaveState.HAZARD_TRIAL
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
-	EventBus.boss_defeated.emit()
+	_room_boss_dies()
 	await get_tree().process_frame
 	assert_true(not wm._boss_defeated_this_wave, "A boss dying in the room does not mark the wave boss")
 	assert_true(_deltas.is_empty(), "A boss dying in the room shows no gold number")
@@ -673,7 +684,7 @@ func test_hazard_boss_then_real_boss_drops() -> void:
 	var wm := _new_wave_manager(5)
 	wm.wave_state = Enums.WaveState.HAZARD_TRIAL
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
-	EventBus.boss_defeated.emit()
+	_room_boss_dies()
 	await get_tree().process_frame
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)

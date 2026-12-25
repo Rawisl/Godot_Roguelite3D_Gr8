@@ -226,30 +226,13 @@ func _run_tier_and_price_checks() -> void:
 		!= (badge.get_node("Letter").material as ShaderMaterial).get_shader_parameter(&"bottom_color"))
 	_check("the letter has a white shine", badge.shine_color.r > 0.9 and badge.shine_color.a > 0.0)
 	card.show_card(data)
-	_check("an ordinary card has no bright border", not card.is_glowing())
-	var upgrade := data.duplicate()
-	upgrade.merge({"is_new": false, "rank_up": true, "tier": 2}, true)
-	card.show_card(upgrade)
-	var glow := card.get_node("%Glow") as CardGlow
-	_check("a card that raises a held skill to a higher tier has a bright border in that tier's colour", card.is_glowing()
-		and (glow.material as ShaderMaterial).get_shader_parameter(&"glow_color") == TierRing.color(2).lerp(Color.WHITE, glow.lift))
-	_check("its tooltip says so", tr(&"reward.level.rank_up").get_slice("{", 0) in card.tooltip_text)
-	_check("the border reaches over the card's edge", glow.get_global_rect().encloses(card.get_global_rect().grow(glow.margin - 1.0)))
-	var swell: Array[float] = []
-	var glow_end := Time.get_ticks_msec() + int(glow.swell_time * 1100.0)
-	while Time.get_ticks_msec() < glow_end:
-		await get_tree().process_frame
-		swell.append(float((glow.material as ShaderMaterial).get_shader_parameter(&"pulse")))
-	_check("the border keeps swelling and fading", swell.max() - swell.min() > 0.8)
-	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
-	_check("Reduced motion holds the border still", is_equal_approx(glow.pulse(), 1.0))
-	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
-	card.set_price(250, false)
-	_check("the border keeps its colour on a card the gold cannot pay", card.is_glowing()
-		and glow.get_index() > card.get_node("Grey").get_index())
-	card.set_price(250, true)
+	_check("the tooltip of a skill card tells no level", not tr(&"reward.level.up").get_slice("{", 0) in card.tooltip_text
+		and not tr(&"reward.card.tip").get_slice("\n", 1).get_slice("{", 0) in card.tooltip_text)
+	var stat_data := load("res://data/skills/mastery.tres") as SkillData
+	card.show_card({"id": &"mastery", "data": stat_data, "kind": &"STAT", "tier": 0, "level": 1, "next_level": 2, "is_new": false})
+	_check("that of a stat card taken again tells its level", card.tooltip_text.begins_with(
+		UiFormat.tr_fmt(&"reward.level.up", {"from": 1, "to": 2})))
 	card.show_card(data)
-	_check("the next offer puts the border out", not card.is_glowing())
 	var no_tier := data.duplicate()
 	no_tier.erase("tier")
 	card.show_card(no_tier)
@@ -271,7 +254,7 @@ func _run_tier_and_price_checks() -> void:
 	_check("a locked card keeps its colours' brightness instead of fading",
 		(card.get_node("%Frame") as Panel).modulate == Color.WHITE
 		and card.get_theme_stylebox(&"disabled") == card.get_theme_stylebox(&"normal"))
-	_check("the black and white layer covers the whole card", grey.get_index() == card.get_child_count() - 2
+	_check("the black and white layer covers the whole card", grey.get_index() == card.get_child_count() - 1
 		and grey.size.is_equal_approx(card.size))
 	_check("an unaffordable price reads in the short colour",
 		price.get_theme_color(&"font_color") == card.price_short_color)

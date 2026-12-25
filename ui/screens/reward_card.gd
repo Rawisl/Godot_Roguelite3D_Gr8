@@ -6,11 +6,10 @@ extends Button
 ## RewardCard variation, and the frame and the band on top, which names the kind as the lesson about the cards does,
 ## take the variation of the card's kind.
 ## The icon is the plain one with a ring of the card's tier under it (TierRing), and a rhombus on the ring's lower
-## right names the tier (TierBadge), glowing more for a higher tier. A card that raises a held skill to a higher
-## tier has a bright border for as long as it is shown (CardGlow).
+## right names the tier (TierBadge), glowing more for a higher tier.
 ## The card grows on hover, dips on press and keeps a glow once picked. These run on real time; Reduced motion turns
 ## them into instant changes. A card the gold cannot pay shows a lock on its right and turns black and
-## white, every part by its own brightness (art/materials/card_grayscale.tres); the bright border keeps its colour.
+## white, every part by its own brightness (art/materials/card_grayscale.tres).
 
 ## Sent the moment any card is pressed, before `chosen`.
 signal choosing(card: Dictionary)
@@ -81,7 +80,6 @@ var _grey_copy: BackBufferCopy
 @onready var _kind: Label = %Kind
 @onready var _icon: TextureRect = %Icon
 @onready var _name: Label = %Name
-@onready var _glow: CardGlow = %Glow
 
 func _ready() -> void:
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
@@ -100,7 +98,7 @@ func _ready() -> void:
 	_build_badge()
 	_build_grey()
 
-## The black and white layer goes last but for the bright border, so it covers every part of the card; the copy just before it
+## The black and white layer goes last, so it covers every part of the card; the copy just before it
 ## takes the screen as drawn up to this card (the whole viewport: a rect copy misses the HUD's scaling).
 ## Only locked cards copy.
 func _build_grey() -> void:
@@ -116,7 +114,6 @@ func _build_grey() -> void:
 	_grey.material = (preload("res://art/materials/card_grayscale.tres") as ShaderMaterial).duplicate()
 	_grey.visible = false
 	add_child(_grey)
-	move_child(_glow, -1)
 	resized.connect(_fit_grey)
 	_fit_grey()
 
@@ -261,30 +258,21 @@ func show_card(card: Dictionary) -> void:
 	_badge.show_tier(tier, BOLD)
 	_place_badge()
 	_name.text = tr(data.name_key) if data != null else String(card.get("id", ""))
-	if card.get("rank_up", false):
-		_glow.light(tier)
-	else:
-		_glow.hide()
 	tooltip_text = _tip(card, data, tier)
 	visible = true
 
-## True while the bright border of an upgrade shows.
-func is_glowing() -> bool:
-	return _glow.visible
-
-## What the pick does to the held levels, what the skill does and how far it goes.
+## What the skill does and, for a card that comes again, what the pick does to its level and how far it goes.
 func _tip(card: Dictionary, data: SkillData, tier: int) -> String:
 	if data == null:
 		return ""
 	var high := tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)
-	var tip := UiFormat.tr_fmt(&"reward.card.tip", {"max": data.get_max_level(),
-		"desc": UiFormat.plain(SkillText.description(data, maxi(int(card.get("next_level", 1)), 1), high))})
+	var tip := UiFormat.plain(SkillText.description(data, maxi(int(card.get("next_level", 1)), 1), high))
+	# Only a stat card has levels: a skill has one.
+	if data.get_max_level() > 1:
+		tip = UiFormat.tr_fmt(&"reward.card.tip", {"max": data.get_max_level(), "desc": tip})
 	if data.tower_upgrade:
 		# The pick upgrades a random tower, so there is no level of the card itself to show.
 		return tr(&"reward.level.random_tower") + "\n" + tip
-	if card.get("rank_up", false):
-		# The held skill moves to the card's tier and starts again at level 1.
-		return UiFormat.tr_fmt(&"reward.level.rank_up", {"rank": TIER_LETTERS[tier]}) + "\n" + tip
 	if not card.get("is_new", false):
 		return UiFormat.tr_fmt(&"reward.level.up",
 			{"from": card.get("level", 0), "to": card.get("next_level", 1)}) + "\n" + tip

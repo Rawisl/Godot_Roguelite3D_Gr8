@@ -1,6 +1,8 @@
 extends Node3D
 ## The campaign bosses' armour breaks: each one's clip and effect, what comes off and when, the show
-## at Enrage for the two that come without armour, and the stage that films them.
+## at Enrage for the two that come without armour, and the stage that films them. The length of a
+## cutscene is counted in frames:
+##   godot --headless --fixed-fps 60 --path . res://tests/test_campaign_break_runner.tscn
 
 const BULWARK := preload("res://entities/enemy/bulwark.tscn")
 const CENTIPEDE := preload("res://entities/enemy/skeletal_centipede.tscn")

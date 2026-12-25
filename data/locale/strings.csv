@@ -23,9 +23,8 @@ training.unlocked.lobby,Về sảnh
 training.skills,Kỹ năng và vũ khí
 training.leave,Rời phòng tập
 training.board.title,Thử trang bị
-training.board.lead,"Bấm một kỹ năng để chọn cấp rồi chọn ô. Bấm một vũ khí để cầm ngay."
-training.skill_level,{name} · cấp {level}
-training.ask,Đặt {name} cấp {level} vào ô nào?
+training.board.lead,"Bấm một kỹ năng để chọn bậc và ô. Bấm một vũ khí để cầm ngay."
+training.ask,Đặt {name} vào ô nào?
 training.slot,Ô {slot}
 training.ask_tier,Bậc hạng của {name} ở mức nào?
 training.tier,Bậc {tier}
@@ -34,7 +33,6 @@ training.empty,Trống
 training.cancel,Hủy
 training.damage.title,Sát thương lên bia
 training.damage.empty,"Đánh bia xương để xem sát thương của từng kỹ năng."
-training.level,Cấp {level}
 training.damage.total,Tổng ST
 training.damage.per_second,Tổng ST/s
 training.damage.dps,DPS
@@ -296,7 +294,6 @@ reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
 reward.level.up,Cấp {from} › {to}
-reward.level.rank_up,Lên hạng {rank}
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
@@ -306,8 +303,6 @@ reward.empty,Không còn thẻ nào để chọn
 reward.skip,Bỏ qua
 reward.skip.title,Bỏ qua lượt chọn?
 reward.skip.body,Bạn sẽ mất lượt chọn này và không nhận được vàng bù.
-reward.slot.tip,"{name}
-Cấp {level}/{max}"
 hud.wave_of,Wave {wave} / {max}
 hud.endless,Endless
 hud.mithril,Mithril
@@ -351,7 +346,6 @@ hud.aura.tip,+{pct}% sát thương tower trong {radius} m
 hud.skill.locked,Khóa
 hud.skill.locked_tip,Chỉ dùng ở Frontline
 hud.skill.empty,Ô trống
-hud.skill.tip,{name} · Cấp {level}/{max}
 hud.skill.hide,Ẩn kỹ năng
 hud.skill.show,Hiện kỹ năng
 hud.skill.toggle_tip,Ô kỹ năng và vũ khí. Phím 1-3 vẫn dùng được khi ẩn.
@@ -550,7 +544,7 @@ tutorial.speed_back.action,Trả về tốc độ x1
 tutorial.speed_back.where,"Bấm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.\nKhi chơi thật, đợt dễ cứ cho chạy nhanh."
 tutorial.kinds.kicker,Hướng dẫn
 tutorial.kinds.title,Các loại thẻ kỹ năng
-tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ. Chữ C, B, A, S trên thẻ là độ hiếm, S là hiếm nhất.\nMua lại một thẻ đã có thì thẻ đó lên cấp, tối đa cấp 3."
+tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ. Chữ C, B, A, S trên thẻ là độ hiếm, S là hiếm nhất.\nMua thẻ kỹ năng là có ngay kỹ năng, không cần nâng cấp."
 tutorial.kinds.active.title,Kỹ năng chủ động
 tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
 tutorial.kinds.passive.title,Kỹ năng bị động
@@ -1451,8 +1445,8 @@ bestiary.weapon.swift.desc,"Đánh nhanh gấp {swift_attack_speed_mult} lần. 
 bestiary.weapon.swift.notes,Hoạt ảnh chém nhanh theo cùng tỉ lệ.
 bestiary.weapon.sword_base.obtain,"Có sẵn từ đầu lượt chơi, lúc nào cũng chọn lại được."
 bestiary.skill.damage,Gây sát thương {type}.
-bestiary.skill.when.active,"Có ở hai thẻ chủ động của bảng thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3. Bậc của thẻ tuỳ cấp Chỉ huy: cấp càng cao càng dễ ra bậc hiếm. Kỹ năng giữ bậc của thẻ đầu tiên tới hết lượt chơi."
-bestiary.skill.when.passive,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3. Giá theo bậc của thẻ."
+bestiary.skill.when.active,"Có ở hai thẻ chủ động của bảng thưởng khi chưa giữ kỹ năng này. Hết ô trống thì chọn một kỹ năng đang giữ để thay. Bậc của thẻ tuỳ cấp Chỉ huy: cấp càng cao càng dễ ra bậc hiếm. Kỹ năng giữ bậc của thẻ đã mua."
+bestiary.skill.when.passive,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi chưa giữ kỹ năng này. Hết ô trống thì chọn một kỹ năng đang giữ để thay. Giá theo bậc của thẻ."
 bestiary.skill.when.stat,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
 bestiary.skill.whirlwind.notes,"Chỉ huy xoay kiếm một vòng quanh người, gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}**."
 bestiary.skill.sword_wave.notes,"Phóng một luồng kiếm khí theo hướng ngắm. Kiếm khí rộng **{width}**, bay xa **{range}**, gây **{damage}** sát thương cho mỗi kẻ địch quét qua."
@@ -2349,34 +2343,34 @@ hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
 skill.fourth_edge.name,Kiếm Khí Thứ Tư
 skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
-bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **40 / 60 / 80%** sát thương kiếm và xuyên thêm **1 / 2 / 3** quân sau quân đầu tiên."
+bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **60%** sát thương kiếm và xuyên thêm **2** quân sau quân đầu tiên."
 skill.aftershock.name,Dư Chấn
 skill.aftershock.desc,Nhát kiếm trúng từ **ba** quân trở lên làm đất nổ tung ngay chỗ chém và đẩy lùi quân.
-bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **50 / 75 / 100%** sát thương kiếm lên mọi quân trong bán kính **3 / 3.25 / 3.5 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
+bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **75%** sát thương kiếm lên mọi quân trong bán kính **3.25 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
 skill.perfect_rhythm.name,Nhịp Hoàn Hảo
 skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi nhát trước kết thúc để chém một đòn hoàn hảo.
-bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.18 / 0.22 / 0.26 giây** sau khi nhát trước kết thúc gây thêm **60 / 80 / 100%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
+bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.22 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
 skill.frost_edge.name,Lưỡi Băng
 skill.frost_edge.desc,Mỗi nhát kiếm phủ một lớp lạnh lên quân. Đủ lớp thì quân đóng băng.
-bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **4 / 3 / 3** lớp thì quân đóng băng **1 / 1 / 1.5 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
+bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **3** lớp thì quân đóng băng **1 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
 skill.corpse_blast.name,Xác Nổ
 skill.corpse_blast.desc,"Quân bị Chỉ huy hạ có cơ hội nổ tung, gây sát thương theo máu tối đa của nó."
-bestiary.skill.corpse_blast.notes,"**20 / 30 / 40%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."
+bestiary.skill.corpse_blast.notes,"**30%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."
 skill.kill_streak.name,Chuỗi Giết
 skill.kill_streak.desc,Hạ quân liên tục để tăng tốc đánh. Ngừng tay quá lâu thì mất chuỗi.
-bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **5 / 6 / 8%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
+bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **6%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
 skill.soul_harvest.name,Thu Hồn
 skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu các kỹ năng còn hồi lâu.
-bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.5 / 0.75 / 1 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
+bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
 skill.spell_echo.name,Dư Âm Phép
 skill.spell_echo.desc,"Sau khi dùng kỹ năng, **ba** nhát kiếm kế tiếp mỗi nhát phóng thêm một lưỡi phép."
-bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **30 / 45 / 60%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
+bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **45%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
 skill.spirit_charge.name,Tích Linh Lực
 skill.spirit_charge.desc,Đòn kiếm trúng tích linh lực. Đầy thì kỹ năng kế tiếp mạnh hơn.
-bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **8 / 7 / 6** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **30 / 45 / 60%** sát thương rồi linh lực về 0."
+bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **7** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **45%** sát thương rồi linh lực về 0."
 skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
 skill.elemental_resonance.desc,Một quân trúng cả kỹ năng Vật lý lẫn kỹ năng Phép trong thời gian ngắn sẽ nổ cộng hưởng.
-bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **80 / 120 / 160%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."
+bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **120%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."
 hud.grab_struggle,Bấm đánh liên tục để vùng ra!
 hud.posture_break,Phá thế
 hud.hunt_still,Đứng yên!

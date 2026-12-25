@@ -17,8 +17,8 @@ icon_high = ExtResource("4_high")
 damage_type = 3
 high_only_values = Array[StringName]([&"wave_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(190, 250, 305),
-&"radius": PackedFloat32Array(4, 4, 4),
-&"radius_high": PackedFloat32Array(5, 5, 5),
-&"wave_damage": PackedFloat32Array(90, 115, 145)
+&"damage": PackedFloat32Array(250),
+&"radius": PackedFloat32Array(4),
+&"radius_high": PackedFloat32Array(5),
+&"wave_damage": PackedFloat32Array(115)
 })

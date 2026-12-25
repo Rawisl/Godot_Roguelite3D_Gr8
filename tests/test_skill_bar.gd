@@ -74,7 +74,7 @@ func _new_run() -> void:
 func _fill_slots() -> void:
 	EventBus.skill_tiers_changed.emit({&"whirlwind": 2, &"sword_wave": 0, &"sharpness": 3})
 	EventBus.skill_slots_changed.emit([&"whirlwind", &"sword_wave", &""], [&"sharpness", &"", &""],
-		{&"whirlwind": 1, &"sword_wave": 2, &"sharpness": 1})
+		{&"whirlwind": 1, &"sword_wave": 1, &"sharpness": 1})
 
 ## A small stand-in for XpTracker: xp_gained first, level ups, then xp_changed.
 func _gain_xp(amount: float, from_commander: bool) -> void:
@@ -121,12 +121,10 @@ func _run_checks() -> void:
 
 	_fill_slots()
 	_check(first.skill != null and first.skill.id == &"whirlwind" and first.level == 1, "slot 1 holds Whirlwind level 1")
-	_check((active[1] as SkillCell).level == 2 and (active[2] as SkillCell).skill == null, "slot 2 level 2, slot 3 still empty")
+	_check((active[1] as SkillCell).level == 1 and (active[2] as SkillCell).skill == null, "slot 2 is filled, slot 3 still empty")
 	_check((passive[0] as SkillCell).skill != null and (passive[0] as SkillCell).skill.id == &"sharpness", "passive slot 1 holds Sharpness")
 	var square := passive[0] as SkillCell
-	var dots := square.get_node("%Dots")
-	_check(dots.get_child(0).get_theme_stylebox(&"panel") == square.dot_full
-		and dots.get_child(1).get_theme_stylebox(&"panel") == square.dot_empty, "level dots: one full, then hollow")
+	_check(first.tooltip_text.begins_with(tr(&"skill.whirlwind.name") + "\n") and not first.tooltip_text.contains("1/"), "the tooltip has the name and no level")
 	var round_icon := first.get_node("%Icon") as TextureRect
 	var round_ring := round_icon.material as ShaderMaterial
 	_check(round_icon.visible and round_icon.texture == TierRing.plain_icon(first.skill, first.tier), "a round slot shows the plain icon of its tier")

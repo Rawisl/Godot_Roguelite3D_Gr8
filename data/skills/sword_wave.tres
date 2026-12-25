@@ -15,10 +15,10 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 icon_high = ExtResource("4_high")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(190, 250, 305),
-&"damage_high": PackedFloat32Array(140, 180, 225),
-&"range": PackedFloat32Array(4, 4, 4),
-&"range_high": PackedFloat32Array(5, 5, 5),
-&"width": PackedFloat32Array(3.6, 3.6, 3.6),
-&"width_high": PackedFloat32Array(5.1, 5.1, 5.1)
+&"damage": PackedFloat32Array(250),
+&"damage_high": PackedFloat32Array(180),
+&"range": PackedFloat32Array(4),
+&"range_high": PackedFloat32Array(5),
+&"width": PackedFloat32Array(3.6),
+&"width_high": PackedFloat32Array(5.1)
 })

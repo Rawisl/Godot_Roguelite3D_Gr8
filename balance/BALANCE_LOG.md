@@ -402,6 +402,26 @@ Chiêu mới chỉ trúng Chỉ huy, nên damage lên thành và tháp không đ
 - Cùng bot với một con tinh anh trong nhóm, 6 seed, đo trước khi nới vùng đánh và thêm hệ số cỡ 1.3: 3 quân C 0/36 -> 0/36; 5 quân có B 6/30 -> 4/30.
 - Chưa đo riêng Lực sĩ và Hiệp sĩ tinh anh, và chưa có số của người chơi thật.
 
+## 2026-12-24: skill trong run chỉ còn một cấp
+
+### Lý do
+- Mua thẻ là có ngay skill, không phải mua lại để lên cấp hay lên hạng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số cấp của skill chủ động và bị động | `GameConfig.skill_max_level` | 3 | 1 |
+| Số liệu 32 skill chủ động, 10 skill bị động | sheet `skills` | ba cấp | một cấp, lấy đúng số của cấp 2 cũ |
+| `dps` theo rank C / B / A / S | sheet `target_skills` | 32 / 40 / 50 / 62 (cấp 1) | 41.6 / 52 / 65 / 80.6 (×1.3, bằng cấp 2 cũ) |
+| `skill_growth_level2`, `skill_growth_level3` | sheet `targets` | 1.3 / 1.6 | bỏ |
+| Thẻ lên cấp, thẻ lên hạng | `reward_config.gd` (`weight_level_up`, `weight_new`, `weight_new_all_maxed`, `rank_up_chances`) | có | bỏ; skill đang giữ không ra lại ở hạng nào |
+
+Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. Giá thẻ, độ hiếm và giá reroll không đổi.
+
+### Số liệu
+- So với trước: skill mới mua mạnh hơn khoảng 30%, so với skill cấp 3 cũ yếu hơn khoảng 19%.
+- Chưa chạy bot sau đổi. Cần xem lại sức mạnh cuối run và lượng gold thừa.
+
 ## 2026-12-24: Sửa chữa toàn bộ một lần mỗi run
 
 ### Lý do

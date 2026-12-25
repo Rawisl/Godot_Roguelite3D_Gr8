@@ -123,25 +123,15 @@ func feature_card(card_id: StringName) -> void:
 	_featured = card_id
 	refresh_offer()
 
-## True when a set can show this skill card: its skill is not held, or held below its top level at the same
-## tier, or held at the low tier of its pair when the card is the high one.
+## True when a set can show this skill card: a held skill is not offered again, at any tier.
 func can_feature(card_id: StringName) -> bool:
 	return not _make_featured(card_id).is_empty()
 
 func _make_featured(card_id: StringName) -> Dictionary:
 	var data := find_card_data(SkillCard.skill_of(card_id)) if card_id != &"" else null
-	if data == null or config == null:
+	if data == null or config == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return {}
-	var tier := SkillCard.tier_of(card_id)
-	if state.active.has(data.id):
-		var held := state.get_tier(data.id, config.tier_of(data.id))
-		if tier > held and RewardOfferGenerator.can_rank_up(state, data, config):
-			return RewardOfferGenerator.make_rank_up_card(state, data, tier, config)
-		if tier != held:
-			return {}
-	if not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
-		return {}
-	return RewardOfferGenerator.make_card(state, data, tier, config)
+	return RewardOfferGenerator.make_card(state, data, SkillCard.tier_of(card_id), config)
 
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
 ## seed give the same cards, so a reload shows the set the player had.
@@ -182,8 +172,6 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		return false
 	var card := _find_card(card_id)
 	var data := card.get("data") as SkillData
-	if card.get("rank_up", false):
-		return _pick_rank_up(card, data)
 	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return false
 	var swap := _needs_swap(data)
@@ -198,20 +186,6 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	else:
 		_take(data, int(card.get("tier", 0)))
 	_count_pick(card)
-	_emit_slots()
-	refresh_offer()
-	return true
-
-## A rank up card: pays its price and moves the held skill to the card's tier at level 1.
-func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
-	if not RewardOfferGenerator.can_rank_up(state, data, config):
-		return false
-	if not _try_pay(int(card.get("price", 0))):
-		return false
-	state.tiers[data.id] = int(card.get("tier", 0))
-	state.levels[data.id] = 1
-	_count_pick(card)
-	EventBus.reward_picked.emit(data.id, &"ACTIVE", 1)
 	_emit_slots()
 	refresh_offer()
 	return true
@@ -269,11 +243,11 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 	EventBus.reward_picked.emit(data.id, kind, result["new_level"])
 
 ## Gives a card without paying or using a pick (cheat panel). A slotted card goes to slot_index of its
-## group and pushes out the skill that was there; the same card in another slot moves. The level goes
-## up by one, capped at the card's maximum; a held card keeps its tier, a new one takes the tier of
+## group and pushes out the skill that was there; the same card in another slot moves. A stat
+## card goes up by one, capped at its maximum; a held card keeps its tier, a new one takes the tier of
 ## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
 ## {} when slot_index is out of range. The set is drawn again from the new state.
-## level > 0 sets the skill to that level (the training room) instead of one level up.
+## level > 0 sets the card to that level instead of one level up.
 ## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
 ## the card's own.
 func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:

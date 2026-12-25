@@ -30,9 +30,9 @@ func _ready() -> void:
 	await test_sword_wave()
 	await test_sword_wave_blocked()
 	await test_sword_wave_spawn_zone()
-	await test_sword_wave_levels_and_bulwark()
+	await test_sword_wave_width_and_bulwark()
 	await test_firebomb()
-	await test_firebomb_levels()
+	await test_firebomb_radius()
 	await test_firebomb_high_tier_burn()
 	await test_firebomb_landing()
 	await test_sky_blade_timing()
@@ -141,17 +141,15 @@ func test_data_tables() -> void:
 	for id in ["firebomb", "vortex_pull", "gravity_well", "ground_pound"]:
 		var magic: SkillData = load("res://data/skills/%s.tres" % id)
 		assert_true(magic.damage_type == Enums.DamageType.MAGIC, "%s deals Magic damage" % id)
-	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider, Firebomb 0.6 m smaller) at
-	# every level, damage grows by level.
-	var levels := [1, 2, 3]
-	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"width", l, false), 3.6) and is_equal_approx(wave.get_tier_value(&"width", l, true), 5.1)),
-			"Sword Wave is 3.6 m wide at C and 5.1 m at B on every level")
-	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"range", l, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", l, true), 5.0)),
-			"Sword Wave ranges 4 m at C and 5 m at B on every level")
-	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(bomb.get_tier_value(&"radius", l, false), 3.4) and is_equal_approx(bomb.get_tier_value(&"radius", l, true), 4.4)),
-			"Firebomb burns 3.4 m at C and 4.4 m at B on every level")
-	assert_true(wave.get_value(&"damage", 1) < wave.get_value(&"damage", 2) and wave.get_value(&"damage", 2) < wave.get_value(&"damage", 3)
-			and bomb.get_value(&"dps", 1) < bomb.get_value(&"dps", 3), "damage grows with the level")
+	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider, Firebomb 0.6 m smaller).
+	assert_true(is_equal_approx(wave.get_tier_value(&"width", 1, false), 3.6) and is_equal_approx(wave.get_tier_value(&"width", 1, true), 5.1),
+			"Sword Wave is 3.6 m wide at C and 5.1 m at B")
+	assert_true(is_equal_approx(wave.get_tier_value(&"range", 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", 1, true), 5.0),
+			"Sword Wave ranges 4 m at C and 5 m at B")
+	assert_true(is_equal_approx(bomb.get_tier_value(&"radius", 1, false), 3.4) and is_equal_approx(bomb.get_tier_value(&"radius", 1, true), 4.4),
+			"Firebomb burns 3.4 m at C and 4.4 m at B")
+	assert_true(SkillRunner.SKILLS.all(func(data: SkillData) -> bool: return data.values.values().all(func(row: PackedFloat32Array) -> bool: return row.size() == 1)),
+			"every active skill has one level of numbers")
 	assert_true(not wave.values.has(&"cooldown") and not bomb.values.has(&"cooldown"), "no cooldown rows: the rank sets the cooldown")
 	assert_true(SkillRunner.REWARD_CONFIG.tier_cooldowns == PackedFloat32Array([6.0, 7.0, 8.0, 10.0]), "rank cooldowns are 6, 7, 8 and 10 s")
 	assert_true(SkillRunner.SKILLS.has(wave) and SkillRunner.SKILLS.has(bomb), "SkillRunner knows both skills")
@@ -340,30 +338,25 @@ func test_sword_wave_spawn_zone() -> void:
 	await get_tree().process_frame
 
 
-func test_sword_wave_levels_and_bulwark() -> void:
+func test_sword_wave_width_and_bulwark() -> void:
 	print("
-[GROUP 4c] Sword Wave width by level, armored Bulwark takes 60%")
+[GROUP 4c] Sword Wave width, armored Bulwark takes 60%")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.RIGHT
 	var runner: SkillRunner = commander.skill_runner
-	var edge_15 := _new_enemy(GRUNT, Vector3(2.0, 0, 2.1))
-	var edge_19 := _new_enemy(GRUNT, Vector3(2.0, 0, -2.3))
+	var inside := _new_enemy(GRUNT, Vector3(2.0, 0, 1.7))
+	var outside := _new_enemy(GRUNT, Vector3(2.0, 0, -2.1))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	for level in [1, 2, 3]:
-		edge_15.health.hp = edge_15.health.max_hp
-		edge_19.health.hp = edge_19.health.max_hp
-		EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", level)
-		runner.tick(10.0)
-		runner.activate(0)
-		_fly_waves(commander)
-		var hit_15 := edge_15.health.hp < edge_15.health.max_hp
-		var hit_19 := edge_19.health.hp < edge_19.health.max_hp
-		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m (to its edge) aside is %s" % [level, "hit" if level >= 2 else "outside"])
-		assert_true(hit_19 == (level == 3), "level %d: enemy 1.9 m (to its edge) aside is %s" % [level, "hit" if level == 3 else "outside"])
+	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
+	runner.tick(10.0)
+	runner.activate(0)
+	_fly_waves(commander)
+	assert_true(inside.health.hp < inside.health.max_hp, "enemy 1.3 m (to its edge) aside is hit")
+	assert_true(outside.health.hp == outside.health.max_hp, "enemy 1.7 m (to its edge) aside is outside")
 	await get_tree().physics_frame
-	edge_15.free()
-	edge_19.free()
+	inside.free()
+	outside.free()
 	var boss := _new_enemy(BULWARK, Vector3(2.0, 0, 0)) as Bulwark
 	boss.current_phase = Enums.BossPhase.ARMORED
 	await get_tree().physics_frame
@@ -381,27 +374,24 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	await get_tree().process_frame
 
 
-func test_firebomb_levels() -> void:
+func test_firebomb_radius() -> void:
 	print("
-[GROUP 5d] Firebomb radius by level")
+[GROUP 5d] Firebomb radius")
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
 	commander.aim_point = Vector3(5, 0, 0)
-	var near := _new_enemy(GRUNT, Vector3(8.2, 0, 0))
-	var far := _new_enemy(GRUNT, Vector3(8.7, 0, 0))
+	var near := _new_enemy(GRUNT, Vector3(7.7, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(8.2, 0, 0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	for level in [1, 2, 3]:
-		near.health.hp = near.health.max_hp
-		far.health.hp = far.health.max_hp
-		EventBus.reward_picked.emit(&"firebomb", &"ACTIVE", level)
-		runner.tick(10.0)
-		runner.activate(0)
-		var zone := _zones()[-1]
-		zone.tick(1.0)
-		assert_true((near.health.hp < near.health.max_hp) == (level >= 2), "level %d: enemy 2.8 m (to its edge) from the centre is %s" % [level, "burnt" if level >= 2 else "outside"])
-		assert_true((far.health.hp < far.health.max_hp) == (level == 3), "level %d: enemy 3.3 m (to its edge) from the centre is %s" % [level, "burnt" if level == 3 else "outside"])
-		zone.free()
+	EventBus.reward_picked.emit(&"firebomb", &"ACTIVE", 1)
+	runner.tick(10.0)
+	runner.activate(0)
+	var zone := _zones()[-1]
+	zone.tick(1.0)
+	assert_true(near.health.hp < near.health.max_hp, "enemy 2.3 m (to its edge) from the centre is burnt")
+	assert_true(far.health.hp == far.health.max_hp, "enemy 2.8 m (to its edge) from the centre is outside")
+	zone.free()
 	await get_tree().physics_frame
 	near.free()
 	far.free()
@@ -702,7 +692,7 @@ func test_pushes() -> void:
 	await get_tree().physics_frame
 	var pound := load("res://data/skills/ground_pound.tres") as SkillData
 	GroundPoundSkill.cast(commander, pound, 1, 1.0)
-	assert_true(is_equal_approx(near._nudge_offset.length(), 2.0), "the low tier Ground Pound pushes 2 m")
+	assert_true(near._nudge_offset == Vector3.ZERO, "the low tier Ground Pound pushes nothing")
 	near._nudge_offset = Vector3.ZERO
 	var hits: Array[int] = []
 	var on_hit := func(amount: int, _info: DamageInfo) -> void: hits.append(amount)
@@ -1250,7 +1240,7 @@ func test_vortex_pull() -> void:
 	var before := enemy.health.hp
 	low.tick(0.45)
 	assert_true(enemy.health.hp == before, "no damage before the first tick")
-	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.7), "the low tier slows 30% at level 1")
+	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.7), "the low tier slows 30%")
 	low.tick(0.1)
 	assert_true(enemy.health.hp < before, "the first tick lands at 0.5 s")
 	for i in 60:
@@ -1264,7 +1254,7 @@ func test_vortex_pull() -> void:
 	var high := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as VortexPullSkill
 	high.set_physics_process(false)
 	high.tick(0.45)
-	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.6), "the high tier slows 40% at level 1")
+	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.6), "the high tier slows 40%")
 	for i in 31:
 		high.tick(0.05)
 	var ticks := before - enemy.health.hp
@@ -1381,10 +1371,9 @@ func test_reward_slots() -> void:
 	assert_true(last.levels == {&"sword_wave": 1}, "levels hold only ids that sit in a slot")
 	_pick(service, &"whirlwind")
 	assert_true(service.state.active == [&"sword_wave", &"whirlwind", &""], "the next card takes the lowest empty slot")
-	_pick(service, &"whirlwind")
 	last = emitted[-1]
-	assert_true(last.levels == {&"sword_wave": 1, &"whirlwind": 2}, "picking an owned card raises it from 1 to 2")
-	assert_true(last.active == [&"sword_wave", &"whirlwind", &""], "the slots do not move on a level-up")
+	assert_true(last.levels == {&"sword_wave": 1, &"whirlwind": 1}, "each skill comes at its one level")
+	assert_true(not service.pick(&"whirlwind") and service.get_current_offer().is_empty(), "with both skills of the pool held nothing is left to pick")
 
 	emitted.clear()
 	EventBus.run_started.emit()
