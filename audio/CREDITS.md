@@ -106,6 +106,9 @@ author and licence unknown, get permission or replace them before the game is re
 more reference videos, over our own `swing.wav`. **Author and licence unknown here too: get permission or
 replace them before the game is released.**
 
+`fire_hit_1..3.wav` and `twin_hit_1..3.wav` (the fire sword and the twin blades touching an enemy) are made by the
+team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

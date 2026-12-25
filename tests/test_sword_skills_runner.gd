@@ -177,11 +177,6 @@ func test_hits(sword: StringName) -> void:
 	enemy.health.hp = 100000
 	await get_tree().process_frame
 	var fx := _commander.sword_effects() as SwordFx
-	if fx._sprays.is_empty():
-		# The fire sword throws nothing where it hits, with a swing or with a skill.
-		enemy.take_damage(DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.PHYSICAL, _commander, Vector3.FORWARD))
-		_leaves_no_element(sword, enemy)
-		return
 	var first := fx._sprays[0] as SwordSpray
 	enemy.take_damage(DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.MAGIC, _commander, Vector3.FORWARD))
 	assert_true(fx._sprays[0] == first, "%s: a spell that hits throws no bits of the sword" % sword)
