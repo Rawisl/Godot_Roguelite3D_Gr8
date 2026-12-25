@@ -174,7 +174,7 @@ func test_boss_wave_pays_like_a_normal_one() -> void:
 			var boss: BossData = load("res://data/bosses/%s_boss.tres" % _wm.get_boss_id(wave))
 			var gold: float = sent.x * share.x * GameConfig.wave_rewards.get_gold_mult(wave) + _wm._boss_gold_amount(wave)
 			var want: float = worth.x * GameConfig.wave_rewards.get_gold_mult(wave) * GameConfig.boss_gold_share
-			var boss_xp := worth.y * GameConfig.boss_reward_share / float(boss.xp_value) * boss.xp_value
+			var boss_xp := worth.y * GameConfig.boss_xp_share / float(boss.xp_value) * boss.xp_value
 			worst = maxf(worst, maxf(absf(gold - want) / want, absf(sent.y * share.y + boss_xp - worth.y) / worth.y))
 		await _teardown()
 	assert_true(worst < 0.02, "Boss waves pay the XP of a normal wave and %.1f times its gold (off by %.3f at most)" % [GameConfig.boss_gold_share, worst])

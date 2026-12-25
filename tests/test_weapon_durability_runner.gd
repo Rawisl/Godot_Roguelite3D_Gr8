@@ -323,11 +323,7 @@ func test_boss_drop() -> void:
 	wm.register_wave_unit(escort)
 	_hit(boss, _commander)
 	await get_tree().process_frame
-	assert_true(rs.owned_weapons.size() == 3 and _cleared.is_empty(), "with an escort left the weapon comes at once, the clear later")
-	escort.is_dead = true
-	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
-	await get_tree().process_frame
-	assert_true(_cleared == [5] and rs.owned_weapons.size() == 3, "clearing the escort grants no second weapon")
+	assert_true(rs.owned_weapons.size() == 3 and escort.is_dead and _cleared == [5], "with an escort left the weapon and the clear come at once, and no second weapon")
 	escort.free()
 	boss.free()
 	wm.free()

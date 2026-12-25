@@ -294,8 +294,10 @@ func test_h14_endless_boss_wave() -> void:
 	EventBus.boss_summon_requested.emit([&"grunt"] as Array[StringName], [Vector3(10, 0, 0)] as Array[Vector3])
 	assert_true(_summons().size() == 1, "H14 its summons come out")
 	var victories := _victories
+	var _cleared_33 := [false]
+	EventBus.wave_cleared.connect(func(w: int) -> void: _cleared_33[0] = _cleared_33[0] or w == 33)
 	await _kill_necromancer(boss)
-	assert_true(_wm._boss_defeated_this_wave and _victories == victories, "H14 its death is a boss kill, not another victory")
+	assert_true(_cleared_33[0] and _victories == victories, "H14 its death clears the wave, not another victory")
 	var left := _summons().size()
 	EventBus.boss_summon_requested.emit([&"grunt"] as Array[StringName], [Vector3(10, 0, 0)] as Array[Vector3])
 	assert_true(_summons().size() == left, "H14 nothing is summoned once it fell")

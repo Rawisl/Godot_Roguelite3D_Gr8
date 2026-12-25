@@ -12,8 +12,9 @@ extends Node
 ## every run; later waves draw their units from the WaveTable with an RNG of the run seed and scale
 ## by the ScaleConfig. Every schedule is stretched so the last unit spawns no sooner than the
 ## wave's spawn duration.
-## A boss wave sends at most GameConfig.boss_escort_count units, all at once with no spawn schedule,
-## and its boss comes out behind the intro as soon as the last of them has spawned.
+## A boss wave sends up to GameConfig.boss_escort_count units in small groups for as long as its boss lives, never
+## more than boss_escort_max_alive at once. The boss comes out behind the intro with the first group, now and then
+## a kill brings a unit out beside it, and what is left of the wave vanishes when it dies.
 ## Which waves bring a boss, and which one, is drawn for each run (BossSchedule).
 ## From curse_min_wave a normal wave may draw one curse card, which its spawned units carry.
 ##
@@ -102,6 +103,11 @@ const FALLBACK_ENEMY_ID := &"grunt"
 const GUIDED_BOSS := &"gatebreaker"
 ## Metres round a portal its units appear in.
 const PORTAL_SPREAD := 1.4
+## The search for a spot beside the boss (_spot_by_boss): how many points, how far each pair turns further round, and
+## how far from the point asked for the navmesh may answer.
+const BOSS_CALL_TRIES := 9
+const BOSS_CALL_TURN := deg_to_rad(25.0)
+const BOSS_CALL_SLACK := 1.0
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
@@ -285,6 +291,10 @@ var _boss_pending_wave: int = 0
 ## Units of the boss wave that must spawn before its boss, and how many have.
 var _boss_escorts_needed: int = 0
 var _boss_escorts_spawned: int = 0
+## Game seconds until a kill may bring a unit out beside the boss again, whether one is due, and its own RNG.
+var _boss_call_left: float = 0.0
+var _boss_call_due: bool = false
+var _boss_call_rng: RandomNumberGenerator = null
 
 var _xp_tracker: Node = null
 ## Side room that runs alongside the arena.
@@ -349,8 +359,8 @@ func _on_boss_defeated() -> void:
 	_boss_reward_pending = true
 	_settle_boss_reward.call_deferred()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
-	if fighting and current_wave == GameConfig.victory_wave and not _victory_handled:
-		_end_victory_wave_units()
+	if fighting and is_boss_wave(current_wave):
+		_end_boss_wave_units()
 
 
 func _on_boss_enraged() -> void:
@@ -371,13 +381,14 @@ func _gold_pct_total() -> float:
 	return rs.gold_pct_meta if rs != null else 0.0
 
 
-## Killing the boss of the victory wave wins the run: every other unit is removed without reward
-## and nothing more spawns. The dying boss refuses the cull and ends the wave with its own death.
-func _end_victory_wave_units() -> void:
+## The death of a boss ends its wave: nothing more spawns and every other unit on the map vanishes without
+## reward. The dying boss refuses the cull and clears the wave with its own death.
+func _end_boss_wave_units() -> void:
 	_clear_spawn_queue()
+	_boss_call_due = false
 	for enemy in _wave_units.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead:
-			enemy.cull(&"VICTORY")
+			enemy.go_with_boss()
 
 
 ## Boss reward paid the frame the boss dies: boss gold in full whoever
@@ -1233,7 +1244,7 @@ func _end_boss_intro() -> void:
 
 
 ## Starts the upcoming spawns of wave current_wave. A boss wave opens like any other: its boss
-## waits for its escorts, which all spawn at once.
+## waits for the first group of its escorts.
 func start_combat() -> void:
 	wait_for_early_call = false
 	var old_state := wave_state
@@ -1278,12 +1289,24 @@ func start_combat() -> void:
 		_release_pending_boss()
 
 
-## Holds back the boss of wave_num until every unit queued for that wave has spawned, so the
-## escorts and the boss come out together; 0 drops any boss still waiting.
+## Holds back the boss of wave_num until the first group of that wave has spawned, so they come out
+## together; 0 drops any boss still waiting.
 func _set_pending_boss(wave_num: int) -> void:
 	_boss_pending_wave = wave_num
-	_boss_escorts_needed = _spawn_waves.count(wave_num) if wave_num > 0 else 0
+	_boss_escorts_needed = _group_size_at(_spawn_waves.find(wave_num)) if wave_num > 0 else 0
 	_boss_escorts_spawned = 0
+	_boss_call_left = 0.0
+	_boss_call_due = false
+
+
+## Units left of the spawn group the queue entry at index belongs to, from that entry on; 0 for no entry.
+func _group_size_at(index: int) -> int:
+	if index < 0 or index >= spawn_queue.size():
+		return 0
+	var size := 1
+	while index + size < _spawn_group_starts.size() and not _spawn_group_starts[index + size]:
+		size += 1
+	return size
 
 
 ## Units of an earlier wave still in the queue do not bring the boss closer.
@@ -1307,8 +1330,8 @@ func _release_pending_boss() -> void:
 ## The wave's spawn schedule: one entry per unit ({id, scene, is_ranged, group_index, delay}),
 ## delay being the game seconds after the previous spawn. Waves 1 to victory_wave take their units
 ## from the WaveScript and do not depend on the run seed; later waves are drawn with an RNG of the
-## run seed and the wave. The boss is not in the list: it spawns on its own once all of these have.
-## A boss wave keeps its first GameConfig.boss_escort_count units.
+## run seed and the wave. The boss is not in the list: it spawns on its own with the first group.
+## A boss wave keeps GameConfig.boss_escort_count units at most.
 ## count_mult < 0 takes get_count_mult(wave_num); 1.0 gives the WaveScript counts as written.
 func generate_wave_composition(wave_num: int, p_run_seed: int = 0, count_mult: float = -1.0) -> Array[Dictionary]:
 	var units: Array[Dictionary] = []
@@ -1335,18 +1358,48 @@ func generate_wave_composition(wave_num: int, p_run_seed: int = 0, count_mult: f
 	return _schedule_units(units, wave_num, rng)
 
 
-## The units a boss wave keeps of its own: GameConfig.boss_escort_count of them, one of each type in turn.
+## The escorts of a boss wave: as many as the wave has units of its own, at most GameConfig.boss_escort_count, in the
+## wave's mix. The boss counts as one of its wave_max_enemy_types types, so the types with the fewest units make room for
+## it. A type that walks past the commander keeps boss_escort_ignore_max units, and the other types fill the gap. The
+## list is in the order they come out: the ones that walk past the commander one a group, from boss_ignore_from_group on.
 func _escorts_of(units: Array[Dictionary]) -> Array[Dictionary]:
-	var left := units.duplicate()
-	var escorts: Array[Dictionary] = []
-	var used: Array[StringName] = []
-	while escorts.size() < GameConfig.boss_escort_count and not left.is_empty():
-		var next := left.find_custom(func(unit: Dictionary) -> bool: return not used.has(unit.id))
-		if next == -1:
-			used.clear()
+	var counts := {}
+	var entries := {}
+	for unit in units:
+		counts[unit.id] = int(counts.get(unit.id, 0)) + 1
+		entries[unit.id] = unit
+	while counts.size() > maxi(1, GameConfig.wave_max_enemy_types - 1):
+		var fewest: StringName = counts.keys()[0]
+		for id: StringName in counts:
+			if counts[id] <= counts[fewest]:
+				fewest = id
+		counts.erase(fewest)
+	var count := mini(GameConfig.boss_escort_count, units.size())
+	var passing: Array[StringName] = []
+	var facing: Array[StringName] = []
+	for id: StringName in counts:
+		var data := get_enemy_data(id)
+		if data == null or not data.ignores_hero:
+			facing.append(id)
 			continue
-		used.append(left[next].id)
-		escorts.append(left.pop_at(next))
+		for i in mini(counts[id], GameConfig.boss_escort_ignore_max):
+			passing.append(id)
+	# With nobody to face the commander, the mix stays as it is.
+	if facing.is_empty():
+		facing.assign(counts.keys())
+		passing.clear()
+	# Each place goes to the type furthest behind its share of the wave, so the mix is even from first to last.
+	var escorts: Array[Dictionary] = []
+	var sent := {}
+	while escorts.size() < count - passing.size():
+		var next := facing[0]
+		for id in facing:
+			if (int(sent.get(id, 0)) + 1) * int(counts[next]) < (int(sent.get(next, 0)) + 1) * int(counts[id]):
+				next = id
+		sent[next] = int(sent.get(next, 0)) + 1
+		escorts.append(entries[next])
+	for i in passing.size():
+		escorts.insert(mini((GameConfig.boss_ignore_from_group + i) * GameConfig.boss_group_size, escorts.size()), entries[passing[i]])
 	return escorts
 
 
@@ -1445,9 +1498,9 @@ func _scripted_units(wave_num: int, count_mult: float = 1.0) -> Array[Dictionary
 
 
 ## How many times its WaveScript units a wave sends: ScaleConfig.enemy_count_mult on waves 1 to
-## victory_wave that are not boss waves, 1 elsewhere and on the beginner run's own waves.
+## victory_wave, 1 elsewhere and on the beginner run's own waves.
 func get_count_mult(wave_num: int) -> float:
-	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num) or _is_guided_wave(wave_num):
+	if not is_scripted_wave(wave_num) or _is_guided_wave(wave_num):
 		return 1.0
 	return maxf(_scale_config().enemy_count_mult, 1.0)
 
@@ -1463,6 +1516,9 @@ func get_reward_scale(wave_num: int) -> Vector4:
 	if _shares_wave_rewards(wave_num):
 		_reward_scales[wave_num] = _escort_reward_scale(wave_num)
 		return _reward_scales[wave_num]
+	# Past the victory wave the boss has rewards of its own; its units are there to get in the way, not to be farmed.
+	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
+		return Vector4.ONE * (1.0 - GameConfig.boss_reward_share)
 	if is_equal_approx(get_count_mult(wave_num), 1.0):
 		return Vector4.ONE
 	var base := _reward_totals(generate_wave_composition(wave_num, run_seed, 1.0))
@@ -1485,12 +1541,19 @@ func _wave_worth(wave_num: int) -> Vector4:
 	return _reward_totals(_scripted_units(wave_num))
 
 
-## The escorts of a boss wave pay what the boss leaves (GameConfig.boss_reward_share).
+## The escorts of a boss wave pay what the boss leaves: of the gold, the prestige and the Mithril chance by
+## GameConfig.boss_reward_share, of the XP by boss_xp_share. All of them together, however many are killed, so
+## the wave never pays more than a normal one.
 func _escort_reward_scale(wave_num: int) -> Vector4:
-	var worth := _wave_worth(wave_num) * (1.0 - GameConfig.boss_reward_share)
+	var left := 1.0 - GameConfig.boss_reward_share
+	var share := Vector4(left * GameConfig.boss_gold_share, 1.0 - GameConfig.boss_xp_share, left, left)
+	var worth := _wave_worth(wave_num) * share
 	var sent := _reward_totals(generate_wave_composition(wave_num, run_seed))
-	return Vector4(worth.x * GameConfig.boss_gold_share / sent.x if sent.x > 0.0 else 1.0,
-			worth.y / sent.y if sent.y > 0.0 else 1.0, 1.0, 1.0)
+	var result := Vector4.ONE
+	for i in range(4):
+		if sent[i] > 0.0:
+			result[i] = minf(worth[i] / sent[i], 1.0)
+	return result
 
 
 ## Sum over the units of their kill rewards at 1x: gold, XP, prestige, Mithril chance.
@@ -1791,34 +1854,32 @@ func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator, endle
 ## group, group_spawn_delay_min/max (0.2 s) between units and group_pause between groups. When the
 ## last unit would spawn before the wave's spawn duration, the pauses between groups grow evenly so
 ## it spawns right at it. A single group is not stretched: it comes out together, with no unit held
-## back to walk alone at the end. A longer schedule is kept. A boss wave's escorts all have
-## no delay, so they come out together, melee first.
+## back to walk alone at the end. A longer schedule is kept. A boss wave comes in groups of
+## GameConfig.boss_group_size, boss_group_interval apart, and is not stretched.
 func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if units.is_empty():
 		return result
-	if is_boss_wave(wave_num):
-		for ranged in [false, true]:
-			for unit in units:
-				if unit.is_ranged == ranged:
-					result.append({"id": unit.id, "scene": unit.scene, "is_ranged": unit.is_ranged, "group_index": 0, "delay": 0.0})
-		return result
+	var boss_wave := is_boss_wave(wave_num)
 	var table: WaveTable = wave_table if wave_table != null else WaveTable.new()
 	var group_count: int = table.get_group_count(wave_num, units.size())
+	var pause: float = table.group_pause
+	if boss_wave:
+		group_count = ceili(float(units.size()) / float(maxi(1, GameConfig.boss_group_size)))
+		pause = GameConfig.boss_group_interval
 
 	var groups: Array[Array] = []
 	for g in range(group_count):
 		groups.append([])
-	# One counter for melee then ranged, so no group is left empty (an empty group would take a
-	# share of the stretch below and end the schedule early).
+	# Melee before ranged. A normal wave deals them out with one counter for both, so no group is left empty (an
+	# empty group would take a share of the stretch below and end the schedule early); a boss wave keeps the order
+	# of the list, its groups as even as they get.
 	var unit_index := 0
-	for unit in units:
-		if not unit.is_ranged:
-			groups[unit_index % group_count].append(unit)
-			unit_index += 1
-	for unit in units:
-		if unit.is_ranged:
-			groups[unit_index % group_count].append(unit)
+	for ranged in [false, true]:
+		for i in units.size():
+			if units[i].is_ranged != ranged:
+				continue
+			groups[floori(float(i * group_count) / units.size()) if boss_wave else unit_index % group_count].append(units[i])
 			unit_index += 1
 
 	var total: float = 0.0
@@ -1830,7 +1891,7 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 			if g_idx == 0 and m_idx == 0:
 				delay = 0.0
 			elif m_idx == 0:
-				delay = table.group_pause
+				delay = pause
 			else:
 				delay = rng.randf_range(table.group_spawn_delay_min, table.group_spawn_delay_max)
 			total += delay
@@ -1843,7 +1904,7 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 			})
 
 	var missing: float = get_spawn_duration(wave_num) - total
-	if missing > 0.0 and group_count > 1:
+	if missing > 0.0 and group_count > 1 and not boss_wave:
 		var extra: float = missing / float(group_count - 1)
 		for i in range(1, result.size()):
 			if result[i].group_index != result[i - 1].group_index:
@@ -1908,13 +1969,107 @@ func _physics_process(delta: float) -> void:
 			if _first_enemy_spawned:
 				_combat_timer += delta
 			spawn_timer += delta
-			if spawn_timer >= _next_spawn_delay and not spawn_queue.is_empty():
-				var non_boss_count: int = enemies_alive - (1 if (_boss_instance != null and is_instance_valid(_boss_instance)) else 0)
-				if non_boss_count < GameConfig.max_alive:
-					_try_spawn_next_enemy()
+			if spawn_timer >= _next_spawn_delay and not spawn_queue.is_empty() and _has_room_for_next():
+				_try_spawn_next_enemy()
+			_tick_boss_call(delta)
 			_update_straggler_clock(delta)
 			_tick_cycle_stream(delta)
 			_tick_clock(delta)
+
+
+## Whether the front unit of the queue may come out: fewer than max_alive on the map and, on a boss wave, room for
+## the rest of its group under boss_escort_max_alive. Units of an older wave do not take that room.
+func _has_room_for_next() -> bool:
+	var boss_out := 1 if is_instance_valid(_boss_instance) else 0
+	if enemies_alive - boss_out >= GameConfig.max_alive:
+		return false
+	var label: int = _spawn_waves[0] if not _spawn_waves.is_empty() else _latest_started_wave
+	if not is_boss_wave(label):
+		return true
+	var alive := _alive_of_wave(label) - boss_out
+	return alive == 0 or alive + _group_size_at(0) <= GameConfig.boss_escort_max_alive
+
+
+#region A unit called to the boss
+## A kill during the boss fight may bring the next queued unit out beside the boss (GameConfig.boss_call_chance).
+func _roll_boss_call(killer: StringName, in_hazard: bool) -> void:
+	if killer == &"OTHER" or in_hazard or _boss_call_left > 0.0 or _boss_call_due or not _can_call_to_boss():
+		return
+	if _boss_call_rng == null:
+		_boss_call_rng = RandomNumberGenerator.new()
+		_boss_call_rng.seed = hash([run_seed, "boss_call"])
+	_boss_call_due = _boss_call_rng.randf() < GameConfig.boss_call_chance
+
+
+## Only while the boss fights on the map and units of its wave are still to come.
+func _can_call_to_boss() -> bool:
+	if wave_state != Enums.WaveState.BOSS_COMBAT or not is_instance_valid(_boss_instance) or _boss_instance.is_dead:
+		return false
+	return not (_boss_instance is BossEnemy and _boss_instance.away_in_hazard) and has_queued_units(current_wave)
+
+
+## Done here and not at the kill, which may come in the middle of a hit. With no spot for it the unit stays queued.
+func _tick_boss_call(delta: float) -> void:
+	_boss_call_left = maxf(0.0, _boss_call_left - delta)
+	if not _boss_call_due:
+		return
+	_boss_call_due = false
+	if not _can_call_to_boss() or _alive_of_wave(current_wave) > GameConfig.boss_escort_max_alive:
+		return
+	var at := _spot_by_boss()
+	if not at.is_finite():
+		return
+	var called := take_queued_units(current_wave, [0])
+	if called.is_empty():
+		return
+	_boss_call_left = GameConfig.boss_call_cooldown
+	var unit := spawn_wave_unit(called[0], current_wave, at)
+	if unit == null:
+		return
+	# It rises in the middle of the fight: the boss's lane, and no spawn zone to walk out of.
+	unit.lane_path = _boss_instance.lane_path
+	unit.spawn_zone_area = null
+	unit.spawn_grace = false
+	unit.is_in_spawn_zone = false
+	unit.change_state(Enums.EnemyState.ADVANCE)
+	EventBus.sfx_requested.emit(&"phantom_rise", at, -1)
+
+
+## A free point of the navmesh boss_call_distance from the boss, behind it as the commander sees it, from which the
+## boss can be walked to. Tries wider and wider to both sides. Vector3.INF when there is none.
+func _spot_by_boss() -> Vector3:
+	var map := _boss_instance.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return Vector3.INF
+	var flat := Vector3(1.0, 0.0, 1.0)
+	var boss := _boss_instance.global_position * flat
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var behind := boss - hero.global_position * flat if hero != null else Vector3.RIGHT
+	behind = behind.normalized() if behind.length_squared() > 0.01 else Vector3.RIGHT
+	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
+	for i in BOSS_CALL_TRIES:
+		var turn := BOSS_CALL_TURN * ceili(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)
+		var want := boss + behind.rotated(Vector3.UP, turn) * GameConfig.boss_call_distance
+		var at := NavigationServer3D.map_get_closest_point(map, want)
+		if ((at - want) * flat).length() > BOSS_CALL_SLACK or _is_position_occupied(at, overlap_r):
+			continue
+		if hero != null and ((at - hero.global_position) * flat).length() < GameConfig.boss_call_hero_gap:
+			continue
+		if _walk_length(map, at, boss) <= GameConfig.boss_call_distance * 2.0:
+			return at * flat
+	return Vector3.INF
+
+
+## Metres a unit walks from one point to the other; INF when it cannot get there.
+func _walk_length(map: RID, from: Vector3, to: Vector3) -> float:
+	var path := NavigationServer3D.map_get_path(map, from, to, true)
+	if path.is_empty() or ((path[-1] - to) * Vector3(1.0, 0.0, 1.0)).length() > BOSS_CALL_SLACK:
+		return INF
+	var length := 0.0
+	for i in range(1, path.size()):
+		length += path[i].distance_to(path[i - 1])
+	return length
+#endregion
 
 
 func _reset_straggler_clock() -> void:
@@ -2155,7 +2310,8 @@ func queued_units(wave_num: int) -> Array[PackedScene]:
 ## places in queued_units(wave_num). The wave stops counting them until they come back through
 ## register_wave_unit or spawn_wave_unit. Each takes its own delay with it. A group that loses its
 ## first unit hands its start and pause to its next one, so pauses stay between groups, and the
-## wave's first unit left comes when its front one would have. Nothing is taken from a wave whose
+## wave's first unit left comes when its front one would have, unless that one was the last of a group already
+## coming out: the next group keeps its pause. Nothing is taken from a wave whose
 ## boss still waits for it.
 func take_queued_units(wave_num: int, picks: Array[int]) -> Array[PackedScene]:
 	var taken: Array[PackedScene] = []
@@ -2174,6 +2330,7 @@ func take_queued_units(wave_num: int, picks: Array[int]) -> Array[PackedScene]:
 	var kept_delays: Array[float] = []
 	var place := -1
 	var wave_opening := -1.0
+	var opening_starts := true
 	var opened := false
 	# The pause of a group whose first unit was taken, waiting for the group's next; -1 for none.
 	var lead := -1.0
@@ -2187,6 +2344,7 @@ func take_queued_units(wave_num: int, picks: Array[int]) -> Array[PackedScene]:
 			place += 1
 			if place == 0:
 				wave_opening = delay
+				opening_starts = starts
 			if picks.has(place):
 				taken.append(spawn_queue[i])
 				if starts:
@@ -2198,7 +2356,8 @@ func take_queued_units(wave_num: int, picks: Array[int]) -> Array[PackedScene]:
 			lead = -1.0
 		if mine and not opened:
 			opened = true
-			delay = wave_opening
+			if opening_starts or not starts:
+				delay = wave_opening
 		kept.append(spawn_queue[i])
 		kept_waves.append(_spawn_waves[i])
 		kept_starts.append(starts)
@@ -2336,9 +2495,10 @@ func register_wave_unit(enemy: Enemy) -> void:
 	total_wave_enemies += 1
 
 
-func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
+func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer: StringName, _hit_by_commander: bool, in_hazard: bool) -> void:
 	if survival_active:
 		return
+	_roll_boss_call(killer, in_hazard)
 	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()
@@ -2641,7 +2801,7 @@ func _spawn_boss(wave_num: int) -> void:
 		boss_inst.scale = Vector3.ONE * cfg.endless_boss_big_size
 	apply_wave_scale_to(boss_inst, wave_num, boss_hp_factor, boss_dmg_scale(wave_num))
 	if _shares_wave_rewards(wave_num) and boss_inst.data != null and boss_inst.data.xp_value > 0:
-		boss_inst.reward_scale.y = _wave_worth(wave_num).y * GameConfig.boss_reward_share / float(boss_inst.data.xp_value)
+		boss_inst.reward_scale.y = _wave_worth(wave_num).y * GameConfig.boss_xp_share / float(boss_inst.data.xp_value)
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(boss_inst)

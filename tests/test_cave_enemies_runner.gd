@@ -327,6 +327,8 @@ func test_ice_giant() -> void:
 	assert_true(brood.get_taken_mult() < 0.5, "Beside the giant it takes far less")
 	await _frames(240)
 	assert_true(warder.global_position.distance_to(brood.global_position) < 4.0, "The giant walks up and guards it")
+	assert_true(brood.go_with_boss() and brood.is_dead and not brood.is_in_group(&"enemy"),
+			"No cull takes it, but it falls in with the boss of its wave")
 
 
 func test_brood_rolls() -> void:

@@ -26,8 +26,25 @@ extends Node
 @export var boss_wave_interval: int = 5
 ## Most units a wave sends, the background stream counted; what a unit splits into or calls in is not.
 @export var wave_max_units: int = 30
-## Most units a boss wave sends with its boss; they and the boss come out together.
-@export var boss_escort_count: int = 4
+## Most units a boss wave sends beside its boss, out of the units of a normal wave at its place. With the boss they
+## fill wave_max_units.
+@export var boss_escort_count: int = 29
+## They come in groups of boss_group_size, boss_group_interval game seconds apart, with at most
+## boss_escort_max_alive of them on the map: a group waits until all of it fits.
+@export var boss_escort_max_alive: int = 8
+@export var boss_group_size: int = 3
+@export var boss_group_interval: float = 8.0
+## Most of them of each type that walks past the commander (EnemyData.ignores_hero): with everyone busy at the boss,
+## one Assassin takes a tenth of the Fortress and more. They come one a group from this group on (0 = the one with
+## the boss), so they reach the Fortress when the fight drags on.
+@export var boss_escort_ignore_max: int = 1
+@export var boss_ignore_from_group: int = 3
+## Chance that a kill brings the next of them out beside the boss, the game seconds until that can happen
+## again, how far from the boss it rises, and how near to the commander it never does.
+@export var boss_call_chance: float = 0.1
+@export var boss_call_cooldown: float = 16.0
+@export var boss_call_distance: float = 5.0
+@export var boss_call_hero_gap: float = 5.0
 ## Wave cycle: the normal waves from one boss to the next are the flags of one cycle. A flag starts
 ## cycle_flag_seconds after the one before, or early once cycle_call_left of its units are left; the boss wave
 ## starts cycle_boss_seconds after the last flag whatever is left on the map.
@@ -186,9 +203,13 @@ extends Node
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.
 @export var wave_rewards: WaveRewardTable = preload("res://data/waves/wave_rewards.tres")
 ## Gold of a boss wave next to a normal wave at the same place in the run.
-@export var boss_gold_share: float = 1.3
-## Share of a boss wave's gold and XP the boss pays itself; its escorts pay the rest.
-@export var boss_reward_share: float = 0.6
+@export var boss_gold_share: float = 0.95
+## Share of a boss wave's gold the boss pays itself; its escorts share the rest, and the ones that never came out or
+## vanish with the boss pay nothing.
+@export var boss_reward_share: float = 0.8
+## The same for its XP. Lower, because the commander gets the boss's XP in full while towers take some of the kills of a
+## normal wave: this way both leave about the same.
+@export var boss_xp_share: float = 0.7
 @export var wave_prestige_base: int = 5
 @export var wave_prestige_step: int = 3
 @export var prestige_buffer_ratio: float = 0.5

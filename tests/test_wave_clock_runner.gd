@@ -397,13 +397,13 @@ func test_boss_wave_and_post_boss_prep() -> void:
 	_available.clear()
 	_tick(400.0)
 	assert_true(_started == [5] and _available.is_empty(), "A boss wave has no clock and no button")
-	_spawn_all()
+	var escorts: Array = _spawned.filter(func(e): return not e.is_boss())
 	var bosses: Array = _spawned.filter(func(e): return e.is_boss())
 	_preps.clear()
-	_kill(bosses)
+	_kill(escorts)
 	await get_tree().process_frame
-	assert_true(_wm.wave_state == Enums.WaveState.BOSS_COMBAT and _preps.is_empty() and _available.is_empty(), "No PREP while escorts live")
-	_kill(_spawned)
+	assert_true(_wm.wave_state == Enums.WaveState.BOSS_COMBAT and _preps.is_empty() and _available.is_empty(), "No PREP while the boss lives")
+	_kill(bosses)
 	await get_tree().process_frame
 	assert_true(_preps == [[5, PrestigeCalc.wave_clear_prestige(5), GameConfig.post_boss_prep]], "Post-boss PREP with its timer")
 	assert_true(_available == [true], "The button at once")
@@ -493,15 +493,11 @@ func test_boss_wave_over_live_wave() -> void:
 	gold = _gold.gold
 	var boss_gold: int = _wm._boss_gold_amount(5)
 	_kill(_spawned.filter(func(e): return e.is_boss()))
-	# The boss reward settles at the end of the frame.
-	await get_tree().process_frame
 	assert_true(_wm._boss_defeated_this_wave, "The boss flag is set for wave 5")
-	assert_true(boss_gold > 0 and _gold.gold - gold == boss_gold, "Boss gold is paid the frame the boss dies")
-	_kill(_spawned)
-	gold = _gold.gold
+	# The boss reward settles at the end of the frame, and the units it leaves pay nothing.
 	await get_tree().process_frame
+	assert_true(boss_gold > 0 and _gold.gold - gold == boss_gold, "Boss gold is paid the frame the boss dies, once")
 	assert_true(_cleared == [4, 5] and _preps.size() == 1 and _preps[0][0] == 5, "Then wave 5 clears, with one PREP")
-	assert_true(_gold.gold == gold, "Boss gold paid once: the clear pays nothing more")
 	await _teardown()
 
 
@@ -510,18 +506,12 @@ func test_boss_dies_before_older_wave() -> void:
 	var older := await _call_boss_over_wave_4()
 	_spawn_until_boss()
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
-	_spawn_all()
 	var gold: int = _gold.gold
-	_kill(_spawned.filter(func(e): return not older.has(e)))
-	await get_tree().process_frame
-	assert_true(_cleared.is_empty() and _preps.is_empty(), "Nothing clears while wave 4 lives")
-	assert_true(_gold.gold - gold >= _wm._boss_gold_amount(5), "The boss and its escort paid the frame they died")
-	assert_true(_wm._boss_defeated_this_wave, "The boss flag waits for the clear")
-	_kill(older)
-	gold = _gold.gold
+	_kill(_spawned.filter(func(e): return e.is_boss()))
+	assert_true(older.all(func(e): return e.is_dead), "What is left of wave 4 goes with the boss as well")
 	await get_tree().process_frame
 	assert_true(_cleared == [4, 5] and _preps.size() == 1 and _preps[0][0] == 5, "4 and 5 clear in order, with one PREP")
-	assert_true(_gold.gold == gold, "Boss gold paid once, when it died: the clear pays nothing")
+	assert_true(_gold.gold - gold == _wm._boss_gold_amount(5), "Only the boss paid")
 	await _teardown()
 
 

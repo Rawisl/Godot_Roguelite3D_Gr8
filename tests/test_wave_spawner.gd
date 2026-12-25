@@ -186,6 +186,9 @@ func test_brute_cap_floor_w_over_4() -> void:
 
 	var all_within_brute_cap := true
 	for w in [6, 7, 8, 9, 10, 11, 12, 16, 31, 34, 38]:
+		# The escorts of a boss fill up with the types they keep.
+		if wm.is_boss_wave(w):
+			continue
 		var max_allowed: int = int(floor(float(w) / 4.0))
 		for s in [10, 20, 30, 40]:
 			var comp := wm.generate_wave_composition(w, s)
@@ -548,7 +551,8 @@ func test_wave_plan_matches_queue() -> void:
 	wm.current_wave = 10
 	wm.start_prep()
 	var plan := wm.get_wave_plan()
-	assert_true(plan.get(wm.get_boss_id(10), 0) == 1 and plan.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) == GameConfig.boss_escort_count + 1,
+	var escorts := wm.generate_wave_composition(10, wm.run_seed).size()
+	assert_true(plan.get(wm.get_boss_id(10), 0) == 1 and plan.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) == escorts + 1,
 			"A boss wave's preview has the boss and its escort: %s" % plan)
 	assert_true(plan.size() <= GameConfig.wave_max_enemy_types, "Preview has at most wave_max_enemy_types types")
 	var bosses_match := true
@@ -582,7 +586,7 @@ func test_endless_tiers() -> void:
 		for s in [1, 2, 3, 77, 9001]:
 			var units := wm.generate_wave_composition(w, s)
 			if wm.is_boss_wave(w):
-				boss_ok = boss_ok and units.size() == GameConfig.boss_escort_count
+				boss_ok = boss_ok and units.size() > GameConfig.boss_escort_max_alive and units.size() <= GameConfig.boss_escort_count
 				continue
 			var types := {&"C": {}, &"B": {}, &"A": {}}
 			var counts := {&"C": 0, &"B": 0, &"A": 0}
@@ -606,7 +610,7 @@ func test_endless_tiers() -> void:
 	assert_true(shape_ok, "Every endless wave has exactly one C type, at least two B types and one or two A types")
 	assert_true(share_ok, "At least 70% of every endless wave is tier B or A")
 	assert_true(weak_ok, "Grunts and Suicide Squads stay under 15% of every endless wave")
-	assert_true(boss_ok, "An endless boss wave sends boss_escort_count escorts")
+	assert_true(boss_ok, "An endless boss wave sends up to boss_escort_count units")
 	var before := _count_tier_units(wm, tiers, 10, 12)
 	assert_true(float(a_total) / 120.0 > before[&"A"] * 1.5, "Endless waves bring more A units than waves 10-12 (%.1f per wave, %.1f there)"
 			% [float(a_total) / 120.0, before[&"A"]])

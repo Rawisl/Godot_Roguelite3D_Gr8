@@ -1,9 +1,8 @@
 extends Node
 
-## The boss wave: it opens like a normal wave, its few escorts all come out at once and the boss
-## comes out behind the intro with the last of them, and it holds the next wave back until the map
-## is clean. Spawns are driven by
-## hand.
+## The boss wave: it opens like a normal wave, the boss comes out behind the intro with its first group, small
+## groups follow under a cap for as long as the boss lives, a kill may bring one of them out beside it, and what
+## is left vanishes with the boss. Spawns are driven by hand.
 
 const BossWaves := preload("res://tests/boss_waves.gd")
 
@@ -49,13 +48,20 @@ func _ready() -> void:
 	GameConfig.wave_cycle_enabled = false
 
 	await test_boss_wave_opens_without_boss()
-	await test_boss_comes_with_last_escort()
-	test_boss_wave_escorts_spawn_together()
+	await test_boss_comes_with_first_group()
+	test_boss_wave_comes_in_small_groups()
+	test_escorts_of_every_boss_wave()
+	await test_escort_cap()
+	await test_kill_calls_a_unit_to_the_boss()
+	await test_call_keeps_the_pause_between_groups()
+	await test_no_call_without_the_boss()
 	await test_intro_cannot_be_skipped()
 	await test_intro_restores_speed()
 	await test_no_next_wave_while_boss_lives()
 	await test_no_clear_while_boss_pending()
-	await test_post_boss_prep_needs_clean_map()
+	await test_boss_takes_its_wave_along()
+	await test_unborn_unit_goes_with_the_boss()
+	await test_quick_kill_costs_little_xp()
 	await test_boss_wave_over_live_wave()
 	for wave in [5, 10, 15, 18]:
 		await test_boss_damage_scaled(wave)
@@ -129,9 +135,9 @@ func _spawn_all() -> void:
 	_spawn(_wm.spawn_queue.size())
 
 
-## Units of the boss wave that must be out before the boss, for a queue holding only that wave: all of them.
+## Units of the boss wave that must be out before the boss, for a queue holding only that wave: its first group.
 func _escorts_needed() -> int:
-	return _wm.spawn_queue.size()
+	return _wm._group_size_at(0)
 
 
 func _boss() -> Enemy:
@@ -174,38 +180,184 @@ func test_boss_wave_opens_without_boss() -> void:
 	await _teardown()
 
 
-func test_boss_comes_with_last_escort() -> void:
-	print("\n[CASE] test_boss_comes_with_last_escort")
+func test_boss_comes_with_first_group() -> void:
+	print("\n[CASE] test_boss_comes_with_first_group")
 	await _setup()
 	EventBus.next_wave_requested.emit()
 	var total: int = _wm.spawn_queue.size()
 	var needed := _escorts_needed()
-	assert_true(total >= 2 and _wm.total_wave_enemies == total + 1, "The waiting boss counts in the wave total")
+	assert_true(needed == GameConfig.boss_group_size and _wm.total_wave_enemies == total + 1, "The waiting boss counts in the wave total")
 	_spawn(needed - 1)
-	assert_true(_boss() == null and _wm.wave_state == Enums.WaveState.COMBAT, "No boss one escort short")
+	assert_true(_boss() == null and _wm.wave_state == Enums.WaveState.COMBAT, "No boss one unit of the group short")
 	_spawn(1)
 	var boss := _boss()
-	assert_true(boss != null and boss.is_in_group(&"boss"), "The boss comes with the last escort")
+	assert_true(boss != null and boss.is_in_group(&"boss"), "The boss comes with the first group")
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO), "Behind the frozen intro")
 	assert_true(_boss_events == [["intro", _wm.get_boss_id(5), 5], ["spawned"]], "The intro is announced before the boss spawns")
-	assert_true(_wm.spawn_queue.is_empty() and _wm.total_wave_enemies == total + 1, "No escort is left queued, the total unchanged")
+	assert_true(_wm.spawn_queue.size() == total - needed and _wm.total_wave_enemies == total + 1, "The other groups stay queued, the total unchanged")
 	await _teardown()
 
 
-## Every boss wave, scripted or drawn: at most boss_escort_count escorts, none waiting on a delay.
-func test_boss_wave_escorts_spawn_together() -> void:
-	print("\n[CASE] test_boss_wave_escorts_spawn_together")
+## Every boss wave, scripted or drawn: more units than a handful, in small groups further apart than a normal wave's.
+func test_boss_wave_comes_in_small_groups() -> void:
+	print("\n[CASE] test_boss_wave_comes_in_small_groups")
 	var wm := WaveManager.new()
 	BossWaves.fix(wm)
 	for wave in [5, 10, 15, 18, 23, 33, 38]:
 		var units := wm.generate_wave_composition(wave, 7)
-		var delays_zero := units.all(func(u: Dictionary) -> bool: return is_zero_approx(float(u.delay)))
-		assert_true(not units.is_empty() and units.size() <= GameConfig.boss_escort_count,
-			"Wave %d sends %d escorts, at most %d" % [wave, units.size(), GameConfig.boss_escort_count])
-		assert_true(delays_zero, "Wave %d escorts all spawn with no delay" % wave)
-	var normal := wm.generate_wave_composition(4, 7)
-	assert_true(normal.size() > GameConfig.boss_escort_count, "A normal wave keeps its full schedule")
+		assert_true(units.size() > GameConfig.boss_escort_max_alive and units.size() <= GameConfig.boss_escort_count,
+			"Wave %d sends %d units with its boss, at most %d" % [wave, units.size(), GameConfig.boss_escort_count])
+		var sizes := {}
+		var pauses_ok := true
+		var kinds := {}
+		for i in units.size():
+			sizes[units[i].group_index] = int(sizes.get(units[i].group_index, 0)) + 1
+			kinds[units[i].id] = true
+			if i > 0 and units[i].group_index != units[i - 1].group_index:
+				pauses_ok = pauses_ok and is_equal_approx(units[i].delay, GameConfig.boss_group_interval)
+		assert_true(sizes.values().max() <= GameConfig.boss_group_size and pauses_ok,
+			"Wave %d: groups of %d at most, %.0f s apart" % [wave, GameConfig.boss_group_size, GameConfig.boss_group_interval])
+		assert_true(kinds.size() < GameConfig.wave_max_enemy_types, "Wave %d: the boss counts as one of the wave's types" % wave)
+	var longest := 0.0
+	for wave in range(3, GameConfig.victory_wave):
+		if not wm.is_boss_wave(wave):
+			for unit in wm.generate_wave_composition(wave, 7):
+				longest = maxf(longest, unit.delay)
+	assert_true(longest <= GameConfig.boss_group_interval, "No normal wave waits longer between two groups (%.1f s)" % longest)
 	wm.free()
+
+
+## A boss may come on any wave from 3 on. It keeps as many units as the wave has without it, up to
+## boss_escort_count, in the wave's mix, with few of the ones that walk past the commander.
+func test_escorts_of_every_boss_wave() -> void:
+	print("\n[CASE] test_escorts_of_every_boss_wave")
+	var wm := WaveManager.new()
+	for wave in range(GameConfig.mid_boss_first_wave, GameConfig.victory_wave + 1):
+		wm.fixed_bosses = {1: &"gatebreaker"}
+		var plain := wm.generate_wave_composition(wave, 7)
+		wm.fixed_bosses = {wave: &"gatebreaker"}
+		var escorts := wm.generate_wave_composition(wave, 7)
+		assert_true(escorts.size() == mini(plain.size(), GameConfig.boss_escort_count),
+			"Wave %d: %d units beside the boss, %d without one" % [wave, escorts.size(), plain.size()])
+		var counts := {}
+		for unit in escorts:
+			counts[unit.id] = int(counts.get(unit.id, 0)) + 1
+		assert_true(counts.keys().all(func(id: StringName) -> bool:
+			return not wm.get_enemy_data(id).ignores_hero or counts[id] <= GameConfig.boss_escort_ignore_max),
+			"Wave %d: at most %d of each unit that walks past the commander" % [wave, GameConfig.boss_escort_ignore_max])
+		var early := escorts.filter(func(unit: Dictionary) -> bool:
+			return unit.group_index < GameConfig.boss_ignore_from_group and wm.get_enemy_data(unit.id).ignores_hero)
+		assert_true(early.is_empty(), "Wave %d: none of them in the first groups" % wave)
+		var last := escorts.filter(func(unit: Dictionary) -> bool: return unit.group_index == escorts.back().group_index)
+		assert_true(last.size() >= 2, "Wave %d: the last group is no single unit" % wave)
+	wm.free()
+
+
+## Runs the spawner itself for some game seconds, a tenth at a time.
+func _run_spawner(seconds: float) -> int:
+	var most := 0
+	for i in roundi(seconds * 10.0):
+		_wm._physics_process(0.1)
+		most = maxi(most, _wm._alive_of_wave(5) - (1 if is_instance_valid(_boss()) else 0))
+	return most
+
+
+func test_escort_cap() -> void:
+	print("\n[CASE] test_escort_cap")
+	await _setup()
+	EventBus.next_wave_requested.emit()
+	_run_spawner(2.0)
+	_end_intro()
+	var most := _run_spawner(120.0)
+	assert_true(_boss() != null and most <= GameConfig.boss_escort_max_alive and most > GameConfig.boss_escort_max_alive - GameConfig.boss_group_size,
+		"Nobody killed: %d units at most beside the boss" % most)
+	assert_true(not _wm.spawn_queue.is_empty(), "The rest waits")
+	_kill(_escorts())
+	_run_spawner(0.7)
+	assert_true(_wm._alive_of_wave(5) - 1 == GameConfig.boss_group_size, "A whole group comes as soon as it fits")
+	await _teardown()
+
+
+func test_kill_calls_a_unit_to_the_boss() -> void:
+	print("\n[CASE] test_kill_calls_a_unit_to_the_boss")
+	await _setup()
+	var chance := GameConfig.boss_call_chance
+	GameConfig.boss_call_chance = 1.0
+	var floor_mesh := _lay_navmesh()
+	EventBus.next_wave_requested.emit()
+	_spawn(_escorts_needed())
+	_end_intro()
+	for i in 6:
+		await get_tree().physics_frame
+	var queued := _wm.spawn_queue.size()
+	var total := _wm.total_wave_enemies
+	var seen := _spawned.size()
+	_kill([_escorts()[0]])
+	assert_true(_spawned.size() == seen, "Not in the middle of the hit")
+	_wm._tick_boss_call(0.01)
+	var called: Enemy = _spawned.back()
+	var away := called.global_position.distance_to(_boss().global_position)
+	assert_true(_spawned.size() == seen + 1 and _wm.spawn_queue.size() == queued - 1 and _wm.total_wave_enemies == total,
+		"The next queued unit comes, not an extra one")
+	assert_true(absf(away - GameConfig.boss_call_distance) <= WaveManager.BOSS_CALL_SLACK, "Beside the boss (%.1f m)" % away)
+	assert_true(called.can_be_targeted() and called.lane_path == _boss().lane_path and called.current_state == Enums.EnemyState.ADVANCE, "It fights at once")
+	assert_true(called.reward_scale == _wm.get_reward_scale(5), "It pays its own share")
+	_kill([_escorts()[1]])
+	_wm._tick_boss_call(GameConfig.boss_call_cooldown - 0.5)
+	assert_true(_spawned.size() == seen + 1, "Not again before the cooldown")
+	_wm._tick_boss_call(0.6)
+	_kill([called])
+	_wm._tick_boss_call(0.01)
+	assert_true(_spawned.size() == seen + 2, "Again after it")
+	GameConfig.boss_call_chance = chance
+	await _teardown()
+	floor_mesh.free()
+
+
+## Calling the last unit of a group that is still coming out does not bring the next group at its heels.
+func test_call_keeps_the_pause_between_groups() -> void:
+	print("\n[CASE] test_call_keeps_the_pause_between_groups")
+	await _setup()
+	EventBus.next_wave_requested.emit()
+	_run_spawner(2.0)
+	_end_intro()
+	for i in 200:
+		if not _wm._spawn_group_starts[0] and _wm._spawn_group_starts[1]:
+			break
+		_wm._physics_process(0.1)
+	assert_true(not _wm._spawn_group_starts[0] and _wm._spawn_group_starts[1], "One unit of the group is left in the queue")
+	_wm.take_queued_units(5, [0])
+	assert_true(is_equal_approx(_wm._next_spawn_delay, GameConfig.boss_group_interval),
+			"It is called away: the next group still waits %.1f s" % _wm._next_spawn_delay)
+	await _teardown()
+
+
+func test_no_call_without_the_boss() -> void:
+	print("\n[CASE] test_no_call_without_the_boss")
+	await _setup()
+	var chance := GameConfig.boss_call_chance
+	GameConfig.boss_call_chance = 1.0
+	EventBus.next_wave_requested.emit()
+	_spawn(_escorts_needed())
+	_end_intro()
+	(_boss() as BossEnemy).set_away_in_hazard(true)
+	_kill([_escorts()[0]])
+	assert_true(not _wm._boss_call_due, "Not while the boss is away in the Hazard room")
+	(_boss() as BossEnemy).set_away_in_hazard(false)
+	_escorts()[1].cull(&"STUCK")
+	assert_true(not _wm._boss_call_due, "A removed unit is no kill")
+	GameConfig.boss_call_chance = chance
+	await _teardown()
+
+
+func _lay_navmesh() -> NavigationRegion3D:
+	var region := NavigationRegion3D.new()
+	var mesh := NavigationMesh.new()
+	mesh.vertices = PackedVector3Array([Vector3(-60, 0, -60), Vector3(60, 0, -60), Vector3(60, 0, 60), Vector3(-60, 0, 60)])
+	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	region.navigation_mesh = mesh
+	add_child(region)
+	return region
 
 
 ## The boss's hits take the wave dmg_mult times GameConfig.boss_dmg_scale, so its strongest hit drops.
@@ -334,31 +486,81 @@ func test_no_clear_while_boss_pending() -> void:
 	assert_true(_cleared.is_empty() and _preps.size() == 1 and _wm.wave_state == Enums.WaveState.COMBAT,
 		"No clear and no PREP beyond the opening one")
 	# Even with the queue gone, the waiting boss alone holds the wave.
-	_wm.spawn_queue.clear()
-	_wm._spawn_waves.clear()
+	_wm._clear_spawn_queue()
 	_wm._finish_wave_clear()
 	assert_true(_cleared.is_empty() and _wm.wave_state == Enums.WaveState.COMBAT, "The waiting boss counts as a unit of its wave")
 	await _teardown()
 
 
-func test_post_boss_prep_needs_clean_map() -> void:
-	print("\n[CASE] test_post_boss_prep_needs_clean_map")
+func test_boss_takes_its_wave_along() -> void:
+	print("\n[CASE] test_boss_takes_its_wave_along")
 	await _setup()
 	EventBus.next_wave_requested.emit()
 	_spawn(_escorts_needed())
 	_end_intro()
+	_spawn(2)
 	_preps.clear()
+	var left := _escorts()
+	var gold := _gold.gold
 	_kill([_boss()])
+	assert_true(_wm.spawn_queue.is_empty() and left.all(func(e): return e.is_dead and not e.is_in_group(&"enemy")), "Nothing more comes and nobody fights on")
+	assert_true(left.all(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion()), "Their bodies are still seen going")
 	await get_tree().process_frame
-	assert_true(_preps.is_empty() and _wm.wave_state == Enums.WaveState.BOSS_COMBAT and not _wm._next_wave_available,
-		"No PREP and no button while escorts are left")
-	_spawn_all()
-	_kill(_escorts())
-	await get_tree().process_frame
-	assert_true(_cleared == [5] and _preps == [[5, GameConfig.post_boss_prep]], "Post-boss PREP once the map is clean")
+	assert_true(_cleared == [5] and _preps == [[5, GameConfig.post_boss_prep]], "The post-boss PREP comes at once")
+	assert_true(_gold.gold - gold == _wm._boss_gold_amount(5), "Only the boss paid")
+	await get_tree().create_timer(UnitVanish.SECONDS + UnitVanish.SPREAD + 0.1).timeout
+	assert_true(left.all(func(e): return not is_instance_valid(e)), "Then they are gone")
 	_wm._tick_clock(GameConfig.post_boss_prep)
 	assert_true(_started == [5, 6], "Wave 6 when it ends")
 	await _teardown()
+
+
+## A unit that split in the very hit that killed the boss is not in the tree yet; it goes all the same.
+func test_unborn_unit_goes_with_the_boss() -> void:
+	print("\n[CASE] test_unborn_unit_goes_with_the_boss")
+	await _setup()
+	EventBus.next_wave_requested.emit()
+	_spawn(_escorts_needed())
+	_end_intro()
+	var child := (load("res://entities/enemy/grunt.tscn") as PackedScene).instantiate() as Enemy
+	child.position = Vector3(3.0, 0.0, 4.0)
+	child.spawn_wave = 5
+	_wm.register_wave_unit(child)
+	var places: Array[Vector3] = []
+	var on_died := func(_id: StringName, _wave: int, _g: int, _x: float, _m: int, at: Vector3, _k: StringName, _c: bool, _h: bool) -> void: places.append(at)
+	EventBus.enemy_died.connect(on_died)
+	_kill([_boss()])
+	EventBus.enemy_died.disconnect(on_died)
+	assert_true(child.is_dead and places.has(Vector3(3.0, 0.0, 4.0)), "It counts as gone, where it would have stood")
+	await get_tree().process_frame
+	assert_true(_cleared == [5] and not is_instance_valid(child), "The wave clears and nothing is left of it")
+	await _teardown()
+
+
+## The boss pays boss_xp_share of the XP of its wave: put down at once, only the share of its escorts is lost.
+func test_quick_kill_costs_little_xp() -> void:
+	print("\n[CASE] test_quick_kill_costs_little_xp")
+	var paid: Array[float] = []
+	for quick in [true, false]:
+		await _setup()
+		var gained := [0.0]
+		var on_xp := func(amount: float, _by: bool) -> void: gained[0] += amount
+		EventBus.xp_gained.connect(on_xp)
+		EventBus.next_wave_requested.emit()
+		_spawn(_escorts_needed())
+		_end_intro()
+		if not quick:
+			_spawn_all()
+			for escort: Enemy in _escorts():
+				escort.hit_by_commander = true
+			_kill(_escorts())
+		(_boss() as BossEnemy).hit_by_commander = true
+		_kill([_boss()])
+		EventBus.xp_gained.disconnect(on_xp)
+		paid.append(gained[0])
+		await _teardown()
+	assert_true(absf(paid[0] / paid[1] - GameConfig.boss_xp_share) < 0.02,
+			"%.1f XP at once, %.1f after everybody else: the boss pays %.0f%% of it" % [paid[0], paid[1], 100.0 * GameConfig.boss_xp_share])
 
 
 func test_boss_wave_over_live_wave() -> void:
@@ -373,16 +575,16 @@ func test_boss_wave_over_live_wave() -> void:
 	_wm._tick_clock(GameConfig.next_wave_min_age)
 	_preps.clear()
 	EventBus.next_wave_requested.emit()
-	var own: int = _wm._spawn_waves.count(5)
 	# The second unit of wave 4 comes out first.
 	_spawn(1)
 	var older: Array = _spawned.duplicate()
-	_spawn(own - 1)
+	assert_true(_wm._has_room_for_next(), "Units of wave 4 take no room from the boss wave")
+	_spawn(GameConfig.boss_group_size - 1)
 	assert_true(_boss() == null, "Units of wave 4 do not count towards the boss")
 	_kill(older)
 	await get_tree().process_frame
 	assert_true(_cleared == [4] and _preps.is_empty() and _wm.wave_state == Enums.WaveState.COMBAT, "Wave 4 clears without a PREP")
 	_spawn(1)
-	assert_true(_boss() != null and _wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes with the last escort of wave 5")
+	assert_true(_boss() != null and _wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes with the first group of wave 5")
 	_end_intro()
 	await _teardown()

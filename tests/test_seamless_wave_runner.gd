@@ -337,9 +337,9 @@ func test_victory_wave() -> void:
 	# The victory flow without the hidden boss after it (that one has test_hidden_wave_runner).
 	_wm.hidden_boss_id = &""
 	_start_boss_wave()
-	# The escorts are all out with the boss; a unit of the next wave called early waits in the queue.
+	# The first group is out with the boss, the rest of the wave waits in the queue.
 	var boss := _boss()
-	assert_true(_wm.spawn_queue.is_empty(), "Every escort is out with the boss")
+	assert_true(not _wm.spawn_queue.is_empty(), "The other groups are still to come")
 	_wm.spawn_queue.append(GRUNT_SCENE)
 	_wm._spawn_waves.append(6)
 	_wm._spawn_delays.append(0.0)

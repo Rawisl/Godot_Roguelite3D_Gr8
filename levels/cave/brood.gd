@@ -251,6 +251,14 @@ func units_held() -> int:
 	return share.size()
 
 
+## With the boss of the wave gone the rift falls in, and what it held goes with it.
+func go_with_boss() -> bool:
+	if is_dead:
+		return false
+	collapse()
+	return true
+
+
 func can_be_recycled() -> bool:
 	return false
 

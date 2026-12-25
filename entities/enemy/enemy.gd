@@ -74,6 +74,8 @@ const SNAP_SLIDE_MAX: float = 1.0
 const SNAP_SLIDE_TIME: float = 0.12
 ## Game seconds a unit removed as stuck takes to sink into the ground.
 const SINK_TIME: float = 0.4
+## The reason of a cull that comes with the death of the wave's boss (go_with_boss).
+const BOSS_GONE_WITH := &"BOSS_DOWN"
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
 
@@ -1136,6 +1138,8 @@ func cull(reason: StringName) -> bool:
 		var tween := create_tween()
 		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
 		tween.tween_callback(queue_free)
+	elif reason == BOSS_GONE_WITH and is_inside_tree():
+		UnitVanish.play(self)
 	else:
 		queue_free()
 	return true
@@ -1144,6 +1148,12 @@ func cull(reason: StringName) -> bool:
 ## Units of its wave it still has to let out, for a body that holds some.
 func units_held() -> int:
 	return 0
+
+
+## Goes with the boss of its wave: gone at once for the game, with nothing paid, while its body comes apart. False
+## for a boss or a unit already dead.
+func go_with_boss() -> bool:
+	return cull(BOSS_GONE_WITH)
 
 
 ## Sends the unit back to a random point of the spawn zone to walk the lane again. HP, buffs,
@@ -2918,7 +2928,9 @@ func _release_slot_if_knocked_out() -> void:
 		_release_melee_slot()
 
 func _release_melee_slot() -> void:
-	nav.target_desired_distance = data.attack_range if data else 1.0
+	# A unit born in the frame it goes is not ready yet.
+	if nav != null:
+		nav.target_desired_distance = data.attack_range if data else 1.0
 	if current_target != null and is_instance_valid(current_target) and current_target.has_method(&"release_melee_slot"):
 		current_target.release_melee_slot(self)
  
@@ -3706,8 +3718,8 @@ func _grant_kill_rewards() -> void:
 
 ## enemy_died for a unit gone without a kill: a self-destruct, a cull, a victory removal.
 func _emit_died_without_reward() -> void:
-	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, global_position,
-			&"OTHER", false, false)
+	var at := global_position if is_inside_tree() else position
+	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, at, &"OTHER", false, false)
 
 
 ## Gold this unit pays on death with the last-hit share, at the wave it spawned in, before the
