@@ -38,6 +38,11 @@ func on_removed() -> void:
 	pass
 
 
+## The commander died: drop the hits still to come.
+func on_commander_died() -> void:
+	pass
+
+
 ## A plain sword swing begins (EventBus.commander_swing_started).
 func on_swing_started(_swing: Dictionary) -> void:
 	pass

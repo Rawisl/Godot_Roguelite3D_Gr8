@@ -5,7 +5,7 @@ extends TimedSkill
 ## the image bursts: every enemy within radius of it takes damage once. The skill keeps up to MAX_STACKS charges
 ## (SkillRunner): one is used a press and one comes back each third of the cooldown; after a dash the next one
 ## waits for the dash and DASH_RECOVERY seconds. The image is left on the field: it bursts even when the commander
-## dies or enters Commander mode. It never moves or holds an enemy. Its moment for the sound is "burst". A single
+## enters Commander mode. It never moves or holds an enemy. Its moment for the sound is "burst". A single
 ## tier skill.
 
 ## Game seconds from the dash to the burst of its image.

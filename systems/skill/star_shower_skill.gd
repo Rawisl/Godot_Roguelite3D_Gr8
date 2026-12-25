@@ -4,8 +4,8 @@ extends TimedSkill
 ## the cursor (held to cast_range from the commander). Every MARK_GAP seconds a spot inside the ring is chosen at
 ## random, STAR_COUNT spots in all, the first at the moment of the cast. A star falls on each spot FALL_TIME after
 ## its mark and bursts there (star_radius metres, for the picture); every enemy inside the ring, wherever the star
-## fell, takes damage (measured to the hurt box) when a star lands, so an enemy in the ring takes STAR_COUNT hits. A dodge, a stun, death, leaving for the town or a dead commander stops new marks:
-## the stars already marked still fall. The stars are left on the field, the cooldown counts from the cast. It
+## fell, takes damage (measured to the hurt box) when a star lands, so an enemy in the ring takes STAR_COUNT hits. A dodge, a stun or leaving for the town stops new marks:
+## the stars already marked still fall. The commander's death takes them all away. The stars are left on the field, the cooldown counts from the cast. It
 ## never stuns, slows or moves an enemy. Its moments for the sound are "star" (a star lands) and "final" (the last
 ## one lands). A single tier skill.
 
@@ -75,7 +75,6 @@ func marking_over() -> bool:
 func _ready() -> void:
 	super._ready()
 	rng.randomize()
-	EventBus.commander_died.connect(_stop_marking)
 	EventBus.town_state_changed.connect(_on_town_changed)
 
 

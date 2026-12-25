@@ -46,6 +46,7 @@ func _ready() -> void:
 	EventBus.commander_hit_landed.connect(_on_hit_landed)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.commander_died.connect(_on_commander_died)
 
 
 ## Start of a run: no passive card.
@@ -112,6 +113,12 @@ func _on_skill_granted(card_id: StringName, _slot_kind: StringName, new_level: i
 
 func _on_skill_removed(card_id: StringName, _slot_kind: StringName) -> void:
 	remove_card(card_id)
+
+
+func _on_commander_died() -> void:
+	for effect: PassiveEffect in _effects.values():
+		effect.on_commander_died()
+	fx.clear_effects()
 
 
 func _on_swing_started(swing: Dictionary) -> void:

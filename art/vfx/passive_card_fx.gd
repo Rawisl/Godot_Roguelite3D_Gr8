@@ -777,6 +777,12 @@ func resonance_clear() -> void:
 	_resonance.clear()
 
 
+## Takes away what is playing on the field, at once; the lasting glows of the cards stay.
+func clear_effects() -> void:
+	_sprites.clear()
+	resonance_clear()
+
+
 # --- Marks and links ---
 
 func _update_marks(delta: float) -> void:

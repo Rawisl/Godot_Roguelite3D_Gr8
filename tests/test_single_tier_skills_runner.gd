@@ -12,7 +12,7 @@ var passes: int = 0
 var fails: int = 0
 
 
-## Stand-in effect: counts second presses and can opt into ending with the commander.
+## Stand-in effect: counts second presses and can opt into being carried by the commander.
 class ProbeSkill extends TimedSkill:
 	var repress_count := 0
 	var takes_repress := true
@@ -1700,7 +1700,7 @@ func test_spirit_line() -> void:
 	knight.queue_free()
 	await _settle()
 
-	# A cut: the commander dying or entering Commander mode does not end the line.
+	# The commander entering Commander mode does not end the line.
 	var third := _new_enemy(GRUNT, Vector3(0, 0, -4.0))
 	await _settle()
 	var last_line := TimedSkill.spawn(SpiritLineSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritLineSkill
@@ -1708,10 +1708,9 @@ func test_spirit_line() -> void:
 	_tick_to(last_line, 0.05)
 	assert_true(_hp_lost(third) == tick_hit, "the line hits an enemy on it at once (%d vs %d)" % [_hp_lost(third), tick_hit])
 	await get_tree().physics_frame
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	await get_tree().process_frame
-	assert_true(not last_line.is_queued_for_deletion(), "the commander dying or entering Commander mode does not end the line")
+	assert_true(not last_line.is_queued_for_deletion(), "entering Commander mode does not end the line")
 	_tick_to(last_line, 0.55)
 	assert_true(_hp_lost(third) == 2 * tick_hit, "and it keeps hitting after that (%d)" % _hp_lost(third))
 	last_line.queue_free()
@@ -1903,7 +1902,7 @@ func test_mirror_array() -> void:
 		enemy.queue_free()
 	await _settle()
 
-	# Fixed at the cast: the commander walks on and the pentagon stays; dying or entering Commander mode does not end it.
+	# Fixed at the cast: the commander walks on and the pentagon stays; entering Commander mode does not end it.
 	var held := _new_enemy(GRUNT, Vector3(0, 0, -1.5))
 	await _settle()
 	var fixed := TimedSkill.spawn(MirrorArraySkill.new(), commander, data, 1, 1.0, commander.global_position, true) as MirrorArraySkill
@@ -1912,10 +1911,9 @@ func test_mirror_array() -> void:
 	commander.global_position = Vector3(30.0, 0, 30.0)
 	commander.aim_dir = Vector3.RIGHT
 	await get_tree().physics_frame
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	await get_tree().process_frame
-	assert_true(not fixed.is_queued_for_deletion(), "the commander dying or entering Commander mode does not end the array")
+	assert_true(not fixed.is_queued_for_deletion(), "the commander entering Commander mode does not end the array")
 	fixed.tick(3.0)
 	assert_true(fixed.places()[0].is_equal_approx(Vector3(0, 0, -3.0)) and _hp_lost(held) >= beam_hit_amount,
 			"the places stay where the cast put them, and the beam still hits (%d vs %d)" % [_hp_lost(held), beam_hit_amount])
@@ -2505,11 +2503,10 @@ func test_after_image() -> void:
 	fx.free()
 	feel.free()
 
-	# The image bursts even when the commander dies or goes to town.
+	# The image bursts even when the commander goes to town.
 	var lone := TimedSkill.spawn(AfterImageSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as AfterImageSkill
 	lone.set_physics_process(false)
 	_tick_steps(lone, 0.02)
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	_tick_steps(lone, 0.6)
 	assert_true(not is_instance_valid(lone) or lone.is_queued_for_deletion(), "the image bursts after the commander is cut away")
@@ -3250,18 +3247,15 @@ func test_star_chart_cast(data: SkillData) -> void:
 		gone.queue_free()
 	await _settle()
 
-	# The commander dies before the burst: the skill is left on the field and bursts.
+	# The commander goes to town before the burst: the skill is left on the field and bursts.
 	var survivor := _new_enemy(GRUNT, base + Vector3(1.0, 0, 0))
 	await _settle()
 	effect = _chart_press(commander, [])
-	commander.is_dead = true
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	effect.tick(0.3)
-	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the skill outlives the commander's death and the town")
+	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the skill plays on when the commander goes to town")
 	effect.tick(0.31)
 	assert_true(_hp_lost(survivor) == plain, "and bursts all the same")
-	commander.is_dead = false
 	survivor.queue_free()
 	await _settle()
 
@@ -3367,8 +3361,7 @@ func test_shared_base() -> void:
 	var rider2 := TimedSkill.spawn(rider2_probe, commander, data, 1, 1.0, commander.global_position, true) as ProbeSkill
 	await get_tree().physics_frame
 	EventBus.commander_died.emit()
-	assert_true(rider2.is_queued_for_deletion() and not placed.is_queued_for_deletion(), "the commander's death ends only the carried effect")
-	placed.free()
+	assert_true(rider2.is_queued_for_deletion() and placed.is_queued_for_deletion(), "the commander's death ends the carried effect and the placed one")
 
 	# Sword hit signal: once per swing that hit, never on a miss, enemies only, nearest first.
 	var swings: Array = []

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bsnoqgktuo2sv"]
+
+[ext_resource type="Script" uid="uid://by5vbimsnur0t" path="res://tests/test_death_ends_skills_runner.gd" id="1_run"]
+
+[node name="TestDeathEndsSkillsRunner" type="Node" unique_id=2035605091]
+script = ExtResource("1_run")

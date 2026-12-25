@@ -1873,6 +1873,13 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 	return true
 
 
+## Puts the fire out when one of causes lit it.
+func stop_burn_of(causes: Array[StringName]) -> void:
+	if burn_timer > 0.0 and _burn_cause in causes:
+		burn_timer = 0.0
+		_burn_clock = 0.0
+
+
 ## Runs the slow and burn clocks. Called from _update_timers and from states that skip it.
 func _tick_status(delta: float) -> void:
 	if is_dead:
