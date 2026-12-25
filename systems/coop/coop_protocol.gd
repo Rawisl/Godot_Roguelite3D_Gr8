@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 6
+const VERSION := 7
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -112,6 +112,8 @@ enum Ask {
 	ABANDON,
 	## number: the tower cards that lie on this player's table now, one bit each by their place in TowerCards.ALL.
 	TABLE,
+	## number: how much of the map this player has loaded, 0 to 1.
+	LOADED,
 }
 
 ## What a unit does to a commander besides damage.
@@ -404,11 +406,17 @@ static func hits(seq: int, now: float, rows: Array) -> PackedByteArray:
 	return w.data_array
 
 
-## The room before its run and after: whose it is, and whether everybody goes into the run.
-static func room(owner: int, has_begun: bool) -> PackedByteArray:
+## The room before its run and after: whose it is, whether everybody goes into the run, and how much of the map has
+## been loaded, in percent: by the server and by each player (slot -> percent).
+static func room(owner: int, has_begun: bool, server_load := 100, loads := {}) -> PackedByteArray:
 	var w := _start(Kind.ROOM)
 	w.put_u8(owner)
 	w.put_u8(int(has_begun))
+	w.put_u8(server_load)
+	w.put_u8(loads.size())
+	for slot: int in loads:
+		w.put_u8(slot)
+		w.put_u8(loads[slot])
 	return w.data_array
 
 
@@ -606,6 +614,12 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		Kind.ROOM:
 			out["owner"] = r.u8()
 			out["begun"] = r.u8() == 1
+			out["server_load"] = r.u8()
+			var loads := {}
+			for i in r.u8():
+				var of_slot := r.u8()
+				loads[of_slot] = r.u8()
+			out["loads"] = loads
 		Kind.CONTROL:
 			out["target"] = r.u8()
 			out["what"] = r.u8()

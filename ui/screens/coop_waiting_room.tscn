@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/screens/parts/wood_title_sign.tscn" id="4_title"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="5_wood"]
 [ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="6_board"]
+[ext_resource type="PackedScene" path="res://ui/screens/coop_load_bar.tscn" id="7_load"]
 
 [sub_resource type="StyleBox" id="table_board"]
 content_margin_left = 40.0
@@ -223,6 +224,22 @@ layout_mode = 2
 [node name="Card5" parent="Margin/Content/Panel/Cols/Left/Party" instance=ExtResource("2_card")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="ServerRow" type="HBoxContainer" parent="Margin/Content/Panel/Cols/Left/Party"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="ServerName" type="Label" parent="Margin/Content/Panel/Cols/Left/Party/ServerRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+theme_override_font_sizes/font_size = 26
+text = "coop.server"
+
+[node name="ServerLoad" parent="Margin/Content/Panel/Cols/Left/Party/ServerRow" instance=ExtResource("7_load")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 
 [node name="Hint" type="Label" parent="Margin/Content/Panel/Cols/Left/Party"]
 unique_name_in_owner = true

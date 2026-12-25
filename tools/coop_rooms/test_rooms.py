@@ -51,6 +51,8 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
         self.options = rooms.read_options(["--no-accounts", "--rooms=%d" % self.most])
         self.options.command = [sys.executable, str(script)]
         self.service = rooms.Service(self.options)
+        # Waiting for a room to open is many calls in a moment.
+        self.service.calls.most = 100000
         self.service.log = lambda *_: None
         self.server = await asyncio.start_server(self.service.serve, "127.0.0.1", 0, limit=rooms.HEAD_MAX)
         self.port = self.server.sockets[0].getsockname()[1]
@@ -76,8 +78,19 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
         head, _, rest = answer.partition(b"\r\n\r\n")
         return int(head.split()[1]), json.loads(rest) if rest else None
 
-    async def open(self, player, public=True, **more):
-        return await self.call("POST", "/v1/rooms", {"player": player, "name": player, "public": public, "version": self.options.version, **more})
+    async def open(self, player, public=True, waits=True, **more):
+        status, mine = await self.call("POST", "/v1/rooms", {"player": player, "name": player, "public": public, "version": self.options.version, **more})
+        if waits and status == 200:
+            await self.until_open(mine["ticket"])
+        return status, mine
+
+    async def until_open(self, ticket):
+        for _ in range(200):
+            status, told = await self.call("POST", "/v1/resume", {"ticket": ticket})
+            if status != 200 or told["open"]:
+                return status
+            await asyncio.sleep(0.02)
+        self.fail("the room never opened")
 
     async def join(self, player, **where):
         return await self.call("POST", "/v1/join", {"player": player, "name": player, "version": self.options.version, **where})
@@ -216,7 +229,7 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
     async def test_opening_rooms_is_limited_for_an_address(self):
         self.options.command = [sys.executable, "-c", ""]
         statuses = [(await self.open("Guest%d" % i))[0] for i in range(14)]
-        self.assertEqual(statuses, [503] * 12 + [429] * 2)
+        self.assertEqual(statuses, [200] * 12 + [429] * 2)
 
     async def test_other_version_is_told_so(self):
         self.assertEqual((await self.open("An", version=1))[1], {"error": "VERSION"})
@@ -230,8 +243,55 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_room_that_does_not_start(self):
         self.options.command = [sys.executable, "-c", "print('no')"]
-        self.assertEqual(await self.open("An"), (503, {"error": "BUSY"}))
+        _, mine = await self.open("An", waits=False)
+        self.assertEqual(await self.until_open(mine["ticket"]), 404, "who waits in it hears that it is gone")
         self.assertEqual(self.service.places_free(), self.most)
+        self.options.command = [str(Path(self.folder.name) / "no such program")]
+        _, mine = await self.open("An", waits=False)
+        self.assertEqual(await self.until_open(mine["ticket"]), 404)
+        self.assertEqual(self.service.places_free(), self.most)
+
+    async def test_a_room_is_there_before_its_process(self):
+        started = asyncio.Event()
+        real = self.service._start
+
+        async def late(room):
+            await started.wait()
+            await real(room)
+
+        with mock.patch.object(self.service, "_start", late):
+            _, mine = await self.open("An", waits=False)
+            self.assertEqual((mine["open"], mine["mine"], mine["owner"]), (False, True, "An"))
+            row = (await self.listed())[0]
+            _, theirs = await self.join("Binh", room=row["id"])
+            self.assertEqual((theirs["open"], theirs["mine"], theirs["owner"]), (False, False, "An"))
+            self.assertIn("503", (await self.play(mine["ticket"]))[2], "nobody goes in yet")
+            room = self.service.rooms[row["id"]]
+            room.drop_late(time.monotonic() + rooms.TICKET_TIME + 1)
+            self.assertEqual(len(room.seats), 2, "nor is late")
+            started.set()
+            self.assertEqual(await self.until_open(mine["ticket"]), 200)
+        line = await self.play(theirs["ticket"])
+        self.assertIn("seat=2", line[2])
+        line[1].close()
+
+    async def test_leaving_before_going_in_closes_an_empty_room(self):
+        for waits in (True, False):
+            _, mine = await self.open("An", waits=waits)
+            _, theirs = await self.join("Binh", code=mine["code"])
+            self.assertEqual(await self.call("POST", "/v1/leave", {"ticket": mine["ticket"]}), (200, {}))
+            self.assertEqual((await self.listed())[0]["players"], 1, "the other still has a place")
+            await self.call("POST", "/v1/leave", {"ticket": theirs["ticket"]})
+            self.assertEqual(self.service.places_free(), self.most)
+            await asyncio.wait_for(asyncio.gather(*self.service.stopping, *self.service.starting), 10)
+
+    async def test_who_is_in_is_not_put_out_by_a_call(self):
+        _, mine = await self.open("An")
+        line = await self.play(mine["ticket"])
+        await self.state(line, here=[1])
+        await self.call("POST", "/v1/leave", {"ticket": mine["ticket"]})
+        self.assertEqual((await self.call("POST", "/v1/resume", {"ticket": mine["ticket"]}))[0], 200)
+        line[1].close()
 
     async def test_bad_requests(self):
         for data in (b"nonsense\r\n\r\n", b"GET / HTTP/1.1\r\nbroken\r\n\r\n"):

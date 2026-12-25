@@ -98,6 +98,19 @@ func test_closing() -> void:
 	server.port = PORT
 	add_child(server)
 	var here := "ws://127.0.0.1:%d" % PORT
+	var early := await _guest(here, 10)
+	assert_true(early.is_in and not server.run.is_open, "a player can come in while the map is still being loaded")
+	assert_true(await _until(func() -> bool: return server.run.is_open, LOAD_LIMIT) and server._heroes()[0].position == server._middle,
+			"and stands at the gate once it is")
+	early.close_with(CoopProtocol.leave())
+	await _until(func() -> bool: return server.closed)
+	early.queue_free()
+	server.queue_free()
+	await get_tree().process_frame
+	server = TestServer.new()
+	server.port = PORT
+	add_child(server)
+	await _until(func() -> bool: return server.run.is_open, LOAD_LIMIT)
 	var a := await _guest(here, 11, "An\n\tBinh")
 	assert_true(a.is_in and await _until(func() -> bool: return a.names() == ["AnBinh"]), "a name has no line breaks (%s)" % [a.names()])
 	var b := await _guest(here, 22)
@@ -164,6 +177,15 @@ func test_closing() -> void:
 	await get_tree().process_frame
 
 
+func _is_open(rooms: CoopRooms, ticket: String) -> bool:
+	for i in int(LOAD_LIMIT * 2.0):
+		var answer := await rooms.resume(ticket)
+		if not answer["ok"] or answer["data"]["open"]:
+			return answer["ok"]
+		await get_tree().create_timer(0.5).timeout
+	return false
+
+
 func _rooms_of(player: String) -> CoopRooms:
 	var rooms := CoopRooms.new()
 	rooms.url = "http://127.0.0.1:%d" % SERVICE_PORT
@@ -199,10 +221,13 @@ func test_service() -> void:
 
 	# Two at once: neither waits for the other.
 	var opened := {}
+	var asked_at := CoopClock.real_now()
 	for each: Array in [[a, true], [c, false]]:
 		(func() -> void: opened[each[1]] = await each[0].open(each[1], "Owner" + each[0].player)).call()
-	await _until(func() -> bool: return opened.size() == 2, LOAD_LIMIT)
+	await _until(func() -> bool: return opened.size() == 2)
 	assert_true(opened.size() == 2 and opened[true]["ok"] and opened[false]["ok"], "a public and a private room open side by side")
+	assert_true(CoopClock.real_now() - asked_at < 2.0 and not opened[true]["data"]["open"] and opened[true]["data"]["mine"],
+			"at once, while their servers still start (%.1f s)" % (CoopClock.real_now() - asked_at))
 	if fails > 0:
 		return
 	var shared: Dictionary = opened[true]["data"]
@@ -221,7 +246,8 @@ func test_service() -> void:
 	assert_true((await b.join_by_code("ZZZZZZ"))["error"] == &"CODE", "a wrong code leads nowhere")
 
 	var place_b := await b.join(seen["rooms"][0]["id"], "Binh")
-	assert_true(place_b["ok"], "a click on the listed room gives a place")
+	assert_true(place_b["ok"] and place_b["data"]["owner"] == "Ownera" and not place_b["data"]["mine"], "a click on the listed room gives a place")
+	assert_true(await _is_open(a, shared["ticket"]) and await _is_open(c, hidden["ticket"]), "both servers come up")
 
 	var line_a := await _guest(a.play_url(shared["ticket"]), 0, "Impostor")
 	var line_b := await _guest(b.play_url(place_b["data"]["ticket"]), 0, "Impostor")

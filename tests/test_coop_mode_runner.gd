@@ -150,6 +150,16 @@ class FakeRooms extends CoopRooms:
 		asked = ["open", is_public, player_name, map]
 		return answer
 
+	var is_open := false
+	var given_up := ""
+
+	func resume(_ticket: String) -> Dictionary:
+		return {"ok": true, "error": &"", "data": {"open": is_open}}
+
+	func give_up(ticket: String) -> Dictionary:
+		given_up = ticket
+		return {"ok": true, "error": &"", "data": {}}
+
 	func join(room_id: String, player_name := "") -> Dictionary:
 		asked = ["join", room_id, player_name]
 		return answer
@@ -202,7 +212,27 @@ func test_lobby() -> void:
 	page.show_room({0: "An", 3: "Chi"}, 3, 0, {"code": "KX7M4P"}, GameModeData.CAVE)
 	assert_true((page.get_node("%Party") as Control).visible and not (page.get_node("%Setup") as Control).visible
 			and (page.get_node("%MapPicture") as TextureRect).texture == CoopMaps.picture_of(GameModeData.CAVE), "once it is open the party stands in that place")
+	var begin := page.get_node("%Begin") as Button
+	page.show_room({0: "An", 3: "Chi"}, 0, 0, {"code": "KX7M4P"}, GameModeData.CAVE)
+	page.show_loads({0: 1.0, 3: 0.4}, 1.0, false)
+	assert_true(begin.disabled and page._cards[3]._load._text.text == "40%" and page._cards[0]._load._text.text == tr("coop.loaded")
+			and (page.get_node("%Hint") as Label).text == tr("coop.wait_loads"), "each shows how much of the map is loaded, and the start waits for all")
+	assert_true(page._cards[0]._key.visible and not page._cards[1]._key.visible and not page._cards[3]._key.visible, "the key stands at the owner of the room alone")
+	assert_true(page._cards[0]._load.visible and not page._cards[1]._load.visible, "a free place shows none")
+	page.show_loads({0: 1.0, 3: 1.0}, 1.0, true)
+	assert_true(not begin.disabled, "with everybody ready it can begin")
+	fake.answer = {"ok": true, "error": &"", "data": {"ticket": "t1", "code": "KX7M4P", "name": "Chi", "public": true, "map": "cave", "owner": "Chi",
+		"mine": true, "open": false}}
 	page.show_setup()
+	await _click(begin)
+	await _frames(3)
+	assert_true(game.state == CoopClient.State.OPENING and page.is_visible_in_tree() and not page.is_setting_up()
+			and (page.get_node("%RoomCode") as Label).text == "KX7M4P", "a new room is there at once, with its code, while its server starts")
+	assert_true(begin.visible and begin.disabled and page._server_bar._text.text == tr("coop.server_starts"), "and says so")
+	assert_true(game.go_back() and fake.given_up == "t1" and game.state == CoopClient.State.IDLE, "going back gives the place up")
+	game._set_state(CoopClient.State.IDLE)
+	game.get_node("CoopHud")._set_creating(true)
+	fake.answer = {"ok": false, "error": &"FULL", "data": {}}
 	picks.select(0)
 	picks.item_selected.emit(0)
 	assert_true(game.go_back() and not page.visible and lobby.is_visible_in_tree(), "Esc goes back to the rooms first")

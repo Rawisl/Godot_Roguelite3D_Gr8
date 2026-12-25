@@ -209,8 +209,8 @@ class Guest extends CoopTransport:
 		elif kind == CoopProtocol.Kind.SIGNAL and CoopRelay.SIGNALS[packet["index"]] == &"run_ended":
 			over = packet["args"][0]
 
-	func wish(what: CoopProtocol.Ask) -> void:
-		send(SERVER, CoopProtocol.ask(what, 0.0, "", ""))
+	func wish(what: CoopProtocol.Ask, number := 0.0) -> void:
+		send(SERVER, CoopProtocol.ask(what, number, "", ""))
 
 
 func test_room() -> void:
@@ -218,6 +218,7 @@ func test_room() -> void:
 	var server := CoopServer.new()
 	server.port = PORT
 	add_child(server)
+	assert_true(not server.run.is_open, "the room is open before the map is loaded")
 	var guests: Array[Guest] = []
 	for i in 2:
 		var guest := Guest.new()
@@ -229,9 +230,17 @@ func test_room() -> void:
 	var b := guests[1]
 	await _until(func() -> bool: return not b.room.is_empty())
 	assert_true(a.room["owner"] == a.slot and b.room["owner"] == a.slot and not a.room["begun"], "who came first owns the room, and the run waits")
+	assert_true(await _until(func() -> bool: return a.room["server_load"] == 100, 30.0) and server.run.is_open, "the players hear when the server has it")
+	a.wish(CoopProtocol.Ask.LOADED, 1.0)
+	b.wish(CoopProtocol.Ask.LOADED, 0.4)
+	assert_true(await _until(func() -> bool: return a.room["loads"] == {a.slot: 100, b.slot: 40}), "and how far each of them is (%s)" % [a.room["loads"]])
+	a.wish(CoopProtocol.Ask.BEGIN)
+	await get_tree().create_timer(0.4).timeout
+	assert_true(not server._has_begun, "nobody can start it while one is still loading")
+	b.wish(CoopProtocol.Ask.LOADED, 1.0)
 	b.wish(CoopProtocol.Ask.BEGIN)
 	await get_tree().create_timer(0.4).timeout
-	assert_true(not server._has_begun, "somebody else cannot start it")
+	assert_true(server.is_all_loaded() and not server._has_begun, "somebody else cannot start it")
 	a.close_with(CoopProtocol.leave())
 	assert_true(await _until(func() -> bool: return b.room["owner"] == b.slot), "when the owner leaves the room goes to who is left")
 	b.wish(CoopProtocol.Ask.BEGIN)

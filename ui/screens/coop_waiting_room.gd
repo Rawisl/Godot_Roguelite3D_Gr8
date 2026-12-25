@@ -2,8 +2,9 @@ class_name CoopWaitingRoom
 extends MarginContainer
 ## The page of a room before its run, the map on the right of it all the time. While the room is set up the left side
 ## picks the map and who may come in; once it is open the party takes that place: who is in, the code for whoever is
-## still to come, and the way out. The owner of the room starts the run for everybody; the others wait for that. The
-## owner may start alone, others can still come in later.
+## still to come, how much of the map each has loaded, and the way out. The owner of the room starts the run for
+## everybody once all of them and the server have it; the others wait for that. The owner may start alone, others can
+## still come in later.
 
 signal create_wanted(map: StringName, is_public: bool)
 ## Back out of a room that has not been opened yet.
@@ -30,6 +31,7 @@ signal leave_wanted
 @onready var _code: Label = %RoomCode
 @onready var _copy: Button = %Copy
 @onready var _hint: Label = %Hint
+@onready var _server_bar: CoopLoadBar = %ServerLoad
 @onready var _begin: Button = %Begin
 @onready var _leave: Button = %Leave
 @onready var _cards: Array[CoopPlayerCard] = [%Card1, %Card2, %Card3, %Card4, %Card5]
@@ -138,16 +140,15 @@ func show_room(names: Dictionary, my_slot: int, owner_slot: int, place: Dictiona
 	_party.show()
 	_show_map(map)
 	var is_owner := my_slot == owner_slot
-	var owner_name := str(names.get(owner_slot, "?"))
+	var owner_name := str(names.get(owner_slot, place.get("owner", "?")))
 	_title.text = UiFormat.tr_fmt(&"coop.room_of", {"name": owner_name})
 	_code_row.visible = not place.is_empty()
 	_code.text = str(place.get("code", ""))
 	for slot in _cards.size():
-		_cards[slot].show_player(slot, str(names.get(slot, "")), slot == owner_slot, slot == my_slot)
+		_cards[slot].show_player(slot, str(names.get(slot, "")), slot == owner_slot)
 	_begin.text = tr(&"coop.begin")
 	_leave.text = tr(&"coop.leave_room")
 	_begin.visible = is_owner
-	_begin.disabled = _is_entering
 	_leave.disabled = _is_entering
 	if _is_entering:
 		_hint.text = tr(&"coop.entering")
@@ -157,6 +158,17 @@ func show_room(names: Dictionary, my_slot: int, owner_slot: int, place: Dictiona
 		_hint.text = UiFormat.tr_fmt(&"coop.can_begin", {"here": names.size(), "places": _cards.size()})
 	else:
 		_hint.text = tr(&"coop.wait_others")
+
+
+## loads: slot -> how much of the map that player has, 0 to 1; server_load is 0 while the server still starts.
+## Follows show_room.
+func show_loads(loads: Dictionary, server_load: float, is_ready: bool) -> void:
+	for slot in _cards.size():
+		_cards[slot].show_load(loads.get(slot, 0.0))
+	_server_bar.show_share(server_load, &"coop.server_starts")
+	_begin.disabled = _is_entering or not is_ready
+	if not is_ready and not _is_entering:
+		_hint.text = tr(&"coop.wait_loads")
 
 
 ## The run is being built: the screen stands still for some seconds.

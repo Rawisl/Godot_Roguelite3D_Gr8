@@ -16,10 +16,11 @@ signal state_changed
 ## The run is about to be built.
 signal entering
 
-## WAITING: in the room, until its owner lets everybody into the run. BROKEN: the line of a run broke; the run waits
+## OPENING: with a place in a room whose server is still starting. WAITING: in the room, until everybody has loaded
+## the map and its owner lets them into the run. BROKEN: the line of a run broke; the run waits
 ## here while the client tries to get back in. OVER: the run has ended or this player has left it; the line is closed
 ## and what is on screen stays only until the next scene.
-enum State { IDLE, CONNECTING, WAITING, PLAYING, LOST, BROKEN, OVER }
+enum State { IDLE, CONNECTING, WAITING, PLAYING, LOST, BROKEN, OVER, OPENING }
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const ARROW := preload("res://entities/projectile/enemy_projectile.tscn")
@@ -40,13 +41,20 @@ const SETTLE := 1.0
 ## Seconds without a packet after which the server counts as gone.
 const SERVER_GONE := 10.0
 const RETRY_EVERY := 3.0
+## Seconds between two looks whether the room has opened, how many in a row may get no answer, and between two
+## reports of how much is loaded.
+const KNOCK_EVERY := 1.0
+const DEAF_MAX := 3
+const LOADED_EVERY := 0.2
 const NOTHING_MEASURED := {"frames": 0, "starved": 0, "jumps": 0, "late_events": 0, "gaps": 0, "swings_at_me": 0, "swings_hit": 0,
 	"swings_dodged": 0, "swings_outside": 0, "swings_too_late": 0, "swing_shown_error_max": 0.0, "shots": 0, "hits_sent": 0,
 	"damage_taken": 0, "falls": 0, "blows": 0, "blows_outside": 0, "breaks": 0, "jumps_of": {}, "clock_error_max": 0.0, "buffer_max": 0.0}
 
 var transport := CoopTransport.new()
 var rooms := CoopRooms.new()
-## The place the room service gave out, {ticket, code, name, public}; empty when connected without it.
+var loader := CoopLoader.new()
+## The place the room service gave out, {ticket, code, name, public, map, owner, mine, open}; empty when connected
+## without it.
 var place := {}
 ## The run being played; null on the practice ground and outside a fight.
 var run: CoopGuestRun = null
@@ -68,6 +76,15 @@ var is_owner: bool:
 var _seed := 0
 ## The map of the room (CoopMaps.ALL).
 var map: StringName = CoopMaps.ALL[0]
+## How much of the map the server and the others have loaded, 0 to 1.
+var server_load := 0.0
+var _loads := {}
+var _has_begun := false
+var _knock_in := 0.0
+var _is_knocking := false
+var _deaf := 0
+var _loaded_told := -1.0
+var _loaded_in := 0.0
 var _is_entering := false
 var commander: CharacterBody3D
 ## The other players who are in, by slot.
@@ -115,8 +132,9 @@ func _ready() -> void:
 	transport.opened.connect(func() -> void: transport.send(CoopTransport.SERVER, CoopProtocol.hello(player_name, room_code, _ticket)))
 	transport.closed.connect(_on_closed)
 	transport.packet_received.connect(func(_peer: int, bytes: PackedByteArray) -> void: _on_packet(bytes))
-	# Loaded while the player types, so joining does not stall on it.
-	ResourceLoader.load_threaded_request(CoopMaps.RUN_SCENE, "PackedScene")
+	# Loaded while the player types; what only the map of the room needs comes after it.
+	add_child(loader)
+	loader.want(CoopMaps.ALL[0])
 	EventBus.commander_revived.connect(_on_revived)
 	EventBus.commander_died.connect(func() -> void: stats["falls"] += 1)
 	var url := ""
@@ -146,21 +164,90 @@ func connect_to(url: String) -> void:
 	_clear()
 	place = {}
 	_url = url
+	_connect()
+
+
+func _connect() -> void:
 	_ticket = randi() | 1
 	_set_state(State.CONNECTING)
-	if transport.join(url) != OK:
+	if transport.join(_url) != OK:
 		_lose(tr("coop.bad_address"))
 
 
-## Into the room the service found.
+## Into the room the service found. A new one is there at once for the player, while its server still starts.
 func enter(p_place: Dictionary) -> void:
-	player_name = str(p_place["name"])
-	connect_to(rooms.play_url(str(p_place["ticket"])))
+	_clear()
 	place = p_place
+	player_name = str(place["name"])
+	map = CoopMaps.clean(StringName(str(place.get("map", ""))))
+	loader.want(map)
+	_url = rooms.play_url(str(place["ticket"]))
+	if place.get("open", true):
+		_connect()
+	else:
+		_knock_in = KNOCK_EVERY
+		_deaf = 0
+		_set_state(State.OPENING)
+
+
+## On the page of a room, before its run.
+func is_in_room() -> bool:
+	return state in [State.OPENING, State.WAITING] or (state == State.CONNECTING and not place.is_empty())
+
+
+## How much of the map each player has loaded: slot -> 0 to 1. One's own is known without the server.
+func loads() -> Dictionary:
+	var all := _loads.duplicate()
+	if slot >= 0:
+		all[slot] = loader.share()
+	return all
+
+
+## Whether the run could begin now.
+func is_all_loaded() -> bool:
+	var all := loads()
+	return state == State.WAITING and server_load >= 1.0 and names.keys().all(func(of: int) -> bool: return all.get(of, 0.0) >= 1.0)
+
+
+## Asks until the server of the room has started.
+func _knock(delta: float) -> void:
+	_knock_in -= delta
+	if _knock_in > 0.0 or _is_knocking:
+		return
+	_knock_in = KNOCK_EVERY
+	_is_knocking = true
+	var ticket: String = place["ticket"]
+	var answer := await rooms.resume(ticket)
+	_is_knocking = false
+	# Left, or gone into another room meanwhile.
+	if state != State.OPENING or place["ticket"] != ticket:
+		return
+	_deaf = _deaf + 1 if answer["error"] == CoopRooms.OFFLINE else 0
+	if answer["ok"] and answer["data"].get("open", true):
+		_connect()
+	elif answer["error"] == &"GONE":
+		_lose(tr("coop.err_open"))
+	elif _deaf >= DEAF_MAX:
+		_lose(tr("coop.err_offline"))
+
+
+## Tells the room and the page how much of the map is here.
+func _tell_loaded(delta: float) -> void:
+	_loaded_in -= delta
+	var share := loader.share()
+	if share == _loaded_told or (_loaded_in > 0.0 and share < 1.0):
+		return
+	_loaded_told = share
+	_loaded_in = LOADED_EVERY
+	if state == State.WAITING:
+		ask(CoopProtocol.Ask.LOADED, share, &"", &"")
+	state_changed.emit()
 
 
 ## Goes for good: the room does not keep the place.
 func leave() -> void:
+	if state in [State.OPENING, State.CONNECTING] and not place.is_empty():
+		rooms.give_up(str(place["ticket"]))
 	transport.close_with(CoopProtocol.leave())
 	_clear()
 	_set_state(State.IDLE)
@@ -208,7 +295,7 @@ func _exit_tree() -> void:
 func go_back() -> bool:
 	if state in [State.PLAYING, State.BROKEN, State.OVER]:
 		return false
-	if state == State.WAITING:
+	if is_in_room():
 		leave()
 	elif not (%CoopHud as CoopHud).close_box():
 		to_menu()
@@ -237,6 +324,7 @@ func abandon() -> void:
 func to_menu() -> void:
 	if ScreenManager.is_fading():
 		return
+	loader.stop()
 	if run != null:
 		_close_run()
 		run.process_mode = PROCESS_MODE_DISABLED
@@ -346,7 +434,12 @@ func _clear() -> void:
 	transport.bytes_in = 0
 	transport.bytes_out = 0
 	_settle_left = -1.0
+	slot = -1
 	owner_slot = -1
+	server_load = 0.0
+	_loads = {}
+	_has_begun = false
+	_loaded_told = -1.0
 	if run != null:
 		GameState.resume()
 		# At once: its signals may not reach the next one.
@@ -394,6 +487,8 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			map = CoopMaps.clean(packet["map"])
 			clock.start(packet["now"])
 			if _seed != 0:
+				loader.want(map)
+				_loaded_told = -1.0
 				_set_state(State.WAITING)
 				return
 			_open_practice()
@@ -402,9 +497,12 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			_set_state(State.PLAYING)
 		CoopProtocol.Kind.ROOM:
 			owner_slot = packet["owner"]
+			server_load = packet["server_load"] / 100.0
+			_loads = packet["loads"]
+			for of: int in _loads:
+				_loads[of] /= 100.0
+			_has_begun = packet["begun"]
 			state_changed.emit()
-			if packet["begun"] and state == State.WAITING:
-				_enter_run()
 		CoopProtocol.Kind.REJECT:
 			_lose(tr({CoopProtocol.Reject.FULL: "coop.full", CoopProtocol.Reject.CODE: "coop.wrong_code", CoopProtocol.Reject.OVER: "coop.room_gone"}.get(packet["reason"], "coop.other_version")))
 		CoopProtocol.Kind.PONG:
@@ -545,6 +643,10 @@ func _meet_allies() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.BROKEN:
 		_try_again(delta)
+	if state == State.OPENING:
+		_knock(delta)
+	if is_in_room():
+		_tell_loaded(delta)
 	if state != State.PLAYING and state != State.WAITING:
 		return
 	# In frames that ran, so a hidden tab does not count as silence of the server.
@@ -559,8 +661,11 @@ func _physics_process(delta: float) -> void:
 		_pings += 1
 		transport.send(CoopTransport.SERVER, CoopProtocol.ping(int(CoopClock.real_now() * 1000000.0)))
 	if state == State.WAITING:
-		if is_bot and names.size() >= bot_party:
+		if is_bot and names.size() >= bot_party and is_all_loaded():
 			begin()
+		# Who comes into a run that goes on loads the map first.
+		if _has_begun and loader.is_done():
+			_enter_run()
 		return
 	if Engine.get_physics_frames() % HERO_EVERY == 0:
 		_send_pose()

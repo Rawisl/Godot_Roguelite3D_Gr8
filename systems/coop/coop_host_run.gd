@@ -32,6 +32,8 @@ var builds: BuildService
 var relay := CoopRelay.new()
 var scenery := CoopScenery.new()
 var ended := false
+## False while the map is still being loaded.
+var is_open := false
 var _run_state: RunState
 ## The rules of the map, which grow with the players.
 var _map_rules: GameModeData
@@ -86,6 +88,7 @@ func open(p_seed: int, p_map: StringName, extras: Array[NodePath], first_wave :=
 	relay.listen()
 	EventBus.run_ended.connect(_on_run_ended.unbind(2))
 	EventBus.wave_started.connect(_on_wave_started.unbind(2))
+	is_open = true
 
 
 func _exit_tree() -> void:
@@ -103,6 +106,9 @@ static func _drop(from: Node, path: NodePath) -> void:
 ## They never go down in a run: it stays as hard when a player leaves or loses the line.
 func set_players(count: int) -> void:
 	count = clampi(count, _players if _started else 1, CoopServer.PLAYERS_MAX)
+	if not is_open:
+		_players = count
+		return
 	if count == _players:
 		return
 	var rules := _run_state.mode

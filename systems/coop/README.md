@@ -16,7 +16,7 @@ godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:87
 godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
 ```
 
-Cửa sổ thứ nhất bấm **Tạo phòng**, chọn màn, bấm **Tạo phòng** lần nữa; cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ; chủ phòng bấm **Bắt đầu** thì cùng vào trận. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì chọn chế độ **Chơi cùng bạn**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
+Cửa sổ thứ nhất bấm **Tạo phòng**, chọn màn, bấm **Tạo phòng** lần nữa; cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ ngay, trong lúc máy chủ của phòng còn khởi động. Mỗi người có thanh tiến độ tải màn chơi, máy chủ cũng có một thanh; tất cả tải xong thì chủ phòng mới bấm được **Bắt đầu** để cùng vào trận. Ai vào khi trận đang chạy thì tải xong là vào luôn. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì bấm **Chơi nhiều người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
 
 Trong trận: ai cũng xây được từ lượt trụ chung. Bấm nút gọi wave là bỏ phiếu, nút hiện số phiếu trên tổng số người; đủ phiếu thì wave ra. Từ wave 2, wave vẫn tự ra khi hết giờ. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc mở menu nhưng trận vẫn chạy: ai cũng có **Rời trận**, chỉ chủ phòng có **Bỏ cuộc**, kết thúc trận cho cả đội.
 
@@ -74,7 +74,8 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_protocol.gd` | Gói tin. Đổi gói nào thì tăng `VERSION` |
 | `coop_transport.gd` | Đường truyền WebSocket. Đổi sang WebRTC thì chỉ sửa file này |
 | `coop_clock.gd` | Đồng hồ chung và độ trễ khi vẽ |
-| `coop_maps.gd` | Danh sách màn, dựng trận của từng màn |
+| `coop_maps.gd` | Danh sách màn, file của từng màn, dựng trận |
+| `coop_loader.gd` | Tải màn ở nền và đếm tiến độ, dùng cho cả server lẫn người chơi |
 | `common/coop_scaling.gd` | Quái mạnh lên theo số người |
 | `coop_rooms.gd` | Hỏi dịch vụ phòng: danh sách, tạo, vào |
 | `ui/screens/coop_lobby.gd`, `coop_room_row.gd` | Panel tìm phòng |

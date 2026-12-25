@@ -66,7 +66,7 @@ func _samples() -> Array[PackedByteArray]:
 		CoopProtocol.swing_land(13, 3.0, 5, 1, 1.9, 100.0, 4, Enums.DamageType.PHYSICAL, 0.0), CoopProtocol.swing_cut(14, 3.0, 5),
 		CoopProtocol.shot(15, 3.0, 5, 0, Vector3(1.0, 1.2, 1.0), Vector3(5.0, 0.9, 1.0), 20.0, 4, Enums.DamageType.PHYSICAL),
 		CoopProtocol.end(16, 3.0, {5: 0.5}), CoopProtocol.ask(CoopProtocol.Ask.BUILD, 0.0, "W3", "arrow"),
-		CoopProtocol.leave(), CoopProtocol.room(1, true),
+		CoopProtocol.leave(), CoopProtocol.room(1, true), CoopProtocol.room(1, false, 40, {0: 100, 3: 7}),
 		CoopProtocol.hits(21, 3.0, [{"id": 5, "from": 1, "amount": 70, "damage_type": 1, "flags": 4, "yaw": 1.0}]),
 		CoopProtocol.world(3.0, {"fort": [900, 1000], "towers": [["W1", "arrow", 2, 80]]}),
 		CoopProtocol.relayed(17, 3.0, 4, [&"main", 3, Vector3.ONE]), CoopProtocol.show(18, 3.0, ["call", 1, 2]),
@@ -80,6 +80,8 @@ func test_round_trips() -> void:
 		assert_true(packet.get("kind") == bytes[0], "%s reads back" % CoopProtocol.Kind.find_key(int(bytes[0])))
 	assert_true(CoopProtocol.decode(CoopProtocol.hello("Cáo Tuyết"))["name"] == "Cáo Tuyết", "a name keeps its accents")
 	assert_true(CoopProtocol.decode(CoopProtocol.hello("x".repeat(99)))["name"].length() == CoopProtocol.NAME_MAX, "a long name is cut")
+	var room := CoopProtocol.decode(CoopProtocol.room(1, false, 40, {0: 100, 3: 7}))
+	assert_true(room["server_load"] == 40 and room["loads"] == {0: 100, 3: 7}, "the room tells how far the server and each player have loaded")
 	var pose: Dictionary = CoopProtocol.decode(CoopProtocol.hero(_pose(), 4.5))["pose"]
 	assert_true((pose["pos"] as Vector3).distance_to(_pose()["pos"]) < 0.01 and absf(pose["yaw"] - 1.5) < 0.02
 			and pose["hp"] == 83 and pose["flags"] == CoopProtocol.HERO_DODGING, "a hero's pose keeps its place, facing, HP and flags")

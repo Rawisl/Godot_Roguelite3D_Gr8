@@ -7,8 +7,6 @@ extends Node
 ## One connection stays open between calls, so a call takes one trip and tells the ping.
 
 const LIMIT := 10.0
-## A room loads the whole level before it opens.
-const OPEN_LIMIT := 75.0
 const OFFLINE := &"OFFLINE"
 const LOGIN := &"LOGIN"
 
@@ -34,9 +32,10 @@ func list() -> Dictionary:
 	return await _call(HTTPClient.METHOD_GET, "/v1/rooms")
 
 
-## data of the next three: {ticket, code, name, public, map}
+## data of the next three: {ticket, code, name, public, map, owner, mine, open}. The server of a new room is still
+## starting: resume() tells when it is open.
 func open(is_public: bool, player_name := "", map: StringName = CoopMaps.ALL[0]) -> Dictionary:
-	return await _call_as_player("/v1/rooms", {"public": is_public, "name": player_name, "map": map}, OPEN_LIMIT)
+	return await _call_as_player("/v1/rooms", {"public": is_public, "name": player_name, "map": map})
 
 
 func join(room_id: String, player_name := "") -> Dictionary:
@@ -47,9 +46,14 @@ func join_by_code(code: String, player_name := "") -> Dictionary:
 	return await _call_as_player("/v1/join", {"code": code, "name": player_name})
 
 
-## Whether the place of a player who lost the line is still kept: GONE once the room has closed.
+## Whether the place of a player is still kept: GONE once the room has closed. data: {open}
 func resume(ticket: String) -> Dictionary:
 	return await _call(HTTPClient.METHOD_POST, "/v1/resume", {"ticket": ticket})
+
+
+## Gives a place up before its player has gone in; a room nobody else has a place in closes at once.
+func give_up(ticket: String) -> Dictionary:
+	return await _call(HTTPClient.METHOD_POST, "/v1/leave", {"ticket": ticket})
 
 
 func play_url(ticket: String) -> String:
@@ -66,29 +70,29 @@ func _is_private_line() -> bool:
 	return url.begins_with("https://") or _host() in ["127.0.0.1", "localhost", "::1"]
 
 
-func _call_as_player(path: String, body: Dictionary, limit := LIMIT) -> Dictionary:
+func _call_as_player(path: String, body: Dictionary) -> Dictionary:
 	body.merge({"version": CoopProtocol.VERSION, "player": player})
 	var token := ""
 	if uses_account():
 		token = await AuthService.access_token()
-	return await _call(HTTPClient.METHOD_POST, path, body, token, limit)
+	return await _call(HTTPClient.METHOD_POST, path, body, token)
 
 
-func _call(method: HTTPClient.Method, path: String, body := {}, token := "", limit := LIMIT) -> Dictionary:
+func _call(method: HTTPClient.Method, path: String, body := {}, token := "") -> Dictionary:
 	while _busy and is_inside_tree():
 		await get_tree().process_frame
 	_busy = true
 	# A connection the service has let go in the meantime only shows when it is used: once more on a new one.
 	var was_open := _http.get_status() == HTTPClient.STATUS_CONNECTED
-	var answer := await _ask(method, path, body, token, limit)
+	var answer := await _ask(method, path, body, token)
 	if answer["error"] == OFFLINE and was_open and is_inside_tree():
-		answer = await _ask(method, path, body, token, limit)
+		answer = await _ask(method, path, body, token)
 	_busy = false
 	return answer
 
 
-func _ask(method: HTTPClient.Method, path: String, body: Dictionary, token: String, limit: float) -> Dictionary:
-	var until := CoopClock.real_now() + limit
+func _ask(method: HTTPClient.Method, path: String, body: Dictionary, token: String) -> Dictionary:
+	var until := CoopClock.real_now() + LIMIT
 	if _http.get_status() != HTTPClient.STATUS_CONNECTED:
 		_http.close()
 		var tls := TLSOptions.client() if url.begins_with("https://") else null
@@ -102,8 +106,7 @@ func _ask(method: HTTPClient.Method, path: String, body: Dictionary, token: Stri
 	if _http.request(method, path, headers, JSON.stringify(body) if method == HTTPClient.METHOD_POST else "") != OK \
 			or not await _wait([HTTPClient.STATUS_REQUESTING], until) or not _http.has_response():
 		return _offline()
-	if limit <= LIMIT:
-		ping = CoopClock.real_now() - asked_at
+	ping = CoopClock.real_now() - asked_at
 	var status := _http.get_response_code()
 	var bytes := PackedByteArray()
 	while _http.get_status() == HTTPClient.STATUS_BODY:

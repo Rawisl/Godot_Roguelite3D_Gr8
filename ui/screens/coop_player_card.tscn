@@ -2,13 +2,15 @@
 
 [ext_resource type="Script" path="res://ui/screens/coop_player_card.gd" id="1_card"]
 [ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="wood_tile"]
+[ext_resource type="PackedScene" path="res://ui/screens/coop_load_bar.tscn" id="3_load"]
+[ext_resource type="Texture2D" path="res://ui/icons/room_key.svg" id="4_key"]
 
 [sub_resource type="StyleBox" id="card"]
 script = ExtResource("wood_tile")
 wood = Color(0.36, 0.33, 0.31, 1)
 rim = Color(0.3804, 0.3529, 0.3255, 1)
 rim_width = 2.0
-content_margin_left = 28.0
+content_margin_left = 16.0
 content_margin_top = 9.0
 content_margin_right = 28.0
 content_margin_bottom = 9.0
@@ -26,7 +28,27 @@ script = ExtResource("1_card")
 
 [node name="Cols" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
+
+[node name="KeyPlace" type="Control" parent="Cols"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Key" type="TextureRect" parent="Cols/KeyPlace"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_key")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Dot" type="Panel" parent="Cols"]
 unique_name_in_owner = true
@@ -43,8 +65,7 @@ theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
 theme_override_font_sizes/font_size = 30
 text_overrun_behavior = 3
 
-[node name="Tag" type="Label" parent="Cols"]
+[node name="Load" parent="Cols" instance=ExtResource("3_load")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9412, 0.7255, 0.3529, 1)
-theme_override_font_sizes/font_size = 26
+size_flags_vertical = 4

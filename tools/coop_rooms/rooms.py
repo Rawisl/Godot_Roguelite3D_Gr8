@@ -7,10 +7,12 @@ is passed on to the room once the ticket is good. TLS belongs in front of it (se
 
 Calls, all JSON:
   GET  /v1/rooms                              -> {version, accounts, free, rooms: [{id, name, guest, players, places, wave, started}]}
-  POST /v1/rooms   {public, version, name?}   -> {ticket, code, name, public}
-  POST /v1/join    {room | code, version, name?} -> {ticket, code, name, public}
-  POST /v1/resume  {ticket}                   -> {} while the place is still kept
-  GET  /v1/play/<ticket>                      -> the WebSocket of the room
+  POST /v1/rooms   {public, version, name?}   -> {ticket, code, name, public, map, owner, mine, open}
+  POST /v1/join    {room | code, version, name?} -> the same
+  POST /v1/resume  {ticket}                   -> {open} while the place is still kept
+  POST /v1/leave   {ticket}                   -> {}, gives up a place whose player is not in
+  GET  /v1/play/<ticket>                      -> the WebSocket of the room, once it is open
+A room is there for its players at once; "open" tells when its process has started and takes them in.
 An error is {"error": CODE}: LOGIN, VERSION, FULL, CODE, GONE, BUSY, SLOW, ELSEWHERE or BAD.
 Anybody may play. A player who sends the session of an account goes by its name; a guest gives a name and a
 "player", any text of their own that tells two guests apart.
@@ -122,9 +124,15 @@ class Room:
                 seat.was_seen = True
             elif seat.was_seen:
                 del self.seats[seat.ticket]
+        if not self.is_open.is_set():
+            # Nobody could go in before.
+            for seat in self.seats.values():
+                seat.issued = now
         self.is_open.set()
 
     def drop_late(self, now):
+        if not self.is_open.is_set():
+            return
         for seat in list(self.seats.values()):
             if not seat.was_seen and now - max(seat.issued, seat.used or 0.0) > TICKET_TIME:
                 del self.seats[seat.ticket]
@@ -190,9 +198,8 @@ class Service:
         self.options = options
         self.accounts = accounts
         self.rooms = {}
-        # Players whose room is still loading.
-        self.opening = set()
         self.stopping = set()
+        self.starting = set()
         self.connections = {}
         # Every call, and separately the wrong codes and the rooms opened, for each address or player. A guest can
         # take a new name for every call, so the address counts as well; a school or a cafe shares one.
@@ -204,16 +211,17 @@ class Service:
     # Rooms
 
     def places_free(self):
-        return max(0, self.options.rooms - len(self.rooms) - len(self.opening))
+        return max(0, self.options.rooms - len(self.rooms))
 
     def list_rooms(self):
         rows = [{"id": room.id, "name": room.name, "guest": room.by_guest, "players": len(room.seats), "places": PLACES, "map": room.map, "wave": room.wave, "started": room.started}
-                for room in self.rooms.values() if room.public and room.is_open.is_set() and not room.over]
+                for room in self.rooms.values() if room.public and not room.over]
         rows.sort(key=lambda row: (row["players"] >= PLACES, row["started"], row["name"]))
         return {"version": self.options.version, "accounts": self.accounts is not None, "free": self.places_free(), "rooms": rows}
 
     def _answer(self, room, seat):
-        return {"ticket": seat.ticket, "code": room.code, "name": seat.name, "public": room.public, "map": room.map}
+        return {"ticket": seat.ticket, "code": room.code, "name": seat.name, "public": room.public, "map": room.map,
+                "owner": room.name, "mine": seat.number == 1, "open": room.is_open.is_set()}
 
     def _leave_others(self, user, stays_in=None):
         """One player, one place. A place whose player is not in the fight is given up for the new one, and a room
@@ -224,36 +232,38 @@ class Service:
                 continue
             if seat.number in room.here:
                 raise Refused(409, "ELSEWHERE")
-            del room.seats[seat.ticket]
-            if not room.seats:
-                del self.rooms[room.id]
-                self.stopping.add(task := asyncio.create_task(self._stop(room)))
-                task.add_done_callback(self.stopping.discard)
+            self._give_up(room, seat)
+
+    def _give_up(self, room, seat):
+        del room.seats[seat.ticket]
+        if not room.seats:
+            self._close(room)
+
+    def _close(self, room):
+        self.rooms.pop(room.id, None)
+        self.stopping.add(task := asyncio.create_task(self._stop(room)))
+        task.add_done_callback(self.stopping.discard)
+
+    def leave(self, ticket):
+        room, seat = self.find_seat(ticket)
+        # The room itself tells when somebody who is in goes.
+        if seat.number not in room.here:
+            self._give_up(room, seat)
 
     async def open_room(self, user, name, address, public, game_map=MAPS[0]):
-        if self.openings.is_over(user) or self.openings_here.is_over(address) or user in self.opening:
+        if self.openings.is_over(user) or self.openings_here.is_over(address):
             raise Refused(429, "SLOW")
         self._leave_others(user)
         if self.places_free() <= 0:
             raise Refused(503, "BUSY")
         self.openings.count(user)
         self.openings_here.count(address)
-        self.opening.add(user)
-        room = None
-        try:
-            room = Room(secrets.token_hex(6), self._new_code(), public, name, free_port(), game_map if game_map in MAPS else MAPS[0])
-            room.by_guest = user.startswith(GUEST)
-            seat = room.add_seat(user, name, time.monotonic())
-            await self._start(room)
-            seat.issued = time.monotonic()
-            self.rooms[room.id] = room
-        except BaseException:
-            if room is not None:
-                await self._stop(room)
-            raise
-        finally:
-            self.opening.discard(user)
-        self.log(room, "opened, %s, %s" % ("public" if public else "private", room.map))
+        room = Room(secrets.token_hex(6), self._new_code(), public, name, free_port(), game_map if game_map in MAPS else MAPS[0])
+        room.by_guest = user.startswith(GUEST)
+        seat = room.add_seat(user, name, time.monotonic())
+        self.rooms[room.id] = room
+        self.starting.add(task := asyncio.create_task(self._start(room)))
+        task.add_done_callback(self.starting.discard)
         return self._answer(room, seat)
 
     def _new_code(self):
@@ -301,16 +311,28 @@ class Service:
         raise Refused(404, "GONE")
 
     async def _start(self, room):
+        """Its players wait in the room meanwhile, and find it gone when it does not start."""
         command = [*self.options.command, "--room", "--bind=127.0.0.1", "--port=%d" % room.port, "--map=" + room.map]
-        room.process = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        try:
+            room.process = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        except OSError as error:
+            self.log(room, "cannot be started: %s" % error)
+            self.rooms.pop(room.id, None)
+            return
+        if room.id not in self.rooms:
+            # Its player left before there was a process to stop.
+            await self._stop(room)
+            return
         room.reader = asyncio.create_task(self._listen(room))
         opened = asyncio.create_task(room.is_open.wait())
         done, _ = await asyncio.wait({opened, room.reader}, timeout=START_TIME, return_when=asyncio.FIRST_COMPLETED)
         opened.cancel()
-        if opened not in done:
+        if opened in done:
+            self.log(room, "opened, %s, %s" % ("public" if room.public else "private", room.map))
+        elif room.id in self.rooms:
             self.log(room, "did not open")
-            raise Refused(503, "BUSY")
+            await self._stop(room)
 
     async def _listen(self, room):
         """Reads what the room prints until it ends; then the room is gone."""
@@ -341,7 +363,7 @@ class Service:
                 room.process.kill()
 
     async def close(self):
-        await asyncio.gather(*self.stopping, *(self._stop(room) for room in list(self.rooms.values())))
+        await asyncio.gather(*self.stopping, *self.starting, *(self._stop(room) for room in list(self.rooms.values())))
 
     async def sweep(self):
         while True:
@@ -435,7 +457,10 @@ class Service:
         if (method, path) == ("GET", "/v1/rooms"):
             return self.list_rooms()
         if (method, path) == ("POST", "/v1/resume"):
-            self.find_seat(str(body.get("ticket", "")))
+            room, _ = self.find_seat(str(body.get("ticket", "")))
+            return {"open": room.is_open.is_set()}
+        if (method, path) == ("POST", "/v1/leave"):
+            self.leave(str(body.get("ticket", "")))
             return {}
         if method != "POST" or path not in ("/v1/rooms", "/v1/join"):
             raise Refused(404, "BAD")
@@ -464,6 +489,9 @@ class Service:
             return
         if headers.get("upgrade", "").lower() != "websocket":
             await answer(writer, 400, {"error": "BAD"}, False)
+            return
+        if not room.is_open.is_set():
+            await answer(writer, 503, {"error": "BUSY"}, False)
             return
         seat.used = time.monotonic()
         room_reader, room_writer = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", room.port), 10.0)

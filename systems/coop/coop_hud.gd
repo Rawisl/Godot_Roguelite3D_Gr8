@@ -82,13 +82,13 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var inside := client.state in [CoopClient.State.PLAYING, CoopClient.State.BROKEN]
-	var waits := client.state == CoopClient.State.WAITING
+	var waits := client.is_in_room()
 	if waits or inside or client.state == CoopClient.State.LOST:
 		_is_creating = false
 	_lobby.visible = not inside and not waits and not _is_creating
 	_waiting.visible = waits or _is_creating
 	if waits:
-		_waiting.show_room(client.names, client.slot, client.owner_slot, client.place, client.map)
+		_show_room()
 	_status.visible = inside
 	_notice.visible = inside
 	match client.state:
@@ -101,6 +101,17 @@ func _refresh() -> void:
 			client.run.ally_called.connect(func(from: int, which: int) -> void: _say(from, tr(CALLS[which]), call_time, true))
 			client.run.ally_cast.connect(func(from: int, skill_id: StringName, _level: int, _high: bool) -> void:
 				_say(from, tr("skill.%s.name" % skill_id), cast_time, false))
+
+
+## Before the server of a new room is there only this player is known to be in it.
+func _show_room() -> void:
+	if client.state == CoopClient.State.WAITING:
+		_waiting.show_room(client.names, client.slot, client.owner_slot, client.place, client.map)
+		_waiting.show_loads(client.loads(), client.server_load, client.is_all_loaded())
+		return
+	var is_mine: bool = client.place.get("mine", false)
+	_waiting.show_room({0: client.player_name}, 0, 0 if is_mine else CoopServer.NO_TARGET, client.place, client.map)
+	_waiting.show_loads({0: client.loader.share()}, 0.0, false)
 
 
 func _say(from: int, text: String, seconds: float, is_call: bool) -> void:

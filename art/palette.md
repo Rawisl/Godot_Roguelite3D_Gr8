@@ -839,6 +839,8 @@ Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` 
 | lesson_key_box | nền `#E8C25A` 14%, viền `#E8C25A` 75%; ô phím viền `#E8C25A`, chữ phím và chữ mô tả `#FFEDB8` | Dòng phím tắt dưới bước hướng dẫn, nổi hơn chữ hướng dẫn để người chơi thấy phím trước | `tutorial_hint.tscn` (`StyleBoxFlat_inset`, `StyleBoxFlat_key`, `CapText`, `KeyText`) |
 | lesson_key_ring | `#FFC83D`, nét 3 px, thở giữa 55% và 100% | Vòng quanh ô phím tắt của bước hướng dẫn (PC), kèm bàn tay nhỏ chạm ô phím đầu | `tutorial_hint.gd` (`key_ring_color`, `key_ring_width`) |
 | hand_pointer | thân `#FFF6E2`, viền `#2A1D14` | Bàn tay chỉ chỗ cần bấm trong bài học và ở menu | `ui/icons/hand_pointer.svg` |
+| room_key | thân `#F0B95A`, viền `#422E21` | Chìa khóa trước tên chủ phòng ở phòng chờ co-op | `ui/icons/room_key.svg`, gắn ở `ui/screens/coop_player_card.tscn` |
+| coop_load_bar | rãnh `#17120F`, viền `#A47C4C`, phần đã tải `#8C5C29`; chữ `#F6EAD0`, chữ Sẵn sàng `#9ED973` | Thanh tiến độ tải màn chơi ở phòng chờ co-op | `ui/screens/coop_load_bar.tscn` (`ready_color`, `busy_color`, `glide`) |
 
 ## Vòng chạm sạp trên điện thoại
 

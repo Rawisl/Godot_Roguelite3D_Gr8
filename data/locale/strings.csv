@@ -2419,6 +2419,11 @@ coop.room_enter,Vào
 coop.no_rooms,Chưa có phòng công khai nào. Hãy tạo một phòng.
 coop.looking,Đang tìm phòng...
 coop.opening,Đang mở phòng...
+coop.err_open,Không mở được phòng. Hãy thử lại.
+coop.server,Máy chủ
+coop.server_starts,Đang khởi động
+coop.loaded,Sẵn sàng
+coop.wait_loads,Đang tải màn chơi. Mọi người và máy chủ tải xong thì bắt đầu được.
 coop.room_gone,Phòng đã đóng.
 coop.err_offline,Không kết nối được với máy chủ phòng.
 coop.err_login,Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở menu chính.
@@ -2431,8 +2436,6 @@ coop.code_title,Mã phòng
 coop.copy,Chép mã
 coop.copied,Đã chép
 coop.free_place,Đang chờ người chơi...
-coop.tag_owner,Chủ phòng
-coop.tag_me,Bạn
 coop.leave_room,Rời phòng
 coop.begin,Bắt đầu
 coop.entering,Đang vào trận...

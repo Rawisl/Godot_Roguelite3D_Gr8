@@ -30,11 +30,15 @@ const PLAYERS_MAX := 5
 const NO_TARGET := 255
 ## Seconds a run keeps the place of a player whose line broke.
 const KEEP_PLACE := 60.0
+## Seconds between two reports of how far everybody has loaded.
+const LOADS_EVERY := 0.2
 ## A client that has not said hello, or whose commander has not reported, by then is dropped or stands down.
 const HELLO_WITHIN := 5.0
 const SILENT_AFTER := 1.0
 ## A player whose line died keeps the place this long; a newcomer may take it sooner.
 const GIVE_UP_AFTER := 45.0
+## The same for one who came into a run that goes on and is still loading it.
+const LOAD_WITHIN := 180.0
 const TAKE_OVER_AFTER := 5.0
 ## Packets beyond this in one second are thrown away. A line that was stuck delivers seconds at once,
 ## so only a client that keeps it up is dropped.
@@ -99,6 +103,9 @@ var _over_for := -1.0
 var _has_begun := false
 var _next_order := 1
 var _room_told := []
+var _loader: CoopLoader = null
+var _loads_told := {}
+var _loads_in := 0.0
 ## What units lost since the last snapshot, for CoopProtocol.hits.
 var _lost: Array[Dictionary] = []
 ## True while a hit is taken off that a player's own machine has shown already.
@@ -146,7 +153,8 @@ func _ready() -> void:
 	transport.packet_received.connect(_on_packet)
 	get_tree().node_added.connect(_on_node_added)
 	if units_wanted < 0:
-		_open_run()
+		run = CoopHostRun.new()
+		run_seed = run_seed if run_seed != 0 else RunLoader.new_seed()
 	else:
 		_open_practice()
 	_nav_map = get_world_3d().navigation_map
@@ -158,18 +166,28 @@ func _ready() -> void:
 	print("[coop server] listening on port %d, %s, version %d" % [port,
 			"%d units" % units_wanted if run == null else "run %d" % run_seed, CoopProtocol.VERSION])
 	_tell_service()
+	if run != null:
+		# The room is open already: the players load the map while the server does.
+		_loader = CoopLoader.new()
+		_loader.finished.connect(_open_run)
+		_loader.uses_thread = false
+		add_child(_loader)
+		_loader.want(map)
 
 
 func _open_run() -> void:
-	run = CoopHostRun.new()
+	if _closing:
+		return
 	run.relay.id_of = _id_of
 	run.relayed.connect(func(index: int, args: Array) -> void: _send_event(CoopProtocol.relayed.bind(index, args)))
 	run.shown.connect(func(what: Array) -> void: _send_event(CoopProtocol.show.bind(what)))
 	run.over.connect(_on_run_over)
 	add_child(run)
-	run.open(run_seed if run_seed != 0 else RunLoader.new_seed(), map, LEVEL_EXTRAS, first_wave, unit_hp)
-	run_seed = run.run_seed
+	run.open(run_seed, map, LEVEL_EXTRAS, first_wave, unit_hp)
 	_middle = run.entry_point()
+	for hero in _heroes():
+		hero.position = _middle
+	print("[coop server] the map is loaded")
 
 
 func _open_practice() -> void:
@@ -179,6 +197,12 @@ func _open_practice() -> void:
 		CoopHostRun._drop(level, path)
 	add_child(level)
 	_middle = fight_middle(level)
+
+
+func _exit_tree() -> void:
+	# A room that closes while it still loads.
+	if run != null and run.get_parent() == null:
+		run.free()
 
 
 func _id_of(unit: Object) -> int:
@@ -205,6 +229,7 @@ func _watch_room(delta: float) -> void:
 			for peer: int in _peers.keys():
 				_drop(peer, "the run is long over")
 	_tell_service()
+	_loads_in -= delta
 	_tell_room()
 	var is_empty := _heroes().is_empty() and _absent.is_empty()
 	if not is_empty or seconds_max > 0.0 or not (_seen_anybody or serves_room and now > FIRST_WITHIN):
@@ -230,7 +255,7 @@ func _tell_service() -> void:
 	for client: Dictionary in _peers.values():
 		if client["proxy"] != null:
 			here.append(client["ticket"])
-	var state := JSON.stringify({"here": here, "kept": _absent.keys(), "wave": run.waves.current_wave if run != null else 0,
+	var state := JSON.stringify({"here": here, "kept": _absent.keys(), "wave": run.waves.current_wave if run != null and run.is_open else 0,
 		"started": _has_begun, "over": _over_for >= 0.0})
 	if state != _last_state:
 		_last_state = state
@@ -329,7 +354,8 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0}
+		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
+		"loaded": 0.0}
 	_seq[peer] = 0
 
 
@@ -350,7 +376,7 @@ func _on_peer_left(peer: int) -> void:
 	_send_full_to_all()
 	if run != null:
 		run.set_players(_heroes().size())
-		if proxy != null:
+		if proxy != null and _has_begun:
 			run.clear_table(proxy.slot)
 			run.count_votes(_heroes())
 
@@ -373,7 +399,7 @@ func _watch_peer(peer: int, delta: float) -> void:
 	var proxy := client["proxy"] as CoopHeroProxy
 	if proxy != null:
 		proxy.silent += delta
-		if proxy.silent > GIVE_UP_AFTER:
+		if proxy.silent > (GIVE_UP_AFTER if run == null or client["loaded"] >= 1.0 else LOAD_WITHIN):
 			_drop(peer, "fell silent")
 			return
 	elif now - float(client["joined"]) > HELLO_WITHIN:
@@ -408,16 +434,39 @@ func _owner() -> CoopHeroProxy:
 	return first
 
 
-## Who owns the room and whether its run has begun, whenever one of them changes.
+## Who owns the room and whether its run has begun, whenever one of them changes; how far the map is loaded, by the
+## server and by each player, a few times a second.
 func _tell_room() -> void:
 	var owner := _owner()
-	var state := [owner.slot if owner != null else NO_TARGET, _has_begun]
-	if state == _room_told:
+	var state := [owner.slot if owner != null else NO_TARGET, _has_begun, is_all_loaded()]
+	# All of it can be there a moment before the run stands.
+	var loads := {NO_TARGET: 100 if run.is_open else mini(floori(_loader.share() * 100.0), 99)}
+	for client: Dictionary in _peers.values():
+		if client["proxy"] != null:
+			loads[(client["proxy"] as CoopHeroProxy).slot] = floori(client["loaded"] * 100.0)
+	if state == _room_told and (loads == _loads_told or _loads_in > 0.0):
 		return
 	_room_told = state
+	_loads_told = loads.duplicate()
+	_loads_in = LOADS_EVERY
+	var server_load: int = loads[NO_TARGET]
+	loads.erase(NO_TARGET)
 	for peer: int in _peers:
 		if _peers[peer]["proxy"] != null:
-			transport.send(peer, CoopProtocol.room(state[0], state[1]))
+			transport.send(peer, CoopProtocol.room(state[0], state[1], server_load, loads))
+
+
+## Whether the server and everybody in the room have the map.
+func is_all_loaded() -> bool:
+	return run.is_open and _peers.values().all(func(client: Dictionary) -> bool: return client["proxy"] == null or client["loaded"] >= 1.0)
+
+
+## How much of the map a player says to have. True when that was what the packet is about.
+func _take_loaded(client: Dictionary, packet: Dictionary) -> bool:
+	if packet["what"] != CoopProtocol.Ask.LOADED:
+		return false
+	client["loaded"] = clampf(packet["number"], 0.0, 1.0)
+	return true
 
 
 ## What only the owner may ask. Returns whether it was such a wish.
@@ -425,7 +474,7 @@ func _take_owners_ask(hero: CoopHeroProxy, what: int) -> bool:
 	if what != CoopProtocol.Ask.BEGIN and what != CoopProtocol.Ask.ABANDON:
 		return false
 	if hero == _owner():
-		if what == CoopProtocol.Ask.BEGIN and not _has_begun:
+		if what == CoopProtocol.Ask.BEGIN and not _has_begun and is_all_loaded():
 			_has_begun = true
 			print("[coop server] the run begins with %d" % _heroes().size())
 			_tell_room()
@@ -577,7 +626,8 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			stats["swing_hits"] += int(packet["hit"])
 		CoopProtocol.Kind.ASK:
 			client["asks"] += 1
-			if run != null and client["asks"] <= ASKS_PER_SECOND and not _take_owners_ask(client["proxy"], packet["what"]) and _has_begun:
+			if run != null and client["asks"] <= ASKS_PER_SECOND and not _take_loaded(client, packet) \
+					and not _take_owners_ask(client["proxy"], packet["what"]) and _has_begun:
 				run.take_ask(client["proxy"], packet, _heroes())
 		CoopProtocol.Kind.LEAVE:
 			client["quits"] = true
@@ -1040,7 +1090,7 @@ func _send_full(peer: int) -> void:
 		if is_instance_valid(_units[id]):
 			rows.append(_unit_row(id))
 	transport.send(peer, CoopProtocol.full(_seq[peer], now, names, rows))
-	if run != null:
+	if run != null and run.is_open:
 		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
 
 
