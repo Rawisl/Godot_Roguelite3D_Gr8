@@ -17,6 +17,8 @@ func run() -> void:
 	await test_split()
 	await test_pack()
 	await test_lost_copy()
+	await test_narrow_way()
+	await test_whole_out_of_the_dark()
 	await test_slip()
 	await test_dark()
 	await test_swap()
@@ -551,6 +553,44 @@ func test_lost_copy() -> void:
 	other.settle = 0.0
 	assert_true(await until(func() -> bool: return boss.pack._goals.has(fresh), 3.0), "a copy that comes after it gets a place")
 	assert_true(boss.pack._sides.size() == 2 and boss.pack._goals.size() == 2 and boss.pack._bearings.size() == 2, "and the pack holds only those that stand")
+	await clean()
+
+
+## What it does while it is a silhouette in the dark holds once it is lit: come together there, it is whole in the light.
+func test_whole_out_of_the_dark() -> void:
+	var boss := await _meet(4.0)
+	var spot := boss.global_position
+	var veil := boss.get_node(^"DarkVeil") as DarkVeil
+	var gone := func() -> float: return ShaderParams.get_param(boss._body._skin, &"gone")
+	boss._body.shatter(0.2)
+	await until(func() -> bool: return boss._body._gone >= 1.0, 2.0)
+	assert_true(veil.look == DarkVeil.Look.LIT and is_equal_approx(gone.call(), 1.0), "taken apart in the light, its skin is gone")
+	await put_commander(at(30.0, -94.0))
+	assert_true(await until(func() -> bool: return veil.look == DarkVeil.Look.SILHOUETTE, 2.0), "it is a silhouette in the dark")
+	boss._body.gather(0.2)
+	await until(func() -> bool: return boss._body._gone <= 0.0, 2.0)
+	await put_commander(spot + Vector3(4.0, 0.0, 0.0))
+	await frames(6)
+	assert_true(veil.look == DarkVeil.Look.LIT and is_zero_approx(gone.call()), "back in the light its skin is whole")
+	await clean()
+
+
+## Where the way in is narrow the copies crowd, and still every one of them comes near enough to bite.
+func test_narrow_way() -> void:
+	var lane := (level.get_node(^"LaneCurve2") as Path3D).curve
+	await put_commander(lane.sample_baked(28.0))
+	var boss := spawn_boss(&"shadow_dragon", lane.sample_baked(6.0)) as ShadowDragon
+	await frames(2)
+	for i in 3:
+		boss._add_copy(lane.sample_baked(9.0 + i * 0.5) + Vector3(0.0, 0.0, (i - 1) * 3.0), 1.0)
+	var copies := boss.copies()
+	var came: Dictionary[int, bool] = {}
+	await until(func() -> bool:
+		for i in copies.size():
+			if is_instance_valid(copies[i]) and flat(copies[i].global_position, commander.global_position) <= boss.own().attack_range:
+				came[i] = true
+		return came.size() == 3, 14.0)
+	assert_true(came.size() == 3, "in a narrow lane all three copies come within reach of the commander (%d)" % came.size())
 	await clean()
 
 
