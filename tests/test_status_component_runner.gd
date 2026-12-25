@@ -38,7 +38,7 @@ func _ready() -> void:
 	await test_poison_pool()
 	test_stun()
 	test_not_cleared()
-	test_hazard_isolation()
+	test_hazard_keeps_status()
 	await test_sniper_shots()
 	test_tower_cooldown_and_removal()
 	await test_hud_and_clock()
@@ -142,29 +142,21 @@ func _leave_room() -> void:
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 
 
-func test_hazard_isolation() -> void:
+## The Hazard room fight uses the commander's real status: nothing is copied on the way in or put back on the way out.
+func test_hazard_keeps_status() -> void:
 	_reset()
-	_enter_room()
-	_commander.apply_slow_status()
-	_commander.apply_stun(1.5)
-	_events.clear()
-	_leave_room()
-	assert_true(not _commander.status.has(&"SLOW") and not _commander.is_stunned, "HZ: room effects do not leave the room")
-	assert_true(_events.filter(func(e: Array) -> bool: return not e[3]).size() == 2, "HZ: leaving announces both ends")
 	_commander.apply_slow_status()
 	_tick(1.0)
 	_enter_room()
-	assert_true(_commander.status.has(&"SLOW"), "HZ: the room copy starts with the entry effects")
-	_tick(5.0)
+	assert_true(_commander.status.has(&"SLOW") and is_equal_approx(_commander.status.time_left(&"SLOW"), 2.0), "HZ: the effects go into the room with their time")
+	_tick(0.5)
+	_commander.apply_stun(1.5)
 	_leave_room()
-	assert_true(is_equal_approx(_commander.status.time_left(&"SLOW"), 2.0), "HZ: the entry time comes back unchanged")
+	assert_true(_commander.is_stunned and is_equal_approx(_commander.status.time_left(&"SLOW"), 1.5), "HZ: and come out as they are")
 	_commander.status.clear()
-	_commander.apply_stun(0.5)
-	_tick(0.6)
 	_enter_room()
-	_tick(10.0)
 	_leave_room()
-	assert_true(_commander.status.immunity_left(&"STUN") > 2.0, "HZ: stun immunity is restored too")
+	assert_true(not _commander.status.has(&"SLOW"), "HZ: leaving brings nothing back")
 
 
 func _tower(scene: PackedScene, at: Vector3) -> Tower:

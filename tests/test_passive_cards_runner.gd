@@ -88,10 +88,10 @@ func _clear(nodes: Array) -> void:
 	await _frames(2)
 
 
-## The effect of card at level on the commander's passive runner.
-func _card(commander: Node, card_id: StringName, level: int) -> PassiveEffect:
+## The effect of card on the commander's passive runner.
+func _card(commander: Node, card_id: StringName) -> PassiveEffect:
 	var runner: PassiveRunner = commander.passive_runner
-	runner.set_card_level(card_id, level)
+	runner.set_card_level(card_id, 1)
 	return runner.get_effect(card_id)
 
 
@@ -132,7 +132,7 @@ func test_data() -> void:
 
 
 func test_runner_life() -> void:
-	print("\n[GROUP 2] Taking, levelling and removing a card")
+	print("\n[GROUP 2] Taking and removing a card")
 	var commander := _new_commander()
 	var runner: PassiveRunner = commander.passive_runner
 	assert_true(runner != null and runner.get_parent() == commander, "the commander has a PassiveRunner")
@@ -140,7 +140,7 @@ func test_runner_life() -> void:
 	var effect := runner.get_effect(&"kill_streak")
 	assert_true(effect is KillStreakPassive and effect.level == 1, "a pick makes the card's effect at level 1")
 	EventBus.reward_picked.emit(&"kill_streak", &"PASSIVE", 2)
-	assert_true(runner.get_effect(&"kill_streak") == effect and effect.level == 2, "the next pick levels the same effect")
+	assert_true(runner.get_effect(&"kill_streak") == effect and effect.level == 2, "another pick keeps the same effect")
 	EventBus.reward_picked.emit(&"armored", &"STAT", 1)
 	assert_true(not runner.has_card(&"armored"), "a card without a passive effect is left to the stat cards")
 	EventBus.skill_removed.emit(&"kill_streak", &"PASSIVE")
@@ -164,7 +164,7 @@ func test_commander_hooks() -> void:
 	EventBus.commander_hit_landed.disconnect(on_landed)
 
 	var runner: PassiveRunner = commander.passive_runner
-	var resonance := _card(commander, &"elemental_resonance", 1) as ElementalResonancePassive
+	var resonance := _card(commander, &"elemental_resonance") as ElementalResonancePassive
 	var passive_hit := _skill_info(commander, Enums.DamageType.PHYSICAL)
 	passive_hit.is_passive = true
 	runner._on_hit_landed(grunt, passive_hit)
@@ -216,9 +216,10 @@ func test_fourth_edge() -> void:
 	var commander := _new_commander()
 	var near := _new_enemy(Vector3(0, 0, 2))
 	var middle := _new_enemy(Vector3(0, 0, 3.5))
-	var far := _new_enemy(Vector3(0, 0, 5))
+	var third := _new_enemy(Vector3(0, 0, 4.5))
+	var far := _new_enemy(Vector3(0, 0, 5.5))
 	await _frames(2)
-	var edge := _card(commander, &"fourth_edge", 1) as FourthEdgePassive
+	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
 	for step in [1, 2, 3, 5, 6, 7]:
 		edge.on_swing_started({"combo_step": step, "strike_in": 0.0, "direction": Vector3.BACK})
 		edge.on_swing_struck(step, Vector3.BACK)
@@ -229,9 +230,9 @@ func test_fourth_edge() -> void:
 	assert_true(_bolts().size() == 1, "the fourth swing of the combo sends a wave when the blade lands")
 	assert_true(is_equal_approx(_bolts()[0].radius, 1.5), "the wave is 3 m across")
 	await _frames(40)
-	assert_true(near.health.hp < 1000 and middle.health.hp < 1000, "the level 1 wave hits the first enemy and one more")
+	assert_true(near.health.hp < 1000 and middle.health.hp < 1000 and third.health.hp < 1000, "the wave hits the first enemy and two more")
 	assert_true(far.health.hp == 1000, "it stops after its pierce")
-	await _clear([commander, near, middle, far])
+	await _clear([commander, near, middle, third, far])
 
 
 ## Ground for a commander that runs its own physics; free it with the commander.
@@ -275,7 +276,7 @@ func test_fourth_edge_cut_swing() -> void:
 	var ground := _new_floor()
 	var commander := _new_commander()
 	await _frames(2)
-	_card(commander, &"fourth_edge", 1)
+	_card(commander, &"fourth_edge")
 	assert_true(await _play_swing(commander, 4, true) == 0, "a fourth swing cut in its windup sends no wave")
 	assert_true(await _play_swing(commander, 4) == 1, "the next fourth swing that lands sends one wave")
 	await _clear([commander, ground])
@@ -298,7 +299,7 @@ func test_aftershock() -> void:
 	var beyond := _new_enemy(Vector3(0, 0, 4.5))
 	var behind := _new_enemy(Vector3(0, 0, -2.5))
 	await _frames(2)
-	var shock := _card(commander, &"aftershock", 1) as AftershockPassive
+	var shock := _card(commander, &"aftershock") as AftershockPassive
 	shock.on_sword_hit(1, Vector3.BACK, [a, b])
 	assert_true(a.health.hp == 1000, "a swing that hits two enemies does not shake the ground")
 	var point := shock.slash_point([a, b, c])
@@ -319,7 +320,7 @@ func test_aftershock() -> void:
 func test_perfect_rhythm() -> void:
 	print("\n[GROUP 6] Perfect Rhythm")
 	var commander := _new_commander()
-	var rhythm := _card(commander, &"perfect_rhythm", 1) as PerfectRhythmPassive
+	var rhythm := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
 	var block: StatBlock = commander.stat_block
 	var base := block.get_mul_total(&"sword_damage")
 	assert_true(rhythm.is_perfect(_swing(0.0)), "a buffered press (gap 0) is on time")
@@ -328,14 +329,13 @@ func test_perfect_rhythm() -> void:
 	assert_true(not rhythm.is_perfect(_swing(-1.0)), "the first swing of a combo is never perfect")
 	assert_true(not rhythm.is_perfect(_swing(0.05, true)), "an early press breaks the rhythm")
 	rhythm.on_swing_started(_swing(0.1, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.6), "a perfect swing deals 60% more at level 1")
+	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.8), "a perfect swing deals 80% more")
 	rhythm._physics_process(0.3)
 	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "the bonus goes once the blade has landed")
 	rhythm.on_swing_started(_swing(0.1, false, 0.2))
 	rhythm.on_swing_started(_swing(0.5, false, 0.2))
 	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "a late swing right after drops the bonus")
-	_card(commander, &"perfect_rhythm", 3)
-	assert_true(rhythm.is_perfect(_swing(0.25)), "level 3 has a wider window")
+	assert_true(rhythm.is_perfect(_swing(0.21)) and not rhythm.is_perfect(_swing(0.23)), "the window is 0.22 s")
 	await _clear([commander])
 
 
@@ -344,13 +344,13 @@ func test_frost_edge() -> void:
 	var commander := _new_commander()
 	var grunt := _new_enemy(Vector3(0, 0, 2))
 	await _frames(2)
-	var frost := _card(commander, &"frost_edge", 2) as FrostEdgePassive
+	var frost := _card(commander, &"frost_edge") as FrostEdgePassive
 	frost.on_sword_hit(1, Vector3.FORWARD, [grunt])
 	frost.on_sword_hit(2, Vector3.FORWARD, [grunt])
 	assert_true(frost.layers_of(grunt) == 2, "each hit adds a layer of cold")
 	assert_true(is_equal_approx(grunt.get_slow_factor(), 1.0), "the layers do not slow the enemy")
 	frost.on_sword_hit(3, Vector3.FORWARD, [grunt])
-	assert_true(grunt.frozen_timer > 0.0 and frost.layers_of(grunt) == 0, "the third layer at level 2 freezes the enemy")
+	assert_true(grunt.frozen_timer > 0.0 and frost.layers_of(grunt) == 0, "the third layer freezes the enemy")
 	frost.on_sword_hit(4, Vector3.FORWARD, [grunt])
 	assert_true(frost.layers_of(grunt) == 0, "a frozen enemy takes no layer while the card rests on it")
 	frost._physics_process(5.0)
@@ -366,7 +366,7 @@ func test_corpse_blast() -> void:
 	var close := _new_enemy(Vector3(1, 0, 3))
 	var far := _new_enemy(Vector3(0, 0, 9))
 	await _frames(2)
-	var blast := _card(commander, &"corpse_blast", 3) as CorpseBlastPassive
+	var blast := _card(commander, &"corpse_blast") as CorpseBlastPassive
 	blast.rng.seed = 1
 	blast.on_hit_landed(victim, _skill_info(commander, Enums.DamageType.PHYSICAL))
 	assert_true(close.health.hp == 1000, "a living enemy does not blow up")
@@ -383,11 +383,11 @@ func test_kill_streak() -> void:
 	var commander := _new_commander()
 	var block: StatBlock = commander.stat_block
 	var base_interval := block.get_value(&"attack_interval")
-	var streak := _card(commander, &"kill_streak", 1) as KillStreakPassive
+	var streak := _card(commander, &"kill_streak") as KillStreakPassive
 	for i in 3:
 		streak.on_enemy_killed(Vector3.ZERO)
 	assert_true(streak.stacks == 3, "three quick kills make three steps")
-	assert_true(is_equal_approx(block.get_value(&"attack_interval"), base_interval / 1.15), "three steps swing 15% faster")
+	assert_true(is_equal_approx(block.get_value(&"attack_interval"), base_interval / 1.18), "three steps swing 18% faster")
 	for i in 5:
 		streak.on_enemy_killed(Vector3.ZERO)
 	assert_true(streak.stacks == 5, "the streak stops at 5 steps")
@@ -402,7 +402,7 @@ func test_kill_streak() -> void:
 func test_soul_harvest() -> void:
 	print("\n[GROUP 10] Soul Harvest")
 	var commander := _new_commander()
-	var harvest := _card(commander, &"soul_harvest", 3) as SoulHarvestPassive
+	var harvest := _card(commander, &"soul_harvest") as SoulHarvestPassive
 	commander.skill_runner.set_skill_slot(&"whirlwind", 0, 1)
 	commander.skill_runner._cooldowns[&"whirlwind"] = 5.0
 	var orb := harvest.drop(Vector3(5, 0, 0))
@@ -411,7 +411,7 @@ func test_soul_harvest() -> void:
 	assert_true(is_instance_valid(orb) and not orb.is_queued_for_deletion(), "it waits while the commander is far")
 	commander.global_position = Vector3(4.5, 0, 0)
 	orb.tick(0.1)
-	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "taking it cuts 1 s off the cooldown at level 3")
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.25), "taking it cuts 0.75 s off the cooldown")
 	commander.skill_runner._cooldowns[&"whirlwind"] = 4.5
 	harvest._on_collected()
 	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "a cooldown just over 4 s only comes down to 4 s")
@@ -442,7 +442,7 @@ func test_spell_echo() -> void:
 	var commander := _new_commander()
 	var grunt := _new_enemy(Vector3(3, 0, 3))
 	await _frames(2)
-	var echo := _card(commander, &"spell_echo", 1) as SpellEchoPassive
+	var echo := _card(commander, &"spell_echo") as SpellEchoPassive
 	echo.on_swing_started(_swing(-1.0))
 	echo.on_swing_struck(2, Vector3.FORWARD)
 	assert_true(_bolts().is_empty(), "no bolt before a skill is cast")
@@ -465,7 +465,7 @@ func test_spell_echo_cut_swing() -> void:
 	var commander := _new_commander()
 	var grunt := _new_enemy(Vector3(3, 0, 3))
 	await _frames(2)
-	var echo := _card(commander, &"spell_echo", 1) as SpellEchoPassive
+	var echo := _card(commander, &"spell_echo") as SpellEchoPassive
 	echo.on_skill_cast(&"whirlwind", Vector3.ZERO)
 	assert_true(await _play_swing(commander, 1, true) == 0, "a swing cut in its windup fires no bolt")
 	assert_true(echo.charges == 3, "the cut swing keeps its charge")
@@ -479,12 +479,12 @@ func test_spirit_charge() -> void:
 	var commander := _new_commander()
 	var block: StatBlock = commander.stat_block
 	var base := block.get_mul_total(&"skill_damage")
-	var charge := _card(commander, &"spirit_charge", 3) as SpiritChargePassive
-	for i in 5:
+	var charge := _card(commander, &"spirit_charge") as SpiritChargePassive
+	for i in 6:
 		charge.on_sword_hit(1, Vector3.FORWARD, [])
-	assert_true(not charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base), "five hits do not fill it at level 3")
+	assert_true(not charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base), "six hits do not fill it")
 	charge.on_sword_hit(1, Vector3.FORWARD, [])
-	assert_true(charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base + 0.6), "the sixth hit fills it: the next skill deals 60% more")
+	assert_true(charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base + 0.45), "the seventh hit fills it: the next skill deals 45% more")
 	charge.on_skill_cast(&"whirlwind", Vector3.ZERO)
 	assert_true(not charge.full and charge.charge == 0 and is_equal_approx(block.get_mul_total(&"skill_damage"), base), "the cast spends the charge")
 	await _clear([commander])
@@ -496,7 +496,7 @@ func test_elemental_resonance() -> void:
 	var target := _new_enemy(Vector3(0, 0, 3))
 	var close := _new_enemy(Vector3(1, 0, 3))
 	await _frames(2)
-	var resonance := _card(commander, &"elemental_resonance", 1) as ElementalResonancePassive
+	var resonance := _card(commander, &"elemental_resonance") as ElementalResonancePassive
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
 	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
 	assert_true(close.health.hp == 1000, "two physical hits do not resonate")

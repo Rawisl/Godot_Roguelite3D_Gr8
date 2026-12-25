@@ -16,15 +16,15 @@ icon_plain = ExtResource("3_plain")
 icon_high = ExtResource("4_high")
 high_only_values = Array[StringName]([&"crack_damage", &"big_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
-&"big_damage": PackedFloat32Array(240, 315, 385),
-&"crack_damage": PackedFloat32Array(48, 63, 77),
-&"damage": PackedFloat32Array(21, 28, 34),
-&"damage_high": PackedFloat32Array(24, 31, 38),
-&"hit_interval": PackedFloat32Array(1, 1, 1),
-&"launch_damage": PackedFloat32Array(52, 67, 83),
-&"radius": PackedFloat32Array(6, 6, 6),
-&"radius_high": PackedFloat32Array(8, 8, 8),
-&"speed_mult_max": PackedFloat32Array(1.5, 1.5, 1.5),
-&"speed_mult_min": PackedFloat32Array(0.6, 0.6, 0.6),
-&"speed_ref": PackedFloat32Array(22, 22, 22)
+&"big_damage": PackedFloat32Array(315),
+&"crack_damage": PackedFloat32Array(63),
+&"damage": PackedFloat32Array(28),
+&"damage_high": PackedFloat32Array(31),
+&"hit_interval": PackedFloat32Array(1),
+&"launch_damage": PackedFloat32Array(67),
+&"radius": PackedFloat32Array(6),
+&"radius_high": PackedFloat32Array(8),
+&"speed_mult_max": PackedFloat32Array(1.5),
+&"speed_mult_min": PackedFloat32Array(0.6),
+&"speed_ref": PackedFloat32Array(22)
 })

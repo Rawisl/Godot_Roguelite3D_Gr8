@@ -291,7 +291,7 @@ func test_bulwark_anti_stuck_ladder_and_cull_protection() -> void:
 
 	var barricade := Node3D.new()
 	barricade.position = Vector3(18.0, 0.0, 0.0)
-	barricade.add_to_group(&"barricade")
+	barricade.add_to_group(&"tower")
 	add_child(barricade)
 
 	bulwark.global_position = Vector3(20.0, 0.0, 0.0)
@@ -325,7 +325,10 @@ func test_bulwark_anti_stuck_ladder_and_cull_protection() -> void:
 	assert_true(bulwark.global_position.distance_to(pos_before_hop) > 0.0, "Bulwark position hopped forward")
 
 	bulwark._stuck_timer = 3.0
-	bulwark.nav_progress += 2.0
+	# Toward a structure progress is how much nearer the boss has come.
+	bulwark.global_position = Vector3(24.0, 0.0, 0.0)
+	bulwark._last_stuck_progress = bulwark._stuck_progress()
+	bulwark.global_position.x -= 2.0
 	bulwark._update_stuck_detection(GameConfig.stuck_reset_time)
 	assert_true(bulwark._stuck_timer == 0.0, "Stuck timer cleared after sustained progress")
 

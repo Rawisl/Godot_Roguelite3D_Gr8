@@ -540,7 +540,8 @@ class WaveConfig:
     victory_wave: int
     boss_wave_interval: int
     wave_max_enemy_types: int
-    lbd_min_seconds_per_wave: float
+    # Game seconds: the leaderboard counts real seconds and a wave may be played at the top speed.
+    min_spawn_duration: float
 
 
 def config_number(name: str, kind: str):
@@ -559,10 +560,17 @@ def config_number(name: str, kind: str):
 
 
 def wave_config() -> WaveConfig:
-    return WaveConfig(**{name: config_number(name, kind) for name, kind in (
-        ("victory_wave", "int"), ("boss_wave_interval", "int"),
-        ("wave_max_enemy_types", "int"), ("lbd_min_seconds_per_wave", "float"),
-    )})
+    limits = {name: config_number(name, "int") for name in ("victory_wave", "boss_wave_interval", "wave_max_enemy_types")}
+    return WaveConfig(**limits, min_spawn_duration=config_number("lbd_min_seconds_per_wave", "float") * top_speed())
+
+
+def top_speed() -> int:
+    """TimeManager.SCALE_MAX, the fastest a run can be played."""
+    path = ROOT / "autoload" / "time_manager.gd"
+    found = re.search(r"^const SCALE_MAX := (\d+)", path.read_text(encoding="utf-8"), re.M)
+    if found is None:
+        raise BalanceError(f"{path}: SCALE_MAX must be a whole number")
+    return int(found.group(1))
 
 
 def require_columns(table: Table, columns) -> None:
@@ -682,8 +690,8 @@ def validate_wave_entry(table: Table, row: dict, coords: dict, references: dict,
         reference = references.setdefault(column, value)
         if not math.isclose(value, reference, rel_tol=1e-9, abs_tol=1e-9):
             errors.append(f"waves!{coords[column]}: {column} differs within wave {row['wave']}")
-        if column == "spawn_duration" and value < config.lbd_min_seconds_per_wave:
-            minimum = format_number(config.lbd_min_seconds_per_wave)
+        if column == "spawn_duration" and value < config.min_spawn_duration:
+            minimum = format_number(config.min_spawn_duration)
             errors.append(f"waves!{coords[column]}: spawn_duration must be at least {minimum} seconds")
     return valid_fields
 

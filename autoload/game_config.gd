@@ -328,7 +328,8 @@ extends Node
 @export var tower_ruined_merge_seconds: float = 2.5
 
 @export_group("Skills")
-@export var skill_max_level: int = 3
+## Active and passive skills have one level in a run: a card gives the whole skill. Stat cards still stack (stat_max_stacks).
+@export var skill_max_level: int = 1
 @export var skill_slots_active: int = 3
 @export var skill_slots_passive: int = 3
 @export var stat_max_stacks: int = 3
