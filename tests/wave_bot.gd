@@ -179,6 +179,9 @@ var _rerolls := 0
 var _boss_spawned_at := -1.0
 ## Damage the commander took, by unit id.
 var _hero_taken := {}
+## Times each card came up and was taken, and the damage and casts of each, from the run's own count.
+var _card_totals := {}
+var _game_seconds := 0.0
 var _hero_hooked: Node = null
 ## True while the pause menu is open because someone asked for it.
 var _paused_by_hand := false
@@ -637,6 +640,8 @@ func _merge_recorder_rows() -> void:
 			by_wave[w][key] = rec[key]
 	_fortress_damage = recorder.get_taken_by()["fortress_taken_by"].duplicate()
 	_hero_taken = recorder.get_taken_by()["hero_taken_by"].duplicate()
+	_card_totals = recorder.get_card_totals().duplicate(true)
+	_game_seconds = recorder.get_game_seconds()
 
 
 func _supplies() -> TownSupplies:
@@ -1191,9 +1196,11 @@ func _finish(result: StringName) -> void:
 		"swaps": _swaps, "rerolls": _rerolls, "repairs": _repairs, "full_repairs": _full_repairs, "unsticks": _unsticks, "hero_taken": _hero_taken,
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
+		"run_seconds": snappedf(_rs.run_elapsed, 0.1), "game_seconds": _game_seconds,
 		"waves": _waves,
 		"last_wave": _wave_row,
 	}
+	row.merge(_card_totals)
 	var line := JSON.stringify(row)
 	print("[bot] RESULT ", line)
 	if out_path != "":

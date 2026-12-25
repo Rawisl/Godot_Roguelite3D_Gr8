@@ -117,7 +117,7 @@ func _mark(info: DamageInfo) -> DamageInfo:
 	info.is_passive = true
 	# Not a sword hit: no hit stop, no slash spark, no poise.
 	info.is_skill = true
-	return info
+	return info.caused_by(data.id if data != null else &"")
 
 
 func _copy(info: DamageInfo) -> DamageInfo:
@@ -127,4 +127,4 @@ func _copy(info: DamageInfo) -> DamageInfo:
 	each.is_skill = info.is_skill
 	each.is_area = info.is_area
 	each.heavy_number = info.heavy_number
-	return each
+	return each.caused_by(info.cause)

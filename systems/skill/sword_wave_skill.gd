@@ -120,7 +120,7 @@ class Sweep extends TimedSkill:
 			if _hit.has(key):
 				continue
 			_hit[key] = true
-			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, damage_mult, data.damage_type, caster, dir))
+			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, damage_mult, data.damage_type, caster, dir).caused_by(data.id))
 
 
 ## Hits every enemy whose hurt box touches the box from start_offset to start_offset + reach along dir,
@@ -148,7 +148,7 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	var found := SkillGeometry.make_query(box, tag).hit(world.direct_space_state, xform)
 	var hits := 0
 	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, flat)):
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat).caused_by(tag))
 		hits += 1
 	return hits
 

@@ -155,7 +155,7 @@ func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
 
 ## A skill hit of base_damage on enemy, pushed the way dir points. A heavy hit's damage number stays longer and bigger.
 func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> void:
-	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir)
+	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir).caused_by(data.id)
 	info.heavy_number = heavy
 	enemy.call(&"take_damage", info)
 

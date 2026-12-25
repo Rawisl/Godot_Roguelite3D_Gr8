@@ -71,7 +71,7 @@ func tick(delta: float) -> void:
 		if _hit.has(key):
 			continue
 		_hit[key] = true
-		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir)
+		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir).caused_by(info.cause)
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
 		enemy.call(&"take_damage", each)

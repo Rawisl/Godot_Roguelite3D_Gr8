@@ -52,7 +52,7 @@ func absorb(info: DamageInfo, owner: Node3D) -> bool:
 			dir = from.global_position - owner.global_position
 			dir.y = 0.0
 			dir = dir.normalized() if not dir.is_zero_approx() else Vector3.FORWARD
-		info.source.call(&"take_damage", DamageInfo.skill_hit(reflect_base, damage_mult, damage_type, owner, dir))
+		info.source.call(&"take_damage", DamageInfo.skill_hit(reflect_base, damage_mult, damage_type, owner, dir).caused_by(&"spirit_shield"))
 	var at := owner.global_position if is_instance_valid(owner) else Vector3.ZERO
 	blocked.emit(at)
 	EventBus.skill_moment.emit(&"spirit_shield", &"block", at + _toward_source(info, owner))

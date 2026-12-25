@@ -70,7 +70,7 @@ func _burn() -> void:
 		var offset := enemy.global_position - global_position
 		offset.y = 0.0
 		var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
-		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction, true))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction, true).caused_by(&"firebomb"))
 		if burn_total > 0.0 and burn_duration > 0.0 and enemy.has_method(&"apply_burn"):
 			var fire := DamageInfo.skill_hit(burn_total, damage_mult, damage_type, source, direction, true)
-			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult)
+			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult, &"firebomb")

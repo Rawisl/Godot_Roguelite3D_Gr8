@@ -134,6 +134,8 @@ var burn_dealt_mult: float = 1.0
 var burn_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var burn_source: Node = null
 var _burn_clock: float = 0.0
+## Skill the fire comes from, for the run statistics.
+var _burn_cause: StringName = &""
 var _burn_from_commander: bool = false
 var is_dead: bool = false
 
@@ -1837,8 +1839,9 @@ func apply_wound(pct: float, duration: float) -> bool:
 
 ## Sets the unit on fire: raw_total damage spread evenly over duration game seconds, one tick per
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
-## damage. Refused under the same rules as apply_slow.
-func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0) -> bool:
+## damage. Refused under the same rules as apply_slow. cause names the ticks for the run statistics.
+func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0,
+		cause: StringName = &"") -> bool:
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
 	if has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
@@ -1849,6 +1852,7 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 	burn_timer = duration
 	burn_damage_type = damage_type
 	burn_dealt_mult = dealt_mult
+	_burn_cause = cause
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
 	return true
@@ -1884,6 +1888,7 @@ func _burn_tick() -> void:
 	var info := DamageInfo.outgoing(burn_per_tick, burn_dealt_mult, burn_damage_type, source, 0.0, Vector3.ZERO, true)
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
+	info.cause = _burn_cause
 	take_damage(info)
 
 

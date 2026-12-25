@@ -34,6 +34,9 @@ var is_area: bool = false
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
 var sword_knockback: float = 0.0
+## Name the run statistics file this hit under when source cannot tell: the skill or passive card that dealt
+## it, or the unit behind an area hit. Never read by combat.
+var cause: StringName = &""
 ## Written by DamageCalc.resolve.
 var resist: float = 1.0
 var immune: bool = false
@@ -110,6 +113,12 @@ static func skill_base_damage(p_caster: Node) -> float:
 	if is_instance_valid(p_caster) and p_caster.has_method(&"get_skill_base_damage"):
 		return float(p_caster.call(&"get_skill_base_damage"))
 	return REFERENCE_STATS.sword_damage if REFERENCE_STATS != null else 20.0
+
+
+## Names the hit for the run statistics (see cause) and gives it back.
+func caused_by(id: StringName) -> DamageInfo:
+	cause = id
+	return self
 
 
 func is_from_commander() -> bool:

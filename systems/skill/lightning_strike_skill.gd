@@ -20,7 +20,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	var hits := 0
 	for enemy in SkillGeometry.enemies_in_circle(caster, point, data.get_value(&"radius", level), data.hit_height, data.id):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster,
-				TimedSkill.flat_dir(point, enemy)))
+				TimedSkill.flat_dir(point, enemy)).caused_by(data.id))
 		if is_instance_valid(enemy) and enemy.has_method(&"apply_stun"):
 			enemy.call(&"apply_stun", stun)
 		hits += 1

@@ -2599,7 +2599,7 @@ func take_damage(damage_input: Variant) -> void:
 		info.source,
 		info.knockback_force,
 		info.hit_direction
-	)
+	).caused_by(info.cause)
 	health.take_damage(processed_info)
 
 	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0

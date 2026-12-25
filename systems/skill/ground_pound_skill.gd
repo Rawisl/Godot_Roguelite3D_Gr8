@@ -21,7 +21,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	var targets := WhirlwindSkill.targets_in_radius(caster, radius, data.hit_height, null, data.id)
 	for enemy in targets:
 		var dir := WhirlwindSkill.hit_direction(caster, enemy)
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir).caused_by(data.id))
 		hits += 1
 	if high_tier:
 		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
@@ -29,7 +29,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 			for enemy in targets:
 				if is_instance_valid(enemy) and enemy.has_method(&"take_damage"):
 					enemy.call(&"take_damage", DamageInfo.skill_hit(wave_damage, damage_mult, data.damage_type, caster,
-							WhirlwindSkill.hit_direction(caster, enemy)))
+							WhirlwindSkill.hit_direction(caster, enemy)).caused_by(data.id))
 		TimedSkill.push_out(targets.filter(func(e: Node3D) -> bool: return is_instance_valid(e)),
 				caster.global_position, radius, PUSH_TIME)
 	return hits
