@@ -291,7 +291,8 @@ func start_skill(id: StringName) -> void:
 	skill_time = 0.0
 	_clip_length = 0.0
 	_clip_hold = -1.0
-	_blow_from = global_position
+	# A unit born of another starts its hop before it is in the tree.
+	_blow_from = global_position if is_inside_tree() else position
 	velocity.x = 0.0
 	velocity.z = 0.0
 

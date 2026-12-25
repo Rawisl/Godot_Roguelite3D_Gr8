@@ -18,6 +18,16 @@ const ALL: Array[String] = ["miner", "frost_archer", "bomber", "jade_guard", "fr
 		"slime_small", "spider", "bat", "ice_giant", "haunted_armour", "fallen_barbarian",
 		"ice_bones", "spider_rider", "snow_troll"]
 
+## Counts the engine's own errors: a node read outside the tree raises one and stops nothing.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
+
+
 var passes := 0
 var fails := 0
 var _field: Node3D
@@ -200,6 +210,8 @@ func test_slime_split() -> void:
 	await _frames(2)
 	# Read now: the slime is freed before the small ones are out.
 	var slime_speed := slime.data.move_speed
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
 	slime.take_damage(100000)
 	assert_true(waves.enemies_alive == 2, "Both children count before the parent is gone")
 	await _frames(3)
@@ -208,6 +220,8 @@ func test_slime_split() -> void:
 	for medium: Enemy in _alive(&"frost_slime_medium"):
 		medium.take_damage(100000)
 	await _frames(3)
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "Splitting raises no engine error (%d)" % errors.count)
 	var small := _alive(&"frost_slime_small")
 	assert_true(small.size() == 4, "Each medium splits into two small ones")
 	assert_true(small[0].data.move_speed > slime_speed, "Small ones are faster than the big one")
