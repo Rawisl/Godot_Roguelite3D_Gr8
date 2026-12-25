@@ -250,6 +250,9 @@ func test_commander_rhythm() -> void:
 	c._interrupt_attack()
 	c._start_attack(2)
 	assert_true(is_equal_approx(c._attack_timer, interval), "Hit 2 keeps the full interval")
+	var length: float = c.COMBO_LIBRARY.get_animation(c.COMBO_ANIM_CLIPS[1]).length
+	assert_true(is_equal_approx(length / c._swing_speed * c.COMBO_PLAYBACK_SPEED, interval),
+			"Its clip plays %.2f times as fast, the interval stays" % c.COMBO_PLAYBACK_SPEED)
 	c._interrupt_attack()
 	# Hits 1 and 2 hold the commander still a moment, without blocking the next swing.
 	c.current_combo_hit = 1

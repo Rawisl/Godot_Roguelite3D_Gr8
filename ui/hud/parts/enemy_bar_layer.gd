@@ -10,6 +10,7 @@ const SHOW_TIME := 3.0
 const BAR_SIZE := Vector2(56, 8)
 const HEAD_OFFSET := Vector3(0, 2.2, 0)
 const PICK_INTERVAL := 0.1
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
 
 var hovered: Node = null
 
@@ -19,6 +20,9 @@ var _assigned: Array[Enemy] = []
 var _next_pick := 0.0
 var _hover_since := 0.0
 var _hover_shown_for: Node = null
+var _feedback: Dictionary = {}  # Enemy -> Feedback
+var _last_hp: Dictionary = {}  # Enemy -> HP at its last change
+var _overlays: Array[Control] = []  # one per bar, same order as _bars
 
 @onready var _hover_info: PanelContainer = %HoverInfo
 @onready var _hover_name: Label = %HoverName
@@ -36,23 +40,56 @@ func _ready() -> void:
 		bar.visible = false
 		add_child(bar)
 		_bars.append(bar)
+		var overlay := Feedback.overlay(bar)
+		overlay.draw.connect(_draw_feedback.bind(i))
+		_overlays.append(overlay)
 	# The bars are added after it, so keep the hover box drawn on top of them.
 	move_child(_hover_info, -1)
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	EventBus.settings_changed.connect(_on_feedback_setting)
+
+func _on_feedback_setting(_section: StringName, key: StringName, value: Variant) -> void:
+	if key in [&"reduce_flash", &"reduced_motion"] and bool(value):
+		_feedback.clear()
 
 func _on_enemy_spawned(node: Node) -> void:
 	var enemy := node as Enemy
 	if enemy == null or enemy.is_in_group(&"boss"):
 		return
 	enemy.health.damaged.connect(_on_damaged.bind(enemy))
+	_last_hp[enemy] = enemy.health.hp
+	enemy.health.hp_changed.connect(_health_changed.bind(enemy))
 	enemy.tree_exiting.connect(_forget.bind(enemy))
+
+func _health_changed(hp: int, maximum: int, enemy: Enemy) -> void:
+	var old: int = _last_hp[enemy]
+	_last_hp[enemy] = hp
+	if hp == old or maximum <= 0 or hp <= 0 or not Feedback.enabled():
+		return
+	if hp > old and not _shown_until.has(enemy) and enemy != hovered:
+		return
+	if not _feedback.has(enemy):
+		_feedback[enemy] = Feedback.new()
+	_feedback[enemy].play(minf(float(old) / maximum, 1.0), minf(float(hp) / maximum, 1.0))
+
+func _draw_feedback(index: int) -> void:
+	if index < _assigned.size() and is_instance_valid(_assigned[index]):
+		var effect: Feedback = _feedback.get(_assigned[index])
+		if effect != null:
+			effect.paint(_overlays[index], TimeManager.pausable_real_time)
 
 ## Pausable real time: not sped up at x2/x3 and frozen while paused.
 func _on_damaged(_amount: int, _info: DamageInfo, enemy: Enemy) -> void:
+	# Pick newly exposed bars on the next frame so the short kick is visible.
+	# Keep the usual sort budget when all slots are occupied.
+	if not _shown_until.has(enemy) and _assigned.size() < MAX_BARS:
+		_next_pick = 0.0
 	_shown_until[enemy] = TimeManager.pausable_real_time + SHOW_TIME
 
 func _forget(enemy: Enemy) -> void:
 	_shown_until.erase(enemy)
+	_last_hp.erase(enemy)
+	_feedback.erase(enemy)
 
 func _process(_delta: float) -> void:
 	if TimeManager.real_time >= _next_pick:
@@ -99,6 +136,13 @@ func _place() -> void:
 		bar.max_value = e.health.max_hp
 		bar.value = e.health.hp
 		bar.position = cam.unproject_position(world) - BAR_SIZE * 0.5
+		var effect: Feedback = _feedback.get(e)
+		var now := TimeManager.pausable_real_time
+		var active := effect != null and now - effect.started < effect.duration
+		_overlays[i].visible = active
+		if active:
+			bar.position += effect.offset(now, 2.0)
+			_overlays[i].queue_redraw()
 		bar.visible = true
 
 ## Name and traits of the hovered enemy, above its bar. Not for the boss, which has BossBar.

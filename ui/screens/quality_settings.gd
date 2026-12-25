@@ -24,6 +24,7 @@ const SHADOW_LEVELS: Array[int] = [SHADOW_OFF, SHADOW_LOW, SHADOW_HIGH]
 const SHADOW_ATLAS := {SHADOW_OFF: 2048, SHADOW_LOW: 2048, SHADOW_HIGH: 4096}
 
 const PARTICLE_LIMITS: Array[int] = [500, 1500, 3000]
+const COMBAT_LEVELS: Array[StringName] = [LOW, MEDIUM, HIGH]
 
 const SEE_THROUGH_DITHER := 0
 const SEE_THROUGH_OFF := 1
@@ -35,7 +36,7 @@ const PRESETS := {
 	MEDIUM: {&"shadow_quality": SHADOW_LOW, &"particle_limit": 1500},
 	HIGH: {&"shadow_quality": SHADOW_HIGH, &"particle_limit": 3000},
 }
-const KEYS: Array[StringName] = [&"graphics_preset", &"shadow_quality", &"particle_limit", &"see_through"]
+const KEYS: Array[StringName] = [&"graphics_preset", &"shadow_quality", &"particle_limit", &"see_through", &"combat_effects"]
 
 
 ## Current value of a row: the one set last and valid, or the default of the GPU preset.
@@ -49,7 +50,7 @@ static func current(key: StringName) -> Variant:
 static func default_value(key: StringName) -> Variant:
 	var preset := default_preset()
 	match key:
-		&"graphics_preset":
+		&"graphics_preset", &"combat_effects":
 			return preset
 		&"see_through":
 			return SEE_THROUGH_DITHER
@@ -79,6 +80,8 @@ static func preset_for(shadow: int, particles: int) -> StringName:
 
 static func is_valid(key: StringName, value: Variant) -> bool:
 	match key:
+		&"combat_effects":
+			return (value is StringName or value is String) and COMBAT_LEVELS.has(StringName(value))
 		&"graphics_preset":
 			return (value is StringName or value is String) and PRESET_IDS.has(StringName(value))
 		&"shadow_quality":

@@ -67,7 +67,8 @@ func _on_shake_requested(intensity: float, source: StringName) -> void:
 	_level_decay = LIGHT_DECAY
 
 
-## Reduced motion keeps the game running, as "Reduce flashing" does.
+## Reduced motion and low combat effects keep the game running, as "Reduce flashing" does.
 func _stop_after(seconds: float, stop: float) -> void:
-	if GameState.get_setting(&"reduced_motion", false) != true:
+	if GameState.get_setting(&"reduced_motion", false) != true \
+			and QualitySettings.current(&"combat_effects") != QualitySettings.LOW:
 		super(seconds, stop)

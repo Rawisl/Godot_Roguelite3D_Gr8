@@ -493,6 +493,7 @@ settings.gfx.shadow_off,Tắt
 settings.gfx.shadow_low,Thấp
 settings.gfx.shadow_high,Cao
 settings.gfx.particles,Mật độ hạt:
+settings.gfx.combat_effects,Hiệu ứng chiến đấu:
 settings.gfx.particles_value,{value} hạt
 settings.gfx.see_through,Kiểu xuyên thấu:
 settings.gfx.see_through_dither,Làm mờ vật che
@@ -2377,3 +2378,69 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
+comic.speaker.narrator,"Lời dẫn"
+comic.speaker.guard,"Lính gác"
+comic.speaker.soldier,"Người lính"
+comic.speaker.fox,"Chỉ huy Cáo"
+comic.speaker.scout,"Lính trinh sát"
+comic.speaker.hollow_king,"Vua Rỗng"
+comic.speaker.mage,"Pháp sư"
+comic.speaker.mystery,"Giọng nói bí ẩn"
+comic.arena.1,"Suốt bao đời, người trong thành chỉ nghe tiếng chuông
+khi chợ mở và lúc chiều buông."
+comic.arena.2,"Kéo chuông báo động! Ngoài bìa rừng…
+người chết đang kéo về phía cổng thành!"
+comic.arena.3,"Chỉ huy… bọn tôi đã hạ chúng rồi.
+Vậy mà chúng cứ đứng dậy… hết lần này đến lần khác."
+comic.arena.4,"Sau cánh cổng này là nhà của chúng ta.
+Chừng nào ta còn đứng đây, chúng sẽ không qua được."
+comic.arena.5,"Chúng tới từ cả ba hướng!
+Vào vị trí! Giữ vững phòng tuyến!"
+comic.cave.1,"Ta cứ ngỡ những linh hồn ấy sẽ về nhà.
+Nhưng họ lại dẫn chúng ta vào lòng núi."
+comic.cave.2,"Nhìn đôi tai trên bức phù điêu kìa…
+Tổ tiên ta từng phong ấn thứ gì đó ở đây."
+comic.cave.3,"Ta nhận ra anh… Anh đã ngã xuống ở cổng thành.
+Bao nhiêu người của ta còn mắc kẹt trong đá?"
+comic.cave.4,"Chỉ huy! Đường hầm sập rồi!
+Nhện đang bò lên từ vực. Cả thợ mỏ cũng sống dậy!"
+comic.cave.5,"Dựng trại ngay trên đường ray. Đóng cọc hai bên!
+Cánh cổng kia đang mở… Ta sẽ tử thủ ở đây."
+comic.inferno.1,"Bên kia lớp băng vĩnh cửu là một vùng đất
+chưa từng được ghi trên bản đồ."
+comic.inferno.2,"Pháo đài của người lùn… Máy bắn đá vẫn còn dùng được.
+Nhưng họ đã chiến đấu với thứ gì ở đây?"
+comic.inferno.3,"Chỉ huy… lạnh quá…
+Đưa bọn tôi về nhà với…"
+comic.inferno.4,"Khoan đã, chỉ huy! Trên này có khắc chữ…
+“Khi viên đá cuối cùng vỡ tan, đêm dài sẽ trở lại.”"
+comic.inferno.5,"Ta đã bỏ họ lại một lần ở cổng thành rồi.
+Ta sẽ không bỏ họ lại lần nữa."
+comic.inferno.6,"Hai người lên máy bắn đá! Bốn người giữ tuyến trước!
+Chúng ta sẽ đưa tất cả mọi người về nhà!"
+comic.inferno_end.1,"Khoan đã, chỉ huy! Đúng là người của ta trong đó…
+Nhưng còn thứ gì bị phong ấn cùng họ?"
+comic.inferno_end.2,"Chờ ta thêm một chút thôi…
+Chúng ta sắp được về nhà rồi."
+comic.inferno_end.3,"Cảm ơn ngươi…
+Hậu duệ của kẻ đã giam cầm ta."
+comic.dark.1,"Một nghìn năm… Chính dòng máu từng phong ấn ta
+nay lại trả tự do cho ta."
+comic.dark.2,"Ta chỉ cần để ngươi nghe thấy tiếng họ…
+Phần còn lại, ngươi đã tự làm lấy."
+comic.dark.3,"Chỉ huy! Cúi xuống!
+Mau núp sau khiên của tôi!"
+comic.dark.4,"Bóng tối tràn khỏi hang, nuốt chửng rừng cây và thành lũy.
+Sáng hôm sau, mặt trời không mọc."
+comic.dark.5,"Ta đã hứa sẽ đưa mọi người về nhà…
+Vậy mà chính ta lại hủy hoại nơi ấy."
+comic.dark.6,"Pháp sư vẫn còn thở, chỉ huy.
+Cả sáu chúng tôi đều còn đây."
+comic.dark.7,"Còn chúng tôi, những người đã ngã xuống ở cổng thành…
+Ngài đã giải thoát chúng tôi rồi."
+comic.dark.8,"Ngài còn nhớ lời hứa trước cổng thành chứ?
+Chừng nào chúng ta còn đứng đây, chúng sẽ không qua được."
+comic.dark.9,"Mảnh đá cuối cùng… ấm quá.
+Hóa ra mọi người vẫn cùng ta giữ lửa."
+comic.dark.10,"Lần này, chúng ta sẽ cùng nhau trở về nhà.
+Vào vị trí! Giữ vững phòng tuyến!"
