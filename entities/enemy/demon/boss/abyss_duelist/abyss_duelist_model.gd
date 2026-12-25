@@ -200,6 +200,19 @@ const HEM_SPRING := Vector2(38, 4.6)
 const BLOWN := 0.085
 const FLUNG := 0.034
 const MOST_FLOWN := 0.95
+## The two tails of its scarf, each with an end under it: stiffness and drag of both. They hang by their own weight; the
+## wind they get for each metre a second they are moved by, and the draft that keeps them off its back, are shares of it.
+const TAILS: Array[String] = ["L", "R"]
+const TAIL_SPRING := Vector2(58, 6.4)
+const TAIL_END_SPRING := Vector2(34, 4.0)
+const TAIL_BLOWN := 0.17
+const TAIL_DRAFT := 0.3
+## How much more of the wind the end takes, and radians it may bend from the tail.
+const TAIL_END_BLOWN := 1.5
+const TAIL_BEND := 0.85
+## Radians a tail stands off its back, least and most, and swings aside. Less than the least and it is in its body.
+const TAIL_OFF_BACK := Vector2(0.16, 2.4)
+const TAIL_ASIDE := 0.85
 ## Its hips, in metres over its feet: it leans and turns over round them.
 const HIPS := 2.3
 ## A body that turns right round while it winds up: degrees, and the shares of the wind-up it begins and ends at.
@@ -263,9 +276,25 @@ var _hips_at := Vector3.INF
 var _hips_facing := 0.0
 var _wind_on_it := Vector3.ZERO
 var _spin_on_it := 0.0
+var _tails: Array[ScarfTail] = []
 var _rim: Array[MeshInstance3D] = []
 var _aura := 0.0
 var _aura_clock := 0.0
+
+
+## One tail of its scarf. Angles are [off its back, aside], in the space of its body.
+class ScarfTail:
+	var top: Node3D
+	var end: Node3D
+	## Ways the two point in the model as it was made.
+	var top_way := Vector3.DOWN
+	var end_way := Vector3.DOWN
+	var top_angles := Vector2.ZERO
+	var top_pace := Vector2.ZERO
+	var end_angles := Vector2.ZERO
+	var end_pace := Vector2.ZERO
+	var place := Vector3.INF
+	var wind := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -279,6 +308,7 @@ func _ready() -> void:
 		_turn[part] = Vector3.ZERO
 	_find_legs()
 	_find_strips()
+	_find_tails()
 	fall_rate = drop_rate
 	show_second_sword(false)
 	var duelist := _boss as AbyssDuelist
@@ -567,6 +597,7 @@ func _carry_body(delta: float) -> void:
 	for leg in _legs:
 		_plant(leg)
 	_blow_strips(delta)
+	_blow_tails(delta)
 
 
 ## Degrees of a whole turn it is through: round itself after a dash, head over heels in a leap.
@@ -721,6 +752,79 @@ static func _swung(angle: float, pace: float, goal: float, spring: Vector2, delt
 		pace += ((goal - angle) * spring.x - pace * spring.y) * step
 		angle += pace * step
 	return Vector2(angle, pace)
+#endregion
+
+
+#region Scarf
+func _find_tails() -> void:
+	for side in TAILS:
+		var top := find_child("ScarfTail" + side) as Node3D
+		var end := find_child("ScarfEnd" + side) as MeshInstance3D
+		if top == null or end == null:
+			continue
+		var tail := ScarfTail.new()
+		tail.top = top
+		tail.end = end
+		tail.top_way = end.position.normalized()
+		tail.end_way = end.mesh.get_aabb().get_center().normalized()
+		tail.top_angles = _angles_of(tail.top_way)
+		tail.end_angles = _angles_of(tail.end_way)
+		_tails.append(tail)
+
+
+## They hang straight down whichever way its body leans, stream behind it as it moves, fly up as it drops and are dragged
+## round after it as it whirls.
+func _blow_tails(delta: float) -> void:
+	var body := _parts.get("Body") as Node3D
+	if body == null or delta <= 0.0 or not body.is_inside_tree():
+		return
+	var to_body := body.global_basis.orthonormalized().inverse()
+	for i in _tails.size():
+		var tail := _tails[i]
+		var at := tail.top.global_position
+		var moved := (at - tail.place) / delta if tail.place.is_finite() else Vector3.ZERO
+		tail.place = at
+		if moved.length() < JUMP_SPEED:
+			tail.wind = tail.wind.lerp(-moved, minf(1.0, delta * 12.0))
+		var weight := to_body * Vector3.DOWN + Vector3.FORWARD * TAIL_DRAFT
+		var wind := to_body * tail.wind * TAIL_BLOWN
+		var flutter := 0.05 + 0.014 * minf(tail.wind.length(), 12.0)
+		var beat := _clock * 2.6 + i * 1.9
+		# Each keeps to its own side.
+		var own_side := Vector2(0.0, _angles_of(tail.top_way).y * 0.6)
+		var goal := _angles_of(weight + wind) + own_side + Vector2(sin(beat), sin(beat * 0.7) * 0.6) * flutter
+		var swung := _hung(tail.top_angles, tail.top_pace, _off_body(goal), TAIL_SPRING, delta)
+		tail.top_angles = _off_body(swung[0])
+		tail.top_pace = swung[1]
+		goal = _angles_of(weight + wind * TAIL_END_BLOWN) + own_side + Vector2(sin(beat - 1.2), sin(beat * 0.7 - 1.2) * 0.6) * flutter * 2.2
+		swung = _hung(tail.end_angles, tail.end_pace, goal, TAIL_END_SPRING, delta)
+		var bend := Vector2.ONE * TAIL_BEND
+		tail.end_angles = _off_body(swung[0].clamp(tail.top_angles - bend, tail.top_angles + bend))
+		tail.end_pace = swung[1]
+		tail.top.basis = _turned_onto(tail.top_way, _way_of(tail.top_angles))
+		tail.end.basis = tail.top.basis.inverse() * _turned_onto(tail.end_way, _way_of(tail.end_angles))
+
+
+## [radians off its back, radians aside] of a way in the space of its body, 0 straight down. Past its head it goes on
+## from the back, not round by the breast.
+static func _angles_of(way: Vector3) -> Vector2:
+	var unit := way.normalized()
+	return Vector2(wrapf(atan2(-unit.z, -unit.y), -PI * 0.5, PI * 1.5), asin(clampf(unit.x, -1.0, 1.0)))
+
+
+static func _way_of(angles: Vector2) -> Vector3:
+	return Vector3(sin(angles.y), -cos(angles.x) * cos(angles.y), -sin(angles.x) * cos(angles.y))
+
+
+static func _off_body(angles: Vector2) -> Vector2:
+	return Vector2(clampf(angles.x, TAIL_OFF_BACK.x, TAIL_OFF_BACK.y), clampf(angles.y, -TAIL_ASIDE, TAIL_ASIDE))
+
+
+## Two angles on a spring: [angles, pace].
+static func _hung(angles: Vector2, pace: Vector2, goal: Vector2, spring: Vector2, delta: float) -> Array[Vector2]:
+	var off := _swung(angles.x, pace.x, goal.x, spring, delta)
+	var aside := _swung(angles.y, pace.y, goal.y, spring, delta)
+	return [Vector2(off.x, aside.x), Vector2(off.y, aside.y)]
 #endregion
 
 
