@@ -21,7 +21,7 @@ extends Control
 @export var noise_colour := Color("#8cffe6")
 @export_group("Boss marks")
 @export var mark_icon: Texture2D
-@export var mark_size := 22.0
+@export var mark_size := 24.0
 ## Seconds a mark takes to pop up.
 @export var mark_time := 0.35
 @export_group("Noise")

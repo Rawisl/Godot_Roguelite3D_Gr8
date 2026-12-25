@@ -166,6 +166,14 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="ButtonSlot" type="Control" parent="WaveRow" unique_id=310715799]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
 [node name="Wave" type="Label" parent="WaveRow" unique_id=999281154]
 unique_name_in_owner = true
 layout_mode = 2
@@ -176,7 +184,7 @@ horizontal_alignment = 1
 [node name="Progress" type="Control" parent="WaveRow" unique_id=163058809]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(176, 26)
+custom_minimum_size = Vector2(172, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2

@@ -187,7 +187,10 @@ func _layout() -> void:
 		part.position = area.position + original.origin * status_ratio
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
 	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
-	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
+	# On a campaign map the button sits in the wave plate and goes with it.
+	var next_wave := get_node_or_null("../StartWaveButton") as Control
+	if next_wave != null:
+		_place(next_wave, at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:
 		_place(weather, at.call(0.86 if portrait else 0.69, 0.14 if portrait else 0.082), 0.6 * unit)

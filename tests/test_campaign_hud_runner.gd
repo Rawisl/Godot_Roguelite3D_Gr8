@@ -3,6 +3,7 @@ extends Node
 ## comes out in PREP, and a summary without waves or records. The other modes keep theirs.
 
 const COUNTER := preload("res://ui/hud/parts/wave_counter.tscn")
+const BUTTON := preload("res://ui/hud/parts/start_wave_button.tscn")
 const RUN_END := preload("res://ui/screens/run_end.tscn")
 const MemorySave := preload("res://tests/memory_save.gd")
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 	for id: StringName in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT]:
 		await test_bar(id)
 	await test_clock_slides()
+	await test_skip_button()
 	await test_other_modes_keep_the_number()
 	await test_summary()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -71,6 +73,7 @@ func test_bar(mode_id: StringName) -> void:
 	var waves := float(GameConfig.victory_wave)
 	EventBus.wave_started.emit(1, false)
 	assert_true(_bar.is_visible_in_tree() and not (_counter.get_node(^"%Wave") as Label).visible, "a bar and no wave number")
+	assert_true(not (_counter.get_node(^"%Skull") as Control).visible, "and no skull in the plate")
 	assert_true(is_zero_approx(_bar.target), "empty as the first wave starts")
 	EventBus.enemy_count_changed.emit(4, 1, 10)
 	assert_true(is_equal_approx(_bar.target, 0.5 / waves), "half the wave down fills half its share")
@@ -125,12 +128,46 @@ func test_clock_slides() -> void:
 	_teardown()
 
 
+func test_skip_button() -> void:
+	print("\n[CASE] the skip button in the plate")
+	for id: StringName in [GameModeData.CAMPAIGN, GameModeData.ENDLESS]:
+		var button := BUTTON.instantiate() as StartWaveButton
+		add_child(button)
+		await _setup(id)
+		await get_tree().process_frame
+		var seated := id == GameModeData.CAMPAIGN
+		assert_true(_counter.is_ancestor_of(button) == seated, "%s: the button is %s the plate" % [id, "in" if seated else "beside"])
+		EventBus.next_wave_available_changed.emit(false)
+		assert_true(button.visible == seated and button.disabled, "nothing to skip: %s" % ("grey in its place" if seated else "hidden"))
+		EventBus.next_wave_available_changed.emit(true)
+		assert_true(button.is_visible_in_tree() and not button.disabled, "in PREP it can be pressed")
+		var asked := [0]
+		var on_ask := func() -> void: asked[0] += 1
+		EventBus.next_wave_requested.connect(on_ask)
+		for down: bool in [true, false]:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			click.position = button.get_global_rect().get_center()
+			click.global_position = click.position
+			get_viewport().push_input(click, true)
+		EventBus.next_wave_requested.disconnect(on_ask)
+		assert_true(asked[0] == 1 and button.disabled, "a click on it calls the next wave, once")
+		if seated:
+			var box := button.get_global_rect()
+			assert_true(_counter.get_global_rect().encloses(box) and box.size.x > 40.0 and box.end.x <= _bar.global_position.x, "it lies inside the plate, left of the bar (%s)" % box)
+		else:
+			button.free()
+		_teardown()
+
+
 func test_other_modes_keep_the_number() -> void:
 	for id: StringName in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
 		print("\n[CASE] %s keeps its wave number and its clock" % id)
 		await _setup(id)
 		EventBus.wave_started.emit(4, false)
 		assert_true(not _bar.visible and (_counter.get_node(^"%Wave") as Label).text.contains("4"), "the number is shown")
+		assert_true((_counter.get_node(^"%Skull") as Control).visible, "with its skull")
 		_clock.show_time(40, false)
 		assert_true(_clock.is_out() and _text() == "00:40", "the clock runs in combat too")
 		EventBus.hidden_wave_started.emit(0.01)

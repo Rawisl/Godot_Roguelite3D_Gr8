@@ -2,8 +2,9 @@ extends Control
 ## One line "Wave N / 30" with a skull beside it. The skull is red and horned during a boss wave only.
 ## The border of the clock plate under it flashes once for every wave warning second. The block
 ## grows and shrinks once when a new wave starts. Both run on real time.
-## On a campaign map (GameModeData.campaign_map) the waves are not numbered: a bar in the place of the line fills as the
-## map goes on, with a small skull where each boss was met, and the clock under the plate only slides out in PREP.
+## On a campaign map (GameModeData.campaign_map) the waves are not numbered: a bar in the place of the
+## line fills as the map goes on, with a small skull where each boss was met, and the clock under the plate only
+## slides out in PREP. The next wave button of the HUD takes the place of the skull, to skip the PREP.
 ## The hidden boss gives it no line of its own either: the bar breaks up and turns red.
 
 @export var normal_skull_icon: Texture2D
@@ -45,6 +46,7 @@ var _rest_scale := Vector2.ONE
 
 @onready var _wave: Label = %Wave
 @onready var _progress: WaveProgress = %Progress
+@onready var _button_slot: Control = %ButtonSlot
 @onready var _clock: WaveClock = $Clock
 @onready var _endless: Label = %EndlessTag
 
@@ -82,6 +84,13 @@ func _draw_glow() -> void:
 		Vector2(r.x - c, r.y), Vector2(a + c, r.y), Vector2(a, r.y - c), Vector2(a, a + c), Vector2(a + c, a)])
 	for layer in 3:
 		_glow.draw_polyline(points, Color(Color.WHITE, 1.0 / (layer * 2 + 1)), 3.0 * (layer * 2 + 1), true)
+
+## Takes the next wave button beside this counter into the plate.
+func _seat_button() -> void:
+	var button := get_node_or_null(^"../StartWaveButton") as StartWaveButton
+	if button != null:
+		button.sit_in(_button_slot)
+
 
 func is_boss_skull() -> bool:
 	return _is_boss
@@ -150,6 +159,10 @@ func _write_wave() -> void:
 	var campaign := GameModeData.of_run(get_tree()).campaign_map
 	_clock.prep_only = campaign
 	_progress.visible = campaign
+	_skull.visible = not campaign
+	_button_slot.visible = campaign
+	if campaign:
+		_seat_button.call_deferred()
 	_wave.visible = not campaign
 	if _hidden:
 		_endless.visible = false
