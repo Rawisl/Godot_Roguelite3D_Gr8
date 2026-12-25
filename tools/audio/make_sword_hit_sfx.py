@@ -1,6 +1,7 @@
-"""Builds what the fire sword and the twin blades sound like as they touch an enemy, into audio/sfx/combat/:
-fire_hit_1..3 (a gust of flame that flares up and crackles) and twin_hit_1..3 (a short light clink of a thin blade).
-They play on top of the hit every sword has (sword_hit_bone, sword_hit_armor), so there is no blow in them.
+"""Builds what the fire sword and the twin blades sound like as they touch an enemy, and an enemy struck down by the
+commander, into audio/sfx/combat/: fire_hit_1..3 (a gust of flame that flares up and crackles), twin_hit_1..3 (a short
+light clink of a thin blade) and hero_kill_1..3 (a deep blow, a crack and the breath after it).
+They play on top of the hit every sword has (sword_hit_bone, sword_hit_armor).
 
 Synthesised here with the helpers of make_bulwark_sfx.py: no recordings and no licence needed.
 Run from the project root: python tools/audio/make_sword_hit_sfx.py
@@ -44,12 +45,26 @@ def clink(rng, pitch):
     )
 
 
+def fell(rng, pitch):
+    """The blow that ends it: lower and longer than a hit, one hard crack, and air rushing after the body."""
+    return mix(
+        (thump(0.42, 118 * pitch, 34, 17, 9.5, 3.2), 1.0, 0.0),
+        (noise(rng, 0.05, 900, 6200) * decay(0.05, 85), 0.85, 0.0),
+        (ring(0.22, [340 * pitch, 610 * pitch, 1130 * pitch], 21), 0.3, 0.004),
+        (sweep(rng, 0.34, 900 * pitch, 180 * pitch, 0.2), 0.42, 0.03),
+    )
+
+
 def main():
     base.OUT = OUT
     rng = np.random.default_rng(87)
     for i, pitch in enumerate([1.0, 1.12, 0.9]):
         base.save("fire_hit_%d" % (i + 1), flare(rng, pitch), 0.72)
         base.save("twin_hit_%d" % (i + 1), clink(rng, pitch), 0.6)
+    # A generator of its own, so the sounds above stay as they were.
+    rng = np.random.default_rng(88)
+    for i, pitch in enumerate([1.0, 1.09, 0.92]):
+        base.save("hero_kill_%d" % (i + 1), fell(rng, pitch), 0.9)
 
 
 if __name__ == "__main__":

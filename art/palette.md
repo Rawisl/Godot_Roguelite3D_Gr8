@@ -1109,6 +1109,7 @@ Skill chém (sát thương vật lý) trúng quân lấy màu của kiếm đang
 | skill_hit_fire | `#FFEEA8`, `#FF9B1D`, `#FF5308` | Firebomb (tàn lửa mỗi nhịp cháy), Hồ Hỏa, Cửu Vĩ | `skill_hit_fire.tres` |
 | skill_hit_ice | `#EDFAFF`, `#9FD8FF`, `#3E99F1` | Mảnh băng của Băng Liên | `skill_hit_ice.tres` |
 | skill_hit_thunder | `#F6F6FF`, `#8A84FF`, `#552EF4` | Lôi Giáng, Xích Lôi | `skill_hit_thunder.tres` |
+| kill_burst | màu của đòn kết liễu: kiếm đang cầm, skill, hoặc thép | Nổ sáng, vòng dưới đất và mảnh văng khi Chỉ huy tự tay giết quân (không phải trụ, không phải cháy) | `kill_burst.tres` |
 | skill_hit_magic | màu riêng của skill (`flash_colors` trong `skill_feel.tres`) | Các skill còn lại | `skill_hit_magic.tres` (`own_color`) |
 
 ## Rương và bộ sưu tập kỹ năng

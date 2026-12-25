@@ -3,6 +3,7 @@ extends Node
 ## Plays hit and firing effects in the level from pooled instances:
 ## - melee hits: the commander's sword on enemies, enemies on the commander or a structure
 ## - the commander's active skills on enemies, each in its own look (SkillHitFx)
+## - an enemy the commander strikes down: a burst in the colours of the blow, and a sound no other kill has
 ## - tower arrows hitting enemies, cannon shells exploding
 ## - enemy arrows hitting the commander or a structure
 ## - the muzzle flash when a tower releases a shot
@@ -13,6 +14,7 @@ const SWORD_HIT := preload("res://art/vfx/sword_hit.tscn")
 const ARROW_HIT := preload("res://art/vfx/arrow_hit.tscn")
 const CANNON_BLAST := preload("res://art/vfx/cannon_blast.tscn")
 const MUZZLE := preload("res://art/vfx/muzzle_flash.tscn")
+const KILL_SOUND := &"hero_kill"
 
 @export_group("Styles")
 ## Every melee hit, from the commander or from enemies, uses this one slash.
@@ -62,6 +64,7 @@ func _ready() -> void:
 	_skill_hits = SkillHitFx.new()
 	_skill_hits.name = "SkillHitFx"
 	add_child(_skill_hits)
+	EventBus.enemy_slain.connect(_on_enemy_slain)
 	get_tree().node_added.connect(_on_node_added)
 	for node in get_tree().root.find_children("*", "", true, false):
 		_on_node_added(node)
@@ -155,6 +158,17 @@ func play_skill_hit(info: DamageInfo, target: Node3D, dir: Vector3) -> void:
 		play_sword(point, dir, cut, ground_y)
 	if sword != null:
 		sword.struck(point, dir if not dir.is_zero_approx() else Vector3.UP, true)
+
+
+## Towers and burns kill too, all the time: only a blow of the commander is told apart. A boss falls in a scene of its own.
+func _on_enemy_slain(enemy: Node3D, blow: DamageInfo) -> void:
+	if not blow.is_from_commander() or blow.is_dot or (enemy.has_method(&"is_boss") and enemy.call(&"is_boss")):
+		return
+	var by_blade := not blow.is_skill or blow.damage_type == Enums.DamageType.PHYSICAL
+	var sword := SwordFx.held_by(blow.source) if by_blade else null
+	_skill_hits.play_kill(&"" if by_blade else blow.skill_id, _seen_point(enemy), CorpseFlight.way_of(enemy, blow), enemy.global_position.y,
+			sword.skill_palette if sword != null else null)
+	EventBus.sfx_requested.emit(KILL_SOUND, enemy.global_position, -1)
 
 
 ## The spot at hit_height on target's hurt shape nearest the camera: sprites are hidden by what stands before them, so

@@ -40,6 +40,7 @@ signal dark_seals_changed(count: int, per_surge: int)  # DemonRules -> HUD: sacr
 signal commander_blinded(seconds: float)  # A dark point boss -> BlindVeil: the picture smears for that many game seconds
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node, by_sword: bool)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit. by_sword: the sword or its own effect struck the last blow, no skill
+signal enemy_slain(enemy: Node3D, blow: DamageInfo)  # Enemy -> HitFxManager: blow took its last HP, whoever dealt it; sent once, before it falls. Not for one that will rise again, an ally or a scripted death
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
 signal straggler_marker_shown(enemy: Node)  # after 60s
 signal frenzy_started(enemy: Node)  # after 240s

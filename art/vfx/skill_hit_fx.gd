@@ -12,6 +12,8 @@ const FIRE := preload("res://art/vfx/styles/skill_hit_fire.tres")
 const ICE := preload("res://art/vfx/styles/skill_hit_ice.tres")
 const THUNDER := preload("res://art/vfx/styles/skill_hit_thunder.tres")
 const MAGIC := preload("res://art/vfx/styles/skill_hit_magic.tres")
+## What bursts out of an enemy the commander strikes down; its colours are those of the blow.
+const KILL := preload("res://art/vfx/styles/kill_burst.tres")
 ## Height of a star's middle over the floor, against its size, that keeps its lower edge clear of it (it faces the camera,
 ## which looks down at about 45 degrees).
 const STAR_CLEARANCE := 0.38
@@ -45,11 +47,16 @@ const STARRED_MAX := 64
 @export_range(0.0, 1.0) var beside_sword := 0.5
 ## Size of a heavy hit (DamageInfo.heavy_number) against an ordinary one.
 @export var heavy_scale := 1.3
+## Kills of one physics frame that burst whole, and the most that burst at all; past the first their bits keep thin_share.
+@export var full_kills := 3
+@export var most_kills := 9
 
 var _sprites: SkillSprites
 var _rng := RandomNumberGenerator.new()
 var _frame := -1
 var _hits_this_frame := 0
+var _kill_frame := -1
+var _kills_this_frame := 0
 var _clock := 0.0
 ## Enemy instance id -> this node's clock at its last star.
 var _starred: Dictionary[int, float] = {}
@@ -111,14 +118,42 @@ func play(skill_id: StringName, enemy: int, point: Vector3, dir: Vector3, ground
 		_sprites.spawn(SkillSprites.KIND_RING, Vector3(point.x, ground_y + 0.08, point.z), Vector3.ZERO,
 				style.ring_size * size, style.ring_time, tint[2])
 	_throw_streaks(style, point, dir, share * (beside_sword if sword != null else 1.0), size, tint)
-	for i in _part(style.shards if sword == null else 0, share):
-		_sprites.spawn(SkillSprites.KIND_FRAGMENT, point, _way(dir, style.spread) * style.shard_speed * _rng.randf_range(0.5, 1.2),
-				style.shard_size * size * _rng.randf_range(0.7, 1.3), style.shard_time * _rng.randf_range(0.7, 1.2),
-				tint[1] if _rng.randf() < 0.6 else tint[2], 1.0, style.shard_fall)
+	if sword == null:
+		_throw_shards(style, point, dir, share, size, tint)
 	_raise_embers(style, point, share, tint)
 	if not whole:
 		return none
 	return style.cuts if sword == null else _cuts_of(sword)
+
+
+## The burst of an enemy struck down at point, over floor height ground_y, by a blow that went along dir: a star, a ring over
+## the floor and a fan of bits after the body. In the colours of sword when it is given, of skill_id when that is, else
+## of steel.
+func play_kill(skill_id: StringName, point: Vector3, dir: Vector3, ground_y: float, sword: SkillPalette = null) -> void:
+	var frame := Engine.get_physics_frames()
+	if frame != _kill_frame:
+		_kill_frame = frame
+		_kills_this_frame = 0
+	_kills_this_frame += 1
+	if _kills_this_frame > most_kills:
+		return
+	var tint: Array[Color] = [STEEL.core, STEEL.glow, STEEL.deep]
+	if sword != null:
+		tint = [sword.core, sword.shard, sword.band]
+	elif skill_id != &"":
+		tint = _tints(style_of(skill_id), skill_id)
+	var whole := _kills_this_frame <= full_kills
+	var share := 1.0 if whole else thin_share
+	var at := Vector3(point.x, maxf(point.y, ground_y + KILL.star_size * STAR_CLEARANCE), point.z)
+	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, KILL.star_size, KILL.star_time, tint[1])
+	if whole:
+		_sprites.spawn(SkillSprites.KIND_GLOW, at, Vector3.ZERO, KILL.star_size * 1.1, KILL.star_time * 0.7, tint[0])
+	# One ring for all that fall at once: theirs would lie over each other.
+	if _kills_this_frame == 1:
+		_sprites.spawn(SkillSprites.KIND_RING, Vector3(point.x, ground_y + 0.08, point.z), Vector3.ZERO, KILL.ring_size, KILL.ring_time, tint[2])
+	_throw_streaks(KILL, point, dir, share, 1.0, tint)
+	_throw_shards(KILL, point, dir, share, 1.0, tint)
+	_raise_embers(KILL, point, share, tint)
 
 
 ## A tick of a skill's damage over time: its embers, no blow.
@@ -162,6 +197,13 @@ func _throw_streaks(style: SkillHitStyle, point: Vector3, dir: Vector3, share: f
 			var wide := style.streak_size * size * (1.0 - 0.55 * behind)
 			_sprites.spawn(SkillSprites.KIND_SPARK, point - way * wide * 0.45 * k, way * speed * (1.0 - 0.18 * behind), wide,
 					time * (1.0 - 0.3 * behind), tint[mini(k, 2)], 2.5, style.streak_fall)
+
+
+func _throw_shards(style: SkillHitStyle, point: Vector3, dir: Vector3, share: float, size: float, tint: Array[Color]) -> void:
+	for i in _part(style.shards, share):
+		_sprites.spawn(SkillSprites.KIND_FRAGMENT, point, _way(dir, style.spread) * style.shard_speed * _rng.randf_range(0.5, 1.2),
+				style.shard_size * size * _rng.randf_range(0.7, 1.3), style.shard_time * _rng.randf_range(0.7, 1.2),
+				tint[1] if _rng.randf() < 0.6 else tint[2], 1.0, style.shard_fall)
 
 
 func _raise_embers(style: SkillHitStyle, point: Vector3, share: float, tint: Array[Color]) -> void:
