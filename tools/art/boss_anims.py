@@ -9,7 +9,7 @@ stand. A death is turned joint by joint and keeps its lowest point on the floor.
 import numpy as np
 
 from build_inferno_monsters import EASES, Legs, Model, between, keys, pose, rise, wave
-from glb_tools import axis_quat, mat_quat, quat_mul, slerp
+from glb_tools import axis_quat, mat_quat, quat_mat, quat_mul, slerp
 
 LEGS = (("thigh_L", "shin_L", "foot_L"), ("thigh_R", "shin_R", "foot_R"))
 ARMS = (("upper_L", "fore_L", "hand_L"), ("upper_R", "fore_R", "hand_R"))
@@ -768,6 +768,195 @@ def xich_kiem(b):
         (0.91, {**fallen, "hips": pose(x=66)}, "out"), (1.0, fallen, "in")), ground=True)
 
 
+# What the swordsman's fist holds and the way the sabre points from it, as boss_drafts.xich_kiem()
+# models them, and the way the sabre's back faces.
+SABRE_GRIP = np.array([-0.806, 1.186, 0.18])
+SABRE = np.array([-0.5, 0.4, 0.77]) / np.linalg.norm([-0.5, 0.4, 0.77])
+SABRE_BACK = np.cross(SABRE, [0.0, 0, 1]) / np.linalg.norm(np.cross(SABRE, [0.0, 0, 1]))
+
+
+def cut(way, degrees):
+    """The sabre part of the way through a cut that crosses the front going `way`: at 0 it points
+    straight ahead, before that it is still behind, at 90 it points along `way`. (point, edge)"""
+    way, ahead = np.array(way, float) / np.linalg.norm(way), np.array([0.0, 0, 1])
+    a = np.radians(degrees)
+    return np.sin(a) * way + np.cos(a) * ahead, np.cos(a) * way - np.sin(a) * ahead
+
+
+def aimed(point, edge, way=SABRE, up=SABRE_BACK):
+    """The turn that takes the sabre, or what is modelled pointing `way` with its back `up`, to this
+    point and edge."""
+    point = np.array(point, float) / np.linalg.norm(point)
+    back = -np.array(edge, float)
+    back = back - point * (back @ point)
+    back /= np.linalg.norm(back)
+    frame = lambda w, v: np.stack([w, v, np.cross(w, v)], 1)
+    return mat_quat(frame(point, back) @ frame(way, up).T)
+
+
+def sabre(b, *frames, held=(1, SABRE_GRIP, SABRE, SABRE_BACK)):
+    """The right arm through a move, posed from the sabre it holds: (u, grip, (point, edge), ease).
+    The grip is an offset from the shoulder, or ("floor", spot) for one that stays where it is, and
+    None for both is the arm as the pose leaves it. held: another arm and what it holds, as (which
+    arm, its grip, the way it points, its back)."""
+    which, grip_at, points, up = held
+    arm, out = ARMS[which], 1.0 if which else -1.0
+    root, fore_, end = (b.model.node(n) for n in arm)
+    to_grip = grip_at - b.at(arm[2])
+    turns = [None if f[2] is None else aimed(*f[2], points, up) for f in frames]
+
+    def spot(posed, place, grip):
+        if isinstance(grip[0], str):
+            return place(np.array(grip[1], float))
+        return b.legs.at(posed, root) + np.array(grip, float)
+
+    def run(u, posed, place):
+        i = 0
+        while i < len(frames) - 2 and u > frames[i + 1][0]:
+            i += 1
+        first, second = frames[i], frames[i + 1]
+        t = EASES[second[3] if len(second) > 3 else "smooth"](
+            float(np.clip((u - first[0]) / max(second[0] - first[0], 1e-6), 0, 1)))
+        if first[1] is None and second[1] is None:
+            return
+        free = b.glb.worlds(posed)[end]
+        own = mat_quat(free[:3, :3] / np.linalg.norm(free[:3, :3], axis=0))
+        rest = b.worlds[end][:3, :3]
+        own = quat_mul(own, mat_quat(rest) * np.array([-1, -1, -1, 1]))
+        loose = free[:3, 3] + quat_mat(own) @ to_grip
+        ends = [(loose, own) if f[1] is None else (spot(posed, place, f[1]), q)
+                for f, q in ((first, turns[i]), (second, turns[i + 1]))]
+        facing = slerp(ends[0][1], ends[1][1], t)
+        grip = ends[0][0] + (ends[1][0] - ends[0][0]) * t
+        shoulder = b.legs.at(posed, root)
+        # The elbow hangs out and down, away from the ribs, and goes out as the hand goes over.
+        over = rise(grip[1] - shoulder[1], 0.0, 0.8)
+        elbow = np.array([(-0.8 - 0.2 * over) * out, -0.7 + 0.6 * over, -0.35])
+        used = 1.0 - t if second[1] is None else t if first[1] is None else 1.0
+        point = quat_mat(facing) @ points
+        for _ in range(3):  # the fist rolls about the grip, so the wrist bends less
+            b.hold(posed, arm, grip - quat_mat(facing) @ to_grip, elbow, facing)
+            fore, fist = b.legs.at(posed, end) - b.legs.at(posed, fore_), quat_mat(facing) @ to_grip
+            fore, fist = fore - point * (point @ fore), fist - point * (point @ fist)
+            off = np.arctan2(point @ np.cross(fist, fore), fist @ fore)
+            half = np.radians(32) * np.sin(off) * used / 2
+            facing = quat_mul(np.array([*point * np.sin(half), np.cos(half)]), facing)
+        b.hold(posed, arm, grip - quat_mat(facing) @ to_grip, elbow, facing)
+    return run
+
+
+def xich_kiem_moves(b):
+    """The swordsman's: two plain blows, the flat cut (chem_kiem) and the overhead one (bo_kiem),
+    and two great ones, the stamp (dam_dat) and the sabre driven into the ground (cam_kiem)."""
+    stand = b.planted(*LEGS)
+
+    def with_sabre(feet, *frames):
+        arm = sabre(b, *frames)
+
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            arm(u, posed, place)
+            b.trail_cloak(posed)
+        return legs
+
+    loose = (None, None)
+    flat, down = (1.0, -0.1, 0), (0.0, -1, 0)
+
+    # The flat cut: wound back past its right side, a stride in, and the blade right across.
+    wound = {"hips": pose(y=-24, at=(0, -0.2, -0.16)), "chest": pose(x=4, y=-34), "head": pose(y=46),
+             "upper_L": pose(x=-46, z=24), "fore_L": pose(x=-34), "cape1": pose(x=10, y=10), "tabard": pose(x=-8)}
+    across = {"hips": pose(y=8, at=(0, -0.32, 0.36)), "chest": pose(x=12, y=6), "head": pose(x=-6, y=-8),
+              "upper_L": pose(x=16, z=34), "fore_L": pose(x=-20), "cape1": pose(x=30, y=-12), "cape2": pose(x=16),
+              "tabard": pose(x=-26)}
+    past = {"hips": pose(y=20, at=(0, -0.3, 0.42)), "chest": pose(x=10, y=36), "head": pose(x=-4, y=-34),
+            "upper_L": pose(x=38, z=30), "fore_L": pose(x=-24), "cape1": pose(x=24, y=-26), "cape2": pose(x=26),
+            "tabard": pose(x=-20)}
+    b.clip("chem_kiem", 1.5, keys(
+        (0.0, {}), (0.3, wound, "out"), (0.4, {**wound, "chest": pose(x=3, y=-39)}), (0.49, across, "in"),
+        (0.56, past, "out"), (0.68, {**past, "cape1": pose(x=12, y=-10), "cape2": pose(x=8)}), (1.0, {})),
+        legs=with_sabre(b.step(LEGS[1], 0.62, 0.16, (0.38, 0.48), (0.74, 0.94), [LEGS[0]]),
+                        (0.0, *loose), (0.3, (-0.75, -0.42, -0.55), cut(flat, -128), "out"),
+                        (0.4, (-0.72, -0.4, -0.62), cut(flat, -136)), (0.45, (-0.86, -0.42, 0.45), cut(flat, -62), "in"),
+                        (0.49, (-0.25, -0.45, 1.15), cut(flat, 8), "linear"),
+                        (0.53, (0.5, -0.5, 0.95), cut(flat, 72), "linear"),
+                        (0.58, (0.78, -0.55, 0.62), cut(flat, 112), "out"),
+                        (0.68, (0.78, -0.58, 0.6), cut(flat, 116)), (0.96, *loose), (1.0, *loose)))
+
+    # The overhead cut: up on its toes, the sabre hanging down its back, then down to the floor.
+    reared = {"hips": pose(x=-8, at=(0, 0.02, -0.12)), "chest": pose(x=-17, y=-8), "head": pose(x=14, y=6),
+              "upper_L": pose(x=-78, z=16), "fore_L": pose(x=-34), "cape1": pose(x=-4), "tabard": pose(x=4)}
+    hewn = {"hips": pose(x=12, at=(0, -0.5, 0.42)), "chest": pose(x=28, y=8), "head": pose(x=-26, y=-6),
+            "upper_L": pose(x=40, z=34), "fore_L": pose(x=-16), "cape1": pose(x=34), "cape2": pose(x=22),
+            "tabard": pose(x=-62)}
+    b.clip("bo_kiem", 2.0, keys(
+        (0.0, {}), (0.32, reared, "out"), (0.42, {**reared, "chest": pose(x=-21, y=-9)}), (0.5, hewn, "in"),
+        (0.54, {**hewn, "hips": pose(x=10, at=(0, -0.46, 0.42))}, "out"),
+        (0.72, {**hewn, "cape1": pose(x=14), "cape2": pose(x=6)}), (1.0, {})),
+        legs=with_sabre(b.step(LEGS[0], 0.72, 0.24, (0.36, 0.49), (0.78, 0.94), [LEGS[1]]),
+                        (0.0, *loose), (0.16, (-0.35, 0.1, 0.95), cut(down, -70)),
+                        (0.32, (0.12, 1.12, 0.12), cut(down, -142), "out"),
+                        (0.42, (0.12, 1.12, 0.02), cut(down, -152)), (0.455, (0.16, 1.05, 0.6), cut(down, -85), "in"),
+                        (0.48, (0.22, 0.2, 1.28), cut(down, -20), "linear"),
+                        (0.5, (0.26, -0.62, 1.12), cut(down, 36), "linear"),
+                        (0.54, (0.26, -0.58, 1.12), cut(down, 33)), (0.72, (0.26, -0.6, 1.12), cut(down, 35)),
+                        (0.96, *loose), (1.0, *loose)))
+
+    # The stamp: one knee up to its chest, the sabre held clear, and the whole of it down on that foot.
+    lifted = {"hips": pose(x=-7, at=(-0.08, -0.02, -0.2)), "chest": pose(x=-13, y=10), "head": pose(x=8, y=-8),
+              "upper_L": pose(x=-62, z=48), "fore_L": pose(x=-58), "cape1": pose(x=2), "tabard": pose(x=-58)}
+    stamped = {"hips": pose(x=10, at=(0, -0.56, 0.32)), "chest": pose(x=25, y=-10), "head": pose(x=-28, y=8),
+               "upper_L": pose(x=28, z=52), "fore_L": pose(x=-30), "cape1": pose(x=40), "cape2": pose(x=26),
+               "tabard": pose(x=-66)}
+    stamp = keys((0.0, {}), (0.32, lifted, "out"), (0.4, {**lifted, "chest": pose(x=-16, y=11)}),
+                 (0.46, stamped, "in"), (0.52, {**stamped, "hips": pose(x=8, at=(0, -0.5, 0.32))}, "out"),
+                 (0.74, {**stamped, "cape1": pose(x=16), "cape2": pose(x=8)}), (1.0, {}))
+
+    def shaken(u):
+        out = stamp(u)
+        ring_ = rise(u, 0.45, 0.47) * np.exp(-max(u - 0.47, 0) / 0.05)
+        more(out, "chest", x=4 * ring_ * np.sin(u * 230))
+        more(out, "head", x=5 * ring_ * np.sin(u * 210))
+        return out
+
+    def stamping(u, posed, place):
+        b.hold(posed, LEGS[1], place(b.at("foot_R")), place(b.pole(LEGS[1]), True))
+        up, fell, home = rise(u, 0.06, 0.32), rise(u, 0.4, 0.46) ** 2, rise(u, 0.78, 0.96)
+        high = 1.25 * up * (1 - fell) + 0.18 * np.sin(np.pi * home)
+        spot = b.at("foot_L") + np.array([0.0, high, 0.5 * up + 0.28 * fell - 0.78 * home])
+        b.hold(posed, LEGS[0], place(spot), place(b.pole(LEGS[0]), True))
+
+    b.clip("dam_dat", 2.6, shaken, legs=with_sabre(
+        stamping, (0.0, *loose), (0.32, (-0.95, 0.35, -0.1), cut((-0.8, 0.6, 0), 62), "out"),
+        (0.4, (-0.95, 0.4, -0.15), cut((-0.8, 0.6, 0), 68)), (0.46, (-0.95, -0.62, -0.25), cut((-0.9, -0.1, 0), 100), "in"),
+        (0.74, (-0.95, -0.6, -0.22), cut((-0.9, -0.1, 0), 98)), (0.96, *loose), (1.0, *loose)))
+
+    # The sabre driven into the ground: raised point down, sunk to a third, and wrung as the fire turns.
+    under = ((0.0, -1, 0.04), (0.1, 0, 1))
+    raised = {"hips": pose(x=-6, at=(0, 0.0, -0.08)), "chest": pose(x=-15, y=-6), "head": pose(x=10),
+              "upper_L": pose(x=-50, z=42), "fore_L": pose(x=-46), "cape1": pose(x=0)}
+    driven = {"hips": pose(x=10, at=(0, -0.62, 0.22)), "chest": pose(x=22, y=10), "head": pose(x=-20, y=-6),
+              "upper_L": pose(x=44, z=40), "fore_L": pose(x=-22), "cape1": pose(x=32), "cape2": pose(x=18),
+              "tabard": pose(x=-66)}
+    sunk = ("floor", (-0.3, 1.52, 1.5))
+    plunge = keys((0.0, {}), (0.26, raised, "out"), (0.33, {**raised, "chest": pose(x=-19, y=-7)}),
+                  (0.39, driven, "in"), (0.76, driven), (0.86, {"chest": pose(x=4), "cape1": pose(x=10)}), (1.0, {}))
+
+    def wrung(u):
+        out = plunge(u)
+        roar = between_times(u, 0.4, 0.76)
+        more(out, "chest", x=1.6 * roar * np.sin(u * 150), z=1.2 * roar * np.sin(u * 118))
+        more(out, "cape1", x=(16 + 9 * np.sin(u * 70)) * roar)
+        more(out, "cape2", x=(12 + 14 * np.sin(u * 70 - 1.1)) * roar)
+        more(out, "upper_L", z=22 * roar)
+        return out
+
+    b.clip("cam_kiem", 3.4, wrung, legs=with_sabre(
+        b.step(LEGS[0], 0.6, 0.2, (0.29, 0.385), (0.82, 0.96), [LEGS[1]]),
+        (0.0, *loose), (0.14, (-0.35, -0.1, 0.95), cut(down, -20)), (0.26, (0.12, 0.72, 0.85), under, "out"),
+        (0.33, (0.12, 0.82, 0.8), under), (0.39, sunk, under, "in"), (0.76, sunk, under),
+        (0.83, (0.1, 0.1, 1.05), under, "in"), (0.96, *loose), (1.0, *loose)))
+
+
 def tan_ky(b):
     """The standard-bearer: its standard planted beside it, carried at the march, and struck into the
     ground to call."""
@@ -955,11 +1144,203 @@ def tan_ky(b):
                "upper_L": pose(x=-72, z=20), "upper_R": pose(x=-68, z=-24)}))
     b.clip("death", 2.8, lambda u: {**drop(u), **fall(u)}, legs=knees)
 
+    # The great moves, with the standard in the same two hands.
+    def wielding(feet, hands, second=-0.5):
+        """hands(u): how far both hands are on it, 0 for the left alone; second: how far along the
+        pole from the left hand the right one is, or a function of u."""
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            both = hands(u)
+            frame = b.glb.worlds(posed)[staff]
+            along = frame[:3, :3] @ mast
+            carried(posed, 1.0 - both)
+            gripping(posed, arm, frame[:3, 3], both)
+            gripping(posed, right, frame[:3, 3] + along * (second(u) if callable(second) else second), both)
+            b.trail_cloak(posed)
+        return legs
+
+    def flying(out, u, amount, pace):
+        """The cloth whipping in a wind of its own."""
+        more(out, "banner1", x=8 * amount * np.sin(u * pace), y=10 * amount * np.sin(u * pace * 0.8))
+        more(out, "banner2", x=13 * amount * np.sin(u * pace - 1.3), y=18 * amount * np.sin(u * pace * 0.8 - 1.4))
+        return out
+
+    both_from = lambda start, end: lambda u: rise(u, 0.02, start) * (1 - rise(u, end, min(end + 0.16, 0.99)))
+
+    # The sweep: wound back past its right side and right across, at the length of the pole.
+    b.clip("quet_co", 1.9, keys(
+        (0.0, {}), (0.18, gather), (0.36, cocked, "out"), (0.45, cocked), (0.54, across, "in"), (0.64, through, "out"),
+        (0.74, through), (1.0, {})),
+        legs=wielding(b.step(LEGS[1], 0.52, 0.2, (0.42, 0.54), (0.8, 0.96), [LEGS[0]]), both_from(0.18, 0.78)))
+
+    # The thrust: levelled and drawn back to the hip, then the whole length of it forward.
+    drawn = {"standard": turned_staff(x=88, y=-8, grip=(0.05, 1.5, 0.42)), "hips": pose(y=-20, at=(0, -0.24, -0.22)),
+             "skirt": pose(size=(1.08, 0.8, 1.08)), "chest": pose(x=4, y=-26), "head": pose(y=40), "cape1": pose(x=8),
+             "banner1": pose(x=-62), "banner2": pose(x=-10)}
+    thrust = {"standard": turned_staff(x=91, y=-2, grip=(-0.05, 1.62, 1.55)), "hips": pose(y=8, at=(0, -0.34, 0.5)),
+              "skirt": pose(size=(1.1, 0.72, 1.1)), "chest": pose(x=20, y=14), "head": pose(x=-12, y=-14),
+              "cape1": pose(x=34), "cape2": pose(x=26), "banner1": pose(x=-20), "banner2": pose(x=16)}
+    b.clip("dam_co", 1.5, keys(
+        (0.0, {}), (0.36, drawn, "out"), (0.46, {**drawn, "chest": pose(x=3, y=-31)}), (0.53, thrust, "in"),
+        (0.68, {**thrust, "banner1": pose(x=-66), "banner2": pose(x=-14)}), (1.0, {})),
+        legs=wielding(b.step(LEGS[0], 0.75, 0.18, (0.43, 0.53), (0.76, 0.95), [LEGS[1]]), both_from(0.3, 0.72), -0.62))
+
+    # The muster: lifted high, driven into the ground, and a cry that calls its dead up.
+    muster = keys(
+        (0.0, {}), (0.2, high), (0.26, {**high, "chest": pose(x=-18), "head": pose(x=-26)}), (0.32, driven, "in"),
+        (0.38, {**driven, "banner1": pose(x=16), "banner2": pose(x=26), "skirt": pose(size=(1.06, 0.8, 1.06))}),
+        (0.47, cry, "out"), (0.8, {**cry, "upper_R": pose(x=-160, z=-20), "head": pose(x=-34)}), (1.0, {}))
+
+    def mustering(u):
+        out = flying(muster(u), u, between_times(u, 0.34, 0.94, 0.06), 88)
+        roar = between_times(u, 0.45, 0.82)
+        more(out, "head", y=7 * roar * np.sin(u * 100))
+        more(out, "upper_R", x=8 * roar * np.sin(u * 70))
+        more(out, "chest", z=2.0 * roar * np.sin(u * 110))
+        return out
+
+    b.clip("trieu_quan", 4.0, mustering, legs=wielding(
+        b.planted(*LEGS), lambda u: rise(u, 0.03, 0.15) * (1 - rise(u, 0.36, 0.44)), 0.5))
+
+    # The three winds: held up before its face in both hands while they gather, then tipped at whoever
+    # they are for.
+    held_up = {"standard": turned_staff(x=9, z=11, grip=(0.0, 2.3, 1.02)), "hips": pose(at=(0, -0.1, 0.05)),
+               "chest": pose(x=-10), "head": pose(x=-16), "cape1": pose(x=16), "cape2": pose(x=14)}
+    sent = {"standard": turned_staff(x=58, z=0, grip=(0.02, 1.85, 1.25)), "hips": pose(at=(0, -0.3, 0.34)),
+            "skirt": pose(size=(1.08, 0.76, 1.08)), "chest": pose(x=20), "head": pose(x=-14), "cape1": pose(x=30),
+            "cape2": pose(x=24), "banner1": pose(x=-20), "banner2": pose(x=20)}
+    winds = keys((0.0, {}), (0.22, held_up, "out"), (0.46, {**held_up, "chest": pose(x=-15), "head": pose(x=-21)}),
+                 (0.53, sent, "in"), (0.72, sent), (1.0, {}))
+
+    def calling(u):
+        out = flying(winds(u), u, between_times(u, 0.14, 0.9, 0.08), 84)
+        strain = between_times(u, 0.24, 0.46)
+        more(out, "standard", z=2.2 * strain * np.sin(u * 120))
+        more(out, "chest", z=1.6 * strain * np.sin(u * 120))
+        more(out, "cape1", x=10 * strain * (1 + np.sin(u * 60)))
+        more(out, "cape2", x=10 * strain * (1 + np.sin(u * 60 - 1.0)))
+        return out
+
+    b.clip("goi_loc", 3.4, calling, legs=wielding(
+        b.step(LEGS[0], 0.5, 0.18, (0.44, 0.53), (0.78, 0.95), [LEGS[1]]), both_from(0.17, 0.76), -0.45))
+
+    # The ragged standard: alone, it bows over the cloth until that burns, roars, and leaps to bring
+    # the burning standard down like an axe. Whoever plays the clip carries it forward.
+    bowed = {"standard": turned_staff(x=14, z=6, grip=(0.2, 1.35, 0.85)), "hips": pose(at=(0, -0.3, 0)),
+             "skirt": pose(size=(1.08, 0.78, 1.08)), "chest": pose(x=30), "head": pose(x=30), "cape1": pose(x=10),
+             "cape2": pose(x=14)}
+    raging = {"standard": turned_staff(x=-6, z=8, grip=(0.1, 2.45, 0.75)), "hips": pose(at=(0, -0.12, 0.05)), "chest": pose(x=-20),
+              "head": pose(x=-34), "cape1": pose(x=24), "cape2": pose(x=20)}
+    sprung = {"standard": turned_staff(x=-28, grip=(0.0, 2.2, 0.55)), "hips": pose(x=8, at=(0, -0.46, -0.1)),
+              "skirt": pose(size=(1.12, 0.66, 1.12)), "chest": pose(x=14), "head": pose(x=-20), "cape1": pose(x=12)}
+    leapt = {"motion": pose(at=(0, 1.25, 0)), "standard": turned_staff(x=-52, grip=(0.0, 2.75, 0.3)), "hips": pose(x=6),
+             "chest": pose(x=-20), "head": pose(x=6), "cape1": pose(x=6), "cape2": pose(x=-6), "banner1": pose(x=26),
+             "banner2": pose(x=22)}
+    felled = {"standard": turned_staff(x=88, grip=(0.0, 0.86, 1.25)), "hips": pose(x=10, at=(0, -0.5, 0.34)),
+              "skirt": pose(size=(1.14, 0.62, 1.14)), "chest": pose(x=36), "head": pose(x=-30), "cape1": pose(x=48),
+              "cape2": pose(x=34), "banner1": pose(x=-14), "banner2": pose(x=2)}
+    rage = keys((0.0, {}), (0.14, bowed, "out"), (0.26, bowed), (0.34, raging, "out"), (0.5, raging), (0.57, sprung),
+                (0.6, sprung), (0.66, leapt, "out"), (0.7, leapt), (0.75, felled, "in"),
+                (0.87, {**felled, "cape1": pose(x=26), "cape2": pose(x=20)}), (1.0, {}))
+
+    def raged(u):
+        out = flying(rage(u), u, between_times(u, 0.26, 0.6, 0.04), 110)
+        shake = between_times(u, 0.12, 0.28) + 1.4 * between_times(u, 0.34, 0.5)
+        more(out, "chest", z=1.6 * shake * np.sin(u * 230))
+        more(out, "head", y=5 * shake * np.sin(u * 150))
+        return out
+
+    def leaping(u, posed, place):
+        air = between_times(u, 0.6, 0.75, 0.04)
+        ahead = 0.55 * rise(u, 0.64, 0.75) * (1 - rise(u, 0.89, 0.98))
+        for chain, share in zip(LEGS, (1.0, -0.4)):
+            spot = b.at(chain[2]) + np.array([0.0, 0.9 * air + 0.16 * np.sin(np.pi * rise(u, 0.89, 0.98)) * (share > 0),
+                                              ahead * share - 0.35 * air])
+            b.hold(posed, chain, place(spot), place(b.pole(chain), True))
+
+    b.clip("co_tan", 4.4, raged, legs=wielding(leaping, both_from(0.12, 0.86), -0.5))
+
+
+# What a fallen knight holds: (which arm, where from, the way it points, its back).
+FALLEN_SWORD = (1, np.array([-0.93, 0.78, 0.18]), SABRE, SABRE_BACK)
+FALLEN_SHIELD = (0, np.array([0.93, 0.78, 0.18]), np.array([1.0, 0, 0]), np.array([0.0, 1, 0]))
+
+
+def fallen(b, shielded):
+    """The standard-bearer's two dead: one that keeps its shield up and shoves with it, and one that
+    swings a long sword. Both climb out of the ground."""
+    stand = b.planted(*LEGS)
+    loose = (None, None)
+    front = ((0.12, 0.0, 1), (-1.0, 0.15, 0))
+    guard = ((-0.2, -0.42, 0.78), front)
+    down = (0.0, -1, 0)
+
+    def armed(feet, sword=None, shield=None):
+        arms = [sabre(b, *sword, held=FALLEN_SWORD)] if sword else []
+        if shielded:
+            arms.append(sabre(b, *(shield or ((0.0, *guard), (1.0, *guard))), held=FALLEN_SHIELD))
+
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            for arm in arms:
+                arm(u, posed, place)
+        return legs
+
+    crouch = -0.16 if shielded else -0.08
+    b.clip("idle", 2.4, lambda u: {
+        "hips": turn(shift=(0, crouch + 0.025 * wave(u), 0)), "chest": turn(6 + 2 * wave(u, 1, -0.1), 3 * wave(u)),
+        "head": turn(-2, 9 * wave(u, 1, 0.3), 3 * wave(u)), "upper_R": turn(3 * wave(u, 1, -0.2)),
+        "upper_L": turn(z=3 * wave(u)), "tabard": turn(-8 + 3 * wave(u))}, True, legs=armed(stand))
+
+    def stride(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        return {"hips": turn(0, -6 * lead, 0, (0.04 * side, crouch - 0.06 + 0.06 * abs(side), 0)),
+                "chest": turn(11, 9 * lead), "head": turn(-7, -4 * lead), "upper_L": turn(24 * lead, 0, 4),
+                "fore_L": turn(-12), "upper_R": turn(-10 * lead - 4), "tabard": turn(-18 * abs(side) - 6)}
+
+    b.clip("walk", 1.2, stride, True, legs=armed(b.walking(0.9, 0.24, 0.6)))
+
+    if shielded:
+        drawn = {"hips": pose(y=14, at=(0, -0.26, -0.16)), "chest": pose(x=6, y=22), "head": pose(y=-28), "tabard": pose(x=-14)}
+        shoved = {"hips": pose(y=-12, at=(0, -0.3, 0.42)), "chest": pose(x=16, y=-22), "head": pose(x=-10, y=18),
+                  "upper_R": pose(x=34, z=-20), "tabard": pose(x=-40)}
+        b.clip("attack", 1.3, keys((0.0, {}), (0.34, drawn, "out"), (0.42, drawn), (0.5, shoved, "in"), (0.66, shoved), (1.0, {})),
+               legs=armed(b.step(LEGS[0], 0.6, 0.16, (0.4, 0.5), (0.72, 0.94), [LEGS[1]]), None, (
+                   (0.0, *guard), (0.34, (0.05, -0.42, 0.74), front), (0.42, (0.05, -0.42, 0.72), front),
+                   (0.5, (-0.3, -0.3, 1.2), front, "in"), (0.66, (-0.3, -0.3, 1.18), front), (0.95, *guard), (1.0, *guard))))
+    else:
+        reared = {"hips": pose(x=-7, at=(0, 0.0, -0.1)), "chest": pose(x=-15, y=-8), "head": pose(x=10),
+                  "upper_L": pose(x=-66, z=16), "fore_L": pose(x=-30)}
+        hewn = {"hips": pose(x=10, at=(0, -0.34, 0.34)), "chest": pose(x=26, y=8), "head": pose(x=-24),
+                "upper_L": pose(x=36, z=30), "tabard": pose(x=-50)}
+        b.clip("attack", 1.5, keys((0.0, {}), (0.36, reared, "out"), (0.45, reared), (0.54, hewn, "in"), (0.72, hewn), (1.0, {})),
+               legs=armed(b.step(LEGS[0], 0.6, 0.18, (0.4, 0.53), (0.76, 0.95), [LEGS[1]]), (
+                   (0.0, *loose), (0.18, (-0.3, 0.1, 0.85), cut(down, -70)), (0.36, (0.1, 0.95, 0.1), cut(down, -140), "out"),
+                   (0.45, (0.1, 0.95, 0.05), cut(down, -148)), (0.49, (0.14, 0.85, 0.55), cut(down, -85), "in"),
+                   (0.52, (0.18, 0.15, 1.1), cut(down, -15), "linear"), (0.55, (0.2, -0.5, 1.0), cut(down, 30), "linear"),
+                   (0.72, (0.2, -0.5, 1.0), cut(down, 29)), (0.95, *loose), (1.0, *loose))))
+
+    # Up out of the ground, bowed over; the preview brings it up through the floor meanwhile.
+    bowed = {"hips": pose(x=14, at=(0, -0.5, 0)), "chest": pose(x=38), "head": pose(x=34), "upper_L": pose(x=-20, z=14),
+             "tabard": pose(x=-50)}
+    b.clip("rise", 1.8, keys((0.0, bowed), (0.55, bowed), (0.78, {"chest": pose(x=-12), "head": pose(x=-20)}), (1.0, {})),
+           legs=armed(stand, None, ((0.0, *loose), (0.7, *loose), (1.0, *guard)) if shielded else None))
+    b.clip("hit", 0.6, struck(keys(
+        (0.0, {}), (0.12, {"hips": pose(at=(0, -0.08, -0.18)), "chest": pose(x=-16, y=14), "head": pose(x=-18, y=-12),
+                           "upper_L": pose(z=22)}, "out"),
+        (0.45, {"chest": pose(x=8), "hips": pose(at=(0, -0.14, -0.08))}), (1.0, {})), "chest", "head"), legs=stand)
+    knelt = {"chest": pose(x=20), "head": pose(x=26), **both_sides("thigh", -24), **both_sides("shin", 96),
+             "tabard": pose(x=-22)}
+    felled = {"hips": pose(x=72), "chest": pose(x=12), "head": pose(x=-30), **both_sides("thigh", -80, 0, 6),
+              **both_sides("shin", 94), "upper_R": pose(x=-120, z=-34), "upper_L": pose(x=-100, z=40), "tabard": pose(x=14)}
+    b.clip("death", 1.7, keys((0.0, {}), (0.16, {"chest": pose(x=-16, y=-12), "head": pose(x=-18)}, "out"),
+                              (0.48, knelt, "in"), (0.58, knelt), (0.88, felled, "in"), (1.0, felled)), ground=True)
+
 
 CLIPS = {"vac_lua": vac_lua, "xich_kiem": xich_kiem, "thiet_quyen": thiet_quyen, "tan_ky": tan_ky,
-         "hoa_son": hoa_son}
+         "hon_khien": lambda b: fallen(b, True), "hon_kiem": lambda b: fallen(b, False), "hoa_son": hoa_son}
 ## The signature moves, for the preview's demonstrations.
-MOVES = {"vac_lua": vac_lua_moves, "thiet_quyen": thiet_quyen_moves, "hoa_son": hoa_son_moves}
+MOVES = {"vac_lua": vac_lua_moves, "xich_kiem": xich_kiem_moves, "thiet_quyen": thiet_quyen_moves, "hoa_son": hoa_son_moves}
 
 
 def animate(name, glb, rig):

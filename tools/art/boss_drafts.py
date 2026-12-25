@@ -1,7 +1,8 @@
 """Drafts of the Inferno's six bosses, to be approved in tools/inferno/boss_preview.tscn. Each is
 one of the three boss models: the body stood up and proportioned its own way, its picture coloured
 anew, and a few small parts fitted to it, then bound to a skeleton (boss_rig.py) and given its
-basic clips (boss_anims.py). The dragon's second form is rock_dragon.glb as it is.
+basic clips (boss_anims.py). The dragon's second form is rock_dragon.glb as it is. With them, the
+two fallen knights the standard-bearer calls up (hon_khien, hon_kiem).
 
 Reads the models build_inferno_monsters.py wrote and writes to tools/inferno/boss_drafts/, which no
 release export takes. Needs numpy and ffmpeg. Run from the project root:
@@ -1521,6 +1522,51 @@ def tan_ky():
            "skirt": woven(SOOT_CLOTH, seed=91), "grip": cloth(LEATHER), "banner": banner, "gem": gem})
 
 
+ASHEN = [(0.0, "1c1614"), (0.35, "5a4c46"), (0.68, "a08d80"), (1.0, "eaddcc")]
+
+
+def soldier(name, shielded):
+    """One of the standard-bearer's fallen knights, called back out of the ash: the same suit gone
+    pale, embers in its seams. One carries a round shield and a short sword, the other a long one."""
+    base = Base("forge_knight")
+    wear = suit(base)
+    boss_rig.knight_shares(base, wear)
+    for side in ("left", "right"):
+        resize(base, wear[side], 0.86, 0.02)
+    keep = ~wear["horns"]
+    base.keep(keep)
+    wear = {k: v[keep] for k, v in wear.items()}
+    base.flatten()
+    recoat(base, {"horns": np.zeros(len(base.p), bool)}, ASHEN, EMBER_EDGE, SOOT_CLOTH, IVORY, base.p[..., 1].max())
+    parts = dragon.Parts(base.p)
+    rig = boss_rig.knight(base, lambda p: p)
+    boots(parts, rig, base, wear["body"], "boot", "edge", 0.34)
+
+    way = unit((-0.5, 0.4, 0.77))  # as the swordsman holds his
+    across = unit(np.cross(way, vec(0, 0, 1)))
+    long, wide = (1.35, 0.1) if shielded else (2.05, 0.15)
+    sweep(parts, [FIST - way * 0.3, FIST + way * 0.22], 0.06, 7, "grip")
+    ring(parts, FIST - way * 0.36, unit(np.cross(way, across)), 0.07, 0.03, "edge", 10, 5)
+    hilt = FIST + way * 0.26
+    sweep(parts, [hilt - across * 0.3, hilt + across * 0.3], 0.045, 6, "edge")
+    # Snapped off short of its point: a sword that was buried with its owner.
+    outline = [(0.0, wide), (0.7, wide), (0.92, wide * 0.9), (1.0, wide * 0.2), (0.94, -wide * 0.3), (0.97, -wide * 0.9),
+               (0.6, -wide), (0.0, -wide)]
+    extrude(parts, [(x * long, y) for x, y in outline], hilt + way * 0.03, way, across, 0.055, "blade",
+            [x * 0.92 + 0.08 for x, _ in outline])
+    rig.take(parts, "hand_R")
+    if shielded:
+        middle = FIST * vec(-1, 1, 1) + vec(0.3, 0.02, 0)
+        lathe(parts, [(0.0, -0.05), (0.7, -0.05), (0.74, 0.0), (0.7, 0.05), (0.3, 0.13)], 18, middle, vec(1, 0, 0), "plate")
+        lathe(parts, [(0.3, 0.12), (0.24, 0.2), (0.08, 0.3), (0.0, 0.42)], 12, middle, vec(1, 0, 0), "edge")
+        ring(parts, middle + vec(0.03, 0, 0), vec(1, 0, 0), 0.72, 0.045, "edge", 20, 6)
+        sweep(parts, [middle - vec(0.32, 0.1, 0), middle - vec(0.04, 0.1, 0)], 0.05, 6, "grip")
+        rig.take(parts, "hand_L")
+    write(name, base, parts.faces, rig,
+          {"plate": metal(ASHEN, "5a1c10", 53), "edge": metal(EMBER_EDGE, "7a2408", 55),
+           "boot": metal(dimmed(ASHEN), "3a120a", 57), "grip": cloth(LEATHER)})
+
+
 # ---------------------------------------------------------------- the dragon's first form
 def cooled(base, size=1024):
     """The dragon's skin gone black and hard, fire only in its cracks and eyes."""
@@ -1756,6 +1802,7 @@ def viem_long():
 
 
 BOSSES = {"vac_lua": vac_lua, "xich_kiem": xich_kiem, "thiet_quyen": thiet_quyen, "tan_ky": tan_ky,
+          "hon_khien": lambda: soldier("hon_khien", True), "hon_kiem": lambda: soldier("hon_kiem", False),
           "hoa_son": hoa_son, "viem_long_p2": viem_long_p2, "viem_long": viem_long}
 
 
