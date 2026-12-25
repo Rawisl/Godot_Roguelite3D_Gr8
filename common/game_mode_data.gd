@@ -7,7 +7,7 @@ const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
-## Two players on a server (CoopMode). Never picked on the mode page: the server names it.
+## Several players on a server (CoopMode). Only the name of the menu row: a co-op run plays by the rules of its map.
 const COOP := &"coop"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"

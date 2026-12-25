@@ -26,6 +26,8 @@ func show_room(room: Dictionary, ping: float, can_enter: bool) -> void:
 	var is_full := players >= places
 	_name.text = UiFormat.tr_fmt(&"coop.room_of_guest" if room.get("guest", false) else &"coop.room_of", {"name": str(room.get("name", "?"))})
 	_players.text = "%d/%d" % [players, places]
+	tooltip_text = CoopMaps.name_of(StringName(str(room.get("map", ""))))
+	_name.text += "  ·  " + tooltip_text
 	_run.text = UiFormat.tr_fmt(&"coop.room_wave", {"wave": int(room.get("wave", 1))}) if room.get("started", false) else tr(&"coop.room_waits")
 	_ping.text = "%d ms" % roundi(ping * 1000.0) if ping >= 0.0 else "-"
 	_enter.text = tr(&"coop.room_full" if is_full else &"coop.room_enter")

@@ -2373,31 +2373,28 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
-mode.coop,Hai người
-coop.title,Chơi hai người
+mode.coop,Chơi cùng bạn
+coop.title,Chơi cùng bạn
 coop.your_name,Tên của bạn
 coop.join,Vào phòng
 coop.default_name,Cáo
 coop.connecting,Đang vào phòng...
 coop.full,Phòng đã đủ người.
 coop.wrong_code,Không có phòng nào với mã này.
-coop.other_version,"Khác phiên bản game với phòng. Cả hai cần cùng một bản."
+coop.other_version,Khác phiên bản game với phòng. Mọi người cần cùng một bản.
 coop.bad_address,Địa chỉ không hợp lệ.
 coop.lost_line,Mất kết nối với phòng.
 coop.no_answer,Phòng không trả lời.
 coop.lost_place,Phòng đã bắt đầu một trận khác.
 coop.reconnecting,Mất kết nối. Đang vào lại...
-coop.won,Chiến thắng!
-coop.lost_run,Thành đã vỡ ở wave {wave}.
 coop.practice_over,Trận thử đã kết thúc.
 coop.ally_down,đã gục
 coop.ally_away,không ở ngoài trận
-coop.alone,Đang chờ người chơi thứ hai
+coop.alone,Chưa có đồng đội nào
 coop.line,Ping {ping} ms
 coop.revive_in,Trở lại sau {seconds} giây
-coop.wait_ally,Đã sẵn sàng. Chờ đồng đội...
-coop.ally_ready,Đồng đội đã sẵn sàng. Gọi wave để bắt đầu.
-coop.press_start,Đặt trụ rồi gọi wave khi cả hai sẵn sàng.
+coop.wait_ally,Đã bỏ phiếu. Chờ các đồng đội...
+coop.press_start,Đặt trụ rồi bấm gọi wave. Cả đội bấm thì trận bắt đầu.
 coop.call_here,Tới đây!
 coop.call_help,Cần giúp!
 coop.call_wall,Về thành!
@@ -2441,10 +2438,14 @@ coop.begin,Bắt đầu
 coop.entering,Đang vào trận...
 coop.wait_owner,Chờ {name} bắt đầu trận.
 coop.wait_others,"Gửi mã phòng cho bạn mình, hoặc bắt đầu một mình."
-coop.can_begin,Đã đủ hai người. Bấm Bắt đầu để vào trận.
-coop.given_up,Chủ phòng đã bỏ cuộc ở wave {wave}.
+coop.can_begin,Phòng có {here}/{places} người. Bấm Bắt đầu để vào trận.
 coop.leave_run,Rời trận
 coop.leave_run_title,Rời trận?
-coop.leave_run_body,Đồng đội sẽ chơi tiếp một mình. Chỗ của bạn không được giữ lại.
-coop.give_up_body,Trận sẽ kết thúc ngay cho cả hai người.
-coop.to_menu,Về menu chính
+coop.leave_run_body,Đồng đội sẽ chơi tiếp. Chỗ của bạn không được giữ lại.
+coop.give_up_body,Trận sẽ kết thúc ngay cho cả đội.
+alert.tower_card_wasted,Không còn trụ nào để nâng: thẻ mất tác dụng
+coop.map_note.dark_point,Bốn phía tối đen. Chỉ thấy quái trong vùng sáng của trụ và của bạn.
+coop.map_note.cave,Quái tràn ra từ cổng quỷ và những chiếc kén rơi giữa vực.
+coop.map_note.campaign,Giữ thành trước ba ngả quân địch.
+coop.who_title,Ai vào được
+coop.map_title,Chọn màn

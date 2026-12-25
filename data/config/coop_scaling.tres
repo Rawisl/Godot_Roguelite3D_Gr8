@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CoopScaling" format=3 uid="uid://mp6ilvyphtam"]
+
+[ext_resource type="Script" path="res://common/coop_scaling.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+enemy_hp = Array[float]([1.0, 1.15, 1.45, 1.75, 2.05])
+enemy_count = Array[float]([1.0, 1.4, 1.5, 1.6, 1.7])
+enemy_damage = Array[float]([1.0, 1.1, 1.2, 1.3, 1.4])
+boss_hp = Array[float]([1.0, 1.6, 2.2, 2.8, 3.4])
+fall_cost = Array[float]([1.0, 0.5, 0.34, 0.25, 0.2])

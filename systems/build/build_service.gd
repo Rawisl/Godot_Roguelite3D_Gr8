@@ -193,7 +193,7 @@ func follow(slot_id: StringName, type: StringName, level: int, hp: int) -> void:
 		slot.tower.health.restore_state(hp, slot.tower.health.max_hp, 0.0)
 
 
-## Co-op: how many towers this player may still place.
+## Co-op client: how many towers the players may still place together.
 func set_placements_left(left: int) -> void:
 	if left == _placements_left:
 		return
@@ -215,10 +215,10 @@ func get_tower_levels() -> Dictionary:
 
 ## A tower upgrade card raises one random standing tower of its type that is below the top level.
 ## The choice is seeded from the run seed, the type and the number of picks, so a run replays.
-func _on_reward_picked(card_id: StringName, _slot_kind: StringName, new_level: int) -> void:
+func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: int) -> void:
 	if CoopMode.is_client():
 		if card_id in TowerCards.ALL:
-			CoopMode.ask(CoopProtocol.Ask.TOWER_CARD, new_level, card_id)
+			CoopMode.ask(CoopProtocol.Ask.TOWER_CARD, 0.0, card_id)
 		return
 	if holds_upgrades:
 		_held_upgrades.append(card_id)

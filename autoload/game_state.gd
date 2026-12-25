@@ -256,9 +256,14 @@ func _get_run_state() -> RunState:
 
 
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
-	# A co-op run ends on its own screen (CoopClient): it counts for no account.
+	# A co-op player's machine first closes the line (CoopClient), then comes to finish_run by itself.
 	if CoopMode.is_on():
 		return
+	finish_run(end_type, summary)
+
+
+## The films of a run that has ended, then its results.
+func finish_run(end_type: StringName, summary: Dictionary) -> void:
 	last_run_end_type = end_type
 	last_run_summary = summary
 	# Empty when the run had no state to settle: nothing was counted, so there is no number to show.

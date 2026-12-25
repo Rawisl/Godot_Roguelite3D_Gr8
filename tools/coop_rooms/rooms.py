@@ -34,7 +34,9 @@ import urllib.request
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[2]
-PLACES = 2
+PLACES = 5
+# The maps a room can be opened on, as CoopMaps.ALL of the game; the first when a player names another.
+MAPS = ("campaign", "cave", "dark_point")
 NAME_MAX = 16
 # Before the id of a player without an account, so none can pass for one.
 GUEST = "guest:"
@@ -99,8 +101,8 @@ class Seat:
 
 
 class Room:
-    def __init__(self, room_id, code, public, name, port):
-        self.id, self.code, self.public, self.name, self.port = room_id, code, public, name, port
+    def __init__(self, room_id, code, public, name, port, game_map=MAPS[0]):
+        self.id, self.code, self.public, self.name, self.port, self.map = room_id, code, public, name, port, game_map
         self.seats = {}
         self.next_seat = 1
         self.process = None
@@ -205,13 +207,13 @@ class Service:
         return max(0, self.options.rooms - len(self.rooms) - len(self.opening))
 
     def list_rooms(self):
-        rows = [{"id": room.id, "name": room.name, "guest": room.by_guest, "players": len(room.seats), "places": PLACES, "wave": room.wave, "started": room.started}
+        rows = [{"id": room.id, "name": room.name, "guest": room.by_guest, "players": len(room.seats), "places": PLACES, "map": room.map, "wave": room.wave, "started": room.started}
                 for room in self.rooms.values() if room.public and room.is_open.is_set() and not room.over]
         rows.sort(key=lambda row: (row["players"] >= PLACES, row["started"], row["name"]))
         return {"version": self.options.version, "accounts": self.accounts is not None, "free": self.places_free(), "rooms": rows}
 
     def _answer(self, room, seat):
-        return {"ticket": seat.ticket, "code": room.code, "name": seat.name, "public": room.public}
+        return {"ticket": seat.ticket, "code": room.code, "name": seat.name, "public": room.public, "map": room.map}
 
     def _leave_others(self, user, stays_in=None):
         """One player, one place. A place whose player is not in the fight is given up for the new one, and a room
@@ -228,7 +230,7 @@ class Service:
                 self.stopping.add(task := asyncio.create_task(self._stop(room)))
                 task.add_done_callback(self.stopping.discard)
 
-    async def open_room(self, user, name, address, public):
+    async def open_room(self, user, name, address, public, game_map=MAPS[0]):
         if self.openings.is_over(user) or self.openings_here.is_over(address) or user in self.opening:
             raise Refused(429, "SLOW")
         self._leave_others(user)
@@ -239,7 +241,7 @@ class Service:
         self.opening.add(user)
         room = None
         try:
-            room = Room(secrets.token_hex(6), self._new_code(), public, name, free_port())
+            room = Room(secrets.token_hex(6), self._new_code(), public, name, free_port(), game_map if game_map in MAPS else MAPS[0])
             room.by_guest = user.startswith(GUEST)
             seat = room.add_seat(user, name, time.monotonic())
             await self._start(room)
@@ -251,7 +253,7 @@ class Service:
             raise
         finally:
             self.opening.discard(user)
-        self.log(room, "opened, %s" % ("public" if public else "private"))
+        self.log(room, "opened, %s, %s" % ("public" if public else "private", room.map))
         return self._answer(room, seat)
 
     def _new_code(self):
@@ -299,7 +301,7 @@ class Service:
         raise Refused(404, "GONE")
 
     async def _start(self, room):
-        command = [*self.options.command, "--room", "--bind=127.0.0.1", "--port=%d" % room.port]
+        command = [*self.options.command, "--room", "--bind=127.0.0.1", "--port=%d" % room.port, "--map=" + room.map]
         room.process = await asyncio.create_subprocess_exec(*command, stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
         room.reader = asyncio.create_task(self._listen(room))
@@ -441,7 +443,7 @@ class Service:
             raise Refused(409, "VERSION")
         user, name = await self._who(headers, body)
         if path == "/v1/rooms":
-            return await self.open_room(user, name, address, body.get("public") is True)
+            return await self.open_room(user, name, address, body.get("public") is True, body.get("map"))
         code = "".join(c for c in str(body.get("code", "")).upper() if c.isalnum())[:CODE_LENGTH]
         return self.join(user, name, address, str(body.get("room", "")), code)
 

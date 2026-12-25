@@ -9,6 +9,7 @@ extends Node3D
 ##   --port=N          port to listen on (default 8770)
 ##   --units=N         practice fight with N units kept alive, instead of a run
 ##   --seed=N          seed of the run (default: a new one)
+##   --map=ID          map of the run, one of CoopMaps.ALL (default: the first)
 ##   --wave=N          wave the run starts at, for tests (default 1)
 ##   --seconds=N       stop the fight after N seconds from the moment both players are in, then quit
 ##   --players=N       practice fight: players to wait for before it starts (default 1)
@@ -25,7 +26,7 @@ const TICK_RATE := 60.0
 const RESULT_TIME := 300.0
 const FIRST_WITHIN := 90.0
 const SNAPSHOT_EVERY := 4
-const PLAYERS_MAX := 2
+const PLAYERS_MAX := 5
 const NO_TARGET := 255
 ## Seconds a run keeps the place of a player whose line broke.
 const KEEP_PLACE := 60.0
@@ -82,12 +83,13 @@ var transport := CoopTransport.new()
 ## The run being played; null in a practice fight.
 var run: CoopHostRun = null
 var run_seed := 0
+var map: StringName = CoopMaps.ALL[0]
 var first_wave := 1
 var room_code := ""
 ## Behind the room service (--room).
 var serves_room := false
 var bind_address := "*"
-## Players whose line broke in a run, by ticket: {slot, name, ready, towers, until}. The place is kept for them.
+## Players whose line broke in a run, by ticket: {slot, ready, order, until}. The place is kept for them.
 var _absent: Dictionary = {}
 var _seen_anybody := false
 var _closing := false
@@ -115,6 +117,8 @@ var _seq: Dictionary = {}
 var _units: Dictionary[int, Enemy] = {}
 var _types: Dictionary[int, int] = {}
 var _clip_ids: Dictionary = {}
+## Id of a boss without clips -> [pose, move, stage] as the clients know it.
+var _acts: Dictionary[int, Array] = {}
 ## id -> last positions, oldest first: [time, position]
 var _trail: Dictionary = {}
 var _forced: Dictionary = {}
@@ -128,7 +132,7 @@ var _rng := RandomNumberGenerator.new()
 var _middle := Vector3.ZERO
 var _nav_map := RID()
 var _tick_ms: Array[float] = []
-var stats := {"hits": 0, "refused": 0, "refused_why": {}, "kills": [0, 0], "swings": 0, "swing_hits": 0,
+var stats := {"hits": 0, "refused": 0, "refused_why": {}, "kills": [0, 0, 0, 0, 0], "swings": 0, "swing_hits": 0,
 	"snapshots": 0, "skipped": 0, "aimed": 0, "aimless": 0, "switches": 0, "bad_packets": 0, "kicked": 0}
 
 
@@ -163,7 +167,7 @@ func _open_run() -> void:
 	run.shown.connect(func(what: Array) -> void: _send_event(CoopProtocol.show.bind(what)))
 	run.over.connect(_on_run_over)
 	add_child(run)
-	run.open(run_seed if run_seed != 0 else RunLoader.new_seed(), LEVEL_EXTRAS, first_wave, unit_hp)
+	run.open(run_seed if run_seed != 0 else RunLoader.new_seed(), map, LEVEL_EXTRAS, first_wave, unit_hp)
 	run_seed = run.run_seed
 	_middle = run.entry_point()
 
@@ -247,6 +251,7 @@ func _read_args() -> void:
 			"bind": bind_address = value
 			"wave": first_wave = clampi(int(value), 1, GameConfig.victory_wave)
 			"seed": run_seed = maxi(0, int(value))
+			"map": map = CoopMaps.clean(StringName(value))
 			"unit-hp": unit_hp = maxf(0.01, float(value))
 			"out": out_path = value
 
@@ -337,7 +342,7 @@ func _on_peer_left(peer: int) -> void:
 		var ticket: int = _peers[peer]["ticket"]
 		# Somebody who has pressed leave does not come back, and a run that is over has no place to keep.
 		if run != null and ticket != 0 and not _peers[peer]["quits"] and _over_for < 0.0:
-			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "towers": proxy.towers_placed, "order": _peers[peer]["order"], "until": now + KEEP_PLACE}
+			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "order": _peers[peer]["order"], "until": now + KEEP_PLACE}
 		proxy.remove_from_group(&"commander")
 		proxy.queue_free()
 	_peers.erase(peer)
@@ -345,6 +350,9 @@ func _on_peer_left(peer: int) -> void:
 	_send_full_to_all()
 	if run != null:
 		run.set_players(_heroes().size())
+		if proxy != null:
+			run.clear_table(proxy.slot)
+			run.count_votes(_heroes())
 
 
 func _watch_peer(peer: int, delta: float) -> void:
@@ -507,7 +515,6 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 	if run != null:
 		proxy.fell.connect(run.on_fell)
 		proxy.is_ready = kept.get("ready", false)
-		proxy.towers_placed = kept.get("towers", 0)
 	add_child(proxy)
 	_seen_anybody = true
 	_peers[peer]["slot"] = proxy.slot
@@ -519,7 +526,7 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 	if run != null:
 		run.set_players(_heroes().size())
 	transport.send(peer, CoopProtocol.welcome(proxy.slot, now, Time.get_unix_time_from_system() - now,
-			run_seed if run != null else 0))
+			run_seed if run != null else 0, map if run != null else &""))
 	_send_full_to_all()
 	if run != null:
 		_room_told = []
@@ -727,12 +734,14 @@ func _take_effect(hero: CoopHeroProxy, packet: Dictionary) -> void:
 		return
 	match packet["what"]:
 		CoopProtocol.Effect.SLOW:
-			# The two players' slows are kept apart, like those of two cards.
+			# The players' slows are kept apart, like those of two cards.
 			unit.apply_slow(minf(x, 0.95), seconds, damage_type, StringName("%s%d" % [packet["source"], hero.slot]))
 		CoopProtocol.Effect.WOUND:
-			unit.apply_wound(minf(x, 1.0), seconds)
+			# A player with a weaker card does not take the deeper wound of another away.
+			unit.apply_wound(maxf(minf(x, 1.0), unit.wound_pct if unit.wound_timer > 0.0 else 0.0), seconds)
 		CoopProtocol.Effect.BURN:
-			if damage_type != -1:
+			var is_weaker: bool = unit.burn_timer > 0.0 and unit.burn_source != hero and x / maxf(seconds, 0.01) < unit.burn_per_tick
+			if damage_type != -1 and not is_weaker:
 				unit.apply_burn(minf(x, STATS.sword_damage * SKILL_SWINGS_MAX), seconds, damage_type, hero)
 		CoopProtocol.Effect.STUN:
 			unit.apply_stun(x)
@@ -777,6 +786,11 @@ func _take_taunt(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	if unit.global_position.distance_to(hero.global_position) > STATS.battle_cry_radius + 2.0:
 		return
 	if run != null:
+		# As for one player, a cry does not move a unit that already follows one: the first to cry keeps it until
+		# the time is up, or until that player falls or goes.
+		if unit.taunted_by_player and is_instance_valid(unit.current_target) and unit.current_target != hero \
+				and unit._is_target_valid(unit.current_target):
+			return
 		unit.apply_commander_taunt(hero, clampf(packet["seconds"], 0.0, 10.0))
 		return
 	_forced[packet["id"]] = {"slot": hero.slot, "until": now + clampf(packet["seconds"], 0.0, 10.0)}
@@ -868,6 +882,7 @@ func _forget(id: int) -> void:
 	_units.erase(id)
 	_types.erase(id)
 	_trail.erase(id)
+	_acts.erase(id)
 	_forced.erase(id)
 	for slot in PLAYERS_MAX:
 		_last_hit.erase(Vector2i(slot, id))
@@ -1013,6 +1028,8 @@ func _send_full_to_all() -> void:
 
 
 func _send_full(peer: int) -> void:
+	# Told again to everybody: a player who has just come knows none of them.
+	_acts.clear()
 	_peers[peer]["full_at"] = now
 	_peers[peer]["wants_full"] = false
 	var names := {}
@@ -1027,8 +1044,21 @@ func _send_full(peer: int) -> void:
 		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
 
 
+## The pose, the move and the stage of each demon boss, whenever one of them changes.
+func _tell_acts() -> void:
+	for id: int in _units:
+		var boss := _units[id] as DemonBoss if is_instance_valid(_units[id]) else null
+		if boss == null:
+			continue
+		var act := [boss.pose, boss.move.id if boss.move != null else &"", boss.stage]
+		if _acts.get(id) != act:
+			_acts[id] = act
+			_send_event(CoopProtocol.show.bind(["act", id] + act))
+
+
 func _send_snapshots() -> void:
 	_send_losses()
+	_tell_acts()
 	var heroes: Array[Dictionary] = []
 	for hero in _heroes():
 		heroes.append(hero.pose())
@@ -1058,8 +1088,25 @@ func _pose_row(id: int) -> Dictionary:
 	var unit := _units[id]
 	var row := {"id": id, "pos": unit.global_position, "yaw": unit.rotation.y, "clip": 255, "phase": 1.0, "speed": 1.0,
 		"hp": unit.health.get_health_ratio(), "status": CoopPuppet.status_of(unit)}
+	if unit is DemonBoss:
+		var boss := unit as DemonBoss
+		row.merge({"pos": boss.global_position + Vector3.UP * boss.lift, "phase": boss.pose_wind, "speed": boss.pose_blow}, true)
+		return row
+	if unit is DemonEnemy:
+		row.merge(_act_of(unit as DemonEnemy), true)
+		return row
 	row.merge(clip_state(unit.anim_player, _clip_ids.get_or_add(_types[id], _index_clips(unit.anim_player))), true)
 	return row
+
+
+static func _act_of(unit: DemonEnemy) -> Dictionary:
+	if unit.is_blowing():
+		return {"clip": CoopProtocol.Act.BLOW, "phase": unit.blow_share()}
+	if unit.is_casting():
+		return {"clip": CoopProtocol.Act.CAST, "phase": clampf(1.0 - unit.cast_left / maxf(unit.demon().cast_time, 0.01), 0.0, 1.0)}
+	if unit.current_state == Enums.EnemyState.ATTACK and not unit.is_attacking_active:
+		return {"clip": CoopProtocol.Act.SWING, "phase": clampf(unit.attack_windup_timer / maxf(unit._get_attack_windup(), 0.05), 0.0, 1.0)}
+	return {"clip": CoopProtocol.Act.NONE, "phase": 0.0}
 
 
 static func _index_clips(player: AnimationPlayer) -> Dictionary:

@@ -140,6 +140,11 @@ func start_cast() -> void:
 	if is_casting() or _cast_rest_left > 0.0:
 		return
 	_leave_fight()
+	show_cast()
+
+
+## The channel and its bar, without the rest of it: a co-op client shows no more.
+func show_cast() -> void:
 	cast_left = maxf(demon().cast_time, 0.0)
 	_cast_bar = CAST_BAR.instantiate() as DemonCastBar
 	add_child(_cast_bar)

@@ -49,6 +49,22 @@ static func cone(from: Vector3, towards: Vector3, radius: float, arc: float) -> 
 	return area
 
 
+## As plain values, for the players of a co-op run, and back.
+func pack() -> Array:
+	return [shape, origin, way, reach, width, arc_deg]
+
+
+static func unpack(values: Array) -> DemonArea:
+	var area := DemonArea.new()
+	area.shape = values[0]
+	area.origin = values[1]
+	area.way = values[2]
+	area.reach = values[3]
+	area.width = values[4]
+	area.arc_deg = values[5]
+	return area
+
+
 ## Whether a body of that radius standing at the point is touched, seen from above.
 func touches(point: Vector3, radius: float) -> bool:
 	var to := Vector2(point.x - origin.x, point.z - origin.z)

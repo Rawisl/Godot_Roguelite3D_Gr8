@@ -181,11 +181,12 @@ static func build_player_config() -> RunConfig:
 	return config
 
 
-## The config both players and the server of a co-op run build from the same seed: no account goes into it, so
-## the two start alike.
-static func build_coop_config(run_seed: int) -> RunConfig:
+## The config every player and the server of a co-op run build from the same seed and map: no account goes into it,
+## so all start alike. The rules are a copy of the map's, because they grow with the players (CoopScaling).
+static func build_coop_config(run_seed: int, map: StringName = GameModeData.CAMPAIGN) -> RunConfig:
 	var config := RunConfig.create_default(run_seed, MetaUpgrades.get_run_modifiers({}))
-	config.mode = GameModeData.load_mode(GameModeData.COOP)
+	config.mode = GameModeData.load_mode(map).duplicate() as GameModeData
+	config.mode.has_survival_challenge = false
 	return config
 
 

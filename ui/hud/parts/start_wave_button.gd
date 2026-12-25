@@ -8,6 +8,7 @@ extends Button
 ## shakes the button and shows a note in the middle of the screen; a second press while it shows
 ## sends the wave. Any other press, or confirm_time, puts the note away.
 ## A toast also warns once when the PREP clock gets down to unused_toast_at with turns left.
+## In a co-op run a press is a vote: the button shows how many of the players here have given theirs.
 
 @export var icon_texture: Texture2D:
 	set(value):
@@ -21,6 +22,7 @@ extends Button
 ## PREP seconds left when the unused turns toast shows.
 @export var unused_toast_at := 10.0
 
+@onready var _votes: Label = %Votes
 @onready var _note: PanelContainer = %Note
 @onready var _note_text: Label = %Text
 
@@ -45,6 +47,8 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(2))
 	EventBus.next_wave_available_changed.connect(_on_next_wave_available_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)
+	EventBus.wave_votes_changed.connect(_on_votes_changed)
+	_votes.hide()
 	_refresh()
 
 ## A transaction dialog sends no signal, so the lock is checked every frame while the button shows.
@@ -81,7 +85,8 @@ func _request() -> void:
 	_sent = true
 	_refresh()
 	EventBus.next_wave_requested.emit()
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {})
+	if not CoopMode.is_client():
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {})
 
 func _lock_reason() -> StringName:
 	if _paused:
@@ -163,6 +168,13 @@ func _on_state_changed() -> void:
 func _on_next_wave_available_changed(available: bool) -> void:
 	_available = available
 	_sent = false
+	_refresh()
+
+## The server's count decides whether this player has voted: a vote that got lost can be given again.
+func _on_votes_changed(given: int, players: int, has_voted: bool) -> void:
+	_votes.text = "%d/%d" % [given, players]
+	_votes.visible = players > 1
+	_sent = has_voted
 	_refresh()
 
 func _on_pause_changed(is_paused: bool) -> void:

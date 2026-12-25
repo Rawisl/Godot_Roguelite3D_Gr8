@@ -1,7 +1,7 @@
 class_name CoopMode
 extends RefCounted
 ## Whether this process is in a co-op run, and on which side. The systems of a normal run ask it in the few
-## places where two players make a difference: time never stops or speeds up, nothing is written to the
+## places where several players make a difference: time never stops or speeds up, nothing is written to the
 ## account, and on a player's machine the waves, the Fortress and the towers only follow the server.
 
 enum Role { NONE, SERVER, CLIENT }
@@ -10,7 +10,7 @@ static var role := Role.NONE
 ## CLIENT: the CoopClient that carries this player's wishes to the server. SERVER: the CoopScenery that shows
 ## the units' effects on the clients.
 static var link: Node = null
-## CLIENT: which player this is, from 0. The two draw different cards out of the same run.
+## CLIENT: which player this is, from 0. Each draws other cards out of the same run.
 static var seat := 0
 
 
@@ -33,6 +33,24 @@ static func stop() -> void:
 	link = null
 	seat = 0
 	SaveManager.release()
+
+
+## The run is over and the line closed: its last film and the results are those of a normal run, which may stop
+## time. The account stays out of it until stop().
+static func finish() -> void:
+	role = Role.NONE
+	link = null
+
+
+## Client: whether this tower card can be drawn, or the other players have the last ones on their tables.
+static func may_draw(card: StringName) -> bool:
+	return not is_client() or not is_instance_valid(link) or bool(link.call(&"may_draw", card))
+
+
+## Server: something every player gets or sees on their own machine (CoopGuestRun.show).
+static func tell(what: Array) -> void:
+	if role == Role.SERVER and is_instance_valid(link):
+		link.emit_signal(&"shown", what)
 
 
 ## Server: an effect of enemy_move_fx, to be shown on the players' machines. A server draws nothing itself.

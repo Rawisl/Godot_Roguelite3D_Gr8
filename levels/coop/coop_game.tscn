@@ -26,6 +26,7 @@ theme_override_font_sizes/font_size = 20
 
 [node name="AllyArrow" type="Label" parent="CoopHud"]
 unique_name_in_owner = true
+visible = false
 offset_right = 48.0
 offset_bottom = 48.0
 theme_override_constants/outline_size = 8
@@ -46,25 +47,6 @@ offset_bottom = 290.0
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
-
-[node name="LeaveButton" type="Button" parent="CoopHud"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(320, 76)
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -160.0
-offset_top = 300.0
-offset_right = 160.0
-offset_bottom = 376.0
-grow_horizontal = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme = ExtResource("5_wood")
-theme_type_variation = &"ChestPlainSilver"
-theme_override_font_sizes/font_size = 28
-text = "coop.to_menu"
 
 [node name="Lobby" parent="CoopHud" instance=ExtResource("4_lobby")]
 unique_name_in_owner = true

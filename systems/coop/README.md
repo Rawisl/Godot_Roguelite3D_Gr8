@@ -1,6 +1,6 @@
-# Co-op 2 người
+# Co-op 2-5 người
 
-Hai người chơi chung một trận Trấn Môn Quan (30 wave) trên một server riêng. Server giữ quái, wave, trụ và thành. Mỗi máy giữ tướng, vàng, XP, thẻ và vũ khí của người chơi máy đó.
+Tối đa 5 người chơi chung một trận chiến dịch 30 wave trên một server riêng. Chủ phòng chọn một trong ba màn lúc tạo phòng. Server giữ quái, wave, trụ và thành. Mỗi máy giữ tướng, vàng, XP, thẻ và vũ khí của người chơi máy đó.
 
 Trận co-op không ghi gì vào tài khoản.
 
@@ -16,9 +16,9 @@ godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:87
 godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
 ```
 
-Cửa sổ thứ nhất bấm **Tạo phòng**, cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ; chủ phòng bấm **Bắt đầu** thì cùng vào trận. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì chọn chế độ **Hai người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
+Cửa sổ thứ nhất bấm **Tạo phòng**, chọn màn, bấm **Tạo phòng** lần nữa; cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ; chủ phòng bấm **Bắt đầu** thì cùng vào trận. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì chọn chế độ **Chơi cùng bạn**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
 
-Trong trận: mỗi người đặt một trụ, rồi cả hai gọi wave để bắt đầu. Từ wave 2, ai gọi cũng được. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc mở menu nhưng trận vẫn chạy: ai cũng có **Rời trận**, chỉ chủ phòng có **Bỏ cuộc**, kết thúc trận cho cả hai.
+Trong trận: ai cũng xây được từ lượt trụ chung. Bấm nút gọi wave là bỏ phiếu, nút hiện số phiếu trên tổng số người; đủ phiếu thì wave ra. Từ wave 2, wave vẫn tự ra khi hết giờ. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc mở menu nhưng trận vẫn chạy: ai cũng có **Rời trận**, chỉ chủ phòng có **Bỏ cuộc**, kết thúc trận cho cả đội.
 
 Đưa dịch vụ phòng lên máy chủ: xem `tools/coop_rooms/README.md`.
 
@@ -35,9 +35,9 @@ Mọi người vào chung một phòng. Hết người thì phòng tự mở tr�
 
 | Chuyện xảy ra | Phòng |
 |---|---|
-| Trận kết thúc, thua hoặc thắng | Hiện kết quả. Ai thoát thì về menu chính luôn; người cuối cùng thoát thì phòng đóng. Để quá 5 phút thì phòng tự đóng |
-| Cả hai bấm thoát giữa trận | Đóng ngay |
-| Một người thoát giữa trận | Người còn lại chơi tiếp, giữ độ khó hai người. Chỗ trống có người khác vào được |
+| Trận kết thúc, thua hoặc thắng | Mỗi máy chiếu phim kết thúc rồi hiện bảng tổng kết như chơi đơn, và rời phòng lúc đó. Người cuối rời thì phòng đóng |
+| Mọi người bấm thoát giữa trận | Đóng ngay |
+| Một người thoát giữa trận | Về thẳng menu chính. Những người còn lại chơi tiếp, giữ nguyên độ khó. Chỗ trống có người khác vào được |
 | Rớt mạng | Giữ chỗ 60 giây, tự vào lại. Hết hạn mà không còn ai thì đóng |
 
 Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng mã. Khách chơi được như người có tài khoản; người đã đăng nhập dùng tên tài khoản, nếu địa chỉ dịch vụ là `https://`.
@@ -46,21 +46,25 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 
 | Mục | Luật |
 |---|---|
-| Quái | Nhiều gấp 1,4 và trâu gấp 1,15 so với chơi đơn; boss trâu gấp 1,6 (`data/config/game_modes/coop.tres`) |
-| Vàng, XP, Mithril, thẻ, vũ khí | Riêng. Mỗi quái chết trả đủ cho cả hai |
-| Trụ | Mỗi người đặt một trụ. Thẻ nâng trụ của ai cũng tính |
+| Quái | Luật của màn, nhân thêm theo số người: máu, số lượng, sát thương, máu boss (`data/config/coop_scaling.tres`) |
+| Vàng, XP, Mithril, thẻ kỹ năng, vũ khí, rương | Riêng. Mỗi quái và mỗi boss trả đủ cho từng người |
+| Trụ | Lượt xây là của cả đội, ai xây cũng được |
+| Thẻ trụ | Chung một pool. Số lá mỗi loại bằng số cấp còn nâng được; lá đang nằm trên bàn của ai thì người khác không rút được. Thẻ không còn gì để nâng vẫn mua được: mất vàng và không có tác dụng |
+| Gọi wave | Cả đội cùng bỏ phiếu. Ai im lặng quá 15 giây thì không tính |
+| Battle Cry | Quái theo người hô trước, tới khi hết giờ hoặc người đó gục, vào thành hay rời trận |
+| Vết thương, thiêu đốt | Của người mạnh hơn được giữ |
 | Sửa thành khẩn cấp | Chung lượt và hồi chiêu; người bấm trả Mithril |
 | Sửa toàn bộ | Một lần mỗi wave cho cả đội |
-| Một người gục | Thành mất 2,5% máu |
+| Một người gục | Thành mất một phần giá của chơi đơn, chia theo số người |
 | Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ |
-| Độ khó | Trận đã bắt đầu với hai người thì giữ độ khó hai người tới hết. Người thứ hai vào giữa trận thì độ khó tăng lên |
+| Độ khó | Có thêm người vào giữa trận thì tăng lên. Có người rời thì không giảm |
 | Thời gian | Luôn x1. Mở menu không dừng trận |
 
 ## Tham số
 
-Server của một phòng: `--port`, `--bind`, `--code` (mã phòng khi không có dịch vụ phòng), `--seed`. Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật). `--room` là do dịch vụ phòng thêm vào.
+Server của một phòng: `--port`, `--bind`, `--code` (mã phòng khi không có dịch vụ phòng), `--seed`, `--map` (`campaign`, `cave`, `dark_point`). Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật). `--room` là do dịch vụ phòng thêm vào.
 
-Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`), hoặc `--connect=ws://...`, `--name`, `--code` để vào thẳng một phòng. Để thử: `--bot` (tự chơi), `--delay` (ms mỗi chiều), `--loss` (phần trăm mất gói), `--cut=N` (đứt mạng một lần sau N giây), `--shots=THƯMỤC` (chụp màn hình), `--out`.
+Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`), hoặc `--connect=ws://...`, `--name`, `--code` để vào thẳng một phòng. Để thử: `--bot` (tự chơi), `--party=N` (bot là chủ phòng bắt đầu khi đủ N người, mặc định 2), `--delay` (ms mỗi chiều), `--loss` (phần trăm mất gói), `--cut=N` (đứt mạng một lần sau N giây), `--shots=THƯMỤC` (chụp màn hình), `--out`.
 
 ## Code
 
@@ -70,6 +74,8 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_protocol.gd` | Gói tin. Đổi gói nào thì tăng `VERSION` |
 | `coop_transport.gd` | Đường truyền WebSocket. Đổi sang WebRTC thì chỉ sửa file này |
 | `coop_clock.gd` | Đồng hồ chung và độ trễ khi vẽ |
+| `coop_maps.gd` | Danh sách màn, dựng trận của từng màn |
+| `common/coop_scaling.gd` | Quái mạnh lên theo số người |
 | `coop_rooms.gd` | Hỏi dịch vụ phòng: danh sách, tạo, vào |
 | `ui/screens/coop_lobby.gd`, `coop_room_row.gd` | Panel tìm phòng |
 | `tools/coop_rooms/rooms.py` | Dịch vụ phòng: mỗi phòng một tiến trình Godot, kiểm vé, nối người chơi vào phòng |
@@ -97,7 +103,7 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
 - Hiệu ứng của thẻ bị động bên đồng đội.
-- Chỉ có map 1.
+- Màn 2 và 3: phần lớn đạn, xích, cổng và hiệu ứng riêng của boss chưa hiện trên máy người chơi. Vùng báo đỏ, dáng đánh và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
 
 ## Chưa chặn
 
@@ -107,6 +113,8 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
+- `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
+- `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.
 - `test_coop_ally_runner`: 32 kỹ năng của đồng đội, sát thương từ nơi khác, phòng chờ và chủ phòng.

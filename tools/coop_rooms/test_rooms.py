@@ -104,11 +104,24 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
         status, mine = await self.open("An")
         self.assertEqual(status, 200)
         rows = await self.listed()
-        self.assertEqual([(row["name"], row["players"], row["places"]) for row in rows], [("An", 1, 2)])
+        self.assertEqual([(row["name"], row["players"], row["places"]) for row in rows], [("An", 1, rooms.PLACES)])
         status, theirs = await self.join("Binh", room=rows[0]["id"])
         self.assertEqual(status, 200)
         self.assertNotEqual(mine["ticket"], theirs["ticket"])
         self.assertEqual((await self.listed())[0]["players"], 2)
+
+    async def test_a_room_keeps_the_map_it_was_opened_on(self):
+        _, mine = await self.open("An", map="cave")
+        self.assertEqual(mine["map"], "cave")
+        self.assertEqual([row["map"] for row in await self.listed()], ["cave"])
+        for wrong in ("no such map", 7, ["cave"], None):
+            self.assertEqual((await self.open("Binh", map=wrong))[1]["map"], rooms.MAPS[0])
+
+    async def test_the_game_knows_as_many_places_and_the_same_maps(self):
+        self.assertEqual(int(rooms.read_from_game("systems/coop/coop_server.gd", r"const PLAYERS_MAX := (\d+)")), rooms.PLACES)
+        named = rooms.read_from_game("systems/coop/coop_maps.gd", r"const ALL: Array\[StringName\] = \[([^\]]+)\]").split(",")
+        ids = [rooms.read_from_game("common/game_mode_data.gd", r'const %s := &"(\w+)"' % name.strip().split(".")[1]) for name in named]
+        self.assertEqual(tuple(ids), rooms.MAPS)
 
     async def test_private_room_is_hidden_and_opens_by_code_only(self):
         _, mine = await self.open("An", public=False)
@@ -123,6 +136,8 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
     async def test_two_at_once_for_the_last_place(self):
         await self.open("An")
         room = (await self.listed())[0]["id"]
+        for i in range(rooms.PLACES - 2):
+            self.assertEqual((await self.join("Early%d" % i, room=room))[0], 200)
         answers = await asyncio.gather(self.join("Binh", room=room), self.join("Chi", room=room))
         self.assertEqual(sorted(answer[0] for answer in answers), [200, 409])
         self.assertIn({"error": "FULL"}, [answer[1] for answer in answers])

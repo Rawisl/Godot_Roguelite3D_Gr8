@@ -1,12 +1,17 @@
 class_name CoopLobby
 extends MarginContainer
-## The way into a co-op run: the public rooms with a button to go in, a room of one's own (public or private), and
-## the code of a private one. A guest gives a name; a player who is signed in goes by the account's. The list looks again every few seconds while it is open. It only finds a place; the
-## fight itself is CoopClient's.
+## The way into a co-op run: the public rooms with a button to go in, a room of one's own (set up on the page of
+## CoopWaitingRoom), and the code of a private one. A guest gives a name; a player who is signed in goes by the
+## account's. The list looks again every few seconds while it is open. It only finds a place; the fight itself is
+## CoopClient's.
 
-## A place in a room: what CoopRooms says of it, {ticket, code, name, public}.
+## A place in a room: what CoopRooms says of it, {ticket, code, name, public, map}.
 signal place_found(place: Dictionary)
 signal closed
+## This player wants a room of their own.
+signal create_wanted
+## What the page says now, and whether a call for a place is out: for the page on which a room is set up.
+signal said(text: String, is_asking: bool)
 
 const ROW_SCENE := preload("res://ui/screens/coop_room_row.tscn")
 const ERRORS := {
@@ -28,9 +33,6 @@ const CODE_LENGTH := 6
 @onready var _name: LineEdit = %PlayerName
 @onready var _shade: Control = %Shade
 @onready var _behind: Control = %Margin
-@onready var _create_box: Control = %CreateBox
-@onready var _public: Button = %Public
-@onready var _private: Button = %Private
 @onready var _code_box: Control = %CodeBox
 @onready var _code: LineEdit = %Code
 @onready var _code_go: Button = %CodeGo
@@ -53,15 +55,14 @@ var _web_fields: WebTextFields
 
 
 func _ready() -> void:
-	_create.pressed.connect(_open_box.bind(_create_box, _public))
+	_create.pressed.connect(func() -> void:
+		if can_play():
+			create_wanted.emit())
 	_by_code.pressed.connect(_open_box.bind(_code_box, _code))
 	_name.text = _last_name if _last_name != "" or not AuthService.is_signed_in() else AuthService.display_name
 	_name.placeholder_text = tr(&"coop.default_name")
 	_name.text_changed.connect(func(text: String) -> void: _last_name = text)
 	_back.pressed.connect(func() -> void: closed.emit())
-	_public.pressed.connect(_ask.bind(func() -> Dictionary: return await rooms.open(true, _player_name()), &"coop.opening"))
-	_private.pressed.connect(_ask.bind(func() -> Dictionary: return await rooms.open(false, _player_name()), &"coop.opening"))
-	%CreateCancel.pressed.connect(close_box)
 	%CodeCancel.pressed.connect(close_box)
 	_code_go.pressed.connect(_go_by_code)
 	_code.text_submitted.connect(_go_by_code.unbind(1))
@@ -138,9 +139,6 @@ func _refresh() -> void:
 	_create.disabled = not can_play() or not _has_room_left
 	_create.text = tr(&"coop.create" if _has_room_left or not _heard else &"coop.create_busy")
 	_by_code.disabled = not can_play()
-	_public.disabled = _asking
-	_private.disabled = _asking
-	%CreateCancel.disabled = _asking
 	%CodeCancel.disabled = _asking
 	_code_go.disabled = _asking or _code.text.length() < CODE_LENGTH
 	_name_row.visible = not (_knows_accounts and rooms.uses_account())
@@ -149,6 +147,11 @@ func _refresh() -> void:
 ## Whether this player could go into a room now.
 func can_play() -> bool:
 	return _heard and _same_version and not _asking
+
+
+## Opens a room of one's own.
+func open_room(map: StringName, is_public: bool) -> void:
+	_ask(func() -> Dictionary: return await rooms.open(is_public, _player_name(), map), &"coop.opening")
 
 
 func _player_name() -> String:
@@ -182,15 +185,14 @@ func say(text: String) -> void:
 func _say(text: String) -> void:
 	_message.text = text
 	_code_error.text = text
-	%CreateError.text = text
+	said.emit(text, _asking)
 
 
-#region The two boxes
+#region The box for a code
 func _open_box(box: Control, first: Control) -> void:
 	if not can_play():
 		return
 	_say("")
-	_create_box.visible = box == _create_box
 	_code_box.visible = box == _code_box
 	_shade.show()
 	# The keys stay in the box.
@@ -204,10 +206,9 @@ func _open_box(box: Control, first: Control) -> void:
 func close_box() -> void:
 	if not _shade.visible or _asking:
 		return
-	var from := _create if _create_box.visible else _by_code
 	_shade.hide()
 	_behind.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-	from.grab_focus()
+	_by_code.grab_focus()
 
 
 ## Esc: closes the open box first. False when there is nothing left to close here.

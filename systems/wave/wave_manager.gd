@@ -1120,6 +1120,7 @@ func _pay_cycle_bonus(seconds_left: float, boss_wave: int) -> void:
 	var rs := _get_run_state()
 	if rs != null and mithril > 0:
 		rs.add_mithril(mithril)
+	CoopMode.tell(["bonus", gold, mithril])
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.cycle_bonus",
 			{"gold": gold, "mithril": mithril, "seconds": floori(seconds_left)})
 
@@ -2403,6 +2404,11 @@ func rebuild_first_wave() -> void:
 	_send_wave_preview()
 
 
+## Whether the next wave can be called now.
+func can_call_next_wave() -> bool:
+	return _next_wave_available and not _waiting_victory_continue
+
+
 ## Co-op client: what the server's wave manager stands at. The signals it sends come on their own, but
 ## whether a wave can be called was said before anybody was in the room, so that is told again here.
 func follow(state: Dictionary) -> void:
@@ -2411,6 +2417,10 @@ func follow(state: Dictionary) -> void:
 	enemies_alive = state["alive"]
 	total_wave_enemies = state["total"]
 	wave_state = state["state"]
+	if int(state["started"]) > _latest_started_wave:
+		# As _mark_wave_started: each boss pays this player, not only the first.
+		_boss_defeated_this_wave = false
+		_boss_enraged_this_wave = false
 	_latest_started_wave = state["started"]
 	_clock = state["clock"]
 	_early_called_for = state["early"]
@@ -2501,6 +2511,11 @@ func spawn_challenge_unit(scene: PackedScene, hp_factor: float, damage_factor: f
 		add_child(enemy)
 	EventBus.enemy_spawned.emit(enemy)
 	return enemy
+
+
+## The film of a won run, for a co-op player: there the server ends the run and shows nothing.
+func play_winning_film() -> void:
+	await _play_winning_outro()
 
 
 ## The scene of a unit type chosen at random for the challenge.

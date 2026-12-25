@@ -85,7 +85,9 @@ func _run_the_run() -> void:
 			return
 	# By the button, so a run cannot go on for a bot where it would not for a player.
 	var button := client.run.find_child("StartWaveButton", true, false) as StartWaveButton
-	if client.run.waves.wave_state == Enums.WaveState.PREP and button != null and button.is_visible_in_tree() and not button.disabled:
+	# During a wave it only goes along when another player has voted for the next one.
+	var is_wanted: bool = client.run.waves.wave_state == Enums.WaveState.PREP or not (client.run.world.get("ready", []) as Array).is_empty()
+	if is_wanted and button != null and button.is_visible_in_tree() and not button.disabled:
 		button.pressed.emit()
 	if _offer.is_empty():
 		EventBus.reward_offer_requested.emit()

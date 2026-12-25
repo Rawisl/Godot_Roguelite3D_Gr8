@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 5
+const VERSION := 6
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -35,13 +35,40 @@ const HERO_DEAD := 2
 const HERO_AWAY := 4
 const HERO_UNTOUCHABLE := 8
 
-## Units on the wire: index into this list.
+## Units on the wire: index into this list. Whatever is missing here fights on the server unseen.
 const UNIT_SCENES: Array[String] = [
 	"res://entities/enemy/grunt.tscn", "res://entities/enemy/archer.tscn", "res://entities/enemy/brute.tscn",
 	"res://entities/enemy/sniper.tscn", "res://entities/enemy/rider.tscn", "res://entities/enemy/assassin.tscn",
 	"res://entities/enemy/suicide_squad.tscn", "res://entities/enemy/captain.tscn", "res://entities/enemy/knight.tscn",
 	"res://entities/enemy/undead.tscn", "res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn",
 	"res://entities/enemy/necromancer/necromancer.tscn", "res://entities/enemy/stakes/siege_stake.tscn",
+	# The cave.
+	"res://levels/cave/enemies/units/miner.tscn", "res://levels/cave/enemies/units/frost_archer.tscn",
+	"res://levels/cave/enemies/units/bomber.tscn", "res://levels/cave/enemies/units/jade_guard.tscn",
+	"res://levels/cave/enemies/units/spider.tscn", "res://levels/cave/enemies/units/slime.tscn",
+	"res://levels/cave/enemies/units/slime_medium.tscn", "res://levels/cave/enemies/units/slime_small.tscn",
+	"res://levels/cave/enemies/units/ice_bones.tscn", "res://levels/cave/enemies/units/fallen_barbarian.tscn",
+	"res://levels/cave/enemies/units/bat.tscn", "res://levels/cave/enemies/units/spider_rider.tscn",
+	"res://levels/cave/enemies/units/haunted_armour.tscn", "res://levels/cave/enemies/units/frost_mage.tscn",
+	"res://levels/cave/enemies/units/snow_troll.tscn", "res://levels/cave/enemies/units/ice_giant.tscn",
+	"res://levels/cave/enemies/units/ice_golem.tscn", "res://levels/cave/enemies/units/cave_jailer.tscn",
+	"res://levels/cave/enemies/units/cave_shield.tscn", "res://levels/cave/enemies/units/cave_priest.tscn",
+	"res://levels/cave/enemies/units/cave_crystal.tscn", "res://levels/cave/enemies/units/cave_abyss.tscn",
+	"res://levels/cave/enemies/cave_anchor.tscn", "res://levels/cave/brood.tscn",
+	# The dark point.
+	"res://entities/enemy/demon/offerling.tscn", "res://entities/enemy/demon/life_trader.tscn",
+	"res://entities/enemy/demon/meteor_caller.tscn", "res://entities/enemy/demon/living_furnace.tscn",
+	"res://entities/enemy/demon/portal_warden.tscn", "res://entities/enemy/demon/corpse_pile.tscn",
+	"res://entities/enemy/demon/ward_bearer.tscn", "res://entities/enemy/demon/mana_leech.tscn",
+	"res://entities/enemy/demon/blade_breaker.tscn", "res://entities/enemy/demon/pillar_stalker.tscn",
+	"res://entities/enemy/demon/pile_giant.tscn", "res://entities/enemy/demon/living_altar.tscn",
+	"res://entities/enemy/demon/boss/black_dragon/black_dragon.tscn", "res://entities/enemy/demon/boss/brood_queen/brood_queen.tscn",
+	"res://entities/enemy/demon/boss/brood_queen/dragon_egg.tscn", "res://entities/enemy/demon/boss/brood_queen/dragon_whelp.tscn",
+	"res://entities/enemy/demon/boss/abyss_duelist/abyss_duelist.tscn", "res://entities/enemy/demon/boss/abyss_duelist/planted_sword.tscn",
+	"res://entities/enemy/demon/boss/shadow_dragon/shadow_dragon.tscn", "res://entities/enemy/demon/boss/shadow_dragon/shadow_double.tscn",
+	"res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn",
+	"res://entities/enemy/demon/boss/sacrifice_hierophant/ring_offerling.tscn", "res://entities/enemy/demon/boss/chained_dragon/chained_dragon.tscn",
+	"res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn",
 ]
 
 ## Weapons in a player's hand, by their place in this list.
@@ -70,7 +97,7 @@ enum Ask {
 	## number: the share of its max HP the Fortress gets back; 1 is the shop's full repair.
 	REPAIR,
 	RESTORE_TOWERS,
-	## text: card id, number: its level now.
+	## text: card id. The player has paid for it.
 	TOWER_CARD,
 	## number: 0 come here, 1 help me, 2 back to the wall.
 	CALL,
@@ -81,8 +108,10 @@ enum Ask {
 	CUT,
 	## The owner of the room: everybody in it goes into the run.
 	BEGIN,
-	## The owner of the room: the run ends for both.
+	## The owner of the room: the run ends for everybody.
 	ABANDON,
+	## number: the tower cards that lie on this player's table now, one bit each by their place in TowerCards.ALL.
+	TABLE,
 }
 
 ## What a unit does to a commander besides damage.
@@ -90,6 +119,10 @@ enum Grip { STUN, SLOW, PULL, STRONG_PULL }
 
 ## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name.
 enum Effect { SLOW, WOUND, BURN, STUN, FREEZE, PUSH, SLIDE, PULL, KNOCK }
+
+## What a demon does, in place of the clip it does not have; how far it is into it goes as the phase. A boss tells the
+## name of its pose by itself (CoopServer._tell_acts), with the phase for its wind-up and the speed for its blow.
+enum Act { NONE, BLOW, CAST, SWING }
 
 ## What shows on a unit, in the status byte of a snapshot.
 const UNIT_SLOWED := 1
@@ -200,12 +233,13 @@ static func leave() -> PackedByteArray:
 
 #region Server to client
 ## run_seed is 0 for the practice fight, which has no run around it.
-static func welcome(slot: int, now: float, unix_zero: float, run_seed := 0) -> PackedByteArray:
+static func welcome(slot: int, now: float, unix_zero: float, run_seed := 0, map := "") -> PackedByteArray:
 	var w := _start(Kind.WELCOME)
 	w.put_u8(slot)
 	w.put_u32(run_seed)
 	w.put_float(now)
 	w.put_double(unix_zero)
+	w.put_utf8_string(map.left(NAME_MAX))
 	return w.data_array
 
 
@@ -466,6 +500,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["seed"] = r.u32()
 			out["now"] = r.number()
 			out["unix_zero"] = r.wide_number()
+			out["map"] = StringName(r.text(NAME_MAX))
 		Kind.REJECT:
 			out["reason"] = r.u8()
 		Kind.PONG:

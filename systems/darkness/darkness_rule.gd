@@ -28,9 +28,9 @@ const MAX_LIGHTS := 16
 var _lit := false
 var _zones: Array[LightZone] = []
 var _veils: Array[DarkVeil] = []
-var _commander: Node3D
+## Light of each commander, by its instance id; in a co-op run the other players carry one too.
+var _hero_lights: Dictionary[int, LightZone] = {}
 var _strength := 1.0
-var _commander_zone: LightZone
 ## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
 var _dim_left := 0.0
 var _dim_to := 0.0
@@ -84,12 +84,24 @@ func dim_commander(light_radius: float, seconds: float) -> void:
 
 
 func _tick_dim(delta: float) -> void:
-	if _lit or not is_instance_valid(_commander_zone):
+	if _lit:
 		return
 	_dim_left = maxf(0.0, _dim_left - delta)
 	var wanted := minf(_dim_to, data.commander_light) if _dim_left > 0.0 else data.commander_light
-	if not is_equal_approx(_commander_zone.radius, wanted):
-		_commander_zone.resize(move_toward(_commander_zone.radius, wanted, dim_speed * delta))
+	for zone: LightZone in _hero_lights.values():
+		if not is_equal_approx(zone.radius, wanted):
+			zone.resize(move_toward(zone.radius, wanted, dim_speed * delta))
+
+
+func _light_heroes() -> void:
+	for id: int in _hero_lights.keys():
+		if not is_instance_id_valid(id) or not is_instance_valid(_hero_lights[id]):
+			_hero_lights.erase(id)
+	if _lit:
+		return
+	for hero: Node3D in Heroes.all(get_tree()) + get_tree().get_nodes_in_group(SkillActor.SHOWN):
+		if not _hero_lights.has(hero.get_instance_id()):
+			_hero_lights[hero.get_instance_id()] = _add_light(hero, data.commander_light)
 
 
 ## Lifts the dark for good: every unit shows, and nothing is checked from here on.
@@ -115,10 +127,7 @@ func _add_light(source: Node3D, light_radius: float) -> LightZone:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_commander):
-		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
-		if _commander != null:
-			_commander_zone = _add_light(_commander, data.commander_light)
+	_light_heroes()
 	_tick_dim(delta)
 	if _lit:
 		_strength = move_toward(_strength, 0.0, delta / maxf(lift_seconds, 0.01))

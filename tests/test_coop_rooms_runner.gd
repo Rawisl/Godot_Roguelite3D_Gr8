@@ -102,9 +102,18 @@ func test_closing() -> void:
 	assert_true(a.is_in and await _until(func() -> bool: return a.names() == ["AnBinh"]), "a name has no line breaks (%s)" % [a.names()])
 	var b := await _guest(here, 22)
 	assert_true(b.is_in, "a second player comes in")
+	var more: Array = []
+	for i in CoopServer.PLAYERS_MAX - 2:
+		more.append(await _guest(here, 100 + i))
+	assert_true(more.all(func(each: Node) -> bool: return each.is_in), "and as many as there are places")
 	var c := await _guest(here, 33)
-	assert_true(c.refused == CoopProtocol.Reject.FULL, "a third does not")
+	assert_true(c.refused == CoopProtocol.Reject.FULL, "one more does not")
 	c.queue_free()
+	for each: Node in more:
+		each.close_with(CoopProtocol.leave())
+	await _until(func() -> bool: return server._heroes().size() == 2)
+	for each: Node in more:
+		each.queue_free()
 
 	var hero := server._heroes()[0]
 	var pose := {"pos": server._middle, "velocity": Vector3.ZERO, "yaw": 0.0, "clip": 0, "phase": 0.0, "hp": 100, "max_hp": 100, "flags": 0,
@@ -213,7 +222,6 @@ func test_service() -> void:
 
 	var place_b := await b.join(seen["rooms"][0]["id"], "Binh")
 	assert_true(place_b["ok"], "a click on the listed room gives a place")
-	assert_true((await _rooms_of("e").join(seen["rooms"][0]["id"]))["error"] == &"FULL", "and then it is full, also before they are in")
 
 	var line_a := await _guest(a.play_url(shared["ticket"]), 0, "Impostor")
 	var line_b := await _guest(b.play_url(place_b["data"]["ticket"]), 0, "Impostor")
@@ -227,6 +235,9 @@ func test_service() -> void:
 
 	var place_e := await _rooms_of("e").join_by_code(hidden["code"].to_lower(), "Em")
 	assert_true(place_e["ok"], "the code opens the private room")
+	for i in CoopServer.PLAYERS_MAX - 2:
+		await _rooms_of("more%d" % i).join_by_code(hidden["code"])
+	assert_true((await _rooms_of("late").join_by_code(hidden["code"]))["error"] == &"FULL", "and then it is full, also before they are in")
 	var line_c := await _guest(c.play_url(hidden["ticket"]))
 	assert_true(line_c.is_in, "and it runs next to the other")
 

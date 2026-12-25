@@ -9,6 +9,7 @@ signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int, is_boss: bool)
 signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled
 signal next_wave_requested  # UI -> Wave: spawn the next wave now
+signal wave_votes_changed(given: int, players: int, has_voted: bool)  # CoopGuestRun -> UI: votes for the next wave in a co-op run
 signal next_wave_available_changed(available: bool)  # Wave -> UI: show or hide the next wave button
 signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in the warning window, never for a wave called early
 signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name

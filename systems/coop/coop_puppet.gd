@@ -10,6 +10,8 @@ const HOLD_HP := 0.5
 const CLIP_BLEND := 0.1
 ## A clip this far from where the server has it, as a share of its length, is moved there.
 const PHASE_SLACK := 0.2
+## Metres a second a demon's model walks at most: a leap or a jump of the line is no walk.
+const WALK_MAX := 12.0
 ## Effects a boss shrugs off.
 const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
 	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK]
@@ -54,6 +56,8 @@ static func clip_names(player: AnimationPlayer) -> PackedStringArray:
 func _physics_process(delta: float) -> void:
 	_hold_left = maxf(0.0, _hold_left - delta)
 	_stun_rest = maxf(0.0, _stun_rest - delta)
+	if enemy is DemonBoss and (enemy as DemonBoss).move != null:
+		(enemy as DemonBoss).move_time += delta
 	if _taunt_left > 0.0:
 		_taunt_left -= delta
 		if _taunt_left <= 0.0:
@@ -62,15 +66,68 @@ func _physics_process(delta: float) -> void:
 
 ## Puts the unit where it was at the shown moment.
 func show(pos: Vector3, yaw: float, state: Dictionary) -> void:
+	var before := enemy.global_position
 	enemy.global_position = pos
 	enemy.rotation.y = yaw
-	show_clip(enemy.anim_player, _clips, state["clip"], state["phase"])
-	_show_clip_speed(state["speed"])
+	if enemy is DemonBoss:
+		var boss := enemy as DemonBoss
+		# The body stays on the ground, where the sword reaches it; the model alone flies.
+		boss.lift = maxf(0.0, pos.y)
+		boss.global_position.y = 0.0
+		boss.pose_wind = state["phase"]
+		boss.pose_blow = state["speed"]
+		_walk(before)
+	elif enemy is DemonEnemy:
+		_show_act(enemy as DemonEnemy, state["clip"], state["phase"])
+		_walk(before)
+	else:
+		show_clip(enemy.anim_player, _clips, state["clip"], state["phase"])
+		_show_clip_speed(state["speed"])
 	if int(state["status"]) != _status:
 		_show_status(state["status"])
 	var wanted := maxi(1, roundi(float(state["hp"]) * enemy.health.max_hp))
 	if wanted != enemy.health.hp and (_hold_left <= 0.0 or wanted < enemy.health.hp):
 		enemy.health.restore_state(wanted, enemy.health.max_hp, 0.0)
+
+
+## A demon has no clips: its model walks by the unit's speed over the ground...
+func _walk(from: Vector3) -> void:
+	var delta := get_physics_process_delta_time()
+	var way := (enemy.global_position - from) / maxf(delta, 0.001)
+	way.y = 0.0
+	enemy.velocity = enemy.velocity.lerp(way.limit_length(WALK_MAX), 0.25)
+
+
+## ...and strikes by the clocks of its blow, its channel and its swing.
+func _show_act(demon: DemonEnemy, act: int, share: float) -> void:
+	demon.blow_left = (1.0 - share) * maxf(demon.demon().blow_windup, 0.01) if act == CoopProtocol.Act.BLOW else -1.0
+	if act == CoopProtocol.Act.CAST:
+		if not demon.is_casting():
+			demon.show_cast()
+		demon.cast_left = (1.0 - share) * maxf(demon.demon().cast_time, 0.01)
+		demon._cast_bar.show_progress(share)
+	elif demon.is_casting():
+		demon._close_cast()
+	demon.current_state = Enums.EnemyState.ATTACK if act == CoopProtocol.Act.SWING else Enums.EnemyState.ADVANCE
+	demon.is_attacking_active = false
+	demon.attack_windup_timer = share * demon._get_attack_windup() if act == CoopProtocol.Act.SWING else 0.0
+
+
+## What a demon boss is at now, as its model asks for it.
+func act(pose: StringName, move_id: StringName, stage: int) -> void:
+	var boss := enemy as DemonBoss
+	if boss == null:
+		return
+	boss.pose = pose
+	var move := boss.boss().find_move(move_id) if move_id != &"" else null
+	if move != boss.move:
+		boss.move = move
+		boss.move_time = 0.0
+		if move != null:
+			boss.move_started.emit(move_id)
+	if stage != boss.stage:
+		boss.stage = stage
+		boss.stage_changed.emit(stage)
 
 
 ## The server holds a clip still at speed 0, as in the wind-up of a dash. A clip that stands still without that is

@@ -1,7 +1,7 @@
 class_name CoopClient
 extends Node3D
 ## Co-op as a player runs it: this player's own commander in a real run (CoopGuestRun) or on the practice
-## ground, the other player as a CoopAlly and the server's units as puppets. Units are shown a little in the past
+## ground, the other players as CoopAllies and the server's units as puppets. Units are shown a little in the past
 ## (CoopClock.render_time), and swings and shots at this commander are judged at the moment they are
 ## seen here, against where the commander stands now. See systems/coop/README.md.
 ##
@@ -9,6 +9,7 @@ extends Node3D
 ## room without one: --connect=ws://host:port  --name=A  --code=ROOM  --bot  --delay=MS (each way)  --loss=PERCENT
 ## --out=PATH (write what was measured as JSON when the server ends the fight, then quit)
 ## --cut=SECONDS (for tests: the line breaks once, that long into the fight)
+## --party=N (with --bot: it starts the run of its room once so many are in, two by default)
 ## --shots=FOLDER (with --bot: a picture of the screen every few seconds)
 
 signal state_changed
@@ -16,8 +17,9 @@ signal state_changed
 signal entering
 
 ## WAITING: in the room, until its owner lets everybody into the run. BROKEN: the line of a run broke; the run waits
-## here while the client tries to get back in.
-enum State { IDLE, CONNECTING, WAITING, PLAYING, LOST, BROKEN }
+## here while the client tries to get back in. OVER: the run has ended or this player has left it; the line is closed
+## and what is on screen stays only until the next scene.
+enum State { IDLE, CONNECTING, WAITING, PLAYING, LOST, BROKEN, OVER }
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const ARROW := preload("res://entities/projectile/enemy_projectile.tscn")
@@ -64,14 +66,18 @@ var owner_slot := -1
 var is_owner: bool:
 	get: return slot >= 0 and slot == owner_slot
 var _seed := 0
+## The map of the room (CoopMaps.ALL).
+var map: StringName = CoopMaps.ALL[0]
 var _is_entering := false
 var commander: CharacterBody3D
-var ally: CoopAlly
+## The other players who are in, by slot.
+var allies: Dictionary[int, CoopAlly] = {}
 var names := {}
 var kills := {}
 var units: Dictionary[int, CoopPuppet] = {}
 var out_path := ""
 var is_bot := false
+var bot_party := 2
 var shots_path := ""
 var _cut_at := -1.0
 
@@ -110,7 +116,7 @@ func _ready() -> void:
 	transport.closed.connect(_on_closed)
 	transport.packet_received.connect(func(_peer: int, bytes: PackedByteArray) -> void: _on_packet(bytes))
 	# Loaded while the player types, so joining does not stall on it.
-	ResourceLoader.load_threaded_request(CoopGuestRun.RUN_SCENE, "PackedScene")
+	ResourceLoader.load_threaded_request(CoopMaps.RUN_SCENE, "PackedScene")
 	EventBus.commander_revived.connect(_on_revived)
 	EventBus.commander_died.connect(func() -> void: stats["falls"] += 1)
 	var url := ""
@@ -123,6 +129,7 @@ func _ready() -> void:
 			"name": player_name = value
 			"code": room_code = value
 			"bot": is_bot = true
+			"party": bot_party = clampi(int(value), 1, CoopServer.PLAYERS_MAX)
 			"delay": transport.fake_delay = maxf(0.0, float(value)) / 1000.0
 			"loss": transport.fake_loss = clampf(float(value) / 100.0, 0.0, 0.5)
 			"out": out_path = value
@@ -179,14 +186,15 @@ func _open_run(run_seed: int) -> void:
 	run.scenery.unit_of = _relay.unit_of
 	add_child(run)
 	GameState.current = GameState.AppState.RUN
-	run.open(self, slot, run_seed)
-	run.over.connect(_on_run_over)
-	run.ally_cast.connect(func(skill_id: StringName, level: int, high: bool) -> void:
-		if ally != null and not ally.is_away:
-			ally.fx.cast(skill_id, level, high))
-	run.ally_cut.connect(func(skill_id: StringName, is_release: bool) -> void:
-		if ally != null:
-			ally.fx.cut(skill_id, is_release))
+	run.open(self, slot, run_seed, map)
+	# Once everybody has heard that the run ended.
+	run.over.connect(_on_run_over, CONNECT_DEFERRED)
+	run.ally_cast.connect(func(from: int, skill_id: StringName, level: int, high: bool) -> void:
+		if allies.has(from) and not allies[from].is_away:
+			allies[from].fx.cast(skill_id, level, high))
+	run.ally_cut.connect(func(from: int, skill_id: StringName, is_release: bool) -> void:
+		if allies.has(from):
+			allies[from].fx.cut(skill_id, is_release))
 	commander = run.commander
 
 
@@ -198,7 +206,7 @@ func _exit_tree() -> void:
 
 ## Esc on the way in (ScreenManager asks the scene). False leaves the key to the run.
 func go_back() -> bool:
-	if state == State.PLAYING or state == State.BROKEN:
+	if state in [State.PLAYING, State.BROKEN, State.OVER]:
 		return false
 	if state == State.WAITING:
 		leave()
@@ -213,26 +221,50 @@ func begin() -> void:
 		ask(CoopProtocol.Ask.BEGIN, 0.0, &"", &"")
 
 
-## The owner gives the run up, for both.
+## Whether a tower card is still in the pool the players share (CoopMode.may_draw).
+func may_draw(card: StringName) -> bool:
+	return run == null or run.may_draw(card)
+
+
+## The owner gives the run up, for everybody.
 func abandon() -> void:
 	if state == State.PLAYING and is_owner:
 		ask(CoopProtocol.Ask.ABANDON, 0.0, &"", &"")
 
 
-## Leaves whatever room this is in for the main menu.
+## Leaves whatever room this is in for the main menu. Out of a run nothing else comes on screen: it stands as it is
+## until the menu is there.
 func to_menu() -> void:
 	if ScreenManager.is_fading():
 		return
-	leave()
+	if run != null:
+		_close_run()
+		run.process_mode = PROCESS_MODE_DISABLED
+		GameState.current = GameState.AppState.MAIN_MENU
+	else:
+		leave()
 	ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 
 
-## The run stays on screen under the notice; the way out is the player's.
-func _on_run_over(end_type: StringName) -> void:
+## From here on it is a run like any other: the film of its end, then the results.
+func _on_run_over(end_type: StringName, summary: Dictionary) -> void:
+	if out_path != "":
+		return
+	_close_run()
+	summary["coop"] = true
+	if end_type == GameState.VICTORY:
+		await run.waves.play_winning_film()
+	GameState.finish_run(end_type, summary)
+
+
+## The place in the room is given up and the server is no longer followed; the world stays as it was last seen.
+func _close_run() -> void:
 	GameState.resume()
-	problem = tr("coop.won") if end_type == GameState.VICTORY \
-			else tr("coop.given_up" if end_type == &"ABANDONED" else "coop.lost_run").format({"wave": run.waves.current_wave})
-	state_changed.emit()
+	transport.close_with(CoopProtocol.leave())
+	# Nobody tells it what to do any more, and it must not start waves of its own.
+	run.waves.process_mode = PROCESS_MODE_DISABLED
+	CoopMode.finish()
+	_set_state(State.OVER)
 
 
 func _set_state(new_state: State) -> void:
@@ -251,9 +283,7 @@ func _lose(why: String) -> void:
 
 
 func _on_closed() -> void:
-	if run != null and problem != "":
-		# The run is over and the room starts anew: back to the door, with how it ended.
-		_lose(problem)
+	if state == State.OVER:
 		return
 	if run != null and (state == State.PLAYING or state == State.BROKEN):
 		_break_off()
@@ -302,9 +332,9 @@ func _forget_fight() -> void:
 	_pings = 0
 	_quiet = 0.0
 	_shown = -1.0
-	if ally != null:
+	for ally: CoopAlly in allies.values():
 		ally.queue_free()
-		ally = null
+	allies.clear()
 
 
 func _clear() -> void:
@@ -354,12 +384,14 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if run != null and run.run_seed == packet["seed"] and slot == packet["slot"]:
 				clock.start(packet["now"])
 				_set_state(State.PLAYING)
+				run.lay_table_again()
 				return
 			if run != null:
 				_lose(tr("coop.lost_place"))
 				return
 			slot = packet["slot"]
 			_seed = packet["seed"]
+			map = CoopMaps.clean(packet["map"])
 			clock.start(packet["now"])
 			if _seed != 0:
 				_set_state(State.WAITING)
@@ -388,7 +420,7 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		CoopProtocol.Kind.FULL:
 			_last_seq = packet["seq"]
 			names = packet["names"]
-			_meet_ally()
+			_meet_allies()
 			_events.append(packet)
 		CoopProtocol.Kind.WORLD:
 			if run != null:
@@ -415,7 +447,7 @@ func _enter_run() -> void:
 	_last_seq = -1
 	_quiet = 0.0
 	_set_state(State.PLAYING)
-	_meet_ally()
+	_meet_allies()
 	transport.send(CoopTransport.SERVER, CoopProtocol.resync())
 
 
@@ -464,7 +496,7 @@ func _send_pose() -> void:
 #endregion
 
 
-#region The local commander and the other one
+#region The local commander and the others
 func _spawn_commander() -> void:
 	commander = COMMANDER.instantiate() as CharacterBody3D
 	commander.position = _middle + Vector3(0.0, 0.0, -1.5 if slot == 0 else 1.5)
@@ -493,16 +525,19 @@ func _on_revived() -> void:
 	commander.global_position = _middle
 
 
-func _meet_ally() -> void:
-	var other := names.keys().filter(func(s: int) -> bool: return s != slot)
-	if other.is_empty():
-		if ally != null:
-			ally.queue_free()
-			ally = null
-	elif ally == null and commander != null:
-		ally = CoopAlly.new()
-		add_child(ally)
-		ally.setup(other[0], names[other[0]])
+## One fox for each of the others who are in. Somebody new in a place that was free a moment ago gets a new one.
+func _meet_allies() -> void:
+	for other: int in allies.keys():
+		if not names.has(other) or allies[other].player_name != names[other]:
+			allies[other].queue_free()
+			allies.erase(other)
+	if commander != null:
+		for other: int in names:
+			if other != slot and not allies.has(other):
+				var ally := CoopAlly.new()
+				add_child(ally)
+				ally.setup(other, names[other])
+				allies[other] = ally
 	state_changed.emit()
 #endregion
 
@@ -524,7 +559,7 @@ func _physics_process(delta: float) -> void:
 		_pings += 1
 		transport.send(CoopTransport.SERVER, CoopProtocol.ping(int(CoopClock.real_now() * 1000000.0)))
 	if state == State.WAITING:
-		if is_bot and names.size() == 2:
+		if is_bot and names.size() >= bot_party:
 			begin()
 		return
 	if Engine.get_physics_frames() % HERO_EVERY == 0:
@@ -592,11 +627,11 @@ func _show(shown: float) -> void:
 			var kind := puppet.enemy.scene_file_path.get_file().get_basename()
 			stats["jumps_of"][kind] = int(stats["jumps_of"].get(kind, 0)) + 1
 		puppet.set_meta(&"shown", true)
-	if ally == null:
-		return
-	var pose_a := _pose_of(a, ally.slot)
-	var pose_b := _pose_of(b, ally.slot)
-	if not pose_b.is_empty():
+	for ally: CoopAlly in allies.values():
+		var pose_a := _pose_of(a, ally.slot)
+		var pose_b := _pose_of(b, ally.slot)
+		if pose_b.is_empty():
+			continue
 		if pose_a.is_empty():
 			pose_a = pose_b
 		ally.show_pose((pose_a["pos"] as Vector3).lerp(pose_b["pos"], share), lerp_angle(pose_a["yaw"], pose_b["yaw"], share),
@@ -708,14 +743,14 @@ func _run_event(event: Dictionary, late: float) -> void:
 			commander.process_mode = PROCESS_MODE_DISABLED
 
 
-## Damage that did not start on this machine: the other player's, a tower's, a fire's.
+## Damage that did not start on this machine: another player's, a tower's, a fire's.
 func _show_hits(rows: Array) -> void:
 	for row: Dictionary in rows:
 		if row["from"] == slot or not units.has(row["id"]):
 			continue
-		var by_ally: bool = ally != null and row["from"] != CoopServer.NO_TARGET
-		units[row["id"]].show_hit(row, ally if by_ally else null)
-		if by_ally and row["flags"] & (CoopProtocol.HIT_SKILL | CoopProtocol.HIT_PASSIVE | CoopProtocol.HIT_WEAPON_EFFECT | CoopProtocol.HIT_DOT) == 0:
+		var ally: CoopAlly = allies.get(row["from"])
+		units[row["id"]].show_hit(row, ally)
+		if ally != null and row["flags"] & (CoopProtocol.HIT_SKILL | CoopProtocol.HIT_PASSIVE | CoopProtocol.HIT_WEAPON_EFFECT | CoopProtocol.HIT_DOT) == 0:
 			ally.fx.strike(units[row["id"]].enemy)
 
 

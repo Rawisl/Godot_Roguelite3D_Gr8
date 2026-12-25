@@ -1,12 +1,15 @@
 class_name CoopAlly
 extends Node3D
-## The other player as this machine shows it: the fox in that player's colour, a name and a dashed ring.
+## Another player as this machine shows it: the fox in that player's colour, a name and a dashed ring.
 ## It is not in the group "commander", so the camera, the HUD and the effects keep to the local one.
 
 const MODEL := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 ## Fur of each player, by slot; the first keeps the fox as it is.
-const FUR: Array[Material] = [null, preload("res://contents/assets/characters/fox_commander/fox_material_blue.tres")]
+const FUR: Array[Material] = [null, preload("res://contents/assets/characters/fox_commander/fox_material_blue.tres"),
+	preload("res://contents/assets/characters/fox_commander/fox_material_green.tres"),
+	preload("res://contents/assets/characters/fox_commander/fox_material_violet.tres"),
+	preload("res://contents/assets/characters/fox_commander/fox_material_white.tres")]
 const RING := preload("res://art/materials/coop_ally_ring.tres")
 const BODY_MESH := "model_low_25"
 const NAME_HEIGHT := 2.5
@@ -15,6 +18,7 @@ const RING_WIDTH := 0.08
 const RING_DASHES := 10
 
 var slot := 0
+var player_name := ""
 var hp := 1
 var max_hp := 1
 var is_away := false
@@ -42,8 +46,9 @@ func _init() -> void:
 	add_to_group(SkillActor.SHOWN)
 
 
-func setup(p_slot: int, player_name: String) -> void:
+func setup(p_slot: int, p_name: String) -> void:
 	slot = p_slot
+	player_name = p_name
 	_model = MODEL.instantiate() as Node3D
 	# Mirror Fox and Phantom Echo copy the model by this name.
 	_model.name = "CommanderModel"
@@ -83,8 +88,7 @@ static func paint(model: Node, p_slot: int) -> void:
 
 ## A line over the name: a call, or the skill just cast. Empty for none.
 func say(text: String, color: Color) -> void:
-	var name_line := _label.text.get_slice("\n", _label.text.get_slice_count("\n") - 1)
-	_label.text = name_line if text == "" else "%s\n%s" % [text, name_line]
+	_label.text = player_name if text == "" else "%s\n%s" % [text, player_name]
 	_label.modulate = color if text != "" else Color.WHITE
 
 

@@ -78,11 +78,23 @@ func test_rules() -> void:
 	var one := RunLoader.build_coop_config(77)
 	var other := RunLoader.build_coop_config(77)
 	assert_true(one.run_seed == 77 and one.starting_gold == other.starting_gold and one.fortress_max_hp == other.fortress_max_hp
-			and one.mode.id == GameModeData.COOP, "both sides build the same run from the seed")
-	var campaign := GameModeData.load_mode(GameModeData.CAMPAIGN)
-	assert_true(is_equal_approx(one.mode.enemy_hp_mult, campaign.enemy_hp_mult * 1.15) and is_equal_approx(one.mode.enemy_count_mult, 1.4)
-			and is_equal_approx(one.mode.boss_hp_mult, campaign.boss_hp_mult * 1.6), "units are 1.4 times as many and 1.15 times as tough, bosses 1.6 times")
-	assert_true(is_equal_approx(one.mode.get_fall_cost(), campaign.get_fall_cost() * 0.5), "one player's fall costs the Fortress half")
+			and one.mode.id == GameModeData.CAMPAIGN, "all sides build the same run from the seed")
+	for map in CoopMaps.ALL:
+		var rules := GameModeData.load_mode(map)
+		var config := RunLoader.build_coop_config(77, map)
+		assert_true(config.mode.id == map and config.mode != rules and not config.mode.has_survival_challenge,
+				"%s is played by its own rules, in a copy" % map)
+		var before := [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+		var scaling := CoopScaling.load_default()
+		scaling.apply(config.mode, rules, 1)
+		assert_true(before == [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+				and is_equal_approx(config.mode.get_fall_cost(), rules.get_fall_cost()), "somebody alone plays %s as it is" % map)
+		var last := before
+		for players in range(2, CoopServer.PLAYERS_MAX + 1):
+			scaling.apply(config.mode, rules, players)
+			var now := [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
+			assert_true(range(4).all(func(i: int) -> bool: return now[i] > last[i]), "%s is harder for %d (%s)" % [map, players, now])
+			last = now
 
 
 func test_warnings() -> void:
@@ -134,8 +146,8 @@ class FakeRooms extends CoopRooms:
 	func list() -> Dictionary:
 		return {"ok": true, "error": &"", "data": {"version": version, "accounts": false, "free": 1, "rooms": rows}}
 
-	func open(is_public: bool, player_name := "") -> Dictionary:
-		asked = ["open", is_public, player_name]
+	func open(is_public: bool, player_name := "", map: StringName = &"") -> Dictionary:
+		asked = ["open", is_public, player_name, map]
 		return answer
 
 	func join(room_id: String, player_name := "") -> Dictionary:
@@ -171,14 +183,29 @@ func test_lobby() -> void:
 	await _click(rows[0].get_node("%Enter"))
 	assert_true(fake.asked == ["join", "a", "Chi"], "a click goes for that room")
 	assert_true((lobby.get_node("%Message") as Label).text == tr("coop.full") and lobby.can_play(), "who comes too late reads that it is full, and can try another")
+	var page := game.get_node("CoopHud").get_node("%WaitingRoom") as CoopWaitingRoom
 	await _click(lobby.get_node("%Create"))
-	await _click(lobby.get_node("%Private"))
-	assert_true(fake.asked == ["open", false, "Chi"], "a private room is opened as one")
-	lobby.close_box()
-	await _click(lobby.get_node("%Create"))
-	await _click(lobby.get_node("%Public"))
-	assert_true(fake.asked == ["open", true, "Chi"], "and a public one as one")
-	assert_true(game.go_back() and not (lobby.get_node("%Shade") as Control).visible and lobby.is_visible_in_tree(), "Esc closes the box first")
+	assert_true(page.is_visible_in_tree() and page.is_setting_up() and not lobby.is_visible_in_tree(), "a room of one's own is set up on its page")
+	var picks := page.get_node("%MapPick") as OptionButton
+	assert_true(picks.item_count == CoopMaps.ALL.size(), "every map of the campaign can be picked")
+	picks.select(1)
+	picks.item_selected.emit(1)
+	assert_true((page.get_node("%MapPicture") as TextureRect).texture == CoopMaps.picture_of(GameModeData.CAVE), "its picture stands beside")
+	await _click(page.get_node("%Private"))
+	await _click(page.get_node("%Begin"))
+	assert_true(fake.asked == ["open", false, "Chi", GameModeData.CAVE], "a private room is opened as one, on that map (%s)" % [fake.asked])
+	assert_true((page.get_node("%SetupMessage") as Label).text == tr("coop.full") and not (page.get_node("%Begin") as Button).disabled,
+			"what went wrong is told there, and it can be tried again")
+	await _click(page.get_node("%Public"))
+	await _click(page.get_node("%Begin"))
+	assert_true(fake.asked == ["open", true, "Chi", GameModeData.CAVE], "and a public one as one")
+	page.show_room({0: "An", 3: "Chi"}, 3, 0, {"code": "KX7M4P"}, GameModeData.CAVE)
+	assert_true((page.get_node("%Party") as Control).visible and not (page.get_node("%Setup") as Control).visible
+			and (page.get_node("%MapPicture") as TextureRect).texture == CoopMaps.picture_of(GameModeData.CAVE), "once it is open the party stands in that place")
+	page.show_setup()
+	picks.select(0)
+	picks.item_selected.emit(0)
+	assert_true(game.go_back() and not page.visible and lobby.is_visible_in_tree(), "Esc goes back to the rooms first")
 	await _click(lobby.get_node("%ByCode"))
 	var code := lobby.get_node("%Code") as LineEdit
 	assert_true(code.is_editing(), "the code can be typed at once")
@@ -221,12 +248,13 @@ func test_focus_in_a_run() -> void:
 	GameState.current = before
 
 
-## A run for two stays one, whoever leaves.
+## A run for three stays one, whoever leaves.
 func test_kept_rules() -> void:
 	var run := CoopHostRun.new()
 	run._started = true
+	run._players = 3
 	run.set_players(1)
-	assert_true(run._players == 2, "the rules for two stay when one leaves a run")
+	assert_true(run._players == 3, "the rules for three stay when two leave a run")
 	run.free()
 
 

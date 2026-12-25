@@ -29,14 +29,14 @@ func _ready() -> void:
 		url = GameConfig.coop_service_url
 
 
-## data: {version, accounts, free, rooms: [{id, name, guest, players, places, wave, started}]}
+## data: {version, accounts, free, rooms: [{id, name, guest, players, places, map, wave, started}]}
 func list() -> Dictionary:
 	return await _call(HTTPClient.METHOD_GET, "/v1/rooms")
 
 
-## data of the next three: {ticket, code, name, public}
-func open(is_public: bool, player_name := "") -> Dictionary:
-	return await _call_as_player("/v1/rooms", {"public": is_public, "name": player_name}, OPEN_LIMIT)
+## data of the next three: {ticket, code, name, public, map}
+func open(is_public: bool, player_name := "", map: StringName = CoopMaps.ALL[0]) -> Dictionary:
+	return await _call_as_player("/v1/rooms", {"public": is_public, "name": player_name, "map": map}, OPEN_LIMIT)
 
 
 func join(room_id: String, player_name := "") -> Dictionary:

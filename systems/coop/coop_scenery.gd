@@ -146,6 +146,14 @@ func show(what: Array) -> void:
 			_make_pool(what[1], what[2], what[3], what[4], what[5], what[6])
 		"split":
 			_make_split(what[1], what[2], what[3])
+		"burst":
+			_make_burst(what[1], what[2], what[3])
+		"demon_pool":
+			_make_demon_pool(what[1], what[2], what[3])
+		"act":
+			var actor: Node = unit_of.call(what[1])
+			if actor is Enemy and (actor as Enemy).net_link != null:
+				(actor as Enemy).net_link.act(what[2], what[3], what[4])
 		"shed":
 			var unit: Node = unit_of.call(what[2])
 			var worn := unit.get_node_or_null(NodePath("CoopWorn%d" % what[1])) if unit != null else null
@@ -174,6 +182,25 @@ func _make_split(at: Vector3, yaw: float, size: Vector2) -> void:
 	var tween := split.create_tween()
 	tween.tween_method(split.reach, 0.0, size.x, size.x / SPLIT_SPEED)
 	tween.tween_callback(split.finish)
+
+
+static func _look_at(path: String) -> Material:
+	return load(path) as Material if path.begins_with("res://") and ResourceLoader.exists(path) else null
+
+
+func _make_burst(area: Array, look: String, strength: float) -> void:
+	var material := _look_at(look)
+	if material == null:
+		return
+	var spikes := DemonBoss.BURST.instantiate() as DemonBurst
+	holder.add_child(spikes)
+	spikes.burst(DemonArea.unpack(area), material, null, strength)
+
+
+func _make_demon_pool(area: Array, seconds: float, look: String) -> void:
+	var pool := DemonPool.create()
+	holder.add_child(pool)
+	pool.show_ground(DemonArea.unpack(area), seconds, _look_at(look))
 
 
 func _unpack(value: Variant) -> Variant:

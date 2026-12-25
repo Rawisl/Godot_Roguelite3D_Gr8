@@ -29,9 +29,8 @@ var lift := Vector3.ZERO
 var weapon := 0
 ## Seconds since the last report.
 var silent := 0.0
-## It has loaded its run and pressed start.
+## Its player has voted for the next wave.
 var is_ready := false
-var towers_placed := 0
 ## Reports that went further than a commander can.
 var strayed := 0
 var _stride := STRIDE_MAX
