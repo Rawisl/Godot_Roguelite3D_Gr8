@@ -2332,6 +2332,7 @@ alert.demon_portal,Một cổng quỷ đã mở trên đường
 alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
 hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
+hud.soul_sparks.tip,"Đốm đen đang mang: đi qua đốm của quỷ chết để nhặt, đứng cạnh hồn đăng để nạp. Ánh hồn đăng đốt lớp vỏ bóng che chở quỷ."
 skill.fourth_edge.name,Kiếm Khí Thứ Tư
 skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
 bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **60%** sát thương kiếm và xuyên thêm **2** quân sau quân đầu tiên."

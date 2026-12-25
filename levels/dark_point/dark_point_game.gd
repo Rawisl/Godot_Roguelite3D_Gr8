@@ -84,7 +84,7 @@ func _ready() -> void:
 	dress_hud(self)
 
 
-## The Dark Seals under the status plate, which carries them along on a phone; the names of this map's bosses for
+## The Dark Seals and the black spots carried under the status plate, which carries them along on a phone; the names of this map's bosses for
 ## the parts of the HUD that show one; and the smear of a blinded commander.
 static func dress_hud(main: Node) -> void:
 	main.add_child(BlindVeil.new())
@@ -92,6 +92,7 @@ static func dress_hud(main: Node) -> void:
 	if hud == null:
 		return
 	hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
+	hud.get_node(^"Root/StatusPlate").add_child(SparkCounter.new())
 	for node in hud.find_children("*", "Control", true, false):
 		if node.get(&"bosses") is Array[BossData]:
 			node.set(&"bosses", boss_list())
