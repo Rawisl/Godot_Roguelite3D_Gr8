@@ -5,6 +5,8 @@ extends Node
 ## - only the light of a burning lamp takes the shell off, from units that walk in and from those already there
 ## - black spots are picked up by walking over them, up to a limit, and go into a lamp without waste
 ## - a lamp burns only while one of its lanes has a unit; what is left lasts over waves and not over runs
+## - a shell a lamp burns off is seen to tear, and the demon stops short
+## - the commander can burst a lamp with enough fire: damage and a stun for all in its light, and the fire is gone
 ## - a Mana Leech drinks from a lamp once
 ## - towers reach no farther by a lamp, and all lights of the map fit the shader
 ## - in WAVE ??? lamps and shells are gone
@@ -47,10 +49,13 @@ func _ready() -> void:
 	await test_who_wears_one()
 	await test_other_lights()
 	await test_lamp_light()
+	await test_calls_and_carried_flame()
 	await test_pick_up()
 	await test_feed()
 	await test_burning_down()
 	await test_waves_and_runs()
+	await test_tear()
+	await test_burst()
 	await test_leech()
 	await test_tower_reach()
 	await test_lit_map()
@@ -208,11 +213,62 @@ func test_lamp_light() -> void:
 	await _frames(5)
 	assert_true(outside.health.shell == 0, "one that walks in loses it")
 	lamp.take_fire(10.0)
-	await _frames(5)
-	assert_true(there.in_dark and not lamp.is_burning(), "out of fire, it is dark again")
+	await _seconds(_data.lamp_fade * 0.25)
+	var zone := lamp.get_node(^"LightZone") as LightZone
+	assert_true(zone.radius > _data.lamp_rest and zone.radius < 14.0, "out of fire, its light draws in")
+	assert_true(not zone.burns_shells, "and burns no more shells")
+	await _seconds(_data.lamp_fade * 0.75 + 0.3)
+	assert_true(is_equal_approx(zone.radius, _data.lamp_rest), "until only its little flame is left")
+	assert_true(there.in_dark and not lamp.is_burning(), "then it is dark again")
 	var late := await _stand(OFFERLING, inside)
 	assert_true(late.health.shell > 0 and there.health.shell == 0, "a late one keeps its shell, a lost one does not grow back")
 	await _remove([there, outside, late])
+
+
+func test_calls_and_carried_flame() -> void:
+	var lamp := _lamp(1)
+	await _put_commander(Vector3(0, 0, -9))
+	_lamps._carry(0)
+	await _seconds(0.8)
+	var ring := lamp.find_child("Call", true, false) as Node3D
+	var fire := lamp.find_child("Flame", true, false) as Node3D
+	var light := lamp.get_node(^"LightZone") as LightZone
+	var flame := _lamps.find_child("CarriedFlame", true, false) as CarriedFlame
+	assert_true(ring.visible and is_equal_approx(lamp._calling, lamp.call_idle), "a lamp without fire calls for it")
+	assert_true(fire.visible and is_equal_approx(light.radius, 2.0) and not light.burns_shells, "its little flame lights 2 m and burns no shell")
+	assert_true(not flame.visible, "with no spots there is no carried flame")
+	_lamps._carry(1)
+	await _seconds(0.8)
+	var small := flame.size()
+	assert_true(flame.visible and is_equal_approx(lamp._calling, lamp.call_ready), "with a spot a flame follows the commander and the lamp calls louder")
+	assert_true(flame.global_position.distance_to(_commander.global_position) < 2.5, "it stays by the commander")
+	_lamps._carry(_data.carry_most)
+	assert_true(flame.size() > small, "it grows with the spots")
+	var little := fire.scale.x
+	lamp.add_fire(5.0)
+	await _seconds(1.0)
+	var low := Vector2(light.radius, fire.scale.x)
+	assert_true(low.x > _data.lamp_rest and low.y > little, "fed, its flame and its light grow")
+	lamp.add_fire(_data.lamp_most)
+	await _seconds(1.2)
+	assert_true(is_equal_approx(light.radius, 24.0) and fire.scale.x > low.y, "up to 24 m with all it holds")
+	assert_true(not ring.visible, "a burning lamp does not call")
+	lamp.take_fire(_data.lamp_most - 5.0)
+	await _seconds(1.5)
+	assert_true(absf(light.radius - low.x) < 0.2, "and shrink again as it burns down")
+	lamp.add_fire(15.0)
+	await _seconds(0.8)
+	lamp.take_fire(20.0)
+	await _seconds(_data.lamp_fade * 0.5)
+	var late := await _stand(OFFERLING, lamp.global_position + lamp.global_position.normalized() * 4.0)
+	assert_true(late.health.shell > 0, "the last light leaves a shell on")
+	lamp.add_fire(20.0)
+	await _seconds(0.8)
+	assert_true(late.health.shell == 0 and is_equal_approx(light.radius, lamp.light_reach()), "fed again in time, that light grows back and burns it off")
+	await _remove([late])
+	_lamps._carry(0)
+	_put_out()
+	await _seconds(_data.lamp_fade + 0.2)
 
 
 func test_pick_up() -> void:
@@ -268,6 +324,68 @@ func test_waves_and_runs() -> void:
 	assert_true(_lamps.carried == 4 and is_equal_approx(_lamp(3).fuel, left), "fire and spots carried last into the next wave")
 	EventBus.run_started.emit()
 	assert_true(_lamps.carried == 0 and _lamps.lamps().all(func(lamp: SoulLamp) -> bool: return not lamp.is_burning()), "a new run starts with none")
+
+
+func test_tear() -> void:
+	await _put_commander(Vector3(0, 0, -9))
+	var lamp := _lamp(1)
+	lamp.add_fire(20.0)
+	await _seconds(0.8)
+	var out := lamp.global_position.normalized()
+	var unit := await _stand(OFFERLING, lamp.global_position + out * (_data.lamp_light + 3.0))
+	var smoke := unit.find_child("DarkShell", true, false) as Node3D
+	assert_true(unit.in_dark and smoke != null, "a demon waits in the dark in its shell")
+	unit.global_position = lamp.global_position + out * 12.0
+	await _frames(4)
+	assert_true(is_instance_valid(smoke) and smoke.is_visible_in_tree() and smoke.scale.y > 0.0, "its shell is seen to tear as it walks into the light")
+	assert_true(unit.current_state == Enums.EnemyState.STAGGER and unit.stagger_timer <= _data.shell_flinch, "and it stops short")
+	assert_true(unit.apply_stun(1.0), "a stun can still follow")
+	await _seconds(0.6)
+	assert_true(not is_instance_valid(smoke), "the torn shell is gone")
+	await _remove([unit])
+	_put_out()
+
+
+func test_burst() -> void:
+	var lamp := _lamp(1)
+	var out := lamp.global_position.normalized()
+	await _put_commander(lamp.global_position + Vector3(2.0, 0, 0))
+	lamp.add_fire(_data.lamp_most)
+	await _seconds(0.8)
+	assert_true(not lamp.can_burst(), "with no enemy in its light a lamp does not burst")
+	var near := await _stand(OFFERLING, lamp.global_position + out * 12.0)
+	var far := await _stand(OFFERLING, lamp.global_position + out * (_data.lamp_light + 4.0))
+	var boss := await _stand(BOSS, lamp.global_position + out * 8.0)
+	await _frames(4)
+	assert_true(lamp.can_burst(), "with one it can")
+	await _put_commander(lamp.global_position + Vector3(_data.feed_reach + 2.0, 0, 0))
+	await get_tree().process_frame
+	assert_true(not lamp.can_burst() and not lamp.burst(), "but not from afar")
+	await _put_commander(lamp.global_position + Vector3(2.0, 0, 0))
+	await get_tree().process_frame
+	var boss_hp := boss.health.hp
+	var press := InputEventAction.new()
+	press.action = SoulLamp.ACTION
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(2)
+	assert_true(not lamp.is_burning(), "the interact key bursts it, and all its fire is gone")
+	var wanted := roundi(near.health.max_hp * _data.burst_share)
+	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
+	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.shell_flinch, "and stuns")
+	assert_true(near.health.hit_by_commander, "it counts as the commander's hit")
+	assert_true(far.health.hp == far.health.max_hp and far.health.shell > 0, "nothing beyond the light is touched")
+	var boss_lost := boss_hp - boss.health.hp
+	assert_true(boss_lost > 0 and boss_lost <= ceili(boss.health.max_hp * _data.burst_boss_share), "a boss loses a small share (%d of %d)" % [boss_lost, boss.health.max_hp])
+	assert_true(boss.current_state != Enums.EnemyState.STAGGER, "and is not stunned")
+	lamp.add_fire(_data.burst_least - 1.0)
+	await _seconds(0.8)
+	assert_true(not lamp.can_burst(), "a lamp with little fire does not burst")
+	var before := near.health.hp
+	lamp.add_fire(_data.lamp_most * 0.5 - lamp.fuel)
+	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * 0.5)) <= 1, "half the fire, half the damage")
+	await _remove([near, far, boss])
+	_put_out()
 
 
 func test_leech() -> void:
