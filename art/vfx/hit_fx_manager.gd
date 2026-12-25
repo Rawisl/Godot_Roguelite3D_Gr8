@@ -2,6 +2,7 @@ class_name HitFxManager
 extends Node
 ## Plays hit and firing effects in the level from pooled instances:
 ## - melee hits: the commander's sword on enemies, enemies on the commander or a structure
+## - the commander's active skills on enemies, each in its own look (SkillHitFx)
 ## - tower arrows hitting enemies, cannon shells exploding
 ## - enemy arrows hitting the commander or a structure
 ## - the muzzle flash when a tower releases a shot
@@ -44,6 +45,7 @@ var particle_budget: int:
 var _pools: Dictionary = {}  # PackedScene -> Array[Node3D]
 var _next: Dictionary = {}  # PackedScene -> next index to reuse when all are busy
 var _enemy_arrows: Array[Node3D] = []
+var _skill_hits: SkillHitFx
 
 
 func _ready() -> void:
@@ -57,6 +59,9 @@ func _ready() -> void:
 		hit.spark_color_end = enemy_arrow_spark_end
 		add_child(hit)
 		_enemy_arrows.append(hit)
+	_skill_hits = SkillHitFx.new()
+	_skill_hits.name = "SkillHitFx"
+	add_child(_skill_hits)
 	get_tree().node_added.connect(_on_node_added)
 	for node in get_tree().root.find_children("*", "", true, false):
 		_on_node_added(node)
@@ -103,10 +108,10 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 		point -= Vector3(dir.x, 0.0, dir.z).normalized() * hit_offset
 	var on_enemy := target.is_in_group(&"enemy")
 
-	if on_enemy and source != null and source.is_in_group(&"commander"):
+	if on_enemy and info.is_skill and not info.is_passive:
+		play_skill_hit(info, target, dir)
+	elif on_enemy and source != null and source.is_in_group(&"commander"):
 		play_sword(point, dir, slash, target.global_position.y)
-		if info.is_skill and not info.is_passive and info.damage_type == Enums.DamageType.PHYSICAL:
-			_skill_struck(source, point, dir)
 	elif on_enemy and source is Tower and not info.is_area:
 		play_arrow(point, dir)
 	elif not on_enemy and source is Archer:
@@ -114,13 +119,6 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 	elif not on_enemy and source is Enemy and not info.is_area:
 		# Area hits such as the Bulwark's Stomp have their own telegraph, not a slash.
 		play_sword(point, dir, slash, target.global_position.y)
-
-
-## A slashing skill hit: the sword in hand throws the same bits and makes the same sound as when it hits itself.
-func _skill_struck(commander: Node, point: Vector3, dir: Vector3) -> void:
-	var sword := commander.call(&"sword_effects") as SwordFx if commander.has_method(&"sword_effects") else null
-	if sword != null:
-		sword.struck(point, dir if not dir.is_zero_approx() else Vector3.UP, true)
 
 
 func _on_exploded(center: Vector3, radius: float, _hits: int, shell: CannonProjectile) -> void:
@@ -140,6 +138,34 @@ func play_sword(point: Vector3, dir: Vector3, style: SwordHitStyle, ground_y := 
 	var fx := _take(SWORD_HIT, cost, false) as SwordHit
 	if fx != null:
 		fx.play(point, dir, style, ground_y)
+
+
+## A skill's hit on target: its star, bits and cuts, on the side of the body the camera sees. A skill that slashes (its
+## damage is physical) hits like the sword in hand: in its colours, and the sword throws the same bits and makes the same
+## sound as when it hits itself. The others, and all of them with the plain sword, keep the skill's own look.
+func play_skill_hit(info: DamageInfo, target: Node3D, dir: Vector3) -> void:
+	var ground_y := target.global_position.y
+	var point := _seen_point(target)
+	if info.is_dot:
+		_skill_hits.play_tick(info.skill_id, point)
+		return
+	var sword := SwordFx.held_by(info.source) if info.damage_type == Enums.DamageType.PHYSICAL else null
+	for cut in _skill_hits.play(info.skill_id, target.get_instance_id(), point, dir, ground_y, info.heavy_number,
+			sword.skill_palette if sword != null else null):
+		play_sword(point, dir, cut, ground_y)
+	if sword != null:
+		sword.struck(point, dir if not dir.is_zero_approx() else Vector3.UP, true)
+
+
+## The spot at hit_height on target's hurt shape nearest the camera: sprites are hidden by what stands before them, so
+## at the middle of a big body its hits would not show.
+func _seen_point(target: Node3D) -> Vector3:
+	var point := target.global_position
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and target.has_method(&"get_flat_hit_point"):
+		var near: Vector3 = target.call(&"get_flat_hit_point", camera.global_position)
+		point = Vector3(near.x, point.y, near.z)
+	return point + Vector3.UP * hit_height
 
 
 func play_arrow(point: Vector3, dir: Vector3, enemy := false) -> void:
