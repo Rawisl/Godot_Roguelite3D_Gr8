@@ -9,6 +9,7 @@ extends Node
 ## - kill and boss prestige are added at once, the wave clear only adds the PREP prestige
 ## - the PREP heal skips the Heal Station
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
@@ -22,6 +23,7 @@ var _sword: Node3D
 
 
 func _ready() -> void:
+	MemorySave.use()
 	print("\n=======================================================")
 	print("              LAST-HIT ECONOMY RUNNER TEST             ")
 	print("=======================================================")

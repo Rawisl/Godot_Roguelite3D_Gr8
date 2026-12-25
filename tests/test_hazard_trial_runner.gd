@@ -3,6 +3,7 @@ extends Node
 ## stand-in Commander: the seeded roll, the trigger, the copy of the boss, the slow arena, the
 ## pillars and their lasers, and both ways out.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const BossWaves := preload("res://tests/boss_waves.gd")
 
 const ROOM_SCENE: PackedScene = preload("res://levels/corridor/hazard_room.tscn")
@@ -73,6 +74,7 @@ func _ready() -> void:
 	print("\n=======================================================")
 	print("              HAZARD BOSS EVENT RUNNER TEST            ")
 	print("=======================================================")
+	MemorySave.use()
 	# These checks are about the rules, so the exit cinematic is skipped.
 	GameConfig.hazard_exit_cinematic = false
 	EventBus.hazard_event_rolled.connect(func(w: int, on: bool) -> void: _rolls.append([w, on]))

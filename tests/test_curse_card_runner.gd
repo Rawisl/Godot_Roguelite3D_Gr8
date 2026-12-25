@@ -3,6 +3,7 @@ extends Node
 ## Runner for the curse cards: which waves draw one, that the draw follows the run seed, what the
 ## wave preview sends, and what a card does to the units that carry it.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const BossWaves := preload("res://tests/boss_waves.gd")
 
 const SWIFT: WaveModifierData = preload("res://data/waves/curse_swift.tres")
@@ -16,6 +17,7 @@ var fails: int = 0
 
 
 func _ready() -> void:
+	MemorySave.use()
 	test_no_early_card()
 	test_no_card_on_boss_waves()
 	test_draw_rate_and_split()

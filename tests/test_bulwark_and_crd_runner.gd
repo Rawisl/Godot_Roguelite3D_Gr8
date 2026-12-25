@@ -1,6 +1,7 @@
 class_name TestBulwarkAndCrdRunner
 extends Node3D
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_DATA: EnemyData = preload("res://data/enemies/archer.tres")
@@ -28,6 +29,7 @@ func assert_true(condition: bool, message: String) -> void:
 
 
 func _ready() -> void:
+	MemorySave.use()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("\n=======================================================")
 	print("       BULWARK FRAMEWORK & CROWD DYNAMICS TESTS        ")

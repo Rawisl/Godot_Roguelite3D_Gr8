@@ -3,6 +3,7 @@ extends Node
 ## Base of the dark point boss runners: the real level with its rules, a commander, and the calls every boss test
 ## makes. A runner extends it, overrides run() and is started by its own scene; the summary and the exit code are here.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 
 var passes := 0
@@ -15,6 +16,7 @@ var waves: WaveManager
 
 
 func _ready() -> void:
+	MemorySave.use()
 	TimeManager.reset()
 	var run_state := RunState.new()
 	run_state.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
@@ -98,6 +100,14 @@ func put_commander(point: Vector3) -> void:
 	commander.health.max_hp = 100000
 	commander.health.hp = 100000
 	await frames(3)
+
+
+## The hits the commander takes from now on. Its health cannot tell: a kill can level it up, which works its
+## health out again.
+func count_hits() -> Array[int]:
+	var hits: Array[int] = []
+	commander.health.damaged.connect(func(amount: int, _info: DamageInfo) -> void: hits.append(amount))
+	return hits
 
 
 ## A boss on the field, done with its entrance, that makes no move of its own until told (idle) or thinks at once.

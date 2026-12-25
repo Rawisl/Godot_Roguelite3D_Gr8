@@ -9,6 +9,7 @@ extends Node3D
 ##   snow troll pounds in a frenzy, heals when left alone, and dies with its own clips
 ## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const UNITS := "res://levels/cave/enemies/units/%s.tscn"
 const GOLEM_MODEL := "res://contents/assets/characters/enemy and boss/golem/golem_flat.fbx"
 const COMMANDER := preload("res://entities/commander/commander.tscn")
@@ -24,6 +25,7 @@ var _hero: CharacterBody3D
 
 
 func _ready() -> void:
+	MemorySave.use()
 	print("\n=======================================================")
 	print("              CAVE ENEMIES RUNNER TEST                 ")
 	print("=======================================================")
