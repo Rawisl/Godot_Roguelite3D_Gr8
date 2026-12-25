@@ -140,11 +140,11 @@ func test_data_tables() -> void:
 	for id in ["firebomb", "vortex_pull", "gravity_well", "ground_pound"]:
 		var magic: SkillData = load("res://data/skills/%s.tres" % id)
 		assert_true(magic.damage_type == Enums.DamageType.MAGIC, "%s deals Magic damage" % id)
-	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider and half as wide again, Firebomb 0.6 m smaller).
-	assert_true(is_equal_approx(wave.get_tier_value(&"width", 1, false), 5.4) and is_equal_approx(wave.get_tier_value(&"width", 1, true), 7.65),
-			"Sword Wave is 5.4 m wide at C and 7.65 m at B")
-	assert_true(is_equal_approx(wave.get_tier_value(&"range", 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", 1, true), 5.0),
-			"Sword Wave ranges 4 m at C and 5 m at B")
+	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider and a third as wide again, with a flight a fifth longer, Firebomb 0.6 m smaller).
+	assert_true(is_equal_approx(wave.get_tier_value(&"width", 1, false), 4.86) and is_equal_approx(wave.get_tier_value(&"width", 1, true), 6.885),
+			"Sword Wave is 4.86 m wide at C and 6.885 m at B")
+	assert_true(is_equal_approx(wave.get_tier_value(&"range", 1, false), 5.3) and is_equal_approx(wave.get_tier_value(&"range", 1, true), 6.5),
+			"Sword Wave ranges 5.3 m at C and 6.5 m at B")
 	assert_true(is_equal_approx(bomb.get_tier_value(&"radius", 1, false), 3.4) and is_equal_approx(bomb.get_tier_value(&"radius", 1, true), 4.4),
 			"Firebomb burns 3.4 m at C and 4.4 m at B")
 	assert_true(SkillRunner.SKILLS.all(func(data: SkillData) -> bool: return data.values.values().all(func(row: PackedFloat32Array) -> bool: return row.size() == 1)),

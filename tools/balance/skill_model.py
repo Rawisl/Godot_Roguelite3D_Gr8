@@ -107,10 +107,10 @@ TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25, "ni
 KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_talisman", "nine_tails", "soul_lantern", "blood_pact", "eclipse", "spirit_line", "mirror_array", "ice_lotus", "chain_bolt", "star_shower", "after_image", "moon_beat", "star_chart"}
 
 # Metres a skill's hit area is off its rank's size on purpose (firebomb and sky_blade a smaller circle, sword_wave a
-# wider slash), by area key; the fit and the checks use the rank's size plus this.
-AREA_SHIFT = {"firebomb": {"radius": -0.6}, "sky_blade": {"radius": -0.5}, "sword_wave": {"width": 0.6}}
+# wider and longer slash), by area key; the fit and the checks use the rank's size plus this.
+AREA_SHIFT = {"firebomb": {"radius": -0.6}, "sky_blade": {"radius": -0.5}, "sword_wave": {"width": 0.6, "range": 5 / 12}}
 # Factor on that size, by area key and, where the ranks differ, by rank.
-AREA_SCALE = {"whirlwind": {"radius": 1.3}, "sword_wave": {"width": 1.5}, "vortex_pull": {"radius": 1.2},
+AREA_SCALE = {"whirlwind": {"radius": 1.3}, "sword_wave": {"width": 1.35, "range": 1.2}, "vortex_pull": {"radius": 1.2},
               "sky_blade": {"radius": 0.9}, "triple_dash": {"radius": {"B": 1.2}}}
 
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",

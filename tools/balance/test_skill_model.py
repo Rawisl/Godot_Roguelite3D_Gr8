@@ -85,8 +85,9 @@ class SkillModelTests(unittest.TestCase):
     def test_area_shift_and_scale_move_the_rank_size(self):
         rank = 1
         self.assertAlmostEqual(skill_model.area_target("firebomb", "radius", rank, self.targets), self.targets["radius"][rank] - 0.6)
-        self.assertAlmostEqual(skill_model.area_target("sword_wave", "width", rank, self.targets), (self.targets["width"][rank] + 0.6) * 1.5)
-        self.assertAlmostEqual(skill_model.area_target("sword_wave", "range", rank, self.targets), self.targets["range"][rank])
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "width", rank, self.targets), (self.targets["width"][rank] + 0.6) * 1.35)
+        # The slash flies 2.5 m past its range: the whole way is a fifth longer.
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "range", rank, self.targets) + 2.5, (self.targets["range"][rank] + 2.5) * 1.2)
         self.assertAlmostEqual(skill_model.area_target("whirlwind", "radius", rank, self.targets), self.targets["radius"][rank] * 1.3)
         self.assertAlmostEqual(skill_model.area_target("ground_pound", "radius", rank, self.targets), self.targets["radius"][rank])
 

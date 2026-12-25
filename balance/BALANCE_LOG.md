@@ -583,3 +583,30 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 ### Số liệu
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: damage quân từ wave 10, máu boss wave 6-18, Kiếm Khí dài và hẹp hơn
+
+### Mục tiêu
+- Từ wave 10 quân đánh thành nhẹ hơn hẳn và đánh chỉ huy nhẹ hơn một chút; boss từ wave 6 trâu hơn.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage lên thành từ wave 10 | `targets.late_damage_from`, `late_damage_fortress` (mới) | | x0.6 (`structure_dmg_mult` wave 10-18: 1.64-2.68 -> 0.98-1.61) |
+| Damage lên chỉ huy từ wave 10 | `targets.late_damage_commander` (mới) | | x0.9 (`dmg_mult` wave 10-18: 3.6-5.33 -> 3.24-4.79) |
+| Đòn mạnh nhất của boss wave 10-15 | `target_boss.max_hit_pct` | 15 / 16 / 17.5 / 19% | x0.9 |
+| Máu boss wave 6-11 | `target_boss.hp_tune`, `boss_hp_scale` | 0.53-0.63 | 0.79-0.95 (x1.5) |
+| Máu boss wave 12-18 | `target_boss.hp_tune`, `boss_hp_scale` | 0.63-1.48 | 1.14-2.66 (x1.8) |
+| Wave sau boss được dễ hơn tối đa | `targets.boss_drop_max` (mới) | 30% (`boss_swing_max`) | 50% |
+| Kiếm Khí C / B | `width` | 5.4 / 7.65 | 4.86 / 6.885 (x0.9) |
+| Kiếm Khí C / B | `range` | 4 / 5 | 5.3 / 6.5 (quãng bay 6.5 / 7.5 m -> 7.8 / 9 m, x1.2) |
+
+- Wave 12 nằm ở cả hai khoảng máu boss và lấy mức x1.8.
+- Damage áp cho cả boss và quân tinh anh, và giữ ở các wave endless. Trụ dùng chung đường damage với thành nên cũng nhận x0.6.
+- Số mới dùng cho campaign, endless và nightmare trên map 1. Vực Băng có số riêng; Điểm hắc ám có `boss_hp_scale` riêng bằng số cũ.
+- Boss ẩn và boss endless giữ hệ số 1.8133, thấp hơn boss wave 18 (2.6578).
+
+### Số liệu
+- Theo `model.py`, độ khó wave có boss lên 127-288 (wave thường 86-154). Wave ngay sau boss dễ hơn 38-45% khi boss ra ở wave 9, 12-15, vượt luật 30% cũ.
+- Boss nổi điên sau 30 giây đánh; máu nhiều hơn nên phần lớn trận đánh boss sẽ ở trạng thái nổi điên.
+- Chưa đo bằng bot và chưa chơi thử.

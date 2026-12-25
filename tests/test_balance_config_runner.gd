@@ -1,5 +1,8 @@
 extends Node
 
+## Softening of unit damage on the commander from wave 10 on (late_damage_commander in balance.xlsx); the endless formula has none.
+const LATE_DAMAGE := 0.9
+
 var passes: int = 0
 var fails: int = 0
 var _boss_resources: Dictionary[StringName, BossData] = {}
@@ -105,7 +108,7 @@ func test_scale_continuity(waves: WaveScript) -> void:
 	var last_wave := GameConfig.victory_wave
 	var at := last_wave + scale.endless_wave_offset
 	assert_true(is_equal_approx(waves.get_hp_mult(last_wave), scale.get_hp_mult(at))
-		and is_equal_approx(waves.get_dmg_mult(last_wave), scale.get_dmg_mult(at))
+		and is_equal_approx(waves.get_dmg_mult(last_wave), scale.get_dmg_mult(at) * LATE_DAMAGE)
 		and is_equal_approx(waves.get_speed_mult(last_wave), scale.get_speed_mult(at)),
 		"Scripted coefficients meet the endless formula at the boundary")
 	# TODO(Ender-Via): After scripted spawning lands, test the WaveManager boundary with the default and an earlier victory wave. Use distinct scripted and endless multipliers so the test detects which source gameplay uses.

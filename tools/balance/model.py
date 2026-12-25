@@ -236,22 +236,39 @@ def damage_scale(targets: Targets, wave: int) -> float:
     return 1.0
 
 
+def late_damage(targets: Targets, wave: int, target: str) -> float:
+    """Factor on unit damage from late_damage_from on, late_damage_commander or late_damage_fortress. Unlike
+    damage_scale it may take a wave below the one before it. 1 when the targets sheet has no such rows."""
+    start = targets.values.get("late_damage_from")
+    return targets.values.get(f"late_damage_{target}", 1.0) if start is not None and wave >= start else 1.0
+
+
 def structure_dmg_mult(targets: Targets, wave: int) -> float:
-    """Unit damage multiplier on the Fortress and the towers: a curve of its own, so the walls do not
+    """Unit damage multiplier on the Fortress and the towers: _structure_curve softened by late_damage."""
+    return round(_structure_curve(targets, wave) * late_damage(targets, wave, "fortress"), 4)
+
+
+def _structure_curve(targets: Targets, wave: int) -> float:
+    """The curve on structures: one of its own, so the walls do not
     take the climb that follows the commander's health. damage_scale softens it like the commander's."""
     x = wave - 1
     curve = 1.0 + targets.values["structure_dmg_linear"] * x + targets.values["structure_dmg_quadratic"] * x * x
     value = round(curve * damage_scale(targets, wave), 4)
     # The softening never takes a wave below the one before it.
-    return max(value, structure_dmg_mult(targets, wave - 1)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
+    return max(value, _structure_curve(targets, wave - 1)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
 
 
 def dmg_mult(targets: Targets, wave: int, stats: dict) -> float:
-    """Unit damage multiplier of the wave: follows the commander's health so the share stays the same,
+    """Unit damage multiplier of the wave: _dmg_curve softened by late_damage."""
+    return round(_dmg_curve(targets, wave, stats) * late_damage(targets, wave, "commander"), 4)
+
+
+def _dmg_curve(targets: Targets, wave: int, stats: dict) -> float:
+    """The curve on the commander: follows the commander's health so the share stays the same,
     softened by damage_scale in its waves."""
     value = round(hero_hp(level_start(targets, wave), stats) / hero_hp(0, stats) * damage_scale(targets, wave), 4)
     # The softening never takes a wave below the one before it.
-    return max(value, dmg_mult(targets, wave - 1, stats)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
+    return max(value, _dmg_curve(targets, wave - 1, stats)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
 
 
 # --------------------------------------------------------------------------- reward cards
@@ -749,19 +766,20 @@ def difficulty_line(run: Run, hp_scales: list[float] | None = None, dmg_scales: 
 
 def difficulty_misses(run: Run, hp_scales: list[float], dmg_scales: list[float]) -> list[str]:
     """curve_misses of that line, then with a boss on each wave that may draw one. A boss wave is only held to
-    boss_swing_max: which boss comes moves its difficulty more than the model can tell, so the bot decides there
+    boss_swing_max, and the wave after it to boss_drop_max below it: which boss comes moves its difficulty more than the model can tell, so the bot decides there
     (wave_bot_export.py)."""
     plain = difficulty_line(run, hp_scales, dmg_scales)
     misses = curve_misses("difficulty", plain, run.targets.values["swing_max"])
     swing = run.targets.values["boss_swing_max"]
+    drop = run.targets.values.get("boss_drop_max", swing)
     for wave in boss_waves(run.config)[:-1]:
         boss = boss_difficulty(run, wave, hp_scales[wave - 1], dmg_scales[wave - 1])
         if boss < plain[wave - 2] * (1.0 - swing):
             misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} is more than {swing:.0%} below the wave "
                           f"before ({plain[wave - 2]:.0f})")
-        if plain[wave] < boss * (1.0 - swing):
+        if plain[wave] < boss * (1.0 - drop):
             misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} leaves the next wave ({plain[wave]:.0f}) "
-                          f"more than {swing:.0%} below it")
+                          f"more than {drop:.0%} below it")
     return misses
 
 

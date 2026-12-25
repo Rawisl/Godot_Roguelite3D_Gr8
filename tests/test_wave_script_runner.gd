@@ -1,5 +1,8 @@
 extends Node
 
+## Softening of unit damage on the commander from wave 10 on (late_damage_commander in balance.xlsx); the endless formula has none.
+const LATE_DAMAGE := 0.9
+
 # Units each block of three waves may use.
 const BLOCK_TYPES: Array = [
 	"grunt archer suicide_squad",
@@ -154,5 +157,5 @@ func test_coefficients_climb() -> void:
 				"Wave %d is no softer, shorter or slower than the one before" % wave)
 	var last := GameConfig.victory_wave
 	var at := last + scale.endless_wave_offset
-	assert_true(absf(waves.get_hp_mult(last) - scale.get_hp_mult(at)) < 0.03 and absf(waves.get_dmg_mult(last) - scale.get_dmg_mult(at)) < 0.1,
-			"The last wave meets the endless formula (%.3f, %.3f)" % [waves.get_hp_mult(last) - scale.get_hp_mult(at), waves.get_dmg_mult(last) - scale.get_dmg_mult(at)])
+	assert_true(absf(waves.get_hp_mult(last) - scale.get_hp_mult(at)) < 0.03 and absf(waves.get_dmg_mult(last) - scale.get_dmg_mult(at) * LATE_DAMAGE) < 0.1,
+			"The last wave meets the endless formula (%.3f, %.3f)" % [waves.get_hp_mult(last) - scale.get_hp_mult(at), waves.get_dmg_mult(last) - scale.get_dmg_mult(at) * LATE_DAMAGE])

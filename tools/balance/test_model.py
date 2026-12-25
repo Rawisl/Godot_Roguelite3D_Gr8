@@ -1,5 +1,6 @@
 from contextlib import closing
 from pathlib import Path
+import copy
 import math
 import shutil
 import tempfile
@@ -119,7 +120,7 @@ class ModelCurveTests(unittest.TestCase):
         plain = model.hero_hp(model.level_start(self.targets, 18), STATS) / model.hero_hp(0, STATS)
         self.assertAlmostEqual(plain, 7.10, delta=0.01)
         self.assertAlmostEqual(model.dmg_mult(self.targets, 18, STATS),
-                               plain * self.targets.values["damage_scale2"], delta=0.02)
+                               plain * self.targets.values["damage_scale2"] * self.targets.values["late_damage_commander"], delta=0.02)
         self.assertEqual(model.hp_mult(self.targets, 1, STATS), 1.0)
         self.assertEqual(model.dmg_mult(self.targets, 1, STATS), 1.0)
 
@@ -354,7 +355,18 @@ class WaveModelTests(unittest.TestCase):
             self.assertLess(model.dmg_mult(targets, wave, STATS), round(plain, 4))
         for wave in range(2, 19):
             self.assertGreaterEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS))
-            self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
+            if wave != targets.values["late_damage_from"]:
+                self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
+
+    def test_late_damage_softens_every_wave_from_its_start(self):
+        targets = self.result.targets
+        plain = copy.deepcopy(targets)
+        del plain.values["late_damage_from"]
+        start = int(targets.values["late_damage_from"])
+        for wave in range(1, 19):
+            hero, walls = (0.9, 0.6) if wave >= start else (1.0, 1.0)
+            self.assertAlmostEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(plain, wave, STATS) * hero, places=3)
+            self.assertAlmostEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(plain, wave) * walls, places=3)
 
     def test_damage_does_not_jump_where_the_second_softening_starts(self):
         targets = self.result.targets
