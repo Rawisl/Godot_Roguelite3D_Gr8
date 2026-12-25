@@ -40,8 +40,8 @@ var _collection_screen: SkillCollectionScreen
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
 @export var row_step := 0.15
-## The same step on the first page: its ten rows must end inside the lettering, or the last one is not drawn.
-@export var menu_row_step := 0.135
+## The same step on the first page: its eleven rows must end inside the lettering, or the last one is not drawn.
+@export var menu_row_step := 0.1215
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -85,6 +85,7 @@ func _ready() -> void:
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
+	_coop.text = tr(GameModeData.load_mode(GameModeData.COOP).name_key)
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
@@ -95,12 +96,13 @@ func _ready() -> void:
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _coop, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _coop, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows, menu_row_step)
 	_set_up_modes()
 	_play.pressed.connect(_open_modes)
+	_coop.pressed.connect(_open_coop)
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -182,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 #region Mode page
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
-	_mode_rows.assign([_campaign, _endless, _nightmare, _coop, _mode_back])
+	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
 	_map_back.text = tr(&"menu.back")
 	_map_rows.assign([_citadel_map, _cave, _dark_point_map, _map_back])
 	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
@@ -193,8 +195,6 @@ func _set_up_modes() -> void:
 	_campaign.text = tr(&"mode.campaign_page")
 	for button: Button in _mode_rows + _map_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	_coop.text = tr(GameModeData.load_mode(GameModeData.COOP).name_key)
-	_coop.pressed.connect(_open_coop)
 	_campaign.pressed.connect(_open_campaign)
 	_mode_back.pressed.connect(_close_modes)
 	_map_back.pressed.connect(_close_campaign)
@@ -227,7 +227,7 @@ func _close_modes() -> void:
 	_play.grab_focus()
 
 
-## Two players: the way into a room, which is a scene of its own.
+## Several players: the way into a room, which is a scene of its own.
 func _open_coop() -> void:
 	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
 		return

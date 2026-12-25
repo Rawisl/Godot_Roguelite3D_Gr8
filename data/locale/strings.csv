@@ -2,7 +2,7 @@ keys,vi
 hud.wave,Wave
 hud.gold,Vàng
 hud.cast_bar,Thi triển
-menu.play,Chơi
+menu.play,Chơi đơn
 mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
@@ -803,7 +803,7 @@ credits.role.ui,UI / UX
 credits.role.art,Art & Asset
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
-loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
+loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi đơn để thử lại.
 shop.price,{cost} danh vọng
 update_log.section.new,New Feature
 update_log.section.qol,QoL
@@ -2373,8 +2373,8 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
-mode.coop,Chơi cùng bạn
-coop.title,Chơi cùng bạn
+mode.coop,Chơi nhiều người
+coop.title,Chơi nhiều người
 coop.your_name,Tên của bạn
 coop.join,Vào phòng
 coop.default_name,Cáo
