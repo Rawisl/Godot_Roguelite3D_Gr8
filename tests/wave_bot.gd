@@ -36,9 +36,10 @@ extends "res://tests/cheat_main.gd"
 ##   fortress quarter (after a fall, or on a trip through the gate in a PREP), keeps their price aside
 ##   when it buys cards, and drinks one below POTION_AT of its health;
 ## - after a revive it walks to the gate and goes back out as soon as the gate lets it.
-## - with every active slot full and gold to spare it swaps the lowest tier active skill for a higher
-##   tier active card of the offer; when no card of the offer is worth buying at any price and no
-##   swap waits, it rerolls once while it can still pay a card afterwards;
+## - a skill has one level, so a held one never comes back: with every active or passive slot full it
+##   swaps the lowest tier skill of that group for a higher tier card of the offer; when no card of the
+##   offer is worth buying at any price and no swap waits, it rerolls once while it can still pay a
+##   card afterwards;
 ## - under REPAIR_AT of the Fortress health it walks back and uses the emergency repair; inside the
 ##   quarter under FULL_REPAIR_AT it buys the full repair.
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
@@ -760,8 +761,8 @@ func _on_reward_offered(cards: Array, _rerolls: int) -> void:
 	_offer = cards
 
 
-## Buys cards while the gold lasts: the cheapest active skill card, else the cheapest card. A pick
-## that is refused (a full slot group would need a swap) ends the look.
+## Buys cards while the gold lasts, in the order of _card_rank, then makes one swap up if one waits. A
+## pick that is refused ends the look.
 func _buy_cards() -> void:
 	if not is_inside_tree():
 		return
@@ -779,15 +780,19 @@ func _buy_cards() -> void:
 		EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))
 		if _offer == offer_before:
 			break
-		_cards_bought += 1
-		_card_gold += before - gold_manager.gold
-		_add_to_wave(&"cards_bought", 1)
+		_count_card(card, before - gold_manager.gold)
 		bought += 1
-		_add_to_wave(StringName("cards_" + _card_kind(card)), 1)
 	var swaps_before := _swaps
 	_swap_up(gold_manager)
 	if bought == 0 and _swaps == swaps_before:
 		_reroll_if_stuck(gold_manager)
+
+
+func _count_card(card: Dictionary, paid: int) -> void:
+	_cards_bought += 1
+	_card_gold += paid
+	_add_to_wave(&"cards_bought", 1)
+	_add_to_wave(StringName("cards_" + _card_kind(card)), 1)
 
 
 ## Nothing on the offer is worth buying at any price and no swap up waits on it: one reroll, as a
@@ -818,64 +823,68 @@ func _reroll_if_stuck(gold_manager: GoldManager) -> void:
 		_add_to_wave(&"rerolls", 1)
 
 
-## With every active slot full and gold left over, a higher tier active card of the offer takes the
-## slot of the lowest tier active skill.
+## With gold left over, the card of _swap_target takes the slot of the lowest tier skill of its group.
 func _swap_up(gold_manager: GoldManager) -> void:
 	var state := _skill_state()
 	if OS.has_environment("BOT_TRACE") and state != null:
 		var seen := []
 		for card: Dictionary in _offer:
 			seen.append("%s/%s/t%d/%d" % [card.get("id"), card.get("kind"), int(card.get("tier", 0)), int(card.get("price", 0))])
-		print("[bot] swap check: active %s tiers %s gold %d offer %s" % [state.active, state.tiers, gold_manager.gold, seen])
+		print("[bot] swap check: active %s passive %s tiers %s gold %d offer %s" % [state.active, state.passive, state.tiers, gold_manager.gold, seen])
 	var target := _swap_target()
 	if target.is_empty() or int(target.card.get("price", 0)) > gold_manager.gold - _potion_reserve():
 		return
 	var data := target.card.get("data") as SkillData
+	var before := gold_manager.gold
 	var offer_before := _offer
 	EventBus.reward_swap_requested.emit(data.id, target.slot)
 	if _offer != offer_before:
 		_swaps += 1
+		_count_card(target.card, before - gold_manager.gold)
 	elif OS.has_environment("BOT_TRACE"):
 		print("[bot] swap refused: %s into slot %d" % [data.id, target.slot])
 
 
-## With every active slot full, the cheapest active card of the offer whose tier is above the lowest
-## tier held, and that slot: {"card", "slot"}; empty when there is none.
+## The cheapest card of the offer that needs a swap and is of a higher tier than the lowest tier skill
+## of its full group (active or passive), and the slot of that skill: {"card", "slot"}; empty when
+## there is none.
 func _swap_target() -> Dictionary:
 	var state := _skill_state()
-	if state == null or state.free_slot_index(SkillData.Kind.ACTIVE) != -1:
-		return {}
-	var low_slot := -1
-	var low_tier := 99
-	for i in state.active.size():
-		var tier := state.get_tier(state.active[i])
-		if tier < low_tier:
-			low_tier = tier
-			low_slot = i
-	if low_slot == -1:
-		return {}
 	var best: Dictionary = {}
 	for card: Dictionary in _offer:
+		if not _needs_swap(card):
+			continue
+		if not best.is_empty() and int(card.get("price", 0)) >= int(best.card.get("price", 0)):
+			continue
 		var data := card.get("data") as SkillData
-		if data == null or data.kind != SkillData.Kind.ACTIVE or state.active.has(data.id):
-			continue
-		if int(card.get("tier", 0)) <= low_tier:
-			continue
-		if best.is_empty() or int(card.get("price", 0)) < int(best.get("price", 0)):
-			best = card
-	return {} if best.is_empty() else {"card": best, "slot": low_slot}
+		var group := state.active if data.kind == SkillData.Kind.ACTIVE else state.passive
+		var slot := _lowest_tier_slot(state, group)
+		if int(card.get("tier", 0)) > state.get_tier(group[slot]):
+			best = {"card": card, "slot": slot}
+	return best
+
+
+func _lowest_tier_slot(state: RunSkillState, group: Array[StringName]) -> int:
+	var low := 0
+	for i in group.size():
+		if state.get_tier(group[i]) < state.get_tier(group[low]):
+			low = i
+	return low
 
 
 ## The card to buy with this gold, the cheapest of the best kind (see _card_rank). A card that would
-## need a swap is left to _swap_up.
+## need a swap is left to _swap_up, and a tower card whose tower fell since the offer was drawn cannot be taken.
 func _cheapest_card(gold: int) -> Dictionary:
 	var best: Dictionary = {}
 	var best_rank := 99
 	# While a swap up waits on the offer, only passive cards are bought: the rest of the gold is kept for it.
 	var saving := not _swap_target().is_empty()
+	var service := get_tree().get_first_node_in_group(&"reward_service") as RewardService
 	for card: Dictionary in _offer:
 		var price := int(card.get("price", 0))
 		if price > gold or _needs_swap(card):
+			continue
+		if service != null and not service.can_offer_id(card.get("id", &"")):
 			continue
 		if saving and _card_rank(card) != 0:
 			continue

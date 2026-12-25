@@ -100,7 +100,7 @@ Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--n
 Bot chơi thế nào:
 - Chọn mục tiêu theo thứ tự: boss đang nhắm thành hoặc tower, quân sát thành (12 m), quân đã vượt qua chỉ huy trong 35 m quanh thành, boss đang nhắm chỉ huy, quân gần nhất. Đi tới điểm gần nhất trên hitbox, đi theo navmesh.
 - Né đòn có telegraph (vòng nổ, vòng dậm, nhát chém), 0.2 s trước đòn.
-- Mua thẻ mỗi 2 s game: thẻ bị động trước, rồi thẻ chủ động cho tới khi đủ ô, rồi thẻ nâng tower, cuối cùng thẻ chỉ số. Khi ô chủ động đầy và bàn có thẻ chủ động hạng cao hơn, chỉ mua thẻ bị động và giữ gold để swap. Reroll khi bàn không có thẻ nào đáng mua dù đủ tiền.
+- Mua thẻ mỗi 2 s game: thẻ bị động trước, rồi thẻ chủ động cho tới khi đủ ô, rồi thẻ nâng tower, cuối cùng thẻ chỉ số. Skill chỉ có một cấp và skill đang giữ không ra lại, nên khi đủ ô (chủ động hoặc bị động) bot thay skill hạng thấp nhất của nhóm đó bằng thẻ hạng cao hơn trên bàn. Trong lúc chờ đủ gold để thay, bot chỉ mua thẻ bị động còn ô trống. Reroll khi bàn không có thẻ nào đáng mua dù đủ tiền.
 - Giữ đủ 3 bình máu, uống khi máu dưới 40%. Thành dưới 50% thì về sửa khẩn cấp; trong thành mà thành dưới 60% thì mua sửa toàn bộ.
 - Luôn gọi wave sớm khi nút hiện.
 
