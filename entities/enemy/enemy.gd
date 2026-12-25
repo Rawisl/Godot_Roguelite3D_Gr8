@@ -124,6 +124,17 @@ var slow_timer: float:
 ## Wound (the Trong thuong card): share of extra damage taken and game seconds left.
 var wound_pct: float = 0.0
 var wound_timer: float = 0.0
+## Extra damage taken from the commander only (Ten Chi Diem card), and the time left of it.
+var mark_pct: float = 0.0
+var mark_timer: float = 0.0
+## Zaps of the Loi Tien card on this unit, and the game seconds they last without a new one.
+var shock_stacks: int = 0
+var shock_timer: float = 0.0
+## Share of its own damage the unit loses (the Dan Khoi cloud), and the game seconds left.
+var weaken_pct: float = 0.0
+var weaken_timer: float = 0.0
+## Healing cuts by source: {"pct", "left" (game seconds)}. Only the strongest counts.
+var _heal_cuts: Dictionary[StringName, Dictionary] = {}
 ## Game seconds a ward still keeps every effect off this unit (a Ward Bearer near it renews it): no slow,
 ## burn, wound, stun, freeze, pull, push or taunt. Damage lands as usual.
 var effect_ward_left: float = 0.0
@@ -133,6 +144,10 @@ var burn_timer: float = 0.0
 var burn_dealt_mult: float = 1.0
 var burn_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var burn_source: Node = null
+## A tower's fire has no damage type, like its shots.
+var burn_typeless: bool = false
+## Laser fires on this enemy, see apply_laser_fire.
+var _laser_fires: Dictionary = {}
 var _burn_clock: float = 0.0
 var _burn_from_commander: bool = false
 var is_dead: bool = false
@@ -915,6 +930,36 @@ func flat_hit_distance_sq(from: Vector3) -> float:
 		var diff := global_position - from
 		return diff.x * diff.x + diff.z * diff.z
 	return best
+
+
+## No point of the hurt box is further than this from the unit's position, on the flat. For a unit with no
+## enabled hurt shape 0, since flat_hit_distance_sq measures to its position then.
+func flat_hit_reach() -> float:
+	var reach := 0.0
+	for shape_node in _hurt_shapes:
+		var shape := shape_node.shape
+		if shape_node.disabled or shape == null:
+			continue
+		var xform := shape_node.global_transform
+		var half := Vector3.ZERO
+		var round_part := 0.0
+		if shape is BoxShape3D:
+			half = (shape as BoxShape3D).size * 0.5
+		elif shape is SphereShape3D:
+			round_part = (shape as SphereShape3D).radius
+		elif shape is CapsuleShape3D:
+			round_part = (shape as CapsuleShape3D).radius
+			half.y = maxf(0.0, (shape as CapsuleShape3D).height * 0.5 - round_part)
+		elif shape is CylinderShape3D:
+			round_part = (shape as CylinderShape3D).radius
+			half.y = (shape as CylinderShape3D).height * 0.5
+		var b := xform.basis
+		var out := Vector2(xform.origin.x - global_position.x, xform.origin.z - global_position.z).length() \
+				+ half.x * Vector2(b.x.x, b.x.z).length() + half.y * Vector2(b.y.x, b.y.z).length() \
+				+ half.z * Vector2(b.z.x, b.z.z).length() \
+				+ round_part * maxf(b.x.length(), maxf(b.y.length(), b.z.length()))
+		reach = maxf(reach, out)
+	return reach
 
 
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
@@ -1781,7 +1826,16 @@ func _shake_off_effects() -> void:
 	_slows.clear()
 	wound_timer = 0.0
 	wound_pct = 0.0
+	mark_timer = 0.0
+	mark_pct = 0.0
+	shock_timer = 0.0
+	shock_stacks = 0
+	weaken_timer = 0.0
+	weaken_pct = 0.0
+	_heal_cuts.clear()
+	_refresh_heal_cut()
 	burn_timer = 0.0
+	_laser_fires.clear()
 	stagger_timer = 0.0
 	_nudge_timer = 0.0
 	_pulled = false
@@ -1812,6 +1866,11 @@ func get_slow_factor() -> float:
 	return 1.0 - slow_total(_slows)
 
 
+## True while the slow of this source is on the unit.
+func has_slow(source: StringName) -> bool:
+	return _slows.has(source)
+
+
 static func slow_total(slows: Dictionary) -> float:
 	var pcts: Array[float] = []
 	for entry in slows.values():
@@ -1835,23 +1894,123 @@ func apply_wound(pct: float, duration: float) -> bool:
 	return true
 
 
+## Marks the unit for the commander: each call adds step to the extra damage it takes from them, up to
+## cap, and starts the time over.
+func apply_commander_mark(step: float, cap: float, duration: float) -> bool:
+	if is_dead or is_effect_warded() or step <= 0.0 or duration <= 0.0:
+		return false
+	mark_pct = minf(mark_pct + step, cap)
+	mark_timer = duration
+	return true
+
+
+## The unit deals pct less damage for duration game seconds. A new one only refreshes it, it never adds up.
+func apply_weaken(pct: float, duration: float) -> bool:
+	if is_dead or spawn_grace or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	weaken_pct = minf(pct, 1.0)
+	weaken_timer = duration
+	return true
+
+
+## Multiplies what this unit's hits deal to the commander, the towers and the Fortress. Read when the hit
+## lands, by whoever takes it.
+func get_weaken_mult() -> float:
+	return 1.0 - weaken_pct
+
+
+## The unit gets pct less from every heal for duration game seconds. Sources never add up: the strongest
+## one counts, and a weaker one takes over when it ends first. Bosses heal by their own rules and are left out.
+func apply_heal_cut(pct: float, duration: float, source: StringName) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	_heal_cuts[source] = {"pct": minf(pct, 1.0), "left": duration}
+	_refresh_heal_cut()
+	return true
+
+
+func _refresh_heal_cut() -> void:
+	var cut := 0.0
+	for entry: Dictionary in _heal_cuts.values():
+		cut = maxf(cut, entry["pct"])
+	health.heal_taken_mult = 1.0 - cut
+
+
+## One more zap on the unit, which starts their time over; at limit zaps it is stunned and they start
+## from nothing. None is added while the unit cannot be stunned (a boss, or just after a stun). Returns
+## whether this one stunned it.
+func add_shock(limit: int, duration: float, stun: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() \
+			or stun_immunity_timer > 0.0 or limit <= 0 or duration <= 0.0:
+		return false
+	shock_stacks = mini(shock_stacks + 1, limit)
+	shock_timer = duration
+	# Refused in the middle of a charge or a leap: the zaps stay for the next one.
+	if shock_stacks < limit or not apply_stun(stun):
+		return false
+	shock_stacks = 0
+	shock_timer = 0.0
+	return true
+
+
 ## Sets the unit on fire: raw_total damage spread evenly over duration game seconds, one tick per
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
-## damage. Refused under the same rules as apply_slow.
-func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0) -> bool:
+## damage. Refused under the same rules as apply_slow. typeless is a tower's fire, which no resisted
+## type reduces; a weaker fire of another kind does not put it out.
+func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0, typeless := false) -> bool:
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
-	if has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
+	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
+	if resist <= 0.0:
+		return false
+	if burn_timer > 0.0 and burn_typeless and not typeless \
+			and burn_per_tick * burn_dealt_mult > raw_total / duration * dealt_mult + 0.001:
 		return false
 	if burn_timer <= 0.0:
 		_burn_clock = 0.0
 	burn_per_tick = raw_total / duration
 	burn_timer = duration
 	burn_damage_type = damage_type
+	burn_typeless = typeless
 	burn_dealt_mult = dealt_mult
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
 	return true
+
+
+## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (cannon_id ->
+## {per_second, left}). The strongest fire counts whole, every other one the fire_share of the
+## card. False when a stronger fire of another kind (the commander's sword, a skill) burns on.
+## tower is null once that cannon fell, its id still names its fire.
+func apply_laser_fire(per_second: float, duration: float, cannon_id: int, tower: Node = null) -> bool:
+	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or per_second <= 0.0:
+		return false
+	_laser_fires[cannon_id] = {"per_second": per_second, "left": duration}
+	var total := _laser_fire_total()
+	if burn_timer > 0.0 and not burn_typeless and burn_per_tick * burn_dealt_mult > total + 0.001:
+		return false
+	return apply_burn(total * duration, duration, Enums.DamageType.PHYSICAL, tower, 1.0, true)
+
+
+func _laser_fire_total() -> float:
+	var strongest := 0.0
+	var sum := 0.0
+	for fire: Dictionary in _laser_fires.values():
+		sum += float(fire["per_second"])
+		strongest = maxf(strongest, float(fire["per_second"]))
+	return strongest + (sum - strongest) * TowerCards.laser_now(get_tree(), &"fire_share")
+
+
+## Drops the fires that ran out, so the burn weakens when a cannon stops feeding it.
+func _tick_laser_fires(delta: float) -> void:
+	var gone := false
+	for id: int in _laser_fires.keys():
+		_laser_fires[id]["left"] = float(_laser_fires[id]["left"]) - delta
+		if float(_laser_fires[id]["left"]) <= BURN_EPSILON:
+			_laser_fires.erase(id)
+			gone = true
+	if gone and burn_typeless and not _laser_fires.is_empty():
+		burn_per_tick = _laser_fire_total()
 
 
 ## Runs the slow and burn clocks. Called from _update_timers and from states that skip it.
@@ -1867,6 +2026,24 @@ func _tick_status(delta: float) -> void:
 		wound_timer = maxf(0.0, wound_timer - delta)
 		if wound_timer == 0.0:
 			wound_pct = 0.0
+	if mark_timer > 0.0:
+		mark_timer = maxf(0.0, mark_timer - delta)
+		if mark_timer == 0.0:
+			mark_pct = 0.0
+	if shock_timer > 0.0:
+		shock_timer = maxf(0.0, shock_timer - delta)
+		if shock_timer == 0.0:
+			shock_stacks = 0
+	if weaken_timer > 0.0:
+		weaken_timer = maxf(0.0, weaken_timer - delta)
+		if weaken_timer == 0.0:
+			weaken_pct = 0.0
+	if not _heal_cuts.is_empty():
+		for source: StringName in _heal_cuts.keys():
+			_heal_cuts[source]["left"] -= delta
+			if _heal_cuts[source]["left"] <= 0.0:
+				_heal_cuts.erase(source)
+		_refresh_heal_cut()
 	if burn_timer > 0.0:
 		var step := minf(delta, burn_timer)
 		burn_timer -= step
@@ -1877,11 +2054,14 @@ func _tick_status(delta: float) -> void:
 		if burn_timer <= BURN_EPSILON:
 			burn_timer = 0.0
 			_burn_clock = 0.0
+	if not _laser_fires.is_empty():
+		_tick_laser_fires(delta)
 
 
 func _burn_tick() -> void:
 	var source: Node = burn_source if is_instance_valid(burn_source) else null
 	var info := DamageInfo.outgoing(burn_per_tick, burn_dealt_mult, burn_damage_type, source, 0.0, Vector3.ZERO, true)
+	info.typeless = burn_typeless
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
 	take_damage(info)
@@ -3159,6 +3339,8 @@ func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 ## dealt info. 1.0 = none.
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var wound := 1.0 + wound_pct if wound_timer > 0.0 else 1.0
+	if mark_timer > 0.0 and info != null and info.is_from_commander():
+		wound *= 1.0 + mark_pct
 	if curse == null:
 		return wound
 	if info != null and info.is_from_commander():
@@ -3462,6 +3644,25 @@ func apply_stun(duration: float) -> bool:
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	return true
+
+
+## Throws the unit back: a stun (apply_stun, with its cap and cool-down) that also slides it by offset.
+## A unit that ignores knockback is only stunned. Refused when the stun is.
+func apply_stun_push(offset: Vector3, duration: float) -> bool:
+	var stays := _ignores_knockback()
+	if not apply_stun(duration):
+		return false
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	var distance := flat.length()
+	if stays or distance <= 0.01:
+		return true
+	# The slide ends with the settle time of the stagger; a short one stops by itself before that.
+	var time := maxf(0.05, stagger_timer - GameConfig.enemy_poise_settle_time)
+	var speed := distance / time + 0.5 * KNOCKBACK_DECAY * time \
+			if distance > 0.5 * KNOCKBACK_DECAY * time * time else sqrt(2.0 * KNOCKBACK_DECAY * distance)
+	velocity.x = flat.x / distance * speed
+	velocity.z = flat.z / distance * speed
 	return true
 
 
