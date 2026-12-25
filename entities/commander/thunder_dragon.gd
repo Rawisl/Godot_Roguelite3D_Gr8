@@ -6,7 +6,8 @@ extends Node3D
 ## An enemy it touches, with its head or with its body, gets a column of lightning on it that hurts everybody round
 ## there (ThunderBolts), bosses the same. The next one comes once the enemy was out of the dragon and is touched
 ## again, or when it has been inside it for so long (bolt_again). The dragon itself does not hurt, push or stagger.
-## There is only ever one of them, and once it is gone the sword has to rest: call_out() does nothing before.
+## Each commander has one of their own and never more than that one, whoever else has theirs out. Once it is gone the
+## sword has to rest: call_out() does nothing before.
 ## What it looks and sounds like is ThunderDragonLook, the way its body lies DragonSpine.
 ## The numbers are WeaponData params: dragon_time (seconds it stays), dragon_cooldown (seconds from its end to the
 ## next one), dragon_range (metres from the commander it hunts within), bolt_radius (metres round its foot a column
@@ -133,6 +134,7 @@ func call_out(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) -
 	_begin_run(null)
 	_look.appear(_heading)
 	set_physics_process(true)
+	EventBus.sword_call_changed.emit(&"DRAGON", &"OUT", time, time, 1)
 	return true
 
 
@@ -146,6 +148,7 @@ func tick(delta: float) -> void:
 		_rest -= delta
 		if _rest <= 0.0:
 			set_physics_process(false)
+			EventBus.sword_call_changed.emit(&"DRAGON", &"GONE", 0.0, 0.0, 0)
 		return
 	_left -= delta
 	if _phase == Phase.LEAVE:
@@ -178,6 +181,7 @@ func _leave(delta: float) -> void:
 	_phase = Phase.GONE
 	_rest = _rest_time
 	_look.vanish()
+	EventBus.sword_call_changed.emit(&"DRAGON", &"REST", _rest, _rest_time, 0)
 
 
 ## The body comes along. The faster it flies, the straighter it lies.
@@ -251,7 +255,7 @@ func _slide(delta: float) -> void:
 	global_position += _heading * step
 	_slide_left -= step
 	if _slide_left <= 0.0:
-		_begin_run(_target)
+		_begin_run(_target if is_instance_valid(_target) else null)
 
 
 ## Where it is going: the enemy, or round the commander while there is none.
@@ -290,7 +294,8 @@ func _pick_target(last: Enemy) -> Enemy:
 	return best
 
 
-func _is_prey(enemy: Enemy) -> bool:
+## enemy may be one that is gone from the field already.
+func _is_prey(enemy: Variant) -> bool:
 	return is_instance_valid(enemy) and not enemy.is_dead and enemy.can_be_targeted() \
 			and enemy.in_hazard_room == (_caster.has_method(&"is_in_hazard_room") and _caster.call(&"is_in_hazard_room"))
 

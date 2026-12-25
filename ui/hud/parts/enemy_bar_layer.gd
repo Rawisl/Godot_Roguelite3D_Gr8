@@ -92,7 +92,7 @@ func _place() -> void:
 			bar.visible = false
 			continue
 		var e := _assigned[i]
-		var world := e.global_position + HEAD_OFFSET
+		var world := e.global_position + HEAD_OFFSET + Vector3.UP * e.thrown_height()
 		if cam.is_position_behind(world):
 			bar.visible = false
 			continue
@@ -113,7 +113,7 @@ func _place_hover_info() -> void:
 		_hover_since = TimeManager.real_time
 		_fill_hover_info(enemy)
 	var cam := get_viewport().get_camera_3d()
-	var world := enemy.global_position + HEAD_OFFSET
+	var world := enemy.global_position + HEAD_OFFSET + Vector3.UP * enemy.thrown_height()
 	if cam == null or cam.is_position_behind(world) or TimeManager.real_time - _hover_since < GameConfig.hover_info_delay:
 		_hover_info.visible = false
 		return

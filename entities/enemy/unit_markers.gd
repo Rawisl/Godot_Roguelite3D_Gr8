@@ -121,7 +121,8 @@ static func _set_overlay(node: Node, mat: Material) -> void:
 		_set_overlay(child, mat)
 
 
-## Gives a mesh a look of its own for good, in the place of the outline; an effect that borrows the slot hands it back.
+## Gives a mesh a look of its own for good, in the place of the outline, or none at all with null; an effect that
+## borrows the slot hands it back.
 static func dye(geometry: GeometryInstance3D, look: Material) -> void:
 	geometry.set_meta(BASE_OVERLAY_META, look)
 	if geometry.material_overlay == null or is_outline(geometry.material_overlay):

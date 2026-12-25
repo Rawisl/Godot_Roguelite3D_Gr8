@@ -231,6 +231,7 @@ aim_speed = 38.0
 aim_gain = 70.0
 barrier_room = 0.6
 moves = Array[ExtResource("2_move")]([SubResource("Move_claw"), SubResource("Move_tail"), SubResource("Move_black_breath"), SubResource("Move_fire_nova"), SubResource("Move_fire_sweep"), SubResource("Move_fire_orbs"), SubResource("Move_wing_beat"), SubResource("Move_landing"), SubResource("Move_dark_roar"), SubResource("Move_bite"), SubResource("Move_fire_rain"), SubResource("Move_chase_fire")])
+ally_moves = Array[StringName]([&"claw", &"tail", &"bite"])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("6_look")

@@ -16,19 +16,19 @@ const HASTE := 1.4
 ## The pool's radius over the unit's own.
 const POOL_SIZE := 1.9
 const LOOK := preload("res://art/materials/enemy_ally.tres")
-const POOL := preload("res://art/materials/rampage_ally_pool.tres")
 const SPRAY := preload("res://art/vfx/demon_sword/demon_spray.tscn")
 
 var unit: Enemy
 var seconds := 5.0
 ## Game seconds the unit has left.
 var left := 5.0
+## The pool under it, drawn by AllyPools: its radius in metres and a number of its own.
+var pool_radius := 0.9
+var own := 0.0
 var _age := 0.0
 var _rising := false
 var _hp_at_end := 0.0
 var _look_again := 0.0
-var _pool: MeshInstance3D
-var _dressed: Array[GeometryInstance3D] = []
 
 
 ## Adds a unit that is not in the tree yet to holder, at a place on the ground, as an ally: it rises out of the
@@ -109,7 +109,6 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(unit)
 	_age += delta
-	_show_time()
 	if unit.is_dead:
 		_let_go()
 		set_physics_process(false)
@@ -140,30 +139,42 @@ func _drain(delta: float) -> void:
 
 #region Look
 func _dress() -> void:
-	_dressed.assign(HitReactionManager.body_meshes(unit))
-	for mesh in _dressed:
-		UnitMarkers.dye(mesh, LOOK)
+	for mesh: GeometryInstance3D in HitReactionManager.body_meshes(unit):
+		# A toon material lays the look on by itself; over any other it is drawn a second time.
+		var toon := _is_toon(mesh)
+		UnitMarkers.dye(mesh, null if toon else LOOK)
+		if toon:
+			ShaderParams.set_param(mesh, &"is_ally", true)
+
+
+## True when all of a mesh is drawn with materials that know the look (toon_family.gdshaderinc).
+static func _is_toon(geometry: GeometryInstance3D) -> bool:
+	var materials: Array[Material] = [geometry.material_override]
+	var instance := geometry as MeshInstance3D
+	if geometry.material_override == null:
+		if instance == null or instance.mesh == null:
+			return false
+		materials.clear()
+		for i in instance.mesh.get_surface_count():
+			materials.append(instance.get_active_material(i))
+	return materials.all(func(material: Material) -> bool: return ShaderParams.declares(material, &"is_ally"))
 
 
 func _lay_pool() -> void:
-	var radius := maxf(0.7, unit.data.agent_radius * POOL_SIZE if unit.data != null else 0.9)
-	_pool = MeshInstance3D.new()
-	_pool.name = "Pool"
-	_pool.mesh = DemonCallBurst.ground_quad(radius * 1.25)
-	_pool.material_override = POOL
-	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_pool)
-	ShaderParams.set_param(_pool, &"radius", radius)
-	ShaderParams.set_param(_pool, &"seed", fmod(float(unit.get_instance_id() % 997) * 0.137, 1.0))
+	pool_radius = maxf(0.7, unit.data.agent_radius * POOL_SIZE if unit.data != null else 0.9)
+	own = fmod(float(unit.get_instance_id() % 997) * 0.137, 1.0)
+	AllyPools.lay(self)
 
 
-func _show_time() -> void:
-	if _pool == null:
-		return
-	var spread := clampf(_age / RISE_TIME, 0.0, 1.0)
-	ShaderParams.set_param(_pool, &"spread", (1.0 - (1.0 - spread) * (1.0 - spread)) * (0.0 if unit.is_dead else 1.0))
-	ShaderParams.set_param(_pool, &"clock", _age)
-	ShaderParams.set_param(_pool, &"left", clampf(left / maxf(seconds, 0.01), 0.0, 1.0))
+## How far the pool has spread, from 0 to 1.
+func pool_spread() -> float:
+	var ahead := 1.0 - clampf(_age / RISE_TIME, 0.0, 1.0)
+	return 0.0 if unit.is_dead else 1.0 - ahead * ahead
+
+
+## Share of its time that is left.
+func time_share() -> float:
+	return clampf(left / maxf(seconds, 0.01), 0.0, 1.0)
 
 
 ## Puts the model down into the pool by a share of its height; the body stays on the ground.

@@ -1068,7 +1068,7 @@ func _on_died() -> void:
 ## Its end: it rears as the fire breaks out of it, comes down with all its weight, burns away from the ends of its body
 ## to the heart, and the heart draws in what is left and bursts.
 func _play_death_anim() -> void:
-	if _body == null or not is_inside_tree():
+	if is_ally or _body == null or not is_inside_tree():
 		super()
 		return
 	lift = 0.0

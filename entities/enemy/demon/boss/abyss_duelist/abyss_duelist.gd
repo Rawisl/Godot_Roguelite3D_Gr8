@@ -207,7 +207,7 @@ func _hand_pose(index: int) -> StringName:
 	return &"rise_cut" if index % 4 == 1 else &"back_cut"
 
 
-func _step_after(target: Node3D) -> Vector3:
+func _step_after(target: Variant) -> Vector3:
 	if not is_instance_valid(target):
 		return global_position
 	var way := _way_to(target)
@@ -968,7 +968,7 @@ func _on_stage(new_stage: int) -> void:
 ## What comes when is told by DuelistFall, which also frees it.
 func _play_death_anim() -> void:
 	var model := _model()
-	if model == null or not is_inside_tree():
+	if is_ally or model == null or not is_inside_tree():
 		super()
 		return
 	_drop_charges()

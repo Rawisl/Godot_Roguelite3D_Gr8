@@ -4,7 +4,8 @@ extends Node3D
 ## the commander, and now and then a swing turns one of the enemy's. Each is a unit like any other with a HeroAlly on it.
 ## Who comes: ally_count units, elite_min to elite_max of them elites. Once a boss fell in this run, boss_chance is how
 ## often a boss comes instead, any kind that fell as likely as the others, with boss_units units, at most
-## boss_elite_max of them elites. All of them are of kinds that were killed in this run (WaveManager).
+## boss_elite_max of them elites. All of them are of kinds that were killed in this run (WaveManager): before the first
+## kill nobody comes.
 ## The numbers are WeaponData params: those, ally_time (seconds one lasts) and ally_damage_mult (its blows, over its
 ## kind's base damage at the wave's HP factor).
 
@@ -18,6 +19,8 @@ extends Node3D
 @export_file("*.tscn") var kinds_without_a_wave: PackedStringArray = []
 
 var _waiting: Array[Dictionary] = []
+## Those out there now, called up or turned.
+var _out: Array[HeroAlly] = []
 var _wait := 0.0
 var _seconds := 5.0
 var _rng := RandomNumberGenerator.new()
@@ -33,14 +36,14 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-## Calls them up round a place on the ground; way is the way the commander faces.
-func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) -> void:
+## Calls them up round a place on the ground; way is the way the commander faces. False when nobody can come.
+func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) -> bool:
 	var flat := Vector3(way.x, 0.0, way.z).normalized()
 	var count := roundi(weapon.get_param(&"ally_count"))
 	var strength := weapon.get_param(&"ally_damage_mult", 1.0)
 	_seconds = weapon.get_param(&"ally_time")
 	if flat.is_zero_approx() or count <= 0 or _seconds <= 0.0:
-		return
+		return false
 	_calls += 1
 	var waves := _waves()
 	_rng.seed = hash([waves.run_seed if waves != null else 0, "demon_host", _calls])
@@ -61,14 +64,21 @@ func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) ->
 		var turn := TAU * (i + 0.5) / count if boss == null else PI * (0.5 + (i + 0.5) / count)
 		var out := flat.rotated(Vector3.UP, turn)
 		_wait_for(unit, from + out * ring, flat, in_room)
+	if _waiting.is_empty():
+		return false
 	_wait = 0.0
 	_call.play()
 	set_physics_process(true)
+	return true
 
 
 ## One of the enemy's, cut by the sword, changes sides.
 func turn(enemy: Enemy, weapon: WeaponData) -> void:
-	if HeroAlly.turn(enemy, weapon.get_param(&"ally_time"), weapon.get_param(&"ally_damage_mult", 1.0)) != null:
+	var ally := HeroAlly.turn(enemy, weapon.get_param(&"ally_time"), weapon.get_param(&"ally_damage_mult", 1.0))
+	if ally != null:
+		_out.append(ally)
+		_tell()
+		set_physics_process(true)
 		_turned.pitch_scale = randf_range(0.95, 1.05)
 		_turned.play()
 
@@ -89,9 +99,31 @@ func tick(delta: float) -> void:
 	while _wait <= 0.0 and not _waiting.is_empty():
 		_wait += one_every
 		var one: Dictionary = _waiting.pop_front()
-		HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _seconds)
-	if _waiting.is_empty():
+		_out.append(HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _seconds))
+		_tell()
+	var many := _out.size()
+	_out = _out.filter(_is_out)
+	if _out.size() != many:
+		_tell()
+	if _waiting.is_empty() and _out.is_empty():
 		set_physics_process(false)
+
+
+static func _is_out(ally: Variant) -> bool:
+	return is_instance_valid(ally) and not (ally as HeroAlly).is_queued_for_deletion() and is_instance_valid(ally.unit) and not ally.unit.is_dead
+
+
+## Says how many there are and how long the last of them stays.
+func _tell() -> void:
+	var seconds := 0.0
+	var total := 0.0
+	var count := 0
+	for ally: Variant in _out:
+		if _is_out(ally):
+			count += 1
+			seconds = maxf(seconds, ally.left)
+			total = maxf(total, ally.seconds)
+	EventBus.sword_call_changed.emit(&"ALLIES", &"OUT" if count > 0 else &"GONE", seconds, total, count)
 
 
 func _wait_for(unit: Enemy, at: Vector3, way: Vector3, in_room: bool) -> void:
@@ -100,22 +132,17 @@ func _wait_for(unit: Enemy, at: Vector3, way: Vector3, in_room: bool) -> void:
 
 
 func _make_unit(waves: WaveManager, elite: bool, strength: float) -> Enemy:
-	# Some of what a wave sends does not walk and fight: ask again for one that does.
-	for i in 6:
-		var unit: Enemy = null
-		if waves != null:
-			unit = waves.make_ally_unit(_rng, elite, strength)
-		elif not kinds_without_a_wave.is_empty():
-			var kind := load(kinds_without_a_wave[_rng.randi_range(0, kinds_without_a_wave.size() - 1)]) as PackedScene
-			unit = kind.instantiate() as Enemy
-			unit.is_ally = true
-			unit.set_ally_damage(strength)
-			if elite:
-				unit.make_elite(1.5)
-		if unit == null or unit.can_change_sides():
-			return unit
-		unit.free()
-	return null
+	if waves != null:
+		return waves.make_ally_unit(_rng, elite, strength)
+	if kinds_without_a_wave.is_empty():
+		return null
+	var kind := load(kinds_without_a_wave[_rng.randi_range(0, kinds_without_a_wave.size() - 1)]) as PackedScene
+	var unit := kind.instantiate() as Enemy
+	unit.is_ally = true
+	unit.set_ally_damage(strength)
+	if elite:
+		unit.make_elite(1.5)
+	return unit
 
 
 func _waves() -> WaveManager:

@@ -514,11 +514,11 @@ Sát thương một nhát giữ nguyên, nên đánh một mục tiêu yếu hơ
 | Sát thương của một cột sét | `bolt_damage_pct` | 0.8 sát thương một nhát | giữ nguyên |
 | Ở trong rồng bao lâu thì bị giáng thêm cột nữa | `bolt_again` | không có | 1 s |
 | Thời gian rồng ở lại | `dragon_time` | không có | 15 s |
-| Hồi chiêu, tính từ lúc rồng biến mất | `dragon_cooldown` | không có | 15 s |
+| Hồi chiêu, tính từ lúc rồng biến mất | `dragon_cooldown` | không có | 20 s |
 | Tầm săn tính từ Chỉ huy | `dragon_range` | không có | 14 m |
 | Độ bền mất khi gọi | `dragon_wear` | không có | 3 điểm |
 
-Bản thân rồng không gây sát thương, chỉ gọi cột sét. Thân dài 17,2 m, chạm chỗ nào cũng tính. Ra khỏi rồng rồi chạm lại thì bị giáng tiếp. Hai cột sát nhau thì kẻ địch đứng ở phần chung chịu cả hai. Boss tính như quái thường. Đòn cuối đánh lúc rồng còn trên sân hoặc đang hồi thì chỉ chém, không mất độ bền.
+Bản thân rồng không gây sát thương, chỉ gọi cột sét. Thân dài 17,2 m, chạm chỗ nào cũng tính. Ra khỏi rồng rồi chạm lại thì bị giáng tiếp. Hai cột sát nhau thì kẻ địch đứng ở phần chung chịu cả hai. Boss tính như quái thường. Mỗi Chỉ huy chỉ có một con rồng của mình. Đòn cuối đánh lúc rồng còn trên sân hoặc đang hồi thì chỉ chém, không mất độ bền.
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
@@ -526,7 +526,7 @@ Bản thân rồng không gây sát thương, chỉ gọi cột sét. Thân dài
 ## 2026-12-25: Truy Phong Kiếm thành Song Đao Phong Ba
 
 ### Lý do
-- Góp ý chơi thử: đổi thành hai đao chém luân phiên, chạy nhanh hơn, hất xa hơn, đòn cuối gọi bốn cơn lốc cuốn kẻ địch theo.
+- Góp ý chơi thử: đổi thành hai đao chém luân phiên, chạy nhanh hơn, hất xa hơn, đòn cuối gọi một cơn lốc lớn hất tung kẻ địch rồi tách thành bốn cơn nhỏ cuốn kẻ địch theo.
 
 ### Thay đổi
 | Tham số | File | Cũ | Mới |
@@ -537,9 +537,12 @@ Bản thân rồng không gây sát thương, chỉ gọi cột sét. Thân dài
 | Lực hất của mỗi nhát | `knockback_mult` | không có | 1.8 |
 | Góc của đòn cuối | `last_arc_deg` | 90° như kiếm thường | 360° |
 | Số cơn lốc, góc lệch | `tornado_count`, `tornado_angle` | không có | 4, 45° (đi chéo; 0 là đi theo hình dấu cộng) |
-| Thời gian, tốc độ, bán kính lốc | `tornado_time`, `tornado_speed`, `tornado_radius` | không có | 1.9 s, 5.5 m/s, 1.6 m |
+| Lốc lớn: thời gian, bán kính, hất ra xa, hất cao | `storm_time`, `storm_radius`, `storm_push`, `storm_height` | không có | 0.6 s, 3.2 m, 3.6 m, 2.4 m |
+| Lốc nhỏ hất cao | `tornado_height` | không có | 0.9 m |
+| Choáng khi bị lốc lớn hất | `launch_stun` | không có | 1.5 s |
+| Lốc nhỏ: thời gian, tốc độ, bán kính | `tornado_time`, `tornado_speed`, `tornado_radius` | không có | 1.9 s, 5.5 m/s, 1.6 m |
 
-Lốc chỉ cuốn, không gây sát thương, và không cuốn boss.
+Lốc không gây sát thương và không cuốn boss.
 
 ### Số liệu
 - Chưa chạy bot sau đổi.

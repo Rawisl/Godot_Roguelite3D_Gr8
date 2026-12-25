@@ -108,8 +108,6 @@ static func boss_list() -> Array[BossData]:
 static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_script = WAVES
 	waves.wave_table = TABLE
-	# No demon fights for the commander: Ma Kiếm calls the arena's units here.
-	waves.ally_scenes.assign(waves.enemy_scenes.values())
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData

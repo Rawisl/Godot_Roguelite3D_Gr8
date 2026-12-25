@@ -28,7 +28,7 @@ func _on_died() -> void:
 ## Never a boss: its HP is its own. Never the Living Altar, which is no fighter.
 func _strongest_near() -> Enemy:
 	var best: Enemy = null
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
 		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue
@@ -53,7 +53,7 @@ func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
 func _worst_hurt_near() -> Enemy:
 	var worst: Enemy = null
 	var most := 0
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
 		if unit == null or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue

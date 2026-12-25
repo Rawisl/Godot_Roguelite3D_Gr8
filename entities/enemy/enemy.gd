@@ -13,6 +13,8 @@ const PATH_UPDATE_INTERVAL: float = 0.3
 ## A stun longer than this shows stars over the unit's head, this many metres above it.
 const STUN_HALO_MIN: float = 0.5
 const STUN_HALO_GAP: float = 1.0
+## Game seconds of stun a unit still has when it comes down from a throw.
+const FLIGHT_STUN_LEFT: float = 0.25
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
 const KNOCKBACK_DECAY: float = 10.0
@@ -263,6 +265,8 @@ var _nudge_timer: float = 0.0
 ## True while the slide is a skill's pull: the unit does not walk on its own meanwhile (its walk
 ## clip still plays), so only the pull moves it.
 var _pulled: bool = false
+## The unit is thrown up, null while it stands on the ground.
+var _aloft: EnemyFlight
 var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
@@ -745,6 +749,7 @@ func _start_revive() -> void:
 	# A slide still running (the sword nudge of the killing hit) must not resume after standing up.
 	_nudge_timer = 0.0
 	_pulled = false
+	_end_aloft()
 	_play_death_pose()
 	_set_model_flag(&"set_reviving", true)
 
@@ -1585,6 +1590,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		Enums.EnemyState.DEAD:
 			set_physics_process(false)
 			velocity = Vector3.ZERO
+			_end_aloft()
 			_hide_stun_halo()
 			if frozen_timer > 0.0:
 				frozen_timer = 0.0
@@ -1936,6 +1942,7 @@ func _update_timers(delta: float) -> void:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
 	if stun_immunity_timer > 0.0:
 		stun_immunity_timer = maxf(0.0, stun_immunity_timer - delta)
+	_tick_aloft(delta)
 	_tick_freeze(delta)
 	_tick_stun_halo(delta)
 	_tick_poise(delta)
@@ -3580,6 +3587,66 @@ func apply_freeze(duration: float) -> bool:
 	return true
 
 
+## Throws the unit up by height metres and stuns it for stun game seconds, or for as long as it is in the air when that
+## is longer; push is how far it is flung over the ground on the way. One that is up already may be thrown again,
+## else a unit that cannot be stunned yet is not thrown either. One no blow can push is only stunned. Refused where a
+## stun is.
+func apply_launch(height: float, stun: float, push := Vector3.ZERO) -> bool:
+	if is_reviving:
+		return false
+	if is_thrown_up():
+		stun_immunity_timer = 0.0
+	var time := EnemyFlight.time_of(height)
+	if not apply_stun(stun if knockback_immune else maxf(stun, time)):
+		return false
+	if knockback_immune or time <= 0.0:
+		return true
+	if _aloft == null:
+		_aloft = EnemyFlight.new(get_node_or_null(^"Model") as Node3D)
+	_aloft.throw_up(height)
+	push.y = 0.0
+	if not push.is_zero_approx():
+		_start_slide(push, time * 0.9)
+	return true
+
+
+## Keeps a unit that was thrown up at a height for seconds: what holds it (a whirlwind) tells it anew each tick.
+func hold_aloft(height: float, seconds: float) -> void:
+	if is_thrown_up():
+		_aloft.hold(height, seconds)
+
+
+func is_thrown_up() -> bool:
+	return _aloft != null
+
+
+## Metres its model is off the ground after a throw.
+func thrown_height() -> float:
+	return _aloft.height if _aloft != null else 0.0
+
+
+## It cannot do anything before it is down, however long the stun was.
+func _tick_aloft(delta: float) -> void:
+	if _aloft == null:
+		return
+	if not _aloft.tick(delta):
+		_aloft = null
+	elif current_state == Enums.EnemyState.STAGGER:
+		stagger_timer = maxf(stagger_timer, FLIGHT_STUN_LEFT)
+		stun_immunity_timer = maxf(stun_immunity_timer, stagger_timer + GameConfig.enemy_stun_immunity_time)
+		if is_instance_valid(_stun_halo):
+			_stun_halo_left = maxf(_stun_halo_left, stagger_timer)
+	if is_instance_valid(_stun_halo):
+		_stun_halo.position.y = head_height() + STUN_HALO_GAP + thrown_height()
+
+
+## Down at once: it died or lies down to revive.
+func _end_aloft() -> void:
+	if _aloft != null:
+		_aloft.land()
+	_aloft = null
+
+
 ## True while the unit shows the stars of a stun longer than STUN_HALO_MIN.
 func is_long_stunned() -> bool:
 	return _stun_halo_left > 0.0
@@ -3673,7 +3740,7 @@ func _start_slide(offset: Vector3, duration: float) -> void:
 func _tick_sword_nudge(delta: float) -> void:
 	if _nudge_timer <= 0.0:
 		return
-	if current_state == Enums.EnemyState.STAGGER:
+	if current_state == Enums.EnemyState.STAGGER and not is_thrown_up():
 		_nudge_timer = 0.0
 		_pulled = false
 		return

@@ -24,6 +24,6 @@ params = Dictionary[StringName, float]({
 &"bolt_damage_pct": 0.8,
 &"dragon_range": 14,
 &"dragon_wear": 3,
-&"dragon_cooldown": 15,
+&"dragon_cooldown": 20,
 &"bolt_again": 1
 })
