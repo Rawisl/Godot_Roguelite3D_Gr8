@@ -9,7 +9,7 @@ extends "res://levels/inferno/inferno_kit.gd"
 const STEP := 4.0
 const FROM := Vector2(-232.0, -200.0)
 const CELLS := Vector2i(116, 100)
-## Metres of ground per mesh, so what is behind the camera is not drawn.
+## Cells of ground along each side of one mesh, so what is behind the camera is not drawn.
 const CHUNK := 24
 ## Nothing rises within this of the field: a cell may not tilt up inside it.
 const FLAT := 6.0

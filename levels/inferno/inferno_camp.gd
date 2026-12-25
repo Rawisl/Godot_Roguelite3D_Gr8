@@ -231,7 +231,7 @@ func _platform(slot: Vector3, id: String) -> void:
 	mark.name = id
 	mark.position = slot
 	add_child(mark)
-	var centre := Vector3(slot.x + (0.5 if slot.y < 5.0 else 0.5), 0.0, slot.z)
+	var centre := Vector3(slot.x + 0.5, 0.0, slot.z)
 	var deck := slot.y - 0.1
 	var turn := Basis(Vector3.UP, PI / 8.0)
 	add(prism(8, 2.15, 1.85, deck - 0.3), toon(IRON_HULL, 0.35), Transform3D(turn, centre))
