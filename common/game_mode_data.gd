@@ -16,6 +16,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var needs_campaign: bool = false
 ## What the menu says while it is locked.
 @export var locked_key: StringName = &"mode.locked"
+## One of the maps of the campaign. Its waves are not numbered for the player: the HUD shows how far the map has come
+## and the end of the run leaves out the waves and the best wave.
+@export var campaign_map: bool = false
 ## The guided first waves can be played in this mode.
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.

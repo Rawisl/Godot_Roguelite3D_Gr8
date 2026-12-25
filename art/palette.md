@@ -749,6 +749,9 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | pulse_glow | `#FFD76A` | Quầng nháy của khối số wave | theme `HudWave` |
 | wave_skull_normal | `#FFFFFF` | Đầu lâu wave thường | `wave_counter.gd` |
 | wave_skull_boss | `#E5484D` trong script, `.tscn` đè thành `#FFFFFF` | Đầu lâu ở wave boss (icon đã có màu riêng) | `wave_counter.tscn` |
+| wave_progress | vạch `#FCE3BC`, lòng `#1F1815`, phần đầy `#E8C25A` (nửa trên sáng hơn 25%) | Thanh tiến độ của màn chiến dịch, thay số wave | `wave_progress.gd` |
+| wave_progress_boss | `#E5484D` | Thanh tiến độ sau khi bị nhiễu, lúc boss ẩn xuất hiện | `wave_progress.gd` |
+| wave_progress_noise | `#8CFFE6` | Mảnh nhiễu trên thanh tiến độ lúc boss ẩn tới | `wave_progress.gd` |
 | wave_clock_combat | `#FFFFFF` | Đồng hồ wave lúc chiến đấu | `wave_clock.gd` |
 | wave_clock_prep | `#E8C25A` | Đồng hồ wave trong PREP | `wave_clock.gd` |
 | wave_clock_warning | `#E5484D` | Đồng hồ wave trong khoảng cảnh báo, cùng màu viền đỏ | `wave_clock.gd` |

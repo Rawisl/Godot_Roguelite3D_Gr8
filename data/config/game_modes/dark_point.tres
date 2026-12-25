@@ -6,6 +6,7 @@
 script = ExtResource("1_script")
 id = &"dark_point"
 name_key = &"mode.dark_point"
+campaign_map = true
 needs_campaign = true
 locked_key = &"mode.dark_point_locked"
 ends_at_victory = true

@@ -6,6 +6,7 @@
 script = ExtResource("1_script")
 id = &"campaign"
 name_key = &"mode.campaign"
+campaign_map = true
 has_tutorial = true
 ends_at_victory = true
 has_survival_challenge = true
