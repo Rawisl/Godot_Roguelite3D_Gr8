@@ -39,7 +39,8 @@ func _ready() -> void:
 		await _test_turns(id)
 	await _test_turns_without_armour(&"shadow_dragon")
 	await _test_waits_for_its_move()
-	await _test_skipped()
+	for id: StringName in DarkPointGame.BOSSES:
+		await _test_skipped(id)
 	await _test_reduced_motion()
 	await _test_nobody_films()
 	await _test_from_near()
@@ -196,13 +197,27 @@ func _test_waits_for_its_move() -> void:
 	await _gone(boss)
 
 
-func _test_skipped() -> void:
-	var boss := await _fighting(&"brood_queen", ARMOURED_WAVE)
+## What is left of the scene goes on in the battle, and a move that starts meanwhile keeps the battle's time: the warning of
+## its blow is not cut short.
+func _test_skipped(id: StringName) -> void:
+	var boss := await _fighting(id, ARMOURED_WAVE)
 	boss.current_armor_hp = 0
 	boss._start_armor_break_transition()
 	await _until(func() -> bool: return _film.playing and _film._time > 0.8)
 	_film.stop()
-	_check(boss.stage == 2 and not TimeManager.is_paused and boss.body_model().is_processing(), "skipped, it is in its second stage all the same")
+	_check(boss.stage == 2 and not TimeManager.is_paused and boss.body_model().is_processing(),
+			"%s: skipped, it is in its second stage all the same" % id)
+	await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 120)
+	boss.start_move(boss.boss().moves[0], _hero)
+	await get_tree().physics_frame
+	var began := boss.move_time
+	var clock := TimeManager.game_time
+	for i in 15:
+		await get_tree().physics_frame
+	var moved := boss.move_time - began
+	var passed := TimeManager.game_time - clock
+	_check(boss.break_effect() != null and boss.move != null and passed > 0.1 and absf(moved - passed) < 0.05,
+			"%s: and its next move keeps the battle's time (%.2f s in %.2f s)" % [id, moved, passed])
 	await _gone(boss)
 
 

@@ -190,7 +190,9 @@ func run(t: float, moves_body := true) -> void:
 	_each(t)
 	if step <= 0.0 or not is_instance_valid(body) or demon.is_dead:
 		return
-	demon.film_pose(step)
+	# After a skip the boss may be in a move again, which counts its own time.
+	if demon.move == null:
+		demon.film_pose(step)
 	if moves_body:
 		body.film(step)
 
