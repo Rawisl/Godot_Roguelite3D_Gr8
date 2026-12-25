@@ -66,6 +66,8 @@
 [ext_resource type="Script" path="res://ui/hud/parts/beginner_mouse_hint.gd" id="75_bmouse"]
 [ext_resource type="Script" path="res://ui/hud/parts/reminder_arrows.gd" id="76_remind"]
 [ext_resource type="Script" uid="uid://ik6cp0khcopx" path="res://ui/hud/parts/chest_counter.gd" id="77_chests"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/plate/commander_plate.tscn" id="80_plate"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/cast_bar.tscn" id="81_cast"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -94,6 +96,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="CommanderPlate" parent="Root" instance=ExtResource("80_plate")]
+layout_mode = 0
+
+[node name="CastBar" parent="Root" instance=ExtResource("81_cast")]
+layout_mode = 0
 
 [node name="LowHpVignette" type="TextureRect" parent="Root"]
 layout_mode = 1

@@ -53,6 +53,8 @@ signal commander_hp_changed(hp: int, max_hp: int)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: enemies cut by the sword in hand or hit by an active skill toward what its rage needs; max_value 0 for a sword without a rage
+signal sword_combo_changed(swings: int, last_blow: int, hold: float)  # Commander -> HUD: swings made toward the last blow, which swing that is (0 for a sword whose rage calls it) and how many game seconds the chain waits for the next swing (0 while one is being made)
+signal sword_call_changed(call: StringName, phase: StringName, seconds: float, total: float, count: int)  # Commander -> HUD: what the last blow of a sword called up. call: DRAGON | ALLIES; phase: OUT (seconds until it leaves), REST (seconds until it can be called again), GONE; count: how many are out
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
 signal weapon_swap_key_changed(down: bool)  # Commander (F or the phone's button) -> HUD cell: it looks pushed in while down
@@ -155,6 +157,7 @@ signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a c
 signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo, passive cards: a plain sword swing begins. Keys: combo_step, origin, direction, reach, arc_deg, speed (clip playing speed), strike_in (seconds to its contact), length (seconds the swing takes), rhythm_gap (game seconds from the end of the last swing to this one, -1 when that one was cut or there was none), rushed (an attack press before this swing came too early and was dropped)
 signal commander_swing_struck(combo_step: int, direction: Vector3)  # Commander -> passive cards: the blade of a plain swing lands, hit or miss, once per swing after its damage; a swing cut before that never sends it
 signal commander_sword_hit(combo_step: int, direction: Vector3, targets: Array)  # Commander -> skills: a plain swing hit at least one enemy, once per swing after the damage; targets are the Enemy nodes hit, nearest first, still valid
+signal card_steps_changed(card_id: StringName, steps: int, most: int, time_share: float, color: Color)  # Passive cards -> HUD: the steps a passive card has gathered over the commander's head; time_share of the time it keeps them is left (-1: it keeps them); most 0 once the card is gone
 signal commander_dodged(origin: Vector3, direction: Vector3)  # Commander -> skills: a dodge starts at origin and runs along direction
 signal commander_hit_landed(target: Node3D, info: DamageInfo)  # Commander -> passive cards: a sword, skill or passive hit of the commander took HP off an enemy, once per hit, after the damage (the target may be dead)
 signal phantom_echo_scheduled(combo_step: int, direction: Vector3, start_in: float, speed: float, reach: float, arc_deg: float)  # Phantom Echo -> VFX: the phantom plays that swing start_in seconds from now
@@ -178,6 +181,9 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
+signal sword_dropped(weapon_id: StringName, from_sky: bool)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell or fallen from the sky
+signal sword_landed(weapon_id: StringName, position: Vector3)  # SwordDropManager -> HUD: it stands in the ground, to be pulled out by walking up to it
+signal sword_drawn(weapon_id: StringName)  # SwordDropManager -> HUD: the commander has pulled it out and the scene of it is over
 signal weapons_lent(owned: Array[StringName])  # RunState -> HUD: the training room's weapons, without a gain
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat. enemy_types: the boss id
 signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
