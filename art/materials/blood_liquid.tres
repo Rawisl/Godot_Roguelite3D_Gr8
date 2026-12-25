@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cc5r7h8gk3yhx"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_liquid.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/blood_color = Color(0.78, 0.04, 0.14, 1)
+shader_parameter/core_color = Color(1, 0.72, 0.74, 1)
+shader_parameter/ink_color = Color(0.16, 0.01, 0.04, 1)
+shader_parameter/tint = 1.0
+shader_parameter/inner = 0.3
+shader_parameter/flow_map = ExtResource("t_flow_map")
+shader_parameter/wobble = 0.14

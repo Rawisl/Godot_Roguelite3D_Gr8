@@ -6,3 +6,9 @@
 resource_name = "skill_ghost_sword"
 render_priority = 0
 shader = ExtResource("1")
+shader_parameter/blade_half = 0.14
+shader_parameter/blade_end = 0.72
+shader_parameter/guard_end = 0.77
+shader_parameter/grip_half = 0.07
+shader_parameter/grip_end = 0.92
+shader_parameter/pommel_r = 0.045

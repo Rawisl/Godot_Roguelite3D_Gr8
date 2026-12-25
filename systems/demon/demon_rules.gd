@@ -1,0 +1,321 @@
+class_name DemonRules
+extends Node3D
+## The sacrifice rules of the dark point, shared by its demons and, later, its bosses:
+## - Dark Seals: every sacrifice at an altar adds one. Each time the count reaches a multiple of
+##   DemonRulesData.seals_per_surge the running wave surges: more HP and speed for all its units, those
+##   still to come too, once per wave. The count a boss wave starts with is that boss's strength
+##   (boss_notches); it goes back to 0 when the wave is cleared. Those of the victory wave wait for the hidden boss
+##   behind it and go with that one
+## - black spots: where a demon was killed, for the kinds that feed on them
+## - the Living Altar that rises on a lane of the wave every few waves, and the bargain it offers
+## Levels without the node have none of it.
+
+const GROUP := &"demon_rules"
+const SPOT_SCENE := preload("res://systems/demon/black_spot.tscn")
+const PORTAL_SCENE := preload("res://systems/demon/demon_portal.tscn")
+const BARGAIN_SOURCE := &"living_altar"
+## The commander's damage bonus in its StatBlock (Commander.WEAPON_DEALT_BONUS): sword and skills.
+const DEALT_BONUS := &"weapon_dealt_bonus"
+const LIVING_ALTAR := &"living_altar"
+
+@export var data: DemonRulesData
+
+var seals := 0
+var _notches := 0
+## Waves that have surged.
+var _surged: Dictionary[int, bool] = {}
+var _spots: Array[Node3D] = []
+var _spot_left: Dictionary[Node3D, float] = {}
+var _altar: Enemy
+var _altar_wave := 0
+var _bargain_left := 0.0
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
+func _ready() -> void:
+	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.hidden_wave_started.connect(_on_hidden_wave_started.unbind(1))
+	EventBus.hidden_wave_ended.connect(_spend_seals)
+	EventBus.run_started.connect(_reset)
+
+
+static func find(tree: SceneTree) -> DemonRules:
+	return tree.get_first_node_in_group(GROUP) as DemonRules if tree != null else null
+
+
+func waves() -> WaveManager:
+	return get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+
+
+func _process(delta: float) -> void:
+	delta *= TimeManager.arena_scale_for(self)
+	for spot in _spots.duplicate():
+		_spot_left[spot] -= delta
+		if _spot_left[spot] <= 0.0:
+			take_spot(spot)
+	if _bargain_left > 0.0:
+		_bargain_left -= delta
+		if _bargain_left <= 0.0:
+			_end_bargain()
+
+
+#region Dark Seals
+## A demon died on an altar.
+func add_seal() -> void:
+	seals += 1
+	EventBus.dark_seals_changed.emit(seals, data.seals_per_surge)
+	if seals % maxi(1, data.seals_per_surge) == 0:
+		var manager := waves()
+		surge(manager.current_wave if manager != null else 1)
+
+
+## Seals the boss of the running boss wave came with.
+func boss_notches() -> int:
+	return _notches
+
+
+## Strengthens every unit of a wave, once.
+func surge(wave: int) -> void:
+	if _surged.has(wave):
+		return
+	_surged[wave] = true
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		_empower(node as Enemy)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.dark_surge", {})
+	EventBus.sfx_requested.emit(&"war_horn", global_position, -1)
+
+
+func has_surged(wave: int) -> bool:
+	return _surged.has(wave)
+
+
+func _empower(unit: Enemy) -> void:
+	if unit == null or unit.is_dead or unit.is_boss() or not _surged.has(unit.spawn_wave):
+		return
+	if unit.is_in_group(LIVING_ALTAR) or unit.has_meta(&"surged"):
+		return
+	# Its HP is the number of hits it takes, not a strength.
+	if unit is DemonProp and (unit as DemonProp).hits_to_break > 0:
+		return
+	unit.set_meta(&"surged", true)
+	unit.health.set_max_hp(roundi(unit.health.max_hp * data.surge_hp_mult), true)
+	unit.wave_speed_mult *= data.surge_speed_mult
+	unit.speed_multiplier *= data.surge_speed_mult
+
+
+func _on_enemy_spawned(node: Node) -> void:
+	_empower(node as Enemy)
+#endregion
+
+
+#region Altars
+## The altar nearest to a demon, the Living Altar among them. Null when there is none.
+func nearest_altar(unit: Enemy) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group(DemonAltar.GROUP):
+		var altar := node as DemonAltar
+		var d := altar.global_position.distance_squared_to(unit.global_position)
+		if d < best_d:
+			best = altar
+			best_d = d
+	if is_instance_valid(_altar) and not _altar.is_dead \
+			and _altar.global_position.distance_squared_to(unit.global_position) < best_d:
+		best = _altar
+	return best
+
+
+## Raises the Living Altar beside a lane of the wave. Null without a wave manager or its scene.
+func raise_living_altar(wave: int) -> Enemy:
+	var manager := waves()
+	var scene := manager.get_enemy_scene(LIVING_ALTAR) if manager != null else null
+	if scene == null:
+		return null
+	_drop_living_altar()
+	var zones := manager.get_wave_zones(wave)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([manager.run_seed, "living_altar", wave])
+	var lane := manager.get_zone_lane_curve(zones[rng.randi_range(0, zones.size() - 1)]) if not zones.is_empty() else null
+	if lane == null:
+		return null
+	var offset := lane.curve.get_baked_length() * data.living_altar_lane_share
+	var way := (lane.curve.sample_baked(offset + 0.5) - lane.curve.sample_baked(offset - 0.5)).normalized()
+	var side := way.cross(Vector3.UP) * data.living_altar_side * (1.0 if rng.randf() < 0.5 else -1.0)
+	_altar = scene.instantiate() as Enemy
+	_altar.position = lane.to_global(lane.curve.sample_baked(offset) + side)
+	manager.apply_wave_scale_to(_altar, wave)
+	_altar_wave = wave
+	add_child(_altar)
+	EventBus.enemy_spawned.emit(_altar)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.living_altar", {})
+	return _altar
+
+
+func living_altar() -> Enemy:
+	return _altar if is_instance_valid(_altar) and not _altar.is_dead else null
+
+
+func _drop_living_altar() -> void:
+	if living_altar() != null:
+		_altar.cull(&"ALTAR_GONE")
+	_altar = null
+
+
+## The commander gave blood at the Living Altar: more damage for a while.
+func grant_bargain(commander: Node3D, bonus: float, seconds: float) -> void:
+	var stats := commander.get(&"stat_block") as StatBlock
+	if stats == null:
+		return
+	stats.set_add(DEALT_BONUS, BARGAIN_SOURCE, bonus)
+	_bargain_left = seconds
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.blood_bargain",
+			{"percent": roundi(bonus * 100.0), "seconds": roundi(seconds)})
+
+
+func bargain_left() -> float:
+	return maxf(_bargain_left, 0.0)
+
+
+func _end_bargain() -> void:
+	_bargain_left = 0.0
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var stats := commander.get(&"stat_block") as StatBlock if commander != null else null
+	if stats != null:
+		stats.clear_source(BARGAIN_SOURCE)
+#endregion
+
+
+#region Black spots
+func drop_spot(at: Vector3) -> void:
+	while _spots.size() >= maxi(1, data.max_spots):
+		take_spot(_spots[0])
+	var spot := SPOT_SCENE.instantiate() as Node3D
+	add_child(spot)
+	spot.global_position = Vector3(at.x, 0.04, at.z)
+	_spots.append(spot)
+	_spot_left[spot] = data.spot_seconds
+
+
+## Removes a spot; false when someone else already had it.
+func take_spot(spot: Node3D) -> bool:
+	var index := _spots.find(spot)
+	if index < 0:
+		return false
+	_spots.remove_at(index)
+	_spot_left.erase(spot)
+	spot.queue_free()
+	return true
+
+
+## The nearest spot within reach metres, null when there is none.
+func nearest_spot(from: Vector3, reach: float) -> Node3D:
+	var best: Node3D = null
+	var best_d := reach
+	for spot in _spots:
+		var d := Vector2(spot.global_position.x - from.x, spot.global_position.z - from.z).length()
+		if d <= best_d:
+			best = spot
+			best_d = d
+	return best
+
+
+func spot_count() -> int:
+	return _spots.size()
+#endregion
+
+
+#region Things a wave brings
+## Opens a portal on a lane for the wave after `wave`. One per lane and wave: null when it has one.
+func open_portal(lane: Path3D, at: Vector3, wave: int) -> DemonPortal:
+	if has_portal(lane, wave + 1):
+		return null
+	var portal := PORTAL_SCENE.instantiate() as DemonPortal
+	portal.lane = lane
+	portal.wave = wave + 1
+	portal.share = data.portal_share
+	add_child(portal)
+	portal.global_position = Vector3(at.x, 0.0, at.z)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.demon_portal", {})
+	EventBus.sfx_requested.emit(&"film_portal", at, -1)
+	return portal
+
+
+func has_portal(lane: Path3D, wave: int) -> bool:
+	for node in get_tree().get_nodes_in_group(DemonPortal.GROUP):
+		var portal := node as DemonPortal
+		if portal.lane == lane and portal.serves(wave):
+			return true
+	return false
+
+
+## A unit made on the field by one of the wave. It fights at once, counts for the wave and pays nothing,
+## so making them is no way to farm.
+func raise_unit(scene: PackedScene, maker: Enemy) -> Enemy:
+	var unit := scene.instantiate() as Enemy if scene != null else null
+	if unit == null:
+		return null
+	unit.position = maker.global_position
+	unit.rotation.y = maker.rotation.y
+	unit.lane_path = maker.lane_path
+	unit.reward_scale = Vector4.ZERO
+	unit.spawn_grace = false
+	unit.is_in_spawn_zone = false
+	var manager := waves()
+	if manager != null:
+		manager.apply_wave_scale_to(unit, maker.spawn_wave)
+	maker.get_parent().add_child(unit)
+	unit.change_state(Enums.EnemyState.ADVANCE)
+	if manager != null:
+		manager.register_wave_unit(unit)
+	EventBus.enemy_spawned.emit(unit)
+	return unit
+#endregion
+
+
+func _on_wave_started(wave: int, is_boss: bool) -> void:
+	if is_boss:
+		_notches = seals
+		return
+	var past := wave - data.living_altar_from
+	if past >= 0 and past % maxi(1, data.living_altar_every) == 0:
+		raise_living_altar(wave)
+
+
+func _on_wave_cleared(wave: int) -> void:
+	_surged.erase(wave)
+	if wave >= _altar_wave:
+		_drop_living_altar()
+	var manager := waves()
+	if manager == null or not manager.is_boss_wave(wave):
+		return
+	if wave == GameConfig.victory_wave and manager.is_hidden_wave_ahead():
+		return
+	_spend_seals()
+
+
+## The hidden boss is no wave of its own: it comes with what the victory wave left.
+func _on_hidden_wave_started() -> void:
+	_notches = seals
+
+
+func _spend_seals() -> void:
+	_notches = 0
+	seals = 0
+	EventBus.dark_seals_changed.emit(0, data.seals_per_surge)
+
+
+func _reset() -> void:
+	seals = 0
+	_notches = 0
+	_surged.clear()
+	for spot in _spots.duplicate():
+		take_spot(spot)
+	_drop_living_altar()
+	if _bargain_left > 0.0:
+		_end_bargain()
+	EventBus.dark_seals_changed.emit(0, data.seals_per_surge)

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c3k6di4c7c4pd"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_chained_fire.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/link_color = Color(1, 0.55, 0.16, 0.85)
+shader_parameter/link_length = 0.5
+shader_parameter/link_half = 0.12
+shader_parameter/line_width = 0.05
+shader_parameter/apart = 0.22

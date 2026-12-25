@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://buqgkiyjpt8s8"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_veins.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/stand_off = 0.025
+shader_parameter/per_metre = 2.4
+shader_parameter/vein_width = 0.13
+shader_parameter/wave_gap = 1.2
+shader_parameter/wave_speed = 4.0
+shader_parameter/power = null
+shader_parameter/clock = null
+shader_parameter/heart = null
+shader_parameter/reach = null

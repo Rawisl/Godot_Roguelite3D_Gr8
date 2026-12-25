@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://hqdc5cpu2syk"]
+
+[ext_resource type="Script" path="res://art/vfx/blood/blood_warmup.gd" id="1"]
+
+[node name="BloodWarmup" type="Node3D"]
+script = ExtResource("1")

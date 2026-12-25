@@ -142,7 +142,8 @@ func roll_event(wave: int) -> void:
 	if not wave_manager.is_boss_wave(wave):
 		return
 	# The hidden boss has no room copy: no event, and the wave does not count as missed.
-	if wave_manager.is_hidden_boss_wave(wave):
+	# Nor has a mode without the trial.
+	if wave_manager.is_hidden_boss_wave(wave) or not GameModeData.of_run(get_tree() if is_inside_tree() else null).has_hazard_trial:
 		event_wave = 0
 		_rolled_wave = wave
 		_rolled_chance = 0.0

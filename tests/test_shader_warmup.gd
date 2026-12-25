@@ -66,7 +66,12 @@ func _ready() -> void:
 	test_menu_list()
 	await test_warm_in_menu()
 	await test_warm_menu_room()
+	await test_reveal_in_steps()
 	await test_late_warmup()
+	test_damage_numbers_warm_up()
+	test_run_warmup()
+	test_dark_point_warmup()
+	await test_bosses_drawn_ahead()
 	await test_run_rehearsal()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -730,6 +735,12 @@ func test_warm_in_menu() -> void:
 	var done := [false]
 	var on_done := func() -> void: done[0] = true
 	ScreenManager.menu_warm_finished.connect(on_done)
+	var can_warm: Callable = ScreenManager.menu_can_warm
+	ScreenManager.menu_can_warm = func() -> bool: return false
+	ScreenManager._warm_in_menu()
+	_check(ScreenManager.get_node_or_null("MenuWarmupView") == null and ScreenManager._menu_warm_left,
+			"warm_in_menu: where a shader stops the page, the list is left to the first run's loading")
+	ScreenManager.menu_can_warm = can_warm
 	ScreenManager._warm_in_menu()
 	var view := ScreenManager.get_node_or_null("MenuWarmupView") as SubViewport
 	_check(view != null and view.own_world_3d, "warm_in_menu: drawn in a hidden view with a world of its own")
@@ -760,6 +771,36 @@ func test_warm_menu_room() -> void:
 	_check(ScreenManager.get_node_or_null("MenuRoomWarmupView") == null, "warm_menu_room: the view goes once drawn")
 
 
+## A scene is shown a few new materials a frame, what shares one along with it, and ends as it was.
+func test_reveal_in_steps() -> void:
+	var root := Node3D.new()
+	var items: Array[MeshInstance3D] = []
+	for i in 8:
+		var item := MeshInstance3D.new()
+		item.mesh = BoxMesh.new()
+		item.material_override = StandardMaterial3D.new() if i != 7 else items[0].material_override
+		item.layers = 2 if i == 3 else 1
+		root.add_child(item)
+		items.append(item)
+	items[5].visible = false
+	add_child(root)
+	var done := [false]
+	var go := func() -> void:
+		await ScreenManager._reveal_in_steps(root, 3)
+		done[0] = true
+	go.call()
+	var first := items.filter(func(item: MeshInstance3D) -> bool: return item.layers != 0).size()
+	while not done[0]:
+		await get_tree().process_frame
+	# Three with a new material, and the hidden one, which is left alone.
+	_check(first == 4, "reveal_in_steps: only the first few are drawn at once (%d)" % first)
+	var kept := true
+	for i in 8:
+		kept = kept and items[i].layers == (2 if i == 3 else 1)
+	_check(kept and not items[5].visible, "reveal_in_steps: everything has its own layers again")
+	root.queue_free()
+
+
 ## The rehearsal fades the occluders and shows a poise mark for a frame or two, then puts all back.
 func test_run_rehearsal() -> void:
 	var root := Node3D.new()
@@ -776,6 +817,8 @@ func test_run_rehearsal() -> void:
 	occluder.add_to_group(OcclusionManager.OCCLUDER_GROUP)
 	occluder.add_child(wall)
 	root.add_child(occluder)
+	var telegraphs := TelegraphFxManager.new()
+	root.add_child(telegraphs)
 	var children := root.get_child_count()
 	var done := [false]
 	var go := func() -> void:
@@ -784,14 +827,28 @@ func test_run_rehearsal() -> void:
 	go.call()
 	await get_tree().process_frame
 	var faded := DitherFade.get_alpha(wall) < 1.0 and wall.get_child_count() == 1 and root.get_child_count() == children + 1
+	var laid := telegraphs.get_active_count()
 	while not done[0]:
 		await get_tree().process_frame
 	await get_tree().process_frame
+	_check(laid >= 2 and telegraphs.get_active_count() == 0, "run_rehearsal: both looks of a telegraph show and go")
 	_check(faded, "run_rehearsal: the occluder fades with a shadow copy and the poise mark shows")
 	_check(DitherFade.get_alpha(wall) == 1.0 and wall.material_override == dither and wall.get_child_count() == 0
 			and root.get_child_count() == children, "run_rehearsal: everything is put back")
 	occluder.remove_from_group(OcclusionManager.OCCLUDER_GROUP)
 	root.queue_free()
+
+
+## A damage number shows its digits while the warm-up draws and is free again after it.
+func test_damage_numbers_warm_up() -> void:
+	var layer := DamageNumberLayer.new()
+	add_child(layer)
+	var in_group := layer.is_in_group(ShaderWarmup.UI_GROUP)
+	layer.warm_up()
+	var shown := layer._labels[0].visible
+	layer.end_warm_up()
+	_check(in_group and shown and not layer._labels[0].visible, "damage_numbers: the digits are drawn once, then hidden")
+	layer.queue_free()
 
 
 ## LateWarmup draws nothing outside boss intros, each intro's parts while it holds, a skipped
@@ -863,6 +920,100 @@ func test_late_warmup() -> void:
 	await test_late_warmup_stuck_part(list)
 
 
+## A map's own files: the longest beginning decides between its opening and a boss, and two bosses may share a file.
+func test_run_warmup() -> void:
+	var run := RunWarmup.new()
+	run.mode = &"dark_point"
+	run.opening = PackedStringArray(["res://a/", "res://a/boss/shared"])
+	run.bosses = {&"one": PackedStringArray(["res://a/boss/"]), &"two": PackedStringArray(["res://a/boss/two", "res://b/"])}
+	_check(run.opens_with("res://a/x.tres") and not run.opens_with("res://a/boss/x.tres") and run.opens_with("res://a/boss/shared.tres"),
+			"run_warmup: the opening leaves out what a boss names, but for what it names itself")
+	_check(run.boss_shows("res://a/boss/two.tres", &"one") and run.boss_shows("res://a/boss/two.tres", &"two")
+			and not run.boss_shows("res://a/boss/shared.tres", &"one") and not run.boss_shows("res://b/x.tres", &"one"),
+			"run_warmup: a boss draws its own files, shared ones too")
+	var list := ShaderWarmupList.new()
+	list.run_warmups = [run]
+	_check(list.defers("res://b/x.tres") and not list.defers("res://c/x.tres") and list.run_warmup_of(&"dark_point") == run
+			and list.run_warmup_of(&"campaign") == null, "run_warmup: only its own files are held back")
+
+
+## Everything the dark point map shows waits for that map, and is drawn before it shows: what a demon's scene names as the
+## map opens, what a boss's scene names with that boss.
+func test_dark_point_warmup() -> void:
+	const GAME := preload("res://levels/dark_point/dark_point_game.gd")
+	var run := WEB_LIST.run_warmup_of(GameModeData.DARK_POINT)
+	var late: Array[String] = []
+	for id: StringName in GAME.DEMONS:
+		for path in _drawn_by(GAME.DEMONS[id].resource_path):
+			if WEB_LIST.defers(path) and not run.opens_with(path):
+				late.append("%s: %s" % [id, path])
+	_check(late.is_empty(), "dark_point_warmup: the demons are drawn as the map opens %s" % [late])
+	late.clear()
+	var early := 0
+	for id: StringName in GAME.BOSSES:
+		for path in _drawn_by(GAME.BOSSES[id].resource_path):
+			if WEB_LIST.defers(path) and not run.opens_with(path) and not run.boss_shows(path, id):
+				late.append("%s: %s" % [id, path])
+		early += int(not WEB_LIST.defers(GAME.BOSSES[id].resource_path))
+	_check(late.is_empty(), "dark_point_warmup: each boss is drawn with all its scene names %s" % [late])
+	_check(early == 0, "dark_point_warmup: no boss of the map is drawn at boot")
+	_check(run.bosses.size() == GAME.BOSSES.size() and run.bosses.keys().all(func(id: StringName) -> bool: return GAME.BOSSES.has(id)),
+			"dark_point_warmup: every boss of the map has its files")
+
+
+## The materials and shaders a scene needs, through everything it names.
+func _drawn_by(path: String) -> Array[String]:
+	var found: Array[String] = []
+	var seen := {}
+	var left := [path]
+	while not left.is_empty():
+		var at: String = left.pop_back()
+		if seen.has(at) or at.ends_with("dark_point_game.gd"):
+			continue
+		seen[at] = true
+		if at.ends_with(".gdshader") or at.begins_with("res://art/materials/"):
+			found.append(at)
+		for dependency in ResourceLoader.get_dependencies(at):
+			left.append(dependency.get_slice("::", dependency.get_slice_count("::") - 1))
+	return found
+
+
+## The files of a boss are drawn one boss ahead of it, each once, and an intro makes up for a boss nothing drew ahead.
+func test_bosses_drawn_ahead() -> void:
+	var run := RunWarmup.new()
+	run.mode = GameModeData.of_run(get_tree()).id
+	run.opening = PackedStringArray(["res://art/materials/undead_"])
+	run.bosses = {&"first": PackedStringArray(["res://art/materials/necro_star"]), &"second": PackedStringArray(["res://art/materials/necro_star", "res://art/materials/necro_wave"]),
+			&"third": PackedStringArray(["res://art/materials/knight_glow"])}
+	var list := ShaderWarmupList.new()
+	list.shader_folders = PackedStringArray(["res://art/materials"])
+	list.run_warmups = [run]
+	var late := PoolLateWarmup.new()
+	late.list = list
+	late.view_parent = self
+	late.waves_cleared_override = 0
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	await late.on_map_opened()
+	_check(drawn.has("res://art/materials/undead_bone.tres") and drawn.has("res://art/materials/necro_star.tres")
+			and not drawn.has("res://art/materials/necro_wave.tres"), "bosses_ahead: the map opens with its own files and its first boss")
+	TimeManager.begin_boss_intro()
+	EventBus.boss_intro_started.emit(&"first", 5)
+	await _end_intro()
+	_check(drawn.has("res://art/materials/necro_wave.tres") and not drawn.has("res://art/materials/knight_glow.tres"),
+			"bosses_ahead: an intro draws the next boss")
+	TimeManager.begin_boss_intro()
+	EventBus.boss_intro_started.emit(&"third", 15)
+	await _end_intro()
+	_check(drawn.has("res://art/materials/knight_glow.tres"), "bosses_ahead: an intro draws its own boss when nothing drew it ahead")
+	_check(drawn.count("res://art/materials/necro_star.tres") == 1, "bosses_ahead: a file two bosses share is drawn once")
+	var count := drawn.size()
+	await late.on_map_opened()
+	_check(drawn.size() == count, "bosses_ahead: a second run draws nothing again")
+	late.queue_free()
+
+
 ## A part whose warm-up never finishes is given up after part_timeout: the hold is let go and
 ## the boss intro ends.
 func test_late_warmup_stuck_part(list: ShaderWarmupList) -> void:
@@ -900,9 +1051,15 @@ func _end_intro() -> void:
 	TimeManager.cancel_boss_intro()
 
 
+## A late warm-up of a run whose bosses come in a set order.
+class PoolLateWarmup extends LateWarmup:
+	func _boss_after(wave: int) -> StringName:
+		return {0: &"first", 5: &"second"}.get(wave, &"")
+
+
 ## A late warm-up whose parts never finish drawing.
 class StuckLateWarmup extends LateWarmup:
-	func _make_warmup(_part: ShaderWarmupList) -> Node:
+	func _make_warmup(_part: ShaderWarmupList, _covered := true) -> Node:
 		return StuckWarmup.new()
 
 

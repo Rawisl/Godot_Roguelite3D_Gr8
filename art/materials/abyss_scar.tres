@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://carerdne7egy"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_scar.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/soot_color = Color(0.03, 0.02, 0.035, 1)
+shader_parameter/soot = 0.42
+shader_parameter/hot_width = 0.3
+shader_parameter/grains = 9.0

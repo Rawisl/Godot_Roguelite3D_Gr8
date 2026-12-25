@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dnl6xo3ka5jw7"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_halo.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/toward_camera = 0.5
+shader_parameter/noise_map = ExtResource("2_noise")

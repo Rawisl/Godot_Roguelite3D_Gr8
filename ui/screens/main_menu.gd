@@ -19,6 +19,8 @@ const BOARD_LAYER := 40
 var _rows: Array[TEXT_BUTTON] = []
 ## Rows of the mode page, which takes the place of the menu rows after Play.
 var _mode_rows: Array[TEXT_BUTTON] = []
+## Rows of the campaign's maps, which take the place of the mode rows after Campaign.
+var _map_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
 var _run_started := 0.0
@@ -54,6 +56,10 @@ var _collection_screen: SkillCollectionScreen
 @onready var _nightmare: Button = %Nightmare
 @onready var _cave: Button = %Cave
 @onready var _mode_back: Button = %ModeBack
+@onready var _map_page: Control = %CampaignMaps
+@onready var _citadel_map: Button = %CitadelMap
+@onready var _dark_point_map: Button = %DarkPointMap
+@onready var _map_back: Button = %CampaignBack
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
@@ -174,17 +180,22 @@ func _unhandled_input(event: InputEvent) -> void:
 #region Mode page
 func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
-	# The two maps of the campaign first, in story order: the citadel, then the cave under it.
-	_mode_rows.assign([_campaign, _cave, _endless, _nightmare, _mode_back])
-	var modes: Dictionary[Button, StringName] = {_campaign: GameModeData.CAMPAIGN, _endless: GameModeData.ENDLESS,
-		_nightmare: GameModeData.NIGHTMARE, _cave: GameModeData.CAVE}
+	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
+	_map_back.text = tr(&"menu.back")
+	_map_rows.assign([_citadel_map, _cave, _dark_point_map, _map_back])
+	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
+		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE, _dark_point_map: GameModeData.DARK_POINT}
 	for button: Button in modes:
 		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
 		button.pressed.connect(_pick_mode.bind(modes[button]))
-	for button: Button in _mode_rows:
+	_campaign.text = tr(&"mode.campaign_page")
+	for button: Button in _mode_rows + _map_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	_campaign.pressed.connect(_open_campaign)
 	_mode_back.pressed.connect(_close_modes)
+	_map_back.pressed.connect(_close_campaign)
 	_bind_rows(_mode_rows, row_step)
+	_bind_rows(_map_rows, row_step)
 	_refresh_mode_locks()
 	SaveManager.save_loaded.connect(_refresh_mode_locks)
 
@@ -193,6 +204,7 @@ func _refresh_mode_locks() -> void:
 	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
 	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
 	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
+	_dark_point_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.DARK_POINT))
 
 
 func _open_modes() -> void:
@@ -211,6 +223,23 @@ func _close_modes() -> void:
 	_play.grab_focus()
 
 
+## The campaign is a list of maps in story order, each a mode of its own with its run scene.
+func _open_campaign() -> void:
+	if _leaving_menu or ScreenManager.has_dialog():
+		return
+	_mode_page.hide()
+	_map_page.show()
+	_title.text = tr(&"mode.campaign_page").to_upper()
+	_citadel_map.grab_focus()
+
+
+func _close_campaign() -> void:
+	_map_page.hide()
+	_mode_page.show()
+	_title.text = tr(&"mode.title").to_upper()
+	_campaign.grab_focus()
+
+
 ## A locked mode says what opens it. The campaign plays the guided waves until the account has learned
 ## them, and the conditional lessons come in every mode (RunLoader.build_player_config).
 func _pick_mode(id: StringName) -> void:
@@ -218,7 +247,7 @@ func _pick_mode(id: StringName) -> void:
 		return
 	var mode := GameModeData.load_mode(id)
 	if not RunLoader.mode_unlocked(id):
-		ScreenManager.show_notice(mode.name_key, &"mode.cave_locked" if id == GameModeData.CAVE else &"mode.locked")
+		ScreenManager.show_notice(mode.name_key, mode.locked_key)
 		return
 	RunLoader.mode_id = id
 	_start_run()
@@ -288,6 +317,10 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	_leaving_menu = true
+	var opening_path := "" if quiet else _opening_path(RunLoader.scene_path())
+	if not opening_path.is_empty():
+		# With the run: loaded once the run is there, its pictures would hold the loading card still.
+		ResourceLoader.load_threaded_request(opening_path, "PackedScene")
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
@@ -305,16 +338,33 @@ func _start_run(quiet := false) -> void:
 		_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
 		_room.leave()
 	await _room.left_room
+	_starting_run = false
 	_skip_hint.hide()
 	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
+	var opening: PackedScene = null
+	if not opening_path.is_empty():
+		opening = ResourceLoader.load_threaded_get(opening_path) as PackedScene
 	if scene == null:
 		await ScreenManager.hide_arena_loading()
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	RunLoader.hand_over(RunLoader.build_player_config())
-	GameState.change_state(GameState.AppState.RUN, scene)
+	GameState.change_state(GameState.AppState.RUN, scene, false, opening)
+
+## The comic of a story map, shown once the run is ready behind the loading card (ScreenManager.change_scene),
+## so the fight follows it at once. Only fresh runs from the menu pass here. Restarts go straight to run_loading.
+func _opening_path(path: String) -> String:
+	if RunLoader.mode_id in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
+		return ""
+	return {
+		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
+		RunLoader.CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
+		RunLoader.DARK_POINT_SCENE: "res://levels/dark_point/comic/dark_point_intro.tscn",
+		# The Inferno map is not in the game yet; its comic waits for it.
+		"res://levels/inferno/inferno_game.tscn": "res://levels/inferno/comic/inferno_intro.tscn",
+	}.get(path, "")
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.
@@ -419,11 +469,13 @@ func _open_collection() -> void:
 		_collection_row.grab_focus())
 
 
-## Esc in the shop and on the mode page does what their Back button does. False otherwise, so that Esc
-## reaches the page open over the menu (lessons, deck, chests), which closes itself.
+## Esc in the shop, on the mode page and on the campaign's maps does what their Back button does. False
+## otherwise, so that Esc reaches the page open over the menu (lessons, deck, chests), which closes itself.
 func go_back() -> bool:
 	if _shop != null:
 		_shop.go_back()
+	elif _map_page.visible and not _leaving_menu:
+		_close_campaign()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
 	else:

@@ -207,6 +207,12 @@ func _run_tier_and_price_checks() -> void:
 	_check("a light streak sweeps only the A and S rhombus", sweeps == [false, false, true, true])
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	_check("Reduced motion stops the streak", not badge.sweeping())
+	# Where the streak touches a corner the cut can have no area at all, which cannot be drawn.
+	var drawable := true
+	for i in 60000:
+		for piece in badge.sweep_pieces(i / 60000.0):
+			drawable = drawable and not Geometry2D.triangulate_polygon(piece).is_empty()
+	_check("every piece of the streak can be drawn, all the way across", drawable and badge.sweep_pieces(0.5).size() == 3)
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	for t in 4:
 		var sized := data.duplicate()
@@ -250,7 +256,7 @@ func _run_tier_and_price_checks() -> void:
 	var level_up := data.duplicate()
 	level_up["is_new"] = false
 	card.show_card(level_up)
-	_check("a level up card shows its level line and no NEW",
+	_check("a stat card taken again shows its level line and no NEW",
 		(card.get_node("%Level") as Label).visible and not new_tag.visible)
 	var no_tier := data.duplicate()
 	no_tier.erase("tier")

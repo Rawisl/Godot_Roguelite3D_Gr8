@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://ryrmvxbnyigi"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/models/blood_altar_model.gd" id="1"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/blood_altar.glb" id="2"]
+
+[node name="BloodAltarModel" type="Node3D"]
+script = ExtResource("1")
+bob = 0.0
+
+[node name="Parts" parent="." instance=ExtResource("2")]

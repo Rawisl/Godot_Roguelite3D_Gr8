@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dgalkdygdu088"]
+
+[ext_resource type="Shader" path="res://art/shaders/iron_scorch.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/iron_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/soot_color = Color(0.1, 0.05, 0.04, 0.88)
+shader_parameter/crack_color = Color(1, 0.42, 0.1, 1)
+shader_parameter/core_color = Color(1, 0.78, 0.4, 1)
+shader_parameter/edge_color = Color(0.55, 0.12, 0.04, 0.95)
+shader_parameter/link_color = Color(1, 0.3, 0.06, 1)
+shader_parameter/cell = 0.75
+shader_parameter/crack_width = 0.055
+shader_parameter/edge_width = 0.24
+shader_parameter/link_long = 0.5
+shader_parameter/seconds_left = null
+shader_parameter/cooling = 1.1

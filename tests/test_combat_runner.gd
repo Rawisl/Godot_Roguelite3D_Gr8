@@ -131,7 +131,7 @@ func test_character_stats() -> void:
 		and is_equal_approx(GameConfig.wave_clock_extra, 30.0)
 		and is_equal_approx(GameConfig.next_wave_min_age, 30.0)
 		and is_equal_approx(GameConfig.post_boss_prep, 30.0), "Wave config has the Update 1 countdowns")
-	assert_true(is_equal_approx(GameConfig.boss_intro_duration, 2.0)
+	assert_true(is_equal_approx(GameConfig.boss_intro_duration, 2.4)
 		and GameConfig.tower_placements_base == 2 and GameConfig.tower_placements_max == 4, "Boss intro and tower placement turns have the rework defaults")
 	assert_true(is_equal_approx(CharacterStats.new().prep_heal_pct, 0.10)
 		and is_equal_approx(preload("res://data/config/commander_stats.tres").prep_heal_pct, 0.10),

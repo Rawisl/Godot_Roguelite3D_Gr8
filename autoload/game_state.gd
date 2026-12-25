@@ -148,7 +148,8 @@ func _notification(what: int) -> void:
 		save_settings()
 
 ## Returns false if the transition is not allowed or a fade is running.
-func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false) -> bool:
+func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false,
+		opening: PackedScene = null) -> bool:
 	if ScreenManager.is_fading():
 		return false
 	if new_state not in TRANSITIONS[current]:
@@ -164,7 +165,7 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 	var path: String = RunLoader.scene_path() if new_state == AppState.RUN else SCENES[new_state]
 	if new_state in MENU_PAGES or old_state in MENU_PAGES:
 		ScreenManager.cut_next_change()
-	ScreenManager.change_scene(path, prepared_scene, already_black)
+	ScreenManager.change_scene(path, prepared_scene, already_black, opening)
 	return true
 
 func open_pause() -> void:

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://co0kbi5htccuf"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_lord_dark.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/share = 0.0
+shader_parameter/middle = 0.4

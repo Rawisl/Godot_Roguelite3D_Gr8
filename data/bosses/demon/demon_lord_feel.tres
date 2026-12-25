@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://dtmdr73343d51"]
+
+[ext_resource type="Script" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_heavy"]
+script = ExtResource("2_cue")
+stop_ground = 0.0375
+stop_hit = 0.075
+stop_after = 0.035
+shakes = PackedFloat32Array(0.45)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_huge"]
+script = ExtResource("2_cue")
+stop_ground = 0.0525
+stop_hit = 0.105
+stop_after = 0.035
+shakes = PackedFloat32Array(0.6, 0.18)
+shake_times = PackedFloat32Array(0, 0.24)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_medium"]
+script = ExtResource("2_cue")
+stop_ground = 0.0225
+stop_hit = 0.045
+stop_after = 0.035
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_heavy_only_as_it_hits"]
+script = ExtResource("2_cue")
+stop_hit = 0.075
+stop_after = 0.035
+shakes = PackedFloat32Array(0.45)
+shake_times = PackedFloat32Array()
+heavy = true
+miss_share = 0.0
+
+[sub_resource type="Resource" id="Cue_light"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.35)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_final"]
+script = ExtResource("2_cue")
+stop_ground = 0.07
+stop_hit = 0.14
+stop_after = 0.035
+shakes = PackedFloat32Array(0.75, 0.25)
+shake_times = PackedFloat32Array(0, 0.24)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_medium_only_as_it_hits"]
+script = ExtResource("2_cue")
+stop_hit = 0.045
+stop_after = 0.035
+shakes = PackedFloat32Array(0.5)
+shake_times = PackedFloat32Array()
+miss_share = 0.0
+
+[resource]
+script = ExtResource("1_feel")
+cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"abyss_eye": SubResource("Cue_heavy"),
+&"armour_burst": SubResource("Cue_huge"),
+&"armour_crack": SubResource("Cue_medium"),
+&"armour_stomp": SubResource("Cue_heavy"),
+&"armour_stomp_end": SubResource("Cue_huge"),
+&"black_apocalypse": SubResource("Cue_heavy_only_as_it_hits"),
+&"body_opens": SubResource("Cue_heavy"),
+&"cage_bolt_1": SubResource("Cue_light"),
+&"cage_bolt_2": SubResource("Cue_medium"),
+&"cage_bolt_3": SubResource("Cue_heavy"),
+&"cage_lock": SubResource("Cue_medium"),
+&"death_burns": SubResource("Cue_huge"),
+&"death_falls": SubResource("Cue_heavy"),
+&"death_knees": SubResource("Cue_light"),
+&"death_struck": SubResource("Cue_final"),
+&"dragon_pass": SubResource("Cue_medium"),
+&"great_cleave": SubResource("Cue_heavy"),
+&"great_cleave_end": SubResource("Cue_huge"),
+&"lord_chain": SubResource("Cue_medium_only_as_it_hits"),
+&"lord_chain_end": SubResource("Cue_heavy_only_as_it_hits"),
+&"pounce": SubResource("Cue_huge"),
+&"ruin_blast": SubResource("Cue_medium"),
+&"ruin_landing": SubResource("Cue_heavy"),
+&"ruin_last": SubResource("Cue_final"),
+&"shade_black": SubResource("Cue_heavy_only_as_it_hits"),
+&"throne_of_fire": SubResource("Cue_huge"),
+&"throne_of_fire_end": SubResource("Cue_final"),
+&"wide_sweep": SubResource("Cue_medium_only_as_it_hits"),
+&"wide_sweep_end": SubResource("Cue_heavy_only_as_it_hits"),
+&"wing_dash": SubResource("Cue_light"),
+&"wing_glide": SubResource("Cue_medium_only_as_it_hits"),
+&"wings_out": SubResource("Cue_heavy")
+})
+far_share = 0.0
+ground_stop_reach = 20.0

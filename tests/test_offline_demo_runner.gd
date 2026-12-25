@@ -43,9 +43,8 @@ func _ready() -> void:
 		return
 	if verify_reload:
 		_finish(_total_runs() == 1 and _shop_purchase_saved()
-			and bool(SaveManager.get_section(SaveManager.FLAGS)["tutorial_done"])
 			and not bool(SaveManager.get_section(SaveManager.RUN_FLAG)["run_in_progress"]),
-			"A new process loads the completed run, tutorial and shop purchase")
+			"A new process loads the completed run and shop purchase")
 		return
 
 	reparent(get_tree().root)
@@ -81,12 +80,7 @@ func _ready() -> void:
 		return
 	_press("%Play")
 	_press("%Campaign")
-	await get_tree().process_frame
-	var question := ScreenManager.find_child("WoodConfirm", true, false) as WoodConfirm
-	if question == null:
-		_finish(false, "The campaign did not ask about the tutorial")
-		return
-	question.get_node("%No").pressed.emit()
+	_press("%CitadelMap")
 	if not await _wait_for_scene(RUN_SCENE):
 		_finish(false, "The tavern door did not open the production run")
 		return
@@ -158,16 +152,35 @@ func _purchase_upgrade() -> bool:
 	if SaveManager.save_now() != OK:
 		return false
 	_press("%MetaShop")
-	if not await _wait_for_scene(SHOP_SCENE):
+	var shop := await _wait_for_shop()
+	if shop == null:
 		return false
-	_press("%StallButton")
-	var row := get_tree().current_scene.get_node("%Rows").get_child(0) as ShopRow
+	# In the menu the stall stands open already.
+	if not (shop.get_node("%Panel") as Control).visible:
+		(shop.get_node("%StallButton") as BaseButton).pressed.emit()
+	var row := shop.get_node("%Rows").get_child(0) as ShopRow
 	var buy := row.get_node("%BuyButton") as Button
 	if buy.disabled:
 		return false
 	buy.pressed.emit()
-	_press("%ConfirmBuy")
+	(shop.get_node("%ConfirmBuy") as BaseButton).pressed.emit()
+	var deadline := Time.get_ticks_msec() + 5000
+	while not _shop_purchase_saved() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 	return _shop_purchase_saved()
+
+
+## The shop opens over the main menu, not as a screen of its own.
+func _wait_for_shop() -> Node:
+	var deadline := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		if ScreenManager.is_fading():
+			continue
+		for page in get_tree().root.find_children("*", "Control", true, false):
+			if page.scene_file_path == SHOP_SCENE:
+				return page
+	return null
 
 
 func _shop_purchase_saved() -> bool:

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ctip0u14w4mpo"]
+
+[ext_resource type="Script" path="res://tests/test_sacrifice_hierophant_fight_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://wrck5axgrssp"]
+
+[ext_resource type="Material" path="res://art/materials/demon_lord_shadow.tres" id="m"]
+
+[sub_resource type="PlaneMesh" id="Plane"]
+material = ExtResource("m")
+size = Vector2(1, 1)
+
+[node name="LordShadow" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Plane")

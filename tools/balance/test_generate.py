@@ -533,7 +533,7 @@ class GeneratorContractTests(unittest.TestCase):
                 with self.assertRaisesRegex(generate.BalanceError, "enemies!G2:"):
                     generate.format_value(invalid, "Enums.DamageType", "enemies!G2")
         self.assertEqual(generate.format_value(2.0, "Enums.DamageType", "enemies!G2"), "2")
-        self.assertEqual(generate.format_value("slash", "Enums.DamageType", "enemies!G2"), "2")
+        self.assertEqual(generate.format_value("magic", "Enums.DamageType", "enemies!G2"), "3")
 
     def test_invalid_alias_configuration_is_reported(self):
         for text in ("invalid json", "{}", "[]", '{"weapon_ids": [], "skill_keys": {}}',
@@ -587,7 +587,8 @@ class GeneratorContractTests(unittest.TestCase):
             root = Path(directory)
             shutil.copytree(source / "common", root / "common")
             (root / "autoload").mkdir()
-            shutil.copy2(source / "autoload/game_config.gd", root / "autoload/game_config.gd")
+            for name in ("game_config.gd", "time_manager.gd"):
+                shutil.copy2(source / "autoload" / name, root / "autoload" / name)
             for path in (source / "data").rglob("*.tres"):
                 target = root / path.relative_to(source)
                 target.parent.mkdir(parents=True, exist_ok=True)

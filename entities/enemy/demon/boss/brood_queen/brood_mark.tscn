@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://lqnnrsguay71"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/brood_mark.gd" id="1"]
+
+[sub_resource type="PlaneMesh" id="Ring"]
+size = Vector2(1, 1)
+
+[node name="BroodMark" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Ring")
+script = ExtResource("1")

@@ -15,6 +15,7 @@ func _ready() -> void:
 	print("=======================================================")
 	test_pool_allows()
 	test_offers_stay_in_pool()
+	test_starter_deck_keeps_changing()
 	test_empty_pool_offers_everything()
 	test_run_config_takes_the_pool()
 	print("=======================================================")
@@ -73,8 +74,47 @@ func test_offers_stay_in_pool() -> void:
 	assert_true(outside == 0, "none of them outside the pool (%d outside)" % outside)
 
 
+## Below the level where rank B starts, only rank C comes. Whichever three rank C skills are held, the
+## two active cards must still differ from set to set, or a paid reroll changes nothing there.
+func test_starter_deck_keeps_changing() -> void:
+	print("\n[GROUP 3] The starter deck still varies with three rank C skills held")
+	var low_ids: Array[StringName] = []
+	for card_id in SkillCollection.CONFIG.starter_cards:
+		if SkillCard.tier_of(card_id) == RewardConfig.Tier.C:
+			low_ids.append(SkillCard.skill_of(card_id))
+	var catalog := _catalog()
+	var fewest := 1000
+	var groups := 0
+	for a in low_ids.size():
+		for b in range(a + 1, low_ids.size()):
+			for c in range(b + 1, low_ids.size()):
+				groups += 1
+				fewest = mini(fewest, _active_pairs(catalog, [low_ids[a], low_ids[b], low_ids[c]]))
+	assert_true(groups > 0, "the starter deck has three rank C skills to hold (%d groups)" % groups)
+	assert_true(fewest >= 6, "at least six different pairs of active cards at level 1 (%d)" % fewest)
+
+
+## How many different pairs of active cards the first two slots show over 100 seeds at level 1.
+func _active_pairs(catalog: Array[SkillData], held: Array[StringName]) -> int:
+	var state := RunSkillState.new()
+	state.pool = SkillCollection.CONFIG.starter_cards.duplicate()
+	for i in held.size():
+		state.active[i] = held[i]
+		state.levels[held[i]] = 1
+	var pairs: Dictionary = {}
+	for seed_value in 100:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var ids: Array[String] = []
+		for card in RewardOfferGenerator.generate(state, catalog, rng, 1, CONFIG).slice(0, CONFIG.active_cards):
+			ids.append(String(card["id"]))
+		ids.sort()
+		pairs[",".join(ids)] = true
+	return pairs.size()
+
+
 func test_empty_pool_offers_everything() -> void:
-	print("\n[GROUP 3] With no pool the nine chest skills can come")
+	print("\n[GROUP 4] With no pool the nine chest skills can come")
 	var state := RunSkillState.new()
 	var catalog := _catalog()
 	var seen: Dictionary = {}
@@ -87,7 +127,7 @@ func test_empty_pool_offers_everything() -> void:
 
 
 func test_run_config_takes_the_pool() -> void:
-	print("\n[GROUP 4] RunConfig takes the pool once")
+	print("\n[GROUP 5] RunConfig takes the pool once")
 	var config := RunConfig.new()
 	var meta := {"cards": {}, "skill_pool": ["whirlwind:C", "sword_wave:C"], "chests": {}}
 	config.skill_pool = SkillCollection.get_pool(meta)

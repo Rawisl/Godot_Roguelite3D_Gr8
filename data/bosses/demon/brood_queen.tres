@@ -1,0 +1,207 @@
+[gd_resource type="Resource" script_class="BroodQueenData" format=3 uid="uid://cj0ivedbabbx6"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/brood_queen_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
+[ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_fire.tres" id="4_blow"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_fire_pool.tres" id="5_pool"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/brood.tres" id="6_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/brood_queen_feel.tres" id="20_feel"]
+
+[sub_resource type="Resource" id="Hurt_body"]
+script = ExtResource("3_hurt")
+size = Vector3(6.16, 4.18, 6.82)
+center = Vector3(0, 2.41, -0.4)
+
+[sub_resource type="Resource" id="Hurt_neck"]
+script = ExtResource("3_hurt")
+size = Vector3(2.09, 3.52, 3.3)
+center = Vector3(0, 2.24, 3.28)
+
+[sub_resource type="Resource" id="Hurt_tail"]
+script = ExtResource("3_hurt")
+size = Vector3(1.76, 2.2, 5.4)
+center = Vector3(0, 1.42, -4.82)
+
+[sub_resource type="Resource" id="Move_claw"]
+script = ExtResource("2_move")
+id = &"claw"
+weight = 1.4
+max_range = 6.5
+cooldown = 3.0
+windup = 0.7
+pose = &"claw"
+ground = 4
+size = 8.0
+arc_deg = 95.0
+power = 0.9
+strength = 0.7
+
+[sub_resource type="Resource" id="Move_tail_lash"]
+script = ExtResource("2_move")
+id = &"tail_lash"
+weight = 1.1
+max_range = 6.8
+cooldown = 6.5
+windup = 0.85
+recover = 1.0
+pose = &"tail_lash"
+ground = 4
+size = 9.2
+arc_deg = 170.0
+power = 0.95
+push = 4.0
+
+[sub_resource type="Resource" id="Move_mother_breath"]
+script = ExtResource("2_move")
+id = &"mother_breath"
+weight = 1.3
+min_range = 2.5
+max_range = 11.0
+cooldown = 9.0
+windup = 1.3
+recover = 1.2
+pose = &"breath"
+ground = 4
+size = 12.7
+arc_deg = 55.0
+power = 1.5
+strength = 1.2
+pool_seconds = 4.0
+pool_interval = 0.6
+pool_power = 0.22
+
+[sub_resource type="Resource" id="Move_lay_eggs"]
+script = ExtResource("2_move")
+id = &"lay_eggs"
+weight = 1.5
+max_range = 16.0
+cooldown = 13.0
+windup = 1.1
+recover = 1.0
+gap = 0.16
+pose = &"lay"
+ground = 0
+size = 1.61
+power = 0.5
+push = 1.5
+count = 3
+strength = 0.5
+
+[sub_resource type="Resource" id="Move_brood_call"]
+script = ExtResource("2_move")
+id = &"brood_call"
+weight = 1.3
+max_range = 18.0
+cooldown = 20.0
+windup = 1.5
+recover = 1.0
+gap = 0.4
+pose = &"call"
+ground = 0
+count = 2
+
+[sub_resource type="Resource" id="Move_shelter"]
+script = ExtResource("2_move")
+id = &"shelter"
+weight = 2.2
+max_range = 20.0
+cooldown = 10.0
+windup = 0.8
+recover = 0.7
+duration = 4.0
+pose = &"shelter"
+ground = 0
+size = 14.0
+
+[sub_resource type="Resource" id="Move_nest_fire"]
+script = ExtResource("2_move")
+id = &"nest_fire"
+weight = 1.8
+max_range = 22.0
+cooldown = 12.0
+windup = 1.2
+recover = 1.0
+pose = &"kindle"
+ground = 0
+size = 3.1
+power = 0.8
+strength = 0.7
+pool_seconds = 5.0
+pool_interval = 0.9
+pool_power = 0.25
+
+[sub_resource type="Resource" id="Move_feeding"]
+script = ExtResource("2_move")
+id = &"feeding"
+weight = 3.0
+max_range = 30.0
+cooldown = 14.0
+recover = 1.0
+pose = &"devour"
+ground = 0
+size = 8.0
+strength = 0.6
+
+[sub_resource type="Resource" id="Move_menace_flight"]
+script = ExtResource("2_move")
+id = &"menace_flight"
+max_range = 13.0
+cooldown = 22.0
+hits_barrier = false
+windup = 0.9
+recover = 1.3
+gap = 0.85
+duration = 6.0
+pose = &"take_wing"
+ground = 0
+size = 5.5
+power = 0.8
+strength = 0.5
+pool_seconds = 3.5
+pool_interval = 0.7
+
+[sub_resource type="Resource" id="Move_emergency_clutch"]
+script = ExtResource("2_move")
+id = &"emergency_clutch"
+first_stage = 3
+once = true
+max_range = 30.0
+hits_barrier = false
+windup = 1.3
+recover = 1.2
+gap = 0.11
+pose = &"clutch"
+ground = 0
+size = 1.61
+power = 0.6
+push = 1.5
+count = 6
+strength = 0.6
+
+[resource]
+script = ExtResource("1_data")
+stages = Array[float]([0.5, 0.2])
+moves = Array[ExtResource("2_move")]([SubResource("Move_claw"), SubResource("Move_tail_lash"), SubResource("Move_mother_breath"), SubResource("Move_lay_eggs"), SubResource("Move_brood_call"), SubResource("Move_shelter"), SubResource("Move_nest_fire"), SubResource("Move_feeding"), SubResource("Move_menace_flight"), SubResource("Move_emergency_clutch")])
+blow_material = ExtResource("4_blow")
+pool_material = ExtResource("5_pool")
+fx_look = ExtResource("6_look")
+feel = ExtResource("20_feel")
+armor_hp = 700
+core_hp = 700
+hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body"), SubResource("Hurt_neck"), SubResource("Hurt_tail")])
+triple_stomp_radius_mults = PackedFloat32Array(1, 1.5, 2.2)
+triple_stomp_screen_shakes = PackedFloat32Array(0.5, 0.8, 1.2)
+triple_stomp_damage_mults = PackedFloat32Array(0.5, 0.5, 0.75)
+id = &"brood_queen"
+display_name_key = "enemy.brood_queen"
+base_hp = 1400
+base_damage = 14
+attack_interval = 1.6
+attack_range = 4.4
+move_speed = 2.6
+anim_walk = &"move/Walking_A"
+knockback_immune = true
+agent_radius = 1.6
+target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
+xp_value = 30

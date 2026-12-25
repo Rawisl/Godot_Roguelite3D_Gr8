@@ -54,7 +54,7 @@ func _ready() -> void:
 		set_process(false)
 		# Built with the node but only added to it for the beginner run; otherwise they would stay
 		# behind, out of the tree, once this panel goes.
-		for part in [_portrait, _health, _emphasis, _preview]:
+		for part in [_portrait, _health, _emphasis, _preview, _hero_bar, _hero_bar_box]:
 			part.free()
 		return
 	%Steps.hide()

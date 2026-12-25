@@ -90,17 +90,15 @@ func test_slots_and_levels() -> void:
 	assert_true(slots_emitted.is_empty(), "reward_picked does not emit skill_slots_changed from runner")
 	assert_true(runner.get_skill_id(0) == &"whirlwind" and runner.get_level(0) == 1, "first skill takes slot 1 at level 1")
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 2)
-	assert_true(runner.get_skill_id(0) == &"whirlwind" and runner.get_level(0) == 2, "same card levels up in place")
+	assert_true(runner.get_skill_id(0) == &"whirlwind" and runner.get_level(0) == 1, "the same card again stays in place at level 1")
 	EventBus.reward_picked.emit(&"b", &"active", 1)
 	assert_true(runner.get_skill_id(1) == &"b", "second skill takes slot 2 (slot_kind is case-insensitive)")
 	EventBus.reward_picked.emit(&"c", &"ACTIVE", 1)
 	assert_true(runner.get_skill_id(2) == &"c", "third skill takes slot 3")
 	EventBus.reward_picked.emit(&"d", &"ACTIVE", 1)
 	assert_true(runner.state.active.find(&"d") == -1, "a fourth skill finds no slot")
-	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 3)
-	assert_true(runner.get_level(0) == 3, "level 3 reached")
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 9)
-	assert_true(runner.get_level(0) == 3, "level is capped at skill_max_level")
+	assert_true(runner.get_level(0) == 1, "level is capped at skill_max_level")
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 1)
 	assert_true(runner.state.active.find(&"sharpness") == -1, "passive cards are ignored")
 	EventBus.run_started.emit()
@@ -111,10 +109,8 @@ func test_slots_and_levels() -> void:
 func test_whirlwind_table() -> void:
 	print("\n[GROUP 2] Whirlwind numbers from SkillData")
 	var data: SkillData = load("res://data/skills/whirlwind.tres")
-	var damage := [150.0, 190.0, 230.0]
-	for i in 3:
-		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])
-		assert_true(is_equal_approx(data.get_value(&"radius", i + 1), 3.0), "level %d radius 3 m" % [i + 1])
+	assert_true(is_equal_approx(data.get_value(&"damage", 1), 150.0), "damage 150")
+	assert_true(is_equal_approx(data.get_value(&"radius", 1), 3.0), "radius 3 m")
 	assert_true(not data.values.has(&"cooldown"), "no cooldown in the data: the rank sets it")
 	assert_true(data.damage_type == Enums.DamageType.PHYSICAL, "damage type is SLASH")
 
@@ -161,16 +157,6 @@ func test_whirlwind_hits() -> void:
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "level 1 cooldown 6.0 s")
 	assert_true(runner.activate(0) == null, "cannot recast during cooldown")
 
-	for level in [2, 3]:
-		runner.tick(10.0)
-		EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", level)
-		ring[0].health.hp = ring[0].health.max_hp
-		var hp_before := ring[0].health.hp
-		runner.activate(0)
-		var expected: int = [30, 38, 46][level - 1]
-		assert_true(hp_before - ring[0].health.hp == expected, "level %d deals %d" % [level, expected])
-		assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "level %d cooldown 6 s, Whirlwind's rank C at every level" % level)
-
 	print("[GROUP 3b] Bulwark armored phase takes 60% from SLASH")
 	var boss := _new_enemy("res://entities/enemy/bulwark.tscn", Vector3(2.0, 0, 2.0))
 	boss.current_phase = Enums.BossPhase.ARMORED
@@ -179,7 +165,7 @@ func test_whirlwind_hits() -> void:
 	runner.tick(10.0)
 	var boss_before := boss.health.hp
 	runner.activate(0)
-	assert_true(boss_before - boss.health.hp == 46, "level 3 Whirlwind deals its full 46 on the armored Bulwark")
+	assert_true(boss_before - boss.health.hp == 30, "Whirlwind deals its full 30 on the armored Bulwark")
 
 	var detached := Node3D.new()
 	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
@@ -198,7 +184,7 @@ func test_whirlwind_hits() -> void:
 
 
 func test_cooldown_clamp_and_damage_mult() -> void:
-	print("\n[GROUP 3c] Cooldown clamp on level-up, StatBlock skill damage multiplier")
+	print("\n[GROUP 3c] Cooldown clamp on a second pick, StatBlock skill damage multiplier")
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
 	var grunt := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(2, 0, 0))
@@ -210,7 +196,7 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	runner.activate(0)
 	runner.tick(0.2)
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 2)
-	assert_true(is_equal_approx(runner.get_cooldown_left(0), 5.8), "5.8 s left stays at the level-up: the rank's 6 s total does not change")
+	assert_true(is_equal_approx(runner.get_cooldown_left(0), 5.8), "5.8 s left stays when the card is picked again: the rank's 6 s total does not change")
 	runner.tick(1.5)
 	runner.high_tier[&"whirlwind"] = true
 	assert_true(is_equal_approx(runner.cooldown_of(&"whirlwind"), 7.0), "at its high tier Whirlwind is rank B: 7 s")
@@ -365,8 +351,8 @@ func test_grant_and_remove() -> void:
 	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 1, 2)
 	assert_true(runner.get_skill_id(2) == &"blade_tempest" and runner.get_level(2) == 1 and runner.get_skill_id(0) == &"",
 		"skill_granted puts the skill in the given slot, not the lowest one")
-	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 2, 0)
-	assert_true(runner.get_skill_id(0) == &"blade_tempest" and runner.get_skill_id(2) == &"" and runner.get_level(0) == 2,
+	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 1, 0)
+	assert_true(runner.get_skill_id(0) == &"blade_tempest" and runner.get_skill_id(2) == &"" and runner.get_level(0) == 1,
 		"skill_granted moves a skill that sat in another slot")
 	EventBus.skill_granted.emit(&"sharpness", &"PASSIVE", 1, 0)
 	assert_true(runner.state.passive.count(&"sharpness") == 0 and runner.state.get_level(&"sharpness") == 0,

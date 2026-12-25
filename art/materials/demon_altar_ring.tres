@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://qf50grh5pley"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_ring.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(0.95, 0.15, 0.3, 0.75)
+shader_parameter/fill_color = Color(0.6, 0.05, 0.15, 0.2)
+shader_parameter/rim_width = 0.12
+shader_parameter/tongues = 4.0
+shader_parameter/speed = 0.4

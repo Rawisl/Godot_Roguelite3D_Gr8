@@ -60,6 +60,12 @@ Made by the team with `tools/audio/make_bulwark_sfx.py`: synthesized in Python (
 to credit, except that `charge.wav` and `death.wav` layer the CC0 monster cry listed above (565954,
 Algoto), pitched down.
 
+## Black Dragon (`audio/sfx/black_dragon/`)
+
+Made by the team with `tools/audio/make_black_dragon_sfx.py`: synthesized in Python (numpy), no licence
+to credit, except that `dark_roar_hit.wav`, `rage.wav` and `death_cry.wav` layer the CC0 monster cry listed
+above (565954, Algoto), pitched down.
+
 ## Cave boss armour break (`audio/sfx/boss_break/`)
 
 Made by the team with `tools/audio/make_break_sfx.py`: effects already in the project, slowed,
@@ -117,6 +123,23 @@ every throat, the skill effects `ground_pound_*`, `firebomb`, `sword_long` and `
 Made by the team with `tools/audio/make_siege_sfx.py`: the inferno's stone thrower and siege wagons.
 Synthesized blows and ratchets under Kenney's impact and sci-fi sounds and the `ground_pound_*` and
 `firebomb` skill effects, all CC0 (listed on this page and in `skills/License.txt`).
+
+## Shadow Dragon (`audio/sfx/shadow_dragon/`)
+
+Made by the team with `tools/audio/make_shadow_dragon_sfx.py`: synthesized in Python (numpy). `roar_short.wav`
+and `roar_eclipse.wav` layer the CC0 monster cry listed above (565954, Algoto), pitched down.
+
+## Brood Queen (`audio/sfx/brood_queen/`)
+
+Made by the team with `tools/audio/make_brood_queen_sfx.py`: synthesized in Python (numpy) from filtered noise, struck
+partials and a noise reverb. The roars and the whelps' cries (`call_roar`, `clutch_link`, `wrath_up`, `wrath_full`, `fall`,
+`hatch`, `whelp_out`) layer the CC0 monster cry listed above (565954, Algoto), pitched down or up.
+
+## Demon Lord (`audio/sfx/demon_lord/`)
+
+Made by the team with `tools/audio/make_demon_lord_sfx.py`: synthesized in Python (numpy) from struck-metal partials,
+filtered noise and a noise reverb. The roars (`dragon_cast`, `dragon_pass`, `dragon_end`, `gate_spawn`, `armour_burst`,
+`wings_out`, `ruin_start`, `ruin_last`, `fall`) layer the CC0 monster cry listed above (565954, Algoto), pitched down.
 
 ## The fall of the fortress (`audio/sfx/defeat/`)
 
@@ -177,6 +200,11 @@ recordings and no licence needed.
 Made by the team with `tools/audio/make_soul_lantern_sfx.py`: synthesized in Python (numpy), no
 recordings and no licence needed.
 
+## Chained Dragon (`audio/sfx/chained_dragon/rl_*.ogg`)
+
+Made by the team with `tools/audio/make_chained_dragon_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed.
+
 ## Eclipse (`audio/sfx/skills/eclipse_*.ogg`)
 
 Made by the team with `tools/audio/make_eclipse_sfx.py`: synthesized in Python (numpy), no
@@ -220,6 +248,11 @@ They are mono 16-bit 44.1 kHz WAV files at approximately -13 to -14 LUFS before 
 | rubberduck, [40 CC0 Water Splash Slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | `slime_09.ogg`, `loop_bubbles_02.ogg` | poison |
 | saturdaysoundguy, [Slingshot Fly by 2](https://freesound.org/s/394186/) | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` from the project | star, slash |
 | Kenney, [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactPunch_heavy_001.wav` from the project | shield, impact, slam, column |
+
+## Sacrifice Hierophant (`audio/sfx/hierophant/*.ogg`)
+
+Made by the team with `tools/audio/make_hierophant_sfx.py`: synthesized in Python (numpy), no
+recordings and no licence needed. The script also writes the list the boss reads, `audio/hierophant_sfx.tres`.
 
 ## Weather ambience (`audio/ambience/`)
 

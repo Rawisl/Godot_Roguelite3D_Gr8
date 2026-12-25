@@ -29,6 +29,8 @@ extends Resource
 ## For each deferred path, the boss wave whose intro draws it while the splash holds still, before
 ## the wave that first sends it. A path with no entry here goes with the first boss intro.
 @export var intro_waves: PackedInt32Array = []
+## Maps with files of their own, held back too. See RunWarmup.
+@export var run_warmups: Array[RunWarmup] = []
 
 ## Paths the Web boot leaves to the main menu: files that compile quickly (a tenth of a second or
 ## less each on WebGL), so ScreenManager draws them one at a time while the menu is up with little
@@ -38,6 +40,20 @@ extends Resource
 ## needs only after its first waves (the boss, weapons, hazard rooms), so the boot and the first
 ## run's loading card each take part of the slow work. Wins over menu_paths.
 @export var card_paths: PackedStringArray = []
+
+## Beginnings of the file names under SKILL_FOLDERS that only one active skill, or a few, draws, by
+## skill id. They stay out of the boot: a run compiles those of the skills in its pool
+## (ScreenManager._warm_skills). A skill file no skill names here is shared and stays in the boot.
+@export var skill_files: Dictionary[StringName, PackedStringArray] = {}
+
+## Beginnings of the paths only some maps draw, by map (RunLoader.map_of). They stay out of the boot: a
+## run compiles those of its map as it opens (ScreenManager._warm_map), so a new map never makes the
+## boot longer. A file several maps draw is named by each of them. A shader under res://levels/ that no
+## map names is shared, and tests/test_map_warmup_runner lists those. A map whose files a RunWarmup holds
+## (the dark point) has an empty entry.
+@export var map_files: Dictionary[StringName, PackedStringArray] = {}
+
+const SKILL_FOLDERS: Array[String] = ["res://art/materials/", "res://art/shaders/"]
 
 ## Boss wave whose intro draws paths with no intro_waves entry.
 const FIRST_INTRO_WAVE := 5
@@ -51,7 +67,40 @@ func skips(path: String) -> bool:
 
 
 func defers(path: String) -> bool:
-	return _matches(path, deferred_paths)
+	return _matches(path, deferred_paths) or run_warmups.any(func(run: RunWarmup) -> bool: return run.holds(path))
+
+
+## The warm-up of the map of a mode, null when it has none of its own.
+func run_warmup_of(mode: StringName) -> RunWarmup:
+	for run in run_warmups:
+		if run.mode == mode:
+			return run
+	return null
+
+
+## The files a RunWarmup holds back, as a list of their own with no folders.
+func files_of(run: RunWarmup) -> ShaderWarmupList:
+	var part := ShaderWarmupList.new()
+	var files := _listed_files()
+	part.scenes = PackedStringArray(files[0])
+	part.shader_files = PackedStringArray(files[1])
+	return part.picked(func(path: String) -> bool: return not skips(path) and run.holds(path))
+
+
+## The scenes and shader files `wanted` takes of the ones listed by name.
+func picked(wanted: Callable) -> ShaderWarmupList:
+	var part := ShaderWarmupList.new()
+	part.scenes = PackedStringArray(Array(scenes).filter(wanted))
+	part.shader_files = PackedStringArray(Array(shader_files).filter(wanted))
+	return part
+
+
+## This list as small ones of up to that many shader files each, its scenes left out.
+func shader_parts(shaders_per_part := 3) -> Array[ShaderWarmupList]:
+	var parts: Array[ShaderWarmupList] = []
+	for i in range(0, shader_files.size(), shaders_per_part):
+		parts.append(_shader_part(shader_files.slice(i, i + shaders_per_part)))
+	return parts
 
 
 ## Boss wave whose intro draws the deferred path at index i.
@@ -101,19 +150,65 @@ func deferred_parts(intro_wave := -1, shaders_per_part := 3) -> Array[ShaderWarm
 	return parts
 
 
-## A copy for the boot: the menu paths are held back with the deferred ones.
+## The list with only what every run draws: without the files of single skills and maps; itself when it
+## names none.
+func shared_list() -> ShaderWarmupList:
+	if skill_files.is_empty() and map_files.is_empty():
+		return self
+	var copy := duplicate() as ShaderWarmupList
+	var held := deferred_paths.duplicate()
+	held.append_array(_single_paths())
+	copy.deferred_paths = held
+	copy.skill_files = {}
+	copy.map_files = {}
+	return copy
+
+
+## The files of these skills as a list of their own.
+func skill_list(skill_ids: Array) -> ShaderWarmupList:
+	return _list_under(_skill_paths(skill_ids), PackedStringArray())
+
+
+## The files of a map as a list of their own; empty for a map that names none.
+func map_list(map: StringName) -> ShaderWarmupList:
+	return _list_under(map_files.get(map, PackedStringArray()), PackedStringArray())
+
+
+## Beginnings of every path that belongs to single skills or maps.
+func _single_paths() -> PackedStringArray:
+	var starts := _skill_paths(skill_files.keys())
+	for map in map_files:
+		starts.append_array(map_files[map])
+	return starts
+
+
+## Beginnings of the paths of these skills' files. An id with no files of its own adds none.
+func _skill_paths(skill_ids: Array) -> PackedStringArray:
+	var starts := PackedStringArray()
+	for id: StringName in skill_ids:
+		for start in skill_files.get(id, PackedStringArray()):
+			for folder in SKILL_FOLDERS:
+				if not folder + start in starts:
+					starts.append(folder + start)
+	return starts
+
+
+## A copy for the Web boot: the menu paths, the card paths and the files of single skills and
+## maps are held back with the deferred ones.
 func boot_list() -> ShaderWarmupList:
 	var copy := duplicate() as ShaderWarmupList
 	var held := deferred_paths.duplicate()
 	held.append_array(menu_paths)
 	held.append_array(card_paths)
+	held.append_array(_single_paths())
 	copy.deferred_paths = held
 	return copy
 
 
-## The files under menu_paths as a list of their own, leaving out skipped, deferred and card ones.
+## The files under menu_paths as a list of their own, leaving out skipped, deferred and card ones
+## and those of single skills and maps.
 func menu_list() -> ShaderWarmupList:
-	return _list_under(menu_paths, card_paths)
+	return _list_under(menu_paths, card_paths + _single_paths())
 
 
 ## The files under card_paths as a list of their own, leaving out skipped and deferred ones.

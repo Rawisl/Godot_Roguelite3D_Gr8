@@ -18,6 +18,9 @@ extends "res://tests/cheat_main.gd"
 ##                     be measured over many waves
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
+##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare,
+##                     cave (the underground map) or dark_point (the map in the dark). A mode that
+##                     ends at the victory wave stops there
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
 ## The waves run on their own clock (no Start wave button) and PREP only comes
@@ -33,14 +36,18 @@ extends "res://tests/cheat_main.gd"
 ##   fortress quarter (after a fall, or on a trip through the gate in a PREP), keeps their price aside
 ##   when it buys cards, and drinks one below POTION_AT of its health;
 ## - after a revive it walks to the gate and goes back out as soon as the gate lets it.
-## - with every active slot full and gold to spare it swaps the lowest tier active skill for a higher
-##   tier active card of the offer; when no card of the offer is worth buying at any price and no
-##   swap waits, it rerolls once while it can still pay a card afterwards;
+## - a skill has one level, so a held one never comes back: with every active or passive slot full it
+##   swaps the lowest tier skill of that group for a higher tier card of the offer; when no card of the
+##   offer is worth buying at any price and no swap waits, it rerolls once while it can still pay a
+##   card afterwards;
 ## - under REPAIR_AT of the Fortress health it walks back and uses the emergency repair; inside the
 ##   quarter under FULL_REPAIR_AT it buys the full repair.
+## With a window (no --headless) the run goes on when the window loses focus; Esc still pauses it.
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
 ## a commander stuck off the mesh on its way is put back on it.
-## The Hazard Trial is skipped.
+## In the campaign a fall still costs the Fortress the share the mode sets.
+## The Hazard Trial is skipped, and so is what follows the victory wave of the campaign and the dark point.
+## On the dark point the bot goes for units in the dark as well, and gives no blood at the Living Altar.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
 ## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
 ## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
@@ -49,6 +56,16 @@ extends "res://tests/cheat_main.gd"
 ## tower_kills) for the gold economy.
 ## A wave counts as hung when its combat lasts past the hard cap plus its spawn duration plus
 ## HANG_MARGIN game seconds; the run then stops.
+
+const CaveGame := preload("res://levels/cave/cave_game.gd")
+const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
+
+## The modes the bot can play as they are in the game. A mode with its own map belongs here only once
+## _set_up_mode lays that map.
+const GAME_MODES: Array[StringName] = [
+	GameModeData.CAMPAIGN, GameModeData.ENDLESS, GameModeData.NIGHTMARE, GameModeData.CAVE,
+	GameModeData.DARK_POINT,
+]
 
 const HANG_MARGIN := 60.0
 ## A unit this close to the Fortress or the commander counts as near, for idle_s and peak_near.
@@ -65,6 +82,9 @@ const CARDS_PER_CHECK := 5
 const DODGE_LEAD := 0.2
 ## Extra distance around a telegraph area that still counts as inside it.
 const DODGE_MARGIN := 0.5
+## A common swing faster than this is not dodged although it shows its cone, so results stay
+## comparable with the runs made when only slow swings showed one.
+const QUICK_SWING := 0.6
 ## Share of max health under which the bot drinks a potion.
 const POTION_AT := 0.4
 ## Units this close to the Fortress are fought first, the boss too.
@@ -89,6 +109,7 @@ var soak := false
 var keep_alive := false
 var cap_upgrades := 0
 var out_path := ""
+var game_mode: StringName = GameModeData.ENDLESS
 var early := true
 
 var _wm: WaveManager
@@ -147,6 +168,8 @@ var _full_repairs := 0
 ## Walk progress, to notice a commander that cannot get anywhere.
 var _walk_anchor := Vector3.INF
 var _walk_stuck := 0.0
+## The unit that got past the commander and is being chased (_leaked_unit).
+var _chased: Enemy
 var _unsticks := 0
 ## Towers whose damage is counted, by instance id, and run gold earned at the last look.
 var _towers_hooked := {}
@@ -157,6 +180,8 @@ var _boss_spawned_at := -1.0
 ## Damage the commander took, by unit id.
 var _hero_taken := {}
 var _hero_hooked: Node = null
+## True while the pause menu is open because someone asked for it.
+var _paused_by_hand := false
 
 
 func _enter_tree() -> void:
@@ -166,16 +191,56 @@ func _enter_tree() -> void:
 	if tutorial != null:
 		tutorial.get_parent().remove_child(tutorial)
 		tutorial.queue_free()
-	RunLoader.hand_over(RunLoader.build_config({"CMD_LEVEL_CAP": cap_upgrades}, seed_value))
+	if not _set_up_mode():
+		return
 	# Test rules of the bot, not of the game: a fall costs the Fortress nothing and the commander comes
 	# back at once, so a run measures the waves and not the falls.
 	GameConfig.revive_fortress_cost_pct = 0.0
 	GameConfig.revive_countdown = 0.01
+	# No Hazard Trial: the unstick step would carry the commander out of the room and hang the wave.
+	GameConfig.hazard_event_chance = 0.0
+	GameConfig.hazard_event_step_min = 0.0
+	GameConfig.hazard_event_step_max = 0.0
+	GameConfig.hazard_event_max_misses = 1000000
 	super._enter_tree()
+
+
+## Hands over the run config of the asked mode and puts its map in. False when the bot cannot play it:
+## the bot quits instead of measuring another mode under that name.
+func _set_up_mode() -> bool:
+	if game_mode not in GAME_MODES:
+		push_error("[bot] cannot play game mode '%s', use: %s" % [game_mode, ", ".join(GAME_MODES)])
+		_finished = true
+		get_tree().quit(2)
+		return false
+	var config := RunLoader.build_config({"CMD_LEVEL_CAP": cap_upgrades}, seed_value)
+	config.mode = GameModeData.load_mode(game_mode)
+	config.start_mult *= config.mode.prestige_mult
+	RunLoader.mode_id = game_mode
+	RunLoader.hand_over(config)
+	if config.mode.ends_at_victory:
+		max_waves = mini(max_waves, GameConfig.victory_wave)
+	match game_mode:
+		GameModeData.CAVE:
+			CaveGame.dress_run(self)
+		GameModeData.DARK_POINT:
+			DarkPointGame.lay_level(self)
+	return true
+
+
+## The game opens its pause menu when the window loses focus. Nobody plays this run, so it goes on; a pause
+## that was already there stays. GameState is an autoload, so it has opened the menu by now.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not _paused_by_hand:
+		GameState.resume()
 
 
 func _ready() -> void:
 	super._ready()
+	# Sent while the tree is paused too.
+	get_tree().process_frame.connect(func() -> void: _paused_by_hand = TimeManager.has_pause_reason(TimeManager.REASON_USER))
+	if game_mode == GameModeData.DARK_POINT:
+		DarkPointGame.dress_hud(self)
 	_wm = get_node(^"Gameplay/WaveManager") as WaveManager
 	_rs = get_node(^"Gameplay/RunState") as RunState
 	_build = get_node(^"Gameplay/BuildService") as BuildService
@@ -193,6 +258,7 @@ func _ready() -> void:
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
 	EventBus.fortress_destroyed.connect(func() -> void: _finish(&"FORTRESS_DESTROYED"))
 	EventBus.telegraph_started.connect(_on_telegraph)
+	EventBus.town_state_changed.connect(func(inside: bool) -> void: _town_exits += int(not inside))
 	EventBus.commander_died.connect(func() -> void:
 		_deaths += 1
 		_add_to_wave(&"deaths", 1))
@@ -206,7 +272,7 @@ func _start_run() -> void:
 	# The first PREP queue was built before the seed was set.
 	_wm._build_spawn_queue_for_wave(_wm.current_wave)
 	_started = true
-	print("[bot] seed %d, mode %s, %d waves at x%d%s%s%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else "", ", keep-alive" if keep_alive else "", ", early" if early else ""])
+	print("[bot] seed %d, %s, mode %s, %d waves at x%d%s%s%s" % [seed_value, game_mode, mode, max_waves, speed, ", soak" if soak else "", ", keep-alive" if keep_alive else "", ", early" if early else ""])
 
 
 func _read_args() -> void:
@@ -226,6 +292,7 @@ func _read_args() -> void:
 			"march": GameConfig.lane_march_mult = float(value)
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
+			"game-mode": game_mode = StringName(value)
 
 
 func _physics_process(delta: float) -> void:
@@ -275,6 +342,7 @@ func _physics_process(delta: float) -> void:
 			var limit := GameConfig.wave_hard_cap + _wm.get_spawn_duration(_wm.current_wave) + HANG_MARGIN
 			if _combat_time > limit:
 				_wave_row["hung"] = true
+				_print_hang()
 				_finish(&"WAVE_HUNG")
 	if mode == &"frontline":
 		_card_timer -= delta
@@ -395,7 +463,9 @@ func _pick_target() -> Enemy:
 
 
 ## The unit nearest to the Fortress among those that are closer to it than the commander and within
-## LEAK_RADIUS of it: it got past the commander and walks on to the walls.
+## LEAK_RADIUS of it: it got past the commander and walks on to the walls. The one already chased stays in,
+## also once the commander is the closer one: a caster that stands off would otherwise be dropped and picked
+## again at every step, with lanes all round the Fortress.
 func _leaked_unit() -> Enemy:
 	if _fortress == null or not is_instance_valid(_fortress):
 		return null
@@ -407,9 +477,10 @@ func _leaked_unit() -> Enemy:
 		if e == null or not e.can_be_targeted() or e.is_boss():
 			continue
 		var d := e.global_position.distance_squared_to(_fortress.global_position)
-		if d < hero_d and d < best_d:
+		if (d < hero_d or e == _chased) and d < best_d:
 			best_d = d
 			best = e
+	_chased = best
 	return best
 
 
@@ -610,13 +681,7 @@ func _shop_trip(delta: float) -> void:
 		return
 	if not wants:
 		return
-	var area := TownArea.find(get_tree())
-	if area == null or area.outside_gate == null:
-		return
-	if town.is_near_gate():
-		town.try_use_gate()
-		return
-	_walk_to(area.outside_gate.global_position, delta)
+	_enter_town(town, delta)
 
 
 ## Plans a dodge for a blast or stomp circle the commander stands in.
@@ -630,8 +695,10 @@ func _on_telegraph(_kind: StringName, position: Vector3, radius: float, duration
 
 
 ## Plans a dodge for a telegraphed swing that reaches the commander from the front of the unit.
-func _on_melee_telegraph(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+func _on_melee_telegraph(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		_arc_deg: float, _width: float, duration: float) -> void:
+	if kind == Enemy.SWING_MARK and duration < QUICK_SWING:
+		return
 	if mode != &"frontline" or _commander == null or not is_instance_valid(_commander):
 		return
 	var to := _commander.global_position - origin
@@ -706,8 +773,8 @@ func _on_reward_offered(cards: Array, _rerolls: int) -> void:
 	_offer = cards
 
 
-## Buys cards while the gold lasts: the cheapest active skill card, else the cheapest card. A pick
-## that is refused (a full slot group would need a swap) ends the look.
+## Buys cards while the gold lasts, in the order of _card_rank, then makes one swap up if one waits. A
+## pick that is refused ends the look.
 func _buy_cards() -> void:
 	if not is_inside_tree():
 		return
@@ -725,15 +792,19 @@ func _buy_cards() -> void:
 		EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))
 		if _offer == offer_before:
 			break
-		_cards_bought += 1
-		_card_gold += before - gold_manager.gold
-		_add_to_wave(&"cards_bought", 1)
+		_count_card(card, before - gold_manager.gold)
 		bought += 1
-		_add_to_wave(StringName("cards_" + _card_kind(card)), 1)
 	var swaps_before := _swaps
 	_swap_up(gold_manager)
 	if bought == 0 and _swaps == swaps_before:
 		_reroll_if_stuck(gold_manager)
+
+
+func _count_card(card: Dictionary, paid: int) -> void:
+	_cards_bought += 1
+	_card_gold += paid
+	_add_to_wave(&"cards_bought", 1)
+	_add_to_wave(StringName("cards_" + _card_kind(card)), 1)
 
 
 ## Nothing on the offer is worth buying at any price and no swap up waits on it: one reroll, as a
@@ -764,64 +835,68 @@ func _reroll_if_stuck(gold_manager: GoldManager) -> void:
 		_add_to_wave(&"rerolls", 1)
 
 
-## With every active slot full and gold left over, a higher tier active card of the offer takes the
-## slot of the lowest tier active skill.
+## With gold left over, the card of _swap_target takes the slot of the lowest tier skill of its group.
 func _swap_up(gold_manager: GoldManager) -> void:
 	var state := _skill_state()
 	if OS.has_environment("BOT_TRACE") and state != null:
 		var seen := []
 		for card: Dictionary in _offer:
 			seen.append("%s/%s/t%d/%d" % [card.get("id"), card.get("kind"), int(card.get("tier", 0)), int(card.get("price", 0))])
-		print("[bot] swap check: active %s tiers %s gold %d offer %s" % [state.active, state.tiers, gold_manager.gold, seen])
+		print("[bot] swap check: active %s passive %s tiers %s gold %d offer %s" % [state.active, state.passive, state.tiers, gold_manager.gold, seen])
 	var target := _swap_target()
 	if target.is_empty() or int(target.card.get("price", 0)) > gold_manager.gold - _potion_reserve():
 		return
 	var data := target.card.get("data") as SkillData
+	var before := gold_manager.gold
 	var offer_before := _offer
 	EventBus.reward_swap_requested.emit(data.id, target.slot)
 	if _offer != offer_before:
 		_swaps += 1
+		_count_card(target.card, before - gold_manager.gold)
 	elif OS.has_environment("BOT_TRACE"):
 		print("[bot] swap refused: %s into slot %d" % [data.id, target.slot])
 
 
-## With every active slot full, the cheapest active card of the offer whose tier is above the lowest
-## tier held, and that slot: {"card", "slot"}; empty when there is none.
+## The cheapest card of the offer that needs a swap and is of a higher tier than the lowest tier skill
+## of its full group (active or passive), and the slot of that skill: {"card", "slot"}; empty when
+## there is none.
 func _swap_target() -> Dictionary:
 	var state := _skill_state()
-	if state == null or state.free_slot_index(SkillData.Kind.ACTIVE) != -1:
-		return {}
-	var low_slot := -1
-	var low_tier := 99
-	for i in state.active.size():
-		var tier := state.get_tier(state.active[i])
-		if tier < low_tier:
-			low_tier = tier
-			low_slot = i
-	if low_slot == -1:
-		return {}
 	var best: Dictionary = {}
 	for card: Dictionary in _offer:
+		if not _needs_swap(card):
+			continue
+		if not best.is_empty() and int(card.get("price", 0)) >= int(best.card.get("price", 0)):
+			continue
 		var data := card.get("data") as SkillData
-		if data == null or data.kind != SkillData.Kind.ACTIVE or state.active.has(data.id):
-			continue
-		if int(card.get("tier", 0)) <= low_tier:
-			continue
-		if best.is_empty() or int(card.get("price", 0)) < int(best.get("price", 0)):
-			best = card
-	return {} if best.is_empty() else {"card": best, "slot": low_slot}
+		var group := state.active if data.kind == SkillData.Kind.ACTIVE else state.passive
+		var slot := _lowest_tier_slot(state, group)
+		if int(card.get("tier", 0)) > state.get_tier(group[slot]):
+			best = {"card": card, "slot": slot}
+	return best
+
+
+func _lowest_tier_slot(state: RunSkillState, group: Array[StringName]) -> int:
+	var low := 0
+	for i in group.size():
+		if state.get_tier(group[i]) < state.get_tier(group[low]):
+			low = i
+	return low
 
 
 ## The card to buy with this gold, the cheapest of the best kind (see _card_rank). A card that would
-## need a swap is left to _swap_up.
+## need a swap is left to _swap_up, and a tower card whose tower fell since the offer was drawn cannot be taken.
 func _cheapest_card(gold: int) -> Dictionary:
 	var best: Dictionary = {}
 	var best_rank := 99
 	# While a swap up waits on the offer, only passive cards are bought: the rest of the gold is kept for it.
 	var saving := not _swap_target().is_empty()
+	var service := get_tree().get_first_node_in_group(&"reward_service") as RewardService
 	for card: Dictionary in _offer:
 		var price := int(card.get("price", 0))
 		if price > gold or _needs_swap(card):
+			continue
+		if service != null and not service.can_offer_id(card.get("id", &"")):
 			continue
 		if saving and _card_rank(card) != 0:
 			continue
@@ -963,13 +1038,28 @@ func _go_buy_full_repair(delta: float) -> bool:
 		return false
 	if town.gate_refusal() != TownState.REASON_NONE:
 		return false
+	return _enter_town(town, delta)
+
+
+## One step toward the fortress quarter and through its gate. A gate with no spot in front of it is a ring
+## round the home zone (the dark point): it is walked across anywhere, and TownState takes the commander in.
+## The mesh stops short of that line, so the last steps go straight.
+## False when the map has no way in.
+func _enter_town(town: TownState, delta: float) -> bool:
 	var area := TownArea.find(get_tree())
-	if area == null or area.outside_gate == null:
+	if area == null:
 		return false
-	if town.is_near_gate():
+	if area.outside_gate == null:
+		if area.gate == null:
+			return false
+		if absf(area.gate.offset_of(_commander.global_position).x) <= TownGate.REACH:
+			_step_straight(area.gate.global_position, delta)
+		else:
+			_walk_to(area.gate.global_position, delta)
+	elif town.is_near_gate():
 		town.try_use_gate()
-		return true
-	_walk_to(area.outside_gate.global_position, delta)
+	else:
+		_walk_to(area.outside_gate.global_position, delta)
 	return true
 
 
@@ -1020,21 +1110,38 @@ func _leave_town(delta: float) -> bool:
 	if town == null or not town.in_town:
 		return false
 	var area := TownArea.find(get_tree())
-	if area == null or area.inside_gate == null:
+	if area == null:
 		return true
 	if OS.has_environment("BOT_TRACE") and Engine.get_physics_frames() % 60 == 0:
 		print("[bot] in town near %s refusal %s paused %s/%s dialog %s landing %s dead %s" % [town.is_near_gate(), town.gate_refusal(), TimeManager.is_paused, get_tree().paused, ScreenManager.has_dialog(), town.is_landing(), _commander.get(&"is_dead")])
 	_buy_potions()
 	_buy_full_repair()
-	if town.is_near_gate():
-		if town.try_use_gate():
-			_town_exits += 1
+	if area.inside_gate == null:
+		_walk_out_of_ring(town, delta)
 		return true
-	var to := area.inside_gate.global_position - _commander.global_position
-	to.y = 0.0
-	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
+	if town.is_near_gate():
+		town.try_use_gate()
+		return true
+	_step_straight(area.inside_gate.global_position, delta)
 	town.clamp_position()
 	return true
+
+
+## Out of a home zone whose whole edge is the gate: straight toward the unit the bot goes for next, else
+## toward the deploy point. TownState lets the commander out as it crosses the line.
+func _walk_out_of_ring(town: TownState, delta: float) -> void:
+	var target := _pick_target()
+	var locator := _commander.get_node_or_null(^"DeployLocator") as DeployLocator
+	if target == null and locator == null:
+		return
+	_step_straight(target.global_position if target != null else locator.find_deploy_position(), delta)
+	town.clamp_position()
+
+
+func _step_straight(goal: Vector3, delta: float) -> void:
+	var to := goal - _commander.global_position
+	to.y = 0.0
+	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
 
 
 ## Pace and pressure of a wave, to compare spawn changes: seconds in combat with no unit within
@@ -1068,7 +1175,7 @@ func _finish(result: StringName) -> void:
 	TimeManager.reset_time_scale()
 	_merge_recorder_rows()
 	var row := {
-		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
+		"seed": seed_value, "game_mode": String(game_mode), "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
 		"hero_damage": _hero_damage, "tower_damage": _tower_damage, "other_damage": _other_damage,
 		"hero_pct": 100.0 * float(_hero_damage) / float(maxi(1, _hero_damage + _tower_damage)),
 		"hero_kills": _hero_kills, "tower_kills": _tower_kills,
@@ -1096,3 +1203,15 @@ func _finish(result: StringName) -> void:
 			f.store_line(line)
 			f.close()
 	get_tree().quit(0 if result == &"DONE" else 1)
+
+
+## What is still on the map when a wave hangs, to see which unit the bot never got to.
+func _print_hang() -> void:
+	print("[bot] HANG wave %d, alive %d, queue %d, commander at %s, target %s" % [
+			_wm.current_wave, _wm.enemies_alive, _wm.spawn_queue.size(), _commander.global_position, _pick_target()])
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Enemy
+		if e == null or e.health == null:
+			continue
+		print("[bot] HANG unit %s (wave %d) at %s, hp %d/%d, targetable %s" % [
+				e.data.id if e.data != null else &"?", e.spawn_wave, e.global_position, e.health.hp, e.health.max_hp, e.can_be_targeted()])

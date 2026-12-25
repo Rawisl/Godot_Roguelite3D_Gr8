@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dbf8ef46812qk"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_portal.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(0.72, 0.08, 0.42, 1)
+shader_parameter/hot_color = Color(1, 0.55, 0.8, 1)
+shader_parameter/deep_color = Color(0.012, 0, 0.018, 1)
+shader_parameter/veins = 13.0
+shader_parameter/open_share = null
+shader_parameter/clock = null

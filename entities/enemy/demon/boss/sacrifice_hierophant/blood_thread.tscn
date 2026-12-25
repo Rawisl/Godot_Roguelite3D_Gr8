@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dg1yvcl5waasp"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_thread.gd" id="1"]
+
+[node name="BloodThread" type="Node3D"]
+script = ExtResource("1")

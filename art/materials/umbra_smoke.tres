@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://drhbk4jvyxceg"]
+
+[ext_resource type="Shader" path="res://art/shaders/umbra_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="2_smoke"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("2_smoke")
+shader_parameter/density = 0.8
+shader_parameter/edge_light = 0.8
+shader_parameter/spin = 1.1
+shader_parameter/clear_ground = 0.55

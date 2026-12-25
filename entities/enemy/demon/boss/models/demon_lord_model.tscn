@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://i3qtfef7uw25"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/demon_lord_model.gd" id="1_ik5xp"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/demon_lord.glb" id="2_parts"]
+
+[node name="DemonLordModel" type="Node3D" unique_id=841580148]
+script = ExtResource("1_ik5xp")
+
+[node name="Parts" parent="." unique_id=781332840 instance=ExtResource("2_parts")]

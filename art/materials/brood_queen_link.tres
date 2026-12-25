@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b5aig34qr537o"]
+
+[ext_resource type="Shader" path="res://art/shaders/brood_ribbon.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/brood_fire_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.97, 0.89, 1, 1)
+shader_parameter/glow_color = Color(0.71, 0.21, 1, 1)
+shader_parameter/ink_color = Color(0.12, 0.02, 0.22, 1)
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/core_width = 0.24
+shader_parameter/torn = 0.12
+shader_parameter/brightness = 1.0

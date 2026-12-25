@@ -70,6 +70,13 @@ static func compiles_hidden_views() -> bool:
 	return OS.has_feature("web") and bool(JavaScriptBridge.eval("window.godotShadersHiddenViews === true", true))
 
 
+## True where shaders can be drawn behind a screen the player is using without stopping it. On the stock
+## Web template each new shader freezes the page until it is compiled, so there they wait for a loading
+## screen.
+static func can_warm_in_use() -> bool:
+	return not OS.has_feature("web") or compiles_hidden_views()
+
+
 ## Lets that template compile in the background, for views of HIDDEN_SIZE only, for as long as owner
 ## is in the tree. The player may be using the game meanwhile: what they see compiles as usual and
 ## is never left out.

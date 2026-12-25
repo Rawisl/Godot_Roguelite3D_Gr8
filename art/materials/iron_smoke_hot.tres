@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cr7ip8iu6n5u7"]
+
+[ext_resource type="Shader" path="res://art/shaders/iron_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/iron_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/heat = 1.2
+shader_parameter/burns = 0.45
+shader_parameter/density = 0.7

@@ -1,13 +1,10 @@
 class_name SkillCell
 extends Control
-## One skill slot on the HUD: key, icon and level dots, plus a cooldown ring with the seconds
+## One skill slot on the HUD: key and icon, plus a cooldown ring with the seconds
 ## left for active skills. An empty slot has a dashed frame. Locked shows grey with a lock tag
 ## and the reason in the tooltip, so nothing relies on colour alone. A skill with a plain icon shows it
 ## with the ring of its rarity tier (TierRing).
 
-## Filled dot for a level reached, hollow dot for one still to come.
-@export var dot_full: StyleBox
-@export var dot_empty: StyleBox
 ## Active slots run cooldowns; passive slots never show the ring.
 @export var show_cooldown := true
 @export var empty_color := Color(0.1098, 0.1216, 0.149, 0.6)
@@ -65,7 +62,6 @@ var _charge_layer: Control
 @onready var _cooldown: Label = %CooldownLabel
 @onready var _key_cap: Control = %KeyCap
 @onready var _key: Label = %KeyLabel
-@onready var _dots: HBoxContainer = %Dots
 @onready var _lock_tag: Control = %LockTag
 @onready var _lock_label: Label = %LockLabel
 
@@ -164,11 +160,6 @@ func _show() -> void:
 		_name_label.visible = filled and skill.icon == null
 		_name_label.text = tr(skill.name_key) if filled else ""
 	_sweep.visible = filled and show_cooldown
-	var max_level := skill.get_max_level() if filled else 0
-	for i in _dots.get_child_count():
-		var dot := _dots.get_child(i) as Panel
-		dot.visible = i < max_level
-		dot.add_theme_stylebox_override(&"panel", dot_full if i < level else dot_empty)
 	_lock_tag.visible = locked
 	if _charge_layer != null:
 		_charge_layer.queue_redraw()
@@ -179,8 +170,7 @@ func _show() -> void:
 func _tooltip() -> String:
 	if skill == null:
 		return tr(&"hud.skill.empty")
-	var lines := PackedStringArray([UiFormat.tr_fmt(&"hud.skill.tip",
-		{"name": tr(skill.name_key), "level": level, "max": skill.get_max_level()})])
+	var lines := PackedStringArray([tr(skill.name_key)])
 	if locked:
 		lines.append(tr(lock_tip))
 	if skill.description_key != &"":

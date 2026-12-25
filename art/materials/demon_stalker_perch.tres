@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://gpkghrcm8l1c"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_rite.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/strength = 0.9
+shader_parameter/fill = 0.0
+shader_parameter/rim_width = 0.09
+shader_parameter/runes = 0.0
+shader_parameter/grow = 0.7
+shader_parameter/flash = 0.5
+shader_parameter/beat = 0.0

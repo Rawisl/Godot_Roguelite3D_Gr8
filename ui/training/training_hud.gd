@@ -1,12 +1,12 @@
 class_name TrainingHud
 extends CanvasLayer
 ## The training room's own HUD over the run HUD. Top right, a button opens the skill board: every
-## active and passive skill of the reward pool with its level now, then every weapon, which is in
+## active and passive skill of the reward pool, then every weapon, which is in
 ## hand as soon as it is picked. An active skill the account has no card of is off until a chest gives
 ## one. Picking an active skill first asks
 ## which tier of its pair it takes (the low or the high one), in the same window as the slot question;
 ## then picking asks which of the three slots of its kind it goes into (each slot shows what sits there); RewardService.grant puts it
-## there, and picking the skill already in that slot raises its level. The run pauses while the board
+## there. The run pauses while the board
 ## or the slot question is up. On the left, the damage board lists what each hit source did to the
 ## dummies on its last cast and in total, with a button that starts the count again. A button beside
 ## the skills one leaves the room.
@@ -65,7 +65,6 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 
 var _service: TrainingService
 var _picked: SkillData
-var _picked_level := 1
 ## Tier picked for _picked, or -1 for a skill without a tier pair (it keeps its card's tier).
 var _picked_tier := -1
 var _summary_left := 0.0
@@ -164,7 +163,6 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
-	var rewards := _rewards()
 	var owned := SkillCollection.owned_cards(SaveManager.get_section(SaveManager.META))
 	for data in cards:
 		var cell := VBoxContainer.new()
@@ -178,9 +176,7 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 		button.expand_icon = false
 		_ring_icon(button)
 		button.add_theme_constant_override(&"icon_max_width", icon_size)
-		var level := rewards.state.get_level(data.id) if rewards != null else 0
-		button.text = tr(data.name_key) if level == 0 \
-				else UiFormat.tr_fmt(&"training.skill_level", {"name": tr(data.name_key), "level": level})
+		button.text = tr(data.name_key)
 		button.tooltip_text = UiFormat.plain(SkillText.description(data))
 		button.focus_mode = Control.FOCUS_ALL
 		if not _is_owned(data, owned):
@@ -188,22 +184,7 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 			button.focus_mode = Control.FOCUS_NONE
 			button.text = "%s\n%s" % [tr(data.name_key), tr(&"training.locked")]
 		cell.add_child(button)
-		# The levels open under the skill: one button per level, each asks for a slot.
-		var levels := HBoxContainer.new()
-		levels.visible = false
-		levels.add_theme_constant_override(&"separation", 6)
-		for n in range(1, data.get_max_level() + 1):
-			var pick := Button.new()
-			_dress(pick)
-			pick.add_theme_font_size_override(&"font_size", card_font_size - 2)
-			pick.custom_minimum_size.y = 46
-			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pick.text = UiFormat.tr_fmt(&"training.level", {"level": n})
-			pick.focus_mode = Control.FOCUS_ALL
-			pick.pressed.connect(_ask_tier.bind(data, n))
-			levels.add_child(pick)
-		cell.add_child(levels)
-		button.pressed.connect(_toggle_levels.bind(levels))
+		button.pressed.connect(_ask_tier.bind(data))
 		grid.add_child(cell)
 
 
@@ -245,28 +226,16 @@ func _take_weapon(id: StringName) -> void:
 	_close_all()
 
 
-## Opens the levels of one skill and closes the others.
-func _toggle_levels(levels: Control) -> void:
-	var open := not levels.visible
-	for grid: GridContainer in [_active_grid, _passive_grid]:
-		for cell in grid.get_children():
-			(cell.get_child(1) as Control).visible = false
-	levels.visible = open
-	if open:
-		(levels.get_child(0) as Button).grab_focus.call_deferred()
-
-
-## The tier question for an active skill at level: its low and high tier, in the slot question's
+## The tier question for an active skill: its low and high tier, in the slot question's
 ## window; a single tier skill (SkillData.single_tier) offers only its own tier. A passive skill has one tier and
 ## goes straight to the slot question.
-func _ask_tier(data: SkillData, level: int) -> void:
+func _ask_tier(data: SkillData) -> void:
 	var rewards := _rewards()
 	var config := rewards.config if rewards != null else null
 	if data.kind != SkillData.Kind.ACTIVE or config == null:
-		_ask_slot(data, level, -1)
+		_ask_slot(data, -1)
 		return
 	_picked = data
-	_picked_level = level
 	var low := config.tier_of(data.id)
 	# The slot buttons are filled first so the tier row takes the slot row's width: the window keeps
 	# its size from one question to the next.
@@ -287,7 +256,7 @@ func _on_tier(index: int) -> void:
 	var rewards := _rewards()
 	if _picked == null or rewards == null or rewards.config == null:
 		return
-	_ask_slot(_picked, _picked_level, rewards.config.tier_of(_picked.id) + index)
+	_ask_slot(_picked, rewards.config.tier_of(_picked.id) + index)
 
 
 func _tier_name(tier: int) -> String:
@@ -295,14 +264,13 @@ func _tier_name(tier: int) -> String:
 	return names[clampi(tier, 0, names.size() - 1)]
 
 
-## The slot question for data at level: three buttons, each with the skill that sits in that slot now.
-func _ask_slot(data: SkillData, level: int, tier: int) -> void:
+## The slot question for data: three buttons, each with the skill that sits in that slot now.
+func _ask_slot(data: SkillData, tier: int) -> void:
 	_picked = data
-	_picked_level = level
 	_picked_tier = tier
 	_tiers.hide()
 	_slots.show()
-	_ask_title.text = UiFormat.tr_fmt(&"training.ask", {"name": tr(data.name_key), "level": level})
+	_ask_title.text = UiFormat.tr_fmt(&"training.ask", {"name": tr(data.name_key)})
 	_fill_slots(data)
 	_ask.show()
 	(_slots.get_child(0) as Button).grab_focus.call_deferred()
@@ -323,7 +291,7 @@ func _fill_slots(data: SkillData) -> void:
 		button.add_theme_constant_override(&"icon_max_width", slot_icon_size)
 		var held_text := tr(&"training.empty")
 		if held_data != null:
-			held_text = UiFormat.tr_fmt(&"training.skill_level", {"name": tr(held_data.name_key), "level": rewards.state.get_level(held)})
+			held_text = tr(held_data.name_key)
 		button.text = "%s\n%s" % [UiFormat.tr_fmt(&"training.slot", {"slot": i + 1}), held_text]
 		button.disabled = false
 
@@ -332,7 +300,7 @@ func _on_slot(slot: int) -> void:
 	var rewards := _rewards()
 	if _picked == null or rewards == null:
 		return
-	rewards.grant(_picked, slot, _picked_level, _picked_tier)
+	rewards.grant(_picked, slot, 0, _picked_tier)
 	_picked = null
 	_close_all()
 

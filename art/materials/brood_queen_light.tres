@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d2uchay0hlf2a"]
+
+[ext_resource type="Shader" path="res://art/shaders/brood_light.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/strength = 0.95
+shader_parameter/power = null
+shader_parameter/lit = null
+shader_parameter/clock = null
