@@ -641,3 +641,8 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 ### Số liệu
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: bỏ gọi quân ra cạnh boss
+
+- Bỏ cơ chế 10% mỗi lần có quân chết thì con kế tiếp trong hàng chờ hiện cạnh boss (`boss_call_chance`, `boss_call_cooldown`, `boss_call_distance`, `boss_call_hero_gap`). Quân đi cùng boss chỉ còn ra từ lane theo tốp.
+- Chưa đo bằng bot và chưa chơi thử.

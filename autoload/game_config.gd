@@ -39,12 +39,6 @@ extends Node
 ## the boss), so they reach the Fortress when the fight drags on.
 @export var boss_escort_ignore_max: int = 1
 @export var boss_ignore_from_group: int = 3
-## Chance that a kill brings the next of them out beside the boss, the game seconds until that can happen
-## again, how far from the boss it rises, and how near to the commander it never does.
-@export var boss_call_chance: float = 0.1
-@export var boss_call_cooldown: float = 16.0
-@export var boss_call_distance: float = 5.0
-@export var boss_call_hero_gap: float = 5.0
 ## Wave cycle: the normal waves from one boss to the next are the flags of one cycle. A flag starts
 ## cycle_flag_seconds after the one before, or early once cycle_call_left of its units are left; the boss wave
 ## starts cycle_boss_seconds after the last flag whatever is left on the map.

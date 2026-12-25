@@ -103,11 +103,6 @@ const FALLBACK_ENEMY_ID := &"grunt"
 const GUIDED_BOSS := &"gatebreaker"
 ## Metres round a portal its units appear in.
 const PORTAL_SPREAD := 1.4
-## The search for a spot beside the boss (_spot_by_boss): how many points, how far each pair turns further round, and
-## how far from the point asked for the navmesh may answer.
-const BOSS_CALL_TRIES := 9
-const BOSS_CALL_TURN := deg_to_rad(25.0)
-const BOSS_CALL_SLACK := 1.0
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
@@ -293,10 +288,6 @@ var _boss_pending_wave: int = 0
 ## Units of the boss wave that must spawn before its boss, and how many have.
 var _boss_escorts_needed: int = 0
 var _boss_escorts_spawned: int = 0
-## Game seconds until a kill may bring a unit out beside the boss again, whether one is due, and its own RNG.
-var _boss_call_left: float = 0.0
-var _boss_call_due: bool = false
-var _boss_call_rng: RandomNumberGenerator = null
 
 var _xp_tracker: Node = null
 ## Side room that runs alongside the arena.
@@ -387,7 +378,6 @@ func _gold_pct_total() -> float:
 ## reward. The dying boss refuses the cull and clears the wave with its own death.
 func _end_boss_wave_units() -> void:
 	_clear_spawn_queue()
-	_boss_call_due = false
 	for enemy in _wave_units.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.go_with_boss()
@@ -1313,8 +1303,6 @@ func _set_pending_boss(wave_num: int) -> void:
 	_boss_pending_wave = wave_num
 	_boss_escorts_needed = _group_size_at(_spawn_waves.find(wave_num)) if wave_num > 0 else 0
 	_boss_escorts_spawned = 0
-	_boss_call_left = 0.0
-	_boss_call_due = false
 
 
 ## Units left of the spawn group the queue entry at index belongs to, from that entry on; 0 for no entry.
@@ -1989,7 +1977,6 @@ func _physics_process(delta: float) -> void:
 			spawn_timer += delta
 			if spawn_timer >= _next_spawn_delay and not spawn_queue.is_empty() and _has_room_for_next():
 				_try_spawn_next_enemy()
-			_tick_boss_call(delta)
 			_update_straggler_clock(delta)
 			_tick_cycle_stream(delta)
 			_tick_clock(delta)
@@ -2006,88 +1993,6 @@ func _has_room_for_next() -> bool:
 		return true
 	var alive := _alive_of_wave(label) - boss_out
 	return alive == 0 or alive + _group_size_at(0) <= GameConfig.boss_escort_max_alive
-
-
-#region A unit called to the boss
-## A kill during the boss fight may bring the next queued unit out beside the boss (GameConfig.boss_call_chance).
-func _roll_boss_call(killer: StringName, in_hazard: bool) -> void:
-	if killer == &"OTHER" or in_hazard or _boss_call_left > 0.0 or _boss_call_due or not _can_call_to_boss():
-		return
-	if _boss_call_rng == null:
-		_boss_call_rng = RandomNumberGenerator.new()
-		_boss_call_rng.seed = hash([run_seed, "boss_call"])
-	_boss_call_due = _boss_call_rng.randf() < GameConfig.boss_call_chance
-
-
-## Only while the boss fights on the map and units of its wave are still to come.
-func _can_call_to_boss() -> bool:
-	if wave_state != Enums.WaveState.BOSS_COMBAT or not is_instance_valid(_boss_instance) or _boss_instance.is_dead:
-		return false
-	return not (_boss_instance is BossEnemy and _boss_instance.away_in_hazard) and has_queued_units(current_wave)
-
-
-## Done here and not at the kill, which may come in the middle of a hit. With no spot for it the unit stays queued.
-func _tick_boss_call(delta: float) -> void:
-	_boss_call_left = maxf(0.0, _boss_call_left - delta)
-	if not _boss_call_due:
-		return
-	_boss_call_due = false
-	if not _can_call_to_boss() or _alive_of_wave(current_wave) > GameConfig.boss_escort_max_alive:
-		return
-	var at := _spot_by_boss()
-	if not at.is_finite():
-		return
-	var called := take_queued_units(current_wave, [0])
-	if called.is_empty():
-		return
-	_boss_call_left = GameConfig.boss_call_cooldown
-	var unit := spawn_wave_unit(called[0], current_wave, at)
-	if unit == null:
-		return
-	# It rises in the middle of the fight: the boss's lane, and no spawn zone to walk out of.
-	unit.lane_path = _boss_instance.lane_path
-	unit.spawn_zone_area = null
-	unit.spawn_grace = false
-	unit.is_in_spawn_zone = false
-	unit.change_state(Enums.EnemyState.ADVANCE)
-	EventBus.sfx_requested.emit(&"phantom_rise", at, -1)
-
-
-## A free point of the navmesh boss_call_distance from the boss, behind it as the commander sees it, from which the
-## boss can be walked to. Tries wider and wider to both sides. Vector3.INF when there is none.
-func _spot_by_boss() -> Vector3:
-	var map := _boss_instance.get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(map) == 0:
-		return Vector3.INF
-	var flat := Vector3(1.0, 0.0, 1.0)
-	var boss := _boss_instance.global_position * flat
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	var behind := boss - hero.global_position * flat if hero != null else Vector3.RIGHT
-	behind = behind.normalized() if behind.length_squared() > 0.01 else Vector3.RIGHT
-	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
-	for i in BOSS_CALL_TRIES:
-		var turn := BOSS_CALL_TURN * ceili(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)
-		var want := boss + behind.rotated(Vector3.UP, turn) * GameConfig.boss_call_distance
-		var at := NavigationServer3D.map_get_closest_point(map, want)
-		if ((at - want) * flat).length() > BOSS_CALL_SLACK or _is_position_occupied(at, overlap_r):
-			continue
-		if hero != null and ((at - hero.global_position) * flat).length() < GameConfig.boss_call_hero_gap:
-			continue
-		if _walk_length(map, at, boss) <= GameConfig.boss_call_distance * 2.0:
-			return at * flat
-	return Vector3.INF
-
-
-## Metres a unit walks from one point to the other; INF when it cannot get there.
-func _walk_length(map: RID, from: Vector3, to: Vector3) -> float:
-	var path := NavigationServer3D.map_get_path(map, from, to, true)
-	if path.is_empty() or ((path[-1] - to) * Vector3(1.0, 0.0, 1.0)).length() > BOSS_CALL_SLACK:
-		return INF
-	var length := 0.0
-	for i in range(1, path.size()):
-		length += path[i].distance_to(path[i - 1])
-	return length
-#endregion
 
 
 func _reset_straggler_clock() -> void:
@@ -2513,10 +2418,9 @@ func register_wave_unit(enemy: Enemy) -> void:
 	total_wave_enemies += 1
 
 
-func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer: StringName, _hit_by_commander: bool, in_hazard: bool) -> void:
+func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
 	if survival_active:
 		return
-	_roll_boss_call(killer, in_hazard)
 	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()

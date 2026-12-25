@@ -1,8 +1,7 @@
 extends Node
 
 ## The boss wave: it opens like a normal wave, the boss comes out behind the intro with its first group, small
-## groups follow under a cap for as long as the boss lives, a kill may bring one of them out beside it, and what
-## is left vanishes with the boss. Spawns are driven by hand.
+## groups follow under a cap for as long as the boss lives, and what is left vanishes with the boss. Spawns are driven by hand.
 
 const BossWaves := preload("res://tests/boss_waves.gd")
 
@@ -52,9 +51,7 @@ func _ready() -> void:
 	test_boss_wave_comes_in_small_groups()
 	test_escorts_of_every_boss_wave()
 	await test_escort_cap()
-	await test_kill_calls_a_unit_to_the_boss()
-	await test_call_keeps_the_pause_between_groups()
-	await test_no_call_without_the_boss()
+	await test_taken_unit_keeps_the_pause_between_groups()
 	await test_intro_cannot_be_skipped()
 	await test_intro_restores_speed()
 	await test_no_next_wave_while_boss_lives()
@@ -278,45 +275,9 @@ func test_escort_cap() -> void:
 	await _teardown()
 
 
-func test_kill_calls_a_unit_to_the_boss() -> void:
-	print("\n[CASE] test_kill_calls_a_unit_to_the_boss")
-	await _setup()
-	var chance := GameConfig.boss_call_chance
-	GameConfig.boss_call_chance = 1.0
-	var floor_mesh := _lay_navmesh()
-	EventBus.next_wave_requested.emit()
-	_spawn(_escorts_needed())
-	_end_intro()
-	for i in 6:
-		await get_tree().physics_frame
-	var queued := _wm.spawn_queue.size()
-	var total := _wm.total_wave_enemies
-	var seen := _spawned.size()
-	_kill([_escorts()[0]])
-	assert_true(_spawned.size() == seen, "Not in the middle of the hit")
-	_wm._tick_boss_call(0.01)
-	var called: Enemy = _spawned.back()
-	var away := called.global_position.distance_to(_boss().global_position)
-	assert_true(_spawned.size() == seen + 1 and _wm.spawn_queue.size() == queued - 1 and _wm.total_wave_enemies == total,
-		"The next queued unit comes, not an extra one")
-	assert_true(absf(away - GameConfig.boss_call_distance) <= WaveManager.BOSS_CALL_SLACK, "Beside the boss (%.1f m)" % away)
-	assert_true(called.can_be_targeted() and called.lane_path == _boss().lane_path and called.current_state == Enums.EnemyState.ADVANCE, "It fights at once")
-	assert_true(called.reward_scale == _wm.get_reward_scale(5), "It pays its own share")
-	_kill([_escorts()[1]])
-	_wm._tick_boss_call(GameConfig.boss_call_cooldown - 0.5)
-	assert_true(_spawned.size() == seen + 1, "Not again before the cooldown")
-	_wm._tick_boss_call(0.6)
-	_kill([called])
-	_wm._tick_boss_call(0.01)
-	assert_true(_spawned.size() == seen + 2, "Again after it")
-	GameConfig.boss_call_chance = chance
-	await _teardown()
-	floor_mesh.free()
-
-
-## Calling the last unit of a group that is still coming out does not bring the next group at its heels.
-func test_call_keeps_the_pause_between_groups() -> void:
-	print("\n[CASE] test_call_keeps_the_pause_between_groups")
+## Taking the last unit of a group that is still coming out off the queue does not bring the next group at its heels.
+func test_taken_unit_keeps_the_pause_between_groups() -> void:
+	print("\n[CASE] test_taken_unit_keeps_the_pause_between_groups")
 	await _setup()
 	EventBus.next_wave_requested.emit()
 	_run_spawner(2.0)
@@ -328,36 +289,8 @@ func test_call_keeps_the_pause_between_groups() -> void:
 	assert_true(not _wm._spawn_group_starts[0] and _wm._spawn_group_starts[1], "One unit of the group is left in the queue")
 	_wm.take_queued_units(5, [0])
 	assert_true(is_equal_approx(_wm._next_spawn_delay, GameConfig.boss_group_interval),
-			"It is called away: the next group still waits %.1f s" % _wm._next_spawn_delay)
+			"It is taken away: the next group still waits %.1f s" % _wm._next_spawn_delay)
 	await _teardown()
-
-
-func test_no_call_without_the_boss() -> void:
-	print("\n[CASE] test_no_call_without_the_boss")
-	await _setup()
-	var chance := GameConfig.boss_call_chance
-	GameConfig.boss_call_chance = 1.0
-	EventBus.next_wave_requested.emit()
-	_spawn(_escorts_needed())
-	_end_intro()
-	(_boss() as BossEnemy).set_away_in_hazard(true)
-	_kill([_escorts()[0]])
-	assert_true(not _wm._boss_call_due, "Not while the boss is away in the Hazard room")
-	(_boss() as BossEnemy).set_away_in_hazard(false)
-	_escorts()[1].cull(&"STUCK")
-	assert_true(not _wm._boss_call_due, "A removed unit is no kill")
-	GameConfig.boss_call_chance = chance
-	await _teardown()
-
-
-func _lay_navmesh() -> NavigationRegion3D:
-	var region := NavigationRegion3D.new()
-	var mesh := NavigationMesh.new()
-	mesh.vertices = PackedVector3Array([Vector3(-60, 0, -60), Vector3(60, 0, -60), Vector3(60, 0, 60), Vector3(-60, 0, 60)])
-	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
-	region.navigation_mesh = mesh
-	add_child(region)
-	return region
 
 
 ## The boss's hits take the wave dmg_mult times GameConfig.boss_dmg_scale, so its strongest hit drops.
