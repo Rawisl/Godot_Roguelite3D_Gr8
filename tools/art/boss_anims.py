@@ -1,0 +1,974 @@
+"""The clips of the five bosses on two legs (tools/art/boss_drafts.py): idle, walk, attack, the
+answer to a blow and death, each its own. The dragon's are dragon_anims.py's.
+
+Turns are about the model's own axes (it looks down +Z, its left is +X): +x leans forward, or
+swings a hanging limb back; +z raises the left arm outward, -z the right; +y turns towards its
+left. Feet, and fists that bear weight, are placed rather than turned, so they stay where they
+stand. A death is turned joint by joint and keeps its lowest point on the floor.
+"""
+import numpy as np
+
+from build_inferno_monsters import EASES, Legs, Model, between, keys, pose, rise, wave
+from glb_tools import axis_quat, mat_quat, quat_mul, slerp
+
+LEGS = (("thigh_L", "shin_L", "foot_L"), ("thigh_R", "shin_R", "foot_R"))
+ARMS = (("upper_L", "fore_L", "hand_L"), ("upper_R", "fore_R", "hand_R"))
+
+
+def turn(x=0.0, y=0.0, z=0.0, shift=None, grow=None):
+    """One bone's change at a moment of a loop."""
+    out = {"turn": [("x", x), ("y", y), ("z", z)]}
+    if shift is not None:
+        out["shift"] = shift
+    if grow is not None:
+        out["grow"] = grow
+    return out
+
+
+def both_sides(bone, x=0.0, y=0.0, z=0.0):
+    """The same key for a left and a right bone, mirrored."""
+    return {bone + "_L": pose(x, y, z), bone + "_R": pose(x, -y, -z)}
+
+
+def landing(u, at, sharp=0.07):
+    """1 at the moment `at` of a loop, gone a little way from it."""
+    return float(np.exp(-((((u - at + 0.5) % 1.0) - 0.5) / sharp) ** 2))
+
+
+def more(out, bone, x=0.0, y=0.0, z=0.0, grow=None):
+    """Adds a tremor, or the like, to what a move's keys give a bone."""
+    entry = out.setdefault(bone, {"turn": [("x", 0.0), ("y", 0.0), ("z", 0.0)], "shift": np.zeros(3),
+                                  "grow": np.ones(3)})
+    entry["turn"] = [(axis, degrees + add) for (axis, degrees), add in zip(entry["turn"], (x, y, z))]
+    if grow is not None:
+        entry["grow"] = entry["grow"] * np.array(grow, float)
+
+
+def between_times(u, start, end, edge=0.04):
+    """1 from start to end, eased in and out."""
+    return rise(u, start, start + edge) * (1 - rise(u, end - edge, end))
+
+
+def struck(move, *bones):
+    """A blow taken: the keys' recoil, and the shock of it ringing through these bones."""
+    def at(u):
+        out = move(u)
+        ring = rise(u, 0.02, 0.07) * np.exp(-max(u - 0.07, 0.0) / 0.09)
+        for i, bone in enumerate(bones):
+            more(out, bone, x=2.0 * ring * np.sin(u * 75 + i * 1.7), z=3.5 * ring * np.sin(u * 62 + i))
+        return out
+    return at
+
+
+def spots(*frames):
+    """Where a fist is through a move: (u, (x, y, z), flat) or (..., ease). flat 1: it lies the way
+    it rests, knuckles to the floor; 0: it follows the forearm."""
+    def at(u):
+        i = 0
+        while i < len(frames) - 2 and u > frames[i + 1][0]:
+            i += 1
+        a, b = frames[i], frames[i + 1]
+        t = EASES[b[3] if len(b) > 3 else "smooth"](float(np.clip((u - a[0]) / max(b[0] - a[0], 1e-6), 0, 1)))
+        here, there = np.array(a[1], float), np.array(b[1], float)
+        return here + (there - here) * t, a[2] + (b[2] - a[2]) * t
+    return at
+
+
+class Body:
+    """A rigged boss and what its clips need."""
+
+    def __init__(self, glb):
+        self.glb = glb
+        self.model = Model(glb)
+        self.legs = Legs(glb)
+        self.rest = self.model.base()
+        self.worlds = glb.worlds(glb.pose())
+        self.short = 0.0  # how far the farthest placed limb was from reaching its spot
+
+    def at(self, bone):
+        return self.worlds[self.model.node(bone)][:3, 3].copy()
+
+    def carried_by(self, *bones):
+        """The corners of the fitted parts that go mostly with these bones."""
+        attributes = self.glb.g["meshes"][0]["primitives"][1]["attributes"]
+        joints = self.glb.acc(attributes["JOINTS_0"]).astype(int)
+        lead = joints[np.arange(len(joints)), self.glb.floats(attributes["WEIGHTS_0"]).argmax(1)]
+        return self.glb.floats(attributes["POSITION"])[np.isin(lead, [self.model.node(n) for n in bones])]
+
+    def pole(self, chain):
+        """The way the middle joint of a resting limb sticks out."""
+        a, b, c = (self.at(n) for n in chain)
+        along = (c - a) / np.linalg.norm(c - a)
+        out = (b - a) - along * ((b - a) @ along)
+        lean = np.array([0.0, 0, 1]) if chain[0].startswith("thigh") else \
+            np.array([0.6 if chain[0].endswith("L") else -0.6, 0, -0.6])
+        return out / max(np.linalg.norm(out), 1e-6) + lean * 0.5
+
+    def hold(self, posed, chain, target, pole, facing=None):
+        """Brings a limb's end onto a spot, its middle joint bending toward pole. The end keeps the
+        way it rests, or takes `facing`."""
+        root, mid, end = (self.model.node(n) for n in chain)
+        here = self.legs.at(posed, root)
+        length = (np.linalg.norm(self.legs.at(posed, mid) - here)
+                  + np.linalg.norm(self.legs.at(posed, end) - self.legs.at(posed, mid)))
+        self.short = max(self.short, np.linalg.norm(target - here) - length)
+        self.legs.reach(posed, root, mid, end, target, pole)
+        frame = self.glb.worlds(posed)[end][:3, :3]
+        back = mat_quat(frame / np.linalg.norm(frame, axis=0)) * np.array([-1, -1, -1, 1])
+        self.legs.turn(posed, end, back if facing is None else quat_mul(facing, back))
+
+    def planted(self, *chains):
+        def legs(u, posed, place):
+            for chain in chains:
+                self.hold(posed, chain, place(self.at(chain[2])), place(self.pole(chain), True))
+        return legs
+
+    def gait(self, *limbs, duty=0.6):
+        """limbs: (chain, phase, stride, lift, the z its step is centred on)."""
+        def legs(u, posed, place):
+            for chain, phase, stride, lift, middle in limbs:
+                home = self.at(chain[2])
+                t = (u + phase) % 1.0
+                if t < duty:  # on the ground, going back under the body
+                    z, up = 0.5 - t / duty, 0.0
+                else:
+                    s = (t - duty) / (1 - duty)
+                    z, up = s * s * (3 - 2 * s) - 0.5, np.sin(np.pi * s)
+                spot = np.array([home[0], home[1] + lift * up, middle + stride * z])
+                self.hold(posed, chain, place(spot), place(self.pole(chain), True))
+        return legs
+
+    def step(self, chain, ahead, lift, out, home, planted=()):
+        """One foot put `ahead` (back, if less than 0) over `out` and brought home over `home`,
+        while the limbs in `planted` stand."""
+        stand = self.planted(*planted)
+
+        def legs(u, posed, place):
+            stand(u, posed, place)
+            gone, returned = rise(u, *out), rise(u, *home)
+            up = lift * (np.sin(np.pi * gone) + np.sin(np.pi * returned))
+            spot = self.at(chain[2]) + np.array([0.0, up, ahead * (gone - returned)])
+            self.hold(posed, chain, place(spot), place(self.pole(chain), True))
+        return legs
+
+    def carry(self, posed, chain, target, pole, flat):
+        """Brings a fist to a spot; see spots() for flat."""
+        root, mid, end = (self.model.node(n) for n in chain)
+        here = self.legs.at(posed, root)
+        length = (np.linalg.norm(self.legs.at(posed, mid) - here)
+                  + np.linalg.norm(self.legs.at(posed, end) - self.legs.at(posed, mid)))
+        self.short = max(self.short, np.linalg.norm(target - here) - length)
+        self.legs.reach(posed, root, mid, end, target, pole)
+        if flat > 0:
+            frame = self.glb.worlds(posed)[end][:3, :3]
+            back = mat_quat(frame / np.linalg.norm(frame, axis=0)) * np.array([-1, -1, -1, 1])
+            self.legs.turn(posed, end, slerp(np.array([0.0, 0, 0, 1]), back, flat))
+
+    def fists(self, left, right, feet):
+        """The legs of `feet`, and the two arms along their spots() (None: left to the pose)."""
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            for chain, path in zip(ARMS, (left, right)):
+                if path is not None:
+                    spot, flat = path(u)
+                    self.carry(posed, chain, place(spot), place(self.pole(chain), True), flat)
+        return legs
+
+    def strides(self, *moves):
+        """(chain, way, lift, (out from, to), (home from, to)) for each foot: it goes `way` (x, z),
+        stands there and comes home. A lift of 0 and equal times leave it planted."""
+        def legs(u, posed, place):
+            for chain, way, lift, out, home in moves:
+                gone, returned = rise(u, *out), rise(u, *home)
+                up = lift * (np.sin(np.pi * gone) + np.sin(np.pi * returned))
+                spot = self.at(chain[2]) + np.array([way[0], 0.0, way[1]]) * (gone - returned)
+                spot[1] += up
+                self.hold(posed, chain, place(spot), place(self.pole(chain), True))
+        return legs
+
+    def resting(self, side):
+        return tuple(self.at("hand_" + side))
+
+    def trail_cloak(self, posed):
+        """Keeps a long cloak on the floor rather than through it: swings it up behind until its
+        hem is clear."""
+        low = self.carried_by("cape2")
+        cape1, cape2 = self.model.node("cape1"), self.model.node("cape2")
+        bind = np.linalg.inv(self.worlds[cape2])
+        for _ in range(8):
+            now = self.glb.worlds(posed)[cape2] @ bind
+            deficit = 0.03 - (low @ now[:3, :3].T + now[:3, 3])[:, 1].min()
+            if deficit <= 0:
+                break
+            self.legs.turn(posed, cape1, axis_quat("x", min(2.0 + 40.0 * deficit, 14.0)))
+
+    def middle(self, *chains):
+        return float(np.mean([self.at(c[2])[2] for c in chains]))
+
+    def walking(self, stride, lift, duty=0.6):
+        z = self.middle(*LEGS)
+        return self.gait((LEGS[0], 0.0, stride, lift, z), (LEGS[1], 0.5, stride, lift, z), duty=duty)
+
+    def clip(self, name, seconds, move, loop=False, ground=False, legs=None):
+        self.model.clip(name, seconds, self.rest, move, loop, ground=ground, legs=legs)
+
+
+# ---------------------------------------------------------------- the three giants
+def vac_lua(b):
+    """A walking kiln: its belly works like bellows, it waddles, and it belches its fire."""
+    stand = b.planted(*LEGS)
+    b.clip("idle", 2.4, lambda u: {
+        "hips": turn(shift=(0, -0.035 + 0.035 * wave(u), 0)),
+        "spine": turn(grow=(1 + 0.03 * wave(u), 1 - 0.01 * wave(u), 1 + 0.045 * wave(u))),
+        "head": turn(5 * wave(u, 1, -0.15), 7 * wave(u, 1, 0.3)),
+        "upper_L": turn(z=4 * wave(u, 1, -0.1)), "upper_R": turn(z=-4 * wave(u, 1, -0.1))}, True, legs=stand)
+
+    def waddle(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        return {"hips": turn(0, -6 * lead, -7 * side, (0.09 * side, -0.07 + 0.07 * abs(side), 0)),
+                "chest": turn(3, 9 * lead, 3 * side),
+                "head": turn(3 * wave(u, 2), -3 * lead, 3 * side),
+                "upper_L": turn(20 * lead, 0, 6), "upper_R": turn(-20 * lead, 0, -6),
+                "fore_L": turn(-12), "fore_R": turn(-12)}
+
+    b.clip("walk", 1.4, waddle, True, legs=b.walking(0.62, 0.2))
+    # Stokes itself: braces, beats its belly twice so that it swells each time, overfills till it
+    # shakes, stamps in and blows the furnace out, sweeping it across; then stands spent.
+    brace = {"hips": pose(at=(0, -0.24, -0.04)), "spine": pose(x=8), "chest": pose(x=6), "head": pose(x=10),
+             **both_sides("upper", -8, 0, 30), **both_sides("fore", -34)}
+    slap = {"hips": pose(at=(0, -0.3, 0)), "spine": pose(x=6, size=(0.95, 0.98, 0.88)), "chest": pose(x=10),
+            "head": pose(x=20), **both_sides("upper", -36, 0, -12), **both_sides("fore", -66)}
+    swell = {"hips": pose(at=(0, -0.14, -0.1)), "spine": pose(x=-9, size=(1.1, 1.05, 1.16)), "chest": pose(x=-7),
+             "head": pose(x=-12), **both_sides("upper", 6, 0, 36), **both_sides("fore", -28)}
+    full = {"hips": pose(at=(0, -0.02, -0.18)), "spine": pose(x=-15, size=(1.22, 1.1, 1.32)), "chest": pose(x=-12),
+            "head": pose(x=-26), **both_sides("upper", 26, 0, 48), **both_sides("fore", -24)}
+    blast = {"hips": pose(x=-6, at=(0, -0.32, 0.3)), "spine": pose(x=-9, size=(1.12, 0.97, 1.1)),
+             "chest": pose(x=-4), "head": pose(x=24), **both_sides("upper", 32, 0, 42), **both_sides("fore", -14)}
+    pushed = {"hips": pose(x=-10, at=(0, -0.36, -0.08)), "spine": pose(x=-3, size=(1.02, 0.98, 1.0)),
+              "head": pose(x=14), **both_sides("upper", 24, 0, 36), **both_sides("fore", -22)}
+    spent = {"hips": pose(at=(0, -0.28, -0.08)), "spine": pose(x=18, size=(0.92, 0.96, 0.88)), "chest": pose(x=13),
+             "head": pose(x=28), **both_sides("upper", -18, 0, 8), **both_sides("fore", -10)}
+    stoke = keys(
+        (0.0, {}), (0.11, brace), (0.19, slap, "in"), (0.27, swell, "out"), (0.35, slap, "in"),
+        (0.46, full, "out"), (0.53, {**full, "spine": pose(x=-17, size=(1.26, 1.12, 1.38)), "head": pose(x=-30)}),
+        (0.585, blast, "in"), (0.66, {**blast, "head": pose(x=18)}), (0.78, pushed), (0.87, spent), (1.0, {}))
+
+    def belch(u):
+        out = stoke(u)
+        shaking = between_times(u, 0.43, 0.585)
+        jitter = shaking * np.sin(u * 190)
+        more(out, "spine", grow=(1 + 0.022 * jitter, 1 - 0.012 * jitter, 1 + 0.03 * jitter))
+        more(out, "head", z=3.0 * jitter)
+        blowing = between_times(u, 0.585, 0.81, 0.03)
+        sweep_ = blowing * np.sin((u - 0.585) / 0.225 * 2 * np.pi)
+        more(out, "hips", y=9 * sweep_)
+        more(out, "chest", y=15 * sweep_, x=2.5 * blowing * np.sin(u * 170))
+        more(out, "head", y=10 * sweep_, x=3.0 * blowing * np.sin(u * 140))
+        flutter = blowing * np.sin(u * 120)
+        more(out, "spine", grow=(1 + 0.04 * flutter, 1.0, 1 + 0.055 * flutter))
+        more(out, "head", y=15 * between_times(u, 0.88, 0.98) * np.sin(u * 105))  # shakes the smoke off
+        return out
+
+    b.clip("attack", 3.2, belch, legs=b.step(LEGS[1], 0.42, 0.26, (0.49, 0.585), (0.86, 0.98), [LEGS[0]]))
+    b.clip("hit", 0.9, struck(keys(
+        (0.0, {}),
+        (0.09, {"hips": pose(x=-6, at=(0, -0.05, -0.24)), "spine": pose(x=-10, y=10, size=(1.1, 0.95, 0.85)),
+                "chest": pose(x=-11, y=14), "head": pose(x=-26, y=22, z=-8), "upper_L": pose(x=-32, z=40),
+                "fore_L": pose(x=-36), "upper_R": pose(x=22, z=-26), "fore_R": pose(x=-18)}, "out"),
+        (0.24, {"hips": pose(x=-4, at=(0, -0.18, -0.32)), "spine": pose(x=-3, size=(0.93, 1.03, 1.16)),
+                "chest": pose(x=-5, y=8), "head": pose(x=11, y=8), "upper_L": pose(x=-18, z=24),
+                "upper_R": pose(x=12, z=-14)}),
+        (0.46, {"hips": pose(at=(0, -0.15, -0.17)), "spine": pose(x=11, size=(1.05, 0.98, 0.93)),
+                "chest": pose(x=8, y=-5), "head": pose(x=19, y=-11), "upper_L": pose(x=10, z=6),
+                "upper_R": pose(x=-10, z=-6)}),
+        (0.7, {"hips": pose(at=(0, -0.05, -0.04)), "spine": pose(x=-3, size=(0.99, 1.01, 1.03)),
+               "chest": pose(x=-3), "head": pose(x=-7, y=4)}),
+        (1.0, {})), "head", "chest"), legs=b.step(LEGS[1], -0.42, 0.16, (0.03, 0.22), (0.58, 0.88), [LEGS[0]]))
+    # Reels, drops to its knees, and goes over backwards, the furnace to the sky.
+    knees = {"hips": pose(at=(0, -0.1, 0)), "spine": pose(x=16), "head": pose(x=20), **both_sides("thigh", -34),
+             **both_sides("shin", 92), **both_sides("upper", -8, 0, 12)}
+    over = {"hips": pose(x=-72), "spine": pose(x=-8), "head": pose(x=26), **both_sides("thigh", -30, 0, 14),
+            **both_sides("shin", 48), **both_sides("upper", 16, 0, 46), **both_sides("fore", -20)}
+    b.clip("death", 2.4, keys(
+        (0.0, {}), (0.14, {"spine": pose(x=-18), "head": pose(x=-22), **both_sides("upper", -26, 0, 38)}, "out"),
+        (0.42, knees, "in"), (0.56, {**knees, "head": pose(x=26)}), (0.82, over, "in"),
+        (0.89, {**over, "hips": pose(x=-64)}, "out"), (1.0, {**over, "head": pose(x=34, y=14)}, "in")), ground=True)
+
+
+def vac_lua_moves(b):
+    """The kiln's three: feeding (nap_lo), the clay it flings (nung_dat), boiling over (no_lo)."""
+    stand = b.planted(*LEGS)
+    mouth = b.at("grate") - np.array([0.0, 0.31, 0.03])
+    left, right = b.resting("L"), b.resting("R")
+
+    def about(side, rest, *frames):
+        return spots((0.0, rest, 1.0), *[(u, (side * x, y, z), 0.0, *e) for u, (x, y, z), *e in frames],
+                     (1.0, rest, 1.0))
+
+    def door(side, rest):
+        low = (0.3, mouth[1] - 0.14, mouth[2] + 0.24)
+        high = (0.52, mouth[1] + 0.5, mouth[2] + 0.42)
+        wide = (1.4, 1.75, 0.65)
+        return about(side, rest, (0.12, low), (0.22, high, "out"), (0.32, wide), (0.8, wide),
+                     (0.86, high), (0.92, low, "in"))
+
+    squat = {"hips": pose(at=(0, -0.34, -0.05)), "spine": pose(x=-7), "chest": pose(x=-5), "head": pose(x=-20)}
+    feeding = keys((0.0, {}), (0.12, {"hips": pose(at=(0, -0.24, 0)), "spine": pose(x=12), "head": pose(x=16)}),
+                   (0.24, squat, "out"), (0.8, squat), (0.92, {"hips": pose(at=(0, -0.2, 0)), "spine": pose(x=14)}, "in"),
+                   (1.0, {}))
+
+    def nap(u):
+        out = feeding(u)
+        open_ = between_times(u, 0.26, 0.82)
+        breath = open_ * max(0.0, float(np.sin(u * 52)))
+        more(out, "spine", grow=(1 + 0.1 * breath, 1 + 0.03 * breath, 1 + 0.14 * breath))
+        for at in (0.45, 0.6, 0.75):  # each mouthful goes down
+            gulp = landing(u, at, 0.022)
+            more(out, "spine", x=10 * gulp, grow=(1 + 0.13 * gulp, 1 - 0.1 * gulp, 1 + 0.08 * gulp))
+            more(out, "head", x=38 * gulp)
+        more(out, "head", y=8 * open_ * np.sin(u * 17))
+        swung = rise(u, 0.13, 0.22) * (1 - rise(u, 0.86, 0.92) ** 2)
+        out["grate"] = {"turn": [("x", -102 * swung + 7 * landing(u, 0.945, 0.012))]}
+        return out
+
+    b.clip("nap_lo", 5.2, nap, legs=b.fists(door(1, left), door(-1, right), stand))
+
+    # Scrapes wet clay off its flank with the big arm and flings it, stepping into the throw.
+    scoop = {"hips": pose(at=(0, -0.22, 0)), "spine": pose(x=12, y=-6), "head": pose(x=14)}
+    wound = {"hips": pose(y=22, at=(0, -0.2, -0.18)), "spine": pose(x=-10, y=14), "chest": pose(y=18),
+             "head": pose(x=-6, y=-24)}
+    flung = {"hips": pose(y=-16, at=(0, -0.26, 0.35)), "spine": pose(x=14, y=-16), "chest": pose(x=8, y=-20),
+             "head": pose(x=8, y=14)}
+    b.clip("nung_dat", 2.8, keys(
+        (0.0, {}), (0.18, scoop), (0.26, scoop), (0.44, wound, "out"), (0.49, wound), (0.58, flung, "in"),
+        (0.72, flung), (1.0, {})), legs=b.fists(
+        spots((0.0, left, 1), (0.16, (0.62, 1.3, 0.92), 0), (0.26, (0.9, 1.2, 0.8), 0),
+              (0.44, (1.45, 2.75, -0.35), 0, "out"), (0.49, (1.45, 2.75, -0.38), 0),
+              (0.57, (0.35, 2.15, 1.78), 0, "in"), (0.69, (-0.2, 1.3, 1.35), 0, "out"), (1.0, left, 1)),
+        spots((0.0, right, 1), (0.44, (-1.1, 1.9, 1.0), 0), (0.58, (-1.45, 1.45, -0.3), 0), (1.0, right, 1)),
+        b.strides((LEGS[1], (0.0, 0.5), 0.22, (0.44, 0.57), (0.8, 0.95)),
+                  (LEGS[0], (0, 0), 0.0, (0, 1), (0, 1)))))
+
+    # The big arm up over its head and down, the weight going after it.
+    heft = {"hips": pose(x=-10, at=(0, -0.08, -0.15)), "spine": pose(x=-14, y=14), "head": pose(x=-10, y=-12)}
+    smash = {"hips": pose(x=10, at=(0, -0.38, 0.45)), "spine": pose(x=20, y=-14), "chest": pose(x=8),
+             "head": pose(x=-6)}
+    b.clip("nen", 2.0, keys(
+        (0.0, {}), (0.36, heft, "out"), (0.44, heft), (0.53, smash, "in"), (0.7, smash), (1.0, {})), legs=b.fists(
+        spots((0.0, left, 1), (0.36, (1.15, 3.05, 0.15), 0, "out"), (0.44, (1.05, 3.1, 0.2), 0),
+              (0.53, (0.5, 0.65, 1.75), 1, "in"), (0.7, (0.5, 0.65, 1.75), 1), (1.0, left, 1)),
+        spots((0.0, right, 1), (0.4, (-1.4, 1.8, 0.5), 0), (0.53, (-1.5, 1.3, -0.2), 0), (1.0, right, 1)),
+        b.strides((LEGS[1], (0.0, 0.45), 0.2, (0.4, 0.53), (0.78, 0.94)),
+                  (LEGS[0], (0, 0), 0.0, (0, 1), (0, 1)))))
+
+    # Boils over: swells and whistles, spits everything forward, then stands coughing smoke.
+    full = {"hips": pose(at=(0, -0.05, -0.2)), "spine": pose(x=-17, size=(1.3, 1.14, 1.42)), "chest": pose(x=-12),
+            "head": pose(x=-30)}
+    burst = {"hips": pose(x=8, at=(0, -0.34, 0.35)), "spine": pose(x=12, size=(1.06, 0.93, 1.02)),
+             "head": pose(x=22)}
+    recoil = {"hips": pose(x=-12, at=(0, -0.3, -0.3)), "spine": pose(x=-6), "head": pose(x=6)}
+    cough = {"hips": pose(at=(0, -0.38, 0)), "spine": pose(x=22, size=(0.9, 0.95, 0.86)), "chest": pose(x=14),
+             "head": pose(x=30)}
+    boil = keys((0.0, {}), (0.08, {"hips": pose(at=(0, -0.2, 0)), "spine": pose(x=6)}), (0.35, full),
+                (0.37, full), (0.41, burst, "in"), (0.52, recoil, "out"), (0.63, cough), (0.88, cough), (1.0, {}))
+
+    def over(u):
+        out = boil(u)
+        rising = between_times(u, 0.07, 0.38) * rise(u, 0.05, 0.36)
+        jitter = rising * np.sin(u * 330)
+        more(out, "spine", grow=(1 + 0.03 * jitter, 1 - 0.02 * jitter, 1 + 0.04 * jitter))
+        more(out, "head", z=7 * jitter)
+        more(out, "hips", z=5 * between_times(u, 0.08, 0.35) * np.sin(u * 62))  # waddling after its mark
+        hack = between_times(u, 0.62, 0.9) * max(0.0, float(np.sin(u * 112))) ** 2
+        more(out, "chest", x=13 * hack)
+        more(out, "head", x=16 * hack, y=9 * between_times(u, 0.62, 0.9) * np.sin(u * 37))
+        more(out, "spine", grow=(1 + 0.06 * hack, 1 - 0.04 * hack, 1 + 0.08 * hack))
+        return out
+
+    def waddle(u, posed, place):
+        going = between_times(u, 0.07, 0.34)
+        back = rise(u, 0.4, 0.5) * (1 - rise(u, 0.9, 0.99))
+        for chain, phase in zip(LEGS, (0.0, np.pi)):
+            spot = b.at(chain[2]) + np.array([0.0, 0.2 * going * max(0.0, float(np.sin(u * 62 + phase))), 0.0])
+            if chain == LEGS[1]:  # thrown back a step by its own blast
+                spot += np.array([0.0, 0.18 * np.sin(np.pi * rise(u, 0.4, 0.5)), -0.45 * back])
+            b.hold(posed, chain, place(spot), place(b.pole(chain), True))
+
+    def thrown(side, rest):
+        return about(side, rest, (0.1, (1.5, 1.7, 0.5)), (0.33, (1.62, 2.35, 0.3)), (0.37, (1.62, 2.35, 0.3)),
+                     (0.42, (1.55, 1.55, -0.05), "out"), (0.53, (1.15, 0.95, 0.3)), (0.64, (0.85, 0.95, 0.6)),
+                     (0.88, (0.85, 0.95, 0.6)))
+
+    b.clip("no_lo", 5.8, over, legs=b.fists(thrown(1, left), thrown(-1, right), waddle))
+
+
+def thiet_quyen_moves(b):
+    """The fists' three: anvil and hammer (de_bua), the nail (dong_dinh, and dong_dinh_trung for
+    when nothing stops the second blow) and the white punch (quyen_trang)."""
+    left, right = b.resting("L"), b.resting("R")
+
+    # Anvil and hammer: the big fist over and down behind its mark, the other sweeping into it.
+    coil = {"hips": pose(x=-10, at=(0, -0.12, -0.25)), "spine": pose(x=-12), "chest": pose(y=16),
+            "head": pose(x=-8)}
+    slam = {"motion": pose(at=(0, 0, 0.9)), "hips": pose(x=8, at=(0, -0.34, 0)), "spine": pose(x=14),
+            "chest": pose(x=8, y=-18), "head": pose(x=-24)}
+    draw = {"motion": pose(at=(0, 0, 0.9)), "hips": pose(x=6, at=(0, -0.38, 0)), "spine": pose(x=8),
+            "chest": pose(x=4, y=-32), "head": pose(x=-18, y=20)}
+    meet = {"motion": pose(at=(0, 0, 0.95)), "hips": pose(x=8, at=(0, -0.34, 0)), "spine": pose(x=12),
+            "chest": pose(x=10, y=26), "head": pose(x=-20, y=-10)}
+    held = {"motion": pose(at=(0, 0, 0.9)), "hips": pose(x=6, at=(0, -0.34, 0)), "chest": pose(x=4, y=6),
+            "head": pose(x=-6)}
+    crush = keys((0.0, {}), (0.24, coil, "out"), (0.31, coil), (0.38, slam, "in"), (0.52, draw, "out"),
+                 (0.55, draw), (0.63, meet, "in"), (0.7, meet), (0.77, held), (0.86, held),
+                 (0.93, {"motion": pose(at=(0, 0, 0.35)), "chest": pose(x=-14), "head": pose(x=-10)}, "out"),
+                 (1.0, {}))
+
+    def tug(u):
+        return between_times(u, 0.71, 0.87, 0.03) * max(0.0, float(np.sin((u - 0.71) * 118)))
+
+    def anvil(u):
+        out = crush(u)
+        pull = tug(u)  # the fist is wedged: it heaves at it, again and again
+        more(out, "chest", x=-9 * pull, y=6 * pull)
+        more(out, "hips", x=-3 * pull)
+        more(out, "head", x=-12 * pull, z=5 * pull)
+        return out
+
+    wedged = (0.5, 0.65, 3.2)
+    b.clip("de_bua", 5.6, anvil, legs=b.fists(
+        spots((0.0, left, 1), (0.1, (1.35, 1.6, 1.3), 0.3), (0.24, (1.15, 3.1, 0.35), 0),
+              (0.31, (1.1, 3.35, 0.75), 0), (0.38, wedged, 1, "in"), (0.86, wedged, 1),
+              (0.92, (1.25, 1.9, 2.3), 0.3, "out"), (1.0, left, 1)),
+        spots((0.0, right, 1), (0.24, (-1.3, 1.15, 1.5), 0.6), (0.4, (-1.35, 1.2, 2.0), 0.5),
+              (0.53, (-2.35, 1.75, 0.6), 0, "out"), (0.58, (-1.9, 1.15, 2.75), 0, "in"),
+              (0.63, (-0.3, 1.0, 3.05), 0.3, "linear"), (0.71, (-0.42, 1.05, 2.98), 0.3),
+              (0.86, (-1.25, 0.8, 2.3), 1), (1.0, right, 1)),
+        b.strides((LEGS[0], (0.1, 0.85), 0.3, (0.3, 0.38), (0.88, 0.97)),
+                  (LEGS[1], (-0.1, 0.7), 0.26, (0.33, 0.42), (0.9, 0.99)))))
+
+    # The nail: straight down on the head, then the other fist up, slowly, for the second blow.
+    reared = {"hips": pose(x=-16, at=(0, 0.1, -0.15)), "spine": pose(x=-14), "chest": pose(y=-12),
+              "head": pose(x=-6)}
+    drive = {"motion": pose(at=(0, 0, 0.35)), "hips": pose(x=8, at=(0, -0.36, 0)), "spine": pose(x=14),
+             "head": pose(x=-24)}
+    wind = {"motion": pose(at=(0, 0, 0.15)), "hips": pose(x=-7, at=(0, -0.16, 0)), "chest": pose(x=-10, y=22),
+            "head": pose(x=-12)}
+    reel = {"motion": pose(at=(0, 0, -0.45)), "hips": pose(x=-13, at=(0, -0.1, 0)), "spine": pose(x=-15),
+            "chest": pose(x=-10, y=14), "head": pose(x=-30, y=-22)}
+    sag = {"motion": pose(at=(0, 0, -0.3)), "hips": pose(at=(0, -0.42, 0)), "spine": pose(x=14),
+           "head": pose(x=18, y=8)}
+    landed = {"motion": pose(at=(0, 0, 0.45)), "hips": pose(x=10, at=(0, -0.44, 0)), "spine": pose(x=17),
+              "chest": pose(y=-16), "head": pose(x=-20)}
+    opening = ((0.0, {}), (0.22, reared, "out"), (0.27, reared), (0.33, drive, "in"), (0.42, drive), (0.6, wind))
+    nail = (-0.12, 1.45, 2.65)
+    raised = (0.95, 3.45, 0.85)
+    first_left = ((0.0, left, 1), (0.23, (1.45, 1.35, 1.4), 0.3), (0.33, (1.3, 0.6, 1.85), 1, "in"),
+                  (0.42, (1.7, 1.7, 1.5), 0.3),
+                  (0.62, raised, 0))
+    first_right = ((0.0, right, 1), (0.13, (-1.15, 2.6, 1.2), 0), (0.24, (-0.3, 3.65, 1.25), 0, "out"),
+                   (0.28, (-0.3, 3.7, 1.2), 0), (0.33, nail, 1, "in"), (0.62, (-0.45, 1.6, 2.15), 0.6))
+    strain = lambda u: between_times(u, 0.45, 0.62) * np.sin(u * 190)
+
+    def nailed(after):
+        body = keys(*opening, *after)
+
+        def move(u):
+            out = body(u)
+            more(out, "chest", z=2.5 * strain(u))
+            more(out, "head", z=4 * strain(u))
+            return out
+        return move
+
+    cut = nailed(((0.66, reel, "out"), (0.8, sag), (0.9, sag), (1.0, {})))
+
+    def reeling(u):
+        out = cut(u)
+        more(out, "head", y=16 * between_times(u, 0.72, 0.92) * np.sin(u * 60))  # shakes its head clear
+        return out
+
+    b.clip("dong_dinh", 5.6, reeling, legs=b.fists(
+        spots(*first_left, (0.67, (2.15, 2.35, -0.25), 0, "out"), (0.8, (1.6, 0.6, 1.0), 1, "in"),
+              (0.9, (1.55, 0.6, 1.1), 1), (1.0, left, 1)),
+        spots(*first_right, (0.68, (-1.7, 1.7, 1.2), 0, "out"), (0.82, (-1.5, 0.8, 1.3), 1, "in"),
+              (0.9, (-1.5, 0.8, 1.4), 1), (1.0, right, 1)),
+        b.strides((LEGS[0], (0.0, 0.3), 0.16, (0.27, 0.33), (0.86, 0.95)),
+                  (LEGS[1], (0.0, -0.55), 0.24, (0.62, 0.72), (0.88, 0.98)))))
+    b.clip("dong_dinh_trung", 5.6, nailed(((0.69, landed, "in"), (0.8, landed), (0.9, {
+        "hips": pose(at=(0, -0.12, 0)), "chest": pose(x=-6)}), (1.0, {}))), legs=b.fists(
+        spots(*first_left, (0.69, (0.15, 1.15, 2.6), 1, "in"), (0.8, (0.15, 1.1, 2.6), 1),
+              (0.9, (1.25, 1.4, 2.1), 0.5), (1.0, left, 1)),
+        spots(*first_right, (0.69, (-1.35, 0.9, 2.2), 1), (0.88, (-1.3, 0.8, 1.9), 1), (1.0, right, 1)),
+        b.strides((LEGS[0], (0.0, 0.3), 0.16, (0.27, 0.33), (0.86, 0.95)),
+                  (LEGS[1], (0, 0), 0.0, (0, 1), (0, 1)))))
+
+    # The white punch: coils round, then throws itself after its own fist and digs it in.
+    cocked = {"hips": pose(x=4, at=(0, -0.42, -0.2)), "spine": pose(x=6, y=-14), "chest": pose(x=6, y=-30),
+              "head": pose(x=-10, y=34)}
+    flight = {"motion": pose(at=(0, 0.45, 0.2)), "hips": pose(x=22), "spine": pose(x=14, y=10),
+              "chest": pose(x=8, y=28), "head": pose(x=-36, y=-16)}
+    dug = {"hips": pose(x=14, at=(0, -0.46, 0.25)), "spine": pose(x=14), "chest": pose(x=10, y=18),
+           "head": pose(x=-28)}
+    winded = {"hips": pose(at=(0, -0.26, 0)), "spine": pose(x=10), "chest": pose(x=10), "head": pose(x=14)}
+    punch = keys((0.0, {}), (0.21, cocked, "out"), (0.27, cocked), (0.33, flight, "in"), (0.41, flight),
+                 (0.47, dug, "in"), (0.6, dug), (0.69, winded), (0.9, winded), (1.0, {}))
+
+    def white(u):
+        out = punch(u)
+        shake = between_times(u, 0.14, 0.28) * np.sin(u * 300)
+        more(out, "chest", z=3.5 * shake)
+        pant = between_times(u, 0.66, 0.92) * np.sin(u * 55)
+        more(out, "chest", x=7 * pant, grow=(1 + 0.035 * pant,) * 3)
+        more(out, "head", x=8 * pant)
+        return out
+
+    def leap(u, posed, place):
+        air = between_times(u, 0.28, 0.47, 0.07)
+        for chain in LEGS:
+            spot = b.at(chain[2]) + np.array([0.0, 0.55 * air, -0.45 * air])
+            b.hold(posed, chain, place(spot), place(b.pole(chain), True))
+
+    b.clip("quyen_trang", 5.2, white, legs=b.fists(
+        spots((0.0, left, 1), (0.22, (1.2, 0.6, 2.0), 1), (0.27, (1.2, 0.6, 2.0), 1),
+              (0.33, (1.65, 1.7, -0.35), 0, "in"), (0.41, (1.65, 1.6, -0.3), 0), (0.48, (1.35, 0.6, 1.7), 1),
+              (0.9, (1.35, 0.6, 1.7), 1), (1.0, left, 1)),
+        spots((0.0, right, 1), (0.1, (-1.5, 1.5, 0.6), 0), (0.22, (-1.75, 1.75, -0.55), 0, "out"),
+              (0.27, (-1.78, 1.75, -0.6), 0), (0.33, (-0.3, 1.5, 2.75), 0, "in"), (0.41, (-0.3, 1.45, 2.75), 0),
+              (0.47, (-0.35, 0.72, 2.65), 1, "in"), (0.6, (-0.35, 0.72, 2.65), 1), (0.67, (-1.1, 1.45, 2.2), 0.3),
+              (0.74, right, 1), (1.0, right, 1)), leap))
+
+
+def hoa_son_moves(b):
+    """The mountain's two: the eruption (phun_trao) and the lit fuse (ngoi_no)."""
+    left, right = b.resting("L"), b.resting("R")
+    feet = b.strides((LEGS[0], (0.25, 0.15), 0.3, (0.03, 0.12), (0.9, 0.99)),
+                     (LEGS[1], (-0.25, -0.15), 0.3, (0.06, 0.15), (0.91, 1.0)))
+
+    brace = {"hips": pose(x=12, at=(0, -0.85, 0.05)), "spine": pose(x=26), "chest": pose(x=14),
+             "head": pose(x=-36), "crater": pose(x=6)}
+    full = {**brace, "crater": pose(x=10, size=(1.2, 1.14, 1.2))}
+    kick = {"hips": pose(x=2, at=(0, -0.76, -0.14)), "spine": pose(x=18), "chest": pose(x=-4),
+            "head": pose(x=-38), "crater": pose(x=-8, size=(1.14, 1.36, 1.14))}
+    slump = {"hips": pose(x=8, at=(0, -0.45, 0)), "spine": pose(x=19), "chest": pose(x=14), "head": pose(x=28),
+             "crater": pose(size=(0.92, 0.82, 0.92))}
+    blow = keys((0.0, {}), (0.15, brace, "in"), (0.39, full), (0.43, kick, "out"), (0.47, full),
+                (0.5, kick, "out"), (0.54, full), (0.57, kick, "out"), (0.62, brace), (0.7, slump),
+                (0.9, slump), (1.0, {}))
+
+    def erupt(u):
+        out = blow(u)
+        press = rise(u, 0.16, 0.4) * (1 - rise(u, 0.41, 0.43))
+        beat = press * np.sin(u * u * 620)  # the pressure beats faster and faster
+        more(out, "crater", grow=(1 + 0.08 * beat, 1 - 0.07 * beat, 1 + 0.08 * beat))
+        more(out, "head", z=4 * beat)
+        pant = between_times(u, 0.68, 0.92) * np.sin(u * 52)
+        more(out, "chest", x=6 * pant)
+        more(out, "crater", grow=(1 + 0.03 * pant, 1 + 0.05 * pant, 1 + 0.03 * pant))
+        more(out, "head", x=7 * pant)
+        return out
+
+    def braced(side, rest):
+        return spots((0.0, rest, 1), (0.08, (side * 1.85, 2.6, 1.5), 0), (0.15, (side * 1.2, 0.6, 1.55), 1, "in"),
+                     (0.61, (side * 1.2, 0.6, 1.55), 1), (0.7, (side * 0.95, 1.45, 0.55), 0.3),
+                     (0.9, (side * 0.95, 1.45, 0.55), 0.3), (1.0, rest, 1))
+
+    b.clip("phun_trao", 7.0, erupt, legs=b.fists(braced(1, left), braced(-1, right), feet))
+
+    up = {"hips": pose(x=-6, at=(0, 0, -0.1)), "spine": pose(x=-12), "chest": pose(x=-10), "head": pose(x=-10),
+          "crater": pose(size=(1.05, 1.1, 1.05))}
+    driven = {"hips": pose(x=16, at=(0, -0.8, 0.1)), "spine": pose(x=28), "chest": pose(x=14), "head": pose(x=-44),
+              "crater": pose(x=-12, size=(1.1, 0.86, 1.1))}
+    plunge = keys((0.0, {}), (0.2, up, "out"), (0.25, up), (0.34, driven, "in"), (0.76, driven),
+                  (0.86, {"spine": pose(x=-10), "head": pose(x=-8)}, "out"), (1.0, {}))
+
+    def fuse(u):
+        out = plunge(u)
+        feed = between_times(u, 0.36, 0.76)
+        more(out, "chest", z=3 * feed * np.sin(u * 140))
+        more(out, "crater", grow=(1 + 0.05 * feed * np.sin(u * 90),) * 3)
+        more(out, "head", y=6 * feed * np.sin(u * 26))
+        return out
+
+    def dug(side, rest):
+        return spots((0.0, rest, 1), (0.2, (side * 1.6, 3.95, 1.0), 0, "out"), (0.25, (side * 1.6, 4.0, 0.95), 0),
+                     (0.34, (side * 1.05, 0.55, 2.0), 1, "in"), (0.76, (side * 1.05, 0.55, 2.0), 1),
+                     (0.87, (side * 1.45, 2.0, 1.15), 0.3, "out"), (1.0, rest, 1))
+
+    b.clip("ngoi_no", 3.6, fuse, legs=b.fists(dug(1, left), dug(-1, right), feet))
+
+
+def hoa_son(b):
+    """The waking mountain: slow to breathe, every step a blow to the ground, and it erupts."""
+    stand = b.planted(*LEGS)
+
+    def heave(size):
+        return (1 + 0.6 * size, 1 - size, 1 + 0.6 * size)
+
+    b.clip("idle", 3.2, lambda u: {
+        "hips": turn(shift=(0, -0.06 + 0.05 * wave(u), 0)),
+        "chest": turn(2.5 * wave(u, 1, -0.1)),
+        "crater": turn(grow=heave(0.05 * wave(u, 1, -0.22))),
+        "head": turn(3 * wave(u, 2), 9 * wave(u, 1, 0.3)),
+        "upper_L": turn(z=3 * wave(u)), "upper_R": turn(z=-3 * wave(u))}, True, legs=stand)
+
+    def stomp(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        hit = max(landing(u, 0.0), landing(u, 0.5))
+        return {"hips": turn(0, -4 * lead, -5 * side, (0.1 * side, -0.14 - 0.13 * hit + 0.08 * abs(side), 0)),
+                "chest": turn(4 + 4 * hit, 6 * lead, 4 * side),
+                "crater": turn(0, 0, -3 * wave(u, 1, -0.12), grow=heave(0.08 * hit)),
+                "head": turn(6 * hit),
+                "upper_L": turn(14 * lead, 0, 3), "upper_R": turn(-14 * lead, 0, -3)}
+
+    b.clip("walk", 2.4, stomp, True, legs=b.walking(0.85, 0.32, 0.64))
+    crouch = {"hips": pose(at=(0, -0.36, 0)), "spine": pose(x=14), "chest": pose(x=8), "head": pose(x=10),
+              **both_sides("upper", -10, 0, -8), "crater": pose(size=(0.92, 0.82, 0.92))}
+    reared = {"hips": pose(at=(0, -0.02, -0.12)), "spine": pose(x=-14), "chest": pose(x=-12), "head": pose(x=-14),
+              **both_sides("upper", -104, 0, 22), **both_sides("fore", -30), "crater": pose(size=(1.1, 1.24, 1.1))}
+    slam = {"hips": pose(at=(0, -0.5, 0.2)), "spine": pose(x=24), "chest": pose(x=16), "head": pose(x=-14),
+            **both_sides("upper", -52, 0, 6), **both_sides("fore", -6), "crater": pose(size=(1.18, 0.82, 1.18))}
+    b.clip("attack", 2.6, keys(
+        (0.0, {}), (0.24, crouch), (0.44, reared, "out"),
+        (0.53, {**reared, "crater": pose(size=(1.15, 1.34, 1.15))}), (0.62, slam, "in"),
+        (0.7, {**slam, "crater": pose(size=(0.94, 1.12, 0.94))}), (0.8, {**slam, "crater": pose(size=(1.06, 0.95, 1.06))}),
+        (1.0, {})), legs=stand)
+    b.clip("hit", 1.05, struck(keys(
+        (0.0, {}),
+        (0.09, {"hips": pose(at=(0, -0.06, -0.18)), "spine": pose(x=-7, y=6), "chest": pose(x=-11, y=13, z=4),
+                "head": pose(x=-19, y=19), "upper_L": pose(x=-20, z=18), "upper_R": pose(x=14, z=-11),
+                "crater": pose(x=-8, z=-4, size=(1.11, 0.87, 1.11))}, "out"),
+        (0.25, {"hips": pose(at=(0, -0.2, -0.24)), "chest": pose(x=-3, y=6), "head": pose(x=9, y=6),
+                "crater": pose(x=6, size=(0.91, 1.18, 0.91))}),
+        (0.5, {"hips": pose(at=(0, -0.11, -0.09)), "spine": pose(x=5), "chest": pose(x=8, y=-4),
+               "head": pose(x=13, y=-9), "crater": pose(x=-3, size=(1.05, 0.94, 1.05))}),
+        (0.74, {"chest": pose(x=-2), "head": pose(x=-5), "crater": pose(size=(0.99, 1.03, 0.99))}),
+        (1.0, {})), "crater", "head"), legs=b.step(LEGS[1], -0.4, 0.18, (0.04, 0.27), (0.6, 0.92), [LEGS[0]]))
+    knees = {"spine": pose(x=10), "head": pose(x=18), **both_sides("thigh", -30), **both_sides("shin", 96),
+             **both_sides("upper", -6, 0, 10), "crater": pose(size=(1.02, 0.95, 1.02))}
+    down = {"hips": pose(x=46), "spine": pose(x=22), "chest": pose(x=12), "head": pose(x=-34),
+            **both_sides("thigh", -74, 0, 8), **both_sides("shin", 112), **both_sides("upper", -102, 0, 30),
+            **both_sides("fore", -14), "crater": pose(x=10, size=(1.08, 0.76, 1.08))}
+    b.clip("death", 3.0, keys(
+        (0.0, {}), (0.12, {"chest": pose(x=-12), "head": pose(x=-18), "crater": pose(size=(1.12, 1.2, 1.12))}, "out"),
+        (0.42, knees, "in"), (0.56, {**knees, "head": pose(x=26)}), (0.82, down, "in"),
+        (0.89, {**down, "hips": pose(x=40)}, "out"), (1.0, down, "in")), ground=True)
+
+
+def thiet_quyen(b):
+    """The knuckle-walker: its weight on its fists, which walk, and fall together."""
+    stand = b.planted(*LEGS, *ARMS)
+    b.clip("idle", 2.4, lambda u: {
+        "hips": turn(shift=(0, -0.05 + 0.05 * wave(u), 0)),
+        "chest": turn(4 * wave(u, 1, -0.15), grow=(1 + 0.02 * wave(u),) * 3),
+        "head": turn(5 * wave(u, 2), 12 * wave(u, 1, 0.3))}, True, legs=stand)
+    fists, feet = b.middle(*ARMS), b.middle(*LEGS)
+
+    def lope(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        return {"hips": turn(0, -5 * lead, -4 * side, (0.06 * side, -0.14 + 0.07 * abs(side), 0)),
+                "chest": turn(3 * wave(u, 2), 8 * lead, 5 * side),
+                "head": turn(4 * wave(u, 2, 0.2), -7 * lead)}
+
+    b.clip("walk", 1.5, lope, True, legs=b.gait(
+        (ARMS[0], 0.0, 0.7, 0.42, fists), (LEGS[1], 0.0, 0.62, 0.2, feet),
+        (ARMS[1], 0.5, 0.7, 0.42, fists), (LEGS[0], 0.5, 0.62, 0.2, feet)))
+    reared = {"hips": pose(x=-20, at=(0, 0.08, -0.2)), "spine": pose(x=-20), "head": pose(x=-6),
+              **both_sides("upper", -96, 0, 26), **both_sides("fore", -34)}
+    hammer = {"hips": pose(x=6, at=(0, -0.3, 0.22)), "spine": pose(x=10), "head": pose(x=-22),
+              **both_sides("upper", -36, 0, 0), **both_sides("fore", -16)}
+    b.clip("attack", 1.9, keys(
+        (0.0, {}), (0.34, reared, "out"), (0.45, {**reared, "spine": pose(x=-25)}), (0.54, hammer, "in"),
+        (0.63, {**hammer, "hips": pose(x=2, at=(0, -0.22, 0.18))}, "out"), (0.74, hammer), (1.0, {})),
+        legs=b.planted(*LEGS))
+    catch = b.step(LEGS[1], -0.34, 0.14, (0.05, 0.26), (0.62, 0.9), [LEGS[0], ARMS[1]])
+
+    def fist(u, posed, place):
+        catch(u, posed, place)
+        flung = rise(u, 0.0, 0.08) * (1 - np.clip((u - 0.36) / 0.13, 0, 1) ** 3)  # thrown, and slammed down
+        # Off the ground it goes with the body, out and up.
+        free = b.legs.at(posed, b.model.node(ARMS[0][2])) + place(np.array([0.2, 0.34, -0.05]), True)
+        home = place(b.at(ARMS[0][2]))
+        b.hold(posed, ARMS[0], home + (free - home) * flung, place(b.pole(ARMS[0]), True))
+
+    b.clip("hit", 1.0, struck(keys(
+        (0.0, {}),
+        (0.09, {"hips": pose(x=-6, at=(0, -0.02, -0.18)), "spine": pose(x=-8, y=10), "chest": pose(x=-13, y=17, z=7),
+                "head": pose(x=-22, y=-22, z=11)}, "out"),
+        (0.28, {"hips": pose(x=-5, at=(0, -0.05, -0.24)), "chest": pose(x=-13, y=11), "head": pose(x=5, y=-9)}),
+        (0.49, {"hips": pose(at=(0, -0.22, -0.05)), "spine": pose(x=6), "chest": pose(x=13, y=-6),
+                "head": pose(x=-20, y=4)}, "in"),
+        (0.68, {"hips": pose(at=(0, -0.08, 0)), "chest": pose(x=-4), "head": pose(x=-12, y=9)}),
+        (0.82, {"head": pose(x=-4, y=-8)}), (1.0, {})), "chest", "head"), legs=fist)
+    # The fists slide out from under it and its chest comes down between them.
+    spread = {"hips": pose(at=(0, -0.2, 0)), "head": pose(x=12), **both_sides("thigh", -20), **both_sides("shin", 40),
+              **both_sides("upper", -30, 0, 46), **both_sides("fore", -10)}
+    flat = {"hips": pose(x=14, z=58, at=(-0.2, -0.7, 0.1)), "spine": pose(x=10, z=12), "head": pose(x=20, z=24),
+            **both_sides("thigh", -44, 0, 6), **both_sides("shin", 70), "upper_L": pose(x=-20, z=-30),
+            "upper_R": pose(x=-58, z=-24), "fore_L": pose(x=-30), "fore_R": pose(x=-10)}
+    b.clip("death", 2.6, keys(
+        (0.0, {}), (0.18, {"spine": pose(x=-18), "head": pose(x=-20)}, "out"), (0.48, spread, "in"),
+        (0.58, spread), (0.84, flat, "in"), (0.91, {**flat, "hips": pose(x=14, z=50, at=(-0.2, -0.66, 0.1))}, "out"),
+        (1.0, {**flat, "upper_L": pose(x=-10, z=-52)}, "in")),
+        ground=True)
+
+
+# ---------------------------------------------------------------- the two knights
+def xich_kiem(b):
+    """The swordsman: quick on his feet, and one great cleave from over his shoulder."""
+    stand = b.planted(*LEGS)
+    b.clip("idle", 2.6, lambda u: {
+        "hips": turn(shift=(0, -0.05 + 0.025 * wave(u), 0)),
+        "chest": turn(1.8 * wave(u, 1, -0.1), 3 * wave(u)),
+        "head": turn(0, 10 * wave(u, 1, 0.3)),
+        "upper_R": turn(3 * wave(u, 1, -0.2)), "fore_R": turn(4 * wave(u, 1, -0.3)),
+        "upper_L": turn(z=3 * wave(u)),
+        "tabard": turn(-3 + 2 * wave(u)),
+        "cape1": turn(5 + 4 * wave(u)), "cape2": turn(3 + 6 * wave(u, 1, -0.2))}, True, legs=stand)
+
+    def stride(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        return {"hips": turn(0, -7 * lead, 0, (0.04 * side, -0.13 + 0.07 * abs(side), 0)),
+                "chest": turn(6, 11 * lead), "head": turn(-3, -4 * lead),
+                "upper_L": turn(28 * lead, 0, 4), "fore_L": turn(-14),
+                "upper_R": turn(-9 * lead - 6),
+                "tabard": turn(-16 * abs(side)),
+                "cape1": turn(6 + 3 * wave(u, 2)), "cape2": turn(2 + 7 * wave(u, 2, -0.2))}
+
+    b.clip("walk", 1.1, stride, True, legs=b.walking(1.1, 0.3, 0.58))
+    wound = {"hips": pose(y=-18, at=(0, -0.1, -0.15)), "chest": pose(x=-10, y=-28), "head": pose(y=30),
+             "upper_R": pose(x=-132, z=-32), "fore_R": pose(x=-30), "hand_R": pose(x=-14), "upper_L": pose(x=-36, z=20),
+             "cape1": pose(x=12)}
+    cleft = {"hips": pose(y=14, at=(0, -0.28, 0.4)), "chest": pose(x=20, y=26), "head": pose(x=-10, y=-22),
+             "upper_R": pose(x=-42, z=14), "fore_R": pose(x=4), "hand_R": pose(x=66), "upper_L": pose(x=34, z=26),
+             "cape1": pose(x=26), "cape2": pose(x=16), "tabard": pose(x=-24)}
+    b.clip("attack", 1.6, keys(
+        (0.0, {}), (0.36, wound, "out"), (0.47, {**wound, "chest": pose(x=-12, y=-33)}), (0.56, cleft, "in"),
+        (0.72, {**cleft, "cape1": pose(x=24), "cape2": pose(x=30)}), (1.0, {})), legs=stand)
+    b.clip("hit", 0.85, struck(keys(
+        (0.0, {}),
+        (0.09, {"hips": pose(y=14, at=(0, -0.06, -0.24)), "chest": pose(x=-19, y=27, z=8),
+                "head": pose(x=-22, y=-25, z=-9), "upper_L": pose(x=-15, z=46), "fore_L": pose(x=-38),
+                "upper_R": pose(x=19, z=-32), "fore_R": pose(x=-10), "cape1": pose(x=-2), "tabard": pose(x=-18)}, "out"),
+        (0.25, {"hips": pose(y=12, at=(0, -0.22, -0.36)), "chest": pose(x=-6, y=19), "head": pose(x=13, y=-11),
+                "upper_L": pose(z=25), "upper_R": pose(x=-4, z=-16), "cape1": pose(x=23), "cape2": pose(x=30),
+                "tabard": pose(x=-6)}),
+        (0.48, {"hips": pose(y=-2, at=(0, -0.2, -0.17)), "chest": pose(x=14, y=-6), "head": pose(x=-3, y=4),
+                "upper_R": pose(x=-17, z=4), "cape1": pose(x=6), "cape2": pose(x=-2)}),
+        (0.74, {"chest": pose(x=-2), "cape1": pose(x=9), "cape2": pose(x=11)}),
+        (1.0, {})), "chest", "head"), legs=b.step(LEGS[1], -0.58, 0.16, (0.02, 0.2), (0.56, 0.86), [LEGS[0]]))
+    knelt = {"chest": pose(x=18), "head": pose(x=24), **both_sides("thigh", -24), **both_sides("shin", 96),
+             "upper_R": pose(x=-20, z=-8), "upper_L": pose(x=8, z=10), "cape1": pose(x=8), "cape2": pose(x=16),
+             "tabard": pose(x=-22)}
+    fallen = {"hips": pose(x=72), "chest": pose(x=12), "head": pose(x=-36), **both_sides("thigh", -80, 0, 6),
+              **both_sides("shin", 94), "upper_R": pose(x=-128, z=-34), "upper_L": pose(x=-116, z=30),
+              "cape1": pose(x=-42, z=8), "cape2": pose(x=-14), "tabard": pose(x=14)}
+    b.clip("death", 2.4, keys(
+        (0.0, {}), (0.18, {"chest": pose(x=-16, y=-12), "head": pose(x=-16), "upper_L": pose(x=-40, z=36),
+                           "upper_R": pose(x=8, z=-28), "cape1": pose(x=16)}, "out"),
+        (0.46, knelt, "in"), (0.6, {**knelt, "head": pose(x=32)}), (0.84, fallen, "in"),
+        (0.91, {**fallen, "hips": pose(x=66)}, "out"), (1.0, fallen, "in")), ground=True)
+
+
+def tan_ky(b):
+    """The standard-bearer: its standard planted beside it, carried at the march, and struck into the
+    ground to call."""
+    arm, pole_ = ARMS[0], b.pole(ARMS[0])
+    staff = b.model.node("standard")
+    grip = b.at("hand_L") - b.at("standard")
+
+    def carried(posed, weight=1.0):
+        """The left hand on the standard; with less than 1, part of the way back to hanging free."""
+        frame = b.glb.worlds(posed)[staff]
+        way = frame[:3, :3]
+        free = b.legs.at(posed, b.model.node("hand_L"))
+        wrist = free + (frame[:3, 3] + way @ grip - free) * weight
+        if weight > 0:
+            b.hold(posed, arm, wrist, pole_, mat_quat(way) if weight > 0.5 else None)
+
+    def with_standard(legs, weight=lambda u: 1.0):
+        def run(u, posed, place):
+            legs(u, posed, place)
+            carried(posed, weight(u))
+        return run
+
+    stand = with_standard(b.planted(*LEGS))
+
+    def banner(x1, x2, y1=0.0, y2=0.0):
+        return {"banner1": turn(x1, y1), "banner2": turn(x2, y2)}
+
+    b.clip("idle", 2.8, lambda u: {
+        "hips": turn(shift=(0, -0.05 + 0.02 * wave(u), 0)),
+        "chest": turn(1.5 * wave(u, 1, -0.1)), "head": turn(0, 9 * wave(u, 1, 0.3)),
+        "upper_R": turn(z=-3 * wave(u)),
+        "cape1": turn(3 + 3 * wave(u)), "cape2": turn(2 + 4 * wave(u, 1, -0.2)),
+        **banner(-6 - 4 * wave(u), -3 - 7 * wave(u, 1, -0.25), 4 * wave(u, 1, -0.2), 7 * wave(u, 1, -0.45))},
+        True, legs=stand)
+
+    def march(u):
+        side, lead = wave(u), wave(u, 1, 0.25)
+        return {"hips": turn(0, -4 * lead, 0, (0.04 * side, -0.11 + 0.06 * abs(side), 0)),
+                "chest": turn(4, 6 * lead), "head": turn(-3, -3 * lead),
+                "upper_R": turn(-24 * lead, 0, -5), "fore_R": turn(-12),
+                "standard": turn(4 + 4 * wave(u, 2), shift=(0, 0.2 + 0.07 * abs(side), 0.06)),
+                "cape1": turn(7 + 3 * wave(u, 2)), "cape2": turn(4 + 6 * wave(u, 2, -0.2)),
+                **banner(6 + 5 * wave(u, 2), 8 + 9 * wave(u, 2, -0.2), 5 * side, 9 * wave(u, 1, -0.2))}
+
+    b.clip("walk", 1.5, march, True, legs=with_standard(b.walking(0.8, 0.24, 0.6)))
+    def trailing(legs):
+        def run(u, posed, place):
+            legs(u, posed, place)
+            b.trail_cloak(posed)
+        return run
+
+    # Takes the standard in both hands, winds it back, sweeps it flat across the field with its
+    # cloth streaming, raises it high, drives its butt into the ground and roars beside it.
+    rest_at = b.at("standard")
+    mast = np.array([0.196, 0.981, 0.0])  # the way the pole runs from the grip
+    right = ARMS[1]
+    fist_long = 0.33  # from a wrist to what its fingers hold
+
+    def turned_staff(x=0.0, y=0.0, z=0.0, grip=None):
+        """The standard turned (first tipped, then swung round, then leant) with its grip at a spot."""
+        return pose(x, y, z, at=(0, 0, 0) if grip is None else np.array(grip) - rest_at)
+
+    def gripping(posed, arm, spot, weight):
+        """Takes hold of a spot: the wrist on the shoulder's side of it, the fist toward it. With
+        less than 1, part of the way from where the arm hangs."""
+        if weight <= 1e-3:
+            return
+        root, end = b.model.node(arm[0]), b.model.node(arm[2])
+        shoulder, free = b.legs.at(posed, root), b.legs.at(posed, end)
+        wrist = spot + (shoulder - spot) / max(np.linalg.norm(shoulder - spot), 1e-6) * fist_long
+        target = free + (wrist - free) * weight
+        b.legs.reach(posed, root, b.model.node(arm[1]), end, target, b.pole(arm))
+        frame = b.glb.worlds(posed)[end][:3, :3]
+        now = mat_quat(frame / np.linalg.norm(frame, axis=0))
+        rest = b.worlds[end][:3, :3]
+        rest = mat_quat(rest / np.linalg.norm(rest, axis=0))
+        held = quat_mul(between(np.array([0.0, -1, 0]), spot - wrist), rest)
+        b.legs.turn(posed, end, quat_mul(slerp(now, held, weight), now * np.array([-1, -1, -1, 1])))
+
+    stepped = b.step(LEGS[1], 0.52, 0.22, (0.26, 0.37), (0.86, 0.98), [LEGS[0]])
+
+    def two_handed(u, posed, place):
+        stepped(u, posed, place)
+        frame = b.glb.worlds(posed)[staff]
+        turn_ = frame[:3, :3]
+        along = turn_ @ mast
+        both = rise(u, 0.02, 0.13) * (1 - rise(u, 0.84, 0.97))
+        carried(posed, 1.0 - both)
+        gripping(posed, arm, frame[:3, 3], both)
+        # The right hand holds below the left in the sweep and above it to drive the pole down.
+        above = rise(u, 0.42, 0.52)
+        gripping(posed, right, frame[:3, 3] + along * (-0.5 + 1.0 * above),
+                 rise(u, 0.05, 0.16) * (1 - rise(u, 0.62, 0.69)))
+        b.trail_cloak(posed)
+
+    gather = {"standard": turned_staff(x=12, y=-20, grip=(0.25, 1.55, 0.82)), "hips": pose(y=-6, at=(0, -0.22, 0)),
+              "skirt": pose(size=(1.08, 0.82, 1.08)), "chest": pose(x=10, y=20), "head": pose(x=6, y=-14)}
+    cocked = {"standard": turned_staff(x=88, y=-112, grip=(-0.28, 1.9, 0.72)), "hips": pose(y=-18, at=(0, -0.2, -0.14)),
+              "skirt": pose(size=(1.08, 0.84, 1.08)), "chest": pose(x=-4, y=-30), "head": pose(y=34), "cape1": pose(x=10, y=10),
+              "banner1": pose(x=-30, y=10), "banner2": pose(x=-20, y=8)}
+    across = {"standard": turned_staff(x=94, y=0, grip=(-0.05, 1.72, 1.12)), "hips": pose(y=2, at=(0, -0.34, 0.16)),
+              "skirt": pose(size=(1.08, 0.72, 1.08)), "chest": pose(x=16, y=2), "head": pose(x=2), "cape1": pose(x=22), "cape2": pose(x=18),
+              "banner1": pose(x=-30, y=-36), "banner2": pose(x=-16, y=-42)}
+    through = {"standard": turned_staff(x=88, y=104, grip=(0.36, 1.8, 0.84)), "hips": pose(y=16, at=(0, -0.28, 0.16)),
+               "skirt": pose(size=(1.08, 0.76, 1.08)), "chest": pose(x=8, y=28), "head": pose(y=-20), "cape1": pose(x=12, y=-16), "cape2": pose(x=14, y=-18),
+               "banner1": pose(x=-34, y=-24), "banner2": pose(x=-24, y=-30)}
+    high = {"standard": turned_staff(x=-7, grip=(0.15, 2.42, 0.6)), "hips": pose(at=(0, -0.16, 0.14)), "chest": pose(x=-14),
+            "head": pose(x=-22), "cape1": pose(x=8), "cape2": pose(x=6), "banner1": pose(x=18),
+            "banner2": pose(x=24)}
+    driven = {"standard": turned_staff(x=5, grip=(0.22, 0.95, 0.88)), "hips": pose(at=(0, -0.28, 0.18)),
+              "chest": pose(x=24), "head": pose(x=10), "cape1": pose(x=36), "cape2": pose(x=26),
+              "skirt": pose(size=(1.1, 0.74, 1.1)), "banner1": pose(x=-34), "banner2": pose(x=-30)}
+    cry = {"standard": turned_staff(z=-4, grip=(0.82, 0.96, 0.56)), "hips": pose(at=(0, -0.08, 0.04)),
+           "chest": pose(x=-15, y=-8), "head": pose(x=-30), "upper_R": pose(x=-150, z=-26), "fore_R": pose(x=-26),
+           "cape1": pose(x=14), "cape2": pose(x=12)}
+    wielded = keys(
+        (0.0, {}), (0.12, gather), (0.24, cocked, "out"), (0.29, cocked), (0.345, across, "in"),
+        (0.41, through, "out"), (0.515, high), (0.545, {**high, "chest": pose(x=-18), "head": pose(x=-24)}),
+        (0.6, driven, "in"), (0.66, {**driven, "banner1": pose(x=16), "banner2": pose(x=26),
+                                     "skirt": pose(size=(1.06, 0.8, 1.06))}),
+        (0.73, cry, "out"), (0.84, {**cry, "upper_R": pose(x=-160, z=-20), "head": pose(x=-34)}), (1.0, {}))
+
+    def call(u):
+        out = wielded(u)
+        flying = between_times(u, 0.64, 0.95, 0.06)
+        more(out, "banner1", x=7 * flying * np.sin(u * 68), y=9 * flying * np.sin(u * 55))
+        more(out, "banner2", x=12 * flying * np.sin(u * 68 - 1.3), y=17 * flying * np.sin(u * 55 - 1.4))
+        roar = between_times(u, 0.72, 0.86)
+        more(out, "head", y=7 * roar * np.sin(u * 80))
+        more(out, "upper_R", x=8 * roar * np.sin(u * 62))
+        more(out, "chest", z=2.0 * roar * np.sin(u * 90))
+        return out
+
+    b.clip("attack", 3.3, call, legs=two_handed)
+    b.clip("hit", 0.95, struck(keys(
+        (0.0, {}),
+        (0.09, {"hips": pose(y=-10, at=(0, -0.06, -0.2)), "chest": pose(x=-17, y=-23, z=-6),
+                "head": pose(x=-23, y=19, z=8), "upper_R": pose(x=15, z=-46), "fore_R": pose(x=-28),
+                "standard": pose(x=-11, z=-4, at=(0, 0, -0.1)), "banner1": pose(x=-18), "banner2": pose(x=-8)}, "out"),
+        (0.25, {"skirt": pose(size=(1.05, 0.84, 1.05)), "hips": pose(y=-8, at=(0, -0.2, -0.26)), "chest": pose(x=-6, y=-14), "head": pose(x=13, y=6),
+                "upper_R": pose(x=-4, z=-25), "standard": pose(x=-7, at=(0, 0, -0.16)), "banner1": pose(x=18),
+                "banner2": pose(x=27), "cape1": pose(x=21), "cape2": pose(x=28)}),
+        (0.5, {"skirt": pose(size=(1.05, 0.84, 1.05)), "hips": pose(at=(0, -0.22, -0.1)), "chest": pose(x=15, y=4), "head": pose(x=9, y=-7),
+               "standard": pose(x=7), "banner1": pose(x=-13), "banner2": pose(x=-20), "cape1": pose(x=4),
+               "upper_R": pose(x=-8, z=-6)}),
+        (0.74, {"chest": pose(x=-2), "banner1": pose(x=7), "banner2": pose(x=11), "cape1": pose(x=7)}),
+        (1.0, {})), "chest", "head"),
+        legs=trailing(with_standard(b.step(LEGS[1], -0.46, 0.15, (0.03, 0.22), (0.58, 0.88), [LEGS[0]]))))
+
+    # It holds to its standard as long as it can: down on its knees with it, then over, and the
+    # standard after it.
+    home = [b.at(chain[2]) for chain in LEGS]
+
+    def knees(u, posed, place):
+        back = rise(u, 0.16, 0.5)
+        for chain, spot in zip(LEGS, home):
+            b.hold(posed, chain, place(spot + np.array([0, 0.0, -0.34 * back])), place(np.array([0.0, -0.2, 1]), True))
+        carried(posed, 1.0 - rise(u, 0.62, 0.74))
+
+    butt = -b.at("standard")
+    butt[0] += -0.2 * b.at("standard")[1]
+    flag = b.carried_by("standard", "banner1", "banner2")
+
+    def fall(u):
+        """The standard going over on its butt, which stays where it stood until the crossbar or
+        the cloth reaches the ground and it comes to rest on that."""
+        angle = np.radians(-76 * rise(u, 0.62, 0.92) ** 1.7)
+        way = np.array([[np.cos(angle), -np.sin(angle), 0], [np.sin(angle), np.cos(angle), 0], [0, 0, 1]])
+        shift = butt - way @ butt
+        lowest = ((flag - b.at("standard")) @ way.T + b.at("standard") + shift)[:, 1].min()
+        shift[1] -= min(lowest, 0.0)
+        return {"standard": turn(z=float(np.degrees(angle)), shift=shift)}
+
+    drop = keys(
+        (0.0, {}), (0.16, {"chest": pose(x=-14), "head": pose(x=-18), "upper_R": pose(x=-20, z=-30)}, "out"),
+        (0.5, {"hips": pose(at=(0, -0.62, -0.05)), "chest": pose(x=14), "head": pose(x=26), "skirt": pose(size=(1.14, 0.58, 1.14)),
+               "cape1": pose(x=14), "cape2": pose(x=42), "upper_R": pose(x=-10, z=-10)}, "in"),
+        (0.66, {"hips": pose(at=(0, -0.62, -0.05)), "chest": pose(x=18), "head": pose(x=34),
+                "skirt": pose(size=(1.14, 0.58, 1.14)), "cape1": pose(x=15), "cape2": pose(x=42)}),
+        (0.92, {"hips": pose(x=34, at=(0, -0.74, 0.04)), "chest": pose(x=30), "head": pose(x=14),
+                "skirt": pose(x=-30, size=(1.2, 0.5, 1.2)), "cape1": pose(x=-20), "cape2": pose(x=-4),
+                "upper_L": pose(x=-70, z=20), "upper_R": pose(x=-66, z=-24)}, "in"),
+        (1.0, {"hips": pose(x=36, at=(0, -0.76, 0.05)), "chest": pose(x=31), "head": pose(x=16),
+               "skirt": pose(x=-32, size=(1.2, 0.48, 1.2)), "cape1": pose(x=-22), "cape2": pose(x=-6),
+               "upper_L": pose(x=-72, z=20), "upper_R": pose(x=-68, z=-24)}))
+    b.clip("death", 2.8, lambda u: {**drop(u), **fall(u)}, legs=knees)
+
+
+CLIPS = {"vac_lua": vac_lua, "xich_kiem": xich_kiem, "thiet_quyen": thiet_quyen, "tan_ky": tan_ky,
+         "hoa_son": hoa_son}
+## The signature moves, for the preview's demonstrations.
+MOVES = {"vac_lua": vac_lua_moves, "thiet_quyen": thiet_quyen_moves, "hoa_son": hoa_son_moves}
+
+
+def animate(name, glb, rig):
+    """Gives a bound boss its clips, and stands it over the model's origin."""
+    body = Body(glb)
+    CLIPS[name](body)
+    if name in MOVES:
+        MOVES[name](body)
+    body.model.build(centre=rig.centre)
+    if body.short > 0.02:
+        print("  a placed limb falls %.2f short" % body.short)
+    return body.model.glb
