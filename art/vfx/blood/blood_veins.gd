@@ -31,6 +31,9 @@ func _init(model: Node3D, parts: Array[String], look: DemonFxLook, material: Mat
 ## power 0 hides them. reach is how many metres from the heart they are still lit: small, and only the breast is left.
 func show_power(power: float, clock: float, heart: Vector3, reach: float = 100.0) -> void:
 	for shell in _shells:
+		# A part of the body can go before the body does, and takes its shell along.
+		if not is_instance_valid(shell):
+			continue
 		shell.visible = power > 0.01
 		if shell.visible:
 			ShaderParams.set_param(shell, &"power", power)
