@@ -3,7 +3,8 @@ extends Node
 ## the view goes down before the place the boss comes to between two black bars, the boss arrives with
 ## a held frame and a flash, its name lands on the picture, and the view goes back.
 ## How it arrives depends on what it is: it leaps in, comes up out of the ground, or is summoned. The
-## cave's bosses each have their own way (entrance_cave.gd).
+## cave's bosses each have their own way (entrance_cave.gd), the dark point's a scene of their own with
+## the shot it is taken in (DemonScene).
 ## The game's own boss intro pause (TimeManager.begin_boss_intro) holds the battle and ends it;
 ## GameConfig.boss_intro_duration has to be TOTAL. The reduced_motion setting leaves the stage out,
 ## and screen_shake and reduce_flash tone it down.
@@ -16,6 +17,7 @@ const BossIntro := preload("res://ui/screens/boss_intro.gd")
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const TITLE_INK := preload("res://entities/enemy/cutscene/title_ink.gdshader")
 const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
+const RockSight := preload("res://entities/enemy/cutscene/demon/rock_sight.gd")
 const Cave := preload("res://entities/enemy/cutscene/entrance_cave.gd")
 const CaveBoss := preload("res://levels/cave/enemies/cave_boss.gd")
 const WAYS := {
@@ -51,6 +53,8 @@ const SHOTS := {
 	&"priest": {"from": -34.0, "to": -18.0, "drift": 8.0, "pitch": [24.0, 4.0, -5.0], "shown": [10.0, 9.6, 7.4],
 			"focus": [1.2, 2.8, 2.2], "kicks": [], "again": [0.5]},
 }
+## The way of a boss that has a scene of its own.
+const SCENE := &"scene"
 ## Where a look's colour and sounds come from when it has no armour break of its own.
 const SOUL := {"color": Color("5df3ff"), "sound": &"priest"}
 
@@ -91,6 +95,10 @@ var _model: Node3D
 var _way := &"summon"
 var _shot: Dictionary
 var _fx: Node3D
+## _fx, for a boss that has a scene of its own; null for the others.
+var _scene: DemonScene
+var _rocks := RockSight.new()
+var _dark: DarknessRule
 var _clip := &""
 var _sound := &""
 var _time := 0.0
@@ -176,7 +184,7 @@ func play(boss: BossEnemy) -> bool:
 		return false
 	_previous = get_viewport().get_camera_3d()
 	_model = boss.get_node_or_null(^"Model") as Node3D
-	if _previous == null or _model == null or not COMES.has(boss.data.id):
+	if _previous == null or _model == null or not (COMES.has(boss.data.id) or DemonScene.has(boss.data.id)):
 		return false
 	var off := _previous.global_position - boss.global_position
 	if Vector2(off.x, off.z).length() > TOO_FAR:
@@ -189,8 +197,8 @@ func play(boss: BossEnemy) -> bool:
 	_shake = 0.0
 	_shake_scale = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0)
 	_flashes = GameState.get_setting(&"reduce_flash", false) != true
-	_way = COMES[boss.data.id]
-	_shot = SHOTS[_way]
+	_way = COMES.get(boss.data.id, SCENE)
+	_shot = SHOTS[_way] if _way != SCENE else DemonScene.shot(boss.data.id, &"ENTER_SHOT")
 	_kicks = (_shot.kicks as Array).duplicate()
 	_again = (_shot.again as Array).duplicate()
 	_rest = _model.transform
@@ -200,15 +208,21 @@ func play(boss: BossEnemy) -> bool:
 		_was_clip = boss.anim_player.current_animation
 		_was_speed = boss.anim_player.get_playing_speed()
 	_model.process_mode = Node.PROCESS_MODE_ALWAYS
+	_dark = DarknessRule.find(get_tree())
+	if boss is StagedBoss:
+		(boss as StagedBoss).be_filmed(true)
 	_holder = boss.get_parent()
 	_holder.child_entered_tree.connect(_keep_running)
 	_make_clip()
+	_set_camera()
+	# It faces the lens from the start, so a body with weight has not to turn first.
+	_face(0.0)
 	_make_effect()
 	_make_title()
-	_set_camera()
 	_clear_the_view()
 	_bars.visible = true
-	_play_sound(StringName("break_charge_%s" % _sound))
+	if _scene == null:
+		_play_sound(StringName("break_charge_%s" % _sound))
 	_show_moment()
 	return true
 
@@ -284,18 +298,25 @@ func _give_back() -> void:
 		_model.process_mode = _model_mode
 		if _boss.anim_player != null and _boss.anim_player.has_animation(_was_clip):
 			_boss.anim_player.play(_was_clip, 0.2, _was_speed if _was_speed != 0.0 else 1.0)
+	if is_instance_valid(_dark):
+		_dark.lift_for_shot(0.0)
+	_scene = null
 	if is_instance_valid(_holder) and _holder.child_entered_tree.is_connected(_keep_running):
 		_holder.child_entered_tree.disconnect(_keep_running)
 	for entry in _kept:
 		if is_instance_valid(entry[0]):
 			entry[0].process_mode = entry[1]
 	_kept.clear()
+	# After those: a voice of its own may be among them.
+	if is_instance_valid(_boss) and _boss is StagedBoss:
+		(_boss as StagedBoss).be_filmed(false)
 	AudioManager.give_voices_back(_voices)
 	_voices.clear()
 	for node in _hidden:
 		if is_instance_valid(node):
 			node.call(&"show")
 	_hidden.clear()
+	_rocks.give_back()
 	_bars.visible = false
 
 
@@ -326,7 +347,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_fx):
 			_fx.set(&"progress", 1.0)
 			_fx.call(&"burst")
-		_play_sound(StringName("break_%s" % _sound))
+		if _scene == null:
+			_play_sound(StringName("break_%s" % _sound))
 	_show_moment()
 
 
@@ -362,20 +384,21 @@ func _show_moment() -> void:
 	var settled := 1.0 - pow(1.0 - clampf((since - HITSTOP) / 0.5, 0.0, 1.0), 3.0) if _landed else 0.0
 	var drift := clampf(since / (OUT - LAND), 0.0, 1.0)
 
-	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + float(_shot.drift) * 0.5 + _turned)
 	# It goes back to the way it was facing as the view leaves it.
 	var close := ViewCut.closeness(_time, TOTAL) if _cuts else k
 	var turned_back := (1.0 if _landed and close == 0.0 else 0.0) if _cuts else out
 	_dip.color.a = ViewCut.darkness(_time, TOTAL) if _cuts else 0.0
-	var faced := lerp_angle(lens_yaw - FACE_OFF - _rest.basis.get_euler().y, _yaw, turned_back)
-	if _boss is CaveBoss:
-		# Its look turns after its body, which the pause holds back.
-		(_boss as CaveBoss).snap_pose(faced)
+	_face(turned_back)
+	if is_instance_valid(_dark):
+		_dark.lift_for_shot(close)
+	if _way == SCENE:
+		if is_instance_valid(_scene):
+			_model.transform = _scene.place(acted) * _rest
+			_scene.run(acted)
 	else:
-		_boss.rotation.y = faced
-	var place: Transform3D = Cave.place(_way, acted) if Cave.ACTS.has(_way) else WAYS[_way].place(acted)
-	_model.transform = place * _rest
-	_model.visible = _landed or not _way in [&"summon", &"priest"]
+		var place: Transform3D = Cave.place(_way, acted) if Cave.ACTS.has(_way) else WAYS[_way].place(acted)
+		_model.transform = place * _rest
+		_model.visible = _landed or not _way in [&"summon", &"priest"]
 	if Cave.ACTS.has(_way):
 		if Cave.has_clips(_boss.anim_player, _way):
 			Cave.pose(_boss.anim_player, _skeleton, _way, acted)
@@ -388,11 +411,22 @@ func _show_moment() -> void:
 
 	_top.anchor_bottom = BAR_SHARE * k
 	_bottom.anchor_top = 1.0 - BAR_SHARE * k
-	_screen_material.set_shader_parameter(&"shade", SHADE * k * (0.6 + 0.4 * gathered - 0.35 * settled))
+	_screen_material.set_shader_parameter(&"shade", float(_shot.get("shade", SHADE)) * k * (0.6 + 0.4 * gathered - 0.35 * settled))
 	_screen_material.set_shader_parameter(&"flash",
 			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _landed and _flashes else 0.0)
 	_place_title(1.0 if turned_back == 1.0 else out)
 	_aim(close, gathered, settled, drift)
+
+
+## Turned to the lens, but for the share of the way back it has come.
+func _face(turned_back: float) -> void:
+	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + float(_shot.drift) * 0.5 + _turned)
+	var faced := lerp_angle(lens_yaw - FACE_OFF - _rest.basis.get_euler().y, _yaw, turned_back)
+	if _boss is CaveBoss:
+		# Its look turns after its body, which the pause holds back.
+		(_boss as CaveBoss).snap_pose(faced)
+	else:
+		_boss.rotation.y = faced
 
 
 func _aim(k: float, gathered: float, settled: float, drift: float) -> void:
@@ -446,7 +480,7 @@ func _make_clip() -> void:
 	_clip = &""
 	var found := _model.find_children("*", "Skeleton3D", true, false)
 	_skeleton = found[0] as Skeleton3D if not found.is_empty() else null
-	if _skeleton == null or _boss.anim_player == null or Cave.ACTS.has(_way):
+	if _way == SCENE or _skeleton == null or _boss.anim_player == null or Cave.ACTS.has(_way):
 		return
 	_clip = Clips.make(_boss.anim_player, _skeleton, StringName("enter_%s" % _way), WAYS[_way].recipe())
 
@@ -455,9 +489,15 @@ func _make_effect() -> void:
 	var look := _way if Cave.ACTS.has(_way) else BossLooks.of(_boss.data.id, _boss.spawn_wave)
 	var known: bool = BreakFx.STYLES.has(look)
 	var colour: Color = BreakFx.STYLES[look].color if known else SOUL.color
+	if _way == SCENE:
+		look = _boss.data.id
+		colour = DemonScene.BOSSES[look]
 	_sound = look if known else SOUL.sound
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
-	if _way == &"priest":
+	if _way == SCENE:
+		_scene = DemonScene.of(_boss.data.id)
+		_fx = _scene
+	elif _way == &"priest":
 		# His own rite, with the column gone sooner.
 		_fx = WAYS[&"summon"].new()
 	else:
@@ -470,8 +510,8 @@ func _make_effect() -> void:
 
 
 func _make_title() -> void:
-	var art := BossIntro.splash_art(_boss.data.id, _boss.spawn_wave)
-	_title.texture = load(art[1]) if art.size() == 2 else null
+	var art := BossIntro.title_art(_boss.data.id, _boss.spawn_wave)
+	_title.texture = load(art) if art != "" else null
 
 
 func _play_sound(cue: StringName) -> void:
@@ -495,9 +535,9 @@ func _set_camera() -> void:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_cuts = ViewCut.is_needed(_previous)
-	_base_yaw = ViewCut.base_yaw(_previous) if _cuts else float(_from.yaw)
-	_turned = _clear_side(_base_yaw)
+	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else float(_from.yaw)
+	_cuts = ViewCut.is_needed(_previous) or (_way == SCENE and ViewCut.is_far(_previous, _boss.global_position))
+	_turned = RockSight.find_turn(_boss, _shot, _base_yaw) if _way == SCENE else _clear_side(_base_yaw)
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
 
@@ -526,14 +566,18 @@ func _clear_the_view() -> void:
 			_hidden.append(layer)
 	var yaw := _base_yaw + deg_to_rad(float(_shot.to) + _turned)
 	var toward := Vector3(sin(yaw), 0.0, cos(yaw))
-	for node in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander"):
+	var half := float(_shot.get("clear", STAGE_HALF_WIDTH))
+	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander")
+	if _way == SCENE:
+		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))
+	for node in units:
 		var unit := node as Node3D
 		if unit == null or unit == _boss or not unit.visible:
 			continue
 		var off := unit.global_position - _boss.global_position
 		off.y = 0.0
 		var ahead := off.dot(toward)
-		if off.length() < STAGE_HALF_WIDTH or (ahead > 0.0 and (off - toward * ahead).length() < STAGE_HALF_WIDTH + ahead * 0.4):
+		if off.length() < half or (ahead > 0.0 and (off - toward * ahead).length() < half + ahead * 0.4):
 			unit.hide()
 			_hidden.append(unit)
 

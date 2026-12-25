@@ -243,7 +243,7 @@ func _soften(body: MeshInstance3D, material: Material, length: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _boss != null and ((_boss.is_dead and _dying < 0.0) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and _dying < 0.0) or _is_held()):
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	_clock += delta
@@ -265,6 +265,16 @@ func _process(delta: float) -> void:
 	_show_light(delta)
 	_show_shell(delta)
 	_take_shape(delta)
+
+
+func stand_here() -> void:
+	super()
+	_was_at = Vector3.INF
+	_boss_yaw = INF
+	_yaw = 0.0
+	_yaw_pace = 0.0
+	_heap_yaw = 0.0
+	_heap_yaw_pace = 0.0
 
 
 #region Poses
