@@ -6,6 +6,8 @@ extends Node
 ## - each PREP sends the wave preview before PREP itself, with exactly the units that will spawn
 ##   and the boss on a boss wave
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 var passes: int = 0
 var fails: int = 0
 var _events: Array = []
@@ -77,6 +79,7 @@ func test_wave_preview() -> void:
 	EventBus.wave_preview_ready.connect(on_preview)
 	EventBus.state_changed.connect(on_state.unbind(1))
 	var wm := WaveManager.new()
+	BossWaves.fix(wm)
 	add_child(wm)
 	await get_tree().process_frame
 	assert_true(_events.filter(func(e: Array) -> bool: return e[0] == "preview").size() >= 2,

@@ -2,13 +2,15 @@ extends Node
 
 ## Automated test runner for the boss weapon drop:
 ## - WeaponDrop picks an unowned weapon, evenly, by its own seed
-## - clearing the wave grants it once per boss wave 5/10/15/20/25
+## - clearing the wave grants it once per boss before the victory wave
 ## - nothing drops on a lost wave, a non-drop wave, a Hazard Trial boss or a full set
 ## - RunState.grant_weapon sends weapon_gained only when a weapon is added
 
 const FORTRESS_GROUP: StringName = &"fortress"
 const SEED_A: int = 12345
-const DROP_WAVES: Array[int] = [5, 10, 15, 20, 25]
+const DROP_WAVES: Array[int] = [5, 8, 10, 12, 15]
+## A boss on each of them, one more than a run draws, to see the whole set of weapons drop.
+const BOSSES: Dictionary[int, StringName] = {5: &"gatebreaker", 8: &"white_bone", 10: &"iron_wall", 12: &"stinger", 15: &"butcher", 18: &"night_blade"}
 const ALL_FIVE: Array[StringName] = [&"burn", &"chain_lightning", &"frost", &"rampage", &"swift"]
 
 var passes: int = 0
@@ -64,9 +66,9 @@ func _ready() -> void:
 	test_other_seed_other_order()
 
 	await test_wave5_drop()
-	await test_full_set_by_wave25()
+	await test_full_set_by_the_last_boss()
 	await test_full_set_no_more_drop()
-	await test_wave30_no_drop()
+	await test_victory_wave_no_drop()
 	await test_same_seed_same_order_in_run()
 	await test_lost_same_frame_no_drop()
 	await test_lost_by_signal_no_drop()
@@ -152,6 +154,7 @@ func _new_run(run_seed: int) -> RunState:
 ## current_wave is set after add_child: with a RunState in the tree it writes to the run.
 func _new_wave_manager(wave: int) -> WaveManager:
 	var wm := WaveManager.new()
+	wm.fixed_bosses = BOSSES
 	wm.enable_victory_screen = false
 	add_child(wm)
 	wm.current_wave = wave
@@ -197,7 +200,7 @@ func _sorted_ids(ids: Array[StringName]) -> Array[StringName]:
 	return sorted_ids
 
 
-## Drops of waves 5..25 in a pure run, one pick per boss wave.
+## Drops of the boss waves in a pure run, one pick per boss wave.
 func _simulate_drops(run_seed: int) -> Array[StringName]:
 	var owned: Array[StringName] = [RunState.BASE_WEAPON]
 	var order: Array[StringName] = []
@@ -343,14 +346,14 @@ func test_wave5_drop() -> void:
 	rs.free()
 
 
-func test_full_set_by_wave25() -> void:
-	print("\n[CASE] test_full_set_by_wave25")
+func test_full_set_by_the_last_boss() -> void:
+	print("\n[CASE] test_full_set_by_the_last_boss")
 	_reset_logs()
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
 	for wave in DROP_WAVES:
 		await _clear_boss_wave(wm, wave)
-	assert_true(rs.owned_weapons.size() == 6, "The run owns all six weapons after wave 25")
+	assert_true(rs.owned_weapons.size() == 6, "The run owns all six weapons after the fifth boss")
 	assert_true(_sorted_ids(_gained) == ALL_FIVE, "The five drops are all different")
 	assert_true(_gained == _simulate_drops(SEED_A), "The drop order matches the seeded order")
 	assert_true(_gained.size() == 5, "weapon_gained is sent five times")
@@ -364,19 +367,19 @@ func test_full_set_no_more_drop() -> void:
 	var rs := _new_run(SEED_A)
 	rs.owned_weapons.append_array(ALL_FIVE)
 	var wm := _new_wave_manager(5)
-	await _clear_boss_wave(wm, 25)
+	await _clear_boss_wave(wm, 15)
 	assert_true(_gained.is_empty(), "A full set sends no weapon_gained")
 	assert_true(rs.owned_weapons.size() == 6, "A full set stays at six weapons")
 	wm.free()
 	rs.free()
 
 
-func test_wave30_no_drop() -> void:
-	print("\n[CASE] test_wave30_no_drop")
+func test_victory_wave_no_drop() -> void:
+	print("\n[CASE] test_victory_wave_no_drop")
 	_reset_logs()
 	var rs := _new_run(SEED_A)
-	var wm := _new_wave_manager(30)
-	await _clear_boss_wave(wm, 30)
+	var wm := _new_wave_manager(18)
+	await _clear_boss_wave(wm, 18)
 	assert_true(rs.owned_weapons.size() == 1, "Wave 30 adds no weapon")
 	assert_true(_gained.is_empty(), "Wave 30 sends no weapon_gained")
 	wm.free()

@@ -1,11 +1,11 @@
 extends Node
 
-## Automated runner for the hidden boss after the wave 30 victory (WAVE ???), driven by hand:
+## Automated runner for the hidden boss after the last wave victory (WAVE ???), driven by hand:
 ## - the boss's summons spawn as real units of the wave, only during its fight
-## - clearing wave 30 shows the fake victory: no win recorded, no run_victory, no PREP
+## - clearing the last wave shows the fake victory: no win recorded, no run_victory, no PREP
 ## - closing it starts the glitch once; the Necromancer comes after the glitch time, behind its intro
 ## - no Enrage countdown and no Hazard Trial during the fight
-## - its death removes its summons without reward and is the real win: run_victory, PREP, then wave 31
+## - its death removes its summons without reward and is the real win: run_victory, PREP, then the first endless wave
 ## - a Fortress falling with it loses; an empty hidden_boss_id keeps the old flow; no weapon drop
 ## - the boss bar reads stage II, the intro knows the Necromancer
 ## - on an endless boss wave that rolls it: escorts, no countdown, no Hazard Trial, summons, boss reward
@@ -106,8 +106,8 @@ func test_h3_fake_victory() -> void:
 	await _setup()
 	var victories := _victories
 	var fakes := _fake_shown
-	await _clear_wave_30()
-	assert_true(_fake_shown == fakes + 1, "H3 clearing wave 30 shows the fake victory")
+	await _clear_last_wave()
+	assert_true(_fake_shown == fakes + 1, "H3 clearing the last wave shows the fake victory")
 	assert_true(_victories == victories, "H3 no run_victory yet")
 	assert_true(not _rs.victory_reached, "H3 the win is not recorded yet")
 	assert_true(_wm.wave_state != Enums.WaveState.PREP, "H3 no PREP after the fake victory")
@@ -120,7 +120,7 @@ func test_h4_glitch_then_boss_once() -> void:
 	var sfx := preload("res://audio/necromancer_sfx.gd").new()
 	add_child(sfx)
 	assert_true(sfx._streams.is_empty(), "H4 no Necromancer clips loaded before the glitch")
-	await _clear_wave_30()
+	await _clear_last_wave()
 	var started := _hidden_started
 	EventBus.hidden_victory_closed.emit()
 	EventBus.hidden_victory_closed.emit()
@@ -171,7 +171,7 @@ func test_h6_real_win() -> void:
 	assert_true(_victories == victories + 1, "H6 its death sends run_victory")
 	assert_true(_rs.victory_reached, "H6 the win is recorded")
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm._upcoming_wave() == GameConfig.victory_wave + 1,
-			"H6 then PREP before wave 31")
+			"H6 then PREP before the first endless wave")
 	await _teardown()
 
 
@@ -195,8 +195,8 @@ func test_h8_empty_id_keeps_old_flow() -> void:
 	await _setup(false)
 	var victories := _victories
 	var fakes := _fake_shown
-	await _clear_wave_30()
-	assert_true(_fake_shown == fakes and _victories == victories + 1, "H8 without a hidden boss the wave 30 victory is the real one")
+	await _clear_last_wave()
+	assert_true(_fake_shown == fakes and _victories == victories + 1, "H8 without a hidden boss the last wave victory is the real one")
 	assert_true(_rs.victory_reached and _wm.wave_state == Enums.WaveState.PREP, "H8 and PREP follows")
 	await _teardown()
 
@@ -264,16 +264,16 @@ func test_h14_endless_boss_wave() -> void:
 	await _setup()
 	_wm.hidden_wave = WaveManager.HiddenWave.DONE
 	_rs.victory_reached = true
-	_rs.waves_cleared = 34
-	while not _wm.is_hidden_boss_wave(35):
+	_rs.waves_cleared = 32
+	while not _wm.is_hidden_boss_wave(33):
 		_wm.run_seed += 1
-	_rs.wave_index = 35
+	_rs.wave_index = 33
 	var hazard := _wm.find_children("*", "HazardTrial", true, false)[0] as HazardTrial
 	_wm.start_prep()
 	hazard.set_pity(Vector2(GameConfig.hazard_event_max_misses, 0.0))
 	_wm.start_combat()
-	hazard.roll_event(35)
-	assert_true(hazard.event_wave != 35 and is_equal_approx(hazard.get_pity().x, GameConfig.hazard_event_max_misses),
+	hazard.roll_event(33)
+	assert_true(hazard.event_wave != 33 and is_equal_approx(hazard.get_pity().x, GameConfig.hazard_event_max_misses),
 			"H14 no Hazard event, and the wave does not count as missed")
 	assert_true(_wm._boss_escorts_needed > 0, "H14 the wave keeps its escorts")
 	_wm.spawn_queue.clear()
@@ -281,10 +281,10 @@ func test_h14_endless_boss_wave() -> void:
 	_wm._release_pending_boss()
 	_end_intro()
 	await get_tree().process_frame
-	assert_true(_necromancers().size() == 1, "H14 the Necromancer is the boss of wave 35")
+	assert_true(_necromancers().size() == 1, "H14 the Necromancer is the boss of wave 33")
 	var boss := _necromancers()[0] as Necromancer
 	var data := boss.data as BossData
-	assert_true(boss.health.max_hp == data.get_scaled_core_hp(_wm.get_wave_mults(35).x * _wm.boss_hp_scale(35)),
+	assert_true(boss.health.max_hp == data.get_scaled_core_hp(_wm.get_wave_mults(33).x * _wm.boss_hp_scale(33)),
 			"H14 with the wave's health (%d)" % boss.health.max_hp)
 	assert_true(hazard._watched_boss == null and hazard.forced_entry_refusal() == HazardTrial.REASON_NO_EVENT, "H14 the Hazard Trial leaves it alone")
 	var timer: Node = _wm.get("_boss_timer")
@@ -336,8 +336,8 @@ func _teardown() -> void:
 	await get_tree().process_frame
 
 
-## Wave 30's boss is down and its last unit dies: the wave clears.
-func _clear_wave_30() -> void:
+## The last wave's boss is down and its last unit dies: the wave clears.
+func _clear_last_wave() -> void:
 	_wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	_wm.spawn_queue.clear()
 	_wm._spawn_waves.clear()
@@ -347,7 +347,7 @@ func _clear_wave_30() -> void:
 
 
 func _to_hidden_fight() -> void:
-	await _clear_wave_30()
+	await _clear_last_wave()
 	EventBus.hidden_victory_closed.emit()
 	_wm._physics_process(_wm.hidden_glitch_time + 0.1)
 	_end_intro()

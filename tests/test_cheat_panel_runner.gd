@@ -73,6 +73,7 @@ func _ready() -> void:
 	await _frames(6)
 	_panel = _cheat.get_node("CheatPanel")
 	_wm = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	_wm.fixed_bosses = preload("res://tests/boss_waves.gd").FIVES
 	_rs = get_tree().get_first_node_in_group(&"run_state") as RunState
 
 	test_startup()

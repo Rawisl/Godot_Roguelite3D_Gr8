@@ -135,10 +135,10 @@ func _test_cleared_wave() -> void:
 
 
 func _test_boss_note() -> void:
-	var drop_wave: int = GameConfig.weapon_drop_waves[0]
+	var drop_wave := GameConfig.mid_boss_first_wave
 	_check(deck._boss_note(&"bulwark", drop_wave) == tr("wave_card.boss_drop"),
 			"a boss on a weapon wave warns of the drop")
-	_check(deck._boss_note(&"bulwark", 30) != tr("wave_card.boss_drop"),
+	_check(deck._boss_note(&"bulwark", GameConfig.victory_wave) != tr("wave_card.boss_drop"),
 			"a boss on a wave with no drop does not promise a weapon")
 
 

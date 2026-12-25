@@ -1,0 +1,203 @@
+extends Node
+## Which waves of a run bring a boss (BossSchedule), the most units a wave sends, and what a boss wave pays, on
+## every mode over many seeds.
+
+const SEEDS := 1500
+const MODES: Array[StringName] = [&"campaign", &"endless", &"nightmare", &"cave", &"dark_point"]
+
+
+class QuietRunState:
+	extends RunState
+
+	func _ready() -> void:
+		add_to_group(&"run_state")
+
+
+var passes := 0
+var fails := 0
+var _rs: QuietRunState
+var _wm: WaveManager
+
+
+func _ready() -> void:
+	for id in MODES:
+		test_bosses_of_a_run(id)
+	test_bosses_come_anywhere()
+	test_same_seed_same_bosses()
+	test_guided_run_starts_with_its_boss()
+	test_endless_bosses()
+	for id in MODES:
+		await test_wave_sizes(id)
+	await test_boss_wave_pays_like_a_normal_one()
+	await test_looks_follow_the_schedule()
+	await test_flags_count_from_the_last_boss()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(condition: bool, label: String) -> void:
+	if condition:
+		passes += 1
+		print("[PASS] ", label)
+	else:
+		fails += 1
+		printerr("[FAIL] ", label)
+
+
+func _waves_of(schedule: Dictionary[int, StringName]) -> Array:
+	var waves := schedule.keys()
+	waves.sort()
+	return waves
+
+
+func _setup(id: StringName, run_seed: int) -> void:
+	_rs = QuietRunState.new()
+	_rs.mode = GameModeData.load_mode(id)
+	_rs.run_seed = run_seed
+	add_child(_rs)
+	_wm = WaveManager.new()
+	match id:
+		&"cave":
+			preload("res://levels/cave/cave_game.gd").dress_waves(_wm)
+		&"dark_point":
+			preload("res://levels/dark_point/dark_point_game.gd").dress_waves(_wm)
+		_:
+			_wm.wave_table = load("res://data/waves/wave_table.tres")
+	add_child(_wm)
+	_wm.set_physics_process(false)
+	await get_tree().process_frame
+
+
+func _teardown() -> void:
+	_wm.free()
+	_rs.free()
+	await get_tree().process_frame
+
+
+func test_bosses_of_a_run(id: StringName) -> void:
+	var mode := GameModeData.load_mode(id)
+	var last := GameConfig.victory_wave
+	var counts := {}
+	var bad := ""
+	for run_seed in range(1, SEEDS + 1):
+		var schedule := BossSchedule.build(run_seed, mode)
+		var waves := _waves_of(schedule)
+		var mid := waves.size() - 1
+		counts[mid] = int(counts.get(mid, 0)) + 1
+		var entries := {}
+		for wave: int in waves:
+			entries[schedule[wave]] = true
+		if waves[-1] != last or mid < GameConfig.mid_boss_min or mid > GameConfig.mid_boss_max:
+			bad = "%d bosses, last on %d" % [mid, waves[-1]]
+		elif entries.size() != waves.size() or entries.has(&""):
+			bad = "a boss comes twice"
+		elif waves[0] < GameConfig.mid_boss_first_wave or waves[-2] > GameConfig.mid_boss_last_wave:
+			bad = "a boss outside its waves"
+		elif mode.final_boss != &"" and schedule[last] != mode.final_boss:
+			bad = "another last boss"
+		for i in range(1, waves.size()):
+			if waves[i] - waves[i - 1] < GameConfig.boss_min_gap:
+				bad = "bosses on %d and %d" % [waves[i - 1], waves[i]]
+	assert_true(bad == "", "%s: 2 to 4 bosses, each once, apart, then the last boss (%s)" % [id, bad if bad != "" else "all seeds"])
+	assert_true(counts.size() == 3, "%s: runs with 2, 3 and 4 bosses all come (%s)" % [id, counts])
+
+
+func test_bosses_come_anywhere() -> void:
+	var mode := GameModeData.load_mode(&"campaign")
+	var on := {}
+	var who := {}
+	for run_seed in range(1, SEEDS + 1):
+		var schedule := BossSchedule.build(run_seed, mode)
+		for wave in schedule:
+			if wave < GameConfig.victory_wave:
+				on[wave] = int(on.get(wave, 0)) + 1
+				who[schedule[wave]] = int(who.get(schedule[wave], 0)) + 1
+	assert_true(on.size() == GameConfig.mid_boss_last_wave - GameConfig.mid_boss_first_wave + 1, "Every wave between can have a boss (%s)" % on)
+	assert_true(who.size() == mode.boss_pool.size() and who.values().min() * 1.3 > who.values().max(), "Every boss is about as likely (%s)" % who)
+
+
+func test_same_seed_same_bosses() -> void:
+	var mode := GameModeData.load_mode(&"cave")
+	assert_true(BossSchedule.build(77, mode) == BossSchedule.build(77, mode), "A seed always gives the same bosses")
+	assert_true(BossSchedule.build(77, mode) != BossSchedule.build(78, mode) or BossSchedule.build(77, mode) != BossSchedule.build(79, mode),
+		"Another seed gives others")
+
+
+func test_guided_run_starts_with_its_boss() -> void:
+	var mode := GameModeData.load_mode(&"campaign")
+	var bad := 0
+	for run_seed in range(1, SEEDS + 1):
+		var schedule := BossSchedule.build(run_seed, mode, 5, &"gatebreaker")
+		var waves := _waves_of(schedule)
+		if waves[0] != 5 or schedule[5] != &"gatebreaker" or schedule.values().count(&"gatebreaker") != 1 \
+				or waves[1] < 5 + GameConfig.boss_min_gap or waves.size() < 3:
+			bad += 1
+	assert_true(bad == 0, "The beginner run always meets the Gatebreaker first, on wave 5")
+
+
+func test_endless_bosses() -> void:
+	var found: Array[int] = []
+	for wave in range(1, 40):
+		if BossSchedule.is_endless_boss_wave(wave):
+			found.append(wave)
+	assert_true(found == [23, 28, 33, 38], "Past the victory wave a boss comes every five waves (%s)" % [found])
+
+
+func test_wave_sizes(id: StringName) -> void:
+	var most := 0
+	var smallest := 999
+	var escorts_ok := true
+	for run_seed in range(1, 26):
+		await _setup(id, run_seed)
+		for wave in range(1, 46):
+			var units := _wm.generate_wave_composition(wave, run_seed)
+			if _wm.is_boss_wave(wave):
+				escorts_ok = escorts_ok and units.size() <= GameConfig.boss_escort_count
+			else:
+				most = maxi(most, units.size())
+				smallest = mini(smallest, units.size())
+		await _teardown()
+	assert_true(most <= GameConfig.wave_max_units and smallest >= 5, "%s: waves 1 to 45 send %d to %d units" % [id, smallest, most])
+	assert_true(escorts_ok, "%s: a boss brings no more than its escort" % id)
+
+
+func test_boss_wave_pays_like_a_normal_one() -> void:
+	var worst := 0.0
+	for run_seed in range(1, 21):
+		await _setup(&"endless", run_seed)
+		for wave in range(3, GameConfig.victory_wave + 1):
+			if not _wm.is_boss_wave(wave):
+				continue
+			var worth := _wm._wave_worth(wave)
+			var sent := _wm._reward_totals(_wm.generate_wave_composition(wave, run_seed))
+			var share := _wm.get_reward_scale(wave)
+			var boss: BossData = load("res://data/bosses/%s_boss.tres" % _wm.get_boss_id(wave))
+			var gold: float = sent.x * share.x * GameConfig.wave_rewards.get_gold_mult(wave) + _wm._boss_gold_amount(wave)
+			var want: float = worth.x * GameConfig.wave_rewards.get_gold_mult(wave) * GameConfig.boss_gold_share
+			var boss_xp := worth.y * GameConfig.boss_reward_share / float(boss.xp_value) * boss.xp_value
+			worst = maxf(worst, maxf(absf(gold - want) / want, absf(sent.y * share.y + boss_xp - worth.y) / worth.y))
+		await _teardown()
+	assert_true(worst < 0.02, "Boss waves pay the XP of a normal wave and %.1f times its gold (off by %.3f at most)" % [GameConfig.boss_gold_share, worst])
+
+
+func test_looks_follow_the_schedule() -> void:
+	var bad := ""
+	for run_seed in range(1, 41):
+		await _setup(&"campaign", run_seed)
+		var schedule := _wm.get_boss_schedule()
+		for wave in schedule:
+			var id := _wm.get_boss_id(wave)
+			if BossLooks.of(id, wave) != schedule[wave] or not _wm.boss_scenes.has(id):
+				bad = "wave %d brings %s as %s, not %s" % [wave, id, BossLooks.of(id, wave), schedule[wave]]
+		await _teardown()
+	assert_true(bad == "", "Each boss wears the look the schedule names (%s)" % (bad if bad != "" else "all seeds"))
+	assert_true(BossLooks.stage_of(1) == 1 and BossLooks.stage_of(9) == 2 and BossLooks.stage_of(18) == 3, "Bosses learn moves as the run goes on")
+
+
+func test_flags_count_from_the_last_boss() -> void:
+	await _setup(&"campaign", 5)
+	var waves := _waves_of(_wm.get_boss_schedule())
+	var first: int = waves[0]
+	assert_true(_wm.cycle_flag(1) == 0 and _wm.cycle_flag(first) == first - 1, "Flags count up to the first boss")
+	assert_true(_wm.cycle_flag(first + 1) == 0, "And start again after it")
+	await _teardown()

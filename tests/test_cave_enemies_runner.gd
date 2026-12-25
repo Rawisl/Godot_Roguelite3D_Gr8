@@ -340,12 +340,12 @@ func test_brood_rolls() -> void:
 		rng.seed = i
 		var count: int = director.roll_count(rng, 8)
 		counts[count] = true
-		early_most = maxi(early_most, director.roll_count(rng, 4))
+		early_most = maxi(early_most, director.roll_count(rng, 3))
 		var times: Array = director.hatch_times(rng, 3)
 		times.sort()
 		spaced = spaced and times[0] >= 9.0 and times[1] - times[0] >= 5.0 and times[2] - times[1] >= 5.0
-	assert_true(firsts.keys().all(func(wave: int) -> bool: return wave >= 4 and wave <= 6) and firsts.size() == 3,
-			"Runs start their cocoons on different waves, 4 to 6")
+	assert_true(firsts.keys().all(func(wave: int) -> bool: return wave >= 2 and wave <= 4) and firsts.size() == 3,
+			"Runs start their cocoons on different waves, 2 to 4")
 	assert_true(counts.size() == 3, "A late wave drops one, two or three")
 	assert_true(early_most == 2, "Never three cocoons early")
 	assert_true(spaced, "Cocoons of a wave split well apart")
@@ -628,16 +628,16 @@ func test_commander_left_be() -> void:
 			"Turned on the commander, it does")
 
 
-## The cave mode: it has its own run scene, and all 30 of its waves name monsters it can field.
+## The cave mode: it has its own run scene, and all its waves name monsters it can field.
 func test_cave_mode() -> void:
 	print("\n[GROUP 16] Cave mode")
 	var mode := GameModeData.load_mode(GameModeData.CAVE)
 	assert_true(mode.id == GameModeData.CAVE and mode.needs_campaign and mode.ends_at_victory,
 			"It opens after the campaign and ends at its victory")
 	assert_true(mode.gold_mult < 1.0 and mode.boss_mithril_drop == 2
-			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == 6
-			and mode.boss_hp_scale[0] < mode.boss_hp_scale[5],
-			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow one by one")
+			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == GameConfig.victory_wave
+			and mode.boss_hp_scale[5] < mode.boss_hp_scale[-1],
+			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow toward the end")
 	var before := RunLoader.mode_id
 	RunLoader.mode_id = GameModeData.CAVE
 	assert_true(RunLoader.scene_path() == RunLoader.CAVE_SCENE and RunLoader.is_run_scene(RunLoader.CAVE_SCENE),
@@ -649,7 +649,7 @@ func test_cave_mode() -> void:
 	# What _enter_tree sets on the spawner, without starting a run.
 	run.call(&"_enter_tree")
 	assert_true((run.get_node(^"Gameplay/WaveManager") as WaveManager).hidden_boss_id == &"",
-			"No Necromancer: wave 30 is the win")
+			"No Necromancer: the last wave is the win")
 	run.free()
 	RunLoader.take()
 	RunLoader.mode_id = before
@@ -675,16 +675,12 @@ func test_cave_mode() -> void:
 		if waves.generate_wave_composition(wave, 7).is_empty():
 			bad.append("w%d is empty" % wave)
 	assert_true(bad.is_empty(), "Every wave fields known monsters, five types at most %s" % ", ".join(bad))
-	var bosses := {}
 	var odd: PackedStringArray = []
 	for wave in range(1, GameConfig.victory_wave + 1):
 		var plain := 0
 		for row: Dictionary in waves.wave_script.get_wave(wave):
 			var id: StringName = row.enemy_type
-			if waves.boss_scenes.has(id):
-				bosses[wave] = id
-			else:
-				plain += 1
+			plain += 1
 			if id in [&"ice_giant", &"bulwark"]:
 				odd.append("w%d %s" % [wave, id])
 		if plain > 5:
@@ -694,8 +690,8 @@ func test_cave_mode() -> void:
 			var most: int = {&"frost_archer": 4, &"spider_rider": 3}.get(row.enemy_type, 999)
 			if row.count > most:
 				odd.append("w%d sends %d %s" % [wave, row.count, row.enemy_type])
-	assert_true(bosses == {5: &"cave_jailer", 10: &"ice_golem", 15: &"cave_shield", 20: &"cave_crystal",
-			25: &"cave_priest", 30: &"cave_abyss"}, "Each boss wave sends a boss of the cave's own %s" % bosses)
+	assert_true((mode.boss_pool + [mode.final_boss]).all(func(id: StringName) -> bool: return game.BOSSES.has(id)),
+			"Every boss it can send is one of the cave's own")
 	assert_true(odd.is_empty(), "Five kinds a wave at most, few archers and riders, no giants or Bulwark %s" % ", ".join(odd))
 	waves.free()
 

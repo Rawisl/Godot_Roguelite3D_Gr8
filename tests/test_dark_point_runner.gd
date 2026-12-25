@@ -374,14 +374,14 @@ func test_clusters() -> void:
 	var boss_lanes: Dictionary[StringName, bool] = {}
 	for run_seed in range(1, 30):
 		_waves.run_seed = run_seed
-		for wave in range(1, 31):
+		for wave in range(1, GameConfig.victory_wave + 1):
 			var zones := _waves.get_wave_zones(wave)
 			sizes[zones.size()] = true
 			var block := _waves._block_lanes(wave)
 			for zone in zones:
 				straight = straight and block.has(String(zone.name))
 			var before := _waves._block_lanes(maxi(1, wave - 1))
-			if wave % 5 == 1 and wave > 1:
+			if wave % 3 == 1 and wave > 1:
 				moved = moved and before != block
 			else:
 				kept = kept and before == block
@@ -395,8 +395,8 @@ func test_clusters() -> void:
 				boss_right = boss_right and zones.has(boss_zone)
 	assert_true(neighbours, "a wave only uses lanes next to each other")
 	assert_true(sizes.size() == 2 and sizes.has(1) and sizes.has(2), "one or two of them")
-	assert_true(kept and straight, "five waves in a row keep to the same two lanes")
-	assert_true(moved, "and the next five come from another side")
+	assert_true(kept and straight, "three waves in a row keep to the same two lanes")
+	assert_true(moved, "and the next three come from another side")
 	assert_true(boss_right, "the boss comes through a lane of its wave")
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")

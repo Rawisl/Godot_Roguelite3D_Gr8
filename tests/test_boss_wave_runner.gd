@@ -5,6 +5,8 @@ extends Node
 ## is clean. Spawns are driven by
 ## hand.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 
 class MemorySaveRepository extends SaveRepository:
@@ -55,9 +57,9 @@ func _ready() -> void:
 	await test_no_clear_while_boss_pending()
 	await test_post_boss_prep_needs_clean_map()
 	await test_boss_wave_over_live_wave()
-	for wave in [5, 10, 15, 20]:
+	for wave in [5, 10, 15, 18]:
 		await test_boss_damage_scaled(wave)
-	for wave in [5, 10, 15, 20]:
+	for wave in [5, 10, 15, 18]:
 		await test_armorless_waves(wave)
 
 	GameConfig.wave_cycle_enabled = cycle_was
@@ -100,6 +102,7 @@ func _setup(wave: int = 5) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	add_child(_wm)
 	# Only the cases move the clock and the spawns.
 	_wm.set_physics_process(false)
@@ -193,7 +196,8 @@ func test_boss_comes_with_last_escort() -> void:
 func test_boss_wave_escorts_spawn_together() -> void:
 	print("\n[CASE] test_boss_wave_escorts_spawn_together")
 	var wm := WaveManager.new()
-	for wave in [5, 10, 15, 20, 25, 30, 35, 50]:
+	BossWaves.fix(wm)
+	for wave in [5, 10, 15, 18, 23, 33, 38]:
 		var units := wm.generate_wave_composition(wave, 7)
 		var delays_zero := units.all(func(u: Dictionary) -> bool: return is_zero_approx(float(u.delay)))
 		assert_true(not units.is_empty() and units.size() <= GameConfig.boss_escort_count,
@@ -246,7 +250,7 @@ func test_armorless_waves(wave: int) -> void:
 	var data := boss.data as BossData
 	var plain_core: int = data.get_scaled_core_hp(boss.wave_hp_mult)
 	var plain_armor: int = data.get_scaled_armor_hp(boss.wave_hp_mult)
-	if GameConfig.armorless_boss_waves.has(wave):
+	if wave <= GameConfig.armorless_boss_last_wave:
 		assert_true(boss.armorless and boss.max_armor_hp == 0 and boss.current_phase == Enums.BossPhase.EXPOSED,
 			"Wave %d boss has no armour phase" % wave)
 		assert_true(boss.max_core_hp == plain_core + plain_armor,

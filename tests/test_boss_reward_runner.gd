@@ -5,6 +5,8 @@ extends Node
 ## - boss prestige paid when the boss dies, both times enrage_reward_mult when the boss died after Enrage
 ## - boss killed as the last unit of the wave still counts (Emergency repair charge, gold)
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const GRUNT_DATA: EnemyData = preload("res://data/enemies/grunt.tres")
@@ -126,6 +128,7 @@ func _reset_logs() -> void:
 
 func _new_wave_manager(wave: int) -> WaveManager:
 	var wm := WaveManager.new()
+	BossWaves.fix(wm)
 	wm.current_wave = wave
 	add_child(wm)
 	return wm
@@ -183,11 +186,13 @@ func _free_after_nav_setup(nodes: Array) -> void:
 
 
 func _boss_gold(wave: int) -> int:
-	return WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
+	if wave > GameConfig.victory_wave:
+		return WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
+	return WaveRewardTable.floor_gold(BossWaves.boss_gold(wave))
 
 
 func _enraged_boss_gold(wave: int) -> int:
-	return WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave) * GameConfig.enrage_reward_mult)
+	return WaveRewardTable.floor_gold((GameConfig.wave_rewards.get_boss_gold(wave) if wave > GameConfig.victory_wave else BossWaves.boss_gold(wave)) * GameConfig.enrage_reward_mult)
 
 
 func _enraged_boss_prestige() -> int:

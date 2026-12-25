@@ -3,6 +3,8 @@ extends Node
 ## The wave clock: opening countdown, timed and early waves, warnings, overlapping waves, the
 ## conditional and post-boss PREP, and the per-wave straggler clock. The clock is advanced by hand.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 
 class MemorySaveRepository extends SaveRepository:
@@ -111,6 +113,7 @@ func _setup(wave: int = 1, clock: bool = true) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	_wm.wave_clock_enabled = clock
 	add_child(_wm)
 	# Only the cases move the clock.

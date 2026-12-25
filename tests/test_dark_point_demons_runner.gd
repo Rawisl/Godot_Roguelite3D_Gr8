@@ -181,22 +181,17 @@ func _clean() -> void:
 func test_waves() -> void:
 	var script := _waves.wave_script
 	var known := true
-	var bosses := 0
-	for wave in range(1, 31):
+	for wave in range(1, GameConfig.victory_wave + 1):
 		var units := 0
 		for entry in script.get_wave(wave):
-			if _waves.boss_scenes.has(entry.enemy_type):
-				bosses += 1
-				continue
 			known = known and DarkPointGame.DEMONS.has(entry.enemy_type)
 			units += entry.count
 		known = known and units > 0
-	assert_true(known, "every wave from 1 to 30 sends demons this map has")
-	assert_true(bosses == 6, "and every fifth one a boss")
+	assert_true(known, "every wave of the map sends demons this map has")
 	assert_true(_waves.get_enemy_scene(&"grunt") == null, "the campaign's units stay out")
 	var endless := _waves.generate_wave_composition(33, 5)
 	assert_true(not endless.is_empty() and endless.all(func(unit: Dictionary) -> bool: return DarkPointGame.DEMONS.has(unit.id)),
-			"and so they do past wave 30")
+			"and so they do in endless")
 
 
 func test_units() -> void:
@@ -293,12 +288,14 @@ func test_surge() -> void:
 func test_boss_notches() -> void:
 	for i in 4:
 		_rules.add_seal()
+	_waves.fixed_bosses = {5: &"black_dragon"}
 	EventBus.wave_started.emit(5, true)
 	assert_true(_rules.boss_notches() == 4, "a boss comes with the seals there are")
 	EventBus.wave_cleared.emit(4)
 	assert_true(_rules.seals == 4, "clearing a normal wave keeps them")
 	EventBus.wave_cleared.emit(5)
 	assert_true(_rules.seals == 0 and _rules.boss_notches() == 0, "after the boss wave they start over")
+	_waves.fixed_bosses = {}
 	await _clean()
 
 

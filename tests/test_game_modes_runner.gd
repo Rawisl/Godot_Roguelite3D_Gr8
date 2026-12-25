@@ -93,6 +93,7 @@ func _setup(id: StringName) -> void:
 	add_child(_gold)
 	_wm = WaveManager.new()
 	_wm.run_seed = 77
+	_wm.fixed_bosses = preload("res://tests/boss_waves.gd").FIVES
 	add_child(_wm)
 	_wm.set_physics_process(false)
 	await get_tree().process_frame
@@ -210,12 +211,12 @@ func test_nightmare_enemies() -> void:
 	var flat := true
 	for s in 1000:
 		_wm.run_seed = s
-		for w in [1, 2, 3, 4, 6]:
+		for w in [1, 2, 16, 17]:
 			flat = flat and is_equal_approx(_wm.get_curse_chance(w), 0.3)
 			if _wm.get_wave_curse(w) != null:
 				drawn += 1
 				first += int(w == 1)
-	assert_true(flat and absf(drawn / 5000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 5000.0))
+	assert_true(flat and absf(drawn / 4000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 4000.0))
 	await _teardown()
 
 

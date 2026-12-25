@@ -286,6 +286,7 @@ func _boss_wave(alive: int) -> WaveManager:
 	var wm := WaveManager.new()
 	wm.enable_victory_screen = false
 	add_child(wm)
+	wm.fixed_bosses = {5: &"gatebreaker", GameConfig.victory_wave: &"night_blade"}
 	wm.current_wave = 5
 	wm.waves_cleared = 4
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT

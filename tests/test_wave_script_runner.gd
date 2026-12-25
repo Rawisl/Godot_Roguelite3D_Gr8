@@ -1,6 +1,6 @@
 extends Node
 
-# Units each block of five waves may use, boss left out.
+# Units each block of three waves may use.
 const BLOCK_TYPES: Array = [
 	"grunt archer suicide_squad",
 	"undead archer grunt suicide_squad",
@@ -11,8 +11,8 @@ const BLOCK_TYPES: Array = [
 ]
 # Wave in which each unit type first comes.
 const FIRST_WAVE: Dictionary = {
-	&"grunt": 1, &"archer": 2, &"suicide_squad": 3, &"undead": 6, &"assassin": 11,
-	&"rider": 16, &"captain": 17, &"sniper": 21, &"brute": 21, &"knight": 26,
+	&"grunt": 1, &"archer": 2, &"suicide_squad": 3, &"undead": 4, &"assassin": 7,
+	&"rider": 10, &"captain": 11, &"sniper": 13, &"brute": 13, &"knight": 16,
 }
 const ENEMY_IDS: Array[StringName] = [
 	&"grunt", &"archer", &"brute", &"sniper", &"rider",
@@ -45,16 +45,13 @@ func _ready() -> void:
 		for identifier in ENEMY_IDS:
 			enemies[identifier] = load("res://data/enemies/%s.tres" % identifier) as EnemyData
 		test_wave_types_follow_blocks()
-		test_boss_waves()
-		test_boss_appearance_per_boss()
-		test_boss_appearance_after_script()
-		test_boss_appearance_fallback()
-		test_boss_moveset_follows_own_appearance()
+		test_script_names_no_boss()
+		test_boss_moveset_follows_the_run()
 		test_every_enemy_row_has_data()
 		test_new_enemy_traits()
-		test_budget_within_10pct()
-		test_wave_count_under_max_alive()
-		test_coefficients_follow_scale_config()
+		test_budget_grows()
+		test_wave_stays_under_the_unit_cap()
+		test_coefficients_climb()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -70,8 +67,8 @@ func assert_true(condition: bool, label: String) -> void:
 
 func test_wave_types_follow_blocks() -> void:
 	var first_seen: Dictionary = {}
-	for wave in range(1, 31):
-		var allowed := str(BLOCK_TYPES[floori((wave - 1) / 5.0)]).split(" ", false)
+	for wave in range(1, GameConfig.victory_wave + 1):
+		var allowed := str(BLOCK_TYPES[floori((wave - 1) / 3.0)]).split(" ", false)
 		var in_block := true
 		for entry in waves.get_wave(wave):
 			var id: StringName = entry.enemy_type
@@ -84,64 +81,14 @@ func test_wave_types_follow_blocks() -> void:
 		assert_true(first_seen.get(id, 0) == FIRST_WAVE[id], "%s first comes in wave %d" % [id, FIRST_WAVE[id]])
 
 
-func test_boss_waves() -> void:
-	for wave in range(1, 31):
-		var expected_boss := &""
-		if wave % 5 == 0:
-			expected_boss = &"bulwark" if floori(wave / 5.0) % 2 == 1 else &"skeletal_centipede"
-		var actual_boss := &""
-		var boss_count := 0
-		var escort_count := 0
-		var escort_flags_valid := true
-		for entry in waves.get_wave(wave):
-			if bosses.has(entry.enemy_type):
-				actual_boss = entry.enemy_type
-				boss_count += entry.count
-				escort_flags_valid = escort_flags_valid and not entry.is_escort
-			else:
-				if entry.is_escort:
-					escort_count += entry.count
-				escort_flags_valid = escort_flags_valid and (entry.is_escort == (expected_boss != &""))
-		if expected_boss == &"":
-			assert_true(boss_count == 0 and escort_count == 0 and escort_flags_valid,
-				"Wave %d has no boss or escorts" % wave)
-			continue
-		assert_true(actual_boss == expected_boss and boss_count == 1
-			and escort_count == GameConfig.boss_escort_count and escort_flags_valid,
-			"Wave %d has its boss and valid escorts" % wave)
+## Which waves bring a boss is drawn for each run (BossSchedule).
+func test_script_names_no_boss() -> void:
+	assert_true(waves.get_last_wave() == GameConfig.victory_wave, "The script ends on the victory wave")
+	var named := waves.enemy_ids.filter(func(id: StringName) -> bool: return bosses.has(id))
+	assert_true(named.is_empty() and waves.escorts.count(1) == 0, "It names no boss and no escort")
 
 
-func test_boss_appearance_per_boss() -> void:
-	var interval := GameConfig.boss_wave_interval
-	var bulwark_waves := [5, 15, 25]
-	var centipede_waves := [10, 20, 30]
-	for index in range(3):
-		assert_true(waves.get_boss_appearance(&"bulwark", bulwark_waves[index], interval) == index + 1,
-			"Bulwark on wave %d is appearance %d" % [bulwark_waves[index], index + 1])
-		assert_true(waves.get_boss_appearance(&"skeletal_centipede", centipede_waves[index], interval) == index + 1,
-			"Centipede on wave %d is appearance %d" % [centipede_waves[index], index + 1])
-
-
-func test_boss_appearance_after_script() -> void:
-	var interval := GameConfig.boss_wave_interval
-	assert_true(waves.get_last_wave() == 30, "The script ends on wave 30")
-	assert_true(waves.get_boss_appearance(&"bulwark", 30, interval) == 3, "Bulwark still counts 3 on wave 30")
-	assert_true(waves.get_boss_appearance(&"bulwark", 35, interval) == 4, "Bulwark on wave 35 is appearance 4")
-	assert_true(waves.get_boss_appearance(&"bulwark", 40, interval) == 5, "Bulwark on wave 40 is appearance 5")
-
-
-func test_boss_appearance_fallback() -> void:
-	var interval := GameConfig.boss_wave_interval
-	assert_true(WaveScript.new().get_boss_appearance(&"bulwark", 15, interval) == 0,
-		"An empty script reports no appearance")
-	assert_true(waves.get_boss_appearance(&"barrage", 15, interval) == 0, "A boss the script never names reports none")
-	var boss := BossEnemy.new()
-	boss.spawn_wave = 15
-	assert_true(boss.get_appearance() == 3, "A boss without data falls back to wave / interval")
-	boss.free()
-
-
-func test_boss_moveset_follows_own_appearance() -> void:
+func test_boss_moveset_follows_the_run() -> void:
 	var data := bosses.get(&"bulwark") as BossData
 	assert_true(data != null, "Bulwark boss data loads")
 	if data == null:
@@ -151,15 +98,15 @@ func test_boss_moveset_follows_own_appearance() -> void:
 	add_child(bulwark)
 	bulwark.set_physics_process(false)
 	bulwark.set_process(false)
-	var expected := {5: 1, 15: 2, 25: 3}
+	var expected := {3: 1, 9: 2, 15: 3}
 	for wave in expected:
 		bulwark.spawn_wave = wave
-		var appearance := bulwark.get_appearance()
-		assert_true(appearance == expected[wave], "Bulwark node on wave %d is appearance %d" % [wave, expected[wave]])
+		var appearance := bulwark.get_moveset_appearance()
+		assert_true(appearance == expected[wave], "A Bulwark on wave %d has the moves of stage %d" % [wave, expected[wave]])
 		var stomp_x3 := appearance >= data.triple_stomp_unlock_appearance
 		var combo := appearance >= data.combo_unlock_appearance
-		assert_true(stomp_x3, "Wave %d: Stomp x3 is there from the first appearance" % wave)
-		assert_true(combo, "Wave %d: Combo is there from the first appearance" % wave)
+		assert_true(stomp_x3, "Wave %d: Stomp x3 is there from the first boss on" % wave)
+		assert_true(combo, "Wave %d: Combo is there from the first boss on" % wave)
 	bulwark.free()
 
 
@@ -181,46 +128,31 @@ func test_new_enemy_traits() -> void:
 			"%s has its trait and translated name" % identifier)
 
 
-func test_budget_within_10pct() -> void:
-	for wave in range(1, 31):
+func test_budget_grows() -> void:
+	var last := 0
+	for wave in range(1, GameConfig.victory_wave + 1):
 		var cost := 0
-		var has_boss := false
 		for entry in waves.get_wave(wave):
-			if bosses.has(entry.enemy_type):
-				has_boss = true
-				continue
-			var data: EnemyData = enemies.get(entry.enemy_type)
-			if data != null:
-				cost += entry.count * data.spawn_cost
-		# A boss wave sends a fixed number of escorts instead (test_boss_waves).
-		if has_boss:
-			continue
-		var target := float(scale.get_budget(wave))
-		var tolerance := 0.1 * target
-		assert_true(absf(float(cost) - target) <= tolerance,
-			"Wave %d is within its budget" % wave)
+			cost += entry.count * (enemies[entry.enemy_type] as EnemyData).spawn_cost
+		assert_true(cost >= last, "Wave %d is worth no less than the one before (%d)" % [wave, cost])
+		last = cost
 
 
-func test_wave_count_under_max_alive() -> void:
-	for wave in range(1, 31):
+func test_wave_stays_under_the_unit_cap() -> void:
+	for wave in range(1, GameConfig.victory_wave + 1):
 		var count := 0
 		for entry in waves.get_wave(wave):
-			if not bosses.has(entry.enemy_type):
-				count += entry.count
-		assert_true(count <= GameConfig.max_alive, "Wave %d stays under the living cap" % wave)
+			count += roundi(entry.count * scale.enemy_count_mult)
+		assert_true(count <= GameConfig.wave_max_units, "Wave %d sends %d units" % [wave, count])
 
 
-func test_coefficients_follow_scale_config() -> void:
-	# Spawn time and speed follow the endless formula; health and damage come from the balance targets
-	# (tools/balance/model.py), climb wave by wave and meet the formula at the last scripted wave.
-	for wave in range(1, 31):
-		assert_true(is_equal_approx(waves.get_spawn_duration(wave), scale.get_spawn_duration(wave))
-			and is_equal_approx(waves.get_speed_mult(wave), scale.get_speed_mult(wave)),
-			"Wave %d follows the scale configuration for spawn time and speed" % wave)
-		if wave > 1:
-			assert_true(waves.get_hp_mult(wave) >= waves.get_hp_mult(wave - 1)
-				and waves.get_dmg_mult(wave) >= waves.get_dmg_mult(wave - 1),
-				"Wave %d health and damage do not drop" % wave)
-	assert_true(is_equal_approx(waves.get_hp_mult(30), scale.get_hp_mult(30))
-		and is_equal_approx(waves.get_dmg_mult(30), scale.get_dmg_mult(30)),
-		"Wave 30 health and damage meet the endless formula")
+func test_coefficients_climb() -> void:
+	# They come from the balance targets (tools/balance/model.py) and meet the endless formula at the last wave.
+	for wave in range(2, GameConfig.victory_wave + 1):
+		assert_true(waves.get_hp_mult(wave) >= waves.get_hp_mult(wave - 1) and waves.get_dmg_mult(wave) >= waves.get_dmg_mult(wave - 1)
+				and waves.get_spawn_duration(wave) >= waves.get_spawn_duration(wave - 1) and waves.get_speed_mult(wave) >= waves.get_speed_mult(wave - 1),
+				"Wave %d is no softer, shorter or slower than the one before" % wave)
+	var last := GameConfig.victory_wave
+	var at := last + scale.endless_wave_offset
+	assert_true(absf(waves.get_hp_mult(last) - scale.get_hp_mult(at)) < 0.03 and absf(waves.get_dmg_mult(last) - scale.get_dmg_mult(at)) < 0.1,
+			"The last wave meets the endless formula (%.3f, %.3f)" % [waves.get_hp_mult(last) - scale.get_hp_mult(at), waves.get_dmg_mult(last) - scale.get_dmg_mult(at)])

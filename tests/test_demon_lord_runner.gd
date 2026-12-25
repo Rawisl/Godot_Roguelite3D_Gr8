@@ -382,6 +382,7 @@ func test_seals_of_the_run() -> void:
 	waves.enemy_container = level
 	for i in 9:
 		rules.add_seal()
+	waves.fixed_bosses = {10: &"black_dragon", GameConfig.victory_wave: &"brood_queen"}
 	EventBus.wave_started.emit(10, true)
 	waves._clear_wave(10, 10)
 	assert_true(rules.seals == 0 and rules.boss_notches() == 0, "an ordinary boss wave uses its seals up")

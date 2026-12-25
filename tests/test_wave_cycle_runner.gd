@@ -4,6 +4,8 @@ extends Node
 ## early clear bonus), the separate boss HP scale, the melee swing arc and reach, and the Brute
 ## spawn rush. Spawns and the clock are driven by hand.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
@@ -80,6 +82,7 @@ func _setup(wave: int) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	add_child(_wm)
 	_wm.set_physics_process(false)
 	await get_tree().process_frame
@@ -116,11 +119,11 @@ func test_flags_follow_cycle_times() -> void:
 	await _setup(1)
 	_wm._start_next_wave()
 	assert_true(_started == [1], "Flag 1 starts")
-	var to_flag2: float = GameConfig.cycle_flag_times[1] - GameConfig.cycle_flag_times[0]
+	var to_flag2: float = GameConfig.cycle_flag_seconds
 	assert_true(is_equal_approx(_wm.wave_timer, to_flag2), "The clock counts to flag 2 (%.1f s)" % _wm.wave_timer)
 	_wm._tick_clock(to_flag2)
 	assert_true(_started == [1, 2], "Flag 2 starts at its time with flag 1 still alive")
-	assert_true(is_equal_approx(_wm.cycle_elapsed, GameConfig.cycle_flag_times[1]), "Cycle clock at flag 2 time")
+	assert_true(is_equal_approx(_wm.cycle_elapsed, GameConfig.cycle_flag_seconds), "Cycle clock at flag 2 time")
 	await _teardown()
 
 
@@ -230,7 +233,7 @@ func test_boss_comes_at_cycle_end_with_leftovers() -> void:
 	_kill_share(4, 0.5)
 	var left := _wm.wave_timer
 	_wm._tick_clock(left)
-	assert_true(_started == [4, 5], "Boss wave starts at %.0f s with half of flag 4 alive" % GameConfig.cycle_length)
+	assert_true(_started == [4, 5], "Boss wave starts at its time with half of flag 4 alive")
 	assert_true(_wm._alive_of_wave(4) > 0, "Leftovers fight on with the boss wave")
 	assert_true(_alerts.filter(func(a: Array) -> bool: return a[0] == &"alert.cycle_bonus").is_empty(), "No bonus without the early clear")
 	await _teardown()
@@ -262,9 +265,10 @@ func test_background_stream() -> void:
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
 	assert_true(_spawned.size() == before + 1, "No stream unit while the map is full")
 	GameConfig.cycle_trickle_max_alive = cap
-	_wm.cycle_elapsed = GameConfig.cycle_spawn_stop
+	_wm.fixed_bosses = {3: &"gatebreaker"}
+	_wm.cycle_elapsed = _wm._cycle_time_after(2) - GameConfig.cycle_spawn_stop
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
-	assert_true(_spawned.size() == before + 1, "The stream stops at %.0f s" % GameConfig.cycle_spawn_stop)
+	assert_true(_spawned.size() == before + 1, "The stream stops %.0f s before a boss" % GameConfig.cycle_spawn_stop)
 	await _teardown()
 
 	print("
@@ -293,6 +297,7 @@ func test_background_stream() -> void:
 	GameConfig.cycle_trickle_chance = 0.2
 	var rolled := 0
 	var probe := WaveManager.new()
+	BossWaves.fix(probe)
 	for w in range(1, 201):
 		probe.run_seed = 7
 		if probe.has_cycle_stream(w):
@@ -305,12 +310,13 @@ func test_background_stream() -> void:
 func test_boss_hp_scale() -> void:
 	print("\n[CASE] boss HP scale")
 	var wm := WaveManager.new()
-	assert_true(is_equal_approx(wm.boss_hp_scale(5), GameConfig.boss_hp_scale[0]), "First boss uses the first factor")
-	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[1]), "The second boss uses the second factor")
+	BossWaves.fix(wm)
+	assert_true(is_equal_approx(wm.boss_hp_scale(5), GameConfig.boss_hp_scale[4]), "A boss uses the factor of its wave")
+	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[9]), "And a later one that of its own")
 	var past := GameConfig.boss_wave_interval * (GameConfig.boss_hp_scale.size() + 1)
 	assert_true(is_equal_approx(wm.boss_hp_scale(past), GameConfig.boss_hp_scale[-1]), "Bosses past the list keep the last health factor")
-	assert_true(is_equal_approx(wm.boss_dmg_scale(5), GameConfig.boss_dmg_scale[0]), "First boss uses the first damage factor")
-	assert_true(is_equal_approx(wm.boss_dmg_scale(20), GameConfig.boss_dmg_scale[3]), "The fourth boss uses the fourth damage factor")
+	assert_true(is_equal_approx(wm.boss_dmg_scale(5), GameConfig.boss_dmg_scale[4]), "A boss uses the damage factor of its wave")
+	assert_true(is_equal_approx(wm.boss_dmg_scale(15), GameConfig.boss_dmg_scale[14]), "And a later one that of its own")
 	var past_dmg := GameConfig.boss_wave_interval * (GameConfig.boss_dmg_scale.size() + 1)
 	assert_true(is_equal_approx(wm.boss_dmg_scale(past_dmg), GameConfig.boss_dmg_scale[-1]), "Bosses past the list keep the last damage factor")
 	wm.free()

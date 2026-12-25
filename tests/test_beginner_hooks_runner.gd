@@ -4,6 +4,8 @@ extends Node
 ## done, the waves and their clock, the Hazard event that always comes, the chosen reward cards,
 ## the health limits, the siege units, the held gate and the held revive countdown.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const BEGINNER: BeginnerData = preload("res://data/config/beginner_run.tres")
 const REAL_SCRIPT: WaveScript = preload("res://data/waves/wave_script.tres")
 
@@ -167,6 +169,7 @@ func _setup_waves(wave: int = 1) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	_wm.wave_script = WaveScript.merged(BEGINNER.wave_script, REAL_SCRIPT, BEGINNER.own_waves)
 	_wm.guided_last_wave = BEGINNER.own_waves
 	_wm.guided_boss_wave = BEGINNER.last_wave
@@ -205,6 +208,8 @@ func _kill_all() -> void:
 		if enemy.is_boss():
 			enemy._on_died()
 		else:
+			# An Undead stands up again: here it stays down.
+			enemy.revives_used = enemy.data.revive_count
 			enemy.health.take_damage(DamageInfo.true_damage(999999))
 
 
@@ -297,8 +302,8 @@ func test_after_the_last_guided_wave() -> void:
 func test_boss_hp() -> void:
 	print("\n[CASE] test_boss_hp")
 	await _setup_waves(5)
-	assert_true(is_equal_approx(_wm.boss_hp_scale(5), GameConfig.boss_hp_scale[0] * 0.5), "The beginner boss has half the HP")
-	assert_true(is_equal_approx(_wm.boss_hp_scale(10), GameConfig.boss_hp_scale[1]), "The next boss is the real one")
+	assert_true(is_equal_approx(_wm.boss_hp_scale(5), GameConfig.boss_hp_scale[4] * 0.5), "The beginner boss has half the HP")
+	assert_true(is_equal_approx(_wm.boss_hp_scale(10), GameConfig.boss_hp_scale[9]), "The next boss is the real one")
 	await _teardown_waves()
 
 

@@ -3,6 +3,8 @@ extends Node
 ## Wave flow without a summary step: a cleared wave goes straight to PREP, waves are cleared in
 ## order, and the next wave starts from next_wave_requested.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const KILL_GOLD := 10.0
 
@@ -97,6 +99,7 @@ func _setup(wave: int = 1) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	# These cases drive every wave by request; the clock has its own runner.
 	_wm.wave_clock_enabled = false
 	add_child(_wm)
@@ -317,7 +320,7 @@ func test_boss_wave() -> void:
 	boss._on_died()
 	# The boss reward settles at the end of the frame, right before the clear it ends.
 	await get_tree().process_frame
-	var boss_gold: int = WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
+	var boss_gold: int = WaveRewardTable.floor_gold(BossWaves.boss_gold(5))
 	assert_true(_gold.gold - before_boss_gold == boss_gold, "Boss gold paid the frame the boss dies; the clear pays no more gold")
 	assert_true(_rs.prestige_pending - before_boss_prestige == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(5) and before_boss_prestige >= before, "Boss prestige and the PREP prestige only")
 	assert_true(_of("cleared") == [["cleared", 5]], "wave_cleared(5)")

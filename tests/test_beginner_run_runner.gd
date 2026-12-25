@@ -242,6 +242,7 @@ func _enemies() -> Array:
 func _kill_all() -> void:
 	for unit: Enemy in _enemies():
 		unit.spawn_grace = false
+		unit.revives_used = unit.data.revive_count if unit.data != null else 0
 		unit.health.take_damage(DamageInfo.true_damage(999999))
 
 
@@ -965,6 +966,8 @@ func _start_boss_fight() -> void:
 	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.BOSS_COMBAT, 20.0)
 	for unit: Enemy in _enemies():
 		if not unit.is_boss():
+			# An Undead stands up again: here it stays down.
+			unit.revives_used = unit.data.revive_count
 			unit.health.take_damage(DamageInfo.true_damage(999999))
 	_boss().spawn_grace = false
 	_boss().is_in_spawn_zone = false
@@ -1007,7 +1010,7 @@ func test_wave_two() -> void:
 	await _play_to(S.WATCH_WAVE2)
 	_play(S.VIEW)
 	assert_true(not get_tree().get_first_node_in_group(&"camera_rig").is_third_person_chosen(), "T cannot interrupt the wave 2 preview")
-	assert_true(_wm.generate_wave_composition(2).size() == roundi(8.0 * _wm.get_count_mult(2)), "Wave 2 has the units of a real run")
+	assert_true(_wm.generate_wave_composition(2).size() > 8 and _wm.wave_script.get_wave(2) == (load("res://data/waves/wave_script.tres") as WaveScript).get_wave(2), "Wave 2 has the units of a real run")
 	await _play_to(S.WAIT_CRY)
 	assert_true(not _run.allows(&"battle_cry"), "The Battlecry is not there before its lesson")
 	_spawn_wave()
@@ -1116,12 +1119,12 @@ func test_boss_armor_card() -> void:
 	await _until(func() -> bool: return false, 2.6)
 	assert_true(not card.visible, "The wave 5 boss has no armour: nothing to explain yet")
 	await _close()
-	var bare := GameConfig.armorless_boss_waves
-	GameConfig.armorless_boss_waves = []
+	var bare := GameConfig.armorless_boss_last_wave
+	GameConfig.armorless_boss_last_wave = 0
 	await _open()
 	_shows_armor = false
 	await _start_boss_fight()
-	GameConfig.armorless_boss_waves = bare
+	GameConfig.armorless_boss_last_wave = bare
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
@@ -1190,6 +1193,8 @@ func test_wave_six_is_real() -> void:
 	await _open()
 	_run._stop()
 	_wm.set_physics_process(false)
+	# The two runs have seeds of their own: neither gets a boss on wave 6.
+	_wm.fixed_bosses = {5: &"gatebreaker", GameConfig.victory_wave: &"night_blade"}
 	_wm.waves_cleared = 5
 	_wm.current_wave = 6
 	_wm.start_combat()
@@ -1197,6 +1202,7 @@ func test_wave_six_is_real() -> void:
 	await _close()
 	await _open(false)
 	_wm.set_physics_process(false)
+	_wm.fixed_bosses = {5: &"gatebreaker", GameConfig.victory_wave: &"night_blade"}
 	_wm.waves_cleared = 5
 	_wm.current_wave = 6
 	_wm.start_combat()
