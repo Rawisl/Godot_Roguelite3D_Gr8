@@ -1,5 +1,5 @@
 extends Node
-## Test for the readable Settings text: the rough wood theme on the content, the brighter title, and the
+## Test for the readable Settings text: the rough wood theme on the content, the bright title, and the
 ## capital letters on labels, buttons, dropdown items and tab titles (the e-mail keeps its case,
 ## and a button that a tab rewrites later is fixed again when the tab changes).
 ## Not shipped. Run with F6 or headless, prints OK/FAIL per case then quits.
@@ -27,7 +27,7 @@ func _run() -> void:
 
 	test_settings_content_uses_the_rough_wood(back, tabs)
 	test_rows_keep_the_font_of_the_wood_theme(tabs)
-	test_title_is_brighter_and_less_cracked(title)
+	test_title_stands_out_on_the_wood(title)
 	test_labels_render_in_capitals(settings)
 	test_back_button_is_the_one_of_every_screen(back)
 	test_tab_titles_are_upper_case(settings, tabs)
@@ -52,11 +52,14 @@ func test_rows_keep_the_font_of_the_wood_theme(tabs: TabContainer) -> void:
 		font != null and font.resource_path.ends_with("castle_serif_vi.tres"))
 
 
-func test_title_is_brighter_and_less_cracked(title: Label) -> void:
+func test_title_stands_out_on_the_wood(title: Label) -> void:
 	var mat := title.material as ShaderMaterial
-	_check("title is brighter and less cracked", mat != null
-		and is_equal_approx(float(mat.get_shader_parameter(&"crack_cut")), 0.3)
-		and mat.get_shader_parameter(&"stone_light") == Color(1, 0.93, 0.72, 1))
+	var outline := title.get_node("%TitleOutline") as Label
+	_check("the title is bright all over, hardly cracked, with a dark edge", mat != null
+		and float(mat.get_shader_parameter(&"crack_cut")) <= 0.3
+		and (mat.get_shader_parameter(&"stone_light") as Color).get_luminance() > 0.7
+		and (mat.get_shader_parameter(&"stone_dark") as Color).get_luminance() > 0.7
+		and outline.get_theme_color(&"font_outline_color").get_luminance() < 0.1)
 
 
 func test_labels_render_in_capitals(settings: Node) -> void:
