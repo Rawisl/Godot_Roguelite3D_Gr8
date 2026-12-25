@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://djvdmq6axpnb"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/abyss_duelist/abyss_duelist_model.gd" id="1_33ao6"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/abyss_duelist.glb" id="2_parts"]
+
+[node name="AbyssDuelistModel" type="Node3D" unique_id=1582473893]
+script = ExtResource("1_33ao6")
+bob = 0.06
+leg_swing_deg = 32.0
+follow = 20.0
+
+[node name="Parts" parent="." unique_id=1151172528 instance=ExtResource("2_parts")]

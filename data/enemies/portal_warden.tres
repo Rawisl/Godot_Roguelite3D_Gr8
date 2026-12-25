@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://c1c2s8bt2xqm0"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 1
+blow_range = 7.0
+blow_size = 1.8
+blow_windup = 1.0
+blow_pull = 2.5
+cast_time = 7.0
+id = &"portal_warden"
+display_name_key = "enemy.portal_warden"
+base_hp = 130
+attack_interval = 1.2
+move_speed = 2.8
+attack_windup = 0.45
+poise = 5
+spawn_cost = 5
+ignores_hero = true
+gold_reward = 18
+prestige_reward = 4
+xp_value = 4

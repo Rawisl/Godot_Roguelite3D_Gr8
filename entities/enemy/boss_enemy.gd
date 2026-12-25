@@ -11,6 +11,9 @@ extends Enemy
 ## The scripted waves, read to tell which appearance of its boss a wave is.
 const WAVE_SCRIPT_PATH := "res://data/waves/wave_script.tres"
 
+## The fastest run lead_commander reckons with, in metres per second.
+const LEAD_SPEED_MAX := 6.5
+
 var current_phase: Enums.BossPhase = Enums.BossPhase.ARMORED
 var current_armor_hp: int = 1200
 var max_armor_hp: int = 1200
@@ -187,6 +190,14 @@ func _exit_tree() -> void:
 		EventBus.boss_enraged.disconnect(enter_enrage)
 
 
+## A hit of the commander's, whether it gets through or not, has the boss go for it from farther
+## for a while.
+func _remember_attacker(info: DamageInfo) -> void:
+	if info.source != null and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+		provoked_by_player = true
+		provoked_timer = GameConfig.aggro_duration
+
+
 ## Faster movement, quicker stomps and harder hits for the rest of the fight. Idempotent.
 func enter_enrage() -> void:
 	if is_enraged or is_dead:
@@ -352,9 +363,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info == null:
 		return 0
 
-	if info.source != null and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
-		provoked_by_player = true
-		provoked_timer = GameConfig.aggro_duration
+	_remember_attacker(info)
 
 	var effective_damage: int = DamageCalc.resolve(info, self)
 	if effective_damage <= 0:
@@ -412,7 +421,7 @@ func _start_armor_break_transition() -> void:
 	attack_recovery_timer = 0.0
 	is_attacking_active = false
 	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.stop()
+		_stop_for_break()
 	if current_state == Enums.EnemyState.ATTACK:
 		current_state = Enums.EnemyState.ADVANCE
 
@@ -431,9 +440,18 @@ func _on_transition_finished() -> void:
 		speed_multiplier = wave_speed_mult * boss_data.phase2_speed_mult
 		if is_enraged:
 			speed_multiplier *= GameConfig.enrage_speed_mult
-	_play_locomotion_anim()
+	_walk_on()
 	EventBus.boss_phase_changed.emit(&"EXPOSED")
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"EXPOSED")
+
+
+## What the animation does as the armour goes, and as the boss comes out of it.
+func _stop_for_break() -> void:
+	anim_player.stop()
+
+
+func _walk_on() -> void:
+	_play_locomotion_anim()
 
 
 # --- Hazard room -------------------------------------------------------------------------------
@@ -708,8 +726,9 @@ func _find_structure_target() -> Node3D:
 	return _get_valid_fortress()
 
 
-func _is_commander(target: Node3D) -> bool:
-	return target != null and is_instance_valid(target) and target.is_in_group(&"commander")
+## Without a type on purpose, as Enemy._is_hero: the target may have been freed.
+func _is_commander(target: Variant) -> bool:
+	return is_instance_valid(target) and (target as Node).is_in_group(&"commander")
 
 
 ## The boss minds the commander when it is close, or hit the boss recently and is within the
@@ -770,14 +789,11 @@ func _on_commander_hit() -> void:
 ## Bosses alternate in the scripted waves, so each boss counts only its own waves; without a
 ## wave script (or when it never names this boss) every boss wave counts as one appearance.
 func get_appearance() -> int:
-	var interval := maxi(1, GameConfig.boss_wave_interval)
-	var boss_data := data as BossData
-	var script := load(WAVE_SCRIPT_PATH) as WaveScript
-	if boss_data != null and script != null:
-		var scripted := script.get_boss_appearance(boss_data.id, spawn_wave, interval)
-		if scripted > 0:
-			return scripted
-	return maxi(1, spawn_wave / interval)
+	return BossLooks.appearance(data.id if data != null else &"", spawn_wave)
+
+
+func get_name_key() -> String:
+	return BossLooks.name_key(data, spawn_wave)
 
 
 ## The appearance whose moves the boss fights with; the Hazard Trial copy steps back.
@@ -834,6 +850,15 @@ func _combo_speed() -> float:
 	if boss_data == null:
 		return 1.0
 	return maxf(1.0, boss_data.attack_interval / maxf(0.1, _get_attack_interval()))
+
+
+## Where the commander will be in this many seconds if it keeps running as it does; share 0..1 of the
+## way. A dodge is faster than a run and does not count as more than one.
+func lead_commander(cmd: Node3D, seconds: float, share := 1.0) -> Vector3:
+	var run: Variant = cmd.get(&"velocity")
+	if not run is Vector3:
+		return cmd.global_position
+	return cmd.global_position + (run as Vector3).slide(Vector3.UP).limit_length(LEAD_SPEED_MAX) * seconds * share
 
 
 func _combo_forward() -> Vector3:
@@ -902,6 +927,9 @@ func _steers_without_avoidance() -> bool:
 
 
 func _get_boss_melee_point() -> Node3D:
+	var points := get_tree().get_nodes_in_group(&"boss_melee_point")
+	if points.size() > 1:
+		return _nearest_point(points)
 	if _cached_boss_melee_point == null or not is_instance_valid(_cached_boss_melee_point):
 		_cached_boss_melee_point = get_tree().get_first_node_in_group(&"boss_melee_point") as Node3D
 		if _cached_boss_melee_point == null:
@@ -909,6 +937,19 @@ func _get_boss_melee_point() -> Node3D:
 			if root != null:
 				_cached_boss_melee_point = root.find_child("BossMeleePoint", true, false) as Node3D
 	return _cached_boss_melee_point if is_instance_valid(_cached_boss_melee_point) else null
+
+
+## A Fortress reached from several sides has a point on each: the boss takes the one it is nearest to.
+func _nearest_point(points: Array[Node]) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for node in points:
+		var point := node as Node3D
+		var d := global_position.distance_squared_to(point.global_position)
+		if d < best_d:
+			best = point
+			best_d = d
+	return best
 
 
 func _get_attack_point(t: Node3D) -> Vector3:
@@ -1030,7 +1071,13 @@ func _resolve_stuck_tier_3() -> void:
 	if tree != null:
 		var fortress := tree.get_first_node_in_group(&"fortress") as Node3D
 		if fortress != null and not in_hazard_room:
-			if forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
+			var ring := _ring_radius(fortress)
+			var out := (target_hop_pos - fortress.global_position) * Vector3(1.0, 0.0, 1.0)
+			if ring > 0.0 and out.length() < ring + 1.0:
+				# Never over or into a round Fortress: back to the side the boss came from.
+				var side := (global_position - fortress.global_position) * Vector3(1.0, 0.0, 1.0)
+				target_hop_pos = fortress.global_position + side.normalized() * (ring + 1.0)
+			elif ring <= 0.0 and forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
 				target_hop_pos.x = fortress.global_position.x + 1.0
 	var map := nav.get_navigation_map()
 	var land := _closest_point_on_own_layers(map, target_hop_pos) if map.is_valid() else target_hop_pos

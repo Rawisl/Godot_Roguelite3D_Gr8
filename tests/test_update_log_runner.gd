@@ -78,8 +78,8 @@ func _check_dialog() -> void:
 	_press_action(&"ui_right")
 	_check("the right arrow key goes on to the older version", dialog.page == 2)
 	# The arrows follow the dots: "<" (left) is the dot before, ">" (right) the dot after.
-	_check("< is the left button and goes newer", newer.get("points_left") == true and newer.get_index() < older.get_index())
-	_check("> is the right button and goes older", older.get("points_left") == false and older.get_index() > newer.get_index())
+	_check("< is the left button and goes newer", newer.offset_transform_scale.x < 0.0 and newer.get_index() < older.get_index())
+	_check("> is the right button and goes older", not older.offset_transform_enabled and older.get_index() > newer.get_index())
 	var dots: Container = dialog.get_node("%Dots")
 	_check("one dot per version", dots.get_child_count() == 3)
 

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1fm0in6ttafc"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_ring.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/ink_color = null
+shader_parameter/bright_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/share = null
+shader_parameter/clock = null
+shader_parameter/noise_map = ExtResource("2_noise")

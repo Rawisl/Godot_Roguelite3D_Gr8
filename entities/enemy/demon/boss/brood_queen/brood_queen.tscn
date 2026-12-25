@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://d15kas7wketql"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/brood_queen/brood_queen.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/bosses/demon/brood_queen.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/brood_queen_model.tscn" id="4_model"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_guard_ring.tres" id="5_ward"]
+[ext_resource type="Material" path="res://art/materials/brood_queen_prey_ring.tres" id="6_prey"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 1.1
+height = 2.4
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+shelter_material = ExtResource("5_ward")
+prey_material = ExtResource("6_prey")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Body")
+
+[node name="BroodQueenModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Body")

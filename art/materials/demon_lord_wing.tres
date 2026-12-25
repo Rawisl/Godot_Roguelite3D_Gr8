@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dqppxuf15ulh7"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_lord_cloth.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/albedo_color = Color(0.8, 0.62, 0.8, 1)
+shader_parameter/rim_color = Color(0.62, 0.2, 1, 1)
+shader_parameter/rim_strength = 0.6
+shader_parameter/rim_width = 0.35
+shader_parameter/rim_below = 0.15
+shader_parameter/along = Vector3(1, 0, 0)
+shader_parameter/length_of_it = 6.2
+shader_parameter/wave = 0.12
+shader_parameter/waves = Vector2(0.9, 1.1)
+shader_parameter/wave_speed = 2.4

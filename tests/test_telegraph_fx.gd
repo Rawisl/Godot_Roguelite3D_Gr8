@@ -37,6 +37,7 @@ func _ready() -> void:
 
 	await test_ring_placed()
 	await test_melee_shapes_placed()
+	await test_band_leaves_the_middle()
 	await test_ring_fills_on_game_time()
 	await test_ring_fades_and_frees()
 	await test_rings_cleared_after_boss()
@@ -117,6 +118,22 @@ func test_melee_shapes_placed() -> void:
 		"the sector points the way the boss swings")
 	assert_true(stab != null and stab.global_position.distance_to(origin + Vector3.UP * _fx.ring_lift) < 0.001,
 		"the box starts at the boss")
+	await _clear()
+
+
+func test_band_leaves_the_middle() -> void:
+	EventBus.band_telegraph_started.emit(&"stomp", Vector3.ZERO, 2.0, STOMP_RADIUS, WINDUP)
+	EventBus.telegraph_started.emit(&"stomp", Vector3(20, 0, 0), STOMP_RADIUS, WINDUP)
+	await _frames(1)
+	var band := _ring(0)
+	var disc := _ring(1)
+	assert_true(band != null and is_equal_approx(ShaderParams.get_param(band, &"hole"), 2.0)
+		and is_equal_approx(ShaderParams.get_param(band, &"radius"), STOMP_RADIUS),
+		"a band is drawn with its middle clear")
+	assert_true(disc != null and is_zero_approx(ShaderParams.get_param(disc, &"hole")), "a plain ring stays full")
+	EventBus.telegraph_cancelled.emit(&"stomp", Vector3.ZERO)
+	await _frames(1)
+	assert_true(_fx.get_active_count() == 1, "and it is cancelled like any other")
 	await _clear()
 
 

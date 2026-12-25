@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://83keej1yniek"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_eyes.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "dark_eyes"
+render_priority = 20
+shader = ExtResource("1_shader")
+shader_parameter/glow_color = Color(1, 0.08, 0.05, 1)
+shader_parameter/core_color = Color(1, 0.72, 0.5, 1)
+shader_parameter/spread = 0.17
+shader_parameter/tilt = 0.35

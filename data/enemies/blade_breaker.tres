@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://dc03lmohftbef"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 2
+blow_range = 2.8
+blow_size = 3.4
+blow_width = 1.6
+blow_windup = 0.9
+blow_power = 1.7
+id = &"blade_breaker"
+display_name_key = "enemy.blade_breaker"
+base_hp = 140
+base_damage = 11
+attack_interval = 1.6
+attack_range = 1.7
+move_speed = 2.9
+attack_windup = 0.55
+poise = 6
+spawn_cost = 4
+gold_reward = 15
+prestige_reward = 3
+xp_value = 4

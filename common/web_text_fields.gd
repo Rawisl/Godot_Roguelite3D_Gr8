@@ -1,11 +1,14 @@
 class_name WebTextFields
 extends Node
 ## Text fields on a touch screen in a browser. The engine opens the keyboard from its own loop, which
-## iOS refuses (only a touch may open it), and keeps a field it edits wanting the keyboard back after
-## the player shut it by touching elsewhere. So each watched LineEdit gets a see-through <input> of
-## the page laid over it: the touch lands on the page's own box, which opens the keyboard everywhere,
-## and a touch elsewhere lets it go for good. The LineEdit only takes the focus (its lit edge) and is
-## never edited by the engine; what is typed goes into it, and Enter sends its text_submitted.
+## iOS refuses (only a touch may open it). So each watched LineEdit gets a see-through <input> of the
+## page laid over it: the touch lands on the page's own box, which opens the keyboard everywhere, and a
+## touch elsewhere lets it go for good.
+##
+## The LineEdit never gets the engine's focus. A focused LineEdit starts editing, and editing turns on
+## the engine's own text input, which pulls the page's focus to a hidden element ten times a second: the
+## box lost it as soon as it was touched, and the keyboard came back after it was shut. The field only
+## shows what is typed, its lit look and a caret, and Enter sends its text_submitted.
 
 ## The page's boxes take the font size that keeps iOS from zooming in on them.
 const PAGE_FONT_PX := 16
@@ -37,9 +40,7 @@ func watch(fields: Array[LineEdit]) -> void:
 	_canvas = document.getElementById("canvas")
 	for i in fields.size():
 		var edit := fields[i]
-		# The page's box brings the keyboard; the engine must not call it as well.
-		edit.virtual_keyboard_enabled = false
-		edit.focus_entered.connect(_on_field_focused.bind(i))
+		hand_to_page(edit)
 		var input: JavaScriptObject = document.createElement("input")
 		input.type = _type_of(edit)
 		input.autocomplete = "off"
@@ -65,6 +66,42 @@ func watch(fields: Array[LineEdit]) -> void:
 		_last_shown.append(false)
 		_last_type.append(str(input.type))
 		_last_text.append("")
+
+
+## Takes a field out of the engine's reach: neither a touch nor a key can focus it, and so edit it.
+static func hand_to_page(edit: LineEdit) -> void:
+	edit.focus_mode = Control.FOCUS_NONE
+	edit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## The look of the field being typed into: its focus style, as if the engine had focused it, and a caret.
+static func light(edit: LineEdit, on: bool) -> void:
+	if on:
+		edit.add_theme_stylebox_override(&"normal", edit.get_theme_stylebox(&"focus"))
+	else:
+		edit.remove_theme_stylebox_override(&"normal")
+	edit.caret_force_displayed = on
+
+
+## Enter moved on while the keyboard was up: the next box takes it, and the keyboard stays. Called
+## inside the key's own event, so iOS lets it.
+func focus_field(edit: LineEdit) -> void:
+	var index := _fields.find(edit)
+	if index >= 0:
+		_inputs[index].focus()
+
+
+func _set_active(index: int) -> void:
+	if index == _active:
+		return
+	if _active >= 0:
+		light(_fields[_active], false)
+	_active = index
+	if index >= 0:
+		# A button the keys or the code left lit lets go: the typing has moved here.
+		get_viewport().gui_release_focus()
+		_fields[index].caret_column = _fields[index].text.length()
+		light(_fields[index], true)
 
 
 func _listen(input: JavaScriptObject, event: String, handler: Callable) -> void:
@@ -95,6 +132,9 @@ func _process(_delta: float) -> void:
 		var shown := edit.is_visible_in_tree() and edit.editable
 		if shown != _last_shown[i]:
 			_last_shown[i] = shown
+			if not shown and i == _active:
+				input.blur()
+				_set_active(-1)
 			input.style.display = "block" if shown else "none"
 		if not shown:
 			continue
@@ -143,20 +183,15 @@ func _on_typed(_args: Array, index: int) -> void:
 	edit.text_changed.emit(edit.text)
 
 
-## Touched: the field takes the focus; the keyboard is already up.
+## Touched: the field lights up; the keyboard is already up.
 func _on_page_focus(_args: Array, index: int) -> void:
-	_active = index
-	if not _fields[index].has_focus():
-		_fields[index].grab_focus()
+	_set_active(index)
 
 
-## Let go by the page, as a touch elsewhere does: the field lets go too, so nothing asks the keyboard
-## back.
+## Let go by the page, as a touch elsewhere does: the field goes dark.
 func _on_page_blur(_args: Array, index: int) -> void:
 	if _active == index:
-		_active = -1
-	if _fields[index].has_focus():
-		_fields[index].release_focus()
+		_set_active(-1)
 
 
 func _on_key(args: Array, index: int) -> void:
@@ -168,10 +203,3 @@ func _on_key(args: Array, index: int) -> void:
 	# Nothing took the focus on: the form is sent, so the keyboard goes.
 	if _active == index:
 		_inputs[index].blur()
-
-
-## Enter moved the focus on while the keyboard was up: the next box takes it, and the keyboard stays.
-## Still inside the key's own event, so iOS lets it.
-func _on_field_focused(index: int) -> void:
-	if _active >= 0 and _active != index:
-		_inputs[index].focus()

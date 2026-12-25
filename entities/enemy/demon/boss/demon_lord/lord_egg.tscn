@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://cxq4vpeand1wc"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/dragon_egg_model.tscn" id="d"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_ghost.gd" id="s"]
+
+[node name="LordEgg" type="Node3D"]
+script = ExtResource("s")
+
+[node name="Egg" parent="." instance=ExtResource("d")]

@@ -1,0 +1,50 @@
+[gd_resource type="ShaderMaterial" format=4 uid="uid://clp5v4n2dbd37"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_mark.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_floor.png" id="2_ground"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_hub.png" id="4_hub"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_spawn.png" id="5_spawn"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_floor_relief.png" id="6_ground_relief"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_hub_relief.png" id="7_hub_relief"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_spawn_relief.png" id="8_spawn_relief"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_paving.png" id="9_mark"]
+[ext_resource type="Texture2D" path="res://art/textures/dark_point_paving_relief.png" id="10_mark_relief"]
+
+[resource]
+resource_name = "dark_point_paving"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ground = ExtResource("2_ground")
+shader_parameter/ground_size = 21.0
+shader_parameter/ground_dark = Color(0.092, 0.096, 0.088, 1)
+shader_parameter/ground_light = Color(0.335, 0.35, 0.31, 1)
+shader_parameter/hub = ExtResource("4_hub")
+shader_parameter/hub_size = 38.9
+shader_parameter/hub_dark = Color(0.128, 0.132, 0.122, 1)
+shader_parameter/hub_light = Color(0.32, 0.333, 0.297, 1)
+shader_parameter/spawn = ExtResource("5_spawn")
+shader_parameter/spawn_size = 20.0
+shader_parameter/spawn_zones = PackedVector4Array(-3.63, -51.87, 0, 0, 51.87, -3.63, 0, 0, 9.92, 51.04, 0, 0, -51.87, 3.63, 0, 0)
+shader_parameter/spawn_dark = Color(0.085, 0.05, 0.092, 1)
+shader_parameter/spawn_light = Color(0.42, 0.25, 0.42, 1)
+shader_parameter/spawn_vein = Color(0.36, 0.08, 0.385, 1)
+shader_parameter/ash = Color(0.44, 0.455, 0.42, 1)
+shader_parameter/scorch = Color(0.06, 0.062, 0.058, 1)
+shader_parameter/ash_amount = 0.28
+shader_parameter/scorch_amount = 0.4
+shader_parameter/patch_size = 60.0
+shader_parameter/ground_relief = ExtResource("6_ground_relief")
+shader_parameter/hub_relief = ExtResource("7_hub_relief")
+shader_parameter/spawn_relief = ExtResource("8_spawn_relief")
+shader_parameter/crack_depth = 0.09
+shader_parameter/relief = 0.6
+shader_parameter/crack_shade = 0.06
+shader_parameter/parallax = 1.0
+shader_parameter/mark = ExtResource("9_mark")
+shader_parameter/mark_relief = ExtResource("10_mark_relief")
+shader_parameter/mark_size = Vector2(30, 30)
+shader_parameter/mark_dark = Color(0.108, 0.113, 0.100, 1)
+shader_parameter/mark_light = Color(0.439, 0.455, 0.397, 1)
+shader_parameter/stain = Color(0.15, 0.062, 0.052, 1)
+shader_parameter/depth_share = 1.0
+shader_parameter/crack_fade = 0.92

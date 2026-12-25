@@ -29,7 +29,8 @@ const BULWARK_CUES: Dictionary[StringName, Dictionary] = {
 	&"armor_break": {files = ["armor_break"], db = -3.0},
 	&"death": {files = ["death"], db = -2.0},
 }
-## The cave bosses' armour break (tools/audio/make_break_sfx.py), layered from recordings and sent on
+## The bosses' staged armour breaks (tools/audio/make_break_sfx.py for the cave's,
+## make_campaign_break_sfx.py for the campaign's), layered from recordings and sent on
 ## bulwark_sfx like the rest of what those bosses sound like. A break_charge_ cue is cut by the burst.
 const BREAK_DIR := "res://audio/sfx/boss_break/"
 const BREAK_CUES: Dictionary[StringName, float] = {
@@ -45,6 +46,19 @@ const BREAK_CUES: Dictionary[StringName, float] = {
 	&"break_jailer": -5.0,
 	&"break_shield": -5.0,
 	&"break_priest": -5.0,
+	# The campaign's.
+	&"break_charge_gatebreaker": -8.0,
+	&"break_charge_white_bone": -8.0,
+	&"break_charge_iron_wall": -8.0,
+	&"break_charge_stinger": -8.0,
+	&"break_charge_butcher": -8.0,
+	&"break_charge_night_blade": -8.0,
+	&"break_gatebreaker": -5.0,
+	&"break_white_bone": -5.0,
+	&"break_iron_wall": -5.0,
+	&"break_stinger": -5.0,
+	&"break_butcher": -5.0,
+	&"break_night_blade": -5.0,
 }
 const PITCH_FIT_MIN := 0.85
 const PITCH_FIT_MAX := 1.2
@@ -479,7 +493,8 @@ func _watch_dodge() -> void:
 	if commander == null:
 		_was_dodging = false
 		return
-	var dodging := bool(commander.get(&"is_dodging"))
+	# Compared, not converted: a stand-in without is_dodging gives null, which bool() rejects.
+	var dodging: bool = commander.get(&"is_dodging") == true
 	if dodging and not _was_dodging:
 		var stats: Variant = commander.get(&"stats")
 		var length: float = stats.dodge_iframe if stats != null else 0.3

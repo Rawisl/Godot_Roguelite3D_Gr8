@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dme3ol41p3ot5"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_blade.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+render_priority = 5
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/strands = Vector2(0.55, 0.42)
+shader_parameter/stream = 0.7
+shader_parameter/body = 0.7
+shader_parameter/edge_width = 0.07

@@ -1,7 +1,7 @@
 class_name GravityShot
 extends Node3D
 ## The gravity shell of the Phao Trong Truong card. It flies in an arc like a cannon shell; where it lands
-## it opens a small field for TowerCards.GRAVITY_TIME game seconds that drags the enemies in it to its
+## it opens a small field for the card's field_time that drags the enemies in it to its
 ## middle and deals the shell's damage to each of them in GRAVITY_HITS even parts. It never explodes.
 ## Units in the air are out of reach; bosses and units nothing can push take the damage but stay put.
 
@@ -29,7 +29,10 @@ var _pull_speed := 3.0
 ## Untyped: the tower can be destroyed while its shell is out.
 var _source: Variant = null
 var _age := 0.0
-var _pull_t := 0.0
+## Field time of the next pull step.
+var _next_pull := 0.0
+## Game seconds the field stays open.
+var _field_time := 1.5
 var _hits_done := 0
 var _ball: MeshInstance3D
 var _field: MeshInstance3D
@@ -50,6 +53,7 @@ func setup(from: Vector3, to: Vector3, speed: float, damage: float, mult: float,
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_field_time = TowerCards.gravity_value(&"field_time", 1)
 	EventBus.run_ended.connect(queue_free.unbind(2))
 	global_position = _from
 	var sphere := SphereMesh.new()
@@ -87,13 +91,16 @@ func tick(delta: float) -> void:
 			return
 		_age -= _flight
 		_land()
-	var share := clampf(_age / TowerCards.GRAVITY_TIME, 0.0, 1.0)
+	var share := clampf(_age / _field_time, 0.0, 1.0)
 	_draw(share)
-	_pull_t -= delta
 	var inside := _enemies_inside()
-	if _pull_t <= 0.0:
-		_pull_t = PULL_STEP
-		TimedSkill.pull_towards(inside, global_position, _pull_speed * PULL_STEP, PULL_STEP, PULL_STOP)
+	# Every step that came due, as one slide: a second slide in the same tick would replace the first.
+	var steps := 0
+	while _next_pull <= _age and _next_pull < _field_time:
+		_next_pull += PULL_STEP
+		steps += 1
+	if steps > 0:
+		TimedSkill.pull_towards(inside, global_position, _pull_speed * PULL_STEP * steps, PULL_STEP * steps, PULL_STOP)
 	# One part at the end of each equal slice of the field's time.
 	var due := mini(floori(share * TowerCards.GRAVITY_HITS + 0.001), TowerCards.GRAVITY_HITS)
 	while _hits_done < due:

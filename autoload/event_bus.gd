@@ -36,6 +36,8 @@ signal hazard_fortress_attacked  # Fortress lost HP while the commander is in th
 
 signal enemy_spawned(enemy: Node)
 signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
+signal dark_seals_changed(count: int, per_surge: int)  # DemonRules -> HUD: sacrifices so far; each multiple of per_surge strengthens the running wave
+signal commander_blinded(seconds: float)  # A dark point boss -> BlindVeil: the picture smears for that many game seconds
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
@@ -96,13 +98,20 @@ signal boss_hp_changed(armor_hp: int, core_hp: int, phase: StringName)
 signal boss_phase_changed(phase: StringName)  # ARMORED | TRANSITION | EXPOSED
 signal boss_enraged  # once per boss wave, when boss_timer reaches 0 with the boss still alive
 signal telegraph_started(kind: StringName, position: Vector3, radius: float, duration: float)
-## Wind-up of a boss melee swing: a sector of arc_deg (width 0) or a box width wide,
+## Wind-up of a melee swing (a boss, or any unit swinging at the commander): a sector of arc_deg (width 0) or a box width wide,
 ## reach long, laid from origin along forward, filling until the hit in duration game seconds.
 signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		arc_deg: float, width: float, duration: float)
+## A telegraph_started with a safe middle: only the ground between inner and radius is struck.
+signal band_telegraph_started(kind: StringName, position: Vector3, inner: float, radius: float, duration: float)
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
+## The telegraph of this kind laid at position now starts at new_position, elapsed game seconds into
+## its wind-up: its unit was pushed, or its wind-up held for a moment.
+signal telegraph_updated(kind: StringName, position: Vector3, new_position: Vector3, elapsed: float)
+## The strip or cone of this kind laid at this position turns to forward while its attack still aims.
+signal telegraph_turned(kind: StringName, position: Vector3, forward: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated
@@ -156,6 +165,7 @@ signal camera_frame_changed(frame: StringName)  # FRONTLINE | OVERVIEW | BOSS_IN
 signal camera_view_changed(view: StringName)  # CameraRig -> Commander: TOP_DOWN | THIRD_PERSON, the camera that shows the game
 signal alert_requested(tier: int, key: StringName, params: Dictionary)  # tier 1 | 2 | 3; key = locale key
 signal screen_shake_requested(intensity: float, source: StringName)
+signal camera_kick_requested(push: Vector3)  # heavy boss blows -> CameraRig: metres the view is shoved in the world, it springs back
 signal sfx_requested(sound_id: StringName, position: Vector3, priority: int)
 signal duck_requested(amount_db: float, duration: float)
 signal tutorial_step_completed(step_id: StringName)

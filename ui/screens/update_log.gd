@@ -233,8 +233,9 @@ func _open_section(paper: Button, section: Dictionary, key: String) -> void:
 	%Foot.hide()
 	%Panel.hide()
 	%Detail.show()
+	%DetailBack.show()
 	%DetailScroll.scroll_vertical = 0
-	%DetailBack.grab_focus()
+	%DetailBack.grab_focus(true)
 	if paper.get("unread"):
 		SaveManager.mark_update_section_read(key)
 		paper.set("unread", false)
@@ -249,6 +250,7 @@ func _show_sub_lines(expanded: bool) -> void:
 
 func _return_to_papers() -> void:
 	%Detail.hide()
+	%DetailBack.hide()
 	%Foot.show()
 	%Panel.show()
 	if is_instance_valid(_opened_paper):

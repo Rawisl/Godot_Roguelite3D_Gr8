@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://brrobbtnnmw7f"]
+
+[ext_resource type="Shader" uid="uid://bnbwiidk8nmu" path="res://art/shaders/enemy_move.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_spark_wine"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.95, 0.2, 0.36, 1)
+shader_parameter/edge_color = Color(0.95, 0.2, 0.36, 1)
+shader_parameter/elite_color = Color(0.7, 0.36, 1, 1)
+shader_parameter/elite = null
+shader_parameter/edge_at = 0.0
+shader_parameter/facets = 1.0
+shader_parameter/gap = null
+shader_parameter/head = null
+shader_parameter/tail = null
+shader_parameter/breakup = null
+shader_parameter/seed = null

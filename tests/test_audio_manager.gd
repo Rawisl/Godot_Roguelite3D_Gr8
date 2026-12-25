@@ -68,6 +68,14 @@ func _test_skill_cleanup() -> void:
 	skills._on_app_state_changed(GameState.AppState.MAIN_MENU, GameState.AppState.RUN)
 	_check("run exit cancels delayed skills and rain", not pending.is_valid() and not skills._rain_following and skills._fades.is_empty())
 	_check("no skill audio survives run exit", skills._players.all(func(p): return not p.playing))
+	# A stand-in in the commander group (a demo, a preview) has no is_dodging.
+	var stand_in := Node3D.new()
+	stand_in.add_to_group(&"commander")
+	add_child(stand_in)
+	skills._was_dodging = true
+	skills._watch_dodge()
+	_check("a commander without is_dodging is not dodging", not skills._was_dodging)
+	stand_in.free()
 	skills.free()
 
 

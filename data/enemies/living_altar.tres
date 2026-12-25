@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://dnw2ip7iidhay"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"living_altar"
+display_name_key = "enemy.living_altar"
+base_hp = 320
+base_damage = 0
+attack_interval = 1.2
+move_speed = 0.0
+attack_windup = 0.45
+knockback_immune = true
+agent_radius = 0.8
+ignores_hero = true
+gold_reward = 20
+prestige_reward = 3
+xp_value = 5

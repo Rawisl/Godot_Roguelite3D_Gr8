@@ -286,7 +286,7 @@ def check_gold(run: model.Run) -> list[str]:
 
 
 def check_skills(root: Path) -> list[str]:
-    """Active skills: the rank cooldowns, damage per second of every rank and level, and hit areas."""
+    """Active skills: the rank cooldowns, damage per second of every rank, and hit areas."""
     with closing(openpyxl.load_workbook(root / "balance" / "balance.xlsx", data_only=True)) as book:
         if "target_skills" not in book.sheetnames:
             return []
@@ -302,11 +302,10 @@ def check_skills(root: Path) -> list[str]:
         for high in skill_model.tiers_of(skill):
             rank = skill_model.rank_of(skill, tiers, high)
             name = f"skill {skill} {skill_model.RANKS[rank]}"
-            for level, growth in zip((1, 2, 3), targets["growth"]):
-                want = targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0) * growth
-                got = skill_model.dps(skill, values, level, high, tiers, cooldowns)
-                if abs(got - want) > want * targets["tolerance"]:
-                    errors.append(f"{name} level {level}: {got:.1f} damage per second, target {want:.1f}")
+            want = targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0)
+            got = skill_model.dps(skill, values, 1, high, tiers, cooldowns)
+            if abs(got - want) > want * targets["tolerance"]:
+                errors.append(f"{name}: {got:.1f} damage per second, target {want:.1f}")
             for key, size in skill_model.area(skill, values, 1, high).items():
                 want = skill_model.area_target(skill, key, rank, targets)
                 if abs(size - want) > 1e-3:

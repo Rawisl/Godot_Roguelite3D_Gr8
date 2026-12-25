@@ -27,18 +27,9 @@ const SLOW_SOURCE_FROST_CARD := &"frost_card"
 
 const WOUND_DURATION := 3.0
 const FROST_DURATION := 2.0
-const MARK_DURATION := 5.0
-## Game seconds between two laser shots, at any tower level.
-const LASER_INTERVAL := 2.0
 ## Seconds the cannon turns to its target before the beam leaves.
 const LASER_WINDUP := 0.25
-## Share of its own fire each further cannon adds to an enemy another cannon already burns.
-const LASER_FIRE_SHARE := 0.5
-## How long the laser's fire burns an enemy, and how long the hole it leaves stays.
-const BURN_DURATION := 3.0
-const HOLE_DURATION := 3.0
-## Game seconds the gravity shell's field stays open, and the even parts its damage comes in.
-const GRAVITY_TIME := 1.5
+## The even parts the damage of the gravity shell's field comes in.
 const GRAVITY_HITS := 5
 const _WOUND_DATA := preload("res://data/skills/tower_wound.tres")
 const _FROST_DATA := preload("res://data/skills/tower_frost.tres")
@@ -60,11 +51,18 @@ static func frost_pct(level: int) -> float:
 static func chain_value(key: StringName, level: int) -> float:
 	return _CHAIN_DATA.get_value(key, level)
 
-## Phao Laser at card level 1..3: damage_mult and burn_pct (shares of the tower's damage), hole_radius (metres).
+## Phao Laser at card level 1..3: damage_mult and burn_pct (shares of the tower's damage), hole_radius (metres),
+## interval (game seconds between two shots, at any tower level), fire_duration (how long the fire burns an
+## enemy), hole_duration, fire_share (what each further cannon adds of its own fire to an enemy already burning).
 static func laser_value(key: StringName, level: int) -> float:
 	return _LASER_DATA.get_value(key, level)
 
-## Ten Chi Diem: arrow_damage_cut, fire_rate_bonus, commander_bonus (per arrow) and commander_bonus_max.
+## Phao Laser at the level held now; at level 1 without the card, for a fire that is still out.
+static func laser_now(tree: SceneTree, key: StringName) -> float:
+	return laser_value(key, maxi(1, card_level(tree, LASER)))
+
+## Ten Chi Diem: arrow_damage_cut, fire_rate_bonus, commander_bonus (per arrow), commander_bonus_max
+## and mark_duration (game seconds).
 static func mark_value(key: StringName, level: int) -> float:
 	return _MARK_DATA.get_value(key, level)
 
@@ -72,7 +70,8 @@ static func mark_value(key: StringName, level: int) -> float:
 static func giant_value(key: StringName, level: int) -> float:
 	return _GIANT_DATA.get_value(key, level)
 
-## Phao Trong Truong: interval (seconds), damage_mult (share of the tower's damage), radius (metres), pull_speed.
+## Phao Trong Truong: interval (seconds), damage_mult (share of the tower's damage), radius (metres), pull_speed,
+## field_time (game seconds the field stays open).
 static func gravity_value(key: StringName, level: int) -> float:
 	return _GRAVITY_DATA.get_value(key, level)
 

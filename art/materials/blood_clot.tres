@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bog6qvjj3swcq"]
+
+[ext_resource type="Shader" path="res://art/shaders/blood_clot.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/blood_flow.png" id="t_flow_map"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/lit = 1.25
+shader_parameter/flow_map = ExtResource("t_flow_map")

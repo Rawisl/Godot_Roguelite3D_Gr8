@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://yt117ef4b7v3"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/ward_bearer.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/ward_bearer.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/models/ward_bearer_model.tscn" id="4_model"]
+[ext_resource type="Material" path="res://art/materials/demon_ward_runes.tres" id="5_aura"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_mark.gd" id="9_mark"]
+[ext_resource type="Material" path="res://art/materials/demon_ward.tres" id="7_blow"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/ward.tres" id="8_look"]
+
+[sub_resource type="PlaneMesh" id="Ring"]
+material = ExtResource("5_aura")
+size = Vector2(1, 1)
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+fx_look = ExtResource("8_look")
+blow_material = ExtResource("7_blow")
+
+[node name="WardBearerModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="AuraRing" type="MeshInstance3D" parent="." index="5" groups=["no_hit_flash"]]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+cast_shadow = 0
+mesh = SubResource("Ring")
+script = ExtResource("9_mark")
+look = ExtResource("8_look")

@@ -63,6 +63,9 @@ func _test_commander_charge() -> void:
 	var brute := _spawn_brute(self, Vector3(0.25, 0.0, 0.0))
 	brute.set_physics_process(false)
 	brute.in_hazard_room = true
+	# The commander is in the room too, and the pillars are up.
+	EventBus.hazard_trial_entered.emit(1, [&"brute"])
+	commander.hazard_trial_state.set_hold(false)
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	brute._find_best_target()
 	_check(brute.current_target == commander, "A Brute in Hazard targets the commander")
@@ -94,6 +97,7 @@ func _test_commander_charge() -> void:
 	brute._check_charge_contacts()
 	_check(commander.health.hp == impact_hp, "Repeated contacts respect the shared cooldown")
 	commander._knockback_velocity = Vector3.ZERO
+	brute.rotation.y = -PI * 0.5  # toward the commander
 	brute._execute_melee_strike()
 	var melee_hp: int = commander.health.hp
 	_check(impact_hp - melee_hp == brute.data.base_damage and commander._knockback_velocity.is_zero_approx(),

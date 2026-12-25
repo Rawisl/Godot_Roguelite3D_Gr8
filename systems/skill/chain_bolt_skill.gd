@@ -143,7 +143,7 @@ func _strike_enemy(index: int, enemy: Node3D, kind: Kind, share: float) -> void:
 func _pick_first() -> Node3D:
 	var origin := caster.global_position
 	var reach := value(&"range")
-	var candidates := targets_in_circle(origin, reach)
+	var candidates := Enemy.seen_only(targets_in_circle(origin, reach))
 	var cursor := _cast_aim
 	if cursor.is_finite():
 		var best: Node3D = null
@@ -175,7 +175,7 @@ func _nearest_unstruck(point: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_sq := INF
 	for enemy in targets_in_circle(point, value(&"jump_range")):
-		if _struck.has(enemy):
+		if _struck.has(enemy) or not Enemy.is_seen(enemy):
 			continue
 		var d_sq := _hurt_distance_sq(enemy, point)
 		if d_sq < best_sq:

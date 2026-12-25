@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dcs7r3gge8kil"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_vmp04"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/portal_warden.glb" id="2_xx2o5"]
+
+[node name="PortalWardenModel" type="Node3D" unique_id=404929855]
+script = ExtResource("1_vmp04")
+stride = 3.9
+bob = 0.05
+sway_deg = 3.0
+
+[node name="Parts" parent="." unique_id=1973617698 instance=ExtResource("2_xx2o5")]

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dcygl8mlo4uj0"]
+
+[ext_resource type="Script" path="res://tests/dark_point_ground_lab.gd" id="1_lab"]
+
+[node name="DarkPointGroundLab" type="Node3D"]
+script = ExtResource("1_lab")

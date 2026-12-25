@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://t3o0ni14s0us"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_life_trader_vein.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/inset = 0.14
+shader_parameter/line_width = 0.07
+shader_parameter/wander = 0.03
+shader_parameter/run_way = -1.0
+shader_parameter/run_speed = 7.0
+shader_parameter/pulse_gap = 1.1
+shader_parameter/broken = 0.0

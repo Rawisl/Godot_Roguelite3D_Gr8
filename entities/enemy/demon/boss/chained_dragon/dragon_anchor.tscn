@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://crb87ha5qkp1h"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/models/dragon_anchor_model.tscn" id="m"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/chained_dragon/dragon_tether.gd" id="s"]
+
+[node name="DragonAnchor" type="Node3D"]
+script = ExtResource("s")
+
+[node name="Model" parent="." instance=ExtResource("m")]

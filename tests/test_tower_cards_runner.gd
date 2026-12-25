@@ -45,6 +45,7 @@ func _ready() -> void:
 	await test_laser_hole()
 	await test_laser_fires_add_up()
 	await test_gravity_card()
+	await test_gravity_pull_speed()
 	await test_mark_card()
 	await test_giant_card()
 	await test_giant_volley()
@@ -428,6 +429,30 @@ func test_gravity_card() -> void:
 		node.free()
 
 
+## The enemy and the field are stepped by hand at the tick length of each game speed.
+func test_gravity_pull_speed() -> void:
+	print("\n[GROUP 10d] The gravity field pulls at the speed in the data at x1, x2 and x3")
+	var pull := TowerCards.gravity_value(&"pull_speed", 1)
+	for speed: int in [1, 2, 3]:
+		var e := _grunt(Vector3(8.0, 0, 0), "Pulled%d" % speed)
+		await _frames()
+		var shot := GravityShot.new()
+		shot.setup(Vector3.ZERO, Vector3.ZERO, 100.0, 1.0, 1.0, 20.0, pull, null)
+		add_child(shot)
+		shot.set_physics_process(false)
+		while not shot.landed:
+			shot.tick(0.01)
+		var from := e.global_position.x
+		var delta := speed / 60.0
+		for i in roundi(1.0 / delta):
+			shot.tick(delta)
+			e._tick_sword_nudge(delta)
+		var moved := from - e.global_position.x
+		assert_true(absf(moved - pull) <= pull * 0.1, "x%d: %.2f m in 1 s of %.1f" % [speed, moved, pull])
+		shot.free()
+		e.free()
+
+
 func test_laser_fires_add_up() -> void:
 	print("\n[GROUP 10b] The fires of several cannons add up, each further one at half")
 	var e := _grunt(Vector3.ZERO, "Burnt")
@@ -449,6 +474,16 @@ func test_laser_fires_add_up() -> void:
 	assert_true(e.burn_timer == 0.0 and e._laser_fires.is_empty(), "then the fire is out")
 	e.apply_burn(900.0, 3.0, Enums.DamageType.PHYSICAL)
 	assert_true(not LaserHole.ignite(e, 30.0, 1.0, a) and is_equal_approx(e.burn_per_tick, 300.0), "a stronger fire of another kind stays")
+	e.burn_timer = 0.0
+	e._laser_fires.clear()
+	LaserHole.ignite(e, 48.0, 1.0, a)
+	assert_true(not e.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL) and is_equal_approx(e.burn_per_tick, 16.0) and e.burn_typeless,
+			"a weak Burn sword does not put out a stronger laser fire (%s)" % e.burn_per_tick)
+	assert_true(e.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL, null, 10.0) and not e.burn_typeless,
+			"a sword fire that is stronger with its multiplier takes over")
+	e.hold_effect_ward(1.0)
+	assert_true(e.burn_timer == 0.0 and e._laser_fires.is_empty() and not LaserHole.ignite(e, 48.0, 1.0, a)
+			and not e.apply_commander_mark(0.3, 1.2, 5.0), "a ward keeps the laser fire and the mark off")
 	await _frames()
 	for node: Node in [e, a, b, c]:
 		node.free()

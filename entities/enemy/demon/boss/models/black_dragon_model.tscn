@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://ow5aphandxx3"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/black_dragon/black_dragon_model.gd" id="1_40mta"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/black_dragon.glb" id="2_parts"]
+
+[node name="BlackDragonModel" type="Node3D" unique_id=1768233520]
+script = ExtResource("1_40mta")
+step_height = 0.35
+tail_sway_deg = 9.0
+
+[node name="Parts" parent="." unique_id=820252959 instance=ExtResource("2_parts")]

@@ -21,7 +21,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var center := size * 0.5
-	var active := is_hovered() or has_focus()
+	var active := is_hovered() or has_focus(true)
 	var radius := minf(size.x, size.y) * 0.39
 	draw_circle(center + Vector2(1, 3), radius + 2, drop_shadow, true, -1, true)
 	draw_circle(center, radius, rim_active if active else rim_idle, true, -1, true)

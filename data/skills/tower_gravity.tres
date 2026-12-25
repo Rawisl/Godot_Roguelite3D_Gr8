@@ -17,6 +17,7 @@ max_level_override = 1
 tower_type = &"cannon"
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage_mult": PackedFloat32Array(1),
+&"field_time": PackedFloat32Array(1.5),
 &"interval": PackedFloat32Array(5),
 &"pull_speed": PackedFloat32Array(3),
 &"radius": PackedFloat32Array(2.5)

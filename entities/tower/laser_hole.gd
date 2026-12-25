@@ -1,7 +1,6 @@
 class_name LaserHole
 extends Node3D
-## The hole a cannon's laser (Phao Laser card) burns into the ground. For TowerCards.HOLE_DURATION game
-## seconds it sets every enemy standing in it on fire, then frees itself. The hole deals no damage of
+## The hole a cannon's laser (Phao Laser card) burns into the ground. For the card's hole_duration it sets every enemy standing in it on fire, then frees itself. The hole deals no damage of
 ## its own: all of it is the burn, which a new touch of the same cannon
 ## refreshes; the fires of several cannons add up as Enemy.apply_laser_fire says. Units in the air pass.
 
@@ -20,6 +19,7 @@ var source: Variant = null
 ## The cannon that burnt the hole, kept after it falls so its fire never counts twice.
 var _cannon_id := 0
 var _age := 0.0
+var _duration := 3.0
 var _check_t := 0.0
 var _mesh: MeshInstance3D
 
@@ -38,11 +38,13 @@ func setup(p_radius: float, total: float, mult: float, tower: Tower) -> void:
 static func ignite(e: Enemy, total: float, mult: float, tower: Node, cannon_id := 0) -> bool:
 	if tower != null:
 		cannon_id = tower.get_instance_id()
-	return e.apply_laser_fire(total * mult / TowerCards.BURN_DURATION, TowerCards.BURN_DURATION, cannon_id, tower)
+	var duration := TowerCards.laser_now(e.get_tree(), &"fire_duration")
+	return e.apply_laser_fire(total * mult / duration, duration, cannon_id, tower)
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_duration = TowerCards.laser_now(get_tree(), &"hole_duration")
 	EventBus.run_ended.connect(queue_free.unbind(2))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * radius * 2.0
@@ -62,11 +64,11 @@ func _physics_process(delta: float) -> void:
 
 func tick(delta: float) -> void:
 	_age += delta
-	if _age >= TowerCards.HOLE_DURATION:
+	if _age >= _duration:
 		queue_free()
 		return
 	ShaderParams.set_param(_mesh, &"game_time", _age)
-	ShaderParams.set_param(_mesh, &"fade", 1.0 - _age / TowerCards.HOLE_DURATION)
+	ShaderParams.set_param(_mesh, &"fade", 1.0 - _age / _duration)
 	_check_t -= delta
 	if _check_t > 0.0:
 		return

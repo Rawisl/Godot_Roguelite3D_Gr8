@@ -19,5 +19,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"arrow_damage_cut": PackedFloat32Array(0.7),
 &"commander_bonus": PackedFloat32Array(0.3),
 &"commander_bonus_max": PackedFloat32Array(1.2),
-&"fire_rate_bonus": PackedFloat32Array(0.2)
+&"fire_rate_bonus": PackedFloat32Array(0.2),
+&"mark_duration": PackedFloat32Array(5)
 })

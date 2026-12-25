@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://j23qlow614v8"]
+
+[ext_resource type="Script" uid="uid://me0r50egeura" path="res://tests/test_enemy_skills_b_runner.gd" id="1_runner"]
+
+[node name="TestEnemySkillsBRunner" type="Node"]
+script = ExtResource("1_runner")

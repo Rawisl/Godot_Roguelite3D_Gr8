@@ -233,6 +233,18 @@ func test_late_commander() -> void:
 	run_state.free()
 
 
+## A damage value of a skill in points, before Sharpness (0.24), Mastery (0.12) and Rampage.
+func _skill_raw(skill_id: StringName, key: StringName, commander: Node) -> float:
+	var data := load("res://data/skills/%s.tres" % skill_id) as SkillData
+	return data.get_value(key, 1) * DamageInfo.skill_base_damage(commander) / 100.0
+
+
+## What a hit of a skill takes off with Sharpness and Mastery (1 + 0.24 + 0.12); the weapon in hand adds its own on top.
+func _skill_points(skill_id: StringName, commander: Node) -> int:
+	var data := load("res://data/skills/%s.tres" % skill_id) as SkillData
+	return DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.36, data.damage_type, commander, Vector3.RIGHT).amount
+
+
 func test_rampage_damage() -> void:
 	print("\n[GROUP 6] Rampage uses the commander's HP when damage lands")
 	var run_state := _new_run_state()
@@ -275,11 +287,11 @@ func test_rampage_damage() -> void:
 	var firebomb := runner.set_skill_level(&"firebomb", 1)
 	before = target.health.hp
 	runner.activate(whirlwind)
-	assert_true(before - target.health.hp == 48, "Whirlwind gets Sharpness, Mastery and Rampage additively")
+	assert_true(absi(before - target.health.hp - _skill_points(&"whirlwind", commander)) <= 1, "Whirlwind gets Sharpness, Mastery and Rampage additively")
 	before = target.health.hp
 	runner.activate(sword_wave)
 	_fly_waves(commander)
-	assert_true(before - target.health.hp == 56, "Sword Wave gets Sharpness, Mastery and Rampage additively")
+	assert_true(absi(before - target.health.hp - _skill_points(&"sword_wave", commander)) <= 1, "Sword Wave gets Sharpness, Mastery and Rampage additively")
 
 	health.hp = 90
 	commander.aim_point = target.global_position
@@ -290,11 +302,12 @@ func test_rampage_damage() -> void:
 		before = target.health.hp
 		health.hp = 30
 		zone.tick(1.0)
-		assert_true(before - target.health.hp == 22, "first Firebomb tick uses HP after casting")
+		var burn := _skill_raw(&"firebomb", &"dps", commander)
+		assert_true(before - target.health.hp == floori(burn * 1.86), "first Firebomb tick uses HP after casting")
 		before = target.health.hp
 		health.hp = 90
 		zone.tick(1.0)
-		assert_true(before - target.health.hp == 16, "second Firebomb tick reads the new HP and carries fractional damage")
+		assert_true(before - target.health.hp == floori(burn * 1.86 + burn * 1.36) - floori(burn * 1.86), "second Firebomb tick reads the new HP and carries fractional damage")
 		zone.free()
 
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b7qgs2uesei5x"]
+
+[resource]
+resource_name = "brood_queen_ward_mote"
+shading_mode = 0
+albedo_color = Color(0.502, 0.892, 0.78, 1)

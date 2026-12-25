@@ -212,6 +212,8 @@ locale/fallback="vi"
 3d_physics/layer_6="proj_enemy"
 3d_physics/layer_7="click"
 3d_physics/layer_9="town_gate"
+3d_physics/layer_10="light_probe"
+3d_physics/layer_11="shot_blocker"
 
 [physics]
 

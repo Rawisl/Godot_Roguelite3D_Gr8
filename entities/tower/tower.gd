@@ -19,6 +19,12 @@ signal giant_struck(pos: Vector3, size: float)
 ## Melee attackers walk this close to their attack position before swinging (read by Enemy),
 ## so a unit does not stop short and block the way to the positions next to it.
 const MELEE_ARRIVE_DISTANCE := 0.6
+## Physics layer of the rocks that stop a shot; levels that have any put them on it.
+const SHOT_BLOCKER_LAYER := 1 << 10
+## Height above a unit's feet a shot must have a clear way to.
+const SHOT_CHEST_HEIGHT := 1.0
+## How far under a tower the rock it stands on is looked for.
+const FOOTING_DEPTH := 3.0
 
 @export var data: TowerData
 var level: int = 1
@@ -38,6 +44,15 @@ var laser_level: int = 0
 var giant_mult: float = 0.0
 
 var _lv: TowerLevelData
+## The tower's own light on a dark map, null on any other: it only shoots what stands in it.
+var _light: LightZone = null
+var _shots_can_be_blocked := false
+## The rock under the tower: it looks out over that one. Filled by the first shot it checks.
+var _footing: Array[RID] = []
+var _footing_known := false
+## How far the next shot goes, in metres: the range of the level, longer for a giant arrow, never past
+## the tower's light on a dark map.
+var _range := 0.0
 var _scan_t: float = 0.0
 var _cooldown: float = 0.0
 ## time left before shot leave; negative when no shot pending.
@@ -84,6 +99,11 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	apply_level(level)
+	var darkness := DarknessRule.find(get_tree())
+	if darkness != null:
+		_light = darkness.light_tower(self)
+		health.died.connect(_put_light_out)
+	_shots_can_be_blocked = get_tree().has_group(&"shot_blocker")
 	# A destroyed tower frees every attacker's slot before the Slot turns RUINED.
 	health.died.connect(melee_slots.release_all)
 	# A ruined tower loses its effects; connected before destroyed, which the Slot reacts to.
@@ -131,10 +151,6 @@ func get_fire_rate_mult() -> float:
 		slow = maxf(slow, status.strength(id))
 	return 1.0 - slow
 
-## Range of the tower at its level, in metres.
-func get_attack_range() -> float:
-	return _lv.attack_range if _lv != null else 0.0
-
 func _is_fire_slowed() -> bool:
 	for id: StringName in FIRE_SLOWS:
 		if status.has(id):
@@ -160,6 +176,14 @@ func heal_for_prep(pct: float) -> void:
 	if amount > 0:
 		health.heal(amount)
 
+func _put_light_out() -> void:
+	if is_instance_valid(_light):
+		_light.put_out()
+
+## Metres the tower reaches at its level, after the limit of a dark map.
+func get_attack_range() -> float:
+	return DarknessRule.cap_range(get_tree(), _lv.attack_range) if _lv != null else 0.0
+
 func apply_level(new_level: int) -> void:
 	level = new_level
 	_lv = data.levels[level - 1]
@@ -167,7 +191,7 @@ func apply_level(new_level: int) -> void:
 	health.hp = _lv.max_hp
 	# Direct writes skip HealthComponent's signal; the health bar needs the new max.
 	health.hp_changed.emit(health.hp, health.max_hp)
-	(range_shape.shape as CylinderShape3D).radius = _reach()
+	_refresh_range()
 	_apply_model_tier()
 
 
@@ -359,11 +383,11 @@ func _refresh_giant() -> void:
 	var reach_mult := TowerCards.giant_value(&"range_mult", card) if ready else 1.0
 	if reach_mult != _reach_mult:
 		_reach_mult = reach_mult
-		(range_shape.shape as CylinderShape3D).radius = _reach()
+		_refresh_range()
 
-## How far the next shot goes, in metres.
-func _reach() -> float:
-	return _lv.attack_range * _reach_mult
+func _refresh_range() -> void:
+	_range = DarknessRule.cap_range(get_tree(), _lv.attack_range * _reach_mult)
+	(range_shape.shape as CylinderShape3D).radius = _range
 
 ## Seconds between two shots.
 func _shot_gap() -> float:
@@ -382,15 +406,19 @@ func _pick_toughest() -> Enemy:
 	var best_d2 := 0.0
 	var saw_immune := false
 	for node in get_tree().get_nodes_in_group(&"enemy"):
-		var d2 := _target_distance_sq(node)
+		var d2 := _reach_distance_sq(node)
+		var e := node as Enemy
 		if d2 == IMMUNE:
-			saw_immune = true
+			saw_immune = saw_immune or not (_shots_can_be_blocked and _is_shot_blocked(e))
 		if d2 < 0.0:
 			continue
-		var e := node as Enemy
-		if best == null or e.health.hp > best.health.hp or (e.health.hp == best.health.hp and d2 < best_d2):
-			best = e
-			best_d2 = d2
+		if best != null and (e.health.hp < best.health.hp or (e.health.hp == best.health.hp and d2 >= best_d2)):
+			continue
+		# Last, since it costs a ray.
+		if _shots_can_be_blocked and _is_shot_blocked(e):
+			continue
+		best = e
+		best_d2 = d2
 	_set_immune_blocked(best == null and saw_immune)
 	return best
 
@@ -416,16 +444,20 @@ func _enemies_in_range() -> Array[Enemy]:
 	return result
 
 func _consider(e: Enemy, picker: _TargetPicker) -> void:
-	var d2 := _target_distance_sq(e)
+	var d2 := _reach_distance_sq(e)
 	if d2 == IMMUNE:
-		picker.saw_immune = true
+		picker.saw_immune = picker.saw_immune or not (_shots_can_be_blocked and _is_shot_blocked(e))
 	if d2 < 0.0:
 		return
 	var s := _score(e, d2)
-	if picker.best == null or _is_better(s, d2, e, picker.best_score, picker.best_d2, picker.best):
-		picker.best = e
-		picker.best_score = s
-		picker.best_d2 = d2
+	if picker.best != null and not _is_better(s, d2, e, picker.best_score, picker.best_d2, picker.best):
+		return
+	# Last, since it costs a ray: only for one that would be shot.
+	if _shots_can_be_blocked and _is_shot_blocked(e):
+		return
+	picker.best = e
+	picker.best_score = s
+	picker.best_d2 = d2
 
 class _TargetPicker:
 	var best: Enemy = null
@@ -448,6 +480,13 @@ func _is_valid_target(obj) -> bool:
 ## Flat distance squared to obj when it is a valid target, IMMUNE when only its
 ## resistance rules it out, -1 when it is not valid for any other reason.
 func _target_distance_sq(obj) -> float:
+	var d2 := _reach_distance_sq(obj)
+	if d2 != -1.0 and _shots_can_be_blocked and _is_shot_blocked(obj as Enemy):
+		return -1.0
+	return d2
+
+## The same without looking for a rock in the way, which costs a ray.
+func _reach_distance_sq(obj) -> float:
 	if ( obj == null 
 		or not is_instance_valid(obj) 
 		or not obj is Enemy):
@@ -470,14 +509,35 @@ func _target_distance_sq(obj) -> float:
 			return -1.0
 		if not flying and not data.targets_ground:
 			return -1.0
-		if d2 > _reach() * _reach():
+		if d2 > _range * _range:
 			return -1.0
 		# Inside the minimum range: too close to hit.
 		if d2 < data.min_range * data.min_range:
 			return -1.0
+	# On a dark map no shot, the laser included, leaves the tower's own light.
+	if is_instance_valid(_light) and not _light.holds(e):
+		return -1.0
 	if e.has_method(&"get_untyped_resist") and e.get_untyped_resist() <= 0.0:
 		return IMMUNE
 	return d2
+
+## True when a rock stands between the muzzle and the middle of the unit's body.
+func _is_shot_blocked(e: Enemy) -> bool:
+	var chest := e.global_position + Vector3.UP * SHOT_CHEST_HEIGHT
+	var ray := PhysicsRayQueryParameters3D.create(_shot_origin(), chest, SHOT_BLOCKER_LAYER, _get_footing())
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _get_footing() -> Array[RID]:
+	if _footing_known:
+		return _footing
+	_footing_known = true
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * FOOTING_DEPTH,
+			SHOT_BLOCKER_LAYER)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		_footing.append(hit.rid)
+	return _footing
+
 
 ## Higher score wins, then closer to the tower, then smaller entity id.
 func _is_better(sa: float, da: float, a: Enemy, sb: float, db: float, b: Enemy) -> bool:
@@ -505,7 +565,7 @@ func _get_pool() -> ProjectilePool:
 
 func _start_shot() -> void:
 	if laser_level > 0:
-		_cooldown = TowerCards.LASER_INTERVAL
+		_cooldown = TowerCards.laser_value(&"interval", laser_level)
 	else:
 		var pool := _get_pool()
 		if pool == null:
@@ -607,7 +667,7 @@ func _fire_laser(e: Enemy) -> void:
 
 ## Seconds between two shots, shells or laser.
 func _shot_wait() -> float:
-	return TowerCards.LASER_INTERVAL if laser_level > 0 else _shot_gap()
+	return TowerCards.laser_value(&"interval", laser_level) if laser_level > 0 else _shot_gap()
 
 ## Phao Trong Truong: when one is due, a gravity shell leaves instead of this shell or laser. False when
 ## the tower shoots as usual: no card, not due yet, or nobody on the ground within the shells' range.
@@ -645,7 +705,11 @@ func _pick_crowded(radius: float) -> Enemy:
 				or (e.data != null and e.data.is_flying):
 			continue
 		var d2 := _flat_distance_sq(e)
-		if d2 <= _lv.attack_range * _lv.attack_range and d2 >= data.min_range * data.min_range:
+		if d2 > _range * _range or d2 < data.min_range * data.min_range:
+			continue
+		if is_instance_valid(_light) and not _light.holds(e):
+			continue
+		if not (_shots_can_be_blocked and _is_shot_blocked(e)):
 			near.append(e)
 	var best: Enemy = null
 	var best_count := -1

@@ -450,10 +450,19 @@ func test_collection_upgrade() -> void:
 	await get_tree().process_frame
 
 
+## A saved deck of the least size, with only the least of rank C: the starter cards without two of rank C.
+func _save_smallest_deck(meta: Dictionary) -> void:
+	var deck: Array[StringName] = SkillCollection.CONFIG.starter_cards.duplicate()
+	deck.erase(&"fox_fire:C")
+	deck.erase(&"wind_step:C")
+	SkillCollection.set_pool(meta, deck)
+
+
 func test_pool_moves() -> void:
 	print("\n[GROUP 4] The deck is a draft: cards move freely up to 24, Apply checks 20 to 24 and saves")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
+	_save_smallest_deck(meta)
 	var screen := await _open_screen()
 	assert_true(screen._deck_views.size() == 20 and screen._deck_grid.get_child_count() == 24, "20 cards in a deck of 24 places")
 	assert_true(screen._shelf_views.size() == 22, "the other 22 cards are on the shelf")
@@ -471,7 +480,7 @@ func test_pool_moves() -> void:
 	screen._on_shelf_pressed(&"whirlwind:C")
 	assert_true(screen.deck_card(&"whirlwind:C") != null and not screen.is_changed(), "back on the deck: nothing is changed again")
 	SkillCollection.unlock(meta, &"phantom_echo:S")
-	SkillCollection.unlock(meta, &"fox_fire:C")
+	SkillCollection.add_to_pool(meta, &"fox_fire:C")
 	screen.reload()
 	assert_true(screen._deck_views.size() == 22, "unlocked cards fill places of the deck")
 	screen._on_deck_pressed(&"fox_fire:C")
@@ -488,7 +497,6 @@ func test_pool_moves() -> void:
 			and _repo.writes == writes_before + 1, "Apply refuses 20 cards with 4 of C and names the tier")
 	screen._on_shelf_pressed(&"whirlwind:C")
 	assert_true(not screen.is_changed() and not screen.tier_chip_short(RewardConfig.Tier.C), "back to the saved deck")
-	SkillCollection.unlock(meta, &"wind_step:C")
 	SkillCollection.unlock(meta, &"torrent:B")
 	SkillCollection.unlock(meta, &"mirror_fox:B")
 	screen.reload()
@@ -525,9 +533,12 @@ func test_auto_pick() -> void:
 	var writes_before := _repo.writes
 	screen._auto_button.pressed.emit()
 	assert_true(screen._draft == SkillCollection.auto_pool(meta) and screen._deck_views.size() == 24, "the draft is the picked deck of 24")
-	assert_true(SkillCollection.get_pool(meta).size() == 20 and _repo.writes == writes_before and screen.is_changed(), "nothing is saved before Apply")
-	assert_true(not screen._message_label.text.is_empty(), "a line says the deck was picked")
+	assert_true(SkillCollection.get_pool(meta) == SkillCollection.CONFIG.starter_cards and _repo.writes == writes_before and screen.is_changed(), "nothing is saved before Apply")
+	assert_true(screen._message_label.text == tr(&"pool.msg.auto") and not screen._apply_button.disabled, "a line says to apply, and Apply is on")
 	assert_true(screen.apply() and SkillCollection.get_pool(meta) == SkillCollection.auto_pool(meta), "Apply saves the picked deck")
+	screen._auto_button.pressed.emit()
+	assert_true(screen._apply_button.disabled and screen._message_label.text.contains(str(SkillCollection.owned_cards(meta).size()))
+			and screen._message_label.text != tr(&"pool.msg.auto"), "the same deck again: nothing to apply, and the line says so")
 	screen.queue_free()
 	await get_tree().process_frame
 
@@ -536,6 +547,7 @@ func test_close_asks_to_save() -> void:
 	print("\n[GROUP 4B] Closing with edits asks to save; the answer Save runs the Apply check")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
+	_save_smallest_deck(meta)
 	var screen := await _open_screen()
 	var closed_count: Array[int] = [0]
 	screen.closed.connect(func() -> void: closed_count[0] += 1)

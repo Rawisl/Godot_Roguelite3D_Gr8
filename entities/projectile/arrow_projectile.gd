@@ -108,7 +108,7 @@ func _apply_mark(e: Enemy, info: DamageInfo) -> void:
 		return
 	var card := TowerCards.card_level(get_tree(), TowerCards.MARK)
 	if card > 0 and is_instance_valid(e) and e.apply_commander_mark(TowerCards.mark_value(&"commander_bonus", card),
-			TowerCards.mark_value(&"commander_bonus_max", card), TowerCards.MARK_DURATION):
+			TowerCards.mark_value(&"commander_bonus_max", card), TowerCards.mark_value(&"mark_duration", card)):
 		(source as Tower).enemy_marked.emit(e)
 
 func _aim_point(n: Node3D) -> Vector3:

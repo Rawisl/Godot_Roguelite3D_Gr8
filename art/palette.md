@@ -160,6 +160,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 |---|---|---|
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
+| danger_swing | `#FF2D2D` viền 55%, nền 16% alpha | Hình quạt báo đòn chém thường của quân địch nhắm vào chỉ huy, khi thời gian vung dưới 0.6 s. Nhạt hơn `danger` vì có tới 8 quạt chồng nhau quanh chỉ huy; đòn nặng (từ 0.6 s) và đòn boss vẫn dùng `telegraph_ring.tres` (`art/materials/telegraph_swing.tres`) |
 | battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | action_icons | cáo chỉ huy chụp từ model, viền ngoài `#140B06`; Lướt: bóng mờ `#96E1FA` và `#5ABEEB`, vệt gió `#FFF0CE`; Khiêu khích: vầng nổ tiếng hét `#EC3E22`, lòng `#FFB048` | Icon nút Lướt và Khiêu khích trên PC, điện thoại và lúc hướng dẫn tặng chiêu | `art/icons/dash_icon.png`, `art/icons/battle_cry_icon.png` |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
@@ -354,7 +355,7 @@ Material một màu còn dùng:
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| dmg_normal | `#FFFFFF` | Sát thương thường |
+| dmg_normal | `#FFFFFF` → `#FFD64A` → `#FF8A1F` → `#FF3B1F` | Sát thương lên quân, đổi dần theo tổng đã gộp. Màu ở `art/materials/damage_number_ramp.tres`; sàn là một đòn đánh thường của Chỉ huy, đỏ hẳn ở 1600% đòn đó; trần, cỡ, độ phình và khoảng cách gộp là `@export` trong `art/vfx/damage_number_layer.gd` |
 | dmg_resist | `#A0A0A0` | RESIST, IMMUNE |
 | dmg_player | `#FF4A4A` | Chỉ huy nhận sát thương |
 | heal | `#5BE37A` | Hồi máu |
@@ -486,7 +487,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_roll_eye | `#FF2A2A` (alpha 0,45, cộng sáng) | Mắt sáng đỏ khi boss cuộn lại (`boss_roll_eye_glow.tres`), không viền |
 | boss_roll_eye_halo | `#FF8C1F` (alpha 0,8, cộng sáng) | Quầng cam sáng sau mỗi mắt khi boss gầm, luôn quay về camera, hiện xuyên đầu để thấy được ở camera game (`boss_roll_eye_halo.tres`, chỉnh `falloff` cho độ mềm, kích thước ở `Halo` trong `centipede_fx.tscn`) |
 | boss_roll_eye_spark | `#8C0005` | Hạt đỏ đậm bay ra từ mắt khi mắt sáng (`boss_roll_eye_particle.tres`) |
-| boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền |
+| boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền. Hiện không dùng: lệch màu với các ngoại hình mới |
 | commander_dodge_lines | `#FFFFFF` (alpha 0,8, cùng `boss_roll_speed_lines.tres`) | Nét tốc độ sau lưng chỉ huy từ chân tới đầu khi dodge hồi chiêu (`dodge_trail.gd`) |
 | commander_foot_dust | `#ECD5A7` (`env_dirt` sáng hơn để nổi trên nền đất, alpha 0,8) | Bụi nhẹ dưới chân chỉ huy khi di chuyển (`foot_dust.gd`, `dust_color`) |
 | boss_roll_line | `#FFFFFF` (alpha 0,8) | Nét tốc độ phía sau boss khi lăn (`boss_roll_speed_lines.tres`), không viền |
@@ -596,21 +597,12 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `pause_board_art.gd` | CHAIN_LINK | #756E63 | Iron body of the hanging chain |
 | `pause_board_art.gd` | CHAIN_SHINE | #B8AFA1 | Light glint on the lower chain links |
 | `pause_board_art.gd` | BORE_SHINE | #8B7963 | Lit lower edge of the chain hole |
-| `pause_board_art.gd` | PLANK_SIDE | #39291F | Dark side face of a plaque plank |
-| `pause_board_art.gd` | PLANK_GRAIN_TINT | #AD8763, độ đục 0,26 | Tint over the wood grain texture on a plaque face |
-| `pause_board_art.gd` | FIBRE_LIGHT | #D19C61, độ đục 0,33 | Pale splintered fibres at the plank tip |
-| `pause_board_art.gd` | FIBRE_DARK | #2E1C12, độ đục 0,65 | Dark crack line beside the splintered fibres |
-| `pause_board_art.gd` | RIM_FOCUSED | #EDC083 | Plaque rim while the button has focus |
-| `pause_board_art.gd` | RIM_IDLE | #977B5C | Plaque rim while the button is idle |
-| `pause_board_art.gd` | NAIL_SLOT | #382D26 | Slot line on the plaque nail heads |
-| `pause_board_art.gd` | GOUGE_SHADOW | #29180B, độ đục 0,28 | Shadow inside knife gouges on the wood |
-| `pause_board_art.gd` | GOUGE_RIDGE | #F5C282, độ đục 0,23 | Lit ridge along knife gouges |
-| `pause_board_art.gd` | SCRATCH_DARK | #1F140D, độ đục 0,30 | Dark weathering scratches |
-| `pause_board_art.gd` | SCRATCH_LIGHT | #E8C291, độ đục 0,36 | Pale edge of weathering scratches |
-| `pause_board_art.gd` | CRACK_LINE | #2E1C12, độ đục 0,31 | Thin weathering cracks along the grain |
-| `pause_board_art.gd` | RIVET_SHADOW | #33251D | Drop shadow under a rivet |
-| `pause_board_art.gd` | RIVET_HEAD | #95714B | Brass rivet head |
-| `pause_board_art.gd` | RIVET_SHINE | #D0AB76 | Lit top edge of a rivet |
+| `pause_board_art.gd` | PLANK_SIDE | #1D110A | Dark side face of a plaque plank |
+| `pause_board_art.gd` | INK | #120A06 | Gaps, outlines and shaded edges of a plank |
+| `pause_board_art.gd` | EDGE_LIGHT | #FFE6C4 | Plank edges towards the light |
+| `pause_board_art.gd` | LAMP | #FFC56B | Light behind the chosen plank |
+| `pause_plank_button.gd` | wood / wood_lit | #C7BDB3 / sáng 125% | Wood of a plank at rest and when chosen |
+| `pause_plank_button.gd` | metal / metal_lit | #867E76 / #D9A548 | Iron bands at rest and when chosen |
 | `pause_plank_button.gd` | play_ink | #FFF6CF | Caption colour on the play plank |
 | `pause_plank_button.gd` | caption_ink | #FFFDF6 | Caption colour on the other planks |
 | `pause_plank_button.gd` | stamp_ink | #211810 | Burnt-in symbol stamp |
@@ -632,7 +624,9 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `update_log_paper.gd` | pin_head | #CEB37D | Brass head of the pin |
 | `update_log_paper.gd` | unread_badge | #BD3133 | Red unread badge |
 | `update_log_notices.gd` | ink | #4D3428 | Ink for notice headings, portraits and route lines |
-| `update_log_notices.gd` | board_frame | #513724 | Frame around the notice board |
+| `update_log_notices.gd` | plank_tint | #807369 | Colour over the rough planks of the board |
+| `update_log_notices.gd` | plank_gap | #120A06 | Dark gaps between the planks |
+| `update_log_notices.gd` | rivet | #615A53 | Iron rivets at both ends of each plank |
 | `update_log_notices.gd` | paper_shadow | #301E16, độ đục 0,67 | Shadow under each notice |
 | `update_log_notices.gd` | wanted_paper | #D9B985 | Wanted poster paper and its tape strips |
 | `update_log_notices.gd` | patrol_paper | #E3CDA5 | Patrol notice paper |
@@ -691,12 +685,6 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `shop_mystery_traveller.gd` | cloak_fold | #2D272A | Fold line on the cloak |
 | `market_stall_button.gd` | focus_outline | #795018 | Dark outer focus outline |
 | `market_stall_button.gd` | focus_glow | #FFDA60 | Bright inner focus outline |
-| `leaderboard_sign.gd` | plank_frame | #39281D | Dark outer frame of the sign |
-| `leaderboard_sign.gd` | plank_trim | #AB8353 | Inner trim line of the sign |
-| `leaderboard_sign.gd` | chain_shadow | #2E2928 | Dark band behind the hanging chain |
-| `leaderboard_sign.gd` | chain_link | #ACA191 | Hanging chain links |
-| `leaderboard_sign.gd` | nail_shadow | #47382B | Dark base of the nails |
-| `leaderboard_sign.gd` | nail_head | #C4A374 | Nail heads |
 | `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
 | `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
 | `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |
@@ -1025,12 +1013,17 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | wood_field | hốc `#0E0906` xuống `#20140C`, viền sắt `#867E76`; đang nhập: viền và con trỏ `#FFC45C` | Ô nhập và nút hình (đóng, quay lại, mắt) của bảng đăng nhập | `ui/screens/wood_theme_vi.tres` (`ChestField`, `ChestFieldEye`, `ChestIcon`, `ChestEye`) |
 | wood_stall_row | mặt gỗ nhân `#6B625C`, viền sắt; rê chuột: gỗ `#8F8278`, viền `#FFC45C`; ô hình viền đồng `#B48642`; phím `#EDDAB3` viền `#8A7354`; thiếu tiền `#FF9B8B` | Một dòng hàng hoặc vũ khí ở cửa hàng và lò rèn | `ui/hud/parts/town_stall_row.tscn` |
 | wood_buy | ván sáng đai đồng `#B48642`, chữ `#FFF3D6`; chưa bấm được: ván xám, chữ `#B8B1A9`, giá thiếu tiền `#FF8A7B` | Nút mua và nút sửa | `ui/hud/parts/wood_stall_button.tscn` |
-| pool_panel | bảng `ChestBoard` lòng tối, tiêu đề `#F0B95A`; ô lọc viền theo màu bậc, đang bật thì tô màu bậc tối đi 60-72% | Khung bộ chọn kỹ năng | `ui/screens/skill_collection_screen.gd` (`heading_color`, `beam`, `panel_margin`) |
+| pool_panel | cả màn hình: khung `ChestFrame`, biển gỗ treo `ChestSign`, thẻ nằm thẳng trên tường đá, không có viền trong; tiêu đề Kho `#F0B95A` viền chữ `#120A06`; ô lọc viền theo màu bậc, đang bật thì tô màu bậc tối đi 60-72% | Màn Bộ thẻ kỹ năng | `ui/screens/skill_collection_screen.tscn`, `skill_collection_screen.gd` (`heading_color`, `heading_outline_color`) |
 | pool_card | mặt gỗ (`art/ui/chest/face.png`) nhân `#5C544F`, viền sắt đập búa 4 px theo màu bậc `TierRing.color(tier)` (chưa có thẻ thì tối đi 50%), viền nút "i" `#A1978D` | Thẻ kỹ năng trong bộ bài và kho | `ui/screens/pool_card.gd` (`wood`, `rim_width`, `info_border`), vẽ bằng `ui/screens/parts/chest_tile.gd` |
 | chest_board | khung là đà gỗ gồ ghề (`beam_lying.png`, `beam_upright.png`) nhân `#B8ADA3`; sắt góc là sắt đập búa (`iron.png`) và xích, màu `#867E76` (cùng sắt với rương, không đổi theo loại rương); lòng bảng `#120B07` xuống `#20140C`, vạch ngăn `#6B4526` | Bảng tỉ lệ và bảng ba nút mở của màn Rương, treo xích nối tiếp dưới nút Quay lại. Không dùng xanh đen ở màn này | `ui/screens/parts/chest_board.gd`, `ui/screens/chest_screen.tscn` (`sign`, `sign_open`, `groove`) |
 | chest_signpost | vật 3D thật trong phòng: ván gỗ của phòng (`mat_wood`) nhân màu để lên hình ra nâu cùng khung `#6B4023`; khung gỗ sậm còn 36% độ sáng, ván tiêu đề 50%; sắt góc `#454B56`, đinh `#868B94`; độ gồ ghề của gỗ và sắt đập búa dùng chung với nút (`art/ui/chest/wood_relief.png`, `iron.png`); khung và sắt tự sáng nhẹ `#6E4A2C`, `#555C68` nhân với vân của chúng; đá vỡ dùng đá sàn (`mat_floor`), khe nứt `#050403`; đèn riêng `#FFEBD1` chỉ rọi biển. Chữ tiêu đề `#FFF6DE`, số thẻ đã có `#FFD766`, cùng viền chữ `#120A05` | Bảng gỗ chứa danh sách thẻ có thể nhận, xoay nhẹ sang trái, cắm từ trên xuống làm vỡ sàn đá khi vào màn Rương | `ui/screens/chest_signpost.gd` (`wood_tint`, `frame_tone`, `title_tone`, `iron_color`, `nail_color`, `frame_glow`, `iron_glow`, `crack_color`, `lamp_color`), `ui/screens/chest_screen.tscn` (`List`) |
 | chest_tab | cùng ván gỗ và đai như `chest_button`: rương thường luôn đai sắt, rương đặc biệt luôn đai đồng, treo xích cùng màu đai; chưa chọn: gỗ còn 60%, đai 70%, chữ 78%; đang chọn: gỗ sáng 115%, ánh `#FFCF5C` ở khe quanh ván và quầng đèn `#FFC56B` quanh biển; số rương còn `#FFCF5C` | Hai ô chọn loại rương phía trên rương | `ui/screens/wood_theme_vi.tres` (`ChestTabSilver`, `ChestTabGold`), `ui/screens/chest_screen.gd` |
 | chest_button | mặt nút là ván gồ ghề nứt mép trên đà gỗ sậm (`art/ui/chest/plank_*.png`, làm từ vân gỗ của phòng `wood_column_face.png`, sáng từ góc trên trái) nhân `#FFF2E6`, nút phụ còn 72%; hai đai sắt đập búa (`band.png`, `nail.png`) theo rương đang chọn: rương thường sắt `#867E76`, rương đặc biệt đồng `#B48642`; rê chuột: gỗ sáng 125%, ánh `#FFCF5C` ở khe; khóa: gỗ ngả xám; viền và khe `#140B06`; chữ `#FFF3D6`, rê chuột `#FFFFFF` (sắt), `#FFE08A` (đồng), viền chữ `#1D100A` | Các nút của màn Rương | `ui/screens/parts/chest_plate.gd`, `ui/screens/wood_theme_vi.tres` (`ChestOpen*`, `ChestPlain*`), `button_metal` của `data/config/chests/*.tres` |
+| wood_title_sign | chữ đá vàng `#FFDB80` xuống `#A8752E` (Cài đặt sáng hơn: `#FFEDB8`, ít nứt hơn), viền chữ `#0F0905`, ván treo xích `ChestSign` | Biển tên dùng chung của Cài đặt, Xếp hạng và Bộ thẻ kỹ năng | `ui/screens/parts/wood_title_sign.tscn` (`stone_light`, `crack_cut`) |
+| wood_back | ván như `chest_button` phụ; rê chuột hoặc chọn bằng bàn phím: gỗ sáng `#FFFFFF` x1,3, đai sắt chuyển đồng `#D9A548`, ánh `#FFCF5C` ở khe và quầng `#FFC56B` thở 1,6 s, nút lớn thêm 5%; chữ `#FFE08A` | Nút Quay lại dùng chung của mọi màn, luôn ở góc dưới trái (cách mép 68 px) | `ui/screens/parts/wood_back_button.tscn` (`lit_wood`, `lit_metal`, `grow`, `breath_time`) |
+| wood_table | bảng `ChestBoard` lòng tối; dòng: mặt gỗ `#5C544F` viền sắt `#615A53` 2 px, dòng của mình gỗ `#A8998C` viền `#FFC45C` 3 px, nhãn Bạn `#FFCF5C`; tiêu đề cột `#F0B95A`, chữ `#F6EAD0` | Bảng xếp hạng | `ui/screens/leaderboard.tscn`, `leaderboard_row.tscn` |
+| wood_lesson_card | khung đà gỗ `#B8ADA3`, sắt góc `#867E76`; rê chuột: gỗ sáng, góc đồng `#D9A548`, lòng `#2B1A0D` xuống `#543317`; khóa: gỗ `#5C5C5E`, sắt `#504B47`; ô hình viền đồng `#B48642` | Thẻ bài học của màn Hướng dẫn | `ui/screens/lesson_card.tscn` |
+| wood_parchment | khung đà gỗ, giấy da `#EDD9B0` xuống `#DEC494` | Nội dung một mục của nhật ký cập nhật; chấm trang đang xem `#FFCF5C`, còn lại `#80694F` | `ui/screens/update_log.tscn` (`parchment`, `StyleBoxFlat_dot_*`) |
 | chest_text | `#FAEDCC` | Chữ trên bảng tối của hai màn trên | `ui/screens/chest_screen.tscn`, `chest_result_card.tscn`, `pool_card.gd`, `skill_detail_panel.gd` (`text_color`, `info_color`) |
 | chest_card_frame | nền `#1D120B`, viền và quầng theo màu bậc `TierRing.color(tier)` | Thẻ vừa mở ra từ rương; bậc cao quầng to hơn | `ui/screens/chest_result_card.gd` (`glow_size`, `glow_per_tier`, `glow_alpha`) |
 | chest_scroll | rãnh `#0E0906`, tay nắm `#8F6633`, đang rê hoặc kéo `#B48642` | Thanh cuộn danh sách thẻ khi mở nhiều rương | `ui/screens/wood_theme_vi.tres` (`ChestScrollBar`) |
@@ -1045,8 +1038,8 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | collection_locked | `#6B6661` | Thẻ chưa mở khóa trong Bộ sưu tập | `ui/screens/pool_card.gd` (`locked_tint`) |
 | pool_counter | thiếu `#E05749`, đủ `#7BD48A`, đầy `#F0A43A` | Số thẻ của bộ bài trên màn Bộ sưu tập (dưới mức tối thiểu, trong khoảng, đủ mức tối đa) | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `count_ok_color`, `count_full_color`) |
 | pool_slot | lòng `#120A06`, viền `#4A3A2C`, ô còn thiếu `#9C3B30` | Ô trống của lưới bộ bài 8 x 3; ô nằm trong mức tối thiểu viền đỏ; số thẻ ở đầu bộ bài đổi màu theo ba mức | `ui/screens/skill_collection_screen.gd` (`slot_color`, `slot_needed_color`, `slot_size`, `deck_columns`, `slide_time` cho thời gian thẻ trượt giữa kho và bộ bài) |
-| pool_tier_chip | ô lõm tối, chữ và viền màu bậc (TierRing); bậc thiếu thì chữ sáng, viền và lòng `#E05749` | Ô số thẻ theo bậc cạnh tiêu đề bộ bài ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `head_gap`) |
-| pool_card_size | thẻ bộ bài 144 x 124, thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/pool_card.gd` (`deck_size`, `shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
+| pool_tier_chip | ô lõm tối, chữ và viền màu bậc (TierRing); bậc thiếu thì chữ sáng, viền và lòng `#E05749` | Ô số thẻ theo bậc bên trái biển tên màn, chữ 28 ("C 5/5"), đỏ khi bậc dưới mức tối thiểu | `ui/screens/skill_collection_screen.gd` (`count_low_color`, `tier_chip_font_size`) |
+| pool_card_size | thẻ bộ bài cao 144, rộng chia đều theo màn hình (ít nhất 144), thẻ trong kho 172 x 206, nút "i" 24 và 34 | Cỡ hai kiểu thẻ; thẻ phóng 1,06 lần và khung sáng lên 1,35 lần khi rê chuột; thẻ không chuyển được thì lắc nghiêng 0,07 rad và nháy đỏ `#FF7366` | `ui/screens/skill_collection_screen.gd` (`slot_size`), `ui/screens/pool_card.gd` (`shelf_size`, `deck_icon`, `shelf_icon`, `hover_scale`, `hover_glow`, `shake_angle`, `refuse_color`, `refuse_time`) |
 | upgrade_ping | `#FFE894` | Nút "i" của thẻ đủ mảnh để nâng cấp: rung nhẹ và tỏa vòng neon vàng nhạt từ viền nút, to dần 1,9 lần rồi mờ, mỗi 1,8 giây một lần | `ui/screens/upgrade_ping.gd` (`ring_color`, `period`, `ring_time`, `ring_grow`, `ring_width`, `glow_width`, `glow_alpha`, `shake_angle`, `shake_turns`, `shake_time`) |
 | pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
 | detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A`; sắt góc là `#867E76` pha 55% màu bậc rồi tối đi 20%, viền các ô `#867E76` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp | `ui/screens/skill_detail_panel.gd` (`rim_color`, `corner_tint`, `value_color`, `gain_color`, `bar_color`, `panel_size`, `clip_size`) |
@@ -1063,3 +1056,222 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
 | survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
 | run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
+
+## Map Điểm hắc ám
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| darkness | tối `#05030B` phủ 56%, mép sáng 1,6 m, tối góc màn hình 0,12 | Lớp tối phủ ngoài các vùng sáng | `art/materials/darkness.tres` (`dark_color`, `edge_m`, `vignette`); bán kính sáng ở `data/config/darkness.tres` |
+| dark_eyes | quầng đỏ `#FF140D`, lõi cam nhạt `#FFB880` | Cặp mắt của quái đứng trong tối, mọi loại như nhau | `art/materials/dark_eyes.tres` (`glow_color`, `core_color`, `spread`, `tilt`); cỡ ở `levels/dark_point/build_dark_point.gd` (`eyes.size`) |
+| dark_silhouette | tím `#8029D9`, đục 85% | Bóng của boss trong tối, trước khi mất dấu | `art/materials/dark_silhouette.tres` (`albedo_color`) |
+| dark_point_barrier | màn `#599EFF`, vạch chân `#BFE6FF` | Kết giới tròn quanh lõi | `art/materials/dark_point_barrier.tres` (`wall_color`, `line_color`) |
+| dark_point_ground | xám lạnh, thấy dưới ánh sáng tím của map; sàn từ `#171816` tới `#55594F`, vùng quanh kết giới `#21221F` tới `#52554C` | Mặt đất phẳng, vết loang và vết nứt chỉ là hình vẽ | `art/materials/dark_point_floor.tres` (`ground_dark`, `ground_light`, `ground_size`); texture `art/textures/dark_point_floor.png` |
+| dark_point_cracks | lòng khe tối 6%, nét nứt trong texture mờ 92%, tro `#70746B`, mảng cháy `#0F100F` | Khe nứt có chiều sâu giả, mảng tro và mảng cháy trên sàn; mặt đất vẫn phẳng | `crack_depth`, `relief`, `crack_shade`, `crack_fade`, `ash`, `scorch`, `ash_amount`, `scorch_amount` ở `art/materials/dark_point_floor.tres` và `dark_point_road.tres` (chỉnh bằng ground lab); depth map `art/textures/dark_point_*_relief.png` |
+| dark_point_marks | đá lát cổ `#1C1D1A` tới `#707465`, rãnh cào `#121311` tới `#5F6358`, máu khô `#26100D` | Vết cào, sàn đá cổ và vệt máu kéo về bệ tế, nằm sát mặt sàn | `mark_dark`, `mark_light`, `stain`, `depth_share` ở `art/materials/dark_point_claws.tres`, `dark_point_paving.tres`, `dark_point_drag.tres` (chỉnh bằng ground lab); vị trí ở `levels/dark_point/build_dark_point.gd` (`CLAWS`, `PAVING`, `DRAGS`) |
+| dark_point_spawn | đất cháy `#160D17` tới `#6B406B`, gân `#5C1462` | Nền vùng spawn của bốn lane | `spawn_dark`, `spawn_light`, `spawn_vein`, `spawn_size` ở `art/materials/dark_point_floor.tres` và `dark_point_road.tres` (chỉnh bằng ground lab); texture `art/textures/dark_point_spawn.png` |
+| dark_point_road | từ `#1A1A18` tới `#52554C`, mép hòa vào màu sàn | Vệt đất xói mòn của lane và vùng đất mòn quanh kết giới, chìm vào sàn khi không có quái | `art/materials/dark_point_road.tres` (`track_dark`, `track_light`, `track_start`, `track_end`; mọi thông số `ground_*`, `hub*`, `spawn*` giữ giống `dark_point_floor.tres`). Chỉnh bằng scene `tests/dark_point_ground_lab.tscn` (F6), nó ghi cả hai file; texture `art/textures/dark_point_lane_track.png`, `dark_point_hub.png` |
+| dark_point_lane_awake | tím `#B60BFF`, rune lúc ngủ `#6B5C85` | Lane có quái: vết nứt phát sáng chạy về kết giới, rune và cột sáng trên cọc đá hai bên | `art/materials/dark_point_lane_glow.tres`, `dark_point_lane_rune.tres`, `dark_point_lane_shaft.tres`; khoảng cách cọc ở `levels/dark_point/lane_guide.gd` |
+| dark_point_stone | đá `#302F34`, mặt trên `#4D4B51`, tro `#65626A`, cột `#2A292F`, đá đẽo `#69656A`, rễ `#29262A`, xương `#7C7468`; tinh thể `#40CFFF`, khe bệ tế `#931A30` | Mọi model của map: màu nằm ở đỉnh mesh, dùng chung một vật liệu | màu từng loại ở file Blender của map; độ sáng chung ở `brightness`, `tint`, `shine` trong `art/materials/dark_point_stone.tres` (`tint` `#FAFFE0` bớt ánh tím) |
+| dark_point_light | nền trời, ánh sáng nền và đèn hướng tím nhạt | Ánh sáng chung của map | `levels/dark_point/build_dark_point.gd` (`_build_look`), chạy lại builder để ghi vào level |
+
+## Quân quỷ của Điểm hắc ám
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| demon_body | da đỏ sẫm `#6B2126`, da tím đen `#332445`, xương `#CCB894`, sắt `#454A59`, đá `#4D4057` | Thân các boss quỷ dựng bằng khối, bệ tế, khung cổng | `art/materials/demon_skin.tres`, `demon_hide.tres`, `demon_bone.tres`, `demon_iron.tres`, `demon_stone.tres` |
+| demon_flesh | da tím xám `#3A3149` tới `#675B73`, xương `#8F8998`, nội tạng `#622339`, màu nằm sẵn ở đỉnh lưới của từng model | Da, xương và nội tạng của 11 quân quỷ, Quỷ xác khổng lồ và 7 boss map 3 | `art/materials/demon_flesh.tres` (`albedo_color` nhuộm hoặc làm tối cả đàn; viền sáng `#B847FF` chỉnh ở `rim_color`, `rim_strength`, `rim_width`, `rim_below`), vân ở `art/textures/demon_flesh.png` |
+| demon_boss_glow | máu `#7C0F27`, vết nứt mai `#B3203F`, trứng nở `#5B4590` | Chậu máu và tim máu của Huyết tế sư, vết nứt của Chúa quỷ ở pha 2, ổ trứng mở của Long hậu | `art/materials/demon_gore.tres`, `demon_crack.tres`, `demon_sac.tres` (`emission_energy_multiplier`) |
+| demon_eye | `#FF315D` | Mắt của các quân quỷ | `art/materials/demon_eye.tres` (`emission_energy_multiplier`) |
+| demon_glow | cam `#FF6B14` (rồng non, trứng, thiên thạch), tím `#B840FF` (cổng, gai), tím lạnh `#9274D6` (thiên thạch, hút năng lượng), đỏ `#F21F40` (hiến tế), xanh ngọc `#4DA88A` (miễn nhiễm), đỏ tím `#6B1238` (dịch tiêu hóa) | Mắt, chi tiết phát sáng và gai bắn lên từ đòn, mỗi màu một nhóm cơ chế | `art/materials/demon_ember.tres`, `demon_void.tres`, `demon_magic.tres`, `demon_blood.tres`, `demon_ward.tres`, `demon_bile.tres` |
+| demon_bile_ring | viền `#9E2457`, nền `#52082B` mờ 18% | Vòng hơi độc quanh Lò lửa sống, hiện cả trong tối | `art/materials/demon_bile_ring.tres` (`rim_color`, `fill_color`, `rim_width`, `tongues`, `speed`) |
+| demon_bile_pool | viền `#B32E66`, nền `#4D0829` mờ 62% | Vũng dịch tiêu hóa hình nón Lò lửa sống phun ra | `art/materials/demon_bile_pool.tres` |
+| demon_gore_ring | viền `#9E1A38`, nền `#59081F` mờ 45% | Vũng máu thịt của Xác chồng, làm chậm chỉ huy | `art/materials/demon_gore_ring.tres` |
+| demon_ward_ring | viền `#73E6BF`, nền mờ 7% | Vòng quanh Chúa quỷ | `art/materials/demon_ward_ring.tres` |
+| demon_altar_ring | viền `#F2264D`, nền mờ 20% | Vòng rune trên bệ tế cố định | `art/materials/demon_altar_ring.tres` |
+| demon_cast_bar | đầy `#F259FF`, nền `#0D0514` | Thanh gồng trên đầu quân quỷ, hiện cả trong tối | `art/materials/demon_cast_bar.tres` (`fill_color`, `back_color`) |
+| demon_spot | `#05000A` đục 88% | Đốm đen quỷ chết để lại | `art/materials/demon_spot.tres` |
+| blind_veil | phủ `#0A0314` 45% | Màn nhòe khi chỉ huy bị mù | `art/materials/blind_veil.tres` (`reach`, `tint`, `dim`) |
+| black_dragon_fire | `#4D0F6B` | Gai lửa đen bật lên khi Xích long ra đòn | `art/materials/black_dragon_fire.tres` |
+| black_dragon_fire_pool | viền `#9E57F2`, nền `#330847` mờ 72% | Vùng cháy lửa đen của Xích long | `art/materials/black_dragon_fire_pool.tres` |
+| black_dragon_ground | mép cháy `#B857FF`, khe lửa `#8C1FB8`, vỏ đá `#21082E` 86% | Đất cháy và dải đất đang bị phun của Hắc long: vỏ đá cháy nứt, mép rách còn đỏ lửa | `art/materials/black_dragon_ground.tres` (`rim_color`, `fire_color`, `fill_color`, `rim_width`, `torn`) |
+| black_dragon_vein | lấy từ look `dragon_claw`, họng lấy từ look của chiêu | Ánh sáng chạy dọc cánh, gai lưng, móng và họng Hắc long | `art/materials/black_dragon_vein.tres` (`pulses`, `pace`, `ember`) |
+| brood_queen_ward | vỏ `#59FFCC` mờ 16%, đường nối `#59FFCC`, chỗ bị đánh `#E0FFF5` | Vòm vảy che rồng non của Long hậu | `art/materials/brood_queen_ward.tres` |
+| brood_queen_ward_mote | `#80E3C7` (từ `ward.tres`) | Mảnh sáng bay quanh vòm vảy che rồng non | `art/materials/brood_queen_ward_mote.tres` |
+| brood_queen_guard_ring | viền `#59FFCC`, nền mờ 35% | Vòng dưới rồng non đang được che | `art/materials/brood_queen_guard_ring.tres` |
+| brood_queen_prey_ring | viền `#FF33BF`, nền mờ 35% | Vòng quanh con quỷ Long hậu sắp ăn | `art/materials/brood_queen_prey_ring.tres` |
+| abyss_duelist_seal | viền `#BF33FF` 80%, nền `#4D0880` 22%, lúc nổ `#F5DBFF` | Dấu ấn của Lùi bẫy | `art/materials/abyss_duelist_seal.tres` |
+| abyss_duelist_ring | viền `#FF9E1F`, nền `#470D05` 28%, sáng `#FFF2C7`; khi chỉ huy ra ngoài `#FF2914` | Mặt đất vòng Thách đấu: mép cháy, dấu kiếm xoay, hai kiếm chéo | `art/materials/abyss_duelist_ring.tres` |
+| abyss_duelist_fence | lấy từ look của vòng, lúc nổi giận lấy từ look `abyss` | Màn lửa và kiếm cắm quanh vòng Thách đấu, dây lửa giữ người ra ngoài | `art/materials/abyss_duelist_fence.tres` (`calm_height`, `wrath_height`, `strength`), `abyss_duelist_ring_sword.tres`, `entities/enemy/demon/boss/abyss_duelist/duel_look.tres` |
+| abyss_duelist_echo | thân `#1F053D`, viền `#CC66FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
+| demon_lord_plate | `#262133` | Giáp của Chúa quỷ | `art/materials/demon_lord_plate.tres` |
+| demon_lord_spirit | thân `#17052B` 72%, viền `#B847FF` | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_spirit.tres` (`wind`, `bends`, `wind_speed`) |
+| demon_lord_fire | khe lửa `#B81252`, tim lửa `#FFC2DB`, đất cháy `#0D030A` 66% | Mặt đất cháy do kiếm Chúa quỷ | `art/materials/demon_lord_fire.tres` (`rim_width`, `detail`) |
+| demon_lord_wing_fire | khe lửa `#9E33FF`, tim lửa `#F5DBFF`, đất cháy `#09030F` 66% | Mặt đất cháy do cánh và bóng rồng | `art/materials/demon_lord_wing_fire.tres` (`rim_width`, `detail`) |
+| demon_lord_shadow | viền `#9429F2`, nền `#05000A` 72% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
+| shadow_dragon_hide | da tím xám, viền sáng `#B847FF`, chỗ tan `#05030D` | Thân Ảnh long, chỗ thân chìm vào bóng và vỡ thành mảnh | `art/materials/shadow_dragon_hide.tres` (`rim_strength`, `edge_strength`, `splinters`, `dark_height`) |
+| shadow_dragon_light | lấy từ look `shadow` | Sáng gai lưng, móng, cổ họng, viền cánh | `art/materials/shadow_dragon_light.tres` (`strength`); `spine_light` trong `shadow_dragon_model.tscn` |
+| shadow_dragon_stain | viền `#9940FF`, lõi viền `#DBBDFF`, nền `#05030D` 93% | Vệt bóng chỗ Ảnh long lặn, trồi, tách, đổi chỗ, đốm tay bóng | `art/materials/shadow_dragon_stain.tres` (`swirl`, `vein_light`, `uneven`, `fog`, `fog_height`) |
+| shadow_dragon_night | viền `#B847FF`, nền `#05030D` mờ 62% | Màn đêm | `art/materials/shadow_dragon_night.tres` |
+| shadow_dragon_eclipse | viền `#B880FF`, lõi `#DBBDFF` | Vòng báo trước Nhật thực, chỗ trồi, hai đầu Đổi chỗ | `art/materials/shadow_dragon_eclipse.tres` (`pieces`) |
+| shadow_dragon_halo | viền `#9E6BF2`, lõi `#DBBDFF`, nền `#6B578C` mờ 7% | Mép vùng sáng còn lại khi Nhật thực | `art/materials/shadow_dragon_halo.tres` |
+| shadow_dragon_spike | chân `#05030D`, thân `#6B24DB`, cạnh `#B840FF` | Gai bóng từ đất | `art/materials/shadow_dragon_spike.tres` |
+| shadow_dragon_tear | lấy từ look `shadow` | Đường rách không gian, vết cắt đứng, vết nứt trước khi trồi | `art/materials/shadow_dragon_tear.tres` (`rim_share`, `glow_strength`) |
+| umbra_smoke | texture nhiễu (đỏ: cuộn khói, lục: sợi, lam: vết nứt), màu lấy từ look | Khói bóng, sóng mặt đất, vệt đớp và cào, mảnh bóng của Ảnh long | `art/textures/umbra_smoke.png` (vẽ bằng `tools/textures/make_umbra_smoke.py`), `art/materials/umbra_{smoke,wave,slash,scrap,thread}.tres` (`density`, `edge_light`) |
+| dragon_stream_sign | đỏ `#FF2D2D` như `telegraph_ring`, nền mờ 14% | Dải đỏ di động dưới luồng phun của rồng | `art/materials/dragon_stream_sign.tres` (`fill_alpha`) |
+| shadow_dragon_fall | lấy từ look `shadow_mist` | Cột hơi khi bay lên phun xuống | `art/materials/shadow_dragon_fall.tres` (`body_radius`, `foot_radius`, `density`) |
+| shadow_dragon_rush | lấy từ look `shadow` | Dải ribbon Lao bóng | `art/materials/shadow_dragon_rush.tres` |
+| shadow_dragon_shade | viền `#9940FF` 75%, nền `#05030D` 92% | Bóng đầu rồng chạy trước khi Lao bóng | `art/materials/shadow_dragon_shade.tres` |
+| shadow_dragon_trail | viền `#9940FF`, nền `#05030D` mờ 82% | Vệt Lao bóng | `art/materials/shadow_dragon_trail.tres` |
+| sacrifice_hierophant_ring | viền `#8C081A` 60%, nền mờ 5% | Vòng tế mang theo | `art/materials/sacrifice_hierophant_ring.tres` |
+| sacrifice_hierophant_mark | viền `#FF598C`, nền mờ 14% | Vòng dưới con quỷ bị chọn, Huyết ấn tử | `art/materials/sacrifice_hierophant_mark.tres` |
+| sacrifice_hierophant_leash | viền `#FF4073` | Độ dài Xích máu | `art/materials/sacrifice_hierophant_leash.tres` |
+| sacrifice_hierophant_shield | lõi `#FFB8BD`, thân `#DB0F2B`, tối `#4D030F` | Khiên máu quấn thành dòng khi bệ còn đứng, lõm chỗ bị đánh | `art/materials/sacrifice_hierophant_shield.tres` (`body_alpha`, `stream_alpha`, `dent`) |
+| chained_dragon_iron | `#804224` | Vòng cổ, cùm và xích | `art/materials/chained_dragon_iron.tres` |
+| chained_dragon_bond | `#0D0814`, ánh `#6B1AB8` | Xích đen nối với quỷ | `art/materials/chained_dragon_bond.tres` |
+| demon_look_blood | lõi `#FFB8BD`, thân `#C70F29`, viền tối `#29030A`, bụi `#4C292E` | Mọi hiệu ứng đòn của Kẻ đổi mạng, Xác chồng, Quỷ bắn tỉa, Huyết tế sư | `art/vfx/demon/looks/blood.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_void | lõi `#F5DBFF`, thân `#9E33FF`, viền tối `#140524`, bụi `#453857` | Mọi hiệu ứng đòn của Kẻ mở cổng, Thiên thạch quỷ, Kẻ hút năng lượng, cánh Chúa quỷ | `art/vfx/demon/looks/void.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_offering | lõi `#FFB2DB`, thân `#991A6B`, viền tối `#1A031A`, bụi `#402942` | Mọi hiệu ứng đòn của Kẻ hiến thân, Bệ hiến tế sống | `art/vfx/demon/looks/offering.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_bile | lõi `#FF9E4C`, thân `#B81F57`, viền tối `#2B0521`, bụi `#4A2B3D` | Mọi hiệu ứng đòn của Lò lửa sống | `art/vfx/demon/looks/bile.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_bone | lõi `#FFFAE6`, thân `#E6D1A8`, viền tối `#2B211A`, bụi `#736657` | Mọi hiệu ứng đòn của Quỷ xác khổng lồ | `art/vfx/demon/looks/bone.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_ward | lõi `#E0FFF5`, thân `#40D1A8`, viền tối `#052621`, bụi `#405C57` | Mọi hiệu ứng đòn của Quỷ miễn nhiễm, khiên che con của Long hậu | `art/vfx/demon/looks/ward.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_iron | lõi `#F5FAFF`, thân `#99A6BD`, viền tối `#171A21`, bụi `#54545C` | Mọi hiệu ứng đòn của Quỷ bẻ vũ khí | `art/vfx/demon/looks/iron.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_dragonfire | lõi `#FF9938`, thân `#8C1FB8`, viền tối `#170521`, bụi `#382B42` | Mọi hiệu ứng đòn của Hắc long | `art/vfx/demon/looks/dragonfire.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_dragon_claw | lõi `#C870FF`, thân `#8C1FB8`, viền tối `#170521`, bụi `#382B42` | Cào, đớp, quét đuôi, đập cánh, dậm đất và hào quang của Hắc long: tím, không có cam | `art/vfx/demon/looks/dragon_claw.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_dragon_void | lõi `#A884FF`, thân `#6B24DB`, viền tối `#170521`, bụi `#241C38` | Gầm tối của Hắc long, không có cam | `art/vfx/demon/looks/dragon_void.tres` (`core`, `glow`, `ink`, `dust`) |
+| dragon_fx | lấy từ look của Hắc long, giữa lửa là tím sáng `#B847FF` | Luồng phun, ngọn lửa, khói, quầng sáng, vệt chém, sợi năng lượng, luồng gió, vòng gầm, không khí méo; vân lấy từ `art/textures/dragon_noise.png` | `art/materials/dragon_breath.tres`, `dragon_flame.tres`, `dragon_blaze.tres`, `dragon_ring.tres`, `dragon_slash.tres` (`bright_color`), `dragon_smoke.tres` (`thick`), `dragon_halo.tres`, `dragon_stream.tres`, `dragon_gust.tres`, `dragon_haze.tres` |
+| dragon_trail | báo trước `#FF263E`, còn lại như `black_dragon_ground` | Vệt cháy nối liền của Lướt đuổi và Phun lửa bám theo | `art/materials/dragon_trail.tres` |
+| dragon_meteor_rock | đá `#1A0D1F`, khe nứt lấy từ look | Lõi thiên thạch của Hắc long | `art/materials/dragon_meteor_rock.tres` (`slag_color`) |
+| black_dragon_hide | viền `#B847FF`, còn lại là màu vẽ sẵn trên model | Da, vảy và màng cánh Hắc long | `art/materials/black_dragon_hide.tres` (`relief`, `shine`, `rim_strength`, `rim_on_wings`) |
+| dragon_portal | lấy từ look `dragonfire`, viền tím sáng `#B847FF` | Cổng trên không bắn ra thiên thạch của Bay vòng rải lửa | `art/materials/dragon_portal.tres` (`bright_color`) |
+| black_dragon_burn | mép cháy `#C770FF`, đốm nóng `#FF9938`, than `#0D0512` | Da Hắc long cháy rụi khi chết | `art/materials/black_dragon_burn.tres` (`edge_color`, `heat_color`, `char_color`, `edge`, `flakes`) |
+| dragon_omen | đỏ `#FF263E`, nền `#59000F` | Vòng cảnh báo dưới thiên thạch và chỗ Hắc long đáp | `art/materials/dragon_omen.tres` (`red`, `deep`, `marks`) |
+| demon_look_brood | lõi `#F7E3FF`, thân `#B536FF`, viền tối `#1F0538`, bụi `#4D3D61` | Mọi hiệu ứng đòn của Long hậu, rồng non | `art/vfx/demon/looks/brood.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_abyss | lõi `#FFCCC7`, thân `#B20D2E`, viền tối `#17031A`, bụi `#402B3B` | Mọi hiệu ứng đòn của Kiếm quỷ vực sâu | `art/vfx/demon/looks/abyss.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_shadow | lõi `#DBBDFF`, thân `#6B24DB`, viền tối `#05030D`, bụi `#211A33` | Mọi hiệu ứng đòn của Ảnh long | `art/vfx/demon/looks/shadow.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_shadow_mist | lõi `#9961EB`, thân `#33126B`, viền tối `#05030D` | Sương của chiêu Phun hơi khóa kỹ năng | `art/vfx/demon/looks/shadow_mist.tres` (`core`, `glow`, `ink`) |
+| demon_look_chain | lõi `#FFC766`, thân `#F2420F`, viền tối `#1A0D0A`, bụi `#54453D` | Mọi hiệu ứng đòn của Xích long | `art/vfx/demon/looks/chain.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_look_lord | lõi `#FFC2DB`, thân `#A80F4C`, viền tối `#0F0317`, bụi `#38293D` | Mọi hiệu ứng đòn của Chúa quỷ | `art/vfx/demon/looks/lord.tres` (`core`, `glow`, `ink`, `dust`) |
+| demon_fx | lấy từ look của từng con | Va chạm, năng lượng tụ, sợi nối, vệt chém, bụi, luồng phun dùng chung | `art/materials/demon_impact.tres`, `art/materials/demon_charge.tres`, `art/materials/demon_beam.tres`, `art/materials/demon_sweep.tres`, `art/materials/demon_dust.tres`, `art/materials/demon_breath.tres`, `art/materials/demon_mist.tres` |
+| demon_ground_sign | lấy từ look của từng con | Mạch, vết xước, vết nứt, khe đất, vòng hút và hơi phun của nhóm đánh mặt đất | `art/materials/demon_life_trader_vein.tres`, `art/materials/demon_mana_leech_vein.tres`, `art/materials/demon_mana_leech_drain.tres`, `art/materials/demon_blade_breaker_scratch.tres`, `art/materials/demon_pile_giant_crack.tres`, `art/materials/demon_corpse_pile_vein.tres`, `art/materials/demon_corpse_pile_rift.tres`, `art/materials/demon_living_furnace_inhale.tres`, `art/materials/demon_living_furnace_breath.tres` |
+| brood_queen_egg_shell | vỏ `#D1C2DB`, vết nứt `#C24DFF` | Trứng rồng | `art/materials/brood_queen_egg_shell.tres` |
+| brood_queen_egg_ring | viền `#C766FF`, nền `#6B1AB8` | Vòng dưới trứng đã đẻ | `art/materials/brood_queen_egg_ring.tres` |
+| brood_queen_portal | màu lửa của `brood_queen_flame` | Lòng cổng gọi con | `art/materials/brood_queen_portal.tres` |
+| brood_queen_fire | `#6B1FB3`, ánh `#9E33FF` | Gai lửa của Long hậu, đốm trên trứng và rồng non | `art/materials/brood_queen_fire.tres` |
+| brood_queen_fire_pool | màu lửa của `brood_queen_flame`, vỏ cháy sém từ `#1F0538` | Vùng cháy của Long hậu | `art/materials/brood_queen_fire_pool.tres` |
+| brood_queen_feeding | lõi `#FFD1F0`, thân `#FF33BF` | Sợi nối và ánh hồi máu khi Ăn quỷ | `entities/enemy/demon/boss/brood_queen/feeding_look.tres` |
+| brood_queen_ribbon, brood_queen_link | lõi `#F7E3FF`, thân `#B536FF`, viền `#1F0538` (từ `brood.tres`) | Vệt cào, cung quật đuôi, vệt bay, cánh xoáy của cổng; đường nối trứng, vệt trứng bay | `art/materials/brood_queen_ribbon.tres`, `art/materials/brood_queen_link.tres` |
+| brood_queen_veil | như trên, mờ 42% | Sóng đẩy của Quật đuôi | `art/materials/brood_queen_veil.tres` |
+| brood_queen_breath | như trên, nhạt ở miệng tới gần đen ở cuối luồng | Luồng lửa Long hậu và rồng non | `art/materials/brood_queen_breath.tres` |
+| brood_queen_flame | lõi `#F7E3FF`, thân `#B536FF`, khói `#1F0538` | Lửa quanh ổ, trên vũng cháy, cột lửa, cầu lửa | `art/materials/brood_queen_flame.tres` |
+| brood_queen_glow | lõi `#F7E3FF`, quầng `#B536FF` | Quầng sáng quanh lửa, cú đánh, cổng | `art/materials/brood_queen_glow.tres` |
+| brood_queen_burn | da như `demon_flesh`, mép cháy `#B536FF` | Thân Long hậu cháy tan khi chết | `art/materials/brood_queen_burn.tres` |
+| brood_queen_light | màu theo chiêu: lửa, xanh ngọc khi Che con, hồng khi Ăn quỷ | Ánh sáng trên cánh, gai đuôi, móng, họng, viền ổ | `art/materials/brood_queen_light.tres` |
+| brood_queen_egg_piece | `#D1C2DB`, ánh `#C24DFF` | Mảnh vỏ trứng khi nở | `art/materials/brood_queen_egg_piece.tres` |
+| shadow_dragon_rim | thân `#05030D`, viền `#9940FF` | Tay bóng, mảnh bóng, dải trói | `art/materials/shadow_dragon_rim.tres`, `art/materials/shadow_dragon_shroud.tres` |
+| shadow_dragon_double | gai `#4D406B`, viền thân `#6B5494` mờ, gai đất `#3D2E5C`; look riêng tối hơn bản thật | Phân thân Ảnh long | `art/materials/shadow_dragon_double_hide.tres`, `art/materials/shadow_dragon_double_spine.tres`, `art/materials/shadow_dragon_double_spike.tres`, `entities/enemy/demon/boss/shadow_dragon/shadow_double_look.tres` |
+| chained_dragon_links | sắt `#804224`, nóng `#FF4D0F` | Xích vẽ trong chiêu, mắt xích văng | `art/materials/chained_dragon_links.tres` |
+| chained_dragon_fire_chains | `#FF8C29` 85% | Xích dưới lửa Hơi trói | `art/materials/chained_dragon_fire_chains.tres` |
+| chained_dragon_post | viền `#FF9933`, nền `#1A0D0A` | Điểm cắm Cọc xích | `art/materials/chained_dragon_post.tres` |
+| chained_dragon_hide | lấy từ màu đỉnh của model, nhân `#BDC29E`; viền `#B847FF`; lúc chết than `#120B0A`, rìa `#F2420F` | Da tím xám của Xích long, hóa than và vỡ vụn khi chết | `art/materials/chained_dragon_hide.tres` |
+| chained_dragon_irons | sắt `#804224`, mặt sáng `#E6AD80`, nóng `#FF4D0F`, lõi `#FFC766` | Vòng cổ, cùm, chùy đuôi, xích cánh; cọc của lồng dùng `chained_dragon_stake` | `art/materials/chained_dragon_irons.tres`, `art/materials/chained_dragon_stake.tres` |
+| chained_dragon_cracks | lấy từ look `chain` | Vết nứt trên mặt, thân và hơi nóng trên sừng | `art/materials/chained_dragon_cracks.tres` |
+| chained_dragon_scorch | muội `#1A0D0A`, nứt `#FF6B1A`, viền `#8C1F0A`, xích `#FF4D0F` | Đất cháy của Hơi trói | `art/materials/chained_dragon_scorch.tres` |
+| chained_dragon_stone | đá `#453B38`, mặt sáng `#85736B` | Đất và đá bật lên | `art/materials/chained_dragon_stone.tres` |
+| iron_fx | lấy từ look `chain`; khói ngả về xám đất `#45454D` | Khói, lửa, chớp, sóng đất, vệt xích, khe nứt, quả lửa tụ và luồng hơi, đều vỡ theo texture nhiễu `art/textures/iron_noise.png` | `art/materials/iron_smoke.tres`, `art/materials/iron_smoke_hot.tres`, `art/materials/iron_plume.tres`, `art/materials/iron_flash.tres`, `art/materials/iron_wave.tres`, `art/materials/iron_trail.tres`, `art/materials/iron_streak.tres`, `art/materials/iron_rift.tres`, `art/materials/iron_charge.tres`, `art/materials/iron_breath.tres` |
+| iron_spike | sắt `#331F14`, mặt sáng `#8C4D2B` | Gai sắt trồi lên, ăn sáng thật | `art/materials/iron_spike.tres` |
+| chained_dragon_bond_ring | viền `#990D1F`, nền `#08030A` | Vòng dưới quỷ bị nối và chỉ huy bị móc | `art/materials/chained_dragon_bond_ring.tres` |
+| chained_dragon_dive_shadow | `#050305` | Bóng dưới Bổ nhào | `art/materials/chained_dragon_dive_shadow.tres` |
+| abyss_duelist_fx | lấy từ look `abyss` | Gợn phản đòn; sóng kiếm của Chúa quỷ | `art/materials/abyss_duelist_ripple.tres`, `art/materials/abyss_duelist_wave.tres` |
+| abyss_blade | lấy từ look của chiêu | Lưỡi chém khối 3D: lõi, thân, sống tối, mép rách | `art/materials/abyss_blade.tres` (`heat`, `core_width`, `ink_from`, `torn`) |
+| abyss_trail | lấy từ look của kiếm | Vệt để lại đúng đường lưỡi kiếm đi qua | `art/materials/abyss_trail.tres` (`strength`) |
+| abyss_ground | lấy từ look của chiêu | Vết nứt và ánh sáng trào lên từ khe | `art/materials/abyss_rift.tres` (`hot_width`), `art/materials/abyss_gush.tres` (`strength`, `rise_time`, `sink_time`) |
+| abyss_scar | muội `#080509`, than lấy từ look của chiêu | Vết cháy sém mà đòn chém để lại trên đất | `art/materials/abyss_scar.tres` (`soot`, `hot_width`, `grains`) |
+| abyss_stone | đá `#211C26`, mặt sáng `#6B5C7A` | Đất bật và đá văng | `art/materials/abyss_stone.tres` (`foot_heat`) |
+| abyss_crystal | thân `#0D040A`, mặt sáng `#381424`, ánh lấy từ look | Gai tinh thể, kiếm nhỏ bay trên ấn bẫy | `art/materials/abyss_crystal.tres` (`crystal`, `foot_heat`) |
+| abyss_fire | lấy từ look của chiêu | Lửa thành từng lưỡi khối: cột lửa, lửa bám kiếm, vòng lửa Thách đấu | `art/materials/abyss_fire.tres`, `art/materials/abyss_blade_fire.tres`, `art/materials/abyss_duelist_fence.tres` (`pace`, `bend`, `whip`, `white_to`, `black_from`) |
+| abyss_aura | lấy từ look `abyss` | Vết nứt sáng trên lưỡi kiếm lúc nén lửa, trên giáp lúc thủ thế | `art/materials/abyss_aura_blade.tres`, `art/materials/abyss_aura_armour.tres` (`crack_width`, `vein_strength`, `rim_strength`) |
+| abyss_stream | lấy từ look của chiêu | Dòng năng lượng xoắn ở Đấu cuối, dây lửa của Thách đấu | `art/materials/abyss_stream.tres` (`twist`, `apart`, `strand_width`) |
+| abyss_bits | lấy từ look của chiêu | Tàn lửa, mảnh vỡ, sóng đất thấp | `art/materials/abyss_ember.tres`, `art/materials/abyss_chip.tres` (`brightness`), `art/materials/abyss_shock.tres` |
+| abyss_duelist_ash | thân `#120308`, viền cháy `#FF383D` | Mảnh thân và thanh kiếm cháy thành tro khi Kiếm quỷ vực sâu chết | `art/materials/abyss_duelist_ash.tres` (`flakes`, `burn`) |
+| abyss_duelist_ghost | thân `#21030D`, viền `#FF3847` | Bóng để lại khi lao, nhảy, lùi | `art/materials/abyss_duelist_ghost.tres` |
+| demon_lord_fx | lấy từ look của chiêu | Ấn dưới chân lúc làm lễ, ngọn lửa, màn tối của Mắt vực thẳm | `art/materials/demon_lord_seal.tres`, `art/materials/demon_lord_dark.tres` |
+| lord (look) | lõi `#FFC2DB`, thân `#A80F4D`, mép `#0F0317` | Đòn đánh và sát thương của Chúa quỷ | `art/vfx/demon/looks/lord.tres` |
+| lord_magic (look) | thân `#B847FF` | Cổng, ấn và phép của Chúa quỷ | `art/vfx/demon/looks/lord_magic.tres` |
+| lord_spikes (look) | thân `#D15CFF` | Gai tinh thể Chúa quỷ đẩy lên | `art/vfx/demon/looks/lord_spikes.tres` |
+| demon_lord_cape | vải nhân `#9E4D66`, viền `#800D33` 0,35 | Áo choàng Chúa quỷ | `art/materials/demon_lord_cape.tres` (`rim_strength`) |
+| demon_lord_wing | nhân `#CC9ECC`, viền `#9E33FF` 0,6 | Cánh Chúa quỷ | `art/materials/demon_lord_wing.tres` (`rim_strength`) |
+| demon_lord_armour_cracks | lấy từ look `lord` | Vết nứt sáng trên giáp lúc giáp sắp vỡ | `art/materials/demon_lord_armour_cracks.tres` (`cracks`, `crack_width`, `vein_strength`) |
+| demon_lord_links | sắt `#333040`, ánh lấy từ look | Mắt xích của Chúa quỷ | `art/materials/demon_lord_links.tres` (`spacing`, `pace`, `ember`) |
+| demon_lord_eye | lòng `#1C0526`, mống `#A80F4D`, con ngươi `#FFC2DB` | Mắt vực thẳm | `art/materials/demon_lord_eye_ball.tres`, `demon_lord_eye_iris.tres`, `demon_lord_eye_core.tres` |
+| demon_lord_warp | rìa `#A80F4D` | Méo hình khi trúng Mắt vực thẳm | `art/materials/demon_lord_warp.tres` (`strength`) |
+| demon_lord_ruin | đỏ lấy từ look, đã nổ `#B840FF` | Lưới vòng của Tận thế | `art/materials/demon_lord_ruin.tres` (`line_width`) |
+| demon_lord_soul | lấy từ look `void` | Linh hồn bị hút | `art/materials/demon_lord_soul.tres` (`size`) |
+| demon_lord_double | nhân `#9E8CD9`, viền `#B88CFF` | Thân Chúa quỷ giả | `art/materials/demon_lord_double.tres` (`solid`) |
+| abyss_blaze | lấy từ look của chiêu | Lửa đứng trên đất: vệt chém, vòng lửa, vệt lướt | `art/materials/abyss_blaze.tres` (`pace`, `white_to`, `black_from`) |
+| abyss_portal | lấy từ look của chiêu | Khe nứt không gian | `art/materials/abyss_portal.tres` (`widest`, `ragged`) |
+| demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |
+| demon_lord_cage_ring | viền `#F2420F`, nền `#0D0504` 50% | Đất cháy trong lồng xích của Chúa quỷ | `art/materials/demon_lord_cage_ring.tres` |
+| demon_lord_ash | vết nứt và mép cháy `#A80F4D`, tim lửa `#FFC2DB` | Thân Chúa quỷ khi chết, cháy thành tro | `art/materials/demon_lord_ash.tres` (`detail`, `edge_width`) |
+| abyss_soft | lấy từ look của chiêu (look có bật `soft`) | Lửa, khói, vệt chém, sóng, vết nứt, tia dạng mềm của Chúa quỷ | `art/materials/abyss_soft_*.tres`, màu theo nhiệt ở `art/shaders/abyss_vapour.gdshaderinc` |
+| abyss_soft_stone | đá `#1A161F`, ánh `#4D4259` | Đá bật lên quanh đòn của Chúa quỷ | `art/materials/abyss_soft_stone.tres` (`veins`, `foot_heat`) |
+| abyss_soft_crystal | lõi `#09030B`, ánh `#2B1A36` | Gai tinh thể của Chúa quỷ | `art/materials/abyss_soft_crystal.tres` (`veins`, `foot_heat`) |
+| blood_palette | máu khô `#7C0F27`, phép `#C70F29`, lõi `#FFB8BD`, máu đông `#29030A`, con mồi `#FF598C`, hư không `#B8146B` | Vai trò từng màu của Huyết tế sư: máu thường sẫm và ít sáng, máu phép tươi và có lõi hồng, máu đông gần đen, xương và thịt không phát sáng | `art/vfx/demon/looks/blood.tres`, `art/vfx/demon/looks/void_blood.tres` |
+| blood_surface | không có màu riêng | Bề mặt gồ ghề và ánh ướt của mọi hiệu ứng máu, tia máu bắn và sương | `art/textures/blood_flow.png`, `art/textures/blood_burst.png`, `art/textures/blood_crown.png`, `art/textures/blood_wisp.png` (tạo bằng `tools/vfx/make_blood_textures.py`); `rough_flow`, `gloss` trong từng material |
+| blood_splash | lấy từ look của chiêu | Tia máu bắn từng khung: nổ ra mọi phía, tóe lên từ đất | `art/materials/blood_splash_burst.tres`, `art/materials/blood_splash_crown.tres` |
+| blood_bits | lấy từ look của chiêu | Giọt máu có đuôi, mảnh máu đông, sương máu, vệt sau giọt và cầu máu | `art/materials/blood_liquid.tres`, `art/materials/blood_clot.tres`, `art/materials/blood_mist.tres`, `art/materials/blood_tail.tres` (`inner`, `wobble`, `lit`, `density`) |
+| blood_thread | lấy từ look của chiêu | Sợi máu: một sợi chính có cục máu chạy, hai sợi mảnh quấn quanh | `art/materials/blood_thread.tres` (`sag_metres`, `bead_gap`, `twist`, `thin`) |
+| blood_slash | lấy từ look của chiêu | Cung chém của lưỡi hái: lõi hồng ở mép, thân đỏ, lưng đen đông đặc | `art/materials/blood_slash.tres` (`core_width`, `ink_from`) |
+| blood_ground | lấy từ look của chiêu | Gai máu đông mọc lên rồi tan, vũng máu, bốn kiểu vành (mảnh, có gai, có ký hiệu, sương), tường máu thấp | `art/materials/blood_spike.tres`, `art/materials/blood_puddle.tres`, `art/materials/blood_wave_thin.tres`, `art/materials/blood_wave_thorn.tres`, `art/materials/blood_wave_signs.tres`, `art/materials/blood_wave_mist.tres`, `art/materials/blood_surge.tres` (`rise_time`, `stand_time`, `sink_time`, `thick`, `tongues`) |
+| blood_shapes | lấy từ look của chiêu | Thân cầu máu, mây máu Đổi mạng, cột máu Vòng tế, mạch sáng dưới da | `art/materials/blood_orb.tres`, `art/materials/blood_cloud.tres`, `art/materials/blood_column.tres`, `art/materials/blood_veins.tres` (`per_metre`, `vein_width`) |
+| blood_portal | miệng `#B8146B`, mép sáng `#FF8CCC`, lòng `#030005` | Đốm đen mở ra như vết thương | `art/materials/blood_portal.tres` |
+| blood_void | thân `#0D0516`, mặt sáng `#3B1F54`, mạch `#B8146B` | Bàn tay từ đốm đen | `art/materials/blood_void.tres` |
+| hierophant_body | máu `#C70F29`, tối `#33050F` | Máu trong chậu ngực, dòng máu trên thân, ba giọt quay quanh, mạch trên lưỡi hái, đống xác mềm bên dưới, tấm da ở lưng (viền tím giảm còn 0.35) | `art/materials/hierophant_basin.tres`, `art/materials/hierophant_spill.tres`, `art/materials/hierophant_drop.tres`, `art/materials/hierophant_scythe_veins.tres`, `art/materials/hierophant_flesh.tres`, `art/materials/hierophant_hide.tres` |
+| hierophant_circles | viền `#E6142E` và `#B80A24` | Vòng ấn trên không của Mưa máu, rễ mạch dưới chỗ Dựng bệ | `art/materials/hierophant_sky_circle.tres`, `art/materials/hierophant_roots.tres` |
+| demon_hierophant_drain | viền `#FF1F33`, mạch `#D90A24`, nền `#73000F` 30% | Vòng tế lúc hút máu | `art/materials/demon_hierophant_drain.tres` |
+| demon_hierophant_victim | viền `#FF598C`, mạch `#F21F59`, nền `#CC001F` 42% | Dưới con quỷ bị chọn, hai chỗ Đổi mạng | `art/materials/demon_hierophant_victim.tres` |
+| demon_hierophant_seal | `#F21A38`, nền `#38000F` 40% | Ấn tử | `art/materials/demon_hierophant_seal.tres` |
+| demon_hierophant_circle | viền `#B80A24`, nền `#33000A` 35% | Dưới bệ và kẻ hiến tế trồi lên | `art/materials/demon_hierophant_circle.tres` |
+| demon_hierophant_band | mép `#FF1A33`, lõi `#29000A` 50%, chỗ đã qua `#9E0517` 62%; vành vừa nổ `#CC0A21` | Vành của Tự hiến cuối | `art/materials/demon_hierophant_band.tres`, `art/materials/demon_hierophant_struck.tres` |
+| demon_hierophant_blood | `#E61433`, lõi `#FFC7CC` | Vòng xoáy quanh cầu máu, xích quấn chỉ huy | `art/materials/demon_hierophant_whirl.tres`, `art/materials/demon_hierophant_coil.tres` |
+| demon_rite | lấy từ look của từng con | Vòng tế, vệt dẫn, vòng ký hiệu, khe nứt, thành sáng và xác tan của nhóm nghi lễ, đánh xa | `art/materials/demon_offerling_rite.tres`, `art/materials/demon_offerling_trail.tres`, `art/materials/demon_altar_runes.tres`, `art/materials/demon_altar_wake.tres`, `art/materials/demon_altar_wall.tres`, `art/materials/demon_husk.tres`, `art/materials/demon_warden_rite.tres`, `art/materials/demon_warden_rift.tres`, `art/materials/demon_warden_snare.tres`, `art/materials/demon_warden_snap.tres`, `art/materials/demon_ward_runes.tres`, `art/materials/demon_ward_fist.tres`, `art/materials/demon_ward_wall.tres`, `art/materials/demon_meteor_omen.tres`, `art/materials/demon_stalker_perch.tres`, `art/materials/demon_stalker_lock.tres` |
+| demon_warden_portal | lõi `#08000F`, vệt xoáy `#BF33FF`, xung `#F5DBFF` | Cổng của Kẻ mở cổng | `art/materials/demon_warden_portal.tres` |
+| demon_stalker_trail | `#D9142E` 55% | Vệt sau gai của Quỷ bắn tỉa | `art/materials/demon_stalker_trail.tres` |
+| seal_counter | rune `#DB406B`, vòng `#593366` | Bộ đếm Hắc ấn dưới khung trạng thái | `ui/hud/parts/seal_counter.gd` (`rune_color`, `ring_color`, `plate_offset`) |
+
+## Chiêu của quân thường (map 1)
+
+| Tên | Màu | Dùng ở | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| enemy_arrow_rain | `#EDDBB8` | Mũi tên rơi của mưa tên (Cung thủ tinh anh) | `art/materials/enemy_arrow_rain.tres` |
+| enemy_arrow_rain_zone | `#FF2D2D` đục 18% | Đĩa đỏ mờ dưới vùng mưa tên | `art/materials/enemy_arrow_rain_zone.tres` |
+| enemy_shot_tracer | `#FFD98C` đục 95% | Vệt đạn khi Xạ thủ tinh anh bắn | `art/materials/enemy_shot_tracer.tres` |
+| assassin_smear | không màu | Viền nhòe của Sát thủ khi tàng hình và thời gian hiện, ẩn | `art/characters/stealth_model.gd` (`hidden_smear`, `fade_seconds`) |
+| enemy_fire_pool | lõi `#F23814`, viền `#FF5229`, tối `#6B0505` | Vùng cháy của Lính cảm tử tinh anh và Đội trưởng, đỏ hơn Bom lửa của Chỉ huy | `art/materials/enemy_fire_pool.tres` |
+| enemy_bomb | thân `#240A0A`, phát sáng `#FF3814` | Ngòi cháy của bom lửa Đội trưởng | `art/materials/enemy_bomb.tres` |
+| enemy_scythe_trail | `#99FF8C` đục 45% | Vệt xoáy quanh lưỡi hái đang bay | `art/materials/enemy_scythe_trail.tres` |
+| enemy_guard_shield | `#FFF7D9` / `#FAB340` / `#8C470D` | Khiên nửa vòng của Lực sĩ tinh anh | `art/materials/enemy_guard_shield.tres` |
+| enemy_guard_crack | `#805C33` / `#4D3017` | Vết nứt đất còn lại sau đòn phản, không sáng | `art/materials/enemy_guard_crack.tres` |
+| enemy_guard_dust | `#D1AD73` | Bụi đòn phản và chớp khi khiên vỡ | `art/materials/enemy_guard_dust.tres` |
+| enemy_holy_ring | `#FFD459` đục 40% | Vòng đất thánh quanh Hiệp sĩ | `art/materials/enemy_holy_ring.tres` |
+| enemy_holy_cue | `#BFF266` đục 70% | Đốm sáng trên đồng minh được hồi máu | `art/materials/enemy_holy_cue.tres` |
+| enemy_ward_shell | `#FFFAE0` / `#FFD973` / `#996B1A` | Vỏ khiên một đòn của Hiệp sĩ tinh anh | `art/materials/enemy_ward_shell.tres` |
+| enemy_ward_burst | `#FFE68C` đục 85% | Chớp khi khiên một đòn vỡ | `art/materials/enemy_ward_burst.tres` |
+| enemy_slash_grunt | lõi `#5C6978`, mép `#FFF5DE`, viền tinh anh `#B35CFF` | Cung chém và mũi đâm của Lính bộ | `art/materials/enemy_slash_grunt.tres` |
+| enemy_slash_rider | lõi `#5C4029`, mép `#FFEDCC`, viền tinh anh `#B35CFF` | Quạt chém của Kỵ binh | `art/materials/enemy_slash_rider.tres` |
+| enemy_cut_assassin | lõi `#331C5C`, mép `#B8173D`, viền tinh anh `#B35CFF` | Vệt cắt của Sát thủ | `art/materials/enemy_cut_assassin.tres` |
+| enemy_shade_assassin | thân `#2B1C4D`, viền `#992452` | Tàn ảnh khi Sát thủ lướt | `art/materials/enemy_shade_assassin.tres` |
+| enemy_smoke_assassin | `#3B2661` | Khói dồn dưới chân Sát thủ | `art/materials/enemy_smoke_assassin.tres` |
+| enemy_spark | `#FFF5DE` | Tia chữ thập lúc trúng, ánh chạy dọc kiếm Lính bộ, chớp cú húc | `art/materials/enemy_spark.tres` |
+| enemy_spark_wine | `#F2335C` | Đường cắt lóe trên Chỉ huy khi Sát thủ chém trúng | `art/materials/enemy_spark_wine.tres` |
+| enemy_dust_earth | `#8F7354` | Bụi khối của Kỵ binh | `art/materials/enemy_dust_earth.tres` |
+| enemy_breath | `#DBD9D1` | Hơi thở của ngựa | `art/materials/enemy_breath.tres` |
+| enemy_scar | `#17120F` đục 50% | Vết xước và dấu vó tối trên đất, không còn gây sát thương | `art/materials/enemy_scar.tres` |
+| enemy_shade_phantom | thân `#401A6B`, viền `#C77AFF` | Bóng ma kỵ sĩ của Kỵ binh tinh anh | `art/materials/enemy_shade_phantom.tres` |
+| enemy_wind_rider | mũi `#FFFAEB`, vệt gió `#F2F2EB`, vệt tinh anh `#B35CFF` | Luồng gió bị xé quanh Kỵ binh khi húc | `art/materials/enemy_wind_rider.tres` |
+| enemy_wind_phantom | mũi `#DBADFF`, vệt gió `#9952F2` | Luồng gió của bóng ma kỵ sĩ | `art/materials/enemy_wind_phantom.tres` |
+| enemy_blast | lõi `#DB4D12`, mép `#FFCC59`, viền tinh anh `#B35CFF` | Quầng nổ chạy tới đúng bán kính vùng trúng: Lính cảm tử, Đội trưởng, bom; tia văng bom con | `art/materials/enemy_blast.tres` |
+| enemy_bomb_shell | `#211C1F` | Vỏ bom của Đội trưởng và mảnh vỏ khi vỡ | `art/materials/enemy_bomb_shell.tres` |
+| enemy_bomb_seed | `#FFEDBD` | Hạt sáng trên bom hột nhãn và bom con | `art/materials/enemy_bomb_seed.tres` |
+| enemy_flame | `#FF801F` | Đuôi lửa và lửa văng của bom lửa | `art/materials/enemy_flame.tres` |
+| enemy_arrow_dust | lõi `#998061` đục 12%, mép `#DBC299` đục 50% | Vòng bụi mỗi đợt mưa tên chạm đất | `art/materials/enemy_arrow_dust.tres` |
+| enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |

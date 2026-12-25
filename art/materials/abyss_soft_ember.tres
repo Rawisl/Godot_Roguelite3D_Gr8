@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://fciilr8lx54i"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_soft_ember.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 5
+shader = ExtResource("1_shader")
+shader_parameter/reach = 1.5
+shader_parameter/width = 0.42
+shader_parameter/brightness = 1.3

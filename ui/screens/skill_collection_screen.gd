@@ -8,22 +8,18 @@ extends Control
 ## The deck is edited as a draft: cards come and go freely up to the most, and Apply checks that the
 ## deck holds the least to the most, and of each tier, and saves it. Auto pick fills the draft from the
 ## owned cards (SkillCollection.auto_pool). Closing with changes asks whether to save them.
-## Opened from the chest screen. Built in code of the same wood as that screen (ChestBoard, ChestPlate, ChestTile).
+## Opened from the main menu, over the whole screen like the other wooden screens. The frame, the sign
+## and the buttons are in the scene; the cards and the chips are made here (ChestTile).
 
 signal closed
 
-const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
 const DETAIL_PANEL := preload("res://ui/screens/skill_detail_panel.gd")
 const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 
-@export var dim_color := Color(0.0, 0.0, 0.0, 0.85)
-## Width of the panel; its height follows the content, so the shelf sits right above the buttons.
-@export var panel_size := Vector2(1280, 0)
 @export var title_color := Color(1.0, 0.99, 0.93, 1.0)
-## The headings on the dark board.
+## The headings on the stones.
 @export var heading_color := Color("f0b95a")
-@export var beam := 26.0
-@export var panel_margin := 54.0
+@export var heading_outline_color := Color("120a06")
 @export var deck_columns := 8
 @export var cell_gap := 8
 ## Colours of the deck counter: under the least, in range, at the most.
@@ -34,72 +30,56 @@ const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 @export var message_color := Color(0.88, 0.34, 0.29, 1.0)
 @export var saved_color := Color(0.48, 0.83, 0.54, 1.0)
 @export var message_time := 2.4
-## Size of an empty place of the deck: the same as a deck card (PoolCard.deck_size).
-@export var slot_size := Vector2(144, 124)
+## Least size of a place of the deck, with a card or empty; the places share the width of the screen.
+@export var slot_size := Vector2(144, 144)
 @export var slot_color := Color("4a3a2c")
 @export var slot_needed_color := Color("9c3b30")
 ## Seconds a card takes to slide between the shelf and the deck.
 @export var slide_time := 0.28
-## Gap between the deck title and the tier chips after it.
-@export var head_gap := 16
-@export var heading_size := 20
-@export var filter_size := 15
-@export var filter_chip_size := Vector2(46, 26)
+## The tier counts over the deck, read before anything else.
+@export var tier_chip_font_size := 28
+@export var tier_chip_height := 50.0
+@export var heading_size := 26
+@export var filter_size := 18
+@export var filter_chip_size := Vector2(54, 34)
 ## Space around the shelf cards inside the rail, so a card that grows under the mouse is not cut.
 @export var shelf_margin := 10
-@export var button_size := Vector2(210, 56)
-@export var button_font_size := 24
 
 var _skills: Dictionary[StringName, SkillData] = {}
 var _deck_views: Dictionary[StringName, PoolCard] = {}
 var _shelf_views: Dictionary[StringName, PoolCard] = {}
 var _tier_filters: Dictionary[int, Button] = {}
 var _owned_only: Button
-var _count_label: Label
-## One chip a tier after the deck title: cards of the tier in the draft over its least, red while short.
+## One chip a tier left of the sign: cards of the tier in the draft over its least, red while short.
 var _tier_chips: Dictionary[int, Label] = {}
-var _message_label: Label
 var _deck_grid: GridContainer
 var _shelf_row: HBoxContainer
 var _rail: SlideRail
-var _apply_button: Button
-var _auto_button: Button
 var _detail: SkillDetailPanel
 var _message_tween: Tween
 ## The cards of the deck as edited (draft) and as saved.
 var _draft: Array[StringName] = []
 var _saved: Array[StringName] = []
 
+@onready var _count_label: Label = %Count
+@onready var _message_label: Label = %Message
+@onready var _auto_button: Button = %Auto
+@onready var _apply_button: Button = %Apply
+@onready var _back_button: Button = %Back
+
 
 func _ready() -> void:
-	theme = WOOD_THEME
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	WorldCover.add(self)
 	for data in SkillRunner.SKILLS:
 		_skills[data.id] = data
-	var dim := ColorRect.new()
-	dim.color = dim_color
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = panel_size
-	var frame := ChestBoard.new()
-	frame.beam = beam
-	frame.bracket = beam * 2.4
-	frame.rivet_radius = 4.6
-	frame.set_content_margin_all(panel_margin)
-	panel.add_theme_stylebox_override(&"panel", frame)
-	centre.add_child(panel)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override(&"separation", 14)
-	panel.add_child(stack)
-	stack.add_child(_build_deck())
-	stack.add_child(_build_shelf())
-	stack.add_child(_build_foot())
+	_build_tier_chips()
+	%Stack.add_child(_build_deck())
+	%Stack.add_child(_build_shelf())
+	_auto_button.pressed.connect(auto_pick)
+	_apply_button.pressed.connect(apply)
+	_back_button.pressed.connect(request_close)
 	reload()
-	_apply_button.grab_focus.call_deferred()
+	_back_button.grab_focus.call_deferred(true)
 
 
 ## The card as it shows in the deck, or null when it is not in the draft.
@@ -141,6 +121,8 @@ func refresh() -> void:
 	for card_id in order:
 		if _draft.has(card_id):
 			var view := _make_card(card_id, meta, PoolCard.Look.DECK)
+			view.custom_minimum_size = slot_size
+			view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			view.pressed.connect(_on_deck_pressed)
 			_deck_grid.add_child(view)
 			_deck_views[card_id] = view
@@ -174,7 +156,7 @@ func close() -> void:
 	queue_free()
 
 
-## Close, or ask first when the deck has edits that were not applied.
+## Back to the menu, or ask first when the deck has edits that were not applied.
 func request_close() -> void:
 	if not is_changed():
 		close()
@@ -188,11 +170,15 @@ func request_close() -> void:
 
 
 ## Fills the draft with the deck SkillCollection.auto_pool picks from the owned cards; it is saved
-## only by Apply, like an edit by hand.
+## only by Apply, like an edit by hand. When that is the saved deck, Apply stays off and the line says so.
 func auto_pick() -> void:
-	_draft = SkillCollection.auto_pool(SaveManager.get_section(SaveManager.META))
+	var meta := SaveManager.get_section(SaveManager.META)
+	_draft = SkillCollection.auto_pool(meta)
 	refresh()
-	_say(tr(&"pool.msg.auto"), saved_color)
+	if is_changed():
+		_say(tr(&"pool.msg.auto"), saved_color)
+	else:
+		_say(UiFormat.tr_fmt(&"pool.msg.auto_same", {"n": SkillCollection.owned_cards(meta).size()}), saved_color)
 
 
 ## Checks the deck and saves it; false (and a line saying what is wrong) when it cannot be saved.
@@ -222,41 +208,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_close()
 
 
-func _build_deck() -> Control:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 8)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override(&"separation", 6)
-	head.add_child(_heading(&"pool.deck_title"))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(head_gap, 0)
-	head.add_child(gap)
+func _build_tier_chips() -> void:
 	for tier in range(RewardConfig.Tier.size() - 1, -1, -1):
 		var chip := Label.new()
 		chip.add_theme_font_override(&"font", TEXT_FONT)
-		chip.add_theme_font_size_override(&"font_size", filter_size)
+		chip.add_theme_font_size_override(&"font_size", tier_chip_font_size)
 		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		chip.custom_minimum_size = Vector2(0, filter_chip_size.y)
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.custom_minimum_size = Vector2(0, tier_chip_height)
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		chip.tooltip_text = UiFormat.tr_fmt(&"pool.tier_need", {"min": SkillCollection.CONFIG.tier_min(tier),
 				"tier": RewardConfig.Tier.keys()[tier]})
-		head.add_child(chip)
+		%TierChips.add_child(chip)
 		_tier_chips[tier] = chip
-	_count_label = Label.new()
-	_count_label.add_theme_font_override(&"font", TEXT_FONT)
-	_count_label.add_theme_font_size_override(&"font_size", heading_size)
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_count_label)
-	box.add_child(head)
+
+
+func _build_deck() -> Control:
 	_deck_grid = GridContainer.new()
 	_deck_grid.columns = deck_columns
 	_deck_grid.add_theme_constant_override(&"h_separation", cell_gap)
 	_deck_grid.add_theme_constant_override(&"v_separation", cell_gap)
-	box.add_child(_deck_grid)
-	return box
+	return _deck_grid
 
 
 func _build_shelf() -> Control:
@@ -310,7 +282,12 @@ func _build_shelf() -> Control:
 		margin.add_theme_constant_override(side, shelf_margin)
 	margin.add_child(_shelf_row)
 	_rail.set_content(margin)
-	box.add_child(_rail)
+	# The rail is wider by its own margin, so that its first card stands under the first card of the deck.
+	var wide := MarginContainer.new()
+	for side in [&"margin_left", &"margin_right"]:
+		wide.add_theme_constant_override(side, -shelf_margin)
+	wide.add_child(_rail)
+	box.add_child(wide)
 	return box
 
 
@@ -331,48 +308,14 @@ func _chip_style(colour: Color, on: bool, hovered: bool, side_margin: float) -> 
 	return style
 
 
-## The line that says what happened on the left, then Auto pick, Apply and Close on the right.
-func _build_foot() -> Control:
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override(&"separation", 20)
-	var top_gap := MarginContainer.new()
-	top_gap.add_theme_constant_override(&"margin_top", 10)
-	top_gap.add_child(foot)
-	_message_label = Label.new()
-	_message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_message_label.add_theme_font_override(&"font", TEXT_FONT)
-	_message_label.add_theme_font_size_override(&"font_size", 19)
-	_message_label.add_to_group(CapsText.KEEP_CASE)
-	foot.add_child(_message_label)
-	_auto_button = _make_button(&"pool.auto", &"ChestPlainSilver")
-	_auto_button.pressed.connect(auto_pick)
-	foot.add_child(_auto_button)
-	_apply_button = _make_button(&"pool.apply", &"ChestOpenSilver")
-	_apply_button.pressed.connect(apply)
-	foot.add_child(_apply_button)
-	var close_button := _make_button(&"pool.close", &"ChestPlainSilver")
-	close_button.pressed.connect(request_close)
-	foot.add_child(close_button)
-	return top_gap
-
-
-func _make_button(key: StringName, look: StringName) -> Button:
-	var button := Button.new()
-	button.theme_type_variation = look
-	button.text = tr(key)
-	button.custom_minimum_size = button_size
-	button.add_theme_font_size_override(&"font_size", button_font_size)
-	CapsText.apply(button)
-	return button
-
-
 func _heading(key: StringName) -> Label:
 	var label := Label.new()
 	label.text = tr(key)
 	label.add_theme_font_override(&"font", TEXT_FONT)
 	label.add_theme_font_size_override(&"font_size", heading_size)
 	label.add_theme_color_override(&"font_color", heading_color)
+	label.add_theme_color_override(&"font_outline_color", heading_outline_color)
+	label.add_theme_constant_override(&"outline_size", 7)
 	label.add_to_group(CapsText.KEEP_CASE)
 	return label
 
@@ -392,7 +335,7 @@ func _show_tier_chip(chip: Label, tier: int, count: int) -> void:
 	chip.set_meta(&"short", short)
 	chip.text = UiFormat.tr_fmt(&"pool.tier_count", {"tier": RewardConfig.Tier.keys()[tier], "n": count, "min": least})
 	chip.add_theme_color_override(&"font_color", title_color if short else TierRing.color(tier).lightened(0.55))
-	chip.add_theme_stylebox_override(&"normal", _chip_style(count_low_color if short else TierRing.color(tier), short, true, 10.0))
+	chip.add_theme_stylebox_override(&"normal", _chip_style(count_low_color if short else TierRing.color(tier), short, true, 14.0))
 
 
 ## True when the tier chip shows its tier under its least.
@@ -405,6 +348,7 @@ func tier_chip_short(tier: int) -> bool:
 func _make_slot(needed: bool) -> Control:
 	var slot := PanelContainer.new()
 	slot.custom_minimum_size = slot_size
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := ChestTile.new()
 	style.wooden = false
 	style.recess_top = style.ink
@@ -492,10 +436,10 @@ func _slide(card_id: StringName, from_look: PoolCard.Look, from_rect: Rect2, tar
 	flyer.modulate.a = 1.0
 	flyer.size = from_rect.size
 	var target := landing.get_global_rect()
-	# Same shape all the way: it grows by the width ratio and its middle ends on the middle of the new place.
+	# Same shape all the way: it grows until it fits the new place, and its middle ends on the middle of it.
 	# A place scrolled out of the shelf is reached at the nearest edge of the shelf instead, so the card
-	# never leaves the panel, and it fades there.
-	var grow := target.size.x / from_rect.size.x
+	# never leaves its place, and it fades there.
+	var grow := minf(target.size.x / from_rect.size.x, target.size.y / from_rect.size.y)
 	var flyer_size := from_rect.size * grow
 	var bounds := _rail.get_global_rect() if target_views == _shelf_views else _deck_grid.get_global_rect()
 	var end_position := target.get_center() - flyer_size * 0.5

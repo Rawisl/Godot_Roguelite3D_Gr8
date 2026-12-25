@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d2cl3fblbhub2"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_cast_bar.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 30
+shader = ExtResource("1_shader")
+shader_parameter/fill_color = Color(0.95, 0.35, 1, 1)
+shader_parameter/back_color = Color(0.05, 0.02, 0.08, 0.85)
+shader_parameter/progress = 0.0
+shader_parameter/border = Vector2(0.03, 0.18)
