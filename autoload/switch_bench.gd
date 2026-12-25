@@ -58,7 +58,7 @@ func _run(id: String, scene: Node) -> void:
 	var base := await _measure()
 	_say(id, "everything", base, base)
 	var scale := root.scaling_3d_scale
-	for s: float in [0.75, 0.5, 0.25]:
+	for s: float in [0.5]:
 		root.scaling_3d_scale = scale * s
 		_say(id, "3d scale %.2f" % s, await _measure(), base)
 	root.scaling_3d_scale = scale
@@ -74,7 +74,15 @@ func _run(id: String, scene: Node) -> void:
 		for i in subs.size():
 			subs[i].render_target_update_mode = modes[i]
 	await _hidden(id, "2d layers off", scene.find_children("*", "CanvasLayer", true, false), base)
-	for type: String in ["GPUParticles3D", "CPUParticles3D", "MultiMeshInstance3D", "OmniLight3D", "SpotLight3D", "Decal", "Label3D", "Sprite3D"]:
+	var hud := scene.get_node_or_null(^"Hud/Root")
+	if hud != null:
+		for part in hud.get_children():
+			if part is Control and part.visible and part.size.x > 0.0 and not part.is_queued_for_deletion():
+				part.visible = false
+				var ms := await _measure(0.4)
+				part.visible = true
+				_say(id, "hud %s" % part.name, ms, base)
+	for type: String in ["GPUParticles3D", "CPUParticles3D", "MultiMeshInstance3D"]:
 		await _hidden(id, type + " off", scene.find_children("*", type, true, false), base)
 	var skinned := scene.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.skin != null)
 	await _hidden(id, "skinned meshes off", skinned, base)
@@ -128,12 +136,12 @@ func _say(id: String, what: String, ms: float, base: float) -> void:
 
 
 ## Middle frame time over a short stretch.
-func _measure() -> float:
+func _measure(seconds := SECONDS) -> float:
 	await get_tree().create_timer(SETTLE, true, false, true).timeout
 	var times: Array[float] = []
 	var from := Time.get_ticks_usec()
 	var last := from
-	while Time.get_ticks_usec() - from < SECONDS * 1e6 or times.size() < 5:
+	while Time.get_ticks_usec() - from < seconds * 1e6 or times.size() < 5:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		times.append((now - last) / 1000.0)

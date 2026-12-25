@@ -40,6 +40,9 @@ float distance_to(vec2 p, int first, int count) {
 }
 
 void fragment() {
+	if (strength <= 0.0) {
+		discard;
+	}
 	vec2 p = UV * size;
 	float outside = 1e6;
 	float line = 0.0;
