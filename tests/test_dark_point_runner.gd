@@ -3,7 +3,7 @@ extends Node
 ## - four lanes reach the round barrier on both navigation meshes, none leads into it, and each is joined
 ##   to the next one halfway out
 ## - units stand evenly round the barrier, wait outside it and hurt it
-## - the route hint of each lane goes straight to its own side of the barrier
+## - the crystals of a lane catch fire once a unit has spawned in it, one after another
 ## - the commander walks in and out on any side by the rules of the town gate
 ## - a wave comes through one lane or two neighbouring ones, the same for five waves, and its boss through one of them
 ## - an enemy outside every light shows only its eyes, a boss its silhouette and then nothing
@@ -53,7 +53,6 @@ func _ready() -> void:
 	test_camera()
 	test_ring_slots()
 	test_clusters()
-	await test_route_hint()
 	await test_gate()
 	await test_dark_and_light()
 	await test_archer_goes_for_tower_ahead()
@@ -236,10 +235,21 @@ func _guide(number: int) -> LaneGuide:
 
 
 func _awake() -> Array:
-	return range(1, LANES + 1).map(func(number: int) -> float: return _guide(number).wanted_level())
+	return range(1, LANES + 1).map(func(number: int) -> bool: return _guide(number).is_lit())
 
 
-## The lanes a wave uses wake along their whole length, and only those.
+## A demon of a wave comes in by a lane.
+func _spawn_in(lane: int, wave: int) -> void:
+	var unit := (preload("res://entities/enemy/demon/offerling.tscn") as PackedScene).instantiate() as Enemy
+	unit.lane_path = _lane(lane)
+	unit.spawn_wave = wave
+	unit.position = _lane(lane).curve.get_point_position(0)
+	add_child(unit)
+	EventBus.enemy_spawned.emit(unit)
+	unit.free()
+
+
+## The crystals of a lane catch fire once a unit has spawned in it, one after another, and only there.
 func test_lane_guides() -> void:
 	var laid := true
 	for i in LANES:
@@ -248,31 +258,39 @@ func test_lane_guides() -> void:
 			var way := _lane(i + 1).curve.get_closest_point(spot)
 			laid = laid and absf(Vector2(spot.x - way.x, spot.z - way.z).length() - _guide(i + 1).stone_out) < 0.05
 	assert_true(laid, "stones stand along both sides of every road")
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "every lane sleeps before a wave is announced")
 	EventBus.wave_lane_chosen.emit(1, &"Lane2")
 	EventBus.wave_lane_chosen.emit(1, &"Lane3")
-	assert_true(_awake() == [0.0, LaneGuide.COMING, LaneGuide.COMING, 0.0], "the lanes of the next wave wake halfway")
 	EventBus.wave_started.emit(1, false)
-	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "and fully once it starts")
-	EventBus.wave_lane_chosen.emit(2, &"Lane3")
-	EventBus.wave_lane_chosen.emit(2, &"Lane4")
-	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "the lanes of the wave after it stay dark meanwhile")
+	assert_true(_awake() == [false, false, false, false], "a wave that is announced or started lights nothing yet")
+	_spawn_in(2, 1)
+	assert_true(_awake() == [false, true, false, false], "the first unit in a lane lights that lane alone")
+	var guide := _guide(2)
+	var steps: Array[int] = [guide._next]
+	var one_by_one := true
+	for i in 300:
+		guide._process(1.0 / 60.0)
+		one_by_one = one_by_one and guide._next - steps[-1] <= 1
+		steps.append(guide._next)
+	assert_true(one_by_one and guide._next == guide.stone_spots.size() and steps[20] < guide._next, "its crystals catch fire one after another, all of them in the end")
+	var nearer := true
+	for k in range(1, guide._order.size()):
+		nearer = nearer and guide._order[k].x > guide._order[k - 1].x
+	assert_true(nearer, "from the spawn zone toward the barrier")
+	_spawn_in(3, 2)
 	EventBus.wave_cleared.emit(1)
-	assert_true(_awake() == [0.0, 0.0, LaneGuide.COMING, LaneGuide.COMING], "a cleared wave lets go of its lanes, and the next ones wake")
-	EventBus.wave_lane_chosen.emit(9, &"Lane1")
-	assert_true(_awake() == [LaneGuide.COMING, 0.0, 0.0, 0.0], "a jump to another wave leaves no lane of the skipped one lit")
-	EventBus.wave_lane_chosen.emit(2, &"Lane3")
-	EventBus.wave_lane_chosen.emit(2, &"Lane4")
-	EventBus.wave_started.emit(2, false)
+	assert_true(_awake() == [false, false, true, false], "a cleared wave puts out its lane and leaves that of the next one")
+	_spawn_in(3, 3)
 	EventBus.wave_cleared.emit(2)
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again after the last one")
+	assert_true(_awake() == [false, false, true, false], "a lane two waves use burns until the later one falls")
+	EventBus.wave_cleared.emit(3)
+	assert_true(_awake() == [false, false, false, false], "and all sleep again after the last one")
 
 
 ## Comes after the test that starts the hidden wave.
 func test_hidden_lane() -> void:
-	assert_true(_awake() == [1.0, 0.0, 0.0, 0.0], "the hidden boss wakes the main lane")
+	assert_true(_awake() == [true, false, false, false], "the hidden boss lights the main lane")
 	EventBus.hidden_wave_ended.emit()
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again when it falls")
+	assert_true(_awake() == [false, false, false, false], "and all sleep again when it falls")
 
 
 func test_camera() -> void:
@@ -414,39 +432,6 @@ func test_clusters() -> void:
 	assert_true(follows, "the boss marker, and so its intro camera, follows the boss to its lane")
 	_waves.free()
 	run.free()
-
-
-func test_route_hint() -> void:
-	var run := RunState.new()
-	run.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
-	add_child(run)
-	_waves = WaveManager.new()
-	add_child(_waves)
-	_waves._collect_spawn_zones()
-	var hint := EnemyRoute.new()
-	add_child(hint)
-	var seen: Dictionary[StringName, bool] = {}
-	var right := true
-	for wave in range(1, 25):
-		if seen.size() == LANES:
-			break
-		hint._wave = wave
-		hint._show_until = TimeManager.pausable_real_time + 60.0
-		hint.refresh()
-		var zones := _waves.get_wave_zones(wave)
-		right = right and hint.route_count() == zones.size()
-		for i in hint._routes.size():
-			seen[zones[i].name] = true
-			var points := hint._routes[i]
-			var end := points[-1] * Vector3(1.0, 0.0, 1.0)
-			var side := rad_to_deg(end.angle_to(zones[i].global_position * Vector3(1.0, 0.0, 1.0)))
-			var length := hint._route_lengths[i][-1]
-			right = right and side < 5.0 and length < points[0].distance_to(points[-1]) * 1.15
-	assert_true(right and seen.size() == LANES, "the route hint of every lane ends on its own side of the barrier, without a way round")
-	hint.free()
-	_waves.free()
-	run.free()
-	await _frames(1)
 
 
 func _names(wave: int) -> Array:

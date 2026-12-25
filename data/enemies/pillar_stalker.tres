@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_data")
+dark_shell = true
 id = &"pillar_stalker"
 display_name_key = "enemy.pillar_stalker"
 base_hp = 80

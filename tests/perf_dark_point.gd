@@ -5,7 +5,8 @@ extends Node
 ##
 ##   godot --path . --rendering-driver opengl3_angle --disable-vsync res://tests/perf_dark_point.tscn -- --only=demons,black_dragon
 ##
-## --only=a,b      just those: demons, the id of a boss, or load (what a frame costs with a crowd)
+## --only=a,b      just those: demons, the id of a boss, load (what a frame costs with a crowd), or lamp (a crowd's shells
+##                 torn by a soul lamp and the lamp burst, on the dark map)
 ## --once          leaves the second go out
 ## --wave=5        plays the intro of that boss wave first, as the run does before its boss
 ## --allatboot     draws the map's own files at boot, as if it had no RunWarmup
@@ -92,6 +93,9 @@ class Probe extends Node:
 			_watch_shown(node)
 		if "load" in _only:
 			await _load()
+		if "lamp" in _only:
+			for turn in turns:
+				await _lamp(turn)
 		if _wants("demons"):
 			for id: StringName in DarkPointGame.DEMONS:
 				for turn in turns:
@@ -132,7 +136,9 @@ class Probe extends Node:
 			await get_tree().process_frame
 			_hero = get_tree().get_first_node_in_group(&"commander") as CharacterBody3D
 		_level = DarknessRule.find(get_tree()).get_parent() as Node3D
-		DarknessRule.find(get_tree()).light_map()
+		# The lamps rest on a lit map.
+		if not "lamp" in _only:
+			DarknessRule.find(get_tree()).light_map()
 		_hero.global_position = _at(30.0, 85.0)
 		await get_tree().create_timer(2.0, true, false, true).timeout
 
@@ -191,6 +197,44 @@ class Probe extends Node:
 					_since(began) * 1000.0 / 300.0, sums[0] / 300.0, sums[1] / 300.0, sums[2] / 300.0, sums[3] / 300.0, sums[4] / 300.0,
 					get_tree().get_node_count()])
 		get_tree().call_group(&"enemy", &"queue_free")
+
+
+	## A soul lamp catches with 24 demons round it, then bursts.
+	func _lamp(turn: String) -> void:
+		var lamp := SoulLamps.find(get_tree()).lamps()[0]
+		_hero.global_position = lamp.global_position + Vector3(2.0, 0.1, 0.0)
+		var ids := DarkPointGame.DEMONS.keys()
+		var units: Array[Enemy] = []
+		for i in 24:
+			var unit := DarkPointGame.DEMONS[ids[i % 10]].instantiate() as Enemy
+			unit.position = lamp.global_position + Vector3(4.0 + (i % 6) * 1.6, 0.0, -3.0 + (i / 6) * 1.6)
+			_level.add_child(unit)
+			unit.apply_wave_scale(50.0, 1.0, 1.0, 1)
+			unit.spawn_grace = false
+			unit.is_in_spawn_zone = false
+			units.append(unit)
+		Enemy.invalidate_node_cache()
+		_heal()
+		await _run_for(2.0)
+		_begin("lamp idle %s" % turn)
+		await _run_for(1.0)
+		_end()
+		_begin("lamp catches %s" % turn)
+		lamp.add_fire(32.0)
+		await _run_for(1.5)
+		_end()
+		_hero.global_position = lamp.global_position + Vector3(2.0, 0.1, 0.0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_begin("lamp bursts %s" % turn)
+		if not lamp.burst():
+			_say("the lamp did not burst")
+		await _run_for(4.0)
+		_end()
+		for unit in units:
+			if is_instance_valid(unit):
+				unit.queue_free()
+		await _run_for(1.0)
 
 
 	func _demon(id: StringName, turn: String) -> void:

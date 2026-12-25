@@ -171,9 +171,17 @@ func _lend_links(look: Material = null) -> DragonLinks:
 	var links := LINKS.instantiate() as DragonLinks
 	if look != null:
 		links.material_override = look
+	hide_with_me(links)
 	place(links, feet())
 	_lent.append(links)
 	return links
+
+
+## A chain that hangs on it from outside goes dark when it does.
+func hide_with_me(links: DragonLinks) -> void:
+	var veil := get_node_or_null(^"DarkVeil") as DarkVeil
+	if veil != null:
+		veil.take_along(links)
 
 
 ## A flat sign on the ground, gone with the running move.

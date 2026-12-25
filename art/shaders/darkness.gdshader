@@ -34,8 +34,12 @@ void fragment() {
 	if (abs(ray.y) > 0.0001) {
 		vec2 ground = (ray_near - ray * (ray_near.y / ray.y)).xz;
 		for (int i = 0; i < light_count; i++) {
-			float gap = lights[i].z - distance(ground, lights[i].xy);
-			lit = max(lit, smoothstep(0.0, edge_m, gap));
+			vec2 off = ground - lights[i].xy;
+			float square = dot(off, off);
+			// Most of the picture lies outside most of the lights.
+			if (square < lights[i].z * lights[i].z) {
+				lit = max(lit, smoothstep(0.0, edge_m, lights[i].z - sqrt(square)));
+			}
 		}
 	}
 	float rim = vignette * smoothstep(0.35, 0.95, length(SCREEN_UV - 0.5) * 1.3);

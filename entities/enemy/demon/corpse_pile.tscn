@@ -8,7 +8,7 @@
 [ext_resource type="Material" path="res://art/materials/demon_skin.tres" id="7_blow"]
 [ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="8_pool"]
 [ext_resource type="Resource" path="res://art/vfx/demon/looks/blood.tres" id="9_look"]
-[ext_resource type="Resource" path="res://art/vfx/demon/looks/shadow.tres" id="10_spot"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/soul_lamp.tres" id="10_spot"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.6

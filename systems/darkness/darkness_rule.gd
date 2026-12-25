@@ -18,6 +18,8 @@ const MAX_LIGHTS := 16
 @export var home_light: float = 10.0
 @export var eyes_mesh: Mesh
 @export var silhouette: Material
+## The smoke round a demon in its dark shell.
+@export var shell_material: ShaderMaterial
 ## The full-screen mesh the dark is drawn on.
 @export var overlay: MeshInstance3D
 ## Real seconds the dark takes to lift when the whole map lights up.
@@ -81,6 +83,12 @@ func light_tower(tower: Node3D) -> LightZone:
 	return _add_light(tower, data.tower_light)
 
 
+## Lights the ground round a soul lamp, which sets how far and whether it burns shells. Called by the lamp itself. Null
+## once the whole map is lit.
+func light_lamp(lamp: Node3D) -> LightZone:
+	return _add_light(lamp, data.lamp_rest)
+
+
 ## Holds the commander's light down to a radius for some game seconds. Nothing on a map that is lit.
 func dim_commander(light_radius: float, seconds: float) -> void:
 	_dim_to = light_radius
@@ -134,6 +142,7 @@ func light_map() -> void:
 	for zone in _zones.duplicate():
 		zone.queue_free()
 	for veil in _veils.duplicate():
+		veil.burn_shell()
 		veil.refresh()
 		veil.queue_free()
 
@@ -159,6 +168,21 @@ func _process(delta: float) -> void:
 	_draw_dark()
 
 
+## The four side planes of what the camera sees; empty without a camera.
+func _sides_of_view() -> Array[Plane]:
+	var camera := get_viewport().get_camera_3d()
+	return camera.get_frustum().slice(2) if camera != null else ([] as Array[Plane])
+
+
+## A light wholly outside the picture is not worth a look at every pixel.
+func _in_view(zone: LightZone, sides: Array[Plane]) -> bool:
+	var middle := zone.global_position * Vector3(1.0, 0.0, 1.0)
+	for side in sides:
+		if side.distance_to(middle) > zone.radius:
+			return false
+	return true
+
+
 func _draw_dark() -> void:
 	if overlay == null:
 		return
@@ -168,8 +192,9 @@ func _draw_dark() -> void:
 	if not overlay.visible or material == null:
 		return
 	var lights := PackedVector4Array()
+	var sides := _sides_of_view()
 	for zone in _zones:
-		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS:
+		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS and _in_view(zone, sides):
 			lights.append(Vector4(zone.global_position.x, zone.global_position.z, zone.radius, 0.0))
 	var count := lights.size()
 	lights.resize(MAX_LIGHTS)
