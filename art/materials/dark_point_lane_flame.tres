@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://rsql6xtcwufw"]
+
+[ext_resource type="Shader" path="res://art/shaders/lane_flame.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+resource_name = "dark_point_lane_flame"
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/level = null
+shader_parameter/front = null
+shader_parameter/catch_speed = 16.0
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/core_color = Color(0.95, 0.85, 1, 1)
+shader_parameter/edge_color = Color(0.714, 0.043, 1, 1)
+shader_parameter/strength = 1.0
+shader_parameter/rise = 0.9
+shader_parameter/flare = 1.1

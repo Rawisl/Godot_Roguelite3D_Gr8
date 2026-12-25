@@ -16,7 +16,7 @@ const DRAG := "res://art/materials/dark_point_drag.tres"
 ## Everything that is drawn over the ground has to know its colours.
 const GROUND: Array[String] = [FLOOR, ROAD, CLAWS, PAVING, DRAG]
 const CRACKED: Array[String] = [FLOOR, ROAD, CLAWS, PAVING, DRAG, GLOW]
-const SHAFT := "res://art/materials/dark_point_lane_shaft.tres"
+const FLAME := "res://art/materials/dark_point_lane_flame.tres"
 ## Metres of a whole lane, and the radius of the trodden and of the burnt ground as a share of their size.
 const LANE_LONG := 44.7
 const HUB_SHARE := 0.375
@@ -32,7 +32,8 @@ const KNOBS: Array[Array] = [
 	["Dark colour", &"track_dark", [ROAD]],
 	["Light colour", &"track_light", [ROAD]],
 	["Lane with enemies"],
-	["Colour", &"color", [GLOW, RUNE, SHAFT]],
+	["Colour", &"color", [GLOW, RUNE]],
+	["Flames", &"edge_color", [FLAME]],
 	["Cracks", &"smoulder", [GLOW], Vector2(0.0, 1.5)],
 	["Running light", &"surge", [GLOW], Vector2(0.0, 2.0)],
 	["Ground centre"],
@@ -238,7 +239,7 @@ func _build_panel() -> void:
 			rows.add_child(_knob_row(knob))
 	rows.add_child(HSeparator.new())
 	rows.add_child(_label("View", 20))
-	rows.add_child(_button_row({"Asleep": _wake.bind(0.0), "Next wave": _wake.bind(LaneGuide.COMING), "Enemies": _wake.bind(1.0)}))
+	rows.add_child(_button_row({"Asleep": _wake.bind(false), "Enemies": _wake.bind(true)}))
 	rows.add_child(_button_row({"Dark on / off": _toggle_dark}))
 	rows.add_child(HSeparator.new())
 	rows.add_child(_button_row({"Save": _save, "Undo": _undo}))
@@ -311,9 +312,12 @@ func _fill() -> void:
 
 
 #region View
-func _wake(level: float) -> void:
+func _wake(awake: bool) -> void:
 	for lane in get_tree().get_nodes_in_group(&"lane_curve"):
-		(lane.get_node(^"Guide") as LaneGuide)._set_level(level)
+		var guide := lane.get_node(^"Guide") as LaneGuide
+		guide.go_out()
+		if awake:
+			guide.light_up()
 
 
 func _toggle_dark() -> void:

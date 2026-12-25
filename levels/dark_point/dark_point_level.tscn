@@ -16,7 +16,7 @@
 [ext_resource type="Script" path="res://levels/dark_point/lane_guide.gd" id="14_cpobd"]
 [ext_resource type="Material" path="res://art/materials/dark_point_lane_glow.tres" id="15_hm71y"]
 [ext_resource type="Material" path="res://art/materials/dark_point_lane_rune.tres" id="16_7ay2k"]
-[ext_resource type="Material" path="res://art/materials/dark_point_lane_shaft.tres" id="17_d4s3d"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lane_flame.tres" id="17_d4s3d"]
 [ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="14_e3g07"]
 [ext_resource type="Script" path="res://systems/build/slot_manager.gd" id="15_5jv7l"]
 [ext_resource type="PackedScene" path="res://systems/build/slot.tscn" id="16_ie425"]
@@ -5079,7 +5079,7 @@ lane = &"Lane1"
 is_main = true
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 
 [node name="Lane1" type="Area3D" parent="." unique_id=222116275 groups=["level", "spawn_zone", "spawn_zone_main"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6273365, 2, -51.873333)
@@ -5110,7 +5110,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane2"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 mirrored = true
 
 [node name="Lane2" type="Area3D" parent="." unique_id=1930074827 groups=["spawn_zone"]]
@@ -5141,7 +5141,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane3"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 
 [node name="Lane3" type="Area3D" parent="." unique_id=1623179811 groups=["spawn_zone"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.922068, 2, 51.044613)
@@ -5172,7 +5172,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane4"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 mirrored = true
 
 [node name="Lane4" type="Area3D" parent="." unique_id=420495423 groups=["spawn_zone"]]

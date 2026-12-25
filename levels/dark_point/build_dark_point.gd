@@ -163,7 +163,7 @@ const CHASE_CAMERA := preload("res://data/config/dark_point_chase_camera.tres")
 const ROAD_MAT := preload("res://art/materials/dark_point_road.tres")
 const LANE_GLOW_MAT := preload("res://art/materials/dark_point_lane_glow.tres")
 const LANE_RUNE_MAT := preload("res://art/materials/dark_point_lane_rune.tres")
-const LANE_SHAFT_MAT := preload("res://art/materials/dark_point_lane_shaft.tres")
+const LANE_FLAME_MAT := preload("res://art/materials/dark_point_lane_flame.tres")
 const FLOOR_MAT := preload("res://art/materials/dark_point_floor.tres")
 const CLAWS_MAT := preload("res://art/materials/dark_point_claws.tres")
 const PAVING_MAT := preload("res://art/materials/dark_point_paving.tres")
@@ -797,7 +797,7 @@ func _build_lanes() -> void:
 		guide.is_main = i == 0
 		guide.glow_material = LANE_GLOW_MAT
 		guide.rune_material = LANE_RUNE_MAT
-		guide.shaft_material = LANE_SHAFT_MAT
+		guide.flame_material = LANE_FLAME_MAT
 		guide.road_half_width = ROAD_HALF_WIDTH
 		guide.mirrored = i % 2 == 1
 		_add(lane, guide, "Guide")

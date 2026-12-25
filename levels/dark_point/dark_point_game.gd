@@ -85,12 +85,15 @@ func _ready() -> void:
 
 
 ## The Dark Seals and the black spots carried under the status plate, which carries them along on a phone; the names of this map's bosses for
-## the parts of the HUD that show one; and the smear of a blinded commander.
+## the parts of the HUD that show one; and the smear of a blinded commander. The line that shows a wave's way on other maps
+## goes: here the roads and their crystals do (LaneGuide).
 static func dress_hud(main: Node) -> void:
 	main.add_child(BlindVeil.new())
 	var hud := main.find_child("Hud", true, false)
 	if hud == null:
 		return
+	for line in hud.find_children("*", "EnemyRoute", true, false):
+		line.queue_free()
 	hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
 	hud.get_node(^"Root/StatusPlate").add_child(SparkCounter.new())
 	for node in hud.find_children("*", "Control", true, false):
