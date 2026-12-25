@@ -365,7 +365,7 @@ func _process(delta: float) -> void:
 	_watch_blow(delta)
 	_act_on(delta)
 	super(delta)
-	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or _is_held()):
 		return
 	_carry_body(delta)
 	_hold_sword(delta)
@@ -375,7 +375,7 @@ func _process(delta: float) -> void:
 	if duelist.channeling != _planted:
 		_planted = duelist.channeling
 		_show_back()
-	if TimeManager.is_paused:
+	if _is_held():
 		return
 	if duelist.spinning:
 		_whirl = move_toward(_whirl, lerpf(whirl_speed, whirl_speed_end, duelist.spin_share()), whirl_start * delta)

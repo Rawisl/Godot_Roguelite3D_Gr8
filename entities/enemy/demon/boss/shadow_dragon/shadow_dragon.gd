@@ -91,6 +91,10 @@ func own() -> ShadowDragonData:
 	return numbers if numbers != null else ShadowDragonData.new()
 
 
+func speaker() -> Node:
+	return _voice
+
+
 #region Choice
 func _may_use(m: DemonBossMove, gap: float) -> bool:
 	if not super(m, gap):

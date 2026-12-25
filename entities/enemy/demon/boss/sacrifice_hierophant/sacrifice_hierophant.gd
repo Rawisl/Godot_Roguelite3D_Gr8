@@ -74,6 +74,10 @@ func own() -> SacrificeHierophantData:
 	return mine if mine != null else SacrificeHierophantData.new()
 
 
+func speaker() -> Node:
+	return _voice if is_instance_valid(_voice) else null
+
+
 ## A sound of its own at a point of the world, at its breast when none is given.
 func sound(id: StringName, at: Vector3 = Vector3.INF, pitch: float = 1.0, louder: float = 0.0) -> void:
 	if is_instance_valid(_voice) and _voice.is_inside_tree():
