@@ -476,7 +476,9 @@ settings.gfx.windowed,Cửa sổ
 settings.gfx.fullscreen,Toàn màn hình
 settings.gfx.resolution,Độ phân giải:
 settings.gfx.size,{w} × {h}
-settings.gfx.vsync,Đồng bộ dọc (VSync)
+settings.gfx.vsync,Đồng bộ dọc (VSync):
+settings.gfx.vsync_on,Bật
+settings.gfx.vsync_off,Tắt
 settings.gfx.max_fps,Giới hạn FPS:
 settings.gfx.fps,{value} FPS
 settings.gfx.fps_none,Không giới hạn
