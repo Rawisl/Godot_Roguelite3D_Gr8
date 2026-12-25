@@ -139,6 +139,9 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"Combo7_1", &"Combo7_2", &"Combo7_3", &"Combo7_4", &"Combo7_5", &"Combo7_6", &"Combo7_7"
 ]
 const FINISHER := 7
+## How much faster than its swing lasts a sword clip plays, its contact with it. The time from one swing to the next
+## stays that of attack_interval.
+const COMBO_PLAYBACK_SPEED := 1.20
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
 const THUNDER_DRAGON := preload("res://art/vfx/thunder_sword/thunder_dragon.tscn")
@@ -2226,10 +2229,12 @@ func _start_attack(hit_index: int) -> void:
 		_swing_speed = TRAIL.FINISHER_SWING_SPEED * rate / weight
 		if has_own:
 			_swing_speed *= float(_anim_player.get_animation(own_clip).get_meta(&"pace", 1.0))
-		_strike_timer = _windup_left + (contact - _cut_from) / _swing_speed
 		_attack_timer = _windup_left + (clip.length - _cut_from) / _swing_speed
+		_windup_left /= COMBO_PLAYBACK_SPEED
+		_swing_speed *= COMBO_PLAYBACK_SPEED
+		_strike_timer = _windup_left + (contact - _cut_from) / _swing_speed
 	else:
-		_swing_speed = clip.length / maxf(interval * weight, 0.01)
+		_swing_speed = COMBO_PLAYBACK_SPEED * clip.length / maxf(interval * weight, 0.01)
 		_attack_timer = interval
 		_strike_timer = contact / _swing_speed
 		if weight < 1.0:
@@ -2266,12 +2271,16 @@ func _start_attack(hit_index: int) -> void:
 				var delay := step_time - _strike_timer
 				if _windup_left > 0.0:
 					_windup_left += delay
-					_attack_timer += delay
 					if _follow_left > 0.0:
+						# A heavy sword keeps the whole time of its way back.
 						_follow_left += delay
+						_attack_timer += delay
+					else:
+						# The faster clip leaves that much more to wait for, which the swing does not get longer by.
+						_attack_timer += maxf(step_time - _strike_timer * COMBO_PLAYBACK_SPEED, 0.0)
 				else:
 					_swing_speed *= _strike_timer / step_time
-					_attack_timer = clip.length / _swing_speed
+					_attack_timer = maxf(_attack_timer, clip.length / _swing_speed)
 				_strike_timer = step_time
 			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
 	if stats != null:
@@ -2968,7 +2977,9 @@ func take_damage(damage_input: Variant) -> void:
 		info.knockback_force,
 		info.hit_direction
 	)
-	health.take_damage(processed_info)
+	var damage_taken := health.take_damage(processed_info)
+	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
+		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
 
 	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:

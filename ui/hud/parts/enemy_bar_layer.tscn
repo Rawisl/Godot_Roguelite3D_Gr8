@@ -37,6 +37,11 @@ mouse_filter = 2
 script = ExtResource("3_bars")
 fill_color = Color(0.4784, 0.3098, 0.6275, 1)
 
+[node name="Effects" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
 [node name="HoverInfo" type="PanelContainer" parent="." unique_id=1889102475]
 unique_name_in_owner = true
 visible = false

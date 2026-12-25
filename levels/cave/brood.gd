@@ -331,3 +331,8 @@ func _make_rift() -> Node3D:
 ## It does not walk or fight, so no blade turns it.
 func can_change_sides() -> bool:
 	return false
+
+
+## Built, not alive: it falls where it stands.
+func _flies_off() -> bool:
+	return false

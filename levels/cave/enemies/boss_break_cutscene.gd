@@ -108,6 +108,7 @@ const SHADE := 0.75
 ## Seconds before a press can skip it, so one already on its way does not.
 const SKIP_AFTER := 0.6
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
+const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
 
 var playing := false
@@ -137,6 +138,10 @@ var _to: Dictionary = {}
 var _boss_yaw := 0.0
 ## Degrees added to the shot's angles to keep a wall out of the way.
 var _turned := 0.0
+## The third-person view is cut from instead of glided from (view_cut.gd), and what the shot is turned from.
+var _cuts := false
+var _base_yaw := 0.0
+var _dip := ColorRect.new()
 ## The speed the game ran at, given back after.
 var _speed := 1
 ## Standing still because something else holds the game.
@@ -173,6 +178,11 @@ func _ready() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.anchor_right = 1.0
 		_bars.add_child(bar)
+	_dip.color = Color.BLACK
+	_dip.anchor_right = 1.0
+	_dip.anchor_bottom = 1.0
+	_dip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bars.add_child(_dip)
 
 
 func _exit_tree() -> void:
@@ -338,11 +348,14 @@ func _clip_speed() -> float:
 ## The camera, the boss's facing, the bars and the screen as they are at _time.
 func _show_moment() -> void:
 	var k := smoothstep(0.0, IN, _time) * (1.0 - smoothstep(_out, _out + WAY_OUT, _time))
-	var lens_yaw := float(_from.yaw) + deg_to_rad(float(_shot.to) + 6.0 + _turned)
+	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
 	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - FACE_OFF, smoothstep(0.0, TURN, _time)))
 	_top.anchor_bottom = BAR_SHARE * k
 	_bottom.anchor_top = 1.0 - BAR_SHARE * k
 	_bottom.anchor_bottom = 1.0
+	_dip.color.a = ViewCut.darkness(_time, _out + WAY_OUT) if _cuts else 0.0
+	if _cuts:
+		k = ViewCut.closeness(_time, _out + WAY_OUT)
 
 	var charge := 1.0 if _burst_done else _boss.break_progress()
 	# After the burst: how far the view has sprung back, and drifted on.
@@ -362,13 +375,15 @@ func _show_moment() -> void:
 	var looked: Vector3 = (_to.at as Vector3) + Vector3.UP * float(_shot.rise) * size * spring
 	looked = _boss.break_look(looked, since if _burst_done else -1.0)
 	var at: Vector3 = (_from.at as Vector3).lerp(looked, k)
-	var yaw := lerp_angle(_from.yaw, float(_from.yaw) + deg_to_rad(turn), k)
+	var yaw := lerp_angle(_from.yaw, _base_yaw + deg_to_rad(turn), k)
 	var pitch := lerpf(_from.pitch, deg_to_rad(lerpf(lerpf(_shot.pitch[0], _shot.pitch[1], gathered),
 			_shot.pitch[2], spring)), k)
 	var distance := lerpf(_from.distance, shown * 0.5 / tan(deg_to_rad(PERSPECTIVE_FOV) * 0.5), k)
 	var height := lerpf(_from.height, shown, k)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	_camera.global_position = at + back * distance
+	# Looking up at it never takes the lens under the floor.
+	_camera.global_position.y = maxf(_camera.global_position.y, _boss.global_position.y + 0.35)
 	_camera.look_at(at)
 	# Tipped while it strains, level again the moment it is free.
 	_camera.rotate_object_local(Vector3.BACK, deg_to_rad(_shot.lean) * k * gathered * (1.0 - spring))
@@ -397,8 +412,10 @@ func _set_camera() -> void:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_turned = _clear_side(float(_from.yaw))
-	_to = {"at": focus, "yaw": float(_from.yaw) + deg_to_rad(float(_shot.to) + _turned)}
+	_cuts = ViewCut.is_needed(_previous)
+	_base_yaw = ViewCut.base_yaw(_previous) if _cuts else float(_from.yaw)
+	_turned = _clear_side(_base_yaw)
+	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.to) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
 

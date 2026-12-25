@@ -284,6 +284,11 @@ func struck(at: Vector3, across: Vector3, by_skill := false) -> void:
 
 
 #region For the skills
+## The effects of the sword whoever holds, null for a plain sword or for one who holds none.
+static func held_by(who: Node) -> SwordFx:
+	return who.call(&"sword_effects") as SwordFx if is_instance_valid(who) and who.has_method(&"sword_effects") else null
+
+
 ## A cut of this sword that is nobody's yet; the skill places it and frees it.
 func new_cut() -> SwordCut:
 	return (load(_slashes[0].scene_file_path) as PackedScene).instantiate() as SwordCut

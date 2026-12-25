@@ -10,6 +10,7 @@ const SHOW_TIME := 3.0
 const BAR_SIZE := Vector2(56, 8)
 const HEAD_OFFSET := Vector3(0, 2.2, 0)
 const PICK_INTERVAL := 0.1
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
 
 var hovered: Node = null
 
@@ -18,8 +19,13 @@ var _assigned: Array[Enemy] = []
 var _next_pick := 0.0
 var _hover_since := 0.0
 var _hover_shown_for: Node = null
+var _feedback: Dictionary = {}  # Enemy -> Feedback
+var _last_hp: Dictionary = {}  # Enemy -> HP at its last change
+var _playing: Dictionary[Vector2, Feedback] = {}  # where a bar's top left corner is -> what plays on it now
 
 @onready var _bars: UnitBars = %Bars
+## Draws the feedback of every bar, over all of them; as big as one bar, since that is what Feedback paints on.
+@onready var _effects: Control = %Effects
 @onready var _hover_info: PanelContainer = %HoverInfo
 @onready var _hover_name: Label = %HoverName
 @onready var _hover_badges: HBoxContainer = %HoverBadges
@@ -27,21 +33,52 @@ var _hover_shown_for: Node = null
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bars.bar_size = BAR_SIZE
+	_effects.size = BAR_SIZE
+	_effects.draw.connect(_draw_feedback)
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	EventBus.settings_changed.connect(_on_feedback_setting)
+
+func _on_feedback_setting(_section: StringName, key: StringName, value: Variant) -> void:
+	if key in [&"reduce_flash", &"reduced_motion"] and bool(value):
+		_feedback.clear()
 
 func _on_enemy_spawned(node: Node) -> void:
 	var enemy := node as Enemy
 	if enemy == null or enemy.is_in_group(&"boss"):
 		return
 	enemy.health.damaged.connect(_on_damaged.bind(enemy))
+	_last_hp[enemy] = enemy.health.hp
+	enemy.health.hp_changed.connect(_health_changed.bind(enemy))
 	enemy.tree_exiting.connect(_forget.bind(enemy))
+
+func _health_changed(hp: int, maximum: int, enemy: Enemy) -> void:
+	var old: int = _last_hp[enemy]
+	_last_hp[enemy] = hp
+	if hp == old or maximum <= 0 or hp <= 0 or not Feedback.enabled():
+		return
+	if hp > old and not _shown_until.has(enemy) and enemy != hovered:
+		return
+	if not _feedback.has(enemy):
+		_feedback[enemy] = Feedback.new()
+	_feedback[enemy].play(minf(float(old) / maximum, 1.0), minf(float(hp) / maximum, 1.0))
+
+func _draw_feedback() -> void:
+	for corner in _playing:
+		_effects.draw_set_transform(corner)
+		_playing[corner].paint(_effects, TimeManager.pausable_real_time)
 
 ## Pausable real time: not sped up at x2/x3 and frozen while paused.
 func _on_damaged(_amount: int, _info: DamageInfo, enemy: Enemy) -> void:
+	# Pick newly exposed bars on the next frame so the short kick is visible.
+	# Keep the usual sort budget when all slots are occupied.
+	if not _shown_until.has(enemy) and _assigned.size() < MAX_BARS:
+		_next_pick = 0.0
 	_shown_until[enemy] = TimeManager.pausable_real_time + SHOW_TIME
 
 func _forget(enemy: Enemy) -> void:
 	_shown_until.erase(enemy)
+	_last_hp.erase(enemy)
+	_feedback.erase(enemy)
 
 func _process(_delta: float) -> void:
 	if TimeManager.real_time >= _next_pick:
@@ -75,15 +112,26 @@ func _pick() -> void:
 
 func _place() -> void:
 	var cam := get_viewport().get_camera_3d()
+	var now := TimeManager.pausable_real_time
+	var played := not _playing.is_empty()
+	_playing.clear()
 	_bars.begin()
 	for i in _assigned.size():
 		if cam == null or not is_instance_valid(_assigned[i]) or _assigned[i].is_dead:
 			continue
 		var e := _assigned[i]
 		var world := e.global_position + HEAD_OFFSET + Vector3.UP * e.thrown_height()
-		if not cam.is_position_behind(world):
-			_bars.add(cam.unproject_position(world), float(e.health.hp) / maxf(e.health.max_hp, 1.0))
+		if cam.is_position_behind(world):
+			continue
+		var at := cam.unproject_position(world)
+		var effect: Feedback = _feedback.get(e)
+		if effect != null and now - effect.started < effect.duration:
+			at += effect.offset(now, 2.0)
+			_playing[at - BAR_SIZE * 0.5] = effect
+		_bars.add(at, float(e.health.hp) / maxf(e.health.max_hp, 1.0))
 	_bars.finish()
+	if played or not _playing.is_empty():
+		_effects.queue_redraw()
 
 ## Name and traits of the hovered enemy, above its bar. Not for the boss, which has BossBar.
 func _place_hover_info() -> void:

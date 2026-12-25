@@ -40,6 +40,7 @@ signal dark_seals_changed(count: int, per_surge: int)  # DemonRules -> HUD: sacr
 signal commander_blinded(seconds: float)  # A dark point boss -> BlindVeil: the picture smears for that many game seconds
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node, by_sword: bool)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit. by_sword: the sword or its own effect struck the last blow, no skill
+signal enemy_slain(enemy: Node3D, blow: DamageInfo)  # Enemy -> HitFxManager: blow took its last HP, whoever dealt it; sent once, before it falls. Not for one that will rise again, an ally or a scripted death
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
 signal straggler_marker_shown(enemy: Node)  # after 60s
 signal frenzy_started(enemy: Node)  # after 240s
@@ -92,6 +93,7 @@ signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)  # damage_type is empty for a tower shot (no type)
 signal ward_soaked(target: Node3D, amount: int)  # Commander -> damage numbers: a skill's ward (Eclipse) took amount points of a hit, once per hit
+signal commander_hit_by_enemy(is_boss: bool)
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
 #------------------------------------------------------#
 

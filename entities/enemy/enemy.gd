@@ -312,6 +312,8 @@ var _run_dir: Vector3 = Vector3.ZERO
 var _restart_avoidance: bool = false
 ## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
+## The blow that took its last HP; null for a death without one.
+var _last_blow: DamageInfo
 var _charge_impacts: Dictionary[int, bool] = {}
 var _charge_hit_ready_at: float = 0.0
 var _charge_detour_until: float = -INF
@@ -3802,6 +3804,9 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	# A unit about to revive is not killed yet.
 	if info == null or info.is_true or _will_revive():
 		return
+	if not is_ally:
+		_last_blow = info
+		EventBus.enemy_slain.emit(self, info)
 	if not is_ally and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
 		EventBus.commander_enemy_killed.emit(info.source, not info.is_skill)
 
@@ -3968,6 +3973,14 @@ func _on_died() -> void:
 		_set_model_flag(&"set_fuse", false)
 
 	change_state(Enums.EnemyState.DEAD)
+	if _flies_off():
+		CorpseFlight.start(self, _last_blow)
+
+
+## True for a unit whose body is thrown by the blow that kills it. Not a boss, which falls in its own way, a thing that never
+## walked, or a Captain, whose blast goes off where it fell.
+func _flies_off() -> bool:
+	return data != null and data.move_speed > 0.0 and not data.explode_on_death and not is_boss() and not is_in_group(&"boss")
 
 
 ## Pays the kill the frame the unit dies: gold with the last-hit share through gold_carry,

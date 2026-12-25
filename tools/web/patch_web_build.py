@@ -29,7 +29,11 @@
    deleted name now goes on its table's free list and the next object of that kind takes it, as a
    native OpenGL driver does, so the counter only grows with the most objects alive at once.
 
-    python tools/web/patch_web_build.py <build folder>...
+5. Shader programs compile when they are first drawn with (lazy_shaders.js, which says why). More than
+   half of what Godot makes is never drawn with. Left out for a build of the patched template that
+   compiles in the background, which does its own waiting, and with --no-lazy-shaders.
+
+    python tools/web/patch_web_build.py [--no-lazy-shaders] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
 """
@@ -89,11 +93,39 @@ PATCHES = [
      "GL.vaos[id]=null",
      "GL.vaos[id]&&(GL.vaos.gr8Free||(GL.vaos.gr8Free=[])).push(id),GL.vaos[id]=null"),]
 
+# Applied together with lazy_shaders.js at the top of index.js.
+LAZY_MARK = "globalThis.gr8LazyShaders = function"
+LAZY_PATCHES = [
+    ("programs compile when first drawn with",
+     "registerContext:(ctx,webGLContextAttributes)=>{",
+     "registerContext:(ctx,webGLContextAttributes)=>{globalThis.gr8LazyShaders(ctx);"),
+    # Emscripten numbers the uniforms a program really has, which needs the program compiled. A waiting
+    # one numbers the names it is asked for; one it does not have is set without effect.
+    ("uniforms of a waiting program go by name",
+     "_emscripten_glGetUniformLocation=(program,name)=>{name=UTF8ToString(name);if(program=GL.programs[program]){",
+     "_emscripten_glGetUniformLocation=(program,name)=>{name=UTF8ToString(name);if(program=GL.programs[program]){"
+     "if(program.gr8){if(!program.gr8Ids){program.gr8Ids=new Map;program.uniformLocsById={}}"
+     "if(!program.gr8Ids.has(name)){program.uniformLocsById[program.gr8Ids.size]=GLctx.getUniformLocation(program,name);"
+     "program.gr8Ids.set(name,program.gr8Ids.size)}return program.gr8Ids.get(name)}"),
+]
 
-def patch(folder: pathlib.Path) -> None:
+
+def compiles_in_background(folder: pathlib.Path) -> bool:
+    """A build of the project's patched template (see art/warmup/warmup_view.gd)."""
+    return any(b"godotShadersPending" in path.read_bytes() for path in (folder / "index.wasm", folder / "index.js") if path.exists())
+
+
+def patch(folder: pathlib.Path, lazy_shaders: bool = True) -> None:
     script = folder / "index.js"
     text = script.read_text(encoding="utf-8")
-    for what, old, new in PATCHES:
+    patches = list(PATCHES)
+    if lazy_shaders and not compiles_in_background(folder):
+        patches += LAZY_PATCHES
+        if LAZY_MARK not in text:
+            text = (pathlib.Path(__file__).parent / "lazy_shaders.js").read_text(encoding="utf-8") + text
+    else:
+        print(f"{script}: programs compile as Godot makes them")
+    for what, old, new in patches:
         if new in text:
             print(f"{script}: {what} (already)")
             continue
@@ -105,7 +137,8 @@ def patch(folder: pathlib.Path) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    folders = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    if not folders:
         sys.exit(__doc__)
-    for arg in sys.argv[1:]:
-        patch(pathlib.Path(arg))
+    for arg in folders:
+        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv)

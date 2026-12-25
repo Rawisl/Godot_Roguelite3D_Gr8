@@ -96,3 +96,8 @@ func enter_frenzy() -> void:
 
 func can_be_recycled() -> bool:
 	return false
+
+
+## Part of a boss's fight: it is gone in its own way.
+func _flies_off() -> bool:
+	return false

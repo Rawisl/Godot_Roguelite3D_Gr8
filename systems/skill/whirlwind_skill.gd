@@ -31,7 +31,8 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	var radius := data.get_tier_value(&"radius", level, high_tier)
 	var hits := 0
 	for enemy in targets_in_radius(caster, radius, data.hit_height):
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, hit_direction(caster, enemy)))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster,
+				hit_direction(caster, enemy), false, data.id))
 		hits += 1
 	if high_tier:
 		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
@@ -46,7 +47,8 @@ static func _air_rush(caster: Node3D, radius: float, height: float, tag: StringN
 	var targets := targets_in_radius(caster, radius, height, null, tag)
 	if damage > 0.0:
 		for enemy in targets:
-			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, 1.0, damage_type, caster, hit_direction(caster, enemy)))
+			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, 1.0, damage_type, caster,
+					hit_direction(caster, enemy), false, tag))
 	TimedSkill.push_out(targets_in_radius(caster, radius, height, null, tag), caster.global_position, radius, PUSH_TIME)
 
 

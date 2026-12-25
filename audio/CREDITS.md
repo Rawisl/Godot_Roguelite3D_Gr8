@@ -116,6 +116,9 @@ the tool reads them from a folder:
 | Jacobs Ladder Climbing Arc | Qvantor | `thunder_swing_*` | [freesound.org/s/881280](https://freesound.org/s/881280/) |
 | Welding_Electric Sparks.wav | weaveofkev | `thunder_swing_*` | [freesound.org/s/396240](https://freesound.org/s/396240/) |
 
+`fire_hit_1..3.wav` (the fire sword touching an enemy) and
+`hero_kill_1..3.wav` (an enemy struck down by the commander) are made by the team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

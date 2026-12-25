@@ -123,7 +123,7 @@ func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
 	if info == null or not info.is_from_commander() or info.is_skill or info.is_weapon_effect:
 		return enemy_sound
 	# Some swords are heard hitting by themselves (SwordFx).
-	var sword := info.source.call(&"sword_effects") as SwordFx if is_instance_valid(info.source) and info.source.has_method(&"sword_effects") else null
+	var sword := SwordFx.held_by(info.source)
 	if sword != null and sword.hits_without_steel:
 		return &""
 	var plating: Variant = target.get(&"current_armor_hp")

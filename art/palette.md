@@ -1099,6 +1099,20 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_star_chart_sigil | lam sao `#6B9EFF`, lõi trắng vàng `#FFF5B8` | Ký hiệu hình học của Tinh Đồ: sao tám cạnh trên đất nơi lướt, dấu ở góc mạng lưới và dấu sáu cạnh dưới địch bị choáng | `art/materials/skill_star_chart_sigil.tres` |
 | hud_skill_charge | lam sao `#99C7FF` (chấm đầy), chàm tối `#1A1F33` (chấm rỗng), viền `#0D0F1F` | Bốn chấm nhỏ trên ô skill cho số điện tích đang có sẵn (số sao của Tinh Đồ trong tầm 15 m) | `ui/hud/parts/skill_cell.gd` (`charge_full_color`, `charge_empty_color`, `charge_rim_color`) |
 
+### Đòn skill trúng quân (`art/vfx/skill_hit_fx.gd`)
+
+Skill chém (sát thương vật lý) trúng quân lấy màu của kiếm đang cầm (`skill_palette_<kiếm>.tres`: `core`, `shard`, `band`; vết chém thứ hai `rim`), kèm tia và tiếng của chính thanh kiếm; cầm kiếm thường thì là màu thép bên dưới. Các skill khác luôn có màu của skill. Mỗi kiểu là một file `SkillHitStyle` trong `art/vfx/styles/`; skill nào dùng kiểu nào nằm ở `styles` của `skill_hit_fx.gd`. Thứ tự màu: lõi, sáng, ngoài.
+
+| Token | Hex | Dùng cho | Nằm ở |
+| --- | --- | --- | --- |
+| skill_hit_steel | `#F4F6F8`, `#C9D1D9`, `#8A97A6` | Hai vết chém chéo và tia thép của các skill kiếm (Whirlwind, Sword Wave, Thiên Đao Giáng, Tam Liên Đột, Blade Tempest, Kiếm Vũ) khi cầm kiếm thường | `skill_hit_steel.tres` |
+| skill_hit_crush | như trên | Mảnh vỡ to của Chấn Địa, không có vết chém | `skill_hit_crush.tres` |
+| skill_hit_fire | `#FFEEA8`, `#FF9B1D`, `#FF5308` | Firebomb (tàn lửa mỗi nhịp cháy), Hồ Hỏa, Cửu Vĩ | `skill_hit_fire.tres` |
+| skill_hit_ice | `#EDFAFF`, `#9FD8FF`, `#3E99F1` | Mảnh băng của Băng Liên | `skill_hit_ice.tres` |
+| skill_hit_thunder | `#F6F6FF`, `#8A84FF`, `#552EF4` | Lôi Giáng, Xích Lôi | `skill_hit_thunder.tres` |
+| kill_burst | màu của đòn kết liễu: kiếm đang cầm, skill, hoặc thép | Nổ sáng, vòng dưới đất và mảnh văng khi Chỉ huy tự tay giết quân (không phải trụ, không phải cháy) | `kill_burst.tres` |
+| skill_hit_magic | màu riêng của skill (`flash_colors` trong `skill_feel.tres`) | Các skill còn lại | `skill_hit_magic.tres` (`own_color`) |
+
 ## Rương và bộ sưu tập kỹ năng
 
 Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng code, cả hai trên giao diện gỗ. Ảnh gỗ dùng chung (`plank_*`, `beam_*`, `post_*`, `face.png` trong `art/ui/chest/`) có màu trung bình khoảng `#844F2F`; muốn mọi bảng gỗ sáng hay tối đi cùng lúc thì chỉnh các ảnh này, các màu nhân bên dưới giữ nguyên. Màu chỉnh ở `@export` của từng script hoặc ở `.tres` của rương, không có trong code logic.
