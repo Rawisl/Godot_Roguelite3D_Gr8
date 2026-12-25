@@ -67,7 +67,7 @@ func test_hp() -> void:
 	assert_true(bar.lost_parts() > 0 and is_equal_approx(bar._filled, 0.65), "A blow takes 35% off and those cells break")
 	assert_true(bar._lost.all(func(part: PlateHpBar.Lost) -> bool: return part.from >= 0.65 - 0.001 and part.to <= 1.001), "Only the part that was lost shakes")
 	await _wait(1.6)
-	assert_true(bar.lost_parts() == 0 and roundi(bar._shown_hp) == 65, "Then the pieces are gone and the number has run down")
+	assert_true(bar.lost_parts() == 0 and is_equal_approx(bar._filled, 0.65), "Then the pieces are gone")
 	EventBus.commander_hp_changed.emit(65, 130)
 	assert_true(bar.lost_parts() == 0, "More max HP is not a loss: nothing breaks")
 	EventBus.commander_hp_changed.emit(110, 130)
@@ -75,6 +75,7 @@ func test_hp() -> void:
 	assert_true(bar.lost_parts() == 0 and is_equal_approx(bar._filled, 110.0 / 130.0), "A heal grows back")
 	EventBus.commander_hp_changed.emit(5, 130)
 	assert_true(bar._low, "Low HP warns")
+	assert_true(bar.find_children("*", "Label", true, false).is_empty(), "No number is written on the bar")
 	plate.free()
 
 
@@ -207,7 +208,7 @@ func test_name() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		sizes.append(plate._name.get_theme_font_size(&"font_size"))
-		assert_true(plate._name.text == given and plate._name.get_rect().end.x <= plate._slashes.position.x and is_equal_approx(plate._box.size.x, 236.0),
+		assert_true(plate._name.text == given and plate._name.get_rect().end.x <= plate._slashes.position.x and is_equal_approx(plate._box.size.x, plate._box.custom_minimum_size.x),
 				"%s: beside the strokes, the bars as wide as ever" % given)
 	assert_true(sizes[0] == plate._name_size and sizes[1] < sizes[0] and sizes[2] == plate.least_name_size, "The longer, the smaller, down to a size that can be read %s" % [sizes])
 	AuthService.display_name = "Kha"

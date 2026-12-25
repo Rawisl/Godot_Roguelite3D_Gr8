@@ -16,12 +16,12 @@ extends PlatePart
 @export var edge_color := Color("#140b0d", 0.95)
 @export_group("Shape")
 ## Half its width, how much of that its dark middle takes, and the width of the line along both.
-@export var half := 27.0
+@export var half := 22.0
 @export var ink_share := 0.69
 @export var line_width := 2.0
-@export var number_size := 20
+@export var number_size := 17
 ## Size of the word that stands there at the level cap.
-@export var cap_size := 13
+@export var cap_size := 11
 @export_group("Level up")
 @export var fill_time := 0.3
 @export var shake_time := 0.75

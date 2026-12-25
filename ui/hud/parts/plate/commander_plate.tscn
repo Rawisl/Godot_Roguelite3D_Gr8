@@ -22,9 +22,9 @@ card_icons = Dictionary[StringName, Texture2D]({
 })
 
 [node name="Box" type="VBoxContainer" parent="."]
-custom_minimum_size = Vector2(236, 0)
+custom_minimum_size = Vector2(216, 0)
 layout_mode = 0
-offset_right = 236.0
+offset_right = 216.0
 offset_bottom = 60.0
 mouse_filter = 2
 theme_override_constants/separation = 4
@@ -77,25 +77,10 @@ script = ExtResource("3")
 
 [node name="Hp" type="Control" parent="Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 27)
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2")
-
-[node name="Number" type="Label" parent="Box/Hp"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 18.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.160784, 0.031373, 0.043137, 0.95)
-theme_override_constants/outline_size = 6
-theme_override_fonts/font = ExtResource("5")
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="Cards" type="VBoxContainer" parent="Box"]
 unique_name_in_owner = true
@@ -106,7 +91,7 @@ theme_override_constants/separation = 1
 [node name="Level" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -36.0
+offset_left = -31.0
 offset_top = 17.0
-offset_right = 22.0
-offset_bottom = 75.0
+offset_right = 17.0
+offset_bottom = 65.0

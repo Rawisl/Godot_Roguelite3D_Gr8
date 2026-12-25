@@ -2,7 +2,7 @@ class_name PlateHpBar
 extends PlatePart
 ## The HP on the commander's plate: a red bar cut into cells. What a hit takes off turns white and shakes where it was,
 ## cell by cell, while the whole bar flashes and swells; then it breaks from its right end and the pieces fall away.
-## Runs on real time. The number lies over it.
+## Runs on real time. The number is in the panel at the top left.
 
 @export var cells := 10
 @export_group("Colours")
@@ -19,7 +19,7 @@ extends PlatePart
 @export var low_color := Color("#ff3b30")
 @export_group("Shape")
 @export var rim := 2.0
-@export var corner := 8.0
+@export var corner := 6.0
 @export var cell_gap := 2.0
 @export_group("Hit")
 ## Seconds the lost part shakes, then the seconds a cell takes to break up and by how much each waits for the one
@@ -36,8 +36,7 @@ extends PlatePart
 @export var flash_time := 0.12
 @export var swell := 1.07
 @export var swell_time := 0.2
-## Seconds the number takes to run to the new value, and the fill to grow back.
-@export var count_time := 0.28
+## Seconds the fill takes to grow back.
 @export var heal_time := 0.3
 @export_group("")
 ## Beats a second of the rim while the HP is low.
@@ -63,13 +62,9 @@ var _lost: Array[Lost] = []
 var _flash := 0.0
 var _swell := 0.0
 var _beat := 0.0
-var _shown_hp := 0.0
 var _seeds := 0
 var _still := false
 var _calm := false
-
-@onready var _number: Label = $Number
-
 
 func _ready() -> void:
 	_read_settings()
@@ -100,7 +95,6 @@ func set_hp(hp: int, max_hp: int, low: bool) -> void:
 	var now := _share()
 	if fresh:
 		_filled = now
-		_shown_hp = _hp
 	elif hurt and now < before - 0.0001:
 		_take_off(now, before)
 	_filled = minf(_filled, now)
@@ -110,7 +104,7 @@ func set_hp(hp: int, max_hp: int, low: bool) -> void:
 
 ## True while something on it moves.
 func is_moving() -> bool:
-	return not _lost.is_empty() or _flash > 0.0 or _swell > 0.0 or _low or _filled < _share() or roundi(_shown_hp) != _hp
+	return not _lost.is_empty() or _flash > 0.0 or _swell > 0.0 or _low or _filled < _share()
 
 
 func lost_parts() -> int:
@@ -142,10 +136,8 @@ func _process(delta: float) -> void:
 		part.age += real
 	_lost = _lost.filter(func(part: Lost) -> bool: return part.age < _life(part))
 	_filled = move_toward(_filled, _share(), real / heal_time)
-	_shown_hp = move_toward(_shown_hp, _hp, maxf(absf(_shown_hp - _hp), 6.0) * real / count_time * 1.6)
 	if _low:
 		_beat += real * low_beat
-	_number.text = UiFormat.tr_fmt(&"hud.ratio", {"value": roundi(_shown_hp), "max": _max})
 	pivot_offset = size * 0.5
 	scale = Vector2.ONE * lerpf(1.0, swell, sin(_swell * PI * 0.5))
 	queue_redraw()
