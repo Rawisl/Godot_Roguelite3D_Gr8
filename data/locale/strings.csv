@@ -1567,7 +1567,7 @@ bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Th
 bestiary.world.deck.cards.title,Thẻ quân
 bestiary.world.deck.cards.text,"Đầu wave, thẻ quái lật rồi vào xấp bài trên HUD. Mỗi thẻ cho biết đặc tính và số quái còn sống."
 bestiary.world.deck.boss.title,Wave boss
-bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
+bestiary.world.deck.boss.text,"Ở chế độ có số wave, biểu tượng cạnh số đổi thành đầu lâu đỏ trước wave boss một wave. Ở các màn chiến dịch, mỗi boss đã gặp để lại một đầu lâu trên thanh tiến độ."
 bestiary.world.deck.spawn.title,Lối ra quân
 bestiary.world.deck.spawn.text,"Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Càng về sau, một wave có thể ra từ nhiều lối."
 bestiary.world.deck.curse.title,Thẻ nguyền rủa

@@ -4,6 +4,7 @@ extends Node
 
 const COUNTER := preload("res://ui/hud/parts/wave_counter.tscn")
 const BUTTON := preload("res://ui/hud/parts/start_wave_button.tscn")
+const DECK := preload("res://ui/hud/parts/wave_deck.tscn")
 const RUN_END := preload("res://ui/screens/run_end.tscn")
 const MemorySave := preload("res://tests/memory_save.gd")
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 	await test_clock_slides()
 	await test_skip_button()
 	await test_other_modes_keep_the_number()
+	await test_deck_names_no_wave()
 	await test_summary()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -172,6 +174,27 @@ func test_other_modes_keep_the_number() -> void:
 		assert_true(_clock.is_out() and _text() == "00:40", "the clock runs in combat too")
 		EventBus.hidden_wave_started.emit(0.01)
 		assert_true((_counter.get_node(^"%Wave") as Label).text == tr(&"hud.wave_hidden"), "the hidden boss keeps its line")
+		_teardown()
+
+
+func test_deck_names_no_wave() -> void:
+	print("\n[CASE] the wave deck")
+	for id: StringName in [GameModeData.CAMPAIGN, GameModeData.ENDLESS]:
+		await _setup(id)
+		var deck := DECK.instantiate() as WaveDeck
+		add_child(deck)
+		EventBus.wave_preview_ready.emit(4, {&"grunt": 6, &"archer": 2}, false, &"swift")
+		EventBus.wave_started.emit(4, false)
+		await _wait(0.2)
+		var campaign := id == GameModeData.CAMPAIGN
+		var titles := deck._show.get_children().filter(func(node: Node) -> bool: return node is Label)
+		assert_true(titles.is_empty() == campaign, "%s: the draw is %s" % [id, "not titled" if campaign else "titled with its wave"])
+		var curse: Array = deck.list_rows().back()
+		assert_true((curse[1] == "") == campaign, "%s: the curse card names %s wave (%s)" % [id, "no" if campaign else "its", curse])
+		deck.skip_draw()
+		await _wait(0.8)
+		assert_true(not deck.is_drawing() and deck.is_shown() and deck.held_count() == 3, "%s: the cards land in the deck" % id)
+		deck.free()
 		_teardown()
 
 
