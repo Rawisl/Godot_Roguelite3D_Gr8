@@ -6,17 +6,14 @@ extends Node3D
 ## until it thaws or dies. It does no damage; the blow itself hits what it always did.
 ## The numbers are WeaponData params: freeze_radius and freeze_duration.
 
-const BLOCK := preload("res://art/vfx/frost_sword/ice_block.tscn")
 ## Seconds the cold takes to its rim at the plain attack speed.
 const SPREAD_TIME := 0.45
-## Blocks of ice at once; more frozen enemies than that only wear the ice over their body.
-const MAX_BLOCKS := 24
 
 ## Metres above the ground an enemy may be touched.
 @export var hit_height := 2.0
 
 var _waves: Array[Wave] = []
-var _blocks: Array[IceBlock] = []
+var _blocks := IceBlocks.new()
 var _circle := CylinderShape3D.new()
 var _query: HitboxQuery
 
@@ -25,6 +22,7 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	_query = SkillGeometry.make_query(_circle, &"frost_nova")
+	add_child(_blocks)
 	set_physics_process(false)
 
 
@@ -68,28 +66,12 @@ func _freeze(wave: Wave) -> void:
 			continue
 		wave.reached[enemy.get_instance_id()] = true
 		if enemy.apply_freeze(wave.freeze):
-			_wrap(enemy)
-
-
-func _wrap(enemy: Enemy) -> void:
-	var block: IceBlock = null
-	for each in _blocks:
-		if each.holds(enemy):
-			return
-		if block == null and each.is_free():
-			block = each
-	if block == null:
-		if _blocks.size() >= MAX_BLOCKS:
-			return
-		block = BLOCK.instantiate() as IceBlock
-		add_child(block)
-		_blocks.append(block)
-	block.wrap(enemy)
+			_blocks.wrap(enemy)
 
 
 ## Enemies that stand in a block of ice now.
 func block_count() -> int:
-	return _blocks.filter(func(block: IceBlock) -> bool: return block.is_whole()).size()
+	return _blocks.count()
 
 
 class Wave:

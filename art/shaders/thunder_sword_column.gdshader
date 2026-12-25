@@ -1,14 +1,12 @@
 shader_type spatial;
-// A column of lightning the lightning sword's dragon calls down (thunder_column.gd): a tall quad that turns about
-// its foot, the node's own place, to face the camera. UV: x -1..1 across, y metres above the ground.
+// The columns of lightning the lightning sword's dragon calls down (thunder_columns.gd), instances of one tall quad
+// that turns about its foot, the instance's own place, to face the camera. INSTANCE_CUSTOM: x the age in seconds, y a
+// number of its own, 0..1. UV: x -1..1 across, y metres above the ground.
 // A white beam in a violet glow hits, splits into a few thin strands that jump, and breaks up from the top.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_premul_alpha;
 
 #include "res://art/shaders/thunder_sword.gdshaderinc"
 
-uniform float age = 0.0;
-// A number of its own, 0..1.
-uniform float seed = 0.0;
 // Seconds a column shows, and the seconds it stays a whole beam.
 uniform float life = 0.42;
 uniform float beam_time = 0.1;
@@ -22,8 +20,12 @@ uniform vec2 near_eye = vec2(4.5, 9.0);
 
 varying vec2 p;
 varying vec3 at_world;
+varying flat float age;
+varying flat float seed;
 
 void vertex() {
+	age = INSTANCE_CUSTOM.x;
+	seed = INSTANCE_CUSTOM.y;
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	vec3 look = PROJECTION_MATRIX[3][3] < 0.5 ? CAMERA_POSITION_WORLD - foot : INV_VIEW_MATRIX[2].xyz;
 	vec2 flat_look = length(look.xz) > 0.001 ? normalize(look.xz) : vec2(0.0, 1.0);

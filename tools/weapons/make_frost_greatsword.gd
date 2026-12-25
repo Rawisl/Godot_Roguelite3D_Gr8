@@ -1,16 +1,16 @@
 extends "res://tools/weapons/weapon_maker.gd"
-## Builds the ice greatsword (Hàn Sương Kiếm): a very broad blade with a core of dark steel plates linked like a chain,
+## Builds the ice greatsword (Hàn Sương Trọng Kiếm): a very broad blade with a core of dark steel plates linked like a chain,
 ## an ice gem on each, plates of ice for edges with a notch at every link, a short point with a rune under it, a
 ## slab of a guard with a stripe of ice and a round pommel.
 ## Run: godot --headless --path . -s res://tools/weapons/make_frost_greatsword.gd
 
 const OUTPUT := "res://contents/assets/weapons/frost_greatsword.res"
 const MATERIALS: Dictionary[StringName, String] = {
-	&"steel": "res://contents/assets/weapons/materials/wpn_frost_steel.tres",
 	&"ice": "res://art/materials/frost_sword_crust.tres",
-	&"gem": "res://contents/assets/weapons/materials/wpn_frost_gem.tres",
-	&"grip": "res://contents/assets/weapons/materials/wpn_hilt_dark.tres",
 }
+## All but the ice is one surface; its material holds these colours side by side.
+const MATERIAL := "res://contents/assets/weapons/materials/wpn_frost.tres"
+const COLORS: Array[StringName] = [&"steel", &"grip", &"gem"]
 ## Heights of the plates' middles and of the links between them, and where the blade ends.
 const PLATES: Array[float] = [0.66, 1.08, 1.50]
 const LINKS: Array[float] = [0.87, 1.29, 1.71]
@@ -31,7 +31,7 @@ func _build() -> int:
 	_point()
 	_guard()
 	_grip()
-	return _save(OUTPUT, MATERIALS)
+	return _save(OUTPUT, MATERIALS, COLORS, MATERIAL)
 
 
 ## An octagon of steel with a square gem standing out of both its faces.

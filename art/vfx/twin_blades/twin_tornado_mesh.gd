@@ -36,6 +36,8 @@ const ARCS: Array = [
 
 static var _funnel: ArrayMesh
 static var _wind: ArrayMesh
+static var _ground: ArrayMesh
+static var _glow: ArrayMesh
 
 
 static func funnel() -> ArrayMesh:
@@ -54,6 +56,29 @@ static func wind() -> ArrayMesh:
 			_arc(tool_, ARCS[i], fmod(0.31 + i * 0.618, 1.0))
 		_wind = tool_.commit()
 	return _wind
+
+
+## A flat piece on the ground with UV in metres from its middle.
+static func ground() -> ArrayMesh:
+	if _ground == null:
+		var half := 2.6
+		var rows := MeshRows.new()
+		rows.quad([Vector3(-half, 0.05, -half), Vector3(half, 0.05, -half), Vector3(-half, 0.05, half), Vector3(half, 0.05, half)],
+				[Vector2(-half, -half), Vector2(half, -half), Vector2(-half, half), Vector2(half, half)], Vector2.ZERO)
+		_ground = rows.done()
+	return _ground
+
+
+## An upright piece with UV in metres from its foot; its shader turns it to the camera.
+static func glow() -> ArrayMesh:
+	if _glow == null:
+		var half := 3.4
+		var tall := 5.2
+		var rows := MeshRows.new()
+		rows.quad([Vector3(-half, -0.3, 0.0), Vector3(half, -0.3, 0.0), Vector3(-half, tall, 0.0), Vector3(half, tall, 0.0)],
+				[Vector2(-half, -0.3), Vector2(half, -0.3), Vector2(-half, tall), Vector2(half, tall)], Vector2.ZERO)
+		_glow = rows.done()
+	return _glow
 
 
 ## Metres from the middle to the body at a share of the height.

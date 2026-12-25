@@ -18,10 +18,15 @@
 [ext_resource type="Material" path="res://art/materials/thunder_sword_dragon_body.tres" id="16"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_arc.tres" id="17"]
 [ext_resource type="Script" path="res://entities/commander/thunder_bolts.gd" id="18"]
-[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_column.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_columns.tscn" id="19"]
 
 [sub_resource type="QuadMesh" id="quad"]
 size = Vector2(1, 1)
+
+[sub_resource type="MultiMesh" id="pools"]
+transform_format = 1
+instance_count = 5
+mesh = SubResource("quad")
 
 [sub_resource type="ShaderMaterial" id="bits_motion"]
 resource_local_to_scene = true
@@ -64,35 +69,11 @@ cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("quad")
 
-[node name="Pool" type="MeshInstance3D" parent="Look"]
+[node name="Pools" type="MultiMeshInstance3D" parent="Look"]
 material_override = ExtResource("7")
 cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("quad")
-
-[node name="Pool2" type="MeshInstance3D" parent="Look"]
-material_override = ExtResource("7")
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("quad")
-
-[node name="Pool3" type="MeshInstance3D" parent="Look"]
-material_override = ExtResource("7")
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("quad")
-
-[node name="Pool4" type="MeshInstance3D" parent="Look"]
-material_override = ExtResource("7")
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("quad")
-
-[node name="Pool5" type="MeshInstance3D" parent="Look"]
-material_override = ExtResource("7")
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("quad")
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
+multimesh = SubResource("pools")
 
 [node name="Wake" type="MeshInstance3D" parent="Look"]
 material_override = ExtResource("5")
@@ -225,25 +206,4 @@ volume_db = -7.0
 bus = &"SFX"
 max_polyphony = 4
 
-[node name="Column1" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column2" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column3" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column4" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column5" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column6" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column7" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column8" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column9" parent="Bolts" instance=ExtResource("19")]
-
-[node name="Column10" parent="Bolts" instance=ExtResource("19")]
-
-[editable path="Look/Head"]
-[editable path="Look/Trunk"]
+[node name="Columns" parent="Bolts" instance=ExtResource("19")]

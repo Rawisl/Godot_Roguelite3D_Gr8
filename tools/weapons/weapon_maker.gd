@@ -117,8 +117,24 @@ static func _mirrored(outline: PackedVector2Array) -> PackedVector2Array:
 
 
 ## Saves all the parts as one mesh; materials gives each its material.
-func _save(path: String, materials: Dictionary[StringName, String]) -> int:
+## Surfaces named in palette are one surface of the mesh, drawn in one go: the material palette_material has their
+## colours side by side in its textures, in this order, and each face takes its colour from there.
+func _save(path: String, materials: Dictionary[StringName, String], palette: Array[StringName] = [], palette_material := "") -> int:
 	var mesh := ArrayMesh.new()
+	var together := SurfaceTool.new()
+	together.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in palette.size():
+		_parts[palette[i]].index()
+		var arrays := _parts[palette[i]].commit_to_arrays()
+		(arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).fill(Vector2((i + 0.5) / palette.size(), 0.5))
+		var piece := ArrayMesh.new()
+		piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		together.append_from(piece, 0, Transform3D.IDENTITY)
+		_parts.erase(palette[i])
+	if not palette.is_empty():
+		together.commit(mesh)
+		mesh.surface_set_name(0, &"palette")
+		mesh.surface_set_material(0, load(palette_material))
 	for surface in _parts:
 		_parts[surface].index()
 		_parts[surface].commit(mesh)

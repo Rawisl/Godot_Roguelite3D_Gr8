@@ -3,7 +3,7 @@ extends Node3D
 ## The columns of lightning the lightning sword's dragon calls down (ThunderDragon). Each strikes one place, and as
 ## it lands every enemy whose hurt box lies within its radius takes one hit of it. Every column hurts by itself, so
 ## where enemies stand close together two of them overlap and hurt twice. The hits do not push, stagger or start a
-## chain. The looks are the ThunderColumn children, the longest unused one first.
+## chain. ThunderColumns draws them.
 
 ## Seconds from the call to the hits: the column is on the ground by then (thunder_sword_column.gdshader).
 const LAND_TIME := 0.06
@@ -17,11 +17,11 @@ const LAND_TIME := 0.06
 var _due: Array[Column] = []
 var _circle := CylinderShape3D.new()
 var _query: HitboxQuery
-var _looks: Array[ThunderColumn] = []
 var _since_sound := INF
 var _last_sound := 0
 
 @onready var _audio := $Sound as AudioStreamPlayer
+@onready var _look := $Columns as ThunderColumns
 
 
 class Column:
@@ -38,9 +38,6 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	_query = SkillGeometry.make_query(_circle, &"thunder_bolts")
-	for child in get_children():
-		if child is ThunderColumn:
-			_looks.append(child)
 	set_physics_process(false)
 
 
@@ -55,9 +52,7 @@ func call_down(at: Vector3, radius: float, raw: float, dealt_mult: float, damage
 	column.source = source
 	_due.append(column)
 	set_physics_process(true)
-	var look: ThunderColumn = _looks.pop_front()
-	_looks.append(look)
-	look.strike(at, radius)
+	_look.strike(at, radius)
 
 
 func _process(delta: float) -> void:

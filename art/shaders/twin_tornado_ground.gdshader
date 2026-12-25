@@ -8,14 +8,19 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 
 uniform float reach = 2.3;
 uniform float spin = 1.7;
-// Seconds since the light struck, below 0 before.
-uniform float strike_age = -1.0;
+// Below 1 with "Reduce flashing".
 uniform float power = 1.0;
 
 varying vec2 p;
+varying flat float now;
+varying flat float grown;
+varying flat float strike_age;
 
 void vertex() {
 	p = UV;
+	now = own_clock(COLOR.a);
+	grown = INSTANCE_CUSTOM.x;
+	strike_age = INSTANCE_CUSTOM.y;
 }
 
 float jagged(float turn, float seed) {
@@ -30,13 +35,13 @@ void fragment() {
 	float light = pow(clamp(1.0 - r / reach, 0.0, 1.0), 2.0) * 0.55 * alive;
 	vec4 acc = vec4(light_color.rgb * light, light * 0.35);
 
-	float arms = texture(noise_tex, vec2(turn * 2.0 - clock * spin * 2.0 + log(max(r, 0.05)) * 0.8, r * 0.35)).r;
+	float arms = texture(noise_tex, vec2(turn * 2.0 - now * spin * 2.0 + log(max(r, 0.05)) * 0.8, r * 0.35)).r;
 	float dark = smoothstep(0.5, 0.75, arms) * smoothstep(0.35, 0.6, r) * (1.0 - smoothstep(0.75, 1.45, r)) * 0.75 * alive;
 	acc = vec4(hollow_color.rgb * dark, dark) + acc * (1.0 - dark);
 
 	for (int i = 0; i < 2; i++) {
-		float t = fract(clock * 1.15 + float(i) * 0.5);
-		float beat = floor(clock * 1.15 + float(i) * 0.5) * 0.37 + float(i) * 0.21;
+		float t = fract(now * 1.15 + float(i) * 0.5);
+		float beat = floor(now * 1.15 + float(i) * 0.5) * 0.37 + float(i) * 0.21;
 		float off = abs(r - mix(0.55, 1.75, t) - jagged(turn, beat) * 0.3);
 		float whole = smoothstep(0.3, 0.55, texture(noise_tex, vec2(turn + beat, t * 0.3)).r);
 		float ring = (1.0 - smoothstep(0.015, mix(0.11, 0.04, t), off)) * whole * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.55, 1.0, t)) * alive;

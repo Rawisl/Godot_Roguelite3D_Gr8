@@ -65,7 +65,8 @@ var _arcs: Array[Arc] = []
 @onready var _body := $Trunk.get_child(0).get_node(^"Body") as MeshInstance3D
 @onready var _aura := $Aura as MeshInstance3D
 @onready var _wake := $Wake as MeshInstance3D
-@onready var _pools: Array[MeshInstance3D] = [$Pool, $Pool2, $Pool3, $Pool4, $Pool5]
+## The light on the ground under it, one patch every pool_every metres of it, all drawn at once.
+@onready var _pools := $Pools as MultiMeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 @onready var _cloud := $Cloud as GPUParticles3D
 @onready var _light := $Light as OmniLight3D
@@ -85,7 +86,7 @@ class Arc:
 func _ready() -> void:
 	super()
 	_all.append_array(_skin)
-	_all.append_array(_pools)
+	_all.append(_pools)
 	for mesh: GeometryInstance3D in _skin + [_body]:
 		if not _meshes.has(mesh):
 			_meshes.append(mesh)
@@ -101,7 +102,7 @@ func _ready() -> void:
 		arc.quad.mesh = quad
 		_arcs.append(arc)
 	_wake.mesh = _band
-	for part: Node3D in [_head, _body, _wake, _bits, _cloud, $Arcs]:
+	for part: Node3D in [_head, _body, _wake, _pools, _bits, _cloud, $Arcs]:
 		part.top_level = true
 		part.global_transform = Transform3D.IDENTITY
 	ShaderParams.set_param(_wake, &"wake_length", whole_length)
@@ -201,10 +202,10 @@ func _pose(delta: float) -> void:
 	for mesh in _skin:
 		ShaderParams.set_param(mesh, &"blown", _blown)
 	_aura.global_position = at
-	for i in _pools.size():
+	_pools.multimesh.visible_instance_count = clampi(ceili(_spine.flown / pool_every), 1, _pools.multimesh.instance_count)
+	for i in _pools.multimesh.visible_instance_count:
 		var under := _flat_part(_spine.place(i * pool_every))
-		_pools[i].global_position = Vector3(under.x, global_position.y - _over_ground(), under.z)
-		_pools[i].visible = i == 0 or _spine.flown > i * pool_every
+		_pools.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(under.x, global_position.y - _over_ground(), under.z)))
 	_snap = move_toward(_snap, 0.0, delta * 4.5)
 	var want := clampf(1.0 - _gap / open_from, 0.0, 1.0) if _gap < INF else 0.0
 	_jaw_open = lerpf(_jaw_open, want, 1.0 - exp(-12.0 * delta))

@@ -11,28 +11,33 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 // Turns a second.
 uniform float spin = 1.7;
-// 0 whole, 1 torn away; 1 burning white.
-uniform float torn = 0.0;
-uniform float flash = 0.0;
 
 varying vec2 at;
 varying flat vec4 own;
 varying float height;
+varying flat float now;
+varying flat float grown;
+varying flat float torn;
+varying flat float flash;
 
 void vertex() {
 	at = UV;
 	own = vec4(UV2, CUSTOM0.xy);
 	height = VERTEX.y;
-	vec3 p = turned(VERTEX, 6.2831853 * clock * spin * mix(0.85, 1.2, fract(UV2.x * 7.31)));
-	p.xz += inverse(mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz)) * bent(p.y);
+	now = own_clock(COLOR.a);
+	grown = INSTANCE_CUSTOM.x;
+	torn = COLOR.r;
+	flash = COLOR.g;
+	vec3 p = turned(VERTEX, 6.2831853 * now * spin * mix(0.85, 1.2, fract(UV2.x * 7.31)));
+	p.xz += inverse(mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz)) * bent(p.y, INSTANCE_CUSTOM.zw, now);
 	VERTEX = p;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 
 void fragment() {
 	vec2 m = vec2(at.x * own.z, at.y * own.w);
-	float streak = texture(noise_tex, vec2(m.x * 0.13 + clock * 0.35 + own.x * 3.0, m.y * 0.9 + own.x)).r;
-	float fine = texture(noise_tex, vec2(m.x * 0.3 + clock * 0.7 + own.x, m.y * 2.6)).g;
+	float streak = texture(noise_tex, vec2(m.x * 0.13 + now * 0.35 + own.x * 3.0, m.y * 0.9 + own.x)).r;
+	float fine = texture(noise_tex, vec2(m.x * 0.3 + now * 0.7 + own.x, m.y * 2.6)).g;
 	float lump = texture(noise_tex, vec2(m.x * 0.4 + own.x * 5.0, m.y * 1.3)).b;
 	// Torn ends and edges.
 	float ends = min(at.x, 1.0 - at.x) * own.z;
@@ -47,7 +52,7 @@ void fragment() {
 	vec3 c = mix(hollow_color.rgb, body_color.rgb, shade);
 	c = mix(c, light_color.rgb, smoothstep(0.62, 0.95, streak * 0.6 + fine * 0.5) * 0.75);
 	// The upper rim, brighter on some lengths of the ribbon than on others, and a thin blue one below.
-	float along = smoothstep(0.25, 0.75, texture(noise_tex, vec2(m.x * 0.09 + clock * 0.2, own.x * 1.7)).r);
+	float along = smoothstep(0.25, 0.75, texture(noise_tex, vec2(m.x * 0.09 + now * 0.2, own.x * 1.7)).r);
 	float rim = smoothstep(0.17, 0.02, (1.0 - at.y) * own.w - (fine - 0.5) * 0.06) * mix(0.45, 1.0, along);
 	c = mix(c, mix(light_color.rgb, rim_color.rgb, 0.35 + up * 0.65), rim);
 	c = mix(c, white_color.rgb * 1.15, smoothstep(0.7, 1.0, rim) * smoothstep(0.5, 0.9, along) * 0.8);

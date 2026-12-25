@@ -9,8 +9,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 // Turns a second of the pale arcs and of the dark ones.
 uniform float sweep = 1.0;
 uniform float last_sweep = 0.75;
-// Seconds since it broke up, below 0 while it lives, and seconds the last arc lasts.
-uniform float broken_age = -1.0;
+// Seconds the last arc lasts.
 uniform float broken_time = 0.72;
 uniform float wind_alpha : hint_range(0.0, 1.0) = 0.42;
 
@@ -20,6 +19,9 @@ varying flat float shown;
 varying flat float aged;
 
 void vertex() {
+	float now = own_clock(COLOR.a);
+	float grown = INSTANCE_CUSTOM.x;
+	float broken_age = COLOR.b;
 	at = UV;
 	own = UV2;
 	float speed = mix(0.8, 1.25, fract(UV2.x * 5.7));
@@ -27,9 +29,9 @@ void vertex() {
 	float height = p.y;
 	if (UV2.y < 0.5) {
 		// Each comes, sweeps by and goes on its own time.
-		float t = fract(clock * mix(0.8, 1.3, UV2.x) + UV2.x * 3.0);
+		float t = fract(now * mix(0.8, 1.3, UV2.x) + UV2.x * 3.0);
 		p.xz *= mix(0.85, 1.15, t);
-		p = turned(p, 6.2831853 * clock * sweep * speed);
+		p = turned(p, 6.2831853 * now * sweep * speed);
 		shown = sin(3.1416 * t) * grown * (broken_age < 0.0 ? 1.0 : 0.0);
 		aged = t;
 	} else {
@@ -37,10 +39,10 @@ void vertex() {
 		aged = clamp(broken_age / last, 0.0, 1.0);
 		p.xz *= mix(0.75, 1.3, 1.0 - pow(1.0 - aged, 2.5));
 		p.y += aged * 0.15 * height;
-		p = turned(p, 6.2831853 * (clock * last_sweep * speed + UV2.x));
+		p = turned(p, 6.2831853 * (now * last_sweep * speed + UV2.x));
 		shown = step(0.0, broken_age) * step(aged, 0.999);
 	}
-	p.xz += inverse(mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz)) * bent(height);
+	p.xz += inverse(mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz)) * bent(height, INSTANCE_CUSTOM.zw, now);
 	VERTEX = p;
 }
 

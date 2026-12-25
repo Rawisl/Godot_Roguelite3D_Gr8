@@ -16,6 +16,7 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_charge.wav" id="r"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_strike.wav" id="w"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_last_slash.tres" id="l"]
+[ext_resource type="Resource" path="res://art/materials/palettes/skill_palette_chain_lightning.tres" id="skill_palette"]
 
 [sub_resource type="ShaderMaterial" id="edgebits_motion"]
 resource_local_to_scene = true
@@ -47,6 +48,8 @@ raised_at = 0.06
 last_cut_life = 0.24
 swing_sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
 hit_sounds = Array[AudioStream]([ExtResource("h0"), ExtResource("h1"), ExtResource("h2")])
+skill_palette = ExtResource("skill_palette")
+ring_life = 0.3
 
 [node name="Slash1" parent="." instance=ExtResource("2")]
 

@@ -5,12 +5,9 @@ extends "res://tools/weapons/weapon_maker.gd"
 ## Run: godot --headless --path . -s res://tools/weapons/make_twin_blade.gd
 
 const OUTPUT := "res://contents/assets/weapons/twin_blade.res"
-const MATERIALS: Dictionary[StringName, String] = {
-	&"steel": "res://contents/assets/weapons/materials/wpn_twin_steel.tres",
-	&"edge": "res://contents/assets/weapons/materials/wpn_twin_edge.tres",
-	&"dark": "res://contents/assets/weapons/materials/wpn_twin_dark.tres",
-	&"grip": "res://contents/assets/weapons/materials/wpn_twin_grip.tres",
-}
+## All of it is one surface; the material holds these colours side by side.
+const MATERIAL := "res://contents/assets/weapons/materials/wpn_twin.tres"
+const COLORS: Array[StringName] = [&"steel", &"dark", &"grip", &"edge"]
 ## The back of the blade (x below 0) and its cutting edge at heights along it, then the point.
 const HEIGHTS: Array[float] = [0.20, 0.42, 0.68, 0.94, 1.14]
 const BACK: Array[float] = [-0.085, -0.095, -0.105, -0.112, -0.105]
@@ -27,7 +24,7 @@ func _build() -> int:
 	_tip()
 	_guard()
 	_grip()
-	return _save(OUTPUT, MATERIALS)
+	return _save(OUTPUT, {}, COLORS, MATERIAL)
 
 
 ## A piece of the blade between two heights: the dark rim along the back, the steel and the violet edge.

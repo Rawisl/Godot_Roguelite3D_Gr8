@@ -28,16 +28,16 @@ star_time = 0.16
 star_size = 1.9
 push = 6.0
 
-[node name="Star" type="MeshInstance3D" parent="."]
+[node name="Star" type="MultiMeshInstance3D" parent="."]
 material_override = ExtResource("2")
 cast_shadow = 0
-mesh = SubResource("quad")
+custom_aabb = AABB(-6, -6, -6, 12, 12, 12)
 
 [node name="Bits" type="GPUParticles3D" parent="."]
 material_override = ExtResource("2")
 cast_shadow = 0
 emitting = false
-amount = 20
+amount = 40
 lifetime = 0.45
 one_shot = true
 explosiveness = 1.0

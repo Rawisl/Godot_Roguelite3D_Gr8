@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://art/vfx/frost_sword/ice_block.gd" id="1"]
-[ext_resource type="Material" path="res://art/materials/frost_sword_block.tres" id="2"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
 [ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="4"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_1.wav" id="h1"]
@@ -29,10 +28,6 @@ size = Vector2(1, 1)
 [node name="IceBlock" type="Node3D"]
 script = ExtResource("1")
 break_sounds = Array[AudioStream]([ExtResource("h1"), ExtResource("h2"), ExtResource("h3")])
-
-[node name="Ice" type="MeshInstance3D" parent="."]
-material_override = ExtResource("2")
-cast_shadow = 0
 
 [node name="Bits" type="GPUParticles3D" parent="."]
 material_override = ExtResource("4")

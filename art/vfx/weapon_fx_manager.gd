@@ -152,7 +152,8 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 			# Only the body: an effect mesh (the centipede's blade glow, a curse ring) would show
 			# its whole shape under the tint.
 			for node in HitReactionManager.body_meshes(enemy):
-				if node is MeshInstance3D:
+				# Not on the eyes: they are a mesh of their own, one more draw call for a few pixels of ice.
+				if node is MeshInstance3D and not String(node.name).ends_with("Eyes"):
 					meshes.append(node)
 			_tinted[enemy] = meshes
 		for mesh in meshes:

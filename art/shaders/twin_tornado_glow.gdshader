@@ -7,21 +7,23 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 #include "res://art/shaders/twin_tornado.gdshaderinc"
 
 uniform float haze_alpha : hint_range(0.0, 1.0) = 0.3;
-// Seconds since the light struck, below 0 before.
-uniform float strike_age = -1.0;
 uniform float column_time = 0.13;
 uniform float ray_time = 0.24;
 // Below 1 with "Reduce flashing".
 uniform float power = 1.0;
 
 varying vec2 p;
+varying flat float grown;
+varying flat float strike_age;
 
 void vertex() {
 	p = UV;
+	grown = INSTANCE_CUSTOM.x;
+	strike_age = INSTANCE_CUSTOM.y;
 	vec3 foot = (VIEW_MATRIX * MODEL_MATRIX[3]).xyz;
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 side = normalize(cross(up, -foot));
-	VERTEX = foot + side * p.x + up * p.y;
+	VERTEX = foot + side * p.x * length(MODEL_MATRIX[0].xyz) + up * p.y * length(MODEL_MATRIX[1].xyz);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 

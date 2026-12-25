@@ -1,22 +1,25 @@
 shader_type spatial;
 // The block of ice round a frozen enemy (ice_block.gd): clear in the middle of its faces, so the unit in it shows,
-// with bright edges, white cracks and dark blue hollows. `grown` brings it up from the ground, `broken` takes it
-// apart in lumps.
+// with bright edges, white cracks and dark blue hollows. One MultiMesh draws them all (ice_blocks.gd); INSTANCE_CUSTOM:
+// x brings it up from the ground, y takes it apart in lumps and z is a number of its own, each 0..1.
 render_mode unshaded, cull_back, shadows_disabled, depth_draw_never, blend_mix;
 
 #include "res://art/shaders/frost_sword.gdshaderinc"
 
-uniform float grown : hint_range(0.0, 1.0) = 1.0;
-uniform float broken : hint_range(0.0, 1.0) = 0.0;
-uniform float seed = 0.0;
 uniform float clear_alpha : hint_range(0.0, 1.0) = 0.2;
 
 varying vec3 local;
 varying vec3 facing;
 varying flat float own;
+varying flat float grown;
+varying flat float broken;
+varying flat float seed;
 
 void vertex() {
 	own = UV2.y;
+	grown = INSTANCE_CUSTOM.x;
+	broken = INSTANCE_CUSTOM.y;
+	seed = INSTANCE_CUSTOM.z;
 	float up = grown * (1.0 + 0.25 * sin(grown * PI));
 	VERTEX *= vec3(mix(0.6, 1.0, grown), up, mix(0.6, 1.0, grown)) * (1.0 + broken * 0.14);
 	local = (MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz;

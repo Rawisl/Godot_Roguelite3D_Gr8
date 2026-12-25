@@ -28,6 +28,10 @@ uniform bool coals = false;
 // Seconds of its own flight a spark is drawn long by.
 uniform float streak = 0.05;
 uniform float longest_streak = 0.32;
+// Places the bits are shared out between, for effects that run in several places at once: the line and the ring above are
+// then told from each of them. xyz a place in the world, w its size. None with 0.
+uniform vec4 spots[8];
+uniform int spot_count = 0;
 
 const float TONGUE = 0.0;
 const float SPARK = 1.0;
@@ -60,13 +64,19 @@ void start() {
 	vec3 out_way = vec3(cos(turn), 0.0, sin(turn));
 	vec3 local = mix(from_point, to_point, t) + out_way * ring;
 	local += (vec3(rand(state), rand(state), rand(state)) - 0.5) * 2.0 * scatter;
+	float room = 1.0;
+	if (spot_count > 0) {
+		vec4 spot = spots[int(NUMBER) % spot_count];
+		room = spot.w;
+		local = local * room + spot.xyz;
+	}
 	float pick = rand(state);
 	float kind = pick < tongues ? TONGUE : (pick < tongues + smoke ? (coals ? COAL : SMOKE) : SPARK);
 	float speed = mix(throw.x, throw.y, rand(state)) * (kind == SPARK ? 1.5 : 1.0);
 	float push_share = rand(state);
 	float grown = mix(size.x, size.y, rand(state));
 	CUSTOM = vec4(rand(state), 0.0, grown, kind);
-	vec3 thrown = out_way * speed + vec3(0.0, mix(rise.x, rise.y, rand(state)), 0.0);
+	vec3 thrown = (out_way * speed + vec3(0.0, mix(rise.x, rise.y, rand(state)), 0.0)) * room;
 	TRANSFORM[3] = EMISSION_TRANSFORM * vec4(local, 1.0);
 	VELOCITY = thrown + push * push_share;
 	COLOR = vec4(1.0);

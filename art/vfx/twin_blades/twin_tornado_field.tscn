@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://art/vfx/twin_blades/twin_tornado.gd" id="1"]
+[ext_resource type="Script" path="res://art/vfx/twin_blades/twin_tornado_field.gd" id="1"]
 [ext_resource type="Material" path="res://art/materials/twin_tornado_funnel.tres" id="2"]
 [ext_resource type="Material" path="res://art/materials/twin_tornado_wind.tres" id="3"]
 [ext_resource type="Material" path="res://art/materials/twin_tornado_ground.tres" id="4"]
@@ -11,6 +11,8 @@
 [sub_resource type="ShaderMaterial" id="bits_motion"]
 resource_local_to_scene = true
 shader = ExtResource("6")
+shader_parameter/from_point = Vector3(0, 0.1, 0)
+shader_parameter/to_point = Vector3(0, 2.3, 0)
 shader_parameter/scatter = 0.75
 shader_parameter/throw = Vector2(0.3, 1.6)
 shader_parameter/rise = Vector2(0.6, 2.2)
@@ -41,35 +43,36 @@ shader_parameter/streak = 0.03
 [sub_resource type="QuadMesh" id="quad"]
 size = Vector2(1, 1)
 
-[node name="TwinTornado" type="Node3D"]
+[node name="TwinTornadoField" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Ground" type="MeshInstance3D" parent="."]
+[node name="Ground" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
 material_override = ExtResource("4")
 cast_shadow = 0
 
-[node name="Glow" type="MeshInstance3D" parent="."]
+[node name="Glow" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
 material_override = ExtResource("5")
 cast_shadow = 0
-extra_cull_margin = 4.0
 
-[node name="Funnel" type="MeshInstance3D" parent="."]
+[node name="Funnel" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
 material_override = ExtResource("2")
 cast_shadow = 0
-extra_cull_margin = 1.0
 
-[node name="Wind" type="MeshInstance3D" parent="."]
+[node name="Wind" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
 material_override = ExtResource("3")
 cast_shadow = 0
-extra_cull_margin = 1.0
 
 [node name="Bits" type="GPUParticles3D" parent="."]
 material_override = ExtResource("7")
 cast_shadow = 0
 emitting = false
-amount = 14
+amount = 48
 lifetime = 0.7
-visibility_aabb = AABB(-30, -10, -30, 60, 30, 60)
+visibility_aabb = AABB(-200, -10, -200, 400, 40, 400)
 process_material = SubResource("bits_motion")
 draw_pass_1 = SubResource("quad")
 
@@ -77,10 +80,10 @@ draw_pass_1 = SubResource("quad")
 material_override = ExtResource("7")
 cast_shadow = 0
 emitting = false
-amount = 22
+amount = 72
 lifetime = 0.8
 one_shot = true
 explosiveness = 1.0
-visibility_aabb = AABB(-6, -4, -6, 12, 12, 12)
+visibility_aabb = AABB(-200, -10, -200, 400, 40, 400)
 process_material = SubResource("last_motion")
 draw_pass_1 = SubResource("quad")

@@ -3,7 +3,8 @@ shader_type spatial;
 // blow 1, where the last blow lands: a flash that dies at once, cracks that glow mint, shrink back and go out, and a
 //   broken ring of black smoke that runs out ahead of it all.
 // blow 0, under a unit that fights for the commander: a pool of ink with a mint rim; the rim is a clock that runs
-//   down over the seconds the unit has left (`left`, 1 to 0).
+//   down over the seconds the unit has left (1 to 0). One MultiMesh draws them all (ally_pools.gd); INSTANCE_CUSTOM: x the
+//   radius, y a number of its own, z how far it has spread and w the share of its time that is left.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_premul_alpha;
 
 #include "res://art/shaders/rampage_sword.gdshaderinc"
@@ -11,15 +12,14 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 uniform float blow = 1.0;
 uniform float radius = 4.0;
 uniform float age = 0.0;
-uniform float left = 1.0;
 uniform float seed = 0.0;
-// 0..1: how far the pool has spread.
-uniform float spread = 1.0;
 
 varying vec2 at;
+varying flat vec4 own;
 
 void vertex() {
-	at = UV;
+	own = INSTANCE_CUSTOM;
+	at = UV * (blow > 0.5 ? 1.0 : own.x);
 }
 
 float crack_lines(vec2 p) {
@@ -55,12 +55,12 @@ void fragment() {
 		acc = vec4(mint_ramp(0.45 + light * 0.6) * light, light * 0.75) + acc * (1.0 - light * 0.75);
 		acc.rgb += jade_color.rgb * haze;
 	} else {
-		float edge = radius * spread * mix(0.82, 1.06, texture(noise_tex, vec2(turn * 2.0 + seed, clock * 0.05)).r);
-		float cloud = texture(noise_tex, at * 0.35 + vec2(seed, clock * 0.06)).r;
+		float edge = own.x * own.z * mix(0.82, 1.06, texture(noise_tex, vec2(turn * 2.0 + own.y, clock * 0.05)).r);
+		float cloud = texture(noise_tex, at * 0.35 + vec2(own.y, clock * 0.06)).r;
 		float pool = (1.0 - smoothstep(edge - 0.32, edge, r)) * mix(0.55, 0.9, cloud);
 		acc = under_ink(acc, pool);
-		float rim = exp(-abs(r - radius * spread * 0.98) * 26.0);
-		float shown = 1.0 - smoothstep(left - 0.004, left + 0.004, fract(turn + 0.75));
+		float rim = exp(-abs(r - own.x * own.z * 0.98) * 26.0);
+		float shown = 1.0 - smoothstep(own.w - 0.004, own.w + 0.004, fract(turn + 0.75));
 		float a = rim * mix(0.12, 1.0, shown);
 		acc = vec4(mint_ramp(0.4 + rim * 0.5) * a, a * 0.5) + acc * (1.0 - a * 0.5);
 	}

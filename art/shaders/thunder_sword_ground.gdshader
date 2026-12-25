@@ -10,6 +10,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 #include "res://art/shaders/thunder_sword.gdshaderinc"
 
 uniform vec4 scorch_color : source_color = vec4(0.035, 0.025, 0.06, 1.0);
+// Seconds since it struck and a number of its own. Instances of a MultiMesh (thunder_columns.gd) have theirs in
+// INSTANCE_CUSTOM x and y, which a plain mesh reads as 0.
 uniform float age = 0.0;
 uniform float ray_time = 0.26;
 uniform float wave_time = 0.42;
@@ -20,14 +22,18 @@ uniform float seed = 0.0;
 
 varying vec2 p;
 varying flat vec2 own;
+varying flat float now;
+varying flat float lot;
 
 void vertex() {
 	p = UV;
 	own = UV2;
+	now = age + INSTANCE_CUSTOM.x;
+	lot = seed + INSTANCE_CUSTOM.y;
 }
 
 void fragment() {
-	float lived = age - own.x;
+	float lived = now - own.x;
 	float r = length(p);
 	float jump = floor(clock * jumps);
 	vec4 acc = vec4(0.0);
@@ -37,7 +43,7 @@ void fragment() {
 		float back = front - mix(0.6, 1.9, t);
 		float ring = smoothstep(back, mix(back, front, 0.6), r) * (1.0 - smoothstep(front - 0.12, front, r));
 		// Lines of equal height of a cloud: closed, crooked loops, like the edge of spilt water.
-		float level = texture(noise_tex, p * 0.115 + seed).r + (texture(noise_tex, p * 0.4 + seed).b - 0.5) * 0.1;
+		float level = texture(noise_tex, p * 0.115 + lot).r + (texture(noise_tex, p * 0.4 + lot).b - 0.5) * 0.1;
 		float line = abs(fract(level * 3.0 - t * 0.35) - 0.5);
 		float fade = 1.0 - smoothstep(0.45, 1.0, t);
 		acc = bolt(line * 2.2, 0.075 * fade, 0.1) * ring * fade;

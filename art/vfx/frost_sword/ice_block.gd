@@ -2,7 +2,8 @@ class_name IceBlock
 extends SwordFxPart
 ## The block of ice a frozen enemy stands in (FrostNova): it shoots up round the unit, holds it while the freeze
 ## lasts, and bursts into splinters when it thaws or dies. As big as the unit's hurt box and body, never smaller
-## than smallest. Shown under "Reduce flashing" too: it tells the unit cannot move.
+## than smallest. Shown under "Reduce flashing" too: it tells the unit cannot move. The ice itself is drawn by
+## IceBlocks, for all of them at once; the splinters and the sound are here.
 
 ## Metres of ice round the unit, and the least it measures: x from the middle to a side, y its height.
 @export var margin := Vector2(0.14, 0.18)
@@ -19,20 +20,21 @@ const RINGS: Array[Vector2] = [Vector2(0.0, 1.1), Vector2(0.34, 1.0), Vector2(0.
 
 ## Frame of the last burst that was heard: a crowd that thaws together is heard once.
 static var _heard_frame := -1
+static var _shape: ArrayMesh
 
 var _held: Enemy
 var _size := Vector2.ONE
 var _age := -1.0
 var _broken := -1.0
+## A number of its own, 0..1.
+var _own := 0.0
 
-@onready var _ice := $Ice as MeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 @onready var _sound := $Sound as AudioStreamPlayer3D
 
 
 func _ready() -> void:
 	super()
-	_ice.mesh = _build()
 	hide()
 
 
@@ -44,11 +46,7 @@ func wrap(enemy: Enemy) -> void:
 	_age = 0.0
 	_broken = -1.0
 	global_transform = Transform3D(Basis(Vector3.UP, randf() * TAU), enemy.global_position)
-	_ice.scale = Vector3(_size.x, _size.y, _size.x)
-	ShaderParams.set_param(_ice, &"seed", randf())
-	ShaderParams.set_param(_ice, &"broken", 0.0)
-	ShaderParams.set_param(_ice, &"grown", 0.0)
-	_ice.show()
+	_own = randf()
 	show()
 
 
@@ -64,21 +62,39 @@ func holds(enemy: Enemy) -> bool:
 	return is_whole() and _held == enemy
 
 
+## False once it has all gone to splinters.
+func has_ice() -> bool:
+	return _age >= 0.0 and _broken < break_time
+
+
+func ice_place() -> Transform3D:
+	return global_transform.scaled_local(Vector3(_size.x, _size.y, _size.x))
+
+
+## What frost_sword_block.gdshader reads of it: how far it has come up, how far it is broken, and its own number.
+func ice_state() -> Color:
+	return Color(clampf(_age / grow_time, 0.0, 1.0), clampf(_broken / break_time, 0.0, 1.0), _own)
+
+
+## The mesh of all of them.
+static func shape() -> ArrayMesh:
+	if _shape == null:
+		_shape = _build()
+	return _shape
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	if _age < 0.0:
 		return
 	_age += delta
 	if _broken < 0.0:
-		ShaderParams.set_param(_ice, &"grown", clampf(_age / grow_time, 0.0, 1.0))
 		if not is_instance_valid(_held) or _held.is_dead or _held.frozen_timer <= 0.0:
 			_burst_open()
 		else:
 			global_position = _held.global_position
 		return
 	_broken += delta
-	ShaderParams.set_param(_ice, &"broken", clampf(_broken / break_time, 0.0, 1.0))
-	_ice.visible = _broken < break_time
 	if _broken >= maxf(break_time, _bits.lifetime):
 		_age = -1.0
 		_held = null
@@ -115,7 +131,7 @@ func _measure(enemy: Enemy) -> Vector2:
 
 
 ## A block one metre high and one metre from its middle to a side, with a few crystals at its foot.
-func _build() -> ArrayMesh:
+static func _build() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var tool_ := IceCrystals.begin()
