@@ -3,9 +3,10 @@ extends Node3D
 ## Makes a unit fight for the commander for a few seconds, then lets it die: Ma Kiếm calls some up (call_up) and turns
 ## some of the enemy's (turn). It is a child of the unit. It puts the unit on the commander's side (BattleSide), lays
 ## the black green of that side over it with a ring on the ground that runs down with its time, and at the end drains
-## its HP. The unit fights with its own moves; enemies go for it as they do for the commander.
+## its HP and, once armed (arm), blows it up among its foes. The unit fights with its own moves; enemies go for it as
+## they do for the commander.
 
-## Seconds the unit's HP takes to run out once its time is up.
+## Seconds the unit's HP takes to run out once its time is up; it swells and lights up over them.
 const DRAIN_TIME := 0.5
 ## Seconds the pool under it takes to spread, and a unit called up to rise out of it.
 const RISE_TIME := 0.45
@@ -13,6 +14,8 @@ const RISE_TIME := 0.45
 const LOOK_EVERY := 0.4
 ## How much faster than its kind an ally runs.
 const HASTE := 1.4
+## How much bigger it has grown when it blows up.
+const SWELLS := 0.18
 ## The pool's radius over the unit's own.
 const POOL_SIZE := 1.9
 const LOOK := preload("res://art/materials/enemy_ally.tres")
@@ -28,6 +31,9 @@ var own := 0.0
 var _age := 0.0
 var _rising := false
 var _hp_at_end := 0.0
+var _blast_radius := 0.0
+var _blast_mult := 0.0
+var _model_scale := Vector3.ONE
 var _look_again := 0.0
 
 
@@ -62,6 +68,13 @@ static func turn(enemy: Enemy, for_seconds: float, damage_mult: float) -> HeroAl
 	enemy.set_ally_damage(enemy.wave_hp_mult * damage_mult)
 	enemy.set_target(null)
 	return _join(enemy, for_seconds, false)
+
+
+## Lets it blow up when its time is over, unless it was struck down before. Every foe within radius metres of its body
+## takes mult times the damage of one of its blows.
+func arm(radius: float, mult: float) -> void:
+	_blast_radius = radius
+	_blast_mult = mult
 
 
 static func can_turn(enemy: Enemy) -> bool:
@@ -110,8 +123,7 @@ func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(unit)
 	_age += delta
 	if unit.is_dead:
-		_let_go()
-		set_physics_process(false)
+		_end()
 		return
 	if _rising:
 		_sink(1.0 - clampf(_age / RISE_TIME, 0.0, 1.0))
@@ -124,20 +136,57 @@ func _physics_process(delta: float) -> void:
 	left -= delta
 	if left <= 0.0:
 		_drain(delta)
+		if unit.is_dead:
+			_end()
+
+
+func _end() -> void:
+	set_physics_process(false)
+	_let_go()
+	if left <= 0.0 and _blast_radius > 0.0:
+		_blow_up()
 
 
 ## Its time is up: the HP runs out and it falls.
 func _drain(delta: float) -> void:
 	if _hp_at_end <= 0.0:
 		_hp_at_end = maxf(1.0, unit.health.get_precise_hp())
+		var model := unit.get_node_or_null(^"Model") as Node3D
+		if model != null:
+			_model_scale = model.scale
 	var next := unit.health.get_precise_hp() - _hp_at_end * delta / DRAIN_TIME
 	if next <= 0.0:
 		unit.fall_as_ally()
 	else:
 		unit.drain_to(next)
+		if _blast_radius > 0.0:
+			_swell(1.0 - next / _hp_at_end)
+
+
+## After it fell, so nobody it hurts turns on it. Counts as its blows do: for the commander.
+func _blow_up() -> void:
+	var reach := _blast_radius + (unit.data.agent_radius if unit.data != null else 0.0)
+	var info := DamageInfo.new(roundi(unit.scaled_damage * _blast_mult), unit.data.damage_type if unit.data != null else Enums.DamageType.PHYSICAL, unit)
+	info.is_area = true
+	info.is_weapon_effect = true
+	for foe in SkillGeometry.enemies_in_circle(unit, unit.global_position, reach, SkillData.DEFAULT_HIT_HEIGHT, &"ally_blast"):
+		foe.call(&"take_damage", info)
+	AllyPools.blow_up(self, reach)
+	var model := unit.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.hide()
 
 
 #region Look
+## It grows and fills with light, share from 0 to 1.
+func _swell(share: float) -> void:
+	var model := unit.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.scale = _model_scale * (1.0 + SWELLS * share * share)
+	for mesh: GeometryInstance3D in HitReactionManager.body_meshes(unit):
+		ShaderParams.set_param(mesh, &"ally_fuse", share)
+
+
 func _dress() -> void:
 	for mesh: GeometryInstance3D in HitReactionManager.body_meshes(unit):
 		# A toon material lays the look on by itself; over any other it is drawn a second time.

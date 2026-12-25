@@ -46,6 +46,7 @@ func _ready() -> void:
 	print("\n[an ally]")
 	await test_sides()
 	await test_time_runs_out()
+	await test_blows_up()
 	await test_turn()
 	print("\n[the sword]")
 	_run_state = RunState.new()
@@ -156,6 +157,11 @@ func test_sides() -> void:
 	assert_true(BattleSide.is_foe(ally, false) and not BattleSide.is_foe(ally, true), "it is a foe of the wild ones only")
 	var foes := BattleSide.foes(get_tree(), true)
 	assert_true(foes.size() == 1 and foes[0] == wild, "the wild ones are its foes")
+	# Units look for a target every so often, not each frame.
+	for i in 120:
+		if ally.current_target == wild and wild.current_target == friend:
+			break
+		await get_tree().physics_frame
 	assert_true(ally.current_target == wild and wild.current_target == friend, "each goes for the nearest of the other side")
 	assert_true(ally.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, friend)) == 0, "allies do not hurt each other")
 	assert_true(ally.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, wild)) > 0, "a wild one hurts it")
@@ -185,6 +191,47 @@ func test_time_runs_out() -> void:
 	EventBus.enemy_died.disconnect(count)
 	wild.queue_free()
 	await _wait(0.1)
+
+
+## Two allies armed the same way: one runs out of time, the other is struck down before.
+func test_blows_up() -> void:
+	var commander := await _commander()
+	var hero_hp: int = commander.health.hp
+	commander.global_position = Vector3(0, 0, 1)
+	var units: Array[Enemy] = []
+	var near: Array[Enemy] = []
+	for i in 2:
+		var unit := (load(GRUNT) as PackedScene).instantiate() as Enemy
+		var ally := HeroAlly.call_up(unit, self, Vector3(i * 40.0, 0, 0), 0.0, 0.4)
+		ally.arm(2.5, 4.0)
+		unit.set_ally_damage(5.0)
+		unit.set_physics_process(false)
+		units.append(unit)
+		near.append(_dummy(Vector3(i * 40.0 + 2.0, 0, 0)))
+	var far := _dummy(Vector3(-6, 0, 0))
+	var friend := _unit(GRUNT, Vector3(0, 0, -1.5), true)
+	friend.set_physics_process(false)
+	var from_hero := []
+	near[0].health.damaged.connect(func(_amount: int, info: DamageInfo) -> void: from_hero.append(info.is_from_commander()))
+	await _wait(0.2)
+	units[1].fall_as_ally()
+	await _wait(0.5)
+	assert_true(near[0].health.hp == near[0].health.max_hp and not units[0].is_dead, "it swells before it blows up")
+	await _wait(0.4)
+	var blow := roundi(units[0].scaled_damage * 4.0 * near[0].get_resist(units[0].data.damage_type))
+	assert_true(units[0].is_dead and near[0].health.max_hp - near[0].health.hp == blow and blow > 0, "out of time it blows up: four of its blows (%d) to a foe near it" % blow)
+	assert_true(from_hero == [true], "which count as the commander's, once")
+	assert_true(near[1].health.hp == near[1].health.max_hp, "one struck down before its time does not")
+	assert_true(far.health.hp == far.health.max_hp and friend.health.hp == friend.health.max_hp and commander.health.hp == hero_hp, "it spares who is far, its own side and the commander")
+	var pools := get_tree().get_nodes_in_group(AllyPools.GROUP)
+	assert_true(pools.size() == 1 and (pools[0] as AllyPools).blasts() == 1, "one mark is left on the ground")
+	# What fell may be gone by now, so none of them has a type here.
+	for unit: Variant in units + near + [far, friend]:
+		if is_instance_valid(unit):
+			(unit as Enemy).queue_free()
+	commander.queue_free()
+	await _wait(1.6)
+	assert_true(get_tree().get_nodes_in_group(AllyPools.GROUP).is_empty(), "and it goes with the last of them")
 
 
 func test_turn() -> void:

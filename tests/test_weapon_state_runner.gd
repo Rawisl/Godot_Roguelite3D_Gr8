@@ -81,7 +81,8 @@ func test_weapon_data() -> void:
 	var rampage := _weapon(&"rampage")
 	assert_true(rampage.effect_id == &"rampage" and is_equal_approx(rampage.get_param(&"magic_share"), 0.5) and is_equal_approx(rampage.get_param(&"turn_chance"), 0.01)
 		and rampage.get_param(&"rage_max") == 50.0 and rampage.get_param(&"ally_count") == 10.0 and rampage.get_param(&"ally_time") == 10.0 and rampage.get_param(&"boss_chance") == 0.5
-		and rampage.get_param(&"wear_mult") == 2.0, "rampage: half magic, 1% to turn, 8 allies for 5 s at 50 rage, wears twice as fast")
+		and rampage.get_param(&"ally_blast_radius") == 2.5 and rampage.get_param(&"ally_blast_mult") == 3.0
+		and rampage.get_param(&"wear_mult") == 2.0, "rampage: half magic, 1% to turn, 10 allies for 10 s at 50 rage that end with a blast, wears twice as fast")
 	assert_true(is_equal_approx(_weapon(&"swift").get_param(&"swift_attack_speed_mult"), 1.3), "swift: attack speed x1.3")
 	assert_true(is_equal_approx(frost.get_param(&"missing", 7.0), 7.0) and frost.get_param(&"missing") == 0.0, "get_param falls back to the default")
 

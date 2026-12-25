@@ -3,6 +3,8 @@ shader_type spatial;
 // INSTANCE_CUSTOM.w: a long needle of light, a spark, a puff of black smoke or a scrap of ink. The node's Y column is
 // the way it points and its length, the X column's length its width. As a plain mesh (kind_of_mesh) it is the light
 // at the raised blade (4) or the stroke that flashes over a struck enemy (5), `mesh_age` its age.
+// With `thrown` no particles are needed: one mesh holds every bit a blast throws (UV2: its number and its kind), an instance is a
+// blast (ally_pools.gd), and INSTANCE_CUSTOM tells how far it reaches, a number of its own and its age from 0 to 1.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_premul_alpha, skip_vertex_transform;
 
 #include "res://art/shaders/rampage_sword.gdshaderinc"
@@ -11,9 +13,25 @@ uniform float base_size = 0.1;
 uniform float kind_of_mesh = -1.0;
 uniform float mesh_age = 0.0;
 uniform float mesh_turn = 0.0;
+uniform bool thrown = false;
 
 varying vec2 at;
 varying flat vec3 bit;
+
+// Where a bit of a blast is (xyz) and how big (w); way is where it flies, both from the middle of the blast.
+vec4 flight(vec2 which, vec3 blast, out vec3 way) {
+	vec4 pick = fract(which.x * vec4(0.618, 0.7549, 0.5698, 0.4142) + blast.y * vec4(1.0, 3.7, 5.3, 7.9));
+	bool smoke = which.y == 2.0;
+	vec3 out_way = vec3(cos(pick.x * 6.2831853), 0.0, sin(pick.x * 6.2831853));
+	float reach = blast.x * mix(0.3, smoke ? 0.75 : 1.05, pick.y);
+	float rise = mix(0.4, smoke ? 1.3 : 2.4, pick.z);
+	float fall = smoke ? 0.0 : 2.6;
+	// It shoots off and slows down.
+	float gone = 1.0 - pow(1.0 - blast.z, 2.6);
+	float pace = 2.6 * pow(1.0 - blast.z, 1.6);
+	way = out_way * reach * pace + vec3(0.0, rise * pace - 2.0 * fall * blast.z, 0.0);
+	return vec4(out_way * reach * gone + vec3(0.0, 0.5 + rise * gone - fall * blast.z * blast.z, 0.0), mix(0.8, 1.5, pick.w));
+}
 
 void vertex() {
 	bit = kind_of_mesh < 0.0 ? vec3(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.w) : vec3(mesh_turn, mesh_age, kind_of_mesh);
@@ -21,6 +39,15 @@ void vertex() {
 	vec3 middle = MODELVIEW_MATRIX[3].xyz;
 	float wide = length(MODELVIEW_MATRIX[0].xyz) * base_size;
 	vec2 way = MODELVIEW_MATRIX[1].xy;
+	if (thrown) {
+		vec3 flies;
+		vec4 bit_at = flight(UV2, INSTANCE_CUSTOM.xyz, flies);
+		bit = vec3(fract(UV2.x * 0.37 + INSTANCE_CUSTOM.y), INSTANCE_CUSTOM.z, UV2.y);
+		kind = UV2.y;
+		middle = (MODELVIEW_MATRIX * vec4(bit_at.xyz, 1.0)).xyz;
+		wide = bit_at.w * base_size;
+		way = (MODELVIEW_MATRIX * vec4(flies, 0.0)).xy * 0.05;
+	}
 	float l = length(way);
 	vec2 along = l > 0.0001 ? way / l : vec2(0.0, 1.0);
 	float tall = wide;

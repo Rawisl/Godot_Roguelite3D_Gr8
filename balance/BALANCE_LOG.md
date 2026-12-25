@@ -623,3 +623,19 @@ Quãng đường giữ nguyên 4 m. Né lùi và né sang bên vẫn 0.3 s.
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-25: Quân của Ma Kiếm tự nổ khi hết giờ
+
+### Lý do
+- Góp ý chơi thử: quân gọi lên hết giờ thì gục xuống, nên cho tự bạo.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bán kính vụ nổ, tính từ mép thân quái | `balance.xlsx`, sheet `weapons`, `rampage`, `ally_blast_radius` | không có | 2.5 m |
+| Sát thương vụ nổ | `ally_blast_mult` | không có | 3 lần một đòn của chính con đó |
+
+Quái bị Ma Kiếm biến về phe mình cũng nổ như vậy. Con nào bị hạ trước khi hết giờ thì không nổ. Vụ nổ không đẩy lùi, không trúng Chỉ huy, trụ và quân phe mình.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

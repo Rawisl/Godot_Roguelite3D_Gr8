@@ -6,8 +6,9 @@ extends Node3D
 ## often a boss comes instead, any kind that fell as likely as the others, with boss_units units, at most
 ## boss_elite_max of them elites. All of them are of kinds that were killed in this run (WaveManager): before the first
 ## kill nobody comes.
-## The numbers are WeaponData params: those, ally_time (seconds one lasts) and ally_damage_mult (its blows, over its
-## kind's base damage at the wave's HP factor).
+## The numbers are WeaponData params: those, ally_time (seconds one lasts), ally_damage_mult (its blows, over its
+## kind's base damage at the wave's HP factor), and ally_blast_radius and ally_blast_mult (the blast it ends with: metres
+## round it, and how many of its blows it is worth).
 
 ## Seconds between two that come up, and metres from the commander they do.
 @export var one_every := 0.05
@@ -22,7 +23,8 @@ var _waiting: Array[Dictionary] = []
 ## Those out there now, called up or turned.
 var _out: Array[HeroAlly] = []
 var _wait := 0.0
-var _seconds := 5.0
+## The sword that called those who still wait.
+var _weapon: WeaponData
 var _rng := RandomNumberGenerator.new()
 var _calls := 0
 
@@ -41,9 +43,9 @@ func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) ->
 	var flat := Vector3(way.x, 0.0, way.z).normalized()
 	var count := roundi(weapon.get_param(&"ally_count"))
 	var strength := weapon.get_param(&"ally_damage_mult", 1.0)
-	_seconds = weapon.get_param(&"ally_time")
-	if flat.is_zero_approx() or count <= 0 or _seconds <= 0.0:
+	if flat.is_zero_approx() or count <= 0 or weapon.get_param(&"ally_time") <= 0.0:
 		return false
+	_weapon = weapon
 	_calls += 1
 	var waves := _waves()
 	_rng.seed = hash([waves.run_seed if waves != null else 0, "demon_host", _calls])
@@ -76,8 +78,7 @@ func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) ->
 func turn(enemy: Enemy, weapon: WeaponData) -> void:
 	var ally := HeroAlly.turn(enemy, weapon.get_param(&"ally_time"), weapon.get_param(&"ally_damage_mult", 1.0))
 	if ally != null:
-		_out.append(ally)
-		_tell()
+		_take_in(ally, weapon)
 		set_physics_process(true)
 		_turned.pitch_scale = randf_range(0.95, 1.05)
 		_turned.play()
@@ -99,14 +100,19 @@ func tick(delta: float) -> void:
 	while _wait <= 0.0 and not _waiting.is_empty():
 		_wait += one_every
 		var one: Dictionary = _waiting.pop_front()
-		_out.append(HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _seconds))
-		_tell()
+		_take_in(HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _weapon.get_param(&"ally_time")), _weapon)
 	var many := _out.size()
 	_out = _out.filter(_is_out)
 	if _out.size() != many:
 		_tell()
 	if _waiting.is_empty() and _out.is_empty():
 		set_physics_process(false)
+
+
+func _take_in(ally: HeroAlly, weapon: WeaponData) -> void:
+	ally.arm(weapon.get_param(&"ally_blast_radius"), weapon.get_param(&"ally_blast_mult"))
+	_out.append(ally)
+	_tell()
 
 
 static func _is_out(ally: Variant) -> bool:

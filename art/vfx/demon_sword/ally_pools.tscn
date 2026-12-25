@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/demon_sword/ally_pools.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/rampage_ally_pool.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/rampage_ally_bit.tres" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/demon_burst.wav" id="4"]
+
+[node name="AllyPools" type="MultiMeshInstance3D"]
+material_override = ExtResource("2")
+cast_shadow = 0
+custom_aabb = AABB(-200, -20, -200, 400, 60, 400)
+script = ExtResource("1")
+
+[node name="Bits" type="MultiMeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+custom_aabb = AABB(-200, -20, -200, 400, 60, 400)
+
+[node name="Blast" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4")
+volume_db = -7.0
+max_polyphony = 4
+bus = &"SFX"

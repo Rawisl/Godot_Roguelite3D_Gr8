@@ -322,7 +322,8 @@ Quái phe mình mang màu xanh lá đen để không lẫn với quái địch:
 |---|---|---|---|
 | enemy_ally_ink | `#030F07` (phủ `ink_cover` 0,84) | Lớp phủ kín thân quái phe mình | `art/shaders/enemy_ally.gdshader` (`ink_color`) |
 | enemy_ally_light | `#38F25C` | Viền sáng quanh thân quái phe mình | `light_color` |
-| rampage_ally_pool | `#DBFFCC`, `#5CF566`, `#1A9E33`, `#083D14`, `#030D06` | Vũng dưới chân lúc quái phe mình trồi lên, cùng shader với vết trên đất của Ma Kiếm | `art/materials/rampage_ally_pool.tres` |
+| rampage_ally_pool | `#DBFFCC`, `#5CF566`, `#1A9E33`, `#083D14`, `#030D06` | Vũng dưới chân lúc quái phe mình trồi lên, cùng shader với vết trên đất của Ma Kiếm; cũng là vết nổ khi quân hết giờ | `art/materials/rampage_ally_pool.tres` |
+| rampage_ally_bit | cùng năm màu với rampage_ally_pool | Tia sáng, khói và mảnh mực văng ra khi quân tự nổ | `art/materials/rampage_ally_bit.tres` |
 
 ### Song Đao Phong Ba (`art/materials/palettes/skill_palette_swift.tres`)
 
