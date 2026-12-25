@@ -99,6 +99,18 @@ func _test_with_comic() -> void:
 		get_viewport().push_input(press)
 		await get_tree().process_frame
 	_check(comic.page == page + 1, "it takes the player's keys while the change still locks the rest")
+	var huds := scene.find_children("*", "CanvasLayer", true, false).filter(func(node: Node) -> bool:
+		return node.get_script() == preload("res://ui/hud/hud.gd"))
+	var panels := scene.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+		return node.has_method(&"_toggle_character"))
+	for action: StringName in [&"character_status", &"toggle_hud"]:
+		var press := InputEventAction.new()
+		press.action = action
+		press.pressed = true
+		get_viewport().push_input(press)
+		await get_tree().process_frame
+	_check(huds.size() == 1 and huds[0].visible and panels.size() == 1 and not panels[0]._character.visible,
+			"no key reaches the run behind the comic")
 	var shift: float = comic._film_shift
 	_check(await _until(func() -> bool: return comic._film_shift != shift), "the film holes move")
 	comic._finish()

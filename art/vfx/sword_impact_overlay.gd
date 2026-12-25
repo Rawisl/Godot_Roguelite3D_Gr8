@@ -2,7 +2,9 @@ extends CanvasLayer
 ## A short colour split and blur at the screen edges when the commander's heavy sword hits land or an
 ## enemy hurts them. Off at low combat effects, reduced flash or reduced motion.
 
-const MEDIUM_HURT_INTERVAL := 0.25
+## Real seconds from one hurt effect to the next: it copies the screen and reads it several times a pixel, and in a
+## crowd it would run all the time.
+const HURT_INTERVAL := 0.25
 
 var _quality: StringName
 var _last_hurt := -INF
@@ -53,12 +55,11 @@ func _on_hurt(is_boss: bool) -> void:
 		return
 	if _quality == QualitySettings.LOW:
 		return
+	var elapsed := TimeManager.real_time - _last_hurt
+	if elapsed >= 0.0 and elapsed < HURT_INTERVAL:
+		return
+	_last_hurt = TimeManager.real_time
 	var medium := _quality == QualitySettings.MEDIUM
-	if medium:
-		var elapsed := TimeManager.real_time - _last_hurt
-		if elapsed >= 0.0 and elapsed < MEDIUM_HURT_INTERVAL:
-			return
-		_last_hurt = TimeManager.real_time
 	if is_boss:
 		_pulse(0.11, 0.012, 0.0 if medium else 0.75, 2)
 	else:

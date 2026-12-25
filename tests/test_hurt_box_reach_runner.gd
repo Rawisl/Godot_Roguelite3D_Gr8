@@ -237,6 +237,23 @@ func test_sword_reach() -> void:
 	await TimeManager.wait_real(0.12)
 	assert_true(not TimeManager.is_hit_stopped(), "Sword hit stop releases automatically")
 	TimeManager.reset()
+	# The settings that calm the skills' and the screen's effects calm the sword too.
+	var whole_shake := shakes[0]
+	for setting: Array in [[&"reduce_flash", true], [&"reduced_motion", true], [&"combat_effects", QualitySettings.LOW]]:
+		var before: Variant = GameState.get_setting(setting[0])
+		GameState._settings[setting[0]] = setting[1]
+		shakes.clear()
+		cmd._announce_sword_hit(4, targets)
+		assert_true(not TimeManager.is_hit_stopped(), "No sword hit stop with %s = %s" % setting)
+		assert_true(shakes.size() == 1 and (shakes[0] < whole_shake) == (setting[0] == &"reduce_flash"),
+				"Its shake is %s with %s" % ["cut" if setting[0] == &"reduce_flash" else "whole", setting[0]])
+		if before == null:
+			GameState._settings.erase(setting[0])
+		else:
+			GameState._settings[setting[0]] = before
+		TimeManager.reset()
+	shakes.clear()
+	shakes.append(whole_shake)
 	_clear([inside])
 
 	var outside := _bulwark_with_edge(reach + 0.1, 200.0)

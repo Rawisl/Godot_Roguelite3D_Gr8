@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/cave_1.png-07aab5c1008948eb7051d4bbf85a6449.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

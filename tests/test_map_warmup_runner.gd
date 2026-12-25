@@ -90,9 +90,10 @@ func _test_menu_room_kinds() -> void:
 
 func _test_map_of() -> void:
 	var known := true
-	for path: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE]:
+	for path: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE,
+			RunLoader.DARK_POINT_SCENE]:
 		known = known and WEB_LIST.map_files.has(RunLoader.map_of(path))
-	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
+	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.DARK_POINT_SCENE) == &"dark_point" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
 			"every run scene has its map")
 
 

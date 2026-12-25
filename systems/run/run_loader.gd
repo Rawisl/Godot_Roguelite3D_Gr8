@@ -71,7 +71,12 @@ static func scene_path() -> String:
 
 ## The map a run scene plays on, by its name in ShaderWarmupList.map_files.
 static func map_of(path: String) -> StringName:
-	return &"cave" if path == CAVE_SCENE else &"arena"
+	match path:
+		CAVE_SCENE:
+			return &"cave"
+		DARK_POINT_SCENE:
+			return &"dark_point"
+	return &"arena"
 
 
 static func is_run_scene(path: String) -> bool:

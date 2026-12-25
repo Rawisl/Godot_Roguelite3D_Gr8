@@ -317,6 +317,10 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	_leaving_menu = true
+	var opening_path := "" if quiet else _opening_path(RunLoader.scene_path())
+	if not opening_path.is_empty():
+		# With the run: loaded once the run is there, its pictures would hold the loading card still.
+		ResourceLoader.load_threaded_request(opening_path, "PackedScene")
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
@@ -338,28 +342,29 @@ func _start_run(quiet := false) -> void:
 	_skip_hint.hide()
 	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
+	var opening: PackedScene = null
+	if not opening_path.is_empty():
+		opening = ResourceLoader.load_threaded_get(opening_path) as PackedScene
 	if scene == null:
 		await ScreenManager.hide_arena_loading()
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
-	var opening: PackedScene = null
-	if not quiet and RunLoader.mode_id not in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
-		opening = _opening_of(scene.resource_path)
 	RunLoader.hand_over(RunLoader.build_player_config())
 	GameState.change_state(GameState.AppState.RUN, scene, false, opening)
 
 ## The comic of a story map, shown once the run is ready behind the loading card (ScreenManager.change_scene),
 ## so the fight follows it at once. Only fresh runs from the menu pass here. Restarts go straight to run_loading.
-func _opening_of(path: String) -> PackedScene:
-	var intro_path: String = {
+func _opening_path(path: String) -> String:
+	if RunLoader.mode_id in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
+		return ""
+	return {
 		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
 		RunLoader.CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
-		# The Inferno and Dark Point maps are not in the game yet; their comics wait for them.
+		RunLoader.DARK_POINT_SCENE: "res://levels/dark_point/comic/dark_point_intro.tscn",
+		# The Inferno map is not in the game yet; its comic waits for it.
 		"res://levels/inferno/inferno_game.tscn": "res://levels/inferno/comic/inferno_intro.tscn",
-		"res://levels/dark_point/dark_point_game.tscn": "res://levels/dark_point/comic/dark_point_intro.tscn",
 	}.get(path, "")
-	return load(intro_path) as PackedScene if not intro_path.is_empty() else null
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.

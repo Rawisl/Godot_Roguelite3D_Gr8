@@ -180,17 +180,19 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# A dialog opened over the comic keeps the keys.
-	if not event.is_pressed() or event.is_echo() or ScreenManager.has_dialog():
+	# A dialog opened over the comic keeps the keys. The pointer goes on to _gui_input and the Skip button.
+	if ScreenManager.has_dialog() or event is InputEventMouse or event is InputEventScreenTouch \
+			or event is InputEventScreenDrag or event is InputEventGesture:
+		return
+	# The run is ready behind the comic: no key may reach it.
+	get_viewport().set_input_as_handled()
+	if not event.is_pressed() or event.is_echo():
 		return
 	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
 		_finish()
 	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_right"):
-		get_viewport().set_input_as_handled()
 		_turn(1)
 	elif event.is_action_pressed("ui_left"):
-		get_viewport().set_input_as_handled()
 		_turn(-1)
 
 

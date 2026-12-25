@@ -48,11 +48,9 @@ static func current(key: StringName) -> Variant:
 
 
 static func default_value(key: StringName) -> Variant:
-	if key == &"combat_effects":
-		return MEDIUM if PhoneInput.enabled or OS.has_feature("mobile") else HIGH
 	var preset := default_preset()
 	match key:
-		&"graphics_preset":
+		&"graphics_preset", &"combat_effects":
 			return preset
 		&"see_through":
 			return SEE_THROUGH_DITHER

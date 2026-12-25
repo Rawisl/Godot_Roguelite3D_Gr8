@@ -49,7 +49,8 @@ extends Resource
 ## Beginnings of the paths only some maps draw, by map (RunLoader.map_of). They stay out of the boot: a
 ## run compiles those of its map as it opens (ScreenManager._warm_map), so a new map never makes the
 ## boot longer. A file several maps draw is named by each of them. A shader under res://levels/ that no
-## map names is shared, and tests/test_map_warmup_runner lists those.
+## map names is shared, and tests/test_map_warmup_runner lists those. A map whose files a RunWarmup holds
+## (the dark point) has an empty entry.
 @export var map_files: Dictionary[StringName, PackedStringArray] = {}
 
 const SKILL_FOLDERS: Array[String] = ["res://art/materials/", "res://art/shaders/"]

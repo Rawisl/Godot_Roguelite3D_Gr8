@@ -124,12 +124,10 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"Combo7_1", &"Combo7_2", &"Combo7_3", &"Combo7_4", &"Combo7_5", &"Combo7_6", &"Combo7_7"
 ]
 const FINISHER := 7
+## How much faster than its swing lasts a sword clip plays, its contact with it. The time from one swing to the next
+## stays that of attack_interval.
 const COMBO_PLAYBACK_SPEED := 1.20
-const HIT4_STOP := 0.075
-const FINISHER_HIT_STOP := 0.14
-const HIT4_SHAKE := 0.36
-const FINISHER_MISS_SHAKE := 0.30
-const FINISHER_SHAKE := 0.48
+const SWORD_FEEL: SwordFeel = preload("res://data/config/sword_feel.tres")
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
 const CONTACT_FX := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
@@ -2039,8 +2037,6 @@ func _start_attack(hit_index: int) -> void:
 	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
-	# Scale playback, contact and recovery together before accounting for lunge travel.
-	interval /= COMBO_PLAYBACK_SPEED
 	var clip := COMBO_LIBRARY.get_animation(COMBO_ANIM_CLIPS[hit_index - 1])
 	var contact: float = CONTACT[hit_index - 1]
 	_windup_left = 0.0
@@ -2048,10 +2044,12 @@ func _start_attack(hit_index: int) -> void:
 		var rate := (stats.attack_interval if stats != null else 0.45) / maxf(interval, 0.01)
 		_windup_left = TRAIL.FINISHER_SWEEP_START / (WINDUP_SPEED * rate)
 		_swing_speed = TRAIL.FINISHER_SWING_SPEED * rate
-		_strike_timer = _windup_left + (contact - TRAIL.FINISHER_SWEEP_START) / _swing_speed
 		_attack_timer = _windup_left + (clip.length - TRAIL.FINISHER_SWEEP_START) / _swing_speed
+		_windup_left /= COMBO_PLAYBACK_SPEED
+		_swing_speed *= COMBO_PLAYBACK_SPEED
+		_strike_timer = _windup_left + (contact - TRAIL.FINISHER_SWEEP_START) / _swing_speed
 	else:
-		_swing_speed = clip.length / maxf(interval, 0.01)
+		_swing_speed = COMBO_PLAYBACK_SPEED * clip.length / maxf(interval, 0.01)
 		_attack_timer = interval
 		_strike_timer = contact / _swing_speed
 	_combo_reset_timer = 0.0
@@ -2079,10 +2077,11 @@ func _start_attack(hit_index: int) -> void:
 				var delay := step_time - _strike_timer
 				if hit_index == FINISHER:
 					_windup_left += delay
-					_attack_timer += delay
+					# The faster clip leaves that much more to wait for, which the swing does not get longer by.
+					_attack_timer += maxf(step_time - _strike_timer * COMBO_PLAYBACK_SPEED, 0.0)
 				else:
 					_swing_speed *= _strike_timer / step_time
-					_attack_timer = clip.length / _swing_speed
+					_attack_timer = maxf(_attack_timer, clip.length / _swing_speed)
 				_strike_timer = step_time
 			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
 	if stats != null:
@@ -2375,15 +2374,23 @@ func _announce_sword_hit(combo_step: int, hit_nodes: Array[Node]) -> void:
 	var targets: Array = hit_nodes.filter(func(node: Node) -> bool: return is_instance_valid(node))
 	if targets.is_empty():
 		if combo_step == FINISHER:
-			EventBus.screen_shake_requested.emit(FINISHER_MISS_SHAKE, &"sword_swing")
+			_feel_sword(0.0, SWORD_FEEL.finisher_miss_shake, &"sword_swing")
 		return
 	if combo_step == 4:
-		TimeManager.hit_stop(HIT4_STOP)
-		EventBus.screen_shake_requested.emit(HIT4_SHAKE, &"sword_hit")
+		_feel_sword(SWORD_FEEL.hit4_stop, SWORD_FEEL.hit4_shake, &"sword_hit")
 	elif combo_step == FINISHER:
-		TimeManager.hit_stop(FINISHER_HIT_STOP)
-		EventBus.screen_shake_requested.emit(FINISHER_SHAKE, &"sword_hit")
+		_feel_sword(SWORD_FEEL.finisher_stop, SWORD_FEEL.finisher_shake, &"sword_hit")
 	EventBus.commander_sword_hit.emit(combo_step, _attack_strike_dir, targets)
+
+
+## The hit stop and shake of a heavy swing. No stop with "Reduce flashing", reduced motion or low combat effects, as
+## for the skills (SkillFeelFx) and the screen effect of the same hits (sword_impact_overlay.gd).
+func _feel_sword(stop: float, shake: float, source: StringName) -> void:
+	var reduced: bool = GameState.get_setting(&"reduce_flash", false) == true
+	if not reduced and GameState.get_setting(&"reduced_motion", false) != true \
+			and QualitySettings.current(&"combat_effects") != QualitySettings.LOW:
+		TimeManager.hit_stop(stop)
+	EventBus.screen_shake_requested.emit(shake * (SWORD_FEEL.reduced_share if reduced else 1.0), source)
 
 
 ## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
