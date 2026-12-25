@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cn7i3gm4sm11n"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_ghost.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/fill_color = Color(0.07, 0.012, 0.045, 1)
+shader_parameter/rim_color = Color(1, 0.22, 0.24, 1)
+shader_parameter/fill_alpha = 1.0
+shader_parameter/rim_power = 2.6
+shader_parameter/flakes = 4.0
+shader_parameter/burn = 1.7

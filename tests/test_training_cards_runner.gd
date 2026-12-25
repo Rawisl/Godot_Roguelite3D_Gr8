@@ -48,7 +48,7 @@ func _test_new_account() -> void:
 		if _button(data.id).disabled == owned:
 			wrong.append(data.id)
 	_check(wrong.is_empty(), "a skill is off exactly when the account has no card of it (wrong: %s)" % [wrong])
-	_check(_button(&"fox_fire").disabled and _button(&"fox_fire").text.contains(tr(&"training.locked")), "the button that is off says where the card comes from")
+	_check(_button(&"torrent").disabled and _button(&"torrent").text.contains(tr(&"training.locked")), "the button that is off says where the card comes from")
 	var passives := _hud._passive_grid.get_children()
 	_check(not passives.is_empty() and passives.all(func(cell: Node) -> bool: return not (cell.get_child(0) as Button).disabled), "every passive skill can be tried")
 
@@ -60,7 +60,7 @@ func _test_after_a_chest() -> void:
 	SkillCollection.unlock(SaveManager.get_section(SaveManager.META), SkillCard.make_id(data.id, low))
 	_hud._fill_board()
 	_check(not _button(data.id).disabled, "its card from a chest opens the skill")
-	_hud._ask_tier(data, 1)
+	_hud._ask_tier(data)
 	_hud._on_tier(0)
 	_hud._on_slot(0)
 	_check(_rewards.state.active[0] == data.id and _rewards.state.get_tier(data.id) == low, "the picked card goes into the slot at its tier")

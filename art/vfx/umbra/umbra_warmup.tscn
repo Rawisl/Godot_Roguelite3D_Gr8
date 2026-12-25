@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://oy4piesqx2gj"]
+
+[ext_resource type="Script" path="res://art/vfx/umbra/umbra_warmup.gd" id="1"]
+
+[node name="UmbraWarmup" type="Node3D" unique_id=1247719859]
+script = ExtResource("1")

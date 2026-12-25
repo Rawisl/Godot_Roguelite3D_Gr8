@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://dtb4llhxsu1b5"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 1
+blow_range = 6.5
+blow_windup = 0.9
+blow_rest = 8.0
+blow_power = 1.1
+pool_seconds = 4.0
+pool_radius = 2.0
+pool_slows = true
+cast_time = 2.5
+id = &"corpse_pile"
+display_name_key = "enemy.corpse_pile"
+base_hp = 150
+base_damage = 8
+attack_interval = 1.6
+attack_range = 1.7
+move_speed = 2.4
+attack_windup = 0.6
+poise = 5
+spawn_cost = 5
+agent_radius = 0.6
+gold_reward = 18
+prestige_reward = 4
+xp_value = 4

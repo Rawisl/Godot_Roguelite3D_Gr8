@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://t6q60kr3klwx"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_shock.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")

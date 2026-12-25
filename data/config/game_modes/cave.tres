@@ -7,6 +7,7 @@ script = ExtResource("1_script")
 id = &"cave"
 name_key = &"mode.cave"
 needs_campaign = true
+locked_key = &"mode.cave_locked"
 ends_at_victory = true
 gold_mult = 0.9
 boss_mithril_drop = 2

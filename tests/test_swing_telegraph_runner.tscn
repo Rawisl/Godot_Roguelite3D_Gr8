@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/test_swing_telegraph_runner.gd" id="1_run"]
+
+[node name="TestSwingTelegraphRunner" type="Node3D"]
+script = ExtResource("1_run")

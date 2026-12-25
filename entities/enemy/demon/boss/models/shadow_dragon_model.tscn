@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://cj75sc7ihbo6n"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/shadow_dragon/shadow_dragon_model.gd" id="1_phx23"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/shadow_dragon.glb" id="2_parts"]
+
+[node name="ShadowDragonModel" type="Node3D" unique_id=1872088176]
+script = ExtResource("1_phx23")
+step_height = 0.3
+rise_rate = 4.0
+fall_rate = 9.0
+tail_sway_deg = 9.0
+
+[node name="Parts" parent="." unique_id=1710726764 instance=ExtResource("2_parts")]

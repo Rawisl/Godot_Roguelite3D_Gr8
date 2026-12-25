@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://cwyt4146qfoeh"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_2uvwn"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/meteor_caller.glb" id="2_n7rgb"]
+
+[node name="MeteorCallerModel" type="Node3D" unique_id=1096337934]
+script = ExtResource("1_2uvwn")
+bob = 0.0
+leg_swing_deg = 0.0
+hover = 0.25
+hover_drift = 0.08
+
+[node name="Parts" parent="." unique_id=1360634668 instance=ExtResource("2_n7rgb")]

@@ -11,6 +11,9 @@ extends CanvasLayer
 @export var instant_kill_mult: float = 1000.0
 ## Bosses the summon list offers next to the plain enemies, by BossData id.
 @export var summon_boss_ids: Array[StringName] = [&"skeletal_centipede", &"bulwark"]
+## The only units the summon list offers, in this order, for a map with units of its own. Empty: every plain
+## enemy in ENEMY_DIR and the bosses above.
+@export var only_scenes: Array[PackedScene] = []
 ## AI test: units the crowd button drops, and how far from the commander summoned units appear.
 @export var crowd_size: int = 16
 @export var near_distance: float = 8.0
@@ -353,9 +356,8 @@ func fight_wave(wave: int) -> bool:
 
 
 ## Asks the reward service to give a card as if it were picked, without using a pick: it goes into
-## slot_index of its group (0..2, replacing what sits there) and levels up by one. Stat cards ignore
-## the slot. An active skill already at the top level of its low rarity tier moves to its high tier
-## and starts again at level 1 (_step_tier). Returns false when the run has ended, otherwise true
+## slot_index of its group (0..2, replacing what sits there) and a stat card goes up by one. Stat cards ignore
+## the slot. An active skill already held at its low rarity tier moves to its high tier (_step_tier). Returns false when the run has ended, otherwise true
 ## once the request is sent.
 func add_skill(skill_id: StringName, slot_index: int) -> bool:
 	var run_state := _run_state()
@@ -367,8 +369,8 @@ func add_skill(skill_id: StringName, slot_index: int) -> bool:
 
 
 ## Before a grant of skill_id: an active skill the commander does not hold starts on its low tier;
-## one held at its max level on the low tier switches to the high tier (SkillRunner.high_tier) with
-## its level cleared, so the grant puts it at level 1. The high tier at max level stays there.
+## one held on the low tier switches to the high tier (SkillRunner.high_tier) with its level cleared, so
+## the grant puts it at level 1. The high tier stays there.
 func _step_tier(skill_id: StringName) -> void:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	var runner := commander.get(&"skill_runner") as SkillRunner if commander != null else null
@@ -570,8 +572,15 @@ func _invincible_targets() -> Array[Node]:
 
 
 ## Spawnable enemy scenes, sorted by file name; the base scene and bosses outside
-## summon_boss_ids are left out.
+## summon_boss_ids are left out. only_scenes takes their place when it is set.
 func _build_summon_list() -> void:
+	for scene in only_scenes:
+		var unit := scene.instantiate() as Enemy
+		_summon_scenes.append(scene)
+		summon_option.add_item(tr(unit.data.display_name_key))
+		unit.free()
+	if not only_scenes.is_empty():
+		return
 	var files: Array[String] = []
 	for file in ResourceLoader.list_directory(ENEMY_DIR):
 		if file.ends_with(".tscn") and file != BASE_ENEMY_SCENE:

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dwhwdsekhxbq3"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_mana_leech_drain.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/rings = 1.0
+shader_parameter/ring_width = 0.18
+shader_parameter/streaks = 9.0
+shader_parameter/twist = 0.35
+shader_parameter/run_speed = 1.8

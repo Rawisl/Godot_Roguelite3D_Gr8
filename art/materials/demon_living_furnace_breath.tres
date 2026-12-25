@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://2basy8720qcm"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_living_furnace_breath.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/run_speed = 9.0
+shader_parameter/ragged = 0.5
+shader_parameter/mouth = 0.6

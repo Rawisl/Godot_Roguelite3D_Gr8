@@ -214,6 +214,57 @@ func _run() -> void:
 	_step(0.15)
 	(fox[0] as Node3D).free()
 
+	_test_flat_effects()
+
+
+## Only the solid body takes the flash, whatever hangs on the unit and without a no-flash mark.
+func _test_flat_effects() -> void:
+	_step(1.0)
+	var enemy := _unit(&"enemy")
+	var label := Label3D.new()
+	label.text = "[E]"
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var light := StandardMaterial3D.new()
+	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var effects: Array[GeometryInstance3D] = [label, Sprite3D.new(), CPUParticles3D.new(), GPUParticles3D.new(),
+		_quad(glass), _quad(light), _quad(preload("res://art/materials/demon_altar_ring.tres"))]
+	for effect in effects:
+		(enemy[0] as Node3D).add_child(effect)
+	var dithered := ShaderMaterial.new()
+	dithered.shader = preload("res://art/shaders/toon_dither.gdshader")
+	var body := _quad(dithered)
+	(enemy[0] as Node3D).add_child(body)
+	_hit(enemy[3])
+	_check("text, sprites, particles and see-through meshes never flash",
+		effects.all(func(effect: GeometryInstance3D) -> bool: return effect.material_overlay == null))
+	_check("a shader that is see-through only in its include is not solid",
+		not HitReactionManager._draws_solid(preload("res://art/shaders/vfx_soft_blob_mix.gdshader").code))
+	_check("the body flashes, a dithered one too",
+		(enemy[1] as MeshInstance3D).material_overlay == _manager.flash_material and body.material_overlay == _manager.flash_material)
+	_step(0.15)
+	(enemy[0] as Node3D).free()
+
+	# The real units with something flat on them.
+	for path: String in ["res://entities/enemy/demon/living_altar.tscn",
+			"res://entities/enemy/demon/boss/demon_lord/lord_double.tscn",
+			"res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn",
+			"res://entities/enemy/necromancer/necromancer.tscn"]:
+		var unit := (load(path) as PackedScene).instantiate() as Node3D
+		add_child(unit)
+		var body_meshes := HitReactionManager.body_meshes(unit)
+		var flat := func(mesh: GeometryInstance3D) -> bool:
+			return mesh is Label3D or mesh is Sprite3D or (mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh is PlaneMesh)
+		_check("%s flashes its body and nothing flat" % path.get_file(), not body_meshes.is_empty() and not body_meshes.any(flat))
+		unit.free()
+
+
+func _quad(material: Material) -> MeshInstance3D:
+	var quad := MeshInstance3D.new()
+	quad.mesh = QuadMesh.new()
+	quad.material_override = material
+	return quad
+
 
 func _check(label: String, ok: bool) -> void:
 	if ok:

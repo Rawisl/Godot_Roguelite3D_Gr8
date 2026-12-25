@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dc4ljy3dqo7vr"]
+
+[ext_resource type="Shader" path="res://art/shaders/iron_streak.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/strength = 0.8

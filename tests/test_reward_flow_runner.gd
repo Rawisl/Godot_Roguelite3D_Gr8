@@ -60,6 +60,8 @@ func _ready() -> void:
 	await test_cooldown_runs_with_effect()
 	await test_tier_from_card()
 	await test_tiers_for_every_kind()
+	await test_held_skill_is_not_sold_again()
+	await test_stat_card_stacks_three_times()
 	await test_reload_draws_same_cards()
 	await test_drawer_follows_the_set()
 	await test_swap_by_keyboard()
@@ -119,7 +121,7 @@ func _first_of_kind(env: Env, active: bool) -> Dictionary:
 			return card
 	return {}
 
-## Fills the three active slots through the cheat grant, each at level 1.
+## Fills the three active slots through the cheat grant.
 func _fill_actives(env: Env) -> void:
 	var ids := [&"whirlwind", &"sword_wave", &"firebomb"]
 	for i in ids.size():
@@ -284,6 +286,11 @@ func test_tiers_for_every_kind() -> void:
 	EventBus.skill_tiers_changed.connect(on_tiers)
 	EventBus.skill_slots_changed.connect(on_slots)
 	var card := _first_of_kind(env, false)
+	# The passive card's slot may hold an active card: draw until it does not.
+	while card.is_empty():
+		env.service.state.rerolls_used += 1
+		env.service.refresh_offer()
+		card = _first_of_kind(env, false)
 	env.gold.gold = 5000
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
@@ -303,6 +310,36 @@ func test_tiers_for_every_kind() -> void:
 		"the tiers name each skill in a slot")
 	EventBus.skill_tiers_changed.disconnect(on_tiers)
 	EventBus.skill_slots_changed.disconnect(on_slots)
+	await _teardown(env)
+
+## A held skill is refused with nothing paid, even with its card forced onto the table at either tier.
+func test_held_skill_is_not_sold_again() -> void:
+	print("\n--- A held skill is not sold again ---")
+	var env := await _build()
+	env.service.grant(env.service.find_card_data(&"whirlwind"), 0)
+	env.service.grant(env.service.find_card_data(&"kill_streak"), 0)
+	env.gold.gold = 5000
+	for id: StringName in [&"whirlwind", &"kill_streak"]:
+		var data := env.service.find_card_data(id)
+		var low := env.service.config.tier_of(id)
+		for tier in [low, low + 1]:
+			env.service._offer = [RewardOfferGenerator.make_card(env.service.state, data, tier, env.service.config)]
+			assert_true(not env.service.pick(id, 1) and env.gold.gold == 5000, "%s is refused at tier %d and nothing is paid" % [id, tier])
+		assert_true(env.service.state.get_level(id) == 1 and env.service.state.get_tier(id) == low, "%s keeps its level and tier" % id)
+	await _teardown(env)
+
+## Stat cards still stack: three times, then no more.
+func test_stat_card_stacks_three_times() -> void:
+	print("\n--- Stat cards stack ---")
+	var env := await _build()
+	var data := env.service.find_card_data(&"vitality")
+	env.gold.gold = 5000
+	for want in [1, 2, 3]:
+		env.service._offer = [RewardOfferGenerator.make_card(env.service.state, data, 0, env.service.config)]
+		assert_true(env.service.pick(data.id) and env.service.state.get_level(data.id) == want, "purchase %d of a stat card counts" % want)
+	var left := env.gold.gold
+	env.service._offer = [RewardOfferGenerator.make_card(env.service.state, data, 0, env.service.config)]
+	assert_true(not env.service.pick(data.id) and env.gold.gold == left, "the fourth is refused and nothing is paid")
 	await _teardown(env)
 
 func test_reload_draws_same_cards() -> void:

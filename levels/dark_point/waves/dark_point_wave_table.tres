@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="WaveTable" format=3 uid="uid://df18oak6naxf7"]
+
+[ext_resource type="Script" path="res://common/wave_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://common/wave_group.gd" id="2_group"]
+[ext_resource type="Resource" path="res://data/enemies/blade_breaker.tres" id="d_blade_breaker"]
+[ext_resource type="Resource" path="res://data/enemies/corpse_pile.tres" id="d_corpse_pile"]
+[ext_resource type="Resource" path="res://data/enemies/life_trader.tres" id="d_life_trader"]
+[ext_resource type="Resource" path="res://data/enemies/living_furnace.tres" id="d_living_furnace"]
+[ext_resource type="Resource" path="res://data/enemies/mana_leech.tres" id="d_mana_leech"]
+[ext_resource type="Resource" path="res://data/enemies/meteor_caller.tres" id="d_meteor_caller"]
+[ext_resource type="Resource" path="res://data/enemies/offerling.tres" id="d_offerling"]
+[ext_resource type="Resource" path="res://data/enemies/pillar_stalker.tres" id="d_pillar_stalker"]
+[ext_resource type="Resource" path="res://data/enemies/portal_warden.tres" id="d_portal_warden"]
+[ext_resource type="Resource" path="res://data/enemies/ward_bearer.tres" id="d_ward_bearer"]
+
+[sub_resource type="Resource" id="g_offerling"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_offerling")
+max_per_wave = 8
+tier = &"C"
+endless_weight = 3.0
+
+[sub_resource type="Resource" id="g_mana_leech"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_mana_leech")
+max_per_wave = 8
+tier = &"C"
+endless_weight = 3.0
+
+[sub_resource type="Resource" id="g_blade_breaker"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_blade_breaker")
+min_wave = 3
+max_per_wave = 8
+tier = &"B"
+endless_weight = 3.0
+
+[sub_resource type="Resource" id="g_meteor_caller"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_meteor_caller")
+min_wave = 4
+max_per_wave = 6
+tier = &"B"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_life_trader"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_life_trader")
+min_wave = 7
+max_per_wave = 6
+tier = &"B"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_corpse_pile"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_corpse_pile")
+min_wave = 6
+max_per_wave = 6
+tier = &"B"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_pillar_stalker"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_pillar_stalker")
+min_wave = 9
+max_per_wave = 6
+tier = &"B"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_living_furnace"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_living_furnace")
+min_wave = 8
+max_per_wave = 6
+tier = &"A"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_ward_bearer"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_ward_bearer")
+min_wave = 11
+max_per_wave = 6
+tier = &"A"
+endless_weight = 2.0
+
+[sub_resource type="Resource" id="g_portal_warden"]
+script = ExtResource("2_group")
+enemy = ExtResource("d_portal_warden")
+min_wave = 12
+max_per_wave = 4
+tier = &"A"
+endless_weight = 1.0
+
+[resource]
+script = ExtResource("1_table")
+groups = Array[ExtResource("2_group")]([SubResource("g_offerling"), SubResource("g_mana_leech"), SubResource("g_blade_breaker"), SubResource("g_meteor_caller"), SubResource("g_life_trader"), SubResource("g_corpse_pile"), SubResource("g_pillar_stalker"), SubResource("g_living_furnace"), SubResource("g_ward_bearer"), SubResource("g_portal_warden")])

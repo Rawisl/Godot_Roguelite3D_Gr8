@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bmfni3mijqefu"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_gush.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/strength = 0.85
+shader_parameter/rise_time = 0.09
+shader_parameter/sink_time = 0.45

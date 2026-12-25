@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dh0un0yesmdyk"]
+
+[ext_resource type="Material" path="res://art/materials/demon_lord_soul.tres" id="m"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/demon_lord/lord_ghost.gd" id="s"]
+
+[sub_resource type="QuadMesh" id="Soul"]
+
+[node name="LordSoul" type="Node3D"]
+script = ExtResource("s")
+look = ExtResource("m")
+bow = 2.2
+clings = 0.28
+
+[node name="Face" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 60.0
+mesh = SubResource("Soul")

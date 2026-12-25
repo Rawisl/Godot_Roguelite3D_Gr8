@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://dkjrx8wcmbgpw"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/void_hand.gd" id="1"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/void_hand.glb" id="2"]
+
+[node name="ShadowHand" type="Node3D"]
+script = ExtResource("1")
+sink_time = 0.4
+
+[node name="Parts" parent="." instance=ExtResource("2")]

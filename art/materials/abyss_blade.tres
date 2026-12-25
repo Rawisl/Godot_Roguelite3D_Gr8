@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dxglnrpj8vrtx"]
+
+[ext_resource type="Shader" path="res://art/shaders/abyss_blade.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 4
+shader = ExtResource("1_shader")
+shader_parameter/heat = 1.6
+shader_parameter/core_width = 0.11
+shader_parameter/ink_from = 0.4
+shader_parameter/torn = 0.6

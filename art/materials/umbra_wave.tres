@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cit17mnoppnf8"]
+
+[ext_resource type="Shader" path="res://art/shaders/umbra_wave.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="2_smoke"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("2_smoke")

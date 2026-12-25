@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cfpfpb8rupik1"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_lord_warp.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/tint_color = Color(0.66, 0.06, 0.3, 1)
+shader_parameter/strength = 0.07
+shader_parameter/middle = null
+shader_parameter/power = null

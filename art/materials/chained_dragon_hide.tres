@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cbn3t3abwhj12"]
+
+[ext_resource type="Shader" path="res://art/shaders/chained_dragon_hide.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/albedo_color = Color(0.74, 0.76, 0.62, 1)
+shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/rim_strength = 1.4
+shader_parameter/rim_width = 0.5
+shader_parameter/rim_below = 0.25

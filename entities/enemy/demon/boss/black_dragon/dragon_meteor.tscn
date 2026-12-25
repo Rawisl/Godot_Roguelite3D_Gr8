@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://gl2qgqv2uaip"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/meteor.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/black_dragon/dragon_meteor.gd" id="2_script"]
+[ext_resource type="Material" path="res://art/materials/dragon_meteor_rock.tres" id="3_rock"]
+
+[sub_resource type="SphereMesh" id="Rock"]
+radius = 0.72
+height = 1.44
+radial_segments = 16
+rings = 9
+
+[node name="Meteor" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+
+[node name="Core" parent="Rock" index="0"]
+material_override = ExtResource("3_rock")
+cast_shadow = 0
+mesh = SubResource("Rock")
+
+[node name="Shard" parent="Rock" index="1"]
+visible = false

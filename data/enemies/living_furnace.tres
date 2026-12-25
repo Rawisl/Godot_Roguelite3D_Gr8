@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://c6ua0rto1bkll"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+blow_shape = 3
+blow_range = 4.0
+blow_size = 4.8
+blow_windup = 1.0
+blow_rest = 8.0
+blow_power = 1.4
+pool_seconds = 4.0
+aura_radius = 3.0
+aura_damage = 3
+id = &"living_furnace"
+display_name_key = "enemy.living_furnace"
+base_hp = 260
+base_damage = 9
+attack_interval = 2.0
+attack_range = 1.9
+move_speed = 1.9
+attack_windup = 0.75
+poise = 7
+spawn_cost = 6
+aggro_range = 5.0
+agent_radius = 0.7
+gold_reward = 22
+prestige_reward = 5
+xp_value = 5

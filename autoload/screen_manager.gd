@@ -16,8 +16,9 @@ signal menu_warm_finished
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
 const ARENA_LOADING_MINIMUM_SECONDS := 5.0
-## Items the Web boot warm-up draws in each batch, so no single frame compiles for long.
-const WEB_BOOT_ITEMS_PER_FRAME := 4
+## Items the boot warm-up draws in each batch, so no single frame compiles for long. On desktop the batches grow from
+## there (ShaderWarmup.grows).
+const BOOT_ITEMS_PER_FRAME := 4
 ## The main menu's room, warmed at the end of the Web boot (_warm_menu_room).
 const MENU_ROOM_SCENE := "res://levels/menu_room/menu_room.tscn"
 ## Share of the Web boot bar the room's warm-up takes, from how long each took on WebGL.
@@ -204,12 +205,14 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			_hold_run.call_deferred()
 		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
-			await _reveal_in_steps(get_tree().current_scene, WEB_BOOT_ITEMS_PER_FRAME)
+			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
 		var walked := not _shaders_warmed
 		await _warm_shaders(scene_path)
 		await _warm_map(scene_path, walked)
 		await _warm_skills(scene_path, skills)
 		await _warm_hazard(scene_path)
+		if late_warmup != null and RunLoader.is_run_scene(scene_path):
+			await late_warmup.on_map_opened()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
@@ -409,7 +412,7 @@ func _warm_skills(scene_path: String, skills: Array[StringName]) -> void:
 ## Items a warm-up under a loading screen draws in each batch. A few on the Web: all in one would hold the
 ## page for a minute in a single frame, and the browser would offer to close it.
 func _covered_batch() -> int:
-	return WEB_BOOT_ITEMS_PER_FRAME if OS.has_feature("web") else 0
+	return BOOT_ITEMS_PER_FRAME if OS.has_feature("web") else 0
 
 
 func _warm_hazard(scene_path: String) -> void:
@@ -437,11 +440,13 @@ func warm_at_boot() -> void:
 		return
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list.shared_list()
+	stage.items_per_frame = BOOT_ITEMS_PER_FRAME
+	stage.grows = true
 	if OS.has_feature("web"):
 		# Quick files wait for the menu (_warm_in_menu), slow ones the run needs later for the first
 		# run's loading card (_warm_shaders).
 		stage.list = shader_warmup_list.boot_list()
-		stage.items_per_frame = WEB_BOOT_ITEMS_PER_FRAME
+		stage.grows = false
 		_menu_warm_left = true
 		_card_warm_left = true
 	var room_share := MENU_ROOM_SHARE if OS.has_feature("web") else 0.0
@@ -477,10 +482,10 @@ func _warm_menu_room(progress: Callable) -> void:
 			shown.append(mesh)
 	var done := 0
 	while done < shown.size():
-		for i in range(done, mini(done + WEB_BOOT_ITEMS_PER_FRAME, shown.size())):
+		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, shown.size())):
 			if is_instance_valid(shown[i]):
 				shown[i].visible = true
-		done = mini(done + WEB_BOOT_ITEMS_PER_FRAME, shown.size())
+		done = mini(done + BOOT_ITEMS_PER_FRAME, shown.size())
 		await WarmupView.frame_drawn(get_tree())
 		progress.call(float(done) / shown.size())
 	await WarmupView.frame_drawn(get_tree())

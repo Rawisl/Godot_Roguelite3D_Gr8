@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://v8g2h3hly3wf"]
+
+[ext_resource type="Script" path="res://art/vfx/brood/brood_warmup.gd" id="1"]
+
+[node name="BroodWarmup" type="Node3D"]
+script = ExtResource("1")
