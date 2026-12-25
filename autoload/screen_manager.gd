@@ -50,14 +50,16 @@ var _loading_shown := false
 ## each shader the first time it draws, so the first run draws every effect, enemy, tower, weapon,
 ## card and the weather once behind the covered screen, and those shaders compile there instead of
 ## mid-wave. See ShaderWarmup.
-var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless"
+## Off on the Switch: its 4 GB are shared with the graphics chip, and drawing it all at boot ran it out of memory.
+var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless" and not OS.has_feature("switch")
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
 ## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
 var _boot_warmed_shadow := -1
 ## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
 ## from disk the first time it shows it. See RunPreload.
-var preload_on_boot: bool = DisplayServer.get_name() != "headless"
+## Off on the Switch: the sweep holds over 1 GB of pictures (see RunPreload.is_phone_web).
+var preload_on_boot: bool = DisplayServer.get_name() != "headless" and not OS.has_feature("switch")
 var run_preload: RunPreload
 var _hazard_shaders_warmed := false
 ## Draws the list's deferred files (what only shows from wave 6 on) later in the run. See LateWarmup.
@@ -96,6 +98,8 @@ func _ready() -> void:
 		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
 		# buffers to a quarter. The UI stays sharp.
 		get_viewport().scaling_3d_scale = 0.5
+	elif OS.has_feature("switch"):
+		get_viewport().scaling_3d_scale = 0.66
 	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
 	if WebDiagnostics.wanted():
 		add_child(WebDiagnostics.new())

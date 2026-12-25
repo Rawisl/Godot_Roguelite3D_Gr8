@@ -4,6 +4,9 @@ extends RefCounted
 static var enabled: bool = _detect()
 
 static func _detect() -> bool:
+	# The homebrew Switch build: its screen is touched like a phone, and its buttons are bound beside the keys.
+	if OS.has_feature("switch"):
+		return true
 	if OS.has_feature("web"):
 		return bool(JavaScriptBridge.eval(
 			"/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile === true", true))

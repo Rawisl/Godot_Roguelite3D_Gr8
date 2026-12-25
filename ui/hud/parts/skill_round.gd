@@ -94,11 +94,34 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y) * 0.5
 	if skill == null:
 		draw_colored_polygon(circle_points(size), empty_color)
-		var dashes := maxi(roundi(TAU * radius / (dash_length * 2.0)), 1)
-		var step := TAU / dashes
-		for i in dashes:
-			draw_arc(center, radius - dash_width * 0.5, step * i, step * (i + 0.5), 6, dash_color, dash_width, true)
+		_draw_dashes(center, radius - dash_width * 0.5)
 		return
 	draw_colored_polygon(circle_points(size, back_inset), back_color)
 	if skill.icon != null and not _uses_ring():
 		draw_texture_rect(skill.icon, Rect2(Vector2.ZERO, size), false, _tint)
+
+## The dashed rim as one mesh with soft edges. Drawn as an arc for each dash it took 67 draw calls a slot, 201 for the
+## three empty slots a run starts with: more than the arena behind them.
+func _draw_dashes(center: Vector2, radius: float) -> void:
+	const CUTS := 4
+	const SOFT := 1.0
+	var dashes := maxi(roundi(TAU * radius / (dash_length * 2.0)), 1)
+	var step := TAU / dashes
+	var clear := Color(dash_color, 0.0)
+	var rows := [[-dash_width * 0.5 - SOFT, clear], [-dash_width * 0.5, dash_color], [dash_width * 0.5, dash_color], [dash_width * 0.5 + SOFT, clear]]
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for i in dashes:
+		for cut in CUTS + 1:
+			var way := Vector2.from_angle(step * (i + 0.5 * cut / CUTS))
+			var first := points.size()
+			for row: Array in rows:
+				points.append(center + way * (radius + row[0]))
+				colors.append(row[1])
+			if cut == 0:
+				continue
+			for r in rows.size() - 1:
+				var a := first - rows.size() + r
+				indices.append_array([a, a + 1, first + r, a + 1, first + r + 1, first + r])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
