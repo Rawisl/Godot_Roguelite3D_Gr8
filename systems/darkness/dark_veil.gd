@@ -5,6 +5,9 @@ extends Area3D
 ## purple silhouette, which is lost too after DarknessData.boss_lost_after seconds, except while the
 ## boss is in the middle of a move. Child of the unit; only a boss's veil runs each frame.
 ##
+## A demon that has one also wears its dark shell here until the shell is worn through or the light of a soul lamp
+## burns it off; no other light does.
+##
 ## The model is hidden through the render layers of its meshes, not through `visible`, which the units
 ## and their effects use for themselves.
 
@@ -24,6 +27,7 @@ var _eyes: MeshInstance3D
 ## its unit is in the dark.
 var _hidden: Dictionary[int, Array] = {}
 var _dark_for := 0.0
+var _shell: DarkShell
 
 
 func setup(owner_unit: Node3D, rule: DarknessRule) -> void:
@@ -54,6 +58,8 @@ func _ready() -> void:
 	if health != null:
 		health.died.connect(_on_unit_died)
 	_refresh()
+	# The wave scales the HP of a unit after it enters the tree.
+	_put_on_shell.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -65,12 +71,44 @@ func _process(delta: float) -> void:
 
 func add_light(light: LightZone) -> void:
 	_lights[light] = true
+	if light.burns_shells:
+		burn_shell()
 	_refresh()
 
 
 func remove_light(light: LightZone) -> void:
 	_lights.erase(light)
 	_refresh()
+
+
+## Damage the shell still takes; 0 without one.
+func shell_left() -> int:
+	return (unit.get(&"health") as HealthComponent).shell if _shell != null else 0
+
+
+func burn_shell() -> void:
+	if _shell != null:
+		(unit.get(&"health") as HealthComponent).break_shell()
+
+
+func _put_on_shell() -> void:
+	var demon := unit as DemonEnemy
+	if demon == null or demon.is_dead or not demon.demon().dark_shell or _rule.is_lit():
+		return
+	if _lights.keys().any(func(light: LightZone) -> bool: return light.burns_shells):
+		return
+	demon.health.shell = roundi(demon.health.max_hp * _rule.data.shell_share)
+	if demon.health.shell <= 0:
+		return
+	_shell = DarkShell.round_unit(demon, _rule.shell_material)
+	_shell.visible = look == Look.LIT
+	add_child(_shell)
+	demon.health.shell_broken.connect(_on_shell_broken, CONNECT_ONE_SHOT)
+
+
+func _on_shell_broken() -> void:
+	_shell.tear()
+	_shell = null
 
 
 ## Called by the rule when the whole map lights up.
@@ -110,6 +148,8 @@ func _show(wanted: Look) -> void:
 	var markers := unit.get_node_or_null(^"UnitMarkers") as Node3D
 	if markers != null:
 		markers.visible = look == Look.LIT
+	if _shell != null:
+		_shell.visible = look == Look.LIT
 	_restore()
 	if look != Look.LIT:
 		_cover(unit)
@@ -152,3 +192,5 @@ func _on_unit_child_added(node: Node) -> void:
 
 func _on_unit_died() -> void:
 	_eyes.visible = false
+	if _shell != null:
+		_shell.hide()

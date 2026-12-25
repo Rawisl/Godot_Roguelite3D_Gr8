@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://1onlnns1883m"]
+
+[ext_resource type="Script" path="res://systems/darkness/soul_lamp.gd" id="1_lamp"]
+[ext_resource type="Script" path="res://levels/dark_point/kit_pieces.gd" id="2_kit"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lamp_flame.tres" id="3_flame"]
+
+[sub_resource type="QuadMesh" id="Flame"]
+size = Vector2(2, 2.4)
+
+[node name="SoulLamp" type="Node3D" unique_id=2080226648]
+script = ExtResource("1_lamp")
+
+[node name="Post" type="MultiMeshInstance3D" parent="." unique_id=472619590]
+script = ExtResource("2_kit")
+piece = &"ENV_06_Central_Pedestal"
+places = PackedFloat32Array(0.72, 0, 0, 0, 0.95, 0, 0, 0, 0.72, 0, 0, 0)
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=1062847423]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
+material_override = ExtResource("3_flame")
+cast_shadow = 0
+mesh = SubResource("Flame")

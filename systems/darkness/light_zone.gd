@@ -9,6 +9,8 @@ const PROBE_LAYER := 1 << 9
 const HEIGHT := 40.0
 
 var radius := 0.0
+## Its light burns the dark shells off (a soul lamp).
+var burns_shells := false
 ## Veils inside now, by the instance id of their unit.
 var _held: Dictionary[int, DarkVeil] = {}
 

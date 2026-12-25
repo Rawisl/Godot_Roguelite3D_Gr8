@@ -4,6 +4,8 @@ extends Node
 signal hp_changed(hp: int, max_hp: int)
 signal damaged(amount: int, info: DamageInfo)
 signal died
+## The dark shell is gone, worn through or burnt off (shell).
+signal shell_broken
 
 @export var max_hp: int = 100
 ## Integer combat view. A living target with less than one HP still takes a hit.
@@ -23,6 +25,9 @@ var max_hit: int = 0
 var max_hit_spares_skills: bool = false
 ## Fractional DoT damage carried between ticks.
 var dot_remainder: float = 0.0
+## Damage a dark shell still takes in the place of HP. A hit counts whole, whatever share of it the shell took; true
+## damage goes past it.
+var shell: int = 0
 var _precise_hp: float = 0.0
 
 
@@ -55,9 +60,15 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 		# Nothing is lost, but the hit still lands: it is seen and heard like any other.
 		damaged.emit(0, info)
 		return 0
+	var held := 0 if info.is_true else mini(shell, amount)
+	if held > 0:
+		shell -= held
+		amount -= held
+		if shell == 0:
+			shell_broken.emit()
 	var previous_hp := hp
 	_precise_hp = maxf(float(min_hp), _precise_hp - amount)
-	var damage_taken := previous_hp - hp
+	var damage_taken := previous_hp - hp + held
 
 	# Flag flips on first damage >= 1 from commander
 	if damage_taken >= 1 and not hit_by_commander:
@@ -69,6 +80,14 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 	if hp == 0:
 		died.emit()
 	return damage_taken
+
+
+## Takes the dark shell off, whatever is left of it.
+func break_shell() -> void:
+	if shell <= 0:
+		return
+	shell = 0
+	shell_broken.emit()
 
 
 ## Gives up share of the current HP (rounded, at least 1 HP always stays) as a price the owner chose to

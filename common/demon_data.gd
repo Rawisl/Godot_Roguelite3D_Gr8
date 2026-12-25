@@ -3,6 +3,9 @@ extends EnemyData
 ## EnemyData of a dark point demon with the numbers of its own trick. Each kind reads only its group;
 ## the rest stay at their defaults.
 
+## Comes out of the dark in a shell that takes damage before its HP does (DarknessData.shell_share).
+@export var dark_shell: bool = false
+
 @export_group("Channel")
 ## Game seconds a channelled act takes (kneeling at an altar, opening a portal, raising the dead).
 @export var cast_time: float = 0.0
