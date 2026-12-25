@@ -13,6 +13,10 @@ runs that reached it, with the 25th and 75th percentiles as a band, and the targ
 model (tools/balance/model.py) where it has one: commander level, XP and gold per wave, damage taken
 by the Fortress, the towers and the commander, deaths and cards bought.
 
+Under the charts it writes three tables, each also as a CSV: how hard the mode is next to
+balance/difficulty_targets.json (difficulty.csv), how often each card is taken and how much it deals
+(cards.csv), and who hurts the Fortress and the commander in each part of the map (damage_sources.csv).
+
 The results must all be of one game mode; the players' line takes their runs of that mode. The model's
 targets are the endless mode's numbers, so the other modes are drawn without them.
 """
@@ -37,6 +41,7 @@ import generate  # noqa: E402
 import model  # noqa: E402
 
 ENDLESS = "endless"
+DIFFICULTY = ROOT / "balance" / "difficulty_targets.json"
 
 # Per-wave values read from each run: (key in the wave row, label, unit).
 SERIES = [
@@ -46,6 +51,8 @@ SERIES = [
     ("gold_spent", "Gold spent in the wave", "gold"),
     ("card_gold", "Gold spent on cards", "gold"),
     ("fortress_taken", "Damage taken by the Fortress", "HP"),
+    ("fortress_hp_min", "Lowest Fortress health", "HP"),
+    ("fortress_hp_end", "Fortress health at the end of the wave", "HP"),
     ("towers_taken", "Damage taken by the towers", "HP"),
     ("hero_taken", "Damage taken by the commander", "HP"),
     ("commander_hp_min", "Lowest commander health", "HP"),
@@ -96,6 +103,14 @@ def read_runs(paths: list[Path]) -> list[dict]:
     return runs
 
 
+def distinct(runs: list[dict]) -> list[dict]:
+    """Every run once: the game sent some runs to the server again on the next start."""
+    seen: dict[str, dict] = {}
+    for run in runs:
+        seen.setdefault(json.dumps(run, sort_keys=True), run)
+    return list(seen.values())
+
+
 def game_mode(run: dict) -> str:
     """Game mode of a bot run (game_mode) or a player run (mode; the bot's own mode key is how it
     fights). Runs from before the modes existed played by the endless rules."""
@@ -119,8 +134,8 @@ def model_targets() -> dict[str, list]:
         "gold_earned": [model.gold_target(targets, reward, w) for w in waves],
         "gold_low": [model.gold_band(targets, reward, w)[0] for w in waves],
         "gold_high": [model.gold_band(targets, reward, w)[1] for w in waves],
-        # Average player's boss time, on boss waves only.
-        "boss_alive_s": [targets.values["boss_avg_seconds"] if w % 5 == 0 else None for w in waves],
+        # Average player's boss time, on the waves a boss can come on.
+        "boss_alive_s": [targets.values["boss_avg_seconds"] if w in model.boss_waves(model.game_numbers()) else None for w in waves],
     }
 
 
@@ -154,6 +169,100 @@ def quantiles(values: list[float]) -> tuple[float, float, float]:
         return values[0], values[0], values[0]
     q = statistics.quantiles(values, n=4, method="inclusive")
     return q[0], statistics.median(values), q[2]
+
+
+def last_wave() -> int:
+    return generate.config_number("victory_wave", "int")
+
+
+def won(run: dict) -> bool:
+    return run.get("waves_cleared", 0) >= last_wave() or (run.get("result") == "VICTORY")
+
+
+def played(runs: list[dict]) -> list[dict]:
+    """Runs that cleared a wave: the others are a look at the map, not a try."""
+    return [run for run in runs if run.get("waves_cleared", 0) > 0]
+
+
+def fortress_pct(run: dict, wave: int) -> float | None:
+    """Fortress health left at the end of that wave, in percent."""
+    for row in run.get("waves", []):
+        if int(row["wave"]) == wave and row.get("fortress_max_hp"):
+            return 100.0 * row["fortress_hp_end"] / row["fortress_max_hp"]
+    return None
+
+
+def difficulty_rows(mode: str, bot: list[dict], players: list[dict]) -> list[list]:
+    """One row per target of the mode: name, low, high, then the bot's and the players' value and runs."""
+    target = json.loads(DIFFICULTY.read_text(encoding="utf-8")).get(mode)
+    if target is None:
+        return []
+    last = last_wave()
+    measures = [("Wins, % of runs past wave 1", float(target["win_min"]), float(target["win_max"]),
+                 lambda run: 100.0 if won(run) else 0.0, statistics.fmean)]
+    for key, wave in (("third", last // 3), ("two_thirds", last * 2 // 3), ("end", last)):
+        measures.append((f"Fortress health left after wave {wave}, %", float(target[f"fortress_{key}_min"]),
+                         float(target[f"fortress_{key}_max"]), lambda run, w=wave: fortress_pct(run, w), statistics.median))
+    minutes = float(target["minutes"])
+    for key, label in (("game_seconds", "Minutes of a won run at x1"), ("run_seconds", "Minutes of a won run as played")):
+        measures.append((label, None, minutes, lambda run, k=key: run[k] / 60.0 if won(run) and run.get(k) else None, statistics.median))
+    rows = []
+    for label, low, high, value, middle in measures:
+        row = [label, low, high]
+        for runs in (bot, players):
+            values = [v for v in map(value, played(runs)) if v is not None]
+            row += [round(middle(values), 1) if values else None, len(values)]
+        rows.append(row)
+    return rows
+
+
+def card_rows(runs: list[dict]) -> list[list]:
+    """Per card: times offered, times taken, taken in percent, share of the commander's damage in percent,
+    casts and damage per cast."""
+    totals: dict[str, dict[str, float]] = {key: {} for key in ("cards_offered", "cards_picked", "damage_by", "casts_by")}
+    for run in runs:
+        for key, counts in totals.items():
+            for card, count in (run.get(key) or {}).items():
+                counts[card] = counts.get(card, 0) + count
+    dealt = sum(totals["damage_by"].values()) or 1
+    rows = []
+    for card in sorted(set().union(*totals.values()), key=lambda c: (-totals["damage_by"].get(c, 0), c)):
+        offered, picked, damage, casts = (totals[key].get(card, 0) for key in totals)
+        rows.append([card, int(offered), int(picked), round(100.0 * picked / offered, 1) if offered else None,
+                     round(100.0 * damage / dealt, 1), int(casts), round(damage / casts, 1) if casts and damage else None])
+    return rows
+
+
+def source_rows(runs: list[dict]) -> tuple[list[str], list[list]]:
+    """Damage taken by who dealt it, in percent of all the damage of that third of the map (as many waves again
+    in endless)."""
+    size = max(1, last_wave() // 3)
+    parts = sorted({(int(row["wave"]) - 1) // size for run in runs for row in run.get("waves", [])})
+    head = ["target", "source"] + [f"waves {p * size + 1}-{(p + 1) * size}" for p in parts]
+    rows = []
+    for target, key in (("Fortress", "fortress_by"), ("commander", "hero_by")):
+        sums: dict[str, dict[int, float]] = {}
+        for run in runs:
+            for row in run.get("waves", []):
+                for source, amount in (row.get(key) or {}).items():
+                    part = (int(row["wave"]) - 1) // size
+                    sums.setdefault(source, {})[part] = sums.setdefault(source, {}).get(part, 0) + amount
+        whole = {p: sum(by.get(p, 0) for by in sums.values()) for p in parts}
+        for source in sorted(sums, key=lambda s: -sum(sums[s].values())):
+            rows.append([target, source] + [round(100.0 * sums[source].get(p, 0) / whole[p], 1) if whole[p] else None for p in parts])
+    return head, rows
+
+
+def write_table(path: Path, head: list[str], rows: list[list]) -> str:
+    """Writes the CSV and gives the same table back as HTML."""
+    if not rows:
+        return ""
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(head)
+        writer.writerows([["" if v is None else v for v in row] for row in rows])
+    cells = lambda row, tag: "<tr>" + "".join(f"<{tag}>{html.escape('' if v is None else str(v))}</{tag}>" for v in row) + "</tr>"
+    return "<table>" + cells(head, "th") + "".join(cells(row, "td") for row in rows) + "</table>"
 
 
 def write_csv(path: Path, table: dict[str, dict[int, tuple]], targets: dict[str, list], waves: list[int],
@@ -254,6 +363,7 @@ PAGE = """<!DOCTYPE html>
 <style>
 body {{ font-family: Arial, sans-serif; margin: 24px; color: #222; background: #fafafa; }}
 h1 {{ font-size: 20px; margin: 0 0 4px; }}
+h2 {{ font-size: 15px; margin: 20px 0 0; }}
 p.meta {{ color: #555; margin: 0 0 16px; font-size: 13px; }}
 .legend span {{ display: inline-block; margin-right: 16px; font-size: 13px; }}
 .legend i {{ display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }}
@@ -277,7 +387,7 @@ td, th {{ border: 1px solid #ddd; padding: 3px 6px; text-align: right; }}
 <p class="meta">{runs} bot runs · results: {results} · source: {sources}{player_meta}</p>
 <p class="legend"><span><i style="background:#2a6fdb"></i>bot median (band: 25th to 75th percentile)</span>
 {target_legend}{player_legend}</p>
-<div class="grid-charts">{charts}</div>
+{tables}<div class="grid-charts">{charts}</div>
 <table><tr><th>wave</th><th>runs</th>{head}</tr>{rows}</table>
 </body></html>
 """
@@ -303,7 +413,7 @@ def main(argv: list[str]) -> int:
         table[key] = {w: quantiles(v) for w, v in per_wave(runs, key).items()}
     for w, v in per_wave(runs, "wave").items():
         table["_runs"][w] = len(v)
-    player_runs = [run for run in read_runs(args.players) if game_mode(run) == modes[0]]
+    player_runs = [run for run in distinct(read_runs(args.players)) if game_mode(run) == modes[0]]
     players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES} if player_runs else None
     waves = sorted(set(table["_runs"]) | {w for w in (per_wave(player_runs, "wave") if player_runs else {})})
     args.out.mkdir(parents=True, exist_ok=True)
@@ -312,6 +422,16 @@ def main(argv: list[str]) -> int:
     for key, label, unit in SERIES:
         band = (targets["gold_low"], targets["gold_high"]) if key == "gold_earned" and targets else None
         charts.append(svg_chart(label, unit, waves, table[key], targets.get(key), band, players[key] if players else None))
+    difficulty = write_table(args.out / "difficulty.csv", ["measure", "low", "high", "bot", "bot runs", "players", "player runs"],
+                             difficulty_rows(modes[0], runs, player_runs))
+    tables = f"<h2>Difficulty</h2>{difficulty}" if difficulty else ""
+    for name, group in (("bot", runs), ("players", player_runs)):
+        suffix = "" if name == "bot" else "_players"
+        cards = write_table(args.out / f"cards{suffix}.csv",
+                            ["card", "offered", "taken", "taken %", "damage %", "casts", "damage per cast"], card_rows(group))
+        sources = write_table(args.out / f"damage_sources{suffix}.csv", *source_rows(group))
+        tables += f"<h2>Cards, {name}</h2>{cards}" if cards else ""
+        tables += f"<h2>Damage taken by source, % of each part of the map, {name}</h2>{sources}" if sources else ""
     head = "".join(f"<th>{html.escape(key)}</th>" for key, _, _ in SERIES)
     rows = "".join(
         f"<tr><td>{w}</td><td>{table['_runs'].get(w, 0)}</td>"
@@ -323,7 +443,7 @@ def main(argv: list[str]) -> int:
     page = PAGE.format(mode=html.escape(modes[0]), runs=len(runs),
                        target_legend='<span><i style="background:#d9480f"></i>balance model target (band: gold range)</span>' if targets else "", results=html.escape(json.dumps(results)),
                        sources=html.escape(", ".join(p.name for p in args.results)),
-                       charts="".join(charts), head=head, rows=rows,
+                       tables=tables, charts="".join(charts), head=head, rows=rows,
                        player_legend='<span><i style="background:#2b8a3e"></i>players median (band: 25th to 75th percentile)</span>' if player_runs else "",
                        player_meta=f" · {len(player_runs)} player runs from {html.escape(', '.join(p.name for p in args.players))}" if player_runs else "")
     (args.out / "wave_bot_report.html").write_text(page, encoding="utf-8")

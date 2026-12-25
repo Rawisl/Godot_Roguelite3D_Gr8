@@ -13,10 +13,10 @@ const BOMBER := preload("res://levels/cave/enemies/units/bomber.tscn")
 const BAT := preload("res://levels/cave/enemies/units/bat.tscn")
 const CIRCLE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn")
 ## The wave the cocoons first fall on is rolled for each run between these; they are always met there.
-const FIRST_WAVE_MIN := 4
-const FIRST_WAVE_MAX := 6
+const FIRST_WAVE_MIN := 2
+const FIRST_WAVE_MAX := 4
 ## How many fall, as [count, weight]: before THREE_FROM_WAVE and from it on.
-const THREE_FROM_WAVE := 7
+const THREE_FROM_WAVE := 4
 const EARLY_COUNTS: Array[Vector2] = [Vector2(1.0, 40.0), Vector2(2.0, 60.0)]
 const LATE_COUNTS: Array[Vector2] = [Vector2(1.0, 15.0), Vector2(2.0, 45.0), Vector2(3.0, 40.0)]
 ## [share of the wave that walks in from the demon gate, weight]. A share of 1 means no cocoon.

@@ -10,9 +10,9 @@ mode.nightmare,Thảm họa ác mộng tử linh
 mode.campaign_page,Chiến dịch
 mode.cave,Màn 2 · Vực Băng
 mode.dark_point,Màn 3 · Điểm hắc ám
-mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
-mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
-mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống được Vực Băng.
+mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
+mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
+mode.cave_locked,Thủ được Trấn Môn Quan (18 wave) rồi mới xuống được Vực Băng.
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -1188,7 +1188,7 @@ bestiary.ice_giant.lore,"Hai cái đầu, một cơn đói. Băng kết thành g
 bestiary.ice_giant.notes,Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần.
 bestiary.ice_golem.title,Người Gác Vực
 bestiary.ice_golem.lore,"Tảng đá đầu tiên đóng băng dưới đáy vực, đứng dậy khi mặt đất phía trên vang tiếng chiến trận. Da đá của nó càng nứt, hơi lạnh bên trong càng cháy dữ."
-bestiary.ice_golem.appear,Wave 10 của Vực Băng.
+bestiary.ice_golem.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.ice_golem.phase_two,"Da đá nứt thì boss choáng một lúc. Vân và mắt rực sáng: kháng Phép yếu đi nhiều, đánh dồn hơn và biết thêm Gai băng ba vòng."
 bestiary.ice_golem.skill_1.name,Đập hai tay
 bestiary.ice_golem.skill_1.desc,"Giơ cao rồi nện xuống trước mặt, gai băng trồi lên trong vòng đỏ. Công trình cũng bị nện bằng chiêu này."
@@ -1204,7 +1204,7 @@ bestiary.ice_golem.skill_4.desc,"Gầm rồi nện ba nhịp, ba vòng gai nổ 
 bestiary.ice_golem.skill_4.from,Khi vỡ giáp
 bestiary.cave_jailer.title,Kẻ Giữ Xích
 bestiary.cave_jailer.lore,Cai quản hầm giam dưới lòng vực. Xích của nó chưa từng để ai đi quá xa.
-bestiary.cave_jailer.appear,Wave 5 của Vực Băng.
+bestiary.cave_jailer.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.cave_jailer.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
 bestiary.cave_jailer.skill_1.name,Quăng xích
 bestiary.cave_jailer.skill_1.desc,"Xoay móc trên đầu, bám theo và ném đón đầu chỗ Chỉ huy sắp chạy tới. Vạch đỏ chỉ hiện ngay trước lúc ném: lướt xuyên qua, hoặc cắt ngang thật muộn. Trúng thì bị kéo tới chân nó."
@@ -1220,7 +1220,7 @@ bestiary.cave_jailer.skill_4.desc,"Khi móc đang hồi, nó thả dài xích qu
 bestiary.cave_jailer.skill_4.from,Lần 1
 bestiary.cave_shield.title,Người Canh Mộ
 bestiary.cave_shield.lore,Hai tấm khiên của những hầm mộ đã sập. Nó chỉ biết tiến thẳng.
-bestiary.cave_shield.appear,Wave 15 của Vực Băng.
+bestiary.cave_shield.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.cave_shield.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
 bestiary.cave_shield.skill_1.name,Tường khiên
 bestiary.cave_shield.skill_1.desc,Đòn từ phía trước gần như bị chặn hết. Nó xoay chậm: vòng ra sau lưng.
@@ -1239,7 +1239,7 @@ bestiary.cave_shield.skill_5.desc,"Khi cú húc còn đang hồi, nó nhảy lê
 bestiary.cave_shield.skill_5.from,Lần 1
 bestiary.cave_priest.title,Kẻ Dẫn Lễ
 bestiary.cave_priest.lore,"Một đầu tụng băng, một đầu tụng lửa hồn. Hai giọng không bao giờ cất cùng lúc."
-bestiary.cave_priest.appear,Wave 25 của Vực Băng.
+bestiary.cave_priest.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.cave_priest.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
 bestiary.cave_priest.skill_1.name,Băng và lửa hồn
 bestiary.cave_priest.skill_1.desc,Hai đầu lần lượt đốt từng nửa sân quanh nó. Đổi bên theo đúng nhịp. Băng còn làm chậm.
@@ -1255,7 +1255,7 @@ bestiary.cave_priest.skill_4.desc,"Đứng xa thì nó gọi một hàng cột l
 bestiary.cave_priest.skill_4.from,Lần 1
 bestiary.cave_crystal.title,Kẻ Trồng Pha Lê
 bestiary.cave_crystal.lore,Tảng đá mọc đầy pha lê. Pha lê của nó ăn vào mọi thứ cơ khí.
-bestiary.cave_crystal.appear,Wave 20 của Vực Băng.
+bestiary.cave_crystal.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.cave_crystal.phase_two,"Da đá nứt thì boss choáng một lúc, kháng Phép yếu đi nhiều và biết thêm Gai băng ba vòng."
 bestiary.cave_crystal.skill_1.name,Cắm pha lê
 bestiary.cave_crystal.skill_1.desc,"Cắm ba cụm pha lê làm giáp: còn cụm nào thì boss chỉ nhận một phần sát thương, và mỗi cụm khoá một trụ. Đập vỡ pha lê."
@@ -1268,7 +1268,7 @@ bestiary.cave_crystal.skill_3.desc,"Chỉ huy đứng xa thì nó ném băng t�
 bestiary.cave_crystal.skill_3.from,Lần 1
 bestiary.cave_abyss.title,Chúa Của Đáy
 bestiary.cave_abyss.lore,Thứ bị xích dưới đáy vực lâu hơn cả Quân đoàn tồn tại. Xích đã đứt.
-bestiary.cave_abyss.appear,Wave 30 của Vực Băng: hạ nó là thắng.
+bestiary.cave_abyss.appear,Wave cuối của Vực Băng: hạ nó là thắng.
 bestiary.cave_abyss.phase_two,"Còn nửa máu thì sàn hang tối đi: chiêu ra dày hơn, nhiều hơn, và nó bắt đầu gọi Nhật thực."
 bestiary.cave_abyss.skill_1.name,Nhũ băng rơi
 bestiary.cave_abyss.skill_1.desc,"Nhũ băng rơi xuống các vòng đỏ, một vòng ngay chỗ Chỉ huy đứng."
@@ -1302,7 +1302,7 @@ bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng tron
 bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi. Bản tinh anh dựng khiên trước mặt: đánh vào khiên sẽ bị phản lại một đường chấn động, hãy đánh từ sau lưng."
 bestiary.bulwark.title,Pháo Đài Bất Diệt
 bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
-bestiary.bulwark.appear,"Phá Thành ở wave 5, Thiết Bích ở wave 15, Đồ Tể ở wave 25. Từ wave 31, mọi wave boss đều là một trong ba con này."
+bestiary.bulwark.appear,"Phá Thành, Thiết Bích và Đồ Tể có thể ra ở giữa trận, mỗi con tối đa một lần. Ở Endless chúng còn quay lại."
 bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc. Sau đó lộ lõi: kháng Phép yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.bulwark.skill_1.name,Nện chùy
 bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
@@ -1322,7 +1322,7 @@ bestiary.bulwark.skill_5.from,Lần 3
 bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Né sang hông và phản công sau Nện chùy ba lần hoặc Combo."
 bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
 bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
-bestiary.skeletal_centipede.appear,"Bạch Cốt ở wave 10, Độc Vĩ ở wave 20, Dạ Đao ở wave 30."
+bestiary.skeletal_centipede.appear,"Bạch Cốt và Độc Vĩ có thể ra ở giữa trận, mỗi con tối đa một lần. Dạ Đao luôn chờ ở wave cuối."
 bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc. Lõi pha lê trên ngực sáng lên: kháng Vật lý yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
 bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
@@ -1412,7 +1412,7 @@ bestiary.weapon.rules,"Mọi vũ khí đều là kiếm: cùng kiểu cầm, com
 Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. Mỗi lần đổi phải chờ {swap} giây.
 Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
 Huyền kiếm mất khi hết lượt chơi."
-bestiary.weapon.obtain,"Rơi khi hạ boss wave 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
+bestiary.weapon.obtain,"Rơi khi hạ boss trước wave cuối, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
 bestiary.weapon.durability,Mỗi lần kết liễu mất 1 trong {durability} độ bền. Hết độ bền tự đổi về Kiếm thường. Sửa ở lò rèn trong thành, mỗi Mithril được {repair} độ bền.
 bestiary.weapon.sword_base.effect,Không hiệu ứng
 bestiary.weapon.sword_base.lore,"Một thanh kiếm sắt do người lùn rèn, di sản họ để lại cho Cáo.
@@ -1568,7 +1568,7 @@ bestiary.world.deck.cards.text,"Đầu wave, thẻ quái lật rồi vào xấp 
 bestiary.world.deck.boss.title,Wave boss
 bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
 bestiary.world.deck.spawn.title,Lối ra quân
-bestiary.world.deck.spawn.text,Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính.
+bestiary.world.deck.spawn.text,Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 2 và mọi wave boss chỉ ra từ lối chính.
 bestiary.world.deck.curse.title,Thẻ nguyền rủa
 bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra sau cùng."
 bestiary.world.deck.old.title,Quân wave cũ

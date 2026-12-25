@@ -19,7 +19,7 @@ signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COM
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
-signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the wave 30 victory screen, shown before the hidden boss (not the win)
+signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the last wave's victory screen, shown before the hidden boss (not the win)
 signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
 signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
 signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows

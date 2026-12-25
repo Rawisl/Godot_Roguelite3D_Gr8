@@ -57,7 +57,7 @@ class CheckTargetsTests(unittest.TestCase):
 
     def test_hits_to_kill(self):
         self.edit_array("data/waves/wave_script.tres", "hp_mult", -1, lambda v: str(round(float(v) * 1.5, 4)))
-        self.assert_error("wave 30", "hits")
+        self.assert_error("wave 18", "hits")
 
     def test_reroll_cap(self):
         self.edit_array("data/config/reward_config.tres", "reroll_prices", 3, lambda v: "250")
@@ -82,14 +82,14 @@ class CheckTargetsTests(unittest.TestCase):
         self.assert_error("gold_wave_points")
 
     def test_boss_time(self):
-        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[)([\d.]+)",
+        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){2})([\d.]+)",
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
-        self.assert_error("wave 5", "boss")
+        self.assert_error("wave 3", "boss")
 
     def test_boss_hit_cap(self):
-        self.edit("autoload/game_config.gd", r"^(@export var boss_dmg_scale: Array\[float\] = \[)([\d.]+)",
+        self.edit("autoload/game_config.gd", r"^(@export var boss_dmg_scale: Array\[float\] = \[(?:[\d.]+, ){2})([\d.]+)",
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
-        self.assert_error("wave 5", "strongest hit")
+        self.assert_error("wave 3", "strongest boss hit")
 
     def test_skill_rank_cooldown(self):
         self.edit_array("data/config/reward_config.tres", "tier_cooldowns", 0, lambda v: "5")

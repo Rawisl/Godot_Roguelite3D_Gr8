@@ -11,7 +11,6 @@ const Tail := preload("res://entities/enemy/looks/scorpion_tail.gd")
 
 ## In the order of Bulwark.Style.
 const BULWARKS: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher"]
-## Waves 10, 20, 30, then round again.
 const CENTIPEDES: Array[StringName] = [&"white_bone", &"stinger", &"night_blade"]
 const NECROMANCERS: Array[StringName] = [&"soul_caller", &"underlord"]
 const EYES := {
@@ -25,28 +24,39 @@ const FACE_GLOW := 0.075
 static var _materials: Dictionary = {}
 
 
-## The style of the Bulwark a wave brings (Bulwark.Style); the seed settles it once the campaign is
-## won, so the intro, the arena and the Hazard Trial copy agree.
-static func bulwark_style(wave: int, run_seed: int) -> int:
-	if wave <= 0:
-		return 0
-	if wave > GameConfig.victory_wave:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([run_seed, "bulwark_style", wave])
-		return rng.randi_range(0, BULWARKS.size() - 1)
-	return clampi(appearance(&"bulwark", wave) - 1, 0, BULWARKS.size() - 1)
-
-
-## The look of the boss a wave brings, &"" for a boss that has none of these.
+## The look of the boss a wave brings, &"" for a boss that has none of these. Up to the victory wave the run's
+## schedule names it; in endless the seed draws a Bulwark, and the centipedes go round.
 static func of(boss_id: StringName, wave: int, run_seed := -1) -> StringName:
+	if boss_id == &"necromancer":
+		return NECROMANCERS[0]
+	var line := line_of(boss_id)
+	if line.is_empty():
+		return &""
+	if wave <= 0:
+		return line[0]
+	if wave > GameConfig.victory_wave and boss_id == &"bulwark":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([run_seed if run_seed >= 0 else _run_seed(), "bulwark_style", wave])
+		return line[rng.randi_range(0, line.size() - 1)]
+	return line[posmod(appearance(boss_id, wave) - 1, line.size())]
+
+
+## The looks of a body, first to last.
+static func line_of(boss_id: StringName) -> Array[StringName]:
 	match boss_id:
 		&"bulwark":
-			return BULWARKS[bulwark_style(wave, run_seed if run_seed >= 0 else _run_seed())]
+			return BULWARKS
 		&"skeletal_centipede":
-			return CENTIPEDES[posmod(appearance(boss_id, wave) - 1, CENTIPEDES.size()) if wave > 0 else 0]
-		&"necromancer":
-			return NECROMANCERS[0]
-	return &""
+			return CENTIPEDES
+	var none: Array[StringName] = []
+	return none
+
+
+## The boss id of a schedule entry (BossSchedule): the body a look is put on, or the id itself.
+static func body_of(entry: StringName) -> StringName:
+	if BULWARKS.has(entry):
+		return &"bulwark"
+	return &"skeletal_centipede" if CENTIPEDES.has(entry) else entry
 
 
 ## Locale key of what the boss of a wave is called.
@@ -61,12 +71,33 @@ static func look_name_key(look: StringName) -> String:
 	return "boss.look.%s" % look
 
 
-## Which time in the run this is that a wave brings the boss: 1 on its first wave.
+## Place of the wave's boss in its line of looks, 1 for the first. A boss the schedule does
+## not name on that wave (a debug summon) goes by how far the run is; past the victory wave it counts on.
 static func appearance(boss_id: StringName, wave: int) -> int:
-	var interval := maxi(1, GameConfig.boss_wave_interval)
-	var script := load(BossEnemy.WAVE_SCRIPT_PATH) as WaveScript
-	var scripted := script.get_boss_appearance(boss_id, wave, interval) if script != null else 0
-	return scripted if scripted > 0 else maxi(1, wave / interval)
+	var line := line_of(boss_id)
+	var schedule := _schedule()
+	if wave > GameConfig.victory_wave:
+		return maxi(1, line.size()) + BossSchedule.order_of(wave, schedule) - schedule.size()
+	var place := line.find(schedule.get(wave, &""))
+	if place != -1:
+		return place + 1
+	return stage_of(wave)
+
+
+## Third of the run a wave is in, 1 to 3; every endless boss wave counts one more.
+static func stage_of(wave: int) -> int:
+	if wave > GameConfig.victory_wave:
+		return 3 + floori(float(wave - GameConfig.victory_wave) / float(maxi(1, GameConfig.boss_wave_interval)))
+	return clampi(1 + floori(3.0 * float(wave - 1) / float(GameConfig.victory_wave)), 1, 3)
+
+
+## The boss waves of the running run, or those of an endless run of seed 0 without one.
+static func _schedule() -> Dictionary[int, StringName]:
+	var tree := Engine.get_main_loop() as SceneTree
+	var waves := tree.get_first_node_in_group(&"wave_manager") if tree != null else null
+	if waves is WaveManager:
+		return (waves as WaveManager).get_boss_schedule()
+	return BossSchedule.build(_run_seed(), GameModeData.of_run(tree))
 
 
 static func _run_seed() -> int:

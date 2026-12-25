@@ -17,7 +17,8 @@ var pulse_count := 0
 var bump_count := 0
 
 var _wave_index := 1
-## True from the glitch after the wave 30 victory until the hidden boss falls: the label reads WAVE ???.
+var _is_boss := false
+## True from the glitch after the last wave's victory until the hidden boss falls: the label reads WAVE ???.
 var _hidden := false
 var _pulse: Tween
 var _bump: Tween
@@ -48,7 +49,7 @@ func _ready() -> void:
 	item_rect_changed.connect(_update_chains)
 	_update_chains.call_deferred()
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.hidden_wave_started.connect(_on_hidden_wave_started)
 	EventBus.hidden_wave_ended.connect(_on_hidden_wave_ended)
 	EventBus.wave_warning.connect(_on_wave_warning.unbind(2))
@@ -72,7 +73,7 @@ func _draw_glow() -> void:
 		_glow.draw_polyline(points, Color(Color.WHITE, 1.0 / (layer * 2 + 1)), 3.0 * (layer * 2 + 1), true)
 
 func is_boss_skull() -> bool:
-	return _wave_index % GameConfig.boss_wave_interval == 0
+	return _is_boss
 
 func _on_hidden_wave_started(glitch_time: float) -> void:
 	_hidden = true
@@ -91,14 +92,16 @@ func _on_hidden_wave_ended() -> void:
 func _on_run_started() -> void:
 	_hidden = false
 	_wave_index = 1
+	_is_boss = false
 	_write_wave()
 
-func _on_wave_started(wave_index: int) -> void:
+func _on_wave_started(wave_index: int, is_boss: bool) -> void:
 	_wave_index = wave_index
+	_is_boss = is_boss
 	_write_wave()
 	_play_bump()
 
-## "Wave N / 30" up to the victory wave, then "Wave N" with the Endless tag.
+## "Wave N / 18" up to the victory wave, then "Wave N" with the Endless tag.
 func _write_wave() -> void:
 	if _hidden:
 		_endless.visible = false

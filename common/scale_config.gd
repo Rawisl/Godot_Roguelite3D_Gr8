@@ -36,6 +36,9 @@ extends Resource
 @export var damage_growth_per_wave: float = 0.05
 
 @export_group("Endless")
+## Endless waves read the wave formulas above this many waves further on, so the first one is as strong as the wave
+## after the old thirty.
+@export var endless_wave_offset: int = 12
 ## Budget of an endless wave: the budget formula times this.
 @export var endless_budget_mult: float = 1.15
 ## Share of that budget each tier gets (C is the weak tier, A the strongest).
@@ -63,7 +66,7 @@ extends Resource
 @export var enemy_count_mult: float = 1.4
 ## From this wave up to victory_wave, a wave that is not a boss wave spawns from at least
 ## wave_min_lanes zones (all of them when the level has fewer); earlier waves keep one.
-@export var multi_lane_from_wave: int = 4
+@export var multi_lane_from_wave: int = 3
 @export var wave_min_lanes: int = 2
 ## Elites of waves 1..victory_wave: each wave that is not a boss wave picks this many of its flag
 ## units to come out elite (bigger, more HP and damage, a purple aura), all in the last
@@ -88,7 +91,7 @@ extends Resource
 ## Endless boss waves pick one of these at random, each equally likely. A big boss has more HP and
 ## is bigger. The hidden boss of the WaveManager can take the place of the pick: each boss wave rolls
 ## endless_hidden_boss_chance until it has come once in its block of endless_hidden_boss_block waves
-## (31-50, 51-70, ...). It never comes out big.
+## (19-38, 39-58, ...). It never comes out big.
 @export var endless_boss_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
 @export var endless_hidden_boss_chance: float = 0.25
 @export var endless_hidden_boss_block: int = 20

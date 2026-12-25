@@ -421,3 +421,30 @@ Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. 
 ### Số liệu
 - So với trước: skill mới mua mạnh hơn khoảng 30%, so với skill cấp 3 cũ yếu hơn khoảng 19%.
 - Chưa chạy bot sau đổi. Cần xem lại sức mạnh cuối run và lượng gold thừa.
+
+## 2026-12-25: map còn 18 wave, tối đa 30 quân mỗi wave, boss giữa run ngẫu nhiên
+
+### Lý do
+- Người chơi mất khoảng 20 phút (tốc độ x1) để xong một map; mục tiêu là 12 phút, vẫn giữ đường cấp và độ khó tăng dần.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số wave của map | `GameConfig.victory_wave` | 30 | 18 |
+| Boss giữa run | `systems/wave/boss_schedule.gd`, `GameConfig.mid_boss_*`, `boss_min_gap` | 5 boss, wave 5/10/15/20/25 | 2-4 boss, bốc theo seed ở wave 3-15, cách nhau ít nhất 3 wave, mỗi con tối đa một lần |
+| Boss cuối | `GameModeData.final_boss` | wave 30 | wave 18, vẫn boss cũ |
+| Số quân mỗi wave | `GameConfig.wave_max_units` | tới 53 | tối đa 30, cả endless |
+| Wave cũ -> wave mới | mọi sheet `target_*`, `waves`, `wave_rewards` | w | w x 0.6 |
+| XP, gold của wave boss | `WaveManager` | tính riêng cho wave boss | bằng wave thường cùng chỗ, gold x1.3; boss trả 60% |
+| `boss_hp_scale`, `boss_dmg_scale` | `GameConfig` | theo thứ tự boss | theo wave |
+| Máu boss Vực Băng | `cave.tres` | 0.75 / 0.63 / 0.9 / 1.05 / 1.28 / 1.45 theo thứ tự | theo wave: 0.7 ở wave 3, 0.55 ở wave 9, 0.7 ở wave 12, 1.45 ở wave 18 |
+| Giờ của một vòng | `cycle_flag_seconds`, `cycle_boss_seconds` | 4 mốc cố định, boss ở giây 300 | mỗi đợt 65 s, boss 105 s sau đợt cuối |
+| Danh vọng mỗi wave | `wave_prestige_base`, `wave_prestige_step` | 2 + wave/5 | 5 + wave/3 (tổng cả map vẫn 141) |
+| Mithril mỗi wave | sheet `wave_rewards` | 1 | 2, 2, 1 (tổng vẫn 30) |
+| Endless | `endless_wave_offset`, `endless_rank_waves` | từ wave 31, hạng ở 30/35/40/50/60 | từ wave 19 mạnh như wave 31 cũ, hạng ở 18/23/28/38/48 |
+
+### Số liệu
+- Bot, luật thật, 4 seed mỗi chế độ, tốc độ x1: campaign 8.5-9.8 phút, endless tới wave 18 10.5-11.6, Vực Băng 10.2-11.6. Trước đổi: 15.4-16.2, 18-20, 17-20. Người chơi campaign chậm hơn bot khoảng 1.17 lần, campaign còn thêm boss ẩn khoảng 1.8 phút.
+- Cấp ở 1/3, 2/3 và cuối map: 26-27 / 36-38 / 42-43 (campaign, endless), trước đổi 26-27 / 37-38 / 44.
+- Điểm hắc ám: bot mất thành ở wave 11-13, tức 60-70% map; trước đổi trung bình 58% map (6 seed).
+- Chưa có số của người chơi thật.

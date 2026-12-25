@@ -43,9 +43,10 @@ def read_config(root: Path) -> dict:
     exports = generate.parse_exports(root / "autoload" / "game_config.gd")
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
-                 "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
+                 "mid_boss_first_wave", "mid_boss_last_wave", "wave_max_units", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
                  "cycle_trickle_chance", "boss_escort_count"):
         config[name] = float(exports[name][1])
+    config["enemy_count_mult"] = model.count_mult(root)
     for name in ("boss_hp_scale", "boss_dmg_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])
     return config
@@ -97,7 +98,7 @@ def load(root: Path) -> model.Run:
         targets, read_stats(root), read_enemies(root), read_waves(root),
         _numbers(rewards["xp_mult"]), _numbers(rewards["gold_mult"]),
         model.read_reward_config(root / "data" / "config" / "reward_config.tres"),
-        read_config(root), model.boss_xp_values(boss_dir),
+        read_config(root),
         {boss: model.boss_parts(boss, boss_dir) for boss in model.BOSS_ROTATION},
         {boss: model.boss_strongest_hit(boss, boss_dir) for boss in model.BOSS_ROTATION})
 
@@ -114,17 +115,13 @@ def check_roster(run: model.Run) -> list[str]:
         ids = {row["enemy_id"] for row in rows}
         if len(ids) > run.config["wave_max_enemy_types"]:
             errors.append(f"wave {wave}: {len(ids)} unit types, at most {int(run.config['wave_max_enemy_types'])}")
-        for enemy_id in sorted(ids - model.BOSS_IDS - allowed):
+        for enemy_id in sorted(ids - allowed):
             errors.append(f"wave {wave}: {enemy_id} is not in the roster of this block")
         for enemy_id in ids:
             first_seen.setdefault(enemy_id, wave)
-        bosses = sorted(ids & model.BOSS_IDS)
-        expected = model.boss_of_wave(wave, run.config)
-        if bosses != ([expected] if expected else []):
-            errors.append(f"wave {wave}: boss {bosses}, expected {expected or 'none'}")
-        escorts = sum(int(row["count"]) for row in rows if row["enemy_id"] not in model.BOSS_IDS)
-        if expected and escorts != run.config["boss_escort_count"]:
-            errors.append(f"wave {wave}: {escorts} escorts, expected {int(run.config['boss_escort_count'])}")
+        units = model.sent_units([row["count"] for row in rows], run.config)
+        if units > run.config["wave_max_units"]:
+            errors.append(f"wave {wave}: sends {units} units, at most {int(run.config['wave_max_units'])}")
     for r in run.targets.roster:
         if r.first_wave and first_seen.get(r.enemy_id) != r.first_wave:
             errors.append(f"{r.enemy_id}: first comes in wave {first_seen.get(r.enemy_id)}, target wave {r.first_wave}")
@@ -203,26 +200,22 @@ def check_structures(run: model.Run) -> list[str]:
 def check_bosses(run: model.Run) -> list[str]:
     errors = []
     values = run.targets.values
-    scales = run.config["boss_hp_scale"]
-    interval = int(run.config["boss_wave_interval"])
-    for index, wave in enumerate(range(interval, len(run.targets.level_end) + 1, interval)):
-        scale = scales[index] if index < len(scales) else 1.0
-        seconds = model.boss_kill_seconds(run, wave, scale, 1.0)
+    scales, damage = run.config["boss_hp_scale"], run.config["boss_dmg_scale"]
+    waves = len(run.targets.level_end)
+    if len(scales) != waves or len(damage) != waves:
+        return [f"boss_hp_scale and boss_dmg_scale have {len(scales)} and {len(damage)} waves, expected {waves}"]
+    for wave in model.boss_waves(run.config):
+        seconds = model.boss_kill_seconds(run, wave, scales[wave - 1], 1.0)
         # hp_tune moves the model's kill time on purpose, so the band moves with it.
-        tune = model.boss_time_factor(run, wave)
+        tune = run.targets.hp_tune(wave)
         low, high = values["boss_seconds_min"] * tune, values["boss_seconds_max"] * tune
         if not low <= seconds <= high:
-            errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} takes the average player "
-                          f"{seconds:.1f} s, target {low:.0f}-{high:.0f} s")
-    damage = run.config["boss_dmg_scale"]
-    for index, wave in enumerate(range(interval, len(run.targets.level_end) + 1, interval)):
+            errors.append(f"wave {wave}: a boss takes the average player {seconds:.1f} s, target {low:.0f}-{high:.0f} s")
         cap = model.boss_hit_cap(run, wave)
-        if cap is None:
-            continue
-        hit = model.boss_hit(run, wave, damage[index] if index < len(damage) else 1.0)
-        if hit > cap:
-            errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} strongest hit {hit}, "
-                          f"cap {cap:.1f} ({run.targets.boss_hit_cap[wave]:.0%} of {cap / run.targets.boss_hit_cap[wave]:.0f} health)")
+        hit = model.boss_hit(run, wave, damage[wave - 1])
+        if cap is not None and hit > cap:
+            errors.append(f"wave {wave}: the strongest boss hit is {hit}, cap {cap:.1f} "
+                          f"({run.targets.boss_hit_cap[wave]:.0%} of {cap / run.targets.boss_hit_cap[wave]:.0f} health)")
     return errors
 
 
@@ -268,20 +261,14 @@ def check_gold(run: model.Run) -> list[str]:
         if run.config[name]:
             errors.append(f"GameConfig.{name} must stay empty so the per-wave gold_mult rows count")
     previous = 0.0
-    previous_boss = False
     for wave in range(1, len(run.targets.level_end) + 1):
         low, high = model.gold_band(run.targets, run.reward, wave)
-        # A boss wave pays boss_gold_factor times the target, and the wave after it may pay less.
-        boss = model.boss_of_wave(wave, run.config) is not None
-        factor = run.targets.values.get("boss_gold_factor", 1.0) if boss else 1.0
         gold = model.wave_gold(run, wave)
-        if not low * factor - 1 <= gold <= high * factor + 1:
-            errors.append(f"wave {wave}: average player earns {gold:.0f} gold, "
-                          f"target {low * factor:.0f}-{high * factor:.0f}")
-        if gold < previous - 1 and not previous_boss:
+        if not low - 1 <= gold <= high + 1:
+            errors.append(f"wave {wave}: average player earns {gold:.0f} gold, target {low:.0f}-{high:.0f}")
+        if gold < previous - 1:
             errors.append(f"wave {wave}: gold {gold:.0f} is below the wave before ({previous:.0f})")
         previous = gold
-        previous_boss = boss
     return errors
 
 

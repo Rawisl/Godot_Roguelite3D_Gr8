@@ -3,7 +3,7 @@ extends BossEnemy
 # TODO(Ender-Via): after the first playtest of WAVE ???, set the HP, damage and cooldowns in data/bosses/necromancer_boss.tres; they are placeholders at the Centipede's level.
 # TODO(kimvux): paint ui/screens/bulwark_intro/necromancer.png and necromancer_title.png (renders of the model for now).
 
-## The hidden boss after the wave 30 victory. A ranged caster that only ever hunts the commander:
+## The hidden boss after the last wave's victory. A ranged caster that only ever hunts the commander:
 ## staff laser, bubble shield, meteors from portals, star rain, a poison cloud, summons, Centipede and Bulwark phantoms,
 ## a black hole to slip away when crowded and a vortex to pull a commander that keeps away. Every move
 ## has a windup and a cooldown, and every area that hurts shows the game's warning first. Two stages

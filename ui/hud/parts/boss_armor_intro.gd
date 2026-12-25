@@ -7,7 +7,7 @@ extends Control
 ## other type loses none and breaks the armour, with its skills; a title over them, and under them, in
 ## the middle, a line that towers always hurt the armour.
 ## Like what the beginner run hands over, a line under it then asks for any key, button or tap, and
-## the press closes it. The first boss waves have no armour (GameConfig.armorless_boss_waves) and do
+## the press closes it. The first boss waves have no armour (GameConfig.armorless_boss_last_wave) and do
 ## not bring it up. Once per account (a guide flag in the save), only in runs the player started.
 
 signal closed

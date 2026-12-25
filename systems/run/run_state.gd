@@ -506,7 +506,9 @@ func _grant_boss_drop(wave: int) -> void:
 		return
 	if _is_dead(&"fortress"):
 		return
-	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
+	# Only the bosses before the victory wave carry a weapon.
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if wave >= GameConfig.victory_wave or boss_weapon_by_wave.has(wave) or (waves != null and not waves.is_boss_wave(wave)):
 		return
 	var id := WeaponDrop.pick(run_seed, wave, owned_weapons, GameConfig.boss_drop_weapons)
 	if not grant_weapon(id):

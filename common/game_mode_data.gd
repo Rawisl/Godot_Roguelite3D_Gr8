@@ -20,9 +20,10 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.
 @export var ends_at_victory: bool = false
-## The bosses of the ordinary boss waves, shuffled by the run's seed: every one comes before any comes again.
-## Empty takes them from the WaveScript.
-@export var boss_pool: Array[StringName] = []
+## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
+@export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
+## The boss of the victory wave; empty takes one of the pool that has not come.
+@export var final_boss: StringName = &"night_blade"
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
 
@@ -59,7 +60,7 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var all_elite: bool = false
 ## HP and size of the bosses, the hidden one included.
 @export var boss_hp_mult: float = 1.0
-## The mode's own HP factor of each boss in order, in place of GameConfig.boss_hp_scale, before
+## The mode's own HP factor of a boss by the wave it comes on, in place of GameConfig.boss_hp_scale, before
 ## boss_hp_mult. Empty keeps the campaign's.
 @export var boss_hp_scale: Array[float] = []
 @export var boss_size: float = 1.0

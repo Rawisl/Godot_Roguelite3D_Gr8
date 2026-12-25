@@ -8,9 +8,6 @@ extends Enemy
 ## A concrete boss extends this and overrides the hooks at the bottom: it owns its moves, its
 ## animation and its brain.
 
-## The scripted waves, read to tell which appearance of its boss a wave is.
-const WAVE_SCRIPT_PATH := "res://data/waves/wave_script.tres"
-
 ## The fastest run lead_commander reckons with, in metres per second.
 const LEAD_SPEED_MAX := 6.5
 
@@ -20,7 +17,7 @@ var max_armor_hp: int = 1200
 var current_core_hp: int = 900
 var max_core_hp: int = 900
 var phase_broken: bool = false
-## True for the waves in GameConfig.armorless_boss_waves: the boss starts with its core bare.
+## True up to GameConfig.armorless_boss_last_wave: the boss starts with its core bare.
 var armorless: bool = false
 ## The combat lesson has a full core without an armor layer.
 var practice_boss := false
@@ -211,7 +208,7 @@ func _init_boss_stats() -> void:
 	if boss_data != null:
 		max_armor_hp = boss_data.get_scaled_armor_hp(wave_hp_mult)
 		max_core_hp = boss_data.get_scaled_core_hp(wave_hp_mult)
-		armorless = practice_boss or GameConfig.armorless_boss_waves.has(spawn_wave)
+		armorless = practice_boss or (spawn_wave >= GameConfig.mid_boss_first_wave and spawn_wave <= GameConfig.armorless_boss_last_wave)
 		if armorless:
 			# The armour's share of health moves to the core as it is.
 			if not practice_boss:
@@ -785,9 +782,7 @@ func _on_commander_hit() -> void:
 	t_away = 0.0
 
 
-## Which appearance of this boss this is: 1 on its first boss wave, 2 on its next, and so on.
-## Bosses alternate in the scripted waves, so each boss counts only its own waves; without a
-## wave script (or when it never names this boss) every boss wave counts as one appearance.
+## How far along its line of forms this boss is: 1 for its first look, 2 for the next, and so on (BossLooks).
 func get_appearance() -> int:
 	return BossLooks.appearance(data.id if data != null else &"", spawn_wave)
 
@@ -796,10 +791,10 @@ func get_name_key() -> String:
 	return BossLooks.name_key(data, spawn_wave)
 
 
-## The appearance whose moves the boss fights with; the Hazard Trial copy steps back.
+## How many of its moves the boss knows, by how far the run is and not by its look; the Hazard Trial copy steps back.
 func get_moveset_appearance() -> int:
 	var boss_data := data as BossData
-	var appearance := get_appearance()
+	var appearance := BossLooks.stage_of(spawn_wave)
 	if in_hazard_trial and boss_data != null:
 		appearance -= boss_data.hazard_appearance_offset
 	return maxi(1, appearance)

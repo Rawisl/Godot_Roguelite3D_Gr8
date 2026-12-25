@@ -111,6 +111,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
-	# Behind the win of wave 30, as the Necromancer is on the arena.
+	# Behind the win of the last wave, as the Necromancer is on the arena.
 	waves.hidden_boss_id = HIDDEN_BOSS
 	waves.hidden_boss_scene = BOSSES[HIDDEN_BOSS]

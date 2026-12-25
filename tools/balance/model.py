@@ -53,9 +53,7 @@ REWARD_CONFIG = ROOT / "data" / "config" / "reward_config.tres"
 BOSS_DIR = ROOT / "data" / "bosses"
 # Boss of each boss wave, in turn: the first boss wave has the first one.
 BOSS_ROTATION = ("bulwark", "skeletal_centipede")
-BOSS_IDS = set(BOSS_ROTATION)
 # BossData.xp_value when the boss file does not set it.
-BOSS_XP_DEFAULT = 30
 # Single-hit damage fields each boss uses; stomp chain and combo slam deal at most stomp_damage.
 BOSS_HIT_FIELDS = {
     "bulwark": ("stomp_damage", "normal_attack_damage", "combo_slash_damage", "combo_stab_damage"),
@@ -303,6 +301,13 @@ def card_price_expected(reward: dict, level: int) -> float:
 # --------------------------------------------------------------------------- game numbers
 
 
+def count_mult(root: Path = ROOT) -> float:
+    """ScaleConfig.enemy_count_mult: the value of scale_config.tres, the script's own when it keeps it."""
+    text = (root / "data" / "config" / "scale_config.tres").read_text(encoding="utf-8")
+    found = re.search(r"^enemy_count_mult = ([\d.]+)", text, re.M)
+    return float(found.group(1) if found else generate.parse_exports(ROOT / "common" / "scale_config.gd")["enemy_count_mult"][1])
+
+
 def game_numbers() -> dict[str, float]:
     """The GameConfig numbers the model and the checker read."""
     return {
@@ -310,7 +315,10 @@ def game_numbers() -> dict[str, float]:
         "xp_tower_only_pct": generate.config_number("xp_tower_only_pct", "float"),
         "tower_last_hit_gold_pct": generate.config_number("tower_last_hit_gold_pct", "float"),
         "boss_gold_base": generate.config_number("boss_gold_base", "int"),
-        "boss_wave_interval": generate.config_number("boss_wave_interval", "int"),
+        "mid_boss_first_wave": generate.config_number("mid_boss_first_wave", "int"),
+        "mid_boss_last_wave": generate.config_number("mid_boss_last_wave", "int"),
+        "wave_max_units": generate.config_number("wave_max_units", "int"),
+        "enemy_count_mult": count_mult(),
         "wave_max_enemy_types": generate.config_number("wave_max_enemy_types", "int"),
         "boss_escort_count": generate.config_number("boss_escort_count", "int"),
         "victory_wave": generate.config_number("victory_wave", "int"),
@@ -319,24 +327,15 @@ def game_numbers() -> dict[str, float]:
     }
 
 
-def boss_xp_values(boss_dir: Path = BOSS_DIR) -> dict[str, int]:
-    """xp_value of each boss, BOSS_XP_DEFAULT when its file keeps the default."""
-    result: dict[str, int] = {}
-    for path in sorted(Path(boss_dir).glob("*.tres")):
-        text = path.read_text(encoding="utf-8")
-        ident = re.search(r'^id = &"([^"]+)"', text, re.M)
-        if ident is None:
-            continue
-        xp = re.search(r"^xp_value = (\d+)", text, re.M)
-        result[ident.group(1)] = int(xp.group(1)) if xp else BOSS_XP_DEFAULT
-    return result
+def boss_waves(config: dict) -> list[int]:
+    """Waves a boss can come on (BossSchedule): any of the mid-run ones, drawn for each run, and the last."""
+    return [*range(int(config["mid_boss_first_wave"]), int(config["mid_boss_last_wave"]) + 1), int(config["victory_wave"])]
 
 
-def boss_of_wave(wave: int, config: dict) -> str | None:
-    interval = int(config["boss_wave_interval"])
-    if wave % interval != 0:
-        return None
-    return BOSS_ROTATION[(wave // interval - 1) % len(BOSS_ROTATION)]
+def sent_units(counts, config: dict) -> int:
+    """Units the game sends for these WaveScript counts, as WaveManager._scripted_units grows them."""
+    mult = float(config["enemy_count_mult"])
+    return sum(max(int(n), int(math.floor(n * mult + 0.5))) for n in counts)
 
 
 def average_xp_factor(config: dict, targets: Targets) -> float:
@@ -372,13 +371,13 @@ def enemy_stats(targets: Targets, stats: dict, enemies: dict[str, dict]) -> dict
     return result
 
 
-def _pick_types(targets: Targets, wave: int, config: dict, boss: str | None) -> tuple[list[str], list[str]]:
+def _pick_types(targets: Targets, wave: int, config: dict) -> tuple[list[str], list[str]]:
     """New types of the wave and the other types it uses, turning through the block's roster."""
     block = [r for r in targets.roster if r.wave_from <= wave <= r.wave_to]
     available = [r for r in block if r.first_wave == 0 or r.first_wave <= wave]
     new = [r.enemy_id for r in available if r.first_wave == wave]
     others = [r.enemy_id for r in available if r.first_wave != wave]
-    slots = int(config["wave_max_enemy_types"]) - (1 if boss else 0) - len(new)
+    slots = int(config["wave_max_enemy_types"]) - len(new)
     take = max(0, min(len(others), slots))
     if take == 0:
         return new, []
@@ -386,8 +385,10 @@ def _pick_types(targets: Targets, wave: int, config: dict, boss: str | None) -> 
     return new, [others[(start + i) % len(others)] for i in range(take)]
 
 
-def _counts(targets: Targets, wave: int, new: list[str], others: list[str], cost: dict[str, int]) -> dict[str, int]:
-    """Unit counts that spend the wave's budget: a few of each new type, the rest shared evenly."""
+def _counts(targets: Targets, wave: int, new: list[str], others: list[str], cost: dict[str, int],
+            config: dict) -> dict[str, int]:
+    """Unit counts that spend the wave's budget: a few of each new type, the rest shared evenly. A wave the
+    game would send more than wave_max_units of trades its cheap units for fewer strong ones."""
     budget = targets.budget[wave - 1]
     if not others:
         share = budget / len(new)
@@ -407,46 +408,54 @@ def _counts(targets: Targets, wave: int, new: list[str], others: list[str], cost
             if cost[e] <= left:
                 counts[e] += 1
                 left -= cost[e]
-    return counts
+    return fit_units(counts, budget, cost, config)
 
 
-def _escort_counts(config: dict, new: list[str], others: list[str]) -> dict[str, int]:
-    """A boss wave sends GameConfig.boss_escort_count units with its boss and no budget: one of each
-    type in turn, new types first."""
-    order = new + others
-    counts = {e: 0 for e in order}
-    for i in range(int(config["boss_escort_count"])):
-        counts[order[i % len(order)]] += 1
-    return counts
+def fit_units(counts: dict[str, int], budget: int, cost: dict[str, int], config: dict,
+              limits: dict[str, int] | None = None) -> dict[str, int]:
+    """Cuts a wave to wave_max_units, cheap units first, then spends what that freed on the wave's stronger types,
+    the one with the least spent on it first. Two of every type stay, so the wave keeps its mix; limits holds the
+    types that may not grow past a count."""
+    limits = limits or {}
+    counts = dict(counts)
+    most = int(config["wave_max_units"])
+    while sent_units(counts.values(), config) > most:
+        spare = [e for e, n in counts.items() if n > 2] or [e for e, n in counts.items() if n > 1]
+        counts[min(spare, key=lambda e: (cost[e], -counts[e]))] -= 1
+    while True:
+        left = budget - sum(cost[e] * n for e, n in counts.items())
+        best = None
+        for low in (e for e, n in counts.items() if n > 2):
+            for high in (e for e in counts if cost[low] < cost[e] <= cost[low] + left
+                         and counts[e] < limits.get(e, budget)):
+                trial = {**counts, low: counts[low] - 1, high: counts[high] + 1}
+                key = (cost[low], trial[high] * cost[high])
+                if sent_units(trial.values(), config) <= most and (best is None or key < best[0]):
+                    best = (key, trial)
+        if best is None:
+            return counts
+        counts = best[1]
 
 
 def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemies: dict[str, dict],
                     config: dict) -> list[dict]:
-    """Rows of the waves sheet. Spawn duration and speed come from the current sheet."""
+    """Rows of the waves sheet, the units of a wave without a boss: a boss wave keeps four of them and pays the
+    same (WaveManager). Spawn duration and speed come from the current sheet."""
     timing = {}
     for row in base_waves:
         timing.setdefault(int(row["wave"]), (row["spawn_duration"], row["speed_mult"]))
     cost = {e: int(d["spawn_cost"]) for e, d in enemies.items()}
     rows: list[dict] = []
     for wave in range(1, len(targets.level_end) + 1):
-        boss = boss_of_wave(wave, config)
-        new, others = _pick_types(targets, wave, config, boss)
-        if boss:
-            counts = _escort_counts(config, new, others)
-        else:
-            counts = _counts(targets, wave, new, others, cost)
+        new, others = _pick_types(targets, wave, config)
+        counts = _counts(targets, wave, new, others, cost, config)
         duration, speed = timing[wave]
         common = {"spawn_duration": duration, "hp_mult": hp_mult(targets, wave, stats),
                   "dmg_mult": dmg_mult(targets, wave, stats), "speed_mult": speed,
                   "structure_dmg_mult": structure_dmg_mult(targets, wave)}
-        # The boss row comes first in its wave, as in the hand-made sheet.
-        if boss:
-            rows.append({"wave": wave, "enemy_id": boss, "count": 1, "is_escort": False, **common})
         for enemy_id in new + others:
-            if counts.get(enemy_id, 0) <= 0:
-                continue
-            rows.append({"wave": wave, "enemy_id": enemy_id, "count": counts[enemy_id],
-                         "is_escort": boss is not None, **common})
+            if counts.get(enemy_id, 0) > 0:
+                rows.append({"wave": wave, "enemy_id": enemy_id, "count": counts[enemy_id], "is_escort": False, **common})
     return rows
 
 
@@ -486,8 +495,8 @@ def stream_factor(rows: list[dict], config: dict) -> float:
     """Units of a normal wave counting the cycle's background stream: while its flag runs the game
     adds one unit of the flag's own mix every cycle_trickle_interval seconds, but only on a
     cycle_trickle_chance share of the flags, so the average flag gets that share of the stream. The
-    flag is taken to run for its spawn duration. Boss waves have no stream."""
-    if not rows or any(row["enemy_id"] in BOSS_IDS for row in rows):
+    flag is taken to run for its spawn duration."""
+    if not rows:
         return 1.0
     count = sum(int(row["count"]) for row in rows)
     duration = float(rows[0].get("spawn_duration") or 0.0)
@@ -498,25 +507,13 @@ def stream_factor(rows: list[dict], config: dict) -> float:
     return 1.0 + chance * duration / interval / count
 
 
-def _base_xp(rows: list[dict], enemies: dict, boss_xp: dict, config: dict) -> float:
-    total = 0.0
-    for row in rows:
-        if row["enemy_id"] in BOSS_IDS:
-            total += boss_xp.get(row["enemy_id"], BOSS_XP_DEFAULT) * row["count"]
-        else:
-            total += int(enemies[row["enemy_id"]]["xp_value"]) * row["count"]
-    return total * stream_factor(rows, config)
+def _base_xp(rows: list[dict], enemies: dict, config: dict) -> float:
+    return sum(int(enemies[row["enemy_id"]]["xp_value"]) * row["count"] for row in rows) * stream_factor(rows, config)
 
 
 def _base_gold(rows: list[dict], enemies: dict, config: dict, targets: Targets) -> float:
-    factor = average_gold_factor(config, targets)
-    total = 0.0
-    for row in rows:
-        if row["enemy_id"] in BOSS_IDS:
-            total += config["boss_gold_base"]
-        else:
-            total += int(enemies[row["enemy_id"]]["gold_reward"]) * row["count"] * factor
-    return total * stream_factor(rows, config)
+    total = sum(int(enemies[row["enemy_id"]]["gold_reward"]) * row["count"] for row in rows)
+    return total * average_gold_factor(config, targets) * stream_factor(rows, config)
 
 
 def _ceil4(value: float) -> float:
@@ -551,7 +548,6 @@ class Run:
     gold_mult: list[float]
     reward: dict
     config: dict
-    boss_xp: dict[str, int]
     bosses: dict[str, tuple[int, int]] = field(default_factory=dict)  # boss id -> armor_hp, core_hp
     boss_hits: dict[str, int] = field(default_factory=dict)  # boss id -> strongest hit before scaling
 
@@ -560,7 +556,7 @@ class Run:
 
 
 def wave_xp(run: Run, wave: int, factor: float) -> float:
-    return _base_xp(run.rows_of(wave), run.enemies, run.boss_xp, run.config) * run.xp_mult[wave - 1] * factor
+    return _base_xp(run.rows_of(wave), run.enemies, run.config) * run.xp_mult[wave - 1] * factor
 
 
 def wave_gold(run: Run, wave: int) -> float:
@@ -592,7 +588,7 @@ def load_run(book_path: Path) -> Run:
         rewards = sorted(_sheet_dicts(book["wave_rewards"]), key=lambda row: int(row["wave"]))
     return Run(targets, stats, enemies, wave_rows,
                [float(row["xp_mult"]) for row in rewards], [float(row["gold_mult"]) for row in rewards],
-               read_reward_config(REWARD_CONFIG), game_numbers(), boss_xp_values(),
+               read_reward_config(REWARD_CONFIG), game_numbers(),
                {boss: boss_parts(boss) for boss in BOSS_ROTATION},
                {boss: boss_strongest_hit(boss) for boss in BOSS_ROTATION})
 
@@ -621,7 +617,6 @@ def apply_model(book_path: Path) -> list[str]:
     """Writes the enemies, waves, wave_rewards and skills sheets of the workbook and returns the report."""
     config = game_numbers()
     reward = read_reward_config(REWARD_CONFIG)
-    boss_xp = boss_xp_values()
     book = openpyxl.load_workbook(book_path)
     try:
         targets = read_targets(book)
@@ -637,10 +632,8 @@ def apply_model(book_path: Path) -> list[str]:
         for wave in range(1, len(targets.level_end) + 1):
             wave_rows = [row for row in rows if row["wave"] == wave]
             need = xp_goal[wave - 1] - (xp_goal[wave - 2] if wave >= 2 else 0.0)
-            xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, boss_xp, config) * factor)))
+            xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, config) * factor)))
             gold = gold_target(targets, reward, wave)
-            if boss_of_wave(wave, config):
-                gold *= targets.values.get("boss_gold_factor", 1.0)
             gold_mult.append(_ceil4(gold / _base_gold(wave_rows, enemies, config, targets)))
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
             report.append(f"wave {wave:2}: level {level_start(targets, wave)}->{targets.level_end[wave - 1]}, "
@@ -701,9 +694,8 @@ def boss_strongest_hit(boss_id: str, boss_dir: Path = BOSS_DIR) -> int:
     raise ValueError(f"{BOSS_DIR}: no boss with id {boss_id}")
 
 
-def boss_wave_dmg_mult(run: Run, wave: int) -> float:
-    row = next(row for row in run.rows_of(wave) if row["enemy_id"] in BOSS_IDS)
-    return float(row["dmg_mult"])
+def _wave_value(run: Run, wave: int, column: str) -> float:
+    return float(run.rows_of(wave)[0][column])
 
 
 def boss_hit_cap(run: Run, wave: int) -> float | None:
@@ -715,20 +707,20 @@ def boss_hit_cap(run: Run, wave: int) -> float | None:
     return pct * hero
 
 
-def boss_hit(run: Run, wave: int, scale: float) -> int:
-    """Strongest hit of the wave's boss, rounded as BossEnemy._scale_attack_damage does (no enrage)."""
-    raw = run.boss_hits[boss_of_wave(wave, run.config)] * boss_wave_dmg_mult(run, wave) * scale
+def boss_hit(run: Run, wave: int, scale: float, boss: str | None = None) -> int:
+    """Strongest hit of a boss on that wave, rounded as BossEnemy._scale_attack_damage does (no enrage). Without a
+    name, the hardest hitting one: any of them may come."""
+    raw = (run.boss_hits[boss] if boss else max(run.boss_hits.values())) * _wave_value(run, wave, "dmg_mult") * scale
     return max(1, int(math.floor(raw + 0.5)))
 
 
 def boss_dmg_scale(run: Run) -> list[float]:
-    """GameConfig.boss_dmg_scale: one factor per boss wave that brings the boss's strongest hit down to
-    max_hit_pct of the commander's health (1 where there is no cap or the hit is already under it),
-    times the wave's dmg_tune."""
+    """GameConfig.boss_dmg_scale: one factor per wave that brings the strongest hit of any boss down to max_hit_pct of
+    the commander's health (1 where there is no cap or the hit is already under it), times the wave's dmg_tune."""
     result = []
-    for wave in _boss_waves(run):
+    for wave in range(1, len(run.targets.level_end) + 1):
         cap = boss_hit_cap(run, wave)
-        raw = run.boss_hits[boss_of_wave(wave, run.config)] * boss_wave_dmg_mult(run, wave)
+        raw = max(run.boss_hits.values()) * _wave_value(run, wave, "dmg_mult")
         # The game rounds the hit, so aim at the whole number under the cap.
         scale = 1.0 if cap is None or raw <= math.floor(cap) else math.floor(math.floor(cap) / raw * 10000) / 10000
         tune = run.targets.boss_dmg_tune.get(wave, 1.0)
@@ -736,64 +728,42 @@ def boss_dmg_scale(run: Run) -> list[float]:
     return result
 
 
-def boss_wave_hp_mult(run: Run, wave: int) -> float:
-    row = next(row for row in run.rows_of(wave) if row["enemy_id"] in BOSS_IDS)
-    return float(row["hp_mult"])
-
-
-def boss_health(run: Run, wave: int, scale: float) -> int:
-    """Armour plus core of the wave's boss, rounded per part as BossData.get_scaled_hp does."""
-    armor, core = run.bosses[boss_of_wave(wave, run.config)]
-    mult = boss_wave_hp_mult(run, wave) * scale
+def boss_health(run: Run, wave: int, scale: float, boss: str = BOSS_ROTATION[0]) -> int:
+    """Armour plus core of a boss on that wave, rounded per part as BossData.get_scaled_hp does."""
+    armor, core = run.bosses[boss]
+    mult = _wave_value(run, wave, "hp_mult") * scale
     return max(1, int(math.floor(armor * mult + 0.5))) + max(1, int(math.floor(core * mult + 0.5)))
 
 
-def boss_kill_seconds(run: Run, wave: int, scale: float, skill: float) -> float:
-    """Seconds a player with `skill` times the average sword output needs to put the wave's boss down."""
-    return boss_health(run, wave, scale) / (avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * skill)
-
-
-def _boss_waves(run: Run) -> list[int]:
-    interval = int(run.config["boss_wave_interval"])
-    return list(range(interval, len(run.targets.level_end) + 1, interval))
-
-
-def boss_size(run: Run, wave: int) -> float:
-    """Health of the wave's boss next to the first boss of the rotation, from their armour plus core
-    in the boss files: a smaller boss is planned to fall that much sooner at the same wave."""
-    armor, core = run.bosses[boss_of_wave(wave, run.config)]
-    first_armor, first_core = run.bosses[BOSS_ROTATION[0]]
-    return (armor + core) / max(1, first_armor + first_core)
-
-
-def boss_time_factor(run: Run, wave: int) -> float:
-    """What the wave moves the boss_avg_seconds target by: its hp_tune and its boss's size."""
-    return run.targets.hp_tune(wave) * boss_size(run, wave)
+def boss_kill_seconds(run: Run, wave: int, scale: float, skill: float, boss: str = BOSS_ROTATION[0]) -> float:
+    """Seconds a player with `skill` times the average sword output needs to put a boss of that wave down."""
+    return boss_health(run, wave, scale, boss) / (avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * skill)
 
 
 def boss_hp_scale(run: Run) -> list[float]:
-    """GameConfig.boss_hp_scale: one factor per boss wave so the average player needs boss_avg_seconds,
-    times the wave's hp_tune and its boss's size (boss_time_factor)."""
+    """GameConfig.boss_hp_scale: one factor per wave so the average player needs boss_avg_seconds times the wave's
+    hp_tune for the first boss of the rotation. The others fall that much sooner or later by their own size, on
+    every wave alike, so one factor serves whichever boss comes."""
+    armor, core = run.bosses[BOSS_ROTATION[0]]
     result = []
-    for wave in _boss_waves(run):
-        armor, core = run.bosses[boss_of_wave(wave, run.config)]
+    for wave in range(1, len(run.targets.level_end) + 1):
         goal = avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * run.targets.values["boss_avg_seconds"]
-        result.append(round(goal * boss_time_factor(run, wave) / ((armor + core) * boss_wave_hp_mult(run, wave)), 4))
+        result.append(round(goal * run.targets.hp_tune(wave) / ((armor + core) * _wave_value(run, wave, "hp_mult")), 4))
     return result
 
 
 def boss_report(run: Run) -> list[str]:
-    """Lines for the hand-edited numbers: boss_hp_scale and boss_dmg_scale for GameConfig, each boss's
-    kill times and strongest hit."""
+    """Lines for the hand-edited numbers: boss_hp_scale and boss_dmg_scale for GameConfig, the kill times and the
+    strongest hit on each wave a boss can come on."""
     scales = boss_hp_scale(run)
     damage = boss_dmg_scale(run)
     lines = [f"GameConfig.boss_hp_scale = {scales}", f"GameConfig.boss_dmg_scale = {damage}"]
-    for index, wave in enumerate(_boss_waves(run)):
-        times = [boss_kill_seconds(run, wave, scales[index], skill) for skill in (1.25, 1.0, 0.63)]
+    for wave in boss_waves(run.config):
+        times = [boss_kill_seconds(run, wave, scales[wave - 1], skill) for skill in (1.25, 1.0, 0.63)]
         cap = boss_hit_cap(run, wave)
-        lines.append(f"wave {wave:2} {boss_of_wave(wave, run.config)}: health {boss_health(run, wave, scales[index])}, "
+        lines.append(f"wave {wave:2}: health {boss_health(run, wave, scales[wave - 1])}, "
                      f"strong/average/weak {times[0]:.1f}/{times[1]:.1f}/{times[2]:.1f} s, "
-                     f"strongest hit {boss_hit(run, wave, damage[index])}"
+                     f"strongest hit {boss_hit(run, wave, damage[wave - 1])}"
                      + (f" (cap {cap:.1f})" if cap is not None else ""))
     return lines
 

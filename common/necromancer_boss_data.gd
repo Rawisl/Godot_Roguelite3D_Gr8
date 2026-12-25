@@ -1,7 +1,7 @@
 class_name NecromancerBossData
 extends BossData
 
-## Necromancer, the hidden boss after the wave 30 victory: a ranged caster with two stages, no armor,
+## Necromancer, the hidden boss after the last wave's victory: a ranged caster with two stages, no armor,
 ## no Enrage timer. Every number of its spells, its phantoms (the Centipede and Bulwark puppets), its
 ## summons, its fall between the stages and its brain lives here. Every move has a windup (cast time)
 ## and a cooldown. The armor, stomp and combo fields of BossData are not used.

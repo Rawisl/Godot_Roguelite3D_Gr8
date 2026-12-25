@@ -668,7 +668,7 @@ func _traits(id: StringName) -> String:
 ## A boss card warns that it drops a weapon only on a wave that drops one and while one is still
 ## left to drop.
 func _boss_note(id: StringName, wave_index: int) -> String:
-	if wave_index in GameConfig.weapon_drop_waves and _owned_weapons < weapons.size():
+	if wave_index < GameConfig.victory_wave and _owned_weapons < weapons.size():
 		return tr("wave_card.boss_drop")
 	return _traits(id)
 

@@ -1,8 +1,8 @@
 # Runs the wave bot (tests/wave_bot.tscn) headless on many seeds, then writes the balance report:
 # wave_bot_report.html and wave_bot_report.csv in -Out, next to the bot results (wave_bot.jsonl).
 #
-#   .\tests\run_balance_report.ps1 -Godot "C:\path\Godot_console.exe" -Runs 20 -Waves 30
-#   .\tests\run_balance_report.ps1 -Godot $godot -Runs 100 -Waves 30 -Parallel 8 -Players balance_logs_rows.csv
+#   .\tests\run_balance_report.ps1 -Godot "C:\path\Godot_console.exe" -Runs 20 -Waves 18
+#   .\tests\run_balance_report.ps1 -Godot $godot -Runs 100 -Waves 18 -Parallel 8 -Players balance_logs_rows.csv
 #
 # -GameModes picks the modes to play: endless (default), campaign, nightmare, cave, dark_point, several
 # with commas, or all. Every mode plays all the seeds. One mode writes to -Out, several to one folder each in -Out.
@@ -20,7 +20,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Godot,
     [int]$Runs = 20,
     [int]$FirstSeed = 1,
-    [int]$Waves = 30,
+    [int]$Waves = 18,
     [int]$Parallel = 4,
     [int]$FixedFps = 60,
     [string[]]$GameModes = @("endless"),
