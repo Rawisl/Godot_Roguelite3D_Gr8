@@ -623,3 +623,21 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 ### Số liệu
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: số đường quân ra theo wave
+
+### Thay đổi (`ScaleConfig.wave_lanes`, thay `multi_lane_from_wave` và `wave_min_lanes`)
+| Wave | Cũ | Mới |
+| --- | --- | --- |
+| 1-2 | 1 đường chính | 1 đường chính |
+| 3-4 | 2-3 đường | 1 đường |
+| 5-8 | 2-3 đường | 1-2 đường |
+| 9-14 | 2-3 đường | 2 đường |
+| 15-18 | 2-3 đường | 1-3 đường |
+| Wave boss | 1 đường chính | theo khoảng wave ở trên, luôn có đường chính |
+
+- Wave nhiều đường thì các tốp đầu đi mỗi đường một tốp, sau đó mới ngẫu nhiên.
+- Áp cho campaign, endless (wave 1-18) và nightmare trên map 1. Vực Băng chỉ có một đường; Điểm hắc ám theo cụm đường riêng.
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.

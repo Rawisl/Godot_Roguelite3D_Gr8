@@ -64,10 +64,9 @@ extends Resource
 ## row (rounded). Each flag unit then pays the share of its kill rewards (gold, XP, prestige,
 ## Mithril chance) that keeps the wave's total what it was at 1x, so the economy does not move.
 @export var enemy_count_mult: float = 1.4
-## From this wave up to victory_wave, a wave that is not a boss wave spawns from at least
-## wave_min_lanes zones (all of them when the level has fewer); earlier waves keep one.
-@export var multi_lane_from_wave: int = 3
-@export var wave_min_lanes: int = 2
+## Spawn zones of waves 1..victory_wave, boss waves included: (from this wave on, fewest, most), in order of the
+## wave. Each wave draws a number between the two; a level with fewer zones uses all it has.
+@export var wave_lanes: Array[Vector3i] = [Vector3i(1, 1, 1), Vector3i(5, 1, 2), Vector3i(9, 2, 2), Vector3i(15, 1, 3)]
 ## Elites of waves 1..victory_wave: each wave that is not a boss wave picks this many of its flag
 ## units to come out elite (bigger, more HP and damage, a purple aura), all in the last
 ## elite_tail_share of the wave so they close it. Boss waves never have one, nor does the
@@ -133,6 +132,15 @@ func get_hp_mult(wave: int) -> float:
 func get_dmg_mult(wave: int) -> float:
 	var x: float = float(maxi(1, wave) - 1)
 	return dmg_mult_base + dmg_mult_linear * x + dmg_mult_quadratic * (x * x)
+
+
+## Fewest and most spawn zones of a scripted wave, from the last row of wave_lanes it has reached; one without a row.
+func get_lane_range(wave: int) -> Vector2i:
+	var lanes := Vector2i.ONE
+	for row in wave_lanes:
+		if wave >= row.x:
+			lanes = Vector2i(row.y, row.z)
+	return lanes
 
 
 ## speed_mult(w) = min(1.25, 1 + 0.005(w-1)) 

@@ -854,12 +854,32 @@ func test_endless_lanes() -> void:
 				ok_count = false
 			for z in lanes:
 				used[z.name] = true
-		if wm.get_wave_zones(2).size() != 1 or wm.get_wave_zones(15).size() != 1 \
-				or wm.get_wave_zones(23).size() != 1 or wm.get_wave_zones(16).size() < 2:
+		if wm.get_wave_zones(23).size() != 1:
 			ok_scripted = false
 	assert_true(ok_count, "Every endless wave uses at least two spawn zones")
-	assert_true(ok_scripted, "Waves 1-2 and boss waves keep one zone, normal waves from 3 on use two or more")
+	assert_true(ok_scripted, "A boss wave past the last scripted one keeps one zone")
 	assert_true(used.size() == 3, "Endless waves use every zone of the level")
+
+	# Fewest and most zones seen in each stretch of the scripted waves, over many runs.
+	for row: Array in [[1, 4, 1, 1], [5, 8, 1, 2], [9, 14, 2, 2], [15, 18, 1, 3]]:
+		var seen := {}
+		var main_with_boss := true
+		for s in range(1, 41):
+			wm.run_seed = s
+			for w in range(int(row[0]), int(row[1]) + 1):
+				var lanes := wm.get_wave_zones(w)
+				seen[lanes.size()] = true
+				if wm.is_boss_wave(w) and lanes[0] != wm._main_zone:
+					main_with_boss = false
+		var counts := seen.keys()
+		counts.sort()
+		assert_true(counts == range(int(row[2]), int(row[3]) + 1), "Waves %d-%d use %d to %d zones (%s)" % [row[0], row[1], row[2], row[3], counts])
+		assert_true(main_with_boss, "A boss wave among them has the main zone")
+	wm.run_seed = 3
+	var both := {}
+	for i in 2:
+		both[wm._pick_wave_zone(12)] = true
+	assert_true(both.size() == 2, "The first two groups of a two lane wave come out of both lanes")
 
 	wm.run_seed = 3
 	wm._wave_rng = RandomNumberGenerator.new()

@@ -1569,7 +1569,7 @@ bestiary.world.deck.cards.text,"Đầu wave, thẻ quái lật rồi vào xấp 
 bestiary.world.deck.boss.title,Wave boss
 bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
 bestiary.world.deck.spawn.title,Lối ra quân
-bestiary.world.deck.spawn.text,Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 2 và mọi wave boss chỉ ra từ lối chính.
+bestiary.world.deck.spawn.text,"Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Càng về sau, một wave có thể ra từ nhiều lối."
 bestiary.world.deck.curse.title,Thẻ nguyền rủa
 bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra sau cùng."
 bestiary.world.deck.old.title,Quân wave cũ

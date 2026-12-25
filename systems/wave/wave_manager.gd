@@ -176,6 +176,8 @@ var _spawn_group_starts: Array[bool] = []
 ## Spawn zone of the group coming out now, and the wave it was drawn for.
 var _group_zone: Area3D = null
 var _group_zone_wave: int = -1
+## Zones of a wave no group has come out of yet, by wave.
+var _unopened_zones: Dictionary[int, Array] = {}
 ## The portal that group comes out of instead, null for the zone.
 var _group_portal: Node3D = null
 ## Number of the spawn group the last queued unit came out with, 1 for the first of its wave.
@@ -503,6 +505,7 @@ func _setup_container() -> void:
 
 func _collect_spawn_zones() -> void:
 	_spawn_zones.clear()
+	_unopened_zones.clear()
 	_main_zone = null
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
 		var zone := node as Area3D
@@ -535,10 +538,9 @@ func get_wave_zone(wave_num: int) -> Area3D:
 	return zones[rng.randi_range(0, zones.size() - 1)]
 
 
-## Every spawn zone a wave uses. A wave from ScaleConfig.multi_lane_from_wave on that is not a boss
-## wave uses at least ScaleConfig.wave_min_lanes zones (endless_min_lanes past victory_wave) of the
-## level (all of them when it has fewer), drawn from run_seed and the wave; its units come out in one
-## of them at random. Other waves use get_wave_zone.
+## Every spawn zone a wave uses, drawn from run_seed and the wave: as many as ScaleConfig.wave_lanes says, or at
+## least endless_min_lanes past victory_wave, where a boss wave keeps one. A boss wave always has the main zone,
+## which its boss comes out of. A wave with one zone uses get_wave_zone.
 func get_wave_zones(wave_num: int) -> Array[Area3D]:
 	var cluster := _cluster_zones(wave_num)
 	if not cluster.is_empty():
@@ -549,22 +551,28 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 			zones.append(zone)
 	var cfg := _scale_config()
 	var endless: bool = wave_num > GameConfig.victory_wave
-	var multi: bool = endless or wave_num >= cfg.multi_lane_from_wave
-	if not multi or is_boss_wave(wave_num) or zones.size() <= 1:
+	var lanes := Vector2i(cfg.endless_min_lanes, zones.size()) if endless else cfg.get_lane_range(wave_num)
+	if endless and is_boss_wave(wave_num):
+		lanes = Vector2i.ONE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "lanes", wave_num])
+	var low: int = clampi(lanes.x, 1, maxi(1, zones.size()))
+	var count: int = rng.randi_range(low, clampi(lanes.y, low, maxi(1, zones.size())))
+	if count <= 1:
 		var single: Array[Area3D] = []
 		var zone := get_wave_zone(wave_num)
 		if zone != null:
 			single.append(zone)
 		return single
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "lanes", wave_num])
 	for i in range(zones.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
 		var swap := zones[i]
 		zones[i] = zones[j]
 		zones[j] = swap
-	var low: int = clampi(cfg.endless_min_lanes if endless else cfg.wave_min_lanes, 1, zones.size())
-	zones.resize(rng.randi_range(low, zones.size()))
+	if is_boss_wave(wave_num) and zones.has(_main_zone):
+		zones.erase(_main_zone)
+		zones.push_front(_main_zone)
+	zones.resize(count)
 	return zones
 
 
@@ -670,11 +678,21 @@ func _random_point_in_wave_zone(wave_num: int) -> Vector3:
 	return _random_point_in_zone(_pick_wave_zone(wave_num))
 
 
-## One of the wave's spawn zones, drawn on the wave RNG when it has more than one.
+## One of the wave's spawn zones, drawn on the wave RNG when it has more than one. Each of them is taken once before
+## any comes again, so a wave comes out of every lane it lit.
 func _pick_wave_zone(wave_num: int) -> Area3D:
 	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var zones := get_wave_zones(wave_num)
-	return zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
+	if zones.size() <= 1:
+		return get_wave_zone(wave_num)
+	if not _unopened_zones.has(wave_num):
+		_unopened_zones[wave_num] = zones.duplicate()
+	var unopened: Array = _unopened_zones[wave_num].filter(func(zone: Variant) -> bool: return zones.has(zone))
+	if unopened.is_empty():
+		return zones[rng.randi_range(0, zones.size() - 1)]
+	var picked: Area3D = unopened.pop_at(rng.randi_range(0, unopened.size() - 1))
+	_unopened_zones[wave_num] = unopened
+	return picked
 
 
 ## A random point inside `zone`, rolled on the wave RNG; around spawn_point without a zone.
