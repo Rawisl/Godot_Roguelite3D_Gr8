@@ -2,7 +2,7 @@ class_name EnemyBarLayer
 extends Control
 ## Enemy HP bars: shown after a hit or on hover, hidden SHOW_TIME later. Hovering an enemy for
 ## GameConfig.hover_info_delay also shows its name and traits above its bar.
-## A fixed pool; when more enemies qualify, the hovered one comes first, then the ones
+## At most MAX_BARS; when more enemies qualify, the hovered one comes first, then the ones
 ## closest to the commander. The boss uses BossBar instead.
 
 const MAX_BARS := 40
@@ -13,31 +13,20 @@ const PICK_INTERVAL := 0.1
 
 var hovered: Node = null
 
-var _bars: Array[ProgressBar] = []
 var _shown_until: Dictionary = {}  # Enemy -> pausable real time when its bar hides
 var _assigned: Array[Enemy] = []
 var _next_pick := 0.0
 var _hover_since := 0.0
 var _hover_shown_for: Node = null
 
+@onready var _bars: UnitBars = %Bars
 @onready var _hover_info: PanelContainer = %HoverInfo
 @onready var _hover_name: Label = %HoverName
 @onready var _hover_badges: HBoxContainer = %HoverBadges
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in MAX_BARS:
-		var bar := ProgressBar.new()
-		bar.theme_type_variation = &"EnemyBar"
-		bar.show_percentage = false
-		bar.custom_minimum_size = BAR_SIZE
-		bar.size = BAR_SIZE
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.visible = false
-		add_child(bar)
-		_bars.append(bar)
-	# The bars are added after it, so keep the hover box drawn on top of them.
-	move_child(_hover_info, -1)
+	_bars.bar_size = BAR_SIZE
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 
 func _on_enemy_spawned(node: Node) -> void:
@@ -86,20 +75,15 @@ func _pick() -> void:
 
 func _place() -> void:
 	var cam := get_viewport().get_camera_3d()
-	for i in _bars.size():
-		var bar := _bars[i]
-		if cam == null or i >= _assigned.size() or not is_instance_valid(_assigned[i]) or _assigned[i].is_dead:
-			bar.visible = false
+	_bars.begin()
+	for i in _assigned.size():
+		if cam == null or not is_instance_valid(_assigned[i]) or _assigned[i].is_dead:
 			continue
 		var e := _assigned[i]
 		var world := e.global_position + HEAD_OFFSET + Vector3.UP * e.thrown_height()
-		if cam.is_position_behind(world):
-			bar.visible = false
-			continue
-		bar.max_value = e.health.max_hp
-		bar.value = e.health.hp
-		bar.position = cam.unproject_position(world) - BAR_SIZE * 0.5
-		bar.visible = true
+		if not cam.is_position_behind(world):
+			_bars.add(cam.unproject_position(world), float(e.health.hp) / maxf(e.health.max_hp, 1.0))
+	_bars.finish()
 
 ## Name and traits of the hovered enemy, above its bar. Not for the boss, which has BossBar.
 func _place_hover_info() -> void:
