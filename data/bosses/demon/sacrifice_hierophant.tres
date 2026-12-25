@@ -1,0 +1,227 @@
+[gd_resource type="Resource" script_class="SacrificeHierophantData" format=3 uid="uid://ctnhey5qe36qf"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://common/demon_boss_move.gd" id="2_move"]
+[ext_resource type="Script" path="res://common/hurt_part.gd" id="3_hurt"]
+[ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="4_blow"]
+[ext_resource type="Material" path="res://art/materials/demon_gore_ring.tres" id="5_pool"]
+[ext_resource type="PackedScene" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn" id="6_altar"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/blood.tres" id="7_look"]
+[ext_resource type="Resource" path="res://data/bosses/demon/sacrifice_hierophant_feel.tres" id="20_feel"]
+
+[sub_resource type="Resource" id="Hurt_body"]
+script = ExtResource("3_hurt")
+size = Vector3(3.4, 5, 3.4)
+center = Vector3(0, 2.5, 0)
+
+[sub_resource type="Resource" id="Move_blood_orbs"]
+script = ExtResource("2_move")
+id = &"blood_orbs"
+weight = 1.6
+min_range = 4.0
+max_range = 17.0
+cooldown = 7.0
+windup = 0.8
+recover = 0.9
+gap = 0.4
+pose = &"orbs"
+ground = 0
+size = 0.6
+power = 0.8
+count = 3
+strength = 0.6
+
+[sub_resource type="Resource" id="Move_sacrifice_demon"]
+script = ExtResource("2_move")
+id = &"sacrifice_demon"
+weight = 1.8
+max_range = 20.0
+cooldown = 7.0
+hits_barrier = false
+windup = 1.2
+recover = 1.0
+pose = &"offer"
+ground = 0
+size = 3.2
+power = 1.5
+push = 2.0
+strength = 1.4
+
+[sub_resource type="Resource" id="Move_call_offerlings"]
+script = ExtResource("2_move")
+id = &"call_offerlings"
+weight = 1.8
+max_range = 20.0
+cooldown = 16.0
+pose = &"call"
+ground = 0
+count = 3
+strength = 0.6
+
+[sub_resource type="Resource" id="Move_raise_altar"]
+script = ExtResource("2_move")
+id = &"raise_altar"
+weight = 1.6
+max_range = 20.0
+cooldown = 26.0
+windup = 1.1
+recover = 0.9
+pose = &"lift"
+ground = 0
+size = 1.8
+power = 0.9
+
+[sub_resource type="Resource" id="Move_blood_chain"]
+script = ExtResource("2_move")
+id = &"blood_chain"
+weight = 1.3
+min_range = 2.0
+max_range = 8.0
+cooldown = 13.0
+hits_barrier = false
+windup = 0.9
+duration = 6.0
+pose = &"chain"
+ground = 0
+size = 7.0
+power = 0.7
+
+[sub_resource type="Resource" id="Move_ring_of_sacrifice"]
+script = ExtResource("2_move")
+id = &"ring_of_sacrifice"
+weight = 1.3
+cooldown = 13.0
+windup = 1.2
+recover = 1.0
+gap = 0.7
+duration = 4.2
+pose = &"wide"
+size = 6.0
+power = 0.35
+
+[sub_resource type="Resource" id="Move_blood_scythe"]
+script = ExtResource("2_move")
+id = &"blood_scythe"
+weight = 1.6
+max_range = 5.8
+cooldown = 4.0
+windup = 0.8
+recover = 1.0
+pose = &"reap"
+ground = 4
+size = 5.8
+arc_deg = 140.0
+power = 1.3
+push = 1.5
+strength = 0.9
+
+[sub_resource type="Resource" id="Move_trade_lives"]
+script = ExtResource("2_move")
+id = &"trade_lives"
+first_stage = 2
+weight = 2.2
+max_range = 24.0
+cooldown = 13.0
+hits_barrier = false
+recover = 0.9
+pose = &"trade"
+ground = 0
+size = 2.6
+power = 0.9
+strength = 1.1
+
+[sub_resource type="Resource" id="Move_grasp_spots"]
+script = ExtResource("2_move")
+id = &"grasp_spots"
+weight = 3.0
+max_range = 20.0
+cooldown = 9.0
+hits_barrier = false
+recover = 1.0
+pose = &"grasp"
+ground = 0
+size = 1.7
+power = 0.9
+slows = true
+strength = 0.5
+
+[sub_resource type="Resource" id="Move_blood_rain"]
+script = ExtResource("2_move")
+id = &"blood_rain"
+weight = 1.3
+min_range = 3.0
+max_range = 18.0
+cooldown = 10.0
+hits_barrier = false
+windup = 1.1
+recover = 1.0
+gap = 0.2
+pose = &"rain"
+ground = 0
+size = 1.9
+power = 0.8
+count = 9
+strength = 0.5
+
+[sub_resource type="Resource" id="Move_death_seal"]
+script = ExtResource("2_move")
+id = &"death_seal"
+first_stage = 2
+weight = 3.0
+max_range = 20.0
+cooldown = 22.0
+hits_barrier = false
+duration = 6.0
+pose = &"seal"
+ground = 0
+size = 2.6
+power = 2.2
+strength = 1.5
+
+[sub_resource type="Resource" id="Move_last_rite"]
+script = ExtResource("2_move")
+id = &"last_rite"
+first_stage = 3
+below_hp = 0.25
+weight = 4.0
+max_range = 13.0
+cooldown = 14.0
+hits_barrier = false
+windup = 1.2
+recover = 1.6
+hits = 4
+gap = 1.5
+pose = &"bleed"
+ground = 0
+power = 1.3
+strength = 1.3
+
+[resource]
+script = ExtResource("1_data")
+offering_heal = 0.03
+altar_scene = ExtResource("6_altar")
+shield_taken = 0.5
+stages = Array[float]([0.6, 0.25])
+moves = Array[ExtResource("2_move")]([SubResource("Move_blood_orbs"), SubResource("Move_sacrifice_demon"), SubResource("Move_call_offerlings"), SubResource("Move_raise_altar"), SubResource("Move_blood_chain"), SubResource("Move_ring_of_sacrifice"), SubResource("Move_blood_scythe"), SubResource("Move_trade_lives"), SubResource("Move_grasp_spots"), SubResource("Move_blood_rain"), SubResource("Move_death_seal"), SubResource("Move_last_rite")])
+blow_material = ExtResource("4_blow")
+pool_material = ExtResource("5_pool")
+fx_look = ExtResource("7_look")
+feel = ExtResource("20_feel")
+armor_hp = 480
+core_hp = 720
+hurt_parts = Array[ExtResource("3_hurt")]([SubResource("Hurt_body")])
+triple_stomp_radius_mults = PackedFloat32Array(1, 1.5, 2.2)
+triple_stomp_screen_shakes = PackedFloat32Array(0.5, 0.8, 1.2)
+triple_stomp_damage_mults = PackedFloat32Array(0.5, 0.5, 0.75)
+id = &"sacrifice_hierophant"
+display_name_key = "enemy.sacrifice_hierophant"
+base_hp = 1200
+base_damage = 14
+attack_interval = 1.1
+attack_range = 3.8
+move_speed = 2.6
+anim_walk = &"move/Walking_A"
+knockback_immune = true
+agent_radius = 1.1
+target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
+xp_value = 30

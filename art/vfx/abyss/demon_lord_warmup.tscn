@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bqjl0wp2cxb7y"]
+
+[ext_resource type="Script" path="res://art/vfx/abyss/demon_lord_warmup.gd" id="1"]
+
+[node name="DemonLordWarmup" type="Node3D"]
+script = ExtResource("1")

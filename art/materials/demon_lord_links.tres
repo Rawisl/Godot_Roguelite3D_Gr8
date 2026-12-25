@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dv6n72delj6dt"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_lord_links.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/iron_color = Color(0.2, 0.19, 0.25, 1)
+shader_parameter/glow_color = null
+shader_parameter/core_color = null
+shader_parameter/spacing = 13.0
+shader_parameter/pace = 1.8
+shader_parameter/ember = 0.12
+shader_parameter/clock = null
+shader_parameter/runs = null

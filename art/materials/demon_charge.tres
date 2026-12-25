@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://oxllguldj4ev"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_charge.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/streaks = 11.0
+shader_parameter/toward_camera = 0.35

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dx4x5swqvxc5u"]
+
+[ext_resource type="Script" path="res://tests/test_shadow_dragon_alone_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")

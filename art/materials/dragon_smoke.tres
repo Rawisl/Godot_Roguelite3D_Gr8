@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://g310doog0i8e"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/dragon_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/thick = 0.72
+shader_parameter/noise_map = ExtResource("2_noise")

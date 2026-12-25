@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b22ewxa0utc81"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_barrier.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "dark_point_barrier"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/wall_color = Color(0.35, 0.62, 1, 0.5)
+shader_parameter/line_color = Color(0.75, 0.9, 1, 0.95)

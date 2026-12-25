@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://by6i085kkes1n"]
+
+[ext_resource type="Shader" path="res://art/shaders/shadow_dragon_hide.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+[ext_resource type="Texture2D" path="res://art/textures/umbra_smoke.png" id="9_smoke"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/smoke_tex = ExtResource("9_smoke")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/albedo_color = Color(0.5, 0.45, 0.56, 1)
+shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/rim_strength = 2.6
+shader_parameter/rim_width = 0.46
+shader_parameter/rim_below = 0.25
+shader_parameter/edge_strength = 1.7

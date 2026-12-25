@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://cwompd8rnv4ph"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/chained_dragon/chained_dragon_model.gd" id="1_gqb2w"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/bosses/chained_dragon.glb" id="2_parts"]
+
+[node name="ChainedDragonModel" type="Node3D" unique_id=864792686]
+script = ExtResource("1_gqb2w")
+tail_sway_deg = 9.0
+
+[node name="Parts" parent="." unique_id=398619191 instance=ExtResource("2_parts")]

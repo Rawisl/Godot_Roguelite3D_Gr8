@@ -23,6 +23,11 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or delta <= 0.0:
 		_was = Vector3.INF
 		return
+	var hold := (get_parent() as Node3D).global_transform
+	# A bone at no size, as in the first frame of the clip a boss comes out of the ground with.
+	if is_zero_approx(hold.basis.determinant()):
+		_was = Vector3.INF
+		return
 	_time += delta
 	var frame := skeleton.global_basis.orthonormalized()
 	var at := skeleton.global_position
@@ -33,7 +38,6 @@ func _process(delta: float) -> void:
 		walk = 0.0
 	var aim := clampf(walk * TRAIL, -0.04, MOST) + sin(_time * 1.6) * STIR
 	_lean = lerpf(_lean, aim * give, 1.0 - exp(-5.0 * delta))
-	var hold := (get_parent() as Node3D).global_transform
 	var hung := hold * rest
 	hung.basis = Basis(frame.x, _lean) * Basis(frame.z, sin(_time * 1.1) * STIR * 0.5 * give) * hung.basis
 	global_transform = hung

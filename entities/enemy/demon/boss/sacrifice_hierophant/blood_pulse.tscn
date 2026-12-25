@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://bobfupklario7"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/demon_hierophant_band.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/demon_hierophant_struck.tres" id="3"]
+
+[sub_resource type="TorusMesh" id="NextBand"]
+resource_local_to_scene = true
+material = ExtResource("2")
+inner_radius = 0.96
+rings = 48
+ring_segments = 4
+
+[sub_resource type="TorusMesh" id="StruckBand"]
+resource_local_to_scene = true
+material = ExtResource("3")
+inner_radius = 0.96
+rings = 48
+ring_segments = 4
+
+[node name="BloodPulse" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Next" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.01, 0, 0, 0, 1, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("NextBand")
+
+[node name="Struck" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.35, 0, 0, 0, 1, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("StruckBand")

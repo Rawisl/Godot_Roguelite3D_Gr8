@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bpwcy5axme4fm"]
+
+[ext_resource type="Shader" path="res://art/shaders/skill_ghost.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/fill_color = Color(0.2, 0.05, 0.02, 1)
+shader_parameter/rim_color = Color(1, 0.82, 0.42, 1)
+shader_parameter/fill_alpha = 0.85
+shader_parameter/rim_power = 1.1
+shader_parameter/rim_alpha = 0.9
+shader_parameter/brightness = 1.3

@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://fsmmawf7wlv6"]
+
+[ext_resource type="Script" path="res://entities/enemy/demon/boss/abyss_duelist/duel_ring.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/abyss_duelist_ring.tres" id="2"]
+
+[sub_resource type="PlaneMesh" id="Ground"]
+size = Vector2(1, 1)
+
+[node name="DuelRing" type="MeshInstance3D"]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("Ground")
+script = ExtResource("1")

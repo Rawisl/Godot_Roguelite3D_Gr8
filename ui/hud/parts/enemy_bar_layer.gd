@@ -68,11 +68,12 @@ func _pick() -> void:
 		if not is_instance_valid(e) or e.is_dead or now > _shown_until[e]:
 			_shown_until.erase(e)
 			continue
-		candidates.append(e)
+		if Enemy.is_seen(e):
+			candidates.append(e)
 	var hovered_enemy: Enemy = null
 	if is_instance_valid(hovered):
 		hovered_enemy = hovered as Enemy
-	if hovered_enemy != null and (hovered_enemy.is_dead or hovered_enemy.is_in_group(&"boss")):
+	if hovered_enemy != null and (hovered_enemy.is_dead or hovered_enemy.in_dark or hovered_enemy.is_in_group(&"boss")):
 		hovered_enemy = null
 	if hovered_enemy != null and hovered_enemy not in candidates:
 		candidates.append(hovered_enemy)
@@ -103,7 +104,7 @@ func _place() -> void:
 ## Name and traits of the hovered enemy, above its bar. Not for the boss, which has BossBar.
 func _place_hover_info() -> void:
 	var enemy := hovered as Enemy if is_instance_valid(hovered) else null
-	if enemy == null or enemy.is_dead or enemy.is_in_group(&"boss"):
+	if enemy == null or enemy.is_dead or enemy.in_dark or enemy.is_in_group(&"boss"):
 		_hover_shown_for = null
 		_hover_info.visible = false
 		return

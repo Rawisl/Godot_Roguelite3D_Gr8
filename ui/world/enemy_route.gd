@@ -2,7 +2,7 @@ class_name EnemyRoute
 extends MeshInstance3D
 ## For a few seconds after a wave starts, the ways it walks to the Fortress, drawn on the ground as
 ## dashes that crawl toward the gate. There is one route for each spawn zone the wave uses: the
-## navigation path from that zone to the Fortress gate, worked out again whenever a tower goes up or
+## navigation path from that zone to the gate, or to the near side of a round Fortress, worked out again whenever a tower goes up or
 ## comes down while the routes show.
 ## The routes follow the physical ground and leave a gap around ground interaction hints.
 
@@ -111,15 +111,16 @@ func refresh() -> void:
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		get_tree().create_timer(0.25).timeout.connect(_refresh_later)
 		return
-	# A node that holds no slot gets the middle of the gate.
-	var to := fortress.get_melee_slot_position(fortress)
-	var starts: Array[Vector3] = []
+	# Where each route starts, and where it ends: a node that holds no slot gets the middle of the gate, or the
+	# side of a round Fortress it stands on.
+	var ends: Array[PackedVector3Array] = []
 	for zone in waves.get_wave_zones(_wave):
-		starts.append(zone.global_position)
-	if starts.is_empty():
-		starts.append(waves.spawn_point)
-	for from in starts:
-		var start := NavigationServer3D.map_get_closest_point(map, from)
+		ends.append(PackedVector3Array([zone.global_position, fortress.get_melee_slot_position(zone)]))
+	if ends.is_empty():
+		ends.append(PackedVector3Array([waves.spawn_point, fortress.get_melee_slot_position(fortress)]))
+	for pair in ends:
+		var to := pair[1]
+		var start := NavigationServer3D.map_get_closest_point(map, pair[0])
 		var points := _on_ground(NavigationServer3D.map_get_path(map, start, to, true))
 		if points.size() < 2:
 			continue

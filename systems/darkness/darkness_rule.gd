@@ -1,0 +1,143 @@
+class_name DarknessRule
+extends Node3D
+## The dark of a map. A level that holds this node hides every enemy outside the light of the
+## commander, the towers and the home zone (DarkVeil) and keeps tower range down to a tower's own
+## light. Terrain stays readable: the dark laid over the picture is only a look, drawn from the same
+## lights by art/shaders/darkness.gdshader, before every transparent effect, so telegraphs, fire and
+## eyes keep their full colour.
+##
+## Units and towers report here themselves when they enter the tree; levels without the node are not
+## touched by any of it.
+
+const GROUP := &"darkness"
+## Lights the shader can take; the array in darkness.gdshader has the same size.
+const MAX_LIGHTS := 16
+
+@export var data: DarknessData
+## Metres around this node that are always lit (the barrier zone).
+@export var home_light: float = 10.0
+@export var eyes_mesh: Mesh
+@export var silhouette: Material
+## The full-screen mesh the dark is drawn on.
+@export var overlay: MeshInstance3D
+## Real seconds the dark takes to lift when the whole map lights up.
+@export var lift_seconds: float = 2.0
+## Metres a second the commander's light shrinks and grows back at.
+@export var dim_speed: float = 12.0
+
+var _lit := false
+var _zones: Array[LightZone] = []
+var _veils: Array[DarkVeil] = []
+var _commander: Node3D
+var _strength := 1.0
+var _commander_zone: LightZone
+## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
+var _dim_left := 0.0
+var _dim_to := 0.0
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
+func _ready() -> void:
+	# WAVE ??? is fought with the whole map in sight.
+	EventBus.hidden_wave_started.connect(light_map.unbind(1))
+	_add_light(self, home_light)
+
+
+static func find(tree: SceneTree) -> DarknessRule:
+	return tree.get_first_node_in_group(GROUP) as DarknessRule if tree != null else null
+
+
+## Range of a tower that would reach base metres: no farther than its own light on a dark map, also
+## once the whole map is lit.
+static func cap_range(tree: SceneTree, base: float) -> float:
+	var rule := find(tree)
+	return minf(base, rule.data.tower_light) if rule != null else base
+
+
+func is_lit() -> bool:
+	return _lit
+
+
+## Gives an enemy its veil. Called by the enemy itself. One that always shows (a Living Altar) gets none.
+func watch(unit: Node3D) -> void:
+	if _lit or unit.is_in_group(DarkVeil.SHOWN_GROUP):
+		return
+	var veil := DarkVeil.new()
+	veil.setup(unit, self)
+	_veils.append(veil)
+	veil.tree_exiting.connect(func() -> void: _veils.erase(veil))
+	unit.add_child(veil)
+
+
+## Lights the ground round a tower. Called by the tower itself. Null once the whole map is lit.
+func light_tower(tower: Node3D) -> LightZone:
+	return _add_light(tower, data.tower_light)
+
+
+## Holds the commander's light down to a radius for some game seconds. Nothing on a map that is lit.
+func dim_commander(light_radius: float, seconds: float) -> void:
+	_dim_to = light_radius
+	_dim_left = maxf(_dim_left, seconds)
+
+
+func _tick_dim(delta: float) -> void:
+	if _lit or not is_instance_valid(_commander_zone):
+		return
+	_dim_left = maxf(0.0, _dim_left - delta)
+	var wanted := minf(_dim_to, data.commander_light) if _dim_left > 0.0 else data.commander_light
+	if not is_equal_approx(_commander_zone.radius, wanted):
+		_commander_zone.resize(move_toward(_commander_zone.radius, wanted, dim_speed * delta))
+
+
+## Lifts the dark for good: every unit shows, and nothing is checked from here on.
+func light_map() -> void:
+	if _lit:
+		return
+	_lit = true
+	for zone in _zones.duplicate():
+		zone.queue_free()
+	for veil in _veils.duplicate():
+		veil.refresh()
+		veil.queue_free()
+
+
+func _add_light(source: Node3D, light_radius: float) -> LightZone:
+	if _lit:
+		return null
+	var zone := LightZone.create(light_radius)
+	_zones.append(zone)
+	zone.tree_exiting.connect(func() -> void: _zones.erase(zone))
+	source.add_child(zone)
+	return zone
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_commander):
+		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
+		if _commander != null:
+			_commander_zone = _add_light(_commander, data.commander_light)
+	_tick_dim(delta)
+	if _lit:
+		_strength = move_toward(_strength, 0.0, delta / maxf(lift_seconds, 0.01))
+	_draw_dark()
+
+
+func _draw_dark() -> void:
+	if overlay == null:
+		return
+	overlay.visible = _strength > 0.0
+	var material := overlay.material_override as ShaderMaterial
+	if not overlay.visible or material == null:
+		return
+	var lights := PackedVector4Array()
+	for zone in _zones:
+		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS:
+			lights.append(Vector4(zone.global_position.x, zone.global_position.z, zone.radius, 0.0))
+	var count := lights.size()
+	lights.resize(MAX_LIGHTS)
+	material.set_shader_parameter(&"lights", lights)
+	material.set_shader_parameter(&"light_count", count)
+	material.set_shader_parameter(&"strength", _strength)

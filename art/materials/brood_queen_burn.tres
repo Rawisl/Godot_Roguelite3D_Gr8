@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dm6w60e1sxlsu"]
+
+[ext_resource type="Shader" path="res://art/shaders/brood_queen_burn.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/brood_fire_noise.png" id="2_noise"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="3_flesh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.97, 0.89, 1, 1)
+shader_parameter/glow_color = Color(0.71, 0.21, 1, 1)
+shader_parameter/ink_color = Color(0.12, 0.02, 0.22, 1)
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/albedo_texture = ExtResource("3_flesh")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/far = 8.5

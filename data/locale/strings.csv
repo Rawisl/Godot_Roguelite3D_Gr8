@@ -7,7 +7,10 @@ mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
+mode.campaign_page,Chiến dịch
 mode.cave,Màn 2 · Vực Băng
+mode.dark_point,Màn 3 · Điểm hắc ám
+mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
 mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (30 wave) để mở khóa.
 mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống được Vực Băng.
 menu.training,Phòng tập
@@ -671,6 +674,100 @@ debug.cheat.summon_near,Triệu hồi cạnh chỉ huy
 debug.cheat.summon_crowd,Thả {value} Grunt quanh chỉ huy
 debug.cheat.ai_debug,Hiện trạng thái AI
 debug.cheat.reveal_book,Mở hết toàn trí thư
+debug.boss_lab.call,Gọi lại
+debug.boss_lab.free,Boss tự đánh
+debug.boss_lab.immortal,Bất tử (chỉ huy và cổng)
+debug.boss_lab.slow,Quay chậm x0.3
+debug.boss_lab.demons,Thả 3 quỷ cạnh boss
+debug.boss_lab.kill,Cho boss chết
+debug.boss_lab.hint,"Enter: ra chiêu đang chọn. PageUp: ẩn, hiện bảng"
+debug.boss_lab.move,Ra chiêu
+debug.boss_lab.move_repeat,Lặp lại chiêu này
+debug.boss_lab.move_none,Gọi boss trước
+debug.boss_lab.move_stage,{move} (GĐ {stage})
+debug.move.black_dragon.claw,Cào
+debug.move.black_dragon.bite,Đớp
+debug.move.black_dragon.tail,Quét đuôi
+debug.move.black_dragon.wing_beat,Đập cánh
+debug.move.black_dragon.black_breath,Phun lửa bám theo
+debug.move.black_dragon.fire_nova,Phun lửa vòng tròn
+debug.move.black_dragon.fire_sweep,Quét quạt lửa
+debug.move.black_dragon.dark_roar,Gầm tối
+debug.move.black_dragon.fire_orbs,Cầu lửa
+debug.move.black_dragon.fire_rain,Bay vòng rải lửa
+debug.move.black_dragon.chase_fire,Lướt đuổi thả lửa
+debug.move.black_dragon.landing,Vọt cao rồi đáp
+debug.move.brood_queen.claw,Cào
+debug.move.brood_queen.tail_lash,Quật đuôi
+debug.move.brood_queen.mother_breath,Phun lửa hình nón
+debug.move.brood_queen.lay_eggs,Đẻ trứng
+debug.move.brood_queen.nest_fire,Đốt ổ
+debug.move.brood_queen.brood_call,Gọi con
+debug.move.brood_queen.shelter,Che con
+debug.move.brood_queen.feeding,Ăn quỷ
+debug.move.brood_queen.menace_flight,Bay dọa
+debug.move.brood_queen.emergency_clutch,Lứa trứng cuối
+debug.move.abyss_duelist.three_cuts,Chuỗi chém
+debug.move.abyss_duelist.guard,"Thủ thế, phản đòn"
+debug.move.abyss_duelist.pierce,Đâm xuyên
+debug.move.abyss_duelist.sword_wave,Sóng kiếm
+debug.move.abyss_duelist.backstep_trap,Lùi bẫy rồi bổ trời
+debug.move.abyss_duelist.sky_cleave,Bổ trời
+debug.move.abyss_duelist.spin,Xoay kiếm
+debug.move.abyss_duelist.echo,Ảnh kiếm
+debug.move.abyss_duelist.duel,Thách đấu
+debug.move.abyss_duelist.twin_flurry,Song kiếm liên hoàn
+debug.move.abyss_duelist.final_duel,Đấu cuối
+debug.move.shadow_dragon.shadow_bite,Đớp
+debug.move.shadow_dragon.void_breath,Phun hơi bám theo
+debug.move.shadow_dragon.sky_breath,Bay lên phun hơi
+debug.move.shadow_dragon.shadow_sink,Lặn bóng
+debug.move.shadow_dragon.shadow_hands,Tay bóng
+debug.move.shadow_dragon.rend,Xé không gian
+debug.move.shadow_dragon.shadow_dash,Lao bóng
+debug.move.shadow_dragon.night_veil,Màn đêm
+debug.move.shadow_dragon.split,Phân thân
+debug.move.shadow_dragon.swap,Đổi chỗ
+debug.move.shadow_dragon.eclipse,Nhật thực
+debug.move.sacrifice_hierophant.blood_scythe,Lưỡi hái
+debug.move.sacrifice_hierophant.blood_orbs,Cầu máu
+debug.move.sacrifice_hierophant.sacrifice_demon,Hiến quỷ
+debug.move.sacrifice_hierophant.call_offerlings,Gọi kẻ hiến tế
+debug.move.sacrifice_hierophant.raise_altar,Dựng bệ
+debug.move.sacrifice_hierophant.blood_chain,Xích máu
+debug.move.sacrifice_hierophant.ring_of_sacrifice,Vòng tế
+debug.move.sacrifice_hierophant.blood_rain,Mưa máu
+debug.move.sacrifice_hierophant.grasp_spots,Tay từ đốm đen
+debug.move.sacrifice_hierophant.trade_lives,Đổi mạng
+debug.move.sacrifice_hierophant.death_seal,Ấn tử
+debug.move.sacrifice_hierophant.last_rite,Tự hiến cuối
+debug.move.chained_dragon.chain_lunge,Phóng cổ
+debug.move.chained_dragon.chain_sweep,Quật xích
+debug.move.chained_dragon.binding_breath,Hơi trói
+debug.move.chained_dragon.chain_stakes,Cọc xích
+debug.move.chained_dragon.chain_hook,Móc xích
+debug.move.chained_dragon.demon_chains,Nối quỷ
+debug.move.chained_dragon.break_leg_chain,Phá xích chân
+debug.move.chained_dragon.rush,Húc
+debug.move.chained_dragon.break_wing_chain,Phá xích cánh
+debug.move.chained_dragon.dive,Bổ nhào
+debug.move.chained_dragon.free_roar,Gầm tự do
+debug.move.demon_lord.great_cleave,Bổ kiếm
+debug.move.demon_lord.wide_sweep,Quét nửa vòng
+debug.move.demon_lord.armour_stomp,Đập hai tay
+debug.move.demon_lord.lord_chain,Ném xích
+debug.move.demon_lord.throne_of_fire,"Cắm kiếm, vòng lửa"
+debug.move.demon_lord.open_gates,Mở cổng gọi quỷ
+debug.move.demon_lord.soul_drain,Hút đốm đen
+debug.move.demon_lord.shade_black,Bóng Hắc long
+debug.move.demon_lord.shade_shadow,Bóng Ảnh long
+debug.move.demon_lord.shade_chained,Bóng Xích long
+debug.move.demon_lord.shade_brood,Bóng Long hậu
+debug.move.demon_lord.wing_glide,Lướt cánh
+debug.move.demon_lord.pounce,Nhảy cao giáng xuống
+debug.move.demon_lord.lord_combo,Liên hoàn 3 chiêu
+debug.move.demon_lord.abyss_eye,Mắt vực thẳm
+debug.move.demon_lord.black_apocalypse,Tận thế
 menu.credits,Ghi công
 credits.title,Ghi công
 credits.subtitle,Đồ án SE116
@@ -2200,6 +2297,40 @@ bestiary.skill.moon_beat.notes,"Kích hoạt để bắt đầu ba nhịp liên 
 skill.star_chart.name,Tinh Đồ
 skill.star_chart.desc,"Khi trang bị Tinh Đồ, mỗi lần Chỉ huy lướt để lại một ngôi sao. Kích hoạt để nối các sao gần đó thành vùng ma pháp rồi cho nổ, gây sát thương Phép và làm choáng. Càng nhiều sao, vụ nổ càng mạnh."
 bestiary.skill.star_chart.notes,"Khi Tinh Đồ nằm trong một ô kỹ năng, mỗi lần Chỉ huy lướt để lại một ngôi sao ở chỗ bắt đầu, tồn tại **30 s**, tối đa **4 sao**; thêm sao khi đã đủ thì sao cũ nhất biến mất.\n\nKích hoạt thì các sao trong **15 m** quanh Chỉ huy nối với chỗ đứng hiện tại thành vùng ma pháp. Không có sao thì vùng là vòng tròn bán kính **{radius}** quanh Chỉ huy.\n\nSau **0.6 s**, cả vùng phát nổ, gây **{damage}** sát thương Phép, cộng thêm **{star_damage}** cho mỗi sao đã dùng, và làm choáng **{stun}**. Boss chịu sát thương nhưng không bị choáng.\n\nSao ngoài **15 m** không bị tiêu, dùng được lần sau."
+enemy.offerling,Kẻ hiến thân
+enemy.life_trader,Kẻ đổi mạng
+enemy.meteor_caller,Thiên thạch quỷ
+enemy.living_furnace,Lò lửa sống
+enemy.portal_warden,Kẻ mở cổng
+enemy.corpse_pile,Xác chồng
+enemy.pile_giant,Quỷ xác khổng lồ
+enemy.ward_bearer,Quỷ miễn nhiễm
+enemy.mana_leech,Kẻ hút năng lượng
+enemy.blade_breaker,Quỷ bẻ vũ khí
+enemy.living_altar,Bệ hiến tế sống
+enemy.black_dragon,Hắc long
+enemy.brood_queen,Long hậu
+enemy.dragon_whelp,Rồng non
+enemy.dragon_egg,Trứng rồng
+enemy.abyss_duelist,Kiếm quỷ vực sâu
+enemy.planted_sword,Kiếm cắm đất
+enemy.demon_lord,Chúa quỷ
+enemy.lord_double,Bóng Chúa quỷ
+enemy.lord_chain,Xích chúa
+enemy.shadow_dragon,Ảnh long
+enemy.shadow_dragon_double,Bóng Ảnh long
+enemy.sacrifice_hierophant,Huyết tế sư
+enemy.chained_dragon,Xích long
+enemy.dragon_chain,Xích rồng
+enemy.pillar_stalker,Quỷ bắn tỉa đỉnh cột
+alert.death_seal,"Huyết ấn tử: diệt {kills} quỷ gần bạn hoặc đánh trúng boss {hits} lần"
+alert.skills_locked,Skill bị khóa {seconds} giây
+alert.dark_surge,Đủ Hắc ấn: cả wave mạnh lên
+alert.living_altar,Bệ hiến tế sống trồi lên trên đường
+alert.demon_portal,Một cổng quỷ đã mở trên đường
+alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
+hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
+hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
 skill.fourth_edge.name,Kiếm Khí Thứ Tư
 skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
 bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **60%** sát thương kiếm và xuyên thêm **2** quân sau quân đầu tiên."

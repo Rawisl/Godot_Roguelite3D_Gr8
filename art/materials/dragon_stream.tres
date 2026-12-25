@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dq2rtmxksxlsa"]
+
+[ext_resource type="Shader" path="res://art/shaders/dragon_stream.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 2
+shader = ExtResource("1_shader")
+shader_parameter/core_color = null
+shader_parameter/glow_color = null
+shader_parameter/width = 0.16
+shader_parameter/wound = 1.4
+shader_parameter/radius = null
+shader_parameter/inward = null
+shader_parameter/clock = null
+shader_parameter/power = null

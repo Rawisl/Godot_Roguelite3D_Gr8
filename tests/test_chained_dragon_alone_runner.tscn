@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ceo3cewr88ea6"]
+
+[ext_resource type="Script" path="res://tests/test_chained_dragon_alone_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")
