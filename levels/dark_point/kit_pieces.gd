@@ -11,6 +11,8 @@ const MATERIAL := preload("res://art/materials/dark_point_stone.tres")
 ## Numbers that say where one piece stands: its basis row by row, then its origin.
 const STRIDE := 12
 
+## The file the model is in.
+@export var kit: PackedScene = KIT
 ## Name of the model in the kit.
 @export var piece: StringName
 @export var places: PackedFloat32Array
@@ -23,9 +25,9 @@ const STRIDE := 12
 var _drifted := 0.0
 
 
-## The mesh of a model of the kit, null when there is none of that name.
-static func mesh_of(called: StringName) -> Mesh:
-	var kit := KIT.get_state()
+## The mesh of a model of a kit, null when there is none of that name.
+static func mesh_of(called: StringName, from: PackedScene = KIT) -> Mesh:
+	var kit := from.get_state()
 	for i in kit.get_node_count():
 		if kit.get_node_name(i) != called:
 			continue
@@ -46,7 +48,7 @@ func _ready() -> void:
 	var pieces := MultiMesh.new()
 	pieces.transform_format = MultiMesh.TRANSFORM_3D
 	pieces.use_colors = not tints.is_empty()
-	pieces.mesh = mesh_of(piece)
+	pieces.mesh = mesh_of(piece, kit)
 	pieces.instance_count = floori(places.size() / float(STRIDE))
 	for i in pieces.instance_count:
 		pieces.set_instance_transform(i, place(i))
