@@ -17,7 +17,7 @@ single_tier = true
 instant = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cost_pct": PackedFloat32Array(0.2),
-&"damage": PackedFloat32Array(390),
+&"damage": PackedFloat32Array(545),
 &"low_hp_mult": PackedFloat32Array(1.6),
 &"low_hp_pct": PackedFloat32Array(0.25),
 &"radius": PackedFloat32Array(5)

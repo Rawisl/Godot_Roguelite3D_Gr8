@@ -3,14 +3,14 @@ extends TimedSkill
 ## Mirror Fox: the caster steps back (back metres, over BACK_TIME) and leaves a decoy where it stood
 ## for DURATION seconds. Every enemy within radius of the decoy is taunted onto it (the Battle Cry
 ## taunt, for taunt_time; bosses ignore it) and the decoy takes the blows aimed at it without harm.
-## Every PULSE seconds it cuts a ring of radius with pulse_damage, and when the time is up it blows
+## It cuts a ring of radius PULSE_COUNT times with pulse_damage, PULSE seconds apart, and when the time is up it blows
 ## up for explode_damage. The decoy is a thing left on the field, so the cooldown runs from the
 ## cast. A single tier skill.
 
 const DURATION := 5.0
-const PULSE := 1.0
-## The pulses come at 1 s, 2 s, 3 s and 4 s; the blast comes alone at DURATION, never together with a pulse.
-const PULSE_COUNT := 4
+const PULSE_COUNT := 7
+## The pulses and the blast share DURATION out evenly: the blast comes alone at its end, never together with a pulse.
+const PULSE := DURATION / (PULSE_COUNT + 1)
 ## The step back: a pull at BACK_SPEED that fades over BACK_TIME, about 3 m.
 const BACK_SPEED := 24.0
 const BACK_TIME := 0.25

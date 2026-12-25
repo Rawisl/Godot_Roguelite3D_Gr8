@@ -13,7 +13,7 @@ const BURST_DELAY := 0.5
 ## Charges the skill keeps (SkillRunner reads this).
 const MAX_STACKS := 3
 ## Game seconds the commander recovers after a dash before the skill can dash again, on top of the dash itself.
-const DASH_RECOVERY := 0.1
+const DASH_RECOVERY := 0.05
 ## Images one cast leaves (the picture sizes its rings from it).
 const MAX_IMAGES := 1
 

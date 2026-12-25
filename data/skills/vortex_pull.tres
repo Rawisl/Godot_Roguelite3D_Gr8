@@ -16,10 +16,10 @@ icon_plain = ExtResource("3_plain")
 icon_high = ExtResource("4_high")
 damage_type = 3
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(520),
-&"damage_high": PackedFloat32Array(715),
-&"radius": PackedFloat32Array(5),
-&"radius_high": PackedFloat32Array(6),
+&"damage": PackedFloat32Array(470),
+&"damage_high": PackedFloat32Array(645),
+&"radius": PackedFloat32Array(6),
+&"radius_high": PackedFloat32Array(7.2),
 &"slow": PackedFloat32Array(0.4),
 &"slow_high": PackedFloat32Array(0.5)
 })

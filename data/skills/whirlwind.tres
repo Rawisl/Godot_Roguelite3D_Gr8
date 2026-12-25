@@ -18,7 +18,7 @@ high_only_values = Array[StringName]([&"wave_damage"])
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(250),
 &"damage_high": PackedFloat32Array(245),
-&"radius": PackedFloat32Array(4),
-&"radius_high": PackedFloat32Array(5),
+&"radius": PackedFloat32Array(5.2),
+&"radius_high": PackedFloat32Array(6.5),
 &"wave_damage": PackedFloat32Array(120)
 })

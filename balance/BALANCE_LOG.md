@@ -549,3 +549,37 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 - Quân lẻ cuối wave, bot chơi kiểu chờ đồng hồ (`--no-early`, 6 run): 5.5 giây cả run, trước đổi 3.5 giây mỗi wave thường.
 - 6 run thua: 5 ở boss cuối, 1 ở wave 17. Muốn dễ hơn thì hạ `hp_tune` wave 18 trong `target_boss`.
 - Chưa có số của người chơi thật, các chế độ khác chỉ chạy thử 3 run mỗi chế độ: Vực Băng và endless tới wave 18 thắng cả 3, nightmare mất thành ở wave 13-14, Điểm hắc ám ở wave 9-14 (trước đổi 11-16). Vực Băng và Điểm hắc ám dùng chung bảng thưởng nên XP và gold ở đó vẫn nhấp nhô quá 10%.
+
+## 2026-12-25: chỉnh sức mạnh 15 skill chủ động
+
+### Mục tiêu
+- Giảm sức mạnh Trọng Lực Cầu, Kiếm Vũ S, Toàn Phong Bạo A, Thiên Đao Giáng và sát thương Lốc Hút; tăng tầm, sát thương hoặc nhịp của các skill còn lại trong bảng.
+
+### Thay đổi
+| Skill | Tham số | Cũ | Mới |
+| --- | --- | --- | --- |
+| Trọng Lực Cầu A / S | `damage` | 695 / 1025 | 415 / 615 (x0.6) |
+| Kiếm Vũ S | `damage_high`, `crack_damage`, `big_damage` | 31 / 63 / 315 | 22 / 44 / 220 (x0.7) |
+| Kiếm Vũ A, S | gia tốc lúc truy đuổi (`rain_accel` trong `skill_area_fx.gd`) | 35 | 52.5 (đạt tốc độ tối đa nhanh hơn 1.5 lần) |
+| Toàn Phong Bạo A | `whirl_damage_high`, `wave_damage_high` | 140 / 135 | 110 / 110 (x0.8) |
+| Lốc Hút B / A | `damage` | 520 / 715 | 470 / 645 (x0.9) |
+| Lốc Hút B / A | `radius` | 5 / 6 | 6 / 7.2 (x1.2) |
+| Thiên Đao Giáng C / B | `radius` | 3.5 / 4.5 | 3.15 / 4.05 (x0.9) |
+| Kiếm Khí C / B | `width` | 3.6 / 5.1 | 5.4 / 7.65 (x1.5) |
+| Toàn Phong Trảm C / B | `radius` | 4 / 5 | 5.2 / 6.5 (x1.3) |
+| Tam Liên Đột B | `reach` | 5 | 6 (x1.2) |
+| Linh Phù | `damage`, `push`, `radius` (bùa đỏ) | 72 / 1 / 2.5 | 108 / 2 / 3.75 |
+| Tinh Vũ | `damage` | 17 | 20 (x1.2) |
+| Huyết Khế | `damage` | 390 | 545 (x1.4) |
+| Xích Lôi | lần đánh dồn vào mục tiêu cuối | nửa sát thương | đủ sát thương |
+| Xích Lôi | `jump_range` | 7 | 9.1 (x1.3) |
+| Linh Hồ Phân Thân | `radius` | 6 | 7.2 (x1.2) |
+| Linh Hồ Phân Thân | số nhát chém trong 5 giây | 4 | 7 |
+| Phong Bộ | niệm | 0.5 giây | không (`instant`) |
+| Tàn Ảnh | `radius` | 4 | 5.2 (x1.3) |
+| Tàn Ảnh | chờ sau khi lướt (`DASH_RECOVERY`) | 0.1 giây | 0.05 giây |
+
+- `dps` lên một quân theo `skill_model.py`: Xích Lôi 52 -> 99 (đánh một mình một quân), Huyết Khế 64 -> 90, Linh Phù 52 -> 79, Tinh Vũ 64 -> 75, Linh Hồ Phân Thân 52 -> 70; Trọng Lực Cầu 65 -> 39 (A) và 81 -> 48 (S), Kiếm Vũ S 81 -> 57, Toàn Phong Bạo A 65 -> 52, Lốc Hút 52 -> 47 (B) và 65 -> 59 (A).
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.

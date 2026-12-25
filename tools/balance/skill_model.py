@@ -55,7 +55,7 @@ SINGLE_TIER = {"lightning_strike", "fox_fire", "wind_step", "torrent", "mirror_f
 # Constants of their scripts the model needs (FoxFireSkill, WindStepSkill, MirrorFoxSkill, SpiritShieldSkill).
 FOX_ORBS, FOX_BUSY = 4, 0.0
 WIND_PULSES, WIND_BUSY = 6, 3.0
-MIRROR_PULSES = 4
+MIRROR_PULSES = 7
 # Damage weight of the caster's swings in one buff at the base attack speed: about 17 swings (its length over the
 # base attack interval of 0.45 s), the 4th and 7th of each 7-swing combo counting twice (PhantomEchoSkill.BIG_MULT).
 # The buff's attack_speed adds its share of swings.
@@ -77,10 +77,10 @@ LINE_TICKS = 5
 # Mirror Array (MirrorArraySkill): a normal play keeps an enemy inside the pentagon, so it takes the beam in all four half laps and one blast; the beam and the blasts run inside the cast, so nothing keeps the cooldown.
 ARRAY_PASSES = 4
 # Ice Lotus (IceLotusSkill): a normal play lets an enemy step on the trap and it takes the burst once; the trap waits on the field, so nothing keeps the cooldown.
-# Chain Bolt (its strikes key, ChainBoltSkill.STRIKE_GROWTH, REPEAT_SHARE): one enemy takes the first strike, and with no
-# other enemy in reach the strikes left fall on it again at half their grown value; in a crowd the strikes go to
-# other enemies, so one of them never takes more. The cast is over in half a second, so nothing keeps the cooldown.
-CHAIN_GROWTH, CHAIN_REPEAT_SHARE = 1.25, 0.5
+# Chain Bolt (its strikes key, ChainBoltSkill.STRIKE_GROWTH): one enemy takes the first strike, and with no other enemy
+# in reach the strikes left fall on it again at their full grown value; in a crowd the strikes go to other enemies, so
+# one of them never takes more. The cast is over in half a second, so nothing keeps the cooldown.
+CHAIN_GROWTH = 1.25
 # Star Shower (StarShowerSkill.STAR_COUNT): thirty stars fall at random in a 4 m ring and every enemy in the ring takes damage from each; a normal play has an enemy in the ring for all of them; the stars fall on the field, so nothing keeps the cooldown.
 SHOWER_HITS = 30
 # After Image (AfterImageSkill): a normal play spends its three charges on three dashes and one enemy stands in the reach of all three images; the images burst within half a second, so nothing keeps the cooldown.
@@ -90,13 +90,17 @@ BEAT_ON, BEAT_MISS, BEAT_MISS_SHARE, BEAT_BUSY = 2, 1, 0.5, 2.4
 # Star Chart (StarChartSkill): a normal play has two stars in reach of the press and an enemy in the area; the area bursts 0.6 s after the press and nothing keeps the cooldown.
 CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
-## Share of its rank's DPS target a skill is asked to reach: a defensive skill hits for less, Mirror Array's second lap
+# Share of its rank's DPS target a skill is asked to reach, for every rank or by rank: a defensive skill hits for less, Mirror Array's second lap
 # makes it hit for more, and so do the bonuses of Eclipse's centre and charge.
 # Nine Tails, Celestial Rupture and Arcane Lance hit harder than their rank on purpose (x2, x1.2 and x1.3), as they
 # reach fewer enemies than the other skills of it. Phantom Echo's faster swings (attack_speed 0.5) add half again,
 # and its damage is x1.5 on top: 1.5 x 1.5.
+# The second block is a pass on single skills, off their rank on purpose: Mirror Fox has three more cuts than its rank asks
+# for, and Chain Bolt keeps its full strikes on a lone enemy, which is the case the model counts.
 TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25, "nine_tails": 2.0, "celestial_rupture": 1.2,
-                "arcane_lance": 1.3, "phantom_echo": 2.25}
+                "arcane_lance": 1.3, "phantom_echo": 2.25,
+                "gravity_well": 0.6, "blade_rain": {"S": 0.7}, "blade_tempest": {"A": 0.8}, "vortex_pull": 0.9,
+                "spirit_talisman": 1.5, "star_shower": 1.2, "blood_pact": 1.4, "mirror_fox": 1.35, "chain_bolt": 1.9}
 
 # Skills that keep the hit area they were made with when their card moves to another tier: only their damage follows the
 # rank, so the area is neither fitted nor checked against the rank target.
@@ -105,6 +109,9 @@ KEEP_AREA = {"fox_fire", "wind_step", "torrent", "mirror_fox", "spirit_talisman"
 # Metres a skill's hit area is off its rank's size on purpose (firebomb and sky_blade a smaller circle, sword_wave a
 # wider slash), by area key; the fit and the checks use the rank's size plus this.
 AREA_SHIFT = {"firebomb": {"radius": -0.6}, "sky_blade": {"radius": -0.5}, "sword_wave": {"width": 0.6}}
+# Factor on that size, by area key and, where the ranks differ, by rank.
+AREA_SCALE = {"whirlwind": {"radius": 1.3}, "sword_wave": {"width": 1.5}, "vortex_pull": {"radius": 1.2},
+              "sky_blade": {"radius": 0.9}, "triple_dash": {"radius": {"B": 1.2}}}
 
 RADIUS_KEYS = {"lightning_strike": "radius", "fox_fire": "range", "wind_step": "radius", "torrent": "radius", "celestial_rupture": "radius",
                "mirror_fox": "radius", "spirit_shield": "burst_radius",
@@ -176,7 +183,7 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "ice_lotus":
             return v("damage")
         case "chain_bolt":
-            return v("damage") * (1 + CHAIN_REPEAT_SHARE * sum(CHAIN_GROWTH ** n for n in range(1, round(v("strikes")))))
+            return v("damage") * sum(CHAIN_GROWTH ** n for n in range(round(v("strikes"))))
         case "after_image":
             return IMAGE_BURSTS * v("damage")
         case "moon_beat":
@@ -279,9 +286,21 @@ def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int],
     return cast_damage(skill, values, level, high) / cycle
 
 
+def _at_rank(number: float | dict[str, float], rank: int) -> float:
+    """A factor given for every rank, or by rank with 1 for the ranks left out."""
+    return number.get(RANKS[rank], 1.0) if isinstance(number, dict) else number
+
+
+def target_share(skill: str, rank: int) -> float:
+    """Share of the rank's damage per second the skill is asked to reach (TARGET_SHARE)."""
+    return _at_rank(TARGET_SHARE.get(skill, 1.0), rank)
+
+
 def area_target(skill: str, key: str, rank: int, targets: dict) -> float:
-    """The size an area key of the skill should have at that rank: the rank's size plus the skill's AREA_SHIFT."""
-    return round(targets[key][rank] + AREA_SHIFT.get(skill, {}).get(key, 0.0), 3)
+    """The size an area key of the skill should have at that rank: the rank's size plus the skill's AREA_SHIFT, times
+    its AREA_SCALE."""
+    size = targets[key][rank] + AREA_SHIFT.get(skill, {}).get(key, 0.0)
+    return round(size * _at_rank(AREA_SCALE.get(skill, {}).get(key, 1.0), rank), 3)
 
 
 def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
@@ -388,7 +407,7 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
         for key in scaled:
             trial[_row_key(skill, key, high)] = [0.0]
         fixed = cast_damage(skill, trial, 1, high)
-        factor = (targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * cycle - fixed) / (full - fixed) if full > fixed else 0.0
+        factor = (targets["dps"][rank] * target_share(skill, rank) * cycle - fixed) / (full - fixed) if full > fixed else 0.0
         for key in scaled:
             rows[_row_key(skill, key, high)] = [_round_damage(current[key] * factor)]
         if skill in RADIUS_KEYS and skill not in KEEP_AREA:
@@ -408,7 +427,7 @@ def _meets(skill: str, values: dict, high: bool, tiers: dict[str, int], targets:
     if any(_row_key(skill, key, high) not in values for key in keys):
         return False
     rank = rank_of(skill, tiers, high)
-    want = targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0)
+    want = targets["dps"][rank] * target_share(skill, rank)
     return abs(dps(skill, values, 1, high, tiers, targets["cooldown"]) - want) <= want * targets["tolerance"]
 
 
