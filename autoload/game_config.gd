@@ -404,7 +404,7 @@ extends Node
 @export var revive_buff_duration: float = 15.0
 
 @export_group("Town Shop")
-@export var potion_price: int = 60
+@export var potion_price: int = 200
 ## Share of the commander max HP one potion gives back.
 @export var potion_heal_pct: float = 0.4
 @export var potion_max_carry: int = 3
@@ -412,8 +412,8 @@ extends Node
 @export var scroll_max_carry: int = 3
 ## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.
 @export var scroll_cast_time: float = 1.0
-## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
-@export var full_repair_price: int = 800
+## Full HP for the Fortress and every wall tower, destroyed ones included; once per run.
+@export var full_repair_price: int = 1500
 ## Last seconds of the cast in which the commander sinks into the ground.
 @export var scroll_sink_time: float = 0.5
 ## Seconds the commander takes to rise from the ground on arrival; no input meanwhile.

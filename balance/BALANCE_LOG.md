@@ -610,3 +610,16 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 - Theo `model.py`, độ khó wave có boss lên 127-288 (wave thường 86-154). Wave ngay sau boss dễ hơn 38-45% khi boss ra ở wave 9, 12-15, vượt luật 30% cũ.
 - Boss nổi điên sau 30 giây đánh; máu nhiều hơn nên phần lớn trận đánh boss sẽ ở trạng thái nổi điên.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: giá bình máu và sửa chữa toàn bộ ở cửa hàng trong thành
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giá bình máu | `GameConfig.potion_price` | 60 | 200 |
+| Giá sửa chữa toàn bộ | `GameConfig.full_repair_price` | 800 | 1500 |
+| Số lần sửa chữa toàn bộ | `TownSupplies.repair_used` | 1 lần mỗi wave | 1 lần mỗi lượt chơi |
+| Gold phát ở bài hướng dẫn sửa thành | `beginner_run.tres` `full_repair_gold` | 800 | 1500 |
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.
