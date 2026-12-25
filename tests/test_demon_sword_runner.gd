@@ -152,6 +152,8 @@ func test_sides() -> void:
 	var ally := _unit(GRUNT, Vector3.ZERO, true)
 	var friend := _unit(GRUNT, Vector3(1.5, 0, 0), true)
 	var wild := _unit(GRUNT, Vector3(3, 0, 0), false)
+	# A wild one only chases by chance; here it always does, so the check is about whom it picks.
+	wild._start_hero_chase()
 	await _wait(0.1)
 	assert_true(not ally.is_in_group(&"enemy") and ally.is_in_group(BattleSide.ALLY_GROUP), "an ally is no enemy to towers and skills")
 	assert_true(BattleSide.is_foe(ally, false) and not BattleSide.is_foe(ally, true), "it is a foe of the wild ones only")
