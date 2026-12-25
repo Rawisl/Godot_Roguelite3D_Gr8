@@ -30,6 +30,9 @@ func _ready() -> void:
 	set_process(false)
 	if OS.has_feature("switch"):
 		get_tree().scene_changed.connect(_lighten)
+		# Never drawn here, and the slowest shader of the arena to compile.
+		var list: ShaderWarmupList = ScreenManager.shader_warmup_list
+		list.skipped_paths = list.skipped_paths + PackedStringArray(["res://levels/arena_blockout/arena_ground."])
 
 
 ## Shows the emitters that burn and hides the ones that have burnt out.
@@ -93,3 +96,10 @@ static func show_part(scene: Node, part: String, on: bool) -> void:
 			push_warning("SwitchLightMap: no %s in the arena" % path)
 			continue
 		node.visible = on
+
+
+## The shadows of the menu room's lamps are two thirds of the menu's drawing: 1786 draw calls, 212 without. The boot
+## warm-up of the room calls this too, since a lamp without a shadow is another shader version.
+static func plain_lamps(root: Node) -> void:
+	for light: Light3D in root.find_children("*", "Light3D", true, false):
+		light.shadow_enabled = false

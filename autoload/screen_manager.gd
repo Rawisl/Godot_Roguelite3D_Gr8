@@ -50,8 +50,10 @@ var _loading_shown := false
 ## each shader the first time it draws, so the first run draws every effect, enemy, tower, weapon,
 ## card and the weather once behind the covered screen, and those shaders compile there instead of
 ## mid-wave. See ShaderWarmup.
-## Off on the Switch: its 4 GB are shared with the graphics chip, and drawing it all at boot ran it out of memory.
-var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless" and not OS.has_feature("switch")
+var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless"
+## On where a warm-up draws a few items a frame even behind a loading screen, and the menu's room warms at boot: the
+## Web page, which the browser would offer to close, and the Switch, whose first launch compiles for minutes.
+static var warms_in_steps := OS.has_feature("web") or OS.has_feature("switch")
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
 ## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
@@ -207,7 +209,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			# countdown would otherwise run out behind the loading screen.
 			_holding = true
 			_hold_run.call_deferred()
-		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
+		if warms_in_steps and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
 		var walked := not _shaders_warmed
@@ -416,7 +418,7 @@ func _warm_skills(scene_path: String, skills: Array[StringName]) -> void:
 ## Items a warm-up under a loading screen draws in each batch. A few on the Web: all in one would hold the
 ## page for a minute in a single frame, and the browser would offer to close it.
 func _covered_batch() -> int:
-	return BOOT_ITEMS_PER_FRAME if OS.has_feature("web") else 0
+	return BOOT_ITEMS_PER_FRAME if warms_in_steps else 0
 
 
 func _warm_hazard(scene_path: String) -> void:
@@ -453,12 +455,12 @@ func warm_at_boot() -> void:
 		stage.grows = false
 		_menu_warm_left = true
 		_card_warm_left = true
-	var room_share := MENU_ROOM_SHARE if OS.has_feature("web") else 0.0
+	var room_share := MENU_ROOM_SHARE if warms_in_steps else 0.0
 	stage.progress.connect(func(done: int, total: int) -> void:
 		boot_warm_progress.emit((1.0 - room_share) * done / maxf(total, 1.0)))
 	get_tree().current_scene.add_child(stage)
 	await stage.finished
-	if OS.has_feature("web"):
+	if warms_in_steps:
 		await _warm_menu_room(func(ratio: float) -> void:
 			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
 	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
@@ -477,6 +479,8 @@ func _warm_menu_room(progress: Callable) -> void:
 	WarmupView.allow_background(view)
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
+	if OS.has_feature("switch"):
+		SwitchLightMap.plain_lamps(room)
 	view.add_child(room)
 	var shown: Array[GeometryInstance3D] = []
 	for node in room.find_children("*", "GeometryInstance3D", true, false):
