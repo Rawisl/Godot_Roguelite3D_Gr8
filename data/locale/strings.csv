@@ -775,6 +775,7 @@ credits.section.team,Nhóm phát triển
 credits.section.music,Nhạc
 credits.section.sound,Âm thanh
 credits.section.models,"Model, texture và animation"
+credits.section.references,Tham khảo hiệu ứng kiếm
 credits.section.font,Phông chữ
 credits.section.tools,Công cụ
 credits.section.engine,Giấy phép Godot Engine
@@ -788,6 +789,7 @@ credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
 credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
 credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
+credits.item.boss_swords,"Kiếm boss: rồng sét, trọng kiếm băng, song đao, thanh nộ, icon và hiệu ứng"
 credits.role.mentor,Mentor ZPS
 credits.role.pm,Project Manager
 credits.role.design,Game Design
