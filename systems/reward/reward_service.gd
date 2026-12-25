@@ -170,8 +170,6 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		return false
 	var card := _find_card(card_id)
 	var data := card.get("data") as SkillData
-	if card.get("rank_up", false):
-		return _pick_rank_up(card, data)
 	if CoopMode.is_client() and card_id in TowerCards.ALL and data != null:
 		return _pick_tower_card(card)
 	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
@@ -202,20 +200,6 @@ func _pick_tower_card(card: Dictionary) -> bool:
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.tower_card_wasted", {})
 	EventBus.reward_picked.emit(data.id, &"STAT", int(card.get("next_level", 1)))
 	_count_pick(card)
-	refresh_offer()
-	return true
-
-## A rank up card: pays its price and moves the held skill to the card's tier at level 1.
-func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
-	if not RewardOfferGenerator.can_rank_up(state, data, config):
-		return false
-	if not _try_pay(int(card.get("price", 0))):
-		return false
-	state.tiers[data.id] = int(card.get("tier", 0))
-	state.levels[data.id] = 1
-	_count_pick(card)
-	EventBus.reward_picked.emit(data.id, &"ACTIVE", 1)
-	_emit_slots()
 	refresh_offer()
 	return true
 
@@ -270,11 +254,11 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 	EventBus.reward_picked.emit(data.id, kind, result["new_level"])
 
 ## Gives a card without paying or using a pick (cheat panel). A slotted card goes to slot_index of its
-## group and pushes out the skill that was there; the same card in another slot moves. The level goes
-## up by one, capped at the card's maximum; a held card keeps its tier, a new one takes the tier of
+## group and pushes out the skill that was there; the same card in another slot moves. A stat
+## card goes up by one, capped at its maximum; a held card keeps its tier, a new one takes the tier of
 ## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
 ## {} when slot_index is out of range. The set is drawn again from the new state.
-## level > 0 sets the skill to that level (the training room) instead of one level up.
+## level > 0 sets the card to that level instead of one level up.
 ## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
 ## the card's own.
 func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:

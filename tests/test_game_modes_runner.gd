@@ -405,6 +405,8 @@ func test_how_a_won_run_ends() -> void:
 		await get_tree().process_frame
 		if id == &"endless":
 			assert_true(_rs.ended.is_empty() and won[0] == 1, "Endless goes on behind the victory panel")
+		elif id == &"campaign":
+			assert_true(_wm.survival_active and _rs.ended.is_empty() and won[0] == 0, "A won campaign goes on to the survival challenge")
 		else:
 			assert_true(_rs.ended == [GameState.VICTORY] and won[0] == 0 and not _wm._can_call_next_wave(), "%s is over once the hidden boss falls" % id)
 		assert_true(bool(SaveManager.get_section(SaveManager.FLAGS)["campaign_done"]) == (id == &"campaign"), "%s: only the campaign opens the other modes" % id)

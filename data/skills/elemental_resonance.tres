@@ -16,8 +16,8 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"burst_damage": PackedFloat32Array(80, 120, 160),
-&"cooldown": PackedFloat32Array(2, 2, 2),
-&"radius": PackedFloat32Array(2.5, 2.5, 2.5),
-&"window": PackedFloat32Array(3, 3, 3)
+&"burst_damage": PackedFloat32Array(120),
+&"cooldown": PackedFloat32Array(2),
+&"radius": PackedFloat32Array(2.5),
+&"window": PackedFloat32Array(3)
 })

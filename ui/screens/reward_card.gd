@@ -360,11 +360,8 @@ func show_card(card: Dictionary) -> void:
 	if data != null and data.tower_upgrade:
 		# The pick upgrades a random tower, so there is no level of the card itself to show.
 		_level.text = tr(&"reward.level.random_tower")
-	elif card.get("rank_up", false):
-		# The held skill moves to the card's tier and starts again at level 1.
-		_level.text = UiFormat.tr_fmt(&"reward.level.rank_up",
-			{"rank": RewardConfig.Tier.keys()[clampi(tier, 0, RewardConfig.Tier.size() - 1)]})
 	elif not is_new:
+		# Only a stat card comes again: a skill has one level.
 		_level.text = UiFormat.tr_fmt(&"reward.level.up",
 			{"from": card.get("level", 0), "to": card.get("next_level", 1)})
 	_place_tags()
@@ -372,7 +369,7 @@ func show_card(card: Dictionary) -> void:
 	var high := data != null and tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)
 	_desc.text = UiFormat.plain(SkillText.description(data, shown_level, high)) if data != null else ""
 	var max_level := data.get_max_level() if data != null else 0
-	tooltip_text = UiFormat.tr_fmt(&"reward.card.tip", {"desc": _desc.text, "max": max_level})
+	tooltip_text = UiFormat.tr_fmt(&"reward.card.tip", {"desc": _desc.text, "max": max_level}) if max_level > 1 else _desc.text
 	visible = true
 
 func is_picked() -> bool:

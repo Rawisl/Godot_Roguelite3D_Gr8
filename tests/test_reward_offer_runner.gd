@@ -38,8 +38,7 @@ func _ready() -> void:
 	test_seed_reproducible()
 	test_level_one_only_low_tier_c()
 	test_tier_falls_down_then_up()
-	test_level_up_keeps_held_tier()
-	test_type_weights()
+	test_held_skills_never_come_again()
 	test_needs_slot_when_full()
 	test_passive_filters()
 	test_slot_filled_when_one_side_is_empty()
@@ -47,7 +46,6 @@ func _ready() -> void:
 	test_pool_holds_every_skill()
 	test_passive_slot_share()
 	test_passive_slot_takes_active_when_tier_has_no_passive()
-	test_rank_up_chance_by_level()
 	test_single_tier_skill()
 
 	print("=======================================================")
@@ -78,11 +76,11 @@ func _catalog(cards: Array) -> Array[SkillData]:
 		out.append(data)
 	return out
 
-func _held(ids: Array, levels: Array = []) -> RunSkillState:
+func _held(ids: Array) -> RunSkillState:
 	var state := RunSkillState.new()
 	for i in ids.size():
 		state.active[i] = ids[i]
-		state.levels[ids[i]] = levels[i] if i < levels.size() else 1
+		state.levels[ids[i]] = 1
 		state.tiers[ids[i]] = CONFIG.tier_of(ids[i])
 	return state
 
@@ -179,31 +177,30 @@ func test_tier_falls_down_then_up() -> void:
 	cards = RewardOfferGenerator.generate(RunSkillState.new(), _catalog([GRAVITY_WELL]), _rng(1), 1, only_c)
 	assert_true(cards.size() == 1 and int(cards[0]["tier"]) == 2, "C rolled for an A-pair skill goes up to A")
 
-func test_level_up_keeps_held_tier() -> void:
-	print("\n--- Level up cards ---")
-	var only_b := _config([0, 100, 0, 0])
-	only_b.rank_up_chances = PackedFloat32Array()
-	var state := _held([&"whirlwind"])
-	var cards := RewardOfferGenerator.generate(state, _catalog([WHIRLWIND]), _rng(3), 1, only_b)
-	assert_true(cards.size() == 1, "the held skill still has a card")
-	assert_true(not cards.is_empty() and not cards[0]["is_new"] and int(cards[0]["next_level"]) == 2, "it is a level up")
-	assert_true(not cards.is_empty() and int(cards[0]["tier"]) == 0, "it stays at the tier it was taken at")
-	var maxed := _held([&"whirlwind"], [3])
-	cards = RewardOfferGenerator.generate(maxed, _catalog([WHIRLWIND]), _rng(3), 1, _config([100, 0, 0, 0]))
-	assert_true(cards.is_empty(), "a skill at its top level gets no card")
-
-func test_type_weights() -> void:
-	print("\n--- Card type weights ---")
-	var none := RewardOfferGenerator._type_weights(RunSkillState.new(), CONFIG)
-	assert_true(none[RewardOfferGenerator.TYPE_LEVEL_UP] == 0.0, "no active skill held: only new skills")
-	var one := RewardOfferGenerator._type_weights(_held([&"whirlwind"]), CONFIG)
-	assert_true(one[RewardOfferGenerator.TYPE_LEVEL_UP] == 5.0 and one[RewardOfferGenerator.TYPE_NEW] == 3.0, "level up 5, new 3")
-	var full := RewardOfferGenerator._type_weights(_held([&"whirlwind", &"sword_wave", &"firebomb"], [3, 3, 3]), CONFIG)
-	assert_true(full[RewardOfferGenerator.TYPE_NEW] == 10.0, "three slots at the top level: new 10")
+## A skill has one level: a held one is never offered, at either tier of its pair, whatever the level.
+func test_held_skills_never_come_again() -> void:
+	print("\n--- Held skills ---")
+	var pool: RewardPool = load(POOL_PATH)
+	var state := _held([&"whirlwind", &"gravity_well", &"blade_tempest"])
+	for i in 3:
+		state.passive[i] = [&"kill_streak", &"frost_edge", &"soul_harvest"][i]
+		state.levels[state.passive[i]] = 1
+	var held := state.active + state.passive
+	var again := 0
+	var short := 0
+	for s in 1000:
+		var cards := RewardOfferGenerator.generate(state, pool.skills, _rng(s), 1 + s % 70, CONFIG)
+		short += int(cards.size() != 3)
+		for card in cards:
+			again += int(held.has(card["id"]))
+	assert_true(again == 0, "no held skill in 1000 sets, at any commander level (%d)" % again)
+	assert_true(short == 0, "with all six slots full a set still has three cards (%d short)" % short)
+	assert_true(RewardOfferGenerator.generate(_held([&"whirlwind"]), _catalog([WHIRLWIND]), _rng(3), 1, _config([0, 100, 0, 0])).is_empty(),
+		"the high tier of a held skill does not come either")
 
 func test_needs_slot_when_full() -> void:
 	print("\n--- Swap flag ---")
-	var state := _held([&"whirlwind", &"sword_wave", &"firebomb"], [3, 3, 3])
+	var state := _held([&"whirlwind", &"sword_wave", &"firebomb"])
 	var cards := RewardOfferGenerator.generate(state, _catalog([WHIRLWIND, SWORD_WAVE, FIREBOMB, GROUND_POUND]), _rng(5), 1, _config([100, 0, 0, 0]))
 	assert_true(cards.size() == 1 and cards[0]["id"] == &"ground_pound", "a new skill is offered with full slots")
 	assert_true(not cards.is_empty() and cards[0]["needs_slot"], "and it needs a slot swapped out")
@@ -335,54 +332,6 @@ func test_passive_slot_takes_active_when_tier_has_no_passive() -> void:
 			ok = false
 	assert_true(ok, "an S roll with no S passive card gives the S active card")
 
-func test_rank_up_chance_by_level() -> void:
-	print("\n--- Rank up: a held low tier skill comes at its high tier by its level ---")
-	var config := _config([0, 100, 0, 0])
-	config.active_cards = 1
-	config.passive_cards = 0
-	var runs := 2000
-	for level in [1, 2, 3]:
-		var ups := 0
-		var ok_card := true
-		for s in runs:
-			var state := _held([&"whirlwind"], [level])
-			# One draw: the offer would draw again to fill an empty slot.
-			var card := RewardOfferGenerator._draw_active(state, _catalog([WHIRLWIND]), _rng(s), 1, config, {})
-			if card.is_empty() or not card.get("rank_up", false):
-				continue
-			ups += 1
-			if int(card["tier"]) != RewardConfig.Tier.B or int(card["next_level"]) != 1:
-				ok_card = false
-		var want: float = config.rank_up_chances[level - 1]
-		var got := float(ups) / float(runs)
-		assert_true(absf(got - want) < 0.03, "level %d rolls the high tier about %d%% of the time (%.3f)" % [level, roundi(want * 100), got])
-		assert_true(ok_card, "level %d rank up card has the high tier and restarts at level 1" % level)
-	var low_roll := _config([100, 0, 0, 0])
-	low_roll.active_cards = 1
-	low_roll.passive_cards = 0
-	var any_up := false
-	for s in 300:
-		var cards := RewardOfferGenerator.generate(_held([&"whirlwind"], [3]), _catalog([WHIRLWIND]), _rng(s), 1, low_roll)
-		if not cards.is_empty() and cards[0].get("rank_up", false):
-			any_up = true
-	assert_true(not any_up, "no rank up card when the rolled tier is not the high tier")
-	var high := _held([&"whirlwind"], [2])
-	high.tiers[&"whirlwind"] = RewardConfig.Tier.B
-	assert_true(not RewardOfferGenerator.can_rank_up(high, WHIRLWIND, config), "a skill already at its high tier cannot rank up")
-
-	var service := RewardService.new()
-	service.config = config
-	add_child(service)
-	service.state = _held([&"whirlwind"], [2])
-	var card := RewardOfferGenerator.make_rank_up_card(service.state, WHIRLWIND, RewardConfig.Tier.B, config)
-	card["price"] = 0  # no gold manager here
-	service._offer = [card]
-	var picked := service.pick(&"whirlwind")
-	assert_true(picked and service.state.get_tier(&"whirlwind") == RewardConfig.Tier.B and service.state.get_level(&"whirlwind") == 1,
-		"taking a rank up card moves the skill from level 2 to the high tier at level 1")
-	service.queue_free()
-
-
 func _single_tier_skill() -> SkillData:
 	var data := SkillData.new()
 	data.id = &"single_test"
@@ -390,27 +339,21 @@ func _single_tier_skill() -> SkillData:
 	return data
 
 func test_single_tier_skill() -> void:
-	print("\n--- Single tier skill: one rarity, no rank up ---")
+	print("\n--- Single tier skill: one rarity ---")
 	var data := _single_tier_skill()
 	var config := _config([0, 100, 0, 0])
 	config.card_tiers[data.id] = RewardConfig.Tier.B
 	assert_true(config.active_has_tier(data.id, RewardConfig.Tier.B, true), "a single tier B skill comes at B")
 	assert_true(not config.active_has_tier(data.id, RewardConfig.Tier.A, true), "a single tier B skill never comes at A")
 	assert_true(config.active_has_tier(data.id, RewardConfig.Tier.A, false), "a pair keeps its high tier")
-	var state := _held([data.id], [1])
-	state.tiers[data.id] = RewardConfig.Tier.B
-	assert_true(not RewardOfferGenerator.can_rank_up(state, data, config), "a single tier skill cannot rank up")
 	var other := _config([0, 0, 100, 0])
 	other.card_tiers[data.id] = RewardConfig.Tier.B
 	var bad := 0
 	for s in SEED_RUNS:
 		for card in RewardOfferGenerator.generate(RunSkillState.new(), _catalog([data]), _rng(s), 1, config, {}):
-			if card["id"] == data.id and (int(card["tier"]) != RewardConfig.Tier.B or card.get("rank_up", false)):
+			if card["id"] == data.id and int(card["tier"]) != RewardConfig.Tier.B:
 				bad += 1
 		for card in RewardOfferGenerator.generate(RunSkillState.new(), _catalog([data]), _rng(s), 1, other, {}):
 			if card["id"] == data.id and int(card["tier"]) != RewardConfig.Tier.B:
-				bad += 1
-		for card in RewardOfferGenerator.generate(_held([data.id], [3]), _catalog([data]), _rng(s), 1, other, {}):
-			if card["id"] == data.id and card.get("rank_up", false):
 				bad += 1
 	assert_true(bad == 0, "a single tier skill only comes as a plain card at its own tier")
