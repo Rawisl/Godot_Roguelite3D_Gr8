@@ -78,7 +78,9 @@ func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
 	_tick_status(delta)
 	_count.visible = arrived or not share.is_empty()
-	_count.text = tr(&"inferno.wagon.load") % share.size()
+	# One wording a tick: a label given two builds its text twice over.
+	if not arrived:
+		_count.text = tr(&"inferno.wagon.load") % share.size()
 	_shove_commander(delta)
 	# Back on its lane first, whatever a skill or a shove did to it.
 	_place()

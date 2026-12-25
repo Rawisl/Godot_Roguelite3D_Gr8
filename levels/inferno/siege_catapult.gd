@@ -35,6 +35,9 @@ const INTERACT := &"interact"
 const OUR_STONES := 3
 ## Game seconds between two stones of ours.
 const RELOAD := 1.6
+## Seconds between two looks for the thickest knot of the enemy, a phone's aim: the search weighs
+## every demon against every other.
+const RETARGET := 0.2
 ## How near and how far our stones can be laid.
 const MIN_RANGE := 6.0
 const MAX_RANGE := 24.0
@@ -93,6 +96,9 @@ var hull: Enemy
 var _clock := 0.0
 var _reload := 0.0
 var _march := 0.0
+## The knot last found, and the seconds before looking again.
+var _knot := Vector3.INF
+var _knot_wait := 0.0
 var _input: CommanderInput
 var _dots: MultiMeshInstance3D
 var _mark: MeshInstance3D
@@ -253,6 +259,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	stage = Stage.OURS
 	_sound(&"siege_take")
 	_man(_hero_at_it())
+	_knot_wait = 0.0
 	aim = _aim_spot(_hero_at_it())
 	if first:
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult_manned", {})
@@ -276,6 +283,7 @@ func _crew_it(delta: float) -> void:
 	if hero == null:
 		_let_go()
 		return
+	_knot_wait -= delta
 	aim = _aim_spot(hero)
 	var way := aim - global_position
 	rotation.y = lerp_angle(rotation.y, atan2(-way.z, way.x), minf(1.0, 12.0 * delta))
@@ -358,7 +366,10 @@ func reach_view(camera: Camera3D) -> Dictionary:
 func _aim_spot(hero: Node3D) -> Vector3:
 	var point: Vector3 = hero.get(&"aim_point")
 	if PhoneInput.enabled:
-		point = best_target()
+		if _knot_wait <= 0.0:
+			_knot_wait = RETARGET
+			_knot = best_target()
+		point = _knot
 	if not point.is_finite():
 		var toward: Vector3 = hero.get(&"aim_dir")
 		point = global_position + toward * MAX_RANGE
@@ -437,8 +448,9 @@ func _throw(at: Vector3) -> void:
 
 
 func _release(at: Vector3, by: Stage) -> void:
-	# Broken while it wound up: nothing flies.
-	if stage != by:
+	# Broken while it wound up: nothing flies. Letting go of our arm does not call the stone back,
+	# it is already counted out.
+	if stage == Stage.BROKEN or (by == Stage.THEIRS and stage != Stage.THEIRS):
 		return
 	var ours := by == Stage.OURS
 	_loaded.visible = false
