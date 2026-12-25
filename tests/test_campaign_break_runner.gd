@@ -47,6 +47,7 @@ func _ready() -> void:
 	test_sounds()
 	await test_breaks()
 	await test_staged()
+	await test_third_person()
 	await test_enrage_show()
 	await test_wall_and_death()
 	await test_boss_gone()
@@ -108,11 +109,18 @@ func _break(boss: StagedBoss) -> void:
 	boss._start_armor_break_transition()
 
 
-func _camera() -> Camera3D:
+## The game's top-down view, or with third_person one that looks up and away from the boss, far off.
+func _camera(third_person := false) -> Camera3D:
 	var camera := Camera3D.new()
+	if not third_person:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = 14.0
 	_field.add_child(camera)
 	camera.global_position = Vector3(14.0, 20.0, 14.0)
 	camera.look_at(Vector3(14.0, 0.0, 0.0))
+	if third_person:
+		camera.global_position = Vector3(-30.0, 0.5, 0.0)
+		camera.look_at(Vector3(-40.0, 4.0, 0.0))
 	camera.make_current()
 	return camera
 
@@ -196,6 +204,30 @@ func test_staged() -> void:
 			assert_true(looked_away > 1.0, "Do Te: the view goes after the axe (%.1f m)" % looked_away)
 		assert_true(await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 120),
 				"%s: the fight goes on soon after" % entry[0])
+
+
+func test_third_person() -> void:
+	print("\n[3b] From the third-person view it is cut to, not glided to")
+	await _reset()
+	var camera := _camera(true)
+	var stage := _stage()
+	var boss := _spawn(BOSSES[0])
+	await _frames(5)
+	_break(boss)
+	await _frames(2)
+	var between := 0
+	var lowest := INF
+	var frames := 0
+	while stage.playing and frames < 600:
+		var lens := get_viewport().get_camera_3d()
+		lowest = minf(lowest, lens.global_position.y)
+		if not lens.global_position.is_equal_approx(camera.global_position) \
+				and lens.global_position.distance_to(boss.global_position) > 25.0:
+			between += 1
+		await get_tree().process_frame
+		frames += 1
+	assert_true(frames > 180 and between == 0 and lowest > 0.0, "No glide across the field (%d, lowest %.1f m)" % [between, lowest])
+	assert_true(get_viewport().get_camera_3d() == camera, "The player's view comes back")
 
 
 func test_enrage_show() -> void:

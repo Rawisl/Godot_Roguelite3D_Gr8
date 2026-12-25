@@ -285,6 +285,7 @@ func _ready() -> void:
 	_anim.play(&"menu/Sit_Swing")
 	_anim.advance(0.0)
 	_make_sword()
+	_share_shader(self)
 	_make_dust()
 	_hips_sit = _skeleton.get_bone_pose_position(_skeleton.find_bone(&"hips"))
 	for barrel in _room.find_children("Barrel_Seat_*", "MeshInstance3D", true, false):
@@ -667,6 +668,34 @@ func _apply_materials(node: Node) -> void:
 			var src := mi.mesh.surface_get_material(i)
 			if src and MATERIALS.has(src.resource_name):
 				mi.set_surface_override_material(i, load(ENV_DIR + MATERIALS[src.resource_name] + ".tres"))
+
+
+## Gives every plain lit material in the room the two switches some of them need (glow, and both sides
+## drawn). A StandardMaterial3D compiles a shader for each set of switches it uses, several seconds each
+## on the web, so three sets nearly alike made the boot wait three times. The look stays: a glow that is
+## black adds nothing. The room's own mat_*.tres have the switches already; this is for the materials
+## that come inside the models, which other scenes use as they are.
+func _share_shader(root: Node) -> void:
+	var shared := {}
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or mi.material_override != null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var material := mi.get_active_material(i) as StandardMaterial3D
+			if material == null or material.uv1_triplanar or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+					or material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+				continue
+			if material.emission_enabled and material.cull_mode == BaseMaterial3D.CULL_DISABLED:
+				continue
+			if not shared.has(material):
+				var copy := material.duplicate() as StandardMaterial3D
+				if not copy.emission_enabled:
+					copy.emission = Color.BLACK
+					copy.emission_enabled = true
+				copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+				shared[material] = copy
+			mi.set_surface_override_material(i, shared[material])
 
 
 ## The fox's own sword stays hidden in his paw; this copy leans on the bar until he grabs it.

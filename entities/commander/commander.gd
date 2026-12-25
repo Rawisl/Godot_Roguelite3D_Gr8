@@ -123,6 +123,10 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"Combo7_1", &"Combo7_2", &"Combo7_3", &"Combo7_4", &"Combo7_5", &"Combo7_6", &"Combo7_7"
 ]
 const FINISHER := 7
+## How much faster than its swing lasts a sword clip plays, its contact with it. The time from one swing to the next
+## stays that of attack_interval.
+const COMBO_PLAYBACK_SPEED := 1.20
+const SWORD_FEEL: SwordFeel = preload("res://data/config/sword_feel.tres")
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
 const CONTACT_FX := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
@@ -2037,10 +2041,12 @@ func _start_attack(hit_index: int) -> void:
 		var rate := (stats.attack_interval if stats != null else 0.45) / maxf(interval, 0.01)
 		_windup_left = TRAIL.FINISHER_SWEEP_START / (WINDUP_SPEED * rate)
 		_swing_speed = TRAIL.FINISHER_SWING_SPEED * rate
-		_strike_timer = _windup_left + (contact - TRAIL.FINISHER_SWEEP_START) / _swing_speed
 		_attack_timer = _windup_left + (clip.length - TRAIL.FINISHER_SWEEP_START) / _swing_speed
+		_windup_left /= COMBO_PLAYBACK_SPEED
+		_swing_speed *= COMBO_PLAYBACK_SPEED
+		_strike_timer = _windup_left + (contact - TRAIL.FINISHER_SWEEP_START) / _swing_speed
 	else:
-		_swing_speed = clip.length / maxf(interval, 0.01)
+		_swing_speed = COMBO_PLAYBACK_SPEED * clip.length / maxf(interval, 0.01)
 		_attack_timer = interval
 		_strike_timer = contact / _swing_speed
 	_combo_reset_timer = 0.0
@@ -2068,10 +2074,11 @@ func _start_attack(hit_index: int) -> void:
 				var delay := step_time - _strike_timer
 				if hit_index == FINISHER:
 					_windup_left += delay
-					_attack_timer += delay
+					# The faster clip leaves that much more to wait for, which the swing does not get longer by.
+					_attack_timer += maxf(step_time - _strike_timer * COMBO_PLAYBACK_SPEED, 0.0)
 				else:
 					_swing_speed *= _strike_timer / step_time
-					_attack_timer = clip.length / _swing_speed
+					_attack_timer = maxf(_attack_timer, clip.length / _swing_speed)
 				_strike_timer = step_time
 			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
 	if stats != null:
@@ -2360,8 +2367,24 @@ func _execute_sword_strike(combo_step: int) -> void:
 func _announce_sword_hit(combo_step: int, hit_nodes: Array[Node]) -> void:
 	var targets: Array = hit_nodes.filter(func(node: Node) -> bool: return is_instance_valid(node))
 	if targets.is_empty():
+		if combo_step == FINISHER:
+			_feel_sword(0.0, SWORD_FEEL.finisher_miss_shake, &"sword_swing")
 		return
+	if combo_step == 4:
+		_feel_sword(SWORD_FEEL.hit4_stop, SWORD_FEEL.hit4_shake, &"sword_hit")
+	elif combo_step == FINISHER:
+		_feel_sword(SWORD_FEEL.finisher_stop, SWORD_FEEL.finisher_shake, &"sword_hit")
 	EventBus.commander_sword_hit.emit(combo_step, _attack_strike_dir, targets)
+
+
+## The hit stop and shake of a heavy swing. No stop with "Reduce flashing", reduced motion or low combat effects, as
+## for the skills (SkillFeelFx) and the screen effect of the same hits (sword_impact_overlay.gd).
+func _feel_sword(stop: float, shake: float, source: StringName) -> void:
+	var reduced: bool = GameState.get_setting(&"reduce_flash", false) == true
+	if not reduced and GameState.get_setting(&"reduced_motion", false) != true \
+			and QualitySettings.current(&"combat_effects") != QualitySettings.LOW:
+		TimeManager.hit_stop(stop)
+	EventBus.screen_shake_requested.emit(shake * (SWORD_FEEL.reduced_share if reduced else 1.0), source)
 
 
 ## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
@@ -2594,7 +2617,9 @@ func take_damage(damage_input: Variant) -> void:
 		info.knockback_force,
 		info.hit_direction
 	).caused_by(info.cause)
-	health.take_damage(processed_info)
+	var damage_taken := health.take_damage(processed_info)
+	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
+		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
 
 	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:

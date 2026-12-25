@@ -30,7 +30,9 @@ const REASON_VICTORY_OUTRO := &"VICTORY_OUTRO"
 const REASON_WARMUP := &"WARMUP"
 ## A cave boss's armour giving way, staged (levels/cave/enemies/boss_break_cutscene.gd).
 const REASON_BOSS_BREAK := &"BOSS_BREAK"
-const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK]
+## A run that has opened behind the loading screen: held until its shaders are drawn and its story is read.
+const REASON_OPENING := &"OPENING"
+const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK]
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
