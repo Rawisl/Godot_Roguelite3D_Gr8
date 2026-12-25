@@ -324,7 +324,7 @@ func _sparks(at: Vector3, count: int, radius: float, slow: float, fast: float, s
 	(sparks.mesh as QuadMesh).material = _spark_glow
 	sparks.position = at
 	add_child(sparks)
-	sparks.emitting = true
+	_emit(sparks)
 
 
 ## Dust thrown out along the floor.
@@ -350,4 +350,10 @@ func _dust(count: int, speed: float) -> void:
 	dust.gravity = Vector3(0.0, 0.5, 0.0)
 	dust.position.y = 0.4 * _size
 	add_child(dust)
-	dust.emitting = true
+	_emit(dust)
+
+
+## Starts a puff. The shader warm-up builds one of each outside the tree, only for its mesh and material.
+func _emit(puff: CPUParticles3D) -> void:
+	if puff.is_inside_tree():
+		puff.emitting = true
