@@ -237,7 +237,10 @@ func _top_aura() -> Dictionary:
 
 
 func _update_blade(delta: float) -> void:
-	_mount = _find_mount()
+	var mount := _find_mount()
+	if mount != _mount:
+		_mount = mount
+		_follow_skeleton()
 	var aura := _top_aura()
 	var aura_strength_now := 0.0
 	if not aura.is_empty():
@@ -265,18 +268,36 @@ func _update_blade(delta: float) -> void:
 	if _mount == null or strength <= 0.0:
 		_blade.visible = false
 		return
-	var axis := _mount.global_basis.y.normalized()
-	_blade.global_transform = Transform3D(_basis_along(axis), _mount.global_position + axis * blade_length * 0.5)
 	_blade_mat.set_shader_parameter(&"glow_color", color)
 	_blade_mat.set_shader_parameter(&"strength", strength)
 	_blade_mat.set_shader_parameter(&"run", run)
 	_blade.visible = true
+	_lay_blade()
+	var axis := _mount.global_basis.y.normalized()
 	if not aura.is_empty() and bool(aura.sparks):
 		_spark_wait -= delta
 		if _spark_wait <= 0.0:
 			_spark_wait = corpse_spark_gap
 			_sprites.spawn(SkillSprites.KIND_SPARK, _mount.global_position, axis * blade_length * 2.5, 0.07, 0.4,
 					aura.spark_color, 1.5)
+
+
+## Lays the light along the blade as the hand holds it now.
+func _lay_blade() -> void:
+	if not _blade.visible or not is_instance_valid(_mount) or not _mount.is_inside_tree():
+		return
+	var axis := _mount.global_basis.y.normalized()
+	_blade.global_transform = Transform3D(_basis_along(axis), _mount.global_position + axis * blade_length * 0.5)
+
+
+## Lays the light again once the swing's clip has moved the hand this frame, which comes after _process. Laid only
+## there it stood where the blade was a frame ago: at a low frame rate, a second sword trailing the real one.
+func _follow_skeleton() -> void:
+	var node: Node = _mount
+	while node != null and not node is Skeleton3D:
+		node = node.get_parent()
+	if node != null and not (node as Skeleton3D).skeleton_updated.is_connected(_lay_blade):
+		(node as Skeleton3D).skeleton_updated.connect(_lay_blade)
 
 
 ## The hand's sword mount of the commander, where the blade starts; its Y axis runs along the blade.

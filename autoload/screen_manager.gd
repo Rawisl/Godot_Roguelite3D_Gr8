@@ -253,6 +253,7 @@ func _show_opening(opening: PackedScene) -> void:
 	_opening = opening.instantiate() as Control
 	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_opening)
+	WorldCover.add(_opening)
 	await _opening.finished
 	_opening.queue_free()
 	_opening = null

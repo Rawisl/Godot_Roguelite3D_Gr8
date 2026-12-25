@@ -1,8 +1,10 @@
 extends Node
 ## Switch test builds only: a while after a screen opens it turns one thing off at a time and writes what each costs to
 ## the log, once per screen and launch. Frame times are in milliseconds, with the wait for the screen left out.
+## It takes about a minute, so it only runs when a file named ASKED lies in the game's data folder.
 
 const SCREENS := {"main.tscn": 4.0}
+const ASKED := "user://do_toc_do"
 const SETTLE := 0.35
 const SECONDS := 1.6
 
@@ -14,7 +16,7 @@ var _busy := false
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	set_process(OS.has_feature("switch") and not OS.has_environment("NO_BENCH"))
+	set_process(OS.has_feature("switch") and FileAccess.file_exists(ASKED))
 
 
 func _process(delta: float) -> void:
