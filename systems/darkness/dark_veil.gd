@@ -71,9 +71,11 @@ func _process(delta: float) -> void:
 
 func add_light(light: LightZone) -> void:
 	_lights[light] = true
-	if light.burns_shells:
-		burn_shell()
+	# Shown first, so that the shell is seen to tear on a unit that walks in out of the dark.
 	_refresh()
+	if light.burns_shells and _shell != null:
+		burn_shell()
+		_flinch()
 
 
 func remove_light(light: LightZone) -> void:
@@ -89,6 +91,14 @@ func shell_left() -> int:
 func burn_shell() -> void:
 	if _shell != null:
 		(unit.get(&"health") as HealthComponent).break_shell()
+
+
+## The unit stops short as its shell goes. Leaves no stun immunity behind, so a real stun can still follow.
+func _flinch() -> void:
+	var enemy := unit as Enemy
+	EventBus.sfx_requested.emit(&"ward_break", enemy.global_position, -1)
+	if enemy.apply_stun(_rule.data.shell_flinch):
+		enemy.stun_immunity_timer = 0.0
 
 
 func _put_on_shell() -> void:
