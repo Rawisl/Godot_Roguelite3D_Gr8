@@ -53,16 +53,6 @@ var _stepping := false
 var _twist: Twist
 ## The commander dodging through its body, when one is.
 var _passing: CharacterBody3D
-static var _cave_data_defaults: CaveBossData
-
-## This boss's numbers, from its data (CaveBossData). The defaults when the data is of another kind,
-## as in a preview or a test.
-func _cave_data() -> CaveBossData:
-	if data is CaveBossData:
-		return data as CaveBossData
-	if _cave_data_defaults == null:
-		_cave_data_defaults = CaveBossData.new()
-	return _cave_data_defaults
 
 
 func _ready() -> void:
@@ -487,14 +477,6 @@ func _strike_hero_arc(forward: Vector3, reach: float, arc: float, damage_mult: f
 ## The first boss's cues: the cave's have none of their own yet.
 func _sound(action: StringName) -> void:
 	EventBus.bulwark_sfx.emit(get_instance_id(), action)
-
-
-func get_taken_mult(info: DamageInfo = null) -> float:
-	var mult := super(info)
-	if spawn_wave >= _cave_data().tower_shy_from_wave and info != null and is_instance_valid(info.source) \
-			and info.source.is_in_group(&"tower"):
-		mult *= _cave_data().tower_taken_mult
-	return mult
 
 
 ## Where a move may put something on the ground near at (a cocoon, a crystal, a pillar, a

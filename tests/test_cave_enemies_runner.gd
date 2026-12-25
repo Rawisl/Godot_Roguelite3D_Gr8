@@ -832,6 +832,12 @@ func test_cave_bosses() -> void:
 	_field.add_child(tower)
 	tower.global_position = Vector3(12.0, 0.0, 6.0)
 	boss = _spawn("cave_crystal", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	var shot := DamageInfo.new(100)
+	shot.typeless = true
+	for wave: int in [5, 18]:
+		boss.spawn_wave = wave
+		assert_true(is_equal_approx(boss.get_taken_mult(shot), 0.3) and is_equal_approx(boss.get_taken_mult(DamageInfo.new(100, Enums.DamageType.PHYSICAL, _hero)), 1.0),
+				"On wave %d it takes 30%% of a tower's shot and the whole of the commander's blow" % wave)
 	assert_true(await _until(func() -> bool: return (boss.get(&"crystals") as Array).size() == 3, 600), "It plants three crystals")
 	await _frames(40)
 	assert_true(boss.get_taken_mult() < 0.5, "They armour it")

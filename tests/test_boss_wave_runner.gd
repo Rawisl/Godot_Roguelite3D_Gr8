@@ -346,10 +346,10 @@ func test_armorless_waves(wave: int) -> void:
 				"Wave %d boss: %s at the after-armour resist %.2f" % [wave, Enums.damage_type_key(type), want])
 		boss.spawn_grace = false
 		var before := boss.current_core_hp
-		var shot := DamageInfo.new(10)
+		var shot := DamageInfo.new(100)
 		shot.typeless = true
 		boss.take_damage(shot)
-		assert_true(before - boss.current_core_hp == 10, "Wave %d boss takes a full tower hit" % wave)
+		assert_true(before - boss.current_core_hp == 30, "Wave %d boss takes 30%% of a tower hit (%d of 100)" % [wave, before - boss.current_core_hp])
 	else:
 		assert_true(not boss.armorless and boss.max_armor_hp == plain_armor and boss.current_phase == Enums.BossPhase.ARMORED,
 			"Wave %d boss keeps its armour phase" % wave)

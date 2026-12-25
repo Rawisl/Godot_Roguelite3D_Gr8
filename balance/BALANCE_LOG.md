@@ -655,3 +655,13 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 - Pha lê tự vỡ thì khiên của boss tan, trụ được thả và không trả thưởng. Boss cắm lượt mới sau `plant_cooldown` (16 giây), tính từ lúc hết pha lê, như khi bị phá.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: trụ chỉ gây 30% damage lên boss
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage trụ lên boss | `GameConfig.tower_boss_damage_mult` (mới) | 1 | 0.3 |
+| Damage trụ lên boss Vực Băng từ wave 9 | `CaveBossData.tower_shy_from_wave`, `tower_taken_mult` | 0.6 | bỏ, dùng chung 0.3 |
+
+- Áp cho mọi boss ở mọi bản đồ và chế độ, kể cả boss ẩn và boss trong phòng Hazard. Quân đi cùng boss, pha lê và kén không đổi.
+- Chưa đo bằng bot và chưa chơi thử.

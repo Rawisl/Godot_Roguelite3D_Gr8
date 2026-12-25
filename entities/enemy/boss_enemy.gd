@@ -347,6 +347,12 @@ func get_resist(dmg_type: Enums.DamageType) -> float:
 	return boss_data.get_resist(dmg_type, current_phase)
 
 
+## Only a tower's hits have no type; the tower itself may be gone by the time its shot lands.
+func get_taken_mult(info: DamageInfo = null) -> float:
+	var mult := super.get_taken_mult(info)
+	return mult * GameConfig.tower_boss_damage_mult if info != null and info.typeless else mult
+
+
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if is_dead or spawn_grace or away_in_hazard:
 		return 0

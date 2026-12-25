@@ -238,6 +238,8 @@ extends Node
 @export var scan_interval: float = 0.2
 @export var tower_full_heal_on_prep: bool = true
 @export var max_attackers_per_tower: int = 3
+## Share of its damage a tower deals to a boss, on every map: a boss is the commander's fight.
+@export var tower_boss_damage_mult: float = 0.3
 ## Seconds to hold weapon_swap before the weapon wheel opens; a shorter press swaps.
 @export var weapon_wheel_hold: float = 0.25
 
