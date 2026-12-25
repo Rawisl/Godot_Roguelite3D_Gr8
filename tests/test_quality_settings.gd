@@ -50,6 +50,13 @@ func _run() -> void:
 	# The tab: picking a preset sets the rows.
 	var tab: Control = TAB_SCENE.instantiate()
 	add_child(tab)
+	_check("combat effects offers three levels", tab._combat_effects.item_count == 3)
+	tab._combat_effects.item_selected.emit(0)
+	_check("combat effects selection reaches settings", GameState.get_setting(&"combat_effects") == QualitySettings.LOW)
+	var reopened: Control = TAB_SCENE.instantiate()
+	add_child(reopened)
+	_check("reopening shows the selected combat level", reopened._combat_effects.selected == 0)
+	reopened.free()
 	tab._preset.select(0)
 	tab._preset.item_selected.emit(0)
 	_check("Low: shadows off, 500 particles", GameState.get_setting(&"shadow_quality") == 0 and GameState.get_setting(&"particle_limit") == 500
@@ -57,6 +64,7 @@ func _run() -> void:
 	_check("Low: the sun stops casting shadows", not sun.shadow_enabled)
 	_check("Low: the hit effects budget is 500", hit_fx.particle_budget == 500)
 	tab._preset.item_selected.emit(2)
+	_check("graphics presets preserve combat effects", tab._combat_effects.selected == 0)
 	_check("High: shadows high, 3000 particles", GameState.get_setting(&"shadow_quality") == 2 and hit_fx.particle_budget == 3000)
 	_check("High: the sun casts shadows again", sun.shadow_enabled)
 	_check("a light made without shadows never gets them", not other_sun.shadow_enabled)

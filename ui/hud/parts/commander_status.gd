@@ -3,13 +3,15 @@ extends Control
 
 signal details_requested
 
+const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+
 ## Portrait inside the avatar ring.
 @export var avatar_icon: Texture2D
 ## Disc behind the portrait. It reaches under the XP ring, which is the border of the avatar, and it
 ## also hides the heads of the HP bars.
 @export var back_color := Color(0.0, 0.0, 0.0)
 @export var hp_color := Color(0.702, 0.149, 0.118)
-@export var trail_color := Color(1, 1, 1, 0.4)
+@export var trail_color := Color(1.0, 0.78, 0.39, 0.95)
 ## Same threshold the commander uses for its low HP event.
 @export var commander_stats: CharacterStats = preload("res://data/config/commander_stats.tres")
 ## One full blink of the low HP border, in real seconds.
@@ -29,6 +31,8 @@ func _ready() -> void:
 	_bar.fill_color = hp_color
 	_bar.trail_color = trail_color
 	_bar.always_show_value = true
+	_bar.trail_hold = 0.30
+	_update_motion()
 	_avatar.draw.connect(_draw_avatar)
 	_avatar.gui_input.connect(_on_avatar_input)
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
@@ -66,8 +70,13 @@ func _set_low(low: bool) -> void:
 	_bar.set_low(low, bool(GameState.get_setting(&"reduce_flash", false)), blink_period)
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
+	if key == &"reduce_flash" or key == &"reduced_motion":
+		_update_motion()
 	if key == &"reduce_flash":
 		_bar.set_low(_low, bool(value), blink_period)
+
+func _update_motion() -> void:
+	_bar.set_animated(Feedback.enabled())
 
 func _on_run_started() -> void:
 	_bar.reset()
