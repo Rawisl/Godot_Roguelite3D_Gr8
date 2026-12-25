@@ -146,6 +146,7 @@ func test_shell() -> void:
 	assert_true(dealt == shell - 1 and unit.health.hp == full and unit.health.shell == 1, "a hit on the shell counts whole and takes no HP")
 	dealt = unit.take_damage(DamageInfo.new(3))
 	assert_true(dealt == 3 and unit.health.hp == full - 2 and unit.health.shell == 0, "what the shell does not take goes to the HP")
+	assert_true(unit.current_state == Enums.EnemyState.STAGGER and is_equal_approx(unit.stagger_timer, _data.shell_flinch), "a shell worn through makes it stop short too")
 	await _seconds(0.6)
 	assert_true(unit.health.shell == 0 and unit.find_children("DarkShell*", "", true, false).is_empty(), "a broken shell is gone and stays gone")
 	await _remove([unit])
@@ -235,7 +236,7 @@ func test_calls_and_carried_flame() -> void:
 	var light := lamp.get_node(^"LightZone") as LightZone
 	var flame := _lamps.find_child("CarriedFlame", true, false) as CarriedFlame
 	assert_true(ring.visible and is_equal_approx(lamp._calling, lamp.call_idle), "a lamp without fire calls for it")
-	assert_true(fire.visible and is_equal_approx(light.radius, 2.0) and not light.burns_shells, "its little flame lights 2 m and burns no shell")
+	assert_true(fire.visible and is_equal_approx(light.radius, _data.lamp_rest) and not light.burns_shells, "its little flame lights a little ground and burns no shell")
 	assert_true(not flame.visible, "with no spots there is no carried flame")
 	_lamps._carry(1)
 	await _seconds(0.8)
@@ -291,12 +292,13 @@ func test_pick_up() -> void:
 
 func test_feed() -> void:
 	var lamp := _lamp(2)
+	_lamps.carried = 5
 	await _put_commander(lamp.global_position + Vector3(2.0, 0, 0))
 	await _seconds(_data.feed_interval * _data.carry_most + 0.6)
-	assert_true(_lamps.carried == 0 and is_equal_approx(lamp.fuel, _data.carry_most * _data.spot_burn), "standing at a lamp gives it every spot carried")
+	assert_true(_lamps.carried == 0 and is_equal_approx(lamp.fuel, 5 * _data.spot_burn), "standing at a lamp gives it every spot carried")
 	_lamps.carried = _data.carry_most
 	await _seconds(_data.feed_interval * _data.carry_most + 0.6)
-	var fitted := floori((_data.lamp_most - _data.carry_most * _data.spot_burn) / _data.spot_burn)
+	var fitted := floori(_data.lamp_most / _data.spot_burn) - 5
 	assert_true(is_equal_approx(lamp.fuel, _data.lamp_most) and _lamps.carried == _data.carry_most - fitted, "a full lamp takes no more, the rest stay with the commander")
 	_put_out()
 	_lamps.carried = 0
@@ -370,9 +372,13 @@ func test_burst() -> void:
 	Input.parse_input_event(press)
 	await _frames(2)
 	assert_true(not lamp.is_burning(), "the interact key bursts it, and all its fire is gone")
-	var wanted := roundi(near.health.max_hp * _data.burst_share)
-	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
-	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.shell_flinch, "and stuns")
+	var at_once := 1.0 - _data.burst_burn_part
+	var wanted := roundi(near.health.max_hp * _data.burst_share * at_once)
+	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP at once (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
+	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.burst_stun - 0.2, "and stuns for two seconds")
+	assert_true(near.burn_timer > 0.0 and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * _data.burst_share * _data.burst_burn_part) < 1.0, "the rest burns off")
+	var fire := near.get_node_or_null(^"SoulBurn") as SoulBurn
+	assert_true(fire != null and fire.visible, "in blue fire, seen on the demon")
 	assert_true(near.health.hit_by_commander, "it counts as the commander's hit")
 	assert_true(far.health.hp == far.health.max_hp and far.health.shell > 0, "nothing beyond the light is touched")
 	var boss_lost := boss_hp - boss.health.hp
@@ -383,7 +389,7 @@ func test_burst() -> void:
 	assert_true(not lamp.can_burst(), "a lamp with little fire does not burst")
 	var before := near.health.hp
 	lamp.add_fire(_data.lamp_most * 0.5 - lamp.fuel)
-	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * 0.5)) <= 1, "half the fire, half the damage")
+	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * at_once * 0.5)) <= 1, "half the fire, half the damage")
 	await _remove([near, far, boss])
 	_put_out()
 

@@ -4,7 +4,8 @@ extends Node3D
 ## lights grow with the fire it holds and shrink as that burns down, and its light burns the dark shells off
 ## (LightZone.burns_shells). SoulLamps feeds it and burns it down.
 ## Without fire a ring on the ground calls for it, louder while the commander has spots to give.
-## The commander beside it can burst it: all its fire goes at once and hurts and stuns whatever stands in its light.
+## The commander beside it can burst it: all its fire goes at once, and whatever stands in its light is hurt,
+## stunned and set on blue fire.
 
 ## Metres a second its light spreads at when it is fed.
 const SPREAD_SPEED := 30.0
@@ -194,12 +195,16 @@ func _show_burst(strength: float) -> void:
 ## The lamp is the source, so the demons do not all turn on the commander; the kill still counts as the commander's.
 func _strike(enemy: Enemy, strength: float) -> void:
 	var share := _data.burst_boss_share if enemy.is_boss() else _data.burst_share
-	var amount := maxi(1, roundi(enemy.health.max_hp * share * strength))
-	var info := DamageInfo.new(amount, Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
+	var whole := enemy.health.max_hp * share * strength
+	var burnt := whole * _data.burst_burn_part
+	var info := DamageInfo.new(maxi(1, roundi(whole - burnt)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
 	info.typeless = true
 	info.is_area = true
 	enemy.take_damage(info)
-	enemy.apply_stun(_data.burst_stun * strength)
+	enemy.apply_stun(_data.burst_stun)
+	var hero := get_tree().get_first_node_in_group(&"commander")
+	if enemy.apply_burn(burnt, _data.burst_burn_seconds, Enums.DamageType.MAGIC, hero):
+		SoulBurn.set_on(enemy, _data.burst_burn_seconds, fire_look)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -223,7 +228,7 @@ func _prompt_text() -> String:
 	var strength := fuel / _data.lamp_most
 	var line := tr(&"hud.soul_lamp.burst").format({
 		"percent": roundi(_data.burst_share * strength * 100.0),
-		"seconds": "%.1f" % (_data.burst_stun * strength),
+		"seconds": String.num(_data.burst_stun, 1),
 	})
 	return line if PhoneInput.enabled else "[%s]  %s" % [TownStallPanel.key_text(ACTION), line]
 #endregion

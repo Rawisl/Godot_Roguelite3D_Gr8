@@ -73,9 +73,8 @@ func add_light(light: LightZone) -> void:
 	_lights[light] = true
 	# Shown first, so that the shell is seen to tear on a unit that walks in out of the dark.
 	_refresh()
-	if light.burns_shells and _shell != null:
+	if light.burns_shells:
 		burn_shell()
-		_flinch()
 
 
 func remove_light(light: LightZone) -> void:
@@ -93,12 +92,15 @@ func burn_shell() -> void:
 		(unit.get(&"health") as HealthComponent).break_shell()
 
 
-## The unit stops short as its shell goes. Leaves no stun immunity behind, so a real stun can still follow.
+## The unit stops short as its shell goes, whatever broke it. It neither heeds nor leaves stun immunity, so a real stun
+## can come before and after.
 func _flinch() -> void:
 	var enemy := unit as Enemy
 	EventBus.sfx_requested.emit(&"ward_break", enemy.global_position, -1)
-	if enemy.apply_stun(_rule.data.shell_flinch):
-		enemy.stun_immunity_timer = 0.0
+	var immunity := enemy.stun_immunity_timer
+	enemy.stun_immunity_timer = 0.0
+	enemy.apply_stun(_rule.data.shell_flinch)
+	enemy.stun_immunity_timer = immunity
 
 
 func _put_on_shell() -> void:
@@ -119,6 +121,8 @@ func _put_on_shell() -> void:
 func _on_shell_broken() -> void:
 	_shell.tear()
 	_shell = null
+	if not _rule.is_lit():
+		_flinch()
 
 
 ## Called by the rule when the whole map lights up.

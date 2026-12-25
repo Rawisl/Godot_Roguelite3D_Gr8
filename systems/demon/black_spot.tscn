@@ -1,17 +1,14 @@
 [gd_scene format=3 uid="uid://beg2ibddl265x"]
 
-[ext_resource type="Material" path="res://art/materials/demon_spot.tres" id="1"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lamp_flame.tres" id="1"]
 
-[sub_resource type="CylinderMesh" id="Spot"]
-material = ExtResource("1")
-top_radius = 0.55
-bottom_radius = 0.65
-height = 0.03
-radial_segments = 12
-rings = 1
+[sub_resource type="QuadMesh" id="Flame"]
+size = Vector2(1.1, 1.32)
+center_offset = Vector3(0, 0.66, 0)
 
-[node name="BlackSpot" type="Node3D"]
+[node name="SoulFlame" type="Node3D" unique_id=1636576531]
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=625732407]
+material_override = ExtResource("1")
 cast_shadow = 0
-mesh = SubResource("Spot")
+mesh = SubResource("Flame")

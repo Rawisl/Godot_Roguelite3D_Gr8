@@ -13,22 +13,23 @@ extends Resource
 @export_group("Dark shell")
 ## Damage the shell of a demon takes, as a share of its max HP.
 @export var shell_share: float = 0.3
-## Game seconds a demon stands still when the light of a lamp burns its shell off.
-@export var shell_flinch: float = 0.4
+## Game seconds a demon stands still when its shell breaks, worn through or burnt off.
+@export var shell_flinch: float = 0.5
 
 @export_group("Soul lamps")
 ## Metres a full lamp lights around itself, and the little flame of one without fire. Between them the light follows
 ## the fire left. Only a fed lamp burns shells off.
 @export var lamp_light: float = 24.0
-@export var lamp_rest: float = 2.0
+## The foot of a lamp is 1.2 m wide and the edge of a light fades over more than a metre: 3 leaves 1 m lit round it.
+@export var lamp_rest: float = 3.0
 ## How the light grows with the fire: 1 is in step with it, less grows fast at first. The lanes are 15 m and more from a
 ## lamp, so that a few spots already have to reach them.
 @export var lamp_growth: float = 0.5
-## Black spots the commander can carry, and the game seconds a lamp burns on one.
-@export var carry_most: int = 10
-@export var spot_burn: float = 3.0
+## Soul flames of dead demons the commander can carry, and the game seconds a lamp burns on one.
+@export var carry_most: int = 15
+@export var spot_burn: float = 4.0
 ## Game seconds of fire a lamp holds, and those left from which on its flame falters.
-@export var lamp_most: float = 30.0
+@export var lamp_most: float = 32.0
 @export var lamp_low: float = 5.0
 ## Game seconds the light of a full lamp takes to draw in when its fire goes all at once. It burns no shells meanwhile.
 @export var lamp_fade: float = 1.5
@@ -47,5 +48,8 @@ extends Resource
 ## lamp with less fire does less, in step with the fire.
 @export var burst_share: float = 0.35
 @export var burst_boss_share: float = 0.03
-## Game seconds the burst of a full lamp stuns; bosses are not stunned.
-@export var burst_stun: float = 1.5
+## Part of that which burns off over burst_burn_seconds instead of at once.
+@export_range(0.0, 1.0) var burst_burn_part: float = 0.4
+@export var burst_burn_seconds: float = 3.0
+## Game seconds any burst stuns; bosses are not stunned.
+@export var burst_stun: float = 2.0
