@@ -293,17 +293,16 @@ func test_skill_picker() -> void:
 	_panel.refresh()
 	assert_true(not _panel.slot_option.disabled, "test_d6b_slot_option_enabled_for_slotted_card")
 	_reset_skills(runner, service)
-	for i in 3:
-		_panel.add_skill(&"vortex_pull", 1)
-	assert_true(runner.state.get_level(&"vortex_pull") == 3 and not runner.is_high_tier(&"vortex_pull"),
-		"test_d9_three_adds_reach_the_low_tier_top_level")
+	_panel.add_skill(&"vortex_pull", 1)
+	assert_true(runner.state.get_level(&"vortex_pull") == 1 and not runner.is_high_tier(&"vortex_pull"),
+		"test_d9_one_add_gives_the_low_tier")
 	_panel.add_skill(&"vortex_pull", 1)
 	assert_true(runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 1
-		and runner.state.active[1] == &"vortex_pull", "test_d9b_one_more_add_moves_to_the_high_tier_at_level_1")
+		and runner.state.active[1] == &"vortex_pull", "test_d9b_one_more_add_moves_to_the_high_tier")
 	for i in 3:
 		_panel.add_skill(&"vortex_pull", 1)
-	assert_true(runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 3,
-		"test_d9c_the_high_tier_stops_at_its_top_level")
+	assert_true(runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 1,
+		"test_d9c_more_adds_change_nothing")
 	_panel.add_skill(&"whirlwind", 1)
 	_panel.add_skill(&"vortex_pull", 1)
 	assert_true(not runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 1,

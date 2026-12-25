@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tests/cheat_main.tscn" id="1_cheat"]
+[ext_resource type="Script" path="res://tests/test_boss_entrance_runner.gd" id="2_test"]
+
+[node name="Main" instance=ExtResource("1_cheat")]
+
+[node name="BossEntranceRunner" type="Node" parent="."]
+script = ExtResource("2_test")

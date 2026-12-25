@@ -181,7 +181,7 @@ func test_wave_gold_paid_at_clear() -> void:
 	assert_true(_gold.gold == start, "A listener of enemy_died pays nothing: the unit pays itself")
 	var expected: float = 0.0
 	for e in _spawned:
-		expected += GameConfig.wave_rewards.get_kill_gold(e.data.gold_reward, e.spawn_wave, e.hit_by_commander)
+		expected += GameConfig.wave_rewards.get_kill_gold(e.data.gold_reward, e.spawn_wave, e.hit_by_commander) * e.reward_scale.x
 	_kill(_spawned)
 	var paid: int = _gold.gold - start
 	assert_true(paid == WaveRewardTable.floor_gold(expected * 1.15), "Kill gold with the gold bonus is paid the frame the units die")

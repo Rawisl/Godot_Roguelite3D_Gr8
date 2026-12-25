@@ -16,7 +16,7 @@ Sheet trong `balance.xlsx` (`generate.py` không đọc các sheet này):
 | `target_roster` | Quân của từng khối 5 wave và wave quân mới ra lần đầu |
 | `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
 | `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave; `dmg_tune` nhân vào damage boss sau khi đã hạ theo trần (thiếu thì là 1) |
-| `target_skills` | Mỗi rank C, B, A, S một dòng: `cooldown` của skill chủ động giữ ở rank đó, `dps` ở cấp 1, cỡ vùng đánh `radius` (hoặc `width`, `range` cho vệt chém) |
+| `target_skills` | Mỗi rank C, B, A, S một dòng: `cooldown` của skill chủ động giữ ở rank đó, `dps`, cỡ vùng đánh `radius` (hoặc `width`, `range` cho vệt chém) |
 
 Khóa chính trong `targets`:
 
@@ -51,7 +51,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Máu boss: `boss_hp_scale` sao cho người chơi trung bình hạ boss trong `boss_avg_seconds`, nhân `hp_tune` của wave đó trong `target_boss` và cỡ của boss (giáp + lõi so với Bulwark; Rết 0.9). `check_targets.py` dời khoảng `boss_seconds_min/max` theo cùng hệ số.
 - Damage boss: `boss_dmg_scale` hạ đòn mạnh nhất của boss (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho 4 boss đầu (wave 5-20). Sau đó nhân `dmg_tune` của wave trong `target_boss` (hiện 0.9 cho mọi boss). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
 - Wave boss: không dùng `budget`, chỉ có boss và `GameConfig.boss_escort_count` (4) quân hộ tống, mỗi loại một con theo vòng, loại mới trước. Trong game cả 4 ra cùng lúc (không chia nhóm, không giãn theo `spawn_duration`) và boss ra ngay sau con cuối; wave boss sinh ngẫu nhiên sau wave 30 cũng cắt còn 4.
-- Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`), không theo cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (cấp 2 ×`skill_growth_level2`, cấp 3 ×`skill_growth_level3`, sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh mọi cấp bằng cỡ của rank. Chấn Địa rank B dùng chung dòng `damage` với bản C cho cú đập, `wave_damage` của shockwave bù phần còn lại (`SHARED_KEYS` trong `skill_model.py`). Thiêu đốt của Bom lửa rank B (`burn_damage` trong `burn_duration` giây mỗi nhịp cháy) là phần cộng thêm, không tính vào dps chuẩn. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
+- Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`). Trong run mỗi skill chủ động và bị động chỉ có một cấp, nên mỗi khóa trong sheet `skills` có một dòng (cấp 1); thẻ chỉ số vẫn ba cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh bằng cỡ của rank. Chấn Địa rank B dùng chung dòng `damage` với bản C cho cú đập, `wave_damage` của shockwave bù phần còn lại (`SHARED_KEYS` trong `skill_model.py`). Thiêu đốt của Bom lửa rank B (`burn_damage` trong `burn_duration` giây mỗi nhịp cháy) là phần cộng thêm, không tính vào dps chuẩn. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
 
 ### Trong game, ngoài `model.py` (wave 1-30)
@@ -95,16 +95,18 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
 & $godot --headless --path . res://tests/wave_bot.tscn -- --seed=1 --waves=30 --out="$env:TEMP\wave_bot.jsonl"
 ```
 
-Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--out=PATH`. Bỏ `--headless` để xem bot chơi. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
+Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave|dark_point`, `--out=PATH`. Bỏ `--headless` để xem bot chơi: bấm sang cửa sổ khác thì bot vẫn chạy, bấm Esc để dừng. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
 
 Bot chơi thế nào:
 - Chọn mục tiêu theo thứ tự: boss đang nhắm thành hoặc tower, quân sát thành (12 m), quân đã vượt qua chỉ huy trong 35 m quanh thành, boss đang nhắm chỉ huy, quân gần nhất. Đi tới điểm gần nhất trên hitbox, đi theo navmesh.
 - Né đòn có telegraph (vòng nổ, vòng dậm, nhát chém), 0.2 s trước đòn.
-- Mua thẻ mỗi 2 s game: thẻ bị động trước, rồi thẻ chủ động cho tới khi đủ ô, rồi thẻ nâng tower, cuối cùng thẻ chỉ số. Khi ô chủ động đầy và bàn có thẻ chủ động hạng cao hơn, chỉ mua thẻ bị động và giữ gold để swap. Reroll khi bàn không có thẻ nào đáng mua dù đủ tiền.
+- Mua thẻ mỗi 2 s game: thẻ bị động trước, rồi thẻ chủ động cho tới khi đủ ô, rồi thẻ nâng tower, cuối cùng thẻ chỉ số. Skill chỉ có một cấp và skill đang giữ không ra lại, nên khi đủ ô (chủ động hoặc bị động) bot thay skill hạng thấp nhất của nhóm đó bằng thẻ hạng cao hơn trên bàn. Trong lúc chờ đủ gold để thay, bot chỉ mua thẻ bị động còn ô trống. Reroll khi bàn không có thẻ nào đáng mua dù đủ tiền.
 - Giữ đủ 3 bình máu, uống khi máu dưới 40%. Thành dưới 50% thì về sửa khẩn cấp; trong thành mà thành dưới 60% thì mua sửa toàn bộ.
 - Luôn gọi wave sớm khi nút hiện.
 
-Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu, hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
+Chế độ chơi (`--game-mode`, mặc định `endless`) quyết định luật, wave và map: `campaign`, `endless`, `nightmare` ở map thành trì, `cave` ở map hang băng, `dark_point` ở map Điểm hắc ám. Campaign, nightmare, cave và dark_point dừng ở wave 30 dù `--waves` lớn hơn, không đánh boss ẩn sau đó; endless chơi tiếp. Bot không vào Hazard Trial và không chơi thử thách sinh tồn sau campaign. Ở dark_point bot vẫn đánh quân đứng trong tối và không hiến máu ở bệ tế sống. Tên chế độ sai thì bot thoát với mã 2. Dòng kết quả ghi chế độ ở cột `game_mode` (cột `mode` là cách đánh, `afk` hay `frontline`). Wave treo thì log in danh sách quân còn trên map (`[bot] HANG`).
+
+Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu (trừ campaign, vẫn mất phần máu mà chế độ quy định), hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
 
 Chạy nhiều seed và xuất báo cáo: `tests/run_balance_report.ps1` (mục 9). `tests/run_wave_bot.ps1` là bộ chạy cũ, cố định một tổ hợp soak, AFK và Frontline 15 wave; không dùng cho báo cáo theo wave. Mỗi tiến trình Godot chiếm khoảng một nhân CPU.
 
@@ -177,6 +179,12 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
    ```
 
    20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
+   `-GameModes` chọn chế độ: một tên, nhiều tên cách nhau dấu phẩy, hoặc `all`. Chạy nhiều chế độ thì mỗi chế độ có thư mục riêng trong `-Out` (`campaign`, `cave`, `dark_point`, `endless`, `nightmare`), mỗi thư mục một báo cáo; `-Runs` là số run của từng chế độ. Vạch mục tiêu của model chỉ vẽ cho endless vì model tính theo số của chế độ này. `-Players` chỉ lấy run người chơi cùng chế độ.
+
+   ```powershell
+   .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -GameModes all -Parallel 8 -Out "$env:TEMP\balance_report"
+   ```
+
 5. Nếu cần đo nhóm quái: `.\tests\run_group_bot.ps1` (mục 5).
 6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), rồi xuất lại báo cáo mà không chạy lại bot:
 

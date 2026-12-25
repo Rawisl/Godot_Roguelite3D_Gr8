@@ -372,13 +372,13 @@ transform = Transform3D(0.78270555, 0, 1.2285162, 0, 1.47, 0, -1.7969341, 0, 0.5
 material_override = ExtResource("stone")
 
 [node name="LeftScree" parent="EnemyCave" unique_id=378639556 instance=ExtResource("mid8")]
-transform = Transform3D(0.87933606, 0, -0.32555628, 0, 1.22, 0, 0.30276734, 0, 0.94552267, -3.12, 0, 1.45)
+transform = Transform3D(0.87933606, 0, -0.32555628, 0, 1.22, 0, 0.30276734, 0, 0.94552267, -5.521254, 0, 0.754313)
 
 [node name="Stone_mid_008" parent="EnemyCave/LeftScree" index="0" unique_id=533752841]
 material_override = ExtResource("stone")
 
 [node name="RightScree" parent="EnemyCave" unique_id=1830906169 instance=ExtResource("mid5")]
-transform = Transform3D(0.48597348, 0, 0.8972598, 0, 1.06, 0, -1.0422715, 0, 0.4183598, 3.26, 0, 1.85)
+transform = Transform3D(0.48597348, 0, 0.8972598, 0, 1.06, 0, -1.0422715, 0, 0.4183598, 5.676459, 0, 0.072157)
 
 [node name="Stone_mid_005" parent="EnemyCave/RightScree" index="0" unique_id=1970464947]
 material_override = ExtResource("stone")
@@ -525,7 +525,7 @@ transform = Transform3D(-0.6886105, 0, 1.8254058, 0, 1.5458, 0, -1.7280508, 0, -
 material_override = SubResource("StandardMaterial3D_grass")
 
 [node name="Patch05" type="Node3D" parent="RiverMeadows" unique_id=912255109]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.875, 0, -34.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.276924, 0, -32.75)
 
 [node name="Shrub" parent="RiverMeadows/Patch05" unique_id=1193566764 instance=ExtResource("bush13")]
 transform = Transform3D(-0.66920674, 0, -0.1206744, 0, 0.4964, 0, 0.1206744, 0, -0.66920674, 0, -0.03, 0)
@@ -540,7 +540,7 @@ transform = Transform3D(0.22128388, 0, -0.45221463, 0, 0.3876, 0, 0.3182251, 0, 
 material_override = ExtResource("stone")
 
 [node name="Patch06" type="Node3D" parent="RiverMeadows" unique_id=1076461025]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.975, 0, -29.74)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.475, 0, -29.74)
 
 [node name="Shrub" parent="RiverMeadows/Patch06" unique_id=488831487 instance=ExtResource("bush3")]
 transform = Transform3D(0.93011457, 0, -0.5872707, 0, 0.803, 0, 0.5872707, 0, 0.93011457, 0, -0.03, 0)
@@ -729,7 +729,7 @@ transform = Transform3D(-1.8548735, 0, -0.6676493, 0, 1.6284, 0, 0.6320414, 0, -
 material_override = SubResource("StandardMaterial3D_grass")
 
 [node name="Patch17" type="Node3D" parent="RiverMeadows" unique_id=1409227820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.425, 0, 33.43)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.513088, 0, 35.622405)
 
 [node name="Shrub" parent="RiverMeadows/Patch17" unique_id=1209890015 instance=ExtResource("bush5")]
 transform = Transform3D(0.7066974, 0, 0.6198216, 0, 0.6862, 0, -0.6198216, 0, 0.7066974, 0, -0.03, 0)
@@ -744,7 +744,7 @@ transform = Transform3D(0.4297629, 0, 0.4547046, 0, 0.5358, 0, -0.3199773, 0, 0.
 material_override = ExtResource("stone")
 
 [node name="Patch18" type="Node3D" parent="RiverMeadows" unique_id=70382253]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.6, 0, 30.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.85, 0, 30.35)
 
 [node name="Shrub" parent="RiverMeadows/Patch18" unique_id=1102200903 instance=ExtResource("bush10")]
 transform = Transform3D(-1.1997203, 0, 0.025909308, 0, 0.876, 0, -0.025909308, 0, -1.1997203, 0, -0.03, 0)
@@ -902,7 +902,7 @@ material_override = ExtResource("stone")
 mesh = ExtResource("abandoned_relics")
 
 [node name="GateRepairs" type="MeshInstance3D" parent="Dressing" unique_id=839547162 groups=["occluder"]]
-transform = Transform3D(0.4695155, 0, -0.88292426, 0, 1, 0, 0.88292426, 0, 0.4695155, -11.526562, 0, -14.5369625)
+transform = Transform3D(0.4695155, 0, -0.88292426, 0, 1, 0, 0.88292426, 0, 0.4695155, -11.526562, 0, -15.7369625)
 mesh = ExtResource("gate_repairs")
 
 [node name="Body" type="StaticBody3D" parent="Dressing/GateRepairs" unique_id=826931832 groups=["nav_source"]]
@@ -940,11 +940,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.42, 1.53)
 shape = SubResource("Box_TimberAndSacks")
 
 [node name="NorthHouse" type="MeshInstance3D" parent="Dressing" unique_id=1129893130 groups=["occluder"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -16.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -19.1)
 mesh = ExtResource("north_home")
 
 [node name="SouthHouse" type="MeshInstance3D" parent="Dressing" unique_id=1122964193 groups=["occluder"]]
-transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, -2, 0, 17.7)
+transform = Transform3D(-1, 0, -3.2584137e-07, 0, 1, 0, 3.2584137e-07, 0, -1, -2, 0, 19.9)
 mesh = ExtResource("south_home")
 
 [node name="OldWallNorth" type="MeshInstance3D" parent="Dressing" unique_id=51366642 groups=["occluder"]]
@@ -1123,7 +1123,7 @@ transform = Transform3D(-1.6249402, 0, -0.29168642, 0, 1.25, 0, 0.28647774, 0, -
 material_override = SubResource("StandardMaterial3D_grass")
 
 [node name="Pocket07" type="Node3D" parent="Dressing" unique_id=81312566]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.425, 0, -19.275)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.441617, 0, -20.796903)
 
 [node name="Bush" parent="Dressing/Pocket07" unique_id=2029141888 instance=ExtResource("bush8")]
 transform = Transform3D(-0.3370917, 0, -0.64751, 0, 0.6059, 0, 0.64751, 0, -0.3370917, 0, -0.09, 0)
@@ -1138,7 +1138,7 @@ transform = Transform3D(0.098965235, 0, -0.58658314, 0, 0.511, 0, 0.48643482, 0,
 material_override = ExtResource("stone")
 
 [node name="Pocket08" type="Node3D" parent="Dressing" unique_id=98233265]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.8, 0, -22.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.023263, 0, -24.230665)
 
 [node name="Bush" parent="Dressing/Pocket08" unique_id=403645653 instance=ExtResource("bush10")]
 transform = Transform3D(0.98666495, 0, 0.35915482, 0, 0.8715, 0, -0.35915482, 0, 0.98666495, 0, -0.09, 0)
@@ -1318,7 +1318,7 @@ transform = Transform3D(-0.42091122, 0, -0.37555188, 0, 0.539, 0, 0.3114333, 0, 
 material_override = ExtResource("stone")
 
 [node name="Pocket18" type="Node3D" parent="Dressing" unique_id=1747859908]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.8, 0, 22.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.55, 0, 24.415063)
 
 [node name="Bush" parent="Dressing/Pocket18" unique_id=1632575604 instance=ExtResource("bush10")]
 transform = Transform3D(0.70711577, 0, -0.70709777, 0, 0.83, 0, 0.70709777, 0, 0.70711577, 0, -0.09, 0)
@@ -1354,7 +1354,7 @@ transform = Transform3D(-0.38299093, 0, 0.5220259, 0, 0.595, 0, -0.43289948, 0, 
 material_override = ExtResource("stone")
 
 [node name="Pocket20" type="Node3D" parent="Dressing" unique_id=175710946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.75, 0, 18.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.984633, 0, 20.297759)
 
 [node name="Bush" parent="Dressing/Pocket20" unique_id=1272544744 instance=ExtResource("bush13")]
 transform = Transform3D(-0.41136318, 0, -0.49028593, 0, 0.5312, 0, 0.49028593, 0, -0.41136318, 0, -0.09, 0)
@@ -1519,25 +1519,25 @@ transform = Transform3D(0.18640055, 0, 0.19994353, 0, 0.174, 0, -0.22215946, 0, 
 material_override = ExtResource("stone")
 
 [node name="LooseStone07" parent="Dressing" unique_id=1425605101 instance=ExtResource("mid5")]
-transform = Transform3D(-0.23418672, 0, 0.2340979, 0, 0.21, 0, -0.26010877, 0, -0.21076806, 0.8, -0.05, 13.125)
+transform = Transform3D(-0.23418672, 0, 0.2340979, 0, 0.21, 0, -0.26010877, 0, -0.21076806, 0.601777, -0.05, 13.951296)
 
 [node name="Stone_mid_005" parent="Dressing/LooseStone07" index="0" unique_id=1970464947]
 material_override = ExtResource("stone")
 
 [node name="LooseStone08" parent="Dressing" unique_id=1496162449 instance=ExtResource("mid8")]
-transform = Transform3D(-0.32332566, 0, -0.19627535, 0, 0.234, 0, 0.21808371, 0, -0.29099312, 3.05, -0.05, -13.2)
+transform = Transform3D(-0.32332566, 0, -0.19627535, 0, 0.234, 0, 0.21808371, 0, -0.29099312, 1.282233, -0.05, -14.967767)
 
 [node name="Stone_mid_008" parent="Dressing/LooseStone08" index="0" unique_id=533752841]
 material_override = ExtResource("stone")
 
 [node name="LooseStone09" parent="Dressing" unique_id=1014679199 instance=ExtResource("mid1")]
-transform = Transform3D(0.10959853, 0, -0.20222613, 0, 0.15, 0, 0.22469571, 0, 0.098638676, 6.5, -0.05, 13.05)
+transform = Transform3D(0.10959853, 0, -0.20222613, 0, 0.15, 0, 0.22469571, 0, 0.098638676, 7.743722, -0.05, 10.047392)
 
 [node name="Stone_mid_001" parent="Dressing/LooseStone09" index="0" unique_id=360331421]
 material_override = ExtResource("stone")
 
 [node name="LooseStone10" parent="Dressing" unique_id=1400036563 instance=ExtResource("mid3")]
-transform = Transform3D(0.3138445, 0, 0.09178955, 0, 0.198, 0, -0.1019884, 0, 0.28246003, 12.2, -0.05, -13.8)
+transform = Transform3D(0.3138445, 0, 0.09178955, 0, 0.198, 0, -0.1019884, 0, 0.28246003, 12.907107, -0.05, -13.092893)
 
 [node name="Stone_mid_003" parent="Dressing/LooseStone10" index="0" unique_id=1110570570]
 material_override = ExtResource("stone")
@@ -1573,7 +1573,7 @@ transform = Transform3D(0.12362749, 0, 0.27537096, 0, 0.198, 0, -0.30596775, 0, 
 material_override = ExtResource("stone")
 
 [node name="LooseStone16" parent="Dressing" unique_id=329034190 instance=ExtResource("mid8")]
-transform = Transform3D(-0.25114825, 0, 0.13049862, 0, 0.174, 0, -0.14499845, 0, -0.22603343, 34.1, -0.05, -7.5)
+transform = Transform3D(-0.25114825, 0, 0.13049862, 0, 0.174, 0, -0.14499845, 0, -0.22603343, 33.653801, -0.05, -7.684822)
 
 [node name="Stone_mid_008" parent="Dressing/LooseStone16" index="0" unique_id=533752841]
 material_override = ExtResource("stone")
@@ -1585,13 +1585,13 @@ transform = Transform3D(-0.21547154, 0, -0.2482304, 0, 0.21, 0, 0.27581155, 0, -
 material_override = ExtResource("stone")
 
 [node name="LooseStone18" parent="Dressing" unique_id=1466760014 instance=ExtResource("mid3")]
-transform = Transform3D(0.27090722, 0, -0.25249654, 0, 0.234, 0, 0.2805517, 0, 0.24381652, 39.35, -0.05, -5.1)
+transform = Transform3D(0.27090722, 0, -0.25249654, 0, 0.234, 0, 0.2805517, 0, 0.24381652, 39.708948, -0.05, -7.826473)
 
 [node name="Stone_mid_003" parent="Dressing/LooseStone18" index="0" unique_id=1110570570]
 material_override = ExtResource("stone")
 
 [node name="LooseStone19" parent="Dressing" unique_id=1816952075 instance=ExtResource("mid5")]
-transform = Transform3D(0.20225696, 0, 0.13224831, 0, 0.15, 0, -0.14694257, 0, 0.18203126, 39.95, -0.05, 5.25)
+transform = Transform3D(0.20225696, 0, 0.13224831, 0, 0.15, 0, -0.14694257, 0, 0.18203126, 40.863142, -0.05, 6.44003)
 
 [node name="Stone_mid_005" parent="Dressing/LooseStone19" index="0" unique_id=1970464947]
 material_override = ExtResource("stone")
@@ -1612,32 +1612,32 @@ mesh = ExtResource("fallen_bones")
 transform = Transform3D(0.52351475, -0.73207396, -2.2981007e-07, 0, 2.825248e-07, -0.9, 0.73207396, 0.52351475, 1.6433991e-07, -11.2, 0.079, -8.96)
 
 [node name="SouthSkull" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=476141562]
-transform = Transform3D(-0.068913646, -0.18428652, 0.3823472, -0.24011502, 0.3363384, 0.11883293, -0.34999385, -0.19446066, -0.15680993, 5.6, 0.18, 12.6)
+transform = Transform3D(-0.068913646, -0.18428652, 0.3823472, -0.24011502, 0.3363384, 0.11883293, -0.34999385, -0.19446066, -0.15680993, 6.939393, 0.18, 9.366422)
 material_override = SubResource("StandardMaterial3D_fallen_bones")
 mesh = ExtResource("fallen_skull")
 
 [node name="SouthBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=2004839110]
-transform = Transform3D(0.006693628, -0.20674995, -0.58447385, 0, 0.5845079, -0.206762, 0.6199639, 0.0022322387, 0.0063104494, 6.11, 0.049, 12.18)
+transform = Transform3D(0.006693628, -0.20674995, -0.58447385, 0, 0.5845079, -0.206762, 0.6199639, 0.0022322387, 0.0063104494, 7.449393, 0.049, 8.946422)
 material_override = SubResource("StandardMaterial3D_fallen_bones")
 mesh = ExtResource("fallen_bones")
 
 [node name="SouthLooseBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=1974587952]
-transform = Transform3D(0.4366702, 0.0977761, -0.19964705, 0.008646285, 0.43225667, 0.2306067, 0.22213589, -0.2090312, 0.38348612, 5.85, 0.034, 12.08)
+transform = Transform3D(0.4366702, 0.0977761, -0.19964705, 0.008646285, 0.43225667, 0.2306067, 0.22213589, -0.2090312, 0.38348612, 7.189393, 0.034, 8.846422)
 material_override = SubResource("StandardMaterial3D_fallen_bones")
 mesh = ExtResource("fallen_bones")
 
 [node name="CaveSkull" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=521634919]
-transform = Transform3D(0.24583024, -0.10168956, 0.36294177, -0.13826449, 0.37877727, 0.19977665, -0.35064286, -0.22065133, 0.17567745, 30.4, 0.19, -5.7)
+transform = Transform3D(0.24583024, -0.10168956, 0.36294177, -0.13826449, 0.37877727, 0.19977665, -0.35064286, -0.22065133, 0.17567745, 29.443291, 0.19, -8.009699)
 material_override = SubResource("StandardMaterial3D_fallen_bones")
 mesh = ExtResource("fallen_skull")
 
 [node name="CaveBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=1470632508]
-transform = Transform3D(0.52046067, 0.14250274, 0.18361272, 0, 0.45029557, -0.3494766, -0.23242345, 0.3191032, 0.4111599, 30.81, 0.053, -5.97)
+transform = Transform3D(0.52046067, 0.14250274, 0.18361272, 0, 0.45029557, -0.3494766, -0.23242345, 0.3191032, 0.4111599, 29.853291, 0.053, -8.279699)
 material_override = SubResource("StandardMaterial3D_fallen_bones")
 mesh = ExtResource("fallen_bones")
 
 [node name="CaveAxe" parent="Dressing/BattlefieldDebris" unique_id=469755220 instance=ExtResource("fallen_axe")]
-transform = Transform3D(0.42250928, 0.7719365, 2.4232358e-07, 0, 2.7624648e-07, -0.88, -0.7719365, 0.42250928, 1.3263262e-07, 31.35, 0.103, -5.61)
+transform = Transform3D(0.42250928, 0.7719365, 2.4232358e-07, 0, 2.7624648e-07, -0.88, -0.7719365, 0.42250928, 1.3263262e-07, 30.393291, 0.103, -7.919699)
 
 [node name="Center" type="Marker3D" parent="." unique_id=1428782437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.85, 0, 0)

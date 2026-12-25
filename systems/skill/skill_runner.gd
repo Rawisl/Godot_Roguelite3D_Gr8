@@ -313,7 +313,7 @@ func tier_value(data: SkillData, key: StringName, level: int) -> float:
 	return boosted(data).get_tier_value(key, level, is_high_tier(data.id))
 
 
-## The card of a skill at the tier it is held at: the low tier of its pair, the high one after a rank up.
+## The card of a skill at the tier it is held at: the low or the high tier of its pair.
 func held_card(skill_id: StringName) -> StringName:
 	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
 	var data := _find(skill_id)

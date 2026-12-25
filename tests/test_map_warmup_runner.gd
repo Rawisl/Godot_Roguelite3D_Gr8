@@ -1,0 +1,135 @@
+extends Node3D
+## Checks ShaderWarmupList.map_files: a map's own shaders stay out of the boot and are drawn when a run
+## opens on that map, once a launch each. A shader added under res://levels/ has to be named by the maps
+## that draw it, or listed in SHARED here, so a new map never makes the boot longer unnoticed.
+
+const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
+## Under res://levels/, yet drawn whatever the map: the spawn circles, the comics of the menu and the
+## bosses' armour breaks and entrances.
+const SHARED: Array[String] = [
+	"res://levels/arena/spawn_circle/", "res://levels/comic_filter.gdshader", "res://levels/cave/enemies/fx/break_",
+]
+
+var passes := 0
+var fails := 0
+
+
+func _ready() -> void:
+	print("\n=== MAP WARMUP ===")
+	_test_lists()
+	_test_every_level_shader()
+	_test_menu_materials()
+	_test_menu_room_kinds()
+	_test_map_of()
+	await _test_warm_map()
+	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func _check(ok: bool, text: String) -> void:
+	passes += int(ok)
+	fails += int(not ok)
+	print("  [%s] %s" % ["PASS" if ok else "FAIL", text])
+
+
+func _files_of(list: ShaderWarmupList) -> Array:
+	return Array(list._listed_files()[1]).filter(func(path: String) -> bool:
+		return not list.skips(path) and not list.defers(path))
+
+
+func _test_lists() -> void:
+	var single := {}
+	for map in WEB_LIST.map_files:
+		var files := Array(WEB_LIST.map_list(map).shader_files)
+		for start in WEB_LIST.map_files[map]:
+			_check(files.any(func(path: String) -> bool: return path.begins_with(start)), "%s: %s names a file" % [map, start])
+		for path: String in files:
+			single[path] = true
+	for list: ShaderWarmupList in [WEB_LIST.shared_list(), WEB_LIST.boot_list(), WEB_LIST.menu_list(), WEB_LIST.card_list()]:
+		var leaked := _files_of(list).filter(func(path: String) -> bool: return single.has(path))
+		_check(leaked.is_empty(), "no file of a single map is drawn before one is picked %s" % [leaked])
+
+
+func _test_every_level_shader() -> void:
+	var loose := ShaderWarmup._files_in("res://levels", ["gdshader"]).filter(func(path: String) -> bool:
+		return not WEB_LIST.skips(path) and not ShaderWarmupList._matches(path, WEB_LIST._single_paths()) \
+				and not ShaderWarmupList._matches(path, PackedStringArray(SHARED)))
+	_check(loose.is_empty(), "every shader of a level belongs to a map, or is shared %s" % [loose])
+
+
+## A shader left to the menu is still compiled in the boot when a material of it stays in the boot list.
+func _test_menu_materials() -> void:
+	var menu := {}
+	for path: String in WEB_LIST.menu_list().shader_files:
+		if path.ends_with(".gdshader"):
+			menu[path] = true
+	var leaked: Array[String] = []
+	for path: String in _files_of(WEB_LIST.boot_list()):
+		var material := load(path) as ShaderMaterial
+		if material != null and material.shader != null and menu.has(material.shader.resource_path):
+			leaked.append(path)
+	_check(leaked.is_empty(), "no material of a shader left to the menu stays in the boot %s" % [leaked])
+
+
+## The menu room's plain lit materials share one shader: each more would hold the web boot for seconds.
+func _test_menu_room_kinds() -> void:
+	var room := (load(ScreenManager.MENU_ROOM_SCENE) as PackedScene).instantiate()
+	add_child(room)
+	var kinds := {}
+	for node in room.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var material := mi.get_active_material(i) as StandardMaterial3D
+			if material != null and material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+				kinds[[material.emission_enabled, material.cull_mode, material.uv1_triplanar, material.transparency]] = true
+	_check(kinds.size() == 2, "the menu room draws two kinds of plain lit material, its boards and the rest: %s" % [kinds.keys()])
+	room.queue_free()
+
+
+func _test_map_of() -> void:
+	var known := true
+	for path: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE,
+			RunLoader.DARK_POINT_SCENE]:
+		known = known and WEB_LIST.map_files.has(RunLoader.map_of(path))
+	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.DARK_POINT_SCENE) == &"dark_point" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
+			"every run scene has its map")
+
+
+func _test_warm_map() -> void:
+	var scene := Node3D.new()
+	var camera := Camera3D.new()
+	scene.add_child(camera)
+	get_tree().root.add_child.call_deferred(scene)
+	await scene.ready
+	camera.make_current()
+	var was_scene := get_tree().current_scene
+	var was_on: bool = ScreenManager.warm_shaders_on_first_run
+	var was_warmed: Dictionary = ScreenManager._warmed_maps
+	get_tree().current_scene = scene
+	ScreenManager.warm_shaders_on_first_run = true
+	ScreenManager._warmed_maps = {}
+	var drawn: Array[ShaderWarmup] = []
+	var roots: Array = []
+	var lists: Array[ShaderWarmupList] = []
+	scene.child_entered_tree.connect(func(node: Node) -> void:
+		if node is ShaderWarmup:
+			drawn.append(node)
+			roots.append((node as ShaderWarmup).live_root)
+			lists.append((node as ShaderWarmup).list))
+	await ScreenManager._warm_map("res://ui/screens/main_menu.tscn", false)
+	_check(drawn.is_empty(), "a screen that is no run draws no map")
+	await ScreenManager._warm_map(RunLoader.RUN_SCENE, true)
+	_check(lists.size() == 1 and lists[0].shader_files == WEB_LIST.map_list(&"arena").shader_files and roots[0] == null,
+			"the first run draws its own map only")
+	await ScreenManager._warm_map(RunLoader.CAVE_SCENE, false)
+	_check(lists.size() == 2 and lists[1].shader_files == WEB_LIST.map_list(&"cave").shader_files and roots[1] == scene,
+			"the other map is drawn when it is opened, with what waits in its run")
+	await ScreenManager._warm_map(RunLoader.CAVE_SCENE, false)
+	await ScreenManager._warm_map(RunLoader.TRAINING_SCENE, false)
+	_check(lists.size() == 2, "a map drawn before is not drawn again")
+	get_tree().current_scene = was_scene
+	ScreenManager.warm_shaders_on_first_run = was_on
+	ScreenManager._warmed_maps = was_warmed
+	scene.queue_free()

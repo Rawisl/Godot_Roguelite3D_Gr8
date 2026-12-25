@@ -16,7 +16,7 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"max_stacks": PackedFloat32Array(5, 5, 5),
-&"speed_per_stack": PackedFloat32Array(0.05, 0.06, 0.08),
-&"streak_gap": PackedFloat32Array(2, 2, 2)
+&"max_stacks": PackedFloat32Array(5),
+&"speed_per_stack": PackedFloat32Array(0.06),
+&"streak_gap": PackedFloat32Array(2)
 })

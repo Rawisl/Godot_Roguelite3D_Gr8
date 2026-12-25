@@ -89,8 +89,8 @@ func test_get_value() -> void:
 		"the high tier reads the _high row")
 	assert_true(is_equal_approx(sample.get_tier_value(&"radius", 1, true), 4.0), "a key with no _high row is the same on both tiers")
 	var d := _make_skill(&"bad", SkillData.Kind.PASSIVE)
-	d.values = {&"x": PackedFloat32Array([1.0])}
-	assert_true(d.validate().size() == 1, "validate flags wrong value count")
+	d.values = {&"x": PackedFloat32Array([1.0, 2.0, 3.0])}
+	assert_true(d.validate().size() == 1, "validate flags a skill with more than its one level of values")
 	# Passive and stat numbers live in the stat card table, not in SkillData.
 	for card: SkillData in [SHARPNESS, VITALITY, ARMORED, LIFESTEAL, MASTERY]:
 		assert_true(not card.values.is_empty() and card.validate().is_empty(), "%s has valid balance values" % card.id)
@@ -111,12 +111,8 @@ func test_take_same_skill() -> void:
 	var s := RunSkillState.new()
 	var r := s.take(WHIRLWIND)
 	assert_true(r == {"slot_kind": &"ACTIVE", "slot_index": 0, "new_level": 1}, "first take -> ACTIVE slot 0 lv1: %s" % r)
-	r = s.take(WHIRLWIND)
-	assert_true(r.get("new_level") == 2 and r.get("slot_index") == 0, "second take levels up, same slot")
-	r = s.take(WHIRLWIND)
-	assert_true(r.get("new_level") == 3, "third take -> lv3")
-	assert_true(s.take(WHIRLWIND).is_empty(), "fourth take refused")
-	assert_true(s.is_maxed(WHIRLWIND), "whirlwind maxed")
+	assert_true(s.take(WHIRLWIND).is_empty(), "a held skill cannot be taken again")
+	assert_true(s.is_maxed(WHIRLWIND) and s.get_level(WHIRLWIND.id) == 1, "it stays at its one level")
 
 func test_slots_full() -> void:
 	var s := RunSkillState.new()
@@ -128,7 +124,7 @@ func test_slots_full() -> void:
 	var overflow := _make_skill(&"overflow", SkillData.Kind.ACTIVE)
 	assert_true(s.take(overflow).is_empty(), "take refused when slots full")
 	assert_true(not s.can_take(overflow), "can_take false when slots full")
-	assert_true(s.can_take(extras[0]), "owned skill still can_take below max")
+	assert_true(not s.can_take(extras[0]), "a held skill cannot be taken again")
 	assert_true(s.free_slot_index(SkillData.Kind.ACTIVE) == -1, "no free active slot")
 	assert_true(s.free_slot_index(SkillData.Kind.PASSIVE) == 0, "passive slot still free")
 	# Slots do not compact: a hole stays where it is and is filled first.
@@ -137,21 +133,18 @@ func test_slots_full() -> void:
 	assert_true(s.free_slot_index(SkillData.Kind.STAT) == -1, "STAT has no slot")
 
 func test_owned_without_slot() -> void:
-	# Restored state where a slotted skill has a level but no slot, with every active slot taken.
+	# Restored state where a slotted skill has a level but no slot, with every active slot taken. It counts as held.
 	var full: Array[StringName] = []
 	for i in GameConfig.skill_slots_active:
 		full.append(StringName("a%d" % i))
 	var s := RunSkillState.new()
 	s.from_dict({"active": full, "passive": [], "levels": {&"orphan": 1, VITALITY.id: 1}})
 	var orphan := _make_skill(&"orphan", SkillData.Kind.ACTIVE)
-	assert_true(not s.can_take(orphan), "owned skill without a slot needs a free slot")
+	assert_true(not s.can_take(orphan), "owned skill without a slot cannot be taken")
 	assert_true(s.take(orphan).is_empty(), "take refused for owned skill without a slot")
 	assert_true(s.active == full, "slots unchanged after the refusal")
 	assert_true(s.get_level(&"orphan") == 1, "level unchanged after the refusal")
 	assert_true(s.can_take(VITALITY), "STAT still can_take with full slots")
-	s.active[1] = &""
-	var r := s.take(orphan)
-	assert_true(r.get("slot_index") == 1 and r.get("new_level") == 2, "owned skill takes the lowest free slot and levels up: %s" % r)
 
 func test_stat_does_not_slot() -> void:
 	var s := RunSkillState.new()

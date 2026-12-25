@@ -419,7 +419,8 @@ func test_victory_drops_queue() -> void:
 	EventBus.next_wave_requested.emit()
 	_spawn_until_boss()
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
-	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
+	# The escorts all come at once now; a unit still queued stands in for any that has not come yet.
+	_wm.spawn_queue.append(_wm.get_enemy_scene(&"grunt"))
 	_preps.clear()
 	_kill(_spawned.filter(func(e): return e.is_boss()))
 	assert_true(_wm.spawn_queue.is_empty() and _spawned.all(func(e): return e.is_dead), "Queue dropped and the rest culled")

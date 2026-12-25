@@ -222,7 +222,7 @@ func test_frost_card() -> void:
 	_state.levels.erase(TowerCards.FROST)
 	var p := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 	add_child(p)
-	p.fire(Vector3(0, 0, 0), g, 5, Enums.DamageType.PHYSICAL, 12.0, t)
+	p.fire(Vector3(0, 0, 0), g, 5, 12.0, t)
 	p.explode(Vector3.ZERO)
 	assert_true(g.slow_pct == 0.0, "no card: no slow")
 	for lv in [1, 2, 3]:
