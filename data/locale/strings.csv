@@ -15,9 +15,7 @@ mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống �
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
-training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bạn đã có, đặt vào ô và thử lên bia xương.
-
-Bạn muốn quay về sảnh hay tiếp tục khám phá?"
+training.unlocked.body,"Phòng tập đã mở ở menu, quay về hay khám phá?"
 training.unlocked.explore,Tiếp tục khám phá
 training.unlocked.lobby,Về sảnh
 training.skills,Kỹ năng và vũ khí
@@ -1627,7 +1625,6 @@ hud.smithy.locked_sign,"Lò rèn đang khóa\nHoàn thành Màn 1 để mở"
 smithy.unlocked.title,Đã mở khóa Lò rèn
 smithy.unlocked.body,"Bạn đã hoàn thành Màn 1, Lò rèn trong thành mở cửa từ bây giờ.
 Ở các màn sau, kiếm nhận từ boss mòn dần khi hạ địch. Kiếm mòn hay gãy thì về Lò rèn, dùng Mithril để sửa."
-hud.smithy.subtitle,Sửa vũ khí nhận từ boss
 hud.smithy.repair,+{amount} độ bền
 hud.smithy.repair_full,Sửa toàn bộ
 hud.smithy.full,Không cần sửa chữa

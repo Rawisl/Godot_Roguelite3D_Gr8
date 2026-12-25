@@ -34,13 +34,13 @@ mouse_filter = 2
 
 [node name="Window" type="PanelContainer" parent="Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(880, 0)
+custom_minimum_size = Vector2(1370, 0)
 theme = ExtResource("wood")
 theme_type_variation = &"ChestCard"
 
 [node name="Body" type="VBoxContainer" parent="Center/Window"]
 layout_mode = 2
-theme_override_constants/separation = 26
+theme_override_constants/separation = 34
 
 [node name="Head" type="PanelContainer" parent="Center/Window/Body"]
 layout_mode = 2
@@ -56,14 +56,14 @@ layout_mode = 2
 texture = ExtResource("6_crest")
 expand_mode = 1
 stretch_mode = 5
-custom_minimum_size = Vector2(52, 52)
+custom_minimum_size = Vector2(62, 62)
 
 [node name="Title" type="Label" parent="Center/Window/Body/Head/HeadRow"]
 layout_mode = 2
 size_flags_vertical = 4
 text = "smithy.unlocked.title"
 theme_type_variation = &"ChestSignWords"
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 62
 
 [node name="Margin" type="MarginContainer" parent="Center/Window/Body"]
 layout_mode = 2
@@ -74,23 +74,28 @@ theme_override_constants/margin_bottom = 0
 
 [node name="Rows" type="VBoxContainer" parent="Center/Window/Body/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 26
+theme_override_constants/separation = 34
 
 [node name="Message" type="Label" parent="Center/Window/Body/Margin/Rows"]
-custom_minimum_size = Vector2(800, 0)
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 40
 text = "smithy.unlocked.body"
 autowrap_mode = 3
 theme_type_variation = &"ChestWords"
 
 [node name="Buttons" type="HBoxContainer" parent="Center/Window/Body/Margin/Rows"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 28
 alignment = 1
 
 [node name="Ok" parent="Center/Window/Body/Margin/Rows/Buttons" instance=ExtResource("5_stall")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(260, 78)
-min_width = 260.0
+custom_minimum_size = Vector2(340, 104)
+min_width = 340.0
+
+[node name="Word" parent="Center/Window/Body/Margin/Rows/Buttons/Ok/Content" index="0"]
+theme_override_font_sizes/font_size = 40
+
+[editable path="Center/Window/Body/Margin/Rows/Buttons/Ok"]
