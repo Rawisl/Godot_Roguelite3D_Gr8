@@ -587,7 +587,7 @@ Lốc không gây sát thương và không cuốn boss.
 | Thời gian quân ở lại | `ally_time` | không có | 10 s |
 | Sát thương của quân | `ally_damage_mult` | không có | 2 lần, nhân thêm hệ số máu của wave |
 
-Quân gọi lên chỉ lấy từ những loại quái, elite và boss đã hạ trong run này; chưa hạ loại nào thì lấy loại của wave đang đánh.
+Quân gọi lên chỉ lấy từ những loại quái, elite và boss đã hạ trong run này; chưa hạ loại nào thì không gọi được ai và thanh nộ giữ nguyên.
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
