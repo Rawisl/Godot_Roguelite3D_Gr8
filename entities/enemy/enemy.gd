@@ -932,6 +932,36 @@ func flat_hit_distance_sq(from: Vector3) -> float:
 	return best
 
 
+## No point of the hurt box is further than this from the unit's position, on the flat. For a unit with no
+## enabled hurt shape 0, since flat_hit_distance_sq measures to its position then.
+func flat_hit_reach() -> float:
+	var reach := 0.0
+	for shape_node in _hurt_shapes:
+		var shape := shape_node.shape
+		if shape_node.disabled or shape == null:
+			continue
+		var xform := shape_node.global_transform
+		var half := Vector3.ZERO
+		var round_part := 0.0
+		if shape is BoxShape3D:
+			half = (shape as BoxShape3D).size * 0.5
+		elif shape is SphereShape3D:
+			round_part = (shape as SphereShape3D).radius
+		elif shape is CapsuleShape3D:
+			round_part = (shape as CapsuleShape3D).radius
+			half.y = maxf(0.0, (shape as CapsuleShape3D).height * 0.5 - round_part)
+		elif shape is CylinderShape3D:
+			round_part = (shape as CylinderShape3D).radius
+			half.y = (shape as CylinderShape3D).height * 0.5
+		var b := xform.basis
+		var out := Vector2(xform.origin.x - global_position.x, xform.origin.z - global_position.z).length() \
+				+ half.x * Vector2(b.x.x, b.x.z).length() + half.y * Vector2(b.y.x, b.y.z).length() \
+				+ half.z * Vector2(b.z.x, b.z.z).length() \
+				+ round_part * maxf(b.x.length(), maxf(b.y.length(), b.z.length()))
+		reach = maxf(reach, out)
+	return reach
+
+
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
 func skill_size_mult() -> float:
 	return 1.0

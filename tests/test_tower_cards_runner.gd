@@ -47,12 +47,14 @@ func _ready() -> void:
 	await test_gravity_card()
 	await test_gravity_pull_speed()
 	await test_smoke_card()
+	await test_smoke_leaves_covered_out()
 	test_heal_cut()
 	test_weaken()
 	await test_mark_card()
 	await test_giant_card()
 	await test_giant_volley()
 	await test_giant_aims_at_crowd()
+	await test_crowd_count()
 	await test_giant_throws_back()
 	test_shock_stacks()
 	await test_chain_veiled_bat()
@@ -547,7 +549,9 @@ func test_smoke_card() -> void:
 	var shot: SmokeShot = shots.call()[0]
 	shot.set_physics_process(false)
 	t._smoke_t = 0.0
+	near.is_in_spawn_zone = true
 	assert_true(not t._throw_smoke(), "none goes to a group that has smoke coming")
+	near.is_in_spawn_zone = false
 	shot.tick(shot._flight + 0.01)
 	assert_true(shot.landed and is_equal_approx(a.weaken_pct, 0.25) and is_equal_approx(b.weaken_pct, 0.25), "the group in it is weakened")
 	assert_true(is_equal_approx(_healed(a), 75.0) and _healed(near) == 100.0, "and heals 25% less, one outside does not")
@@ -564,6 +568,36 @@ func test_smoke_card() -> void:
 		node.free()
 	for node: Node in [near, a, b, t]:
 		node.free()
+
+
+func test_smoke_leaves_covered_out() -> void:
+	print("\n[GROUP 14d] Dan Khoi: a second cannon smokes the thickest group that has none")
+	_state.levels[TowerCards.SMOKE] = 1
+	var first := _tower(CANNON_SCENE, 1, &"W1")
+	var second := _tower(CANNON_SCENE, 1, &"W2")
+	var units: Array[Enemy] = []
+	for i in 4:
+		units.append(_grunt(Vector3(-10, 0, float(i) - 1.5), "Smoked%d" % i))
+	for i in 3:
+		units.append(_grunt(Vector3(10, 0, float(i) - 1.0), "Clear%d" % i))
+	units.append(_grunt(Vector3(0, 0, 8), "Alone"))
+	await _frames()
+	var names: Array[String] = []
+	for t: Tower in [first, second]:
+		t.shot_released.connect(func(_from: Vector3, to: Node3D) -> void: names.append(String(to.name)))
+	assert_true(first._throw_smoke() and names[0].begins_with("Smoked"), "the first goes to the 4 (%s)" % [names])
+	assert_true(second._throw_smoke() and names[1].begins_with("Clear"), "the second to the 3 without smoke (%s)" % [names])
+	second._smoke_t = 0.0
+	assert_true(second._throw_smoke() and names[2] == "Alone", "the next to the one left (%s)" % [names])
+	second._smoke_t = 0.0
+	assert_true(not second._throw_smoke(), "none when everyone has smoke")
+	_state.levels.erase(TowerCards.SMOKE)
+	for node: Node in get_tree().get_nodes_in_group(SmokeShot.GROUP):
+		node.free()
+	for unit in units:
+		unit.free()
+	first.free()
+	second.free()
 
 
 ## HP a heal of 100 gives e; its HP is put back.
@@ -757,6 +791,33 @@ func test_giant_aims_at_crowd() -> void:
 	assert_true(e != null and String(e.name).begins_with("Group"), "the giant one takes the group")
 	_state.levels.erase(TowerCards.GIANT)
 	t.free()
+	for unit in units:
+		unit.free()
+
+
+func test_crowd_count() -> void:
+	print("\n[GROUP 12e] The crowd count agrees with measuring every hurt box")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var units: Array[Enemy] = []
+	for i in 40:
+		var e := _grunt(Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)), "Crowd%d" % i)
+		e.rotation.y = rng.randf_range(0.0, TAU)
+		if i % 4 == 0:
+			# A wide body whose hurt box is not over its position.
+			var shape_node := e.get_node(^"HurtBox/CollisionShape3D") as CollisionShape3D
+			var box := BoxShape3D.new()
+			box.size = Vector3(1.0, 2.0, 3.0)
+			shape_node.shape = box
+			shape_node.position += Vector3(0.0, 0.0, 2.0)
+		units.append(e)
+	await _frames()
+	for radius: float in [0.5, 2.5, 3.5]:
+		var want := PackedInt32Array()
+		for e in units:
+			want.append(units.filter(func(other: Enemy) -> bool:
+				return other != e and other.flat_hit_distance_sq(e.global_position) <= radius * radius).size())
+		assert_true(Tower._count_neighbours(units, radius) == want, "radius %.1f: the same count for all 40" % radius)
 	for unit in units:
 		unit.free()
 

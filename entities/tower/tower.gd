@@ -27,6 +27,8 @@ const SHOT_BLOCKER_LAYER := 1 << 10
 const SHOT_CHEST_HEIGHT := 1.0
 ## How far under a tower the rock it stands on is looked for.
 const FOOTING_DEPTH := 3.0
+## Metres _count_neighbours leaves for rounding before it trusts the distance between two positions.
+const CROWD_SLACK := 0.001
 
 @export var data: TowerData
 var level: int = 1
@@ -713,8 +715,8 @@ func _throw_smoke() -> bool:
 	var card := TowerCards.card_level(get_tree(), TowerCards.SMOKE)
 	if card <= 0:
 		return false
-	var e := _pick_crowded(TowerCards.smoke_value(&"radius", card), false)
-	if e == null or SmokeShot.covers(get_tree(), e.global_position):
+	var e := _pick_crowded(TowerCards.smoke_value(&"radius", card), false, true)
+	if e == null:
 		return false
 	_smoke_t += TowerCards.smoke_value(&"interval", card)
 	var from := _shot_origin()
@@ -731,8 +733,9 @@ func _shot_holder() -> Node:
 	return pool if pool != null else get_parent()
 
 ## The enemy in range with the most others within radius of it, the nearest on a tie: one an arrow can be
-## shot at (aimed), or any on the ground for a gravity or smoke shell.
-func _pick_crowded(radius: float, aimed: bool) -> Enemy:
+## shot at (aimed), or any on the ground for a gravity or smoke shell. With no_smoke the enemies in smoke, or
+## with smoke on its way to them, are left out and not counted.
+func _pick_crowded(radius: float, aimed: bool, no_smoke := false) -> Enemy:
 	var near: Array[Enemy] = []
 	for e in _overlapping_enemies():
 		if aimed:
@@ -747,22 +750,59 @@ func _pick_crowded(radius: float, aimed: bool) -> Enemy:
 			continue
 		if is_instance_valid(_light) and not _light.holds(e):
 			continue
+		if no_smoke and SmokeShot.covers(get_tree(), e.global_position):
+			continue
 		if not (_shots_can_be_blocked and _is_shot_blocked(e)):
 			near.append(e)
+	var counts := _count_neighbours(near, radius)
 	var best: Enemy = null
 	var best_count := -1
 	var best_d2 := 0.0
-	for e in near:
-		var count := 0
-		for other in near:
-			if other != e and other.flat_hit_distance_sq(e.global_position) <= radius * radius:
-				count += 1
-		var d2 := _flat_distance_sq(e)
-		if count > best_count or (count == best_count and d2 < best_d2):
-			best = e
-			best_count = count
+	for i in near.size():
+		if counts[i] < best_count:
+			continue
+		var d2 := _flat_distance_sq(near[i])
+		if counts[i] > best_count or d2 < best_d2:
+			best = near[i]
+			best_count = counts[i]
 			best_d2 = d2
 	return best
+
+## For each unit, how many of the others have their hurt box within radius of its position. Each pair is
+## looked at once and mostly settled by the distance between the two positions; the hurt box, which is slow
+## to measure, is asked only when its surface may lie on either side of radius.
+static func _count_neighbours(units: Array[Enemy], radius: float) -> PackedInt32Array:
+	var n := units.size()
+	var counts := PackedInt32Array()
+	counts.resize(n)
+	var spots := PackedVector2Array()
+	spots.resize(n)
+	# Squared distance from a unit up to which its hurt box is surely within radius, and past which it is not.
+	var inner := PackedFloat32Array()
+	inner.resize(n)
+	var outer := PackedFloat32Array()
+	outer.resize(n)
+	for i in n:
+		var pos := units[i].global_position
+		spots[i] = Vector2(pos.x, pos.z)
+		var sure := radius - sqrt(units[i].flat_hit_distance_sq(pos)) - CROWD_SLACK
+		inner[i] = sure * sure if sure > 0.0 else -1.0
+		var out := radius + units[i].flat_hit_reach() + CROWD_SLACK
+		outer[i] = out * out
+	var r2 := radius * radius
+	for i in n:
+		var spot := spots[i]
+		var inner_i := inner[i]
+		var outer_i := outer[i]
+		var count := 0
+		for j in range(i + 1, n):
+			var d2 := spot.distance_squared_to(spots[j])
+			if d2 <= inner[j] or (d2 <= outer[j] and units[j].flat_hit_distance_sq(units[i].global_position) <= r2):
+				count += 1
+			if d2 <= inner_i or (d2 <= outer_i and units[i].flat_hit_distance_sq(units[j].global_position) <= r2):
+				counts[j] += 1
+		counts[i] += count
+	return counts
 
 ## Cu Tien: stuns the enemies within the card's radius of pos and throws them back, away from the tower and
 ## out from the middle. The arrow alone does the damage, to the one it hit.
