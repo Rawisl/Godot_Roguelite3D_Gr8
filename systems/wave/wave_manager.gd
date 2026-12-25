@@ -2821,12 +2821,16 @@ func _spawn_boss(wave_num: int) -> void:
 	EventBus.boss_spawned.emit()
 
 
-## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale (or the mode's own) by wave and
-## the game mode.
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale (or the mode's own) by wave, the boss
+## itself (GameConfig.boss_hp_by_look, for the scheduled ones up to the victory wave) and the game mode. The hidden boss
+## comes without escorts after the victory wave, so it takes the factor of the bosses past it.
 func boss_hp_scale(wave_num: int) -> float:
 	var mode := _mode()
 	var factors := mode.boss_hp_scale if not mode.boss_hp_scale.is_empty() else GameConfig.boss_hp_scale
-	var factor := _boss_factor(factors, wave_num) * mode.boss_hp_mult
+	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
+		return _boss_factor(factors, wave_num + 1) * mode.boss_hp_mult
+	var by_look: float = GameConfig.boss_hp_by_look.get(get_boss_entry(wave_num), 1.0)
+	var factor := _boss_factor(factors, wave_num) * by_look * mode.boss_hp_mult
 	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 

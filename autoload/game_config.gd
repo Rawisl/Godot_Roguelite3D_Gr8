@@ -82,11 +82,14 @@ extends Node
 ## HP factor of a boss on top of the wave hp_mult, by the wave it comes on (wave 1 = index 0), whichever boss it is.
 ## A boss past the end of the list (endless) uses the last one. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4145, 0.4404, 0.4669, 0.4928, 0.7014, 0.9093, 1.1171, 1.1495, 1.1819, 1.2143, 1.4571, 1.7, 1.9428, 1.8995, 1.8567, 1.8133]
+@export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.531, 0.531, 0.5246, 0.544, 0.5829, 0.6347, 0.6606, 0.6347, 1.0038, 0.803, 0.8095, 1.0362, 1.4766, 1.8133]
+## HP factor of one boss next to the others on the same wave: the ones that play harder or easier than their health
+## says, measured on bot runs. 1 when it is not listed.
+@export var boss_hp_by_look: Dictionary[StringName, float] = {&"butcher": 0.85, &"iron_wall": 1.15}
 ## Damage factor of a boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
-@export var boss_dmg_scale: Array[float] = [1.0, 1.0, 0.6616, 0.6817, 0.7065, 0.6534, 0.5605, 0.5385, 0.556, 0.5629, 0.5691, 0.5747, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]
+@export var boss_dmg_scale: Array[float] = [1.0, 1.0, 0.5843, 0.6136, 0.6237, 0.6074, 0.6157, 0.6027, 0.5723, 0.5681, 0.559, 0.5595, 0.6431, 0.7025, 0.7623, 0.9, 0.9, 0.9]
 ## A boss up to this wave fights without the armour phase: no armour layer, no resist, and the armour's
 ## health (counted past its sword resist) is added to the core instead.
 @export var armorless_boss_last_wave: int = 6

@@ -44,9 +44,11 @@ def read_config(root: Path) -> dict:
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
                  "mid_boss_first_wave", "mid_boss_last_wave", "wave_max_units", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
-                 "cycle_trickle_chance", "boss_escort_count"):
+                 "cycle_trickle_chance", "boss_escort_count", "boss_group_size", "boss_group_interval", "boss_escort_ignore_max",
+                 "boss_gold_share"):
         config[name] = float(exports[name][1])
     config["enemy_count_mult"] = model.count_mult(root)
+    config["fortress_hp"] = model.fortress_hp(root)
     for name in ("boss_hp_scale", "boss_dmg_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])
     return config
@@ -57,7 +59,12 @@ def read_enemies(root: Path) -> dict[str, dict]:
     for path in sorted((root / "data" / "enemies").glob("*.tres")):
         fields = _fields(path)
         values = {key: float(fields.get(key, "0")) for key in (
-            "base_hp", "base_damage", "explode_damage", "impact_damage", "spawn_cost", "xp_value", "gold_reward")}
+            "base_hp", "base_damage", "explode_damage", "impact_damage", "spawn_cost", "xp_value", "gold_reward",
+            "revive_count")}
+        # The script's own value stands where the file leaves these out.
+        for key in ("revive_hp_pct", "structure_damage_mult"):
+            values[key] = float(fields.get(key, "1"))
+        values["ignores_hero"] = fields.get("ignores_hero") == "true"
         enemies[path.stem] = values
     return enemies
 
@@ -202,8 +209,9 @@ def check_bosses(run: model.Run) -> list[str]:
     values = run.targets.values
     scales, damage = run.config["boss_hp_scale"], run.config["boss_dmg_scale"]
     waves = len(run.targets.level_end)
-    if len(scales) != waves or len(damage) != waves:
-        return [f"boss_hp_scale and boss_dmg_scale have {len(scales)} and {len(damage)} waves, expected {waves}"]
+    if len(scales) != waves + 1 or len(damage) != waves:
+        return [f"boss_hp_scale and boss_dmg_scale have {len(scales)} and {len(damage)} waves, expected {waves + 1} "
+                f"(the last one for endless) and {waves}"]
     for wave in model.boss_waves(run.config):
         seconds = model.boss_kill_seconds(run, wave, scales[wave - 1], 1.0)
         # hp_tune moves the model's kill time on purpose, so the band moves with it.
@@ -220,12 +228,19 @@ def check_bosses(run: model.Run) -> list[str]:
 
 
 def check_levels(run: model.Run, cap: int) -> list[str]:
+    """The level path is the one the XP column gives, and the game's XP rows follow that column."""
     errors = []
-    average = model.simulate_levels(run, model.average_xp_factor(run.config, run.targets), cap)
-    for wave, (got, want) in enumerate(zip(average, run.targets.level_end), start=1):
-        if abs(got - want) > 1:
-            errors.append(f"wave {wave}: average player ends at level {got}, target {want} +-1")
-    return errors
+    totals = model.xp_targets(run.targets)
+    factor = model.average_xp_factor(run.config, run.targets)
+    average = model.simulate_levels(run, factor, cap)
+    for wave, want in enumerate(run.targets.level_end, start=1):
+        level = model.level_of(totals[wave - 1], run.stats, cap)
+        if level != want:
+            errors.append(f"wave {wave}: the xp column gives level {level}, level_end says {want}")
+        if abs(average[wave - 1] - want) > 1:
+            errors.append(f"wave {wave}: average player ends at level {average[wave - 1]}, target {want} +-1")
+    xp = [model.wave_xp(run, wave, factor) for wave in range(1, len(run.targets.level_end) + 1)]
+    return errors + model.curve_misses("XP", xp, run.targets.values["swing_max"])
 
 
 def check_cards(run: model.Run) -> list[str]:
@@ -260,16 +275,30 @@ def check_gold(run: model.Run) -> list[str]:
     for name in ("gold_wave_points", "gold_mult_points"):
         if run.config[name]:
             errors.append(f"GameConfig.{name} must stay empty so the per-wave gold_mult rows count")
-    previous = 0.0
-    for wave in range(1, len(run.targets.level_end) + 1):
-        low, high = model.gold_band(run.targets, run.reward, wave)
-        gold = model.wave_gold(run, wave)
+    swing, share = run.targets.values["swing_max"], run.config["boss_gold_share"]
+    paid = [model.wave_gold(run, wave) for wave in range(1, len(run.targets.level_end) + 1)]
+    for wave, gold in enumerate(paid, start=1):
+        low, high = model.gold_band(run.targets, wave)
         if not low - 1 <= gold <= high + 1:
             errors.append(f"wave {wave}: average player earns {gold:.0f} gold, target {low:.0f}-{high:.0f}")
-        if gold < previous - 1:
-            errors.append(f"wave {wave}: gold {gold:.0f} is below the wave before ({previous:.0f})")
-        previous = gold
+    errors += model.curve_misses("gold", paid, swing)
+    # A boss wave pays boss_gold_share of its gold, whichever wave draws it.
+    for wave in model.boss_waves(run.config):
+        if wave < len(paid) and paid[wave] < paid[wave - 1] * share * (1.0 - swing) - 1:
+            errors.append(f"wave {wave}: boss_gold_share {share:g} leaves the next wave's gold more than {swing:.0%} below")
+        if paid[wave - 1] * share < paid[wave - 2] * (1.0 - swing) - 1:
+            errors.append(f"wave {wave}: boss_gold_share {share:g} pays more than {swing:.0%} below the wave before")
+    if sum(paid) > run.targets.values["gold_total_max"]:
+        errors.append(f"the map pays {sum(paid):.0f} gold, at most {run.targets.values['gold_total_max']:.0f}")
     return errors
+
+
+def check_difficulty(run: model.Run) -> list[str]:
+    """The difficulty climbs without a fall of more than swing_max, wherever the bosses come."""
+    waves = len(run.targets.level_end)
+    if len(run.config["boss_hp_scale"]) < waves or len(run.config["boss_dmg_scale"]) < waves:
+        return []  # check_bosses names the missing waves
+    return model.difficulty_misses(run, run.config["boss_hp_scale"], run.config["boss_dmg_scale"])
 
 
 def check_skills(root: Path) -> list[str]:
@@ -308,7 +337,7 @@ def check(root: Path) -> list[str]:
     if cap != int(run.targets.values["level_cap_default"]):
         errors.append(f"level cap {cap}, target {int(run.targets.values['level_cap_default'])}")
     for part in (check_roster(run), check_health(run), check_damage(run), check_structures(run), check_bosses(run),
-                 check_levels(run, cap), check_cards(run), check_gold(run), check_skills(root)):
+                 check_levels(run, cap), check_cards(run), check_gold(run), check_difficulty(run), check_skills(root)):
         errors.extend(part)
     return errors
 

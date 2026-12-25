@@ -1,6 +1,6 @@
 # Cân bằng: cách làm và công cụ
 
-Số cân bằng không gõ tay từng ô. Mục tiêu (cấp theo wave, số nhát kiếm để hạ quân, % máu chỉ huy mỗi đòn, thời gian hạ boss, gold cho reroll và thẻ) nằm trong `balance.xlsx`. `tools/balance/model.py` tính số từ mục tiêu, `tools/balance/generate.py` ghi ra `.tres`, `tools/balance/check_targets.py` kiểm lại trên file game nạp. Bot chơi thay người để đo phần model không tính được, và log của người chơi thật được vẽ cạnh bot để so.
+Số cân bằng không gõ tay từng ô. Mục tiêu (XP, gold và độ khó theo wave, số nhát kiếm để hạ quân, % máu chỉ huy mỗi đòn, thời gian hạ boss) nằm trong `balance.xlsx`. `tools/balance/model.py` tính số từ mục tiêu, `tools/balance/generate.py` ghi ra `.tres`, `tools/balance/check_targets.py` kiểm lại trên file game nạp. Bot chơi thay người để đo phần model không tính được, và log của người chơi thật được vẽ cạnh bot để so.
 
 Mỗi lần đổi số, ghi một mục vào `BALANCE_LOG.md`.
 
@@ -11,11 +11,10 @@ Sheet trong `balance.xlsx` (`generate.py` không đọc các sheet này):
 | Sheet | Nội dung |
 | --- | --- |
 | `targets` | Các số của người chơi mẫu và các khoảng chấp nhận của bộ kiểm (bảng dưới) |
-| `target_levels` | Cấp chỉ huy cuối mỗi wave và tổng `spawn_cost` quân mỗi wave |
-| `target_groups` | Nhóm C/B/A của từng quân, vị trí trong nhóm (`hp_factor`), trần damage một đòn theo % máu chỉ huy |
+| `target_levels` | Mỗi wave: `xp` và `gold` người chơi mẫu nhận, `level_end` là cấp cuối wave mà tổng `xp` tới đó cho ra, `budget` là tổng `spawn_cost` quân |
+| `target_groups` | Nhóm C/B/A của từng quân, vị trí trong nhóm (`hp_factor`), trần damage một đòn theo % máu chỉ huy; `blows`, `siege`, `boss_siege` là số đòn một con đánh trúng chỉ huy, trúng thành ở wave thường, trúng thành ở wave boss (đo từ bot) |
 | `target_roster` | Quân của từng khối 3 wave và wave quân mới ra lần đầu |
-| `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
-| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave; `dmg_tune` nhân vào damage boss sau khi đã hạ theo trần (thiếu thì là 1) |
+| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave; `dmg_tune` nhân vào damage boss sau khi đã hạ theo trần (thiếu thì là 1); `hit_rate` là damage mỗi giây bot gây lên boss, tính bằng số nhát kiếm trần |
 | `target_skills` | Mỗi rank C, B, A, S một dòng: `cooldown` của skill chủ động giữ ở rank đó, `dps`, cỡ vùng đánh `radius` (hoặc `width`, `range` cho vệt chém) |
 
 Khóa chính trong `targets`:
@@ -27,14 +26,20 @@ Khóa chính trong `targets`:
 | `boss_avg_seconds` | 37.5 | Thời gian người chơi trung bình hạ boss trước `hp_tune`; người mạnh khoảng 30 s, người yếu khoảng 60 s. Boss nổi giận sau 30 s đánh (`GameConfig.boss_timer_base`, mọi wave boss như nhau), gold boss vẫn trả đủ (`enrage_reward_mult` 1.0) |
 | `group_center_C/B/A` | 3 / 5 / 7.5 | Máu tâm nhóm tính theo damage một nhát kiếm trần ở cấp đầu wave: chết ở nhát 3 / 5 / 7 của combo |
 | `damage_fill_C/B/A` | 1.0 / 0.9 / 0.9 | Damage một đòn đặt bằng bao nhiêu phần trần của nhóm (C 4%, B 10%, A 6% máu chỉ huy; Suicide Squad 10%, Assassin 20%) |
-| `structure_dmg_linear/quadratic` | 0.0768 / 0.00436 | Đường damage quân đánh Fortress và tower, riêng với đường đánh chỉ huy |
-| `xp_smooth_from/to` | 13 / 17 | Khối wave rải XP đều để wave "+0 cấp" vẫn có XP |
+| `structure_dmg_linear/quadratic` | 0.0768 / 0.00437 | Đường damage quân đánh Fortress và tower, riêng với đường đánh chỉ huy |
+| `swing_max` | 0.10 | XP, gold và độ khó được nhấp nhô, nhưng không wave nào thấp hơn wave trước quá 10%, và ba wave nào cũng hơn ba wave trước đó |
+| `boss_swing_max` | 0.30 | Như trên cho độ khó của wave có boss, nới hơn vì mỗi boss một kiểu và model chỉ ước lượng thô; số đo của bot mới quyết định |
+| `gold_tolerance`, `gold_total_max` | 0.02 / 21600 | Sai số gold mỗi wave và trần gold cả map |
+| `difficulty_second/health/fortress` | 1.5 / 100 / 300 | Điểm độ khó của một wave: mỗi giây 1.5, mỗi thanh máu chỉ huy mất 100, mỗi thanh máu thành mất 300 |
+| `wave_seconds`, `wave_seconds_hit` | 20 / 0.184 | Ước lượng số giây một wave thường: 20 giây cộng 0.184 giây mỗi nhát kiếm cần |
+| `boss_blows_second`, `boss_siege` | 0.05 / 0.03 | Boss đánh trúng 0.05 đòn mỗi giây và lấy 3% máu thành |
+| `boss_hp_scale_endless` | 1.8133 | Số cuối của `boss_hp_scale`, cho mọi boss endless |
 | `damage_scale_from/to`, `damage_scale` | 3 / 12 / 0.8 | Waves 3-12 nhân damage quân (lên chỉ huy và công trình) với hệ số này |
 | `damage_scale2_from/to`, `damage_scale2` | 13 / 18 / 0.75 | Khoảng thứ hai, thay khoảng đầu ở waves 13-18; không để damage nhảy vọt khi khoảng đầu hết. Damage không bao giờ thấp hơn wave trước |
 | `level_cap_default` | 50 | Trần cấp mặc định (`data/config/meta_shop/cmd_level_cap.tres`) |
 | `reroll_price_max` | 200 | Không mốc giá reroll nào vượt số này |
 
-Đường cấp: wave 3 cấp 15, wave 6 cấp 28, wave 9 cấp 33, wave 12 cấp 39, wave 15 cấp 42, wave 18 cấp 45.
+Đường cấp: wave 3 cấp 13, wave 6 cấp 21, wave 9 cấp 28, wave 12 cấp 34, wave 15 cấp 40, wave 18 cấp 45.
 
 Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` vẫn kiểm: `GameConfig.boss_hp_scale` và `GameConfig.boss_dmg_scale` (model in ra khi chạy), độ hiếm thẻ và giá reroll trong `data/config/reward_config.tres`, trần cấp trong `cmd_level_cap.tres`.
 
@@ -46,21 +51,24 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Damage quân: trần nhóm × `damage_fill`; `dmg_mult` bám máu chỉ huy theo cấp, nên % máu mỗi đòn giữ nguyên.
 - Damage vào Fortress và tower: `structure_dmg_mult`, đường riêng; `common/structure_damage.gd` đổi đòn của quân sang đường này khi trúng công trình.
 - Roster: giữ tổng `spawn_cost` mỗi wave như kịch bản cũ, quân mới ra 2 con ở wave đầu, các loại khác xoay vòng trong khối, tối đa 5 loại mỗi wave.
-- XP và gold mỗi wave: `xp_mult`, `gold_mult` sao cho người chơi mẫu đi đúng đường cấp và đủ gold cho số reroll và thẻ của `target_gold`. Wave thường tính thêm dòng quân nhả nền của chu kỳ wave: 1 con mỗi `cycle_trickle_interval` giây trong `spawn_duration` của wave. Thưởng dọn sớm (tối đa 200 gold và 3 Mithril mỗi chu kỳ, không XP) cố ý không tính.
-- Máu boss: `boss_hp_scale` có một số cho mỗi wave, dùng cho boss nào ra ở wave đó, sao cho người chơi trung bình hạ boss trong `boss_avg_seconds` nhân `hp_tune` của wave. Boss khác cỡ (giáp + lõi) thì nhanh hay chậm hơn theo đúng tỉ lệ cỡ.
-- Damage boss: `boss_dmg_scale` cũng có một số cho mỗi wave: hạ đòn mạnh nhất của boss đánh đau nhất (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho wave 3-12. Sau đó nhân `dmg_tune` của wave trong `target_boss` (hiện 0.9). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
+- XP và gold mỗi wave: `xp_mult`, `gold_mult` sao cho người chơi mẫu nhận đúng cột `xp`, `gold` của `target_levels`. Dòng quân nhả lẻ giữa các đợt đang tắt (`cycle_trickle_chance` = 0); bật lên thì model tính thêm 1 con mỗi `cycle_trickle_interval` giây trong `spawn_duration` cho phần wave có dòng này. Thưởng dọn sớm (tối đa 200 gold và 3 Mithril mỗi chu kỳ, không XP) cố ý không tính.
+- Máu boss: `boss_hp_scale` có một số cho mỗi wave, dùng cho boss nào ra ở wave đó, sao cho người chơi trung bình hạ boss trong `boss_avg_seconds` nhân `hp_tune` của wave. Boss khác cỡ (giáp + lõi) thì nhanh hay chậm hơn theo đúng tỉ lệ cỡ. Con nào đánh thực tế khó hay dễ hơn hẳn những con khác thì bù bằng `boss_hp_by_look` trong `GameConfig` (Đồ Tể 0.85, Thiết Bích 1.15, tới wave 18; boss endless không dùng).
+- Damage boss: `boss_dmg_scale` cũng có một số cho mỗi wave: hạ đòn mạnh nhất của boss đánh đau nhất (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho wave 3-12, rồi 16%, 17.5%, 19% cho wave 13-15 để đòn mạnh nhất tăng đều. Sau đó nhân `dmg_tune` của wave trong `target_boss` (hiện 0.9). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
 - Số quân: mỗi wave gửi tối đa `GameConfig.wave_max_units` (30) quân, tính cả `enemy_count_mult` và dòng quân nhả nền. Wave vượt mức thì `model.fit_units` bỏ bớt quân rẻ và dồn phần dư vào quân mạnh hơn, mỗi loại giữ ít nhất 2 con. Quân tách ra hoặc được gọi thêm (slime con, quân boss gọi) không tính.
-- Boss: sheet `waves` không ghi boss. Mỗi run tự bốc lịch boss từ seed (`systems/wave/boss_schedule.gd`): 2-4 boss giữa run (`mid_boss_min/max`) ở wave 3-15, cách nhau ít nhất 3 wave, mỗi con tối đa một lần, lấy từ `boss_pool` của chế độ; wave cuối luôn là `final_boss`. Endless sau đó cứ 5 wave một boss. Wave boss giữ 4 quân (`boss_escort_count`), mỗi loại một con theo vòng, ra cùng lúc rồi tới boss. Boss và 4 quân đó trả đúng tổng XP mà wave ấy trả khi không có boss, và `boss_gold_share` (1.3) lần gold, trong đó boss trả `boss_reward_share` (60%). Nhờ vậy run nào cũng nhận cùng XP và gần cùng gold, boss ra wave nào cũng vậy.
+- Boss: sheet `waves` không ghi boss. Mỗi run tự bốc lịch boss từ seed (`systems/wave/boss_schedule.gd`): 2-4 boss giữa run (`mid_boss_min/max`) ở wave 3-15, cách nhau ít nhất 3 wave, mỗi con tối đa một lần, lấy từ `boss_pool` của chế độ; wave cuối luôn là `final_boss`. Endless sau đó cứ 5 wave một boss. Quân đi cùng boss: xem mục dưới. Cả wave boss trả nhiều nhất bằng XP của wave ấy khi không có boss và `boss_gold_share` (0.95) lần gold; boss trả 80% gold (`boss_reward_share`) và 70% XP (`boss_xp_share`), quân đi cùng chia phần còn lại, con nào không bị giết thì không trả. Nhờ vậy boss ra wave nào thì run cũng nhận gần cùng XP và gold.
+- Độ khó: `model.difficulty` ước lượng điểm độ khó của từng wave từ số nhát kiếm cần và số đòn quân đánh trúng, `check_targets.py` kiểm theo `swing_max`. `tests/wave_bot_export.py` tính cùng công thức đó trên số bot đo được, nên hai bên so được với nhau. Thẻ người chơi đang cầm không nằm trong điểm này, nên đổi đường gold thì phải chạy lại bot.
 - Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`). Trong run mỗi skill chủ động và bị động chỉ có một cấp, nên mỗi khóa trong sheet `skills` có một dòng (cấp 1); thẻ chỉ số vẫn ba cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh bằng cỡ của rank. Chấn Địa rank B dùng chung dòng `damage` với bản C cho cú đập, `wave_damage` của shockwave bù phần còn lại (`SHARED_KEYS` trong `skill_model.py`). Thiêu đốt của Bom lửa rank B (`burn_damage` trong `burn_duration` giây mỗi nhịp cháy) là phần cộng thêm, không tính vào dps chuẩn. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
 
 ### Trong game, ngoài `model.py` (wave 1-18)
 
-Ba luật này chạy trong game từ `ScaleConfig` (`data/config/scale_config.tres`), `model.py` không biết tới:
+Các luật này chạy trong game, hai luật đầu và luật về đường đọc `ScaleConfig` (`data/config/scale_config.tres`), hai luật sau đọc `GameConfig`:
 
-- Số quân: wave thường gửi `enemy_count_mult` (1.4) lần số quân của `wave_script.tres`, làm tròn; wave boss giữ nguyên. Mỗi con của flag chỉ trả một phần thưởng (gold, XP, Danh vọng, tỉ lệ rơi Mithril) sao cho tổng thưởng cả wave bằng lúc 1x, nên các cột `xp_mult`, `gold_mult` của model vẫn đúng. Dòng quân nhả nền không đổi.
+- Số quân: wave thường gửi `enemy_count_mult` (1.4) lần số quân của `wave_script.tres`, làm tròn. Mỗi con của flag chỉ trả một phần thưởng (gold, XP, Danh vọng, tỉ lệ rơi Mithril) sao cho tổng thưởng cả wave bằng lúc 1x, nên các cột `xp_mult`, `gold_mult` của model vẫn đúng. Dòng quân nhả nền không đổi.
 - Tinh anh: mỗi wave thường có `elite_per_wave_min`-`elite_per_wave_max` (1-2) con tinh anh, nằm trong `elite_tail_share` (25%) quân cuối wave. Máu x`elite_hp_mult` (2.5), damage lên chỉ huy và tower x`elite_damage_mult` (1.5), damage lên thành x`elite_fortress_damage_mult` (1.07, cả endless), to x`elite_size` (1.5), có cột sáng tím. Wave boss không có.
 - Đường: từ wave `multi_lane_from_wave` (3) mỗi wave thường ra ở ít nhất `wave_min_lanes` (2) điểm spawn; wave 1-2 và wave boss một đường.
+- Quân đi cùng boss: bằng số quân của wave ấy khi không có boss, tối đa `boss_escort_count` (29), ít hơn wave thường một loại. Ra từng tốp `boss_group_size` (3) con cách nhau `boss_group_interval` (8 giây), tốp đầu ra cùng boss, và chỉ ra khi còn đủ chỗ dưới `boss_escort_max_alive` (8) con sống. Mỗi loại bỏ qua chỉ huy (Sát thủ, Lính cảm tử) nhiều nhất `boss_escort_ignore_max` (1) con, từ tốp thứ tư trở đi (`boss_ignore_from_group`). Mỗi lần có quân chết, `boss_call_chance` (10%) con kế tiếp trong hàng chờ hiện ngay cạnh boss, sau đó `boss_call_cooldown` (16 giây) mới gọi lại được. Boss chết thì hàng chờ bị xóa và mọi quân còn lại tan biến, không trả thưởng.
+- Gọi wave sau: khi wave đang đánh ra hết quân và còn `cycle_call_left` (5) con, wave sau tới sau `cycle_early_warning` (3 giây), nên mấy con cuối đánh chung với tốp đầu của wave sau. Trước wave boss thì phải hết quân bỏ qua chỉ huy mới gọi, để không con nào đứng phá thành một mình lúc đang đánh boss. Chế độ nào cần số khác thì đặt `GameModeData.cycle_call_left` (Điểm hắc ám là 3). Cổng thành mở từ lúc gọi tới `town_gate_linger` (6 giây) sau khi wave sau bắt đầu.
 
 ### Endless (wave 19 trở đi)
 
@@ -98,7 +106,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
 & $godot --headless --path . res://tests/wave_bot.tscn -- --seed=1 --waves=30 --out="$env:TEMP\wave_bot.jsonl"
 ```
 
-Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave|dark_point`, `--out=PATH`. Bỏ `--headless` để xem bot chơi: bấm sang cửa sổ khác thì bot vẫn chạy, bấm Esc để dừng. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
+Tham số: `--seed=N`, `--waves=N`, `--mode=frontline|afk`, `--speed=1..3`, `--no-early` (không gọi wave sớm), `--soak`, `--keep-alive`, `--cap-upgrades=N`, `--game-mode=endless|campaign|nightmare|cave|dark_point`, `--bosses=3:gatebreaker,9:iron_wall,18:night_blade` (ép boss ra đúng wave, để so wave boss với wave bên cạnh), `--out=PATH`. Bỏ `--headless` để xem bot chơi: bấm sang cửa sổ khác thì bot vẫn chạy, bấm Esc để dừng. Biến môi trường: `BOT_TRACE=1` in vết quyết định của bot; `BOT_FORTRESS_HP=N@W` đặt máu thành còn N khi wave W bắt đầu, để thử phần sửa thành.
 
 Bot chơi thế nào:
 - Chọn mục tiêu theo thứ tự: boss đang nhắm thành hoặc tower, quân sát thành (12 m), quân đã vượt qua chỉ huy trong 35 m quanh thành, boss đang nhắm chỉ huy, quân gần nhất. Đi tới điểm gần nhất trên hitbox, đi theo navmesh.
@@ -161,9 +169,10 @@ Damage gây ra, số kết liễu và số quân ra được tính vào wave qu�
 
 Mỗi dòng wave còn có `held` (thẻ trong ô, ghi kèm hạng: `sky_blade:B`), `fortress_by` và `hero_by` (damage nhận theo nguồn). Nguồn là id quân, `commander_fall` là phần máu thành mất khi chỉ huy chết, `other` là đòn không rõ nguồn. Mỗi run có `run_seconds` (giây thật, không tính lúc pause), `game_seconds` (quy về tốc độ x1), `cards_offered`, `cards_picked`, `damage_by`, `casts_by`. Run quá dài so với giới hạn 64 KB của server thì bỏ `held`, `fortress_by`, `hero_by`.
 
-Ba bảng dưới biểu đồ, mỗi bảng một file CSV:
+Bốn bảng dưới biểu đồ, mỗi bảng một file CSV:
 
 - `difficulty.csv`: tỉ lệ thắng (bỏ run chưa qua wave nào), máu thành còn lại ở 1/3, 2/3 và cuối map, số phút của run thắng, so với mục tiêu trong `balance/difficulty_targets.json`. Mỗi chế độ một dòng. Mục tiêu tỉ lệ thắng là cho người chơi; bot chơi gần tối đa nên cao hơn.
+- `boss_waves.csv`: độ khó mỗi wave khi không có boss và khi có boss, và chênh bao nhiêu so với wave trước, wave sau.
 - `cards.csv`: mỗi thẻ ra bao nhiêu lần, được chọn bao nhiêu lần, chiếm bao nhiêu phần trăm damage của chỉ huy, damage mỗi lần dùng.
 - `damage_sources.csv`: ai gây damage lên thành và chỉ huy, theo từng phần ba map.
 
@@ -197,7 +206,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
    ```
 
    20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `bot_balance_logs_rows.csv`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
-   `-GameModes` chọn chế độ: một tên, nhiều tên cách nhau dấu phẩy, hoặc `all`. Chạy nhiều chế độ thì mỗi chế độ có thư mục riêng trong `-Out` (`campaign`, `cave`, `dark_point`, `endless`, `nightmare`), mỗi thư mục một báo cáo; `-Runs` là số run của từng chế độ. Vạch mục tiêu của model chỉ vẽ cho endless vì model tính theo số của chế độ này. `-Players` chỉ lấy run người chơi cùng chế độ.
+   `-GameModes` chọn chế độ: một tên, nhiều tên cách nhau dấu phẩy, hoặc `all`. Chạy nhiều chế độ thì mỗi chế độ có thư mục riêng trong `-Out` (`campaign`, `cave`, `dark_point`, `endless`, `nightmare`), mỗi thư mục một báo cáo; `-Runs` là số run của từng chế độ. Vạch mục tiêu của model chỉ vẽ cho campaign và endless, hai chế độ chơi đúng số của model. `-Players` chỉ lấy run người chơi cùng chế độ.
 
    ```powershell
    .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -GameModes all -Parallel 8 -Out "$env:TEMP\balance_report"

@@ -28,7 +28,8 @@ STATS = {
     "combo_hit3_attack_lock": 0.4,
 }
 
-LEVEL_END = [5, 10, 15, 19, 24, 28, 30, 31, 33, 35, 37, 39, 40, 41, 42, 43, 44, 45]
+XP_STATS = {"xp_base": 4, "xp_step": 1}
+LEVEL_END = [6, 10, 13, 16, 19, 21, 23, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 45]
 
 
 class ModelCurveTests(unittest.TestCase):
@@ -57,10 +58,35 @@ class ModelCurveTests(unittest.TestCase):
     def test_level_path_in_workbook(self):
         self.assertEqual(self.targets.level_end, LEVEL_END)
 
+    def test_xp_column_gives_the_level_path(self):
+        self.assertEqual([model.level_of(total, XP_STATS, 50) for total in model.xp_targets(self.targets)], LEVEL_END)
+
+    def test_xp_and_gold_go_up_and_down_but_climb(self):
+        swing = self.targets.values["swing_max"]
+        self.assertEqual(swing, 0.10)
+        for name, column in (("xp", self.targets.xp), ("gold", self.targets.gold)):
+            self.assertEqual(model.curve_misses(name, column, swing), [])
+            dips = sum(now < before for before, now in zip(column, column[1:]))
+            self.assertGreaterEqual(dips, 4, f"{name} hardly goes up and down: {column}")
+        self.assertLessEqual(sum(self.targets.gold), self.targets.values["gold_total_max"])
+
+    def test_curve_misses_names_the_fall_and_the_flat_block(self):
+        self.assertEqual(model.curve_misses("xp", [10, 11, 10, 12, 13, 12], 0.10), [])
+        self.assertIn("wave 3: xp 8 is 27% below", model.curve_misses("xp", [10, 11, 8, 12, 13, 12], 0.10)[0])
+        self.assertIn("waves 4-6", model.curve_misses("xp", [10, 11, 12, 11, 11, 11], 0.10)[0])
+
+    def test_curve_misses_leaves_out_a_block_cut_short(self):
+        self.assertEqual(model.curve_misses("xp", [10, 11, 12, 13], 0.10), [])
+        self.assertEqual(model.curve_misses("xp", [10, 11, 12, 13, 14], 0.10), [])
+
+    def test_a_boss_wave_without_a_hit_rate_takes_the_nearest(self):
+        targets = model.Targets(boss_hit_rate={3: 1.2, 6: 1.5})
+        self.assertEqual([targets.hit_rate(wave) for wave in (3, 4, 5, 18)], [1.2, 1.2, 1.5, 1.5])
+
     def test_level_start(self):
         self.assertEqual(model.level_start(self.targets, 1), 0)
-        self.assertEqual(model.level_start(self.targets, 4), 15)
-        self.assertEqual(model.level_start(self.targets, 7), 28)
+        self.assertEqual(model.level_start(self.targets, 4), 13)
+        self.assertEqual(model.level_start(self.targets, 7), 21)
         self.assertEqual(model.level_start(self.targets, 18), 44)
 
     def test_groups_in_workbook(self):
@@ -247,21 +273,36 @@ class WaveModelTests(unittest.TestCase):
         for wave, (got, want) in enumerate(zip(average, run.targets.level_end), start=1):
             self.assertLessEqual(abs(got - want), 1, f"wave {wave}: level {got}, target {want}")
 
-    def test_xp_spread_in_flat_block(self):
-        run = self.result
-        self.assertTrue(all(m > 0 for m in run.xp_mult))
-        gains = [model.wave_xp(run, w, 1.0) for w in range(13, 18)]
-        self.assertLessEqual(max(gains) / min(gains), 1.10)
-
     def test_gold_hits_targets(self):
         run = self.result
-        previous = 0.0
         for wave in range(1, 19):
-            low, high = model.gold_band(run.targets, run.reward, wave)
+            low, high = model.gold_band(run.targets, wave)
             gold = model.wave_gold(run, wave)
             self.assertTrue(low - 1 <= gold <= high + 1, f"wave {wave}: gold {gold:.0f} not in {low:.0f}-{high:.0f}")
-            self.assertGreaterEqual(gold, previous - 1, f"wave {wave}: gold went down")
-            previous = gold
+
+    def test_difficulty_climbs_wherever_the_bosses_come(self):
+        run = self.result
+        self.assertEqual(model.difficulty_misses(run, model.boss_hp_scale(run), model.boss_dmg_scale(run)), [])
+
+    def test_difficulty_counts_units_and_boss(self):
+        run = model.load_run(self.book_path)
+        plain = model.difficulty(run, 9)
+        for row in run.rows_of(9):
+            row["count"] = 1
+        self.assertLess(model.difficulty(run, 9), plain)
+        run = model.load_run(self.book_path)
+        scales, damage = model.boss_hp_scale(run), model.boss_dmg_scale(run)
+        boss = model.boss_difficulty(run, 9, scales[8], damage[8])
+        self.assertGreater(model.boss_difficulty(run, 9, scales[8] * 1.5, damage[8]), boss)
+        self.assertGreater(model.boss_difficulty(run, 9, scales[8], damage[8] * 1.5), boss)
+
+    def test_a_boss_too_strong_for_its_neighbours_is_named(self):
+        run = self.result
+        scales = model.boss_hp_scale(run)
+        scales[8] *= 3
+        misses = model.difficulty_misses(run, scales, model.boss_dmg_scale(run))
+        self.assertEqual(len(misses), 1)
+        self.assertIn("wave 9: with a boss", misses[0])
 
     def test_combo_cycle(self):
         self.assertAlmostEqual(model.combo_cycle_seconds(STATS), 1.70)
@@ -270,7 +311,9 @@ class WaveModelTests(unittest.TestCase):
     def test_boss_kill_times(self):
         run = self.result
         scales = model.boss_hp_scale(run)
-        self.assertEqual(len(scales), 18)
+        # One for each wave and one for the bosses past them.
+        self.assertEqual(len(scales), 19)
+        self.assertEqual(scales[18], run.targets.values["boss_hp_scale_endless"])
         for wave in model.boss_waves(run.config):
             # hp_tune moves the time off 37.5 s by the wave's own factor.
             tune = run.targets.hp_tune(wave)
@@ -323,7 +366,7 @@ class WaveModelTests(unittest.TestCase):
     def test_gold_pays_the_target(self):
         run = self.result
         for wave in range(1, 19):
-            want = model.gold_target(run.targets, run.reward, wave)
+            want = run.targets.gold[wave - 1]
             self.assertAlmostEqual(model.wave_gold(run, wave), want, delta=want * 0.01, msg=f"wave {wave}")
 
     def test_stream_adds_units_to_normal_waves(self):

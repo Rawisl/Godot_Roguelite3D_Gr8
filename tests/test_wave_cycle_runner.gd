@@ -411,6 +411,13 @@ func test_boss_hp_scale() -> void:
 	BossWaves.fix(wm)
 	assert_true(is_equal_approx(wm.boss_hp_scale(5), GameConfig.boss_hp_scale[4]), "A boss uses the factor of its wave")
 	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[9]), "And a later one that of its own")
+	wm.fixed_bosses = {9: &"iron_wall"}
+	assert_true(is_equal_approx(wm.boss_hp_scale(9), GameConfig.boss_hp_scale[8] * GameConfig.boss_hp_by_look[&"iron_wall"]),
+			"Times that of the boss itself when it has one")
+	BossWaves.fix(wm)
+	wm.hidden_wave = WaveManager.HiddenWave.FIGHT
+	assert_true(is_equal_approx(wm.boss_hp_scale(GameConfig.victory_wave), GameConfig.boss_hp_scale[-1]), "The hidden boss counts as one past the last wave")
+	wm.hidden_wave = WaveManager.HiddenWave.NONE
 	var past := GameConfig.boss_wave_interval * (GameConfig.boss_hp_scale.size() + 1)
 	assert_true(is_equal_approx(wm.boss_hp_scale(past), GameConfig.boss_hp_scale[-1]), "Bosses past the list keep the last health factor")
 	assert_true(is_equal_approx(wm.boss_dmg_scale(5), GameConfig.boss_dmg_scale[4]), "A boss uses the damage factor of its wave")

@@ -495,3 +495,57 @@ Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. 
 | Cấp cuối map | 42-43 | 42-43 | |
 
 - Bot vẫn thắng cả 6 run. Bot chơi gần tối đa nên tỉ lệ thắng của người chơi sẽ thấp hơn; chưa có số của người chơi thật.
+
+## 2026-12-25: đường XP, gold, độ khó nhấp nhô đi lên; wave boss đông quân; cuối wave không còn quân lẻ
+
+### Mục tiêu
+- XP, gold và độ khó mỗi wave được nhấp nhô nhưng luôn đi lên: không wave nào thấp hơn wave trước quá 10%, ba wave nào cũng hơn ba wave trước đó.
+- Quân đi cùng boss quấy người chơi và tạo sức ép lên thành, nhưng gần như không cho gold.
+- Wave nối nhau liên tục, không còn cảnh đi tìm 1-3 con cuối.
+
+### Lý do
+- Trước đây XP dồn vào waves 3-6 (tới 125 mỗi wave) rồi tụt còn 65 ở wave 7 và 45 ở waves 13-17. Gold đứng yên trong khối 6 wave.
+- Độ khó tụt 13-14% ở wave 3, 21% ở wave 17, 29% ở wave 18. Boss ở wave 8-9 khó gấp đôi wave bên cạnh, boss ở wave 5-6 lại dễ hơn 24-42%.
+- Wave sau chỉ được gọi khi đã chết 90% quân, nên wave nào cũng phải còn 1-3 con mới đi tiếp.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| XP mỗi wave | `target_levels.xp` | tính từ đường cấp | 45 48 50 53 58 56 61 67 63 69 73 76 77 83 78 85 92 84 (tổng 1218) |
+| Gold mỗi wave | `target_levels.gold` | số reroll và thẻ theo khối 6 wave | 300 390 400 520 660 650 810 990 980 1160 1390 1360 1580 1870 1800 2060 2390 2270 (tổng 21580, cũ 21617) |
+| Cấp cuối wave | `target_levels.level_end` | 5 10 15 19 24 28 30 31 33 35 37 39 40 41 42 43 44 45 | 6 10 13 16 19 21 23 26 28 30 32 34 36 38 40 42 44 45 |
+| Ngân sách quân | `target_levels.budget` | 9 14 18 22 27 32 38 44 50 57 63 70 76 82 88 95 101 104 | 9 12 23 31 34 43 48 55 58 58 59 60 72 74 75 77 97 104 |
+| Quân đi cùng boss | `boss_escort_count` | 4, ra cùng lúc | 29, từng tốp 3 con cách nhau 8 giây, tối đa 8 con sống |
+| Loại bỏ qua chỉ huy | `boss_escort_ignore_max`, `boss_ignore_from_group` | | 1 con mỗi loại, từ tốp thứ tư |
+| Gọi quân cạnh boss | `boss_call_chance`, `boss_call_cooldown` | | 10% mỗi lần có quân chết, chờ 16 giây |
+| Boss chết | `WaveManager` | chỉ boss cuối dọn quân còn lại | boss nào cũng vậy, quân tan biến, không trả thưởng |
+| Gold wave boss | `boss_gold_share`, `boss_reward_share` | 1.3 / 0.6 | 0.95 / 0.8 |
+| XP boss | `boss_xp_share` (mới) | 0.6 | 0.7 |
+| Máu boss theo wave | `boss_hp_scale` | 0.41 đến 1.94 | 0.44 đến 1.48, thêm số thứ 19 (1.8133) để boss endless giữ nguyên |
+| Máu riêng từng boss | `boss_hp_by_look` (mới) | | Đồ Tể 0.85, Thiết Bích 1.15 |
+| Đòn mạnh nhất của boss | `target_boss.max_hit_pct` | trần 15% tới wave 12 | thêm 16% / 17.5% / 19% cho wave 13-15 |
+| Gọi wave sau | `cycle_clear_ratio` -> `cycle_call_left` | chết 90% | còn 5 con (Điểm hắc ám 3); trước boss phải hết quân bỏ qua chỉ huy |
+| Chờ trước wave gọi sớm | `cycle_early_warning` | 6 giây | 3 giây |
+| Dòng quân nhả lẻ | `cycle_trickle_chance` | 0.2 | 0 |
+| Cổng thành | `town_gate_linger` (mới) | đóng khi wave sau ra | mở thêm 6 giây |
+
+- Boss ở waves 7-15 ít máu hơn trước khoảng một nửa. Đó là cái giá của luật 10%: thêm quân mà giữ máu cũ thì wave boss khó gấp 2-3 lần wave bên cạnh.
+- `boss_hp_scale` dùng chung cho campaign, endless (waves 1-18), nightmare và Điểm hắc ám; Vực Băng có danh sách riêng, không đổi.
+- `check_targets.py` kiểm thêm XP, gold, độ khó theo `swing_max`; report của bot có thêm biểu đồ độ khó và bảng `boss_waves.csv`.
+
+### Số liệu
+Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu boss wave 8, 14 và XP wave 11, 12, 18, và 24 run sau đó. Gold wave 17-18 chỉnh thêm 1-2% sau 48 run này; 6 run nữa trên bản cuối thắng 5.
+
+| | Trước (6 run) | Sau (48 run) | Mục tiêu |
+| --- | --- | --- | --- |
+| Thắng | 6/6 | 42/48 | 60-75% cho người chơi |
+| Máu thành sau wave 6 / 12 / 18 | 95 / 82 / 60% | 95 / 82 / 52% | 85-100 / 65-90 / 40-75% |
+| Phút (x1) | 10.8 | 10.1 | 12 cho người chơi |
+| Gold cả map | 21.0k | 19.2k | |
+
+- Độ khó trung bình mỗi wave: 49 72 79 79 80 82 85 85 93 100 118 120 135 125 162 171 171 193. Không wave nào thấp hơn wave trước quá 10%; XP và gold cũng vậy.
+- Wave có boss so với wave thường ngay trước: từ -15% đến +32%; wave thường ngay sau boss: thấp nhất -8%. Năm boss chỉ còn chênh nhau 0.88-1.13 lần (trước khi bù 0.8-1.4).
+- Một run lẻ vẫn có chỗ tụt quá 10%, vì cùng một wave mỗi run khác nhau 14-31%. Luật 10% đúng cho mục tiêu và cho trung bình nhiều run.
+- Quân lẻ cuối wave, bot chơi kiểu chờ đồng hồ (`--no-early`, 6 run): 5.5 giây cả run, trước đổi 3.5 giây mỗi wave thường.
+- 6 run thua: 5 ở boss cuối, 1 ở wave 17. Muốn dễ hơn thì hạ `hp_tune` wave 18 trong `target_boss`.
+- Chưa có số của người chơi thật, các chế độ khác chỉ chạy thử 3 run mỗi chế độ: Vực Băng và endless tới wave 18 thắng cả 3, nightmare mất thành ở wave 13-14, Điểm hắc ám ở wave 9-14 (trước đổi 11-16). Vực Băng và Điểm hắc ám dùng chung bảng thưởng nên XP và gold ở đó vẫn nhấp nhô quá 10%.

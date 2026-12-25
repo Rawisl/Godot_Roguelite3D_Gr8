@@ -8,19 +8,22 @@ level at the start of the wave, when the player meets the units.
 
 Target sheets (generate.py does not read them):
   targets        key, value: average player and group centre numbers
-  target_levels  wave, level_end, budget: commander level at the end of each wave and the spawn
-                 cost of its units (kept from the wave script the model first replaced); a boss
-                 wave leaves the budget out and sends GameConfig.boss_escort_count units with its boss
-  target_groups  enemy_id, group (C/B/A), hp_factor, damage_cap_pct
+  target_levels  wave, level_end, budget, xp, gold: commander level at the end of each wave, the spawn
+                 cost of its units (a boss wave sends its escorts out of them), and the XP and gold
+                 the average player earns in it. level_end is the level the XP up to there gives. The
+                 three curves (XP, gold, difficulty) go up and down but climb: no wave falls more than
+                 swing_max below the one before, and every three waves beat the three before
+  target_groups  enemy_id, group (C/B/A), hp_factor, damage_cap_pct, blows, siege, boss_siege: blows is how many of
+                 its hits one unit lands on the commander before it dies, siege how many on the Fortress, and
+                 boss_siege how many on the Fortress in a boss wave, all measured on bot runs
   target_roster  wave_from, wave_to, enemy_id, first_wave (0 when the unit came in an earlier block)
-  target_gold    wave_from, wave_to, rerolls, cards, rerolls_min, rerolls_max, cards_min, cards_max:
-                 what the gold of one wave should buy (the model aims at rerolls and cards)
-  target_boss    wave, hp_tune, max_hit_pct, commander_hp, dmg_tune: hp_tune is a factor on the boss health the
+  target_boss    wave, hp_tune, max_hit_pct, commander_hp, dmg_tune, hit_rate: hp_tune is a factor on the boss health the
                  model works out for that boss wave, set from measured kill times where the average-player
                  model is off (1 when missing); max_hit_pct caps the boss's strongest hit at that share of
                  commander_hp, the commander's max health measured on that wave (no cap when empty; the
                  model's health at the start of the wave when commander_hp is empty); dmg_tune is a factor
-                 on the boss damage left after that cap (1 when missing)
+                 on the boss damage left after that cap (1 when missing); hit_rate is the damage a second the bot
+                 deals to a boss of that wave, in plain hits (that of the nearest wave when empty)
 
   target_skills  rank, cooldown, dps, radius, width, range: cooldown and damage per second of an
                  active skill held at that rank and the size of its hit area; skill_model.py fits the
@@ -36,6 +39,7 @@ from __future__ import annotations
 import argparse
 from contextlib import closing
 from dataclasses import dataclass, field
+from itertools import accumulate
 import math
 from pathlib import Path
 import re
@@ -71,6 +75,9 @@ class GroupRow:
     group: str
     hp_factor: float
     damage_cap_pct: float
+    blows: float
+    siege: float
+    boss_siege: float
 
 
 @dataclass
@@ -82,32 +89,28 @@ class RosterRow:
 
 
 @dataclass
-class GoldRow:
-    wave_from: int
-    wave_to: int
-    rerolls: float
-    cards: float
-    rerolls_min: float
-    rerolls_max: float
-    cards_min: float
-    cards_max: float
-
-
-@dataclass
 class Targets:
     values: dict[str, float] = field(default_factory=dict)
     level_end: list[int] = field(default_factory=list)  # index w - 1 holds wave w
     budget: list[int] = field(default_factory=list)  # spawn cost of the units of each wave, boss left out
+    xp: list[int] = field(default_factory=list)  # XP the average player earns in each wave
+    gold: list[int] = field(default_factory=list)  # and the gold, with or without a boss
     groups: dict[str, GroupRow] = field(default_factory=dict)
     roster: list[RosterRow] = field(default_factory=list)
-    gold: list[GoldRow] = field(default_factory=list)
     boss_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> hp_tune
     boss_dmg_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> dmg_tune
     boss_hit_cap: dict[int, float] = field(default_factory=dict)  # boss wave -> max_hit_pct
     boss_hero_hp: dict[int, int] = field(default_factory=dict)  # boss wave -> measured commander max health
+    boss_hit_rate: dict[int, float] = field(default_factory=dict)  # boss wave -> measured plain hits a second on the boss
 
     def hp_tune(self, wave: int) -> float:
         return self.boss_tune.get(wave, 1.0)
+
+    def hit_rate(self, wave: int) -> float:
+        """That of the nearest measured wave when this one has none."""
+        if not self.boss_hit_rate:
+            raise generate.BalanceError("target_boss: hit_rate is empty on every wave")
+        return self.boss_hit_rate[min(self.boss_hit_rate, key=lambda known: (abs(known - wave), known))]
 
     @property
     def centers(self) -> dict[str, float]:
@@ -128,18 +131,16 @@ def read_targets(book) -> Targets:
     levels = sorted(_rows(book, "target_levels"), key=lambda row: int(row["wave"]))
     targets.level_end = [int(row["level_end"]) for row in levels]
     targets.budget = [int(row["budget"]) for row in levels]
+    targets.xp = [int(row["xp"]) for row in levels]
+    targets.gold = [int(row["gold"]) for row in levels]
     targets.groups = {
-        str(row["enemy_id"]): GroupRow(str(row["group"]), float(row["hp_factor"]), float(row["damage_cap_pct"]))
+        str(row["enemy_id"]): GroupRow(str(row["group"]), float(row["hp_factor"]), float(row["damage_cap_pct"]),
+                                       float(row["blows"]), float(row["siege"]), float(row["boss_siege"]))
         for row in _rows(book, "target_groups")
     }
     targets.roster = [
         RosterRow(int(row["wave_from"]), int(row["wave_to"]), str(row["enemy_id"]), int(row["first_wave"]))
         for row in _rows(book, "target_roster")
-    ]
-    targets.gold = [
-        GoldRow(int(row["wave_from"]), int(row["wave_to"]), float(row["rerolls"]), float(row["cards"]),
-                float(row["rerolls_min"]), float(row["rerolls_max"]), float(row["cards_min"]), float(row["cards_max"]))
-        for row in _rows(book, "target_gold")
     ]
     if "target_boss" in book.sheetnames:
         rows = _rows(book, "target_boss")
@@ -150,6 +151,8 @@ def read_targets(book) -> Targets:
                                 if row.get("max_hit_pct") is not None}
         targets.boss_hero_hp = {int(row["wave"]): int(row["commander_hp"]) for row in rows
                                 if row.get("commander_hp") is not None}
+        targets.boss_hit_rate = {int(row["wave"]): float(row["hit_rate"]) for row in rows
+                                 if row.get("hit_rate") is not None}
     return targets
 
 
@@ -287,10 +290,6 @@ def _row_at(levels: list, level: int) -> int:
     return max(row, 0)
 
 
-def reroll_price(reward: dict, level: int) -> float:
-    return float(reward["reroll_prices"][_row_at(reward["reroll_levels"], level)])
-
-
 def card_price_expected(reward: dict, level: int) -> float:
     """Average price of an offered card at this level, from the rarity odds."""
     odds = reward["rarity_weights"][_row_at(reward["rarity_levels"], level)]
@@ -308,6 +307,13 @@ def count_mult(root: Path = ROOT) -> float:
     return float(found.group(1) if found else generate.parse_exports(ROOT / "common" / "scale_config.gd")["enemy_count_mult"][1])
 
 
+def fortress_hp(root: Path = ROOT) -> float:
+    """FortressStats.max_hp: the value of fortress_stats.tres, the script's own when it keeps it."""
+    text = (root / "data" / "config" / "fortress_stats.tres").read_text(encoding="utf-8")
+    found = re.search(r"^max_hp = (\d+)", text, re.M)
+    return float(found.group(1) if found else generate.parse_exports(ROOT / "common" / "fortress_stats.gd")["max_hp"][1])
+
+
 def game_numbers() -> dict[str, float]:
     """The GameConfig numbers the model and the checker read."""
     return {
@@ -319,8 +325,13 @@ def game_numbers() -> dict[str, float]:
         "mid_boss_last_wave": generate.config_number("mid_boss_last_wave", "int"),
         "wave_max_units": generate.config_number("wave_max_units", "int"),
         "enemy_count_mult": count_mult(),
+        "fortress_hp": fortress_hp(),
         "wave_max_enemy_types": generate.config_number("wave_max_enemy_types", "int"),
         "boss_escort_count": generate.config_number("boss_escort_count", "int"),
+        "boss_group_size": generate.config_number("boss_group_size", "int"),
+        "boss_group_interval": generate.config_number("boss_group_interval", "float"),
+        "boss_escort_ignore_max": generate.config_number("boss_escort_ignore_max", "int"),
+        "boss_gold_share": generate.config_number("boss_gold_share", "float"),
         "victory_wave": generate.config_number("victory_wave", "int"),
         "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
         "cycle_trickle_chance": generate.config_number("cycle_trickle_chance", "float", zero_ok=True),
@@ -439,8 +450,8 @@ def fit_units(counts: dict[str, int], budget: int, cost: dict[str, int], config:
 
 def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemies: dict[str, dict],
                     config: dict) -> list[dict]:
-    """Rows of the waves sheet, the units of a wave without a boss: a boss wave keeps four of them and pays the
-    same (WaveManager). Spawn duration and speed come from the current sheet."""
+    """Rows of the waves sheet, the units of a wave without a boss: a boss wave picks its escorts
+    out of them (escorts) and pays about the same (WaveManager). Spawn duration and speed come from the current sheet."""
     timing = {}
     for row in base_waves:
         timing.setdefault(int(row["wave"]), (row["spawn_duration"], row["speed_mult"]))
@@ -478,17 +489,9 @@ def level_of(xp: float, stats: dict, cap: int) -> int:
     return level
 
 
-def xp_targets(targets: Targets, stats: dict) -> list[float]:
-    """XP the average player should hold at the end of each wave. Inside the smoothing block the total
-    grows in equal steps, so a wave with no level up still pays its share."""
-    totals = [float(xp_total(level, stats)) for level in targets.level_end]
-    first = int(targets.values["xp_smooth_from"])
-    last = int(targets.values["xp_smooth_to"])
-    before = totals[first - 2]
-    after = totals[last - 1]
-    for wave in range(first, last + 1):
-        totals[wave - 1] = before + (after - before) * (wave - first + 1) / (last - first + 1)
-    return totals
+def xp_targets(targets: Targets) -> list[float]:
+    """XP the average player should hold at the end of each wave."""
+    return [float(total) for total in accumulate(targets.xp)]
 
 
 def stream_factor(rows: list[dict], config: dict) -> float:
@@ -521,17 +524,10 @@ def _ceil4(value: float) -> float:
     return math.ceil(value * 10000 - 1e-6) / 10000
 
 
-def gold_target(targets: Targets, reward: dict, wave: int) -> float:
-    row = next(r for r in targets.gold if r.wave_from <= wave <= r.wave_to)
-    level = level_start(targets, wave)
-    return row.rerolls * reroll_price(reward, level) + row.cards * card_price_expected(reward, level)
-
-
-def gold_band(targets: Targets, reward: dict, wave: int) -> tuple[float, float]:
-    row = next(r for r in targets.gold if r.wave_from <= wave <= r.wave_to)
-    level = level_start(targets, wave)
-    reroll, card = reroll_price(reward, level), card_price_expected(reward, level)
-    return (row.rerolls_min * reroll + row.cards_min * card, row.rerolls_max * reroll + row.cards_max * card)
+def gold_band(targets: Targets, wave: int) -> tuple[float, float]:
+    """The gold of the wave, give or take gold_tolerance of it."""
+    gold, tolerance = targets.gold[wave - 1], targets.values["gold_tolerance"]
+    return gold * (1.0 - tolerance), gold * (1.0 + tolerance)
 
 
 # --------------------------------------------------------------------------- run
@@ -626,18 +622,17 @@ def apply_model(book_path: Path) -> list[str]:
         for enemy_id, values in new_stats.items():
             enemies[enemy_id].update(values)
         rows = build_wave_rows(targets, stats, _sheet_dicts(book["waves"]), enemies, config)
-        xp_goal = xp_targets(targets, stats)
         factor = average_xp_factor(config, targets)
         xp_mult, gold_mult, report = [], [], []
         for wave in range(1, len(targets.level_end) + 1):
             wave_rows = [row for row in rows if row["wave"] == wave]
-            need = xp_goal[wave - 1] - (xp_goal[wave - 2] if wave >= 2 else 0.0)
-            xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, config) * factor)))
-            gold = gold_target(targets, reward, wave)
+            xp, gold = targets.xp[wave - 1], targets.gold[wave - 1]
+            xp_mult.append(_ceil4(xp / (_base_xp(wave_rows, enemies, config) * factor)))
             gold_mult.append(_ceil4(gold / _base_gold(wave_rows, enemies, config, targets)))
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
             report.append(f"wave {wave:2}: level {level_start(targets, wave)}->{targets.level_end[wave - 1]}, "
-                          f"xp_mult {xp_mult[-1]}, gold {gold:.0f} (mult {gold_mult[-1]}), {units}")
+                          f"xp {xp} (mult {xp_mult[-1]}), gold {gold} (mult {gold_mult[-1]}, "
+                          f"{gold / card_price_expected(reward, level_start(targets, wave)):.1f} cards), {units}")
         _write_column(book["enemies"], "enemy_id", new_stats, ["base_hp", "base_damage", "explode_damage", "impact_damage"])
         _write_rows(book["waves"], rows)
         rewards = {w: {"xp_mult": xp_mult[w - 1], "gold_mult": gold_mult[w - 1]} for w in range(1, len(xp_mult) + 1)}
@@ -648,6 +643,126 @@ def apply_model(book_path: Path) -> list[str]:
     finally:
         book.close()
     return report
+
+
+# --------------------------------------------------------------------------- difficulty
+
+
+def difficulty_points(targets: Targets, seconds: float, health: float, fortress: float) -> float:
+    """The index both the model and the bot report use: points for the seconds a wave lasts, for the health bars it
+    takes off the commander and for the share of the Fortress its units take. 100 is about an average wave."""
+    values = targets.values
+    return (values["difficulty_second"] * seconds + values["difficulty_health"] * health
+            + values["difficulty_fortress"] * fortress)
+
+
+@dataclass
+class Load:
+    """What units ask of the player: plain sword hits, commander health bars, Fortress health bars."""
+    hits: float = 0.0
+    health: float = 0.0
+    fortress: float = 0.0
+    sent: float = 0.0
+
+
+def escorts(run: Run, wave: int) -> dict[str, float]:
+    """Units of each type the wave sends with a boss, as WaveManager._escorts_of picks them: without the types with the
+    fewest units past the type limit, at most boss_escort_ignore_max of a type that walks past the commander, and the
+    others in the wave's mix up to boss_escort_count or what the wave sends without a boss."""
+    config = run.config
+    counts = {row["enemy_id"]: sent_units([row["count"]], config) for row in run.rows_of(wave)}
+    room = min(config["boss_escort_count"], config["wave_max_units"], sum(counts.values()))
+    kept = sorted(counts, key=counts.get, reverse=True)[:max(1, int(config["wave_max_enemy_types"]) - 1)]
+    passing = {enemy: min(counts[enemy], config["boss_escort_ignore_max"]) for enemy in kept if run.enemies[enemy]["ignores_hero"]}
+    facing = {enemy: counts[enemy] for enemy in kept if enemy not in passing}
+    if not facing:
+        return {enemy: counts[enemy] * room / sum(counts[e] for e in kept) for enemy in kept}
+    share = max(0.0, room - sum(passing.values())) / sum(facing.values())
+    return {**passing, **{enemy: count * share for enemy, count in facing.items()}}
+
+
+def wave_load(run: Run, wave: int, boss: bool = False) -> Load:
+    """The load of the units a wave sends: the hits that put them down, a second life counted, and the blows they
+    land before that (target_groups). With a boss, of its escorts."""
+    level, load = level_start(run.targets, wave), Load()
+    beside = escorts(run, wave) if boss else {}
+    for row in run.rows_of(wave):
+        data, group = run.enemies[row["enemy_id"]], run.targets.groups[row["enemy_id"]]
+        count = beside.get(row["enemy_id"], 0) if boss else sent_units([row["count"]], run.config)
+        damage = max(float(data["base_damage"]), float(data["explode_damage"]))
+        lives = 1.0 + float(data["revive_count"]) * float(data["revive_hp_pct"])
+        load.sent += count
+        load.hits += count * float(data["base_hp"]) * float(row["hp_mult"]) / attack_at(level, run.stats) * lives
+        load.health += count * damage * float(row["dmg_mult"]) / hero_hp(level, run.stats) * group.blows
+        load.fortress += (count * damage * float(data["structure_damage_mult"]) * float(row["structure_dmg_mult"])
+                          / run.config["fortress_hp"] * (group.boss_siege if boss else group.siege))
+    return load
+
+
+def difficulty(run: Run, wave: int) -> float:
+    """Difficulty of a wave without a boss. wave_seconds and wave_seconds_hit were fitted on bot runs: the walk in
+    and the seconds each plain hit adds."""
+    values, load = run.targets.values, wave_load(run, wave)
+    return difficulty_points(run.targets, values["wave_seconds"] + values["wave_seconds_hit"] * load.hits,
+                             load.health, load.fortress)
+
+
+def boss_difficulty(run: Run, wave: int, hp_scale: float, dmg_scale: float) -> float:
+    """Difficulty of the same wave drawn as a boss wave: it lasts as long as its boss does, at the hits a second the
+    target_boss sheet measured there, and the escorts that come out in that time land their blows too."""
+    values, config, load = run.targets.values, run.config, wave_load(run, wave, True)
+    level = level_start(run.targets, wave)
+    seconds = boss_health(run, wave, hp_scale) / attack_at(level, run.stats) / run.targets.hit_rate(wave)
+    blow = boss_hit(run, wave, dmg_scale) / hero_hp(level, run.stats)
+    # One group with the boss and one every interval after it: half a group more than seconds / interval on average.
+    groups = 0.5 + seconds / config["boss_group_interval"]
+    met = min(load.sent, groups * config["boss_group_size"]) / load.sent if load.sent else 0.0
+    return difficulty_points(run.targets, seconds, values["boss_blows_second"] * seconds * blow + met * load.health,
+                             values["boss_siege"] + met * load.fortress)
+
+
+def curve_misses(name: str, values: list[float], swing: float) -> list[str]:
+    """Where a per-wave curve breaks its shape: a wave more than `swing` below the one before, or three waves that
+    do not beat the three before them."""
+    misses = []
+    for wave in range(2, len(values) + 1):
+        before, now = values[wave - 2], values[wave - 1]
+        if now < before * (1.0 - swing) - 1e-6:
+            misses.append(f"wave {wave}: {name} {now:.0f} is {1.0 - now / before:.0%} below the wave before ({before:.0f}), "
+                          f"at most {swing:.0%}")
+    # Whole blocks only: a run that stopped in the middle of one has nothing to compare there.
+    blocks = [sum(values[start:start + 3]) for start in range(0, len(values) - 2, 3)]
+    for index in range(1, len(blocks)):
+        if blocks[index] <= blocks[index - 1]:
+            misses.append(f"waves {index * 3 + 1}-{index * 3 + 3}: {name} {blocks[index]:.0f} does not beat the three "
+                          f"waves before ({blocks[index - 1]:.0f})")
+    return misses
+
+
+def difficulty_line(run: Run, hp_scales: list[float] | None = None, dmg_scales: list[float] | None = None) -> list[float]:
+    """Difficulty of every wave of a run with no boss before the last one; the scales the model works out when none are given."""
+    last = len(run.targets.level_end)
+    hp_scales, dmg_scales = hp_scales or boss_hp_scale(run), dmg_scales or boss_dmg_scale(run)
+    return [difficulty(run, wave) for wave in range(1, last)] + [
+        boss_difficulty(run, last, hp_scales[last - 1], dmg_scales[last - 1])]
+
+
+def difficulty_misses(run: Run, hp_scales: list[float], dmg_scales: list[float]) -> list[str]:
+    """curve_misses of that line, then with a boss on each wave that may draw one. A boss wave is only held to
+    boss_swing_max: which boss comes moves its difficulty more than the model can tell, so the bot decides there
+    (wave_bot_export.py)."""
+    plain = difficulty_line(run, hp_scales, dmg_scales)
+    misses = curve_misses("difficulty", plain, run.targets.values["swing_max"])
+    swing = run.targets.values["boss_swing_max"]
+    for wave in boss_waves(run.config)[:-1]:
+        boss = boss_difficulty(run, wave, hp_scales[wave - 1], dmg_scales[wave - 1])
+        if boss < plain[wave - 2] * (1.0 - swing):
+            misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} is more than {swing:.0%} below the wave "
+                          f"before ({plain[wave - 2]:.0f})")
+        if plain[wave] < boss * (1.0 - swing):
+            misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} leaves the next wave ({plain[wave]:.0f}) "
+                          f"more than {swing:.0%} below it")
+    return misses
 
 
 # --------------------------------------------------------------------------- bosses
@@ -743,13 +858,14 @@ def boss_kill_seconds(run: Run, wave: int, scale: float, skill: float, boss: str
 def boss_hp_scale(run: Run) -> list[float]:
     """GameConfig.boss_hp_scale: one factor per wave so the average player needs boss_avg_seconds times the wave's
     hp_tune for the first boss of the rotation. The others fall that much sooner or later by their own size, on
-    every wave alike, so one factor serves whichever boss comes."""
+    every wave alike, so one factor serves whichever boss comes. One more closes the list: past its end the game keeps
+    the last factor, so that one is the endless bosses'."""
     armor, core = run.bosses[BOSS_ROTATION[0]]
     result = []
     for wave in range(1, len(run.targets.level_end) + 1):
         goal = avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * run.targets.values["boss_avg_seconds"]
         result.append(round(goal * run.targets.hp_tune(wave) / ((armor + core) * _wave_value(run, wave, "hp_mult")), 4))
-    return result
+    return result + [run.targets.values["boss_hp_scale_endless"]]
 
 
 def boss_report(run: Run) -> list[str]:
@@ -757,7 +873,13 @@ def boss_report(run: Run) -> list[str]:
     strongest hit on each wave a boss can come on."""
     scales = boss_hp_scale(run)
     damage = boss_dmg_scale(run)
-    lines = [f"GameConfig.boss_hp_scale = {scales}", f"GameConfig.boss_dmg_scale = {damage}"]
+    lines = []
+    for wave in range(1, len(run.targets.level_end) + 1):
+        boss = (f", with a boss {boss_difficulty(run, wave, scales[wave - 1], damage[wave - 1]):.0f}"
+                if wave in boss_waves(run.config) else "")
+        lines.append(f"wave {wave:2}: difficulty {difficulty(run, wave):.0f}{boss}")
+    lines += difficulty_misses(run, scales, damage)
+    lines += [f"GameConfig.boss_hp_scale = {scales}", f"GameConfig.boss_dmg_scale = {damage}"]
     for wave in boss_waves(run.config):
         times = [boss_kill_seconds(run, wave, scales[wave - 1], skill) for skill in (1.25, 1.0, 0.63)]
         cap = boss_hit_cap(run, wave)
