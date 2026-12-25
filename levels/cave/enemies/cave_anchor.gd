@@ -1,16 +1,23 @@
 extends Enemy
 ## Something rooted that a cave boss leans on and the commander breaks: the high priest's cocoons,
-## which split into spiders if left, and the golem's crystals, each of which chokes a tower. It is an
+## which split into spiders if left, and the golem's crystals, each of which chokes a tower and feeds the golem's shell
+## through a line of mana (mana_link.gd) until it is smashed or its time is up. It is an
 ## Enemy so blows, health bars and numbers reach it; it never moves or strikes, the towers leave it
 ## to the player, and it is not part of the wave.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Kit := preload("res://levels/cave/cave_kit.gd")
+const ManaLink := preload("res://levels/cave/enemies/mana_link.gd")
 const SPIDER := "res://levels/cave/enemies/units/spider.tscn"
 const LOCK_REFRESH := 0.4
+## Height of a crystal's tip, and the last seconds of it over which its line fades.
+const TIP := 2.2
+const LINK_FADE := 5.0
 const SHELL := Color(0.286, 0.322, 0.38)
 const STONE := Color("354d75")
 const GLOW := Color("7ff0ff")
+## The beam on the tower a crystal chokes: fainter than the mana line, which is the one to follow.
+const LOCK_BEAM := Color(0.4, 0.9, 1.0, 0.2)
 
 ## cocoon or crystal.
 var kind: StringName = &"cocoon"
@@ -22,6 +29,7 @@ var tower: Node3D
 var _left := 0.0
 var _lock_clock := 0.0
 var _beam: MeshInstance3D
+var _link: ManaLink
 var _look: Node3D
 
 
@@ -40,7 +48,7 @@ func _anchor_data() -> CaveAnchorData:
 func _ready() -> void:
 	super()
 	add_to_group(&"cave_anchor")
-	_left = _anchor_data().cocoon_seconds
+	_left = _anchor_data().cocoon_seconds if kind == &"cocoon" else _anchor_data().crystal_seconds
 	spawn_grace = false
 	# Its name on hover and on its bar, by what it is (each anchor has its own copy of the data).
 	if data != null:
@@ -64,10 +72,33 @@ func _physics_process(delta: float) -> void:
 		if _left <= 0.0:
 			_hatch()
 		return
+	_left -= delta
+	if _left <= 0.0:
+		_run_out()
+		return
+	if _link != null:
+		_link.strength = clampf(_left / LINK_FADE, 0.25, 1.0)
 	_lock_clock -= delta
 	if _lock_clock <= 0.0 and is_instance_valid(tower) and tower is Tower:
 		_lock_clock = LOCK_REFRESH
 		(tower as Tower).hold_fire_slow(StatusComponent.CRYSTAL_LOCK, _anchor_data().lock_pct, LOCK_REFRESH * 2.0)
+
+
+## Feeds the shell of owner_boss, from where the crystal stands now.
+func feed_boss() -> void:
+	if owner_boss == null or _link != null:
+		return
+	_link = ManaLink.new()
+	_link.name = "ManaLink"
+	_link.boss = owner_boss
+	_link.from = global_position + Vector3.UP * TIP
+	add_child(_link)
+
+
+## Its time is up: it falls apart and pays nothing.
+func _run_out() -> void:
+	Fx.shards(get_parent(), global_position + Vector3.UP, 12, 2.2, 0.25, 0.6)
+	crumble()
 
 
 ## Chokes held: a beam from the crystal's tip to the tower's top.
@@ -75,7 +106,7 @@ func hold(target: Node3D) -> void:
 	tower = target
 	if target == null:
 		return
-	var from := global_position + Vector3.UP * 2.2
+	var from := global_position + Vector3.UP * TIP
 	var to := target.global_position + Vector3.UP * 1.6
 	var shape := CylinderMesh.new()
 	shape.top_radius = 0.07
@@ -85,7 +116,7 @@ func hold(target: Node3D) -> void:
 	shape.rings = 1
 	_beam = MeshInstance3D.new()
 	_beam.mesh = shape
-	_beam.material_override = Fx.glow_material(Color(0.4, 0.9, 1.0, 0.45))
+	_beam.material_override = Fx.glow_material(LOCK_BEAM)
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.top_level = true
 	add_child(_beam)
@@ -144,6 +175,9 @@ func _shut() -> void:
 	$HurtBox.collision_layer = 0
 	if _beam != null:
 		_beam.visible = false
+	if _link != null:
+		_link.queue_free()
+		_link = null
 	var fade := create_tween()
 	fade.tween_property($Model, "scale", Vector3(1.0, 0.02, 1.0), 0.35)
 	fade.tween_callback(queue_free)

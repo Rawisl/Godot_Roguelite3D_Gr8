@@ -1,6 +1,7 @@
 extends "res://levels/cave/enemies/ice_golem.gd"
 ## The crystal golem. It fights as the ice golem does, and plants clusters of crystal about the field
-## that armour it and choke a tower each. Smash them.
+## that armour it and choke a tower each. Each feeds its shell through a line of mana: smash them all and the shell
+## breaks. Left alone they run out by themselves (CaveAnchorData.crystal_seconds).
 
 const ANCHOR := preload("res://levels/cave/enemies/cave_anchor.tscn")
 const ANCHOR_DATA := preload("res://levels/cave/enemies/anchor_data.tres")
@@ -30,6 +31,8 @@ func _tick_cooldowns(delta: float) -> void:
 	crystals = crystals.filter(func(c: Variant) -> bool: return is_instance_valid(c) and not c.is_dead)
 	if crystals.is_empty():
 		_plant_left = maxf(0.0, _plant_left - delta)
+	if crystals.is_empty() and _ward != null and _ward.visible:
+		_break_ward()
 	_show_ward(not crystals.is_empty())
 
 
@@ -91,6 +94,7 @@ func _plant() -> void:
 		get_parent().add_child(crystal)
 		crystal.global_position = at
 		crystals.append(crystal)
+		crystal.call(&"feed_boss")
 		# Each takes the nearest tower left.
 		var held: Node3D = null
 		for tower in free_towers:
@@ -99,6 +103,15 @@ func _plant() -> void:
 		if held != null:
 			free_towers.erase(held)
 			crystal.call(&"hold", held)
+
+
+## The shell goes with the last crystal.
+func _break_ward() -> void:
+	var middle := global_position + Vector3.UP * _ward.position.y
+	Fx.flash(get_parent(), middle, Fx.PALE, 5.0, 0.25)
+	Fx.shards(get_parent(), middle, 18, 3.6, 0.35, 0.7)
+	Fx.ring(get_parent(), global_position, 3.4, Fx.FROST, 0.45)
+	_sound(&"impact")
 
 
 func _show_ward(on: bool) -> void:

@@ -646,3 +646,12 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 - Bỏ cơ chế 10% mỗi lần có quân chết thì con kế tiếp trong hàng chờ hiện cạnh boss (`boss_call_chance`, `boss_call_cooldown`, `boss_call_distance`, `boss_call_hero_gap`). Quân đi cùng boss chỉ còn ra từ lane theo tốp.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: pha lê của Kẻ Trồng Pha Lê (Vực Băng) tự vỡ sau 30 giây
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thời gian pha lê đứng | `CaveAnchorData.crystal_seconds` (mới) | tới khi bị phá | 30 giây |
+
+- Pha lê tự vỡ thì khiên của boss tan, trụ được thả và không trả thưởng. Boss cắm lượt mới sau `plant_cooldown` (16 giây), tính từ lúc hết pha lê, như khi bị phá.
+- Chưa đo bằng bot và chưa chơi thử.

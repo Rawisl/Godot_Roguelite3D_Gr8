@@ -1259,7 +1259,7 @@ bestiary.cave_crystal.lore,Tảng đá mọc đầy pha lê. Pha lê của nó �
 bestiary.cave_crystal.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
 bestiary.cave_crystal.phase_two,"Da đá nứt thì boss choáng một lúc, kháng Phép yếu đi nhiều và biết thêm Gai băng ba vòng."
 bestiary.cave_crystal.skill_1.name,Cắm pha lê
-bestiary.cave_crystal.skill_1.desc,"Cắm ba cụm pha lê làm giáp: còn cụm nào thì boss chỉ nhận một phần sát thương, và mỗi cụm khoá một trụ. Đập vỡ pha lê."
+bestiary.cave_crystal.skill_1.desc,"Cắm ba cụm pha lê, mỗi cụm khoá một trụ và truyền mana vào khiên của boss. Còn cụm nào thì boss chỉ nhận một phần sát thương. Đập hết pha lê để phá khiên, nếu không chúng tự vỡ sau 30 giây."
 bestiary.cave_crystal.skill_1.from,Lần 1
 bestiary.cave_crystal.skill_2.name,Đập và quét
 bestiary.cave_crystal.skill_2.desc,Đòn gần giống Băng Thạch.

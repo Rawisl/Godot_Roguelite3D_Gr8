@@ -1269,3 +1269,5 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | enemy_flame | `#FF801F` | Đuôi lửa và lửa văng của bom lửa | `art/materials/enemy_flame.tres` |
 | enemy_arrow_dust | lõi `#998061` đục 12%, mép `#DBC299` đục 50% | Vòng bụi mỗi đợt mưa tên chạm đất | `art/materials/enemy_arrow_dust.tres` |
 | enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |
+| cave_mana_link | dây `#336BFF` đục 90%, hạt sáng `#DBFAFF` | Đường truyền mana từ pha lê tới khiên của Kẻ Trồng Pha Lê | `levels/cave/enemies/fx/cave_mana_link.tres` (`cord_color`, `bead_color`, `energy`, `bead_width`) |
+| cave_lock_beam | `#66E6FF` đục 20% | Tia pha lê khóa trụ | `cave_anchor.gd` (`LOCK_BEAM`) |

@@ -85,6 +85,17 @@ func assert_true(cond: bool, test_name: String) -> void:
 		print("  [FAIL] %s" % test_name)
 
 
+## True when the mana line of crystal runs from it to the middle of boss.
+func _link_reaches(crystal: Node3D, boss: Node3D) -> bool:
+	var link := crystal.get_node_or_null(^"ManaLink") as MeshInstance3D
+	if link == null or not link.visible:
+		return false
+	var end := link.global_transform * Vector3(0.0, 0.5, 0.0)
+	var start := link.global_transform * Vector3(0.0, -0.5, 0.0)
+	return Vector2(end.x - boss.global_position.x, end.z - boss.global_position.z).length() < 0.2 \
+			and Vector2(start.x - crystal.global_position.x, start.z - crystal.global_position.z).length() < 0.2
+
+
 func _build_floor() -> void:
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -811,10 +822,37 @@ func test_cave_bosses() -> void:
 	await _frames(40)
 	assert_true(boss.get_taken_mult() < 0.5, "They armour it")
 	assert_true(tower.call(&"get_fire_rate_mult") < 0.2, "And choke a tower")
+	var planted: Array = (boss.get(&"crystals") as Array).duplicate()
+	assert_true(planted.all(func(crystal: Node3D) -> bool: return _link_reaches(crystal, boss)), "Each feeds it through a line of mana")
+	boss.global_position += Vector3(1.5, 0.0, 1.0)
+	await _frames(3)
+	assert_true(planted.all(func(crystal: Node3D) -> bool: return _link_reaches(crystal, boss)), "The lines follow it")
+	var link: Variant = planted[0].get_node(^"ManaLink")
+	planted[0].take_damage(DamageInfo.new(99999))
+	await _frames(3)
+	assert_true(not is_instance_valid(link) and boss.get_taken_mult() < 0.5, "One smashed: its line is gone, the shell holds")
 	for crystal: Enemy in (boss.get(&"crystals") as Array).duplicate():
 		crystal.take_damage(DamageInfo.new(99999))
 	await _frames(90)
 	assert_true(boss.get_taken_mult() >= 1.0 and tower.call(&"get_fire_rate_mult") > 0.9, "Smashed, both are free")
+
+	# Left alone the crystals run out.
+	await _reset()
+	boss = _spawn("cave_crystal", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	assert_true(await _until(func() -> bool: return (boss.get(&"crystals") as Array).size() == 3, 600), "It plants them again")
+	var stood := {"frames": 0}
+	var paid := [0]
+	var on_died := func(_type: StringName, _wave: int, gold: int, xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hero_hit: bool, _hazard: bool) -> void:
+		paid[0] += gold + roundi(xp)
+	EventBus.enemy_died.connect(on_died)
+	await _until(func() -> bool:
+		stood.frames += 1
+		_hero.health.hp = _hero.health.max_hp
+		return boss.get_taken_mult() >= 1.0, 2400)
+	EventBus.enemy_died.disconnect(on_died)
+	var limit: float = (load("res://levels/cave/enemies/anchor_data.tres") as CaveAnchorData).crystal_seconds
+	assert_true(limit == 30.0 and absf(stood.frames / 60.0 - limit) < 0.5, "Nobody smashes them: the shell lasts %.1f s of %.0f" % [stood.frames / 60.0, limit])
+	assert_true(paid[0] == 0, "Run out, they pay nothing")
 
 	# The lord of the abyss.
 	await _reset()
