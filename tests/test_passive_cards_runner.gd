@@ -322,19 +322,19 @@ func test_perfect_rhythm() -> void:
 	var commander := _new_commander()
 	var rhythm := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
 	var block: StatBlock = commander.stat_block
-	var base := block.get_mul_total(&"sword_damage")
+	var base := block.get_mul_total(&"basic_attack_damage")
 	assert_true(rhythm.is_perfect(_swing(0.0)), "a buffered press (gap 0) is on time")
 	assert_true(rhythm.is_perfect(_swing(0.15)), "a press inside the window is on time")
 	assert_true(not rhythm.is_perfect(_swing(0.3)), "a press after the window is late")
 	assert_true(not rhythm.is_perfect(_swing(-1.0)), "the first swing of a combo is never perfect")
 	assert_true(not rhythm.is_perfect(_swing(0.05, true)), "an early press breaks the rhythm")
 	rhythm.on_swing_started(_swing(0.1, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.8), "a perfect swing deals 80% more")
+	assert_true(is_equal_approx(block.get_mul_total(&"basic_attack_damage"), base + 0.8), "a perfect swing deals 80% more")
 	rhythm._physics_process(0.3)
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "the bonus goes once the blade has landed")
+	assert_true(is_equal_approx(block.get_mul_total(&"basic_attack_damage"), base), "the bonus goes once the blade has landed")
 	rhythm.on_swing_started(_swing(0.1, false, 0.2))
 	rhythm.on_swing_started(_swing(0.5, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "a late swing right after drops the bonus")
+	assert_true(is_equal_approx(block.get_mul_total(&"basic_attack_damage"), base), "a late swing right after drops the bonus")
 	assert_true(rhythm.is_perfect(_swing(0.21)) and not rhythm.is_perfect(_swing(0.23)), "the window is 0.22 s")
 	await _clear([commander])
 

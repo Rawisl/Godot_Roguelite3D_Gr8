@@ -483,7 +483,7 @@ func activate(slot: int) -> SkillData:
 	else:
 		_cooldowns[data.id] = total
 	_emit_cooldown(slot)
-	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
+	var mult := stat_block.get_dealt_mult(&"skill_damage") if stat_block != null else 1.0
 	mult *= SkillCollection.CONFIG.damage_mult(SkillCard.tier_of(held_card(data.id)), meta_level(data.id))
 	match data.id:
 		&"whirlwind":

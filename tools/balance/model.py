@@ -166,9 +166,9 @@ def level_start(targets: Targets, wave: int) -> int:
 # --------------------------------------------------------------------------- commander
 
 
-def sword_damage(level: int, stats: dict) -> float:
-    """Damage of one plain sword hit at this level."""
-    return float(stats["sword_damage"]) * (1.0 + float(stats["damage_growth_per_level"]) * level)
+def attack_at(level: int, stats: dict) -> float:
+    """The commander's Attack at this level, the damage of one plain sword hit (100%)."""
+    return float(stats["attack"]) * (1.0 + float(stats["damage_growth_per_level"]) * level)
 
 
 def hero_hp(level: int, stats: dict) -> int:
@@ -187,8 +187,8 @@ def hero_hp(level: int, stats: dict) -> int:
 
 def combo_units(hits: int, stats: dict) -> float:
     """Total damage of the first `hits` hits of the combo, in plain hits (hit 3 of each combo is stronger)."""
-    third = float(stats["combo_hit3_mult"])
-    return sum(third if index % 3 == 2 else 1.0 for index in range(hits))
+    parts = [float(stats[f"attack_pct_hit{n}"]) / 100.0 for n in (1, 2, 3)]
+    return sum(parts[index % 3] for index in range(hits))
 
 
 def hits_to_kill(hp: float, hit_damage: float, stats: dict) -> int:
@@ -205,7 +205,7 @@ def hits_to_kill(hp: float, hit_damage: float, stats: dict) -> int:
 def enemy_base_hp(enemy_id: str, targets: Targets, stats: dict) -> int:
     """Base health: the group centre in plain hits at level 0, times the unit's place in its group."""
     row = targets.groups[enemy_id]
-    value = targets.centers[row.group] * row.hp_factor * sword_damage(0, stats)
+    value = targets.centers[row.group] * row.hp_factor * attack_at(0, stats)
     return int(math.floor(value + 0.5))
 
 
@@ -218,7 +218,7 @@ def enemy_damage(cap_pct: float, targets: Targets, stats: dict, group: str | Non
 
 def hp_mult(targets: Targets, wave: int, stats: dict) -> float:
     """Unit health multiplier of the wave: follows the sword so the hit counts stay the same."""
-    return round(sword_damage(level_start(targets, wave), stats) / sword_damage(0, stats), 4)
+    return round(attack_at(level_start(targets, wave), stats) / attack_at(0, stats), 4)
 
 
 def damage_scale(targets: Targets, wave: int) -> float:
@@ -662,7 +662,7 @@ def combo_cycle_seconds(stats: dict) -> float:
 
 def avg_boss_dps(level: int, targets: Targets, stats: dict) -> float:
     """Sword damage per second of the average player on a boss: plain combos, landing hit_uptime of the time."""
-    return sword_damage(level, stats) * combo_units(3, stats) / combo_cycle_seconds(stats) * targets.values["hit_uptime"]
+    return attack_at(level, stats) * combo_units(3, stats) / combo_cycle_seconds(stats) * targets.values["hit_uptime"]
 
 
 def boss_parts(boss_id: str, boss_dir: Path = BOSS_DIR) -> tuple[int, int]:

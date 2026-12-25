@@ -284,9 +284,9 @@ func test_uncapped_room_damage() -> void:
 
 func test_damage_sources() -> void:
 	var enemy := _enemy()
-	enemy.health.restore_state(10000.0, 10000, 0.0)
-	_commander.stat_block.set_add(&"sword_damage", &"room_damage_test", 1000.0)
-	_commander.stat_block.set_mul(&"skill_damage", &"room_damage_test", 100.0)
+	enemy.health.restore_state(1000000.0, 1000000, 0.0)
+	# The Attack raises the sword, the skills and the weapon effects alike.
+	_commander.stat_block.set_add(&"attack", &"room_damage_test", 1000.0)
 	_enter()
 	_commander.aim_dir = Vector3.RIGHT
 	await get_tree().physics_frame
@@ -470,9 +470,9 @@ func _level_30_scale() -> float:
 	return 1.0 + _commander.stats.damage_growth_per_level * 30
 
 
-## What one skill percent point deals at level 30: the level scale times the base sword damage over 100.
+## What one skill percent point deals at level 30: the level scale times the starting Attack over 100.
 func _skill_point_30() -> float:
-	return _level_30_scale() * _commander.stats.sword_damage / 100.0
+	return _level_30_scale() * _commander.stats.attack / 100.0
 
 
 func test_direct_skill_damage_at_commander_level() -> void:

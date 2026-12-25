@@ -236,7 +236,7 @@ func test_late_commander() -> void:
 ## A damage value of a skill in points, before Sharpness (0.24), Mastery (0.12) and Rampage.
 func _skill_raw(skill_id: StringName, key: StringName, commander: Node) -> float:
 	var data := load("res://data/skills/%s.tres" % skill_id) as SkillData
-	return data.get_value(key, 1) * DamageInfo.skill_base_damage(commander) / 100.0
+	return data.get_value(key, 1) * DamageInfo.attack_of(commander) / 100.0
 
 
 ## What a hit of a skill takes off with Sharpness and Mastery (1 + 0.24 + 0.12); the weapon in hand adds its own on top.

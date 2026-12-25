@@ -131,7 +131,7 @@ def check_roster(run: model.Run) -> list[str]:
 def check_health(run: model.Run) -> list[str]:
     errors = []
     values = run.targets.values
-    hit0 = model.sword_damage(0, run.stats)
+    hit0 = model.attack_at(0, run.stats)
     means: dict[str, float] = {}
     for group, centre in run.targets.centers.items():
         members = [e for e, row in run.targets.groups.items() if row.group == group]
@@ -150,7 +150,7 @@ def check_health(run: model.Run) -> list[str]:
         rows = [row for row in run.rows_of(wave) if row["enemy_id"] in run.targets.groups]
         if not rows:
             continue
-        hit = model.sword_damage(model.level_start(run.targets, wave), run.stats)
+        hit = model.attack_at(model.level_start(run.targets, wave), run.stats)
         mult = rows[0]["hp_mult"]
         for group, centre in run.targets.centers.items():
             target = model.hits_to_kill(centre * hit0, hit0, run.stats)

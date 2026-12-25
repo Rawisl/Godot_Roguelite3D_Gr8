@@ -34,7 +34,7 @@ func on_swing_started(swing: Dictionary) -> void:
 	_hold_left = strike + HOLD_AFTER_STRIKE
 	var block := stat_block()
 	if block != null:
-		block.set_mul(&"sword_damage", data.id, value(&"perfect_mult"))
+		block.set_mul(&"basic_attack_damage", data.id, value(&"perfect_mult"))
 	var look := fx()
 	if look != null:
 		look.request_swing(look.rhythm_color, 1.3, 50, BLADE_RUN, strike + BLADE_AFTER)

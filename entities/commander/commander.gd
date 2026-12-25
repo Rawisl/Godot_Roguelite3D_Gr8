@@ -408,24 +408,22 @@ func is_hazard_held() -> bool:
 	return hazard_trial_state != null and hazard_trial_state.is_held()
 
 
+## How many times its starting Attack the commander has from levels.
 func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
 
-## Base damage the skill percents are read against: the commander's own sword damage, without
-## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
-func get_skill_base_damage() -> float:
-	return stat_block.get_base(&"sword_damage")
+## The Attack that the basic attack, skills and weapon effects are percents of, raised by the level. Percent
+## bonuses are left out: each hit adds them up in its dealt multiplier.
+func get_attack() -> float:
+	return (stat_block.get_base(&"attack") + stat_block.get_add_total(&"attack")) * get_level_damage_scale()
 
 
-func _get_sword_raw_damage() -> float:
-	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
-	return base * get_level_damage_scale()
-
-
-## Damage of one plain sword hit before the dealt multiplier (get_sword_dealt_mult) and the finisher's bonus.
-func get_sword_raw_damage() -> float:
-	return _get_sword_raw_damage()
+## Damage of a combo hit in percent of the Attack.
+func _attack_pct(combo_step: int) -> float:
+	if combo_step == FINISHER:
+		return stats.attack_pct_hit3
+	return stats.attack_pct_hit1 if combo_step % 2 == 1 else stats.attack_pct_hit2
 
 
 func _setup_health() -> void:
@@ -2278,15 +2276,12 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == FINISHER else stats.sword_arc_deg
 
 	var max_targets: int = stats.sword_max_targets
-	var sword_raw := _get_sword_raw_damage()
+	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
 	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2
 	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index]
-
-	if combo_step == FINISHER:
-		sword_raw *= stats.combo_hit3_mult
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
 	var candidates: Array[Dictionary] = []
@@ -2397,7 +2392,7 @@ func get_sword_damage_type() -> Enums.DamageType:
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
 func get_sword_dealt_mult() -> float:
-	return 1.0 + stat_block.get_mul_total(&"sword_damage") + get_weapon_dealt_bonus()
+	return stat_block.get_dealt_mult(&"basic_attack_damage") + get_weapon_dealt_bonus()
 
 
 func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
@@ -2405,15 +2400,15 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var weapon := _equipped_weapon_data
 	if weapon == null:
 		return
-	var sword_raw := _get_sword_raw_damage()
+	var attack := get_attack()
 	match weapon.effect_id:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
-			target.apply_burn(sword_raw * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
+			target.apply_burn(attack * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
 		&"chain":
-			_chain_weapon_hit(target, info.damage_type, weapon, sword_raw)
+			_chain_weapon_hit(target, info.damage_type, weapon, attack)
 
 
 func can_start_weapon_chain() -> bool:
@@ -2424,12 +2419,12 @@ func can_start_weapon_chain() -> bool:
 	return _weapon_run_state != null and _weapon_run_state.chain_cd <= 0.0
 
 
-func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, sword_raw: float) -> void:
+func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, attack: float) -> void:
 	if not can_start_weapon_chain():
 		return
 	_weapon_run_state.chain_cd = weapon.get_param(&"chain_cooldown")
 	EventBus.skill_cooldown_changed.emit(&"chain_lightning", _weapon_run_state.chain_cd, _weapon_run_state.chain_cd)
-	var raw := sword_raw * weapon.get_param(&"chain_damage_pct")
+	var raw := attack * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
 	var radius: float = weapon.get_param(&"chain_radius")

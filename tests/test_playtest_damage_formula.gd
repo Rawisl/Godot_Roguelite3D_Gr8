@@ -195,13 +195,13 @@ func _exit_tree() -> void:
 
 
 func _skill_dealt_mult() -> float:
-	return 1.0 + _commander.stat_block.get_mul_total(&"skill_damage")
+	return _commander.stat_block.get_dealt_mult(&"skill_damage")
 
 
 func _cast_whirlwind() -> void:
 	var hits := WhirlwindSkill.cast(_commander, WHIRLWIND_DATA, _whirlwind_level, _skill_dealt_mult())
 	_log("Whirlwind lv%d: raw %d x dealt %.2f, radius %.0f m, hit %d dummies" % [
-		_whirlwind_level, int(WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.skill_base_damage(_commander) / 100.0),
+		_whirlwind_level, int(WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.attack_of(_commander) / 100.0),
 		_skill_dealt_mult(), WHIRLWIND_DATA.get_value(&"radius", _whirlwind_level), hits])
 
 
@@ -232,8 +232,7 @@ func _apply_slow() -> void:
 
 
 func _apply_burn() -> void:
-	var block: StatBlock = _commander.stat_block
-	var base: float = block.get_base(&"sword_damage") + block.get_add_total(&"sword_damage")
+	var base: float = _commander.get_attack()
 	var total := base * BURN_PCT
 	_burn_ticks = 0
 	_burn_total = 0
@@ -294,17 +293,16 @@ func _spawn_dummy(scene: PackedScene, pos: Vector3, title: String) -> Enemy:
 func _update_info() -> void:
 	if not is_instance_valid(_commander):
 		return
-	var block: StatBlock = _commander.stat_block
 	var base: CharacterStats = _commander.stats
-	var raw: float = block.get_base(&"sword_damage") + block.get_add_total(&"sword_damage")
+	var raw: float = _commander.get_attack()
 	var dealt: float = _commander.get_sword_dealt_mult()
 	var sword_hit := DamageCalc.hit(raw, dealt, 1.0, 1.0, false)
-	# The skill value is a percent of the commander's base damage.
-	var ww_raw: float = WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.skill_base_damage(_commander) / 100.0
+	# The skill value is a percent of the commander's Attack.
+	var ww_raw: float = WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.attack_of(_commander) / 100.0
 	var ww_dealt: float = _skill_dealt_mult()
 	_info.text = """[DAMAGE FORMULA PLAYTEST]
 SWORD   raw %.1f  x  dealt %.2f  =  %d per hit   (hit 3 of combo: %d)
-        raw = base damage, dealt = 1 + Sharpness bonus (x%.2f at Sharpness %d)
+        raw = Attack, dealt = 1 + Sharpness bonus (x%.2f at Sharpness %d)
 WHIRLWIND  raw %d  x  dealt %.2f  =  %d on a normal enemy
         on Bulwark armour it is x0.6 (SLASH resist), applied once
 LAST HIT  %s
@@ -324,7 +322,7 @@ WEAPON  %s   sword range %.2f m   ring radius %.2f m   state %s
 [7] Slow 20%% 3 s on all   [8] Burn 50%% sword raw over 5 s on all   [9] Grunt C walks (watch Slow)
 Sword on the armoured Bulwark: grey RESIST number.  [5] on the Bulwark: IMMUNE number.
 [R] Reset     [WASD] move     [Left click] sword""" % [
-		raw, dealt, sword_hit, DamageCalc.hit(raw * base.combo_hit3_mult, dealt, 1.0, 1.0, false),
+		raw, dealt, sword_hit, DamageCalc.hit(raw * base.attack_pct_hit3 / 100.0, dealt, 1.0, 1.0, false),
 		dealt, _sharpness,
 		int(ww_raw), ww_dealt, DamageCalc.hit(ww_raw, ww_dealt, 1.0, 1.0, false),
 		_last_hit,

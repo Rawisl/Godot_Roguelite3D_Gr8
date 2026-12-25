@@ -448,3 +448,20 @@ Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. 
 - Cấp ở 1/3, 2/3 và cuối map: 26-27 / 36-38 / 42-43 (campaign, endless), trước đổi 26-27 / 37-38 / 44.
 - Điểm hắc ám: bot mất thành ở wave 11-13, tức 60-70% map; trước đổi trung bình 58% map (6 seed).
 - Chưa có số của người chơi thật.
+
+## 2026-12-25: chỉ số Tấn công của chỉ huy
+
+### Thay đổi
+- Chỉ huy có chỉ số **Tấn công** (`attack`, sheet `character`, 20 ở cấp 0, thêm 3% mỗi cấp). Đánh thường, skill, thẻ bị động và hiệu ứng vũ khí đều gây damage theo % của số này.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage gốc | `commander_stats.tres` | `sword_damage` = 20 | `attack` = 20 |
+| Nhát 1, nhát 2, nhát kết thúc | `commander_stats.tres` | 1 / 1 / `combo_hit3_mult` = 1.5 | `attack_pct_hit1..3` = 100 / 100 / 150 (%) |
+| Thẻ Sắc bén | `sharpness.tres` | +8% damage kiếm và +8% damage skill | +8% Tấn công |
+
+- Các phần trăm thưởng vẫn cộng với nhau như trước (Tấn công + riêng đánh thường hoặc skill + vũ khí), nên damage mỗi đòn không đổi.
+- Cộng thẳng vào Tấn công (`StatBlock.set_add(&"attack", ...)`) giờ tăng cả skill; trước đây chỉ tăng kiếm. Hiện chưa có thẻ hay vật phẩm nào dùng cách này.
+
+### Số liệu
+- Bot campaign 3 seed: thắng cả 3, 8.8-9.9 phút, cấp 42-43 (trước đổi 8.5-10.2 phút, cấp 42-43). Đánh thường chiếm 39-57% damage của chỉ huy, skill phần còn lại.

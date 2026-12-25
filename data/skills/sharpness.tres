@@ -14,6 +14,5 @@ description_key = &"skill.sharpness.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"skill_damage": PackedFloat32Array(0.08, 0.16, 0.24),
-&"sword_damage": PackedFloat32Array(0.08, 0.16, 0.24)
+&"attack": PackedFloat32Array(0.08, 0.16, 0.24)
 })

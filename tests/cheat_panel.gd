@@ -22,7 +22,7 @@ const ENEMY_DIR := "res://entities/enemy/"
 const BASE_ENEMY_SCENE := "enemy.tscn"
 ## Stat block source of the instant kill bonus, so switching it off removes only this bonus.
 const INSTANT_KILL_SOURCE := &"cheat_instant_kill"
-const INSTANT_KILL_STATS: Array[StringName] = [&"sword_damage", &"skill_damage"]
+const INSTANT_KILL_STATS: Array[StringName] = [&"basic_attack_damage", &"skill_damage"]
 ## Added on top of the missing XP when float rounding leaves the commander just short of the level.
 const XP_TOP_UP := 0.001
 const CROWD_SCENE := "res://entities/enemy/grunt.tscn"

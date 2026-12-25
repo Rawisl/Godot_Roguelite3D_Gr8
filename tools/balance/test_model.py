@@ -14,9 +14,11 @@ import model
 # Fixed commander numbers so the curve tests do not move with the workbook.
 STATS = {
     "commander_max_hp": 100,
-    "sword_damage": 20,
+    "attack": 20,
     "damage_growth_per_level": 0.03,
-    "combo_hit3_mult": 1.5,
+    "attack_pct_hit1": 100,
+    "attack_pct_hit2": 100,
+    "attack_pct_hit3": 150,
     "hp_growth_target_level": 30,
     "hp_growth_target": 500,
     "hp_growth_after_target": 15,
@@ -41,7 +43,7 @@ class ModelCurveTests(unittest.TestCase):
         self.assertEqual(model.combo_units(7, STATS), 8.0)
 
     def test_group_centers_give_3_5_7_hits(self):
-        hit = model.sword_damage(0, STATS)
+        hit = model.attack_at(0, STATS)
         self.assertEqual(model.hits_to_kill(3.0 * hit, hit, STATS), 3)
         self.assertEqual(model.hits_to_kill(5.0 * hit, hit, STATS), 5)
         self.assertEqual(model.hits_to_kill(7.5 * hit, hit, STATS), 7)

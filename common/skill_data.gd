@@ -40,7 +40,7 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## PASSIVE cards: the PassiveEffect script that plays the card while it sits in a passive slot. Null = none.
 @export var passive_effect: Script
 ## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill
-## (damage, wave_damage, dps, ...) are percents of the commander's base damage, read by DamageInfo.skill_hit.
+## (damage, wave_damage, dps, ...) are percents of the commander's Attack, read by DamageInfo.skill_hit.
 ## An active skill held at the high tier of its card pair reads "<key>_high" where there is one
 ## (get_tier_value); its cooldown comes from its tier (RewardConfig.tier_cooldowns), not from here.
 @export var values: Dictionary[StringName, PackedFloat32Array] = {}

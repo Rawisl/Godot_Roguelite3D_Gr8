@@ -292,10 +292,9 @@ func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float,
 ## out, so a hit they strengthen still shows bigger than a plain one.
 func _normal_attack_damage() -> float:
 	var commander := get_tree().get_first_node_in_group(&"commander")
-	if commander == null or not commander.has_method(&"get_sword_raw_damage"):
-		return DamageInfo.skill_base_damage(commander)
-	var raw: float = commander.call(&"get_sword_raw_damage")
-	return raw * (1.0 + float(commander.call(&"get_weapon_dealt_bonus")))
+	if commander == null or not commander.has_method(&"get_weapon_dealt_bonus"):
+		return DamageInfo.attack_of(commander)
+	return DamageInfo.attack_of(commander) * (1.0 + float(commander.call(&"get_weapon_dealt_bonus")))
 
 
 ## 0 up to one normal attack, 1 at full_growth_attacks. Logarithmic: the first hits added change a

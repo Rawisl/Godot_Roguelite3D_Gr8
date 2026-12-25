@@ -69,16 +69,14 @@ func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
 	pass
 
 
-## A hit of percent of the commander's plain sword damage (100 = one sword hit), with the sword's type
-## and bonuses. Marked as a passive hit so no card reacts to it.
+## A hit of percent of the commander's Attack (100 = one plain sword hit), with the sword's type and the
+## bonuses of the basic attack. Marked as a passive hit so no card reacts to it.
 func sword_hit_info(percent: float, direction: Vector3) -> DamageInfo:
 	var who := caster()
-	var raw := DamageInfo.skill_base_damage(who)
+	var raw := DamageInfo.attack_of(who)
 	var dealt := 1.0
 	var type := Enums.DamageType.PHYSICAL
 	if is_instance_valid(who):
-		if who.has_method(&"get_sword_raw_damage"):
-			raw = float(who.call(&"get_sword_raw_damage"))
 		if who.has_method(&"get_sword_dealt_mult"):
 			dealt = float(who.call(&"get_sword_dealt_mult"))
 		if who.has_method(&"get_sword_damage_type"):
@@ -87,11 +85,11 @@ func sword_hit_info(percent: float, direction: Vector3) -> DamageInfo:
 	return _mark(info)
 
 
-## A hit of percent of the commander's skill base damage, raised like an active skill's hit (skill damage
+## A hit of percent of the commander's Attack, raised like an active skill's hit (skill damage
 ## bonus, weapon, level). Marked as a passive hit.
 func skill_hit_info(percent: float, type: Enums.DamageType, direction: Vector3) -> DamageInfo:
 	var block := stat_block()
-	var mult := 1.0 + (block.get_mul_total(&"skill_damage") if block != null else 0.0)
+	var mult := block.get_dealt_mult(&"skill_damage") if block != null else 1.0
 	return _mark(DamageInfo.skill_hit(percent, mult, type, caster(), direction))
 
 
