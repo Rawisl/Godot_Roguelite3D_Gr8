@@ -1,5 +1,5 @@
 class_name DemonBoss
-extends BossEnemy
+extends StagedBoss
 ## Base of the dark point's bosses. It walks at the commander, or at the barrier while the commander is inside, and
 ## between two pauses plays one of the moves in its data (DemonBossMove), picked by range, stage and cooldown with
 ## the run's seed.
@@ -12,6 +12,10 @@ extends BossEnemy
 ##             _: super(m, target)
 ## Beats run on game time, stop with the pause and are dropped when the move is cut short, so a move never needs a
 ## timer, a tween or an await of its own.
+##
+## Its armour is made to last as long as its first stage, so the two end together: that is the turn of its fight, which
+## a stage films (DemonScene). One that came without armour turns at the same share of its health. With nobody to film it
+## the armour breaks as each boss shows it itself, and nothing holds the fight up.
 
 ## Metres of room a boss that moves leaves to the barrier, and to a rock or a pillar.
 const BODY_ROOM := 1.4
@@ -24,6 +28,8 @@ const COLLAPSE_TIME := 0.8
 const PULL_TIME := 0.5
 ## Metres kept from the barrier's line by anything a move puts down or lands on.
 const BARRIER_ROOM := 2.6
+## Seconds into the turn of its fight at which what held it in bursts.
+const TURN_AT := 1.4
 
 signal move_started(id: StringName)
 signal stage_changed(stage: int)
@@ -67,6 +73,8 @@ var _charges: Array[DemonCharge] = []
 var _lent: Array[Node] = []
 ## Its collision layer and mask while it passes through bodies, null when it stands.
 var _solid: Variant = null
+## Seconds into the turn of its fight.
+var _turn_time := 0.0
 
 
 func _ready() -> void:
@@ -165,10 +173,18 @@ func _update_stage() -> void:
 	for share in boss().stages:
 		if get_hp_fraction() <= share:
 			now += 1
+	# With no armour to break it turns here, once the running move is over.
+	if stage == 1 and now > 1 and armorless and is_turn_filmed():
+		_enrage_show_due = true
+		return
 	while stage < now:
-		stage += 1
-		stage_changed.emit(stage)
-		_on_stage(stage)
+		_enter_stage(stage + 1)
+
+
+func _enter_stage(new_stage: int) -> void:
+	stage = new_stage
+	stage_changed.emit(stage)
+	_on_stage(stage)
 
 
 ## The fight enters a stage. The running move goes on. Override.
@@ -657,6 +673,133 @@ static func _flat_length(way: Vector3) -> float:
 
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
+#endregion
+
+
+#region The turn of its fight
+func break_style() -> StringName:
+	return data.id if data != null else &""
+
+
+func break_burst_at() -> float:
+	return TURN_AT
+
+
+func break_progress() -> float:
+	return clampf(_turn_time / TURN_AT, 0.0, 1.0)
+
+
+## Whether there is somebody to film it, and something of its own to be filmed.
+func is_turn_filmed() -> bool:
+	return is_inside_tree() and not TimeManager.is_paused and GameState.get_setting(&"reduced_motion", false) != true \
+			and get_tree().get_first_node_in_group(BREAK_STAGE) != null and DemonScene.has(break_style())
+
+
+func begin_break() -> void:
+	if not is_turn_filmed():
+		return
+	_turn_time = 0.0
+	super()
+
+
+func _new_break_fx() -> BreakFx:
+	return DemonScene.of(break_style())
+
+
+## The second stage begins with it, whatever share of its health is left.
+func _burst() -> void:
+	if stage < 2:
+		_enter_stage(2)
+
+
+func _shows_enrage() -> bool:
+	return false
+
+
+func _physics_process(delta: float) -> void:
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	if _tick_enrage_show(delta, scaled):
+		return
+	super(delta)
+	if not is_dead:
+		_tick_break(scaled)
+
+
+## Where nobody films it after all, it plays where it stands.
+func _tick_break(delta: float) -> void:
+	super(delta)
+	var scene := break_effect() as DemonScene
+	if scene != null:
+		_turn_time += delta
+		scene.run(_turn_time, false)
+
+
+# --- For a stage
+
+func can_film_break() -> bool:
+	return body_model() != null
+
+
+func break_position() -> float:
+	return _turn_time
+
+
+func pace_break(_speed: float) -> void:
+	pass
+
+
+func run_break(seconds: float) -> void:
+	_turn_time += seconds
+	var scene := break_effect() as DemonScene
+	if scene != null:
+		scene.run(_turn_time)
+
+
+## Its body goes by the stage's time, its voice and what its blows have thrown up go on while the battle stands still, and
+## the dark of the map lets go of it.
+func be_filmed(on: bool) -> void:
+	var mode := Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_PAUSABLE
+	if body_model() != null:
+		body_model().be_filmed(on)
+	if speaker() != null:
+		speaker().process_mode = mode
+	var spent := get_parent().get_node_or_null(AbyssPool.NAME) if is_inside_tree() else null
+	if spent != null:
+		spent.process_mode = mode
+	var dark := DarknessRule.find(get_tree()) if is_inside_tree() else null
+	if dark != null:
+		dark.show_in_shot(self, on)
+	if on:
+		return
+	pose_wind = 0.0
+	pose_blow = 0.0
+	_pose_to = _pose_from
+	# The stage has shaken its own view: nothing of that comes after it.
+	if felt != null:
+		felt.hush()
+
+
+## What its pose does in so many seconds of a stage's time: see take_pose.
+func film_pose(seconds: float) -> void:
+	move_time += seconds
+	if _pose_to > _pose_from:
+		pose_wind = clampf((move_time - _pose_from) / (_pose_to - _pose_from), 0.0, 1.0)
+	pose_blow = move_toward(pose_blow, 0.0, seconds * 3.0)
+
+
+## The body that moves by what it does, null for one built without.
+func body_model() -> DemonBossModel:
+	var holder := get_node_or_null(^"Model")
+	if holder != null:
+		for child in holder.get_children():
+			if child is DemonBossModel:
+				return child
+	return null
+
+
+## What plays its own sounds, null when it has none. Override.
+func speaker() -> Node:
+	return null
 #endregion
 
 

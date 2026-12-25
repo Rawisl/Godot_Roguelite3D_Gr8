@@ -1,5 +1,5 @@
 extends Control
-## Boss intro card: the boss name and the damage types it resists. Shown while the
+## Boss intro card, for a boss whose entrance is not staged (entities/enemy/cutscene/boss_entrance.gd): the boss name and the damage types it resists. Shown while the
 ## wave is in BOSS_INTRO. It never takes the mouse, so Pause and the camera pan stay usable.
 
 ## Bosses the card can show; the first one stands in until the wave says which boss it is.
@@ -22,6 +22,8 @@ const NECROMANCER_WIDTH := 1290.0
 ## The cave's bosses (CaveBossData): rendered whole by tools/cave/boss_splash.tscn, lettering by id.
 const CAVE_ART := "res://ui/screens/bulwark_intro/cave/%s.png"
 const CAVE_TITLE := "res://ui/screens/bulwark_intro/cave/%s_title.png"
+## The dark point's bosses have only their lettering, for their entrance (tools/boss_looks/demon_titles.py).
+const DEMON_TITLE := "res://ui/screens/bulwark_intro/demon/%s_title.png"
 const CAVE_AT := Vector2(800, -40)
 const CAVE_WIDTH := 1180.0
 
@@ -49,6 +51,14 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	_wave = wave_index
 	if visible:
 		_fill()
+		# The boss is put on the map after this signal, in the same frame, and its entrance starts then.
+		_show_splash.call_deferred(boss_id, wave_index)
+
+func _show_splash(boss_id: StringName, wave_index: int) -> void:
+	if visible and boss_id == _boss_id:
+		if _is_staged():
+			%Top.hide()
+			return
 		# Every boss has its splash, with its own art swapped in.
 		if BossData.is_boss_id(boss_id) and not is_instance_valid(_splash):
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
@@ -63,6 +73,10 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
 
+func _is_staged() -> bool:
+	var stage := get_tree().get_first_node_in_group(&"boss_entrance_stage")
+	return stage != null and stage.get(&"playing") == true
+
 ## Paths of the portrait and title lettering the splash swaps in for a boss, loaded when it shows;
 ## empty keeps what the splash has.
 static func splash_art(boss_id: StringName, wave := 0) -> PackedStringArray:
@@ -72,6 +86,13 @@ static func splash_art(boss_id: StringName, wave := 0) -> PackedStringArray:
 	if _is_cave_boss(boss_id):
 		return PackedStringArray([CAVE_ART % boss_id, CAVE_TITLE % boss_id])
 	return PackedStringArray()
+
+## Path of a boss's lettering alone, empty for one that has none.
+static func title_art(boss_id: StringName, wave := 0) -> String:
+	if DemonScene.has(boss_id):
+		return DEMON_TITLE % boss_id
+	var art := splash_art(boss_id, wave)
+	return art[1] if art.size() == 2 else ""
 
 static func _is_cave_boss(boss_id: StringName) -> bool:
 	return BossData.find(boss_id) is CaveBossData

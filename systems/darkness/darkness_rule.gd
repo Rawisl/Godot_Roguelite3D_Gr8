@@ -34,6 +34,10 @@ var _commander_zone: LightZone
 ## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
 var _dim_left := 0.0
 var _dim_to := 0.0
+## Share of the dark a staged shot has lifted from the picture.
+var _lifted := 0.0
+## Unit -> the light it is shown by in a staged shot.
+var _shot_lights: Dictionary[Node3D, LightZone] = {}
 
 
 func _enter_tree() -> void:
@@ -83,6 +87,36 @@ func dim_commander(light_radius: float, seconds: float) -> void:
 	_dim_left = maxf(_dim_left, seconds)
 
 
+## Shows one unit whatever light it stands in, for a staged shot: the battle stands still then, and no light would reach
+## it. false gives it back to the dark.
+func show_in_shot(unit: Node3D, shown: bool) -> void:
+	if shown == _shot_lights.has(unit):
+		return
+	var light: LightZone = LightZone.new() if shown else _shot_lights[unit]
+	for veil in _veils:
+		if veil.unit == unit and shown:
+			veil.add_light(light)
+		elif veil.unit == unit:
+			veil.remove_light(light)
+	if shown:
+		_shot_lights[unit] = light
+	else:
+		_shot_lights.erase(unit)
+		light.free()
+
+
+## Takes a share of the dark off the picture of a staged shot; 0 puts all of it back.
+func lift_for_shot(share: float) -> void:
+	_lifted = share
+	_draw_dark()
+
+
+func _exit_tree() -> void:
+	for light: LightZone in _shot_lights.values():
+		light.free()
+	_shot_lights.clear()
+
+
 func _tick_dim(delta: float) -> void:
 	if _lit or not is_instance_valid(_commander_zone):
 		return
@@ -128,7 +162,8 @@ func _process(delta: float) -> void:
 func _draw_dark() -> void:
 	if overlay == null:
 		return
-	overlay.visible = _strength > 0.0
+	var strength := _strength * (1.0 - _lifted)
+	overlay.visible = strength > 0.0
 	var material := overlay.material_override as ShaderMaterial
 	if not overlay.visible or material == null:
 		return
@@ -140,4 +175,4 @@ func _draw_dark() -> void:
 	lights.resize(MAX_LIGHTS)
 	material.set_shader_parameter(&"lights", lights)
 	material.set_shader_parameter(&"light_count", count)
-	material.set_shader_parameter(&"strength", _strength)
+	material.set_shader_parameter(&"strength", strength)

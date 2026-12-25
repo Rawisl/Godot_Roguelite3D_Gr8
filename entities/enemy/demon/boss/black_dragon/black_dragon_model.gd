@@ -199,6 +199,13 @@ func aim(degrees: float) -> void:
 	_aim = degrees
 
 
+func stand_here() -> void:
+	super()
+	_facing_shown = INF
+	_turn_speed = 0.0
+	_place = Vector3.INF
+
+
 func fall(seconds: float) -> void:
 	plays_dead = true
 	act(&"death", seconds)
@@ -230,7 +237,7 @@ func burn(share: float) -> PackedVector3Array:
 
 
 func _process(delta: float) -> void:
-	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or _is_held()):
 		return
 	_move_on(delta * TimeManager.arena_scale_for(self))
 

@@ -69,6 +69,16 @@ static func scene_path() -> String:
 	return RUN_SCENE
 
 
+## The map a run scene plays on, by its name in ShaderWarmupList.map_files.
+static func map_of(path: String) -> StringName:
+	match path:
+		CAVE_SCENE:
+			return &"cave"
+		DARK_POINT_SCENE:
+			return &"dark_point"
+	return &"arena"
+
+
 static func is_run_scene(path: String) -> bool:
 	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
 
@@ -184,6 +194,18 @@ static func snapshot_skill_collection(config: RunConfig) -> void:
 	var meta := SaveManager.get_section(&"meta")
 	config.skill_meta_levels = SkillCollection.meta_levels(meta)
 	config.skill_pool = SkillCollection.run_pool(meta)
+
+
+## The active skills the next run can offer, by its pool. Empty when it can offer every one: the
+## training room and the lessons take no pool.
+static func next_run_skills() -> Array[StringName]:
+	var pool := _pending.skill_pool if _pending != null else SkillCollection.run_pool(SaveManager.get_section(&"meta"))
+	var skills: Array[StringName] = []
+	for card_id in pool:
+		var id := SkillCard.skill_of(card_id)
+		if not skills.has(id):
+			skills.append(id)
+	return skills
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.

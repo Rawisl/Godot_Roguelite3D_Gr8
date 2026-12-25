@@ -66,6 +66,7 @@ func _ready() -> void:
 	test_menu_list()
 	await test_warm_in_menu()
 	await test_warm_menu_room()
+	await test_reveal_in_steps()
 	await test_late_warmup()
 	test_damage_numbers_warm_up()
 	test_run_warmup()
@@ -734,6 +735,12 @@ func test_warm_in_menu() -> void:
 	var done := [false]
 	var on_done := func() -> void: done[0] = true
 	ScreenManager.menu_warm_finished.connect(on_done)
+	var can_warm: Callable = ScreenManager.menu_can_warm
+	ScreenManager.menu_can_warm = func() -> bool: return false
+	ScreenManager._warm_in_menu()
+	_check(ScreenManager.get_node_or_null("MenuWarmupView") == null and ScreenManager._menu_warm_left,
+			"warm_in_menu: where a shader stops the page, the list is left to the first run's loading")
+	ScreenManager.menu_can_warm = can_warm
 	ScreenManager._warm_in_menu()
 	var view := ScreenManager.get_node_or_null("MenuWarmupView") as SubViewport
 	_check(view != null and view.own_world_3d, "warm_in_menu: drawn in a hidden view with a world of its own")
@@ -762,6 +769,36 @@ func test_warm_menu_room() -> void:
 	_check(steps.size() > 1 and is_equal_approx(steps[-1], 1.0) and seen[0] == steps.size(),
 			"warm_menu_room: %d steps in a view of its own, up to all shown" % steps.size())
 	_check(ScreenManager.get_node_or_null("MenuRoomWarmupView") == null, "warm_menu_room: the view goes once drawn")
+
+
+## A scene is shown a few new materials a frame, what shares one along with it, and ends as it was.
+func test_reveal_in_steps() -> void:
+	var root := Node3D.new()
+	var items: Array[MeshInstance3D] = []
+	for i in 8:
+		var item := MeshInstance3D.new()
+		item.mesh = BoxMesh.new()
+		item.material_override = StandardMaterial3D.new() if i != 7 else items[0].material_override
+		item.layers = 2 if i == 3 else 1
+		root.add_child(item)
+		items.append(item)
+	items[5].visible = false
+	add_child(root)
+	var done := [false]
+	var go := func() -> void:
+		await ScreenManager._reveal_in_steps(root, 3)
+		done[0] = true
+	go.call()
+	var first := items.filter(func(item: MeshInstance3D) -> bool: return item.layers != 0).size()
+	while not done[0]:
+		await get_tree().process_frame
+	# Three with a new material, and the hidden one, which is left alone.
+	_check(first == 4, "reveal_in_steps: only the first few are drawn at once (%d)" % first)
+	var kept := true
+	for i in 8:
+		kept = kept and items[i].layers == (2 if i == 3 else 1)
+	_check(kept and not items[5].visible, "reveal_in_steps: everything has its own layers again")
+	root.queue_free()
 
 
 ## The rehearsal fades the occluders and shows a poise mark for a frame or two, then puts all back.
