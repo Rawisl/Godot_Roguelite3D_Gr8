@@ -99,6 +99,11 @@ const ALTAR := Vector2(24.7, -49)
 ## A pedestal this near the altar reaches whoever kneels there, on any side of it. The islands with room for one
 ## that near take it.
 const ALTAR_WATCH := 9.5
+## The soul lamps, in the other three openings, by place on the map and the lanes each lights: a lamp there reaches the
+## lanes on both sides of it. The altar has the fourth opening, so lanes 1 and 2 share none.
+const LAMPS: Dictionary[Vector2, Array] = {Vector2(22, 37.5): [2, 3], Vector2(22, 127.5): [3, 4], Vector2(22, 221): [4, 1]}
+const LAMP_RADIUS := 1.0
+const LAMP_HEIGHT := 1.6
 ## Ground kept open where the crossway passes that opening: its middle and radius.
 const CLEARING := Vector2(33, -49)
 const CLEARING_RADIUS := 7.0
@@ -123,6 +128,7 @@ const CIRCLE_SCENE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn
 const BARRIER_SCENE := preload("res://levels/dark_point/barrier.tscn")
 const POOL_SCENE := preload("res://entities/projectile/projectile_pool.tscn")
 const ALTAR_SCENE := preload("res://systems/demon/demon_altar.tscn")
+const LAMP_SCENE := preload("res://systems/darkness/soul_lamp.tscn")
 const EXPLOSION_FX := preload("res://art/vfx/enemy_explosion_fx_manager.tscn")
 const SLAM_FX := preload("res://art/vfx/boss_slam_fx_manager.tscn")
 ## Node name -> script of the plain nodes every level carries.
@@ -190,6 +196,7 @@ func _ready() -> void:
 	_build_managers()
 	_build_darkness()
 	_build_sacrifice()
+	_build_lamps()
 	_own(_level)
 	add_child(_level)
 	for i in 3:
@@ -578,6 +585,15 @@ func _build_ground() -> void:
 		var place := _pedestal_spots[i] + Vector3.DOWN * shape.height * 0.5
 		_collision(pedestals, "Pedestal%d" % (i + 1), shape, place)
 
+	var lamps := StaticBody3D.new()
+	lamps.collision_mask = 0
+	_add(geometry, lamps, "LampPosts")
+	for place: Vector2 in LAMPS:
+		var shape := CylinderShape3D.new()
+		shape.radius = LAMP_RADIUS
+		shape.height = LAMP_HEIGHT
+		_collision(lamps, "LampPost%d" % (lamps.get_child_count() + 1), shape, at(place) + Vector3.UP * LAMP_HEIGHT * 0.5)
+
 	_add(geometry, _instance(BARRIER_SCENE), "Barrier")
 
 
@@ -908,6 +924,7 @@ func _build_darkness() -> void:
 	rule.data = load("res://data/config/darkness.tres") as DarknessData
 	rule.home_light = HOME_LIGHT
 	rule.silhouette = load("res://art/materials/dark_silhouette.tres") as Material
+	rule.shell_material = load("res://art/materials/dark_point_shell.tres") as ShaderMaterial
 	var eyes := QuadMesh.new()
 	eyes.size = Vector2(1.6, 0.8)
 	eyes.material = load("res://art/materials/dark_eyes.tres") as Material
@@ -932,6 +949,18 @@ func _build_sacrifice() -> void:
 	var altar := _instance(ALTAR_SCENE) as DemonAltar
 	altar.position = at(ALTAR)
 	_add(rules, altar, "Altar")
+
+
+func _build_lamps() -> void:
+	var lamps := SoulLamps.new()
+	lamps.data = load("res://data/config/darkness.tres") as DarknessData
+	_add(_level, lamps, "SoulLamps")
+	for place: Vector2 in LAMPS:
+		var lamp := _instance(LAMP_SCENE) as SoulLamp
+		lamp.position = at(place)
+		for lane: int in LAMPS[place]:
+			lamp.lanes.append(StringName("LaneCurve%d" % lane))
+		_add(lamps, lamp, "Lamp%d" % (lamps.get_child_count() + 1))
 #endregion
 
 
