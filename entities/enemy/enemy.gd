@@ -1141,6 +1141,11 @@ func cull(reason: StringName) -> bool:
 	return true
 
 
+## Units of its wave it still has to let out, for a body that holds some.
+func units_held() -> int:
+	return 0
+
+
 ## Sends the unit back to a random point of the spawn zone to walk the lane again. HP, buffs,
 ## rewards and FRENZY stay; the wave budget is not refunded. False for a boss or a dead unit.
 func recycle() -> bool:

@@ -29,15 +29,21 @@ extends Node
 ## Most units a boss wave sends with its boss; they and the boss come out together.
 @export var boss_escort_count: int = 4
 ## Wave cycle: the normal waves from one boss to the next are the flags of one cycle. A flag starts
-## cycle_flag_seconds after the one before, or early once cycle_clear_ratio of its units died; the boss wave
+## cycle_flag_seconds after the one before, or early once cycle_call_left of its units are left; the boss wave
 ## starts cycle_boss_seconds after the last flag whatever is left on the map.
 @export var wave_cycle_enabled: bool = true
 @export var cycle_flag_seconds: float = 65.0
 @export var cycle_boss_seconds: float = 105.0
-@export var cycle_clear_ratio: float = 0.9
-## Warning before a flag that comes early, and before the boss once the last flag is cleared.
-@export var cycle_early_warning: float = 6.0
+## Units of the running flag still alive that call the next one: one group, so the last units of a wave fight on
+## beside the first of the next instead of walking alone. Never more than half the flag. A mode can set its own
+## (GameModeData.cycle_call_left).
+@export var cycle_call_left: int = 5
+## Warning before a flag that comes early, and before the boss once the last flag is cleared. As long as the first
+## units need to reach the fight while the last ones die.
+@export var cycle_early_warning: float = 3.0
 @export var cycle_boss_warning: float = 5.0
+## Game seconds into a flag that was called early until the town gate, open since the call, shuts again.
+@export var town_gate_linger: float = 6.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
 @export var cycle_max_flag_wait: float = 120.0
@@ -49,9 +55,10 @@ extends Node
 @export var cycle_bonus_mithril_cap: int = 3
 ## Background stream between the flags: one unit of the running flag every interval while fewer
 ## than max_alive units are on the map, until spawn_stop seconds before the boss or until the flag is
-## cleared (cycle_clear_ratio). These units do not count toward that ratio. Only a cycle_trickle_chance
-## share of the flags has a stream (drawn from the run seed); the others come out in groups only.
-@export var cycle_trickle_chance: float = 0.2
+## called early (cycle_call_left). These units do not count toward that. Only a cycle_trickle_chance
+## share of the flags has a stream (drawn from the run seed); the others come out in groups only. 0: no flag has
+## one, so no unit ever walks in alone.
+@export var cycle_trickle_chance: float = 0.0
 @export var cycle_trickle_interval: float = 5.0
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 30.0

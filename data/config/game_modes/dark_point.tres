@@ -15,3 +15,4 @@ has_hazard_trial = false
 lane_clusters = Array[PackedStringArray]([PackedStringArray("Lane1", "Lane2"), PackedStringArray("Lane2", "Lane3"), PackedStringArray("Lane3", "Lane4"), PackedStringArray("Lane4", "Lane1")])
 lane_block_waves = 3
 single_lane_chance = 0.4
+cycle_call_left = 3

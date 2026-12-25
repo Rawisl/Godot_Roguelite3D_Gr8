@@ -328,15 +328,16 @@ class WaveModelTests(unittest.TestCase):
 
     def test_stream_adds_units_to_normal_waves(self):
         run = self.result
-        interval = run.config["cycle_trickle_interval"]
+        # The game has it off; the model still counts it when it is on.
+        self.assertEqual(run.config["cycle_trickle_chance"], 0.0)
+        chance = 0.2
+        config = dict(run.config, cycle_trickle_chance=chance)
+        interval = config["cycle_trickle_interval"]
         rows = run.rows_of(1)
         count = sum(row["count"] for row in rows)
-        chance = run.config["cycle_trickle_chance"]
-        self.assertGreater(chance, 0.0)
-        self.assertLess(chance, 1.0)
         want = 1.0 + chance * rows[0]["spawn_duration"] / interval / count
-        self.assertAlmostEqual(model.stream_factor(rows, run.config), want)
-        self.assertGreater(model.stream_factor(rows, run.config), 1.0)
+        self.assertAlmostEqual(model.stream_factor(rows, config), want)
+        self.assertGreater(model.stream_factor(rows, config), 1.0)
 
     def test_stream_follows_trickle_chance(self):
         run = self.result
@@ -344,8 +345,9 @@ class WaveModelTests(unittest.TestCase):
         every_flag = dict(run.config, cycle_trickle_chance=1.0)
         no_flag = dict(run.config, cycle_trickle_chance=0.0)
         full = model.stream_factor(rows, every_flag) - 1.0
+        a_fifth = dict(run.config, cycle_trickle_chance=0.2)
         self.assertEqual(model.stream_factor(rows, no_flag), 1.0)
-        self.assertAlmostEqual(model.stream_factor(rows, run.config) - 1.0, full * run.config["cycle_trickle_chance"])
+        self.assertAlmostEqual(model.stream_factor(rows, a_fifth) - 1.0, full * 0.2)
 
     def test_model_is_idempotent(self):
         second = Path(self.tmp.name) / "again.xlsx"

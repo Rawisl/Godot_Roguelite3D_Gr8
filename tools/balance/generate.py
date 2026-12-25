@@ -543,7 +543,7 @@ class WaveConfig:
     min_spawn_duration: float
 
 
-def config_number(name: str, kind: str):
+def config_number(name: str, kind: str, zero_ok: bool = False):
     path = ROOT / "autoload" / "game_config.gd"
     fields = parse_exports(path)
     if name not in fields or fields[name][0] != kind:
@@ -553,7 +553,7 @@ def config_number(name: str, kind: str):
     except ValueError as error:
         raise BalanceError(f"{path}: {name} must use a numeric literal") from error
     format_value(value, kind, f"{path}: {name}")
-    if value <= 0:
+    if value < 0 or (value == 0 and not zero_ok):
         raise BalanceError(f"{path}: {name} must be positive")
     return int(value) if kind == "int" else value
 

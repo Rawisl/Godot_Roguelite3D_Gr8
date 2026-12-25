@@ -56,6 +56,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var grunt_speed_mult: float = 1.0
 ## Fastest any other unit walks, as a share of the Grunt's speed in this mode; 0 sets no limit.
 @export var speed_cap_over_grunt: float = 0.0
+## Units left of a flag that call the next wave early; below 0 keeps GameConfig.cycle_call_left.
+@export var cycle_call_left: int = -1
 ## Every unit comes out elite. A boss only wears the purple column: its HP and size are below.
 @export var all_elite: bool = false
 ## HP and size of the bosses, the hidden one included.

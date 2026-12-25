@@ -92,11 +92,11 @@ func gate_refusal() -> StringName:
 	return REASON_NONE if is_open_to_arena() else REASON_WAVE
 
 
-## A flag called early opens the gate until the next flag starts; once inside, the commander may
-## stay and shop for as long as it likes while the next flag runs.
+## A flag called early opens the gate until shortly after the next flag starts (GameConfig.town_gate_linger); once
+## inside, the commander may stay and shop for as long as it likes while that flag runs.
 func _flag_called_early() -> bool:
 	var manager := get_tree().get_first_node_in_group(&"wave_manager")
-	return manager != null and manager.has_method(&"is_flag_called_early") and manager.is_flag_called_early()
+	return manager != null and manager.has_method(&"is_town_call_open") and manager.is_town_call_open()
 
 
 ## True while the gate lets the commander through from its side: the barrier is down. Unlike

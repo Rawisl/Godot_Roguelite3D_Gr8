@@ -323,7 +323,7 @@ def game_numbers() -> dict[str, float]:
         "boss_escort_count": generate.config_number("boss_escort_count", "int"),
         "victory_wave": generate.config_number("victory_wave", "int"),
         "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
-        "cycle_trickle_chance": generate.config_number("cycle_trickle_chance", "float"),
+        "cycle_trickle_chance": generate.config_number("cycle_trickle_chance", "float", zero_ok=True),
     }
 
 

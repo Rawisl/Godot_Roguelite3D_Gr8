@@ -247,6 +247,10 @@ func can_be_culled() -> bool:
 	return false
 
 
+func units_held() -> int:
+	return share.size()
+
+
 func can_be_recycled() -> bool:
 	return false
 

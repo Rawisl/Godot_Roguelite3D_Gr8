@@ -41,6 +41,8 @@ var cycle_elapsed: float = 0.0
 var _cycle_active: bool = false
 var _flag_spawned: Dictionary[int, int] = {}
 var _early_called_for: int = 0
+## Game seconds the town gate still stays open for the early call that brought the running wave.
+var _town_linger: float = 0.0
 ## Latest wave whose PREP reward (prestige and heals) was paid, by a clean map or a flag called early.
 var _prep_reward_wave: int = 0
 ## Cycle background stream (see _tick_cycle_stream).
@@ -929,6 +931,8 @@ func _mark_wave_started(wave_num: int) -> bool:
 	_boss_instance = null
 	_set_pending_boss(wave_num if is_boss_wave(wave_num) else 0)
 	wave_elapsed = 0.0
+	var called_early := _early_called_for != 0 and _early_called_for == wave_num - 1
+	_town_linger = GameConfig.town_gate_linger if called_early else 0.0
 	if is_boss_wave(wave_num) or _is_guided_wave(wave_num):
 		_cycle_active = false
 		_set_clock(Clock.NONE, 0.0)
@@ -967,6 +971,7 @@ func _tick_clock(delta: float) -> void:
 		return
 	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
+	_town_linger = maxf(0.0, _town_linger - delta)
 	var held: bool = clock_held or wait_for_early_call or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
 		if _clock == Clock.WAVE:
@@ -1018,10 +1023,16 @@ func _can_call_next_wave() -> bool:
 	return false
 
 
-## True from the moment the latest flag is called early (cycle_clear_ratio of it died) until the
-## next flag or the boss starts. The town gate opens in that window as in PREP.
+## True from the moment the latest flag is called early (_call_left of its units are left) until the
+## next flag or the boss starts.
 func is_flag_called_early() -> bool:
 	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
+
+
+## Whether an early call holds the town gate open: from the call until GameConfig.town_gate_linger seconds into the
+## flag or the boss wave it called.
+func is_town_call_open() -> bool:
+	return is_flag_called_early() or _town_linger > 0.0
 
 
 ## True when normal waves run on the 5-minute cycle instead of their own clocks.
@@ -1066,19 +1077,46 @@ func _alive_of_wave(wave_num: int) -> int:
 	return n
 
 
-## True once wave_num has spawned all its flag units and cycle_clear_ratio of them died.
+## True once wave_num has spawned all its flag units and at most _call_left of them are left, the ones a unit still holds
+## (Enemy.units_held) counted. Before a boss, none of them may be one that walks past the commander: with everyone
+## busy at the boss it would have the Fortress to itself.
 func _is_flag_cleared(wave_num: int) -> bool:
 	if has_queued_units(wave_num):
 		return false
 	var total: int = _flag_spawned.get(wave_num, 0)
 	if total <= 0:
 		return false
-	var dead_ratio := float(total - _alive_of_wave(wave_num)) / float(total)
-	return dead_ratio >= GameConfig.cycle_clear_ratio - TIME_EPSILON
+	if is_boss_wave(wave_num + 1) and _has_runner_left(wave_num):
+		return false
+	return _alive_of_wave(wave_num) + _held_of_wave(wave_num) <= _call_left(total)
+
+
+## Units of that wave that are still to come out of another one.
+func _held_of_wave(wave_num: int) -> int:
+	var held := 0
+	for e in _wave_units:
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave_num:
+			held += e.units_held()
+	return held
+
+
+## Whether a unit of that wave that walks past the commander (EnemyData.ignores_hero) is alive.
+func _has_runner_left(wave_num: int) -> bool:
+	for e in _wave_units:
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave_num and e.data != null and e.data.ignores_hero:
+			return true
+	return false
+
+
+## Units left of a flag of `total` that call the next one: the mode's own number or GameConfig.cycle_call_left. Never more
+## than half, so a small flag is not called before it has fought.
+func _call_left(total: int) -> int:
+	var own: int = _mode().cycle_call_left
+	return mini(own if own >= 0 else GameConfig.cycle_call_left, floori(total * 0.5))
 
 
 ## Calls the next flag (or the boss) early once the latest flag has spawned all its units and
-## cycle_clear_ratio of them died. The rest walk on into the next flag. Before the boss, the game
+## only _call_left of them are alive. The rest walk on into the next flag. Before the boss, the game
 ## seconds still left until the boss time pay the early clear bonus.
 func _check_cycle_early_advance() -> void:
 	if not uses_wave_cycle() or _clock != Clock.WAVE or not _cycle_active:

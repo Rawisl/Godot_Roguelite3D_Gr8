@@ -1,6 +1,6 @@
 extends Node
 
-## Playtest fixes on the experiment branch: the 5-minute wave cycle (flags, 90% early advance,
+## Playtest fixes on the experiment branch: the 5-minute wave cycle (flags, early advance,
 ## early clear bonus), the separate boss HP scale, the melee swing arc and reach, and the Brute
 ## spawn rush. Spawns and the clock are driven by hand.
 
@@ -46,7 +46,11 @@ func _ready() -> void:
 			_spawned.append(e))
 
 	await test_flags_follow_cycle_times()
-	await test_ninety_percent_calls_next_flag()
+	await test_one_group_left_calls_next_flag()
+	await test_units_left_that_call_the_next_flag()
+	await test_no_boss_while_a_runner_is_left()
+	await test_held_units_count_as_left()
+	test_last_group_is_a_group()
 	await test_early_clear_pays_bonus_and_calls_boss()
 	await test_early_clears_do_not_pile_up_the_clock()
 	await test_early_flag_pays_prep_reward()
@@ -127,10 +131,8 @@ func test_flags_follow_cycle_times() -> void:
 	await _teardown()
 
 
-func test_ninety_percent_calls_next_flag() -> void:
-	print("
-[CASE] 90% dead calls the next flag early")
-	# Wave 7 has more than ten units, so one can stay alive at 90% dead.
+func test_one_group_left_calls_next_flag() -> void:
+	print("\n[CASE] one group left calls the next flag early")
 	await _setup(7)
 	_wm._start_next_wave()
 	_spawn_all()
@@ -139,17 +141,113 @@ func test_ninety_percent_calls_next_flag() -> void:
 	_wm._tick_clock(0.1)
 	assert_true(_wm.wave_timer > GameConfig.cycle_early_warning, "Half dead: no early call")
 	assert_true(not _wm.is_flag_called_early(), "Half dead: the town gate stays shut")
-	_kill_count(7, _wm._alive_of_wave(7) - maxi(1, floori(total * (1.0 - GameConfig.cycle_clear_ratio))))
+	assert_true(not _wm.is_town_call_open(), "And the town gate with it")
+	_kill_count(7, _wm._alive_of_wave(7) - GameConfig.cycle_call_left - 1)
 	_wm._tick_clock(0.1)
-	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_early_warning), "90%% dead: next flag after the warning (%d of %d alive)" % [_wm._alive_of_wave(7), total])
+	assert_true(not _wm.is_flag_called_early(), "One unit too many: no early call (%d of %d alive)" % [_wm._alive_of_wave(7), total])
+	_kill_count(7, 1)
+	_wm._tick_clock(0.1)
+	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_early_warning), "One group left: next flag after the warning (%d of %d alive)" % [_wm._alive_of_wave(7), total])
 	assert_true(_wm._can_call_next_wave(), "The button can skip the warning")
-	assert_true(_wm.is_flag_called_early(), "90%% dead: the town gate opens")
+	assert_true(_wm.is_flag_called_early() and _wm.is_town_call_open(), "One group left: the town gate opens")
 	var alive_before := _wm._alive_of_wave(7)
 	_wm._tick_clock(GameConfig.cycle_early_warning)
 	assert_true(_started == [7, 8], "The next flag starts early")
-	assert_true(not _wm.is_flag_called_early(), "The next flag started: the town gate shuts again")
+	assert_true(not _wm.is_flag_called_early() and _wm.is_town_call_open(), "The next flag started: the town gate stays open a little")
 	assert_true(alive_before > 0 and _wm._alive_of_wave(7) == alive_before, "The leftovers of the flag stay on the map")
+	_wm._tick_clock(GameConfig.town_gate_linger - 0.5)
+	assert_true(_wm.is_town_call_open(), "Still open just before its time")
+	_wm._tick_clock(0.6)
+	assert_true(not _wm.is_town_call_open(), "Then it shuts")
 	await _teardown()
+
+
+## A flag of a few units is not called before half of it fell, and a mode can set its own number.
+func test_units_left_that_call_the_next_flag() -> void:
+	print("\n[CASE] how many units left call the next flag")
+	await _setup(1)
+	assert_true(_wm._call_left(30) == GameConfig.cycle_call_left, "One group of a full flag")
+	assert_true(_wm._call_left(4) == 2, "Half of a flag of four")
+	_rs.mode = GameModeData.new()
+	_rs.mode.cycle_call_left = 3
+	assert_true(_wm._call_left(30) == 3, "The number of the mode when it has its own")
+	await _teardown()
+
+
+## With a boss next, the last units may be left over, but none that would walk past the commander to the Fortress.
+func test_no_boss_while_a_runner_is_left() -> void:
+	print("\n[CASE] no early boss while a unit that walks past the commander is alive")
+	await _setup(4)
+	_wm._start_next_wave()
+	_spawn_all()
+	var runners := _spawned.filter(func(e: Enemy) -> bool: return e.data.ignores_hero)
+	assert_true(_wm.is_boss_wave(5) and not runners.is_empty(), "Wave 4 has %d of them and a boss after it" % runners.size())
+	for e in _spawned:
+		if not runners.has(e):
+			e.health.take_damage(DamageInfo.true_damage(99999))
+	for e in runners.slice(1):
+		e.health.take_damage(DamageInfo.true_damage(99999))
+	_wm._prune_wave_units()
+	_wm._tick_clock(0.1)
+	assert_true(not _wm.is_flag_called_early(), "One left: the boss waits")
+	runners[0].health.take_damage(DamageInfo.true_damage(99999))
+	_wm._prune_wave_units()
+	_wm._tick_clock(0.1)
+	assert_true(_wm.is_flag_called_early(), "None left: the boss is called")
+	_wm._tick_clock(GameConfig.cycle_boss_warning)
+	assert_true(_started == [4, 5] and _wm.is_town_call_open(), "The boss wave starts: the town gate stays open a little")
+	_wm._tick_clock(GameConfig.town_gate_linger - 0.5)
+	assert_true(_wm.is_town_call_open(), "As long as on any other wave")
+	_wm._tick_clock(0.6)
+	assert_true(not _wm.is_town_call_open(), "Then it shuts")
+	await _teardown()
+
+
+## What a cocoon of the cave still holds is left of its wave too.
+func test_held_units_count_as_left() -> void:
+	print("\n[CASE] units still inside a cocoon hold the next flag back")
+	await _setup(7)
+	_wm._start_next_wave()
+	_spawn_all()
+	var brood := (load("res://levels/cave/brood.tscn") as PackedScene).instantiate() as Enemy
+	brood.data = load("res://levels/cave/brood_data.tres").duplicate()
+	brood.set(&"share", [GRUNT_SCENE, GRUNT_SCENE] as Array[PackedScene])
+	brood.spawn_wave = 7
+	brood.set_physics_process(false)
+	add_child(brood)
+	_wm.register_wave_unit(brood)
+	_kill_count(7, _wm._alive_of_wave(7) - GameConfig.cycle_call_left)
+	_wm._tick_clock(0.1)
+	assert_true(_wm._alive_of_wave(7) <= GameConfig.cycle_call_left and not _wm.is_flag_called_early(), "Two units inside: no early call")
+	(brood.get(&"share") as Array).clear()
+	_wm._tick_clock(0.1)
+	assert_true(_wm.is_flag_called_early(), "All out: the next flag is called")
+	await _teardown()
+
+
+## No wave ends in a unit that walks in alone: its last group is about as big as the others and nothing trickles in.
+func test_last_group_is_a_group() -> void:
+	print("\n[CASE] the last group of a wave")
+	var smallest := 99
+	var streams := 0
+	var broken: Array[String] = []
+	for run_seed in [1, 7, 42]:
+		var wm := WaveManager.new()
+		wm.run_seed = run_seed
+		for wave in range(1, 41):
+			if wm.is_boss_wave(wave):
+				continue
+			streams += int(wm.has_cycle_stream(wave))
+			var sizes := {}
+			for unit in wm.generate_wave_composition(wave, run_seed):
+				sizes[unit.group_index] = int(sizes.get(unit.group_index, 0)) + 1
+			var last: int = sizes[sizes.keys().max()]
+			smallest = mini(smallest, last)
+			if last < maxi(3, int(sizes.values().max()) - 1):
+				broken.append("seed %d wave %d: %d" % [run_seed, wave, last])
+		wm.free()
+	assert_true(broken.is_empty(), "At least three units in every last group (%d) %s" % [smallest, ", ".join(broken)])
+	assert_true(streams == 0, "No flag sends units one by one (%d do)" % streams)
 
 
 func _kill_count(wave: int, n: int) -> void:
@@ -257,7 +355,7 @@ func test_background_stream() -> void:
 	assert_true(_spawned.size() == before + 1, "One stream unit after the interval")
 	var unit: Enemy = _spawned[_spawned.size() - 1]
 	assert_true(unit.spawn_wave == 2 and unit.has_meta(&"cycle_stream"), "The stream unit belongs to the running flag")
-	assert_true(_wm._alive_of_wave(2) == flag_alive and _wm._flag_spawned.get(2, 0) == flag_spawned, "The stream does not count toward the 90% rule")
+	assert_true(_wm._alive_of_wave(2) == flag_alive and _wm._flag_spawned.get(2, 0) == flag_spawned, "The stream does not count toward the units left")
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval * 0.5)
 	assert_true(_spawned.size() == before + 1, "Nothing before the next interval")
 	var cap := GameConfig.cycle_trickle_max_alive
@@ -276,7 +374,7 @@ func test_background_stream() -> void:
 	await _setup(2)
 	_wm._start_next_wave()
 	_spawn_all()
-	_kill_share(2, GameConfig.cycle_clear_ratio)
+	_kill_count(2, _wm._alive_of_wave(2) - GameConfig.cycle_call_left)
 	var after_clear := _spawned.size()
 	for i in range(5):
 		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
