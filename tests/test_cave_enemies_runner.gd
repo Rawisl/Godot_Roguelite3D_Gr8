@@ -10,6 +10,7 @@ extends Node3D
 ## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
 
 const UNITS := "res://levels/cave/enemies/units/%s.tscn"
+const GOLEM_MODEL := "res://contents/assets/characters/enemy and boss/golem/golem_flat.fbx"
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const CANNON := preload("res://entities/tower/cannon.tscn")
 const ALL: Array[String] = ["miner", "frost_archer", "bomber", "jade_guard", "frost_mage", "slime", "slime_medium",
@@ -264,6 +265,12 @@ func test_bat_perches() -> void:
 	assert_true(bat.global_position.y < 0.6 and bat.take_damage(5) > 0, "Low enough to be struck")
 	assert_true(await _until(func() -> bool: return bat.call(&"is_perched"), 600), "Then it goes back up")
 	tower.queue_free()
+
+
+## The bought golem model is not in git: on a machine without it a plain block stands in for these bosses, with no
+## clips or growths, so what they play cannot be checked there.
+func _lacks_model(unit: String) -> bool:
+	return unit in ["ice_golem", "cave_crystal", "cave_abyss"] and not ResourceLoader.exists(GOLEM_MODEL)
 
 
 ## Runs until check is true or frames run out; returns whether it came true.
@@ -539,10 +546,15 @@ func test_spider_death() -> void:
 	await _reset(Vector3(-30.0, 0.0, 0.0))
 	var spider := _spawn("spider", Vector3.ZERO)
 	var look := spider.get_node(^"Model/Look") as Node3D
+	if look.get_node_or_null(^"Pack") == null:
+		# Without the bought monster pack a block stands in, with no body to turn over.
+		print("  [SKIP] the spider's model is not on this machine")
+		return
 	await _frames(5)
 	spider.take_damage(100000)
-	await _frames(40)
-	assert_true(absf(absf(look.rotation.z) - PI) < 0.05, "A dead spider lies on its back")
+	# The body goes soon after, so this looks while it is still there.
+	assert_true(await _until(func() -> bool: return is_instance_valid(look) and absf(absf(look.rotation.z) - PI) < 0.05, 60),
+			"A dead spider lies on its back")
 
 
 func test_committed_skills_and_walls() -> void:
@@ -731,6 +743,9 @@ func test_cave_bosses() -> void:
 		var made := _spawn(id, Vector3(x, 0.0, -20.0), null, false) as BossEnemy
 		x += 8.0
 		await _frames(3)
+		if _lacks_model(id):
+			assert_true(made != null and made.data.id == StringName(id) and made.health.max_hp > 1000, "%s is a boss" % id)
+			continue
 		assert_true(made != null and made.data.id == StringName(id) and made.health.max_hp > 1000
 				and made.anim_player != null and made.anim_player.is_playing(), "%s is a boss with a body" % id)
 		assert_true(not made.find_children("Growth_*", "BoneAttachment3D", true, false).is_empty(),
@@ -948,6 +963,8 @@ func test_break_cutscene() -> void:
 		assert_true(cues.has(cue) and ResourceLoader.exists("res://audio/sfx/boss_break/%s.ogg" % cue),
 				"%s is there" % cue)
 	for unit: String in ["ice_golem", "cave_jailer", "cave_shield", "cave_priest", "cave_crystal", "cave_abyss"]:
+		if _lacks_model(unit):
+			continue
 		for staged: bool in [false, true]:
 			await _reset()
 			var camera := _boss_camera()
@@ -1005,6 +1022,8 @@ func test_break_cutscene() -> void:
 func test_enrage_show() -> void:
 	print("\n[GROUP 23f] A boss that came bare goes through its break at its Enrage")
 	for unit: String in ["ice_golem", "cave_jailer"]:
+		if _lacks_model(unit):
+			continue
 		await _reset()
 		var boss := _spawn(unit, Vector3(8.0, 0.0, 0.0)) as BossEnemy
 		# As the spawner does it on wave 5: no armour.

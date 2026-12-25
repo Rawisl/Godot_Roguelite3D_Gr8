@@ -44,7 +44,7 @@ _subresources={
 "demon_crack": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/demon_crack.tres",
-"use_external/path": "res://art/materials/demon_crack.tres"
+"use_external/path": "uid://cffudyku3pq6l"
 },
 "demon_eye": {
 "use_external/enabled": true,

@@ -6,7 +6,7 @@ extends Node3D
 ##   still to come too, once per wave. The count a boss wave starts with is that boss's strength
 ##   (boss_notches); it goes back to 0 when the wave is cleared. Those of the victory wave wait for the hidden boss
 ##   behind it and go with that one
-## - black spots: where a demon was killed, for the kinds that feed on them
+## - black spots: the little soul flame left where a demon was killed, for the kinds that feed on them
 ## - the Living Altar that rises on a lane of the wave every few waves, and the bargain it offers
 ## Levels without the node have none of it.
 

@@ -280,7 +280,8 @@ extends Node
 @export var no_damage_timeout: float = 10.0
 
 @export_group("Boss")
-@export var boss_intro_duration: float = 2.0
+## As long as TOTAL in entities/enemy/cutscene/boss_entrance.gd.
+@export var boss_intro_duration: float = 2.4
 @export var boss_transition_time: float = 2.5
 ## Every boss enrages 30 game seconds into BOSS_COMBAT: the same countdown on every boss wave.
 @export var boss_timer_base: float = 30.0
@@ -328,7 +329,8 @@ extends Node
 @export var tower_ruined_merge_seconds: float = 2.5
 
 @export_group("Skills")
-@export var skill_max_level: int = 3
+## Active and passive skills have one level in a run: a card gives the whole skill. Stat cards still stack (stat_max_stacks).
+@export var skill_max_level: int = 1
 @export var skill_slots_active: int = 3
 @export var skill_slots_passive: int = 3
 @export var stat_max_stacks: int = 3

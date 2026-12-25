@@ -20,6 +20,7 @@ var _keep_until := 0.0
 var _preset: OptionButton
 var _shadow: OptionButton
 var _particles: OptionButton
+var _combat_effects: OptionButton
 var _see_through: OptionButton
 var _fullscreen_listener: JavaScriptObject
 
@@ -133,13 +134,17 @@ func _add_quality_rows() -> void:
 	var rows := _keep_panel.get_parent()
 	_preset = _add_row(rows, &"settings.gfx.preset", PRESET_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	_shadow = _add_row(rows, &"settings.gfx.shadows", SHADOW_KEYS.map(func(k: StringName) -> String: return tr(k)))
-	_particles = _add_row(rows, &"settings.gfx.particles",
-		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
+	var level_names := PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k))
+	_particles = _add_row(rows, &"settings.gfx.particles", level_names)
+	_combat_effects = _add_row(rows, &"settings.gfx.combat_effects", level_names)
 	_see_through = _add_row(rows, &"settings.gfx.see_through", SEE_THROUGH_KEYS.map(func(k: StringName) -> String: return tr(k)))
+	rows.move_child(_keep_panel, -1)
 	_show_quality()
 	_preset.item_selected.connect(_on_preset_selected)
 	_shadow.item_selected.connect(func(i: int) -> void: _change_quality(&"shadow_quality", QualitySettings.SHADOW_LEVELS[i]))
 	_particles.item_selected.connect(func(i: int) -> void: _change_quality(&"particle_limit", QualitySettings.PARTICLE_LIMITS[i]))
+	_combat_effects.item_selected.connect(func(i: int) -> void:
+		EventBus.settings_changed.emit(&"settings", &"combat_effects", QualitySettings.COMBAT_LEVELS[i]))
 	_see_through.item_selected.connect(func(i: int) -> void:
 		EventBus.settings_changed.emit(&"settings", &"see_through", QualitySettings.SEE_THROUGH_STYLES[i]))
 
@@ -187,6 +192,7 @@ func _show_quality() -> void:
 	_preset.select(QualitySettings.PRESET_IDS.find(StringName(QualitySettings.current(&"graphics_preset"))))
 	_shadow.select(QualitySettings.SHADOW_LEVELS.find(int(QualitySettings.current(&"shadow_quality"))))
 	_particles.select(QualitySettings.PARTICLE_LIMITS.find(int(QualitySettings.current(&"particle_limit"))))
+	_combat_effects.select(QualitySettings.COMBAT_LEVELS.find(StringName(QualitySettings.current(&"combat_effects"))))
 	_see_through.select(QualitySettings.SEE_THROUGH_STYLES.find(int(QualitySettings.current(&"see_through"))))
 
 func _web_window_mode() -> int:

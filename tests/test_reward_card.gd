@@ -256,7 +256,7 @@ func _run_tier_and_price_checks() -> void:
 	var level_up := data.duplicate()
 	level_up["is_new"] = false
 	card.show_card(level_up)
-	_check("a level up card shows its level line and no NEW",
+	_check("a stat card taken again shows its level line and no NEW",
 		(card.get_node("%Level") as Label).visible and not new_tag.visible)
 	var no_tier := data.duplicate()
 	no_tier.erase("tier")

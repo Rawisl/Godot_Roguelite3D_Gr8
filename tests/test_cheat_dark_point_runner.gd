@@ -51,6 +51,7 @@ func _ready() -> void:
 	var scenes: Array[PackedScene] = panel.get_summon_scenes()
 	assert_true(scenes.size() == DarkPointGame.DEMONS.size() + DarkPointGame.BOSSES.size(), "the list holds its demons and bosses alone (%d)" % scenes.size())
 
+	assert_true(cheat.find_children("*", "EnemyRoute", true, false).is_empty(), "no line on the ground shows the way of a wave")
 	panel.set_invincible(true)
 	assert_true(panel.fight_wave(2), "a wave can be jumped to and fought")
 	await _frames(3)

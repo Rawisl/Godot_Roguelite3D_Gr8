@@ -1,5 +1,5 @@
 extends Control
-## Boss intro card: the boss name and the damage types it resists. Shown while the
+## Boss intro card, for a boss whose entrance is not staged (entities/enemy/cutscene/boss_entrance.gd): the boss name and the damage types it resists. Shown while the
 ## wave is in BOSS_INTRO. It never takes the mouse, so Pause and the camera pan stay usable.
 
 ## Bosses the card can show; the first one stands in until the wave says which boss it is.
@@ -49,6 +49,14 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	_wave = wave_index
 	if visible:
 		_fill()
+		# The boss is put on the map after this signal, in the same frame, and its entrance starts then.
+		_show_splash.call_deferred(boss_id, wave_index)
+
+func _show_splash(boss_id: StringName, wave_index: int) -> void:
+	if visible and boss_id == _boss_id:
+		if _is_staged():
+			%Top.hide()
+			return
 		# Every boss has its splash, with its own art swapped in.
 		if BossData.is_boss_id(boss_id) and not is_instance_valid(_splash):
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
@@ -62,6 +70,10 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 				_splash.use_centipede_art(load(art[0]), load(art[1]), LOOK_AT, LOOK_WIDTH)
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
+
+func _is_staged() -> bool:
+	var stage := get_tree().get_first_node_in_group(&"boss_entrance_stage")
+	return stage != null and stage.get(&"playing") == true
 
 ## Paths of the portrait and title lettering the splash swaps in for a boss, loaded when it shows;
 ## empty keeps what the splash has.

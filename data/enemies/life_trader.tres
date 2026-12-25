@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_data")
+dark_shell = true
 blow_shape = 2
 blow_range = 5.0
 blow_size = 6.0
