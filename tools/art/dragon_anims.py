@@ -208,7 +208,10 @@ class Puppet:
             out = sum(v["w_" + name] * SHAPES[name] for name in SHAPES if v["w_" + name] > 1e-4)
             if v["w_beat"] > 1e-4:
                 out = out + v["w_beat"] * beat(v["beat"] - lag)
-            return out / total
+            out = out / total
+            if abs(v["wing_lean"]) > 1e-6:  # the shapes are the world's: this lays them along a steep body
+                out = out @ quat_mat(turned(v["wing_lean"])).T
+            return out
 
         def frame(way, normal):
             x = dragon.unit(way)
@@ -275,7 +278,7 @@ class Puppet:
 # ---------------------------------------------------------------- the numbers over time
 NUMBERS = ("dx dy dz pitch yaw roll pivot hips_x hips_y hips_z spine_x spine_y spine_z chest_x chest_y chest_z "
            "neck1_x neck1_y neck1_z neck2_x neck2_y neck2_z head_x head_y head_z jaw tail_x tail_y tail_curl "
-           "air sway splay beat a_tuck a_dangle a_seize").split()
+           "air sway splay beat wing_lean a_tuck a_dangle a_seize").split()
 NUMBERS += ["tail%d_%s" % (i, a) for i in range(1, 7) for a in "xy"]
 NUMBERS += ["%s_%s" % (leg, k) for leg in ("fl", "fr", "hl", "hr") for k in ("x", "y", "z", "p", "yaw")]
 NUMBERS += ["w_" + name for name in list(SHAPES) + ["beat"]]
@@ -655,3 +658,275 @@ def animate(model, legs, sealed=False):
     clip("fly", 1.5, flying, True)
     clip("swoop", 2.6, swoop())
     clip("land", 2.3, land())
+
+
+# ---------------------------------------------------------------- the boss's own moves
+def held_shut(numbers):
+    """The same move with the wings held shut, for the form shot out of the sky."""
+    def at(u):
+        v = numbers(u)
+        for name in list(SHAPES) + ["beat"]:
+            v["w_" + name] = 0.0
+        v["w_shut"] = 1.0
+        return v
+    return at
+
+
+def claw(wing):
+    """A fore paw raked across in front of it, then the other back the other way: they pass its middle at
+    CLAWS of the clip."""
+    flare = {"fold": 0.4, "up": 0.6} if wing == "fold" else "shut"
+    brace = {"fold": 0.5, "mid": 0.5} if wing == "fold" else "shut"
+
+    def drawn(paw, side, **more):
+        return dict(dz=-12, dy=-8, pitch=-10, yaw=-9 * side, chest_y=-12 * side, roll=3 * side, neck1_x=-14, neck2_x=8,
+                    head_x=4, head_y=16 * side, jaw=20, tail_x=12, tail_y=14 * side,
+                    **{paw + "_y": 74, paw + "_x": 44, paw + "_z": 6, paw + "_p": 34}, **more)
+
+    def raking(paw, side, **more):
+        return dict(dz=24, dy=-17, pitch=7, yaw=5 * side, chest_y=8 * side, neck1_x=20, neck2_x=6, head_x=8, jaw=34,
+                    tail_x=-6, **{paw + "_y": 12, paw + "_x": -34, paw + "_z": 74, paw + "_p": -18}, **more)
+
+    def through(paw, side, **more):
+        return dict(dz=22, dy=-17, pitch=5, yaw=15 * side, chest_y=16 * side, roll=-3 * side, neck1_x=16, neck2_x=6,
+                    head_x=6, head_y=-14 * side, jaw=16, tail_x=-4, tail_y=-16 * side,
+                    **{paw + "_y": 14, paw + "_x": -92, paw + "_z": 44, paw + "_p": 6}, **more)
+
+    keys = track(
+        frame(0.0, wing), frame(0.19, flare, **drawn("fr", 1)), frame(0.25, flare, **dict(drawn("fr", 1), fr_y=80, dz=-15)),
+        frame(0.32, brace, **raking("fr", 1)), frame(0.37, brace, **through("fr", 1)),
+        frame(0.52, flare, **drawn("fl", -1, fr_z=16)), frame(0.57, flare, **dict(drawn("fl", -1, fr_z=16), fl_y=80, dz=-15)),
+        frame(0.64, brace, **raking("fl", -1, fr_z=16)), frame(0.69, brace, **through("fl", -1, fr_z=16)),
+        frame(0.85, wing, dz=5, dy=-4, neck1_x=6, fl_y=20, fl_z=8, fl_p=24, fl_x=-10, fr_z=10), frame(1.0, wing))
+
+    def at(u):
+        v = keys(u)
+        sweep_tail(v, u, side=12 * bump(u, 0.1, 0.95), times=2.0)
+        return v
+    return at
+
+
+def blended(first, second, share):
+    return {k: first[k] + (second[k] - first[k]) * share for k in first}
+
+
+def to_sky(v, share):
+    """Throws the head right back, the neck under it straight so that the wide-open jaw is clear of it."""
+    for name, value in (("pitch", -38), ("chest_x", -4), ("neck1_x", 12), ("neck2_x", -4), ("head_x", -123), ("jaw", 68)):
+        v[name] += (value - v[name]) * share
+
+
+def sky_roar():
+    """The roar, at the sky."""
+    whole = roar()
+
+    def at(u):
+        v = whole(u)
+        loud = smooth(0.22, 0.36, u) * (1 - smooth(0.68, 0.80, u))
+        to_sky(v, loud)
+        v["head_x"] += 3 * loud * wave(u, 15)
+        return v
+    return at
+
+
+# Laid out straight from the nose to the tail, the neck's bend taken out of it and all four legs streaming back.
+STRETCHED = dict(chest_x=14, neck1_x=66, neck2_x=-48, tail_x=1, sway=42, air=1.0, a_tuck=1.0)
+
+
+def fire_breath():
+    """The breath with the head held up and out: its muzzle hangs well under the head's own level, so at none it
+    would pour the fire down its own breast."""
+    whole = breath()
+
+    def at(u):
+        v = whole(u)
+        pour = smooth(0.34, 0.41, u) * (1 - smooth(0.80, 0.90, u))
+        for name, value in (("neck1_x", 24), ("neck2_x", 2), ("head_x", -30), ("jaw", 58)):
+            v[name] += (value - v[name]) * pour
+        v["head_x"] += 2.0 * pour * wave(u, 23)
+        return v
+    return at
+
+
+RISE_TIMES = (3.9, 2.5)  # seconds of the great roar and of the leap that comes out of it
+
+
+def roar_and_rise():
+    """Roars at the sky far harder than ever, its whole body shaking, crouches out of it and shoots straight
+    up, stretched out from its nose to its tail with the wings laid back."""
+    whole = sky_roar()
+    first, second = RISE_TIMES
+    total = first + second - 0.5
+    arrow = dict(STRETCHED, pitch=-78, head_x=-126, jaw=8, wing_lean=-78)
+    up = track(
+        frame(0.0),
+        frame(0.20, "up", dy=-36, pitch=-6, neck1_x=20, neck2_x=8, head_x=-24, tail_x=10, pivot=-8),
+        frame(0.30, {"mid": 0.5, "down": 0.5}, dy=90, pitch=-52, neck1_x=36, neck2_x=-16, head_x=-92, jaw=10, tail_x=2,
+              air=0.7, a_tuck=1.0, sway=20, wing_lean=-30),
+        frame(0.42, "shut", dy=420, **arrow), frame(1.0, "shut", dy=420, **arrow))
+
+    def at(u):
+        t = u * total
+        a = min(t / first, 1.0)
+        v = whole(a)
+        loud = smooth(0.30, 0.38, a) * (1 - smooth(0.70, 0.80, a))
+        v["jaw"] += 6 * loud
+        v["dy"] += 6 * loud
+        v["head_x"] += 4 * loud * wave(t, 9)
+        v["head_z"] += 6 * loud * wave(t, 7, 0.2)
+        v["chest_z"] += 2.5 * loud * wave(t, 11)
+        v["dx"] += 2.2 * loud * wave(t, 13)
+        v["roll"] += 1.2 * loud * wave(t, 8)
+        if t <= first - 0.5:
+            return v
+        b = (t - first + 0.5) / second
+        return blended(v, up(b), smooth(0.0, 0.45, t - first + 0.5))
+    return at, total
+
+
+# Seconds of each clip that shoots the beam, and when in it each shot goes off.
+AIR_SHOTS = (3.5, (1.2, 1.85, 2.5))
+GROUND_SHOT = (3.7, (2.0,))
+
+
+def shooting(air, wing="fold"):
+    """The beam, shot straight out: before each shot it draws its head back a little, held high and well clear of its
+    breast, then snaps it forward with the mouth wide open, and the shot kicks it back. Whoever plays it turns it to what it aims at."""
+    whole, shots = AIR_SHOTS if air else GROUND_SHOT
+
+    def at(u):
+        t = u * whole
+        v = hovering(u * 3) if air else frame(0.0, wing)[1]
+        level, before = (-4.0, 0.0) if air else (-28.0, 0.1)
+        ready = smooth(0.0, 0.45, t) * (1 - smooth(shots[-1] + 0.35, whole, t))
+        for name, value in (("neck1_x", 34 if air else 14), ("neck2_x", -8), ("head_x", level), ("jaw", 18)):
+            v[name] += (value - v[name]) * ready
+        if not air:
+            down = smooth(0.1, 0.9, t) * (1 - smooth(2.7, 3.6, t))
+            v["dy"] -= 20 * down
+            v["pitch"] += 3 * down
+            v["tail_x"] += 10 * down
+            for leg in ("fl", "fr"):
+                v[leg + "_x"] += 12 * down
+                v[leg + "_z"] += 8 * down
+        for shot in shots:
+            draw = smooth(before, shot - 0.14, t) * (1 - smooth(shot - 0.09, shot, t))
+            snap = smooth(shot - 0.09, shot, t) * (1 - smooth(shot + 0.18, shot + 0.42, t))
+            kick = smooth(shot, shot + 0.06, t) * (1 - smooth(shot + 0.08, shot + 0.42, t))
+            v["neck1_x"] += -14 * draw + 14 * snap - 10 * kick
+            v["head_x"] -= 8 * kick
+            v["jaw"] += 8 * draw + 38 * snap
+            v["dz"] += -8 * draw - (20 if air else 26) * kick
+            v["pitch"] -= 5 * kick
+            if not air:
+                v["head_z"] += 1.5 * draw * wave(t, 12)
+            before = shot + 0.2
+        return v
+    return at
+
+
+# Seconds of the raking beam: it lights, reaches the far side, turns, is back, then the beast is spent until it
+# draws breath again for the one great shot.
+RAKE = dict(whole=12.4, lit=1.5, across=3.3, turn=3.6, back=5.4, spent=5.7, again=8.7, shot=11.0)
+
+
+def raking_beam():
+    """Rakes the beam slowly from one side to the other and back, hangs spent and panting, then gathers all it has
+    left for a single shot that throws it back."""
+    k = RAKE
+
+    def at(u):
+        t = u * k["whole"]
+        v = frame(0.0, "shut")[1]
+        first = smooth(0.0, 0.7, t) * (1 - smooth(k["back"] + 0.05, k["spent"] + 0.3, t))
+        spent = smooth(k["back"] + 0.1, k["spent"] + 0.3, t) * (1 - smooth(k["again"], k["again"] + 0.8, t))
+        last = smooth(k["again"], k["again"] + 0.9, t) * (1 - smooth(k["shot"] + 0.75, k["whole"], t))
+        breath_in = 0.5 + 0.5 * wave(t, 1.25)
+        for share, pose in (
+                (first, dict(neck1_x=16, neck2_x=-8, head_x=-34, jaw=16, dy=-20, pitch=3, tail_x=10)),
+                (spent, dict(neck1_x=44 - 5 * breath_in, neck2_x=6, head_x=-8 - 6 * breath_in, jaw=26 + 8 * breath_in,
+                             dy=-34 + 6 * breath_in, pitch=5, chest_x=2 - 4 * breath_in, tail_x=-6)),
+                (last, dict(neck1_x=8, neck2_x=-8, head_x=-30, jaw=20, dy=-24, pitch=1, tail_x=14))):
+            for name, value in pose.items():
+                v[name] += (value - v[name]) * share
+        braced = max(first, spent, last)
+        for leg in ("fl", "fr"):
+            v[leg + "_x"] += 13 * braced
+            v[leg + "_z"] += 9 * braced
+        pour = smooth(k["lit"] - 0.1, k["lit"], t) * (1 - smooth(k["back"], k["back"] + 0.15, t))
+        v["jaw"] += 40 * pour
+        v["dz"] -= 9 * pour
+        turn = (smooth(0.3, k["lit"] - 0.15, t) - 2 * smooth(k["lit"], k["across"], t) + 2 * smooth(k["turn"], k["back"], t)
+                - smooth(k["back"] + 0.1, k["spent"] + 0.5, t))
+        for name, value in (("head_y", 52), ("neck1_y", 13), ("neck2_y", 15), ("chest_y", 6)):
+            v[name] += value * turn
+        v["tail_y"] -= 24 * turn
+        v["head_z"] += 2.2 * pour * wave(t, 11)
+        v["chest_z"] += 1.4 * pour * wave(t, 9)
+        shot = k["shot"]
+        draw = smooth(k["again"] + 0.5, shot - 0.2, t) * (1 - smooth(shot - 0.09, shot, t))
+        snap = smooth(shot - 0.09, shot, t) * (1 - smooth(shot + 0.6, shot + 1.0, t))
+        kick = smooth(shot, shot + 0.09, t) * (1 - smooth(shot + 0.55, shot + 1.25, t))
+        v["neck1_x"] += -20 * draw + 14 * snap - 12 * kick
+        v["pitch"] += -7 * draw - 9 * kick
+        v["dz"] += -14 * draw - 46 * kick
+        v["jaw"] += 10 * draw + 46 * snap
+        v["head_x"] -= 6 * kick
+        v["head_z"] += 3.5 * draw * wave(t, 14)
+        v["dx"] += 1.6 * draw * wave(t, 12)
+        sweep_tail(v, u, side=5.0, times=6.0)
+        return v
+    return at
+
+
+def dive():
+    """From the hover: rears up, then drops like an arrow, stretched out from nose to tail, flattens out just
+    above the ground, tears along it and climbs back. The wings never beat on the way: raised once, shut, and held so
+    until it is well up again. Whoever plays it carries it forward."""
+    swept = {"shut": 0.62, "mid": 0.38}
+    flat = dict(STRETCHED, beat=0.1, dy=-14, pitch=2, head_x=-40, jaw=12, tail_x=6)
+    keys = track(
+        _air_key(0.0, 0.0),
+        frame(0.15, "up", beat=0.1, dy=FLY_HIGH + 60, dz=-40, pitch=-40, neck1_x=0, neck2_x=0, head_x=-16, jaw=26, air=1.0,
+              a_dangle=0.6, a_tuck=0.4, tail_x=-16, tail_curl=8, sway=10),
+        frame(0.21, "up", beat=0.1, dy=FLY_HIGH + 66, dz=-30, pitch=0, chest_x=6, neck1_x=36, neck2_x=-20, head_x=4, jaw=20,
+              air=1.0, a_tuck=1.0, sway=26),
+        frame(0.267, swept, beat=0.1, dy=FLY_HIGH - 20, wing_lean=54, **dict(STRETCHED, pitch=54, head_x=14, jaw=10)),
+        frame(0.31, swept, **flat), frame(0.50, swept, **dict(flat, pitch=0)),
+        frame(0.625, swept, beat=0.1, dy=110, wing_lean=-40, **dict(STRETCHED, pitch=-44, head_x=-84)),
+        frame(0.81, "up", beat=0.55, dy=FLY_HIGH - 10, pitch=-34, neck1_x=24, head_x=-14, air=1.0, a_tuck=0.5, a_dangle=0.5,
+              tail_x=-10, tail_curl=6),
+        _air_key(1.0, 1.0))
+
+    def at(u):
+        v = keys(u)
+        skim = smooth(0.29, 0.33, u) * (1 - smooth(0.49, 0.55, u))
+        sweep_tail(v, u, side=5 * skim, times=5.0)
+        return v
+    return at
+
+
+DIVE = 2.4  # seconds
+
+
+def boss_moves(model, legs, sealed=False):
+    """The clips only the boss has, beside the ones above: not the enemy's, whose model is in the game. The
+    first form has none of its own: it borrows the second's, as their bones are the same."""
+    puppet = Puppet(model.glb, legs)
+
+    def clip(name, seconds, numbers):
+        model.clip(name, seconds, lambda u: puppet(numbers(u)), None, False)
+
+    if sealed:
+        clip("claw", 2.3, claw("shut"))
+        clip("roar", 3.2, held_shut(sky_roar()))
+        clip("laser", GROUND_SHOT[0], shooting(False, "shut"))
+        clip("raking_beam", RAKE["whole"], raking_beam())
+        return
+    clip("claw", 2.3, claw("fold"))
+    rising, seconds = roar_and_rise()
+    clip("roar_rise", seconds, rising)
+    clip("laser_air", AIR_SHOTS[0], shooting(True))
+    clip("sky_roar", 3.2, sky_roar())
+    clip("fire_breath", 3.4, fire_breath())
+    clip("dive", DIVE, dive())

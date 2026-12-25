@@ -43,6 +43,7 @@ class Rigging:
         self.added = []  # in the order of the parts' faces
         self.leads = [(base.p, self.skin)]  # what later parts may follow
         self.count = 0
+        self.tucked = {}  # bone: how small it is kept until a clip grows it
 
     def at(self, name):
         return self.bones[self.names.index(name)][2].copy()
@@ -108,6 +109,8 @@ class Rigging:
         for name, parent, position in self.bones:
             origin = self.at(parent) if parent else np.zeros(3)
             nodes.append({"name": name, "translation": (position - origin).tolist()})
+            if name in self.tucked:
+                nodes[-1]["scale"] = [self.tucked[name]] * 3
             matrix = np.eye(4)
             matrix[:3, 3] = -position
             binds.append(matrix.T.ravel())

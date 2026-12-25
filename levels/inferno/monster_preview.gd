@@ -16,15 +16,15 @@ const ROWS: Array = [
 ## left to right, in the back one. The drafts are tools/art/boss_drafts.py's, with their basic
 ## clips; the dragon's first phase is its model as it is.
 const BOSS_AT := {
-	"vac_lua": Vector3(-9, 0, 0), "xich_kiem": Vector3(-3, 0, 0),
-	"thiet_quyen": Vector3(3, 0, 0), "tan_ky": Vector3(10, 0, 0),
-	"hoa_son": Vector3(0, 0, -9),
+	"vac_lua": Vector3(-9, 0, 0), "hoa_son": Vector3(-3, 0, 0),
+	"thiet_quyen": Vector3(3.5, 0, 0), "xich_kiem": Vector3(10, 0, 0),
+	"tan_ky": Vector3(0, 0, -9),
 	"rock_dragon": Vector3(-8.5, 0, -18), "viem_long_p2": Vector3(0, 0, -18), "viem_long": Vector3(8.5, 0, -18),
 }
 const BOSS_NAMES := {
-	"vac_lua": "Wave 5 · Vạc Lửa", "xich_kiem": "Wave 10 · Xích Kiếm",
-	"thiet_quyen": "Wave 15 · Thiết Quyền", "tan_ky": "Wave 20 · Tàn Kỳ",
-	"hoa_son": "Wave 25 · Hỏa Sơn", "rock_dragon": "Wave 30 · Viêm Long, phase 1",
+	"vac_lua": "Wave 5 · Vạc Lửa", "hoa_son": "Wave 10 · Hỏa Sơn",
+	"thiet_quyen": "Wave 15 · Thiết Quyền", "xich_kiem": "Wave 20 · Xích Kiếm",
+	"tan_ky": "Wave 25 · Tàn Kỳ", "rock_dragon": "Wave 30 · Viêm Long, phase 1",
 	"viem_long_p2": "Wave 30 · Viêm Long, phase 2", "viem_long": "Wave 30 · Viêm Long, phase 3",
 }
 const BOSS_HELP := """XEM BOSS INFERNO (bản nháp: hoạt ảnh, chưa có chiêu trong trận)

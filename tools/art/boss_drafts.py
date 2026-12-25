@@ -667,6 +667,7 @@ def write(name, base, faces, rig, brushes=None, units=None, sealed=True):
     if units:  # a form of the dragon, moved by its own clips
         model = Model(glb)
         dragon_anims.animate(model, Legs(glb), sealed=sealed)
+        dragon_anims.boss_moves(model, Legs(glb), sealed=sealed)
         model.build(scale=DRAGON_SCALE, centre=DRAGON_CENTRE)
     else:
         glb = boss_anims.animate(name, glb, rig)
@@ -852,7 +853,16 @@ def thiet_quyen():
         print(side, "fist lowest %.2f" % arm[..., 1].min(), end="; ")
     print("feet lowest %.2f" % base.p[base.led_by("Foot", "Toe")][..., 1].min())
     parts = dragon.Parts(base.p)
-    rig = boss_rig.brute(base)
+    # The talons it grabs with, in a ring about the end of the right fist and kept inside it.
+    elbow, wrist = joint(base, "R Forearm"), joint(base, "R Hand")
+    down = unit(wrist - elbow)
+    ways = boss_anims.talon_ways(down)
+    roots = [wrist + down * 0.16 + way * 0.22 for way in ways]
+    talons = []
+    for i, foot in enumerate(roots):
+        talons += [("talon%d" % i, "hand_R", foot), ("talontip%d" % i, "talon%d" % i, foot + down * 0.62)]
+    rig = boss_rig.brute(base, talons)
+    rig.tucked = {"talon%d" % i: boss_anims.TUCKED for i in range(len(roots))}
     for side, knuckle in zip(("L", "R"), knuckles):
         elbow, wrist = joint(base, side + " Forearm"), joint(base, side + " Hand")
         along = wrist - elbow
@@ -867,6 +877,14 @@ def thiet_quyen():
             if hit is not None and hit[2] > knuckle[2] - 0.6:
                 stud(parts, hit - vec(0, 0, 0.03), (0, -0.1, 1), 0.1, 0.17, "hot")
         rig.take(parts, "hand_" + side)
+    for i, (foot, way) in enumerate(zip(roots, ways)):
+        tip = foot + down * 0.62
+        parts.tube([foot + down * h + way * lean for h, lean in ((-0.05, 0), (0.2, 0.03), (0.48, 0.03), (0.68, 0))],
+                   (0.13, 0.18, 0.155, 0.11), 5, "talon")
+        rig.take(parts, "talon%d" % i)
+        parts.tube([tip + down * h + way * lean for h, lean in ((-0.08, 0), (0.1, 0.02), (0.36, -0.03), (0.64, -0.13))],
+                   (0.105, 0.14, 0.09, 0), 5, "talon_tip")
+        rig.take(parts, "talontip%d" % i)
 
     tall = base.p[..., 1].max()
 
@@ -894,11 +912,21 @@ def thiet_quyen():
         colour = grad([(0.0, "f5600a"), (1.0, "ffdc7a")], noise(t.p, 0.1, 89))
         return colour, colour * 0.9
 
-    write("thiet_quyen", base, parts.faces, rig, {"hot": hot})
+    def forged(heat):
+        def brush(t):
+            sheen = np.clip(0.42 + 0.3 * t.n[:, 1] + 0.3 * (noise(t.p, 0.2, 91) - 0.5), 0, 1)
+            fire = grad([(0.0, "8a1e06"), (0.5, "ee5c08"), (1.0, "ffe08a")], heat(t))
+            much = np.clip(heat(t) * 1.6, 0, 1)[:, None]
+            return grad(BLACK_IRON, sheen) * (1 - much) + fire * much, fire * much * 0.9
+        return brush
+
+    write("thiet_quyen", base, parts.faces, rig, {
+        "hot": hot, "talon": forged(lambda t: np.clip(0.3 - t.mark * 0.5, 0, 1)),
+        "talon_tip": forged(lambda t: np.clip(t.mark * 1.3 - 0.35, 0, 1))})
 
 
 def hoa_son():
-    """Wave 25: the mountain that woke. A volcano stands on its back, its crater tipped to the front so
+    """Wave 10: the mountain that woke. A volcano stands on its back, its crater tipped to the front so
     the fire in it is seen over the giant's head, and what boils over runs down both sides of that head."""
     def shape(r):
         r.grow("Pelvis", 1.14)  # the biggest of the three
@@ -1259,7 +1287,7 @@ def dimmed(stops, by=0.55):
 
 
 def xich_kiem():
-    """Wave 10: the swordsman. Tall and narrow-waisted, one great pauldron, a flame for a crest, a
+    """Wave 20: the swordsman. Tall and narrow-waisted, one great pauldron, a flame for a crest, a
     half cloak off one shoulder and a sabre, still red from the forge, carried low and ready."""
     base = Base("forge_knight")
     wear = suit(base)
@@ -1347,7 +1375,7 @@ def xich_kiem():
 
 
 def tan_ky():
-    """Wave 20: the standard-bearer. Old bronze in a long war skirt and a cloak to the ground, the
+    """Wave 25: the standard-bearer. Old bronze in a long war skirt and a cloak to the ground, the
     tattered standard planted at its side."""
     base = Base("forge_knight")
     wear = suit(base)
@@ -1366,6 +1394,8 @@ def tan_ky():
 
     base.p = upright(base.p)
     base.flatten()
+    # The helmet is on a bone of its own, to be torn off: there is only fire in the armour.
+    base.bones["helm"] = base.bones.pop("head")
     fist = upright(FIST * vec(-1, 1, 1))  # the other hand from the swordsman's
     tall = base.p[..., 1].max()
     recoat(base, wear, OLD_BRONZE, GOLD_EDGE, SOOT_CLOTH, IVORY, tall)
@@ -1383,7 +1413,8 @@ def tan_ky():
     rig = boss_rig.knight(base, upright, [
         ("cape1", "chest", hung), ("cape2", "cape1", vec(0.0, 1.1, -1.0)), ("skirt", "hips", vec(0, waist, -0.03)),
         ("standard", "root", pole(fist[1])), ("banner1", "standard", bar),
-        ("banner2", "banner1", bar - vec(0, flag_long * 0.42, 0))])
+        ("banner2", "banner1", bar - vec(0, flag_long * 0.42, 0)),
+        ("helm", "head", upright(vec(0, 2.32, 0.05)))])
     boots(parts, rig, base, wear["body"], "boot", "edge", 0.34)
 
     # The war skirt: waist to ankle, open down the front over the tabard.
