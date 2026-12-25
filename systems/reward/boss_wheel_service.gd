@@ -85,6 +85,10 @@ func _drop_waiting() -> void:
 func _can_open() -> bool:
 	if TimeManager.is_paused or ScreenManager.has_dialog() or GameState.wave_state == &"HAZARD_TRIAL":
 		return false
+	# The sword the boss left comes first: it flies, or the commander is pulling it out.
+	var swords := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
+	if swords != null and swords.is_busy():
+		return false
 	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
 	if drawer != null and drawer.is_quick_buying():
 		return false

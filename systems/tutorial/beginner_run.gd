@@ -38,8 +38,8 @@ const HEALTH_FOCUS := 2.0
 const TRY_COOLDOWN := 2.0
 ## Real seconds the card about the waiting buff stays before the boss weapon may take its place.
 const BUFF_READ := 5.0
-## Real seconds the weapon lessons wait for the boss weapon before they are passed over.
-const WEAPON_WAIT := 1.0
+## Real seconds the commander keeps the first sword it pulled out before the lesson about changing weapons starts.
+const WEAPON_REST := 4.0
 ## From this wave on the speed button always works.
 const SPEED_FROM_WAVE := 3
 ## Key of a late lesson among the guide pages the account has seen.
@@ -87,6 +87,9 @@ var _repaired := false
 var _character_read := false
 var _arrived := false
 var _weapon: StringName = &""
+## When the first sword of the account came, and whether the player has changed weapons since without being told how.
+var _weapon_at := INF
+var _changed_alone := false
 var _striker: Enemy
 ## The units of wave 1 from its second group on: the dash is handed over as they come near.
 var _later_groups: Array[Node] = []
@@ -137,8 +140,10 @@ var _scroll_at := INF
 var _scroll_at_wave_end := false
 ## The smithy lesson has come (GIFT_SMITHY), the smithy was asked for, and the weapon it mends.
 var _smithy_told := false
-## The card about the smithy was shown: an arrow leads there in the quarter until the smithy lesson.
+## An arrow leads to the smithy in the quarter until it is opened: once in every run a weapon breaks in, for an
+## account that never mended one.
 var _smithy_card_shown := false
+var _smithy_opened := false
 var _smithy_asked := false
 var _smithy_weapon: StringName = &""
 ## The Mithril the smithy lesson hands over: what the full repair of that weapon costs.
@@ -215,6 +220,7 @@ func _ready() -> void:
 	if run_state.is_beginner:
 		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.weapon_gained.connect(_on_weapon_gained)
+	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.potion_used.connect(_on_potion_used)
 	EventBus.skill_cast.connect(_on_skill_cast.unbind(5))
@@ -228,7 +234,9 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
-	EventBus.town_stall_requested.connect(func(id: StringName) -> void: _smithy_asked = id == TownArea.STALL_SMITHY)
+	EventBus.town_stall_requested.connect(func(id: StringName) -> void:
+		_smithy_asked = id == TownArea.STALL_SMITHY
+		_smithy_opened = _smithy_opened or (_smithy_asked and _broken != &""))
 	EventBus.weapon_repaired.connect(func(_id: StringName, _value: int) -> void: mark_learned(BeginnerSteps.LESSON_REPAIRED))
 	broken_card_due.connect(func(_weapon: StringName) -> void: _smithy_card_shown = true)
 	# A lesson that came in an earlier run of this account does not come again.
@@ -428,10 +436,9 @@ static func leads_way_out(tree: SceneTree) -> bool:
 	return run != null and run.leads_out()
 
 
-## True while an arrow leads through the quarter to the smithy: the card about it was shown, and the
-## smithy lesson has not come yet.
+## True while an arrow leads through the quarter to the smithy: a weapon broke, and the smithy was not opened since.
 func leads_to_smithy() -> bool:
-	if not _smithy_card_shown or _smithy_told or _is_gone or is_busy() or smithy_weapon() == &"":
+	if not _smithy_card_shown or _smithy_opened or _is_gone or is_busy() or smithy_weapon() == &"":
 		return false
 	var town := stage.town()
 	var area := TownArea.find(get_tree())
@@ -961,8 +968,6 @@ func _process(_delta: float) -> void:
 #region Lessons in the fight
 ## After the guided waves only the late lessons are left to watch for.
 func _wait_for_lessons() -> void:
-	# The lesson about changing weapons needs the first boss weapon in the pack.
-	run_state.equips_boss_drop = is_learned(BeginnerSteps.LESSON_WEAPON)
 	set_process(not BeginnerSteps.LATE_LESSONS.all(is_learned) or _triggers_left())
 
 
@@ -979,8 +984,8 @@ func _look_for_lesson() -> void:
 	if practice != &"" or not _can_teach():
 		return
 	if step == BeginnerSteps.OFF and _weapon != &"" and wave_manager.wave_state == Enums.WaveState.PREP \
-			and not is_learned(BeginnerSteps.LESSON_WEAPON):
-		if run_state.equipped_weapon == _weapon:
+			and TimeManager.pausable_real_time - _weapon_at >= WEAPON_REST and not is_learned(BeginnerSteps.LESSON_WEAPON):
+		if _changed_alone:
 			# The player already changed weapons alone: the sword is not taken back to be lit again.
 			mark_learned(BeginnerSteps.LESSON_WEAPON)
 			_go(BeginnerSteps.CALL_WAVE)
@@ -1261,6 +1266,9 @@ func _land_gift() -> void:
 func _on_durability_changed(weapon_id: StringName, value: int, max_value: int) -> void:
 	if _broken == &"" and max_value > 0 and value <= 0 and practice.is_empty():
 		_broken = weapon_id
+		# With the Recall Scroll handed over in an earlier run only the arrow is left to come.
+		if _broken_told and not is_learned(BeginnerSteps.LESSON_REPAIRED):
+			_smithy_card_shown = true
 
 
 ## The weapon that broke, for the HUD that shows it.
@@ -1385,6 +1393,9 @@ func _next_step() -> StringName:
 		return _next_card_step()
 	if BeginnerSteps.ASIDES.has(step):
 		return _back
+	if step == BeginnerSteps.FREE and practice.is_empty():
+		# How to change weapons is told once there is a sword to change to (_look_for_lesson).
+		return BeginnerSteps.OFF
 	if step == BeginnerSteps.REPAIR and not _repaired and not stage.fortress().is_full():
 		# Pushed out of range before the repair.
 		return BeginnerSteps.GO_REPAIR
@@ -1553,10 +1564,8 @@ func _is_done() -> bool:
 		BeginnerSteps.FULL_REPAIR:
 			return needs(TownSupplies.FULL_REPAIR) == 0
 		BeginnerSteps.FREE:
-			# The boss weapon is handed over a moment after the boss falls.
 			# The card about a fall goes first.
-			return _is_fall_told() and _is_wave_over(data.last_wave) \
-					and (_weapon != &"" or TimeManager.pausable_real_time - _cleared_at > WEAPON_WAIT)
+			return _is_fall_told() and _is_wave_over(data.last_wave)
 		BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP:
 			if practice == &"combat" and step == BeginnerSteps.TAP_SWAP:
 				return run_state.equipped_weapon == RunState.BASE_WEAPON
@@ -1793,7 +1802,6 @@ func _go(next: StringName) -> void:
 			stage.unfreeze()
 			stage.drop_limits()
 			wave_manager.clock_held = false
-			run_state.equips_boss_drop = false
 		BeginnerSteps.CALL_WAVE:
 			# The swap lesson just before only let the weapon change one way. The break's clock ran all along.
 			stage.teach_swap(&"")
@@ -1995,14 +2003,19 @@ func _on_wave_cleared(wave: int) -> void:
 		SaveManager.mark_beginner_done()
 
 
-## The first boss weapon of the account is the one its lesson about changing weapons lights. It comes
-## at full durability, as in any run; only the smithy practice hands over a worn one.
+## The first sword the account pulls out of the ground is the one its lesson about changing weapons lights. It comes
+## as in any run; only the smithy practice hands over a worn one.
 func _on_weapon_gained(id: StringName) -> void:
-	if _is_gone or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
-		return
-	if not _is_over and wave_manager.current_wave != data.last_wave:
+	if _is_gone or not _is_over or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
 		return
 	_weapon = id
+	_weapon_at = TimeManager.pausable_real_time
+
+
+## The sword is taken in hand in the frame it is gained; any change after that is the player's own.
+func _on_weapon_equipped(_id: StringName) -> void:
+	if step == BeginnerSteps.OFF and TimeManager.pausable_real_time > _weapon_at:
+		_changed_alone = true
 
 
 func _on_time_scale_changed(scale: int) -> void:

@@ -60,7 +60,6 @@ extends Node
 ## the normal wave right after each boss wave.
 @export var weather_start_wave: int = 6
 @export var weather_interval: int = 5
-@export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
 ## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.

@@ -322,6 +322,8 @@ var _attack_timer: float = 0.0
 var _strike_timer: float = 0.0
 var _has_struck: bool = false
 var _combo_reset_timer: float = 0.0
+## What _tell_combo said last: swings made, which swing the last blow is, seconds the chain held.
+var _told_combo := Vector3(-1.0, -1.0, 0.0)
 ## Game seconds since the last swing ended and the commander could swing again; -1 when that
 ## swing was cut or none was made. Sent with the next swing as its rhythm gap.
 var _swing_gap: float = -1.0
@@ -387,6 +389,7 @@ var revive_state: CommanderRevive
 var town_supplies: TownSupplies
 
 @onready var _aim_pivot: Node3D = %AimPivot
+@onready var _guard_ring := $GuardRing as Node3D
 @onready var health: HealthComponent = %Health
 
 
@@ -1020,6 +1023,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		_combo_reset_timer -= delta
 		if _combo_reset_timer <= 0.0:
 			current_combo_hit = 1
+	_tell_combo()
 
 	if _hit3_recovery >= 0.0:
 		_hit3_recovery += delta
@@ -1953,6 +1957,54 @@ func model_facing() -> Vector3:
 	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
+#region Pulling a sword out of the ground (SwordDropManager, SwordDrawScene)
+## On its feet on the field, with its hands free.
+func can_draw_sword() -> bool:
+	return not is_dead and is_on_floor() and not is_dodging and not is_using_skill and not is_stunned and not is_grabbed() \
+			and not is_in_town() and not is_in_hazard_room() and not (town_supplies != null and town_supplies.is_casting())
+
+
+## Metres of the world to one of the fox's own space.
+func fox_size() -> float:
+	return (_anim_player.get_parent() as Node3D).global_basis.get_scale().y if _anim_player != null else 1.0
+
+
+## Drops what it was doing and puts the sword in hand away, for the clips that pull out the new one, which run though the
+## battle stands still: whoever asks plays them. The new sword comes into the hand as the run gives it (weapon_equipped).
+func begin_sword_draw() -> AnimationPlayer:
+	drop_actions()
+	velocity = Vector3.ZERO
+	_run_in_pause(Node.PROCESS_MODE_ALWAYS)
+	_guard_ring.hide()
+	for held: Node3D in [_weapon_model, _off_hand_model, _weapon_group_node(&"weapon_default_model")]:
+		if is_instance_valid(held):
+			held.hide()
+	return _anim_player
+
+
+func end_sword_draw() -> void:
+	_run_in_pause(Node.PROCESS_MODE_INHERIT)
+	_guard_ring.show()
+	_anim_player.speed_scale = 1.0
+	_anim_player.play(ANIM_IDLE, 0.25)
+
+
+## The fox and what its sword shows, for a scene that runs though the battle stands still.
+func _run_in_pause(mode: Node.ProcessMode) -> void:
+	(_aim_pivot as Node).process_mode = mode
+	if _sword_fx != null:
+		_sword_fx.process_mode = mode
+
+
+## The blade in hand flares up.
+func flare_sword() -> void:
+	for held: Node3D in [_weapon_model, _off_hand_model]:
+		var blade := held.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(held) else null
+		if blade != null:
+			blade.flare()
+#endregion
+
+
 ## Turns the model to face direction at once (flattened to the ground). Used when the
 ## commander is placed somewhere with a set facing, such as the command post.
 func face_toward(direction: Vector3) -> void:
@@ -2337,6 +2389,18 @@ func _hit_after(hit_index: int) -> int:
 	return FINISHER if own > 0 and hit_index >= own else hit_index + 1
 
 
+## Says how far the chain of swings has come toward the sword's last blow, when that changed or the chain was given
+## longer to go on.
+func _tell_combo() -> void:
+	var own := roundi(_equipped_weapon_data.get_param(&"combo_swings")) if _equipped_weapon_data != null else 0
+	var last_blow := 0 if rage_max() > 0 else (own if own > 0 else FINISHER - 1) + 1
+	var at := last_blow if current_combo_hit >= FINISHER else current_combo_hit
+	var now := Vector3(at if is_attacking else at - 1, last_blow, 0.0 if is_attacking else maxf(_combo_reset_timer, 0.0))
+	if now.x != _told_combo.x or now.y != _told_combo.y or now.z > _told_combo.z:
+		EventBus.sword_combo_changed.emit(int(now.x), last_blow, now.z)
+	_told_combo = now
+
+
 ## Width of the fan combo hit hit_index cuts, in degrees: swing_arc_deg of the weapon, for a broad one, and
 ## last_arc_deg for its last blow, for one that whirls round.
 func _hit_arc(hit_index: int) -> float:
@@ -2618,8 +2682,9 @@ func _slam_ground(sword_raw: float) -> bool:
 			add_child(_sword_tornadoes)
 		_sword_tornadoes.call_up(global_position, way, weapon, self)
 	elif weapon != null and weapon.get_param(&"ally_count") > 0.0:
-		_host_of_demons().call_up(global_position, way, weapon, self)
-		_set_sword_rage(0)
+		# With nobody beaten yet nobody comes, and the rage waits.
+		if _host_of_demons().call_up(global_position, way, weapon, self):
+			_set_sword_rage(0)
 	if _sword_fx != null:
 		_sword_fx.slam(from, way, rate, reach)
 	return dragon_went
@@ -3221,9 +3286,16 @@ func _bring_up_sword_fx() -> void:
 		_sword_fx.fox = _anim_player.get_parent() as Node3D
 		_sword_fx.carry = _sword_carry
 		_sword_fx.visible = _combo_trail.visible
+		_sword_fx.process_mode = (_aim_pivot as Node).process_mode
 		add_child(_sword_fx)
 	_sword_fx.take_up(blade, _off_hand_model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(_off_hand_model) else null)
 	_combo_trail.last_blow(_sword_fx.last_clip)
+
+
+## What the sword in hand shows and sounds like when it has an element of its own, for the skills that cut with it; null
+## for a plain one.
+func sword_effects() -> SwordFx:
+	return _sword_fx if is_instance_valid(_sword_fx) and not _sword_fx.is_queued_for_deletion() else null
 
 
 ## How often the weapon in hand swings against a plain one; below 1 it is a heavy one, which is slow to raise and slow

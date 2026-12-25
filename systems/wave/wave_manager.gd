@@ -274,9 +274,9 @@ var _boss_instance: Enemy = null
 var _beaten_bosses: Dictionary[String, Dictionary] = {}
 ## Every kind of unit that was killed in this run, each once (keys of enemy_scenes).
 var _beaten_kinds: Array[StringName] = []
-## Who comes to fight for the commander on a map whose own units cannot; empty: the kinds that were killed.
-var ally_scenes: Array[PackedScene] = []
 var _boss_reward_position := Vector3.INF
+## Where the last boss fell, INF before any did.
+var boss_fell_at := Vector3.INF
 ## Boss wave whose boss has not come out yet, 0 when none. It counts as a queued unit of that wave.
 var _boss_pending_wave: int = 0
 ## Units of the boss wave that must spawn before its boss, and how many have.
@@ -340,6 +340,7 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_this_wave = true
 	_boss_reward_position = _boss_instance.global_position if is_instance_valid(_boss_instance) else Vector3.INF
+	boss_fell_at = _boss_reward_position
 	if is_instance_valid(_boss_instance) and _boss_instance.can_change_sides() and not _boss_instance.scene_file_path.is_empty():
 		_beaten_bosses[_boss_instance.scene_file_path] = {"scene": load(_boss_instance.scene_file_path), "look": _boss_instance.spawn_wave}
 	_boss_instance = null
@@ -440,6 +441,9 @@ func _setup_chest_drops() -> void:
 	var drops := ChestDropManager.new()
 	drops.name = "ChestDropManager"
 	add_child(drops)
+	var swords := SwordDropManager.new()
+	swords.name = "SwordDropManager"
+	add_child(swords)
 
 
 func _setup_hazard_trial() -> void:
@@ -2249,20 +2253,20 @@ func make_beaten_boss(rng: RandomNumberGenerator, damage_mult: float) -> Enemy:
 	return _make_ally(one["scene"], int(one["look"]), damage_mult, false)
 
 
-## A unit to fight for the commander, of a kind that was killed in this run; while none was yet, of a kind the
-## running wave sends.
+## A unit to fight for the commander, of a kind that was killed in this run, each as likely as the others: null when
+## none was yet that can fight for it.
 func make_ally_unit(rng: RandomNumberGenerator, elite: bool, damage_mult: float) -> Enemy:
-	var pool: Array[PackedScene] = ally_scenes.duplicate()
-	if pool.is_empty():
-		for kind in _beaten_kinds:
-			pool.append(enemy_scenes[kind])
-	if pool.is_empty():
-		for item in generate_wave_composition(current_wave, run_seed):
-			if item.scene != null:
-				pool.append(item.scene)
-	if pool.is_empty():
-		pool.assign(enemy_scenes.values())
-	return _make_ally(pool[rng.randi_range(0, pool.size() - 1)], current_wave, damage_mult, elite) if not pool.is_empty() else null
+	var kinds := _beaten_kinds.duplicate()
+	while not kinds.is_empty():
+		var kind: StringName = kinds.pop_at(rng.randi_range(0, kinds.size() - 1))
+		var unit := _make_ally(enemy_scenes[kind], current_wave, damage_mult, elite)
+		if unit == null:
+			continue
+		if unit.can_change_sides():
+			return unit
+		# Some of what a wave sends does not walk and fight: another kind comes in its place.
+		unit.free()
+	return null
 
 
 ## It has the HP of the running wave. HP grows far faster than damage over a run, so its blows grow with the HP: an

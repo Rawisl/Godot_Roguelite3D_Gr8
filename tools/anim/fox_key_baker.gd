@@ -8,7 +8,8 @@ extends SceneTree
 ## - hips: where the hips are, or mid: where the middle of the body is (the hips swing round it, for a roll);
 ##   up: metres the whole fox is off the ground;
 ## - left, right: the feet in the standing fox, or left_in, right_in: from the hips, turning with them;
-## - hand: the right hand, blade: the way of the blade in it; the left hand holds on behind it. Or hand_in,
+## - hand: the right hand, blade: the way of the blade in it; the left hand holds on behind it, or as far as it does
+##   not (grip) is at left_free. Or hand_in,
 ##   left_hand_in: the hands from the back, turning with it, and plant (0 to 1): how firmly they are on hand_on
 ##   and left_hand_on instead; without plant they are where the back carries them;
 ## - blade_in, left_blade_in: the way of a blade in each hand, from the back, turning with it, and edge_in,
@@ -115,9 +116,13 @@ func _save_clips(path: String, clips: Dictionary[StringName, Animation]) -> Erro
 ## The keys' numbers for the first pose of a clip of another library.
 func _read_pose(library: String, clip: StringName) -> Dictionary:
 	var player := _model.find_child("FoxAnimationPlayer", true, false) as AnimationPlayer
-	if not player.has_animation_library(&"from"):
-		player.add_animation_library(&"from", load(library) as AnimationLibrary)
-	player.play("from/" + clip)
+	var from := &"from"
+	for had in player.get_animation_library_list():
+		if player.get_animation_library(had).resource_path == library:
+			from = had
+	if not player.has_animation_library(from):
+		player.add_animation_library(from, load(library) as AnimationLibrary)
+	player.play(from + "/" + clip)
 	player.seek(0.0, true)
 	var locals: Array[Transform3D] = []
 	for bone in _skeleton.get_bone_count():
@@ -278,7 +283,7 @@ func _solve(pose: Dictionary) -> Array[Transform3D]:
 		hand = pose.hand + lift
 		left = hand - way * HAND_GAP
 		if _keys[0].has("left_hand"):
-			left = (_keys[0].left_hand + lift).lerp(left, pose.grip)
+			left = (pose.get("left_free", _keys[0].left_hand) + lift).lerp(left, pose.grip)
 	for side: String in ["R", "L"]:
 		_put(out, "upper_arm." + side, _carried(out, "upper_arm." + side, "spine"), back)
 		var out_way := (back if pose.has("hand_in") else Basis.IDENTITY) * Vector3(-1.0 if side == "R" else 1.0, -0.55, -0.2)
