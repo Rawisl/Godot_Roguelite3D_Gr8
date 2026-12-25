@@ -638,7 +638,7 @@ func test_hit_stop() -> void:
 	TimeManager.reset()
 	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, 1.0), "a reset lets go of it")
 	var config := load("res://data/config/skill_feel.tres") as SkillFeelConfig
-	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and config.hit_stop_of(RewardConfig.Tier.C) == 0.0, "the config gives a hit stop per tier")
+	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and is_equal_approx(config.hit_stop_of(RewardConfig.Tier.C), 0.04), "the config gives a hit stop per tier")
 
 
 func test_cast_previews() -> void:

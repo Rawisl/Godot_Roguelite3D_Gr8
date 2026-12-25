@@ -1168,6 +1168,7 @@ func _update_firebomb(fx: Dictionary, _delta: float) -> bool:
 	if bomb.visible:
 		bomb.visible = false
 		_land(fx)
+		_feel_bomb(fx)
 	var zone: MeshInstance3D = fx.mesh
 	var burning := t - throw_time
 	var fade := minf(burning / maxf(fade_time * 0.5, 0.001), 1.0) * _fade_after(burning, fx.burn_time)
@@ -1178,6 +1179,15 @@ func _update_firebomb(fx: Dictionary, _delta: float) -> bool:
 	if embers != null and burning >= fx.burn_time:
 		embers.emitting = false
 	return fade > 0.0 or burning < fx.burn_time or (embers != null and embers.emitting)
+
+
+## The bomb goes off. Its fire only hurts by ticks, so this moment is felt here and not off its hits; it holds the game
+## only when an enemy stands in it.
+func _feel_bomb(fx: Dictionary) -> void:
+	var tier := SkillRunner.REWARD_CONFIG.tier_of(&"firebomb")
+	_feel.play_hit(&"firebomb", fx.target, tier)
+	if not SkillGeometry.enemies_in_circle(_get_commander(), fx.target, fx.radius, SkillData.DEFAULT_HIT_HEIGHT, &"firebomb").is_empty():
+		_feel.play_hit_stop(tier)
 
 
 func _land(fx: Dictionary) -> void:

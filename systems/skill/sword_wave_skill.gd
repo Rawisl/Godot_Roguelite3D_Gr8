@@ -119,7 +119,8 @@ class Sweep extends TimedSkill:
 			if _hit.has(key):
 				continue
 			_hit[key] = true
-			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, damage_mult, data.damage_type, caster, dir))
+			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, damage_mult, data.damage_type, caster, dir,
+					false, data.id))
 
 
 ## Hits every enemy whose hurt box touches the box from start_offset to start_offset + reach along dir,
