@@ -329,19 +329,22 @@ func _draw_tab() -> void:
 	var ink := Color("ffdb8a")
 	var edge := tab_outline()
 	var fill := Color("784728") if tab.is_hovered() else Color("533120")
-	tab.draw_colored_polygon(edge, Color("392119") if tab.button_pressed else fill)
+	# All of the tab, its shadows and its neon in one draw call.
+	var mesh := WoodMesh.new(tab.get_canvas_item())
+	mesh.fill(edge, Color("392119") if tab.button_pressed else fill)
 	var dy := 6 if opened else -6
 	var arrow := PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)])
-	_tab_shadow(edge)
-	_tab_shadow(arrow)
+	_tab_shadow(mesh, edge)
+	_tab_shadow(mesh, arrow)
 	if available:
-		_neon_line(edge, Color("c99450"), 3)
-		_neon_line(arrow, ink, 4)
+		_neon_line(mesh, edge, Color("c99450"), 3)
+		_neon_line(mesh, arrow, ink, 4)
 		if all_available:
-			_draw_alert()
+			_draw_alert(mesh)
 	else:
-		tab.draw_polyline(edge, Color("c99450"), 3, true)
-		tab.draw_polyline(arrow, ink, 4, true)
+		mesh.path(edge, 3, Color("c99450"))
+		mesh.path(arrow, 4, ink)
+	mesh.flush()
 
 ## A red disc with a white exclamation mark.
 ## Keeps the beat moving: called every frame by the tray while the mark shows.
@@ -406,41 +409,40 @@ func neon_pulse() -> float:
 	return 0.5 - 0.5 * cos(TAU * TimeManager.real_time / neon_period)
 
 ## Wide faint dark strokes under a line: a soft shadow that each layer narrows and darkens.
-## Faint and wide, so they and the glow below go without antialiasing, which triples draw calls.
-func _tab_shadow(points: PackedVector2Array) -> void:
+func _tab_shadow(mesh: WoodMesh, points: PackedVector2Array) -> void:
 	var layers := maxi(tab_shadow_layers, 1)
 	var shade := tab_shadow_color
 	for layer in layers:
 		shade.a = tab_shadow_color.a / layers
-		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers))
+		mesh.path(points, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers), shade)
 
 ## A line with a neon glow of its own colour: wide faint strokes under it, the line a little brighter
 ## at the swell's high point.
-func _neon_line(points: PackedVector2Array, colour: Color, width: float) -> void:
+func _neon_line(mesh: WoodMesh, points: PackedVector2Array, colour: Color, width: float) -> void:
 	var pulse := neon_pulse()
 	var glow := colour
 	for layer in 3:
 		glow.a = lerpf(neon_glow_low, neon_glow_high, pulse) * (layer + 1) / 3.0
-		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0))
-	tab.draw_polyline(points, colour.lerp(Color.WHITE, minf(neon_core + neon_lift * pulse, 1.0)), width, true)
+		mesh.path(points, lerpf(neon_glow_width, width * 1.8, layer / 2.0), glow)
+	mesh.path(points, width, colour.lerp(Color.WHITE, minf(neon_core + neon_lift * pulse, 1.0)))
 
 ## 0..1 through the current beat, on real time so pause and game speed do not touch it.
 func _beat_phase() -> float:
 	return fmod(TimeManager.real_time, alert_beat_time) / alert_beat_time
 
-func _draw_alert() -> void:
+func _draw_alert(mesh: WoodMesh) -> void:
 	var c := alert_center
 	var r := alert_radius
 	if not reduced_motion:
 		var t := _beat_phase()
 		var wave := alert_color
 		wave.a *= 1.0 - t
-		tab.draw_arc(c, r * lerpf(1.0, alert_wave_scale, t), 0.0, TAU, 32, wave, alert_wave_width, true)
+		mesh.arc(c, r * lerpf(1.0, alert_wave_scale, t), 0.0, TAU, alert_wave_width, wave, 32)
 		# A quick swell at the start of each beat, then back to rest.
 		r *= lerpf(1.0, alert_beat_scale, sin(clampf(t / 0.35, 0.0, 1.0) * PI))
-	tab.draw_circle(c, r, alert_color, true, -1.0, true)
-	tab.draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.15), alert_mark_color, r * 0.28, true)
-	tab.draw_circle(c + Vector2(0, r * 0.48), r * 0.15, alert_mark_color, true, -1.0, true)
+	mesh.disc(c, r, alert_color)
+	mesh.line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.15), r * 0.28, alert_mark_color)
+	mesh.disc(c + Vector2(0, r * 0.48), r * 0.15, alert_mark_color, 24)
 
 func _spin_frame(progress: float) -> void:
 	spin_progress = progress

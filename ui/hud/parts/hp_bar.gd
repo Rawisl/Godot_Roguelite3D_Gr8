@@ -161,38 +161,36 @@ func _band(from: float, to: float) -> PackedVector2Array:
 		Vector2(maxf(left, top_to - skew), size.y), Vector2(maxf(left, top_from - skew), size.y)])
 
 func _draw() -> void:
-	_fill_band(0.0, 1.0, track_color)
+	var mesh := WoodMesh.new(get_canvas_item())
+	_fill_band(mesh, 0.0, 1.0, track_color)
 	var ratio := visible_share(value)
 	var trail := maxf(visible_share(trail_value), ratio)
 	if trail > ratio:
-		_fill_band(ratio, trail, trail_color)
+		_fill_band(mesh, ratio, trail, trail_color)
 	if ratio > 0.0:
-		_fill_art(0.0, ratio)
-	var outline := _shape(border_width * 0.5)
-	outline.append(outline[0])
-	draw_polyline(outline, border_color, border_width, true)
+		_fill_art(mesh, 0.0, ratio)
+	mesh.path(_shape(border_width * 0.5), border_width, border_color, true)
+	mesh.flush()
 
-## A filled piece of the bar with a thin antialiased line over its outline, so the slanted edges are smooth.
-func _fill_band(from: float, to: float, color: Color) -> void:
+## A filled piece of the bar with a thin soft line over its outline, so the slanted edges are smooth.
+func _fill_band(mesh: WoodMesh, from: float, to: float, color: Color) -> void:
 	var points := _band(from, to)
-	draw_colored_polygon(points, color)
-	points.append(points[0])
-	draw_polyline(points, color, 1.0, true)
+	mesh.fill(points, color)
+	mesh.path(points, 1.0, color, true)
 
 ## The HP fill: the art cut to the slanted piece, or the flat colour when there is no art.
-func _fill_art(from: float, to: float) -> void:
+func _fill_art(mesh: WoodMesh, from: float, to: float) -> void:
 	if fill_texture == null:
-		_fill_band(from, to, fill_color)
+		_fill_band(mesh, from, to, fill_color)
 		return
 	var points := _band(from, to)
 	var uvs := PackedVector2Array()
 	for point in points:
 		uvs.append(Vector2(point.x / size.x, point.y / size.y))
-	draw_colored_polygon(points, Color.WHITE, uvs, fill_texture)
-	points.append(points[0])
-	draw_polyline(points, fill_color, 1.0, true)
+	mesh.shape(points, Color.WHITE, uvs, fill_texture.get_rid())
+	mesh.path(points, 1.0, fill_color, true)
 
 func _draw_low_border() -> void:
-	var outline := _shape(border_width * 0.5)
-	outline.append(outline[0])
-	_low_border.draw_polyline(outline, low_color, 3.0, true)
+	var mesh := WoodMesh.new(_low_border.get_canvas_item())
+	mesh.path(_shape(border_width * 0.5), 3.0, low_color, true)
+	mesh.flush()

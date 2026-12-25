@@ -209,8 +209,10 @@ func _shows_number() -> bool:
 func _draw_badge() -> void:
 	var centre := Vector2(_charge_layer.size.x - badge_radius - badge_inset, badge_radius + badge_inset)
 	var empty := charges <= 0
-	_charge_layer.draw_circle(centre, badge_radius, badge_fill_color)
-	_charge_layer.draw_arc(centre, badge_radius - badge_ring_width * 0.5, 0.0, TAU, 32, badge_empty_color if empty else badge_ring_color, badge_ring_width, true)
+	var mesh := WoodMesh.new(_charge_layer.get_canvas_item())
+	mesh.disc(centre, badge_radius, badge_fill_color, 32)
+	mesh.arc(centre, badge_radius - badge_ring_width * 0.5, 0.0, TAU, badge_ring_width, badge_empty_color if empty else badge_ring_color, 32)
+	mesh.flush()
 	var text := str(charges)
 	var width := BADGE_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, badge_font_size).x
 	var ascent := BADGE_FONT.get_ascent(badge_font_size)
@@ -228,10 +230,12 @@ func _draw_charges() -> void:
 		return
 	var step := charge_dot_radius * 2.0 + charge_dot_gap
 	var left := (_charge_layer.size.x - step * float(charge_most - 1)) * 0.5
+	var mesh := WoodMesh.new(_charge_layer.get_canvas_item())
 	for i in charge_most:
 		var centre := Vector2(left + step * float(i), charge_dot_top)
-		_charge_layer.draw_circle(centre, charge_dot_radius + 1.5, charge_rim_color)
-		_charge_layer.draw_circle(centre, charge_dot_radius, charge_full_color if i < charges else charge_empty_color)
+		mesh.disc(centre, charge_dot_radius + 1.5, charge_rim_color, 24)
+		mesh.disc(centre, charge_dot_radius, charge_full_color if i < charges else charge_empty_color, 24)
+	mesh.flush()
 
 ## An empty slot draws its own dim fill and a dashed frame; a filled one uses the Frame panel.
 func _draw() -> void:

@@ -262,19 +262,21 @@ func _draw_fan() -> void:
 func _draw_marks() -> void:
 	var center := _face.position + _face.size * 0.5
 	var radius := _face.size.x * 0.5
+	var mesh := WoodMesh.new(_marks.get_canvas_item())
 	if _glow > 0.0:
-		_marks.draw_arc(center, radius, 0.0, TAU, 48, Color(flash_color, _glow), 3.0, true)
+		mesh.arc(center, radius, 0.0, TAU, 3.0, Color(flash_color, _glow))
 	var states := dot_states()
 	var spacing := deg_to_rad(dot_spacing_deg)
 	# Left to right along the bottom, so spent charges empty from the right.
 	var first := PI * 0.5 + spacing * (states.size() - 1) * 0.5
 	for i in states.size():
 		var at := center + Vector2.from_angle(first - spacing * i) * (radius + 2.0)
-		_marks.draw_circle(at, dot_radius + 1.5, dot_outline_color, true, -1.0, true)
+		mesh.disc(at, dot_radius + 1.5, dot_outline_color, 24)
 		if states[i]:
-			_marks.draw_circle(at, dot_radius, dot_color, true, -1.0, true)
+			mesh.disc(at, dot_radius, dot_color, 24)
 		else:
-			_marks.draw_arc(at, dot_radius - 0.75, 0.0, TAU, 16, dot_color, 1.5, true)
+			mesh.arc(at, dot_radius - 0.75, 0.0, TAU, 1.5, dot_color, 24)
+	mesh.flush()
 
 ## A charge going down is a repair that went through.
 func _on_state_changed(charges: int, cooldown: float, heal_pct: float) -> void:
