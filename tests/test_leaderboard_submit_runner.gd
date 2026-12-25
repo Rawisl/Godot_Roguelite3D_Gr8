@@ -445,8 +445,9 @@ func _test_run_loading_and_run_end() -> void:
 
 
 func _wait_for_scene(path: String) -> bool:
-	# Allow for the same minimum card display time as Play, even on a fast headless run.
-	var timeout := Time.get_ticks_msec() + 15000
+	# Allow for the same minimum card display time as Play, even on a fast headless run, and for the film
+	# of the falling fortress before RunEnd.
+	var timeout := Time.get_ticks_msec() + 60000
 	while Time.get_ticks_msec() < timeout:
 		await get_tree().process_frame
 		var scene := get_tree().current_scene

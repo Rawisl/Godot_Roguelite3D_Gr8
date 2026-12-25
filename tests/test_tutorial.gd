@@ -1,8 +1,8 @@
 extends Control
 ## The tutorial run with a fake BuildService, a fake RunState and a scratch save. Press F6: the
 ## checks run first and print a summary, then click the window once and use the keys:
-## 1-8: the run walked up to that many steps (build, fight, speed, back to x1, skill, cast, town,
-## potion bought). 9: a real run (no hint, no lock). 0: Skip. The checks also cover the encyclopedia pages that open by themselves (GuidePages).
+## 1-4: a lesson of the board from its start (basics, speed, market, fortress). 9: a real run (no hint, no
+## lock). 0: Skip. The checks also cover the encyclopedia pages that open by themselves (GuidePages).
 ## Nothing here touches the real save.
 
 const TEST_SAVE := "user://test_tutorial_save.json"
@@ -52,6 +52,7 @@ func _ready() -> void:
 	_new_run(true)
 
 func _exit_tree() -> void:
+	RunLoader.lesson = &""
 	SaveManager.set_repository(LocalSaveRepository.new())
 	SaveManager.load_save()
 	for path in [TEST_SAVE, TEST_SAVE.get_basename() + ".bak"]:
@@ -65,33 +66,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key.keycode == KEY_9:
 		_new_run(false)
 		return
-	_new_run(true)
 	if key.keycode == KEY_0:
+		_new_run(true)
 		_hint._skip.pressed.emit()
-	elif key.keycode >= KEY_1 and key.keycode <= KEY_8:
-		_walk_to(key.keycode - KEY_1)
+	elif key.keycode >= KEY_1 and key.keycode <= KEY_4:
+		_new_run(true, TutorialService.LESSONS[key.keycode - KEY_1].id)
 
-## Plays the tutorial run up to the given step index of TutorialService.STEPS (its length: done).
+## Plays the first lesson up to the given index of its steps.
 func _walk_to(index: int) -> void:
 	var events: Array[Callable] = [
 		func() -> void:
 			_build(&"W1", &"arrow")
 			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state),
 		func() -> void: _hero_kill(),
-		func() -> void: EventBus.time_scale_changed.emit(2),
-		func() -> void: EventBus.time_scale_changed.emit(1),
 		func() -> void: EventBus.reward_picked.emit(&"slash", &"ACTIVE", 1),
 		func() -> void: EventBus.skill_cast.emit(&"slash", 0, 1, Vector3.ZERO, 1.0),
-		func() -> void:
-			EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
-			EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN),
-		func() -> void: EventBus.town_state_changed.emit(true),
-		func() -> void:
-			EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
-			EventBus.supplies_changed.emit(1, 0)
-			EventBus.supplies_changed.emit(1, 1),
-		func() -> void: EventBus.potion_used.emit(),
-		func() -> void: EventBus.scroll_travel_arrived.emit(),
 	]
 	for i in mini(index, events.size()):
 		events[i].call()
@@ -100,10 +89,10 @@ func _hero_kill() -> void:
 	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 
 func _run_checks() -> void:
-	# The tutorial run starts at the build step.
+	# The first lesson: build, fight, buy a skill, use it.
 	_new_run(true)
 	_expect(_service.step == TutorialService.BUILD and _hint.visible, "tutorial: the tutorial run starts at the build step")
-	_expect(_hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 1, "total": TutorialService.STEPS.size()})
+	_expect(_hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 1, "total": 4})
 		and _hint._action.text == tr(&"tutorial.build.action"), "tutorial: the hint says step 1, what to do and how")
 	_expect(_visible_chips() == 2, "tutorial: the build step shows the click and the slot ring key")
 	_expect(_button._lock_reason() == &"hud.start_wave.tutorial", "tutorial: Start wave is grey until a tower stands")
@@ -122,94 +111,109 @@ func _run_checks() -> void:
 	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"OTHER", true, false)
 	_expect(_service.step == TutorialService.FIGHT, "tutorial: a tower kill or a cull does not count")
 	_hero_kill()
-	_expect(_service.step == TutorialService.SPEED, "tutorial: a commander kill moves on to the speed button")
+	_expect(_service.step == TutorialService.SKILL, "tutorial: a commander kill moves on to buying a skill")
 	_expect(_dot_color(2) == TutorialHint.DOT_NOW and _dot_color(0) == TutorialHint.DOT_DONE, "tutorial: the bar marks done and current steps")
-	EventBus.time_scale_changed.emit(1)
-	_expect(_service.step == TutorialService.SPEED, "tutorial: x1 does not count")
-	EventBus.time_scale_changed.emit(2)
-	_expect(_service.step == TutorialService.SPEED_BACK, "tutorial: x2 moves on to going back to x1")
-	EventBus.time_scale_changed.emit(1)
-	_expect(_service.step == TutorialService.SKILL, "tutorial: back at x1 moves on to buying a skill")
 	EventBus.reward_picked.emit(&"slash", &"ACTIVE", 1)
 	_expect(_service.step == TutorialService.USE_SKILL and not _service.holds_clicks(), "tutorial: an active card is used next, aimed anywhere")
-	EventBus.skill_cast.emit(&"slash", 0, 1, Vector3.ZERO, 1.0)
-	_expect(_service.step == TutorialService.CAMERA and not _service.holds_clicks() and _visible_chips() == 1,
-		"tutorial: a cast moves on to the view key")
-	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
-	_expect(_service.step == TutorialService.CAMERA, "tutorial: the top-down view alone does not count")
-	EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
-	_expect(_service.step == TutorialService.CAMERA, "tutorial: the view behind the commander waits for T again")
-	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
-	_expect(_service.step == TutorialService.TOWN, "tutorial: back to the top-down view moves on to the town")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_service.is_wave_locked() and _button._lock_reason() != &"", "tutorial: after wave 1 no other wave comes")
-	EventBus.town_state_changed.emit(true)
-	_expect(_service.step == TutorialService.STALLS and _visible_chips() == 1, "tutorial: inside, visit the stalls")
-	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
-	_expect(_service.step == TutorialService.BUY_POTION and _service.holds_stall(TownArea.STALL_SHOP)
-		and TutorialService.index_of(_service.step) == TutorialService.index_of(TutorialService.STALLS),
-		"tutorial: the open shop runs its parts within the same step and stays open")
-	EventBus.supplies_changed.emit(1, 0)
-	_expect(_service.step == TutorialService.BUY_SCROLL, "tutorial: then buy the scroll")
-	EventBus.supplies_changed.emit(1, 1)
-	_expect(_service.step == TutorialService.STALLS and _service.stall_finished(TownArea.STALL_SHOP),
-		"tutorial: a stall done goes back to the stalls left")
-	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
-	_expect(_service.step == TutorialService.STALLS, "tutorial: a stall done does not run again")
-	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
-	_expect(_service.step == TutorialService.REPAIR_SMALL and _visible_chips() == 1, "tutorial: the smithy mends a little worn weapon")
-	_service._mark(TutorialService.REPAIR_SMALL)
-	_expect(_service.step == TutorialService.REPAIR_BIG, "tutorial: then one worn by more than one Mithril mends")
-	_service._mark(TutorialService.REPAIR_BIG)
-	_expect(_service.step == TutorialService.REPAIR_BROKEN, "tutorial: then a broken one")
-	_service._mark(TutorialService.REPAIR_BROKEN)
-	_expect(_service.step == TutorialService.REPAIR_FORTRESS and _visible_chips() == 1, "tutorial: then mend the Fortress with Mithril")
-	_service._mark(&"fortress_repaired")
-	_expect(_service.step == TutorialService.USE_POTION and _visible_chips() == 1, "tutorial: then drink the potion")
-	EventBus.potion_used.emit()
-	EventBus.supplies_changed.emit(0, 1)
-	_expect(_service.step == TutorialService.USE_SCROLL and _hint._where.text == tr(&"tutorial.use_scroll.where_inside"),
-		"tutorial: then the scroll, first sent out of the quarter")
-	EventBus.town_state_changed.emit(false)
-	_expect(_hint._where.text == tr(&"tutorial.use_scroll.where"), "tutorial: outside, the hint says to read it")
-	EventBus.scroll_travel_arrived.emit()
-	_expect(_service.step == TutorialService.DONE and not _hint.visible, "tutorial: the recall ends the steps on the finish card")
+	EventBus.skill_cast.emit(&"slash", 0, 1, Vector3.ZERO, 1.0)
+	_expect(_service.step == TutorialService.DONE and not _hint.visible, "tutorial: a cast ends the steps on the finish card")
 	_expect(not _flag_saved() and _run_state.ended == &"", "tutorial: the finish card waits for its button")
 	_service.finish()
 	_expect(_flag_saved() and _completed == 1 and _run_state.ended == GameState.TUTORIAL_DONE and _service.step == TutorialService.OFF,
-		"tutorial: finishing saves tutorial_done and ends the tutorial run")
+		"tutorial: finishing the first lesson saves tutorial_done and ends the tutorial run")
+
+	# The speed lesson: there and back, then the view key.
+	_new_run(true, &"speed")
+	_expect(_service.step == TutorialService.SPEED, "speed: the lesson starts at the speed button")
+	EventBus.time_scale_changed.emit(1)
+	_expect(_service.step == TutorialService.SPEED, "speed: x1 does not count")
+	EventBus.time_scale_changed.emit(2)
+	_expect(_service.step == TutorialService.SPEED_BACK, "speed: x2 moves on to going back to x1")
+	EventBus.time_scale_changed.emit(1)
+	_expect(_service.step == TutorialService.CAMERA and not _service.holds_clicks() and _visible_chips() == 1,
+		"speed: back at x1 moves on to the view key")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
+	_expect(_service.step == TutorialService.CAMERA, "speed: the top-down view alone does not count")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
+	_expect(_service.step == TutorialService.CAMERA, "speed: the view behind the commander waits for T again")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
+	_expect(_service.step == TutorialService.DONE, "speed: back to the top-down view ends the lesson")
+	_service.finish()
+	_expect(not _flag_saved() and SaveManager.is_lesson_done(&"speed"), "speed: a later lesson is saved as done, not as the tutorial")
+
+	# The market lesson: into the quarter, then both stalls.
+	_new_run(true, &"market")
+	_expect(_service.step == TutorialService.TOWN, "market: the lesson starts on the way to the town")
+	EventBus.town_state_changed.emit(true)
+	_expect(_service.step == TutorialService.STALLS and _visible_chips() == 1, "market: inside, visit the stalls")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+	_expect(_service.step == TutorialService.BUY_POTION and _service.holds_stall(TownArea.STALL_SHOP)
+		and TutorialService.index_of(_service.step) == TutorialService.index_of(TutorialService.STALLS),
+		"market: the open shop runs its parts within the same step and stays open")
+	EventBus.supplies_changed.emit(1, 0)
+	_expect(_service.step == TutorialService.BUY_SCROLL, "market: then buy the scroll")
+	EventBus.supplies_changed.emit(1, 1)
+	_expect(_service.step == TutorialService.STALLS and _service.stall_finished(TownArea.STALL_SHOP),
+		"market: a stall done goes back to the stalls left")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+	_expect(_service.step == TutorialService.STALLS, "market: a stall done does not run again")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	_expect(_service.step == TutorialService.REPAIR_SMALL and _visible_chips() == 1, "market: the smithy mends a little worn weapon")
+	_service._mark(TutorialService.REPAIR_SMALL)
+	_expect(_service.step == TutorialService.REPAIR_BIG, "market: then one worn by more than one Mithril mends")
+	_service._mark(TutorialService.REPAIR_BIG)
+	_expect(_service.step == TutorialService.REPAIR_BROKEN, "market: then a broken one")
+	_service._mark(TutorialService.REPAIR_BROKEN)
+	_expect(_service.step == TutorialService.DONE, "market: both stalls done end the lesson")
+
+	# The Fortress lesson: mend it, drink, go back by scroll.
+	_new_run(true, &"fortress")
+	_expect(_service.step == TutorialService.REPAIR_FORTRESS and _visible_chips() == 1, "fortress: mend the Fortress with Mithril first")
+	_service._mark(&"fortress_repaired")
+	_expect(_service.step == TutorialService.USE_POTION and _visible_chips() == 1, "fortress: then drink the potion")
+	EventBus.town_state_changed.emit(true)
+	EventBus.potion_used.emit()
+	EventBus.supplies_changed.emit(0, 1)
+	_expect(_service.step == TutorialService.USE_SCROLL and _hint._where.text == tr(&"tutorial.use_scroll.where_inside"),
+		"fortress: then the scroll, first sent out of the quarter")
+	EventBus.town_state_changed.emit(false)
+	_expect(_hint._where.text == tr(&"tutorial.use_scroll.where"), "fortress: outside, the hint says to read it")
+	EventBus.scroll_travel_arrived.emit()
+	_expect(_service.step == TutorialService.DONE and not _hint.visible, "fortress: the recall ends the lesson")
 
 	# Doing a later step early skips it when its turn comes.
 	_new_run(true)
 	EventBus.reward_picked.emit(&"slash", &"ACTIVE", 1)
-	_walk_to(4)
+	_walk_to(2)
 	_expect(_service.step == TutorialService.USE_SKILL, "tutorial: a card bought during the build skips the buying step")
 
 	# A passive card sends the player to the character panel instead of a cast.
 	_new_run(true)
-	_walk_to(4)
-	EventBus.reward_picked.emit(&"armored", &"PASSIVE", 1)
-	_expect(_service.step == TutorialService.VIEW_STATS and _hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 6, "total": TutorialService.STEPS.size()}),
+	_walk_to(2)
+	EventBus.reward_picked.emit(&"kill_streak", &"PASSIVE", 1)
+	_expect(_service.step == TutorialService.VIEW_STATS and _hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 4, "total": 4}),
 		"tutorial: a passive card shows the stats step in the place of the cast")
 	_service.notice_character_panel_read()
-	_expect(_service.step == TutorialService.CAMERA, "tutorial: closing the character panel moves on to the view key")
+	_expect(_service.step == TutorialService.DONE, "tutorial: closing the character panel ends the steps")
 
 	# Wave 1 cleared by towers alone still moves past the fight.
 	_new_run(true)
 	_walk_to(1)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_expect(_service.step == TutorialService.SPEED, "tutorial: wave 1 over without a commander kill moves on")
+	_expect(_service.step == TutorialService.SKILL, "tutorial: wave 1 over without a commander kill moves on")
 
 	# A real run gets nothing.
 	_new_run(false)
 	_expect(not _hint.visible and _service.step == TutorialService.OFF and _button._lock_reason() == &"",
 		"tutorial: a real run shows no hint and no lock")
 
-	# Skip ends the tutorial like finishing it.
+	# Skip leaves the lesson without saving it.
 	_new_run(true)
 	_hint._skip.pressed.emit()
-	_expect(_flag_saved() and _run_state.ended == GameState.TUTORIAL_DONE and not _hint.visible,
-		"tutorial: Skip saves tutorial_done and ends the tutorial run")
+	_expect(not _flag_saved() and _run_state.ended == &"ABANDONED" and not _hint.visible,
+		"tutorial: Skip ends the run and saves nothing as done")
 
 	# A step that waits too long reminds.
 	_new_run(true)
@@ -272,8 +276,9 @@ func _frames(count: int) -> void:
 	for i in count:
 		await get_tree().process_frame
 
-## A run start: the tutorial run, or a real one.
-func _new_run(tutorial: bool) -> void:
+## A run start: the tutorial run playing a lesson of the board, or a real one.
+func _new_run(tutorial: bool, lesson: StringName = &"basics") -> void:
+	RunLoader.lesson = lesson if tutorial else &""
 	SaveManager.get_section(SaveManager.FLAGS)["tutorial_done"] = false
 	SaveManager.save_now()
 	_run_state.is_tutorial = tutorial

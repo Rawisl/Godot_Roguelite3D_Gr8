@@ -16,8 +16,8 @@ damage_type = 3
 single_tier = true
 instant = true
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(460, 600, 735),
-&"radius": PackedFloat32Array(3, 3, 3),
-&"star_damage": PackedFloat32Array(80, 104, 128),
-&"stun": PackedFloat32Array(3, 3, 3)
+&"damage": PackedFloat32Array(600),
+&"radius": PackedFloat32Array(3),
+&"star_damage": PackedFloat32Array(104),
+&"stun": PackedFloat32Array(3)
 })

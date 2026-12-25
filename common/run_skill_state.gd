@@ -68,7 +68,7 @@ func free_slot_index(kind: SkillData.Kind) -> int:
 			return passive.find(&"")
 	return -1
 
-## Slotted skills already in a slot can level up; a slotted skill without a slot, owned or not, needs a free slot.
+## A held skill cannot be taken again (it has one level); a slotted skill without a slot needs a free one.
 func can_take(data: SkillData) -> bool:
 	if is_maxed(data):
 		return false

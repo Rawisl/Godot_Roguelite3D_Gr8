@@ -97,7 +97,7 @@ class CheckTargetsTests(unittest.TestCase):
 
     def test_skill_damage_per_second(self):
         self.edit("data/skills/ground_pound.tres", r'^(&"damage": PackedFloat32Array\()(\d+)', r"\g<1>400")
-        self.assert_error("skill ground_pound C level 1", "damage per second")
+        self.assert_error("skill ground_pound C:", "damage per second")
 
     def test_skill_area(self):
         self.edit("data/skills/whirlwind.tres", r'^(&"radius_high": PackedFloat32Array\()(\d+)', r"\g<1>7")

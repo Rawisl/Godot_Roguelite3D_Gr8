@@ -48,7 +48,7 @@ func assert_eq(val1: Variant, val2: Variant, message: String) -> void:
 # GROUP 1: Archer Hold Distance & No Kiting
 # ==============================================================================
 func test_group_1_archer_hold_distance_and_no_kiting() -> void:
-	print("[GROUP 1] Testing Archer Hold Distance (11m) & No Kiting")
+	print("[GROUP 1] Testing Archer Hold Distance & No Kiting")
 
 	var target_dummy := StaticBody3D.new()
 	target_dummy.name = "TargetDummy"
@@ -68,26 +68,27 @@ func test_group_1_archer_hold_distance_and_no_kiting() -> void:
 	archer.is_in_spawn_zone = false
 	archer.change_state(Enums.EnemyState.CHASE)
 
-	# Position archer at 10.5m (within 11.0m attack range)
-	archer.global_position = Vector3(10.5, 0.0, 0.0)
+	# Half a metre inside its range
+	var reach: float = archer.data.attack_range
+	archer.global_position = Vector3(reach - 0.5, 0.0, 0.0)
 	archer.set_target(target_dummy)
 
-	# 1. When in range <= 11m, Archer enters ATTACK and stops velocity
+	# 1. When in range, Archer enters ATTACK and stops velocity
 	archer._update_state(0.016)
-	assert_eq(archer.current_state, Enums.EnemyState.ATTACK, "Archer enters ATTACK when target is within 11.0m")
+	assert_eq(archer.current_state, Enums.EnemyState.ATTACK, "Archer enters ATTACK when the target is in range")
 	assert_eq(archer.velocity.x, 0.0, "Archer stops horizontal velocity in ATTACK (holds distance)")
 
 	# 2. Target moves very close (< 2m), Archer continues ATTACK without kiting
-	target_dummy.global_position = Vector3(9.0, 0.0, 0.0) # 1.5m away
+	target_dummy.global_position = Vector3(reach - 2.0, 0.0, 0.0) # 1.5m away
 	archer._update_state(0.016)
 	assert_eq(archer.current_state, Enums.EnemyState.ATTACK, "Archer stays in ATTACK when target is < 2m (no kiting)")
 
-	# 3. Target moves beyond attack_range + 0.3m (12m away)
-	target_dummy.global_position = Vector3(-2.0, 0.0, 0.0) # 12.5m away
+	# 3. Target moves well beyond its range
+	target_dummy.global_position = Vector3(-2.0, 0.0, 0.0)
 	archer.is_attacking_active = true
 	archer.attack_recovery_timer = 0.0
 	archer._update_state(0.016)
-	assert_eq(archer.current_state, Enums.EnemyState.CHASE, "Archer returns to CHASE when target moves beyond 11.3m")
+	assert_eq(archer.current_state, Enums.EnemyState.CHASE, "Archer returns to CHASE when the target leaves its range")
 
 	target_dummy.free()
 	archer.free()

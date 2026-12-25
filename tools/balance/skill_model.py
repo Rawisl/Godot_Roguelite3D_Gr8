@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Damage per second and hit area of the active skills, by the rank the skill is held at.
 
-An active skill comes at the low tier of its card pair (RewardConfig.card_tiers) or the one above
+A skill has one level in a run, so every value key holds one number per tier. An active skill comes at the low tier of its card pair (RewardConfig.card_tiers) or the one above
 (the high tier). A value key of a skill has its high tier number under "<key>_high" when the two tiers
 differ (SkillData.get_tier_value); the cooldown is RewardConfig.tier_cooldowns of the rank.
 
@@ -120,7 +120,7 @@ def tiers_of(skill: str) -> tuple[bool, ...]:
 
 
 def read_skills(skill_dir: Path = SKILL_DIR) -> dict[str, dict[str, list[float]]]:
-    """values of every active skill file: key -> one number per level."""
+    """values of every active skill file: key -> its number, in a list of one (the only level)."""
     skills = {}
     for path in sorted(Path(skill_dir).glob("*.tres")):
         text = path.read_text(encoding="utf-8")
@@ -359,10 +359,9 @@ AREA_ROW_KEYS = ("radius", "reach", "width", "range", "cone")
 
 
 def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targets: dict) -> dict[str, list[float]]:
-    """New damage and area rows of one skill (key -> one number per level) for the rank targets.
+    """New damage and area rows of one skill (key -> its number, in a list of one) for the rank targets.
 
-    targets: "cooldown", "dps", "radius", "width", "range" -> one number per rank, "growth" -> the damage
-    per second factor of each level. Each tier's damage keys keep their ratio to each other (read from
+    targets: "cooldown", "dps", "radius", "width", "range" -> one number per rank. Each tier's damage keys keep their ratio to each other (read from
     the current rows of that tier) and are scaled so one cast meets the rank's damage per second; a
     tier whose rows already meet it within the tolerance keeps them, so a second run changes nothing."""
     rows: dict[str, list[float]] = {}
@@ -382,46 +381,39 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
                    else value(values, key, 1, False) for key in scaled}
         trial = {**values, **rows}
         cycle = cooldowns[rank] + busy_seconds(skill, high)
-        new_rows = {key: [] for key in scaled}
-        for level, growth in zip((1, 2, 3), targets["growth"]):
-            # Shared keys are fixed; the scaled keys keep their ratio and make up the rest.
-            for key in scaled:
-                trial[_row_key(skill, key, high)] = [current[key]] * 3
-            full = cast_damage(skill, trial, level, high)
-            for key in scaled:
-                trial[_row_key(skill, key, high)] = [0.0] * 3
-            fixed = cast_damage(skill, trial, level, high)
-            factor = (targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
-            for key in scaled:
-                new_rows[key].append(_round_damage(current[key] * factor))
+        # Shared keys are fixed; the scaled keys keep their ratio and make up the rest.
         for key in scaled:
-            rows[_row_key(skill, key, high)] = new_rows[key]
+            trial[_row_key(skill, key, high)] = [current[key]]
+        full = cast_damage(skill, trial, 1, high)
+        for key in scaled:
+            trial[_row_key(skill, key, high)] = [0.0]
+        fixed = cast_damage(skill, trial, 1, high)
+        factor = (targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * cycle - fixed) / (full - fixed) if full > fixed else 0.0
+        for key in scaled:
+            rows[_row_key(skill, key, high)] = [_round_damage(current[key] * factor)]
         if skill in RADIUS_KEYS and skill not in KEEP_AREA:
-            rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [area_target(skill, "radius", rank, targets)] * 3
+            rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [area_target(skill, "radius", rank, targets)]
         if skill in LINE_KEYS:
             width, reach = LINE_KEYS[skill]
-            rows[_row_key(skill, width, high)] = [area_target(skill, "width", rank, targets)] * 3
-            rows[_row_key(skill, reach, high)] = [area_target(skill, "range", rank, targets)] * 3
+            rows[_row_key(skill, width, high)] = [area_target(skill, "width", rank, targets)]
+            rows[_row_key(skill, reach, high)] = [area_target(skill, "range", rank, targets)]
         if skill == "triple_dash":
-            rows[_row_key(skill, "cone", high)] = [DASH_CONE[1 if high else 0]] * 3
+            rows[_row_key(skill, "cone", high)] = [DASH_CONE[1 if high else 0]]
     return rows
 
 
 def _meets(skill: str, values: dict, high: bool, tiers: dict[str, int], targets: dict) -> bool:
-    """True when every damage row of the tier is there and each level meets its damage per second."""
+    """True when every damage row of the tier is there and meets the rank's damage per second."""
     keys = DAMAGE_KEYS[skill][1 if high else 0]
     if any(_row_key(skill, key, high) not in values for key in keys):
         return False
     rank = rank_of(skill, tiers, high)
-    for level, growth in zip((1, 2, 3), targets["growth"]):
-        want = targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0) * growth
-        if abs(dps(skill, values, level, high, tiers, targets["cooldown"]) - want) > want * targets["tolerance"]:
-            return False
-    return True
+    want = targets["dps"][rank] * TARGET_SHARE.get(skill, 1.0)
+    return abs(dps(skill, values, 1, high, tiers, targets["cooldown"]) - want) <= want * targets["tolerance"]
 
 
 def read_targets(book) -> dict:
-    """target_skills sheet (one row per rank) and the level growth keys of the targets sheet."""
+    """target_skills sheet (one row per rank) and the tolerance key of the targets sheet."""
     sheet = book["target_skills"]
     table = list(sheet.iter_rows(values_only=True))
     header = [str(cell) for cell in table[0]]
@@ -429,14 +421,14 @@ def read_targets(book) -> dict:
     result = {name: [float(by_rank[rank][name]) if by_rank[rank].get(name) is not None else 0.0 for rank in RANKS]
               for name in ("cooldown", "dps", "radius", "width", "range")}
     keys = {str(row[0]): float(row[1]) for row in book["targets"].iter_rows(min_row=2, values_only=True) if row[0]}
-    result["growth"] = [1.0, keys["skill_growth_level2"], keys["skill_growth_level3"]]
     result["tolerance"] = keys["skill_dps_tolerance"]
     return result
 
 
 def apply(book, tiers: dict[str, int]) -> list[str]:
     """Rewrites the active skill rows of the skills sheet for the rank targets: damage and area rows of
-    both tiers, no cooldown rows (the rank sets it). Other rows stay as they are."""
+    both tiers, no cooldown rows (the rank sets it). Other rows stay as they are. An active row of
+    another level, or a key given twice, stops the run: one of the two numbers would be lost."""
     targets = read_targets(book)
     sheet = book["skills"]
     header = [str(cell.value) for cell in sheet[1]]
@@ -444,9 +436,13 @@ def apply(book, tiers: dict[str, int]) -> list[str]:
     grouped: dict[str, dict[str, list[float]]] = {}
     for row in rows:
         if row["kind"] == "ACTIVE":
-            keys = grouped.setdefault(str(row["skill_id"]), {})
-            levels = keys.setdefault(str(row["key"]), [0.0, 0.0, 0.0])
-            levels[int(row["level"]) - 1] = float(row["value"])
+            skill, key = str(row["skill_id"]), str(row["key"])
+            if row["level"] != 1:
+                raise ValueError(f"skills sheet: {skill}.{key} has a row of level {row['level']}, an active skill has level 1 only")
+            keys = grouped.setdefault(skill, {})
+            if key in keys:
+                raise ValueError(f"skills sheet: {skill}.{key} is given twice")
+            keys[key] = [float(row["value"])]
     report = []
     new_rows = [row for row in rows if row["kind"] != "ACTIVE"]
     active_rows = []
@@ -456,13 +452,11 @@ def apply(book, tiers: dict[str, int]) -> list[str]:
         merged = {key: levels for key, levels in values.items() if key not in stale}
         merged.update(fitted)
         for key in sorted(merged):
-            for level in (1, 2, 3):
-                active_rows.append({"skill_id": skill, "kind": "ACTIVE", "level": level, "key": key,
-                                    "modifier": "NONE", "value": merged[key][level - 1]})
+            active_rows.append({"skill_id": skill, "kind": "ACTIVE", "level": 1, "key": key,
+                                "modifier": "NONE", "value": merged[key][0]})
         for high in tiers_of(skill):
             rank = RANKS[rank_of(skill, tiers, high)]
-            report.append(f"{skill:14} {rank}: " + " / ".join(
-                f"{dps(skill, merged, level, high, tiers, targets['cooldown']):.1f}" for level in (1, 2, 3)) + " dps")
+            report.append(f"{skill:14} {rank}: {dps(skill, merged, 1, high, tiers, targets['cooldown']):.1f} dps")
     if sheet.max_row > 1:
         sheet.delete_rows(2, sheet.max_row - 1)
     for row in active_rows + new_rows:
@@ -476,9 +470,9 @@ def report(skill_dir: Path = SKILL_DIR, reward: Path = REWARD_CONFIG) -> list[st
     for skill, values in read_skills(skill_dir).items():
         for high in tiers_of(skill):
             rank = RANKS[rank_of(skill, tiers, high)]
-            per_level = [dps(skill, values, level, high, tiers, cooldowns) for level in (1, 2, 3)]
+            per_second = dps(skill, values, 1, high, tiers, cooldowns)
             sizes = ", ".join(f"{key} {size:g}" for key, size in area(skill, values, 1, high).items())
-            lines.append(f"{skill:14} {rank}: dps {' / '.join(f'{d:.1f}' for d in per_level)}, {sizes}")
+            lines.append(f"{skill:14} {rank}: dps {per_second:.1f}, {sizes}")
     return lines
 
 

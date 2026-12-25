@@ -1,7 +1,7 @@
 class_name RewardConfig
 extends Resource
 ## Numbers of the reward cards: the rarity odds by commander level, the card price by rarity tier,
-## the reroll price by level, the tier of every card and the weights of the active card types.
+## the reroll price by level, the tier of every card and the make-up of an offer.
 ## A level row holds from its level up to the next row; there is no blend between two rows.
 
 enum Tier { C, B, A, S }
@@ -10,8 +10,7 @@ enum Tier { C, B, A, S }
 @export var rarity_levels: PackedInt32Array = PackedInt32Array([1, 5, 10, 15, 20, 30, 40, 60])
 ## Odds of C, B, A, S in percent, one row per entry of rarity_levels.
 @export var rarity_weights: Array[PackedFloat32Array] = []
-## Cooldown in seconds of an active skill held at each tier: C, B, A, S. Every level of the skill
-## uses it.
+## Cooldown in seconds of an active skill held at each tier: C, B, A, S.
 @export var tier_cooldowns: PackedFloat32Array = PackedFloat32Array([6.0, 7.0, 8.0, 10.0])
 ## Card price by tier: C, B, A, S.
 ## Highest rarity tier a free pick ("free cards" meta item) pays for.
@@ -23,17 +22,9 @@ enum Tier { C, B, A, S }
 ## Card id -> tier. An active skill gives the low tier of its pair (it comes at that tier or the
 ## next one); a passive, stat or tower card gives the fixed tier its price is read from.
 @export var card_tiers: Dictionary[StringName, int] = {}
-## Weights of the active card types once the commander holds an active skill.
-@export var weight_level_up: float = 5.0
-@export var weight_new: float = 3.0
-## Weight of new skills when all three active slots hold a skill at its top level.
-@export var weight_new_all_maxed: float = 10.0
 ## The passive card's slot: share of passive, stat and tower cards once its tier is rolled; the rest
 ## are active cards of that tier, as are all of them when that tier has no passive card left.
 @export var passive_slot_passive_share: float = 0.6
-## Chance, by the level of a held active skill (1, 2, 3), that a card whose rolled tier is the high
-## tier of that skill's pair offers it at that tier while it is held at its low tier.
-@export var rank_up_chances: PackedFloat32Array = PackedFloat32Array([0.1, 0.2, 0.3])
 ## Cards of one offer by kind.
 @export var active_cards: int = 2
 @export var passive_cards: int = 1
