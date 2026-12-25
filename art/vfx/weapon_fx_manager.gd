@@ -3,7 +3,8 @@ extends Node
 ## Effects the weapon effects leave on the units they hit:
 ## - Frost: icy grey mist rising off every unit slowed by ice and a layer of clear ice over its body, while the
 ##   slow lasts. Ice is the Frost weapon and the tower card (ICY_SLOWS); the slow of a skill shows none of it.
-## - Burn: small flames on every burning unit, while the burn lasts.
+## - Burn: small flames on every burning unit, while the burn lasts, and one sound of fire for all of them, a little
+##   louder the more of them burn.
 ## - Chain Lightning: a star of lightning bursts at the first unit hit, then a white line in a violet
 ##   rim with small branches jumps from each target to the next, each jump chain_step_delay after the
 ##   one before it, and bursts there in a smaller star. In the look of the lightning sword (thunder_sword_*).
@@ -19,6 +20,7 @@ const ICY_SLOWS: Array[StringName] = [&"frost_sword", TowerCards.SLOW_SOURCE_FRO
 const STAR_MATERIAL := preload("res://art/materials/thunder_sword_bit.tres")
 const BOLT_MATERIAL := preload("res://art/materials/thunder_sword_chain.tres")
 const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
+const BURN_SOUND := preload("res://audio/sfx/combat/fire_burn.wav")
 const PARTICLE_ALPHA_MATERIAL := preload("res://art/materials/weapon_particle_alpha.tres")
 const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.tres")
 
@@ -33,6 +35,13 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 @export var fire_height := 0.7
 @export var fire_color_start := Color(1.0, 0.75, 0.2)
 @export var fire_color_end := Color(0.9, 0.15, 0.05, 0.0)
+## How loud one burning unit is, what each more adds, and the most they add together.
+@export var burn_volume_db := -9.0
+@export var burn_db_per_unit := 0.7
+@export var burn_db_at_most := 4.0
+## Seconds the sound takes to come up and to die down.
+@export var burn_sound_in := 0.15
+@export var burn_sound_out := 0.6
 
 @export_group("Chain Lightning")
 @export var bolt_time := 0.3
@@ -63,6 +72,10 @@ var _reduce_flash := false
 var _frost_template: CPUParticles3D
 var _fire_template: CPUParticles3D
 var _tint_material: ShaderMaterial
+var _burn_audio: AudioStreamPlayer
+## How far the sound of the fire is up, from 0 to 1.
+var _burn_up := 0.0
+var _burn_crowd_db := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -107,6 +120,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _process(delta: float) -> void:
+	var burning := 0
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
 		if enemy == null:
@@ -115,13 +129,31 @@ func _process(delta: float) -> void:
 		var frozen := alive and enemy.is_slowed_by(ICY_SLOWS)
 		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_template)
 		_update_tint(enemy, frozen)
-		_update_emitter(_fire, enemy, alive and enemy.burn_timer > 0.0, fire_amount, fire_height, _fire_template)
+		var burns := alive and enemy.burn_timer > 0.0
+		if burns:
+			burning += 1
+		_update_emitter(_fire, enemy, burns, fire_amount, fire_height, _fire_template)
 	_drop_gone(_frost)
 	_drop_gone(_fire)
 	for enemy in _tinted.keys():
 		if not is_instance_valid(enemy):
 			_tinted.erase(enemy)
+	_update_burn_sound(burning, delta)
 	_update_bolts(delta)
+
+
+func _update_burn_sound(burning: int, delta: float) -> void:
+	if burning > 0:
+		_burn_up = move_toward(_burn_up, 1.0, delta / burn_sound_in)
+		_burn_crowd_db = minf((burning - 1) * burn_db_per_unit, burn_db_at_most)
+		if not _burn_audio.playing:
+			# Not from the same snap each time.
+			_burn_audio.play(randf() * BURN_SOUND.get_length())
+	else:
+		_burn_up = move_toward(_burn_up, 0.0, delta / burn_sound_out)
+		if _burn_up <= 0.0:
+			_burn_audio.stop()
+	_burn_audio.volume_db = burn_volume_db + _burn_crowd_db + linear_to_db(maxf(_burn_up, 0.001))
 
 
 # --- Frost mist and Burn flames ---
@@ -286,6 +318,11 @@ func _drop_gone(map: Dictionary) -> void:
 
 
 func _build_resources() -> void:
+	_burn_audio = AudioStreamPlayer.new()
+	_burn_audio.name = "BurnSound"
+	_burn_audio.stream = BURN_SOUND
+	_burn_audio.bus = &"SFX"
+	add_child(_burn_audio)
 	# Frost: slow grey-blue mist drifting up, wider and softer than the flames.
 	_frost_template = _rising_emitter(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end,
 			_particle_quad(Vector2(0.55, 0.55), false), 0.9)

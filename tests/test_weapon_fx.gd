@@ -53,9 +53,17 @@ func _ready() -> void:
 	await _frames(2)
 	_check("a burning unit shows flames", fx.has_fire(b))
 	_check("the flames count toward the particle budget", fx.active_particles() == fx.fire_amount and fx.is_in_group(ParticleBudget.GROUP))
+	var fire := fx.get_node(^"BurnSound") as AudioStreamPlayer
+	_check("and is heard burning, over and over", fire.playing and (fire.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
+	fx._update_burn_sound(1, 1.0)
+	var alone := fire.volume_db
+	fx._update_burn_sound(40, 1.0)
+	_check("a crowd burns louder, but only so much", is_equal_approx(alone, fx.burn_volume_db) and is_equal_approx(fire.volume_db, fx.burn_volume_db + fx.burn_db_at_most))
 	b.burn_timer = 0.0
 	await _frames(2)
 	_check("the flames stop when the burn ends", not fx.has_fire(b))
+	fx._update_burn_sound(0, fx.burn_sound_out)
+	_check("and the sound dies down with them", not fire.playing)
 	ParticleBudget.limit = 0
 	c.apply_burn(50.0, 5.0, Enums.DamageType.PHYSICAL)
 	await _frames(2)

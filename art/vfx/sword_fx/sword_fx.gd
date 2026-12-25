@@ -52,6 +52,8 @@ const SKILL_HIT_GAP := 0.09
 @export var swing_sounds: Array[AudioStream] = []
 ## One of these for a swing that hits, however many enemies it hits.
 @export var hit_sounds: Array[AudioStream] = []
+## Whether they stand in for the plain blade on bone or armour, which is much the louder (HitReactionManager).
+@export var hits_without_steel := false
 @export_group("Skills")
 ## Its colours, for the parts of a slashing skill that are not cuts: ghosts, trails, sparks, rune circles.
 @export var skill_palette: SkillPalette

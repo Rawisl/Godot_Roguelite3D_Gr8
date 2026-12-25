@@ -106,7 +106,9 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 			"player": _player_of(target), "speed": 1.0}
 		_hits[target] = hit
 		target.tree_exiting.connect(_forget.bind(target), CONNECT_ONE_SHOT)
-	EventBus.sfx_requested.emit(_hit_sound(target, info), target.global_position, -1)
+	var sound := _hit_sound(target, info)
+	if sound != &"":
+		EventBus.sfx_requested.emit(sound, target.global_position, -1)
 	_freeze(hit, now)
 	if not _reduce_flash and now - hit.last_flash >= 1.0 / maxf(max_flashes_per_second, 0.001):
 		hit.last_flash = now
@@ -120,6 +122,10 @@ func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
 		return commander_sound
 	if info == null or not info.is_from_commander() or info.is_skill or info.is_weapon_effect:
 		return enemy_sound
+	# Some swords are heard hitting by themselves (SwordFx).
+	var sword := info.source.call(&"sword_effects") as SwordFx if is_instance_valid(info.source) and info.source.has_method(&"sword_effects") else null
+	if sword != null and sword.hits_without_steel:
+		return &""
 	var plating: Variant = target.get(&"current_armor_hp")
 	if plating != null:
 		return armour_sound if plating > 0 else bone_sound

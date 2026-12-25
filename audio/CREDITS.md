@@ -94,17 +94,27 @@ layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `sk
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
 
-`fire_swing_1..4.wav`, `fire_burst.wav`, `fire_wave.wav` and `fire_ignite.wav` (the fire sword) are cut
-from the sound track of a reference video. **Its author and licence are not known: get permission or
-replace them before the game is released.**
+The boss swords have their own: `fire_*.wav`, `frost_*.wav` (ice), `thunder_*.wav` (lightning),
+`twin_*.wav` (the twin blades and their tornadoes) and `demon_*.wav` (Ma Kiếm). Made by the team with
+`tools/audio/make_sword_sfx.gd`: noise and sine waves, laid over sounds already in the project. The
+team's own: `swing.wav` and `skills/chain_zap_*`. CC0: Fire_Crackle_1 (KieranKeegan), Sword sound 1
+(Merrick079) and sfx_thunder blast (bajko) from `skills/License.txt`, the Monster Cry (algoto, 565954) and Kenney's `fortress_heavy_hit.wav`.
 
-`frost_*.wav` (the ice sword) and `thunder_*.wav` (the lightning sword) are cut from the sound tracks of
-three more reference videos; the swings are laid over our own `swing.wav`. **The same goes for them:
-author and licence unknown, get permission or replace them before the game is released.**
+The ice, the burning fire and the current of the lightning sword come from recordings, all
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The recordings themselves are not in the project;
+the tool reads them from a folder:
 
-`twin_*.wav` (the twin blades) and `demon_*.wav` (Ma Kiếm) are cut the same way from the sound tracks of
-more reference videos, over our own `swing.wav`. **Author and licence unknown here too: get permission or
-replace them before the game is released.**
+| Title | Author | Used for | Source |
+|---|---|---|---|
+| Ice breaking/shattering | IgnasD | `frost_*` | [opengameart.org](https://opengameart.org/content/ice-breakingshattering) |
+| Ice cracking | timbreknight | `frost_*` | [freesound.org/s/342546](https://freesound.org/s/342546/) |
+| Break something (ice/glass/...) | Aurelon | `frost_*` | [freesound.org/s/422633](https://freesound.org/s/422633/) |
+| Ice break | humanoide9000 | `frost_*` | [freesound.org/s/329744](https://freesound.org/s/329744/) |
+| ice grinding cracking freezing designed.wav | kyles | `frost_*` | [freesound.org/s/452645](https://freesound.org/s/452645/) |
+| campfire in the open field 3 | Selector | `fire_wave`, `fire_burn` | [freesound.org/s/410736](https://freesound.org/s/410736/) |
+| Fire - Chimney / Stove | Vrymaa | `fire_wave`, `fire_burn` | [freesound.org/s/770108](https://freesound.org/s/770108/) |
+| Jacobs Ladder Climbing Arc | Qvantor | `thunder_swing_*` | [freesound.org/s/881280](https://freesound.org/s/881280/) |
+| Welding_Electric Sparks.wav | weaveofkev | `thunder_swing_*` | [freesound.org/s/396240](https://freesound.org/s/396240/) |
 
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 

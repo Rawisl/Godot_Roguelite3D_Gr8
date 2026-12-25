@@ -38,6 +38,7 @@ func _ready() -> void:
 		await test_cuts_follow_the_blade(sword)
 		await test_last_blow(sword)
 		await test_hit_and_miss(sword)
+		await test_hit_sounds(sword)
 		await test_broken_off(sword)
 		await test_hits_like_the_plain_sword(sword)
 		await test_reduce_flash_and_phone(sword)
@@ -220,6 +221,28 @@ func test_hit_and_miss(sword: StringName) -> void:
 	near.free()
 	also.free()
 	commander.free()
+
+
+## The lightning sword's hits crackle instead of the plain blade on bone or armour; the ice sword's are heard over it.
+func test_hit_sounds(sword: StringName) -> void:
+	var manager := HitReactionManager.new()
+	add_child(manager)
+	var commander := await _commander(sword)
+	var foe := _dummy(Vector3(0, 0, -1.4))
+	var heard: Array[StringName] = []
+	var hear := func(id: StringName, _at: Vector3, _priority: int) -> void: heard.append(id)
+	EventBus.sfx_requested.connect(hear)
+	foe.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, commander))
+	assert_true(heard.has(manager.bone_sound) == (sword != &"chain_lightning"), "%s on bone: %s" % [sword, heard])
+	heard.clear()
+	manager.armoured_types.append(foe.data.id)
+	foe.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, commander))
+	assert_true(heard.has(manager.armour_sound) == (sword != &"chain_lightning"), "%s on armour: %s" % [sword, heard])
+	EventBus.sfx_requested.disconnect(hear)
+	manager.free()
+	foe.queue_free()
+	commander.queue_free()
+	await _settle()
 
 
 func test_broken_off(sword: StringName) -> void:
