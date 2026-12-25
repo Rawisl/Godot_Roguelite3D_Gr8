@@ -72,7 +72,7 @@ func _check_run_end() -> void:
 	_run_end.show_summary(&"FORTRESS_DESTROYED", _survived(), 1210, 33)
 	_expect(_run_end._result.text == UiFormat.tr_fmt(&"run_end.result.survived", {"wave": 34}), "run end: survived names the wave reached")
 	_expect(not _run_end._cause_holder.visible and not _run_end._tip.visible, "run end: survived has no reason and no tip")
-	_expect(_run_end._rank_row.visible and _run_end.get_rank() == "A+", "run end: wave 34 ranks A+")
+	_expect(_run_end._rank_row.visible and _run_end.get_rank() == "S+", "run end: wave 34 ranks S+")
 	_expect(_run_end._record_title.text == tr(&"run_end.record.new")
 		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.beaten", {"wave": 33, "old": 29}), "run end: a new record names the old one")
 	var kept := _survived()
@@ -81,7 +81,7 @@ func _check_run_end() -> void:
 	_expect(_run_end._record_title.text == tr(&"run_end.record.current")
 		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.wave", {"wave": 41}), "run end: without a new record the current best shows")
 
-	for case: Array in [[30, "A+"], [34, "A+"], [35, "S"], [40, "S+"], [50, "SS"], [60, "SSS"], [29, ""]]:
+	for case: Array in [[18, "A+"], [22, "A+"], [23, "S"], [28, "S+"], [38, "SS"], [48, "SSS"], [17, ""]]:
 		_expect(RunRank.endless_rank(case[0]) == case[1], "rank: endless wave %d is %s" % [case[0], case[1]])
 	for case: Array in [[1320.0, "A"], [1321.0, "B"], [1680.0, "B"], [1681.0, "C"]]:
 		_expect(RunRank.victory_rank(case[0]) == case[1], "rank: victory at %d s is %s" % [case[0], case[1]])
