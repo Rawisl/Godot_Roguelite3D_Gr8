@@ -13,6 +13,8 @@ const FADE := 0.8
 
 var _left := LASTS
 var _added := 0
+## The unit's speed_multiplier as the fire left it.
+var _sped := 0.0
 var _rim := ShaderMaterial.new()
 var _rune := ShaderMaterial.new()
 var _meshes: Array[MeshInstance3D] = []
@@ -23,6 +25,7 @@ var _motes: Node3D
 func _ready() -> void:
 	var unit := get_parent() as Enemy
 	unit.speed_multiplier *= SPEED
+	_sped = unit.speed_multiplier
 	_added = roundi(unit.scaled_damage * (DAMAGE - 1.0))
 	unit.scaled_damage += _added
 	var wide: float = unit.data.agent_radius
@@ -73,7 +76,9 @@ func _physics_process(delta: float) -> void:
 		_rim.set_shader_parameter(&"fade", bright)
 		_rune.set_shader_parameter(&"fade", bright)
 		return
-	unit.speed_multiplier /= SPEED
+	# A frenzy sets the multiplier afresh, the haste already gone from it.
+	if is_equal_approx(unit.speed_multiplier, _sped):
+		unit.speed_multiplier /= SPEED
 	unit.scaled_damage -= _added
 	for mesh in _meshes:
 		if is_instance_valid(mesh) and mesh.material_overlay == _rim:

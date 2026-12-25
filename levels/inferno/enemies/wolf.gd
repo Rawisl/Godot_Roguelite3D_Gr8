@@ -57,6 +57,10 @@ var _window := 0.0
 var _cut_at := Vector3.ZERO
 var _blinded := false
 
+## The pad and a toe of a paw print, and their glow, made once: a running wolf stamps several a second.
+static var _paw: Array[SphereMesh] = []
+static var _paw_glow: StandardMaterial3D
+
 
 func _hold_ground(_delta: float) -> bool:
 	if shade or skill_cooldown > 0.0 or spawn_grace or is_in_spawn_zone:
@@ -321,16 +325,19 @@ func _leave_prints() -> void:
 	var mark := Fx.Cave._root(holder(), global_position + Vector3.UP * 0.07)
 	mark.rotation.y = rotation.y
 	mark.translate_object_local(Vector3(0.2 if _left_paw else -0.2, 0.0, 0.0))
-	var material := Fx.Cave.glow_material(Color(1.0, 0.4, 0.04, 0.95), false)
-	# A pad and three toes ahead of it.
-	for part: Array in [[Vector3.ZERO, 0.11], [Vector3(-0.11, 0.0, 0.15), 0.05], [Vector3(0.0, 0.0, 0.19), 0.05],
-			[Vector3(0.11, 0.0, 0.15), 0.05]]:
-		var pad := SphereMesh.new()
-		pad.radius = part[1]
-		pad.height = part[1] * 2.0
-		pad.radial_segments = 8
-		pad.rings = 3
-		var piece := Fx.Cave._mesh(mark, pad, material)
+	if _paw.is_empty():
+		_paw_glow = Fx.Cave.glow_material(Color(1.0, 0.4, 0.04, 0.95), false)
+		for radius: float in [0.11, 0.05]:
+			var pad := SphereMesh.new()
+			pad.radius = radius
+			pad.height = radius * 2.0
+			pad.radial_segments = 8
+			pad.rings = 3
+			_paw.append(pad)
+	# A pad and three toes ahead of it: [place, which mesh].
+	for part: Array in [[Vector3.ZERO, 0], [Vector3(-0.11, 0.0, 0.15), 1], [Vector3(0.0, 0.0, 0.19), 1],
+			[Vector3(0.11, 0.0, 0.15), 1]]:
+		var piece := Fx.Cave._mesh(mark, _paw[part[1]], _paw_glow)
 		piece.position = part[0]
 		piece.scale = Vector3(1.0, 0.08, 1.15)
 	var tween := mark.create_tween()

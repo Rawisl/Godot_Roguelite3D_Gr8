@@ -9,6 +9,7 @@ const Fist := preload("res://levels/inferno/enemies/ember_fist.gd")
 const Fissure := preload("res://levels/inferno/enemies/fissure.gd")
 const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 const Blow := preload("res://levels/inferno/enemies/blow_fx.gd")
+const FireBuff := preload("res://levels/inferno/enemies/fire_buff.gd")
 
 var passes := 0
 var fails := 0
@@ -95,6 +96,13 @@ func _put(unit: String, at: Vector3) -> Enemy:
 
 func _hit(enemy: Enemy, amount: int, source: Node = null) -> int:
 	return enemy.take_damage(DamageInfo.new(amount, Enums.DamageType.PHYSICAL, source if source != null else hero))
+
+
+## Set alight, as by a flame elemental.
+func _light(unit: Enemy) -> void:
+	var fire := FireBuff.new()
+	fire.name = "FireBuff"
+	unit.add_child(fire)
 
 
 func _with_script(script: Script) -> Array:
@@ -314,10 +322,14 @@ func test_crimson() -> void:
 	var crimson := _put("crimson_elemental", Vector3(3, 0, 0))
 	var prey := _put("cinder_spider", Vector3(0, 0, 0))
 	var before := crimson.health.max_hp
+	var bite: int = crimson.scaled_damage
+	_light(crimson)
 	await _frames(5)
 	_hit(prey, 9999)
 	check(await _until(func() -> bool: return crimson.fed == 1, 3.0), "It feeds on a demon dying near it")
 	check(crimson.health.max_hp > before, "Fed, it has more health")
+	await _until(func() -> bool: return not crimson.has_node(^"FireBuff"), 8.0)
+	check(crimson.scaled_damage == bite + roundi(bite * crimson.DAMAGE_GROWTH), "Fed while alight, it keeps only what it ate")
 
 	await _field()
 	crimson = _put("crimson_elemental", Vector3(2, 0, 0))
@@ -373,6 +385,15 @@ func test_flame() -> void:
 	_hit(flame, 9999)
 	check(await _until(func() -> bool: return not beetle.has_node(^"FireBuff"), 8.0), "The fire burns out")
 	check(is_equal_approx(beetle.speed_multiplier, 1.0), "And the ally is as it was")
+
+	await _field(Vector3(-12, 0, 0))
+	beetle = _put("cinder_beetle", Vector3(0, 0, 0))
+	beetle.skill_cooldown = 60.0
+	_light(beetle)
+	beetle.enter_frenzy()
+	var frenzied := beetle.speed_multiplier
+	check(await _until(func() -> bool: return not beetle.has_node(^"FireBuff"), 8.0)
+			and is_equal_approx(beetle.speed_multiplier, frenzied), "A frenzy while alight is not slowed as the fire goes out")
 
 	await _field()
 	flame = _put("flame_elemental", Vector3(7, 0, 0))

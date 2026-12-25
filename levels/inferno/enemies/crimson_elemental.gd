@@ -149,7 +149,8 @@ func _tick_charge(delta: float) -> void:
 func _swell() -> void:
 	if fed == 0:
 		_base_hp = health.max_hp
-		_base_damage = scaled_damage
+		# Not scaled_damage: a flame elemental's fire may be adding to that just now.
+		_base_damage = data.get_scaled_damage(wave_dmg_mult)
 		_aura = Fx.rising(0.8, 16, Fx.RED, 1.0, 0.16)
 		_aura.position.y = 1.2
 		add_child(_aura)
@@ -161,7 +162,8 @@ func _swell() -> void:
 	health.max_hp = grown
 	health.hp = mini(health.max_hp, health.hp + roundi(_base_hp * HP_GROWTH * taken))
 	health.hp_changed.emit(health.hp, health.max_hp)
-	scaled_damage = roundi(_base_damage * (1.0 + DAMAGE_GROWTH * fed))
+	# Added on, so what a fire has added stays its own to take back.
+	scaled_damage += roundi(_base_damage * DAMAGE_GROWTH * fed) - roundi(_base_damage * DAMAGE_GROWTH * (fed - taken))
 	_aura.amount = 16 + 8 * fed
 	start_skill(&"absorb")
 	play_timed(&"absorb", ABSORB)
