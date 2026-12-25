@@ -38,6 +38,26 @@ class ReportTest(unittest.TestCase):
         rows = export.difficulty_rows("campaign", [], [run(LAST, "VICTORY", game_seconds=720.0), run(2, "ABANDONED", game_seconds=60.0)])
         self.assertEqual(rows[4][-2:], [12.0, 1])
 
+    def test_difficulty_counts_the_siege_with_and_without_its_sources(self):
+        wave = {"wave": 5, "clear_s": 40.0, "commander_max_hp": 200, "hero_taken": 100, "fortress_max_hp": 1000,
+                "fortress_taken": 150, "deaths": 1}
+        known = dict(wave, fortress_by={"grunt": 100, "commander_fall": 50})
+        safe = export.wave_difficulty(dict(wave, fortress_by={}, fortress_taken=0), "campaign")
+        want = safe + export.DIFFICULTY_WEIGHTS.values["difficulty_fortress"] * 0.1
+        self.assertAlmostEqual(export.wave_difficulty(known, "campaign"), want)
+        # A fall costs the campaign 5% of the Fortress; the sources may be missing or null.
+        self.assertAlmostEqual(export.wave_difficulty(wave, "campaign"), want)
+        self.assertAlmostEqual(export.wave_difficulty(dict(wave, fortress_by=None), "campaign"), want)
+
+    def test_boss_waves_are_compared_with_the_plain_waves_beside_them(self):
+        def played(boss_at: int | None) -> dict:
+            rows = [{"wave": w, "clear_s": 40.0 * (2 if w == boss_at else 1), "commander_max_hp": 100, "hero_taken": 0,
+                     "fortress_by": {}, **({"boss_alive_s": 30.0} if w == boss_at else {})} for w in (1, 2, 3)]
+            return {"mode": "campaign", "waves": rows}
+        rows = export.boss_wave_rows([played(None), played(2)])
+        self.assertEqual(rows[1], [2, 1, "60", "+0%", 1, "120", "+100%", "-50%"])
+        self.assertEqual(rows[0][4:], [0, "", "", ""])
+
     def test_every_mode_has_a_target(self):
         for mode in ("campaign", "endless", "cave", "dark_point", "nightmare"):
             self.assertTrue(export.difficulty_rows(mode, [], []), mode)

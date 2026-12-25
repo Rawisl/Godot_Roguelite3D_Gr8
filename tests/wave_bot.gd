@@ -23,6 +23,8 @@ extends "res://tests/cheat_main.gd"
 ##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare,
 ##                     cave (the underground map) or dark_point (the map in the dark). A mode that
 ##                     ends at the victory wave stops there
+##   --bosses=W:ID,... the boss waves of the run and their bosses instead of the ones its seed draws, such as
+##                     3:gatebreaker,9:iron_wall,18:night_blade: to compare a boss wave with its neighbours
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
 ## The waves run on their own clock (no Start wave button) and PREP only comes
@@ -72,6 +74,10 @@ const GAME_MODES: Array[StringName] = [
 const HANG_MARGIN := 60.0
 ## A unit this close to the Fortress or the commander counts as near, for idle_s and peak_near.
 const NEAR_RANGE := 25.0
+## The tail of a wave, for lone_s: this many units or fewer on the whole map, none queued, no boss, and the next
+## wave further away than this.
+const LONE_UNITS := 3
+const LONE_NEXT_WAVE := 2.0
 const FRONTLINE_REACH := 1.8
 const FRONTLINE_SPEED := 5.0
 const SKILL_REACH := 4.0
@@ -113,6 +119,7 @@ var cap_upgrades := 0
 var out_path := ""
 var game_mode: StringName = GameModeData.ENDLESS
 var early := true
+var bosses: Dictionary[int, StringName] = {}
 
 var _wm: WaveManager
 var _rs: RunState
@@ -241,6 +248,8 @@ func _ready() -> void:
 	_rs = get_node(^"Gameplay/RunState") as RunState
 	_build = get_node(^"Gameplay/BuildService") as BuildService
 	_wm.enable_victory_screen = false
+	if not bosses.is_empty():
+		_wm.fixed_bosses = bosses
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.prep_started.connect(func(_w: int, _gain: int, _left: float) -> void: _prep_count += 1)
 	EventBus.next_wave_available_changed.connect(func(available: bool) -> void: _next_wave_available = available)
@@ -289,6 +298,9 @@ func _read_args() -> void:
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
 			"game-mode": game_mode = StringName(value)
+			"bosses":
+				for pair in value.split(",", false):
+					bosses[int(pair.get_slice(":", 0))] = StringName(pair.get_slice(":", 1))
 
 
 func _physics_process(delta: float) -> void:
@@ -527,6 +539,8 @@ func _on_enemy_spawned(unit: Node) -> void:
 	row["spawned"] = int(row.get("spawned", 0)) + 1
 	if enemy != null and enemy.is_boss():
 		_boss_spawned_at = _combat_total
+		var entry := _wm.get_boss_entry(enemy.spawn_wave)
+		row["boss"] = String(entry if entry != &"" else _wm.get_boss_id(enemy.spawn_wave))
 	if enemy != null and enemy.health != null and not enemy.health.damaged.is_connected(_on_unit_damaged):
 		enemy.health.damaged.connect(_on_unit_damaged.bind(enemy.spawn_wave))
 
@@ -1132,18 +1146,25 @@ func _step_straight(goal: Vector3, delta: float) -> void:
 
 
 ## Pace and pressure of a wave, to compare spawn changes: seconds in combat with no unit within
-## NEAR_RANGE of the Fortress or the commander (idle_s), and the most units there at once (peak_near).
+## NEAR_RANGE of the Fortress or the commander (idle_s), the most units there at once (peak_near), and seconds with
+## only the last LONE_UNITS of a wave left and nothing about to come (lone_s).
 func _track_pressure(delta: float) -> void:
 	var near := 0
+	var alive := 0
+	var boss_up := false
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Node3D
 		if enemy == null or bool(enemy.get(&"is_dead")):
 			continue
+		alive += 1
+		boss_up = boss_up or node.is_in_group(&"boss")
 		if _flat_dist(enemy, _fortress) <= NEAR_RANGE or _flat_dist(enemy, _commander) <= NEAR_RANGE:
 			near += 1
 	if near == 0:
 		_wave_row["idle_s"] = float(_wave_row.get("idle_s", 0.0)) + delta
 	_wave_row["peak_near"] = maxi(int(_wave_row.get("peak_near", 0)), near)
+	if alive in range(1, LONE_UNITS + 1) and not boss_up and _wm.spawn_queue.is_empty() and _wm.wave_timer > LONE_NEXT_WAVE:
+		_wave_row["lone_s"] = float(_wave_row.get("lone_s", 0.0)) + delta
 
 
 func _flat_dist(a: Node3D, b: Node3D) -> float:
@@ -1169,6 +1190,7 @@ func _finish(result: StringName) -> void:
 		"result": String(result), "waves_cleared": _waves.size(),
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
 		"idle_s": snappedf(_waves.reduce(func(sum: float, w: Dictionary) -> float: return sum + float(w.get("idle_s", 0.0)), 0.0), 0.1),
+		"lone_s": snappedf(_waves.reduce(func(sum: float, w: Dictionary) -> float: return sum + float(w.get("lone_s", 0.0)), 0.0), 0.1),
 		"peak_near": _waves.reduce(func(m: int, w: Dictionary) -> int: return maxi(m, int(w.get("peak_near", 0))), 0),
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
 		"commander_level": _levels_at, "top_tower_level": _tower_level_at,

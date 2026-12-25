@@ -13,15 +13,20 @@ runs that reached it, with the 25th and 75th percentiles as a band, and the targ
 model (tools/balance/model.py) where it has one: commander level, XP and gold per wave, damage taken
 by the Fortress, the towers and the commander, deaths and cards bought.
 
-Under the charts it writes three tables, each also as a CSV: how hard the mode is next to
-balance/difficulty_targets.json (difficulty.csv), how often each card is taken and how much it deals
+Under the charts it writes four tables, each also as a CSV: how hard the mode is next to
+balance/difficulty_targets.json (difficulty.csv), how a boss wave compares with the waves next to it
+(boss_waves.csv), how often each card is taken and how much it deals
 (cards.csv), and who hurts the Fortress and the commander in each part of the map (damage_sources.csv).
 
 It also writes the bot's runs as bot_balance_logs_rows.csv: the columns of the Supabase table and the same
 fields in the run column, so the file opens, filters and reads like the players' export.
 
 The results must all be of one game mode; the players' line takes their runs of that mode. The model's
-targets are the endless mode's numbers, so the other modes are drawn without them.
+targets are the numbers of the campaign and the endless mode, so the other modes are drawn without them.
+
+The difficulty of a wave is the model's index on what the run measured (model.difficulty_points). It may go up and
+down, but a wave that falls more than swing_max below the one before is printed. One wave varies a lot from run to
+run and bosses come on other waves in every run, so read it over a dozen runs or more.
 """
 
 from __future__ import annotations
@@ -29,9 +34,11 @@ from __future__ import annotations
 import argparse
 import csv
 from contextlib import closing
+import functools
 import html
 import json
 from pathlib import Path
+import re
 import statistics
 import sys
 
@@ -44,13 +51,18 @@ import generate  # noqa: E402
 import model  # noqa: E402
 
 ENDLESS = "endless"
+# The modes that play the numbers of the workbook as they are: only their charts get its targets.
+PLAIN_MODES = ("campaign", ENDLESS)
 DIFFICULTY = ROOT / "balance" / "difficulty_targets.json"
+with closing(openpyxl.load_workbook(generate.XLSX, data_only=True)) as _book:
+    DIFFICULTY_WEIGHTS = model.read_targets(_book)
 
 # Per-wave values read from each run: (key in the wave row, label, unit).
 SERIES = [
     ("commander_level", "Commander level (end of wave)", "level"),
     ("xp_gained", "XP gained in the wave", "XP"),
     ("gold_earned", "Gold earned in the wave", "gold"),
+    ("difficulty", "Difficulty of the wave (seconds, commander health and Fortress health it costs)", "points"),
     ("gold_spent", "Gold spent in the wave", "gold"),
     ("card_gold", "Gold spent on cards", "gold"),
     ("fortress_taken", "Damage taken by the Fortress", "HP"),
@@ -158,16 +170,14 @@ def model_targets() -> dict[str, list]:
     """Per-wave targets of the model: level at the end of the wave, XP and the gold band per wave."""
     with closing(openpyxl.load_workbook(generate.XLSX, data_only=True)) as book:
         targets = model.read_targets(book)
-        stats = model.read_stats(book)
-    reward = model.read_reward_config(model.REWARD_CONFIG)
-    xp_total = model.xp_targets(targets, stats)
     waves = range(1, len(targets.level_end) + 1)
     return {
         "commander_level": list(targets.level_end),
-        "xp_gained": [xp_total[w - 1] - (xp_total[w - 2] if w > 1 else 0.0) for w in waves],
-        "gold_earned": [model.gold_target(targets, reward, w) for w in waves],
-        "gold_low": [model.gold_band(targets, reward, w)[0] for w in waves],
-        "gold_high": [model.gold_band(targets, reward, w)[1] for w in waves],
+        "xp_gained": list(targets.xp),
+        "gold_earned": list(targets.gold),
+        "gold_low": [model.gold_band(targets, w)[0] for w in waves],
+        "gold_high": [model.gold_band(targets, w)[1] for w in waves],
+        "difficulty": model.difficulty_line(model.load_run(generate.XLSX)),
         # Average player's boss time, on the waves a boss can come on.
         "boss_alive_s": [targets.values["boss_avg_seconds"] if w in model.boss_waves(model.game_numbers()) else None for w in waves],
     }
@@ -181,12 +191,55 @@ COUNTS = {"xp_gained", "gold_earned", "fortress_taken", "towers_taken", "hero_ta
           "hard_cap_culls", "skill_casts", "dodges", "potions_bought", "potions_used", "repairs", "full_repairs"}
 
 
+@functools.cache
+def fall_cost(mode: str) -> float:
+    """Share of its health the Fortress loses when the commander falls: the mode's own, or GameConfig's."""
+    path = ROOT / "data" / "config" / "game_modes" / f"{mode}.tres"
+    own = re.search(r"^commander_fall_cost_pct = ([\d.]+)", path.read_text(encoding="utf-8"), re.M) if path.exists() else None
+    return float(own.group(1)) if own else generate.config_number("revive_fortress_cost_pct", "float")
+
+
+def wave_difficulty(row: dict, mode: str) -> float | None:
+    """The model's difficulty index of a wave as it was played (model.difficulty_points)."""
+    if row.get("clear_s") is None or not row.get("commander_max_hp"):
+        return None
+    fortress = row.get("fortress_max_hp") or 1000
+    # What a commander fall costs the Fortress is left out: the health it lost is counted already.
+    if row.get("fortress_by") is not None:
+        sieged = sum(taken for source, taken in row["fortress_by"].items() if source != "commander_fall")
+    else:  # an older game, or a run too long to send its details
+        sieged = max(0.0, (row.get("fortress_taken") or 0) - (row.get("deaths") or 0) * fall_cost(mode) * fortress)
+    return model.difficulty_points(DIFFICULTY_WEIGHTS, row["clear_s"], (row.get("hero_taken") or 0) / row["commander_max_hp"],
+                                   sieged / fortress)
+
+
+def boss_wave_rows(runs: list[dict]) -> list[list]:
+    """Mean difficulty of each wave with and without a boss, and how far the wave falls below the one before it or the
+    next one below it. The waves next to it are taken without a boss."""
+    plain: dict[int, list[float]] = {}
+    boss: dict[int, list[float]] = {}
+    for run in runs:
+        for row in run.get("waves", []):
+            points = wave_difficulty(row, game_mode(run))
+            if points is not None:
+                (boss if row.get("boss_alive_s") is not None else plain).setdefault(row["wave"], []).append(points)
+    mean = {wave: statistics.fmean(values) for wave, values in plain.items()}
+    rows = []
+    for wave in sorted(set(plain) | set(boss)):
+        now = statistics.fmean(boss[wave]) if wave in boss else None
+        change = lambda after, before: f"{after / before - 1:+.0%}" if after and before else ""  # noqa: E731
+        rows.append([wave, len(plain.get(wave, [])), f"{mean[wave]:.0f}" if wave in mean else "",
+                     change(mean.get(wave), mean.get(wave - 1)), len(boss.get(wave, [])), f"{now:.0f}" if now else "",
+                     change(now, mean.get(wave - 1)), change(mean.get(wave + 1), now)])
+    return rows
+
+
 def per_wave(runs: list[dict], key: str) -> dict[int, list[float]]:
     values: dict[int, list[float]] = {}
     for run in runs:
         counted = any("xp_gained" in row for row in run.get("waves", []))
         for row in run.get("waves", []):
-            value = row.get(key)
+            value = wave_difficulty(row, game_mode(run)) if key == "difficulty" else row.get(key)
             if value is None and key == "clear_s":
                 value = row.get("combat_s")  # the wave bot's name for the same time
             if value is None and key in COUNTS and counted:
@@ -441,7 +494,7 @@ def main(argv: list[str]) -> int:
     if len(modes) > 1:
         print(f"runs of several game modes ({', '.join(modes)}): write one report per mode")
         return 1
-    targets = model_targets() if modes[0] == ENDLESS else {}
+    targets = model_targets() if modes[0] in PLAIN_MODES else {}
     table: dict = {"_runs": {}}
     for key, _, _ in SERIES:
         table[key] = {w: quantiles(v) for w, v in per_wave(runs, key).items()}
@@ -453,6 +506,10 @@ def main(argv: list[str]) -> int:
         players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES}
         players["_runs"] = {w: len(v) for w, v in per_wave(player_runs, "wave").items()}
     waves = sorted(set(table["_runs"]) | {w for w in (per_wave(player_runs, "wave") if player_runs else {})})
+    for key in ("xp_gained", "gold_earned", "difficulty"):
+        medians = [table[key][w][1] for w in range(1, last_wave() + 1) if w in table[key]]
+        for miss in model.curve_misses(f"measured {key}", medians, DIFFICULTY_WEIGHTS.values["swing_max"]):
+            print(miss)
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(args.out / "wave_bot_report.csv", table, targets, waves, players)
     logs = table_rows([run for run in runs if run.get("source") == BOT])
@@ -469,6 +526,10 @@ def main(argv: list[str]) -> int:
     tables = f"<h2>Difficulty</h2>{difficulty}" if difficulty else ""
     for name, group in (("bot", runs), ("players", player_runs)):
         suffix = "" if name == "bot" else "_players"
+        bosses = write_table(args.out / f"boss_waves{suffix}.csv",
+                             ["wave", "runs without boss", "difficulty", "vs wave before", "runs with boss", "difficulty with boss",
+                              "vs wave before (boss)", "next wave vs boss"], boss_wave_rows(group))
+        tables += f"<h2>Difficulty with and without a boss, {name}</h2>{bosses}" if bosses else ""
         cards = write_table(args.out / f"cards{suffix}.csv",
                             ["card", "offered", "taken", "taken %", "damage %", "casts", "damage per cast"], card_rows(group))
         sources = write_table(args.out / f"damage_sources{suffix}.csv", *source_rows(group))
