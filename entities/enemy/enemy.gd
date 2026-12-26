@@ -10,6 +10,9 @@ signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
+## Game seconds between two looks for something to steer around, and the metres to it that are always enough.
+const AVOIDANCE_LOOK_INTERVAL := 0.25
+const AVOIDANCE_MARGIN := 3.0
 ## A stun longer than this shows stars over the unit's head, this many metres above it.
 const STUN_HALO_MIN: float = 0.5
 const STUN_HALO_GAP: float = 1.0
@@ -338,6 +341,10 @@ var _progress_timer: float = 0.0
 var _full_targets_until: Dictionary = {}
 ## Avoidance: safe velocity the NavAgent returned for the last desired velocity.
 var _safe_velocity: Vector3 = Vector3.ZERO
+## True while avoidance is off because nothing to avoid is near (NearObstacles).
+var _avoidance_rests := false
+## Game seconds until the unit looks again.
+var _avoidance_look := 0.0
 var _has_safe_velocity: bool = false
 var _stall_time: float = 0.0
 ## Side of the current sidestep while blocked: +1 left, -1 right, 0 none chosen yet.
@@ -3246,6 +3253,7 @@ func _is_skipped_full_target(t: Node3D) -> bool:
 ## Walking states hand their velocity to the NavAgent and move with the safe velocity it
 ## returns (one physics frame later). Standing, attacking and knockback keep their own velocity.
 func _apply_avoidance(delta: float) -> void:
+	_rest_avoidance(delta)
 	if not nav.avoidance_enabled:
 		return
 	if _following_charge_lane or _steers_without_avoidance():
@@ -3287,6 +3295,29 @@ func _apply_avoidance(delta: float) -> void:
 		velocity.z = _safe_velocity.z
 
 
+## Turns avoidance off while nothing to steer around is near, and on again in good time. Bosses keep theirs, and a
+## unit whose avoidance someone else turned off is left as it is.
+func _rest_avoidance(delta: float) -> void:
+	if is_boss() or not (nav.avoidance_enabled or _avoidance_rests):
+		return
+	_avoidance_look -= delta
+	if _avoidance_look > 0.0:
+		return
+	_avoidance_look = AVOIDANCE_LOOK_INTERVAL
+	# What it may walk until it looks again, with room to turn aside.
+	var reach := nav.radius + AVOIDANCE_MARGIN + _move_speed() * AVOIDANCE_LOOK_INTERVAL * 2.0
+	var rests := not NearObstacles.any_near(nav.get_navigation_map(), global_position, reach)
+	if rests == _avoidance_rests:
+		return
+	_avoidance_rests = rests
+	nav.avoidance_enabled = not rests
+	# The answer still held is an old one, and nothing blocks a unit in the open.
+	_has_safe_velocity = false
+	_stall_time = 0.0
+	_sidestep_sign = 0.0
+	_sidestep_flip_at = 1.0
+
+
 ## True while the unit walks its last metres without avoidance (see BossEnemy).
 func _steers_without_avoidance() -> bool:
 	return false
@@ -3309,6 +3340,8 @@ func _pick_sidestep(left: Vector3, to_dest: Vector3) -> float:
 
 
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	if _avoidance_rests:
+		return
 	_safe_velocity = safe_velocity
 	_has_safe_velocity = true
 
