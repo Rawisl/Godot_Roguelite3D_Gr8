@@ -636,6 +636,8 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	# Only the walk on the field clears it: left on, the body would keep its side to the way it walks in the quarter.
+	_was_pushed = false
 	_pull_velocity = Vector3.ZERO
 	_grabber = null
 	_hit_reaction_timer = 0.0
@@ -3377,6 +3379,7 @@ func _on_died() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_was_pushed = false
 	_stop_shift()
 	_hit3_recovery = -1.0
 	_hit_move_lock_left = 0.0
