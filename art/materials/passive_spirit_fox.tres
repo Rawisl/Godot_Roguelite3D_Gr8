@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://df1gwydhq1pkp"]
+
+[ext_resource type="Shader" uid="uid://ca1mwf48bumnh" path="res://art/shaders/passive_spirit.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_spirit_fox"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.047, 0.173, 0.51, 1)
+shader_parameter/body_color = Color(0.18, 0.549, 1, 1)
+shader_parameter/rim_color = Color(0.847, 0.957, 1, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/tile = null
+shader_parameter/flow = null
+shader_parameter/sway = 0.14
+shader_parameter/torn = 0.85
+shader_parameter/torn_from = 0.52
+shader_parameter/opacity = null
+shader_parameter/heat = null
+shader_parameter/seed = null
+shader_parameter/game_time = null

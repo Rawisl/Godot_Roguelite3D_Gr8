@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cw7wy6yy8ett1"]
+
+[ext_resource type="Shader" uid="uid://tha7gcs8c4xk" path="res://art/shaders/passive_trail.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_trail_soul"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.91, 1, 0.973, 1)
+shader_parameter/glow_color = Color(0.122, 0.827, 0.659, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/channel = Vector3(1, 0, 0)
+shader_parameter/tile = Vector2(1, 0.5)
+shader_parameter/flow = null
+shader_parameter/brightness = null
+shader_parameter/game_time = null

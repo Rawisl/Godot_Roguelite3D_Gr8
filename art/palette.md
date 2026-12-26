@@ -197,7 +197,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 
 ## Skill chỉ huy (VFX)
 
-Skill có một bộ màu riêng, thép bạc trung tính, ở `art/materials/palettes/skill_palette.tres`. Riêng các skill chém (Toàn Phong Trảm, Kiếm khí, Thiên Đao Giáng, Tam Liên Đột, Toàn Phong Bạo, Kiếm Vũ, Ảnh Liên Trảm và thẻ Kiếm Khí Thứ Tư) đổi theo kiếm nguyên tố đang cầm: vệt chém dùng đúng material vệt chém của kiếm (`SkillRing`, `SkillWave` trong `art/vfx/sword_fx/`), phần còn lại lấy bộ màu của kiếm (`skill_palette` trong scene `*_fx.tscn` của kiếm). Cầm kiếm thường thì về bộ bạc. Các bộ theo từng kiếm bên dưới (`skill_palette_<kiếm>.tres`) cũng tô vệt chém của đòn đánh thường; cột "Dùng cho" trong các bảng đó ghi vai trò của từng ô màu theo hình của Whirlwind và Sword Wave. `skill_whirlwind.tres` và `skill_sword_wave.tres` giữ bộ Frost làm mặc định khi xem trong editor. Firebomb dùng hổ phách có họa tiết lửa, không gạch chéo, để không nhầm với telegraph đỏ của boss.
+Skill có một bộ màu riêng, thép bạc trung tính, ở `art/materials/palettes/skill_palette.tres`. Riêng các skill chém (Toàn Phong Trảm, Kiếm khí, Thiên Đao Giáng, Tam Liên Đột, Toàn Phong Bạo, Kiếm Vũ, Ảnh Liên Trảm và thẻ Phá Giáp Trảm) đổi theo kiếm nguyên tố đang cầm: vệt chém dùng đúng material vệt chém của kiếm (`SkillRing`, `SkillWave` trong `art/vfx/sword_fx/`), phần còn lại lấy bộ màu của kiếm (`skill_palette` trong scene `*_fx.tscn` của kiếm). Cầm kiếm thường thì về bộ bạc. Các bộ theo từng kiếm bên dưới (`skill_palette_<kiếm>.tres`) cũng tô vệt chém của đòn đánh thường; cột "Dùng cho" trong các bảng đó ghi vai trò của từng ô màu theo hình của Whirlwind và Sword Wave. `skill_whirlwind.tres` và `skill_sword_wave.tres` giữ bộ Frost làm mặc định khi xem trong editor. Firebomb dùng hổ phách có họa tiết lửa, không gạch chéo, để không nhầm với telegraph đỏ của boss.
 
 Nhịp 3 của Sky Blade high tier là 2 vòm sáng dựng đứng trên 2 vết chém trong sàn (giao nhau thành chữ X), mọc từ vết chém lên, cũng lấy bộ màu của skill: `core` là lõi trắng nằm sát vết chém, `rim` là viền và quầng ngay trên lõi, `band`/`mid`/`tail` là lớp mờ phủ vòm (đậm ở dưới, nhạt và tối dần lên đỉnh), `shard` là mảnh vụn hình thoi bay lên. Độ sáng lõi (`intensity`), quầng, độ mờ, độ cong vòm và mảnh vụn chỉnh trong `art/materials/skill_sky_cross.tres` (shader `art/shaders/skill_sky_cross.gdshader`); chiều cao và thời gian mọc lên, giữ, tắt trong nhóm export `Sky Blade cross` của `art/vfx/skill_fx_manager.gd`.
 
@@ -422,41 +422,57 @@ Lấy bộ màu của skill (`skill_palette.tres`), hoặc của kiếm nguyên 
 
 ## Thẻ bị động (VFX)
 
-Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vòng tròn trên đất, quả cầu sáng, lưỡi phép và cầu hồn. Kiếm khí của Kiếm Khí Thứ Tư dùng lưỡi Sword Wave của skill chủ động (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy (mảnh băng, hồn, lưỡi phép, hai cầu nguyên tố, linh kiếm cắm trên quân) ở `art/vfx/passive_props.gd`, hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm dùng lưỡi Sword Wave của skill chủ động (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
 Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passive_card_fx.gd` (`PassiveCardFx`). Màu là `@export` trong nhóm Colours của script đó; hạt dùng chung pool `SkillSprites`.
 
 | Tên | Màu | Dùng cho | Chỉnh ở |
 |---|---|---|---|
-| edge_color | `#FFEDB3` | Ánh sáng chạy dọc lưỡi kiếm, vệt chém và chớp trúng của Kiếm Khí Thứ Tư | `passive_card_fx.gd` |
+| edge_color | `#FFEDB3` | Ánh sáng chạy dọc lưỡi kiếm, vệt chém và chớp trúng của Phá Giáp Trảm | `passive_card_fx.gd` |
 | edge_rim_color | `#FFB359` | Các tia vàng cam bay theo chiều kiếm khí khi trúng quân | `passive_card_fx.gd` |
 | quake_color | `#D98038` | Ánh cạnh kiếm, vết nứt, vòng sóng và chớp dưới chân của Dư Chấn | `passive_card_fx.gd` |
 | quake_dust_color | `#6B4D2E` | Bụi đất thấp của Dư Chấn | `passive_card_fx.gd` |
-| rhythm_color | `#FFCC40` | Lưỡi kiếm, vòng báo nhịp, vòng ngực và vòng xung kích của Nhịp Hoàn Hảo | `passive_card_fx.gd` |
-| rhythm_hot_color | `#FFF7D9` | Chớp trúng mạnh của Nhịp Hoàn Hảo | `passive_card_fx.gd` |
-| frost_color | `#8CD9FF` | Ánh lạnh trên kiếm, vệt chém, tinh thể băng và vụ vỡ băng của Lưỡi Băng | `passive_card_fx.gd` |
-| corpse_color | `#BF331A` | Ánh tử khí trên kiếm, vệt chém, vòng nổ và khói của Xác Nổ | `passive_card_fx.gd` |
-| corpse_hot_color | `#FF7333` | Tia chạy lên lưỡi kiếm, dấu ấn, năng lượng tụ lại và tâm nổ của Xác Nổ | `passive_card_fx.gd` |
-| streak_color | `#FF9E2E` | Ánh kiếm, vòng chân, dấu bậc và thanh thời gian của Chuỗi Giết | `passive_card_fx.gd` |
-| soul_color | `#4DF2D1` | Vệt bay và vòng thu của Thu Hồn | `passive_card_fx.gd` |
+| rhythm_color | `#FFCC40` | Lưỡi kiếm, vòng báo nhịp, vòng ngực và vòng xung kích của Phản Nhịp | `passive_card_fx.gd` |
+| rhythm_hot_color | `#FFF7D9` | Chớp trúng mạnh của Phản Nhịp | `passive_card_fx.gd` |
+| frost_color | `#8CD9FF` | Ánh lạnh trên kiếm, vệt chém, tinh thể băng và vụ vỡ băng của Vòng Sương | `passive_card_fx.gd` |
+| corpse_color | `#2673FF` | Hồ hỏa trên kiếm, vệt chém, vòng nổ và khói của Tịnh Hỏa | `passive_card_fx.gd` |
+| corpse_hot_color | `#8CE0FF` | Tia chạy lên lưỡi kiếm, dấu ấn, năng lượng tụ lại và tâm nổ của Tịnh Hỏa | `passive_card_fx.gd` |
+| streak_color | `#66CCFF` | Cú cắn và nấc trên HUD của Hồ Linh Săn Mồi | `passive_card_fx.gd` |
+| counter_color | `#FFEB99` | Dấu vỡ trên đầu quân bị khắc chế, chung cho cả 10 thẻ | `passive_card_fx.gd` |
+| soul_color | `#4DF2D1` | Vệt bay và vòng thu của Đoạt Hồn | `passive_card_fx.gd` |
 | soul_core_color | `#D9FFFA` | Chớp khi thu linh hồn | `passive_card_fx.gd` |
-| spell_color | `#B880FF` | Ánh kiếm, dấu lượt quanh chuôi, lõi lưỡi phép và chớp trúng của Dư Âm Phép | `passive_card_fx.gd` |
-| spell_deep_color | `#6B2ED9` | Viền lưỡi phép và tia khi trúng của Dư Âm Phép | `passive_card_fx.gd` |
-| charge_color | `#73B8FF` | Ánh kiếm, dấu nấc, đốm bay về chuôi, vòng đầy và đợt xả của Tích Linh Lực | `passive_card_fx.gd` |
-| resonance_physical_color | `#FFA640` | Dấu ấn vật lý (hình thoi) và ánh kiếm khi tung skill vật lý | `passive_card_fx.gd` |
-| resonance_magic_color | `#F266D9` | Dấu ấn phép (hình tròn), ánh kiếm khi tung skill phép, vòng nổ cộng hưởng | `passive_card_fx.gd` |
-| resonance_core_color | `#FFE0F5` | Lõi vụ nổ và đường nối hai dấu ấn | `passive_card_fx.gd` |
-| cut_flash_color | `#8CFFE6` (sáng quá 1) | Ô skill trên HUD lóe khi Thu Hồn giảm hồi chiêu | `ui/hud/parts/skill_cell.gd` |
+| spell_color | `#B880FF` | Ánh kiếm, dấu lượt quanh chuôi, lõi lưỡi phép và chớp trúng của Đoạt Chú | `passive_card_fx.gd` |
+| spell_deep_color | `#6B2ED9` | Viền lưỡi phép và tia khi trúng của Đoạt Chú | `passive_card_fx.gd` |
+| charge_color | `#73B8FF` | Ánh kiếm, dấu nấc, đốm bay về chuôi, vòng đầy và đợt xả của Linh Kiếm Ấn | `passive_card_fx.gd` |
+| resonance_physical_color | `#FFA640` | Ánh kiếm và vòng mở đầu của Nguyên Tố Cộng Hưởng (vật lý) | `passive_card_fx.gd` |
+| resonance_magic_color | `#F266D9` | Ánh kiếm khi tung skill, vòng nổ cộng hưởng (phép) | `passive_card_fx.gd` |
+| resonance_core_color | `#FFE0F5` | Lõi vụ nổ và ánh kiếm khi đang Cộng Hưởng | `passive_card_fx.gd` |
+| cut_flash_color | `#8CFFE6` (sáng quá 1) | Ô skill trên HUD lóe khi Đoạt Hồn giảm hồi chiêu | `ui/hud/parts/skill_cell.gd` |
 
-Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (`passive_blade_glow.gdshader`, ánh sáng trên lưỡi kiếm), `passive_crack.tres` (`passive_crack.gdshader`, vết nứt đất), `passive_cue_ring.tres` (`passive_cue_ring.gdshader`, vòng báo nhịp), `passive_frost_crystal.tres` (tinh thể băng, màu theo từng tinh thể), `passive_mark.tres` (`passive_mark.gdshader`, mọi dấu ấn đếm và dấu cộng hưởng), `passive_link.tres` (đường nối hai dấu cộng hưởng), `passive_soul_core.tres` (lõi cầu hồn, `#D9FFFA`), `passive_spell_blade.tres` (lưỡi phép, màu theo đỉnh lưới).
+Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (ánh sáng trên lưỡi kiếm), `passive_crack.tres` (vết nứt đất), `passive_cue_ring.tres` (vòng báo nhịp), `passive_frost_crystal.tres` (tinh thể đếm lớp lạnh trên quân). Hit-stop và rung theo ba cấp ở `hit_stops`, `shakes`, `impact_gap` của `PassiveCardFx`.
 
-Material một màu còn dùng:
+Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture chất liệu là `art/textures/passive_matter.png` (lửa, băng, tơ) và `passive_marks.png` (đá nứt, bụi sao, rune), sinh bằng `tools/vfx/make_passive_textures.py`:
 
-| Tên | Màu | Dùng cho | File |
+| Material | Màu | Dùng cho | Shader |
 |---|---|---|---|
-| passive_soul | `#59F2D9` 90% alpha | Quầng sáng quanh cầu hồn của Thu Hồn | `art/materials/passive_soul.tres` |
-| passive_spell | `#AD73FF` 90% alpha | Vệt đuôi ngắn sau lưỡi phép của Dư Âm Phép | `art/materials/passive_spell.tres` |
-| passive_charge | `#8CBFFF` 70% alpha | Vòng dưới chân khi Tích Linh Lực đầy | `art/materials/passive_charge.tres` |
+| `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng của Vòng Sương | `passive_gem.gdshader` |
+| `passive_magic_sword` | `#32108F` / `#9A55FF` / `#F1E2FF` | Ba kiếm phép của Đoạt Chú, cả lúc bay | `passive_gem.gdshader` |
+| `passive_spirit_sword` | `#11408F` / `#5AA8FF` / `#EAF6FF` | Linh kiếm cắm trên quân của Linh Kiếm Ấn | `passive_gem.gdshader` |
+| `passive_spirit_fox` | `#0C2C82` / `#2E8CFF` / `#D8F4FF` | Thân lửa của hồ linh | `passive_spirit.gdshader` |
+| `passive_soul_body` | `#04584A` / `#22D9AE` / `#E2FFF6` | Hồn của Đoạt Hồn | `passive_spirit.gdshader` |
+| `passive_orb_physical` | `#5E1C04` / `#FF8A1F` / `#FFEDC2` | Cầu vật lý của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
+| `passive_orb_magic` | `#3A0C6B` / `#C44DFF` / `#FBE4FF` | Cầu phép của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
+| `passive_halo` | `#FF9A38` / `#D060FF` / `#FFEBF2` | Hào quang hai màu lúc Cộng Hưởng | `passive_halo.gdshader` |
+| `passive_frost_ring` | `#E4F8FF` / `#4FB4F2` | Vòng tầm trên đất của Vòng Sương | `passive_ring.gdshader` |
+| `passive_soul_ring` | `#C9FFEF` / `#1FC79E` | Vòng tầm trên đất của Đoạt Hồn | `passive_ring.gdshader` |
+| `passive_parry_ring` | `#FFF6D0` / `#FFB52E` | Vòng rune co lại trước đòn sắp chạm của Phản Nhịp | `passive_ring.gdshader` |
+| `passive_shock` | Màu của từng thẻ | Sóng xung kích trên đất, chung cho mọi thẻ | `passive_ring.gdshader` |
+| `passive_petal` | `#0D2FC4` / `#2F97FF` / `#DDF8FF` | Hoa lửa của Tịnh Hỏa | `passive_petal.gdshader` |
+| `passive_parry_cut` | `#FFFDF0` / `#FFC23D` / `#B24A06` | Vết chém trả đòn của Phản Nhịp | `passive_cut.gdshader` |
+| `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
+| `passive_crescent` | `#FFFFFF` / `#FFE39A` / `#D9731C` | Trăng khuyết của Phá Giáp Trảm | `passive_cut.gdshader` |
+| `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
+| `passive_trail_*` | Theo thẻ | Vệt sau hồ linh, hồn, kiếm phép và trăng khuyết | `passive_trail.gdshader` |
 
 ## Số nổi (FBK-01)
 

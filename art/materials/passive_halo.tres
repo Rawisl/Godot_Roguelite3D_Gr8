@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://22gq7vg43v13"]
+
+[ext_resource type="Shader" uid="uid://crb2f24gn6i5f" path="res://art/shaders/passive_halo.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+[ext_resource type="Texture2D" uid="uid://0v58xwbor4ug" path="res://art/textures/passive_marks.png" id="3_marks"]
+
+[resource]
+resource_name = "passive_halo"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/first_color = Color(1, 0.604, 0.22, 1)
+shader_parameter/second_color = Color(0.816, 0.376, 1, 1)
+shader_parameter/core_color = Color(1, 0.922, 0.949, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/marks = ExtResource("3_marks")
+shader_parameter/show = null
+shader_parameter/turn_speed = null
+shader_parameter/brightness = null
+shader_parameter/game_time = null
+shader_parameter/flicker = null

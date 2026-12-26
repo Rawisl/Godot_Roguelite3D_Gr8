@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://77x6jx4ju1dd"]
+
+[ext_resource type="Shader" uid="uid://b07wn3cqvfowp" path="res://art/shaders/passive_orb.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_orb_magic"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/deep_color = Color(0.227, 0.047, 0.42, 1)
+shader_parameter/body_color = Color(0.769, 0.302, 1, 1)
+shader_parameter/rim_color = Color(0.984, 0.894, 1, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/thread = Vector3(0, 0, 1)
+shader_parameter/filled = null
+shader_parameter/turn_speed = null
+shader_parameter/game_time = null
