@@ -242,6 +242,9 @@ func test_spawn_lanes() -> void:
 		var circle := zone.get_node_or_null("Circle") as SpawnCircle
 		circles_ok = circles_ok and circle != null and circle.is_in_group(&"spawn_circle") 				and absf(circle.global_position.y) < 0.1 and not circle.awake
 	assert_true(lanes_ok, "each spawn zone has its own lane_curve from the zone to the gate")
+	var open_ok := SPAWN_ZONES.all(func(zone_name: String) -> bool:
+		return _level.get_node(zone_name).get_meta(&"commander_may_enter", false))
+	assert_true(open_ok, "every spawn zone is open to the commander")
 	assert_true(circles_ok, "each spawn zone has a sleeping summoning circle on the ground")
 	var free_of_cells := true
 	for node in _level.get_node("Slots").find_children("*", "", true, false):
