@@ -10,6 +10,12 @@ signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
+## Units whose helmet, cape and weapon are drawn with the body (MeshMerger.join_gear), each with what stays apart: the
+## Undead throws its scythe, a lit bomb glows alone.
+const JOINED_GEAR := {
+	&"grunt": [], &"archer": [], &"brute": [], &"knight": [], &"rider": [], &"assassin": [], &"sniper": [],
+	&"undead": [&"Scythe"], &"captain": [&"Bomb"], &"suicide_squad": [&"Bomb"],
+}
 ## Game seconds between two looks for something to steer around, and the metres to it that are always enough.
 const AVOIDANCE_LOOK_INTERVAL := 0.25
 const AVOIDANCE_MARGIN := 3.0
@@ -436,6 +442,8 @@ func _ready() -> void:
 	_collect_hurt_shapes()
 	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
 	MeshMerger.merge_under(self)
+	if data != null and JOINED_GEAR.has(data.id):
+		MeshMerger.join_gear(self, JOINED_GEAR[data.id])
 	# On a dark map the darkness rule hides the unit outside the lights.
 	get_tree().call_group(&"darkness", &"watch", self)
 

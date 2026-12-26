@@ -10,6 +10,7 @@ const SCAR := preload("res://art/materials/enemy_scar.tres")
 ## Dust and other extras alive at once; past it new ones are left out, never a main shape.
 const MAX_EXTRAS := 24
 const EXTRA_GROUP := &"enemy_move_extra"
+const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const ARC_STEPS := 18
 
 static var _arcs: Dictionary = {}
@@ -146,9 +147,10 @@ static func star(holder: Node, at: Vector3, size: float, material: Material = SP
 ## Light running along a weapon from the hilt to the tip, arriving there after seconds. It is a child
 ## of the weapon; the caller frees it when the wind-up is cut short.
 static func glint(weapon: MeshInstance3D, size: float, seconds: float, material: Material = SPARK) -> Node3D:
-	if weapon == null or weapon.mesh == null:
+	var mesh := MeshMerger.mesh_of(weapon) if weapon != null else null
+	if mesh == null:
 		return null
-	var box := weapon.mesh.get_aabb()
+	var box := mesh.get_aabb()
 	var axis := box.get_longest_axis()
 	var centre := box.get_center()
 	var one := centre - axis * box.get_longest_axis_size() * 0.5
