@@ -2334,11 +2334,7 @@ environment = SubResource("Environment_d156d")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2013126260]
 transform = Transform3D(0.76604444, -0.54511476, 0.34062552, 0, 0.52991927, 0.8480481, -0.6427876, -0.6496425, 0.4059417, 0, 0, 0)
 light_color = Color(0.86, 0.86, 1, 1)
-light_energy = 0.8
-shadow_enabled = true
-directional_shadow_mode = 0
-directional_shadow_max_distance = 60.0
-metadata/scene_shadow = true
+light_energy = 1.5
 
 [node name="CameraBounds" type="Node3D" parent="." unique_id=1164587247]
 script = ExtResource("1_o5ckb")

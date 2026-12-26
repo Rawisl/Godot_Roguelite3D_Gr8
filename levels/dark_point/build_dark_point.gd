@@ -495,10 +495,8 @@ func _build_look() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 40, 0)
 	sun.light_color = Color(0.86, 0.86, 1.0)
-	sun.light_energy = 0.8
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 60.0
+	# No shadows on this map. Without them the same sun looks darker in the Compatibility renderer, so it burns brighter.
+	sun.light_energy = 1.5
 	_add(_level, sun, "DirectionalLight3D")
 	var bounds := CameraBounds.new()
 	bounds.size = Vector2(98, 98)
