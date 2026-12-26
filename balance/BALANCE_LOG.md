@@ -984,3 +984,18 @@ Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Kiếm lửa ra đòn cuối sau bốn nhát
+
+### Lý do
+- Yêu cầu khi chơi thử: đòn cuối của kiếm lửa phải chém sáu nhát mới tới.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số nhát thường trước đòn cuối của kiếm lửa | `balance.xlsx`, sheet `weapons`, `burn`, `combo_swings` | không có (dùng chuỗi chung, 6) | 4 |
+
+Bốn nhát là bốn nhát đầu của chuỗi chung. Sát thương các nhát và vệt lửa giữ nguyên.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

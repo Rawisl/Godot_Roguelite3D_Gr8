@@ -123,6 +123,10 @@ func test_cuts_follow_the_blade() -> void:
 func test_last_blow() -> void:
 	var commander := await _commander(&"burn")
 	var fx := commander._sword_fx as FireSwordFx
+	var blows: Array[int] = [1]
+	while blows[-1] != LAST and blows.size() < 9:
+		blows.append(commander._hit_after(blows[-1]))
+	assert_true(blows == [1, 2, 3, 4, LAST], "Four swings, then the last blow %s" % [blows])
 	var seen := {"glint": -1.0, "wave": -1.0}
 	var clip_at := func() -> float: return fx.player.current_animation_position
 	await _swing(commander, LAST, func() -> void:
