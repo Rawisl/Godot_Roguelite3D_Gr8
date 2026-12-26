@@ -271,8 +271,6 @@ alert.emg_charge,Sửa khẩn cấp +1 ({value}/{max})
 login.error.name_length,Tên hiển thị phải dài từ {min} đến {max} ký tự!
 login.check_email,Đã tạo tài khoản. Hãy bấm nút xác nhận trong email rồi quay lại đăng nhập!
 menu.account_signed_in,Tài khoản: {name}
-menu.account_offline,Đang ngoại tuyến. Tiến trình vẫn được lưu trên máy này.
-menu.account_expired,Phiên đăng nhập đã hết hạn. Đang chơi bằng tài khoản khách.
 dialog.sign_out.title,Đăng xuất?
 dialog.sign_out.body,Bạn sẽ rời tài khoản {name} và tiếp tục chơi với tư cách khách.
 dialog.sign_out.confirm,Đăng xuất
