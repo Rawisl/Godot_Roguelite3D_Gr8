@@ -30,6 +30,8 @@ func repeat(maker: DemonBoss, area: DemonArea, m: DemonBossMove, delay: float) -
 	_strike.push = m.push
 	_delay = maxf(delay, 0.01)
 	_model = (load(MODEL_PATH) as PackedScene).instantiate() as AbyssDuelistModel
+	# As big as its maker, by the holder both models stand in.
+	scale = (maker.get_node(^"Model") as Node3D).scale
 	add_child(_model)
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = LOOK

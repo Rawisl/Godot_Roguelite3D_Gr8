@@ -102,7 +102,7 @@ func _throw_back() -> void:
 	_model.fall()
 	_boss.feel(&"death_blow")
 	var chest := _model.breast()
-	var back := -_model.global_basis.z
+	var back := -_model.global_basis.z.normalized()
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, chest, back + Vector3.UP * 0.7, 26, _look, 10.0, 50.0, 0.6)
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, chest, back + Vector3.UP * 0.4, 18, _look, 9.0, 45.0, 0.4)
 	AbyssFlash.light(get_parent(), chest, _look, 9.0, 4.0, 0.25)
@@ -110,8 +110,8 @@ func _throw_back() -> void:
 	if second == null or not second.is_visible_in_tree():
 		return
 	var lost := _copy(second)
-	lost.pace = back * 2.5 - _model.global_basis.x * 4.0 + Vector3.UP * 8.0
-	lost.axis = _model.global_basis.z
+	lost.pace = back * 2.5 - _model.global_basis.x.normalized() * 4.0 + Vector3.UP * 8.0
+	lost.axis = _model.global_basis.z.normalized()
 	lost.spin = 11.0
 	lost.burn_at = BEATS[5][0] + 0.3
 	_model.show_part("SecondSword", false)
@@ -286,7 +286,7 @@ func _show_leaks() -> void:
 		var at := part.to_global(part.mesh.get_aabb().get_center())
 		var way := (_model.global_basis * (LEAKS[i][1] as Vector3)).normalized()
 		var grown := maxf(smoothstep(0.0, LEAK_GROWS, since), 0.001)
-		AbyssFire.set_tongue(_leaks, i, at, way, _model.global_basis.y, LEAKS[i][2] * LEAK_LENGTH * grown, LEAK_GIRTH * grown, 1.0)
+		AbyssFire.set_tongue(_leaks, i, at, way, _model.global_basis.y.normalized(), LEAKS[i][2] * LEAK_LENGTH * grown, LEAK_GIRTH * grown, 1.0)
 		if since >= 0.0 and i >= _leaks_out:
 			_leaks_out = i + 1
 			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, at, way, 7, _look, 9.0, 20.0, 0.1)

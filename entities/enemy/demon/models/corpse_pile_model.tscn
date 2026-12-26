@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/corpse_pile.glb" id="2_yh6pd"]
 
 [node name="CorpsePileModel" type="Node3D" unique_id=562893900]
-transform = Transform3D(1.82, 0, 0, 0, 1.82, 0, 0, 0, 1.82, 0, 0, 0)
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
 script = ExtResource("1_7od02")
 walk_length = 1.0
 attack_strike = 0.45

@@ -628,6 +628,11 @@ func _foot_of(_part: String) -> float:
 	return 0.0
 
 
+## Its legs are measured in its own space, its way over the ground in that of the world.
+func _step_rate() -> float:
+	return super() / global_basis.get_scale().y
+
+
 func _leg_length() -> float:
 	return (_legs[0][3] as Vector3).y if not _legs.is_empty() else super()
 

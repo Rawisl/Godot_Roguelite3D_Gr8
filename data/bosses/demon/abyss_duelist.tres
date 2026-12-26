@@ -11,8 +11,8 @@
 
 [sub_resource type="Resource" id="Hurt_body"]
 script = ExtResource("3_hurt")
-size = Vector3(2.4, 4.6, 1.9)
-center = Vector3(0, 2.3, 0)
+size = Vector3(2.9, 5.5, 2.3)
+center = Vector3(0, 2.75, 0)
 
 [sub_resource type="Resource" id="Move_three_cuts"]
 script = ExtResource("2_move")
@@ -211,6 +211,6 @@ attack_range = 3.6
 move_speed = 4.2
 anim_walk = &"move/Walking_A"
 knockback_immune = true
-agent_radius = 0.9
+agent_radius = 1.0
 target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
 xp_value = 30
