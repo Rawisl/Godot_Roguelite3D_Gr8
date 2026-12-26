@@ -604,6 +604,12 @@ func test_boot_hook() -> void:
 	await ScreenManager._warm_shaders(RUN_SCENE)
 	_check(lists.size() == 2 and lists[1] == ScreenManager.shader_warmup_list,
 			"boot_hook: a shadow row changed since boot draws the whole list again")
+	ScreenManager._shaders_warmed = false
+	ScreenManager._boot_warmed_shadow = shadow
+	ScreenManager._boot_warmed_scaled = not ScreenManager._is_scaled()
+	await ScreenManager._warm_shaders(RUN_SCENE)
+	_check(lists.size() == 3 and lists[2] == ScreenManager.shader_warmup_list,
+			"boot_hook: so does a 3D resolution that left 100% since")
 	stage.child_entered_tree.disconnect(record)
 	ScreenManager.warm_shaders_on_first_run = false
 	ScreenManager._boot_warmed_shadow = -1

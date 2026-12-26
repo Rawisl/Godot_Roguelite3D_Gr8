@@ -22,9 +22,9 @@ func _ready() -> void:
 
 func _run() -> void:
 	# Rules.
-	_check("presets match their rows", QualitySettings.preset_for(0, 500) == &"LOW"
-		and QualitySettings.preset_for(1, 1500) == &"MEDIUM" and QualitySettings.preset_for(2, 3000) == &"HIGH")
-	_check("any other mix is Custom", QualitySettings.preset_for(2, 500) == &"CUSTOM")
+	_check("presets match their rows", QualitySettings.preset_for(0, 500, 50) == &"LOW"
+		and QualitySettings.preset_for(1, 1500, 75) == &"MEDIUM" and QualitySettings.preset_for(2, 3000, 100) == &"HIGH")
+	_check("any other mix is Custom", QualitySettings.preset_for(2, 500, 100) == &"CUSTOM")
 	var default_preset := QualitySettings.default_preset()
 	_check("with nothing saved the preset follows the GPU (%s)" % default_preset,
 		QualitySettings.current(&"graphics_preset") == default_preset
@@ -75,9 +75,25 @@ func _run() -> void:
 		and tab._preset.selected == QualitySettings.PRESET_IDS.find(&"CUSTOM"))
 	_check("the hand-picked row applies", hit_fx.particle_budget == 500 and sun.shadow_enabled)
 	tab._shadow.item_selected.emit(0)
+	tab._render_scale.item_selected.emit(0)
 	_check("rows that match a preset show that preset", GameState.get_setting(&"graphics_preset") == &"LOW")
 	tab._preset.item_selected.emit(3)
 	_check("picking Custom keeps the rows", GameState.get_setting(&"particle_limit") == 500 and GameState.get_setting(&"graphics_preset") == &"LOW")
+
+	# The 3D resolution.
+	var window := get_tree().root
+	_check("Low draws the 3D at half size", is_equal_approx(window.scaling_3d_scale, 0.5) and tab._render_scale.selected == 0)
+	tab._render_scale.item_selected.emit(2)
+	_check("a scale picked by hand applies and makes it Custom", is_equal_approx(window.scaling_3d_scale, 1.0)
+		and GameState.get_setting(&"graphics_preset") == &"CUSTOM")
+	GameState._settings.erase(&"render_scale")
+	EventBus.settings_changed.emit(&"settings", &"graphics_preset", &"MEDIUM")
+	_check("settings from before the row take the scale of their preset", QualitySettings.current(&"render_scale") == 75
+		and is_equal_approx(window.scaling_3d_scale, 0.75))
+	EventBus.settings_changed.emit(&"settings", &"render_scale", 30)
+	_check("an unknown scale is ignored", is_equal_approx(window.scaling_3d_scale, 0.75))
+	_check("the row has its text", tr(&"settings.gfx.render_scale") != "settings.gfx.render_scale")
+	tab._preset.item_selected.emit(0)
 
 	# See-through.
 	tab._see_through.item_selected.emit(1)

@@ -55,6 +55,8 @@ var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_
 var _shaders_warmed := false
 ## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
 var _boot_warmed_shadow := -1
+## Whether the 3D was drawn below the window's size then: that draws with other shader versions than full size.
+var _boot_warmed_scaled := false
 ## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
@@ -92,10 +94,8 @@ var _touch_page := false
 @onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
-	if RunPreload.is_phone_web():
-		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
-		# buffers to a quarter. The UI stays sharp.
-		get_viewport().scaling_3d_scale = 0.5
+	# The defaults of this machine; a value from settings.cfg applies itself as it is read.
+	QualitySettings.apply_render_scale()
 	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
 	if WebDiagnostics.wanted():
 		add_child(WebDiagnostics.new())
@@ -286,8 +286,10 @@ func _warm_shaders(scene_path: String) -> void:
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
 	# Boot drew the list already in the run's light; the run only adds what lives in its own tree.
-	# A shadow row changed since boot asks for other shader versions, so the list is drawn again.
-	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality"))
+	# A shadow row changed since boot asks for other shader versions, and so does a 3D resolution that went below
+	# 100% or back, so the list is drawn again.
+	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality")) \
+			and _boot_warmed_scaled == _is_scaled()
 	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list.shared_list()
 	warmup.live_root = get_tree().current_scene
 	warmup.items_per_frame = _covered_batch()
@@ -456,6 +458,11 @@ func warm_at_boot() -> void:
 		await _warm_menu_room(func(ratio: float) -> void:
 			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
 	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+	_boot_warmed_scaled = _is_scaled()
+
+
+func _is_scaled() -> bool:
+	return not is_equal_approx(get_tree().root.scaling_3d_scale, 1.0)
 
 
 ## Builds the main menu's room in a hidden view with a world of its own and shows its meshes a few
