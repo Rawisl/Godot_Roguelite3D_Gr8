@@ -27,6 +27,10 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
 ## The boss of the victory wave; empty takes one of the pool that has not come.
 @export var final_boss: StringName = &"night_blade"
+## Waves of which at least one always has a boss, first and last; 0 leaves the draw as it falls. It moves the bosses of a
+## run, never changes how many there are.
+@export_range(0, 30) var sure_boss_from: int = 0
+@export_range(0, 30) var sure_boss_to: int = 0
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
 
@@ -52,6 +56,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 ## Every boss the run beats from this one on, 1 for the first, leaves a sword the run does not have yet, until it has
 ## them all. Which sword it is stays a draw (WeaponDrop.pick).
 @export_range(1, 9) var first_sword_boss: int = 2
+## The boss of the victory wave leaves one too, for the hidden boss after it.
+@export var last_boss_sword: bool = false
 ## Swords last for ever: they do not wear, so nothing has to be mended.
 @export var swords_never_wear: bool = false
 
@@ -121,10 +127,12 @@ func boss_chests(wave: int) -> int:
 	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
 
 
-## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first. The bosses of the victory wave,
-## the last one and the hidden one after it, leave none.
+## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first. The one of the victory wave
+## does with last_boss_sword only, the hidden one after it never (RunState gives one sword a wave).
 func leaves_sword(order: int, wave: int) -> bool:
-	return order >= first_sword_boss and wave != GameConfig.victory_wave
+	if wave == GameConfig.victory_wave:
+		return last_boss_sword
+	return order >= first_sword_boss
 
 
 ## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip

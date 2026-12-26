@@ -1147,3 +1147,13 @@ Nhịp đo trong game khi giữ nút chém: nhát thường 0.41 giây (Song Đa
 ### Số liệu
 - Máu quân và boss vẫn tính theo kiếm thường, nên cầm kiếm của boss hạ địch nhanh gần gấp đôi trở lên.
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Chiến dịch luôn có boss ở wave 6-10, boss wave 18 cũng để lại kiếm
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Các wave chắc chắn có boss | `data/config/game_modes/campaign.tres`, `sure_boss_from`, `sure_boss_to` (mới) | không có | 6 và 10 |
+| Kiếm của boss wave cuối | như trên, `last_boss_sword` (mới) | không | có |
+
+Lượt rút không có boss nào ở wave 6-10 thì rút lại chỗ đặt boss; số boss của run và boss nào ra vẫn như đã rút. Boss ẩn sau wave 18 không để lại kiếm.

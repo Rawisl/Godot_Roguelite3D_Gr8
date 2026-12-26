@@ -83,6 +83,7 @@ func _ready() -> void:
 	test_rule_by_mode()
 	await test_one_from_every_boss()
 	test_a_sword_in_every_run()
+	await test_last_boss_of_the_campaign()
 	await test_lessons_drop_nothing()
 
 	await test_hazard_boss_gives_no_drop()
@@ -557,7 +558,8 @@ func test_rule_by_mode() -> void:
 		var mode := GameModeData.load_mode(id)
 		var leaves := [1, 2, 3, 4, 5, 9].map(func(order: int) -> bool: return mode.leaves_sword(order, 7))
 		assert_true(leaves == [id == GameModeData.CAMPAIGN, true, true, true, true, true], "%s: every boss from the %s on (%s)" % [id, "first" if leaves[0] else "second", leaves])
-		assert_true(not mode.leaves_sword(3, GameConfig.victory_wave) and mode.leaves_sword(5, GameConfig.victory_wave + 3), "%s: but not the last one; those of the endless waves do" % id)
+		assert_true(mode.leaves_sword(3, GameConfig.victory_wave) == (id == GameModeData.CAMPAIGN) and mode.leaves_sword(5, GameConfig.victory_wave + 3),
+				"%s: the last one %s; those of the endless waves do" % [id, "too" if mode.last_boss_sword else "does not"])
 		assert_true(mode.swords_never_wear == (id == GameModeData.CAMPAIGN), "%s: swords %s" % [id, "last for ever" if mode.swords_never_wear else "wear"])
 
 
@@ -578,7 +580,7 @@ func test_one_from_every_boss() -> void:
 				had.append(_gained.size())
 			var wanted: Array[int] = []
 			for i in waves.size():
-				var up_to := waves.slice(rs.mode.first_sword_boss - 1, i + 1).filter(func(wave: int) -> bool: return wave != last)
+				var up_to := waves.slice(rs.mode.first_sword_boss - 1, i + 1).filter(func(wave: int) -> bool: return wave != last or rs.mode.last_boss_sword)
 				wanted.append(mini(up_to.size(), 5))
 			assert_true(had == wanted, "%s, bosses on %s: swords after each %s" % [id, waves, had])
 			var seen: Dictionary = {}
@@ -619,6 +621,28 @@ func test_a_sword_in_every_run() -> void:
 			counts[weapon] = counts.get(weapon, 0) + 1
 		assert_true(sure, "%s: in 1000 runs the first boss with a sword always comes before the last" % id)
 		assert_true(counts.size() == pool.size() and counts.values().all(func(n: int) -> bool: return n > 150 and n < 250), "Each sword comes about as often (%s)" % [counts])
+
+
+## Five swords for at most four bosses on the way: in the campaign one is always left for the boss of the last wave, and
+## the hidden boss that follows on the same wave leaves no second one.
+func test_last_boss_of_the_campaign() -> void:
+	print("\n[CASE] test_last_boss_of_the_campaign")
+	assert_true(GameConfig.boss_drop_weapons.size() > GameConfig.mid_boss_max, "There are more swords than bosses before the last")
+	_reset_logs()
+	var rs := _new_run(SEED_A)
+	rs.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	var wm := _new_wave_manager(3)
+	for wave: int in [3, 6, 9, 12]:
+		await _clear_boss_wave(wm, wave)
+	assert_true(_gained.size() == 4, "Four bosses, four swords")
+	wm.current_wave = GameConfig.victory_wave
+	for i in 2:
+		EventBus.boss_defeated.emit()
+		await get_tree().process_frame
+		_take_swords()
+	assert_true(_gained.size() == 5 and rs.boss_weapon_by_wave.has(GameConfig.victory_wave), "The last boss leaves the fifth, the hidden one none (%d)" % _gained.size())
+	wm.free()
+	rs.free()
 
 
 func test_lessons_drop_nothing() -> void:

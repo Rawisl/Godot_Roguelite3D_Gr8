@@ -24,6 +24,7 @@ func _ready() -> void:
 		test_bosses_of_a_run(id)
 	test_bosses_come_anywhere()
 	test_same_seed_same_bosses()
+	test_sure_boss_waves()
 	test_guided_run_starts_with_its_boss()
 	test_endless_bosses()
 	for id in MODES:
@@ -114,6 +115,33 @@ func test_bosses_come_anywhere() -> void:
 				who[schedule[wave]] = int(who.get(schedule[wave], 0)) + 1
 	assert_true(on.size() == GameConfig.mid_boss_last_wave - GameConfig.mid_boss_first_wave + 1, "Every wave between can have a boss (%s)" % on)
 	assert_true(who.size() == mode.boss_pool.size() and who.values().min() * 1.3 > who.values().max(), "Every boss is about as likely (%s)" % who)
+
+
+## The campaign has a boss on one of its sure waves in every run, the guided one too. The others keep their draw, and
+## how many bosses a run has does not change.
+func test_sure_boss_waves() -> void:
+	var mode := GameModeData.load_mode(&"campaign")
+	var plain := mode.duplicate() as GameModeData
+	plain.sure_boss_to = 0
+	assert_true(mode.sure_boss_from == 6 and mode.sure_boss_to == 10, "The campaign: waves 6 to 10")
+	for first: int in [0, 5]:
+		var missing := 0
+		var counts_kept := true
+		var moved := 0
+		for run_seed in range(1, SEEDS + 1):
+			var schedule := BossSchedule.build(run_seed, mode, first, &"gatebreaker" if first > 0 else &"")
+			var before := BossSchedule.build(run_seed, plain, first, &"gatebreaker" if first > 0 else &"")
+			var on_them := func(wave: int) -> bool: return wave >= 6 and wave <= 10
+			missing += 0 if schedule.keys().any(on_them) else 1
+			counts_kept = counts_kept and schedule.size() == before.size()
+			if schedule != before:
+				moved += 1
+				counts_kept = counts_kept and not before.keys().any(on_them)
+		var run := "The guided run" if first > 0 else "The campaign"
+		assert_true(missing == 0, "%s: a boss on waves 6 to 10 in every run" % run)
+		assert_true(counts_kept and moved > 0, "%s: as many bosses as drawn, and only runs without one there change (%d of %d)" % [run, moved, SEEDS])
+	for id: StringName in [&"endless", &"nightmare", &"cave", &"dark_point"]:
+		assert_true(GameModeData.load_mode(id).sure_boss_to == 0, "%s has no such waves" % id)
 
 
 func test_same_seed_same_bosses() -> void:

@@ -9,6 +9,10 @@ extends RefCounted
 ## An entry is a boss id, or one of the looks of campaign 1's bosses (BossLooks), which are bosses of their own here.
 
 
+## Most times the waves are drawn again. At worst five of eight draws miss, in the guided run, so this never runs out.
+const REDRAWS := 100
+
+
 ## Wave -> entry of every boss up to the victory wave. A guided run has its first boss on first_wave with first_entry.
 static func build(run_seed: int, mode: GameModeData, first_wave := 0, first_entry: StringName = &"") -> Dictionary[int, StringName]:
 	var rng := RandomNumberGenerator.new()
@@ -31,10 +35,23 @@ static func build(run_seed: int, mode: GameModeData, first_wave := 0, first_entr
 		result[first_wave] = first_entry
 		count -= 1
 		from = first_wave + GameConfig.boss_min_gap
-	for wave in _pick_waves(count, from, GameConfig.mid_boss_last_wave, rng):
+	var waves := _pick_waves(count, from, GameConfig.mid_boss_last_wave, rng)
+	# A draw without a boss on the waves that always have one is made again: every other way stays as likely.
+	for i in REDRAWS:
+		if _has_sure_boss(waves, first_wave, mode):
+			break
+		waves = _pick_waves(count, from, GameConfig.mid_boss_last_wave, rng)
+	for wave in waves:
 		result[wave] = pool.pop_front()
 	result[GameConfig.victory_wave] = mode.final_boss if mode.final_boss != &"" else pool.pop_front()
 	return result
+
+
+static func _has_sure_boss(waves: Array[int], first_wave: int, mode: GameModeData) -> bool:
+	if mode.sure_boss_to <= 0 or waves.is_empty():
+		return true
+	var is_sure := func(wave: int) -> bool: return wave >= mode.sure_boss_from and wave <= mode.sure_boss_to
+	return is_sure.call(first_wave) or waves.any(is_sure)
 
 
 ## True for an endless boss wave.
