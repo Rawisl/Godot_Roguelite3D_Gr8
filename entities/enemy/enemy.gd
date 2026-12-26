@@ -270,6 +270,8 @@ var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
 var stun_immunity_timer: float = 0.0
+## What froze it when that cool-down began (apply_freeze_from), empty for any other stun or freeze.
+var _cooldown_source: StringName = &""
 ## Game seconds left of a freeze (0 = not frozen): the unit is stunned, its animation is paused and ice lies over it.
 var frozen_timer: float = 0.0
 ## Meshes that carry the ice overlay while the unit is frozen.
@@ -1990,6 +1992,12 @@ func break_guard(seconds: float) -> bool:
 	if had:
 		EventBus.enemy_guard_broken.emit(self)
 	return had
+
+
+## Brings a unit that holds on to something high (a tower, a pillar) down to the floor. True when it was up there. Override
+## for a unit that climbs.
+func pull_down() -> bool:
+	return false
 
 
 ## True while it throws itself at something: a charge, a pounce, a leap, a lit fuse. Override for a skill of its own.
@@ -3963,6 +3971,7 @@ func apply_stun(duration: float) -> bool:
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	_cooldown_source = &""
 	return true
 
 
@@ -3992,6 +4001,20 @@ func apply_freeze(duration: float) -> bool:
 		return false
 	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
 	_set_frozen_look(true)
+	return true
+
+
+## A freeze that only waits for its own cool-down: one left by any other stun or freeze does not keep it off. source names
+## what freezes. Refused where a stun is for another reason.
+func apply_freeze_from(source: StringName, duration: float) -> bool:
+	var rest := stun_immunity_timer
+	if rest > 0.0 and _cooldown_source == source:
+		return false
+	stun_immunity_timer = 0.0
+	if not apply_freeze(duration):
+		stun_immunity_timer = rest
+		return false
+	_cooldown_source = source
 	return true
 
 

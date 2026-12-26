@@ -522,6 +522,16 @@ func test_last_blow_freezes() -> void:
 	commander._slam_ground(20.0)
 	nova.tick(FrostNova.SPREAD_TIME)
 	assert_true(is_equal_approx(near.frozen_timer, time) and nova.block_count() == 2, "A second blow right after does not freeze them for longer (stun cool-down)")
+	var stunned := _dummy(Vector3(1.5, 0, 0))
+	await _settle()
+	stunned.apply_freeze(0.5)
+	stunned.frozen_timer = 0.0
+	assert_true(not stunned.apply_freeze(1.0), "An enemy another freeze has just let go cannot be frozen by a third")
+	commander._slam_ground(20.0)
+	nova.tick(FrostNova.SPREAD_TIME)
+	assert_true(is_equal_approx(stunned.frozen_timer, time) and nova.block_count() == 3, "but the last blow freezes it all the same")
+	stunned.free()
+	await get_tree().process_frame
 	near.free()
 	await get_tree().process_frame
 	await get_tree().process_frame
