@@ -1094,12 +1094,12 @@ func _check_no_sword(how: String) -> void:
 	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the run is a normal one" % how)
 
 
-## The first boss of the run brings the wheel with A cards. The player lets it stop and goes on: its skill goes into a slot.
+## The first boss of the run brings the wheel; so early it always stops on a B card. The player lets it stop and goes on: its skill goes into a slot.
 func _go_through_wheel(how: String) -> void:
 	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
 	var screen := get_tree().current_scene.find_child("BossWheel", true, false) as BossWheelScreen
 	assert_true(await _until(func() -> bool: return wheel.is_open(), 6.0) and TimeManager.is_paused and screen.is_open(), "%s: the first boss brings the skill wheel" % how)
-	assert_true(SkillCard.tier_of(wheel._result.get("card", &"")) == RewardConfig.Tier.A, "%s: with A cards" % how)
+	assert_true(SkillCard.tier_of(wheel._result.get("card", &"")) == RewardConfig.Tier.B, "%s: with a B card" % how)
 	screen.skip()
 	await _until(func() -> bool: return screen.is_done(), 4.0)
 	var won := SkillCard.skill_of(wheel._result.get("card", &""))

@@ -140,7 +140,7 @@ func open(cards: Array[StringName], result: Dictionary) -> void:
 	_won_index = half + spin_cards
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	_strip = make_strip(cards, result["card"], _won_index, _won_index + half + 1, rng)
+	_strip = make_strip(cards, result["card"], _won_index, _won_index + half + 1, rng, result.get("shown", PackedFloat32Array()))
 	_stop_offset = rng.randf_range(-stop_spread, stop_spread)
 	_passed = _start_index
 	_fill_won_card()
@@ -151,37 +151,67 @@ func open(cards: Array[StringName], result: Dictionary) -> void:
 	show_at(_reveal_from() if _still else 0.0)
 
 
-## The cards of the strip: every card comes as often as the others, never twice in a row, and the won card
-## lies at won_index. What lies beside it says nothing about the draw.
+## The cards of the strip, never one twice in a row, with the won card at won_index. What lies beside it says nothing
+## about the draw. shown is the weight of each tier (C, B, A, S) in the strip, and the cards of one tier come as often
+## as each other; without it every card does.
 static func make_strip(cards: Array[StringName], won: StringName, won_index: int, length: int,
-		rng: RandomNumberGenerator) -> Array[StringName]:
+		rng: RandomNumberGenerator, shown := PackedFloat32Array()) -> Array[StringName]:
+	var groups: Dictionary[int, Array] = {}
+	for card in cards:
+		var tier := 0 if shown.is_empty() else SkillCard.tier_of(card)
+		if not shown.is_empty() and shown[tier] <= 0.0:
+			continue
+		if not groups.has(tier):
+			groups[tier] = []
+		groups[tier].append(card)
+	var bags: Dictionary[int, Array] = {}
 	var strip: Array[StringName] = []
-	var bag: Array[StringName] = []
 	while strip.size() < length:
 		if strip.size() == won_index:
 			strip.append(won)
 			continue
-		if bag.is_empty():
-			bag = cards.duplicate()
-			for i in range(bag.size() - 1, 0, -1):
-				var j := rng.randi_range(0, i)
-				var swapped := bag[i]
-				bag[i] = bag[j]
-				bag[j] = swapped
-		var before: StringName = strip[-1] if not strip.is_empty() else &""
-		var pick := -1
-		for i in bag.size():
-			if bag[i] != before and not (bag[i] == won and strip.size() == won_index - 1):
-				pick = i
-				break
-		if pick >= 0:
-			strip.append(bag.pop_at(pick))
-			continue
-		# The bag only holds cards that cannot come now: any other card of the wheel does.
-		bag.clear()
-		if cards.size() < 3:
+		var barred: Array[StringName] = []
+		if not strip.is_empty():
+			barred.append(strip[-1])
+		if strip.size() == won_index - 1:
+			barred.append(won)
+		# The tiers that have a card for this place, and one of them by its weight.
+		var open: Array[int] = []
+		var total := 0.0
+		for tier in groups:
+			if groups[tier].any(func(card: StringName) -> bool: return not card in barred):
+				open.append(tier)
+				total += 1.0 if shown.is_empty() else shown[tier]
+		if open.is_empty():
 			strip.append(cards[rng.randi_range(0, cards.size() - 1)])
+			continue
+		var roll := rng.randf() * total
+		var tier := open[-1]
+		for some in open:
+			roll -= 1.0 if shown.is_empty() else shown[some]
+			if roll < 0.0:
+				tier = some
+				break
+		strip.append(_take_from_bag(groups[tier], bags, tier, barred, rng))
 	return strip
+
+
+## The next card of the tier's shuffled bag that may lie here. The bag is filled again once it has none.
+static func _take_from_bag(group: Array, bags: Dictionary[int, Array], tier: int, barred: Array[StringName],
+		rng: RandomNumberGenerator) -> StringName:
+	while true:
+		var bag: Array = bags.get(tier, [])
+		for i in bag.size():
+			if not bag[i] in barred:
+				return bag.pop_at(i)
+		bag = group.duplicate()
+		for i in range(bag.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var swapped: StringName = bag[i]
+			bag[i] = bag[j]
+			bag[j] = swapped
+		bags[tier] = bag
+	return &""
 
 
 ## Straight to the card the wheel stops on.
@@ -254,6 +284,12 @@ func _ask() -> void:
 
 
 func _on_swap_closed(slot: int) -> void:
+	_slot = slot
+	_close()
+
+
+## Closes the screen at once, with the won skill in that slot (-1: not taken). For the bot, which does not watch it.
+func close_with(slot: int) -> void:
 	_slot = slot
 	_close()
 
