@@ -3,9 +3,16 @@ extends "res://levels/inferno/inferno_run.gd"
 ## dragon_fight.tscn and press F6). No waves come and nothing is saved.
 ##   F2 F3 F4  start at phase 1, 2 or 3        F5  the whole fight over again
 ##   PageUp    the cheat panel: invincible, skills, levels
-## Under tools/, so no build takes it. The numbers are placeholders to try the fight with.
+## Both sides are at their strength on wave 30: the dragon has the campaign boss's health, the commander the
+## level they have by then. The shares of health the dragon's blows take are still placeholders.
+## Under tools/, so no build takes it.
 
 const Moves := preload("res://tools/inferno/dragon_fight_moves.gd")
+
+## The commander's usual level at the start of wave 30 (tools/balance/model.py).
+const LEVEL := 44
+## Gold to buy cards with before the fight: a middling set of skills (3 000 of the 30 000 a run earns by then).
+const GOLD := 3000
 
 var fight: Moves
 
@@ -19,8 +26,17 @@ func _start_run() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	waves.process_mode = Node.PROCESS_MODE_DISABLED
+	var levels := get_tree().get_first_node_in_group(&"xp_tracker") as XpTracker
+	while levels.commander_level < LEVEL and $CheatPanel.add_level():
+		pass
+	var hero := get_tree().get_first_node_in_group(&"commander")
+	hero.health.heal(hero.health.max_hp)
+	$CheatPanel._add_gold_without_earned_count($CheatPanel._gold_manager(), GOLD)
 	# The notice that this run is not saved; a playtest never is.
+	for i in 3:
+		await get_tree().process_frame
 	ScreenManager.close_all_dialogs()
 	fight = Moves.new()
+	fight.waves = waves
 	fight.name = "DragonFight"
 	add_child(fight)

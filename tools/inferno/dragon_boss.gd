@@ -15,6 +15,9 @@ const LOOKS: Array[PackedScene] = [
 ## The first form's moves are the second's clips: their bones are the same.
 const LENT: Array[StringName] = [&"claw", &"roar_rise", &"sky_roar", &"fire_breath"]
 
+## The wave whose boss it stands for: its health is that of the campaign's boss there.
+const WAVE := 30
+
 ## Off the ground: the sword and the skills do nothing to it.
 var flying := false
 ## Nothing at all hurts it: the change of phase, and the fire round its dive.
@@ -46,6 +49,16 @@ func wear(phase: int) -> void:
 		lender.free()
 	# The hurt boxes follow the new skeleton.
 	_size_hurt_box()
+	_renew_hit_reaction()
+
+
+## The white flash and the stop of a hit keep the body they first saw: hand them the new one.
+func _renew_hit_reaction() -> void:
+	for reactions in get_tree().root.find_children("*", "HitReactionManager", true, false):
+		var hit: Dictionary = reactions._hits.get(self, {})
+		if not hit.is_empty():
+			hit.merge({"meshes": reactions._flash_meshes(self), "player": anim_player, "speed": 1.0,
+					"before": {}, "flash_on": false, "flash_until": 0.0, "freeze_until": 0.0}, true)
 
 
 func _physics_process(delta: float) -> void:

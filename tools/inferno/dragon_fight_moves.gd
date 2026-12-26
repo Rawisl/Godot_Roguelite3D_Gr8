@@ -13,12 +13,59 @@ const WAKES_AT := 11.0
 const WALK_SPEED := 2.6
 ## Stones that bring it down, and seconds until a spent thrower is whole again.
 const STONES := 4
-const MEND_AFTER := 8.0
+const MEND_AFTER := 3.0
+## Where the commander is put when the fight is started at phase 2: beside a thrower.
+const BY_THROWER := Vector3(-3.0, 0.05, 11.5)
+## It hangs so high that the ground under the cursor lies metres behind it, so a thrower pointed at its body
+## locks on: within this share of the screen's height of it.
+const LOCK := 0.16
 const HELPERS: Array[StringName] = [&"cinder_spider", &"ash_wolf", &"fire_slime"]
 const HELPERS_MOST := 5
 const HELPERS_EVERY := 7.0
 ## The field it may dive over, as (x, z).
 const FIELD := Rect2(-14.0, -23.0, 56.0, 46.0)
+## The front of the fortress wall. Behind it nothing the dragon does reaches the commander.
+const WALL_FACE := preload("res://levels/inferno/inferno_camp.gd").FACE
+## The ground that bursts open around the great roar: how many patches at most, and how far out.
+const BLOOMS := 44
+const BLOOM_REACH := 17.5
+## The burning pit of the preview, grown together out of patches: each its place and how wide it is by now.
+const BLOOM := "shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+uniform vec3 blooms[44];
+uniform float heat = 0.4;
+uniform float fade = 1.0;
+varying vec2 spot;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 s = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x), s.y);
+}
+void vertex() { spot = VERTEX.xz; }
+void fragment() {
+	float edge = 100.0;
+	for (int i = 0; i < 44; i++) {
+		if (blooms[i].z > 0.01) {
+			float d = length(spot - blooms[i].xy) - blooms[i].z;
+			float h = max(0.9 - abs(edge - d), 0.0) / 0.9;
+			edge = min(edge, d) - h * h * 0.225;
+		}
+	}
+	edge += 0.55 * noise(spot * 1.6) + 0.35 * noise(spot * 4.0);
+	float inside = 1.0 - smoothstep(-0.2, 0.0, edge);
+	float rim = smoothstep(-0.95, -0.15, edge) * 0.8 * inside;
+	float n = noise(spot * 1.5 + vec2(0.0, TIME * 0.25));
+	float fine = noise(spot * 3.6 + vec2(TIME * 0.3, 7.0));
+	float crack = max(1.0 - smoothstep(0.0, 0.075, abs(n - 0.5)), (1.0 - smoothstep(0.0, 0.06, abs(fine - 0.5))) * 0.6);
+	float glow = 0.3 * smoothstep(0.24, 0.0, abs(n - 0.5));
+	float hot = clamp((rim * (0.55 + 0.7 * n) + (crack * 0.85 + glow) * inside) * (0.45 + 0.75 * heat), 0.0, 1.0);
+	vec3 molten = mix(vec3(0.75, 0.07, 0.01), mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.84, 0.48), hot * hot), smoothstep(0.1, 0.6, hot));
+	ALBEDO = mix(vec3(0.028, 0.01, 0.008), molten, smoothstep(0.02, 0.5, hot) * mix(0.3, 1.0, fade));
+	ALPHA = inside * mix(0.93, 1.0, hot) * smoothstep(0.0, 0.4, fade);
+}"
+const STONE_GOLD := Color(1.0, 0.76, 0.12)
 const WRECK := preload("res://levels/inferno/inferno_scenery.gd").WRECK
 
 var body: DragonBody
@@ -32,6 +79,19 @@ var _helpers_at := 0.0
 var _spent: Dictionary = {}
 var _last := &""
 var _bar: Node
+var _lock: Label3D
+## Phase 2's health: a yellow notch for each stone it can still take, over the boss bar.
+var _stone_bar: ProgressBar
+## When the last stone thrown at it comes down: it does not set off on a dive before.
+var _stone_lands := 0.0
+## It hangs in one place: only then can a stone be locked on it.
+var _hangs := false
+## A stone has just hit it: wrapped in fire, it comes down on the commander before it can be hit again.
+var _angry := false
+## Scales it and its helpers to its wave.
+var waves: WaveManager
+## Stones left in each thrower at the last tick.
+var _loads: Dictionary = {}
 
 
 func _ready() -> void:
@@ -39,9 +99,17 @@ func _ready() -> void:
 	_camera = Camera3D.new()  # never in the tree: the effects push it, and the push becomes a shake
 	_new_stage()
 	_make_note()
+	# After the throwers have laid their aim, before the commander's attack key looses a stone at it.
+	process_physics_priority = -1
+	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
+		engine.process_physics_priority = -2
+	_lock = _plate(Vector3.ZERO, "KHÓA  ·  BẮN!")
+	_lock.reparent(self)
+	_lock.visible = false
 	body = BOSS.instantiate()
 	body.position = START
 	add_child(body)
+	waves.apply_wave_scale_to(body, DragonBody.WAVE, waves.boss_hp_scale(DragonBody.WAVE))
 	_boss = body
 	Enemy.invalidate_node_cache()
 	body.phase1_over.connect(_take_off)
@@ -50,10 +118,16 @@ func _ready() -> void:
 	for bar in get_tree().root.find_children("*", "Control", true, false):
 		if bar.has_method(&"_show_boss"):
 			_bar = bar
+	_make_stone_bar()
+	_mend()
 	_take_bones()
 	_boss_play("idle")
 	body.untouchable = true
 	_say("Chọn kỹ năng xong thì lại gần Viêm Long để bắt đầu\nF2 F3 F4: vào thẳng phase 1 2 3   F5: đánh lại từ đầu")
+	# dragon_fight.tscn -- 2 opens at phase 2.
+	var asked := OS.get_cmdline_user_args()
+	if not asked.is_empty() and asked[0] in ["1", "2", "3"]:
+		begin(int(asked[0]))
 
 
 func _exit_tree() -> void:
@@ -89,7 +163,7 @@ func _process(delta: float) -> void:
 	_burn_hero()
 	if phase == 0 and _away().length() < WAKES_AT:
 		begin(1)
-	if phase == 2 and not over:
+	if not over:
 		_tend_field(delta)
 
 
@@ -121,6 +195,8 @@ func begin(number: int) -> void:
 	_clear_helpers()
 	phase = number
 	stones = 0
+	if _stone_bar != null:
+		_stone_bar.hide()
 	body.wear(number - 1)
 	body.begin_phase(number)
 	body.rotation = Vector3.ZERO
@@ -133,6 +209,7 @@ func begin(number: int) -> void:
 			_ground_fight([&"claw", &"bite", &"roar", &"breath"])
 		2:
 			_boss_play("hover", "")
+			_hero.global_position = BY_THROWER
 			_fly()
 		3:
 			_say("Phase 3")
@@ -177,8 +254,9 @@ func _ground_fight(moves: Array[StringName]) -> void:
 	if not await _wait(1.2):
 		return
 	while true:
-		if _hero.get(&"is_dead"):
-			_boss_play("idle")
+		if _hero.get(&"is_dead") or _sheltered():
+			if _boss_anim.current_animation != "idle":
+				_boss_play("idle")
 			if not await _wait(0.5):
 				return
 			continue
@@ -253,7 +331,7 @@ func _walk_up() -> bool:
 		_boss_play("walk", "")
 	_last = &""
 	var till := _time + 0.4
-	while _time < till and _away().length() > 3.2:
+	while _time < till and _away().length() > 3.2 and not _sheltered():
 		var delta := get_process_delta_time()
 		_face_hero(_ease(4.0))
 		body.position += _ahead() * WALK_SPEED * delta
@@ -313,8 +391,13 @@ func _take_off() -> void:
 func _fly() -> void:
 	body.flying = true
 	body.untouchable = true
+	_hangs = false
+	_angry = false
 	_helpers_at = 0.0
 	_mend()
+	if _stone_bar != null:
+		_stone_bar.value = STONES
+		_stone_bar.show()
 	body.position = Vector3(START.x, maxf(body.position.y, 20.0), START.z)
 	_show_stones()
 	if not await _glide(START + Vector3.UP * HOVER, 1.8):
@@ -322,14 +405,22 @@ func _fly() -> void:
 	body.untouchable = false
 	var dives := false
 	while true:
-		var rest := _time + 2.6  # hanging still: the time to lay a stone on it
-		while _time < rest or _hero.get(&"is_dead"):
+		if not _angry:
+			body.untouchable = false
+		_hangs = true
+		# Hanging still: the time to lay a stone on it, shorter with every one it has taken.
+		var rest := _time + 2.6 - 0.35 * stones
+		while (_time < rest and not _angry) or _hero.get(&"is_dead"):
+			if _sheltered():
+				rest = _time + 1.2  # it waits for them to come out
 			_face_hero(_ease(3.0))
 			if not await _wait(0.001):
 				return
 		_new_stage()
 		var done: bool
-		if dives:
+		if dives or _angry:
+			dives = true
+			_angry = false
 			done = await _dive()
 		else:
 			done = await _air_laser()
@@ -355,17 +446,98 @@ func _on_stone() -> void:
 	if over or phase != 2:
 		return
 	stones += 1
-	Fx.blast(self, _bone("chest"), 1.6)
-	Fx.rocks(self, body.position * Vector3(1, 0, 1), 10, 1.6, 0.26, 0.0)
-	_boss_flash(HIT_FLASH)
-	get_tree().create_timer(0.1, false).timeout.connect(_boss_flash.bind(null))
 	_show_stones()
+	if stones < STONES:
+		_angry = true
+		body.untouchable = true
+		_hangs = false
+		_say("Nó nổi điên, bọc lửa lao xuống: xuống máy mà né!")
 	if stones >= STONES:
-		_shot_down()
+		_shot_down()  # first: it clears the stage the rest is hung on
+	var chest := _bone("chest")
+	Fx.blast(self, chest, 3.0)
+	Fx.flash(self, chest, STONE_GOLD, 5.0, 0.3)
+	Fx.rocks(self, body.position * Vector3(1, 0, 1), 14, 2.0, 0.3, 0.0)
+	_shock(chest, 5.0, 0.5, get_viewport().get_camera_3d().global_basis.z)
+	var word := _plate(_bone("head") + Vector3.UP * 1.4, "TRÚNG!  %d/%d" % [stones, STONES])
+	word.reparent(self)
+	word.modulate = STONE_GOLD
+	var rise := word.create_tween()
+	rise.tween_property(word, "position:y", word.position.y + 1.6, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	rise.tween_callback(word.queue_free)
+	EventBus.sfx_requested.emit(&"siege_break", body.global_position, -1)
+	_camera.position += Vector3.UP * 1.2
+	_boss_flash(HIT_FLASH)
+	get_tree().create_timer(0.22, false).timeout.connect(_boss_flash.bind(null))
+	# It is knocked back in the air and swings into place again.
+	var look := body.look
+	var jolt := look.create_tween()
+	jolt.tween_property(look, "position", Vector3(0, 0.5, -1.3), 0.07)
+	jolt.parallel().tween_property(look, "rotation:x", -0.4, 0.07)
+	jolt.tween_property(look, "position", Vector3.ZERO, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	jolt.parallel().tween_property(look, "rotation:x", 0.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	if _stone_bar != null:
+		var fill := _stone_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
+		fill.bg_color = Color.WHITE
+		var drop := _stone_bar.create_tween().set_parallel()
+		drop.tween_property(_stone_bar, "value", STONES - stones, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		drop.tween_property(fill, "bg_color", STONE_GOLD, 0.45)
+		_call_hit()
+
+
+## The same word over the bar: from above, the dragon is often past the edge of the screen.
+func _call_hit() -> void:
+	var word := Label.new()
+	word.text = "TRÚNG!  %d/%d" % [stones, STONES]
+	word.add_theme_font_size_override(&"font_size", 40)
+	word.add_theme_color_override(&"font_color", STONE_GOLD)
+	word.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	word.add_theme_constant_override(&"outline_size", 12)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(word)
+	word.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	word.position.y = -52.0
+	var rise := word.create_tween()
+	rise.tween_property(word, "position:y", -78.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	rise.parallel().tween_property(word, "modulate:a", 0.0, 0.3).set_delay(0.6)
+	rise.tween_callback(word.queue_free)
+
+
+## Lies over the red bar while it flies, cut into a notch for each stone.
+func _make_stone_bar() -> void:
+	if _bar == null:
+		return
+	var bars: Control = _bar.get(&"_bars")
+	_stone_bar = ProgressBar.new()
+	_stone_bar.max_value = STONES
+	_stone_bar.step = 0.0
+	_stone_bar.show_percentage = false
+	_stone_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.09, 0.07, 0.04)
+	back.set_corner_radius_all(7)
+	var fill := back.duplicate() as StyleBoxFlat
+	fill.bg_color = STONE_GOLD
+	_stone_bar.add_theme_stylebox_override(&"background", back)
+	_stone_bar.add_theme_stylebox_override(&"fill", fill)
+	bars.add_child(_stone_bar)
+	_stone_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i in range(1, STONES):
+		var cut := ColorRect.new()
+		cut.color = Color(0.05, 0.05, 0.06)
+		cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cut.anchor_left = float(i) / STONES
+		cut.anchor_right = cut.anchor_left
+		cut.anchor_bottom = 1.0
+		cut.offset_left = -2.0
+		cut.offset_right = 2.0
+		_stone_bar.add_child(cut)
+	_stone_bar.hide()
 
 
 func _show_stones() -> void:
-	_say("Phase 2  ·  Kiếm không với tới: lên máy bắn đá mà bắn nó  (%d/%d)" % [stones, STONES])
+	_say("Phase 2  ·  Kiếm không với tới: lên máy bắn đá (E), trỏ thẳng vào nó mà bắn  (%d/%d)" % [stones, STONES])
 
 
 ## The last stone: it drops out of the sky, lies open for a while, then stands up burning.
@@ -387,6 +559,8 @@ func _shot_down() -> void:
 	_camera.position += Vector3.UP * 1.5
 	if not await _wait(1.8):
 		return
+	if _stone_bar != null:
+		_stone_bar.hide()
 	body.wear(2)
 	body.untouchable = false
 	body._on_transition_finished()
@@ -453,12 +627,57 @@ func _in_front(reach: float, arc: float) -> bool:
 
 ## Takes a share of the commander's health, in percent; a dodge, a shield or armour answers it as any blow.
 func _strike(percent: int, knock := 0.0) -> void:
-	if _hero.get(&"is_dead"):
+	if _hero.get(&"is_dead") or _sheltered():
 		return
 	var way := _away()
 	var harm := maxi(1, roundi(_hero.health.max_hp * percent / 100.0))
 	_hero.take_damage(DamageInfo.new(harm, Enums.DamageType.PHYSICAL, body, knock,
 			way.normalized() if way.length() > 0.1 else _ahead()))
+
+
+## The commander is in the fortress.
+func _sheltered() -> bool:
+	return _behind_wall(_hero.global_position)
+
+
+func _behind_wall(at: Vector3) -> bool:
+	var out := absf(at.z)
+	for i in WALL_FACE.size() - 1:
+		if out <= WALL_FACE[i + 1].x:
+			return at.x < lerpf(WALL_FACE[i].y, WALL_FACE[i + 1].y, clampf(inverse_lerp(WALL_FACE[i].x, WALL_FACE[i + 1].x, out), 0.0, 1.0))
+	return at.x < WALL_FACE[-1].y
+
+
+## Where a line from it to a spot meets the front of the wall; the spot itself when the wall is not between them.
+func _to_wall(from: Vector3, to: Vector3) -> Vector3:
+	if not _behind_wall(to) or _behind_wall(from):
+		return to
+	var near := 0.0
+	var far := 1.0
+	for i in 10:
+		var half := (near + far) * 0.5
+		if _behind_wall(from.lerp(to, half)):
+			far = half
+		else:
+			near = half
+	return from.lerp(to, near)
+
+
+## Its beams stop at the wall, and what they do to the ground stays outside.
+func _rod(from: Vector3, to: Vector3, rod: MeshInstance3D) -> void:
+	super(from, _to_wall(from, to), rod)
+
+
+func _down_line(through: Vector3) -> Vector3:
+	return _to_wall(_on_bone("head", MOUTH), super(through))
+
+
+func _cut(at: Vector3, radius := 0.9) -> void:
+	if at.y > 0.3:
+		Fx.embers(_stage, at, int(10 * radius), 5.0 + radius * 2.0, BLOOD, 0.45)
+		Fx.blast(_stage, at, radius)
+	else:
+		super(at, radius)
 
 
 ## The preview's own beams call these two.
@@ -472,6 +691,8 @@ func _lob_hero(_to: Vector3, _seconds: float, _height: float) -> void:
 
 ## Every patch of its fire hurts while it burns.
 func _burn_ground(at: Vector3, radius: float, seconds: float) -> void:
+	if _behind_wall(at + Vector3.LEFT * radius * 0.5):
+		return
 	super(at, radius, seconds)
 	_add_fire(at, radius * 0.85, seconds - 0.4, 3)
 
@@ -566,7 +787,7 @@ func _roar() -> bool:
 		_fire_wings(from + 0.75, from + 3.7)
 	_boss_play("roar" if great else "sky_roar")
 	_warn_ring(at, radius, burst - from)
-	var pit := _open_pit(at, radius, burst)
+	var pit := _open_bloom(at, radius, burst) if great else _open_pit(at, radius, burst)
 	if not await _until(burst):
 		return false
 	_eruption(at, radius, seconds, pit, great)
@@ -579,6 +800,62 @@ func _roar() -> bool:
 		if not await _until(burst + 0.3 * (wave + 1)):
 			return false
 	return await _until(burst + seconds + 0.5)
+
+
+## The great roar's pit: the round one, out of whose edge the ground goes on bursting open, never twice the same
+## way. What opens late only burns; the blow of the roar stays with the ring.
+func _open_bloom(at: Vector3, radius: float, burst: float) -> ShaderMaterial:
+	var material := _shaded(BLOOM)
+	material.set_shader_parameter(&"heat", 0.15)
+	material.set_shader_parameter(&"fade", 1.0)
+	_disc(at + Vector3.UP * 0.05, BLOOM_REACH + 1.0, material)
+	# Each: where, how wide, when it opens.
+	var spots: Array[Vector3] = [Vector3.ZERO]
+	var widths: Array[float] = [radius]
+	var opens: Array[float] = [burst]
+	var turn := randf() * TAU
+	for i in BLOOMS - 1:
+		var first := i < 12
+		var from := 0 if first else randi_range(1, spots.size() - 1)
+		var wide := randf_range(1.3, 2.8)
+		var way := turn + TAU * i / 12.0 + randf_range(-0.25, 0.25)
+		if not first:
+			way = atan2(spots[from].x, spots[from].z) + randf_range(-0.9, 0.9)
+		var spot := spots[from] + Vector3(sin(way), 0, cos(way)) * (widths[from] + wide * randf_range(0.2, 0.6))
+		if spot.length() + wide > BLOOM_REACH or _behind_wall(at + spot + Vector3.LEFT * wide):
+			continue
+		spots.append(spot)
+		widths.append(wide)
+		opens.append((burst if first else opens[from]) + randf_range(0.05, 0.35))
+	_grow_bloom(material, at, spots, widths, opens)
+	return material
+
+
+func _grow_bloom(material: ShaderMaterial, at: Vector3, spots: Array[Vector3], widths: Array[float], opens: Array[float]) -> void:
+	var began := _time
+	var warned := 1  # the ring of the roar itself is out already
+	var opened := 1
+	var order := range(1, spots.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return opens[a] < opens[b])
+	var last := opens[order[-1]] + 0.4 if not order.is_empty() else opens[0]
+	while _time < last:
+		var now := PackedVector3Array()
+		now.resize(BLOOMS)
+		now[0] = Vector3(0, 0, widths[0] * smoothstep(began, opens[0], _time))
+		for i in range(1, spots.size()):
+			var grown := clampf((_time - opens[i]) / 0.38, 0.0, 1.0)
+			now[i] = Vector3(spots[i].x, spots[i].z, widths[i] * (1.0 - pow(1.0 - grown, 3.0)))
+		material.set_shader_parameter(&"blooms", now)
+		while warned <= order.size() and _time > opens[order[warned - 1]] - 0.55:
+			_warn_ring(at + spots[order[warned - 1]], widths[order[warned - 1]], 0.55)
+			warned += 1
+		while opened <= order.size() and _time > opens[order[opened - 1]]:
+			var i: int = order[opened - 1]
+			Fx.rocks(_stage, at + spots[i], int(widths[i] * 2.0), widths[i], 0.22, 0.0)
+			_add_fire(at + spots[i], widths[i] * 0.85, opens[0] + 2.1 - _time, 5)
+			opened += 1
+		if not await _wait(0.001):
+			return
 
 
 func _breath() -> bool:
@@ -646,6 +923,10 @@ func _air_laser() -> bool:
 
 ## Flies off to have room, then comes down along a line through the commander and skims on far past them.
 func _dive() -> bool:
+	_hangs = false
+	# Long enough for a stone loosed this very moment to be seen.
+	if not await _wait(0.05) or not await _until(_stone_lands):
+		return false
 	var way := _dive_way()
 	if way == Vector3.ZERO:
 		return await _air_laser()
@@ -723,9 +1004,9 @@ func _open_line(start: Vector3, way: Vector3) -> bool:
 	return Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a, b]), PackedVector2Array(WRECK)).is_empty()
 
 
-# ---------------------------------------------------------------- the field in phase 2
+# ---------------------------------------------------------------- the field
 
-## Keeps the two throwers in stones and the ground busy.
+## Keeps the two throwers in stones all through the fight, and the ground busy in phase 2.
 func _tend_field(delta: float) -> void:
 	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
 		if engine.stage != Catapult.Stage.BROKEN:
@@ -734,7 +1015,7 @@ func _tend_field(delta: float) -> void:
 		_spent[engine] = _spent.get(engine, 0.0) + delta
 		if _spent[engine] > MEND_AFTER:
 			engine._mend()
-	if not body.flying:
+	if phase != 2 or not body.flying:
 		return
 	_helpers = _helpers.filter(func(unit: Variant) -> bool: return is_instance_valid(unit) and not unit.is_dead)
 	_helpers_at -= delta
@@ -746,11 +1027,47 @@ func _tend_field(delta: float) -> void:
 		unit.position = START + Vector3(4.0, 0.05, -5.0 if i == 0 else 5.0)
 		unit.chase_commander_only = true
 		add_child(unit)
-		unit.apply_wave_scale(1.5, 1.0, 1.0, 5)
+		waves.apply_wave_scale_to(unit, DragonBody.WAVE)
 		unit.spawn_grace = false
 		unit.is_in_spawn_zone = false
 		_helpers.append(unit)
 	Enemy.invalidate_node_cache()
+
+
+## Lays the aim of the thrower the commander holds on the dragon, when they point at it.
+func _physics_process(_delta: float) -> void:
+	_lock.visible = false
+	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
+		if engine.stones < _loads.get(engine, 0):
+			_stone_lands = _time + Catapult.SWING + engine.flight_to(engine.aim).x + 0.1
+		_loads[engine] = engine.stones
+		if phase != 2 or not engine.manned or not body.flying or body.untouchable or not _hangs or not _points_at_it(engine):
+			continue
+		engine.aim = _bone("chest") * Vector3(0, 1, 0) + body.position * Vector3(1, 0, 1) + Vector3.DOWN * 0.4
+		engine._draw_preview()
+		_lock.visible = true
+		_lock.global_position = _bone("head") + Vector3.UP * 1.6
+		_lock.modulate = Catapult.AIM_COLOUR if engine._reload <= 0.0 else Catapult.RELOAD_COLOUR
+
+
+## Whether the cursor, or the middle of the screen in the third-person view, is on it or on the ground under it.
+func _points_at_it(engine: Catapult) -> bool:
+	var under := body.position * Vector3(1, 0, 1)
+	var far := under.distance_to(engine.global_position * Vector3(1, 0, 1))
+	if far < Catapult.MIN_RANGE or far > Catapult.MAX_RANGE:
+		return false
+	if (engine.aim * Vector3(1, 0, 1)).distance_to(under) < Catapult.OUR_BLAST:
+		return true
+	var view := get_viewport()
+	var camera := view.get_camera_3d()
+	var screen := view.get_visible_rect()
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	var at := screen.get_center() if rig != null and rig.is_third_person() else view.get_mouse_position()
+	for bone: String in ["head", "chest", "hips"]:
+		var spot := _bone(bone)
+		if not camera.is_position_behind(spot) and camera.unproject_position(spot).distance_to(at) < screen.size.y * LOCK:
+			return true
+	return false
 
 
 func _mend() -> void:
