@@ -1,7 +1,7 @@
 class_name FoxFireSkill
 extends TimedSkill
-## Fox Fire: ORB_COUNT fire orbs. After ORBIT_TIME (the cast) they leave one by one, LAUNCH_GAP seconds
-## apart, each at one of the nearest enemies within range of the caster (the spare orbs go for enemies
+## Fox Fire: ORB_COUNT fire orbs. It is an instant skill (SkillData.instant): the first orb leaves at the press and
+## the others one by one, LAUNCH_GAP seconds apart, each at one of the nearest enemies within range of the caster (the spare orbs go for enemies
 ## already picked, nearest first). An orb flies at ORB_SPEED and, every CHECK_INTERVAL seconds, not every
 ## frame, looks at its target: while the target is farther than LOCK_DISTANCE it turns to face it; once
 ## it is within LOCK_DISTANCE, or has already passed it, or the target is gone, it stops turning and
@@ -12,7 +12,6 @@ extends TimedSkill
 ## caster and goes at the first enemy that comes in range, looking every WAIT_CHECK seconds; after
 ## WAIT_TIME seconds without one it is gone.
 
-const ORBIT_TIME := 0.5
 const LAUNCH_GAP := 0.3
 const ORB_COUNT := 4
 const ORB_SPEED := 8.0
@@ -26,7 +25,7 @@ const MAX_HOMING_TIME := 2.0
 const WAIT_TIME := 5.0
 const WAIT_CHECK := 0.1
 ## Seconds the last orb leaves after the cast starts, when there are enemies in range.
-const LAST_LAUNCH := ORBIT_TIME + LAUNCH_GAP * (ORB_COUNT - 1)
+const LAST_LAUNCH := LAUNCH_GAP * (ORB_COUNT - 1)
 
 ## An orb touched an enemy: which orb (0 to ORB_COUNT - 1) and where the enemy stood.
 signal orb_hit(index: int, point: Vector3)
@@ -86,7 +85,7 @@ func orb_positions() -> Array[Vector3]:
 
 
 func _advance(from: float, to: float) -> bool:
-	while _launched < ORB_COUNT and to >= ORBIT_TIME + LAUNCH_GAP * _launched:
+	while _launched < ORB_COUNT and to >= LAUNCH_GAP * _launched:
 		_launch(to)
 	_serve_waiting(to)
 	var delta := to - from

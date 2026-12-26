@@ -1165,3 +1165,12 @@ Lượt rút không có boss nào ở wave 6-10 thì rút lại chỗ đặt bos
 | Hồi chiêu gọi quái | `data/bosses/necromancer_boss.tres`, `summon_cooldown` | 60 giây | 30 giây |
 
 Mỗi lần gọi vẫn tối đa 4 con và không quá 8 con sống cùng lúc.
+
+## 2026-12-26: Hồ Hỏa ra ngay khi bấm
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thời gian thi triển | `data/skills/fox_fire.tres`, `instant` | Chỉ huy đứng yên 0.5 giây | bấm là ra, vẫn chạy và chém được |
+| Quả cầu đầu bay đi | `systems/skill/fox_fire_skill.gd` | sau 0.5 giây | ngay lập tức |
+
+Bốn quả vẫn bay cách nhau 0.3 giây, sát thương và hồi chiêu không đổi.
