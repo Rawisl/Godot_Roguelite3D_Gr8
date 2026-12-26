@@ -6,17 +6,14 @@ extends PassiveEffect
 ## they deal `damage_small`, `damage_middle` and `damage_big` percent of the skill base damage. An enemy within `range`
 ## that casts or draws a long shot is hunted by every blade there is, with no swing: the first to hit cuts the cast
 ## short, the others only hurt. With more casters than one they get a blade each first.
-## Looks: a blade leaves its place in the fan, tips over into its flight and goes on through who it hits (PassiveProps).
+## Looks: a blade tips over in its place in the fan until it points at its target, flies there and sinks in (PassiveProps).
 
-const TRAIL := preload("res://art/materials/passive_trail_spell.tres")
 const DAMAGE_KEYS: Array[StringName] = [&"damage_small", &"damage_middle", &"damage_big"]
 ## Flying speed and size (a share of `width`) of the small, the middle and the big blade.
-const SPEEDS: Array[float] = [24.0, 21.0, 17.0]
+const SPEEDS: Array[float] = [18.0, 16.0, 14.0]
 const SIZES: Array[float] = [0.7, 1.0, 1.6]
-## Metres of the swords in flight, and the width and the seconds of the trail behind them.
+## Metres of the swords in flight.
 const LENGTHS: Array[float] = [1.4, 1.85, 2.6]
-const TRAIL_WIDTHS: Array[float] = [0.45, 0.65, 1.05]
-const TRAIL_LIFE := 0.32
 const LOOK_INTERVAL := 0.1
 
 ## Which blades are there: small, middle, big.
@@ -128,9 +125,9 @@ func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> Pass
 	bolt.struck.connect(_on_struck.bind(bolt, size))
 	var look := fx()
 	if look != null:
-		var sword := look.props.fly_sword(size, bolt, LENGTHS[size])
-		PassiveRibbon.follow(who.get_parent(), sword, TRAIL, TRAIL_WIDTHS[size], TRAIL_LIFE)
-		look.spell_launch(sword.global_position, bolt.dir, size)
+		var from := look.props.fly_sword(size, bolt, LENGTHS[size])
+		bolt.delay = look.props.launch_time
+		look.spell_launch(from, bolt.dir, size)
 	return bolt
 
 

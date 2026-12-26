@@ -319,13 +319,20 @@ func test_spirit_fox() -> void:
 	fox._physics_process(1.4)
 	assert_true(fox._hunts.is_empty(), "they wait for their hunt")
 	fox._physics_process(0.11)
-	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and fox.wait == 1.5, "after 1.5 s one of them goes, the others stay")
+	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and fox.wait == 0.5, "after 1.5 s one of them goes, the others stay")
 	assert_true(fox.pick_prey() == near, "the next one looks for somebody else")
-	fox._physics_process(1.0)
+	fox._tick_hunts(1.0)
 	assert_true(archer.health.hp < 1000 and archer.stagger_timer <= 0.0 and archer.stun_immunity_timer <= 0.0, "the bite hurts and does not stun")
 	assert_true(near.health.hp == 1000 and beyond.health.hp == 1000, "nobody else is bitten")
+	assert_true(fox._rests[0] == 1.5 and fox._rests[1] == 0.0, "the one that went rests 1.5 s, the next is ready")
+	fox._physics_process(0.4)
+	assert_true(fox._hunts.is_empty(), "with 0.5 s between two of them")
+	fox._physics_process(0.11)
+	assert_true(fox._hunts.size() == 1 and fox._hunts[0].fox == fox._foxes[1], "then the second goes")
+	fox._hunts.clear()
+	var rest := fox._rests[0]
 	fox.on_enemy_killed(Vector3.ZERO)
-	assert_true(fox.wait == 0.0, "a kill brings the next hunt a second closer")
+	assert_true(is_equal_approx(fox._rests[0], maxf(0.0, rest - 1.0)), "a kill takes a second off their rest")
 	var runs: Array[SpiritFox] = []
 	for i in 3:
 		fox.hunt(near)
@@ -562,6 +569,8 @@ func test_riposte() -> void:
 	var after := grunt.health.hp
 	parry.on_swing_started(_swing(-1.0))
 	assert_true(not parry.on_blow(_blow(grunt)) and grunt.health.hp == after, "then it rests")
+	assert_true(commander.has_iframe() and is_equal_approx(commander._iframe_left, 0.2), "and nothing hurts the commander for 0.2 s")
+	commander._iframe_left = 0.0
 	parry._physics_process(2.1)
 	parry.on_dodged(_blow(grunt))
 	assert_true(grunt.health.hp < after, "a dodge through a blow answers too")
@@ -621,19 +630,23 @@ func test_parried_blow_brings_nothing() -> void:
 	parry.on_swing_started(_swing(-1.0))
 	assert_true(not spider.strike_hero(spider.global_position, 3.0, 1.0, 0.0) and parry.parry_count == 1, "a parried one is a miss, so it slows nobody")
 	parry._physics_process(2.1)
+	commander._iframe_left = 0.0
 	parry.on_swing_started(_swing(-1.0))
 	assert_true(not SkillEnemy.hurt_commander(commander, 5, Enums.DamageType.PHYSICAL, spider, 0.0, Vector3.FORWARD) and parry.parry_count == 2,
 			"the same for a cone or a strip")
 	parry._physics_process(2.1)
+	commander._iframe_left = 0.0
 	parry.on_swing_started(_swing(-1.0))
 	assert_true(not bulwark._apply_combo_hit(commander, 5, 0.0) and parry.parry_count == 3, "and for the Bulwark's swings")
 
 	parry._physics_process(2.1)
+	commander._iframe_left = 0.0
 	parry.on_swing_started(_swing(-1.0))
 	bulwark.data = bulwark.data.duplicate()
 	(bulwark.data as BossData).stomp_stun_duration = 1.5
 	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
 	assert_true(parry.parry_count == 4 and commander.status.strength(StatusComponent.STUN) <= 0.0, "a parried stomp stuns nobody")
+	commander._iframe_left = 0.0
 	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
 	assert_true(commander.status.strength(StatusComponent.STUN) > 0.0, "one that lands does")
 	commander.status.remove(StatusComponent.STUN)
@@ -642,10 +655,12 @@ func test_parried_blow_brings_nothing() -> void:
 	await _frames(2)
 	for slows: Callable in [_tide_of.bind(priest), _tail_of.bind(centipede)]:
 		parry._physics_process(2.1)
+		commander._iframe_left = 0.0
 		parry.on_swing_started(_swing(-1.0))
 		var parried := parry.parry_count
 		slows.call()
 		assert_true(parry.parry_count == parried + 1 and commander.status.strength(StatusComponent.SLOW) <= 0.0, "a parried tide or tail slows nobody")
+		commander._iframe_left = 0.0
 		slows.call()
 		assert_true(commander.status.strength(StatusComponent.SLOW) > 0.0, "one that lands does")
 		commander.status.remove(StatusComponent.SLOW)
@@ -655,12 +670,14 @@ func test_parried_blow_brings_nothing() -> void:
 	var jailer := _unit("res://levels/cave/enemies/units/cave_jailer.tscn", Vector3(0, 0, 4))
 	await _frames(2)
 	parry._physics_process(2.1)
+	commander._iframe_left = 0.0
 	parry.on_swing_started(_swing(-1.0))
 	jailer.set(&"_aim", Vector3.FORWARD)
 	jailer.call(&"_hook")
 	assert_true(parry.parry_count == parried_before and bool(jailer.get(&"_caught")), "the Jailer's chain is thrown: it cannot be parried and drags")
 	assert_true(jailer.get(&"_thrown") == false, "its other blows are struck by hand")
 	parry._physics_process(2.1)
+	commander._iframe_left = 0.0
 	parry.on_swing_started(_swing(-1.0))
 	jailer.call(&"_strike_hero", jailer.global_position, 6.0, 1.0, 0.0)
 	assert_true(parry.parry_count == parried_before + 1 and bool(jailer.get(&"was_parried")), "those are parried, and it knows")
@@ -753,6 +770,11 @@ func test_riposte_on_commander() -> void:
 	parry.on_swing_started(_swing(-1.0))
 	commander.take_damage(_blow(grunt))
 	assert_true(commander.health.hp == full and parry.parry_count == 1, "a parried blow takes no HP")
+	commander.take_damage(_blow(grunt))
+	assert_true(commander.health.hp == full, "nor does the next one within 0.2 s")
+	commander._iframe_left = 0.0
+	commander.take_damage(_blow(grunt))
+	assert_true(commander.health.hp < full, "after that they hurt again")
 	await _clear([commander, grunt])
 
 
@@ -878,14 +900,14 @@ func test_resonance_echo() -> void:
 	var once := 1000 - first.health.hp
 	assert_true(once > 0 and second.health.hp == 1000 - once and third.health.hp == 1000, "the burst itself reaches two of the three")
 	resonance._physics_process(0.2)
-	assert_true(first.health.hp == 1000 - once * 3 and second.health.hp == 1000 - once * 3 and third.health.hp == 1000 - once,
-			"each of them bursts once more where it stands, which reaches the third")
+	assert_true(third.health.hp == 1000 - once, "each of them bursts once more where it stands, which reaches the third")
+	assert_true(first.health.hp == 1000 - once and second.health.hp == 1000 - once, "and hurts nobody the swing has already hurt")
 	resonance._physics_process(0.2)
-	assert_true(third.health.hp == 1000 - once * 2 and second.health.hp == 1000 - once * 4, "and that one bursts in its turn")
 	resonance._physics_process(0.2)
-	assert_true(resonance._echoes.is_empty() and third.health.hp == 1000 - once * 2, "then it is over")
+	assert_true(resonance._echoes.is_empty() and [first, second, third].all(func(foe: Enemy) -> bool: return foe.health.hp == 1000 - once),
+			"one swing hurts each of them once, however far it spreads")
 	resonance.burst_at(first.global_position, Vector3.BACK)
-	assert_true(resonance._echoes.is_empty(), "within 3 s nobody bursts again")
+	assert_true(resonance._echoes.is_empty() and first.health.hp == 1000 - once * 2, "the next swing hurts again; within 3 s nobody bursts again")
 	resonance._physics_process(3.1)
 	resonance.burst_at(first.global_position, Vector3.BACK)
 	assert_true(resonance._echoes.size() == 2, "after that they do")

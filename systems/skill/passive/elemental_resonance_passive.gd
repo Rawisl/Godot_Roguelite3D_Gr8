@@ -4,7 +4,8 @@ extends PassiveEffect
 ## skill cast the magic one; with both full the commander resonates for `duration` seconds, then rests `rest`. While
 ## it lasts every plain swing bursts for `burst_damage` percent of the skill base damage within `radius`: round the first
 ## enemy it hits, or, when it hits nobody, at the end of its reach. Every enemy caught in a burst bursts once more where it
-## stood, at most once every `echo_gap` seconds each; those bursts spread the same way. Meanwhile
+## stood, at most once every `echo_gap` seconds each; those bursts spread the same way. They only
+## carry the blow further: whoever one swing has already hurt takes nothing more from the bursts it set off. Meanwhile
 ## no slow, stun, cooldown drain or weapon wear takes hold: each one kept off bursts at whoever did it and adds `extend`
 ## seconds, up to `most_time` in all (at most one answer every `block_gap` seconds). An ill effect that comes while the
 ## orbs are not full is kept off and starts the resonance at once, unless it rests.
@@ -28,7 +29,7 @@ var _reach := 2.0
 var _swing_hit := false
 ## Seconds before an enemy (instance id) may burst again.
 var _echo_rest: Dictionary[int, float] = {}
-## Bursts still to come: {at, left}.
+## Bursts still to come: {at, left, struck (instance ids the same swing has hurt, shared by all its bursts)}.
 var _echoes: Array[Dictionary] = []
 
 
@@ -127,25 +128,28 @@ func _answer(from: Node3D) -> void:
 
 ## A burst at centre. Returns the enemies hit.
 func burst_at(centre: Vector3, direction: Vector3) -> Array[Node3D]:
-	var hit := _strike(centre, direction)
+	var hit := _strike(centre, direction, {})
 	if fx() != null:
 		fx().resonance_burst(centre, value(&"radius"), hit)
 	EventBus.sfx_requested.emit(&"enemy_explode", centre, -1)
 	return hit
 
 
-## The hit of a burst, without its look; each enemy caught that may burst again will.
-func _strike(centre: Vector3, direction: Vector3) -> Array[Node3D]:
+## The hit of a burst, without its look, on those not in struck yet; each enemy caught that may burst again will.
+func _strike(centre: Vector3, direction: Vector3, struck: Dictionary[int, bool]) -> Array[Node3D]:
 	if caster() == null:
 		return []
 	var info := skill_hit_info(value(&"burst_damage"), Enums.DamageType.MAGIC, direction)
 	info.is_area = true
-	var hit := hit_circle(centre, value(&"radius"), info)
+	var hit := hit_circle(centre, value(&"radius"), info, struck)
+	for enemy in hit:
+		if is_instance_valid(enemy):
+			struck[enemy.get_instance_id()] = true
 	for enemy in hit:
 		if not is_instance_valid(enemy) or _echo_rest.has(enemy.get_instance_id()):
 			continue
 		_echo_rest[enemy.get_instance_id()] = value(&"echo_gap")
-		_echoes.append({"at": enemy.global_position, "left": ECHO_WAIT})
+		_echoes.append({"at": enemy.global_position, "left": ECHO_WAIT, "struck": struck})
 	return hit
 
 
@@ -155,19 +159,20 @@ func _tick_echoes(delta: float) -> void:
 		_echo_rest[key] -= delta
 		if _echo_rest[key] <= 0.0:
 			_echo_rest.erase(key)
-	var due: Array[Vector3] = []
+	var due: Array[Dictionary] = []
 	for echo in _echoes:
 		echo.left = float(echo.left) - delta
 	# The oldest stand first.
 	while due.size() < ECHOES_PER_TICK and not _echoes.is_empty() and float(_echoes[0].left) <= 0.0:
-		due.append(_echoes.pop_front().at)
-	for at in due:
-		_strike(at, Vector3.ZERO)
+		due.append(_echoes.pop_front())
+	for echo in due:
+		var at: Vector3 = echo.at
+		_strike(at, Vector3.ZERO, echo.struck)
 		if fx() != null:
 			fx().resonance_echo(at, value(&"radius"))
 	# Many at once are one sound.
 	if not due.is_empty():
-		EventBus.sfx_requested.emit(&"enemy_explode", due[0], -1)
+		EventBus.sfx_requested.emit(&"enemy_explode", due[0].at, -1)
 
 
 func on_commander_died() -> void:

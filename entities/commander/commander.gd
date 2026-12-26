@@ -301,6 +301,8 @@ var _battle_cry_zone: BattleCryZone
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
 ## share of incoming damage it still takes; no knockback meanwhile.
 var _skill_guard_left: float = 0.0
+## Game seconds left of grant_iframe.
+var _iframe_left: float = 0.0
 var _skill_guard_taken: float = 1.0
 ## Seconds the spinning loop keeps playing for a skill that spins on (Blade Tempest).
 var _spin_loop_left: float = 0.0
@@ -613,9 +615,15 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## True while a dodge, a skill with iframes or a leaping last blow is running: nothing but TRUE damage lands.
+## True while a dodge, a skill with iframes, a leaping last blow or a granted moment (grant_iframe) is running: nothing but
+## TRUE damage lands.
 func has_iframe() -> bool:
-	return is_dodging or _cast_iframe or _is_leaping()
+	return is_dodging or _cast_iframe or _iframe_left > 0.0 or _is_leaping()
+
+
+## Nothing but TRUE damage lands for seconds of game time (a parry). A longer one still running stays.
+func grant_iframe(seconds: float) -> void:
+	_iframe_left = maxf(_iframe_left, seconds)
 
 
 ## A last blow whose clip leaps (take_off) is still on its way to the ground.
@@ -969,6 +977,7 @@ func _physics_in_town(camera: Camera3D, delta: float) -> void:
 
 
 func _update_cooldowns_and_timers(delta: float) -> void:
+	_iframe_left = maxf(0.0, _iframe_left - delta)
 	if _skill_guard_left > 0.0:
 		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
 	if _ward_left > 0:

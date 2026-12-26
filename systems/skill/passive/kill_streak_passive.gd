@@ -1,11 +1,11 @@
 class_name KillStreakPassive
 extends PassiveEffect
-## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run beside the commander, and every
-## `hunt_time` game seconds the next of them pounces on an enemy within `range` and bites for `bite_damage` percent of a
-## sword hit. Units that shoot, hide or sit up high go first: it pulls a bat off its tower and a stalker off its
-## pillar, and shows a hidden assassin. It stuns nobody. Each kill of the commander brings the next hunt `kill_cut`
-## seconds closer.
-## Looks: SpiritFox, the one whose turn it is grows brighter as the hunt comes near.
+## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run beside the commander. Each may
+## pounce on an enemy within `range` every `fox_rest` game seconds, one after the other with `hunt_time` between two of
+## them, and bites for `bite_damage` percent of a sword hit. Units that shoot, hide or sit up high go first: it pulls a bat off its tower and a stalker off its
+## pillar, and shows a hidden assassin. It stuns nobody. Each kill of the commander takes `kill_cut`
+## seconds off the rest of every fox.
+## Looks: SpiritFox, each grows brighter as its own hunt comes near. It shows no steps on the HUD.
 
 ## Metres a unit is dragged from where it held on, and the seconds that takes.
 const DRAG := 3.0
@@ -13,7 +13,10 @@ const DRAG_TIME := 0.35
 ## Where each fox runs, seen from the commander: at its right, at its left, behind it.
 const PLACES: Array[Vector3] = [Vector3(1.35, 0.0, 0.25), Vector3(-1.35, 0.0, 0.25), Vector3(0.0, 0.0, 1.6)]
 
+## Game seconds before another fox may go.
 var wait := 0.0
+## Game seconds each fox still rests.
+var _rests: Array[float] = []
 var _foxes: Array[SpiritFox] = []
 ## Whose turn it is.
 var _next := 0
@@ -25,18 +28,20 @@ func on_level_changed() -> void:
 	var who := caster()
 	if not _foxes.is_empty() or who == null or who.get_parent() == null:
 		return
-	wait = value(&"hunt_time")
 	for i in int(value(&"foxes")):
 		var fox := SpiritFox.new()
 		fox.master = who
 		fox.side_offset = PLACES[i % PLACES.size()]
 		fox.step_ahead(i)
 		_foxes.append(fox)
+		# The first round comes in turn too.
+		_rests.append(value(&"fox_rest"))
 		add_child(fox)
 
 
 func on_enemy_killed(_world_pos: Vector3) -> void:
-	wait = maxf(0.0, wait - value(&"kill_cut"))
+	for i in _rests.size():
+		_rests[i] = maxf(0.0, _rests[i] - value(&"kill_cut"))
 
 
 func on_commander_died() -> void:
@@ -48,6 +53,7 @@ func on_removed() -> void:
 	for fox in _foxes:
 		fox.queue_free()
 	_foxes.clear()
+	_rests.clear()
 	_hunts.clear()
 
 
@@ -80,6 +86,7 @@ static func is_hard_to_reach(enemy: Enemy) -> bool:
 func hunt(prey: Enemy) -> void:
 	wait = value(&"hunt_time")
 	var fox := _foxes[_next]
+	_rests[_next] = value(&"fox_rest")
 	_next = (_next + 1) % _foxes.size()
 	_hunts.append({"fox": fox, "prey": prey, "left": fox.pounce(prey)})
 	EventBus.sfx_requested.emit(&"assassin_dash", caster().global_position, -1)
@@ -105,12 +112,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick_hunts(delta)
 	wait = maxf(0.0, wait - delta)
-	var share := 1.0 - wait / maxf(value(&"hunt_time"), 0.001)
 	for i in _foxes.size():
-		_foxes[i].charge = share if i == _next else 0.0
-	if fx() != null:
-		fx().tell_steps(data.id, _foxes.size() - _hunts.size(), _foxes.size(), -1.0, fx().streak_color)
-	if wait > 0.0 or _is_out(_foxes[_next]):
+		_rests[i] = maxf(0.0, _rests[i] - delta)
+		_foxes[i].charge = 1.0 - _rests[i] / maxf(value(&"fox_rest"), 0.001)
+	if wait > 0.0 or _rests[_next] > 0.0 or _is_out(_foxes[_next]):
 		return
 	var prey := pick_prey()
 	if prey != null:

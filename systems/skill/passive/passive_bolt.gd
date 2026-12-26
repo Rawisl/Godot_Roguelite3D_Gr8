@@ -18,6 +18,8 @@ var target: Node3D
 ## It flies past everybody but its target.
 var only_target := false
 var speed := 18.0
+## Game seconds it hangs where it was sent before it flies and can hit.
+var delay := 0.0
 var distance := 8.0
 var radius := 0.6
 var hits := 1
@@ -71,6 +73,9 @@ func tick(delta: float) -> void:
 		if not to.is_zero_approx():
 			dir = to.normalized()
 			_face()
+	if delay > 0.0:
+		delay -= delta
+		return
 	var step := minf(speed * delta, distance - _flown)
 	global_position += dir * step
 	_flown += step

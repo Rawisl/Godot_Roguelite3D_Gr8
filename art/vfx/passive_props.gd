@@ -31,11 +31,11 @@ const BREAK_TIME := 0.3
 @export var fan_height := 1.25
 @export var fan_step_deg := 36.0
 @export var fan_lengths: Array[float] = [1.25, 1.65, 2.3]
-## Seconds a sword of the fan takes to tip over into its flight, the seconds it flies on after its hit, and the metres
-## between it and each of the fading copies behind it.
-@export var launch_time := 0.12
-@export var fly_on_time := 0.2
-@export var ghost_gap := 0.55
+## Seconds a sword of the fan takes to tip over towards its target before it goes, to come down onto its line of flight, and
+## to break up in what it struck.
+@export var launch_time := 0.16
+@export var join_time := 0.12
+@export var sink_time := 0.18
 @export var orb_size := 0.24
 @export var halo_radius := 0.95
 @export var sword_length := 1.8
@@ -55,7 +55,7 @@ var _orbs_card: StringName
 var _fan_sizes: Array[float] = [0.0, 0.0, 0.0]
 var _fan_lit: Array[bool] = [false, false, false]
 var _fan_places: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF]
-## Swords in flight: {node (its place, for the trail), bolt (untyped: freed at its hit), away (from the bolt to where it
+## Swords in flight: {bolt (untyped: freed at its hit), away (from the bolt to where it
 ## left), dir, speed, length, age, past (seconds since the bolt was gone, -1 before)}.
 var _flights: Array[Dictionary] = []
 var _flight_batch: PassiveBatch
@@ -121,19 +121,16 @@ func fan(card: StringName, there: Array[bool]) -> void:
 	_fan_lit = there.duplicate()
 
 
-## The size-th sword of the fan flies with bolt, length metres long. Returns the node at its middle.
-func fly_sword(size: int, bolt: PassiveBolt, length: float) -> Node3D:
+## The size-th sword of the fan flies with bolt, length metres long. Returns where it leaves from.
+func fly_sword(size: int, bolt: PassiveBolt, length: float) -> Vector3:
 	if _flight_batch == null:
 		_flight_batch = PassiveBatch.make(self, PassiveShapes.sword(), MAGIC)
 	var from := _fan_places[size]
 	if not from.is_finite():
 		from = caster.global_position + Vector3.UP * fan_height
-	var node := Node3D.new()
-	add_child(node)
-	node.global_position = from
-	_flights.append({"node": node, "bolt": bolt, "away": from - bolt.global_position, "at": bolt.global_position, "dir": bolt.dir,
+	_flights.append({"bolt": bolt, "away": from - bolt.global_position, "at": bolt.global_position, "dir": bolt.dir,
 			"speed": bolt.speed, "length": length, "age": 0.0, "past": -1.0})
-	return node
+	return from
 
 
 func _draw_flights(delta: float) -> void:
@@ -148,28 +145,24 @@ func _draw_flights(delta: float) -> void:
 			flight.at = bolt.global_position
 			flight.dir = bolt.dir
 		else:
+			# It struck: it sinks in a little and breaks up.
 			flight.past = maxf(float(flight.past), 0.0) + delta
-			flight.at += (flight.dir as Vector3) * float(flight.speed) * delta
-		var gone := clampf(float(flight.past) / maxf(fly_on_time, 0.01), 0.0, 1.0)
+			flight.at += (flight.dir as Vector3) * float(flight.speed) * 0.2 * delta
+		var gone := clampf(float(flight.past) / maxf(sink_time, 0.01), 0.0, 1.0)
 		if gone >= 1.0:
-			(flight.node as Node3D).queue_free()
 			_flights.remove_at(i)
 			continue
-		var tipped := 1.0 - pow(1.0 - clampf(float(flight.age) / maxf(launch_time, 0.01), 0.0, 1.0), 3.0)
+		var age := float(flight.age)
+		var tipped := smoothstep(0.0, 1.0, age / maxf(launch_time, 0.01))
+		var joined := smoothstep(0.0, 1.0, (age - launch_time) / maxf(join_time, 0.01))
 		var dir: Vector3 = flight.dir
 		var length: float = flight.length
-		var middle: Vector3 = flight.at + (flight.away as Vector3) * (1.0 - tipped)
-		# From standing in the fan to lying along its flight, turning once on itself.
+		# From standing in the fan to lying along its flight; it draws back a little before it goes.
 		var flat := Basis(dir.cross(Vector3.UP).normalized(), dir, Vector3.UP)
-		var pose := Basis(Quaternion(Basis(flat.x, Vector3.UP, -dir)).slerp(Quaternion(flat), tipped)) \
-				* Basis(Vector3.UP, TAU * minf(float(flight.age) * 3.0, 1.0))
-		(flight.node as Node3D).global_position = middle
-		for ghost in 3:
-			var behind := middle - dir * ghost_gap * ghost * tipped
-			if ghost > 0 and tipped < 0.5:
-				break
-			_flight_batch.add(Transform3D(pose.scaled_local(Vector3.ONE * length * (1.0 - 0.12 * ghost)), behind - pose.y * length * 0.5),
-					Color(maxf(gone, 0.32 * ghost), 0.23 * i, 0.0, 0.0))
+		var pose := Basis(Quaternion(Basis(flat.x, Vector3.UP, -dir)).slerp(Quaternion(flat), tipped))
+		var middle: Vector3 = flight.at + (flight.away as Vector3) * (1.0 - joined) - dir * 0.35 * tipped * (1.0 - joined)
+		_flight_batch.add(Transform3D(pose.scaled_local(Vector3.ONE * length), middle - pose.y * length * 0.5),
+				Color(gone, 0.23 * i, 0.0, 0.0))
 	_flight_batch.finish()
 	if _flights.is_empty():
 		_flight_batch.queue_free()
