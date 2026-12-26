@@ -969,3 +969,24 @@ Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Skill của quân thường dễ né hơn, wave boss ít quân cùng lúc
+
+### Lý do
+- Góp ý chơi thử: cú lướt của Sát thủ và cú húc, chém quạt của Kỵ binh quá rộng; quân dùng skill quá dày; quân đi cùng boss quá đông.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bề rộng cú lướt của Sát thủ | `data/enemies/skills/assassin.tres`, `dash_width` | 3.2 m | 2.2 m |
+| Bề rộng đường húc của Kỵ binh | `data/enemies/skills/rider.tres`, `charge_width` | 3.1 m | 2.6 m |
+| Góc chém quạt của Kỵ binh | như trên, `slash_arc_deg` | 170° | 140° |
+| Tầm chém quạt của Kỵ binh | như trên, `slash_reach` | 4.8 m | 3.8 m |
+| Tỉ lệ dùng skill lên Chỉ huy | `autoload/game_config.gd`, `enemy_skill_chance` (mới) | luôn dùng | 70% |
+| Giây chờ trước khi xét lại nếu không dùng | như trên, `enemy_skill_scan_interval` (mới) | | 2 |
+| Quân đi cùng boss còn sống cùng lúc | như trên, `boss_escort_max_alive` | 8 | 3 |
+
+Tinh anh vẫn to gấp 1.3 lần. Tỉ lệ 70% áp cho mười loại quân thường khi đánh Chỉ huy; khiên của Hiệp sĩ, cú nhảy vào công trình của Lính cảm tử, quái riêng của Vực Băng và boss không đổi.
+
+### Số liệu
+- Chưa chạy bot sau đổi. `model.py` tính độ khó wave boss theo nhịp 8 giây một tốp, chưa tính giới hạn 3 con, nên wave boss thật dễ hơn số của bảng.

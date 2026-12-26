@@ -282,6 +282,9 @@ func test_taken_unit_keeps_the_pause_between_groups() -> void:
 	EventBus.next_wave_requested.emit()
 	_run_spawner(2.0)
 	_end_intro()
+	# With the first group dead the second one comes out.
+	_run_spawner(2.0)
+	_kill(_escorts())
 	for i in 200:
 		if not _wm._spawn_group_starts[0] and _wm._spawn_group_starts[1]:
 			break

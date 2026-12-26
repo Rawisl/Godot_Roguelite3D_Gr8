@@ -3,7 +3,6 @@ extends EnemySkillData
 
 ## A scythe thrown straight out and back.
 
-@export var min_range: float = 0.0
 @export var windup: float = 0.0
 ## It turns this far behind where the commander stood.
 @export var overshoot: float = 0.0

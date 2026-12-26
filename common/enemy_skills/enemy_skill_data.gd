@@ -11,3 +11,5 @@ extends Resource
 @export var cooldown: float = 0.0
 ## The skill starts with the commander no further than this.
 @export var cast_range: float = 0.0
+## And no nearer than this: closer, the unit fights with its blade.
+@export var min_range: float = 0.0
