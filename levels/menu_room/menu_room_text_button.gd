@@ -16,8 +16,8 @@ const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## Radius of the dot in pixels, and the seconds one blink and ring take.
 @export var badge_radius := 13.0
 @export var badge_period := 1.3
-## Where the middle of the dot sits, from the middle of the right edge of the row, in pixels.
-@export var badge_offset := Vector2(-4.0, -10.0)
+## Where the middle of the dot sits, from the end of the caption, in pixels.
+@export var badge_offset := Vector2(20.0, -8.0)
 @export_group("")
 
 ## A red dot with a white "!" beside the caption, blinking, with a ring that rises off it, for a row that
@@ -35,6 +35,9 @@ var _dimmed := false
 var _base_y: float
 var _camera: Camera3D
 var _half_width: float
+## Half the length of the caption itself, and where it ends on the screen, from the corner of the row.
+var _half_caption: float
+var _caption_end := Vector2.ZERO
 var _selected := false
 var _caption := Label3D.new()
 var _motion: Tween
@@ -58,6 +61,7 @@ func bind_to_plane(plane: Node3D, camera: Camera3D, row_height: float) -> void:
 	# Project each row's padded corners with the same camera that draws the lettering.
 	var advance := _caption.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _caption.font_size).x
 	_half_width = maxf(advance * _caption.pixel_size * 0.6 + 0.045, 0.16)
+	_half_caption = advance * _caption.pixel_size * 0.5
 	set_row_offset(0.0)
 	mouse_entered.connect(_hover)
 	mouse_exited.connect(_refresh)
@@ -77,7 +81,7 @@ func _draw() -> void:
 	if not badge:
 		return
 	var phase := fposmod(TimeManager.real_time / badge_period, 1.0)
-	var centre := Vector2(size.x, size.y * 0.5) + badge_offset
+	var centre := _caption_end + badge_offset
 	var blink := 0.75 + 0.25 * cos(phase * TAU)
 	draw_arc(centre, badge_radius * (1.0 + phase * 1.1), 0.0, TAU, 40, Color(badge_ring, (1.0 - phase) * 0.9), 3.0, true)
 	draw_circle(centre, badge_radius + 2.0, Color(badge_rim, blink), true, -1, true)
@@ -100,6 +104,7 @@ func set_row_offset(offset: float) -> void:
 	size = bounds.size
 	for i in range(_hit_area.size()):
 		_hit_area[i] -= position
+	_caption_end = _camera.unproject_position(_caption.to_global(Vector3(_half_caption, 0, 0))) - position
 
 
 func _has_point(point: Vector2) -> bool:

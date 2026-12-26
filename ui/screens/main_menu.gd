@@ -14,6 +14,7 @@ const SHOP_SCENE_PATH := "res://ui/screens/meta_shop.tscn"
 const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
+const UPGRADE_SCREEN := preload("res://ui/screens/skill_upgrade_screen.tscn")
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
@@ -22,6 +23,8 @@ var _rows: Array[TEXT_BUTTON] = []
 var _mode_rows: Array[TEXT_BUTTON] = []
 ## Rows of the campaign's maps, which take the place of the mode rows after Campaign.
 var _map_rows: Array[TEXT_BUTTON] = []
+## Rows of the cards page, which takes the place of the menu rows after Cards: the deck and the upgrades.
+var _card_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
 var _run_started := 0.0
@@ -36,12 +39,12 @@ var _board: LessonBoard
 ## The chest screen while it is open.
 var _chest_screen: ChestScreen
 var _collection_screen: SkillCollectionScreen
+var _upgrade_screen: SkillUpgradeScreen
 
-## Height on the lettering plane of the first menu row, and the step down to each next row.
+## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
+## first page must end inside the lettering, or it is not drawn.
 @export var row_top := 0.4
 @export var row_step := 0.15
-## The same step on the first page: its ten rows must end inside the lettering, or the last one is not drawn.
-@export var menu_row_step := 0.135
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -66,7 +69,11 @@ var _collection_screen: SkillCollectionScreen
 @onready var _training_row: Button = %Training
 @onready var _meta_shop: Button = %MetaShop
 @onready var _chests_row: Button = %Chests
+@onready var _cards_row: Button = %Cards
+@onready var _card_page: Control = %CardPage
 @onready var _collection_row: Button = %Collection
+@onready var _upgrade_row: Button = %Upgrades
+@onready var _card_back: Button = %CardBack
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
@@ -88,24 +95,25 @@ func _ready() -> void:
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_refresh_chests_row()
-	_collection_row.text = tr(&"menu.collection")
+	_cards_row.text = tr(&"menu.cards")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
-	_leaderboard.text = tr(&"menu.leaderboard")
-	_credits.text = tr(&"menu.credits")
+	_name_corner_button(_leaderboard, &"menu.leaderboard")
+	_name_corner_button(_credits, &"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _collection_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _settings, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	_bind_rows(_rows, menu_row_step)
+	_bind_rows(_rows)
 	_set_up_modes()
+	_set_up_card_page()
 	_play.pressed.connect(_open_modes)
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
 	_chests_row.pressed.connect(_open_chests)
-	_collection_row.pressed.connect(_open_collection)
+	_cards_row.pressed.connect(_open_card_page)
 	SaveManager.save_loaded.connect(_refresh_chests_row)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
@@ -123,15 +131,17 @@ func _ready() -> void:
 	_refresh_book_badge()
 	%Encyclopedia.pressed.connect(_open_book)
 	_update_log.pressed.connect(_open_update_log)
-	for button: Button in [_update_log, %Encyclopedia]:
+	for button: Button in [_update_log, %Encyclopedia, _credits, _leaderboard]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	SaveManager.save_loaded.connect(_refresh_unread)
 	_apply_update_entries(UpdateLogEntry.load_latest())
 	if PhoneInput.enabled:
-		var fit_mobile := MOBILE_LAYOUT.apply.bind(_layout, %Encyclopedia, _update_log)
+		var corner: Array[Button] = [_update_log, %Encyclopedia, _credits, _leaderboard]
+		var fit_mobile := MOBILE_LAYOUT.apply.bind(_layout, corner)
 		_layout.resized.connect(fit_mobile)
-		_update_log.visibility_changed.connect(fit_mobile)
+		for button in corner:
+			button.visibility_changed.connect(fit_mobile)
 		fit_mobile.call()
 	_play.grab_focus()
 	if RunLoader.open_lessons:
@@ -152,9 +162,9 @@ func _tell_smithy_news() -> void:
 	if is_inside_tree() and ScreenManager.open_dialog(SMITHY_UNLOCKED_SCENE.instantiate()):
 		SaveManager.mark_smithy_news_read()
 
-func _bind_rows(rows: Array[TEXT_BUTTON], step: float) -> void:
+func _bind_rows(rows: Array[TEXT_BUTTON]) -> void:
 	for i in range(rows.size()):
-		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - step * i)
+		rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
 		rows[i].emphasis_changed.connect(_space_rows.bind(rows))
 
 
@@ -204,8 +214,8 @@ func _set_up_modes() -> void:
 	_campaign.pressed.connect(_open_campaign)
 	_mode_back.pressed.connect(_close_modes)
 	_map_back.pressed.connect(_close_campaign)
-	_bind_rows(_mode_rows, row_step)
-	_bind_rows(_map_rows, row_step)
+	_bind_rows(_mode_rows)
+	_bind_rows(_map_rows)
 	_refresh_mode_locks()
 	SaveManager.save_loaded.connect(_refresh_mode_locks)
 
@@ -429,7 +439,7 @@ func _refresh_chests_row() -> void:
 ## The menu fades out and the room camera glides to the chest spot, then the chest screen opens over the
 ## room; its chest falls out of a portal there.
 func _open_chests() -> void:
-	if _chest_screen != null or _collection_screen != null or _leaving_menu or ScreenManager.has_dialog() \
+	if _chest_screen != null or _collection_screen != null or _upgrade_screen != null or _leaving_menu or ScreenManager.has_dialog() \
 			or ScreenManager.is_fading():
 		return
 	_leaving_menu = true
@@ -453,6 +463,7 @@ func _close_chests(layer: CanvasLayer) -> void:
 	_chest_screen = null
 	layer.queue_free()
 	_refresh_chests_row()
+	_refresh_upgrade_dots()
 	await _room.return_from_chests()
 	_layout.show()
 	var fade := create_tween()
@@ -464,9 +475,41 @@ func _close_chests(layer: CanvasLayer) -> void:
 	_chests_row.grab_focus()
 
 
+#region Cards page
+func _set_up_card_page() -> void:
+	_collection_row.text = tr(&"menu.collection")
+	_upgrade_row.text = tr(&"menu.upgrades")
+	_card_back.text = tr(&"menu.back")
+	_card_rows.assign([_collection_row, _upgrade_row, _card_back])
+	for button: Button in _card_rows:
+		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	_bind_rows(_card_rows)
+	_collection_row.pressed.connect(_open_collection)
+	_upgrade_row.pressed.connect(_open_upgrades)
+	_card_back.pressed.connect(_close_card_page)
+	_refresh_upgrade_dots()
+	SaveManager.save_loaded.connect(_refresh_upgrade_dots)
+
+
+func _open_card_page() -> void:
+	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	_menu_page.hide()
+	_card_page.show()
+	_title.text = tr(&"menu.cards").to_upper()
+	_collection_row.grab_focus()
+
+
+func _close_card_page() -> void:
+	_card_page.hide()
+	_menu_page.show()
+	_title.text = tr(&"menu.title").to_upper()
+	_cards_row.grab_focus()
+
+
 ## The skill collection screen over the menu room, on the same layer as the chest screen.
 func _open_collection() -> void:
-	if _collection_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
+	if _collection_screen != null or _upgrade_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
 		return
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
@@ -476,10 +519,40 @@ func _open_collection() -> void:
 	_collection_screen.closed.connect(func() -> void:
 		_collection_screen = null
 		layer.queue_free()
+		_refresh_upgrade_dots()
 		_collection_row.grab_focus())
 
 
-## Esc in the shop, on the mode page and on the campaign's maps does what their Back button does. False
+## The Upgrade row, and the Cards row that leads to it, show a red dot while a card has the shards for its next level.
+func _refresh_upgrade_dots() -> void:
+	_upgrade_row.badge = SkillUpgradeScreen.has_upgrade(SaveManager.get_section(SaveManager.META))
+	_cards_row.badge = _upgrade_row.badge
+
+
+## The upgrade screen over the menu room, on the same layer as the deck.
+func _open_upgrades() -> void:
+	if _upgrade_screen != null or _collection_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_upgrade_screen = UPGRADE_SCREEN.instantiate() as SkillUpgradeScreen
+	layer.add_child(_upgrade_screen)
+	_upgrade_screen.closed.connect(func() -> void:
+		_upgrade_screen = null
+		layer.queue_free()
+		_refresh_upgrade_dots()
+		_upgrade_row.grab_focus())
+#endregion
+
+
+## A button of the top right corner is only an icon: its name is the tooltip.
+func _name_corner_button(button: Button, key: StringName) -> void:
+	button.tooltip_text = tr(key)
+	button.accessibility_name = button.tooltip_text
+
+
+## Esc in the shop, on the mode page, on the campaign's maps and on the cards page does what their Back button does. False
 ## otherwise, so that Esc reaches the page open over the menu (lessons, deck, chests), which closes itself.
 func go_back() -> bool:
 	if _shop != null:
@@ -488,6 +561,8 @@ func go_back() -> bool:
 		_close_campaign()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
+	elif _card_page.visible and _collection_screen == null and _upgrade_screen == null and not _leaving_menu:
+		_close_card_page()
 	else:
 		return false
 	return true
@@ -596,8 +671,6 @@ func _on_login_closed() -> void:
 func _refresh_account() -> void:
 	_account.visible = AuthService.is_available()
 	_leaderboard.visible = AuthService.is_available()
-	_collection_row.focus_neighbor_bottom = _collection_row.get_path_to(_leaderboard if _leaderboard.visible else _settings)
-	_settings.focus_neighbor_top = _settings.get_path_to(_leaderboard if _leaderboard.visible else _collection_row)
 	_quit.focus_neighbor_bottom = _quit.get_path_to(_account if _account.visible else _play)
 	if AuthService.is_signed_in():
 		_account.text = UiFormat.tr_fmt(&"menu.account_signed_in", {"name": _account_name()})
