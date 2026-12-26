@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tests/cheat_dark_point.tscn" id="1_cheat"]
+[ext_resource type="Script" path="res://tools/dark_fall_test/dark_fall_test.gd" id="2_test"]
+
+[node name="Main" instance=ExtResource("1_cheat")]
+
+[node name="DarkFallTest" type="Node" parent="."]
+script = ExtResource("2_test")

@@ -6,7 +6,7 @@
 
 [resource]
 script = ExtResource("1_list")
-scenes = PackedStringArray("res://art/warmup/web_warmup_sprites.tscn", "res://levels/dark_point/dark_point_level.tscn")
+scenes = PackedStringArray("res://art/warmup/web_warmup_sprites.tscn", "res://levels/dark_point/dark_point_level.tscn", "res://levels/dark_point/dark_fall/dark_fall_warmup.tscn")
 scene_folders = PackedStringArray("res://entities", "res://art/vfx", "res://systems", "res://contents/assets/weapons")
 shader_folders = PackedStringArray("res://art", "res://systems", "res://levels", "res://entities", "res://ui")
 shader_files = PackedStringArray()
