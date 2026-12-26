@@ -1792,11 +1792,11 @@ func _shake_off_effects() -> void:
 
 
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
-## the slow, it never adds up. Refused for dead or spawning units and when the hit cannot hurt the
-## unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
+## the slow, it never adds up. Refused for bosses, so no ice shows on them either (WeaponFxManager), for dead or
+## spawning units and when the hit cannot hurt the unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
 ## get_untyped_resist.
 func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
-	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
 		return false
 	var resist := get_untyped_resist() if damage_type < 0 else float(call(&"get_resist", damage_type))
 	if resist <= 0.0:
