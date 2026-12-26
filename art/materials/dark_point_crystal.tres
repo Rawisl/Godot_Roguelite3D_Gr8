@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1mvlb30ippme"]
+
+[ext_resource type="Shader" uid="uid://c452vw8pgg1w8" path="res://art/shaders/dark_point_crystal.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "dark_point_crystal"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/brightness = 0.9
+shader_parameter/light_color = Color(0.67, 0.93, 1, 1)
+shader_parameter/light_middle = Vector3(0, 1.75, 0)
+shader_parameter/light_squeeze = 0.35
+shader_parameter/light_width = 0.36
+shader_parameter/light_strength = 0.62
+shader_parameter/breath = 0.12
+shader_parameter/breath_time = 4.0
+shader_parameter/crack_color = Color(0.8, 0.97, 1, 1)
+shader_parameter/crack_depth = 0.22
+shader_parameter/crack_scale = 1.1
+shader_parameter/crack_width = 0.022
+shader_parameter/crack_strength = 0.35
+shader_parameter/bend = 0.72

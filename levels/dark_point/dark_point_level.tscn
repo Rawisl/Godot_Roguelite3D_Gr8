@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://levels/dark_point/barrier.tscn" id="10_hpw1c"]
 [ext_resource type="NavigationMesh" path="res://levels/dark_point/dark_point_navmesh_large.tres" id="11_36go4"]
 [ext_resource type="Script" path="res://levels/dark_point/kit_pieces.gd" id="8_r7xch"]
+[ext_resource type="PackedScene" uid="uid://beqowp41jk1tu" path="res://levels/dark_point/crystal_core.tscn" id="8_core"]
 [ext_resource type="Material" path="res://art/materials/dark_point_paving.tres" id="12_hm71y"]
 [ext_resource type="Material" path="res://art/materials/dark_point_claws.tres" id="13_7ay2k"]
 [ext_resource type="Material" path="res://art/materials/dark_point_drag.tres" id="14_d4s3d"]
@@ -4604,28 +4605,7 @@ script = ExtResource("8_r7xch")
 piece = &"ENV_04_Barrier_Floor"
 places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="06_Central_Pedestal" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=1873195563]
-script = ExtResource("8_r7xch")
-piece = &"ENV_06_Central_Pedestal"
-places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-
-[node name="05_Energy_Crystal" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=2005454269]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Energy_Crystal"
-places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-
-[node name="05_Crystal_Shard_A" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=2146509168]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Crystal_Shard_A"
-places = PackedFloat32Array(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, 1.05, 3.3, 0.45)
-drift = 0.12
-
-[node name="05_Crystal_Shard_B" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=1665394687]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Crystal_Shard_B"
-places = PackedFloat32Array(-0.3233, 0, 0.9463, 0, 1, 0, -0.9463, 0, -0.3233, -1.25, 2.9, 0.2)
-drift = 0.12
-drift_time = 6.3
+[node name="Core" parent="Dressing/Home" unique_id=781862920 instance=ExtResource("8_core")]
 
 [node name="14_Anvil" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=909315463]
 script = ExtResource("8_r7xch")

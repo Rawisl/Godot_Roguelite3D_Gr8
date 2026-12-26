@@ -129,6 +129,7 @@ const BARRIER_SCENE := preload("res://levels/dark_point/barrier.tscn")
 const POOL_SCENE := preload("res://entities/projectile/projectile_pool.tscn")
 const ALTAR_SCENE := preload("res://systems/demon/demon_altar.tscn")
 const LAMP_SCENE := preload("res://systems/darkness/soul_lamp.tscn")
+const CORE_SCENE := preload("res://levels/dark_point/crystal_core.tscn")
 const EXPLOSION_FX := preload("res://art/vfx/enemy_explosion_fx_manager.tscn")
 const SLAM_FX := preload("res://art/vfx/boss_slam_fx_manager.tscn")
 ## Node name -> script of the plain nodes every level carries.
@@ -156,8 +157,6 @@ const MANAGERS: Dictionary[String, Script] = {
 const PLACES_PATH := "res://contents/assets/environment/dark_point/dark_point_places.json"
 ## Too far back in the rock, or too low, for their shadow to be seen.
 const UNSHADOWED: Array[StringName] = [&"Behind", &"Litter"]
-## Splinters that hang in the air by the crystal, and the seconds one round of their drift takes.
-const DRIFTING: Dictionary[String, float] = {"ENV_05_Crystal_Shard_A": 5.0, "ENV_05_Crystal_Shard_B": 6.3}
 
 const CHASE_CAMERA := preload("res://data/config/dark_point_chase_camera.tres")
 const ROAD_MAT := preload("res://art/materials/dark_point_road.tres")
@@ -727,6 +726,8 @@ func _build_dressing() -> void:
 				(flipped if _basis_of(spot.at).determinant() < 0.0 else plain).append(spot)
 			_lay_pieces(under, piece, plain, false)
 			_lay_pieces(under, piece, flipped, true)
+		if group == "Home":
+			_add(under, _instance(CORE_SCENE), "Core")
 
 
 ## Mirrored pieces hang under a mirrored node, which is what tells the engine to turn their faces round.
@@ -751,9 +752,6 @@ func _lay_pieces(under: Node, piece: String, spots: Array, mirrored: bool) -> vo
 		pieces.scale.x = -1.0
 	if under.name in UNSHADOWED:
 		pieces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if piece in DRIFTING:
-		pieces.drift = 0.12
-		pieces.drift_time = DRIFTING[piece]
 	_add(under, pieces, piece.trim_prefix("ENV_") + ("_Mirrored" if mirrored else ""))
 
 

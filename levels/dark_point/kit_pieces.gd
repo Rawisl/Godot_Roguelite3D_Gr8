@@ -13,6 +13,8 @@ const STRIDE := 12
 
 ## The file the model is in.
 @export var kit: PackedScene = KIT
+## What it is drawn with.
+@export var material: Material = MATERIAL
 ## Name of the model in the kit.
 @export var piece: StringName
 @export var places: PackedFloat32Array
@@ -44,7 +46,7 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func _ready() -> void:
-	material_override = MATERIAL
+	material_override = material
 	var pieces := MultiMesh.new()
 	pieces.transform_format = MultiMesh.TRANSFORM_3D
 	pieces.use_colors = not tints.is_empty()
