@@ -2,8 +2,9 @@ extends Node
 
 ## Automated test runner for export_presets.cfg: no preset may leave out a model that
 ## levels/arena_blockout/ground_scatter.gd or the cave (levels/cave/cave_kit.gd) loads by a path it
-## builds at run time. Godot's export does not see such a path as a dependency, so a too wide
-## exclude_filter only shows up in the built game.
+## builds at run time, nor one whose file name any shipped script holds (the cave monsters are put
+## together that way). Godot's export does not see such a path as a dependency, so a too wide
+## exclude_filter only shows up in the built game, where a missing model freezes the web build.
 ## Headless it runs the checks and quits.
 
 const PRESETS := "res://export_presets.cfg"
@@ -11,6 +12,8 @@ const GROUND_SCATTER := preload("res://levels/arena_blockout/ground_scatter.gd")
 const CAVE_KIT := preload("res://levels/cave/cave_kit.gd")
 ## The cave picks its stones by number, so it can ask for any one of these.
 const CAVE_STONES := {"big": 10, "mid": 10, "lit": 20}
+const SCRIPT_FOLDERS: Array[String] = ["art", "autoload", "common", "entities", "levels", "systems", "ui"]
+const MODEL_FOLDER := "res://contents/assets"
 
 var passes: int = 0
 var fails: int = 0
@@ -22,6 +25,7 @@ func _ready() -> void:
 	paths.append_array(_cave_stone_paths())
 	for path in paths:
 		_check(ResourceLoader.exists(path), "%s is in the project" % path)
+	var models := _models_by_name(MODEL_FOLDER)
 
 	var presets := ConfigFile.new()
 	_check(presets.load(PRESETS) == OK, "export_presets.cfg loads")
@@ -30,7 +34,7 @@ func _ready() -> void:
 			continue
 		var patterns := String(presets.get_value(section, "exclude_filter")).split(",", false)
 		var missing := PackedStringArray()
-		for path in paths:
+		for path in paths + _named_models(models, patterns):
 			if _is_excluded(path, patterns):
 				missing.append(path.get_file())
 		_check(missing.is_empty(), "preset \"%s\" ships every model loaded at run time %s"
@@ -57,6 +61,41 @@ func _cave_stone_paths() -> PackedStringArray:
 		for number in range(1, int(CAVE_STONES[kind]) + 1):
 			paths.append("%sStone_%s_%03d.fbx" % [CAVE_KIT.STONE_DIR, kind, number])
 	return paths
+
+
+## Every model file under folder: file name -> the paths that have it.
+func _models_by_name(folder: String) -> Dictionary[String, PackedStringArray]:
+	var found: Dictionary[String, PackedStringArray] = {}
+	for path in _files_under(folder, [".glb", ".gltf", ".fbx"]):
+		var held: PackedStringArray = found.get(path.get_file(), PackedStringArray())
+		held.append(path)
+		found[path.get_file()] = held
+	return found
+
+
+## The models whose file name stands in a string of a script that the preset ships.
+func _named_models(models: Dictionary[String, PackedStringArray], patterns: PackedStringArray) -> PackedStringArray:
+	var literal := RegEx.create_from_string("\"(?:[^\"\\n]*/)?([^\"/\\n%]+\\.(?:glb|gltf|fbx))\"")
+	var named := PackedStringArray()
+	for folder in SCRIPT_FOLDERS:
+		for script in _files_under("res://" + folder, [".gd"]):
+			if _is_excluded(script, patterns):
+				continue
+			for hit in literal.search_all(FileAccess.get_file_as_string(script)):
+				for path: String in models.get(hit.get_string(1), PackedStringArray()):
+					if path not in named:
+						named.append(path)
+	return named
+
+
+func _files_under(folder: String, endings: Array[String]) -> PackedStringArray:
+	var files := PackedStringArray()
+	for file in DirAccess.get_files_at(folder):
+		if endings.any(func(ending: String) -> bool: return file.ends_with(ending)):
+			files.append(folder.path_join(file))
+	for inner in DirAccess.get_directories_at(folder):
+		files.append_array(_files_under(folder.path_join(inner), endings))
+	return files
 
 
 func _is_excluded(path: String, patterns: PackedStringArray) -> bool:
