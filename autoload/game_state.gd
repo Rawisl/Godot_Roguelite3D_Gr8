@@ -62,8 +62,6 @@ var _settings_dirty := false
 ## Last wave state sent on EventBus.state_changed, so HUD parts created after the first PREP
 ## still know it.
 var wave_state: StringName = &""
-## Why the saved sign-in could not be restored at start, empty when it was fine.
-var session_restore_error: StringName = &""
 ## Tab the Settings screen opens on next time, then cleared. Empty opens the first tab.
 var settings_tab: StringName = &""
 ## Last state sent on EventBus.sync_state_changed: GUEST, SYNCED, SYNCING, OFFLINE or ERROR.
@@ -363,18 +361,11 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 	QualitySettings.apply(key, value)
 
 ## Runs in the background, so a slow network never holds the boot screen. A failure only
-## leaves a hint on the menu; the player keeps playing as before.
+## refreshes the account button on the menu; the player keeps playing as before.
 func _restore_session() -> void:
-	AuthService.session_changed.connect(_on_session_changed)
 	var result: Dictionary = await AuthService.restore_session()
 	if not result["ok"]:
-		session_restore_error = result.get("error", AuthService.ERR_SERVER)
-		session_restore_failed.emit(session_restore_error)
-
-## A sign in or a sign out replaces whatever went wrong while restoring. SyncService reports
-## the sync state that follows.
-func _on_session_changed(_signed_in: bool) -> void:
-	session_restore_error = &""
+		session_restore_failed.emit(result.get("error", AuthService.ERR_SERVER))
 
 func _on_wave_state_changed(new_state: StringName) -> void:
 	wave_state = new_state
