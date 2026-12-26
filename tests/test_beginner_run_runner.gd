@@ -98,6 +98,7 @@ func _test_desktop() -> void:
 	await test_wave_one_cleared_before_the_dash()
 	await test_reminders()
 	await test_reminder_in_break()
+	await test_reminder_in_third_person()
 	await test_potions()
 	await test_mithril()
 	await test_smithy_hand()
@@ -250,6 +251,16 @@ func _kill_all() -> void:
 
 func _press(command: StringName) -> void:
 	_hero._cmd_input.register_press(command)
+
+
+func _press_key(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 ## Use real pointer events. A mobile tap is translated by PhoneControls itself.
@@ -797,6 +808,56 @@ func test_reminder_in_break() -> void:
 	await _close()
 
 
+## The third-person view has no arrow: one that is up hides with the switch and is back after it.
+func test_reminder_in_third_person() -> void:
+	print("\n[CASE] test_reminder_in_third_person")
+	if PhoneInput.enabled:
+		return
+	await _open()
+	await _play_to(S.FREE)
+	var arrows := _arrows()
+	var reminders := arrows.reminders()
+	for id: StringName in [PlayReminders.CALL, PlayReminders.WEATHER, PlayReminders.VIEW]:
+		reminders.skip_for_run(id)
+	await _fight_to(3)
+	_kill_all()
+	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
+	if _hero.town_state.in_town:
+		_gate()
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	_play(S.VIEW)
+	await _frames(3)
+	reminders.end_gap()
+	reminders.make_due(PlayReminders.SPEED)
+	await _wait_unpaused(0.5)
+	assert_true(rig.is_third_person() and arrows.showing() == &"" and not arrows.visible, "Due in the third-person view, it does not come")
+	_play(S.VIEW)
+	assert_true(await _until(func() -> bool: return arrows.visible and arrows.showing() == PlayReminders.SPEED, 2.0) and not rig.is_third_person(), "It comes once the view is from above")
+	await _wait_unpaused(0.3)
+	var left := reminders._shown_until - TimeManager.pausable_real_time
+	_play(S.VIEW)
+	await _wait_unpaused(1.0)
+	assert_true(rig.is_third_person() and not arrows.visible and not ReminderArrows.holds_alerts(get_tree()), "The switch hides it, and the alerts no longer wait for it")
+	_play(S.VIEW)
+	await _frames(3)
+	var now_left := reminders._shown_until - TimeManager.pausable_real_time
+	assert_true(arrows.visible and arrows.showing() == PlayReminders.SPEED and absf(left - now_left) < 0.2, "Switched back it is there again, with the time it had left (%.2f, %.2f)" % [left, now_left])
+	_play(S.VIEW)
+	await _frames(3)
+	_wm.wave_timer = 0.1
+	assert_true(await _until(func() -> bool: return _wm.wave_state != Enums.WaveState.PREP and arrows.showing() == &"", 4.0) and not reminders.is_done(PlayReminders.SPEED), "The break ends while it is hidden: it still counts as not reminded")
+	_play(S.VIEW)
+	await _frames(3)
+	assert_true(not arrows.visible, "Nothing comes in the fight")
+	_kill_all()
+	await _frames(4)
+	if _wm.wave_state != Enums.WaveState.PREP:
+		# Not every wave has a break after it.
+		_wm._enter_prep(_wm.current_wave, 0)
+	assert_true(await _until(func() -> bool: return arrows.visible and arrows.showing() == PlayReminders.SPEED, 3.0), "The next break brings it")
+	await _close()
+
+
 ## Leaves one unit of wave 1 this far from the commander.
 func _leave_one(distance: float) -> void:
 	_spawn_wave()
@@ -1194,15 +1255,25 @@ func test_boss_armor_card() -> void:
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
-	assert_true(await _until(func() -> bool: return card.visible, 4.0) and not TimeManager.is_paused, "Then the card shows, the fight going on")
+	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card shows and the game freezes")
 	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar alone")
 	assert_true(int(card._shader.get_shader_parameter(&"shape_count")) == 1, "Nothing else is lit, no ring by the boss's name")
-	await _until(func() -> bool: return false, 5.0)
-	assert_true(card.visible and not TimeManager.is_paused and card._asking, "Then the notice waits for any key, button or tap")
+	var shown_at := TimeManager.real_time
+	var swallowed := true
+	while not card._asking and TimeManager.real_time - shown_at < 3.0:
+		_press_key(KEY_SPACE)
+		swallowed = swallowed and card.visible and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_ARMOR)
+		await _frames(1)
+	var locked := TimeManager.real_time - shown_at
+	assert_true(swallowed and locked > 0.85 and locked < 1.4, "For a second no press closes it (%.2f s)" % locked)
+	assert_true(card._asking and card._notice.modulate.a > 0.95, "Then the whole notice is up and asks for any key, button or tap")
+	await _until(func() -> bool: return false, 2.0)
+	assert_true(card.visible and TimeManager.is_paused, "It waits for the player, the game frozen")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
 	_check_resist_lesson(card, resisted)
-	card.close()
-	assert_true(not TimeManager.is_paused and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[resisted]), "Closed, the fight goes on, and it comes once per account")
+	_press_key(KEY_SPACE)
+	await _frames(1)
+	assert_true(not TimeManager.is_paused and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[resisted]), "A key closes it, the fight goes on, and it comes once per account")
 	var other := Enums.DamageType.MAGIC if resisted == Enums.DamageType.PHYSICAL else Enums.DamageType.PHYSICAL
 	assert_true(not SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEYS[other]) and card._unknown_boss() == null, "A boss of the same kind has nothing new, the other lesson is still to come")
 	await _until(func() -> bool: return not card.visible, 2.0)
@@ -1477,11 +1548,23 @@ func test_first_fall() -> void:
 	_fall()
 	await _check_first_fall("Wave 3")
 	assert_true(_run.step == S.FREE, "The run goes on where it was")
+	# Watched for longer than two turns of a light that would come back.
+	var pointer := _pointer()
+	var turns := 0
+	var was_lit := false
+	var until := TimeManager.pausable_real_time + 2.0 * (pointer.frame_time + pointer.frame_pause) + 1.0
+	while TimeManager.pausable_real_time < until:
+		var lit := pointer._has_target and pointer._strength > 0.5
+		if lit and not was_lit:
+			turns += 1
+		was_lit = lit
+		await _frames(1)
+	assert_true(turns == 1 and _hero.town_state.in_town, "The buff is lit once, however long the player stays inside (%d)" % turns)
+	assert_true(_run.overlay == S.OFF and BeginnerRun.is_learned(S.LESSON_FALL), "And that ends the lesson")
 	_kill_all()
 	await _frames(4)
 	_gate()
 	await _frames(2)
-	assert_true(_run.overlay == S.OFF, "Walking out starts the buff and ends the lesson")
 	_fall()
 	await _until(func() -> bool: return _hero.revive_state.countdown_left < 1.0, 8.0)
 	assert_true(_run.overlay == S.OFF, "The second fall is a normal one")
