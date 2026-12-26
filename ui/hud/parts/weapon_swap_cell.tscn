@@ -10,7 +10,6 @@
 [ext_resource type="Resource" uid="uid://brd5ep2wjb484" path="res://data/weapons/swift.tres" id="8_w5"]
 [ext_resource type="Texture2D" uid="uid://li7d2u3ku2vi" path="res://art/ui/hud/hud_parts/key_badge.png" id="12_badge"]
 
-[ext_resource type="Script" path="res://art/cards/card_frame.gd" id="13_frame"]
 [ext_resource type="Texture2D" path="res://art/icons/weapons/round/base_round.png" id="20_base"]
 [ext_resource type="Texture2D" path="res://art/icons/weapons/round/frost_round.png" id="20_frost"]
 [ext_resource type="Texture2D" path="res://art/icons/weapons/round/chain_round.png" id="20_chain"]
@@ -24,17 +23,6 @@ content_margin_left = 6.0
 content_margin_top = 2.0
 content_margin_right = 6.0
 content_margin_bottom = 2.0
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spark"]
-bg_color = Color(1, 0.8431, 0.4157, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-shadow_color = Color(1, 0.8431, 0.4157, 0.6)
-shadow_size = 18
 
 [node name="WeaponSwapCell" type="Control"]
 custom_minimum_size = Vector2(96, 96)
@@ -142,83 +130,3 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="CardLayer" type="CanvasLayer" parent="."]
-unique_name_in_owner = true
-process_mode = 1
-layer = 11
-
-[node name="Card" type="Button" parent="CardLayer"]
-unique_name_in_owner = true
-visible = false
-offset_right = 260.0
-offset_bottom = 360.0
-mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxEmpty_none")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_none")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_none")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
-
-[node name="CardBack" type="Control" parent="CardLayer/Card"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("13_frame")
-is_back = true
-
-[node name="CardFace" type="Control" parent="CardLayer/Card"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("13_frame")
-
-[node name="CardIcon" type="TextureRect" parent="CardLayer/Card/CardFace"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 36.0
-offset_top = 44.0
-offset_right = 224.0
-offset_bottom = 232.0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CardName" type="Label" parent="CardLayer/Card/CardFace"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 28.0
-offset_top = 234.0
-offset_right = 232.0
-offset_bottom = 258.0
-theme_override_colors/font_color = Color(1, 0.9804, 0.9412, 1)
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="CardEffect" type="Label" parent="CardLayer/Card/CardFace"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 28.0
-offset_top = 270.0
-offset_right = 232.0
-offset_bottom = 336.0
-theme_override_colors/font_color = Color(0.1451, 0.1176, 0.2745, 1)
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="Spark" type="Panel" parent="CardLayer"]
-unique_name_in_owner = true
-visible = false
-offset_right = 28.0
-offset_bottom = 28.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_spark")

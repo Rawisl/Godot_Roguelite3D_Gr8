@@ -915,7 +915,6 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
 | skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
-| weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
 | toast_text | `#FFFBE8` Be Vietnam Pro SemiBold, viền `#170A04` dày 6 (dòng phụ 5) | Chữ trên ván toast | `alert_layer.tscn` |
 | toast_banner | `#E5484D` | Viền và dấu của banner, trên nền nâu wave plate (chữ phụ `#FA8C8C`) | `alert_layer.tscn` |
 | emg_dot | `#F2EFE6`, viền `#0F1116` | Chấm lượt sửa dưới nút sửa thành | `emergency_repair.gd` (`dot_color`, `dot_outline_color`) |
@@ -937,16 +936,10 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | mode_box | không nền, không viền | Hộp chế độ Tiền tuyến / Chỉ huy | `mode_indicator.tscn` |
 | aura_badge | không nền, không viền | Biểu tượng buff tháp | `mode_indicator.tscn` |
 
-## Thẻ vũ khí rơi
-
-Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
+## HUD quanh chỉ huy và icon kiếm
 
 | Tên | Mã | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| card_gold | `#FFB534` / `#D67E28` | Viền thẻ hai tông | `card_frame.gd` (`gold`, `gold_dark`) |
-| card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
-| card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
-| card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |
 | Cung thi triển bên phải người chỉ huy (HUD) | `@export` `back_color`, `rim_color`, `fill_color`, `kept_color`, `mark_color`, `cut_color` của `ui/hud/parts/cast_bar.gd` | nền `#14110F` 90%, viền `#FFF4E2`, đang niệm cam `#FF8C1A`, qua mốc giữ hiệu ứng xanh `#33D94D`, vạch mốc trắng, bị ngắt đỏ `#E62626` |
 | Thanh máu trên đầu chỉ huy (HUD) | `@export` nhóm Colours của `ui/hud/parts/plate/plate_hp_bar.gd` | đỏ `#FF6A57` xuống `#C5141F`, viền `#FFF4EC`, mép `#1A0608`, ô trống `#3A0D12`, vạch ô trống `#7A2A30`, khúc vừa mất trắng `#FFFFFF` rồi vỡ thành mảnh `#FF4A3D`, máu thấp `#FF3B30` |
 | Thanh đòn cuối trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_slashes.gd` | vạch trống `#0F1116` 78%, mép `#F4F1EA` 55%; vạch đầy lấy `band`, `rim` trong bộ màu của kiếm đang cầm |

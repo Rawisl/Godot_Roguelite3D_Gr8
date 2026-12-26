@@ -1530,8 +1530,7 @@ func _is_done() -> bool:
 		BeginnerSteps.SMITHY_DONE:
 			return TimeManager.pausable_real_time >= _smithy_at
 		BeginnerSteps.WEAPON_ARRIVAL:
-			var cell := get_tree().get_first_node_in_group(WeaponSwapCell.GROUP) as WeaponSwapCell
-			return cell == null or not cell.is_card_shown()
+			return true
 		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
 			if _show_health_until == INF and not TownStallPanel.is_any_open(get_tree()):
 				_show_health_until = TimeManager.pausable_real_time + ACTION_REST + HEALTH_FOCUS
