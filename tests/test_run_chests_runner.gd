@@ -41,11 +41,10 @@ func test_boss_chests_by_mode() -> void:
 	assert_true(endless.boss_chest_id == &"dusk" and endless.boss_chests(17) == 1, "endless: 1 dusk chest before wave 18")
 	assert_true(endless.boss_chests(18) == 3 and endless.boss_chests(23) == 3 and endless.boss_chests(27) == 3, "endless: 3 from wave 18")
 	assert_true(endless.boss_chests(28) == 4 and endless.boss_chests(38) == 5, "endless: one more every 10 waves")
-	assert_true(campaign.has_survival_challenge and not endless.has_survival_challenge and not nightmare.has_survival_challenge, "only the campaign has the survival challenge")
 
 
 func test_run_state_counts() -> void:
-	print("\n[GROUP 2] The run counts and multiplies its chests")
+	print("\n[GROUP 2] The run counts its chests")
 	var run_state := RunState.new()
 	add_child(run_state)
 	var totals: Array[int] = []
@@ -56,10 +55,6 @@ func test_run_state_counts() -> void:
 	run_state.add_chest(&"dusk", 3)
 	assert_true(run_state.get_chest_total() == 5 and totals == [1, 2, 5], "the total grows with each chest and is announced")
 	assert_true(run_state.build_summary(&"ABANDONED", &"DEFEAT")["chests"] == {"ash": 2, "dusk": 3}, "the summary carries the chests with String keys")
-	run_state.multiply_chests(2.5)
-	assert_true(run_state.run_chests == {&"ash": 5, &"dusk": 7}, "each type is multiplied and rounded down")
-	run_state.multiply_chests(1.0)
-	assert_true(run_state.get_chest_total() == 12, "a factor of 1 changes nothing")
 	EventBus.chest_collected.disconnect(on_chest)
 	run_state.free()
 

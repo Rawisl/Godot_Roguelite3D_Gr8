@@ -62,20 +62,11 @@ const WINDUP_TURN_LOCK: float = 0.4
 ## only starts one while its target is within this many degrees of its facing; otherwise it turns
 ## in place first.
 const SWING_START_FACE_DEG: float = 25.0
-## Survival challenge: the shortest wind-up of a unit, and the most metres a swing at the moving
-## commander reaches ahead (how far the commander gets during the wind-up).
-const CHALLENGE_MIN_WINDUP: float = 0.12
+## The most metres a swing of a unit that chases the commander only reaches ahead of a moving commander
+## (how far the commander gets during the wind-up).
 const COMMIT_REACH_MAX: float = 3.0
-## Survival challenge: a unit going for the point ahead of the commander drops it and goes straight
-## for the commander once it is this close, and the longest it looks ahead.
-const INTERCEPT_CLOSE_DISTANCE: float = 4.0
-const INTERCEPT_MAX_LEAD: float = 2.5
-## Beyond INTERCEPT_CLOSE_DISTANCE the look ahead grows to its full length over this many metres, so
-## the point does not jump as the unit comes close.
-const INTERCEPT_BLEND_DISTANCE: float = 4.0
-## Survival challenge: the fastest a running unit turns, in radians per second.
-const CHALLENGE_TURN_RATE: float = 9.0
-const INTERCEPT_MIN_COMMANDER_SPEED: float = 1.0
+## The fastest a running unit that chases the commander only turns, in radians per second.
+const CHASE_TURN_RATE: float = 9.0
 ## Kind of the telegraph a common swing at the hero lays on the ground.
 const SWING_MARK := &"enemy_swing"
 ## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
@@ -318,8 +309,7 @@ var breaking_through: bool = false
 ## A unit of the Hazard Trial room: it goes for the commander only, pays nothing on its own
 ## (the room counts the kill) and is never sent back or removed by the stuck ladder.
 var in_hazard_room: bool = false
-## A unit of the survival challenge: it goes for the commander only, whatever stands nearer, and pays
-## no reward (the spawner sets reward_scale to zero).
+## A unit that goes for the commander only, whatever stands nearer. The spawner sets it.
 var chase_commander_only: bool = false
 ## True while this unit fights for the commander (HeroAlly): its foes are the wild units, it pays nothing, no wave
 ## counts it and no tower minds it. Set before the unit enters the tree, or by HeroAlly on one that is already there.
@@ -329,18 +319,12 @@ static var allies: Array[Enemy] = []
 ## The foe this unit took last (get_valid_commander) and the time until which it keeps it.
 var _foe: Node3D = null
 var _foe_until: float = 0.0
-## Survival challenge: above 0 the unit runs for the point the commander is about to reach (its time to
-## get there times this) instead of the commander's back; 0 is a plain chaser.
-var intercept_bias: float = 0.0
-## Speed factor of the stage of the survival challenge this unit came in (1 at the first). Its wind-up is
-## shortened by it, so a faster unit also swings faster.
-var challenge_speed_factor: float = 1.0
-## Survival challenge: the extra reach of the swing in progress, kept from its start so the hit lands on
+## Chasing the commander only: the extra reach of the swing in progress, kept from its start so the hit lands on
 ## the cone that was shown; negative while no swing is under way.
 var _swing_commit: float = -1.0
-## Survival challenge: the way the unit runs now, zero until it runs; it starts from its facing.
+## Chasing the commander only: the way the unit runs now, zero until it runs; it starts from its facing.
 var _run_dir: Vector3 = Vector3.ZERO
-## Survival challenge: true from a change of state until the unit has walked one frame of its own.
+## Chasing the commander only: true from a change of state until the unit has walked one frame of its own.
 var _restart_avoidance: bool = false
 ## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
@@ -503,7 +487,7 @@ func _ready() -> void:
  
 	if scaled_damage == 0 and data != null:
 		scaled_damage = data.get_scaled_damage(wave_dmg_mult)
-	# A unit of the survival challenge walks to the commander; there is no rush along the lane to the Fortress.
+	# A unit that chases the commander only walks to it; there is no rush along the lane to the Fortress.
 	rush_active = (data.is_charger or data.spawn_rush_speed_mult > 1.0) and not chase_commander_only and not is_ally
 
 	nav.radius = data.agent_radius if (data != null and "agent_radius" in data) else 0.5
@@ -1237,8 +1221,8 @@ func cull(reason: StringName) -> bool:
 	_emit_died_without_reward()
 	current_state = Enums.EnemyState.DEAD
 	var model := get_node_or_null(^"Model") as Node3D
-	# A unit sent away (stuck, or an old stage of the survival challenge) sinks into the ground in a puff of dust.
-	if (reason == &"STUCK" or reason == &"STAGE") and model != null and is_inside_tree():
+	# A stuck unit that is sent away sinks into the ground in a puff of dust.
+	if reason == &"STUCK" and model != null and is_inside_tree():
 		play_relocate_dust(global_position)
 		var tween := create_tween()
 		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
@@ -1437,7 +1421,7 @@ func _has_navmesh() -> bool:
 ## attacks the nearest ground tower to open a way, and goes back to its usual
 ## targets once a path to the Fortress exists again.
 func _check_blocked_path() -> void:
-	# A challenge unit never turns on a tower to open a way to the Fortress: it only wants the commander.
+	# A unit that chases the commander only never turns on a tower to open a way to the Fortress.
 	if chase_commander_only or not _has_navmesh() or is_frenzied or _is_charger():
 		return
 	if breaking_through:
@@ -2542,36 +2526,10 @@ func _update_state(delta: float) -> void:
 			velocity = Vector3.ZERO
  
 func _get_attack_windup() -> float:
-	var windup := data.attack_windup if data != null and data.attack_windup > 0.0 else GameConfig.enemy_windup_time
-	if chase_commander_only:
-		windup = maxf(windup / maxf(challenge_speed_factor, 1.0), CHALLENGE_MIN_WINDUP)
-	return windup
+	return data.attack_windup if data != null and data.attack_windup > 0.0 else GameConfig.enemy_windup_time
 
 
-## Survival challenge: where a unit that cuts the commander off runs to, the point the commander will have
-## reached by the time the two meet. The commander itself for any other unit, close by, or when it stands.
-func _pursuit_point(t: Node3D) -> Vector3:
-	var point := _get_attack_point(t)
-	if intercept_bias <= 0.0 or not chase_commander_only or not _is_hero(t):
-		return point
-	var mover := t as CharacterBody3D
-	if mover == null:
-		return point
-	var flat := Vector3(mover.velocity.x, 0.0, mover.velocity.z)
-	if flat.length() < INTERCEPT_MIN_COMMANDER_SPEED:
-		return point
-	var gap := point - global_position
-	gap.y = 0.0
-	if gap.length() <= INTERCEPT_CLOSE_DISTANCE:
-		return point
-	# A commander running at the unit is met sooner; without this the point would lie behind the unit.
-	var closing := maxf(_move_speed() - flat.dot(gap.normalized()), 0.1)
-	var blend := clampf((gap.length() - INTERCEPT_CLOSE_DISTANCE) / INTERCEPT_BLEND_DISTANCE, 0.0, 1.0)
-	var lead := minf(gap.length() / closing, INTERCEPT_MAX_LEAD) * intercept_bias * blend
-	return point + flat * lead
-
-
-## Survival challenge: a swing at the commander is not given up because it keeps moving. The unit starts
+## Chasing the commander only: a swing is not given up because the commander keeps moving. The unit starts
 ## it once the commander is within reach plus the ground the commander covers during the wind-up, and the
 ## swing (and its cone on the ground) reaches that much further; the unit does not dash. 0 for any other unit.
 func _commit_reach() -> float:
@@ -2758,7 +2716,7 @@ func _update_target_tracking(delta: float) -> void:
 	if _path_timer >= PATH_UPDATE_INTERVAL:
 		_path_timer = 0.0
 		if current_target != null and is_instance_valid(current_target):
-			nav.target_position = _pursuit_point(current_target)
+			nav.target_position = _get_attack_point(current_target)
 		elif has_target_position:
 			nav.target_position = current_target_position
 		else:
@@ -2767,7 +2725,7 @@ func _update_target_tracking(delta: float) -> void:
 func _update_navigation_movement(_delta: float) -> void:
 	var target_dest := Vector3.ZERO
 	if current_target != null and is_instance_valid(current_target):
-		target_dest = _pursuit_point(current_target)
+		target_dest = _get_attack_point(current_target)
 	elif has_target_position:
 		target_dest = current_target_position
 	elif in_hazard_room or is_ally:
@@ -2820,14 +2778,14 @@ func _update_navigation_movement(_delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
  
-## The way a running challenge unit goes this frame: from the way it ran toward wanted, no faster than
-## CHALLENGE_TURN_RATE, so a commander that doubles back does not make the unit snap round.
+## Chasing the commander only: the way a running unit goes this frame, from the way it ran toward wanted,
+## no faster than CHASE_TURN_RATE, so a commander that doubles back does not make the unit snap round.
 func _eased_run_dir(wanted: Vector3, delta: float) -> Vector3:
 	# Kept apart from velocity, which the avoidance hands back a frame late.
 	if _run_dir == Vector3.ZERO:
 		_run_dir = _facing()
 	var angle := _run_dir.signed_angle_to(wanted, Vector3.UP)
-	var step := CHALLENGE_TURN_RATE * delta
+	var step := CHASE_TURN_RATE * delta
 	_run_dir = _run_dir.rotated(Vector3.UP, clampf(angle, -step, step)).normalized()
 	return _run_dir
 
@@ -3371,7 +3329,7 @@ func _get_active_melee_attackers_count(cmd: Node3D) -> int:
 ## At most max_aggro_melee regular melee units close in on the hero. True when this unit may: it
 ## already holds a place, takes a free one, or needs none (ranged, flying, FRENZY, boss).
 func _try_hold_hero_place(cmd: Node3D) -> bool:
-	# The survival challenge has no limit on the units that attack the commander, nor have allies on theirs.
+	# Units that chase the commander only have no limit on how many attack it, nor have allies on theirs.
 	if chase_commander_only or is_ally:
 		return true
 	if _holds_hero_place or is_boss() or is_frenzied or data == null or data.is_ranged or data.is_flying:

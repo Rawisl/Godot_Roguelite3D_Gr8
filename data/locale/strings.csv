@@ -2140,14 +2140,7 @@ collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
-survival.banner.title,Thử thách sinh tồn
-survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
-survival.banner.line2,Bước vào vòng ma pháp trận quanh thành để dừng và giữ hệ số.
-survival.banner.line3,Chỉ có một mạng. Ngã xuống thì hệ số rơi về mốc nguyên.
-survival.multiplier,Phần thưởng x{mult}
-survival.ended,Kết thúc ở {mult}x
-debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
-debug.cheat.campaign_leave,Vào thành (kết thúc)
+debug.cheat.campaign_win,Thắng campaign ngay
 debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
