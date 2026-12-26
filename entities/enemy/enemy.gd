@@ -358,6 +358,17 @@ static var _cached_enemies: Array[Node] = []
 static var _last_cache_frame: int = -1
 static var _node_cache_events_connected := false
 
+## The level's CrowdTicks, which lets units of a crowd think every other tick; null when it has none.
+static var crowd_ticks: CrowdTicks = null
+## Which half of the crowd the unit thinks with, 0 or 1; -1 until CrowdTicks puts it in one.
+var crowd_half := -1
+## Physics ticks the current one covers: 2 after one the unit let pass. Whatever turns or slows by a share per
+## tick goes by it; clocks get the time of both in delta.
+var _ticks_covered := 1
+var _has_rested := false
+## True when the unit kept walking in the tick it let pass, so only one step is left to take.
+var _has_glided := false
+
 static func invalidate_node_cache() -> void:
 	_last_cache_frame = -1
 	_cached_towers.clear()
@@ -1619,6 +1630,12 @@ func _physics_process(delta: float) -> void:
 	# A tower sold, rebuilt or torn down since the last tick: nothing below may be handed the freed node.
 	if not is_instance_valid(current_target):
 		current_target = null
+	if not _has_rested and crowd_ticks != null and crowd_ticks.lets_rest(self):
+		_rest_tick(delta)
+		return
+	_ticks_covered = 2 if _has_rested else 1
+	_has_rested = false
+	delta *= _ticks_covered
 	# Arena units run on arena time while the boss fight is in the Hazard room.
 	var time_factor := TimeManager.arena_scale_for(self)
 	_apply_arena_time_factor(time_factor)
@@ -1657,15 +1674,42 @@ func _physics_process(delta: float) -> void:
 		_check_charge_contacts()
 
 
-## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not.
+## True while the unit only walks or waits, so a tick can pass without it (CrowdTicks). Override for a unit
+## with something of its own that has to run every tick.
+func can_rest_tick() -> bool:
+	match current_state:
+		Enums.EnemyState.SPAWN, Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT, Enums.EnemyState.FRENZY:
+			return not (is_boss() or is_reviving or is_fuse_lit() or _is_charger()) \
+					and _nudge_timer <= 0.0 and poise_break_timer <= 0.0 and is_on_floor()
+	return false
+
+
+## Lets a tick pass: the unit only keeps going the way it went. Against a wall it stands, and the next tick
+## takes both steps, sliding along it.
+func _rest_tick(delta: float) -> void:
+	_has_rested = true
+	_has_glided = not is_on_wall()
+	if _has_glided and (velocity.x != 0.0 or velocity.z != 0.0):
+		global_position += Vector3(velocity.x, 0.0, velocity.z) * delta * _arena_time_factor
+
+
+## The share of the way to where it faces that a unit turns in this tick.
+func _turn_share() -> float:
+	return 0.2 if _ticks_covered == 1 else 0.36
+
+
+## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not. After a
+## tick the unit stood still in, the step is that much longer.
 func _move_scaled(time_factor: float) -> void:
-	if time_factor >= 1.0:
+	var step := minf(time_factor, 1.0) * (1 if _has_glided else _ticks_covered)
+	_has_glided = false
+	if step == 1.0:
 		move_and_slide()
 		return
-	velocity *= time_factor
+	velocity *= step
 	move_and_slide()
-	if time_factor > 0.0:
-		velocity /= time_factor
+	if step > 0.0:
+		velocity /= step
 
 
 ## Animations follow arena time too. Only touches the player when the factor changed.
@@ -2396,7 +2440,7 @@ func _turn_to_attack_target() -> void:
 	var look_dir := _get_attack_point(current_target) - global_position
 	look_dir.y = 0.0
 	if look_dir.length_squared() > 0.001:
-		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), 0.2)
+		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), _turn_share())
 
 
 ## Degrees between the unit's facing and the point it swings at (0 when it stands on it).
@@ -2537,7 +2581,7 @@ func _move_towards_direction(dir: Vector3) -> void:
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -2579,8 +2623,8 @@ func _update_navigation_movement(_delta: float) -> void:
  
 	# Stop if navigation agent finished and enemy reached the target distance
 	if nav.is_navigation_finished() and dist_to_dest <= nav.target_desired_distance:
-		velocity.x = move_toward(velocity.x, 0.0, 1.0)
-		velocity.z = move_toward(velocity.z, 0.0, 1.0)
+		velocity.x = move_toward(velocity.x, 0.0, _ticks_covered)
+		velocity.z = move_toward(velocity.z, 0.0, _ticks_covered)
 		return
  
 	var next_path_pos := nav.get_next_path_position()
@@ -2604,7 +2648,7 @@ func _update_navigation_movement(_delta: float) -> void:
 		velocity.z = move_dir.z * move_speed
  
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0

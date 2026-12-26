@@ -6,13 +6,17 @@ extends Node
 ## - see_through: OcclusionManager fades what hides the commander, or leaves it
 ## The values come from QualitySettings.current(), so a machine with no settings.cfg gets the
 ## preset of its GPU.
-## It also gives the level what keeps a crowd cheap on every preset: CrowdAnimator and ParticleSleeper.
+## It also gives the level what keeps a crowd cheap on every preset: CrowdAnimator, CrowdTicks and
+## ParticleSleeper.
 
 
 func _ready() -> void:
 	var animator := CrowdAnimator.new()
 	animator.name = "CrowdAnimator"
 	add_child(animator)
+	var ticks := CrowdTicks.new()
+	ticks.name = "CrowdTicks"
+	add_child(ticks)
 	var sleeper := ParticleSleeper.new()
 	sleeper.name = "ParticleSleeper"
 	add_child(sleeper)
