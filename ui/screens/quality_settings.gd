@@ -8,7 +8,7 @@ extends RefCounted
 ##   render_scale: percent of the window's size the 3D is drawn at; the UI stays sharp. A phone browser stays at
 ##     PHONE_SCALE whatever the row says
 ##   particle_limit: 500, 1500 or 3000 particles for the hit and skill effects
-##   see_through: SEE_THROUGH_DITHER fades whatever hides the commander, SEE_THROUGH_OFF leaves it
+##   see_through: SEE_THROUGH_OFF, the default, leaves whatever hides the commander, SEE_THROUGH_DITHER fades it
 ## The parts that use a row read current() when they start and follow settings_changed after,
 ## so a value loaded from settings.cfg and a change in the tab work the same way.
 
@@ -62,7 +62,7 @@ static func default_value(key: StringName) -> Variant:
 		&"graphics_preset", &"combat_effects":
 			return preset
 		&"see_through":
-			return SEE_THROUGH_DITHER
+			return SEE_THROUGH_OFF
 		&"render_scale":
 			# A settings.cfg older than this row: the preset picked there says it.
 			var picked: Variant = GameState.get_setting(&"graphics_preset")

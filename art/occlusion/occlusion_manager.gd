@@ -15,10 +15,15 @@ const ALPHA_META := &"occluded_alpha"
 ## would cover (the fortress wall and tower), not only when a sight line to the commander crosses it.
 ## Its value names the group the mesh fades with, across occluders: one mesh of the group in the shadow fades them all.
 const SHADOW_ZONE_META := &"shadow_zone"
+## Meta on a node: the occluders under it fade along with the shadow-zone group it names, down to follower_alpha, even
+## the hovered one. They do not make the group fade themselves (a tower on the wall, whose trunk stands inside it).
+const FOLLOWS_META := &"fades_with"
 ## Ground added around a mesh's shadow when testing a unit against it, in metres.
 const SHADOW_ZONE_MARGIN := 1.0
 
 @export var occluded_alpha := 0.3
+## Opacity of what only follows a group (FOLLOWS_META): higher, so a tower on a faded wall is still easy to find.
+@export var follower_alpha := 0.5
 ## Vật cách đường camera tới mục tiêu không quá bán kính này (đo trên mặt đất) thì bị làm mờ.
 @export var occlusion_radius := 2.5
 ## Như occlusion_radius nhưng cho vật đang hover. Nhỏ hơn nhiều vì chỉ cần thấy vật đó,
@@ -36,7 +41,7 @@ var _hover_target: Node3D
 var _scan_left := 0.0
 ## GeometryInstance3D -> alpha hiện tại.
 var _alpha := {}
-## GeometryInstance3D -> true nếu đang che.
+## GeometryInstance3D -> alpha cần mờ tới, nếu đang che.
 var _occluding := {}
 ## GeometryInstance3D -> [bản sao đổ bóng, cast_shadow gốc].
 var _shadow_proxies := {}
@@ -87,17 +92,22 @@ func _scan() -> void:
 	var zone_points: Array[Vector3] = []
 	var zone_ready := false
 	var zone_groups := {}
+	# Group -> the meshes that follow it.
+	var followers := {}
 	for occluder in get_tree().get_nodes_in_group(OCCLUDER_GROUP):
 		# Vật đang ẩn (đống đổ nát của slot chưa bị phá) không che gì, bỏ qua cho đỡ tốn.
 		if occluder is Node3D and not (occluder as Node3D).is_visible_in_tree():
 			continue
 		# Vật đang hover không tự che chính nó: model của nó chỉ xét theo chỉ huy và quân.
 		var is_hovered := hovered and (occluder == _hover_target or _hover_target.is_ancestor_of(occluder))
+		var followed := _followed_group(occluder)
+		if followed != &"":
+			followers.get_or_add(followed, []).append_array(_geometries(occluder))
 		for geo in _geometries(occluder):
 			var by_sight := _is_occluding(geo, forward, points, origins, occlusion_radius) \
 					or (not is_hovered and _is_occluding(geo, forward, hover_points, hover_origins, hover_occlusion_radius))
 			if by_sight:
-				_occluding[geo] = true
+				_occluding[geo] = occluded_alpha
 			if geo.has_meta(SHADOW_ZONE_META):
 				var group: Variant = geo.get_meta(SHADOW_ZONE_META)
 				if not zone_groups.has(group):
@@ -114,7 +124,21 @@ func _scan() -> void:
 	for group in zone_groups:
 		if zone_groups[group][0]:
 			for geo in zone_groups[group][1]:
-				_occluding[geo] = true
+				_occluding[geo] = occluded_alpha
+			# Also one that hides somebody by itself, so the towers on a wall all look the same.
+			for geo in followers.get(group, []):
+				_occluding[geo] = follower_alpha
+
+
+## The shadow-zone group an occluder fades along with, by the meta on it or on a node above it; empty for none.
+func _followed_group(occluder: Node) -> StringName:
+	var node := occluder
+	while node != null:
+		if node.has_meta(FOLLOWS_META):
+			return node.get_meta(FOLLOWS_META)
+		node = node.get_parent()
+	return &""
+
 
 ## Chỉ huy và quân địch quanh chỉ huy.
 func _unit_points() -> Array[Vector3]:
@@ -227,7 +251,7 @@ func _update_fades(real_delta: float) -> void:
 			_alpha.erase(geo)
 			_shadow_proxies.erase(geo)
 			continue
-		var goal := float(geo.get_meta(ALPHA_META, occluded_alpha)) if _occluding.has(geo) else 1.0
+		var goal := float(geo.get_meta(ALPHA_META, _occluding[geo])) if _occluding.has(geo) else 1.0
 		var value: float = move_toward(_alpha[geo], goal, step)
 		DitherFade.set_alpha(geo, value)
 		if value >= 1.0 and goal >= 1.0:

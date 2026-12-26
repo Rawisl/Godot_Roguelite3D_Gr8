@@ -1401,7 +1401,7 @@ func test_occlusion_shadow_proxy_uses_original_material() -> void:
 	var manager := OcclusionManager.new()
 	add_child(manager)
 	manager.set_process(false)
-	manager._occluding[tower] = true
+	manager._occluding[tower] = manager.occluded_alpha
 	manager._update_fades(0.016)
 	var proxy: MeshInstance3D = manager._shadow_proxies[tower][0]
 	_check(tower.material_override != shared and proxy.material_override == shared

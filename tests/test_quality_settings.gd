@@ -11,6 +11,9 @@ var _fail := 0
 
 
 func _ready() -> void:
+	# This machine's own settings are read as the game starts; they come first.
+	for i in 3:
+		await get_tree().process_frame
 	for key in QualitySettings.KEYS:
 		GameState._settings.erase(key)
 	await _run()
@@ -35,7 +38,7 @@ func _run() -> void:
 		and not QualitySettings.is_strong_card("ANGLE (Intel, Intel(R) UHD Graphics (0x00004688) Direct3D11 vs_5_0 ps_5_0, D3D11)")
 		and not QualitySettings.is_strong_card("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)")
 		and not QualitySettings.is_strong_card(""))
-	_check("see-through defaults to fading", QualitySettings.current(&"see_through") == QualitySettings.SEE_THROUGH_DITHER)
+	_check("see-through defaults to off", QualitySettings.current(&"see_through") == QualitySettings.SEE_THROUGH_OFF)
 
 	# A small level: a sun with shadows, a lamp without, the hit effects and the occlusion.
 	var level := Node3D.new()
@@ -52,6 +55,8 @@ func _run() -> void:
 	level.add_child(QualityApplier.new())
 	add_child(level)
 	await get_tree().process_frame
+
+	_check("nothing fades until the player asks for it", not occlusion.enabled)
 
 	# The tab: picking a preset sets the rows.
 	var tab: Control = TAB_SCENE.instantiate()
@@ -102,6 +107,9 @@ func _run() -> void:
 	tab._preset.item_selected.emit(0)
 
 	# See-through.
+	_check("the tab shows it off", tab._see_through.selected == 1)
+	tab._see_through.item_selected.emit(0)
+	_check("see-through on starts the fading", occlusion.enabled)
 	tab._see_through.item_selected.emit(1)
 	_check("see-through off stops the fading", not occlusion.enabled)
 	_check("a preset does not touch see-through", (func() -> bool:
