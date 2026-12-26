@@ -1,0 +1,299 @@
+~ post_chat_1
+A: {{b}}, tay còn cảm giác không?
+B: Còn. Cảm giác là nó không còn.
+=> END
+
+~ post_chat_2
+A: Nghe gì dưới ray không?
+B: Nghe.
+A: Là gì?
+B: Bụng tui. Đứng tiếp đi.
+=> END
+
+~ post_chat_3
+A: Cổng này đóng bằng gỗ hầm đó.
+B: Thì sao?
+A: Thì hầm giờ lấy gì chống?
+B: ...Đừng nói chuyện đó lúc đang đứng dưới hầm.
+=> END
+
+~ post_chat_4
+A: Hết ca {{atoi}} giành chỗ gần bếp.
+B: Chỗ đó có người rồi.
+A: Ai?
+B: {{Btoi}}, từ lúc {{atoi}} nói xong.
+=> END
+
+~ post_chat_5
+A: Ánh xanh ngoài kia đẹp ha.
+B: Cái gì đẹp dưới này đều cắn được.
+=> END
+
+~ post_chat_6
+A: Chớp mắt đi, mi đóng băng dính vô nhau bây giờ.
+B: Chớp một mắt một lần thôi, để còn canh.
+=> END
+
+~ post_war_1
+A: Cổng bên kia sáng lên rồi!
+B: Đứng yên đó, chúng tới thì cùng đỡ!
+=> END
+
+~ post_war_2
+A: Sợ không?
+B: Lạnh quá, run sẵn rồi, không phân biệt được.
+=> END
+
+~ drill_chat_1
+A: Đánh mạnh lên, cho ấm.
+B: {{Btoi}} ấm rồi, giờ đang đau.
+=> END
+
+~ drill_chat_2
+A: Đỡ thấp thôi, nhện nó không chém đầu.
+B: Nó nhảy lên đầu thì sao?
+A: Vậy đỡ cao. Đỡ hết.
+=> END
+
+~ drill_chat_3
+A: Trượt chân kìa.
+B: Sàn băng mà. Chiêu mới.
+=> END
+
+~ drill_chat_4
+A: Thêm một hiệp.
+B: Hết hơi rồi.
+A: Thấy khói không? Còn thở là còn hơi.
+=> END
+
+~ drill_war_1
+A: Hết tập, tới thiệt rồi!
+B: Đúng lúc tay vừa nóng!
+=> END
+
+~ patrol_chat_1
+A: Vòng này đếm được mấy cái kén?
+B: Không đếm kén. Đếm cái nào nứt thôi.
+A: Có cái nào nứt?
+B: Đi lẹ đi.
+=> END
+
+~ patrol_chat_2
+A: Chỗ lều phía nam ngáy to quá.
+B: Đó là {{linh}}.
+A: Nhện nghe còn phải né.
+=> END
+
+~ patrol_chat_3
+A: Đi chậm thôi, chỗ này đá rỗng.
+B: Sao biết?
+A: Chú Cuốc gõ rồi.
+B: Gõ xong ổng nói gì?
+A: Không nói. Ổng dời giường.
+=> END
+
+~ patrol_chat_4
+A: Vòng này xong tới phiên ai?
+B: Phiên mình.
+A: Nữa hả?
+B: Trại có mấy người đâu.
+=> END
+
+~ patrol_chat_5
+A: {{Atoi}} thấy có dấu chân ngoài cọc.
+B: Mấy chân?
+A: Đếm tới sáu thì thôi.
+=> END
+
+~ patrol_chat_6
+A: Đi ngang quầy có mùi trà.
+B: Đi ngang thôi, không dừng.
+A: Chậm lại cũng được mà.
+=> END
+
+~ patrol_chat_7
+A: Lên được trên rồi làm gì trước?
+B: Phơi nắng.
+A: Rồi?
+B: Phơi tiếp mặt kia.
+=> END
+
+~ patrol_war_1
+A: Báo động! Bỏ vòng, về cổng!
+B: Nghe rồi, chạy!
+=> END
+
+~ ss_chat_1
+A: Mượn đôi vớ khô được không?
+B: Mượn thì được. Trả phải khô.
+A: Vậy thôi.
+=> END
+
+~ ss_chat_2
+A: {{b}}, gửi thư về chưa?
+B: Viết được hai chữ, mực đông.
+A: Hai chữ gì?
+B: "Con vẫn".
+A: Vậy gửi đi, vậy là đủ.
+=> END
+
+~ ss_chat_3
+A: Đêm qua ai lấy mền {{atoi}}?
+B: Không biết.
+A: Cái {{b}} đang quấn là gì?
+B: ...Một cái mền rất giống.
+=> END
+
+~ ss_chat_4
+A: Nghe nói dưới đáy có con bị xích.
+B: Xích đứt rồi.
+A: Ai nói?
+B: Nó không ở chỗ xích nữa.
+=> END
+
+~ ss_chat_5
+A: Cháo hôm nay có gì?
+B: Có nước.
+A: Với gì nữa?
+B: Với hy vọng.
+=> END
+
+~ ss_chat_6
+A: {{Atoi}} thề thấy bóng thằng bạn nằm lại ở cổng thành.
+B: Nó nói gì không?
+A: Không. Nó đứng nhìn cái cổng này.
+B: ...Chắc coi tụi mình đóng cọc đúng chưa.
+=> END
+
+~ ss_chat_7
+A: Trên tường lạnh hơn hay dưới đất?
+B: Trên tường lạnh, dưới đất có nhện.
+A: Cho {{atoi}} lên tường.
+=> END
+
+~ ss_chat_8
+A: Ngủ được không?
+B: Được. Lúc đang gác.
+=> END
+
+~ ss_chat_9
+A: Mài kiếm hoài vậy?
+B: Mài cho ấm tay.
+=> END
+
+~ ss_chat_10
+A: Đội Hãn mới cười đó.
+B: Thiệt hả?
+A: Một bên mép.
+B: Chết, có chuyện lớn.
+=> END
+
+~ ss_war_1
+A: Lấy thêm tên, lẹ!
+B: Bó cuối cùng đây, bắn cho trúng!
+=> END
+
+~ ss_low_1
+A: Cổng còn chịu được không?
+B: Chịu được tới lúc hết chịu được.
+=> END
+
+~ ss_boss_1
+A: Thấy con đó đổ chưa?
+B: Thấy. Đất nảy {{btoi}} lên nửa thước.
+=> END
+
+~ ss_hurt_1
+A: Vết cào trên cọc sâu cỡ ngón tay.
+B: Đóng thêm lớp nữa, đừng để chỉ huy thấy cái cũ.
+=> END
+
+~ sf_chat_1
+A: {{b}}, chỗ này sập nữa không?
+B: Đá có kêu thì {{btoi}} báo.
+A: Kêu kiểu gì?
+B: Kiểu lúc nghe được thì đừng hỏi.
+=> END
+
+~ sf_chat_2
+A: Cho {{atoi}} xin miếng thuốc dán.
+B: Đau đâu?
+A: Đâu cũng đau, miễn khỏi gác.
+B: Thuốc đó {{btoi}} không có.
+=> END
+
+~ sf_chat_3
+A: Ăn chưa?
+B: Ăn rồi. Phần còn lại để cho ca đêm.
+A: Ở đây lúc nào chẳng là đêm.
+B: Vậy ăn ít thôi.
+=> END
+
+~ sf_chat_4
+A: Dây thang máy còn chắc không?
+B: {{Btoi}} coi rồi. Chắc.
+A: Coi từ dưới hay từ trên?
+B: Ai rảnh mà lên.
+=> END
+
+~ sf_chat_5
+A: {{b}} nhớ trên kia không?
+B: Nhớ cái tiếng gà. Dưới này sáng không ai gọi.
+=> END
+
+~ sf_chat_6
+A: Đứng sau cọc đi, {{b}}.
+B: {{Btoi}} không biết đánh, chỉ biết đứng.
+A: Vậy đứng đằng sau cho giỏi.
+=> END
+
+~ sf_chat_7
+A: Lửa sắp tàn rồi.
+B: Còn ván nào đâu.
+A: Có cái ghế.
+B: Ghế đó Đội Hãn ngồi.
+A: ...Lửa còn được lắm.
+=> END
+
+~ sf_chat_8
+A: Tay {{atoi}} sưng.
+B: Nhện cắn hay búa đập?
+A: Búa.
+B: Vậy mừng đi.
+=> END
+
+~ sf_war_1
+A: {{b}} vô sâu trong trại đi!
+B: Sâu nhất là chỗ đó đó, vực đó!
+=> END
+
+~ sf_revived_1
+A: Thấy chỉ huy dậy không?
+B: Thấy. {{Btoi}} làm rơi cả chén.
+=> END
+
+~ sf_clean_1
+A: Đợt rồi sạch trơn.
+B: Vậy {{btoi}} đỡ phải vá ai.
+=> END
+
+~ han_cuoc_chat_1
+A: Ông Cuốc, đá đêm nay sao?
+B: Ngủ được.
+A: Ông chắc không?
+B: Chú mà không chắc thì chú thức.
+=> END
+
+~ han_cuc_chat_1
+A: Cô trả giày tôi.
+B: Chân hết sưng thì trả.
+A: Tôi là đội trưởng.
+B: Đội trưởng đi chân đất, ngồi xuống cho đỡ lạnh.
+=> END
+
+~ cuoc_cuc_chat_1
+A: Cô coi giùm cái lưng.
+B: Chú vác gì?
+A: Có tảng đá thôi.
+B: "Có" tảng đá. Nằm sấp xuống.
+=> END

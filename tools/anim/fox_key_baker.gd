@@ -35,7 +35,7 @@ var _left_mount: Transform3D
 var _keys: Array[Dictionary] = []
 ## Clip second at whose key everything stops dead after gathering speed; negative for none.
 var _stop_at := -1.0
-## Runs through the keys without slowing down at each.
+## Runs through the keys without slowing down at each, but for the one at _stop_at.
 var _flowing := false
 ## Bone -> places of the skin that hangs on it, in the bone's own space.
 var _skin: Dictionary[int, PackedVector3Array] = {}
@@ -158,8 +158,8 @@ func _pose_at(time: float) -> Dictionary:
 	var share := clampf(inverse_lerp(float(a.t), float(b.t), time), 0.0, 1.0)
 	var pose := {}
 	if _flowing:
-		var before := _keys[maxi(next - 2, 0)]
-		var after := _keys[mini(next + 1, _keys.size() - 1)]
+		var before := a if is_equal_approx(float(a.t), _stop_at) else _keys[maxi(next - 2, 0)]
+		var after := b if is_equal_approx(float(b.t), _stop_at) else _keys[mini(next + 1, _keys.size() - 1)]
 		var span := float(b.t) - float(a.t)
 		for part: StringName in b:
 			if part != &"t":
@@ -167,6 +167,7 @@ func _pose_at(time: float) -> Dictionary:
 						float(before.t) - float(a.t), float(after.t) - float(a.t)) if b[part] is float else \
 						a[part].cubic_interpolate_in_time(b[part], before[part], after[part], share, span,
 						float(before.t) - float(a.t), float(after.t) - float(a.t))
+		pose.grip = _grip(time)
 		return pose
 	var stopping := is_equal_approx(float(b.t), _stop_at)
 	share = share * share if stopping else smoothstep(0.0, 1.0, share)
@@ -174,9 +175,13 @@ func _pose_at(time: float) -> Dictionary:
 		if a.has(part) and part != &"blade" and part != &"t":
 			pose[part] = lerp(a[part], b[part], share)
 	pose.blade = _turned(a.blade, b.blade, share)
-	# The left hand comes over to the grip while the blade is brought round.
-	pose.grip = smoothstep(0.02, 0.13, time)
+	pose.grip = _grip(time)
 	return pose
+
+
+## The left hand comes over to the grip while the blade is brought round.
+func _grip(time: float) -> float:
+	return smoothstep(0.02, 0.13, time)
 
 
 ## From one way of the blade to the next, over the front of the fox when they lie opposite.

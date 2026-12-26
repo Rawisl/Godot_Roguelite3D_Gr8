@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bi5f3s3yy7bch"
+path="res://.godot/imported/town_chat.dialogue-931697b036e87fe946a0c02fe074f566.tres"
+
+[deps]
+
+source_file="res://tools/dialogue_preview/town_chat.dialogue"
+dest_files=["res://.godot/imported/town_chat.dialogue-931697b036e87fe946a0c02fe074f566.tres"]
+
+[params]
+
+defaults=true

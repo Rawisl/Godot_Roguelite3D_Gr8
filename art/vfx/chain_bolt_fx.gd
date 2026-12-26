@@ -4,8 +4,8 @@ extends Node3D
 ## Charge: sparks are drawn into the left paw and a thin ring turns round the wrist until the first strike.
 ## Each struck signal adds one leg (skill_chain_bolt.gdshader): the first from the paw, a jump from the enemy
 ## struck before at chest height, a repeat strike or a bolt that finds none coming down on its spot. Every leg is
-## thicker, brighter and more branched than the one before (a repeat one clearly smaller), with a ring drawing in
-## and short arcs over the body, and its own rising zap. The end of a chain that hit is the main beat: one heavy
+## thicker, brighter and more branched than the one before, a repeat one too, with a ring drawing in
+## and short arcs over the body, and its own rising zap (a repeat one its own crack). The end of a chain that hit is the main beat: one heavy
 ## bolt on the last enemy, a ring opening, flash light, shake and hit stop, then small arcs crawling on the floor.
 ## The legs then go out one by one from the last back to the first. Time is game time, so it holds on Pause;
 ## flicker 0 (Reduce flashing) keeps the bolt still, lowers the core and drops half the arcs. Frees itself once
@@ -28,8 +28,6 @@ const ZAP_SOUNDS := 6
 ## Brightness of the first and of the last leg.
 @export var first_gain := 0.75
 @export var last_gain := 1.35
-## A repeat strike's width and brightness against a jump's.
-@export_range(0.1, 1.0) var repeat_share := 0.5
 ## Height of the chest an enemy is struck at.
 @export var chest_height := 1.0
 ## Where the left paw is: height, metres to the left of the commander and metres ahead of it.
@@ -83,7 +81,7 @@ var _over := false
 var _over_at := 0.0
 var _sprites: SkillSprites
 var _legs_node: MultiMeshInstance3D
-## One entry per leg: from, to (world), the fx second it struck, its index, whether it is a small repeat.
+## One entry per leg: from, to (world), the fx second it struck, its index.
 var _legs: Array[Dictionary] = []
 ## Short pieces that fade by themselves (the heavy bolt and the floor arcs): from, to, at, life, width, level.
 var _extras: Array[Dictionary] = []
@@ -199,18 +197,13 @@ func _on_struck(index: int, from_point: Vector3, to_point: Vector3, _damage_valu
 		return
 	var to := to_point + Vector3.UP * (chest_height if kind != ChainBoltSkill.Kind.GROUND else 0.05)
 	var from := _leg_start(from_point, to, index, kind)
-	var small := kind == ChainBoltSkill.Kind.REPEAT
-	_legs.append({"from": from, "to": to, "at": _time, "index": index, "small": small, "seed": _rng.randf() * 90.0})
+	_legs.append({"from": from, "to": to, "at": _time, "index": index, "seed": _rng.randf() * 90.0})
 	var share := float(index) / float(maxi(_strikes - 1, 1))
-	var scale := repeat_share if small else 1.0
-	_sprites.spawn(SkillSprites.KIND_BURST, to, Vector3.ZERO, lerpf(flash_first_size, flash_last_size, share) * scale,
-			flash_life, _core)
-	if small:
-		_play("chain_repeat", zap_volume_db)
-	else:
-		_draw_in(to, share)
-		_body_arcs(to, share)
-		_play("chain_zap_%d" % (1 + roundi(share * (ZAP_SOUNDS - 1))), zap_volume_db + 4.0 * share)
+	_sprites.spawn(SkillSprites.KIND_BURST, to, Vector3.ZERO, lerpf(flash_first_size, flash_last_size, share), flash_life, _core)
+	_draw_in(to, share)
+	_body_arcs(to, share)
+	var zap := "chain_repeat" if kind == ChainBoltSkill.Kind.REPEAT else "chain_zap_%d" % (1 + roundi(share * (ZAP_SOUNDS - 1)))
+	_play(zap, zap_volume_db + 4.0 * share)
 	_update_pieces()
 
 
@@ -295,7 +288,6 @@ func _update_pieces() -> void:
 	for order in _legs.size():
 		var leg := _legs[order]
 		var share := float(leg.index) / float(maxi(_strikes - 1, 1))
-		var scale := repeat_share if leg.small else 1.0
 		var out := clampf((_time - _out_start(order)) / maxf(out_time, 0.001), 0.0, 1.0) if _over else 0.0
 		if out >= 1.0:
 			if not leg.get("gone", false):
@@ -304,8 +296,8 @@ func _update_pieces() -> void:
 			continue
 		# Older legs sink a little, so the newest strike stands out.
 		var opacity := 1.0 - 0.35 * float(order < _legs.size() - 1) - out * 0.4
-		_put(count, leg.from, leg.to, lerpf(first_width, last_width, share) * scale,
-				lerpf(first_gain, last_gain, share) * scale, share * scale, opacity, out, _time - float(leg.at), leg.seed)
+		_put(count, leg.from, leg.to, lerpf(first_width, last_width, share), lerpf(first_gain, last_gain, share), share,
+				opacity, out, _time - float(leg.at), leg.seed)
 		count += 1
 	for extra in _extras:
 		if count >= PIECES:

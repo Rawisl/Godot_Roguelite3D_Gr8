@@ -43,9 +43,11 @@ Hiện log đã được ghi trong máy người chơi và gửi tay. Yêu cầu
 
 | Nhóm | Run | Hạn mức khi đủ 100 |
 | --- | --- | --- |
-| 1 | Thua trước wave 15 (dưới 15 wave) | 33 |
-| 2 | Thua từ wave 15 tới trước wave 30 | 33 |
-| 3 | Qua wave 30 trở lên | 34 |
+| 1 | Thua trước wave 9 (dưới 9 wave) | 33 |
+| 2 | Thua từ wave 9 tới trước wave 18 | 33 |
+| 3 | Qua wave 18 trở lên (xong map) | 34 |
+
+Mốc cũ là 15 và 30, dùng khi map còn 30 wave (`008`); `backend/011_balance_logs_buckets.sql` đổi sang 9 và 18.
 
 - Chưa đủ 100 run thì mọi run mới đều được giữ, không quan tâm nhóm.
 - Đủ 100 run thì mỗi run mới vẫn được ghi, rồi dọn đúng một run để về lại 100:

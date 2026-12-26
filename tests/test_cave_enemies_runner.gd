@@ -9,6 +9,7 @@ extends Node3D
 ##   snow troll pounds in a frenzy, heals when left alone, and dies with its own clips
 ## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const UNITS := "res://levels/cave/enemies/units/%s.tscn"
 const GOLEM_MODEL := "res://contents/assets/characters/enemy and boss/golem/golem_flat.fbx"
 const COMMANDER := preload("res://entities/commander/commander.tscn")
@@ -17,6 +18,16 @@ const ALL: Array[String] = ["miner", "frost_archer", "bomber", "jade_guard", "fr
 		"slime_small", "spider", "bat", "ice_giant", "haunted_armour", "fallen_barbarian",
 		"ice_bones", "spider_rider", "snow_troll"]
 
+## Counts the engine's own errors: a node read outside the tree raises one and stops nothing.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
+
+
 var passes := 0
 var fails := 0
 var _field: Node3D
@@ -24,6 +35,7 @@ var _hero: CharacterBody3D
 
 
 func _ready() -> void:
+	MemorySave.use()
 	print("\n=======================================================")
 	print("              CAVE ENEMIES RUNNER TEST                 ")
 	print("=======================================================")
@@ -81,6 +93,17 @@ func assert_true(cond: bool, test_name: String) -> void:
 	else:
 		fails += 1
 		print("  [FAIL] %s" % test_name)
+
+
+## True when the mana line of crystal runs from it to the middle of boss.
+func _link_reaches(crystal: Node3D, boss: Node3D) -> bool:
+	var link := crystal.get_node_or_null(^"ManaLink") as MeshInstance3D
+	if link == null or not link.visible:
+		return false
+	var end := link.global_transform * Vector3(0.0, 0.5, 0.0)
+	var start := link.global_transform * Vector3(0.0, -0.5, 0.0)
+	return Vector2(end.x - boss.global_position.x, end.z - boss.global_position.z).length() < 0.2 \
+			and Vector2(start.x - crystal.global_position.x, start.z - crystal.global_position.z).length() < 0.2
 
 
 func _build_floor() -> void:
@@ -187,6 +210,8 @@ func test_slime_split() -> void:
 	await _frames(2)
 	# Read now: the slime is freed before the small ones are out.
 	var slime_speed := slime.data.move_speed
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
 	slime.take_damage(100000)
 	assert_true(waves.enemies_alive == 2, "Both children count before the parent is gone")
 	await _frames(3)
@@ -195,6 +220,8 @@ func test_slime_split() -> void:
 	for medium: Enemy in _alive(&"frost_slime_medium"):
 		medium.take_damage(100000)
 	await _frames(3)
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "Splitting raises no engine error (%d)" % errors.count)
 	var small := _alive(&"frost_slime_small")
 	assert_true(small.size() == 4, "Each medium splits into two small ones")
 	assert_true(small[0].data.move_speed > slime_speed, "Small ones are faster than the big one")
@@ -325,6 +352,8 @@ func test_ice_giant() -> void:
 	assert_true(brood.get_taken_mult() < 0.5, "Beside the giant it takes far less")
 	await _frames(240)
 	assert_true(warder.global_position.distance_to(brood.global_position) < 4.0, "The giant walks up and guards it")
+	assert_true(brood.go_with_boss() and brood.is_dead and not brood.is_in_group(&"enemy"),
+			"No cull takes it, but it falls in with the boss of its wave")
 
 
 func test_brood_rolls() -> void:
@@ -340,12 +369,12 @@ func test_brood_rolls() -> void:
 		rng.seed = i
 		var count: int = director.roll_count(rng, 8)
 		counts[count] = true
-		early_most = maxi(early_most, director.roll_count(rng, 4))
+		early_most = maxi(early_most, director.roll_count(rng, 3))
 		var times: Array = director.hatch_times(rng, 3)
 		times.sort()
 		spaced = spaced and times[0] >= 9.0 and times[1] - times[0] >= 5.0 and times[2] - times[1] >= 5.0
-	assert_true(firsts.keys().all(func(wave: int) -> bool: return wave >= 4 and wave <= 6) and firsts.size() == 3,
-			"Runs start their cocoons on different waves, 4 to 6")
+	assert_true(firsts.keys().all(func(wave: int) -> bool: return wave >= 2 and wave <= 4) and firsts.size() == 3,
+			"Runs start their cocoons on different waves, 2 to 4")
 	assert_true(counts.size() == 3, "A late wave drops one, two or three")
 	assert_true(early_most == 2, "Never three cocoons early")
 	assert_true(spaced, "Cocoons of a wave split well apart")
@@ -628,16 +657,16 @@ func test_commander_left_be() -> void:
 			"Turned on the commander, it does")
 
 
-## The cave mode: it has its own run scene, and all 30 of its waves name monsters it can field.
+## The cave mode: it has its own run scene, and all its waves name monsters it can field.
 func test_cave_mode() -> void:
 	print("\n[GROUP 16] Cave mode")
 	var mode := GameModeData.load_mode(GameModeData.CAVE)
 	assert_true(mode.id == GameModeData.CAVE and mode.needs_campaign and mode.ends_at_victory,
 			"It opens after the campaign and ends at its victory")
 	assert_true(mode.gold_mult < 1.0 and mode.boss_mithril_drop == 2
-			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == 6
-			and mode.boss_hp_scale[0] < mode.boss_hp_scale[5],
-			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow one by one")
+			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == GameConfig.victory_wave
+			and mode.boss_hp_scale[5] < mode.boss_hp_scale[-1],
+			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow toward the end")
 	var before := RunLoader.mode_id
 	RunLoader.mode_id = GameModeData.CAVE
 	assert_true(RunLoader.scene_path() == RunLoader.CAVE_SCENE and RunLoader.is_run_scene(RunLoader.CAVE_SCENE),
@@ -649,7 +678,7 @@ func test_cave_mode() -> void:
 	# What _enter_tree sets on the spawner, without starting a run.
 	run.call(&"_enter_tree")
 	assert_true((run.get_node(^"Gameplay/WaveManager") as WaveManager).hidden_boss_id == &"",
-			"No Necromancer: wave 30 is the win")
+			"No Necromancer: the last wave is the win")
 	run.free()
 	RunLoader.take()
 	RunLoader.mode_id = before
@@ -675,16 +704,12 @@ func test_cave_mode() -> void:
 		if waves.generate_wave_composition(wave, 7).is_empty():
 			bad.append("w%d is empty" % wave)
 	assert_true(bad.is_empty(), "Every wave fields known monsters, five types at most %s" % ", ".join(bad))
-	var bosses := {}
 	var odd: PackedStringArray = []
 	for wave in range(1, GameConfig.victory_wave + 1):
 		var plain := 0
 		for row: Dictionary in waves.wave_script.get_wave(wave):
 			var id: StringName = row.enemy_type
-			if waves.boss_scenes.has(id):
-				bosses[wave] = id
-			else:
-				plain += 1
+			plain += 1
 			if id in [&"ice_giant", &"bulwark"]:
 				odd.append("w%d %s" % [wave, id])
 		if plain > 5:
@@ -694,8 +719,8 @@ func test_cave_mode() -> void:
 			var most: int = {&"frost_archer": 4, &"spider_rider": 3}.get(row.enemy_type, 999)
 			if row.count > most:
 				odd.append("w%d sends %d %s" % [wave, row.count, row.enemy_type])
-	assert_true(bosses == {5: &"cave_jailer", 10: &"ice_golem", 15: &"cave_shield", 20: &"cave_crystal",
-			25: &"cave_priest", 30: &"cave_abyss"}, "Each boss wave sends a boss of the cave's own %s" % bosses)
+	assert_true((mode.boss_pool + [mode.final_boss]).all(func(id: StringName) -> bool: return game.BOSSES.has(id)),
+			"Every boss it can send is one of the cave's own")
 	assert_true(odd.is_empty(), "Five kinds a wave at most, few archers and riders, no giants or Bulwark %s" % ", ".join(odd))
 	waves.free()
 
@@ -807,14 +832,47 @@ func test_cave_bosses() -> void:
 	_field.add_child(tower)
 	tower.global_position = Vector3(12.0, 0.0, 6.0)
 	boss = _spawn("cave_crystal", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	var shot := DamageInfo.new(100)
+	shot.typeless = true
+	for wave: int in [5, 18]:
+		boss.spawn_wave = wave
+		assert_true(is_equal_approx(boss.get_taken_mult(shot), 0.3) and is_equal_approx(boss.get_taken_mult(DamageInfo.new(100, Enums.DamageType.PHYSICAL, _hero)), 1.0),
+				"On wave %d it takes 30%% of a tower's shot and the whole of the commander's blow" % wave)
 	assert_true(await _until(func() -> bool: return (boss.get(&"crystals") as Array).size() == 3, 600), "It plants three crystals")
 	await _frames(40)
 	assert_true(boss.get_taken_mult() < 0.5, "They armour it")
 	assert_true(tower.call(&"get_fire_rate_mult") < 0.2, "And choke a tower")
+	var planted: Array = (boss.get(&"crystals") as Array).duplicate()
+	assert_true(planted.all(func(crystal: Node3D) -> bool: return _link_reaches(crystal, boss)), "Each feeds it through a line of mana")
+	boss.global_position += Vector3(1.5, 0.0, 1.0)
+	await _frames(3)
+	assert_true(planted.all(func(crystal: Node3D) -> bool: return _link_reaches(crystal, boss)), "The lines follow it")
+	var link: Variant = planted[0].get_node(^"ManaLink")
+	planted[0].take_damage(DamageInfo.new(99999))
+	await _frames(3)
+	assert_true(not is_instance_valid(link) and boss.get_taken_mult() < 0.5, "One smashed: its line is gone, the shell holds")
 	for crystal: Enemy in (boss.get(&"crystals") as Array).duplicate():
 		crystal.take_damage(DamageInfo.new(99999))
 	await _frames(90)
 	assert_true(boss.get_taken_mult() >= 1.0 and tower.call(&"get_fire_rate_mult") > 0.9, "Smashed, both are free")
+
+	# Left alone the crystals run out.
+	await _reset()
+	boss = _spawn("cave_crystal", Vector3(8.0, 0.0, 0.0)) as BossEnemy
+	assert_true(await _until(func() -> bool: return (boss.get(&"crystals") as Array).size() == 3, 600), "It plants them again")
+	var stood := {"frames": 0}
+	var paid := [0]
+	var on_died := func(_type: StringName, _wave: int, gold: int, xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hero_hit: bool, _hazard: bool) -> void:
+		paid[0] += gold + roundi(xp)
+	EventBus.enemy_died.connect(on_died)
+	await _until(func() -> bool:
+		stood.frames += 1
+		_hero.health.hp = _hero.health.max_hp
+		return boss.get_taken_mult() >= 1.0, 2400)
+	EventBus.enemy_died.disconnect(on_died)
+	var limit: float = (load("res://levels/cave/enemies/anchor_data.tres") as CaveAnchorData).crystal_seconds
+	assert_true(limit == 30.0 and absf(stood.frames / 60.0 - limit) < 0.5, "Nobody smashes them: the shell lasts %.1f s of %.0f" % [stood.frames / 60.0, limit])
+	assert_true(paid[0] == 0, "Run out, they pay nothing")
 
 	# The lord of the abyss.
 	await _reset()

@@ -97,7 +97,7 @@ func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
 	show_stats(stats)
 
 
-## The wave 30 victory before the hidden boss: it looks the same, but closing it starts the glitch.
+## The last wave's victory before the hidden boss: it looks the same, but closing it starts the glitch.
 func _on_hidden_victory_shown(stats: Dictionary) -> void:
 	_fake = true
 	show_stats(stats)

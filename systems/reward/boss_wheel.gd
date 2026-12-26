@@ -4,13 +4,17 @@ extends RefCounted
 ## account. Pure: works on the "meta" save section it is given; the caller saves it.
 
 
-## The card the wheel stops on: every card has the same chance. Seeded by the run and the wave.
-static func draw(cards: Array[StringName], run_seed: int, wave: int) -> StringName:
-	if cards.is_empty():
-		return &""
+## The card the wheel stops on: every card has the same chance, or, with an s_chance of 0 or more, every S card its
+## share of that and the others theirs of the rest. Seeded by the run and which boss of it fell.
+static func draw(cards: Array[StringName], run_seed: int, boss: int, s_chance := -1.0) -> StringName:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "boss_wheel", wave])
-	return cards[rng.randi_range(0, cards.size() - 1)]
+	rng.seed = hash([run_seed, "boss_wheel", boss])
+	var from := cards
+	if s_chance >= 0.0:
+		var wants_s := rng.randf() < s_chance
+		var some := cards.filter(func(card: StringName) -> bool: return (SkillCard.tier_of(card) == RewardConfig.Tier.S) == wants_s)
+		from = cards if some.is_empty() else some
+	return &"" if from.is_empty() else from[rng.randi_range(0, from.size() - 1)]
 
 
 ## Pays the won card: a card the account does not own is unlocked, and either way it gets the shards. The

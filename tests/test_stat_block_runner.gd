@@ -59,30 +59,30 @@ func _new_applier(block: StatBlock) -> StatCardApplier:
 func test_base_values() -> void:
 	print("\n[GROUP 1] Base values")
 	var block := StatBlock.new(_stats)
-	assert_near(block.get_value(&"sword_damage"), float(_stats.sword_damage), "sword_damage base")
+	assert_near(block.get_value(&"attack"), float(_stats.attack), "attack base")
 	assert_near(block.get_value(&"move_speed"), _stats.move_speed, "move_speed base")
 	assert_true(block.get_max_hp() == _stats.commander_max_hp, "max hp base")
 	assert_near(block.get_value(&"unknown_key"), 0.0, "unknown key starts at 0")
-	assert_near(StatBlock.new().get_value(&"sword_damage"), 0.0, "no stats resource gives 0")
+	assert_near(StatBlock.new().get_value(&"attack"), 0.0, "no stats resource gives 0")
 
 
 func test_add_and_mul() -> void:
 	print("\n[GROUP 2] Add and mul")
 	var block := StatBlock.new(_stats)
-	var base := float(_stats.sword_damage)
+	var base := float(_stats.attack)
 
-	block.set_add(&"sword_damage", &"a", 5.0)
-	assert_near(block.get_value(&"sword_damage"), base + 5.0, "add only")
-	block.set_add(&"sword_damage", &"b", 3.0)
-	assert_near(block.get_value(&"sword_damage"), base + 8.0, "adds from two sources stack")
+	block.set_add(&"attack", &"a", 5.0)
+	assert_near(block.get_value(&"attack"), base + 5.0, "add only")
+	block.set_add(&"attack", &"b", 3.0)
+	assert_near(block.get_value(&"attack"), base + 8.0, "adds from two sources stack")
 
 	block.clear_all()
-	block.set_mul(&"sword_damage", &"a", 0.08)
-	block.set_mul(&"sword_damage", &"b", 0.16)
-	assert_near(block.get_value(&"sword_damage"), base * 1.24, "mul only, sums before applying")
+	block.set_mul(&"attack", &"a", 0.08)
+	block.set_mul(&"attack", &"b", 0.16)
+	assert_near(block.get_value(&"attack"), base * 1.24, "mul only, sums before applying")
 
-	block.set_add(&"sword_damage", &"c", 10.0)
-	assert_near(block.get_value(&"sword_damage"), (base + 10.0) * 1.24, "add applies before mul")
+	block.set_add(&"attack", &"c", 10.0)
+	assert_near(block.get_value(&"attack"), (base + 10.0) * 1.24, "add applies before mul")
 
 	var counter := [0]
 	block.changed.connect(func() -> void: counter[0] += 1)
@@ -99,10 +99,10 @@ func test_sources_replace_and_clear() -> void:
 	block.set_add(&"move_speed", &"boots", 0.0)
 	assert_near(block.get_value(&"move_speed"), _stats.move_speed, "zero removes modifier")
 	block.set_mul(&"move_speed", &"boots", 0.5)
-	block.set_add(&"sword_damage", &"boots", 4.0)
+	block.set_add(&"attack", &"boots", 4.0)
 	block.clear_source(&"boots")
 	assert_near(block.get_value(&"move_speed"), _stats.move_speed, "clear_source drops mul")
-	assert_near(block.get_value(&"sword_damage"), float(_stats.sword_damage), "clear_source drops add on every key")
+	assert_near(block.get_value(&"attack"), float(_stats.attack), "clear_source drops add on every key")
 
 
 func test_armor_cap() -> void:
@@ -125,22 +125,22 @@ func test_card_table_levels() -> void:
 	var applier := _new_applier(block)
 
 	applier.apply_pick(&"sharpness", 3)
-	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "sharpness L3 is +24%")
-	assert_near(block.get_value(&"sword_damage"), float(_stats.sword_damage) * 1.24, "sharpness L3 damage")
+	assert_near(block.get_mul_total(&"attack"), 0.24, "sharpness L3 is +24%")
+	assert_near(block.get_value(&"attack"), float(_stats.attack) * 1.24, "sharpness L3 damage")
 
 	applier.apply_pick(&"armored", 3)
 	assert_near(block.get_capped(&"armor_pct", GameConfig.commander_armor_cap), 0.22, "armored L3 is 22%")
 
-	assert_near(block.get_mul_total(&"skill_damage"), 0.24, "sharpness L3 also raises skill damage")
+	assert_near(block.get_dealt_mult(&"skill_damage"), 1.24, "sharpness L3 also raises skill damage")
 	applier.apply_pick(&"mastery", 3)
-	assert_near(block.get_mul_total(&"skill_damage"), 0.60, "mastery stacks with sharpness on skill damage")
-	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "mastery leaves sword damage alone")
+	assert_near(block.get_dealt_mult(&"skill_damage"), 1.60, "mastery adds to sharpness on skill damage")
+	assert_near(block.get_mul_total(&"attack"), 0.24, "mastery leaves the Attack alone")
 
 	applier.apply_pick(&"lifesteal", 3)
 	assert_near(block.get_value(&"lifesteal_pct"), 0.01, "lifesteal L3 is 1%")
 
 	applier.apply_pick(&"sharpness", 3)
-	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "picking the same level again does not stack")
+	assert_near(block.get_mul_total(&"attack"), 0.24, "picking the same level again does not stack")
 
 	var changes := [0]
 	block.changed.connect(func() -> void: changes[0] += 1)
@@ -154,15 +154,15 @@ func test_reward_picked_signal() -> void:
 	print("\n[GROUP 6] reward_picked signal")
 	var block := StatBlock.new(_stats)
 	var applier := _new_applier(block)
-	var before := block.get_value(&"sword_damage")
+	var before := block.get_value(&"attack")
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 1)
-	assert_near(block.get_value(&"sword_damage"), before * 1.08, "recalculated right after the signal")
+	assert_near(block.get_value(&"attack"), before * 1.08, "recalculated right after the signal")
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 2)
-	assert_near(block.get_value(&"sword_damage"), before * 1.16, "level up replaces the previous level")
+	assert_near(block.get_value(&"attack"), before * 1.16, "level up replaces the previous level")
 	applier.queue_free()
 	await get_tree().process_frame
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 3)
-	assert_near(block.get_value(&"sword_damage"), before * 1.16, "freed applier no longer listens")
+	assert_near(block.get_value(&"attack"), before * 1.16, "freed applier no longer listens")
 
 
 func test_grant_signals() -> void:
@@ -170,18 +170,18 @@ func test_grant_signals() -> void:
 [GROUP 6b] skill_granted and skill_removed")
 	var block := StatBlock.new(_stats)
 	var applier := _new_applier(block)
-	var before := block.get_value(&"sword_damage")
+	var before := block.get_value(&"attack")
 	EventBus.skill_granted.emit(&"sharpness", &"PASSIVE", 2, 0)
-	assert_near(block.get_value(&"sword_damage"), before * 1.16, "a granted stat card takes effect")
+	assert_near(block.get_value(&"attack"), before * 1.16, "a granted stat card takes effect")
 	EventBus.skill_granted.emit(&"mastery", &"STAT", 1, -1)
-	assert_near(block.get_mul_total(&"skill_damage"), 0.16 + 0.12, "a granted stat card without a slot takes effect")
+	assert_near(block.get_dealt_mult(&"skill_damage"), 1.0 + 0.16 + 0.12, "a granted stat card without a slot takes effect")
 	EventBus.skill_removed.emit(&"sharpness", &"PASSIVE")
-	assert_near(block.get_value(&"sword_damage"), before, "a removed passive loses its source")
+	assert_near(block.get_value(&"attack"), before, "a removed passive loses its source")
 	assert_near(block.get_mul_total(&"skill_damage"), 0.12, "removal touches only that source")
 	applier.queue_free()
 	await get_tree().process_frame
 	EventBus.skill_granted.emit(&"sharpness", &"PASSIVE", 2, 0)
-	assert_near(block.get_value(&"sword_damage"), before, "freed applier no longer listens to grants")
+	assert_near(block.get_value(&"attack"), before, "freed applier no longer listens to grants")
 
 
 func test_resource_untouched() -> void:
@@ -248,14 +248,23 @@ func test_commander_level_growth() -> void:
 	EventBus.level_up.emit(30, 1)
 	assert_true(commander.health.max_hp == 580 and commander.health.hp == 50,
 		"level HP adds to meta and vitality without healing")
-	assert_near(commander._get_sword_raw_damage(), 38.0, "sword and weapon effects share scaled raw damage")
-	# 50% of the base sword damage 20 is 10 raw, then the level 30 scale.
+	assert_near(commander.get_attack(), 38.0, "the Attack grows with the level")
+	# 50% of the Attack at level 30 (38).
 	var hit := DamageInfo.skill_hit(50.0, 1.15, Enums.DamageType.PHYSICAL, commander, Vector3.ZERO, true)
 	assert_near(hit.raw, 19.0, "skill and DoT multiply the raw damage once")
 	assert_near(hit.dealt_mult, 1.15, "the skill multiplier is independent of the level multiplier")
+	assert_near(commander.get_attack() * commander._attack_pct(1) / 100.0, 38.0, "a plain hit is 100% of the Attack")
+	assert_near(commander.get_attack() * commander._attack_pct(commander.FINISHER) / 100.0, 57.0, "the finisher is 150% of it")
+	commander.stat_block.set_add(&"attack", &"test", 10.0)
+	assert_near(DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.PHYSICAL, commander, Vector3.ZERO).raw, commander.get_attack(),
+		"skills follow an Attack bonus like the sword does")
+	commander.stat_block.set_mul(&"attack", &"test", 0.5)
+	assert_near(commander.get_sword_dealt_mult(), 1.5, "a percent bonus to the Attack raises the sword")
+	assert_near(commander.stat_block.get_dealt_mult(&"skill_damage"), 1.5, "and skills by the same")
+	commander.stat_block.clear_source(&"test")
 	EventBus.run_started.emit()
 	assert_true(commander.health.max_hp == 180, "run start clears the level HP modifier")
-	assert_near(commander._get_sword_raw_damage(), 20.0, "run start clears the level damage modifier")
+	assert_near(commander.get_attack(), 20.0, "run start clears the level damage modifier")
 	commander.queue_free()
 	await get_tree().process_frame
 
