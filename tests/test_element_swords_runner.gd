@@ -313,7 +313,7 @@ func test_greatsword_reach() -> void:
 	var blows: Array[int] = [1]
 	while blows[-1] != LAST and blows.size() < 9:
 		blows.append(commander._hit_after(blows[-1]))
-	assert_true(blows == [1, 2, 3, 4, 5, LAST], "Five swings, then the last blow %s" % [blows])
+	assert_true(blows == [1, 2, 3, 4, LAST], "Four swings, then the last blow %s" % [blows])
 	for enemy in crowd:
 		enemy.free()
 	commander.free()

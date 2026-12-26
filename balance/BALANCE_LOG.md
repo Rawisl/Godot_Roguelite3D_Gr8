@@ -953,3 +953,19 @@ Vòng thập cẩm dùng lại đúng các thẻ S của vòng thứ hai, nên t
 - Mỗi sóng gây 240% Tấn công cho mọi quái trong 8.6 m. Một lần gọi rồng 15 giây có 14 sóng, rồi kiếm nghỉ 20 giây.
 - 10000 seed: vòng thập cẩm ra thẻ S khoảng 30% số lần.
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Combo đánh thường giữ lâu gấp đôi, băng kiếm ra đòn cuối sớm hơn
+
+### Lý do
+- Góp ý chơi thử: ngừng tay một chút để né hay đổi mục tiêu là chuỗi đánh thường về lại nhát đầu.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giây giữ chuỗi sau khi một nhát kết thúc | `balance.xlsx`, sheet `character`, `combo_window` | 0.75 | 1.5 |
+| Số nhát thường trước đòn cuối của băng kiếm | như trên, sheet `weapons`, `frost`, `combo_swings` | 5 | 4 |
+
+Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ thời gian giữ chuỗi như trước.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

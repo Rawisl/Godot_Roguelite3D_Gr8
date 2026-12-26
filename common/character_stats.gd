@@ -40,7 +40,7 @@ const MAX_INT := 9223372036854775807
 @export var attack_interval: float = 0.45
 ## The finisher reaches this many times sword_range (its hit area and its slash mark).
 @export var combo_hit3_range_mult: float = 1.2
-@export var combo_window: float = 0.75
+@export var combo_window: float = 1.5
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
 @export var combo_hit1_time_cut: float = 0.05

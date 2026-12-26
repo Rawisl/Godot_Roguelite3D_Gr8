@@ -1632,7 +1632,7 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	EventBus.commander_dodged.emit(global_position, _dodge_dir)
 	# Even a late dodge leaves the full continuation window after landing.
 	if _combo_reset_timer > 0.0:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
 	# The dodge lifts the move lock after a hit, not the attack lock of the finisher.
@@ -2471,7 +2471,7 @@ func _end_attack() -> void:
 		_start_hit3_recovery()
 	else:
 		current_combo_hit = _hit_after(current_combo_hit)
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 		# Regular hits hold the commander in place a moment; the next swing may still follow.
 		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
 
@@ -2502,14 +2502,14 @@ func _interrupt_attack(by_dodge := false) -> void:
 
 	# A dodge during windup retries the same swing without skipping its damage.
 	if by_dodge and not struck and current_combo_hit > 1:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	elif struck:
 		if current_combo_hit >= FINISHER:
 			current_combo_hit = 1
 			_combo_reset_timer = 0.0
 		else:
 			current_combo_hit = _hit_after(current_combo_hit)
-			_combo_reset_timer = stats.combo_window if stats else 0.75
+			_combo_reset_timer = stats.combo_window if stats else 1.5
 	else:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
