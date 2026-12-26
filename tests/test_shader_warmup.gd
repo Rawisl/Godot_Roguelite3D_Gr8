@@ -479,7 +479,12 @@ func test_sounds_decoded_ahead() -> void:
 		add_child(warmup)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_check(not decoded.is_empty(), "a few sounds in the first frames (phone: %s)" % phone)
+		var in_menu := decoded.size()
+		_check(in_menu > 0 and not warmup.is_done(), "a few sounds in the first frames (phone: %s)" % phone)
+		warmup.covered = true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(decoded.size() - in_menu > in_menu, "more behind a loading screen: %d, then %d (phone: %s)" % [in_menu, decoded.size() - in_menu, phone])
 		warmup.finish()
 		_check(warmup.is_done(), "finish() leaves none (phone: %s)" % phone)
 		var once := {}

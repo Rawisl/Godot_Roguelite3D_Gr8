@@ -2,7 +2,7 @@ class_name SoundWarmup
 extends Node
 ## Decodes the sounds of a run before they first play. A browser plays a short sound from a decoded copy, which Godot
 ## makes in the frame that first plays it: about 7 ms for each second of sound on a desktop, more on a phone, right as
-## the blow or the skill it belongs to lands. Started at boot; it works through a few milliseconds of them a frame in
+## the blow or the skill it belongs to lands. Started at boot; it works through a little of them each frame in
 ## the menu, more behind the run's loading screen, and finish() does the rest there.
 ## A decoded sound stays in memory (about 0.4 MB a second), so a phone only gets the short ones of the library, which
 ## nearly every run plays, and bosses' own sounds are left out everywhere.
@@ -15,9 +15,11 @@ const EXTENSIONS := ["wav", "ogg", "mp3"]
 ## Longest sound decoded, in seconds.
 const LONGEST := 8.0
 const LONGEST_ON_PHONE := 1.5
-## Milliseconds of each frame it may start another sound in: in the menu, and behind a loading screen.
-const MENU_MS := 3.0
-const COVERED_MS := 20.0
+## Seconds of sound decoded in a frame before it stops for the next one: in the menu, and behind a loading screen.
+const MENU_SECONDS := 0.4
+const COVERED_SECONDS := 3.0
+## What a sound counts at the least, for the reading of its file.
+const LEAST_SECONDS := 0.1
 
 var library: SfxLibrary
 ## True while a loading screen covers the game.
@@ -41,10 +43,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var began := Time.get_ticks_msec()
-	var allowed := COVERED_MS if covered else MENU_MS
-	while not is_done() and Time.get_ticks_msec() - began < allowed:
-		_next()
+	var allowed := COVERED_SECONDS if covered else MENU_SECONDS
+	while not is_done() and allowed > 0.0:
+		allowed -= maxf(_next(), LEAST_SECONDS)
 	if is_done():
 		set_process(false)
 
@@ -71,14 +72,16 @@ static func library_sounds(from: SfxLibrary) -> Array:
 	return sounds.keys()
 
 
-func _next() -> void:
+## Decodes the next sound; the seconds of sound that took, 0 for one that is left out.
+func _next() -> float:
 	var next: Variant = _left.pop_back()
 	var sound := (load(next) if next is String else next) as AudioStream
 	if sound == null or sound in _held or not sound.can_be_sampled():
-		return
+		return 0.0
 	if sound.get_length() > (LONGEST_ON_PHONE if on_phone else LONGEST):
-		return
+		return 0.0
 	if sound.resource_path.get_file().get_basename() in LOOPED:
 		sound = WebAudio.looped(sound)
 	decode.call(sound)
 	_held.append(sound)
+	return sound.get_length()
