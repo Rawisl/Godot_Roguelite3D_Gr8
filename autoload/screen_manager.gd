@@ -65,6 +65,8 @@ var _boot_warmed_scaled := false
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
+## Decodes the run's sounds ahead of their first play, on the Web only. See SoundWarmup.
+var sound_warmup: SoundWarmup
 var _hazard_shaders_warmed := false
 ## Draws the list's deferred files (what only shows from wave 6 on) as a run opens. See LateWarmup.
 var late_warmup: LateWarmup
@@ -213,6 +215,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		add_child(cover)
 		if RunLoader.is_run_scene(scene_path):
 			WarmupView.allow_background(cover)
+			if sound_warmup != null:
+				sound_warmup.covered = true
 		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
@@ -226,6 +230,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		if RunLoader.is_run_scene(scene_path):
 			await WarmupView.shaders_compiled(get_tree())
 			WarmupView.allow_background_effects(get_tree().current_scene)
+			if sound_warmup != null:
+				sound_warmup.finish()
 		cover.free()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
@@ -601,6 +607,10 @@ func start_preload() -> void:
 	run_preload = RunPreload.new()
 	run_preload.list = shader_warmup_list
 	add_child(run_preload)
+	if OS.has_feature("web"):
+		sound_warmup = SoundWarmup.new()
+		sound_warmup.library = AudioManager.library
+		add_child(sound_warmup)
 
 ## Loads what RunPreload has not reached yet, while the screen is covered before the run.
 func finish_preload() -> void:

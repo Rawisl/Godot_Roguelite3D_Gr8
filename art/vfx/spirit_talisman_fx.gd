@@ -144,10 +144,9 @@ func _multimesh(node_name: String, mesh: Mesh, material: Material, count: int) -
 
 
 func _start_idle_sound() -> void:
-	var stream := idle_sound.duplicate() as AudioStreamOggVorbis
+	var stream := WebAudio.looped(idle_sound)
 	if stream == null:
 		return
-	stream.loop = true
 	_idle = AudioStreamPlayer.new()
 	_idle.stream = stream
 	_idle.bus = &"SFX"

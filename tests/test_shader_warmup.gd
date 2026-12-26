@@ -52,6 +52,9 @@ func _ready() -> void:
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
 	await test_effects_asked_for_in_a_run()
+	test_library_sounds()
+	await test_sounds_decoded_ahead()
+	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
@@ -451,6 +454,56 @@ func test_effects_asked_for_in_a_run() -> void:
 	hidden.free()
 	run.free()
 	_check(WarmupView._asked() == "false", "the run takes it with it")
+
+
+func test_library_sounds() -> void:
+	var library := AudioManager.library
+	var sounds := SoundWarmup.library_sounds(library)
+	var entry: SfxEntry = library.entries[0]
+	_check(entry.stream in sounds, "the library's sounds are decoded")
+	var takes := library.entries.filter(func(one: SfxEntry) -> bool: return not one.variants.is_empty())
+	_check(takes.is_empty() or takes[0].variants.all(func(take: AudioStream) -> bool: return take in sounds), "with their other takes")
+	_check(SoundWarmup.library_sounds(null).is_empty(), "no library, no sounds")
+	for file in SoundWarmup.LOOPED:
+		_check(ResourceLoader.exists("res://audio/sfx/skills/%s.ogg" % file), "looped sound %s is there" % file)
+
+
+## Each sound is decoded once, long ones not at all, and finish() leaves none.
+func test_sounds_decoded_ahead() -> void:
+	for phone: bool in [false, true]:
+		var decoded: Array[AudioStream] = []
+		var warmup := SoundWarmup.new()
+		warmup.library = AudioManager.library
+		warmup.on_phone = phone
+		warmup.decode = func(sound: AudioStream) -> void: decoded.append(sound)
+		add_child(warmup)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(not decoded.is_empty(), "a few sounds in the first frames (phone: %s)" % phone)
+		warmup.finish()
+		_check(warmup.is_done(), "finish() leaves none (phone: %s)" % phone)
+		var once := {}
+		var longest := 0.0
+		for sound in decoded:
+			once[sound] = true
+			longest = maxf(longest, sound.get_length())
+		_check(once.size() == decoded.size(), "each once, %d in all (phone: %s)" % [decoded.size(), phone])
+		_check(longest <= (SoundWarmup.LONGEST_ON_PHONE if phone else SoundWarmup.LONGEST), "none too long (phone: %s)" % phone)
+		var of_skills := decoded.any(func(sound: AudioStream) -> bool: return sound.resource_path.begins_with("res://audio/sfx/skills/whirlwind"))
+		_check(of_skills != phone, "the skills' sounds on a desktop only (phone: %s)" % phone)
+		var hum := load("res://audio/sfx/skills/tails_burn.ogg") as AudioStream
+		_check(not hum in decoded and (WebAudio.looped(hum) in decoded) != phone, "a hum in its looping form (phone: %s)" % phone)
+		warmup.free()
+
+
+func test_looping_sound_is_shared() -> void:
+	var ogg := load("res://audio/sfx/skills/tails_burn.ogg") as AudioStreamOggVorbis
+	var copy := WebAudio.looped(ogg) as AudioStreamOggVorbis
+	_check(copy != ogg and copy.loop and not ogg.loop, "a looping copy, the sound itself untouched")
+	_check(WebAudio.looped(ogg) == copy, "the same copy for the next cast")
+	var wav := WebAudio.looped(PoisonPool.SIZZLE) as AudioStreamWAV
+	_check(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_end == int(wav.get_length() * wav.mix_rate), "a wav loops to its end")
+	_check(WebAudio.looped(null) == null, "no sound, no copy")
 
 
 func test_preload_paths() -> void:
