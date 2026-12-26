@@ -25,6 +25,8 @@ const BOOT_ITEMS_PER_FRAME := 4
 const MENU_ROOM_SCENE := "res://levels/menu_room/menu_room.tscn"
 ## Share of the Web boot bar the room's warm-up takes, from how long each took on WebGL.
 const MENU_ROOM_SHARE := 0.28
+## Share of that the chest screen's things take.
+const CHESTS_SHARE := 0.25
 ## Items the menu draws of its list in each batch: one, so the menu only ever waits for a quick one.
 const MENU_ITEMS_PER_FRAME := 1
 const HAZARD_SHADERS := [
@@ -509,7 +511,8 @@ func _is_scaled() -> bool:
 ## Builds the main menu's room in a hidden view with a world of its own and shows its meshes a few
 ## a frame, so the room's shaders compile under the boot screen in the room's own lights. Its many
 ## lamps and its environment ask for shader versions no warm-up list gives, and the menu's first
-## frame froze the page for fifteen seconds and more compiling them. progress gets 0 to 1.
+## frame froze the page for fifteen seconds and more compiling them. The chest screen's own things follow
+## in the same room (ChestWarmup). progress gets 0 to 1.
 func _warm_menu_room(progress: Callable) -> void:
 	var packed := load(MENU_ROOM_SCENE) as PackedScene
 	if packed == null:
@@ -520,23 +523,41 @@ func _warm_menu_room(progress: Callable) -> void:
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
 	view.add_child(room)
-	var shown: Array[GeometryInstance3D] = []
-	for node in room.find_children("*", "GeometryInstance3D", true, false):
-		var mesh := node as GeometryInstance3D
-		if mesh.visible:
-			mesh.visible = false
-			shown.append(mesh)
-	var done := 0
-	while done < shown.size():
-		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, shown.size())):
-			if is_instance_valid(shown[i]):
-				shown[i].visible = true
-		done = mini(done + BOOT_ITEMS_PER_FRAME, shown.size())
-		await WarmupView.frame_drawn(get_tree())
-		progress.call(float(done) / shown.size())
+	var in_room := _hidden_meshes(room)
+	var share := 1.0 - CHESTS_SHARE if room is MenuRoom else 1.0
+	await _show_in_steps(in_room, func(ratio: float) -> void: progress.call(ratio * share))
+	if room is MenuRoom:
+		# The chest screen stands in the same room.
+		ChestWarmup.set_up(room)
+		var chests := _hidden_meshes(room, in_room)
+		ChestWarmup.keep(chests)
+		await _show_in_steps(chests, func(ratio: float) -> void: progress.call(lerpf(share, 1.0, ratio)))
 	await WarmupView.frame_drawn(get_tree())
 	await WarmupView.shaders_compiled(get_tree())
 	view.queue_free()
+
+
+## Hides what is drawn under root, but for the ones in keep, and returns it, for _show_in_steps.
+func _hidden_meshes(root: Node, keep: Array[GeometryInstance3D] = []) -> Array[GeometryInstance3D]:
+	var hidden: Array[GeometryInstance3D] = []
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := node as GeometryInstance3D
+		if mesh.visible and not mesh in keep:
+			mesh.visible = false
+			hidden.append(mesh)
+	return hidden
+
+
+## Shows them again a few a frame. progress gets 0 to 1.
+func _show_in_steps(meshes: Array[GeometryInstance3D], progress: Callable) -> void:
+	var done := 0
+	while done < meshes.size():
+		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, meshes.size())):
+			if is_instance_valid(meshes[i]):
+				meshes[i].visible = true
+		done = mini(done + BOOT_ITEMS_PER_FRAME, meshes.size())
+		await WarmupView.frame_drawn(get_tree())
+		progress.call(float(done) / meshes.size())
 
 
 ## Draws the Web boot's held-back menu list (ShaderWarmupList.menu_paths) an item a frame while

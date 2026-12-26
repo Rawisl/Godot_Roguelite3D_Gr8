@@ -189,7 +189,21 @@ func test_panels() -> void:
 			owned_first = false
 	assert_true(grey_ok and owned_first, "cards not owned are grey and come after the owned ones")
 	assert_true(screen._hud.visible, "the panels show while choosing")
+	var first := screen._tiles.get_child(0) as ChestCardTile
+	var shown := first.card_id
+	first.card_id = &"as_it_was"
+	screen._refresh_pick()
+	assert_true(first.card_id == &"as_it_was", "the list is left alone while the owned cards are the same")
+	SkillCollection.add_shards(meta, shown, 9999)
+	screen._refresh_pick()
+	assert_true(screen._tiles.get_child(0) == first and first.card_id == shown and screen._tiles.get_child_count() == cards.size(),
+			"once they change it is filled again, in the same tiles")
+	assert_true(first._count.has_theme_constant_override(&"outline_size") and first._bar.has_theme_stylebox_override(&"fill"), "a card with enough shards has the orange bar")
+	SkillCollection.add_shards(meta, shown, -9999)
+	screen._refresh_pick()
+	assert_true(not first._bar.has_theme_stylebox_override(&"fill") and first._count.get_theme_color(&"font_color") == Color.WHITE, "and gives it back without them")
 	screen.open_chests(&"dusk", 1)
+	assert_true(screen._spare_cards.size() == 1, "a card is built while the chest shakes")
 	assert_true(not screen._hud.visible, "the panels are gone while the cards show")
 	screen.go_back()
 	assert_true(screen.phase == &"reveal" and screen.step == ChestScreen.Step.SHOWN, "back shows the cards first")

@@ -785,6 +785,26 @@ func test_warm_menu_room() -> void:
 	_check(steps.size() > 1 and is_equal_approx(steps[-1], 1.0) and seen[0] == steps.size(),
 			"warm_menu_room: %d steps in a view of its own, up to all shown" % steps.size())
 	_check(ScreenManager.get_node_or_null("MenuRoomWarmupView") == null, "warm_menu_room: the view goes once drawn")
+	var room := (load(ScreenManager.MENU_ROOM_SCENE) as PackedScene).instantiate() as MenuRoom
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	add_child(view)
+	view.add_child(room)
+	var before := room.find_children("*", "GeometryInstance3D", true, false)
+	ChestWarmup.set_up(room)
+	var added := room.find_children("*", "GeometryInstance3D", true, false).filter(func(node: Node) -> bool: return not node in before)
+	var hidden := added.filter(func(node: Node) -> bool: return not (node as Node3D).is_visible_in_tree())
+	_check(added.size() > 20 and hidden.is_empty(), "the chest screen's things all stand in the room: %d, hidden %s" % [added.size(), hidden])
+	_check(room.find_children("*", "ChestSignpost", true, false).size() == 1 and room.find_children("*", "ChestPortal", true, false).size() == 1,
+			"the signpost and the portal among them")
+	var meshes: Array[GeometryInstance3D] = []
+	meshes.assign(added)
+	ChestWarmup.keep(meshes)
+	var post := room.find_children("*", "ChestSignpost", true, false)[0] as Node
+	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.kept.has(part.material_override)),
+			"the signpost's materials are held, with their shaders")
+	_check(room.find_children("Lid", "", true, false).size() == ChestScreen.CHEST_IDS.size(), "and a chest of each type")
+	view.free()
 
 
 ## A scene is shown a few new materials a frame, what shares one along with it, and ends as it was.
