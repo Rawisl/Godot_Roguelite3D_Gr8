@@ -877,6 +877,10 @@ func _build_home() -> void:
 	town.camera_bounds = _add(town, bounds, "CameraBounds") as CameraBounds
 	town.smithy_point = _marker(town, "SmithyPoint", at(Vector2(3.0, 130)))
 	town.shop_point = _marker(town, "ShopPoint", at(Vector2(2.9, -140)))
+	# Named, as the tallest mesh by the two spots is the curtain of the barrier.
+	var stalls := _level.get_node(^"Dressing/Home")
+	town.shop_models = [stalls.get_node(^"15_Merchant_Prop"), stalls.get_node(^"15_Merchant")]
+	town.smithy_models = [stalls.get_node(^"14_Anvil")]
 
 	var home := StaticBody3D.new()
 	home.collision_mask = 0

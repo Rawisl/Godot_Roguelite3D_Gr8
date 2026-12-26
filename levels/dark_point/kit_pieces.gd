@@ -65,6 +65,16 @@ func _process(delta: float) -> void:
 	position.y = sin(_drifted * TAU) * drift
 
 
+## The box round all the pieces, in the space of this node. get_aabb() asks the renderer for it, and there is none on a
+## headless run.
+func box() -> AABB:
+	var whole := AABB()
+	for i in multimesh.instance_count:
+		var one := place(i) * multimesh.mesh.get_aabb()
+		whole = one if i == 0 else whole.merge(one)
+	return whole
+
+
 func place(i: int) -> Transform3D:
 	var n := places.slice(i * STRIDE, (i + 1) * STRIDE)
 	return Transform3D(Basis(Vector3(n[0], n[3], n[6]), Vector3(n[1], n[4], n[7]), Vector3(n[2], n[5], n[8])), Vector3(n[9], n[10], n[11]))

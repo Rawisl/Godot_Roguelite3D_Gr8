@@ -227,11 +227,11 @@ static func make_tap_ring() -> MeshInstance3D:
 
 
 ## Lays the tap ring on the ground round the building's footprint, or round the spot without one.
-static func place_tap_ring(ring: MeshInstance3D, building: MeshInstance3D, spot: Vector3) -> void:
+static func place_tap_ring(ring: MeshInstance3D, building: GeometryInstance3D, spot: Vector3) -> void:
 	var centre := spot
 	var across := 3.0
 	if building != null:
-		var box := building.global_transform * building.get_aabb()
+		var box := building.global_transform * box_of(building)
 		centre = Vector3(box.get_center().x, spot.y, box.get_center().z)
 		across = maxf(box.size.x, box.size.z)
 	var size := across + TAP_RING_MARGIN * 2.0
@@ -239,11 +239,11 @@ static func place_tap_ring(ring: MeshInstance3D, building: MeshInstance3D, spot:
 
 
 ## The screen rect a tap on a building (and the ring round it) lands in, in viewport pixels.
-static func tap_rect(camera: Camera3D, building: MeshInstance3D, ring: MeshInstance3D) -> Rect2:
+static func tap_rect(camera: Camera3D, building: GeometryInstance3D, ring: MeshInstance3D) -> Rect2:
 	var points: PackedVector2Array = []
 	var boxes: Array[AABB] = [ring.global_transform * ring.get_aabb()]
 	if building != null:
-		boxes.append(building.global_transform * building.get_aabb())
+		boxes.append(building.global_transform * box_of(building))
 	for box in boxes:
 		for i in 8:
 			var corner := box.get_endpoint(i)
@@ -282,12 +282,19 @@ static func building_at(spot: Vector3, tree: SceneTree, reach: float = ROOF_REAC
 	return best
 
 
+## The box of a building in its own space. KitPieces has its own; naming the class here would load its kit on every map.
+static func box_of(building: GeometryInstance3D) -> AABB:
+	if building.has_method(&"box"):
+		return building.call(&"box")
+	return building.get_aabb()
+
+
 ## A spot on the roof of a building, on the slope that faces the camera so a tall roof does not push
 ## the beacon off the top of the screen. The spot itself when there is no building.
-static func roof_over(building: MeshInstance3D, spot: Vector3, toward: Vector3) -> Vector3:
+static func roof_over(building: GeometryInstance3D, spot: Vector3, toward: Vector3) -> Vector3:
 	if building == null:
 		return spot
-	var box := building.global_transform * building.get_aabb()
+	var box := building.global_transform * box_of(building)
 	var peak := Vector3(box.get_center().x, box.end.y, box.get_center().z)
 	if box.size.y <= ROOF_TALL:
 		return peak
@@ -296,7 +303,7 @@ static func roof_over(building: MeshInstance3D, spot: Vector3, toward: Vector3) 
 
 
 ## Gives a building its outline shell, faded out; set_outline() shows it.
-static func add_outline(building: MeshInstance3D) -> void:
+static func add_outline(building: GeometryInstance3D) -> void:
 	if building == null or building.material_overlay != null:
 		return
 	if _outline_shader == null:
@@ -304,14 +311,14 @@ static func add_outline(building: MeshInstance3D) -> void:
 		_outline_shader.code = OUTLINE_SHADER
 	var material := ShaderMaterial.new()
 	material.shader = _outline_shader
-	material.set_shader_parameter(&"middle", (building.global_transform * building.get_aabb()).get_center())
+	material.set_shader_parameter(&"middle", (building.global_transform * box_of(building)).get_center())
 	material.set_shader_parameter(&"width", OUTLINE_WIDTH)
 	material.set_shader_parameter(&"strength", 0.0)
 	building.material_overlay = material
 
 
 ## Fades a building's outline toward shown or hidden.
-static func set_outline(building: MeshInstance3D, shown: bool, delta: float) -> void:
+static func set_outline(building: GeometryInstance3D, shown: bool, delta: float) -> void:
 	var material := building.material_overlay as ShaderMaterial if building != null else null
 	if material == null or material.shader != _outline_shader:
 		return

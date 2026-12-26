@@ -5243,7 +5243,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.678806, 0, 0.6068812)
 
 [node name="FortressSpawn" type="Marker3D" parent="." unique_id=535794532]
 
-[node name="TownArea" type="Node3D" parent="." unique_id=555711170 node_paths=PackedStringArray("revive_point", "entry_point", "gate", "camera_bounds", "shop_point", "smithy_point")]
+[node name="TownArea" type="Node3D" parent="." unique_id=555711170 node_paths=PackedStringArray("revive_point", "entry_point", "gate", "camera_bounds", "shop_point", "smithy_point", "shop_models", "smithy_models")]
 script = ExtResource("17_bbb22")
 boundary = PackedVector2Array(7.5, 0, 7.435837, 0.9789465, 7.2444434, 1.9411428, 6.929096, 2.870126, 6.4951906, 3.75, 5.95015, 4.5657105, 5.303301, 5.303301, 4.5657105, 5.95015, 3.7499998, 6.4951906, 2.8701258, 6.929096, 1.941143, 7.2444434, 0.9789468, 7.4358363, -3.278354e-07, 7.5, -0.9789466, 7.435837, -1.9411428, 7.2444434, -2.8701255, 6.9290967, -3.7500005, 6.4951906, -4.5657105, 5.95015, -5.303301, 5.303301, -5.95015, 4.5657105, -6.4951906, 3.7500005, -6.929096, 2.8701262, -7.2444434, 1.9411435, -7.435837, 0.9789456, -7.5, -6.556708e-07, -7.4358363, -0.9789469, -7.2444434, -1.941143, -6.929096, -2.8701258, -6.4951906, -3.7499998, -5.9501505, -4.56571, -5.3033013, -5.3033004, -4.565711, -5.9501495, -3.7499993, -6.4951906, -2.8701267, -6.929096, -1.9411423, -7.244444, -0.97894794, -7.4358363, 8.9436604e-08, -7.5, 0.97894806, -7.4358363, 1.9411426, -7.2444434, 2.870127, -6.9290957, 3.7499993, -6.4951906, 4.5657115, -5.9501495, 5.3033, -5.303302, 5.9501505, -4.56571, 6.49519, -3.7500014, 6.9290967, -2.8701258, 7.244444, -1.9411412, 7.435837, -0.97894675)
 revive_point = NodePath("RevivePoint")
@@ -5254,6 +5254,8 @@ outside_gate_range = 8.5
 camera_bounds = NodePath("CameraBounds")
 shop_point = NodePath("ShopPoint")
 smithy_point = NodePath("SmithyPoint")
+shop_models = [NodePath("../Dressing/Home/15_Merchant_Prop"), NodePath("../Dressing/Home/15_Merchant")]
+smithy_models = [NodePath("../Dressing/Home/14_Anvil")]
 
 [node name="Gate" type="Node3D" parent="TownArea" unique_id=637717949]
 script = ExtResource("18_cpobd")

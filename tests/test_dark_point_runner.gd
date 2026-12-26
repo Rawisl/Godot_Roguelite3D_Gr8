@@ -5,6 +5,7 @@ extends Node
 ## - units stand evenly round the barrier, wait outside it and hurt it
 ## - the crystals of a lane catch fire once a unit has spawned in it, one after another
 ## - the commander walks in and out on any side by the rules of the town gate
+## - in there a click opens a stall only on its own models, not anywhere inside the barrier
 ## - a wave comes through one lane or two neighbouring ones, the same for five waves, and its boss through one of them
 ## - an enemy outside every light shows only its eyes, a boss its silhouette and then nothing
 ## - auto-aim leaves the dark alone, area damage does not
@@ -54,6 +55,7 @@ func _ready() -> void:
 	test_ring_slots()
 	test_clusters()
 	await test_gate()
+	await test_stalls()
 	await test_dark_and_light()
 	await test_archer_goes_for_tower_ahead()
 	await test_boss_in_the_dark()
@@ -468,6 +470,42 @@ func test_gate() -> void:
 		await _walk(degrees, false, 60)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in while it runs at %d" % degrees)
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+
+
+func test_stalls() -> void:
+	await _put_commander(_at(HOME + 1.5, 0.0))
+	await _walk(0.0, false)
+	var prompt := TownStallPrompt.new()
+	add_child(prompt)
+	await _frames(3)
+	var asked: Array[StringName] = []
+	var note := func(id: StringName) -> void: asked.append(id)
+	EventBus.town_stall_requested.connect(note)
+	var home := _level.get_node(^"Dressing/Home")
+	var spots: Dictionary[String, Vector3] = {
+		"the merchant": _middle_of(home.get_node(^"15_Merchant")), "his table": _middle_of(home.get_node(^"15_Merchant_Prop")),
+		"the anvil": _middle_of(home.get_node(^"14_Anvil")), "the crystal": Vector3.UP * 2.0,
+		"the floor": _at(4.0, 0.0), "the far side": _at(5.0, 60.0),
+	}
+	var wanted: Dictionary[String, Array] = {
+		"the merchant": [TownArea.STALL_SHOP], "his table": [TownArea.STALL_SHOP], "the anvil": [TownArea.STALL_SMITHY],
+		"the crystal": [], "the floor": [], "the far side": [],
+	}
+	for spot in spots:
+		asked.clear()
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = get_viewport().get_camera_3d().unproject_position(spots[spot])
+		prompt._unhandled_input(click)
+		assert_true(asked == wanted[spot], "a click on %s asks for %s (%s)" % [spot, wanted[spot], asked])
+	EventBus.town_stall_requested.disconnect(note)
+	prompt.queue_free()
+	await _frames(2)
+
+
+func _middle_of(pieces: KitPieces) -> Vector3:
+	return pieces.global_transform * pieces.box().get_center()
 #endregion
 
 

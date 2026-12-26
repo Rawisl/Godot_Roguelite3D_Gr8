@@ -29,6 +29,9 @@ const STALL_SMITHY := &"SMITHY"
 ## Where each stall is used from, and how close the commander has to be.
 @export var shop_point: Marker3D
 @export var smithy_point: Marker3D
+## The models of each stall, the one its beacon floats over first. Left empty, the tallest mesh by the spot is taken for it.
+@export var shop_models: Array[GeometryInstance3D] = []
+@export var smithy_models: Array[GeometryInstance3D] = []
 @export var stall_range: float = 1.8
 ## Above 0, a stall is also in reach this far from any side of its building, so a wide one can be
 ## used from wherever the commander stands against it.
@@ -72,6 +75,19 @@ func get_stall_point(id: StringName) -> Marker3D:
 	return null
 
 
+## The models of a stall that a click opens it by, empty when none stands there.
+func get_stall_models(id: StringName) -> Array[GeometryInstance3D]:
+	var models := shop_models if id == STALL_SHOP else smithy_models
+	if not models.is_empty():
+		return models
+	var spot := get_stall_point(id)
+	var building := TownMarkers.building_at(spot.global_position, get_tree()) if spot != null else null
+	var found: Array[GeometryInstance3D] = []
+	if building != null:
+		found.append(building)
+	return found
+
+
 ## The nearest stall in reach of point, STALL_NONE when none is.
 func stall_at(point: Vector3) -> StringName:
 	var best := STALL_NONE
@@ -84,7 +100,7 @@ func stall_at(point: Vector3) -> StringName:
 		var distance := Vector2(offset.x, offset.z).length()
 		var reached := distance <= stall_range
 		if stall_reach_around > 0.0:
-			var beside := _distance_to_building(id, marker.global_position, Vector2(point.x, point.z))
+			var beside := _distance_to_building(id, Vector2(point.x, point.z))
 			reached = reached or beside <= stall_reach_around
 			distance = minf(distance, beside)
 		if reached and distance <= nearest:
@@ -94,12 +110,12 @@ func stall_at(point: Vector3) -> StringName:
 
 
 ## Ground distance from flat to the box around a stall's building, INF when it has none.
-func _distance_to_building(id: StringName, spot: Vector3, flat: Vector2) -> float:
+func _distance_to_building(id: StringName, flat: Vector2) -> float:
 	if not _footprints.has(id):
-		var building := TownMarkers.building_at(spot, get_tree())
-		if building == null:
+		var models := get_stall_models(id)
+		if models.is_empty():
 			return INF
-		var box := building.global_transform * building.get_aabb()
+		var box := models[0].global_transform * TownMarkers.box_of(models[0])
 		_footprints[id] = Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 	var rect := _footprints[id]
 	return flat.distance_to(flat.clamp(rect.position, rect.end))

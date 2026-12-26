@@ -23,8 +23,10 @@ var _text := TownMarkers.make_ground_text()
 var _ring := TownMarkers.make_tap_ring()
 var _beacons: Dictionary[StringName, MeshInstance3D] = {}
 ## Each stall's building and the roof spot its beacon sits on, found once.
-var _buildings: Dictionary[StringName, MeshInstance3D] = {}
+var _buildings: Dictionary[StringName, GeometryInstance3D] = {}
 var _roofs: Dictionary[StringName, Vector3] = {}
+## Every model of each stall, its building first: what a click opens it by and what gets the outline.
+var _models: Dictionary[StringName, Array] = {}
 var _arrow := TownArrow.new()
 
 
@@ -40,9 +42,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	for marker: Node3D in [_text, _ring] + _beacons.values():
 		TownMarkers.drop(marker)
-	for building: MeshInstance3D in _buildings.values():
-		if is_instance_valid(building):
-			building.material_overlay = null
+	for models: Array in _models.values():
+		for model: Variant in models:
+			if is_instance_valid(model):
+				(model as GeometryInstance3D).material_overlay = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,19 +77,20 @@ func _stall_at_screen(position_px: Vector2) -> StringName:
 	var end := start + camera.project_ray_normal(position_px) * camera.far
 	var nearest := INF
 	var target := TownArea.STALL_NONE
-	for id: StringName in _buildings:
+	for id: StringName in _models:
 		if not _allowed(id):
 			continue
-		var building := _buildings[id]
-		if not is_instance_valid(building) or not building.is_visible_in_tree():
-			continue
-		var hit: Variant = building.get_aabb().intersects_segment(building.to_local(start), building.to_local(end))
-		if hit == null:
-			continue
-		var distance := start.distance_squared_to(building.to_global(hit))
-		if distance < nearest:
-			nearest = distance
-			target = id
+		for model: Variant in _models[id]:
+			if not is_instance_valid(model) or not model.is_visible_in_tree():
+				continue
+			var building := model as GeometryInstance3D
+			var hit: Variant = TownMarkers.box_of(building).intersects_segment(building.to_local(start), building.to_local(end))
+			if hit == null:
+				continue
+			var distance := start.distance_squared_to(building.to_global(hit))
+			if distance < nearest:
+				nearest = distance
+				target = id
 	return target
 
 
@@ -104,8 +108,8 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not is_visible_in_tree() or not usable_inside(get_tree()) \
 			or TownStallPanel.is_any_open(get_tree()):
-		for building: MeshInstance3D in _buildings.values():
-			TownMarkers.set_outline(building, false, delta)
+		for id: StringName in _models:
+			_set_outline(id, false, delta)
 		return
 	if not TownMarkers.park(_text, area) or not TownMarkers.park(_ring, area):
 		return
@@ -115,8 +119,10 @@ func _process(delta: float) -> void:
 		if point == null or not TownMarkers.park(_beacons[id], area):
 			continue
 		if not _buildings.has(id):
-			_buildings[id] = TownMarkers.building_at(point.global_position, get_tree())
-			TownMarkers.add_outline(_buildings[id])
+			_models[id] = area.get_stall_models(id)
+			_buildings[id] = _models[id][0] if not _models[id].is_empty() else null
+			for model: GeometryInstance3D in _models[id]:
+				TownMarkers.add_outline(model)
 			var toward := camera.global_basis.z.slide(Vector3.UP).normalized()
 			_roofs[id] = TownMarkers.roof_over(_buildings[id], point.global_position, toward)
 		if not _allowed(id) or (guided and id != _stall):
@@ -152,8 +158,14 @@ func _update_outlines(pointer: Vector2, delta: float) -> void:
 	if not PhoneInput.enabled and get_viewport().gui_get_hovered_control() == null:
 		hovered = _stall_at_screen(pointer)
 	# On phones the outline is part of the mesh, so the camera clips it with the building.
-	for id: StringName in _buildings:
-		TownMarkers.set_outline(_buildings[id], _allowed(id) and (PhoneInput.enabled or id == hovered), delta)
+	for id: StringName in _models:
+		_set_outline(id, _allowed(id) and (PhoneInput.enabled or id == hovered), delta)
+
+
+func _set_outline(id: StringName, shown: bool, delta: float) -> void:
+	for model: Variant in _models[id]:
+		if is_instance_valid(model):
+			TownMarkers.set_outline(model as GeometryInstance3D, shown, delta)
 
 
 ## True while the nearby interaction hint is shown.
@@ -184,10 +196,10 @@ func stall_front(id: StringName) -> Vector3:
 
 
 func _middle(id: StringName, spot: Vector3) -> Vector3:
-	var building: MeshInstance3D = _buildings.get(id)
+	var building: GeometryInstance3D = _buildings.get(id)
 	if not is_instance_valid(building):
 		return spot
-	return (building.global_transform * building.get_aabb()).get_center()
+	return (building.global_transform * TownMarkers.box_of(building)).get_center()
 
 
 ## The stall the commander can use right now, STALL_NONE when none: it has to be inside the
