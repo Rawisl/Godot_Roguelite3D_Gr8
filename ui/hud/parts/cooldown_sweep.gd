@@ -36,10 +36,12 @@ func _draw() -> void:
 		return
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5 - ring_width * 0.5
-	draw_arc(center, radius, 0.0, TAU, point_count, track_color, ring_width, true)
+	var mesh := WoodMesh.new(get_canvas_item())
+	mesh.arc(center, radius, 0.0, TAU, ring_width, track_color, point_count)
 	if ratio > 0.0:
 		var start := -PI * 0.5
-		draw_arc(center, radius, start, start + TAU * ratio, point_count, faint_color if faint else ring_color, ring_width, true)
+		mesh.arc(center, radius, start, start + TAU * ratio, ring_width, faint_color if faint else ring_color, point_count)
+	mesh.flush()
 
 ## The part already cooled down grows clockwise from the top, the rest stays dark.
 func _draw_wedge() -> void:

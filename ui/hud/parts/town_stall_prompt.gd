@@ -3,10 +3,12 @@ extends Control
 ## The fortress quarter's stalls. Inside the quarter a beacon floats on the roof of every stall
 ## that is not open. In reach of one, its key hint is written on the ground in front of it. In the
 ## trade lesson an arrow in the guide's colour points at the stall it asks for while that is off screen.
+## Until the campaign is won the smithy is shut: it carries no beacon, and the ground before it says when it opens.
 ## Click or tap a visible stall from anywhere inside the quarter. The key and the phone's
 ## extra tap ring still target the stall in walking reach.
 
 const ACTION := &"interact"
+const SHUT_OUT := 1.9
 const NAME_KEYS := {
 	TownArea.STALL_SHOP: &"hud.stall.shop",
 	TownArea.STALL_SMITHY: &"hud.stall.smithy",
@@ -60,6 +62,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not usable_inside(get_tree()) or TownStallPanel.is_any_open(get_tree()):
 		return
 	var target := _stall_at_screen(event.position)
+	if _is_shut(target):
+		get_viewport().set_input_as_handled()
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"hud.smithy.locked", {})
+		return
 	if target == TownArea.STALL_NONE and _ring.visible and tap_rect().has_point(event.position):
 		target = _stall
 	_open(target)
@@ -75,7 +81,7 @@ func _stall_at_screen(position_px: Vector2) -> StringName:
 	var nearest := INF
 	var target := TownArea.STALL_NONE
 	for id: StringName in _buildings:
-		if not _allowed(id):
+		if not _allowed(id) and not _is_shut(id):
 			continue
 		var building := _buildings[id]
 		if not is_instance_valid(building) or not building.is_visible_in_tree():
@@ -98,7 +104,7 @@ func _process(delta: float) -> void:
 	_stall = stall_in_reach(get_tree())
 	var guide := BeginnerRun.find(get_tree())
 	var guided := guide != null and guide.market_target() != TownArea.STALL_NONE
-	if not _allowed(_stall):
+	if not _allowed(_stall) and not _is_shut(_stall):
 		_stall = TownArea.STALL_NONE
 	var area := TownArea.find(get_tree())
 	var camera := get_viewport().get_camera_3d()
@@ -119,17 +125,18 @@ func _process(delta: float) -> void:
 			TownMarkers.add_outline(_buildings[id])
 			var toward := camera.global_basis.z.slide(Vector3.UP).normalized()
 			_roofs[id] = TownMarkers.roof_over(_buildings[id], point.global_position, toward)
-		if not _allowed(id) or (guided and id != _stall):
+		if _is_shut(id) and id != _stall or not _is_shut(id) and (not _allowed(id) or guided and id != _stall):
 			continue
 		if id == _stall:
-			_text.text = UiFormat.tr_fmt(&"phone.interact.tap_stall", {"name": tr(NAME_KEYS[id])}) \
-					if PhoneInput.enabled else TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"")
+			_text.text = _words(id)
 			# Written facing out of the stall, the way the commander walks up to it, and kept so
 			# when it steps round right next to the building.
 			var front := point.global_position - _middle(id, point.global_position)
-			TownMarkers.place_text(_text, front, point.global_position, camera, delta)
+			# The long words of the shut smithy lie further out, where its walls do not hide them.
+			var out := front.slide(Vector3.UP).normalized() * SHUT_OUT if _is_shut(id) else Vector3.ZERO
+			TownMarkers.place_text(_text, front, point.global_position + out, camera, delta)
 			_text.visible = true
-			if PhoneInput.enabled:
+			if PhoneInput.enabled and not _is_shut(id):
 				TownMarkers.place_tap_ring(_ring, _buildings[id], point.global_position)
 				_ring.visible = true
 		else:
@@ -144,7 +151,23 @@ func _process(delta: float) -> void:
 
 func _allowed(id: StringName) -> bool:
 	var guide := BeginnerRun.find(get_tree())
-	return guide == null or guide.allows_stall(id)
+	return not _is_shut(id) and (guide == null or guide.allows_stall(id))
+
+
+## The smithy before the campaign is won. The lessons and the training room have it open.
+func _is_shut(id: StringName) -> bool:
+	if id != TownArea.STALL_SMITHY or RunLoader.smithy_open():
+		return false
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	return run_state != null and not run_state.is_tutorial and not run_state.is_training
+
+
+func _words(id: StringName) -> String:
+	if _is_shut(id):
+		return tr(&"hud.smithy.locked_sign").c_unescape()
+	if PhoneInput.enabled:
+		return UiFormat.tr_fmt(&"phone.interact.tap_stall", {"name": tr(NAME_KEYS[id])})
+	return TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"")
 
 
 func _update_outlines(pointer: Vector2, delta: float) -> void:
@@ -158,7 +181,7 @@ func _update_outlines(pointer: Vector2, delta: float) -> void:
 
 ## True while the nearby interaction hint is shown.
 func can_interact() -> bool:
-	return _text.visible
+	return _text.visible and not _is_shut(_stall)
 
 
 ## Where a tap opens the stall in reach, in viewport pixels; empty while none can be tapped.

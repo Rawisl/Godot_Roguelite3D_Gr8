@@ -356,7 +356,7 @@ func _tick_slam(into: float) -> void:
 		for target in _boss._query_stomp(at, d.march_slam_radius):
 			if not target.has_method(&"take_damage") or not _boss._is_target_valid(target):
 				continue
-			var damage := d.march_slam_damage if target.is_in_group(&"commander") else d.march_slam_structure_damage
+			var damage := d.march_slam_damage if _boss._is_hero(target) else d.march_slam_structure_damage
 			if _boss._apply_combo_hit(target, damage, d.march_slam_knockback):
 				hits.append(target)
 		_boss.regain_armor(d.march_armor_regain)

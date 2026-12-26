@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_gather.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_sky_bolt.tres" id="3"]
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="ThunderGather" type="Node3D"]
+script = ExtResource("1")
+star_time = 0.26
+star_size = 3.0
+follows_blade = true
+
+[node name="Star" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("quad")
+
+[node name="Bolts" type="Node3D" parent="."]
+
+[node name="Bolt1" type="MeshInstance3D" parent="Bolts"]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 14.0
+
+[node name="Bolt2" type="MeshInstance3D" parent="Bolts"]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 14.0
+
+[node name="Bolt3" type="MeshInstance3D" parent="Bolts"]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 14.0
+
+[node name="Bolt4" type="MeshInstance3D" parent="Bolts"]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 14.0
+
+[node name="Bolt5" type="MeshInstance3D" parent="Bolts"]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 14.0

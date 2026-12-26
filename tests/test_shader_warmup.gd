@@ -28,8 +28,8 @@ class WarmPart extends Control:
 ## Materials the effect scripts load instead of building in code, so the warm-up draws them.
 const CODE_BUILT_MATERIALS := [
 	"bomb_glow", "boss_core_sphere", "boss_armor_plate",
-	"boss_steam_puff", "energy_orb_spark", "skill_fx_particle", "weapon_blade_particle",
-	"weapon_chain_orb", "weapon_chain_line", "weapon_frost_tint", "weapon_particle_alpha",
+	"boss_steam_puff", "energy_orb_spark", "skill_fx_particle",
+	"weapon_frost_tint", "weapon_heat_tint", "weapon_particle_alpha",
 	"weapon_particle_add", "projectile_fallback", "range_ring", "range_ring_ghost",
 ]
 ## Code-built materials of units that only show from wave 6 on: LateWarmup draws them instead.
@@ -47,8 +47,7 @@ func _ready() -> void:
 	await test_waits_for_background_compiles()
 	await test_gives_up_on_stuck_compiles()
 	test_web_list_builds_the_guide_book()
-	test_rampage_blade_samples()
-	test_scene_copy_samples_collected()
+	test_sword_effects_collected()
 	test_boss_samples_collected()
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
@@ -314,47 +313,17 @@ func test_web_list_builds_the_guide_book() -> void:
 	_check(ENCYCLOPEDIA in WEB_LIST.ui_scenes, "web_list_builds_the_guide_book: the encyclopedia is in the UI scenes")
 
 
-func test_rampage_blade_samples() -> void:
-	var rampage := (load("res://contents/assets/weapons/weapon_rampage.tscn") as PackedScene).instantiate()
-	var samples: Array[Node] = rampage.get_warmup_nodes()
-	var glowing := false
-	var mark := false
-	var particles := false
-	for sample in samples:
-		particles = particles or sample is GPUParticles3D or sample is CPUParticles3D
-		mark = mark or (sample is Label3D and (sample as Label3D).no_depth_test and not (sample as Label3D).text.is_empty())
-		if sample is MeshInstance3D:
-			var mesh := sample as MeshInstance3D
-			for i in mesh.mesh.get_surface_count():
-				# The blade glows through the toon family's glow uniform: the same shader as the rest.
-				var mat := mesh.get_surface_override_material(i) as ShaderMaterial
-				glowing = glowing or (mat != null and String(mat.resource_name).ends_with("_blade") and mat.get_shader_parameter(&"glow") != null)
-		sample.free()
-	_check(particles and glowing and mark, "rampage_blade_samples: particles, the glowing blade and the band mark")
-	rampage.free()
-	var frost := (load("res://contents/assets/weapons/weapon_frost.tscn") as PackedScene).instantiate()
-	samples = frost.get_warmup_nodes()
-	_check(samples.size() == 1 and (samples[0] is GPUParticles3D or samples[0] is CPUParticles3D),
-			"rampage_blade_samples: other weapons hand over their particles only")
-	for sample in samples:
-		sample.free()
-	frost.free()
-
-
-func test_scene_copy_samples_collected() -> void:
-	var list := ShaderWarmupList.new()
-	list.scenes = PackedStringArray(["res://contents/assets/weapons/weapon_rampage.tscn"])
-	var found := ShaderWarmup.collect(list)
-	var glowing := false
-	for entry in found["meshes"]:
-		for mat in entry[1]:
-			glowing = glowing or (mat is ShaderMaterial and String((mat as ShaderMaterial).resource_name).ends_with("_blade")
-					and (mat as ShaderMaterial).get_shader_parameter(&"glow") != null)
-	_check(glowing, "scene_copy_samples_collected: the glowing blade is drawn before Rampage is held")
-	# CPU particles draw through a multimesh: they come as an instanced mesh, GPU ones as particles.
-	var instanced: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[2] != null)
-	_check(found["particles"].size() > 0 or instanced, "scene_copy_samples_collected: with its blade particles")
-	_check(found["sprites"].any(func(n: Node) -> bool: return n is Label3D), "scene_copy_samples_collected: and its band mark")
+## What a sword shows waits for the first run's fade with the other weapons, and nothing of it is left out: it would
+## be compiled in the middle of a fight.
+func test_sword_effects_collected() -> void:
+	var found := ShaderWarmup.collect(WEB_LIST.card_list())
+	var drawn := {}
+	for mat in found["materials"]:
+		if mat is ShaderMaterial:
+			drawn[(mat as ShaderMaterial).shader.resource_path.get_file()] = true
+	for file: String in ["fire_sword_slash", "frost_sword_slash", "thunder_sword_slash", "twin_tornado_funnel",
+			"twin_tornado_ground", "rampage_sword_slash", "rampage_sword_ground", "enemy_ally"]:
+		_check(drawn.has(file + ".gdshader"), "sword_effects_collected: %s is drawn before the sword is held" % file)
 	_free_found(found)
 
 

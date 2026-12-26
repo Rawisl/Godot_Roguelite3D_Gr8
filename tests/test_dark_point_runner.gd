@@ -581,7 +581,7 @@ func test_aim() -> void:
 	await _frames(4)
 	var aim := SkillAim.new()
 	aim.reach = 30.0
-	var reached := aim._in_reach(_commander)
+	var reached := aim.in_reach(_commander)
 	assert_true(reached.has(lit) and not reached.has(dark), "auto-aim only picks what is seen")
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)

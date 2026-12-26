@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/sword_fx/sword_fx.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_slash.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_glint.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_burst.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_spray.tscn" id="5"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="6"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="7"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_swing_1.wav" id="s0"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_swing_2.wav" id="s1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_swing_3.wav" id="s2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_1.wav" id="h0"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_2.wav" id="h1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_hit_3.wav" id="h2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_gather.wav" id="r"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/frost_burst.wav" id="w"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_last_slash.tres" id="l"]
+[ext_resource type="PackedScene" path="res://art/vfx/frost_sword/frost_drag.tscn" id="d"]
+[ext_resource type="Resource" path="res://art/materials/palettes/skill_palette_frost.tres" id="skill_palette"]
+
+[sub_resource type="ShaderMaterial" id="edgebits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("6")
+shader_parameter/scatter = 0.22
+shader_parameter/throw = Vector2(0.0, 0.35)
+shader_parameter/rise = Vector2(-0.1, 0.35)
+shader_parameter/lift = 0.0
+shader_parameter/spark_lift = -0.6
+shader_parameter/drag = 2.0
+shader_parameter/size = Vector2(0.6, 1.3)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 0.3
+shader_parameter/streak = 0.0
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="FrostSwordFx" type="Node3D"]
+script = ExtResource("1")
+light_color = Color(0.45, 0.72, 1, 1)
+slash_light = 0.8
+last_light = 1.9
+light_fade = 4.0
+bit_push = 0.06
+last_clip = &"combo/Sword_Plant"
+last_cut_life = 0.8
+hit_shake = 0.16
+slam_shake = 0.3
+swing_sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+hit_sounds = Array[AudioStream]([ExtResource("h0"), ExtResource("h1"), ExtResource("h2")])
+skill_palette = ExtResource("skill_palette")
+ring_life = 0.7
+ghost_blade_half = 0.27
+
+[node name="Slash1" parent="." instance=ExtResource("2")]
+
+[node name="Slash2" parent="." instance=ExtResource("2")]
+
+[node name="Slash3" parent="." instance=ExtResource("2")]
+
+[node name="LastSlash" parent="." instance=ExtResource("2")]
+guard_at = 0.45
+edge_at = 2.4
+close_time = 0.14
+sheets = PackedFloat32Array(-13, 0, 13)
+band_material = ExtResource("l")
+
+[node name="Glint" parent="." instance=ExtResource("3")]
+
+[node name="Slam1" parent="." instance=ExtResource("4")]
+
+[node name="Slam2" parent="." instance=ExtResource("4")]
+
+[node name="Spray1" parent="." instance=ExtResource("5")]
+
+[node name="Spray2" parent="." instance=ExtResource("5")]
+
+[node name="Spray3" parent="." instance=ExtResource("5")]
+
+[node name="Spray4" parent="." instance=ExtResource("5")]
+
+[node name="Drag" parent="." instance=ExtResource("d")]
+
+[node name="EdgeBits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("7")
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 0.75
+visibility_aabb = AABB(-30, -30, -30, 60, 60, 60)
+process_material = SubResource("edgebits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Light" type="OmniLight3D" parent="."]
+visible = false
+light_energy = 0.0
+light_specular = 0.0
+omni_range = 5.5
+omni_attenuation = 1.3
+
+[node name="SwingSound" type="AudioStreamPlayer" parent="."]
+volume_db = -9.0
+bus = &"SFX"
+max_polyphony = 3
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+volume_db = -9.0
+bus = &"SFX"
+max_polyphony = 3
+
+[node name="RaiseSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("r")
+volume_db = -11.0
+bus = &"SFX"
+
+[node name="SlamSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("w")
+volume_db = -5.0
+bus = &"SFX"
+max_polyphony = 2

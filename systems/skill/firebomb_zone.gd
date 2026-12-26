@@ -6,7 +6,6 @@ extends Node3D
 ## burn_duration seconds, on top of the zone's own damage, so it keeps burning after it walks out.
 ## Frees itself after the last tick. The flames are drawn by the VFX, not by this node.
 
-const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 const TICK_SECONDS := 1.0
 
 var caster: Node3D
@@ -66,11 +65,12 @@ func _burn() -> void:
 	# Radius and height are plain fields, so rewrite the cached shape before every tick.
 	SkillGeometry.set_cylinder(_shape, radius, hit_height)
 	var found := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(global_position, hit_height))
-	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, source, SkillHitOrder.caster_aim(source))):
+	for enemy in SkillGeometry.damageable(found):
 		var offset := enemy.global_position - global_position
 		offset.y = 0.0
 		var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
-		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction, true))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction,
+				true, &"firebomb"))
 		if burn_total > 0.0 and burn_duration > 0.0 and enemy.has_method(&"apply_burn"):
 			var fire := DamageInfo.skill_hit(burn_total, damage_mult, damage_type, source, direction, true)
-			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult)
+			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult, true)

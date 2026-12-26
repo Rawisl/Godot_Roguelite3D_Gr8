@@ -562,6 +562,16 @@ func elite_aura_size() -> Vector2:
 	return super.elite_aura_size() * cdata.model_scale
 
 
+func join_hero_side() -> void:
+	super()
+	var mask := BattleSide.hit_mask(HIT_MASK, true)
+	for arms in _claw_queries:
+		_claw_queries[arms].set_mask(mask)
+	for query: HitboxQuery in [_roll_query, _spit_query, _sting_query]:
+		if query != null:
+			query.set_mask(mask)
+
+
 ## One query per attack, each with the shapes it reuses: the two scythe blades (sized for the model
 ## scale, following their bones), the roll's disc and the spit stream's sector (reach set per tick).
 func _build_hitboxes() -> void:
@@ -1104,7 +1114,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		return dealt
 	if info.source == null or not is_instance_valid(info.source):
 		return dealt
-	if info.source.is_in_group(&"commander"):
+	if _is_hero(info.source):
 		_hurt_times.append(_ai_clock)
 	if _is_open_hit(info):
 		flair.sting_burst(_sting_point, false)
@@ -1699,8 +1709,8 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area:
 		direction: Vector3 = Vector3.ZERO) -> bool:
 	if not is_instance_valid(target):
 		return false
-	var is_cmd := target.is_in_group(&"commander")
-	if is_cmd and bool(target.get(&"is_dodging")):
+	var is_cmd := _is_hero(target)
+	if is_cmd and target.get(&"is_dodging") == true:
 		return false
 	var kb := 0.0
 	if is_cmd:
@@ -1718,11 +1728,11 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area:
 func _strike_dot(target: Node3D, base_damage: int) -> bool:
 	if not is_instance_valid(target):
 		return false
-	if target.is_in_group(&"commander") and bool(target.get(&"is_dodging")):
+	if _is_hero(target) and target.get(&"is_dodging") == true:
 		return false
 	var amount := float(_scale_attack_damage(base_damage))
 	target.take_damage(DamageInfo.outgoing(amount, 1.0, Enums.DamageType.MAGIC, self, 0.0, _direction_to(target), true))
-	if target.is_in_group(&"commander"):
+	if _is_hero(target):
 		_on_commander_hit()
 	return true
 
@@ -1814,7 +1824,7 @@ func _telegraph_window(window: HitWindow, ahead: float) -> void:
 	var size := shape.size * cdata.model_scale
 	var origin := window.anchor * Vector3(center.x, 0.0, center.z - size.z * 0.5)
 	var lead := maxf(window.start - _move_time, 0.0) / maxf(_move_clip_speed, 0.01)
-	EventBus.melee_telegraph_started.emit(&"centipede_slash", origin, forward, size.z, 0.0, size.x, lead)
+	send_swing_warning(&"centipede_slash", origin, forward, size.z, 0.0, size.x, lead)
 
 
 ## Dust and sparks where the window's scythes come down.
@@ -2026,7 +2036,7 @@ func _begin_spit() -> void:
 	_spit_next_tick = cdata.spit_stream_start + cdata.spit_stream_tick
 	_begin_roared_move(MOVE_SPIT, CLIP_SPIT, _clip_length(CLIP_SPIT) + cdata.spit_stream_duration)
 	# The warning starts with the roar, so it runs for the roar and then the time to the pool.
-	EventBus.telegraph_started.emit(&"poison", _spit_pool_center, cdata.pool_radius,
+	send_area_warning(&"poison", _spit_pool_center, cdata.pool_radius,
 			(_clip_length(CLIP_ROAR) + cdata.pool_spawn_time) / _move_clip_speed)
 
 
@@ -2205,14 +2215,14 @@ func _tick_sting(step: float) -> void:
 		_stuck_box.global_position = _sting_point + Vector3.UP * STUCK_RADIUS
 	if _sting_sweeps and not _sweep_warned and _move_time >= _stuck_until() + STING_PULL_TIME - cdata.sting_sweep_lead:
 		_sweep_warned = true
-		EventBus.telegraph_started.emit(&"stomp", global_position, cdata.sting_sweep_radius, cdata.sting_sweep_lead / _move_clip_speed)
+		send_area_warning(&"stomp", global_position, cdata.sting_sweep_radius, cdata.sting_sweep_lead / _move_clip_speed)
 
 
 func _warn_stab() -> void:
 	_stab += 1
 	_stab_landed = false
 	_sting_point = _sting_spot()
-	EventBus.telegraph_started.emit(&"poison", _sting_point, cdata.sting_radii[_stab], cdata.sting_leads[_stab] / _move_clip_speed)
+	send_area_warning(&"poison", _sting_point, cdata.sting_radii[_stab], cdata.sting_leads[_stab] / _move_clip_speed)
 
 
 ## Turns to the mark on its feet, then crouches and rears with the tail drawn back.
@@ -2657,7 +2667,7 @@ func _roll_hits() -> void:
 	for target in _valid_targets(_roll_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, center))):
 		if _roll_hit.has(target):
 			continue
-		if target.is_in_group(&"commander"):
+		if _is_hero(target):
 			if _strike_target(target, _roll_damage(), cdata.roll_knockback, true, _roll_throw_direction(target)):
 				_roll_hit.append(target)
 				_start_after_hit_run()

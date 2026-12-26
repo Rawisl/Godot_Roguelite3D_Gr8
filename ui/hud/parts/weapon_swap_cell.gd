@@ -1,7 +1,7 @@
 class_name WeaponSwapCell
 extends Control
-## Round cell to the right of the skill cells showing the held weapon and the swap key. The icon art is turned so the sword
-## stands upright, and its gold rim falls outside the disc and is cut away. A new weapon fades in as the old one fades out, the change cooldown is the
+## Round cell to the right of the skill cells showing the held weapon and the swap key: the sword standing upright, in
+## a picture of its own (tools/weapons/icon_studio.gd takes it with the icons). A new weapon fades in as the old one fades out, the change cooldown is the
 ## dark wedge, a refused change shakes the cell and an arc along the rim empties with the held weapon's
 ## durability (the base sword never wears). A weapon dropped
 ## by a boss shows as a card under the wave number that then flies into the cell as a spark;
@@ -20,10 +20,8 @@ const ACTION := &"weapon_swap"
 @export var wear_width := 5.0
 ## Icon tint of a weapon with no durability left.
 @export var broken_modulate := Color(0.4, 0.4, 0.4)
-## Share of the icon texture inside the gold rim of the art; it is what fills the disc.
-@export var icon_crop := 0.78
-## Turns the diagonal sword art upright, inside the disc.
-@export var icon_rotation_degrees := -45.0
+## Pictures for the disc, by weapon.
+@export var pictures: Dictionary[StringName, Texture2D] = {}
 ## Space between the disc's edge and the icon, so the outline stays clear of it.
 @export var icon_inset := 4.5
 @export var slide_time := 0.25
@@ -48,14 +46,11 @@ var _equipped: StringName = RunState.BASE_WEAPON
 var _durability := {}
 var _cd_end := 0.0
 var _cd_total := 0.0
-var _chain_end := 0.0
-var _chain_total := 0.0
 var _slide: Tween
 var _shake: Tween
 var _flash: Tween
 var _card_tween: Tween
 var _card_flying := false
-var _icon_x := 0.0
 var _press: Tween
 ## Size of the disc against its place; the key cap and the divider stay.
 var _disc_size := 1.0
@@ -124,37 +119,28 @@ func _draw_icon_mask() -> void:
 func _draw_frame() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5
-	_frame.draw_arc(center, radius - border_width * 0.5, 0.0, TAU, 64, border_color, border_width, true)
-	if _wear_share < 0.0:
-		return
-	var edge := radius - wear_width
-	_frame.draw_arc(center, edge, 0.0, TAU, 64, track_color, wear_width, true)
-	if _wear_share > 0.0:
-		_frame.draw_arc(center, edge, -PI * 0.5, -PI * 0.5 + TAU * _wear_share, 64, wear_color, wear_width, true)
+	var mesh := WoodMesh.new(_frame.get_canvas_item())
+	mesh.arc(center, radius - border_width * 0.5, 0.0, TAU, border_width, border_color, 64)
+	if _wear_share >= 0.0:
+		var edge := radius - wear_width
+		mesh.arc(center, edge, 0.0, TAU, wear_width, track_color, 64)
+		if _wear_share > 0.0:
+			mesh.arc(center, edge, -PI * 0.5, -PI * 0.5 + TAU * _wear_share, wear_width, wear_color, 64)
+	mesh.flush()
 
-## Both icons sit over the middle of the disc, turned around their own centre. The art inside the rim is a
-## square as wide as the disc, so the rim falls outside the clip.
+## Both pictures fill the disc.
 func _place_icons() -> void:
 	_content.position = Vector2(icon_inset, icon_inset)
 	_content.size = size - _content.position * 2.0
 	_content_x = _content.position.x
-	var icon_area := _content.size / icon_crop
-	var at := (_content.size - icon_area) * 0.5
-	_icon_x = at.x
 	for icon: TextureRect in [_icon, _old_icon]:
-		icon.position = at
-		icon.size = icon_area
-		icon.pivot_offset = icon_area * 0.5
-		icon.rotation_degrees = icon_rotation_degrees
+		icon.position = Vector2.ZERO
+		icon.size = _content.size
 
 ## Game time, so the seconds hold on Pause like the skill cells.
 func _process(_delta: float) -> void:
 	var left := maxf(_cd_end - TimeManager.game_time, 0.0)
-	var total := _cd_total
-	if left <= 0.0 and _equipped == &"chain_lightning":
-		left = maxf(_chain_end - TimeManager.game_time, 0.0)
-		total = _chain_total
-	_sweep.ratio = left / total if total > 0.0 else 0.0
+	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
 	_sweep.visible = left > 0.0
 	_cooldown.visible = left > 0.0
 	_cooldown.text = SkillRound.format_seconds(left)
@@ -164,16 +150,13 @@ func _reset() -> void:
 	_durability.clear()
 	_cd_end = 0.0
 	_cd_total = 0.0
-	_chain_end = 0.0
-	_chain_total = 0.0
 	_end_card()
 	_old_icon.hide()
-	_icon.position.x = _icon_x
 	_show()
 
 func _show() -> void:
 	var data := _find(_equipped)
-	_icon.texture = data.icon if data != null else null
+	_icon.texture = pictures.get(_equipped)
 	tooltip_text = tr(data.name_key) if data != null else ""
 	var wear: Vector2i = _durability.get(_equipped, Vector2i.ZERO)
 	_wear_share = float(wear.x) / wear.y if wear.y > 0 else -1.0
@@ -196,10 +179,8 @@ func _slide_icons(old: Texture2D) -> void:
 	if _slide != null:
 		_slide.kill()
 	_old_icon.texture = old
-	_old_icon.position.x = _icon_x
 	_old_icon.modulate.a = 1.0
 	_old_icon.show()
-	_icon.position.x = _icon_x
 	_icon.modulate.a = 0.0
 	_slide = create_tween().set_ignore_time_scale()
 	_slide.tween_property(_old_icon, "modulate:a", 0.0, slide_time * 0.5)
@@ -215,9 +196,6 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	if skill_id == RunState.SWAP_COOLDOWN_ID:
 		_cd_end = TimeManager.game_time + remaining
 		_cd_total = maxf(total, remaining)
-	elif skill_id == &"chain_lightning":
-		_chain_end = TimeManager.game_time + remaining
-		_chain_total = maxf(total, remaining)
 
 func _on_key_changed(down: bool) -> void:
 	if _press != null:
@@ -246,6 +224,9 @@ func _on_gained(weapon_id: StringName) -> void:
 	var data := _find(weapon_id)
 	if data == null:
 		return
+	if TimeManager.has_pause_reason(TimeManager.REASON_SWORD_DRAW):
+		# It is being pulled out of the ground and the HUD is away: its card comes once the view is back.
+		await EventBus.sword_drawn
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.weapon_gained", {"name": tr(data.name_key)})
 	_show_card(data)
 

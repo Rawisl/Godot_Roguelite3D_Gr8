@@ -8,10 +8,10 @@
 
 [ext_resource type="Texture2D" path="res://art/icons/skills/sword_wave_icon.png" id="i_a1"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/firebomb_icon.png" id="i_a2"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/lifesteal_icon.png" id="i_p1"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/armored_icon.png" id="i_p2"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/frost_edge_icon.png" id="i_p1"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/kill_streak_icon.png" id="i_p2"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/vitality_icon.png" id="i_s1"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/mastery_icon.png" id="i_s2"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/armored_icon.png" id="i_s2"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/tower_upgrade_arrow_icon.png" id="i_t1"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/tower_upgrade_cannon_icon.png" id="i_t2"]
 

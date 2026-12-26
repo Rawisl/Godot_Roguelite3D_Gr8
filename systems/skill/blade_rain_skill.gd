@@ -157,7 +157,7 @@ func _finale(state: Dictionary) -> void:
 	if state.get("landed", false) and not _landed_done:
 		_landed_done = true
 		for enemy in targets_in_circle(centre, big):
-			hit(enemy, _value_or(&"big_damage", &"launch_damage"), TimedSkill.flat_dir(centre, enemy))
+			hit(enemy, _value_or(&"big_damage", &"launch_damage"), TimedSkill.flat_dir(centre, enemy), true)
 	if state.get("wave", false) and not _wave_done:
 		_wave_done = true
 		TimedSkill.push_out(targets_in_circle(centre, big), centre, big, PUSH_TIME)

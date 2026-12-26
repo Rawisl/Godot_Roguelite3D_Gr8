@@ -31,8 +31,6 @@ signal broken_card_due(weapon: StringName)
 const GROUP := &"beginner_run"
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const ACTION_REST := 1.0
-## Real seconds the fight stays still after the enlarged Fortress bar shrinks back.
-const REPAIR_SETTLE := 0.3
 const COMBAT_REST := 2.0
 const SUPPLY_FLIGHT_TIME := 0.95
 const HEALTH_FOCUS := 2.0
@@ -40,8 +38,8 @@ const HEALTH_FOCUS := 2.0
 const TRY_COOLDOWN := 2.0
 ## Real seconds the card about the waiting buff stays before the boss weapon may take its place.
 const BUFF_READ := 5.0
-## Real seconds the weapon lessons wait for the boss weapon before they are passed over.
-const WEAPON_WAIT := 1.0
+## Real seconds the commander keeps the first sword it pulled out before the lesson about changing weapons starts.
+const WEAPON_REST := 4.0
 ## From this wave on the speed button always works.
 const SPEED_FROM_WAVE := 3
 ## Key of a late lesson among the guide pages the account has seen.
@@ -89,6 +87,9 @@ var _repaired := false
 var _character_read := false
 var _arrived := false
 var _weapon: StringName = &""
+## When the first sword of the account came, and whether the player has changed weapons since without being told how.
+var _weapon_at := INF
+var _changed_alone := false
 var _striker: Enemy
 ## The units of wave 1 from its second group on: the dash is handed over as they come near.
 var _later_groups: Array[Node] = []
@@ -139,8 +140,10 @@ var _scroll_at := INF
 var _scroll_at_wave_end := false
 ## The smithy lesson has come (GIFT_SMITHY), the smithy was asked for, and the weapon it mends.
 var _smithy_told := false
-## The card about the smithy was shown: an arrow leads there in the quarter until the smithy lesson.
+## An arrow leads to the smithy in the quarter until it is opened: once in every run a weapon breaks in, for an
+## account that never mended one.
 var _smithy_card_shown := false
+var _smithy_opened := false
 var _smithy_asked := false
 var _smithy_weapon: StringName = &""
 ## The Mithril the smithy lesson hands over: what the full repair of that weapon costs.
@@ -157,9 +160,8 @@ var _potion_told := false
 var _repairs_told: Array[StringName] = []
 ## An emergency repair was made in the frame that is running.
 var _repaired_now := false
-## When the Mithril lesson ends once the repair is made, in pausable real time: the enlarged bar
-## pauses the clock while it shows the change.
-var _repair_done_at := INF
+## When the hand of a lesson of BeginnerSteps.HAND_STEPS goes, in pausable real time; INF until its gift lands.
+var _hand_until := INF
 ## False while the step to come back to after a lesson that came as a step ended is not set up yet.
 var _back_set_up := true
 ## The Fortress HP as the wait for the Battlecry starts.
@@ -218,6 +220,7 @@ func _ready() -> void:
 	if run_state.is_beginner:
 		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.weapon_gained.connect(_on_weapon_gained)
+	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.potion_used.connect(_on_potion_used)
 	EventBus.skill_cast.connect(_on_skill_cast.unbind(5))
@@ -231,7 +234,9 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
-	EventBus.town_stall_requested.connect(func(id: StringName) -> void: _smithy_asked = id == TownArea.STALL_SMITHY)
+	EventBus.town_stall_requested.connect(func(id: StringName) -> void:
+		_smithy_asked = id == TownArea.STALL_SMITHY
+		_smithy_opened = _smithy_opened or (_smithy_asked and _broken != &""))
 	EventBus.weapon_repaired.connect(func(_id: StringName, _value: int) -> void: mark_learned(BeginnerSteps.LESSON_REPAIRED))
 	broken_card_due.connect(func(_weapon: StringName) -> void: _smithy_card_shown = true)
 	# A lesson that came in an earlier run of this account does not come again.
@@ -291,13 +296,17 @@ func _keeps_hidden(action: StringName) -> bool:
 	return practice.is_empty() and run_state.is_beginner and not _is_over and not _handed.has(action)
 
 
-## True while the Mithril lesson waits for the commander to reach a place the repair works from
-## (EmergencyRepair.is_near_fortress): the gate is lit and an arrow leads to the spot in front of it.
-func walks_to_repair() -> bool:
-	if step != BeginnerSteps.GIFT_MITHRIL or gift != &"" or _repair_done_at != INF:
-		return false
-	var repair := _emergency_repair()
-	return repair != null and not repair.is_near_fortress()
+## Real seconds the hand still points at the repair a gift of Mithril pays for; 0 when there is none.
+func hand_left() -> float:
+	if step not in BeginnerSteps.HAND_STEPS or gift != &"" or _hand_until == INF:
+		return 0.0
+	return maxf(0.0, _hand_until - TimeManager.pausable_real_time)
+
+
+## True while a thing is handed over or a hand points at the repair it pays for: nothing else comes up over it.
+static func is_handing_over(tree: SceneTree) -> bool:
+	var run := find(tree)
+	return run != null and (run.gift != &"" or run.step in BeginnerSteps.HAND_STEPS)
 
 
 ## The HUD and commander parts the steps look at every frame, found once and kept while they live.
@@ -327,11 +336,6 @@ func _reward_drawer() -> RewardTray:
 ## True once only the late lessons are left, in this run or from its start.
 func is_late() -> bool:
 	return _is_over
-
-
-## True once the Mithril lesson's repair is made: only the enlarged bar is left of it.
-func mithril_repaired() -> bool:
-	return step == BeginnerSteps.GIFT_MITHRIL and _repair_done_at != INF
 
 
 ## The current step owns the delay. Completing it early cancels its pending prompt.
@@ -381,15 +385,18 @@ func view_free() -> bool:
 
 func allows(action: StringName) -> bool:
 	if gift != &"" and action in BeginnerSteps.HELD:
-		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. The
-		# Recall Scroll and the potion hold nothing back.
-		return _plays_through_gift() and (gift in [BeginnerSteps.GIFT_ITEM_SCROLL, BeginnerSteps.GIFT_ITEM_POTION]
-				or action not in [&"dodge", &"battle_cry"])
+		# The dash and the Battlecry fly to the HUD while the fight goes on: only they wait for it. What
+		# goes into the bag holds nothing back.
+		if gift in BeginnerSteps.ITEM_GIFTS and _plays_through_gift():
+			return not _keeps_hidden(action)
+		return _plays_through_gift() and action not in [&"dodge", &"battle_cry"]
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
 	if _quiet:
 		return action != &"battle_cry" or _handed.has(BeginnerSteps.GIFT_BATTLE_CRY)
+	if step in BeginnerSteps.HAND_STEPS:
+		return not _keeps_hidden(action)
 	if step == BeginnerSteps.FULL_HP and practice.is_empty() and action == &"interact":
 		return TownStallPanel.is_any_open(get_tree())
 	if practice == &"trade" and step == BeginnerSteps.DRINK and action == &"use_potion" and _drunk > 0:
@@ -429,10 +436,9 @@ static func leads_way_out(tree: SceneTree) -> bool:
 	return run != null and run.leads_out()
 
 
-## True while an arrow leads through the quarter to the smithy: the card about it was shown, and the
-## smithy lesson has not come yet.
+## True while an arrow leads through the quarter to the smithy: a weapon broke, and the smithy was not opened since.
 func leads_to_smithy() -> bool:
-	if not _smithy_card_shown or _smithy_told or _is_gone or is_busy() or smithy_weapon() == &"":
+	if not _smithy_card_shown or _smithy_opened or _is_gone or is_busy() or smithy_weapon() == &"":
 		return false
 	var town := stage.town()
 	var area := TownArea.find(get_tree())
@@ -634,13 +640,6 @@ func _input(event: InputEvent) -> void:
 			stage.unfreeze()
 			stage.commander().command_input().register_press(&"dodge")
 			return
-		if step == BeginnerSteps.GIFT_MITHRIL and event.is_action_pressed(&"emergency_repair"):
-			# The repair belongs to the commander, which stands still: it is asked for here.
-			get_viewport().set_input_as_handled()
-			var repair := _emergency_repair()
-			if repair != null:
-				repair.try_use()
-			return
 	# A key let go always gets through, so nothing it started stays on.
 	for action in BeginnerSteps.HELD:
 		if event.is_action_pressed(action, true) and not allows(action):
@@ -749,9 +748,6 @@ func guides_to_shop() -> bool:
 
 
 func market_target() -> StringName:
-	if practice.is_empty() and step == BeginnerSteps.GIFT_SMITHY:
-		# The smithy stays open until the weapon is mended.
-		return TownArea.STALL_SMITHY
 	if practice != &"trade":
 		return TownArea.STALL_NONE
 	if step in [BeginnerSteps.VISIT_SMITHY, BeginnerSteps.WEAPON_ARRIVAL, BeginnerSteps.SMITHY, BeginnerSteps.SMITHY_DONE]:
@@ -950,11 +946,6 @@ func _process(_delta: float) -> void:
 	if step == BeginnerSteps.SMITHY:
 		# Mithril also pays the Fortress repair, so it may be spent before the weapon is mended.
 		stage.ensure_mithril(run_state.repair_full_cost(_weapon))
-	if step == BeginnerSteps.GIFT_MITHRIL and practice.is_empty():
-		if walks_to_repair():
-			stage.show_repair_spot()
-		else:
-			stage.marks.hide_gate()
 	_look_for_lesson()
 	_look_for_trigger()
 	while step != BeginnerSteps.OFF and _is_done():
@@ -977,8 +968,6 @@ func _process(_delta: float) -> void:
 #region Lessons in the fight
 ## After the guided waves only the late lessons are left to watch for.
 func _wait_for_lessons() -> void:
-	# The lesson about changing weapons needs the first boss weapon in the pack.
-	run_state.equips_boss_drop = is_learned(BeginnerSteps.LESSON_WEAPON)
 	set_process(not BeginnerSteps.LATE_LESSONS.all(is_learned) or _triggers_left())
 
 
@@ -995,8 +984,8 @@ func _look_for_lesson() -> void:
 	if practice != &"" or not _can_teach():
 		return
 	if step == BeginnerSteps.OFF and _weapon != &"" and wave_manager.wave_state == Enums.WaveState.PREP \
-			and not is_learned(BeginnerSteps.LESSON_WEAPON):
-		if run_state.equipped_weapon == _weapon:
+			and TimeManager.pausable_real_time - _weapon_at >= WEAPON_REST and not is_learned(BeginnerSteps.LESSON_WEAPON):
+		if _changed_alone:
 			# The player already changed weapons alone: the sword is not taken back to be lit again.
 			mark_learned(BeginnerSteps.LESSON_WEAPON)
 			_go(BeginnerSteps.CALL_WAVE)
@@ -1014,11 +1003,11 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
-## The Recall Scroll, the potion and a skill swap of a real run let the fight and the break's clock go
-## on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
+## The Recall Scroll, the potion, the Mithril and a skill swap of a real run let the fight and the break's
+## clock go on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
-	return not (practice.is_empty() and lesson in [BeginnerSteps.GIFT_SCROLL, BeginnerSteps.GIFT_POTION,
-			BeginnerSteps.SWAP_PICK])
+	return not (practice.is_empty() and (lesson in BeginnerSteps.HAND_STEPS or lesson in [BeginnerSteps.GIFT_SCROLL,
+			BeginnerSteps.GIFT_POTION, BeginnerSteps.SWAP_PICK]))
 
 
 ## True while a step of a real run lets the commander act as in any fight.
@@ -1153,7 +1142,7 @@ func _watch_fortress() -> void:
 
 ## The lesson whose moment has come: the Fortress has lost a fifth of its HP, or the first boss the
 ## account meets has finished coming in (the potion), and so on down the list. The Mithril lesson waits for the break after the wave that brought the
-## Fortress down to its mark, as the cards do: the commander walks to the gate for the repair.
+## Fortress down to its mark, as the cards do.
 func _due_trigger() -> StringName:
 	var wall := stage.fortress()
 	if not _mithril_given and wall != null and not wall.is_destroyed() \
@@ -1193,6 +1182,10 @@ func _can_trigger(at: StringName) -> bool:
 		return false
 	if wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
+	# The cards that rose for a quick buy leave first.
+	var drawer := _reward_drawer()
+	if drawer != null and not drawer.risen_rects().is_empty():
+		return false
 	return not stage.is_fight_frozen() or step != at
 
 
@@ -1217,11 +1210,11 @@ func _give(item: StringName) -> void:
 	gift_changed.emit(gift)
 
 
-## True while the dash, the Battlecry, the Recall Scroll or the potion flies to the HUD in the beginner
-## run: the fight and the keys go on, only the dash or the Battlecry waits for its own to land.
+## True while the dash, the Battlecry or something for the bag flies to the HUD in a real run: the fight and
+## the keys go on, only the dash or the Battlecry waits for its own to land.
 func _plays_through_gift() -> bool:
-	return practice.is_empty() and gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY, BeginnerSteps.GIFT_ITEM_SCROLL,
-			BeginnerSteps.GIFT_ITEM_POTION]
+	return practice.is_empty() and (gift in BeginnerSteps.ITEM_GIFTS
+			or gift in [BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY])
 
 
 ## True while what is handed over waits for the press that sends it on.
@@ -1249,8 +1242,6 @@ func _land_gift() -> void:
 			_handed.append(landed)
 		BeginnerSteps.GIFT_ITEM_MITHRIL:
 			stage.ready_repair()
-			# The break has no enemies: the commander is free to walk to where the repair works from.
-			stage.unfreeze()
 		BeginnerSteps.GIFT_ITEM_POTION:
 			stage.supplies().give_potion()
 		BeginnerSteps.GIFT_ITEM_SCROLL:
@@ -1263,6 +1254,8 @@ func _land_gift() -> void:
 			_scroll_at = TimeManager.pausable_real_time + data.card_to_scroll
 			if _card_froze:
 				stage.unfreeze()
+	if step in BeginnerSteps.HAND_STEPS:
+		_hand_until = TimeManager.pausable_real_time + data.hand_time
 	if step == BeginnerSteps.DASH and get_striker() == null:
 		# No swing waits for the dodge: the fight goes on until one comes.
 		stage.unfreeze()
@@ -1273,6 +1266,9 @@ func _land_gift() -> void:
 func _on_durability_changed(weapon_id: StringName, value: int, max_value: int) -> void:
 	if _broken == &"" and max_value > 0 and value <= 0 and practice.is_empty():
 		_broken = weapon_id
+		# With the Recall Scroll handed over in an earlier run only the arrow is left to come.
+		if _broken_told and not is_learned(BeginnerSteps.LESSON_REPAIRED):
+			_smithy_card_shown = true
 
 
 ## The weapon that broke, for the HUD that shows it.
@@ -1303,9 +1299,6 @@ func _tell_repair(before: int, after: int, max_hp: int) -> void:
 	var kind := &"mithril" if _repaired_now else (&"full" if bag != null and bag.repair_used else &"")
 	_repaired_now = false
 	var lesson := StringName("repair_%s" % kind)
-	# The Mithril lesson ends with its repair, whether the enlarged bar shows it again or not.
-	if kind == &"mithril" and step == BeginnerSteps.GIFT_MITHRIL and _repair_done_at == INF:
-		_repair_done_at = TimeManager.pausable_real_time + REPAIR_SETTLE
 	if kind == &"" or _repairs_told.has(kind) or is_learned(lesson):
 		return
 	_repairs_told.append(kind)
@@ -1400,6 +1393,9 @@ func _next_step() -> StringName:
 		return _next_card_step()
 	if BeginnerSteps.ASIDES.has(step):
 		return _back
+	if step == BeginnerSteps.FREE and practice.is_empty():
+		# How to change weapons is told once there is a sword to change to (_look_for_lesson).
+		return BeginnerSteps.OFF
 	if step == BeginnerSteps.REPAIR and not _repaired and not stage.fortress().is_full():
 		# Pushed out of range before the repair.
 		return BeginnerSteps.GO_REPAIR
@@ -1492,16 +1488,13 @@ func _is_done() -> bool:
 			return stage.nearest_enemy_distance() <= _battle_cry_reach() or _is_wave_over(maxi(1, _dash_wave) + 1) \
 					or stage.fortress().health.hp < _wall_hp
 		BeginnerSteps.GIFT_MITHRIL:
-			# A Fortress mended or lost some other way has nothing left to repair.
+			# A Fortress mended or lost has nothing left to repair.
 			var wall := stage.fortress()
-			if _repair_done_at == INF and gift == &"" and (wall.is_full() or wall.is_destroyed()):
-				return true
-			return TimeManager.pausable_real_time >= _repair_done_at
+			return _is_hand_gone() or gift == &"" and (_repaired or wall.is_full() or wall.is_destroyed())
 		BeginnerSteps.GIFT_POTION:
 			return gift == &""
 		BeginnerSteps.GIFT_SMITHY:
-			# A smithy closed some other way ends the lesson too: the fight would stay frozen.
-			return gift == &"" and (run_state.get_durability(_smithy_weapon) >= run_state.get_max_durability(_smithy_weapon)
+			return _is_hand_gone() or gift == &"" and (run_state.get_durability(_smithy_weapon) >= run_state.get_max_durability(_smithy_weapon)
 					or not TownStallPanel.is_any_open(get_tree()))
 		BeginnerSteps.BROKEN_WEAPON, BeginnerSteps.GIFT_SCROLL:
 			return gift == &""
@@ -1571,10 +1564,8 @@ func _is_done() -> bool:
 		BeginnerSteps.FULL_REPAIR:
 			return needs(TownSupplies.FULL_REPAIR) == 0
 		BeginnerSteps.FREE:
-			# The boss weapon is handed over a moment after the boss falls.
 			# The card about a fall goes first.
-			return _is_fall_told() and _is_wave_over(data.last_wave) \
-					and (_weapon != &"" or TimeManager.pausable_real_time - _cleared_at > WEAPON_WAIT)
+			return _is_fall_told() and _is_wave_over(data.last_wave)
 		BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP:
 			if practice == &"combat" and step == BeginnerSteps.TAP_SWAP:
 				return run_state.equipped_weapon == RunState.BASE_WEAPON
@@ -1589,6 +1580,11 @@ func _is_done() -> bool:
 			# Cancelling costs nothing and resumes the fight.
 			return not _swapping
 	return true
+
+
+## The hand has pointed at the repair long enough, or a boss comes in and takes the screen.
+func _is_hand_gone() -> bool:
+	return gift == &"" and (hand_left() <= 0.0 or wave_manager.wave_state == Enums.WaveState.BOSS_INTRO)
 
 
 ## The step left is over: what it taught is learned now, never as it starts, so a run left in the
@@ -1614,8 +1610,6 @@ func _finish_step(left: StringName, next: StringName) -> void:
 	# Scroll: a run left before the scroll tells it all again the next time a weapon breaks.
 	if left == BeginnerSteps.GIFT_SCROLL:
 		mark_learned(BeginnerSteps.BROKEN_WEAPON)
-	if left == BeginnerSteps.GIFT_MITHRIL:
-		stage.marks.hide_gate()
 	if BeginnerSteps.CARD_LESSON.has(left) and not BeginnerSteps.CARD_LESSON.has(next):
 		mark_learned(BeginnerSteps.LESSON_CARDS)
 	# The opening is done once the Battlecry is handed over and the cards are learned, whichever came last.
@@ -1735,7 +1729,7 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.GIFT_MITHRIL:
 			_mithril_given = true
 			_repaired = false
-			_repair_done_at = INF
+			_hand_until = INF
 			_give(BeginnerSteps.GIFT_ITEM_MITHRIL)
 		BeginnerSteps.GIFT_POTION:
 			_potion_given = true
@@ -1745,6 +1739,7 @@ func _go(next: StringName) -> void:
 			_smithy_told = true
 			_smithy_weapon = smithy_weapon()
 			smithy_mithril = run_state.repair_full_cost(_smithy_weapon)
+			_hand_until = INF
 			_give(BeginnerSteps.GIFT_ITEM_MITHRIL_PACK)
 		BeginnerSteps.BROKEN_WEAPON:
 			_broken_told = true
@@ -1807,7 +1802,6 @@ func _go(next: StringName) -> void:
 			stage.unfreeze()
 			stage.drop_limits()
 			wave_manager.clock_held = false
-			run_state.equips_boss_drop = false
 		BeginnerSteps.CALL_WAVE:
 			# The swap lesson just before only let the weapon change one way. The break's clock ran all along.
 			stage.teach_swap(&"")
@@ -2009,14 +2003,19 @@ func _on_wave_cleared(wave: int) -> void:
 		SaveManager.mark_beginner_done()
 
 
-## The first boss weapon of the account is the one its lesson about changing weapons lights. It comes
-## at full durability, as in any run; only the smithy practice hands over a worn one.
+## The first sword the account pulls out of the ground is the one its lesson about changing weapons lights. It comes
+## as in any run; only the smithy practice hands over a worn one.
 func _on_weapon_gained(id: StringName) -> void:
-	if _is_gone or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
-		return
-	if not _is_over and wave_manager.current_wave != data.last_wave:
+	if _is_gone or not _is_over or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
 		return
 	_weapon = id
+	_weapon_at = TimeManager.pausable_real_time
+
+
+## The sword is taken in hand in the frame it is gained; any change after that is the player's own.
+func _on_weapon_equipped(_id: StringName) -> void:
+	if step == BeginnerSteps.OFF and TimeManager.pausable_real_time > _weapon_at:
+		_changed_alone = true
 
 
 func _on_time_scale_changed(scale: int) -> void:

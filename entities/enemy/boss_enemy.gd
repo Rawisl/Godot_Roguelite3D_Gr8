@@ -82,10 +82,12 @@ var _current_stuck_tier: int = 0
 
 func _ready() -> void:
 	super._ready()
-	add_to_group(&"boss")
+	if not is_ally:
+		add_to_group(&"boss")
 	_size_hurt_box()
 	_init_boss_stats()
-	EventBus.boss_enraged.connect(enter_enrage)
+	if not is_ally:
+		EventBus.boss_enraged.connect(enter_enrage)
 	_use_large_navmesh.call_deferred()
 
 
@@ -193,7 +195,7 @@ func _exit_tree() -> void:
 ## A hit of the commander's, whether it gets through or not, has the boss go for it from farther
 ## for a while.
 func _remember_attacker(info: DamageInfo) -> void:
-	if info.source != null and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+	if is_instance_valid(info.source) and _is_hero(info.source):
 		provoked_by_player = true
 		provoked_timer = GameConfig.aggro_duration
 
@@ -206,12 +208,23 @@ func enter_enrage() -> void:
 	speed_multiplier *= GameConfig.enrage_speed_mult
 
 
+## The boss bar and the music follow the wave's boss, never one that fights for the commander.
+func _tell_hp(armor: int, core: int, phase: StringName) -> void:
+	if not is_ally:
+		EventBus.boss_hp_changed.emit(armor, core, phase)
+
+
+func _tell_phase(phase: StringName) -> void:
+	if not is_ally:
+		EventBus.boss_phase_changed.emit(phase)
+
+
 func _init_boss_stats() -> void:
 	var boss_data := data as BossData
 	if boss_data != null:
 		max_armor_hp = boss_data.get_scaled_armor_hp(wave_hp_mult)
 		max_core_hp = boss_data.get_scaled_core_hp(wave_hp_mult)
-		armorless = practice_boss or GameConfig.armorless_boss_waves.has(spawn_wave)
+		armorless = practice_boss or is_ally or GameConfig.armorless_boss_waves.has(spawn_wave)
 		if armorless:
 			# The armour's share of health moves to the core as it is.
 			if not practice_boss:
@@ -224,8 +237,8 @@ func _init_boss_stats() -> void:
 		if health != null:
 			health.max_hp = max_armor_hp + max_core_hp
 			health.hp = health.max_hp
-		EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
-		EventBus.boss_phase_changed.emit(_get_phase_name())
+		_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
+		_tell_phase(_get_phase_name())
 
 
 ## Makes a boss about to spawn size times as big: its body and hurt boxes grow with the node, and the
@@ -360,9 +373,10 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	elif damage_input is int:
 		info = DamageInfo.new(damage_input, p_damage_type)
 
-	if info == null:
+	if info == null or (is_ally and BattleSide.is_hero_side(info.source)):
 		return 0
 
+	_credit_ally_hit(info)
 	_remember_attacker(info)
 
 	var effective_damage: int = DamageCalc.resolve(info, self)
@@ -385,7 +399,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 					health.hp = current_core_hp
 					health.hp_changed.emit(health.hp, health.max_hp)
 					health.damaged.emit(actual_damage, info)
-				EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+				_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 				_start_armor_break_transition()
 			else:
 				actual_damage = effective_damage
@@ -394,7 +408,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 					health.hp = current_core_hp + current_armor_hp
 					health.hp_changed.emit(health.hp, health.max_hp)
 					health.damaged.emit(actual_damage, info)
-				EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+				_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 
 		Enums.BossPhase.TRANSITION, Enums.BossPhase.EXPOSED:
 			actual_damage = mini(current_core_hp, effective_damage)
@@ -405,7 +419,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 				health.damaged.emit(actual_damage, info)
 				if current_core_hp == 0:
 					health.died.emit()
-			EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+			_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 	_notify_weapon_hit(info, actual_damage)
 	return actual_damage
 
@@ -427,8 +441,8 @@ func _start_armor_break_transition() -> void:
 
 	var boss_data := data as BossData
 	_transition_timer = boss_data.transition_duration if boss_data != null else 2.5
-	EventBus.boss_phase_changed.emit(&"TRANSITION")
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"TRANSITION")
+	_tell_phase(&"TRANSITION")
+	_tell_hp(current_armor_hp, current_core_hp, &"TRANSITION")
 
 
 func _on_transition_finished() -> void:
@@ -441,8 +455,8 @@ func _on_transition_finished() -> void:
 		if is_enraged:
 			speed_multiplier *= GameConfig.enrage_speed_mult
 	_walk_on()
-	EventBus.boss_phase_changed.emit(&"EXPOSED")
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"EXPOSED")
+	_tell_phase(&"EXPOSED")
+	_tell_hp(current_armor_hp, current_core_hp, &"EXPOSED")
 
 
 ## What the animation does as the armour goes, and as the boss comes out of it.
@@ -507,7 +521,7 @@ func import_hp_state(state: Dictionary) -> void:
 	if health != null:
 		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
 		health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 ## Takes a share of the HP left (armor plus core) without a hit: no resist, no armor, no phase immunity.
@@ -530,7 +544,7 @@ func lose_current_hp_share(share: float) -> int:
 		health.hit_by_commander = true
 		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
 		health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 	if current_core_hp <= 0:
 		kill_as_commander()
 	elif current_phase == Enums.BossPhase.ARMORED and current_armor_hp <= 0:
@@ -659,7 +673,7 @@ func _on_died() -> void:
 	if is_dead:
 		return
 	stop_attack_sequence()
-	EventBus.boss_hp_changed.emit(0, 0, _get_phase_name())
+	_tell_hp(0, 0, _get_phase_name())
 	# Announce the boss death first: when the boss is the last unit, enemy_died ends the wave and the summary must already see it.
 	# The room boss is not the wave's boss: no prestige, repair charge, weapon or boss count.
 	if not in_hazard_trial:
@@ -684,7 +698,7 @@ func _get_attack_interval() -> float:
 ## Leave the commander and push on to the next structure, ignoring it for push_commit_time.
 func _push_on() -> void:
 	# Nothing to push on to in the Hazard room.
-	if in_hazard_room:
+	if in_hazard_room or is_ally:
 		_retarget_commander()
 		return
 	var boss_data := data as BossData
@@ -710,6 +724,8 @@ func _retarget_commander() -> void:
 
 ## Next structure by target_rules, skipping the commander rule.
 func _find_structure_target() -> Node3D:
+	if is_ally:
+		return null
 	if data == null:
 		return _get_valid_fortress()
 	for rule in data.target_rules:
@@ -728,7 +744,7 @@ func _find_structure_target() -> Node3D:
 
 ## Without a type on purpose, as Enemy._is_hero: the target may have been freed.
 func _is_commander(target: Variant) -> bool:
-	return is_instance_valid(target) and (target as Node).is_in_group(&"commander")
+	return _is_hero(target)
 
 
 ## The boss minds the commander when it is close, or hit the boss recently and is within the
@@ -736,7 +752,7 @@ func _is_commander(target: Variant) -> bool:
 func _is_engaged(cmd: Node3D) -> bool:
 	if cmd == null:
 		return false
-	if in_hazard_trial:
+	if in_hazard_trial or is_ally:
 		return true
 	var offset := cmd.global_position - global_position
 	offset.y = 0.0
@@ -799,6 +815,9 @@ func get_name_key() -> String:
 ## The appearance whose moves the boss fights with; the Hazard Trial copy steps back.
 func get_moveset_appearance() -> int:
 	var boss_data := data as BossData
+	# One that fights for the commander has a few seconds: the plain moves, nothing that takes a while to set up.
+	if is_ally:
+		return 1
 	var appearance := get_appearance()
 	if in_hazard_trial and boss_data != null:
 		appearance -= boss_data.hazard_appearance_offset
@@ -1140,7 +1159,7 @@ func _closest_point_on_own_layers(map: RID, pos: Vector3) -> Vector3:
 
 func _find_blocking_structure() -> Node3D:
 	var tree := get_tree()
-	if tree == null or in_hazard_room:
+	if tree == null or in_hazard_room or is_ally:
 		return null
 	var best: Node3D = null
 	var min_dist: float = INF
@@ -1170,6 +1189,15 @@ func _get_wave_index() -> int:
 		if wm != null and "current_wave" in wm:
 			return int(wm.current_wave)
 	return spawn_wave if spawn_wave > 0 else 1
+
+
+func _cut_moves() -> void:
+	stop_attack_sequence()
+
+
+func drain_to(hp: float) -> void:
+	super(hp)
+	current_core_hp = maxi(1, floori(hp))
 
 
 ## Ends any running attack or attack sequence and returns the boss to its idle pose.

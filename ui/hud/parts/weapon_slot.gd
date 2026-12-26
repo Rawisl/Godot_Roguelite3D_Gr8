@@ -12,8 +12,6 @@ signal open_requested
 
 var _owned: Array[StringName] = []
 var _equipped: StringName = RunState.BASE_WEAPON
-var _cd_end := 0.0
-var _cd_total := 0.0
 var _swap_end := 0.0
 var _swap_total := 0.0
 var _shake: Tween
@@ -45,8 +43,6 @@ func _ready() -> void:
 func _reset() -> void:
 	_owned = [RunState.BASE_WEAPON]
 	_equipped = RunState.BASE_WEAPON
-	_cd_end = 0.0
-	_cd_total = 0.0
 	_swap_end = 0.0
 	_swap_total = 0.0
 	_show()
@@ -66,11 +62,7 @@ func _fit_width() -> void:
 
 func _process(_delta: float) -> void:
 	var left := maxf(_swap_end - TimeManager.game_time, 0.0)
-	var total := _swap_total
-	if left <= 0.0 and _equipped == &"chain_lightning":
-		left = maxf(_cd_end - TimeManager.game_time, 0.0)
-		total = _cd_total
-	_sweep.ratio = left / total if total > 0.0 else 0.0
+	_sweep.ratio = left / _swap_total if _swap_total > 0.0 else 0.0
 	_sweep.visible = left > 0.0
 	_cooldown.visible = left > 0.0
 	_cooldown.text = str(ceili(left))
@@ -105,9 +97,6 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	if skill_id == RunState.SWAP_COOLDOWN_ID:
 		_swap_end = TimeManager.game_time + remaining
 		_swap_total = maxf(total, remaining)
-	elif skill_id == &"chain_lightning":
-		_cd_end = TimeManager.game_time + remaining
-		_cd_total = maxf(total, remaining)
 
 func _on_swap_denied() -> void:
 	if _shake != null:

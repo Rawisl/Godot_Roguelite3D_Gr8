@@ -3,7 +3,7 @@ extends Node
 ## Visuals of the area skills that reuse the slam and Whirlwind looks. SkillFxManager makes one as
 ## its child and hands it these casts:
 ## - Ground Pound: the Bulwark slam (contact flash, dust) round the commander in the colours of
-##   the equipped sword, with cracks in darker shades of the soil (ground_color) under the stomp, and
+##   the skills, with cracks in darker shades of the soil (ground_color) under the stomp, and
 ##   small blocks of soil thrown out round it; the high tier adds the slam's air
 ##   rush, throws the blocks higher and farther and puffs thicker dust
 ## - Vortex Pull: a dark disc with a bold rim fades in on the floor growing out to the radius, and
@@ -175,6 +175,11 @@ const SLAM_SCENE := preload("res://art/vfx/boss_slam.tscn")
 ## The aura is a quad rain_aura_pad times the sword's own, over it.
 @export var rain_aura_material: ShaderMaterial = preload("res://art/materials/skill_blade_aura.tres")
 @export var rain_aura_pad := 1.5
+## Shader values of the ghosts and of their auras when they are of the sword in hand: more body and less added light, so
+## its colours stay when the swords charge and fly instead of burning out to white.
+@export var rain_held_sword: Dictionary[StringName, float] = {&"brightness": 0.95, &"charge_gain": 0.4, &"fill_alpha": 0.85,
+	&"edge_glow": 0.2, &"point_glow": 0.15}
+@export var rain_held_aura: Dictionary[StringName, float] = {&"halo_strength": 0.35, &"edge_strength": 0.15, &"flow_strength": 0.5}
 ## Fast swords (over rain_after_speed metres a second) leave two faint copies behind, rain_after_gap
 ## of a sword length apart, with these opacities.
 @export var rain_after_speed := 12.0
@@ -536,13 +541,15 @@ func _soil_cracks(slam: BossSlam) -> void:
 ## as the blade, and a flash goes off. The high tier has longer blades and a bigger flash. They
 ## come down slanting from caster_at's side (straight down when it is on origin or not given), or
 ## from from_at (the caster's sword at the top of its leap) straight to origin when that is given.
+## sword is the one in hand when it has an element: the blades are cuts of it, and its bits fly up where they land.
 func play_sky_blade(origin: Vector3, radius: float, palette: SkillPalette, high_tier := false,
-		caster_at := Vector3.INF, from_at := Vector3.INF) -> void:
+		caster_at := Vector3.INF, from_at := Vector3.INF, sword: SwordFx = null) -> void:
 	var fx := _new_effect(&"sky_blade", high_tier)
 	fx["origin"] = origin
 	fx["radius"] = radius
 	fx["palette"] = palette
 	fx["scars"] = []
+	fx["sword"] = sword
 	var width := sky_high_blade_width if high_tier else sky_blade_width
 	fx["width"] = width
 	var right := _camera_flat_right()
@@ -565,7 +572,7 @@ func play_sky_blade(origin: Vector3, radius: float, palette: SkillPalette, high_
 	for i in arms.size():
 		# The blade lies across its fall, along its arm of the X as far as that allows.
 		var across := (arms[i] - fall * arms[i].dot(fall)).normalized()
-		var blade := _make_blade(palette, width, origin - fall * path, fall, across)
+		var blade := _make_blade(palette, width, origin - fall * path, fall, across, sword, origin.y)
 		blade["delay"] = float(i) * sky_blade_stagger
 		blade["arm"] = arms[i]
 		blade["landed"] = false
@@ -591,10 +598,12 @@ func _update_sky_blade(fx: Dictionary) -> bool:
 			fx.slams.append(_spawn_slam(fx.origin, fx.radius, fx.palette, _sky_slam_setup.bind(fx.high_tier)))
 			blade.scar = _make_scar(fx.origin, blade.arm, float(fx.width))
 			fx.scars.append(blade.scar)
+			if is_instance_valid(fx.sword):
+				(fx.sword as SwordFx).splash(fx.origin + Vector3.UP * 0.2)
 		var scar_age := t - sky_fall_time
 		if blade.scar != null:
 			ShaderParams.set_param(blade.scar, &"age", scar_age)
-		alive = alive or fade > 0.0 or scar_age < sky_scar_hold
+		alive = alive or fade > 0.0 or scar_age < sky_scar_hold or mesh is SkillWave and not (mesh as SkillWave).is_done()
 	return alive
 
 
@@ -644,8 +653,14 @@ func _camera_flat_right() -> Vector3:
 #region Blades
 ## A crescent of the Sword Wave look standing on its own plane: it flies along dir (the arc bulges
 ## that way and its trail streams behind), spread across `across`, width metres tip to tip.
-## Returned as {mesh, tail}; _place_blade moves it.
-func _make_blade(palette: SkillPalette, width: float, at: Vector3, dir: Vector3, across: Vector3) -> Dictionary:
+## Returned as {mesh, tail}; _place_blade moves it. With a sword it is a cut of that sword over the floor at floor_y.
+func _make_blade(palette: SkillPalette, width: float, at: Vector3, dir: Vector3, across: Vector3,
+		sword: SwordFx = null, floor_y := 0.0) -> Dictionary:
+	if sword != null:
+		var wave := SkillWave.of(sword, width, floor_y)
+		add_child(wave)
+		wave.global_transform = Transform3D(_blade_basis(dir, across), at)
+		return {"mesh": wave, "tail": width}
 	var material := blade_material.duplicate() as ShaderMaterial
 	if palette != null:
 		palette.apply_to(material)
@@ -663,10 +678,7 @@ func _make_blade(palette: SkillPalette, width: float, at: Vector3, dir: Vector3,
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.material_override = material
 	add_child(mesh)
-	# Local -Z is the flight direction and local X runs across the blade.
-	var x := across.normalized()
-	var z := -dir.normalized()
-	mesh.global_basis = Basis(x, z.cross(x).normalized(), z)
+	mesh.global_basis = _blade_basis(dir, across)
 	mesh.global_position = at
 	ShaderParams.set_param(mesh, &"half_width", width * 0.5)
 	ShaderParams.set_param(mesh, &"tail_scale", 0.0)
@@ -676,10 +688,20 @@ func _make_blade(palette: SkillPalette, width: float, at: Vector3, dir: Vector3,
 	return {"mesh": mesh, "tail": tail}
 
 
+## Local -Z is the flight direction and local X runs across the blade.
+func _blade_basis(dir: Vector3, across: Vector3) -> Basis:
+	var x := across.normalized()
+	var z := -dir.normalized()
+	return Basis(x, z.cross(x).normalized(), z)
+
+
 ## Moves a blade to at; travelled (metres since it set off) grows its trail.
 func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float, t: float) -> void:
 	var mesh: MeshInstance3D = blade.mesh
 	mesh.global_position = at
+	if mesh is SkillWave:
+		(mesh as SkillWave).fly(t, fade)
+		return
 	ShaderParams.set_param(mesh, &"tail_scale", clampf(travelled / maxf(float(blade.tail), 0.001), 0.0, 1.0))
 	ShaderParams.set_param(mesh, &"fade", fade)
 	ShaderParams.set_param(mesh, &"game_time", t)
@@ -693,10 +715,11 @@ func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float,
 ## Every dash but the last ends in a sweep across a cone ahead, each one the other way round; the
 ## last ends in a quick spin and a sweep a little over a full turn round the caster (the high tier
 ## adds an air rush). With a caster, the effects follow where it really is, an afterimage of it in
-## the sword's colours is left on each dash, and a neon trail streams behind its body while it
-## dashes; without one, the dashes are laid out from origin.
+## the palette's colours is left on each dash, and a neon trail streams behind its body while it
+## dashes; without one, the dashes are laid out from origin. With a sword, the one in hand when it has an element,
+## the sweeps are cuts of it.
 func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, caster: Node3D = null,
-		high_tier := false, aim: Callable = Callable(), reach := -1.0, cone := -1.0) -> void:
+		high_tier := false, aim: Callable = Callable(), reach := -1.0, cone := -1.0, sword: SwordFx = null) -> void:
 	var fx := _new_effect(&"triple_dash", high_tier)
 	fx["reach_scale"] = reach / dash_slash_reach if reach > 0.0 and dash_slash_reach > 0.0 else 1.0
 	fx["cone"] = cone if cone > 0.0 else dash_slash_cone
@@ -710,6 +733,7 @@ func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, cast
 	fx["caster"] = caster if caster != null and is_instance_valid(caster) else null
 	fx["done"] = 0
 	fx["ghosted"] = 0
+	fx["sword"] = sword
 	fx["slashes"] = []
 	fx["ghosts"] = []
 	fx["ring"] = null
@@ -786,7 +810,9 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 		for mesh: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
 			ShaderParams.set_param(mesh, &"fade", ghost_fade)
 			ShaderParams.set_param(mesh, &"flicker", _flicker)
-	return t < end + dash_ghost_fade
+	var falling: bool = (fx.slashes as Array).any(func(sweep: Dictionary) -> bool:
+		return sweep.mesh is SkillRing and not (sweep.mesh as SkillRing).is_done())
+	return t < end + dash_ghost_fade or falling
 
 
 ## Where the caster is at the end of dash i: its real position with a caster, else laid out.
@@ -821,6 +847,14 @@ func _dash_dir(fx: Dictionary, i: int) -> Vector3:
 ## seen from above) and turns span radians, clockwise or not, in sweep_time; it lives life.
 func _dash_sweep(fx: Dictionary, at: Vector3, radius: float, start: float, span: float, clockwise: bool,
 		sweep_time: float, life: float) -> Dictionary:
+	if is_instance_valid(fx.sword):
+		var sword: SwordFx = fx.sword
+		var ring := SkillRing.of(sword, radius * dash_sweep_inner, radius, -span if clockwise else span, dash_slash_height)
+		add_child(ring)
+		var turn := {"mesh": ring, "born": fx.elapsed, "sweep_time": sweep_time,
+			"at": Transform3D(Basis(Vector3.UP, start), at + Vector3.UP * dash_slash_height)}
+		_turn_sweep(turn, fx.elapsed)
+		return turn
 	var material := whirlwind_material.duplicate() as ShaderMaterial
 	var palette: SkillPalette = fx.palette
 	if palette != null:
@@ -842,9 +876,12 @@ func _dash_sweep(fx: Dictionary, at: Vector3, radius: float, start: float, span:
 
 ## Moves a sweep's head and grows its trail; it fades once the head has stopped.
 func _turn_sweep(sweep: Dictionary, t: float) -> void:
-	var mesh: MeshInstance3D = sweep.mesh
 	var age := t - float(sweep.born)
 	var k := clampf(age / maxf(float(sweep.sweep_time), 0.001), 0.0, 1.0)
+	if sweep.mesh is SkillRing:
+		(sweep.mesh as SkillRing).turn(1.0 - pow(1.0 - k, 2.0), sweep.at)
+		return
+	var mesh: MeshInstance3D = sweep.mesh
 	var drawn := float(sweep.span) * (1.0 - pow(1.0 - k, 2.0))
 	var head := float(sweep.start) - drawn if sweep.clockwise else float(sweep.start) + drawn
 	# The trail lies counter-clockwise behind +X; mirrored, it lies clockwise behind a head that
@@ -928,10 +965,14 @@ func _copy_pose(from: Node, to: Node) -> void:
 ## radius circle, lift and point at the cursor (target gives its position on the floor), then
 ## chase it with some swing until they fade. The high tier ends with a big sword dropping onto a
 ## rune circle at the cursor with a full slam and an impact frame. caster is clamped against for
-## that circle and turns black in the frame; without one, origin stands for it.
+## that circle and turns black in the frame; without one, origin stands for it. sword is the one in hand when it has an
+## element: the ghosts take the width of its blade and the deeper of its colours.
 func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, target: Callable,
-		caster: Node3D = null, high_tier := false) -> void:
+		caster: Node3D = null, high_tier := false, sword: SwordFx = null) -> void:
 	var fx := _new_effect(&"blade_rain", high_tier)
+	if sword != null:
+		palette = palette.deep()
+	fx["blade_half"] = sword.ghost_blade_half if sword != null else 0.0
 	fx["origin"] = origin
 	fx["radius"] = radius
 	fx["palette"] = palette
@@ -951,7 +992,7 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 	fx["saved"] = []
 	fx["sword_size"] = rain_high_size if high_tier else 1.0
 	fx["pool"] = _make_rain_pool(palette)
-	fx["after_materials"] = _make_after_materials(palette)
+	fx["after_materials"] = _make_after_materials(palette, fx.blade_half)
 	var swords: Array[Dictionary] = []
 	var count := _rain_count(high_tier)
 	var form := 1.0 + (float(fx.sword_size) - 1.0) * rain_form_growth
@@ -964,10 +1005,10 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 		var idle_tip := (dir * rain_idle_lean * randf_range(0.5, 1.3) + Vector3.DOWN
 			+ dir.cross(Vector3.UP) * randf_range(-1.0, 1.0) * rain_idle_scatter).normalized()
 		var at := _wall_clamp(origin + Vector3.UP, origin + rel)
-		var sword_mesh := _make_sword(palette, fx.sword_size, origin.y)
+		var sword_mesh := _make_sword(palette, fx.sword_size, origin.y, 0.0, 1.0, fx.blade_half)
 		swords.append({
 			"mesh": sword_mesh,
-			"aura": _make_aura(sword_mesh, palette, float(i) * 0.37),
+			"aura": _make_aura(sword_mesh, palette, float(i) * 0.37, fx.blade_half),
 			"after": _make_afterimages(sword_mesh, fx.after_materials),
 			"portal_id": -1,
 			"start": float(i) * rain_rise_span / float(count),
@@ -1290,8 +1331,9 @@ func _set_sword_look(fx: Dictionary, sword: Dictionary, t: float, fade: float, s
 
 
 ## The quad of a sword's aura, rain_aura_pad times its size, in the palette's colours.
-func _make_aura(sword_mesh: MeshInstance3D, palette: SkillPalette, seed_value: float) -> MeshInstance3D:
+func _make_aura(sword_mesh: MeshInstance3D, palette: SkillPalette, seed_value: float, blade_half := 0.0) -> MeshInstance3D:
 	var material := rain_aura_material.duplicate() as ShaderMaterial
+	_wear_held(material, blade_half, rain_held_aura)
 	if palette != null:
 		material.set_shader_parameter(&"glow_color", palette.rim)
 		material.set_shader_parameter(&"core_color", palette.core)
@@ -1308,8 +1350,17 @@ func _make_aura(sword_mesh: MeshInstance3D, palette: SkillPalette, seed_value: f
 	return aura
 
 
+## Gives material the blade width and the values of the sword in hand; nothing when blade_half is 0 (a plain sword).
+func _wear_held(material: ShaderMaterial, blade_half: float, values: Dictionary[StringName, float]) -> void:
+	if blade_half <= 0.0:
+		return
+	material.set_shader_parameter(&"blade_half", blade_half)
+	for key in values:
+		material.set_shader_parameter(key, values[key])
+
+
 ## Faint copies of the ghost sword, one per opacity in rain_after_alpha, shared by a cast's swords.
-func _make_after_materials(palette: SkillPalette) -> Array[ShaderMaterial]:
+func _make_after_materials(palette: SkillPalette, blade_half := 0.0) -> Array[ShaderMaterial]:
 	var result: Array[ShaderMaterial] = []
 	for alpha in rain_after_alpha:
 		var material := ghost_sword_material.duplicate() as ShaderMaterial
@@ -1317,6 +1368,7 @@ func _make_after_materials(palette: SkillPalette) -> Array[ShaderMaterial]:
 			material.set_shader_parameter(&"fill_color", palette.mid)
 			material.set_shader_parameter(&"edge_color", palette.rim)
 			material.set_shader_parameter(&"core_color", palette.core)
+		_wear_held(material, blade_half, rain_held_sword)
 		material.set_shader_parameter(&"fade", alpha)
 		result.append(material)
 	return result
@@ -1453,9 +1505,10 @@ func _wall_clamp(from: Vector3, to: Vector3, sword: Dictionary = {}) -> Vector3:
 
 
 ## A ghost sword quad, size times the plain sword and width_scale times as wide again;
-## extra_guard metres widen its guard only. floor_y is the floor it may stick into.
+## extra_guard metres widen its guard only. floor_y is the floor it may stick into. blade_half above 0 is its blade's
+## half width instead of the plain one.
 func _make_sword(palette: SkillPalette, size: float, floor_y: float, extra_guard := 0.0,
-		width_scale := 1.0) -> MeshInstance3D:
+		width_scale := 1.0, blade_half := 0.0) -> MeshInstance3D:
 	var material := ghost_sword_material.duplicate() as ShaderMaterial
 	if palette != null:
 		material.set_shader_parameter(&"fill_color", palette.mid)
@@ -1467,11 +1520,13 @@ func _make_sword(palette: SkillPalette, size: float, floor_y: float, extra_guard
 	quad.size = Vector2(width + extra_guard, length)
 	var ink := sword_ink_material.duplicate() as ShaderMaterial
 	ink.set_shader_parameter(&"floor_y", floor_y)
+	_wear_held(material, blade_half, rain_held_sword)
+	_wear_held(ink, blade_half, {})
 	if extra_guard > 0.0:
 		# The shape is drawn in parts of the quad width: keep everything but the guard as wide.
 		var keep := width / (width + extra_guard)
 		for key in [&"blade_half", &"grip_half", &"pommel_r"]:
-			var value := _sword_shape(key) * keep
+			var value := _sword_shape(key, material) * keep
 			material.set_shader_parameter(key, value)
 			ink.set_shader_parameter(key, value)
 	var mesh := MeshInstance3D.new()
@@ -1570,12 +1625,12 @@ func _blade_part() -> float:
 	return _sword_shape(&"blade_end")
 
 
-## A part of the ghost sword's shape. The material only holds the values changed from the shader's own, so the
+## A part of the ghost sword's shape, or of the one material draws. A material only holds the values changed from the shader's own, so the
 ## others are read from the shader; 0 without a renderer (headless).
-func _sword_shape(part: StringName) -> float:
-	var value: Variant = ghost_sword_material.get_shader_parameter(part)
+func _sword_shape(part: StringName, material: ShaderMaterial = ghost_sword_material) -> float:
+	var value: Variant = material.get_shader_parameter(part)
 	if value == null:
-		value = RenderingServer.shader_get_parameter_default(ghost_sword_material.shader.get_rid(), part)
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), part)
 	return float(value) if value != null else 0.0
 
 
@@ -1774,7 +1829,7 @@ func _open_rune(fx: Dictionary) -> void:
 	_mark_enemies(swords, centre)
 	fx["finish_at"] = centre
 	fx.rune = _make_rune(centre, rain_circle_radius, fx.palette)
-	var big := _make_sword(fx.palette, rain_big_scale, centre.y, rain_big_guard, rain_big_width_scale)
+	var big := _make_sword(fx.palette, rain_big_scale, centre.y, rain_big_guard, rain_big_width_scale, fx.blade_half)
 	big.name = "BigSword"
 	fx.big = big
 #endregion
@@ -2459,6 +2514,9 @@ func active_particles() -> int:
 				total += p.amount
 		for slam: BossSlam in fx.slams:
 			total += slam.active_particles()
+		for cut: Dictionary in fx.get("slashes", []) + fx.get("blades", []):
+			if cut.mesh is SkillRing or cut.mesh is SkillWave:
+				total += int(cut.mesh.call(&"active_particles"))
 	return total
 
 
