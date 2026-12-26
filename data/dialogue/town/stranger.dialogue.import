@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bv85hr4ukkb7w"
+path="res://.godot/imported/stranger.dialogue-67e75ef88be0229550266213ed6b9da1.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/stranger.dialogue"
+dest_files=["res://.godot/imported/stranger.dialogue-67e75ef88be0229550266213ed6b9da1.tres"]
+
+[params]
+
+defaults=true

@@ -59,7 +59,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	else:
 		return
-	if not is_visible_in_tree() or not usable_inside(get_tree()) or TownStallPanel.is_any_open(get_tree()):
+	if not is_visible_in_tree() or not usable_inside(get_tree()) or TownStallPanel.is_any_open(get_tree()) \
+			or TownPrompt.covers(get_tree(), event.position):
 		return
 	var target := _stall_at_screen(event.position)
 	if _is_shut(target):
@@ -229,7 +230,8 @@ static func usable_inside(tree: SceneTree) -> bool:
 	var area := TownArea.find(tree)
 	if town == null or area == null or not town.in_town or town.is_landing():
 		return false
-	return not commander.is_dead and not TimeManager.is_paused and not ScreenManager.has_dialog()
+	return not commander.is_dead and not TimeManager.is_paused and not ScreenManager.has_dialog() \
+			and not DialogueBalloon.any_open(tree)
 
 
 func _open(id: StringName) -> void:

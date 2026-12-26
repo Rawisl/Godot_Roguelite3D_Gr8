@@ -1,0 +1,108 @@
+~ hello_1
+Bé Nấm: Chỉ huy! Chỉ huy thật luôn! Tai thật luôn!
+Bé Nấm: Em là Nấm, chạy việc cho cả thành. Cần nhắn ai, mua gì, nghe lén gì cứ gọi em.
+- Nghe lén thì không được đâu.
+	Bé Nấm: Vậy em nghe... tình cờ. Tình cờ thì được đúng không?
+	=> END
+- Nhờ em để mắt giùm tôi.
+	Bé Nấm: Rõ! Em để cả hai mắt luôn!
+	=> END
+
+~ chat_1
+Bé Nấm: Em mới chạy từ lò rèn qua. Bác Đe ngủ gật, búa còn cầm trên tay.
+Bé Nấm: Chỉ huy đừng bảo là em nói nha.
+- Bí mật của hai ta.
+	Bé Nấm: Hai ta! Em có bí mật với chỉ huy!
+	=> END
+- Để bác ấy ngủ đi.
+	Bé Nấm: Em đã lấy cái bao bố đắp cho rồi. Bao hơi dính than, chắc không sao.
+	=> END
+
+~ chat_2
+Bé Nấm: Đố chỉ huy trong thành có mấy con mèo?
+- Ba con?
+	Bé Nấm: Sai! Không con nào. Nhưng em đang xin cô chủ quán nuôi một con.
+	=> END
+- Tôi chịu.
+	Bé Nấm: Em cũng chịu. Em đếm hoài mà toàn đếm nhầm vô tai chỉ huy.
+	=> END
+
+~ chat_3
+Bé Nấm: Lính già Tư kể ông ấy một mình chặn cả trăm con xương.
+Bé Nấm: Hôm qua là năm chục. Chắc mai lên hai trăm.
+=> END
+
+~ chat_4
+Bé Nấm: Cô chủ quán cho em bánh nếu em không chạy qua sạp.
+Bé Nấm: Nên em đi bộ qua sạp. Đi bộ rất nhanh.
+=> END
+
+~ chat_5
+Bé Nấm: Lớn lên em sẽ làm chỉ huy.
+- Được, học từ bây giờ nhé.
+	Bé Nấm: Bài một là gì ạ?
+	Chỉ huy: Ăn cơm đúng bữa.
+	Bé Nấm: ...Chỉ huy giống y má em.
+	=> END
+- Làm chỉ huy mệt lắm.
+	Bé Nấm: Mệt mà được cầm kiếm. Em chịu mệt được.
+	=> END
+
+~ war_1
+Bé Nấm: Chuông kêu rồi! Em đang chạy vô nhà đây, chạy vòng vòng cho nó xa!
+=> END
+
+~ war_2
+Bé Nấm: Em đếm được nhiều tiếng xương lắm luôn... Chỉ huy ra đánh đi, em giữ chỗ này cho!
+=> END
+
+~ low_1
+Bé Nấm: Chỉ huy ơi, tường rớt đá xuống sân sau kìa.
+Bé Nấm: Em không sợ. Em chỉ... đứng gần chỉ huy một lát thôi.
+- Có tôi ở đây rồi.
+	Bé Nấm: Vâng. Vậy em hết run liền.
+	=> END
+- Vào chỗ kín trốn đi.
+	Bé Nấm: Trốn xong em ra liền đó, ai nhắn tin cho chỉ huy?
+	=> END
+
+~ boss_1
+Bé Nấm: Em thấy hết! Con bự ơi là bự ngã cái RẦM!
+Bé Nấm: Em kể lại cho Lính già Tư, ông ấy bảo hồi xưa ông hạ con bự hơn. Xạo.
+=> END
+
+~ revived_1
+Bé Nấm: Chỉ huy đi đâu vậy! Em tưởng... em tưởng...
+- Tôi về rồi đây.
+	Bé Nấm: Lần sau đi đâu phải nói em trước.
+	=> END
+- Khóc nhè à?
+	Bé Nấm: Không! Bụi lò rèn bay vô mắt!
+	=> END
+
+~ rare_1
+Bé Nấm: Em nói chỉ huy nghe cái này, thiệt đó nha.
+Bé Nấm: Có ông trùm mũ đứng góc bãi chợ. Em chạy lại thì ổng hỏi em đếm được mấy hồi chuông.
+Bé Nấm: Em bảo một. Ổng bảo... chưa đâu.
+=> END
+
+~ chat_6
+Bé Nấm: Em chạy đua với {{tuan}}. Em thắng. {{tuan}} nói đang tuần nên không được chạy, xạo.
+=> END
+
+~ chat_7
+Bé Nấm: Chỉ huy cần gửi lời cho ai không? Một lời một cục kẹo, hai lời cũng một cục kẹo, em khuyến mãi.
+- Nhắn bác Đe đi ngủ.
+	Bé Nấm: Lời đó khó, giá hai cục.
+	=> END
+- Nhắn mọi người đừng sợ.
+	Bé Nấm: ...Cái đó em nhắn không lấy kẹo.
+	=> END
+
+~ busy_1
+Bé Nấm: Em đang đi giao tin, gấp gấp!
+=> END
+
+~ busy_2
+Bé Nấm: Hết tin rồi, để em đi nghe lén... đi nghe tình cờ thêm.
+=> END

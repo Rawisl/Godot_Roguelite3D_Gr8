@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dwruvn5yx4ije"
+path="res://.godot/imported/dau.dialogue-79896301c64a52bcbbf3d2a9b60aec57.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/dau.dialogue"
+dest_files=["res://.godot/imported/dau.dialogue-79896301c64a52bcbbf3d2a9b60aec57.tres"]
+
+[params]
+
+defaults=true

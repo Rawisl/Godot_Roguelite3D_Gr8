@@ -40,9 +40,11 @@ const NAV_WEST := -17.4
 func _ready() -> void:
 	add_to_group(&"tower_preview_dresser")
 	_scenery.build()
+	_camp.with_keeper = false
 	_camp.build()
 	Kit.paint_glows([_scenery, _camp])
 	_floors()
+	_man_the_camp()
 	# The fortress entity keeps its hit box but the camp's wall is what you see.
 	(%Fortress.get_node(^"Model") as Node3D).visible = false
 	# Named as the arena's: the defeat and victory films look the Fortress up by this name.
@@ -71,6 +73,24 @@ func _ready() -> void:
 	# The Hazard Trial room sits outside the cavern; hide the cavern while it is in use.
 	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void: _arena.visible = false)
 	EventBus.hazard_trial_exited.connect(func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void: _arena.visible = true)
+
+
+## Puts the camp's people in the town. What the commander bumps into in the camp is built in code, so
+## its boxes are copied to where the people's walking (TownPaths) and the sack look for obstacles.
+func _man_the_camp() -> void:
+	var area := $TownArea as TownArea
+	var solid := Node3D.new()
+	solid.name = "Obstacles"
+	area.add_child(solid)
+	for found: Node in _camp.find_children("*", "CollisionShape3D", true, false):
+		var shape := found as CollisionShape3D
+		var copy := CollisionShape3D.new()
+		copy.shape = shape.shape
+		solid.add_child(copy)
+		copy.global_transform = shape.global_transform
+	var folk := CaveFolk.new()
+	folk.name = "Townsfolk"
+	area.add_child(folk)
 
 
 ## The hover preview of a tower is cut down like the tower it stands for.
