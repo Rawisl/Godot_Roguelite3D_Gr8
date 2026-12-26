@@ -400,14 +400,15 @@ func _reap(m: DemonBossMove) -> void:
 		lord.fx.goes_dark()
 		eyes.append(LordGaze.new())
 		lord.lend(eyes[0], lord.feet())
-		eyes[0].open(lord.look_of_fx()))
+		eyes[0].open(lord.look_of_fx())
+		eyes[0].scale = Vector3.ONE * lord.big())
 	for i in m.hits:
 		lord.beat(own.reap_gone_after + m.gap * (i + 0.55), func() -> void:
 			turn[0] += deg_to_rad(EYES_TURN)
 			_come_near(eyes[0], turn[0], EYES_AT[mini(i, EYES_AT.size() - 1)]))
 		lord.beat(own.reap_gone_after + m.gap * (i + 1), func() -> void:
 			eyes[0].flare()
-			lord.fx.eyes_flash(eyes[0].global_position + Vector3.UP * LordGaze.HEIGHT, i == m.hits - 1)
+			lord.fx.eyes_flash(eyes[0].global_position + Vector3.UP * LordGaze.HEIGHT * lord.big(), i == m.hits - 1)
 			var flash := &"eyes_flash" if i < m.hits - 1 else &"eyes_last"
 			lord.feel(flash, true, lord.global_position)
 			# Each nearer, so each a little higher.
@@ -435,7 +436,7 @@ func _reap(m: DemonBossMove) -> void:
 		var who := lord.hero()
 		# It goes after whoever runs. Only a body that slips through its hand gets away.
 		if who != null:
-			lord.global_position = Vector3(who.global_position.x, lord.global_position.y, who.global_position.z) - lord._facing() * 2.2
+			lord.global_position = Vector3(who.global_position.x, lord.global_position.y, who.global_position.z) - lord._facing() * 2.2 * lord.big()
 			if lord.finish_off(who, false):
 				return
 		lord.fx.close_wings()

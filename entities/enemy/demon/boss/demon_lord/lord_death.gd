@@ -171,7 +171,7 @@ func _heart_races() -> void:
 
 
 func _comes_down() -> void:
-	var at := _lord.feet() + _lord._facing() * HEART_DOWN.y
+	var at := _lord.feet() + _lord._facing() * HEART_DOWN.y * _lord.big()
 	_lord.sound(&"fall_body", at)
 	AbyssShock.roll(_level(), at + Vector3.UP * 0.05, 7.0, _look(), 0.9, 0.55)
 	AbyssRupture.burst(_level(), at, 3.6, 8, _look(), 0.9).with_stones(10, 14).smoulder(3.2)
@@ -201,13 +201,13 @@ func _free_a_soul(i: int) -> void:
 func _last_fire() -> void:
 	for leak in _leaks:
 		leak.flow(false)
-	var at := _lord.feet() + _lord._facing() * HEART_DOWN.y
+	var at := _lord.feet() + _lord._facing() * HEART_DOWN.y * _lord.big()
 	_lord.model().hide()
 	AbyssFire.rise(_level(), at, 9.0, 1.4, _look(), 1.1)
 	AbyssFire.rise(_level(), at, 4.0, 2.2, VIOLET, 0.8)
 	AbyssShock.roll(_level(), at + Vector3.UP * 0.05, 9.0, VIOLET, 1.0, 0.7)
-	AbyssFlash.light(_level(), at + Vector3.UP * HEART_DOWN.x, _look(), 20.0, 8.0, 0.8)
-	_lord.ripple(at + Vector3.UP * HEART_DOWN.x, 11.0, VIOLET)
+	AbyssFlash.light(_level(), at + Vector3.UP * HEART_DOWN.x * _lord.big(), _look(), 20.0, 8.0, 0.8)
+	_lord.ripple(at + Vector3.UP * HEART_DOWN.x * _lord.big(), 11.0, VIOLET)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.MOTE, at + Vector3.UP, Vector3.UP, 40, _look(), 8.0, 45.0, 1.4)
 	AbyssSparks.throw(_level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP, Vector3.UP, 16, _look(), 4.0, 60.0, 1.4)
 	_lord.feel(&"death_burns", true, at)

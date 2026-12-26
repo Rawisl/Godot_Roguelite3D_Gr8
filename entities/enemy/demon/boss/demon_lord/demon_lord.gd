@@ -214,9 +214,14 @@ func model() -> DemonLordModel:
 	return _model
 
 
+## How large it stands, against the size its body was made in. What is measured on that body goes by it.
+func big() -> float:
+	return (get_node(^"Model") as Node3D).scale.y
+
+
 ## The point before its breast souls are drawn into.
 func breast() -> Vector3:
-	return global_position + Vector3.UP * (lift + 3.9) + _facing() * 0.9
+	return global_position + Vector3.UP * (lift + 3.9 * big()) + _facing() * 0.9 * big()
 
 
 func ripple(at: Vector3, width: float, look: DemonFxLook) -> void:
@@ -563,6 +568,11 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var info := damage_input as DamageInfo
 	armour.note_hit(dealt, info)
 	return dealt
+
+
+## A blow on an open side goes into its plate: the HP go with that, all at once.
+func _armor_cost(dealt: int, info: DamageInfo) -> int:
+	return 0 if armour.is_on_open_side(info) else dealt
 
 
 func get_taken_mult(info: DamageInfo = null) -> float:

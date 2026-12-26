@@ -165,6 +165,13 @@ const POSES: Dictionary[StringName, Dictionary] = {
 			"ForeR": [Vector3(-98, 0, 0), Vector3(-96, 0, 0)], "Weapon": [Vector3(330, 0, 0), Vector3(310, 0, 0)],
 			"LegL": [Vector3(22, 0, -6), Vector3(-54, 0, -8)], "ShinL": [Vector3(26, 0, 0), Vector3(46, 0, 0)],
 			"LegR": [Vector3(-36, 0, 8), Vector3(32, 0, 8)], "ShinR": [Vector3(44, 0, 0), Vector3(20, 0, 0)]},
+	# The sword still behind it in the ground, all its back turned into it; then torn up out of there past its head.
+	&"drag_cut": {"Body": [Vector3(26, -44, 0), Vector3(-12, 34, 0)], "Head": [Vector3(-22, 36, 0), Vector3(-6, -28, 0)],
+			"ArmR": [Vector3(42, 0, -22), Vector3(-122, 0, 6)], "ForeR": [Vector3(-18, 0, 0), Vector3(-8, 0, 0)],
+			"Weapon": [Vector3(100, 0, 0), Vector3(102, 0, 0)], "ArmL": [Vector3(-72, -10, 10), Vector3(40, 0, 44)],
+			"ForeL": [Vector3(-40, 0, 0), Vector3(-30, 0, 0)], "HandL": [Vector3(-30, 0, 0), Vector3(-10, 0, 0)],
+			"LegL": [Vector3(-56, 0, -8), Vector3(-30, 0, -8)], "ShinL": [Vector3(62, 0, 0), Vector3(22, 0, 0)],
+			"LegR": [Vector3(20, 0, 10), Vector3(28, 0, 8)], "ShinR": [Vector3(48, 0, 0), Vector3(14, 0, 0)]},
 	# Four fingers straight as a spear over its head, and driven into the ground up to the wrist.
 	&"dig": {"Body": [Vector3(-22, 28, 0), Vector3(54, -26, 0)], "Head": [Vector3(10, -24, 0), Vector3(-34, 20, 0)],
 			"ArmL": [Vector3(-160, 0, 12), Vector3(-78, 0, -4)], "ForeL": [Vector3(-52, 0, 0), Vector3(-4, 0, 0)],
@@ -260,6 +267,7 @@ const STEPS: Dictionary[StringName, Array] = {
 	&"sun_out": [Vector3(0.2, 0, -0.3), Vector3(-0.1, 0.1, 0.5), Vector3(4, 0, 5), Vector3(-6, 0, -5)],
 	&"pry": [Vector3(0, 0, 0.2), Vector3(0, 0, 0.7), Vector3(2, 0, 0), Vector3(6, 0, 0)],
 	&"erupt": [Vector3(0, 0, -0.2), Vector3(0, 0.3, 0.1), Vector3(4, 0, 0), Vector3(-8, 0, 0)],
+	&"drag_cut": [Vector3(-0.1, 0, -0.6), Vector3(0.1, 0.1, 1.0), Vector3(4, 0, -4), Vector3(-4, 0, 4)],
 	&"dig": [Vector3(0, 0.3, -0.4), Vector3(0, 0, 0.7), Vector3(-7, 0, 0), Vector3(9, 0, 0)],
 	&"rend": [Vector3(0, 0, 0.5), Vector3(0.1, 0.1, -0.3), Vector3(8, 0, 4), Vector3(-6, 0, -6)],
 	&"sink": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(6, 0, 0), Vector3(8, 0, 0)],
@@ -273,7 +281,8 @@ const STEPS: Dictionary[StringName, Array] = {
 }
 ## Poses thrown a moment early, so that the steel is down as the ground is hit.
 const THROWN_EARLY: Array[StringName] = [&"strike", &"sweep", &"slam", &"throw", &"plant", &"sun_in", &"sun_out", &"erupt",
-		&"cast_net", &"dive", &"doom", &"hammer", &"hammer_swing", &"sword_swing", &"both", &"pry", &"dig", &"rend", &"rake", &"backhand", &"claw_slam"]
+		&"cast_net", &"dive", &"doom", &"hammer", &"hammer_swing", &"sword_swing", &"both", &"pry", &"dig", &"rend", &"rake", &"backhand", &"claw_slam",
+		&"drag_cut"]
 ## Blows that stop for an instant as they bite.
 const HEAVY: Array[StringName] = [&"strike", &"slam", &"plant", &"sun_in", &"dive", &"doom", &"hammer", &"both", &"dig", &"claw_slam"]
 ## What its left arm does otherwise with the hammer in its hand.
@@ -306,7 +315,7 @@ const WORKS: Dictionary[StringName, Array] = {
 const GRIPS: Dictionary[StringName, Vector3] = {
 	&"sun_in": Vector3(-0.3, 0.95, 1.0), &"sun_out": Vector3(0.9, 1.0, -0.35), &"pry": Vector3(-0.2, 0.55, 0.3), &"erupt": Vector3(-0.25, 0.1, 0.35),
 	&"dig": Vector3(0.0, 0.05, 0.1), &"rend": Vector3(0.7, 1.0, 0.4), &"cast_net": Vector3(0.8, 1.0, -0.3), &"throw": Vector3(0.8, 1.0, 0.9),
-	&"sink": Vector3(-0.2, -0.25, -0.2), &"rake": Vector3(0.1, 0.35, 0.45), &"backhand": Vector3(0.6, 0.7, 0.1),
+	&"sink": Vector3(-0.2, -0.25, -0.2), &"drag_cut": Vector3(-0.1, 0.0, 0.5), &"sword_swing": Vector3(0.2, 0.3, 0.2), &"rake": Vector3(0.1, 0.35, 0.45), &"backhand": Vector3(0.6, 0.7, 0.1),
 	&"claw_slam": Vector3(-0.3, -0.25, -0.15),
 }
 const GRIP_PLAIN := Vector3(0.9, 1.0, 1.0)

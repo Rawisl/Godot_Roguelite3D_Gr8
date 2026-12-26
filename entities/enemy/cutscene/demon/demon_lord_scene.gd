@@ -2,19 +2,19 @@ extends DemonScene
 ## The Demon Lord steps out of a tear in the sky behind him, his cape over him, and drives his sword into the ground he means to
 ## stand on. His fight turns: his armour cracks with the light in him, bends him double, and he throws it off. Once more after he fell: he comes up out of his own ash.
 
-const ENTER_SHOT := {"from": 28.0, "to": 12.0, "drift": -6.0, "pitch": [-4.0, -7.0, -7.0], "shown": [14.0, 11.8, 10.2],
-		"focus": [5.2, 3.9, 3.9], "kicks": [0.3], "again": [0.5], "clear": 3.5, "shade": 0.4}
-const TURN_SHOT := {"from": -26.0, "to": -6.0, "drift": 7.0, "pitch": [4.0, -8.0, -10.0], "shown": [10.4, 7.0, 16.5],
-		"focus": 2.8, "rise": 2.6, "lean": 0.0, "build": 0.85, "crawl": 0.34, "snap": 1.3, "after": 0.65,
+const ENTER_SHOT := {"from": 28.0, "to": 12.0, "drift": -6.0, "pitch": [-4.0, -7.0, -7.0], "shown": [16.8, 14.2, 12.2],
+		"focus": [6.2, 4.7, 4.7], "kicks": [0.3], "again": [0.5], "clear": 3.5, "shade": 0.4}
+const TURN_SHOT := {"from": -26.0, "to": -6.0, "drift": 7.0, "pitch": [4.0, -8.0, -10.0], "shown": [12.5, 8.4, 19.8],
+		"focus": 3.4, "rise": 3.1, "lean": 0.0, "build": 0.85, "crawl": 0.34, "snap": 1.3, "after": 0.65,
 		"hitstop": 0.24, "hold": 2.7, "kicks": [0.3, 0.5, 0.68, 0.84], "again": [0.2, 1.9], "clear": 3.0, "shade": 0.4}
 ## He has been taken for dead. The lens lies on the ground before the heap of ash and goes up with him.
-const RISE_SHOT := {"from": 24.0, "to": 8.0, "drift": -8.0, "pitch": [6.0, -6.0, -12.0], "shown": [7.0, 9.2, 15.5],
-		"focus": 2.3, "rise": 2.9, "lean": 0.0, "build": 0.62, "crawl": 0.3, "snap": 1.3, "after": 0.65,
+const RISE_SHOT := {"from": 24.0, "to": 8.0, "drift": -8.0, "pitch": [6.0, -6.0, -12.0], "shown": [8.4, 11.0, 18.6],
+		"focus": 2.8, "rise": 3.5, "lean": 0.0, "build": 0.62, "crawl": 0.3, "snap": 1.3, "after": 0.65,
 		"hitstop": 0.26, "hold": 2.7, "kicks": [0.12, 0.4, 0.62, 0.8, 0.92], "again": [0.75, 1.7], "clear": 3.0, "shade": 0.4}
 const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
-const HEIGHT := 3.4
-const BEHIND := 3.4
-const TEAR := Vector2(6.4, 9.0)
+const HEIGHT := 4.0
+const BEHIND := 4.0
+const TEAR := Vector2(7.7, 10.8)
 
 var _lord: DemonLord
 var _gate: AbyssPortal

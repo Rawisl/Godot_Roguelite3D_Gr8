@@ -74,7 +74,7 @@ func test_data() -> void:
 	for m in data.moves:
 		ids[m.id] = true
 		sound = sound and (m.windup >= 0.6 or m.id == &"soul_reap") and m.power <= 2.2
-	assert_true(ids.size() == 18 and sound, "eighteen moves, none without a wind-up")
+	assert_true(ids.size() == 19 and sound, "nineteen moves, none without a wind-up")
 	var poses := preload("res://entities/enemy/demon/boss/demon_lord/lord_poses.gd")
 	assert_true(data.moves.all(func(m: DemonBossMove) -> bool: return poses.POSES.has(m.pose)), "each with a pose that it knows")
 	assert_true(data.armor_hp + data.core_hp == 1400 and is_equal_approx(data.armor_hp / 1400.0, 1.0 - data.stages[0]), "the armour is the first stage")
@@ -181,21 +181,24 @@ func test_plates() -> void:
 	commander.global_position = lord.feet() + lord.armour.middle_of(side) * 3.0
 	var tower_hit := DamageInfo.new(10, Enums.DamageType.PHYSICAL, null)
 	assert_true(is_equal_approx(lord.get_taken_mult(sword_hit(10)), 2.0), "struck from the open side it takes twice as much")
-	assert_true(is_equal_approx(lord.get_taken_mult(tower_hit), 0.25), "a tower gets little through")
+	assert_true(is_equal_approx(lord.get_taken_mult(tower_hit), 0.3), "a tower gets little through")
 	commander.global_position = lord.feet() - lord.armour.middle_of(side) * 3.0
-	assert_true(is_equal_approx(lord.get_taken_mult(sword_hit(10)), 0.25), "nor does the sword from another side")
+	assert_true(is_equal_approx(lord.get_taken_mult(sword_hit(10)), 0.3), "nor does the sword from another side")
 	commander.global_position = lord.feet() + lord.armour.middle_of(side) * 3.0
 	var before := lord.current_armor_hp
 	for i in 6:
 		lord.take_damage(sword_hit(10))
-	assert_true(not lord.armour.lost[side], "a few cuts are not enough for a plate")
+	assert_true(not lord.armour.lost[side] and lord.current_armor_hp == before and lord.armour.worn[side] == 120.0, "a few cuts are not enough for a plate, and cost it no HP")
 	for i in 10:
 		if not lord.armour.lost[side]:
 			lord.take_damage(sword_hit(10))
-	assert_true(lord.armour.lost[side] and before - lord.current_armor_hp >= 140 + 56, "enough of it tears the plate off, with more of the armour (%d)" % (before - lord.current_armor_hp))
+	assert_true(lord.armour.lost[side] and before - lord.current_armor_hp == 140, "enough of it tears the plate off, with a fifth of the armour (%d)" % (before - lord.current_armor_hp))
 	assert_true(not (lord.model().find_child("PlateChest", true, false) as Node3D).visible, "which is gone from its body")
-	assert_true(is_equal_approx(lord.get_taken_mult(sword_hit(10)), 0.4) and is_equal_approx(lord.get_taken_mult(tower_hit), 0.4), "and with a plate less more gets through all round")
+	assert_true(is_equal_approx(lord.get_taken_mult(sword_hit(10)), 0.4375) and is_equal_approx(lord.get_taken_mult(tower_hit), 0.4375), "and with a plate less more gets through all round")
 	assert_true(lord.armour.side_after(&"armour_stomp") == LordArmour.Flank.RIGHT, "the next one of that move is the next side round")
+	before = lord.current_armor_hp
+	lord.take_damage(sword_hit(100))
+	assert_true(before - lord.current_armor_hp == 44, "a hit anywhere else still costs it HP (%d)" % (before - lord.current_armor_hp))
 	await over()
 	set_hp_share(lord, 0.52)
 	for i in 4:

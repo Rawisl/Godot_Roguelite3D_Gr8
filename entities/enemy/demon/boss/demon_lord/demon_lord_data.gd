@@ -18,8 +18,11 @@ extends DemonBossData
 @export var sink_time: float = 0.5
 @export var sink_again: float = 0.24
 @export var stalk_time: float = 0.45
+## Degrees between the three cuts its sword sends out together, and the share of the wind-up the second blow of it keeps.
+@export var dusk_fan: float = 32.0
+@export var dusk_haste: float = 0.85
 ## Metres from the commander it comes up at, and round the last blow of its claw.
-@export var stalk_gap: float = 3.4
+@export var stalk_gap: float = 3.9
 @export var claw_slam: float = 5.5
 
 @export_group("Finishers")
@@ -32,22 +35,22 @@ extends DemonBossData
 @export_group("Armour")
 ## What the armour lets through of a hit, against the whole of it: with all four plates on, with none, and from a side that
 ## is open.
-@export var closed_share: float = 0.25
+@export var closed_share: float = 0.3
 @export var bare_share: float = 0.85
 @export var open_share: float = 2.0
 ## Degrees a side takes of the ring, and metres to the ring.
 @export var open_arc_deg: float = 94.0
-@export var compass_radius: float = 4.5
+@export var compass_radius: float = 5.2
 ## Game seconds a side stays open after a blow, those the lord stands there before it fights on, how fast it turns then
 ## against its own pace, and the seconds all sides are open with its sword in a pillar.
 @export var open_seconds: float = 5.0
 @export var spent_seconds: float = 1.0
 @export_range(0.0, 1.0) var open_turn: float = 0.4
 @export var stuck_seconds: float = 3.5
-## Share of the armour that must be dealt to an open side to tear its plate off, the share that goes with the plate, and
-## the game seconds it reels then.
+## Share of the armour that must be dealt to an open side to tear its plate off, the share of its HP that goes with the
+## plate, and the game seconds it reels then.
 @export_range(0.0, 1.0) var plate_worth: float = 0.2
-@export_range(0.0, 1.0) var plate_loss: float = 0.08
+@export_range(0.0, 1.0) var plate_loss: float = 0.2
 @export var torn_pause: float = 0.6
 ## Metres from its feet to the outer edge of each ring its hammer sends out, one after the other.
 @export var quake_rings: Array[float] = [5.0, 9.5, 14.0]

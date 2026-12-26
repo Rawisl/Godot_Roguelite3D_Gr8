@@ -2,7 +2,7 @@ class_name LordEclipse
 extends RefCounted
 ## The second stage of the Demon Lord, out of its armour under a black sun. After every few moves the sun burns the ground
 ## near the lord or the ground far from it, beat after beat, and the commander has to go out or come in by its colour. In
-## between: its claw, out of its own shadow right by the commander; chains that drag whoever they catch under his sword (LordFinisher), a look that only a pillar stops, a pit that draws in and bursts, and cracks that run out all round.
+## between: its sword, cut after cut; its claw, out of its own shadow right by the commander; chains that drag whoever they catch under his sword (LordFinisher), a look that only a pillar stops, a pit that draws in and bursts, and cracks that run out all round.
 ## All of it is for the commander alone: towers and the barrier are not touched.
 
 const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
@@ -97,6 +97,7 @@ func perform(m: DemonBossMove, target: Node3D) -> bool:
 		&"abyss_rifts": _rifts(m, target)
 		&"execution": _execute(m)
 		&"shadow_claws": _stalk(m)
+		&"dusk_blades": _cut_down(m)
 		_:
 			return false
 	return true
@@ -310,10 +311,7 @@ func _rifts(m: DemonBossMove, target: Node3D) -> void:
 				lord._marks.erase(strip)
 			lord.strike_hero(strips, m, false)
 			lord.fx.rifts_open(strips)
-			for strip in strips:
-				var beyond := DemonArea.line(strip.origin, strip.way, strip.reach + 1.0, strip.width)
-				for pillar in StonePillars.struck_by(lord.get_tree(), beyond):
-					lord.break_pillar(pillar, strip.way))
+			_break_at_ends(strips))
 	lord.hold((m.hits - 1) * m.gap + m.windup + m.recover)
 
 
@@ -323,11 +321,68 @@ func rift_strips(m: DemonBossMove, way: Vector3) -> Array[DemonArea]:
 	for i in m.count:
 		var out := way.rotated(Vector3.UP, TAU * i / m.count)
 		var strip := DemonArea.line(lord.feet() + out * RIFT_FROM, out, m.size, m.width)
-		var stones := StonePillars.struck_by(lord.get_tree(), DemonArea.line(strip.origin, out, m.size, m.width * 0.5))
-		if not stones.is_empty():
-			strip.reach = maxf((stones[0].global_position - strip.origin).dot(out) - StonePillars.radius_of(stones[0]), 1.0)
-		strips.append(strip)
+		strips.append(_as_far_as_stone(strip))
 	return strips
+
+
+func _as_far_as_stone(strip: DemonArea) -> DemonArea:
+	var stones := StonePillars.struck_by(lord.get_tree(), DemonArea.line(strip.origin, strip.way, strip.reach, strip.width * 0.5))
+	if not stones.is_empty():
+		strip.reach = maxf((stones[0].global_position - strip.origin).dot(strip.way) - StonePillars.radius_of(stones[0]), 1.0)
+	return strip
+
+
+## The pillars that strips have stopped at fall.
+func _break_at_ends(strips: Array[DemonArea]) -> void:
+	for strip in strips:
+		var beyond := DemonArea.line(strip.origin, strip.way, strip.reach + 1.0, strip.width)
+		for pillar in StonePillars.struck_by(lord.get_tree(), beyond):
+			lord.break_pillar(pillar, strip.way)
+#endregion
+
+
+#region Its sword
+## Three cuts, each at where the commander is by then: the sword torn up out of the ground behind it along one line, all
+## round before it, and down with both hands, which sends out three lines with room between them.
+func _cut_down(m: DemonBossMove) -> void:
+	var start := 0.0
+	for i in m.hits:
+		var windup := m.windup * (lord.own().dusk_haste if i == 1 else 1.0)
+		_one_cut(start, windup, m, i)
+		start += windup + m.gap
+	lord.hold(start - m.gap + m.recover)
+
+
+func _one_cut(start: float, windup: float, m: DemonBossMove, index: int) -> void:
+	var ground: Array[DemonArea] = []
+	lord.beat(start, func() -> void:
+		var who := lord.hero()
+		if who != null:
+			lord.face(who.global_position)
+		ground.append_array(cuts_of(m, index))
+		for area in ground:
+			lord.mark(area, windup)
+		lord.take_pose([&"drag_cut", &"sword_swing", &"strike"][index % 3], windup)
+		lord.fx.sword_in(LordFx.WINGS, windup)
+		lord.sound(&"sword_windup" if index != 1 else &"sword_windup_light", lord.feet(), 1.0 / windup))
+	lord.beat(start + windup, func() -> void:
+		for area in ground:
+			lord._marks.erase(area)
+		lord.strike_hero(ground, m, false)
+		lord.fx.dusk_cut(ground, index)
+		if index != 1:
+			_break_at_ends(ground))
+
+
+func cuts_of(m: DemonBossMove, index: int) -> Array[DemonArea]:
+	var ahead := lord._facing()
+	if index == 1:
+		return [DemonArea.cone(lord.feet(), ahead, m.size * 0.6, m.arc_deg)]
+	var cuts: Array[DemonArea] = []
+	for turn: float in ([0.0] if index == 0 else [-1.0, 0.0, 1.0]):
+		var way := ahead.rotated(Vector3.UP, deg_to_rad(turn * lord.own().dusk_fan))
+		cuts.append(_as_far_as_stone(DemonArea.line(lord.feet() + way, way, m.size, m.width)))
+	return cuts
 #endregion
 
 
@@ -388,7 +443,7 @@ func _come_up(at: float, windup: float, m: DemonBossMove, index: int) -> void:
 		lord._stand_firm()
 		lord.model().stand_here()
 		if is_last:
-			ground.append(DemonArea.circle(lord.feet() + lord._facing() * CLAW_AHEAD, lord.own().claw_slam))
+			ground.append(DemonArea.circle(lord.feet() + lord._facing() * CLAW_AHEAD * lord.big(), lord.own().claw_slam))
 		else:
 			ground.append(DemonArea.cone(lord.feet(), lord._facing(), m.size, m.arc_deg))
 		lord.mark(ground[0], windup)

@@ -2,7 +2,7 @@ extends DemonBossTest
 ## The Demon Lord's second stage, on the real level: when the sun burns and which ground, what a pillar stops, the stones
 ## it raises, the pit and the cracks, who is struck by them, what is left when a move is cut short, and the stage on its own.
 
-const MOVES: Array[StringName] = [&"eclipse", &"abyss_eye", &"abyss_pit", &"abyss_rifts", &"shadow_claws"]
+const MOVES: Array[StringName] = [&"eclipse", &"abyss_eye", &"abyss_pit", &"abyss_rifts", &"shadow_claws", &"dusk_blades"]
 const RUN_SPEED := 6.0
 
 var lord: DemonLord
@@ -16,6 +16,7 @@ func run() -> void:
 	await test_pit()
 	await test_rifts()
 	await test_claws()
+	await test_sword()
 	await test_who_is_struck()
 	await test_cut()
 	await test_alone()
@@ -216,6 +217,32 @@ func test_claws() -> void:
 	lord.stop_attack_sequence()
 	await frames(3)
 	assert_true(not lord._is_gone and lord.collision_layer != 0 and lord.placed().is_empty(), "cut short in its shadow it stands there again")
+
+
+## One line, all before it, three lines: each has its own way out, and who stays is cut.
+func test_sword() -> void:
+	await setup(6.0)
+	lord.start_move_id(&"dusk_blades", commander)
+	await over()
+	assert_true(hurt(), "its sword hits who stays")
+	await setup(6.0)
+	var seen := {"cuts": 0, "lines": []}
+	lord.start_move_id(&"dusk_blades", commander)
+	var was := 0
+	for i in 600:
+		if lord.move == null:
+			break
+		var now := lord._marks.size()
+		if now > 0 and was == 0:
+			seen.lines.append(now)
+			var ahead := lord._facing()
+			# Aside of the line, out behind it, and between two of the three.
+			var ways: Array[Vector3] = [ahead.cross(Vector3.UP) * 5.0, ahead * -5.0, ahead.rotated(Vector3.UP, deg_to_rad(16.0)) * 11.0]
+			commander.global_position = lord.feet() + ways[seen.cuts % 3]
+			seen.cuts += 1
+		was = now
+		await get_tree().physics_frame
+	assert_true(seen.lines == [1, 1, 3] and not hurt(), "each cut has a way out: %s" % [seen])
 
 
 ## Nothing of the rite is meant for the barrier.

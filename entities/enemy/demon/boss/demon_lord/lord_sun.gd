@@ -4,8 +4,8 @@ extends MeshInstance3D
 ## lord burns and violet before the ground far off does. Only a picture.
 
 const LOOK := preload("res://art/materials/demon_lord_sun.tres")
-const WIDTH := 7.0
-const HEIGHT := 8.0
+const WIDTH := 8.0
+const HEIGHT := 9.4
 const RISE_TIME := 1.1
 const COOL_TIME := 0.5
 

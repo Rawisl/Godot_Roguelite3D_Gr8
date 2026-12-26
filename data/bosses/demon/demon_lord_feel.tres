@@ -153,6 +153,7 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"death_falls": SubResource("Cue_heavy"),
 &"death_knees": SubResource("Cue_light"),
 &"death_struck": SubResource("Cue_final"),
+&"dusk_blades": SubResource("Cue_cut"),
 &"echo": SubResource("Cue_again"),
 &"eclipse": SubResource("Cue_many"),
 &"execution": SubResource("Cue_medium"),

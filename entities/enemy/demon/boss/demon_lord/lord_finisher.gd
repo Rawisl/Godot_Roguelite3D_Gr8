@@ -43,7 +43,7 @@ const CUT_FLIES := 6.5
 const THROWN_AT := 5.0
 
 ## Seconds, then where the lens is and what it looks at, both in metres to his right, up and ahead of him, at the start and
-## at the end of the shot, and its angle.
+## at the end of the shot, and its angle. For a body of the size it was made in.
 const CHAIN_SHOTS := [
 	[0.0, Vector3(2.8, 1.3, 2.4), Vector3(0.0, 1.8, 7.0), Vector3(2.3, 1.7, 1.6), Vector3(0.0, 3.0, 6.4), 42.0],
 	[0.95, Vector3(1.5, 3.3, 9.4), Vector3(0.0, 3.6, 0.5), Vector3(1.1, 3.0, 8.4), Vector3(0.0, 4.2, 0.5), 50.0],
@@ -108,7 +108,7 @@ func take(p_lord: DemonLord, p_hero: Node3D, in_chains: bool) -> void:
 	lord.face(hero.global_position)
 	_right = _ahead.cross(Vector3.UP)
 	_from = hero.global_position
-	_land = lord.floor_spot(_origin + _ahead * (CUT_FLIES if in_chains else THROWN_AT))
+	_land = lord.floor_spot(_origin + _ahead * (CUT_FLIES if in_chains else THROWN_AT) * lord.big())
 	_previous = get_viewport().get_camera_3d()
 	if _previous == null or TimeManager.is_paused or GameState.get_setting(&"reduced_motion", false) == true:
 		_let_go()
@@ -147,7 +147,7 @@ func _begin() -> void:
 	_dark = DarknessRule.find(get_tree())
 	if _dark != null:
 		_dark.lift_for_shot(1.0)
-	_shots = CHAIN_SHOTS if _in_chains else FIST_SHOTS
+	_shots = _for_its_size(CHAIN_SHOTS if _in_chains else FIST_SHOTS)
 	_side = _open_side()
 	_clear_rock()
 	_set_picture()
@@ -159,6 +159,15 @@ func _begin() -> void:
 		_end = FIST_END
 		_lay_fist()
 	_run(0.0)
+
+
+## The shots stand off as it is larger, but for the first of the chains: that one is on the commander.
+func _for_its_size(shots: Array) -> Array:
+	var sized := []
+	for shot: Array in shots:
+		var much := 1.0 if _in_chains and sized.is_empty() else lord.big()
+		sized.append([shot[0], shot[1] * much, shot[2] * much, shot[3] * much, shot[4] * much, shot[5]])
+	return sized
 
 
 func _find_player() -> AnimationPlayer:
@@ -450,7 +459,7 @@ func _move_in_chains() -> void:
 		var up := smoothstep(0.0, TAUT, _time)
 		var near := smoothstep(TAUT + 0.1, DRAWN, _time)
 		var far := maxf((_from - _origin).dot(_ahead), 5.5)
-		var at := _origin + _ahead * lerpf(minf(far, 7.0), 3.9, near) + Vector3.UP * (2.0 * up + 0.12 * sin(_time * 7.0) * up)
+		var at := _origin + _ahead * lerpf(minf(far, 7.0), 3.9 * lord.big(), near) + Vector3.UP * (2.0 * up + 0.12 * sin(_time * 7.0) * up)
 		hero.global_position = _from.lerp(at, up)
 	else:
 		_fly(CUT, CUT_DOWN, 1.4)
@@ -476,7 +485,7 @@ func _lay_fist() -> void:
 	_shake = 0.12
 	AbyssFlash.light(lord.get_parent(), _from + Vector3.UP, LordFx.WINGS, 10.0, 6.0, 0.35)
 	_cue(RISES, func() -> void:
-		lord.lift = RISE_TO
+		lord.lift = RISE_TO * lord.big()
 		_shake = 0.14
 		lord.fx.take_off(false)
 		lord.fx.trail_smoke(true)

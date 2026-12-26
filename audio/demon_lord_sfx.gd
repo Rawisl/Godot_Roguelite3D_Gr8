@@ -48,7 +48,7 @@ const IDLES: Array[StringName] = [&"idle_armour", &"idle_rite", &"idle_flesh"]
 const SWINGS: Dictionary[StringName, StringName] = {&"strike": &"cleave_swing", &"sweep": &"sweep_swing", &"slam": &"fist_swing",
 		&"dive": &"fist_swing", &"sun_in": &"fist_swing", &"doom": &"cleave_swing",
 		&"hammer": &"fist_swing", &"hammer_swing": &"sweep_swing", &"sword_swing": &"sweep_swing", &"both": &"cleave_swing", &"sun_out": &"fist_swing",
-		&"dig": &"fist_swing", &"rend": &"fist_swing", &"claw_slam": &"fist_swing"}
+		&"drag_cut": &"cleave_swing", &"dig": &"fist_swing", &"rend": &"fist_swing", &"claw_slam": &"fist_swing"}
 
 var _lord: DemonLord
 

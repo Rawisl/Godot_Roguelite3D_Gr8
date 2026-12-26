@@ -187,7 +187,7 @@ func hammer_fire(seconds: float) -> void:
 
 ## Where the hammer comes down.
 func hammer_spot() -> Vector3:
-	return lord.feet() + lord._facing() * HAMMER_AHEAD - lord._facing().cross(Vector3.UP) * 0.7
+	return lord.feet() + (lord._facing() * HAMMER_AHEAD - lord._facing().cross(Vector3.UP) * 0.7) * lord.big()
 
 
 ## One point of contact, and all of its weight in it.
@@ -222,7 +222,7 @@ func twin_blow(area: DemonArea, index: int) -> void:
 		hammer_falls(6.0, 1.2)
 		AbyssRupture.along(level(), area.origin + area.way * 1.5, area.way, area.reach - 1.5, look(), 1.1, 0.16).with_stones(10, 14).smoulder(1.4)
 		return
-	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	var over := area.origin + Vector3.UP * SWEEP_HEIGHT * lord.big()
 	AbyssBlade.sweep(level(), over, area.way, area.reach, area.arc_deg * (-1.0 if index == 0 else 1.0), look(), 3.4 if index == 0 else 2.4, 0.9,
 			4.0, 0.16).linger(0.3).with_embers(20, 10.0).with_chips(14, 11.0)
 	AbyssScar.arc(level(), area.origin, area.way, area.reach * 0.85, area.arc_deg * 0.95, look(), 1.2 if index == 0 else 0.8, 0.16).with_dust(8, 8).smoulder(0.7)
@@ -252,7 +252,7 @@ func _cleave(area: DemonArea) -> void:
 
 ## One great sickle at the height of its waist. The dust it drives before it goes out in a fan.
 func _sweep(area: DemonArea) -> void:
-	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	var over := area.origin + Vector3.UP * SWEEP_HEIGHT * lord.big()
 	var round_deg := area.arc_deg if area.shape == DemonArea.Shape.CONE else 340.0
 	var way := area.way if area.shape == DemonArea.Shape.CONE else lord._facing()
 	AbyssBlade.sweep(level(), over, way, area.reach, round_deg, look(), 2.5, 0.85 * _weight(), 4.0, 0.17).linger(0.3) \
@@ -270,8 +270,8 @@ func _sweep(area: DemonArea) -> void:
 
 ## Where its two fists come down.
 func fist_spots() -> Array[Vector3]:
-	var ahead := lord.feet() + lord._facing() * FIST_AHEAD
-	var side := lord._facing().cross(Vector3.UP) * FIST_SIDE
+	var ahead := lord.feet() + lord._facing() * FIST_AHEAD * lord.big()
+	var side := lord._facing().cross(Vector3.UP) * FIST_SIDE * lord.big()
 	return [ahead - side, ahead + side]
 
 
@@ -283,7 +283,7 @@ func pound(colours: DemonFxLook, reach: float, weight: float) -> void:
 				.crystals_of(SPIKES).smoulder(1.5)
 		AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.2, Vector3.UP, 7, colours, 3.5, 70.0, 0.4)
 		AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, at + Vector3.UP * 0.2, Vector3.UP, 12, colours, 11.0, 60.0, 0.3)
-	AbyssFlash.light(level(), lord.feet() + lord._facing() * FIST_AHEAD + Vector3.UP * 1.2, colours, 10.0, 5.0 * weight)
+	AbyssFlash.light(level(), lord.feet() + lord._facing() * FIST_AHEAD * lord.big() + Vector3.UP * 1.2, colours, 10.0, 5.0 * weight)
 
 
 func _creep(area: DemonArea) -> void:
@@ -369,7 +369,7 @@ func trail_smoke(on: bool) -> void:
 
 ## The wings close behind the dash.
 func close_wings() -> void:
-	AbyssBlade.sweep(level(), lord.feet() + Vector3.UP * SWEEP_HEIGHT, lord._facing(), 4.8, 210.0, WINGS, 1.9, 0.6, 5.0, 0.15).linger(0.3) \
+	AbyssBlade.sweep(level(), lord.feet() + Vector3.UP * SWEEP_HEIGHT * lord.big(), lord._facing(), 4.8, 210.0, WINGS, 1.9, 0.6, 5.0, 0.15).linger(0.3) \
 			.with_embers(20, 9.0)
 	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, lord.feet() + Vector3.UP * 0.4, lord._facing(), 10, WINGS, 5.0, 50.0, 0.8)
 	lord.sound(&"wing_close", lord.feet())
@@ -439,6 +439,25 @@ func pit_bursts(area: DemonArea) -> void:
 			.with_embers(22, 8).smoulder(1.6)
 	AbyssFire.rise(level(), at, 6.5, 1.8, WINGS, 0.8)
 	lord.sound(&"pit_burst", at)
+
+
+## Its sword in the rite: 0 torn up out of the ground, 1 round before it, 2 down, and three lines run out from there.
+func dusk_cut(areas: Array[DemonArea], index: int) -> void:
+	var at := areas[0].origin
+	var way := lord._facing()
+	if index == 1:
+		AbyssBlade.sweep(level(), at + Vector3.UP * SWEEP_HEIGHT * lord.big(), way, areas[0].reach, areas[0].arc_deg, WINGS, 2.8, 0.95, 4.0, 0.16).linger(0.3) \
+				.with_embers(22, 10.0).with_chips(14, 11.0)
+		AbyssScar.arc(level(), at, way, areas[0].reach * 0.85, areas[0].arc_deg * 0.95, WINGS, 1.0, 0.16).with_dust(8, 8).smoulder(0.8)
+		lord.sound(&"sweep_end", at + way * 4.0)
+		return
+	for area in areas:
+		AbyssBlade.thrust(level(), area.origin + Vector3.UP * 0.5, area.way, area.reach, area.width * 0.8, WINGS, 1.0, 0.16).linger(0.3).with_embers(12, 12.0)
+		AbyssRupture.along(level(), area.origin, area.way, area.reach, WINGS, 1.0, 0.18).with_stones(8, 12).with_crystals(6, area.way, 1.7) \
+				.crystals_of(SPIKES).smoulder(1.2)
+	AbyssBlade.sweep(level(), at + Vector3.UP * 2.2, way, 6.5, 120.0, WINGS, 2.4, 0.8, 90.0, 0.13, -40.0 if index == 0 else 42.0).linger(0.3)
+	AbyssFlash.light(level(), at + way * 3.0 + Vector3.UP * 1.5, WINGS, 11.0, 5.0, 0.3)
+	lord.sound(&"cleave_impact", at + way * 4.0)
 
 
 ## It sinks into its own shadow, or is out of it again.
@@ -535,7 +554,7 @@ func sword_in(colours: DemonFxLook, seconds: float) -> void:
 func slash(area: DemonArea, is_far: bool, colours: DemonFxLook) -> void:
 	var at := area.origin
 	if is_far:
-		AbyssBlade.sweep(level(), at + Vector3.UP * SWEEP_HEIGHT, lord._facing(), area.reach, 340.0, colours, 4.0, 1.0, 4.0, 0.2).linger(0.3) \
+		AbyssBlade.sweep(level(), at + Vector3.UP * SWEEP_HEIGHT * lord.big(), lord._facing(), area.reach, 340.0, colours, 4.0, 1.0, 4.0, 0.2).linger(0.3) \
 				.with_embers(26, 12.0).with_chips(14, 11.0)
 		AbyssScar.arc(level(), at, lord._facing(), area.reach * 0.8, 330.0, colours, 0.9, 0.2).with_dust(8, 8).smoulder(0.7)
 		AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, colours, 0.8, 0.4)
@@ -579,7 +598,7 @@ func breath_starts(tip: Node3D, seconds: float, width: float) -> void:
 	for piece: Array in [[width * 0.95, WINGS], [width * 0.35, MAGIC]]:
 		var beam := DemonBeam.link(level(), lord, tip, piece[1], seconds + 0.1, piece[0])
 		beam.flow_speed = 26.0
-		beam.set_lifts(Vector3.UP * 3.4, Vector3.UP * 0.5)
+		beam.set_lifts(Vector3.UP * 3.4 * lord.big(), Vector3.UP * 0.5)
 		lord.keep(beam)
 	_breath_clock = 0.0
 	AbyssFlash.light(level(), lord.breast(), WINGS, 16.0, 7.0, 0.5)

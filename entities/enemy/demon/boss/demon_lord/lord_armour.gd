@@ -123,17 +123,21 @@ func share_of(info: DamageInfo) -> float:
 	var numbers := lord.own()
 	if not is_worn():
 		return 1.0
-	var from := _commander_of(info)
-	if from != null and open_side_at(from.global_position) >= 0:
+	if is_on_open_side(info):
 		return numbers.open_share
 	return lerpf(numbers.bare_share, numbers.closed_share, plates_left() / float(SIDES))
+
+
+func is_on_open_side(info: DamageInfo) -> bool:
+	var from := _commander_of(info)
+	return from != null and open_side_at(from.global_position) >= 0
 
 
 func _commander_of(info: DamageInfo) -> Node3D:
 	return lord.hero() if info != null and info.is_from_commander() else null
 
 
-## A hit has gone through. Enough of them on an open side tear its plate off.
+## A hit has gone through. Those on an open side cost the lord no HP, but enough of them tear its plate off, and that does.
 func note_hit(dealt: int, info: DamageInfo) -> void:
 	var from := _commander_of(info)
 	if dealt <= 0 or from == null or not is_worn():
@@ -151,7 +155,7 @@ func tear_off(side: int) -> void:
 		return
 	lost[side] = true
 	left[side] = 0.0
-	var at := lord.global_position + middle_of(side) * 1.4 + Vector3.UP * 2.6
+	var at := lord.global_position + (middle_of(side) * 1.4 + Vector3.UP * 2.6) * lord.big()
 	lord.model().shed_side(side)
 	lord.fx.plate_goes(at, middle_of(side))
 	lord.feel(&"plate_off", true, at)
