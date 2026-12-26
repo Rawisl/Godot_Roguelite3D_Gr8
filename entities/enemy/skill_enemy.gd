@@ -24,6 +24,8 @@ const FOLLOW_SPEED := 1.5
 var skill: StringName = &""
 var skill_time := 0.0
 var skill_cooldown := OPENING_DELAY
+## The unit has decided to use its skill and only waits for it to start.
+var _skill_chosen := false
 ## True while the unit keeps a place of its own near the commander instead of walking its lane.
 var holding_ground := false
 
@@ -69,7 +71,7 @@ func _update_state(delta: float) -> void:
 		if held:
 			change_state(Enums.EnemyState.ADVANCE)
 		# A swing being wound up lands first, and its clip plays out: a skill does not eat it.
-		if skill_cooldown <= 0.0 and not _is_mid_swing() and not _is_following_through(delta) and _may_use_skill():
+		if skill_cooldown <= 0.0 and not _is_mid_swing() and not _is_following_through(delta) and _may_use_skill() and _chooses_skill():
 			_try_skill()
 			if skill != &"":
 				return
@@ -87,6 +89,30 @@ func is_after_hero() -> bool:
 ## than the commander it is after.
 func _may_use_skill() -> bool:
 	return is_after_hero() and (data.skill == null or (has_skill() and has_cast_room()))
+
+
+## Decides whether the unit uses the skill it could use on the commander now (GameConfig.enemy_skill_chance). When
+## it does not, it fights on without it for enemy_skill_scan_interval.
+func _chooses_skill() -> bool:
+	if _skill_chosen or not _rolls_for_skill():
+		return true
+	if not _is_hero_in_skill_range():
+		return false
+	_skill_chosen = hero_rng.randf() < GameConfig.enemy_skill_chance
+	if not _skill_chosen:
+		skill_cooldown = GameConfig.enemy_skill_scan_interval
+	return _skill_chosen
+
+
+## True when using the skill is left to chance: an arena unit's, on the commander. Override for a skill that is not
+## always aimed at them.
+func _rolls_for_skill() -> bool:
+	return data.skill != null and not is_ally
+
+
+func _is_hero_in_skill_range() -> bool:
+	var hero := hero_within(data.skill.cast_range)
+	return hero != null and flat_distance(hero.global_position) >= data.skill.min_range
 
 
 ## True for an arena unit whose data gives it a skill it may use: some are for elites only, and in the
@@ -294,10 +320,12 @@ func start_skill(id: StringName) -> void:
 	if data.skill != null and _counts_as_caster() and not is_ally:
 		add_to_group(CASTER_GROUP)
 	skill = id
+	_skill_chosen = false
 	skill_time = 0.0
 	_clip_length = 0.0
 	_clip_hold = -1.0
-	_blow_from = global_position
+	# A unit born of another starts its hop before it is in the tree.
+	_blow_from = global_position if is_inside_tree() else position
 	velocity.x = 0.0
 	velocity.z = 0.0
 

@@ -65,6 +65,9 @@ install) on **both dev and demo**, in that order.
 Apply `010_leaderboard_realtime.sql` on **both dev and demo** before releasing game version 3.1.0:
 `run_elapsed` is real time from that version, so the minimum per wave drops to 5 seconds.
 
+Apply `011_balance_logs_buckets.sql` on **both dev and demo** when the game with maps of 18 waves is released:
+the groups of `balance_logs` are cut at 9 and 18 waves instead of 15 and 30. It removes no run and is safe to rerun.
+
 All requests use the publishable `apikey` header. Authenticated requests also use
 `Authorization: Bearer <access_token>`. `AuthService.rest()` supplies these headers and
 uses `GameConfig.sync_timeout` (10 seconds); never log the token.

@@ -1,0 +1,7 @@
+{
+  "campaign": {"minutes": 12, "win_min": 60, "win_max": 75, "fortress_third_min": 85, "fortress_third_max": 100, "fortress_two_thirds_min": 65, "fortress_two_thirds_max": 90, "fortress_end_min": 40, "fortress_end_max": 75},
+  "endless": {"minutes": 12, "win_min": 45, "win_max": 60, "fortress_third_min": 80, "fortress_third_max": 95, "fortress_two_thirds_min": 55, "fortress_two_thirds_max": 80, "fortress_end_min": 30, "fortress_end_max": 60},
+  "cave": {"minutes": 12, "win_min": 45, "win_max": 60, "fortress_third_min": 80, "fortress_third_max": 95, "fortress_two_thirds_min": 55, "fortress_two_thirds_max": 80, "fortress_end_min": 30, "fortress_end_max": 60},
+  "dark_point": {"minutes": 12, "win_min": 35, "win_max": 50, "fortress_third_min": 75, "fortress_third_max": 95, "fortress_two_thirds_min": 45, "fortress_two_thirds_max": 75, "fortress_end_min": 20, "fortress_end_max": 50},
+  "nightmare": {"minutes": 12, "win_min": 20, "win_max": 35, "fortress_third_min": 70, "fortress_third_max": 90, "fortress_two_thirds_min": 40, "fortress_two_thirds_max": 70, "fortress_end_min": 15, "fortress_end_max": 45}
+}

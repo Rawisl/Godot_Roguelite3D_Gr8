@@ -39,6 +39,8 @@ func _ready() -> void:
 	await test_crowded_exit()
 	await test_guide()
 	await test_camera()
+	# Last: the revive its fall asks for may still come after it.
+	await test_facing_after_shoved_fall()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -125,6 +127,26 @@ func test_held_keys() -> void:
 	await _set_down(INSIDE)
 	await _hold_keys(Vector3.RIGHT, 150)
 	assert_true(not _commander.is_in_town() and _commander.global_position.x > -17.0, "and out of it (%s)" % _commander.global_position)
+
+
+## A blow throws the commander and the next one kills it in the middle of the throw. Back up in the quarter, the body has to
+## face the way it walks.
+func test_facing_after_shoved_fall() -> void:
+	print("[CASE] facing after a shoved fall")
+	_state(COMBAT)
+	await _set_down(OUTSIDE)
+	_commander.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, null, 4.0, Vector3(1, 0, 1)))
+	await _frames(2)
+	_commander.take_damage(DamageInfo.true_damage(100000))
+	assert_true(_commander.is_dead, "it falls while it is thrown")
+	await _frames(5)
+	_commander.revive()
+	while _commander.town_state.is_landing():
+		await _frames(1)
+	for way: Vector3 in [Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT]:
+		await _hold_keys(way, 25)
+		var off := rad_to_deg(_commander.model_facing().angle_to(way))
+		assert_true(off < 10.0, "walking %s it faces that way (%.0f degrees off)" % [way, off])
 
 
 func _hold_keys(way: Vector3, frames: int) -> void:

@@ -120,7 +120,6 @@ const CAST_SKILLS := {
 	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
-	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# The hand goes up and holds (the circle shows), comes down just before the first burst, and the caster
 	# stays rooted RECOVERY after it (the other bursts play on without it).
@@ -475,24 +474,22 @@ func is_hazard_held() -> bool:
 	return hazard_trial_state != null and hazard_trial_state.is_held()
 
 
+## How many times its starting Attack the commander has from levels.
 func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
 
-## Base damage the skill percents are read against: the commander's own sword damage, without
-## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
-func get_skill_base_damage() -> float:
-	return stat_block.get_base(&"sword_damage")
+## The Attack that the basic attack, skills and weapon effects are percents of, raised by the level. Percent
+## bonuses are left out: each hit adds them up in its dealt multiplier.
+func get_attack() -> float:
+	return (stat_block.get_base(&"attack") + stat_block.get_add_total(&"attack")) * get_level_damage_scale()
 
 
-func _get_sword_raw_damage() -> float:
-	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
-	return base * get_level_damage_scale()
-
-
-## Damage of one plain sword hit before the dealt multiplier (get_sword_dealt_mult) and the finisher's bonus.
-func get_sword_raw_damage() -> float:
-	return _get_sword_raw_damage()
+## Damage of a combo hit in percent of the Attack.
+func _attack_pct(combo_step: int) -> float:
+	if combo_step == FINISHER:
+		return stats.attack_pct_hit3
+	return stats.attack_pct_hit1 if combo_step % 2 == 1 else stats.attack_pct_hit2
 
 
 func _setup_health() -> void:
@@ -639,6 +636,8 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	# Only the walk on the field clears it: left on, the body would keep its side to the way it walks in the quarter.
+	_was_pushed = false
 	_pull_velocity = Vector3.ZERO
 	_grabber = null
 	_hit_reaction_timer = 0.0
@@ -1633,7 +1632,7 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	EventBus.commander_dodged.emit(global_position, _dodge_dir)
 	# Even a late dodge leaves the full continuation window after landing.
 	if _combo_reset_timer > 0.0:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
 	# The dodge lifts the move lock after a hit, not the attack lock of the finisher.
@@ -2472,7 +2471,7 @@ func _end_attack() -> void:
 		_start_hit3_recovery()
 	else:
 		current_combo_hit = _hit_after(current_combo_hit)
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 		# Regular hits hold the commander in place a moment; the next swing may still follow.
 		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
 
@@ -2503,14 +2502,14 @@ func _interrupt_attack(by_dodge := false) -> void:
 
 	# A dodge during windup retries the same swing without skipping its damage.
 	if by_dodge and not struck and current_combo_hit > 1:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	elif struck:
 		if current_combo_hit >= FINISHER:
 			current_combo_hit = 1
 			_combo_reset_timer = 0.0
 		else:
 			current_combo_hit = _hit_after(current_combo_hit)
-			_combo_reset_timer = stats.combo_window if stats else 0.75
+			_combo_reset_timer = stats.combo_window if stats else 1.5
 	else:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
@@ -2556,7 +2555,9 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var arc_deg := _hit_arc(combo_step)
 
 	var max_targets := _hit_targets()
-	var sword_raw := _get_sword_raw_damage()
+	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
+	if combo_step == FINISHER and _equipped_weapon_data != null:
+		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
 	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2
@@ -2564,10 +2565,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index] * _knockback_mult()
 
 	var dragon_wear := 0
-	if combo_step == FINISHER:
-		if _slam_ground(sword_raw):
-			dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
-		sword_raw *= stats.combo_hit3_mult
+	if combo_step == FINISHER and _slam_ground(get_attack()):
+		dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
 	var candidates: Array[Dictionary] = []
@@ -2657,7 +2656,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 ## the enemies round the commander (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
 ## calls up whirlwinds that drag the enemies off (the twin blades), ally_count calls up units that fight for the
 ## commander and spends the rage (Ma Kiếm). True when a dragon went.
-func _slam_ground(sword_raw: float) -> bool:
+func _slam_ground(attack: float) -> bool:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
 	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
@@ -2671,7 +2670,7 @@ func _slam_ground(sword_raw: float) -> bool:
 			_burning_ground = BurningGround.new()
 			_burning_ground.name = "BurningGround"
 			add_child(_burning_ground)
-		_burning_ground.lay(from, way, weapon, sword_raw, get_sword_dealt_mult(), get_sword_damage_type(), rate)
+		_burning_ground.lay(from, way, weapon, attack, get_sword_dealt_mult(), get_sword_damage_type(), rate)
 		reach = weapon.get_param(&"ground_length")
 	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
 		if _frost_nova == null:
@@ -2735,7 +2734,7 @@ func get_sword_damage_type() -> Enums.DamageType:
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
 func get_sword_dealt_mult() -> float:
-	return 1.0 + stat_block.get_mul_total(&"sword_damage") + get_weapon_dealt_bonus()
+	return stat_block.get_dealt_mult(&"basic_attack_damage") + get_weapon_dealt_bonus()
 
 
 ## What a Living Altar adds to the damage of the sword and the skills for a while (DemonRules.grant_bargain).
@@ -2752,22 +2751,23 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var weapon := _equipped_weapon_data
 	if weapon == null or info.is_skill:
 		return
-	var sword_raw := _get_sword_raw_damage()
+	var attack := get_attack()
 	match weapon.effect_id:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
-			target.apply_burn(sword_raw * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
+			target.apply_burn(attack * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
 		&"chain":
-			_chain_weapon_hit(target, info.damage_type, weapon, sword_raw)
+			# One a swing.
+			if not _chain_spent:
+				_chain_spent = true
+				open_chain(target, info.damage_type, weapon)
 
 
-func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, sword_raw: float) -> void:
-	if _chain_spent:
-		return
-	_chain_spent = true
-	var raw := sword_raw * weapon.get_param(&"chain_damage_pct")
+## Lightning that strikes target and leaps from there from one enemy to the next beside it, each of them once.
+func open_chain(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData) -> void:
+	var raw := get_attack() * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
 	var radius: float = weapon.get_param(&"chain_radius")
@@ -2778,6 +2778,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		var bolt := DamageInfo.outgoing(raw, get_sword_dealt_mult(), damage_type, self)
 		bolt.is_weapon_effect = true
 		bolt.is_chain = true
+		bolt.opens_chain = index == 0
 		current.take_damage(bolt)
 		var next: Enemy = null
 		var nearest := radius
@@ -2979,7 +2980,7 @@ func take_damage(damage_input: Variant) -> void:
 		info.source,
 		info.knockback_force,
 		info.hit_direction
-	)
+	).caused_by(info.cause)
 	var damage_taken := health.take_damage(processed_info)
 	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
 		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
@@ -3382,6 +3383,7 @@ func _on_died() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_was_pushed = false
 	_stop_shift()
 	_hit3_recovery = -1.0
 	_hit_move_lock_left = 0.0

@@ -4,10 +4,10 @@
 [ext_resource type="Texture2D" uid="uid://3dykj0s5njch" path="res://art/ui/hud/hud_parts/white_skull.png" id="2_skull"]
 [ext_resource type="Texture2D" uid="uid://b3qgurrdqoh43" path="res://art/ui/hud/hud_parts/red_horned_skull.png" id="3_skullboss"]
 [ext_resource type="Texture2D" uid="uid://qfid5ipqslyf" path="res://art/ui/hud/hud_parts/wave_counter_plate.png" id="4_plate"]
-[ext_resource type="Texture2D" path="res://art/ui/hud/hud_parts/chain_link.png" id="5_chain"]
-
-[ext_resource type="Script" path="res://ui/hud/parts/wave_clock.gd" id="6_clock"]
-[ext_resource type="Texture2D" path="res://art/ui/hud/hud_parts/wave_clock_icon.svg" id="7_clockicon"]
+[ext_resource type="Texture2D" uid="uid://ort3yjxy1mdm" path="res://art/ui/hud/hud_parts/chain_link.png" id="5_chain"]
+[ext_resource type="Script" uid="uid://c6ne3s251abpf" path="res://ui/hud/parts/wave_clock.gd" id="6_clock"]
+[ext_resource type="Texture2D" uid="uid://d2ip6b1e7t5xl" path="res://art/ui/hud/hud_parts/wave_clock_icon.svg" id="7_clockicon"]
+[ext_resource type="Script" uid="uid://dtja6nuarniqr" path="res://ui/hud/parts/wave_progress.gd" id="8_progress"]
 
 [node name="WaveCounter" type="Control" unique_id=1024785064]
 custom_minimum_size = Vector2(272, 80)
@@ -21,7 +21,7 @@ normal_skull_icon = ExtResource("2_skull")
 boss_skull_icon = ExtResource("3_skullboss")
 boss_skull_color = Color(1, 1, 1, 1)
 
-[node name="ChainLeft" type="TextureRect" parent="."]
+[node name="ChainLeft" type="TextureRect" parent="." unique_id=88704519]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 14.0
@@ -31,7 +31,7 @@ texture = ExtResource("5_chain")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="ChainRight" type="TextureRect" parent="."]
+[node name="ChainRight" type="TextureRect" parent="." unique_id=1371558127]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 242.0
@@ -41,29 +41,100 @@ texture = ExtResource("5_chain")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="LinkLeft" type="TextureRect" parent="."]
+[node name="Clock" type="Control" parent="." unique_id=1734484511]
+anchors_preset = 0
+offset_left = 56.0
+offset_top = 87.0
+offset_right = 216.0
+offset_bottom = 133.0
+mouse_filter = 2
+script = ExtResource("6_clock")
+
+[node name="LinkLeft" type="TextureRect" parent="Clock" unique_id=1824830988]
 layout_mode = 0
-offset_left = 74.0
-offset_top = 74.0
-offset_right = 90.0
-offset_bottom = 93.0
+offset_left = 18.0
+offset_top = -13.0
+offset_right = 34.0
+offset_bottom = 6.0
 mouse_filter = 2
 texture = ExtResource("5_chain")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="LinkRight" type="TextureRect" parent="."]
+[node name="LinkRight" type="TextureRect" parent="Clock" unique_id=1070143571]
 layout_mode = 0
-offset_left = 182.0
-offset_top = 74.0
-offset_right = 198.0
-offset_bottom = 93.0
+offset_left = 126.0
+offset_top = -13.0
+offset_right = 142.0
+offset_bottom = 6.0
 mouse_filter = 2
 texture = ExtResource("5_chain")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="Plate" type="TextureRect" parent="."]
+[node name="Plate" type="NinePatchRect" parent="Clock" unique_id=1021747541]
+layout_mode = 0
+offset_right = 456.4706
+offset_bottom = 131.2353
+scale = Vector2(0.350515, 0.350515)
+texture = ExtResource("4_plate")
+patch_margin_left = 60
+patch_margin_top = 60
+patch_margin_right = 60
+patch_margin_bottom = 60
+
+[node name="Glow" type="Control" parent="Clock" unique_id=1234152426]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Content" type="HBoxContainer" parent="Clock" unique_id=649757189]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Clock/Content" unique_id=363298591]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_clockicon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ClockRow" type="HBoxContainer" parent="Clock/Content" unique_id=1424364863]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Minutes" type="Label" parent="Clock/Content/ClockRow" unique_id=115191060]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 22
+
+[node name="Seconds" type="Label" parent="Clock/Content/ClockRow" unique_id=1743216639]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 22
+
+[node name="Plate" type="TextureRect" parent="." unique_id=1002573016]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -86,7 +157,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Skull" type="TextureRect" parent="WaveRow"]
+[node name="Skull" type="TextureRect" parent="WaveRow" unique_id=527638031]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
@@ -95,91 +166,34 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="ButtonSlot" type="Control" parent="WaveRow" unique_id=310715799]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
 [node name="Wave" type="Label" parent="WaveRow" unique_id=999281154]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 4
 theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
+
+[node name="Progress" type="Control" parent="WaveRow" unique_id=163058809]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(172, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("8_progress")
 
 [node name="EndlessTag" type="Label" parent="WaveRow" unique_id=1873402956]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_vertical = 4
 theme_type_variation = &"HudHint"
 theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
 theme_override_font_sizes/font_size = 15
-
-[node name="Clock" type="Control" parent="."]
-layout_mode = 0
-offset_left = 56.0
-offset_top = 87.0
-offset_right = 216.0
-offset_bottom = 133.0
-mouse_filter = 2
-script = ExtResource("6_clock")
-
-[node name="Plate" type="NinePatchRect" parent="Clock"]
-layout_mode = 0
-offset_right = 456.4706
-offset_bottom = 131.2353
-scale = Vector2(0.350515, 0.350515)
-mouse_filter = 2
-texture = ExtResource("4_plate")
-patch_margin_left = 60
-patch_margin_top = 60
-patch_margin_right = 60
-patch_margin_bottom = 60
-
-[node name="Glow" type="Control" parent="Clock"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Content" type="HBoxContainer" parent="Clock"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="Icon" type="TextureRect" parent="Clock/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture_filter = 4
-texture = ExtResource("7_clockicon")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ClockRow" type="HBoxContainer" parent="Clock/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="Minutes" type="Label" parent="Clock/Content/ClockRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 22
-
-[node name="Seconds" type="Label" parent="Clock/Content/ClockRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 22

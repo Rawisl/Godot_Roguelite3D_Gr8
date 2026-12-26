@@ -232,6 +232,8 @@ var _lance: ArcaneLanceFx
 var _rupture: CelestialRuptureFx
 ## The waiting stars of Star Chart, while the skill sits in a slot.
 var _motes: StarChartMotesFx
+## Pictures of single casts that free themselves when they are over. Untyped: some may be gone already.
+var _cast_nodes: Array = []
 ## Bumped by every Sky Blade cast and every cut one, so a cast waiting for its cut knows it is stale.
 var _sky_blade_cast := 0
 
@@ -298,6 +300,7 @@ func _ready() -> void:
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
+	EventBus.commander_died.connect(clear)
 
 
 func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector3, radius: float) -> void:
@@ -365,7 +368,7 @@ func _play_fox_fire(skill_id: StringName) -> void:
 		return
 	var fx := FoxFireFx.new()
 	fx.name = "FoxFireFx"
-	add_child(fx)
+	_add_cast_node(fx)
 	fx.setup(skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id), _flicker)
 
 
@@ -390,12 +393,19 @@ func _play_cast_fx(skill_id: StringName, radius: float) -> void:
 		return
 	var fx: Node = _cast_fx[skill_id].new()
 	fx.name = String(skill_id).to_pascal_case() + "Fx"
-	add_child(fx)
+	_add_cast_node(fx)
 	var args: Array = [skill, _feel, SkillRunner.REWARD_CONFIG.tier_of(skill_id)]
 	if skill_id in SIZED_FX:
 		args.append(radius)
 	args.append(_flicker)
 	fx.callv(&"setup", args)
+
+
+## Keeps the picture of one cast, so clear() can take it away. The ones that freed themselves are dropped.
+func _add_cast_node(fx: Node) -> void:
+	_cast_nodes = _cast_nodes.filter(func(node: Variant) -> bool: return is_instance_valid(node))
+	_cast_nodes.append(fx)
+	add_child(fx)
 
 
 ## The waiting stars of Star Chart: drawn for as long as the recorder lives, one node for all of them.
@@ -1243,8 +1253,13 @@ func _process(delta: float) -> void:
 			_effects.remove_at(i)
 
 
-## Removes every effect at once, at the start of a run.
+## Removes every effect at once, at the start of a run and when the commander dies.
 func clear() -> void:
+	_sky_blade_cast += 1
+	for fx in _cast_nodes:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	_cast_nodes.clear()
 	for fx in _effects:
 		_free_effect(fx)
 	_effects.clear()

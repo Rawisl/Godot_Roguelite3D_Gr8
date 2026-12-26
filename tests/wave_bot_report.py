@@ -24,7 +24,9 @@ def load(path):
         for line in f:
             line = line.strip()
             if line:
-                runs.append(json.loads(line))
+                run = json.loads(line)
+                # The bot's own numbers and arguments are under "bot" (older files have them in the run).
+                runs.append({**run, **run.get("bot", {})})
     return runs
 
 

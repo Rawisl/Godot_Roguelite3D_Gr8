@@ -76,6 +76,8 @@ const SNAP_SLIDE_MAX: float = 1.0
 const SNAP_SLIDE_TIME: float = 0.12
 ## Game seconds a unit removed as stuck takes to sink into the ground.
 const SINK_TIME: float = 0.4
+## The reason of a cull that comes with the death of the wave's boss (go_with_boss).
+const BOSS_GONE_WITH := &"BOSS_DOWN"
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
 ## Allies on the field: seconds a unit keeps the foe it took, and metres that one counts as nearer than another.
@@ -154,6 +156,8 @@ var burn_typeless: bool = false
 ## Laser fires on this enemy, see apply_laser_fire.
 var _laser_fires: Dictionary = {}
 var _burn_clock: float = 0.0
+## Skill the fire comes from, for the run statistics.
+var _burn_cause: StringName = &""
 var _burn_from_commander: bool = false
 ## A skill set the burn, not the sword in hand.
 var _burn_from_skill: bool = false
@@ -1209,9 +1213,22 @@ func cull(reason: StringName) -> bool:
 		var tween := create_tween()
 		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
 		tween.tween_callback(queue_free)
+	elif reason == BOSS_GONE_WITH and is_inside_tree():
+		UnitVanish.play(self)
 	else:
 		queue_free()
 	return true
+
+
+## Units of its wave it still has to let out, for a body that holds some.
+func units_held() -> int:
+	return 0
+
+
+## Goes with the boss of its wave: gone at once for the game, with nothing paid, while its body comes apart. False
+## for a boss or a unit already dead.
+func go_with_boss() -> bool:
+	return cull(BOSS_GONE_WITH)
 
 
 ## Sends the unit back to a random point of the spawn zone to walk the lane again. HP, buffs,
@@ -1997,8 +2014,9 @@ func add_shock(limit: int, duration: float, stun: float) -> bool:
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
 ## damage. Refused under the same rules as apply_slow. from_skill is the fire of a skill, which is no hit of the
 ## sword. typeless is a tower's fire, which no resisted type reduces; a weaker fire of another kind does not put it out.
+## cause names the ticks for the run statistics.
 func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0,
-		from_skill := false, typeless := false) -> bool:
+		from_skill := false, typeless := false, cause: StringName = &"") -> bool:
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
 	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
@@ -2014,10 +2032,18 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 	burn_damage_type = damage_type
 	burn_typeless = typeless
 	burn_dealt_mult = dealt_mult
+	_burn_cause = cause
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
 	_burn_from_skill = from_skill
 	return true
+
+
+## Puts the fire out when one of causes lit it.
+func stop_burn_of(causes: Array[StringName]) -> void:
+	if burn_timer > 0.0 and _burn_cause in causes:
+		burn_timer = 0.0
+		_burn_clock = 0.0
 
 
 ## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (cannon_id ->
@@ -2106,6 +2132,7 @@ func _burn_tick() -> void:
 	info.typeless = burn_typeless
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
+	info.cause = _burn_cause
 	info.is_skill = _burn_from_skill
 	take_damage(info)
 
@@ -3194,7 +3221,9 @@ func _release_slot_if_knocked_out() -> void:
 		_release_melee_slot()
 
 func _release_melee_slot() -> void:
-	nav.target_desired_distance = data.attack_range if data else 1.0
+	# A unit born in the frame it goes is not ready yet.
+	if nav != null:
+		nav.target_desired_distance = data.attack_range if data else 1.0
 	if current_target != null and is_instance_valid(current_target) and current_target.has_method(&"release_melee_slot"):
 		current_target.release_melee_slot(self)
  
@@ -4220,8 +4249,8 @@ func _grant_kill_rewards() -> void:
 
 ## enemy_died for a unit gone without a kill: a self-destruct, a cull, a victory removal.
 func _emit_died_without_reward() -> void:
-	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, global_position,
-			&"OTHER", false, false)
+	var at := global_position if is_inside_tree() else position
+	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, at, &"OTHER", false, false)
 
 
 ## Gold this unit pays on death with the last-hit share, at the wave it spawned in, before the

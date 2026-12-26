@@ -148,7 +148,7 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	var found := SkillGeometry.make_query(box, tag).hit(world.direct_space_state, xform)
 	var hits := 0
 	for enemy in SkillGeometry.damageable(found):
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat).caused_by(tag))
 		hits += 1
 	return hits
 

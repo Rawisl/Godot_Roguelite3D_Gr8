@@ -139,7 +139,10 @@ func spawn_units(count: int, elite: bool) -> Array[Enemy]:
 
 ## The boss wave whose boss comes out: wave itself, or the next one that has a boss.
 func boss_wave() -> int:
-	return ceili(float(wave) / float(GameConfig.boss_wave_interval)) * GameConfig.boss_wave_interval
+	var number := maxi(1, wave)
+	while not _waves().is_boss_wave(number):
+		number += 1
+	return number
 
 
 ## Spawns that boss with no intro and no escorts; one at a time, as in a run.

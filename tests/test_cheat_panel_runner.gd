@@ -73,6 +73,7 @@ func _ready() -> void:
 	await _frames(6)
 	_panel = _cheat.get_node("CheatPanel")
 	_wm = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	_wm.fixed_bosses = preload("res://tests/boss_waves.gd").FIVES
 	_rs = get_tree().get_first_node_in_group(&"run_state") as RunState
 
 	test_startup()
@@ -367,7 +368,7 @@ func test_combat_cheats() -> void:
 
 	var kills_before := _rs.run_kills
 	enemy.spawn_grace = false
-	var hit := DamageInfo.outgoing(cmd.stat_block.get_base(&"sword_damage"), cmd.get_sword_dealt_mult(),
+	var hit := DamageInfo.outgoing(cmd.stat_block.get_base(&"attack"), cmd.get_sword_dealt_mult(),
 		cmd.stats.sword_damage_type, cmd)
 	enemy.take_damage(hit)
 	assert_true(enemy.is_dead and _rs.run_kills == kills_before + 1, "test_f2b_one_sword_hit_kills")

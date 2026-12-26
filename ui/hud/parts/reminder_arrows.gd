@@ -6,7 +6,8 @@ extends Control
 ## reminder comes in a break between waves only, raises that break to BeginnerData.remind_break seconds and
 ## goes when the break ends; nothing stops and nothing dims. In the beginner run it waits while a lesson lights something or stops
 ## the fight. The alerts wait while it shows and come after it (AlertLayer); an urgent one shows at once
-## and the arrow steps aside for it.
+## and the arrow steps aside for it. The third-person view has no arrow: one that is up hides when the player switches to
+## it and is back, with the time it had left, when they switch back; if the break ended meanwhile, in the next break.
 
 ## The words under each arrow, on a PC and on a phone. The view has no arrow (BeginnerViewToast).
 const WORDS := {
@@ -54,6 +55,8 @@ var _called := false
 ## The button to call the wave early showed and took presses last frame. Read when it is pressed: the
 ## wave manager may have answered the press, and shut the button, before this hears of it.
 var _could_call := false
+## The third-person view shows: no arrow does.
+var _aside := false
 
 
 func _ready() -> void:
@@ -98,7 +101,8 @@ func showing() -> StringName:
 ## True while an arrow has the player's attention: the alerts that can wait do (AlertLayer).
 static func holds_alerts(tree: SceneTree) -> bool:
 	for node in tree.get_nodes_in_group(GROUP):
-		if WORDS.has((node as ReminderArrows).showing()):
+		var arrows := node as ReminderArrows
+		if WORDS.has(arrows.showing()) and not arrows._aside:
 			return true
 	return false
 
@@ -122,12 +126,13 @@ func _process(_delta: float) -> void:
 		_rig = get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	var chip := _chip
 	var rig := _rig
+	_aside = rig != null and rig.is_third_person()
 	var shown := _shown_now
-	shown[PlayReminders.SPEED] = _shown(speed_buttons) and (_run == null or _run.allows_speed())
+	shown[PlayReminders.SPEED] = not _aside and _shown(speed_buttons) and (_run == null or _run.allows_speed())
 	# Never before wave 1 has come: the opening break has nothing to call early yet.
-	shown[PlayReminders.CALL] = _shown(start_button) and not (start_button as BaseButton).disabled \
+	shown[PlayReminders.CALL] = not _aside and _shown(start_button) and not (start_button as BaseButton).disabled \
 			and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0)
-	shown[PlayReminders.WEATHER] = _shown(chip)
+	shown[PlayReminders.WEATHER] = not _aside and _shown(chip)
 	# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
 	shown[PlayReminders.VIEW] = not PhoneInput.enabled and rig != null and rig.corridor_chase != null \
 			and _wave_manager.current_wave >= VIEW_FROM_WAVE and (_run == null or not _run.locks_view(true)) \
@@ -140,6 +145,12 @@ func _process(_delta: float) -> void:
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
 	var before := _reminders.showing()
+	if _aside and WORDS.has(before):
+		_reminders.step_aside(used)
+		if _reminders.showing() != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
+			_reminders.put_back()
+		hide()
+		return
 	if before != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
 		_reminders.end_showing()
 	_reminders.update(shown, used, _break_runs() and _is_free())

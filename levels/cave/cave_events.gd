@@ -1,5 +1,5 @@
 extends RefCounted
-## The events of the cave's chapters: which wave carries which.
+## The events of the cave's chapters: which wave carries which. A wave that brings a boss has none.
 
 ## Every cocoon of the wave splits at once.
 const BURST := &"burst"
@@ -10,7 +10,7 @@ const BOMBS := &"bombs"
 ## Three cocoons, holding most of the wave.
 const DENSE := &"dense"
 
-const EVENTS: Dictionary[int, StringName] = {7: BATS, 9: BURST, 13: BATS, 19: BOMBS, 23: BATS, 26: DENSE, 28: DENSE}
+const EVENTS: Dictionary[int, StringName] = {4: BATS, 5: BURST, 8: BATS, 11: BOMBS, 14: BATS, 16: DENSE, 17: DENSE}
 ## Seconds into the wave that the bombers rush, how many, and the seconds between two of them.
 const BOMB_DELAY := 12.0
 const BOMB_COUNT := 7

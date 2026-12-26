@@ -6,12 +6,13 @@ extends Node3D
 ## An enemy it touches, with its head or with its body, gets a column of lightning on it that hurts everybody round
 ## there (ThunderBolts), bosses the same. The next one comes once the enemy was out of the dragon and is touched
 ## again, or when it has been inside it for so long (bolt_again). The dragon itself does not hurt, push or stagger.
+## As long as it flies it also sends out a shock wave as wide as it is long, again and again (ThunderShock).
 ## Each commander has one of their own and never more than that one, whoever else has theirs out. Once it is gone the
 ## sword has to rest: call_out() does nothing before.
 ## What it looks and sounds like is ThunderDragonLook, the way its body lies DragonSpine.
 ## The numbers are WeaponData params: dragon_time (seconds it stays), dragon_cooldown (seconds from its end to the
 ## next one), dragon_range (metres from the commander it hunts within), bolt_radius (metres round its foot a column
-## hurts), bolt_damage_pct (its damage as a share of a swing's) and bolt_again (seconds).
+## hurts), bolt_damage_pct (its damage as a share of a swing's), bolt_again (seconds) and those of the ThunderShock.
 
 enum Phase { GONE, CHASE, SLIDE, LEAVE }
 
@@ -50,6 +51,8 @@ enum Phase { GONE, CHASE, SLIDE, LEAVE }
 ## Seconds between two looks at who touches it, and metres between two places of it they are measured to.
 const TOUCH_STEP := 0.05
 const TOUCH_GAP := 0.6
+## Places of the body its middle is worked out from.
+const SHOCK_PLACES := 9
 
 ## The way it flew, which its body lies along.
 var spine := DragonSpine.new()
@@ -64,6 +67,8 @@ var _range := 0.0
 var _bolt_radius := 0.0
 var _bolt_share := 0.0
 var _again := 1.0
+var _weapon: WeaponData
+var _next_shock := 0.0
 var _damage_type := Enums.DamageType.MAGIC
 var _heading := Vector3.FORWARD
 var _speed := 0.0
@@ -82,6 +87,7 @@ var _touch_wait := 0.0
 
 @onready var _look := $Look as ThunderDragonLook
 @onready var _bolts := $Bolts as ThunderBolts
+@onready var _shock := $Shock as ThunderShock
 
 
 class Touch:
@@ -123,6 +129,8 @@ func call_out(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) -
 	_bolt_share = weapon.get_param(&"bolt_damage_pct")
 	_again = weapon.get_param(&"bolt_again", 1.0)
 	_damage_type = weapon.damage_type
+	_weapon = weapon
+	_next_shock = weapon.get_param(&"shock_every")
 	_heading = flat
 	_speed = call_speed
 	_turning = 0.0
@@ -168,6 +176,7 @@ func tick(delta: float) -> void:
 	global_position.y = lerpf(global_position.y, _ground + hover + climb * bow, 1.0 - exp(-5.0 * delta))
 	_trail()
 	_touch(delta)
+	_send_shocks(delta)
 	_look.fly(_heading * _speed, _gap_to_target())
 
 
@@ -182,6 +191,26 @@ func _leave(delta: float) -> void:
 	_rest = _rest_time
 	_look.vanish()
 	EventBus.sword_call_changed.emit(&"DRAGON", &"REST", _rest, _rest_time, 0)
+
+
+func _send_shocks(delta: float) -> void:
+	var every := _weapon.get_param(&"shock_every")
+	if every <= 0.0:
+		return
+	_next_shock -= delta
+	if _next_shock <= 0.0:
+		_next_shock += every
+		_shock.send(_body_middle(), _weapon, _caster)
+
+
+## The middle of all there is of its body now, on the ground.
+func _body_middle() -> Vector3:
+	var out := minf(body_to, spine.flown)
+	var sum := Vector3.ZERO
+	for i in SHOCK_PLACES:
+		var at := spine.place(out * i / (SHOCK_PLACES - 1))
+		sum += Vector3(at.x, 0.0, at.z)
+	return sum / SHOCK_PLACES + Vector3.UP * _ground
 
 
 ## The body comes along. The faster it flies, the straighter it lies.
@@ -367,6 +396,6 @@ func _is_touched(enemy: Enemy, at: Vector3, part: int) -> bool:
 func _strike(enemy: Enemy, touched_at: Vector3) -> void:
 	var at := enemy.get_flat_hit_point(touched_at) if enemy.is_boss() else enemy.global_position
 	at.y = enemy.global_position.y
-	var raw: float = _caster.get_sword_raw_damage() * _bolt_share
+	var raw: float = _caster.get_attack() * _bolt_share
 	_bolts.call_down(at, _bolt_radius, raw, _caster.get_sword_dealt_mult(), _damage_type, _caster)
 #endregion

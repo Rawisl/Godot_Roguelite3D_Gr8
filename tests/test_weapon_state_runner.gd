@@ -267,7 +267,7 @@ func test_demon_sword_damage() -> void:
 	commander._start_attack(1)
 	commander._execute_sword_strike(1)
 	commander._end_attack()
-	var raw: float = commander.get_sword_raw_damage()
+	var raw: float = commander.get_attack()
 	assert_true(absi(before - target.health.hp - roundi(raw * 1.24)) <= 1, "both halves of a swing together do the sword's damage with Sharpness (%d of %.1f)" % [before - target.health.hp, raw * 1.24])
 
 	var runner: SkillRunner = commander.skill_runner

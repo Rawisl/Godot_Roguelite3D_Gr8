@@ -6,7 +6,7 @@ extends TimedSkill
 ## range); with none, the bolt strikes the ground at the aim point (held to range) and does nothing. Each next strike
 ## goes to the nearest enemy not struck yet within jump_range of the last one (or of where it stood when it died).
 ## Strike n (from 0) deals damage * STRIKE_GROWTH^n percent. When no new enemy is in reach, every strike left falls
-## on the last struck enemy at REPEAT_SHARE of that strike's value; when that enemy is dead the chain ends. The
+## on the last struck enemy, just as hard; when that enemy is dead the chain ends. The
 ## cooldown counts from the cast and the chain runs to its end once thrown: it never stops with the cast or the
 ## commander. Each enemy a strike hits is stunned for stun seconds. It never slows or moves an enemy. Its moments for the sound are "strike" and "final".
 ## A single tier skill.
@@ -17,8 +17,6 @@ const FIRST_DELAY := 0.1
 const STRIKE_GAP := 0.08
 ## Each strike deals this much of the one before.
 const STRIKE_GROWTH := 1.25
-## Share of a strike's value a repeat strike on the last enemy deals.
-const REPEAT_SHARE := 0.5
 ## Half angle in front of the aim, in degrees, where the fallback first target may stand.
 const FRONT_ANGLE := 45.0
 
@@ -68,7 +66,7 @@ static func strike_time(index: int) -> float:
 	return FIRST_DELAY + STRIKE_GAP * float(index)
 
 
-## Percent of the base damage strike index (from 0) deals before a repeat's share.
+## Percent of the commander's Attack strike index (from 0) deals.
 func strike_value(index: int) -> float:
 	return value(&"damage") * pow(STRIKE_GROWTH, float(index))
 
@@ -102,20 +100,20 @@ func _strike(index: int) -> void:
 	if not _repeating:
 		var next := _nearest_unstruck(_last_point)
 		if next != null:
-			_strike_enemy(index, next, Kind.JUMP, 1.0)
+			_strike_enemy(index, next, Kind.JUMP)
 			return
 		_repeating = true
 	if _last_enemy == null or not is_instance_valid(_last_enemy) or _last_enemy.get("is_dead") == true:
 		_finish()
 		return
-	_strike_enemy(index, _last_enemy, Kind.REPEAT, REPEAT_SHARE)
+	_strike_enemy(index, _last_enemy, Kind.REPEAT)
 
 
 func _strike_first() -> void:
 	_last_point = caster.global_position
 	var first := _pick_first()
 	if first != null:
-		_strike_enemy(0, first, Kind.FIRST, 1.0)
+		_strike_enemy(0, first, Kind.FIRST)
 		return
 	var point := ground_point(_cast_aim)
 	EventBus.skill_moment.emit(data.id, &"strike", point)
@@ -123,11 +121,11 @@ func _strike_first() -> void:
 	_finish(point)
 
 
-## Hits enemy as strike index at share of the strike's value, and remembers where it stood.
-func _strike_enemy(index: int, enemy: Node3D, kind: Kind, share: float) -> void:
+## Hits enemy as strike index and remembers where it stood.
+func _strike_enemy(index: int, enemy: Node3D, kind: Kind) -> void:
 	var from_point := _last_point
 	var point := enemy.global_position
-	var amount := strike_value(index) * share
+	var amount := strike_value(index)
 	_struck.append(enemy)
 	_last_enemy = enemy
 	_last_point = point

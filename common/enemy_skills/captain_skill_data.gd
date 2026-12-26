@@ -3,8 +3,6 @@ extends EnemySkillData
 
 ## Fire bombs; an elite throws a cluster bomb every other time.
 
-## Closer than this it fights with its blade.
-@export var min_range: float = 0.0
 ## From the throw to the landing.
 @export var throw_time: float = 0.0
 @export var bomb_radius: float = 0.0

@@ -7,7 +7,7 @@ extends TimedSkill
 ## grows the ring on the ground widens from trigger_radius to radius. There are at most MAX_TRAPS traps on
 ## the field: planting one more takes the oldest one that has not been stepped on away. The skill keeps up to
 ## MAX_STACKS charges (SkillRunner), one used a cast and one given back each cooldown. The trap is left on
-## the field: it plays on when the commander dies, dodges or enters Commander mode. Its moments for the sound
+## the field: it plays on when the commander dodges or enters Commander mode. Its moments for the sound
 ## are "plant", "bloom" (stepped on) and "shatter". A single tier skill.
 
 ## Traps on the field at once.

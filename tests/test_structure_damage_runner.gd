@@ -2,6 +2,8 @@ extends Node3D
 ## Unit hits on the Fortress and the towers follow the structure damage curve of the WaveScript
 ## (structure_dmg_mult), not the commander one (dmg_mult), times the unit's structure_damage_mult.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -14,6 +16,7 @@ var _wm: WaveManager
 
 func _ready() -> void:
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	add_child(_wm)
 	_wm.set_physics_process(false)
 	test_factor_follows_the_script()
@@ -53,12 +56,12 @@ func _expected(grunt: Enemy, wave: int) -> int:
 
 func test_factor_follows_the_script() -> void:
 	var script := _wm.wave_script
-	for wave in [1, 10, 30]:
+	for wave in [1, 10, 18]:
 		var want: float = script.get_structure_dmg_mult(wave) / script.get_dmg_mult(wave)
 		assert_true(is_equal_approx(StructureDamage.factor_for_wave(wave, get_tree()), want),
 			"Wave %d factor is the structure curve over the commander curve" % wave)
-	assert_true(StructureDamage.factor_for_wave(30, get_tree()) < 1.0, "Wave 30 units hit walls softer than the commander")
-	assert_true(is_equal_approx(StructureDamage.factor_for_wave(45, get_tree()), StructureDamage.factor_for_wave(30, get_tree())),
+	assert_true(StructureDamage.factor_for_wave(18, get_tree()) < 1.0, "Wave 18 units hit walls softer than the commander")
+	assert_true(is_equal_approx(StructureDamage.factor_for_wave(45, get_tree()), StructureDamage.factor_for_wave(18, get_tree())),
 		"Past the script the last wave's factor holds")
 
 
@@ -72,7 +75,7 @@ func test_fortress_takes_the_structure_hit() -> void:
 	var before := health.hp
 	fortress.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
 	assert_true(before - health.hp == _expected(grunt, 30),
-		"A wave 30 Grunt takes %d off the Fortress (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+		"A wave 18 Grunt takes %d off the Fortress (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
 	grunt.queue_free()
 	fortress.queue_free()
 
@@ -86,7 +89,7 @@ func test_tower_takes_the_structure_hit() -> void:
 	var before := health.hp
 	tower.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
 	assert_true(before - health.hp == _expected(grunt, 30),
-		"A wave 30 Grunt takes %d off a tower (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+		"A wave 18 Grunt takes %d off a tower (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
 	grunt.queue_free()
 	tower.queue_free()
 

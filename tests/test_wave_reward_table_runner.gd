@@ -5,6 +5,8 @@ extends Node
 ## - kill gold and boss gold formulas, floor_gold
 ## - enemy_died carries the float kill gold; WaveManager and XpTracker consume it
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
@@ -309,6 +311,7 @@ func test_popup_rounds_kill_gold() -> void:
 
 func _new_wave_manager(wave: int = 1) -> WaveManager:
 	var wm := WaveManager.new()
+	BossWaves.fix(wm)
 	wm.current_wave = wave
 	add_child(wm)
 	return wm
@@ -410,12 +413,12 @@ func test_clear_boss_gold_from_table() -> void:
 	var wm := _new_wave_manager(5)
 	EventBus.boss_defeated.emit()
 	await get_tree().process_frame
-	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(BossWaves.boss_gold(5)), "Paid boss gold comes from the table row")
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm._finish_wave_clear()
-	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "The clear does not pay it again")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(BossWaves.boss_gold(5)), "The clear does not pay it again")
 	_restore()
 	wm.free()
 	gold_mgr.free()

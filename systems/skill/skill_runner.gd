@@ -106,6 +106,7 @@ func _ready() -> void:
 	EventBus.skill_granted.connect(_on_skill_granted)
 	EventBus.skill_swapped.connect(_on_skill_swapped)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
+	EventBus.commander_died.connect(_put_out_skill_burns)
 
 
 func _exit_tree() -> void:
@@ -121,6 +122,8 @@ func _exit_tree() -> void:
 		EventBus.skill_swapped.disconnect(_on_skill_swapped)
 	if EventBus.skill_slots_changed.is_connected(_on_slots_changed):
 		EventBus.skill_slots_changed.disconnect(_on_slots_changed)
+	if EventBus.commander_died.is_connected(_put_out_skill_burns):
+		EventBus.commander_died.disconnect(_put_out_skill_burns)
 
 
 ## Start of a run: empty slots, no cooldowns.
@@ -483,7 +486,7 @@ func activate(slot: int) -> SkillData:
 	else:
 		_cooldowns[data.id] = total
 	_emit_cooldown(slot)
-	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
+	var mult := stat_block.get_dealt_mult(&"skill_damage") if stat_block != null else 1.0
 	mult *= SkillCollection.CONFIG.damage_mult(SkillCard.tier_of(held_card(data.id)), meta_level(data.id))
 	match data.id:
 		&"whirlwind":
@@ -761,6 +764,15 @@ func _refresh_charges() -> void:
 		return
 	_charges_shown = count
 	EventBus.skill_charges_changed.emit(StarChartRecorder.SKILL_ID, count, StarChartRecorder.MAX_STARS)
+
+
+## The commander died: the fires its skills left on enemies go out with the skills. A fire of its sword burns on.
+func _put_out_skill_burns() -> void:
+	var skills: Array[StringName] = []
+	skills.assign(SKILLS.map(func(data: SkillData) -> StringName: return data.id))
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		if enemy is Enemy:
+			(enemy as Enemy).stop_burn_of(skills)
 
 
 func _caster_can_act() -> bool:

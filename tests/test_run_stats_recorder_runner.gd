@@ -24,6 +24,12 @@ func _ready() -> void:
 	test_kills_spawns_and_culls()
 	test_casts_dodges_potions_repairs()
 	test_damage_dealt_by_source()
+	test_fortress_health_by_wave()
+	test_cards_offered_taken_and_held()
+	test_damage_by_card()
+	test_damage_taken_by_source()
+	test_long_run_fits_the_server()
+	test_bot_and_player_runs_have_the_same_fields()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -54,7 +60,7 @@ func test_counts_land_in_the_latest_wave() -> void:
 	EventBus.commander_died.emit()
 	assert_true(is_equal_approx(float(_row(1).get("xp_gained", 0.0)), 5.5), "XP before wave 2 starts belongs to wave 1")
 	assert_true(is_equal_approx(float(_row(2).get("xp_gained", 0.0)), 2.0), "XP after wave 2 starts belongs to wave 2")
-	assert_true(int(_row(2).get("deaths", 0)) == 1 and not _row(1).has("deaths"), "A fall counts in the latest wave")
+	assert_true(int(_row(2).get("deaths", 0)) == 1 and int(_row(1).get("deaths", -1)) == 0, "A fall counts in the latest wave")
 
 
 func test_gold_and_rerolls_follow_the_run() -> void:
@@ -175,3 +181,101 @@ func test_damage_dealt_by_source() -> void:
 	var row := _row(8)
 	assert_true(int(row.get("hero_damage", 0)) == 30 and int(row.get("tower_damage", 0)) == 20,
 		"Damage dealt splits between the commander and the towers, TRUE damage left out")
+
+
+func test_fortress_health_by_wave() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(1, false)
+	EventBus.fortress_hp_changed.emit(400, 1000, -600)
+	EventBus.fortress_hp_changed.emit(700, 1000, 300)
+	EventBus.wave_started.emit(2, false)
+	EventBus.fortress_hp_changed.emit(650, 1000, -50)
+	assert_true(int(_row(1)["fortress_hp_min"]) == 400 and int(_row(1)["fortress_hp_end"]) == 700 and int(_row(1)["fortress_max_hp"]) == 1000,
+		"A wave keeps the lowest and the last Fortress health")
+	assert_true(int(_row(2)["fortress_hp_min"]) == 650, "The next wave starts its own low point")
+
+
+func test_cards_offered_taken_and_held() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(1, false)
+	var state := _rs.skill_state
+	state.reset()
+	var offer := [{"id": &"sky_blade", "tier": 1}, {"id": &"vitality", "tier": 0}]
+	EventBus.reward_offered.emit(offer, 0)
+	EventBus.reward_offered.emit(offer, 0)
+	state.active[0] = &"sky_blade"
+	state.tiers[&"sky_blade"] = 1
+	EventBus.reward_picked.emit(&"sky_blade", &"ACTIVE", 1)
+	state.picks_used += 1
+	EventBus.reward_offered.emit([{"id": &"sky_blade", "tier": 0}, {"id": &"vitality", "tier": 0}], 0)
+	var totals := _recorder.get_card_totals()
+	assert_true(totals["cards_offered"] == {"sky_blade:B": 1, "vitality:C": 2, "sky_blade:C": 1},
+		"An offer counts once, however often the HUD asks for it, with the rank of each card")
+	assert_true(totals["cards_picked"] == {"sky_blade:B": 1}, "The card taken is counted with its rank")
+	assert_true(_row(1)["held"] == ["sky_blade:B"], "The wave keeps the cards in the slots")
+	state.reset()
+
+
+func test_damage_by_card() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(3, false)
+	EventBus.reward_offered.emit([{"id": &"firebomb", "tier": 1}], 0)
+	var hits := [
+		DamageInfo.new(30, Enums.DamageType.MAGIC, null, 0.0, Vector3.ZERO, true).caused_by(&"firebomb"),
+		DamageInfo.new(20, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.ZERO, true),
+		DamageInfo.new(90, Enums.DamageType.PHYSICAL, null),
+	]
+	for hit: DamageInfo in hits:
+		_recorder._on_unit_damaged(hit.amount, hit, 3)
+	EventBus.skill_cast.emit(&"firebomb", 0, 1, Vector3.ZERO, 1.0)
+	var totals := _recorder.get_card_totals()
+	assert_true(totals["damage_by"] == {"firebomb:B": 30, "sword": 20}, "The commander's damage splits by card and sword, the towers left out")
+	assert_true(totals["casts_by"] == {"firebomb:B": 1}, "Casts are counted by card")
+	var blade := DamageInfo.new(5, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.ZERO, true)
+	blade.is_weapon_effect = true
+	_recorder._on_unit_damaged(5, blade, 3)
+	var row := _row(3)
+	assert_true(int(row["skill_damage"]) == 30 and int(row["basic_attack_damage"]) == 25 and int(row["hero_damage"]) == 55,
+			"The wave splits the commander's damage between skills and the basic attack with its weapon effects")
+
+
+func test_damage_taken_by_source() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(4, false)
+	_recorder._on_structure_damaged(40, DamageInfo.new(40).caused_by(&"living_furnace"), &"fortress_taken")
+	_recorder._on_structure_damaged(250, DamageInfo.true_damage(250).caused_by(&"commander_fall"), &"fortress_taken")
+	_recorder._on_structure_damaged(7, DamageInfo.new(7), &"hero_taken")
+	assert_true(_row(4)["fortress_by"] == {"living_furnace": 40, "commander_fall": 250}, "Area hits and the price of a fall have a name in the wave")
+	assert_true(_row(4)["hero_by"] == {"other": 7}, "Only a hit nobody owns is other")
+	assert_true(_recorder.get_taken_by()["fortress_taken_by"] == {"living_furnace": 40, "commander_fall": 250}, "And over the run")
+
+
+func test_long_run_fits_the_server() -> void:
+	var rows: Array[Dictionary] = []
+	for wave in 900:
+		rows.append({"wave": wave, "gold_earned": 100.0, "held": ["sky_blade:B", "vitality:C", "firebomb:A"], "hero_by": {"grunt": 100, "archer": 50}})
+	var short := {"waves": rows.slice(0, 30)}
+	RunStatsRecorder._fit_for_server(short)
+	assert_true(short["waves"][0].has("held"), "A usual run keeps every detail")
+	var long := {"waves": rows}
+	RunStatsRecorder._fit_for_server(long)
+	assert_true(not long["waves"][0].has("held") and long["waves"][0].has("gold_earned"), "A very long one gives up the detail of its rows")
+	assert_true(rows[0].has("held"), "The recorder's own rows stay whole")
+
+
+func test_bot_and_player_runs_have_the_same_fields() -> void:
+	EventBus.run_started.emit()
+	EventBus.wave_started.emit(1, false)
+	EventBus.wave_cleared.emit(1)
+	_rs.run_seed = 77
+	var summary := _rs.build_summary(&"ABANDONED", _rs.get_run_result())
+	var player := _recorder.build_run(RunStatsRecorder.SOURCE_PLAYER, &"ABANDONED", summary)
+	var bot := _recorder.build_run(RunStatsRecorder.SOURCE_BOT, &"ABANDONED", summary)
+	assert_true(player.keys() == bot.keys() and player["source"] != bot["source"], "Only the source tells a bot run from a player run")
+	assert_true(player["seed"] == 77 and player["mode"] == String(_rs.mode.id) and (player["waves"] as Array).size() == 1, "The run carries the seed, the mode and the waves")
+	var quiet := _row(1)
+	assert_true(RunStatsRecorder.COUNTS.all(func(key: StringName) -> bool: return quiet.has(String(key)) and int(quiet[String(key)]) == 0),
+			"A wave where nothing happened carries every count as 0")
+	for key in ["version", "recorded_at", "result", "beginner", "waves_cleared", "fortress_taken_by", "hero_taken_by",
+			"run_seconds", "game_seconds", "cards_offered", "cards_picked", "damage_by", "casts_by"]:
+		assert_true(player.has(key), "The run has the field %s" % key)

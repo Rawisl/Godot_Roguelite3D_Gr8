@@ -19,6 +19,7 @@ extends Control
 ## The composition comes from EventBus.wave_preview_ready, sent for a wave before it starts; the
 ## deck keeps it until EventBus.wave_started names that wave. Units are counted down from their
 ## own wave label, so the Hazard Trial room's units never touch the deck.
+## On a campaign map (GameModeData.campaign_map) no wave is numbered: the draw has no title and a curse card no wave.
 
 ## Emitted when the draw of a wave is over (the dots reached the deck), for tests.
 signal draw_finished(wave_index: int)
@@ -96,6 +97,8 @@ var _count_label: Label
 var _list: PanelContainer
 var _rows: VBoxContainer
 var _show: Control
+## "Wave N" over the draw, null on a campaign map.
+var _show_title: Label
 var _show_cards: Array[FlipCard] = []
 var _show_wave := 0
 var _show_tween: Tween
@@ -412,7 +415,7 @@ func _list_entries() -> Array[Dictionary]:
 	for curse in curses:
 		entries.append({"kind": FlipCard.Kind.CURSE,
 				"title": tr("wave_card.curse.%s.name" % curse["id"]),
-				"number": UiFormat.tr_fmt(&"hud.wave_value", {"wave": curse["wave"]}),
+				"number": "" if _hides_wave() else UiFormat.tr_fmt(&"hud.wave_value", {"wave": curse["wave"]}),
 				"icon": _curse_icon(curse["id"])})
 	return entries.slice(0, max_list)
 
@@ -482,20 +485,12 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	var screen := get_viewport_rect().size
 	_show.position = Vector2.ZERO
 	_show.size = screen
-	var title := Label.new()
-	title.text = UiFormat.tr_fmt(&"hud.wave_value", {"wave": wave_index})
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_override(&"font", CARD_FONT)
-	title.add_theme_font_size_override(&"font_size", 22)
-	title.add_theme_color_override(&"font_color", title_color)
-	title.add_theme_color_override(&"font_outline_color", title_outline)
-	title.add_theme_constant_override(&"outline_size", 6)
-	_show.add_child(title)
 	var deck_rect := get_global_rect()
 	var left := deck_rect.position.x
-	title.size = Vector2(320, 28)
-	title.position = Vector2(left, deck_rect.end.y + 4.0)
-	var top := title.position.y + title.size.y + 4.0
+	var top := deck_rect.end.y + 4.0
+	_show_title = null if _hides_wave() else _add_title(wave_index, Vector2(left, top))
+	if _show_title != null:
+		top += _show_title.size.y + 4.0
 	var columns := draw_grid_columns(drawn.size(), left, screen.x)
 	var spots: Array[Vector2] = []
 	for i in drawn.size():
@@ -520,6 +515,25 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 			return
 		var waited := TimeManager.pausable_real_time - started
 		_add_draw_card(drawn[i], spots[i], maxf(flip_gap * i - waited, 0.0))
+
+
+func _hides_wave() -> bool:
+	return GameModeData.of_run(get_tree()).campaign_map
+
+
+func _add_title(wave_index: int, at: Vector2) -> Label:
+	var title := Label.new()
+	title.text = UiFormat.tr_fmt(&"hud.wave_value", {"wave": wave_index})
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_font_override(&"font", CARD_FONT)
+	title.add_theme_font_size_override(&"font_size", 22)
+	title.add_theme_color_override(&"font_color", title_color)
+	title.add_theme_color_override(&"font_outline_color", title_outline)
+	title.add_theme_constant_override(&"outline_size", 6)
+	_show.add_child(title)
+	title.size = Vector2(320, 28)
+	title.position = at
+	return title
 
 
 func _add_draw_card(entry: Dictionary, spot: Vector2, delay: float) -> FlipCard:
@@ -622,8 +636,8 @@ func _scatter() -> void:
 		tween.tween_property(dot, "position", target - Vector2.ONE * dot_radius, fly_time) \
 				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tween.tween_property(dot, "scale", Vector2.ONE * 0.5, fly_time)
-	var title := _show.get_child(0) as Control
-	tween.tween_property(title, "modulate:a", 0.0, 0.18)
+	if _show_title != null:
+		tween.tween_property(_show_title, "modulate:a", 0.0, 0.18)
 	_show_cards.clear()
 	_show_tween = tween
 	tween.chain().tween_callback(_finish_show.bind(true))
@@ -638,6 +652,7 @@ func _finish_show(landed: bool) -> void:
 	_show_tween = null
 	_show.queue_free()
 	_show = null
+	_show_title = null
 	_show_cards.clear()
 	_wait_for_landing = false
 	_refresh()
@@ -665,13 +680,13 @@ func _traits(id: StringName) -> String:
 	return ", ".join(names)
 
 
-## A boss card says how likely the boss leaves a sword, while one is still left to find.
-func _boss_note(id: StringName, wave_index: int) -> String:
-	var chance := GameModeData.of_run(get_tree()).sword_chance(wave_index) if _owned_weapons < weapons.size() else 0.0
-	if chance >= 1.0:
+## A boss card says that the boss leaves a sword, while one is still left to find.
+func _boss_note(id: StringName, wave: int) -> String:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	# The deck shows the boss still to be beaten.
+	var order := run.run_bosses_defeated + 1 if run != null else 1
+	if _owned_weapons < weapons.size() and GameModeData.of_run(get_tree()).leaves_sword(order, wave):
 		return tr("wave_card.boss_drop")
-	if chance > 0.0:
-		return UiFormat.tr_fmt(&"wave_card.boss_drop_chance", {"percent": roundi(chance * 100.0)})
 	return _traits(id)
 
 

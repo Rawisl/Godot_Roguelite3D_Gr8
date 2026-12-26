@@ -538,13 +538,12 @@ WAVE_FIELDS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult", "structure
 @dataclass(frozen=True)
 class WaveConfig:
     victory_wave: int
-    boss_wave_interval: int
     wave_max_enemy_types: int
     # Game seconds: the leaderboard counts real seconds and a wave may be played at the top speed.
     min_spawn_duration: float
 
 
-def config_number(name: str, kind: str):
+def config_number(name: str, kind: str, zero_ok: bool = False):
     path = ROOT / "autoload" / "game_config.gd"
     fields = parse_exports(path)
     if name not in fields or fields[name][0] != kind:
@@ -554,13 +553,13 @@ def config_number(name: str, kind: str):
     except ValueError as error:
         raise BalanceError(f"{path}: {name} must use a numeric literal") from error
     format_value(value, kind, f"{path}: {name}")
-    if value <= 0:
+    if value < 0 or (value == 0 and not zero_ok):
         raise BalanceError(f"{path}: {name} must be positive")
     return int(value) if kind == "int" else value
 
 
 def wave_config() -> WaveConfig:
-    limits = {name: config_number(name, "int") for name in ("victory_wave", "boss_wave_interval", "wave_max_enemy_types")}
+    limits = {name: config_number(name, "int") for name in ("victory_wave", "wave_max_enemy_types")}
     return WaveConfig(**limits, min_spawn_duration=config_number("lbd_min_seconds_per_wave", "float") * top_speed())
 
 
@@ -665,18 +664,15 @@ def boss_ids() -> set[str]:
 
 
 def validate_wave_entry(table: Table, row: dict, coords: dict, references: dict,
-                        enemies: set[str], config: WaveConfig, errors: list[str]) -> set[str]:
-    valid_fields: set[str] = set()
+                        enemies: set[str], config: WaveConfig, errors: list[str]) -> None:
     try:
         count = numeric_cell(table, row, coords, "count", "int")
         if count < 1:
             raise BalanceError(f"waves!{coords['count']}: count must be at least 1")
-        valid_fields.add("count")
     except BalanceError as error:
         errors.append(str(error))
     try:
         format_value(row["is_escort"], "bool", f"waves!{coords['is_escort']}")
-        valid_fields.add("is_escort")
     except BalanceError as error:
         errors.append(str(error))
     if row["enemy_id"] not in enemies:
@@ -693,38 +689,21 @@ def validate_wave_entry(table: Table, row: dict, coords: dict, references: dict,
         if column == "spawn_duration" and value < config.min_spawn_duration:
             minimum = format_number(config.min_spawn_duration)
             errors.append(f"waves!{coords[column]}: spawn_duration must be at least {minimum} seconds")
-    return valid_fields
-
-
-def validate_boss_entries(wave: int, entries: list, valid_fields: list[set[str]],
-                          bosses: set[str], errors: list[str]) -> None:
-    anchor = f"waves!{entries[0][1]['enemy_id']}"
-    boss_entries = [(row, coords, valid) for (row, coords), valid in zip(entries, valid_fields)
-                    if row["enemy_id"] in bosses]
-    if all("count" in valid for _, _, valid in boss_entries):
-        count = sum(row["count"] for row, _, _ in boss_entries)
-        if count != 1:
-            cell = f"waves!{boss_entries[0][1]['count']}" if boss_entries else anchor
-            errors.append(f"{cell}: boss wave {wave} must contain exactly one boss")
-    escort_entries = [(row, valid) for (row, _), valid in zip(entries, valid_fields)
-                      if row["enemy_id"] not in bosses]
-    escort_fields = {"count", "is_escort"}
-    has_escort = any(escort_fields <= valid and row["is_escort"] for row, valid in escort_entries)
-    if not has_escort and all(escort_fields <= valid for _, valid in escort_entries):
-        errors.append(f"{anchor}: boss wave {wave} must have an escort")
 
 
 def validate_wave_groups(table: Table, grouped: dict, enemies: set[str],
                          bosses: set[str], config: WaveConfig, errors: list[str]) -> None:
     for wave, entries in grouped.items():
         references: dict[str, float] = {}
-        valid_fields = [validate_wave_entry(table, row, coords, references, enemies | bosses, config, errors)
-                        for row, coords in entries]
+        for row, coords in entries:
+            validate_wave_entry(table, row, coords, references, enemies | bosses, config, errors)
         anchor = f"waves!{entries[0][1]['enemy_id']}"
         if len({row["enemy_id"] for row, _ in entries}) > config.wave_max_enemy_types:
             errors.append(f"{anchor}: wave {wave} has more than {config.wave_max_enemy_types} enemy types")
-        if wave % config.boss_wave_interval == 0:
-            validate_boss_entries(wave, entries, valid_fields, bosses, errors)
+        # Which waves bring a boss is drawn for each run (BossSchedule), so the sheet names none.
+        for row, coords in entries:
+            if row["enemy_id"] in bosses:
+                errors.append(f"waves!{coords['enemy_id']}: wave {wave} names the boss {row['enemy_id']}")
 
 
 def validate_reward_groups(table: Table, grouped: dict, errors: list[str]) -> None:

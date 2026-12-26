@@ -36,8 +36,9 @@ const SUPPLY_FLIGHT_TIME := 0.95
 const HEALTH_FOCUS := 2.0
 ## Real seconds between two answers to a try at the shut gate.
 const TRY_COOLDOWN := 2.0
-## Real seconds the card about the waiting buff stays before the boss weapon may take its place.
-const BUFF_READ := 5.0
+## Real seconds the waiting buff is lit after the first revive, once; then the lesson about falling is over. As long as
+## one turn of the light (BeginnerPointer.frame_time), so it never blinks.
+const BUFF_LIT := 2.0
 ## Real seconds the commander keeps the first sword it pulled out before the lesson about changing weapons starts.
 const WEAPON_REST := 4.0
 ## From this wave on the speed button always works.
@@ -931,6 +932,8 @@ func _process(_delta: float) -> void:
 		elif wave_manager.wave_state == Enums.WaveState.BOSS_COMBAT and trial.forced_entry_refusal() == &"":
 			trial.force_entry()
 	_watch_commander()
+	if overlay == BeginnerSteps.REVIVE_BUFF and TimeManager.pausable_real_time - _buff_told_at >= BUFF_LIT:
+		_set_overlay(BeginnerSteps.OFF)
 	# Once through the gate the arrow has done its work: the step still ends leave_distance out.
 	if leads_out() and stage.town() != null and not stage.town().in_town:
 		_went_out = true
@@ -1349,13 +1352,9 @@ func _on_reward_picked(_id: StringName, _kind: StringName, _level: int) -> void:
 #endregion
 
 
-## Nothing about a fall is left to say, or it was up long enough to be read.
+## Nothing about a fall is left to say.
 func _is_fall_told() -> bool:
-	if stage.commander().get(&"is_dead") or _pick_at != INF:
-		return false
-	if overlay == BeginnerSteps.REVIVE_BUFF:
-		return TimeManager.pausable_real_time - _buff_told_at >= BUFF_READ
-	return overlay == BeginnerSteps.OFF
+	return not stage.commander().get(&"is_dead") and _pick_at == INF and overlay == BeginnerSteps.OFF
 
 
 func _try_gate() -> void:
@@ -1994,7 +1993,7 @@ func _set_overlay(next: StringName) -> void:
 	if overlay == next:
 		return
 	if overlay == BeginnerSteps.REVIVE_BUFF and not _is_gone and practice.is_empty():
-		# The fall is over once its buff was read: learned only then.
+		# The fall is over once its buff was lit: learned only then.
 		mark_learned(BeginnerSteps.LESSON_FALL)
 	overlay = next
 	overlay_changed.emit(overlay)

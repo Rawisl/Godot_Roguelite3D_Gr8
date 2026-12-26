@@ -82,7 +82,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 6.0 (nhanh nhất)
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém quạt 170°. **Tinh anh:** húc được nửa đường thì gọi một bóng ma kỵ sĩ húc theo.
+- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém quạt 140°. **Tinh anh:** húc được nửa đường thì gọi một bóng ma kỵ sĩ húc theo.
 - _Thưởng:_ 8 vàng · 2 uy tín · 2 XP
 
 ### Sát thủ (`assassin`)
@@ -581,7 +581,7 @@ Luật chung:
 - **Độ bền:** mỗi cây rơi từ boss có **40 độ bền**. Mỗi quân (kể cả boss) do Chỉ huy kết liễu khi đang cầm cây đó trừ 1 độ bền; tháp kết liễu thì không trừ, trong Hazard Trial không hao. Hết độ bền thì tự về Kiếm thường, cây hỏng không cầm được tới khi sửa. **Sửa:** 1 Mithril được +10 độ bền, làm được lúc nào trong trận (trừ khi ở Hazard Trial), kể cả cây đang cầm. Kiếm thường không có độ bền.
 - Vũ khí và độ bền mất khi hết run (không lưu, không có trong Cửa hàng).
 - **Hiệu ứng** kích hoạt ở mọi đòn trúng có sát thương của kiếm và skill chủ động (kể cả từng tick Bom lửa). Sát thương do chính hiệu ứng gây ra (tia sét, tick thiêu đốt) không kích hoạt hiệu ứng lần nữa.
-- "Sát thương cơ bản" = sát thương kiếm của Chỉ huy (đã gồm cấp và Sắc bén), không gồm hệ số đòn thứ 3 của combo. Sát thương hiệu ứng tính là của Chỉ huy (ăn 125% XP, kết liễu bằng hiệu ứng vẫn được đủ vàng) và mang loại sát thương của đòn kích hoạt.
+- Các mức % tính trên **Tấn công** của Chỉ huy (đã gồm cấp và Sắc bén), không gồm hệ số đòn thứ 3 của combo. Sát thương hiệu ứng tính là của Chỉ huy (ăn 125% XP, kết liễu bằng hiệu ứng vẫn được đủ vàng) và mang loại sát thương của đòn kích hoạt.
 - Hiệu ứng có tác dụng lên boss (kể cả làm chậm). Kiếm Thường và Nộ Kiếm gây sát thương Vật lý; Hàn Sương Kiếm, Lôi Kiếm, Xích Tiêu Kiếm, Truy Phong Kiếm gây sát thương Phép (cả hiệu ứng của chúng).
 
 ---
@@ -609,7 +609,7 @@ Luật chung:
 
 - **Lore:** Không ai còn nhớ tên chủ nhân của Lôi Kiếm, chỉ biết đó là một anh hùng quả cảm. Cơn thịnh nộ của người vẫn còn tích tụ trong lưỡi kiếm, hóa thành những tia sét. Mỗi lần kiếm vung lên, cơn thịnh nộ của một ngàn cơn bão vung theo.
 - **Tên hiệu ứng:** Giật sét
-- **Mô tả hiệu ứng:** Đòn trúng phóng sét lan qua tối đa 3 kẻ địch (kể cả con đầu) đứng cách nhau trong 2 m, mỗi con nhận 20% sát thương cơ bản. Hồi 5 s.
+- **Mô tả hiệu ứng:** Đòn trúng phóng sét lan qua tối đa 3 kẻ địch (kể cả con đầu) đứng cách nhau trong 2 m, mỗi con nhận 20% Tấn công. Hồi 5 s.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
 - **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
@@ -619,7 +619,7 @@ Luật chung:
 
 - **Lore:** Anh hùng kiêu hãnh từng cầm thanh kiếm này đã chiến đấu tới hơi thở cuối cùng. Ngay cả khi người đã tắt thở, ngọn lửa của người vẫn chưa bao giờ tắt, và lưỡi kiếm tới giờ vẫn còn cháy đỏ mối nợ máu ngàn năm với lũ quỷ. Ai cầm thanh kiếm lên cũng thấy chiến ý trong mình bùng cháy.
 - **Tên hiệu ứng:** Thiêu đốt
-- **Mô tả hiệu ứng:** Đòn trúng thiêu đốt tổng 50% sát thương cơ bản, chia đều mỗi giây trong 5 s.
+- **Mô tả hiệu ứng:** Đòn trúng thiêu đốt tổng 50% Tấn công, chia đều mỗi giây trong 5 s.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
 - **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
@@ -757,15 +757,14 @@ Quy ước chung:
 ### Sắc bén (`sharpness`)
 
 - **Loại:** Bị động
-- **Mô tả:** Tăng sát thương kiếm và kỹ năng chủ động.
+- **Mô tả:** Tăng Tấn công, nên cả đánh thường lẫn kỹ năng đều mạnh hơn.
 - **Loại sát thương:** —
 - **Hồi chiêu:** —
 - **Điều kiện xuất hiện:** Luôn có trong thẻ thưởng khi còn ô bị động trống (hoặc đã có và chưa Lv3)
 
 | Chỉ số | Lv1 | Lv2 | Lv3 |
 | --- | --- | --- | --- |
-| Sát thương kiếm | +8% | +16% | +24% |
-| Sát thương skill chủ động | +8% | +16% | +24% |
+| Tấn công | +8% | +16% | +24% |
 
 - **Công thức ghép:** —
 

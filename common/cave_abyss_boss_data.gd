@@ -1,7 +1,7 @@
 class_name CaveAbyssBossData
 extends CaveGolemBossData
 
-## Chủ Vực, the cave's wave 30 boss (levels/cave/enemies/boss_abyss.gd): stalactites, the chain lash, the
+## Chủ Vực, the cave's last boss (levels/cave/enemies/boss_abyss.gd): stalactites, the chain lash, the
 ## maw, the rifts, the dive, the waves and the eclipse. Damage numbers are multiples of the boss's attack damage.
 ## Reaches measured from the body (sweeps, lash, maw, dive, the rifts' length, the ranges a move is picked
 ## in) are metres at size 1 and grow with the boss. What is laid over the field (rift_width, drop_*,

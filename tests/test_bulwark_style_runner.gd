@@ -128,7 +128,11 @@ func _done(nodes: Array) -> void:
 
 
 func test_style_by_wave() -> void:
-	var expected := {5: Bulwark.Style.MACE, 15: Bulwark.Style.SHIELD, 25: Bulwark.Style.BUTCHER}
+	var manager := WaveManager.new()
+	manager.fixed_bosses = {5: &"gatebreaker", 10: &"iron_wall", 15: &"butcher"}
+	add_child(manager)
+	manager.set_physics_process(false)
+	var expected := {5: Bulwark.Style.MACE, 10: Bulwark.Style.SHIELD, 15: Bulwark.Style.BUTCHER}
 	for wave: int in expected:
 		var boss := _make(-1, wave)
 		assert_true(boss.style == expected[wave], "Wave %d brings style %d" % [wave, expected[wave]])

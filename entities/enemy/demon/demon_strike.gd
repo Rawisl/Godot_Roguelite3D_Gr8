@@ -19,6 +19,7 @@ var push := 0.0
 ## Bodies it leaves alone: a blow that lasts adds those it has hit already.
 var spared: Array[Node3D] = []
 var _source: WeakRef
+var _unit_id: StringName
 ## True for the blow of a demon on the commander's side.
 var for_ally := false
 
@@ -27,6 +28,7 @@ func _init(unit: Enemy, p_amount: int) -> void:
 	amount = p_amount
 	damage_type = unit.data.damage_type
 	_source = weakref(unit)
+	_unit_id = unit.data.id
 	for_ally = BattleSide.is_ally(unit)
 	structure_factor = StructureDamage.factor_for_wave(unit.spawn_wave, unit.get_tree()) * StructureDamage.unit_factor(unit)
 	fortress_factor = structure_factor * unit.elite_fortress_factor
@@ -78,4 +80,4 @@ func _hit(factor: float, source: Variant = null, way: Vector3 = Vector3.ZERO, sh
 	var info := DamageInfo.new(maxi(1, roundi(amount * factor)), damage_type, source, shove, way.normalized())
 	info.is_area = true
 	info.is_dot = is_dot
-	return info
+	return info.caused_by(_unit_id)

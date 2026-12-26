@@ -16,13 +16,17 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var needs_campaign: bool = false
 ## What the menu says while it is locked.
 @export var locked_key: StringName = &"mode.locked"
+## One of the maps of the campaign. Its waves are not numbered for the player: the HUD shows how far the map has come
+## and the end of the run leaves out the waves and the best wave.
+@export var campaign_map: bool = false
 ## The guided first waves can be played in this mode.
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.
 @export var ends_at_victory: bool = false
-## The bosses of the ordinary boss waves, shuffled by the run's seed: every one comes before any comes again.
-## Empty takes them from the WaveScript.
-@export var boss_pool: Array[StringName] = []
+## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
+@export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
+## The boss of the victory wave; empty takes one of the pool that has not come.
+@export var final_boss: StringName = &"night_blade"
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
 
@@ -45,11 +49,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_mithril_drop: int = -1
 
 @export_group("Swords")
-## Chance of a boss to leave a sword the run does not own yet. The boss of the victory wave leaves none.
-@export_range(0.0, 1.0) var sword_drop_chance: float = 0.5
-## Above 0 the whole mode gives one sword, for certain, this many waves before the victory wave: its boss leaves it,
-## or it falls from the sky once a wave without one is cleared. 0 leaves swords to the chance above.
-@export_range(0, 29) var single_sword_waves_left: int = 0
+## Every boss the run beats from this one on, 1 for the first, leaves a sword the run does not have yet, until it has
+## them all. Which sword it is stays a draw (WeaponDrop.pick).
+@export_range(1, 9) var first_sword_boss: int = 2
 ## Swords last for ever: they do not wear, so nothing has to be mended.
 @export var swords_never_wear: bool = false
 
@@ -64,11 +66,13 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var grunt_speed_mult: float = 1.0
 ## Fastest any other unit walks, as a share of the Grunt's speed in this mode; 0 sets no limit.
 @export var speed_cap_over_grunt: float = 0.0
+## Units left of a flag that call the next wave early; below 0 keeps GameConfig.cycle_call_left.
+@export var cycle_call_left: int = -1
 ## Every unit comes out elite. A boss only wears the purple column: its HP and size are below.
 @export var all_elite: bool = false
 ## HP and size of the bosses, the hidden one included.
 @export var boss_hp_mult: float = 1.0
-## The mode's own HP factor of each boss in order, in place of GameConfig.boss_hp_scale, before
+## The mode's own HP factor of a boss by the wave it comes on, in place of GameConfig.boss_hp_scale, before
 ## boss_hp_mult. Empty keeps the campaign's.
 @export var boss_hp_scale: Array[float] = []
 @export var boss_size: float = 1.0
@@ -117,23 +121,10 @@ func boss_chests(wave: int) -> int:
 	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
 
 
-## Chance of the boss of this wave to leave a sword.
-func sword_chance(wave: int) -> float:
-	if wave <= 0 or wave % GameConfig.boss_wave_interval != 0:
-		return 0.0
-	if single_sword_waves_left > 0:
-		return 1.0 if wave == _single_sword_wave() else 0.0
-	return 0.0 if wave == GameConfig.victory_wave else sword_drop_chance
-
-
-## The wave after which the mode's one sword falls from the sky, 0 when a boss leaves it or there is none.
-func sky_sword_wave() -> int:
-	var wave := _single_sword_wave()
-	return wave if wave % GameConfig.boss_wave_interval != 0 else 0
-
-
-func _single_sword_wave() -> int:
-	return maxi(1, GameConfig.victory_wave - single_sword_waves_left) if single_sword_waves_left > 0 else 0
+## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first. The bosses of the victory wave,
+## the last one and the hidden one after it, leave none.
+func leaves_sword(order: int, wave: int) -> bool:
+	return order >= first_sword_boss and wave != GameConfig.victory_wave
 
 
 ## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip

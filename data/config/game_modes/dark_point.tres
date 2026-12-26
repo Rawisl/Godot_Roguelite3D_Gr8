@@ -6,11 +6,15 @@
 script = ExtResource("1_script")
 id = &"dark_point"
 name_key = &"mode.dark_point"
+campaign_map = true
 needs_campaign = true
 locked_key = &"mode.dark_point_locked"
 ends_at_victory = true
+final_boss = &""
 boss_pool = Array[StringName]([&"black_dragon", &"brood_queen", &"abyss_duelist", &"shadow_dragon", &"sacrifice_hierophant", &"chained_dragon"])
 has_hazard_trial = false
 lane_clusters = Array[PackedStringArray]([PackedStringArray("Lane1", "Lane2"), PackedStringArray("Lane2", "Lane3"), PackedStringArray("Lane3", "Lane4"), PackedStringArray("Lane4", "Lane1")])
-lane_block_waves = 5
+lane_block_waves = 3
 single_lane_chance = 0.4
+cycle_call_left = 3
+boss_hp_scale = Array[float]([0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.531, 0.531, 0.5246, 0.544, 0.5829, 0.6347, 0.6606, 0.6347, 1.0038, 0.803, 0.8095, 1.0362, 1.4766, 1.8133])

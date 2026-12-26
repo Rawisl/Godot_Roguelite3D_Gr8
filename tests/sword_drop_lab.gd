@@ -1,16 +1,14 @@
 extends "res://tests/cheat_main.gd"
-## Sword drop lab. Run with F6: the campaign's real map and HUD, with a panel that plays the two ways a sword comes to
+## Sword drop lab. Run with F6: the campaign's real map and HUD, with a panel that plays how a sword comes to
 ## the commander as often as wanted. B calls a boss with little HP next to the commander: cut it down and it leaves
-## the chosen sword. T lets the sword fall from the sky, as in a break after a wave without a boss. Then walk up to
-## the sword to pull it out. 1-5 choose the sword, N slows everything down, H hides the panel. Each try starts over:
+## the chosen sword. Then walk up to the sword to pull it out. 1-5 choose the sword, N slows everything down, H hides the panel. Each try starts over:
 ## the swords pulled out before are taken away. Nothing is saved (cheat_main.gd).
 
 const SWORDS: Array[StringName] = [&"burn", &"frost", &"chain_lightning", &"rampage", &"swift"]
 const BOSSES: Array[String] = ["res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn"]
 const SWORD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
-## The wave of the campaign whose boss leaves the sword, and one without a boss.
-const BOSS_WAVE := 25
-const SKY_WAVE := 24
+## The wave whose boss leaves the sword.
+const BOSS_WAVE := 13
 const BOSS_HP_LEFT := 0.03
 const SLOW := 0.35
 
@@ -28,7 +26,6 @@ func _ready() -> void:
 	for i in _swords.get_child_count():
 		(_swords.get_child(i) as Button).pressed.connect(choose_sword.bind(i))
 	(%LabBoss as Button).pressed.connect(call_boss)
-	(%LabSky as Button).pressed.connect(drop_from_sky)
 	(%LabSlow as Button).toggled.connect(slow_down)
 	for button in _panel.find_children("*", "BaseButton", true, false):
 		(button as Control).focus_mode = Control.FOCUS_NONE
@@ -66,8 +63,6 @@ func _input(event: InputEvent) -> void:
 		match key.physical_keycode:
 			KEY_B:
 				call_boss()
-			KEY_T:
-				drop_from_sky()
 			KEY_N:
 				(%LabSlow as Button).button_pressed = not _slow
 			KEY_H:
@@ -90,9 +85,10 @@ func slow_down(on: bool) -> void:
 
 ## A boss with little HP left next to the commander, on the wave whose boss leaves a sword.
 func call_boss() -> Enemy:
+	var waves := _waves()
+	waves.fixed_bosses = {BOSS_WAVE: &"gatebreaker", GameConfig.victory_wave: &"night_blade"}
 	if not _start_over(BOSS_WAVE):
 		return null
-	var waves := _waves()
 	waves.start_guided_wave()
 	waves._clear_spawn_queue()
 	waves._boss_pending_wave = 0
@@ -102,11 +98,6 @@ func call_boss() -> Enemy:
 	waves._boss_instance = boss
 	boss.health.take_damage(DamageInfo.true_damage(int(boss.health.max_hp * (1.0 - BOSS_HP_LEFT))))
 	return boss
-
-
-func drop_from_sky() -> void:
-	if _start_over(SKY_WAVE):
-		_run_state()._drop_sword(SKY_WAVE, true)
 
 
 ## The break before the wave, with no sword but the plain one, and a seed that gives the chosen one next.
@@ -126,6 +117,7 @@ func _start_over(wave: int) -> bool:
 	if not _cheats.jump_to_wave(wave):
 		return false
 	run.boss_weapon_by_wave.clear()
+	run.run_bosses_defeated = run.mode.first_sword_boss - 1
 	run.dropped_weapons.clear()
 	run.clear_weapon_swap_cooldown()
 	run._set_equipped(RunState.BASE_WEAPON)

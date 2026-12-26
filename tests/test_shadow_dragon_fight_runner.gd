@@ -380,7 +380,7 @@ func test_death() -> void:
 	var boss := await _meet(8.0)
 	boss._add_copy(at(31.0, HOME_DEG - 14.0))
 	await wait(0.8)
-	var hp: int = commander.health.hp
+	var hits := count_hits()
 	var body := boss._body
 	boss.kill_as_commander()
 	await wait(boss.FALL_TIME)
@@ -390,7 +390,7 @@ func test_death() -> void:
 	assert_true(body._gone > 0.35 and body._gone < 1.0, "it comes apart")
 	assert_true(await until(func() -> bool: return not is_instance_valid(boss), 4.0), "and is gone")
 	await wait(1.5)
-	assert_true(commander.health.hp == hp and left("ShadowStain").is_empty() and left("UmbraSmoke").is_empty(), "nothing of it stays, nobody was hurt")
+	assert_true(hits.is_empty() and left("ShadowStain").is_empty() and left("UmbraSmoke").is_empty(), "nothing of it stays, nobody was hurt")
 	await clean()
 
 

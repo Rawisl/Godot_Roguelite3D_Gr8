@@ -147,16 +147,16 @@ func test_character_stats() -> void:
 	assert_true(is_equal_approx(stats.dodge_distance, 4.0), "dodge_distance == 4.0 m")
 	assert_true(is_equal_approx(stats.dodge_iframe, 0.3), "dodge_iframe == 0.3 s")
 	assert_true(is_equal_approx(stats.dodge_cooldown, 1.5), "dodge_cooldown == 1.5 s")
-	assert_true(stats.sword_damage == 20, "sword_damage == 20")
+	assert_true(stats.attack == 20, "attack == 20")
 	assert_true(stats.sword_damage_type == Enums.DamageType.PHYSICAL, "sword_damage_type == SLASH")
 	assert_true(is_equal_approx(stats.sword_range, 2.2), "sword_range == 2.2 m")
 	assert_true(is_equal_approx(stats.sword_arc_deg, 90.0), "sword_arc_deg == 90.0 deg, as wide as hit 3")
 	assert_true(stats.sword_max_targets == 3, "sword_max_targets == 3")
 	assert_true(is_equal_approx(stats.attack_interval, 0.39), "attack_interval == 0.39 s")
-	assert_true(is_equal_approx(stats.combo_hit3_mult, 1.5), "combo_hit3_mult == 1.5")
+	assert_true(stats.attack_pct_hit1 == 100.0 and stats.attack_pct_hit2 == 100.0 and stats.attack_pct_hit3 == 150.0, "the basic attack deals 100, 100 and 150% of the Attack")
 	assert_true(is_equal_approx(stats.combo_hit3_range_mult, 1.2), "combo_hit3_range_mult == 1.2")
 	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "sword poise == 1, 1, 2 (hit 3 no longer pushes)")
-	assert_true(is_equal_approx(stats.combo_window, 0.75), "combo_window == 0.75 s")
+	assert_true(is_equal_approx(stats.combo_window, 1.5), "combo_window == 1.5 s")
 	assert_true(is_equal_approx(stats.input_buffer_time, 0.15), "input_buffer_time == 0.15 s")
 
 
@@ -262,8 +262,8 @@ func test_combo_and_cleave() -> void:
 		return
 
 	# Test combo damage calculation
-	var dmg_hit1: int = stats.sword_damage
-	var dmg_hit3: int = roundi(float(stats.sword_damage) * stats.combo_hit3_mult)
+	var dmg_hit1: int = roundi(stats.attack * stats.attack_pct_hit1 / 100.0)
+	var dmg_hit3: int = roundi(stats.attack * stats.attack_pct_hit3 / 100.0)
 	assert_true(dmg_hit1 == 20, "Hit 1 damage == 20")
 	assert_true(dmg_hit3 == 30, "Hit 3 damage == 30 (1.5x multiplier)")
 
@@ -299,7 +299,7 @@ func test_combo_and_cleave() -> void:
 	commander.call("_end_attack")
 	assert_true(commander.get("is_attacking") == false, "Combo Hit 1 ends is_attacking = false")
 	assert_true(commander.get("current_combo_hit") == 2, "Combo step advances to Hit 2 after Hit 1 completion")
-	assert_true(is_equal_approx(commander.get("_combo_reset_timer"), stats.combo_window), "Combo timer initialized to combo_window (0.75s)")
+	assert_true(is_equal_approx(commander.get("_combo_reset_timer"), stats.combo_window), "Combo timer initialized to combo_window (1.5s)")
 
 	commander.call("_start_attack", commander.get("current_combo_hit"))
 	commander.call("_end_attack")

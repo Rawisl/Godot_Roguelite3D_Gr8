@@ -4,7 +4,7 @@ extends Node3D
 ## with a damage-over-time hit from the caster, so the kill counts for the commander's XP. On the high
 ## tier each of those ticks also sets the enemy on fire (Enemy.apply_burn): burn_damage spread over
 ## burn_duration seconds, on top of the zone's own damage, so it keeps burning after it walks out.
-## Frees itself after the last tick. The flames are drawn by the VFX, not by this node.
+## Frees itself after the last tick, or at once when the commander dies. The flames are drawn by the VFX, not by this node.
 
 const TICK_SECONDS := 1.0
 
@@ -39,12 +39,18 @@ func setup(p_caster: Node3D, data: SkillData, level: int, p_mult: float, high_ti
 	damage_type = data.damage_type
 
 
+func _ready() -> void:
+	EventBus.commander_died.connect(queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	_clock += delta
 	while _clock >= TICK_SECONDS and ticks_done < tick_count:
 		_clock -= TICK_SECONDS
@@ -73,4 +79,4 @@ func _burn() -> void:
 				true, &"firebomb"))
 		if burn_total > 0.0 and burn_duration > 0.0 and enemy.has_method(&"apply_burn"):
 			var fire := DamageInfo.skill_hit(burn_total, damage_mult, damage_type, source, direction, true)
-			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult, true)
+			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult, true, false, &"firebomb")

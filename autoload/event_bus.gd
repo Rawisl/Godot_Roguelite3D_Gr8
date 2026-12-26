@@ -19,7 +19,7 @@ signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COM
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
-signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the wave 30 victory screen, shown before the hidden boss (not the win)
+signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the last wave's victory screen, shown before the hidden boss (not the win)
 signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
 signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
 signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows
@@ -80,7 +80,7 @@ signal prestige_pending_changed(value: int)
 signal boss_chests_dropped(position: Vector3, chest_id: StringName, count: int)  # WaveManager -> ChestDropManager
 signal boss_reward_paid(wave_index: int)  # WaveManager -> BossWheelService: the boss of this wave fell and the run goes on; its gold, Mithril and chests are out
 signal boss_wheel_opened(cards: Array[StringName], result: Dictionary)  # BossWheelService -> HUD: turn the wheel of these skill cards to result.card (BossWheel.award); the game is frozen
-signal boss_wheel_closed  # HUD -> BossWheelService: the wheel is off the screen, the game may go on
+signal boss_wheel_closed(slot: int)  # HUD -> BossWheelService: the wheel is off the screen, the game may go on; slot = the active slot the won skill goes into, -1 for none
 signal chest_collected(chest_id: StringName, run_total: int)  # RunState -> HUD: one more chest in the run
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED
@@ -183,7 +183,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
-signal sword_dropped(weapon_id: StringName, from_sky: bool)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell or fallen from the sky
+signal sword_dropped(weapon_id: StringName)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell
 signal sword_landed(weapon_id: StringName, position: Vector3)  # SwordDropManager -> HUD: it stands in the ground, to be pulled out by walking up to it
 signal sword_drawn(weapon_id: StringName)  # SwordDropManager -> HUD: the commander has pulled it out and the scene of it is over
 signal weapons_lent(owned: Array[StringName])  # RunState -> HUD: the training room's weapons, without a gain

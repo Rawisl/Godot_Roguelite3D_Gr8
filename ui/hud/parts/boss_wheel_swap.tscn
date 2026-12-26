@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_swap.gd" id="1_swap"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/boss_wheel_choice.tscn" id="2_choice"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="3_font"]
+
+[node name="BossWheelSwap" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_swap")
+name_font = ExtResource("3_font")
+
+[node name="Title" type="Label" parent="." groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -290.0
+offset_bottom = -215.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.8824, 0.5882, 1)
+theme_override_colors/font_outline_color = Color(0.0549, 0.0353, 0.0235, 1)
+theme_override_constants/outline_size = 12
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 50
+text = "wheel.swap"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Choices" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -150.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 70
+alignment = 1
+
+[node name="Choice1" parent="Choices" instance=ExtResource("2_choice")]
+layout_mode = 2
+
+[node name="Choice2" parent="Choices" instance=ExtResource("2_choice")]
+layout_mode = 2
+
+[node name="Choice3" parent="Choices" instance=ExtResource("2_choice")]
+layout_mode = 2
+
+[node name="Names" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Close" type="Button" parent="." groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 92)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = 218.0
+offset_right = 150.0
+offset_bottom = 310.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ChestPlainGold"
+text = "dialog.close"

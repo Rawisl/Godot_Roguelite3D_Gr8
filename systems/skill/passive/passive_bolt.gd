@@ -2,7 +2,7 @@ class_name PassiveBolt
 extends Node3D
 ## A shot of a passive card: flies from where it was sent along dir, or after a target when it has one,
 ## and hits each enemy it touches once, up to `hits` enemies, then is gone. Ticks on game time.
-## The hit is a copy of `info` per enemy.
+## The hit is a copy of `info` per enemy. The commander's death takes it away.
 
 ## Height above the ground the shot flies at.
 const FLY_HEIGHT := 1.0
@@ -46,6 +46,10 @@ static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Ve
 	return bolt
 
 
+func _ready() -> void:
+	EventBus.commander_died.connect(queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
@@ -71,7 +75,7 @@ func tick(delta: float) -> void:
 		if _hit.has(key):
 			continue
 		_hit[key] = true
-		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir)
+		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir).caused_by(info.cause)
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
 		enemy.call(&"take_damage", each)

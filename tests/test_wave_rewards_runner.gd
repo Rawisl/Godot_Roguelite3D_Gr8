@@ -7,6 +7,8 @@ extends Node
 ## - Kill gold paid the frame the unit dies, through gold_carry (group 3B)
 ## - Boss gold paid when the boss dies, in full whoever killed it (group 3C)
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
@@ -140,7 +142,9 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 
 	# 2. Grunt killed with hit_by_commander (base XP 1)
 	EventBus.enemy_died.emit(&"grunt", 1, 4, xp_tracker.get_kill_xp(&"grunt", true), 0, Vector3.ZERO, &"HERO", true, false)
-	assert_true(is_equal_approx(xp_tracker.xp, tow + cmd), "Commander Grunt kill adds %.2f XP" % cmd)
+	# The second kill can reach level 1, which takes its XP out of the bar.
+	var spent: float = xp_tracker.stats.get_xp_to_level(1) if xp_tracker.commander_level > 0 else 0.0
+	assert_true(is_equal_approx(xp_tracker.xp + spent, tow + cmd), "Commander Grunt kill adds %.2f XP" % cmd)
 	assert_true(is_equal_approx(xp_tracker.total_xp_from_commander, cmd), "total_xp_from_commander recorded %.2f" % cmd)
 
 	# 3. Archer killed by tower only (base XP 2)
@@ -243,6 +247,7 @@ func test_commander_kill_gold_in_wave_total() -> void:
 	add_child(gold_mgr)
 	gold_mgr.reset()
 	var wave_manager := WaveManager.new()
+	BossWaves.fix(wave_manager)
 	add_child(wave_manager)
 	EventBus.next_wave_requested.emit()
 	assert_true(wave_manager.current_wave == 1, "WaveManager is on wave 1")
@@ -291,6 +296,7 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	gold_mgr.reset()
 	var start := gold_mgr.gold
 	var wave_manager := WaveManager.new()
+	BossWaves.fix(wave_manager)
 	wave_manager.current_wave = wave
 	add_child(wave_manager)
 
@@ -304,7 +310,7 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	# The boss reward settles at the end of the frame.
 	await get_tree().process_frame
 	assert_true(wave_manager._boss_defeated_this_wave, "Boss death marks the boss as defeated this wave")
-	var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
+	var expected_boss := WaveRewardTable.floor_gold(BossWaves.boss_gold(wave))
 	assert_true(gold_mgr.gold - start == expected_boss, "A tower-killed boss pays the full boss gold at once")
 
 	_end_wave(wave_manager)
@@ -323,6 +329,7 @@ func test_wave_clear_and_wallet_crediting(speed: int) -> void:
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
+	BossWaves.fix(wave_manager)
 	add_child(wave_manager)
 
 	var cleared: Array[int] = []
@@ -358,6 +365,7 @@ func test_boss_gold_only_on_boss_defeated() -> void:
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
+	BossWaves.fix(wave_manager)
 	wave_manager.current_wave = 5 # wave 5 is boss wave interval
 	add_child(wave_manager)
 
@@ -368,12 +376,13 @@ func test_boss_gold_only_on_boss_defeated() -> void:
 
 	# 2. boss_defeated pays the boss gold at once; the clear adds nothing.
 	var wave_manager_boss := WaveManager.new()
+	BossWaves.fix(wave_manager_boss)
 	wave_manager_boss.current_wave = 5
 	add_child(wave_manager_boss)
 
 	EventBus.boss_defeated.emit()
 	await get_tree().process_frame
-	var expected_boss_gold := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
+	var expected_boss_gold := WaveRewardTable.floor_gold(BossWaves.boss_gold(5))
 	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "boss_defeated pays the scaled boss gold at once")
 	_end_wave(wave_manager_boss)
 	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "The clear pays the boss only once")
@@ -390,6 +399,7 @@ func test_loss_cancels_wave_gold_and_bonus() -> void:
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
+	BossWaves.fix(wave_manager)
 	add_child(wave_manager)
 
 	EventBus.next_wave_requested.emit()
@@ -432,6 +442,7 @@ func test_game_time_under_fast_forward() -> void:
 	# 1. Simulate encounter cleared at x1 speed
 	TimeManager.set_time_scale(1)
 	var wm_x1 := WaveManager.new()
+	BossWaves.fix(wm_x1)
 	wm_x1.wave_state = Enums.WaveState.COMBAT
 	wm_x1.set("_first_enemy_spawned", true)
 	for i in 150:
@@ -442,6 +453,7 @@ func test_game_time_under_fast_forward() -> void:
 	# 2. Simulate same encounter cleared at x3 speed (fast-forward finishes in 1/3 the wall clock time)
 	TimeManager.set_time_scale(3)
 	var wm_x3 := WaveManager.new()
+	BossWaves.fix(wm_x3)
 	wm_x3.wave_state = Enums.WaveState.COMBAT
 	wm_x3.set("_first_enemy_spawned", true)
 	for i in 50:

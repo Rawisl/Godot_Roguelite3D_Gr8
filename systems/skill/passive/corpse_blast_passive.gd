@@ -48,6 +48,10 @@ func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
 		look.corpse_gather(target.global_position, GATHER_TIME)
 
 
+func on_commander_died() -> void:
+	_gathering.clear()
+
+
 func on_removed() -> void:
 	_gathering.clear()
 	var look := fx()

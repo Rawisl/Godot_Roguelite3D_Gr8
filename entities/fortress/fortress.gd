@@ -100,7 +100,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var final_amount := compute_damage(amount, info.is_true, stats.armor_pct)
 	if final_amount <= 0:
 		return
-	var final_info := DamageInfo.new(final_amount, info.damage_type, info.source, info.knockback_force, info.hit_direction)
+	var final_info := DamageInfo.new(final_amount, info.damage_type, info.source, info.knockback_force, info.hit_direction).caused_by(info.cause)
 	var taken := health.take_damage(final_info)
 	if taken <= 0:
 		return
@@ -115,7 +115,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 func apply_death_penalty(pct: float) -> int:
 	if _destroyed or pct <= 0.0:
 		return 0
-	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)))
+	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)).caused_by(&"commander_fall"))
 
 
 ## True while the commander is down or inside the town, so nobody is out defending the walls.

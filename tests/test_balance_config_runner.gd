@@ -1,5 +1,8 @@
 extends Node
 
+## Softening of unit damage on the commander from wave 10 on (late_damage_commander in balance.xlsx); the endless formula has none.
+const LATE_DAMAGE := 0.9
+
 var passes: int = 0
 var fails: int = 0
 var _boss_resources: Dictionary[StringName, BossData] = {}
@@ -58,8 +61,7 @@ func test_waves(waves: WaveScript) -> void:
 				escorts += entry.count
 		assert_true(not entries.is_empty() and types.size() <= GameConfig.wave_max_enemy_types, "Wave %d respects enemy type limit" % wave)
 		assert_true(waves.get_spawn_duration(wave) >= GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX, "Wave %d meets minimum duration" % wave)
-		if wave % GameConfig.boss_wave_interval == 0:
-			assert_true(bosses == 1 and escorts >= 1, "Wave %d has one boss and escorts" % wave)
+		assert_true(bosses == 0 and escorts == 0, "Wave %d names no boss: the run draws them" % wave)
 	for wave in [-1, 0, GameConfig.victory_wave + 1]:
 		assert_true(waves.get_wave(wave).is_empty(), "Wave %d entries fall back to empty" % wave)
 		assert_true(waves.get_spawn_duration(wave) == GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX
@@ -104,9 +106,10 @@ func test_scale_continuity(waves: WaveScript) -> void:
 	if scale == null:
 		return
 	var last_wave := GameConfig.victory_wave
-	assert_true(is_equal_approx(waves.get_hp_mult(last_wave), scale.get_hp_mult(last_wave))
-		and is_equal_approx(waves.get_dmg_mult(last_wave), scale.get_dmg_mult(last_wave))
-		and is_equal_approx(waves.get_speed_mult(last_wave), scale.get_speed_mult(last_wave)),
+	var at := last_wave + scale.endless_wave_offset
+	assert_true(is_equal_approx(waves.get_hp_mult(last_wave), scale.get_hp_mult(at))
+		and is_equal_approx(waves.get_dmg_mult(last_wave), scale.get_dmg_mult(at) * LATE_DAMAGE)
+		and is_equal_approx(waves.get_speed_mult(last_wave), scale.get_speed_mult(at)),
 		"Scripted coefficients meet the endless formula at the boundary")
 	# TODO(Ender-Via): After scripted spawning lands, test the WaveManager boundary with the default and an earlier victory wave. Use distinct scripted and endless multipliers so the test detects which source gameplay uses.
 

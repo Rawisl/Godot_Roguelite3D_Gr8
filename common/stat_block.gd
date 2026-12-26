@@ -91,6 +91,12 @@ func get_mul_total(stat_key: StringName) -> float:
 	return _sum(_mul, stat_key)
 
 
+## Dealt multiplier of a kind of hit: 1 + the bonuses to the Attack + those to that kind alone
+## (basic_attack_damage or skill_damage). Bonuses add up, they never multiply each other.
+func get_dealt_mult(kind: StringName) -> float:
+	return 1.0 + get_mul_total(&"attack") + get_mul_total(kind)
+
+
 ## Effective max HP, rounded down.
 func get_max_hp() -> int:
 	return floori(get_value(&"commander_max_hp"))

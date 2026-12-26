@@ -11,12 +11,12 @@ const Cutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
 const SkillSfx := preload("res://audio/skill_sfx.gd")
 ## Name, scene, wave and break.
 const BOSSES := [
-	["Pha Thanh", BULWARK, 5, &"gatebreaker"],
-	["Bach Cot", CENTIPEDE, 10, &"white_bone"],
-	["Thiet Bich", BULWARK, 15, &"iron_wall"],
-	["Doc Vi", CENTIPEDE, 20, &"stinger"],
-	["Do Te", BULWARK, 25, &"butcher"],
-	["Da Dao", CENTIPEDE, 30, &"night_blade"],
+	["Pha Thanh", BULWARK, 3, &"gatebreaker"],
+	["Bach Cot", CENTIPEDE, 6, &"white_bone"],
+	["Thiet Bich", BULWARK, 9, &"iron_wall"],
+	["Doc Vi", CENTIPEDE, 12, &"stinger"],
+	["Do Te", BULWARK, 15, &"butcher"],
+	["Da Dao", CENTIPEDE, 18, &"night_blade"],
 ]
 
 var passes := 0
@@ -38,6 +38,12 @@ func _ready() -> void:
 	add_child((load("res://entities/projectile/projectile_pool.tscn") as PackedScene).instantiate())
 	_hero = COMMANDER.instantiate() as CharacterBody3D
 	add_child(_hero)
+	# A run draws its bosses; this one has each of them, on the wave above.
+	var manager := WaveManager.new()
+	for entry: Array in BOSSES:
+		manager.fixed_bosses[entry[2]] = entry[3]
+	manager.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(manager)
 	test_sounds()
 	await test_breaks()
 	await test_staged()

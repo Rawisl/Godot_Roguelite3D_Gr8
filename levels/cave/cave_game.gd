@@ -74,7 +74,7 @@ static func dress_run(main: Node) -> void:
 static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_script = WAVES
 	waves.wave_table = TABLE
-	# The cave is past the Necromancer's story: wave 30 is the win.
+	# The cave is past the Necromancer's story: the last wave is the win.
 	waves.hidden_boss_id = &""
 	var scenes := waves.enemy_scenes.duplicate()
 	scenes.merge(UNITS, true)

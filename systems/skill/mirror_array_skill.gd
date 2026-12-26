@@ -8,7 +8,7 @@ extends TimedSkill
 ## cross it, so up to PASS_COUNT hits. Then the mirrors shatter from the last one to the first, SHATTER_GAP seconds apart; each blast is
 ## radius metres round its mirror and an enemy takes at most one of the five. The places are fixed at the cast
 ## (the cursor spot and aim then), so the commander walks on. The array is left on the field: it plays on
-## when the commander dies or enters Commander mode. The cooldown counts from the cast. Nothing is stunned,
+## when the commander enters Commander mode. The cooldown counts from the cast. Nothing is stunned,
 ## slowed or moved. Its moments for the sound are "bounce" (the beam reaches a mirror) and "shatter". A single
 ## tier skill.
 

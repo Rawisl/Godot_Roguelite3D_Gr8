@@ -3,7 +3,6 @@ extends EnemySkillData
 
 ## A straight charge, a turn, then a fan slash; an elite brings a phantom.
 
-@export var min_range: float = 0.0
 @export var aim_time: float = 0.0
 @export var charge_length: float = 0.0
 @export var charge_width: float = 0.0

@@ -17,11 +17,11 @@ effect_id = &"slow"
 params = Dictionary[StringName, float]({
 &"frost_slow_pct": 0.2,
 &"frost_duration": 3,
-&"max_durability": 40,
+&"max_durability": 20,
 &"freeze_radius": 6.5,
 &"freeze_duration": 2,
 &"attack_speed_mult": 0.7,
 &"swing_arc_deg": 150,
 &"swing_targets": 8,
-&"combo_swings": 5
+&"combo_swings": 4
 })

@@ -197,7 +197,10 @@ func _layout() -> void:
 	var rage: Control = $"../RageBar"
 	var clock_end := (counter.get_node(^"Clock") as Control).get_rect().end.y - counter.size.y * 0.5
 	_place(rage, wave_center + Vector2(0.0, (clock_end + 8.0 + rage.size.y * 0.5) * counter.scale.y), rage.size.x * counter.scale.x)
-	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
+	# On a campaign map the button sits in the wave plate and goes with it.
+	var next_wave := get_node_or_null("../StartWaveButton") as Control
+	if next_wave != null:
+		_place(next_wave, at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:
 		_place(weather, at.call(0.86 if portrait else 0.69, 0.14 if portrait else 0.082), 0.6 * unit)

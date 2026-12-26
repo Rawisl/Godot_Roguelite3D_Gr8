@@ -282,11 +282,11 @@ func test_death() -> void:
 			boss.wings_free = true
 			boss.take_off()
 			await wait(0.6)
-		var hp: int = commander.health.hp
+		var hits := count_hits()
 		var kept: Array = [boss]
 		boss.kill_as_commander()
 		await wait(1.0)
 		assert_true(is_instance_valid(kept[0]) and boss.is_dead and boss.lift == 0.0, "it comes down before it is gone (%s)" % ("flying" if flies else "chained"))
 		await until(func() -> bool: return not is_instance_valid(kept[0]), 7.0)
-		assert_true(not is_instance_valid(kept[0]) and commander.health.hp == hp, "then nothing is left of it, and it hurt nobody")
+		assert_true(not is_instance_valid(kept[0]) and hits.is_empty(), "then nothing is left of it, and it hurt nobody")
 		await clean()

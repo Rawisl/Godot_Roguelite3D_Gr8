@@ -291,7 +291,7 @@ Màu nằm ở `art/shaders/thunder_sword.gdshaderinc`. Lõi luôn mảnh và g�
 
 | Tên màu | Mã màu | Dùng ở đâu | Tham số |
 |---|---|---|---|
-| thunder_sword_core | `#F6F6FF` (nhân `core_gain` 1.8) | Lõi nét điện, lõi tia sét gọi từ trời, lõi cột sét rồng giáng xuống, khe vảy rồng lúc điện chạy qua, lõi tia sét nhảy giữa các quái | `core_color` |
+| thunder_sword_core | `#F6F6FF` (nhân `core_gain` 1.8) | Lõi nét điện, lõi tia sét gọi từ trời, lõi cột sét rồng giáng xuống, khe vảy rồng lúc điện chạy qua, lõi tia sét nhảy giữa các quái, lõi hàng rào điện của sóng xung kích | `core_color` |
 | thunder_sword_bolt | `#8A84FF` | Phần sát lõi | `bolt_color` |
 | thunder_sword_rim | `#552EF4` | Viền tím của nét điện, vân tím trên vết cháy lúc còn nóng | `rim_color` |
 | thunder_sword_deep | `#220E65` | Quầng tối quanh nét điện, để nét điện nổi trên nền sáng | `deep_color` |
@@ -489,7 +489,9 @@ Material một màu còn dùng:
 | wheel_dim | `#090604` 80% | Nền tối sau vòng quay kỹ năng (`ui/hud/parts/boss_wheel.tscn`) |
 | wheel_tongue | `#D9A441`, đinh `#A39A90` | Kim đồng chỉ thẻ của vòng quay (`boss_wheel_pointer.gd`) |
 | wheel_line | giữa `#FFEDAD`, mép `#FFCC5C` mờ về 0 | Vạch sáng giữa dải thẻ của vòng quay (`boss_wheel.tscn`) |
-| wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền và thanh dưới dùng màu bậc (`TierRing.color`) (`boss_wheel_card.gd`) |
+| wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền là ảnh xám `art/ui/chest/wheel_rim.png` nhân màu bậc (`TierRing.color`), thanh dưới cùng màu (`boss_wheel_card.gd`) |
+| wheel_swap_title | `#FFE196`, viền `#0E0906`; tên kỹ năng `#E8D8B7` | Câu hỏi thay kỹ năng và tên dưới ba icon sau vòng quay (`boss_wheel_swap.tscn`, `boss_wheel_swap.gd`) |
+| gold_choice_ring | vàng `#D9941F`, vệt sáng `#FFF6C8`, viền sậm `#241205` | Viền vàng chạy quanh icon kỹ năng đang chờ bấm (`art/materials/gold_choice_ring.tres`) |
 | wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
 | risen_shine | `#FFF5D1` 60% | Vệt sáng quét qua thẻ khi vừa xoay xong (`ui/screens/risen_cards.gd`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
@@ -816,6 +818,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
 | skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
 | thunder_sword_chain | Tia sét Chain Lightning nhảy từ quái này sang quái kia (màu `thunder_sword_*`) | `art/materials/thunder_sword_chain.tres` |
+| thunder_sword_shock | Sóng xung kích rồng sét phóng ra mỗi giây (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
 | weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_heat_tint | `#FF330F` 40% alpha, lớp phủ đỏ trên đơn vị bị hố lửa của Pháo Laser làm chậm | `art/materials/weapon_heat_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
@@ -868,6 +871,9 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | pulse_glow | `#FFD76A` | Quầng nháy của khối số wave | theme `HudWave` |
 | wave_skull_normal | `#FFFFFF` | Đầu lâu wave thường | `wave_counter.gd` |
 | wave_skull_boss | `#E5484D` trong script, `.tscn` đè thành `#FFFFFF` | Đầu lâu ở wave boss (icon đã có màu riêng) | `wave_counter.tscn` |
+| wave_progress | vạch `#FCE3BC`, lòng `#1F1815`, phần đầy `#E8C25A` (nửa trên sáng hơn 25%) | Thanh tiến độ của màn chiến dịch, thay số wave | `wave_progress.gd` |
+| wave_progress_boss | `#E5484D` | Thanh tiến độ sau khi bị nhiễu, lúc boss ẩn xuất hiện | `wave_progress.gd` |
+| wave_progress_noise | `#8CFFE6` | Mảnh nhiễu trên thanh tiến độ lúc boss ẩn tới | `wave_progress.gd` |
 | wave_clock_combat | `#FFFFFF` | Đồng hồ wave lúc chiến đấu | `wave_clock.gd` |
 | wave_clock_prep | `#E8C25A` | Đồng hồ wave trong PREP | `wave_clock.gd` |
 | wave_clock_warning | `#E5484D` | Đồng hồ wave trong khoảng cảnh báo, cùng màu viền đỏ | `wave_clock.gd` |
@@ -1400,6 +1406,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | enemy_breath | `#DBD9D1` | Hơi thở của ngựa | `art/materials/enemy_breath.tres` |
 | enemy_scar | `#17120F` đục 50% | Vết xước và dấu vó tối trên đất, không còn gây sát thương | `art/materials/enemy_scar.tres` |
 | enemy_shade_phantom | thân `#401A6B`, viền `#C77AFF` | Bóng ma kỵ sĩ của Kỵ binh tinh anh | `art/materials/enemy_shade_phantom.tres` |
+| enemy_vanish | thân tro `#756E7A`, viền than hồng `#ED9E4D` | Quân tan thành tro khi boss của wave chết | `art/materials/enemy_vanish.tres` |
 | enemy_wind_rider | mũi `#FFFAEB`, vệt gió `#F2F2EB`, vệt tinh anh `#B35CFF` | Luồng gió bị xé quanh Kỵ binh khi húc | `art/materials/enemy_wind_rider.tres` |
 | enemy_wind_phantom | mũi `#DBADFF`, vệt gió `#9952F2` | Luồng gió của bóng ma kỵ sĩ | `art/materials/enemy_wind_phantom.tres` |
 | enemy_blast | lõi `#DB4D12`, mép `#FFCC59`, viền tinh anh `#B35CFF` | Quầng nổ chạy tới đúng bán kính vùng trúng: Lính cảm tử, Đội trưởng, bom; tia văng bom con | `art/materials/enemy_blast.tres` |
@@ -1408,3 +1415,5 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | enemy_flame | `#FF801F` | Đuôi lửa và lửa văng của bom lửa | `art/materials/enemy_flame.tres` |
 | enemy_arrow_dust | lõi `#998061` đục 12%, mép `#DBC299` đục 50% | Vòng bụi mỗi đợt mưa tên chạm đất | `art/materials/enemy_arrow_dust.tres` |
 | enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |
+| cave_mana_link | dây `#336BFF` đục 90%, hạt sáng `#DBFAFF` | Đường truyền mana từ pha lê tới khiên của Kẻ Trồng Pha Lê | `levels/cave/enemies/fx/cave_mana_link.tres` (`cord_color`, `bead_color`, `energy`, `bead_width`) |
+| cave_lock_beam | `#66E6FF` đục 20% | Tia pha lê khóa trụ | `cave_anchor.gd` (`LOCK_BEAM`) |

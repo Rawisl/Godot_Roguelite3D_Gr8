@@ -81,7 +81,7 @@ func _play() -> void:
 	for wave in range(first, last + 1):
 		await _wave(wave)
 	if last >= GameConfig.victory_wave:
-		# The hidden boss comes after wave 30; the run ends when it falls.
+		# The hidden boss comes after the last wave; the run ends when it falls.
 		for i in 40:
 			if _ended != "":
 				break

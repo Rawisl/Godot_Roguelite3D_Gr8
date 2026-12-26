@@ -23,7 +23,7 @@ const BAND_START := -160.0
 @export_group("Standing")
 ## Seconds they stand before they sink back, and how many of those take no click, neither on them nor beside them.
 @export var stay_time := 5.0
-@export var lock_time := 1.0
+@export var lock_time := 0.5
 ## Seconds they stand in a lesson.
 @export var guided_stay_time := 1.5
 ## Most the game speed may be while they are out; 1 is the normal speed.

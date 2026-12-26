@@ -662,3 +662,350 @@ Quái bị Ma Kiếm biến về phe mình cũng nổ như vậy. Con nào bị 
 Sát thương gốc của Tháp cung và Tháp pháo không đổi, chỉ chỉnh thẻ.
 
 Choáng của hai thẻ dùng chung luật miễn nhiễm 3 s sau mỗi lần choáng; boss không bị choáng hay đẩy.
+
+## 2026-12-25: map còn 18 wave, tối đa 30 quân mỗi wave, boss giữa run ngẫu nhiên
+
+### Lý do
+- Người chơi mất khoảng 20 phút (tốc độ x1) để xong một map; mục tiêu là 12 phút, vẫn giữ đường cấp và độ khó tăng dần.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số wave của map | `GameConfig.victory_wave` | 30 | 18 |
+| Boss giữa run | `systems/wave/boss_schedule.gd`, `GameConfig.mid_boss_*`, `boss_min_gap` | 5 boss, wave 5/10/15/20/25 | 2-4 boss, bốc theo seed ở wave 3-15, cách nhau ít nhất 3 wave, mỗi con tối đa một lần |
+| Boss cuối | `GameModeData.final_boss` | wave 30 | wave 18, vẫn boss cũ |
+| Số quân mỗi wave | `GameConfig.wave_max_units` | tới 53 | tối đa 30, cả endless |
+| Wave cũ -> wave mới | mọi sheet `target_*`, `waves`, `wave_rewards` | w | w x 0.6 |
+| XP, gold của wave boss | `WaveManager` | tính riêng cho wave boss | bằng wave thường cùng chỗ, gold x1.3; boss trả 60% |
+| `boss_hp_scale`, `boss_dmg_scale` | `GameConfig` | theo thứ tự boss | theo wave |
+| Máu boss Vực Băng | `cave.tres` | 0.75 / 0.63 / 0.9 / 1.05 / 1.28 / 1.45 theo thứ tự | theo wave: 0.7 ở wave 3, 0.55 ở wave 9, 0.7 ở wave 12, 1.45 ở wave 18 |
+| Giờ của một vòng | `cycle_flag_seconds`, `cycle_boss_seconds` | 4 mốc cố định, boss ở giây 300 | mỗi đợt 65 s, boss 105 s sau đợt cuối |
+| Danh vọng mỗi wave | `wave_prestige_base`, `wave_prestige_step` | 2 + wave/5 | 5 + wave/3 (tổng cả map vẫn 141) |
+| Mithril mỗi wave | sheet `wave_rewards` | 1 | 2, 2, 1 (tổng vẫn 30) |
+| Endless | `endless_wave_offset`, `endless_rank_waves` | từ wave 31, hạng ở 30/35/40/50/60 | từ wave 19 mạnh như wave 31 cũ, hạng ở 18/23/28/38/48 |
+
+### Số liệu
+- Bot, luật thật, 4 seed mỗi chế độ, tốc độ x1: campaign 8.5-9.8 phút, endless tới wave 18 10.5-11.6, Vực Băng 10.2-11.6. Trước đổi: 15.4-16.2, 18-20, 17-20. Người chơi campaign chậm hơn bot khoảng 1.17 lần, campaign còn thêm boss ẩn khoảng 1.8 phút.
+- Cấp ở 1/3, 2/3 và cuối map: 26-27 / 36-38 / 42-43 (campaign, endless), trước đổi 26-27 / 37-38 / 44.
+- Điểm hắc ám: bot mất thành ở wave 11-13, tức 60-70% map; trước đổi trung bình 58% map (6 seed).
+- Chưa có số của người chơi thật.
+
+## 2026-12-25: chỉ số Tấn công của chỉ huy
+
+### Thay đổi
+- Chỉ huy có chỉ số **Tấn công** (`attack`, sheet `character`, 20 ở cấp 0, thêm 3% mỗi cấp). Đánh thường, skill, thẻ bị động và hiệu ứng vũ khí đều gây damage theo % của số này.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage gốc | `commander_stats.tres` | `sword_damage` = 20 | `attack` = 20 |
+| Nhát 1, nhát 2, nhát kết thúc | `commander_stats.tres` | 1 / 1 / `combo_hit3_mult` = 1.5 | `attack_pct_hit1..3` = 100 / 100 / 150 (%) |
+| Thẻ Sắc bén | `sharpness.tres` | +8% damage kiếm và +8% damage skill | +8% Tấn công |
+
+- Các phần trăm thưởng vẫn cộng với nhau như trước (Tấn công + riêng đánh thường hoặc skill + vũ khí), nên damage mỗi đòn không đổi.
+- Cộng thẳng vào Tấn công (`StatBlock.set_add(&"attack", ...)`) giờ tăng cả skill; trước đây chỉ tăng kiếm. Hiện chưa có thẻ hay vật phẩm nào dùng cách này.
+
+### Số liệu
+- Bot campaign 3 seed: thắng cả 3, 8.8-9.9 phút, cấp 42-43 (trước đổi 8.5-10.2 phút, cấp 42-43). Đánh thường chiếm 39-57% damage của chỉ huy, skill phần còn lại.
+
+## 2026-12-25: campaign map 1 về chỉ số gốc
+
+### Lý do
+- Campaign đang có quân yếu hơn và nhiều gold hơn các chế độ khác; bot gần như không mất máu thành (còn 94-95% cuối map).
+
+### Thay đổi (`data/config/game_modes/campaign.tres`)
+| Tham số | Cũ | Mới |
+| --- | --- | --- |
+| `gold_mult` | 1.4 | 1 (bỏ dòng, dùng mặc định) |
+| `enemy_hp_mult` | 0.7 | 1 |
+| `damage_to_commander_mult`, `damage_to_fortress_mult` | 0.5 / 0.5 | 1 / 1 |
+| `grunt_speed_mult` | 0.9 | 1 |
+| `speed_cap_over_grunt` | 1.1 | 0 (không giới hạn) |
+
+- Giữ nguyên `prestige_mult` = 0.4 và `commander_fall_cost_pct` = 0.05.
+
+### Số liệu
+- Bot, chơi tới wave 18, trước 3 seed, sau 6 seed:
+
+| | Trước | Sau | Mục tiêu |
+| --- | --- | --- | --- |
+| Số phút (x1) | 8.8-9.9 | 10.4-11.1 | 12 cho người chơi |
+| Máu thành sau wave 6 | 100% | 93-95% | 85-100% |
+| Máu thành sau wave 12 | 95% | 73-88% | 65-90% |
+| Máu thành cuối map | 94-95% | 54-86%, trung vị 60% | 40-75% |
+| Gold cả map | 28000-31000 | 19800-21300 | |
+| Cấp cuối map | 42-43 | 42-43 | |
+
+- Bot vẫn thắng cả 6 run. Bot chơi gần tối đa nên tỉ lệ thắng của người chơi sẽ thấp hơn; chưa có số của người chơi thật.
+
+## 2026-12-25: đường XP, gold, độ khó nhấp nhô đi lên; wave boss đông quân; cuối wave không còn quân lẻ
+
+### Mục tiêu
+- XP, gold và độ khó mỗi wave được nhấp nhô nhưng luôn đi lên: không wave nào thấp hơn wave trước quá 10%, ba wave nào cũng hơn ba wave trước đó.
+- Quân đi cùng boss quấy người chơi và tạo sức ép lên thành, nhưng gần như không cho gold.
+- Wave nối nhau liên tục, không còn cảnh đi tìm 1-3 con cuối.
+
+### Lý do
+- Trước đây XP dồn vào waves 3-6 (tới 125 mỗi wave) rồi tụt còn 65 ở wave 7 và 45 ở waves 13-17. Gold đứng yên trong khối 6 wave.
+- Độ khó tụt 13-14% ở wave 3, 21% ở wave 17, 29% ở wave 18. Boss ở wave 8-9 khó gấp đôi wave bên cạnh, boss ở wave 5-6 lại dễ hơn 24-42%.
+- Wave sau chỉ được gọi khi đã chết 90% quân, nên wave nào cũng phải còn 1-3 con mới đi tiếp.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| XP mỗi wave | `target_levels.xp` | tính từ đường cấp | 45 48 50 53 58 56 61 67 63 69 73 76 77 83 78 85 92 84 (tổng 1218) |
+| Gold mỗi wave | `target_levels.gold` | số reroll và thẻ theo khối 6 wave | 300 390 400 520 660 650 810 990 980 1160 1390 1360 1580 1870 1800 2060 2390 2270 (tổng 21580, cũ 21617) |
+| Cấp cuối wave | `target_levels.level_end` | 5 10 15 19 24 28 30 31 33 35 37 39 40 41 42 43 44 45 | 6 10 13 16 19 21 23 26 28 30 32 34 36 38 40 42 44 45 |
+| Ngân sách quân | `target_levels.budget` | 9 14 18 22 27 32 38 44 50 57 63 70 76 82 88 95 101 104 | 9 12 23 31 34 43 48 55 58 58 59 60 72 74 75 77 97 104 |
+| Quân đi cùng boss | `boss_escort_count` | 4, ra cùng lúc | 29, từng tốp 3 con cách nhau 8 giây, tối đa 8 con sống |
+| Loại bỏ qua chỉ huy | `boss_escort_ignore_max`, `boss_ignore_from_group` | | 1 con mỗi loại, từ tốp thứ tư |
+| Gọi quân cạnh boss | `boss_call_chance`, `boss_call_cooldown` | | 10% mỗi lần có quân chết, chờ 16 giây |
+| Boss chết | `WaveManager` | chỉ boss cuối dọn quân còn lại | boss nào cũng vậy, quân tan biến, không trả thưởng |
+| Gold wave boss | `boss_gold_share`, `boss_reward_share` | 1.3 / 0.6 | 0.95 / 0.8 |
+| XP boss | `boss_xp_share` (mới) | 0.6 | 0.7 |
+| Máu boss theo wave | `boss_hp_scale` | 0.41 đến 1.94 | 0.44 đến 1.48, thêm số thứ 19 (1.8133) để boss endless giữ nguyên |
+| Máu riêng từng boss | `boss_hp_by_look` (mới) | | Đồ Tể 0.85, Thiết Bích 1.15 |
+| Đòn mạnh nhất của boss | `target_boss.max_hit_pct` | trần 15% tới wave 12 | thêm 16% / 17.5% / 19% cho wave 13-15 |
+| Gọi wave sau | `cycle_clear_ratio` -> `cycle_call_left` | chết 90% | còn 5 con (Điểm hắc ám 3); trước boss phải hết quân bỏ qua chỉ huy |
+| Chờ trước wave gọi sớm | `cycle_early_warning` | 6 giây | 3 giây |
+| Dòng quân nhả lẻ | `cycle_trickle_chance` | 0.2 | 0 |
+
+- Boss ở waves 7-15 ít máu hơn trước khoảng một nửa. Đó là cái giá của luật 10%: thêm quân mà giữ máu cũ thì wave boss khó gấp 2-3 lần wave bên cạnh.
+- `boss_hp_scale` dùng chung cho campaign, endless (waves 1-18), nightmare và Điểm hắc ám; Vực Băng có danh sách riêng, không đổi.
+- `check_targets.py` kiểm thêm XP, gold, độ khó theo `swing_max`; report của bot có thêm biểu đồ độ khó và bảng `boss_waves.csv`.
+
+### Số liệu
+Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu boss wave 8, 14 và XP wave 11, 12, 18, và 24 run sau đó. Gold wave 17-18 chỉnh thêm 1-2% sau 48 run này; 6 run nữa trên bản cuối thắng 5.
+
+| | Trước (6 run) | Sau (48 run) | Mục tiêu |
+| --- | --- | --- | --- |
+| Thắng | 6/6 | 42/48 | 60-75% cho người chơi |
+| Máu thành sau wave 6 / 12 / 18 | 95 / 82 / 60% | 95 / 82 / 52% | 85-100 / 65-90 / 40-75% |
+| Phút (x1) | 10.8 | 10.1 | 12 cho người chơi |
+| Gold cả map | 21.0k | 19.2k | |
+
+- Độ khó trung bình mỗi wave: 49 72 79 79 80 82 85 85 93 100 118 120 135 125 162 171 171 193. Không wave nào thấp hơn wave trước quá 10%; XP và gold cũng vậy.
+- Wave có boss so với wave thường ngay trước: từ -15% đến +32%; wave thường ngay sau boss: thấp nhất -8%. Năm boss chỉ còn chênh nhau 0.88-1.13 lần (trước khi bù 0.8-1.4).
+- Một run lẻ vẫn có chỗ tụt quá 10%, vì cùng một wave mỗi run khác nhau 14-31%. Luật 10% đúng cho mục tiêu và cho trung bình nhiều run.
+- Quân lẻ cuối wave, bot chơi kiểu chờ đồng hồ (`--no-early`, 6 run): 5.5 giây cả run, trước đổi 3.5 giây mỗi wave thường.
+- 6 run thua: 5 ở boss cuối, 1 ở wave 17. Muốn dễ hơn thì hạ `hp_tune` wave 18 trong `target_boss`.
+- Chưa có số của người chơi thật, các chế độ khác chỉ chạy thử 3 run mỗi chế độ: Vực Băng và endless tới wave 18 thắng cả 3, nightmare mất thành ở wave 13-14, Điểm hắc ám ở wave 9-14 (trước đổi 11-16). Vực Băng và Điểm hắc ám dùng chung bảng thưởng nên XP và gold ở đó vẫn nhấp nhô quá 10%.
+
+## 2026-12-25: chỉnh sức mạnh 15 skill chủ động
+
+### Mục tiêu
+- Giảm sức mạnh Trọng Lực Cầu, Kiếm Vũ S, Toàn Phong Bạo A, Thiên Đao Giáng và sát thương Lốc Hút; tăng tầm, sát thương hoặc nhịp của các skill còn lại trong bảng.
+
+### Thay đổi
+| Skill | Tham số | Cũ | Mới |
+| --- | --- | --- | --- |
+| Trọng Lực Cầu A / S | `damage` | 695 / 1025 | 415 / 615 (x0.6) |
+| Kiếm Vũ S | `damage_high`, `crack_damage`, `big_damage` | 31 / 63 / 315 | 22 / 44 / 220 (x0.7) |
+| Kiếm Vũ A, S | gia tốc lúc truy đuổi (`rain_accel` trong `skill_area_fx.gd`) | 35 | 52.5 (đạt tốc độ tối đa nhanh hơn 1.5 lần) |
+| Toàn Phong Bạo A | `whirl_damage_high`, `wave_damage_high` | 140 / 135 | 110 / 110 (x0.8) |
+| Lốc Hút B / A | `damage` | 520 / 715 | 470 / 645 (x0.9) |
+| Lốc Hút B / A | `radius` | 5 / 6 | 6 / 7.2 (x1.2) |
+| Thiên Đao Giáng C / B | `radius` | 3.5 / 4.5 | 3.15 / 4.05 (x0.9) |
+| Kiếm Khí C / B | `width` | 3.6 / 5.1 | 5.4 / 7.65 (x1.5) |
+| Toàn Phong Trảm C / B | `radius` | 4 / 5 | 5.2 / 6.5 (x1.3) |
+| Tam Liên Đột B | `reach` | 5 | 6 (x1.2) |
+| Linh Phù | `damage`, `push`, `radius` (bùa đỏ) | 72 / 1 / 2.5 | 108 / 2 / 3.75 |
+| Tinh Vũ | `damage` | 17 | 20 (x1.2) |
+| Huyết Khế | `damage` | 390 | 545 (x1.4) |
+| Xích Lôi | lần đánh dồn vào mục tiêu cuối | nửa sát thương | đủ sát thương |
+| Xích Lôi | `jump_range` | 7 | 9.1 (x1.3) |
+| Linh Hồ Phân Thân | `radius` | 6 | 7.2 (x1.2) |
+| Linh Hồ Phân Thân | số nhát chém trong 5 giây | 4 | 7 |
+| Phong Bộ | niệm | 0.5 giây | không (`instant`) |
+| Tàn Ảnh | `radius` | 4 | 5.2 (x1.3) |
+| Tàn Ảnh | chờ sau khi lướt (`DASH_RECOVERY`) | 0.1 giây | 0.05 giây |
+
+- `dps` lên một quân theo `skill_model.py`: Xích Lôi 52 -> 99 (đánh một mình một quân), Huyết Khế 64 -> 90, Linh Phù 52 -> 79, Tinh Vũ 64 -> 75, Linh Hồ Phân Thân 52 -> 70; Trọng Lực Cầu 65 -> 39 (A) và 81 -> 48 (S), Kiếm Vũ S 81 -> 57, Toàn Phong Bạo A 65 -> 52, Lốc Hút 52 -> 47 (B) và 65 -> 59 (A).
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: damage quân từ wave 10, máu boss wave 6-18, Kiếm Khí dài và hẹp hơn
+
+### Mục tiêu
+- Từ wave 10 quân đánh thành nhẹ hơn hẳn và đánh chỉ huy nhẹ hơn một chút; boss từ wave 6 trâu hơn.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage lên thành từ wave 10 | `targets.late_damage_from`, `late_damage_fortress` (mới) | | x0.6 (`structure_dmg_mult` wave 10-18: 1.64-2.68 -> 0.98-1.61) |
+| Damage lên chỉ huy từ wave 10 | `targets.late_damage_commander` (mới) | | x0.9 (`dmg_mult` wave 10-18: 3.6-5.33 -> 3.24-4.79) |
+| Đòn mạnh nhất của boss wave 10-15 | `target_boss.max_hit_pct` | 15 / 16 / 17.5 / 19% | x0.9 |
+| Máu boss wave 6-11 | `target_boss.hp_tune`, `boss_hp_scale` | 0.53-0.63 | 0.79-0.95 (x1.5) |
+| Máu boss wave 12-18 | `target_boss.hp_tune`, `boss_hp_scale` | 0.63-1.48 | 1.14-2.66 (x1.8) |
+| Wave sau boss được dễ hơn tối đa | `targets.boss_drop_max` (mới) | 30% (`boss_swing_max`) | 50% |
+| Kiếm Khí C / B | `width` | 5.4 / 7.65 | 4.86 / 6.885 (x0.9) |
+| Kiếm Khí C / B | `range` | 4 / 5 | 5.3 / 6.5 (quãng bay 6.5 / 7.5 m -> 7.8 / 9 m, x1.2) |
+
+- Wave 12 nằm ở cả hai khoảng máu boss và lấy mức x1.8.
+- Damage áp cho cả boss và quân tinh anh, và giữ ở các wave endless. Trụ dùng chung đường damage với thành nên cũng nhận x0.6.
+- Số mới dùng cho campaign, endless và nightmare trên map 1. Vực Băng có số riêng; Điểm hắc ám có `boss_hp_scale` riêng bằng số cũ.
+- Boss ẩn và boss endless giữ hệ số 1.8133, thấp hơn boss wave 18 (2.6578).
+
+### Số liệu
+- Theo `model.py`, độ khó wave có boss lên 127-288 (wave thường 86-154). Wave ngay sau boss dễ hơn 38-45% khi boss ra ở wave 9, 12-15, vượt luật 30% cũ.
+- Boss nổi điên sau 30 giây đánh; máu nhiều hơn nên phần lớn trận đánh boss sẽ ở trạng thái nổi điên.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: giá bình máu và sửa chữa toàn bộ ở cửa hàng trong thành
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giá bình máu | `GameConfig.potion_price` | 60 | 200 |
+| Giá sửa chữa toàn bộ | `GameConfig.full_repair_price` | 800 | 1500 |
+| Số lần sửa chữa toàn bộ | `TownSupplies.repair_used` | 1 lần mỗi wave | 1 lần mỗi lượt chơi |
+| Gold phát ở bài hướng dẫn sửa thành | `beginner_run.tres` `full_repair_gold` | 800 | 1500 |
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: số đường quân ra theo wave
+
+### Thay đổi (`ScaleConfig.wave_lanes`, thay `multi_lane_from_wave` và `wave_min_lanes`)
+| Wave | Cũ | Mới |
+| --- | --- | --- |
+| 1-2 | 1 đường chính | 1 đường chính |
+| 3-4 | 2-3 đường | 1 đường |
+| 5-8 | 2-3 đường | 1-2 đường |
+| 9-14 | 2-3 đường | 2 đường |
+| 15-18 | 2-3 đường | 1-3 đường |
+| Wave boss | 1 đường chính | theo khoảng wave ở trên, luôn có đường chính |
+
+- Wave nhiều đường thì các tốp đầu đi mỗi đường một tốp, sau đó mới ngẫu nhiên.
+- Áp cho campaign, endless (wave 1-18) và nightmare trên map 1. Vực Băng chỉ có một đường; Điểm hắc ám theo cụm đường riêng.
+
+### Số liệu
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: bỏ gọi quân ra cạnh boss
+
+- Bỏ cơ chế 10% mỗi lần có quân chết thì con kế tiếp trong hàng chờ hiện cạnh boss (`boss_call_chance`, `boss_call_cooldown`, `boss_call_distance`, `boss_call_hero_gap`). Quân đi cùng boss chỉ còn ra từ lane theo tốp.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: pha lê của Kẻ Trồng Pha Lê (Vực Băng) tự vỡ sau 30 giây
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thời gian pha lê đứng | `CaveAnchorData.crystal_seconds` (mới) | tới khi bị phá | 30 giây |
+
+- Pha lê tự vỡ thì khiên của boss tan, trụ được thả và không trả thưởng. Boss cắm lượt mới sau `plant_cooldown` (16 giây), tính từ lúc hết pha lê, như khi bị phá.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-25: trụ chỉ gây 30% damage lên boss
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage trụ lên boss | `GameConfig.tower_boss_damage_mult` (mới) | 1 | 0.3 |
+| Damage trụ lên boss Vực Băng từ wave 9 | `CaveBossData.tower_shy_from_wave`, `tower_taken_mult` | 0.6 | bỏ, dùng chung 0.3 |
+
+- Áp cho mọi boss ở mọi bản đồ và chế độ, kể cả boss ẩn và boss trong phòng Hazard. Quân đi cùng boss, pha lê và kén không đổi.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-26: Từ boss thứ hai, boss nào cũng rơi một kiếm, trừ boss cuối
+
+### Lý do
+- Góp ý chơi thử: kiếm phải chắc chắn có và đến sớm hơn. Chiến dịch chỉ có một cây, từ boss cuối cùng trước wave thắng. Các chế độ khác chỉ có 50% mỗi boss.
+- Kiếm giờ đến nhiều hơn nên ngoài chiến dịch mỗi cây chỉ còn một nửa độ bền.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Boss để lại kiếm, mọi chế độ | `common/game_mode_data.gd`, `first_sword_boss` | chiến dịch: một cây, từ boss cuối cùng trước wave thắng; chế độ khác: 50% mỗi boss trước boss cuối | 2: boss thứ hai bị hạ trong run và mọi boss sau nó chắc chắn để lại một cây chưa có, đến khi đủ năm cây; boss ở wave thắng (`GameConfig.victory_wave`) không để lại kiếm |
+| Độ bền tối đa của năm kiếm boss | `balance.xlsx`, sheet `weapons`, `max_durability` | 40 | 20 |
+| Độ bền kiếm trong bài học lò rèn | `data/config/beginner_run.tres`, `weapon_durability` | 20 | 10 |
+
+Loại kiếm vẫn bốc đều theo seed của run trong các cây chưa có. Kiếm của chiến dịch vẫn không mòn. Boss ẩn sau boss cuối cũng không để lại kiếm. Boss của chế độ vô tận sau wave thắng vẫn để lại.
+
+### Số liệu
+- 1000 seed mỗi chế độ: run nào cũng gặp boss thứ hai trước boss cuối, mỗi loại kiếm ra trong 15% đến 25% số run.
+- Chưa chạy bot sau đổi.
+
+## 2026-12-26: Rồng của Lôi Kiếm có sóng xung kích, song đao đánh dồn hơn, vòng quay thập cẩm
+
+### Lý do
+- Góp ý chơi thử: rồng sét gây ít sát thương; song đao phải đánh năm nhát mới tới đòn cuối.
+- Mỗi run có nhiều hơn hai boss, mà từ boss thứ ba không còn vòng quay.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Sát thương mỗi cột sét của rồng | `balance.xlsx`, sheet `weapons`, `chain_lightning`, `bolt_damage_pct` | 0.8 | 1.2 |
+| Giây giữa hai sóng xung kích của rồng | như trên, `shock_every` | không có | 1 |
+| Bán kính sóng (m), bằng nửa chiều dài con rồng | như trên, `shock_radius` | không có | 8.6 |
+| Sát thương sóng, gấp đôi cột sét | như trên, `shock_damage_pct` | không có | 2.4 |
+| Số chuỗi sét lan mỗi sóng mở ra | như trên, `shock_chains` | không có | 3 |
+| Số nhát thường trước đòn cuối của song đao | như trên, `swift`, `combo_swings` | 5 | 3 |
+| Hệ số sát thương đòn cuối gọi lốc của song đao | như trên, `swift`, `last_blow_mult` | 1 | 1.5 |
+| Vòng quay từ boss thứ ba | `data/config/boss_wheel_config.tres`, `mixed_s_chance` | không có | 11 thẻ A và 3 thẻ S, 30% ra S, 70% ra A |
+| Vòng quay của boss ở wave thắng và boss ẩn | `systems/reward/boss_wheel_service.gd` | có nếu là boss thứ nhất hoặc thứ hai | không có |
+| Kỹ năng quay được | như trên, `_on_wheel_closed`; `systems/reward/reward_service.gd`, `take_won` | làm mới ba thẻ, có thẻ đó với giá thường | vào ngay ô trống, miễn phí; đủ ba kỹ năng thì chọn một để thay hoặc không thay; không làm mới ba thẻ nữa |
+
+Kỹ năng quay được không tính là một lượt mua. Không thay thì thẻ chỉ vào nhóm thẻ của run, lần làm mới nào bốc trúng thì mới mua được. Đang cầm đúng kỹ năng đó ở hạng thấp hơn thì thẻ mới thay luôn vào ô của nó; hạng bằng hoặc cao hơn thì giữ nguyên. Thay được cả kỹ năng đang có hiệu ứng trên sân, hiệu ứng cũ chạy nốt.
+
+Vòng thập cẩm dùng lại đúng các thẻ S của vòng thứ hai, nên thẻ S bị loại ở đó cũng không có ở đây. Trong mỗi hạng, các thẻ ra đều nhau. Sóng và cột sét không đẩy lùi, không làm khựng quái. Lốc của song đao không tự gây sát thương, nên hệ số 1.5 nằm ở đòn gọi lốc.
+
+### Số liệu
+- Mỗi sóng gây 240% Tấn công cho mọi quái trong 8.6 m. Một lần gọi rồng 15 giây có 14 sóng, rồi kiếm nghỉ 20 giây.
+- 10000 seed: vòng thập cẩm ra thẻ S khoảng 30% số lần.
+- Chưa chạy bot sau đổi.
+
+## 2026-12-26: Combo đánh thường giữ lâu gấp đôi, băng kiếm ra đòn cuối sớm hơn
+
+### Lý do
+- Góp ý chơi thử: ngừng tay một chút để né hay đổi mục tiêu là chuỗi đánh thường về lại nhát đầu.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giây giữ chuỗi sau khi một nhát kết thúc | `balance.xlsx`, sheet `character`, `combo_window` | 0.75 | 1.5 |
+| Số nhát thường trước đòn cuối của băng kiếm | như trên, sheet `weapons`, `frost`, `combo_swings` | 5 | 4 |
+
+Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ thời gian giữ chuỗi như trước.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-26: Skill của quân thường dễ né hơn, wave boss ít quân cùng lúc
+
+### Lý do
+- Góp ý chơi thử: cú lướt của Sát thủ và cú húc, chém quạt của Kỵ binh quá rộng; quân dùng skill quá dày; quân đi cùng boss quá đông.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bề rộng cú lướt của Sát thủ | `data/enemies/skills/assassin.tres`, `dash_width` | 3.2 m | 2.2 m |
+| Bề rộng đường húc của Kỵ binh | `data/enemies/skills/rider.tres`, `charge_width` | 3.1 m | 2.6 m |
+| Góc chém quạt của Kỵ binh | như trên, `slash_arc_deg` | 170° | 140° |
+| Tầm chém quạt của Kỵ binh | như trên, `slash_reach` | 4.8 m | 3.8 m |
+| Tỉ lệ dùng skill lên Chỉ huy | `autoload/game_config.gd`, `enemy_skill_chance` (mới) | luôn dùng | 70% |
+| Giây chờ trước khi xét lại nếu không dùng | như trên, `enemy_skill_scan_interval` (mới) | | 2 |
+| Quân đi cùng boss còn sống cùng lúc | như trên, `boss_escort_max_alive` | 8 | 3 |
+
+Tinh anh vẫn to gấp 1.3 lần. Tỉ lệ 70% áp cho mười loại quân thường khi đánh Chỉ huy; khiên của Hiệp sĩ, cú nhảy vào công trình của Lính cảm tử, quái riêng của Vực Băng và boss không đổi.
+
+### Số liệu
+- Chưa chạy bot sau đổi. `model.py` tính độ khó wave boss theo nhịp 8 giây một tốp, chưa tính giới hạn 3 con, nên wave boss thật dễ hơn số của bảng.
+
+## 2026-12-26: Sát thủ, Kỵ binh và Đội trưởng cảm tử đánh Chỉ huy nhẹ hơn
+
+### Lý do
+- Ba loại này đánh Chỉ huy quá đau, nhất là Sát thủ: một đòn 12% máu ở wave 18, đánh mỗi 0.8 giây.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Trần damage của Sát thủ | `balance.xlsx`, sheet `target_groups`, `damage_cap_pct` | 0.2 (damage gốc 18) | 0.134 (12) |
+| Trần damage của Kỵ binh, Đội trưởng cảm tử | như trên | 0.1 (9) | 0.078 (7, cả cú nổ của Đội trưởng) |
+| Damage của Sát thủ vào công trình | sheet `enemies`, `structure_damage_mult` | 0.5 | 0.75 |
+| Damage của Kỵ binh, Đội trưởng vào công trình | như trên | 1 | 1.2857 |
+
+Cột công trình tăng đúng phần damage gốc giảm, nên damage vào thành và tháp giữ như cũ (lệch nhiều nhất 1 do làm tròn). Skill của ba loại này tính theo damage gốc nên cũng nhẹ đi.
+
+### Số liệu
+- Độ khó theo model giảm nhiều nhất 8% một wave (wave 11: 109 -> 100); `check_targets.py` vẫn đạt mọi mục tiêu.
+- Chưa chạy bot sau đổi.

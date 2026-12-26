@@ -17,5 +17,5 @@ single_tier = true
 instant = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(121),
-&"radius": PackedFloat32Array(4)
+&"radius": PackedFloat32Array(5.2)
 })

@@ -12,7 +12,7 @@ var passes: int = 0
 var fails: int = 0
 
 
-## Stand-in effect: counts second presses and can opt into ending with the commander.
+## Stand-in effect: counts second presses and can opt into being carried by the commander.
 class ProbeSkill extends TimedSkill:
 	var repress_count := 0
 	var takes_repress := true
@@ -285,6 +285,7 @@ func test_wind_step() -> void:
 	var data := _skill("wind_step")
 	assert_true(data.single_tier and data.validate().is_empty() and SkillRunner.SKILLS.has(data), "the skill file is single tier, valid and known")
 	var commander := _new_commander()
+	assert_true(data.instant and not commander.CAST_SKILLS.has(&"wind_step"), "it goes off at the press, with no cast")
 	var stats: StatBlock = commander.stat_block
 	var base_speed := stats.get_value(&"move_speed")
 	var radius := data.get_value(&"radius", 1)
@@ -378,7 +379,7 @@ func test_mirror_fox() -> void:
 	assert_true(1000 - near.health.hp == per_pulse, "the first pulse cuts once (%d vs %d)" % [1000 - near.health.hp, per_pulse])
 	await _wait_game(MirrorFoxSkill.DURATION)
 	var pulses := MirrorFoxSkill.PULSE_COUNT
-	assert_true(pulses == 4 and MirrorFoxSkill.DURATION == 5.0 and pulses * MirrorFoxSkill.PULSE < MirrorFoxSkill.DURATION, "five seconds: a pulse each second for four, then the blast alone")
+	assert_true(pulses == 7 and MirrorFoxSkill.DURATION == 5.0 and is_equal_approx((pulses + 1) * MirrorFoxSkill.PULSE, MirrorFoxSkill.DURATION), "five seconds: seven pulses evenly apart, then the blast alone")
 	assert_true(1000 - near.health.hp == pulses * per_pulse + per_blast, "every pulse and the blast (%d vs %d)" % [1000 - near.health.hp, pulses * per_pulse + per_blast])
 	assert_true(far.health.hp == far.health.max_hp, "an enemy outside the circle is not hurt")
 	assert_true(not is_instance_valid(decoy) or decoy.is_queued_for_deletion(), "the decoy is gone after its time")
@@ -654,7 +655,7 @@ func test_cast_previews() -> void:
 		&"spirit_line": [SkillAim.Shape.LINE, 10.0],
 		&"mirror_array": [SkillAim.Shape.POINT, 8.0],
 		&"ice_lotus": [SkillAim.Shape.POINT, 10.0],
-		&"after_image": [SkillAim.Shape.AROUND, 4.0],
+		&"after_image": [SkillAim.Shape.AROUND, 5.2],
 		&"celestial_rupture": [SkillAim.Shape.POINT, 12.0],
 	}
 	for id: StringName in expect:
@@ -706,10 +707,10 @@ func test_new_skill_files() -> void:
 func test_spirit_talisman() -> void:
 	print("\n[GROUP 11b] Spirit Talisman")
 	var data := _skill("spirit_talisman")
-	assert_true(data.get_value(&"damage", 1) == 72.0
-			and data.get_value(&"radius", 1) == 2.5 and is_equal_approx(data.get_value(&"touch_radius", 1), 1.2) and data.get_value(&"duration", 1) == 8.0
-			and data.get_value(&"red_mult", 1) == 2.0 and data.get_value(&"stun", 1) == 0.5 and data.get_value(&"slow", 1) == 0.5 and data.get_value(&"push", 1) == 1.0,
-			"72 percent a talisman, a 2.5 m red blast and 1.2 m for the others, 8 s, red x2, yellow stuns 0.5 s, blue slows 50%, white pushes 1 m")
+	assert_true(data.get_value(&"damage", 1) == 108.0
+			and data.get_value(&"radius", 1) == 3.75 and is_equal_approx(data.get_value(&"touch_radius", 1), 1.2) and data.get_value(&"duration", 1) == 8.0
+			and data.get_value(&"red_mult", 1) == 2.0 and data.get_value(&"stun", 1) == 0.5 and data.get_value(&"slow", 1) == 0.5 and data.get_value(&"push", 1) == 2.0,
+			"108 percent a talisman, a 3.75 m red blast and 1.2 m for the others, 8 s, red x2, yellow stuns 0.5 s, blue slows 50%, white pushes 2 m")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
 	var plain := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
@@ -819,8 +820,8 @@ func test_spirit_talisman() -> void:
 			"a blue talisman slows the enemy by half (%.2f)" % blue_foe.get_slow_factor())
 	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [white_foe])
 	await _wait_game(SpiritTalismanSkill.LAUNCH_DELAY + 2.6)
-	assert_true(white_foe.health.max_hp - white_foe.health.hp == plain and white_foe._nudge_timer > 0.0 and is_equal_approx(white_foe._nudge_offset.length(), 1.0),
-			"a white talisman starts a 1 m push (%.2f m)" % white_foe._nudge_offset.length())
+	assert_true(white_foe.health.max_hp - white_foe.health.hp == plain and white_foe._nudge_timer > 0.0 and is_equal_approx(white_foe._nudge_offset.length(), 2.0),
+			"a white talisman starts a 2 m push (%.2f m)" % white_foe._nudge_offset.length())
 	assert_true(white_mate.health.max_hp - white_mate.health.hp == plain,
 			"the non red blast leaves an enemy 1.4 m from the target alone; only the bounce hits it, once")
 	colours.free()
@@ -1215,10 +1216,10 @@ func test_soul_lantern() -> void:
 func test_blood_pact() -> void:
 	print("\n[GROUP 11e] Blood Pact")
 	var data := _skill("blood_pact")
-	assert_true(data.get_value(&"damage", 1) == 390.0
+	assert_true(data.get_value(&"damage", 1) == 545.0
 			and data.get_value(&"radius", 1) == 5.0 and is_equal_approx(data.get_value(&"cost_pct", 1), 0.2)
 			and is_equal_approx(data.get_value(&"low_hp_mult", 1), 1.6) and is_equal_approx(data.get_value(&"low_hp_pct", 1), 0.25),
-			"390 percent, 5 m, a fifth of the HP, up to x1.6 at a quarter")
+			"545 percent, 5 m, a fifth of the HP, up to x1.6 at a quarter")
 
 	# The multiplier line: x1 at full HP, x1.32 at 60%, x1.6 at 25% and below.
 	var top := data.get_value(&"low_hp_mult", 1)
@@ -1266,7 +1267,7 @@ func test_blood_pact() -> void:
 	await _settle()
 	health.heal(15)
 	assert_true(health.hp == 95 and is_equal_approx(paid_swing.multiplier(), 1.16), "healing in the wind-up does not change the multiplier")
-	var per := DamageInfo.skill_hit(390.0 * 1.16, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var per := DamageInfo.skill_hit(545.0 * 1.16, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	assert_true(not paid_swing.cooldown_from_end() and paid_swing.effect_length() == 0.0 and paid_swing.ends_with_commander(),
 			"the cooldown counts from the cast and the skill is carried on the commander")
 	var bursts: Array = []
@@ -1699,7 +1700,7 @@ func test_spirit_line() -> void:
 	knight.queue_free()
 	await _settle()
 
-	# A cut: the commander dying or entering Commander mode does not end the line.
+	# The commander entering Commander mode does not end the line.
 	var third := _new_enemy(GRUNT, Vector3(0, 0, -4.0))
 	await _settle()
 	var last_line := TimedSkill.spawn(SpiritLineSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as SpiritLineSkill
@@ -1707,10 +1708,9 @@ func test_spirit_line() -> void:
 	_tick_to(last_line, 0.05)
 	assert_true(_hp_lost(third) == tick_hit, "the line hits an enemy on it at once (%d vs %d)" % [_hp_lost(third), tick_hit])
 	await get_tree().physics_frame
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	await get_tree().process_frame
-	assert_true(not last_line.is_queued_for_deletion(), "the commander dying or entering Commander mode does not end the line")
+	assert_true(not last_line.is_queued_for_deletion(), "entering Commander mode does not end the line")
 	_tick_to(last_line, 0.55)
 	assert_true(_hp_lost(third) == 2 * tick_hit, "and it keeps hitting after that (%d)" % _hp_lost(third))
 	last_line.queue_free()
@@ -1902,7 +1902,7 @@ func test_mirror_array() -> void:
 		enemy.queue_free()
 	await _settle()
 
-	# Fixed at the cast: the commander walks on and the pentagon stays; dying or entering Commander mode does not end it.
+	# Fixed at the cast: the commander walks on and the pentagon stays; entering Commander mode does not end it.
 	var held := _new_enemy(GRUNT, Vector3(0, 0, -1.5))
 	await _settle()
 	var fixed := TimedSkill.spawn(MirrorArraySkill.new(), commander, data, 1, 1.0, commander.global_position, true) as MirrorArraySkill
@@ -1911,10 +1911,9 @@ func test_mirror_array() -> void:
 	commander.global_position = Vector3(30.0, 0, 30.0)
 	commander.aim_dir = Vector3.RIGHT
 	await get_tree().physics_frame
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	await get_tree().process_frame
-	assert_true(not fixed.is_queued_for_deletion(), "the commander dying or entering Commander mode does not end the array")
+	assert_true(not fixed.is_queued_for_deletion(), "the commander entering Commander mode does not end the array")
 	fixed.tick(3.0)
 	assert_true(fixed.places()[0].is_equal_approx(Vector3(0, 0, -3.0)) and _hp_lost(held) >= beam_hit_amount,
 			"the places stay where the cast put them, and the beam still hits (%d vs %d)" % [_hp_lost(held), beam_hit_amount])
@@ -2129,8 +2128,8 @@ func test_ice_lotus() -> void:
 	await get_tree().process_frame
 
 
-func _chain_hit(data: SkillData, commander: Node3D, index: int, share := 1.0) -> int:
-	var percent := data.get_value(&"damage", 1) * pow(ChainBoltSkill.STRIKE_GROWTH, float(index)) * share
+func _chain_hit(data: SkillData, commander: Node3D, index: int) -> int:
+	var percent := data.get_value(&"damage", 1) * pow(ChainBoltSkill.STRIKE_GROWTH, float(index))
 	return DamageInfo.skill_hit(percent, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 
 
@@ -2144,11 +2143,14 @@ func _chain_cast(data: SkillData, commander: Node3D, log: Array) -> ChainBoltSki
 
 func test_chain_bolt() -> void:
 	print("\n[GROUP 11j] Chain Bolt")
+	# The bolt jumps far enough to find a unit an earlier group left behind.
+	for left in get_tree().get_nodes_in_group(&"enemy"):
+		left.free()
 	var data := _skill("chain_bolt")
 	assert_true(data.get_value(&"damage", 1) == 35.0
-			and data.get_value(&"range", 1) == 8.0 and data.get_value(&"jump_range", 1) == 7.0 and data.get_value(&"radius", 1) == 2.5
+			and data.get_value(&"range", 1) == 8.0 and is_equal_approx(data.get_value(&"jump_range", 1), 9.1) and data.get_value(&"radius", 1) == 2.5
 			and data.get_value(&"strikes", 1) == 8.0,
-			"35 percent for the first strike, 8 strikes, 8 m range, 7 m jump, 2.5 m round the cursor")
+			"35 percent for the first strike, 8 strikes, 8 m range, 9.1 m jump, 2.5 m round the cursor")
 	var strikes := roundi(data.get_value(&"strikes", 1))
 	var probe := _new_commander()
 	var clip: Dictionary = probe.SKILL_CLIPS.get(&"chain_bolt", {})
@@ -2202,7 +2204,7 @@ func test_chain_bolt() -> void:
 	for enemy in row:
 		enemy.free()
 
-	# Two enemies: two full strikes, then the rest at half on the second.
+	# Two enemies: the second takes every strike after the first, all of them in full.
 	var first := _new_enemy(GRUNT, Vector3(0, 0, -3))
 	var second := _new_enemy(GRUNT, Vector3(0, 0, -6))
 	await _settle()
@@ -2211,9 +2213,9 @@ func test_chain_bolt() -> void:
 	_tick_to(pair, ChainBoltSkill.strike_time(last) + 0.001)
 	var expect := 0
 	for n in range(1, strikes):
-		expect += _chain_hit(data, commander, n, 1.0 if n == 1 else ChainBoltSkill.REPEAT_SHARE)
+		expect += _chain_hit(data, commander, n)
 	assert_true(_hp_lost(first) == _chain_hit(data, commander, 0), "the first enemy took only the first strike")
-	assert_true(_hp_lost(second) == expect and log.size() == strikes, "the second enemy took one full strike and the rest at half (%d vs %d)" % [_hp_lost(second), expect])
+	assert_true(_hp_lost(second) == expect and log.size() == strikes, "the second enemy took the rest in full (%d vs %d)" % [_hp_lost(second), expect])
 	assert_true(log[1][1] == ChainBoltSkill.Kind.JUMP and log[2][1] == ChainBoltSkill.Kind.REPEAT and log[last][1] == ChainBoltSkill.Kind.REPEAT, "the strikes after the jump are marked as repeats")
 
 	# One long frame gives the same result as small steps.
@@ -2249,12 +2251,12 @@ func test_chain_bolt() -> void:
 	assert_true(first.is_dead and log.size() == 2 and _hp_lost(second) == _chain_hit(data, commander, 1), "an enemy killed by its strike still passes the bolt on")
 	first.free()
 
-	# An enemy 7.5 m from the last one is not reached, one at 6 m is. Played away from the enemies of the other cases.
+	# An enemy 10 m from the last one is not reached, one at 8 m is. Played away from the enemies of the other cases.
 	var side := Vector3(-40, 0, 0)
 	commander.global_position = side
 	commander.aim_point = side + Vector3(0, 0, -3)
 	var anchor_enemy := _new_enemy(GRUNT, side + Vector3(0, 0, -3))
-	var far := _new_enemy(GRUNT, side + Vector3(0, 0, -10.5))
+	var far := _new_enemy(GRUNT, side + Vector3(0, 0, -13.0))
 	second.health.hp = second.health.max_hp
 	second.global_position = side + Vector3(12, 0, -3)
 	await _settle()
@@ -2262,13 +2264,13 @@ func test_chain_bolt() -> void:
 	var reach := _chain_cast(data, commander, log)
 	_tick_to(reach, 1.0)
 	assert_true(_hp_lost(far) == 0 and _hp_lost(second) == 0 and _hp_lost(anchor_enemy) > 0,
-			"an enemy 7.5 m from the last one is out of reach, so the strikes fall again on the first (%d %d %d)" % [_hp_lost(far), _hp_lost(second), _hp_lost(anchor_enemy)])
-	far.global_position = side + Vector3(0, 0, -9.0)
+			"an enemy 10 m from the last one is out of reach, so the strikes fall again on the first (%d %d %d)" % [_hp_lost(far), _hp_lost(second), _hp_lost(anchor_enemy)])
+	far.global_position = side + Vector3(0, 0, -11.0)
 	await _settle()
 	var near_log: Array = []
 	var near := _chain_cast(data, commander, near_log)
 	_tick_to(near, 1.0)
-	assert_true(_hp_lost(far) > 0, "an enemy 6 m from the last one is reached")
+	assert_true(_hp_lost(far) > 0, "an enemy 8 m from the last one is reached")
 	for node: Node in [anchor_enemy, far, second]:
 		node.free()
 	commander.global_position = Vector3.ZERO
@@ -2355,10 +2357,10 @@ func _shower_hit(data: SkillData, commander: Node3D, key: StringName) -> int:
 func test_star_shower() -> void:
 	print("\n[GROUP 11k] Star Shower")
 	var data := _skill("star_shower")
-	assert_true(data.get_value(&"damage", 1) == 17.0
+	assert_true(data.get_value(&"damage", 1) == 20.0
 			and data.get_value(&"radius", 1) == 5.0 and is_equal_approx(data.get_value(&"star_radius", 1), 1.9) and data.get_value(&"cast_range", 1) == 12.0
 			and not data.values.has(&"final_damage"),
-			"17 percent a star landing, a 5 m ring, 1.9 m blasts, 12 m cast range, no big last star")
+			"20 percent a star landing, a 5 m ring, 1.9 m blasts, 12 m cast range, no big last star")
 	var probe := _new_commander()
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"star_shower", {})
 	assert_true(not clip.is_empty() and is_equal_approx(float(clip.time), 0.5) and is_equal_approx(float(clip.clip_time), 0.5)
@@ -2375,7 +2377,7 @@ func test_star_shower() -> void:
 			"the preview is a 5 m circle at the cursor, at most 12 m away")
 	assert_true(aim.landing(&"star_shower", commander, Vector3(30, 0, 0), Vector3.FORWARD).is_equal_approx(Vector3(12, 0, 0)), "a far cursor is clamped to the cast range")
 
-	var star_hit := DamageInfo.skill_hit(17.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	var star_hit := DamageInfo.skill_hit(20.0, 1.0, data.damage_type, commander, Vector3.FORWARD).amount
 	var centre := Vector3(80, 0, 80)
 	var crowd: Array[Enemy] = []
 	for i in 12:
@@ -2462,8 +2464,8 @@ func test_after_image() -> void:
 	print("\n[GROUP 11l] After Image")
 	var data := _skill("after_image")
 	assert_true(data.get_value(&"damage", 1) == 121.0
-			and data.get_value(&"radius", 1) == 4.0 and not data.values.has(&"duration") and data.damage_type == 3,
-			"121 percent an image, a 4 m burst, magic damage, no duration")
+			and is_equal_approx(data.get_value(&"radius", 1), 5.2) and not data.values.has(&"duration") and data.damage_type == 3,
+			"121 percent an image, a 5.2 m burst, magic damage, no duration")
 
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.FORWARD
@@ -2501,11 +2503,10 @@ func test_after_image() -> void:
 	fx.free()
 	feel.free()
 
-	# The image bursts even when the commander dies or goes to town.
+	# The image bursts even when the commander goes to town.
 	var lone := TimedSkill.spawn(AfterImageSkill.new(), commander, data, 1, 1.0, commander.global_position, true) as AfterImageSkill
 	lone.set_physics_process(false)
 	_tick_steps(lone, 0.02)
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	_tick_steps(lone, 0.6)
 	assert_true(not is_instance_valid(lone) or lone.is_queued_for_deletion(), "the image bursts after the commander is cut away")
@@ -2520,8 +2521,8 @@ func test_after_image() -> void:
 	assert_true(runner.stacks_of(&"after_image") == 3 and is_equal_approx(runner.recharge_of(&"after_image"), cooldown / 3.0), "three charges, one back every third of the cooldown")
 	var cast := runner.activate(0)
 	assert_true(cast == data and runner.stacks_of(&"after_image") == 2, "a press uses one charge")
-	assert_true(not runner.can_use(0), "the next press waits for the dash and 0.1 s of recovery")
-	runner.tick(commander.skill_dash_time() + 0.05)
+	assert_true(not runner.can_use(0), "the next press waits for the dash and its recovery")
+	runner.tick(commander.skill_dash_time() + AfterImageSkill.DASH_RECOVERY * 0.5)
 	assert_true(not runner.can_use(0), "still inside the recovery")
 	runner.tick(0.1)
 	assert_true(runner.can_use(0), "then the next dash is ready")
@@ -3246,18 +3247,15 @@ func test_star_chart_cast(data: SkillData) -> void:
 		gone.queue_free()
 	await _settle()
 
-	# The commander dies before the burst: the skill is left on the field and bursts.
+	# The commander goes to town before the burst: the skill is left on the field and bursts.
 	var survivor := _new_enemy(GRUNT, base + Vector3(1.0, 0, 0))
 	await _settle()
 	effect = _chart_press(commander, [])
-	commander.is_dead = true
-	EventBus.commander_died.emit()
 	EventBus.town_state_changed.emit(true)
 	effect.tick(0.3)
-	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the skill outlives the commander's death and the town")
+	assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the skill plays on when the commander goes to town")
 	effect.tick(0.31)
 	assert_true(_hp_lost(survivor) == plain, "and bursts all the same")
-	commander.is_dead = false
 	survivor.queue_free()
 	await _settle()
 
@@ -3363,8 +3361,7 @@ func test_shared_base() -> void:
 	var rider2 := TimedSkill.spawn(rider2_probe, commander, data, 1, 1.0, commander.global_position, true) as ProbeSkill
 	await get_tree().physics_frame
 	EventBus.commander_died.emit()
-	assert_true(rider2.is_queued_for_deletion() and not placed.is_queued_for_deletion(), "the commander's death ends only the carried effect")
-	placed.free()
+	assert_true(rider2.is_queued_for_deletion() and placed.is_queued_for_deletion(), "the commander's death ends the carried effect and the placed one")
 
 	# Sword hit signal: once per swing that hit, never on a miss, enemies only, nearest first.
 	var swings: Array = []

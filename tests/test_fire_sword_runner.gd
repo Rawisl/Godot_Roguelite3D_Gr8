@@ -216,7 +216,7 @@ func test_ground_burns() -> void:
 	var past_it := _dummy(Vector3(0.0, 0.0, -12.5))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var raw: float = commander._get_sword_raw_damage()
+	var raw: float = commander.get_attack()
 	commander._slam_ground(raw)
 	var ground := commander._burning_ground as BurningGround
 	ground.set_physics_process(false)
@@ -251,7 +251,7 @@ func test_strips_do_not_add_up() -> void:
 	var enemy := _dummy(Vector3(0.0, 0.0, -5.0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var raw: float = commander._get_sword_raw_damage()
+	var raw: float = commander.get_attack()
 	commander._slam_ground(raw)
 	var ground := commander._burning_ground as BurningGround
 	ground.set_physics_process(false)

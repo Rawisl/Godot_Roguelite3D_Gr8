@@ -1,12 +1,15 @@
 extends Node
-## The moves only one boss of the main map has: the Gatebreaker's stakes (wave 5), the White
-## Bone's grab (wave 10), the Iron Wall's march (wave 15), the Stinger's tail (wave 20), the Butcher's
-## axe rally (wave 25) and the Night Blade's hunt (wave 30).
+## The moves only one boss of the main map has: the Gatebreaker's stakes (wave 3), the White
+## Bone's grab (wave 6), the Iron Wall's march (wave 9), the Stinger's tail (wave 12), the Butcher's
+## axe rally (wave 15) and the Night Blade's hunt (wave 18).
 ##   godot --headless --fixed-fps 60 --path . res://tests/test_boss_skills_runner.tscn
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const BULWARK := preload("res://entities/enemy/bulwark.tscn")
 const CENTIPEDE := preload("res://entities/enemy/skeletal_centipede.tscn")
 const STEP := 1.0 / 60.0
+## A run draws its bosses; this one has each of them, on a wave of its own.
+const WAVES: Dictionary[int, StringName] = {3: &"gatebreaker", 6: &"white_bone", 9: &"iron_wall", 12: &"stinger", 15: &"butcher", 18: &"night_blade"}
 
 var passed := 0
 var failed := 0
@@ -78,6 +81,13 @@ func check(ok: bool, what: String) -> void:
 
 func _ready() -> void:
 	TimeManager.reset()
+	MemorySave.use()
+	var manager := WaveManager.new()
+	manager.fixed_bosses = WAVES
+	manager.process_mode = Node.PROCESS_MODE_DISABLED
+	# Beside this node: a test clears its own children.
+	get_tree().root.add_child.call_deferred(manager)
+	await get_tree().process_frame
 	await _test_throw()
 	await _test_hammer()
 	await _test_lead()
@@ -116,7 +126,7 @@ func _ready() -> void:
 	get_tree().quit(1 if failed > 0 else 0)
 
 
-func _bulwark(cmd_at: Vector3, wave := 5) -> Array:
+func _bulwark(cmd_at: Vector3, wave := 3) -> Array:
 	var cmd := Commander.new()
 	cmd.position = cmd_at
 	add_child(cmd)
@@ -476,10 +486,10 @@ func _head_room(boss: SkeletalCentipede) -> float:
 
 func _test_sting() -> void:
 	print("[7] The Stinger's tail")
-	var other: Array = await _centipede(10, Vector3(0, 0, 6))
-	check(not (other[0] as SkeletalCentipede).has_sting(), "The wave 10 centipede has none")
+	var other: Array = await _centipede(6, Vector3(0, 0, 6))
+	check(not (other[0] as SkeletalCentipede).has_sting(), "The White Bone has none")
 	await _end(other)
-	var pair: Array = await _centipede(20, Vector3(0, 0, 6))
+	var pair: Array = await _centipede(12, Vector3(0, 0, 6))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.cdata
@@ -536,7 +546,7 @@ func _test_sting() -> void:
 
 func _test_sweep() -> void:
 	print("[8] The sweep once its armour is gone")
-	var pair: Array = await _centipede(20, Vector3(0, 0, 6))
+	var pair: Array = await _centipede(12, Vector3(0, 0, 6))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	boss.phase_broken = true
@@ -567,7 +577,7 @@ func _test_sweep() -> void:
 
 func _test_mark() -> void:
 	print("[10] It turns onto a pool before it rolls")
-	var pair: Array = await _centipede(20, Vector3(0, 0, 9))
+	var pair: Array = await _centipede(12, Vector3(0, 0, 9))
 	var boss: SkeletalCentipede = pair[0]
 	var entered: Array[Vector3] = []
 	var see := func(node: Node) -> void:
@@ -595,7 +605,7 @@ func _test_mark() -> void:
 
 func _test_drag() -> void:
 	print("[9] Rolling through a pool")
-	var pair: Array = await _centipede(20, Vector3(0, 0, 12))
+	var pair: Array = await _centipede(12, Vector3(0, 0, 12))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	boss._start_move(SkeletalCentipede.MOVE_ROLL)
@@ -627,7 +637,7 @@ func _grab_until(boss: SkeletalCentipede, done: Callable) -> void:
 
 func _test_grab_pick() -> void:
 	print("[9] The White Bone lunges at who is near")
-	var pair: Array = await _centipede(10, Vector3(0, 0, 6))
+	var pair: Array = await _centipede(6, Vector3(0, 0, 6))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.cdata
@@ -643,14 +653,14 @@ func _test_grab_pick() -> void:
 	boss._grab.cooldown_left = 1.0
 	check(not boss.build_situation().grab_ready, "Nor right after the last")
 	await _end(pair)
-	pair = await _centipede(20, Vector3(0, 0, 6))
+	pair = await _centipede(12, Vector3(0, 0, 6))
 	check(not (pair[0] as SkeletalCentipede).has_grab() and not (pair[0] as SkeletalCentipede).build_situation().grab_ready, "The Stinger does not grab")
 	await _end(pair)
 
 
 func _test_grab_catch() -> void:
 	print("[10] A strip shows the way; strolling does not save")
-	var pair: Array = await _centipede(10, Vector3(0, 0, 6))
+	var pair: Array = await _centipede(6, Vector3(0, 0, 6))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.cdata
@@ -683,7 +693,7 @@ func _test_grab_catch() -> void:
 	check(cmd.taken == boss._scale_attack_damage(d.grab_bite), "The bite (%d)" % cmd.taken)
 	check(cmd.global_position.distance_to(boss.global_position) < 3.5 and cmd.global_position.y > 0.4, "He is held up in its chest")
 	await _end(pair)
-	pair = await _centipede(10, Vector3(0, 0, 6))
+	pair = await _centipede(6, Vector3(0, 0, 6))
 	boss = pair[0]
 	cmd = pair[1]
 	var turns: Array[float] = []
@@ -707,7 +717,7 @@ func _test_grab_catch() -> void:
 
 func _test_grab_dodge() -> void:
 	print("[11] A dodge goes through it")
-	var pair: Array = await _centipede(10, Vector3(0, 0, 6))
+	var pair: Array = await _centipede(6, Vector3(0, 0, 6))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	boss._start_move(SkeletalCentipede.MOVE_GRAB)
@@ -727,7 +737,7 @@ func _test_grab_dodge() -> void:
 
 func _test_grab_held() -> void:
 	print("[12] Held: swing out, or be spat out")
-	var pair: Array = await _centipede(10, Vector3(0, 0, 5))
+	var pair: Array = await _centipede(6, Vector3(0, 0, 5))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.cdata
@@ -763,7 +773,7 @@ func _test_grab_held() -> void:
 func _test_grab_end() -> void:
 	print("[13] It lets go when the move ends some other way")
 	for way: String in ["cut", "death", "free"]:
-		var pair: Array = await _centipede(10, Vector3(0, 0, 5))
+		var pair: Array = await _centipede(6, Vector3(0, 0, 5))
 		var boss: SkeletalCentipede = pair[0]
 		var cmd: Commander = pair[1]
 		await _grab_until(boss, func() -> bool: return cmd.holder != null)
@@ -820,7 +830,7 @@ class Jaws extends Node:
 # --- The Iron Wall's march -----------------------------------------------------------------------
 
 func _marching(cmd_at: Vector3) -> Array:
-	var pair: Array = await _bulwark(cmd_at, 15)
+	var pair: Array = await _bulwark(cmd_at, 9)
 	var boss: Bulwark = pair[0]
 	boss.play_gate_march()
 	_until(boss, func() -> bool: return boss._march.step == BulwarkMarch.Step.MARCH)
@@ -953,7 +963,7 @@ func _test_slam() -> void:
 
 func _test_march_end() -> void:
 	print("[18] What ends it, and what he picks")
-	var pair: Array = await _bulwark(Vector3(0, 0, 6), 15)
+	var pair: Array = await _bulwark(Vector3(0, 0, 6), 9)
 	var boss: Bulwark = pair[0]
 	boss.provoked_by_player = true
 	check(boss._pick_special() != BulwarkMarch.MARCH, "Not as his opening move")
@@ -972,7 +982,7 @@ func _test_march_end() -> void:
 # --- The Butcher's axe rally ---------------------------------------------------------------------
 
 func _rallying(cmd_at: Vector3) -> Array:
-	var pair: Array = await _bulwark(cmd_at, 25)
+	var pair: Array = await _bulwark(cmd_at, 15)
 	(pair[0] as Bulwark).play_axe_rally()
 	return pair
 
@@ -991,7 +1001,7 @@ func _rally_until(boss: Bulwark, cmd: Commander, done: Callable, swinging: bool)
 
 func _test_rally_won() -> void:
 	print("[19] Sent back three times, the Butcher's axe bites him")
-	var pair: Array = await _bulwark(Vector3(0, 0, 4), 25)
+	var pair: Array = await _bulwark(Vector3(0, 0, 4), 15)
 	var boss: Bulwark = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.data as BossData
@@ -1110,14 +1120,14 @@ func _test_rally_cut() -> void:
 # --- The Night Blade's hunt ----------------------------------------------------------------------
 
 func _hunting(cmd_at: Vector3) -> Array:
-	var pair: Array = await _centipede(30, cmd_at)
+	var pair: Array = await _centipede(18, cmd_at)
 	(pair[0] as SkeletalCentipede)._start_move(SkeletalCentipede.MOVE_HUNT)
 	return pair
 
 
 func _test_hunt_still() -> void:
 	print("[22] Hold still and the Night Blade loses you")
-	var pair: Array = await _centipede(30, Vector3(0, 0, 7))
+	var pair: Array = await _centipede(18, Vector3(0, 0, 7))
 	var boss: SkeletalCentipede = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.cdata
@@ -1234,7 +1244,7 @@ func _behind_axe(boss: Bulwark, cmd: Commander) -> void:
 
 func _test_gore_missed() -> void:
 	print("[22] Unarmed, the Butcher calls the axe down and charges three times")
-	var pair: Array = await _broken(Vector3(0, 0, 7), 25)
+	var pair: Array = await _broken(Vector3(0, 0, 7), 15)
 	var boss: Bulwark = pair[0]
 	var cmd: Commander = pair[1]
 	var d := boss.data as BossData
@@ -1278,7 +1288,7 @@ func _test_gore_missed() -> void:
 func _test_gore_lured() -> void:
 	print("[23] Led across the axe, he runs onto it")
 	for way: String in ["behind it", "in front of it"]:
-		var pair: Array = await _broken(Vector3(0, 0, 7), 25)
+		var pair: Array = await _broken(Vector3(0, 0, 7), 15)
 		var boss: Bulwark = pair[0]
 		var cmd: Commander = pair[1]
 		boss.play_axe_gore()
@@ -1313,7 +1323,7 @@ func _test_gore_lured() -> void:
 
 func _test_gore_cut() -> void:
 	print("[24] Cut short, its warning goes with it")
-	var pair: Array = await _broken(Vector3(0, 0, 7), 25)
+	var pair: Array = await _broken(Vector3(0, 0, 7), 15)
 	var boss: Bulwark = pair[0]
 	var cancelled: Array[StringName] = []
 	var note := func(kind: StringName, _at: Vector3) -> void: cancelled.append(kind)
@@ -1333,7 +1343,7 @@ func _test_tremor() -> void:
 		bands.append([inner, radius])
 	EventBus.band_telegraph_started.connect(note)
 	for way: String in ["answered", "stays close", "stays far", "dodges"]:
-		var pair: Array = await _broken(Vector3(0, 0, 3), 15)
+		var pair: Array = await _broken(Vector3(0, 0, 3), 9)
 		var boss: Bulwark = pair[0]
 		var cmd: Commander = pair[1]
 		var d := boss.data as BossData
@@ -1383,7 +1393,7 @@ func _test_tremor() -> void:
 
 func _test_ai_hands_back() -> void:
 	print("[26] Started by the AI, each hands back to the attack state when done")
-	for case: Array in [[15, BulwarkTremor.TREMOR], [25, BulwarkGore.GORE]]:
+	for case: Array in [[9, BulwarkTremor.TREMOR], [15, BulwarkGore.GORE]]:
 		var pair: Array = await _broken(Vector3(0, 0, 3), case[0])
 		var boss: Bulwark = pair[0]
 		var d := boss.data as BossData

@@ -19,7 +19,7 @@
 [ext_resource type="AudioStream" uid="uid://b5mgx75csvx4j" path="res://audio/sfx/maximize_006.wav" id="s7"]
 [ext_resource type="AudioStream" uid="uid://bhw5ajqbnm8by" path="res://audio/sfx/minimize_006.wav" id="s8"]
 [ext_resource type="AudioStream" uid="uid://cbnt5ma3paq0t" path="res://audio/sfx/level_up.wav" id="s9"]
-[ext_resource type="AudioStream" uid="uid://dla82mwjr67ap" path="res://audio/sfx/reward_cards.wav" id="s10"]
+[ext_resource type="AudioStream" uid="uid://bo767leul4akr" path="res://audio/sfx/skill_cards.wav" id="s10"]
 [ext_resource type="AudioStream" uid="uid://jymj65dm8yrl" path="res://audio/sfx/tower_destroyed.wav" id="s11"]
 [ext_resource type="AudioStream" uid="uid://bqw34ev2erep1" path="res://audio/sfx/fortress_heavy_hit.wav" id="s12"]
 [ext_resource type="AudioStream" uid="uid://dlsmi7h4tjys5" path="res://audio/sfx/118649__pyzaist__bump.wav" id="s13"]
@@ -201,6 +201,7 @@ priority = 4
 script = ExtResource("1_entry")
 id = &"level_up"
 stream = ExtResource("s9")
+volume_db = -2.0
 priority = 3
 
 [sub_resource type="Resource" id="e10"]
@@ -208,6 +209,7 @@ script = ExtResource("1_entry")
 id = &"reward_cards"
 stream = ExtResource("s10")
 bus = &"UI"
+volume_db = -4.0
 priority = 3
 
 [sub_resource type="Resource" id="e11"]

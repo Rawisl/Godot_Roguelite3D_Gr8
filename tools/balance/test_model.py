@@ -1,5 +1,6 @@
 from contextlib import closing
 from pathlib import Path
+import copy
 import math
 import shutil
 import tempfile
@@ -14,9 +15,11 @@ import model
 # Fixed commander numbers so the curve tests do not move with the workbook.
 STATS = {
     "commander_max_hp": 100,
-    "sword_damage": 20,
+    "attack": 20,
     "damage_growth_per_level": 0.03,
-    "combo_hit3_mult": 1.5,
+    "attack_pct_hit1": 100,
+    "attack_pct_hit2": 100,
+    "attack_pct_hit3": 150,
     "hp_growth_target_level": 30,
     "hp_growth_target": 500,
     "hp_growth_after_target": 15,
@@ -26,9 +29,8 @@ STATS = {
     "combo_hit3_attack_lock": 0.4,
 }
 
-LEVEL_END = [3, 6, 8, 10, 15, 17, 19, 21, 23, 28,
-             29, 30, 31, 32, 33, 34, 35, 36, 37, 39,
-             40, 40, 41, 41, 42, 42, 43, 43, 44, 45]
+XP_STATS = {"xp_base": 4, "xp_step": 1}
+LEVEL_END = [6, 10, 13, 16, 19, 21, 23, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 45]
 
 
 class ModelCurveTests(unittest.TestCase):
@@ -43,7 +45,7 @@ class ModelCurveTests(unittest.TestCase):
         self.assertEqual(model.combo_units(7, STATS), 8.0)
 
     def test_group_centers_give_3_5_7_hits(self):
-        hit = model.sword_damage(0, STATS)
+        hit = model.attack_at(0, STATS)
         self.assertEqual(model.hits_to_kill(3.0 * hit, hit, STATS), 3)
         self.assertEqual(model.hits_to_kill(5.0 * hit, hit, STATS), 5)
         self.assertEqual(model.hits_to_kill(7.5 * hit, hit, STATS), 7)
@@ -57,16 +59,41 @@ class ModelCurveTests(unittest.TestCase):
     def test_level_path_in_workbook(self):
         self.assertEqual(self.targets.level_end, LEVEL_END)
 
+    def test_xp_column_gives_the_level_path(self):
+        self.assertEqual([model.level_of(total, XP_STATS, 50) for total in model.xp_targets(self.targets)], LEVEL_END)
+
+    def test_xp_and_gold_go_up_and_down_but_climb(self):
+        swing = self.targets.values["swing_max"]
+        self.assertEqual(swing, 0.10)
+        for name, column in (("xp", self.targets.xp), ("gold", self.targets.gold)):
+            self.assertEqual(model.curve_misses(name, column, swing), [])
+            dips = sum(now < before for before, now in zip(column, column[1:]))
+            self.assertGreaterEqual(dips, 4, f"{name} hardly goes up and down: {column}")
+        self.assertLessEqual(sum(self.targets.gold), self.targets.values["gold_total_max"])
+
+    def test_curve_misses_names_the_fall_and_the_flat_block(self):
+        self.assertEqual(model.curve_misses("xp", [10, 11, 10, 12, 13, 12], 0.10), [])
+        self.assertIn("wave 3: xp 8 is 27% below", model.curve_misses("xp", [10, 11, 8, 12, 13, 12], 0.10)[0])
+        self.assertIn("waves 4-6", model.curve_misses("xp", [10, 11, 12, 11, 11, 11], 0.10)[0])
+
+    def test_curve_misses_leaves_out_a_block_cut_short(self):
+        self.assertEqual(model.curve_misses("xp", [10, 11, 12, 13], 0.10), [])
+        self.assertEqual(model.curve_misses("xp", [10, 11, 12, 13, 14], 0.10), [])
+
+    def test_a_boss_wave_without_a_hit_rate_takes_the_nearest(self):
+        targets = model.Targets(boss_hit_rate={3: 1.2, 6: 1.5})
+        self.assertEqual([targets.hit_rate(wave) for wave in (3, 4, 5, 18)], [1.2, 1.2, 1.5, 1.5])
+
     def test_level_start(self):
         self.assertEqual(model.level_start(self.targets, 1), 0)
-        self.assertEqual(model.level_start(self.targets, 6), 15)
-        self.assertEqual(model.level_start(self.targets, 11), 28)
-        self.assertEqual(model.level_start(self.targets, 30), 44)
+        self.assertEqual(model.level_start(self.targets, 4), 13)
+        self.assertEqual(model.level_start(self.targets, 7), 21)
+        self.assertEqual(model.level_start(self.targets, 18), 44)
 
     def test_groups_in_workbook(self):
         groups = self.targets.groups
         self.assertEqual(groups["grunt"].group, "C")
-        self.assertEqual(groups["assassin"].damage_cap_pct, 0.20)
+        self.assertEqual(groups["assassin"].damage_cap_pct, 0.134)
         self.assertEqual(groups["suicide_squad"].damage_cap_pct, 0.10)
         self.assertEqual(groups["knight"].group, "A")
         for enemy_id, row in groups.items():
@@ -88,12 +115,12 @@ class ModelCurveTests(unittest.TestCase):
             self.assertLessEqual(model.enemy_damage(row.damage_cap_pct, self.targets, STATS, row.group),
                                  row.damage_cap_pct * 100, enemy_id)
 
-    def test_mults_at_wave_30(self):
-        self.assertAlmostEqual(model.hp_mult(self.targets, 30, STATS), 2.32, delta=0.01)
-        plain = model.hero_hp(model.level_start(self.targets, 30), STATS) / model.hero_hp(0, STATS)
+    def test_mults_at_the_last_wave(self):
+        self.assertAlmostEqual(model.hp_mult(self.targets, 18, STATS), 2.32, delta=0.01)
+        plain = model.hero_hp(model.level_start(self.targets, 18), STATS) / model.hero_hp(0, STATS)
         self.assertAlmostEqual(plain, 7.10, delta=0.01)
-        self.assertAlmostEqual(model.dmg_mult(self.targets, 30, STATS),
-                               plain * self.targets.values["damage_scale2"], delta=0.02)
+        self.assertAlmostEqual(model.dmg_mult(self.targets, 18, STATS),
+                               plain * self.targets.values["damage_scale2"] * self.targets.values["late_damage_commander"], delta=0.02)
         self.assertEqual(model.hp_mult(self.targets, 1, STATS), 1.0)
         self.assertEqual(model.dmg_mult(self.targets, 1, STATS), 1.0)
 
@@ -134,19 +161,16 @@ class WaveModelTests(unittest.TestCase):
 
     def test_roster_follows_blocks(self):
         targets = self.result.targets
-        bosses = model.BOSS_IDS
         for wave, rows in self.waves().items():
             allowed = {r.enemy_id for r in targets.roster if r.wave_from <= wave <= r.wave_to}
             for row in rows:
-                if row["enemy_id"] in bosses:
-                    continue
                 self.assertIn(row["enemy_id"], allowed, f"wave {wave}")
         ids = lambda w: {row["enemy_id"] for row in self.waves()[w]}
         self.assertEqual(ids(1), {"grunt"})
         self.assertNotIn("archer", ids(1))
         self.assertIn("archer", ids(2))
         self.assertEqual(min(w for w, rows in self.waves().items()
-                             if any(r["enemy_id"] == "knight" for r in rows)), 26)
+                             if any(r["enemy_id"] == "knight" for r in rows)), 16)
         for r in targets.roster:
             if r.first_wave and r.first_wave > r.wave_from:
                 count = sum(row["count"] for row in self.waves()[r.first_wave] if row["enemy_id"] == r.enemy_id)
@@ -166,38 +190,30 @@ class WaveModelTests(unittest.TestCase):
         generate.validate_waves(tables)
         for wave, rows in self.waves().items():
             self.assertLessEqual(len({row["enemy_id"] for row in rows}), 5, f"wave {wave}")
-            boss = [row["enemy_id"] for row in rows if row["enemy_id"] in model.BOSS_IDS]
-            if wave % 5 == 0:
-                expected = "bulwark" if wave in (5, 15, 25) else "skeletal_centipede"
-                self.assertEqual(boss, [expected], f"wave {wave}")
-            else:
-                self.assertEqual(boss, [], f"wave {wave}")
+            self.assertFalse({row["enemy_id"] for row in rows} & set(model.BOSS_ROTATION), f"wave {wave} names a boss")
+            units = model.sent_units([row["count"] for row in rows], self.result.config)
+            self.assertLessEqual(units, self.result.config["wave_max_units"], f"wave {wave}")
 
     def test_spawn_budget_kept(self):
         cost = {e: int(d["spawn_cost"]) for e, d in self.result.enemies.items()}
         for wave, rows in self.waves().items():
-            if wave % 5 == 0:
-                continue
-            units = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
-            total = sum(cost[row["enemy_id"]] * row["count"] for row in units)
-            cheapest = min(cost[row["enemy_id"]] for row in units)
-            gap = self.result.targets.budget[wave - 1] - total
-            self.assertTrue(0 <= gap < cheapest, f"wave {wave}: budget gap {gap}")
+            total = sum(cost[row["enemy_id"]] * row["count"] for row in rows)
+            budget = self.result.targets.budget[wave - 1]
+            # A wave at the unit cap may leave a little of its budget: no trade fits any more.
+            self.assertTrue(budget * 0.9 <= total <= budget, f"wave {wave}: spends {total} of {budget}")
 
-    def test_boss_wave_sends_four_escorts(self):
-        for wave, rows in self.waves().items():
-            if wave % 5 != 0:
-                continue
-            escorts = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
-            self.assertEqual(sum(row["count"] for row in escorts), 4, f"wave {wave}")
-            counts = [row["count"] for row in escorts]
-            self.assertLessEqual(max(counts) - min(counts), 1, f"wave {wave}: the types share the four evenly")
+    def test_fit_units_trades_cheap_units_for_strong_ones(self):
+        config = {"enemy_count_mult": 1.0, "wave_max_units": 10}
+        got = model.fit_units({"a": 12, "b": 4}, 24, {"a": 1, "b": 3}, config)
+        self.assertEqual(got, {"a": 3, "b": 7})
+        self.assertEqual(model.fit_units({"a": 5, "b": 1}, 8, {"a": 1, "b": 3}, config), {"a": 5, "b": 1})
+        self.assertEqual(model.fit_units({"a": 12, "b": 4}, 24, {"a": 1, "b": 3}, config, {"b": 5})["b"], 5)
 
     def test_boss_hp_tune_scales_the_boss(self):
         run = model.load_run(self.book_path)
         run.targets.boss_tune = {}
         plain = model.boss_hp_scale(run)
-        run.targets.boss_tune = {5: 0.5, 10: 2.0}
+        run.targets.boss_tune = {1: 0.5, 2: 2.0}
         tuned = model.boss_hp_scale(run)
         self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
         self.assertAlmostEqual(tuned[1], plain[1] * 2.0, places=3)
@@ -207,12 +223,12 @@ class WaveModelTests(unittest.TestCase):
         run = model.load_run(self.book_path)
         run.targets.boss_dmg_tune = {}
         plain = model.boss_dmg_scale(run)
-        self.assertEqual(plain[5], 1.0)
-        run.targets.boss_dmg_tune = {5: 0.5, 30: 0.9}
+        self.assertEqual(plain[17], 1.0)
+        run.targets.boss_dmg_tune = {1: 0.5, 18: 0.9}
         tuned = model.boss_dmg_scale(run)
         self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
-        self.assertAlmostEqual(tuned[5], 0.9)
-        self.assertEqual(tuned[1:5], plain[1:5])
+        self.assertAlmostEqual(tuned[17], 0.9)
+        self.assertEqual(tuned[1:17], plain[1:17])
 
     def test_boss_strongest_hit_under_cap(self):
         run = self.result
@@ -220,14 +236,13 @@ class WaveModelTests(unittest.TestCase):
         self.assertEqual(model.boss_strongest_hit("bulwark"), 30)
         # The centipede hits 1.1 times as hard as the Bulwark, its health is 0.9 times.
         self.assertEqual(model.boss_strongest_hit("skeletal_centipede"), 33)
-        self.assertAlmostEqual(model.boss_size(run, 10), 0.9)
-        for index, wave in enumerate(range(5, 31, 5)):
+        for wave in model.boss_waves(run.config):
             cap = model.boss_hit_cap(run, wave)
             tune = run.targets.boss_dmg_tune.get(wave, 1.0)
             if cap is None:
-                self.assertEqual(scales[index], tune, f"wave {wave}")
+                self.assertEqual(scales[wave - 1], tune, f"wave {wave}")
                 continue
-            hit = model.boss_hit(run, wave, scales[index])
+            hit = model.boss_hit(run, wave, scales[wave - 1])
             self.assertLessEqual(hit, cap, f"wave {wave}")
             # The factor only goes as low as the cap needs, then dmg_tune lowers it by its own share.
             self.assertGreaterEqual(hit, math.floor(cap * tune) - 1, f"wave {wave}")
@@ -259,25 +274,36 @@ class WaveModelTests(unittest.TestCase):
         for wave, (got, want) in enumerate(zip(average, run.targets.level_end), start=1):
             self.assertLessEqual(abs(got - want), 1, f"wave {wave}: level {got}, target {want}")
 
-    def test_xp_spread_in_flat_block(self):
-        run = self.result
-        self.assertTrue(all(m > 0 for m in run.xp_mult))
-        gains = [model.wave_xp(run, w, 1.0) for w in range(21, 30)]
-        self.assertLessEqual(max(gains) / min(gains), 1.10)
-
     def test_gold_hits_targets(self):
         run = self.result
-        previous = 0.0
-        for wave in range(1, 31):
-            low, high = model.gold_band(run.targets, run.reward, wave)
-            boss = model.boss_of_wave(wave, run.config) is not None
-            factor = run.targets.values["boss_gold_factor"] if boss else 1.0
+        for wave in range(1, 19):
+            low, high = model.gold_band(run.targets, wave)
             gold = model.wave_gold(run, wave)
-            self.assertTrue(low * factor - 1 <= gold <= high * factor + 1,
-                            f"wave {wave}: gold {gold:.0f} not in {low * factor:.0f}-{high * factor:.0f}")
-            if not model.boss_of_wave(wave - 1, run.config):
-                self.assertGreaterEqual(gold, previous - 1, f"wave {wave}: gold went down")
-            previous = gold
+            self.assertTrue(low - 1 <= gold <= high + 1, f"wave {wave}: gold {gold:.0f} not in {low:.0f}-{high:.0f}")
+
+    def test_difficulty_climbs_wherever_the_bosses_come(self):
+        run = self.result
+        self.assertEqual(model.difficulty_misses(run, model.boss_hp_scale(run), model.boss_dmg_scale(run)), [])
+
+    def test_difficulty_counts_units_and_boss(self):
+        run = model.load_run(self.book_path)
+        plain = model.difficulty(run, 9)
+        for row in run.rows_of(9):
+            row["count"] = 1
+        self.assertLess(model.difficulty(run, 9), plain)
+        run = model.load_run(self.book_path)
+        scales, damage = model.boss_hp_scale(run), model.boss_dmg_scale(run)
+        boss = model.boss_difficulty(run, 9, scales[8], damage[8])
+        self.assertGreater(model.boss_difficulty(run, 9, scales[8] * 1.5, damage[8]), boss)
+        self.assertGreater(model.boss_difficulty(run, 9, scales[8], damage[8] * 1.5), boss)
+
+    def test_a_boss_too_strong_for_its_neighbours_is_named(self):
+        run = self.result
+        scales = model.boss_hp_scale(run)
+        scales[8] *= 3
+        misses = model.difficulty_misses(run, scales, model.boss_dmg_scale(run))
+        self.assertEqual(len(misses), 1)
+        self.assertIn("wave 9: with a boss", misses[0])
 
     def test_combo_cycle(self):
         self.assertAlmostEqual(model.combo_cycle_seconds(STATS), 1.70)
@@ -286,14 +312,16 @@ class WaveModelTests(unittest.TestCase):
     def test_boss_kill_times(self):
         run = self.result
         scales = model.boss_hp_scale(run)
-        self.assertEqual(len(scales), 6)
-        for index, wave in enumerate(range(5, 31, 5)):
-            # hp_tune moves each boss's time off 37.5 s by its own factor.
-            tune = model.boss_time_factor(run, wave)
-            seconds = model.boss_kill_seconds(run, wave, scales[index], 1.0)
+        # One for each wave and one for the bosses past them.
+        self.assertEqual(len(scales), 19)
+        self.assertEqual(scales[18], run.targets.values["boss_hp_scale_endless"])
+        for wave in model.boss_waves(run.config):
+            # hp_tune moves the time off 37.5 s by the wave's own factor.
+            tune = run.targets.hp_tune(wave)
+            seconds = model.boss_kill_seconds(run, wave, scales[wave - 1], 1.0)
             self.assertAlmostEqual(seconds, 37.5 * tune, delta=0.5, msg=f"wave {wave}")
-            self.assertTrue(55 * tune <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65 * tune, f"wave {wave}")
-            self.assertTrue(28 * tune <= model.boss_kill_seconds(run, wave, scales[index], 1.25) <= 32 * tune, f"wave {wave}")
+            self.assertTrue(55 * tune <= model.boss_kill_seconds(run, wave, scales[wave - 1], 0.63) <= 65 * tune, f"wave {wave}")
+            self.assertTrue(28 * tune <= model.boss_kill_seconds(run, wave, scales[wave - 1], 1.25) <= 32 * tune, f"wave {wave}")
 
     def test_structure_damage_follows_its_own_curve(self):
         targets = self.result.targets
@@ -306,8 +334,8 @@ class WaveModelTests(unittest.TestCase):
                 self.assertLessEqual(row["structure_dmg_mult"], round((1 + lin * x + quad * x * x), 4) + 1e-9)
                 if scale == 1.0:
                     self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
-        last = self.waves()[30][0]
-        self.assertLess(last["structure_dmg_mult"], round(1 + lin * 29 + quad * 29 * 29, 4))
+        last = self.waves()[18][0]
+        self.assertLess(last["structure_dmg_mult"], round(1 + lin * 17 + quad * 17 * 17, 4))
         self.assertLess(last["structure_dmg_mult"], last["dmg_mult"])
 
     def test_damage_scale_softens_only_its_waves(self):
@@ -325,9 +353,20 @@ class WaveModelTests(unittest.TestCase):
         for wave in (int(low), int(high), int(low2), int(high2)):
             plain = model.hero_hp(model.level_start(targets, wave), STATS) / model.hero_hp(0, STATS)
             self.assertLess(model.dmg_mult(targets, wave, STATS), round(plain, 4))
-        for wave in range(2, 31):
+        for wave in range(2, 19):
             self.assertGreaterEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS))
-            self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
+            if wave != targets.values["late_damage_from"]:
+                self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
+
+    def test_late_damage_softens_every_wave_from_its_start(self):
+        targets = self.result.targets
+        plain = copy.deepcopy(targets)
+        del plain.values["late_damage_from"]
+        start = int(targets.values["late_damage_from"])
+        for wave in range(1, 19):
+            hero, walls = (0.9, 0.6) if wave >= start else (1.0, 1.0)
+            self.assertAlmostEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(plain, wave, STATS) * hero, places=3)
+            self.assertAlmostEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(plain, wave) * walls, places=3)
 
     def test_damage_does_not_jump_where_the_second_softening_starts(self):
         targets = self.result.targets
@@ -336,28 +375,24 @@ class WaveModelTests(unittest.TestCase):
         self.assertLessEqual(model.structure_dmg_mult(targets, wave),
                              model.structure_dmg_mult(targets, wave - 1) * 1.1)
 
-    def test_boss_waves_pay_the_boss_gold_factor(self):
+    def test_gold_pays_the_target(self):
         run = self.result
-        factor = run.targets.values["boss_gold_factor"]
-        self.assertGreater(factor, 1.0)
-        for wave in range(1, 31):
-            want = model.gold_target(run.targets, run.reward, wave)
-            if model.boss_of_wave(wave, run.config):
-                want *= factor
+        for wave in range(1, 19):
+            want = run.targets.gold[wave - 1]
             self.assertAlmostEqual(model.wave_gold(run, wave), want, delta=want * 0.01, msg=f"wave {wave}")
 
     def test_stream_adds_units_to_normal_waves(self):
         run = self.result
-        interval = run.config["cycle_trickle_interval"]
+        # The game has it off; the model still counts it when it is on.
+        self.assertEqual(run.config["cycle_trickle_chance"], 0.0)
+        chance = 0.2
+        config = dict(run.config, cycle_trickle_chance=chance)
+        interval = config["cycle_trickle_interval"]
         rows = run.rows_of(1)
         count = sum(row["count"] for row in rows)
-        chance = run.config["cycle_trickle_chance"]
-        self.assertGreater(chance, 0.0)
-        self.assertLess(chance, 1.0)
         want = 1.0 + chance * rows[0]["spawn_duration"] / interval / count
-        self.assertAlmostEqual(model.stream_factor(rows, run.config), want)
-        self.assertGreater(model.stream_factor(rows, run.config), 1.0)
-        self.assertEqual(model.stream_factor(run.rows_of(5), run.config), 1.0)
+        self.assertAlmostEqual(model.stream_factor(rows, config), want)
+        self.assertGreater(model.stream_factor(rows, config), 1.0)
 
     def test_stream_follows_trickle_chance(self):
         run = self.result
@@ -365,8 +400,9 @@ class WaveModelTests(unittest.TestCase):
         every_flag = dict(run.config, cycle_trickle_chance=1.0)
         no_flag = dict(run.config, cycle_trickle_chance=0.0)
         full = model.stream_factor(rows, every_flag) - 1.0
+        a_fifth = dict(run.config, cycle_trickle_chance=0.2)
         self.assertEqual(model.stream_factor(rows, no_flag), 1.0)
-        self.assertAlmostEqual(model.stream_factor(rows, run.config) - 1.0, full * run.config["cycle_trickle_chance"])
+        self.assertAlmostEqual(model.stream_factor(rows, a_fifth) - 1.0, full * 0.2)
 
     def test_model_is_idempotent(self):
         second = Path(self.tmp.name) / "again.xlsx"

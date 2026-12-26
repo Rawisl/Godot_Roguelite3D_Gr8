@@ -6,7 +6,7 @@ extends Node
 @export var starting_gold: int = 250
 ## Most gold the wallet holds; gold above it is lost. The HUD has room for its five digits.
 @export var gold_max: int = 99999
-@export var victory_wave: int = 30
+@export var victory_wave: int = 18
 ## Free tower placements in the opening PREP, before the "Thêm trụ" meta item, and the cap with it.
 @export var tower_placements_base: int = 2
 @export var tower_placements_max: int = 4
@@ -15,18 +15,44 @@ extends Node
 @export var max_alive: int = 70
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
+## Bosses before the victory wave (BossSchedule): how many a run meets, the waves they may come on and the fewest
+## waves from one to the next. The run's seed draws the waves and the bosses.
+@export var mid_boss_min: int = 2
+@export var mid_boss_max: int = 4
+@export var mid_boss_first_wave: int = 3
+@export var mid_boss_last_wave: int = 15
+@export var boss_min_gap: int = 3
+## Waves from one boss to the next in endless, counted from the victory wave.
 @export var boss_wave_interval: int = 5
-## Most units a boss wave sends with its boss; they and the boss come out together.
-@export var boss_escort_count: int = 4
-## Wave cycle: the boss_wave_interval - 1 normal waves before a boss are the flags of one cycle.
-## A flag starts at its time in cycle_flag_times, or early once cycle_clear_ratio of its units died;
-## the boss wave starts at cycle_length whatever is left on the map.
+## Most units a wave sends, the background stream counted; what a unit splits into or calls in is not.
+@export var wave_max_units: int = 30
+## Most units a boss wave sends beside its boss, out of the units of a normal wave at its place. With the boss they
+## fill wave_max_units.
+@export var boss_escort_count: int = 29
+## They come in groups of boss_group_size, boss_group_interval game seconds apart, with at most
+## boss_escort_max_alive of them on the map: a group waits until all of it fits, so with one group's worth it comes
+## once the one before is dead.
+@export var boss_escort_max_alive: int = 3
+@export var boss_group_size: int = 3
+@export var boss_group_interval: float = 8.0
+## Most of them of each type that walks past the commander (EnemyData.ignores_hero): with everyone busy at the boss,
+## one Assassin takes a tenth of the Fortress and more. They come one a group from this group on (0 = the one with
+## the boss), so they reach the Fortress when the fight drags on.
+@export var boss_escort_ignore_max: int = 1
+@export var boss_ignore_from_group: int = 3
+## Wave cycle: the normal waves from one boss to the next are the flags of one cycle. A flag starts
+## cycle_flag_seconds after the one before, or early once cycle_call_left of its units are left; the boss wave
+## starts cycle_boss_seconds after the last flag whatever is left on the map.
 @export var wave_cycle_enabled: bool = true
-@export var cycle_length: float = 300.0
-@export var cycle_flag_times: Array[float] = [0.0, 65.0, 130.0, 195.0]
-@export var cycle_clear_ratio: float = 0.9
-## Warning before a flag that comes early, and before the boss once the last flag is cleared.
-@export var cycle_early_warning: float = 6.0
+@export var cycle_flag_seconds: float = 65.0
+@export var cycle_boss_seconds: float = 105.0
+## Units of the running flag still alive that call the next one: one group, so the last units of a wave fight on
+## beside the first of the next instead of walking alone. Never more than half the flag. A mode can set its own
+## (GameModeData.cycle_call_left).
+@export var cycle_call_left: int = 5
+## Warning before a flag that comes early, and before the boss once the last flag is cleared. As long as the first
+## units need to reach the fight while the last ones die.
+@export var cycle_early_warning: float = 3.0
 @export var cycle_boss_warning: float = 5.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
@@ -38,32 +64,35 @@ extends Node
 @export var cycle_bonus_mithril_per_min: float = 1.0
 @export var cycle_bonus_mithril_cap: int = 3
 ## Background stream between the flags: one unit of the running flag every interval while fewer
-## than max_alive units are on the map, until spawn_stop seconds into the cycle or until the flag is
-## cleared (cycle_clear_ratio). These units do not count toward that ratio. Only a cycle_trickle_chance
-## share of the flags has a stream (drawn from the run seed); the others come out in groups only.
-@export var cycle_trickle_chance: float = 0.2
+## than max_alive units are on the map, until spawn_stop seconds before the boss or until the flag is
+## called early (cycle_call_left). These units do not count toward that. Only a cycle_trickle_chance
+## share of the flags has a stream (drawn from the run seed); the others come out in groups only. 0: no flag has
+## one, so no unit ever walks in alone.
+@export var cycle_trickle_chance: float = 0.0
 @export var cycle_trickle_interval: float = 5.0
 @export var cycle_trickle_max_alive: int = 20
-@export var cycle_spawn_stop: float = 270.0
-## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
+@export var cycle_spawn_stop: float = 30.0
+## HP factor of a boss on top of the wave hp_mult, by the wave it comes on (wave 1 = index 0), whichever boss it is.
 ## A boss past the end of the list (endless) uses the last one. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.4145, 0.4932, 1.1171, 1.2143, 1.9428, 1.8133]
-## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
+@export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.7966, 0.7966, 0.7869, 0.816, 0.8743, 0.952, 1.189, 1.1424, 1.8068, 1.4455, 1.4571, 1.8651, 2.6578, 1.8133]
+## HP factor of one boss next to the others on the same wave: the ones that play harder or easier than their health
+## says, measured on bot runs. 1 when it is not listed.
+@export var boss_hp_by_look: Dictionary[StringName, float] = {&"butcher": 0.85, &"iron_wall": 1.15}
+## Damage factor of a boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
-@export var boss_dmg_scale: Array[float] = [0.6386, 0.6817, 0.5942, 0.5747, 0.9, 0.9]
-## Boss waves that fight without the armour phase: no armour layer, no resist, and the armour's
+@export var boss_dmg_scale: Array[float] = [1.0, 1.0, 0.5843, 0.6136, 0.6237, 0.6074, 0.6157, 0.6027, 0.5723, 0.5639, 0.5605, 0.5574, 0.6431, 0.7053, 0.7623, 0.9, 0.9, 0.9]
+## A boss up to this wave fights without the armour phase: no armour layer, no resist, and the armour's
 ## health (counted past its sword resist) is added to the core instead.
-@export var armorless_boss_waves: Array[int] = [5, 10]
-## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
-## the normal wave right after each boss wave.
-@export var weather_start_wave: int = 6
-@export var weather_interval: int = 5
+@export var armorless_boss_last_wave: int = 6
+## First wave with weather, and how many waves each weather lasts: it changes on 4, 7, 10...
+@export var weather_start_wave: int = 4
+@export var weather_interval: int = 3
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
 ## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.
-@export var lane_main_only_waves: int = 3
+@export var lane_main_only_waves: int = 2
 ## Lane march: a unit walking its lane far from any fight moves lane_march_mult times its own speed,
 ## give or take lane_march_jitter (a share of it, drawn per unit from the run seed), so the lane takes
 ## less of the wave while slower kinds still arrive behind faster ones. It drops back to its own speed
@@ -84,7 +113,7 @@ extends Node
 @export var post_boss_prep: float = 30.0
 ## Share of max HP towers get back on an earned PREP or after a boss.
 @export var prep_tower_heal_pct: float = 0.35
-@export var curse_min_wave: int = 21
+@export var curse_min_wave: int = 13
 ## Chance of a curse card on a normal wave from curse_min_wave. Each normal wave without one raises
 ## it by a step drawn in curse_chance_step_min..max, up to curse_chance_max; a wave with one puts it
 ## back to curse_chance.
@@ -96,7 +125,7 @@ extends Node
 @export var victory_rank_a_time: float = 1320.0
 @export var victory_rank_b_time: float = 1680.0
 ## Lowest wave of the endless ranks A+, S, S+, SS, SSS.
-@export var endless_rank_waves: Array[int] = [30, 35, 40, 50, 60]
+@export var endless_rank_waves: Array[int] = [18, 23, 28, 38, 48]
 ## Seconds before the victory panel closes by itself.
 @export var victory_panel_time: float = 5.0
 
@@ -169,8 +198,16 @@ extends Node
 @export var boss_prestige: int = 15
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.
 @export var wave_rewards: WaveRewardTable = preload("res://data/waves/wave_rewards.tres")
-@export var wave_prestige_base: int = 2
-@export var wave_prestige_step: int = 5
+## Gold of a boss wave next to a normal wave at the same place in the run.
+@export var boss_gold_share: float = 0.95
+## Share of a boss wave's gold the boss pays itself; its escorts share the rest, and the ones that never came out or
+## vanish with the boss pay nothing.
+@export var boss_reward_share: float = 0.8
+## The same for its XP. Lower, because the commander gets the boss's XP in full while towers take some of the kills of a
+## normal wave: this way both leave about the same.
+@export var boss_xp_share: float = 0.7
+@export var wave_prestige_base: int = 5
+@export var wave_prestige_step: int = 3
 @export var prestige_buffer_ratio: float = 0.5
 @export var conversion_rate: float = 0.30
 ## Gold share paid for a tower last hit.
@@ -202,6 +239,8 @@ extends Node
 @export var scan_interval: float = 0.2
 @export var tower_full_heal_on_prep: bool = true
 @export var max_attackers_per_tower: int = 3
+## Share of its damage a tower deals to a boss, on every map: a boss is the commander's fight.
+@export var tower_boss_damage_mult: float = 0.3
 ## Seconds to hold weapon_swap before the weapon wheel opens; a shorter press swaps.
 @export var weapon_wheel_hold: float = 0.25
 
@@ -228,6 +267,10 @@ extends Node
 @export var bat_max_per_target: int = 6
 ## Arena units that may use a skill on the commander at the same time.
 @export var enemy_skill_max_casters: int = 3
+## Chance of an arena unit that could use its skill on the commander to use it. One that does not fights on without
+## it and decides again after enemy_skill_scan_interval game seconds.
+@export_range(0.0, 1.0) var enemy_skill_chance: float = 0.7
+@export var enemy_skill_scan_interval: float = 2.0
 ## An elite's skill reaches this many times as wide as the same skill of a normal unit: radii, widths and
 ## the reach of a swing. How far a dash or a charge travels is not changed.
 @export var enemy_elite_skill_size: float = 1.3
@@ -366,7 +409,7 @@ extends Node
 @export var town_gate_cooldown: float = 5.0
 
 @export_group("Town Shop")
-@export var potion_price: int = 60
+@export var potion_price: int = 200
 ## Share of the commander max HP one potion gives back.
 @export var potion_heal_pct: float = 0.4
 @export var potion_max_carry: int = 3
@@ -377,8 +420,8 @@ extends Node
 @export var scroll_max_carry: int = 3
 ## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.
 @export var scroll_cast_time: float = 1.0
-## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
-@export var full_repair_price: int = 800
+## Full HP for the Fortress and every wall tower, destroyed ones included; once per run.
+@export var full_repair_price: int = 1500
 ## Last seconds of the cast in which the commander sinks into the ground.
 @export var scroll_sink_time: float = 0.5
 ## Seconds the commander takes to rise from the ground on arrival; no input meanwhile.

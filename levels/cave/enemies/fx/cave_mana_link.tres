@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cwb6fr215gto3"]
+
+[ext_resource type="Shader" uid="uid://dg2nvtfnpqj5p" path="res://levels/cave/enemies/fx/cave_mana_link.gdshader" id="1_link"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_link")
+shader_parameter/cord_color = Color(0.2, 0.42, 1, 0.9)
+shader_parameter/bead_color = Color(0.86, 0.98, 1, 1)
+shader_parameter/energy = 1.3
+shader_parameter/bead_width = 3.2
+shader_parameter/beads = 4.0
+shader_parameter/flow = 0.0
+shader_parameter/reach = 1.0
+shader_parameter/strength = 1.0

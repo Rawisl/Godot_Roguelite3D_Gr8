@@ -23,7 +23,13 @@ const MAX_INT := 9223372036854775807
 @export var fall_y_threshold: float = -5.0
 
 @export_group("Sword & Attack")
-@export var sword_damage: int = 20
+## Attack at level 0. Everything the commander deals is a percent of the Attack: the basic attack (attack_pct_hit1..3),
+## active skills and passive cards (SkillData.values), weapon effects (WeaponData.params).
+@export var attack: int = 20
+## Damage of the basic attack in percent of the Attack: odd and even hits of the combo, and its finisher.
+@export var attack_pct_hit1: float = 100.0
+@export var attack_pct_hit2: float = 100.0
+@export var attack_pct_hit3: float = 150.0
 @export var sword_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var sword_range: float = 2.2
 @export var sword_arc_deg: float = 90.0
@@ -32,10 +38,9 @@ const MAX_INT := 9223372036854775807
 @export var sword_hit_height: float = 1.5
 @export var sword_hit_center_y: float = 0.9
 @export var attack_interval: float = 0.45
-@export var combo_hit3_mult: float = 1.5
 ## The finisher reaches this many times sword_range (its hit area and its slash mark).
 @export var combo_hit3_range_mult: float = 1.2
-@export var combo_window: float = 0.75
+@export var combo_window: float = 1.5
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
 @export var combo_hit1_time_cut: float = 0.05
@@ -117,6 +122,7 @@ const MAX_INT := 9223372036854775807
 @export var hp_growth_target: int = 0
 @export var hp_growth_after_target: int = 0
 @export var hp_growth_round_to: int = 1
+## Share of the starting Attack gained with every level.
 @export var damage_growth_per_level: float = 0.0
 
 
