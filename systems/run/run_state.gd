@@ -158,7 +158,6 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
-	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
@@ -201,8 +200,6 @@ func _exit_tree() -> void:
 		EventBus.enemy_died.disconnect(_on_enemy_died)
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
-	if EventBus.prep_started.is_connected(_on_prep_started):
-		EventBus.prep_started.disconnect(_on_prep_started)
 	if EventBus.fortress_destroyed.is_connected(_on_fortress_destroyed):
 		EventBus.fortress_destroyed.disconnect(_on_fortress_destroyed)
 	if EventBus.fortress_hp_changed.is_connected(_on_fortress_hp_changed):
@@ -508,15 +505,14 @@ func _is_in_hazard() -> bool:
 	return not hazard_session.is_empty() or get_current_state() == &"HAZARD_TRIAL"
 
 
-## The sword this wave leaves in the ground, thrown by its boss or fallen from the sky. Runs after the frame of the
-## kill, so a run lost in that same frame gets nothing. Without a battlefield to throw it on it goes straight into
-## the commander's hand.
-func _drop_sword(wave: int, from_sky: bool) -> void:
+## The sword the boss of this wave leaves in the ground. Runs after the frame of the kill, so a run lost in that same
+## frame gets nothing. Without a battlefield to throw it on it goes straight into the commander's hand.
+func _drop_sword(wave: int) -> void:
 	if _run_is_ended or _pending_fortress_destroyed or _is_dead(&"fortress") or boss_weapon_by_wave.has(wave):
 		return
 	# A boss called up on a wave without one of its own leaves nothing.
 	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
-	if not from_sky and waves != null and not waves.is_boss_wave(wave):
+	if waves != null and not waves.is_boss_wave(wave):
 		return
 	var id := WeaponDrop.pick(run_seed, wave, owned_weapons + dropped_weapons, GameConfig.boss_drop_weapons)
 	if id == &"":
@@ -526,7 +522,7 @@ func _drop_sword(wave: int, from_sky: bool) -> void:
 	if get_tree().get_first_node_in_group(&"sword_drops") == null:
 		take_dropped_weapon(id)
 		return
-	EventBus.sword_dropped.emit(id, from_sky)
+	EventBus.sword_dropped.emit(id)
 
 
 ## The commander pulled a sword out of the ground: it is in the run now, and in hand at once, without the change
@@ -709,15 +705,8 @@ func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: 
 func _on_boss_defeated() -> void:
 	run_bosses_defeated += 1
 	if not _is_in_hazard() and not is_tutorial and not is_training \
-			and WeaponDrop.falls(run_seed, wave_index, mode.sword_chance(wave_index)):
-		_drop_sword.call_deferred(wave_index, false)
-
-
-func _on_prep_started(cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:
-	# A boss of that wave left its sword already, which _drop_sword sees.
-	var wave := mode.single_sword_wave()
-	if wave > 0 and cleared_wave >= wave and not is_tutorial and not is_training:
-		_drop_sword.call_deferred(wave, true)
+			and WeaponDrop.falls(run_seed, wave_index, mode.sword_chance(wave_index, BossLooks.run_schedule())):
+		_drop_sword.call_deferred(wave_index)
 
 
 func _on_fortress_destroyed() -> void:

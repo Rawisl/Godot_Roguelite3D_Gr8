@@ -682,7 +682,9 @@ func _traits(id: StringName) -> String:
 
 ## A boss card says how likely the boss leaves a sword, while one is still left to find.
 func _boss_note(id: StringName, wave_index: int) -> String:
-	var chance := GameModeData.of_run(get_tree()).sword_chance(wave_index) if _owned_weapons < weapons.size() else 0.0
+	var chance := 0.0
+	if _owned_weapons < weapons.size():
+		chance = GameModeData.of_run(get_tree()).sword_chance(wave_index, BossLooks.run_schedule())
 	if chance >= 1.0:
 		return tr("wave_card.boss_drop")
 	if chance > 0.0:

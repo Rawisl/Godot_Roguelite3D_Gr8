@@ -1,8 +1,8 @@
 extends Node
 ## Run headless: godot --headless res://tests/test_sword_scene_runner.tscn
 ## A sword on the ground of a real run, and the smithy: the sword a boss leaves is flung out and sticks in the ground, the
-## commander that comes near pulls it out in a scene that holds the game and can be skipped, one from the sky lands beside
-## it, with less motion it is handed over at once. Fire, lightning and the demon's are walked up to and drawn calmly, the
+## commander that comes near pulls it out in a scene that holds the game and can be skipped,
+## one of a boss that fell nobody knows where lands beside it, with less motion it is handed over at once. Fire, lightning and the demon's are walked up to and drawn calmly, the
 ## ice is a fight. The smithy is shut until the campaign is won and news of it comes once; a
 ## sword that breaks says so without stopping anything, and an arrow leads to the smithy until it was opened.
 
@@ -153,7 +153,7 @@ func _test_boss_sword() -> void:
 	_gained.clear()
 	var from := _hero.global_position + Vector3(4.0, 0.0, 3.0)
 	(_rs.get_tree().get_first_node_in_group(&"wave_manager") as WaveManager).boss_fell_at = from
-	_rs._drop_sword(GameConfig.victory_wave + 2 * GameConfig.boss_wave_interval, false)
+	_rs._drop_sword(GameConfig.victory_wave + 2 * GameConfig.boss_wave_interval)
 	var drops := _drops()
 	assert_true(drops.swords().size() == 1 and drops.is_busy() and _gained.is_empty(), "It flies out of the boss; the run does not own it yet")
 	assert_true(await _until(func() -> bool: return not _landed.is_empty(), 8.0), "It sticks in the ground")
@@ -171,11 +171,17 @@ func _test_boss_sword() -> void:
 	assert_true(_rs.get_max_durability(_gained[0]) == 0, "In the campaign it never wears")
 
 
+## The sword of the nth endless boss, with the place it fell unknown.
+func _drop_from_sky(nth: int) -> void:
+	(get_tree().get_first_node_in_group(&"wave_manager") as WaveManager).boss_fell_at = Vector3.INF
+	_rs._drop_sword(GameConfig.victory_wave + nth * GameConfig.boss_wave_interval)
+
+
 func _test_sky_sword() -> void:
 	print("\n[a sword from the sky]")
 	_landed.clear()
 	_gained.clear()
-	_rs._drop_sword(24, true)
+	_drop_from_sky(3)
 	assert_true(await _until(func() -> bool: return not _landed.is_empty(), 8.0), "It lands")
 	var off := _landed[0] - _hero.global_position
 	assert_true(Vector2(off.x, off.z).length() < 7.0, "Beside the commander (%.1f m)" % Vector2(off.x, off.z).length())
@@ -236,7 +242,7 @@ func _test_less_motion() -> void:
 	GameState._settings[&"reduced_motion"] = true
 	_landed.clear()
 	_gained.clear()
-	_rs._drop_sword(23, true)
+	_drop_from_sky(1)
 	await _until(func() -> bool: return not _landed.is_empty(), 8.0)
 	await _wait(1.5)
 	_walk_to(_drops().swords()[0])

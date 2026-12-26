@@ -183,7 +183,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
-signal sword_dropped(weapon_id: StringName, from_sky: bool)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell or fallen from the sky
+signal sword_dropped(weapon_id: StringName)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell
 signal sword_landed(weapon_id: StringName, position: Vector3)  # SwordDropManager -> HUD: it stands in the ground, to be pulled out by walking up to it
 signal sword_drawn(weapon_id: StringName)  # SwordDropManager -> HUD: the commander has pulled it out and the scene of it is over
 signal weapons_lent(owned: Array[StringName])  # RunState -> HUD: the training room's weapons, without a gain

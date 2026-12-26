@@ -75,7 +75,7 @@ static func look_name_key(look: StringName) -> String:
 ## not name on that wave (a debug summon) goes by how far the run is; past the victory wave it counts on.
 static func appearance(boss_id: StringName, wave: int) -> int:
 	var line := line_of(boss_id)
-	var schedule := _schedule()
+	var schedule := run_schedule()
 	if wave > GameConfig.victory_wave:
 		return maxi(1, line.size()) + BossSchedule.order_of(wave, schedule) - schedule.size()
 	var place := line.find(schedule.get(wave, &""))
@@ -92,7 +92,7 @@ static func stage_of(wave: int) -> int:
 
 
 ## The boss waves of the running run, or those of an endless run of seed 0 without one.
-static func _schedule() -> Dictionary[int, StringName]:
+static func run_schedule() -> Dictionary[int, StringName]:
 	var tree := Engine.get_main_loop() as SceneTree
 	var waves := tree.get_first_node_in_group(&"wave_manager") if tree != null else null
 	if waves is WaveManager:

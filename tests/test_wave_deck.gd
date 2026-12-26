@@ -142,7 +142,7 @@ func _test_boss_note() -> void:
 	var run := RunState.new()
 	add_child(run)
 	run.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
-	var sure := GameConfig.victory_wave - run.mode.single_sword_waves_left
+	var sure := BossSchedule.last_mid_wave(BossLooks.run_schedule())
 	_check(deck._boss_note(&"bulwark", sure) == tr("wave_card.boss_drop"), "the campaign's boss of wave %d warns of the drop" % sure)
 	_check(deck._boss_note(&"bulwark", first) == deck._traits(&"bulwark"), "the ones before it do not promise a weapon")
 	run.free()

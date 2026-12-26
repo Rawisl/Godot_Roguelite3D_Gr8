@@ -1018,10 +1018,9 @@ func _leave_campaign() -> void:
 	_rs.mode = GameModeData.load_mode(GameModeData.ENDLESS)
 
 
-## The campaign's one sword comes long after wave 5: here its boss has it.
+## The campaign's one sword comes from its last mid-run boss: here that is the one of wave 5.
 func _put_sword_on_wave_five() -> void:
-	_rs.mode = _rs.mode.duplicate()
-	_rs.mode.single_sword_waves_left = GameConfig.victory_wave - 5
+	_wm.fixed_bosses = {5: WaveManager.GUIDED_BOSS, GameConfig.victory_wave: &"night_blade"}
 
 
 ## Wave 5 of the campaign leaves no sword: the guide ends with the wave, and nothing is told about changing weapons.

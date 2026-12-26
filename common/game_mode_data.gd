@@ -51,9 +51,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_group("Swords")
 ## Chance of a boss to leave a sword the run does not own yet. The boss of the victory wave leaves none.
 @export_range(0.0, 1.0) var sword_drop_chance: float = 0.5
-## Above 0 the whole mode gives one sword, for certain, this many waves before the victory wave: its boss leaves it,
-## or it falls from the sky once a wave without one is cleared. 0 leaves swords to the chance above.
-@export_range(0, 29) var single_sword_waves_left: int = 0
+## The whole mode gives one sword, for certain: the last boss before the one of the victory wave leaves it. False
+## leaves swords to the chance above.
+@export var single_sword: bool = false
 ## Swords last for ever: they do not wear, so nothing has to be mended.
 @export var swords_never_wear: bool = false
 
@@ -124,18 +124,13 @@ func boss_chests(wave: int) -> int:
 
 
 ## Chance of a boss on this wave to leave a sword. Which waves have one is up to the run (BossSchedule).
-func sword_chance(wave: int) -> float:
+## schedule is the run's boss waves (BossSchedule).
+func sword_chance(wave: int, schedule: Dictionary[int, StringName]) -> float:
 	if wave <= 0:
 		return 0.0
-	if single_sword_waves_left > 0:
-		return 1.0 if wave == single_sword_wave() else 0.0
+	if single_sword:
+		return 1.0 if wave == BossSchedule.last_mid_wave(schedule) else 0.0
 	return 0.0 if wave == GameConfig.victory_wave else sword_drop_chance
-
-
-## The wave of the mode's one sword, 0 when there is none. Its boss leaves it; without a boss there it falls from the
-## sky once the wave is cleared.
-func single_sword_wave() -> int:
-	return maxi(1, GameConfig.victory_wave - single_sword_waves_left) if single_sword_waves_left > 0 else 0
 
 
 ## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip
