@@ -333,7 +333,7 @@ extends Node
 ## Active and passive skills have one level in a run: a card gives the whole skill. Stat cards still stack (stat_max_stacks).
 @export var skill_max_level: int = 1
 @export var skill_slots_active: int = 3
-@export var skill_slots_passive: int = 3
+@export var skill_slots_passive: int = 1
 @export var stat_max_stacks: int = 3
 ## Sword Wave flight speed in metres per second, used by the VFX.
 @export var skill_sword_wave_speed: float = 20.0

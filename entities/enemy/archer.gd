@@ -110,3 +110,6 @@ func _loose_rain() -> void:
 	act(RELEASE_UP_CLIP, 0.01, 0.01)
 	follow_through()
 	_sound_attack(&"archer_loose")
+
+func is_channeling() -> bool:
+	return skill == &"arrow_rain" and not _loosed

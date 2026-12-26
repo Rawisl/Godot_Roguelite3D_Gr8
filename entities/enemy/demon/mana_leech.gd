@@ -78,6 +78,8 @@ func _show_windup(seconds: float) -> void:
 
 
 func _drain(hero: Node3D) -> void:
+	if hero.has_method(&"resists_debuff") and hero.call(&"resists_debuff", self):
+		return
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
 	if runner != null:
 		runner.delay_cooldowns(demon().cooldown_added)
@@ -92,3 +94,12 @@ func _show_drain(hero: Node3D) -> void:
 	get_parent().add_child(ring)
 	ring.lay(DemonArea.circle(hero.global_position, DRAIN_RADIUS), DRAIN, look_of_fx(), DRAIN_SECONDS)
 	ring.follow(hero, DRAIN_HEIGHT)
+
+func is_lunging() -> bool:
+	return is_leaping()
+
+
+func _cut_lunge() -> void:
+	super()
+	cancel_blow()
+	_nudge_timer = 0.0

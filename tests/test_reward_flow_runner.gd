@@ -295,7 +295,7 @@ func test_tiers_for_every_kind() -> void:
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
 		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
-	env.service.grant(env.service.find_card_data(&"kill_streak"), 1)
+	env.service.grant(env.service.find_card_data(&"kill_streak"), 0)
 	assert_true(env.service.state.get_tier(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"a passive given from the cheat panel takes the tier of its card")
 	var last_tiers: Dictionary = {}

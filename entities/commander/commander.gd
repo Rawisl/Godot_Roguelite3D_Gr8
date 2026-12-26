@@ -424,6 +424,7 @@ func _ready() -> void:
 	_sync_wave_state()
 	_sync_camera_view()
 	_apply_equipped_weapon()
+	_drop_real_shadow(_aim_pivot)
 	_refresh_aura.call_deferred()
 
 
@@ -2945,6 +2946,11 @@ func take_damage(damage_input: Variant) -> void:
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
 	if (is_dodging or _cast_iframe) and not info.is_true:
+		if is_dodging and passive_runner != null:
+			passive_runner.on_hit_dodged(info)
+		return
+	if passive_runner != null and passive_runner.parries(info):
+		info.parried = true
 		return
 	if not info.is_true and shield.absorb(info, self):
 		return
@@ -3035,9 +3041,17 @@ func ward_time_left() -> float:
 	return _ward_time if _ward_left > 0 else 0.0
 
 
+## True when a passive card keeps an ill effect (a slow, a stun, a drain, wear) off the commander. from is who did it,
+## null when nobody in particular did.
+func resists_debuff(from: Node3D = null) -> bool:
+	return passive_runner != null and not is_dead and passive_runner.blocks_debuff(from)
+
+
 ## Poison pools call this each tick. Inside the Town it takes no new effect.
 func apply_slow_status() -> bool:
 	if is_untouchable() or is_dead or (health != null and health.hp <= 0):
+		return false
+	if resists_debuff():
 		return false
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
@@ -3066,6 +3080,8 @@ func apply_stun(duration: float = -1.0) -> bool:
 	if is_untouchable() or is_dodging or _cast_iframe or shield.guards_control():
 		return false
 	if health != null and health.hp <= 0:
+		return false
+	if _stun_immunity_timer <= 0.0 and resists_debuff():
 		return false
 	var max_dur := _max_stun_duration()
 	var target_dur := max_dur if duration < 0.0 else duration
@@ -3258,6 +3274,7 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 		return
 	_weapon_model = weapon.model.instantiate()
 	mount.add_child(_weapon_model)
+	_drop_real_shadow(_weapon_model)
 	default_model.hide()
 	# A weapon that comes in two carries the one for the other hand with it.
 	var off_hand := _weapon_model.get_node_or_null(^"OffHand") as Node3D
@@ -3266,6 +3283,15 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 		off_hand.reparent(left_mount, false)
 		off_hand.transform = Transform3D.IDENTITY
 		_off_hand_model = off_hand
+
+
+## Takes the meshes under root out of the shadow map: like the units, the commander has a spot on the ground instead
+## (UnitShadows).
+func _drop_real_shadow(root: Node) -> void:
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Runs and stands the way the sword in hand is carried.

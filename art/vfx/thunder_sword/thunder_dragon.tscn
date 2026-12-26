@@ -207,3 +207,6 @@ bus = &"SFX"
 max_polyphony = 4
 
 [node name="Columns" parent="Bolts" instance=ExtResource("19")]
+
+[editable path="Look/Head"]
+[editable path="Look/Trunk"]
