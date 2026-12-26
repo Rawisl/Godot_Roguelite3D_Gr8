@@ -1,13 +1,13 @@
 extends Node
 ## What a frame costs with ever more units around the commander, on the arena map: with every pose shown each frame
-## ("before") and with CrowdAnimator at work ("now"), in turns, so a machine that slows down slows both. A dev tool,
-## not a test: it needs a real window.
+## and every unit thinking each tick ("before"), with CrowdAnimator at work ("poses"), and with CrowdTicks as well
+## ("now"), in turns, so a machine that slows down slows all. A dev tool, not a test: it needs a real window.
 ##
 ##   godot --path . --rendering-driver opengl3_angle --disable-vsync --fixed-fps 60 res://tests/perf_crowd.tscn
 ##
 ## --counts=0,35,70,120   how many units, one after the other
 ## --frames=110           frames measured for each row
-## --turns=2              times each pair is measured
+## --turns=2              times each of the three is measured
 ##
 ## opengl3_angle is what a browser on Windows draws with. --fixed-fps 60 makes every frame one physics tick, so the
 ## rows add up to the cost of one frame of a game that runs at 60. Compare rows of one run on mains power only: on
@@ -84,12 +84,13 @@ class Probe extends Node:
 			await get_tree().process_frame
 		await _open_run()
 		for count in _counts:
-			await _fill(count)
 			for turn in _turns:
-				for spread: bool in [false, true]:
-					_set_spread(spread)
+				for what: String in ["before", "poses", "now"]:
+					_set_spread(what != "before", what == "now")
+					# Some die on the way; every row gets the same number.
+					await _fill(count)
 					await _go_home()
-					await _measure("now" if spread else "before", count)
+					await _measure(what, count)
 		get_tree().quit()
 
 
@@ -134,15 +135,17 @@ class Probe extends Node:
 		Enemy.invalidate_node_cache()
 
 
-	## The animator set to show every pose is the engine's own pace.
-	func _set_spread(on: bool) -> void:
+	## The animator set to show every pose is the engine's own pace; a crowd nobody can reach never takes turns.
+	func _set_spread(poses: bool, ticks: bool) -> void:
 		for applier: QualityApplier in get_tree().root.find_children("*", "QualityApplier", true, false):
 			var animator := applier.get_node(^"CrowdAnimator") as CrowdAnimator
 			var usual := CrowdAnimator.new()
-			animator.acting_wait = usual.acting_wait if on else 1
-			animator.mid_wait = usual.mid_wait if on else 1
-			animator.far_wait = usual.far_wait if on else 1
+			animator.acting_wait = usual.acting_wait if poses else 1
+			animator.mid_wait = usual.mid_wait if poses else 1
+			animator.far_wait = usual.far_wait if poses else 1
 			usual.free()
+			var crowd := applier.get_node(^"CrowdTicks") as CrowdTicks
+			crowd.min_units = 1 if ticks else 1000000
 
 
 	func _go_home() -> void:
