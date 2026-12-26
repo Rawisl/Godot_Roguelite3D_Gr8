@@ -362,6 +362,12 @@ func _spawn_wave(centre: Vector3, radius: float, speed: float, width: float, dam
 	_add_spell(wave, centre)
 
 
+## A spell that flies, falls or shines from where the boss stands.
+static func _from_afar(info: DamageInfo) -> DamageInfo:
+	info.is_ranged = true
+	return info
+
+
 ## Hurts the commander and resets the no-hit clock when its HP really went down (a dodge, an
 ## iframe or the commander being down do not count). Every hit of the boss and its phantoms on the
 ## commander goes through here.
@@ -597,7 +603,7 @@ func _tick_revive_beam(delta: float) -> void:
 		NecroFx.shake(0.7)
 		var cmd := _get_valid_commander()
 		if cmd != null and _flat(cmd.global_position, centre) <= radius:
-			deal_commander_damage(cmd, DamageInfo.new(_scale_attack_damage(d.revive_beam_damage), Enums.DamageType.MAGIC, self))
+			deal_commander_damage(cmd, _from_afar(DamageInfo.new(_scale_attack_damage(d.revive_beam_damage), Enums.DamageType.MAGIC, self)))
 	_add_spell(pillar, global_position)
 #endregion
 
@@ -1187,7 +1193,7 @@ func _add_staff_beam(aim_time: float) -> void:
 		var cmd := _get_valid_commander()
 		return [cmd] if cmd != null else []
 	beam.on_hit = func(t: Node3D) -> void:
-		deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.staff_laser_damage), Enums.DamageType.MAGIC, self))
+		deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.staff_laser_damage), Enums.DamageType.MAGIC, self)))
 	beam.on_lock = func(origin: Vector3, forward: Vector3, reach: float, duration: float) -> void:
 		_warn_shape(origin, forward, reach, 0.0, d.staff_laser_width, duration)
 		_report_box(&"staff_laser", origin, forward, reach, d.staff_laser_width)
@@ -1227,7 +1233,7 @@ func _start_big_laser() -> void:
 		return out
 	beam.on_hit = func(t: Node3D) -> void:
 		if _is_hero(t):
-			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.big_laser_commander_damage), Enums.DamageType.MAGIC, self))
+			deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.big_laser_commander_damage), Enums.DamageType.MAGIC, self)))
 			return
 		var hp_node := t.get(&"health") as HealthComponent
 		if hp_node == null or not t.has_method(&"take_damage"):
@@ -1312,7 +1318,7 @@ func _start_meteor() -> void:
 				return
 			var t := _get_valid_commander()
 			if t != null and Vector2(t.global_position.x - centre.x, t.global_position.z - centre.z).length() <= radius:
-				deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
+				deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self)))
 		_add_spell(meteor, portal)
 	_begin_cast(d.meteor_windup, CLIP_CAST, Callable(), interval * float(maxi(0, count - 1)) + 0.5)
 
@@ -1366,7 +1372,7 @@ func _tick_star_rain(delta: float) -> void:
 		star.setup(cmd, d, dir, speed * d.star_speed_mult, star_material)
 		star.on_hit = func(t: Node3D) -> void:
 			_add_spell(NecroBurst.pop(0.6 * scale.x), t.global_position + Vector3.UP)
-			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self))
+			deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self)))
 		_add_spell(star, global_position + Vector3.UP * d.star_orb_height)
 		sound_cue.emit(&"star")
 

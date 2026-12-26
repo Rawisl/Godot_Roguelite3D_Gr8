@@ -141,3 +141,10 @@ func apply_stun(duration: float) -> bool:
 func _on_skill_cancelled() -> void:
 	set_model_height(0.0)
 	since_leap = 0.0
+
+func is_lunging() -> bool:
+	return is_airborne()
+
+
+func skill_rest() -> float:
+	return _spider_data().leap_cooldown

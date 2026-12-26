@@ -28,7 +28,7 @@ var _clock := 0.0
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if is_dead or spawn_grace:
+	if is_dead or spawn_grace or ward_off_left > 0.0:
 		return
 	_clock += delta * TimeManager.arena_scale_for(self)
 	if _clock < RENEW_INTERVAL:

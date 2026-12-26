@@ -47,6 +47,7 @@ func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void
 	_radius = radius
 	_delay = maxf(delay, 0.05)
 	_strike = strike
+	_strike.is_ranged = true
 	_rock.visible = false
 	# The circle that hurts lies on the ground; on a pedestal its top wears one of its own, no wider than it is.
 	# One that falls for the commander warns nobody.

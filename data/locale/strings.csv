@@ -292,6 +292,7 @@ reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
 reward.level.up,Cấp {from} › {to}
+reward.card.counters,Khắc: {names}
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
@@ -549,7 +550,7 @@ tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ
 tutorial.kinds.active.title,Kỹ năng chủ động
 tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
 tutorial.kinds.passive.title,Kỹ năng bị động
-tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: phủ băng lên kiếm, hạ quân thì đánh nhanh hơn...\nChiếm 1 trong 3 ô bị động."
+tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: mảnh băng chặn quân lao tới, hồ linh tự săn mồi...\nChỉ có 1 ô bị động: lấy cái mới là thay cái đang giữ."
 tutorial.kinds.stat.title,Chỉ số
 tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, giáp, hút máu...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
 tutorial.kinds.tower.title,Thẻ tháp
@@ -2361,36 +2362,36 @@ alert.demon_portal,Một cổng quỷ đã mở trên đường
 alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
 hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
-skill.fourth_edge.name,Kiếm Khí Thứ Tư
-skill.fourth_edge.desc,Nhát chém ngang thứ **tư** của chuỗi kiếm phóng thêm một luồng kiếm khí theo đường chém.
-bestiary.skill.fourth_edge.notes,"Đúng lúc lưỡi kiếm của nhát thứ **4** trong chuỗi 7 nhát chạm, một luồng kiếm khí nằm ngang bay theo hướng chém **7 m**, rộng **3 m**, gây **60%** sát thương kiếm và xuyên thêm **2** quân sau quân đầu tiên."
+skill.fourth_edge.name,Phá Giáp Trảm
+skill.fourth_edge.desc,"Cứ nhát kiếm thứ **ba** thì phóng một vầng kiếm khí khổng lồ xuyên mọi quân. Khắc **khiên, giáp và bất tử**."
+bestiary.skill.fourth_edge.notes,"Kiếm khí bay **12 m**, rộng **5 m**, gây **140%** sát thương kiếm. Nó bỏ qua khiên trước mặt, kết thúc trạng thái bất tử, đập vỡ lớp khiên chặn đòn và tắt kết giới trong **4 giây**. Chém trúng khiên hoặc quân đang bất tử thì nhát kế tiếp phóng ngay."
 skill.aftershock.name,Dư Chấn
-skill.aftershock.desc,Nhát kiếm trúng từ **ba** quân trở lên làm đất nổ tung ngay chỗ chém và đẩy lùi quân.
-bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **75%** sát thương kiếm lên mọi quân trong bán kính **3.25 m** và đẩy chúng lùi **1.5 m** ra xa tâm nổ. Nghỉ **0.6 giây** giữa hai lần nổ."
-skill.perfect_rhythm.name,Nhịp Hoàn Hảo
-skill.perfect_rhythm.desc,Bấm nhát kiếm kế tiếp đúng nhịp ngay khi nhát trước kết thúc để chém một đòn hoàn hảo.
-bestiary.skill.perfect_rhythm.notes,Nhát được bấm trong **0.22 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Bấm sớm quá trong lúc nhát trước còn đang vung thì mất nhịp ở nhát kế tiếp.
-skill.frost_edge.name,Lưỡi Băng
-skill.frost_edge.desc,Mỗi nhát kiếm phủ một lớp lạnh lên quân. Đủ lớp thì quân đóng băng.
-bestiary.skill.frost_edge.notes,"Mỗi nhát kiếm trúng phủ một lớp lạnh, giữ **2.5 giây** tính từ lớp cuối. Lớp lạnh không làm chậm quân. Đủ **3** lớp thì quân đóng băng **1 giây**, rồi phải chờ **4 giây** mới đóng băng lại được."
-skill.corpse_blast.name,Xác Nổ
-skill.corpse_blast.desc,"Quân bị Chỉ huy hạ có cơ hội nổ tung, gây sát thương theo máu tối đa của nó."
-bestiary.skill.corpse_blast.notes,"**30%** quân Chỉ huy hạ bằng kiếm hay kỹ năng sẽ nổ. Mọi quân trong **2.5 m** nhận **25%** máu tối đa của quân vừa chết, tối đa **300%** sát thương kiếm. Quân chết vì vụ nổ không nổ tiếp."
-skill.kill_streak.name,Chuỗi Giết
-skill.kill_streak.desc,Hạ quân liên tục để tăng tốc đánh. Ngừng tay quá lâu thì mất chuỗi.
-bestiary.skill.kill_streak.notes,"Mỗi lần hạ quân cách lần trước không quá **2 giây** cộng một bậc, tối đa **5** bậc. Mỗi bậc tăng **6%** tốc đánh. Quá **2 giây** không hạ được quân nào thì mất hết bậc."
-skill.soul_harvest.name,Thu Hồn
-skill.soul_harvest.desc,Quân bị hạ có thể rơi cầu hồn. Nhặt cầu để giảm hồi chiêu các kỹ năng còn hồi lâu.
-bestiary.skill.soul_harvest.notes,"**25%** quân Chỉ huy hạ rơi một cầu hồn tồn tại **6 giây**, tối đa **8** cầu cùng lúc. Đến gần là cầu bay tới. Mỗi cầu giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, không giảm xuống dưới **4 giây**."
-skill.spell_echo.name,Dư Âm Phép
-skill.spell_echo.desc,"Sau khi dùng kỹ năng, **ba** nhát kiếm kế tiếp mỗi nhát phóng thêm một lưỡi phép."
-bestiary.skill.spell_echo.notes,Lưỡi phép rộng **1.4 m** bay tới quân gần nhất trong **8 m** (không có thì bay thẳng) và gây **45%** sát thương kỹ năng dạng Phép lên quân đầu tiên nó chạm. Dùng kỹ năng mới thì nạp lại đủ **3** lưỡi.
-skill.spirit_charge.name,Tích Linh Lực
-skill.spirit_charge.desc,Đòn kiếm trúng tích linh lực. Đầy thì kỹ năng kế tiếp mạnh hơn.
-bestiary.skill.spirit_charge.notes,"Mỗi nhát kiếm trúng quân tích một nấc. Đủ **7** nấc thì vòng sáng hiện dưới chân, kỹ năng chủ động kế tiếp gây thêm **45%** sát thương rồi linh lực về 0."
+skill.aftershock.desc,"Cứ nhát kiếm trúng thứ **ba** thì đất nổ tung quanh chỗ chém, hất tung quân nhỏ. Khắc **bầy đông**."
+bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **160%** sát thương kiếm lên mọi quân trong bán kính **4 m**. Quân nhỏ bị hất tung và choáng **1 giây**. Trúng một quân cũng tính là một nhát."
+skill.perfect_rhythm.name,Phản Nhịp
+skill.perfect_rhythm.desc,Chém đúng nhịp để ra đòn mạnh. Chém đúng lúc đòn địch sắp chạm để đỡ và trả đòn. Khắc **đòn nặng của tinh anh và boss**.
+bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu và trả lại **400%** sát thương kiếm; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Chỉ đỡ được đòn cận chiến và cú lao, không đỡ được đòn tầm xa.
+skill.frost_edge.name,Vòng Sương
+skill.frost_edge.desc,Hai nhát kiếm trúng cùng một quân thì đóng băng nó. **Ba** mảnh băng quanh người tự chặn quân lao tới. Khắc **quân lao vào**.
+bestiary.skill.frost_edge.notes,"Quân bị đóng băng **1 giây** và nhận thêm **30%** sát thương, mỗi quân **4 giây** một lần. Quân nào húc, vồ, lướt hay nhảy nổ vào trong **3.5 m** thì một mảnh băng bắn ra, đóng băng nó giữa cú lao. Mỗi mảnh mọc lại sau **4 giây**."
+skill.corpse_blast.name,Tịnh Hỏa
+skill.corpse_blast.desc,Quân bị Chỉ huy hạ nổ thành hồ hỏa và mất mọi chiêu khi chết. Khắc **quân gây hại sau khi chết**.
+bestiary.skill.corpse_blast.notes,"Vụ nổ gây **15%** máu tối đa của quân vừa chết lên quân trong **3 m**, tối đa **150%** sát thương kiếm. Quân có chiêu khi chết nổ mạnh gấp **2** lần, không hồi sinh, không tách đôi, không để lại gì. Quân chết vì vụ nổ không nổ tiếp."
+skill.kill_streak.name,Hồ Linh Săn Mồi
+skill.kill_streak.desc,"Một hồ linh chạy cạnh Chỉ huy, tự lao vào vồ quân ở xa. Khắc **quân bắn xa và quân ngoài tầm kiếm**."
+bestiary.skill.kill_streak.notes,"Cứ **5 giây** hồ linh vồ một quân trong **14 m**, gây **220%** sát thương kiếm và choáng **1.5 giây**. Nó chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
+skill.soul_harvest.name,Đoạt Hồn
+skill.soul_harvest.desc,"Quân bị hạ cho một hồn, đủ **ba** hồn thì cả ba lao vào địch. Địch ở gần không hồi máu được. Khắc **quân hồi máu và tiếp sức**."
+bestiary.skill.soul_harvest.notes,"Mỗi hồn giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, rồi gây **120%** sát thương kỹ năng dạng Phép khi lao ra. Với tinh anh và boss, cứ **4** nhát trúng cho một hồn. Địch trong **8 m** không hồi máu; mỗi lần chặn cũng cho một hồn, **2 giây** một lần."
+skill.spell_echo.name,Đoạt Chú
+skill.spell_echo.desc,"**Ba** lưỡi phép lơ lửng sau lưng, mỗi nhát kiếm trúng bắn một lưỡi. Tự bắn vào địch đang niệm phép. Khắc **quân niệm phép và ngắm bắn**."
+bestiary.skill.spell_echo.notes,"Lưỡi nhỏ, vừa, lớn gây **60%**, **80%** và **140%** sát thương kỹ năng dạng Phép. **4 giây** mọc lại một lưỡi, dùng kỹ năng chủ động thì đầy ngay. Địch niệm phép hoặc tụ lực trong **12 m** bị mọi lưỡi đang có tự lao tới, lưỡi trúng đầu tiên ngắt chiêu."
+skill.spirit_charge.name,Linh Kiếm Ấn
+skill.spirit_charge.desc,"Mỗi nhát kiếm cắm một linh kiếm vào quân. Đủ **ba** thanh thì nổ và phá thế. Khắc **quân to, nhiều máu**."
+bestiary.skill.spirit_charge.notes,"Ba thanh nổ gây **160%** sát thương kiếm, mỗi thanh thêm **2%** máu tối đa của quân (boss **0.2%**). Linh kiếm giữ **8 giây**. Trúng kỹ năng chủ động thì nổ sớm theo số thanh đang có. Mỗi quân bị phá thế **6 giây** một lần."
 skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
-skill.elemental_resonance.desc,Một quân trúng cả kỹ năng Vật lý lẫn kỹ năng Phép trong thời gian ngắn sẽ nổ cộng hưởng.
-bestiary.skill.elemental_resonance.notes,"Hai đòn kỹ năng khác loại trúng cùng một quân trong **3 giây** thì nổ, gây **120%** sát thương kỹ năng dạng Phép lên mọi quân trong **2.5 m**. Cùng một quân phải chờ **2 giây** mới nổ lại được."
+skill.elemental_resonance.desc,Chém trúng **ba** nhát và dùng một kỹ năng để vào Cộng Hưởng: mỗi nhát kiếm nổ thêm, kể cả chém trượt, và miễn hiệu ứng xấu. Khắc **hiệu ứng xấu lên Chỉ huy**.
+bestiary.skill.elemental_resonance.notes,"Cộng Hưởng kéo dài **6 giây**, mỗi nhát kiếm nổ **90%** sát thương kỹ năng dạng Phép trong **4.55 m**, chém trượt vẫn nổ ở tầm kiếm. Hiệu ứng xấu bị chặn, dội lại thành vụ nổ và kéo dài thêm **1 giây**, tối đa **10 giây**. Dính hiệu ứng xấu khi chưa đầy thì Cộng Hưởng bật ngay. Hết thì nghỉ **4 giây**."
 hud.grab_struggle,Bấm đánh liên tục để vùng ra!
 hud.posture_break,Phá thế
 hud.hunt_still,Đứng yên!

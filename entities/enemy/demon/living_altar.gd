@@ -81,7 +81,10 @@ func _take_one() -> void:
 			continue
 		if _flat_distance_to(unit) > demon().altar_touch or not unit.cull(&"OFFERED"):
 			continue
-		rules.add_seal()
+		if unit.is_heal_sealed():
+			unit.health.heal_blocked.emit()
+		else:
+			rules.add_seal()
 		_gap_left = demon().altar_gap
 		_show_taken(unit)
 		return

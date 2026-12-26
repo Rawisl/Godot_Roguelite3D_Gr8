@@ -22,9 +22,13 @@ enum Tier { C, B, A, S }
 ## Card id -> tier. An active skill gives the low tier of its pair (it comes at that tier or the
 ## next one); a passive, stat or tower card gives the fixed tier its price is read from.
 @export var card_tiers: Dictionary[StringName, int] = {}
-## The passive card's slot: share of passive, stat and tower cards once its tier is rolled; the rest
-## are active cards of that tier, as are all of them when that tier has no passive card left.
+## The passive card's slot, once its tier is rolled. Stat and tower cards have this share, times their part of all the passive,
+## stat and tower cards of the tier.
 @export var passive_slot_passive_share: float = 0.6
+## What stat and tower cards leave: active cards have this share of the slot, and passive skills the rest of it. The second
+## one counts once every passive slot is taken, when a passive skill only swaps the held one out.
+@export var passive_slot_active_share: float = 0.15
+@export var passive_slot_active_share_held: float = 0.25
 ## Cards of one offer by kind.
 @export var active_cards: int = 2
 @export var passive_cards: int = 1

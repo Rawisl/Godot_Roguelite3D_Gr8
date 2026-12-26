@@ -16,6 +16,19 @@ static func description(data: SkillData, level: int = 1, high: bool = false) -> 
 	return fill(TranslationServer.translate(data.description_key), data, level, high)
 
 
+## The names of the enemies a passive card answers best that can come in the run of tree, as one line; empty when it
+## names none of them.
+static func counters(data: SkillData, tree: SceneTree) -> String:
+	if data == null or data.counters.is_empty() or tree == null:
+		return ""
+	var waves := tree.get_first_node_in_group(&"wave_manager") as WaveManager
+	var names := PackedStringArray()
+	for id in data.counters:
+		if waves == null or waves.wave_script == null or waves.wave_script.enemy_ids.has(id):
+			names.append(TranslationServer.translate("enemy.%s" % id))
+	return UiFormat.tr_fmt(&"reward.card.counters", {"names": ", ".join(names)}) if not names.is_empty() else ""
+
+
 ## Every {key}, {key:pct} and {key:num} of text filled from the skill's values.
 static func fill(text: String, data: SkillData, level: int = 1, high: bool = false) -> String:
 	if data == null or not text.contains("{"):

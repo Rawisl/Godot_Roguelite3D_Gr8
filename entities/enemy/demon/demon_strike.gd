@@ -14,6 +14,8 @@ var damage_type: Enums.DamageType
 var structure_factor: float
 var fortress_factor: float
 var is_dot := false
+## It flew or fell to where it hits (DamageInfo.is_ranged).
+var is_ranged := false
 ## Metres it pushes the commander away.
 var push := 0.0
 ## Bodies it leaves alone: a blow that lasts adds those it has hit already.
@@ -78,4 +80,5 @@ func _hit(factor: float, source: Variant = null, way: Vector3 = Vector3.ZERO, sh
 	var info := DamageInfo.new(maxi(1, roundi(amount * factor)), damage_type, source, shove, way.normalized())
 	info.is_area = true
 	info.is_dot = is_dot
+	info.is_ranged = is_ranged
 	return info
