@@ -105,14 +105,21 @@ func test_grunt_spawn_grace_and_invulnerability() -> void:
 	grunt.take_damage(hit)
 	assert_true(grunt.health.hp == initial_hp, "Grunt takes NO damage during spawn_grace")
 
-	# Move out of spawn zone
+	# The protection lasts a fixed time: walking out of the zone early does not end it.
 	grunt.position = Vector3(0.0, 0.0, 0.0)
-	grunt._physics_process(0.1) # Detects exited spawn zone
-	assert_true(grunt.current_state == Enums.EnemyState.ADVANCE, "Grunt enters ADVANCE upon leaving spawn zone")
-	assert_true(grunt.can_be_targeted() == true, "Grunt CAN be targeted after leaving spawn zone")
+	grunt._update_state(GameConfig.spawn_grace_time - 0.1)
+	grunt.take_damage(hit)
+	assert_true(grunt.spawn_grace and grunt.health.hp == initial_hp, "Out of the zone early, the Grunt is still protected")
+
+	# Nor does staying in the zone make it last longer.
+	grunt.position = Vector3(15.0, 0.0, 0.0)
+	grunt._update_state(0.11)
+	assert_true(is_equal_approx(GameConfig.spawn_grace_time, 0.5), "The protection lasts 0.5 s")
+	assert_true(grunt.current_state == Enums.EnemyState.ADVANCE, "Grunt enters ADVANCE once the protection ends")
+	assert_true(grunt.can_be_targeted(), "Grunt CAN be targeted inside the zone after the protection")
 
 	grunt.take_damage(hit)
-	assert_true(grunt.health.hp < initial_hp, "Grunt takes damage normally after leaving spawn zone")
+	assert_true(grunt.health.hp < initial_hp, "Grunt takes damage inside the zone after the protection")
 
 	grunt.queue_free()
 

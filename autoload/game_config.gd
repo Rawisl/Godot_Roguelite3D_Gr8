@@ -252,7 +252,9 @@ extends Node
 @export var enemy_stun_max_time: float = 3.0
 @export var enemy_stun_immunity_time: float = 3.0
 @export var retarget_batch_size: int = 8
-@export var spawn_grace_max_time: float = 10.0
+## A unit out of a spawn zone cannot be hurt or targeted for exactly this many game seconds, whether or
+## not it has walked out of the zone by then.
+@export var spawn_grace_time: float = 0.5
 @export var frenzy_speed_mult: float = 1.5
 @export var straggler_marker_time: float = 60.0
 @export var frenzy_time: float = 240.0
