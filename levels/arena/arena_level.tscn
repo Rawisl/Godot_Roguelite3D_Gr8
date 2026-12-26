@@ -301,6 +301,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 2, -0.75)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurve")
+metadata/commander_may_enter = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnMain" unique_id=363129922]
 shape = SubResource("BoxShape3D_8dto7")
@@ -314,6 +315,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, -33)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurveNorth")
+metadata/commander_may_enter = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnNorth" unique_id=218761887]
 shape = SubResource("BoxShape3D_side")
@@ -327,6 +329,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, 33)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurveSouth")
+metadata/commander_may_enter = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnSouth" unique_id=2113300549]
 shape = SubResource("BoxShape3D_side")

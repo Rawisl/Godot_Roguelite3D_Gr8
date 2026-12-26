@@ -201,11 +201,10 @@ func _hunt(delta: float) -> void:
 		play_anim(&"Hover")
 
 
-## The spawn zone's protection, which Enemy would lift as the unit walks out.
+## The spawn protection, which Enemy would lift in its SPAWN state.
 func _leave_spawn(delta: float) -> void:
 	spawn_grace_timer += delta
-	var outside := is_instance_valid(spawn_zone_area) and not WaveManager.is_in_zone(spawn_zone_area, global_position)
-	if outside or spawn_grace_timer >= GameConfig.spawn_grace_max_time or not is_instance_valid(spawn_zone_area):
+	if spawn_grace_timer >= GameConfig.spawn_grace_time or not is_instance_valid(spawn_zone_area):
 		spawn_grace = false
 		is_in_spawn_zone = false
 		change_state(Enums.EnemyState.ADVANCE)

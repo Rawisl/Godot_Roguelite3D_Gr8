@@ -221,7 +221,6 @@ var in_dark: bool = false
 ## A boss so long in the dark that its silhouette is gone too.
 var lost_in_dark: bool = false
 var spawn_grace_timer: float = 0.0
-var _spawn_zone_min_x: float = 8.0
  
 var attack_windup_timer: float = 0.0
 ## The swing being wound up shows its cone on the ground: where that cone starts, and how far the unit
@@ -517,7 +516,6 @@ func _ready() -> void:
 	nav.avoidance_mask = 1
 	nav.velocity_computed.connect(_on_velocity_computed)
  
-	_init_spawn_zone_bounds()
 	_play_locomotion_anim()
 	_setup_navigation.call_deferred()
 	_drop_real_shadows.call_deferred()
@@ -638,20 +636,6 @@ func _attack_clip_frozen() -> bool:
 ## True for a regular melee unit, whose attack clip is timed to its wind-up.
 func _syncs_attack_clip() -> bool:
 	return data != null and not data.is_ranged and not is_boss() and data.anim_attack_hit_time > 0.0
- 
-func _init_spawn_zone_bounds() -> void:
-	var sz := get_tree().get_first_node_in_group(&"spawn_zone") as Area3D
-	if sz == null:
-		var root := get_tree().current_scene
-		if root != null:
-			sz = root.find_child("SpawnZone", true, false) as Area3D
-	if sz != null:
-		var col := sz.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if col != null and col.shape is BoxShape3D:
-			var box := col.shape as BoxShape3D
-			_spawn_zone_min_x = sz.global_position.x - (box.size.x * 0.5)
-		else:
-			_spawn_zone_min_x = sz.global_position.x - 6.0
  
 func _setup_navigation() -> void:
 	if not is_inside_tree():
@@ -2339,11 +2323,7 @@ func _update_state(delta: float) -> void:
 	match current_state:
 		Enums.EnemyState.SPAWN:
 			spawn_grace_timer += delta
-			var exited_zone: bool = (global_position.x < _spawn_zone_min_x)
-			if is_instance_valid(spawn_zone_area):
-				exited_zone = not WaveManager.is_in_zone(spawn_zone_area, global_position)
-			var expired: bool = (spawn_grace_timer >= GameConfig.spawn_grace_max_time)
-			if exited_zone or expired:
+			if spawn_grace_timer >= GameConfig.spawn_grace_time:
 				spawn_grace = false
 				is_in_spawn_zone = false
 				change_state(Enums.EnemyState.FRENZY if is_frenzied else Enums.EnemyState.ADVANCE)
