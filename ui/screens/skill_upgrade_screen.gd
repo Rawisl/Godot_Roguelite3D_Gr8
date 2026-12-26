@@ -1,7 +1,7 @@
 class_name SkillUpgradeScreen
 extends Control
-## The skill cards of the account, five a row on a page that scrolls, each with its tier, its meta level and the
-## shards it holds. The cards that can be upgraded now come first, those at the top level last; the order stays
+## The skill cards of the account, five a row (fewer on a narrow phone) on a page that scrolls, each with its tier,
+## its meta level and the shards it holds. The cards that can be upgraded now come first, those at the top level last; the order stays
 ## until the screen is opened again. A press opens the information of the skill (SkillDetailPanel), whose Upgrade
 ## button spends the shards on the next level.
 ## Opened from the main menu, over the whole screen like the other wooden screens.
@@ -9,6 +9,7 @@ extends Control
 signal closed
 
 const CARD_SCENE := preload("res://ui/screens/upgrade_card.tscn")
+const MAX_COLUMNS := 5
 
 var _skills: Dictionary[StringName, SkillData] = {}
 var _cards: Dictionary[StringName, UpgradeCard] = {}
@@ -36,6 +37,8 @@ func _ready() -> void:
 	_scroll.get_v_scroll_bar().theme_type_variation = &"ChestScrollBar"
 	_back.pressed.connect(close)
 	_fill()
+	_fit_columns()
+	resized.connect(_fit_columns)
 	_back.grab_focus.call_deferred(true)
 
 
@@ -71,6 +74,19 @@ func _fill() -> void:
 		view.pressed.connect(_on_card_pressed.bind(view))
 		view.focus_entered.connect(_follow.bind(view))
 		_cards[card_id] = view
+
+
+## As many cards a row as the screen has room for. It goes by the width of the screen: the page does not scroll
+## sideways, so a row that is too long would make the page itself wider.
+func _fit_columns() -> void:
+	if _grid.get_child_count() == 0:
+		return
+	var gap := _grid.get_theme_constant(&"h_separation")
+	var room := size.x - _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	for holder: MarginContainer in [$Margin, _grid.get_parent()]:
+		room -= holder.get_theme_constant(&"margin_left") + holder.get_theme_constant(&"margin_right")
+	var card_width := (_grid.get_child(0) as Control).get_combined_minimum_size().x
+	_grid.columns = clampi(floori((room + gap) / (card_width + gap)), 1, MAX_COLUMNS)
 
 
 ## The page follows the keyboard. A press focuses a card too, but the page must not move under the finger.

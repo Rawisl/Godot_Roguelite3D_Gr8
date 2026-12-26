@@ -38,6 +38,7 @@ func _ready() -> void:
 	await test_open_again()
 	await test_collection_upgrade()
 	await test_upgrade_screen()
+	await test_upgrade_screen_on_phones()
 	test_removed_card_has_no_dot()
 	await test_upgrade_row()
 	await test_pool_moves()
@@ -511,6 +512,30 @@ func test_upgrade_screen() -> void:
 	top.pressed.emit()
 	assert_true(screen._detail._shards.text == tr(&"collection.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
 	screen.queue_free()
+	await get_tree().process_frame
+
+
+## The cards are larger on a phone: a 16:9 one has no room for five, a longer one does.
+func test_upgrade_screen_on_phones() -> void:
+	print("\n[GROUP 3B2] The upgrade cards fit the width of the phone")
+	_begin()
+	var phone_before := PhoneInput.enabled
+	PhoneInput.enabled = true
+	var phone := Control.new()
+	phone.size = Vector2(1920.0, 1080.0)
+	add_child(phone)
+	var screen: SkillUpgradeScreen = (load("res://ui/screens/skill_upgrade_screen.tscn") as PackedScene).instantiate()
+	phone.add_child(screen)
+	for shape: Array in [[1920.0, 4], [2160.0, 4], [2340.0, 5], [1920.0, 4]]:
+		phone.size.x = shape[0]
+		for i in 3:
+			await get_tree().process_frame
+		var first := (screen._grid.get_child(0) as Control).get_global_rect()
+		var last := (screen._grid.get_child(screen._grid.columns - 1) as Control).get_global_rect()
+		assert_true(screen._grid.columns == shape[1] and first.position.x >= 0.0 and last.end.x <= phone.size.x,
+			"%d wide: %d a row, from %d to %d" % [phone.size.x, screen._grid.columns, first.position.x, last.end.x])
+	phone.queue_free()
+	PhoneInput.enabled = phone_before
 	await get_tree().process_frame
 
 
