@@ -1,6 +1,6 @@
 extends Node3D
 ## Standalone trial of the NPC conversation UI: walk up to the shopkeeper and press E.
-## 1 / 2 / 3 switch the look of the balloon, C the conversation camera.
+## C switches the conversation camera.
 ## Run this scene on its own (F6); the game never loads it.
 
 const FOX := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
@@ -54,7 +54,6 @@ func _ready() -> void:
 	_keeper_portrait = _portrait(NPC_NAME, 1.0)
 	_fox_portrait = _portrait("Chỉ huy", 1.6)
 	_frame_portraits()
-	_balloon.anchor_of = _head_on_screen
 	_balloon.closed.connect(_on_closed)
 
 	_label_3d(_prompt, "[E]  Nói chuyện", 44, Color("#ffedb8"), _keeper.position + Vector3(0, 2.7, 0))
@@ -106,8 +105,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.physical_keycode:
-		KEY_1, KEY_2, KEY_3:
-			_balloon.set_look(key.physical_keycode - KEY_1)
 		KEY_C:
 			_close_up = not _close_up
 		_:
@@ -126,7 +123,7 @@ func _move_camera(delta: float, talking: bool) -> void:
 	if talking and _close_up:
 		var middle := (_fox.position + _keeper.position) * 0.5
 		# Looks below the two of them, so they stand clear of the board at the bottom.
-		target = middle + Vector3(0, 0.6 if _balloon.look != DialogueBalloon.Look.BUBBLE else 1.6, 0)
+		target = middle + Vector3(0, 0.6, 0)
 		offset = Vector3(3.2, 2.4, 6.4)
 	var weight := 1.0 - exp(-5.0 * delta)
 	_look_at = _look_at.lerp(target, weight)
@@ -135,8 +132,7 @@ func _move_camera(delta: float, talking: bool) -> void:
 
 
 func _refresh_help() -> void:
-	_help.text = "WASD đi  ·  E nói chuyện / tiếp  ·  Esc thoát thoại\n1 2 3 kiểu khung: %s\nC camera cận cảnh khi nói: %s" % [
-		DialogueBalloon.LOOK_NAMES[_balloon.look], "BẬT" if _close_up else "TẮT"]
+	_help.text = "WASD đi  ·  E nói chuyện / tiếp  ·  Esc thoát thoại\nC camera cận cảnh khi nói: %s" % ("BẬT" if _close_up else "TẮT")
 
 
 ## A second look into the same world, for one speaker's picture. `near` cuts away whatever
@@ -166,15 +162,6 @@ func _frame(camera: Camera3D, model: Node3D, height: float, distance: float) -> 
 	var front := model.global_basis.z.normalized()
 	camera.position = face + front.rotated(Vector3.UP, 0.25) * distance + Vector3(0, 0.15, 0)
 	camera.look_at(face)
-
-
-func _keeper_head() -> Vector3:
-	return _keeper.position + Vector3(0, 1.75, 0)
-
-
-func _head_on_screen(speaker: String) -> Vector2:
-	var head := _keeper_head() if speaker == NPC_NAME else _fox.position + Vector3(0, 1.7, 0)
-	return _camera.unproject_position(head + Vector3(0, 0.55, 0))
 
 
 func _play(clip: StringName) -> void:
