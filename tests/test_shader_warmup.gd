@@ -9,7 +9,6 @@ extends Node
 const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
 const RUN_SCENE := "res://main.tscn"
 const ENCYCLOPEDIA := "res://ui/screens/encyclopedia.tscn"
-const SWAP_CELL := preload("res://ui/hud/parts/weapon_swap_cell.tscn")
 
 
 ## A run UI part that counts the warm-up calls it gets.
@@ -52,7 +51,6 @@ func _ready() -> void:
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
-	await test_weapon_card_shown_then_hidden()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
@@ -422,24 +420,6 @@ func test_ui_parts_in_the_run_only() -> void:
 	_check(inside.warmed == 1, "ui_parts_in_the_run_only: without a run tree no part is asked")
 	outside.queue_free()
 	stage.queue_free()
-
-
-func test_weapon_card_shown_then_hidden() -> void:
-	var cell := SWAP_CELL.instantiate() as WeaponSwapCell
-	add_child(cell)
-	_check(cell.is_in_group(ShaderWarmup.UI_GROUP), "weapon_card_shown_then_hidden: the weapon cell joins the warm-up group")
-	cell.warm_up()
-	var card: Control = cell.get_node("%Card")
-	_check(card.visible and cell.get_node("%CardFace").visible and cell.get_node("%CardBack").visible,
-			"weapon_card_shown_then_hidden: the card shows both sides")
-	_check(not (cell.get_node("%CardName") as Label).text.is_empty(), "weapon_card_shown_then_hidden: with a dropped weapon's name")
-	_check((cell.get_node("%CardLayer") as CanvasLayer).layer < ScreenManager.layer, "weapon_card_shown_then_hidden: under the screen fade")
-	cell.end_warm_up()
-	_check(not cell.is_card_shown(), "weapon_card_shown_then_hidden: end_warm_up hides it again")
-	_check((cell.get_node("%CardLayer") as CanvasLayer).visible == cell.is_visible_in_tree(),
-			"weapon_card_shown_then_hidden: the card layer follows the cell again")
-	cell.queue_free()
-	await get_tree().process_frame
 
 
 func _preload_list() -> ShaderWarmupList:

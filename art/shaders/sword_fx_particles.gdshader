@@ -32,6 +32,9 @@ uniform float longest_streak = 0.32;
 // then told from each of them. xyz a place in the world, w its size. None with 0.
 uniform vec4 spots[8];
 uniform int spot_count = 0;
+// Ways the bits are shared out between that fan out from the emitter's own place, and the radians from one to the next.
+uniform int arms = 1;
+uniform float arm_turn = 0.0;
 
 const float TONGUE = 0.0;
 const float SPARK = 1.0;
@@ -70,6 +73,9 @@ void start() {
 		room = spot.w;
 		local = local * room + spot.xyz;
 	}
+	float arm = (float(int(NUMBER) % max(arms, 1)) - float(max(arms, 1) - 1) * 0.5) * arm_turn;
+	mat2 round_up = mat2(vec2(cos(arm), -sin(arm)), vec2(sin(arm), cos(arm)));
+	local.xz = round_up * local.xz;
 	float pick = rand(state);
 	float kind = pick < tongues ? TONGUE : (pick < tongues + smoke ? (coals ? COAL : SMOKE) : SPARK);
 	float speed = mix(throw.x, throw.y, rand(state)) * (kind == SPARK ? 1.5 : 1.0);
@@ -78,7 +84,9 @@ void start() {
 	CUSTOM = vec4(rand(state), 0.0, grown, kind);
 	vec3 thrown = (out_way * speed + vec3(0.0, mix(rise.x, rise.y, rand(state)), 0.0)) * room;
 	TRANSFORM[3] = EMISSION_TRANSFORM * vec4(local, 1.0);
-	VELOCITY = thrown + push * push_share;
+	vec3 pushed = push;
+	pushed.xz = round_up * pushed.xz;
+	VELOCITY = thrown + pushed * push_share;
 	COLOR = vec4(1.0);
 	lay(VELOCITY, grown, kind, TRANSFORM);
 }

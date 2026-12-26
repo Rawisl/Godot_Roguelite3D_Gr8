@@ -3,6 +3,9 @@ extends Node
 ## Runner for the curse cards: which waves draw one, that the draw follows the run seed, what the
 ## wave preview sends, and what a card does to the units that carry it.
 
+const MemorySave := preload("res://tests/memory_save.gd")
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const SWIFT: WaveModifierData = preload("res://data/waves/curse_swift.tres")
 const ARMORED: WaveModifierData = preload("res://data/waves/curse_armored.tres")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -14,7 +17,8 @@ var fails: int = 0
 
 
 func _ready() -> void:
-	test_no_card_before_wave_21()
+	MemorySave.use()
+	test_no_early_card()
 	test_no_card_on_boss_waves()
 	test_draw_rate_and_split()
 	test_chance_climbs_on_misses()
@@ -39,6 +43,7 @@ func assert_true(cond: bool, test_name: String) -> void:
 
 func _new_manager() -> WaveManager:
 	var wm := WaveManager.new()
+	BossWaves.fix(wm)
 	add_child(wm)
 	wm.set_physics_process(false)
 	return wm
@@ -51,15 +56,15 @@ func _new_enemy(scene: PackedScene) -> Enemy:
 	return enemy
 
 
-func test_no_card_before_wave_21() -> void:
+func test_no_early_card() -> void:
 	var wm := _new_manager()
 	var drawn := 0
 	for s in range(SEED_COUNT):
 		wm.run_seed = s
-		for w in range(1, 21):
+		for w in range(1, GameConfig.curse_min_wave):
 			if wm.get_wave_curse(w) != null:
 				drawn += 1
-	assert_true(drawn == 0, "waves 1-20 never draw a card")
+	assert_true(drawn == 0, "no wave before curse_min_wave draws a card")
 	wm.free()
 
 
@@ -68,7 +73,7 @@ func test_no_card_on_boss_waves() -> void:
 	var drawn := 0
 	for s in range(SEED_COUNT):
 		wm.run_seed = s
-		for w in [25, 30, 35, 40, 50]:
+		for w in [15, 18, 23, 28, 38]:
 			if wm.get_wave_curse(w) != null:
 				drawn += 1
 	assert_true(drawn == 0, "boss waves never draw a card, endless included")

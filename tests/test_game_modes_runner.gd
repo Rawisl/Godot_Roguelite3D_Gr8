@@ -93,6 +93,7 @@ func _setup(id: StringName) -> void:
 	add_child(_gold)
 	_wm = WaveManager.new()
 	_wm.run_seed = 77
+	_wm.fixed_bosses = preload("res://tests/boss_waves.gd").FIVES
 	add_child(_wm)
 	_wm.set_physics_process(false)
 	await get_tree().process_frame
@@ -185,16 +186,16 @@ func test_campaign_enemies() -> void:
 	await _teardown()
 	await _setup(&"campaign")
 	var grunt := _spawn(&"grunt", 3)
-	assert_true(absi(grunt.health.max_hp - roundi(plain * 0.7)) <= 1, "A Grunt has 30%% less HP (%d of %d)" % [grunt.health.max_hp, plain])
+	assert_true(grunt.health.max_hp == plain, "A Grunt has its plain HP (%d of %d)" % [grunt.health.max_hp, plain])
 	var wave := _wm.get_wave_mults(3).z
-	assert_true(is_equal_approx(grunt._move_speed(), GRUNT_SPEED * 0.9 * wave), "And walks 10% slower")
-	for id: StringName in [&"rider", &"assassin", &"suicide_squad"]:
-		assert_true(is_equal_approx(_spawn(id, 3)._move_speed(), GRUNT_SPEED * 0.9 * 1.1 * wave), "%s walks at most 10%% faster than it" % id)
-	var archer := _spawn(&"archer", 3)
-	assert_true(is_equal_approx(archer._move_speed(), archer.data.move_speed * wave), "A slower unit keeps its speed")
-	var brute := _spawn(&"brute", 3)
-	brute.rush_active = true
-	assert_true(brute._move_speed() <= GRUNT_SPEED * 0.9 * 1.1 * wave + 0.001, "The spawn rush does not pass the limit either")
+	for id: StringName in [&"grunt", &"rider", &"archer"]:
+		var unit := _spawn(id, 3)
+		assert_true(is_equal_approx(unit._move_speed(), unit.data.move_speed * wave), "%s walks at its own speed" % id)
+	var slow := GameModeData.new()
+	slow.grunt_speed_mult = 0.9
+	slow.speed_cap_over_grunt = 1.1
+	assert_true(slow.limits_speed() and is_equal_approx(slow.speed_limit(&"grunt", GRUNT_SPEED), GRUNT_SPEED * 0.9)
+			and is_equal_approx(slow.speed_limit(&"rider", GRUNT_SPEED), GRUNT_SPEED * 0.9 * 1.1), "A mode can still slow the Grunt and hold the others to it")
 	assert_true(_wm.get_wave_curse(1) == null, "No early curse card")
 	await _teardown()
 
@@ -210,12 +211,12 @@ func test_nightmare_enemies() -> void:
 	var flat := true
 	for s in 1000:
 		_wm.run_seed = s
-		for w in [1, 2, 3, 4, 6]:
+		for w in [1, 2, 16, 17]:
 			flat = flat and is_equal_approx(_wm.get_curse_chance(w), 0.3)
 			if _wm.get_wave_curse(w) != null:
 				drawn += 1
 				first += int(w == 1)
-	assert_true(flat and absf(drawn / 5000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 5000.0))
+	assert_true(flat and absf(drawn / 4000.0 - 0.3) < 0.03 and first > 0, "Each wave from 1 on draws a curse card at 30%% (%.3f)" % (drawn / 4000.0))
 	await _teardown()
 
 
@@ -332,8 +333,8 @@ func test_rewards() -> void:
 		enemy._grant_kill_rewards()
 		await _teardown()
 	EventBus.enemy_died.disconnect(on_died)
-	assert_true(is_equal_approx(gold[&"campaign"], gold[&"endless"] * 1.4) and gold[&"endless"] > 0.0, "The campaign pays 40% more kill gold")
-	assert_true(absf(boss_gold[&"campaign"] - boss_gold[&"endless"] * 1.4) <= 1.0, "And boss gold")
+	assert_true(is_equal_approx(gold[&"campaign"], gold[&"endless"]) and gold[&"endless"] > 0.0, "The campaign pays plain kill gold")
+	assert_true(is_equal_approx(boss_gold[&"campaign"], boss_gold[&"endless"]), "And boss gold")
 	assert_true(is_equal_approx(gold[&"nightmare"], gold[&"endless"]), "The nightmare pays plain gold")
 	assert_true(is_equal_approx(xp[&"nightmare"], xp[&"endless"] * 1.2) and xp[&"endless"] > 0.0, "And 20% more XP")
 	assert_true(is_equal_approx(xp[&"campaign"], xp[&"endless"]), "The campaign pays plain XP")
@@ -365,11 +366,15 @@ func test_damage() -> void:
 			target.free()
 		taken[id] = row
 		await _teardown()
-	var half: Array = taken[&"campaign"]
+	var campaign: Array = taken[&"campaign"]
 	var full: Array = taken[&"endless"]
-	assert_true(full[0] > 0 and absi(half[0] * 2 - full[0]) <= 2, "The Fortress takes half in the campaign (%d of %d)" % [half[0], full[0]])
-	assert_true(full[1] > 0 and absi(half[1] * 2 - full[1]) <= 2, "The commander takes half (%d of %d)" % [half[1], full[1]])
-	assert_true(half[2] == full[2], "A fall is no attack and hurts as much as before")
+	assert_true(full[0] > 0 and campaign[0] == full[0], "The Fortress takes full hits in the campaign (%d of %d)" % [campaign[0], full[0]])
+	assert_true(full[1] > 0 and campaign[1] == full[1], "So does the commander (%d of %d)" % [campaign[1], full[1]])
+	assert_true(campaign[2] == full[2], "A fall hurts the same")
+	var unit := Enemy.new()
+	assert_true(GameModeData.scale_hit(DamageInfo.new(1000, Enums.DamageType.PHYSICAL, unit), 0.5) == 500
+			and GameModeData.scale_hit(DamageInfo.true_damage(100), 0.5) == 100, "A mode can still soften attacks, and a fall is none")
+	unit.free()
 
 
 func test_commander_fall() -> void:

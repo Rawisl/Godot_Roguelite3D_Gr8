@@ -42,8 +42,13 @@ const QUIET := {length = 5.4, grip_time = 0.42, pull_times = [0.78], out_time = 
 		walk_speed = 0.62, weight = 0.35}
 ## Of the blades that are drawn like that: metres from the hand to the tip, and what burns or glows over that.
 const BLADES: Dictionary[StringName, Vector2] = {&"burn": Vector2(1.64, 0.25), &"chain_lightning": Vector2(1.56, 0.32), &"rampage": Vector2(1.47, 0.42)}
-## The way such a blade stands in the ground: its grip leans to the fox.
-const LEANS := Vector3(0.05, -0.94, 0.33)
+## The way such a blade stands in the ground: its grip leans to the fox and out to its right, so the long hilt ends
+## beside the face and not in it.
+const LEANS := Vector3(0.25, -0.91, 0.33)
+## The hand that has it out of the ground, and degrees the blade is swept across before the body by then: that keeps
+## the hilt clear of the head too.
+const OUT := Vector3(-0.35, 0.92, 0.32)
+const SWEPT := 28.0
 ## The hand that holds it up to the sky.
 const RAISED := Vector3(-0.45, 1.12, 0.32)
 
@@ -142,33 +147,32 @@ var _light: Array[Array] = [
 func _quiet(blade: float) -> Array[Array]:
 	var stands := LEANS.normalized()
 	# A long blade is taken higher up, so that about as much of each stands in the ground.
-	var grip := Vector3(-0.17, clampf(blade * 0.62, 0.68, 1.0), 0.46)
+	var grip := Vector3(-0.36, clampf(blade * 0.49, 0.68, 0.8), 0.48)
 	# Out of the ground its tip is just clear of it.
-	var out := Vector3(-0.30, 1.10, 0.33)
-	var drop := minf((out.y - 0.06) / blade, 0.90)
-	var hangs := Vector3(0.06, -drop, sqrt(1.0 - drop * drop))
+	var drop := minf((OUT.y - 0.06) / blade, 0.90)
+	var hangs := Vector3(0.0, -drop, sqrt(1.0 - drop * drop)).rotated(Vector3.UP, deg_to_rad(SWEPT))
 	return [
 		# The right hand comes up to the grip and closes on it.
-		[0.36, {up = 0.0, hips = Vector3(0, 0.29, 0.12), hip = Vector3(3, 0, 0), back = Vector3(6, 8, 0), head = Vector3(8, -4, 0), hand = grip, blade = stands,
+		[0.36, {up = 0.0, hips = Vector3(0, 0.29, 0.12), hip = Vector3(3, 0, 0), back = Vector3(4, 4, -4), head = Vector3(6, -2, -10), hand = grip, blade = stands,
 				edge = Vector3.RIGHT, left = Vector3(0.17, 0.07, 0.25), right = Vector3(-0.17, 0.07, 0.03), left_free = Vector3(0.37, 0.44, 0.06), tail = Vector2(-4, 0)}],
-		[0.60, {hips = Vector3(0, 0.265, 0.12), hip = Vector3(5, 0, 0), back = Vector3(9, 9, 0), head = Vector3(4, -4, 0), left_free = Vector3(0.38, 0.42, 0.02), tail = Vector2(6, 4)}],
+		[0.60, {hips = Vector3(0, 0.265, 0.12), hip = Vector3(5, 0, 0), back = Vector3(6, 4, -5), head = Vector3(2, -2, -11), left_free = Vector3(0.38, 0.42, 0.02), tail = Vector2(6, 4)}],
 		# It gives without a fight, a little at first.
-		[0.84, {hips = Vector3(0, 0.27, 0.10), back = Vector3(6, 6, 0), hand = grip + Vector3(-0.004, 0.02, -0.01), tail = Vector2(0, 6)}],
-		[1.20, {hips = Vector3(0, 0.285, 0.07), hip = Vector3(0, 0, 0), back = Vector3(0, -1, 0), head = Vector3(8, 0, 0), hand = grip.lerp(out, 0.34), blade = stands.lerp(hangs, 0.12),
+		[0.84, {hips = Vector3(0, 0.27, 0.10), back = Vector3(4, 3, -4), hand = grip + Vector3(-0.004, 0.02, -0.01), tail = Vector2(0, 6)}],
+		[1.20, {hips = Vector3(0, 0.285, 0.07), hip = Vector3(0, 0, 0), back = Vector3(0, -1, -4), head = Vector3(8, 0, -10), hand = grip.lerp(OUT, 0.34), blade = stands.lerp(hangs, 0.12),
 				left_free = Vector3(0.40, 0.44, 0.0), tail = Vector2(-8, 0)}],
-		[1.56, {hips = Vector3(0, 0.30, 0.04), hip = Vector3(-3, 0, 0), back = Vector3(-6, -8, 0), head = Vector3(12, 5, 0), hand = grip.lerp(out, 0.76), blade = stands.lerp(hangs, 0.5),
+		[1.56, {hips = Vector3(0, 0.30, 0.04), hip = Vector3(-3, 0, 0), back = Vector3(-6, -8, -4), head = Vector3(12, 5, -10), hand = grip.lerp(OUT, 0.76), blade = stands.lerp(hangs, 0.5),
 				tail = Vector2(-14, -6)}],
-		[1.86, {hips = Vector3(0, 0.305, 0.03), back = Vector3(-8, -12, 0), head = Vector3(12, 8, 0), hand = out, blade = hangs, left_free = Vector3(0.42, 0.48, 0.02), tail = Vector2(-16, 0)}],
+		[1.86, {hips = Vector3(0, 0.305, 0.03), back = Vector3(-8, -12, -4), head = Vector3(12, 8, -10), hand = OUT, blade = hangs, edge = Vector3(0.9, 0.3, -0.1), left_free = Vector3(0.42, 0.48, 0.02), tail = Vector2(-16, 0)}],
 		# Round before the body until it lies level, the fox turning with it, a step with each foot.
 		[2.02, {left = Vector3(0.18, 0.17, 0.20), tail = Vector2(-10, 5)}],
 		[2.24, {left = Vector3(0.18, 0.07, 0.16), right = Vector3(-0.17, 0.15, 0.10), hips = Vector3(0, 0.295, 0.05), hip = Vector3(0, 0, 0), back = Vector3(-2, -6, 0), head = Vector3(10, 10, 0), hand = Vector3(-0.35, 0.90, 0.42), blade = Vector3(0.62, -0.22, 0.74),
 				edge = Vector3(0.75, 0.62, -0.2), left_free = Vector3(0.40, 0.44, 0.04), tail = Vector2(-4, 8)}],
 		[2.44, {right = Vector3(-0.18, 0.07, 0.07), hand = Vector3(-0.36, 0.72, 0.47), blade = Vector3(0.90, -0.08, 0.42)}],
 		[2.62, {hips = Vector3(0, 0.28, 0.06), hip = Vector3(2, 0, 0), back = Vector3(2, 2, 0), head = Vector3(18, -14, -3), hand = Vector3(-0.35, 0.62, 0.48), blade = Vector3(0.985, 0.07, 0.12),
-				edge = Vector3(-0.05, 1, 0.12), left_free = Vector3(0.38, 0.42, 0.04), tail = Vector2(6, 6)}],
+				edge = Vector3(-0.05, 1, 0.50), left_free = Vector3(0.38, 0.42, 0.04), tail = Vector2(6, 6)}],
 		# Its look goes along the blade from the grip to the tip, the hand turning it in the light.
-		[2.95, {hips = Vector3(0, 0.285, 0.06), head = Vector3(18, 4, 0), hand = Vector3(-0.35, 0.635, 0.48), edge = Vector3(-0.05, 1, -0.10), tail = Vector2(0, -6)}],
-		[3.40, {hips = Vector3(0, 0.28, 0.06), back = Vector3(2, 5, 0), head = Vector3(15, 30, 5), hand = Vector3(-0.35, 0.625, 0.48), edge = Vector3(-0.05, 1, 0.22), tail = Vector2(4, 6)}],
+		[2.95, {hips = Vector3(0, 0.285, 0.06), head = Vector3(18, 4, 0), hand = Vector3(-0.35, 0.635, 0.48), edge = Vector3(-0.05, 1, 0.30), tail = Vector2(0, -6)}],
+		[3.40, {hips = Vector3(0, 0.28, 0.06), back = Vector3(2, 5, 0), head = Vector3(15, 30, 5), hand = Vector3(-0.35, 0.625, 0.48), edge = Vector3(-0.05, 1, 0.55), tail = Vector2(4, 6)}],
 		# Down a little to gather way, and up to the sky.
 		[3.72, {hips = Vector3(0, 0.255, 0.07), hip = Vector3(4, 0, 0), back = Vector3(6, 6, 0), head = Vector3(12, 18, 0), hand = Vector3(-0.35, 0.57, 0.46), blade = Vector3(0.98, -0.04, 0.18),
 				edge = Vector3(0.04, 1, 0.1), tail = Vector2(12, 0)}],

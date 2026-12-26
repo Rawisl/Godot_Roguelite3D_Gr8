@@ -105,6 +105,11 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 	_back_mark.add_theme_color_override(&"font_color", colour)
 
 
+## Where the icon of the skill is on the screen.
+func icon_rect() -> Rect2:
+	return _icon.get_global_rect()
+
+
 ## Smaller letters for a long line (three-digit shards), so it stays inside the bar.
 func _fit_count() -> void:
 	var room := custom_minimum_size.x - 24.0 - 14.0

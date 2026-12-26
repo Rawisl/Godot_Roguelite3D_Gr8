@@ -1,8 +1,9 @@
 class_name SwordDropManager
 extends Node
 ## Brings the swords of a run to the commander (EventBus.sword_dropped): a boss that falls in slow motion flings its
-## sword out, or one drops from the sky in the break; it stands in the ground until the commander walks up to it, and
-## the scene of pulling it out gives it to the run (RunState.take_dropped_weapon). Child of the WaveManager.
+## sword out, or it drops from the sky when nobody knows where the boss fell; it stands in the ground until the
+## commander walks up to it, and the scene of pulling it out gives it to the run (RunState.take_dropped_weapon).
+## Child of the WaveManager.
 
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const SWORD := preload("res://systems/reward/planted_sword.tscn")
@@ -77,7 +78,7 @@ func _process(_delta: float) -> void:
 			return
 
 
-func _on_sword_dropped(weapon_id: StringName, from_sky: bool) -> void:
+func _on_sword_dropped(weapon_id: StringName) -> void:
 	var hero := _commander()
 	var data := load(WEAPON_DATA_PATH % weapon_id) as WeaponData
 	var field := get_tree().current_scene
@@ -92,7 +93,7 @@ func _on_sword_dropped(weapon_id: StringName, from_sky: bool) -> void:
 	sword.landed.connect(_on_landed.bind(sword))
 	sword.hide()
 	_swords.append(sword)
-	if from_sky or not boss_at.is_finite():
+	if not boss_at.is_finite():
 		await _until_out_of_town(hero)
 		if is_instance_valid(sword) and is_instance_valid(hero):
 			sword.show()

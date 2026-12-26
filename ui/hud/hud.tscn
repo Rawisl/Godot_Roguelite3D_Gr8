@@ -622,7 +622,8 @@ anchor_bottom = 1.0
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BossWheel" parent="." instance=ExtResource("75_bwheel")]
+[node name="BossWheel" parent="." node_paths=PackedStringArray("active_slots") instance=ExtResource("75_bwheel")]
+active_slots = NodePath("../Root/SkillBar/ActiveRow")
 
 [node name="SelectionController" type="Node" parent="." unique_id=79485306]
 unique_name_in_owner = true

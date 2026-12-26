@@ -58,10 +58,9 @@ Số máu và damage quân, kịch bản wave và hệ số XP, gold theo wave �
 | Sheet | Nội dung |
 | --- | --- |
 | `targets` | Số của người chơi trung bình (tỉ lệ kill do chỉ huy, thời gian đánh trúng boss), tâm máu nhóm C/B/A theo số nhát kiếm, trần cấp, trần giá reroll và các khoảng chấp nhận của bộ kiểm |
-| `target_levels` | Cấp chỉ huy cuối mỗi wave và tổng `spawn_cost` quân mỗi wave |
+| `target_levels` | Mỗi wave: `xp` và `gold` người chơi trung bình nhận, `level_end` là cấp cuối wave mà tổng `xp` cho ra, `budget` là tổng `spawn_cost` quân |
 | `target_groups` | Nhóm của từng quân, vị trí trong nhóm (`hp_factor`) và trần damage một đòn theo % máu chỉ huy |
-| `target_roster` | Quân dùng trong từng khối 5 wave và wave quân mới xuất hiện |
-| `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
+| `target_roster` | Quân dùng trong từng khối 3 wave và wave quân mới xuất hiện |
 
 ```
 python tools/balance/model.py --dry-run    # in báo cáo, không ghi

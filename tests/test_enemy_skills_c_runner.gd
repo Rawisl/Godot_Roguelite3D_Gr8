@@ -30,6 +30,8 @@ class Hero extends Node3D:
 
 
 func _ready() -> void:
+	# The chance of using a skill has cases of its own in test_enemy_skill_base_runner.
+	GameConfig.enemy_skill_chance = 1.0
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, origin: Vector3, forward: Vector3,
 			reach: float, _arc: float, width: float, duration: float) -> void:
 		_lines.append({"kind": kind, "origin": origin, "forward": forward, "reach": reach, "width": width,

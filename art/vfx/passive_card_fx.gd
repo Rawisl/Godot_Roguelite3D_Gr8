@@ -889,6 +889,15 @@ func resonance_cast(magic: bool) -> void:
 	blade_pulse(resonance_magic_color if magic else resonance_physical_color, 0.8, 0.08, 0.12)
 
 
+## Takes away what is playing on the field and what is still to come, at once; the lasting looks of the cards stay.
+func clear_effects() -> void:
+	_sprites.clear()
+	bursts.clear()
+	for crack in _cracks:
+		(crack.mesh as Node).queue_free()
+	_cracks.clear()
+
+
 # --- Shared ---
 
 func _process(delta: float) -> void:

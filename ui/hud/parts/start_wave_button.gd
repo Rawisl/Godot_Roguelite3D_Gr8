@@ -7,6 +7,7 @@ extends Button
 ## Before wave 1, with free tower turns left (they are lost when it starts), the first press only
 ## shakes the button and shows a note in the middle of the screen; a second press while it shows
 ## sends the wave. Any other press, or confirm_time, puts the note away.
+## On a campaign map it sits in the wave plate (WaveCounter), where it stays and is grey while there is nothing to skip.
 ## A toast also warns once when the PREP clock gets down to unused_toast_at with turns left.
 
 @export var icon_texture: Texture2D:
@@ -21,10 +22,15 @@ extends Button
 ## PREP seconds left when the unused turns toast shows.
 @export var unused_toast_at := 10.0
 
+## Px round the button that still press it on a phone once it sits in the wave plate.
+@export var seated_reach := 16.0
+
 @onready var _note: PanelContainer = %Note
 @onready var _note_text: Label = %Text
 
 var _available := false
+## True once the button sits in the wave plate.
+var _seated := false
 ## Real time until which a second press sends the wave in spite of unused turns.
 var _confirm_until := -1.0
 var _toast_sent := false
@@ -37,6 +43,22 @@ var tutorial_lock := false:
 	set(value):
 		tutorial_lock = value
 		_refresh()
+
+## Moves the button into slot and keeps it there.
+func sit_in(slot: Control) -> void:
+	if _seated:
+		return
+	_seated = true
+	reparent(slot, false)
+	scale = Vector2.ONE
+	custom_minimum_size = Vector2.ZERO
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_refresh()
+
+
+func _has_point(point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).grow(seated_reach if _seated and PhoneInput.enabled else 0.0).has_point(point)
+
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
@@ -63,7 +85,7 @@ func _input(event: InputEvent) -> void:
 	var press: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
 	if not press:
 		return
-	if Rect2(Vector2.ZERO, size).has_point(make_input_local(event).position):
+	if _has_point(make_input_local(event).position):
 		return
 	_confirm_until = -1.0
 	_note.hide()
@@ -144,9 +166,9 @@ func _tutorial_waits() -> bool:
 	return tutorial != null and tutorial.is_wave_locked()
 
 func _refresh() -> void:
-	visible = _available
-	var reason := _lock_reason()
-	disabled = _sent or reason != &""
+	visible = _available or _seated
+	var reason := _lock_reason() if _available else &""
+	disabled = _sent or not _available or reason != &""
 	tooltip_text = tr(reason) if reason != &"" else ""
 
 func _on_run_started() -> void:

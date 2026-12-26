@@ -20,14 +20,14 @@ var _fired_marks: Dictionary = {}
 var _combat_ready: bool = false
 ## The boss has lost health this wave.
 var _boss_hurt: bool = false
-## The hidden boss after the wave 30 victory has no Enrage timer: no countdown while it runs.
+## The hidden boss after the last wave's victory has no Enrage timer: no countdown while it runs.
 var _hidden_fight: bool = false
 
 
 func _ready() -> void:
 	add_to_group(&"boss_timer")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
@@ -39,8 +39,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventBus.boss_hp_changed.is_connected(_on_boss_hp_changed):
 		EventBus.boss_hp_changed.disconnect(_on_boss_hp_changed)
-	if EventBus.wave_started.is_connected(_on_wave_started.unbind(1)):
-		EventBus.wave_started.disconnect(_on_wave_started.unbind(1))
+	if EventBus.wave_started.is_connected(_on_wave_started):
+		EventBus.wave_started.disconnect(_on_wave_started)
 	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
 		EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
@@ -58,8 +58,7 @@ func _physics_process(delta: float) -> void:
 
 ## Sets up a fresh countdown for a boss wave. Does not start it: BOSS_COMBAT does.
 func start_for_wave(wave_index: int) -> void:
-	var boss_n: int = wave_index / GameConfig.boss_wave_interval
-	time_left = GameConfig.get_boss_timer(boss_n)
+	time_left = GameConfig.get_boss_timer(_boss_order(wave_index))
 	running = false
 	enraged = false
 	_expired = false
@@ -119,8 +118,8 @@ func _fire_mark(mark: int) -> void:
 	EventBus.boss_timer_milestone.emit(mark)
 
 
-func _on_wave_started(wave_index: int) -> void:
-	if wave_index % GameConfig.boss_wave_interval != 0 or _is_hidden_boss_wave(wave_index):
+func _on_wave_started(wave_index: int, is_boss: bool) -> void:
+	if not is_boss or _is_hidden_boss_wave(wave_index):
 		_stop_and_clear()
 		return
 	start_for_wave(wave_index)
@@ -130,6 +129,12 @@ func _on_wave_started(wave_index: int) -> void:
 		_begin_combat()
 	else:
 		EventBus.boss_timer_changed.emit(time_left)
+
+
+## How many bosses the run has met with this one.
+func _boss_order(wave_index: int) -> int:
+	var manager := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	return BossSchedule.order_of(wave_index, manager.get_boss_schedule()) if manager != null else 1
 
 
 ## The hidden boss has no Enrage timer on an endless boss wave either.

@@ -8,7 +8,7 @@ extends "res://tests/cheat_main.gd"
 ##   --group=c3     3 C units of the block
 ##   --group=b5     1 B unit and 4 weaker ones
 ##   --group=x10    6 C, 3 B and 1 A unit of the block
-##   --block=1..6   block of five waves: the units, their wave scale and the commander level come
+##   --block=1..6   block of three waves: the units, their wave scale and the commander level come
 ##                  from the first wave of the block
 ##   --speed=N      time scale, 1..3 (default 3)
 ##   --damage-mult=X  extra factor on unit damage (default 1), to see how a change would move the
@@ -35,8 +35,8 @@ const DODGE_MARGIN := 0.5
 const QUICK_SWING := 0.6
 
 ## First wave and commander level at its start (target_levels in balance/balance.xlsx) of each block.
-const BLOCK_WAVE := [1, 6, 11, 16, 21, 26]
-const BLOCK_LEVEL := [0, 15, 28, 33, 39, 42]
+const BLOCK_WAVE := [1, 4, 7, 10, 13, 16]
+const BLOCK_LEVEL := [0, 13, 21, 28, 34, 40]
 ## Units of each block by group (target_roster and target_groups in balance/balance.xlsx).
 const BLOCK_UNITS := [
 	{"C": [&"grunt", &"archer", &"suicide_squad"], "B": [], "A": []},
