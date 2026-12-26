@@ -72,6 +72,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if flight == Flight.LURED:
 		_let_go()
+	if is_ally:
+		_hunt(delta)
+		return
 	match flight:
 		Flight.SEEK:
 			_fly(delta)
@@ -87,7 +90,7 @@ func _physics_process(delta: float) -> void:
 
 ## Still on its way to a tower: towers can neither aim at it nor hurt it.
 func is_veiled() -> bool:
-	if is_dead or taunted_by_player or taunted_by_decoy:
+	if is_dead or is_ally or taunted_by_player or taunted_by_decoy:
 		return false
 	return flight == Flight.CLIMB or (flight == Flight.SEEK and not _at_wall)
 
@@ -188,6 +191,14 @@ func _follow_cry(lure: Node3D, delta: float) -> void:
 	prey = lure
 	_bite(delta)
 	prey = null
+
+
+## Fighting for the commander it goes at the enemy as it answers a taunt: low, straight and biting.
+func _hunt(delta: float) -> void:
+	if is_foe_alive(current_target):
+		_follow_cry(current_target, delta)
+	elif anim_player != null and not anim_player.is_playing():
+		play_anim(&"Hover")
 
 
 ## The spawn zone's protection, which Enemy would lift as the unit walks out.
@@ -308,7 +319,7 @@ func _start_swoop() -> void:
 	out.y = 0.0
 	out = out.normalized() if out.length_squared() > 0.01 else Vector3.RIGHT
 	_rest_spot = foot + out * _bat_data().rest_out
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var hero := _get_valid_commander()
 	if hero != null and Vector2(hero.global_position.x - foot.x, hero.global_position.z - foot.z).length() <= _bat_data().swoop_at_hero:
 		var beside := foot - hero.global_position
 		beside.y = 0.0
@@ -336,7 +347,7 @@ func _rest(delta: float) -> void:
 		_let_go()
 		return
 	global_position.y = move_toward(global_position.y, _ground_height, 6.0 * delta)
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var hero := _get_valid_commander()
 	if hero == null or flat_distance_to(hero.global_position) > _melee_reach() + 0.6:
 		if anim_player != null and not anim_player.is_playing():
 			play_anim(&"Hover")

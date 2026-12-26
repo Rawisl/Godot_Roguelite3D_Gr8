@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/plate/commander_plate.gd" id="1"]
+[ext_resource type="Script" path="res://ui/hud/parts/plate/plate_hp_bar.gd" id="2"]
+[ext_resource type="Script" path="res://ui/hud/parts/plate/plate_slashes.gd" id="3"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/plate/plate_call.tscn" id="4"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/kill_streak_icon.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/spirit_charge_icon.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/plate/dragon.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/skull_lit.png" id="9"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/plate/plate_level.tscn" id="10"]
+
+[node name="CommanderPlate" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1")
+card_icons = Dictionary[StringName, Texture2D]({
+&"kill_streak": ExtResource("6"),
+&"spirit_charge": ExtResource("7")
+})
+
+[node name="Box" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(216, 0)
+layout_mode = 0
+offset_right = 216.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Calls" type="HBoxContainer" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Allies" parent="Box/Calls" instance=ExtResource("4")]
+layout_mode = 2
+call_id = &"ALLIES"
+picture = ExtResource("9")
+out_color = Color(0.34902, 0.92549, 0.682353, 1)
+
+[node name="Dragon" parent="Box/Calls" instance=ExtResource("4")]
+layout_mode = 2
+call_id = &"DRAGON"
+picture = ExtResource("8")
+
+[node name="Top" type="HBoxContainer" parent="Box"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Box/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.972549, 0.92549, 1)
+theme_override_colors/font_outline_color = Color(0.078431, 0.043137, 0.05098, 1)
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("5")
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Slashes" type="Control" parent="Box/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="Hp" type="Control" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="Cards" type="VBoxContainer" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Level" parent="." instance=ExtResource("10")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -31.0
+offset_top = 17.0
+offset_right = 17.0
+offset_bottom = 65.0

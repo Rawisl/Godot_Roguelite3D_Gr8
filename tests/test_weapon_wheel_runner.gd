@@ -96,7 +96,9 @@ func test_cell_fit() -> void:
 	var icon := _cell.get_node("%Icon") as TextureRect
 	var key_cap := _cell.get_node("KeyCap") as Control
 	var holder := icon.get_parent() as Control
-	_check(is_equal_approx(icon.rotation_degrees, -45.0) and icon.size.x > holder.size.x, "the sword stands upright and the art's rim falls outside the disc")
+	_check(is_zero_approx(icon.rotation) and icon.size.is_equal_approx(holder.size) and icon.texture == _cell.pictures[_cell._equipped],
+			"the sword stands upright, all of it on the disc")
+	_check(_cell.weapons.all(func(data: WeaponData) -> bool: return _cell.pictures.has(data.id)), "every weapon has a picture for the disc")
 	_check(not (_cell.get_node("%OldIcon") as Control).visible, "after the fade one icon is left")
 
 func test_card() -> void:

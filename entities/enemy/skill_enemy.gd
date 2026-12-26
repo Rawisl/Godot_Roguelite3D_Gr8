@@ -119,7 +119,7 @@ func sized(size: float) -> float:
 ## True while fewer than GameConfig.enemy_skill_max_casters arena units are using a skill on the
 ## commander, so a crowd of elites does not cover the ground in warnings.
 func has_cast_room() -> bool:
-	return get_tree().get_node_count_in_group(CASTER_GROUP) < GameConfig.enemy_skill_max_casters
+	return is_ally or get_tree().get_node_count_in_group(CASTER_GROUP) < GameConfig.enemy_skill_max_casters
 
 
 func _is_mid_swing() -> bool:
@@ -283,9 +283,15 @@ func _on_skill_cancelled() -> void:
 	pass
 
 
+## An ally has only a few seconds: it does not wait to use its skill.
+func join_hero_side() -> void:
+	super()
+	skill_cooldown = 0.0
+
+
 func start_skill(id: StringName) -> void:
 	change_state(Enums.EnemyState.ADVANCE)
-	if data.skill != null and _counts_as_caster():
+	if data.skill != null and _counts_as_caster() and not is_ally:
 		add_to_group(CASTER_GROUP)
 	skill = id
 	skill_time = 0.0
@@ -356,21 +362,21 @@ func _exit_tree() -> void:
 ## Red circle on the ground that fills over duration.
 func warn_circle(kind: StringName, at: Vector3, radius: float, duration: float) -> void:
 	_warnings.append([kind, at])
-	EventBus.telegraph_started.emit(kind, at, radius, duration)
+	send_area_warning(kind, at, radius, duration)
 
 
 ## Red strip from here along forward.
 func warn_line(kind: StringName, forward: Vector3, reach: float, width: float, duration: float) -> void:
 	_blow_from = global_position
 	_warnings.append([kind, global_position])
-	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, 0.0, width, duration)
+	send_swing_warning(kind, global_position, forward, reach, 0.0, width, duration)
 
 
 ## Red cone in front of the unit, arc_deg wide.
 func warn_cone(kind: StringName, forward: Vector3, reach: float, arc_deg: float, duration: float) -> void:
 	_blow_from = global_position
 	_warnings.append([kind, global_position])
-	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, arc_deg, 0.0, duration)
+	send_swing_warning(kind, global_position, forward, reach, arc_deg, 0.0, duration)
 
 
 ## Turns the running skill's strip or cone to forward, while the skill still aims.
@@ -412,10 +418,22 @@ func set_model_height(height: float) -> void:
 		model.position.y = height
 
 
-## Hits the commander if it stands within radius of centre. Returns true on a hit that landed.
+## Everyone the unit's blows can hit now: the commander while it is on the field and its allies, or the wild units
+## for an ally.
+func foes() -> Array[Node3D]:
+	return BattleSide.foes(get_tree(), is_ally).filter(func(foe: Node3D) -> bool: return _is_target_valid(foe))
+
+
+## Hits the commander, and any ally of it, that stands within radius of centre. Returns true on a hit that landed.
 func strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float) -> bool:
-	var hero := _get_valid_commander()
-	if hero == null or not hero.has_method(&"take_damage"):
+	var landed := false
+	for foe in foes():
+		landed = _strike_foe(foe, centre, radius, damage_mult, knockback) or landed
+	return landed
+
+
+func _strike_foe(hero: Node3D, centre: Vector3, radius: float, damage_mult: float, knockback: float) -> bool:
+	if not hero.has_method(&"take_damage"):
 		return false
 	var away := hero.global_position - centre
 	away.y = 0.0
@@ -432,21 +450,23 @@ func strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: 
 	return not dodged
 
 
-## Hits the commander if it stands in the warned cone along forward. True on a hit that landed.
+## Hits the commander, and any ally of it, that stands in the warned cone along forward. True on a hit that landed.
 func strike_cone(forward: Vector3, reach: float, arc_deg: float, damage_mult: float, knockback: float) -> bool:
-	var hero := _get_valid_commander()
-	if hero == null or not in_cone(hero.global_position - _blow_from, forward, reach, arc_deg):
-		return false
-	return hurt_commander(hero, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback,
-			hero.global_position - _blow_from)
+	var landed := false
+	for foe in foes():
+		var offset := foe.global_position - _blow_from
+		if in_cone(offset, forward, reach, arc_deg):
+			landed = hurt_commander(foe, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback, offset) or landed
+	return landed
 
 
-## Hits the commander if it stands on the warned strip along forward. True on a hit that landed.
+## Hits the commander, and any ally of it, that stands on the warned strip along forward. True on a hit that landed.
 func strike_line(forward: Vector3, reach: float, width: float, damage_mult: float, knockback: float) -> bool:
-	var hero := _get_valid_commander()
-	if hero == null or not in_strip(hero.global_position - _blow_from, forward, reach, width):
-		return false
-	return hurt_commander(hero, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback, forward)
+	var landed := false
+	for foe in foes():
+		if in_strip(foe.global_position - _blow_from, forward, reach, width):
+			landed = hurt_commander(foe, roundi(hit_damage() * damage_mult), data.damage_type, self, knockback, forward) or landed
+	return landed
 
 
 ## True when offset (flat, from the blow's origin) lies in the cone along forward.
@@ -506,6 +526,9 @@ func slow_hero(pct: float, duration: float) -> void:
 
 static func slow_commander(hero: Node3D, pct: float, duration: float) -> void:
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
+		return
+	if hero is Enemy:
+		(hero as Enemy).apply_slow(pct, duration, -1, &"enemy_skill")
 		return
 	var status: Variant = hero.get(&"status")
 	var stats: Variant = hero.get(&"stats")

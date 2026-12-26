@@ -65,6 +65,21 @@ const MOTIONS: Dictionary[StringName, Dictionary] = {
 			"Head": [[0.0, Vector3(4, 0, 0)], [0.45, Vector3(5, 0, 0)], [0.8, Vector3(14, 0, 0)]],
 			"Jaw": [[0.0, Vector3(50, 0, 0)], [0.45, Vector3(46, 0, 0)], [0.6, Vector3(8, 0, 0)]],
 			"Stretch": [[0.05, Vector3(0.07, 0, 0)], [0.5, Vector3(0.05, 0, 0)], [0.7, Vector3(0, 0, 0)]]}},
+	# As it comes: it bellows at whoever looks on with its neck up all the while and its face level.
+	&"bellow": {"fast": 0.8, "hold": 0.4, "ease": 0.7, "shakes": 0.7,
+		"wind": {
+			"Step": [[0.6, Vector3(0, -0.3, -0.4)], [1.0, Vector3(0, 0.05, 0.1)]],
+			"Lean": [[0.6, Vector3(-2, 0, 0)], [1.0, Vector3(-7, 0, 0)]],
+			"Neck": [[0.6, Vector3(-12, 0, 0)], [1.0, Vector3(-10, 0, 0)]],
+			"Head": [[0.6, Vector3(26, 0, 0)], [1.0, Vector3(16, 0, 0)]],
+			"Jaw": [[0.6, Vector3(8, 0, 0)], [1.0, Vector3(48, 0, 0)]],
+			"Tail": [[0.8, Vector3(3, 0, 0)]]},
+		"blow": {
+			"Step": [[0.0, Vector3(0, 0.05, 0.2)]],
+			"Lean": [[0.0, Vector3(-8, 0, 0)]],
+			"Neck": [[0.0, Vector3(-9, 0, 0)], [0.9, Vector3(-10, 0, 0)]],
+			"Head": [[0.0, Vector3(14, 0, 0)], [0.3, Vector3(16, 9, 5)], [0.6, Vector3(16, -9, -5)], [0.9, Vector3(16, 0, 0)]],
+			"Jaw": [[0.0, Vector3(52, 0, 0)], [0.9, Vector3(48, 0, 0)]]}},
 	# The right paw comes up, is carried ahead and flung out to the side; the chains go where it pointed.
 	&"cast_paw": {"fast": 0.36, "hold": 0.1, "ease": 0.5,
 		"wind": {

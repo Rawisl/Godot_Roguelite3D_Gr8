@@ -202,9 +202,11 @@ func test_full_repair() -> void:
 	var back := _slot.tower
 	assert_true(_slot.state == Enums.SlotState.OCCUPIED and back != null and back.level == 2 and back.health.hp == back.health.max_hp, "the standing wall tower is healed")
 	back.health.hp = 1
-	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "once per wave")
+	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "it is sold once")
 	EventBus.wave_started.emit(2, false)
-	assert_true(_supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == back.health.max_hp, "the next wave opens it again; a hurt tower is healed")
+	assert_true(not _supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == 1, "the next wave does not open it again")
+	_supplies.reset()
+	assert_true(_supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == back.health.max_hp, "a new run does; a hurt tower is healed")
 
 
 func test_smithy() -> void:

@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/frost_sword/frost_burst.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_spikes.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_ground.tres" id="3"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_bit.tres" id="5"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.35
+shader_parameter/throw = Vector2(0.8, 3.4)
+shader_parameter/rise = Vector2(1.2, 4.6)
+shader_parameter/lift = 0.35
+shader_parameter/spark_lift = -7.5
+shader_parameter/drag = 1.1
+shader_parameter/size = Vector2(0.7, 1.6)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 0.42
+shader_parameter/coals = true
+shader_parameter/streak = 0.03
+
+[sub_resource type="ShaderMaterial" id="mist_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.5
+shader_parameter/throw = Vector2(0.6, 2.0)
+shader_parameter/rise = Vector2(0.1, 0.9)
+shader_parameter/lift = 0.1
+shader_parameter/spark_lift = 0.0
+shader_parameter/drag = 1.6
+shader_parameter/size = Vector2(1.0, 2.0)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 1.0
+shader_parameter/streak = 0.0
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="FrostBurst" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rime" type="MeshInstance3D" parent="."]
+material_override = ExtResource("3")
+cast_shadow = 0
+
+[node name="Spikes" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+extra_cull_margin = 2.0
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 150
+lifetime = 1
+visibility_aabb = AABB(-9, -9, -9, 18, 18, 18)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Mist" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 36
+lifetime = 1
+visibility_aabb = AABB(-9, -9, -9, 18, 18, 18)
+process_material = SubResource("mist_motion")
+draw_pass_1 = SubResource("quad")

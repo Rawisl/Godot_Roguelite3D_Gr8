@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bsrpq84m7ipd6"]
 
 [ext_resource type="PackedScene" uid="uid://b1ss2j7jn26og" path="res://entities/projectile/projectile_pool.tscn" id="8_a28fg"]
+[ext_resource type="Script" path="res://art/vfx/tower_skill_fx_manager.gd" id="16_towerskillfx"]
 [ext_resource type="Script" uid="uid://bnij7d30nqxt0" path="res://art/occlusion/occlusion_manager.gd" id="10_occl"]
 [ext_resource type="Script" uid="uid://be8rmfu2jp2rt" path="res://art/vfx/build_fx_manager.gd" id="11_bfx"]
 [ext_resource type="PackedScene" uid="uid://cr0cm1thifi8i" path="res://entities/fortress/fortress.tscn" id="11_fortress"]
@@ -351,6 +352,9 @@ script = ExtResource("16_aurafx")
 
 [node name="TowerBuffFxManager" type="Node" parent="."]
 script = ExtResource("16_buffrings")
+
+[node name="TowerSkillFxManager" type="Node" parent="."]
+script = ExtResource("16_towerskillfx")
 
 [node name="DestroyFxManager" type="Node" parent="." unique_id=1626181688]
 script = ExtResource("17_destroyfx")

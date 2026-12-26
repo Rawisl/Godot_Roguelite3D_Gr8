@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FoxCarry" format=3]
+
+[ext_resource type="Script" path="res://art/vfx/fox_commander/fox_carry.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bounce = 0.03
+landing_dip = 0.04
+landing_nod = 6.5
+hip_turn = 11.0
+shoulder_turn = 19.0
+hip_tip = 8.0
+right_arm_swing = 8.0
+tail_swing = 22.0

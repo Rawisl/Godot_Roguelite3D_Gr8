@@ -53,7 +53,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_prep = not _prep
 			EventBus.state_changed.emit(&"PREP" if _prep else &"COMBAT", GameState.wave_state)
 		KEY_C:
-			EventBus.skill_cooldown_changed.emit(&"chain_lightning", 5.0, 5.0)
+			EventBus.skill_cooldown_changed.emit(RunState.SWAP_COOLDOWN_ID, 5.0, 5.0)
 		KEY_R:
 			_new_run()
 
@@ -223,7 +223,7 @@ func _run_checks() -> void:
 	_check(base_row.button_pressed and not frost_row.button_pressed, "base sword row marked as in use")
 	_check(chain_row.disabled and (chain_row.get_node("%EffectLabel") as Label).text == tr(&"panel.weapon.locked"), "weapon not owned: locked, dropped by a boss")
 	_check((frost_row.get_node("%EffectLabel") as Label).text.contains("20%"), "Frost row shows its numbers from the .tres")
-	_check((frost_row.get_node("%RangeLabel") as Label).text.contains("2.2"), "Frost row shows the sword range")
+	_check((frost_row.get_node("%RangeLabel") as Label).text.contains("3.0") or (frost_row.get_node("%RangeLabel") as Label).text.contains("2.97"), "Frost row shows its own reach")
 	_check(not (frost_row.get_node("%Placeholder") as Control).visible, "panel rows show the weapon icon next to the name")
 	await get_tree().process_frame
 	_check(base_row.has_focus(), "picker focuses equipped weapon")
@@ -271,12 +271,11 @@ func _run_checks() -> void:
 	_run_state.weapon_swap_cd = 0.0
 	slot.pressed.emit()
 	chain_row.pressed.emit()
-	EventBus.skill_cooldown_changed.emit(&"chain_lightning", 5.0, 5.0)
 	# process_frame comes before _process, so wait one more for the ring to redraw.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var sweep := slot.get_node("%Sweep") as CooldownSweep
-	_check(_run_state.equipped_weapon == &"chain_lightning" and sweep.ratio > 0.9, "Chain Lightning: cooldown ring runs")
+	_check(_run_state.equipped_weapon == &"chain_lightning" and sweep.ratio > 0.9, "the ring runs down the wait before the next change")
 	slot.pressed.emit()
 	_press_key(KEY_V)
 	_check(panel.visible, "V leaves the weapon picker open")

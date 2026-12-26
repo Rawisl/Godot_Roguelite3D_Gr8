@@ -7,6 +7,8 @@ extends Projectile
 var _homing: bool = false
 var _dest: Vector3 = Vector3.ZERO
 var _life: float = 0.0
+## Size of the arrow, 1 = normal. Above 1 for a giant arrow (Cu Tien card).
+var _size: float = 1.0
 
 func _ready() -> void:
 	add_to_group(&"projectile")
@@ -18,7 +20,15 @@ func fire(from: Vector3, to: Node3D, dmg: int, spd: float, src: Node = null) -> 
 	_homing = true
 	_life = 0.0
 	_dest = _aim_point(to)
+	set_size(1.0)
 	_face(_dest - from)
+
+## Called after fire(), which puts a pooled arrow back to the normal size.
+func set_size(value: float) -> void:
+	_size = value
+	var model := get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.scale = Vector3.ONE * value
 
 func _physics_process(delta: float) -> void:
 	if not in_use:
@@ -45,6 +55,7 @@ func _physics_process(delta: float) -> void:
 		if _homing:
 			_hit(target as Enemy)
 		else:
+			_burst()
 			release()
 		return
 	var dir := to_dest.normalized()
@@ -76,7 +87,16 @@ func _hit(e: Enemy) -> void:
 		EventBus.projectile_hit.emit(e, amount,
 				&"", info.resist)
 		_apply_wound(e, info)
+		_apply_mark(e, info)
+		if is_instance_valid(source) and source is Tower:
+			(source as Tower).strike_chain(e, float(damage))
+	_burst()
 	release()
+
+## Cu Tien card: a giant arrow throws back everyone round the place it lands, also when its target is gone.
+func _burst() -> void:
+	if _size > 1.0 and is_instance_valid(source) and source is Tower:
+		(source as Tower).burst_giant(global_position)
 
 ## Trong thuong card: a tower arrow that connects makes the enemy take more damage for a while.
 func _apply_wound(e: Enemy, info: DamageInfo) -> void:
@@ -86,6 +106,15 @@ func _apply_wound(e: Enemy, info: DamageInfo) -> void:
 	var pct := TowerCards.wound_pct(TowerCards.card_level(get_tree(), TowerCards.WOUND))
 	if pct > 0.0 and is_instance_valid(e) and not e.is_dead:
 		e.apply_wound(pct, TowerCards.WOUND_DURATION)
+
+## Ten Chi Diem card: a tower arrow that connects makes the enemy take more from the commander.
+func _apply_mark(e: Enemy, info: DamageInfo) -> void:
+	if info.immune or not is_instance_valid(source) or not (source is Tower):
+		return
+	var card := TowerCards.card_level(get_tree(), TowerCards.MARK)
+	if card > 0 and is_instance_valid(e) and e.apply_commander_mark(TowerCards.mark_value(&"commander_bonus", card),
+			TowerCards.mark_value(&"commander_bonus_max", card), TowerCards.mark_value(&"mark_duration", card)):
+		(source as Tower).enemy_marked.emit(e)
 
 func _aim_point(n: Node3D) -> Vector3:
 	return n.global_position + Vector3.UP * aim_height

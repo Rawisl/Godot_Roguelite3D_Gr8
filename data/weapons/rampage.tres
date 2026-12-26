@@ -15,11 +15,20 @@ range_mult = 1
 damage_type = 2
 effect_id = &"rampage"
 params = Dictionary[StringName, float]({
-&"rampage_hp_hi": 0.8,
-&"rampage_hp_mid": 0.5,
-&"rampage_hp_lo": 0.3,
-&"rampage_bonus_hi": 0.1,
-&"rampage_bonus_mid": 0.25,
-&"rampage_bonus_lo": 0.5,
-&"max_durability": 40
+&"magic_share": 0.5,
+&"lifesteal": 0.03,
+&"turn_chance": 0.01,
+&"wear_mult": 2,
+&"rage_max": 50,
+&"ally_count": 10,
+&"max_durability": 40,
+&"boss_units": 5,
+&"boss_chance": 0.5,
+&"elite_min": 3,
+&"elite_max": 5,
+&"boss_elite_max": 1,
+&"ally_time": 10,
+&"ally_damage_mult": 2,
+&"ally_blast_radius": 2.5,
+&"ally_blast_mult": 3
 })

@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/smithy_unlocked_dialog.gd" id="1_dialog"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/wood_stall_button.tscn" id="5_stall"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/anvil_icon.svg" id="6_crest"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
+
+[node name="SmithyUnlockedDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dialog")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0510, 0.0588, 0.0745, 0.6)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(1370, 0)
+theme = ExtResource("wood")
+theme_type_variation = &"ChestCard"
+
+[node name="Body" type="VBoxContainer" parent="Center/Window"]
+layout_mode = 2
+theme_override_constants/separation = 34
+
+[node name="Head" type="PanelContainer" parent="Center/Window/Body"]
+layout_mode = 2
+theme_type_variation = &"ChestSignBox"
+
+[node name="HeadRow" type="HBoxContainer" parent="Center/Window/Body/Head"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="CrestIcon" type="TextureRect" parent="Center/Window/Body/Head/HeadRow"]
+layout_mode = 2
+texture = ExtResource("6_crest")
+expand_mode = 1
+stretch_mode = 5
+custom_minimum_size = Vector2(62, 62)
+
+[node name="Title" type="Label" parent="Center/Window/Body/Head/HeadRow"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "smithy.unlocked.title"
+theme_type_variation = &"ChestSignWords"
+theme_override_font_sizes/font_size = 62
+
+[node name="Margin" type="MarginContainer" parent="Center/Window/Body"]
+layout_mode = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="Rows" type="VBoxContainer" parent="Center/Window/Body/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 34
+
+[node name="Message" type="Label" parent="Center/Window/Body/Margin/Rows"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "smithy.unlocked.body"
+autowrap_mode = 3
+theme_type_variation = &"ChestWords"
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Window/Body/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="Ok" parent="Center/Window/Body/Margin/Rows/Buttons" instance=ExtResource("5_stall")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(340, 104)
+min_width = 340.0
+
+[node name="Word" parent="Center/Window/Body/Margin/Rows/Buttons/Ok/Content" index="0"]
+theme_override_font_sizes/font_size = 40
+
+[editable path="Center/Window/Body/Margin/Rows/Buttons/Ok"]

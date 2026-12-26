@@ -14,7 +14,7 @@ const BLOCK_NONE := &""
 const BLOCK_UNAVAILABLE := &"UNAVAILABLE"
 const BLOCK_CARRY_FULL := &"CARRY_FULL"
 const BLOCK_NO_GOLD := &"NO_GOLD"
-const BLOCK_USED := &"USED_THIS_WAVE"
+const BLOCK_USED := &"USED_THIS_RUN"
 const BLOCK_NOTHING := &"NOTHING_DAMAGED"
 
 const ACTION_POTION := &"use_potion"
@@ -22,7 +22,7 @@ const ACTION_SCROLL := &"use_scroll"
 
 var potions: int = 0
 var scrolls: int = 0
-## One full repair per wave; the next wave start opens it again.
+## One full repair per run; only a new run opens it again.
 var repair_used: bool = false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0
@@ -37,7 +37,6 @@ func _ready() -> void:
 	_commander = get_parent() as CharacterBody3D
 	_commander.health.damaged.connect(cancel_cast.unbind(2))
 	EventBus.commander_died.connect(cancel_cast)
-	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.run_started.connect(reset)
 	EventBus.run_ended.connect(cancel_cast.unbind(2))
 
@@ -231,10 +230,6 @@ func _can_use() -> bool:
 
 func _changed() -> void:
 	EventBus.supplies_changed.emit(potions, scrolls)
-
-
-func _on_wave_started(_wave_index: int, _is_boss: bool) -> void:
-	repair_used = false
 
 
 func _gold() -> GoldManager:

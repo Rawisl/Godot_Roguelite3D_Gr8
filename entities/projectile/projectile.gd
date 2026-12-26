@@ -35,10 +35,13 @@ var duration: float = 0.5
 var elapsed_time: float = 0.0
 var has_launched: bool = false
 var _has_hit: bool = false
+## The mask of the scene: a pooled shot that flew for an ally gets it back.
+var _own_mask := 0
  
 @onready var life_timer: Timer = get_node_or_null("LifeTimer")
  
 func _ready() -> void:
+	_own_mask = collision_mask
 	add_to_group(&"projectile")
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
@@ -77,6 +80,8 @@ func launch(
 	damage = p_damage
 	source = p_source
 	source_is_enemy = (p_source != null and is_instance_valid(p_source) and p_source.is_in_group(&"enemy"))
+	source_is_ally = BattleSide.is_ally(p_source)
+	collision_mask = HitboxQuery.ENEMY_HURT_LAYER if source_is_ally else _own_mask
 	damage_type = p_damage_type
 	is_parabolic = p_parabolic
 	arc_height = p_arc_height
@@ -127,6 +132,15 @@ func _update_transform_at(t: float) -> void:
 	global_position = current_pos
  
 var source_is_enemy: bool = false
+## Shot by a unit that fights for the commander: it hits the wild units and nothing else.
+var source_is_ally: bool = false
+
+
+## True for what this shot flies past: the shooter's own side.
+func _is_friendly(node: Node) -> bool:
+	var is_wild := node.is_in_group(&"enemy")
+	return (source_is_enemy and is_wild) or (source_is_ally and not is_wild)
+
 
 func _clean_source() -> void:
 	if not is_instance_valid(source):
@@ -136,7 +150,7 @@ func _on_body_entered(body: Node) -> void:
 	_clean_source()
 	if source != null and body == source:
 		return
-	if source_is_enemy and body.is_in_group(&"enemy"):
+	if _is_friendly(body):
 		return
 	if not has_launched:
 		return
@@ -154,7 +168,7 @@ func _on_area_entered(area: Area3D) -> void:
 	if parent_body != null:
 		if source != null and parent_body == source:
 			return
-		if source_is_enemy and parent_body.is_in_group(&"enemy"):
+		if _is_friendly(parent_body):
 			return
 		if parent_body.has_method("take_damage"):
 			_apply_hit(parent_body)
@@ -166,7 +180,7 @@ func _apply_hit(target_node: Node) -> void:
 	if source != null and target_node == source:
 		return
 	# No friendly fire between enemies
-	if source_is_enemy and target_node.is_in_group(&"enemy"):
+	if _is_friendly(target_node):
 		return
 
 	_has_hit = true
@@ -189,7 +203,7 @@ func _on_impact_at_target() -> void:
 		if source != null and intended_target == source:
 			queue_free()
 			return
-		if source_is_enemy and intended_target.is_in_group(&"enemy"):
+		if _is_friendly(intended_target):
 			queue_free()
 			return
 		if intended_target.is_in_group(&"commander"):
@@ -293,6 +307,7 @@ func release() -> void:
 		return
 	source = null
 	source_is_enemy = false
+	source_is_ally = false
 	_has_hit = false
 	tower_fire_slow_pct = 0.0
 	tower_fire_slow_duration = 0.0

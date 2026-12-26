@@ -1,0 +1,269 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel.gd" id="1_wheel"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_title_sign.tscn" id="3_sign"]
+[ext_resource type="Script" path="res://ui/screens/parts/chest_board.gd" id="4_board"]
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_pointer.gd" id="5_pointer"]
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_rays.gd" id="6_rays"]
+[ext_resource type="PackedScene" uid="uid://byd5vimojyenm" path="res://ui/screens/chest_result_card.tscn" id="7_won"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="8_font"]
+
+[sub_resource type="StyleBox" id="wheel_board"]
+script = ExtResource("4_board")
+metal_light = Color(0.3804, 0.3529, 0.3255, 1)
+beam = 30.0
+bracket = 78.0
+rivet_radius = 5.0
+corner = 10.0
+
+[sub_resource type="Gradient" id="shade_left"]
+colors = PackedColorArray(0.05, 0.03, 0.02, 0.96, 0.05, 0.03, 0.02, 0)
+
+[sub_resource type="GradientTexture2D" id="shade_left_texture"]
+gradient = SubResource("shade_left")
+width = 128
+height = 4
+
+[sub_resource type="Gradient" id="line"]
+offsets = PackedFloat32Array(0, 0.44, 0.5, 0.56, 1)
+colors = PackedColorArray(1, 0.8, 0.36, 0, 1, 0.8, 0.36, 0.22, 1, 0.93, 0.68, 0.95, 1, 0.8, 0.36, 0.22, 1, 0.8, 0.36, 0)
+
+[sub_resource type="GradientTexture2D" id="line_texture"]
+gradient = SubResource("line")
+width = 64
+height = 4
+
+[node name="BossWheel" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+visible = false
+script = ExtResource("1_wheel")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_wood")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.035, 0.022, 0.015, 0.8)
+
+[node name="Sign" parent="Root" instance=ExtResource("3_sign")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(760, 94)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -380.0
+offset_top = 54.0
+offset_right = 380.0
+offset_bottom = 148.0
+grow_horizontal = 2
+title = &"wheel.title"
+
+[node name="Board" type="Panel" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 110.0
+offset_top = -252.0
+offset_right = -110.0
+offset_bottom = 162.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("wheel_board")
+
+[node name="Window" type="Control" parent="Root/Board"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = 37.0
+offset_right = -38.0
+offset_bottom = -37.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ShadeLeft" type="TextureRect" parent="Root/Board/Window"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 300.0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("shade_left_texture")
+expand_mode = 1
+
+[node name="ShadeRight" type="TextureRect" parent="Root/Board/Window"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("shade_left_texture")
+expand_mode = 1
+flip_h = true
+
+[node name="Line" type="TextureRect" parent="Root/Board/Window"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_right = 16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("line_texture")
+expand_mode = 1
+
+[node name="Tongue" type="Control" parent="Root/Board"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -28.0
+offset_top = -8.0
+offset_right = 28.0
+offset_bottom = 82.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("5_pointer")
+
+[node name="Prize" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -252.0
+offset_bottom = 162.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Rays" type="Control" parent="Root/Prize"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -470.0
+offset_top = -470.0
+offset_right = 470.0
+offset_bottom = 470.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_rays")
+
+[node name="Won" parent="Root/Prize" instance=ExtResource("7_won")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+
+[node name="Notes" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = 196.0
+offset_bottom = 290.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="BuyNote" type="Label" parent="Root/Notes" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8824, 0.5882, 1)
+theme_override_colors/font_outline_color = Color(0.0549, 0.0353, 0.0235, 1)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 32
+text = "wheel.buy"
+horizontal_alignment = 1
+
+[node name="DeckNote" type="Label" parent="Root/Notes" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.8471, 0.7176, 1)
+theme_override_colors/font_outline_color = Color(0.0549, 0.0353, 0.0235, 1)
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="GoOn" type="Button" parent="Root" groups=["keep_case"]]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(300, 92)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = 330.0
+offset_right = 150.0
+offset_bottom = 422.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ChestPlainGold"
+text = "wheel.go_on"
+
+[node name="Skip" type="Button" parent="Root" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 88)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -130.0
+offset_right = -40.0
+offset_bottom = -42.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_type_variation = &"ChestPlainSilver"
+text = "chest.skip"

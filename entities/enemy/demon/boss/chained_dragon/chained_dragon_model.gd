@@ -269,6 +269,16 @@ func cool_down() -> void:
 		_light_goal[crack] = 0.0
 
 
+func stand_here() -> void:
+	super()
+	_heading = INF
+	_last_at = Vector3.INF
+	if not is_inside_tree():
+		return
+	var facing := get_parent_node_3d().global_rotation.y
+	_gait.set_down(Transform3D(Basis(Vector3.UP, facing), global_position * Vector3(1.0, 0.0, 1.0)), _homes)
+
+
 ## Its last motion. DragonDeath tells it what comes when.
 func fall(seconds: float) -> void:
 	plays_dead = true
@@ -308,7 +318,7 @@ func crumbling_at(gone: float) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or _is_held()):
 		return
 	_move_on(delta * TimeManager.arena_scale_for(self))
 
@@ -514,6 +524,9 @@ func _in_the_air(share: float) -> Vector3:
 	_goal["Head"] += Vector3(16.0 - going * 6.0, 0.0, 0.0) * share
 	for i in ChainedDragonMotions.TAIL_PARTS.size():
 		_goal[ChainedDragonMotions.TAIL_PARTS[i]] += Vector3(-2.5 + sin(turned - 0.8 - i * 0.65) * 4.5, clampf(_yaw_speed * 6.0, -14.0, 14.0), 0.0) * share
+	# Held up by something else: its wings are still chained.
+	if _dragon != null and not _wings_free():
+		return Vector3(0.1 + 0.05 * sin(_clock * 23.0), 6.0, 0.0)
 	return Vector3(1.0 - 0.25 * maxf(0.0, -sin(turned)), up * (beat_up_deg if up > 0.0 else beat_down_deg) + 4.0, 3.0 + going * 7.0 - sin(turned) * 5.0)
 
 

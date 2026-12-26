@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/sword_fx/sword_cut.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/frost_sword_slash.tres" id="2"]
+
+[node name="FrostSlash" type="Node3D"]
+script = ExtResource("1")
+guard_at = 0.45
+edge_at = 2.55
+life = 0.7
+close_time = 0.12
+
+[node name="Band" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0

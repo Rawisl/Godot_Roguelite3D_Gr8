@@ -82,6 +82,9 @@ func _ready() -> void:
 	if notches > 0:
 		legs_free = true
 		stage = 2
+	elif is_ally:
+		# No stake holds one that was called up: it goes where its foes are.
+		legs_free = true
 
 
 #region The leg chain
@@ -197,7 +200,7 @@ func _move_speed() -> float:
 ## The chain breaks as soon as the running move is over.
 func _on_stage(new_stage: int) -> void:
 	_shown.clear()
-	if not BREAKS.has(new_stage):
+	if not BREAKS.has(new_stage) or _is_broken(BREAKS[new_stage]):
 		return
 	_due.append(BREAKS[new_stage])
 	_rest = 0.0
@@ -468,7 +471,7 @@ func perform(m: DemonBossMove, target: Node3D) -> void:
 
 
 ## On the chain nothing it does leaves the circle round the anchor.
-func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
+func ground_of(m: DemonBossMove, target: Variant) -> DemonArea:
 	var area := super(m, target)
 	if area.shape == DemonArea.Shape.LINE:
 		area.reach = _strip_reach(area.way, area.reach, target)
@@ -481,7 +484,7 @@ func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
 
 
 ## Metres a strip runs before a rock, a pillar or the end of the chain. At the barrier it reaches it.
-func _strip_reach(way: Vector3, length: float, target: Node3D) -> float:
+func _strip_reach(way: Vector3, length: float, target: Variant) -> float:
 	var reach := length
 	if _is_hero(target):
 		reach = minf(length, maxf(LEAST_STRIP, clear_way(way, length)))
@@ -686,6 +689,16 @@ func _break_wing(m: DemonBossMove, target: Node3D) -> void:
 		sound(&"wing_break")
 		take_off())
 	beat(m.windup + FIRST_FLAP, _flap.bind(1.0))
+
+
+## The leg chain goes in a staged scene: it has no need to break it in the fight any more.
+func shed_leg_chain() -> void:
+	_due.erase(BREAKS[2])
+	if legs_free:
+		return
+	legs_free = true
+	if tether() != null:
+		_tether.snap()
 
 
 ## A place on the chain round its wings, share of the way round.
@@ -905,7 +918,7 @@ func _on_died() -> void:
 
 
 func _play_death_anim() -> void:
-	if body() == null or not is_inside_tree():
+	if is_ally or body() == null or not is_inside_tree():
 		super()
 		return
 	var last := (load(DEATH_SCENE) as GDScript).new() as Node
