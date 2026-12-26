@@ -42,6 +42,9 @@ const PRESETS := {
 	MEDIUM: {&"shadow_quality": SHADOW_LOW, &"particle_limit": 1500, &"render_scale": 75},
 	HIGH: {&"shadow_quality": SHADOW_HIGH, &"particle_limit": 3000, &"render_scale": 100},
 }
+## Read from the browser once.
+static var _web_card_name: Variant = null
+
 const KEYS: Array[StringName] = [&"graphics_preset", &"shadow_quality", &"render_scale", &"particle_limit", &"see_through", &"combat_effects"]
 
 
@@ -65,6 +68,9 @@ static func default_value(key: StringName) -> Variant:
 			var picked: Variant = GameState.get_setting(&"graphics_preset")
 			if is_valid(&"graphics_preset", picked) and PRESETS.has(StringName(picked)):
 				preset = StringName(picked)
+			# Every browser counts as Medium (default_preset), but only a built-in card gains by drawing fewer pixels.
+			if preset == MEDIUM and OS.has_feature("web") and is_strong_card(_web_card()):
+				return PRESETS[HIGH][key]
 	return PRESETS[preset].get(key)
 
 
@@ -79,6 +85,27 @@ static func default_preset() -> StringName:
 		RenderingDevice.DEVICE_TYPE_CPU:
 			return LOW
 	return MEDIUM
+
+
+## The graphics card as the browser names it, empty when it does not say. The engine only sees "WebKit WebGL".
+static func _web_card() -> String:
+	if _web_card_name == null:
+		_web_card_name = str(JavaScriptBridge.eval("""(() => {
+			const gl = document.createElement('canvas').getContext('webgl2');
+			const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+			const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+			const lose = gl && gl.getExtension('WEBGL_lose_context');
+			if (lose) lose.loseContext();
+			return name || '';
+		})()""", true))
+	return _web_card_name
+
+
+## True for the name of a card with memory of its own, or an Apple chip. A built-in or unknown one is not.
+static func is_strong_card(card: String) -> bool:
+	var words := card.to_lower()
+	return ["nvidia", "geforce", "radeon rx", "radeon pro", "intel(r) arc", "apple m"].any(func(word: String) -> bool:
+		return words.contains(word))
 
 
 ## The preset whose values match these rows, or CUSTOM.

@@ -29,6 +29,12 @@ func _run() -> void:
 	_check("with nothing saved the preset follows the GPU (%s)" % default_preset,
 		QualitySettings.current(&"graphics_preset") == default_preset
 		and QualitySettings.current(&"particle_limit") == QualitySettings.PRESETS[default_preset][&"particle_limit"])
+	_check("a browser's own card is told from a built-in one",
+		QualitySettings.is_strong_card("ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and QualitySettings.is_strong_card("ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card("ANGLE (Intel, Intel(R) UHD Graphics (0x00004688) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card(""))
 	_check("see-through defaults to fading", QualitySettings.current(&"see_through") == QualitySettings.SEE_THROUGH_DITHER)
 
 	# A small level: a sun with shadows, a lamp without, the hit effects and the occlusion.
