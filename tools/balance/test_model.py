@@ -134,6 +134,7 @@ class RewardConfigTests(unittest.TestCase):
         self.assertEqual(cfg["reroll_levels"], [0, 20, 40, 60])
         self.assertEqual(cfg["reroll_prices"], [50, 100, 150, 200])
         self.assertEqual(cfg["card_prices"], [100, 250, 500, 1000])
+        self.assertEqual(cfg["skill_card_prices"], [200, 500, 1000, 2000])
         for row in cfg["rarity_weights"]:
             self.assertEqual(sum(row), 100)
 

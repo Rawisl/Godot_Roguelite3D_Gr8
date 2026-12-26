@@ -1243,3 +1243,14 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 | Lần đổi thẻ | 65 | 49 |
 
 - 6 run mỗi bên quá ít để kết luận về tỉ lệ thắng. Chưa chơi thử.
+
+## 2026-12-27: thẻ kỹ năng đắt gấp đôi
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giá thẻ kỹ năng chủ động và bị động, C / B / A / S | `data/config/reward_config.tres`, `skill_card_prices` (mới) | 100 / 250 / 500 / 1000 | 200 / 500 / 1000 / 2000 |
+
+- Thẻ chỉ số và thẻ tower giữ giá cũ ở `card_prices`: 100 / 250 / 500 / 1000. Giá đổi thẻ không đổi.
+- Bài học mua thẻ của run hướng dẫn vẫn ra khi có 100 gold (`beginner_run.tres`, `cards_at_gold`, mới); các bộ thẻ trong bài miễn phí.
+- Theo `model.py`, gold một wave mua được 1.5 thẻ kỹ năng ở wave 1 và 2.4-3 thẻ từ wave 5 tới wave 18 (giá cũ: 3 và 4.7-6).
+- Chưa đo bằng bot và chưa chơi thử.

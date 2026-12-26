@@ -425,12 +425,12 @@ func _play_step(at: StringName, read_prompts: bool) -> void:
 		_play(at)
 
 
-## The cards of the beginner run come when the gold pays for one: plays on, with that gold, until this
+## The cards of the beginner run come with some gold: plays on, with that gold, until this
 ## card step begins or the lesson is past it.
 func _play_to_cards(goal: StringName, read_prompts := false) -> bool:
 	if _run.step not in S.CARD_LESSON and not await _play_to(S.COUNTDOWN, read_prompts):
 		return false
-	var price: int = _run.stage.rewards().config.card_price(0)
+	var price: int = _run.data.cards_at_gold
 	var stop := Time.get_ticks_msec() + 20000
 	while _run.step != goal:
 		var at := _run.step
@@ -1454,10 +1454,10 @@ func test_card_rises() -> void:
 	await _open()
 	await _play_to(S.ATTACK)
 	_spawn_wave()
-	var price: int = _run.stage.rewards().config.card_price(0)
+	var price: int = _run.data.cards_at_gold
 	_gold.try_spend(_gold.gold)
 	await _wait_unpaused(0.5)
-	assert_true(_run.step != S.CARD_RISE and BeginnerRun.holds_drawer(get_tree()), "Without the gold for a card, no cards lesson and no drawer")
+	assert_true(_run.step != S.CARD_RISE and BeginnerRun.holds_drawer(get_tree()), "Without the gold, no cards lesson and no drawer")
 	_gold.add(price, true, false)
 	await _wait_unpaused(0.3)
 	assert_true(_run.step == S.ATTACK and _wm.wave_state == Enums.WaveState.COMBAT, "With the gold it still waits for the wave to be over")

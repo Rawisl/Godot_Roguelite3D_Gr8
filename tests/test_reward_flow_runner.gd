@@ -157,7 +157,7 @@ func test_first_pick_is_paid() -> void:
 	var env := await _build()
 	var card := _first_of_kind(env, true)
 	var price := int(card.get("price", 0))
-	assert_true(price == RewardConfig.new().card_price(int(card.get("tier", 0))) and price > 0, "the first card costs the price of its tier")
+	assert_true(price == RewardConfig.new().card_price(int(card.get("tier", 0)), SkillData.Kind.ACTIVE) and price > 0, "the first card costs the price of its tier")
 	assert_true(not env.service.pick(card["id"]), "a card the gold cannot pay is refused")
 	env.gold.gold = price + 7
 	assert_true(env.service.pick(card["id"]), "with the gold the card is taken")

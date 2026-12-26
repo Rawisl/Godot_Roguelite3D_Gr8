@@ -1,6 +1,6 @@
 class_name RewardConfig
 extends Resource
-## Numbers of the reward cards: the rarity odds by commander level, the card price by rarity tier,
+## Numbers of the reward cards: the rarity odds by commander level, the card price by kind and rarity tier,
 ## the reroll price by level, the tier of every card and the make-up of an offer.
 ## A level row holds from its level up to the next row; there is no blend between two rows.
 
@@ -12,10 +12,12 @@ enum Tier { C, B, A, S }
 @export var rarity_weights: Array[PackedFloat32Array] = []
 ## Cooldown in seconds of an active skill held at each tier: C, B, A, S.
 @export var tier_cooldowns: PackedFloat32Array = PackedFloat32Array([6.0, 7.0, 8.0, 10.0])
-## Card price by tier: C, B, A, S.
 ## Highest rarity tier a free pick ("free cards" meta item) pays for.
 @export var free_pick_max_tier: Tier = Tier.B
+## Price of a stat or tower card by tier: C, B, A, S.
 @export var card_prices: PackedInt32Array = PackedInt32Array([100, 250, 500, 1000])
+## Price of an active or passive skill card by tier: C, B, A, S.
+@export var skill_card_prices: PackedInt32Array = PackedInt32Array([200, 500, 1000, 2000])
 ## First level of each reroll price, ascending, and the price from that level on.
 @export var reroll_levels: PackedInt32Array = PackedInt32Array([1, 10, 20, 40, 50])
 @export var reroll_prices: PackedInt32Array = PackedInt32Array([50, 100, 200, 300, 500])
@@ -44,8 +46,9 @@ func reroll_price(level: int) -> int:
 	var row := _row_at(reroll_levels, level)
 	return reroll_prices[row] if row >= 0 and row < reroll_prices.size() else 0
 
-func card_price(tier: int) -> int:
-	return card_prices[tier] if tier >= 0 and tier < card_prices.size() else 0
+func card_price(tier: int, kind: SkillData.Kind) -> int:
+	var prices := card_prices if kind == SkillData.Kind.STAT else skill_card_prices
+	return prices[tier] if tier >= 0 and tier < prices.size() else 0
 
 func tier_cooldown(tier: int) -> float:
 	return tier_cooldowns[clampi(tier, 0, tier_cooldowns.size() - 1)] if not tier_cooldowns.is_empty() else 0.0

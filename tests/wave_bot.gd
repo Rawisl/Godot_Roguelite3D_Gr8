@@ -825,7 +825,7 @@ func _reroll_if_stuck(gold_manager: GoldManager) -> void:
 		return
 	var price: int = service.call(&"get_reroll_price")
 	var config := service.get(&"config") as RewardConfig
-	var cheapest_card: int = config.card_price(RewardConfig.Tier.C) if config != null else 0
+	var cheapest_card: int = config.card_price(RewardConfig.Tier.C, SkillData.Kind.STAT) if config != null else 0
 	if price + cheapest_card > gold_manager.gold - _potion_reserve():
 		return
 	if OS.has_environment("BOT_TRACE"):
