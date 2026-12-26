@@ -2,8 +2,8 @@ class_name SkillUpgradeScreen
 extends Control
 ## The skill cards of the account, five a row on a page that scrolls, each with its tier, its meta level and the
 ## shards it holds. The cards that can be upgraded now come first, those at the top level last; the order stays
-## until the screen is opened again. A press opens the information of the skill (SkillDetailPanel), which asks
-## whether to spend the shards on the next level.
+## until the screen is opened again. A press opens the information of the skill (SkillDetailPanel), whose Upgrade
+## button spends the shards on the next level.
 ## Opened from the main menu, over the whole screen like the other wooden screens.
 
 signal closed
@@ -89,12 +89,11 @@ func _skill(card_id: StringName) -> SkillData:
 	return _skills.get(SkillCard.skill_of(card_id))
 
 
-## Everything about the skill, with the question at its foot when the card can be upgraded.
+## Everything about the skill, with the Upgrade button.
 func _on_card_pressed(view: UpgradeCard) -> void:
 	if is_instance_valid(_detail):
 		return
 	_detail = SkillDetailPanel.new()
-	_detail.asks = true
 	# Over the card that is lit, which stands over its neighbours.
 	_detail.z_index = 2
 	add_child(_detail)

@@ -1,11 +1,10 @@
 class_name SkillDetailPanel
 extends Control
 ## The detail panel of one skill card, over the pool screen. Head: the icon, the name, the meta level
-## and the shard bar with the Upgrade button. Body: the description with the numbers of the card at its
+## and the shard bar with the Upgrade button above its count. Body: the description with the numbers of the card at its
 ## tier (damage as a share of the base damage, areas in metres, times in seconds), each with the number
 ## the next meta level gives, beside a clip of the skill when there is one. Closes on Esc or a click
 ## outside. Made of the wood of the pool screen, the iron of its corners in the colour of the tier. The upgrade itself is done by the screen that owns the save.
-## With asks on (the upgrade screen) the Upgrade button stands in the middle of the foot, under the question.
 
 signal upgrade_pressed(card_id: StringName)
 signal closed
@@ -27,9 +26,8 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult", &"attack_speed"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
-@export var panel_size := Vector2(1036, 700)
-## The panel with the question at its foot, and the same on a phone, where it takes nearly the whole height.
-@export var asking_size := Vector2(1160, 900)
+@export var panel_size := Vector2(1160, 820)
+## On a phone it takes nearly the whole height.
 @export var phone_size := Vector2(1640, 1020)
 @export var beam := 24.0
 @export var panel_margin := 46.0
@@ -45,16 +43,13 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 @export var gain_color := Color(0.48, 0.83, 0.54, 1.0)
 @export var bar_color := Color(0.94, 0.64, 0.23, 1.0)
 @export var icon_size := 84.0
-@export var clip_size := Vector2(380, 380)
+@export var clip_size := Vector2(410, 410)
 ## On a phone the clip is as wide as its picture is at that height, and the text has the rest.
-@export var phone_clip_size := Vector2(430, 430)
+@export var phone_clip_size := Vector2(520, 520)
 
-## Set before the panel enters the tree.
-var asks := false
 var card_id: StringName
 var upgrade_button := Button.new()
-## The other answer to the question; Close when the card cannot be upgraded.
-var no_button := Button.new()
+var close_button := Button.new()
 var bar := ProgressBar.new()
 
 var _panel: PanelContainer
@@ -65,8 +60,6 @@ var _level := Label.new()
 var _shards := Label.new()
 var _text := VBoxContainer.new()
 var _clip_holder := VBoxContainer.new()
-var _question := Label.new()
-var _cost := Label.new()
 var _zoom := PHONE_SCALE if PhoneInput.enabled else 1.0
 
 
@@ -82,7 +75,7 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = phone_size if PhoneInput.enabled else asking_size if asks else panel_size
+	_panel.custom_minimum_size = phone_size if PhoneInput.enabled else panel_size
 	_frame = ChestBoard.new()
 	_frame.beam = beam
 	_frame.bracket = beam * 2.6
@@ -116,9 +109,8 @@ func _ready() -> void:
 	_clip_holder.custom_minimum_size = phone_clip_size if PhoneInput.enabled else clip_size
 	_clip_holder.size_flags_horizontal = Control.SIZE_SHRINK_END
 	body.add_child(_clip_holder)
-	if asks:
-		stack.add_child(_build_foot())
-	(no_button if asks else upgrade_button).grab_focus.call_deferred()
+	stack.add_child(_build_close_button())
+	close_button.grab_focus.call_deferred()
 
 
 ## Shows the card of the account in meta (the "meta" save section); data is the skill of the card.
@@ -149,13 +141,10 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		_shards.text = "%d / %d" % [have, need]
 		upgrade_button.text = tr(&"collection.upgrade")
 		upgrade_button.disabled = not SkillCollection.can_level_up(meta, card_id)
-	if asks:
-		_fill_foot(meta, config.shards_to_next(level))
 	_fill_text(data, tier, level, owned)
 	_fill_clip(data, tier)
 	CapsText.apply(_name)
 	CapsText.apply(upgrade_button)
-	CapsText.apply(no_button)
 
 
 ## Plays the pop of a card that was just upgraded.
@@ -192,7 +181,8 @@ func _box_style(wooden := false) -> ChestTile:
 	return style
 
 
-## Icon, name, the small level line, the shard bar with its count above its right end, and the button.
+## Icon, name and the small level line with the button beside them, then the shard bar with its count above its
+## right end, right under the button.
 func _build_head() -> Control:
 	var head := PanelContainer.new()
 	head.add_theme_stylebox_override(&"panel", _box_style(true))
@@ -214,12 +204,18 @@ func _build_head() -> Control:
 	row.add_child(mid)
 	_name.add_theme_font_size_override(&"font_size", _px(32))
 	_name.add_theme_color_override(&"font_color", text_color)
-	mid.add_child(_name)
+	var top := HBoxContainer.new()
+	mid.add_child(top)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override(&"separation", 2)
+	top.add_child(words)
+	words.add_child(_name)
 	_level.add_theme_font_override(&"font", BODY_FONT)
 	_level.add_theme_font_size_override(&"font_size", _px(17))
 	_level.add_theme_color_override(&"font_color", dim_text_color)
 	_level.add_to_group(CapsText.KEEP_CASE)
-	mid.add_child(_level)
+	words.add_child(_level)
 	_shards.add_theme_font_override(&"font", HEAD_FONT)
 	_shards.add_theme_font_size_override(&"font_size", _px(17))
 	_shards.add_theme_color_override(&"font_color", bar_color)
@@ -238,63 +234,20 @@ func _build_head() -> Control:
 	upgrade_button.custom_minimum_size = Vector2(200, 60) * _zoom
 	upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit(card_id))
-	if not asks:
-		row.add_child(upgrade_button)
+	top.add_child(upgrade_button)
 	return head
 
 
-## The question, what the upgrade costs and the Upgrade button in the middle, and No on the left.
-func _build_foot() -> Control:
-	var foot := HBoxContainer.new()
-	no_button.theme_type_variation = &"ChestPlainSilver"
-	no_button.add_theme_font_size_override(&"font_size", _px(24))
-	no_button.custom_minimum_size = Vector2(190, 60) * _zoom
-	no_button.size_flags_vertical = Control.SIZE_SHRINK_END
-	no_button.pressed.connect(close)
-	foot.add_child(no_button)
-	var middle := VBoxContainer.new()
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override(&"separation", 0)
-	foot.add_child(middle)
-	for line: Label in [_question, _cost]:
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		line.add_to_group(CapsText.KEEP_CASE)
-		middle.add_child(line)
-	_question.add_theme_font_override(&"font", HEAD_FONT)
-	_question.add_theme_font_size_override(&"font_size", _px(24))
-	_question.add_theme_color_override(&"font_color", text_color)
-	_cost.add_theme_font_override(&"font", BODY_FONT)
-	_cost.add_theme_font_size_override(&"font_size", _px(19))
-	_cost.add_theme_color_override(&"font_color", bar_color)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = _px(8)
-	middle.add_child(gap)
-	upgrade_button.custom_minimum_size.x = _px(260)
-	upgrade_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	middle.add_child(upgrade_button)
-	# As wide as No, so the middle is the middle of the panel.
-	var balance := Control.new()
-	balance.custom_minimum_size.x = no_button.custom_minimum_size.x
-	foot.add_child(balance)
-	for answer: Button in [no_button, upgrade_button]:
-		answer.add_to_group(CapsText.KEEP_CASE)
-		# Hovering moves keyboard focus too, so only one button is ever highlighted.
-		answer.mouse_entered.connect(answer.grab_focus)
-	return foot
-
-
-## A card short of shards or at the top level is only for reading: the foot says why, and Upgrade is off.
-func _fill_foot(meta: Dictionary, need: int) -> void:
-	var have := SkillCollection.get_shards(meta, card_id)
-	if need <= 0:
-		_question.text = tr(&"upgrade.max")
-	elif upgrade_button.disabled:
-		_question.text = UiFormat.tr_fmt(&"upgrade.short", {"n": need - have})
-		_cost.text = tr(&"upgrade.short.how")
-	else:
-		_question.text = tr(&"upgrade.ask")
-		_cost.text = UiFormat.tr_fmt(&"upgrade.cost", {"need": need, "left": have - need})
-	no_button.text = tr(&"dialog.close" if upgrade_button.disabled else &"upgrade.no")
+## In the bottom left corner, where the screens have their Back button.
+func _build_close_button() -> Button:
+	close_button.text = tr(&"dialog.close")
+	close_button.theme_type_variation = &"ChestPlainSilver"
+	close_button.add_theme_font_size_override(&"font_size", _px(24))
+	close_button.custom_minimum_size = Vector2(190, 60) * _zoom
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	close_button.pressed.connect(close)
+	CapsText.apply(close_button)
+	return close_button
 
 
 func _px(size: float) -> int:

@@ -452,9 +452,9 @@ func test_collection_upgrade() -> void:
 	await get_tree().process_frame
 
 
-## Five cards a row, the ones to upgrade first; a press asks, and only a yes spends the shards.
+## Five cards a row, the ones to upgrade first; a press opens the skill, and its Upgrade button spends the shards.
 func test_upgrade_screen() -> void:
-	print("\n[GROUP 3B] The upgrade screen asks before it spends shards")
+	print("\n[GROUP 3B] The upgrade screen shows the skill, then spends shards")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_shards(meta, &"sword_wave:C", 3)
@@ -477,26 +477,28 @@ func test_upgrade_screen() -> void:
 	var writes_before := _repo.writes
 	view.pressed.emit()
 	var panel := screen._detail
-	assert_true(panel._question.text == tr(&"upgrade.ask") and not panel.upgrade_button.disabled, "a press asks first")
 	await get_tree().process_frame
-	assert_true(is_equal_approx(panel.upgrade_button.get_global_rect().get_center().x, panel._panel.get_global_rect().get_center().x), "the Upgrade button stands in the middle of the foot")
-	assert_true(panel._text.get_child_count() >= 4 and panel._clip_holder.get_child_count() > 0, "under what the skill does, its numbers and its clip")
-	panel.no_button.pressed.emit()
+	assert_true(not panel.upgrade_button.disabled and panel._shards.text == "3 / 2", "a press opens the skill, with its shards")
+	var button_rect := panel.upgrade_button.get_global_rect()
+	var count_rect := panel._shards.get_global_rect()
+	assert_true(button_rect.end.y <= count_rect.position.y and is_equal_approx(button_rect.end.x, count_rect.end.x), "the Upgrade button stands right above the count")
+	assert_true(panel._text.get_child_count() >= 4 and panel._clip_holder.get_child_count() > 0, "over what the skill does, its numbers and its clip")
+	panel.close_button.pressed.emit()
 	await get_tree().process_frame
-	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 0 and _repo.writes == writes_before, "No spends nothing")
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 0 and _repo.writes == writes_before, "Close spends nothing")
 	assert_true(not is_instance_valid(screen._detail) and view.has_focus(), "and leads back to the card")
 	view.pressed.emit()
 	screen._detail.upgrade_button.pressed.emit()
 	await get_tree().process_frame
-	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 1 and SkillCollection.get_shards(meta, &"sword_wave:C") == 1, "Yes spends the shards on one level")
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 1 and SkillCollection.get_shards(meta, &"sword_wave:C") == 1, "Upgrade spends the shards on one level")
 	assert_true(_repo.writes == writes_before + 1 and view._count.text.begins_with("1/4") and not view._arrow.visible, "it is saved, and the card shows it")
 	assert_true(screen._grid.get_child(0) == view and not is_instance_valid(screen._detail), "the card stays where it was, the panel closes")
 	view.pressed.emit()
-	assert_true(screen._detail._question.text.contains("3") and screen._detail.upgrade_button.disabled, "1 shard is short of 4: the panel says 3 more, and Upgrade is off")
+	assert_true(screen._detail._shards.text == "1 / 4" and screen._detail.upgrade_button.disabled, "1 shard is short of 4: Upgrade is off")
 	screen._detail.close()
 	await get_tree().process_frame
 	top.pressed.emit()
-	assert_true(screen._detail._question.text == tr(&"upgrade.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
+	assert_true(screen._detail._shards.text == tr(&"collection.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
 	screen.queue_free()
 	await get_tree().process_frame
 
