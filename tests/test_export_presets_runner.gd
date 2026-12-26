@@ -86,8 +86,36 @@ func _check_values_kept() -> void:
 			if hit.get_string(1) in names:
 				lost.append("%s %s" % [scene, hit.get_string(1)])
 	_check(lost.is_empty(), "no scene sets a packed array the export drops (use Array[..]) %s" % ", ".join(lost))
+	var undeclared := PackedStringArray()
+	for scene in scenes:
+		undeclared.append_array(_undeclared_changes(scene))
+	_check(undeclared.is_empty(), "every scene that changes the inside of a nested one says so with [editable] %s" % ", ".join(undeclared))
 	var pointer := load("res://ui/hud/parts/beginner_pointer.tscn") as PackedScene
 	_check(pointer.get_state().get_base_scene_state() == null, "BeginnerPointer's scene inherits no other scene")
+
+
+## Nested scenes, a model file among them, whose nodes the scene at path changes without an [editable] line for them.
+## The game reads such changes, but the export drops them: the thunder dragon came out plain white.
+func _undeclared_changes(path: String) -> PackedStringArray:
+	var text := FileAccess.get_file_as_string(path)
+	var found := PackedStringArray()
+	var nested := PackedStringArray()
+	var node := RegEx.create_from_string("(?m)^\\[node name=\"([^\"]+)\"([^\\n]*)")
+	var parent := RegEx.create_from_string(" parent=\"([^\"]*)\"")
+	for hit in node.search_all(text):
+		var rest := hit.get_string(2)
+		var under := parent.search(rest)
+		if under == null:
+			continue
+		var above := under.get_string(1)
+		var made := " type=" in rest or " instance=" in rest
+		for inner in nested:
+			if not made and (above + "/").begins_with(inner + "/") and not "[editable path=\"%s\"]" % inner in text \
+					and not "%s: %s" % [path, inner] in found:
+				found.append("%s: %s" % [path, inner])
+		if " instance=" in rest:
+			nested.append(hit.get_string(1) if above == "." else above + "/" + hit.get_string(1))
+	return found
 
 
 ## Every model file under folder: file name -> the paths that have it.
