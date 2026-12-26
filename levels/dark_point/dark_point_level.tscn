@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://levels/dark_point/barrier.tscn" id="10_hpw1c"]
 [ext_resource type="NavigationMesh" path="res://levels/dark_point/dark_point_navmesh_large.tres" id="11_36go4"]
 [ext_resource type="Script" path="res://levels/dark_point/kit_pieces.gd" id="8_r7xch"]
+[ext_resource type="Script" path="res://levels/dark_point/stone_pillars.gd" id="58_pillars"]
 [ext_resource type="PackedScene" uid="uid://beqowp41jk1tu" path="res://levels/dark_point/crystal_core.tscn" id="8_core"]
 [ext_resource type="Material" path="res://art/materials/dark_point_paving.tres" id="12_hm71y"]
 [ext_resource type="Material" path="res://art/materials/dark_point_claws.tres" id="13_7ay2k"]
@@ -4677,6 +4678,7 @@ piece = &"ENV_08_Tower_Pedestal"
 places = PackedFloat32Array(0.0875, 0, -0.9962, 0, 1, 0, 0.9962, 0, 0.0875, 8.25, 2.6, -21.75, 0.6084, 0, 0.7937, 0, 1, 0, -0.7937, 0, 0.6084, 18.75, 2.6, -9.75, -0.9847, 0, -0.1743, 0, 1, 0, 0.1743, 0, -0.9847, 20.25, 2.6, 5.25, 0.8439, 0, -0.5366, 0, 1, 0, 0.5366, 0, 0.8439, 11.25, 2.6, 20.25, -0.2598, 0, 0.9657, 0, 1, 0, -0.9657, 0, -0.2598, -3.75, 2.6, 21.75, -0.4607, 0, -0.8876, 0, 1, 0, 0.8876, 0, -0.4607, -24.75, 2.6, 8.25, 0.9392, 0, 0.3433, 0, 1, 0, -0.3433, 0, 0.9392, -21.75, 2.6, -5.25, -0.9245, 0, 0.3813, 0, 1, 0, -0.3813, 0, -0.9245, -8.25, 2.6, -20.25)
 
 [node name="Pillars" type="Node3D" parent="Dressing" unique_id=1005774440]
+script = ExtResource("58_pillars")
 
 [node name="11_Stone_Pillar_A" type="MultiMeshInstance3D" parent="Dressing/Pillars" unique_id=437715836]
 script = ExtResource("8_r7xch")

@@ -718,7 +718,7 @@ func _build_dressing() -> void:
 	var dressing := _add(_level, Node3D.new(), "Dressing")
 	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLACES_PATH))
 	for group: String in groups:
-		var under := _add(dressing, Node3D.new(), group)
+		var under := _add(dressing, StonePillars.new() if group == "Pillars" else Node3D.new(), group)
 		for piece: String in groups[group]:
 			var plain: Array = []
 			var flipped: Array = []

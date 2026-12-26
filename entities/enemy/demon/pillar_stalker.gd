@@ -118,6 +118,8 @@ func _pick_pillar() -> CollisionShape3D:
 
 
 func _is_free(pillar: CollisionShape3D) -> bool:
+	if not pillar.is_in_group(PILLAR_GROUP):
+		return false
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var other := node as PillarStalker
 		if other != null and other != self and not other.is_dead and other._pillar == pillar:
@@ -196,6 +198,9 @@ func _physics_process(delta: float) -> void:
 	delta *= time_factor
 	_update_timers(delta)
 	if is_dead or not is_perched():
+		return
+	if not _pillar.is_in_group(PILLAR_GROUP):
+		_fall_with_it()
 		return
 	if perch_state == Perch.CLIMBING:
 		_climb_clock += delta
@@ -327,6 +332,15 @@ func _knock_down(info: DamageInfo, pillar: CollisionShape3D) -> void:
 		out.y = 0.0
 		foot = pillar.global_position + out.normalized() * ((pillar.shape as CylinderShape3D).radius + 0.8)
 	_come_down(foot)
+	_climb_rest_left = demon().climb_rest
+	stun_immunity_timer = 0.0
+	apply_stun(demon().fall_stun)
+	_show_fall()
+
+
+## Its pillar was brought down under it.
+func _fall_with_it() -> void:
+	_come_down(_foot_of(_pillar))
 	_climb_rest_left = demon().climb_rest
 	stun_immunity_timer = 0.0
 	apply_stun(demon().fall_stun)
