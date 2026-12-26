@@ -241,7 +241,9 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
 	# A map without a gate brings a film of its own, about what the group fortress holds there.
-	var own_film := battlefield.get_meta(DEFEAT_FILM, null) as GDScript if battlefield else null
+	var own_film: GDScript = null
+	if battlefield != null and battlefield.has_meta(DEFEAT_FILM):
+		own_film = battlefield.get_meta(DEFEAT_FILM)
 	if own_film != null:
 		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
