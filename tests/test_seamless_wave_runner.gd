@@ -306,12 +306,13 @@ func _boss() -> Enemy:
 func test_boss_wave() -> void:
 	print("\n[CASE] test_boss_wave")
 	await _setup(5)
+	_rs.mode = _rs.mode.duplicate()
+	_rs.mode.sword_drop_chance = 1.0
 	_start_boss_wave()
 	_spawn_all()
 	var boss := _boss()
 	assert_true(boss != null, "The boss spawned")
 	var start := _gold.gold
-	var weapons: int = _rs.owned_weapons.size()
 	var before: int = _rs.prestige_pending
 	_events.clear()
 	_kill(_spawned.filter(func(e): return e != boss))
@@ -324,7 +325,7 @@ func test_boss_wave() -> void:
 	assert_true(_gold.gold - before_boss_gold == boss_gold, "Boss gold paid the frame the boss dies; the clear pays no more gold")
 	assert_true(_rs.prestige_pending - before_boss_prestige == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(5) and before_boss_prestige >= before, "Boss prestige and the PREP prestige only")
 	assert_true(_of("cleared") == [["cleared", 5]], "wave_cleared(5)")
-	assert_true(_rs.owned_weapons.size() == weapons + 1, "Boss weapon granted")
+	assert_true(_rs.boss_weapon_by_wave.has(5), "The boss leaves its sword")
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _of("available").back() == ["available", true], "PREP with the button")
 	await _teardown()
 

@@ -46,6 +46,7 @@ func _ready() -> void:
 		if i >= 5 and _is_map_ready(map):
 			break
 	test_layout()
+	test_tower_card_effects()
 	test_ground()
 	test_paths()
 	test_crossways()
@@ -200,6 +201,18 @@ func test_ground() -> void:
 	GAME.look_into_cracks(false)
 	assert_true(ground.get_shader_parameter(&"parallax") == 0.0 and ground.get_shader_parameter(&"relief") > 0.0, "a phone keeps the light and drops the look into the cracks")
 	GAME.look_into_cracks(true)
+
+
+## The card effects are drawn by a node of the level; without it the damage lands unseen.
+func test_tower_card_effects() -> void:
+	var fx := _level.get_node_or_null(^"TowerSkillFxManager")
+	assert_true(fx is TowerSkillFxManager, "the level draws the tower card effects")
+	var builder := load("res://levels/dark_point/build_dark_point.gd") as GDScript
+	var managers: Dictionary = builder.get_script_constant_map()["MANAGERS"]
+	var missing := managers.keys().filter(func(called: String) -> bool:
+		var node := _level.get_node_or_null(NodePath(called))
+		return node == null or node.get_script() != managers[called])
+	assert_true(missing.is_empty() and managers.has("TowerSkillFxManager"), "the scene has every manager of its builder (missing: %s)" % [missing])
 
 
 func test_layout() -> void:
@@ -568,7 +581,7 @@ func test_aim() -> void:
 	await _frames(4)
 	var aim := SkillAim.new()
 	aim.reach = 30.0
-	var reached := aim._in_reach(_commander)
+	var reached := aim.in_reach(_commander)
 	assert_true(reached.has(lit) and not reached.has(dark), "auto-aim only picks what is seen")
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)

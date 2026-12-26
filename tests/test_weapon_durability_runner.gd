@@ -171,7 +171,7 @@ func test_break_mid_attack() -> void:
 
 
 func test_indirect_commander_kills() -> void:
-	print("\n[CASE] Burn, Firebomb and the chain bolt")
+	print("\n[CASE] Burn, skills and the chain bolt")
 	var rs := _new_run([&"burn", &"frost"])
 	var burning := _enemy()
 	burning.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
@@ -192,9 +192,22 @@ func test_indirect_commander_kills() -> void:
 	if zone != null:
 		zone.tick(1.0)
 		zone.free()
-	assert_true(target.is_dead and rs.get_durability(&"frost") == 38, "a Firebomb tick kill wears the weapon")
+	assert_true(target.is_dead and rs.get_durability(&"frost") == 39, "a Firebomb tick kill does not wear the weapon")
 	target.free()
 	runner.reset()
+
+	for id: StringName in [&"whirlwind", &"sword_wave"]:
+		var cut := _enemy("grunt", 1.0)
+		cut.take_damage(DamageInfo.skill_hit(5000.0, 1.0, Enums.DamageType.PHYSICAL, _commander, Vector3.FORWARD))
+		assert_true(cut.is_dead and rs.get_durability(&"frost") == 39, "nor does a kill by %s" % id)
+		cut.free()
+	var scorched := _enemy()
+	scorched.apply_burn(500.0, 5.0, Enums.DamageType.MAGIC, _commander, 1.0, true)
+	scorched._tick_status(1.0)
+	assert_true(scorched.is_dead and rs.get_durability(&"frost") == 39, "nor one by the fire a skill left on it")
+	scorched.free()
+	_kill(_commander)
+	assert_true(rs.get_durability(&"frost") == 38, "The next one by the sword does")
 	rs.free()
 
 	rs = _new_run([&"burn"])
@@ -300,6 +313,8 @@ func _boss_wave(alive: int) -> WaveManager:
 func test_boss_drop() -> void:
 	print("\n[CASE] the boss drop")
 	var rs := _new_run([&"frost"])
+	rs.mode = rs.mode.duplicate()
+	rs.mode.sword_drop_chance = 1.0
 	var wm := _boss_wave(1)
 	var expected := WeaponDrop.pick(rs.run_seed, 5, rs.owned_weapons, GameConfig.boss_drop_weapons)
 	var boss := _boss()
@@ -308,6 +323,8 @@ func test_boss_drop() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(rs.get_durability(&"frost") == 39, "the killing blow on the boss wears the old weapon")
+	assert_true(rs.dropped_weapons == [expected] and rs.equipped_weapon == &"frost", "the new weapon is on the ground")
+	rs.take_dropped_weapon(expected)
 	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 40 and rs.weapon_swap_cd == 0.0,
 			"the new weapon is in hand, full, without a cooldown")
 	assert_true(_cleared == [5], "the boss as last unit: the wave is cleared")
@@ -316,6 +333,8 @@ func test_boss_drop() -> void:
 	rs.free()
 
 	rs = _new_run([&"frost"])
+	rs.mode = rs.mode.duplicate()
+	rs.mode.sword_drop_chance = 1.0
 	wm = _boss_wave(2)
 	boss = _boss()
 	var escort := _enemy()
@@ -323,7 +342,7 @@ func test_boss_drop() -> void:
 	wm.register_wave_unit(escort)
 	_hit(boss, _commander)
 	await get_tree().process_frame
-	assert_true(rs.owned_weapons.size() == 3 and escort.is_dead and _cleared == [5], "with an escort left the weapon and the clear come at once, and no second weapon")
+	assert_true(rs.dropped_weapons.size() == 1 and escort.is_dead and _cleared == [5], "with an escort left the weapon falls and the clear comes at once, and no second weapon")
 	escort.free()
 	boss.free()
 	wm.free()

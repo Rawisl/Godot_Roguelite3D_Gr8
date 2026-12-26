@@ -76,13 +76,10 @@ text = "menu.meta_shop"
 theme_type_variation = &"ChestSignWords"
 theme_override_font_sizes/font_size = 52
 
-[node name="Subtitle" type="Label" parent="Window/Body/Head/HeadRow"]
-unique_name_in_owner = true
+[node name="Gap" type="Control" parent="Window/Body/Head/HeadRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 21
-theme_type_variation = &"ChestDim"
+mouse_filter = 2
 
 [node name="Purse" type="PanelContainer" parent="Window/Body/Head/HeadRow"]
 layout_mode = 2

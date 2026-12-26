@@ -680,11 +680,13 @@ func _traits(id: StringName) -> String:
 	return ", ".join(names)
 
 
-## A boss card warns that it drops a weapon only on a wave that drops one and while one is still
-## left to drop.
+## A boss card says how likely the boss leaves a sword, while one is still left to find.
 func _boss_note(id: StringName, wave_index: int) -> String:
-	if wave_index < GameConfig.victory_wave and _owned_weapons < weapons.size():
+	var chance := GameModeData.of_run(get_tree()).sword_chance(wave_index) if _owned_weapons < weapons.size() else 0.0
+	if chance >= 1.0:
 		return tr("wave_card.boss_drop")
+	if chance > 0.0:
+		return UiFormat.tr_fmt(&"wave_card.boss_drop_chance", {"percent": roundi(chance * 100.0)})
 	return _traits(id)
 
 

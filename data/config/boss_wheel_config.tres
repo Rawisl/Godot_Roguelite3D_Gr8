@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BossWheelConfig" format=3]
+
+[ext_resource type="Script" path="res://common/boss_wheel_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+cards_by_wave = Dictionary[int, PackedStringArray]({
+6: PackedStringArray("arcane_lance:A", "star_shower:A", "triple_dash:A", "blade_rain:A", "spirit_line:A", "spirit_shield:A"),
+12: PackedStringArray("soul_lantern:S", "gravity_well:S", "nine_tails:S", "blood_pact:A", "blade_tempest:A", "vortex_pull:A", "mirror_array:A", "gravity_well:A")
+})
+shards = 1

@@ -14,13 +14,9 @@ const STAR_COLOR := Color("#ffd84a")
 ## unit was stunned compiled its shader then, a freeze of a second or more on the web.
 static var _star_mesh: PrismMesh = _make_star_mesh()
 
-var _stars: Array[MeshInstance3D] = []
+## All five in one draw call: a stunned crowd shows many rings at once.
+var _ring := MultiMeshInstance3D.new()
 var _time := 0.0
-
-
-## The star mesh with its material, also handed to the shader warm-up.
-static func star_mesh() -> PrismMesh:
-	return _star_mesh
 
 
 static func _make_star_mesh() -> PrismMesh:
@@ -36,13 +32,18 @@ static func _make_star_mesh() -> PrismMesh:
 	return mesh
 
 
+func _init() -> void:
+	var stars := MultiMesh.new()
+	stars.transform_format = MultiMesh.TRANSFORM_3D
+	stars.mesh = _star_mesh
+	stars.instance_count = STAR_COUNT
+	_ring.multimesh = stars
+	_ring.custom_aabb = AABB(-Vector3.ONE * (RING_RADIUS + STAR_SIZE), Vector3.ONE * (RING_RADIUS + STAR_SIZE) * 2.0)
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ring)
+
+
 func _ready() -> void:
-	for i in STAR_COUNT:
-		var star := MeshInstance3D.new()
-		star.mesh = _star_mesh
-		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(star)
-		_stars.append(star)
 	_place(0.0)
 
 
@@ -52,8 +53,7 @@ func _process(delta: float) -> void:
 
 
 func _place(t: float) -> void:
-	for i in _stars.size():
-		var angle := t * SPIN_SPEED + TAU * float(i) / float(_stars.size())
-		var star := _stars[i]
-		star.position = Vector3(cos(angle) * RING_RADIUS, sin(t * 4.0 + i) * BOB_HEIGHT, sin(angle) * RING_RADIUS)
-		star.rotation = Vector3(0.0, -angle, t * 6.0)
+	for i in STAR_COUNT:
+		var angle := t * SPIN_SPEED + TAU * float(i) / float(STAR_COUNT)
+		var at := Vector3(cos(angle) * RING_RADIUS, sin(t * 4.0 + i) * BOB_HEIGHT, sin(angle) * RING_RADIUS)
+		_ring.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0.0, -angle, t * 6.0)), at))

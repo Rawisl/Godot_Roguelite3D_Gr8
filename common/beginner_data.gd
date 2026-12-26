@@ -61,6 +61,8 @@ extends Resource
 ## takes to fly to its place on the HUD, while the fight stands still.
 @export var gift_hold: float
 @export var gift_flight: float
+## Real seconds a hand points at the repair a gift of Mithril pays for.
+@export var hand_time: float
 ## The Mithril comes once the Fortress is at this share of its max HP or under.
 @export var mithril_at: float
 ## Real seconds a HUD bar stays enlarged while its HP changes after a repair or a potion.

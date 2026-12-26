@@ -48,7 +48,6 @@ var _rows: Array[TownStallRow] = []
 
 @onready var _crest_icon: TextureRect = %CrestIcon
 @onready var _title: Label = %Title
-@onready var _subtitle: Label = %Subtitle
 @onready var _purse_icon: TextureRect = %PurseIcon
 @onready var _purse_value: Label = %PurseValue
 @onready var _close: Button = %Close
@@ -68,7 +67,6 @@ func _ready() -> void:
 	_crest_icon.texture = coin
 	_purse_icon.texture = coin
 	_title.text = tr(TownStallPrompt.NAME_KEYS[stall])
-	_subtitle.text = "" if shop or trade_lesson else tr(&"hud.smithy.subtitle")
 	_empty_title.text = tr(&"hud.smithy.none_title")
 	_empty_text.text = tr(&"hud.smithy.none")
 	_close_key.text = key_text(&"pause")

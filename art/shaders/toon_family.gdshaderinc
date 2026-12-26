@@ -9,6 +9,8 @@
 #include "res://art/shaders/hazard_realm_light.gdshaderinc"
 // Cracks and soot on the fortress wall as it loses HP (toon_dither's wall materials, shows_wear).
 #include "res://art/shaders/fortress_wear.gdshaderinc"
+// The look of a unit that fights for the commander (is_ally, set by HeroAlly).
+#include "res://art/shaders/enemy_ally.gdshaderinc"
 
 // Dither (toon_dither): opacity of an occluder or the commander model, set through DitherFade or
 // ChaseCameraFade. A plain uniform: an instance uniform reads wrong on the Web build.
@@ -31,6 +33,7 @@ uniform float bone_max_saturation : hint_range(0.0, 1.0) = 0.32;
 // the colour the realm's light gives it (hazard_room.gd sets it); white for none.
 uniform float rock_rise = 1.0;
 uniform vec4 realm_tint = vec4(1.0);
+uniform bool is_ally = false;
 
 // Ordered dither (discard) so a fading mesh still sorts like a solid one.
 const float BAYER_8X8[64] = float[](
@@ -81,5 +84,10 @@ void fragment() {
 	}
 	if (glow_energy > 0.0) {
 		EMISSION = glow.rgb * glow_energy * texture(glow_texture, UV).rgb;
+	}
+	if (is_ally) {
+		vec4 look = ally_look(NORMAL, VIEW);
+		ALBEDO *= 1.0 - look.a;
+		EMISSION = EMISSION * (1.0 - look.a) + look.rgb;
 	}
 }

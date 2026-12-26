@@ -10,11 +10,11 @@ extends Label
 		title = value
 		_show_title()
 ## Light face of the letters, and how deep the cracks cut them (0 leaves them whole).
-@export var stone_light := Color(1.0, 0.86, 0.5):
+@export var stone_light := Color("fff08a"):
 	set(value):
 		stone_light = value
 		_show_stone()
-@export_range(0.0, 1.0) var crack_cut := 0.6:
+@export_range(0.0, 1.0) var crack_cut := 0.25:
 	set(value):
 		crack_cut = value
 		_show_stone()

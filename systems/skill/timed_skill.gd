@@ -5,7 +5,6 @@ extends Node3D
 ## when _advance says it is over, when the caster is gone or dies, or, for a gathering cast, when
 ## EventBus.skill_cast_interrupted cuts that skill.
 
-const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 
 var caster: Node3D
 var data: SkillData
@@ -151,12 +150,12 @@ func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
 		_query = SkillGeometry.make_query(_shape, data.id)
 	SkillGeometry.set_cylinder(_shape, radius, data.hit_height)
 	var hits := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(centre, data.hit_height))
-	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
+	return SkillGeometry.damageable(hits)
 
 
 ## A skill hit of base_damage on enemy, pushed the way dir points. A heavy hit's damage number stays longer and bigger.
 func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> void:
-	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir).caused_by(data.id)
+	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir, false, data.id)
 	info.heavy_number = heavy
 	enemy.call(&"take_damage", info)
 

@@ -10,10 +10,12 @@ extends "res://ui/screens/reward_drawer.gd"
 ## still has its effect on the field is locked. The run never pauses for the drawer; while it is paused
 ## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
-## least one. Talks to RewardService through EventBus only; the swap icons read the skill runner to
-## lock a slot.
+## least one. When the gold comes to cover the whole set while the drawer is shut, the cards rise out of it
+## for a quick buy in slow time (RisenCards), but not again right after the last ones left. Talks to RewardService through EventBus only; the swap icons
+## read the skill runner to lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
+const RISEN_SCENE := preload("res://ui/screens/risen_cards.tscn")
 const ACTIVE := &"ACTIVE"
 const CARDS := 3
 ## Held with Ctrl: card 1, 2, 3, or the held skill 1, 2, 3 while the swap choice is up.
@@ -48,21 +50,16 @@ const CARD_SIZE := Vector2(340, 440)
 @export var locked_tint := Color(1, 1, 1, 0.35)
 ## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
 @export var swap_canvas_layer := 20
-@export_group("Show-off")
-## While the drawer is shut, a card the gold has just come to cover rises alone out of it, spins
-## round a few times, shines and sinks back. Seconds to rise and sink, full turns and their time,
-## how high its bottom edge stops over the screen's bottom (tray pixels), the shine's brightness and
-## the delay between two cards that become affordable at once. Reduced motion keeps it still.
-@export var show_rise_time := 0.32
-@export var show_turns := 2
-@export var show_spin_time := 0.9
-@export var show_hold_time := 0.45
+@export_group("Quick buy")
+## Once the gold covers every card of the set, the cards rise together out of the shut drawer for a quick buy
+## (RisenCards, which has their times); once for each set. How high their bottom edge stands over the screen's
+## bottom, in tray pixels.
 @export var show_lift := 60.0
-@export var show_shine := Color(1.7, 1.55, 1.2)
-@export var show_shine_band := Color(1, 0.96, 0.82, 0.6)
-@export var show_stagger := 0.3
-## How far right (screen pixels) a rising card sits from its place in the drawer.
+## How far right (screen pixels) a risen card sits from its place in the drawer.
 @export var show_nudge_x := 100.0
+## Seconds of play, by the real clock, from the moment risen cards leave until others may rise. A set the gold covers
+## in that time waits for its end, and stays down if the gold is spent before.
+@export var rise_gap := 5.0
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -91,10 +88,14 @@ var _swap_layer: Control
 var _swap_row: HBoxContainer
 ## Index of the card waiting for the slot the player swaps out, -1 when none.
 var _swap_index := -1
-## Whether the gold covered each card the last time it changed, to see a card become affordable.
-var _could_pay: Array[bool] = [false, false, false]
-## Cards rising out of the shut drawer now, by index.
-var _showing_off: Dictionary = {}
+var _risen: RisenCards
+## Whether the gold covered the whole set the last time it changed, to see it come to cover it.
+var _covered := false
+## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
+var _want_rise := false
+var _rose := false
+## What is left of rise_gap.
+var _rest_left := 0.0
 
 
 func _ready() -> void:
@@ -104,6 +105,9 @@ func _ready() -> void:
 	for i in CARDS:
 		_build_holder(i)
 	_build_swap_layer()
+	_risen = RISEN_SCENE.instantiate()
+	add_child(_risen)
+	_risen.chosen.connect(_on_chosen)
 	roll.pressed.connect(_on_reroll_pressed)
 	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.run_started.connect(_reset)
@@ -124,19 +128,17 @@ func _ready() -> void:
 	EventBus.reward_offer_requested.emit.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	beat_alert()
 	var paused := TimeManager.is_paused or get_tree().paused
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
-
-
-## Each time the drawer has finished opening, the NEW tags of the shown cards pop.
-func _on_opened() -> void:
-	for i in mini(CARDS, _holders.size()):
-		if _holders[i].visible:
-			_cards[i].pop_new()
+	if _risen.is_out():
+		_rest_left = rise_gap
+	elif not _paused:
+		_rest_left -= delta / maxf(Engine.time_scale, 0.001)
+	_tend_risen()
 
 
 ## True while the set is in the drawer, open or closed.
@@ -186,12 +188,14 @@ func _build_swap_layer() -> void:
 	_swap_layer.add_child(_swap_row)
 
 
-## A click outside the open drawer closes it; while the swap choice is up its own catcher decides.
+## A click outside the open drawer closes it, and one beside the risen cards sends them back; while the swap choice
+## is up its own catcher decides.
 ## The keys of the drawer are read here first, so Ctrl with a number does not also cast that skill.
 func _input(event: InputEvent) -> void:
 	if _use_shortcut(event):
 		get_viewport().set_input_as_handled()
 		return
+	_let_risen_go(event)
 	if TimeManager.is_paused or not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
 		return
 	var press := event as InputEventMouseButton
@@ -204,6 +208,18 @@ func _input(event: InputEvent) -> void:
 	if controls != null and controls.call(&"takes_press", press.position):
 		return
 	_toggle(false)
+
+
+## Once the risen cards can be clicked, a press beside them sends them back and the game goes on. The press still
+## does what it is for: a swing, a step with the stick. Any finger counts on a phone.
+func _let_risen_go(event: InputEvent) -> void:
+	if TimeManager.is_paused or ScreenManager.has_dialog() or _picking >= 0 or _swap_index >= 0 or not _risen.can_choose():
+		return
+	var click := event as InputEventMouseButton
+	var touch := event as InputEventScreenTouch
+	if (click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT) or (touch != null and touch.pressed):
+		if _risen.is_beside(event.position):
+			_risen.sink()
 
 
 ## Tab opens and shuts the drawer (or drops the swap choice). Ctrl+1/2/3 buys that card of the open
@@ -229,8 +245,9 @@ func _use_shortcut(event: InputEvent) -> bool:
 		var choices := get_swap_choices()
 		if index < choices.size() and not (choices[index] as Button).disabled:
 			_on_swap_slot(index)
-	elif opened and index < mini(CARDS, _offer.size()) and not _cards[index].disabled:
-		_on_chosen(_offer[index], index)
+	elif (opened or _risen.is_out()) and index < mini(CARDS, _offer.size()) and not _cards[index].disabled:
+		if opened or _risen.can_choose():
+			_on_chosen(_offer[index], index)
 	return true
 
 
@@ -245,14 +262,19 @@ func _on_gold_changed(gold: int) -> void:
 	_update_wallet()
 	_refresh_prices()
 	_refresh_enabled()
-	var shown := 0
-	for i in mini(CARDS, _offer.size()):
-		var price := int(_offer[i].get("price", 0))
-		var can_pay := price <= _gold
-		if can_pay and not _could_pay[i] and price > 0:
-			_show_off(i, shown * show_stagger)
-			shown += 1
-		_could_pay[i] = can_pay
+	var covered := _covers_set()
+	if covered and not _covered and not _rose:
+		# The open drawer shows them already.
+		_want_rise = not opened
+		_rose = opened
+	elif not covered:
+		_want_rise = false
+	_covered = covered
+
+
+## The gold covers each card of the set, so any of them can be taken.
+func _covers_set() -> bool:
+	return not _offer.is_empty() and _offer.all(func(card: Dictionary) -> bool: return int(card.get("price", 0)) <= _gold)
 
 
 func _on_reroll_price_changed(price: int) -> void:
@@ -281,6 +303,7 @@ func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
 
 func _show_set(cards: Array) -> void:
 	_close_swap()
+	_risen.clear()
 	_offer = cards
 	_showing = not cards.is_empty()
 	tray.visible = _showing
@@ -298,7 +321,10 @@ func _show_set(cards: Array) -> void:
 		holder.show()
 	_refresh_prices()
 	_refresh_enabled()
-	_remember_payable()
+	# A set the gold covers as it comes in is not news.
+	_covered = _covers_set()
+	_want_rise = false
+	_rose = false
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
@@ -310,74 +336,57 @@ func _refresh_prices() -> void:
 		_cards[i].set_price(price, price <= _gold)
 
 
-## A new set: a card it holds that the gold covers already is not news.
-func _remember_payable() -> void:
-	for i in CARDS:
-		_could_pay[i] = i < _offer.size() and int(_offer[i].get("price", 0)) <= _gold
-
-
-## The card at index rises alone out of the shut drawer over its place, turns round show_turns times
-## while it shines, then sinks back. A copy is shown, so the card in the drawer is left as it is.
-func _show_off(index: int, delay: float, guided := false) -> void:
-	if not guided and BeginnerRun.is_leading(get_tree()):
+## Brings the wanted cards up once nothing is in the way, and takes them away when the drawer is hidden, as when
+## the commander falls.
+func _tend_risen() -> void:
+	if _risen.is_out() and not is_visible_in_tree():
+		_risen.clear()
+	_risen.held = _swap_index >= 0
+	if not _want_rise or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()):
 		return
-	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _showing_off.has(index):
-		return
-	var zoom := tray.scale.x * _holders[index].scale.x
-	var card := CARD_SCENE.instantiate() as RewardCard
-	card.focus_mode = Control.FOCUS_NONE
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.custom_minimum_size = Vector2.ZERO
-	add_child(card)
-	for child in card.find_children("*", "Control", true, false):
-		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.size = CARD_SIZE
-	card.show_card(_offer[index])
-	card.set_price(int(_offer[index].get("price", 0)), true)
-	card.pivot_offset = CARD_SIZE * 0.5
-	card.scale = Vector2.ONE * zoom
-	var x := tray.position.x + _holders[index].position.x * tray.scale.x + show_nudge_x
-	var hidden_y := size.y + 8.0
-	var shown_y := size.y - (CARD_SIZE.y + show_lift) * zoom
-	# The pivot sits in the middle, so the box moves as if scaled round it.
-	var shift := CARD_SIZE * 0.5 * (1.0 - zoom)
-	card.position = Vector2(x, hidden_y) - shift
-	var band := _shine_band(card)
-	_showing_off[index] = card
-	# Owned by the copy, so taking the copy away stops it too.
-	var t := card.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
-	t.tween_interval(delay)
-	t.tween_property(card, ^"position:y", shown_y - shift.y, show_rise_time) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_method(func(turn: float) -> void: card.scale.x = cos(turn * TAU) * zoom,
-			0.0, float(show_turns), show_spin_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.parallel().tween_property(card, ^"modulate", show_shine, show_spin_time * 0.5)
-	t.tween_property(card, ^"modulate", Color.WHITE, show_hold_time)
-	t.parallel().tween_property(band, ^"position:x", CARD_SIZE.x + 120.0, show_hold_time)
-	t.tween_property(card, ^"position:y", hidden_y - shift.y, show_rise_time) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	t.tween_callback(func() -> void:
-		_showing_off.erase(index)
-		card.queue_free())
+	_want_rise = false
+	_rose = true
+	var all: Array[int] = []
+	all.assign(range(mini(CARDS, _offer.size())))
+	_rise(all, false)
 
 
-## Every card the gold covers rises out of the shut drawer, one already on its way left alone.
+## The cards at indices rise out of the shut drawer over their places. Copies are shown, so the cards in the
+## drawer are left as they are.
+func _rise(indices: Array[int], guided: bool) -> void:
+	var zoom := tray.scale.x * _holders[0].scale.x
+	var places: Array[Vector2] = []
+	for i in indices:
+		places.append(Vector2(tray.position.x + _holders[i].position.x * tray.scale.x + show_nudge_x,
+				size.y - (CARD_SIZE.y + show_lift) * zoom))
+	_risen.rise(_offer, indices, places, CARD_SIZE, zoom, guided, reduced_motion)
+	_refresh_enabled()
+
+
+## For a lesson: every card the gold covers rises out of the shut drawer and shows itself. Reduced motion
+## leaves them in it.
 func show_payable() -> void:
-	var shown := 0
+	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _risen.is_out():
+		return
+	var payable: Array[int] = []
 	for i in mini(CARDS, _offer.size()):
 		if int(_offer[i].get("price", 0)) <= _gold:
-			_show_off(i, shown * show_stagger, true)
-			shown += 1
+			payable.append(i)
+	if not payable.is_empty():
+		_want_rise = false
+		_rose = true
+		_rise(payable, true)
 
 
-## Where the cards that rise are now, on the screen; their spin does not narrow it.
+## Where the risen cards are now, on the screen; their turning does not narrow them.
 func risen_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	for card: Control in _showing_off.values():
-		if is_instance_valid(card):
-			var box := CARD_SIZE * card.scale.y
-			rects.append(get_global_transform() * Rect2(card.position + CARD_SIZE * 0.5 - box * 0.5, box))
-	return rects
+	return _risen.rects()
+
+
+## The risen cards can be bought from, or are about to: the cursor must be free, and nothing may cut in.
+func is_quick_buying() -> bool:
+	return _risen.is_standing() and not _risen.is_guided()
 
 
 ## The held skills to choose from while a card needs the place of one.
@@ -390,40 +399,17 @@ func refresh() -> void:
 	_refresh_enabled()
 
 
-## A slanted light band that sweeps across the card once it stops turning.
-func _shine_band(card: Control) -> Control:
-	var clip := Control.new()
-	clip.clip_contents = true
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.size = CARD_SIZE
-	card.add_child(clip)
-	var band := ColorRect.new()
-	band.color = show_shine_band
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.size = Vector2(70, CARD_SIZE.y * 1.6)
-	band.position = Vector2(-160, -CARD_SIZE.y * 0.3)
-	band.rotation = deg_to_rad(18)
-	clip.add_child(band)
-	return band
-
-
-## Takes the shown-off cards away at once, as when the drawer opens or the run ends.
-func _stop_show_off() -> void:
-	for card: Control in _showing_off.values():
-		if is_instance_valid(card):
-			card.queue_free()
-	_showing_off.clear()
-
-
 func gold_held() -> int:
 	return _gold
 
 
 ## Opening the drawer shows the real cards, so a card rising out of it goes away.
 func _toggle(value: bool) -> void:
-	if value:
-		_stop_show_off()
 	super(value)
+	if opened:
+		_risen.clear()
+		_rose = _rose or _want_rise
+		_want_rise = false
 
 
 ## A card can be pressed while the game runs, nothing flies and the gold covers its price. The tab
@@ -439,6 +425,7 @@ func _refresh_enabled() -> void:
 		all_affordable = all_affordable and price <= _gold
 		_cards[i].disabled = _paused or _picking >= 0 or price > _gold or (only != &"" and _offer[i].get("id") != only) \
 				or BeginnerRun.refuses_card(get_tree(), _offer[i])
+		_risen.set_price(i, price, price <= _gold, _cards[i].disabled)
 	available = any_affordable
 	all_available = all_affordable
 	tab.queue_redraw()
@@ -478,12 +465,17 @@ func _send_pick(i: int) -> void:
 	_check_answered.call_deferred(i)
 
 
+func _unpick(i: int) -> void:
+	if i >= 0 and i < _offer.size():
+		_cards[i].show_card(_offer[i])
+		_risen.show_card(i, _offer[i])
+
+
 func _check_answered(i: int) -> void:
 	if _picking != i or _flying:
 		return
 	_picking = -1
-	if i < _offer.size():
-		_cards[i].show_card(_offer[i])
+	_unpick(i)
 	_refresh_prices()
 	_refresh_enabled()
 
@@ -510,6 +502,8 @@ func _open_swap(i: int) -> void:
 	# The catcher fills the viewport, so the drawer's place on screen is read in viewport pixels.
 	var view := get_viewport_rect().size
 	var top := tray.get_global_rect().position.y
+	for rect in risen_rects():
+		top = rect.position.y
 	_swap_row.position = Vector2(view.x * 0.5 - width * 0.5, top - swap_lift - swap_icon_size.y)
 	_swap_layer.visible = true
 	_swap_layer.move_to_front()
@@ -575,8 +569,7 @@ func _on_swap_layer_input(event: InputEvent) -> void:
 func _cancel_swap() -> void:
 	var i := _swap_index
 	_close_swap()
-	if i >= 0 and i < _offer.size():
-		_cards[i].show_card(_offer[i])
+	_unpick(i)
 	_refresh_prices()
 	_refresh_enabled()
 
@@ -613,16 +606,19 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 ## The picked card shrinks into its target and the target flashes.
 func _fly_away(i: int, card: Dictionary) -> void:
 	_flying = true
-	var holder := _holders[i]
+	# A risen card flies from where it stands, one of the drawer from its place in it.
+	var risen := _risen.take(i)
+	var holder := risen if risen != null else _holders[i]
 	var target := _target_of(card)
 	holder.z_index = 2
-	holder.pivot_offset = CARD_SIZE * 0.5
-	holder.position -= holder.pivot_offset * 0.2
+	var middle := CARD_SIZE * 0.5
+	holder.position -= (middle - holder.pivot_offset) * (1.0 - holder.scale.x)
+	holder.pivot_offset = middle
 	var tween := _tween_for(holder, &"move")
 	tween.set_parallel()
 	if target != null and target.is_visible_in_tree():
 		var centre := target.get_global_rect().get_center()
-		var to := tray.get_global_transform().affine_inverse() * centre - holder.pivot_offset
+		var to := (holder.get_parent() as Control).get_global_transform().affine_inverse() * centre - holder.pivot_offset
 		tween.tween_property(holder, "position", to, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(holder, "scale", Vector2.ONE * 0.18, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time * 0.4).set_delay(fly_time * 0.6)
@@ -630,6 +626,8 @@ func _fly_away(i: int, card: Dictionary) -> void:
 	else:
 		tween.tween_property(holder, "position:y", holder.position.y - 80.0, fly_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time)
+	if risen != null:
+		tween.chain().tween_callback(risen.queue_free)
 	tween.chain().tween_callback(_finish_pick)
 
 
@@ -676,7 +674,9 @@ func _tween_for(holder: Control, channel: StringName) -> Tween:
 
 
 func _reset() -> void:
-	_stop_show_off()
+	_risen.clear()
+	_want_rise = false
+	_rest_left = 0.0
 	for tween: Tween in _tweens.values():
 		if tween != null and tween.is_valid():
 			tween.kill()

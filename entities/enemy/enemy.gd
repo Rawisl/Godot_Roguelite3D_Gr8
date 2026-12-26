@@ -13,6 +13,8 @@ const PATH_UPDATE_INTERVAL: float = 0.3
 ## A stun longer than this shows stars over the unit's head, this many metres above it.
 const STUN_HALO_MIN: float = 0.5
 const STUN_HALO_GAP: float = 1.0
+## Game seconds of stun a unit still has when it comes down from a throw.
+const FLIGHT_STUN_LEFT: float = 0.25
 const KNOCKBACK_IMPULSE_SCALE: float = 10.0  # Scales knockback force into instantaneous velocity
 ## Speed lost per second while staggered.
 const KNOCKBACK_DECAY: float = 10.0
@@ -78,6 +80,9 @@ const SINK_TIME: float = 0.4
 const BOSS_GONE_WITH := &"BOSS_DOWN"
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
+## Allies on the field: seconds a unit keeps the foe it took, and metres that one counts as nearer than another.
+const FOE_KEEP_TIME := 0.3
+const FOE_KEEP_MARGIN := 1.5
 
 ## Debug observer, empty in the game: a tool such as the skill lab sets it to see each melee strike
 ## as it lands, called with (unit, origin, forward, reach, arc_deg, target_point). reach is measured
@@ -126,6 +131,17 @@ var slow_timer: float:
 ## Wound (the Trong thuong card): share of extra damage taken and game seconds left.
 var wound_pct: float = 0.0
 var wound_timer: float = 0.0
+## Extra damage taken from the commander only (Ten Chi Diem card), and the time left of it.
+var mark_pct: float = 0.0
+var mark_timer: float = 0.0
+## Zaps of the Loi Tien card on this unit, and the game seconds they last without a new one.
+var shock_stacks: int = 0
+var shock_timer: float = 0.0
+## Share of its own damage the unit loses (the Dan Khoi cloud), and the game seconds left.
+var weaken_pct: float = 0.0
+var weaken_timer: float = 0.0
+## Healing cuts by source: {"pct", "left" (game seconds)}. Only the strongest counts.
+var _heal_cuts: Dictionary[StringName, Dictionary] = {}
 ## Game seconds a ward still keeps every effect off this unit (a Ward Bearer near it renews it): no slow,
 ## burn, wound, stun, freeze, pull, push or taunt. Damage lands as usual.
 var effect_ward_left: float = 0.0
@@ -135,10 +151,16 @@ var burn_timer: float = 0.0
 var burn_dealt_mult: float = 1.0
 var burn_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var burn_source: Node = null
+## A tower's fire has no damage type, like its shots.
+var burn_typeless: bool = false
+## Laser fires on this enemy, see apply_laser_fire.
+var _laser_fires: Dictionary = {}
 var _burn_clock: float = 0.0
 ## Skill the fire comes from, for the run statistics.
 var _burn_cause: StringName = &""
 var _burn_from_commander: bool = false
+## A skill set the burn, not the sword in hand.
+var _burn_from_skill: bool = false
 var is_dead: bool = false
 
 var spawn_wave: int = 1
@@ -262,6 +284,8 @@ var _nudge_timer: float = 0.0
 ## True while the slide is a skill's pull: the unit does not walk on its own meanwhile (its walk
 ## clip still plays), so only the pull moves it.
 var _pulled: bool = false
+## The unit is thrown up, null while it stands on the ground.
+var _aloft: EnemyFlight
 var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
@@ -284,6 +308,14 @@ var in_hazard_room: bool = false
 ## A unit of the survival challenge: it goes for the commander only, whatever stands nearer, and pays
 ## no reward (the spawner sets reward_scale to zero).
 var chase_commander_only: bool = false
+## True while this unit fights for the commander (HeroAlly): its foes are the wild units, it pays nothing, no wave
+## counts it and no tower minds it. Set before the unit enters the tree, or by HeroAlly on one that is already there.
+var is_ally: bool = false
+## The units that fight for the commander now; a wild unit goes for the nearest of them or the commander.
+static var allies: Array[Enemy] = []
+## The foe this unit took last (get_valid_commander) and the time until which it keeps it.
+var _foe: Node3D = null
+var _foe_until: float = 0.0
 ## Survival challenge: above 0 the unit runs for the point the commander is about to reach (its time to
 ## get there times this) instead of the commander's back; 0 is a plain chaser.
 var intercept_bias: float = 0.0
@@ -299,6 +331,8 @@ var _run_dir: Vector3 = Vector3.ZERO
 var _restart_avoidance: bool = false
 ## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
+## The blow that took its last HP; null for a death without one.
+var _last_blow: DamageInfo
 var _charge_impacts: Dictionary[int, bool] = {}
 var _charge_hit_ready_at: float = 0.0
 var _charge_detour_until: float = -INF
@@ -382,6 +416,9 @@ var blast_pending: bool = false
 var _blast_telegraph_pos: Vector3 = Vector3.ZERO
 ## Sent when the blast of this unit has dealt its damage.
 signal blast_done
+## True from the first blow of this unit that lands, on the commander or on a structure. A stealth unit is in the
+## open from then on.
+var has_struck: bool = false
 ## The one-hit ward came on or was used up, for whatever draws it.
 signal ward_changed(on: bool)
 ## True while the next hit is taken whole by a ward (grant_ward).
@@ -398,7 +435,7 @@ var hit_by_commander: bool:
 			health.hit_by_commander = v
  
 func _ready() -> void:
-	add_to_group(&"enemy")
+	add_to_group(BattleSide.ALLY_GROUP if is_ally else &"enemy")
 	_markers = UnitMarkers.new()
 	_markers.name = "UnitMarkers"
 	_markers.setup(self)
@@ -406,8 +443,9 @@ func _ready() -> void:
 	_collect_hurt_shapes()
 	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
 	MeshMerger.merge_under(self)
-	# On a dark map the darkness rule hides the unit outside the lights.
-	get_tree().call_group(&"darkness", &"watch", self)
+	# On a dark map the darkness rule hides the unit outside the lights, but never one of the commander's side.
+	if not is_ally:
+		get_tree().call_group(&"darkness", &"watch", self)
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -430,12 +468,12 @@ func _ready() -> void:
 	health.max_hp = target_hp
 	health.hp = target_hp
 	health.damaged.connect(_on_health_damaged)
-	health.died.connect(_on_died)
+	health.died.connect(_on_health_gone)
  
 	if scaled_damage == 0 and data != null:
 		scaled_damage = data.get_scaled_damage(wave_dmg_mult)
 	# A unit of the survival challenge walks to the commander; there is no rush along the lane to the Fortress.
-	rush_active = (data.is_charger or data.spawn_rush_speed_mult > 1.0) and not chase_commander_only
+	rush_active = (data.is_charger or data.spawn_rush_speed_mult > 1.0) and not chase_commander_only and not is_ally
 
 	nav.radius = data.agent_radius if (data != null and "agent_radius" in data) else 0.5
 	nav.path_desired_distance = 1.0
@@ -650,9 +688,9 @@ func is_hidden_from_towers() -> bool:
 	return besieging or is_in_stealth()
 
 
-## True for a stealth unit, except within stealth_reveal_radius of the commander.
+## True for a stealth unit until its first blow lands, except within stealth_reveal_radius of the commander.
 func is_in_stealth() -> bool:
-	if data == null or not data.is_stealth:
+	if data == null or not data.is_stealth or has_struck:
 		return false
 	if data.stealth_reveal_radius <= 0.0 or not is_inside_tree():
 		return true
@@ -732,6 +770,7 @@ func _start_revive() -> void:
 	# A slide still running (the sword nudge of the killing hit) must not resume after standing up.
 	_nudge_timer = 0.0
 	_pulled = false
+	_end_aloft()
 	_play_death_pose()
 	_set_model_flag(&"set_reviving", true)
 
@@ -921,6 +960,36 @@ func flat_hit_distance_sq(from: Vector3) -> float:
 	return best
 
 
+## No point of the hurt box is further than this from the unit's position, on the flat. For a unit with no
+## enabled hurt shape 0, since flat_hit_distance_sq measures to its position then.
+func flat_hit_reach() -> float:
+	var reach := 0.0
+	for shape_node in _hurt_shapes:
+		var shape := shape_node.shape
+		if shape_node.disabled or shape == null:
+			continue
+		var xform := shape_node.global_transform
+		var half := Vector3.ZERO
+		var round_part := 0.0
+		if shape is BoxShape3D:
+			half = (shape as BoxShape3D).size * 0.5
+		elif shape is SphereShape3D:
+			round_part = (shape as SphereShape3D).radius
+		elif shape is CapsuleShape3D:
+			round_part = (shape as CapsuleShape3D).radius
+			half.y = maxf(0.0, (shape as CapsuleShape3D).height * 0.5 - round_part)
+		elif shape is CylinderShape3D:
+			round_part = (shape as CylinderShape3D).radius
+			half.y = (shape as CylinderShape3D).height * 0.5
+		var b := xform.basis
+		var out := Vector2(xform.origin.x - global_position.x, xform.origin.z - global_position.z).length() \
+				+ half.x * Vector2(b.x.x, b.x.z).length() + half.y * Vector2(b.y.x, b.y.z).length() \
+				+ half.z * Vector2(b.z.x, b.z.z).length() \
+				+ round_part * maxf(b.x.length(), maxf(b.y.length(), b.z.length()))
+		reach = maxf(reach, out)
+	return reach
+
+
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
 func skill_size_mult() -> float:
 	return 1.0
@@ -947,7 +1016,7 @@ func _light_fuse() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_blast_telegraph_pos = global_position
-	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
+	send_area_warning(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
 	_set_model_flag(&"set_fuse", true)
 
 
@@ -995,7 +1064,13 @@ func detonate() -> Array[Node3D]:
 	var explosion_pos := _get_explosion_position()
 	var amount := get_explode_damage()
 	var targets: Array[Node3D] = []
-	for grp in [&"commander", &"tower", &"fortress"]:
+	for foe in BattleSide.foes(tree, is_ally):
+		if _get_distance_to_target(foe, center) <= radius:
+			targets.append(foe)
+	var buildings: Array[StringName] = []
+	if not is_ally:
+		buildings = [&"tower", &"fortress"]
+	for grp in buildings:
 		for node in tree.get_nodes_in_group(grp):
 			var n3d := node as Node3D
 			if n3d == null or not is_instance_valid(n3d) or targets.has(n3d):
@@ -1009,7 +1084,7 @@ func detonate() -> Array[Node3D]:
 		dir.y = 0.0
 		var hit_dir := dir.normalized() if dir.length_squared() > 0.001 else Vector3.ZERO
 		# Only the commander is pushed by the blast (explode_knockback of the Bomber and the Captain).
-		var kb: float = data.explode_knockback if tgt.is_in_group(&"commander") else 0.0
+		var kb: float = data.explode_knockback if _is_hero(tgt) else 0.0
 		var blast := DamageInfo.new(amount, Enums.DamageType.PHYSICAL, self, kb, hit_dir)
 		blast.is_area = true
 		tgt.take_damage(blast)
@@ -1038,7 +1113,7 @@ func _self_destruct() -> void:
 	remove_from_group(&"enemy")
 	collision_layer = 0
 	collision_mask = 0
-	if data != null and not in_hazard_room:
+	if data != null and not in_hazard_room and not is_ally:
 		_emit_died_without_reward()
 	var old_state := current_state
 	current_state = Enums.EnemyState.DEAD
@@ -1051,7 +1126,7 @@ func _self_destruct() -> void:
 func _schedule_death_blast() -> void:
 	blast_pending = true
 	_blast_telegraph_pos = global_position
-	EventBus.telegraph_started.emit(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
+	send_area_warning(&"explode", _blast_telegraph_pos, get_explode_radius(), data.explode_windup)
 	_set_model_flag(&"set_fuse", true)
 	var tree := get_tree() if is_inside_tree() else null
 	if tree == null or data.explode_windup <= 0.0:
@@ -1076,11 +1151,11 @@ func _set_model_flag(method: StringName, on: bool) -> void:
 
 
 func can_be_recycled() -> bool:
-	return not in_hazard_room
+	return not in_hazard_room and not is_ally
 
 
 func can_be_culled() -> bool:
-	return not in_hazard_room
+	return not in_hazard_room and not is_ally
 
 
 ## Bosses keep their own stuck handling, are never sent back or removed and never go into FRENZY.
@@ -1187,7 +1262,7 @@ func recycle() -> bool:
 ## Queueing, attacking, staggering, spawning and being blocked by the commander never count.
 func _update_stuck_ladder(delta: float) -> void:
 	# The room is an open arena with only the commander to reach; the ladder is for the lane.
-	if is_dead or is_boss() or in_hazard_room:
+	if is_dead or is_boss() or in_hazard_room or is_ally:
 		return
 	_stuck_clock += delta
 	if _stuck_clock < STUCK_CHECK_INTERVAL:
@@ -1579,6 +1654,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		Enums.EnemyState.DEAD:
 			set_physics_process(false)
 			velocity = Vector3.ZERO
+			_end_aloft()
 			_hide_stun_halo()
 			if frozen_timer > 0.0:
 				frozen_timer = 0.0
@@ -1744,6 +1820,10 @@ func _check_charge_contacts() -> void:
 		var commander := result.get("collider") as Node3D
 		if commander != null and commander.is_in_group(&"commander"):
 			_hit_charge_commander(commander)
+	# An ally's body lies on no layer of its own: it is run over when it stands in the way.
+	for ally in allies:
+		if is_instance_valid(ally) and not ally.is_dead and _get_distance_to_target(ally, global_position) <= data.agent_radius + 0.3:
+			_hit_charge_commander(ally)
 
 
 func _hit_charge_tower(tower: Tower) -> void:
@@ -1798,7 +1878,16 @@ func _shake_off_effects() -> void:
 	_slows.clear()
 	wound_timer = 0.0
 	wound_pct = 0.0
+	mark_timer = 0.0
+	mark_pct = 0.0
+	shock_timer = 0.0
+	shock_stacks = 0
+	weaken_timer = 0.0
+	weaken_pct = 0.0
+	_heal_cuts.clear()
+	_refresh_heal_cut()
 	burn_timer = 0.0
+	_laser_fires.clear()
 	stagger_timer = 0.0
 	_nudge_timer = 0.0
 	_pulled = false
@@ -1822,11 +1911,21 @@ func apply_slow(pct: float, duration: float, damage_type: int = -1, source: Stri
 	return true
 
 
+## Whether one of these sources slows it now.
+func is_slowed_by(sources: Array[StringName]) -> bool:
+	return sources.any(func(source: StringName) -> bool: return _slows.has(source))
+
+
 ## 1.0 while not slowed, otherwise the share of speed that is left. Sources combine as
 ## x * (1 + y) * (1 + z) ...: x is the smallest slow among the active sources and y, z the others
 ## (frost sword 20% and the Bang gia card 30% give 0.2 * 1.3 = 26%). Never above 95%.
 func get_slow_factor() -> float:
 	return 1.0 - slow_total(_slows)
+
+
+## True while the slow of this source is on the unit.
+func has_slow(source: StringName) -> bool:
+	return _slows.has(source)
 
 
 static func slow_total(slows: Dictionary) -> float:
@@ -1852,24 +1951,91 @@ func apply_wound(pct: float, duration: float) -> bool:
 	return true
 
 
+## Marks the unit for the commander: each call adds step to the extra damage it takes from them, up to
+## cap, and starts the time over.
+func apply_commander_mark(step: float, cap: float, duration: float) -> bool:
+	if is_dead or is_effect_warded() or step <= 0.0 or duration <= 0.0:
+		return false
+	mark_pct = minf(mark_pct + step, cap)
+	mark_timer = duration
+	return true
+
+
+## The unit deals pct less damage for duration game seconds. A new one only refreshes it, it never adds up.
+func apply_weaken(pct: float, duration: float) -> bool:
+	if is_dead or spawn_grace or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	weaken_pct = minf(pct, 1.0)
+	weaken_timer = duration
+	return true
+
+
+## Multiplies what this unit's hits deal to the commander, the towers and the Fortress. Read when the hit
+## lands, by whoever takes it.
+func get_weaken_mult() -> float:
+	return 1.0 - weaken_pct
+
+
+## The unit gets pct less from every heal for duration game seconds. Sources never add up: the strongest
+## one counts, and a weaker one takes over when it ends first. Bosses heal by their own rules and are left out.
+func apply_heal_cut(pct: float, duration: float, source: StringName) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
+		return false
+	_heal_cuts[source] = {"pct": minf(pct, 1.0), "left": duration}
+	_refresh_heal_cut()
+	return true
+
+
+func _refresh_heal_cut() -> void:
+	var cut := 0.0
+	for entry: Dictionary in _heal_cuts.values():
+		cut = maxf(cut, entry["pct"])
+	health.heal_taken_mult = 1.0 - cut
+
+
+## One more zap on the unit, which starts their time over; at limit zaps it is stunned and they start
+## from nothing. None is added while the unit cannot be stunned (a boss, or just after a stun). Returns
+## whether this one stunned it.
+func add_shock(limit: int, duration: float, stun: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() \
+			or stun_immunity_timer > 0.0 or limit <= 0 or duration <= 0.0:
+		return false
+	shock_stacks = mini(shock_stacks + 1, limit)
+	shock_timer = duration
+	# Refused in the middle of a charge or a leap: the zaps stay for the next one.
+	if shock_stacks < limit or not apply_stun(stun):
+		return false
+	shock_stacks = 0
+	shock_timer = 0.0
+	return true
+
+
 ## Sets the unit on fire: raw_total damage spread evenly over duration game seconds, one tick per
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
-## damage. Refused under the same rules as apply_slow. cause names the ticks for the run statistics.
+## damage. Refused under the same rules as apply_slow. from_skill is the fire of a skill, which is no hit of the
+## sword. typeless is a tower's fire, which no resisted type reduces; a weaker fire of another kind does not put it out.
+## cause names the ticks for the run statistics.
 func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0,
-		cause: StringName = &"") -> bool:
+		from_skill := false, typeless := false, cause: StringName = &"") -> bool:
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
-	if has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
+	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
+	if resist <= 0.0:
+		return false
+	if burn_timer > 0.0 and burn_typeless and not typeless \
+			and burn_per_tick * burn_dealt_mult > raw_total / duration * dealt_mult + 0.001:
 		return false
 	if burn_timer <= 0.0:
 		_burn_clock = 0.0
 	burn_per_tick = raw_total / duration
 	burn_timer = duration
 	burn_damage_type = damage_type
+	burn_typeless = typeless
 	burn_dealt_mult = dealt_mult
 	_burn_cause = cause
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
+	_burn_from_skill = from_skill
 	return true
 
 
@@ -1878,6 +2044,41 @@ func stop_burn_of(causes: Array[StringName]) -> void:
 	if burn_timer > 0.0 and _burn_cause in causes:
 		burn_timer = 0.0
 		_burn_clock = 0.0
+
+
+## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (cannon_id ->
+## {per_second, left}). The strongest fire counts whole, every other one the fire_share of the
+## card. False when a stronger fire of another kind (the commander's sword, a skill) burns on.
+## tower is null once that cannon fell, its id still names its fire.
+func apply_laser_fire(per_second: float, duration: float, cannon_id: int, tower: Node = null) -> bool:
+	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or per_second <= 0.0:
+		return false
+	_laser_fires[cannon_id] = {"per_second": per_second, "left": duration}
+	var total := _laser_fire_total()
+	if burn_timer > 0.0 and not burn_typeless and burn_per_tick * burn_dealt_mult > total + 0.001:
+		return false
+	return apply_burn(total * duration, duration, Enums.DamageType.PHYSICAL, tower, 1.0, false, true)
+
+
+func _laser_fire_total() -> float:
+	var strongest := 0.0
+	var sum := 0.0
+	for fire: Dictionary in _laser_fires.values():
+		sum += float(fire["per_second"])
+		strongest = maxf(strongest, float(fire["per_second"]))
+	return strongest + (sum - strongest) * TowerCards.laser_now(get_tree(), &"fire_share")
+
+
+## Drops the fires that ran out, so the burn weakens when a cannon stops feeding it.
+func _tick_laser_fires(delta: float) -> void:
+	var gone := false
+	for id: int in _laser_fires.keys():
+		_laser_fires[id]["left"] = float(_laser_fires[id]["left"]) - delta
+		if float(_laser_fires[id]["left"]) <= BURN_EPSILON:
+			_laser_fires.erase(id)
+			gone = true
+	if gone and burn_typeless and not _laser_fires.is_empty():
+		burn_per_tick = _laser_fire_total()
 
 
 ## Runs the slow and burn clocks. Called from _update_timers and from states that skip it.
@@ -1893,6 +2094,24 @@ func _tick_status(delta: float) -> void:
 		wound_timer = maxf(0.0, wound_timer - delta)
 		if wound_timer == 0.0:
 			wound_pct = 0.0
+	if mark_timer > 0.0:
+		mark_timer = maxf(0.0, mark_timer - delta)
+		if mark_timer == 0.0:
+			mark_pct = 0.0
+	if shock_timer > 0.0:
+		shock_timer = maxf(0.0, shock_timer - delta)
+		if shock_timer == 0.0:
+			shock_stacks = 0
+	if weaken_timer > 0.0:
+		weaken_timer = maxf(0.0, weaken_timer - delta)
+		if weaken_timer == 0.0:
+			weaken_pct = 0.0
+	if not _heal_cuts.is_empty():
+		for source: StringName in _heal_cuts.keys():
+			_heal_cuts[source]["left"] -= delta
+			if _heal_cuts[source]["left"] <= 0.0:
+				_heal_cuts.erase(source)
+		_refresh_heal_cut()
 	if burn_timer > 0.0:
 		var step := minf(delta, burn_timer)
 		burn_timer -= step
@@ -1903,14 +2122,18 @@ func _tick_status(delta: float) -> void:
 		if burn_timer <= BURN_EPSILON:
 			burn_timer = 0.0
 			_burn_clock = 0.0
+	if not _laser_fires.is_empty():
+		_tick_laser_fires(delta)
 
 
 func _burn_tick() -> void:
 	var source: Node = burn_source if is_instance_valid(burn_source) else null
 	var info := DamageInfo.outgoing(burn_per_tick, burn_dealt_mult, burn_damage_type, source, 0.0, Vector3.ZERO, true)
+	info.typeless = burn_typeless
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
 	info.cause = _burn_cause
+	info.is_skill = _burn_from_skill
 	take_damage(info)
 
 
@@ -1929,6 +2152,7 @@ func _update_timers(delta: float) -> void:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
 	if stun_immunity_timer > 0.0:
 		stun_immunity_timer = maxf(0.0, stun_immunity_timer - delta)
+	_tick_aloft(delta)
 	_tick_freeze(delta)
 	_tick_stun_halo(delta)
 	_tick_poise(delta)
@@ -2273,11 +2497,23 @@ func _send_swing_telegraph(windup: float) -> void:
 		return
 	if is_boss():
 		return
-	_swing_marked = true
+	_swing_marked = not is_ally
 	_swing_mark_pos = global_position
 	_swing_mark_step = Vector3.ZERO
-	EventBus.melee_telegraph_started.emit(SWING_MARK, _swing_mark_pos, _facing(),
-			_melee_reach(), data.attack_arc_deg, 0.0, windup)
+	send_swing_warning(SWING_MARK, _swing_mark_pos, _facing(), _melee_reach(), data.attack_arc_deg, 0.0, windup)
+
+
+## The red ground of a blow about to land round a point. An ally's cannot hurt the player, so it shows none.
+func send_area_warning(kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
+	if not is_ally:
+		EventBus.telegraph_started.emit(kind, at, radius, seconds)
+
+
+## The red cone (arc_deg above 0) or strip (width above 0) of a blow about to land along forward.
+func send_swing_warning(kind: StringName, origin: Vector3, forward: Vector3, reach: float, arc_deg: float,
+		width: float, seconds: float) -> void:
+	if not is_ally:
+		EventBus.melee_telegraph_started.emit(kind, origin, forward, reach, arc_deg, width, seconds)
 
 
 ## Keeps the cone true to the swing: a sword hit or a skill slides the unit without stopping its
@@ -2298,9 +2534,10 @@ func _cancel_swing_mark() -> void:
 	EventBus.telegraph_cancelled.emit(SWING_MARK, _swing_mark_pos)
 
 
+## True for whom this unit fights on foot: the commander and its allies, or for an ally every wild unit.
 ## t is left without a type on purpose: a freed target may not be passed as a Node3D, and is nobody's hero.
 func _is_hero(t: Variant) -> bool:
-	return is_instance_valid(t) and (t as Node).is_in_group(&"commander")
+	return BattleSide.is_foe(t, is_ally)
 
 
 ## The hero, or the decoy that taunted this unit: the targets that a crowd closes in on within max_aggro_melee places
@@ -2368,9 +2605,10 @@ func _execute_melee_strike() -> void:
 		var dmg_type := data.damage_type if data else Enums.DamageType.PHYSICAL
 		var hit_dir := diff.normalized() if diff.length_squared() > 0.001 else Vector3.FORWARD
 		var kb_force: float = data.knockback_force if data != null else 0.0
-		if _is_charger() and current_target.is_in_group(&"commander"):
+		if _is_charger() and at_hero:
 			kb_force = 0.0
 		var info := DamageInfo.new(dmg, dmg_type, self, kb_force, hit_dir)
+		has_struck = true
 		current_target.take_damage(info)
 		if not at_hero:
 			_sound_attack(&"enemy_siege")
@@ -2406,7 +2644,7 @@ func _update_navigation_movement(_delta: float) -> void:
 		target_dest = _pursuit_point(current_target)
 	elif has_target_position:
 		target_dest = current_target_position
-	elif in_hazard_room:
+	elif in_hazard_room or is_ally:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
@@ -2507,6 +2745,9 @@ func _is_target_valid(t: Node3D) -> bool:
 		return true
 	if _is_skipped_full_target(t):
 		return false
+
+	if is_ally or t.is_in_group(BattleSide.ALLY_GROUP):
+		return _is_unit_valid(t as Enemy)
  
 	if t.is_in_group(&"commander"):
 		if t.has_method(&"is_in_hazard_room") and bool(t.call(&"is_in_hazard_room")) != in_hazard_room:
@@ -2552,11 +2793,56 @@ func _is_target_valid(t: Node3D) -> bool:
  
 	return false
  
+## A unit of the other side that can be fought now: an ally for a wild unit, a wild one for an ally.
+func _is_unit_valid(unit: Enemy) -> bool:
+	return unit != null and unit != self and unit.is_ally != is_ally and not unit.is_dead and not unit.spawn_grace \
+			and not unit.is_reviving and unit.in_hazard_room == in_hazard_room and unit.can_be_targeted()
+
+
+## Whom this unit fights the way units fight the commander: the commander, or one of its allies when that one is
+## nearer. An ally goes for the nearest wild unit. Null when there is nobody.
 func _get_valid_commander() -> Node3D:
+	if not is_ally and allies.is_empty():
+		return _get_valid_hero()
+	if is_instance_valid(_foe) and life_timer < _foe_until and _is_target_valid(_foe):
+		return _foe
+	_foe = _nearest_foe()
+	_foe_until = life_timer + FOE_KEEP_TIME
+	return _foe
+
+
+## The commander itself, null while it cannot be fought.
+func _get_valid_hero() -> Node3D:
 	var cmd := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if cmd != null and _is_target_valid(cmd):
 		return cmd
 	return null
+
+
+## The nearest one of the other side. The one it already goes for counts as FOE_KEEP_MARGIN nearer, so a unit
+## between two of them does not turn to and fro.
+func _nearest_foe() -> Node3D:
+	var pool: Array[Node3D] = []
+	if is_ally:
+		_update_node_cache()
+		for node in _cached_enemies:
+			if is_instance_valid(node):
+				pool.append(node as Node3D)
+	else:
+		pool.append(_get_valid_hero())
+		pool.append_array(allies)
+	var best: Node3D = null
+	var best_distance := INF
+	for foe in pool:
+		if not is_instance_valid(foe) or not _is_target_valid(foe):
+			continue
+		var distance := _flat_distance_to(foe)
+		if foe == current_target:
+			distance -= FOE_KEEP_MARGIN
+		if distance < best_distance:
+			best_distance = distance
+			best = foe
+	return best
  
 ## Ends the hold the commander, or a decoy of it, has on this unit.
 func _clear_taunt_flags() -> void:
@@ -2569,7 +2855,7 @@ func _clear_taunt_flags() -> void:
 ## A decoy that is gone ends the taunt (null).
 func _taunt_target() -> Node3D:
 	if not taunted_by_decoy:
-		return _get_valid_commander()
+		return _get_valid_hero()
 	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion():
 		return taunt_anchor
 	taunt_anchor = null
@@ -2644,7 +2930,7 @@ func _find_closest_valid_tower_any() -> Node3D:
 	return closest
  
 func _find_best_target() -> void:
-	if in_hazard_room or chase_commander_only or _is_charger():
+	if in_hazard_room or chase_commander_only or is_ally or _is_charger():
 		_find_default_target()
 		return
 	if current_state == Enums.EnemyState.FRENZY:
@@ -2747,7 +3033,7 @@ func _find_best_target() -> void:
 	_find_default_target()
  
 func _find_default_target() -> void:
-	if in_hazard_room or chase_commander_only:
+	if in_hazard_room or chase_commander_only or is_ally:
 		# The room has no tower or Fortress: the commander is the only target.
 		var cmd := _get_valid_commander()
 		# With nobody to fight it stands where it is.
@@ -2959,8 +3245,8 @@ func _get_active_melee_attackers_count(cmd: Node3D) -> int:
 ## At most max_aggro_melee regular melee units close in on the hero. True when this unit may: it
 ## already holds a place, takes a free one, or needs none (ranged, flying, FRENZY, boss).
 func _try_hold_hero_place(cmd: Node3D) -> bool:
-	# The survival challenge has no limit on the units that attack the commander.
-	if chase_commander_only:
+	# The survival challenge has no limit on the units that attack the commander, nor have allies on theirs.
+	if chase_commander_only or is_ally:
 		return true
 	if _holds_hero_place or is_boss() or is_frenzied or data == null or data.is_ranged or data.is_flying:
 		return true
@@ -3149,9 +3435,13 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
  
 	if info == null:
 		return 0
+	# Nothing its own side does hurts an ally.
+	if is_ally and BattleSide.is_hero_side(info.source):
+		return 0
+	_credit_ally_hit(info)
  
 	# Burn ticks are not fresh hits: they neither turn the unit nor keep its chase going.
-	if not info.is_dot and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+	if not is_ally and not info.is_dot and BattleSide.is_hero_side(info.source):
 		_on_hit_by_hero()
 
 	if DamageCalc.resolve(info, self) <= 0:
@@ -3178,6 +3468,12 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	return actual_damage
 
 
+## What an ally hits or kills counts as the commander's.
+func _credit_ally_hit(info: DamageInfo) -> void:
+	if not is_ally and BattleSide.is_ally(info.source):
+		info.hit_by_commander = true
+
+
 func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 	if actual_damage > 0 and not info.is_weapon_effect and is_instance_valid(info.source):
 		if info.source.has_method(&"on_weapon_hit"):
@@ -3188,6 +3484,8 @@ func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 ## dealt info. 1.0 = none.
 func get_taken_mult(info: DamageInfo = null) -> float:
 	var wound := 1.0 + wound_pct if wound_timer > 0.0 else 1.0
+	if mark_timer > 0.0 and info != null and info.is_from_commander():
+		wound *= 1.0 + mark_pct
 	if curse == null:
 		return wound
 	if info != null and info.is_from_commander():
@@ -3238,14 +3536,14 @@ func release_commander_aggro() -> void:
 	taunt_timer = 0.0
 	hero_mode = HeroMode.OPEN
 	hero_chase_left = 0.0
-	if current_target != null and is_instance_valid(current_target) and current_target.is_in_group(&"commander"):
+	if _is_hero(current_target):
 		_retarget_now()
 
 
 ## Regular units on the lane roll for the hero; bosses, Hazard room units, FRENZY units and
 ## units that ignore the hero do not.
 func _uses_hero_rolls() -> bool:
-	if is_boss() or in_hazard_room or is_frenzied or besieging or data == null:
+	if is_boss() or in_hazard_room or is_frenzied or besieging or is_ally or data == null:
 		return false
 	return not data.ignores_hero
 
@@ -3261,7 +3559,7 @@ func _start_hero_chase() -> void:
 	if taunted_by_player:
 		return
 	_find_best_target()
-	if current_target == null or not current_target.is_in_group(&"commander"):
+	if not _is_hero(current_target):
 		return
 	match current_state:
 		Enums.EnemyState.ADVANCE, Enums.EnemyState.SPAWN:
@@ -3282,8 +3580,7 @@ func _start_hero_chase() -> void:
 func _end_hero_chase() -> void:
 	hero_mode = HeroMode.LOCKED if _hero_in_range else HeroMode.OPEN
 	hero_chase_left = 0.0
-	if not taunted_by_player and current_target != null and is_instance_valid(current_target) \
-			and current_target.is_in_group(&"commander"):
+	if not taunted_by_player and _is_hero(current_target):
 		_retarget_now()
 
 
@@ -3494,6 +3791,25 @@ func apply_stun(duration: float) -> bool:
 	return true
 
 
+## Throws the unit back: a stun (apply_stun, with its cap and cool-down) that also slides it by offset.
+## A unit that ignores knockback is only stunned. Refused when the stun is.
+func apply_stun_push(offset: Vector3, duration: float) -> bool:
+	var stays := _ignores_knockback()
+	if not apply_stun(duration):
+		return false
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	var distance := flat.length()
+	if stays or distance <= 0.01:
+		return true
+	# The slide ends with the settle time of the stagger; a short one stops by itself before that.
+	var time := maxf(0.05, stagger_timer - GameConfig.enemy_poise_settle_time)
+	var speed := distance / time + 0.5 * KNOCKBACK_DECAY * time \
+			if distance > 0.5 * KNOCKBACK_DECAY * time * time else sqrt(2.0 * KNOCKBACK_DECAY * distance)
+	velocity.x = flat.x / distance * speed
+	velocity.z = flat.z / distance * speed
+	return true
+
+
 ## Freezes the unit for duration game seconds: a stun (apply_stun, with its cap and cool-down) with its
 ## animation paused and ice over its meshes. Refused when the stun is.
 func apply_freeze(duration: float) -> bool:
@@ -3502,6 +3818,66 @@ func apply_freeze(duration: float) -> bool:
 	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
 	_set_frozen_look(true)
 	return true
+
+
+## Throws the unit up by height metres and stuns it for stun game seconds, or for as long as it is in the air when that
+## is longer; push is how far it is flung over the ground on the way. One that is up already may be thrown again,
+## else a unit that cannot be stunned yet is not thrown either. One no blow can push is only stunned. Refused where a
+## stun is.
+func apply_launch(height: float, stun: float, push := Vector3.ZERO) -> bool:
+	if is_reviving:
+		return false
+	if is_thrown_up():
+		stun_immunity_timer = 0.0
+	var time := EnemyFlight.time_of(height)
+	if not apply_stun(stun if knockback_immune else maxf(stun, time)):
+		return false
+	if knockback_immune or time <= 0.0:
+		return true
+	if _aloft == null:
+		_aloft = EnemyFlight.new(get_node_or_null(^"Model") as Node3D)
+	_aloft.throw_up(height)
+	push.y = 0.0
+	if not push.is_zero_approx():
+		_start_slide(push, time * 0.9)
+	return true
+
+
+## Keeps a unit that was thrown up at a height for seconds: what holds it (a whirlwind) tells it anew each tick.
+func hold_aloft(height: float, seconds: float) -> void:
+	if is_thrown_up():
+		_aloft.hold(height, seconds)
+
+
+func is_thrown_up() -> bool:
+	return _aloft != null
+
+
+## Metres its model is off the ground after a throw.
+func thrown_height() -> float:
+	return _aloft.height if _aloft != null else 0.0
+
+
+## It cannot do anything before it is down, however long the stun was.
+func _tick_aloft(delta: float) -> void:
+	if _aloft == null:
+		return
+	if not _aloft.tick(delta):
+		_aloft = null
+	elif current_state == Enums.EnemyState.STAGGER:
+		stagger_timer = maxf(stagger_timer, FLIGHT_STUN_LEFT)
+		stun_immunity_timer = maxf(stun_immunity_timer, stagger_timer + GameConfig.enemy_stun_immunity_time)
+		if is_instance_valid(_stun_halo):
+			_stun_halo_left = maxf(_stun_halo_left, stagger_timer)
+	if is_instance_valid(_stun_halo):
+		_stun_halo.position.y = head_height() + STUN_HALO_GAP + thrown_height()
+
+
+## Down at once: it died or lies down to revive.
+func _end_aloft() -> void:
+	if _aloft != null:
+		_aloft.land()
+	_aloft = null
 
 
 ## True while the unit shows the stars of a stun longer than STUN_HALO_MIN.
@@ -3516,14 +3892,11 @@ func _show_stun_halo(seconds: float) -> void:
 	_stun_halo_left = maxf(_stun_halo_left, seconds)
 	if is_instance_valid(_stun_halo):
 		return
-	# Measured once: a stun on a whole crowd would otherwise walk every model in the same frame.
-	if _head_height < 0.0:
-		_head_height = _head_top()
 	_stun_halo = StunStars.new()
 	# The stars are not the body: no hit flash, tint or ice on them.
 	_stun_halo.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(_stun_halo)
-	_stun_halo.position = Vector3.UP * (_head_height + STUN_HALO_GAP)
+	_stun_halo.position = Vector3.UP * (head_height() + STUN_HALO_GAP)
 
 
 func _tick_stun_halo(delta: float) -> void:
@@ -3534,11 +3907,25 @@ func _tick_stun_halo(delta: float) -> void:
 		_hide_stun_halo()
 
 
+## For what shows better than the stars that the unit cannot move (the block of ice round it).
+func cover_stun_stars() -> void:
+	if is_instance_valid(_stun_halo):
+		_stun_halo.hide()
+
+
 func _hide_stun_halo() -> void:
 	_stun_halo_left = 0.0
 	if is_instance_valid(_stun_halo):
 		_stun_halo.queue_free()
 	_stun_halo = null
+
+
+## Metres from the feet to the top of the model. Measured once: a stun on a whole crowd would otherwise walk every
+## model in the same frame.
+func head_height() -> float:
+	if _head_height < 0.0:
+		_head_height = _head_top()
+	return _head_height
 
 
 ## Height of the highest visible mesh above the unit's feet.
@@ -3586,7 +3973,7 @@ func _start_slide(offset: Vector3, duration: float) -> void:
 func _tick_sword_nudge(delta: float) -> void:
 	if _nudge_timer <= 0.0:
 		return
-	if current_state == Enums.EnemyState.STAGGER:
+	if current_state == Enums.EnemyState.STAGGER and not is_thrown_up():
 		_nudge_timer = 0.0
 		_pulled = false
 		return
@@ -3648,8 +4035,137 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	# A unit about to revive is not killed yet.
 	if info == null or info.is_true or _will_revive():
 		return
-	if is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
-		EventBus.commander_enemy_killed.emit(info.source)
+	if not is_ally:
+		_last_blow = info
+		EventBus.enemy_slain.emit(self, info)
+	if not is_ally and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+		EventBus.commander_enemy_killed.emit(info.source, not info.is_skill)
+
+
+## The end of an ally, struck down or out of time (HeroAlly): it falls and is gone, with no kill, no reward, no blast,
+## no rising again and nothing of what a unit of its kind does as it dies.
+func fall_as_ally() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	is_reviving = false
+	if _markers != null:
+		_markers.refresh()
+	_cancel_blast()
+	_cut_moves()
+	remove_from_group(BattleSide.ALLY_GROUP)
+	allies.erase(self)
+	collision_layer = 0
+	collision_mask = 0
+	if _body_shape != null:
+		_body_shape.set_deferred("disabled", true)
+	for hurt_shape in _hurt_shapes:
+		hurt_shape.set_deferred("disabled", true)
+	change_state(Enums.EnemyState.DEAD)
+
+
+## False for what is built like a unit but does not walk and fight: a stake, a cocoon, a crystal.
+func can_change_sides() -> bool:
+	return true
+
+
+## Called by HeroAlly once the unit is one: it wants nothing now but the wild units.
+func join_hero_side() -> void:
+	is_in_spawn_zone = false
+	spawn_grace = false
+	rush_active = false
+	besieging = false
+	breaking_through = false
+	is_frenzied = false
+	# Faster than its kind, or it would never catch one that walks away from it.
+	speed_multiplier = wave_speed_mult * HeroAlly.HASTE
+	lane_path = null
+	_foe = null
+	_holds_hero_place = false
+	_release_melee_slot()
+	if _markers != null:
+		_markers.refresh()
+
+
+## Its HP runs down to hp, without a hit.
+func drain_to(hp: float) -> void:
+	health.restore_state(hp, health.max_hp, 0.0)
+
+
+## The damage of an ally's blows: its base times mult, as the wave's factor is for a wild unit. HP grows far faster than
+## damage over a run, so an ally hits by the wave's HP factor (DemonHost).
+func set_ally_damage(mult: float) -> void:
+	wave_dmg_mult = mult
+	if data != null:
+		scaled_damage = data.get_scaled_damage(mult)
+
+
+## True while target can still be fought; it may be gone already.
+func is_foe_alive(target: Variant) -> bool:
+	return is_instance_valid(target) and target is Node3D and _is_target_valid(target as Node3D)
+
+
+## Looks for somebody to fight right away.
+func pick_foe() -> void:
+	_foe_until = 0.0
+	_find_best_target()
+
+
+func is_in_attack_state() -> bool:
+	return current_state == Enums.EnemyState.ATTACK
+
+
+## The group of the units that fight on this one's side.
+func side_group() -> StringName:
+	return BattleSide.ALLY_GROUP if is_ally else &"enemy"
+
+
+## Ends whatever long move the unit is in the middle of. Override where a kind has such moves.
+func _cut_moves() -> void:
+	pass
+
+
+## The commander's blade turned this unit: it counts as its kill, with the gold, the experience and the wave's
+## count, the frame before it changes sides (HeroAlly.turn).
+func be_counted_as_kill() -> void:
+	killer_source = &"HERO"
+	hit_by_commander = true
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	if commander != null:
+		EventBus.commander_enemy_killed.emit(commander, true)
+	if besieging:
+		_emit_died_without_reward()
+	elif data != null and not in_hazard_room:
+		_grant_kill_rewards()
+
+
+## Drops what the fight has put on the unit so far: slows, burns, wounds, ice, stuns, the poise break, the taunt.
+func shake_off_effects() -> void:
+	_slows.clear()
+	wound_pct = 0.0
+	wound_timer = 0.0
+	burn_timer = 0.0
+	if frozen_timer > 0.0:
+		frozen_timer = 0.0
+		_set_frozen_look(false)
+	_hide_stun_halo()
+	if is_poise_broken():
+		_end_poise_break()
+	_clear_taunt_flags()
+	taunt_timer = 0.0
+	provoked_by_player = false
+	provoked_timer = 0.0
+	hero_mode = HeroMode.OPEN
+	hero_chase_left = 0.0
+	stagger_timer = 0.0
+
+
+## Each kind has a death of its own (_on_died); a unit that fights for the commander just falls.
+func _on_health_gone() -> void:
+	if is_ally:
+		fall_as_ally()
+	else:
+		_on_died()
 
 
 func _on_died() -> void:
@@ -3688,6 +4204,14 @@ func _on_died() -> void:
 		_set_model_flag(&"set_fuse", false)
 
 	change_state(Enums.EnemyState.DEAD)
+	if _flies_off():
+		CorpseFlight.start(self, _last_blow)
+
+
+## True for a unit whose body is thrown by the blow that kills it. Not a boss, which falls in its own way, a thing that never
+## walked, or a Captain, whose blast goes off where it fell.
+func _flies_off() -> bool:
+	return data != null and data.move_speed > 0.0 and not data.explode_on_death and not is_boss() and not is_in_group(&"boss")
 
 
 ## Pays the kill the frame the unit dies: gold with the last-hit share through gold_carry,

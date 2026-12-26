@@ -66,6 +66,10 @@ func own() -> DemonLordData:
 	return numbers if numbers != null else DemonLordData.new()
 
 
+func speaker() -> Node:
+	return voice
+
+
 #region Choice
 func _may_use(m: DemonBossMove, gap: float) -> bool:
 	if not super(m, gap):
@@ -124,6 +128,8 @@ func _start_armor_break_transition() -> void:
 	if phase_broken:
 		return
 	super()
+	if is_burst_due():
+		return
 	_model.strain(_transition_timer)
 	fx.armour_cracks(_transition_timer)
 	feel(&"armour_crack", true, global_position)
@@ -680,6 +686,9 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 
 func _play_death_anim() -> void:
+	if is_ally:
+		super()
+		return
 	voice.fall(get_parent())
 	if _model == null or not is_inside_tree():
 		super()

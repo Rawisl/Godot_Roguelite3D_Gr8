@@ -99,7 +99,7 @@ const REWARD_CONFIG := preload("res://data/config/reward_config.tres")
 const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
 const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
-	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
+	&"magic_share", &"lifesteal", &"turn_chance", &"bolt_damage_pct"]
 var category := ""
 var entry := ""
 var view_index := 0

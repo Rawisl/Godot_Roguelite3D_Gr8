@@ -183,4 +183,5 @@ func _touch(orb: Dictionary) -> void:
 		hit(enemy, value(&"damage"), dir)
 		if is_instance_valid(enemy) and enemy.has_method(&"apply_burn"):
 			var fire := DamageInfo.skill_hit(value(&"burn"), damage_mult, data.damage_type, caster, dir, true)
-			enemy.call(&"apply_burn", fire.raw, value(&"burn_time"), data.damage_type, caster, fire.dealt_mult, data.id)
+			enemy.call(&"apply_burn", fire.raw, value(&"burn_time"), data.damage_type, caster, fire.dealt_mult,
+					true, false, data.id)

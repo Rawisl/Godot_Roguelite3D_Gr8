@@ -288,6 +288,14 @@ func _steers_without_avoidance() -> bool:
 	return move != &"" or super()
 
 
+func _cut_moves() -> void:
+	super()
+	_rest_body()
+	_be_solid()
+	_on_boss_gone()
+	_sound(&"death")
+
+
 func _on_died() -> void:
 	stop_attack_sequence()
 	_rest_body()
@@ -410,27 +418,33 @@ func _flat_distance(to: Vector3) -> float:
 
 func _warn_circle(kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
 	_warnings.append([kind, at])
-	EventBus.telegraph_started.emit(kind, at, radius, seconds)
+	send_area_warning(kind, at, radius, seconds)
 
 
 ## A red sector of arc degrees about forward.
 func _warn_arc(kind: StringName, forward: Vector3, reach: float, arc: float, seconds: float) -> void:
 	_warnings.append([kind, global_position])
-	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, arc, 0.0, seconds)
+	send_swing_warning(kind, global_position, forward, reach, arc, 0.0, seconds)
 
 
 ## A red strip from here along forward.
 func _warn_line(kind: StringName, forward: Vector3, reach: float, width: float, seconds: float) -> void:
 	_warnings.append([kind, global_position])
-	EventBus.melee_telegraph_started.emit(kind, global_position, forward, reach, 0.0, width, seconds)
+	send_swing_warning(kind, global_position, forward, reach, 0.0, width, seconds)
 
 
-## Hits the commander if it stands within radius of centre; a dodge through it is a miss. True when
+## Hits the commander, and any ally of it, that stands within radius of centre; a dodge through it is a miss. True when
 ## it landed. It is thrown away from centre, or along push when one is given.
 func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float,
 		push := Vector3.ZERO) -> bool:
-	var cmd := _get_valid_commander()
-	if cmd == null or not cmd.has_method(&"take_damage"):
+	var landed := false
+	for foe in BattleSide.foes(get_tree(), is_ally):
+		landed = _strike_foe(foe, centre, radius, damage_mult, knockback, push) or landed
+	return landed
+
+
+func _strike_foe(cmd: Node3D, centre: Vector3, radius: float, damage_mult: float, knockback: float, push: Vector3) -> bool:
+	if not _is_target_valid(cmd) or not cmd.has_method(&"take_damage"):
 		return false
 	var away := cmd.global_position - centre
 	away.y = 0.0
@@ -464,14 +478,14 @@ static func _soften(knockback: float) -> float:
 
 ## As _strike_hero, but only within arc degrees of forward.
 func _strike_hero_arc(forward: Vector3, reach: float, arc: float, damage_mult: float, knockback: float) -> bool:
-	var cmd := _get_valid_commander()
-	if cmd == null:
-		return false
-	var to := cmd.global_position - global_position
-	to.y = 0.0
-	if to.length_squared() > 0.01 and rad_to_deg(forward.angle_to(to)) > arc * 0.5:
-		return false
-	return _strike_hero(global_position, reach, damage_mult, knockback)
+	var landed := false
+	for foe in BattleSide.foes(get_tree(), is_ally):
+		var to := foe.global_position - global_position
+		to.y = 0.0
+		if to.length_squared() > 0.01 and rad_to_deg(forward.angle_to(to)) > arc * 0.5:
+			continue
+		landed = _strike_foe(foe, global_position, reach, damage_mult, knockback, Vector3.ZERO) or landed
+	return landed
 
 
 ## The first boss's cues: the cave's have none of their own yet.

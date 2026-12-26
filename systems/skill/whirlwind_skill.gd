@@ -6,7 +6,6 @@ extends RefCounted
 ## wave_damage, on every enemy in the same circle, then a push away by its radius. The VFX takes
 ## SHRINK, SWING_TIME and SPIN_FADE from here and shows the shockwave at the same moment.
 
-const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 ## The drawn ring is SHRINK metres inside the skill radius. Without a caster to follow the swing
 ## lasts SWING_TIME; its sweeps fade over SPIN_FADE once the swing ends.
 const SHRINK := 0.5
@@ -32,7 +31,8 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	var radius := data.get_tier_value(&"radius", level, high_tier)
 	var hits := 0
 	for enemy in targets_in_radius(caster, radius, data.hit_height):
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, hit_direction(caster, enemy)).caused_by(data.id))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster,
+				hit_direction(caster, enemy), false, data.id))
 		hits += 1
 	if high_tier:
 		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
@@ -47,11 +47,12 @@ static func _air_rush(caster: Node3D, radius: float, height: float, tag: StringN
 	var targets := targets_in_radius(caster, radius, height, null, tag)
 	if damage > 0.0:
 		for enemy in targets:
-			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, 1.0, damage_type, caster, hit_direction(caster, enemy)).caused_by(tag))
+			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, 1.0, damage_type, caster,
+					hit_direction(caster, enemy), false, tag))
 	TimedSkill.push_out(targets_in_radius(caster, radius, height, null, tag), caster.global_position, radius, PUSH_TIME)
 
 
-## Live, damageable enemies whose hurt box touches the cylinder of radius around the caster, in hit order.
+## Live, damageable enemies whose hurt box touches the cylinder of radius around the caster.
 ## Pass a query whose shape is a cylinder of that radius and height to reuse it across ticks; tag
 ## names the skill on a query made here, for debug tools.
 static func targets_in_radius(caster: Node3D, radius: float, height: float = SkillData.DEFAULT_HIT_HEIGHT,
@@ -65,7 +66,7 @@ static func targets_in_radius(caster: Node3D, radius: float, height: float = Ski
 	if query == null:
 		query = SkillGeometry.make_query(SkillGeometry.make_cylinder(radius, height), tag)
 	var hits := query.hit(world.direct_space_state, SkillGeometry.standing_transform(caster.global_position, height))
-	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
+	return SkillGeometry.damageable(hits)
 
 
 ## Ground-plane direction from the caster to the enemy, forward when they overlap.

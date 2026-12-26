@@ -21,7 +21,7 @@ const ACTION_SCROLL := &"use_scroll"
 
 var potions: int = 0
 var scrolls: int = 0
-## The one full repair of the run was bought.
+## One full repair per run; only a new run opens it again.
 var repair_used: bool = false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0

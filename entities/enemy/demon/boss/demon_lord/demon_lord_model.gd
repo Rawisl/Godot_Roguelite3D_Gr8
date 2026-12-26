@@ -240,7 +240,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _boss != null and _boss.stage != _shown_stage:
 		_dress(_boss.stage)
-	if (_boss != null and _boss.is_dead and not plays_dead) or TimeManager.is_paused:
+	if (_boss != null and _boss.is_dead and not plays_dead) or _is_held():
 		return
 	_feel_way(delta)
 	_carry_body(delta)
@@ -379,6 +379,13 @@ func strain(seconds: float) -> void:
 func throw_open() -> void:
 	_act = &"burst"
 	_act_left = BURST_TIME
+
+
+func stand_here() -> void:
+	super()
+	_behind = 0.0
+	_went_from = Vector3.INF
+	_went_facing = _walker().global_rotation.y if _walker() != null else 0.0
 
 
 ## Its last fall: see DEATH.

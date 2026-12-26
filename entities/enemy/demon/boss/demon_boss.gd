@@ -1,5 +1,5 @@
 class_name DemonBoss
-extends BossEnemy
+extends StagedBoss
 ## Base of the dark point's bosses. It walks at the commander, or at the barrier while the commander is inside, and
 ## between two pauses plays one of the moves in its data (DemonBossMove), picked by range, stage and cooldown with
 ## the run's seed.
@@ -12,6 +12,10 @@ extends BossEnemy
 ##             _: super(m, target)
 ## Beats run on game time, stop with the pause and are dropped when the move is cut short, so a move never needs a
 ## timer, a tween or an await of its own.
+##
+## Its armour is made to last as long as its first stage, so the two end together: that is the turn of its fight, which
+## a stage films (DemonScene). One that came without armour turns at the same share of its health. With nobody to film it
+## the armour breaks as each boss shows it itself, and nothing holds the fight up.
 
 ## Metres of room a boss that moves leaves to the barrier, and to a rock or a pillar.
 const BODY_ROOM := 1.4
@@ -24,6 +28,8 @@ const COLLAPSE_TIME := 0.8
 const PULL_TIME := 0.5
 ## Metres kept from the barrier's line by anything a move puts down or lands on.
 const BARRIER_ROOM := 2.6
+## Seconds into the turn of its fight at which what held it in bursts.
+const TURN_AT := 1.4
 
 signal move_started(id: StringName)
 signal stage_changed(stage: int)
@@ -67,14 +73,21 @@ var _charges: Array[DemonCharge] = []
 var _lent: Array[Node] = []
 ## Its collision layer and mask while it passes through bodies, null when it stands.
 var _solid: Variant = null
+## Seconds into the turn of its fight.
+var _turn_time := 0.0
 
 
 func _ready() -> void:
 	super()
 	var rules := DemonRules.find(get_tree())
-	notches = rules.boss_notches() if rules != null else 0
+	notches = rules.boss_notches() if rules != null and not is_ally else 0
 	felt = BossFeelPlayer.new(boss().feel)
 	add_child(felt)
+
+
+## One without plain blows (DemonBossData.ally_moves) could do nothing for the commander.
+func can_change_sides() -> bool:
+	return not boss().ally_moves.is_empty()
 
 
 ## The numbers of this boss; plain defaults for one built without DemonBossData, as in a test.
@@ -115,10 +128,11 @@ func _update_state(delta: float) -> void:
 		_turn_toward_target(delta)
 
 
-## The commander wherever it is on the field; the barrier while it is inside or down.
+## The commander wherever it is on the field; the barrier while it is inside or down. The nearest wild unit for one
+## that fights for the commander.
 func _pick_target() -> Node3D:
 	var hero := _get_valid_commander()
-	return hero if hero != null else _get_valid_fortress()
+	return hero if hero != null or is_ally else _get_valid_fortress()
 
 
 ## Metres to a target, to the near side of the barrier when it is that.
@@ -151,6 +165,8 @@ func _choose(gap: float) -> DemonBossMove:
 
 ## Whether a move may be picked now. A boss adds its own conditions and calls super.
 func _may_use(m: DemonBossMove, gap: float) -> bool:
+	if is_ally and not boss().ally_moves.has(m.id):
+		return false
 	if stage < m.first_stage or stage > m.last_stage or get_hp_fraction() > m.below_hp:
 		return false
 	if _cooldowns.get(m.id, 0.0) > 0.0 or (m.once and _used.has(m.id)):
@@ -161,14 +177,24 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 
 
 func _update_stage() -> void:
+	if is_ally:
+		return
 	var now := 1
 	for share in boss().stages:
 		if get_hp_fraction() <= share:
 			now += 1
+	# With no armour to break it turns here, once the running move is over.
+	if stage == 1 and now > 1 and armorless and is_turn_filmed():
+		_enrage_show_due = true
+		return
 	while stage < now:
-		stage += 1
-		stage_changed.emit(stage)
-		_on_stage(stage)
+		_enter_stage(stage + 1)
+
+
+func _enter_stage(new_stage: int) -> void:
+	stage = new_stage
+	stage_changed.emit(stage)
+	_on_stage(stage)
 
 
 ## The fight enters a stage. The running move goes on. Override.
@@ -253,7 +279,7 @@ func strike(start: float, m: DemonBossMove, area_maker: Callable, after := Calla
 
 
 ## The ground of a plain move as things stand now. It turns the boss to the target first.
-func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
+func ground_of(m: DemonBossMove, target: Variant) -> DemonArea:
 	if is_instance_valid(target) and m.ground != DemonBossMove.Ground.SELF:
 		face(target.global_position)
 	var here := feet()
@@ -270,18 +296,20 @@ func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
 
 
 ## Where a blow at a target comes down: under it, or on the near edge of the barrier.
-func aim_point(target: Node3D) -> Vector3:
+func aim_point(target: Variant) -> Vector3:
 	if not is_instance_valid(target):
 		return feet() + _facing() * 3.0
-	var at := target.global_position * Vector3(1.0, 0.0, 1.0)
-	if target.is_in_group(&"fortress"):
-		at += ((global_position - at) * Vector3(1.0, 0.0, 1.0)).normalized() * _ring_radius(target)
+	var body := target as Node3D
+	var at := body.global_position * Vector3(1.0, 0.0, 1.0)
+	if body.is_in_group(&"fortress"):
+		at += ((global_position - at) * Vector3(1.0, 0.0, 1.0)).normalized() * _ring_radius(body)
 	return at
 
 
 func mark(area: DemonArea, seconds: float) -> void:
 	_marks.append(area)
-	area.mark(seconds)
+	if not is_ally:
+		area.mark(seconds)
 
 
 ## Hits an area with the numbers of a move, throws up its burst and leaves its pool. True when the commander bled.
@@ -299,7 +327,7 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	_feel_blow(m, area, bled)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
-	if bled:
+	if bled and not is_ally:
 		_afflict(hero, m)
 	return bled
 
@@ -311,7 +339,7 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	var before := _hero_hp(who)
 	blow.spared.append_array(blow.land_in(get_tree(), area))
 	var bled := who != null and _hero_hp(who) < before
-	if bled:
+	if bled and not is_ally:
 		_afflict(who, m)
 	return bled
 
@@ -326,7 +354,7 @@ func along_strip(start: float, seconds: float, strip: Callable, act: Callable) -
 
 ## Lets a moment of the fight be felt, by its name in DemonBossData.feel. See BossFeelPlayer.play.
 func feel(cue: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, share: float = 1.0, way: Vector3 = Vector3.ZERO) -> void:
-	if felt != null:
+	if felt != null and not is_ally:
 		felt.play(cue, has_hit, at, share, way)
 
 
@@ -657,6 +685,133 @@ static func _flat_length(way: Vector3) -> float:
 
 func _sound_blow() -> void:
 	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
+#endregion
+
+
+#region The turn of its fight
+func break_style() -> StringName:
+	return data.id if data != null else &""
+
+
+func break_burst_at() -> float:
+	return TURN_AT
+
+
+func break_progress() -> float:
+	return clampf(_turn_time / TURN_AT, 0.0, 1.0)
+
+
+## Whether there is somebody to film it, and something of its own to be filmed.
+func is_turn_filmed() -> bool:
+	return is_inside_tree() and not TimeManager.is_paused and GameState.get_setting(&"reduced_motion", false) != true \
+			and get_tree().get_first_node_in_group(BREAK_STAGE) != null and DemonScene.has(break_style())
+
+
+func begin_break() -> void:
+	if not is_turn_filmed():
+		return
+	_turn_time = 0.0
+	super()
+
+
+func _new_break_fx() -> BreakFx:
+	return DemonScene.of(break_style())
+
+
+## The second stage begins with it, whatever share of its health is left.
+func _burst() -> void:
+	if stage < 2:
+		_enter_stage(2)
+
+
+func _shows_enrage() -> bool:
+	return false
+
+
+func _physics_process(delta: float) -> void:
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	if _tick_enrage_show(delta, scaled):
+		return
+	super(delta)
+	if not is_dead:
+		_tick_break(scaled)
+
+
+## Where nobody films it after all, it plays where it stands.
+func _tick_break(delta: float) -> void:
+	super(delta)
+	var scene := break_effect() as DemonScene
+	if scene != null:
+		_turn_time += delta
+		scene.run(_turn_time, false)
+
+
+# --- For a stage
+
+func can_film_break() -> bool:
+	return body_model() != null
+
+
+func break_position() -> float:
+	return _turn_time
+
+
+func pace_break(_speed: float) -> void:
+	pass
+
+
+func run_break(seconds: float) -> void:
+	_turn_time += seconds
+	var scene := break_effect() as DemonScene
+	if scene != null:
+		scene.run(_turn_time)
+
+
+## Its body goes by the stage's time, its voice and what its blows have thrown up go on while the battle stands still, and
+## the dark of the map lets go of it.
+func be_filmed(on: bool) -> void:
+	var mode := Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_PAUSABLE
+	if body_model() != null:
+		body_model().be_filmed(on)
+	if speaker() != null:
+		speaker().process_mode = mode
+	var spent := get_parent().get_node_or_null(AbyssPool.NAME) if is_inside_tree() else null
+	if spent != null:
+		spent.process_mode = mode
+	var dark := DarknessRule.find(get_tree()) if is_inside_tree() else null
+	if dark != null:
+		dark.show_in_shot(self, on)
+	if on:
+		return
+	pose_wind = 0.0
+	pose_blow = 0.0
+	_pose_to = _pose_from
+	# The stage has shaken its own view: nothing of that comes after it.
+	if felt != null:
+		felt.hush()
+
+
+## What its pose does in so many seconds of a stage's time: see take_pose.
+func film_pose(seconds: float) -> void:
+	move_time += seconds
+	if _pose_to > _pose_from:
+		pose_wind = clampf((move_time - _pose_from) / (_pose_to - _pose_from), 0.0, 1.0)
+	pose_blow = move_toward(pose_blow, 0.0, seconds * 3.0)
+
+
+## The body that moves by what it does, null for one built without.
+func body_model() -> DemonBossModel:
+	var holder := get_node_or_null(^"Model")
+	if holder != null:
+		for child in holder.get_children():
+			if child is DemonBossModel:
+				return child
+	return null
+
+
+## What plays its own sounds, null when it has none. Override.
+func speaker() -> Node:
+	return null
 #endregion
 
 

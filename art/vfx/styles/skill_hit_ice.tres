@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillHitStyle" format=3]
+
+[ext_resource type="Script" path="res://art/vfx/skill_hit_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+core = Color(0.9294, 0.9804, 1, 1)
+glow = Color(0.6235, 0.8471, 1, 1)
+deep = Color(0.2431, 0.6, 0.9451, 1)
+star_size = 2.6
+star_time = 0.2
+ring_size = 3.4
+ring_time = 0.34
+streaks = 5
+streak_size = 0.42
+streak_speed = 12.0
+spread = 0.7
+shards = 12
+shard_size = 0.66
+shard_speed = 10.5
+shard_time = 0.55
+shard_fall = 18.0
+embers = 3
+ember_size = 0.24
+ember_rise = 0.5
+ember_time = 0.8

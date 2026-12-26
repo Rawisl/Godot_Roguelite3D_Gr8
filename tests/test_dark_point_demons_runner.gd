@@ -58,6 +58,8 @@ func _ready() -> void:
 	await test_portal()
 	await test_leech()
 	await test_breaker()
+	await test_allies()
+	await test_demons_fight_for_hero()
 	await test_living_altar()
 	await test_stalker()
 	await test_blows()
@@ -494,6 +496,77 @@ func test_leech() -> void:
 	assert_true(not runner.has_cooldown_left(), "a hit dodged costs nothing")
 	runner.reset()
 	await _clean()
+
+
+## Ma Kiếm on this map: it calls the demons that were killed here, and nobody before the first.
+func test_allies() -> void:
+	var breaker := _spawn_still(&"blade_breaker", _at(30.0, 79.0))
+	assert_true(HeroAlly.can_turn(breaker), "a demon can change sides")
+	for id: StringName in [&"offerling", &"living_altar"]:
+		var still := DarkPointGame.DEMONS[id].instantiate() as Enemy
+		assert_true(not still.can_change_sides(), "%s never strikes: it stays out of it" % id)
+		still.free()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	_waves._beaten_kinds.clear()
+	assert_true(_waves.make_ally_unit(rng, false, 1.0) == null, "nobody comes before the first kill")
+	_waves._beaten_kinds.assign([&"offerling"])
+	assert_true(_waves.make_ally_unit(rng, false, 1.0) == null, "nor when only Offerlings fell")
+	_waves._beaten_kinds.assign([&"offerling", &"blade_breaker", &"mana_leech"])
+	var came: Dictionary[StringName, bool] = {}
+	for i in 24:
+		var one := _waves.make_ally_unit(rng, i % 2 == 0, 1.0)
+		came[one.data.id] = true
+		one.free()
+	assert_true(came.size() == 2 and came.has(&"blade_breaker") and came.has(&"mana_leech"), "only demons that were killed come (%s)" % [came.keys()])
+	var ally := _waves.make_ally_unit(rng, false, 1.0)
+	HeroAlly.call_up(ally, _level, _at(30.0, 77.0), 0.0, 8.0)
+	await _frames(3)
+	assert_true(not ally.has_node(^"DarkVeil") and Enemy.is_seen(ally), "the dark does not hide it")
+	var hits := DemonStrike.new(breaker, 5).land(get_tree(), ally.global_position, 1.0)
+	assert_true(ally in hits, "a demon's blow hurts it")
+	ally.queue_free()
+	await _clean()
+
+
+## Each demon, and each boss, called up beside a crowd of its own kind: it hurts them, never the commander, a tower
+## or the barrier, and gives no red warning.
+func test_demons_fight_for_hero() -> void:
+	var warned: Array[StringName] = []
+	var hear := func(kind: StringName, _a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null, _f: Variant = null) -> void:
+		if DemonArea.is_mark(kind) or kind.begins_with(DemonMeteor.MARK):
+			warned.append(kind)
+	EventBus.telegraph_started.connect(hear)
+	EventBus.melee_telegraph_started.connect(hear)
+	var middle := _at(30.0, 79.0)
+	await _put_commander(middle + Vector3(1.5, 0.0, 1.5))
+	var kinds := DarkPointGame.DEMONS.duplicate()
+	kinds.erase(&"offerling")
+	kinds.erase(&"living_altar")
+	var bosses := DarkPointGame.BOSSES
+	for id: StringName in kinds.keys() + bosses.keys():
+		var scene: PackedScene = bosses[id] if bosses.has(id) else kinds[id]
+		var crowd: Array[DemonEnemy] = []
+		for i in 5:
+			var foe := _spawn_still(&"blade_breaker", middle + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 5.0) * 3.5)
+			foe.health.set_max_hp(1000000, false)
+			foe.health.hp = 1000000
+			crowd.append(foe)
+		var hero_hp: int = _commander.health.hp
+		var ally := _waves._make_ally(scene, 5, 1.0, false)
+		assert_true(ally.can_change_sides(), "%s can fight for the commander" % id)
+		warned.clear()
+		HeroAlly.call_up(ally, _level, middle, 0.0, 7.0)
+		var hurt := await _until(func() -> bool: return crowd.any(func(foe: DemonEnemy) -> bool: return foe.health.hp < 1000000), 7.0)
+		assert_true(hurt, "%s hurts the wild ones" % id)
+		var ally_id := ally.get_instance_id()
+		var gone := await _until(func() -> bool: return not is_instance_id_valid(ally_id), 12.0)
+		assert_true(gone and Enemy.allies.is_empty(), "%s is gone after its time" % id)
+		assert_true(_commander.health.hp >= hero_hp, "%s leaves the commander alone" % id)
+		assert_true(warned.is_empty(), "%s marks no red ground" % id)
+		await _clean()
+	EventBus.telegraph_started.disconnect(hear)
+	EventBus.melee_telegraph_started.disconnect(hear)
 
 
 func test_breaker() -> void:

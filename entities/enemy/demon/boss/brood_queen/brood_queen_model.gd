@@ -233,6 +233,11 @@ func fall(seconds: float) -> void:
 	act(&"death", seconds)
 
 
+func stand_here() -> void:
+	super()
+	_seen_yaw = INF
+
+
 func hide_skin() -> void:
 	for part: String in ["Skin", "BroodFull", "BroodOpen"]:
 		show_part(part, false)
@@ -245,7 +250,7 @@ func put_out_hearth() -> void:
 
 
 func _process(delta: float) -> void:
-	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or _is_held()):
 		return
 	var queen := _boss as BroodQueen
 	if queen != null:

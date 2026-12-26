@@ -111,14 +111,14 @@ static func _long_axis(blade: Node3D) -> Vector3:
 	return Vector3.UP if size.y >= size.z else Vector3.BACK
 
 
-## What the hand holds now: the base sword or the boss weapon on the mount.
+## What the hands hold now: the base sword, or the boss weapon on the mount and the one for the left hand.
 func _blades() -> Array[Node3D]:
 	var found: Array[Node3D] = []
-	for group: StringName in [&"weapon_default_model", &"weapon_mount"]:
+	for group: StringName in [&"weapon_default_model", &"weapon_mount", &"weapon_mount_left"]:
 		for node in get_tree().get_nodes_in_group(group):
 			if not _hero.is_ancestor_of(node) or not (node as Node3D).is_visible_in_tree():
 				continue
-			if group == &"weapon_mount":
+			if group != &"weapon_default_model":
 				for child in node.get_children():
 					if child is Node3D and (child as Node3D).visible:
 						found.append(child)

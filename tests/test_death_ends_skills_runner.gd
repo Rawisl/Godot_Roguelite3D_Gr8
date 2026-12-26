@@ -93,7 +93,7 @@ func test_burns() -> void:
 	var commander := _commander()
 	var foes := _ring()
 	await _wait(0.05)
-	foes[0].apply_burn(300.0, 3.0, Enums.DamageType.MAGIC, commander, 1.0, &"firebomb")
+	foes[0].apply_burn(300.0, 3.0, Enums.DamageType.MAGIC, commander, 1.0, true, false, &"firebomb")
 	foes[1].apply_burn(300.0, 3.0, Enums.DamageType.PHYSICAL, commander)
 	commander.die()
 	assert_true(foes[0].burn_timer == 0.0, "the fire of a skill goes out")

@@ -302,18 +302,21 @@ func _test_dodge_follows_the_move_direction() -> void:
 	_place_camera(Vector3(0, 4, 4), 40, -35)
 	commander._update_aim(camera)
 	var forward := CommanderScript.flat_forward(camera.global_basis)
+	commander.aim_dir = forward
 	Input.action_press(&"move_down")
 	commander._start_dodge(camera)
-	var along_move: bool = commander._dodge_dir.dot(-forward) > 0.999 and not commander._is_backstep_dodge
+	var along_move: bool = commander._dodge_dir.dot(-forward) > 0.999
 	var faces_move: bool = true
 	commander._turn_model(0.016, Vector3.ZERO)
-	faces_move = absf(angle_difference(commander._aim_pivot.rotation.y, atan2(-forward.x, -forward.z))) < deg_to_rad(1.0)
+	# Backwards it goes over its hands, looking where it looked.
+	faces_move = absf(angle_difference(commander._aim_pivot.rotation.y, atan2(forward.x, forward.z))) < deg_to_rad(1.0) \
+			and commander._dodge_clip() == CommanderScript.ANIM_FLIP
 	Input.action_release(&"move_down")
 	commander._end_dodge()
-	_check(along_move and faces_move, "a dodge with a move key goes and faces along the move direction")
+	_check(along_move and faces_move, "a dodge with a move key goes along the move direction, backwards without turning round")
 	commander._dodge_cooldown_timer = 0.0
 	commander._start_dodge(camera)
-	var fallback: bool = commander._dodge_dir.dot(-commander.aim_dir) > 0.999 and commander._is_backstep_dodge
+	var fallback: bool = commander._dodge_dir.dot(-commander.aim_dir) > 0.999 and commander._dodge_face.is_equal_approx(commander.aim_dir)
 	commander._end_dodge()
 	commander._dodge_cooldown_timer = 0.0
 	_check(fallback, "a dodge with no move key still backsteps away from the aim")

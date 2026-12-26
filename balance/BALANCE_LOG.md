@@ -422,6 +422,247 @@ Thẻ chỉ số, thẻ hiệu ứng tháp và thẻ nâng tháp không đổi. 
 - So với trước: skill mới mua mạnh hơn khoảng 30%, so với skill cấp 3 cũ yếu hơn khoảng 19%.
 - Chưa chạy bot sau đổi. Cần xem lại sức mạnh cuối run và lượng gold thừa.
 
+## 2026-12-24: Sửa chữa toàn bộ một lần mỗi run
+
+### Lý do
+- Góp ý chơi thử: mỗi wave mua lại được thì thành hầu như không bao giờ nguy hiểm.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số lần mua Sửa chữa toàn bộ ở cửa hàng trong thành | `entities/commander/town_supplies.gd` | 1 lần mỗi wave | 1 lần mỗi run (giá giữ nguyên) |
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-24: Sát thủ đánh trúng là mất tàng hình, Kiếm Vũ tự nhắm trên điện thoại
+
+### Lý do
+- Góp ý chơi thử: Sát thủ đứng chém thành mà tháp vẫn không bắn được; Kiếm Vũ trên điện thoại đứng yên nếu không chạm sân.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tàng hình của Sát thủ | `entities/enemy/enemy.gd` (`has_struck`) | luôn ẩn khi cách Chỉ huy hơn 6 m | mất hẳn từ đòn đầu tiên trúng Chỉ huy, tháp hoặc thành |
+| Ngắm của Kiếm Vũ trên điện thoại | `art/vfx/skill_fx_manager.gd` (`_rain_aim`) | đứng yên tới khi chạm sân | tự tìm kẻ địch trong 12 m, ngón tay đặt trên sân thì theo ngón tay |
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-24: Đòn cuối của Xích Tiêu Kiếm để lại vệt cháy
+
+### Lý do
+- Góp ý chơi thử: đòn bổ xuống đất cần to hơn và để lại vùng cháy gây sát thương trong 5 giây.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tổng sát thương của vệt cháy lên một kẻ địch đứng trong vệt cả 5 giây | `balance.xlsx`, sheet `weapons`, `burn` / `ground_total_pct` | không có | 1.5 (150% sát thương cơ bản của kiếm, tức 30% mỗi giây; Bom lửa cấp 1 là 48% mỗi giây) |
+| Thời gian cháy | `ground_duration` | không có | 5 s |
+| Chiều dài, chiều rộng vệt | `ground_length`, `ground_width` | không có | 9 m, 2.4 m |
+
+Vệt cháy đánh theo nhịp 0,5 giây, loại Phép, tính là hiệu ứng của vũ khí nên không đẩy lùi và không làm choáng. Nhiều vệt chồng lên nhau không cộng dồn: mỗi nhịp một kẻ địch chỉ trúng một lần. Cú chém cuối vẫn giữ sát thương và tầm cũ.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-24: Đòn cuối của Hàn Sương Kiếm đóng băng quanh người
+
+### Lý do
+- Góp ý chơi thử: đòn cuối cần đánh ra một vòng quanh Chỉ huy, kẻ địch trong vòng bị đóng băng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bán kính đóng băng | `balance.xlsx`, sheet `weapons`, `frost` / `freeze_radius` | không có | 4.5 m |
+| Thời gian đóng băng | `freeze_duration` | không có | 2 s |
+
+Đóng băng là choáng có sẵn (`Enemy.apply_freeze`): boss không bị, và sau khi tan băng kẻ địch miễn choáng 3 giây (`enemy_stun_immunity_time`) nên không giữ được mãi. Hơi lạnh không gây sát thương. Các nhát trúng vẫn làm chậm 20% trong 3 giây như cũ.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-24: Lôi Kiếm đánh lan mỗi nhát, đòn cuối gọi tám tia sét
+
+### Lý do
+- Góp ý chơi thử: đòn cuối cần giáng 7 đến 8 tia sét lớn trên một vùng rộng, và mỗi nhát chém lan sang kẻ địch đứng gần.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Sét lan khi chém thường | `balance.xlsx`, sheet `weapons`, `chain_lightning` / `chain_cooldown` (bỏ) | mỗi 5 s một lần | nhát nào trúng cũng lan một lần; kỹ năng không còn phóng sét lan (xem mục "Kỹ năng tách khỏi kiếm") |
+| Số tia của đòn cuối | `bolt_count` | không có | 8 |
+| Bán kính vùng sét | `bolt_area` | không có | 5 m |
+| Bán kính trúng của một tia | `bolt_radius` | không có | 1.2 m |
+| Sát thương của tia | `bolt_damage_pct` | không có | 0.8 (80% sát thương cơ bản của kiếm; 0 là chỉ còn hình) |
+
+Mỗi tia ngả vào kẻ địch gần chỗ nó nhất trong 1,5 m. Một kẻ địch chỉ trúng một lần dù đứng giữa hai tia. Tia tính là hiệu ứng của vũ khí: không đẩy lùi, không choáng, không kéo thêm sét lan. Số lần lan tối đa (3 kẻ địch), tầm lan (2 m) và 20% sát thương giữ nguyên.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Hàn Sương Kiếm thành trọng kiếm
+
+### Lý do
+- Góp ý chơi thử: kiếm băng cần nặng tay, chém chậm hơn kiếm thường nhưng rộng, xa và trúng nhiều kẻ địch; đòn cuối tới sớm hơn và rộng hơn; rút kiếm xong kẻ địch vẫn còn đóng băng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tầm chém | `balance.xlsx`, sheet `weapons`, `frost` / `range_mult` | 1 | 1.35 (2,97 m) |
+| Tốc độ chém | `attack_speed_mult` | không có | 0.7 (0,56 s một nhát, kiếm thường 0,39 s) |
+| Góc chém | `swing_arc_deg` | 90° như kiếm thường | 150° |
+| Số kẻ địch một nhát | `swing_targets` | 3 như kiếm thường | 8 |
+| Số nhát trước đòn cuối | `combo_swings` | 6 | 5 |
+| Bán kính đóng băng | `freeze_radius` | 4.5 m | 6.5 m |
+
+Sát thương một nhát giữ nguyên, nên đánh một mục tiêu yếu hơn kiếm thường khoảng 30%, bù lại khi đánh đám đông.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Đòn cuối của Lôi Kiếm gọi rồng thay tám tia sét
+
+### Lý do
+- Góp ý chơi thử: đòn cuối gọi một con rồng sét tự săn mục tiêu, lượn vòng cung và trượt dài theo đà; ai chạm vào đầu hay thân rồng thì bị một cột sét giáng xuống.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `bolt_count`, `bolt_area` | `balance.xlsx`, sheet `weapons`, `chain_lightning` | 8, 5 m | bỏ |
+| Bán kính gây sát thương của một cột sét | `bolt_radius` | 1.2 m | 3 m (Bom lửa là 3,4 m) |
+| Sát thương của một cột sét | `bolt_damage_pct` | 0.8 sát thương một nhát | giữ nguyên |
+| Ở trong rồng bao lâu thì bị giáng thêm cột nữa | `bolt_again` | không có | 1 s |
+| Thời gian rồng ở lại | `dragon_time` | không có | 15 s |
+| Hồi chiêu, tính từ lúc rồng biến mất | `dragon_cooldown` | không có | 20 s |
+| Tầm săn tính từ Chỉ huy | `dragon_range` | không có | 14 m |
+| Độ bền mất khi gọi | `dragon_wear` | không có | 3 điểm |
+
+Bản thân rồng không gây sát thương, chỉ gọi cột sét. Thân dài 17,2 m, chạm chỗ nào cũng tính. Ra khỏi rồng rồi chạm lại thì bị giáng tiếp. Hai cột sát nhau thì kẻ địch đứng ở phần chung chịu cả hai. Boss tính như quái thường. Mỗi Chỉ huy chỉ có một con rồng của mình. Đòn cuối đánh lúc rồng còn trên sân hoặc đang hồi thì chỉ chém, không mất độ bền.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Truy Phong Kiếm thành Song Đao Phong Ba
+
+### Lý do
+- Góp ý chơi thử: đổi thành hai đao chém luân phiên, chạy nhanh hơn, hất xa hơn, đòn cuối gọi một cơn lốc lớn hất tung kẻ địch rồi tách thành bốn cơn nhỏ cuốn kẻ địch theo.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tốc độ đánh | `balance.xlsx`, sheet `weapons`, `swift` / `swift_attack_speed_mult` | 1.5 | 1.3 |
+| Số nhát trước đòn cuối | `combo_swings` | 6 | 5 |
+| Tốc độ chạy khi cầm | `move_speed_mult` | không có | 1.3 |
+| Lực hất của mỗi nhát | `knockback_mult` | không có | 1.8 |
+| Góc của đòn cuối | `last_arc_deg` | 90° như kiếm thường | 360° |
+| Số cơn lốc, góc lệch | `tornado_count`, `tornado_angle` | không có | 4, 45° (đi chéo; 0 là đi theo hình dấu cộng) |
+| Lốc lớn: thời gian, bán kính, hất ra xa, hất cao | `storm_time`, `storm_radius`, `storm_push`, `storm_height` | không có | 0.6 s, 3.2 m, 3.6 m, 2.4 m |
+| Lốc nhỏ hất cao | `tornado_height` | không có | 0.9 m |
+| Choáng khi bị lốc lớn hất | `launch_stun` | không có | 1.5 s |
+| Lốc nhỏ: thời gian, tốc độ, bán kính | `tornado_time`, `tornado_speed`, `tornado_radius` | không có | 1.9 s, 5.5 m/s, 1.6 m |
+
+Lốc không gây sát thương và không cuốn boss.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Nộ Kiếm thành Ma Kiếm
+
+### Lý do
+- Góp ý chơi thử: đổi hẳn cách chơi sang hút máu, biến quái về phe mình và gọi quân khi đầy thanh nộ.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `rampage_hp_*`, `rampage_bonus_*` | `balance.xlsx`, sheet `weapons`, `rampage` | 80/50/30% máu: +10/25/50% sát thương | bỏ |
+| Phần phép của mỗi nhát | `magic_share` | không có | 0.5 (nửa phép, nửa vật lý, tính kháng riêng) |
+| Hút máu | `lifesteal` | không có | 0.03 sát thương gây ra |
+| Tỉ lệ biến quái về phe mình | `turn_chance` | không có | 0.01 mỗi kẻ địch trúng, trừ boss |
+| Tốc độ mòn | `wear_mult` | không có | 2 |
+| Thanh nộ | `rage_max` | không có | 50 kẻ địch bị chém hoặc bị kỹ năng chủ động đánh trúng |
+| Số quân gọi lên khi không có boss | `ally_count` | không có | 10, trong đó 3 đến 5 elite (`elite_min`, `elite_max`) |
+| Tỉ lệ đợt gọi có boss | `boss_chance` | không có | 0.5, khi trong run đã hạ ít nhất một boss |
+| Đợt có boss | `boss_units`, `boss_elite_max` | không có | 1 boss và 5 quái, nhiều nhất 1 elite |
+| Thời gian quân ở lại | `ally_time` | không có | 10 s |
+| Sát thương của quân | `ally_damage_mult` | không có | 2 lần, nhân thêm hệ số máu của wave |
+
+Quân gọi lên chỉ lấy từ những loại quái, elite và boss đã hạ trong run này; chưa hạ loại nào thì không gọi được ai và thanh nộ giữ nguyên.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Kỹ năng tách khỏi kiếm
+
+### Lý do
+- Góp ý chơi thử: kỹ năng không dùng hiệu ứng của kiếm đang cầm và không làm mòn kiếm.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Làm chậm, thiêu đốt, sét lan của kiếm khi kỹ năng trúng địch | `entities/commander/commander.gd` | có | không |
+| Độ bền mất khi hạ địch bằng kỹ năng, kể cả bằng lửa kỹ năng để lại | `entities/commander/commander.gd` | 1 | 0 |
+| Hồi giữa hai lần sét lan của kỹ năng, `chain_cooldown` | `balance.xlsx`, sheet `weapons`, `chain_lightning` | 5 s | bỏ |
+
+Thẻ bị động cũng là kỹ năng: đòn của chúng theo cùng luật. Ngoại lệ duy nhất là thanh nộ của Ma Kiếm: mỗi lần kỹ năng chủ động đánh trúng một kẻ địch vẫn cộng 1 nộ.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Lăn tới chậm hơn một chút
+
+### Lý do
+- Góp ý chơi thử: cú lăn của Chỉ huy hơi nhanh.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thời gian lăn tới, cũng là thời gian miễn thương của cú lăn | `entities/commander/commander.gd` (`ROLL_TIME`) | 0.3 s | 0.351 s |
+
+Quãng đường giữ nguyên 4 m. Né lùi và né sang bên vẫn 0.3 s.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Quân của Ma Kiếm tự nổ khi hết giờ
+
+### Lý do
+- Góp ý chơi thử: quân gọi lên hết giờ thì gục xuống, nên cho tự bạo.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bán kính vụ nổ, tính từ mép thân quái | `balance.xlsx`, sheet `weapons`, `rampage`, `ally_blast_radius` | không có | 2.5 m |
+| Sát thương vụ nổ | `ally_blast_mult` | không có | 3 lần một đòn của chính con đó |
+
+Quái bị Ma Kiếm biến về phe mình cũng nổ như vậy. Con nào bị hạ trước khi hết giờ thì không nổ. Vụ nổ không đẩy lùi, không trúng Chỉ huy, trụ và quân phe mình.
+
+### Số liệu
+- Chưa chạy bot sau đổi.
+
+## 2026-12-25: Tháp cung và Pháo Laser về vai trò phụ trợ
+
+### Lý do
+- Ba Tháp cung cấp 3 không thẻ gây 125 DPS lên một mục tiêu, hơn hai lần kiếm của Chỉ huy cấp 10 (58); thêm Tên Sét, Cự Tiễn và Trọng Thương thì lên 194, trước 5 quân là 381. Mục tiêu là khoảng 30% sát thương từ tháp.
+- Ba Tháp pháo có Pháo Laser cấp 3 gây 248 DPS lên quân trâu nhất, không giới hạn tầm, gấp 3.5 lần đạn thường (70).
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tên Sét, đổi tên thành Lôi Tiễn (`tower_chain`) | sheet `skills` | sét lan 30% sát thương mũi tên | 10%; mỗi lần giật cộng một điện tích (4 s), đủ 5 thì choáng 1 s |
+| Cự Tiễn (`tower_giant`) | sheet `skills`, `tower.gd` | 2 / 3 / 5 lần sát thương | sát thương thường; nhắm chỗ đông nhất, hất văng quân trong 2.5 / 3 / 3.5 m ra 3 / 3.5 / 4 m, choáng 0.4 / 0.6 / 0.8 s |
+| Pháo Laser (`tower_laser`): tia | sheet `skills` | 200 / 250 / 300% | 120 / 135 / 150% |
+| Pháo Laser: thiêu đốt | sheet `skills` | 80 / 90 / 100% trong 3 s | 50 / 65 / 80% trong 5 s |
+| Pháo Laser: hố lửa | sheet `skills`, `laser_hole.gd` | mỗi phát, 1.5 / 1.75 / 2 m, 3 s | mỗi phát thứ ba, 2 / 2.5 / 3 m, 6 / 7 / 8 s, làm chậm 20 / 30 / 40% |
+| Tên Chỉ Điểm (`tower_mark`): tốc bắn | sheet `skills` | +20% | +10% |
+| Tên Chỉ Điểm: sát thương Chỉ huy cộng thêm | sheet `skills` | 30% mỗi mũi, tối đa 120% | 20% mỗi mũi, tối đa 80% |
+| Đạn Khói (`tower_smoke`), thẻ mới hạng B cho Tháp pháo | sheet `skills`, `smoke_shot.gd` | không có | mỗi 6 s thay một phát bằng khói 3 m trong 4 s; quân trong khói gây ít hơn 25% sát thương (boss 12.5%) |
+| Giảm hồi máu của quân, chỉ có ở thẻ Tháp pháo | sheet `skills` (`heal_cut`) | không có | hố lửa 50%, Băng giá 25% trong 2 s, Đạn Khói 25%; không cộng dồn, lấy mức cao nhất; không tính boss |
+
+Sát thương gốc của Tháp cung và Tháp pháo không đổi, chỉ chỉnh thẻ.
+
+Choáng của hai thẻ dùng chung luật miễn nhiễm 3 s sau mỗi lần choáng; boss không bị choáng hay đẩy.
+
 ## 2026-12-25: map còn 18 wave, tối đa 30 quân mỗi wave, boss giữa run ngẫu nhiên
 
 ### Lý do

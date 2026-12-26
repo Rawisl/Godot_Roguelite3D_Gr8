@@ -135,11 +135,17 @@ func _test_cleared_wave() -> void:
 
 
 func _test_boss_note() -> void:
-	var drop_wave := GameConfig.mid_boss_first_wave
-	_check(deck._boss_note(&"bulwark", drop_wave) == tr("wave_card.boss_drop"),
-			"a boss on a weapon wave warns of the drop")
-	_check(deck._boss_note(&"bulwark", GameConfig.victory_wave) != tr("wave_card.boss_drop"),
-			"a boss on a wave with no drop does not promise a weapon")
+	var maybe := UiFormat.tr_fmt(&"wave_card.boss_drop_chance", {"percent": 50})
+	var first := GameConfig.mid_boss_first_wave
+	_check(deck._boss_note(&"bulwark", first) == maybe, "outside the campaign a boss tells the chance of its weapon")
+	_check(deck._boss_note(&"bulwark", GameConfig.victory_wave) == deck._traits(&"bulwark"), "the last boss does not promise a weapon")
+	var run := RunState.new()
+	add_child(run)
+	run.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	var sure := GameConfig.victory_wave - run.mode.single_sword_waves_left
+	_check(deck._boss_note(&"bulwark", sure) == tr("wave_card.boss_drop"), "the campaign's boss of wave %d warns of the drop" % sure)
+	_check(deck._boss_note(&"bulwark", first) == deck._traits(&"bulwark"), "the ones before it do not promise a weapon")
+	run.free()
 
 
 func _test_clicks_pass_through() -> void:

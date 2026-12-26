@@ -8,6 +8,7 @@ extends Node
 ## next one comes is let go at once, so there is one on show at a time. Time is game time, so it holds on Pause
 ## and runs faster at x2 and x3. While the skill is on (play) a thin magic ring with turning runes lies under the commander and
 ## follows it, so the buff shows before the first swing; it fades out when the time is up.
+## With an element's sword in hand the phantom, its ring and its light have the colours of that sword.
 
 const SKILL_ID := &"phantom_echo"
 const FOX_MODEL := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
@@ -52,6 +53,9 @@ const MODEL_GROUPS: Array[StringName] = [&"weapon_default_model", &"weapon_mount
 
 var _feel: SkillFeelFx
 var _sprites: SkillSprites
+## The two materials in the colours of the sword in hand (_take_colours).
+var _ghost_look: ShaderMaterial
+var _aura_look: ShaderMaterial
 var _glow := Color(0.31, 0.84, 1.0)
 var _core := Color(0.87, 0.98, 1.0)
 var _tier := 3
@@ -67,8 +71,7 @@ var _ghosts: Array[Dictionary] = []
 func setup(feel: SkillFeelFx) -> void:
 	_feel = feel
 	_tier = SkillRunner.REWARD_CONFIG.tier_of(SKILL_ID)
-	_glow = ghost_material.get_shader_parameter(&"glow_color")
-	_core = ghost_material.get_shader_parameter(&"core_color")
+	_take_colours()
 	_sprites = SkillSprites.new()
 	_sprites.name = "Sprites"
 	add_child(_sprites)
@@ -76,16 +79,34 @@ func setup(feel: SkillFeelFx) -> void:
 	EventBus.phantom_echo_scheduled.connect(_on_scheduled)
 
 
+## The colours of the sword in hand when it has an element, else the phantom's own. Meshes already made keep theirs.
+func _take_colours() -> void:
+	var manager := get_parent()
+	var colours: SkillPalette = manager.call(&"sword_palette") if manager != null and manager.has_method(&"sword_palette") else null
+	var glow: Color = colours.band if colours != null else ghost_material.get_shader_parameter(&"glow_color")
+	var core: Color = colours.rim if colours != null else ghost_material.get_shader_parameter(&"core_color")
+	if _ghost_look != null and glow == _glow and core == _core:
+		return
+	_glow = glow
+	_core = core
+	_ghost_look = ghost_material.duplicate() as ShaderMaterial
+	_aura_look = aura_material.duplicate() as ShaderMaterial
+	for look: ShaderMaterial in [_ghost_look, _aura_look]:
+		look.set_shader_parameter(&"glow_color", _glow)
+		look.set_shader_parameter(&"core_color", _core)
+
+
 ## The skill is on for life seconds: a ring under the commander, which follows it. A new cast takes the place of
 ## the ring of the last.
 func play(commander: Node3D, life: float) -> void:
 	if commander == null:
 		return
+	_take_colours()
 	for aura in _auras:
 		aura.age = maxf(float(aura.age), float(aura.life))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0 * aura_radius / 0.95
-	var mesh := _mesh(plane, aura_material, commander.global_position + Vector3.UP * aura_height)
+	var mesh := _mesh(plane, _aura_look, commander.global_position + Vector3.UP * aura_height)
 	ShaderParams.set_param(mesh, &"progress", aura_brightness)
 	ShaderParams.set_param(mesh, &"rune_count", aura_runes)
 	ShaderParams.set_param(mesh, &"spin_speed", aura_spin)
@@ -108,6 +129,7 @@ func _appear(swing: Dictionary) -> void:
 	for old in _ghosts:
 		if float(old.done_age) < 0.0:
 			old.done_age = old.age
+	_take_colours()
 	var meshes: Array[MeshInstance3D] = []
 	var root := _make_ghost(commander, swing.dir, meshes)
 	var length := 0.0
@@ -130,7 +152,7 @@ func _make_ghost(commander: Node3D, dir: Vector3, meshes: Array[MeshInstance3D])
 		var body := CapsuleMesh.new()
 		body.radius = 0.45 * ghost_scale
 		body.height = 1.9 * ghost_scale
-		var capsule := _mesh(body, ghost_material, point + Vector3.UP * body.height * 0.5)
+		var capsule := _mesh(body, _ghost_look, point + Vector3.UP * body.height * 0.5)
 		meshes.append(capsule)
 		return capsule
 	var root := FOX_MODEL.instantiate() as Node3D
@@ -143,7 +165,7 @@ func _make_ghost(commander: Node3D, dir: Vector3, meshes: Array[MeshInstance3D])
 			if node.is_in_group(group):
 				node.remove_from_group(group)
 		if node is MeshInstance3D:
-			(node as MeshInstance3D).material_override = ghost_material
+			(node as MeshInstance3D).material_override = _ghost_look
 			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			meshes.append(node)
 	add_child(root)

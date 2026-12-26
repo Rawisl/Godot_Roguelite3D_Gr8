@@ -1,17 +1,19 @@
 [gd_scene format=3 uid="uid://vnicigf2ux5x"]
 
-[ext_resource type="Script" uid="uid://cavfplh5ldixj" path="res://art/vfx/weapon_blade_fx.gd" id="1_fx"]
-[ext_resource type="PackedScene" uid="uid://vbe0dvylocbx" path="res://contents/assets/weapons/weapon_swift.glb" id="2_mesh"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/weapons/twin_blade.res" id="2_mesh"]
+[ext_resource type="PackedScene" path="res://art/vfx/twin_blades/twin_blade.tscn" id="3_blade"]
 
 [node name="WeaponSwift" type="Node3D"]
-script = ExtResource("1_fx")
-kind = 4
-blade_from = 0.25
-blade_to = 1.1
-color_start = Color(0.7, 1, 0.65, 0.9)
-color_end = Color(0.35, 0.9, 0.35, 0)
-amount = 24
-lifetime = 0.22
-particle_size = 0.07
 
-[node name="Mesh" parent="." instance=ExtResource("2_mesh")]
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_mesh")
+
+[node name="SwordBlade" parent="." instance=ExtResource("3_blade")]
+
+[node name="OffHand" type="Node3D" parent="."]
+transform = Transform3D(-0.766044, 0.642788, 0, 0.642788, 0.766044, 0, 0, 0, -1, -0.45, 0.05, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="OffHand"]
+mesh = ExtResource("2_mesh")
+
+[node name="SwordBlade" parent="OffHand" instance=ExtResource("3_blade")]

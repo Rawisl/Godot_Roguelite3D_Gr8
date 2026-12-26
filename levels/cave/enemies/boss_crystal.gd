@@ -42,7 +42,8 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
-	if _plant_left <= 0.0 and crystals.is_empty():
+	# Its crystals choke towers.
+	if _plant_left <= 0.0 and crystals.is_empty() and not is_ally:
 		return PLANT
 	return super(cmd, distance)
 

@@ -11,10 +11,14 @@ extends RefCounted
 ## all its cards while any can be drawn.
 ## Pure: reads the state and catalog, changes nothing.
 
-## Seeded by the run, the picks and the rerolls, so a reload rebuilds the same cards.
-static func make_rng(run_seed: int, picks_used: int, rerolls_used: int = 0) -> RandomNumberGenerator:
+## Seeded by the run, the picks, the rerolls and the sets a won card was put on, so a reload rebuilds the
+## same cards.
+static func make_rng(run_seed: int, picks_used: int, rerolls_used: int = 0, featured_sets: int = 0) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "reward", picks_used, rerolls_used])
+	var parts := [run_seed, "reward", picks_used, rerolls_used]
+	if featured_sets > 0:
+		parts.append(featured_sets)
+	rng.seed = hash(parts)
 	return rng
 
 ## False when the card cannot be offered now: a held skill, a stat or tower card at its top, a card
@@ -41,14 +45,18 @@ static func _tower_card_allowed(data: SkillData, towers: Dictionary) -> bool:
 	return true
 
 ## The cards of one offer, active cards first. level is the commander level. The first pick of a
-## run is free, so its cards cost 0.
+## run is free, so its cards cost 0. featured, when it is not empty, is a card made already that takes the
+## place of the first active card.
 static func generate(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
-		level: int, config: RewardConfig, towers: Dictionary = {}) -> Array[Dictionary]:
+		level: int, config: RewardConfig, towers: Dictionary = {}, featured: Dictionary = {}) -> Array[Dictionary]:
 	var cards: Array[Dictionary] = []
 	if config == null:
 		return cards
 	var taken: Dictionary = {}
-	for i in config.active_cards:
+	if not featured.is_empty():
+		taken[featured["id"]] = true
+		cards.append(featured)
+	for i in config.active_cards - cards.size():
 		var card := _draw_active(state, catalog, rng, level, config, taken)
 		if card.is_empty():
 			break

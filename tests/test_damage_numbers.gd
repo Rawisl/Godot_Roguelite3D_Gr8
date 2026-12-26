@@ -209,8 +209,9 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 	var fighter := StrongCommander.new()
 	fighter.add_to_group(&"commander")
 	add_child(fighter)
-	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level and weapon")
+	assert_true(is_equal_approx(layer._normal_attack_damage(), 75.0), "the floor follows the commander's level")
 	fighter.free()
+	_test_stack()
 	for stand_in in get_tree().get_nodes_in_group(&"_stand_in"):
 		stand_in.remove_from_group(&"_stand_in")
 		stand_in.add_to_group(&"commander")
@@ -218,6 +219,20 @@ func _test_merge_and_growth(enemy: Node3D) -> void:
 		layer._release(i)
 	near.free()
 	far.free()
+
+
+## Numbers apart share a draw layer, one that covers another goes over it with its edge and all.
+func _test_stack() -> void:
+	for i in 3:
+		layer._labels[i].size = Vector2(80, 40)
+		layer._labels[i].scale = Vector2.ONE
+		layer._labels[i].position = [Vector2.ZERO, Vector2(30, 10), Vector2(400, 0)][i]
+	var order: Array[int] = [0, 1, 2]
+	layer._stack(order)
+	var z := func(i: int) -> int: return layer._labels[i].z_index
+	assert_true(z.call(0) == z.call(2) and layer._outlines[0].z_index == layer._outlines[2].z_index, "numbers apart share a draw layer")
+	assert_true(layer._outlines[0].z_index < z.call(0) and z.call(0) < layer._outlines[1].z_index and layer._outlines[1].z_index < z.call(1),
+		"a number over another hides what is under it")
 
 
 ## A settled plain number of this total, for a commander whose normal attack does 20.
@@ -293,7 +308,7 @@ func _drip_heal(h: HealthComponent) -> void:
 		await get_tree().create_timer(0.6).timeout
 
 
-## A levelled commander whose weapon adds 50%.
+## A levelled commander.
 class StrongCommander extends Node3D:
 	func get_attack() -> float:
 		return 50.0
