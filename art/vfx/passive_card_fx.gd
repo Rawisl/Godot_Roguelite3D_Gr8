@@ -22,7 +22,8 @@ const CRYSTAL_MATERIAL := preload("res://art/materials/passive_frost_crystal.tre
 const PARRY_MATERIAL := preload("res://art/materials/passive_parry_ring.tres")
 const PARRY_CUT := preload("res://art/materials/passive_parry_cut.tres")
 const PARRY_SPARK := preload("res://art/materials/passive_parry_spark.tres")
-const IMPACT_FRAME := preload("res://art/materials/passive_impact_frame.tres")
+## The hit stop, the shakes and the shove of a parry.
+const PARRY_FEEL := preload("res://data/config/weapon_feel/parry.tres")
 const FOX_CUT := preload("res://art/materials/passive_fox_cut.tres")
 const SPIRIT_CUT := preload("res://art/materials/passive_spirit_cut.tres")
 const STEEL: SkillPalette = preload("res://art/materials/palettes/skill_palette.tres")
@@ -89,12 +90,9 @@ const MAX_HIT_FLASHES := 6
 @export var hit_stops: Array[float] = [0.025, 0.045, 0.075]
 @export var shakes: Array[float] = [0.0, 0.12, 0.24]
 @export var impact_gap := 0.2
-## Seconds the game holds still when the commander turns a blow back.
-@export var parry_hit_stop := 0.1
-## Metres across and seconds of the sparks of a parry, and the seconds its impact frame takes to go after the hit stop.
+## Metres across and seconds of the sparks of a parry.
 @export var parry_spark_size := 5.0
 @export var parry_spark_life := 0.4
-@export var impact_frame_fade := 0.06
 ## Seconds the beat ring takes to fade after its window, and its size in metres.
 @export var cue_fade := 0.12
 @export var cue_size := 0.45
@@ -142,9 +140,7 @@ var _feet_target := 0.0
 var _parry := {"left": 0.0, "time": 1.0}
 var _parry_ring: MeshInstance3D
 var _spark_mesh: QuadMesh
-## The impact frame over the view, made at the first parry, and its game seconds left.
-var _frame: ColorRect
-var _frame_left := 0.0
+var _parry_feel := BossFeelPlayer.new(PARRY_FEEL)
 ## The swing light: colour, strength, seconds to run the blade, seconds to stay, age; age < 0 = none.
 var _swing := {"color": Color.WHITE, "strength": 0.0, "run": 0.0, "hold": 0.0, "age": -1.0}
 ## Requests for the swing just started: the one with the highest priority wins.
@@ -200,6 +196,7 @@ func _ready() -> void:
 	_feet_crack.visible = false
 	_parry_ring = _mesh_node(PassiveShapes.ring(0.62), PARRY_MATERIAL.duplicate())
 	_parry_ring.visible = false
+	add_child(_parry_feel)
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 
@@ -587,17 +584,14 @@ func _update_parry(delta: float) -> void:
 	ShaderParams.set_param(_parry_ring, &"game_time", _time)
 
 
-## The commander turned a blow back: a burst of sparks where the blades met, the light impact frame while the hit stop holds,
-## then a gold cut crosses the attacker, a second one against it a moment later.
+## The commander turned a blow back: a burst of sparks where the blades met, felt as the last blow of a combo is (parry.tres), then a gold cut crosses the attacker, a second one against it a moment later.
 func riposte(from: Vector3, at: Vector3, way: Vector3) -> void:
 	_parry.left = 0.0
 	var gap := Vector2(at.x - from.x, at.z - from.z).length()
 	var guard := from + way * clampf(gap * 0.5, 0.5, 1.0) + Vector3.UP * 1.1
 	bursts.play(&"parry_spark", _spark_quad(), PARRY_SPARK, Transform3D(Basis.IDENTITY, guard), parry_spark_life,
 			parry_spark_size, parry_spark_size * 1.15, {&"seed": _rng.randf(), &"flicker": _flicker})
-	impact(Weight.HEAVY)
-	TimeManager.hit_stop(parry_hit_stop)
-	_begin_impact_frame(guard)
+	_parry_feel.play(&"parry", true, Vector3.INF, 1.0, way)
 	# A few that fall to the floor, already on their way in the frame the hit stop holds.
 	for i in 10:
 		var out := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(0.1, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()
@@ -616,40 +610,6 @@ func _spark_quad() -> QuadMesh:
 		# The shader turns it to the camera, so its box is as deep as it is wide.
 		_spark_mesh.custom_aabb = AABB(-Vector3.ONE * 0.5, Vector3.ONE)
 	return _spark_mesh
-
-
-## The picture leans to ink and paper round point. Told in game seconds, which all but stand still in the hit stop: it lasts
-## as long as that and goes right after. Not with "Reduce flashing".
-func _begin_impact_frame(point: Vector3) -> void:
-	var camera := get_viewport().get_camera_3d()
-	if _flicker <= 0.0 or camera == null or camera.is_position_behind(point):
-		return
-	if _frame == null:
-		var layer := CanvasLayer.new()
-		# Over the world, under the HUD.
-		layer.layer = -1
-		add_child(layer)
-		_frame = ColorRect.new()
-		_frame.material = IMPACT_FRAME.duplicate()
-		_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(_frame)
-		_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var view := get_viewport().get_visible_rect().size
-	var look := _frame.material as ShaderMaterial
-	look.set_shader_parameter(&"centre", camera.unproject_position(point) / view)
-	look.set_shader_parameter(&"aspect", view.x / maxf(view.y, 1.0))
-	look.set_shader_parameter(&"seed", _rng.randf())
-	look.set_shader_parameter(&"strength", 1.0)
-	_frame_left = impact_frame_fade
-	_frame.visible = true
-
-
-func _update_impact_frame(delta: float) -> void:
-	if _frame == null or not _frame.visible:
-		return
-	_frame_left -= delta
-	_frame.visible = _frame_left > 0.0
-	(_frame.material as ShaderMaterial).set_shader_parameter(&"strength", clampf(_frame_left / maxf(impact_frame_fade, 0.001), 0.0, 1.0))
 
 
 func _update_cue() -> void:
@@ -993,8 +953,7 @@ func resonance_cast(magic: bool) -> void:
 func clear_effects() -> void:
 	_sprites.clear()
 	bursts.clear()
-	if _frame != null:
-		_frame.visible = false
+	_parry_feel.hush()
 	for crack in _cracks:
 		(crack.mesh as Node).queue_free()
 	_cracks.clear()
@@ -1010,7 +969,6 @@ func _process(delta: float) -> void:
 	_update_crystals(delta)
 	_update_feet(delta)
 	_update_parry(delta)
-	_update_impact_frame(delta)
 	_sprites.advance(delta)
 
 

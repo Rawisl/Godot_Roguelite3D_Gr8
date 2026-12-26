@@ -9,7 +9,7 @@ extends PassiveEffect
 ## be answered: nothing that was shot, thrown or called down from afar (DamageInfo.is_ranged), no blow whose dealer stands
 ## further than `area_reach` metres off, and no burning.
 ## Looks: a gold ring closes on the commander as a blow is about to land on it; the riposte is a gold cut across the
-## attacker, a burst of sparks where the blades met, and the game stands still for a moment in a light impact frame.
+## attacker, a burst of sparks where the blades met, and the game stands still for a moment.
 
 const BLADE_RUN := 0.06
 const BLADE_AFTER := 0.15

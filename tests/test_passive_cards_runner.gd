@@ -565,7 +565,8 @@ func test_riposte() -> void:
 	EventBus.sfx_requested.disconnect(on_sound)
 	assert_true(grunt.health.hp < 1000 and grunt.is_poise_broken(), "its dealer is hurt and broken")
 	assert_true(heard.has(&"parry_clash") and AudioManager.library.entries.any(func(entry: SfxEntry) -> bool: return entry.id == &"parry_clash" and entry.stream != null), "steel rings on steel")
-	assert_true(TimeManager.is_hit_stopped() and is_equal_approx(TimeManager._stop_until - TimeManager.real_time, 0.1), "and the game holds still 0.1 s")
+	var feel: BossFeelPlayer = commander.passive_runner.fx._parry_feel
+	assert_true(feel._stop_in >= 0.0 and is_equal_approx(feel._stop_for, 0.1), "and the game holds still 0.1 s")
 	var after := grunt.health.hp
 	parry.on_swing_started(_swing(-1.0))
 	assert_true(not parry.on_blow(_blow(grunt)) and grunt.health.hp == after, "then it rests")

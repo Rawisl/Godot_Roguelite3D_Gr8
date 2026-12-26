@@ -470,7 +470,6 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_parry_cut` | `#FFFDF0` / `#FFC23D` / `#B24A06` | Vết chém trả đòn của Phản Nhịp | `passive_cut.gdshader` |
 | `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
 | `passive_parry_spark` | `#FFF7D1` / `#FFB833` / `#FF4208` | Tia lửa kim loại khi đỡ đòn của Phản Nhịp | `passive_parry_spark.gdshader` |
-| `passive_impact_frame` | `#0D080D` / `#FFF2D6` | Impact frame nhẹ khi đỡ đòn; độ đậm ở `depth`, `lines` | `passive_impact_frame.gdshader` |
 | `passive_spirit_cut` | `#EAF6FF` / `#5AA8FF` / `#11408F` | Vết chém chéo khi linh kiếm nổ của Linh Kiếm Ấn | `passive_cut.gdshader` |
 | `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
 | `passive_trail_*` | Theo thẻ | Vệt sau hồ linh và hồn | `passive_trail.gdshader` |
