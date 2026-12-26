@@ -1,7 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://contents/assets/fortress/texture/arena_fortress_masonry.gdshader" id="masonry"]
+[ext_resource type="Shader" path="res://contents/assets/fortress/texture/arena_fortress_masonry_fading.gdshader" id="masonry_fading"]
 
 [resource]
 shader = ExtResource("masonry")
 shader_parameter/shows_wear = true
+metadata/fading_shader = ExtResource("masonry_fading")
