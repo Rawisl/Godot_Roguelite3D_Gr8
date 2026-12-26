@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/fire_sword/fire_ignite.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_ring.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_bit.tres" id="3"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
+
+[sub_resource type="QuadMesh" id="ring_quad"]
+size = Vector2(2, 2)
+
+[sub_resource type="QuadMesh" id="star_quad"]
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="coals_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/ring = 0.18
+shader_parameter/scatter = 0.15
+shader_parameter/throw = Vector2(0.8, 2.6)
+shader_parameter/rise = Vector2(-0.4, 1.8)
+shader_parameter/lift = 1.0
+shader_parameter/spark_lift = -3.2
+shader_parameter/drag = 1.6
+shader_parameter/size = Vector2(0.7, 1.5)
+shader_parameter/tongues = 0.3
+shader_parameter/smoke = 0.35
+shader_parameter/coals = true
+shader_parameter/streak = 0.05
+
+[sub_resource type="QuadMesh" id="coals_quad"]
+size = Vector2(1, 1)
+
+[node name="FireIgnite" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+custom_aabb = AABB(-1.5, -1.5, -1.5, 3, 3, 3)
+mesh = SubResource("ring_quad")
+
+[node name="Star" type="MeshInstance3D" parent="."]
+material_override = ExtResource("3")
+cast_shadow = 0
+custom_aabb = AABB(-1.5, -1.5, -1.5, 3, 3, 3)
+mesh = SubResource("star_quad")
+
+[node name="Coals" type="GPUParticles3D" parent="."]
+material_override = ExtResource("3")
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 0.75
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-3.0, -3.0, -3.0, 6.0, 6.0, 6.0)
+process_material = SubResource("coals_motion")
+draw_pass_1 = SubResource("coals_quad")

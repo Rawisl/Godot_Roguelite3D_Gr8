@@ -1,7 +1,6 @@
 keys,vi
 hud.wave,Wave
 hud.gold,Vàng
-hud.cast_bar,Thi triển
 menu.play,Chơi
 mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
@@ -16,9 +15,7 @@ mode.cave_locked,Thủ được Trấn Môn Quan (30 wave) rồi mới xuống �
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
-training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bạn đã có, đặt vào ô và thử lên bia xương.
-
-Bạn muốn quay về sảnh hay tiếp tục khám phá?"
+training.unlocked.body,"Phòng tập đã mở ở menu, quay về hay khám phá?"
 training.unlocked.explore,Tiếp tục khám phá
 training.unlocked.lobby,Về sảnh
 training.skills,Kỹ năng và vũ khí
@@ -84,8 +81,6 @@ photo_mode.rain_summon,Kiếm Vũ · Gọi kiếm
 photo_mode.rain_launch,Kiếm Vũ · Phóng kiếm
 dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
-dialog.quit_run.title,Thoát game?
-dialog.quit_run.body,"Nếu thoát bây giờ, lượt chơi này sẽ được tính là bỏ cuộc."
 run_end.play_again,Chơi lại
 run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
@@ -179,6 +174,8 @@ hud.speed.locked,Chỉ chạy x1 khi giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
 hud.status.slow,Bị làm chậm
 hud.status.stun,Bị choáng
+hud.status.guard,Thành chịu ít hơn {pct}% sát thương
+hud.status.guard_tip,"Chỉ huy ở trong thành nên quái gây ít hơn {pct}% sát thương lên thành"
 menu.account,Đăng nhập
 login.field.display_name,Tên hiển thị
 login.field.email,Email
@@ -294,7 +291,6 @@ reward.kind.active,Kỹ năng chủ động
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
-reward.badge.new,NEW
 reward.level.up,Cấp {from} › {to}
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
@@ -320,22 +316,22 @@ hud.boss.resist,Kháng: {types}
 damage.physical,Vật lý
 damage.magic,Phép
 weapon.sword_base.name,Kiếm thường
-weapon.frost.name,Hàn Sương Kiếm
+weapon.frost.name,Hàn Sương Trọng Kiếm
 weapon.chain_lightning.name,Lôi Kiếm
 weapon.burn.name,Xích Tiêu Kiếm
-weapon.rampage.name,Nộ Kiếm
-weapon.swift.name,Truy Phong Kiếm
+weapon.rampage.name,Ma Kiếm
+weapon.swift.name,Song Đao Phong Ba
 weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng."
-weapon.frost.desc,Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s.
-weapon.chain_lightning.desc,"Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% sát thương cơ bản. Hồi {chain_cooldown} s."
-weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% sát thương cơ bản trong {burn_duration} s.
-weapon.rampage.desc,"Khi máu còn {rampage_hp_hi}% / {rampage_hp_mid}% / {rampage_hp_lo}% trở xuống, kiếm và kỹ năng chủ động tăng lần lượt {rampage_bonus_hi}% / {rampage_bonus_mid}% / {rampage_bonus_lo}% sát thương."
-weapon.swift.desc,"Tốc độ đánh x{swift_attack_speed_mult}, đổi lại tầm đánh ngắn hơn."
+weapon.frost.desc,"Trọng kiếm: chém chậm, rộng và xa. Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Sau {combo_swings} nhát, đòn cuối cắm kiếm đóng băng mọi kẻ địch trong {freeze_radius} m quanh Chỉ huy {freeze_duration} s, trừ boss."
+weapon.chain_lightning.desc,"Mỗi nhát trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% sát thương cơ bản. Đòn cuối thả rồng sét tự đuổi kẻ địch trong {dragon_time} s: chạm con nào thì giáng cột sét xuống con đó, gây {bolt_damage_pct_x100}% sát thương nhát kiếm quanh {bolt_radius} m. Rồng đi rồi hồi {dragon_cooldown} s, mỗi lần gọi tốn {dragon_wear} độ bền."
+weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% sát thương cơ bản trong {burn_duration} s. Đòn cuối để lại vệt lửa {ground_duration} s gây tổng {ground_total_pct_x100}%.
+weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal_x100}% thành máu, có {turn_chance_x100}% biến quái thường thành phe mình. Chém hoặc dùng kỹ năng trúng đủ {rage_max} quái thì nhát kế tiếp gọi {ally_count} quái từng hạ đánh giúp {ally_time} s rồi tự nổ; đã hạ boss thì có {boss_chance_x100}% gọi một boss từng hạ và {boss_units} quái. Độ bền hao nhanh gấp {wear_mult}."
+weapon.swift.desc,"Hai đao chém luân phiên: tốc độ đánh x{swift_attack_speed_mult}, tốc độ chạy x{move_speed_mult}, hất kẻ địch xa hơn nhưng tầm đánh ngắn hơn. Đòn cuối xoay người gọi một cơn lốc lớn hất tung kẻ địch và làm choáng {launch_stun} s, rồi tách thành {tornado_count} lốc nhỏ cuốn kẻ địch đi theo bốn hướng. Boss không bị cuốn."
 weapon.effect.none,Không hiệu ứng
 weapon.effect.slow,Làm chậm
 weapon.effect.chain,Giật sét
 weapon.effect.burn,Thiêu đốt
-weapon.effect.rampage,Cuồng hóa
+weapon.effect.rampage,Ma hóa
 weapon.effect.swift,Thần tốc
 hud.xp.level,Cấp {level}
 hud.xp.percent,{value}%
@@ -389,6 +385,9 @@ alert.hazard.rewards,"+{mithril} Mithril
 +{gold} vàng
 +{xp} XP"
 alert.hazard.fortress,Thành đang bị tấn công
+alert.sword_landed,"{name} cắm xuống đất, lại gần để rút lên."
+alert.weapon_broken,Kiếm đã gãy
+alert.weapon_broken_sub,Về Thành Trì để sửa ở lò rèn
 alert.weapon_gained,Nhận vũ khí {name}.
 menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản
@@ -470,14 +469,14 @@ hud.fortress_hint,Sửa Fortress bằng Mithril trước khi bắt đầu wave.
 menu.paused_info,Wave {wave} · {time}
 dialog.abandon.body_run,Lượt chơi sẽ kết thúc ở wave {wave} và được tính là thất bại.
 dialog.abandon.body_survived,Kết quả sẽ ghi nhận bạn đã sống sót đến wave {wave}.
-dialog.quit_run.body_run,Lượt chơi sẽ được tính là thất bại ở wave {wave} trước khi thoát.
-dialog.quit_run.body_survived,"Trước khi thoát, game sẽ ghi nhận bạn đã sống sót đến wave {wave}."
 settings.gfx.window_mode,Chế độ cửa sổ:
 settings.gfx.windowed,Cửa sổ
 settings.gfx.fullscreen,Toàn màn hình
 settings.gfx.resolution,Độ phân giải:
 settings.gfx.size,{w} × {h}
-settings.gfx.vsync,Đồng bộ dọc (VSync)
+settings.gfx.vsync,Đồng bộ dọc (VSync):
+settings.gfx.vsync_on,Bật
+settings.gfx.vsync_off,Tắt
 settings.gfx.max_fps,Giới hạn FPS:
 settings.gfx.fps,{value} FPS
 settings.gfx.fps_none,Không giới hạn
@@ -550,11 +549,11 @@ tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ
 tutorial.kinds.active.title,Kỹ năng chủ động
 tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
 tutorial.kinds.passive.title,Kỹ năng bị động
-tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: hút máu, giáp...\nChiếm 1 trong 3 ô bị động."
+tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: phủ băng lên kiếm, hạ quân thì đánh nhanh hơn...\nChiếm 1 trong 3 ô bị động."
 tutorial.kinds.stat.title,Chỉ số
-tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, sát thương kỹ năng...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
+tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, giáp, hút máu...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
 tutorial.kinds.tower.title,Thẻ tháp
-tutorial.kinds.tower.body,"Nâng cấp tháp hoặc thêm hiệu ứng cho tháp.\nChỉ xuất hiện khi đã xây loại tháp đó."
+tutorial.kinds.tower.body,"Nâng cấp tháp hoặc thêm hiệu ứng cho tháp. Trên thẻ ghi là Chỉ số.\nChỉ xuất hiện khi đã xây loại tháp đó."
 tutorial.kinds.go,Đã hiểu
 tutorial.skill.action,Mua kỹ năng
 tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ mua bằng vàng, đầu run có sẵn vàng."
@@ -573,7 +572,7 @@ tutorial.buy_potion.where,Bấm Mua ở dòng Bình máu.
 tutorial.buy_scroll.action,Mua một cuộn dịch chuyển
 tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
 tutorial.repair_small.action,Sửa kiếm mòn ít
-tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nBấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nBấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 tutorial.repair_big.action,Sửa kiếm mòn nhiều
 tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
 tutorial.repair_broken.action,Sửa kiếm đã gãy
@@ -777,6 +776,7 @@ credits.section.team,Nhóm phát triển
 credits.section.music,Nhạc
 credits.section.sound,Âm thanh
 credits.section.models,"Model, texture và animation"
+credits.section.references,Tham khảo hiệu ứng kiếm
 credits.section.font,Phông chữ
 credits.section.tools,Công cụ
 credits.section.engine,Giấy phép Godot Engine
@@ -790,6 +790,7 @@ credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
 credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
 credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
+credits.item.boss_swords,"Kiếm boss: rồng sét, trọng kiếm băng, song đao, thanh nộ, icon và hiệu ứng"
 credits.role.mentor,Mentor ZPS
 credits.role.pm,Project Manager
 credits.role.design,Game Design
@@ -1066,6 +1067,7 @@ encyclopedia.bo_bai_dot_quai,Bộ bài wave quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
+wave_card.boss_drop_chance,{percent}% rơi vũ khí khi bị hạ
 wave_card.curse.swift.name,Linh hoạt
 wave_card.curse.swift.desc,Tăng tốc độ di chuyển của kẻ địch
 wave_card.curse.armored.name,Bền bỉ
@@ -1149,7 +1151,7 @@ bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí
 bestiary.rider.notes,"Kỵ binh ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém hình quạt. Giữa cú húc, Kỵ binh tinh anh gọi thêm một bóng ma kỵ sĩ húc theo."
 bestiary.assassin.trait,Tàng hình
 bestiary.assassin.lore,"Lính bộ sinh ra từ những ổ xương tăm tối hơn, mạnh và bền hơn, lẩn khuất trong bóng tối."
-bestiary.assassin.notes,"Ở xa Chỉ huy, Sát thủ tàng hình và Tháp không nhắm được. Lại gần thì nó hiện rõ và lướt chém. Đạn nổ lan vẫn trúng nó khi tàng hình. Sát thủ tinh anh lướt chém hai lần liền."
+bestiary.assassin.notes,"Ở xa Chỉ huy, Sát thủ tàng hình và Tháp không nhắm được. Lại gần thì nó hiện rõ và lướt chém. Đánh trúng bất kỳ thứ gì là nó mất tàng hình luôn. Đạn nổ lan vẫn trúng nó khi tàng hình. Sát thủ tinh anh lướt chém hai lần liền."
 bestiary.suicide_squad.trait,Tự nổ
 bestiary.suicide_squad.lore,"Lũ quái vật khát máu, không màng mạng sống. Mục tiêu duy nhất của chúng là hủy diệt."
 bestiary.suicide_squad.notes,"Nhảy vào mục tiêu rồi nổ, trúng Chỉ huy và công trình. Lướt để né, hạ trước khi nó chạm đất để nhận thưởng. Bản tinh anh để lại vùng cháy."
@@ -1411,10 +1413,10 @@ Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
 Mặc định nhắm con gần nhất."
 bestiary.weapon.rules,"Mọi vũ khí đều là kiếm: cùng kiểu cầm, combo và kỹ năng chủ động. Đòn kiếm luôn gây sát thương Chém.
 Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. Mỗi lần đổi phải chờ {swap} giây.
-Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
+Hiệu ứng của kiếm chỉ kích hoạt khi chém trúng địch, kỹ năng không kích hoạt.
 Huyền kiếm mất khi hết lượt chơi."
 bestiary.weapon.obtain,"Rơi khi hạ boss wave 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
-bestiary.weapon.durability,Mỗi lần kết liễu mất 1 trong {durability} độ bền. Hết độ bền tự đổi về Kiếm thường. Sửa ở lò rèn trong thành, mỗi Mithril được {repair} độ bền.
+bestiary.weapon.durability,"Mỗi lần kết liễu bằng kiếm mất 1 trong {durability} độ bền, kết liễu bằng kỹ năng thì không. Hết độ bền tự đổi về Kiếm thường. Sửa ở lò rèn trong thành, mỗi Mithril được {repair} độ bền."
 bestiary.weapon.sword_base.effect,Không hiệu ứng
 bestiary.weapon.sword_base.lore,"Một thanh kiếm sắt do người lùn rèn, di sản họ để lại cho Cáo.
 Nó không mang ma lực nào, chỉ là một lưỡi thép tốt."
@@ -1427,7 +1429,7 @@ bestiary.weapon.frost.notes,"Làm chậm được cả boss."
 bestiary.weapon.chain_lightning.effect,Giật sét
 bestiary.weapon.chain_lightning.lore,"Không ai còn nhớ tên chủ nhân của Lôi Kiếm, chỉ biết đó là một anh hùng quả cảm.
 Cơn thịnh nộ của người vẫn tích tụ trong lưỡi kiếm, hóa thành những tia sét."
-bestiary.weapon.chain_lightning.desc,Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m. Mỗi con nhận {chain_damage_pct}% sát thương đòn kiếm. Phải chờ {chain_cooldown} giây giữa hai lần phóng sét.
+bestiary.weapon.chain_lightning.desc,Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m. Mỗi con nhận {chain_damage_pct}% sát thương đòn kiếm. Mỗi nhát chém phóng một lần.
 bestiary.weapon.chain_lightning.notes,Sét nhảy sang con gần nhất chưa bị giật. Một đòn trúng nhiều con cũng chỉ mở một chuỗi sét.
 bestiary.weapon.burn.effect,Thiêu đốt
 bestiary.weapon.burn.lore,"Anh hùng kiêu hãnh từng cầm thanh kiếm này đã chiến đấu tới hơi thở cuối cùng.
@@ -1437,7 +1439,7 @@ bestiary.weapon.burn.notes,Trúng lại khi đang cháy chỉ làm mới thời 
 bestiary.weapon.rampage.effect,Cuồng hóa
 bestiary.weapon.rampage.lore,"Nộ Kiếm từng thuộc về một anh hùng đã bại trận. Máu của người thấm đẫm lưỡi kiếm, nhuộm nó một màu đỏ vĩnh hằng.
 Người cầm càng gần cái chết, nỗi uất hận trong lưỡi kiếm càng sắc bén."
-bestiary.weapon.rampage.desc,"Máu Chỉ huy càng thấp, kiếm và kỹ năng chủ động đánh càng mạnh. Máu từ {rampage_hp_hi}% trở xuống: thêm {rampage_bonus_hi}% sát thương. Máu từ {rampage_hp_mid}% trở xuống: thêm {rampage_bonus_mid}%. Máu từ {rampage_hp_lo}% trở xuống: thêm {rampage_bonus_lo}%."
+bestiary.weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal}% thành máu và có {turn_chance}% biến quái thường thành phe mình. Chém hoặc dùng kỹ năng trúng đủ {rage_max} quái thì nhát kế tiếp gọi {ally_count} quái phe mình đánh giúp {ally_time} giây."
 bestiary.weapon.rampage.notes,"Lưỡi kiếm rực dần, trên đầu Chỉ huy hiện 1 đến 3 dấu mũi tên theo từng mốc máu."
 bestiary.weapon.swift.effect,Thần tốc
 bestiary.weapon.swift.lore,"Trong tay chủ cũ, mỗi đường kiếm của Truy Phong như một nét bút vẽ ngang bầu trời.
@@ -1620,12 +1622,16 @@ hud.shop.scroll,Cuộn dịch chuyển
 hud.shop.scroll_desc,Niệm {seconds} giây để về thành
 hud.shop.full_repair,Sửa chữa toàn bộ
 hud.shop.full_repair_desc,Hồi đầy Thành và mọi tháp trên thành
-hud.shop.once_per_wave,1 lần mỗi wave
+hud.shop.once_per_run,1 lần mỗi run
 hud.shop.carry_full,Đã đầy túi
 hud.shop.no_gold,Không đủ vàng
-hud.shop.used,Đã mua wave này
+hud.shop.used,Đã mua trong run này
 hud.shop.nothing,Chưa hư hại
-hud.smithy.subtitle,Sửa vũ khí nhận từ boss
+hud.smithy.locked,Lò rèn mở sau khi hoàn thành Màn 1
+hud.smithy.locked_sign,"Lò rèn đang khóa\nHoàn thành Màn 1 để mở"
+smithy.unlocked.title,Đã mở khóa Lò rèn
+smithy.unlocked.body,"Bạn đã hoàn thành Màn 1, Lò rèn trong thành mở cửa từ bây giờ.
+Ở các màn sau, kiếm nhận từ boss mòn dần khi hạ địch. Kiếm mòn hay gãy thì về Lò rèn, dùng Mithril để sửa."
 hud.smithy.repair,+{amount} độ bền
 hud.smithy.repair_full,Sửa toàn bộ
 hud.smithy.full,Không cần sửa chữa
@@ -1687,7 +1693,7 @@ phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu 
 phone.hint.stalls,"Tới gần sạp hàng hoặc lò rèn. Khi vòng vàng nhấp nháy quanh nó, chạm vào nó để mở.\nMở bên nào thì làm xong bên đó mới đóng được."
 phone.hint.buy_potion,Chạm Mua ở dòng Bình máu.
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
-phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
 phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
@@ -1860,8 +1866,8 @@ beginner.walk_to_gate.action,Cổng thành đã khóa
 beginner.walk_to_gate.where,Còn địch ngoài kia thì bạn không tự vào thành được.
 phone.beginner.walk_to_gate,Còn địch ngoài kia thì bạn không tự vào thành được.
 beginner.full_repair.action,Mua Sửa chữa toàn bộ
-beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
-phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi wave chỉ mua được 1 lần."
+beginner.full_repair.where,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi run chỉ mua được 1 lần."
+phone.beginner.full_repair,"Là vật phẩm hồi toàn bộ độ bền của thành.\nMỗi run chỉ mua được 1 lần."
 beginner.key.hold_swap,Giữ để mở vòng chọn
 beginner.hold_swap_key,Giữ {key}
 phone.beginner.hold_swap_key,Nhấn giữ
@@ -1941,10 +1947,10 @@ beginner.more_potions.body,Vào shop trong thành để có thể mua thêm bìn
 phone.beginner.more_potions,Vào shop trong thành để có thể mua thêm bình máu
 beginner.key.back_out,Bấm ra ngoài để thoát
 beginner.key.give_up,Chọn kỹ năng để bỏ
-boss_armor.title,Boss có giáp
-boss_armor.resisted.text,"Dùng sát thương {type} đánh vào giáp sẽ bị giảm {armor}% sát thương"
-boss_armor.full.text,"Sát thương {other} không bị giảm khi đánh vào giáp nên có thể dùng để {hot}phá giáp{/hot}"
-boss_armor.tower.text,"{hot}Tháp{/hot} {hot}luôn{/hot} gây sát thương lên giáp"
+boss_resist.title,Boss kháng {type}
+boss_resist.resisted,Giáp của boss giảm {armor}% sát thương {type}
+boss_resist.use,"Dùng các kỹ năng {other} này để {hot}phá giáp{/hot}, không bị giảm sát thương"
+boss_resist.tower,"{hot}Tháp{/hot} {hot}luôn{/hot} gây sát thương lên giáp"
 intro_film.farewell,[Hãy...bảo...trọng!]
 intro_film.skip,Giữ để bỏ qua
 intro_film.line.wake,Đi chậm một chút cũng được. Ở đây còn nhiều thứ đáng nhìn lắm.
@@ -2115,6 +2121,11 @@ chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
+wheel.title,Vòng quay kỹ năng
+wheel.buy,Kỹ năng này đang chờ bạn mua ở ngăn thẻ
+wheel.deck_joined,Đã thêm vào bộ thẻ của bạn
+wheel.deck_full,"Bộ thẻ đã đầy {max}/{max}, hết trận kỹ năng này sẽ rời bộ"
+wheel.go_on,Tiếp tục
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
 collection.upgrade,Nâng cấp

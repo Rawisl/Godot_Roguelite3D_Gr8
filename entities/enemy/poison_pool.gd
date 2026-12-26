@@ -40,7 +40,7 @@ func setup(source: Node3D, tick_damage: int, data: CentipedeBossData) -> void:
 	_hit_shape = CylinderShape3D.new()
 	_hit_shape.radius = data.pool_radius
 	_hit_shape.height = data.pool_hit_height
-	_hit_query = HitboxQuery.new(HIT_MASK)
+	_hit_query = HitboxQuery.new(BattleSide.hit_mask(HIT_MASK, BattleSide.is_ally(source)))
 	_hit_query.set_shape(_hit_shape)
 
 
@@ -127,7 +127,7 @@ func _hurt_targets() -> void:
 
 func _can_hurt(target: Node3D) -> bool:
 	if not target.is_in_group(&"commander"):
-		return true
+		return target.get(&"is_dead") != true
 	if _is_nearer_pool(target.global_position):
 		return false
 	return target.get(&"is_dodging") != true and target.get(&"is_dead") != true

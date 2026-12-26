@@ -82,6 +82,8 @@ func _ready() -> void:
 	_guide_arrow.fill = guide_color
 	add_child(_arrows)
 	add_child(_guide_arrow)
+	_hand = HandPointer.new()
+	add_child(_hand)
 	_run.step_changed.connect(_on_beginner_step)
 	if _run.practice.is_empty():
 		EventBus.pause_changed.connect(_on_pause_changed)
@@ -116,11 +118,12 @@ func _clear_light() -> void:
 	_clicks.clear()
 	_buys.clear()
 	_place = &""
+	_hand.point_at = Vector2.INF
 
 
-## True while a step lights something: the reminders' arrows wait (ReminderArrows).
+## True while a step lights something or a hand points: the reminders' arrows wait (ReminderArrows).
 func is_lighting() -> bool:
-	return not _lit.is_empty()
+	return not _lit.is_empty() or _hand.point_at.is_finite()
 
 
 func _process(delta: float) -> void:
@@ -143,6 +146,7 @@ func _process(delta: float) -> void:
 		_lit = shapes
 	_arrows.queue_redraw()
 	_show_hold_key()
+	_point_at_repair()
 	_free_cursor(_has_target and _run.holds_clicks())
 	if visible:
 		_lead_the_way(delta)
@@ -161,6 +165,22 @@ func _show_hold_key() -> void:
 	var cell := _rect_of(weapon_cell)
 	_hold_key.position = Vector2(cell.get_center().x - _hold_key.size.x * 0.5, cell.position.y - _hold_key.size.y - 12.0)
 	_hold_key.modulate.a = _strength
+
+
+## The hand at the button that uses the Mithril just handed over, over a screen as bright as ever: up and down
+## under the round repair button, from side to side beside the smithy's.
+func _point_at_repair() -> void:
+	_hand.point_at = Vector2.INF
+	if _run.hand_left() <= 0.0:
+		return
+	_hand.from_right = _run.step == BeginnerSteps.GIFT_SMITHY
+	var button := fortress_repair
+	if _hand.from_right:
+		button = smithy_panel.call(&"get_button", _run.smithy_weapon(), &"RepairFull") as Control
+	if button == null or not button.is_visible_in_tree():
+		return
+	var rect := _rect_of(button)
+	_hand.point_at = Vector2(rect.end.x, rect.get_center().y) if _hand.from_right else Vector2(rect.get_center().x, rect.end.y)
 
 
 func _hand_to_shader(lit: Array[Dictionary]) -> void:
@@ -189,7 +209,7 @@ func _is_frame_due() -> bool:
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_SMITHY]:
+			BeginnerSteps.FIRST_ATTACK]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + frame_pause) < frame_time
@@ -355,18 +375,6 @@ func find_places() -> void:
 				_buys.append(_rect_of(start_button))
 				if _run.practice.is_empty() and _run.step == BeginnerSteps.COUNTDOWN2 and _shown(wave_clock):
 					_light_box(wave_clock, 10.0)
-		BeginnerSteps.GIFT_MITHRIL:
-			# The fight goes on through the lesson, so the speed buttons always take their clicks.
-			if _run.gift == &"":
-				_clicks.append(_rect_of(speed_buttons))
-			# On the way to the gate nothing is lit: the arrow leads there (_lead_the_way).
-			if _run.mithril_repaired() or _run.walks_to_repair():
-				return
-			_buys_from = Vector2.DOWN
-			_buys.append(_rect_of(fortress_repair))
-			_clicks.append(_rect_of(fortress_repair))
-			_light_cell(fortress_repair)
-			_light_fortress_bar()
 		BeginnerSteps.REPAIR:
 			_buys_from = Vector2.DOWN
 			_buys.append(_rect_of(fortress_repair))
@@ -379,9 +387,6 @@ func find_places() -> void:
 			_light_cell(weapon_wheel)
 		BeginnerSteps.SMITHY:
 			_light_smithy()
-		BeginnerSteps.GIFT_SMITHY:
-			if _run.gift == &"":
-				_light_smithy()
 		BeginnerSteps.CARD_RISE:
 			_light_risen_cards()
 		BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_AGAIN:
@@ -500,7 +505,7 @@ func _light_smithy() -> void:
 		# The button left of it mends only a part, so the arrow comes from below.
 		_buys_from = Vector2.DOWN
 		_buys.append(_rect_of(press))
-		if _run.practice == &"trade" or _run.step == BeginnerSteps.GIFT_SMITHY:
+		if _run.practice == &"trade":
 			_clicks.append_array(_buys)
 			_light_box(press, 10.0)
 			_light_box(smithy_panel.get_node(^"%PurseValue").get_parent() as Control, 10.0)
@@ -513,11 +518,6 @@ func _draw_buy_arrows() -> void:
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
 	if _run.step == BeginnerSteps.FIRST_ATTACK and _has_target:
 		_draw_attack_cue(push)
-		return
-	if _run.walks_to_repair():
-		# Over the commander, where to go for the repair.
-		_draw_caption(_hero_on_canvas() - Vector2(0.0, freeze_radius * 0.5),
-				tr(&"phone.beginner.go_repair" if PhoneInput.enabled else &"beginner.go_repair.where"))
 		return
 	var stall := TownArea.STALL_SHOP if _run.guides_to_shop() else _run.market_target()
 	# Once the smithy is in sight an arrow hangs over it too, beside the one that leads there.
@@ -589,7 +589,7 @@ func _lead_the_way(delta: float) -> void:
 		if not _shown(shop_panel) and not _shown(smithy_panel):
 			_guide_arrow.point_at(hero.global_position, area.smithy_point.global_position, camera, delta)
 		return
-	if _run.step == BeginnerSteps.GO_REPAIR or _run.walks_to_repair():
+	if _run.step == BeginnerSteps.GO_REPAIR:
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
 	# Out of the quarter: the arrow points to the gate until the commander stands at it, and again if they
 	# turn back before ever going through.

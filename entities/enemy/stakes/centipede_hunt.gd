@@ -252,7 +252,7 @@ func _hit(at: Vector3) -> void:
 	var hits: Array[Node3D] = []
 	for target in _boss._valid_targets(_query.hit(_boss.get_world_3d().direct_space_state,
 			Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.25))):
-		if target.is_in_group(&"commander") and _boss._strike_target(target, d.hunt_damage, d.hunt_knockback, true):
+		if _boss._is_hero(target) and _boss._strike_target(target, d.hunt_damage, d.hunt_knockback, true):
 			hits.append(target)
 	_boss.move_hit.emit(SkeletalCentipede.MOVE_HUNT, 0, hits)
 

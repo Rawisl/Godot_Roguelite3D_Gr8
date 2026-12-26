@@ -27,7 +27,9 @@ var _windup := 0.0
 var _age := 0.0
 var _fade_left := 0.0
 var _travelled := 0.0
-var _hit := false
+## Whom the ride has already run over.
+var _hit: Array[Node3D] = []
+var _for_ally := false
 var _material: ShaderMaterial
 var _wind: MeshInstance3D
 
@@ -35,6 +37,7 @@ var _wind: MeshInstance3D
 ## Call before the phantom is added to the tree.
 func setup(source: Node, from: Vector3, end: Vector3, windup: float, p_speed: float, p_width: float) -> void:
 	_source = source
+	_for_ally = BattleSide.is_ally(source)
 	_from = from
 	_end = end
 	_windup = windup
@@ -59,7 +62,8 @@ func _ready() -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fade_left = fade_time
 	EventBus.sfx_requested.emit(&"phantom_rise", _from, -1)
-	EventBus.melee_telegraph_started.emit(WARNING, _from, _way, _length(), 0.0, width, _windup)
+	if not _for_ally:
+		EventBus.melee_telegraph_started.emit(WARNING, _from, _way, _length(), 0.0, width, _windup)
 
 
 func _exit_tree() -> void:
@@ -103,16 +107,12 @@ func _length() -> float:
 	return Vector2(_end.x - _from.x, _end.z - _from.z).length()
 
 
-## Hits the commander once if this step of the ride passes over it.
+## Hits the commander, or whomever else it rides at, once if this step of the ride passes over it.
 func _strike(step: float) -> void:
-	if _hit:
-		return
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null:
-		return
-	var offset := hero.global_position - (_from + _way * _travelled)
-	if not SkillEnemy.in_strip(offset, _way, step + width * 0.5, width):
-		return
-	_hit = true
 	var from: Node = _source if is_instance_valid(_source) else null
-	SkillEnemy.hurt_commander(hero, damage, damage_type, from, knockback, _way)
+	for foe in BattleSide.foes(get_tree(), _for_ally):
+		var offset := foe.global_position - (_from + _way * _travelled)
+		if foe in _hit or not SkillEnemy.in_strip(offset, _way, step + width * 0.5, width):
+			continue
+		_hit.append(foe)
+		SkillEnemy.hurt_commander(foe, damage, damage_type, from, knockback, _way)

@@ -48,7 +48,6 @@ var _rows: Array[TownStallRow] = []
 
 @onready var _crest_icon: TextureRect = %CrestIcon
 @onready var _title: Label = %Title
-@onready var _subtitle: Label = %Subtitle
 @onready var _purse_icon: TextureRect = %PurseIcon
 @onready var _purse_value: Label = %PurseValue
 @onready var _close: Button = %Close
@@ -68,7 +67,6 @@ func _ready() -> void:
 	_crest_icon.texture = coin
 	_purse_icon.texture = coin
 	_title.text = tr(TownStallPrompt.NAME_KEYS[stall])
-	_subtitle.text = "" if shop or trade_lesson else tr(&"hud.smithy.subtitle")
 	_empty_title.text = tr(&"hud.smithy.none_title")
 	_empty_text.text = tr(&"hud.smithy.none")
 	_close_key.text = key_text(&"pause")
@@ -86,7 +84,7 @@ func _ready() -> void:
 			var row := _add_row(item, [&"Buy"])
 			var key := "" if trade_lesson and PhoneInput.enabled else key_text(ITEM_KEYS.get(item, &""))
 			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key)
-			row.show_tag(tr(&"hud.shop.once_per_wave") if item == TownSupplies.FULL_REPAIR else "")
+			row.show_tag(tr(&"hud.shop.once_per_run") if item == TownSupplies.FULL_REPAIR else "")
 	else:
 		for id in GameConfig.boss_drop_weapons:
 			var weapon := load(WEAPON_PATH % id) as WeaponData

@@ -7,7 +7,7 @@ const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 ## Ink for notice headings, portraits and route lines.
 @export var ink := Color("#4d3428")
 ## Colour over the planks of the board, and the dark gaps between them.
-@export var plank_tint := Color(0.5, 0.45, 0.41)
+@export var plank_tint := Color(0.62, 0.56, 0.51)
 @export var plank_gap := Color("#120a06")
 ## Iron rivets at both ends of each plank.
 @export var rivet := Color("#615a53")

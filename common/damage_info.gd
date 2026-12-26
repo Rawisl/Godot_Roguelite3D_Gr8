@@ -16,10 +16,14 @@ var raw: float = 0.0
 var dealt_mult: float = 1.0
 var is_dot: bool = false
 var is_weapon_effect: bool = false
+## A jump of the lightning sword's chain, which WeaponFxManager draws. Set along with is_weapon_effect.
+var is_chain: bool = false
 ## The floating damage number of this hit stays longer and bigger (a very heavy skill hit).
 var heavy_number: bool = false
 ## A hit of an active skill (skill_hit).
 var is_skill: bool = false
+## The skill it is a hit of, for its look (SkillHitFx) and its feel (SkillFeelFx); empty when nobody said.
+var skill_id: StringName = &""
 ## A hit of a passive card. Passive cards never react to one, so they cannot set each other off.
 var is_passive: bool = false
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
@@ -81,7 +85,6 @@ static func true_damage(p_amount: int, p_source: Variant = null) -> DamageInfo:
 	return info
 
 
-## The skill's weapon bonus comes from the caster at impact, including each tick of a zone.
 ## p_raw is the skill's damage in percent of the caster's base damage (150 = one and a half sword
 ## hits): the commander's base sword damage, raised by its level. Upgrades to the sword (Sharpness, the
 ## weapon) do not raise the base; they reach skills through the dealt multiplier.
@@ -91,7 +94,8 @@ static func skill_hit(
 	p_damage_type: Enums.DamageType,
 	p_caster: Node,
 	p_hit_direction: Vector3,
-	p_is_dot: bool = false
+	p_is_dot: bool = false,
+	p_skill_id: StringName = &""
 ) -> DamageInfo:
 	var dealt_mult := p_dealt_mult
 	var raw := p_raw * skill_base_damage(p_caster) / 100.0
@@ -102,6 +106,7 @@ static func skill_hit(
 			raw *= float(p_caster.call(&"get_level_damage_scale"))
 	var info := outgoing(raw, dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
 	info.is_skill = true
+	info.skill_id = p_skill_id
 	return info
 
 

@@ -17,5 +17,9 @@ effect_id = &"burn"
 params = Dictionary[StringName, float]({
 &"burn_total_pct": 0.5,
 &"burn_duration": 5,
-&"max_durability": 40
+&"max_durability": 40,
+&"ground_total_pct": 1.5,
+&"ground_duration": 5,
+&"ground_length": 9,
+&"ground_width": 2.4
 })

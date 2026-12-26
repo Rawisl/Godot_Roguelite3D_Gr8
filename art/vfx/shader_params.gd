@@ -19,7 +19,7 @@ static func set_param(geo: GeometryInstance3D, name: StringName, value: Variant)
 		return
 	for material in _owned(geo, name):
 		for pass_material in _passes(material):
-			if _declares(pass_material, name):
+			if declares(pass_material, name):
 				pass_material.set_shader_parameter(name, value)
 
 
@@ -28,7 +28,7 @@ static func get_param(geo: GeometryInstance3D, name: StringName) -> Variant:
 	if geo == null:
 		return null
 	for material in _materials(geo):
-		if _declares(material, name):
+		if declares(material, name):
 			var value: Variant = material.get_shader_parameter(name)
 			if value != null:
 				return value
@@ -87,7 +87,7 @@ static func _declares_any_pass(material: Material, name: StringName) -> bool:
 	if shader_material == null:
 		return false
 	for pass_material in _passes(shader_material):
-		if _declares(pass_material, name):
+		if declares(pass_material, name):
 			return true
 	return false
 
@@ -106,7 +106,8 @@ static func _materials(geo: GeometryInstance3D) -> Array[ShaderMaterial]:
 	return result
 
 
-static func _declares(material: Material, name: StringName) -> bool:
+## True when material is drawn by a shader that has a uniform of that name.
+static func declares(material: Material, name: StringName) -> bool:
 	var shader_material := material as ShaderMaterial
 	if shader_material == null or shader_material.shader == null:
 		return false

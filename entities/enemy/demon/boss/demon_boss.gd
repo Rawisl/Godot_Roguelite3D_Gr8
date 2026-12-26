@@ -80,9 +80,14 @@ var _turn_time := 0.0
 func _ready() -> void:
 	super()
 	var rules := DemonRules.find(get_tree())
-	notches = rules.boss_notches() if rules != null else 0
+	notches = rules.boss_notches() if rules != null and not is_ally else 0
 	felt = BossFeelPlayer.new(boss().feel)
 	add_child(felt)
+
+
+## One without plain blows (DemonBossData.ally_moves) could do nothing for the commander.
+func can_change_sides() -> bool:
+	return not boss().ally_moves.is_empty()
 
 
 ## The numbers of this boss; plain defaults for one built without DemonBossData, as in a test.
@@ -123,10 +128,11 @@ func _update_state(delta: float) -> void:
 		_turn_toward_target(delta)
 
 
-## The commander wherever it is on the field; the barrier while it is inside or down.
+## The commander wherever it is on the field; the barrier while it is inside or down. The nearest wild unit for one
+## that fights for the commander.
 func _pick_target() -> Node3D:
 	var hero := _get_valid_commander()
-	return hero if hero != null else _get_valid_fortress()
+	return hero if hero != null or is_ally else _get_valid_fortress()
 
 
 ## Metres to a target, to the near side of the barrier when it is that.
@@ -159,6 +165,8 @@ func _choose(gap: float) -> DemonBossMove:
 
 ## Whether a move may be picked now. A boss adds its own conditions and calls super.
 func _may_use(m: DemonBossMove, gap: float) -> bool:
+	if is_ally and not boss().ally_moves.has(m.id):
+		return false
 	if stage < m.first_stage or stage > m.last_stage or get_hp_fraction() > m.below_hp:
 		return false
 	if _cooldowns.get(m.id, 0.0) > 0.0 or (m.once and _used.has(m.id)):
@@ -169,6 +177,8 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 
 
 func _update_stage() -> void:
+	if is_ally:
+		return
 	var now := 1
 	for share in boss().stages:
 		if get_hp_fraction() <= share:
@@ -269,7 +279,7 @@ func strike(start: float, m: DemonBossMove, area_maker: Callable, after := Calla
 
 
 ## The ground of a plain move as things stand now. It turns the boss to the target first.
-func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
+func ground_of(m: DemonBossMove, target: Variant) -> DemonArea:
 	if is_instance_valid(target) and m.ground != DemonBossMove.Ground.SELF:
 		face(target.global_position)
 	var here := feet()
@@ -286,18 +296,20 @@ func ground_of(m: DemonBossMove, target: Node3D) -> DemonArea:
 
 
 ## Where a blow at a target comes down: under it, or on the near edge of the barrier.
-func aim_point(target: Node3D) -> Vector3:
+func aim_point(target: Variant) -> Vector3:
 	if not is_instance_valid(target):
 		return feet() + _facing() * 3.0
-	var at := target.global_position * Vector3(1.0, 0.0, 1.0)
-	if target.is_in_group(&"fortress"):
-		at += ((global_position - at) * Vector3(1.0, 0.0, 1.0)).normalized() * _ring_radius(target)
+	var body := target as Node3D
+	var at := body.global_position * Vector3(1.0, 0.0, 1.0)
+	if body.is_in_group(&"fortress"):
+		at += ((global_position - at) * Vector3(1.0, 0.0, 1.0)).normalized() * _ring_radius(body)
 	return at
 
 
 func mark(area: DemonArea, seconds: float) -> void:
 	_marks.append(area)
-	area.mark(seconds)
+	if not is_ally:
+		area.mark(seconds)
 
 
 ## Hits an area with the numbers of a move, throws up its burst and leaves its pool. True when the commander bled.
@@ -315,7 +327,7 @@ func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	_feel_blow(m, area, bled)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
-	if bled:
+	if bled and not is_ally:
 		_afflict(hero, m)
 	return bled
 
@@ -327,7 +339,7 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	var before := _hero_hp(who)
 	blow.spared.append_array(blow.land_in(get_tree(), area))
 	var bled := who != null and _hero_hp(who) < before
-	if bled:
+	if bled and not is_ally:
 		_afflict(who, m)
 	return bled
 
@@ -342,7 +354,7 @@ func along_strip(start: float, seconds: float, strip: Callable, act: Callable) -
 
 ## Lets a moment of the fight be felt, by its name in DemonBossData.feel. See BossFeelPlayer.play.
 func feel(cue: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, share: float = 1.0, way: Vector3 = Vector3.ZERO) -> void:
-	if felt != null:
+	if felt != null and not is_ally:
 		felt.play(cue, has_hit, at, share, way)
 
 

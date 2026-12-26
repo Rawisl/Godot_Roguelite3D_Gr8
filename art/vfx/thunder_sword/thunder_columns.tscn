@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_columns.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_column.tres" id="2"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_ground.tres" id="3"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="4"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="5"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("4")
+shader_parameter/scatter = 0.3
+shader_parameter/throw = Vector2(0.4, 2.8)
+shader_parameter/rise = Vector2(1, 5)
+shader_parameter/lift = 0.3
+shader_parameter/spark_lift = -4.0
+shader_parameter/drag = 1.4
+shader_parameter/size = Vector2(0.7, 1.4)
+shader_parameter/tongues = 0.22
+shader_parameter/smoke = 0.2
+shader_parameter/coals = true
+shader_parameter/streak = 0.05
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="ThunderColumns" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ground" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
+material_override = ExtResource("3")
+cast_shadow = 0
+
+[node name="Beam" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
+material_override = ExtResource("2")
+cast_shadow = 0
+
+[node name="Bits1" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-5, -2, -5, 10, 9, 10)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Bits2" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-5, -2, -5, 10, 9, 10)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Bits3" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-5, -2, -5, 10, 9, 10)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Bits4" type="GPUParticles3D" parent="."]
+material_override = ExtResource("5")
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-5, -2, -5, 10, 9, 10)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")

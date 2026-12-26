@@ -9,23 +9,6 @@
 [sub_resource type="ShaderMaterial" id="light"]
 shader = ExtResource("sh_light")
 
-[sub_resource type="StyleBoxFlat" id="frame_resisted"]
-content_margin_left = 10.0
-content_margin_top = 12.0
-content_margin_right = 10.0
-content_margin_bottom = 12.0
-bg_color = Color(0.05098, 0.05882, 0.07451, 0.55)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.898, 0.451, 0.451, 0.8)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-corner_detail = 6
-
 [sub_resource type="StyleBoxFlat" id="frame_full"]
 content_margin_left = 10.0
 content_margin_top = 12.0
@@ -82,7 +65,7 @@ offset_bottom = 230.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 26
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Title" type="Label" parent="Notice"]
@@ -93,39 +76,27 @@ theme_override_colors/font_outline_color = Color(0.102, 0.07059, 0.04706, 1)
 theme_override_constants/outline_size = 12
 theme_override_fonts/font = ExtResource("f_semi")
 theme_override_font_sizes/font_size = 44
-text = "boss_armor.title"
 horizontal_alignment = 1
 
-[node name="Columns" type="HBoxContainer" parent="Notice"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 60
-alignment = 1
-
-[node name="Resisted" type="VBoxContainer" parent="Notice/Columns"]
-custom_minimum_size = Vector2(600, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 14
-
-[node name="Head" type="HBoxContainer" parent="Notice/Columns/Resisted"]
+[node name="ResistedHead" type="HBoxContainer" parent="Notice"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
+alignment = 1
 
-[node name="ResistedSign" type="Control" parent="Notice/Columns/Resisted/Head"]
+[node name="ResistedSign" type="Control" parent="Notice/ResistedHead"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("s_sign")
 resisted = true
 
-[node name="ResistedText" type="RichTextLabel" parent="Notice/Columns/Resisted/Head"]
+[node name="ResistedText" type="RichTextLabel" parent="Notice/ResistedHead"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 4
 mouse_filter = 2
 theme_override_colors/default_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.07059, 0.04706, 1)
@@ -135,44 +106,31 @@ theme_override_font_sizes/normal_font_size = 30
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+autowrap_mode = 0
 
-[node name="Frame" type="PanelContainer" parent="Notice/Columns/Resisted"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("frame_resisted")
-
-[node name="ResistedSkills" type="GridContainer" parent="Notice/Columns/Resisted/Frame"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 10
-columns = 3
-
-[node name="Full" type="VBoxContainer" parent="Notice/Columns"]
-custom_minimum_size = Vector2(600, 0)
+[node name="Use" type="VBoxContainer" parent="Notice"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Head" type="HBoxContainer" parent="Notice/Columns/Full"]
+[node name="UseHead" type="HBoxContainer" parent="Notice/Use"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
+alignment = 1
 
-[node name="FullSign" type="Control" parent="Notice/Columns/Full/Head"]
+[node name="FullSign" type="Control" parent="Notice/Use/UseHead"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("s_sign")
 
-[node name="FullText" type="RichTextLabel" parent="Notice/Columns/Full/Head"]
+[node name="FullText" type="RichTextLabel" parent="Notice/Use/UseHead"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 4
 mouse_filter = 2
 theme_override_colors/default_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_colors/font_outline_color = Color(0.102, 0.07059, 0.04706, 1)
@@ -182,20 +140,22 @@ theme_override_font_sizes/normal_font_size = 30
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+autowrap_mode = 0
 
-[node name="Frame" type="PanelContainer" parent="Notice/Columns/Full"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("frame_full")
-
-[node name="FullSkills" type="GridContainer" parent="Notice/Columns/Full/Frame"]
+[node name="Frame" type="PanelContainer" parent="Notice/Use"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("frame_full")
+
+[node name="FullSkills" type="HFlowContainer" parent="Notice/Use/Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 10
-columns = 3
+theme_override_constants/v_separation = 8
+alignment = 1
 
 [node name="TowerText" type="RichTextLabel" parent="Notice"]
 unique_name_in_owner = true
