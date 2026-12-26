@@ -65,6 +65,34 @@ void fragment() {
 	ALBEDO = mix(vec3(0.028, 0.01, 0.008), molten, smoothstep(0.02, 0.5, hot) * mix(0.3, 1.0, fade));
 	ALPHA = inside * mix(0.93, 1.0, hot) * smoothstep(0.0, 0.4, fade);
 }"
+## Seconds it lies spent after the raking laser, and the share of health touching its burning body takes.
+const SPENT := 2.0
+const TOUCH := 15
+## The fire of its wings laid close over its body.
+const FIRE_BODY := "shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
+uniform float fade = 1.0;
+varying vec3 spot;
+float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void vertex() {
+	VERTEX += NORMAL * 0.05 / length(MODEL_MATRIX[0].xyz);
+	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec3 rise = spot - vec3(0.0, TIME * 2.6, 0.0);
+	vec3 bent = rise + (noise(spot * 1.4 - vec3(0.0, TIME * 1.5, 0.0)) - 0.5) * 1.2;
+	float n = noise(bent * vec3(2.2, 1.3, 2.2)) * 0.6 + noise(bent * vec3(5.0, 2.8, 5.0)) * 0.4;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	float left = n + 0.12 + rim * 0.4;
+	vec3 fire = mix(vec3(0.6, 0.03, 0.005), vec3(1.0, 0.27, 0.02), smoothstep(0.35, 0.66, left));
+	ALBEDO = mix(fire, vec3(1.0, 0.75, 0.28), smoothstep(0.72, 1.05, left));
+	ALPHA = mix(0.45, 0.95, smoothstep(0.3, 0.62, left)) * fade;
+}"
 const STONE_GOLD := Color(1.0, 0.76, 0.12)
 const WRECK := preload("res://levels/inferno/inferno_scenery.gd").WRECK
 
@@ -898,15 +926,58 @@ func _raking() -> bool:
 	if not await _until(from + RAKE["spent"]):
 		return false
 	_say("Phase 3  ·  Nó kiệt sức: áp vào chém!")
-	if not await _until(from + RAKE["again"]):
+	# The clip lies there for longer than it is given: it breathes faster, then goes on from where it wakes.
+	_boss_anim.speed_scale = (RAKE["again"] - RAKE["spent"]) / SPENT
+	var again: float = from + RAKE["spent"] + SPENT
+	var rested := await _until(again)
+	_boss_anim.speed_scale = 1.0
+	if not rested:
 		return false
-	_say("Phase 3  ·  Nó sạc lại: phát này CỰC MẠNH")
-	_fire_wings(from + RAKE["again"] + 0.2, from + RAKE["shot"] + 0.6)
-	_snipe(from + RAKE["again"] + 0.3, from + RAKE["shot"] - 0.42, from + RAKE["shot"], 0.85, 85, "", 2)
-	if not await _until(from + 12.4):
+	_boss_anim.seek(RAKE["again"], true)
+	var shot: float = again + RAKE["shot"] - RAKE["again"]
+	_say("Phase 3  ·  Nó sạc lại, cả người rực lửa: đừng chạm vào nó, phát này CỰC MẠNH")
+	_fire_wings(again + 0.2, shot + 0.6)
+	_burn_body(again, shot + 0.6)
+	_snipe(again + 0.3, shot - 0.42, shot, 0.85, 85, "", 2)
+	if not await _until(shot + 1.4):
 		return false
 	_say("Phase 3")
 	return true
+
+
+## Its whole body burns with the fire of its wings, and whoever touches it burns too.
+func _burn_body(from: float, till: float) -> void:
+	var fire := _shaded(FIRE_BODY)
+	fire.set_shader_parameter(&"fade", 0.0)
+	var meshes := body.look.find_children("*", "MeshInstance3D", true, false)
+	var touched := -9.0
+	while _time < till + 0.4:
+		var lit := smoothstep(from, from + 0.45, _time) * (1.0 - smoothstep(till, till + 0.4, _time))
+		fire.set_shader_parameter(&"fade", lit)
+		for mesh: MeshInstance3D in meshes:
+			if mesh.material_overlay == null:  # the white flash of a hit has it for a moment
+				mesh.material_overlay = fire
+		if _time > from + 0.45 and _time < till and _time > touched + 0.6 and _touches_it():
+			touched = _time
+			_strike(TOUCH, 5.0)
+		if not await _wait(0.001):
+			break
+	for mesh: Variant in meshes:
+		if is_instance_valid(mesh) and mesh.material_overlay == fire:
+			mesh.material_overlay = null
+
+
+## The commander stands against its body or its tail.
+func _touches_it() -> bool:
+	var at := _hero.global_position * Vector3(1, 0, 1)
+	if Geometry3D.get_closest_point_to_segment(at, _spot(0, -0.7), _spot(0, 0.6)).distance_to(at) < 1.4:
+		return true
+	for i in _bones.get_bone_count():
+		if _bones.get_bone_name(i).begins_with("tail"):
+			var link := (_bones.global_transform * _bones.get_bone_global_pose(i)).origin
+			if link.y < 1.8 and (link * Vector3(1, 0, 1)).distance_to(at) < 0.75:
+				return true
+	return false
 
 
 # ---------------------------------------------------------------- the moves in the air
