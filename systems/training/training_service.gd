@@ -201,10 +201,11 @@ func _on_dummy_damaged(amount: int, info: DamageInfo) -> void:
 	damage_changed.emit(damage_rows())
 
 
-## The sword's swings carry poise or a sword push, and its weapon's effects are marked; every other
+## The sword's swings carry poise or a sword push, and its weapon's effects are marked (a skill's burn is marked as a
+## skill's too); every other
 ## hit of the commander comes from the skill cast last.
 func _source_of(info: DamageInfo) -> StringName:
-	if info.poise_damage > 0 or info.sword_knockback > 0.0 or info.is_weapon_effect:
+	if info.poise_damage > 0 or info.sword_knockback > 0.0 or info.is_weapon_effect and not info.is_skill:
 		return SWORD
 	return _last_skill if _last_skill != &"" else OTHER
 

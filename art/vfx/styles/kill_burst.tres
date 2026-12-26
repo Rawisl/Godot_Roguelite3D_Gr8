@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillHitStyle" format=3]
+
+[ext_resource type="Script" path="res://art/vfx/skill_hit_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+star_size = 2.8
+star_time = 0.24
+ring_size = 3.8
+ring_time = 0.36
+streaks = 9
+streak_length = 4
+streak_size = 0.6
+streak_speed = 15.0
+streak_time = 0.36
+streak_fall = 9.0
+spread = 0.42
+shards = 12
+shard_size = 0.64
+shard_speed = 11.5
+shard_time = 0.6
+shard_fall = 18.0
+embers = 4
+ember_size = 0.26
+ember_rise = 1.4
+ember_time = 0.7

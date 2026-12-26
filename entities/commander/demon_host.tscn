@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/commander/demon_host.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/demon_call.wav" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/demon_turn.wav" id="3"]
+
+[node name="DemonHost" type="Node3D"]
+script = ExtResource("1")
+kinds_without_a_wave = PackedStringArray("res://entities/enemy/grunt.tscn", "res://entities/enemy/brute.tscn", "res://entities/enemy/knight.tscn", "res://entities/enemy/undead.tscn")
+
+[node name="Call" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2")
+volume_db = -5.0
+bus = &"SFX"
+
+[node name="Turned" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3")
+volume_db = -5.0
+bus = &"SFX"

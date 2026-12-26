@@ -94,6 +94,31 @@ layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `sk
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
 
+The boss swords have their own: `fire_*.wav`, `frost_*.wav` (ice), `thunder_*.wav` (lightning),
+`twin_*.wav` (the twin blades and their tornadoes) and `demon_*.wav` (Ma Kiếm). Made by the team with
+`tools/audio/make_sword_sfx.gd`: noise and sine waves, laid over sounds already in the project. The
+team's own: `swing.wav` and `skills/chain_zap_*`. CC0: Fire_Crackle_1 (KieranKeegan), Sword sound 1
+(Merrick079) and sfx_thunder blast (bajko) from `skills/License.txt`, the Monster Cry (algoto, 565954) and Kenney's `fortress_heavy_hit.wav`.
+
+The ice, the burning fire and the current of the lightning sword come from recordings, all
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The recordings themselves are not in the project;
+the tool reads them from a folder:
+
+| Title | Author | Used for | Source |
+|---|---|---|---|
+| Ice breaking/shattering | IgnasD | `frost_*` | [opengameart.org](https://opengameart.org/content/ice-breakingshattering) |
+| Ice cracking | timbreknight | `frost_*` | [freesound.org/s/342546](https://freesound.org/s/342546/) |
+| Break something (ice/glass/...) | Aurelon | `frost_*` | [freesound.org/s/422633](https://freesound.org/s/422633/) |
+| Ice break | humanoide9000 | `frost_*` | [freesound.org/s/329744](https://freesound.org/s/329744/) |
+| ice grinding cracking freezing designed.wav | kyles | `frost_*` | [freesound.org/s/452645](https://freesound.org/s/452645/) |
+| campfire in the open field 3 | Selector | `fire_wave`, `fire_burn` | [freesound.org/s/410736](https://freesound.org/s/410736/) |
+| Fire - Chimney / Stove | Vrymaa | `fire_wave`, `fire_burn` | [freesound.org/s/770108](https://freesound.org/s/770108/) |
+| Jacobs Ladder Climbing Arc | Qvantor | `thunder_swing_*` | [freesound.org/s/881280](https://freesound.org/s/881280/) |
+| Welding_Electric Sparks.wav | weaveofkev | `thunder_swing_*` | [freesound.org/s/396240](https://freesound.org/s/396240/) |
+
+`fire_hit_1..3.wav` (the fire sword touching an enemy) and
+`hero_kill_1..3.wav` (an enemy struck down by the commander) are made by the team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

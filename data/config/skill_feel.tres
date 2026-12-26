@@ -1,10 +1,104 @@
 [gd_resource type="Resource" script_class="SkillFeelConfig" format=3 uid="uid://dqskyl8gxulox"]
 
 [ext_resource type="Script" uid="uid://dc0l8mqb85dby" path="res://common/skill_feel_config.gd" id="1_feel"]
+[ext_resource type="Script" path="res://common/skill_hit_feel.gd" id="2_hit"]
+
+[sub_resource type="Resource" id="hit_whirlwind"]
+script = ExtResource("2_hit")
+shake_share = 1.0
+between_share = 0.35
+beat_gap = 0.3
+stop_share = 1.0
+stop_gap = 0.3
+
+[sub_resource type="Resource" id="hit_ground_pound"]
+script = ExtResource("2_hit")
+shake_share = 1.15
+between_share = 0.35
+beat_gap = 0.3
+stop_share = 1.5
+stop_gap = 0.3
+impact = true
+
+[sub_resource type="Resource" id="hit_sword_wave"]
+script = ExtResource("2_hit")
+shake_share = 1.0
+between_share = 0.35
+beat_gap = 0.4
+stop_share = 1.0
+stop_gap = 0.4
+
+[sub_resource type="Resource" id="hit_sky_blade"]
+script = ExtResource("2_hit")
+shake_share = 1.15
+between_share = 0.6
+beat_gap = 0.3
+stop_share = 1.25
+stop_gap = 0.3
+
+[sub_resource type="Resource" id="hit_triple_dash"]
+script = ExtResource("2_hit")
+shake_share = 1.0
+between_share = 0.35
+beat_gap = 0.2
+stop_share = 0.8
+stop_gap = 0.2
+
+[sub_resource type="Resource" id="hit_blade_tempest"]
+script = ExtResource("2_hit")
+shake_share = 0.9
+between_share = 0.35
+beat_gap = 0.35
+stop_share = 0.8
+stop_gap = 0.45
+
+[sub_resource type="Resource" id="hit_blade_rain"]
+script = ExtResource("2_hit")
+shake_share = 0.45
+between_share = 0.3
+beat_gap = 0.45
+stop_share = 0.6
+stop_gap = 3.0
+
+[sub_resource type="Resource" id="hit_vortex_pull"]
+script = ExtResource("2_hit")
+shake_share = 0.55
+between_share = 0.35
+beat_gap = 0.3
+stop_share = 0.0
+stop_gap = 0.3
+
+[sub_resource type="Resource" id="hit_nine_tails"]
+script = ExtResource("2_hit")
+shake_share = 0.35
+between_share = 0.0
+beat_gap = 0.5
+stop_share = 0.5
+stop_gap = 3.0
+
+[sub_resource type="Resource" id="hit_soul_lantern"]
+script = ExtResource("2_hit")
+shake_share = 0.45
+between_share = 0.0
+beat_gap = 0.45
+stop_share = 0.5
+stop_gap = 2.0
 
 [resource]
 script = ExtResource("1_feel")
+shake = PackedFloat32Array(0.3, 0.38, 0.48, 0.6)
+hit_stop = PackedFloat32Array(0.04, 0.055, 0.075, 0.1)
 flash_colors = Dictionary[StringName, Color]({
+&"whirlwind": Color(0.86, 0.91, 1, 1),
+&"ground_pound": Color(1, 0.88, 0.68, 1),
+&"sword_wave": Color(0.86, 0.91, 1, 1),
+&"sky_blade": Color(0.9, 0.94, 1, 1),
+&"triple_dash": Color(0.86, 0.91, 1, 1),
+&"blade_tempest": Color(0.86, 0.91, 1, 1),
+&"blade_rain": Color(0.8, 0.88, 1, 1),
+&"firebomb": Color(1, 0.5, 0.16, 1),
+&"vortex_pull": Color(0.62, 0.72, 1, 1),
+&"wind_step": Color(0.6, 1, 0.86, 1),
 &"after_image": Color(0.45, 0.9, 0.88, 1),
 &"moon_beat": Color(0.82, 0.76, 1, 1),
 &"arcane_lance": Color(0.7, 0.55, 1, 1),
@@ -27,4 +121,16 @@ flash_colors = Dictionary[StringName, Color]({
 &"spirit_line": Color(0.62, 1, 0.78, 1),
 &"spirit_talisman": Color(1, 0.86, 0.5, 1),
 &"torrent": Color(0.5, 0.75, 1, 1)
+})
+hits = Dictionary[StringName, ExtResource("2_hit")]({
+&"whirlwind": SubResource("hit_whirlwind"),
+&"ground_pound": SubResource("hit_ground_pound"),
+&"sword_wave": SubResource("hit_sword_wave"),
+&"sky_blade": SubResource("hit_sky_blade"),
+&"triple_dash": SubResource("hit_triple_dash"),
+&"blade_tempest": SubResource("hit_blade_tempest"),
+&"blade_rain": SubResource("hit_blade_rain"),
+&"vortex_pull": SubResource("hit_vortex_pull"),
+&"nine_tails": SubResource("hit_nine_tails"),
+&"soul_lantern": SubResource("hit_soul_lantern")
 })

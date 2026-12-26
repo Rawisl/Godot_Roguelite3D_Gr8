@@ -7,6 +7,7 @@ extends Node
 ## A skill can also ask for a global hit stop at its heaviest moment (play_hit_stop): the whole game holds still for
 ## the tier's hit_stop seconds (TimeManager.hit_stop). An enemy that takes any hit also freezes its own animation
 ## a moment (HitReactionManager).
+## The skills in SkillFeelConfig.hits do not call this: their feel comes off their hits on enemies (_on_hit_landed).
 
 @export var config: SkillFeelConfig = preload("res://data/config/skill_feel.tres")
 @export var bolt_material: ShaderMaterial = preload("res://art/materials/skill_lightning_bolt.tres")
@@ -42,6 +43,8 @@ extends Node
 @export var ground_lift := 0.06
 ## Fewest seconds between two small flashes of one skill.
 @export var flash_gap := 0.05
+## Hits of one skill closer than this are one blow: a crowd struck at once is felt once.
+@export var one_blow := 0.06
 
 @export_group("Bolt sprites")
 ## Where a bolt lands: a burst and a ring on the floor (widths in metres for the main bolt; the
@@ -57,6 +60,8 @@ extends Node
 var _reduce_flash := false
 var _effects: Array[Dictionary] = []
 var _last_play: Dictionary = {}
+## Skill id -> {blow, beat, stop, heavy}: this node's clock at its last hit, beat, hit stop and heavy hit.
+var _beats: Dictionary[StringName, Dictionary] = {}
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
 var _sprites: SkillSprites
@@ -76,6 +81,7 @@ func _ready() -> void:
 	_sprites.flicker = 0.0 if _reduce_flash else 1.0
 	add_child(_sprites)
 	EventBus.settings_changed.connect(_on_settings_changed)
+	EventBus.commander_hit_landed.connect(_on_hit_landed)
 
 
 ## Plays the feedback of skill_id at point. tier is the skill's rarity tier (RewardConfig.Tier).
@@ -86,7 +92,7 @@ func play_hit(skill_id: StringName, point: Vector3, tier: int) -> void:
 		return
 	_last_play[skill_id] = _clock
 	_shake(config.shake_of(tier))
-	_flash(skill_id, point, tier)
+	_flash(config.color_of(skill_id), point, tier)
 
 
 ## Plays the sky bolts of a bolt skill, the streaks along the ground at the foot of each, and the
@@ -164,7 +170,7 @@ func play_flash(skill_id: StringName, point: Vector3, tier: int, share := 0.5) -
 	if _clock - float(_last_play.get(key, -INF)) < flash_gap:
 		return
 	_last_play[key] = _clock
-	_flash(skill_id, point, tier, share)
+	_flash(config.color_of(skill_id), point, tier, share)
 
 
 ## Only the camera shake of skill_id at share of its tier's strength, for a skill that shakes once.
@@ -187,6 +193,46 @@ func play_impact_shake(tier: int, share := 1.0) -> void:
 		_shake(config.shake_of(tier) * share, &"skill_impact")
 
 
+## A hit of a skill took HP off an enemy. For a skill in config.hits it is a beat of its feel, or a tremble between two
+## beats (SkillHitFeel).
+func _on_hit_landed(target: Node3D, info: DamageInfo) -> void:
+	if config == null or info == null or not info.is_skill or info.is_passive or info.is_dot or not is_instance_valid(target):
+		return
+	var feel: SkillHitFeel = config.hits.get(info.skill_id)
+	if feel == null:
+		return
+	var last: Dictionary = _beats.get_or_add(info.skill_id, {"blow": -INF, "beat": -INF, "stop": -INF, "heavy": -INF})
+	var tier := SkillRunner.REWARD_CONFIG.tier_of(info.skill_id)
+	# A slash lights up in the colour of the sword it is cut with.
+	var sword := SwordFx.held_by(info.source) if info.damage_type == Enums.DamageType.PHYSICAL else null
+	var color := sword.light_color if sword != null else config.color_of(info.skill_id)
+	if info.heavy_number:
+		if _clock - float(last.heavy) >= one_blow:
+			last.heavy = _clock
+			last.blow = _clock
+			last.beat = _clock
+			last.stop = _clock
+			_flash(color, target.global_position, tier)
+			play_impact_shake(tier)
+			play_hit_stop(tier)
+		return
+	if _clock - float(last.blow) < one_blow:
+		return
+	last.blow = _clock
+	if _clock - float(last.beat) < feel.beat_gap:
+		_shake(config.shake_of(tier) * feel.shake_share * feel.between_share)
+		return
+	last.beat = _clock
+	_flash(color, target.global_position, tier, feel.shake_share)
+	if feel.impact:
+		play_impact_shake(tier, feel.shake_share)
+	else:
+		_shake(config.shake_of(tier) * feel.shake_share)
+	if feel.stop_share > 0.0 and _clock - float(last.stop) >= feel.stop_gap:
+		last.stop = _clock
+		play_hit_stop(tier, feel.stop_share)
+
+
 func _shake(intensity: float, source := &"skill_hit") -> void:
 	if _reduce_flash:
 		intensity *= config.reduced_shake_scale
@@ -194,14 +240,14 @@ func _shake(intensity: float, source := &"skill_hit") -> void:
 		EventBus.screen_shake_requested.emit(intensity, source)
 
 
-func _flash(skill_id: StringName, point: Vector3, tier: int, share := 1.0) -> void:
+func _flash(color: Color, point: Vector3, tier: int, share := 1.0) -> void:
 	if _reduce_flash:
 		return
 	var energy := config.energy_of(tier) * share
 	if energy <= 0.0:
 		return
 	var light := OmniLight3D.new()
-	light.light_color = config.color_of(skill_id)
+	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = config.range_of(tier) * share
 	light.shadow_enabled = false
@@ -263,6 +309,7 @@ func _land(foot: Vector3, scale: float) -> void:
 func clear() -> void:
 	_sprites.clear()
 	_strikes.clear()
+	_beats.clear()
 	for fx in _effects:
 		var node: Node = fx.get("light") if fx.has("light") else fx.get("mesh")
 		if node != null and is_instance_valid(node):

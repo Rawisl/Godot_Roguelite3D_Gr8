@@ -25,15 +25,16 @@ var _shield: Node3D
 var _smashing := false
 
 
-## The commander being near is enough: a Brute is on its way to the Fortress most of the time.
+## The commander being near is enough: a Brute is on its way to the Fortress most of the time. An ally has no time to
+## stand behind a shield.
 func _may_use_skill() -> bool:
-	return has_skill() and not in_hazard_room and not _holds_its_siege() and has_cast_room() \
+	return has_skill() and not is_ally and not in_hazard_room and not _holds_its_siege() and has_cast_room() \
 			and hero_within(data.skill.cast_range) != null
 
 
 func _try_skill() -> void:
 	# The Hazard room keeps its plain charge.
-	if not has_skill() or in_hazard_room:
+	if not has_skill() or in_hazard_room or is_ally:
 		return
 	var numbers := data.skill as BruteSkillData
 	var hero := hero_within(numbers.cast_range)

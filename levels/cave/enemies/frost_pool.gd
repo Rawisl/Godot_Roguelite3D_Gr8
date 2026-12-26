@@ -1,6 +1,6 @@
 extends Node3D
-## The frozen ground a big slime leaves: slows the commander that stands on it, hurts nothing, and
-## melts away on its own. It freezes outward from where the slime burst, with crystals round the rim
+## The frozen ground a big slime or the ice golem leaves: slows the commander and its allies that stand on it,
+## hurts nothing, and melts away on its own. It freezes outward from where the slime burst, with crystals round the rim
 ## and cold mist drifting off it.
 
 const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
@@ -13,6 +13,8 @@ const CRYSTALS := 13
 
 ## Set before it enters the tree to freeze a smaller or wider patch.
 var radius: float = DATA.radius
+## Left by a unit that fights for the commander: it slows the wild units instead.
+var for_ally := false
 
 var _left: float = DATA.seconds
 var _material := ShaderMaterial.new()
@@ -80,8 +82,7 @@ func _physics_process(delta: float) -> void:
 		_mist.emitting = false
 		for crystal in _crystals:
 			crystal.position.y = -(1.0 - fade) * 0.8
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null or absf(hero.global_position.y - global_position.y) > 1.0:
-		return
-	if Vector2(hero.global_position.x - global_position.x, hero.global_position.z - global_position.z).length() <= radius:
-		CaveEnemy.slow_commander(hero, DATA.slow, 0.3)
+	for foe in BattleSide.foes(get_tree(), for_ally):
+		var away := foe.global_position - global_position
+		if absf(away.y) <= 1.0 and Vector2(away.x, away.z).length() <= radius:
+			CaveEnemy.slow_commander(foe, DATA.slow, 0.3)

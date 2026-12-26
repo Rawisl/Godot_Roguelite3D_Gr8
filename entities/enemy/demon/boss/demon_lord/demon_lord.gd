@@ -686,6 +686,9 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 
 func _play_death_anim() -> void:
+	if is_ally:
+		super()
+		return
 	voice.fall(get_parent())
 	if _model == null or not is_inside_tree():
 		super()

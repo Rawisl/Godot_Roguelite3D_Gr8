@@ -1,7 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://dv8l31r1fo50g"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dv8l31r1fo50g"]
+
+[ext_resource type="Shader" path="res://art/shaders/weapon_frost_cover.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/sword_fx/sword_noise.png" id="2_noise"]
 
 [resource]
 resource_name = "weapon_frost_tint"
 render_priority = 1
-transparency = 1
-shading_mode = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")

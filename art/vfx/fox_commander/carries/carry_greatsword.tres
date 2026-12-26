@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FoxCarry" format=3]
+
+[ext_resource type="Script" path="res://art/vfx/fox_commander/fox_carry.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bounce = 0.02
+landing_dip = 0.045
+landing_nod = 6.0
+hip_turn = 6.0
+shoulder_turn = 5.0
+hip_tip = 8.0
+left_arm_swing = 0.0
+right_arm_swing = 0.0
+wrist_lift = 0.0
+leg_swing = 7.0
+tail_swing = 12.0
+run_hips = Vector3(6, -20, 0)
+run_chest = Vector3(20, -42, 4)
+idle_hips = Vector3(2, -20, 0)
+idle_chest = Vector3(14, -42, 4)
+crouch = 0.02
+arms = 1
+grip = Vector3(-0.27, 0.47, 0.27)
+edge = Vector3(-0.5, -1, 0)
+hand_gap = 0.11

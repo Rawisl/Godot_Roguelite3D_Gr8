@@ -206,16 +206,6 @@ func abandon_run() -> void:
 		_on_run_ended(&"ABANDONED", {})
 
 
-## Settles the run as abandoned through runtime state and exits application.
-func quit_from_run() -> void:
-	var rs := _get_run_state()
-	if rs != null and is_instance_valid(rs):
-		rs.end_run(&"ABANDONED")
-	else:
-		last_run_end_type = &"ABANDONED"
-	quit_game()
-
-
 func quit_game() -> void:
 	if OS.has_feature("web"):
 		# Stop samples while Chrome's AudioContext still exists. During teardown

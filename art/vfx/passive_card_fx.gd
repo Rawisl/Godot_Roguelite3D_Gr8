@@ -114,6 +114,8 @@ var _spark_wait := 0.0
 ## under the row, -1 none), flash (seconds left of a flash on the lit marks), fade (1 shown .. 0 gone)}.
 var _rows: Dictionary[StringName, Dictionary] = {}
 var _marks: MultiMeshInstance3D
+## True while the camera from above shows the game: the HUD draws the head rows then (CommanderPlate).
+var _from_above := true
 ## Resonance marks per enemy (instance id): {target, physical, magic (game time of the mark, -INF none),
 ## window, flash}.
 var _resonance: Dictionary[int, Dictionary] = {}
@@ -176,6 +178,14 @@ func _ready() -> void:
 	add_child(_marks)
 	_links = _mesh_node(_link_mesh, LINK_MATERIAL)
 	EventBus.settings_changed.connect(_on_settings_changed)
+	EventBus.camera_view_changed.connect(_on_camera_view_changed)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null:
+		_on_camera_view_changed(rig.get_view())
+
+
+func _on_camera_view_changed(view: StringName) -> void:
+	_from_above = view != &"THIRD_PERSON"
 
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
@@ -540,8 +550,8 @@ func corpse_blast(centre: Vector3, radius: float, hit: Array[Node3D]) -> void:
 
 # --- Counter rows ---
 
-## Shows a row of count marks for card (anchor &"head": over the commander's head, &"hilt": round the hilt), lit
-## of them lit; timer (0..1) fills a thin bar under a head row, -1 for none. The row stays until clear_row().
+## Shows a row of count marks for card (anchor &"head": over the commander's head, &"hilt": round the hilt; a head
+## row shows on the HUD while the camera looks from above), lit of them lit; timer (0..1) fills a thin bar under a head row, -1 for none. The row stays until clear_row().
 func set_row(card: StringName, anchor: StringName, count: int, lit: int, color: Color, shape := SHAPE_DIAMOND,
 		timer := -1.0) -> void:
 	var row: Dictionary = _rows.get(card, {"flash": 0.0})
@@ -553,6 +563,13 @@ func set_row(card: StringName, anchor: StringName, count: int, lit: int, color: 
 	row.timer = timer
 	row.fade = 1.0
 	_rows[card] = row
+	if anchor == &"head":
+		EventBus.card_steps_changed.emit(card, lit, count, timer, color)
+
+
+## Says what a card that has no step yet could gather, so the HUD shows it empty.
+func tell_no_steps(card: StringName, most: int, color: Color) -> void:
+	EventBus.card_steps_changed.emit(card, 0, most, -1.0, color)
 
 
 ## Flashes the lit marks of card's row for seconds.
@@ -567,6 +584,8 @@ func clear_row(card: StringName, burst := false) -> void:
 		return
 	var row: Dictionary = _rows[card]
 	_rows.erase(card)
+	if row.anchor == &"head":
+		EventBus.card_steps_changed.emit(card, 0, int(row.count), -1.0, row.color)
 	if not burst:
 		return
 	for i in int(row.lit):
@@ -788,6 +807,8 @@ func _update_marks(delta: float) -> void:
 		row.flash = maxf(0.0, float(row.flash) - delta)
 		var index := 0
 		if row.anchor == &"head":
+			if _from_above:
+				continue
 			index = head_index
 			head_index += 1
 		var flashing := float(row.flash) > 0.0

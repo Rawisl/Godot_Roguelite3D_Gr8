@@ -53,7 +53,8 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
 	var size := _size()
-	if _call_left <= 0.0 and cocoons.is_empty():
+	# What hatches from a cocoon would be wild.
+	if _call_left <= 0.0 and cocoons.is_empty() and not is_ally:
 		return CALL
 	if _tide_left <= 0.0 and distance <= _priest_data().tide_reach * size:
 		return TIDE
@@ -90,7 +91,7 @@ func _begin(id: StringName, _target: Node3D) -> void:
 				at.y = global_position.y
 				_row.append(at)
 				_warnings.append([ROW, at])
-				EventBus.telegraph_started.emit(ROW, at, _priest_data().row_radius * _size(), _priest_data().row_warning + _priest_data().row_gap * i)
+				send_area_warning(ROW, at, _priest_data().row_radius * _size(), _priest_data().row_warning + _priest_data().row_gap * i)
 
 
 ## Half beat (0, 2...) belongs to the ice head on the boss's right, the odd ones to soul fire on its

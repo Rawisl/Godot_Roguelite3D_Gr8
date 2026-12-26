@@ -486,16 +486,35 @@ func _walk(degrees: float, outward: bool, frames: int = 100) -> void:
 
 func test_gate() -> void:
 	for degrees: float in [-75.0, 0.0, 78.0, 180.0]:
-		EventBus.state_changed.emit(&"PREP", &"COMBAT")
+		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		_commander.town_state.reopen_left = 0.0
 		await _put_commander(_at(HOME + 1.5, degrees))
 		await _walk(degrees, false)
-		assert_true(_commander.is_in_town(), "between waves the commander walks in at %d degrees" % degrees)
-		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		assert_true(_commander.is_in_town(), "in a wave the commander walks in at %d degrees" % degrees)
 		await _walk(degrees, true)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME, "and out again in a wave at %d" % degrees)
 		await _walk(degrees, false, 60)
-		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in while it runs at %d" % degrees)
+		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in right after at %d" % degrees)
+		await _check_curtain()
+	_commander.town_state.reopen_left = 0.0
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+
+
+## The curtain is red while the barrier keeps the commander out, and both changes take their time.
+func _check_curtain() -> void:
+	var gate := TownArea.find(get_tree()).gate as RingGate
+	var look := RingGate.CURTAIN
+	assert_true(gate.shut_spread == 1.0 and gate.open_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 1.0, "the curtain is red all round while shut")
+	_commander.town_state.reopen_left = 0.0
+	await _frames(12)
+	var from: Vector2 = look.get_shader_parameter(&"change_from")
+	var at := Vector2(_commander.global_position.x, _commander.global_position.z).normalized()
+	assert_true(gate.open_spread > 0.0 and gate.open_spread < 1.0 and from.dot(at) > 0.99, "the blue comes back from beside the commander (%.2f)" % gate.open_spread)
+	await _frames(ceili(gate.open_seconds * 60.0))
+	assert_true(gate.shut_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 0.0, "and takes the whole ring")
+	_commander.town_state.reopen_left = GameConfig.town_gate_cooldown
+	await _frames(12)
+	assert_true(gate.shut_spread > 0.0 and gate.shut_spread < 1.0, "the red spreads too (%.2f)" % gate.shut_spread)
 #endregion
 
 
@@ -581,7 +600,7 @@ func test_aim() -> void:
 	await _frames(4)
 	var aim := SkillAim.new()
 	aim.reach = 30.0
-	var reached := aim._in_reach(_commander)
+	var reached := aim.in_reach(_commander)
 	assert_true(reached.has(lit) and not reached.has(dark), "auto-aim only picks what is seen")
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)

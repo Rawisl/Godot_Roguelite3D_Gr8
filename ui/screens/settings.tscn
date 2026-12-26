@@ -45,8 +45,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(510, 94)
 layout_mode = 2
 title = &"menu.settings"
-stone_light = Color(1, 0.93, 0.72, 1)
-crack_cut = 0.3
 
 [node name="Tabs" type="TabContainer" parent="Margin/Content" unique_id=2026071650]
 unique_name_in_owner = true

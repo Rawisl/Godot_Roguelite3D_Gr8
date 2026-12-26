@@ -74,6 +74,10 @@ func leaves_spot() -> bool:
 	return false
 
 
+func can_change_sides() -> bool:
+	return false
+
+
 func _ignores_knockback() -> bool:
 	return true
 
@@ -91,4 +95,9 @@ func enter_frenzy() -> void:
 
 
 func can_be_recycled() -> bool:
+	return false
+
+
+## Part of a boss's fight: it is gone in its own way.
+func _flies_off() -> bool:
 	return false

@@ -51,8 +51,8 @@ anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = -374.0
 offset_right = 374.0
-offset_top = -333.0
-offset_bottom = 333.0
+offset_top = -275.0
+offset_bottom = 275.0
 mouse_filter = 2
 
 [node name="Resume" type="Button" parent="Arrangement/Board"]
@@ -118,19 +118,3 @@ text = "menu.abandon"
 script = ExtResource("3_button")
 symbol = 4
 points_left = true
-
-[node name="Quit" type="Button" parent="Arrangement/Board"]
-unique_name_in_owner = true
-offset_left = 58.0
-offset_right = 708.0
-offset_top = 526.0
-offset_bottom = 622.0
-pivot_offset = Vector2(325,48)
-rotation = 0.027
-mouse_default_cursor_shape = 2
-theme_override_fonts/font = SubResource("PauseBold")
-theme_override_font_sizes/font_size = 40
-text = "menu.quit"
-script = ExtResource("3_button")
-symbol = 4
-points_left = false
