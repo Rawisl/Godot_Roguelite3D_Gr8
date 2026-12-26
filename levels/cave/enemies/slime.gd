@@ -31,7 +31,7 @@ func _on_died() -> void:
 		# No body left lying over the children: it is them now.
 		(get_node(^"Model") as Node3D).visible = false
 		_burst(holder)
-	if leaves_pool:
+	if leaves_pool and not cleansed:
 		var pool := FrostPool.new()
 		pool.position = Vector3(position.x, position.y, position.z)
 		holder.add_child.call_deferred(pool)
@@ -39,7 +39,7 @@ func _on_died() -> void:
 
 func _make_children() -> Array[Enemy]:
 	var children: Array[Enemy] = []
-	if child_scene == null or get_parent() == null:
+	if child_scene == null or cleansed or get_parent() == null:
 		return children
 	var side := _facing().cross(Vector3.UP).normalized()
 	for i in CHILDREN:
@@ -47,6 +47,10 @@ func _make_children() -> Array[Enemy]:
 		child.call(&"be_born", global_position + side * SPLIT_STEP * (1.0 if i == 0 else -1.0))
 		children.append(child)
 	return children
+
+
+func has_death_trick() -> bool:
+	return child_scene != null or super()
 
 
 ## Hops out of the burst parent to landing (world space).

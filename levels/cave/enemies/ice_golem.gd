@@ -244,7 +244,9 @@ func _land_rock(size: float) -> void:
 	pool.for_ally = is_ally
 	holder.add_child(pool)
 	pool.global_position = _spot
+	_thrown = true
 	_strike_hero(_spot, _golem_data().throw_radius * size, _golem_data().throw_damage, 9.0)
+	_thrown = false
 
 
 func _drop_rock() -> void:

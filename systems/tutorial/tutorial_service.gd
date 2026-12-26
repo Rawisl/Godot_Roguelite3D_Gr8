@@ -230,6 +230,9 @@ func begin_if_needed() -> void:
 		if not each_step in lesson_steps:
 			for flag: StringName in STEP_FLAGS[each_step]:
 				_done[flag] = true
+	if not GameConfig.recall_scroll_enabled:
+		_done[&"scroll_bought"] = true
+		_done[&"recalled"] = true
 	if USE_POTION in lesson_steps or USE_SCROLL in lesson_steps:
 		# After the commander's own reset at run start.
 		_hand_supplies.call_deferred()
@@ -276,7 +279,8 @@ func _hand_supplies() -> void:
 	if supplies == null:
 		return
 	supplies.potions = maxi(supplies.potions, 1)
-	supplies.scrolls = maxi(supplies.scrolls, 1)
+	if GameConfig.recall_scroll_enabled:
+		supplies.scrolls = maxi(supplies.scrolls, 1)
 	supplies.call(&"_changed")
 
 
@@ -385,7 +389,8 @@ func _part_done(part: StringName) -> bool:
 	return _done.has(part)
 
 
-## The steps of this device in the lesson played: STEPS, less the view step on phones.
+## The steps of this device in the lesson played: STEPS, less the view step on phones and the scroll
+## while it is out of the game.
 static func steps() -> Array[StringName]:
 	var list: Array[StringName] = []
 	for each_step in STEPS:
@@ -393,6 +398,8 @@ static func steps() -> Array[StringName]:
 			list.append(each_step)
 	if PhoneInput.enabled:
 		list.erase(CAMERA)
+	if not GameConfig.recall_scroll_enabled:
+		list.erase(USE_SCROLL)
 	return list
 
 
@@ -586,7 +593,9 @@ func _top_up_gold() -> void:
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold == null:
 		return
-	var needed := TownSupplies.price(TownSupplies.POTION) + TownSupplies.price(TownSupplies.SCROLL)
+	var needed := TownSupplies.price(TownSupplies.POTION)
+	if GameConfig.recall_scroll_enabled:
+		needed += TownSupplies.price(TownSupplies.SCROLL)
 	if gold.gold < needed:
 		gold.add(needed - gold.gold, true, false)
 

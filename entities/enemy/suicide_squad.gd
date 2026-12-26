@@ -158,3 +158,6 @@ func _on_skill_cancelled() -> void:
 	_airborne = false
 	set_model_height(0.0)
 	_set_model_flag(&"set_fuse", false)
+
+func is_lunging() -> bool:
+	return is_steady() or super()

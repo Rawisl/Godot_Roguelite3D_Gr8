@@ -333,7 +333,7 @@ extends Node
 ## Active and passive skills have one level in a run: a card gives the whole skill. Stat cards still stack (stat_max_stacks).
 @export var skill_max_level: int = 1
 @export var skill_slots_active: int = 3
-@export var skill_slots_passive: int = 3
+@export var skill_slots_passive: int = 1
 @export var stat_max_stacks: int = 3
 ## Sword Wave flight speed in metres per second, used by the VFX.
 @export var skill_sword_wave_speed: float = 20.0
@@ -361,11 +361,18 @@ extends Node
 ## Game seconds, counted from walking out through the gate.
 @export var revive_buff_duration: float = 15.0
 
+@export_group("Town Gate")
+## Game seconds the gate stays shut each time the commander has gone out of the quarter.
+@export var town_gate_cooldown: float = 5.0
+
 @export_group("Town Shop")
 @export var potion_price: int = 60
 ## Share of the commander max HP one potion gives back.
 @export var potion_heal_pct: float = 0.4
 @export var potion_max_carry: int = 3
+## Off: the teleport scroll is out of the game. The shop does not sell it, nothing hands it over or
+## teaches it, and its slot and key do nothing.
+@export var recall_scroll_enabled: bool = false
 @export var scroll_price: int = 150
 @export var scroll_max_carry: int = 3
 ## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.

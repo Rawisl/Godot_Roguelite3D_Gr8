@@ -14,10 +14,11 @@ name_key = &"skill.corpse_blast.name"
 description_key = &"skill.corpse_blast.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"undead", &"suicide_squad", &"captain", &"frost_slime", &"bone_bomber", &"corpse_pile"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"cap_damage": PackedFloat32Array(300),
-&"chance": PackedFloat32Array(0.3),
-&"hp_share": PackedFloat32Array(0.25),
-&"radius": PackedFloat32Array(2.5)
+&"cap_damage": PackedFloat32Array(150),
+&"hp_share": PackedFloat32Array(0.15),
+&"radius": PackedFloat32Array(3),
+&"trick_mult": PackedFloat32Array(2)
 })

@@ -1,6 +1,6 @@
 extends Node
 ## Runner for the passive cards: their data, PassiveRunner (taking, levelling, removing), the commander's
-## hooks they listen to, and what each of the ten cards does. Sharpness, Armored and Lifesteal are stat cards.
+## hooks they listen to, what each of the ten cards does and which behaviour of the enemies it answers. Sharpness, Armored and Lifesteal are stat cards.
 ## Prints PASS/FAIL then quits.
 
 const GRUNT := "res://entities/enemy/grunt.tscn"
@@ -27,18 +27,26 @@ func _ready() -> void:
 	test_data()
 	await test_runner_life()
 	await test_commander_hooks()
-	await test_fourth_edge()
-	await test_fourth_edge_cut_swing()
 	await test_aftershock()
-	await test_perfect_rhythm()
-	await test_frost_edge()
-	await test_corpse_blast()
-	await test_kill_streak()
-	await test_soul_harvest()
-	await test_spell_echo()
-	await test_spell_echo_cut_swing()
-	await test_spirit_charge()
-	await test_elemental_resonance()
+	await test_spirit_fox()
+	await test_guard_breaker()
+	await test_guard_breaker_cut_swing()
+	await test_frost_circle()
+	await test_cleansing_fire()
+	await test_spell_snatcher()
+	await test_riposte()
+	await test_riposte_on_commander()
+	await test_riposte_against_shots()
+	await test_parried_blow_brings_nothing()
+	await test_soul_snatcher()
+	await test_spirit_swords()
+	await test_resonance()
+	await test_resonance_debuffs()
+	await test_no_healing()
+	await test_looks()
+	await test_swapped_steps()
+	await test_commander_out_of_the_fight()
+	await test_guard_breaker_on_a_covered_whelp()
 	# Let the blast looks fade and free themselves before quitting.
 	await _frames(40)
 	print("=======================================================")
@@ -125,6 +133,10 @@ func test_data() -> void:
 		assert_true(config.tier_of(id) == TIERS[id], "%s is tier %d" % [id, TIERS[id]])
 		assert_true(pooled.has(id), "%s is in the reward pool" % id)
 		assert_true(PassiveRunner.PASSIVES.has(data), "%s is known to PassiveRunner" % id)
+	for id in IDS:
+		var countered: Array[StringName] = (load("res://data/skills/%s.tres" % id) as SkillData).counters
+		var unknown := countered.filter(func(enemy: StringName) -> bool: return tr("enemy.%s" % enemy) == "enemy.%s" % enemy)
+		assert_true(countered.size() >= 3 and unknown.is_empty(), "%s names the enemies it answers" % id)
 	for id in [&"sharpness", &"armored", &"lifesteal"]:
 		var old: SkillData = load("res://data/skills/%s.tres" % id)
 		assert_true(old.kind == SkillData.Kind.STAT and old.passive_effect == null, "%s is a stat card" % id)
@@ -168,7 +180,7 @@ func test_commander_hooks() -> void:
 	var passive_hit := _skill_info(commander, Enums.DamageType.PHYSICAL)
 	passive_hit.is_passive = true
 	runner._on_hit_landed(grunt, passive_hit)
-	assert_true(resonance._marks.is_empty(), "the runner passes no passive hit on to the cards")
+	assert_true(resonance.hits == 0 and not resonance.is_active(), "the runner passes no passive hit on to the cards")
 
 	# Rhythm gap and early presses ride on the swing.
 	var swings: Array[Dictionary] = []
@@ -211,30 +223,6 @@ func test_commander_hooks() -> void:
 	await _clear([commander, grunt])
 
 
-func test_fourth_edge() -> void:
-	print("\n[GROUP 4] Fourth Edge")
-	var commander := _new_commander()
-	var near := _new_enemy(Vector3(0, 0, 2))
-	var middle := _new_enemy(Vector3(0, 0, 3.5))
-	var third := _new_enemy(Vector3(0, 0, 4.5))
-	var far := _new_enemy(Vector3(0, 0, 5.5))
-	await _frames(2)
-	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
-	for step in [1, 2, 3, 5, 6, 7]:
-		edge.on_swing_started({"combo_step": step, "strike_in": 0.0, "direction": Vector3.BACK})
-		edge.on_swing_struck(step, Vector3.BACK)
-	assert_true(_bolts().is_empty(), "no other swing of the combo sends a wave")
-	edge.on_swing_started({"combo_step": 4, "strike_in": 0.1, "direction": Vector3.BACK})
-	assert_true(_bolts().is_empty(), "the fourth swing waits for its blade to land")
-	edge.on_swing_struck(4, Vector3.BACK)
-	assert_true(_bolts().size() == 1, "the fourth swing of the combo sends a wave when the blade lands")
-	assert_true(is_equal_approx(_bolts()[0].radius, 1.5), "the wave is 3 m across")
-	await _frames(40)
-	assert_true(near.health.hp < 1000 and middle.health.hp < 1000 and third.health.hp < 1000, "the wave hits the first enemy and two more")
-	assert_true(far.health.hp == 1000, "it stops after its pierce")
-	await _clear([commander, near, middle, third, far])
-
-
 ## Ground for a commander that runs its own physics; free it with the commander.
 func _new_floor() -> StaticBody3D:
 	var ground := StaticBody3D.new()
@@ -271,17 +259,6 @@ func _play_swing(commander: CharacterBody3D, hit_index: int, dodge := false) -> 
 	return sent.size()
 
 
-func test_fourth_edge_cut_swing() -> void:
-	print("\n[GROUP 4b] Fourth Edge on a swing cut by a dodge")
-	var ground := _new_floor()
-	var commander := _new_commander()
-	await _frames(2)
-	_card(commander, &"fourth_edge")
-	assert_true(await _play_swing(commander, 4, true) == 0, "a fourth swing cut in its windup sends no wave")
-	assert_true(await _play_swing(commander, 4) == 1, "the next fourth swing that lands sends one wave")
-	await _clear([commander, ground])
-
-
 func _bolts() -> Array[PassiveBolt]:
 	var found: Array[PassiveBolt] = []
 	for child in get_children():
@@ -290,230 +267,675 @@ func _bolts() -> Array[PassiveBolt]:
 	return found
 
 
+func _unit(path: String, pos: Vector3) -> Enemy:
+	var enemy: Enemy = (load(path) as PackedScene).instantiate()
+	add_child(enemy)
+	enemy.global_position = pos
+	enemy.spawn_grace = false
+	enemy.is_in_spawn_zone = false
+	enemy.set_physics_process(false)
+	enemy.health.max_hp = 1000
+	enemy.health.hp = 1000
+	return enemy
+
+
+func _blow(from: Node, area := false) -> DamageInfo:
+	var info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, from, 0.0, Vector3.FORWARD)
+	info.is_area = area
+	return info
+
+
 func test_aftershock() -> void:
-	print("\n[GROUP 5] Aftershock")
+	print("\n[GROUP 4] Aftershock")
 	var commander := _new_commander()
-	var a := _new_enemy(Vector3(-0.8, 0, 2))
-	var b := _new_enemy(Vector3(0.8, 0, 2))
-	var c := _new_enemy(Vector3(0, 0, 2.8))
-	var beyond := _new_enemy(Vector3(0, 0, 4.5))
-	var behind := _new_enemy(Vector3(0, 0, -2.5))
+	var a := _new_enemy(Vector3(0, 0, 2))
+	var beside := _new_enemy(Vector3(0, 0, 5))
+	var far := _new_enemy(Vector3(0, 0, 9))
 	await _frames(2)
 	var shock := _card(commander, &"aftershock") as AftershockPassive
-	shock.on_sword_hit(1, Vector3.BACK, [a, b])
-	assert_true(a.health.hp == 1000, "a swing that hits two enemies does not shake the ground")
-	var point := shock.slash_point([a, b, c])
-	assert_true(point.distance_to(Vector3(0, 0, 2.2667)) < 0.01, "the blast sits at the middle of the enemies the swing hit")
-	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
-	assert_true(a.health.hp < 1000 and b.health.hp < 1000 and c.health.hp < 1000, "three enemies hit: every enemy round the cut takes the blast")
-	assert_true(beyond.health.hp < 1000, "an enemy past the cut but within the radius is hit too")
-	assert_true(behind.health.hp == 1000, "an enemy next to the commander but far from the cut is untouched")
-	var after := a.health.hp
-	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
-	assert_true(a.health.hp == after, "it rests before the next blast")
-	shock._physics_process(1.0)
-	shock.on_sword_hit(1, Vector3.BACK, [a, b, c])
-	assert_true(a.health.hp < after, "after the rest it blasts again")
-	await _clear([commander, a, b, c, beyond, behind])
+	shock.on_sword_hit(1, Vector3.BACK, [a])
+	shock.on_sword_hit(2, Vector3.BACK, [a])
+	assert_true(a.health.hp == 1000, "two hits only gather")
+	shock.on_sword_hit(3, Vector3.BACK, [a])
+	assert_true(a.health.hp < 1000 and beside.health.hp < 1000, "the third hit blasts, one enemy hit is enough")
+	assert_true(far.health.hp == 1000, "an enemy out of the radius is untouched")
+	assert_true(a.is_thrown_up(), "small enemies are thrown up")
+	assert_true(shock.charge == 0, "it gathers from nothing again")
+	await _clear([commander, a, beside, far])
 
 
-func test_perfect_rhythm() -> void:
-	print("\n[GROUP 6] Perfect Rhythm")
+func test_spirit_fox() -> void:
+	print("\n[GROUP 5] Spirit Fox")
 	var commander := _new_commander()
-	var rhythm := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
-	var block: StatBlock = commander.stat_block
-	var base := block.get_mul_total(&"sword_damage")
-	assert_true(rhythm.is_perfect(_swing(0.0)), "a buffered press (gap 0) is on time")
-	assert_true(rhythm.is_perfect(_swing(0.15)), "a press inside the window is on time")
-	assert_true(not rhythm.is_perfect(_swing(0.3)), "a press after the window is late")
-	assert_true(not rhythm.is_perfect(_swing(-1.0)), "the first swing of a combo is never perfect")
-	assert_true(not rhythm.is_perfect(_swing(0.05, true)), "an early press breaks the rhythm")
-	rhythm.on_swing_started(_swing(0.1, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.8), "a perfect swing deals 80% more")
-	rhythm._physics_process(0.3)
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "the bonus goes once the blade has landed")
-	rhythm.on_swing_started(_swing(0.1, false, 0.2))
-	rhythm.on_swing_started(_swing(0.5, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "a late swing right after drops the bonus")
-	assert_true(rhythm.is_perfect(_swing(0.21)) and not rhythm.is_perfect(_swing(0.23)), "the window is 0.22 s")
-	await _clear([commander])
+	var near := _new_enemy(Vector3(0, 0, 2))
+	var archer := _unit("res://entities/enemy/archer.tscn", Vector3(0, 0, 9))
+	var beyond := _unit("res://entities/enemy/archer.tscn", Vector3(0, 0, 16))
+	await _frames(2)
+	var fox := _card(commander, &"kill_streak") as KillStreakPassive
+	fox.set_physics_process(false)
+	assert_true(fox.pick_prey() == archer, "a shooter goes before a nearer melee unit")
+	fox._physics_process(4.0)
+	assert_true(archer.health.hp == 1000, "it waits for its hunt")
+	fox.on_enemy_killed(Vector3.ZERO)
+	fox._physics_process(0.01)
+	fox._physics_process(1.0)
+	assert_true(archer.health.hp < 1000 and archer.stagger_timer > 0.0, "a kill brings the hunt a second closer; the bite hurts and stuns")
+	assert_true(near.health.hp == 1000 and beyond.health.hp == 1000, "nobody else is bitten")
+	archer.queue_free()
+	beyond.queue_free()
+	await _frames(2)
+	assert_true(fox.pick_prey() == near, "with no shooter left it takes the nearest")
+	var assassin := _unit("res://entities/enemy/assassin.tscn", Vector3(0, 0, 10))
+	await _frames(2)
+	assert_true(assassin.is_in_stealth() and fox.pick_prey() == assassin, "a hidden assassin is prey")
+	fox.bite(assassin)
+	assert_true(not assassin.is_in_stealth(), "the bite shows it for good")
+	var bat := _unit("res://levels/cave/enemies/units/bat.tscn", Vector3(4, 3, 4))
+	await _frames(2)
+	bat.set(&"flight", 2)
+	assert_true(bool(bat.call(&"is_perched")), "a bat hangs on a tower")
+	fox.bite(bat)
+	assert_true(not bool(bat.call(&"is_perched")), "the bite takes it off")
+	await _clear([commander, near, assassin, bat])
 
 
-func test_frost_edge() -> void:
-	print("\n[GROUP 7] Frost Edge")
+func test_guard_breaker() -> void:
+	print("\n[GROUP 6] Guard Breaker")
+	var commander := _new_commander()
+	var knight := _unit("res://entities/enemy/knight.tscn", Vector3(0, 0, 4))
+	var behind := _new_enemy(Vector3(0, 0, 8))
+	await _frames(2)
+	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
+	for step in [1, 2]:
+		edge.on_swing_started(_swing(-1.0))
+		edge.on_swing_struck(step, Vector3.BACK)
+	assert_true(_bolts().is_empty(), "two swings send nothing")
+	edge.on_swing_started(_swing(-1.0))
+	edge.on_swing_struck(3, Vector3.BACK)
+	assert_true(_bolts().size() == 1 and is_equal_approx(_bolts()[0].radius, 2.5), "the third, hit or miss, sends a crescent 5 m across")
+	knight._invuln_timer = 5.0
+	knight.grant_ward()
+	await _frames(40)
+	assert_true(not knight.is_invulnerable() and not knight.has_ward and knight.health.hp < 1000, "it ends the invulnerable spell and the ward, and hurts")
+	assert_true(behind.health.hp < 1000, "it goes on through")
+	knight.hold_effect_ward(1.0)
+	knight.grant_ward()
+	assert_true(not knight.is_effect_warded() and not knight.has_ward, "nothing wards it again for a while")
+
+	knight._invuln_timer = 5.0
+	edge.on_swing_started(_swing(-1.0))
+	knight.take_damage(DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	edge.on_swing_struck(1, Vector3.BACK)
+	assert_true(edge.primed and _bolts().is_empty(), "a swing that meets an invulnerable unit primes the next one")
+	edge.on_swing_started(_swing(-1.0))
+	edge.on_swing_struck(2, Vector3.BACK)
+	assert_true(_bolts().size() == 1 and not edge.primed, "which sends the crescent at once")
+	await _clear(_bolts())
+
+	var armour := _unit("res://levels/cave/enemies/units/haunted_armour.tscn", Vector3(5, 0, 0))
+	await _frames(2)
+	armour.look_at(commander.global_position, Vector3.UP, true)
+	var plain := edge.sword_hit_info(100.0, Vector3.RIGHT)
+	var cutting := edge.sword_hit_info(100.0, Vector3.RIGHT)
+	cutting.guard_break = 4.0
+	var held := armour.take_damage(plain)
+	assert_true(armour.take_damage(cutting) > held * 3, "a raised shield does not soften it")
+	await _clear([commander, knight, behind, armour])
+
+
+func test_guard_breaker_cut_swing() -> void:
+	print("\n[GROUP 6b] Guard Breaker on a swing cut by a dodge")
+	var ground := _new_floor()
+	var commander := _new_commander()
+	await _frames(2)
+	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
+	edge.count = 2
+	assert_true(await _play_swing(commander, 1, true) == 0, "a swing cut in its windup sends no crescent")
+	assert_true(await _play_swing(commander, 1) == 1, "the next one that lands sends it")
+	await _clear([commander, ground])
+
+
+func test_frost_circle() -> void:
+	print("\n[GROUP 7] Frost Circle")
 	var commander := _new_commander()
 	var grunt := _new_enemy(Vector3(0, 0, 2))
 	await _frames(2)
 	var frost := _card(commander, &"frost_edge") as FrostEdgePassive
+	frost.set_physics_process(false)
 	frost.on_sword_hit(1, Vector3.FORWARD, [grunt])
+	assert_true(frost.layers_of(grunt) == 1 and grunt.frozen_timer <= 0.0, "one hit chills")
 	frost.on_sword_hit(2, Vector3.FORWARD, [grunt])
-	assert_true(frost.layers_of(grunt) == 2, "each hit adds a layer of cold")
-	assert_true(is_equal_approx(grunt.get_slow_factor(), 1.0), "the layers do not slow the enemy")
+	assert_true(grunt.frozen_timer > 0.0 and is_equal_approx(grunt.wound_pct, 0.3), "the second freezes, and the frozen take 30% more")
 	frost.on_sword_hit(3, Vector3.FORWARD, [grunt])
-	assert_true(grunt.frozen_timer > 0.0 and frost.layers_of(grunt) == 0, "the third layer freezes the enemy")
-	frost.on_sword_hit(4, Vector3.FORWARD, [grunt])
-	assert_true(frost.layers_of(grunt) == 0, "a frozen enemy takes no layer while the card rests on it")
-	frost._physics_process(5.0)
-	frost.on_sword_hit(5, Vector3.FORWARD, [grunt])
-	assert_true(frost.layers_of(grunt) == 1, "after the rest the layers build again")
-	await _clear([commander, grunt])
+	assert_true(frost.layers_of(grunt) == 0, "no layer while the card rests on it")
+
+	assert_true(frost.shards == 3, "three shards turn round the commander")
+	frost.guard()
+	assert_true(frost.shards == 3, "a unit that only stands near costs none")
+	var rider := _unit("res://entities/enemy/rider.tscn", Vector3(0, 0, 6))
+	await _frames(2)
+	rider.start_skill(&"charge")
+	rider.set(&"_phase", 1)
+	assert_true(rider.is_lunging(), "a rider in its charge lunges")
+	frost.guard()
+	assert_true(frost.shards == 3 and rider.is_lunging(), "out of reach it is left alone")
+	rider.global_position = Vector3(0, 0, 3)
+	frost.guard()
+	assert_true(frost.shards == 2 and not rider.is_lunging() and rider.frozen_timer > 0.0, "within reach a shard freezes it and the charge is lost")
+	var bomber := _unit("res://entities/enemy/suicide_squad.tscn", Vector3(2, 0, 0))
+	await _frames(2)
+	bomber._light_fuse()
+	frost.guard()
+	assert_true(not bomber.is_fuse_lit() and frost.shards == 1, "a lit fuse goes out")
+	frost._physics_process(4.1)
+	assert_true(frost.shards == 2, "a shard grows back after its time")
+	await _clear([commander, grunt, rider, bomber])
 
 
-func test_corpse_blast() -> void:
-	print("\n[GROUP 8] Corpse Blast")
+## The young slimes on the field.
+func _born() -> Array:
+	return get_children().filter(func(node: Node) -> bool: return node is SkillEnemy and (node as SkillEnemy).skill == &"born")
+
+
+func test_cleansing_fire() -> void:
+	print("\n[GROUP 8] Cleansing Fire")
 	var commander := _new_commander()
-	var victim := _new_enemy(Vector3(0, 0, 3))
 	var close := _new_enemy(Vector3(1, 0, 3))
 	var far := _new_enemy(Vector3(0, 0, 9))
+	var undead := _unit("res://entities/enemy/undead.tscn", Vector3(0, 0, 3))
 	await _frames(2)
-	var blast := _card(commander, &"corpse_blast") as CorpseBlastPassive
-	blast.rng.seed = 1
-	blast.on_hit_landed(victim, _skill_info(commander, Enums.DamageType.PHYSICAL))
-	assert_true(close.health.hp == 1000, "a living enemy does not blow up")
-	var hit := blast.explode(victim, Vector3.FORWARD)
-	assert_true(hit.has(close) and close.health.hp < 1000, "the blast hits an enemy next to the dead one")
-	assert_true(far.health.hp == 1000, "an enemy far away is untouched")
-	var cap := blast.sword_hit_info(blast.value(&"cap_damage"), Vector3.FORWARD)
-	assert_true(1000 - close.health.hp <= ceili(cap.raw * cap.dealt_mult) + 1, "the blast never goes above its cap")
-	await _clear([commander, victim, close, far])
+	var fire := _card(commander, &"corpse_blast") as CorpseBlastPassive
+	fire.set_physics_process(false)
+	undead.take_damage(DamageInfo.outgoing(5000.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	assert_true(undead.is_dead and not undead.is_reviving, "an undead killed by the commander does not rise again")
+	assert_true(close.health.hp == 1000, "the body draws in first")
+	fire._physics_process(0.4)
+	assert_true(close.health.hp < 1000 and far.health.hp == 1000, "then it blasts who stands near")
+	var cap := fire.sword_hit_info(fire.value(&"cap_damage"), Vector3.FORWARD)
+	assert_true(1000 - close.health.hp <= ceili(cap.raw * cap.dealt_mult * 2.0) + 1, "twice the cap at most for a unit with a trick in death")
+	var second := _unit("res://entities/enemy/undead.tscn", Vector3(0, 0, 12))
+	await _frames(2)
+	second.take_damage(DamageInfo.new(5000, Enums.DamageType.PHYSICAL))
+	assert_true(second.is_reviving, "one a tower kills still rises")
+	var captain := _unit("res://entities/enemy/captain.tscn", Vector3(-8, 0, 3))
+	await _frames(2)
+	captain.take_damage(DamageInfo.outgoing(5000.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	assert_true(captain.is_dead and not captain.blast_pending, "a captain's bomb does not go off")
+	var slime := _unit("res://levels/cave/enemies/units/slime.tscn", Vector3(8, 0, 3))
+	await _frames(2)
+	slime.take_damage(DamageInfo.outgoing(5000.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	await _frames(3)
+	assert_true(_born().is_empty(), "a slime does not split")
+	var wild := _unit("res://levels/cave/enemies/units/slime.tscn", Vector3(-8, 0, -6))
+	await _frames(2)
+	wild.take_damage(DamageInfo.new(5000, Enums.DamageType.PHYSICAL))
+	await _frames(3)
+	assert_true(_born().size() == 2, "one a tower kills does")
+	await _clear(_born())
+	await _clear([wild])
+	await _clear([commander, close, far, undead, second, captain, slime])
 
 
-func test_kill_streak() -> void:
-	print("\n[GROUP 9] Kill Streak")
-	var commander := _new_commander()
-	var block: StatBlock = commander.stat_block
-	var base_interval := block.get_value(&"attack_interval")
-	var streak := _card(commander, &"kill_streak") as KillStreakPassive
-	for i in 3:
-		streak.on_enemy_killed(Vector3.ZERO)
-	assert_true(streak.stacks == 3, "three quick kills make three steps")
-	assert_true(is_equal_approx(block.get_value(&"attack_interval"), base_interval / 1.18), "three steps swing 18% faster")
-	for i in 5:
-		streak.on_enemy_killed(Vector3.ZERO)
-	assert_true(streak.stacks == 5, "the streak stops at 5 steps")
-	streak._physics_process(2.1)
-	assert_true(streak.stacks == 0 and is_equal_approx(block.get_value(&"attack_interval"), base_interval), "a long gap drops every step")
-	streak.on_enemy_killed(Vector3.ZERO)
-	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
-	assert_true(streak.stacks == 1, "a tower kill does not count")
-	await _clear([commander])
-
-
-func test_soul_harvest() -> void:
-	print("\n[GROUP 10] Soul Harvest")
-	var commander := _new_commander()
-	var harvest := _card(commander, &"soul_harvest") as SoulHarvestPassive
-	commander.skill_runner.set_skill_slot(&"whirlwind", 0, 1)
-	commander.skill_runner._cooldowns[&"whirlwind"] = 5.0
-	var orb := harvest.drop(Vector3(5, 0, 0))
-	assert_true(orb != null and harvest.orb_count() == 1, "a soul ball drops where the enemy fell")
-	orb.tick(0.1)
-	assert_true(is_instance_valid(orb) and not orb.is_queued_for_deletion(), "it waits while the commander is far")
-	commander.global_position = Vector3(4.5, 0, 0)
-	orb.tick(0.1)
-	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.25), "taking it cuts 0.75 s off the cooldown")
-	commander.skill_runner._cooldowns[&"whirlwind"] = 4.5
-	harvest._on_collected()
-	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "a cooldown just over 4 s only comes down to 4 s")
-	commander.skill_runner._cooldowns[&"whirlwind"] = 3.0
-	harvest._on_collected()
-	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 3.0), "a cooldown of 4 s or less is not cut")
-	commander.global_position = Vector3.ZERO
-	var lost := harvest.drop(Vector3(20, 0, 0))
-	lost.tick(7.0)
-	assert_true(lost.is_queued_for_deletion(), "a ball left lying fades away")
-	var gone := harvest.drop(Vector3(25, 0, 0))
-	gone.free()
-	harvest.rng.seed = 1
-	harvest.on_enemy_killed(Vector3(30, 0, 0))
-	assert_true(harvest.orb_count() >= 0, "a freed ball still in the list does not break the next kill")
-	harvest.rng.seed = 3
-	var dropped := 0
-	for i in 40:
-		var before := harvest.orb_count()
-		harvest.on_enemy_killed(Vector3(30, 0, 0))
-		dropped += harvest.orb_count() - before
-	assert_true(dropped > 0 and harvest.orb_count() <= 8, "kills drop some balls, never more than 8 at once")
-	await _clear([commander])
-
-
-func test_spell_echo() -> void:
-	print("\n[GROUP 11] Spell Echo")
+func test_spell_snatcher() -> void:
+	print("\n[GROUP 9] Spell Snatcher")
 	var commander := _new_commander()
 	var grunt := _new_enemy(Vector3(3, 0, 3))
 	await _frames(2)
-	var echo := _card(commander, &"spell_echo") as SpellEchoPassive
-	echo.on_swing_started(_swing(-1.0))
-	echo.on_swing_struck(2, Vector3.FORWARD)
-	assert_true(_bolts().is_empty(), "no bolt before a skill is cast")
-	echo.on_skill_cast(&"whirlwind", Vector3.ZERO)
-	assert_true(echo.charges == 3, "a cast fills three bolts")
-	echo.on_swing_started(_swing(-1.0))
-	assert_true(echo.charges == 3 and _bolts().is_empty(), "the swing waits for its blade to land")
-	echo.on_swing_struck(2, Vector3.FORWARD)
-	assert_true(echo.charges == 2 and _bolts().size() == 1, "the next swing fires one")
-	assert_true(_bolts()[0].target == grunt, "the bolt goes after the nearest enemy")
-	assert_true(is_equal_approx(_bolts()[0].radius, 0.7), "the magic blade is 1.4 m across")
-	await _frames(30)
-	assert_true(grunt.health.hp < 1000, "the bolt hits it")
+	var spell := _card(commander, &"spell_echo") as SpellEchoPassive
+	spell.set_physics_process(false)
+	assert_true(spell.blade_count() == 3, "three blades hang behind the commander")
+	spell.on_sword_hit(1, Vector3.FORWARD, [grunt])
+	assert_true(spell.blades == [false, true, true] and _bolts().size() == 1, "a swing that hits sends the small one")
+	var small := _bolts()[0].info.raw
+	spell.on_sword_hit(2, Vector3.FORWARD, [grunt])
+	spell.on_sword_hit(3, Vector3.FORWARD, [grunt])
+	assert_true(spell.blade_count() == 0 and _bolts().size() == 3, "then the middle one and the big one, none kept back")
+	assert_true(_bolts()[2].info.raw > small * 2.0, "the big one hits hardest")
+	spell.on_sword_hit(4, Vector3.FORWARD, [grunt])
+	assert_true(_bolts().size() == 3, "with none left a swing sends nothing")
+	spell._physics_process(4.1)
+	assert_true(spell.blade_count() == 1, "one grows back after its time")
+	spell.on_skill_cast(&"whirlwind", Vector3.ZERO)
+	assert_true(spell.blade_count() == 3, "a skill cast brings all back")
+	await _frames(40)
+	assert_true(grunt.health.hp < 1000, "the blades hit")
+
+	spell.snatch()
+	assert_true(spell.blade_count() == 3, "nobody casts: the blades stay")
+	var mage := _unit("res://levels/cave/enemies/units/frost_mage.tscn", Vector3(0, 0, 8))
+	await _frames(2)
+	mage.start_skill(&"spell")
+	assert_true(mage.is_channeling(), "a frost mage calls its ice")
+	spell.snatch()
+	var sent := _bolts()
+	assert_true(spell.blade_count() == 0 and sent.size() == 3 and sent.all(func(bolt: PassiveBolt) -> bool: return bolt.target == mage),
+			"every blade there is flies at it by itself")
+	await _frames(45)
+	assert_true(not mage.is_channeling() and mage.skill == &"" and mage.skill_cooldown > 0.0, "its spell is cut and has to wait again")
+	var stands := _unit("res://entities/enemy/demon/portal_warden.tscn", Vector3(0, 0, -8))
+	await _frames(2)
+	stands.call(&"start_cast")
+	assert_true(stands.is_channeling(), "a warden channels")
+	stands.interrupt_channel()
+	assert_true(not stands.is_channeling(), "its channel can be cut")
+	await _clear([commander, grunt, mage, stands])
+
+
+func test_riposte() -> void:
+	print("\n[GROUP 10] Riposte")
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(0, 0, 2))
+	await _frames(2)
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	var block: StatBlock = commander.stat_block
+	var base := block.get_mul_total(&"sword_damage")
+	assert_true(parry.is_perfect(_swing(0.34)) and not parry.is_perfect(_swing(0.36)), "the rhythm window is 0.35 s")
+	assert_true(not parry.is_perfect(_swing(-1.0)) and not parry.is_perfect(_swing(0.05, true)), "no first or rushed swing is on time")
+	parry.on_swing_started(_swing(0.1, false, 0.2))
+	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.8), "a swing on time deals 80% more")
+	parry._physics_process(0.3)
+	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "for that swing only")
+	parry._physics_process(0.2)
+	assert_true(not parry.on_blow(_blow(grunt)), "a blow long after the swing began lands")
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(parry.on_blow(_blow(grunt)), "one right after it began is parried")
+	assert_true(grunt.health.hp < 1000 and grunt.is_poise_broken(), "its dealer is hurt and broken")
+	var after := grunt.health.hp
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not parry.on_blow(_blow(grunt)) and grunt.health.hp == after, "then it rests")
+	parry._physics_process(2.1)
+	parry.on_dodged(_blow(grunt))
+	assert_true(grunt.health.hp < after, "a dodge through a blow answers too")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	grunt.global_position = Vector3(0, 0, 10)
+	assert_true(not parry.on_blow(_blow(grunt, true)) and not parry.on_blow(_blow(grunt)), "a blow from afar cannot be parried")
+	grunt.global_position = Vector3(0, 0, 2)
+	var thrown := _blow(grunt)
+	thrown.is_ranged = true
+	assert_true(not parry.on_blow(thrown), "nor anything shot or thrown, however near who sent it stands")
+	after = grunt.health.hp
+	parry.on_dodged(thrown)
+	assert_true(grunt.health.hp == after, "and dodging it answers nothing")
+	assert_true(parry.on_blow(_blow(grunt, true)), "a swing from close by can")
 	await _clear([commander, grunt])
 
 
-func test_spell_echo_cut_swing() -> void:
-	print("\n[GROUP 11b] Spell Echo on a swing cut by a dodge")
-	var ground := _new_floor()
+## What units really send at the commander, through their own code.
+func test_riposte_against_shots() -> void:
+	print("\n[GROUP 10c] Riposte against shots")
 	var commander := _new_commander()
-	var grunt := _new_enemy(Vector3(3, 0, 3))
+	var archer := _unit("res://entities/enemy/archer.tscn", Vector3(0, 0, 2))
+	var caller := _unit("res://entities/enemy/demon/meteor_caller.tscn", Vector3(2, 0, 0))
 	await _frames(2)
-	var echo := _card(commander, &"spell_echo") as SpellEchoPassive
-	echo.on_skill_cast(&"whirlwind", Vector3.ZERO)
-	assert_true(await _play_swing(commander, 1, true) == 0, "a swing cut in its windup fires no bolt")
-	assert_true(echo.charges == 3, "the cut swing keeps its charge")
-	assert_true(await _play_swing(commander, 1) == 1, "the next swing that lands fires one bolt")
-	assert_true(echo.charges == 2, "it uses one charge")
-	await _clear([commander, grunt, ground])
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	var full: int = commander.health.hp
+	parry.on_swing_started(_swing(-1.0))
+	var arrow: Projectile = (load("res://entities/projectile/enemy_projectile.tscn") as PackedScene).instantiate()
+	add_child(arrow)
+	arrow.source = archer
+	arrow.damage = 5
+	arrow._apply_hit(commander)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "an arrow lands")
+	full = commander.health.hp
+	SkillEnemy.hurt_commander(commander, 5, Enums.DamageType.PHYSICAL, archer, 0.0, Vector3.FORWARD)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "so does the skill of a unit that shoots")
+	full = commander.health.hp
+	var strike := DemonStrike.new(caller, 5)
+	strike.is_ranged = true
+	strike.land(get_tree(), commander.global_position, 1.0)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "and a meteor")
+	await _clear([commander, archer, caller, arrow])
 
 
-func test_spirit_charge() -> void:
-	print("\n[GROUP 12] Spirit Charge")
+## What a blow brings besides its damage stays away with it, through the units' own code.
+func test_parried_blow_brings_nothing() -> void:
+	print("\n[GROUP 10d] What a parried blow brings")
 	var commander := _new_commander()
-	var block: StatBlock = commander.stat_block
-	var base := block.get_mul_total(&"skill_damage")
-	var charge := _card(commander, &"spirit_charge") as SpiritChargePassive
-	for i in 6:
-		charge.on_sword_hit(1, Vector3.FORWARD, [])
-	assert_true(not charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base), "six hits do not fill it")
-	charge.on_sword_hit(1, Vector3.FORWARD, [])
-	assert_true(charge.full and is_equal_approx(block.get_mul_total(&"skill_damage"), base + 0.45), "the seventh hit fills it: the next skill deals 45% more")
-	charge.on_skill_cast(&"whirlwind", Vector3.ZERO)
-	assert_true(not charge.full and charge.charge == 0 and is_equal_approx(block.get_mul_total(&"skill_damage"), base), "the cast spends the charge")
-	await _clear([commander])
+	var spider := _unit("res://levels/cave/enemies/units/spider.tscn", Vector3(0, 0, 1)) as SkillEnemy
+	var bulwark := _unit("res://entities/enemy/bulwark.tscn", Vector3(0, 0, 3)) as Bulwark
+	await _frames(2)
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	assert_true(spider.strike_hero(spider.global_position, 3.0, 1.0, 0.0), "with no swing a bite lands")
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not spider.strike_hero(spider.global_position, 3.0, 1.0, 0.0) and parry.parry_count == 1, "a parried one is a miss, so it slows nobody")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not SkillEnemy.hurt_commander(commander, 5, Enums.DamageType.PHYSICAL, spider, 0.0, Vector3.FORWARD) and parry.parry_count == 2,
+			"the same for a cone or a strip")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not bulwark._apply_combo_hit(commander, 5, 0.0) and parry.parry_count == 3, "and for the Bulwark's swings")
+
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	bulwark.data = bulwark.data.duplicate()
+	(bulwark.data as BossData).stomp_stun_duration = 1.5
+	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
+	assert_true(parry.parry_count == 4 and commander.status.strength(StatusComponent.STUN) <= 0.0, "a parried stomp stuns nobody")
+	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
+	assert_true(commander.status.strength(StatusComponent.STUN) > 0.0, "one that lands does")
+	commander.status.remove(StatusComponent.STUN)
+	var priest := _unit("res://levels/cave/enemies/units/cave_priest.tscn", Vector3(0, 0, 3))
+	var centipede := _unit("res://entities/enemy/skeletal_centipede.tscn", Vector3(0, 0, -4)) as SkeletalCentipede
+	await _frames(2)
+	for slows: Callable in [_tide_of.bind(priest), _tail_of.bind(centipede)]:
+		parry._physics_process(2.1)
+		parry.on_swing_started(_swing(-1.0))
+		var parried := parry.parry_count
+		slows.call()
+		assert_true(parry.parry_count == parried + 1 and commander.status.strength(StatusComponent.SLOW) <= 0.0, "a parried tide or tail slows nobody")
+		slows.call()
+		assert_true(commander.status.strength(StatusComponent.SLOW) > 0.0, "one that lands does")
+		commander.status.remove(StatusComponent.SLOW)
+	await _clear([bulwark, priest, centipede])
+
+	var parried_before := parry.parry_count
+	var jailer := _unit("res://levels/cave/enemies/units/cave_jailer.tscn", Vector3(0, 0, 4))
+	await _frames(2)
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	jailer.set(&"_aim", Vector3.FORWARD)
+	jailer.call(&"_hook")
+	assert_true(parry.parry_count == parried_before and bool(jailer.get(&"_caught")), "the Jailer's chain is thrown: it cannot be parried and drags")
+	assert_true(jailer.get(&"_thrown") == false, "its other blows are struck by hand")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	jailer.call(&"_strike_hero", jailer.global_position, 6.0, 1.0, 0.0)
+	assert_true(parry.parry_count == parried_before + 1 and bool(jailer.get(&"was_parried")), "those are parried, and it knows")
+	await _clear([commander, spider, jailer])
 
 
-func test_elemental_resonance() -> void:
+## The priest's half of ice, turned on the commander.
+func _tide_of(priest: Node3D) -> void:
+	priest.set(&"_aim", (-priest.global_position).normalized().rotated(Vector3.UP, PI * 0.5))
+	priest.call(&"_land_half", 0)
+
+
+func _tail_of(centipede: SkeletalCentipede) -> void:
+	var tip := SphereShape3D.new()
+	tip.radius = 1.5
+	var hit: Array[Node3D] = []
+	centipede._hit_with_tail(tip, Transform3D(Basis.IDENTITY, Vector3.UP), 5, 0.0, hit)
+
+
+## Down or in the fortress quarter the commander fights nobody, so no card does it for him.
+func test_commander_out_of_the_fight() -> void:
+	print("\n[GROUP 17] The commander is down or in the quarter")
+	var commander := _new_commander()
+	var mage := _unit("res://levels/cave/enemies/units/frost_mage.tscn", Vector3(0, 0, 4))
+	var bomber := _unit("res://entities/enemy/suicide_squad.tscn", Vector3(2, 0, 0))
+	await _frames(2)
+	var fox := _card(commander, &"kill_streak") as KillStreakPassive
+	var spell := _card(commander, &"spell_echo") as SpellEchoPassive
+	var frost := _card(commander, &"frost_edge") as FrostEdgePassive
+	var harvest := _card(commander, &"soul_harvest") as SoulHarvestPassive
+	for effect: PassiveEffect in [fox, spell, frost, harvest]:
+		effect.set_physics_process(false)
+	mage.start_skill(&"spell")
+	bomber._light_fuse()
+	for out: String in ["down", "in the quarter"]:
+		commander.is_dead = out == "down"
+		commander.town_state.in_town = out != "down"
+		harvest.souls = int(harvest.value(&"souls"))
+		assert_true(fox.pick_prey() == null, "%s: the fox hunts nobody" % out)
+		spell.snatch()
+		assert_true(spell.blade_count() == 3 and spell.nearest_enemy() == null, "%s: the blades stay" % out)
+		frost.guard()
+		assert_true(frost.shards == 3 and bomber.is_fuse_lit(), "%s: no shard flies" % out)
+		harvest.seal()
+		assert_true(not harvest.release() and harvest.souls > 0 and not mage.is_heal_sealed(), "%s: the souls wait and seal nobody" % out)
+		fox._prey = mage
+		fox._bite_in = 0.01
+		fox._physics_process(0.02)
+		assert_true(mage.health.hp == 1000, "%s: a bite under way does not land" % out)
+	commander.is_dead = false
+	commander.town_state.in_town = false
+	assert_true(fox.pick_prey() != null, "back in the fight the fox hunts again")
+	frost._physics_process(0.01)
+	assert_true(frost.shards == 2, "and a shard puts the fuse out")
+	spell.snatch()
+	assert_true(spell.blade_count() == 0, "and the blades fly")
+	await _clear(_bolts())
+	await _clear([commander, mage, bomber])
+
+
+func test_guard_breaker_on_a_covered_whelp() -> void:
+	print("\n[GROUP 18] Guard Breaker on a covered Dragon Whelp")
+	var commander := _new_commander()
+	var whelp := _unit("res://entities/enemy/demon/boss/brood_queen/dragon_whelp.tscn", Vector3(0, 0, 4)) as DragonWhelp
+	await _frames(2)
+	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
+	var told := [0]
+	whelp.cover_over.connect(func() -> void: told[0] += 1)
+	whelp.guard(5.0)
+	whelp.take_damage(edge.sword_hit_info(100.0, Vector3.BACK))
+	assert_true(whelp.health.hp == 1000, "covered, a plain hit does nothing")
+	var cutting := edge.sword_hit_info(100.0, Vector3.BACK)
+	cutting.guard_break = 4.0
+	whelp.take_damage(cutting)
+	assert_true(whelp.guard_left <= 0.0 and not whelp.is_invulnerable() and told[0] == 1, "the wave ends its mother's cover")
+	assert_true(whelp.health.hp < 1000, "and hurts it")
+	await _clear([commander, whelp])
+
+
+func test_riposte_on_commander() -> void:
+	print("\n[GROUP 10b] Riposte through the commander's own damage")
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(0, 0, 2))
+	await _frames(2)
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	var full: int = commander.health.hp
+	commander.take_damage(_blow(grunt))
+	assert_true(commander.health.hp < full, "with no swing the blow hurts")
+	full = commander.health.hp
+	parry.on_swing_started(_swing(-1.0))
+	commander.take_damage(_blow(grunt))
+	assert_true(commander.health.hp == full and parry.parry_count == 1, "a parried blow takes no HP")
+	await _clear([commander, grunt])
+
+
+func test_soul_snatcher() -> void:
+	print("\n[GROUP 11] Soul Snatcher")
+	var commander := _new_commander()
+	var harvest := _card(commander, &"soul_harvest") as SoulHarvestPassive
+	harvest.set_physics_process(false)
+	commander.skill_runner.set_skill_slot(&"whirlwind", 0, 1)
+	commander.skill_runner._cooldowns[&"whirlwind"] = 5.0
+	harvest.on_enemy_killed(Vector3(3, 0, 0))
+	assert_true(harvest.souls == 1 and is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.25), "a kill gives a soul and cuts 0.75 s")
+	harvest.on_enemy_killed(Vector3(3, 0, 0))
+	assert_true(is_equal_approx(commander.skill_runner.get_cooldown_left(0), 4.0), "never below 4 s")
+	harvest.on_enemy_killed(Vector3(3, 0, 0))
+	harvest._physics_process(0.3)
+	assert_true(harvest.souls == 3 and _bolts().is_empty(), "with nobody near the souls wait")
+	var hurt := _new_enemy(Vector3(0, 0, 5))
+	await _frames(2)
+	hurt.health.hp = 500
+	harvest._physics_process(0.3)
+	assert_true(harvest.souls == 0 and _bolts().size() == 3, "three souls fly at an enemy that comes near")
+	await _frames(40)
+	assert_true(hurt.health.hp < 500, "they hurt it")
+
+	var before := hurt.health.hp
+	harvest._physics_process(0.3)
+	assert_true(hurt.is_heal_sealed(), "an enemy within reach is sealed")
+	hurt.health.heal(100)
+	assert_true(hurt.health.hp == before and harvest.souls == 1, "a heal does nothing and gives a soul")
+	hurt.health.heal(100)
+	assert_true(harvest.souls == 1, "only one in a while")
+	var trader := _unit("res://entities/enemy/demon/life_trader.tscn", Vector3(2, 0, 5))
+	await _frames(2)
+	harvest._physics_process(0.3)
+	var most := hurt.health.max_hp
+	trader.take_damage(DamageInfo.outgoing(5000.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	assert_true(trader.is_dead and hurt.health.max_hp == most, "a life trader dying in there hands nothing on")
+
+	harvest.souls = 0
+	hurt.is_elite = true
+	for i in 4:
+		harvest.on_sword_hit(1, Vector3.FORWARD, [hurt])
+	assert_true(harvest.souls == 1, "four hits on an elite give one")
+	await _clear([commander, hurt, trader])
+
+
+func test_spirit_swords() -> void:
+	print("\n[GROUP 12] Spirit Swords")
+	var commander := _new_commander()
+	var brute := _unit("res://entities/enemy/brute.tscn", Vector3(0, 0, 2))
+	var other := _new_enemy(Vector3(2, 0, 2))
+	await _frames(2)
+	var spirit := _card(commander, &"spirit_charge") as SpiritChargePassive
+	spirit.set_physics_process(false)
+	spirit.on_sword_hit(1, Vector3.FORWARD, [brute])
+	spirit.on_sword_hit(2, Vector3.FORWARD, [brute])
+	assert_true(spirit.swords_in(brute) == 2 and brute.health.hp == 1000, "two swords stick and wait")
+	spirit.on_sword_hit(3, Vector3.FORWARD, [brute])
+	var lost := 1000 - brute.health.hp
+	var plain := spirit.sword_hit_info(160.0, Vector3.FORWARD)
+	assert_true(absi(lost - roundi(plain.raw * plain.dealt_mult + 60.0)) <= 1, "the third bursts them: 160% and 6% of its max HP")
+	assert_true(brute.is_poise_broken() and spirit.swords_in(brute) == 0, "and breaks its poise")
+	assert_true(other.health.hp == 1000, "nobody else is hurt")
+	spirit.on_sword_hit(1, Vector3.FORWARD, [other])
+	spirit.on_hit_landed(other, _skill_info(commander, Enums.DamageType.MAGIC))
+	assert_true(spirit.swords_in(other) == 0 and other.health.hp < 1000 and 1000 - other.health.hp < lost, "a skill hit bursts what is there, for its part")
+	spirit.on_sword_hit(1, Vector3.FORWARD, [other])
+	spirit._physics_process(8.1)
+	assert_true(spirit.swords_in(other) == 0, "left alone they fall away")
+	await _clear([commander, brute, other])
+
+
+func test_resonance() -> void:
 	print("\n[GROUP 13] Elemental Resonance")
 	var commander := _new_commander()
 	var target := _new_enemy(Vector3(0, 0, 3))
-	var close := _new_enemy(Vector3(1, 0, 3))
+	var close := _new_enemy(Vector3(2, 0, 3))
 	await _frames(2)
 	var resonance := _card(commander, &"elemental_resonance") as ElementalResonancePassive
-	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
-	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
-	assert_true(close.health.hp == 1000, "two physical hits do not resonate")
-	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.MAGIC))
-	assert_true(close.health.hp == 1000, "the resonance first compresses")
-	resonance._physics_process(0.2)
-	assert_true(close.health.hp < 1000, "then it bursts and hits the enemies round it")
-	var after := close.health.hp
-	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.PHYSICAL))
-	resonance.on_hit_landed(target, _skill_info(commander, Enums.DamageType.MAGIC))
-	assert_true(close.health.hp == after, "the same enemy rests before it resonates again")
-	var sword := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander)
-	resonance._physics_process(5.0)
-	resonance.on_hit_landed(close, _skill_info(commander, Enums.DamageType.MAGIC))
-	resonance.on_hit_landed(close, sword)
-	assert_true(close.health.hp == after, "a sword hit is not a skill hit")
-	resonance._physics_process(4.0)
-	resonance.on_hit_landed(close, _skill_info(commander, Enums.DamageType.PHYSICAL))
-	assert_true(close.health.hp == after, "hits further apart than the window do not resonate")
+	resonance.set_physics_process(false)
+	for i in 3:
+		resonance.on_sword_hit(1, Vector3.FORWARD, [target])
+	assert_true(not resonance.is_active() and close.health.hp == 1000, "three hits alone fill only one orb")
+	resonance.on_skill_cast(&"whirlwind", Vector3.ZERO)
+	assert_true(resonance.is_active(), "with a skill cast it resonates")
+	resonance.on_sword_hit(1, Vector3.FORWARD, [target])
+	assert_true(target.health.hp < 1000 and close.health.hp < 1000, "each swing bursts round what it hits")
+	var once := target.health.hp
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp == once, "a swing that hit bursts once")
+	resonance.on_swing_started(_swing(-1.0))
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp < once, "one that hits nobody bursts at the end of its reach")
+	var edge := _new_enemy(Vector3(0, 0, 6.2))
+	await _frames(2)
+	resonance.burst_at(Vector3(0, 0, 2), Vector3.BACK)
+	assert_true(edge.health.hp < 1000, "the burst reaches 4.55 m")
+	edge.queue_free()
+	resonance._physics_process(6.1)
+	assert_true(not resonance.is_active(), "it ends after 6 s")
+	once = target.health.hp
+	resonance.on_swing_started(_swing(-1.0))
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp == once, "without the resonance a miss does nothing")
+	for i in 3:
+		resonance.on_sword_hit(1, Vector3.FORWARD, [target])
+	resonance.on_skill_cast(&"whirlwind", Vector3.ZERO)
+	assert_true(not resonance.is_active(), "nothing fills while it rests")
 	await _clear([commander, target, close])
+
+
+func test_resonance_debuffs() -> void:
+	print("\n[GROUP 13b] Elemental Resonance against ill effects")
+	var commander := _new_commander()
+	var leech := _unit("res://entities/enemy/demon/mana_leech.tscn", Vector3(0, 0, 3))
+	await _frames(2)
+	SkillEnemy.slow_commander(commander, 0.3, 1.0)
+	assert_true(commander.status.has(StatusComponent.SLOW), "without the card a slow takes hold")
+	var resonance := _card(commander, &"elemental_resonance") as ElementalResonancePassive
+	resonance.set_physics_process(false)
+	assert_true(commander.resists_debuff(leech) and resonance.is_active(), "an ill effect is kept off and starts the resonance")
+	assert_true(not commander.status.has(StatusComponent.SLOW), "a slow already there goes")
+	assert_true(leech.health.hp < 1000, "it bursts back at who did it")
+	assert_true(not commander.apply_stun(1.0) and not commander.is_stunned, "no stun takes hold")
+	SkillEnemy.slow_commander(commander, 0.3, 1.0)
+	assert_true(not commander.status.has(StatusComponent.SLOW) and not commander.apply_slow_status(), "nor a slow")
+	for i in 30:
+		resonance._physics_process(0.6)
+		commander.resists_debuff(leech)
+		if not resonance.is_active():
+			break
+	assert_true(not resonance.is_active(), "blocked effects cannot keep it up for ever")
+	assert_true(not commander.resists_debuff(leech), "while it rests they take hold")
+	await _clear([commander, leech])
+
+
+func test_no_healing() -> void:
+	print("\n[GROUP 14] One slot, and no passive skill heals")
+	assert_true(GameConfig.skill_slots_passive == 1, "there is one passive slot")
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(0, 0, 2))
+	await _frames(2)
+	commander.health.hp = 40
+	for id in IDS:
+		var effect := _card(commander, id)
+		for i in 4:
+			effect.on_swing_started(_swing(0.1))
+			effect.on_sword_hit(1, Vector3.FORWARD, [grunt])
+			effect.on_swing_struck(1, Vector3.BACK)
+		effect.on_skill_cast(&"whirlwind", Vector3.ZERO)
+		effect.on_enemy_killed(Vector3(0, 0, 2))
+	await _frames(30)
+	assert_true(commander.health.hp <= 40, "the commander gains no HP from any of them")
+	await _clear([commander, grunt])
+
+
+func test_looks() -> void:
+	print("\n[GROUP 15] What each card keeps in the world goes with it")
+	var commander := _new_commander()
+	await _frames(2)
+	var runner: PassiveRunner = commander.passive_runner
+	var props: PassiveProps = runner.fx.props
+	for id: StringName in [&"frost_edge", &"soul_harvest", &"spell_echo", &"elemental_resonance"]:
+		_card(commander, id)
+		await _frames(3)
+		assert_true(props.get_child_count() > 0, "%s shows its things" % id)
+		runner.remove_card(id)
+		await _frames(3)
+		assert_true(props.get_child_count() == 0, "%s takes them away" % id)
+	var fox := _card(commander, &"kill_streak") as KillStreakPassive
+	assert_true(is_instance_valid(fox._fox), "the ghost fox runs along")
+	runner.remove_card(&"kill_streak")
+	await _clear([commander])
+
+
+## A card swapped for another halfway takes its steps off the HUD for good, whatever it was doing.
+func test_swapped_steps() -> void:
+	print("\n[GROUP 16] The steps of a card that was swapped out")
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(0, 0, 2))
+	await _frames(2)
+	var runner: PassiveRunner = commander.passive_runner
+	var shown: Dictionary[StringName, int] = {}
+	var on_steps := func(card: StringName, _steps: int, most: int, _share: float, _color: Color) -> void: shown[card] = most
+	EventBus.card_steps_changed.connect(on_steps)
+	for i in IDS.size():
+		var id := IDS[i]
+		var effect := _card(commander, id)
+		await _frames(3)
+		effect.on_swing_started(_swing(-1.0))
+		effect.on_sword_hit(1, Vector3.BACK, [grunt])
+		effect.on_skill_cast(&"whirlwind", Vector3.ZERO)
+		await _frames(3)
+		var other := IDS[(i + 1) % IDS.size()]
+		EventBus.skill_removed.emit(id, &"PASSIVE")
+		EventBus.skill_granted.emit(other, &"PASSIVE", 1, 0)
+		await _frames(4)
+		assert_true(int(shown.get(id, 0)) == 0, "%s leaves no steps on the HUD" % id)
+		runner.remove_card(other)
+		await _frames(2)
+	EventBus.card_steps_changed.disconnect(on_steps)
+	await _clear([commander, grunt])

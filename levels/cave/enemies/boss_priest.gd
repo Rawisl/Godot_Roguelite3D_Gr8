@@ -166,7 +166,7 @@ func _land_half(beat: int) -> void:
 			Fx.flash(holder, at + Vector3.UP * 0.4, FIRE, 2.0, 0.3)
 	Fx.arc(holder, global_position + Vector3.UP * 0.6, atan2(way.x, way.z), reach, Fx.FROST if ice else FIRE, 180.0)
 	EventBus.screen_shake_requested.emit(0.35, &"cave_enemy")
-	if _strike_hero_arc(way, reach, 180.0, _priest_data().ice_damage if ice else _priest_data().fire_damage, 3.0) and ice:
+	if _strike_hero_arc(way, reach, 180.0, _priest_data().ice_damage if ice else _priest_data().fire_damage, 3.0) and ice and not was_parried:
 		var cmd := _get_valid_commander()
 		if cmd != null:
 			preload("res://levels/cave/enemies/cave_enemy.gd").slow_commander(cmd, _priest_data().ice_slow, _priest_data().ice_slow_seconds)

@@ -207,6 +207,7 @@ func _track(delta: float) -> void:
 
 
 ## The chain lands down the line: a commander standing in it is dragged in, unless it dashes through.
+## It is thrown, so it cannot be parried.
 func _hook() -> void:
 	_sound(&"impact")
 	var cmd := _get_valid_commander()
@@ -217,7 +218,10 @@ func _hook() -> void:
 	var ahead := to.dot(_aim)
 	if ahead < 0.0 or ahead > _jailer_data().cast_reach * _size() or (to - _aim * ahead).length() > _jailer_data().cast_width * 0.5 + 0.35:
 		return
-	if not _strike_hero(cmd.global_position, 0.5, _jailer_data().cast_damage, 0.0):
+	_thrown = true
+	var caught := _strike_hero(cmd.global_position, 0.5, _jailer_data().cast_damage, 0.0)
+	_thrown = false
+	if not caught:
 		return
 	_caught = true
 	Fx.flash(get_parent(), cmd.global_position + Vector3.UP, Color(1.0, 0.75, 0.4), 2.2, 0.2)
