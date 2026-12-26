@@ -125,4 +125,6 @@ with the font in `ui/theme/fonts/OFL-Cormorant.txt`.
 
 - Godot Engine by Juan Linietsky, Ariel Manzur and contributors (MIT licence, https://godotengine.org/license). The full engine licence and its
   third-party notices are shown on the Credits screen from `Engine.get_license_text()`.
+- Dialogue Manager 4.2.0 by Nathan Hoad and contributors (MIT licence, https://github.com/nathanhoad/godot_dialogue_manager), the talk scripts
+  and their runtime. The licence text is in `addons/dialogue_manager/LICENSE`.
 - Blender by Blender Foundation.
