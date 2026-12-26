@@ -3,9 +3,9 @@ extends Node
 ## - the wave script only names demons the map can send, and the campaign's units stay out
 ## - offerlings die at the altar for a Dark Seal; enough of them make the wave surge
 ## - a killed demon leaves a black spot; a Corpse Pile raises a giant from them
-## - a Life Trader's HP goes to the strongest near it; a ward keeps every effect off; meteors and heat
-##   hurt towers too; a portal brings the next wave closer; a leech slows cooldowns; a breaker wears the
-##   weapon; the Living Altar takes demons and bargains; a stalker shoots from a pillar until cut down
+## - a Life Trader's HP goes to the strongest near it; a ward keeps every effect off; meteors
+##   hurt towers too; a portal brings the next wave closer; a leech slows cooldowns; a furnace slows
+##   the commander; the Living Altar takes demons and bargains; a stalker shoots from a pillar until cut down
 
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 const FROST := &"frost"
@@ -216,7 +216,7 @@ func test_units() -> void:
 	_check_parts()
 
 
-## The parts the model scripts move, by name: a new export of a model must keep them.
+## The bones effects hang on and the clips the model plays, by name: a new export of a model must keep them.
 func _check_parts() -> void:
 	var whole := true
 	for id: StringName in DarkPointGame.DEMONS:
@@ -230,7 +230,19 @@ func _check_parts() -> void:
 				wanted = ["Body", "ArmL", "ArmR", "LegL", "LegR"]
 			&"living_altar":
 				wanted = ["Body"]
+		var rig := model as DemonRigModel
 		var ok := wanted.all(func(part: String) -> bool: return model.find_child(part) is MeshInstance3D)
+		if rig != null:
+			var bones := rig.find_child("Skeleton3D") as Skeleton3D
+			var clips := rig.find_child("AnimationPlayer") as AnimationPlayer
+			var played: Array[String] = ["idle", "walk", "attack", "stagger"]
+			if (unit.data as DemonData).blow_range > 0.0:
+				played.append("blow")
+			if id == &"pillar_stalker":
+				played.append_array(["climb", "fall"])
+			ok = wanted.all(func(part: String) -> bool: return bones.find_bone(part) >= 0) \
+					and played.all(func(clip: String) -> bool: return clips.has_animation(clip))
+		ok = ok and (rig != null or id == &"living_altar")
 		if not ok:
 			printerr("  parts missing: %s" % id)
 		whole = whole and ok
@@ -426,15 +438,34 @@ func test_furnace() -> void:
 	var furnace := _spawn_still(&"living_furnace", place + Vector3(-3.0, 0.0, 2.0)) as LivingFurnace
 	var tower_hp := tower.health.hp
 	var hero_hp: int = _commander.health.hp
-	furnace.burn_around()
-	assert_true(tower.health.hp < tower_hp and _commander.health.hp < hero_hp, "a Living Furnace burns the commander and the tower beside it")
+	var free_speed: float = _commander.get_move_speed()
+	var free_swing := _swing_seconds()
+	furnace.weigh_down()
+	assert_true(is_equal_approx(_commander.get_move_speed(), free_speed * (1.0 - furnace.demon().aura_slow)), "a Living Furnace slows the commander beside it")
+	assert_true(is_equal_approx(_swing_seconds(), free_swing / (1.0 - furnace.demon().aura_attack_slow)), "and its swings")
+	# Stunned, so that it renews its breath without a blow.
+	furnace.set_physics_process(true)
+	furnace.spawn_grace = false
+	furnace.apply_stun(3.0)
+	await _until(func() -> bool: return false, 1.2)
+	furnace.set_physics_process(false)
+	assert_true(_commander.status.has(StatusComponent.ATTACK_SLOW), "for as long as it stays")
+	assert_true(tower.health.hp == tower_hp and _commander.health.hp == hero_hp and is_equal_approx(tower.get_fire_rate_mult(), 1.0),
+		"its breath hurts nobody and leaves the tower be")
 	await _put_commander(place + Vector3(6.0, 0.0, -5.0))
-	hero_hp = _commander.health.hp
-	furnace.burn_around()
-	assert_true(_commander.health.hp == hero_hp, "not from farther off")
+	await _until(func() -> bool: return not _commander.status.has(StatusComponent.ATTACK_SLOW), 1.0)
+	assert_true(is_equal_approx(_commander.get_move_speed(), free_speed) and is_equal_approx(_swing_seconds(), free_swing), "both pass once it is out of the ring")
 	var ring := furnace.get_node(^"AuraRing") as MeshInstance3D
 	assert_true(is_equal_approx(ring.global_basis.x.length(), furnace.demon().aura_radius * 2.0), "its ring is as wide as its heat")
 	await _clean()
+
+
+## Seconds the commander's first swing takes now.
+func _swing_seconds() -> float:
+	_commander._start_attack(1)
+	var seconds: float = _commander._attack_timer
+	_commander._interrupt_attack()
+	return seconds
 
 
 func test_portal() -> void:
@@ -442,6 +473,9 @@ func test_portal() -> void:
 	var warden := _spawn(&"portal_warden", _lane(4).curve.sample_baked(4.0), 4, 1)
 	var casting := await _until(func() -> bool: return warden.is_casting(), 25.0)
 	assert_true(casting and get_tree().get_nodes_in_group(DemonPortal.GROUP).is_empty(), "a Portal Warden stops on its lane and channels")
+	var rift := (warden as PortalWarden)._rift
+	var torn_at := rift.global_transform
+	var torn_size := (rift.mesh as QuadMesh).size
 	var opened := await _until(func() -> bool: return not get_tree().get_nodes_in_group(DemonPortal.GROUP).is_empty(), 10.0)
 	assert_true(opened, "left alone it opens a portal")
 	if not opened:
@@ -451,6 +485,9 @@ func test_portal() -> void:
 	assert_true(portal.serves(2) and not portal.serves(1) and portal.lane == _lane(4), "for the next wave, on that lane")
 	assert_true(_flat(portal.global_position, Vector3.ZERO) < _flat(_lane(4).curve.get_point_position(0), Vector3.ZERO) - 8.0,
 			"much nearer than the spawn zone")
+	var face := portal.get_node(^"Face") as MeshInstance3D
+	assert_true(face.global_transform.is_equal_approx(torn_at) and portal.face_size() == torn_size and (face.mesh as QuadMesh).material == PortalWarden.RIFT,
+			"it is the rift of the channel wide open: one shape, one place")
 	_kill(warden)
 	await _frames(2)
 	portal.share = 1.0
@@ -489,7 +526,7 @@ func test_leech() -> void:
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), total), "never more than the full cooldown")
 	var model := leech.get_node(^"Model").get_child(0) as ManaLeechModel
 	var swelled := await _until(func() -> bool: return model._full > 0.9, 1.0)
-	assert_true(swelled and float(model._body.get(ManaLeechModel.FULL)) > 0.9, "and its sac swells with it")
+	assert_true(swelled and float(model._skin.get(ManaLeechModel.FULL)) > 0.9, "and its sac swells with it")
 	runner.reset_cooldowns()
 	_commander.is_dodging = true
 	leech._execute_melee_strike()
@@ -504,16 +541,11 @@ func test_breaker() -> void:
 	_run.equipped_weapon = FROST
 	var full := _run.get_durability(FROST)
 	var breaker := _spawn_still(&"blade_breaker", _at(30.0, 79.0))
+	var iron := breaker.place_on("ArmR", BladeBreaker.IRON_R)
+	assert_true((iron[0] as Node).name == "OnHandR", "what gathers on its fist hangs on the hand, not on the shoulder")
 	breaker.take_damage(_sword_hit(5))
-	assert_true(full > 0 and _run.get_durability(FROST) == full - breaker.demon().weapon_wear, "a sword hit on a Blade Breaker wears the weapon")
-	var skill := DamageInfo.new(5, Enums.DamageType.PHYSICAL, _commander)
-	skill.is_skill = true
-	breaker.take_damage(skill)
-	breaker.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, null))
-	assert_true(_run.get_durability(FROST) == full - breaker.demon().weapon_wear, "a skill or a tower does not")
+	assert_true(full > 0 and _run.get_durability(FROST) == full, "a sword hit on a Blade Breaker costs the weapon nothing")
 	_run.equipped_weapon = RunState.BASE_WEAPON
-	breaker.take_damage(_sword_hit(5))
-	assert_true(_run.equipped_weapon == RunState.BASE_WEAPON, "the base sword has nothing to lose")
 	await _clean()
 
 
@@ -558,6 +590,10 @@ func test_stalker() -> void:
 	await _put_commander(_at(12.0, -56.0))
 	var tower := _build_tower(_at(31.0, -49.0))
 	var stalker := _spawn(&"pillar_stalker", _at(42.0, -88.0), 1) as PillarStalker
+	var rig := stalker.rig_model()
+	await _until(func() -> bool: return stalker.perch_state == PillarStalker.Perch.CLIMBING, 25.0)
+	await _frames(6)
+	assert_true(rig._clip == &"climb", "on its way up it shows its climb")
 	var up := await _until(func() -> bool: return stalker.perch_state == PillarStalker.Perch.UP, 25.0)
 	assert_true(up, "a Pillar Stalker climbs a pillar")
 	if not up:
@@ -574,6 +610,10 @@ func test_stalker() -> void:
 	stalker.take_damage(_sword_hit(5))
 	assert_true(not stalker.is_perched() and is_zero_approx(model.position.y), "a sword cut at the foot brings it down")
 	assert_true(stalker.current_state == Enums.EnemyState.STAGGER and stalker.stagger_timer > 1.0, "stunned")
+	assert_true(rig._clip == &"fall" and Vector2(rig.position.x, rig.position.z).length() > 1.0, "and is seen to fall from the top")
+	await _until(func() -> bool: return rig._at > 1.0, 3.0)
+	assert_true(rig._clip == &"fall" and rig.position.is_zero_approx(), "to where its body lies")
+	assert_true(stalker.current_state == Enums.EnemyState.STAGGER, "and stays stunned there, whatever it was about to do")
 	var walkable := NavigationServer3D.map_get_closest_point(_level.get_world_3d().navigation_map, stalker.global_position)
 	assert_true(_flat(walkable, stalker.global_position) < 0.5 and stalker.collision_mask != 0, "on open ground")
 	var again := await _until(func() -> bool: return stalker.perch_state == PillarStalker.Perch.UP, 30.0)
@@ -614,6 +654,9 @@ func test_blows() -> void:
 		var landed := await _until(func() -> bool: return not unit.is_blowing(), 3.0)
 		var hit: bool = landed and _commander.health.hp < hp
 		assert_true(hit and unit._blow_rest_left > 1.0, "it hurts a commander who stays, then rests")
+		var rig := unit.rig_model()
+		await _frames(2)
+		assert_true(rig._clip == &"blow" and rig._at >= rig.blow_strike * 0.95, "its hand comes down with the hit (%.2f of %.2f s)" % [rig._at, rig.blow_strike])
 		await _clean()
 		unit = await _ready_to_blow(id, kinds[id])
 		await _until(func() -> bool: return unit.is_blowing(), 1.0)
@@ -697,7 +740,7 @@ func test_blow_tricks() -> void:
 	assert_true(runner.has_cooldown_left() and _flat(leech.global_position, from) > 2.0, "a Mana Leech leaps at the commander and drains its skills")
 	runner.reset()
 	await _clean()
-	# The chop wears the weapon.
+	# The chop leaves the weapon alone, and its arm is stuck for a moment.
 	_run.grant_weapon(FROST)
 	_run.equipped_weapon = FROST
 	var full := _run.get_durability(FROST)
@@ -705,7 +748,11 @@ func test_blow_tricks() -> void:
 	breaker.set_physics_process(false)
 	breaker.start_blow(_commander)
 	breaker._land_blow()
-	assert_true(_run.get_durability(FROST) == full - breaker.demon().blow_wear, "a Blade Breaker's chop wears the weapon")
+	assert_true(_run.get_durability(FROST) == full, "a Blade Breaker's chop costs the weapon nothing")
+	var stood := breaker.global_position
+	breaker.set_physics_process(true)
+	await _frames(12)
+	assert_true(_flat(breaker.global_position, stood) < 0.05 and breaker._recover_left > 0.0, "after its blow a demon stands a moment")
 	_run.equipped_weapon = RunState.BASE_WEAPON
 	await _clean()
 	# On the barrier, and never on a tower's own numbers.

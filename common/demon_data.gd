@@ -28,11 +28,40 @@ enum BlowShape { SELF, TARGET, LINE, CONE }
 ## Game seconds of the wind-up, and until the next one.
 @export var blow_windup: float = 0.8
 @export var blow_rest: float = 7.0
+## Game seconds it stands after the blow, gathering itself.
+@export var blow_recover: float = 0.4
 ## Times a plain hit.
 @export var blow_power: float = 1.3
 ## Metres it pushes the commander away, or pulls it toward the demon.
 @export var blow_push: float = 0.0
 @export var blow_pull: float = 0.0
+
+@export_group("Elite")
+## The move only an elite of this kind has (DemonEliteMove); each reads what it needs of these. Game seconds until the next
+## one, and until the first after it came out.
+@export var elite_rest: float = 12.0
+@export var elite_first: float = 3.0
+## How near its target must be, and the game seconds of the wind-up.
+@export var elite_range: float = 8.0
+@export var elite_windup: float = 1.0
+## Times a plain hit, and metres it pushes the commander.
+@export var elite_power: float = 1.0
+@export var elite_push: float = 0.0
+## Ground it covers, in metres.
+@export var elite_radius: float = 4.0
+@export var elite_length: float = 8.0
+@export var elite_width: float = 1.4
+## How often: leaps, throws, beats of the core.
+@export var elite_count: int = 3
+## Game seconds of the step that is its own (a pause before the ram, blood on its way, a stun), and of what it puts down.
+@export var elite_seconds: float = 2.0
+@export var elite_life: float = 10.0
+## A share: of the blood it draws, of the harder hits of a red ward; of a hit, what a rock sent back deals.
+@export var elite_share: float = 0.15
+## How many times as wide its aura gets, or as fast a rock goes back.
+@export var elite_scale: float = 1.0
+## Metres a second of what it throws.
+@export var elite_speed: float = 5.0
 
 @export_group("Pool")
 ## Ground the blow leaves behind: how long (0 for none), how wide, how often it hurts and by what share of a
@@ -46,9 +75,9 @@ enum BlowShape { SELF, TARGET, LINE, CONE }
 @export_group("Aura")
 ## Metres round the unit its aura reaches: the furnace's breath, the bearer's ward.
 @export var aura_radius: float = 0.0
-## Damage of one beat of the breath, before the wave's factor, and the game seconds between beats.
-@export var aura_damage: int = 0
-@export var aura_interval: float = 1.0
+## Shares of its walking and its attack speed the commander loses inside the furnace's breath.
+@export_range(0.0, 0.95) var aura_slow: float = 0.0
+@export_range(0.0, 0.95) var aura_attack_slow: float = 0.0
 
 @export_group("Life Trader")
 ## How far the unit that takes its life may stand, and the share of its max HP that goes over.
@@ -77,16 +106,22 @@ enum BlowShape { SELF, TARGET, LINE, CONE }
 @export var spots_needed: int = 4
 @export var spot_sense: float = 9.0
 @export var spot_reach: float = 1.2
+## An elite that is cut down comes apart, once: so many pieces, each with that share of its HP, thrown at most piece_reach
+## metres off. Each is back within piece_time game seconds and gives the pile piece_heal of its HP.
+@export var piece_count: int = 3
+@export var piece_hp: float = 0.2
+@export var piece_heal: float = 0.25
+@export var piece_reach: float = 7.0
+@export var piece_time: float = 5.0
+
+@export_group("Blade Breaker")
+## The ram of an elite at the mound it raised: how wide it runs, and what it deals, times a plain hit.
+@export var ram_width: float = 3.0
+@export var ram_power: float = 1.0
 
 @export_group("Mana Leech")
 ## Game seconds a hit adds to the cooldown of every active skill, up to a full cooldown.
 @export var cooldown_added: float = 1.5
-
-@export_group("Blade Breaker")
-## Durability the equipped weapon loses for each sword hit on it.
-@export var weapon_wear: int = 1
-## And for its own blow that draws blood.
-@export var blow_wear: int = 3
 
 @export_group("Pillar Stalker")
 @export var climb_time: float = 1.0

@@ -1,7 +1,7 @@
 class_name ManaLeechModel
-extends DemonModel
-## The Mana Leech: its sac swells and lights up with every drink it takes and slowly runs empty again. It throws itself
-## forward for the leap.
+extends DemonRigModel
+## The Mana Leech: its sac swells and lights up with every drink it takes and slowly runs empty again. Its leap
+## goes on where the wind-up ends.
 
 const FULL := &"blend_shapes/Full"
 
@@ -11,9 +11,8 @@ const FULL := &"blend_shapes/Full"
 ## Surface of the body that is the sac, and how bright it glows when full.
 @export var sac_surface: int = 1
 @export var full_glow: float = 3.0
-## Seconds it takes to stretch out as the leap begins.
-@export var stretch_time: float = 0.08
 
+var _skin: MeshInstance3D
 var _full := 0.0
 var _filling := false
 var _sac: StandardMaterial3D
@@ -22,16 +21,16 @@ var _empty_glow := 0.0
 
 func _ready() -> void:
 	super()
-	var body := _body as MeshInstance3D
-	if body == null or body.mesh == null or sac_surface >= body.mesh.get_surface_count():
+	_skin = find_child("Skin") as MeshInstance3D
+	if _skin == null or _skin.mesh == null or sac_surface >= _skin.mesh.get_surface_count():
 		return
-	var shared := body.get_active_material(sac_surface) as StandardMaterial3D
+	var shared := _skin.get_active_material(sac_surface) as StandardMaterial3D
 	if shared == null:
 		return
 	# Its own copy: the one in the model is shared by every leech.
 	_sac = shared.duplicate() as StandardMaterial3D
 	_empty_glow = _sac.emission_energy_multiplier
-	body.set_surface_override_material(sac_surface, _sac)
+	_skin.set_surface_override_material(sac_surface, _sac)
 
 
 func set_full(on: bool) -> void:
@@ -45,23 +44,12 @@ func _process(delta: float) -> void:
 	_full = move_toward(_full, 1.0 if _filling else 0.0, delta / maxf(fill_time if _filling else empty_time, 0.01))
 	if _full >= 1.0:
 		_filling = false
-	_body.set(FULL, _full)
+	if _skin != null:
+		_skin.set(FULL, _full)
 	if _sac != null:
 		_sac.emission_energy_multiplier = lerpf(_empty_glow, full_glow, _full)
 
 
-func _is_leaping() -> bool:
+func _is_past_wind_up() -> bool:
 	var leech := _unit as ManaLeech
 	return leech != null and leech.is_leaping()
-
-
-func _update_lean(delta: float) -> void:
-	if not _is_leaping():
-		super(delta)
-		return
-	_lean = move_toward(_lean, 1.0, delta * 2.0 / maxf(stretch_time, 0.01))
-	_was_blowing = true
-
-
-func _wanted_raise() -> float:
-	return 0.0 if _is_leaping() else super()

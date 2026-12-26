@@ -1,12 +1,13 @@
 [gd_scene format=3 uid="uid://bf4pxahugxm07"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_v3jwu"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_v3jwu"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/pile_giant.glb" id="2_e14ng"]
 
 [node name="PileGiantModel" type="Node3D" unique_id=296446385]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 script = ExtResource("1_v3jwu")
-stride = 3.4
-bob = 0.09
-arm_swing_deg = 22.0
+walk_length = 1.75
+attack_strike = 0.8
+blow_strike = 1.2
 
 [node name="Parts" parent="." unique_id=1111532217 instance=ExtResource("2_e14ng")]

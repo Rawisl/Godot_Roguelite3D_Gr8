@@ -88,6 +88,11 @@ func stop() -> void:
 		_leaving = 0.0
 
 
+## What its light has run by, for another picture to go on from.
+func light_clock() -> float:
+	return _clock
+
+
 ## Brightens once over seconds and settles again.
 func flare(seconds: float) -> void:
 	_flare_time = maxf(seconds, 0.05)

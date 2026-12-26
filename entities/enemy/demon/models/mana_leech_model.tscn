@@ -4,11 +4,12 @@
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/mana_leech.glb" id="2_utmr7"]
 
 [node name="ManaLeechModel" type="Node3D" unique_id=1035570921]
+transform = Transform3D(1.61, 0, 0, 0, 1.61, 0, 0, 0, 1.61, 0, 0, 0)
 script = ExtResource("1_5wwwd")
-bob = 0.0
-sway_deg = 4.0
+walk_length = 2.4
+attack_strike = 0.35
+blow_strike = 0.65
 hover = 0.05
 hover_drift = 0.1
 
 [node name="Parts" parent="." unique_id=1504919739 instance=ExtResource("2_utmr7")]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)

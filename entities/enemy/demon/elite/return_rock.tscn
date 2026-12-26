@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://b4xdpvbsmgc05"]
+
+[ext_resource type="PackedScene" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://entities/enemy/demon/elite/return_rock.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/return_rock.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/demons/elite_rock.glb" id="4_model"]
+
+[sub_resource type="CapsuleShape3D" id="Hurt"]
+radius = 1.0
+height = 2.4
+
+[node name="EnemyBase" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+hits_to_break = 1
+
+[node name="CollisionShape3D" parent="." index="0"]
+disabled = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Hurt")
+
+[node name="Body" parent="Model" index="0" instance=ExtResource("4_model")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("Hurt")

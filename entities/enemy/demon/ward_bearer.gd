@@ -22,6 +22,8 @@ const WALL_HEIGHT := 0.8
 const WALL_TIME := 0.35
 
 var _clock := 0.0
+## False while its crest stands planted and has the ward.
+var _wards := true
 
 @onready var _ward_ring := %AuraRing as Mark
 
@@ -31,10 +33,15 @@ func _physics_process(delta: float) -> void:
 	if is_dead or spawn_grace:
 		return
 	_clock += delta * TimeManager.arena_scale_for(self)
-	if _clock < RENEW_INTERVAL:
+	if not _wards or _clock < RENEW_INTERVAL:
 		return
 	_clock = 0.0
 	ward_around()
+
+
+func show_ward(on: bool) -> void:
+	_wards = on
+	_ward_ring.visible = on
 
 
 func ward_around() -> void:
@@ -56,8 +63,9 @@ func _show_windup(seconds: float) -> void:
 func _after_blow(_hits: Array[Node3D], _bled: Node3D) -> void:
 	var ahead := _facing()
 	var aside := ahead.cross(Vector3.UP)
+	var size := model_size()
 	for side: float in [-1.0, 1.0]:
-		var at := global_position + ahead * LANDING.y + aside * LANDING.x * side + Vector3.UP * GROUND
-		Mark.lay(get_parent(), at, FIST_REACH, FIST, look_of_fx(), FIST_TIME)
+		var at := global_position + (ahead * LANDING.y + aside * LANDING.x * side) * size + Vector3.UP * GROUND
+		Mark.lay(get_parent(), at, FIST_REACH * size, FIST, look_of_fx(), FIST_TIME)
 	Mark.wall(get_parent(), global_position, demon().blow_size, WALL_HEIGHT, WALL, look_of_fx(), WALL_TIME)
 #endregion

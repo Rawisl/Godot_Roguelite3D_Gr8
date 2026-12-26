@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cbhg7js3dudt8"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_sinew.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_sinew.png" id="2_grain"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain_texture = ExtResource("2_grain")
+shader_parameter/albedo_color = Color(0.93, 0.93, 0.93, 1)
+shader_parameter/grain_depth = 0.012
+shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/rim_strength = 1.1
+shader_parameter/rim_width = 0.32
+shader_parameter/rim_below = 0.1

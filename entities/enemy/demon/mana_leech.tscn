@@ -7,11 +7,28 @@
 [ext_resource type="Material" path="res://art/materials/demon_magic.tres" id="7_blow"]
 [ext_resource type="Resource" path="res://art/vfx/demon/looks/void.tres" id="9_look"]
 
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.4
+height = 2.52
+
+[sub_resource type="CapsuleShape3D" id="Hurt"]
+radius = 0.56
+height = 2.52
+
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 data = ExtResource("3_data")
+elite_move_path = "res://entities/enemy/demon/elite/leech_elite.gd"
 blow_material = ExtResource("7_blow")
 fx_look = ExtResource("9_look")
 blow_strength = 0.8
 
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
+shape = SubResource("Body")
+
 [node name="ManaLeechModel" parent="Model" index="0" instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
+shape = SubResource("Hurt")

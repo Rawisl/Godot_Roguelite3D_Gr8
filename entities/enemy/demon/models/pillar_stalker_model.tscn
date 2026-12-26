@@ -1,15 +1,12 @@
 [gd_scene format=3 uid="uid://bsimquox8swac"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_wssqj"]
+[ext_resource type="Script" path="res://entities/enemy/demon/pillar_stalker_model.gd" id="1_wssqj"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/pillar_stalker.glb" id="2_dkwkk"]
 
 [node name="PillarStalkerModel" type="Node3D" unique_id=342575790]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 script = ExtResource("1_wssqj")
-stride = 5.5
-bob = 0.04
-sway_deg = 3.0
-arm_swing_deg = 10.0
-arm_raise_deg = 14.0
-leg_swing_deg = 15.0
+walk_length = 1.35
+attack_strike = 0.6
 
 [node name="Parts" parent="." unique_id=1633224421 instance=ExtResource("2_dkwkk")]

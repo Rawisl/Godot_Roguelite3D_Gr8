@@ -30,7 +30,7 @@ func _strongest_near() -> Enemy:
 	var best: Enemy = null
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var unit := node as Enemy
-		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
+		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit is DemonProp or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue
 		if _flat_distance_to(unit) > demon().trade_radius:
 			continue
@@ -55,7 +55,7 @@ func _worst_hurt_near() -> Enemy:
 	var most := 0
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var unit := node as Enemy
-		if unit == null or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
+		if unit == null or unit.is_dead or unit.is_boss() or unit is DemonProp or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue
 		var lost := unit.health.max_hp - unit.health.hp
 		if lost > most and _flat_distance_to(unit) <= demon().trade_radius:

@@ -33,7 +33,7 @@ func _show_climb() -> void:
 	if model == null:
 		return
 	var left := _climb_left / maxf(climb_time, 0.01)
-	model.position.y = -climb_depth * left * left
+	model.position.y = -climb_depth * model_size() * left * left
 
 
 func _show_windup(seconds: float) -> void:

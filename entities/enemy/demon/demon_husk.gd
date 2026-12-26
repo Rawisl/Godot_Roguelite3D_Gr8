@@ -26,7 +26,8 @@ static func leave(parent: Node, model: Node3D, look: DemonFxLook, sink: Vector3,
 
 func _copy(part: MeshInstance3D, look: DemonFxLook, sink: Vector3) -> void:
 	var copy := MeshInstance3D.new()
-	copy.mesh = part.mesh
+	# A skin is left in the pose it had.
+	copy.mesh = part.bake_mesh_from_current_skeleton_pose() if part.skin != null else part.mesh
 	copy.material_override = LOOK
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader draws it out of its own box.

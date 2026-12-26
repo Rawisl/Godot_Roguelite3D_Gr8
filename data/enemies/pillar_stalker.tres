@@ -5,6 +5,13 @@
 [resource]
 script = ExtResource("1_data")
 dark_shell = true
+elite_range = 25.0
+elite_windup = 2.5
+elite_power = 2.6
+elite_push = 1.0
+elite_width = 1.0
+elite_seconds = 0.7
+elite_length = 6.0
 id = &"pillar_stalker"
 display_name_key = "enemy.pillar_stalker"
 base_hp = 80
@@ -15,6 +22,7 @@ move_speed = 3.2
 projectile_speed = 17.0
 attack_windup = 0.5
 poise = 3
+agent_radius = 0.7
 spawn_cost = 4
 is_ranged = true
 target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])

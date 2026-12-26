@@ -5,6 +5,16 @@
 [resource]
 script = ExtResource("1_data")
 dark_shell = true
+meteor_radius = 2.0
+elite_range = 13.0
+elite_power = 1.8
+elite_push = 1.0
+elite_length = 20.0
+elite_width = 1.6
+elite_seconds = 3.0
+elite_share = 3.0
+elite_scale = 3.0
+elite_speed = 5.0
 id = &"meteor_caller"
 display_name_key = "enemy.meteor_caller"
 base_hp = 75
@@ -16,6 +26,7 @@ attack_windup = 0.8
 poise = 3
 sword_nudge = 1.0
 structure_damage_mult = 0.8
+agent_radius = 0.8
 spawn_cost = 4
 is_ranged = true
 aggro_range = 13.5

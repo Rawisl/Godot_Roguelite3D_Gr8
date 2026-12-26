@@ -48,7 +48,7 @@ func _land_blow() -> void:
 	blow_left = LEAP_TIME
 	_start_slide(_blow_area.way * maxf(_blow_area.reach - LEAP_STOP, 0.0), LEAP_TIME)
 	super._show_burst()
-	DemonSweep.cut(get_parent(), _blow_area.origin + Vector3.UP * TRAIL_HEIGHT, _blow_area.way, _blow_area.reach,
+	DemonSweep.cut(get_parent(), _blow_area.origin + Vector3.UP * TRAIL_HEIGHT * model_size(), _blow_area.way, _blow_area.reach,
 			_blow_area.width * 0.7, look_of_fx(), LEAP_TIME)
 
 
@@ -67,6 +67,8 @@ func _show_burst() -> void:
 
 
 func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
+	if _elite != null:
+		_elite.call(&"after_blow", bled != null)
 	if bled != null:
 		_drain(bled)
 

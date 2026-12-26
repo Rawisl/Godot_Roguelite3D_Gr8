@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://58ax2ltkoj8w"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"return_rock"
+display_name_key = "enemy.meteor_caller"
+base_hp = 1
+move_speed = 0.0
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

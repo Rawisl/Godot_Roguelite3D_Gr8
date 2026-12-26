@@ -5,11 +5,14 @@ extends Node3D
 ## Shows in the dark like everything a wave brings that is no unit.
 
 const GROUP := &"wave_portal"
-## Game seconds it takes to open, and the pulse to run once round its rim after that.
+## Game seconds a portal nobody channelled takes to open, the pulse to run once round its rim after that, and the
+## portal to close.
 const OPEN_TIME := 0.5
 const PULSE_TIME := 0.8
-## Its size as it takes over from the rift of the warden.
-const OPEN_FROM := 0.35
+const SHUT_TIME := 0.4
+
+## Its colours.
+@export var look: DemonFxLook
 
 var lane: Path3D
 ## The wave that comes out of it.
@@ -17,7 +20,10 @@ var wave := 0
 ## Chance that a group of that wave does.
 var share := 0.5
 var _age := 0.0
-var _shutting := false
+## What its light turns by.
+var _clock := 0.0
+## Game seconds until it is gone, below 0 while it stands.
+var _shut_left := -1.0
 
 @onready var _face := %Face as MeshInstance3D
 
@@ -28,22 +34,49 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	if look != null:
+		look.paint(_face)
+	_show()
+
+
+## The gate a warden's channel tore: the same size, in the same place, turned the same way.
+func face_of(at: Vector3) -> Transform3D:
+	var face := get_node(^"Face") as Node3D
+	return Transform3D(face.basis, at + face.position)
+
+
+func face_size() -> Vector2:
+	return ((get_node(^"Face") as MeshInstance3D).mesh as QuadMesh).size
+
+
+## Takes the place of that gate, wide open already and its light where it was.
+func take_over(clock: float) -> void:
+	_age = OPEN_TIME
+	_clock = clock
 	_show()
 
 
 func _process(delta: float) -> void:
-	_age += delta * TimeManager.arena_scale_for(self)
+	delta *= TimeManager.arena_scale_for(self)
+	_age += delta
+	_clock += delta
+	if _shut_left >= 0.0:
+		_shut_left -= delta
+		if _shut_left <= 0.0:
+			queue_free()
+			return
 	_show()
 
 
-## It swells past its size and settles, then a pulse runs round the rim and the light calms down.
+## It tears open, then a pulse runs round the rim. It closes back into a crack.
 func _show() -> void:
-	ShaderParams.set_param(_face, &"clock", _age)
+	var open := minf(_age / OPEN_TIME, 1.0)
+	if _shut_left >= 0.0:
+		open = _shut_left / SHUT_TIME
+	ShaderParams.set_param(_face, &"share", open)
+	ShaderParams.set_param(_face, &"fade", minf(open * 5.0, 1.0))
+	ShaderParams.set_param(_face, &"clock", _clock)
 	ShaderParams.set_param(_face, &"pulse", clampf((_age - OPEN_TIME) / PULSE_TIME, 0.0, 1.0))
-	if _shutting:
-		return
-	var size: float = Tween.interpolate_value(OPEN_FROM, 1.0 - OPEN_FROM, minf(_age, OPEN_TIME), OPEN_TIME, Tween.TRANS_BACK, Tween.EASE_OUT)
-	scale = Vector3.ONE * size
 
 
 func serves(wave_num: int) -> bool:
@@ -55,7 +88,4 @@ func _on_wave_cleared(cleared: int) -> void:
 		return
 	EventBus.wave_cleared.disconnect(_on_wave_cleared)
 	remove_from_group(GROUP)
-	_shutting = true
-	var shut := create_tween()
-	shut.tween_property(self, ^"scale", Vector3.ONE * 0.05, 0.4)
-	shut.tween_callback(queue_free)
+	_shut_left = SHUT_TIME

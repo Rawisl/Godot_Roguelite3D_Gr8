@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://dy3ocncv63tmp"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_7od02"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_7od02"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/corpse_pile.glb" id="2_yh6pd"]
 
 [node name="CorpsePileModel" type="Node3D" unique_id=562893900]
+transform = Transform3D(1.82, 0, 0, 0, 1.82, 0, 0, 0, 1.82, 0, 0, 0)
 script = ExtResource("1_7od02")
-stride = 1.8
-sway_deg = 9.0
+walk_length = 1.0
+attack_strike = 0.45
+blow_strike = 0.9
 
 [node name="Parts" parent="." unique_id=1925805589 instance=ExtResource("2_yh6pd")]

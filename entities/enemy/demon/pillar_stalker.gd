@@ -3,7 +3,8 @@ extends DemonEnemy
 ## Climbs a stone pillar and shoots black thorns down from it, at towers first, then the commander, then
 ## the barrier, at whatever no other pillar hides. Up there no tower answers it. A sword cut at the
 ## pillar's foot brings it down, stunned, and it has to climb again.
-## Only the model goes up: the body stays at the foot, inside the pillar, where a sword reaches it.
+## Only the model goes up, outside the stone and over the rim: the body stays at the foot, inside the pillar, where a sword
+## reaches it. Cut down, the model falls while the body already lies stunned where it lands.
 ## Every few shots from up there is a volley of thorns, one after the other.
 ## With no pillar to stand on it shoots from the ground like an archer.
 
@@ -36,6 +37,15 @@ const SPIKE_GAP := 0.18
 ## Puffs of dust up the pillar while it climbs.
 const CLIMB_PUFFS := 3
 const DUST_COUNT := 6
+## The clips are made for a pillar of this radius and height. The climb starts this far from the middle of it, and the fall
+## reaches the ground at that share of the clip.
+const CLIP_PILLAR := 1.4
+const CLIP_HEIGHT := 5.0
+const CLIP_START := CLIP_PILLAR + 0.5
+const LANDS_AT := 0.18
+## Share of the climb from which the model comes in over the rim, and game seconds of a leap down of its own will.
+const OVER_RIM := 0.75
+const LEAP_DOWN := 0.3
 
 var perch_state := Perch.GROUND
 var _pillar: CollisionShape3D
@@ -53,6 +63,9 @@ var _aimed: Node3D
 var _lock: Mark
 var _lit := 0
 var _puffs := 0
+var _aim_left := 0.0
+## Where its model was in the world when it left the pillar.
+var _left_from := Vector3.ZERO
 
 
 func is_perched() -> bool:
@@ -142,17 +155,34 @@ func _climb() -> void:
 	_mask_on_ground = collision_mask
 	# The body goes into the pillar, which must not push it out again.
 	collision_mask = 0
+	var way := _pillar.global_position - global_position
+	way.y = 0.0
+	if way.length_squared() > 0.001:
+		rotation.y = atan2(way.x, way.z)
 	global_position = Vector3(_pillar.global_position.x, 0.0, _pillar.global_position.z)
 	_puffs = 0
+	_lift(0.0)
+	var rig := rig_model()
+	if rig != null:
+		rig.play_move(&"climb", demon().climb_time)
+		rig.slide_from(Vector3.BACK * (CLIP_START * model_size() - way.length() / _size()) - rig.lean, 0.1)
 	_dust_pillar(_pillar, 0.0)
 
 
 func _lift(share: float) -> void:
-	var height := _top_of(_pillar).y * share if _pillar != null else 0.0
+	var height := _top_of(_pillar).y * share / _size() if _pillar != null else 0.0
+	var rig := rig_model()
+	if rig != null:
+		# A bigger demon keeps its clips' distance to the stone, not its own.
+		rig.lean = Vector3.BACK * CLIP_PILLAR * (model_size() - 1.0 / _size()) * (1.0 - smoothstep(OVER_RIM, 1.0, share)) if _pillar != null else Vector3.ZERO
 	for part: StringName in [&"Model", &"DarkVeil"]:
 		var node := get_node_or_null(NodePath(part)) as Node3D
 		if node != null:
 			node.position.y = height
+
+
+func _size() -> float:
+	return maxf(scale.y, 0.01)
 #endregion
 
 
@@ -176,7 +206,7 @@ func _physics_process(delta: float) -> void:
 			_dust_pillar(_pillar, share)
 		if _climb_clock >= demon().climb_time:
 			perch_state = Perch.UP
-			Mark.lay(self, _top_of(_pillar) + Vector3.UP * GROUND, PERCH_REACH, PERCH_RING, look_of_fx(), 0.35)
+			Mark.lay(self, _top_of(_pillar) + Vector3.UP * GROUND, PERCH_REACH * model_size(), PERCH_RING, look_of_fx(), 0.35)
 		return
 	_shoot_from_top(delta)
 
@@ -184,6 +214,9 @@ func _physics_process(delta: float) -> void:
 func _shoot_from_top(delta: float) -> void:
 	if _volley_left > 0:
 		_tick_volley(delta)
+		return
+	if _tick_elite(delta):
+		_shot_clock = 0.0
 		return
 	_shot_clock += delta
 	var left := _get_attack_interval() - _shot_clock
@@ -197,6 +230,7 @@ func _shoot_from_top(delta: float) -> void:
 	if target == null:
 		# Nothing left to see from here: down, and to another pillar.
 		_come_down(_foot_of(_pillar))
+		_show_leap_down()
 		return
 	var way := target.global_position - global_position
 	rotation.y = atan2(way.x, way.z)
@@ -251,7 +285,7 @@ func _sees(from: Vector3, target: Vector3) -> bool:
 
 
 func _muzzle_from(feet: Vector3) -> Vector3:
-	return feet + global_basis * MUZZLE
+	return feet + global_basis * MUZZLE * model_size()
 
 
 func _throw(from: Vector3, target: Node3D, power: float) -> void:
@@ -296,26 +330,48 @@ func _knock_down(info: DamageInfo, pillar: CollisionShape3D) -> void:
 	_climb_rest_left = demon().climb_rest
 	stun_immunity_timer = 0.0
 	apply_stun(demon().fall_stun)
+	_show_fall()
 
 
 func _come_down(foot: Vector3) -> void:
 	_drop_aim()
-	_lift(0.0)
+	var model := get_node_or_null(^"Model") as Node3D
+	_left_from = model.global_position if model != null else global_position
 	perch_state = Perch.GROUND
 	_volley_left = 0
 	_pillar = null
+	# With no pillar left it leans on nothing either.
+	_lift(0.0)
 	if _mask_on_ground != 0:
 		collision_mask = _mask_on_ground
 	global_position = Vector3(foot.x, 0.0, foot.z)
 	_snap_to_navmesh()
 
 
+## Off the top and down on its back, over the time it lies stunned.
+func _show_fall() -> void:
+	var rig := rig_model()
+	if rig == null:
+		return
+	rig.play_move(&"fall", demon().fall_stun)
+	rig.slide_from(to_local(_left_from) - Vector3.UP * CLIP_HEIGHT * model_size(), demon().fall_stun * LANDS_AT)
+
+
+func _show_leap_down() -> void:
+	var rig := rig_model()
+	if rig != null:
+		rig.slide_from(to_local(_left_from), LEAP_DOWN)
+
+
 ## A stun from a skill takes it off the pillar too.
 func change_state(new_state: Enums.EnemyState) -> void:
-	if is_perched() and new_state == Enums.EnemyState.STAGGER:
+	var thrown := is_perched() and new_state == Enums.EnemyState.STAGGER
+	if thrown:
 		_come_down(_foot_of(_pillar))
 		_climb_rest_left = demon().climb_rest
 	super(new_state)
+	if thrown:
+		_show_fall()
 	if new_state != Enums.EnemyState.ATTACK:
 		_drop_aim()
 
@@ -329,6 +385,7 @@ func _is_stuck_tracked() -> bool:
 ## Before a shot from the pillar: it turns to what it would hit, a lock closes round that, and the thorns that will fly
 ## light up toward their tips.
 func _aim(left: float) -> void:
+	_aim_left = left
 	if not _aiming:
 		_aiming = true
 		_lit = 0
@@ -345,6 +402,12 @@ func _aim(left: float) -> void:
 	if _lit < mini(thorns, SPIKE_PARTS.size()) and left <= AIM_TIME - SPIKE_GAP * _lit:
 		charge_on(SPIKE_PARTS[_lit], left, 0.6, SPIKE_TIPS[_lit])
 		_lit += 1
+
+
+func attack_share() -> float:
+	if not is_perched():
+		return super()
+	return clampf(1.0 - _aim_left / AIM_TIME, 0.0, 1.0) if _aiming else -1.0
 
 
 ## The same from the ground, where the wind-up of its shot begins here.

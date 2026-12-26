@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://beych5mf180q5"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"furnace_core"
+display_name_key = "enemy.living_furnace"
+base_hp = 3
+move_speed = 0.0
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

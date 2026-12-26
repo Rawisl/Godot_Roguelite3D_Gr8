@@ -26,7 +26,8 @@ func _send_swing_telegraph(windup: float) -> void:
 		_head_height = _head_top()
 	charge_on("ArmL", windup, 0.8, HAND_L)
 	charge_on("ArmR", windup, 0.8, HAND_R)
-	var hand := find_child("ArmR", true, false) as Node3D
+	var hold := place_on("ArmR", HAND_R)
+	var hand: Node3D = hold[0] if not hold.is_empty() else null
 	if hand == null:
 		return
 	_sky_thread = DemonBeam.link(self, self, hand, look_of_fx(), windup, SKY_WIDTH)

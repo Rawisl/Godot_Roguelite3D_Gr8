@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
-animation/import=false
+animation/import=true
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
@@ -46,10 +46,10 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/demon_eye.tres",
 "use_external/path": "uid://e3054xxtk6cc"
 },
-"demon_flesh": {
+"demon_sinew": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/demon_flesh.tres",
-"use_external/path": "uid://wbawdnj2l4yh"
+"use_external/fallback_path": "res://art/materials/demon_sinew.tres",
+"use_external/path": "uid://cbhg7js3dudt8"
 },
 "demon_ward": {
 "use_external/enabled": true,

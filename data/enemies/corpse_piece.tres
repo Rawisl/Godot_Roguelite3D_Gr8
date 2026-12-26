@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DemonData" format=3 uid="uid://bxvkuybk2vhh4"]
+
+[ext_resource type="Script" path="res://common/demon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"corpse_piece"
+display_name_key = "enemy.corpse_pile"
+base_hp = 30
+base_damage = 1
+attack_range = 1.0
+move_speed = 1.6
+agent_radius = 0.4
+gold_reward = 0
+prestige_reward = 0
+xp_value = 0

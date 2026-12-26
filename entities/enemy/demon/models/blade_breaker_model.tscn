@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://uiuoo0fw2uuy"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_88h4u"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_88h4u"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/blade_breaker.glb" id="2_y6v20"]
 
 [node name="BladeBreakerModel" type="Node3D" unique_id=1662736464]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 script = ExtResource("1_88h4u")
-stride = 4.6
-bob = 0.06
-sway_deg = 4.0
-arm_swing_deg = 22.0
+walk_length = 1.5
+attack_strike = 0.55
+blow_strike = 0.9
 
 [node name="Parts" parent="." unique_id=1541716575 instance=ExtResource("2_y6v20")]

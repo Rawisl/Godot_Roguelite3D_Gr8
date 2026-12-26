@@ -30,6 +30,8 @@ const PULL_TIME := 0.5
 ## Colours of its effects, drawn from blow_material when empty, and how heavy its blow looks (DemonImpact).
 @export var fx_look: DemonFxLook
 @export var blow_strength: float = 1.0
+## Script of the move its elites have (DemonEliteMove). A path: loaded only once one of them is there.
+@export_file("*.gd") var elite_move_path: String = ""
 
 ## Game seconds left of the channel, below 0 when none runs.
 var cast_left: float = -1.0
@@ -38,9 +40,18 @@ var _cast_rest_left: float = 0.0
 var blow_left: float = -1.0
 var _blow_rest_left: float = 0.0
 var _blow_area: DemonArea
+## Wind-up and share of a hit of the blow that runs; an elite's own move may ask for others than DemonData says.
+var _blow_time := 0.8
+var _blow_power := 1.0
+## Game seconds it still stands after its blow.
+var _recover_left: float = 0.0
 var _charges: Array[DemonCharge] = []
 var _on_errand := false
 var _cast_bar: DemonCastBar
+var _elite: DemonEliteMove
+## Stands in a red ward: game seconds left, and what its hit was before.
+var _fury_left := 0.0
+var _calm_damage := 0
 
 
 func _ready() -> void:
@@ -74,6 +85,15 @@ func _update_state(delta: float) -> void:
 		velocity.z = 0.0
 		_tick_blow(delta)
 		return
+	if _tick_elite(delta):
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+	if _recover_left > 0.0:
+		_recover_left -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
 	var struck := _find_blow_target() if _may_blow() else null
 	if struck != null:
 		start_blow(struck)
@@ -81,7 +101,8 @@ func _update_state(delta: float) -> void:
 	if _may_leave() and _run_errand(delta):
 		_on_errand = true
 		return
-	if _on_errand:
+	# A stun is sat out first: ending the errand looks for a new target, and that would set it walking again.
+	if _on_errand and current_state != Enums.EnemyState.STAGGER:
 		_end_errand()
 	super(delta)
 
@@ -102,6 +123,86 @@ func _end_errand() -> void:
 	_on_errand = false
 	nav.target_desired_distance = data.attack_range if data != null else 1.0
 	_retarget_now()
+
+
+#region The move of an elite
+## Its own move, null while it is no elite or its kind has none.
+func elite_move() -> DemonEliteMove:
+	if _elite == null and is_elite and elite_move_path != "":
+		_elite = (load(elite_move_path) as GDScript).new() as DemonEliteMove
+		_elite.setup(self)
+	return _elite
+
+
+func _tick_elite(delta: float) -> bool:
+	var move := elite_move()
+	return move != null and move.tick(delta, _may_begin_elite())
+
+
+## As for a blow of its kind: not before a plain swing already begun is over.
+func _may_begin_elite() -> bool:
+	if is_dead or spawn_grace or in_hazard_room or frozen_timer > 0.0 or _recover_left > 0.0 or is_casting():
+		return false
+	if current_state == Enums.EnemyState.SPAWN or current_state == Enums.EnemyState.STAGGER:
+		return false
+	return current_state != Enums.EnemyState.ATTACK or is_attacking_active or attack_windup_timer <= 0.0
+
+
+func is_in_elite_move() -> bool:
+	return _elite != null and _elite.running
+
+
+## Shows a clip whose hit lands in that many game seconds.
+func play_strike(clip: StringName, seconds: float) -> void:
+	var rig := rig_model()
+	if rig != null:
+		rig.play_strike(clip, seconds)
+
+
+## Shows a clip over and over for that many game seconds.
+func hold_clip(clip: StringName, seconds: float) -> void:
+	var rig := rig_model()
+	if rig != null:
+		rig.hold_clip(clip, seconds)
+
+
+## A stun its own side brought on it: nothing keeps it off, and it lasts as long as it is told.
+func stun_for(seconds: float) -> void:
+	effect_ward_left = 0.0
+	stun_immunity_timer = 0.0
+	if apply_stun(seconds):
+		stagger_timer = maxf(stagger_timer, seconds)
+
+
+## Hits harder by that share for as long as a red ward renews it.
+func hold_fury(share: float, seconds: float) -> void:
+	if is_dead:
+		return
+	if _fury_left <= 0.0:
+		_calm_damage = hit_damage()
+		scaled_damage = maxi(_calm_damage + 1, roundi(_calm_damage * (1.0 + share)))
+	_fury_left = maxf(_fury_left, seconds)
+
+
+func is_furious() -> bool:
+	return _fury_left > 0.0
+
+
+func _update_timers(delta: float) -> void:
+	super(delta)
+	if _fury_left <= 0.0:
+		return
+	_fury_left -= delta
+	if _fury_left <= 0.0:
+		scaled_damage = _calm_damage
+
+
+## Something carried it to another place: its way from there is a new one.
+func arrive() -> void:
+	velocity = Vector3.ZERO
+	_reset_stuck_tracking()
+	nav.target_position = nav.target_position
+#endregion
 
 
 ## Walks to a point along the navmesh. True once there (within reach metres of it).
@@ -179,6 +280,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 	if new_state == Enums.EnemyState.STAGGER or new_state == Enums.EnemyState.DEAD:
 		cancel_cast()
 		cancel_blow()
+		if _elite != null:
+			_elite.cut()
+		_recover_left = 0.0
 	super(new_state)
 
 
@@ -186,12 +290,15 @@ func cull(reason: StringName) -> bool:
 	var gone := super(reason)
 	if gone:
 		cancel_blow()
+		if _elite != null:
+			_elite.cut()
+			_elite.end()
 	return gone
 
 
 ## Standing still to channel or to strike is not being stuck.
 func _is_stuck_tracked() -> bool:
-	return not is_casting() and not is_blowing() and super()
+	return not is_casting() and not is_blowing() and not is_in_elite_move() and _recover_left <= 0.0 and super()
 #endregion
 
 
@@ -202,7 +309,14 @@ func is_blowing() -> bool:
 
 ## How far the wind-up is, from 0 to 1; the model raises its arms by it.
 func blow_share() -> float:
-	return clampf(1.0 - blow_left / maxf(demon().blow_windup, 0.01), 0.0, 1.0) if is_blowing() else 0.0
+	return clampf(1.0 - blow_left / maxf(_blow_time, 0.01), 0.0, 1.0) if is_blowing() else 0.0
+
+
+## How far the wind-up of a plain hit or shot is, from 0 to 1; below 0 when none runs.
+func attack_share() -> float:
+	if current_state != Enums.EnemyState.ATTACK or is_attacking_active or attack_windup_timer <= 0.0:
+		return -1.0
+	return clampf(attack_windup_timer / maxf(_get_attack_windup(), 0.05), 0.0, 1.0)
 
 
 ## True when nothing keeps the demon from starting its blow now. A plain swing already begun is finished first.
@@ -238,7 +352,8 @@ func _has_clear_way(point: Vector3) -> bool:
 
 
 ## Turns to the target and marks the ground. The mark stays where it is: whoever walks off it is not hit.
-func start_blow(target: Node3D) -> void:
+## windup and power are DemonData's unless told.
+func start_blow(target: Node3D, windup: float = demon().blow_windup, power: float = demon().blow_power) -> void:
 	var aim := _get_attack_point(target)
 	var way := aim - global_position
 	way.y = 0.0
@@ -254,7 +369,9 @@ func start_blow(target: Node3D) -> void:
 			_blow_area = DemonArea.cone(from, way, demon().blow_size, demon().blow_arc_deg)
 		_:
 			_blow_area = DemonArea.circle(from, demon().blow_size)
-	blow_left = maxf(demon().blow_windup, 0.0)
+	_blow_time = windup
+	_blow_power = power
+	blow_left = maxf(windup, 0.0)
 	_blow_area.mark(blow_left + _hit_delay())
 	_show_windup(blow_left)
 
@@ -282,7 +399,8 @@ func _tick_blow(delta: float) -> void:
 func _land_blow() -> void:
 	blow_left = -1.0
 	_blow_rest_left = demon().blow_rest
-	var strike := DemonStrike.new(self, maxi(1, roundi(hit_damage() * demon().blow_power)))
+	_recover_left = demon().blow_recover
+	var strike := DemonStrike.new(self, maxi(1, roundi(hit_damage() * _blow_power)))
 	strike.push = demon().blow_push
 	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
 	var before := _hero_hp(hero)
@@ -329,10 +447,37 @@ func _show_windup(_seconds: float) -> void:
 ## Gathers energy on a part of the model for the wind-up; gone when the blow or the channel is cut short.
 ## See DemonCharge.gather.
 func charge_on(part_name: String, seconds: float, size: float = 1.0, offset := Vector3.ZERO) -> void:
-	var part := find_child(part_name, true, false) as Node3D
+	var place := place_on(part_name, offset)
 	_charges = _charges.filter(func(charge: Variant) -> bool: return is_instance_valid(charge))
-	if part != null:
-		_charges.append(DemonCharge.gather(part, seconds, look_of_fx(), size, offset))
+	if not place.is_empty():
+		_charges.append(DemonCharge.gather(place[0], seconds, look_of_fx(), size * model_size(), place[1]))
+
+
+## A part of the model for an effect to hang on, and where on it: offset is from the joint of the part. [node, offset],
+## or empty without that part.
+func place_on(part_name: String, offset := Vector3.ZERO) -> Array:
+	var rig := rig_model()
+	if rig != null:
+		return rig.anchor_at(part_name, offset)
+	var part := find_child(part_name, true, false) as Node3D
+	return [part, offset] if part != null else []
+
+
+func part_of_model(part_name: String) -> Node3D:
+	var place := place_on(part_name)
+	return place[0] if not place.is_empty() else null
+
+
+## Its model when that is a skin over a skeleton, else null.
+func rig_model() -> DemonRigModel:
+	var holder := get_node_or_null(^"Model")
+	return holder.get_child(0) as DemonRigModel if holder != null and holder.get_child_count() > 0 else null
+
+
+## How big its model is drawn beside the one that was made, the size of an elite aside: effects set by that model go by it.
+func model_size() -> float:
+	var rig := rig_model()
+	return rig.scale.x if rig != null else 1.0
 
 
 func _drop_charges() -> void:
@@ -388,6 +533,9 @@ func leaves_spot() -> bool:
 func _on_died() -> void:
 	var was_alive := not is_dead
 	super()
+	if is_dead and _elite != null:
+		_elite.cut()
+		_elite.end()
 	if not was_alive or not is_dead or not leaves_spot():
 		return
 	var rules := DemonRules.find(get_tree())
