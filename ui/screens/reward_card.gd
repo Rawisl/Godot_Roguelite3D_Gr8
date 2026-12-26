@@ -1,8 +1,8 @@
 class_name RewardCard
 extends Button
 ## One reward card, drawn from the card dictionary that RewardOfferGenerator builds.
-## It shows only the kind, the picture, the tier, the name and the price, so the three can be told apart in a fight;
-## what the skill does and the levels are in the tooltip. The look comes from the theme: the card itself is the
+## It shows only the kind, the picture, the tier, the name and the price, so the three can be told apart in a fight; one
+## that is described says what the skill does as well. That and the levels are in the tooltip. The look comes from the theme: the card itself is the
 ## RewardCard variation, and the frame and the band on top, which names the kind as the lesson about the cards does,
 ## take the variation of the card's kind.
 ## The icon is the plain one with a ring of the card's tier under it (TierRing), and a rhombus on the ring's lower
@@ -43,6 +43,19 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var lock_icon_size: Vector2 = Vector2(64, 64)
 @export var lock_margin := Vector2(10, 62)
 @export var lock_tint: Color = Color("5e5a56")
+@export_group("Description")
+## The card says what the skill does, under a smaller picture. For cards the player stops to read, as in the open
+## drawer; the ones that rise in a fight go without.
+@export var described := false
+## Side of that picture, its tier rhombus as a share of it, and the gap between two parts of the card.
+@export var described_icon_side := 104.0
+@export var described_badge_ratio := 0.5
+@export var described_gap := 8
+## Most and least the font size of the description may be: a long text takes the largest with which it all fits.
+@export var desc_sizes := Vector2i(21, 16)
+## The same on phones, where the drawer is small.
+@export var phone_icon_side := 80.0
+@export var phone_desc_sizes := Vector2i(26, 17)
 @export_group("Tier badge")
 ## Width (and height) of the tier rhombus, the same for every tier, as a share of the icon's side, and where its
 ## middle sits from the icon's middle, as a share of half that side.
@@ -80,8 +93,15 @@ var _grey_copy: BackBufferCopy
 @onready var _kind: Label = %Kind
 @onready var _icon: TextureRect = %Icon
 @onready var _name: Label = %Name
+@onready var _desc: Label = %Desc
 
 func _ready() -> void:
+	_desc.visible = described
+	if described:
+		_icon.custom_minimum_size = Vector2.ONE * (phone_icon_side if PhoneInput.enabled else described_icon_side)
+		badge_ratio = described_badge_ratio
+		(%Body as VBoxContainer).add_theme_constant_override(&"separation", described_gap)
+		_desc.resized.connect(_fit_desc)
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
 	pressed.connect(_on_pressed)
@@ -258,15 +278,37 @@ func show_card(card: Dictionary) -> void:
 	_badge.show_tier(tier, BOLD)
 	_place_badge()
 	_name.text = tr(data.name_key) if data != null else String(card.get("id", ""))
-	tooltip_text = _tip(card, data, tier)
+	_desc.text = _what_it_does(card, data, tier)
+	_fit_desc()
+	tooltip_text = _tip(card, data, _desc.text)
 	visible = true
 
-## What the skill does and, for a card that comes again, what the pick does to its level and how far it goes.
-func _tip(card: Dictionary, data: SkillData, tier: int) -> String:
+## Gives the description the largest font size with which all of it shows.
+func _fit_desc() -> void:
+	if not described or _desc.size.x <= 0.0:
+		return
+	var sizes := phone_desc_sizes if PhoneInput.enabled else desc_sizes
+	var font := _desc.get_theme_font(&"font")
+	var gap := _desc.get_theme_constant(&"line_spacing")
+	var font_size := sizes.x
+	while font_size > sizes.y:
+		var line := font.get_height(font_size)
+		var lines := roundi(font.get_multiline_string_size(_desc.text, HORIZONTAL_ALIGNMENT_LEFT, _desc.size.x, font_size).y / line)
+		if lines * (line + gap) - gap <= _desc.size.y:
+			break
+		font_size -= 1
+	_desc.add_theme_font_size_override(&"font_size", font_size)
+
+func _what_it_does(card: Dictionary, data: SkillData, tier: int) -> String:
 	if data == null:
 		return ""
 	var high := tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)
-	var tip := UiFormat.plain(SkillText.description(data, maxi(int(card.get("next_level", 1)), 1), high))
+	return UiFormat.plain(SkillText.description(data, maxi(int(card.get("next_level", 1)), 1), high))
+
+## What the skill does and, for a card that comes again, what the pick does to its level and how far it goes.
+func _tip(card: Dictionary, data: SkillData, tip: String) -> String:
+	if data == null:
+		return ""
 	# Only a stat card has levels: a skill has one.
 	if data.get_max_level() > 1:
 		tip = UiFormat.tr_fmt(&"reward.card.tip", {"max": data.get_max_level(), "desc": tip})

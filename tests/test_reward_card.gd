@@ -94,6 +94,8 @@ func _run() -> void:
 			(card.get_node("Margin") as Control).get_combined_minimum_size().y <= card.custom_minimum_size.y)
 		var data := load(SKILLS[kind]) as SkillData
 		_check("%s: the tooltip still tells what it does" % kind, UiFormat.plain(SkillText.description(data, 2)) in card.tooltip_text)
+		_check("%s: what it does stays off the card" % kind, not (card.get_node("%Desc") as Label).visible)
+	await _run_described_checks()
 	_check("the three kinds have different frame colours",
 		frames[&"ACTIVE"] != frames[&"PASSIVE"] and frames[&"PASSIVE"] != frames[&"STAT"] and frames[&"ACTIVE"] != frames[&"STAT"])
 	var active_frame: Color = frames[&"ACTIVE"]
@@ -154,6 +156,35 @@ func _run() -> void:
 
 	get_tree().paused = false
 	await _run_tier_and_price_checks()
+
+
+## A card of the open drawer says what the skill does, whole, on the PC and on a phone.
+func _run_described_checks() -> void:
+	var phone := PhoneInput.enabled
+	var pool := load("res://data/config/reward_pool.tres") as RewardPool
+	for on: bool in [false, true]:
+		PhoneInput.enabled = on
+		var card := CARD_SCENE.instantiate() as RewardCard
+		card.described = true
+		add_child(card)
+		card.size = card.custom_minimum_size
+		var desc := card.get_node("%Desc") as Label
+		var cut: Array[StringName] = []
+		var wrong: Array[StringName] = []
+		for data in pool.skills:
+			card.show_card({"id": data.id, "kind": StringName(SkillData.Kind.keys()[data.kind]), "data": data, "is_new": true, "level": 0, "next_level": 1})
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if desc.get_line_count() > desc.get_visible_line_count():
+				cut.append(data.id)
+			if desc.text != UiFormat.plain(SkillText.description(data, 1)) or not desc.is_visible_in_tree():
+				wrong.append(data.id)
+		var where := "phone" if on else "PC"
+		_check("%s: a described card says what each of the %d skills does %s" % [where, pool.skills.size(), wrong], wrong.is_empty())
+		_check("%s: and none of it is cut %s" % [where, cut], cut.is_empty())
+		_check("%s: the parts stay on the card" % where, (card.get_node("Margin") as Control).get_combined_minimum_size().y <= card.custom_minimum_size.y)
+		card.queue_free()
+	PhoneInput.enabled = phone
 
 
 ## The tier shows on the ring and the rhombus; the price pill reads free for 0 and

@@ -127,10 +127,18 @@ func test_speed_holds() -> void:
 	assert_true(is_equal_approx(Engine.time_scale, 1.0), "leaving a run drops every hold")
 
 
+## A new set with the dear A card of this skill first.
+func _put_on_table(skill: StringName) -> void:
+	var cards := _service.refresh_offer().filter(func(card: Dictionary) -> bool: return card["id"] != skill)
+	cards.push_front(RewardOfferGenerator.make_card(_service.state, _service.find_card_data(skill), RewardConfig.Tier.A, _service.config))
+	_service._offer.assign(cards.slice(0, 3))
+	EventBus.reward_offered.emit(_service._offer, 0)
+
+
 func test_when_they_rise() -> void:
 	print("\n[GROUP 2] When they rise")
 	await _open()
-	_service.feature_card(&"spirit_line:A")
+	_put_on_table(&"spirit_line")
 	await _frames(1)
 	assert_true(_dearest() == 500, "a set with a dear card")
 	_set_gold(499)
@@ -144,7 +152,7 @@ func test_when_they_rise() -> void:
 	_set_gold(900)
 	await _frames(2)
 	assert_true(not _risen.is_out(), "only once for the same set")
-	_service.feature_card(&"star_shower:A")
+	_put_on_table(&"star_shower")
 	await _frames(2)
 	assert_true(not _risen.is_out(), "a new set the gold covers already is not news")
 	_set_gold(0)
@@ -241,9 +249,11 @@ func test_times() -> void:
 		flips += int(signf(turned[i]) != signf(turned[i + 1]))
 	assert_true(flips == 4, "each spins twice on the way (%d edges)" % flips)
 	assert_true(dark == 0, "and is never darker than it is")
-	await _at(_risen.stand_from() + 0.5)
+	assert_true(_risen._outs.all(func(out: Dictionary) -> bool: return not (out.card as RewardCard).described)
+			and _tray.get_cards().all(func(card: RewardCard) -> bool: return card.described), "they do not say what the skill does; the cards of the drawer do")
+	await _at(_risen.stand_from() + 0.3)
 	var buttons := _risen.find_children("*", "RewardCard", true, false)
-	assert_true(_risen.is_standing() and not _risen.can_choose() and buttons.all(func(card: Control) -> bool: return card.mouse_filter == Control.MOUSE_FILTER_IGNORE), "for the first second they take no click")
+	assert_true(_risen.is_standing() and not _risen.can_choose() and buttons.all(func(card: Control) -> bool: return card.mouse_filter == Control.MOUSE_FILTER_IGNORE), "for the first half second they take no click")
 	_click(_tray.risen_rects()[0].get_center())
 	await _frames(2)
 	assert_true(_picked.is_empty() and _gold.gold == 900 and _risen.is_out(), "a click in it buys nothing")
@@ -251,7 +261,7 @@ func test_times() -> void:
 	await _frames(1)
 	assert_true(_risen.is_out(), "one beside them does not send them back yet")
 	assert_true(_tray.is_quick_buying(), "the cursor is free while they stand")
-	await _at(_risen.stand_from() + 1.01)
+	await _at(_risen.stand_from() + 0.51)
 	assert_true(_risen.can_choose(), "then they can be clicked")
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	var before := _risen.moment
@@ -280,7 +290,7 @@ func _open_again(still: bool) -> void:
 func test_buying() -> void:
 	print("\n[GROUP 4] Buying")
 	await _open_again(false)
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	var card: Dictionary = _service.get_current_offer()[1]
 	_click(_tray.risen_rects()[1].get_center())
 	await _frames(1)
@@ -292,14 +302,14 @@ func test_buying() -> void:
 	await _at(_risen.stand_from() + 0.3)
 	_press_key(KEY_1)
 	await _frames(1)
-	assert_true(_picked.is_empty(), "Ctrl+1 is locked too for the first second")
-	await _at(_risen.stand_from() + 1.2)
+	assert_true(_picked.is_empty(), "Ctrl+1 is locked too for the first half second")
+	await _at(_risen.stand_from() + 0.7)
 	card = _service.get_current_offer()[0]
 	_press_key(KEY_1)
 	await _frames(1)
 	assert_true(_picked == [card["id"]], "then it buys the first card")
 	await _open_again(false)
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	_set_gold(10)
 	_click(_tray.risen_rects()[0].get_center())
 	await _frames(1)
@@ -325,12 +335,12 @@ func test_swap() -> void:
 		_service.state.levels[held[i]] = 1
 	# The skill runner tells the drawer what is held; there is none here.
 	EventBus.skill_slots_changed.emit(_service.state.active, _service.state.passive, _service.state.levels)
-	_service.feature_card(&"spirit_line:A")
+	_put_on_table(&"spirit_line")
 	await _frames(1)
 	var card: Dictionary = _service.get_current_offer()[0]
 	_set_gold(900)
 	await _frames(2)
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	_click(_tray.risen_rects()[0].get_center())
 	await _frames(2)
 	assert_true(card.get("needs_slot", false) and _tray._swap_index == 0 and _tray.get_swap_choices().size() == _service.state.active.size(), "the held skills are shown to give one up")
@@ -365,12 +375,12 @@ func test_what_takes_them_away() -> void:
 	await _frames(1)
 	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0), "a new set")
 	await _open_again(false)
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	_click(_tray.risen_rects()[0].position + Vector2(-12, 30))
 	await _frames(1)
 	assert_true(not _risen.is_out() and is_equal_approx(Engine.time_scale, 1.0) and _picked.is_empty() and _gold.gold == 900, "a click beside them, once they can be clicked")
 	await _open_again(false)
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	var touch := InputEventScreenTouch.new()
 	touch.index = 1
 	touch.pressed = true
@@ -387,7 +397,7 @@ func test_what_takes_them_away() -> void:
 	_tray.show_payable()
 	await _frames(1)
 	assert_true(_risen.is_guided() and is_equal_approx(Engine.time_scale, 1.0) and _tray.risen_rects().size() == 3, "in a lesson they show themselves at full speed")
-	await _at(_risen.stand_from() + 1.2)
+	await _at(_risen.stand_from() + 0.7)
 	assert_true(not _risen.can_choose() and not _tray.is_quick_buying(), "and cannot be clicked")
 	await _close()
 
