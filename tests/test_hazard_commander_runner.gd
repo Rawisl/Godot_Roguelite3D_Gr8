@@ -390,9 +390,9 @@ func test_weapon_effects_outside_hazard() -> void:
 	var starting_hp := burning.health.hp
 	# Level 30 sword damage: the base 20 grown by damage_growth_per_level each level.
 	var base: float = 20.0 * _level_30_scale()
-	assert_true(is_equal_approx(burning.burn_per_tick * 5.0, base * 0.5)
+	assert_true(is_equal_approx(burning.burn_per_tick, base * 0.5)
 		and is_equal_approx(burning.burn_dealt_mult, _commander.get_sword_dealt_mult()),
-		"Burn spreads half the level-scaled sword damage over five ticks")
+		"Each tick of Burn is half the level-scaled sword damage")
 	# Each tick adds raw x dealt to the carried fraction and removes the whole part, so the
 	# expected HP loss is the same floor-and-carry sum, compared exactly.
 	var expected_loss := 0
@@ -403,7 +403,7 @@ func test_weapon_effects_outside_hazard() -> void:
 		remainder = float(tick[1])
 	burning._tick_status(5.0)
 	assert_true(starting_hp - burning.health.hp == expected_loss,
-		"Burn deals half the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
+		"Burn deals two and a half times the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
 		return info.damage_type == Enums.DamageType.PHYSICAL and info.hit_by_commander) and burning.burn_timer == 0.0,
 		"Burn preserves the triggering type and credit without refreshing itself")

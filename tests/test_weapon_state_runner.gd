@@ -77,7 +77,7 @@ func test_weapon_data() -> void:
 	assert_true(chain.effect_id == &"chain" and is_equal_approx(chain.get_param(&"chain_damage_pct"), 0.2) and chain.get_param(&"chain_max_targets") == 3.0
 		and chain.get_param(&"chain_radius") == 2.0, "chain_lightning: 20%, 3 targets, 2 m")
 	var burn := _weapon(&"burn")
-	assert_true(burn.effect_id == &"burn" and is_equal_approx(burn.get_param(&"burn_total_pct"), 0.5) and burn.get_param(&"burn_duration") == 5.0, "burn: 50% over 5 s")
+	assert_true(burn.effect_id == &"burn" and is_equal_approx(burn.get_param(&"burn_total_pct"), 2.5) and burn.get_param(&"burn_duration") == 5.0, "burn: 250% over 5 s")
 	var rampage := _weapon(&"rampage")
 	assert_true(rampage.effect_id == &"rampage" and is_equal_approx(rampage.get_param(&"magic_share"), 0.5) and is_equal_approx(rampage.get_param(&"turn_chance"), 0.01)
 		and rampage.get_param(&"rage_max") == 50.0 and rampage.get_param(&"ally_count") == 10.0 and rampage.get_param(&"ally_time") == 10.0 and rampage.get_param(&"boss_chance") == 0.5

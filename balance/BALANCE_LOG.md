@@ -999,3 +999,19 @@ Bốn nhát là bốn nhát đầu của chuỗi chung. Sát thương các nhát
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Lửa của Xích Tiêu Kiếm đốt bằng nửa cú chém
+
+### Lý do
+- Góp ý chơi thử: chém 53 mà lửa đốt chỉ 7. Mỗi nhịp đốt phải bằng một nửa cú chém thường.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tổng thiêu đốt trên kẻ địch trúng chém (5 nhịp trong 5 s) | `balance.xlsx`, sheet `weapons`, `burn` / `burn_total_pct` | 0.5 (10% Tấn công mỗi nhịp) | 2.5 (50% mỗi nhịp) |
+| Tổng sát thương của vệt cháy lên kẻ địch đứng trong vệt cả 5 s (10 nhịp) | `ground_total_pct` | 1.5 (15% mỗi nhịp) | 5 (50% mỗi nhịp) |
+
+Thời gian cháy, nhịp đốt và luật không cộng dồn giữ nguyên. Kẻ địch vừa cháy vừa đứng trong vệt chịu 150% Tấn công mỗi giây.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

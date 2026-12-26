@@ -38,6 +38,7 @@ func _ready() -> void:
 	await test_keeps_time_with_the_attack_speed()
 	await test_broken_off()
 	await test_hits_like_the_plain_sword()
+	await test_fire_bites_half_a_cut()
 	await test_ground_burns()
 	await test_strips_do_not_add_up()
 	await test_plain_sword_leaves_no_fire()
@@ -209,6 +210,34 @@ func _dummy(at: Vector3) -> Enemy:
 
 func _lost(enemy: Enemy) -> int:
 	return enemy.health.max_hp - enemy.health.hp
+
+
+func test_fire_bites_half_a_cut() -> void:
+	var commander := await _commander(&"burn")
+	var foe := _dummy(commander.global_position + Vector3(0.0, 0.0, -1.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	commander._attack_strike_dir = Vector3.FORWARD
+	var cut := [0]
+	var bites: Array[int] = []
+	foe.health.damaged.connect(func(amount: int, info: DamageInfo) -> void:
+		if info.is_weapon_effect:
+			bites.append(amount)
+		else:
+			cut[0] = amount)
+	foe.take_damage(DamageInfo.outgoing(commander.get_attack(), commander.get_sword_dealt_mult(), commander.get_sword_damage_type(), commander))
+	foe._tick_status(5.0)
+	assert_true(cut[0] > 0 and bites.size() == 5, "A cut sets the enemy on fire for five bites (%d)" % bites.size())
+	assert_true(bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 0.5) <= 1.0), "Each takes half of what the cut took (%s of %d)" % [bites, cut[0]])
+	bites.clear()
+	commander._slam_ground(commander.get_attack())
+	var ground := commander._burning_ground as BurningGround
+	ground.set_physics_process(false)
+	for i in 4:
+		ground.tick(BurningGround.BEAT)
+	assert_true(bites.size() == 4 and bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 0.5) <= 1.0), "So does each beat of the burning ground (%s)" % [bites])
+	foe.free()
+	commander.free()
 
 
 func test_ground_burns() -> void:
