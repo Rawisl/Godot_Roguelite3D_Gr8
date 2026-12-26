@@ -17,7 +17,6 @@ func run() -> void:
 	await test_armour_moves()
 	await test_whirl()
 	await test_hammer()
-	await test_chain()
 	await test_sides()
 	await test_plates()
 	await test_charge()
@@ -113,8 +112,8 @@ func test_whirl() -> void:
 	assert_true(behind[0] and absf(wrapf(model.rotation.y, -PI, PI)) < 0.2, "the sweep turns it once round")
 
 
-## Out of the first ring and in after it is safe, and so is the side that a blow has just struck. The hammer goes out on the
-## chain, comes back, and is gone with the armour.
+## Out of the first ring and in after it is safe, and so is the side that a blow has just struck. The hammer is
+## gone with the armour.
 func test_hammer() -> void:
 	await setup(7.5)
 	var gap := lord.own().quake_rings[0]
@@ -138,32 +137,11 @@ func test_hammer() -> void:
 		assert_true(hurt() == is_left, "the hammer strikes its left, not its right")
 	await setup(9.0)
 	var model := lord.find_child("DemonLordModel", true, false) as DemonLordModel
-	assert_true(model.hammer().visible, "it holds the hammer")
-	lord.start_move_id(&"lord_chain", commander)
-	await until(func() -> bool: return not left("LordLinks").is_empty(), 4.0)
-	assert_true(not model.hammer().visible, "which flies on the chain")
-	await until(func() -> bool: return left("LordLinks").is_empty(), 4.0)
-	await frames(2)
-	assert_true(model.hammer().visible, "and comes back to its hand")
+	var claw := model.find_child("HandL", true, false) as Node3D
+	assert_true(model.hammer().visible and not claw.visible, "it holds the hammer")
 	set_hp_share(lord, 0.4)
 	await frames(3)
-	assert_true(lord.stage == 2 and not model.hammer().visible, "without its armour it has none")
-
-
-func test_chain() -> void:
-	await setup(9.0)
-	lord.start_move_id(&"lord_chain", commander)
-	var seen := [false]
-	await until(func() -> bool:
-		seen[0] = seen[0] or not left("LordLinks").is_empty()
-		return lord.move == null, 10.0)
-	await frames(20)
-	var gap := flat(commander.global_position, lord.global_position)
-	assert_true(hurt() and seen[0] and gap < 6.0 and gap > 1.5, "the chain hits and drags the commander up to the lord (%.1f m)" % gap)
-	assert_true(left("LordLinks").is_empty(), "then it is gone")
-	await setup(9.0)
-	await play_and_leave(&"lord_chain")
-	assert_true(not hurt(), "beside it nobody is caught")
+	assert_true(lord.stage == 2 and not model.hammer().visible and claw.visible, "without its armour it has a claw instead")
 
 
 func test_sides() -> void:
@@ -175,13 +153,12 @@ func test_sides() -> void:
 	await frames(3)
 	assert_true(armour.compass != null, "the ring lies under it")
 	for id: StringName in LordArmour.OPENS:
-		await setup(9.0 if id in [&"lord_chain", &"lord_charge"] else 3.0)
+		await setup(9.0 if id == &"lord_charge" else 3.0)
 		lord.start_move_id(id, commander)
 		await until(func() -> bool: return lord.armour.is_open(), 5.0)
 		var side: int = LordArmour.OPENS[id]
 		var yaw := lord.rotation.y
 		assert_true(lord.armour.left[side] > lord.own().open_seconds - 0.5 and lord.armour.left.filter(func(t: float) -> bool: return t > 0.0).size() == 1, "%s opens its own side" % id)
-		# The chain is still drawing the commander in.
 		await frames(40)
 		commander.global_position = lord.feet() + lord.armour.middle_of(side) * 3.0
 		await frames(3)
@@ -241,10 +218,10 @@ func test_charge() -> void:
 	assert_true(not hurt(), "who steps aside is not hit")
 
 
-## A pillar in the way of the sword, of the charge and of the chain comes down; the first two are caught in it.
+## A pillar in the way of the sword, and of the charge comes down, and they are caught in it.
 func test_pillars() -> void:
 	var field := StonePillars.find(get_tree())
-	for id: StringName in [&"great_cleave", &"lord_charge", &"lord_chain"]:
+	for id: StringName in [&"great_cleave", &"lord_charge"]:
 		await setup(9.0)
 		field.restore()
 		await frames(3)
@@ -258,9 +235,7 @@ func test_pillars() -> void:
 		await until(func() -> bool: return lord.armour.is_open(), 5.0)
 		var sides := lord.armour.left.filter(func(t: float) -> bool: return t > 0.0).size()
 		assert_true(not field.stands(pillar) and left("PillarFall").size() + level.find_children("PillarFall*", "", true, false).size() > 0, "%s brings the pillar down" % id)
-		assert_true(sides == (1 if id == &"lord_chain" else 4), "%s opens %d sides" % [id, sides])
-		if id == &"lord_chain":
-			assert_true(not hurt(), "behind the pillar the chain does not reach")
+		assert_true(sides == 4, "%s opens %d sides" % [id, sides])
 		await over()
 		await frames(3)
 		var ray := PhysicsRayQueryParameters3D.create(middle - way * 4.0 + Vector3.UP, middle + way * 4.0 + Vector3.UP, Tower.SHOT_BLOCKER_LAYER)

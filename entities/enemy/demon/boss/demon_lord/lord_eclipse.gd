@@ -2,10 +2,11 @@ class_name LordEclipse
 extends RefCounted
 ## The second stage of the Demon Lord, out of its armour under a black sun. After every few moves the sun burns the ground
 ## near the lord or the ground far from it, beat after beat, and the commander has to go out or come in by its colour. In
-## between: chains that drag whoever they catch under his sword (LordFinisher), a look that only a pillar stops, a pit that draws in and bursts, and cracks that run out all round.
+## between: its claw, out of its own shadow right by the commander; chains that drag whoever they catch under his sword (LordFinisher), a look that only a pillar stops, a pit that draws in and bursts, and cracks that run out all round.
 ## All of it is for the commander alone: towers and the barrier are not touched.
 
 const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
+const SHADOW := preload("res://entities/enemy/demon/boss/demon_lord/lord_shadow.tscn")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
 ## How much shorter each beat of the sun is than the one before, and the most the Dark Seals add.
 const QUICKER := 0.86
@@ -21,6 +22,12 @@ const SHELTERS_WITHIN := 16.0
 ## Game seconds between two pulls of the pit, and how long each lasts.
 const PULL_EVERY := 0.1
 const PULL_LASTS := 0.35
+## Blow by blow: how it strikes out of its shadow, and the degrees round the commander it comes up at from where it was.
+const CLAWS: Array[StringName] = [&"rake", &"backhand", &"claw_slam"]
+const COMES_ROUND: Array[float] = [150.0, -130.0, 180.0]
+## Metres its shadow is wide, and before its feet its claw comes down.
+const SHADOW_WIDE := 4.0
+const CLAW_AHEAD := 2.8
 ## Part of the length of a crack at which it starts to hurt: the lord stands on the first of it.
 const RIFT_FROM := 1.4
 
@@ -89,6 +96,7 @@ func perform(m: DemonBossMove, target: Node3D) -> bool:
 		&"abyss_pit": _pit(m)
 		&"abyss_rifts": _rifts(m, target)
 		&"execution": _execute(m)
+		&"shadow_claws": _stalk(m)
 		_:
 			return false
 	return true
@@ -119,6 +127,7 @@ func _beat_of_sun(start: float, windup: float, m: DemonBossMove, is_outer: bool)
 		ground.append(ground_of_sun(m, is_outer))
 		lord.mark(ground[0], windup)
 		lord.take_pose(&"sun_out" if is_outer else &"sun_in", windup)
+		lord.fx.claw_fire(windup, 1.3, colours)
 		raise_sun().burn(is_outer, windup)
 		var seal := LordSeal.new()
 		lord.lend(seal, lord.feet())
@@ -206,6 +215,7 @@ func _look(m: DemonBossMove) -> void:
 		eye.open(m.windup)
 		lord._show_gaze(eye, m.windup)
 		lord.take_pose(m.pose, m.windup)
+		lord.fx.claw_fire(m.windup, 1.2, LordFx.MAGIC)
 		_show_shelters(m.windup)
 		lord.sound(&"eye_windup", lord.global_position, 2.0 / m.windup))
 	lord.beat(m.windup * LordEye.TORN_BY, func() -> void: lord.sound(&"eye_open", lord.global_position))
@@ -236,6 +246,7 @@ func _pit(m: DemonBossMove) -> void:
 		ground.append(DemonArea.circle(lord.feet(), m.size))
 		lord.mark(ground[0], m.windup)
 		lord.take_pose(m.pose, m.windup)
+		lord.fx.claw_fire(m.windup, 1.4, LordFx.WINGS)
 		_next_pull = 0.0
 		lord._each_tick = func(delta: float) -> void: _draw_in(delta, m)
 		lord.fx.sign_under(LordFx.MAGIC, m.size * 2.0, m.windup + 0.2).turn_speed = 5.0
@@ -247,8 +258,19 @@ func _pit(m: DemonBossMove) -> void:
 		lord._each_tick = Callable()
 		lord._marks.erase(ground[0])
 		lord.strike_hero([ground[0]], m, false)
-		lord.fx.pit_bursts(ground[0]))
-	lord.hold(m.windup + m.recover)
+		lord.fx.pit_bursts(ground[0])
+		# Out beyond what it has burst: the way back in is the way out of this one.
+		ground.append(DemonArea.ring(ground[0].origin, m.size, lord.own().pit_wave_reach))
+		lord.mark(ground[1], lord.own().pit_wave_after))
+	var wave := m.windup + lord.own().pit_wave_after
+	lord.beat(wave, func() -> void:
+		lord._marks.erase(ground[1])
+		var after := m.duplicate() as DemonBossMove
+		after.power *= lord.own().pit_wave_power
+		after.cue = &"pit_wave"
+		lord.strike_hero([ground[1]], after, false)
+		lord.fx.wave_runs_out(ground[1]))
+	lord.hold(wave + m.recover)
 
 
 ## Slower than the commander runs: it gets away by running, not by standing.
@@ -279,10 +301,9 @@ func _rifts(m: DemonBossMove, target: Node3D) -> void:
 			strips.append_array(rift_strips(m, first[0].rotated(Vector3.UP, PI / m.count * volley)))
 			for strip in strips:
 				lord.mark(strip, m.windup)
-			# The sword is in the ground after the first: it is wrenched round there.
-			lord.take_pose(m.pose if volley == 0 else &"wrench", m.windup)
-			lord.fx.hand_fire("ForeL", LordFx.FIST_L, m.windup, 1.0, LordFx.MAGIC)
-			lord.fx.hand_fire("ForeR", LordFx.FIST_R, m.windup, 1.0, LordFx.MAGIC)
+			# Its claw is in the ground after the first: it tears it up from there.
+			lord.take_pose(m.pose if volley == 0 else &"rend", m.windup)
+			lord.fx.claw_fire(m.windup, 1.3, LordFx.MAGIC)
 			lord.sound(&"rift_windup", lord.feet(), 1.15 / m.windup))
 		lord.beat(start + m.windup, func() -> void:
 			for strip in strips:
@@ -310,6 +331,85 @@ func rift_strips(m: DemonBossMove, way: Vector3) -> Array[DemonArea]:
 #endregion
 
 
+#region Out of its shadow
+## It sinks into its shadow, which runs to the commander over the ground, and is up again right by it with its claw drawn
+## back: across, back again from the other side, and down flat. The ground each strikes is marked once it stands there.
+func _stalk(m: DemonBossMove) -> void:
+	var own := lord.own()
+	var start := 0.0
+	for i in m.hits:
+		var sinks := own.sink_time if i == 0 else own.sink_again
+		var windup := m.windup if i < m.hits - 1 else m.windup * 1.25
+		_go_under(start, sinks, i)
+		_come_up(start + sinks + own.stalk_time, windup, m, i)
+		start += sinks + own.stalk_time + windup + m.gap
+	lord.hold(start - m.gap + m.recover)
+
+
+func _go_under(start: float, sinks: float, index: int) -> void:
+	lord.beat(start, func() -> void:
+		lord.take_pose(&"sink", sinks)
+		if index == 0:
+			AbyssSparks.gather(lord.get_parent(), lord.feet() + Vector3.UP * 0.8, 4.0, sinks, 20, LordFx.WINGS)
+		lord.sound(&"reap_gone", lord.feet(), 0.6 / sinks))
+	lord.beat(start + sinks, func() -> void:
+		lord.fx.into_shadow()
+		lord.vanish(true)
+		var shadow := SHADOW.instantiate() as MeshInstance3D
+		lord.lend(shadow, lord.feet())
+		shadow.scale = Vector3(SHADOW_WIDE, 1.0, SHADOW_WIDE)
+		ShaderParams.set_param(shadow, &"rim_width", 0.16)
+		var from := lord.feet()
+		var who := lord.hero()
+		var out := lord._way_to(who) * -1.0 if who != null else lord._facing()
+		var way := out.rotated(Vector3.UP, deg_to_rad(COMES_ROUND[mini(index, COMES_ROUND.size() - 1)]))
+		lord._each_tick = func(_delta: float) -> void: _run_as_shadow(shadow, from, way, start + sinks))
+
+
+## It goes after the commander until it is about to come up.
+func _run_as_shadow(shadow: Node3D, from: Vector3, way: Vector3, since: float) -> void:
+	var who := lord.hero()
+	if who == null or not is_instance_valid(shadow):
+		return
+	var share := clampf((lord.move_time - since) / lord.own().stalk_time, 0.0, 1.0)
+	var spot := from.lerp(lord.spot_near(who, way, lord.own().stalk_gap), smoothstep(0.0, 0.85, share))
+	lord.global_position = Vector3(spot.x, lord.global_position.y, spot.z)
+	lord.face(who.global_position)
+	shadow.global_position = spot + Vector3.UP * 0.06
+
+
+func _come_up(at: float, windup: float, m: DemonBossMove, index: int) -> void:
+	var is_last := index == m.hits - 1
+	var ground: Array[DemonArea] = []
+	lord.beat(at, func() -> void:
+		lord._each_tick = Callable()
+		lord._take_back()
+		lord.vanish(false)
+		lord._stand_firm()
+		lord.model().stand_here()
+		if is_last:
+			ground.append(DemonArea.circle(lord.feet() + lord._facing() * CLAW_AHEAD, lord.own().claw_slam))
+		else:
+			ground.append(DemonArea.cone(lord.feet(), lord._facing(), m.size, m.arc_deg))
+		lord.mark(ground[0], windup)
+		lord.take_pose(CLAWS[mini(index, CLAWS.size() - 1)] if not is_last else CLAWS[-1], windup)
+		lord.fx.out_of_shadow()
+		lord.fx.claw_fire(windup, 1.6, LordFx.WINGS))
+	lord.beat(at + windup, func() -> void:
+		lord._marks.erase(ground[0])
+		var blow := m
+		if is_last:
+			blow = m.duplicate() as DemonBossMove
+			blow.power *= 1.3
+			blow.cue = &"claw_slam"
+		lord.strike_hero([ground[0]], blow, false)
+		if is_last:
+			lord.fx.claw_falls(ground[0])
+		else:
+			lord.fx.claw_rakes(ground[0], index % 2 == 1))
+#endregion
+
+
 #region Chains
 ## Chains out over a wide fan before it. Behind a pillar they do not reach, behind the lord neither.
 func _execute(m: DemonBossMove) -> void:
@@ -322,7 +422,7 @@ func _execute(m: DemonBossMove) -> void:
 		lord.mark(ground[0], m.windup)
 		lord.take_pose(m.pose, m.windup)
 		_show_shelters(m.windup)
-		lord.fx.hand_fire("ForeL", LordFx.FIST_L, m.windup, 1.4, lord.look_of_fx())
+		lord.fx.claw_fire(m.windup, 1.5, lord.look_of_fx())
 		lord.fx.sign_under(lord.look_of_fx(), 9.0, m.windup + 0.3)
 		lord.sound(&"chains_windup", lord.feet(), 1.9 / m.windup))
 	lord.beat(m.windup, func() -> void:

@@ -453,13 +453,7 @@ func _come_near(eyes: Node3D, turn: float, gap: float) -> void:
 	var who := lord.hero()
 	if who == null:
 		return
-	var best := lord.feet()
-	for i in 8:
-		var at := who.global_position + Vector3.FORWARD.rotated(Vector3.UP, turn + TAU * i / 8.0) * gap
-		var spot := lord.floor_spot(at)
-		if lord._flat_length(spot - at) < 0.8:
-			best = spot
-			break
+	var best := lord.spot_near(who, Vector3.FORWARD.rotated(Vector3.UP, turn), gap)
 	lord.global_position = Vector3(best.x, lord.global_position.y, best.z)
 	lord.face(who.global_position)
 	eyes.global_position = best

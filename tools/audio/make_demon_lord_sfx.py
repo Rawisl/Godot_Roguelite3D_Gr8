@@ -293,27 +293,17 @@ def _(rng):
     return mix((slam(rng, 1.0, 0.8), 1.0, 0.0), (slam(rng, 1.16, 0.7, 0.9), 0.85, 0.055), (rumble(rng, 1.1, 36, 170, 0.1), 0.4, 0.05))
 
 
-@sound("chain_windup", 0.6)
+@sound("claw_rise", 0.85)
 def _(rng):
-    # Heavy links wound round the wrist: the chained dragon's iron (make_chained_dragon_sfx).
-    return mix((iron.run(0.9, lambda s: 6 + 26 * s, 1.7, 0.45, 0.1), 0.9, 0.0), (swell(rng, 1.0, 120, 800), 0.45, 0.0))
+    # Out of the shadow: the breath he went in with comes back, and stone gives under his feet.
+    return hall(mix((sweep(rng, 0.4, 120, 1500, 0.35), 0.9, 0.0), (thump(0.4, 120, 44, 22, 11, 2.4), 0.9, 0.05), (stone(rng, 0.9, 5, 0.25), 0.5, 0.06)), 0.7, 0.35)
 
 
-@sound("chain_throw", 0.8)
+@sound("claw_rake", 0.9)
 def _(rng):
-    return mix((sweep(rng, 0.34, 200, 1500, 0.4), 0.7, 0.0), (iron.run(0.3, lambda s: 80, 1.4, 0.5, 0.08), 0.9, 0.0))
-
-
-@sound("chain_hit", 0.88)
-def _(rng):
-    return mix((iron.strike(2.3, 0.7, 0.55, 0.8), 1.0, 0.0), (thump(0.25, 170, 60, 30, 15, 2.4), 0.8, 0.0),
-               (iron.run(0.35, lambda s: 40 * (1 - s) + 6, 1.6, 0.45, 0.1), 0.6, 0.06))
-
-
-@sound("chain_miss", 0.75)
-def _(rng):
-    return mix((stone(rng, 1.0, 5, 0.2), 0.8, 0.0), (thump(0.25, 150, 56, 28, 15), 0.7, 0.0),
-               (iron.run(0.5, lambda s: 44 * (1 - s) ** 1.4 + 4, 1.6, 0.4, 0.1), 0.8, 0.02))
+    # Four fingers, one a hair after the other, and what they tear open.
+    fingers = [(sweep(rng, 0.2, 700 + 190 * i, 3200 + 260 * i, 0.35), 0.5, 0.018 * i) for i in range(4)]
+    return mix(*fingers, (tear(rng, 0.45) * decay(0.45, 6, 0.004), 0.8, 0.05), (thump(0.25, 170, 60, 26, 14), 0.7, 0.05))
 
 
 @sound("plant_windup", 0.8)

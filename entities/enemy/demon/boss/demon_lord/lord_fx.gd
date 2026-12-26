@@ -27,6 +27,9 @@ const SWEEP_HEIGHT := 1.8
 ## Metres from its feet to each fist as they come down, to the side and ahead.
 const FIST_SIDE := 1.1
 const FIST_AHEAD := 2.6
+## The palm of its bare claw, and the points of the fingers, in the space of that hand.
+const CLAW_PALM := Vector3(0.02, -0.4, -0.3)
+const CLAW_TIPS := Vector3(0.0, -1.6, 0.0)
 ## The middle of the head of its hammer, in the space of that, and metres before its feet it strikes the ground.
 const HAMMER_HEAD := Vector3(0.0, -0.1, 2.75)
 const HAMMER_AHEAD := 4.6
@@ -76,9 +79,6 @@ func windup(m: DemonBossMove, _area: DemonArea) -> void:
 		&"pounce":
 			fists(m, WINGS)
 			lord.sound(&"fists_windup", lord.feet(), 0.85 / m.windup)
-		&"lord_chain":
-			_coil(m.windup)
-			lord.sound(&"chain_windup", lord.feet(), 1.0 / m.windup)
 		&"lord_charge":
 			sword_fire(m.windup, 1.2, true)
 			AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 1.4 - lord._facing() * 1.8, 2.8, m.windup, 16, look())
@@ -110,6 +110,15 @@ func hand_fire(part_name: String, fist: Vector3, seconds: float, strength: float
 	fire.charge(maxf(seconds - LEAD, 0.05), strength)
 
 
+## Its claw burns, from the palm out to the points of its fingers.
+func claw_fire(seconds: float, strength: float, colours: DemonFxLook) -> void:
+	var fire := _fire_of("HandL", Vector3(0.0, -0.1, 0.0), CLAW_TIPS, true)
+	if fire != null:
+		fire.wear(colours)
+		fire.charge(maxf(seconds - LEAD, 0.05), strength)
+	lord.charge_on("HandL", seconds, 0.8, CLAW_PALM)
+
+
 ## Both fists alight, and a small sign on the ground where each will come down.
 func fists(m: DemonBossMove, colours: DemonFxLook) -> void:
 	hand_fire("ForeL", FIST_L, m.windup, 1.1, colours)
@@ -122,22 +131,6 @@ func fists(m: DemonBossMove, colours: DemonFxLook) -> void:
 		seal.position.y = 0.1
 		seal.open(look(), 2.6, m.windup)
 		lord.keep(seal)
-
-
-## Rings of embers wound round the wrist that will throw.
-func _coil(seconds: float) -> void:
-	hand_fire("ForeL", FIST_L, seconds, 0.9, look())
-	lord.charge_on("ForeL", seconds, 1.6, FIST_L)
-	var hand := part("ForeL")
-	if hand == null:
-		return
-	for i in 2:
-		var ring := LordSeal.new()
-		hand.add_child(ring)
-		ring.open(look(), (1.7 - 0.5 * i) / hand.global_basis.get_scale().x, seconds)
-		ring.turn_speed = 7.0 - 3.0 * i
-		ring.position = FIST_L * (0.95 - 0.3 * i)
-		lord.keep(ring)
 
 
 func _light_wings(seconds: float) -> void:
@@ -302,26 +295,6 @@ func _creep(area: DemonArea) -> void:
 		ways.append(out)
 	AbyssSparks.throw_from(level(), AbyssSparks.Kind.SMOKE, points, ways, 14, look(), 4.0, 10.0)
 	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.03, area.reach, look(), 0.3, 0.6)
-
-
-## The chain has the commander: drawn tight, light running back along it to the hand.
-func chain_catches(caught: Node3D) -> void:
-	var taut := DemonBeam.link(level(), caught, lord, look(), DemonBoss.PULL_TIME, 0.34)
-	taut.wind(preload("res://art/materials/abyss_soft_stream.tres"), look())
-	taut.set_lifts(Vector3.UP, Vector3.UP * 2.4)
-	taut.flow_speed = 14.0
-	lord.keep(taut)
-	var at := caught.global_position + Vector3.UP
-	lord.ripple(at, 2.8, look())
-	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, at, lord.feet() - at, 18, look(), 13.0, 40.0)
-	lord.sound(&"chain_hit", at)
-
-
-func chain_misses(at: Vector3) -> void:
-	AbyssRupture.burst(level(), at, 1.3, 5, look(), 0.6).with_stones(4, 6).smoulder(0.8)
-	AbyssShock.roll(level(), at * Vector3(1.0, 0.0, 1.0) + Vector3.UP * 0.05, 1.8, look(), 0.45, 0.3)
-	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at, Vector3.UP, 7, look(), 2.5, 50.0, 0.4)
-	lord.sound(&"chain_miss", at)
 #endregion
 
 
@@ -466,6 +439,47 @@ func pit_bursts(area: DemonArea) -> void:
 			.with_embers(22, 8).smoulder(1.6)
 	AbyssFire.rise(level(), at, 6.5, 1.8, WINGS, 0.8)
 	lord.sound(&"pit_burst", at)
+
+
+## It sinks into its own shadow, or is out of it again.
+func into_shadow() -> void:
+	var at := lord.feet()
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 1.6, Vector3.UP, 14, WINGS, 3.5, 85.0, 1.4)
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, 3.6, WINGS, 0.5, 0.3)
+
+
+func out_of_shadow() -> void:
+	var at := lord.feet()
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, 4.2, WINGS, 0.9, 0.3)
+	AbyssFire.rise(level(), at, 4.6, 1.5, WINGS, 0.45)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.6, Vector3.UP, 12, WINGS, 7.0, 45.0, 1.2)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, at + Vector3.UP * 0.4, Vector3.UP, 18, WINGS, 11.0, 50.0, 0.8)
+	lord.sound(&"claw_rise", at)
+
+
+## Four fingers tear the air and the ground side by side. is_back: the same from its other side.
+func claw_rakes(area: DemonArea, is_back: bool) -> void:
+	var round_deg := area.arc_deg * (1.0 if is_back else -1.0)
+	for i in 3:
+		AbyssBlade.sweep(level(), area.origin + Vector3.UP * (1.1 + 0.55 * i), area.way, area.reach * (0.94 - 0.1 * i), round_deg, WINGS, 0.8, 0.7,
+				8.0, 0.13).linger(0.22)
+	for i in 4:
+		AbyssScar.arc(level(), area.origin, area.way, area.reach * (0.5 + 0.14 * i), area.arc_deg * (0.92 - 0.06 * i), WINGS, 0.45, 0.14).smoulder(0.8)
+	var ahead := area.origin + area.way * area.reach * 0.6 + Vector3.UP
+	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, ahead, area.way.cross(Vector3.UP) * (-1.0 if is_back else 1.0), 22, WINGS, 12.0, 40.0, 1.2)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.CHIP, ahead - Vector3.UP * 0.7, area.way, 10, look(), 9.0, 60.0, 1.0)
+	lord.sound(&"claw_rake", ahead)
+
+
+## Its palm comes down flat, and the ground bursts between its fingers.
+func claw_falls(area: DemonArea) -> void:
+	var at := area.origin
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, WINGS, 1.2, 0.35)
+	AbyssRupture.burst(level(), at, area.reach * 0.95, 5, WINGS, 1.3).with_stones(12, 18).with_crystals(12, Vector3.ZERO, 2.0).crystals_of(SPIKES) \
+			.with_embers(16, 9.0).smoulder(1.4)
+	AbyssFire.rise(level(), at, 4.2, 1.4, WINGS, 0.5)
+	AbyssFlash.light(level(), at + Vector3.UP * 1.5, WINGS, 12.0, 6.0, 0.35)
+	lord.sound(&"pounce_impact", at, 1.12)
 
 
 ## Cracks run out from it, crystal in each.

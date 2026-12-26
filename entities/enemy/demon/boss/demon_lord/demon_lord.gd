@@ -10,7 +10,6 @@ extends DemonBoss
 const PILLAR_GROUP := StonePillars.GROUP
 const PillarFall := preload("res://levels/dark_point/pillar_fall.gd")
 const LordDeath := preload("res://entities/enemy/demon/boss/demon_lord/lord_death.gd")
-const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
 ## After these the commander gets a rest from what cannot be survived many times.
 const GREAT: Array[StringName] = [&"eclipse", &"abyss_eye", &"black_apocalypse", &"pounce"]
@@ -18,8 +17,6 @@ const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parr
 ## How thick the look of the eye is, and the seconds before it opens it has found whom it looks at.
 const GAZE_WIDTH := 0.3
 const LOCK_LEAD := 0.8
-## Seconds after the chain has caught somebody until it hauls it in.
-const HAUL_AFTER := 0.16
 
 var armour := LordArmour.new(self)
 var eclipse := LordEclipse.new(self)
@@ -127,35 +124,6 @@ func perform(m: DemonBossMove, target: Node3D) -> void:
 		super(m, target)
 
 
-## As far as the first rock or pillar.
-func _chain_ground(m: DemonBossMove, target: Node3D) -> DemonArea:
-	var area := ground_of(m, target)
-	area.reach = maxf(clear_way(area.way, m.size), 3.0)
-	return area
-
-
-## The chain flies out and drags in whoever it caught, drawn tight; with nobody caught it bites the ground.
-func _show_chain(area: DemonArea, caught: Node3D) -> void:
-	var links := LINKS.instantiate() as LordLinks
-	lend(links, area.origin)
-	var goal := area.origin + area.way * area.reach + Vector3.UP * 0.3
-	links.colour(look_of_fx()).dragging(look_of_fx())
-	if _model.has_hammer():
-		# The hammer itself goes out on the chain.
-		links.bearing(_model.hammer().duplicate(0) as Node3D)
-		_model.hold_hammer(false)
-		links.tree_exited.connect(_model.hold_hammer.bind(true))
-	links.throw_at(self, Vector3.UP * 2.4 + _facing() * 1.6, goal, caught, PULL_TIME)
-	sound(&"chain_throw", global_position)
-	if caught == null:
-		fx.chain_misses(goal)
-	else:
-		fx.chain_catches(caught)
-		# It hauls the chain in.
-		take_pose(&"haul", HAUL_AFTER)
-		beat(move_time + HAUL_AFTER, show_blow)
-
-
 ## Hits the parts of a strip one after the other over some seconds, each body once, and leaves the strip's pool.
 func run_strip(start: float, seconds: float, m: DemonBossMove, strip: Array[DemonArea]) -> void:
 	var blow: Array[DemonStrike] = []
@@ -208,16 +176,6 @@ func _show_gaze(eye: LordEye, seconds: float) -> void:
 	keep(gaze)
 	_each_tick = func(_delta: float) -> void:
 		gaze.width = 0.0 if eclipse.is_hidden(who) else GAZE_WIDTH
-
-
-## A pull stops short of the lord instead of dragging the commander through it.
-func _afflict(who: Node3D, m: DemonBossMove) -> void:
-	if m.pull <= 0.0:
-		super(who, m)
-		return
-	var way := minf(m.pull, _flat_distance_to(who) - own().pull_room)
-	if way > 0.0:
-		who.call(&"apply_pull", global_position, way * 2.0 / PULL_TIME, PULL_TIME)
 #endregion
 
 
@@ -540,6 +498,17 @@ func roll_index(count: int) -> int:
 func barrier_gap(at: Vector3) -> float:
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
 	return _flat_length(at - fortress.global_position) - _ring_radius(fortress) if fortress != null else INF
+
+
+## Open ground so many metres from somebody, that way or as near to it as there is room; where the lord stands when there is
+## none.
+func spot_near(who: Node3D, way: Vector3, gap: float) -> Vector3:
+	for i in 8:
+		var at := who.global_position * Vector3(1.0, 0.0, 1.0) + way.rotated(Vector3.UP, PI * 0.25 * ceilf(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)) * gap
+		var spot := floor_spot(at)
+		if _flat_length(spot - at) < 0.8:
+			return spot
+	return feet()
 
 
 ## Ends the running move so many seconds from now, whatever was still to come. What it lent goes at once.

@@ -56,22 +56,6 @@ size = 8.0
 slows = true
 strength = 1.3
 
-[sub_resource type="Resource" id="Move_lord_chain"]
-script = ExtResource("2_move")
-id = &"lord_chain"
-last_stage = 1
-min_range = 5.0
-max_range = 16.0
-cooldown = 6.0
-hits_barrier = false
-pose = &"throw"
-ground = 3
-size = 16.0
-width = 1.4
-power = 0.8
-pull = 9.0
-recover = 0.5
-
 [sub_resource type="Resource" id="Move_lord_charge"]
 script = ExtResource("2_move")
 id = &"lord_charge"
@@ -172,10 +156,10 @@ last_stage = 2
 max_range = 17.0
 cooldown = 6.0
 hits_barrier = false
-windup = 2.5
+windup = 2.8
 recover = 0.7
 pose = &"erupt"
-size = 7.0
+size = 9.0
 power = 1.5
 push = 2.0
 strength = 1.5
@@ -193,7 +177,7 @@ windup = 1.15
 recover = 0.6
 hits = 2
 gap = 1.35
-pose = &"plant"
+pose = &"dig"
 ground = 0
 size = 18.0
 width = 2.2
@@ -215,6 +199,26 @@ pose = &"cast_net"
 ground = 0
 size = 18.0
 arc_deg = 120.0
+
+[sub_resource type="Resource" id="Move_shadow_claws"]
+script = ExtResource("2_move")
+id = &"shadow_claws"
+first_stage = 2
+last_stage = 2
+weight = 1.6
+max_range = 26.0
+cooldown = 7.0
+hits_barrier = false
+windup = 0.75
+recover = 0.7
+hits = 3
+gap = 0.25
+pose = &"rake"
+ground = 0
+size = 6.5
+arc_deg = 150.0
+push = 1.0
+strength = 1.1
 
 [sub_resource type="Resource" id="Move_soul_reap"]
 script = ExtResource("2_move")
@@ -325,7 +329,7 @@ strength = 1.6
 [resource]
 script = ExtResource("1_data")
 stages = Array[float]([0.5])
-moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_chain"), SubResource("Move_lord_charge"), SubResource("Move_hammer_quake"), SubResource("Move_twin_blows"), SubResource("Move_eclipse"), SubResource("Move_abyss_eye"), SubResource("Move_abyss_pit"), SubResource("Move_abyss_rifts"), SubResource("Move_execution"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_slashes"), SubResource("Move_abyss_breath"), SubResource("Move_black_apocalypse"), SubResource("Move_soul_reap")])
+moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_charge"), SubResource("Move_hammer_quake"), SubResource("Move_twin_blows"), SubResource("Move_eclipse"), SubResource("Move_abyss_eye"), SubResource("Move_abyss_pit"), SubResource("Move_abyss_rifts"), SubResource("Move_execution"), SubResource("Move_shadow_claws"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_slashes"), SubResource("Move_abyss_breath"), SubResource("Move_black_apocalypse"), SubResource("Move_soul_reap")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("7_look")

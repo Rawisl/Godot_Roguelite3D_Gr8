@@ -9,6 +9,18 @@ extends DemonBossData
 ## Metres the pit draws from, and how fast, against the commander's own run.
 @export var pit_reach: float = 18.0
 @export var pit_pull: float = 3.0
+## Game seconds from the burst of the pit to the ring that runs out from it, metres to the edge of that, and its share of
+## the strength of the burst.
+@export var pit_wave_after: float = 0.9
+@export var pit_wave_reach: float = 15.0
+@export var pit_wave_power: float = 0.7
+## Game seconds it takes to sink into its shadow, the first time and between two blows, and to be with the commander as that.
+@export var sink_time: float = 0.5
+@export var sink_again: float = 0.24
+@export var stalk_time: float = 0.45
+## Metres from the commander it comes up at, and round the last blow of its claw.
+@export var stalk_gap: float = 3.4
+@export var claw_slam: float = 5.5
 
 @export_group("Finishers")
 ## Share of its whole HP the commander loses when it is caught, and the game seconds the lord rests after that.
@@ -43,8 +55,6 @@ extends DemonBossData
 @export var next_blow: float = 0.8
 ## Metres round its feet the sweep passes over.
 @export var sweep_hole: float = 4.0
-## Metres the commander keeps from the lord when the chain has pulled it in.
-@export var pull_room: float = 2.6
 
 @export_group("False death")
 ## Game seconds it lies as if dead, and rests once it has risen.

@@ -9,8 +9,8 @@ const CUES: Dictionary[StringName, Array] = {
 	&"sword_windup": [Kind.WINDUP, -7.0, 0], &"sword_windup_light": [Kind.WINDUP, -8.0, 0],
 	&"cleave_swing": [Kind.PLAIN, -5.0, 0], &"sweep_swing": [Kind.PLAIN, -4.0, 0], &"fist_swing": [Kind.PLAIN, -7.0, 0],
 	&"cleave_impact": [Kind.HEAVY, -2.0, 0], &"sweep_end": [Kind.PLAIN, -6.0, 0], &"fists_windup": [Kind.WINDUP, -8.0, 0],
-	&"fists_impact": [Kind.HEAVY, -2.0, 0], &"chain_windup": [Kind.WINDUP, -8.0, 0], &"chain_throw": [Kind.PLAIN, -5.0, 0],
-	&"chain_hit": [Kind.PLAIN, -4.0, 0], &"chain_miss": [Kind.PLAIN, -6.0, 0], &"plant_windup": [Kind.WINDUP, -6.0, 0],
+	&"fists_impact": [Kind.HEAVY, -2.0, 0], &"claw_rise": [Kind.PLAIN, -5.0, 0], &"claw_rake": [Kind.PLAIN, -3.0, 0],
+	&"plant_windup": [Kind.WINDUP, -6.0, 0],
 	&"plant_impact": [Kind.HEAVY, -1.0, 0], &"throne_fire": [Kind.PLAIN, -11.0, 0], &"gate_cast": [Kind.WINDUP, -8.0, 0],
 	&"gate_open": [Kind.PLAIN, -6.0, 0], &"soul_absorb": [Kind.PLAIN, -7.0, 0], &"wing_windup": [Kind.WINDUP, -7.0, 0],
 	&"wing_beat": [Kind.PLAIN, -5.0, 0], &"wing_dash": [Kind.PLAIN, -5.0, 0], &"wing_close": [Kind.PLAIN, -6.0, 0],
@@ -47,7 +47,8 @@ const IDLES: Array[StringName] = [&"idle_armour", &"idle_rite", &"idle_flesh"]
 ## The sound of a limb on its way, by the pose that is thrown.
 const SWINGS: Dictionary[StringName, StringName] = {&"strike": &"cleave_swing", &"sweep": &"sweep_swing", &"slam": &"fist_swing",
 		&"dive": &"fist_swing", &"sun_in": &"fist_swing", &"doom": &"cleave_swing",
-		&"hammer": &"fist_swing", &"hammer_swing": &"sweep_swing", &"sword_swing": &"sweep_swing", &"both": &"cleave_swing"}
+		&"hammer": &"fist_swing", &"hammer_swing": &"sweep_swing", &"sword_swing": &"sweep_swing", &"both": &"cleave_swing", &"sun_out": &"fist_swing",
+		&"dig": &"fist_swing", &"rend": &"fist_swing", &"claw_slam": &"fist_swing"}
 
 var _lord: DemonLord
 

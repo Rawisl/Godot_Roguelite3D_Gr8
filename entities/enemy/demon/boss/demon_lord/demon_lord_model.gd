@@ -25,6 +25,20 @@ const LordShed := preload("res://entities/enemy/demon/boss/demon_lord/lord_shed.
 ## In its left hand for as long as it is in armour: a plate like the others, so it goes with them.
 const HAMMER := preload("res://contents/assets/characters/demons/bosses/demon_lord_hammer.glb")
 const HAMMER_PART := "PlateHammer"
+## Its left hand in the rite, larger than the fist it has in armour, with fingers that open and shut.
+const CLAW := preload("res://contents/assets/characters/demons/bosses/demon_lord_claw.glb")
+const HAND := "HandL"
+const FINGERS := 4
+## Where its left wrist is, in the space of the forearm, and degrees the hand hangs forward of straight down there.
+const WRIST := Vector3(-0.09, -0.92, 0.26)
+const WRIST_LAP := 0.05
+const HAND_HANGS := -20.0
+## Degrees a finger and its end turn by, wide open and shut in a fist, and how far each is spread to the side, open.
+const FINGER_TURN := Vector2(-12.0, 72.0)
+const TIP_TURN := Vector2(-8.0, 84.0)
+const FINGER_SPREAD: Array[float] = [-11.0, -4.0, 4.0, 13.0]
+## Seconds its claw takes to grow as the armour goes.
+const CLAW_TIME := 0.7
 const FIST_L := Vector3(-0.13, -1.24, 0.31)
 const CORE_LOOK := preload("res://art/materials/abyss_soft_charge.tres")
 const CAPE := preload("res://art/materials/demon_lord_cape.tres")
@@ -131,6 +145,13 @@ var _lean_pace := Vector3.ZERO
 var _thrown: StringName = &""
 var _since_blow := 100.0
 var _was_blow := false
+## Its claw: finger by finger, how far it is shut (0 wide open, 1 a fist), and how much of it has grown.
+var _fingers: Array[Node3D] = []
+var _tips: Array[Node3D] = []
+var _thumb: Node3D
+var _fist: Node3D
+var _grip := 0.4
+var _claw_out := 1.0
 var _act: StringName = &""
 var _act_left := 0.0
 var _wing_out := 1.0
@@ -165,7 +186,8 @@ func _ready() -> void:
 	_give_joints()
 	super()
 	_take_hammer()
-	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape", HAMMER_PART]:
+	_take_claw()
+	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape", HAMMER_PART, HAND]:
 		_add_part(joint)
 	_hips = find_child("Hips") as Node3D
 	_gait.landed.connect(_on_foot_down)
@@ -216,19 +238,37 @@ func _take_hammer() -> void:
 	kit.queue_free()
 
 
+## Cuts the fist off its left arm, so that the claw can take its place.
+func _take_claw() -> void:
+	var fore := find_child("ForeL", true, false) as MeshInstance3D
+	var kit := CLAW.instantiate()
+	var hand := kit.find_child(HAND, true, false) as Node3D
+	if fore != null and hand != null:
+		_fist = LimbJoint.bend(fore, WRIST, WRIST_LAP, "FistL")
+		_give_away(hand)
+		hand.get_parent().remove_child(hand)
+		fore.add_child(hand)
+		hand.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(HAND_HANGS)), WRIST)
+		_thumb = hand.find_child("Thumb", true, false) as Node3D
+		for i in FINGERS:
+			_fingers.append(hand.find_child("Finger%d" % i, true, false) as Node3D)
+			_tips.append(hand.find_child("Tip%d" % i, true, false) as Node3D)
+			(_tips[i] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kit.queue_free()
+
+
+func _give_away(node: Node) -> void:
+	node.owner = null
+	for child in node.get_children():
+		_give_away(child)
+
+
 func hammer() -> MeshInstance3D:
 	return find_child(HAMMER_PART, true, false) as MeshInstance3D
 
 
 func has_hammer() -> bool:
 	return _shown_stage < 2
-
-
-## It has thrown the hammer, or has it back.
-func hold_hammer(is_held: bool) -> void:
-	var it := hammer()
-	if it != null and has_hammer():
-		it.visible = is_held
 
 
 func _add_part(part_name: String) -> void:
@@ -285,6 +325,7 @@ func _process(delta: float) -> void:
 	_carry_body(delta)
 	_stand_on_feet(delta)
 	_lay_over()
+	_work_fingers(delta)
 	_hang_cloth(delta)
 	_tick_core(delta)
 	_work_maws()
@@ -334,6 +375,33 @@ func _work_maws() -> void:
 	for i in _maws.size():
 		if _maws[i] != null:
 			_maws[i].rotation.y = lerp_angle(_maws[i].rotation.y, deg_to_rad(wide) * (1.0 if i == 0 else -1.0) * _wing_out, 0.15)
+
+
+## Its fingers go with the pose: open, shut, or hooked (LordPoses.GRIPS). Between two moves they play one after the other.
+func _work_fingers(delta: float) -> void:
+	if _shown_stage != 2 or _thumb == null:
+		return
+	var stage := _stage_of_motion()
+	var rest := 0.34
+	var wanted := rest
+	var grips: Vector3 = LordPoses.GRIPS.get(_pose_now() if stage == 0 else _thrown, LordPoses.GRIP_PLAIN)
+	if _act != &"":
+		wanted = -0.3 if _act == &"burst" else 0.9
+	elif stage == 0:
+		var wind := _wind_now()
+		wanted = lerpf(lerpf(rest, grips.x, _coiled(wind / LordPoses.FIRST_TILL)), grips.y, smoothstep(LordPoses.FIRST_TILL, 0.92, wind))
+	else:
+		wanted = grips.z if stage == 1 else lerpf(rest, grips.z, _aftermath())
+	_grip = lerpf(_grip, wanted, 1.0 - exp(-delta * (30.0 if stage == 1 else 9.0)))
+	var plays := 0.17 if stage == 2 else 0.05
+	for i in FINGERS:
+		var shut := _grip + plays * sin(_clock * 2.7 - i * 0.8)
+		_fingers[i].rotation_degrees = Vector3(lerpf(FINGER_TURN.x, FINGER_TURN.y, shut), 0.0, FINGER_SPREAD[i] * (1.0 - shut))
+		_tips[i].rotation_degrees = Vector3(lerpf(TIP_TURN.x, TIP_TURN.y, maxf(shut, -0.2)), 0.0, 0.0)
+	_thumb.rotation_degrees = Vector3(lerpf(-10.0, 36.0, _grip), 0.0, lerpf(-18.0, 44.0, _grip))
+	if _claw_out < 1.0:
+		_claw_out = minf(_claw_out + delta / CLAW_TIME, 1.0)
+	_parts[HAND].scale = Vector3.ONE * lerpf(0.35, 1.0, smoothstep(0.0, 1.0, _claw_out))
 
 
 ## The left arm jerks by itself in the last stage.
@@ -736,8 +804,10 @@ func _lay_over() -> void:
 	_over.clear()
 	_over["Body"] = Vector3(2.4 * cos(2.0 * (c - 0.75)), 10.0 * cos(c - 0.4), -3.6 * sin(c - 0.3)) * much
 	_over["Head"] = Vector3(-2.6 * cos(2.0 * (c - 1.05)), -8.0 * cos(c - 0.55), 2.6 * sin(c - 0.6)) * much
-	_over["ArmL"] = Vector3(21.0 * cos(c - 0.5), 0.0, 3.5 * sin(2.0 * c - 1.2)) * much
-	_over["ForeL"] = Vector3(-9.0 + 11.0 * cos(c - 1.15), 0.0, 0.0) * much
+	# In the rite its left hand is held up before it and does not swing.
+	var swings := 0.2 if _shown_stage == 2 else 1.0
+	_over["ArmL"] = Vector3(21.0 * cos(c - 0.5), 0.0, 3.5 * sin(2.0 * c - 1.2)) * much * swings
+	_over["ForeL"] = Vector3(-9.0 + 11.0 * cos(c - 1.15), 0.0, 0.0) * much * swings
 	_over["ArmR"] = Vector3(-11.0 * cos(c - 0.6), 0.0, -3.0 * sin(2.0 * c - 1.2)) * much
 	_over["ForeR"] = Vector3(-4.0 - 6.0 * cos(c - 1.25), 0.0, 0.0) * much
 	_over["Weapon"] = Vector3(4.5 * cos(2.0 * (c - 1.3)) - 4.0 * cos(c - 1.5), 5.0 * sin(c - 1.4), 0.0) * much
@@ -807,7 +877,7 @@ func _at_ease() -> Dictionary:
 			# The hands never rest from the rite.
 			turns["ForeL"] += Vector3(sin(_clock * 2.1) * 9.0, sin(_clock * 1.3) * 8.0, 0.0)
 			turns["ArmL"] += Vector3(sin(_clock * 1.1) * 6.0, 0.0, cos(_clock * 1.4) * 5.0)
-			turns["ForeR"] += Vector3(sin(_clock * 1.7 + 1.0) * 6.0, 0.0, 0.0)
+			turns["HandL"] += Vector3(sin(_clock * 1.6 + 0.7) * 10.0, cos(_clock * 1.2) * 14.0, 0.0)
 		3:
 			var beat := sin(_clock * 2.0) * 5.0
 			turns["WingL"] += Vector3(0.0, beat * 0.8, beat)
@@ -871,9 +941,13 @@ func _work(turns: Dictionary) -> void:
 	if facts.is_empty():
 		return
 	var wind := _wind_now()
-	var beat := sin(TAU * (facts[0] as float) * wind * (0.6 + 0.4 * wind)) * smoothstep(0.0, 0.25, wind)
+	var round_at := TAU * (facts[0] as float) * wind * (0.6 + 0.4 * wind)
+	var much := smoothstep(0.0, 0.25, wind)
 	for part: String in facts[1]:
-		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[1][part] as Vector3) * beat
+		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[1][part] as Vector3) * sin(round_at) * much
+	if facts.size() > 2:
+		for part: String in facts[2]:
+			turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[2][part] as Vector3) * cos(round_at) * much
 
 
 ## Radians it has still to go of the turn all the way round that a sweep takes it through.
@@ -931,6 +1005,11 @@ func _dress(stage: int) -> void:
 	var grows := _shown_stage > 0 and stage >= 3 and _shown_stage < 3
 	if stage > _shown_stage and _shown_stage > 0:
 		throw_open()
+	if _fist != null:
+		if stage == 2 and _shown_stage == 1:
+			_claw_out = 0.0
+		_fist.visible = stage != 2
+		_parts[HAND].visible = stage == 2
 	_shown_stage = stage
 	if _core != null:
 		_core.visible = stage >= 3

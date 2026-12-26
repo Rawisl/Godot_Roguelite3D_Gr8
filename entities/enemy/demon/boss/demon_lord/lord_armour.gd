@@ -10,7 +10,7 @@ enum Flank { FRONT, RIGHT, BACK, LEFT }
 const SIDES := 4
 ## The side each move leaves open. When that plate is gone it is the next one clockwise.
 const OPENS: Dictionary[StringName, Flank] = {
-	&"great_cleave": Flank.BACK, &"wide_sweep": Flank.RIGHT, &"armour_stomp": Flank.FRONT, &"lord_chain": Flank.LEFT, &"lord_charge": Flank.BACK,
+	&"great_cleave": Flank.BACK, &"wide_sweep": Flank.RIGHT, &"armour_stomp": Flank.FRONT, &"lord_charge": Flank.BACK,
 	&"hammer_quake": Flank.LEFT, &"twin_blows": Flank.RIGHT,
 }
 ## Seconds after its sword has gone into a pillar it hangs on to it there.
@@ -176,11 +176,6 @@ func perform(m: DemonBossMove, target: Node3D) -> bool:
 					_spend(m))
 		&"wide_sweep", &"armour_stomp":
 			lord.strike(0.0, m, func() -> DemonArea: return ground_of(m, target), func(_area: DemonArea, _bled: bool) -> void: _spend(m))
-		&"lord_chain":
-			lord.strike(0.0, m, func() -> DemonArea: return lord._chain_ground(m, target), func(area: DemonArea, bled: bool) -> void:
-				lord._show_chain(area, lord.hero() if bled else null)
-				_pull_down(area, m)
-				_spend(m))
 		&"lord_charge":
 			_charge(m, target)
 		&"hammer_quake":
@@ -289,14 +284,6 @@ func _break_pillars(area: DemonArea) -> bool:
 		lord.break_pillar(pillar, area.way)
 	return not struck.is_empty()
 
-
-## A chain that a pillar stopped pulls it over toward the lord.
-func _pull_down(area: DemonArea, m: DemonBossMove) -> void:
-	if area.reach > m.size - 0.5:
-		return
-	var beyond := DemonArea.line(area.origin, area.way, area.reach + lord.ROCK_ROOM + 0.6, area.width)
-	for pillar in StonePillars.struck_by(lord.get_tree(), beyond):
-		lord.break_pillar(pillar, -area.way)
 
 
 ## Shoots forward behind the point of its sword, through the commander and on. The first pillar in its way stops the sword,

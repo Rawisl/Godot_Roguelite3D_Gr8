@@ -2,7 +2,7 @@ extends DemonBossTest
 ## The Demon Lord's second stage, on the real level: when the sun burns and which ground, what a pillar stops, the stones
 ## it raises, the pit and the cracks, who is struck by them, what is left when a move is cut short, and the stage on its own.
 
-const MOVES: Array[StringName] = [&"eclipse", &"abyss_eye", &"abyss_pit", &"abyss_rifts"]
+const MOVES: Array[StringName] = [&"eclipse", &"abyss_eye", &"abyss_pit", &"abyss_rifts", &"shadow_claws"]
 const RUN_SPEED := 6.0
 
 var lord: DemonLord
@@ -15,6 +15,7 @@ func run() -> void:
 	await test_eye()
 	await test_pit()
 	await test_rifts()
+	await test_claws()
 	await test_who_is_struck()
 	await test_cut()
 	await test_alone()
@@ -145,10 +146,19 @@ func test_pit() -> void:
 	lord.start_move_id(&"abyss_pit", commander)
 	var way := (commander.global_position - lord.feet()).normalized()
 	await until(func() -> bool:
-		if lord.move != null and lord.move_time > 0.4 and lord.move_time < 2.5:
+		if lord.move != null and lord.move_time > 0.4 and lord.move_time < 2.8:
 			commander.global_position += way * RUN_SPEED * get_physics_process_delta_time()
-		return lord.move == null, 10.0)
+		return lord.move == null or lord.move_time >= 2.9, 10.0)
 	assert_true(not hurt(), "who runs from its feet gets out (%.1f m)" % flat(commander.global_position, lord.feet()))
+	commander.global_position = lord.feet() + way * 6.0
+	await over()
+	assert_true(not hurt(), "and back on the ground that has burst the ring behind it does not reach")
+	await setup(12.0)
+	lord.start_move_id(&"abyss_pit", commander)
+	await until(func() -> bool:
+		commander.global_position = lord.feet() + way * 12.0
+		return lord.move == null, 10.0)
+	assert_true(hurt(), "who stays outside is caught by the ring")
 
 
 func test_rifts() -> void:
@@ -177,6 +187,35 @@ func test_rifts() -> void:
 	lord.start_move_id(&"abyss_rifts", commander)
 	await until(func() -> bool: return lord.move_time >= 1.25, 5.0)
 	assert_true(not hurt() and not pillar.is_in_group(StonePillars.GROUP), "a pillar stops a crack, and falls")
+
+
+## It comes up by the commander three times, warns each time, and hits who stays and not who is out of reach by then.
+func test_claws() -> void:
+	for stays: bool in [true, false]:
+		await setup(14.0)
+		lord.start_move_id(&"shadow_claws", commander)
+		var seen := {"gone": 0, "marks": 0, "near": 0, "blows": 0, "was_gone": false, "was_marked": false}
+		await until(func() -> bool:
+			var is_marked := not lord._marks.is_empty()
+			if lord._is_gone and not seen.was_gone:
+				seen.gone += 1
+			if is_marked and not seen.was_marked:
+				seen.marks += 1
+				seen.near += int(flat(commander.global_position, lord.feet()) < 4.5 and not hurt() or stays)
+				if not stays:
+					commander.global_position = lord.feet() - lord._facing() * 8.0
+			seen.was_gone = lord._is_gone
+			seen.was_marked = is_marked
+			return lord.move == null, 12.0)
+		assert_true(seen.gone == 3 and seen.marks == 3 and seen.near == 3, "three times out of its shadow, close by, with a warning: %s" % [seen])
+		assert_true(hurt() == stays, "its claw hits who stays" if stays else "and misses who gets out of its reach")
+		assert_true(not lord._is_gone and lord.collision_layer != 0 and left("LordShadow").is_empty(), "then it is all there again")
+	await setup(14.0)
+	lord.start_move_id(&"shadow_claws", commander)
+	await until(func() -> bool: return lord._is_gone, 3.0)
+	lord.stop_attack_sequence()
+	await frames(3)
+	assert_true(not lord._is_gone and lord.collision_layer != 0 and lord.placed().is_empty(), "cut short in its shadow it stands there again")
 
 
 ## Nothing of the rite is meant for the barrier.
