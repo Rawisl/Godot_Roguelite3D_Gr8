@@ -259,9 +259,9 @@ func is_down() -> bool:
 	return _is_down
 
 
-## The blow that empties it before its last stage is no kill.
+## The blow that empties it before its last stage is no kill. One that fights for the commander has only the one life.
 func _will_revive() -> bool:
-	return stage < 3 or super()
+	return (stage < 3 and not is_ally) or super()
 
 
 func can_be_targeted() -> bool:
@@ -275,7 +275,7 @@ func is_hidden_from_towers() -> bool:
 func _on_died() -> void:
 	if is_dead:
 		return
-	if stage < 3:
+	if stage < 3 and not is_ally:
 		_fall_down()
 		return
 	super()
@@ -300,7 +300,7 @@ func _fall_down() -> void:
 	_model.fall()
 	_false_death = LordDeath.new()
 	_false_death.start(self, true)
-	EventBus.boss_hp_changed.emit(0, 0, _get_phase_name())
+	_tell_hp(0, 0, _get_phase_name())
 
 
 ## What it has put down and what burns goes with it.
@@ -366,8 +366,8 @@ func _rise() -> void:
 	_model.rise()
 	_enter_stage(3)
 	_rest = own().risen_rest
-	EventBus.boss_phase_changed.emit(_get_phase_name())
-	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+	_tell_phase(_get_phase_name())
+	_tell_hp(0, current_core_hp, _get_phase_name())
 
 
 ## Straight to a stage, for the lab and the tests.
@@ -580,6 +580,9 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 
 
 func _play_death_anim() -> void:
+	if is_ally:
+		super()
+		return
 	voice.fall(get_parent())
 	if _model == null or not is_inside_tree():
 		super()

@@ -9,7 +9,6 @@ extends Node
 const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
 const RUN_SCENE := "res://main.tscn"
 const ENCYCLOPEDIA := "res://ui/screens/encyclopedia.tscn"
-const SWAP_CELL := preload("res://ui/hud/parts/weapon_swap_cell.tscn")
 
 
 ## A run UI part that counts the warm-up calls it gets.
@@ -28,8 +27,8 @@ class WarmPart extends Control:
 ## Materials the effect scripts load instead of building in code, so the warm-up draws them.
 const CODE_BUILT_MATERIALS := [
 	"bomb_glow", "boss_core_sphere", "boss_armor_plate",
-	"boss_steam_puff", "energy_orb_spark", "skill_fx_particle", "weapon_blade_particle",
-	"weapon_chain_orb", "weapon_chain_line", "weapon_frost_tint", "weapon_particle_alpha",
+	"boss_steam_puff", "energy_orb_spark", "skill_fx_particle",
+	"weapon_frost_tint", "weapon_heat_tint", "weapon_particle_alpha",
 	"weapon_particle_add", "projectile_fallback", "range_ring", "range_ring_ghost",
 ]
 ## Code-built materials of units that only show from wave 6 on: LateWarmup draws them instead.
@@ -47,13 +46,11 @@ func _ready() -> void:
 	await test_waits_for_background_compiles()
 	await test_gives_up_on_stuck_compiles()
 	test_web_list_builds_the_guide_book()
-	test_rampage_blade_samples()
-	test_scene_copy_samples_collected()
+	test_sword_effects_collected()
 	test_boss_samples_collected()
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
-	await test_weapon_card_shown_then_hidden()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
@@ -314,47 +311,17 @@ func test_web_list_builds_the_guide_book() -> void:
 	_check(ENCYCLOPEDIA in WEB_LIST.ui_scenes, "web_list_builds_the_guide_book: the encyclopedia is in the UI scenes")
 
 
-func test_rampage_blade_samples() -> void:
-	var rampage := (load("res://contents/assets/weapons/weapon_rampage.tscn") as PackedScene).instantiate()
-	var samples: Array[Node] = rampage.get_warmup_nodes()
-	var glowing := false
-	var mark := false
-	var particles := false
-	for sample in samples:
-		particles = particles or sample is GPUParticles3D or sample is CPUParticles3D
-		mark = mark or (sample is Label3D and (sample as Label3D).no_depth_test and not (sample as Label3D).text.is_empty())
-		if sample is MeshInstance3D:
-			var mesh := sample as MeshInstance3D
-			for i in mesh.mesh.get_surface_count():
-				# The blade glows through the toon family's glow uniform: the same shader as the rest.
-				var mat := mesh.get_surface_override_material(i) as ShaderMaterial
-				glowing = glowing or (mat != null and String(mat.resource_name).ends_with("_blade") and mat.get_shader_parameter(&"glow") != null)
-		sample.free()
-	_check(particles and glowing and mark, "rampage_blade_samples: particles, the glowing blade and the band mark")
-	rampage.free()
-	var frost := (load("res://contents/assets/weapons/weapon_frost.tscn") as PackedScene).instantiate()
-	samples = frost.get_warmup_nodes()
-	_check(samples.size() == 1 and (samples[0] is GPUParticles3D or samples[0] is CPUParticles3D),
-			"rampage_blade_samples: other weapons hand over their particles only")
-	for sample in samples:
-		sample.free()
-	frost.free()
-
-
-func test_scene_copy_samples_collected() -> void:
-	var list := ShaderWarmupList.new()
-	list.scenes = PackedStringArray(["res://contents/assets/weapons/weapon_rampage.tscn"])
-	var found := ShaderWarmup.collect(list)
-	var glowing := false
-	for entry in found["meshes"]:
-		for mat in entry[1]:
-			glowing = glowing or (mat is ShaderMaterial and String((mat as ShaderMaterial).resource_name).ends_with("_blade")
-					and (mat as ShaderMaterial).get_shader_parameter(&"glow") != null)
-	_check(glowing, "scene_copy_samples_collected: the glowing blade is drawn before Rampage is held")
-	# CPU particles draw through a multimesh: they come as an instanced mesh, GPU ones as particles.
-	var instanced: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[2] != null)
-	_check(found["particles"].size() > 0 or instanced, "scene_copy_samples_collected: with its blade particles")
-	_check(found["sprites"].any(func(n: Node) -> bool: return n is Label3D), "scene_copy_samples_collected: and its band mark")
+## What a sword shows waits for the first run's fade with the other weapons, and nothing of it is left out: it would
+## be compiled in the middle of a fight.
+func test_sword_effects_collected() -> void:
+	var found := ShaderWarmup.collect(WEB_LIST.card_list())
+	var drawn := {}
+	for mat in found["materials"]:
+		if mat is ShaderMaterial:
+			drawn[(mat as ShaderMaterial).shader.resource_path.get_file()] = true
+	for file: String in ["fire_sword_slash", "frost_sword_slash", "thunder_sword_slash", "twin_tornado_funnel",
+			"twin_tornado_ground", "rampage_sword_slash", "rampage_sword_ground", "enemy_ally"]:
+		_check(drawn.has(file + ".gdshader"), "sword_effects_collected: %s is drawn before the sword is held" % file)
 	_free_found(found)
 
 
@@ -453,24 +420,6 @@ func test_ui_parts_in_the_run_only() -> void:
 	_check(inside.warmed == 1, "ui_parts_in_the_run_only: without a run tree no part is asked")
 	outside.queue_free()
 	stage.queue_free()
-
-
-func test_weapon_card_shown_then_hidden() -> void:
-	var cell := SWAP_CELL.instantiate() as WeaponSwapCell
-	add_child(cell)
-	_check(cell.is_in_group(ShaderWarmup.UI_GROUP), "weapon_card_shown_then_hidden: the weapon cell joins the warm-up group")
-	cell.warm_up()
-	var card: Control = cell.get_node("%Card")
-	_check(card.visible and cell.get_node("%CardFace").visible and cell.get_node("%CardBack").visible,
-			"weapon_card_shown_then_hidden: the card shows both sides")
-	_check(not (cell.get_node("%CardName") as Label).text.is_empty(), "weapon_card_shown_then_hidden: with a dropped weapon's name")
-	_check((cell.get_node("%CardLayer") as CanvasLayer).layer < ScreenManager.layer, "weapon_card_shown_then_hidden: under the screen fade")
-	cell.end_warm_up()
-	_check(not cell.is_card_shown(), "weapon_card_shown_then_hidden: end_warm_up hides it again")
-	_check((cell.get_node("%CardLayer") as CanvasLayer).visible == cell.is_visible_in_tree(),
-			"weapon_card_shown_then_hidden: the card layer follows the cell again")
-	cell.queue_free()
-	await get_tree().process_frame
 
 
 func _preload_list() -> ShaderWarmupList:
@@ -604,6 +553,12 @@ func test_boot_hook() -> void:
 	await ScreenManager._warm_shaders(RUN_SCENE)
 	_check(lists.size() == 2 and lists[1] == ScreenManager.shader_warmup_list,
 			"boot_hook: a shadow row changed since boot draws the whole list again")
+	ScreenManager._shaders_warmed = false
+	ScreenManager._boot_warmed_shadow = shadow
+	ScreenManager._boot_warmed_scaled = not ScreenManager._is_scaled()
+	await ScreenManager._warm_shaders(RUN_SCENE)
+	_check(lists.size() == 3 and lists[2] == ScreenManager.shader_warmup_list,
+			"boot_hook: so does a 3D resolution that left 100% since")
 	stage.child_entered_tree.disconnect(record)
 	ScreenManager.warm_shaders_on_first_run = false
 	ScreenManager._boot_warmed_shadow = -1
@@ -647,14 +602,13 @@ func test_hook_runs_once_for_the_run() -> void:
 	stage.queue_free()
 
 
-## Deferred files leave the boot list and come back as small parts, each with its boss intro.
+## Deferred files leave the boot list and come back as small parts.
 func test_deferred_parts() -> void:
 	var list := ShaderWarmupList.new()
 	list.scene_folders = PackedStringArray(["res://entities/enemy"])
 	list.shader_folders = PackedStringArray(["res://art/materials"])
 	list.deferred_paths = PackedStringArray(["res://entities/enemy/undead.tscn", "res://art/materials/undead_",
 			"res://entities/enemy/captain.tscn", "res://art/materials/necro_"])
-	list.intro_waves = PackedInt32Array([5, 5, 10])
 	var found := ShaderWarmup.collect(list)
 	var paths := {}
 	for material in found["materials"]:
@@ -664,28 +618,14 @@ func test_deferred_parts() -> void:
 	_check(paths.has("res://art/materials/bomb_glow.tres"), "deferred_parts: the rest of the folder stays")
 	for node in found["sprites"] + found["particles"]:
 		node.free()
-	_check(list.intro_wave_list() == [5, 10], "deferred_parts: a path with no wave goes with the first intro")
-	var first: Array = []
-	for part in list.deferred_parts(5):
-		first.append_array(Array(part.scenes) + Array(part.shader_files))
-	_check(first.has("res://entities/enemy/undead.tscn") and first.has("res://art/materials/undead_ring.tres")
-			and first.has("res://art/materials/necro_star.tres") and not first.has("res://entities/enemy/captain.tscn"),
-			"deferred_parts: the first intro takes its own paths")
-	var second: Array = []
-	for part in list.deferred_parts(10):
-		second.append_array(Array(part.scenes) + Array(part.shader_files))
-	_check(second == ["res://entities/enemy/captain.tscn"], "deferred_parts: a later intro takes only its own")
 	var small := true
 	var all: Array = []
-	for part in list.deferred_parts(-1, 3):
+	for part in list.deferred_parts(3):
 		small = small and part.scenes.size() + part.shader_files.size() <= 3 and (part.scenes.is_empty() or part.shader_files.is_empty())
 		all.append_array(Array(part.scenes) + Array(part.shader_files))
 	_check(small, "deferred_parts: each part is one scene or up to three shader files")
 	_check(all[0] == "res://entities/enemy/undead.tscn" and all.has("res://entities/enemy/captain.tscn"),
-			"deferred_parts: -1 gives every part in the list's order")
-	var web_waves := WEB_LIST.intro_wave_list()
-	_check(WEB_LIST.intro_waves.size() == WEB_LIST.deferred_paths.size() and web_waves.all(func(w: int) -> bool: return w % 5 == 0),
-			"deferred_parts: every web path names a boss wave")
+			"deferred_parts: every part comes in the list's order")
 
 
 ## The Web boot list leaves the menu paths out and menu_list() holds just them, less deferred ones.
@@ -705,7 +645,7 @@ func test_menu_list() -> void:
 	_check(menu.shader_files.has("res://art/materials/weapon_particle_add.tres")
 			and not menu.shader_files.has("res://art/materials/undead_bone.tres")
 			and not menu.shader_files.has("res://art/materials/bomb_glow.tres"),
-			"menu_list: only the menu paths, the deferred ones left to the boss intros")
+			"menu_list: only the menu paths, the deferred ones left to the first run")
 	list.card_paths = PackedStringArray(["res://art/materials/weapon_particle"])
 	var card := list.card_list()
 	_check(card.shader_files.has("res://art/materials/weapon_particle_add.tres")
@@ -851,73 +791,44 @@ func test_damage_numbers_warm_up() -> void:
 	layer.queue_free()
 
 
-## LateWarmup draws nothing outside boss intros, each intro's parts while it holds, a skipped
-## intro's parts at the next one, and everything passed at once for a run opened later.
+## LateWarmup draws every deferred file once, as the first run opens, so no boss intro stops for it.
 func test_late_warmup() -> void:
 	var list := ShaderWarmupList.new()
 	list.shader_folders = PackedStringArray(["res://art/materials"])
 	list.deferred_paths = PackedStringArray(["res://art/materials/undead_", "res://art/materials/necro_", "res://art/materials/knight_glow"])
-	list.intro_waves = PackedInt32Array([5, 10, 15])
 	var late := LateWarmup.new()
 	late.list = list
 	late.view_parent = self
+	late.waves_cleared_override = 0
 	add_child(late)
 	var drawn: Array = []
 	var views := [0]
 	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
 	late.view_opened.connect(func() -> void: views[0] += 1)
-	late.waves_cleared_override = 5
-	EventBus.state_changed.emit(&"PREP", &"BOSS_COMBAT")
-	for i in 10:
-		await get_tree().process_frame
-	_check(drawn.is_empty(), "late_warmup: nothing in the PREP after a boss")
-	late.waves_cleared_override = 4
-	# No intro running: the fight is in view, so nothing is drawn and the wave waits.
-	EventBus.boss_intro_started.emit(&"bulwark", 5)
-	await get_tree().create_timer(1.5, true, false, true).timeout
-	_check(drawn.is_empty() and not TimeManager.has_pause_reason(TimeManager.REASON_WARMUP),
-			"late_warmup: nothing is drawn once the intro is over")
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 5)
-	var deadline := Time.get_ticks_msec() + 5000
-	var held := false
-	while drawn.size() < 2 and Time.get_ticks_msec() < deadline:
-		held = held or TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
-		await get_tree().process_frame
-	_check(drawn.has("res://art/materials/undead_bone.tres") and not drawn.has("res://art/materials/necro_star.tres"),
-			"late_warmup: a boss intro draws its own parts")
-	_check(held, "late_warmup: the intro is held while its parts draw")
-	await _end_intro()
-	late.waves_cleared_override = 14
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 15)
-	deadline = Time.get_ticks_msec() + 10000
-	while not drawn.has("res://art/materials/knight_glow.tres") and Time.get_ticks_msec() < deadline:
-		await get_tree().process_frame
-	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.has("res://art/materials/knight_glow.tres"),
-			"late_warmup: a later intro catches up one that was skipped")
-	await _end_intro()
-	var count := drawn.size()
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 15)
-	await get_tree().create_timer(1.5, true, false, true).timeout
-	_check(drawn.size() == count, "late_warmup: each file is drawn once")
-	await _end_intro()
+	_check(not await _intro_was_held(&"bulwark", 5) and drawn.is_empty(), "late_warmup: a boss intro draws nothing and is not held")
+	await late.on_map_opened()
+	_check(drawn.has("res://art/materials/undead_bone.tres") and drawn.has("res://art/materials/necro_wave.tres")
+			and drawn.has("res://art/materials/knight_glow.tres"), "late_warmup: a run opens with every deferred file drawn")
 	_check(views[0] > 1 and late.get_child_count() == 0 and get_tree().root.find_children("LateWarmupView", "", true, false).is_empty(),
 			"late_warmup: each part has its hidden view, gone once drawn")
+	var count := drawn.size()
+	await late.on_map_opened()
+	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
-	var reopened := LateWarmup.new()
-	reopened.list = list
-	reopened.view_parent = self
-	reopened.waves_cleared_override = 12
-	add_child(reopened)
-	var caught: Array = []
-	reopened.part_drawn.connect(func(part: ShaderWarmupList) -> void: caught.append_array(part.shader_files))
-	await reopened.on_run_opened()
-	_check(caught.has("res://art/materials/undead_bone.tres") and caught.has("res://art/materials/necro_wave.tres")
-			and not caught.has("res://art/materials/knight_glow.tres"), "late_warmup: a recovered run draws the intros it passed")
-	reopened.queue_free()
+	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
+
+
+## Runs one boss intro; whether a warm-up held it.
+func _intro_was_held(boss_id: StringName, wave: int) -> bool:
+	var held := [false]
+	var watch := func() -> void: held[0] = held[0] or TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
+	get_tree().process_frame.connect(watch)
+	TimeManager.begin_boss_intro()
+	EventBus.boss_intro_started.emit(boss_id, wave)
+	await _end_intro()
+	get_tree().process_frame.disconnect(watch)
+	return held[0]
 
 
 ## A map's own files: the longest beginning decides between its opening and a boss, and two bosses may share a file.
@@ -1003,9 +914,7 @@ func test_bosses_drawn_ahead() -> void:
 	await _end_intro()
 	_check(drawn.has("res://art/materials/necro_wave.tres") and not drawn.has("res://art/materials/knight_glow.tres"),
 			"bosses_ahead: an intro draws the next boss")
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"third", 15)
-	await _end_intro()
+	_check(await _intro_was_held(&"third", 15), "bosses_ahead: an intro is held while a boss is drawn")
 	_check(drawn.has("res://art/materials/knight_glow.tres"), "bosses_ahead: an intro draws its own boss when nothing drew it ahead")
 	_check(drawn.count("res://art/materials/necro_star.tres") == 1, "bosses_ahead: a file two bosses share is drawn once")
 	var count := drawn.size()
@@ -1014,9 +923,30 @@ func test_bosses_drawn_ahead() -> void:
 	late.queue_free()
 
 
+## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
+func test_late_warmup_retry(list: ShaderWarmupList) -> void:
+	var stuck := StuckLateWarmup.new()
+	stuck.list = list
+	stuck.view_parent = self
+	stuck.waves_cleared_override = 0
+	stuck.part_timeout = 0.05
+	add_child(stuck)
+	var views := [0]
+	stuck.view_opened.connect(func() -> void: views[0] += 1)
+	await stuck.on_map_opened()
+	var first: int = views[0]
+	await stuck.on_map_opened()
+	_check(first > 0 and views[0] == 2 * first, "late_warmup: parts given up are drawn again by the next run")
+	stuck.queue_free()
+
+
 ## A part whose warm-up never finishes is given up after part_timeout: the hold is let go and
 ## the boss intro ends.
 func test_late_warmup_stuck_part(list: ShaderWarmupList) -> void:
+	var run := RunWarmup.new()
+	run.mode = GameModeData.of_run(get_tree()).id
+	run.bosses = {&"bulwark": PackedStringArray(["res://art/materials/knight_glow"])}
+	list.run_warmups = [run]
 	var stuck := StuckLateWarmup.new()
 	stuck.list = list
 	stuck.view_parent = self

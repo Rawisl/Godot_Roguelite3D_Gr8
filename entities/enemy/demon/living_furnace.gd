@@ -44,6 +44,8 @@ func weigh_down() -> void:
 
 ## The same from another place: its core on the ground.
 func breathe_at(place: Vector3, reach: float) -> void:
+	if is_ally:
+		return
 	var breath := DemonArea.circle(place, reach)
 	for node in get_tree().get_nodes_in_group(&"commander"):
 		var hero := node as Node3D

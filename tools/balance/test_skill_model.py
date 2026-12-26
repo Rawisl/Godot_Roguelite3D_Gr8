@@ -45,7 +45,7 @@ class SkillModelTests(unittest.TestCase):
         for skill, values in self.skills.items():
             for high in skill_model.tiers_of(skill):
                 rank = skill_model.rank_of(skill, self.tiers, high)
-                want = self.targets["dps"][rank] * skill_model.TARGET_SHARE.get(skill, 1.0)
+                want = self.targets["dps"][rank] * skill_model.target_share(skill, rank)
                 got = skill_model.dps(skill, values, 1, high, self.tiers, self.cooldowns)
                 self.assertAlmostEqual(got, want, delta=want * self.targets["tolerance"], msg=f"{skill} {high}")
 
@@ -68,17 +68,28 @@ class SkillModelTests(unittest.TestCase):
         values = {"damage": [100.0], "radius": [3.0]}
         rows = skill_model.fit(values, "vortex_pull", {"vortex_pull": 0}, self.targets)
         busy = skill_model.busy_seconds("vortex_pull", False)
-        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * (self.cooldowns[0] + busy)))
-        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy)))
-        self.assertEqual(rows["radius"], [self.targets["radius"][0]])
-        self.assertEqual(rows["radius_high"], [self.targets["radius"][1]])
+        share, scale = skill_model.TARGET_SHARE["vortex_pull"], skill_model.AREA_SCALE["vortex_pull"]["radius"]
+        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * share * (self.cooldowns[0] + busy)))
+        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * share * (self.cooldowns[1] + busy)))
+        self.assertAlmostEqual(rows["radius"][0], self.targets["radius"][0] * scale)
+        self.assertAlmostEqual(rows["radius_high"][0], self.targets["radius"][1] * scale)
 
-    def test_area_shift_moves_the_rank_size(self):
+    def test_a_share_or_scale_may_differ_by_rank(self):
+        c, b, a, s = range(4)
+        self.assertEqual([skill_model.target_share("blade_rain", rank) for rank in (a, s)], [1.0, 0.7])
+        self.assertEqual([skill_model.target_share("gravity_well", rank) for rank in (a, s)], [0.6, 0.6])
+        reach = self.targets["radius"]
+        self.assertAlmostEqual(skill_model.area_target("triple_dash", "radius", b, self.targets), reach[b] * 1.2)
+        self.assertAlmostEqual(skill_model.area_target("triple_dash", "radius", a, self.targets), reach[a])
+
+    def test_area_shift_and_scale_move_the_rank_size(self):
         rank = 1
         self.assertAlmostEqual(skill_model.area_target("firebomb", "radius", rank, self.targets), self.targets["radius"][rank] - 0.6)
-        self.assertAlmostEqual(skill_model.area_target("sword_wave", "width", rank, self.targets), self.targets["width"][rank] + 0.6)
-        self.assertAlmostEqual(skill_model.area_target("sword_wave", "range", rank, self.targets), self.targets["range"][rank])
-        self.assertAlmostEqual(skill_model.area_target("whirlwind", "radius", rank, self.targets), self.targets["radius"][rank])
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "width", rank, self.targets), (self.targets["width"][rank] + 0.6) * 1.35)
+        # The slash flies 2.5 m past its range: the whole way is a fifth longer.
+        self.assertAlmostEqual(skill_model.area_target("sword_wave", "range", rank, self.targets) + 2.5, (self.targets["range"][rank] + 2.5) * 1.2)
+        self.assertAlmostEqual(skill_model.area_target("whirlwind", "radius", rank, self.targets), self.targets["radius"][rank] * 1.3)
+        self.assertAlmostEqual(skill_model.area_target("ground_pound", "radius", rank, self.targets), self.targets["radius"][rank])
 
     def test_single_tier_skills_are_held_at_their_card_rank(self):
         for skill in skill_model.SINGLE_TIER:

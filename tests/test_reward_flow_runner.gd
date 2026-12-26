@@ -295,7 +295,7 @@ func test_tiers_for_every_kind() -> void:
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
 		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
-	env.service.grant(env.service.find_card_data(&"kill_streak"), 1)
+	env.service.grant(env.service.find_card_data(&"kill_streak"), 0)
 	assert_true(env.service.state.get_tier(&"kill_streak", -1) == config.tier_of(&"kill_streak"),
 		"a passive given from the cheat panel takes the tier of its card")
 	var last_tiers: Dictionary = {}
@@ -375,20 +375,6 @@ func test_drawer_follows_the_set() -> void:
 	assert_true(not tray.available and not tray.all_available, "with no gold the first set leaves the tab dark")
 	env.gold.add(5000)
 	await get_tree().process_frame
-	var news: Array[Label] = []
-	for c in tray.get_cards():
-		var tag := c.find_child("NewTag", true, false) as Label
-		if tag != null and tag.visible:
-			news.append(tag)
-	tray._toggle(false)
-	await get_tree().create_timer(0.4, true, false, true).timeout
-	tray._toggle(true)
-	await get_tree().process_frame
-	assert_true(news.all(func(t: Label) -> bool: return is_equal_approx(t.scale.x, 1.0)),
-		"NEW waits while the drawer slides open")
-	await get_tree().create_timer(0.3, true, false, true).timeout
-	assert_true(not news.is_empty() and news.all(func(t: Label) -> bool: return t.scale.x > 1.0),
-		"NEW pops once the drawer is fully open")
 	assert_true(cards[0].visible and cards[2].visible, "the three cards are filled")
 	var saved_offer: Array = tray._offer
 	var saved_gold: int = tray._gold

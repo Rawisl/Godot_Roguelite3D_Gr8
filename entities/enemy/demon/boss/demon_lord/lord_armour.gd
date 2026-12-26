@@ -281,8 +281,10 @@ func _stick(stuck_pose: StringName) -> void:
 	lord.sound(&"sword_stuck", lord.feet() + lord._facing() * 2.0)
 
 
-## The pillars a blow strikes fall along it. True when there was one.
+## The pillars a blow strikes fall along it. True when there was one. On the commander's side it leaves them standing.
 func _break_pillars(area: DemonArea) -> bool:
+	if lord.is_ally:
+		return false
 	var struck := StonePillars.struck_by(lord.get_tree(), area)
 	for pillar in struck:
 		lord.break_pillar(pillar, area.way)

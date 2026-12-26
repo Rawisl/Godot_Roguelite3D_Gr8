@@ -50,6 +50,7 @@ func _ready() -> void:
 	await test_pull_stops_own_steps()
 	await test_triple_dash_shockwave()
 	await test_blade_rain_seeks()
+	await test_blade_rain_aims_itself()
 	test_skill_armor_resist()
 	await test_sword_damage_type()
 	await test_dodge_keeps_effects()
@@ -140,11 +141,11 @@ func test_data_tables() -> void:
 	for id in ["firebomb", "vortex_pull", "gravity_well", "ground_pound"]:
 		var magic: SkillData = load("res://data/skills/%s.tres" % id)
 		assert_true(magic.damage_type == Enums.DamageType.MAGIC, "%s deals Magic damage" % id)
-	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider, Firebomb 0.6 m smaller).
-	assert_true(is_equal_approx(wave.get_tier_value(&"width", 1, false), 3.6) and is_equal_approx(wave.get_tier_value(&"width", 1, true), 5.1),
-			"Sword Wave is 3.6 m wide at C and 5.1 m at B")
-	assert_true(is_equal_approx(wave.get_tier_value(&"range", 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", 1, true), 5.0),
-			"Sword Wave ranges 4 m at C and 5 m at B")
+	# Rank C (low tier) and B (high tier): the area is the rank's (Sword Wave 0.6 m wider and a third as wide again, with a flight a fifth longer, Firebomb 0.6 m smaller).
+	assert_true(is_equal_approx(wave.get_tier_value(&"width", 1, false), 4.86) and is_equal_approx(wave.get_tier_value(&"width", 1, true), 6.885),
+			"Sword Wave is 4.86 m wide at C and 6.885 m at B")
+	assert_true(is_equal_approx(wave.get_tier_value(&"range", 1, false), 5.3) and is_equal_approx(wave.get_tier_value(&"range", 1, true), 6.5),
+			"Sword Wave ranges 5.3 m at C and 6.5 m at B")
 	assert_true(is_equal_approx(bomb.get_tier_value(&"radius", 1, false), 3.4) and is_equal_approx(bomb.get_tier_value(&"radius", 1, true), 4.4),
 			"Firebomb burns 3.4 m at C and 4.4 m at B")
 	assert_true(SkillRunner.SKILLS.all(func(data: SkillData) -> bool: return data.values.values().all(func(row: PackedFloat32Array) -> bool: return row.size() == 1)),
@@ -331,6 +332,9 @@ func test_sword_wave_spawn_zone() -> void:
 	assert_true(inside_zone.health.hp == inside_zone.health.max_hp, "enemy inside the zone is not")
 	var clear := SwordWaveSkill.spawn_zone_distance(commander, Vector3.LEFT, 4.0)
 	assert_true(is_equal_approx(clear, 4.0), "aiming away from the zone leaves the range alone")
+	spawn.set_meta(&"commander_may_enter", true)
+	var through := SwordWaveSkill.spawn_zone_distance(commander, Vector3.RIGHT, 4.0)
+	assert_true(is_equal_approx(through, 4.0), "a zone open to the commander does not stop it")
 	await get_tree().physics_frame
 	for node in [before_edge, inside_zone, spawn, commander]:
 		node.free()
@@ -527,6 +531,9 @@ func test_firebomb_landing() -> void:
 	assert_true(is_equal_approx(pulled.x, 5.0) and is_equal_approx(pulled.z, 1.0), "a point inside the spawn zone moves to its edge")
 	var outside := FirebombSkill.landing_point(commander, Vector3(4, 0, 1))
 	assert_true(outside.is_equal_approx(Vector3(4, 0, 1)), "a point outside the spawn zone stays")
+	spawn.set_meta(&"commander_may_enter", true)
+	var open := FirebombSkill.landing_point(commander, Vector3(7, 0, 1))
+	assert_true(open.is_equal_approx(Vector3(7, 0, 1)), "a point inside a zone open to the commander stays")
 	spawn.free()
 	commander.free()
 	await get_tree().process_frame
@@ -721,6 +728,43 @@ func test_pushes() -> void:
 	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2),
 			"then the high tier Whirlwind is pushed 5.2 m, the radius of its air rush")
 	near.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+## On a phone the swords pick an enemy by themselves, except while a finger on the field steers them.
+func test_blade_rain_aims_itself() -> void:
+	print("\n[GROUP] Blade Rain on a phone goes for an enemy by itself while no finger steers it")
+	var was_phone := PhoneInput.enabled
+	PhoneInput.enabled = true
+	var commander := _new_commander()
+	var near := _new_enemy(GRUNT, Vector3(4.0, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(-8.0, 0, 0))
+	var outside := _new_enemy(GRUNT, Vector3(0, 0, GameConfig.skill_blade_rain_range + 2.0))
+	await get_tree().physics_frame
+	var fx := SkillFxManager.new()
+	add_child(fx)
+	fx._commander = commander
+	commander.tap_point = Vector3.INF
+	assert_true(fx._rain_aim(0.0) == near.global_position, "From the cast on they go for the nearest enemy")
+	near.global_position = Vector3(9.0, 0, 0)
+	assert_true(fx._rain_aim(0.0) == near.global_position, "They keep it while it is in range, a nearer one or not")
+	commander.tap_point = Vector3(0, 0, -5.0)
+	commander.field_held = true
+	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "A finger on the field takes them over")
+	commander.field_held = false
+	assert_true(fx._rain_aim(0.0) == near.global_position, "The moment it lifts they aim by themselves again")
+	near.free()
+	assert_true(fx._rain_aim(0.0) == far.global_position, "With their enemy gone they pick the next one")
+	far.free()
+	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "With none in range they stay where the finger was")
+	commander.tap_point = Vector3.INF
+	assert_true(fx._rain_aim(0.0) == null, "Or round the spot of the cast before any finger")
+	PhoneInput.enabled = false
+	assert_true(fx._rain_aim(0.0) == fx._cursor_on_floor(0.0), "On a PC they follow the cursor as before")
+	PhoneInput.enabled = was_phone
+	fx.free()
+	outside.free()
 	commander.free()
 	await get_tree().process_frame
 
@@ -997,7 +1041,7 @@ func test_dodge_recovery() -> void:
 	commander._update_cooldowns_and_timers(0.1)
 	assert_true(is_equal_approx(commander.get_move_speed(), base_speed), "the speed-up ends when the dodge is ready")
 	commander._play_run()
-	assert_true(is_equal_approx(commander._anim_player.get_playing_speed(), 1.0), "the run clip is back to normal speed")
+	assert_true(is_equal_approx(commander._anim_player.get_playing_speed(), GameConfig.run_anim_mult), "the run clip is back to normal speed")
 	await get_tree().create_timer(0.3).timeout
 	assert_true(float(ShaderParams.get_param(lines, &"intensity")) < 0.05, "the speed lines fade out")
 	var dust := commander.get_node("FootDust") as FootDust

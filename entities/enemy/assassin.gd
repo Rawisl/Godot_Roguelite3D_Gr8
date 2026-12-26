@@ -151,6 +151,7 @@ func _cut(covered: float) -> void:
 	if hero == null or not in_strip(hero.global_position - _origin, _way, covered, sized(numbers.dash_width)):
 		return
 	_struck = true
+	has_struck = true
 	if hurt_commander(hero, roundi(hit_damage() * _damage_mult), data.damage_type, self, data.knockback_force, _way):
 		Fx.star(get_parent(), hero.global_position + Vector3.UP, 1.3, WINE_SPARK, PI * 0.5, CUT_DELAY)
 
@@ -168,3 +169,6 @@ func _dash_end(length: float) -> Vector3:
 			break
 		reached = point
 	return reached
+
+func is_lunging() -> bool:
+	return skill == &"dash_slash" and _step == Step.DASH

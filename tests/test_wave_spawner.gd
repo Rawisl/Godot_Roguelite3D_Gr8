@@ -12,6 +12,8 @@ extends Node
 ## - Queue Throttling: surplus enemies remain in queue when enemies_alive >= max_alive (70)
 ## - Candidate position in spawn_zone, overlap check (1m), 0.2s retry, 3s force spawn
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 var passes: int = 0
 var fails: int = 0
 
@@ -132,10 +134,10 @@ func test_spn08_wave_1_grunts_wave_2_archers() -> void:
 	for u in comp_w1:
 		if u.id != &"grunt":
 			all_grunts_w1 = false
-	assert_true(all_grunts_w1 and comp_w1.size() == 8, "Wave 1 at 1x contains exactly 8 enemies, all Grunts")
+	assert_true(all_grunts_w1 and comp_w1.size() == 9, "Wave 1 at 1x contains exactly 9 enemies, all Grunts")
 	var grown_w1 := wm.generate_wave_composition(1, 42)
-	assert_true(grown_w1.size() == maxi(8, int(round(8.0 * wm.get_count_mult(1)))),
-		"Wave 1 sends enemy_count_mult times its 8 Grunts (%d)" % grown_w1.size())
+	assert_true(grown_w1.size() == maxi(9, int(round(9.0 * wm.get_count_mult(1)))),
+		"Wave 1 sends enemy_count_mult times its 9 Grunts (%d)" % grown_w1.size())
 
 	var comp_w2 := wm.generate_wave_composition(2, 42)
 	var only_grunts_and_archers := true
@@ -184,6 +186,9 @@ func test_brute_cap_floor_w_over_4() -> void:
 
 	var all_within_brute_cap := true
 	for w in [6, 7, 8, 9, 10, 11, 12, 16, 31, 34, 38]:
+		# The escorts of a boss fill up with the types they keep.
+		if wm.is_boss_wave(w):
+			continue
 		var max_allowed: int = int(floor(float(w) / 4.0))
 		for s in [10, 20, 30, 40]:
 			var comp := wm.generate_wave_composition(w, s)
@@ -285,7 +290,7 @@ func test_queue_throttling_max_alive() -> void:
 	wm.current_wave = 1
 	wm.start_combat()
 	var initial_queued := wm.spawn_queue.size()
-	var wave1_units := maxi(8, int(round(8.0 * wm.get_count_mult(1))))
+	var wave1_units := maxi(9, int(round(9.0 * wm.get_count_mult(1))))
 	assert_true(initial_queued == wave1_units, "Combat started with wave 1's %d queued enemies" % wave1_units)
 
 	# Pretend enemies_alive is at max_alive (70)
@@ -377,16 +382,18 @@ func _last_spawn_time(comp: Array[Dictionary]) -> float:
 
 
 func test_scripted_waves_follow_wave_script() -> void:
-	print("\n[GROUP 11] Waves 1-30 follow the WaveScript, whatever the run seed")
+	print("\n[GROUP 11] The map's waves follow the WaveScript, whatever the run seed")
 	var wm := WaveManager.new()
+	wm.fixed_bosses = BossWaves.FIVES
 	add_child(wm)
 	var all_match := true
 	var seed_free := true
 	for w in range(1, GameConfig.victory_wave + 1):
+		# A boss wave keeps four of its units and shares its pay with the boss (test_boss_schedule_runner).
+		if wm.is_boss_wave(w):
+			continue
 		var expected := {}
 		for entry in wm.wave_script.get_wave(w):
-			if entry.enemy_type == wm.get_boss_id(w):
-				continue
 			expected[entry.enemy_type] = int(expected.get(entry.enemy_type, 0)) + int(entry.count)
 		var a := _count_ids(wm.generate_wave_composition(w, 1, 1.0))
 		var b := _count_ids(wm.generate_wave_composition(w, 987654, 1.0))
@@ -395,15 +402,18 @@ func test_scripted_waves_follow_wave_script() -> void:
 			printerr("Wave %d: %s, script says %s" % [w, a, expected])
 		if a != b:
 			seed_free = false
-	assert_true(all_match, "Every scripted wave at 1x spawns exactly the WaveScript units (escorts in, boss out)")
+	assert_true(all_match, "Every scripted wave at 1x spawns exactly the WaveScript units")
 	var grown_ok := true
 	var economy_ok := true
 	for w in range(1, GameConfig.victory_wave + 1):
+		# A boss wave keeps four of its units and shares its pay with the boss (test_boss_schedule_runner).
+		if wm.is_boss_wave(w):
+			continue
 		var mult := wm.get_count_mult(w)
 		var base := _count_ids(wm.generate_wave_composition(w, 1, 1.0))
 		var grown := _count_ids(wm.generate_wave_composition(w, 1))
 		for id in base:
-			var want: int = base[id] if wm.is_boss_wave(w) else maxi(base[id], int(round(float(base[id]) * mult)))
+			var want: int = maxi(base[id], int(round(float(base[id]) * mult)))
 			if int(grown.get(id, 0)) != want:
 				grown_ok = false
 				printerr("Wave %d %s: %d, want %d" % [w, id, grown.get(id, 0), want])
@@ -415,7 +425,7 @@ func test_scripted_waves_follow_wave_script() -> void:
 			if absf(paid[i] * rs[i] - was[i]) > 0.001:
 				economy_ok = false
 				printerr("Wave %d reward %d: %.2f, was %.2f" % [w, i, paid[i] * rs[i], was[i]])
-	assert_true(grown_ok, "Normal waves send enemy_count_mult times their units, boss waves keep theirs")
+	assert_true(grown_ok, "Normal waves send enemy_count_mult times their units")
 	assert_true(economy_ok, "A grown wave pays the same gold, XP, prestige and Mithril chance as at 1x")
 	assert_true(seed_free, "Scripted wave units do not depend on the run seed")
 
@@ -446,13 +456,13 @@ func test_schedule_lasts_spawn_duration() -> void:
 			if last < dur - 0.001:
 				all_long_enough = false
 				printerr("Wave %d seed %d: last spawn at %.2f s < %.2f s" % [w, s, last, dur])
-	# Wave 1 is short (8 Grunts), so it is stretched to exactly its spawn duration.
+	# Wave 1 is short (9 Grunts), so it is stretched to exactly its spawn duration.
 	var w1 := wm.generate_wave_composition(1, 0)
 	stretched_exact = is_equal_approx(_last_spawn_time(w1), wm.get_spawn_duration(1))
 	assert_true(all_long_enough, "Last unit of the normal waves 1-45 spawns at or after spawn_duration")
 	assert_true(stretched_exact, "A short schedule ends exactly at spawn_duration")
 	assert_true(is_equal_approx(wm.get_spawn_duration(1), wm.wave_script.get_spawn_duration(1)), "Scripted spawn_duration comes from the WaveScript")
-	assert_true(is_equal_approx(wm.get_spawn_duration(35), wm.scale_config.get_spawn_duration(35)), "Generated waves use the ScaleConfig spawn_duration")
+	assert_true(is_equal_approx(wm.get_spawn_duration(23), wm.scale_config.get_spawn_duration(23 + wm.scale_config.endless_wave_offset)), "Generated waves use the ScaleConfig spawn_duration")
 
 	# A single group is not stretched: no unit is held back to walk alone at the end.
 	var units: Array[Dictionary] = []
@@ -489,10 +499,10 @@ func test_scripted_wave_scale() -> void:
 	add_child(wm)
 	var m10 := wm.get_wave_mults(10)
 	assert_true(is_equal_approx(m10.x, wm.wave_script.get_hp_mult(10)) and is_equal_approx(m10.y, wm.wave_script.get_dmg_mult(10)) and is_equal_approx(m10.z, wm.wave_script.get_speed_mult(10)), "Boss wave 10 uses WaveScript multipliers")
-	var m31 := wm.get_wave_mults(31)
-	assert_true(is_equal_approx(m31.x, wm.scale_config.get_endless_hp_mult(wm.wave_script.get_hp_mult(30), 1))
-		and is_equal_approx(m31.y, wm.scale_config.get_endless_dmg_mult(wm.wave_script.get_dmg_mult(30), 1)),
-		"Wave 31 climbs from the multipliers of wave 30 by the endless growth")
+	var m31 := wm.get_wave_mults(GameConfig.victory_wave + 1)
+	assert_true(is_equal_approx(m31.x, wm.scale_config.get_endless_hp_mult(wm.wave_script.get_hp_mult(GameConfig.victory_wave), 1))
+		and is_equal_approx(m31.y, wm.scale_config.get_endless_dmg_mult(wm.wave_script.get_dmg_mult(GameConfig.victory_wave), 1)),
+		"The first endless wave climbs from the last scripted one by the endless growth")
 
 	var real_script := wm.wave_script
 	var script := WaveScript.new()
@@ -536,24 +546,19 @@ func test_catalog_has_ten_types() -> void:
 func test_wave_plan_matches_queue() -> void:
 	print("\n[GROUP 16] The PREP preview lists the queued units and the boss")
 	var wm := WaveManager.new()
+	wm.fixed_bosses = BossWaves.FIVES
 	add_child(wm)
 	wm.current_wave = 10
 	wm.start_prep()
 	var plan := wm.get_wave_plan()
-	var expected := {}
-	for entry in wm.wave_script.get_wave(10):
-		expected[entry.enemy_type] = int(expected.get(entry.enemy_type, 0)) + int(entry.count)
-	assert_true(plan == expected, "Wave 10 preview equals the WaveScript (boss included): %s" % plan)
+	var escorts := wm.generate_wave_composition(10, wm.run_seed).size()
+	assert_true(plan.get(wm.get_boss_id(10), 0) == 1 and plan.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) == escorts + 1,
+			"A boss wave's preview has the boss and its escort: %s" % plan)
 	assert_true(plan.size() <= GameConfig.wave_max_enemy_types, "Preview has at most wave_max_enemy_types types")
 	var bosses_match := true
-	for w in range(GameConfig.boss_wave_interval, GameConfig.victory_wave + 1, GameConfig.boss_wave_interval):
-		var row_boss: StringName = &""
-		for entry in wm.wave_script.get_wave(w):
-			if wm.boss_scenes.has(entry.enemy_type):
-				row_boss = entry.enemy_type
-		if row_boss == &"" or wm.get_boss_id(w) != row_boss or wm.get_boss_scene(w) != wm.boss_scenes[row_boss]:
+	for w: int in wm.get_boss_schedule():
+		if BossLooks.body_of(wm.get_boss_entry(w)) != wm.get_boss_id(w) or wm.get_boss_scene(w) != wm.boss_scenes[wm.get_boss_id(w)]:
 			bosses_match = false
-			printerr("Wave %d sends boss '%s', its WaveScript row names '%s'" % [w, wm.get_boss_id(w), row_boss])
 	assert_true(bosses_match, "Every scripted boss wave sends the boss its WaveScript row names, with that boss's scene")
 	wm.queue_free()
 
@@ -577,11 +582,11 @@ func test_endless_tiers() -> void:
 	var a_total := 0
 	var b_total := 0
 	var all_units := 0
-	for w in range(31, 61):
+	for w in range(19, 49):
 		for s in [1, 2, 3, 77, 9001]:
 			var units := wm.generate_wave_composition(w, s)
 			if wm.is_boss_wave(w):
-				boss_ok = boss_ok and units.size() == GameConfig.boss_escort_count
+				boss_ok = boss_ok and units.size() > GameConfig.boss_escort_max_alive and units.size() <= GameConfig.boss_escort_count
 				continue
 			var types := {&"C": {}, &"B": {}, &"A": {}}
 			var counts := {&"C": 0, &"B": 0, &"A": 0}
@@ -605,11 +610,10 @@ func test_endless_tiers() -> void:
 	assert_true(shape_ok, "Every endless wave has exactly one C type, at least two B types and one or two A types")
 	assert_true(share_ok, "At least 70% of every endless wave is tier B or A")
 	assert_true(weak_ok, "Grunts and Suicide Squads stay under 15% of every endless wave")
-	assert_true(boss_ok, "An endless boss wave sends boss_escort_count escorts")
-	var before := _count_tier_units(wm, tiers, 24, 29)
-	assert_true(float(a_total) / 120.0 > before[&"A"] and float(b_total) / 120.0 > before[&"B"],
-		"Endless waves bring more A and B units than waves 24-29 (A %.1f, B %.1f per wave)" % [float(a_total) / 120.0, float(b_total) / 120.0])
-	wm.queue_free()
+	assert_true(boss_ok, "An endless boss wave sends up to boss_escort_count units")
+	var before := _count_tier_units(wm, tiers, 10, 12)
+	assert_true(float(a_total) / 120.0 > before[&"A"] * 1.5, "Endless waves bring more A units than waves 10-12 (%.1f per wave, %.1f there)"
+			% [float(a_total) / 120.0, before[&"A"]])
 
 
 func _count_tier_units(wm: WaveManager, tiers: Dictionary, from_wave: int, to_wave: int) -> Dictionary:
@@ -639,10 +643,10 @@ func test_endless_growth() -> void:
 			ok = false
 		previous = m
 	assert_true(ok, "Health and damage multipliers rise on every endless wave")
-	var m30 := wm.get_wave_mults(30)
-	var m31 := wm.get_wave_mults(31)
-	assert_true(m31.x / m30.x < 1.12 and m31.y / m30.y < 1.12, "Wave 31 does not jump over wave 30")
-	assert_true(wm.get_wave_mults(50).y > m30.y * 1.8, "Damage keeps growing well past wave 30")
+	var m30 := wm.get_wave_mults(GameConfig.victory_wave)
+	var m31 := wm.get_wave_mults(GameConfig.victory_wave + 1)
+	assert_true(m31.x / m30.x < 1.12 and m31.y / m30.y < 1.12, "The first endless wave does not jump over the last scripted one")
+	assert_true(wm.get_wave_mults(38).y > m30.y * 1.8, "Damage keeps growing well past the map")
 	var cfg := wm.scale_config
 	assert_true(cfg.get_endless_budget(31) > wm.scale_config.get_budget(31), "Endless budget is above the plain budget")
 	wm.queue_free()
@@ -654,7 +658,7 @@ func test_endless_elites() -> void:
 	add_child(wm)
 	var cfg := wm.scale_config
 	var in_range := true
-	for w in [31, 32, 33, 34, 36, 37, 41, 52]:
+	for w in [19, 20, 21, 22, 24, 25, 29, 40]:
 		var elites := 0
 		for serial in range(1, 601):
 			if wm._rolls_elite(w, serial):
@@ -664,7 +668,7 @@ func test_endless_elites() -> void:
 			in_range = false
 			printerr("Wave %d elite rate %.2f" % [w, rate])
 	assert_true(in_range, "Each endless wave rolls an elite rate within the configured range")
-	assert_true(not wm._rolls_elite(30, 1) and not wm._rolls_elite(35, 1) and not wm._rolls_elite(10, 1),
+	assert_true(not wm._rolls_elite(18, 1) and not wm._rolls_elite(23, 1) and not wm._rolls_elite(10, 1),
 		"Scripted waves and boss waves have no elites")
 	var units := wm.generate_wave_composition(32, 5)
 	var grunt_scene := load("res://entities/enemy/grunt.tscn") as PackedScene
@@ -713,7 +717,8 @@ func test_wave_elites() -> void:
 	wm.run_seed = 42
 	assert_true(wm.get_elite_slots(5, 12) == wm.get_elite_slots(5, 12), "The same seed picks the same elites")
 	var boss_free := true
-	for w in [10, 20, 30, 31, 33]:
+	wm.fixed_bosses = BossWaves.FIVES
+	for w in [10, 15, 18, 19, 21]:
 		if not wm.get_elite_slots(w, 12).is_empty():
 			boss_free = false
 	assert_true(boss_free, "Boss waves and endless waves pick no fixed elites")
@@ -746,12 +751,12 @@ func test_endless_boss() -> void:
 	var runs := 400
 	for s in range(1, runs + 1):
 		wm.run_seed = s
-		var id := wm.get_boss_id(35)
+		var id := wm.get_boss_id(23)
 		if id == &"bulwark":
 			bulwark += 1
 		elif id == &"skeletal_centipede":
 			centipede += 1
-		if wm.is_big_boss(35):
+		if wm.is_big_boss(23):
 			big += 1
 	assert_true(bulwark + centipede == runs, "Only Bulwark and Centipede come out")
 	assert_true(absf(float(bulwark) / float(runs) - 0.5) < 0.1, "Bulwark comes out about half the time (%d of %d)" % [bulwark, runs])
@@ -778,7 +783,7 @@ func test_endless_hidden_boss() -> void:
 	var runs := 800
 	for s in range(1, runs + 1):
 		wm.run_seed = s
-		for block_start in [31, 51, 71]:
+		for block_start in [19, 39, 59]:
 			var count := 0
 			for w in range(block_start, block_start + cfg.endless_hidden_boss_block):
 				if not wm.is_hidden_boss_wave(w):
@@ -790,7 +795,7 @@ func test_endless_hidden_boss() -> void:
 					same_boss = false
 			once = once and count <= 1
 			blocks_hit += count
-		first_wave += int(wm.is_hidden_boss_wave(35))
+		first_wave += int(wm.is_hidden_boss_wave(23))
 		for w in range(1, GameConfig.victory_wave + 1):
 			early = early or wm.is_hidden_boss_wave(w)
 	var chance := cfg.endless_hidden_boss_chance
@@ -798,14 +803,14 @@ func test_endless_hidden_boss() -> void:
 	assert_true(absf(rate - chance) < 0.05, "The first boss wave of a block rolls it %.2f of the time" % rate)
 	var block_rate := float(blocks_hit) / float(runs * 3)
 	assert_true(absf(block_rate - (1.0 - pow(1.0 - chance, 4))) < 0.05, "About two blocks in three bring it (%.2f)" % block_rate)
-	assert_true(once, "It never comes twice in waves 31-50, 51-70 or 71-90")
+	assert_true(once, "It never comes twice in one block of twenty waves")
 	assert_true(same_boss, "Its wave names, previews and spawns the hidden boss, never big")
 	assert_true(not early, "Waves 1-30 never roll it")
 	wm.hidden_boss_id = &""
 	var off := true
 	for s in range(1, 60):
 		wm.run_seed = s
-		off = off and not wm.is_hidden_boss_wave(35)
+		off = off and not wm.is_hidden_boss_wave(23)
 	assert_true(off, "Without a hidden boss id the endless boss waves never roll it")
 	wm.queue_free()
 
@@ -835,6 +840,7 @@ func test_endless_lanes() -> void:
 		_make_zone("SpawnSouth", Vector3(-40, 0, 0), false),
 	]
 	var wm := WaveManager.new()
+	wm.fixed_bosses = BossWaves.FIVES
 	add_child(wm)
 	wm._collect_spawn_zones()
 	var ok_count := true
@@ -842,18 +848,38 @@ func test_endless_lanes() -> void:
 	var used := {}
 	for s in [1, 2, 3, 4, 5, 6, 7, 8]:
 		wm.run_seed = s
-		for w in [31, 32, 33, 34, 36, 41]:
+		for w in [19, 20, 21, 22, 24, 29]:
 			var lanes := wm.get_wave_zones(w)
 			if lanes.size() < 2:
 				ok_count = false
 			for z in lanes:
 				used[z.name] = true
-		if wm.get_wave_zones(3).size() != 1 or wm.get_wave_zones(20).size() != 1 \
-				or wm.get_wave_zones(35).size() != 1 or wm.get_wave_zones(29).size() < 2:
+		if wm.get_wave_zones(23).size() != 1:
 			ok_scripted = false
 	assert_true(ok_count, "Every endless wave uses at least two spawn zones")
-	assert_true(ok_scripted, "Waves 1-3 and boss waves keep one zone, wave 4+ normal waves use two or more")
+	assert_true(ok_scripted, "A boss wave past the last scripted one keeps one zone")
 	assert_true(used.size() == 3, "Endless waves use every zone of the level")
+
+	# Fewest and most zones seen in each stretch of the scripted waves, over many runs.
+	for row: Array in [[1, 4, 1, 1], [5, 8, 1, 2], [9, 14, 2, 2], [15, 18, 1, 3]]:
+		var seen := {}
+		var main_with_boss := true
+		for s in range(1, 41):
+			wm.run_seed = s
+			for w in range(int(row[0]), int(row[1]) + 1):
+				var lanes := wm.get_wave_zones(w)
+				seen[lanes.size()] = true
+				if wm.is_boss_wave(w) and lanes[0] != wm._main_zone:
+					main_with_boss = false
+		var counts := seen.keys()
+		counts.sort()
+		assert_true(counts == range(int(row[2]), int(row[3]) + 1), "Waves %d-%d use %d to %d zones (%s)" % [row[0], row[1], row[2], row[3], counts])
+		assert_true(main_with_boss, "A boss wave among them has the main zone")
+	wm.run_seed = 3
+	var both := {}
+	for i in 2:
+		both[wm._pick_wave_zone(12)] = true
+	assert_true(both.size() == 2, "The first two groups of a two lane wave come out of both lanes")
 
 	wm.run_seed = 3
 	wm._wave_rng = RandomNumberGenerator.new()

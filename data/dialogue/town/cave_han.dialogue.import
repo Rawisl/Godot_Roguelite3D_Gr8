@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://de68j1u6pwjhx"
+path="res://.godot/imported/cave_han.dialogue-ac9470e1d9941857ddbf2a233cc5b421.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/cave_han.dialogue"
+dest_files=["res://.godot/imported/cave_han.dialogue-ac9470e1d9941857ddbf2a233cc5b421.tres"]
+
+[params]
+
+defaults=true

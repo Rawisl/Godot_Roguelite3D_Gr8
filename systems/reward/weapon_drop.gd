@@ -1,6 +1,6 @@
 class_name WeaponDrop
 extends RefCounted
-## Picks the weapon a boss drops: one the run does not own yet, drawn evenly from the pool.
+## Which sword a boss leaves: one the run does not own yet, drawn evenly from the pool.
 ## Pure: reads its arguments, changes nothing.
 
 static func make_rng(run_seed: int, wave_index: int) -> RandomNumberGenerator:

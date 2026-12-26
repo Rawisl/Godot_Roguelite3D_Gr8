@@ -101,11 +101,18 @@ static func wants_tutorial() -> bool:
 ## The campaign is always open; the other modes open once it was won. An account that cleared the
 ## victory wave before the modes existed has them open too: only endless runs count there now.
 static func mode_unlocked(id: StringName) -> bool:
-	if not GameModeData.load_mode(id).needs_campaign:
-		return true
+	return not GameModeData.load_mode(id).needs_campaign or campaign_done()
+
+
+static func campaign_done() -> bool:
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("campaign_done", false)):
 		return true
 	return int(SaveManager.get_section(SaveManager.PROFILE).get("max_wave_cleared", 0)) >= GameConfig.victory_wave
+
+
+## The smithy of the fortress opens with the campaign won: until then no sword wears out.
+static func smithy_open() -> bool:
+	return campaign_done()
 
 
 static func tutorial_done() -> bool:

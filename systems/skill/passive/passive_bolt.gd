@@ -2,7 +2,7 @@ class_name PassiveBolt
 extends Node3D
 ## A shot of a passive card: flies from where it was sent along dir, or after a target when it has one,
 ## and hits each enemy it touches once, up to `hits` enemies, then is gone. Ticks on game time.
-## The hit is a copy of `info` per enemy.
+## The hit is a copy of `info` per enemy. The commander's death takes it away.
 
 ## Height above the ground the shot flies at.
 const FLY_HEIGHT := 1.0
@@ -15,6 +15,8 @@ var info: DamageInfo
 var dir := Vector3.FORWARD
 ## Followed while it lives; the shot then flies on straight.
 var target: Node3D
+## It flies past everybody but its target.
+var only_target := false
 var speed := 18.0
 var distance := 8.0
 var radius := 0.6
@@ -46,6 +48,10 @@ static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Ve
 	return bolt
 
 
+func _ready() -> void:
+	EventBus.commander_died.connect(queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
@@ -68,12 +74,14 @@ func tick(delta: float) -> void:
 	_flown += step
 	for enemy in PassiveFx.enemies_round(caster, Vector3(global_position.x, global_position.y - FLY_HEIGHT, global_position.z), radius):
 		var key := enemy.get_instance_id()
-		if _hit.has(key):
+		if _hit.has(key) or (only_target and enemy != target):
 			continue
 		_hit[key] = true
-		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir)
+		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir).caused_by(info.cause)
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
+		each.guard_break = info.guard_break
+		each.skill_id = info.skill_id
 		enemy.call(&"take_damage", each)
 		struck.emit(enemy, Vector3(enemy.global_position.x, global_position.y, enemy.global_position.z))
 		if _hit.size() >= hits:

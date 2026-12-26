@@ -1,0 +1,165 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/reward/planted_sword.gd" id="1_script"]
+[ext_resource type="Material" path="res://art/materials/slot_beam.tres" id="2_beam"]
+[ext_resource type="Material" path="res://art/materials/passive_crack.tres" id="3_crack"]
+[ext_resource type="Material" path="res://art/materials/boss_slam_dust.tres" id="4_dust"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/twin_spin.wav" id="5_fly"]
+[ext_resource type="AudioStream" path="res://audio/sfx/demon_lord/plant_impact.wav" id="6_land"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+material = ExtResource("2_beam")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 5.0
+radial_segments = 20
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cracks"]
+material = ExtResource("3_crack")
+size = Vector2(3.4, 3.4)
+
+[sub_resource type="QuadMesh" id="QuadMesh_dust"]
+material = ExtResource("4_dust")
+size = Vector2(1, 1)
+
+[sub_resource type="Curve" id="Curve_dust"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(0.3, 0.8), 1.2, 1.2, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.12, 0.5, 1)
+colors = PackedColorArray(0.72, 0.62, 0.48, 0, 0.72, 0.62, 0.48, 0.75, 0.62, 0.53, 0.41, 0.5, 0.52, 0.45, 0.36, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_spark"]
+shading_mode = 0
+blend_mode = 1
+transparency = 1
+vertex_color_use_as_albedo = true
+cull_mode = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+material = SubResource("Material_spark")
+size = Vector3(0.015, 0.16, 0.015)
+
+[sub_resource type="Curve" id="Curve_spark"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.6, 0.0, 0, 0]
+point_count = 2
+
+[node name="PlantedSword" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Pivot" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+
+[node name="Cracks" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_cracks")
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.9
+one_shot = true
+explosiveness = 1.0
+randomness = 0.3
+mesh = SubResource("QuadMesh_dust")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 0.45
+emission_ring_inner_radius = 0.1
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 0.35, 0)
+spread = 85.0
+gravity = Vector3(0, -0.6, 0)
+initial_velocity_min = 1.8
+initial_velocity_max = 3.4
+damping_min = 2.6
+damping_max = 3.6
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.7
+scale_amount_max = 1.25
+scale_amount_curve = SubResource("Curve_dust")
+color_ramp = SubResource("Gradient_dust")
+
+[node name="Thud" type="CPUParticles3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+cast_shadow = 0
+emitting = false
+amount = 10
+lifetime = 0.9
+one_shot = true
+explosiveness = 1.0
+randomness = 0.3
+mesh = SubResource("QuadMesh_dust")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 0.45
+emission_ring_inner_radius = 0.1
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 0.35, 0)
+spread = 85.0
+gravity = Vector3(0, -0.6, 0)
+initial_velocity_min = 1.8
+initial_velocity_max = 3.4
+damping_min = 2.6
+damping_max = 3.6
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.7
+scale_amount_max = 1.25
+scale_amount_curve = SubResource("Curve_dust")
+color_ramp = SubResource("Gradient_dust")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+emitting = false
+amount = 26
+lifetime = 0.6
+one_shot = true
+explosiveness = 1.0
+randomness = 0.4
+mesh = SubResource("BoxMesh_spark")
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 62.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 4.0
+initial_velocity_max = 8.5
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("Curve_spark")
+
+[node name="FlySound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("5_fly")
+volume_db = -6.0
+pitch_scale = 0.8
+bus = &"SFX"
+
+[node name="LandSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("6_land")
+volume_db = -5.0
+bus = &"SFX"

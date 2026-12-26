@@ -4,7 +4,7 @@ extends TimedSkill
 ## farther ones stay) and fixes an area from them and from the place the commander stands, which is always a
 ## corner. BURST_DELAY game seconds later the whole area bursts and every enemy whose hurt box touches it takes
 ## damage + star_damage for each star used, once, and is stunned for stun seconds (a boss is hurt but never stunned). The area never follows the commander afterwards and the burst
-## still comes if the commander dies or walks away: the skill is left on the field. The cooldown counts from
+## still comes if the commander walks away: the skill is left on the field. The cooldown counts from
 ## the cast. Its moment for the sound is "burst". A single tier skill.
 ##
 ## The area, from the corners (see outline()): no star, a circle of radius metres round the commander; one star,
@@ -148,14 +148,14 @@ func _advance(from: float, to: float) -> bool:
 	return to < BURST_DELAY
 
 
-## Enemies whose hurt box touches the area now, nearest to the commander first.
+## Enemies whose hurt box touches the area now.
 func targets_in_area() -> Array[Node3D]:
 	var world := get_world_3d()
 	if world == null or _prism_query == null:
 		return []
 	var xform := Transform3D(Basis.IDENTITY, _origin)
 	var hits := _prism_query.hit(world.direct_space_state, xform)
-	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
+	return SkillGeometry.damageable(hits)
 
 
 func _burst() -> void:

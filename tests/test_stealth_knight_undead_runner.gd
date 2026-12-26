@@ -8,7 +8,8 @@ extends Node3D
 ##   to 0 kills it
 ## - Undead: the first death lays it down with no reward and no enemy_died; it stands up after
 ##   revive_delay with full HP and more hit damage; the second death pays and counts. Culled
-##   while lying down: no reward. hit_by_commander is kept across the revive
+##   while lying down: no reward. hit_by_commander is kept across the revive. Neither ice, a stun, a
+##   taunt nor FRENZY gets it off the ground before its time
 ## Units run with physics off; the trait clocks are ticked by hand.
 
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
@@ -39,11 +40,12 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(func(id: StringName, _w: int, gold: int, _x: float, _m: int, _p: Vector3, killer: StringName, by_cmd: bool, _h: bool) -> void:
 		_died.append({"id": id, "gold": gold, "cull": killer == &"OTHER", "by_commander": by_cmd}))
 	EventBus.damage_immune.connect(func(_t: Node3D, _i: DamageInfo) -> void: _immune_hits += 1)
-	EventBus.commander_enemy_killed.connect(func(_c: Node) -> void: _commander_kills += 1)
+	EventBus.commander_enemy_killed.connect(func(_c: Node, _by_sword: bool) -> void: _commander_kills += 1)
 
 	await test_assassin()
 	await test_knight()
 	await test_undead()
+	await test_undead_stays_down()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -211,3 +213,48 @@ func test_undead() -> void:
 	assert_true(lying.cull(&"HARD_CAP"), "A lying Undead can be culled")
 	assert_true(_died.size() == 1 and _died[0].cull and _died[0].gold == 0.0, "Culled while lying: no reward")
 	tower.free()
+
+
+## The death pose holds until the revive, whatever the unit was under or is sent while it lies there.
+func test_undead_stays_down() -> void:
+	print("\n[GROUP 4] Undead stays down")
+	var frozen := await _walking_undead("Frozen")
+	assert_true(frozen.apply_freeze(1.0), "A standing Undead can be frozen")
+	_hit(frozen, float(frozen.health.max_hp))
+	assert_true(_is_laid_down(frozen), "An Undead killed in the ice falls over")
+	assert_true(frozen.frozen_timer <= 0.0 and frozen._frozen_meshes.is_empty(), "The ice is off its body")
+	frozen.free()
+
+	var stunned := await _walking_undead("Stunned")
+	_hit(stunned, float(stunned.health.max_hp))
+	assert_true(not stunned.apply_stun(1.0) and not stunned.apply_freeze(1.0), "The killing blow's stun or ice does not take on a lying Undead")
+	assert_true(_is_laid_down(stunned), "It stays down after them")
+	stunned.free()
+
+	var taunted := await _walking_undead("Taunted")
+	# Struck down by a tower, so it still walks its lane when the taunt comes.
+	_hit(taunted, float(taunted.health.max_hp), false)
+	taunted.apply_commander_taunt(_commander, 1.0)
+	assert_true(_is_laid_down(taunted), "A taunt does not get it up")
+	taunted.free()
+
+	var frenzied := await _walking_undead("Frenzied")
+	_hit(frenzied, float(frenzied.health.max_hp))
+	frenzied.enter_frenzy()
+	assert_true(_is_laid_down(frenzied), "FRENZY does not get it up")
+	frenzied._tick_revive(frenzied.data.revive_delay + 0.1)
+	assert_true(not frenzied.is_reviving and frenzied.current_state == Enums.EnemyState.FRENZY \
+			and frenzied.anim_player.current_animation == frenzied.data.anim_walk, "It rises in FRENZY, walking")
+	frenzied.free()
+
+
+func _walking_undead(label: String) -> Enemy:
+	var undead := _unit(UNDEAD_SCENE, Vector3(-3, 0, 0), label)
+	undead.change_state(Enums.EnemyState.ADVANCE)
+	await _physics_frames()
+	return undead
+
+
+## True while the unit plays its fall, or lies where the fall left it.
+func _is_laid_down(unit: Enemy) -> bool:
+	return unit.is_reviving and unit.anim_player.assigned_animation == &"general/Death_A" and unit.anim_player.speed_scale > 0.0

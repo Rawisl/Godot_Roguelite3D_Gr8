@@ -23,7 +23,10 @@ var install_id_path: String = INSTALL_ID_PATH
 ## False keeps guests' runs off the server. Off for a single scene run in the editor; tests switch it on.
 var send_guests: bool = not OS.has_feature("editor") or GameState.opened_from_main_scene
 var _auth: Node
-var _flushing: bool = false
+## The one sending now, of every run. Held here because the run scene, and the recorder that owns the upload,
+## is gone before the answer comes: a freed upload would never take the sent run out of the queue, and the
+## next run would send it again.
+static var _sender: BalanceLogUpload
 
 
 func _init(auth: Node = null) -> void:
@@ -57,9 +60,9 @@ func queue(run: Dictionary) -> bool:
 ## Sends the queued runs in order: guests' runs at any time, an account's runs only while it is
 ## signed in. Stops at the first failure so the rest keeps its place. Returns how many went out.
 func flush() -> int:
-	if _flushing or not _auth.is_available():
+	if _sender != null or not _auth.is_available():
 		return 0
-	_flushing = true
+	_sender = self
 	var owner: String = _auth.user_id if _auth.is_signed_in() else ""
 	var sent: Array[String] = []
 	for entry in _read():
@@ -76,7 +79,7 @@ func flush() -> int:
 			break
 		sent.append(JSON.stringify(entry))
 	_drop(sent)
-	_flushing = false
+	_sender = null
 	return sent.size()
 
 

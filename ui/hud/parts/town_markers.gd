@@ -271,7 +271,8 @@ static func building_at(spot: Vector3, tree: SceneTree, reach: float = ROOF_REAC
 	var best: MeshInstance3D = null
 	var top := spot.y
 	for mesh: MeshInstance3D in tree.root.find_children("*", "MeshInstance3D", true, false):
-		if not mesh.is_visible_in_tree() or mesh.mesh == null or mesh.get_parent() is TownArea:
+		if not mesh.is_visible_in_tree() or mesh.mesh == null or mesh.get_parent() is TownArea \
+				or mesh.is_in_group(Townsfolk.MESH_GROUP):
 			continue
 		var box := mesh.global_transform * mesh.get_aabb()
 		var middle := box.get_center()

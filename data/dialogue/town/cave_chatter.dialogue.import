@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dqsn12gevctxd"
+path="res://.godot/imported/cave_chatter.dialogue-2c0fb91eb63463c7751c157d5c61c74a.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/cave_chatter.dialogue"
+dest_files=["res://.godot/imported/cave_chatter.dialogue-2c0fb91eb63463c7751c157d5c61c74a.tres"]
+
+[params]
+
+defaults=true

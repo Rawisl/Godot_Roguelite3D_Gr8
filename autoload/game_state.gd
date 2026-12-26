@@ -35,6 +35,8 @@ const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
+## Meta of a run scene: the script of its own film of a lost run, played as DefeatOutro is.
+const DEFEAT_FILM := &"defeat_film"
 ## Pages of the main menu: they open and close with a plain cut, as the white fade flashes between two dark screens.
 const MENU_PAGES: Array[AppState] = [AppState.SETTINGS, AppState.LEADERBOARD]
 const SETTINGS_PATH := "user://settings.cfg"
@@ -60,8 +62,6 @@ var _settings_dirty := false
 ## Last wave state sent on EventBus.state_changed, so HUD parts created after the first PREP
 ## still know it.
 var wave_state: StringName = &""
-## Why the saved sign-in could not be restored at start, empty when it was fine.
-var session_restore_error: StringName = &""
 ## Tab the Settings screen opens on next time, then cleared. Empty opens the first tab.
 var settings_tab: StringName = &""
 ## Last state sent on EventBus.sync_state_changed: GUEST, SYNCED, SYNCING, OFFLINE or ERROR.
@@ -98,6 +98,8 @@ func take_warmed_run() -> PackedScene:
 
 var _pause_layer: CanvasLayer
 var _pause_menu: Control
+## The window lost the focus and has not got it back.
+var _is_away := false
 
 func _exit_tree() -> void:
 	# Finish any unclaimed request before Godot tears down its resource loaders.
@@ -116,6 +118,7 @@ func _ready() -> void:
 	EventBus.sync_state_changed.connect(_on_sync_state_changed)
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_sync_with_current_scene.call_deferred()
+	(func() -> void: ScreenManager.screen_opened.connect(_pause_when_away)).call_deferred()
 	# Deferred so every autoload that applies a setting (AudioManager) is listening already.
 	load_settings.call_deferred()
 	_restore_session.call_deferred()
@@ -139,13 +142,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Regaining focus does not resume: the player closes the pause menu.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro():
-		open_pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_is_away = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_is_away = true
+		_pause_when_away()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_dirty:
 		# A window change still waiting for Keep counts as no answer, so it is not saved.
 		get_tree().call_group(&"pending_window_change", &"revert_pending")
 		save_settings()
+
+## Regaining focus does not resume: the player closes the pause menu. Behind the loading screen and the story the run
+## waits anyway, so the menu only opens as the run comes into view, and only if the player is still away then.
+func _pause_when_away() -> void:
+	if _is_away and current == AppState.RUN and _pause_menu == null and not _in_outro() and not ScreenManager.is_fading():
+		open_pause()
 
 ## Returns false if the transition is not allowed or a fade is running.
 func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false,
@@ -181,9 +192,9 @@ func resume() -> void:
 
 ## Run HUD buttons give focus back right away so Space and Enter never press them again.
 ## Dialogs and anything shown while the run is paused (pause menu, Settings)
-## keep focus for arrow and Enter navigation.
+## keep focus for arrow and Enter navigation, and so do the replies of a talk.
 func _on_gui_focus_changed(control: Control) -> void:
-	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
+	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or control is DialogueChoice:
 		return
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():
@@ -202,16 +213,6 @@ func abandon_run() -> void:
 		rs.end_run(&"ABANDONED")
 	else:
 		_on_run_ended(&"ABANDONED", {})
-
-
-## Settles the run as abandoned through runtime state and exits application.
-func quit_from_run() -> void:
-	var rs := _get_run_state()
-	if rs != null and is_instance_valid(rs):
-		rs.end_run(&"ABANDONED")
-	else:
-		last_run_end_type = &"ABANDONED"
-	quit_game()
 
 
 func quit_game() -> void:
@@ -248,6 +249,12 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var has_summary := not summary.is_empty() and not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	# A map without a gate brings a film of its own, about what the group fortress holds there.
+	var own_film: GDScript = null
+	if battlefield != null and battlefield.has_meta(DEFEAT_FILM):
+		own_film = battlefield.get_meta(DEFEAT_FILM)
+	if own_film != null:
+		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
 	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
 	# A won run has had its own film.
@@ -258,10 +265,11 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		resume()
 		ScreenManager.close_all_dialogs()
 		if fortress_falls:
-			var fall := preload("res://ui/screens/defeat_outro.gd").new()
-			fall.ends_black = not has_summary
+			var film: GDScript = own_film if own_film != null else preload("res://ui/screens/defeat_outro.gd")
+			var fall: CanvasLayer = film.new()
+			fall.set(&"ends_black", not has_summary)
 			battlefield.add_child(fall)
-			await fall.play(fortress)
+			await fall.call(&"play", fortress)
 		if has_summary and _still_in(battlefield):
 			var outro := (load(RUN_OUTRO) as PackedScene).instantiate() as RunOutro
 			battlefield.add_child(outro)
@@ -353,18 +361,11 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 	QualitySettings.apply(key, value)
 
 ## Runs in the background, so a slow network never holds the boot screen. A failure only
-## leaves a hint on the menu; the player keeps playing as before.
+## refreshes the account button on the menu; the player keeps playing as before.
 func _restore_session() -> void:
-	AuthService.session_changed.connect(_on_session_changed)
 	var result: Dictionary = await AuthService.restore_session()
 	if not result["ok"]:
-		session_restore_error = result.get("error", AuthService.ERR_SERVER)
-		session_restore_failed.emit(session_restore_error)
-
-## A sign in or a sign out replaces whatever went wrong while restoring. SyncService reports
-## the sync state that follows.
-func _on_session_changed(_signed_in: bool) -> void:
-	session_restore_error = &""
+		session_restore_failed.emit(result.get("error", AuthService.ERR_SERVER))
 
 func _on_wave_state_changed(new_state: StringName) -> void:
 	wave_state = new_state

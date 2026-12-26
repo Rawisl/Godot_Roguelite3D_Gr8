@@ -5,6 +5,7 @@ const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
+const SMITHY_UNLOCKED_SCENE := preload("res://ui/screens/smithy_unlocked_dialog.tscn")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 ## Loaded when the shop opens, not with the menu: a constant would keep the shop and its 6 MB
@@ -69,7 +70,6 @@ var _collection_screen: SkillCollectionScreen
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
-@onready var _account_hint: Label = %AccountHint
 @onready var _credits: Button = %Credits
 @onready var _quit: Button = %Quit
 @onready var _update_log: Button = %UpdateLog
@@ -110,9 +110,8 @@ func _ready() -> void:
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
 	AuthService.session_changed.connect(_on_session_changed)
-	GameState.session_restore_failed.connect(_show_restore_problem)
+	GameState.session_restore_failed.connect(_on_session_restore_failed)
 	_refresh_account()
-	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(GameState.quit_game)
 	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu")
@@ -141,6 +140,15 @@ func _ready() -> void:
 		_open_shop(true)
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
+	if SaveManager.has_smithy_news():
+		_tell_smithy_news()
+
+## The first menu after the campaign was won.
+func _tell_smithy_news() -> void:
+	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog()):
+		await get_tree().process_frame
+	if is_inside_tree() and ScreenManager.open_dialog(SMITHY_UNLOCKED_SCENE.instantiate()):
+		SaveManager.mark_smithy_news_read()
 
 func _bind_rows(rows: Array[TEXT_BUTTON], step: float) -> void:
 	for i in range(rows.size()):
@@ -606,14 +614,8 @@ func _on_account_pressed() -> void:
 		_open_login()
 
 func _on_session_changed(_signed_in: bool) -> void:
-	_account_hint.visible = false
 	_refresh_account()
 
-## Offline with a saved session keeps the player signed in; any other failure means guest.
-func _show_restore_problem(error: StringName) -> void:
-	_account_hint.visible = error != &""
-	if error == &"":
-		return
-	var offline := error == AuthService.ERR_OFFLINE and AuthService.is_signed_in()
-	_account_hint.text = tr(&"menu.account_offline" if offline else &"menu.account_expired")
+## Offline with a saved session keeps the player signed in, so the button still names the account.
+func _on_session_restore_failed(_error: StringName) -> void:
 	_refresh_account()

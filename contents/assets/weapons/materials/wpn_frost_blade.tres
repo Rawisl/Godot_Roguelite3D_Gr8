@@ -6,6 +6,6 @@
 resource_name = "wpn_frost_blade"
 render_priority = 0
 shader = ExtResource("1_toon")
-shader_parameter/albedo_color = Color(0.5371, 0.7674, 1, 1)
-shader_parameter/glow = Color(0.2934, 0.4553, 0.6262, 1)
-shader_parameter/glow_energy = 1.0
+shader_parameter/albedo_color = Color(0.2, 0.42, 0.85, 1)
+shader_parameter/glow = Color(0.1, 0.27, 0.62, 1)
+shader_parameter/glow_energy = 0.6

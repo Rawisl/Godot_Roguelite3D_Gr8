@@ -26,9 +26,9 @@ const SKILL_ID := &"mirror_fox"
 @export var form_time := 0.25
 @export var burst_time := 0.25
 @export var burst_scale := 2.2
-## Playing speed of the clips (the form and slash clips are played fast to fit a pulse).
+## Playing speed of the clips (the form and slash clips are played fast, so each is over before the next pulse).
 @export var form_clip_speed := 2.0
-@export var pulse_clip_speed := 1.8
+@export var pulse_clip_speed := 2.4
 @export var burst_clip_speed := 1.6
 @export var ground_lift := 0.05
 

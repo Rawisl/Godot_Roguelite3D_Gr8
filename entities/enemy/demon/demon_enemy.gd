@@ -109,7 +109,7 @@ func _update_state(delta: float) -> void:
 
 ## True while the demon may follow its own business.
 func _may_leave() -> bool:
-	if is_dead or spawn_grace or in_hazard_room or chase_commander_only or taunted_by_player:
+	if is_dead or is_ally or spawn_grace or in_hazard_room or chase_commander_only or taunted_by_player:
 		return false
 	return current_state != Enums.EnemyState.SPAWN and current_state != Enums.EnemyState.STAGGER
 
@@ -139,9 +139,10 @@ func _tick_elite(delta: float) -> bool:
 	return move != null and move.tick(delta, _may_begin_elite())
 
 
-## As for a blow of its kind: not before a plain swing already begun is over.
+## As for a blow of its kind: not before a plain swing already begun is over. These moves go for the commander, so one
+## on its side has only its plain blows.
 func _may_begin_elite() -> bool:
-	if is_dead or spawn_grace or in_hazard_room or frozen_timer > 0.0 or _recover_left > 0.0 or is_casting():
+	if is_dead or is_ally or spawn_grace or in_hazard_room or frozen_timer > 0.0 or _recover_left > 0.0 or is_casting():
 		return false
 	if current_state == Enums.EnemyState.SPAWN or current_state == Enums.EnemyState.STAGGER:
 		return false
@@ -232,6 +233,10 @@ func _leave_fight() -> void:
 	change_state(Enums.EnemyState.ADVANCE)
 
 
+func can_rest_tick() -> bool:
+	return not is_casting() and not is_blowing() and super()
+
+
 func is_casting() -> bool:
 	return cast_left >= 0.0
 
@@ -269,6 +274,14 @@ func _close_cast() -> void:
 	if is_instance_valid(_cast_bar):
 		_cast_bar.queue_free()
 	_cast_bar = null
+
+
+func is_channeling() -> bool:
+	return is_casting()
+
+
+func interrupt_channel() -> void:
+	cancel_cast()
 
 
 ## The channel ran to its end. Override.
@@ -372,7 +385,9 @@ func start_blow(target: Node3D, windup: float = demon().blow_windup, power: floa
 	_blow_time = windup
 	_blow_power = power
 	blow_left = maxf(windup, 0.0)
-	_blow_area.mark(blow_left + _hit_delay())
+	# Red ground is a warning to the commander: a blow for its side gives none.
+	if not is_ally:
+		_blow_area.mark(blow_left + _hit_delay())
 	_show_windup(blow_left)
 
 
@@ -396,6 +411,17 @@ func _tick_blow(delta: float) -> void:
 		_land_blow()
 
 
+## On the commander's side it has no business of its own any more, and what it had begun ends here.
+func join_hero_side() -> void:
+	cancel_cast()
+	cancel_blow()
+	if _elite != null:
+		_elite.cut()
+		_elite.end()
+	_on_errand = false
+	super()
+
+
 func _land_blow() -> void:
 	blow_left = -1.0
 	_blow_rest_left = demon().blow_rest
@@ -416,7 +442,7 @@ func _land_blow() -> void:
 
 
 ## What the blow of this kind does besides its damage. hits is all it touched, bled the commander when it lost
-## HP to it, else null. Override.
+## HP to it, else null; always null for a demon on the commander's side. Override.
 func _after_blow(_hits: Array[Node3D], _bled: Node3D) -> void:
 	pass
 
@@ -514,6 +540,8 @@ func hit_damage() -> int:
 
 func _execute_melee_strike() -> void:
 	super()
+	if is_ally:
+		return
 	var reach := _melee_reach() + FOOTING
 	for node in get_tree().get_nodes_in_group(&"tower_wall"):
 		var tower := node as Tower
@@ -527,7 +555,7 @@ func _execute_melee_strike() -> void:
 #region Death
 ## Whether its death leaves a black spot on the ground. Override.
 func leaves_spot() -> bool:
-	return true
+	return not is_ally and not cleansed
 
 
 func _on_died() -> void:

@@ -6,9 +6,6 @@ const PhoneControls := preload("res://ui/mobile/phone_controls.gd")
 func _ready() -> void:
 	# F1 must still work while the run is paused, for screenshots.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var cast_bar := preload("res://ui/hud/parts/cast_bar.gd").new() as Control
-	cast_bar.name = "CastBar"
-	$Root.add_child(cast_bar)
 	# First under Root, so the bars stay behind the rest of the HUD.
 	var tower_bars := TowerBarLayer.new()
 	tower_bars.name = "TowerBarLayer"

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/cast_bar.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/scroll_icon.svg" id="2"]
+
+[node name="CastBar" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1")
+scroll_icon = ExtResource("2")
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

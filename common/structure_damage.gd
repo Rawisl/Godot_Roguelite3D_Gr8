@@ -2,7 +2,7 @@ class_name StructureDamage
 extends RefCounted
 ## Unit hits on the Fortress and the towers. A unit's damage is scaled by the WaveScript dmg_mult,
 ## which follows the commander's health; a structure takes the hit on the structure_dmg_mult curve
-## instead, so the walls do not take that climb, times the unit's own structure_damage_mult. True damage, hits with no unit source and Hazard
+## instead, so the walls do not take that climb, times the unit's own structure_damage_mult and less while it is weakened. True damage, hits with no unit source and Hazard
 ## room units are left as they are.
 
 
@@ -13,17 +13,17 @@ static func apply(info: DamageInfo, tree: SceneTree) -> DamageInfo:
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:
 		return info
-	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit))
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * unit.get_weaken_mult())
 
 
-## The same for the Fortress, where an elite hits for Enemy.elite_fortress_factor of its damage.
+## The same for the Fortress, where some units hit softer (fortress_factor).
 static func apply_fortress(info: DamageInfo, tree: SceneTree) -> DamageInfo:
 	if info == null or info.is_true:
 		return info
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:
 		return info
-	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * unit.elite_fortress_factor)
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * fortress_factor(unit) * unit.get_weaken_mult())
 
 
 static func _scale(info: DamageInfo, factor: float) -> DamageInfo:
@@ -32,6 +32,12 @@ static func _scale(info: DamageInfo, factor: float) -> DamageInfo:
 	info.amount = maxi(1, roundi(float(info.amount) * factor))
 	info.raw = float(info.amount)
 	return info
+
+
+## Share of its damage to structures a unit keeps on the Fortress: GameConfig.boss_fortress_damage_mult for a boss,
+## Enemy.elite_fortress_factor for any other.
+static func fortress_factor(unit: Enemy) -> float:
+	return GameConfig.boss_fortress_damage_mult if unit.is_boss() else unit.elite_fortress_factor
 
 
 ## EnemyData.structure_damage_mult of the unit; 1.0 for a unit with no data.

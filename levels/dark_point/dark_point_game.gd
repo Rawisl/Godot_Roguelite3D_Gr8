@@ -69,6 +69,8 @@ static func lay_level(main: Node) -> void:
 	arena.free()
 	look_into_cracks(not PhoneInput.enabled)
 	DemonScene.read_all()
+	# Named here, so it is read with the map and not as the run is lost.
+	main.set_meta(GameState.DEFEAT_FILM, DarkFall)
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
 	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
@@ -116,6 +118,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
-	# Behind the win of wave 30, as the Necromancer is on the arena.
+	# Behind the win of the last wave, as the Necromancer is on the arena.
 	waves.hidden_boss_id = HIDDEN_BOSS
 	waves.hidden_boss_scene = BOSSES[HIDDEN_BOSS]

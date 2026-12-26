@@ -324,3 +324,6 @@ func _line_end(start: Vector3, way: Vector3, reach: float) -> Vector3:
 			break
 		last = start + way * along
 	return last
+
+func is_lunging() -> bool:
+	return is_steady()

@@ -11,12 +11,12 @@ const SIDES: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Ve
 ## Colour over the wood of the room.
 @export var wood := Color(0.72, 0.68, 0.64)
 @export var metal_light := Color("867e76")
-@export var recess_top := Color("120b07")
-@export var recess_bottom := Color("20140c")
+@export var recess_top := Color("2a1b11")
+@export var recess_bottom := Color("462d1d")
 @export var ink := Color("120a06")
 ## Stones in the place of the recess, their colour, and how large one picture of them is.
 @export var wall: Texture2D
-@export var wall_tint := Color(0.24, 0.215, 0.19)
+@export var wall_tint := Color(0.49, 0.45, 0.4)
 @export var wall_tile := 660.0
 @export var shadow_color := Color(0.0, 0.0, 0.0, 0.4)
 ## The frame of a whole screen: its cut corners are filled, as nothing but the clear colour is behind them.

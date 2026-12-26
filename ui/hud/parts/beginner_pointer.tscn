@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://ddwewnpqd8fcm"]
 
-[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="1_spot"]
 [ext_resource type="Script" path="res://ui/hud/parts/beginner_pointer.gd" id="2_script"]
 [ext_resource type="Shader" path="res://ui/hud/parts/beginner_light.gdshader" id="3_light"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="4_semi"]
@@ -8,9 +7,43 @@
 [sub_resource type="ShaderMaterial" id="light"]
 shader = ExtResource("3_light")
 
-[node name="BeginnerPointer" instance=ExtResource("1_spot")]
+[sub_resource type="StyleBoxFlat" id="ring"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.7843, 0.2392, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 8
+shadow_color = Color(1, 0.7843, 0.2392, 0.35)
+shadow_size = 10
+
+[node name="BeginnerPointer" type="ColorRect"]
 material = SubResource("light")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("2_script")
+
+[node name="Ring" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")
+
+[node name="Ring2" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")
 
 [node name="HoldKey" type="Label" parent="."]
 unique_name_in_owner = true

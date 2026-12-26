@@ -116,14 +116,12 @@ func explode(center: Vector3) -> int:
 	return hits
 
 
-## Bang gia card: a tower shell's explosion slows the enemies it hits.
+## Bang gia card: a tower shell's explosion slows the enemies it hits and cuts their healing.
 func _apply_frost(e: Enemy) -> void:
 	# The firing tower can be destroyed and freed while the shell is still in flight.
 	if not is_instance_valid(source) or not (source is Tower) or not is_instance_valid(e) or e.is_dead:
 		return
-	var pct := TowerCards.frost_pct(TowerCards.card_level(get_tree(), TowerCards.FROST))
-	if pct > 0.0:
-		e.apply_slow(pct, TowerCards.FROST_DURATION, -1, TowerCards.SLOW_SOURCE_FROST_CARD)
+	TowerCards.apply_frost(e, TowerCards.card_level(get_tree(), TowerCards.FROST))
 
 
 ## 100% at the centre, edge_mult at the radius, linear in between.

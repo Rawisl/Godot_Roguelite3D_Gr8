@@ -351,6 +351,7 @@ strength = 1.6
 script = ExtResource("1_data")
 stages = Array[float]([0.5])
 moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_charge"), SubResource("Move_hammer_quake"), SubResource("Move_twin_blows"), SubResource("Move_eclipse"), SubResource("Move_abyss_eye"), SubResource("Move_abyss_pit"), SubResource("Move_abyss_rifts"), SubResource("Move_execution"), SubResource("Move_shadow_claws"), SubResource("Move_dusk_blades"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_slashes"), SubResource("Move_abyss_breath"), SubResource("Move_black_apocalypse"), SubResource("Move_soul_reap")])
+ally_moves = Array[StringName]([&"great_cleave", &"wide_sweep", &"armour_stomp"])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("7_look")

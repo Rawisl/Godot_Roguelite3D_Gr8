@@ -44,22 +44,22 @@ jobs:
             exit 1
           fi
 
-      # 3. Chặn dùng Time.get_ticks_msec() trong gameplay (bỏ qua thư mục tests/)
+      # 3. Chặn dùng Time.get_ticks_msec() trong gameplay (bỏ qua tests/ và addon bên thứ ba Dialogue Manager)
       - name: Verify No Time.get_ticks in Gameplay
         run: |
           echo "Checking for forbidden engine tick functions in gameplay..."
-          TICKS=$(git grep -E "Time\.get_ticks_msec|Time\.get_ticks_usec" -- '*.gd' ':!tests/*' || true)
+          TICKS=$(git grep -E "Time\.get_ticks_msec|Time\.get_ticks_usec" -- '*.gd' ':!tests/*' ':!addons/dialogue_manager/*' || true)
           if [ -n "$TICKS" ]; then
             echo "::error::Do NOT use Time.get_ticks_msec() in gameplay. Use delta or TimeManager to support time scales (x2, x3) and pause:"
             echo "$TICKS"
             exit 1
           fi
 
-      # 4. Chặn dùng đường dẫn cứng $Path/To/Node (Bắt buộc dùng %)
+      # 4. Chặn dùng đường dẫn cứng $Path/To/Node (Bắt buộc dùng %), trừ addon bên thứ ba Dialogue Manager
       - name: Verify Unique Names (%) Instead of Hardcoded Deep Paths ($)
         run: |
           echo "Checking for hardcoded deep node paths ($Node/Child)..."
-          HARD_PATHS=$(git grep -E '\$["'\'']?[a-zA-Z0-9_]+/[a-zA-Z0-9_]+' -- '*.gd' || true)
+          HARD_PATHS=$(git grep -E '\$["'\'']?[a-zA-Z0-9_]+/[a-zA-Z0-9_]+' -- '*.gd' ':!addons/dialogue_manager/*' || true)
           if [ -n "$HARD_PATHS" ]; then
             echo "::error::Found hardcoded multi-level node paths. Use Access as Unique Name (%) instead to prevent null reference crashes:"
             echo "$HARD_PATHS"

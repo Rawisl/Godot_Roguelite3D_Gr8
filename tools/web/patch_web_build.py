@@ -30,8 +30,9 @@
    native OpenGL driver does, so the counter only grows with the most objects alive at once.
 
 5. Shader programs compile when they are first drawn with (lazy_shaders.js, which says why). More than
-   half of what Godot makes is never drawn with. Left out for a build of the patched template that
-   compiles in the background, which does its own waiting, and with --no-lazy-shaders.
+   half of what Godot makes is never drawn with, and behind a loading screen the browser compiles many
+   at once. Left out for a build of the patched template that compiles in the background, which does its
+   own waiting, and with --no-lazy-shaders.
 
     python tools/web/patch_web_build.py [--no-lazy-shaders] <build folder>...
 
@@ -112,7 +113,9 @@ LAZY_PATCHES = [
 
 def compiles_in_background(folder: pathlib.Path) -> bool:
     """A build of the project's patched template (see art/warmup/warmup_view.gd)."""
-    return any(b"godotShadersPending" in path.read_bytes() for path in (folder / "index.wasm", folder / "index.js") if path.exists())
+    texts = [path.read_bytes() for path in (folder / "index.wasm", folder / "index.js") if path.exists()]
+    # lazy_shaders.js, once put in, holds the same name.
+    return any(b"godotShadersPending" in text and LAZY_MARK.encode() not in text for text in texts)
 
 
 def patch(folder: pathlib.Path, lazy_shaders: bool = True) -> None:

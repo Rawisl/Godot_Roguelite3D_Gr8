@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/weapons/icon_studio.gd" id="1"]
+
+[node name="WeaponIconStudio" type="Node"]
+script = ExtResource("1")

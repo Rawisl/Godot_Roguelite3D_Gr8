@@ -59,7 +59,7 @@ const SCENE := &"scene"
 const SOUL := {"color": Color("5df3ff"), "sound": &"priest"}
 
 ## Seconds: the way in, the arrival, the frame held there, the start of the way out, and the end.
-## The arrival is when LateWarmup compiles shaders, so its stall falls in the held frame.
+## On a map with a RunWarmup LateWarmup compiles shaders at the arrival, so its stall falls in the held frame.
 const IN := 0.42
 const LAND := 0.75
 const HITSTOP := 0.12

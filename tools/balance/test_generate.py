@@ -68,21 +68,8 @@ class WaveValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(generate.BalanceError, r"wave_rewards!A2: missing waves \[1\]"):
             generate.validate_waves(self.tables)
 
-    def test_missing_escort(self):
-        table = self.tables["waves"]
-        for row in table.rows:
-            if row["wave"] == 5:
-                row["is_escort"] = False
-        boss_index = next(i for i, row in enumerate(table.rows)
-                          if row["wave"] == 5 and row["enemy_id"] == "bulwark")
-        cell = table.cells[boss_index]["enemy_id"]
-        with self.assertRaisesRegex(generate.BalanceError, f"waves!{cell}: boss wave 5 must have an escort"):
-            generate.validate_waves(self.tables)
-
-    def test_multiple_bosses(self):
-        index = next(i for i, row in enumerate(self.tables["waves"].rows)
-                     if row["wave"] == 5 and row["enemy_id"] == "bulwark")
-        self.assert_invalid("waves", index, "count", 2, "boss wave 5 must contain exactly one boss")
+    def test_named_boss(self):
+        self.assert_invalid("waves", 0, "enemy_id", "bulwark", "wave 1 names the boss bulwark")
 
     def test_too_many_types(self):
         table = self.tables["waves"]
@@ -113,7 +100,7 @@ class WaveValidationTests(unittest.TestCase):
 
     def test_reward_types_and_bounds(self):
         for column, value, message in (
-            ("wave", 31, "wave must be in 1..30"),
+            ("wave", 19, "wave must be in 1..18"),
             ("wave", 1.5, "expected a whole number"),
             ("gold_mult", "invalid", "expected a finite number"),
             ("xp_mult", -1, "negative number"),
@@ -137,7 +124,7 @@ class WaveValidationTests(unittest.TestCase):
                         self.assertIn(f"{sheet}!{self.tables[sheet].cells[0][column]}:", str(caught.exception))
 
     def test_configured_limits_are_used(self):
-        config = generate.WaveConfig(30, 5, 1, 16.0)
+        config = generate.WaveConfig(18, 1, 16.0)
         with patch.object(generate, "wave_config", return_value=config):
             with self.assertRaises(generate.BalanceError) as caught:
                 generate.validate_waves(self.tables)
@@ -155,22 +142,6 @@ class WaveValidationTests(unittest.TestCase):
         self.assertEqual(sum(message.startswith("waves!F4:") for message in messages), 1)
         self.assertTrue(any(message.startswith("waves!C5:") for message in messages))
         self.assertTrue(any(message.startswith("waves!H5:") for message in messages))
-
-    def test_duration_and_unknown_enemy_do_not_hide_boss_or_escort_errors(self):
-        for invalid_column, invalid_value in (("spawn_duration", 12), ("enemy_id", "unknown")):
-            with self.subTest(column=invalid_column):
-                self.setUp()
-                entries = [row for row in self.tables["waves"].rows if row["wave"] == 5]
-                entries[0][invalid_column] = invalid_value
-                for row in entries:
-                    if row["enemy_id"] == "bulwark":
-                        row["count"] = 2
-                    row["is_escort"] = False
-                with self.assertRaises(generate.BalanceError) as caught:
-                    generate.validate_waves(self.tables)
-                messages = str(caught.exception)
-                self.assertIn("must contain exactly one boss", messages)
-                self.assertIn("must have an escort", messages)
 
     def test_boss_identity_comes_from_resource_id(self):
         other_bosses = generate.boss_ids() - {"bulwark"}

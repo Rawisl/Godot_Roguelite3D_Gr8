@@ -2,8 +2,9 @@
 class_name WoodMesh
 extends RefCounted
 ## The shapes of one canvas item, gathered into as few draw calls as their pictures allow. A polygon, a
-## polyline or a chain link handed to the canvas by itself is a draw call of its own, with a buffer of its own
-## that is made again each time the item is redrawn, and a button of the wood screens has dozens of them.
+## polyline or a chain link handed to the canvas by itself is a draw call of its own (three, with soft edges), with a
+## buffer of its own that is made again each time the item is redrawn. A button of the wood screens has dozens of
+## them, and so had an empty skill slot of the HUD with its dashed rim.
 ## Shapes show in the order they are added. They are sent by flush(), and whenever the picture changes, so
 ## flush before anything else is drawn on the same item.
 
@@ -27,6 +28,11 @@ func flush() -> void:
 		return
 	RenderingServer.canvas_item_add_triangle_array(_item, PackedInt32Array(), _points, _colors, _uvs,
 			PackedInt32Array(), PackedFloat32Array(), _texture)
+	clear()
+
+
+## Forgets the shapes gathered so far.
+func clear() -> void:
 	_points.clear()
 	_colors.clear()
 	_uvs.clear()
@@ -78,6 +84,12 @@ func band(outer: PackedVector2Array, inner: PackedVector2Array, outer_color: Col
 		_uvs.append_array(Transform2D(0.0, Vector2.ONE / over, 0.0, -from / over) * _points.slice(start))
 
 
+## One piece of a band, corners in order: the first two in the outer colour, the last two in the inner one.
+func band_piece(a: Vector2, b: Vector2, c: Vector2, d: Vector2, outer_color: Color, inner_color: Color) -> void:
+	_use(RID())
+	_quad(a, b, c, d, outer_color, inner_color)
+
+
 ## A straight line with soft edges.
 func line(from: Vector2, to: Vector2, width: float, color: Color) -> void:
 	var side := (to - from).orthogonal().normalized()
@@ -94,6 +106,56 @@ func line(from: Vector2, to: Vector2, width: float, color: Color) -> void:
 func outline(points: PackedVector2Array, width: float, color: Color) -> void:
 	for i in points.size():
 		line(points[i], points[(i + 1) % points.size()], width, color)
+
+
+## A filled circle with a soft edge.
+func disc(center: Vector2, radius: float, color: Color, corners := 48) -> void:
+	var inner := PackedVector2Array()
+	var outer := PackedVector2Array()
+	for k in corners:
+		var way := Vector2.from_angle(TAU * k / corners)
+		inner.append(center + way * (radius - FEATHER * 0.5))
+		outer.append(center + way * (radius + FEATHER * 0.5))
+	fill(inner, color)
+	band(outer, inner, Color(color, 0.0), color)
+
+
+## Part of a circle's line, from one angle to another, with soft edges along it.
+func arc(center: Vector2, radius: float, from: float, to: float, width: float, color: Color, pieces := 48) -> void:
+	var clear := Color(color, 0.0)
+	var half := width * 0.5
+	var rows: Array[float] = [radius + half + FEATHER * 0.5, radius + half - FEATHER * 0.5, radius - half + FEATHER * 0.5, radius - half - FEATHER * 0.5]
+	_use(RID())
+	for k in pieces:
+		var a := Vector2.from_angle(lerpf(from, to, float(k) / pieces))
+		var b := Vector2.from_angle(lerpf(from, to, float(k + 1) / pieces))
+		for row in 3:
+			_quad(center + a * rows[row], center + b * rows[row], center + b * rows[row + 1], center + a * rows[row + 1],
+					clear if row == 0 else color, clear if row == 2 else color)
+
+
+## A line through all the points, bent at each without a gap or an overlap, with soft edges. A closed one comes back
+## to its first point, which is not given twice.
+func path(points: PackedVector2Array, width: float, color: Color, closed := false) -> void:
+	var count := points.size()
+	var clear := Color(color, 0.0)
+	var core := maxf(width - FEATHER, 0.0) * 0.5
+	var rim := (width + FEATHER) * 0.5
+	var sides := PackedVector2Array()
+	for i in count:
+		var into := points[i] - points[(i - 1 + count) % count] if i > 0 or closed else Vector2.ZERO
+		var out := points[(i + 1) % count] - points[i] if i < count - 1 or closed else Vector2.ZERO
+		var a := (into if into != Vector2.ZERO else out).normalized().orthogonal()
+		var b := (out if out != Vector2.ZERO else into).normalized().orthogonal()
+		var side := (a + b).normalized()
+		# Longer in a bend, so the line keeps its width; a very sharp one is cut short.
+		sides.append(side / maxf(side.dot(a), 0.4))
+	_use(RID())
+	for i in count if closed else count - 1:
+		var j := (i + 1) % count
+		_quad(points[i] + sides[i] * rim, points[j] + sides[j] * rim, points[j] + sides[j] * core, points[i] + sides[i] * core, clear, color)
+		_quad(points[i] + sides[i] * core, points[j] + sides[j] * core, points[j] - sides[j] * core, points[i] - sides[i] * core, color, color)
+		_quad(points[i] - sides[i] * core, points[j] - sides[j] * core, points[j] - sides[j] * rim, points[i] - sides[i] * rim, color, clear)
 
 
 ## An oval drawn with a line of this width, with soft edges.
@@ -131,11 +193,15 @@ static func stacked(count: int, strength: float) -> PackedFloat32Array:
 	return alphas
 
 
-## The shapes gathered in other, moved to at; other keeps them.
-func stamp(other: WoodMesh, at: Vector2) -> void:
+## The shapes gathered in other, laid down through at, their colours times tint; other keeps them.
+func stamp(other: WoodMesh, at: Transform2D, tint := Color.WHITE) -> void:
 	_use(other._texture)
-	_points.append_array(Transform2D(0.0, at) * other._points)
-	_colors.append_array(other._colors)
+	_points.append_array(at * other._points)
+	if tint == Color.WHITE:
+		_colors.append_array(other._colors)
+	else:
+		for color in other._colors:
+			_colors.append(color * tint)
 	_uvs.append_array(other._uvs)
 
 

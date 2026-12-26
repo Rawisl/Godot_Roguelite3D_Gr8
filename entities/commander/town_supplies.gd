@@ -8,12 +8,13 @@ const POTION := &"potion"
 const SCROLL := &"scroll"
 const FULL_REPAIR := &"full_repair"
 const ITEMS: Array[StringName] = [POTION, SCROLL, FULL_REPAIR]
+const ITEMS_WITHOUT_SCROLL: Array[StringName] = [POTION, FULL_REPAIR]
 
 const BLOCK_NONE := &""
 const BLOCK_UNAVAILABLE := &"UNAVAILABLE"
 const BLOCK_CARRY_FULL := &"CARRY_FULL"
 const BLOCK_NO_GOLD := &"NO_GOLD"
-const BLOCK_USED := &"USED_THIS_WAVE"
+const BLOCK_USED := &"USED_THIS_RUN"
 const BLOCK_NOTHING := &"NOTHING_DAMAGED"
 
 const ACTION_POTION := &"use_potion"
@@ -21,7 +22,7 @@ const ACTION_SCROLL := &"use_scroll"
 
 var potions: int = 0
 var scrolls: int = 0
-## One full repair per wave; the next wave start opens it again.
+## One full repair per run; only a new run opens it again.
 var repair_used: bool = false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0
@@ -36,7 +37,6 @@ func _ready() -> void:
 	_commander = get_parent() as CharacterBody3D
 	_commander.health.damaged.connect(cancel_cast.unbind(2))
 	EventBus.commander_died.connect(cancel_cast)
-	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.run_started.connect(reset)
 	EventBus.run_ended.connect(cancel_cast.unbind(2))
 
@@ -61,6 +61,11 @@ func reset() -> void:
 
 
 #region Shop
+## What the shop sells, in order.
+static func items() -> Array[StringName]:
+	return ITEMS if GameConfig.recall_scroll_enabled else ITEMS_WITHOUT_SCROLL
+
+
 static func price(item: StringName) -> int:
 	match item:
 		POTION:
@@ -94,7 +99,7 @@ func block_reason(item: StringName) -> StringName:
 
 ## Pays and hands over the item. The full repair is done at once.
 func buy(item: StringName) -> bool:
-	if not ITEMS.has(item) or block_reason(item) != BLOCK_NONE:
+	if not items().has(item) or block_reason(item) != BLOCK_NONE:
 		return false
 	if not _gold().try_spend(price(item)):
 		return false
@@ -124,7 +129,8 @@ func give_scroll() -> void:
 
 func give_practice_supplies() -> void:
 	potions = mini(potions + 2, GameConfig.potion_max_carry)
-	scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)
+	if GameConfig.recall_scroll_enabled:
+		scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)
 	_changed()
 
 
@@ -166,6 +172,8 @@ func is_casting() -> bool:
 
 ## Starts reading a scroll. The scroll is spent only when the cast ends.
 func start_cast() -> bool:
+	if not GameConfig.recall_scroll_enabled:
+		return false
 	if (scrolls <= 0 and not free_scrolls) or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
 	if _commander.is_stunned or _commander.is_dodging:
@@ -222,10 +230,6 @@ func _can_use() -> bool:
 
 func _changed() -> void:
 	EventBus.supplies_changed.emit(potions, scrolls)
-
-
-func _on_wave_started(_wave_index: int, _is_boss: bool) -> void:
-	repair_used = false
 
 
 func _gold() -> GoldManager:

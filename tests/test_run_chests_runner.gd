@@ -38,9 +38,9 @@ func test_boss_chests_by_mode() -> void:
 	var nightmare := GameModeData.load_mode(GameModeData.NIGHTMARE)
 	assert_true(campaign.boss_chest_id == &"ash" and campaign.boss_chests(5) == 1 and campaign.boss_chests(30) == 1, "campaign: 1 ash chest, also at wave 30")
 	assert_true(nightmare.boss_chest_id == &"ash" and nightmare.boss_chests(30) == 1, "nightmare: 1 ash chest")
-	assert_true(endless.boss_chest_id == &"dusk" and endless.boss_chests(25) == 1, "endless: 1 dusk chest before wave 30")
-	assert_true(endless.boss_chests(30) == 3 and endless.boss_chests(35) == 3 and endless.boss_chests(39) == 3, "endless: 3 from wave 30")
-	assert_true(endless.boss_chests(40) == 4 and endless.boss_chests(50) == 5, "endless: one more every 10 waves")
+	assert_true(endless.boss_chest_id == &"dusk" and endless.boss_chests(17) == 1, "endless: 1 dusk chest before wave 18")
+	assert_true(endless.boss_chests(18) == 3 and endless.boss_chests(23) == 3 and endless.boss_chests(27) == 3, "endless: 3 from wave 18")
+	assert_true(endless.boss_chests(28) == 4 and endless.boss_chests(38) == 5, "endless: one more every 10 waves")
 	assert_true(campaign.has_survival_challenge and not endless.has_survival_challenge and not nightmare.has_survival_challenge, "only the campaign has the survival challenge")
 
 

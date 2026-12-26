@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c6svl036o0ku7" path="res://ui/hud/parts/enemy_bar_layer.gd" id="1_tvquj"]
 [ext_resource type="PackedScene" uid="uid://bh747x5g5ys1q" path="res://ui/hud/parts/trait_badge.tscn" id="2_badge"]
+[ext_resource type="Script" path="res://ui/hud/parts/unit_bars.gd" id="3_bars"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
 content_margin_left = 8.0
@@ -23,6 +24,23 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_tvquj")
+
+[node name="Bars" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_bars")
+fill_color = Color(0.4784, 0.3098, 0.6275, 1)
+
+[node name="Effects" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
 
 [node name="HoverInfo" type="PanelContainer" parent="." unique_id=1889102475]
 unique_name_in_owner = true

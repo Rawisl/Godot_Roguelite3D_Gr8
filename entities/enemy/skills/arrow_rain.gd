@@ -28,6 +28,8 @@ var ticks := 1
 var damage := 1
 var damage_type := Enums.DamageType.PHYSICAL
 var source: Node
+## Loosed by a unit that fights for the commander: it hurts the wild units.
+var for_ally := false
 
 var _time := 0.0
 var _ticks_done := 0
@@ -42,6 +44,7 @@ var _heard := -1
 
 func _ready() -> void:
 	add_to_group(&"enemy_skill_object")
+	for_ally = BattleSide.is_ally(source)
 	_build_zone()
 	_build_arrows()
 	_show()
@@ -64,15 +67,12 @@ func tick(delta: float) -> void:
 
 
 func _strike() -> void:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null:
-		return
-	var away := hero.global_position - global_position
-	away.y = 0.0
-	if away.length() > radius:
-		return
 	var from: Node = source if is_instance_valid(source) else null
-	SkillEnemy.hurt_commander(hero, damage, damage_type, from, 0.0, away)
+	for foe in BattleSide.foes(get_tree(), for_ally):
+		var away := foe.global_position - global_position
+		away.y = 0.0
+		if away.length() <= radius:
+			SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away)
 
 
 func _build_zone() -> void:

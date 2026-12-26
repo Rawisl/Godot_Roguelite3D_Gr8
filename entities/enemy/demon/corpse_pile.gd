@@ -96,12 +96,12 @@ func _show_windup(seconds: float) -> void:
 
 #region Coming apart
 func _will_revive() -> bool:
-	return (is_elite and not _came_apart and demon().piece_count > 0 and DemonRules.find(get_tree()) != null) or super()
+	return (is_elite and not is_ally and not _came_apart and demon().piece_count > 0 and DemonRules.find(get_tree()) != null) or super()
 
 
 ## It lies in pieces: hidden, out of reach, still a unit of its wave. The pieces decide what becomes of it.
 func _start_revive() -> void:
-	if not is_elite or _came_apart:
+	if not is_elite or is_ally or _came_apart:
 		super()
 		return
 	_came_apart = true

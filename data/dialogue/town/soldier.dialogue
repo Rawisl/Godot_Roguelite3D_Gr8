@@ -1,0 +1,516 @@
+~ hello_1
+{{ten}}: [[Chào chỉ huy!|Chỉ huy!|Ơ, chỉ huy!]] Đội áo {{mau}} có mặt.
+=> END
+
+~ hello_2
+{{ten}}: Chỉ huy vô thành hả? {{Toi}} đang nghỉ đúng ca, thề luôn.
+=> END
+
+~ hello_3
+{{ten}}: {{ten}}, đội áo {{mau}}. Cần người khiêng, người đứng, người chịu trận thì cứ gọi {{toi}}.
+=> END
+
+~ tre_hello_1
+{{ten}}: Chỉ... chỉ huy! Em chào! Em xin lỗi!
+- Xin lỗi chuyện gì?
+	{{ten}}: Em chưa biết. Cứ thấy cấp trên là em xin lỗi trước cho chắc.
+	=> END
+- Đứng nghỉ đi.
+	{{ten}}: Dạ! Em nghỉ đây! Em nghỉ rất nghiêm!
+	=> END
+
+~ tre_hello_2
+{{ten}}: Em mới vô đội được [[ba|năm|bảy]] ngày. Đội mũ thì học xong rồi, nhìn qua mũ thì chưa.
+- Đẩy mũ lên trán ấy.
+	{{ten}}: Ơ! Thấy đường rồi. Chỉ huy giỏi thiệt.
+	=> END
+- Cứ tập dần đi.
+	{{ten}}: Dạ. Em đụng cột có ba lần thôi, tiến bộ lắm.
+	=> END
+
+~ gia_hello_1
+{{ten}}: Chỉ huy. Hiếm có người cầm đầu chịu ghé đây mà không phải để hô xung phong.
+=> END
+
+~ gia_hello_2
+{{ten}}: Tôi gác cổng này qua mấy đời chỉ huy rồi. Ai hỏi thăm lính thì giữ được lính.
+=> END
+
+~ gion_hello_1
+{{ten}}: Chỉ huy! Đúng người tui cần. Cho tui ứng trước một tuần lương được hông?
+- Không được.
+	{{ten}}: Vậy ứng một bữa bánh. Tui hạ giá rồi đó.
+	=> END
+- Làm gì mà gấp vậy?
+	{{ten}}: Thua cá cược. Tui cá hôm nay chỉ huy không ghé.
+	=> END
+
+~ gion_hello_2
+{{ten}}: Tui là {{ten}}. Tay kiếm giỏi thứ [[ba|tư|mười]] của đội, tay kể chuyện giỏi thứ nhất.
+=> END
+
+~ lo_hello_1
+{{ten}}: Chỉ huy... em hỏi cái này được không? Cổng hôm nay cài then chưa?
+- Cài rồi.
+	{{ten}}: Cài hai lớp chưa ạ? ...Thôi để lát em coi lại cho chắc.
+	=> END
+- Em tự coi thử xem.
+	{{ten}}: Em coi bốn lần rồi. Lần nào cũng cài. Mà em vẫn sợ.
+	=> END
+
+~ lo_hello_2
+{{ten}}: Em không nhát đâu chỉ huy. Em chỉ nghĩ trước hết mọi chuyện xấu có thể xảy ra thôi.
+=> END
+
+~ doi_hello_1
+{{ten}}: Chỉ huy ăn chưa? Tui hỏi để biết còn ai chưa đụng tới phần bánh của mình.
+=> END
+
+~ doi_hello_2
+{{ten}}: Chào chỉ huy. Đánh thì tui đánh, mà đánh xong nhớ kêu tui vô bếp.
+=> END
+
+~ chat_1
+{{ten}}: {{linh}} bảo ngủ gác là một kỹ năng: đứng thẳng, mắt mở, ngáy nhỏ.
+- Để tôi để ý nó.
+	{{ten}}: Chỉ huy đừng nói là {{toi}} méc nha.
+	=> END
+- Dạy lại cho tôi với.
+	{{ten}}: Chỉ huy mà ngủ thiệt cũng đâu ai dám kêu.
+	=> END
+
+~ chat_2
+{{ten}}: Tên trong kho [[sắp hết|còn đúng một bó|vót không kịp]]. Đêm nào cũng ra nhặt lại, có cây dính luôn cả xương.
+=> END
+
+~ chat_3
+{{ten}}: Hôm qua {{gac}} thề là thấy một bộ xương vẫy tay. Cả đội cười rần.
+{{ten}}: Sáng ra ngoài tường có cái tay rớt lại. Nó còn đang vẫy.
+=> END
+
+~ chat_4
+{{ten}}: Chỉ huy đánh ngoài kia, tụi {{toi}} trong này đếm theo.
+{{ten}}: {{linh}} đếm tới đâu quên tới đó, nên đội mình lúc nào cũng thắng "rất nhiều".
+=> END
+
+~ chat_5
+{{ten}}: Cái áo {{mau}} này giặt hoài không hết [[mùi khói|mùi đất|mùi cháo]].
+- Đem phơi nắng.
+	{{ten}}: Phơi xong là có đứa mặc nhầm mất.
+	=> END
+- Mùi chiến trường đó.
+	{{ten}}: Mùi chiến trường mà má ngửi thấy là má bắt tắm ba lần.
+	=> END
+
+~ chat_6
+{{ten}}: Đêm qua {{toi}} mơ chuông không kêu. Ngủ một mạch tới trưa.
+{{ten}}: Đó là giấc mơ đẹp nhất đời {{toi}}.
+=> END
+
+~ chat_7
+{{ten}}: Thư nhà mới tới. Má hỏi ở đây ăn có đủ không.
+- Cứ trả lời là đủ.
+	{{ten}}: {{Toi}} viết "đủ", gạch đi, viết "gần đủ". Nói dối má không nổi.
+	=> END
+- Gửi lời tôi hỏi thăm.
+	{{ten}}: Má mà biết chỉ huy hỏi thăm là khoe hết cả xóm.
+	=> END
+
+~ chat_8
+{{ten}}: {{linh}} với {{linh2}} cãi nhau khiên tròn hay khiên vuông đỡ tốt hơn.
+{{ten}}: Cãi ba ngày rồi. Chưa đứa nào chịu đưa khiên ra cho đứa kia thử.
+=> END
+
+~ chat_9
+{{ten}}: Lính già Tư kể chuyện cho đội nghe, tới khúc hay thì chuông kêu. Lần nào cũng vậy.
+{{ten}}: Giờ tụi {{toi}} nghi ông ấy canh chuông mà kể.
+=> END
+
+~ chat_10
+{{ten}}: Cái khiên của {{toi}} trầy vậy mà chưa bể. {{Toi}} đặt tên nó là [[Cụ Rùa|Bà Nội|Cái Nắp Nồi]].
+=> END
+
+~ chat_11
+{{ten}}: Gác riết {{toi}} thuộc hết tiếng trong thành: búa bác Đe, chân Bé Nấm, cô chủ quán rót trà.
+{{ten}}: Thiếu tiếng nào là {{toi}} giật mình.
+=> END
+
+~ chat_12
+{{ten}}: Lỡ mai hết đánh nhau, chỉ huy làm gì đầu tiên?
+- Ngủ một giấc.
+	{{ten}}: Chuẩn. {{Toi}} ngủ ba ngày, ai kêu thì nói đi công tác.
+	=> END
+- Đi coi cổng còn nguyên không.
+	{{ten}}: Đúng chất chỉ huy. {{Toi}} thì đi coi lò bánh còn không.
+	=> END
+
+~ chat_13
+{{ten}}: {{tuan}} đi tuần một vòng mất hai khắc. {{Toi}} canh rồi: một khắc đi, một khắc ngó lò bánh.
+=> END
+
+~ chat_14
+{{ten}}: Chỉ huy đừng lo trong này. Có {{gac}}, có {{toi}}, có cả đám con nít biết la làng.
+{{ten}}: Tụi nó la còn to hơn chuông.
+=> END
+
+~ tre_chat_1
+{{ten}}: Em tập chém hình nộm cả buổi. Hình nộm thắng. Nó đâu có biết sợ.
+=> END
+
+~ tre_chat_2
+{{ten}}: Lần đầu ra tường, tay em run tới mức khiên gõ vô mũ cành cạch. Cả đội tưởng có người gõ cửa.
+- Ai lần đầu cũng run.
+	{{ten}}: Thiệt hả? Chỉ huy cũng run?
+	Chỉ huy: Run tới tận chóp đuôi.
+	{{ten}}: Vậy là em giống chỉ huy được một chỗ rồi!
+	=> END
+- Giờ còn run không?
+	{{ten}}: Còn. Mà giờ run nhỏ tiếng hơn.
+	=> END
+
+~ tre_chat_3
+{{ten}}: Em viết thư về bảo mình được làm đội trưởng.
+{{ten}}: Giờ má đòi lên thăm. Lũ xương em còn không sợ bằng.
+=> END
+
+~ tre_chat_4
+{{ten}}: {{linh}} cài dây giáp giùm em. Cài xong em không cúi được. Rớt kiếm là đứng nhìn thôi.
+=> END
+
+~ tre_chat_5
+{{ten}}: Còn [[hai mươi|mười lăm|ba chục]] ngày nữa là em hết tập sự. Miễn lũ xương đừng đếm lẹ hơn em.
+=> END
+
+~ tre_chat_6
+{{ten}}: Đêm gác đầu tiên, em la "ai đó!" vô cái bóng của chính mình. Cả đội bật dậy.
+{{ten}}: Giờ ai cũng kêu em là Ai Đó.
+=> END
+
+~ gia_chat_1
+{{ten}}: Đừng khen lính mới gan. Khen đứa biết cúi đầu đúng lúc.
+{{ten}}: Gan thì nhiều đứa có, đầu thì mỗi đứa chỉ một cái.
+=> END
+
+~ gia_chat_2
+{{ten}}: Viên đá thứ [[bảy|mười hai|hai mươi]] bên trái cổng lung lay từ hồi tôi còn trẻ.
+{{ten}}: Không dám gỡ ra sửa. Sợ nó đang đỡ mấy viên kia.
+=> END
+
+~ gia_chat_3
+{{ten}}: Chỉ huy biết giữ thành khó nhất lúc nào không?
+- Lúc quân địch đông.
+	{{ten}}: Không. Đêm thứ mười, khi ai cũng tưởng mình quen rồi. Quen là lúc hay chết.
+	=> END
+- Lúc thiếu ngủ.
+	{{ten}}: Thiếu ngủ còn ngủ bù được. Thiếu cẩn thận thì không bù được.
+	=> END
+
+~ gia_chat_4
+{{ten}}: Hồi trước tổ tôi mười hai người. Tên đứa nào tôi cũng còn nhớ.
+{{ten}}: Lúc rảnh tôi nhẩm lại một lượt, cho tụi nó đỡ bị quên.
+=> END
+
+~ gia_chat_5
+{{ten}}: Lính trẻ hỏi tôi sao không sợ. Có chứ.
+{{ten}}: Sợ lâu quá thành quen mặt, chào nhau một câu rồi ai làm việc nấy.
+=> END
+
+~ gia_chat_6
+{{ten}}: Cái sẹo này do mũi tên. Cái này do té thang.
+{{ten}}: Cái thứ hai lúc kể tôi cũng nói là do mũi tên.
+=> END
+
+~ gion_chat_1
+{{ten}}: Tui mới đặt bài hát về chỉ huy nè: "Đuôi ai phất phới trên thành..."
+- Thôi đừng hát.
+	{{ten}}: Trời, mới được có một câu.
+	=> END
+- Hát tiếp đi.
+	{{ten}}: Hết rồi. Tui kiếm vần với chữ "thành", kiếm tới chữ "bánh" là đói, nghỉ luôn.
+	=> END
+
+~ gion_chat_2
+{{ten}}: Tui mở sòng cá đợt sau tụi nó tới bao nhiêu con. {{linh}} đặt hai bữa cơm.
+{{ten}}: Thua thắng gì cũng được, thành còn là cả sòng cùng lời.
+=> END
+
+~ gion_chat_3
+{{ten}}: Ngoài tường có con xương rớt đầu, đi vòng vòng kiếm. Tui chỉ đường sai cho nó ba lần.
+=> END
+
+~ gion_chat_4
+{{ten}}: Tui từng một mình hạ [[mười bảy|hai mươi ba|bốn mươi]] con trong một đêm.
+{{ten}}: Nói cho đủ thì là gián, trong bếp.
+=> END
+
+~ gion_chat_5
+{{ten}}: Đội áo {{mau}} có khẩu hiệu mới: "Đứng được thì đứng, không được thì dựa vô {{linh}}."
+=> END
+
+~ gion_chat_6
+{{ten}}: Bác Đe hỏi sao giáp tui móp. Tui bảo chiến tích.
+{{ten}}: Bác bảo té ghế đẩu thì cứ nói là ghế đẩu.
+=> END
+
+~ lo_chat_1
+{{ten}}: Trăng đêm nay [[lạ|to|vàng khè]] lắm chỉ huy. Bà em nói trăng vậy là sắp có chuyện.
+{{ten}}: Bà em ngày nào cũng nói sắp có chuyện, mà dạo này bà đúng hoài.
+=> END
+
+~ lo_chat_2
+{{ten}}: Em đếm tên, đếm đá, đếm người. Cái nào thiếu là em không ngủ được.
+- Đếm luôn phần tôi đi.
+	{{ten}}: Đếm rồi. Chỉ huy: một. Làm ơn giữ nguyên con số đó.
+	=> END
+- Ngủ đi, tôi đếm thay.
+	{{ten}}: Chỉ huy đếm xong nhớ đếm lại lần nữa nha.
+	=> END
+
+~ lo_chat_3
+{{ten}}: Em cứ nghe tiếng gõ dưới đất. Người ta bảo là rễ cây. Mà trong sân đâu có cây.
+=> END
+
+~ lo_chat_4
+{{ten}}: Lỡ em có mệnh hệ gì, chỉ huy nhắn {{linh}} là nó còn thiếu em một đôi vớ.
+=> END
+
+~ lo_chat_5
+{{ten}}: Em thủ sẵn lương khô, băng vải, bùa của má, thêm một lá bùa nữa phòng khi lá đầu hết linh.
+=> END
+
+~ lo_chat_6
+{{ten}}: Thấy chỉ huy trong thành là em đỡ lo một nửa. Nửa còn lại là lo chỉ huy lại đi ra.
+=> END
+
+~ doi_chat_1
+{{ten}}: Cháo sáng nay có đúng một miếng thịt. Tui với {{linh}} đấu mắt giành.
+{{ten}}: Đang đấu thì ruồi đậu trúng. Hai đứa cùng thua.
+=> END
+
+~ doi_chat_2
+{{ten}}: Cô chủ quán cho ghi sổ. Sổ của tui giờ dày hơn sách của Cụ Sao.
+=> END
+
+~ doi_chat_3
+{{ten}}: Đợt nào xong tui cũng hít một cái coi lò bánh còn cháy không. Còn mùi bánh là còn thành.
+=> END
+
+~ doi_chat_4
+{{ten}}: Chỉ huy có để ý lũ xương không ăn gì mà đi hoài không?
+- Ngươi ghen à?
+	{{ten}}: Ghen chứ. Khỏi ăn thì đỡ biết mấy. Mà thôi, ăn vẫn sướng hơn.
+	=> END
+- Nghĩ chuyện đó làm gì.
+	{{ten}}: Tui chỉ nghĩ lúc đói. Tức là lúc nào cũng nghĩ.
+	=> END
+
+~ doi_chat_5
+{{ten}}: Lúc chuông kêu tui đang cầm cái bánh. Vừa chạy vừa ăn, tới cổng hết bánh, hết sợ luôn.
+=> END
+
+~ doi_chat_6
+{{ten}}: Bếp hứa giữ được cổng đêm nay thì có thịt kho. Đời tui chưa giữ cái gì kỹ như vậy.
+=> END
+
+~ low_1
+{{ten}}: Tường rạn tới mức {{toi}} dòm xuyên qua được. Không giỡn đâu chỉ huy, sửa giùm.
+=> END
+
+~ low_2
+{{ten}}: {{linh}} lấy bao cát chèn chỗ nứt. Hết bao cát thì chèn tới bao bột, giờ bếp đang đi kiếm nó.
+=> END
+
+~ low_3
+{{ten}}: Đá trên vòm cổng lung lay rồi. Chỉ huy có đi ngang thì đi lẹ lẹ.
+=> END
+
+~ low_4
+{{ten}}: Nói thiệt, {{toi}} hơi run.
+- Còn đá là còn ta.
+	{{ten}}: Rõ. Đội áo {{mau}} không chạy trước chỉ huy.
+	=> END
+- Run cũng được, đứng vững là được.
+	{{ten}}: Run mà đứng thì vẫn tính là đứng ha.
+	=> END
+
+~ hurt_1
+{{ten}}: Đợt rồi có con sát tường gõ rầm rầm. Tim {{toi}} gõ theo.
+=> END
+
+~ hurt_2
+{{ten}}: Tường ăn mấy cú đau đó chỉ huy. Rảnh tay thì sửa, đừng để đợt sau nó ăn thêm.
+=> END
+
+~ hurt_3
+{{ten}}: Chỉ huy đừng tự trách. Tường sinh ra để bị đánh mà. Miễn đừng bị đánh hoài.
+=> END
+
+~ hurt_4
+{{ten}}: Lúc tường rung, {{linh}} ôm cứng cái cột cờ. Tới giờ chưa chịu buông.
+=> END
+
+~ clean_1
+{{ten}}: Cả đợt không sứt viên đá nào! {{linh}} khóc, vì mừng hay vì bụi thì nó không chịu nói.
+=> END
+
+~ clean_2
+{{ten}}: Đợt rồi sạch bách. Đứng gác không có việc gì làm, {{toi}} tính học đan áo.
+=> END
+
+~ clean_3
+{{ten}}: Chỉ huy đánh kiểu đó thì tụi {{toi}} thất nghiệp mất.
+- Thất nghiệp thì đi ngủ.
+	{{ten}}: Lệnh này {{toi}} xin chấp hành ngay.
+	=> END
+- Vẫn phải gác đó.
+	{{ten}}: Biết ngay mà. Gác thì gác, gác một mắt.
+	=> END
+
+~ clean_4
+{{ten}}: Không con nào chạm được tường. Cả đội đang giả bộ là nhờ tụi mình.
+=> END
+
+~ boss_1
+{{ten}}: Con đó ngã là cả đội nhảy cẫng. {{linh}} nhảy cao quá, cụng mái hiên.
+=> END
+
+~ boss_2
+{{ten}}: Con bự cỡ đó mà chỉ huy hạ được. Từ nay {{toi}} nói chuyện với chỉ huy phải cúi thấp hơn chút.
+=> END
+
+~ boss_3
+{{ten}}: {{Toi}} kể cả thành là mình có góp công. Chỉ huy xác nhận giùm một tiếng nha.
+- Góp công gì?
+	{{ten}}: {{Toi}} la rất to. Con đó giật mình.
+	=> END
+- Ừ, có góp công.
+	{{ten}}: Trời đất, sắp được ăn bánh miễn phí rồi!
+	=> END
+
+~ boss_4
+{{ten}}: Đầu sỏ ngã rồi mà chưa ai dám kéo chuông mừng. Sợ nó tỉnh.
+=> END
+
+~ revived_1
+{{ten}}: Chỉ huy! {{Toi}} thấy chỉ huy gục ngoài đó... Đừng làm vậy nữa, lính tim yếu.
+=> END
+
+~ revived_2
+{{ten}}: Người ta đồn chỉ huy chết rồi sống lại. {{linh}} đang tính xin học bí quyết.
+=> END
+
+~ revived_3
+{{ten}}: Lúc chỉ huy nằm đó, cả đội quên thở. Giờ đang thở bù đây.
+=> END
+
+~ revived_4
+{{ten}}: Đứng dậy được là tốt rồi. Lần sau đau thì lui, sau lưng còn tụi {{toi}} mà.
+=> END
+
+~ fog_1
+{{ten}}: Sương dày quá, gác mà không thấy đầu ngọn giáo. {{Toi}} chào cái cột hai lần rồi.
+=> END
+
+~ fog_2
+{{ten}}: Trong sương nghe tiếng xương đi gần lắm. Mà cũng có khi là {{linh}} nhai bánh.
+=> END
+
+~ rain_1
+{{ten}}: Mưa, giáp rỉ, vớ ướt. Lũ kia không mang vớ nên tụi nó lời.
+=> END
+
+~ rain_2
+{{ten}}: Mưa kiểu này dây cung chùng hết. Mấy đứa cầm cung đang hơ dây trên bếp.
+=> END
+
+~ sandstorm_1
+{{ten}}: Cát vô giáp, vô mắt, vô cả cháo. Mấy bữa nay {{toi}} ăn cháo giòn.
+=> END
+
+~ sandstorm_2
+{{ten}}: Gió cát hô gì cũng không ai nghe. {{linh}} hô "rút", cả đội tưởng "bánh", chạy hết vô bếp.
+=> END
+
+~ blood_1
+{{ten}}: Trăng đỏ kìa. Bà {{toi}} dặn trăng đỏ đừng đếm người ngã, đếm người còn đứng thôi.
+=> END
+
+~ blood_2
+{{ten}}: Đêm trăng đỏ tụi nó hăng lắm. Chỉ huy đánh sát tường thôi, nghe {{toi}}.
+=> END
+
+~ rare_1
+{{ten}}: Hồi chuông đầu tiên, {{toi}} trốn sau thùng rượu. Có ông lính già không nói gì, chỉ đứng chắn trước cái thùng.
+{{ten}}: Giờ {{toi}} đứng đúng chỗ ông ấy đứng.
+=> END
+
+~ rare_2
+{{ten}}: {{Toi}} móc được cái nhẫn trong kẽ tường cổng, mặt trong khắc hình đuôi cáo.
+{{ten}}: Chỉ huy có làm rớt không? ...Không hả? Vậy nó nằm đó lâu hơn tụi mình rồi.
+=> END
+
+~ rare_3
+{{ten}}: Nói nhỏ chỉ huy nghe: có đêm gác, {{toi}} nghe ngoài tường ai gọi đúng tên mình.
+{{ten}}: {{Toi}} không trả lời. Người ta dặn rồi.
+=> END
+
+~ rare_4
+{{ten}}: Cả đội hùn tiền mua cái bánh mừng công cho chỉ huy. Rồi đói quá, ăn mất.
+{{ten}}: Tấm lòng thì còn nguyên nha.
+=> END
+
+~ busy_1
+{{ten}}: Cho {{toi}} thở cái đã, chỉ huy.
+=> END
+
+~ busy_2
+{{ten}}: Hết chuyện rồi. Mai có chuyện mới.
+=> END
+
+~ busy_3
+{{ten}}: {{Toi}} đang bận đứng nghỉ.
+=> END
+
+~ busy_4
+{{ten}}: Chỉ huy đứng đây lâu là lũ kia mừng đó.
+=> END
+
+~ busy_5
+{{ten}}: {{Toi}} mà nói nữa là đội trưởng phạt.
+=> END
+
+~ busy_6
+{{ten}}: Để {{toi}} mài cây kiếm cái đã.
+=> END
+
+~ busy_7
+{{ten}}: Khan cả cổ rồi, chỉ huy tha.
+=> END
+
+~ busy_8
+{{ten}}: Lát nữa nha chỉ huy.
+=> END
+
+~ war_1
+{{ten}}: Vào vị trí! Chỉ huy đi trước, {{toi}} theo sau... sau bức tường!
+=> END
+
+~ war_2
+{{ten}}: Chuông kêu rồi! Đội áo {{mau}} giữ cổng trong!
+=> END
+
+~ war_3
+{{ten}}: Đi đi chỉ huy, trong này có tụi {{toi}} lo!
+=> END
+
+~ war_4
+{{ten}}: Đừng nói chuyện nữa, nghe tiếng tụi nó kìa!
+=> END
+
+~ war_5
+{{ten}}: Khiên đâu? Khiên {{toi}} đâu... à, đang cầm.
+=> END
+
+~ war_6
+{{ten}}: {{linh}}! Dậy! Không phải tập đâu, đánh thiệt đó!
+=> END
