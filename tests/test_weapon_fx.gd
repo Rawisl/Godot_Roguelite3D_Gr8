@@ -94,6 +94,7 @@ func _ready() -> void:
 	for target in [a, b, c]:
 		var bolt := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 		bolt.is_weapon_effect = true
+		bolt.is_chain = true
 		target.take_damage(bolt)
 	_check("the chain bursts at the first unit first, with a bigger star", fx.bolt_count() == 0 and fx.star_count() == 1 and fx.pending_jump_count() == 2 and _of(fx._stars[0], &"base_size") > fx.star_size * 0.5)
 	await get_tree().process_frame
@@ -120,8 +121,10 @@ func _ready() -> void:
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var dim := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	dim.is_weapon_effect = true
+	dim.is_chain = true
 	var dim_next := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	dim_next.is_weapon_effect = true
+	dim_next.is_chain = true
 	await get_tree().physics_frame
 	a.take_damage(dim)
 	b.take_damage(dim_next)

@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_child(_run_state)
 	_run_state.add_to_group(&"run_state")
 	await test_two_blows()
+	await test_no_lightning()
 	await test_rage_and_call()
 	await test_wear()
 	print("\n[who comes]")
@@ -306,6 +307,29 @@ func test_two_blows() -> void:
 	assert_true(commander.health.get_precise_hp() > hp, "and the commander drinks some of it")
 	commander.queue_free()
 	foe.queue_free()
+	await _wait(0.1)
+
+
+## The Magic blow is a weapon effect too, but not the chain of the lightning sword.
+func test_no_lightning() -> void:
+	var commander := await _commander()
+	var foes: Array[Enemy] = [_dummy(Vector3(-0.7, 0, -1.3)), _dummy(Vector3(0, 0, -1.4)), _dummy(Vector3(0.7, 0, -1.3))]
+	var fx := WeaponFxManager.new()
+	add_child(fx)
+	await _wait(0.1)
+	var magic := {"hits": 0}
+	for foe in foes:
+		foe.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+			if info.damage_type == Enums.DamageType.MAGIC:
+				magic.hits += 1)
+	commander._attack_strike_dir = Vector3.FORWARD
+	commander._execute_sword_strike(1)
+	assert_true(magic.hits > 1 and fx.star_count() == 0 and fx.bolt_count() == 0 and fx.pending_jump_count() == 0,
+		"a swing on several enemies draws no chain lightning (%d Magic blows, %d stars, %d jumps)" % [magic.hits, fx.star_count(), fx.pending_jump_count()])
+	fx.queue_free()
+	commander.queue_free()
+	for foe in foes:
+		foe.queue_free()
 	await _wait(0.1)
 
 

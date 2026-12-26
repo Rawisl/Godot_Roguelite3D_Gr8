@@ -690,7 +690,7 @@ func test_chain_every_swing() -> void:
 	var chains := {"all": 0}
 	for enemy: Enemy in [struck, also, behind]:
 		enemy.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
-			if info.is_weapon_effect and not info.is_area:
+			if info.is_chain:
 				chains.all += 1)
 	var opened: Array[int] = []
 	for i in 2:

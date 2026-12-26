@@ -231,8 +231,8 @@ func _flash_pending(enemy: Enemy) -> bool:
 # --- Chain Lightning ---
 
 func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
-	# An area hit is the lightning sword's bolts from the sky, which have a look of their own.
-	if info == null or not info.is_weapon_effect or info.is_dot or info.is_area or not is_instance_valid(target):
+	# Only the chain: other weapon effects (Ma Kiếm's Magic blow, a burn, the dragon's bolts) are not drawn here.
+	if info == null or not info.is_chain or not is_instance_valid(target):
 		return
 	if info.source == null or not info.source.is_in_group(&"commander") or not target.is_in_group(&"enemy"):
 		return

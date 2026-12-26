@@ -16,6 +16,8 @@ var raw: float = 0.0
 var dealt_mult: float = 1.0
 var is_dot: bool = false
 var is_weapon_effect: bool = false
+## A jump of the lightning sword's chain, which WeaponFxManager draws. Set along with is_weapon_effect.
+var is_chain: bool = false
 ## The floating damage number of this hit stays longer and bigger (a very heavy skill hit).
 var heavy_number: bool = false
 ## A hit of an active skill (skill_hit).

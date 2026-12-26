@@ -2777,6 +2777,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		visited.append(current)
 		var bolt := DamageInfo.outgoing(raw, get_sword_dealt_mult(), damage_type, self)
 		bolt.is_weapon_effect = true
+		bolt.is_chain = true
 		current.take_damage(bolt)
 		var next: Enemy = null
 		var nearest := radius
