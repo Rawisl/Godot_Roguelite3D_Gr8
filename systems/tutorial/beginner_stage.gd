@@ -625,7 +625,6 @@ func clear_all() -> void:
 	if builds() != null:
 		builds().apply_held_upgrades()
 	teach_swap(&"")
-	run_state.equips_boss_drop = true
 	hold_gate(false)
 	if _rig() != null:
 		_rig().release_spot(data.siege_glide)

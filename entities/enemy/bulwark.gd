@@ -892,7 +892,7 @@ func _trace_slam(time: float, impact: float) -> void:
 func _play_stomp_anim() -> void:
 	_locked_stomp_center = global_position if _retaliating else get_stomp_center()
 	_stomp_recovering = false
-	EventBus.telegraph_started.emit(&"stomp", _locked_stomp_center, _single_stomp_radius(), _get_attack_windup())
+	send_area_warning(&"stomp", _locked_stomp_center, _single_stomp_radius(), _get_attack_windup())
 	if anim_player != null and anim_player.has_animation(CLIP_SLAM_2H):
 		anim_player.speed_scale = 1.0
 		anim_player.play(CLIP_SLAM_2H, 0.05, 1.0)
@@ -1160,21 +1160,21 @@ func _enter_combo_step(step: ComboStep) -> void:
 		ComboStep.SLASH:
 			# The slash and the stab show their hitbox on the ground over the wind-up.
 			_lock_swing_area()
-			EventBus.melee_telegraph_started.emit(&"slash", _swing_origin, _swing_forward,
+			send_swing_warning(&"slash", _swing_origin, _swing_forward,
 					boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0,
 					_telegraph_lead(step) / speed)
 		ComboStep.STAB:
 			clip = CLIP_STAB_1H
 			step_name = &"STAB_1H"
 			_lock_swing_area()
-			EventBus.melee_telegraph_started.emit(&"stab", _swing_origin, _swing_forward,
+			send_swing_warning(&"stab", _swing_origin, _swing_forward,
 					boss_data.combo_stab_range, 0.0, boss_data.combo_stab_width,
 					_telegraph_lead(step) / speed)
 		ComboStep.SLAM:
 			clip = CLIP_SLAM_2H
 			step_name = &"2H_GROUND_SLAM"
 			_locked_stomp_center = get_stomp_center()
-			EventBus.telegraph_started.emit(&"stomp", _locked_stomp_center,
+			send_area_warning(&"stomp", _locked_stomp_center,
 					stomp_radius * boss_data.combo_slam_radius_mult, boss_data.combo_slam_windup / speed)
 	var rate := 1.0
 	if is_unarmed():
@@ -1421,8 +1421,8 @@ func _finish_combo() -> void:
 func _apply_combo_hit(target: Node3D, base_damage: int, knockback: float) -> bool:
 	if not is_instance_valid(target):
 		return false
-	var is_cmd := target.is_in_group(&"commander")
-	if is_cmd and bool(target.get("is_dodging")):
+	var is_cmd := _is_hero(target)
+	if is_cmd and target.get(&"is_dodging") == true:
 		return false
 	var kb := 0.0
 	if is_cmd:
@@ -1528,7 +1528,7 @@ func _enter_triple_stomp(index: int) -> void:
 	var step_name := StringName("TRIPLE_STOMP_%d" % (index + 1))
 	attack_step_started.emit(TRIPLE_STOMP_ID, step_name, CLIP_SLAM_2H, get_triple_stomp_step_length() / speed)
 	_locked_stomp_center = get_stomp_center()
-	EventBus.telegraph_started.emit(&"stomp", _locked_stomp_center, get_triple_stomp_radius(index),
+	send_area_warning(&"stomp", _locked_stomp_center, get_triple_stomp_radius(index),
 			boss_data.triple_stomp_hit_time / speed)
 	if anim_player != null and anim_player.has_animation(CLIP_SLAM_2H):
 		anim_player.speed_scale = speed
@@ -1808,17 +1808,33 @@ func _on_transition_finished() -> void:
 		_break_gear()  # a room copy or the arena boss coming back already broken
 
 
+func _cut_style_moves() -> void:
+	_stakes.clear_field()
+	_march.cut()
+	_rally.cut()
+	_gore.cut()
+	_tremor.cut()
+
+
+func _cut_moves() -> void:
+	_cut_style_moves()
+	super()
+
+
+func join_hero_side() -> void:
+	super()
+	var mask := BattleSide.hit_mask(HIT_MASK, true)
+	_swing_query.set_mask(mask)
+	_stomp_query.set_mask(mask)
+
+
 func _on_died() -> void:
 	if not is_dead and is_inside_tree() and data is BossData:
 		EventBus.bulwark_sfx.emit(get_instance_id(), &"death")
 		var burst := STRIKE_FX.new()
 		get_parent().add_child(burst)
 		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged, scale.x)
-		_stakes.clear_field()
-		_march.cut()
-		_rally.cut()
-		_gore.cut()
-		_tremor.cut()
+		_cut_style_moves()
 	super._on_died()
 
 
@@ -1827,7 +1843,7 @@ func _on_died() -> void:
 ## The style move the boss would start now, empty when neither is possible.
 func _pick_special() -> StringName:
 	var boss_data := data as BossData
-	if boss_data == null or practice_boss or is_dead or spawn_grace or push_commit_left > 0.0:
+	if boss_data == null or practice_boss or is_ally or is_dead or spawn_grace or push_commit_left > 0.0:
 		return &""
 	var cmd := _get_valid_commander()
 	if cmd == null:
@@ -1905,7 +1921,7 @@ func _begin_bash(from_ai: bool) -> void:
 	_blocked_hits = 0
 	bash_cooldown_left = boss_data.bash_cooldown
 	var speed := _combo_speed()
-	EventBus.melee_telegraph_started.emit(&"slash", global_position, _special_forward,
+	send_swing_warning(&"slash", global_position, _special_forward,
 			boss_data.bash_range, boss_data.bash_arc_deg, 0.0, boss_data.bash_windup / speed)
 	attack_step_started.emit(BASH_ID, &"SHIELD_BASH", CLIP_BLOCK_ATTACK, boss_data.bash_duration / speed)
 	_play_special_clip(CLIP_BLOCK_ATTACK, speed * BASH_CLIP_IMPACT / maxf(0.1, boss_data.bash_windup))
@@ -1925,7 +1941,7 @@ func _begin_charge(from_ai: bool) -> void:
 	_last_ranged = MOVE_CHARGE
 	_aim_dash(-boss_data.charge_stop_short, boss_data.charge_max_distance, boss_data.charge_speed)
 	var speed := _combo_speed()
-	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
+	send_swing_warning(&"stab", _charge_from, _special_forward,
 			_charge_from.distance_to(_charge_to), 0.0, boss_data.charge_width, boss_data.charge_windup / speed)
 	attack_step_started.emit(CHARGE_ID, &"CHARGE_WINDUP", CLIP_CHARGE_RUN, boss_data.charge_windup / speed)
 	_play_special_clip(CLIP_CHARGE_RUN, 0.35)  # pawing the ground
@@ -1976,7 +1992,7 @@ func _begin_rush(from_ai: bool) -> void:
 	rush_cooldown_left = boss_data.rush_cooldown
 	_aim_dash(boss_data.rush_overshoot, boss_data.rush_max_distance, boss_data.rush_speed)
 	var speed := _combo_speed()
-	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
+	send_swing_warning(&"stab", _charge_from, _special_forward,
 			_rush_strip(), 0.0, boss_data.rush_width, boss_data.rush_windup / speed)
 	attack_step_started.emit(RUSH_ID, &"RUSH_WINDUP", CLIP_BLOCKING, boss_data.rush_windup / speed)
 	_play_special_clip(CLIP_BLOCKING, speed)
@@ -2028,7 +2044,7 @@ func _begin_spin(from_ai: bool) -> void:
 ## Fixes where the next hit of the whirl lands and draws it.
 func _mark_spin_hit(lead: float) -> void:
 	_spin_center = global_position
-	EventBus.telegraph_started.emit(&"stomp", _spin_center, (data as BossData).spin_radius, lead)
+	send_area_warning(&"stomp", _spin_center, (data as BossData).spin_radius, lead)
 
 
 func _tick_spin(delta: float) -> void:
@@ -2110,7 +2126,7 @@ func _begin_throw(from_ai: bool) -> void:
 	_last_ranged = MOVE_THROW
 	_aim_dash(boss_data.axe_throw_overshoot, boss_data.axe_throw_max_distance + boss_data.axe_throw_overshoot, boss_data.axe_throw_speed, false)
 	var speed := _combo_speed()
-	EventBus.melee_telegraph_started.emit(&"stab", _charge_from, _special_forward,
+	send_swing_warning(&"stab", _charge_from, _special_forward,
 			_throw_strip(), 0.0, boss_data.axe_throw_width, boss_data.axe_throw_windup / speed)
 	attack_step_started.emit(THROW_ID, &"THROW_WINDUP", CLIP_SLASH_1H, boss_data.axe_throw_windup / speed)
 	_play_special_clip(CLIP_SLASH_1H, speed * THROW_CLIP_RELEASE / maxf(0.1, boss_data.axe_throw_windup))
@@ -2200,7 +2216,7 @@ func regain_armor(share: float) -> void:
 	if health != null:
 		health.hp = current_core_hp + current_armor_hp
 		health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 ## Puts back what a style move changed on the body, whether it ran out or was cut short.
@@ -2356,7 +2372,7 @@ func _start_charge_slashes() -> void:
 			rotation.y += clampf(angle_difference(rotation.y, atan2(offset.x, offset.z)), -limit, limit)
 	_special_forward = _combo_forward()
 	var speed := _combo_speed()
-	EventBus.melee_telegraph_started.emit(&"slash", global_position, _special_forward,
+	send_swing_warning(&"slash", global_position, _special_forward,
 			boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0, CHARGE_SLASH_TIMES[0] / speed)
 	attack_step_started.emit(CHARGE_ID, &"CHARGE_SLASHES", CLIP_CHARGE_SLASHES, CHARGE_SLASH_LENGTH / speed)
 	_play_special_clip(CLIP_CHARGE_SLASHES, speed)
@@ -2446,8 +2462,8 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 		diff.y = 0.0
 		var hit_dir := diff.normalized() if diff.length_squared() > 0.001 else _combo_forward()
 
-		var is_cmd := tgt.is_in_group(&"commander")
-		var is_dodge: bool = bool(tgt.get("is_dodging")) if is_cmd else false
+		var is_cmd := _is_hero(tgt)
+		var is_dodge: bool = tgt.get(&"is_dodging") == true if is_cmd else false
 		if is_cmd and is_dodge:
 			continue
 

@@ -26,7 +26,7 @@ func _execute_melee_strike() -> void:
 	var hero := current_target if _is_hero(current_target) else null
 	var before := _hero_hp(hero)
 	super()
-	if hero == null or _hero_hp(hero) >= before:
+	if hero == null or is_ally or _hero_hp(hero) >= before:
 		return
 	_drain(hero)
 

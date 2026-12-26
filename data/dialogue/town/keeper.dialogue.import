@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bx7r5i5jc0qwb"
+path="res://.godot/imported/keeper.dialogue-caf1479380c0d8dabe38e034be6ed66a.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/keeper.dialogue"
+dest_files=["res://.godot/imported/keeper.dialogue-caf1479380c0d8dabe38e034be6ed66a.tres"]
+
+[params]
+
+defaults=true

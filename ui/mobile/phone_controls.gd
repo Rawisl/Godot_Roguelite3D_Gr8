@@ -7,6 +7,7 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
+const KNOB := Color("#665541d4")
 const COMMANDER := preload("res://entities/commander/commander.gd")
 ## The skill stick round the held button: its ring and knob radius and the knob's travel in design
 ## pixels, as wide as the walking stick so a small push does not swing the aim. The knob's push maps
@@ -59,6 +60,8 @@ var _more := Vector2.ZERO
 var _status_layout: Dictionary[Control, Transform2D] = {}
 var _axis := Vector2.ZERO
 var _factor := 1.0
+## The round plates by size and colours, ready to be laid down (_plate).
+var _plates: Dictionary[Array, WoodMesh] = {}
 var _fingers: Dictionary[int, StringName] = {}
 var _swap_origin := Vector2.ZERO
 var _swap_delta := Vector2.ZERO
@@ -140,6 +143,8 @@ var status_share := 0.27
 ## shares of the button unit.
 var deck_edge := 0.1
 var deck_gap := 0.2
+## Gap above and below the commander's effects, in units.
+var effects_gap := 0.08
 
 func _layout() -> void:
 	_reset()
@@ -186,7 +191,12 @@ func _layout() -> void:
 		part.scale = original.get_scale() * status_ratio
 		part.position = area.position + original.origin * status_ratio
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
-	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
+	var counter: Control = $"../WaveCounter"
+	_place(counter, wave_center, area.size.x * (0.30 if portrait else 0.15))
+	# The sword's rage hangs under the clock, which is under the counter.
+	var rage: Control = $"../RageBar"
+	var clock_end := (counter.get_node(^"Clock") as Control).get_rect().end.y - counter.size.y * 0.5
+	_place(rage, wave_center + Vector2(0.0, (clock_end + 8.0 + rage.size.y * 0.5) * counter.scale.y), rage.size.x * counter.scale.x)
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:
@@ -202,13 +212,17 @@ func _layout() -> void:
 	var deck_rect := _deck.get_global_rect()
 	var deck_at := area.position + Vector2(deck_edge * unit, plate.end.y - area.position.y + deck_gap * unit) + deck_rect.size * 0.5
 	_deck.global_position += deck_at - deck_rect.get_center()
+	# The commander's effects stand right of them, a lesson card under the effects.
+	var effects: Control = $"../StatusRow"
+	effects.global_position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + effects_gap * unit)
+	var effects_end := effects.position.y + effects.custom_minimum_size.y * effects.scale.y
 	for hint: Control in [$"../TutorialHint", $"../BeginnerHint"]:
 		hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 		# Under the status plate, and high enough that the card ends above the stick.
 		hint.position = at.call(0.012, 0.23 if portrait else 0.0)
 		if not portrait:
 			# Right of the wave's cards, which sit under the portrait.
-			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, plate.end.y + 0.25 * unit)
+			hint.position = Vector2(_deck.get_global_rect().end.x + deck_gap * unit, effects_end + effects_gap * unit)
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)
@@ -265,50 +279,47 @@ func _place(cell: Control, center: Vector2, diameter: float) -> void:
 	# A cell that bumps around its middle keeps that pivot; the scaled box still lands on center.
 	cell.global_position = center - cell.size * cell.scale * 0.5 - cell.pivot_offset * (Vector2.ONE - cell.scale)
 
+## All the plates in one draw call, then the pictures and words on them: each circle and arc handed to the canvas by
+## itself is up to three. The controls are redrawn each frame the stick moves.
 func _draw() -> void:
-	draw_circle(_stick, 135 * _factor, PLATE, true, -1, true)
-	draw_arc(_stick, 135 * _factor, 0, TAU, 64, Color(RIM, 0.52), 3 * _factor, true)
-	var knob := _stick + _axis * 72 * _factor
-	draw_circle(knob, 56 * _factor, Color("#665541d4"), true, -1, true)
-	draw_arc(knob, 56 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
-	var radius := 103 * _factor
-	draw_circle(_attack, radius, PLATE.lightened(0.25) if _fingers.values().has(&"attack") else PLATE, true, -1, true)
-	draw_arc(_attack, radius, 0, TAU, 64, RIM, 5 * _factor, true)
-	var icon_size := Vector2.ONE * radius * 1.45
-	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
+	var mesh := WoodMesh.new(get_canvas_item())
+	_plate(mesh, _stick, 135, PLATE, 3, Color(RIM, 0.52), 64)
+	_plate(mesh, _stick + _axis * 72 * _factor, 56, KNOB, 3, RIM)
+	_plate(mesh, _attack, 103, PLATE.lightened(0.25) if _fingers.values().has(&"attack") else PLATE, 5, RIM, 64)
 	if not _dash_hidden:
-		_disc(_dash, 69, &"dodge")
+		_disc(mesh, _dash, 69, &"dodge")
 	if not _interact_label.is_empty():
-		_disc(_interact, 66, &"interact")
-		var label_size := maxi(1, roundi(30 * _factor))
-		var label_font := get_theme_default_font()
-		var lines := tr(_interact_label).split(" ", false, 1)
-		var top := -(label_font.get_height(label_size) * lines.size()) * 0.5 + label_font.get_ascent(label_size)
-		draw_multiline_string(label_font, _interact + Vector2(-66 * _factor, top), "
-".join(lines),
-				HORIZONTAL_ALIGNMENT_CENTER, 132 * _factor, label_size, 2, RIM)
+		_disc(mesh, _interact, 66, &"interact")
+	_disc(mesh, _pause, 47, &"pause")
+	for x: float in [-10.0, 10.0]:
+		mesh.line(_pause + Vector2(x, -18) * _factor, _pause + Vector2(x, 18) * _factor, 10 * _factor, RIM)
+	# The character button, as on PC: a head over shoulders opens the character panel.
+	_disc(mesh, _more, 47, &"character_status")
+	mesh.disc(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, 20)
+	mesh.arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 7 * _factor, RIM, 16)
+	mesh.flush()
+	var icon_size := Vector2.ONE * 103 * _factor * 1.45
+	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
 	var font := get_theme_default_font()
+	if not _interact_label.is_empty():
+		var label_size := maxi(1, roundi(30 * _factor))
+		var lines := tr(_interact_label).split(" ", false, 1)
+		var top := -(font.get_height(label_size) * lines.size()) * 0.5 + font.get_ascent(label_size)
+		draw_multiline_string(font, _interact + Vector2(-66 * _factor, top), "\n".join(lines),
+				HORIZONTAL_ALIGNMENT_CENTER, 132 * _factor, label_size, 2, RIM)
 	if _aim_slot >= 0:
-		draw_circle(_aim_origin, AIM_RING * _factor, PLATE, true, -1, true)
-		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
+		_plate(mesh, _aim_origin, AIM_RING, PLATE, 3, RIM, 64)
 		# The dead zone: lifting inside it is a tap on the nearest enemy.
-		draw_arc(_aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL * _factor, 0, TAU, 40, Color(RIM, 0.35), 2 * _factor, true)
-		var aim_knob := _aim_origin + (_aim_axis() * AIM_TRAVEL * _factor if _aim_moved else Vector2.ZERO)
-		draw_circle(aim_knob, AIM_KNOB * _factor, Color("#665541d4"), true, -1, true)
-		draw_arc(aim_knob, AIM_KNOB * _factor, 0, TAU, 40, RIM, 3 * _factor, true)
-		_disc(_cancel_at, 65, &"cancel")
+		_plate(mesh, _aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL, Color.TRANSPARENT, 2, Color(RIM, 0.35), 40)
+		_plate(mesh, _aim_origin + (_aim_axis() * AIM_TRAVEL * _factor if _aim_moved else Vector2.ZERO), AIM_KNOB, KNOB, 3, RIM, 40)
+		_disc(mesh, _cancel_at, 65, &"cancel")
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
-		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
-			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
+		for diagonal: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+			mesh.line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, 6 * _factor, color)
+		mesh.flush()
 	if not _dash_hidden:
 		_draw_dash(font)
-	_disc(_pause, 47, &"pause")
-	for x in [-15, 5]:
-		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
-	# The character button, as on PC: a head over shoulders opens the character panel.
-	_disc(_more, 47, &"character_status")
-	draw_circle(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, true, -1, true)
-	draw_arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 24, RIM, 7 * _factor, true)
+
 
 ## The dashing fox; while it cools down the icon dims behind the seconds left.
 func _draw_dash(font: Font) -> void:
@@ -327,10 +338,21 @@ func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 		_dash_seconds = ceili(remaining)
 		queue_redraw()
 
-func _disc(center: Vector2, radius: float, action: StringName) -> void:
-	var lit := _fingers.values().has(action)
-	draw_circle(center, radius * _factor, PLATE.lightened(0.24) if lit else PLATE, true, -1, true)
-	draw_arc(center, radius * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
+func _disc(mesh: WoodMesh, center: Vector2, radius: float, action: StringName) -> void:
+	_plate(mesh, center, radius, PLATE.lightened(0.24) if _fingers.values().has(action) else PLATE, 3, RIM)
+
+
+## A round plate with its rim, in design pixels. Each kind is worked out once and then laid down where it is needed.
+func _plate(mesh: WoodMesh, center: Vector2, radius: float, color: Color, rim_width: float, rim: Color, corners := 48) -> void:
+	var kind := [radius * _factor, color, rim_width * _factor, rim]
+	if not _plates.has(kind):
+		var plate := WoodMesh.new()
+		if color.a > 0.0:
+			plate.disc(Vector2.ZERO, radius * _factor, color, corners)
+		plate.arc(Vector2.ZERO, radius * _factor, 0.0, TAU, rim_width * _factor, rim, corners)
+		_plates[kind] = plate
+	mesh.stamp(_plates[kind], Transform2D(0.0, center))
+
 
 func _region(point: Vector2) -> StringName:
 	if not _interact_label.is_empty() and point.distance_to(_interact) <= 68 * _factor:
@@ -446,6 +468,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
 	if hit is Vector3:
 		commander.tap_point = hit
+		commander.field_held = true
 
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
@@ -643,6 +666,9 @@ func _reset() -> void:
 func _process(_delta: float) -> void:
 	if _aim_slot >= 0:
 		_show_aim()
+	if _commander() != null:
+		# A finger that rests where it is still steers.
+		_commander().field_held = _field_finger >= 0
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label

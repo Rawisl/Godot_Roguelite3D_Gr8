@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="31_3fmk0"]
 [ext_resource type="Script" path="res://art/vfx/telegraph_fx_manager.gd" id="32_u5l0r"]
 [ext_resource type="Script" path="res://art/vfx/skill_fx_manager.gd" id="33_ph2r3"]
+[ext_resource type="Script" path="res://art/vfx/tower_skill_fx_manager.gd" id="33_twrfx"]
 [ext_resource type="Script" path="res://audio/necromancer_sfx.gd" id="34_nd7hu"]
 [ext_resource type="Script" path="res://art/vfx/boss_fx_manager.gd" id="35_2y26v"]
 [ext_resource type="Script" path="res://art/vfx/immune_fx_manager.gd" id="36_sm2e5"]
@@ -5319,6 +5320,9 @@ script = ExtResource("32_u5l0r")
 script = ExtResource("33_ph2r3")
 whirlwind_sweep_delays = PackedFloat32Array(0)
 whirlwind_sweep_scales = PackedFloat32Array(1)
+
+[node name="TowerSkillFxManager" type="Node" parent="." unique_id=1386204975]
+script = ExtResource("33_twrfx")
 
 [node name="NecromancerSfx" type="Node" parent="." unique_id=109436565]
 script = ExtResource("34_nd7hu")

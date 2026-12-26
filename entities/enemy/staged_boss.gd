@@ -53,6 +53,11 @@ func _burst() -> void:
 	pass
 
 
+## Whether its Enrage plays the break: a boss that came with armour has had its break already.
+func _shows_enrage() -> bool:
+	return armorless
+
+
 ## Whether no move of its own is running, so the Enrage show can begin.
 func _break_can_start() -> bool:
 	return not is_in_attack_state()
@@ -147,7 +152,7 @@ func _tick_break(delta: float) -> void:
 func enter_enrage() -> void:
 	var first := not is_enraged and not is_dead
 	super()
-	if not first or not armorless:
+	if not first or not _shows_enrage():
 		return
 	# Left on the arena while the fight is in the Hazard room, its stand-in there has the show: it only
 	# takes on what the break leaves, so the same break is not staged again on the way back.
@@ -247,6 +252,31 @@ func break_effect() -> Node3D:
 ## Stands the body straight and faces it to yaw, at once.
 func snap_pose(yaw: float) -> void:
 	rotation.y = yaw
+
+
+## Whether a stage can take its break: the clip of it runs.
+func can_film_break() -> bool:
+	return anim_player != null and String(anim_player.current_animation).ends_with("/Break")
+
+
+## Seconds into its break as a stage takes it.
+func break_position() -> float:
+	return anim_player.current_animation_position
+
+
+## The stage lets its break run at that speed.
+func pace_break(speed: float) -> void:
+	anim_player.speed_scale = speed
+
+
+## So many seconds of its break have gone by on a stage. For a boss whose break is no clip that runs by itself.
+func run_break(_seconds: float) -> void:
+	pass
+
+
+## A stage takes it, or gives it back. For a boss that has more to it than a clip and a model.
+func be_filmed(_on: bool) -> void:
+	pass
 
 
 ## Where the stage looks, since seconds after the burst (below zero before it): at, unless the effect

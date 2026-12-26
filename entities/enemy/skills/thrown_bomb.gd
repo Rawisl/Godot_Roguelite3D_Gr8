@@ -34,8 +34,12 @@ var cluster_ripple := 0.0
 var cluster_damage := 0
 ## Small bombs of the cluster that can hurt the commander, where their circles overlap.
 var cluster_max_hits := 0
-## Shared by the small bombs of one cluster: {"hits": int, "max": int}. Empty for a bomb on its own.
+## Shared by the small bombs of one cluster: "max", and by instance id how often each has been hurt. Empty for a bomb
+## on its own.
 var hit_budget: Dictionary = {}
+
+## Thrown by a unit that fights for the commander: it hurts the wild units.
+var for_ally := false
 
 var _source: Node = null
 var _from := Vector3.ZERO
@@ -51,6 +55,7 @@ var _tail: CPUParticles3D
 ## Call before the bomb is added to the tree.
 func setup(source: Node, from: Vector3, to: Vector3, flight: float, p_radius: float, p_damage: int) -> void:
 	_source = source
+	for_ally = BattleSide.is_ally(source)
 	_from = from
 	_to = to
 	_flight = maxf(flight, 0.01)
@@ -76,7 +81,8 @@ func _ready() -> void:
 					body_radius * 0.38, SEED)
 	else:
 		_add_ball(Vector3.UP * body_radius * 0.6, body_radius * 0.7, SEED)
-	EventBus.telegraph_started.emit(WARNING, _to, radius, _flight)
+	if not for_ally:
+		EventBus.telegraph_started.emit(WARNING, _to, radius, _flight)
 
 
 func _exit_tree() -> void:
@@ -151,6 +157,7 @@ func _land() -> void:
 	if fire_seconds > 0.0:
 		var pool := FirePool.new()
 		pool.setup(_source if is_instance_valid(_source) else null, radius, fire_seconds, fire_tick, fire_damage)
+		pool.for_ally = for_ally
 		get_parent().add_child(pool)
 		pool.global_position = _to
 	_scatter()
@@ -158,22 +165,20 @@ func _land() -> void:
 
 
 func _blast() -> void:
-	if not hit_budget.is_empty() and int(hit_budget["hits"]) >= int(hit_budget["max"]):
-		return
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null:
-		return
-	var away := hero.global_position - _to
-	away.y = 0.0
-	if away.length() > radius:
-		return
 	var from: Node = _source if is_instance_valid(_source) else null
-	if SkillEnemy.hurt_commander(hero, damage, damage_type, from, 0.0, away) and not hit_budget.is_empty():
-		hit_budget["hits"] = int(hit_budget["hits"]) + 1
+	for foe in BattleSide.foes(get_tree(), for_ally):
+		var away := foe.global_position - _to
+		away.y = 0.0
+		# A cluster can only hurt each of them so many times.
+		var id := foe.get_instance_id()
+		if away.length() > radius or (not hit_budget.is_empty() and int(hit_budget.get(id, 0)) >= int(hit_budget["max"])):
+			continue
+		if SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away) and not hit_budget.is_empty():
+			hit_budget[id] = int(hit_budget.get(id, 0)) + 1
 
 
 func _scatter() -> void:
-	var budget := {"hits": 0, "max": cluster_max_hits}
+	var budget := {"max": cluster_max_hits}
 	var script := get_script() as GDScript
 	for i in cluster_points.size():
 		var point := cluster_points[i]
@@ -183,6 +188,7 @@ func _scatter() -> void:
 		small.setup(_source if is_instance_valid(_source) else null, _to, point,
 				cluster_delay + cluster_ripple * i / cluster_points.size(), cluster_radius,
 				cluster_damage)
+		small.for_ally = for_ally
 		small.damage_type = damage_type
 		small.hit_budget = budget
 		small.body_radius = body_radius * 0.6

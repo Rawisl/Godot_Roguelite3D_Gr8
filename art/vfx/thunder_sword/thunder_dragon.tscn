@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/commander/thunder_dragon.gd" id="1"]
+[ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_dragon_look.gd" id="2"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_dragon.glb" id="3"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_dragon.tres" id="4"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_wake.tres" id="5"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_aura.tres" id="6"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_pool.tres" id="7"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="8"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="9"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_spray.tscn" id="10"]
+[ext_resource type="AudioStream" path="res://audio/sfx/centipede/roar.wav" id="11"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_1.wav" id="12"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_2.wav" id="13"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_3.wav" id="14"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_dragon_body.glb" id="15"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_dragon_body.tres" id="16"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_arc.tres" id="17"]
+[ext_resource type="Script" path="res://entities/commander/thunder_bolts.gd" id="18"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_columns.tscn" id="19"]
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[sub_resource type="MultiMesh" id="pools"]
+transform_format = 1
+instance_count = 5
+mesh = SubResource("quad")
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("9")
+shader_parameter/scatter = 0.5
+shader_parameter/throw = Vector2(0.2, 1.8)
+shader_parameter/rise = Vector2(-0.6, 1.4)
+shader_parameter/lift = -0.4
+shader_parameter/spark_lift = -3.0
+shader_parameter/drag = 2.0
+shader_parameter/size = Vector2(0.7, 1.5)
+shader_parameter/tongues = 0.35
+shader_parameter/smoke = 0.3
+shader_parameter/coals = true
+shader_parameter/streak = 0.05
+
+[sub_resource type="ShaderMaterial" id="cloud_motion"]
+resource_local_to_scene = true
+shader = ExtResource("9")
+shader_parameter/scatter = 0.4
+shader_parameter/throw = Vector2(0.1, 0.5)
+shader_parameter/rise = Vector2(-0.1, 0.4)
+shader_parameter/lift = 0.1
+shader_parameter/drag = 1.6
+shader_parameter/size = Vector2(2.2, 4.0)
+shader_parameter/tongues = 0.0
+shader_parameter/smoke = 1.0
+shader_parameter/streak = 0.0
+
+[node name="ThunderDragon" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Look" type="Node3D" parent="."]
+script = ExtResource("2")
+bite_sounds = Array[AudioStream]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
+
+[node name="Aura" type="MeshInstance3D" parent="Look"]
+material_override = ExtResource("6")
+cast_shadow = 0
+extra_cull_margin = 4.0
+mesh = SubResource("quad")
+
+[node name="Pools" type="MultiMeshInstance3D" parent="Look"]
+material_override = ExtResource("7")
+cast_shadow = 0
+custom_aabb = AABB(-200, -10, -200, 400, 40, 400)
+multimesh = SubResource("pools")
+
+[node name="Wake" type="MeshInstance3D" parent="Look"]
+material_override = ExtResource("5")
+cast_shadow = 0
+extra_cull_margin = 3.0
+
+[node name="Head" parent="Look" instance=ExtResource("3")]
+metadata/size = 0.95
+
+[node name="Skull" parent="Look/Head/DragonHead" index="0"]
+material_override = ExtResource("4")
+cast_shadow = 0
+
+[node name="Jaw" parent="Look/Head/DragonHead" index="1"]
+material_override = ExtResource("4")
+cast_shadow = 0
+
+[node name="Mane" parent="Look/Head/DragonHead" index="2"]
+material_override = ExtResource("4")
+cast_shadow = 0
+extra_cull_margin = 1.0
+
+[node name="Whiskers" parent="Look/Head/DragonHead" index="3"]
+material_override = ExtResource("4")
+cast_shadow = 0
+extra_cull_margin = 1.0
+
+[node name="Eyes" parent="Look/Head/DragonHead" index="4"]
+material_override = ExtResource("4")
+cast_shadow = 0
+
+[node name="Trunk" parent="Look" instance=ExtResource("15")]
+
+[node name="Body" parent="Look/Trunk/DragonBody" index="0"]
+material_override = ExtResource("16")
+cast_shadow = 0
+custom_aabb = AABB(-21, -7, -21, 42, 14, 42)
+
+[node name="Bits" type="GPUParticles3D" parent="Look"]
+material_override = ExtResource("8")
+cast_shadow = 0
+emitting = false
+amount = 60
+lifetime = 0.55
+visibility_aabb = AABB(-40, -20, -40, 80, 40, 80)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Cloud" type="GPUParticles3D" parent="Look"]
+material_override = ExtResource("8")
+cast_shadow = 0
+emitting = false
+amount = 50
+lifetime = 1.1
+visibility_aabb = AABB(-40, -20, -40, 80, 40, 80)
+process_material = SubResource("cloud_motion")
+draw_pass_1 = SubResource("quad")
+
+[node name="Arcs" type="Node3D" parent="Look"]
+
+[node name="Arc1" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Arc2" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Arc3" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Arc4" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Arc5" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Arc6" type="MeshInstance3D" parent="Look/Arcs"]
+visible = false
+material_override = ExtResource("17")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Light" type="OmniLight3D" parent="Look"]
+visible = false
+light_color = Color(0.62, 0.42, 1, 1)
+light_energy = 0.0
+light_specular = 0.0
+omni_range = 6.0
+omni_attenuation = 1.3
+
+[node name="Spray1" parent="Look" instance=ExtResource("10")]
+
+[node name="Spray2" parent="Look" instance=ExtResource("10")]
+
+[node name="Spray3" parent="Look" instance=ExtResource("10")]
+
+[node name="Spray4" parent="Look" instance=ExtResource("10")]
+
+[node name="Roar" type="AudioStreamPlayer" parent="Look"]
+stream = ExtResource("11")
+volume_db = -8.0
+bus = &"SFX"
+metadata/pitch = 1.3
+
+[node name="BiteSound" type="AudioStreamPlayer" parent="Look"]
+volume_db = -14.0
+bus = &"SFX"
+max_polyphony = 3
+
+[node name="Bolts" type="Node3D" parent="."]
+script = ExtResource("18")
+sounds = Array[AudioStream]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
+
+[node name="Sound" type="AudioStreamPlayer" parent="Bolts"]
+volume_db = -7.0
+bus = &"SFX"
+max_polyphony = 4
+
+[node name="Columns" parent="Bolts" instance=ExtResource("19")]

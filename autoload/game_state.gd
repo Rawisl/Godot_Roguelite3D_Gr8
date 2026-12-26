@@ -35,6 +35,8 @@ const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
+## Meta of a run scene: the script of its own film of a lost run, played as DefeatOutro is.
+const DEFEAT_FILM := &"defeat_film"
 ## Pages of the main menu: they open and close with a plain cut, as the white fade flashes between two dark screens.
 const MENU_PAGES: Array[AppState] = [AppState.SETTINGS, AppState.LEADERBOARD]
 const SETTINGS_PATH := "user://settings.cfg"
@@ -181,9 +183,9 @@ func resume() -> void:
 
 ## Run HUD buttons give focus back right away so Space and Enter never press them again.
 ## Dialogs and anything shown while the run is paused (pause menu, Settings)
-## keep focus for arrow and Enter navigation.
+## keep focus for arrow and Enter navigation, and so do the replies of a talk.
 func _on_gui_focus_changed(control: Control) -> void:
-	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
+	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or control is DialogueChoice:
 		return
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():
@@ -202,16 +204,6 @@ func abandon_run() -> void:
 		rs.end_run(&"ABANDONED")
 	else:
 		_on_run_ended(&"ABANDONED", {})
-
-
-## Settles the run as abandoned through runtime state and exits application.
-func quit_from_run() -> void:
-	var rs := _get_run_state()
-	if rs != null and is_instance_valid(rs):
-		rs.end_run(&"ABANDONED")
-	else:
-		last_run_end_type = &"ABANDONED"
-	quit_game()
 
 
 func quit_game() -> void:
@@ -248,6 +240,12 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var has_summary := not summary.is_empty() and not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	# A map without a gate brings a film of its own, about what the group fortress holds there.
+	var own_film: GDScript = null
+	if battlefield != null and battlefield.has_meta(DEFEAT_FILM):
+		own_film = battlefield.get_meta(DEFEAT_FILM)
+	if own_film != null:
+		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
 	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
 	# A won run has had its own film.
@@ -258,10 +256,11 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		resume()
 		ScreenManager.close_all_dialogs()
 		if fortress_falls:
-			var fall := preload("res://ui/screens/defeat_outro.gd").new()
-			fall.ends_black = not has_summary
+			var film: GDScript = own_film if own_film != null else preload("res://ui/screens/defeat_outro.gd")
+			var fall: CanvasLayer = film.new()
+			fall.set(&"ends_black", not has_summary)
 			battlefield.add_child(fall)
-			await fall.play(fortress)
+			await fall.call(&"play", fortress)
 		if has_summary and _still_in(battlefield):
 			var outro := (load(RUN_OUTRO) as PackedScene).instantiate() as RunOutro
 			battlefield.add_child(outro)

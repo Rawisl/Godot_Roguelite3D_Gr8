@@ -274,6 +274,12 @@ func _execute_attack_action() -> void:
 
 
 #region Coming down
+func join_hero_side() -> void:
+	if is_perched():
+		_come_down(_foot_of(_pillar))
+	super()
+
+
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var held := _pillar if is_perched() else null
 	var dealt := super(damage_input, p_damage_type)
@@ -358,6 +364,8 @@ func _send_swing_telegraph(windup: float) -> void:
 
 
 func _lock_on(target: Node3D, seconds: float) -> void:
+	if is_ally:
+		return
 	var reach := LOCK_REACH_TOWER if target is Tower else LOCK_REACH
 	_lock = Mark.lay(self, _lock_spot(target), reach, LOCK, look_of_fx(), seconds) as Mark
 

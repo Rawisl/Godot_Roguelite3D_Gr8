@@ -207,7 +207,7 @@ func _hand_pose(index: int) -> StringName:
 	return &"rise_cut" if index % 4 == 1 else &"back_cut"
 
 
-func _step_after(target: Node3D) -> Vector3:
+func _step_after(target: Variant) -> Vector3:
 	if not is_instance_valid(target):
 		return global_position
 	var way := _way_to(target)
@@ -881,6 +881,11 @@ func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bo
 		fire.charge(seconds, strength, runs_up)
 
 
+## The same for a staged scene: the fire runs up the blade.
+func show_blade_fire(part_name: String, seconds: float, strength: float) -> void:
+	_glow_blade(part_name, seconds, strength, true)
+
+
 func _trail_sword(on: bool) -> void:
 	var fire := _fire_of("Weapon")
 	if fire != null:
@@ -936,7 +941,7 @@ func _model() -> AbyssDuelistModel:
 func _start_armor_break_transition() -> void:
 	var breaks := not phase_broken
 	super()
-	if not breaks:
+	if not breaks or is_burst_due():
 		return
 	_model().stagger(_transition_timer)
 	feel(&"armour")
@@ -968,7 +973,7 @@ func _on_stage(new_stage: int) -> void:
 ## What comes when is told by DuelistFall, which also frees it.
 func _play_death_anim() -> void:
 	var model := _model()
-	if model == null or not is_inside_tree():
+	if is_ally or model == null or not is_inside_tree():
 		super()
 		return
 	_drop_charges()

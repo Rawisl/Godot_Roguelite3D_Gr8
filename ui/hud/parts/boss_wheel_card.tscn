@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_card.gd" id="1_card"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="2_font"]
+
+[node name="BossWheelCard" type="PanelContainer"]
+custom_minimum_size = Vector2(236, 300)
+offset_right = 236.0
+offset_bottom = 300.0
+mouse_filter = 2
+script = ExtResource("1_card")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 148)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Box" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 68)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.8, 1)
+theme_override_constants/line_spacing = -2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Bar" type="ColorRect" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 9)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Corner" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tier" type="Label" parent="Corner" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = -4.0
+offset_right = 40.0
+offset_bottom = 38.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 30

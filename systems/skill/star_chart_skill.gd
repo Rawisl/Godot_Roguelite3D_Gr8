@@ -148,14 +148,14 @@ func _advance(from: float, to: float) -> bool:
 	return to < BURST_DELAY
 
 
-## Enemies whose hurt box touches the area now, nearest to the commander first.
+## Enemies whose hurt box touches the area now.
 func targets_in_area() -> Array[Node3D]:
 	var world := get_world_3d()
 	if world == null or _prism_query == null:
 		return []
 	var xform := Transform3D(Basis.IDENTITY, _origin)
 	var hits := _prism_query.hit(world.direct_space_state, xform)
-	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
+	return SkillGeometry.damageable(hits)
 
 
 func _burst() -> void:

@@ -17,8 +17,12 @@ var _clock := 0.0
 var _dice := RandomNumberGenerator.new()
 
 
-func _ready() -> void:
+## Not in _ready: it enters the tree after its boss, and a stage may have told it by then to go on through the pause.
+func _init() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
+func _ready() -> void:
 	for entry in LIBRARY.entries:
 		_entries[entry.id] = entry
 

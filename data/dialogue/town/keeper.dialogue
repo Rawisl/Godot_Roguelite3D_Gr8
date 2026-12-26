@@ -1,0 +1,115 @@
+~ hello_1
+Cô chủ quán: Chỉ huy! Ghé đúng lúc đấy, ấm trà còn nóng.
+Cô chủ quán: Đồ thì mua ở sạp, chuyện thì nghe miễn phí.
+- Cô có chuyện gì hay?
+	Cô chủ quán: Cả thành đi ngang quầy này. Thiếu gì chuyện.
+	=> END
+- Tôi chỉ ghé ngang.
+	Cô chủ quán: Ghé ngang cũng được. Trà vẫn rót.
+	=> END
+
+~ chat_1
+Cô chủ quán: Đêm qua gió lạnh thổi về, cả dãy sạp run cầm cập.
+- Cô đóng sạp sớm đi.
+	Cô chủ quán: Đóng sạp thì lính gác uống gì? Đứng cả đêm người ta cần thứ gì nóng.
+	=> END
+- Gió từ đâu vậy?
+	Cô chủ quán: Phía núi. Cụ Sao bảo trong đó có hang băng, tôi thì bảo mặc thêm áo.
+	=> END
+
+~ chat_2
+Cô chủ quán: Bác Đe uống trà mà không chịu buông búa. Vỡ của tôi hai cái chén rồi.
+=> END
+
+~ chat_3
+Cô chủ quán: Bé Nấm hứa không chạy qua sạp để lấy bánh.
+Cô chủ quán: Nó đi bộ. Nhanh hơn cả chạy.
+=> END
+
+~ chat_4
+Cô chủ quán: Ngài không sợ à? Ngày nào cũng ra ngoài tường.
+- Sợ chứ.
+	Cô chủ quán: Thế mới đúng. Người không biết sợ tôi không cho mua chịu.
+	=> END
+- Có cô pha trà thì không.
+	Cô chủ quán: Khéo miệng. Giá trà vẫn thế.
+	=> END
+
+~ chat_5
+Cô chủ quán: Lính già Tư nợ tôi mười bảy chén trà.
+Cô chủ quán: Ông ấy bảo trả bằng chuyện đánh trận. Tôi nghe đủ rồi, tôi muốn tiền.
+=> END
+
+~ war_1
+Cô chủ quán: Chuông kêu rồi mà còn đứng uống trà! Đi mau, tôi giữ ấm cho.
+=> END
+
+~ war_2
+Cô chủ quán: Tôi cất chén đây. Lần trước tường rung, bể nguyên một mâm.
+=> END
+
+~ low_1
+Cô chủ quán: Tôi gói sẵn đồ rồi... nhưng chưa đi.
+Cô chủ quán: Ngài còn đứng thì sạp này còn mở.
+- Tôi còn đứng.
+	Cô chủ quán: Vậy tôi mở gói ra.
+	=> END
+- Nếu cần thì cô cứ đi.
+	Cô chủ quán: Đi đâu? Ngoài tường toàn thứ không trả tiền trà.
+	=> END
+
+~ boss_1
+Cô chủ quán: Cả thành đang đồn ngài hạ được con đầu sỏ.
+Cô chủ quán: Hôm nay trà miễn phí. Một chén thôi.
+=> END
+
+~ revived_1
+Cô chủ quán: Uống đi đã, mặt ngài trắng bệch.
+- Tôi ổn.
+	Cô chủ quán: Người ổn không ai nằm ngoài tường cả.
+	=> END
+- Cảm ơn cô.
+	Cô chủ quán: Lần sau về bằng chân là được.
+	=> END
+
+~ rare_1
+Cô chủ quán: Cái khiên ở góc sạp ấy, có người gửi rồi chưa quay lại lấy.
+Cô chủ quán: Tôi lau nó mỗi sáng. Lau đến bao giờ có người tới nhận thì thôi.
+=> END
+
+~ chat_6
+Cô chủ quán: Sạp hôm nay có trà [[gừng|cúc|sả]]. Lính uống gừng cho ấm, chỉ huy uống cúc cho bớt nóng tính.
+- Tôi có nóng tính đâu.
+	Cô chủ quán: Ai đang gõ ngón tay lên quầy tôi kìa?
+	=> END
+- Cho một chén.
+	Cô chủ quán: Có ngay. Uống chậm thôi, lần trước phỏng lưỡi còn chưa rút kinh nghiệm.
+	=> END
+
+~ chat_7
+Cô chủ quán: Bán cho lính phải ghi sổ. Ghi xong tôi hay lỡ tay làm đổ trà lên trang đó. Lỡ tay thôi.
+=> END
+
+~ chat_8
+Cô chủ quán: Đồ trên sạp này nửa là hàng, nửa là của người ta gửi. Gửi rồi ai về lấy được thì tôi mừng.
+=> END
+
+~ chat_9
+Cô chủ quán: {{linh}} trả tiền bằng một nút áo, bảo là nút của anh hùng. Tôi giữ. Anh hùng thiệt thì khỏi đòi tiền thừa.
+=> END
+
+~ hurt_1
+Cô chủ quán: Chén trên kệ rơi mất [[hai|ba|bốn]] cái. Tường ngài giữ giùm, chén tôi hết chỗ mua rồi.
+=> END
+
+~ clean_1
+Cô chủ quán: Trà trong chén không sóng sánh cái nào. Đợt này ngài đánh khéo đấy.
+=> END
+
+~ busy_1
+Cô chủ quán: Khách đang đợi, ngài uống trà chay chuyện đi.
+=> END
+
+~ busy_2
+Cô chủ quán: Tôi đang đếm tiền, nói chuyện là đếm lại.
+=> END

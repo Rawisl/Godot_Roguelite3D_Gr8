@@ -4,9 +4,10 @@ extends PassiveEffect
 ## step, up to `max_stacks`; each step makes the sword `speed_per_stack` faster. A gap longer than that drops
 ## every step at once.
 ## Looks: each new step opens a ring at the feet and runs light up into the blade; while the streak lasts the
-## blade keeps an orange-gold glow that grows with the steps and the swing trail takes that colour; five step
-## marks over the head show the steps with a thin bar for the time left. In the last WARN_TIME seconds the blade
-## light flickers and dims; losing the streak puts it out and breaks the marks.
+## blade keeps an orange-gold glow that grows with the steps and the swing trail takes that colour; step marks
+## over the head (on the HUD's plate while the camera looks from above) show the steps with a thin bar for the
+## time left. In the last WARN_TIME seconds the blade light flickers and dims; losing the streak puts it out and
+## breaks the marks.
 
 ## Seconds before the streak runs out when the blade starts to flicker.
 const WARN_TIME := 0.6
@@ -47,6 +48,8 @@ func speed_bonus() -> float:
 
 func on_level_changed() -> void:
 	_apply()
+	if stacks <= 0 and fx() != null:
+		fx().tell_no_steps(data.id, int(value(&"max_stacks")), fx().streak_color)
 
 
 func on_removed() -> void:
@@ -58,6 +61,7 @@ func on_removed() -> void:
 	if look != null:
 		look.clear_aura_source(data.id)
 		look.clear_row(data.id)
+		look.tell_no_steps(data.id, 0, look.streak_color)
 
 
 func _physics_process(delta: float) -> void:

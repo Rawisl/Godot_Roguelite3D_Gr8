@@ -49,11 +49,14 @@ func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void
 	_strike = strike
 	_rock.visible = false
 	# The circle that hurts lies on the ground; on a pedestal its top wears one of its own, no wider than it is.
-	EventBus.telegraph_started.emit(_mark_kind, _circle_spot(), radius, _delay)
+	# One that falls for the commander warns nobody.
+	if not strike.for_ally:
+		EventBus.telegraph_started.emit(_mark_kind, _circle_spot(), radius, _delay)
 	var shown := radius
 	if Footing.is_raised(global_position):
 		shown = Footing.room_on_top(get_world_3d(), global_position, radius)
-		EventBus.telegraph_started.emit(_top_kind, global_position, shown, _delay)
+		if not strike.for_ally:
+			EventBus.telegraph_started.emit(_top_kind, global_position, shown, _delay)
 	_show_omen(shown)
 
 

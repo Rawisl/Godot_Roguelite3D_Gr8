@@ -80,6 +80,10 @@ func brood() -> BroodQueenData:
 	return own if own != null else BroodQueenData.new()
 
 
+func speaker() -> Node:
+	return voice
+
+
 func damage_factor() -> float:
 	return 1.0 + wrath()
 
@@ -883,6 +887,9 @@ func _raise_dust(weight: float) -> void:
 
 ## She does not cave in like the lesser demons: see BroodQueenDeath.
 func _play_death_anim() -> void:
+	if is_ally:
+		super()
+		return
 	voice.fall(get_parent())
 	feel(&"killed", true)
 	if _body == null or not is_inside_tree():

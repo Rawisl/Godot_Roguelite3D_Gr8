@@ -172,6 +172,11 @@ func leaves_spot() -> bool:
 	return false
 
 
+## A stone does not walk and fight.
+func can_change_sides() -> bool:
+	return false
+
+
 func _ignores_knockback() -> bool:
 	return true
 

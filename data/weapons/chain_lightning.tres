@@ -18,6 +18,12 @@ params = Dictionary[StringName, float]({
 &"chain_damage_pct": 0.2,
 &"chain_max_targets": 3,
 &"chain_radius": 2,
-&"chain_cooldown": 5,
-&"max_durability": 40
+&"max_durability": 40,
+&"dragon_time": 15,
+&"bolt_radius": 3,
+&"bolt_damage_pct": 0.8,
+&"dragon_range": 14,
+&"dragon_wear": 3,
+&"dragon_cooldown": 20,
+&"bolt_again": 1
 })

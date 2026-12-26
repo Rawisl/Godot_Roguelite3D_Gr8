@@ -360,7 +360,27 @@ func test_assassin_stealth() -> void:
 	model.call(&"_process", 1.0)
 	assert_true(assassin.is_hidden_from_towers() and is_equal_approx(model.call(&"get_opacity"), hidden),
 			"Past 6 m again it fades out")
-	_clear([assassin, hero])
+	# Any blow that lands, on a wall as on the commander, ends its stealth for good.
+	hero.global_position = Vector3(0, 0, 40)
+	var wall := _hero(assassin.global_position + Vector3(0, 0, 0.8))
+	wall.remove_from_group(&"commander")
+	wall.add_to_group(&"fortress")
+	assassin.current_target = wall
+	assassin._execute_melee_strike()
+	model.call(&"_process", 1.0)
+	assert_true(assassin.has_struck and not assassin.is_hidden_from_towers() and is_equal_approx(model.call(&"get_opacity"), 1.0),
+			"Once it hits a structure it stays in the open, far from the commander too")
+	_clear([assassin, wall])
+	var cutter := _unit(ASSASSIN_SCENE, false, hero)
+	hero.global_position = cutter.global_position + Vector3(0, 0, 2)
+	cutter._origin = cutter.global_position
+	cutter._way = Vector3(0, 0, 1)
+	cutter._cut(0.0)
+	assert_true(not cutter.has_struck, "A dash that has not reached anyone leaves it its stealth")
+	cutter._cut(3.0)
+	hero.global_position = Vector3(0, 0, 40)
+	assert_true(cutter.has_struck and not cutter.is_in_stealth(), "The dash that cuts the commander ends it")
+	_clear([cutter, hero])
 
 
 func test_assassin_dashes() -> void:

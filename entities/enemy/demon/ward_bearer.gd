@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 
 
 func ward_around() -> void:
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
 		if unit != null and _flat_distance_to(unit) <= demon().aura_radius:
 			unit.hold_effect_ward(HOLD)

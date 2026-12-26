@@ -11,6 +11,12 @@
 [ext_resource type="Texture2D" uid="uid://li7d2u3ku2vi" path="res://art/ui/hud/hud_parts/key_badge.png" id="12_badge"]
 
 [ext_resource type="Script" path="res://art/cards/card_frame.gd" id="13_frame"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/base_round.png" id="20_base"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/frost_round.png" id="20_frost"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/chain_round.png" id="20_chain"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/burn_round.png" id="20_burn"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/rampage_round.png" id="20_rampage"]
+[ext_resource type="Texture2D" path="res://art/icons/weapons/round/swift_round.png" id="20_swift"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge"]
 texture = ExtResource("12_badge")
@@ -39,6 +45,14 @@ offset_bottom = 96.0
 mouse_filter = 1
 script = ExtResource("1_cell")
 weapons = Array[Resource]([ExtResource("3_w0"), ExtResource("4_w1"), ExtResource("5_w2"), ExtResource("6_w3"), ExtResource("7_w4"), ExtResource("8_w5")])
+pictures = Dictionary[StringName, Texture2D]({
+&"sword_base": ExtResource("20_base"),
+&"frost": ExtResource("20_frost"),
+&"chain_lightning": ExtResource("20_chain"),
+&"burn": ExtResource("20_burn"),
+&"rampage": ExtResource("20_rampage"),
+&"swift": ExtResource("20_swift")
+})
 
 [node name="Divider" type="ColorRect" parent="."]
 layout_mode = 0

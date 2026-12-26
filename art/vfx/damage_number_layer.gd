@@ -30,7 +30,7 @@ const MERGING_KINDS: Array[Kind] = [Kind.NORMAL, Kind.RESIST]
 const SPAWN_SCALE := 0.5
 ## Seconds between two white flashes of one number: hits landing faster must not strobe it.
 const MIN_FLASH_GAP := 1.0 / 3.0
-## Draw layers between a plain total and a fully grown one.
+## Steps in drawing order between a plain total and a fully grown one.
 const Z_STEPS := 10
 ## When all labels are in use, a heavy number counts as this many seconds younger.
 const HEAVY_KEEP := 1000.0
@@ -97,6 +97,7 @@ class FloatingNumber:
 
 var _labels: Array[Label] = []
 var _gold_icons: Array[TextureRect] = []
+var _outlines: Array[Control] = []  # the dark edge of each label, on a draw layer of its own (_stack)
 var _items: Array[FloatingNumber] = []  # one per label, null while the label is free
 var _last_hp: Dictionary = {}  # HealthComponent -> hp, to spot heals
 var _heal_pending: Dictionary = {}  # target -> {amount, due}, healed since the last "+N"
@@ -107,8 +108,6 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var settings := LabelSettings.new()
 	settings.font_size = roundi(font_size * SUPERSAMPLE)
-	settings.outline_size = roundi(outline_size * SUPERSAMPLE)
-	settings.outline_color = Color(0, 0, 0, 1)
 	for i in MAX_NUMBERS:
 		var label := Label.new()
 		label.label_settings = settings.duplicate()
@@ -117,6 +116,12 @@ func _ready() -> void:
 		label.visible = false
 		add_child(label)
 		_labels.append(label)
+		var outline := Control.new()
+		outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outline.z_as_relative = false
+		outline.draw.connect(_draw_outline.bind(label, outline))
+		label.add_child(outline)
+		_outlines.append(outline)
 		var icon := TextureRect.new()
 		icon.texture = GOLD_ICON
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -139,6 +144,7 @@ func _ready() -> void:
 ## Draws every digit once behind the loading card: drawing them the first time takes longer than a frame has.
 func warm_up() -> void:
 	_labels[0].text = "+0123456789"
+	_outlines[0].queue_redraw()
 	_labels[0].show()
 
 
@@ -355,6 +361,34 @@ func _set_text(idx: int) -> void:
 		_:
 			_labels[idx].text = str(item.amount)
 	_labels[idx].reset_size()
+	_outlines[idx].queue_redraw()
+
+
+func _draw_outline(label: Label, outline: Control) -> void:
+	var font := label.get_theme_font(&"font")
+	var px := label.label_settings.font_size
+	outline.draw_string_outline(font, Vector2(0.0, font.get_ascent(px)), label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
+			roundi(outline_size * SUPERSAMPLE), Color.BLACK)
+
+
+## Puts the shown numbers on draw layers. Digits and their edges come from two pictures, so a number drawn by itself
+## costs two draw calls; on one layer all the edges are drawn at once and then all the digits. A number that covers
+## another goes a layer higher, so it still hides what is under it. order: the numbers, the lowest first.
+func _stack(order: Array[int]) -> void:
+	var rects: Array[Rect2] = []
+	var layers := PackedInt32Array()
+	for i in order:
+		var label := _labels[i]
+		var shown := label.size * label.scale + Vector2.ONE * outline_size
+		var rect := Rect2(label.position + (label.size - shown) * 0.5, shown)
+		var layer := 0
+		for below in rects.size():
+			if layers[below] >= layer and rects[below].intersects(rect):
+				layer = layers[below] + 1
+		rects.append(rect)
+		layers.append(layer)
+		_outlines[i].z_index = layer * 2
+		label.z_index = layer * 2 + 1
 
 
 ## A free label, or the oldest one when all are in use (a heavy number is let go last).
@@ -383,6 +417,9 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var now := TimeManager.pausable_real_time
 	_flush_heals(now)
+	# Bigger totals draw over smaller ones.
+	var steps: Array[Array] = []
+	steps.resize(Z_STEPS + 1)
 	for i in _items.size():
 		var item := _items[i]
 		if item == null:
@@ -402,10 +439,13 @@ func _process(_delta: float) -> void:
 			_gold_icons[i].position = Vector2(label.size.x + GOLD_ICON_GAP * SUPERSAMPLE, (label.size.y - GOLD_ICON_SIZE * SUPERSAMPLE) * 0.5)
 		label.pivot_offset = label.size * 0.5
 		label.scale = Vector2.ONE * _scale_of(item, now) / SUPERSAMPLE
-		# Bigger totals draw over smaller ones.
-		label.z_index = roundi(_ramp(item) * Z_STEPS) if item.kind in MERGING_KINDS else 0
+		steps[roundi(_ramp(item) * Z_STEPS) if item.kind in MERGING_KINDS else 0].append(i)
 		var color := _color_of(item, now)
 		if label.label_settings.font_color != color:
 			label.label_settings.font_color = color
 		label.modulate.a = 1.0 - maxf(0.0, t - 0.6) / 0.4
 		label.visible = true
+	var order: Array[int] = []
+	for step in steps:
+		order.append_array(step)
+	_stack(order)

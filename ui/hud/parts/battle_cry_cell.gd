@@ -70,8 +70,10 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(center.x, center.y) - 1.25
-	draw_circle(center, radius, Color(0.2471, 0.2039, 0.1725, 0.96), true, -1.0, true)
-	draw_arc(center, radius, 0.0, TAU, 64, Color(0.9686, 0.8941, 0.749), 2.5, true)
+	var mesh := WoodMesh.new(get_canvas_item())
+	mesh.disc(center, radius, Color(0.2471, 0.2039, 0.1725, 0.96), 64)
+	mesh.arc(center, radius, 0.0, TAU, 2.5, Color(0.9686, 0.8941, 0.749), 64)
+	mesh.flush()
 
 
 func _has_point(point: Vector2) -> bool:

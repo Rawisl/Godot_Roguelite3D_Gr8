@@ -3,7 +3,7 @@ extends PassiveEffect
 ## Spirit Charge: each plain swing that hits fills one step of spirit; at `charge_hits` steps the charge is
 ## full and the next active skill cast deals `skill_bonus` more damage, which empties the charge.
 ## Looks: each step sends a light from the hit back into the hilt and lights one of the step marks over the head
-## (charge_hits of them); the blade glows brighter step by step and wavers on the last one. Full: a burst up the
+## (charge_hits of them; on the HUD's plate while the camera looks from above); the blade glows brighter step by step and wavers on the last one. Full: a burst up the
 ## blade and round the commander, a ring glowing under the feet, a strong blue blade and a soft light on the body
 ## now and then. The cast that spends it gathers the light at the hand and bursts it the way the skill goes.
 
@@ -63,6 +63,8 @@ func on_removed() -> void:
 	full = false
 	charge = 0
 	_clear()
+	if fx() != null:
+		fx().tell_no_steps(data.id, 0, fx().charge_color)
 
 
 func _fill() -> void:
@@ -98,6 +100,7 @@ func _show() -> void:
 	if not full and charge <= 0:
 		look.clear_aura_source(data.id)
 		look.clear_row(data.id)
+		look.tell_no_steps(data.id, need, look.charge_color)
 		return
 	look.set_row(data.id, &"head", need, need if full else charge, look.charge_color)
 	if full:

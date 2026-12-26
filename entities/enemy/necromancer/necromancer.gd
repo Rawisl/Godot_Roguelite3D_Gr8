@@ -86,7 +86,6 @@ func _ready() -> void:
 	_look = NecromancerLook.new(_model().get_child(0) as Node3D if _model() != null else null)
 	_look.wear(BossLooks.NECROMANCERS[0])
 	super._ready()
-	add_to_group(&"boss")
 	var d := _nd()
 	if d != null:
 		var model := _model()
@@ -193,8 +192,8 @@ func _init_boss_stats() -> void:
 	if health != null:
 		health.max_hp = max_core_hp
 		health.hp = max_core_hp
-	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
-	EventBus.boss_phase_changed.emit(_get_phase_name())
+	_tell_hp(0, current_core_hp, _get_phase_name())
+	_tell_phase(_get_phase_name())
 
 
 func _get_phase_name() -> StringName:
@@ -281,6 +280,11 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 	if last_stand_left > 0.0:
 		mult *= 1.0 - _nd().last_stand_damage_reduction
 	return mult
+
+
+func _cut_moves() -> void:
+	cancel_all_moves()
+	_release_souls()
 
 
 func _on_died() -> void:
@@ -409,8 +413,8 @@ func _begin_revive() -> void:
 	_add_spell(NecroBurst.soul_release(0.8 * scale.x), global_position)
 	_play_fit(CLIP_SPAWN_GROUND, d.revive_fall_time, true)
 	stage_changed.emit(stage)
-	EventBus.boss_phase_changed.emit(_get_phase_name())
-	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+	_tell_phase(_get_phase_name())
+	_tell_hp(0, current_core_hp, _get_phase_name())
 
 
 func _tick_revive(delta: float) -> void:
@@ -858,7 +862,7 @@ func _finish_action() -> void:
 	var d := _nd()
 	if d == null:
 		_think_timer = 0.0
-	elif stage >= 2:
+	elif stage >= 2 or is_ally:
 		_think_timer = lerpf(d.action_gap_min_phase2, d.action_gap_max_phase2, _ai_roll())
 	else:
 		_think_timer = lerpf(d.action_gap_min, d.action_gap_max, _ai_roll())
@@ -1048,13 +1052,13 @@ func _tick_spells(delta: float) -> void:
 
 ## The game's warning ring on the ground for duration seconds.
 func _warn_ring(pos: Vector3, radius: float, duration: float) -> void:
-	EventBus.telegraph_started.emit(TELEGRAPH_KIND, pos, radius, duration)
+	send_area_warning(TELEGRAPH_KIND, pos, radius, duration)
 	_remember_warning(pos, duration)
 
 
 ## The game's warning box (width > 0) or sector (arc_deg > 0) laid from origin along forward.
 func _warn_shape(origin: Vector3, forward: Vector3, reach: float, arc_deg: float, width: float, duration: float) -> void:
-	EventBus.melee_telegraph_started.emit(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
+	send_swing_warning(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
 	_remember_warning(origin, duration)
 
 
@@ -1222,7 +1226,7 @@ func _start_big_laser() -> void:
 			out.append(cmd)
 		return out
 	beam.on_hit = func(t: Node3D) -> void:
-		if t.is_in_group(&"commander"):
+		if _is_hero(t):
 			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.big_laser_commander_damage), Enums.DamageType.MAGIC, self))
 			return
 		var hp_node := t.get(&"health") as HealthComponent
@@ -1595,7 +1599,7 @@ func _tick_vortex(delta: float) -> bool:
 ## The summon rings show for the windup, then the units come out on them.
 func _start_summon() -> void:
 	var d := _nd()
-	var count := NecromancerRules.summon_count(summons_alive(), d)
+	var count := 0 if is_ally else NecromancerRules.summon_count(summons_alive(), d)
 	var ids := NecromancerRules.pick_summons(stage, count, d, _ai_roll)
 	if ids.is_empty():
 		_finish_action()

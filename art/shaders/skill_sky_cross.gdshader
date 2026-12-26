@@ -5,7 +5,7 @@ shader_type spatial;
 // `height` as rise goes from 0 to 1. The light is densest right on the cut: a white core along the
 // floor in a rim-coloured glow; higher up the arch is only a soft haze in the darker palette
 // colours, broken into streaks that drift up, with small diamond shards rising through it. fade
-// takes the whole arch away. SkillFxManager sets the colours from the sword's palette, the size and
+// takes the whole arch away. SkillFxManager sets the colours from its palette, the size and
 // the timing.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_premul_alpha;
 

@@ -1,6 +1,6 @@
 shader_type spatial;
 // Disc on the floor under a pulling skill, on one flat plane:
-// - a bold rim in the sword's colour, with a soft glow just outside it
+// - a bold rim in the palette's colour, with a soft glow just outside it
 // - a solid fill inside, darkest at the centre and clearer towards the rim, never clearer than
 //   edge_alpha
 // SkillAreaFx scales the plane to zoom it in and out and sets fade. Sizes are in metres; the plane

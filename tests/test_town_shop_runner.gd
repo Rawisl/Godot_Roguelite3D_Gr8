@@ -21,6 +21,9 @@ var _slot: Slot
 
 
 func _ready() -> void:
+	# The scroll is tested as if it were in the game; test_scroll_off covers the game without it.
+	var was_enabled: bool = GameConfig.recall_scroll_enabled
+	GameConfig.recall_scroll_enabled = true
 	_setup()
 	test_buying()
 	test_potion()
@@ -28,6 +31,9 @@ func _ready() -> void:
 	test_locked_in_hazard_room()
 	test_full_repair()
 	test_smithy()
+	GameConfig.recall_scroll_enabled = false
+	test_scroll_off()
+	GameConfig.recall_scroll_enabled = was_enabled
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -127,6 +133,37 @@ func test_scroll() -> void:
 	assert_true(_commander.is_in_town() and _commander.global_position.is_equal_approx(_area.revive_point.global_position) and _supplies.scrolls == 1, "the finished cast lands in the quarter and spends the scroll")
 
 
+## The scroll out of the game: not sold, not handed over, not read, and no slot, row or key line for it.
+func test_scroll_off() -> void:
+	_supplies.reset()
+	_go_inside()
+	_gold.gold = 5000
+	assert_true(not TownSupplies.items().has(TownSupplies.SCROLL) and not _supplies.buy(TownSupplies.SCROLL) and _gold.gold == 5000, "the scroll is not sold")
+	assert_true(_supplies.buy(TownSupplies.POTION), "the potion still is")
+	_supplies.reset()
+	_supplies.give_practice_supplies()
+	assert_true(_supplies.potions == 2 and _supplies.scrolls == 0, "practice hands over potions only")
+	_go_outside()
+	_supplies.scrolls = 1
+	assert_true(not _supplies.start_cast() and not _supplies.is_casting(), "a scroll cannot be read")
+	_supplies.scrolls = 0
+	var bar := preload("res://ui/hud/parts/supplies_bar.tscn").instantiate() as SuppliesBar
+	add_child(bar)
+	assert_true(bar.get_slot(TownSupplies.POTION).visible and not bar.get_slot(TownSupplies.SCROLL).visible, "the HUD has no slot for it")
+	bar.free()
+	var shop := load("res://ui/hud/parts/town_stall_panel.tscn").instantiate() as TownStallPanel
+	shop.stall = TownArea.STALL_SHOP
+	add_child(shop)
+	shop.refresh()
+	assert_true(shop.get_row(TownSupplies.SCROLL) == null and shop.get_row(TownSupplies.POTION) != null and shop.get_row(TownSupplies.FULL_REPAIR) != null, "the shop has no row for it")
+	shop.free()
+	var keys := (load("res://ui/screens/control_list.gd") as GDScript).new() as Control
+	add_child(keys)
+	var labels := keys.find_children("*", "Label", true, false).map(func(label: Node) -> String: return (label as Label).text)
+	assert_true(not labels.has(tr(&"controls.use_scroll")) and labels.has(tr(&"controls.use_potion")), "the key list leaves it out")
+	keys.free()
+
+
 func test_locked_in_hazard_room() -> void:
 	var bar := preload("res://ui/hud/parts/supplies_bar.tscn").instantiate() as SuppliesBar
 	add_child(bar)
@@ -165,9 +202,11 @@ func test_full_repair() -> void:
 	var back := _slot.tower
 	assert_true(_slot.state == Enums.SlotState.OCCUPIED and back != null and back.level == 2 and back.health.hp == back.health.max_hp, "the standing wall tower is healed")
 	back.health.hp = 1
-	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "once per wave")
+	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "it is sold once")
 	EventBus.wave_started.emit(2, false)
-	assert_true(_supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == back.health.max_hp, "the next wave opens it again; a hurt tower is healed")
+	assert_true(not _supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == 1, "the next wave does not open it again")
+	_supplies.reset()
+	assert_true(_supplies.buy(TownSupplies.FULL_REPAIR) and back.health.hp == back.health.max_hp, "a new run does; a hurt tower is healed")
 
 
 func test_smithy() -> void:

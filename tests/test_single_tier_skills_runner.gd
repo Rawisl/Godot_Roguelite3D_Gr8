@@ -638,7 +638,7 @@ func test_hit_stop() -> void:
 	TimeManager.reset()
 	assert_true(not TimeManager.is_hit_stopped() and is_equal_approx(Engine.time_scale, 1.0), "a reset lets go of it")
 	var config := load("res://data/config/skill_feel.tres") as SkillFeelConfig
-	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and config.hit_stop_of(RewardConfig.Tier.C) == 0.0, "the config gives a hit stop per tier")
+	assert_true(is_equal_approx(config.hit_stop_of(RewardConfig.Tier.S), 0.1) and is_equal_approx(config.hit_stop_of(RewardConfig.Tier.C), 0.04), "the config gives a hit stop per tier")
 
 
 func test_cast_previews() -> void:
@@ -3458,9 +3458,9 @@ func test_ice_over_frost_tint() -> void:
 
 	# Freeze a tinted unit with no hit.
 	var plain := _new_enemy(GRUNT, Vector3(70, 0, 0))
-	plain.apply_slow(0.2, 30.0)
+	plain.apply_slow(0.2, 30.0, -1, &"frost_sword")
 	await _frames(3)
-	assert_true(weapon_fx.has_tint(plain), "a slowed unit wears the Frost tint")
+	assert_true(weapon_fx.has_tint(plain), "a unit slowed by ice wears the Frost tint")
 	plain.apply_freeze(3.0)
 	await _frames(2)
 	assert_true(iced.call(plain) and not weapon_fx.has_tint(plain), "the ice takes the slot from the tint on every body mesh")
@@ -3470,7 +3470,7 @@ func test_ice_over_frost_tint() -> void:
 
 	# The order of an Ice Lotus burst: the hit (its flash keeps the tint) and then the freeze.
 	var struck := _new_enemy(GRUNT, Vector3(72, 0, 0))
-	struck.apply_slow(0.2, 30.0)
+	struck.apply_slow(0.2, 30.0, -1, &"frost_sword")
 	await _frames(3)
 	struck.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
 	struck.apply_freeze(3.0)
@@ -3489,7 +3489,7 @@ func test_ice_over_frost_tint() -> void:
 
 	# The slow runs out during the freeze: nothing is left on the body after the thaw.
 	var ended := _new_enemy(GRUNT, Vector3(74, 0, 0))
-	ended.apply_slow(0.2, 30.0)
+	ended.apply_slow(0.2, 30.0, -1, &"frost_sword")
 	await _frames(3)
 	ended.apply_freeze(3.0)
 	await _frames(1)
@@ -3503,7 +3503,7 @@ func test_ice_over_frost_tint() -> void:
 	# A straggler keeps its outline: no tint over it (as before the freeze), the ice while frozen, the outline after.
 	var straggler := _new_enemy(GRUNT, Vector3(76, 0, 0))
 	UnitMarkers._set_overlay(straggler, UnitMarkers.OUTLINE_MATERIALS[0])
-	straggler.apply_slow(0.2, 30.0)
+	straggler.apply_slow(0.2, 30.0, -1, &"frost_sword")
 	await _frames(3)
 	var outlined := func(enemy: Enemy) -> bool:
 		return HitReactionManager.body_meshes(enemy).all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay == UnitMarkers.OUTLINE_MATERIALS[0])

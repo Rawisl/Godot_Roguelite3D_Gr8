@@ -7,7 +7,8 @@ extends Node
 ## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. The
 ## reduced_motion setting leaves it out, and screen_shake and reduce_flash tone it down.
 ## Call play right after the armour breaks, before the fight has run on (staged_boss.gd,
-## BREAK_STAGE). The cave's bosses and the campaign's Bulwarks and centipedes are both filmed here.
+## BREAK_STAGE). The cave's bosses, the campaign's Bulwarks and centipedes and the turn of the fight of
+## the dark point's (DemonScene, which has their shots) are all filmed here.
 
 signal finished
 
@@ -109,6 +110,7 @@ const SHADE := 0.75
 const SKIP_AFTER := 0.6
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
+const RockSight := preload("res://entities/enemy/cutscene/demon/rock_sight.gd")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
 
 var playing := false
@@ -130,6 +132,10 @@ var _voices: Array = []
 var _screen := ColorRect.new()
 var _screen_material := ShaderMaterial.new()
 var _shake := 0.0
+## How fast the boss's break clip runs now.
+var _pace := 1.0
+var _dark: DarknessRule
+var _rocks := RockSight.new()
 var _camera: Camera3D
 var _previous: Camera3D
 ## The two ends of the camera's way: {at, yaw, pitch, height, distance}.
@@ -210,13 +216,16 @@ func play(boss: StagedBoss) -> void:
 	_time = 0.0
 	_burst_done = false
 	_shake = 0.0
-	_clip = boss.anim_player.current_animation_position
+	_clip = boss.break_position()
 	_burst_time = 0.0
 	_out = INF
 	_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
+	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
+	if DemonScene.has(boss.break_style()):
+		_shot = DemonScene.shot(boss.break_style(), &"TURN_SHOT")
+		colour = DemonScene.BOSSES[boss.break_style()]
 	_kicks = (_shot.kicks as Array).duplicate()
 	_again = (_shot.again as Array).duplicate()
-	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
 	_speed = TimeManager.get_time_scale()
 	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
@@ -226,10 +235,13 @@ func play(boss: StagedBoss) -> void:
 	var model := boss.get_node(^"Model") as Node3D
 	_model_mode = model.process_mode
 	model.process_mode = Node.PROCESS_MODE_ALWAYS
+	boss.be_filmed(true)
+	_dark = DarknessRule.find(get_tree())
 	_boss_yaw = boss.rotation.y + model.rotation.y
 	_holder = boss.get_parent()
 	_holder.child_entered_tree.connect(_keep_running)
-	boss.anim_player.speed_scale = _shot.build
+	_pace = _shot.build
+	boss.pace_break(_pace)
 	boss.crack_break()
 	# The fight may have cracked the armour already, before the holder was being watched.
 	var effect := boss.break_effect()
@@ -244,8 +256,7 @@ func play(boss: StagedBoss) -> void:
 
 ## Only a break still on its way to the burst, on a boss that has what the shot needs.
 func _can_stage(boss: StagedBoss) -> bool:
-	return boss.is_inside_tree() and boss.is_burst_due() and boss.anim_player != null \
-			and String(boss.anim_player.current_animation).ends_with("/Break") and boss.has_node(^"Model")
+	return boss.is_inside_tree() and boss.is_burst_due() and boss.can_film_break() and boss.has_node(^"Model")
 
 
 ## Ends the shot now and lets the battle run.
@@ -272,19 +283,25 @@ func stop() -> void:
 func _give_back() -> void:
 	if is_instance_valid(_boss):
 		(_boss.get_node(^"Model") as Node).process_mode = _model_mode
-		_boss.anim_player.speed_scale = 1.0
+		_boss.pace_break(1.0)
+	if is_instance_valid(_dark):
+		_dark.lift_for_shot(0.0)
 	if is_instance_valid(_holder) and _holder.child_entered_tree.is_connected(_keep_running):
 		_holder.child_entered_tree.disconnect(_keep_running)
 	for entry in _kept:
 		if is_instance_valid(entry[0]):
 			entry[0].process_mode = entry[1]
 	_kept.clear()
+	# After those: a voice of its own may be among them.
+	if is_instance_valid(_boss):
+		_boss.be_filmed(false)
 	AudioManager.give_voices_back(_voices)
 	_voices.clear()
 	for node in _hidden:
 		if is_instance_valid(node):
 			node.call(&"show")
 	_hidden.clear()
+	_rocks.give_back()
 	_bars.visible = false
 	TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
 
@@ -317,7 +334,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	# The clip ran at the speed set last frame.
-	_clip += delta * _boss.anim_player.speed_scale
+	_clip += delta * _pace
+	_boss.run_break(delta * _pace)
 	_shake = maxf(0.0, _shake - delta * SHAKE / SHAKE_SECONDS)
 	if not _burst_done and not _kicks.is_empty() and _boss.break_progress() >= _kicks[0]:
 		_kicks.pop_front()
@@ -332,7 +350,8 @@ func _process(delta: float) -> void:
 		_boss.burst_break()
 		_let_sounds_play()
 		_shake = SHAKE
-	_boss.anim_player.speed_scale = _clip_speed()
+	_pace = _clip_speed()
+	_boss.pace_break(_pace)
 	_show_moment()
 
 
@@ -356,6 +375,8 @@ func _show_moment() -> void:
 	_dip.color.a = ViewCut.darkness(_time, _out + WAY_OUT) if _cuts else 0.0
 	if _cuts:
 		k = ViewCut.closeness(_time, _out + WAY_OUT)
+	if is_instance_valid(_dark):
+		_dark.lift_for_shot(k)
 
 	var charge := 1.0 if _burst_done else _boss.break_progress()
 	# After the burst: how far the view has sprung back, and drifted on.
@@ -363,7 +384,7 @@ func _show_moment() -> void:
 	var hitstop: float = _shot.hitstop
 	var spring := 1.0 - pow(1.0 - clampf((since - hitstop * 0.5) / 0.3, 0.0, 1.0), 3.0)
 	var drift := clampf(since / (hitstop + float(_shot.hold)), 0.0, 1.0)
-	_screen_material.set_shader_parameter(&"shade", SHADE * k * (0.55 + 0.45 * charge - 0.5 * spring))
+	_screen_material.set_shader_parameter(&"shade", float(_shot.get("shade", SHADE)) * k * (0.55 + 0.45 * charge - 0.5 * spring))
 	_screen_material.set_shader_parameter(&"flash",
 			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done and _flashes else 0.0)
 
@@ -412,9 +433,9 @@ func _set_camera() -> void:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_cuts = ViewCut.is_needed(_previous)
-	_base_yaw = ViewCut.base_yaw(_previous) if _cuts else float(_from.yaw)
-	_turned = _clear_side(_base_yaw)
+	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else float(_from.yaw)
+	_cuts = ViewCut.is_needed(_previous) or (_boss is DemonBoss and ViewCut.is_far(_previous, _boss.global_position))
+	_turned = RockSight.find_turn(_boss, _shot, _base_yaw) if _boss is DemonBoss else _clear_side(_base_yaw)
 	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.to) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
@@ -456,6 +477,8 @@ func _clear_the_view() -> void:
 	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
 	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
 			+ get_tree().get_nodes_in_group(&"hazard_pillar")
+	if _boss is DemonBoss:
+		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))
 	for node in units:
 		var unit := node as Node3D
 		if unit == null or unit == _boss or not unit.visible:
@@ -463,7 +486,7 @@ func _clear_the_view() -> void:
 		var off := unit.global_position - _boss.global_position
 		off.y = 0.0
 		var ahead := off.dot(toward)
-		if ahead > 0.0 and (off - toward * ahead).length() < STAGE_HALF_WIDTH:
+		if ahead > 0.0 and (off - toward * ahead).length() < float(_shot.get("clear", STAGE_HALF_WIDTH)):
 			unit.hide()
 			_hidden.append(unit)
 

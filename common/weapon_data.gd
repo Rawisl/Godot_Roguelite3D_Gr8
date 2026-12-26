@@ -9,11 +9,13 @@ extends Resource
 @export var icon: Texture2D
 ## Multiplies the sword range of the base sword. 1.0 = unchanged.
 @export var range_mult: float = 1.0
-## Type of the sword's hits and of its effect (burn, chain).
+## Type of the sword's hits and of its effect (burn, chain). A magic_share in params makes that share of a hit Magic.
 @export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
-## What the weapon does on a hit: none, slow, chain, burn, rampage or swift.
+## What the weapon does on a hit: none, slow, chain, burn, rampage (Ma Kiếm) or swift (Song Đao Phong Ba).
 @export var effect_id: StringName = &"none"
-## Numbers of the effect, for example frost_slow_pct. Keys depend on effect_id.
+## Numbers of the effect, for example frost_slow_pct, and of the last blow, for example dragon_time. Some change how
+## the sword is swung whatever its effect: attack_speed_mult, swing_arc_deg, swing_targets, combo_swings,
+## last_arc_deg, knockback_mult, move_speed_mult and wear_mult.
 @export var params: Dictionary[StringName, float] = {}
 
 

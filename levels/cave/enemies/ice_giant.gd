@@ -64,6 +64,8 @@ func _shatter() -> void:
 
 ## The nearest cocoon or rift on the field, or null.
 func _post() -> Node3D:
+	if is_ally:
+		return null
 	var nearest: Node3D = null
 	var best := INF
 	for node in get_tree().get_nodes_in_group(&"enemy"):

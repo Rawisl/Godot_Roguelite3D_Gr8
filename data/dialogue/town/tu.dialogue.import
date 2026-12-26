@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://gfixe781ocmb"
+path="res://.godot/imported/tu.dialogue-5aaa944ce3c87574ccb025474befed77.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/tu.dialogue"
+dest_files=["res://.godot/imported/tu.dialogue-5aaa944ce3c87574ccb025474befed77.tres"]
+
+[params]
+
+defaults=true

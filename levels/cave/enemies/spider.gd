@@ -32,7 +32,7 @@ func _physics_process(delta: float) -> void:
 ## Living spiders of this pack, this one included, in a fixed order.
 func pack() -> Array[Enemy]:
 	var mates: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var mate := node as Enemy
 		if mate != null and not mate.is_dead and mate.get_script() == get_script() \
 				and flat_distance(mate.global_position) <= _spider_data().pack_radius:

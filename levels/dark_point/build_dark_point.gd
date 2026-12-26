@@ -138,6 +138,7 @@ const MANAGERS: Dictionary[String, Script] = {
 	"SupplyFxManager": preload("res://art/vfx/supply_fx_manager.gd"),
 	"TelegraphFxManager": preload("res://art/vfx/telegraph_fx_manager.gd"),
 	"SkillFxManager": preload("res://art/vfx/skill_fx_manager.gd"),
+	"TowerSkillFxManager": preload("res://art/vfx/tower_skill_fx_manager.gd"),
 	"NecromancerSfx": preload("res://audio/necromancer_sfx.gd"),
 	"BossFxManager": preload("res://art/vfx/boss_fx_manager.gd"),
 	"ImmuneFxManager": preload("res://art/vfx/immune_fx_manager.gd"),

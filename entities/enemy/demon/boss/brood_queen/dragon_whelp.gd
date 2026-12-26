@@ -112,3 +112,8 @@ func _play_death_anim() -> void:
 	guard_left = 0.0
 	_show_guard()
 	super()
+
+
+## It belongs to its mother, who counts it.
+func can_change_sides() -> bool:
+	return false

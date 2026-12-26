@@ -82,8 +82,9 @@ func _test_enemy_health() -> void:
 	layer._process(0.0)
 	grunt.health.take_damage(DamageInfo.new(2))
 	layer._process(0.0)
-	var anchor := camera.unproject_position(grunt.global_position + layer.HEAD_OFFSET) - layer.BAR_SIZE * 0.5
-	_check("new enemy bar kicks on its first frame", layer._bars[0].visible and layer._bars[0].position.y < anchor.y)
+	var anchor := camera.unproject_position(grunt.global_position + layer.HEAD_OFFSET)
+	_check("new enemy bar kicks on its first frame", layer._bars.count() == 1 and layer._bars._drawn_centers[0].y < anchor.y)
+	_check("its trail is drawn over it", layer._playing.keys() == [layer._bars._drawn_centers[0] - layer.BAR_SIZE * 0.5])
 	var fx = layer._feedback.get(grunt)
 	var now := TimeManager.pausable_real_time
 	_check("first enemy hit leaves a trail and kicks", fx != null and fx.edge(now) > fx.after and fx.offset(now, 2.0).y < 0)

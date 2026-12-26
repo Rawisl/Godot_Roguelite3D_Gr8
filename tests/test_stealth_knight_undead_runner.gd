@@ -39,7 +39,7 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(func(id: StringName, _w: int, gold: int, _x: float, _m: int, _p: Vector3, killer: StringName, by_cmd: bool, _h: bool) -> void:
 		_died.append({"id": id, "gold": gold, "cull": killer == &"OTHER", "by_commander": by_cmd}))
 	EventBus.damage_immune.connect(func(_t: Node3D, _i: DamageInfo) -> void: _immune_hits += 1)
-	EventBus.commander_enemy_killed.connect(func(_c: Node) -> void: _commander_kills += 1)
+	EventBus.commander_enemy_killed.connect(func(_c: Node, _by_sword: bool) -> void: _commander_kills += 1)
 
 	await test_assassin()
 	await test_knight()

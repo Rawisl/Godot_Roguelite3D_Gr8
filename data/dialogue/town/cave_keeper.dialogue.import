@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b0dx2u0ovj17k"
+path="res://.godot/imported/cave_keeper.dialogue-2965a331f24cf76a4e6d52f2b4124fd7.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/cave_keeper.dialogue"
+dest_files=["res://.godot/imported/cave_keeper.dialogue-2965a331f24cf76a4e6d52f2b4124fd7.tres"]
+
+[params]
+
+defaults=true

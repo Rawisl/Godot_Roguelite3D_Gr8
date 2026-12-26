@@ -44,6 +44,15 @@ const PATH := "res://data/config/game_modes/%s.tres"
 ## Mithril a boss drops; below 0 keeps GameConfig.boss_mithril_drop.
 @export var boss_mithril_drop: int = -1
 
+@export_group("Swords")
+## Chance of a boss to leave a sword the run does not own yet. The boss of the victory wave leaves none.
+@export_range(0.0, 1.0) var sword_drop_chance: float = 0.5
+## Above 0 the whole mode gives one sword, for certain, this many waves before the victory wave: its boss leaves it,
+## or it falls from the sky once a wave without one is cleared. 0 leaves swords to the chance above.
+@export_range(0, 29) var single_sword_waves_left: int = 0
+## Swords last for ever: they do not wear, so nothing has to be mended.
+@export var swords_never_wear: bool = false
+
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
 @export var damage_to_commander_mult: float = 1.0
@@ -106,6 +115,25 @@ func boss_chests(wave: int) -> int:
 	if boss_chests_from_wave <= 0 or wave < boss_chests_from_wave:
 		return boss_chests_base
 	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
+
+
+## Chance of the boss of this wave to leave a sword.
+func sword_chance(wave: int) -> float:
+	if wave <= 0 or wave % GameConfig.boss_wave_interval != 0:
+		return 0.0
+	if single_sword_waves_left > 0:
+		return 1.0 if wave == _single_sword_wave() else 0.0
+	return 0.0 if wave == GameConfig.victory_wave else sword_drop_chance
+
+
+## The wave after which the mode's one sword falls from the sky, 0 when a boss leaves it or there is none.
+func sky_sword_wave() -> int:
+	var wave := _single_sword_wave()
+	return wave if wave % GameConfig.boss_wave_interval != 0 else 0
+
+
+func _single_sword_wave() -> int:
+	return maxi(1, GameConfig.victory_wave - single_sword_waves_left) if single_sword_waves_left > 0 else 0
 
 
 ## True when the mode caps any unit's walking speed. False in the plain rules, so a spawn can skip

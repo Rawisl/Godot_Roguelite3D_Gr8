@@ -1,7 +1,17 @@
 class_name WeaponDrop
 extends RefCounted
-## Picks the weapon a boss drops: one the run does not own yet, drawn evenly from the pool.
+## Whether a boss leaves a sword, and which: one the run does not own yet, drawn evenly from the pool.
 ## Pure: reads its arguments, changes nothing.
+
+## Whether the boss of this wave leaves a sword. It has a draw of its own, so a run can be replayed and the chance
+## does not move which sword it is.
+static func falls(run_seed: int, wave_index: int, chance: float) -> bool:
+	if chance <= 0.0 or chance >= 1.0:
+		return chance >= 1.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "weapon_chance", wave_index])
+	return rng.randf() < chance
+
 
 static func make_rng(run_seed: int, wave_index: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()

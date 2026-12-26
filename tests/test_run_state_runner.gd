@@ -64,7 +64,6 @@ func test_default_field_values() -> void:
 
 	assert_true(rs.owned_weapons == [&"sword_base"], "Default owned_weapons contains base sword")
 	assert_true(rs.equipped_weapon == &"sword_base", "Default equipped_weapon is base sword")
-	assert_true(rs.chain_cd == 0.0, "Default chain_cd is 0.0")
 
 	assert_true(rs.fortress_hp == 1000, "Default fortress_hp is 1000")
 	assert_true(rs.fortress_max_hp == 1000, "Default fortress_max_hp is 1000")

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c1r2cjlb7365s"
+path="res://.godot/imported/sao.dialogue-9c9a1c2dd4d5a0ab3140fa147be1c71f.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/sao.dialogue"
+dest_files=["res://.godot/imported/sao.dialogue-9c9a1c2dd4d5a0ab3140fa147be1c71f.tres"]
+
+[params]
+
+defaults=true

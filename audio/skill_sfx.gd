@@ -11,6 +11,8 @@ extends Node
 ## wave thrown; sky_blade: one per stroke of the X, with the clip). Blade Rain is followed on its own (_follow_rain):
 ## one long sound plays while the swords fly and fades when they are gone or first strike the floor;
 ## each small sword's crack plays a rock smash, and the great sword's landing a deeper, booming one.
+## A cue with blade is a cut of the sword in hand: with one that has an element it plays a swing of that sword (SwordFx),
+## with the cue's own sound soft under it (UNDER_BLADE_DB) unless the cue says alone.
 ## Bulwark has its own sounds (BULWARK_CUES), played on the same pool. Its attack events follow
 ## the actual strikes, so a cancelled swing fades.
 
@@ -76,21 +78,23 @@ const IMPACT_VOLUME_DB := -8.0
 const LAND_VOLUME_DB := -4.0
 const FINISHER_PITCH := 0.9
 const DODGE_VOLUME_DB := -13.0
+## How much quieter a cut's own sound is under the swing of an element's sword.
+const UNDER_BLADE_DB := -9.0
 const DODGE_PITCH := 0.88
 
 ## skill id -> cues: {at, sounds (file names in DIR), fit, cut}.
 var cues := {
-	&"whirlwind": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.45}],
-	&"sword_wave": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.45}],
+	&"whirlwind": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.45, "blade": true, "blade_pitch": 0.9}],
+	&"sword_wave": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.45, "blade": true}],
 	&"firebomb": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": &"firebomb_time", "volume_db": VOLUME_DB - 12.0}],
 	&"blade_tempest": &"tempest_cues",
 	&"sky_blade": &"sky_blade_cues",
 	&"triple_dash": [
-		{"at": 0.0, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true},
-		{"at": TripleDashSkill.DASH_GAP, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true},
+		{"at": 0.0, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true, "blade": true},
+		{"at": TripleDashSkill.DASH_GAP, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true, "blade": true},
 		# The third cut is the spin at the end of the long last dash (TripleDashSkill.ring_time()).
 		{"at": TripleDashSkill.DASH_GAP * 2.0 + TripleDashSkill.LAST_DASH_TIME, "sounds": ["sword_long.ogg"],
-			"fit": TripleDashSkill.RING_LIFE, "cut": true},
+			"fit": TripleDashSkill.RING_LIFE, "cut": true, "blade": true, "blade_pitch": 0.9},
 	],
 	&"ground_pound": [{"at": 0.0, "sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6}],
 	&"vortex_pull": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": VortexPullSkill.CAST_TIME + 0.5, "cut": true, "volume_db": VOLUME_DB - 6.0}],
@@ -178,8 +182,8 @@ var moment_cues := {
 		&"end": {"sounds": ["gravity_well_burst.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 10.0, "pitch": 1.8},
 	},
 	&"phantom_echo": {
-		&"slash": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 6.0, "pitch": 1.45},
-		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2},
+		&"slash": {"sounds": ["sword.ogg"], "fit": 0.25, "volume_db": VOLUME_DB - 6.0, "pitch": 1.45, "blade": true, "blade_pitch": 1.15},
+		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2, "blade": true},
 	},
 	&"torrent": {
 		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
@@ -387,22 +391,40 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 
 
 func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStreamPlayer:
+	var under := 0.0
+	var sword := _sword_effects() if cue.get("blade", false) else null
+	var swing := sword.swing_sound() if sword != null else null
+	if swing != null:
+		var own := _play(cue, skill_id, 0.0, swing, 0.0, float(cue.get("blade_pitch", 1.0)), sword.swing_volume())
+		if cue.get("alone", false):
+			return own
+		under = UNDER_BLADE_DB
 	var sounds: Array = cue.sounds
 	var file: String = sounds[randi() % sounds.size()]
 	var stream := _stream(file)
 	if stream == null:
 		return null
+	return _play(cue, skill_id, fit, stream, float(cue.get("offsets", {}).get(file, 0.0)), float(cue.get("pitch", 1.0)),
+			float(cue.get("volume_db", VOLUME_DB)) + under)
+
+
+## The effects of the sword in the commander's hand when it has an element, else null.
+func _sword_effects() -> SwordFx:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	return commander.call(&"sword_effects") as SwordFx if commander != null and commander.has_method(&"sword_effects") else null
+
+
+func _play(cue: Dictionary, skill_id: StringName, fit: float, stream: AudioStream, offset: float, pitch: float,
+		volume: float) -> AudioStreamPlayer:
 	var player := _free_player()
 	_cancel_fade(player)
-	var offset := float(cue.get("offsets", {}).get(file, 0.0))
 	var length := stream.get_length() - offset
-	var pitch := float(cue.get("pitch", 1.0))
 	if fit > 0.0 and length > 0.0:
 		pitch *= clampf(length / fit, PITCH_FIT_MIN, PITCH_FIT_MAX)
 	pitch *= randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
 	player.stream = stream
 	player.pitch_scale = pitch
-	player.volume_db = float(cue.get("volume_db", VOLUME_DB))
+	player.volume_db = volume
 	player.play(offset)
 	_play_count += 1
 	player.set_meta(&"play_id", _play_count)
@@ -575,7 +597,7 @@ func tempest_cues(high: bool) -> Array:
 	var list := []
 	for mark in BladeTempestSkill.wave_marks(high):
 		list.append({"at": mark / TAU * turn_time, "sounds": ["sword_wave.ogg"], "fit": maxf(gap * 2.0, 0.2),
-			"volume_db": VOLUME_DB - 3.0, "cut": true})
+			"volume_db": VOLUME_DB - 3.0, "cut": true, "blade": true, "alone": true})
 	return list
 
 
@@ -591,8 +613,8 @@ func sky_blade_cues(_high: bool) -> Array:
 		cut = commander.call(&"get_sky_blade_cut_time")
 	var scale := cut / SkyLeap.CUT
 	return [
-		{"at": SkyLeap.TOP * scale, "sounds": ["sword.ogg"], "fit": 0.0, "cut": true},
-		{"at": SkyLeap.CUT * scale, "sounds": ["sword.ogg"], "fit": 0.0, "cut": true},
+		{"at": SkyLeap.TOP * scale, "sounds": ["sword.ogg"], "fit": 0.0, "cut": true, "blade": true},
+		{"at": SkyLeap.CUT * scale, "sounds": ["sword.ogg"], "fit": 0.0, "cut": true, "blade": true, "blade_pitch": 0.9},
 	]
 
 

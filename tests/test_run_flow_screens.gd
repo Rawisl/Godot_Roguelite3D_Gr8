@@ -182,8 +182,8 @@ func _check_pause() -> void:
 	ScreenManager.close_top_dialog()
 	await get_tree().process_frame
 	_pause.set_run_snapshot({"wave_index": 33, "run_elapsed": 125.0, "prestige_gain": 90, "victory_reached": true})
-	_pause._quit.pressed.emit()
-	_expect(_dialog_has(UiFormat.tr_fmt(&"dialog.quit_run.body_survived", {"wave": 33})) and _dialog_has("+90"), "pause: Quit after the victory says survived")
+	_pause._abandon.pressed.emit()
+	_expect(_dialog_has(UiFormat.tr_fmt(&"dialog.abandon.body_survived", {"wave": 33})) and _dialog_has("+90"), "pause: Abandon after the victory says survived")
 	ScreenManager.close_top_dialog()
 	await get_tree().process_frame
 

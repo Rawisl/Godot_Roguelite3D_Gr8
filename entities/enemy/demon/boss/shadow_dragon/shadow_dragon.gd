@@ -91,6 +91,10 @@ func own() -> ShadowDragonData:
 	return numbers if numbers != null else ShadowDragonData.new()
 
 
+func speaker() -> Node:
+	return _voice
+
+
 #region Choice
 func _may_use(m: DemonBossMove, gap: float) -> bool:
 	if not super(m, gap):
@@ -907,7 +911,7 @@ func _on_stage(new_stage: int) -> void:
 ## It rears and falls, light breaks out of its skin, and it comes apart from the tail to the head into the shadow it was made of,
 ## which closes over the place.
 func _play_death_anim() -> void:
-	if _body == null or not is_inside_tree():
+	if is_ally or _body == null or not is_inside_tree():
 		super()
 		return
 	visible = true

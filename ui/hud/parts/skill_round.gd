@@ -93,11 +93,14 @@ func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5
 	if skill == null:
-		draw_colored_polygon(circle_points(size), empty_color)
+		# One draw call for all of the dashes.
+		var mesh := WoodMesh.new(get_canvas_item())
+		mesh.disc(center, radius, empty_color)
 		var dashes := maxi(roundi(TAU * radius / (dash_length * 2.0)), 1)
 		var step := TAU / dashes
 		for i in dashes:
-			draw_arc(center, radius - dash_width * 0.5, step * i, step * (i + 0.5), 6, dash_color, dash_width, true)
+			mesh.arc(center, radius - dash_width * 0.5, step * i, step * (i + 0.5), dash_width, dash_color, 4)
+		mesh.flush()
 		return
 	draw_colored_polygon(circle_points(size, back_inset), back_color)
 	if skill.icon != null and not _uses_ring():
