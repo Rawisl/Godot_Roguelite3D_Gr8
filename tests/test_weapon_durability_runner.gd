@@ -314,6 +314,7 @@ func test_boss_drop() -> void:
 	print("\n[CASE] the boss drop")
 	var rs := _new_run([&"frost"])
 	rs.mode = rs.mode.duplicate()
+	rs.mode.sure_boss_sword = false
 	rs.mode.first_sword_boss = 1
 	var wm := _boss_wave(1)
 	var expected := WeaponDrop.pick(rs.run_seed, 5, rs.owned_weapons, GameConfig.boss_drop_weapons)
@@ -339,6 +340,7 @@ func test_boss_drop() -> void:
 
 	rs = _new_run([&"frost"])
 	rs.mode = rs.mode.duplicate()
+	rs.mode.sure_boss_sword = false
 	rs.mode.first_sword_boss = 1
 	wm = _boss_wave(2)
 	boss = _boss()

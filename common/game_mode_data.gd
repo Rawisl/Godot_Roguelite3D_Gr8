@@ -56,6 +56,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 ## Every boss the run beats from this one on, 1 for the first, leaves a sword the run does not have yet, until it has
 ## them all. Which sword it is stays a draw (WeaponDrop.pick).
 @export_range(1, 9) var first_sword_boss: int = 2
+## Instead, of the bosses before the victory wave only the last one on the waves that always have a boss
+## (sure_boss_from to sure_boss_to) leaves a sword.
+@export var sure_boss_sword: bool = false
 ## The boss of the victory wave leaves one too, for the hidden boss after it.
 @export var last_boss_sword: bool = false
 ## Swords last for ever: they do not wear, so nothing has to be mended.
@@ -127,11 +130,14 @@ func boss_chests(wave: int) -> int:
 	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
 
 
-## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first. The one of the victory wave
+## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first, and schedule the run's boss
+## waves (BossSchedule). The one of the victory wave
 ## does with last_boss_sword only, the hidden one after it never (RunState gives one sword a wave).
-func leaves_sword(order: int, wave: int) -> bool:
+func leaves_sword(order: int, wave: int, schedule: Dictionary[int, StringName]) -> bool:
 	if wave == GameConfig.victory_wave:
 		return last_boss_sword
+	if sure_boss_sword:
+		return wave == BossSchedule.last_sure_wave(schedule, self)
 	return order >= first_sword_boss
 
 

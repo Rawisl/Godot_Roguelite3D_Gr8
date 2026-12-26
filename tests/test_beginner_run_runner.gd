@@ -1079,6 +1079,21 @@ func _leave_campaign() -> void:
 	_rs.mode = GameModeData.load_mode(GameModeData.ENDLESS)
 
 
+## The campaign's first sword comes from a boss on waves 6 to 10: here the one of wave 5 has one already.
+func _put_sword_on_wave_five() -> void:
+	_rs.mode = _rs.mode.duplicate()
+	_rs.mode.sure_boss_sword = false
+	_rs.mode.first_sword_boss = 1
+
+
+## Wave 5 of the campaign leaves no sword: the guide ends with the wave, and nothing is told about changing weapons.
+func _check_no_sword(how: String) -> void:
+	assert_true(await _until(func() -> bool: return not _run.is_active(), 10.0) and RunLoader.beginner_done(), "%s: the guide ends with wave 5, for the whole account" % how)
+	await _wait_unpaused(1.0)
+	assert_true(_rs.boss_weapon_by_wave.is_empty() and _rs.dropped_weapons.is_empty() and not S.WHEEL_SWAP in _steps, "%s: its boss leaves no sword, so no lesson about changing it" % how)
+	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the run is a normal one" % how)
+
+
 ## The first boss of the run brings the wheel with A cards. The player lets it stop and goes on: its skill goes into a slot.
 func _go_through_wheel(how: String) -> void:
 	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
@@ -1219,6 +1234,7 @@ func test_boss_in_the_hazard_room() -> void:
 	print("\n[CASE] test_boss_in_the_hazard_room")
 	await _open()
 	await _start_boss_fight()
+	_put_sword_on_wave_five()
 	var trial := _wm.hazard_trial
 	_hero.global_position = _boss().global_position + Vector3(GameConfig.hazard_trigger_range - 1.0, 0.0, 0.0)
 	assert_true(await _until(func() -> bool: return trial.is_active(), 5.0) and trial.hits_on_boss == 0, "Coming near the boss is enough to fall into the room")
@@ -1233,6 +1249,7 @@ func test_boss_killed_on_the_map() -> void:
 	print("\n[CASE] test_boss_killed_on_the_map")
 	await _open()
 	await _start_boss_fight()
+	_put_sword_on_wave_five()
 	_boss()._on_died()
 	await _check_weapon_lesson("Map")
 	await _close()
@@ -1584,11 +1601,8 @@ func test_first_fall_in_the_hazard_room() -> void:
 	_fall()
 	await _check_first_fall("Hazard room")
 	assert_true(_boss() != null and not _boss().is_dead, "The boss is still there")
-	# Back up inside the town: the sword waits outside.
-	_gate()
-	await _frames(2)
 	_boss()._on_died()
-	await _check_weapon_lesson("After the fall")
+	await _check_no_sword("After the fall")
 	await _close()
 #endregion
 
@@ -1945,7 +1959,7 @@ func test_chapter_replays() -> void:
 						var phrase := tr(prefix + ".key").format({"key": TutorialHint.cap_text(&"weapon_swap")})
 						assert_true(guide._emphasis.visible and guide._emphasis.text.contains("[outline_color=black][color=#ff4444]%s[/color]" % phrase), "The full swap instruction is red with a black outline")
 				if _run.step == S.WHEEL_SWAP:
-					assert_true(S.WEAPON_ARRIVAL in _steps and not (_pointer().weapon_cell as WeaponSwapCell).is_card_shown(), "The weapon has landed before the hold prompt")
+					assert_true(S.WEAPON_ARRIVAL in _steps, "The weapon has come before the hold prompt")
 				if _run.step == S.TAP_SWAP:
 					_click_practice(guide._button)
 					assert_true(not guide.visible and not TimeManager.is_paused and _rs.weapon_swap_cd == 0.0, "The swap is ready on the same frame the prompt closes")

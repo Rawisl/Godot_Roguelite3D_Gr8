@@ -1174,3 +1174,11 @@ Mỗi lần gọi vẫn tối đa 4 con và không quá 8 con sống cùng lúc.
 | Quả cầu đầu bay đi | `systems/skill/fox_fire_skill.gd` | sau 0.5 giây | ngay lập tức |
 
 Bốn quả vẫn bay cách nhau 0.3 giây, sát thương và hồi chiêu không đổi.
+
+## 2026-12-26: Chiến dịch chỉ còn hai kiếm mỗi run
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Boss để lại kiếm | `data/config/game_modes/campaign.tres`, `sure_boss_sword` (mới) thay cho `first_sword_boss` 1 | mọi boss từ con đầu tiên | boss xa nhất trong wave 6-10 |
+
+Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ luật cũ, từ boss thứ hai trở đi. Run hướng dẫn không còn kiếm ở wave 5, bài học đổi kiếm chờ tới lần rút kiếm đầu tiên.

@@ -54,6 +54,15 @@ static func _has_sure_boss(waves: Array[int], first_wave: int, mode: GameModeDat
 	return is_sure.call(first_wave) or waves.any(is_sure)
 
 
+## The last boss wave among those that always have one, 0 when there is none.
+static func last_sure_wave(schedule: Dictionary[int, StringName], mode: GameModeData) -> int:
+	var last := 0
+	for wave in schedule:
+		if wave >= mode.sure_boss_from and wave <= mode.sure_boss_to:
+			last = maxi(last, wave)
+	return last
+
+
 ## True for an endless boss wave.
 static func is_endless_boss_wave(wave: int) -> bool:
 	var past := wave - GameConfig.victory_wave

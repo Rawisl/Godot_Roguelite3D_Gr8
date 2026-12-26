@@ -8,7 +8,7 @@ const SWORDS: Array[StringName] = [&"burn", &"frost", &"chain_lightning", &"ramp
 const BOSSES: Array[String] = ["res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn"]
 const SWORD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 ## The wave whose boss leaves the sword.
-const BOSS_WAVE := 13
+const BOSS_WAVE := 10
 const BOSS_HP_LEFT := 0.03
 const SLOW := 0.35
 

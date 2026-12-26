@@ -701,7 +701,7 @@ func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: 
 
 func _on_boss_defeated() -> void:
 	run_bosses_defeated += 1
-	if mode.leaves_sword(run_bosses_defeated, wave_index) and not _is_in_hazard() and not is_tutorial and not is_training:
+	if mode.leaves_sword(run_bosses_defeated, wave_index, BossLooks.run_schedule()) and not _is_in_hazard() and not is_tutorial and not is_training:
 		_drop_sword.call_deferred(wave_index)
 
 

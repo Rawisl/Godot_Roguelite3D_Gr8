@@ -138,17 +138,21 @@ func _test_boss_note() -> void:
 	_check(deck._boss_note(&"bulwark", 9) == deck._traits(&"bulwark"), "the first boss does not promise a weapon")
 	var run := RunState.new()
 	add_child(run)
-	for mode: StringName in [GameModeData.CAMPAIGN, GameModeData.ENDLESS]:
+	run.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	var schedule := BossLooks.run_schedule()
+	var sure := BossSchedule.last_sure_wave(schedule, run.mode)
+	for wave in schedule:
+		var leaves := wave == sure or wave == GameConfig.victory_wave
+		_check(deck._boss_note(&"bulwark", wave) == (tr("wave_card.boss_drop") if leaves else deck._traits(&"bulwark")),
+				"campaign: the boss of wave %d %s" % [wave, "tells of its weapon" if leaves else "promises none"])
+	for mode: StringName in [GameModeData.ENDLESS, GameModeData.CAVE]:
 		run.mode = GameModeData.load_mode(mode)
 		run.run_bosses_defeated = 0
-		var campaign := mode == GameModeData.CAMPAIGN
-		_check(deck._boss_note(&"bulwark", 9) == (tr("wave_card.boss_drop") if campaign else deck._traits(&"bulwark")),
-				"%s: the first one of its run %s" % [mode, "does" if campaign else "does not either"])
+		_check(deck._boss_note(&"bulwark", 9) == deck._traits(&"bulwark"), "%s: nor the first one of its run" % mode)
 		for beaten in [1, 2, 5]:
 			run.run_bosses_defeated = beaten
 			_check(deck._boss_note(&"bulwark", 9) == tr("wave_card.boss_drop"), "%s: after %d the next one tells of it" % [mode, beaten])
-			_check(deck._boss_note(&"bulwark", GameConfig.victory_wave) == (tr("wave_card.boss_drop") if campaign else deck._traits(&"bulwark")),
-					"%s: the last one %s" % [mode, "too" if campaign else "does not"])
+			_check(deck._boss_note(&"bulwark", GameConfig.victory_wave) == deck._traits(&"bulwark"), "%s: but not when it is the last" % mode)
 	var owned: int = deck._owned_weapons
 	deck._owned_weapons = deck.weapons.size()
 	_check(deck._boss_note(&"bulwark", 9) == deck._traits(&"bulwark"), "with every weapon in the run no boss does")

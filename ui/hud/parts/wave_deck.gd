@@ -685,7 +685,7 @@ func _boss_note(id: StringName, wave: int) -> String:
 	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
 	# The deck shows the boss still to be beaten.
 	var order := run.run_bosses_defeated + 1 if run != null else 1
-	if _owned_weapons < weapons.size() and GameModeData.of_run(get_tree()).leaves_sword(order, wave):
+	if _owned_weapons < weapons.size() and GameModeData.of_run(get_tree()).leaves_sword(order, wave, BossLooks.run_schedule()):
 		return tr("wave_card.boss_drop")
 	return _traits(id)
 
