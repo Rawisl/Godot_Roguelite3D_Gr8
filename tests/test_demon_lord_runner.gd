@@ -15,6 +15,7 @@ func run() -> void:
 		_marks.append(kind))
 	test_data()
 	await test_armour_moves()
+	await test_whirl()
 	await test_chain()
 	await test_sides()
 	await test_plates()
@@ -74,6 +75,8 @@ func test_data() -> void:
 		ids[m.id] = true
 		sound = sound and (m.windup >= 0.6 or m.id == &"soul_reap") and m.power <= 2.2
 	assert_true(ids.size() == 16 and sound, "sixteen moves, none without a wind-up")
+	var poses := preload("res://entities/enemy/demon/boss/demon_lord/lord_poses.gd")
+	assert_true(data.moves.all(func(m: DemonBossMove) -> bool: return poses.POSES.has(m.pose)), "each with a pose that it knows")
 	assert_true(data.armor_hp + data.core_hp == 1400 and is_equal_approx(data.armor_hp / 1400.0, 1.0 - data.stages[0]), "the armour is the first stage")
 
 
@@ -94,6 +97,19 @@ func test_armour_moves() -> void:
 	commander.global_position = lord.feet() + lord._facing() * 3.2
 	await over()
 	assert_true(not hurt(), "close up to it the sweep goes over the commander")
+
+
+## A sweep takes it all the way round, and leaves it facing the way it did.
+func test_whirl() -> void:
+	await setup(6.0)
+	var model := lord.find_child("DemonLordModel", true, false) as DemonLordModel
+	lord.start_move_id(&"wide_sweep", commander)
+	var behind := [false]
+	await until(func() -> bool:
+		behind[0] = behind[0] or cos(model.rotation.y) < -0.5
+		return lord.move == null, 6.0)
+	await frames(20)
+	assert_true(behind[0] and absf(wrapf(model.rotation.y, -PI, PI)) < 0.2, "the sweep turns it once round")
 
 
 func test_chain() -> void:

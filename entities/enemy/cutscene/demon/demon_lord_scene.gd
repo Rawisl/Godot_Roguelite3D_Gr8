@@ -118,7 +118,7 @@ func _break_out() -> void:
 	cue(DemonBoss.TURN_AT + 0.3, _raise_the_sun)
 	# In flesh now, his arms go wide under it.
 	cue(DemonBoss.TURN_AT + 0.75, func() -> void:
-		demon.take_pose(&"drain", 0.4)
+		demon.take_pose(&"sun_out", 0.4)
 		_lord.sound(&"sun_far", feet(), 1.6))
 	cue(DemonBoss.TURN_AT + 1.15, func() -> void:
 		demon.show_blow()

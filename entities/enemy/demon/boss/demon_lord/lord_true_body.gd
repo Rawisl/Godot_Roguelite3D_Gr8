@@ -392,7 +392,7 @@ func _reap(m: DemonBossMove) -> void:
 	var eyes: Array[LordGaze] = []
 	var turn := [lord._ai_roll() * TAU]
 	lord.beat(0.0, func() -> void:
-		lord.take_pose(&"divide", own.reap_gone_after)
+		lord.take_pose(&"shroud", own.reap_gone_after)
 		lord.sound(&"reap_gone", lord.feet(), 0.6 / own.reap_gone_after)
 		AbyssSparks.gather(lord.get_parent(), lord.breast(), 4.0, own.reap_gone_after, 24, LordFx.WINGS))
 	lord.beat(own.reap_gone_after, func() -> void:
@@ -424,7 +424,7 @@ func _reap(m: DemonBossMove) -> void:
 		if who != null:
 			lord.face(who.global_position)
 		lord.vanish(false)
-		lord.take_pose(&"hold", 0.1)
+		lord.take_pose(&"snatch", 0.1)
 		lord.fx.trail_wings(true)
 		lord.sound(&"wing_dash", lord.global_position))
 	lord.beat(grasp, func() -> void:

@@ -357,9 +357,14 @@ func _wind_now() -> float:
 func _stage_of_motion() -> int:
 	if _act != &"":
 		return 1 if _act == &"burst" else 0
-	if _was_blow:
+	if _was_blow or _is_rushing():
 		return 1
 	return 0 if _wind_now() > 0.0 else 2
+
+
+## On its way along the ground with a blow that carries it there.
+func _is_rushing() -> bool:
+	return _boss != null and _boss.move != null and _boss.is_sliding() and LordPoses.RUSHES.has(_thrown)
 
 
 ## How much of the end of the last blow is still in its body, 1 to 0.
@@ -513,11 +518,12 @@ func _carry_body(delta: float) -> void:
 		moved = _sprung(_lean, _lean_pace, lean, spring, delta)
 		_lean = moved[0]
 		_lean_pace = moved[1]
-	rotation = Vector3(deg_to_rad(_lean.x), _behind, deg_to_rad(_lean.z))
+	var yaw := _behind + _whirled()
+	rotation = Vector3(deg_to_rad(_lean.x), yaw, deg_to_rad(_lean.z))
 	var hips := Vector3.UP * HIPS
 	var down := lerpf(_sunk(), _walk_sunk(), smoothstep(0.0, 1.0, _on_feet))
 	position = Vector3(0.0, position.y - down, 0.0) + hips - Basis.from_euler(rotation) * hips \
-			+ (_root + _walk_shift() * _on_feet).rotated(Vector3.UP, _behind)
+			+ (_root + _walk_shift() * _on_feet).rotated(Vector3.UP, yaw)
 
 
 ## Metres its hips come down so that the leg it stands on, or its knee, is on the ground, for legs that take a pose.
@@ -802,11 +808,57 @@ func _blend_pose(turns: Dictionary) -> void:
 		share = _coiled(_wind_now())
 	elif stage == 2:
 		share = _aftermath()
-	for part: String in shape:
-		var goal: Vector3 = shape[part][0 if stage == 0 else 1]
-		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3).lerp(goal, share)
+	var first: Dictionary = LordPoses.FIRST.get(_pose_now(), {}) if stage == 0 else {}
+	if not first.is_empty():
+		_go_through(turns, first, shape)
+	else:
+		for part: String in shape:
+			var goal: Vector3 = shape[part][0 if stage == 0 else 1]
+			turns[part] = (turns.get(part, Vector3.ZERO) as Vector3).lerp(goal, share)
 	if stage == 0:
+		_work(turns)
 		_strain(turns)
+	elif stage == 1 and _thrown == &"charge" and _is_rushing():
+		_run(turns)
+
+
+## A long wind-up in two parts: into one pose, and out of that into the one the blow is thrown from.
+func _go_through(turns: Dictionary, first: Dictionary, shape: Dictionary) -> void:
+	var wind := _wind_now()
+	var into := _coiled(wind / LordPoses.FIRST_TILL)
+	var out := smoothstep(LordPoses.FIRST_TILL, 0.92, wind)
+	for part: String in shape:
+		var rest: Vector3 = turns.get(part, Vector3.ZERO)
+		turns[part] = rest.lerp(first.get(part, rest) as Vector3, into).lerp(shape[part][0], out)
+
+
+## What it does over and over as it winds up, faster and faster: it hauls, it tears.
+func _work(turns: Dictionary) -> void:
+	var facts: Array = LordPoses.WORKS.get(_pose_now(), [])
+	if facts.is_empty():
+		return
+	var wind := _wind_now()
+	var beat := sin(TAU * (facts[0] as float) * wind * (0.6 + 0.4 * wind)) * smoothstep(0.0, 0.25, wind)
+	for part: String in facts[1]:
+		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[1][part] as Vector3) * beat
+
+
+## Its legs carry it as it charges.
+func _run(turns: Dictionary) -> void:
+	var at := _since_blow * TAU * LordPoses.STRIDES
+	for i in 2:
+		var swing := sin(at + PI * i)
+		turns["Leg" + SIDES[i]] = Vector3(-18.0 - 44.0 * swing, 0.0, -5.0 if i == 0 else 5.0)
+		turns["Shin" + SIDES[i]] = Vector3(48.0 + 34.0 * cos(at + PI * i), 0.0, 0.0)
+	turns["Body"] = (turns.get("Body", Vector3.ZERO) as Vector3) + Vector3(4.0 * sin(at * 2.0), 9.0 * sin(at), 0.0)
+
+
+## Radians it has still to go of the turn all the way round that a sweep takes it through.
+func _whirled() -> float:
+	if _stage_of_motion() == 0 or not LordPoses.WHIRLS.has(_thrown):
+		return 0.0
+	var share := clampf(_since_blow / LordPoses.WHIRL_TIME, 0.0, 1.0)
+	return TAU * (1.0 - pow(1.0 - share, 2.0)) - TAU
 
 
 ## Its arms shake as the power is pressed into them.

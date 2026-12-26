@@ -18,6 +18,8 @@ const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parr
 ## How thick the look of the eye is, and the seconds before it opens it has found whom it looks at.
 const GAZE_WIDTH := 0.3
 const LOCK_LEAD := 0.8
+## Seconds after the chain has caught somebody until it hauls it in.
+const HAUL_AFTER := 0.16
 
 var armour := LordArmour.new(self)
 var eclipse := LordEclipse.new(self)
@@ -144,6 +146,9 @@ func _show_chain(area: DemonArea, caught: Node3D) -> void:
 		fx.chain_misses(goal)
 	else:
 		fx.chain_catches(caught)
+		# It hauls the chain in.
+		take_pose(&"haul", HAUL_AFTER)
+		beat(move_time + HAUL_AFTER, show_blow)
 
 
 ## Hits the parts of a strip one after the other over some seconds, each body once, and leaves the strip's pool.

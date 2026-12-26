@@ -455,6 +455,11 @@ func slide(start: float, seconds: float, goal: Callable) -> void:
 	hold(start + seconds)
 
 
+## On its way somewhere with its move (slide).
+func is_sliding() -> bool:
+	return _slide_end >= 0.0
+
+
 func take_pose(pose_name: StringName, windup: float) -> void:
 	pose = pose_name
 	_pose_from = move_time

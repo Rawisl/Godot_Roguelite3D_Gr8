@@ -44,7 +44,8 @@ const GAPS: Dictionary[StringName, float] = {&"pillar_fall": 0.12, &"stone_rise"
 const STEPS: Array[StringName] = [&"step_armour", &"step_rite", &"step_flesh"]
 const IDLES: Array[StringName] = [&"idle_armour", &"idle_rite", &"idle_flesh"]
 ## The sound of a limb on its way, by the pose that is thrown.
-const SWINGS: Dictionary[StringName, StringName] = {&"strike": &"cleave_swing", &"sweep": &"sweep_swing", &"slam": &"fist_swing"}
+const SWINGS: Dictionary[StringName, StringName] = {&"strike": &"cleave_swing", &"sweep": &"sweep_swing", &"slam": &"fist_swing",
+		&"dive": &"fist_swing", &"sun_in": &"fist_swing", &"doom": &"cleave_swing"}
 
 var _lord: DemonLord
 

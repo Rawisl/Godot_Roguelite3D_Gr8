@@ -118,7 +118,7 @@ func _beat_of_sun(start: float, windup: float, m: DemonBossMove, is_outer: bool)
 	lord.beat(start, func() -> void:
 		ground.append(ground_of_sun(m, is_outer))
 		lord.mark(ground[0], windup)
-		lord.take_pose(&"drain" if is_outer else &"slam", windup)
+		lord.take_pose(&"sun_out" if is_outer else &"sun_in", windup)
 		raise_sun().burn(is_outer, windup)
 		var seal := LordSeal.new()
 		lord.lend(seal, lord.feet())
@@ -279,7 +279,8 @@ func _rifts(m: DemonBossMove, target: Node3D) -> void:
 			strips.append_array(rift_strips(m, first[0].rotated(Vector3.UP, PI / m.count * volley)))
 			for strip in strips:
 				lord.mark(strip, m.windup)
-			lord.take_pose(m.pose, m.windup)
+			# The sword is in the ground after the first: it is wrenched round there.
+			lord.take_pose(m.pose if volley == 0 else &"wrench", m.windup)
 			lord.fx.hand_fire("ForeL", LordFx.FIST_L, m.windup, 1.0, LordFx.MAGIC)
 			lord.fx.hand_fire("ForeR", LordFx.FIST_R, m.windup, 1.0, LordFx.MAGIC)
 			lord.sound(&"rift_windup", lord.feet(), 1.15 / m.windup))
