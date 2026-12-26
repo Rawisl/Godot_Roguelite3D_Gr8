@@ -1157,3 +1157,11 @@ Nhịp đo trong game khi giữ nút chém: nhát thường 0.41 giây (Song Đa
 | Kiếm của boss wave cuối | như trên, `last_boss_sword` (mới) | không | có |
 
 Lượt rút không có boss nào ở wave 6-10 thì rút lại chỗ đặt boss; số boss của run và boss nào ra vẫn như đã rút. Boss ẩn sau wave 18 không để lại kiếm.
+
+## 2026-12-26: Necromancer gọi quái thường xuyên hơn
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hồi chiêu gọi quái | `data/bosses/necromancer_boss.tres`, `summon_cooldown` | 60 giây | 30 giây |
+
+Mỗi lần gọi vẫn tối đa 4 con và không quá 8 con sống cùng lúc.
