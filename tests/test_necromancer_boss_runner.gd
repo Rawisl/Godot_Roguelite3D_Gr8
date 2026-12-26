@@ -141,6 +141,8 @@ func _ready() -> void:
 	await test_n30_meteors_on_the_fortress_when_hiding()
 	await test_n28_stage_2_variants()
 	await test_n29_wanders_between_moves()
+	await test_n29b_drifts_forward_and_gives_little_ground()
+	await test_n29c_chases_a_far_commander()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -409,6 +411,9 @@ func test_n17c_teleport_only_where_the_commander_can_go() -> void:
 	assert_true(not boss.commander_can_reach(Vector3(0, 0, 10)), "N17c not behind a barrier that blocks the commander")
 	assert_true(not boss.commander_can_reach(Vector3(150, 0, 0)), "N17c not where there is no ground")
 	assert_true(not boss.commander_can_reach(Vector3(-10, 0, 0)), "N17c not inside a spawn zone")
+	zone.set_meta(&"commander_may_enter", true)
+	assert_true(boss.commander_can_reach(Vector3(-10, 0, 0)), "N17c inside one that is open to the commander")
+	zone.remove_meta(&"commander_may_enter")
 	var all_ok := true
 	for i in 8:
 		boss._teleport_from = boss.global_position
@@ -828,11 +833,60 @@ func test_n29_wanders_between_moves() -> void:
 		boss._physics_process(STEP)
 	var v := Vector3(boss.velocity.x, 0, boss.velocity.z)
 	var to_cmd := (_commander.global_position - boss.global_position).normalized()
-	assert_true(v.length() > 0.1 and absf(v.normalized().dot(to_cmd)) < 0.5, "N29 it circles the commander meanwhile")
+	assert_true(v.length() > 0.1 and absf(v.normalized().dot(to_cmd)) < 0.75, "N29 it circles the commander meanwhile")
 	assert_eq(boss.anim_player.current_animation, String(boss._clip(Necromancer.CLIP_WALK)), "N29 walking")
 	boss.ai_moves = false
 	boss._physics_process(STEP)
 	assert_true(Vector2(boss.velocity.x, boss.velocity.z).length() < 0.01, "N29 not with moves off")
+	_clear(boss)
+
+
+func test_n29b_drifts_forward_and_gives_little_ground() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_block_all_but(boss, [])
+	var in_range := true
+	for i in 20:
+		boss._finish_action()
+		in_range = in_range and boss._wander_range >= d.wander_range_min and boss._wander_range <= d.wander_range_max
+	assert_true(in_range, "N29b each move rolls a distance to drift toward")
+	_place_commander(Vector3(0, 0, 11))
+	boss._think_timer = 1.0
+	boss._physics_process(STEP)
+	var forward := boss.velocity.z
+	assert_true(forward > 0.3, "N29b it comes forward from 11 m (%.2f m/s)" % forward)
+	_place_commander(boss.global_position + Vector3(0, 0, 3))
+	boss._think_timer = 1.0
+	boss._physics_process(STEP)
+	assert_true(boss.velocity.z < 0.0 and absf(boss.velocity.z) < absf(boss.velocity.x) * 0.5, "N29b a close commander makes it circle more than back off")
+	_clear(boss)
+
+
+func test_n29c_chases_a_far_commander() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_place_commander(Vector3(0, 0, 24))
+	_block_all_but(boss, [NecromancerBrain.CHASE, NecromancerBrain.METEOR])
+	boss._think_timer = 0.0
+	boss._physics_process(STEP)
+	assert_eq(boss.current_action, NecromancerBrain.CHASE, "N29c a commander at 24 m is chased, not shelled")
+	_step(boss, 1.0)
+	assert_true(boss.velocity.z > d.move_speed * 1.4, "N29c faster than its walk")
+	_step(boss, d.chase_max_time)
+	assert_true(boss.current_action != NecromancerBrain.CHASE, "N29c a chase ends in time")
+	var gap := _flat(boss.global_position, _commander.global_position)
+	assert_true(gap < 10.0, "N29c it closed the distance (%.1f m)" % gap)
+	boss.cancel_all_moves()
+	boss.global_position = Vector3.ZERO
+	_block_all_but(boss, [])
+	boss._finish_action()
+	boss._physics_process(STEP)
+	assert_true(boss.velocity.z > d.move_speed * 1.4, "N29c it walks after a far commander between moves too")
+	_place_commander(Vector3(0, 0, 8))
+	_block_all_but(boss, [NecromancerBrain.CHASE])
+	boss.start_action(NecromancerBrain.CHASE)
+	boss._physics_process(STEP)
+	assert_eq(boss.current_action, &"", "N29c a chase stops once it is near")
 	_clear(boss)
 
 
