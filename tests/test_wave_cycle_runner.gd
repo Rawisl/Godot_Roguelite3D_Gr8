@@ -356,6 +356,8 @@ func test_background_stream() -> void:
 	var unit: Enemy = _spawned[_spawned.size() - 1]
 	assert_true(unit.spawn_wave == 2 and unit.has_meta(&"cycle_stream"), "The stream unit belongs to the running flag")
 	assert_true(_wm._alive_of_wave(2) == flag_alive and _wm._flag_spawned.get(2, 0) == flag_spawned, "The stream does not count toward the units left")
+	var own := _wm.generate_wave_composition(2, _wm.run_seed).size()
+	assert_true(_wm._flag_unit_counts == {2: own} and _wm._flag_units_sent(2) == own + 1, "The flag is counted once and kept, its stream unit on top")
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval * 0.5)
 	assert_true(_spawned.size() == before + 1, "Nothing before the next interval")
 	var cap := GameConfig.cycle_trickle_max_alive
@@ -391,6 +393,7 @@ func test_background_stream() -> void:
 	for i in range(5):
 		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
 	assert_true(_spawned.size() == grouped_only, "No stream unit on a flag that missed the roll")
+	assert_true(_wm._flag_unit_counts.is_empty(), "Its wave is not built again to count its units")
 	await _teardown()
 	GameConfig.cycle_trickle_chance = 0.2
 	var rolled := 0

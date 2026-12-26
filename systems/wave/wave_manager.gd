@@ -54,6 +54,8 @@ var _elite_slots: Dictionary[int, Array] = {}
 ## Share of the kill rewards a flag unit of a wave pays (gold, XP, prestige, Mithril chance), by wave.
 var _reward_scales: Dictionary[int, Vector4] = {}
 var _stream_sent: Dictionary[int, int] = {}
+## Units in the composition of a flag, by wave, so the stream does not build the wave again each tick.
+var _flag_unit_counts: Dictionary[int, int] = {}
 ## The boss waves of the run and what they were worked out from (get_boss_schedule).
 var _schedule: Dictionary[int, StringName] = {}
 var _schedule_key: Array = []
@@ -822,6 +824,7 @@ func start_prep() -> void:
 	_stream_timer = 0.0
 	_stream_pool.clear()
 	_stream_sent.clear()
+	_flag_unit_counts.clear()
 	_set_clock(Clock.OPENING, GameConfig.opening_countdown)
 
 	if hazard_trial != null:
@@ -2363,11 +2366,11 @@ func _tick_cycle_stream(delta: float) -> void:
 	if not uses_wave_cycle() or not _cycle_active or _clock != Clock.WAVE:
 		return
 	var w := _latest_started_wave
-	if w <= 0 or is_boss_wave(w) or _flag_units_sent(w) >= GameConfig.wave_max_units:
+	if w <= 0 or is_boss_wave(w) or not has_cycle_stream(w):
+		return
+	if _flag_units_sent(w) >= GameConfig.wave_max_units:
 		return
 	if is_boss_wave(w + 1) and cycle_elapsed >= _cycle_time_after(w) - GameConfig.cycle_spawn_stop:
-		return
-	if not has_cycle_stream(w):
 		return
 	if _is_flag_cleared(w):
 		_stream_timer = 0.0
@@ -2395,7 +2398,9 @@ func _tick_cycle_stream(delta: float) -> void:
 
 ## Units flag wave_num has sent or still has queued, its lone stream units with them.
 func _flag_units_sent(wave_num: int) -> int:
-	return generate_wave_composition(wave_num, run_seed).size() + int(_stream_sent.get(wave_num, 0))
+	if not _flag_unit_counts.has(wave_num):
+		_flag_unit_counts[wave_num] = generate_wave_composition(wave_num, run_seed).size()
+	return _flag_unit_counts[wave_num] + int(_stream_sent.get(wave_num, 0))
 
 
 ## True when flag wave_num sends lone stream units after its groups: a roll of
