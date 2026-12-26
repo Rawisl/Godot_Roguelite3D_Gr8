@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cfv2peyqimnui"]
+
+[ext_resource type="Script" path="res://tools/fox_caught/make_fox_caught.gd" id="1"]
+
+[node name="MakeFoxCaught" type="Node"]
+script = ExtResource("1")
