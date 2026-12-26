@@ -2,6 +2,7 @@
 
 [ext_resource type="Shader" path="res://art/shaders/hierophant_flesh.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+[ext_resource type="Texture2D" path="res://art/textures/boss_hide.png" id="9_hide"]
 
 [resource]
 render_priority = 0
@@ -9,6 +10,17 @@ shader = ExtResource("1_shader")
 shader_parameter/albedo_texture = ExtResource("2_flesh")
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
-shader_parameter/rim_strength = 0.35
+shader_parameter/rim_strength = 0.3
 shader_parameter/rim_width = 0.35
 shader_parameter/rim_below = 0.25
+shader_parameter/hide_map = ExtResource("9_hide")
+shader_parameter/plate_scale = 2.9
+shader_parameter/crease_scale = 3.8
+shader_parameter/plate_share = 0.15
+shader_parameter/hide_relief = 1.9
+shader_parameter/hide_contrast = 1.4
+shader_parameter/hide_shine = 0.35
+shader_parameter/recolor = 0.85
+shader_parameter/skin_color = Color(0.33, 0.29, 0.215, 1)
+shader_parameter/bone_color = Color(0.82, 0.75, 0.6, 1)
+shader_parameter/cloth_color = Color(0.5, 0.04, 0.06, 1)

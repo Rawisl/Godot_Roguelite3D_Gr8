@@ -7,7 +7,7 @@ const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_
 const FX_LOOK := preload("res://art/vfx/demon/looks/lord_shadow.tres")
 const EYE := preload("res://art/materials/demon_eye.tres")
 const DEAD_EYE := preload("res://art/materials/demon_lord_plate.tres")
-const FLESH := preload("res://art/materials/demon_flesh.tres")
+const FLESH := preload("res://art/materials/demon_lord_hide.tres")
 const FALSE_FLESH := preload("res://art/materials/demon_lord_double.tres")
 
 var layer: DemonLord

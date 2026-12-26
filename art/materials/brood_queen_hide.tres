@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bnrxy2crv8a0c"]
+
+[ext_resource type="Shader" path="res://art/shaders/demon_flesh.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/demon_flesh.png" id="2_flesh"]
+[ext_resource type="Texture2D" path="res://art/textures/boss_hide.png" id="9_hide"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_flesh")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/rim_color = Color(0.72, 0.28, 1, 1)
+shader_parameter/rim_strength = 0.9
+shader_parameter/rim_width = 0.42
+shader_parameter/rim_below = 0.25
+shader_parameter/hide_map = ExtResource("9_hide")
+shader_parameter/plate_scale = 2.0
+shader_parameter/crease_scale = 2.4
+shader_parameter/plate_share = 0.0
+shader_parameter/hide_relief = 0.45
+shader_parameter/hide_contrast = 0.8
+shader_parameter/hide_shine = 0.55
+shader_parameter/recolor = 0.85
+shader_parameter/skin_color = Color(0.31, 0.17, 0.25, 1)
+shader_parameter/bone_color = Color(0.8, 0.71, 0.56, 1)
+shader_parameter/cloth_color = Color(0.52, 0.09, 0.15, 1)
