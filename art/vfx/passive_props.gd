@@ -1,7 +1,7 @@
 class_name PassiveProps
 extends Node3D
 ## The things a passive card keeps in the world, so one look tells which card is held and how far it is: pieces that
-## turn round the commander (ice shards, souls), swords fanned behind it, two orbs that join into a halo, a thin ring on
+## turn round the commander (ice shards, souls), swords fanned behind it and in flight, two orbs that join into a halo, a thin ring on
 ## the floor at a card's reach, and ghost swords stuck in enemies. All the pieces of a kind are one draw call (PassiveBatch),
 ## however many there are. PassiveCardFx makes one. Time is game time.
 
@@ -25,15 +25,20 @@ const BREAK_TIME := 0.3
 @export var orbit_height := 1.2
 @export var orbit_speed := 1.6
 @export var shard_size := 0.85
-@export var soul_size := 1.0
+@export var soul_size := 1.4
 ## The fan of swords: metres behind the back, height, degrees between two, and how long the small, middle and big are.
 @export var fan_back := 0.5
 @export var fan_height := 1.25
 @export var fan_step_deg := 36.0
-@export var fan_lengths: Array[float] = [0.9, 1.2, 1.7]
+@export var fan_lengths: Array[float] = [1.25, 1.65, 2.3]
+## Seconds a sword of the fan takes to tip over into its flight, the seconds it flies on after its hit, and the metres
+## between it and each of the fading copies behind it.
+@export var launch_time := 0.12
+@export var fly_on_time := 0.2
+@export var ghost_gap := 0.55
 @export var orb_size := 0.24
 @export var halo_radius := 0.95
-@export var sword_length := 1.35
+@export var sword_length := 1.8
 ## Seconds a piece takes to grow in, and the ghost swords to pull out and stab.
 @export var grow_time := 0.22
 @export var burst_time := 0.24
@@ -49,6 +54,11 @@ var _fan_card: StringName
 var _orbs_card: StringName
 var _fan_sizes: Array[float] = [0.0, 0.0, 0.0]
 var _fan_lit: Array[bool] = [false, false, false]
+var _fan_places: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF]
+## Swords in flight: {node (its place, for the trail), bolt (untyped: freed at its hit), away (from the bolt to where it
+## left), dir, speed, length, age, past (seconds since the bolt was gone, -1 before)}.
+var _flights: Array[Dictionary] = []
+var _flight_batch: PassiveBatch
 var _orbs: Array[MeshInstance3D] = []
 var _halo: MeshInstance3D
 var _orb_state := {"physical": 0.0, "magic": 0.0, "joined": false, "resting": false}
@@ -111,6 +121,61 @@ func fan(card: StringName, there: Array[bool]) -> void:
 	_fan_lit = there.duplicate()
 
 
+## The size-th sword of the fan flies with bolt, length metres long. Returns the node at its middle.
+func fly_sword(size: int, bolt: PassiveBolt, length: float) -> Node3D:
+	if _flight_batch == null:
+		_flight_batch = PassiveBatch.make(self, PassiveShapes.sword(), MAGIC)
+	var from := _fan_places[size]
+	if not from.is_finite():
+		from = caster.global_position + Vector3.UP * fan_height
+	var node := Node3D.new()
+	add_child(node)
+	node.global_position = from
+	_flights.append({"node": node, "bolt": bolt, "away": from - bolt.global_position, "at": bolt.global_position, "dir": bolt.dir,
+			"speed": bolt.speed, "length": length, "age": 0.0, "past": -1.0})
+	return node
+
+
+func _draw_flights(delta: float) -> void:
+	if _flight_batch == null:
+		return
+	_flight_batch.start(_time)
+	for i in range(_flights.size() - 1, -1, -1):
+		var flight := _flights[i]
+		flight.age = float(flight.age) + delta
+		var bolt = flight.bolt
+		if is_instance_valid(bolt) and not bolt.is_queued_for_deletion():
+			flight.at = bolt.global_position
+			flight.dir = bolt.dir
+		else:
+			flight.past = maxf(float(flight.past), 0.0) + delta
+			flight.at += (flight.dir as Vector3) * float(flight.speed) * delta
+		var gone := clampf(float(flight.past) / maxf(fly_on_time, 0.01), 0.0, 1.0)
+		if gone >= 1.0:
+			(flight.node as Node3D).queue_free()
+			_flights.remove_at(i)
+			continue
+		var tipped := 1.0 - pow(1.0 - clampf(float(flight.age) / maxf(launch_time, 0.01), 0.0, 1.0), 3.0)
+		var dir: Vector3 = flight.dir
+		var length: float = flight.length
+		var middle: Vector3 = flight.at + (flight.away as Vector3) * (1.0 - tipped)
+		# From standing in the fan to lying along its flight, turning once on itself.
+		var flat := Basis(dir.cross(Vector3.UP).normalized(), dir, Vector3.UP)
+		var pose := Basis(Quaternion(Basis(flat.x, Vector3.UP, -dir)).slerp(Quaternion(flat), tipped)) \
+				* Basis(Vector3.UP, TAU * minf(float(flight.age) * 3.0, 1.0))
+		(flight.node as Node3D).global_position = middle
+		for ghost in 3:
+			var behind := middle - dir * ghost_gap * ghost * tipped
+			if ghost > 0 and tipped < 0.5:
+				break
+			_flight_batch.add(Transform3D(pose.scaled_local(Vector3.ONE * length * (1.0 - 0.12 * ghost)), behind - pose.y * length * 0.5),
+					Color(maxf(gone, 0.32 * ghost), 0.23 * i, 0.0, 0.0))
+	_flight_batch.finish()
+	if _flights.is_empty():
+		_flight_batch.queue_free()
+		_flight_batch = null
+
+
 ## The orbs of the elemental card: how full each is (0 to 1), whether they are joined and whether they rest.
 func orbs(card: StringName, physical: float, magic: float, joined: bool, resting: bool) -> void:
 	_orbs_card = card
@@ -134,6 +199,7 @@ func clear(card: StringName) -> void:
 		_fan.queue_free()
 		_fan = null
 		_fan_sizes = [0.0, 0.0, 0.0]
+		_fan_places = [Vector3.INF, Vector3.INF, Vector3.INF]
 	if card == _orbs_card and not _orbs.is_empty():
 		own.append_array(_orbs)
 		own.append(_halo)
@@ -232,6 +298,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_draw_swords(delta)
+	_draw_flights(delta)
 	var at := caster.global_position
 	for entry: Dictionary in _orbits.values():
 		_turn(entry, at, delta)
@@ -291,8 +358,9 @@ func _place_fan(at: Vector3, facing: Vector3, delta: float) -> void:
 		# The big one stands in the middle, the others to its sides.
 		var side: float = [-1.0, 1.0, 0.0][i]
 		var spread := Basis(facing, deg_to_rad(fan_step_deg) * side + 0.04 * sin(_time * 1.8 + i * 1.3))
-		_fan.add(Transform3D((spread * Basis.looking_at(facing)).scaled_local(Vector3.ONE * _fan_sizes[i]),
-				at - facing * (fan_back + 0.06 * i) + spread.y * 0.25 + Vector3.UP * (fan_height + 0.05 * sin(_time * 2.2 + i * 1.7))),
+		var hilt := at - facing * (fan_back + 0.06 * i) + spread.y * 0.25 + Vector3.UP * (fan_height + 0.05 * sin(_time * 2.2 + i * 1.7))
+		_fan_places[i] = hilt + spread.y * _fan_sizes[i] * 0.5
+		_fan.add(Transform3D((spread * Basis.looking_at(facing)).scaled_local(Vector3.ONE * _fan_sizes[i]), hilt),
 				Color(0.0, 0.29 * i, 0.0, 0.0))
 	_fan.finish()
 

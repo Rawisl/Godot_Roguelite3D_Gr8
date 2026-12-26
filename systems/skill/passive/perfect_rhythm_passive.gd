@@ -8,7 +8,7 @@ extends PassiveEffect
 ## be answered: nothing that was shot, thrown or called down from afar (DamageInfo.is_ranged), no blow whose dealer stands
 ## further than `area_reach` metres off, and no burning.
 ## Looks: a gold ring closes on the commander as a blow is about to land on it; the riposte is a gold cut across the
-## attacker with one short hit stop.
+## attacker, steel rings on steel and the game stands still for a moment.
 
 const BLADE_RUN := 0.06
 const BLADE_AFTER := 0.15
@@ -116,7 +116,7 @@ func riposte(dealer: Enemy, percent: float) -> void:
 	if look != null:
 		look.riposte(who.global_position, at, way)
 		look.counter(dealer)
-	EventBus.sfx_requested.emit(&"result_clash_left", at, -1)
+	EventBus.sfx_requested.emit(&"parry_clash", at, -1)
 
 
 func _on_melee_telegraph(_kind: StringName, origin: Vector3, _forward: Vector3, reach: float, _arc: float, _width: float,

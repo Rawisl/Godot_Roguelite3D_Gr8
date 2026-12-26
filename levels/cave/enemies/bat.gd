@@ -142,9 +142,15 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 	if is_dead or spawn_grace or knockback_immune:
 		return false
-	if flight == Flight.CLIMB or flight == Flight.PERCHED:
-		_drop_off()
+	pull_down()
 	return super(offset, duration, pull)
+
+
+func pull_down() -> bool:
+	if is_dead or flight != Flight.CLIMB and flight != Flight.PERCHED:
+		return false
+	_drop_off()
+	return true
 
 
 ## Pulled off its tower: it comes down and rests where it lands, open to the sword.

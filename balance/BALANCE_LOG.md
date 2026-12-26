@@ -1182,3 +1182,18 @@ Bốn quả vẫn bay cách nhau 0.3 giây, sát thương và hồi chiêu khôn
 | Boss để lại kiếm | `data/config/game_modes/campaign.tres`, `sure_boss_sword` (mới) thay cho `first_sword_boss` 1 | mọi boss từ con đầu tiên | boss xa nhất trong wave 6-10 |
 
 Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ luật cũ, từ boss thứ hai trở đi. Run hướng dẫn không còn kiếm ở wave 5, bài học đổi kiếm chờ tới lần rút kiếm đầu tiên.
+
+## 2026-12-27: Chỉnh skill theo góp ý khi chơi
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tinh Vũ bị lướt cắt | `entities/commander/commander.gd`, `DODGE_TAKES_EFFECT` | lướt làm ngừng gọi sao | sao vẫn rơi đủ |
+| Đóng băng của đòn cuối Hàn Sương Trọng Kiếm | `entities/commander/frost_nova.gd` | chờ hồi choáng chung | chỉ chờ hồi của chính nó |
+| Hồ Linh Săn Mồi, số hồ linh | `data/skills/kill_streak.tres`, `foxes` (mới) | 1 | 3 |
+| Hồ Linh Săn Mồi, nhịp vồ | như trên, `hunt_time` | 5 giây | 1.5 giây |
+| Hồ Linh Săn Mồi, choáng | như trên, `stun` | 1.5 giây | bỏ |
+| Phá Giáp Trảm, chiều rộng | `data/skills/fourth_edge.tres`, `width` | 5 m | 6 m |
+| Phá Giáp Trảm, đẩy lùi | như trên, `knockback` (mới) | không có | 0.5 m |
+| Nguyên Tố Cộng Hưởng, nổ lan | `data/skills/elemental_resonance.tres`, `echo_gap` (mới) | không có | mỗi quân dính nổ lại nổ tại chỗ, 3 giây một lần |
+
+Sát thương mỗi cú vồ (220%) và mỗi vụ nổ (90%) không đổi.

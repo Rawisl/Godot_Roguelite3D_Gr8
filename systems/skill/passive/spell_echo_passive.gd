@@ -6,6 +6,7 @@ extends PassiveEffect
 ## they deal `damage_small`, `damage_middle` and `damage_big` percent of the skill base damage. An enemy within `range`
 ## that casts or draws a long shot is hunted by every blade there is, with no swing: the first to hit cuts the cast
 ## short, the others only hurt. With more casters than one they get a blade each first.
+## Looks: a blade leaves its place in the fan, tips over into its flight and goes on through who it hits (PassiveProps).
 
 const TRAIL := preload("res://art/materials/passive_trail_spell.tres")
 const DAMAGE_KEYS: Array[StringName] = [&"damage_small", &"damage_middle", &"damage_big"]
@@ -13,13 +14,10 @@ const DAMAGE_KEYS: Array[StringName] = [&"damage_small", &"damage_middle", &"dam
 const SPEEDS: Array[float] = [24.0, 21.0, 17.0]
 const SIZES: Array[float] = [0.7, 1.0, 1.6]
 ## Metres of the swords in flight, and the width and the seconds of the trail behind them.
-const LENGTHS: Array[float] = [1.0, 1.35, 1.95]
-const TRAIL_WIDTHS: Array[float] = [0.3, 0.42, 0.7]
-const TRAIL_LIFE := 0.22
+const LENGTHS: Array[float] = [1.4, 1.85, 2.6]
+const TRAIL_WIDTHS: Array[float] = [0.45, 0.65, 1.05]
+const TRAIL_LIFE := 0.32
 const LOOK_INTERVAL := 0.1
-
-## The flying swords made so far, by length.
-static var _swords: Dictionary[float, Mesh] = {}
 
 ## Which blades are there: small, middle, big.
 var blades: Array[bool] = [false, false, false]
@@ -117,10 +115,9 @@ func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> Pass
 			dir = to.normalized()
 	var width: float = value(&"width") * SIZES[size]
 	var bolt := PassiveBolt.send(who, skill_hit_info(value(DAMAGE_KEYS[size]), Enums.DamageType.MAGIC, dir),
-			who.global_position, dir, _flying(LENGTHS[size]), PassiveProps.MAGIC)
+			who.global_position, dir, null, null)
 	if bolt == null:
 		return null
-	PassiveRibbon.follow(who.get_parent(), bolt, TRAIL, TRAIL_WIDTHS[size], TRAIL_LIFE)
 	EventBus.sfx_requested.emit(&"scythe_throw", who.global_position, -1)
 	bolt.target = target
 	bolt.only_target = only_target
@@ -129,6 +126,11 @@ func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> Pass
 	bolt.radius = width * 0.5
 	bolt.hits = 1
 	bolt.struck.connect(_on_struck.bind(bolt, size))
+	var look := fx()
+	if look != null:
+		var sword := look.props.fly_sword(size, bolt, LENGTHS[size])
+		PassiveRibbon.follow(who.get_parent(), sword, TRAIL, TRAIL_WIDTHS[size], TRAIL_LIFE)
+		look.spell_launch(sword.global_position, bolt.dir, size)
 	return bolt
 
 
@@ -151,13 +153,3 @@ func _show() -> void:
 		return
 	look.props.fan(data.id, blades)
 	look.tell_steps(data.id, blade_count(), int(value(&"bolts")), -1.0, look.spell_color)
-
-
-## The sword of that size lying along its flight, point ahead, its middle at the bolt.
-static func _flying(length: float) -> Mesh:
-	if not _swords.has(length):
-		var tool := SurfaceTool.new()
-		var pose := Basis(Vector3.RIGHT, -PI * 0.5).scaled_local(Vector3.ONE * length)
-		tool.append_from(PassiveShapes.sword(), 0, Transform3D(pose, Vector3.BACK * length * 0.5))
-		_swords[length] = tool.commit()
-	return _swords[length]
