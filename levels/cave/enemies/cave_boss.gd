@@ -443,6 +443,10 @@ func _warn_line(kind: StringName, forward: Vector3, reach: float, width: float, 
 	send_swing_warning(kind, global_position, forward, reach, 0.0, width, seconds)
 
 
+## True while the blow landing is something it threw (DamageInfo.is_ranged).
+var _thrown := false
+
+
 ## Hits the commander, and any ally of it, that stands within radius of centre; a dodge through it is a miss. True when
 ## it landed. It is thrown away from centre, or along push when one is given.
 func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float,
@@ -465,7 +469,9 @@ func _strike_foe(cmd: Node3D, centre: Vector3, radius: float, damage_mult: float
 	if push.length_squared() > 0.001:
 		direction = Vector3(push.x, 0.0, push.z).normalized()
 	var dodged: bool = cmd.get(&"is_dodging") == true
-	cmd.take_damage(DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction))
+	var info := DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction)
+	info.is_ranged = _thrown
+	cmd.take_damage(info)
 	return not dodged
 
 

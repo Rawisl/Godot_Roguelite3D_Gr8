@@ -2370,7 +2370,7 @@ skill.aftershock.desc,"Cứ nhát kiếm trúng thứ **ba** thì đất nổ tu
 bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **160%** sát thương kiếm lên mọi quân trong bán kính **4 m**. Quân nhỏ bị hất tung và choáng **1 giây**. Trúng một quân cũng tính là một nhát."
 skill.perfect_rhythm.name,Phản Nhịp
 skill.perfect_rhythm.desc,Chém đúng nhịp để ra đòn mạnh. Chém đúng lúc đòn địch sắp chạm để đỡ và trả đòn. Khắc **đòn nặng của tinh anh và boss**.
-bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu và trả lại **400%** sát thương kiếm; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Không đỡ được phép giáng từ xa xuống đất.
+bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu và trả lại **400%** sát thương kiếm; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Chỉ đỡ được đòn cận chiến và cú lao, không đỡ được đòn tầm xa.
 skill.frost_edge.name,Vòng Sương
 skill.frost_edge.desc,Hai nhát kiếm trúng cùng một quân thì đóng băng nó. **Ba** mảnh băng quanh người tự chặn quân lao tới. Khắc **quân lao vào**.
 bestiary.skill.frost_edge.notes,"Quân bị đóng băng **1 giây** và nhận thêm **30%** sát thương, mỗi quân **4 giây** một lần. Quân nào húc, vồ, lướt hay nhảy nổ vào trong **3.5 m** thì một mảnh băng bắn ra, đóng băng nó giữa cú lao. Mỗi mảnh mọc lại sau **4 giây**."
@@ -2390,8 +2390,8 @@ skill.spirit_charge.name,Linh Kiếm Ấn
 skill.spirit_charge.desc,"Mỗi nhát kiếm cắm một linh kiếm vào quân. Đủ **ba** thanh thì nổ và phá thế. Khắc **quân to, nhiều máu**."
 bestiary.skill.spirit_charge.notes,"Ba thanh nổ gây **160%** sát thương kiếm, mỗi thanh thêm **2%** máu tối đa của quân (boss **0.2%**). Linh kiếm giữ **8 giây**. Trúng kỹ năng chủ động thì nổ sớm theo số thanh đang có. Mỗi quân bị phá thế **6 giây** một lần."
 skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
-skill.elemental_resonance.desc,Chém trúng **ba** nhát và dùng một kỹ năng để vào Cộng Hưởng: mỗi nhát kiếm nổ thêm và miễn hiệu ứng xấu. Khắc **hiệu ứng xấu lên Chỉ huy**.
-bestiary.skill.elemental_resonance.notes,"Cộng Hưởng kéo dài **6 giây**, mỗi nhát trúng nổ **90%** sát thương kỹ năng dạng Phép trong **3.5 m**. Hiệu ứng xấu bị chặn, dội lại thành vụ nổ và kéo dài thêm **1 giây**, tối đa **10 giây**. Dính hiệu ứng xấu khi chưa đầy thì Cộng Hưởng bật ngay. Hết thì nghỉ **4 giây**."
+skill.elemental_resonance.desc,Chém trúng **ba** nhát và dùng một kỹ năng để vào Cộng Hưởng: mỗi nhát kiếm nổ thêm, kể cả chém trượt, và miễn hiệu ứng xấu. Khắc **hiệu ứng xấu lên Chỉ huy**.
+bestiary.skill.elemental_resonance.notes,"Cộng Hưởng kéo dài **6 giây**, mỗi nhát kiếm nổ **90%** sát thương kỹ năng dạng Phép trong **4.55 m**, chém trượt vẫn nổ ở tầm kiếm. Hiệu ứng xấu bị chặn, dội lại thành vụ nổ và kéo dài thêm **1 giây**, tối đa **10 giây**. Dính hiệu ứng xấu khi chưa đầy thì Cộng Hưởng bật ngay. Hết thì nghỉ **4 giây**."
 hud.grab_struggle,Bấm đánh liên tục để vùng ra!
 hud.posture_break,Phá thế
 hud.hunt_still,Đứng yên!

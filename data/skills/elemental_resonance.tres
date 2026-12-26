@@ -23,6 +23,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"duration": PackedFloat32Array(6),
 &"extend": PackedFloat32Array(1),
 &"most_time": PackedFloat32Array(10),
-&"radius": PackedFloat32Array(3.5),
+&"radius": PackedFloat32Array(4.55),
 &"rest": PackedFloat32Array(4)
 })

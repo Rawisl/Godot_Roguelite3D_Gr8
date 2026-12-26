@@ -4,8 +4,9 @@ extends PassiveEffect
 ## last one ended deals `perfect_mult` more sword damage; one pressed too early (a press the buffer dropped) breaks the
 ## rhythm for the next. A blow that reaches the commander within `parry_window` seconds after a swing began is parried:
 ## it does nothing, and its dealer takes `parry_damage` percent of a sword hit and loses its poise. Dodging through a
-## blow answers it too, for `dodge_damage` percent. Then it rests `parry_rest` seconds. A blow that comes out of the
-## ground further than `area_reach` metres from its dealer cannot be parried, nor can burning.
+## blow answers it too, for `dodge_damage` percent. Then it rests `parry_rest` seconds. Only a blow struck from close by can
+## be answered: nothing that was shot, thrown or called down from afar (DamageInfo.is_ranged), no blow whose dealer stands
+## further than `area_reach` metres off, and no burning.
 ## Looks: a gold ring closes on the commander as a blow is about to land on it; the riposte is a gold cut across the
 ## attacker with one short hit stop.
 
@@ -89,15 +90,16 @@ func on_dodged(info: DamageInfo) -> void:
 
 
 func _can_answer(info: DamageInfo) -> bool:
-	if _rest > 0.0 or info.is_dot or info.is_true or not is_instance_valid(info.source):
+	if _rest > 0.0 or info.is_dot or info.is_true or info.is_ranged or not is_instance_valid(info.source):
 		return false
 	var dealer := info.source as Enemy
 	if dealer == null or dealer.is_dead:
 		return false
-	if not info.is_area:
-		return true
-	var reach := value(&"area_reach") * (BOSS_REACH if dealer.is_boss() else 1.0)
-	return flat_gap(dealer) <= reach
+	return _is_close(dealer)
+
+
+func _is_close(dealer: Enemy) -> bool:
+	return flat_gap(dealer) <= value(&"area_reach") * (BOSS_REACH if dealer.is_boss() else 1.0)
 
 
 ## Cuts across dealer for percent of a sword hit and breaks its poise.
@@ -134,7 +136,11 @@ func _warn(origin: Vector3, reach: float, duration: float) -> void:
 	if who == null or fx() == null or _rest > duration or duration <= 0.0:
 		return
 	var gap := who.global_position - origin
-	if Vector2(gap.x, gap.z).length() <= reach + CUE_MARGIN:
+	if Vector2(gap.x, gap.z).length() > reach + CUE_MARGIN:
+		return
+	# A warning does not say whose it is: the ring only shows with somebody close by who strikes up close.
+	var near := foes_near(value(&"area_reach") * BOSS_REACH)
+	if near.any(func(enemy: Enemy) -> bool: return _is_close(enemy) and not enemy.data.is_ranged):
 		fx().parry_cue(duration)
 
 

@@ -2,7 +2,8 @@ class_name ElementalResonancePassive
 extends PassiveEffect
 ## Elemental Resonance, the answer to ill effects on the commander. `charge_hits` sword hits fill the physical orb, a
 ## skill cast the magic one; with both full the commander resonates for `duration` seconds, then rests `rest`. While
-## it lasts every plain swing that hits bursts for `burst_damage` percent of the skill base damage within `radius`, and
+## it lasts every plain swing bursts for `burst_damage` percent of the skill base damage within `radius`: round the first
+## enemy it hits, or, when it hits nobody, at the end of its reach. Meanwhile
 ## no slow, stun, cooldown drain or weapon wear takes hold: each one kept off bursts at whoever did it and adds `extend`
 ## seconds, up to `most_time` in all (at most one answer every `block_gap` seconds). An ill effect that comes while the
 ## orbs are not full is kept off and starts the resonance at once, unless it rests.
@@ -17,6 +18,9 @@ var left := 0.0
 var _gone := 0.0
 var _rest := 0.0
 var _gap_left := 0.0
+## Metres the swing being played reaches, and whether it has hit somebody.
+var _reach := 2.0
+var _swing_hit := false
 
 
 func is_active() -> bool:
@@ -28,6 +32,8 @@ func on_level_changed() -> void:
 
 
 func on_swing_started(swing: Dictionary) -> void:
+	_reach = float(swing.get("reach", _reach))
+	_swing_hit = false
 	var look := fx()
 	if look == null or not is_active():
 		return
@@ -35,7 +41,16 @@ func on_swing_started(swing: Dictionary) -> void:
 	look.request_swing(color, 1.2, AURA_PRIORITY, 0.0, float(swing.get("strike_in", 0.0)) + 0.15)
 
 
+## The blade landed, after on_sword_hit when it hit: a swing through the air bursts too.
+func on_swing_struck(_combo_step: int, direction: Vector3) -> void:
+	if not is_active() or _swing_hit or caster() == null:
+		return
+	var way := Vector3(direction.x, 0.0, direction.z).normalized()
+	burst_at(caster().global_position + way * _reach, direction)
+
+
 func on_sword_hit(_combo_step: int, direction: Vector3, targets: Array) -> void:
+	_swing_hit = true
 	if is_active():
 		for target in targets:
 			if is_instance_valid(target):

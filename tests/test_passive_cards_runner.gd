@@ -36,6 +36,7 @@ func _ready() -> void:
 	await test_spell_snatcher()
 	await test_riposte()
 	await test_riposte_on_commander()
+	await test_riposte_against_shots()
 	await test_soul_snatcher()
 	await test_spirit_swords()
 	await test_resonance()
@@ -545,9 +546,44 @@ func test_riposte() -> void:
 	parry._physics_process(2.1)
 	parry.on_swing_started(_swing(-1.0))
 	grunt.global_position = Vector3(0, 0, 10)
-	assert_true(not parry.on_blow(_blow(grunt, true)), "ground struck from afar cannot be parried")
-	assert_true(parry.on_blow(_blow(grunt)), "a shot from afar can")
+	assert_true(not parry.on_blow(_blow(grunt, true)) and not parry.on_blow(_blow(grunt)), "a blow from afar cannot be parried")
+	grunt.global_position = Vector3(0, 0, 2)
+	var thrown := _blow(grunt)
+	thrown.is_ranged = true
+	assert_true(not parry.on_blow(thrown), "nor anything shot or thrown, however near who sent it stands")
+	after = grunt.health.hp
+	parry.on_dodged(thrown)
+	assert_true(grunt.health.hp == after, "and dodging it answers nothing")
+	assert_true(parry.on_blow(_blow(grunt, true)), "a swing from close by can")
 	await _clear([commander, grunt])
+
+
+## What units really send at the commander, through their own code.
+func test_riposte_against_shots() -> void:
+	print("\n[GROUP 10c] Riposte against shots")
+	var commander := _new_commander()
+	var archer := _unit("res://entities/enemy/archer.tscn", Vector3(0, 0, 2))
+	var caller := _unit("res://entities/enemy/demon/meteor_caller.tscn", Vector3(2, 0, 0))
+	await _frames(2)
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	var full: int = commander.health.hp
+	parry.on_swing_started(_swing(-1.0))
+	var arrow: Projectile = (load("res://entities/projectile/enemy_projectile.tscn") as PackedScene).instantiate()
+	add_child(arrow)
+	arrow.source = archer
+	arrow.damage = 5
+	arrow._apply_hit(commander)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "an arrow lands")
+	full = commander.health.hp
+	SkillEnemy.hurt_commander(commander, 5, Enums.DamageType.PHYSICAL, archer, 0.0, Vector3.FORWARD)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "so does the skill of a unit that shoots")
+	full = commander.health.hp
+	var strike := DemonStrike.new(caller, 5)
+	strike.is_ranged = true
+	strike.land(get_tree(), commander.global_position, 1.0)
+	assert_true(parry.parry_count == 0 and commander.health.hp < full, "and a meteor")
+	await _clear([commander, archer, caller, arrow])
 
 
 func test_riposte_on_commander() -> void:
@@ -652,8 +688,23 @@ func test_resonance() -> void:
 	assert_true(resonance.is_active(), "with a skill cast it resonates")
 	resonance.on_sword_hit(1, Vector3.FORWARD, [target])
 	assert_true(target.health.hp < 1000 and close.health.hp < 1000, "each swing bursts round what it hits")
+	var once := target.health.hp
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp == once, "a swing that hit bursts once")
+	resonance.on_swing_started(_swing(-1.0))
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp < once, "one that hits nobody bursts at the end of its reach")
+	var edge := _new_enemy(Vector3(0, 0, 6.2))
+	await _frames(2)
+	resonance.burst_at(Vector3(0, 0, 2), Vector3.BACK)
+	assert_true(edge.health.hp < 1000, "the burst reaches 4.55 m")
+	edge.queue_free()
 	resonance._physics_process(6.1)
 	assert_true(not resonance.is_active(), "it ends after 6 s")
+	once = target.health.hp
+	resonance.on_swing_started(_swing(-1.0))
+	resonance.on_swing_struck(1, Vector3.BACK)
+	assert_true(target.health.hp == once, "without the resonance a miss does nothing")
 	for i in 3:
 		resonance.on_sword_hit(1, Vector3.FORWARD, [target])
 	resonance.on_skill_cast(&"whirlwind", Vector3.ZERO)
