@@ -1,25 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bctfrva8lxnj8"]
 
 [ext_resource type="Shader" uid="uid://dmw185hrkg60d" path="res://art/shaders/demon_lord_compass.gdshader" id="1_shader"]
-[ext_resource type="Shader" uid="uid://dogyubknou113" path="res://art/shaders/demon_lord_compass_through.gdshader" id="2_through"]
-
-[sub_resource type="ShaderMaterial" id="Through"]
-render_priority = 2
-shader = ExtResource("2_through")
-shader_parameter/ring_color = Color(0.25, 0.62, 1, 0.8)
-shader_parameter/band_color = Color(0.06, 0.2, 0.55, 0.72)
-shader_parameter/sign_color = Color(0.62, 0.9, 1, 1)
-shader_parameter/spear_color = Color(1, 0.45, 0.16, 1)
-shader_parameter/spear_core = Color(1, 0.9, 0.7, 1)
-shader_parameter/lost_color = Color(0.3, 0.36, 0.45, 0.4)
-shader_parameter/strength = 0.3
-shader_parameter/whole_ring = 0.0
-shader_parameter/line_width = 0.07
-shader_parameter/band_width = 0.8
 
 [resource]
 render_priority = 1
-next_pass = SubResource("Through")
 shader = ExtResource("1_shader")
 shader_parameter/ring_color = Color(0.25, 0.62, 1, 0.8)
 shader_parameter/band_color = Color(0.06, 0.2, 0.55, 0.72)
