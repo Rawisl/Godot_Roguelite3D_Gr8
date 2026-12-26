@@ -77,7 +77,6 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
-@onready var _account_hint: Label = %AccountHint
 @onready var _credits: Button = %Credits
 @onready var _quit: Button = %Quit
 @onready var _update_log: Button = %UpdateLog
@@ -119,9 +118,8 @@ func _ready() -> void:
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
 	AuthService.session_changed.connect(_on_session_changed)
-	GameState.session_restore_failed.connect(_show_restore_problem)
+	GameState.session_restore_failed.connect(_on_session_restore_failed)
 	_refresh_account()
-	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(GameState.quit_game)
 	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu")
@@ -689,14 +687,8 @@ func _on_account_pressed() -> void:
 		_open_login()
 
 func _on_session_changed(_signed_in: bool) -> void:
-	_account_hint.visible = false
 	_refresh_account()
 
-## Offline with a saved session keeps the player signed in; any other failure means guest.
-func _show_restore_problem(error: StringName) -> void:
-	_account_hint.visible = error != &""
-	if error == &"":
-		return
-	var offline := error == AuthService.ERR_OFFLINE and AuthService.is_signed_in()
-	_account_hint.text = tr(&"menu.account_offline" if offline else &"menu.account_expired")
+## Offline with a saved session keeps the player signed in, so the button still names the account.
+func _on_session_restore_failed(_error: StringName) -> void:
 	_refresh_account()
