@@ -324,7 +324,8 @@ func _sparks(at: Vector3, count: int, radius: float, slow: float, fast: float, s
 	(sparks.mesh as QuadMesh).material = _spark_glow
 	sparks.position = at
 	add_child(sparks)
-	sparks.emitting = true
+	# The shader warm-up builds these out of the tree, where they cannot start.
+	sparks.emitting = is_inside_tree()
 
 
 ## Dust thrown out along the floor.
@@ -350,4 +351,4 @@ func _dust(count: int, speed: float) -> void:
 	dust.gravity = Vector3(0.0, 0.5, 0.0)
 	dust.position.y = 0.4 * _size
 	add_child(dust)
-	dust.emitting = true
+	dust.emitting = is_inside_tree()
